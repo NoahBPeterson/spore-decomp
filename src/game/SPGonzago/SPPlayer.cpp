@@ -361,8 +361,6 @@ class  cStream;
 extern "C" void* __cdecl FUN_00c79ae0(void* first, void* last, void* out);  // 0x00c79ae0
 void  __cdecl FUN_00c79b20(void* first, void* last, void* out);                                         // 0x00c79b20
 void* __cdecl FUN_00c7aca0(void* first, void* last, void* out);                                         // 0x00c7aca0
-void  __cdecl FUN_00c7bea0(void* pos, uint32_t n, void* value);                                         // 0x00c7bea0
-void  __cdecl FUN_00c7be50(void* first, void* last);                                                    // 0x00c7be50
 extern "C" void __cdecl FUN_00bdaa40(void* out, void* first, void* last, void* dst, void* alloc);  // 0x00bdaa40
 __declspec(noalias) void* __cdecl FUN_00c7b670(void* stream, void* out);                                                    // 0x00c7b670, defined in _at_00c70000.cpp
 void  __cdecl FUN_00ba3ca0(void* p);                                                                    // 0x00ba3ca0
@@ -485,7 +483,7 @@ struct cGonzagoTimer_s00c7_c0c0 {
     void  dtor();                                                        // 0x00b638b0
 };
 struct cInnerVec {
-    void* mpBegin; void* mpEnd; void* mpCap;
+    void* mpBegin; void* mpEnd; void* mpCap; uint32_t mAllocator[2];
     void  dtor();                                                        // 0x00ad92d0
 };
 struct cBanModeEntry_s00c7_c0c0 {
@@ -505,6 +503,8 @@ public:
     void* mpCap;                             // +0x08
     void  DoInsertValue(cBanModeEntry_s00c7_c0c0* position, const cBanModeEntry_s00c7_c0c0& value);  // 0x00c7c0c0
     void  resize(uint32_t n);                                                  // 0x00c7c4a0
+    __declspec(noalias) void DoInsertValues(void* position, uint32_t n, const void* value);   // 0x00c7bea0
+    void* erase(void* first, void* last);                                      // 0x00c7be50
     void  FUN_00c77ab0(void* first, void* last);                               // 0x00c77ab0
     void  FUN_00c77a00(uint32_t n);                                            // 0x00c77a00
 };
@@ -1709,9 +1709,6 @@ void FUN_00c7b390(ISerializerReadStream_s00c7_aef0* stream, ::PlayerKeyFlags* va
 }
 namespace SP {
 void FUN_00c7b510(ISerializerReadStream_s00c7_aef0* stream, ::PlayerFlags* values);                                // 0x00C7B510
-}
-namespace SP {
-void FUN_00c7bea0();                                // 0x00C7BEA0
 }
 namespace SP {
 void FUN_00c76f10(void* timer);                     // 0x00C76F10
@@ -5806,12 +5803,50 @@ void cPlayer_s00c7_b120::SetWarFlag20(int key, char value)
 }
 }  // namespace SP
 
-// @ 0x00c7bc50
+struct WarDataValue {                                        // SP::cSpacePlayerWarData, built and destroyed in place
+    void*      mpVtbl;
+    uint32_t   mInt04;
+    int        mEnemyEmpireID;
+    uint32_t   mInt0c;
+    TimerLocal mTimer;
+    int        mPlayerStartStars;
+    int        mEnemyStartStars;
+    int        mPlayerCaptured;
+    int        mEnemyCaptured;
+    __forceinline WarDataValue()
+        : mpVtbl(g_vtblWarData_s00c7_aef0), mEnemyEmpireID(-1), mPlayerStartStars(-1), mEnemyStartStars(-1), mPlayerCaptured(-1), mEnemyCaptured(-1) {}
+    __forceinline ~WarDataValue() { mpVtbl = g_vtblWarData_s00c7_aef0; }
+};
+struct WarDataPair {
+    uint32_t mKey;
+    uint32_t mPad04;
+    char     mValue[sizeof(WarDataValue)];
+    __forceinline WarDataPair(const uint32_t& key, const WarDataValue& value) : mKey(key) { ((cSpacePlayerWarData*)mValue)->ctor((const cSpacePlayerWarData&)value); }
+    __forceinline ~WarDataPair() { ((WarDataValue*)mValue)->~WarDataValue(); }
+};
+
+// @ 0x00c7bc50 ??AWarDataMap@SP@@QAEPAUcSpacePlayerWarData_s00c7_b120@1@PBI@Z
 namespace SP {
-cSpacePlayerWarData_s00c7_b120* cPlayer_s00c7_b120::WarDataAt(const uint32_t* key)
+cSpacePlayerWarData_s00c7_b120* WarDataMap::operator[](const uint32_t* key)
 {
-    (void)key;
-    return 0;
+    WarDataNode* node = mpRoot;
+    WarDataNode* bound = (WarDataNode*)&mpAnchorRight;
+    while (node) {
+        if (!(node->mKey < *key)) {
+            bound = node;
+            node = node->mpLeft;
+        } else {
+            node = node->mpRight;
+        }
+    }
+    Iterator found(bound);
+    if (found.mpNode == (WarDataNode*)&mpAnchorRight || *key < found.mpNode->mKey)
+    {
+        const WarDataValue value;
+        const WarDataPair entry(*key, value);
+        found = insert(found, &entry);
+    }
+    return &found.mpNode->mValue;
 }
 }  // namespace SP
 
@@ -5844,12 +5879,67 @@ void cPlayer_s00c7_b120::ResetWarDataWithPlayer(int otherPlayer)
 }
 }  // namespace SP
 
-// @ 0x00c7bea0
-namespace SP {
-void FUN_00c7bea0()
+namespace BanModeInsert {
+typedef port_00ba98b0::ItemVector Row;                       // eastl::vector of references, 0x14
+struct RowCopy { uint32_t m[5]; RowCopy(const Row& x); ~RowCopy(); };   // 0x00c76fd0 0x00ad92d0
+void FillRows(Row* first, Row* last, const Row& value);      // 0x00c7ac70
+extern "C" Row* FUN_00c79b20(Row* first, Row* last, Row* destEnd) throw(...);   // 0x00c79b20
+static __forceinline void FillNew(Row* first, uint32_t n, const Row& value)
 {
+    ((void (__cdecl*)(Row*, uint32_t, const Row&, port_00ba98b0::Tag))FUN_00c770d0)(first, n, value, port_00ba98b0::Tag());
 }
-}  // namespace SP
+static __forceinline Row* MoveRows(const Row* first, const Row* last, Row* dest)
+{
+    return (Row*)memcpy(dest, first, (int)((const char*)last - (const char*)first)) + (last - first);
+}
+static __forceinline Row* UninitCopy(Row* first, Row* last, Row* dest)
+{
+    return port_00ba98b0::uninitialized_copy_impl(port_00ba98b0::GenericIterator<const Row*>(first), port_00ba98b0::GenericIterator<const Row*>(last),
+                                                  port_00ba98b0::GenericIterator<Row*>(dest), port_00ba98b0::Tag()).operator->();
+}
+}
+
+// @ 0x00c7bea0
+void cBanModeVec::DoInsertValues(void* where, uint32_t n, const void* pValue)
+{
+    using namespace BanModeInsert;
+    Row* const position = (Row*)where;
+    const Row& value = *(const Row*)pValue;
+    if (n <= (uint32_t)((Row*)mpCap - (Row*)mpEnd)) {
+        if (n > 0) {
+            const RowCopy temp(value);
+            const uint32_t extra = (uint32_t)((Row*)mpEnd - position);
+            Row* const end = (Row*)mpEnd;
+            if (n < extra) {
+                UninitCopy(end - n, end, end);
+                mpEnd = (Row*)mpEnd + n;
+                FUN_00c79b20(position, end - n, end);
+                FillRows(position, position + n, (const Row&)temp);
+            } else {
+                FillNew(end, n - extra, (const Row&)temp);
+                mpEnd = (Row*)mpEnd + (n - extra);
+                UninitCopy(position, end, (Row*)mpEnd);
+                mpEnd = (Row*)mpEnd + extra;
+                FillRows(position, end, (const Row&)temp);
+            }
+        }
+    } else {
+        const uint32_t size = (uint32_t)((Row*)mpEnd - (Row*)mpBegin);
+        const uint32_t grown = size > 0 ? 2 * size : 1;
+        const uint32_t needed = size + n;
+        const uint32_t capacity = grown > needed ? grown : needed;
+        Row* const buffer = capacity ? (Row*)operator_new(capacity * sizeof(Row), "Simulator", 0, 0, kEastlAllocFile, 0xd1) : 0;
+        Row* newEnd = MoveRows((Row*)mpBegin, position, buffer);
+        FillNew(newEnd, n, value);
+        newEnd += n;
+        newEnd = MoveRows(position, (Row*)mpEnd, newEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator_delete(mpBegin);
+        mpBegin = buffer;
+        mpEnd = newEnd;
+        mpCap = buffer + capacity;
+    }
+}
 
 namespace port_00c7c0c0 {
 struct InsertE20 {
@@ -5968,20 +6058,21 @@ void cPlayer_s00c7_c0c0::RemoveOwner()
     }
 }
 
+namespace BanModeInsert {
+struct RowValue : cInnerVec {
+    __forceinline RowValue() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+    __forceinline ~RowValue() { dtor(); }
+};
+}
+
 // @ 0x00c7c4a0
 void cBanModeVec::resize(uint32_t n)
 {
-    uint32_t size = (uint32_t)((uint32_t)((char*)mpEnd - (char*)mpBegin) / 0x14);
-    if (size < n) {
-        cInnerVec value;
-        value.mpBegin = 0; value.mpEnd = 0; value.mpCap = 0;
-        FUN_00c7bea0(mpEnd, n - size, &value);
-        value.dtor();
-        return;
-    }
-    FUN_00c7be50((char*)mpBegin + n * 0x14, mpEnd);
+    if (n > (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin))
+        DoInsertValues(mpEnd, n - (uint32_t)((BanModeInsert::Row*)mpEnd - (BanModeInsert::Row*)mpBegin), &(const BanModeInsert::RowValue&)BanModeInsert::RowValue());
+    else
+        erase((BanModeInsert::Row*)mpBegin + n, mpEnd);
 }
-
 
 // ---- 0x00c7c530 helpers
 extern "C" char g_13ebb38[];
