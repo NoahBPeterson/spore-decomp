@@ -707,10 +707,11 @@ int __cdecl FUN_00a14680(int n)
     return rand() % n;
 }
 
+template <class V> static __forceinline bool IsEmpty(V& v) { return v.begin() == v.end(); }
 // @ 0x00a146a0
 unsigned Playlist::Choose()
 {
-    if (mSounds.begin() == mSounds.end())
+    if (IsEmpty(mSounds))
         return 0;
     if (mpIterator == 0 || mpIterator == mSounds.end())
         mpIterator = mSounds.begin();

@@ -1336,19 +1336,6 @@ struct cSPUISpace_s0106_c930 {
 };
 // ---- items of slice s0106c930 end
 
-// The already-landed 0x0106cbd0 (SP::cIntrusiveNode::Construct) needs this stub, but the slice source no longer
-// defines it, so a re-apply of s0106c930 would drop it from that slice's items section.  Kept here, outside the
-// section, so the landed block keeps compiling (report work/migrate/report_s0106c930_SPUISpace.md).
-namespace SP {
-struct cIntrusiveNode {
-    cIntrusiveNode* mpNext;                                  // +0x00
-    cIntrusiveNode* mpPrev;                                  // +0x04
-
-    void Init(cIntrusiveNode* self, void* value, void** src, uint32_t dummy); // 0x0106b950
-    void* Construct(void** src);
-};
-}
-
 // ---- items of slice s0106da70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace eastl { extern void* gpEmptyBucketArray[]; }     // 0x0154df28
 __forceinline void operator_delete__(void* p) { operator delete[](p); }   // 0x00f47380
@@ -10084,14 +10071,20 @@ __declspec(noinline) void SP::cSPUISpace_s0106_cab0::FUN_0106cab0()
     window->SetVisible(1, active && !GetUISoundHelper()->GetFlag());
 }
 
+// eastl::list<u32>'s copy constructor as its own function; ToolList has the inlined one.
+struct ToolListCopy {
+    ToolNodeBase mNode;         // +0x00  sentinel
+    char mAllocator;            // +0x08  eastl::allocator (empty)
+
+    ToolListCopy(const ToolListCopy& x);
+};
+
 // @ 0x0106cbd0
-void* SP::cIntrusiveNode::Construct(void** src)
+ToolListCopy::ToolListCopy(const ToolListCopy& x) : mNode()
 {
-    bool dummy = false;
-    mpNext = this;
-    mpPrev = this;
-    Init(this, *src, src, *(uint32_t*)&dummy);
-    return this;
+    mNode.mpNext = &mNode;
+    mNode.mpPrev = &mNode;
+    ((ToolList*)this)->FUN_0106b950(&mNode, ToolConstIter(x.mNode.mpNext), ToolConstIter(&x.mNode), FalseType());
 }
 
 // @ 0x0106da70

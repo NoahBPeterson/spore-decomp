@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-008345c0  32  UI::TextZoomName ctor: vtable/animator store scheduling differs

@@ -3143,13 +3143,11 @@ int RefCounted::Release()
     int n = _InterlockedExchangeAdd((volatile long*)&mRef, -2) - 2;
     if (n == 0) {
         _InterlockedExchange((volatile long*)&mRef, 2);
-        if (this != 0) {
+        if (this != 0)
             ((void (__thiscall*)(void*, int))VT(this)[2])(this, 1);
-            return n;
-        }
-    } else if (n == 3 && *(void**)((char*)this + 0x14) != 0) {
-        void* p = *(void**)((char*)this + 0x14);
-        ((void (__thiscall*)(void*, void*))VT(p)[0])(p, this);
+    } else if (n == 3) {
+        if (*(void**)((char*)this + 0x14) != 0)
+            ((void (__thiscall*)(void*, void*))VT(*(void**)((char*)this + 0x14))[0])(*(void**)((char*)this + 0x14), this);
     }
     return n;
 }

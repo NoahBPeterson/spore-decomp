@@ -267,7 +267,7 @@ struct GameData {
 
     void RemoveOwner(bool b);
     float GetValue();
-    int  HasFlag();
+    bool HasFlag();
 };
 struct ObjA0 {
 virtual void v00();
@@ -658,13 +658,11 @@ float GameData::GetValue()
 }
 
 // @ 0x00c887e0
-int GameData::HasFlag()
+bool GameData::HasFlag()
 {
-    if (mp9c == 0)
-        return b76;
-    if (*(float*)(mp9c + 0x8c) > 0.0f)
-        return 0;
-    return 1;
+    if (mp9c != 0)
+        return !(*(float*)(mp9c + 0x8c) > 0.0f);
+    return *(bool*)&b76;
 }
 
 // @ 0x00c88810

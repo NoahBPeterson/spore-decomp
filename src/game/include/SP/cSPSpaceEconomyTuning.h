@@ -64,7 +64,7 @@ class cSPSpaceEconomyTuning : public EA::RefCountVTemplate<int> /* +0x0 */ {
   int GetPeaceBadOfferDelta() const;                                     // 0x010309c0
   int GetPeaceVeryBadOfferDelta() const;                                 // 0x01030a30
   int GetPeaceGoodOfferDelta() const;                                    // 0x01030aa0
-  float GetSpiceMultiplier(int);                                         // dev only
+  float GetSpiceMultiplier(int);                                         // 0x0102f8c0
   cSPSpaceEconomyTuning();                                               // dev only
   int GetTradingSpecialCount(int) const;                                 // dev only
   float GetIncomePerBuilding() const;                                    // dev only
@@ -89,7 +89,7 @@ class cSPSpaceEconomyTuning : public EA::RefCountVTemplate<int> /* +0x0 */ {
 
  public:  // data (retail offsets)
   EA::AutoRefCount<SP::cPropertyList> mPropList;               // 0x008 relaid
-  eastl::vector<float,eastl::sp_vector_allocator> mSpiceMultiplier; // 0x00c relaid
+  eastl::vector<float,eastl::sp_vector_allocator> mSpiceMultiplier; // 0x00c
 };
 #pragma pack(pop)
 // sizeof(cSPSpaceEconomyTuning) expected 0x20 (unverified)

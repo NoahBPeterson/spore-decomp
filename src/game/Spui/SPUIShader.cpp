@@ -34,7 +34,7 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
 }; }
 namespace SP {
 struct cCityData {  // defined in SPGonzago/SPClassGetters.cpp
-    int GetSize() const;  // 0x00a1ad10
+    unsigned int GetCaptureID() const;  // 0x00a1ad10
 }; }
 struct RawFixed {  // defined in Spui/SPUIXHTMLTools.cpp
     RawFixed* AssignCStr(wchar_t const*);  // 0x008369e0

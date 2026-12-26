@@ -1827,6 +1827,18 @@ public:
 void  __cdecl FUN_00c0d3a0(void* pSelf);        // 0x00c0d3a0
 // ---- items of slice s00c278e0 end
 
+struct EffectOffset {
+    float x, y, z;
+};
+static __forceinline EffectOffset ScaledOffset(const EffectOffset& a, float s)
+{
+    EffectOffset r;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
+    return r;
+}
+
 // @ 0x00c0de60
 void SP::cSPCreatureCitizen::SetGraspedEffectOffsets(nSPCreatureAnim::creature_body_static_data const * param_2, nSPCreatureAnim::creature_effect * param_3)
 {
@@ -1836,12 +1848,11 @@ void SP::cSPCreatureCitizen::SetGraspedEffectOffsets(nSPCreatureAnim::creature_b
     }
     float f1 = GF((char*)this + 0x124);
     nSPCreatureAnim::creature_effect* pEffect = param_3;
-    float x = f1 * GF((char*)param_2 + 0x330);
-    float y = f1 * GF((char*)param_2 + 0x334);
-    float z = f1 * GF((char*)param_2 + 0x338);
-    pEffect->local_pos.x = x;
-    pEffect->local_pos.y = y;
-    pEffect->local_pos.z = z;
+    EffectOffset v;
+    v = ScaledOffset(*(const EffectOffset*)((char*)param_2 + 0x330), f1);
+    pEffect->local_pos.x = v.x;
+    pEffect->local_pos.y = v.y;
+    pEffect->local_pos.z = v.z;
 }
 
 // @ 0x00c22530

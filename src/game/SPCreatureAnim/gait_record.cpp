@@ -417,11 +417,15 @@ struct GaitBndKeyGcmdd : GaitKeyIdBase {
 };
 
 // Plain record layouts used by raw vtable-writing copy routines (0x009dbe30..0x009dc3c0)
+struct GaitQuad {
+  int a, b, c, d;
+};
+
 struct Rec44 {
   void* vtbl;      // +0x00
   int ref;         // +0x04
   float x, y, z;   // +0x08
-  int d[12];       // +0x14
+  GaitQuad d[3];   // +0x14
   Rec44* Ctor(const Rec44* src);
   Rec44* Assign(const Rec44* src);
 };
@@ -430,7 +434,7 @@ struct Rec58 {
   void* vtbl;         // +0x00
   int ref;            // +0x04
   float x, y, z, w;   // +0x08 .. +0x14
-  int d[16];          // +0x18
+  GaitQuad d[4];      // +0x18
   Rec58* Ctor(const Rec58* src);
   Rec58* Assign(const Rec58* src);
 };
@@ -996,15 +1000,6 @@ __declspec(noinline) Rec44* Rec44::Assign(const Rec44* src)
     d[0] = src->d[0];
     d[1] = src->d[1];
     d[2] = src->d[2];
-    d[3] = src->d[3];
-    d[4] = src->d[4];
-    d[5] = src->d[5];
-    d[6] = src->d[6];
-    d[7] = src->d[7];
-    d[8] = src->d[8];
-    d[9] = src->d[9];
-    d[10] = src->d[10];
-    d[11] = src->d[11];
     return this;
 }
 
@@ -1021,18 +1016,6 @@ __declspec(noinline) Rec58* Rec58::Assign(const Rec58* src)
     d[1] = src->d[1];
     d[2] = src->d[2];
     d[3] = src->d[3];
-    d[4] = src->d[4];
-    d[5] = src->d[5];
-    d[6] = src->d[6];
-    d[7] = src->d[7];
-    d[8] = src->d[8];
-    d[9] = src->d[9];
-    d[10] = src->d[10];
-    d[11] = src->d[11];
-    d[12] = src->d[12];
-    d[13] = src->d[13];
-    d[14] = src->d[14];
-    d[15] = src->d[15];
     return this;
 }
 
@@ -2477,8 +2460,8 @@ void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
     case 0: {
         const char* const* a = arg->MainArguments(6);
         for (int i = 0; i < 3; ++i)
-            for (int j = 0; j < 2; ++j, ++a)
-                (&hC->current->a.s[i].a)[j] = mParser->ParseFloat(*a);
+            for (int j = 0; j < 2; ++j)
+                (&hC->current->a.s[i].a)[j] = mParser->ParseFloat(a[i * 2 + j]);
         _ReadWriteBarrier();
         hC->current->gait.a.push_back(hC->current->a);
         break;
@@ -2486,8 +2469,8 @@ void GaitBlockCommand::AddGait(EA::ArgScript::cArguments* arg)
     case 1: {
         const char* const* a = arg->MainArguments(8);
         for (int i = 0; i < 4; ++i)
-            for (int j = 0; j < 2; ++j, ++a)
-                (&hC->current->b.s[i].a)[j] = mParser->ParseFloat(*a);
+            for (int j = 0; j < 2; ++j)
+                (&hC->current->b.s[i].a)[j] = mParser->ParseFloat(a[i * 2 + j]);
         hC->current->gait.b.push_back(hC->current->b);
         break;
     }
@@ -3141,13 +3124,8 @@ void GaitKeyArray::Sample(float key, GaitKeyData* out)
 }
 
 GaitKeyData::GaitKeyData(const GaitKeyData& o)
+    : items(), gaits()
 {
-    items.mpBegin = 0;
-    items.mpEnd = 0;
-    items.mpCapacity = 0;
-    gaits.mpBegin = 0;
-    gaits.mpEnd = 0;
-    gaits.mpCapacity = 0;
     Assign(&o);
     AssignItems(&o);
     if (g_useGaitPaths) AssignGaits(&o);

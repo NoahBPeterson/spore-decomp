@@ -217,3 +217,4 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c1ffb0@cCreaturePart@@QAEXD@Z  00c1ffb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c22010@cCombatant_s00c2_2010@@QAEHXZ  00c22010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?Attack@cSPCreatureBase@SP@sl_s00c1_e460@@QAEIIPAI@Z  00c1e460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?PostDataLoad@cSPCreatureBase_s00c2_2010@@QAE_NI@Z  00c22470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

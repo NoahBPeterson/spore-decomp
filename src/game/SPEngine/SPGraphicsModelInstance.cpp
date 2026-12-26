@@ -1331,6 +1331,7 @@ struct cModelInstanceRetail : cRCBase {
     cModelInstanceRetail();                             // 0x00740e90
     ~cModelInstanceRetail();                            // 0x00741040
     void SetDynamicDraw(void* pv, bool flag);           // 0x0073b8e0
+    bool Reseat(int v);                                 // 0x0073ba50
     bool FillTransform(float* out);                     // 0x0073cdf0
     int GetArenaResource();                             // 0x0073d160
     int GetDeformationHandles(cDeformHandle* dst, int maxCount); // 0x0073d1e0
@@ -4612,6 +4613,13 @@ void ResListW::Collect(void* a, void* b)
         ForwardToMaterialManager((unsigned int)*p, (unsigned int)a, (unsigned int)b);
 }
 
+struct cSkinBindingList_s73ba50 {
+    cSkinBinding* mpBegin;
+    cSkinBinding* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    cSkinBinding& front() { return *mpBegin; }
+};
+
 // @ 0x0073ba50 — rebind the first material of the resource set at +0xf0 to a
 // new bind-info value, prepare it, then restore the previous value.
 struct cBindCtx_s73ba50 {
@@ -4619,16 +4627,16 @@ struct cBindCtx_s73ba50 {
     void SetValue(int v);           // 0x00fccdd0 (thiscall)
 };
 
-bool Reseat_s73ba50(SP::cModelInstanceRetail* self, int v)
+bool SP::cModelInstanceRetail::Reseat(int v)
 {
-    SP::cModelAnimData* data = self->AnimData();
-    if (data->mSkinBegin == data->mSkinEnd)
+    SP::cModelAnimData* data = AnimData();
+    if (((cSkinBindingList_s73ba50*)&data->mSkinBegin)->empty())
         return false;
-    cSkinBinding* m = data->mSkinBegin;
-    cBindCtx_s73ba50* ctx = (cBindCtx_s73ba50*)m->mInfo;
+    cSkinBinding& skin = ((cSkinBindingList_s73ba50*)&data->mSkinBegin)->front();
+    cBindCtx_s73ba50* ctx = (cBindCtx_s73ba50*)skin.mInfo;
     int saved = ctx->GetValue();
     ctx->SetValue(v);
-    ReleaseBoundResource((cBoundResource*)m, 0);
+    ReleaseBoundResource((cBoundResource*)&skin, 0);
     ctx->SetValue(saved);
     SetGlobalCellId(0);
     return true;

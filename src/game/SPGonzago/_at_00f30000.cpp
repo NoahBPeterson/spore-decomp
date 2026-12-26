@@ -8395,14 +8395,33 @@ struct EStr {
     EStr() : mpBegin((char*)::gEmptyString16), mpEnd((char*)::gEmptyString16), mpCapacity((char*)(::gEmptyString16 + 1)) {}
 };
 
-struct Slot {
-    void* mpData;
-    int   mEnabled;
-    int   mZero;
-    float mA;
-    float mB;
-    int   mZero2;
-    Slot() { mA = 1.0f; mB = 2.0f; mEnabled = 1; mpData = (char*)::eastl::gpEmptyBucketArray; mZero = 0; mZero2 = 0; }
+// An empty eastl::hash_map, from its bucket array on.
+struct RehashPolicy {
+    float mfMaxLoadFactor;       // +0x00
+    float mfGrowthFactor;        // +0x04
+    int   mnNextResize;          // +0x08
+    RehashPolicy(float fMaxLoadFactor = 1.0f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
+};
+struct NameMap {
+    void*        mpBucketArray;  // +0x00
+    int          mnBucketCount;  // +0x04
+    int          mnElementCount; // +0x08
+    RehashPolicy mRehashPolicy;  // +0x0c
+    NameMap(unsigned nBucketCount = 0) : mnBucketCount(0), mnElementCount(0), mRehashPolicy()
+    {
+        if (nBucketCount < 2)
+            reset();
+        else
+            mpBucketArray = DoAllocateBuckets(nBucketCount);
+    }
+    void* DoAllocateBuckets(unsigned nBucketCount);
+    void reset()
+    {
+        mnBucketCount = 1;
+        mpBucketArray = (void*)::eastl::gpEmptyBucketArray;
+        mnElementCount = 0;
+        mRehashPolicy.mnNextResize = 0;
+    }
 };
 
 struct __declspec(novtable) EditorName00 { virtual void f00(); };
@@ -8448,9 +8467,9 @@ struct cEditorNameProvider : EditorName00, EditorName04, EditorName08 {
     char pad06[0x6];                       // +0x86
     int m8c;   // +0x8c
     char pad07[0x4];                       // +0x90
-    Slot mSlotA;   // +0x94
+    NameMap mSlotA;   // +0x94
     char pad08[0x8];                       // +0xac
-    Slot mSlotB;   // +0xb4
+    NameMap mSlotB;   // +0xb4
     char pad09[0x4];                       // +0xcc
     NameVec m0d0;
     NameVec m0dc;
@@ -8463,17 +8482,17 @@ struct cEditorNameProvider : EditorName00, EditorName04, EditorName08 {
     char pad10[0x3];                       // +0x125
     NameVec m128;
     char pad11[0xc];                       // +0x134
-    Slot mSlot0;   // +0x140
+    NameMap mSlot0;   // +0x140
     char pad12[0x8];                       // +0x158
-    Slot mSlot1;   // +0x160
+    NameMap mSlot1;   // +0x160
     char pad13[0x8];                       // +0x178
-    Slot mSlot2;   // +0x180
+    NameMap mSlot2;   // +0x180
     char pad14[0x8];                       // +0x198
-    Slot mSlot3;   // +0x1a0
+    NameMap mSlot3;   // +0x1a0
     char pad15[0x8];                       // +0x1b8
-    Slot mSlot4;   // +0x1c0
+    NameMap mSlot4;   // +0x1c0
     char pad16[0x8];                       // +0x1d8
-    Slot mSlot5;   // +0x1e0
+    NameMap mSlot5;   // +0x1e0
     cEditorNameProvider();                  // 0x00f3fad0
 };
 

@@ -17,7 +17,7 @@
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetWindow@cSPUILayeredObject@@QAEPAVIWindow@UTFWin@EA@@XZ  00fc7e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetPaletteItem@cSPOLDPaletteItemUIDragAndBuy@SP@@QAEPAVcSPPaletteItem@2@XZ  008414c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetState@cSPEditorVerbIcon@SP@@QAE?AW4eVerbIconState@12@XZ  00bb9ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPClassGetters.cpp  ?GetSize@cCityData@SP@@QBEHXZ  00a1ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPClassGetters.cpp  ?GetCaptureID@cCityData@SP@@QBEIXZ  00a1ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetSpecializedTool@cSPCreatureCitizen@SP@@QBE?AW4eTribeToolType@2@XZ  00c22dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetPhysicsWorld@cAppModeEditorBase@SP@@QAEPAVcSPEditorPhysicsWorld@2@XZ  00ff3f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPClassGetters.cpp  ?GetPlanetCorrection@cLocomotiveObject@SP@@QBE?AW4ePlanetCorrection@12@XZ  00c00650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

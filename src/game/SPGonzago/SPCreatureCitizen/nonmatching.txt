@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00c0de60 56 UNSUPPORTED  SetGraspedEffectOffsets; complete; unresolved stub F_b3050 flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c234a0 116 schedule: A virtual radius call at +0x74 on this+0xc0, owner at +0x34 and three thiscalls recover the dispatch tail. The scale and vector copy still use x87 instead of SSE, even with a forced spill. Earlier: (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tool target setter; the creature chain, root and effect helpers are unresolved so the target scale arithmetic and the virtual dispatch dominate; equiv UNSUPPORTED (unresolved tool services)
 00c238b0 676 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) tool interaction scan; the slot, effect, social target and spatial services are unresolved so the entry walk and the two range tests collapse; equiv UNSUPPORTED (unresolved tool services)
 00c248d0 613 FUN_00c248d0: large 0x-arg routine partly reconstructed (motive/ability tables and several sub-calls) but 790 vs 888 bytes; the remaining ~98 bytes are un-recovered branches and the register allocation throughout differs.

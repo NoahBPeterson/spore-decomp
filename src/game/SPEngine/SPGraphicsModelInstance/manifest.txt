@@ -71,3 +71,4 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ConstructFromModelInfo@cModelInstanceRetail@SP@@QAEXPAX@Z  00742b30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetWeight@cModelAnimData@SP@@QAEXHHM@Z  0073b530  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?PickLineWithHit@cModelInstanceRetail@SP@@QAE_NPBM0PAUcTransformData@@PAM@Z  0073e080  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Reseat@cModelInstanceRetail@SP@@QAE_NH@Z  0073ba50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

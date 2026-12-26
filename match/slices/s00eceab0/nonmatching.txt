@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ecf150   22  complete; cSPScenarioSwatchEditItemUI ctor (thiscall, returns this in eax); calls base ctor 0xece990, writes three distinct vtables to +0x70/+0x6c/+0x70, then the full vtable/flag set and the two +0x80 member ctors (0x93a560, 0x93a480); only the scheduling of xor ebx/push ebx/lea edi relative to the vptr stores differs (14 candidate shapes tried); equiv UNSUPPORTED: 3 unresolved reference(s): ?ctor@SwatchItemBase@@QAEXXZ, ?ctor@MemberCtor560@@QAEXHH@Z, ?ctor@MemberCtor480@@QAEXHH@Z

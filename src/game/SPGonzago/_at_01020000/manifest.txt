@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_01020000.cpp  _f0102f820  0102f820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/_at_01020000.cpp  ?f0102f8c0@cSPSpaceEconomyTuning@@QAEMH@Z  0102f8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01020000.cpp  ?GetSpiceMultiplier@cSPSpaceEconomyTuning@@QAEMH@Z  0102f8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?AdvanceBackgroundSim@@YAXH@Z  01022920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  _GetSpaceEconomyTuning  0102f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_01020000.cpp  ?f0102f8d0@cSPSpaceEconomyTuning@@QAEHPAUcEmpire@@PAM@Z  0102f8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
