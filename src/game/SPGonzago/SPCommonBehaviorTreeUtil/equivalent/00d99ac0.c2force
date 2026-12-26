@@ -1,3 +1,0 @@
-# 0x00d99ac0: c2's choices that make cl 15.00 build retail's bytes from SPCommonBehaviorTreeUtil.cpp (tools/c2force/c2force.py)
-# c2force-format 1
-order ?ComputeBodyDistance@@YAMPAVcSpatialObject@@0I@Z 3 19 < 7
