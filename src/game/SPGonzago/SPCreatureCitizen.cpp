@@ -1030,7 +1030,6 @@ public:
     int   PlayAnimationWithTarget2(u32 id, i32_s00c2_5a50 a, i32_s00c2_5a50 b, i32_s00c2_5a50 c);  // 0x00c14940
     __forceinline bool  WaitForAnimEventOrEnd(u32 a, void* out, u32 id, i32_s00c2_5a50 h, i32_s00c2_5a50 b) { return ((CreatureBase_s00c1_4350*)this)->WaitForAnimEventOrEnd((int)a, (u32*)out, (int)id, (int)h, (int)b) != 0; } // 0x00c14ef0
     void  SetCurrentToolEffect(i32_s00c2_5a50 nTool, u32 a);       // 0x00c24f40
-    bool  FUN_00c25480(u32 arg1, bool arg2);                        // 0x00c25480
     __forceinline char  FUN_00c0e0c0(i32_s00c2_5a50 nType) { return ((CCM*)this)->e0c0((int)nType); }                      // 0x00c0e0c0
     void* FUN_00c0f9b0(i32_s00c2_5a50 nKey, u32* pIndex);          // 0x00c0f9b0
     __forceinline void* FUN_00c0dfb0(void* pKey) { return ((CCM_s00c0_ddb0*)this)->dfb0((int)pKey); }                     // 0x00c0dfb0
@@ -3496,7 +3495,7 @@ __declspec(noinline) void cSPCreatureCitizen_s00c2_5a50::SetCurrentToolEffect(i3
 }
 
 // @ 0x00c25480
-bool cSPCreatureCitizen_s00c2_5a50::FUN_00c25480(u32 arg1, bool arg2)
+bool SP::cSPCreatureCitizen::ApplyOrder(unsigned int arg1, bool arg2)
 {
     void* self_ = this;
     char* self = (char*)self_;
@@ -3988,8 +3987,8 @@ bool SP::cSPCreatureCitizen::ApplyToolOrder(unsigned int nToolMask, bool bInterr
         nEffect = kToolChieftainStaff;
 
     if (nEffect != 0 && (nToolMask & (1u << nEffect)) != 0)
-        return ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480(nEffect, bInterrupt);
-    return ((::cSPCreatureCitizen_s00c2_5a50*)this)->FUN_00c25480(0, bInterrupt);
+        return ((SP::cSPCreatureCitizen*)this)->ApplyOrder(nEffect, bInterrupt);
+    return ((SP::cSPCreatureCitizen*)this)->ApplyOrder(0, bInterrupt);
 }
 
 struct cOrderFlags_00c26d10 {
