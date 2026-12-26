@@ -4909,12 +4909,6 @@ bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s7
     return true;
 }
 
-// @ 0x0073a4b0
-void QuadricVectorResize(void* self, uint32_t n)
-{
-    (void)self; (void)n;
-}
-
 // ---- cMDSection range assignment and insert (eastl::vector<SP::cMDSection>) ----
 struct SectionRef {
     IRefCount* mp;
@@ -6940,6 +6934,59 @@ __declspec(noinline) InlineBuf::InlineBuf(unsigned count, int value)
     cap = storage + 16;
     int initialValue = value;
     Assign(count, initialValue);
+}
+
+struct FixedIdVector6 { FixedIdVector6* Assign(const FixedIdVector6& other); };               // 0x00719170
+struct SectionList_0073a4b0 : SectionVec {
+    SectionRecord& operator[](int i) { return (SectionRecord&)mpBegin[i]; }
+};
+struct cSectionMesh_0073a4b0 {                                                                // SP::cMeshData
+    char pad00[0x1c];
+    SectionList_0073a4b0 mSections;                                                           // +0x1c
+    char pad28[0x30 - 0x28];
+    VecFC mPrimitives;                                                                        // +0x30
+};
+static __forceinline void MoveSection_0073a4b0(SectionRecord& to, const SectionRecord& from)
+{
+    to.mData = from.mData;
+    to.mNumElts = from.mNumElts;
+    to.mEltSize = from.mEltSize;
+    to.mEltStride = from.mEltStride;
+    to.mBuffer = from.mBuffer;
+    to.mNumVertices = from.mNumVertices;
+    ((FixedIdVector6&)to.mFormat).Assign((const FixedIdVector6&)from.mFormat);
+    to.mEltIndices = from.mEltIndices;
+}
+
+// @ 0x0073a4b0
+// Drops the mesh's empty sections, and the primitives that have none or no elements.
+void SP::FinishEdges(cMeshData* meshData)
+{
+    cSectionMesh_0073a4b0* const mesh = (cSectionMesh_0073a4b0*)meshData;
+    int numSections = 0;
+    InlineBuf newIndices(mesh->mSections.size(), -1);
+    for (int i = 0, count = newIndices.end - newIndices.begin; i < count; ++i) {
+        if (mesh->mSections[i].mData) {
+            if (numSections < i)
+                MoveSection_0073a4b0(mesh->mSections[numSections], mesh->mSections[i]);
+            newIndices.begin[i] = numSections;
+            ++numSections;
+        }
+    }
+    mesh->mSections.resize(numSections);
+
+    VecFC& primitives = mesh->mPrimitives;
+    int numPrimitives = 0;
+    for (int i = 0, count = primitives.mpEnd - primitives.mpBegin; i < count; ++i) {
+        PrimRecord& primitive = primitives.mpBegin[i];
+        primitive.m1 = newIndices.begin[primitive.m1];
+        if (primitive.m1 != -1 && primitive.m2 < primitive.m3) {
+            if (numPrimitives < i)
+                primitives.mpBegin[numPrimitives] = primitive;
+            ++numPrimitives;
+        }
+    }
+    primitives.resize(numPrimitives);
 }
 
 // eastl::fill over cMDSection: every element of [first, last) becomes a copy of value.
