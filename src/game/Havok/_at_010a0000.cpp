@@ -2165,8 +2165,6 @@ public:
 class hkMatrix6 {
 public:
     hkMatrix3_s010a_c8f0 m_m[2][2];   // [row][column]
-    hkMatrix6() {}
-    hkMatrix6(const hkMatrix6& o);      // 0x010ad140 (thiscall, ret 4)
 };
 extern hkVector4_s010a_c8f0 hk_identityBasis[4];   // 0x015b9b20: (1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1)
 struct hkMassAndVelocity_s010a_c8f0 {
@@ -7217,30 +7215,6 @@ extern "C" void hkConstraintBuildJacobianAndSetData_16(int n, float d0, float d1
     // n + 1 floats follow the n blocks; the end is rounded up to 16 bytes.
     out->m_buffer = (char*)(((unsigned)((float*)out->m_buffer + (n + 1)) + blockBytes + 15) & ~15);
     out->m_header = (hkScalarChainHeader_s010a_d0b0*)((char*)out->m_header + header->m_size);
-}
-
-// @ 0x010ad140
-hkMatrix6::hkMatrix6(const hkMatrix6& o)
-{
-    hkReal* dst = &m_m[0][0].m_col0.x;
-    const hkReal* src = &o.m_m[0][0].m_col0.x;
-    int n = 4;
-    do {
-        dst[0]  = src[0];
-        dst[1]  = src[1];
-        dst[2]  = src[2];
-        dst[3]  = src[3];
-        dst[4]  = src[4];
-        dst[5]  = src[5];
-        dst[6]  = src[6];
-        dst[7]  = src[7];
-        dst[8]  = src[8];
-        dst[9]  = src[9];
-        dst[10] = src[10];
-        dst[11] = src[11];
-        dst += 0xc;
-        src += 0xc;
-    } while (--n);
 }
 
 // @ 0x010ad1c0
