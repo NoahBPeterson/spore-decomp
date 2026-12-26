@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_008a3b70.cpp  ?GetThaiGlyphs@Typesetter@Text@EA@@QAEIIPB_WIPAG@Z  008a3b70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

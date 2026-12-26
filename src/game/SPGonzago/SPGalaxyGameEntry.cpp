@@ -5913,7 +5913,7 @@ virtual void pv17();
 static __forceinline cPropManager* PropertyManager_s00df_10d0() { return (cPropManager*)SP::PropertyManager(); }
 namespace EA {
 namespace Hash {
-uint32_t FNV1_String8(const char* s, uint32_t seed, bool lowercase);       // 0x00932e80
+uint32_t FNV1_String8(const char* s, uint32_t seed, int lowercase);       // 0x00932e80
 }
 }
 namespace EA {
@@ -6015,6 +6015,165 @@ class cGalaxyGameEntryUIStateMachine_s00df_10d0 {
 public:
     bool FillStarterWorldCombo(EA::UTFWinControls::IWinComboBox_s00df_10d0* combo);         // 0x00df1ba0
 };
+}
+unsigned char FUN_00685520(int index);   // 0x00685520, byte flag of a world layout entry
+namespace SP {
+bool GetPropertyAsUint32Array(cPropertyList const* list, unsigned int id, unsigned int& count, unsigned int*& values);   // 0x006a0840
+}
+bool GetPropertyAsString16Array(const cPropList* list, uint32_t id, int& count, eastl::string16_s00df_10d0*& dst);  // 0x006a0bc0
+static __forceinline bool GetBoolProperty_s00df10d0(const cPropList* list, uint32_t id, bool& value)
+{
+    Property_s00df_10d0* prop;
+    if (list && ((cPropList*)list)->GetProperty(id, prop) && prop->mType == 1) {
+        value = *prop->GetValueBool();
+        return true;
+    }
+    return false;
+}
+static __forceinline bool GetUInt32Property_s00df10d0(const cPropList* list, uint32_t id, uint32_t& value)
+{
+    Property_s00df_10d0* prop;
+    if (list && ((cPropList*)list)->GetProperty(id, prop) && prop->mType == 10) {
+        value = *((const EA::Variant*)prop)->GetUint32();
+        return true;
+    }
+    return false;
+}
+// eastl::hash_map<uint32_t, uint32_t>::operator[] is 0x00ad3da0, defined as FUN_00ad3da0 in SPGonzago/MoreSmallFunctions.cpp.
+// A macro, not an inline member: an extra inline layer changes which registers retail's code uses.
+#define MAP_SLOT(map, key) (((uint32_t& (__thiscall*)(void*, const uint32_t&))FUN_00ad3da0)(&(map), key))
+// hash_map<uint32_t, uint32_t>
+struct hash_map_u32_u32_s00df10d0 {
+    uint32_t mEmptyBases;   // the empty hash/equal functor bases occupy 4 bytes under MSVC
+    eastl::hash_node<unsigned __int64>** mpBucketArray;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    float mfMaxLoadFactor;
+    float mfGrowthFactor;
+    uint32_t mnNextResize;
+    eastl::allocator_s00df_10d0 mAllocator;
+
+    void clear()
+    {
+        ((SP::Pollen::AssetIdSetFreeTable*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+namespace SP {
+enum GameState_s00df10d0 { kState_s00df10d0 = 0 };
+// The retail class is larger than the development build's layout (hash_maps instead of maps, extra fields).
+struct tNewGameFlow {
+    void ReadPropList(uint32_t instanceID);
+
+    __forceinline void AddPanel(GameState_s00df10d0 state)
+    {
+        uint32_t buttonID = kGUI_PanelButtonIDs[mNumPanels];
+        MAP_SLOT(mStateToButtonMap, state) = buttonID;
+        MAP_SLOT(mButtonToStateMap, kGUI_PanelButtonIDs[mNumPanels]) = state;
+        uint32_t summaryID = kResetWindowIDs[mNumPanels];
+        MAP_SLOT(mStateToSummaryFieldMap, state) = summaryID;
+        mNumPanels++;
+    }
+
+    hash_map_u32_u32_s00df10d0 mButtonToStateMap;        // +0x00
+    hash_map_u32_u32_s00df10d0 mStateToButtonMap;        // +0x20
+    hash_map_u32_u32_s00df10d0 mStateToSummaryFieldMap;  // +0x40
+    eastl::vector_s00df_10d0<uint32_t> mPanelOrder;      // +0x60
+    uint32_t m70;
+    eastl::vector_s00df_10d0<uint32_t> mFlowIDs;         // +0x74
+    uint32_t m84;
+    uint32_t mNumPanels;                                 // +0x88
+    uint32_t mChooseYourPanelStringID;                   // +0x8c
+    uint32_t mIdentitySummaryStringID;                   // +0x90
+    uint32_t m94;
+    uint32_t m98;
+    uint32_t m9c;
+    uint32_t mA0;
+    uint32_t mA4;
+    uint32_t mA8;
+    uint32_t mAC;
+    uint32_t mB0;
+    uint32_t mB4;
+    uint32_t mB8;
+    bool mBC;
+};
+
+// Reads the "new game flow" property list: clears the panel maps and order, adds a panel for every enabled
+// "ChooseXxx" bool, reads the string and layout IDs, and fills the two ID vectors.
+// @ 0x00df10d0
+void tNewGameFlow::ReadPropList(uint32_t instanceID)
+{
+    mStateToButtonMap.clear();
+    mButtonToStateMap.clear();
+    mPanelOrder.clear();
+    PropListPtr propList;
+    mNumPanels = 0;
+    mChooseYourPanelStringID = 0;
+
+    if (PropertyManager_s00df_10d0()->GetPropertyList(instanceID, 0, propList)) {
+
+        bool bValue;
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseName"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)4);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseDifficulty"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)5);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseTheme"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)6);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseSpecialty"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)7);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseAssets"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)8);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseCreature"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)3);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseDiet"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)2);
+        GetBoolProperty_s00df10d0(propList.get(), id("ChooseCreatureAndAssetsTogether"), bValue);
+        if (bValue)
+            AddPanel((GameState_s00df10d0)9);
+        if (FUN_00685520(2)) {
+            GetBoolProperty_s00df10d0(propList.get(), id("ChooseCaptainName"), bValue);
+            if (bValue)
+                AddPanel((GameState_s00df10d0)10);
+        }
+
+        MAP_SLOT(mStateToSummaryFieldMap, 1) = 0x05a72f75;
+
+        GetUInt32Property_s00df10d0(propList.get(), 0x7075c07e, mChooseYourPanelStringID);
+        GetUInt32Property_s00df10d0(propList.get(), 0xf2f72138, mIdentitySummaryStringID);
+        GetBoolProperty_s00df10d0(propList.get(), 0x25844b66, mBC);
+        GetUInt32Property_s00df10d0(propList.get(), 0x10b6634e, mAC);
+        GetUInt32Property_s00df10d0(propList.get(), 0xb3ae8587, mB0);
+        GetUInt32Property_s00df10d0(propList.get(), 0x525760b1, mB4);
+        GetUInt32Property_s00df10d0(propList.get(), 0x182d5e45, m94);
+        GetUInt32Property_s00df10d0(propList.get(), 0x0aa450b4, m98);
+        GetUInt32Property_s00df10d0(propList.get(), 0xd07e6aee, m9c);
+        GetUInt32Property_s00df10d0(propList.get(), 0x2a29cc75, mA0);
+        GetUInt32Property_s00df10d0(propList.get(), 0x296042c0, mA4);
+        GetUInt32Property_s00df10d0(propList.get(), 0xe10ae352, mA8);
+        GetUInt32Property_s00df10d0(propList.get(), 0xd047a893, mB8);
+
+        int count;
+        uint32_t* values;
+        if (GetPropertyAsUint32Array((const cPropertyList*)propList.get(), 0xc06f6c08, *(unsigned int*)&count, values)) {
+            for (int i = 0; i < count; i++)
+                mPanelOrder.push_back(values[i]);
+        }
+
+        mFlowIDs.clear();
+        eastl::string16_s00df_10d0* names;
+        if (::GetPropertyAsString16Array(propList.get(), 0x578f6aed, count, names)) {
+            for (int i = 0; i < count; i++)
+                mFlowIDs.push_back(id(names[i].c_str()));
+        }
+    }
+}
 }
 // ---- items of slice s00df10d0 end
 
@@ -13655,33 +13814,24 @@ void __fastcall FUN_00deb4a0(cGalaxyGameEntryImpl_s00de_a870* self)
     g_kPanelIDs->mLayout144.SetVisibility(false);
 }
 
-// 0x00deb5d0 (byte-exact lifted version: match/slices/s00deb5d0/s00deb5d0.cpp)
+// @ 0x00deb5d0
 void __fastcall FUN_00deb5d0(void* self)
 {
-    uint32_t state = *(uint32_t*)(*(char**)((char*)self + 0xc) + 0xa8);
-    if (state > 5)
-        return;
-    switch (state) {
+    switch (*(uint32_t*)(*(char**)((char*)self + 0xc) + 0xa8)) {
     case 0:
         FUN_00b33d20(FUN_00b3d240());
         return;
     case 1:
-        ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&Simulator::gGameModeByte, 1))->PostTriggerSimple();
-        _ReadWriteBarrier();
+        ((cBigEditorObject_s00e3_dca0*)::SP::Adjectives())->Activate(1, &Simulator::gGameModeByte, 1);
         return;
     case 2:
-        ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c02, 1))->PostTriggerSimple();
-        _ReadWriteBarrier();
+        ((cBigEditorObject_s00e3_dca0*)::SP::Adjectives())->Activate(1, &DAT_01654c02, 1);
         return;
     case 4:
-        ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&DAT_01654c04, 1))->PostTriggerSimple();
-        _ReadWriteBarrier();
+        ((cBigEditorObject_s00e3_dca0*)::SP::Adjectives())->Activate(1, &DAT_01654c04, 1);
         return;
     case 5:
-        ((cTriggerReceiver*)FUN_00b3d410(1, (int*)&g_01654c05, 1))->PostTriggerSimple();
-        _ReadWriteBarrier();
-        return;
-    default:
+        ((cBigEditorObject_s00e3_dca0*)::SP::Adjectives())->Activate(1, &g_01654c05, 1);
         return;
     }
 }
@@ -19395,7 +19545,7 @@ void GGUI::FUN_00df9b30(int v)
     }
 }
 
-// 0x00df9be0 (byte-exact lifted version: match/slices/s00df9be0/s00df9be0.cpp)
+// @ 0x00df9be0
 void GGUI::FUN_00df9be0()
 {
     ((B3*)FUN_00b3d360())->Fn7dec0();
@@ -19403,15 +19553,22 @@ void GGUI::FUN_00df9be0()
         ((cRecordMap*)&kGUI_PanelIDs_s00df_9650->mMap3C)->FUN_00de9dc0(&m8c);
     if (mTimer20.mUnits == 9)
         ((cRecordMap*)&kGUI_PanelIDs_s00df_9650->mMap3C)->FUN_00de9dc0(&mB0[0]);
-    m78 = 0;
-    unsigned __int64 fr;
-    if (mTimer70.mUnits == 1) {
-        fr = __rdtsc();
-    } else {
-        QueryPerformanceCounter((LI*)&fr);
+    {
+        int* pFlag = &m78;   // stored through a pointer: keeps retail's store order
+        *pFlag = 0;
     }
-    m64 = (int)(fr >> 32);
-    m60 = (unsigned)fr;
+    unsigned low;
+    if (mTimer70.mUnits == 1) {
+        unsigned __int64 t = __rdtsc();
+        low = (unsigned)t;
+        m64 = (int)(t >> 32);
+    } else {
+        LI fr;
+        QueryPerformanceCounter(&fr);
+        low = fr.LowPart;
+        m64 = fr.HighPart;
+    }
+    m60 = low;
     m68 = 0;
     m6c = 0;
     ((AGSwarm*)FUN_00dd9190_s00df_9650())->FnBad0(&m8c);

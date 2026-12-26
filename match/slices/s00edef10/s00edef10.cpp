@@ -85,7 +85,6 @@ extern "C" void  FUN_005f2290(void*, int);                           // 0x005f22
 extern "C" void  FUN_00ecd990(void*, float);                         // 0x00ecd990
 
 
-struct VHide { void f00edd440(float*, float*); };
 struct Viso   { bool F26440(int); int F28c10(int); };
 struct Sub    { void F72b0(); };
 
@@ -100,8 +99,6 @@ struct Ed {
     void FEF10();
     void F410();
     void F4C0();
-    void* FE10(int*, int, int);
-    bool FEA0(float*, float*);
     void FBF0(int*);
 };
 
@@ -233,21 +230,6 @@ bool __cdecl f00edfce0(void* obj, int* p2)
     return b;
 }
 
-// ============================================================ 0x00edfd30
-// @ 0x00edfd30
-bool __cdecl f00edfd30(char* p1, char* p2)
-{
-    char a = *p1;
-    char b = *p2;
-    bool diff = (a != b);
-    if (diff) {
-        MGR()->F45970();
-        *p1 = *p2;
-        MGR()->F45a80();
-    }
-    return diff;
-}
-
 // ============================================================ 0x00edfda0
 // @ 0x00edfda0
 bool __cdecl f00edfda0(int* p1, int* p2)
@@ -274,77 +256,8 @@ bool __cdecl f00edfd70(int p1, u32 p2, int p3, u32* p4)
     return r;
 }
 
-// The dword of state bits at +0x224 of the creature/game object.
-union FlagWord {
-    unsigned mBits;
-    struct {
-        unsigned mB0 : 1;
-        unsigned mB1 : 1;
-        unsigned mB2 : 1;
-        unsigned mB3 : 1;
-        unsigned mB4 : 1;
-    };
-};
-
-// ============================================================ 0x00edfde0
-// @ 0x00edfde0
-unsigned __fastcall f00edfde0(int self)
-{
-    u32 v = *(u32*)(self + 0x224);
-    bool a = ((v >> 4) & 1) != 0;
-    bool b = ((v >> 1) & 1) != 0;
-    bool c = ((v >> 2) & 1) != 0;
-    if (a || b || c)
-        return 1;
-    return 0;
-}
-
-// ============================================================ 0x00edfea0
-// @ 0x00edfea0
-bool Ed::FEA0(float* out1, float* out2)
-{
-    int self = (int)this;
-    *out1 = *(float*)(self + 0x18);
-    *out2 = *(float*)(self + 0x1c);
-    return true;
-}
-
-// ============================================================ 0x00edfec0
-// @ 0x00edfec0
-void __fastcall f00edfec0(int self)
-{
-    void (*fp)(int) = *(void(**)(int))(self + 0x10);
-    if (fp != 0)
-        fp(*(int*)(self + 0x14));
-}
-
-// ============================================================ 0x00edfe10
-// @ 0x00edfe10
-void* Ed::FE10(int* p2, int p3, int p4)
-{
-    extern char g_13ec458[];
-    extern char g_148a930[];
-    extern char g_14651ac[];
-    void* self = this;
-    char* t = (char*)self;
-    *(void* volatile*)(t + 4) = (void*)g_13ec458;
-    *(int*)(t + 8) = 0;
-    *(void**)(t) = (void*)g_148a930;
-    *(void**)(t + 4) = (void*)g_14651ac;
-    *(int*)(t + 0xc) = (int)p2;
-    if (p2 != 0)
-        VC0((void*)p2, 0xbc);
-    *(int*)(t + 0x10) = p3;
-    *(int*)(t + 0x14) = p4;
-    *(float*)(t + 0x18) = 0.0f;
-    *(float*)(t + 0x1c) = 0.0f;
-    ((VHide*)self)->f00edd440((float*)(t + 0x18), (float*)(t + 0x1c));
-    return self;
-}
-
 // ============================================================ 0x00edfb30
 struct Host { char pad[0x18]; void FB30(int, int, char, int); };
-extern char g_host_15ac6f0[];
 struct LaunchBlock {
     int  id;           // +0x00
     int  gameMode;     // +0x04
@@ -384,13 +297,6 @@ void Host::FB30(int p2, int p3, char p4, int p5)
     VC2(ms, 0x24, handler, 0x30c11c7);
     SP_cSPUIAssetBrowser_AdvancedLaunch(&L);
     ((void(__thiscall*)(void*))FUN_00644b60)(&L);
-}
-
-// ============================================================ 0x00edfcc0
-// @ 0x00edfcc0
-void __cdecl f00edfcc0(int p1, int p2, int p3, int p4)
-{
-    ((Host*)g_host_15ac6f0)->FB30(p1, p2, (char)p3, p4);
 }
 
 // ============================================================ 0x00edfbf0

@@ -243,6 +243,17 @@ struct cFlagHolder {
 };
 // ---- items of slice s00532f80 end
 
+// The skin-paint distribute effect's factory. Its constructor is the lifted D_00531270 function (_at_00531270.cpp),
+// which returns `this`; the new-expression is written out so the call can name it.
+struct D_00531270 { int FUN_00531270(int a4, int a8); };               // 0x00531270
+
+// @ 0x00531220
+void* CreateDistributeEffect(void* desc, int componentId)
+{
+    void* mem = operator new[](0x30, "Swarm", 0, 0, 0, 0);
+    return mem ? (void*)((D_00531270*)mem)->FUN_00531270((int)desc, componentId) : 0;
+}
+
 // @ 0x00533960
 template void eastl::fixed_vector_s0053_2f80<WeightPair>::DoInsertValue(WeightPair*, const WeightPair&)
 ;

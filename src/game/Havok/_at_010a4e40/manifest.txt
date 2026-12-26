@@ -1,0 +1,2 @@
+../src/game/Havok/_at_010a4e40.cpp  ?internalIsMemoryOkForNewJacobianElements@hkConstraintSolverSetup@@SA?AUhkSretBool_s010a4fb0@@AAUhkConstraintSolverResources@@PAPAVhkConstraintInstance@@H@Z  010a4fb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a4e40.cpp  ?internalAddJacobianElements@hkConstraintSolverSetup@@SAXAAUhkConstraintSolverResources@@PAPAVhkConstraintInstance@@HAAV?$hkArray@UhkConstraintSchemaInfo@@@@@Z  010a4e40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

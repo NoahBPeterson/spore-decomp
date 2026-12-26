@@ -2444,6 +2444,8 @@ struct hkContactPoint_s0048_d010 {
     const hkVector4_s0048_d010& getPosition() const { return m_position; }
     hkReal getDistance() const { return m_separatingNormal(3); }
 };
+// Its implicit copy constructor is emitted because MoveBlockLowAngleStacking copies a hit.
+// @ 0x0048dc00
 struct hkRootCdPoint_s0048_d010 {
     hkContactPoint_s0048_d010 m_contact;
     const hkCollidable_s0048_d010* m_rootCollidableA;
@@ -12174,41 +12176,87 @@ void RepinBlocks(vector<TrackerRecord>* list)
 #undef MAT
 }}  // namespace SP::EditorUtils
 
-// @ 0x49cfd0
-void FUN_49cfd0(TransformSource* block)
+// Gives a block's symmetric partner its missing parent: when this block is on the symmetry plane's locked side
+// and the partner is not, a mirrored copy of the partner's parent is made and added to the model.
+// Lifted from retail's machine code (vs2005-cpp lift2il + il2c_lift), so it stays machine-shaped; byte-exact.
+struct BlockView_s0049cfd0 { float* FUN_0043e080(float* out); };   // 0x0043e080 (socket connector position)
+__declspec(noinline) float* BlockView_s0049cfd0::FUN_0043e080(float* out) { return (float*)((TransformSource*)this)->FUN_0043e080((Vector3_s00b43d50*)out); }
+typedef rw::math::fpu::Vector3Value (*VectorOperator_s0049cfd0)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&);
+#define VECTOR_ADD ((int (__cdecl*)(...))(VectorOperator_s0049cfd0)&rw::math::fpu::operator+)
+
+#pragma optimize("y", off)
+// @ 0x0049cfd0
+extern "C" void __cdecl FUN_0049cfd0(int block)
 {
-    TransformSource* parent;
-    TransformSource* nb;
-    TransformSource* sym;
-    Vector3_s00b43d50 pos;
-    Vector3_s00b43d50 offset;
-    if (block->mParentBlock && block->FUN_435c80() && !block->mParentBlock->FUN_435c80()
-        && block->mParentBlock->mPinTarget && !HasSymmetricLimb_cfd0(block->mParentBlock->mPinTarget)) {
-        parent = block->mParentBlock.operator->();
-        sym = parent->mPinTarget.operator->();
-        sym->SetFlag(0x3a, true);
-        sym->SetFlag(0x39, true);
-        ViewAs449< mig_0044eea0::D_0044eea0 >(sym)->FUN_0044eea0();
-        sym->RecursiveFlagC();
-        parent->SetFlag(0x3a, true);
-        parent->SetFlag(0x39, true);
-        ViewAs449< mig_0044eea0::D_0044eea0 >(parent)->FUN_0044eea0();
-        parent->RecursiveFlagC();
-        nb = FUN_4a0b70_cfd0(parent->GetWorld(), parent->GetSomeId(), parent->GetScaleF());
-        if (nb) {
-            sym->GetModel()->AddBlock(nb, true);
-            nb->SetFlag(0xc, true);
-            sym->AddChild(nb);
-            pos = FUN_0041dc10(sym->mPosition, *sym->FUN_0043e080(&offset));
-            nb->SetPosition(pos, false);
-            ViewAs449< mig_0044e980::TransformSource >(nb)->SetSymmetrySign(-2);
-            nb->SetAnim(block->GetAnim());
-            nb->SetFlag(0x3a, false);
-            nb->SetFlag(0x39, true);
-            SetSymmetricBlocksUIState_cfd0(nb, 0, 0);
+    float v_l24;
+    float v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l60_d;
+    int v_l56_f;
+    int v_l52_s[3];
+    int v_l40_4[3];
+    float v_l28;
+    int dead_0_12[7];
+    int v_l92_c;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int v_l124;
+    v_l56_f = (int)(int)*(int*)((char*)block + 828);
+    if (v_l56_f != 0) {
+        if ((int)(unsigned char)((TransformSource*)block)->FUN_435c80() != 0) {
+            v_l60_d = (int)(int)*(int*)((char*)block + 828);
+            if ((int)(unsigned char)((TransformSource*)v_l60_d)->FUN_435c80() == 0) {
+                v_l64 = (int)(int)*(int*)((char*)block + 828);
+                v_l68_6 = (int)(int)*(int*)((char*)v_l64 + 992);
+                if (v_l68_6 != 0) {
+                    v_l72_e = (int)(int)*(int*)((char*)block + 828);
+                    v_l76 = (int)(int)*(int*)((char*)v_l72_e + 992);
+                    if ((int)(unsigned char)HasSymmetricLimb_cfd0((TransformSource*)v_l76) == 0) {
+                        v_l80_d = (int)(int)*(int*)((char*)block + 828);
+                        v_l8 = v_l80_d;
+                        v_l84_i = (int)(int)*(int*)((char*)v_l8 + 992);
+                        v_l16_i = v_l84_i;
+                        ((TransformSource*)v_l16_i)->SetFlag(58, true);
+                        ((TransformSource*)v_l16_i)->SetFlag(57, true);
+                        ((mig_0044eea0::D_0044eea0*)v_l16_i)->FUN_0044eea0();
+                        ((TransformSource*)v_l16_i)->RecursiveFlagC();
+                        ((TransformSource*)v_l8)->SetFlag(58, true);
+                        ((TransformSource*)v_l8)->SetFlag(57, true);
+                        ((mig_0044eea0::D_0044eea0*)v_l8)->FUN_0044eea0();
+                        ((TransformSource*)v_l8)->RecursiveFlagC();
+                        v_l88 = (int)(int)*(int*)((char*)v_l8 + 24);
+                        v_l12_40 = (int)FUN_4a0b70_cfd0(v_l88, ((TransformSource*)v_l8)->GetSomeId(), (float)(float)((TransformSource*)v_l8)->GetScaleF());
+                        if (v_l12_40 != 0) {
+                            v_l92_c = (int)(int)*(int*)((char*)v_l16_i + 40);
+                            ((cSPEditorModel_s0049_cfd0*)v_l92_c)->AddBlock((TransformSource*)v_l12_40, true);
+                            ((TransformSource*)v_l12_40)->SetFlag(12, true);
+                            ((TransformSource*)v_l16_i)->AddChild((TransformSource*)v_l12_40);
+                            v_l124 = (int)VECTOR_ADD((unsigned int)(int)&v_l52_s, (unsigned int)(v_l16_i + 72), (unsigned int)((BlockView_s0049cfd0*)v_l16_i)->FUN_0043e080((float*)&v_l40_4));
+                            v_l28 = *(float*)(char*)v_l124;
+                            v_l24 = *(float*)((char*)v_l124 + 4);
+                            v_l20_q = *(float*)((char*)v_l124 + 8);
+                            ((TransformSource*)v_l12_40)->SetPosition(*(const Vector3_s00b43d50*)&v_l28, false);
+                            ((mig_0044e980::TransformSource*)v_l12_40)->SetSymmetrySign(-2);
+                            ((SP::cSPEditorBlock_s004a_c610*)v_l12_40)->F_43eb50(((TransformSource*)block)->GetAnim());
+                            ((TransformSource*)v_l12_40)->SetFlag(58, false);
+                            ((TransformSource*)v_l12_40)->SetFlag(57, true);
+                            SetSymmetricBlocksUIState_cfd0((TransformSource*)v_l12_40, 0, 0);
+                        }
+                    }
+                }
+            }
         }
     }
+    return;
 }
+#pragma optimize("", on)
 
 // mChildren is a vector<AutoRefCount<cSPEditorBlock> >: operator[] hands back the smart pointer and
 // its operator T*() converts it for the recursive call.
@@ -12245,34 +12293,112 @@ void FUN_49d1f0(TransformSource* block, float scale, bool a, bool b)
     }
 }
 
-// @ 0x49d390
-void FUN_49d390(TransformSource* block, cSPTransform_s00b43d50 t0, cSPTransform_s00b43d50 t1, bool flag)
-{
-    Vector3_s00b43d50 blockPos = block->mPosition;
-    Vector3_s00b43d50 origin = t0.mTranslation;
-    cSPMatrix3_s0049_cfd0 mc;
-    cSPMatrix3_s0049_cfd0* pm = Matrix33_Convert_cfd0(&mc, &t0.mRotation);
-    Vector3_s00b43d50 r = FUN_0041daf0(FUN_0041db10(block->mPosition, t0.mTranslation), *pm);
-    if (flag) {
-        r[0] = r[0] * g_13eb1bc;
-    } else {
-        r[0] = r[0] * g_13eb1bc;
-    }
-    Vector3_s00b43d50 res = FUN_0041dc10(FUN_0041daf0(r, t1.mRotation), t1.mTranslation);
-    block->SetPosition(res, true);
-}
+// Mirrors a child block's placement across the symmetry plane when its parent's transform changes: the child's
+// offset is taken into the parent's old frame, one axis is negated, and it is put back with the new transform.
+// Lifted from retail's machine code, so it stays machine-shaped; byte-exact.
+typedef rw::math::fpu::Vector3Value (*VectorOperator_s0049d390)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&);
+#define VECTOR_SUB ((int (__cdecl*)(...))(VectorOperator_s0049d390)&rw::math::fpu::operator-)
+// cSPTransform as it arrives by value on the stack.
+struct PlacementArgument_s0049d390 {
+    int flags;
+    float position[3];
+    float scale;
+    float rotation[9];
+};
+template<class T> __forceinline T il2c_k_s0049d390(T v) { return v; }
 
-// @ 0x49d550
-void FUN_49d550(TransformSource* block, cSPTransform_s00b43d50 t0, cSPTransform_s00b43d50 t1, bool flag)
+#pragma optimize("y", off)
+// @ 0x0049d390
+extern "C" void __cdecl FUN_0049d390(int block, PlacementArgument_s0049d390 oldTransform, PlacementArgument_s0049d390 newTransform, bool mirrorX)
 {
-    cSPMatrix3_s0049_cfd0 mc;
-    cSPMatrix3_s0049_cfd0 a = Mat3Mul_cfd0(block->mBaseOrientation, *Matrix33_Convert_cfd0(&mc, &t0.mRotation));
-    a = BuildFacingMatrix_cfd0(&a, 0);
-    cSPMatrix3_s0049_cfd0 c = Mat3Mul_cfd0(a, t1.mRotation);
-    cSPMatrix3_s0049_cfd0 d = BuildFacingMatrix_cfd0(&block->mUserOrientation, 0);
-    block->SetUserOrientation(d);
-    block->SetOrientation(c, true);
+    float v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    float v_l12_40;
+    float v_l8;
+    float v_l28;
+    float v_l32;
+    int v_l112[3];
+    int v_l100_25[3];
+    int v_l88_k[9];
+    float v_l52;
+    float v_l48_y;
+    float v_l44_e;
+    int v_l40[2];
+    int v_l160_c;
+    int v_l156;
+    int v_l152_d;
+    int v_l148_31;
+    int v_l144_a;
+    int v_l140_c;
+    int v_l136_b[3];
+    int v_l124[3];
+    v_l140_c = block + 72;
+    v_l52 = *(float*)(char*)v_l140_c;
+    v_l48_y = *(float*)((char*)v_l140_c + 4);
+    v_l44_e = *(float*)((char*)v_l140_c + 8);
+    v_l144_a = (int)&oldTransform.position;
+    v_l16_i = *(float*)(char*)v_l144_a;
+    v_l12_40 = *(float*)((char*)v_l144_a + 4);
+    v_l8 = *(float*)((char*)v_l144_a + 8);
+    v_l148_31 = (int)Unchecked_idl0((unsigned int)(int)&v_l112, (unsigned int)(int)VECTOR_SUB((unsigned int)(int)&v_l100_25, (unsigned int)(block + 72), (unsigned int)(int)&oldTransform.position), (int)Matrix3_Transposed(&v_l88_k, oldTransform.rotation));
+    *(float*)&v_l40[0] = *(float*)(char*)v_l148_31;
+    *(float*)&v_l40[1] = *(float*)((char*)v_l148_31 + 4);
+    v_l32 = *(float*)((char*)v_l148_31 + 8);
+    if ((int)(unsigned char)mirrorX != 0) {
+        v_l156 = (int)&v_l40 + (il2c_k_s0049d390(0) << 2);
+        *(float*)(char*)v_l156 = (float)(*(float*)(char*)v_l156 * (float)(-1.0f));
+    } else {
+        v_l160_c = (int)&v_l40 + (il2c_k_s0049d390(0) << 2);
+        *(float*)(char*)v_l160_c = (float)(*(float*)(char*)v_l160_c * (float)(-1.0f));
+    }
+    v_l152_d = (int)(int)((int (__cdecl*)(...))(VectorOperator_s0049d390)&rw::math::fpu::operator+)((unsigned int)(int)&v_l136_b, (unsigned int)(int)Unchecked_idl0((unsigned int)(int)&v_l124, (unsigned int)(int)&v_l40, (unsigned int)(int)newTransform.rotation), (unsigned int)(int)newTransform.position);
+    v_l28 = *(float*)(char*)v_l152_d;
+    v_l24 = *(float*)((char*)v_l152_d + 4);
+    v_l20_q = *(float*)((char*)v_l152_d + 8);
+    ((TransformSource*)block)->SetPosition(*(const Vector3_s00b43d50*)&v_l28, true);
+    return;
 }
+#pragma optimize("", on)
+
+// The orientation counterpart of 0x0049d390: carries a child block's orientation from its parent's old frame
+// into the new one. Lifted from retail's machine code, so it stays machine-shaped; byte-exact.
+// cSPTransform as it arrives by value on the stack.
+struct PlacementArgument_s0049d550 {
+    int flags;
+    float position[3];
+    float scale;
+    float rotation[9];
+};
+struct S9 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; };
+
+#pragma optimize("y", off)
+// @ 0x0049d550
+extern "C" void __cdecl FUN_0049d550(int block, PlacementArgument_s0049d550 oldTransform, PlacementArgument_s0049d550 newTransform)
+{
+    int v_l112_16[9];
+    int v_l76_q[9];
+    int v_l40_h[9];
+    int v_l184_11[9];
+    int v_l148[9];
+    int v_l268_10;
+    int v_l264;
+    int dead_0_12;
+    int v_l256_71[9];
+    int v_l220[9];
+    int dead_1[10];
+    v_l264 = (int)((int (__cdecl*)(...))&CopyRangeRet)((unsigned int)(int)&v_l184_11, (unsigned int)(block + 168), (unsigned int)(int)Matrix3_Transposed(&v_l148, oldTransform.rotation));
+    *(S9*)(int)&v_l76_q = *(S9*)v_l264;
+    *(S9*)(int)&v_l76_q = *(S9*)(int)(int)FUN_004a8e10((unsigned int)(int)&v_l220, (unsigned int)(int)&v_l76_q, (unsigned int)0);
+    v_l268_10 = (int)((int (__cdecl*)(...))&CopyRangeRet)((unsigned int)(int)&v_l256_71, (unsigned int)(int)&v_l76_q, (unsigned int)(int)newTransform.rotation);
+    *(S9*)(int)&v_l40_h = *(S9*)v_l268_10;
+    FUN_004a8e10((unsigned int)(int)&v_l112_16, (unsigned int)(block + 240), (unsigned int)0);
+    ((TransformSource*)block)->SetUserOrientation(*(cSPMatrix3_s0049_cfd0*)((int)&v_l112_16));
+    ((TransformSource*)block)->SetOrientation(*(const cSPMatrix3_s0049_cfd0*)&v_l40_h, true);
+    return;
+}
+#pragma optimize("", on)
+
 // @ 0x0049d640
 void cSPTransform_s00b43d50::TransformVector(Vector3_s00b43d50* out)
 {
@@ -12385,30 +12511,69 @@ float ClampAndSetScale(TransformSource* block, float value, bool clamp)
     return value;
 }
 
-// @ 0x49dd20
-bool FUN_49dd20(TransformSource* block, BlockVec_s0049_cfd0* out, bool b)
+// Appends every symmetry-locked block of `block`'s pile to `list`; with `recurse` each member's own pile too.
+// Returns whether anything was found. Lifted from retail's machine code; the unoptimized build's stack frame is
+// spelled out as one struct.
+#pragma pack(push, 1)
+struct Frame_s0049dd20 {
+    int result;
+    char unused0[20];
+    int child;
+    int childSlot;
+    char unused1[8];
+    int current;
+    int currentSlot;
+    char unused2[2];
+    unsigned char allocatorTag;
+    unsigned char childFound;
+    int index;
+    int pileBegin;
+    int pileEnd;
+    char pileRest[12];
+    char unused3[36];
+    int count;
+    char unused4[3];
+    unsigned char found;
+};
+#pragma pack(pop)
+
+// @ 0x0049dd20
+extern "C" bool __cdecl FUN_0049dd20(int block, int list, int recurse)
 {
-    bool result = false;
+    Frame_s0049dd20 frame;
+    frame.found = 0;
     if (block != 0) {
-        AllocTag_s0049_cfd0 tag;
-        BlockVec_s0049_cfd0 tmp(tag);
-        tmp.Clear();
-        tmp.AssignFrom(block->mChildren);
-        int n = tmp.size();
-        for (int i = 0; i < n; ++i) {
-            TransformSource* child = tmp[i];
-            if (child->FUN_435c80()) {
-                out->push_back(tmp[i]);
-                result = true;
+        ((BlockVec_s0049_cfd0*)&frame.pileBegin)->BlockVec_s0049_cfd0::BlockVec_s0049_cfd0(*(const AllocTag_s0049_cfd0*)&frame.allocatorTag);
+        ((C_00540470*)&frame.pileBegin)->FUN_00453770();
+        ((BlockVec_s0049_cfd0*)&frame.pileBegin)->AssignFrom(*(const BlockVec_s0049_cfd0*)(block + 832));
+        frame.count = frame.pileEnd - frame.pileBegin >> 2;
+        frame.index = 0;
+        for (; frame.index < frame.count; frame.index = frame.index + 1) {
+            frame.currentSlot = frame.pileBegin + (frame.index << 2);
+            frame.current = *(int*)frame.currentSlot;
+            if (((TransformSource*)frame.current)->FUN_435c80()) {
+                ((BlockVec_s0049_cfd0*)list)->push_back(*(TransformSource* const*)(frame.pileBegin + (frame.index << 2)));
+                frame.found = 1;
             }
-            if (b) {
-                bool sub = FUN_49dd20(child, out, b);
-                result = (result || sub);
+            if ((int)(unsigned char)recurse != 0) {
+                frame.childSlot = frame.pileBegin + (frame.index << 2);
+                frame.child = *(int*)frame.childSlot;
+                frame.childFound = FUN_0049dd20(frame.child, list, (unsigned char)recurse);
+                if ((int)frame.found == 0 && (int)frame.childFound == 0) {
+                    frame.result = 0;
+                } else {
+                    frame.result = 1;
+                }
+                frame.found = (unsigned char)frame.result;
             }
         }
+        ((BlockVec_s0049_cfd0*)&frame.pileBegin)->BlockVec_s0049_cfd0::~BlockVec_s0049_cfd0();
     }
-    return result;
+    return *(bool*)&frame.found;
 }
+
+// The callers below use this spelling.
+__declspec(noinline) bool FUN_49dd20(TransformSource* block, BlockVec_s0049_cfd0* out, bool b) { return FUN_0049dd20((int)block, (int)out, b); }
 
 enum { kAxisX, kAxisY, kAxisZ };
 
@@ -12961,40 +13126,90 @@ void FUN_4a02b0(cSPEditorBlock_s0049_fbd0* block, cSPVector3_s0049_fbd0 p, cSPVe
     }
 }
 
-// 0x004a06c0 (byte-exact lifted version: match/slices/s004a06c0/s004a06c0.cpp)
+// The unoptimized build's stack frame for the function below, spelled out as one struct so the slots are
+// retail's (the local order does not then depend on their names).
+#pragma pack(push, 1)
+struct LimbPlaneFrame_s004a06c0 {
+    Vector3T_s0049_fbd0* difference;
+    Vector3T_s0049_fbd0* blockPosition;
+    char unused0[3];
+    unsigned char hasFlag31;
+    int flagWord31;
+    cSPEditorModel_s0049_fbd0* model;
+    cSPEditorModel_s0049_fbd0* modelTest;
+    char unused1[3];
+    unsigned char hasFlag20;
+    int flagWord20;
+    float differenceValue[3];
+    float boxStorage[6];
+    float box[3];
+    float position[3];
+    float height;
+};
+#pragma pack(pop)
+template<class T> __forceinline bool NotZero_s004a06c0(T v) { return v != 0; }
+template<class T> __forceinline T Constant_s004a06c0(T v) { return v; }
+
+// @ 0x004a06c0
+#pragma optimize("y", off)
 Vector3T_s0049_fbd0* FUN_4a06c0(Vector3T_s0049_fbd0* ret, cSPEditorBlock_s0049_fbd0* block)
 {
+    LimbPlaneFrame_s004a06c0 frame;
     if (block == 0) {
-        ret->x = g_zero;
-        ret->y = g_zero;
-        ret->z = g_zero;
-        return ret;
-    } else if (block->mFlags.test(0x14)) {
-        float z = 0.05f;
-        if (block->GetEditorModel()) {
-            z = block->GetEditorModel()->GetBounds() / 20.0f;
-        }
-        ret->x = g_zero;
-        ret->y = g_zero;
-        ret->z = z;
-        return ret;
-    } else if (block->mFlags.test(0x1f)) {
-        Vector3T_s0049_fbd0 pos;
-        pos.x = block->mPosition.x; pos.y = block->mPosition.y; pos.z = block->mPosition.z;
-        Vector3T_s0049_fbd0 bb;
-        float* pb = block->GetBBox((float*)&bb, 0, 0, 0);
-        bb.x = pb[0]; bb.y = pb[1]; bb.z = pb[2];
-        Vector3T_s0049_fbd0 tmp;
-        Vector3T_s0049_fbd0* r = FUN_41db10(&tmp, &pos, &bb);
-        *ret = *r;
+        ret->x = 0.0f;
+        ret->y = 0.0f;
+        ret->z = 0.0f;
         return ret;
     } else {
-        ret->x = g_zero;
-        ret->y = g_zero;
-        ret->z = g_zero;
+        if (Constant_s004a06c0(20u) < 60u) {
+            frame.flagWord20 = ((int*)&block->mFlags)[Constant_s004a06c0(20u) >> 5];
+            frame.hasFlag20 = NotZero_s004a06c0((1 << (Constant_s004a06c0(20u) % 32u)) & frame.flagWord20);
+        } else {
+            frame.hasFlag20 = 0;
+        }
+        if (frame.hasFlag20) {
+            frame.height = 0.05f;
+            frame.modelTest = block->mEditorModel;
+            if (frame.modelTest != 0) {
+                frame.model = block->mEditorModel;
+                frame.height = frame.model->GetBounds() / 20.0f;
+            }
+            ret->x = 0.0f;
+            ret->y = 0.0f;
+            ret->z = frame.height;
+            return ret;
+        } else {
+            if (Constant_s004a06c0(31u) < 60u) {
+                frame.flagWord31 = ((int*)&block->mFlags)[Constant_s004a06c0(31u) >> 5];
+                frame.hasFlag31 = NotZero_s004a06c0((1 << (Constant_s004a06c0(31u) % 32u)) & frame.flagWord31);
+            } else {
+                frame.hasFlag31 = 0;
+            }
+            if (frame.hasFlag31) {
+                frame.blockPosition = (Vector3T_s0049_fbd0*)&block->mPosition;
+                frame.position[0] = frame.blockPosition->x;
+                frame.position[1] = frame.blockPosition->y;
+                frame.position[2] = frame.blockPosition->z;
+                frame.difference = (Vector3T_s0049_fbd0*)block->GetBBox(frame.boxStorage, 0, 0, 0);
+                frame.box[0] = frame.difference->x;
+                frame.box[1] = frame.difference->y;
+                frame.box[2] = frame.difference->z;
+                Vector3T_s0049_fbd0* result = FUN_41db10((Vector3T_s0049_fbd0*)frame.differenceValue,
+                    (Vector3T_s0049_fbd0*)frame.position, (Vector3T_s0049_fbd0*)frame.box);
+                ret->x = result->x;
+                ret->y = result->y;
+                ret->z = result->z;
+                return ret;
+            } else {
+                ret->x = 0.0f;
+                ret->y = 0.0f;
+                ret->z = 0.0f;
+                return ret;
+            }
+        }
     }
-    return ret;
 }
+#pragma optimize("", on)
 
 // The types as SnapConnectors uses them: vectors are passed by value through the inline base copy, a vector
 // copies and assigns from the base type through its own constructor and operator=, and the socket connector is

@@ -63,6 +63,7 @@ extern "C" const wchar_t* FUN_004bb510(int type) throw(...) {
 uint32_t FUN_004bb860(uint32_t type);
 
 extern uint32_t g_modelTypeVerbDefault;  // 0x015d81a4
+// @ 0x004bba50
 uint32_t FUN_004bba50(int type) {
     switch (type) {
     case (int)0x99e92f05: return 2;
@@ -107,6 +108,19 @@ extern "C" uint32_t FUN_004bbc70(uint32_t type, uint8_t useSpecial) throw(...) {
 }
 
 uint32_t GetTypeForCategory(uint32_t code, uint8_t useSpecial);
+
+// @ 0x004bbf10
+bool FUN_004bbf10(int type) {
+    switch (type) {
+    case 0x4178b8e8:
+    case 0xccc35c46:
+    case 0x372e2c04:
+    case 0x65672ade:
+        return true;
+    default:
+        return false;
+    }
+}
 
 // Globals this file owns
 uint32_t g_modelTypeVerbDefault;   // 0x015d81a4

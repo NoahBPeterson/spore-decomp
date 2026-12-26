@@ -69,11 +69,7 @@ struct SerializationService {
   void*  mErrorCallback;    // +0x2c
   void*  mpCallbackContext; // +0x30
   SerializationService();
-  __declspec(noinline) void Callback(uint code) {
-    if (mErrorCallback)
-      ((void (__cdecl*)(uint, int, int, int, void*))mErrorCallback)
-        (code, 0, 0, 0, mpCallbackContext);
-  }
+  __declspec(noinline) void Callback(uint code);   // reports an error code to the error callback
   void*  GetReader(void* arg);
   uint   Read(uint a, uint b, uint c, uint d);
   void   AddPlugin(IUnknown32* obj);
@@ -103,6 +99,14 @@ struct RcVecIns {                    // eastl::vector<AutoRefCount<T>, sp_vector
   void __thiscall DoInsertValue(void** pos, IUnknown32** v);   // 0x004b6000
 };
 // ---- items of slice s00999110 end
+
+// @ 0x00999480
+void SerializationService::Callback(uint code)
+{
+  if (mErrorCallback)
+    ((void (__cdecl*)(uint, int, int, int, void*))mErrorCallback)
+      (code, 0, 0, 0, mpCallbackContext);
+}
 
 // @ 0x009994a0
 uint SerializationService::Read(uint a, uint b, uint c, uint d)

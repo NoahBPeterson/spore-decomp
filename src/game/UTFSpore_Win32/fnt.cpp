@@ -20,6 +20,7 @@ extern "C" int fnt_XProject(void* st, int x, int y);                       // 0x
 extern "C" int fnt_YProject(void* st, int x, int y);                       // 0x010cca50
 
 int util_FixMulDiv(int a, int b);                                          // 0x008d1600
+extern "C" int FUN_008ac360(int a1, int a2) throw(...);                    // 0x008ac360
 
 struct TTZone;
 struct TTGraphicsState;
@@ -1361,6 +1362,13 @@ void fnt_Arithmetic(TTExecCtx* c)
   c->mStack = st;
 }
 
+// @ 0x008acfb0
+void fnt_SSW(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  c->mGS->mParBlock.mSingleWidthCutIn = *c->mStack;
+}
+
 // 0x008acfd0: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
 // Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s008acbf0/s008acbf0.cpp.
 // @ 0x008acfd0
@@ -1383,6 +1391,83 @@ extern "C" void __cdecl FUN_008acfd0(int a4)
     t1007 = (int)((int (__cdecl*)(int, int))(t1005))((int)(t1002), (int)(t1006));
     *(int*)((char*)(t1002) + 96) = (int)(t1007);
     return;
+}
+
+// @ 0x008ad000
+void fnt_SRP(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  int v = *c->mStack;
+  switch (c->mOpcode32) {
+  case 0x10: c->mRefPt = v; break;
+  case 0x11: c->mZp0Idx = v; break;
+  case 0x12: c->mZp1Idx = v; break;
+  case 0x17: c->mRepeat = (short)(v - 1); break;
+  }
+}
+
+// @ 0x008ad060
+void fnt_SZP(TTExecCtx* c)
+{
+  c->mStack -= 1;
+  int idx = *c->mStack;
+  TTZone* z = c->mZp2Ref + idx;
+  switch (c->mOpcode32) {
+  case 0x16:
+    *(TTZone* volatile*)&c->mZp2 = z;
+    *(TTZone* volatile*)&c->mZp1 = z;
+    // fall through: SZPS sets all three zone pointers, SZP0 only the first
+  case 0x13:
+    *(TTZone* volatile*)&c->mZp0 = z;
+    break;
+  case 0x14:
+    *(TTZone* volatile*)&c->mZp1 = z;
+    break;
+  case 0x15:
+    *(TTZone* volatile*)&c->mZp2 = z;
+    break;
+  }
+}
+
+// @ 0x008ad0b0
+void fnt_SetRoundMode(TTExecCtx* c)
+{
+  void** p = &c->mGS->mRoundFunc;
+  switch (c->mOpcode32) {
+  case 0x18: *p = (void*)fnt_RoundToGrid; return;
+  case 0x19: *p = (void*)fnt_RoundToHalfGrid; return;
+  case 0x3d: *p = (void*)fnt_RoundToDoubleGrid; return;
+  case 0x7a: *p = (void*)FUN_008ac360; return;
+  case 0x7d: *p = (void*)fnt_RoundDownToGrid; return;
+  case 0x7c: *p = (void*)fnt_RoundUpToGrid; return;
+  }
+}
+
+// @ 0x008ad2f0
+int fnt_ContourTailDelta(TTExecCtx* c)
+{
+  TTZone* z = c->mZp2Ref + 1;
+  int* org = z->mCurX;
+  int n = z->mContourCount;
+  short* ends = z->mEndPts;
+  int p = ends[n - 1] + 1;
+  int delta = org[p + 1] - org[p];
+  *c->mStack = delta;
+  c->mStack += 1;
+  return p;
+}
+
+// @ 0x008ad320
+void fnt_DUP(TTExecCtx* c)
+{
+  *c->mStack = c->mStack[-1];
+  c->mStack += 1;
+}
+
+// @ 0x008ad340
+void fnt_CLEAR(TTExecCtx* c)
+{
+  c->mStack = c->mGS->mStackBase;
 }
 
 // 0x008ad430: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
