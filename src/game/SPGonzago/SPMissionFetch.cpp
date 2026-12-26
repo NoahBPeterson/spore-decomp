@@ -70,6 +70,7 @@ struct cEmpire;
 struct MissionWideStringAlloc;
 namespace SP {
 struct cSPMission_s00c4_6ab0 {  // defined in SPGonzago/SPMission.cpp
+    void OnComplete();  // 0x00c46b80
     void FUN_00c471c0();  // 0x00c471c0
     void FUN_00c472e0();  // 0x00c472e0
     void FUN_00c47180(unsigned int);  // 0x00c47180
@@ -299,8 +300,12 @@ public:
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12) VSLOT(13) VSLOT(14)
     VSLOT(15) VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21)
-    VSLOT(22) VSLOT(23) VSLOT(24) VSLOT(25) VSLOT(26) VSLOT(27) VSLOT(28)
-    VSLOT(29) VSLOT(30) VSLOT(31)
+    VSLOT(22)
+    virtual int GetItemCount();                                // +0x5c
+    virtual SP::cSPSpaceInventoryItem* GetItem(int nIndex);    // +0x60
+    virtual int FindItem(int nType, const EA::ResourceMan::Key& key); // +0x64
+    VSLOT(26) VSLOT(27) VSLOT(28) VSLOT(29) VSLOT(30)
+    virtual bool TakeItem(int nIndex, SP::cSPSpaceInventoryItem** ppItem, int nCount); // +0x7c
     virtual void AddItem(SP::cSPSpaceInventoryItem* pItem, int32_t nCount, bool bNotify); // +0x80
 };
 struct cSPPlayerInventory : cInventory { };
@@ -757,6 +762,7 @@ public:
     void GetFetchItemName(eastl::string16* pItemName) const;      // 0x00c53800
     bool PickFetchItem();                                         // 0x00c53bc0
     bool IsSatisfied();                                           // 0x00c52a70
+    void OnComplete();                                            // 0x00c52620
 };
 }
 extern "C" int FUN_01021240();                            // 0x01021240
@@ -836,6 +842,12 @@ struct cSPSpaceTrading_s0103_eff0 {  // defined in SPGonzago/SPSpaceTrading.cpp
 }; }
 void CreateCargoItem(SP::cSPSpaceInventoryItem** ppItem, EA::ResourceMan::Key key);   // 0x00c878d0 (cSPSpaceInventory)
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
+
+namespace SP {
+class cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
+public:
+    void FUN_00fe5430(unsigned int nBadge, int nCount);   // 0x00fe5430 (TrackEvent)
+}; }
 
 // @ 0x00c51f90
 void SP::cSPMissionExplore::AddMessageHandlers()
@@ -1001,6 +1013,76 @@ bool cSPMissionFetch::IsHighlighted()
     if (b5 && !b6)
         return false;
     return true;
+}
+
+// Drop one item from the slot FindItem gave, if it found any.
+static __forceinline void TakeFetchedItem(cInventory* pInventory, int nIndex)
+{
+    if (nIndex != -1) {
+        cInventoryItemRef pItem;
+        pInventory->TakeItem(nIndex, &pItem.mpObject, 1);
+    }
+}
+
+// @ 0x00c52620
+// Take the fetched goods out of the player's inventory and count the finished mission towards the badge.
+void SP::cSPMissionFetch::OnComplete()
+{
+    ((cSPMission_s00c4_6ab0*)this)->OnComplete();
+
+    cInventory* pInventory = SpaceGameGet()->GetPlayerInventory();
+    if (!pInventory)
+        return;
+
+    switch (mTypeOfFetch) {
+    case kFetchCommodity:
+        TakeFetchedItem(pInventory, pInventory->FindItem(4, mFetchCommodityKey));
+        break;
+    case kFetchTribeCitizen:
+    case kFetchCivCitizen:
+    case kFetchEmpireCitizen:
+        TakeFetchedItem(pInventory, pInventory->FindItem(6, mFetchAnimalSpeciesKey));
+        break;
+    case kFetchArtifact:
+    case kFetchPlant:
+    case kFetchAnimal:
+    case kFetchPlantOrAnimal: {
+        int nIndex = -1;
+        if (mFetchArtifactCargoItemID != kInvalidItemID)
+            nIndex = pInventory->FindItem(5, mFetchArtifactCargoItemID);
+        else if (mFetchAnimalSpeciesKey != kInvalidItemID)
+            nIndex = pInventory->FindItem(1, mFetchAnimalSpeciesKey);
+        else if (mFetchPlantSpeciesKey != kInvalidItemID)
+            nIndex = pInventory->FindItem(0, mFetchPlantSpeciesKey);
+        TakeFetchedItem(pInventory, nIndex);
+        break;
+    }
+    case kFetchSample: {
+        const int nSamples = mSamplerPlate.mpEnd - mSamplerPlate.mpBegin;
+        for (int i = 0; i < nSamples; ++i) {
+            const cFetchSample& sample = mSamplerPlate.mpBegin[i];
+            TakeFetchedItem(pInventory, pInventory->FindItem(sample.mIsAnimal ? 1 : 0, (const EA::ResourceMan::Key&)sample.mSpeciesKey));
+        }
+        break;
+    }
+    case kFetchRare:
+        if (mMissionID != 0x809ab04a) {   // the "find a rare" tutorial
+            const int nItems = pInventory->GetItemCount();
+            for (int i = 0; i < nItems; ++i) {
+                cSPSpaceInventoryItem* pItem = pInventory->GetItem(i);
+                if (pItem && IsItemARare((unsigned int*)&pItem->GetItemKey())) {
+                    cInventoryItemRef pTaken;
+                    if (pInventory->TakeItem(i, &pTaken.mpObject, 1))
+                        break;
+                }
+            }
+        }
+        break;
+    }
+
+    cSPBadgeManager* pBadges = (cSPBadgeManager*)((cGameNounManager*)SpaceGameGet())->GetPlayerTribe();
+    if (pBadges)
+        pBadges->FUN_00fe5430(7, 1);
 }
 
 // @ 0x00c528a0

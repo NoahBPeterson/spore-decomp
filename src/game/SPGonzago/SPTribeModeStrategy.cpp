@@ -3444,6 +3444,7 @@ template <class T> struct SPVector_s00cd_bb10 {
     }
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
+    bool empty() const { return mpBegin == mpEnd; }
 };
 __declspec(align(16)) struct cObjectXform {
     float mData[11];
@@ -3705,6 +3706,7 @@ public:
 
     void SetMode_00cd6390(int);
     bool IsToolActive_00cd4460(uint32_t id);
+    void SetToolMode(int mode, bool playSound);                              // 0x00cd71b0
     bool HandleUIMessage(void* window, const UTFWinMessage& message);
     int FUN_00cdbb10();
     cHut* FindClosestNPCHut(uint32_t param);  // 0x00cdbcc0 (cTribeModeStrategy::FindClosestNPCHut)
@@ -8785,6 +8787,46 @@ u32 cTribeModeStrategy_s00cd_ab10::FUN_00cdba50()
     if (v >= gF_0140d0cc)
         return 0xc2ca9495;
     return 0x60a78928;
+}
+
+// @ 0x00cd71b0
+// Switch the tribe tool: play its sound, close the tool's window and make the selected creatures act it out.
+void SP::cTribeModeStrategy_s00cd_bb10::SetToolMode(int mode, bool playSound)
+{
+    if (playSound) {
+        switch (mode) {
+        case 1:
+            RecordEvent2(0x99a5b10f, GetAudioState());
+            break;
+        case 0:
+            RecordEvent2(0x381d5506, GetAudioState());
+            break;
+        }
+    }
+
+    mToolMode = mode;
+    if (mpToolUI)
+        mpToolUI->SetActive(0);
+    cTerrainCursor* cursor = GetGameTerrainCursor_s00cd_bb10();
+    if (cursor) {
+        SPVector_s00cd_bb10<cGameObjectPtr> selection;
+        cursor->GetSelection(selection);
+        if (!selection.empty()) {
+            for (cGameObjectPtr* it = selection.begin(); it != selection.end(); ++it) {
+                cCreature* creature = object_cast_s00cd_bb10<cCreature>(it->mpObject);
+                if (creature && creature->IsIdle_00c24560()) {
+                    cAnimRequest* req = creature->mpAnimatedCreature->mQueue.Play_00bc97f0(0, 8, kFive, 0);
+                    if (mode == 0) {
+                        req->mAnimA = 0x55bb346;
+                        req->mAnimB = 0x55bb34b;
+                    } else if (mode == 1) {
+                        req->mAnimA = 0x55bb337;
+                        req->mAnimB = 0x55bb341;
+                    }
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00cdba90
