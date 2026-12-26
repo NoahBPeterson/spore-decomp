@@ -33,6 +33,7 @@ class EvResB : public EvSub {
 class EvNode : public EvSub {
 public:
     static void* operator new(unsigned n);     // 0x00a10750 (cdecl)
+    static void operator delete(void* p, unsigned n);   // 0x00a10780 (cdecl)
     EvNode(EvResB* b, EvSub* s);               // 0x00a10860 (thiscall, ret 8)
     char pad[0x10];
 };

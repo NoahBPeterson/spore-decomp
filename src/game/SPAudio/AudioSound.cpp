@@ -2475,7 +2475,7 @@ struct RetailConnectAggregate : IRetailAudioPrimitive, IRetailPrimitiveAggregate
     using IRetailAudioPrimitive::Release;
     RetailConnectAggregate(Sound2* owner);        // 0x00a17100
     static void* operator new(size_t size) { return FUN_00a16ad0(size); }
-    static void  operator delete(void* ptr) { ::operator delete(ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a16b10
     uint8_t mStorage[0x6c - 8];
 };
 

@@ -92,7 +92,7 @@ struct PrimitiveAggregateObj : IRetailAudioPrimitive, IAmbienceAggregate {
     int AddRef();
     int Release();
     static void* operator new(unsigned int size) { return AllocPrimitiveAggregate(size); }
-    static void  operator delete(void* ptr) { operator delete[]((void*)ptr); }
+    static void  operator delete(void* ptr, size_t size);   // 0x00a36720
     PrimitiveAggregateObj(void* owner);
     void SetId(uint32_t key);
 };

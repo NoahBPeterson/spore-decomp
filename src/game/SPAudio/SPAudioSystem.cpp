@@ -3059,8 +3059,6 @@ struct SoundPlayer_00a45130 {
     int mData[0xd];
     SoundPlayer_00a45130();   // 0x00a398d0
     void Initialise() { ((SP::Audio::SoundPlayer_00a45130*)this)->Initialise(); }  // 0x00a3a180
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct Voices_00a45130 {
     virtual void Slot0();
@@ -3077,8 +3075,6 @@ struct Voices_00a45130 {
     int mData[0xa];
     Voices_00a45130();   // 0x00a465b0
     void Initialise();   // 0x00a466d0
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct FactoryCount_00a45130 {
     long mValue;
@@ -3116,8 +3112,6 @@ struct SocketOwner_00a45130 {
 struct DebugSocket_00a45130 : SocketOwner_00a45130, SocketHandler_00a45130 {
     int mData[0x1e];
     DebugSocket_00a45130();   // 0x0094e920
-    static void* operator new(size_t size, const char* name) { return ::operator new[](size, name, 0, 0, 0, 0); }
-    static void operator delete(void* memory, const char* name);
 };
 struct FactoryRegistry_00a45130 {
     virtual void Slot0();
@@ -3242,14 +3236,14 @@ bool AudioEngineAT_00a45130::InitAT()
     for (EA::ResourceMan::Key *key = keys.mpBegin, *end = keys.mpEnd; key != end; ++key)
         AddSymbolList(key->mInstance);
 
-    mpPlayer = new ("Audio") SoundPlayer_00a45130();
+    mpPlayer = new ("Audio", 0, 0, 0, 0) SoundPlayer_00a45130();
     mpPlayer->Initialise();
 
     mConstructors[0x1a527db] = (SoundConstructor_00a45130)&ConstructcEmitterSndPlayer;
     mConstructors[0x22d2c83] = (SoundConstructor_00a45130)&ConstructcEmitterEAPD;
     mConstructors[0x7c05b331] = (SoundConstructor_00a45130)&::ConstructcEmitterModelSound;
 
-    mpVoices = new ("Audio") Voices_00a45130();
+    mpVoices = new ("Audio", 0, 0, 0, 0) Voices_00a45130();
     mpVoices->Initialise();
 
     EapdOptions_00a45130 options;
@@ -3284,7 +3278,7 @@ bool AudioEngineAT_00a45130::InitAT()
     mpFactory = new ("Audio") EapdFactory_00a45130();
     ((FactoryRegistry_00a45130*)Eapd_Debug_ObjectError())->RegisterFactory(1, mpFactory, 0);
 
-    mpSocket = new ("Audio") DebugSocket_00a45130();
+    mpSocket = new ("Audio", 0, 0, 0, 0) DebugSocket_00a45130();
     mpSocket->Start();
     return true;
 }

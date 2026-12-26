@@ -13259,7 +13259,7 @@ struct PAggC : PrimitiveSlots, PrimitiveAggregateSlots
 	using PrimitiveSlots::Release;
 	PAggC(int owner);                         // 0x00a16d00
 	static void* operator new(size_t size) { return FUN_00a16ad0(size); }
-	static void  operator delete(void* ptr) { ::operator delete(ptr); }
+	static void  operator delete(void* ptr, size_t size);   // 0x00a16b10
 	char pad08[0x6c - 0x08];
 };
 template <class T> struct AudioAutoRef

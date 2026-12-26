@@ -1241,35 +1241,35 @@ struct UnionState {
         }
     }
 };
-struct VecA {
+struct LayerRefVec_00768370 {
     IRefB** mpBegin;
     IRefB** mpEnd;
     IRefB** mpCapacity;
     uint32_t mAllocator[2];
     uint32_t mFlag;
     void* mStorage[0x80 / 4];
-    VecA() {
+    LayerRefVec_00768370() {
         mpBegin = (IRefB**)mStorage;
         mpEnd = mpBegin;
         mFlag = 0;
         mpCapacity = (IRefB**)((char*)mpBegin + 0x80);
     }
-    ~VecA();
+    ~LayerRefVec_00768370();
 };
-struct VecB {
+struct LayerSlotVec_00768370 {
     void** mpBegin;
     void** mpEnd;
     void** mpCapacity;
     uint32_t mAllocator[2];
     uint32_t mFlag;
     void* mStorage[0x180 / 4];
-    VecB() {
+    LayerSlotVec_00768370() {
         mpBegin = mStorage;
         mpEnd = mpBegin;
         mFlag = 0;
         mpCapacity = (void**)((char*)mpBegin + 0x180);
     }
-    ~VecB() {
+    ~LayerSlotVec_00768370() {
         if (mpBegin && ((int*)mpBegin)[-1] != 0)
             operator delete[](mpBegin);
     }
@@ -1293,8 +1293,8 @@ public:
     LocalAutoRef<IObjRef> m_p28;
     UnionState m_state;
     LocalAutoRef<IRefB> m_100;
-    VecA m_vecA;
-    VecB m_vecB;
+    LayerRefVec_00768370 m_vecA;
+    LayerSlotVec_00768370 m_vecB;
     char m334;
 };
 
