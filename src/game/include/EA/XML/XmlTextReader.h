@@ -25,6 +25,7 @@ public:
     char   mMemoryStream[0x24];     // +0x48
 
     int  GetTokenType();
+    const wchar_t* Name();                               // 0x00900690
     int  GetTokenCount();
     int  GetEntryA(int idx);
     int  GetEntryB(int idx);
@@ -32,6 +33,8 @@ public:
     __declspec(noinline) char FUN_00900610(void* a1, void* a2, void* a3);
     int  FUN_00900720(const uint16_t* s);
     void FUN_009007b0();
+    const wchar_t* GetAttribute(const wchar_t* name);    // 0x00900720, by its definition's name
+    void EndElement();                                   // 0x009007b0, by its definition's name
     __declspec(noinline) void* ReadString(EA::Allocator::StackAllocator_s0090_0410* pAlloc, uint32_t* pOut);
     void FUN_009008f0();
     void* FUN_00900970(const void* v);   // 0x00900970
@@ -54,6 +57,7 @@ public:
     int  MapError(int err);
     char Read();
     bool NextToken();
+    char SetSource(EA::IO::IStream* pStream, int flags);   // 0x00901440
 
     XmlTextReader(void* pAllocator);
     ~XmlTextReader();

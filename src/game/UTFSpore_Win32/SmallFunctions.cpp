@@ -447,13 +447,6 @@ struct XmlReader_s0090_0680 { char pad[0x40]; D_00900680* p; int FUN_00900680();
 #pragma pack(pop)
 int XmlReader_s0090_0680::FUN_00900680() { return p ? p->field : 0; }
 
-// @ 0x00900690
-#pragma pack(push, 1)
-struct D_00900690 { char pad[0x8]; int field; };
-struct XmlReader_s0090_0690 { char pad[0x40]; D_00900690* p; int Name(); };
-#pragma pack(pop)
-int XmlReader_s0090_0690::Name() { return p ? p->field : 0; }
-
 // @ 0x00903b40
 extern "C" void* FUN_00903b40(char* p) throw(...) { return *(void**)(p + 0x11c); }
 
