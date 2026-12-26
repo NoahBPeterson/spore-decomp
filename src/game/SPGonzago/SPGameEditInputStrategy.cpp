@@ -400,14 +400,14 @@ struct cGameEditInputStrategyForRotate {
     void* mHandlerArgs[6];           // +0x108
 
     void  FUN_00d15440(Vector3* pTarget);
-    void  FUN_00d15550();
+    void  Deactivate();
     void  FUN_00d15600();  // 0x00d15600 (SP::cGameEditInputStrategy::FUN_00d15600)
     void  FUN_00d15630(void* a1, float* pX, float* pY);
     float FUN_00d15780(void* a1, float* pX, float* pY);
-    void  FUN_00d15980(void* a1, void* pObj);
+    void  DoObjectDeletion(void* a1, void* pObj);
     void  FUN_00d15a10(void* p);
     u32   StartSelection(void* p, u8 flag, u32 a3);  // 0x00d15ab0 (SP::cGameEditInputStrategy::StartSelection)
-    u32   FUN_00d15af0(void* p, u8 flag, u32 a3);  // 0x00d15af0 (SP::cGameEditInputStrategy::FUN_00d15af0)
+    u32   UpdateSelection(void* p, u8 flag, u32 a3);  // 0x00d15af0 (SP::cGameEditInputStrategy::UpdateSelection)
     u32   GetGameplayMarkerTypeFromUI();  // 0x00d15fb0 (SP::cGameEditInputStrategy::GetGameplayMarkerTypeFromUI)
 };
 }
@@ -2889,7 +2889,7 @@ void SP::cGameEditInputStrategyForRotate::FUN_00d15440(Vector3* pTarget)
 }
 
 // @ 0x00d15550
-void SP::cGameEditInputStrategyForRotate::FUN_00d15550()
+void SP::cGameEditInputStrategyForRotate::Deactivate()
 {
     Obj* w = mLayout.FindWindowByID(0x30170d2c, 1);
     if (w != 0) {
@@ -3031,7 +3031,7 @@ __declspec(noinline) uint32_t SP::cGameEditInputStrategyForProperties::AddComboB
 }
 
 // @ 0x00d15980
-__declspec(noinline) void SP::cGameEditInputStrategyForRotate::FUN_00d15980(void* a1, void* pObj)
+__declspec(noinline) void SP::cGameEditInputStrategyForRotate::DoObjectDeletion(void* a1, void* pObj)
 {
     (void)a1;
 
@@ -3108,7 +3108,7 @@ __declspec(noinline) int SP::cGameEditInputStrategy::StartSelection(SP::cGameDat
 }
 
 // @ 0x00d15af0
-__declspec(noinline) u32 SP::cGameEditInputStrategyForRotate::FUN_00d15af0(void* p, u8 flag, u32 a3)
+__declspec(noinline) u32 SP::cGameEditInputStrategyForRotate::UpdateSelection(void* p, u8 flag, u32 a3)
 {
     (void)a3;
     Obj* cursor = (Obj*)SP_GetGameTerrainCursor();
@@ -6076,10 +6076,10 @@ __forceinline void cGameEditInputStrategyForConstruction::HotloadLevelEditorProp
 __forceinline void cGameEditInputStrategyForConstruction::CommitChangesToGameplayMarker(IObject* pMarker, bool b) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker((::cGameEditModeStrategy*)pMarker, (char)b); }
 __forceinline void cGameEditInputStrategyForConstruction::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::cCommandGameplayMarker*)pMarker, bReadOnly, bDefaults); }
 __forceinline void cGameEditInputStrategyForConstruction::StartSelection(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::StartSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); }
-__forceinline void cGameEditInputStrategyForConstruction::SelectionDrag(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::FUN_00d15af0(pObject, (unsigned char)value, (unsigned int)pPos); }
+__forceinline void cGameEditInputStrategyForConstruction::SelectionDrag(void* pObject, int value, cSPVector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::UpdateSelection(pObject, (unsigned char)value, (unsigned int)pPos); }
 __forceinline void cGameEditInputStrategyForConstruction::SelectionEnd(void* pObject, int value, cSPVector3* pPos) { ::FUN_00d15280((int)pObject, (int)value, (int)pPos); }
 __forceinline void cGameEditInputStrategyForConstruction::DoObjectManipulation(uint32_t messageID, void* pMessage) { ((::cGameEditInputStrategyForManipulation*)this)->::cGameEditInputStrategyForManipulation::DoObjectManipulation(messageID, (::cUiObjectForManipulation*)pMessage); }
-__forceinline void cGameEditInputStrategyForConstruction::HandleRotateMessage(uint32_t messageID, void* pMessage) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::FUN_00d15980((void*)messageID, pMessage); }
+__forceinline void cGameEditInputStrategyForConstruction::HandleRotateMessage(uint32_t messageID, void* pMessage) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::DoObjectDeletion((void*)messageID, pMessage); }
 __forceinline void cGameEditInputStrategyForConstruction::DeleteSelected() { ((::port_00d164d0::Selection*)this)->::port_00d164d0::Selection::RemoveDead(); }
 __forceinline void cGameEditInputStrategyForConstruction::SaveLevel(cSPVector3* pPos, uint32_t name) { ::FUN_00d15160((const ::Vector3*)pPos, (int)name); }
 __forceinline void cGameEditInputStrategyForConstruction::LoadLevel(bool b) { ::FUN_00d15c00((char)b); }
@@ -6127,10 +6127,10 @@ namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::HotloadLeve
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::CommitChangesToGameplayMarker(IObject* pMarker, bool b) { ((::cGameEditInputStrategyForMarkerValues*)this)->::cGameEditInputStrategyForMarkerValues::CommitChangesToGameplayMarker((::cGameEditModeStrategy*)pMarker, (char)b); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::ShowGameplayMarkerProperties(IObject* pMarker, bool bReadOnly, bool bDefaults) { ((::SP::cGameEditInputStrategyForProperties*)this)->::SP::cGameEditInputStrategyForProperties::ShowGameplayMarkerProperties((::cCommandGameplayMarker*)pMarker, bReadOnly, bDefaults); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::StartSelection(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategy*)this)->::SP::cGameEditInputStrategy::StartSelection((::SP::cGameData*)pObject, value, *(const ::cSPVector3*)pPos); } }
-namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SelectionDrag(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::FUN_00d15af0(pObject, (unsigned char)value, (unsigned int)pPos); } }
+namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SelectionDrag(void* pObject, int value, Vector3* pPos) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::UpdateSelection(pObject, (unsigned char)value, (unsigned int)pPos); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SelectionEnd(void* pObject, int value, Vector3* pPos) { ::FUN_00d15280((int)pObject, (int)value, (int)pPos); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::DoObjectManipulation(uint32_t messageID, void* pMessage) { ((::cGameEditInputStrategyForManipulation*)this)->::cGameEditInputStrategyForManipulation::DoObjectManipulation(messageID, (::cUiObjectForManipulation*)pMessage); } }
-namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::HandleRotateMessage(uint32_t messageID, void* pMessage) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::FUN_00d15980((void*)messageID, pMessage); } }
+namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::HandleRotateMessage(uint32_t messageID, void* pMessage) { ((::SP::cGameEditInputStrategyForRotate*)this)->::SP::cGameEditInputStrategyForRotate::DoObjectDeletion((void*)messageID, pMessage); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::DeleteSelected() { ((::port_00d164d0::Selection*)this)->::port_00d164d0::Selection::RemoveDead(); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::SaveLevel(Vector3* pPos, uint32_t name) { ::FUN_00d15160((const ::Vector3*)pPos, (int)name); } }
 namespace port_00d1afe0 { __forceinline void cGameEditInputStrategy::LoadLevel(bool b) { ::FUN_00d15c00((char)b); } }

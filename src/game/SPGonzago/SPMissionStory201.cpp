@@ -190,11 +190,11 @@ struct Mission {
   void  FUN_00c5ee40();           // 0x00c5ee40
   void  FUN_00c5eed0(int arg);    // 0x00c5eed0
   void  FUN_00c5efb0(int arg);    // 0x00c5efb0
-  int   FUN_00c5f090();           // 0x00c5f090
-  int   FUN_00c5f0f0(int a, int b);// 0x00c5f0f0
+  int   GetConversationGroupID();           // 0x00c5f090
+  int   GetDynamicResponseID(int a, int b);// 0x00c5f0f0
   int   FUN_00c5f150();           // 0x00c5f150
   void  FUN_00c5f250();           // 0x00c5f250
-  void  FUN_00c5f280();           // 0x00c5f280
+  void  ReturnForRewards();           // 0x00c5f280
   void  FUN_00c5f2c0();           // 0x00c5f2c0
   void  FUN_00c5f360();           // 0x00c5f360
   int   FUN_00c5f3d0();           // 0x00c5f3d0
@@ -844,7 +844,7 @@ void Mission::FUN_00c5efb0(int arg)
 }
 
 // @ 0x00c5f090
-int Mission::FUN_00c5f090()
+int Mission::GetConversationGroupID()
 {
   if (((FnI0)mpVtable->p[0x60 / 4])(this) == 3) {
     switch (mField1f0) {
@@ -859,7 +859,7 @@ int Mission::FUN_00c5f090()
 }
 
 // @ 0x00c5f0f0
-int Mission::FUN_00c5f0f0(int a, int b)
+int Mission::GetDynamicResponseID(int a, int b)
 {
   if (((FnI0)mpVtable->p[0x60 / 4])(this) == 3) {
     switch (mField1f0) {
@@ -913,7 +913,7 @@ void Mission::FUN_00c5f250()
 }
 
 // @ 0x00c5f280
-void Mission::FUN_00c5f280()
+void Mission::ReturnForRewards()
 {
   if (mField1f0 != 4) {
     ((FnVoid)mpVtable->p[0x6c / 4])(this);

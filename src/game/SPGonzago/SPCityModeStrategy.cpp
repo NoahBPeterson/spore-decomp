@@ -164,7 +164,7 @@ struct CityInputStrategy {  // defined in SPGonzago/SPCityInputStrategy.cpp
     void Reset(unsigned int);  // 0x00cf4c00
 };
 struct cCommunityEditor_s00d0_91c0 {  // defined in SPGonzago/SPCommunityEditor.cpp
-    int FUN_00d09670();  // 0x00d09670
+    int GetActivePaletteCategoryIndex();  // 0x00d09670
 };
 struct BehaviorObj {  // defined in SPGonzago/SPVehicleBehaviorTree.cpp
     void RemoveNouns();  // 0x00dcc2c0
@@ -1003,7 +1003,7 @@ struct cCityInputStrategy {
     uint8_t mHandler[4];                   // +0x04 (input handler subobject)
     void FUN_00cf0ed0();  // 0x00cf0ed0
     void FUN_00cf14d0();  // 0x00cf14d0
-    void FUN_00cf1500(unsigned int);  // 0x00cf1500
+    void SetGlobalUIVisibility(unsigned int);  // 0x00cf1500
 };
 Simulator::cCivModeStrategy* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
@@ -1301,7 +1301,7 @@ virtual void t19();
 };
 static __forceinline cSimTicker* SP_SimTicker() { return (cSimTicker*)SP::SimTicker(); }  // 0x00b3d330
 struct cSimModeOwner {                       // the 0x00cf86d0 receiver
-    void __thiscall FUN_00cf86d0();          // 0x00cf86d0
+    void __thiscall UnregisterSimulators();          // 0x00cf86d0
     uint32_t pad00[0xe0 / 4];
     bool     mbPending;                      // +0xe0
 };
@@ -1455,7 +1455,7 @@ struct C_00b5cde0 { void FUN_00b5cde0(); };
 struct C_00cea090 { __forceinline void FUN_00cea090() { ((Simulator::cCityDisplayStrategy*)this)->Init(); } };
 struct C_00ceb090 { __forceinline int FUN_00ceb090(unsigned int mode) { return (int)((Simulator::cCityDisplayStrategy*)this)->Ctor((Simulator::cCivModeStrategy*)mode); } };
 struct C_00cf14d0 { __forceinline void FUN_00cf14d0() { ((cCityInputStrategy*)this)->FUN_00cf14d0(); } };
-struct C_00cf1500 { __forceinline void FUN_00cf1500(unsigned int a) { ((cCityInputStrategy*)this)->FUN_00cf1500(a); } };
+struct C_00cf1500 { __forceinline void SetGlobalUIVisibility(unsigned int a) { ((cCityInputStrategy*)this)->SetGlobalUIVisibility(a); } };
 struct C_00cf28f0 { void FUN_00cf28f0(); };
 struct C_00cf4c00 { __forceinline void FUN_00cf4c00(unsigned int a) { ((CityInputStrategy*)this)->Reset(a); } };
 struct C_00cf4ca0 { int FUN_00cf4ca0(unsigned int); };
@@ -1548,7 +1548,7 @@ extern "C" void __fastcall FUN_00cf71d0(char* self, int edx_unused, int a4)
     }
     if (t1012 != (int)g_00dbdba1) {
         t1065 = (int)(*(int*)((char*)(t1002) + 232));
-        ((C_00cf1500*)(t1065))->FUN_00cf1500((unsigned int)((int)1));
+        ((C_00cf1500*)(t1065))->SetGlobalUIVisibility((unsigned int)((int)1));
     }
     t1071 = (int)FUN_0067cab0((unsigned int)((int)4098));
     t1072 = (int)(t1071);
@@ -2100,7 +2100,7 @@ void Strat_s00cf_7dc0::FUN_00cf8560()
 }
 
 // @ 0x00cf86d0
-__declspec(noinline) void cSimModeOwner::FUN_00cf86d0()
+__declspec(noinline) void cSimModeOwner::UnregisterSimulators()
 {
     cSimTicker* ticker = SP_SimTicker();
     if (!mbPending)
@@ -2787,7 +2787,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     FUN_00cfeac0();
     ((BehaviorMgr*)SP::BehaviorManager())->Clear();
     ((VehicleTree*)FUN_00c9efc0())->Fn7540();
-    ((cSimModeOwner*)((char*)this - 4))->FUN_00cf86d0();
+    ((cSimModeOwner*)((char*)this - 4))->UnregisterSimulators();
     }
 
     if ((void*)newMode == (void*)0x01654c05) {
@@ -2825,7 +2825,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
         if ((void*)newMode == (void*)0x00dbdba1) {
             CommunityEditor* ce = *(CommunityEditor**)((char*)editor + 0x80);
             if (ce != 0 && ce->IsActive() != 0) {
-                this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->FUN_00d09670();
+                this->mpMode_0xf4 = (void*)((cCommunityEditor_s00d0_91c0*)ce)->GetActivePaletteCategoryIndex();
                 ((CE_s00d0_fcc0*)ce)->Deactivate(1, 1);
             }
             ((cCityInputStrategy*)editor)->FUN_00cf0ed0();
@@ -4214,7 +4214,7 @@ struct SimStrategy_s00cf_9520 : ::cCityGameCheatManager {};
 SimStrategy_s00cf_9520* DAT_0169d2b8_s00cf_9520;
 struct Strat_s00cf_9520 {
     char OnExit();
-    __forceinline void FUN_00cf86d0() { ((::cSimModeOwner*)this)->FUN_00cf86d0(); }
+    __forceinline void UnregisterSimulators() { ((::cSimModeOwner*)this)->UnregisterSimulators(); }
     unsigned int mPad0[0x24/4];
     unsigned char mSub_0x24[0xb0 - 0x24];
     unsigned char mbFlag_0xb0;
@@ -4239,7 +4239,7 @@ char Strat_s00cf_9520::OnExit()
     }
     if (mpPreload_0x110) { mpPreload_0x110->Free(); delete mpPreload_0x110; mpPreload_0x110 = 0; }
     if (mpPreload_0x114) { mpPreload_0x114->Free(); delete mpPreload_0x114; mpPreload_0x114 = 0; }
-    this->FUN_00cf86d0();
+    this->UnregisterSimulators();
     void* handler = (void*)&this->mSub_0x24;
     ((MsgServer_s00cf_9520*)SP_MessageServer_s00cf_9520())->Unreg(handler, 0x1a0219e, -9999);
     ((MsgServer_s00cf_9520*)SP_MessageServer_s00cf_9520())->Unreg(handler, 0x164b4eb, -9999);

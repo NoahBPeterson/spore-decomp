@@ -56,7 +56,7 @@ struct cCivData;
 struct cEmpire;
 struct cSPMission_s00fe_e3d0;
 struct cEmpire {  // defined in SPGonzago/SPEmpire.cpp
-    bool FUN_00c31470(cCivData*);  // 0x00c31470
+    bool HasColonizedStar(cCivData*);  // 0x00c31470
 };
 struct cEmpire_s00c3_49e0 {  // defined in SPGonzago/SPEmpire.cpp
     void SetUFOKey(int*);  // 0x00c35740
@@ -1659,7 +1659,7 @@ int __stdcall FUN_00ffc4e0(ICiv* self, void* nounMgr)
     cEmpire* empire = (cEmpire*)SP::GetPlayerEmpire();
     float discount;
     if (empire != 0) {
-        if (!empire->FUN_00c31470((cCivData*)nounMgr)) {
+        if (!empire->HasColonizedStar((cCivData*)nounMgr)) {
             if ((int)((SP::cSPEditorVerbIcon*)nounMgr)->GetState() == 5 && ((IEmpire*)empire)->HasAvatar(((SP::cGameNounManager*)nounMgr)->GetAvatar()))
                 discount = ((SP::cSPSpaceEconomyTuning*)(SP::GetSpaceEconomyTuning()))->GetAllianceTravelDiscount();
             else

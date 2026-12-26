@@ -5,7 +5,7 @@
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?SetValue@FontHolder_s008911f0@@QAEXI@Z  008911f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?shutdown@S891220@@QAE_NXZ  00891220  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?serialize@S8912D0@@QAE_NPAURec8912D0@@@Z  008912d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?FUN_00891310@Obj_00891310@@QAE_NPAX@Z  00891310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?GetFontMetrics@Obj_00891310@@QAE_NPAX@Z  00891310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?Convert@Obj_00891360@@QAEHPBGHPAG_NH@Z  00891360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?IsCharSupported@OutlineFont_s00891430@Text@EA@@UAE_N_WI@Z  00891430  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextOutlineFont.cpp  ?GetKerning@FontKern_008914c0@@QAE_NGGPAUKernVec2_s008914c0@@HH@Z  008914c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

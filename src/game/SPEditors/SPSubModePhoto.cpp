@@ -88,7 +88,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void SetSendEmailDialogVisibility(bool);  // 0x00635400
-    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+    void EnableEditorButtons(unsigned int, unsigned int);  // 0x00635350
     UIWin* FindEditorUIWindow(unsigned int);  // 0x00634e40
     int FUN_00634e50();  // 0x00634e50
 };
@@ -786,7 +786,7 @@ void cSPPlayModeSubModePhoto_s0063_e880::Update(uint32_t dt)
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableRecordMovieButton(true);
                 if (!((IMovieSystemObj*)SP::MovieSystem())->IsRecording()) {
                     ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(true);
-                    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 1);
+                    ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(1, 1);
                 }
             }
             ((SP::cSPPlayModeUI*)mUI)->SetUIGroupVisible(0x410cf00, true);
@@ -1268,7 +1268,7 @@ bool cSPPlayModeSubModePhoto_s0064_04f0::HandleButton(int id)
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableTakePictureButton(false);
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableNewCreatureButton(false);
                 ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEnableRecordMovieButton(false);
-                ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(0, 1);
+                ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(0, 1);
             }
             ((cSPPlayModeSubModePhoto_s0063_e880*)this)->FUN_0063f060();
             uint32_t value;

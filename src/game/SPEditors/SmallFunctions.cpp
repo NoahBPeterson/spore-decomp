@@ -793,9 +793,9 @@ void cSPPlayModePhotoBrowser_s0062_ff80::FUN_0062ff80(int a0) { field = a0; }
 
 // @ 0x0063ece0
 #pragma pack(push, 1)
-struct cSPPlayModeSubModePhoto_s0063_ece0 { char pad[0xf58]; bool field; void FUN_0063ece0(bool a0); };
+struct cSPPlayModeSubModePhoto_s0063_ece0 { char pad[0xf58]; bool field; void FlashPhotoIcon(bool a0); };
 #pragma pack(pop)
-void cSPPlayModeSubModePhoto_s0063_ece0::FUN_0063ece0(bool a0) { field = a0; }
+void cSPPlayModeSubModePhoto_s0063_ece0::FlashPhotoIcon(bool a0) { field = a0; }
 
 // @ 0x00641770
 #pragma pack(push, 1)

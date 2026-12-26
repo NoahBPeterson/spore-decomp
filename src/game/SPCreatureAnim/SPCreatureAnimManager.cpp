@@ -485,14 +485,14 @@ struct cAnimatingCreature_s00a0_3da0
 	void FUN_00a047d0(unsigned char param2);           // 0x00a047d0 (cAnimatingCreature::FUN_00a047d0)
 	int  FUN_00a048b0(int id, int a3, int a4, int a5);  // 0x00a048b0 (cAnimatingCreature::FUN_00a048b0)
 	bool FUN_00a04900(int unused);  // 0x00a04900 (cAnimatingCreature::FUN_00a04900)
-	bool FUN_00a04940(int id);  // 0x00a04940 (cAnimatingCreature::FUN_00a04940)
-	bool FUN_00a04990(int id);  // 0x00a04990 (cAnimatingCreature::FUN_00a04990)
+	bool IsBlendingOut(int id);  // 0x00a04940 (cAnimatingCreature::IsBlendingOut)
+	bool IsPlayingInfinite(int id);  // 0x00a04990 (cAnimatingCreature::IsPlayingInfinite)
 	float FUN_00a049f0(int id);  // 0x00a049f0 (cAnimatingCreature::FUN_00a049f0)
 	void FUN_00a04ab0(unsigned char value);  // 0x00a04ab0 (cAnimatingCreature::FUN_00a04ab0)
-	void FUN_00a04ad0(int value);  // 0x00a04ad0 (cAnimatingCreature::FUN_00a04ad0)
+	void SetSpeedState(int value);  // 0x00a04ad0 (cAnimatingCreature::SetSpeedState)
 	void FUN_00a04af0(IUnknown_s00a0_3da0* model);  // 0x00a04af0 (cAnimatingCreature::FUN_00a04af0)
 	void FUN_00a04bb0(unsigned index, unsigned char enable);  // 0x00a04bb0 (cAnimatingCreature::FUN_00a04bb0)
-	void FUN_00a04ca0(unsigned char value);  // 0x00a04ca0 (cAnimatingCreature::FUN_00a04ca0)
+	void SetIsAdult(unsigned char value);  // 0x00a04ca0 (cAnimatingCreature::SetIsAdult)
 	void FUN_00a04cc0(unsigned char value);  // 0x00a04cc0 (cAnimatingCreature::FUN_00a04cc0)
 };
 struct BlendCall_s00a0_4630 { static __declspec(noalias) float* FUN_00a04590(cAnimatingCreature_s00a0_3da0* self, float* out); };
@@ -5816,7 +5816,7 @@ bool cAnimatingCreature_s00a0_3da0::FUN_00a04900(int unused)
 }
 
 // @ 0x00a04940
-bool cAnimatingCreature_s00a0_3da0::FUN_00a04940(int id)
+bool cAnimatingCreature_s00a0_3da0::IsBlendingOut(int id)
 {
 	LookupEntry* e = id ? (LookupEntry*)FindGoalByHandle((QueuedBlender*)m_lookup184, id)
 	                    : (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
@@ -5830,7 +5830,7 @@ bool cAnimatingCreature_s00a0_3da0::FUN_00a04940(int id)
 }
 
 // @ 0x00a04990
-bool cAnimatingCreature_s00a0_3da0::FUN_00a04990(int id)
+bool cAnimatingCreature_s00a0_3da0::IsPlayingInfinite(int id)
 {
 	LookupEntry* e = id ? (LookupEntry*)FindGoalByHandle((QueuedBlender*)m_lookup184, id)
 	                    : (LookupEntry*)GetCurrentGoal((QueuedBlender*)m_lookup184);
@@ -5875,7 +5875,7 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04ab0(unsigned char value)
 }
 
 // @ 0x00a04ad0
-void cAnimatingCreature_s00a0_3da0::FUN_00a04ad0(int value)
+void cAnimatingCreature_s00a0_3da0::SetSpeedState(int value)
 {
 	AnimBody* body = m_body;
 	if (!body)
@@ -5947,7 +5947,7 @@ void cAnimatingCreature_s00a0_3da0::FUN_00a04bb0(unsigned index, unsigned char e
 }
 
 // @ 0x00a04ca0
-void cAnimatingCreature_s00a0_3da0::FUN_00a04ca0(unsigned char value)
+void cAnimatingCreature_s00a0_3da0::SetIsAdult(unsigned char value)
 {
 	AnimBody* body = m_body;
 	body->m_field2d4 = value;

@@ -360,7 +360,7 @@ struct cProjectileQuery {
 struct cAoEAreaView {                                // SP::cDefaultAoEArea as the view sees it
     u8   FUN_00cb5fe0();                             // 0x00cb5fe0
     u32   FUN_00cb6020();                             // 0x00cb6020
-    u32   FUN_00cb6060();                             // 0x00cb6060
+    u32   GetNoteEffectID();                             // 0x00cb6060
 };
 extern "C" char GetCreatureColorProperty(void* pObject, void* pOut) throw(...);   // 0x0102c720
 struct cViewSourceData {                             // what an object's Query(0x24270c4 / 0x24270c6) returns
@@ -945,7 +945,7 @@ cSpatialObjectView* __stdcall MakeDefaultAoEAreaView(void* pObject)
         const u32 effect6020 = ((cAoEAreaView*)pArea)->FUN_00cb6020();
         ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6020, Zero_00cc3000(), 0x4178e6e);
     }
-    const u32 effect6060 = ((cAoEAreaView*)pArea)->FUN_00cb6060();
+    const u32 effect6060 = ((cAoEAreaView*)pArea)->GetNoteEffectID();
     ((SpatialEff_00cc3000*)pView->mpObject)->Start((void*)effect6060, Zero_00cc3000(), 0x4178e6f);
 
     if (pArea->GetTargetID() != -1) {

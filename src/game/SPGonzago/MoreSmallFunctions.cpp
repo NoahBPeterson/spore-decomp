@@ -2585,8 +2585,8 @@ unsigned int H_01029c80::f() {
 
 // @ 0x0102fbb0
 struct O_0102fbb0 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };
-struct C_0102fbb0 { char pad[0x8]; O_0102fbb0* IsOnSurface; int FUN_0102fbb0(); };
-int C_0102fbb0::FUN_0102fbb0() { int r = 1; O_0102fbb0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x040534b0u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
+struct C_0102fbb0 { char pad[0x8]; O_0102fbb0* IsOnSurface; int GetVehicleCost(); };
+int C_0102fbb0::GetVehicleCost() { int r = 1; O_0102fbb0* o = IsOnSurface; if (o) { Rec* p; if (o->vf(0x040534b0u, &p) && p->t == 9) r = *((EA::Variant*)p)->GetInt(); } return r; }
 
 // @ 0x0102fde0
 struct O_0102fde0 { virtual void d0();virtual void d1();virtual void d2();virtual void d3();virtual void d4();virtual void d5();virtual void d6();virtual void d7();virtual void d8(); virtual bool vf(unsigned id, Rec** out); };

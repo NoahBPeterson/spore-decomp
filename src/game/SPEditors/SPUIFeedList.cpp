@@ -129,7 +129,7 @@ struct FeedList {
     void  FUN_006629e0();
     void* FUN_00662a20(uint32_t idx);
     void* FUN_00662a40(int id);
-    void  FUN_00662a90(void* arg);
+    void  ExpandAllCategories(void* arg);
     void  FUN_00662ad0();
     void  FUN_00662b40(void* obj);
     void  FUN_00662c10(void* w);
@@ -294,7 +294,7 @@ void FeedList::FUN_006628d0()
 
 void FeedList::Shutdown() { FUN_006628d0(); }
 void FeedList::SetActive(bool v) { FUN_00662920(v); }
-void FeedList::SetHidden(bool v) { FUN_00662a90((void*)v); }
+void FeedList::SetHidden(bool v) { ExpandAllCategories((void*)v); }
 FeedCategory* FeedList::FindCategory(unsigned int id) { return (FeedCategory*)FUN_00662a40((int)id); }
 int ThFeedHlp::B(int v) { return ((FeedList*)this)->FUN_00662960((void*)v); }
 int ThFeedHlp::A(int v) { return ((FeedList*)this)->FUN_006629a0((void*)v); }
@@ -369,7 +369,7 @@ void* FeedList::FUN_00662a40(int id)
 }
 
 // @ 0x00662a90
-void FeedList::FUN_00662a90(void* arg)
+void FeedList::ExpandAllCategories(void* arg)
 {
     int n = ((int)m3c - (int)m38) >> 2;
     for (int i = 0; i < n; ++i) {

@@ -222,9 +222,9 @@ struct cAnimatingCreature_s00a0_27a0 {  // defined in SPCreatureAnim/SPCreatureA
     void SetMode(int const*, unsigned char);  // 0x00a02bf0
 };
 struct cAnimatingCreature_s00a0_3da0 {  // defined in SPCreatureAnim/SPCreatureAnimManager.cpp
-    bool FUN_00a04940(int);  // 0x00a04940
+    bool IsBlendingOut(int);  // 0x00a04940
     float FUN_00a049f0(int);  // 0x00a049f0
-    bool FUN_00a04990(int);  // 0x00a04990
+    bool IsPlayingInfinite(int);  // 0x00a04990
     void FUN_00a04af0(IUnknown_s00a0_3da0*);  // 0x00a04af0
 };
 namespace SP {
@@ -450,7 +450,7 @@ struct AnimCreatureExec {
   uint8_t mPad180[0x188 - 0x180];
   void* m188;
   bool IsOrientStopAnim(uint32_t id);                           // 0x00a02740
-  bool FUN_00a04940(void* p);                                   // 0x00a04940
+  bool IsBlendingOut(void* p);                                   // 0x00a04940
 };
 struct OrderFlagsExec {
   uint8_t  mPad0[0x61c];
@@ -3364,7 +3364,7 @@ public:
 class cSPCreatureBase_s00c1_c9f0 : public cVObj {
 public:
     // ---- slice targets ----
-    void   FUN_00c1c9f0(char keepState);
+    void   ResetCreature(char keepState);
     bool   FUN_00c1cc80(bool force);
     void   FUN_00c1cdd0(i32 a);  // 0x00c1cdd0 (cSPCreatureBase::FUN_00c1cdd0)
     void   FUN_00c1cf20();
@@ -4261,7 +4261,7 @@ public:
     char  FUN_00c22a80(cInteractionTarget_s00c2_2010* pTarget);     // 0x00c22a80
     void  FUN_00c22ae0();                                // 0x00c22ae0
     char  PutAwayToolExceptFor(int nType);                       // 0x00c22ca0
-    void  FUN_00c22cb0(uint32_t nVox);                   // 0x00c22cb0
+    void  PlayBestVox(uint32_t nVox);                   // 0x00c22cb0
     int   FUN_00c22dd0();                                // 0x00c22dd0
     void  FUN_00c22ee0(void* pObj);                      // 0x00c22ee0
 };
@@ -4962,7 +4962,7 @@ struct M
 	void  FUN_00c0c4b0(float f);              // 0xc0c4b0 QuatHalf
 	void  FUN_00b45410(void* arg);            // 0xb45410 DisableCreatureCollisions
 	void  FUN_00b453a0(void* arg);            // 0xb453a0 EnableCreatureCollisions
-	bool  FUN_00a04990(int a);                // 0xa04990 cAnimatingCreature::FUN_00a04990
+	bool  IsPlayingInfinite(int a);                // 0xa04990 cAnimatingCreature::IsPlayingInfinite
 	void  FUN_00a02bc0();                     // 0xa02bc0 cAnimatingCreature tail call
 	void  FUN_00c0d660(void* out);            // 0xc0d660 CCB::d660
 
@@ -6795,7 +6795,7 @@ void __thiscall CSetId::set(int id)
 void __thiscall CCCh::funcCCh(int a)
 {
     char* self = (char*)this;
-    ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1c9f0(a);
+    ((cSPCreatureBase_s00c1_c9f0*)self)->ResetCreature(a);
     this->mb_e38 = 0;
     ((cSPTimer*)(self + 0xfc0))->Restart();
     ((cSPTimer*)(self + 0xfe0))->Reset();
@@ -8270,7 +8270,7 @@ void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
   }
   if (!pickRandom && ((SP::cAnimatingCreature*)ac)->IsOrientStopAnim((uint32_t)*p3)) {
     if (bparam == 0) {
-      if (!((cAnimatingCreature_s00a0_3da0*)ac)->FUN_00a04940((int)ac->m188)) {
+      if (!((cAnimatingCreature_s00a0_3da0*)ac)->IsBlendingOut((int)ac->m188)) {
         if (f98 == 0) pickRandom = true;
       }
     }
@@ -9198,9 +9198,9 @@ char __thiscall CCM_s00c0_ddb0::e170(int animId)
         char* r = (char*)FindGoalByHandle(*(QueuedBlender**)(pi + 0x184), (unsigned int)mMostRecentAnimHandle);
         if (r != 0) {
             if (*(int*)(r + 0xc0) == 0) return 0;
-            if (((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a04940((int)mMostRecentAnimHandle)) return 1;
+            if (((cAnimatingCreature_s00a0_3da0*)pi)->IsBlendingOut((int)mMostRecentAnimHandle)) return 1;
             if (((F_a02b20*)pi)->f((int)mMostRecentAnimHandle)) return 1;
-            if (!((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a04990((int)mMostRecentAnimHandle)) return 0;
+            if (!((cAnimatingCreature_s00a0_3da0*)pi)->IsPlayingInfinite((int)mMostRecentAnimHandle)) return 0;
             if (((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a049f0((int)mMostRecentAnimHandle) < 1.0f) return 0;
             return 1;
         }
@@ -9213,9 +9213,9 @@ char __thiscall CCM_s00c0_ddb0::e170(int animId)
             if (animId != (int)local) {
                 return ((F_a02b40*)pi)->f(animId) == 0;
             }
-            if (((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a04940(0)) return 1;
+            if (((cAnimatingCreature_s00a0_3da0*)pi)->IsBlendingOut(0)) return 1;
             if (((F_a02b20*)pi)->f(0)) return 1;
-            if (((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a04990(0)) {
+            if (((cAnimatingCreature_s00a0_3da0*)pi)->IsPlayingInfinite(0)) {
                 if (((cAnimatingCreature_s00a0_3da0*)pi)->FUN_00a049f0(0) >= 1.0f) return 1;
             }
             return 0;
@@ -9239,7 +9239,7 @@ __declspec(noinline) bool __thiscall CCM_s00c0_ddb0::e2c0(int animId)
         return true;
     MotionGoal* goal = ((MotionCreature*)mAnimCreature.get())->FindGoal(animId);
     if (goal != 0)
-        return goal->mState != 0 && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->FUN_00a04940(animId) || ((F_a02b20*)mAnimCreature.get())->f(animId) || (((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->FUN_00a04990(animId) && ((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->FUN_00a049f0((int)mMostRecentAnimHandle) >= 1.0f));
+        return goal->mState != 0 && (((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->IsBlendingOut(animId) || ((F_a02b20*)mAnimCreature.get())->f(animId) || (((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->IsPlayingInfinite(animId) && ((cAnimatingCreature_s00a0_3da0*)mAnimCreature.get())->FUN_00a049f0((int)mMostRecentAnimHandle) >= 1.0f));
     return true;
 }
 
@@ -10883,10 +10883,10 @@ int CreatureBase::PlayAnimation(uint32_t id, bool stopCurrent, int slotArg)
         int unk = 0;
         anim->V58(layerID, 0, 0, 0, &unk);
         anim = mpAnimatedCreature;
-        if (layerID == (int)id && ((cAnimatingCreature_s00a0_3da0*)anim)->FUN_00a04990(0))
+        if (layerID == (int)id && ((cAnimatingCreature_s00a0_3da0*)anim)->IsPlayingInfinite(0))
             return 0;
         anim = mpAnimatedCreature;
-        bool wasPlaying = ((cAnimatingCreature_s00a0_3da0*)anim)->FUN_00a04990(0);
+        bool wasPlaying = ((cAnimatingCreature_s00a0_3da0*)anim)->IsPlayingInfinite(0);
         if (stopCurrent)
             ((M*)mpAnimatedCreature)->FUN_00a02bc0();
         anim = mpAnimatedCreature;
@@ -14450,7 +14450,7 @@ void cSPCreatureBase_s00c1_bad0::Shutdown()
 }
 
 // @ 0x00c1c9f0
-void cSPCreatureBase_s00c1_c9f0::FUN_00c1c9f0(char keepState)
+void cSPCreatureBase_s00c1_c9f0::ResetCreature(char keepState)
 {
     if (!keepState) {
         mSub_5a8.v2c(1);

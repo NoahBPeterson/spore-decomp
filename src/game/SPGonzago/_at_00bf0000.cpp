@@ -455,8 +455,8 @@ int   __fastcall cVarListSerializer_Serialize(void* self, int edx, void* stream)
 void  __fastcall SimSingleton_ctor(void* self);                          // 0x00ae5c30
 // SP::GetCurrentGameMode() is declared in SP/GameMode.h
 namespace SP { unsigned int GetPlayerEmpireID(); }        // 0x01021090
-struct C_0102fbb0 { int FUN_0102fbb0(); };
-__forceinline int __fastcall cSPSpaceEconomyTuning_GetVehicleCost(void* self) { return ((C_0102fbb0*)self)->FUN_0102fbb0(); }   // 0x0102fbb0
+struct C_0102fbb0 { int GetVehicleCost(); };
+__forceinline int __fastcall cSPSpaceEconomyTuning_GetVehicleCost(void* self) { return ((C_0102fbb0*)self)->GetVehicleCost(); }   // 0x0102fbb0
 int   __fastcall FUN_00bf0f40(void* self);                               // 0x00bf0f40
 void  __fastcall UpdateCityMusicPosition(void* self);                    // 0x00bf0f90
 __forceinline IntVec* __fastcall cTribe_GetMembers(void* self) { return (IntVec*)((City_s00c8_e810*)self)->GetMembers(); }  // 0x00c8e810
@@ -1061,7 +1061,7 @@ struct IRefV_s00cab550;
 struct Vec3_s00cab550 { float x, y, z; };
 struct VehicleExt_s00cab550 {
     void FUN_00cac000(IRefV_s00cab550* p2, int p3, int p4);                  // 0x00cac000 cVehicle::SetOrders
-    void FUN_00cac0e0(Vec3_s00cab550 position, unsigned int p5);             // 0x00cac0e0 cVehicle::MoveOrder
+    void MoveOrder(Vec3_s00cab550 position, unsigned int p5);             // 0x00cac0e0 cVehicle::MoveOrder
 };
 struct Entity {
 virtual void s0();
@@ -1110,7 +1110,7 @@ virtual void s22();
     bool CanTarget(Entity* t);                 // 0x00ca8340
     __forceinline bool CanTargetCity(Entity* c) { return ((CStub*)this)->CanTargetCity((VehicleFields*)c) != 0; }            // 0xc9fe40
     void SetCount(int n);                     // 0xc9ee30
-    __forceinline void MoveTo(Vec3 p, int z) { ((VehicleExt_s00cab550*)this)->FUN_00cac0e0(*(Vec3_s00cab550*)&p, z); }   // 0x00cac0e0
+    __forceinline void MoveTo(Vec3 p, int z) { ((VehicleExt_s00cab550*)this)->MoveOrder(*(Vec3_s00cab550*)&p, z); }   // 0x00cac0e0
     Civ* GetCivilization();                   // 0xbd9bf0
     __forceinline Civ* GetCivOf();                          // 0xbfdf80
     __forceinline Entity* GetCityOf() { void* edx; return (Entity*)FUN_00bd84e0((IObj*)this, edx); }                      // 0xbd84e0
@@ -1350,7 +1350,7 @@ struct Entity_s00bf_b020 {
     __forceinline bool CanTargetCity(Entity_s00bf_b020* c) { return ((CStub*)this)->CanTargetCity((VehicleFields*)c) != 0; }             // 0x00c9fe40
     __forceinline void Order(Entity_s00bf_b020* target, int type, int z) { ((VehicleExt_s00cab550*)this)->FUN_00cac000((IRefV_s00cab550*)target, type, z); }   // 0x00cac000
     bool CanTarget(Entity_s00bf_b020* t);                 // 0x00ca8340
-    __forceinline void MoveTo(Vec3 p, int z) { ((VehicleExt_s00cab550*)this)->FUN_00cac0e0(*(Vec3_s00cab550*)&p, z); }   // 0x00cac0e0
+    __forceinline void MoveTo(Vec3 p, int z) { ((VehicleExt_s00cab550*)this)->MoveOrder(*(Vec3_s00cab550*)&p, z); }   // 0x00cac0e0
     float FUN_00bfdea0();                      // 0x00bfdea0 (ret 0)
     int GetVehicleSpecialty();                 // 0x00bd81d0
     bool FUN_00bd9260(Entity_s00bf_b020* other);          // 0x00bd9260 (ret 4)

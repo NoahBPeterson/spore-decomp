@@ -228,9 +228,9 @@ struct TribeStrategy {
     u32 mArray218[0x28];    // +0x218
 
     u32 FUN_00cc88e0(u32 key);                // 0x00cc88e0
-    void FUN_00cc8940(bool add);              // 0x00cc8940
+    void SetInstancesVisible(bool add);              // 0x00cc8940
     u32 FUN_00cc89f0(bool first);             // 0x00cc89f0
-    void FUN_00cc8a30(void* pose, Citizen8a30* citizen); // 0x00cc8a30
+    void SetItemIconFromProfile(void* pose, Citizen8a30* citizen); // 0x00cc8a30
     void FUN_00cc8aa0(bool show);             // 0x00cc8aa0
     void Call();                      // 0x00cc8ba0
 };
@@ -424,12 +424,12 @@ struct TribeStrategy_s00cc_8ed0 {                          // the UI strategy ob
     void  FUN_00cc91b0(int value);
     void  FUN_00cc91e0(int unused);
     bool  FUN_00cc9360();
-    void  FUN_00cc93b0(int visible);
+    void  SetGlobalUIVisibility(int visible);
     void  FUN_00cc9430();  // 0x00cc9430 (TribeStrategy::FUN_00cc9430)
     void  FUN_00cc9460(TribeObj* obj);  // 0x00cc9460 (TribeStrategy::FUN_00cc9460)
-    void  FUN_00cc9740(IWinText* entity, Vector3 pos, int32_t kind, int8_t show);  // 0x00cc9740 (TribeStrategy::FUN_00cc9740)
+    void  SetResourceIcon(IWinText* entity, Vector3 pos, int32_t kind, int8_t show);  // 0x00cc9740 (TribeStrategy::SetResourceIcon)
     void  FUN_00cc9640(IWinText* entity, int8_t show);  // 0x00cc9640 (TribeStrategy::FUN_00cc9640)
-    void  FUN_00cc9cd0(int value);  // 0x00cc9cd0 (TribeStrategy::FUN_00cc9cd0)
+    void  UpdateSpears(int value);  // 0x00cc9cd0 (TribeStrategy::UpdateSpears)
     void  FUN_00cc9d50(EntityRef* ref);  // 0x00cc9d50 (TribeStrategy::FUN_00cc9d50)
     void  FUN_00cc99b0(uint32_t param_2);  // 0x00cc99b0 (TribeStrategy::FUN_00cc99b0)
 
@@ -627,7 +627,7 @@ virtual void vf68();
     void FUN_00cca0a0();                              // 0x00cca0a0
     u32  FUN_00cca3d0(void* citizen);                 // 0x00cca3d0
     void SetPosseActivity(void* key, int activity);   // 0x00cca5b0
-    void FUN_00cca880(void* citizen, int a);          // 0x00cca880
+    void SetCreaturePosseIcon(void* citizen, int a);          // 0x00cca880
     char SetGroundSpearTransform(char slot, u32 index, const void* xform, char ref); // 0x00cca9e0
     void FUN_00ccaa80(void* arg);                     // 0x00ccaa80
     void FUN_00ccab80();                              // 0x00ccab80
@@ -1159,7 +1159,7 @@ __declspec(noinline) u32 TribeStrategy::FUN_00cc88e0(u32 key)
 }
 
 // @ 0x00cc8940
-void TribeStrategy::FUN_00cc8940(bool add)
+void TribeStrategy::SetInstancesVisible(bool add)
 {
     ModelInstanceSet* p = mInst;
     if (add) {
@@ -1198,7 +1198,7 @@ u32 TribeStrategy::FUN_00cc89f0(bool first)
 }
 
 // @ 0x00cc8a30
-void TribeStrategy::FUN_00cc8a30(void* pose, Citizen8a30* citizen)
+void TribeStrategy::SetItemIconFromProfile(void* pose, Citizen8a30* citizen)
 {    Profile8a30* profile = (Profile8a30*)((S_00c8e820*)((SP::cSPCreatureCitizen*)citizen)->GetTribe())->get(0);
     if (!profile)
         profile = ((Profile8a30*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile());
@@ -1720,7 +1720,7 @@ bool TribeStrategy_s00cc_8ed0::FUN_00cc9360()
 }
 
 // @ 0x00cc93b0
-void TribeStrategy_s00cc_8ed0::FUN_00cc93b0(int visible)
+void TribeStrategy_s00cc_8ed0::SetGlobalUIVisibility(int visible)
 {
     if (m4C != 0) {
         m4C->SetVisibility(visible);
@@ -1855,7 +1855,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc9640(IWinText* entity, int8_t show)
 }
 
 // @ 0x00cc9740
-void TribeStrategy_s00cc_8ed0::FUN_00cc9740(IWinText* entity, Vector3 pos, int32_t kind, int8_t show)
+void TribeStrategy_s00cc_8ed0::SetResourceIcon(IWinText* entity, Vector3 pos, int32_t kind, int8_t show)
 {
     if (entity == 0) {
         return;
@@ -2066,7 +2066,7 @@ void TribeStrategy_s00cc_8ed0::FUN_00cc99b0(uint32_t param_2)
 }
 
 // @ 0x00cc9cd0
-void TribeStrategy_s00cc_8ed0::FUN_00cc9cd0(int elapsed)
+void TribeStrategy_s00cc_8ed0::UpdateSpears(int elapsed)
 {
     ModeStrategy* mode = (ModeStrategy*)SP::TribeModeStrategy();
     for (int i = 0; i < 0x14; i++) {
@@ -2616,7 +2616,7 @@ inline char* FindCitizen(TreeFind& citizens, EntityRef* ref)
 }
 
 // @ 0x00cca880
-void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
+void cTribeDisplayStrategy::SetCreaturePosseIcon(void* citizen, int a)
 {
     TribeDisplayView* const self = (TribeDisplayView*)this;
     EntityRef* const ref = (EntityRef*)citizen;
@@ -2641,7 +2641,7 @@ void cTribeDisplayStrategy::FUN_00cca880(void* citizen, int a)
         window->SetImage(picture, 0);
     }
     else
-        ((TribeStrategy*)this)->FUN_00cc8a30(window, (Citizen8a30*)ref);
+        ((TribeStrategy*)this)->SetItemIconFromProfile(window, (Citizen8a30*)ref);
     void* const caption = FUN_00cc8830((EntityRef_s00cc_7fa0*)ref);
     window->SetCaption(caption);
     int slot;
@@ -2872,7 +2872,7 @@ struct il2c_vc3 {
     virtual void s24(); virtual void s25(); virtual void s26(); virtual int s27(int, int);
 };
 
-struct C_00cca880 { int FUN_00cca880(); };
+struct C_00cca880 { int SetCreaturePosseIcon(); };
 
 // @ 0x00ccaf60
 extern "C" bool __cdecl FUN_00ccaf60(int a4, int a8)
@@ -2920,7 +2920,7 @@ extern "C" bool __cdecl FUN_00ccaf60(int a4, int a8)
                 t1041 = (int)(t1035);
                 t1044 = (int)((il2c_vc3*)(t1041))->s27((int)(t1015), (int)(t1038));
                 t1045 = (int)(t1044);
-                ((C_00cca880*)(t1045))->FUN_00cca880();
+                ((C_00cca880*)(t1045))->SetCreaturePosseIcon();
                 t1051 = true;
                 return (bool)(t1051);
             }
@@ -3775,7 +3775,7 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
                 if (citizen != 0)
                     ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
 
-                ((cTribeDisplayStrategy*)this)->FUN_00cca880(citizen, ((SP::cSPCreatureCitizen*)citizen)->GetSpecializedTool());
+                ((cTribeDisplayStrategy*)this)->SetCreaturePosseIcon(citizen, ((SP::cSPCreatureCitizen*)citizen)->GetSpecializedTool());
             }
         }
         icon.mKind |= 8;

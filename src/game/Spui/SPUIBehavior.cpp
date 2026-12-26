@@ -2345,9 +2345,9 @@ struct il2c_vc0_s007fc690 {
 struct il2c_vc1_s007fc690 { virtual void s0(); virtual void s1(int, int); };
 struct C_0056e2d0_s007fc690 { void FUN_0056e2d0(unsigned int); };
 struct C_004237d0_s007fc690 { int FUN_004237d0(); };
-struct D_007fc690 { bool FUN_007fc690(int a4); };
+struct D_007fc690 { bool SetStateString(int a4); };
 // @ 0x007fc690
-bool D_007fc690::FUN_007fc690(int a4)
+bool D_007fc690::SetStateString(int a4)
 {
   int dead_0_15[3];
   int dead_2_66[5];
@@ -2392,9 +2392,9 @@ struct il2c_vc0_s007fc790 {
   virtual void s8(); virtual void s9(); virtual void s10(); virtual int s11();
 };
 struct il2c_vc1_s007fc790 { virtual void s0(); virtual void s1(int, int); };
-struct D_007fc790 { bool FUN_007fc790(int a4); };
+struct D_007fc790 { bool SetStateInt(int a4); };
 // @ 0x007fc790
-bool D_007fc790::FUN_007fc790(int a4)
+bool D_007fc790::SetStateInt(int a4)
 {
   int v_l52_f;
   int dead_1_33[5];

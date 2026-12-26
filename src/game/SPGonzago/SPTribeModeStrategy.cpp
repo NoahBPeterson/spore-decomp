@@ -107,12 +107,12 @@ struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
 }; }
 struct TribeStrategy_s00cc_8ed0 {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
     void FUN_00cc99b0(unsigned int);  // 0x00cc99b0
-    void FUN_00cc9cd0(int);  // 0x00cc9cd0
-    void FUN_00cc93b0(int);  // 0x00cc93b0
+    void UpdateSpears(int);  // 0x00cc9cd0
+    void SetGlobalUIVisibility(int);  // 0x00cc93b0
     void FUN_00cc9640(struct IWinText* entity, signed char show);  // 0x00cc9640
 };
 struct TribeStrategy {  // defined in SPGonzago/SPTribeDisplayStrategy.cpp
-    void FUN_00cc8940(bool add);   // 0x00cc8940
+    void SetInstancesVisible(bool add);   // 0x00cc8940
     void FUN_00cc8aa0(bool show);  // 0x00cc8aa0
 };
 struct V_00473810 {  // defined in SPGonzago/SmallFunctions.cpp
@@ -570,7 +570,7 @@ namespace SP { float GetPropertyFloat(const cPropertyList* props, unsigned int h
 void* FUN_0059aed0(float* out, const void* a, const void* b); // 0x0059aed0
 struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helper (returns this)
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
-struct cTribeDisplayStrategy { void Deactivate(); };   // 0x00ccd050
+struct cTribeDisplayStrategy { void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
 class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
@@ -1517,7 +1517,7 @@ struct cEditorHost {
         VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*, s32), this, 0x00)(this, nMode);
     }
 };
-class cCommunityEditor_s00d0_91c0 { public: int FUN_00d09670(); };   // 0x00d09670 SPGonzago/SPCommunityEditor.cpp
+class cCommunityEditor_s00d0_91c0 { public: int GetActivePaletteCategoryIndex(); };   // 0x00d09670 SPGonzago/SPCommunityEditor.cpp
 struct RefCounted {
     void** mpVtbl_00;
     void Release()
@@ -2713,7 +2713,7 @@ struct TcTerrain                                                     // the plan
 };
 struct TcModeObject                                                  // result of view->vt[0x6c]
 {
-    void F00cc93b0(u32 v) { ((TribeStrategy_s00cc_8ed0*)this)->FUN_00cc93b0(v); }                                            // 0x00cc93b0 (ret 4)
+    void F00cc93b0(u32 v) { ((TribeStrategy_s00cc_8ed0*)this)->SetGlobalUIVisibility(v); }                                            // 0x00cc93b0 (ret 4)
     char          pad00[0x50];
     ModeStrategy* mpMode;                                            // +0x50
     u8            mFlag54;                                           // +0x54
@@ -7407,7 +7407,7 @@ struct cTribeInputStrategy_s00cd8070 {
     void FUN_00cd16a0(int);
 };
 struct cTribeDisplayStrategy_s00cd8070 {
-    void FUN_00cc93b0(int visible) { ((TribeStrategy_s00cc_8ed0*)this)->FUN_00cc93b0(visible); }
+    void SetGlobalUIVisibility(int visible) { ((TribeStrategy_s00cc_8ed0*)this)->SetGlobalUIVisibility(visible); }
     void FUN_00cc8aa0(bool show) { ((TribeStrategy*)this)->FUN_00cc8aa0(show); }
 };
 struct cTribeMusic_s00cd8070 { void FUN_00b706a0(uint32_t); };
@@ -7503,7 +7503,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         if (GetCurrentGameMode_s00cd8070() == 0x1654c02) {
             cTribeInputStrategy_s00cd8070* input = mpInputStrategy;
             if (input && input->m5c && !input->m5c->FUN_00d09660())
-                mpDisplayStrategy->FUN_00cc93b0(1);
+                mpDisplayStrategy->SetGlobalUIVisibility(1);
             int trigger = (int)msg->m08;
             if (trigger == ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ad7db0("TRG_Begin")) {
                 if (((cConfigManager_s00cd8070*)SP::ConfigManager())->GetValue(0x4ea96cb)) {
@@ -7577,7 +7577,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
             uint32_t b = msg->m18;
             ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae09b0(0xf1a267bd, cTransitionEvent_s00cd8070(victim ? victim + 0xc0 : 0), 0);
             FUN_00cd49d0((char*)a, (char*)b, victim ? victim + 0x5a8 : 0);
-            mpDisplayStrategy->FUN_00cc93b0(0);
+            mpDisplayStrategy->SetGlobalUIVisibility(0);
             ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->SetFlags(0xd456d958, 4, 1);
             ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae0930("TRG_PRE_PopDestroyed", 1, 0, 0, 0, 0);
             ResourceKey_s00cd8070 key(0, 0, 0);
@@ -7597,7 +7597,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
                 ((cHutTracker_s00cd8070*)gpTribeModeObject)->FUN_00cd52e0(4, tribe->mPositional.GetPosition());
                 char* hut = tribe->GetHut();
                 ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae09b0(0xd749c1, cTransitionEvent_s00cd8070(hut ? hut + 0x34 : 0), 0);
-                mpDisplayStrategy->FUN_00cc93b0(0);
+                mpDisplayStrategy->SetGlobalUIVisibility(0);
                 FUN_00cd49d0((char*)attacker, 0, hut ? hut + 0x120 : 0);
                 ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->SetFlags(0xd456d958, 4, 1);
                 ((cPlayerState_s00cd8070*)SP::TribeRelationshipManager())->FUN_00ae0930("TRG_PRE_HutDestroyed", 1, 0, 0, 0, 0);
@@ -9411,7 +9411,6 @@ struct C_00c21bf0 { void FUN_00c21bf0(unsigned int, unsigned int); };
 struct C_00c22820 { int FUN_00c22820() { return ((SP::cSPCreatureCitizen*)this)->GetFavoredGrasperlikeAppendage(); } };
 struct C_00c22dc0 { int FUN_00c22dc0() { return ((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); } };
 struct C_00c99550 { void FUN_00c99550(float); };
-struct C_00cca880 { void FUN_00cca880(unsigned int, unsigned int); };
 struct C_00ccef10 { int FUN_00ccef10(unsigned int); };
 struct C_00cd43e0 { int FUN_00cd43e0(unsigned int); };
 struct C_00e3e350 { __forceinline void FUN_00e3e350(unsigned int on, unsigned int key, unsigned int flag) { ((cBigEditorObject_s00e3_dca0*)this)->Activate((char)on, (const void*)key, (char)flag); } };
@@ -9622,7 +9621,7 @@ int __fastcall FUN_00cdcb10(char* self, int edx_unused)
             t1163 = (int)(t1138);
             t1164 = (int)((C_00c22dc0*)(t1163))->FUN_00c22dc0();
             t1167 = (int)(t1162);
-            ((C_00cca880*)(t1167))->FUN_00cca880((unsigned int)(t1138), (unsigned int)(t1164));
+            ((::cTribeDisplayStrategy*)(t1167))->SetCreaturePosseIcon((void*)(t1138), (int)(t1164));
             t1171 = (int)(*(int*)((char*)(t1138) + 2888));
             t1172 = (int)((C_00bca0c0*)(t1171))->FUN_00bca0c0((unsigned int)((int)5), (unsigned int)((int)0), (unsigned int)(t1138), (unsigned int)((int)0));
             if (t1172 != (int)(-1)) {
@@ -10270,7 +10269,7 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             if (newMode == 0xdbdba1) {
                 cCommunityEditor* pEditor = mpEditorHost_230->mpEditor_5c;
                 if (pEditor != 0 && ((CommunityEditor_s00d0_9660*)pEditor)->IsActive()) {
-                    mSavedEditorValue_380 = ((cCommunityEditor_s00d0_91c0*)pEditor)->FUN_00d09670();
+                    mSavedEditorValue_380 = ((cCommunityEditor_s00d0_91c0*)pEditor)->GetActivePaletteCategoryIndex();
                     pEditor->Deactivate(true, true);
                 }
             } else {
@@ -10281,8 +10280,8 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
             }
         }
 
-        ((TribeStrategy*)mpDisplayStrategy_234)->FUN_00cc8940(false);
-        ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->FUN_00cc93b0(0);
+        ((TribeStrategy*)mpDisplayStrategy_234)->SetInstancesVisible(false);
+        ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->SetGlobalUIVisibility(0);
 
         if (newMode != 0xdbdba1) {
             if (mpDisplayStrategy_234 != 0) {
@@ -10363,8 +10362,8 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
     } else if (newMode == 0x1654c02 && previousMode == 0xdbdba1) {
         cPoly* pInput = GameInputManager();
         --((u32*)pInput)[0x110 / 4];
-        ((TribeStrategy*)mpDisplayStrategy_234)->FUN_00cc8940(true);
-        ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->FUN_00cc93b0(1);
+        ((TribeStrategy*)mpDisplayStrategy_234)->SetInstancesVisible(true);
+        ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->SetGlobalUIVisibility(1);
     }
 
     switch (newMode) {

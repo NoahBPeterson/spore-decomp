@@ -225,7 +225,7 @@ struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
     void ShowEditor();  // 0x00635380
     void SetTagField(unsigned int);  // 0x006353e0
     void SetPrompt(unsigned int);  // 0x00635310
-    void FUN_00635350(unsigned int, unsigned int);  // 0x00635350
+    void EnableEditorButtons(unsigned int, unsigned int);  // 0x00635350
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
@@ -280,7 +280,7 @@ public:
     void SetEnabled(uint32_t id, bool enabled);                         // 0x00634EF0
     bool SendVideoURLInfoToServer();                                    // 0x00637C90
     void FUN_00634af0();                                                // 0x00634AF0
-    void FUN_00635350(bool v, int a);                                   // 0x00635350
+    void EnableEditorButtons(bool v, int a);                                   // 0x00635350
     void FUN_006353e0(bool v);                                          // 0x006353E0
     void FUN_00635380();                                                // 0x00635380
     public: void EnablePhotoViewerButton(bool);  // 0x00636320
@@ -470,7 +470,7 @@ struct cUIMessage { EA::UTFWin::IWindow* mpSource; uint32_t pad; uint32_t mType;
 struct cGlobalText { uint32_t pad0[6]; const wchar_t* mpTitle; const wchar_t* mpBody; uint32_t pad1[5]; const wchar_t* mpError; };
 static __forceinline cGlobalText* GlobalText() { return (cGlobalText*)SP::gTokenTranslator; }
 struct cSPPlayModeUI_s0063_ba50 {
-    void FUN_00635350(int a, int b);                // 0x00635350
+    void EnableEditorButtons(int a, int b);                // 0x00635350
     void FUN_006353e0(int a);                       // 0x006353e0
     void FUN_00635380();                            // 0x00635380
     void SetEnabled(uint32_t id, bool on);          // 0x00634EF0
@@ -2583,7 +2583,7 @@ __declspec(noinline) bool cSPPlayModeSubModeMovie::FUN_0063b9a0()
 // @ 0x0063b9f0
 __declspec(noinline) void cSPPlayModeSubModeMovie::FUN_0063b9f0(bool v)
 {
-    mUI->FUN_00635350(v, 0);
+    mUI->EnableEditorButtons(v, 0);
     mUI->EnablePhotoViewerButton(v);
     mUI->FUN_006353e0(v);
     RealUI()->SetEnabled(0x3a8ede4, v);
@@ -2622,7 +2622,7 @@ void cConnectingDialog_s0063_ba50::HandleResults(bool b)
 // @ 0x0063bb90
 void cSPPlayModeSubModeMovie_s0063_ba50::Shutdown()
 {
-    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 0);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(1, 0);
     ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(1);
     ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(1);
     ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, true);
@@ -2855,7 +2855,7 @@ void cSPPlayModeSubModeMovie_s0063_ba50::LoadYouTubeCredentials()
 // @ 0x0063c8f0
 void cSPPlayModeSubModeMovie_s0063_ba50::OnMovieRecorded()
 {
-    ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(0, 0);
+    ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(0, 0);
     ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(0);
     ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(0);
     ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, false);
@@ -3405,7 +3405,7 @@ void cSPPlayModeSubModeMovie_s0063_d9e0::FUN_0063de20(int dt)
             eastl::string16_s0063_d9e0 name;
             name.Wide()->sprintf(L"%s.avi", EA::ConvertToString16_s0063_d9e0(mCurrFilename, -1).c_str());
             sa->SetName(name.c_str(), 0, 2);
-            ((cSPPlayModeUI_s0063_4490*)mUI)->FUN_00635350(1, 0);
+            ((cSPPlayModeUI_s0063_4490*)mUI)->EnableEditorButtons(1, 0);
             ((cSPPlayModeUI*)mUI)->EnablePhotoViewerButton(true);
             ((cSPPlayModeUI_s0063_4490*)mUI)->SetTagField(1);
             ((SP::cSPPlayModeUI*)mUI)->SetEnabled(0x3a8ede4, true);

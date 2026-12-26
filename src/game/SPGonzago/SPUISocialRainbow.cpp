@@ -371,7 +371,7 @@ struct cSPUISocialRainbow_s00e3_2580 {
 
     void FUN_00e32c80();
     u8   FUN_00e32de0();
-    void FUN_00e32f00();
+    void set_full();
 };
 struct cB20Arg {
     u8  pad0[0x1c];
@@ -1031,7 +1031,7 @@ u8 cSPUISocialRainbow_s00e3_2580::FUN_00e32de0()
 }
 
 // @ 0x00e32f00
-void cSPUISocialRainbow_s00e3_2580::FUN_00e32f00()
+void cSPUISocialRainbow_s00e3_2580::set_full()
 {
     if (m26 != 0)
         return;
@@ -1179,7 +1179,7 @@ bool cSPUISocialRainbow_s00e3_3270::DoMessage(IWindow* pWindow, void* pMessageRa
 
         if (!mbFull) {
             if (bFull)
-                ((cSPUISocialRainbow_s00e3_2580*)this)->FUN_00e32f00();
+                ((cSPUISocialRainbow_s00e3_2580*)this)->set_full();
             if (!mbFull) {
                 for (int nSide = 0; nSide < 2; ++nSide) {
                     if (mSideInfos[nSide].mbStopBarAnimation) {

@@ -401,7 +401,7 @@ struct cEmpire {
     float GetUFOHealth(int idx);         // 0x00c31920 (ret 4)
     void  FUN_00c30c10(cRewardTierOwner* p);          // 0x00c30c10 (ret 4)
     void  FUN_00c30fa0(const Vec3* p);   // 0x00c30fa0 (ret 4)
-    bool  FUN_00c31470(cCivData* c);     // 0x00c31470 (ret 4)
+    bool  HasColonizedStar(cCivData* c);     // 0x00c31470 (ret 4)
     void  SetHomePlanet(cRewardTierOwner* p);         // 0x00c316c0 (ret 4)
     void PopulateFeed_010655a0();  // 0x010655a0
     void PopulateLeft_01064b60();  // 0x01064b60
@@ -1309,7 +1309,7 @@ cCivData* __fastcall cEmpireFindNearestCity(cEmpire* self, Vec3 pos)
 }
 
 // @ 0x00c31470
-bool cEmpire::FUN_00c31470(cCivData* c)
+bool cEmpire::HasColonizedStar(cCivData* c)
 {
     cCivData** end = this->mCitiesEnd;
     cCivData** p = this->mCitiesBegin;

@@ -835,7 +835,7 @@ public:
     void  FUN_00c57a10();
     void  FUN_00c57a80();
     bool  FUN_00c57ad0(uint32_t nMessage, void* pData);
-    bool  FUN_00c57e50(int arg1, int arg2);
+    bool  HasConversationWith(int arg1, int arg2);
     void  FUN_00c582a0(WString* out);
     void  FUN_00c58310(void* value);
     void  FUN_00c58360(void* value);
@@ -1206,24 +1206,24 @@ struct cMissionMultiStep {
     void* GetCurrSubMission();
     void  FUN_00c59dc0();
     void  FUN_00c59e20();
-    void  FUN_00c59f00();
+    void  CompleteCurrentStep();
     void  FUN_00c59f60();
     void  FUN_00c59f90(u32 i, u32 v);
     u32   FUN_00c59fb0(u32 i);
     void  FUN_00c59fd0(u32 i, const void* p);
     i32_s00c5_9540   FUN_00c5a000();
     f32   FUN_00c5a050();
-    void  FUN_00c5a0b0();
+    void  Fulfill();
     u8    FUN_00c5a130();
     u8    FUN_00c5a520(u32 a);
-    void  FUN_00c59eb0();
+    void  AcceptCurrentStep();
     void  FUN_00c59e70();
     void  FUN_00c5a4e0();
     void  FUN_00c5a180(u32 idx, void* out);
     void  FUN_00c5a260(void* out);
-    void  FUN_00c5a280(u32 idx, void* out);
+    void  GetUIMediumDescription(u32 idx, void* out);
     void  FUN_00c5a390(void* out);
-    void  FUN_00c5a3b0(u32 idx, void* out);
+    void  GetUILongDescription(u32 idx, void* out);
     void  FUN_00c5a4c0(void* out);
     u8    FUN_00c59b50();
     u8    FUN_00c59540(void* a, void* b);
@@ -2055,7 +2055,7 @@ int32_t __thiscall cSPMissionMultiDelivery_s00c5_7570::GetDynamicResponseID(int 
 
 // @ 0x00c57e50
 namespace SP {
-bool __thiscall cSPMissionMultiDelivery_s00c5_7570::FUN_00c57e50(int arg1, int arg2)
+bool __thiscall cSPMissionMultiDelivery_s00c5_7570::HasConversationWith(int arg1, int arg2)
 {
     cSPMissionMultiDelivery_s00c5_62b0* self = (cSPMissionMultiDelivery_s00c5_62b0*)this;
     if (((::cSPMission*)self)->IsAtStar(arg1, arg2))

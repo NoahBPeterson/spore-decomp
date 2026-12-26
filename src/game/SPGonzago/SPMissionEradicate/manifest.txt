@@ -3,14 +3,14 @@
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4ec90@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4ec90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4ecc0@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4ecc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4ecf0@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4ecf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMissionEradicate.cpp  ?UnkEin@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4ed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionEradicate.cpp  ?ValidateWarningEvent@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4ed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4ee90@@YIHPAX0HH@Z  00c4ee90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMissionEradicate.cpp  ?SetState@cSPMissionEradicate_s00c4_ef00@@QAEXH@Z  00c4eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionEradicate.cpp  ?SetSubstate@cSPMissionEradicate_s00c4_ef00@@QAEXH@Z  00c4eec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?GetUIMediumDescription@cSPMissionEradicate_s00c4_ef00@@QAEXPAX@Z  00c4ef00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?GetUILongDescription@cSPMissionEradicate_s00c4_ef00@@QAEXPAX@Z  00c4ef90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?CheckType@cSPMissionEradicate_s00c4_ef00@@QAEDXZ  00c4f060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4f0e0@cSPMissionEradicate_s00c4_ef00@@QAEMPAUcEradicateTarget@@PAX@Z  00c4f0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4f160@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4f160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionEradicate.cpp  ?ReturnForRewards@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4f160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4f320@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4f320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?OnCityDestroyed@cSPMissionEradicate_s00c4_ef00@@QAEXPAX@Z  00c50190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c501e0@@YIDPAX0HPAV?$basic_string@_WVallocator@eastl@@@eastl@@@Z  00c501e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -28,5 +28,5 @@
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?GetUIShortDescription@cSPMissionEradicate_s00c4_ef00@@QAEXPAX@Z  00c4f890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?deleting_dtor@cMissionEradicate_s00c4_f920@@QAEPAU1@E@Z  00c4f920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?Init@cSPMissionEradicate_s00c4_ef00@@QAEPAXXZ  00c4f7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPMissionEradicate.cpp  ?FUN_00c4fa40@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4fa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionEradicate.cpp  ?UpdateEventLog@cSPMissionEradicate_s00c4_ef00@@QAEXXZ  00c4fa40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionEradicate.cpp  ?GetClosestDiseasedAnimal@cSPMissionEradicate_s00c4_ef00@@QAE_NABV?$Vector3Template@M$0A@@fpu@math@rw@@AAV2345@@Z  00c50300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

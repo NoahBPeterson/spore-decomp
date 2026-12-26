@@ -37,14 +37,14 @@
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetPaintMode@cSPEditorUI_s0063_7f80@SP@@QAEX_N@Z  005dd610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?UpdateUIBasedOnModelSaveability@cSPEditorUI_s0063_7f80@SP@@QAEXXZ  005dd7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?SetMode@cSPEditorUI_s0063_7f80@SP@@QAEXH@Z  005dda30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005df8d0@EditorFrame@@QAEXXZ  005df8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?DoNoSaveAndExit@EditorFrame@@QAEXXZ  005df8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005dfb30@EditorFrame2@@QAEXHH@Z  005dfb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?DoSaveAndExit@EditorUI2@@QAEXXZ  005dfb40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005de9e0@EditorUI@@QAEXXZ  005de9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005def30@EUI@@QAEXI@Z  005def30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?DoDialogEnd@EUI@@QAEXI@Z  005def30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005df8f0@EUI@@QAE_NUResKeyFor579720@@@Z  005df8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?Update@EditorUI@@QAEXH@Z  005de450  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPEditorUI.cpp  ?FUN_005dec10@EUI@@QAEXI@Z  005dec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorUI.cpp  ?DoFinalCommand@EUI@@QAEXI@Z  005dec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?Init@EditorUI@@QAE_NPAUAppMode@@HIH@Z  005ddd60  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?HandleMessage@HandlerSub@@QAE_NIH@Z  005dee70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorUI.cpp  ?EnableBasicEditorButtons@EditorUI@@QAEXHD@Z  005de690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

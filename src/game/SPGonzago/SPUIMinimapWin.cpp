@@ -352,7 +352,7 @@ struct cSPUIMinimapWin {
     void  FUN_00e0b970();                              // 0x00e0b970
     char  ProjectCenter(float* p2, float* out, void* p4); // 0x00e0bcb0
     void  FUN_00e0be50();                              // 0x00e0be50
-    bool  FUN_00e0b990(float* p2, int p3, void* p4, char p5); // 0x00e0b990
+    bool  OnMouseDownInternal(float* p2, int p3, void* p4, char p5); // 0x00e0b990
     void  FUN_00e0c1f0(float* v);                      // 0x00e0c1f0
     void  ComputeIconPositionFromMinimapCoords(float* p2, void* p3, char p4); // 0x00e0bf40
 };
@@ -2490,7 +2490,7 @@ static inline cSPVector3 Subtract_e0b990(const float* a, const float* b)
 }
 
 // @ 0x00e0b990
-bool cSPUIMinimapWin::FUN_00e0b990(float* p2, int p3, void* p4, char p5)
+bool cSPUIMinimapWin::OnMouseDownInternal(float* p2, int p3, void* p4, char p5)
 {
     bool effectActive = FUN_00e0a950();
     RestartStopwatch_e0b990((EA::Stopwatch&)g_minimapStopwatch);
@@ -4601,7 +4601,7 @@ bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
             void* p = (char*)info + 4;
             ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)pos, (const cSPVector3*)p);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
-            ((cSPUIMinimapWin*)self)->FUN_00e0b990(pos, flags, 0, 0);
+            ((cSPUIMinimapWin*)self)->OnMouseDownInternal(pos, flags, 0, 0);
         }
         return true;
     }
