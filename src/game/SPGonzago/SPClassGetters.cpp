@@ -42,6 +42,7 @@
 #include "EA/Text/Font.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/UTFWin/CustomWinProc.h"
+#include "EA/UTFWin/Window.h"
 
 // @ 0x00b1fdb0
 SP::cSPCreatureAnimal* SP::cGameNounManager::GetAvatar()
@@ -489,3 +490,7 @@ struct SnapCity {
     SP::cActionCircle* GetBuildingLayout();
 };
 SP::cActionCircle* SnapCity::GetBuildingLayout() { return &mBuildingLayout; }
+
+// The base window's Init, which Spui/IMESupport.cpp calls. Retail's linker folded it into 0x00b1fbf0, a function with the
+// same code (SP::AlwaysTrue), so it has no address of its own.
+bool EA::UTFWin::Window::Init() { return true; }
