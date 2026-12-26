@@ -132,17 +132,11 @@ __declspec(noinline) void SP::FrustumBuilder::FUN_006ffc60(int* p)
 // @ 0x006ffdc0
 FrustumMat44* __cdecl TransposePlain(FrustumMat44* dst, const FrustumMat44* src)
 {
-    float* d = (float*)dst;
-    const float* s = (const float*)src;
-    int n = 4;
-    do {
-        d[0] = s[0];
-        d[1] = s[4];
-        d[2] = s[8];
-        d[3] = s[12];
-        ++s;
-        d += 4;
-    } while (--n);
+    float (*d)[4] = (float (*)[4])dst;
+    const float (*s)[4] = (const float (*)[4])src;
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+            d[i][j] = s[j][i];
     return dst;
 }
 

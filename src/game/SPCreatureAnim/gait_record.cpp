@@ -985,6 +985,10 @@ void StepLengthCurve::Eval(float t, CurveOut* out)
     out->exact = (t == samples[idx].t);
 }
 
+struct GaitQuad {
+  int a, b, c, d;
+};
+
 // @ 0x009dbfd0
 __declspec(noinline) Rec44* Rec44::Assign(const Rec44* src)
 {
@@ -993,18 +997,9 @@ __declspec(noinline) Rec44* Rec44::Assign(const Rec44* src)
     x = src->x;
     y = src->y;
     z = src->z;
-    d[0] = src->d[0];
-    d[1] = src->d[1];
-    d[2] = src->d[2];
-    d[3] = src->d[3];
-    d[4] = src->d[4];
-    d[5] = src->d[5];
-    d[6] = src->d[6];
-    d[7] = src->d[7];
-    d[8] = src->d[8];
-    d[9] = src->d[9];
-    d[10] = src->d[10];
-    d[11] = src->d[11];
+    *(GaitQuad*)&d[0] = *(const GaitQuad*)&src->d[0];
+    *(GaitQuad*)&d[4] = *(const GaitQuad*)&src->d[4];
+    *(GaitQuad*)&d[8] = *(const GaitQuad*)&src->d[8];
     return this;
 }
 
@@ -1017,22 +1012,10 @@ __declspec(noinline) Rec58* Rec58::Assign(const Rec58* src)
     y = src->y;
     z = src->z;
     w = src->w;
-    d[0] = src->d[0];
-    d[1] = src->d[1];
-    d[2] = src->d[2];
-    d[3] = src->d[3];
-    d[4] = src->d[4];
-    d[5] = src->d[5];
-    d[6] = src->d[6];
-    d[7] = src->d[7];
-    d[8] = src->d[8];
-    d[9] = src->d[9];
-    d[10] = src->d[10];
-    d[11] = src->d[11];
-    d[12] = src->d[12];
-    d[13] = src->d[13];
-    d[14] = src->d[14];
-    d[15] = src->d[15];
+    *(GaitQuad*)&d[0] = *(const GaitQuad*)&src->d[0];
+    *(GaitQuad*)&d[4] = *(const GaitQuad*)&src->d[4];
+    *(GaitQuad*)&d[8] = *(const GaitQuad*)&src->d[8];
+    *(GaitQuad*)&d[12] = *(const GaitQuad*)&src->d[12];
     return this;
 }
 

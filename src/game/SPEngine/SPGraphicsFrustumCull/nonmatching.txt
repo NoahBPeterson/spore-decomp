@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-006ffdc0 26 float 4x4 transpose: complete; cl rotates/unrolls the 4-row loop differently from the original 4-iteration do/while. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

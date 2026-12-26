@@ -96,3 +96,5 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ??4?$GaitVec@UGaitPosKey@@@@QAEAAU0@ABU0@@Z  009dfda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?CmdTable16@Self@?A0x1fadaddd@@QAEXPAUcArguments@2@@Z  009ddf80  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?ReadGaitRecordStaticDataFromStreamWrapper@s009e_59b0@@YAPAXPAUSrc_s9e5070@1@@Z  009e59b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec44@@QAEPAU1@PBU1@@Z  009dbfd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?Assign@Rec58@@QAEPAU1@PBU1@@Z  009dc050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
