@@ -2497,8 +2497,6 @@ struct VehicleAStarClient {
 struct cVehiclePathFinder {                              // CAStar in _at_00ac0000.cpp
     void addRequest(const void* costs, const cSPVector3& from, const cSPVector3& to, float minRange, float maxRange,
                     WaypointVector* path, VehicleAStarClient* client, bool lowPriority, uint32_t callback);   // 0x00ac65d0
-    void findPathFast(const void* costs, const cSPVector3& from, const cSPVector3& to,
-                      WaypointVector* path, VehicleAStarClient* client, bool lowPriority, uint32_t callback);   // 0x00ac6a10
 };
 struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     enum eMoveStatusFlags { kYielding = 2, kWaitingForPath = 4, kLastPathFailed = 8 };
@@ -9053,7 +9051,10 @@ struct NounMgrT_s00cac360 {
     void* FUN_00b21340(u32_s00cac360 a, u32_s00cac360 b, u32_s00cac360 c, u32_s00cac360 d, u32_s00cac360 e) { return ((void* (__thiscall*)(void*, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360))::FUN_00b21340)(this, a, b, c, d, e); }
 };
 typedef SP::cCombatant WeaponListT_s00cac360;
-struct CAStar { bool release(void* node); };   // 0x00ac4ef0
+struct CAStar {
+    bool release(void* node);   // 0x00ac4ef0
+    void findPathFast(void* costs, void* from, void* to, void* path, void* client, int lowPriority, void* callback);   // 0x00ac6a10
+};
 
 // @ 0x00cac360
 void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
@@ -9620,8 +9621,11 @@ void VehicleObject::MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, 
     default: costs = g_01565b54; break;
     }
     SetDesiredSpeed(0.0f, false);
-    ((cVehiclePathFinder*)SP::GamePathManager())->findPathFast(costs, start, goal, &mPathInQueue, this, mFieldBC8 == 1,
-                                                              mPathCallback);
+    // The original declaration takes the flag as a bool, _at_00ac0000.cpp defines the function with an int.
+    typedef void (CAStar::*FindPathFast)(void*, void*, void*, void*, void*, bool, void*);
+    (((CAStar*)SP::GamePathManager())->*(FindPathFast)&CAStar::findPathFast)(
+        (void*)costs, (void*)&start, (void*)&goal, &mPathInQueue, (VehicleAStarClient*)this, mFieldBC8 == 1,
+        (void*)mPathCallback);
     mFieldBC8 = 0;
     mTimerBA0.Stop();
 }
