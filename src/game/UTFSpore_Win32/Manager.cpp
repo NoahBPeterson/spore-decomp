@@ -286,15 +286,24 @@ struct PoolRehashPolicy {  // defined in UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char*, int, int, int);  // 0x00921440
 };
 
+// The allocator of an eastl container: the core allocator and the name it allocates under.
+struct ContainerAllocator_s008e20c0 {
+    EA::Allocator::ICoreAllocator* mpAllocator;
+    const char*                    mpName;
+    ContainerAllocator_s008e20c0(EA::Allocator::ICoreAllocator* a, const char* pName = 0) : mpAllocator(a), mpName(pName) {}
+};
+
 struct HashTable {
     uint32 mUnk0;               // +0x00
     void** mpBucketArray;       // +0x04
     uint32 mnBucketCount;       // +0x08
     uint32 mnElementCount;      // +0x0c
     struct RehashPolicy {
-        bool   mRequired;       // +0x00
-        uint32 mnNewCount;      // +0x04
-        uint32 mExtra;          // +0x08
+        float  mfMaxLoadFactor; // +0x00
+        float  mfGrowthFactor;  // +0x04
+        uint32 mnNextResize;    // +0x08
+        RehashPolicy() {}
+        RehashPolicy(float fMaxLoadFactor) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
         void GetRehashRequired(RehashResult* out, uint32 nBucketCount,
                                uint32 nElementCount, uint32 nAdd)  // 0x00921440
         {
@@ -305,17 +314,21 @@ struct HashTable {
     const char* mpName;         // +0x20
 
     HashTable() {}
-    HashTable(EA::Allocator::ICoreAllocator* a)
+    HashTable(EA::Allocator::ICoreAllocator* a, uint32 nBucketCount = 0)
+        : mnBucketCount(0), mnElementCount(0), mRehash(1.0f)
     {
-        float* pPolicy = reinterpret_cast<float*>(&mRehash);
-        pPolicy[0] = 1.0f;
-        pPolicy[1] = 2.0f;
-        mpAllocator = a;
-        mpName = 0;
+        ((ContainerAllocator_s008e20c0*)&mpAllocator)->ContainerAllocator_s008e20c0::ContainerAllocator_s008e20c0(a);
+        if (nBucketCount < 2)
+            reset();
+        else
+            DoRehash(nBucketCount);
+    }
+    void reset()
+    {
         mnBucketCount = 1;
         mpBucketArray = eastl::gpEmptyBucketArray;
         mnElementCount = 0;
-        mRehash.mExtra = 0;
+        mRehash.mnNextResize = 0;
     }
 
     ~HashTable()
@@ -393,7 +406,12 @@ struct ChangeSet {
     const char*                    mpName;      // +0x1c
 
     ChangeSet(EA::Allocator::ICoreAllocator* a)
-        : mUnk0(0), mAnchor(), mpAllocator(a), mpName(0)
+        : mUnk0(0), mAnchor()
+    {
+        ((ContainerAllocator_s008e20c0*)&mpAllocator)->ContainerAllocator_s008e20c0::ContainerAllocator_s008e20c0(a);
+        reset();
+    }
+    void reset()
     {
         mAnchor.mpNodeRight = &mAnchor;
         mAnchor.mpNodeLeft = &mAnchor;
@@ -602,17 +620,20 @@ struct ManagerCacheEntryVec {
     ManagerCacheEntry*                    mpBegin;     // +0x00
     ManagerCacheEntry*                    mpEnd;       // +0x04
     ManagerCacheEntry*                    mpCap;       // +0x08
-    EA::Allocator::ICoreAllocator* mpAlloc;     // +0x0c
-    int                            mFlags;      // +0x10
+    struct Alloc {
+        EA::Allocator::ICoreAllocator* mpAlloc; // +0x0c
+        int                            mFlags;  // +0x10
+        Alloc(EA::Allocator::ICoreAllocator* a) : mpAlloc(a), mFlags(0) {}
+    } mAlloc;
 
     ManagerCacheEntryVec(EA::Allocator::ICoreAllocator* a)
-        : mpBegin(0), mpEnd(0), mpCap(0), mpAlloc(a), mFlags(0) {}
+        : mpBegin(0), mpEnd(0), mpCap(0), mAlloc(a) {}
 
     ~ManagerCacheEntryVec()
     {
         DestroyRange(mpBegin, mpEnd);
         if (mpBegin)
-            CoreFreeRaw(mpAlloc, mpBegin, (mpCap - mpBegin) * sizeof(ManagerCacheEntry));
+            CoreFreeRaw(mAlloc.mpAlloc, mpBegin, (mpCap - mpBegin) * sizeof(ManagerCacheEntry));
     }
 
     __forceinline void insert(ManagerCacheEntry* pos, const ManagerCacheEntry& v)  // 0x8e1690

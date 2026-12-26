@@ -47,3 +47,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@?$IdMap@UIdListEntry@@@@QAE?AUInsertResult@1@ABUIdListEntry@@UUniqueKeysTag@@@Z  008897a0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?AddWordBreakDictionaryWord@@YAXPB_W@Z  00889d90  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?push_back@DictionaryWords@@QAEXXZ  00889900  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ??0ManagerImpl@@QAE@PAVICoreAllocator@Allocator@EA@@@Z  008e20c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
