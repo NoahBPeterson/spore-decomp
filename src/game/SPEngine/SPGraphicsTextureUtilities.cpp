@@ -88,7 +88,7 @@ struct ITextureFactory;
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 __forceinline ITextureFactory* GetTexFactory() { return (ITextureFactory*)SP::TextureManager(); }
 struct IPropMgr;
-bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // @ 0x006a0ae0
+bool __cdecl GetPropArray(void* list, unsigned id, int* count, char** data);    // 0x006a0ae0
 void __cdecl MemMove(void* dst, void* src, int bytes);                          // @ 0x00f46b30
 void __cdecl eadxt(void* dst, const void* src, int stride, int count, int mode, int quality); // @ 0x007af490
 void __cdecl MoveNodes2(void* first, void* last, void* dst);
