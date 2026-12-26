@@ -1201,6 +1201,119 @@ extern "C" bool VerbTray_HandleRebuild(void* button, void* context) throw(...)
     return true;
 }
 
+// ---- 0x00d4a5f0: the tooltip of the verb tray button under the cursor
+extern wchar_t gEmptyString16[];                         // 0x01667bac
+extern void* g_tooltipMgrPtr;                            // 0x0164f328 (points at manager+8)
+extern unsigned int g_169e438;                           // 0x0169e438, the button whose tooltip is up
+extern const wchar_t g_13f95a0[];                        // 0x013f95a0
+extern const wchar_t g_13f95c8[];                        // 0x013f95c8
+extern const wchar_t g_13ec468[];                        // 0x013ec468, L""
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+struct cSPUITooltipManager {                             // defined in Spui/SPUITooltip.cpp
+    uint32_t ShowTooltip(char bShow, void* pParent, float* pRect, int wndID, float* pOffset, const wchar_t* text,
+                         uint32_t data, uint32_t behavior, char bDetail);                                          // 0x008356e0
+};
+struct SpeciesDBLayout { int GetField(int ability); };   // 0x004d47d0, the evolution points an ability adds
+struct RolloverText {                                    // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    RolloverText() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+    ~RolloverText()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    RolloverText& append(const wchar_t* text);           // 0x005c3d90
+};
+struct RolloverToken {                                   // a placeholder of the tooltip's text and what replaces it
+    uint32_t     mID;
+    RolloverText mText;                                  // +0x04
+};
+struct RolloverAbility {
+    char        mPad00[8];
+    int         mAbility;                                // +0x08
+    int         mType;                                   // +0x0c
+    char        mPad10[4];
+    SP::cString mName;                                   // +0x14
+};
+struct RolloverCreature {
+    char             mPad0[0xb20];
+    SpeciesDBLayout* mpSpecies;                          // +0xb20
+};
+struct TextFormatter {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void Replace(SP::cString* text, const RolloverToken* tokens, int count);   // +0x30
+};
+struct FormatterSource {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual TextFormatter* GetFormatter();               // +0x20
+};
+struct RolloverKey { uint32_t mInstance, mType, mGroup; };
+static __forceinline bool IsCreatureGame()
+{
+    return (int)SP::GetCurrentGameMode() == 0x1654c01 || (int)SP::GetCurrentGameMode() == 0x1654c10;
+}
+
+// @ 0x00d4a5f0
+void sRollover_SetFields(uint32_t buttonID)
+{
+    cSPUITooltipManager* const tooltips = g_tooltipMgrPtr ? (cSPUITooltipManager*)((char*)g_tooltipMgrPtr - 8) : 0;
+    int index;
+    int category;
+    const bool bFound = sGetButtonCategoryFromButtonID(buttonID, index, category);
+    RolloverKey layout = { 0xc0152a6d, 0x510a95b, 0x40464100 };
+    float offset[2] = { 0.0f, 0.0f };
+
+    if (buttonID && bFound) {
+        const AbilitySlot& slot = g_169e3ec[index + category * 5];
+        RolloverAbility* const ability = (RolloverAbility*)FUN_00d1e830(slot.mAbility);
+        if (ability) {
+            void* const window = GetCreatureGUIWindow(buttonID);
+            const int level = (int)PickButtonField((cButtonRec2*)ability, (char*)index);
+            if (level > 0) {
+                SP::cString levelName(0x841536d5, level, g_13f95a0);
+                RolloverToken tokens[4];
+                tokens[0].mID = 0x36792281;
+                tokens[0].mText.append(ability->mName.c_str());
+                tokens[1].mID = 0x52aaaaab;
+                tokens[1].mText.append(SP::cString(0x841536d5, level, g_13f95a0).c_str());
+                uint32_t textID = 0x681d202;
+                int tokenCount = 2;
+
+                RolloverCreature* const creature = (RolloverCreature*)FUN_00d1e610();
+                if (creature && IsCreatureGame() && (ability->mType == 0 || ability->mType == 1)) {
+                    const int64_t points = (uint32_t)creature->mpSpecies->GetField(ability->mAbility);
+                    if (points > 0) {
+                        textID = 0x681d203;
+                        tokenCount = 4;
+                        tokens[2].mID = 0x2dcc67d7;
+                        tokens[2].mText.append(SP::cString(0xd1726890, 0x4ace6b0, g_13f95c8).c_str());
+                        wchar_t number[64];
+                        EA::Locale::SetNumberString(points, number, 64);
+                        tokens[3].mID = 0x6958c612;
+                        tokens[3].mText.append(number);
+                    }
+                }
+
+                SP::cString text;
+                if (text.Load(0xc0152a6d, textID, g_13ec468)) {
+                    ((FormatterSource*)StatusDisplay())->GetFormatter()->Replace(&text, tokens, tokenCount);
+                    tooltips->ShowTooltip(bFound, window, (float*)&layout, 0x3754e6c, offset, text.c_str(), 0xffffffff, 0, 0);
+                }
+            } else {
+                tooltips->ShowTooltip(bFound, window, (float*)&layout, 0x3754e6c, offset, ability->mName.c_str(), 0xffffffff, 0, 0);
+            }
+        }
+    }
+
+    if (buttonID != g_169e438 && g_169e438 && GetCreatureGUIWindow(g_169e438))
+        tooltips->ShowTooltip(0, 0, (float*)&layout, 0x3754e6c, offset, 0, 0xffffffff, 0, 0);
+    g_169e438 = buttonID;
+}
+
 // Stand-in vtable views for the tool-lifted VerbTray_Update (0x00d4a930).
 struct VTChild_s00d4a930 {
     PV8 PV2
@@ -1233,7 +1346,6 @@ struct VTAbilityList_s00d4a930 {
 extern "C" VTManager_s00d4a930* GetManager_00957f30();   // 0x00957f30 UTFWin manager
 struct AbilityInfo;
 unsigned char F_d201f0(AbilityInfo* ability);            // 0x00d201f0 IsAbilityEnabled
-extern "C" void  FUN_00d4a5f0(void* ctx);                // 0x00d4a5f0 root-context setup
 extern float const kOne;
 
 // @ 0x00d4a930
@@ -1253,7 +1365,7 @@ void VerbTray_Update(void)
     }
 
     VTRoot_s00d4a930* root = GetManager_00957f30()->GetRoot(1);
-    FUN_00d4a5f0(!root ? 0 : root->GetContext());
+    sRollover_SetFields(!root ? 0 : (uint32_t)root->GetContext());
 
     for (int i = 0; i < (int)gButtonTable->mFieldC8; i++) {
         int base;
