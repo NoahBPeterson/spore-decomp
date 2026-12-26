@@ -42,3 +42,4 @@
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?GetWorldLineFromScreenCoords@cViewer@SP@@QBE_NMMPAUcSPVector3@@0@Z  007c4510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?SetCameraToWorldFromBasis@cViewer@SP@@QAEXPAM@Z  007c4d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsViewer.cpp  ?OverrideProjection@cViewer@SP@@QBE_NXZ  007c43e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsViewer.cpp  ?BuildProjectionMatrix@cViewer@SP@@QBEXAAUcSPMatrix4@@@Z  007c42a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

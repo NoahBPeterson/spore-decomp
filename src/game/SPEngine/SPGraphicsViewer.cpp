@@ -65,7 +65,6 @@ float g_aspectEps = 0.01f;                    // 0x0153c98c
 float g_defaultFov = 38.55f;                   // 0x01410350
 extern "C" uint8_t g_forceAspect;                // 0x0153c988
 extern "C" const float g_13ec4b8;                // vector length epsilon
-extern "C" const __m128 g_13eb8b0;               // single-precision sign mask
 static const float g_one = 1.0f;                 // 0x01485720
 static const float g_viewAngleScale = 1.3333334f; // 0x01410354
 
@@ -815,60 +814,52 @@ cSPVector3 SP::cViewer::ProjectPoint(const cSPVector3& point) const
     return cSPVector3(reciprocalW * x, reciprocalW * y, reciprocalW * z);
 }
 
-static __forceinline void StoreNegativeProjectionDepth(float& output, float depth)
-{
-    _mm_store_ss(&output, _mm_xor_ps(_mm_set_ss(depth), g_13eb8b0));
-}
-
 // @ 0x007c42a0
 void SP::cViewer::BuildProjectionMatrix(cSPMatrix4& projection) const
 {
-    const Camera* camera = mCamera;
+    const Camera* const camera = mCamera;
     Memset32(reinterpret_cast<unsigned int*>(&projection), 0, sizeof(projection) / sizeof(unsigned int));
 
     const Camera::Projection type = camera->m_projectionType;
-    const float offsetY = camera->m_viewOffset.y;
     const float nearPlane = camera->m_nearPlane;
     const float farPlane = camera->m_farPlane;
     const float offsetX = camera->m_viewOffset.x;
+    const float offsetY = camera->m_viewOffset.y;
     const float scaleX = 1.0f / camera->m_viewWindow.x;
     const float scaleY = 1.0f / camera->m_viewWindow.y;
     projection.xAxis.x = scaleX;
     projection.yAxis.y = scaleY;
 
     if (type == Camera::PROJECTION_PARALLEL) {
-        const float depthScale = 1.0f / (farPlane - nearPlane);
-        projection.zAxis.z = depthScale;
         projection.zAxis.x = 0.0f;
         projection.zAxis.y = 0.0f;
+        const float depthScale = 1.0f / (farPlane - nearPlane);
+        projection.zAxis.z = depthScale;
         projection.zAxis.w = 0.0f;
         projection.wAxis.x = scaleX * offsetX;
         projection.wAxis.y = scaleY * offsetY;
-        StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
+        projection.wAxis.z = -(depthScale * nearPlane);
         projection.wAxis.w = 1.0f;
-        return;
-    }
-
-    projection.zAxis.w = 1.0f;
-    if (type == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
+    } else if (type == Camera::PROJECTION_PERSPECTIVE_INFINITE) {
         projection.zAxis.x = 0.0f;
         projection.zAxis.y = 0.0f;
         projection.zAxis.z = 1.0f;
+        projection.zAxis.w = 1.0f;
         projection.wAxis.x = 0.0f;
         projection.wAxis.y = 0.0f;
-        StoreNegativeProjectionDepth(projection.wAxis.z, nearPlane);
+        projection.wAxis.z = -nearPlane;
         projection.wAxis.w = 0.0f;
-        return;
+    } else {
+        projection.zAxis.x = scaleX * offsetX;
+        projection.zAxis.y = scaleY * offsetY;
+        const float depthScale = farPlane / (farPlane - nearPlane);
+        projection.zAxis.z = depthScale;
+        projection.zAxis.w = 1.0f;
+        projection.wAxis.x = 0.0f;
+        projection.wAxis.y = 0.0f;
+        projection.wAxis.z = -(depthScale * nearPlane);
+        projection.wAxis.w = 0.0f;
     }
-
-    projection.zAxis.x = scaleX * offsetX;
-    const float depthScale = farPlane / (farPlane - nearPlane);
-    projection.zAxis.z = depthScale;
-    projection.zAxis.y = scaleY * offsetY;
-    projection.wAxis.x = 0.0f;
-    projection.wAxis.y = 0.0f;
-    StoreNegativeProjectionDepth(projection.wAxis.z, depthScale * nearPlane);
-    projection.wAxis.w = 0.0f;
 }
 
 // The four rows of a transform, copied one register each.

@@ -5,5 +5,4 @@
 007c50b0 425 cViewer::Copy; emitted size differs from original range (no similar-size symbol)
 007c5350 0 other: moved from slices/s007c4be0/s007c4be0.cpp
 00d2a980 1063 cCreatureCamera::SetTransform(float): complete source (mode dispatch on +0x1ec, transform compose, callees); 1332 bytes; diff plateaus at 1063/1332; equiv FAIL (5/5 valid mismatch: object-state divergence at this+0x104 / pool 0x40010104, adversarial garbage reads); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-007c42a0  -  schedule: build parallel, infinite-perspective or finite-perspective projection from the camera. 308 vs 305 bytes (SSE register allocation and store order); differential PASS on 250 inputs with all 4 edges covered. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast  Closer version, lifted by a tool (97% of its instructions): match/slices/s007c42a0/s007c42a0.cpp
 007c4180  -  schedule: project a point through the world-to-clip matrix and divide by w. Byte-exact source already exists in s007c3ba0; the game-module version passed the angr L1 proof and 250 differential inputs. SSE register and load order differ. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
