@@ -483,13 +483,6 @@ struct UShortVec {
     }
 };
 
-unsigned short* UShortVec::DoAllocateAndCopy(unsigned int n, const unsigned short* first, const unsigned short* last) {
-    unsigned short* pNew = n ? (unsigned short*)operator_new(n * 2, "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    _DoInsertValue_(pNew, (void*)first, (int)((char*)last - (char*)first));
-    return pNew;
-}
-
 struct HitMask {
     char     pad[0xc];
     int      mWidth;        // +0xc

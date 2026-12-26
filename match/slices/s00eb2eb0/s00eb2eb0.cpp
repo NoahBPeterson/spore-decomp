@@ -140,20 +140,6 @@ struct CTerrainCam {
 };
 
 // ---------------------------------------------------------------------------
-// @ 0x00eb2eb0
-void Spring3::Init()
-{  u32* d = (u32*)this;
-  d[0] = g_16c7284[0];
-  d[1] = g_16c7284[1];
-  d[2] = g_16c7284[2];
-  memcpy(&v0c, g_16c7284, sizeof(v0c));
-  v18 = v00;
-  m28 = 0.0f;
-  d[0xb] = g_16c7284[0];
-  d[0xc] = g_16c7284[1];
-  d[0xd] = g_16c7284[2];
-  b24 = 0;}
-
 // @ 0x00eb2f50
 void CTerrainCam::Sync()
 {
@@ -173,63 +159,6 @@ void CTerrainCam::Sync()
   md8 = me0 = mdc;
   mc4 = mcc = mc8;
   mec = mf4 = mf0;
-}
-
-// @ 0x00eb30a0
-void CTerrainCam::SetZ(float v)
-{
-  if (b10a)
-    mf0 = v;
-  mf4 = v;
-  mec = mf0;
-}
-
-// @ 0x00eb30d0
-void CTerrainCam::SetQuad(u32 a, u32 b, u32 c, u32 d)
-{
-  if (b10a) {
-    m140 = a; m144 = b; m148 = c; m14c = d;
-  }
-  m150 = a; m154 = b; m158 = c; m15c = d;
-  if (b10b || b10a) {
-    *(Vec4u*)&m130 = *(Vec4u*)&m140;
-  }
-}
-
-// @ 0x00eb3160
-void CTerrainCam::SetTri(u32 a, u32 b, u32 c)
-{
-  m124 = a;
-  m128 = b;
-  m12c = c;
-}
-
-// @ 0x00eb3190
-void CTerrainCam::ZeroVectors()
-{
-  m30 = 0; m34 = 0; m2c = 0;
-  m1c = 0; m20 = 0; m18 = 0;
-  m44 = 0; m48 = 0; m40 = 0;
-}
-
-// @ 0x00eb31d0
-// Retail rounds the scaled time to nearest, not by truncating: the reviewed
-// SseRoundToInt helper gives the memory form of cvtss2si it uses.
-void CTerrainCam::SetTime(float v)
-{
-  m114 = 0;
-  i110 = SseRoundToInt(v * 1000.0f);
-}
-
-struct Vec3f { float x, y, z; };
-
-// @ 0x00eb3220
-float __stdcall DistSq(Vec3f a, Vec3f b)
-{
-  float dx = a.x - b.x;
-  float dy = a.y - b.y;
-  float dz = a.z - b.z;
-  return dx * dx + dy * dy + dz * dz;
 }
 
 // @ 0x00eb3250

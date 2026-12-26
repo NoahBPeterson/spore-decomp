@@ -913,21 +913,25 @@ __forceinline void TouchedRelease8(void* begin, void* end, void* member)
     ((RawVec8*)member)->dealloc();
 }
 
+// The local names set the /Od stack slot order, and retail keeps two unused words (dead).
+// te is the corner the shared edge starts at in the neighbouring order; side is the edge number.
+// @ 0x00509f50
 void SkinnerMesh::AddTriangleToChart(int face, int edge, SkinChart* chart)
 {
-    unsigned int faceVal = static_cast<unsigned int>(face);
-    ((UIntVecOut*)&chart->tri_idxs)->push_back(faceVal);
-    uint32_t idx = static_cast<uint32_t>(face * 3 + edge);
-    int c = gCode3[idx % 3];
-    int i = gOff3[idx % 3] + static_cast<int>(idx);
-    ScratchInfo& entry = mScratch.mpBegin[mVertexIndices.mpBegin[i]];
-    if (entry.chart_iter == chart->iter)
-        mTextureIndices.mpBegin[i] = entry.chart_tc_idx;
+    ((UIntVecOut*)&chart->tri_idxs)->push_back(*(const unsigned int*)&face);
+    int slot;
+    int dead[2];
+    int idx = face * 3 + edge;
+    int side = idx - static_cast<int>(static_cast<unsigned int>(idx) / 3u * 3);
+    int nextIdx = gCode3[side] + idx;
+    int te = gOff3[side] + idx;
+    ScratchInfo& tcEntry = mScratch.mpBegin[static_cast<const SkinVecU32Set&>(mVertexIndices)[te]];
+    if (tcEntry.chart_iter == chart->iter)
+        mTextureIndices.mpBegin[te] = tcEntry.chart_tc_idx;
     else
-        AllocateTextureCoordinate(i, chart, -1);
-    mTextureIndices.mpBegin[idx] = mScratch.mpBegin[mVertexIndices.mpBegin[idx]].chart_tc_idx;
-    int nextIdx = c + static_cast<int>(idx);
-    mTextureIndices.mpBegin[nextIdx] = mScratch.mpBegin[mVertexIndices.mpBegin[nextIdx]].chart_tc_idx;
+        slot = AllocateTextureCoordinate(te, chart, -1);
+    mTextureIndices.mpBegin[idx] = static_cast<const SkinScratchVec&>(mScratch)[static_cast<const SkinVecU32Set&>(mVertexIndices)[idx]].chart_tc_idx;
+    mTextureIndices.mpBegin[nextIdx] = static_cast<const SkinScratchVec&>(mScratch)[static_cast<const SkinVecU32Set&>(mVertexIndices)[nextIdx]].chart_tc_idx;
     mChartIterIDs.mpBegin[face] = ~chart->iter;
 }
 

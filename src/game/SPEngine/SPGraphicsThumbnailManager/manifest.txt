@@ -78,3 +78,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?DilateSetup@cThumbnailManager_s007b_b670@n670@@QAEXH@Z  007bb670  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?DilateSetup@cThumbnailManager_s007b_b670@n670@@QAEXH@Z$1  01214df0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Shutdown@cThumbnailManager@SP@@UAE_NXZ  007bde20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?ThumbnailDone@cThumbnailManager_s007b_edb0@@QAEXPAUDoneMsg_s007b_edb0@@@Z  007bf610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

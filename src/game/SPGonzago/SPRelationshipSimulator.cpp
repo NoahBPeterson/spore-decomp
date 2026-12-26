@@ -3795,6 +3795,66 @@ float RelBook::FindRelFeedback(RelTree* tree, uint32_t a, uint32_t b, uint32_t k
     return result;
 }
 
+// num / den, or 2 when den is (nearly) zero
+static __forceinline float PowerRatio_s00d015d0(float num, float den)
+{
+    float ratio = 2.0f;
+    if (den > 1.5258789e-05f)
+        ratio = num / den;
+    return ratio;
+}
+
+// power ratio of the two empires; the sign of asym picks which one is the denominator
+static __forceinline float PickRatio_s00d015d0(float asym, float s1, float s2)
+{
+    if (asym > 0.0f)
+        return PowerRatio_s00d015d0(s2, s1);
+    return PowerRatio_s00d015d0(s1, s2);
+}
+
+float __fastcall FUN_00c31990(void* self, void* dummy);   // 0x00c31990 (SPGonzago/SPEmpire.cpp)
+
+// 1 outside space mode, else 1 + |asym| * (clamped power ratio - 1)
+static __forceinline double PowerScale_s00d015d0(uint32_t a, uint32_t b, Tuning* p)
+{
+    float mult = 1.0f;
+    if (p->asym != 0.0f && SP::GetCurrentGameMode() == 0x1654c05) {
+        Noun* e1 = (Noun*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        Noun* e2 = (Noun*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(b);
+        if (e1 && e2) {
+            float s1 = ((float (__thiscall*)(Noun*))&FUN_00c31990)(e1);
+            float s2 = ((float (__thiscall*)(Noun*))&FUN_00c31990)(e2);
+            float lo = 0.5f, hi = 2.0f;
+            mult = 1.0f + (float)fabs((double)p->asym) * (SseClamp(PickRatio_s00d015d0(p->asym, s1, s2), lo, hi) - 1.0f);
+        }
+    }
+    return mult;
+}
+
+// address of a key passed by const reference (binds to a temporary for the length of the call)
+static __forceinline const uint32_t* KeyPtr_s00d015d0(const uint32_t& k) { return &k; }
+static __forceinline uint32_t CopyKey_s00d015d0(uint32_t k) { return k; }
+
+// scaled relationship feedback strength (tuning-weighted, power-ratio adjusted)
+// @ 0x00d015d0
+float RelBook::FindRelScaled(RelTree* t, uint32_t a, uint32_t b, uint32_t key, Tuning* p)
+{
+    RelData* d = FindRel(t, a, b);
+    if (d) {
+        RelationshipFeedbackNode* it;
+        {
+            RelationshipFeedbackNode* found;
+            reinterpret_cast<RelationshipFeedbackLookup*>(reinterpret_cast<char*>(d) + 8)->find(&found, KeyPtr_s00d015d0(CopyKey_s00d015d0(key)));
+            it = found;
+        }
+        if (reinterpret_cast<char*>(it) != reinterpret_cast<char*>(d) + 12) {
+            double mult = PowerScale_s00d015d0(a, b, p);
+            return SseClamp((float)(p->base + mult * (it->value * p->scale)), p->lo, p->hi);
+        }
+    }
+    return 0.0f;
+}
+
 struct RelationshipEventTree {
     __forceinline void Copy(const RelationshipEventTree* source) { ForwardCopyTree_00d01a40(this, source); }  // 0x00d01a40
 };

@@ -799,6 +799,7 @@ struct Owner {
     void SetLocalized(int value, const cString& name, uint32_t id);   // 0x00f14b30
     void SetPlain(int seconds, uint32_t id);                          // 0x00f14ba0
     void Update(const RecV& rec);                                     // 0x00f14d90
+    void Load(const EA::ResourceMan::Key& key);                       // 0x00f150d0
 };
 // ---- items of slice s00f145a0 end
 
@@ -5793,6 +5794,98 @@ __declspec(noinline) void Owner::Update(const RecV& rec)
     SetLocalized(rec.f14, cString(0xea25b547, 0x773631b, 0), 0x7ca2b53);
     SetLocalized(rec.f2c, cString(0xea25b547, 0x7736320, 0), 0x7ca2b68);
     SetLocalized(rec.f30, cString(0xea25b547, 0x7736321, 0), 0x7ca2b67);
+}
+
+// Reads 21 int properties from the property list named by the key and forwards each to a setter.
+// @ 0x00f150d0
+void Owner::Load(const EA::ResourceMan::Key& key)
+{
+    App::PropertyList* list = 0;
+    GetEditorPropertyList(key, (PropertyList_s00f1_70c0**)&list);
+    Reset();
+    {
+        int value = GetIntProperty(list, 0x99a62668);
+        SetLocalized(value, cString(0xea25b547, 0x7736327, 0), 0x7ca2b56);
+    }
+    {
+        int value = GetIntProperty(list, 0x0db76cb8);
+        SetLocalized(value, cString(0xea25b547, 0x7736328, 0), 0x7ca2b57);
+    }
+    {
+        int value = GetIntProperty(list, 0x59df6558);
+        SetLocalized(value, cString(0xea25b547, 0x7736329, 0), 0x7ca2b58);
+    }
+    SetPlain(GetIntProperty(list, 0x86a6dced), 0x7ca2b60);
+    {
+        int value = GetIntProperty(list, 0x5ff28470);
+        SetLocalized(value, cString(0xea25b547, 0x7736316, 0), 0x7ca2b50);
+    }
+    {
+        int value = GetIntProperty(list, 0xdbcffa7d);
+        SetLocalized(value, cString(0xea25b547, 0x773631c, 0), 0x7ca2b66);
+    }
+    {
+        int value = GetIntProperty(list, 0x384fb43e);
+        SetLocalized(value, cString(0xea25b547, 0x773631d, 0), 0x7ca2b61);
+    }
+    {
+        int value = GetIntProperty(list, 0xf469cdc3);
+        SetLocalized(value, cString(0xea25b547, 0x773631e, 0), 0x7ca2b63);
+    }
+    {
+        int value = GetIntProperty(list, 0x42abfeab);
+        SetLocalized(value, cString(0xea25b547, 0x7736323, 0), 0x7ca2b62);
+    }
+    {
+        int value = GetIntProperty(list, 0xad4e4ce0);
+        SetLocalized(value, cString(0xea25b547, 0x773631f, 0), 0x7ca2b64);
+    }
+    {
+        int value = GetIntProperty(list, 0xebed2519);
+        SetLocalized(value, cString(0xea25b547, 0x7736322, 0), 0x7ca2b65);
+    }
+    {
+        int value = GetIntProperty(list, 0xfbec5f0c);
+        SetLocalized(value, cString(0xea25b547, 0x7736317, 0), 0x7ca2b51);
+    }
+    {
+        int value = GetIntProperty(list, 0xb77e5335);
+        SetLocalized(value, cString(0xea25b547, 0x7736319, 0), 0x7ca2b51);
+    }
+    {
+        int value = GetIntProperty(list, 0x02e88517);
+        SetLocalized(value, cString(0xea25b547, 0x7736318, 0), 0x7ca2b51);
+    }
+    {
+        int value = GetIntProperty(list, 0xf27fefd1);
+        SetLocalized(value, cString(0xea25b547, 0x7736324, 0), 0x7ca2b51);
+    }
+    {
+        int value = GetIntProperty(list, 0x547fecc1);
+        SetLocalized(value, cString(0xea25b547, 0x7736325, 0), 0x7ca2b54);
+    }
+    {
+        int value = GetIntProperty(list, 0x76134ba7);
+        SetLocalized(value, cString(0xea25b547, 0x773631a, 0), 0x7ca2b52);
+    }
+    {
+        int value = GetIntProperty(list, 0x9d8493b2);
+        SetLocalized(value, cString(0xea25b547, 0x7736326, 0), 0x7ca2b55);
+    }
+    {
+        int value = GetIntProperty(list, 0xa55c05aa);
+        SetLocalized(value, cString(0xea25b547, 0x773631b, 0), 0x7ca2b53);
+    }
+    {
+        int value = GetIntProperty(list, 0xceb2889b);
+        SetLocalized(value, cString(0xea25b547, 0x7736320, 0), 0x7ca2b68);
+    }
+    {
+        int value = GetIntProperty(list, 0xc5ff81b3);
+        SetLocalized(value, cString(0xea25b547, 0x7736321, 0), 0x7ca2b67);
+    }
+    if (list)
+        list->Release();
 }
 
 // @ 0x00f15890

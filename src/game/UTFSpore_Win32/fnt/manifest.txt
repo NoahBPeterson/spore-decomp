@@ -65,3 +65,6 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ROLL@@YAXPAUTTExecCtx@@@Z  008ad400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MIAP@@YAXPAUTTExecCtx@@@Z  008ad4b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHP_Common@@YAXPAUTTExecCtx@@HH@Z  008ad950  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SH_Common@@YAPAUTTZone@@PAUTTExecCtx@@PAH11@Z  008ad850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?FUN_008ad9c0@@YAXPAUTTExecCtx@@@Z  008ad9c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHC@@YAXPAUTTExecCtx@@@Z  008ada00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

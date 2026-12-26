@@ -1,6 +1,6 @@
 // Slice s00e1a1d0: eight instances of EASTL's insertion_sort / insertion_sort_simple (sort.h)
 // over arrays of ref-counted pointers, one pair per comparator. The comparators' operator()
-// are out of line (0x00e19dd0, 0x00e19d30, 0x00e19f60, 0x00e1a040).
+// are out of line (0x00e19dd0, 0x00e19d30, 0x00e19f60).
 
 struct RefCounted_s00e1_a1d0 {
     virtual int AddRef();
@@ -41,9 +41,7 @@ struct RefPtr_s00e1_a1d0 {
 struct CompareA_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x00e19dd0
 struct CompareB_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x00e19d30
 struct CompareC_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x00e19f60
-struct CompareD_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x00e1a040
 struct CompareE_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x00e13160 (mission cards)
-struct CompareF_s00e1_a1d0 { bool operator()(RefCounted_s00e1_a1d0* a, RefCounted_s00e1_a1d0* b); };  // 0x0100dc20 (game nouns)
 
 template <typename BidirectionalIterator, typename StrictWeakOrdering>
 void insertion_sort(BidirectionalIterator first, BidirectionalIterator last, StrictWeakOrdering compare)
@@ -78,18 +76,13 @@ void insertion_sort_simple(RandomAccessIterator first, RandomAccessIterator last
     }
 }
 
-// 0x00e1a1d0, 0x00e1a370, 0x00e1a510, 0x00e1a6b0, 0x00e14d90, 0x0100ed20: insertion_sort;
-// 0x00e1a2a0, 0x00e1a440, 0x00e1a5e0, 0x00e1a780, 0x00e14e60, 0x0100edf0: insertion_sort_simple
+// 0x00e1a1d0, 0x00e1a370, 0x00e1a510, 0x00e14d90: insertion_sort;
+// 0x00e1a2a0, 0x00e1a440, 0x00e14e60: insertion_sort_simple
 // (manifest rows name each instance)
 template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareA_s00e1_a1d0);
 template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareB_s00e1_a1d0);
 template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareC_s00e1_a1d0);
-template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareD_s00e1_a1d0);
 template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareE_s00e1_a1d0);
-template void insertion_sort(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareF_s00e1_a1d0);
 template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareA_s00e1_a1d0);
 template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareB_s00e1_a1d0);
-template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareC_s00e1_a1d0);
-template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareD_s00e1_a1d0);
 template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareE_s00e1_a1d0);
-template void insertion_sort_simple(RefPtr_s00e1_a1d0*, RefPtr_s00e1_a1d0*, CompareF_s00e1_a1d0);

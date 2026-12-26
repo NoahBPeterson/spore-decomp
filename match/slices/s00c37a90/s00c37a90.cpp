@@ -330,12 +330,6 @@ cBehaviorTreeData* __fastcall FUN_00bcb2a0(cBehaviorTreeData* pThis);      // 0x
 U32 __cdecl FUN_00bc86e0(double t, U32 vtbl, cSPGameDataUFO* p,
                          void* pMotion, U32 a, U32 b);                     // 0x00bc86e0
 
-// declared here so the UFO methods can call them
-void cSPGameDataUFO_SetDesiredModel(cSPGameDataUFO* p, const cKey* pKey, bool b)
-{
-    FUN_00c37180(p, (cKey*)pKey, b);
-}
-
 // squared length, evaluated in double (x87) with the z term first, as the original does
 static __forceinline double _LenSqD(float x, float y, float z)
 {
@@ -344,128 +338,6 @@ static __forceinline double _LenSqD(float x, float y, float z)
     double dx = x;
     return dz * dz + dy * dy + dx * dx;
 }
-
-// @ 0x00c37a90
-bool cSPGameDataUFO::Read(void* pRawStream)
-{
-    IObjectStream* pStream = (IObjectStream*)pRawStream;
-    int nVersion;
-    EA_ReadInt32(pStream->GetSource()->GetStream(), &nVersion, 1, 0);
-
-    bool bOk = false;
-    if (FUN_00b18600(this, pStream) &&
-        FUN_00bfc540(&mpVftbl508, pStream) &&
-        FUN_00c43c10(&mpVftbl34, pStream))
-        bOk = true;
-
-    void* pNew = operator_new(0x10, g_szSimulator, 0, 0, 0, 0);
-    if (pNew != 0)
-        pNew = FUN_0105d1d0(pNew);
-    FUN_00c421b0(&mpVftbl34, pNew);
-
-    mInt224 = 5;
-
-    cVarListSerializer serializer(this, &g_1573290, 0x1a80d26);
-    if (bOk && serializer.Read(pStream))
-        bOk = true;
-    else
-        bOk = false;
-
-    if (g_pBannerListB != 0)
-        mInt7b0 = GetStarManager()->GetBannerId(g_pBannerListB);
-    else
-        mInt7b0 = 0;
-    if (g_pBannerListA != 0)
-        mInt764 = GetStarManager()->GetBannerId(g_pBannerListA);
-    else
-        mInt764 = 0;
-    cSPGameDataUFO_SetDesiredModel(this, &mDesiredModelKey, true);
-
-    if (mbWarping)
-        mMovementTimer.Restart();
-
-    bool bRebuild = false;
-    EA_ReadBool(pStream->GetSource()->GetStream(), &bRebuild);
-    if (bRebuild) {
-        if (mpBehaviorTreeData != 0) {
-            ((void(__thiscall*)(cBehaviorTreeData*))0x00bcae90)(mpBehaviorTreeData);
-            operator_delete(mpBehaviorTreeData);
-        }
-        cBehaviorTreeData* pTree = (cBehaviorTreeData*)operator_new(0x670, g_szBehaviorTree, 0, 0, 0, 0);
-        if (pTree != 0)
-            pTree = FUN_00bcb2a0(pTree);
-        mpBehaviorTreeData = pTree;
-        FUN_00bc9ac0(pTree, pStream);
-    }
-
-    if (mUFOType == 0) {
-        cListNode* pOwner = &mCollisions;
-        U32 pServer = MessageServerRaw();
-        mp804 = pServer;
-        mp808 = (U32)pOwner;
-        mp80c = (U32)g_aui146bb58;
-        mp810 = 2;
-        mp814 = 0;
-        if (pServer != 0 && pOwner != 0) {
-            for (U32 i = 0; i < 8; i += 4) {
-                void* pSelf = pOwner;
-                ((void(__thiscall*)(void*, void*, U32))((void**)(*(void***)pServer)[9]))(
-                    pSelf, pOwner, g_aui146bb58[i / 4]);
-            }
-        }
-    }
-    return bOk;
-}
-
-// @ 0x00c37cc0
-bool cSPGameDataUFO::WarpToDestination()
-{
-    if (mUFOType == 1)
-        return true;
-
-    void* pResMgr = (void*)ResourceMan_GetManager();
-    typedef bool (__thiscall* tIsModelMissing)(void*, cKey*, U32, U32, U32, U32, U32);
-    if (((tIsModelMissing)((void**)(*(void***)pResMgr)[3]))(pResMgr, &mDesiredModelKey, 0, 0, 0, 0, 0))
-        return true;
-
-    cKey replacement = { 0, 0, 0 };
-    if (((IGameData*)this)->GetOwnerId() == 0xffffffff) {
-        void* pSphere = NounManager()->GetCurrentTerrainSphere();
-        ((void(__thiscall*)(void*))((void**)(*(void***)pSphere)[16]))(pSphere);
-        replacement = *(cKey*)FUN_00c75770(NounManager()->GetCurrentTerrainSphere());
-    } else {
-        cPlanet* pEmpire = GetStarManager()->GetEmpireByID(((IGameData*)this)->GetOwnerId());
-        if (pEmpire != 0)
-            replacement = *(cKey*)FUN_00c30bd0((void*)pEmpire);
-    }
-
-    FUN_00ba5df0(&mDesiredModelKey, &replacement);
-    ((ILocomotive*)&mpVftbl34)->SetModelKey(replacement);
-    SetDesiredModel(replacement, true);
-    return true;
-}
-
-// @ 0x00c37dc0
-float __fastcall ScaleForPlanetDistance(const cMotionFrame* pFrame)
-{    float d[3];
-    d[0] = pFrame->mTo.x - pFrame->mFrom.x;
-    d[1] = pFrame->mTo.y - pFrame->mFrom.y;
-    d[2] = pFrame->mTo.z - pFrame->mFrom.z;
-    float* pMax = (d[1] > d[0]) ? &d[1] : &d[0];
-    if (d[2] > *pMax)
-        pMax = &d[2];
-    float m = *pMax;
-    float scale = 1.0f;
-    if (m > 1.52587890625e-05f) {
-        cPlanetTuning* pTuning = g_pPlanetTuning;
-        float fMax = pTuning->mf02c;
-        float fMin = pTuning->mf028;
-        if (m > fMax)
-            scale = fMax / m;
-        else if (m < fMin)
-            scale = fMin / m;
-    }
-    return scale;}
 
 // @ 0x00c37e60
 void cSPGameDataUFO::PopToDestination()
@@ -644,21 +516,6 @@ void cSPGameDataUFO::ExitToSpace()
     mf7f4 = mf7f8;
 }
 
-// @ 0x00c38510
-void cSPGameDataUFO::DeactivateBehaviorTree()
-{
-    if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0)
-        return;
-    if (FUN_00b3d230() == 0)
-        return;
-    if (GameTimeManager() == 0)
-        return;
-    double t = (double)(U64)FUN_00b316c0((void*)GameTimeManager()) * g_f13f9428;
-    FUN_00bc86e0(t, mpBehaviorTreeData->mInt000, this, &mpBehaviorTreeData->mMotion1d0,
-                 mpBehaviorTreeData->mInt5e8, mpBehaviorTreeData->mFlags5fc);
-    FUN_00bcb3d0(mpBehaviorTreeData);
-}
-
 // @ 0x00c385d0
 void cSPGameDataUFO::SetupAI()
 {
@@ -707,18 +564,6 @@ bool cSPGameDataUFO::TickUFOBehaviorTree(float dt, double time)
     return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
 }
 
-// @ 0x00c387b0
-float PlanetDistanceScale(Vector3 v)
-{
-    float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
-    float fRaw = fDist - FUN_00b7e4d0(PlanetModel());
-    fRaw /= g_pPlanetTuning->mf010;
-    float fMin = 0.0f;
-    float fMax = 1.0f;
-    float fT = SseClamp(fRaw, fMin, fMax);
-    return (float)((g_pPlanetTuning->mf090 - 1.0) * fT + 1.0);
-}
-
 struct Vector3Val_00c38900 {
     float x, y, z;
     Vector3Val_00c38900(const Vector3& o) : x(o.x), y(o.y), z(o.z) {}
@@ -753,26 +598,3 @@ float cSPGameDataUFO::GetMaxSpeedForAltitude()
         fBase = (float)((fabs(mf5ec) / pTuning->mf0e8) * (pTuning->mf0c4 - 1.0) + 1.0) * fBase;
     fBase *= PlanetDistanceScale(*(const Vector3Val_00c38900*)&mNextPosition);
     return fBase * mf6b8;}
-
-// @ 0x00c38990
-bool cSPGameDataUFO::TestFlag(U32 flag)
-{
-    if (flag <= 10) {
-        if (flag >= 10)
-            return false;
-        return (mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
-    }
-    return false;
-}
-
-// @ 0x00c389c0
-void cSPGameDataUFO::SetFlag(U32 flag, bool value)
-{
-    if (flag < 10) {
-        U32 nBit = flag & 0x1f;
-        if (value)
-            mFlags7dc |= 1u << nBit;
-        else
-            mFlags7dc &= ~(1u << nBit);
-    }
-}

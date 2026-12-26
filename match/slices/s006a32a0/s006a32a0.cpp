@@ -49,17 +49,6 @@ bool EA::ArgScript::cExprFunction::EvalBool(int a, int b)
 }
 
 // ---------------------------------------------------------------------------
-// 006a32c0  unsigned int FUN_006a32c0(const char* s)
-// ---------------------------------------------------------------------------
-unsigned int FUN_006a32c0(const char* s)
-{
-    if (isdigit((unsigned char)*s)) {
-        return (unsigned int)strtoul(s, 0, 0);
-    }
-    return FNVHash(s, 0x811c9dc5u, 1);
-}
-
-// ---------------------------------------------------------------------------
 // 006a3310  void cCommandStub::Forward(int a, int b)
 // ---------------------------------------------------------------------------
 void cCommandStub::Forward(int a, int b)

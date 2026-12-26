@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_0120e760.cpp  __unwindfunclet$??0ArrayLifetime_0120e760@@QAE@P6AXXZ@Z$0  0120e760  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

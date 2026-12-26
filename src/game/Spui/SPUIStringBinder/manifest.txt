@@ -10,3 +10,7 @@
 ../src/game/Spui/SPUIStringBinder.cpp  ?Sub8038d0@DragDropCaptureWin@@QAEXH@Z  008038d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?Sub8040e0@DragDropCaptureWin@@QAE_NABUDragCallback@@PAX@Z  008040e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIStringBinder.cpp  ?UpdateTarget@DragDropCaptureWin@@QAEXXZ  00803e60  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Setup@DragCallback@@QAE_NXZ  00803b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?ScalarDeletingDtor@DragDropCaptureWin@@QAEPAXD@Z  008044a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?GetDragDropCaptureWin@@YAPAUDragDropCaptureWin@@XZ  00804500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIStringBinder.cpp  ?Sub8045a0@DragDropCaptureWin@@QAE_NPAX0@Z  008045a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

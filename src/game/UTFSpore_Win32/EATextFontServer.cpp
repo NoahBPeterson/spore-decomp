@@ -16,6 +16,11 @@
 #include "eastl/string.h"
 #include "fixed_hash_map.h"
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
+                          const char* pFile, int line)
+{
+    return operator new[](size, pName, flags, debugFlags, pFile, line);
+}
 #include "EA/IO/FileStream.h"
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Text/FontDescriptionRetail.h"
@@ -149,6 +154,27 @@ void Obj_0088b9a0::SetFlag(int which, int val)
         mFlagA = (val != 0);
     }
 }
+}
+
+extern "C" char const g_142e9b8[];   // 0x0142e9b8  allocation name for the font file stream
+namespace EA { namespace Text { FontType GetFontTypeFromFilePath(const wchar_t* pPath); } }   // 0x0088b930
+
+// @ 0x0088bb20
+unsigned int EA::Text::FontServer::AddFace(const wchar_t* pPath, FontType fontType)
+{
+    unsigned int result = 0;
+
+    if (fontType != kFontTypeUnknown ||
+        (fontType = GetFontTypeFromFilePath(pPath), fontType != kFontTypeUnknown))
+    {
+        EA::IO::FileStream* pStream = new (g_142e9b8, 0, 0, 0, 0) EA::IO::FileStream(pPath);
+
+        pStream->AddRef();
+        if (pStream->Open(1, 6, 1, 0))
+            result = AddFace(pStream, fontType);
+        pStream->Release();
+    }
+    return result;
 }
 
 // ============================================================================
@@ -820,11 +846,6 @@ void FontPtrListBase::DoAssign(FontConstIter first, FontConstIter last, false_ty
 // ============================================================================
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags,
                      const char* pFile, int line);          // 0x00f473a0  (EASTL operator new)
-inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags,
-                          const char* pFile, int line)
-{
-    return operator new[](size, pName, flags, debugFlags, pFile, line);
-}
 
 namespace RT
 {

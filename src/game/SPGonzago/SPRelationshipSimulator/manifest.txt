@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?UpdateDecay@RelBook@@QAEXPAURelTree@@PAPAURBNode@@PAI@Z  00d06710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?CalculateAbsolute@RelBook@@QAEMIIH@Z  00d05a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d04aa0@@YAXAAVcIObjectDatabaseIStream@SP@@PAUWorldTree@@@Z  00d04aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FindRelScaled@RelBook@@QAEMPAURelTree@@IIIPAUTuning@@@Z  00d015d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -2,6 +2,7 @@
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DoInsertValue@SpUIntVector@@QAEXPAIABI@Z  004558a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DestroyVectors@@YIXPAUtexture_chart@cMesh@nSPSkinner@@@Z  00507b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ??0SkinnerMesh@@QAE@ABU0@@Z  00507c70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/instantiate.cpp  ?AddTriangleToChart@SkinnerMesh@@QAEXHHPAUtexture_chart@cMesh@nSPSkinner@@@Z  00509f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?DiscoverCharts@SkinnerMesh@@QAEXXZ  0050a0a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  ?push_back@ChartRowVector@@QAEXABUChartRow@@@Z  0050e410  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/instantiate.cpp  _Unique  0050e4b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -501,15 +501,27 @@ public:
       mpBufferCur(0),
       mnBufferSize(0)
     {}
-    ~SymbolBuffer();
 };
 
-class SymbolManager {                             // 0xd8 bytes
+// The first 0x2c bytes of SymbolManager: the base whose destructor (0x00a66830, defined in
+// _at_00a60000.cpp) frees the symbol buffer.
+class OvfDtorView_a66830 {
 public:
-    virtual ~SymbolManager();                     // 0x00a66830
+    OvfDtorView_a66830()
+    : mAllocA("EAPd/SymbolBuffer"),
+      mAllocB("EAPd/SymbolBuffer"),
+      mSymbolBuffer()
+    {}
+    virtual void Slot0();
+    ~OvfDtorView_a66830();                        // 0x00a66830
     NamedAllocator  mAllocA;                      // +0x04
     NamedAllocator  mAllocB;                      // +0x10
     SymbolBuffer    mSymbolBuffer;                // +0x1c
+};
+
+class __declspec(novtable) SymbolManager : public OvfDtorView_a66830 { // 0xd8 bytes
+public:
+    NOINLINE ~SymbolManager();                    // 0x00a68af0
     SymbolHashtable mSymbols;                     // +0x2c
     SymbolHashtable mBindings;                    // +0x80
     uint32_t (*mHashFunction)(const char*);       // +0xd4
@@ -1056,12 +1068,14 @@ void __fastcall FUN_00a53b10(EA::Audio::Eapd::ParamTable* table) { table->~Param
 
 // @ 0x00a67810
 SymbolManager::SymbolManager()
-: mAllocA("EAPd/SymbolBuffer"),
-  mAllocB("EAPd/SymbolBuffer"),
-  mSymbolBuffer(),
-  mSymbols("EAPd/Symbols"),
+: mSymbols("EAPd/Symbols"),
   mBindings("EAPd/Bindings"),
   mHashFunction(EapdHashString)
+{
+}
+
+// @ 0x00a68af0
+SymbolManager::~SymbolManager()
 {
 }
 
@@ -1544,6 +1558,8 @@ NOINLINE bool EapdSystemImpl::Init(EapdInitArgs* a)
 // It stores InputManagerBase's vtable and calls InputHashtable::~InputHashtable();
 // the implicit definition compiles to the retail bytes, so no explicit body is written.
 
+// FixedInputManager::`scalar deleting destructor' -- compiler-generated.
+// @ 0x00a68c50
 // @ 0x00a68bf0
 FixedInputManager::FixedInputManager()
 : InputManagerBase(&mFixedInputMap),

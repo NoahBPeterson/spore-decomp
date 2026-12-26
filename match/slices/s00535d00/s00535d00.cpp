@@ -32,18 +32,6 @@ Vec16::Vec16(const Vec16& x)
     mpEnd = (Elem16*)uninitialized_copy16(x.mpBegin, x.mpEnd, mpBegin);
 }
 
-// ---------------------------------------------------------------- @ 0x005368f0
-struct Host5368f0 {
-    char pad[0x30];
-    char* p;
-    void Set(void* a);   // @ 0x005368f0
-};
-void Host5368f0::Set(void* a)
-{
-    (void)a;
-    *(int*)(p + 0x50) = 0xff;
-}
-
 // ---------------------------------------------------------------- stubs (partial)
 // ---------------------------------------------------------------- 0x00535e40 classes
 // RegisterPaintEvalCommands<cSPSkinPaintFloodEffectBlockCommand>: registers the 19 inherit-style

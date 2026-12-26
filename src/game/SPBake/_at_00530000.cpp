@@ -871,8 +871,9 @@ struct RingEntry {
         uint8_t mRaw[8];
     };
 };
+struct BatchKey { int bits; };
 struct BatchEntry {
-    uint32_t mField00;        // +0x00
+    BatchKey mKey;        // +0x00
     int32_t  mOutIndex;       // +0x04
     int32_t  mVariableIndex;  // +0x08
     Vector3_s53e120  mVec;            // +0x0c
@@ -900,6 +901,11 @@ struct VecPairs {
     void Destroy() { ((FnVecDestroy)dealloc)(this); }
 };
 struct VecBatches {
+    __forceinline BatchEntry& operator[](unsigned index) {
+        // Retail reserves three unused words per inlined vector subscript at /Od.
+        unsigned unused[3];
+        return mpBegin[index];
+    }
     BatchEntry* mpBegin;
     BatchEntry* mpEnd;
     BatchEntry* mpCapacity;
@@ -1434,8 +1440,47 @@ struct EvalGuard {
     EvalGuard(int* p);
     void End();
 };
+struct PaintLookupKey {
+    int bits;
+    __forceinline PaintLookupKey(int value) : bits(value) {}
+    __forceinline bool operator==(const PaintLookupKey& other) const { return bits == other.bits; }
+};
+struct PaintResult { int value, index; };
+struct PaintCacheEntry { PaintLookupKey key; PaintResult result; };
+struct PaintCache {
+    PaintCacheEntry* begin;
+    __forceinline const PaintLookupKey& keyAt(unsigned slot) const {
+        return begin[slot].key;
+    }
+    __forceinline bool find(PaintLookupKey key, PaintResult& out, unsigned& hash) {
+        const unsigned slot = ((Obj*)this)->FUN_00540820(key.bits);
+        hash = slot;
+        if (slot < 0x8000 && keyAt(slot) == key) {
+            out = begin[slot].result;
+            return true;
+        }
+        return false;
+    }
+    __forceinline void insert(PaintLookupKey key, PaintResult result, unsigned hash) {
+        begin[hash & 0x7fff].key = key;
+        begin[hash & 0x7fff].result = result;
+    }
+};
 struct PaintVarCtx {
-    char mPad[0x98];
+    char mPad0[0x1c];
+    unsigned mFlags;
+    char mPad20[0x30];
+    ns53e120::VecBatches mBatches;
+    unsigned mCount;
+    PaintCache mCache;
+    char mPad6c[0x24];
+    Evaluator* mpEvaluator;
+    void* mpOwner;
+    __forceinline void evaluate(cSPVector3_s53x* point, int* pOut) {
+        Evaluator* evaluator = mpEvaluator;
+        Evaluator* target = mpEvaluator;
+        evaluator->mpCombine(target, point, (cSPVector3_s53x*)pOut);
+    }
     unsigned char FUN_0053eda0(char bWait);
     void          FUN_0053f300(int key, int* pOut);
     void          FUN_0053f4e0();
@@ -1568,37 +1613,18 @@ unsigned char PaintVarCtx::FUN_0053eda0(char bWait)
 // @ 0x0053f300
 void PaintVarCtx::FUN_0053f300(int key, int* pOut)
 {
-    char* self = (char*)this;
-    unsigned int h = ((Obj*)(self + 0x68))->FUN_00540820(key);
-    bool bFound = false;
-    if (h < 0x8000) {
-        int mapBegin = *(int*)(self + 0x68);
-        if (*(int*)(mapBegin + h * 0xc) == key) {
-            pOut[0] = *(int*)(mapBegin + 4 + h * 0xc);
-            pOut[1] = *(int*)(mapBegin + 8 + h * 0xc);
-            bFound = true;
-        }
-    }
-    if (!bFound) {
-        *(unsigned int*)(self + 0x1c) = h & 0xffff8000 | *(unsigned int*)(self + 0x1c);
-        cSPVector3_s53x v;
-        ((ns53e120::cPaintVarCtx*)this)->ToLocal(&v, (uint32_t)key);
-        int count = *(int*)(self + 0x64);
-        int tbl = *(int*)(self + 0x50);
-        char* te = (char*)(tbl + count * 0x18);
-        *(int*)te = key;
-        *(cSPVector3_s53x*)(te + 0xc) = v;
-        *(int*)(te + 4) = -1;
-        Evaluator* evaluator = *(Evaluator**)(self + 0x90);
-        evaluator->mpCombine(evaluator, &v, (cSPVector3_s53x*)pOut);
-        pOut[1] = count;
-        int k0 = pOut[0];
-        int k1 = pOut[1];
-        int mapBegin = *(int*)(self + 0x68);
-        *(int*)(mapBegin + (h & 0x7fff) * 0xc) = key;
-        *(int*)(mapBegin + 4 + (h & 0x7fff) * 0xc) = k0;
-        *(int*)(mapBegin + 8 + (h & 0x7fff) * 0xc) = k1;
-        *(int*)(self + 0x64) = count + 1;
+    unsigned hash;
+    if (!mCache.find(key, *(PaintResult*)pOut, hash)) {
+        mFlags = (hash & 0xffff8000) | mFlags;
+        cSPVector3_s53x point;
+        ((ns53e120::cPaintVarCtx*)this)->ToLocal(&point, key);
+        mBatches[mCount].mKey = *(ns53e120::BatchKey*)&key;
+        mBatches[mCount].mVec = point;
+        mBatches[mCount].mOutIndex = -1;
+        evaluate(&point, pOut);
+        pOut[1] = mCount;
+        mCache.insert(key, *(PaintResult*)pOut, hash);
+        ++mCount;
     }
 }
 // @ 0x0053f4e0

@@ -821,6 +821,7 @@ struct Sec {
         struct { short mFlags2Lo; short mFlags2Hi; };
     };
 
+    int  Get0x18();
     int  Get0x1c();
     bool V0x2c();
     bool V0x30();
@@ -829,11 +830,21 @@ struct Sec {
     unsigned Bit2();
     void SetBit2(int);
     unsigned Bit3();
+    bool Set0x20(int);
+    bool Zero0x28();
     bool Advance(int, char);
     bool SetSequence(void*);
     bool Set(int visitor, EA::Variant* context);
 };
 // ---- items of slice s00804640 / s008038d0 end
+
+// @ 0x00804620
+int Sec::Get0x18() {
+    if (mpFS != 0) {
+        if (((bool(__thiscall*)(void*))(*(void***)mpFS)[9])(mpFS)) return 1;
+    }
+    return 0;
+}
 
 // @ 0x00804640
 int Sec::Get0x1c() { return SseTruncToInt(mDuration); }
@@ -871,6 +882,25 @@ unsigned Sec::Bit1() { return ((unsigned)mStateFlags >> 1) & 1; }
 
 // @ 0x00804720
 unsigned Sec::Bit0() { return (unsigned)mStateFlags & 1; }
+
+// @ 0x00804660
+bool Sec::Set0x20(int n) {
+    if (n <= 0) n = 1;
+    float f = (float)n;
+    float t = mOOFrameCount * f;
+    mDuration = f;
+    mFrameDuration = t;
+    mOOFrameDuration = 1.0f / t;
+    return true;
+}
+
+// @ 0x008046a0
+bool Sec::Zero0x28() {
+    mStateFlags = 0;
+    mTime = 0.0f;
+    mFrameTime = 0.0f;
+    return true;
+}
 
 // ---- items of slice s008038d0 begin
 extern "C" char g_1417804[];   // 0x01417804 SeqStub vftable

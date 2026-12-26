@@ -1,0 +1,4 @@
+# source  symbol  va  flags
+../src/game/UTFSpore_Win32/_at_00983790.cpp  ??0WinScrollbar@@QAE@XZ  00983790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00983790.cpp  ?CreateInstance@BasicFactory_ScrollbarDrawable@@QAEPAVScrollbarDrawable@ScrollbarConstruction@UTFWinControls@EA@@HPAX@Z  00983940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00983790.cpp  ?CreateDefault@WinScrollbar@@SAPAVIWinScrollbar@UTFWinControls@EA@@HHHH@Z  009839b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -5075,7 +5075,8 @@ extern "C" void __cdecl FUN_010779a0(int a, int b, int c) throw(...);
 void __cdecl FUN_01077f70(int a, int b, int c, int d);
 void __cdecl FUN_01077f10(int a, int b, int c, int d, int e);
 void __cdecl FUN_01078060(int a, int b, int c);
-void __cdecl FUN_01078d30(int a, int b, int c);
+struct UICell;
+__declspec(noinline) void __cdecl FUN_01078d30(UICell* first, UICell* last, const UICell* value);   // 0x01078d30
 __forceinline void* operator_new_eastl(uint size, const char* file, int line, int a, const char* allocator, int b)
 { return operator new[](size, file, line, (unsigned int)a, allocator, b); }   // 0x00f473a0
 __forceinline void operator_delete_eastl(int p) { operator delete[]((void*)p); }   // 0x00f47380
@@ -5209,7 +5210,7 @@ struct UISpace {
     void* mp74;                               // +0x74  layout init key
     char pad78[0x8];                          // +0x78
     uint  mFlags80;                           // +0x80  layout kind
-    char pad84[0x4];                          // +0x84
+    float mDuration84;                        // +0x84  move animation duration
     int   mCols88;                            // +0x88
     int   mRows8c;                            // +0x8c
     uint  mSel90;                             // +0x90
@@ -5223,7 +5224,8 @@ struct UISpace {
     float mSpacingB8;                         // +0xb8
     float mScaleBc;                           // +0xbc
     float mScaleC0;                           // +0xc0
-    char  padC4[0x1c];                        // +0xc4
+    char  padC4[0x4];                         // +0xc4
+    EA::Stopwatch mStopwatchC8;               // +0xc8  move animation timer
     float mTargetE0;                          // +0xe0
     float mTargetE4;                          // +0xe4
     char  mTeardownE8;                        // +0xe8
@@ -5236,7 +5238,7 @@ struct UISpace {
     uint  mHandler124;                        // +0x124
     void F1078ec0();                          // 0x01078ec0
     void F1078fa0();                          // 0x01078fa0
-    void F1078b80(float x, float z);          // 0x01078b80
+    __declspec(noinline) void F1078b80(float x, float z);   // 0x01078b80
     void F1079040(uint index);                // 0x01079040 (ret 4)
     bool F1077900(IObj_s0107_9260* o);                   // 0x01077900 (ret 4)
     bool HandleMessage(IWin* win, Msg* msg);  // 0x01079260 (ret 8)
@@ -13379,6 +13381,85 @@ void Anim_s0107_88d0::Update()
 }
 // ---- items of slice s010788d0 end
 
+// A window area read by value: the member-wise copy loads all four edges up front.
+struct AreaCopy_s01078ec0 {
+    float x1, y1, x2, y2;
+    AreaCopy_s01078ec0(const float* area) : x1(area[0]), y1(area[1]), x2(area[2]), y2(area[3]) {}
+    float Width() const { return x2 - x1; }
+    float Height() const { return y2 - y1; }
+};
+__forceinline const float& Max_s01078ec0(const float& a, const float& b) { return a > b ? a : b; }
+
+// Move the window to (x, z): set it directly when there is no animation duration,
+// otherwise restart the interpolation stopwatch.
+// @ 0x01078b80
+void UISpace::F1078b80(float x, float z)
+{
+    mTargetE0 = x;
+    mTargetE4 = z;
+    if (mDuration84 <= 0.0f) {
+        ((IPos_s0107_88d0*)mp2c)->SetPos(x, z);
+        F1077e20();
+        return;
+    }
+    mStopwatchC8.Restart();
+    F1077e20();
+}
+
+// @ 0x01078d30
+void __cdecl FUN_01078d30(UICell* first, UICell* last, const UICell* value)
+{
+    for (; first != last; first++) {
+        IRefObj_s0107_9260* nv = (IRefObj_s0107_9260*)value->mNode;
+        IRefObj_s0107_9260* ov = (IRefObj_s0107_9260*)first->mNode;
+        if (nv != ov) {
+            if (nv) nv->v01();
+            first->mNode = nv;
+            if (ov) ov->v02();
+        }
+        first->mPos = value->mPos;
+        first->mFlag = value->mFlag;
+    }
+}
+
+// Snap the window to the nearer cell boundary: horizontal in mode 0x120ad1fb,
+// vertical otherwise.  Picks the larger of the two candidate distances.
+// @ 0x01078ec0
+void UISpace::F1078ec0()
+{
+    AreaCopy_s01078ec0 area(((IPos_s0107_88d0*)mp2c)->GetPos());
+    if (mFlags80 == 0x120ad1fb) {
+        float height = area.Height();
+        float cellEdge = mScaleC0 - height;
+        float remaining = mTargetE4 - mScaleC0;
+        F1078b80(mTargetE0, Max_s01078ec0(cellEdge, remaining));
+    } else {
+        float width = area.Width();
+        float cellEdge = mScaleBc - width;
+        float remaining = mTargetE0 - mScaleBc;
+        F1078b80(Max_s01078ec0(cellEdge, remaining), mTargetE4);
+    }
+}
+
+// Clamp the window position to the layout bounds in the perpendicular axis.
+// @ 0x01078fa0
+void UISpace::F1078fa0()
+{
+    if (mFlags80 == 0x120ad1fb) {
+        float zero = 0.0f;
+        float sum = mTargetE4 + mScaleC0;
+        const float* p;
+        if (sum > zero) p = &zero; else p = &sum;
+        F1078b80(mTargetE0, *p);
+        return;
+    }
+    float zero = 0.0f;
+    float sum = mTargetE0 + mScaleBc;
+    const float* p;
+    if (sum > zero) p = &zero; else p = &sum;
+    F1078b80(*p, mTargetE4);
+}
+
 // @ 0x01078bf0
 namespace SP {
 ToolIter_s0107_a510 ToolSet_s0107_a510::FUN_01078bf0(ToolIter_s0107_a510 i)
@@ -13566,7 +13647,7 @@ void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
                 FUN_01077f10((int)&val, (int)moveto, (int)oldend, (int)oldend, (int)pos);
                 end = end + n;
                 FUN_01078060((int)pos, (int)moveto, (int)oldend);
-                FUN_01078d30((int)pos, (int)(pos + n), (int)&tmp);
+                FUN_01078d30(pos, pos + n, &tmp);
             }
             else
             {
@@ -13574,7 +13655,7 @@ void CellVec::F1079a60(UICell* pos, uint n, const UICell* val)
                 end = end + (n - avail);
                 FUN_01077f10((int)&pos, (int)pos, (int)oldend, (int)end, (int)pos);
                 end = end + avail;
-                FUN_01078d30((int)pos, (int)oldend, (int)&tmp);
+                FUN_01078d30(pos, oldend, &tmp);
             }
             if (tmp.mNode != 0)
                 ((IRefObj_s0107_9260*)tmp.mNode)->v02();

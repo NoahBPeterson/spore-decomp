@@ -11394,6 +11394,110 @@ bool ALERT_Tick(void* pSelf, int, int, int, int, AlertMem* m, int, float dt)
     return true;
 }
 
+// ---- 0x00d81480
+void FUN_00c12400();
+extern "C" int __fastcall FUN_00c149c0(char* self, int edx_unused, int a4, int a8, int a12, int a16);
+struct ActionMemory_s00d81480 {
+    float mTimeLeft;             // +0x00
+    float mStuckTime;            // +0x04
+    float mPosition[3];          // +0x08
+    cSPCreatureBase* mpTarget;   // +0x14
+    int mAnimation;              // +0x18
+};
+struct Spatial_s00d81480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual const float* GetPosition();                                                  // +0x2c
+
+    __forceinline void Approach(ActionMemory_s00d81480* pMemory, cSPCreatureBase* pCreature) {
+        if (((CLocoObject*)this)->IsNearGoal()) {
+            const float* pGoal = pMemory->mPosition;
+            const float* pPosition = GetPosition();
+            float dx = pPosition[0] - pGoal[0];
+            float dy = pPosition[1] - pGoal[1];
+            float dz = pPosition[2] - pGoal[2];
+            float distanceSquared = dx * dx;
+            distanceSquared += dy * dy;
+            distanceSquared += dz * dz;
+            if (distanceSquared > 1.0f)
+                ((cSPCreatureBase_s00c1_bad0*)pCreature)->MoveToPointAtSpeed((void*)2, (Vec3f*)pGoal, 1.0f, 2.0f);
+        }
+    }
+};
+struct Creature_s00d81480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41();
+    virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47();
+    virtual bool UseAbilityOn(cSPCreatureBase* pTarget, float range, float arg);         // +0xc0
+    char pad04[0xc0 - 4];
+    Spatial_s00d81480 mSpatial;                 // +0xc0
+    char padC4[0xb4c - 0xc4];
+    int mpBehavior;                             // +0xb4c
+};
+struct Target_s00d81480 {
+    char pad000[0xc0];
+    char mSpatial[4];                           // +0xc0
+    char padC4[0xb58 - 0xc4];
+    unsigned int mFlags;                        // +0xb58
+};
+
+// @ 0x00d81480
+extern "C" bool __cdecl FUN_00d81480(int creature, int, int, int, int, ActionMemory_s00d81480* pMemory, int, float dt)
+{
+    char* __restrict rCreature = (char*)creature;
+    char* __restrict rMemory = (char*)pMemory;
+    int targetArg = *(int*)&((ActionMemory_s00d81480*)rMemory)->mpTarget;
+    int& rTargetArg = targetArg;
+    int result = (int)ExtinguishTarget((cSPCreatureBase*)rTargetArg);
+    Target_s00d81480* pTarget = (Target_s00d81480*)result;
+    if (pTarget == 0) {
+        ((Stimuli*)(*(int*)&((Creature_s00d81480*)creature)->mpBehavior + 8))->ClearAll(256, result);
+        return false;
+    }
+    Creature_s00d81480* pCreature = (Creature_s00d81480*)creature;
+    int animation = pMemory->mAnimation;
+    if (animation != 0) {
+        if (((bool (__thiscall*)(void*, int))&FUN_00c12400)(pCreature, animation)) {
+            ((Stimuli*)(pCreature->mpBehavior + 8))->ClearAll(256, 0);
+            return false;
+        }
+    } else {
+        ((cSPCreatureBase_s00c1_c9f0*)pCreature)->FUN_00c1d5e0(1, -944347755, 302021776);
+        float range = FUN_00d38a30(1, pCreature);
+        float arg = FUN_00d38a30(2, pCreature);
+        if (!((SP::cSPCreatureBase*)pCreature)->CanHear((SP::cSPCreatureBase*)pTarget, range, 0.0f)) {
+            if (!pCreature->UseAbilityOn((cSPCreatureBase*)pTarget, arg, 0.0f)) {
+                float zero = 0.0f;
+                float timeLeft = pMemory->mTimeLeft - dt;
+                pMemory->mTimeLeft = timeLeft;
+                if (zero > timeLeft) {
+                    float stuckTime = pMemory->mStuckTime - dt;
+                    pMemory->mStuckTime = stuckTime;
+                    if (zero > stuckTime)
+                        return false;
+                    unsigned int flags = pTarget->mFlags;
+                    unsigned char isDown = (unsigned char)((unsigned int)pTarget->mFlags >> 9) & 1;
+                    unsigned char isDead;
+                    if (isDown != 0 || (isDead = (unsigned char)((unsigned char)(flags >> 8) & 1), isDead != 0))
+                        pCreature->mSpatial.Approach(pMemory, (cSPCreatureBase*)pCreature);
+                }
+                if (((CCM_s00c0_ddb0*)pCreature)->e0c0(51616339))
+                    return true;
+                ((cSPCreatureBase_s00c1_2310*)pCreature)->InterruptAnimation(51616339, -1, 0);
+                return true;
+            }
+        }
+        void* __restrict pTargetSpatial = pTarget->mSpatial;
+        pMemory->mAnimation = ((int (__thiscall*)(void*, int, void*, int, int))&FUN_00c149c0)(pCreature, 51616380, pTargetSpatial, -1, -1);
+    }
+    return true;
+}
+
 // @ 0x00d81670
 float FUN_00d81670(void* pSelf, int, int, int, void* stimuli, bool* out, int, void* data)
 {

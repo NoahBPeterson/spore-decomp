@@ -253,3 +253,44 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e654d0@@YAXXZ  00e654d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?push@RefVecOwner@@QAEXPAX@Z  00e65970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e65a00  00e65a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e57d10@@YAXIMM@Z  00e57d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6f850@@YAXPAUCell_s00e6f850@@PBMMMIHM@Z  00e6f850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6f940@@YAXPAUCell_s00e6f850@@IMMIHM@Z  00e6f940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e6f990  00e6f990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e6fbb0  00e6fbb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e6fce0  00e6fce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e6ff60@@YAXPAUCell_s00e6f850@@MMIEM@Z  00e6ff60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sUpdateCellAIChomp@SP@@YAXHHM@Z  00e702d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sResolvePartName@@YADPAX0@Z  00e62120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sFindOrCreateUI@SP@@YAPAXHM@Z  00e62200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sAttachPart@SP@@YAXPAII0PAE@Z  00e62380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sGotoCreature_End@SP@@YAXXZ  00e62440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sErasePartsCacheEntry@SP@@YAXH@Z  00e624b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sTickSelectedPart@SP@@YAXM@Z  00e62500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sPostBehaviorMessage@SP@@YAXXZ  00e629a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ??$lower_bound@PAUSoundEntry@@HU?$map_value_compare@HUSoundEntry@@U?$less@H@eastl@@@eastl@@@eastl@@YAPAUSoundEntry@@PAU1@0ABHU?$map_value_compare@HUSoundEntry@@U?$less@H@eastl@@@0@@Z  00e61830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ??$uninitialized_copy_ptr@UCellXform@@@eastl@@YAPAUCellXform@@PAU1@00@Z  00e61880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?CopyCellFwd@@YAPAUCellXform@@PAU1@00@Z  00e618c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?CopyCellBwd@@YAPAUCellXform@@PAU1@00@Z  00e61930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ??0CellXform@@QAE@XZ  00e619a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5a430@@YAXPAUcSPCell@SP@@PAUcSPCellData@2@M@Z  00e5a430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?HeightBlend@@YAMMMMM@Z  00e5a910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5ae80@@YAXPAUCellObj_s00e5ae80@@M@Z  00e5ae80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?CellStartTurn@@YAXPAUCell_s00e6_e8c0@@@Z  00e6ee10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?CritterSync@@YAXPAUCell_s00e6f5b0@@M@Z  00e6f5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  _FUN_00e6f800  00e6f800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e61050@@YAXPAUcIEffectsWorld@@PAPAUcIVisualEffect_s00e7_3f60@@PBUcSPTransform_s00e7_3f60@@PAUcEffectSet@@H_N@Z  00e61050  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e61510@@YAXPAH@Z  00e61510  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e61550@@YAPAUCellAbility@@XZ  00e61550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?RegisterAppMode_cCellMode@@YAXPAUIRegistrar_s00e616c0@@@Z  00e616c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?insertAt@KeyMap@@QAEPAUKPair@@PAU2@0@Z  00e650c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?pushObj@cCellGfxStub@@QAEXPAX@Z  00e653a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e655c0@@YAPAHIH@Z  00e655c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e65640@@YA?AUKey3@@H@Z  00e65640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?operatorIndex@KeyMap@@QAEPAHPAUKPair@@@Z  00e65730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e62700@@YG_NII@Z  00e62700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ??0cCellRecordBlock@@QAE@ABU0@@Z  00e62a20  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?Destroy@cMWModelRefSet@@QAEXXZ  00e63400  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sPartIntersectTarget@SP@@YAXPAVcIVisualEffect@Swarm@EA@@PBUcSPTransform@@PBUcTransform@34@@Z  00e63480  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?UpdatePropulsionEffect@@YAXPAUcIEffectsWorld@@PAPAUcIVisualEffect_s00e7_3f60@@PBUcSPTransform_s00e7_3f60@@2MMIPBD@Z  00e639d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?SP_sUpdateDNAEffect@@YAXPAXH@Z  00e642a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

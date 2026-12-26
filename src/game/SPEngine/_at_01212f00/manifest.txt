@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_01212f00.cpp  __unwindfunclet$?Build_01212f00@@YAXP6AXXZ@Z$0  01212f00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

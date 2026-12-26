@@ -102,17 +102,6 @@ struct Ed {
     void FBF0(int*);
 };
 
-// ============================================================ 0x00edf070
-// @ 0x00edf070
-int Ed::F070(int param)
-{
-    int* self = (int*)this;
-    void* p = *(void**)((char*)self + 0x18);
-    if (p != 0)
-        return (int)VCP2(p, 0xf0, param, 1);
-    return 0;
-}
-
 // ============================================================ 0x00edf240
 // @ 0x00edf240
 void __fastcall f00edf240(int* self)
@@ -176,7 +165,7 @@ void Ed::F410()
 }
 
 // ============================================================ 0x00edf4c0
-// @ 0x00edf4c0
+// 0x00edf4c0: now in src/game/SPEditors/_at_00edf070.cpp; kept here because f00edf2c0 needs its callers
 void Ed::F4C0()
 {
     char* t = (char*)this;
@@ -192,7 +181,7 @@ void Ed::F4C0()
 }
 
 // ============================================================ 0x00edf370
-// @ 0x00edf370
+// 0x00edf370: now in src/game/SPEditors/_at_00edf070.cpp; kept here because f00edf2c0 needs its callers
 bool __cdecl f00edf370(int p1, int* p2, int p3)
 {
     if (*(int*)((char*)p2 + 8) == 0xc) {
@@ -205,7 +194,7 @@ bool __cdecl f00edf370(int p1, int* p2, int p3)
 
 // ============================================================ 0x00edf3c0
 // f00edf2c0 is static, so cl passes its first argument in edi.
-// @ 0x00edf3c0
+// 0x00edf3c0: now in src/game/SPEditors/_at_00edf070.cpp; kept here because f00edf2c0 needs its callers
 void __cdecl f00edf3c0(int p1, int p2, char flag)
 {
     if (flag) {
@@ -269,79 +258,6 @@ struct LaunchBlock {
     char b2c; char p2d[3];
     int  m30, m34, m38, m3c, m40, m44;
 };
-// @ 0x00edfb30
-void Host::FB30(int p2, int p3, char p4, int p5)
-{
-    char* t = (char*)this;
-    *(int*)(t + 0x10) = p5;
-    *(char*)(t + 0x14) = p4;
-    *(int*)(t + 0xc) = p3;
-    *(int*)(t + 8) = p2;
-    Mgrs* mgr = MGR();
-    int edi = mgr->F3e8a0(p2);
-
-    LaunchBlock L;
-    ((void(__thiscall*)(void*))FUN_00644b10)(&L);
-    L.id = FNVHash((int)"ScenarioGameplaySkinning", 0x811c9dc5, 1);
-    L.gameMode = FUN_00b5b800();
-    L.m30 = 0xad0e52;
-    L.m18 = *(int*)(edi + 0x28);
-    L.m1c = *(int*)(edi + 0x2c);
-    L.m20 = *(int*)(edi + 0x30);
-    L.m38 = (int)this;
-    L.b24 = 0;
-    L.b11 = 1;
-
-    int handler = this ? (int)(t + 4) : 0;
-    void* ms = SP_MessageServer();
-    VC2(ms, 0x24, handler, 0x30c11c7);
-    SP_cSPUIAssetBrowser_AdvancedLaunch(&L);
-    ((void(__thiscall*)(void*))FUN_00644b60)(&L);
-}
-
-// ============================================================ 0x00edfbf0
-struct Data {
-    char pad[8];
-    int  F45970(); int F45a80();
-    int  m00f27670(); int m00f253e0();
-};
-// 0x00ed39a0 is ScnRecBody::DeselectTwo: thiscall, ECX = the record body reached through the
-// 0x16c7aa4+0x14 manager's +0x14 field, one stack argument.
-struct RecBody { void m00ed39a0(int); };
-#define RECBODY()  (*(RecBody**)((char*)*(void**)((char*)DAT_016c7aa4 + 0x14) + 0x14))
-extern "C" int FUN_00f27670(void*);
-extern "C" int FUN_00f253e0(void*);
-// @ 0x00edfbf0
-void Ed::FBF0(int* param)
-{
-    char* t = (char*)this;
-    MGR()->F45970();
-    Mgrs* manager = MGR();
-    Data* data = (Data*)manager->F3e8a0(*(int*)(t + 8));
-    char* o = (char*)data;
-    if (*(char*)(t + 0x14) != 0) {
-        *(int*)(o + 0x48) = 2;
-        *(int*)(o + 0x50) = param[0];
-        *(int*)(o + 0x54) = param[1];
-        *(int*)(o + 0x58) = param[2];
-        *(char*)(o + 0x6c) = 0;
-    } else {
-        int old = *(int*)(o + 0x24);
-        *(int*)(o + 0x24) = 2;
-        *(int*)(o + 0x28) = param[0];
-        *(int*)(o + 0x2c) = param[1];
-        *(int*)(o + 0x30) = param[2];
-        *(char*)(o + 0x44) = 0;
-        char c = (char)data->m00f27670();
-        if (c == 0)
-            c = (char)data->m00f253e0();
-        if (c != 0 && *(int*)(o + 0x48) == 0 && old == 0)
-            *(int*)(o + 0x48) = 1;
-    }
-    RECBODY()->m00ed39a0(*(int*)(t + 8));
-    MGR()->F41a10(*(int*)(t + 8));
-    MGR()->F45a80();
-}
 
 // ============================================================ 0x00edfa30
 // @ 0x00edfa30
@@ -554,56 +470,6 @@ void Ed::F090(int arg)
     }
 }
 
-// ============================================================ 0x00edf830
-#define VC2B(p,off,a,b)  (((int (__thiscall*)(void*,int,bool))VTP(p)[(off)/4])((void*)(p),(int)(a),(b)))
-// @ 0x00edf830
-void __cdecl f00edf830(void* wnd, float value, bool a, bool b, int propId, void* text)
-{
-    if (wnd == 0)
-        return;
-    VC2(wnd, 0x7c, 1, 1);
-    void* caption = VCP2(wnd, 0xf0, 0x7918378, 1);
-    if (caption != 0) {
-        if (text != 0) {
-            VC1(caption, 0x80, (int)text);
-        } else {
-            wchar_t buf[0x20];
-            FUN_00881ae0((long long)value, buf, 0x20);
-            VC1(caption, 0x80, (int)buf);
-        }
-        VC2B(caption, 0x7c, 1, !a && !b);
-    }
-
-    int idx = 0;
-    int low = 0;
-    int high = 0;
-    f00edf730(value, &idx, &low, &high, propId);
-
-    void* ctrl = VCP2(wnd, 0xf0, 0x742cd10, 1);
-    if (ctrl != 0) {
-        void* cast = VCP1(ctrl, 0xc, 0xf00a8a0);
-        if (cast != 0) {
-            VC2(cast, 0x24, low, 0);
-            VC2(cast, 0x2c, high, 0);
-        }
-    }
-
-    float ratio = ((float)idx - (float)low) / (float)(high - low);
-    FUN_00edcf60(VCP2(wnd, 0xf0, 0x742cd10, 1), ratio);
-
-    void* v = VCP2(wnd, 0xf0, 0x769d5a63, 1);
-    if (v != 0)
-        VC2B(v, 0x7c, 1, a);
-    v = VCP2(wnd, 0xf0, 0x769d5a64, 1);
-    if (v != 0)
-        VC2B(v, 0x7c, 1, b);
-    v = VCP2(wnd, 0xf0, 0xb698347b, 1);
-    if (v != 0)
-        VC2B(v, 0x7c, 1, a);
-    v = VCP2(wnd, 0xf0, 0xb698347a, 1);
-    if (v != 0)
-        VC2B(v, 0x7c, 1, b);
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---

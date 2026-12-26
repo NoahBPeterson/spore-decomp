@@ -6554,6 +6554,12 @@ extern "C" void __cdecl Grid_FlushPending(char flag, unsigned a2, char* obj, uns
     *(unsigned*)(obj + 0x55) = 0;
 }
 
+template<class T>
+static __forceinline const T& GridMaximum(const T& a, const T& b)
+{
+    return a < b ? b : a;
+}
+
 // @ 0x00bc8810
 int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
 {
@@ -6563,27 +6569,19 @@ int __cdecl Grid_VisitNode(void* arg, int* counter, unsigned* limit)
         ++*counter;
     }
     int best = 1;
-    if (node->mKind - 1 == 0 && node->mpChildren != 0) {
-        int idx = 0;
-        unsigned i = 0;
-        unsigned n = node->mChildCount;
-        if (n != 0) {
-            unsigned off = 0;
-            do {
-                int r = Grid_VisitNode((char*)node->mpChildren + off, counter, limit);
-                if (idx < r)
-                    idx = r;
-                off += 0x88;
-                i += 1;
-            } while (i < n);
+    switch (node->mKind) {
+    case 1:
+        if (node->mpChildren) {
+            int maxDepth = 0;
+            for (unsigned i = 0; i < node->mChildCount; ++i) {
+                maxDepth = GridMaximum(maxDepth, Grid_VisitNode(&node->mpChildren[i], counter, limit));
+            }
+            best = maxDepth + 1;
+            if (node->mChildMode == 3 || node->mChildMode == 4) {
+                *limit = GridMaximum(*limit, node->mChildCount);
+            }
         }
-        best = idx + 1;
-        if (node->mChildMode == 3 || node->mChildMode == 4) {
-            unsigned v = node->mChildCount;
-            if (v < *limit)
-                v = *limit;
-            *limit = v;
-        }
+        break;
     }
     if (node->mOrder == -1)
         node->mOrder = *counter;
@@ -7455,32 +7453,19 @@ cAgentOrder::~cAgentOrder()
     mTimer.Destroy();
 }
 
+static __forceinline bool SameVariant(const OrderVariant& a, const OrderVariant& b)
+{
+    return a.mTypeId == b.mTypeId && !memcmp(a.mPayload, b.mPayload, sizeof(a.mPayload));
+}
+
 // @ 0x00bca180
 int cAgentOrder::operator_eq(cAgentOrder const& o)
 {
-    if (mId != o.mId) return 0;
-    if (mSource != o.mSource) return 0;
-    if (mVariant0.mTypeId != o.mVariant0.mTypeId) return 0;
-    if (mVariant0.mPayload[0] != o.mVariant0.mPayload[0]) return 0;
-    if (mVariant0.mPayload[1] != o.mVariant0.mPayload[1]) return 0;
-    if (mVariant0.mPayload[2] != o.mVariant0.mPayload[2]) return 0;
-    if (mVariant0.mPayload[3] != o.mVariant0.mPayload[3]) return 0;
-    if (mVariant1.mTypeId != o.mVariant1.mTypeId) return 0;
-    if (mVariant1.mPayload[0] != o.mVariant1.mPayload[0]) return 0;
-    if (mVariant1.mPayload[1] != o.mVariant1.mPayload[1]) return 0;
-    if (mVariant1.mPayload[2] != o.mVariant1.mPayload[2]) return 0;
-    if (mVariant1.mPayload[3] != o.mVariant1.mPayload[3]) return 0;
-    if (mVariant2.mTypeId != o.mVariant2.mTypeId) return 0;
-    if (mVariant2.mPayload[0] != o.mVariant2.mPayload[0]) return 0;
-    if (mVariant2.mPayload[1] != o.mVariant2.mPayload[1]) return 0;
-    if (mVariant2.mPayload[2] != o.mVariant2.mPayload[2]) return 0;
-    if (mVariant2.mPayload[3] != o.mVariant2.mPayload[3]) return 0;
-    if (mVariant3.mTypeId != o.mVariant3.mTypeId) return 0;
-    if (mVariant3.mPayload[0] != o.mVariant3.mPayload[0]) return 0;
-    if (mVariant3.mPayload[1] != o.mVariant3.mPayload[1]) return 0;
-    if (mVariant3.mPayload[2] != o.mVariant3.mPayload[2]) return 0;
-    if (mVariant3.mPayload[3] != o.mVariant3.mPayload[3]) return 0;
-    return 1;
+    return mId == o.mId && mSource == o.mSource &&
+           SameVariant(mVariant0, o.mVariant0) &&
+           SameVariant(mVariant1, o.mVariant1) &&
+           SameVariant(mVariant2, o.mVariant2) &&
+           SameVariant(mVariant3, o.mVariant3);
 }
 
 // @ 0x00bca280

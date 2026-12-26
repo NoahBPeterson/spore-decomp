@@ -24,3 +24,4 @@
 ../src/game/plugins/sndplayer1.cpp  ?FUN_01136b50@@YAXHH@Z  01136b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FUN_011369e0@@YAIHH@Z  011369e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/plugins/sndplayer1.cpp  ?FUN_01136ee0@@YAXH@Z  01136ee0  /vc71 /O2 /MD /Gy /TP /arch:SSE /G7 /Isrc/game/include
+../src/game/plugins/sndplayer1.cpp  ?FUN_01137950@SndPlayer1@core@audio@rw@@QAEXXZ  01137950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

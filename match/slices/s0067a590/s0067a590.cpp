@@ -47,25 +47,6 @@ E_aee0* C_aee0::find(int id)
 }
 
 // ===========================================================================
-// @ 0x0067AC C0  enable/bring-forward the window referenced at +0x4c
-// ===========================================================================
-struct C_acc0 {
-    char pad0[0x4c];
-    void* p4c;        // +0x4c
-    int toggle();
-};
-
-int C_acc0::toggle()
-{
-    if (!p4c || !*(void**)((char*)p4c + 0x6c))
-        return 0;
-    void* m = GetManager();
-    void* sub = ((void* (__thiscall*)(void*))VT(m)[1])(m);
-    return ((int (__thiscall*)(void*, void*, int))VT(sub)[0xf0 / 4])
-               (sub, *(void**)((char*)p4c + 0x6c), 1);
-}
-
-// ===========================================================================
 // @ 0x0067A120  the primary HintManager subobject method (outside slice)
 // ===========================================================================
 struct HM590;

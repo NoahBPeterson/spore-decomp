@@ -1,4 +1,11 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00eb0000.cpp  ?Init@Spring3@SP@@QAEXXZ  00eb2eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetZ@CTerrainCam@@QAEXM@Z  00eb30a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetQuad@CTerrainCam@@QAEXIIII@Z  00eb30d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetTri@CTerrainCam@@QAEXIII@Z  00eb3160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?ZeroVectors@CTerrainCam@@QAEXXZ  00eb3190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?SetTime@CTerrainCam@@QAEXM@Z  00eb31d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?DistSq@@YGMUVec3f@@0@Z  00eb3220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?DoInsertValueImpl@AutoRefSet@@QAE?AUrbtree_iterator_s00eb5480@@PAURbNodeBase@@PBUIntrusiveObjPtr@@_N@Z  00eb5b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?Set@cQuaternionBlend@@QAEXPAXM_N@Z  00eb6350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ??1cGameCinematicsCameraController@@QAE@XZ  00eb6490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

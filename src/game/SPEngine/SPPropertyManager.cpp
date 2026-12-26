@@ -982,7 +982,7 @@ struct StreamBuffer {
 
 extern "C" int  ParseEnum(const char* s, PropTypeName* table) throw(...);                                             // 0x0840bb0
 bool Fun_006a3f00(int* p);                                                             // 0x006a3f00
-int  Fun_006a32c0(const char* s);                                                      // 0x006a32c0
+unsigned int FUN_006a32c0(const char* s);                                             // 0x006a32c0
 bool StrEq(const void* s, const char* lit);                                            // 0x0555020
 
 struct cPropertyCommand {
@@ -1002,6 +1002,16 @@ struct cPropertyCommandExec {
     void Execute(void* args);
     void ExecuteGroupName(void* args);
 };
+
+// @ 0x006a32c0
+// Parses a leading-digit string as a number; anything else hashes by name.
+__declspec(noinline) unsigned int FUN_006a32c0(const char* s)
+{
+    if (isdigit((unsigned char)*s)) {
+        return (unsigned int)strtoul(s, 0, 0);
+    }
+    return EA::Hash::FNV1_String8(s, 0x811c9dc5u, 1);
+}
 
 // @ 0x006a3310
 void cCommandStub::Forward(int a, int b)
@@ -3483,7 +3493,7 @@ void cPropertyManager::ParseAndAddProperty(const char* line, EA::ArgScript::cIPa
             v.mFlags = (uint16_t)(v.mFlags | 0x80);
         n -= 1;
         args += 1;
-        id = (uint32_t)Fun_006a32c0(args[0]);
+        id = (uint32_t)FUN_006a32c0(args[0]);
         RegisterPropertyNameLocal(args[0], id);
         args += 1;
         n -= 1;

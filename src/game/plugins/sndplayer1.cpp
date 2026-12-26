@@ -1312,7 +1312,7 @@ struct SndPlayer1_s0113_88f0 : PlugIn_s0113_88f0 {
     unsigned char mTimerAdded;
     RequestInternal_s0113_88f0* internal(int i) { return (RequestInternal_s0113_88f0*)((char*)this + mRequestInternalOffset + i * 0x30); }
     void FreeFinishedRequests() { ((SndPlayer1*)this)->FreeFinishedRequests(); }          // 0x01137bc0
-    void FUN_01137950();                          // 0x01137950
+    void FUN_01137950() { ((SndPlayer1*)this)->FUN_01137950(); }   // 0x01137950
     bool StartRequest(int i) { return ((SndPlayer1*)this)->StartRequest(i); }             // 0x011387b0
     bool HandleLoopStart(int i) { return ((SndPlayer1*)this)->HandleLoopStart(i); }       // 0x01138570
     bool HandleSampleEnd(int i, u8* out) { return ((SndPlayer1*)this)->HandleSampleEnd(i, out); }   // 0x01138640
@@ -2570,3 +2570,39 @@ bool __cdecl FUN_01138af0(SndPlayer1_s0113_88f0* self, float* pReq)
     return true;
 }
 }}}  // namespace rw::audio::core
+
+// @ 0x01137950
+// Retire the feed slots whose decoder request has no samples left, releasing their chunks.
+struct DecoderRequest_s01137950 { char pad00[8]; int mStart; int mRemaining; char pad10[4]; };   // 0x14
+
+namespace rw { namespace audio { namespace core {
+void SndPlayer1::FUN_01137950()
+{
+    for (int i = 0; i < 0x14; ++i) {
+        FeedDesc& slot = mFeedDesc[i];
+        if (slot.feedState == 2) {
+            const unsigned char request = slot.decoderRequestHandle;
+            const int decoder = (int)internal(slot.requestIndex)->pDecoder;
+            const DecoderRequest_s01137950* entry =
+                (const DecoderRequest_s01137950*)(decoder + *(int*)(decoder + 0x24)) + request;
+            int remaining = entry->mRemaining;
+            if (remaining != 0) {
+                if (request == *(unsigned char*)(decoder + 0x31))
+                    remaining -= *(int*)(decoder + 0x1c);
+                else
+                    remaining -= entry->mStart;
+            }
+            if (remaining == 0) {
+                slot.feedState = 0;
+                if (slot.pChunkInfo != 0) {
+                    RequestExternal& external = mpRequestExternal[slot.requestIndex];
+                    external.numBytesFed -= slot.pChunkInfo->size;
+                    if (slot.pRwCoreStream != 0)
+                        slot.pRwCoreStream->FUN_011e7c70(slot.pChunkInfo);   // 0x011e7c70
+                    slot.pChunkInfo = 0;
+                }
+            }
+        }
+    }
+}
+}}}

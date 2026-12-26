@@ -222,7 +222,7 @@ struct cCreatureModeStrategy_s00d3_9360 {  // defined in SPGonzago/SPCreatureMod
     void OnCreatureEvent(unsigned int, cKillInfo*);  // 0x00d39360
 };
 struct cCreatureModeStrategy_s00d3_b920 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
-    void FUN_00d3c6a0(char);  // 0x00d3c6a0
+    void NotifyWantToGoToEditor(bool);  // 0x00d3c6a0
 };
 namespace SP {
 struct cCreatureModeStrategy_s00d3_c970 {  // defined in SPGonzago/SPCreatureModeStrategy.cpp
@@ -4484,7 +4484,7 @@ bool cCreatureModeInputStrategy_s00d3_5190::HandleMessage(uint32_t messageID, IM
   }
 
   case 0x248d179:
-    ((cCreatureModeStrategy_s00d3_b920*)cCreatureModeStrategy_s00d3_5190::Instance())->FUN_00d3c6a0(1);
+    ((cCreatureModeStrategy_s00d3_b920*)cCreatureModeStrategy_s00d3_5190::Instance())->NotifyWantToGoToEditor(true);
     return true;
 
   case 0x274847c: {   // select / deselect UI object

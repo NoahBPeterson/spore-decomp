@@ -114,3 +114,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoInsertValue@?$HoleTree_s006b0670@UResourceCacheTree@@@@QAE?AUHolePairIB_s006b0670@@ABUHoleValue_s006b0670@@Utrue_type_s006b0670@@@Z  006b0670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoInsertValue@?$HoleTree_s006b0670@UCreatureAnimTree@@@@QAE?AUHolePairIB_s006b0670@@ABUHoleValue_s006b0670@@Utrue_type_s006b0670@@@Z  00a09420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoInsertValue@?$HoleTree_s006b0670@UCreatureModeTree@@@@QAE?AUHolePairIB_s006b0670@@ABUHoleValue_s006b0670@@Utrue_type_s006b0670@@@Z  00d3bcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyWantToGoToEditor@cCreatureModeStrategy_s00d3_b920@@QAEX_N@Z  00d3c6a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

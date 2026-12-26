@@ -3958,6 +3958,12 @@ void PostNewMessage6bbc90(void* param) {
   ((MessageServer_s0068_7c20*)SP::MessageServer())->PostMessage(0x24ce124, p, 0);
 }
 
+// @ 0x00688dd0
+void PostFileListMessage411e1e8d(DropSource* source) {
+  FileListMsg* msg = new("App", 0, 0, 0, 0) FileListMsg(source);
+  ((MessageServer_s0068_7c20*)SP::MessageServer())->PostMessage(0x411e1e8d, msg, 0);
+}
+
 // @ 0x00688e50
 void PostFileListMessage(DropSource* source) {
   FileListMsg* msg = new("App", 0, 0, 0, 0) FileListMsg(source);

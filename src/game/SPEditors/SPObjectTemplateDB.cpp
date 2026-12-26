@@ -9,6 +9,8 @@
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/Audio/Group.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Record.h"
 #include "SP/cSPObjectTemplateDB.h"
 #include "EA/Audio/FactoryBinarySampleData.h"
 #include "EA/Variant.h"
@@ -68,7 +70,8 @@ namespace eastl_s00553_cc0 {
 struct vector_allocator_s00553_cc0;
 template <class T> struct less;
 template <class T, class A> struct vector { ~vector(); };
-template <class K, class C = less<K> > struct vector_set { uint32_t erase(const K& k); };
+template <class A, class B> struct pair { A first; B second; };
+template <class K, class C = less<K> > struct vector_set { pair<K*, bool> insert(const K& value); uint32_t erase(const K& k); };
 }
 typedef eastl_s00553_cc0::vector<uint32_t, eastl_s00553_cc0::vector_allocator_s00553_cc0> TemplateIdVector;
 struct ResourceKey_s0056_1970;
@@ -7138,6 +7141,42 @@ struct cSPObjectTemplateDBIndex_s55ec70 {
 };
 inline uint32_t ModelTypeFromGroupID_s55ec70(uint32_t g) { return (g >> 16) & 0xff; }
 }
+namespace m69 { namespace eastl { template <class FI, class T> FI lower_bound(FI first, FI last, const T& value); } }  // 0x00567190
+struct IdFilter_s0055eb70 {                  // vtable, then a sorted vector of type ids
+    void* mpVTable;
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    bool IsValid(const ResourceKey& key);
+};
+#pragma pack(push, 1)
+struct IsValidFrame_s0055eb70 {              // the /Od frame: the locals of the inlined helpers, lowest first
+    uint32_t* mpFound;
+    uint32_t* mpFirst;
+    uint32_t* mpLast;
+    uint32_t mGroup;
+    uint32_t mGroupArg;
+    uint32_t mType;
+};
+#pragma pack(pop)
+
+#pragma optimize("y", off)
+// @ 0x0055eb70
+bool IdFilter_s0055eb70::IsValid(const ResourceKey& key)
+{
+    IsValidFrame_s0055eb70 f;
+    f.mType = key.mTypeID;
+    if (f.mType == 0x1a99b06b) {
+        f.mGroup = key.mGroupID;
+        f.mGroupArg = f.mGroup;
+        f.mType = EditorEntityToResourceType((f.mGroupArg >> 16) & 255, 1);
+    }
+    f.mpLast = mpEnd;
+    f.mpFirst = mpBegin;
+    f.mpFound = m69::eastl::lower_bound(f.mpFirst, f.mpLast, f.mType);
+    return (bool)((f.mpFound != f.mpLast && f.mType >= *f.mpFound) ? 1 : 0);
+}
+#pragma optimize("", on)
+
 // @ 0x0055ec70
 bool SP::cSPObjectTemplateDBIndex_s55ec70::RebuildIndex(bool bForce, bool bAddMissing)
 {
@@ -10073,6 +10112,78 @@ struct il2c_vc4 {
 };
 struct il2c_w4 { il2c_vc4* p; __forceinline int c() { return p->s2(); } };
 
+
+extern "C" void __cdecl FUN_011ac19c(...);
+struct PaintIds_s0055dce0 { uint32_t* mpBegin; uint32_t* mpEnd; };                      // eastl::vector_set<uint32_t>
+struct RecordRef_s0055dce0 {
+    EA::ResourceMan::Record* mpObject;
+    __forceinline int Release() { return mpObject->Release(); }
+};
+
+typedef void (eastl_s00553_cc0::vector_set<uint32_t>::*InsertFn_s0055dce0)(int* result, const int* value);
+
+// Loads the paint ids stored in the save area.  Lifted from retail: the dead locals keep the /Od frame.
+#pragma optimize("y", off)
+// @ 0x0055dce0
+void __cdecl LoadPaintIds(PaintIds_s0055dce0& ids)
+{
+    int v_l44_f;
+    unsigned char v_l37_x;
+    uint32_t v_l36_c;
+    EA::IO::IStream* v_l32_p;
+    int v_l28_g;
+    EA::ResourceMan::Record* v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    EA::ResourceMan::Database* v_l8;
+    int v_l56_a[2];
+    int v_l48;
+    int dead_0[4];
+    EA::ResourceMan::Manager* v_l116_32;
+    int dead_1_d[9];
+    EA::ResourceMan::Record* v_l76;
+    EA::ResourceMan::Record* v_l120;
+    ((UIntVecOut*)&ids)->erase(ids.mpBegin, ids.mpEnd);
+    v_l20_q = 120054759;    // key: instance, type, group
+    v_l16_i = 120054759;
+    v_l12_40 = (int)&FUN_011ac19c;
+    v_l116_32 = SP::ResourceManager();
+    v_l8 = v_l116_32->FindDatabase(*(const EA::ResourceMan::Key*)&v_l20_q);
+    if (v_l8 != 0) {
+        v_l24 = 0;
+        if (v_l24 != 0) {
+            v_l76 = v_l24;
+            v_l24 = 0;
+            v_l76->Release();
+        }
+        if (v_l8->OpenRecord(*(const EA::ResourceMan::Key*)&v_l20_q, &v_l24, 1, 3, 1, 0)) {
+            v_l120 = v_l24;
+            v_l32_p = v_l120->GetStream();
+            if (EA::IO::ReadInt32(v_l32_p, &v_l28_g, 1, 0)) {
+                if (v_l28_g == 0) {
+                    if (EA::IO::ReadInt32(v_l32_p, (int32_t*)&v_l36_c, 1, 0)) {
+                        v_l37_x = 1;
+                        v_l44_f = 0;
+                        for (; (int)v_l37_x != 0 && (uint32_t)v_l44_f < v_l36_c; v_l44_f = v_l44_f + 1) {
+                            v_l37_x = EA::IO::ReadInt32(v_l32_p, &v_l48, 1, 0);
+                            if ((int)v_l37_x != 0) {
+                                // out-pointer form of the returned pair, so it lands in v_l56_a
+                                (((eastl_s00553_cc0::vector_set<uint32_t>*)&ids)->*reinterpret_cast<InsertFn_s0055dce0>(
+                                    &eastl_s00553_cc0::vector_set<uint32_t>::insert))(v_l56_a, &v_l48);
+                            }
+                        }
+                    }
+                }
+            }
+            v_l8->CloseRecord(v_l24);
+        }
+        if (v_l24 != 0) {
+            ((RecordRef_s0055dce0*)&v_l24)->Release();
+        }
+    }
+}
+#pragma optimize("", on)
 
 // @ 0x0055de60
 extern "C" void __cdecl FUN_0055de60(int a4)

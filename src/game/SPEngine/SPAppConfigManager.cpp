@@ -142,7 +142,7 @@ extern "C" int __cdecl TryGetUIntProperty(void* prop, unsigned key, uint32_t* ou
 extern "C" int __cdecl Output_00841000(void* stream, const char* fmt, ...) throw(...);                         // @ 0x00841000
 extern "C" void __cdecl FUN_006bb1c0(void* a, void* b, void* c, void* d) throw(...);                       // @ 0x006bb1c0
 void __cdecl RegisterConfigScriptCommands(void* parser);                        // @ 0x007c8530
-void __cdecl cBlockCommandBase_OnRegister();                                    // @ 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
+void __cdecl cBlockCommandBase_OnRegister();                                    // 0x0083c780 EA::ArgScript::cBlockCommandBase::OnRegister
 unsigned int __cdecl IsConfigFlagDisabled();                                    // @ 0x006b8250
 unsigned int __cdecl GetConfigSystemMetric();                                   // @ 0x006b8410
 bool __cdecl IsVistaKB940105Required();                                         // @ 0x007c5f50

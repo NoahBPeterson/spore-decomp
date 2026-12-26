@@ -13,6 +13,7 @@ extern "C" char g_1570858[];
 #include "sse_helpers.h"
 #include "SP/cBehaviorTreeData.h"
 #include "SP/cCombatant.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cGameData.h"
 #include "SP/cEmpire.h"
 #include "SP/cLocomotiveObject.h"
@@ -2753,9 +2754,19 @@ struct cPlanetTuning {
     float mf0c4; U32m pad0c8[0x20 / 4];
     float mf0e8;
 };
+struct IMessageServer_s00c37a90 {
+    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3(); virtual void m4();
+    virtual void m5(); virtual void m6(); virtual void m7(); virtual void m8();
+    virtual void AddHandler(void* pHandler, U32m nMessageID);
+};
+struct MessageRegistration_s00c37a90 { IMessageServer_s00c37a90* mpServer; void* mpHandler; U32m* mpIds; int mnIds; int mnFlags; };
 struct cSPGameDataUFO_s00c37a90 {
+    bool Read(::SP::cIObjectDatabaseIStream& stream);
+    bool WarpToDestination();
     void SetOffset(const Vector3_s00c37a90& offset);
     void DeactivateBehaviorTree();
+    bool TestFlag(U32m flag);
+    void SetFlag(U32m flag, bool value);
     void SetupAI();
     bool TickUFOBehaviorTree(float dt, double time);
     float GetStandardSpeedForAltitude();
@@ -2763,7 +2774,8 @@ struct cSPGameDataUFO_s00c37a90 {
     void ExitToSpace();
     U32m mpVftbl00; U32m pad004[0x30 / 4]; U32m mpVftbl34; U32m pad038[0x1ec / 4];
     U32m mInt224; U32m pad228[0x2e0 / 4]; U32m mpVftbl508; U32m pad50c[0x30 / 4];
-    U32m mInt53c; float mf540; U32m pad544[0xa8 / 4];
+    U32m mInt53c; float mf540; U32m pad544[0xa4 / 4];
+    U32m mMessageHandler;   // +0x5e8
     float mf5ec; U32m pad5f0[0x1c / 4];
     float mf60c; float mf610; float mf614; float mf618; float mf61c; float mf620;
     U8m mb624; U8m pad625[3]; U32m pad628[0x20 / 4];
@@ -2777,7 +2789,7 @@ struct cSPGameDataUFO_s00c37a90 {
     U32m pad778[8 / 4]; cKey mDesiredModelKey; U8m pad78c[0x24]; U32m mInt7b0;
     U32m pad7b4[0x28 / 4]; U32m mFlags7dc; U32m pad7e0[0x10 / 4];
     U32m mp7f0; float mf7f4; float mf7f8; U32m pad7fc[2];
-    U32m mp804; U32m mp808; U32m mp80c; U32m mp810; U32m mp814;
+    MessageRegistration_s00c37a90 mMessages;   // +0x804
 };
 struct cMotionFrame { U32m pad000[0x54 / 4]; Vector3_s00c37a90 mFrom; Vector3_s00c37a90 mTo; };
 
@@ -2786,7 +2798,7 @@ extern U32m g_pBannerListA;
 extern U32m g_pBannerListB;
 extern Vector3_s00c37a90 g_vZero;
 }
-extern const float C_13f9428;   // 0x013f9428
+extern float g_13f9428;   // 0x013f9428
 namespace mig_s00c37a90 {
 extern U32m g_aui146bb58[2];
 U8m g_b168e564;
@@ -2813,7 +2825,6 @@ cStarManager* __cdecl GetStarManager();
 U32m __cdecl MessageServerRaw();
 cNounManagerForUFO* __cdecl NounManager();
 __forceinline U32m GameTimeManager() { return (U32m)::SP::GameTimeManager(); }
-__forceinline U64m FUN_00b316c0(void* pTime) { return ((::SP::cGameTimeManager*)pTime)->GetTimeAtStartOfFrame(); }
 U32m __cdecl ResourceMan_GetManager();
 __forceinline U32m FUN_00bc8fa0(void* p) { return Grid_HasValidIndex(p); }
 void* __fastcall FUN_0105d1d0(void* pThis);
@@ -2835,8 +2846,6 @@ U32m __fastcall FUN_00bc9980(char* pObj, float dt);
 bool __cdecl FUN_00bc8ff0(float dt, double time, U32m vtbl, void* p, void* pMotion, U32m a, U32m b, U32m c);
 __forceinline cBehaviorTreeData_s00c37a90* FUN_00bcb2a0(cBehaviorTreeData_s00c37a90* pThis)
 { return (cBehaviorTreeData_s00c37a90*)((::cVarListEditor*)pThis)->Construct(); }
-__forceinline U32m FUN_00bc86e0(double t, U32m vtbl, cSPGameDataUFO_s00c37a90* p, void* pMotion, U32m a, U32m b)
-{ ::Grid_ResetEntry(t, (char*)vtbl, (char*)p, (char*)pMotion, (unsigned*)a, (char*)b); return 0; }
 void __fastcall FUN_01045c10(void* pThis);
 struct cPlanetImpostorManager { void FUN_00b7d580(void* pPlanet); };
 cPlanetImpostorManager* PlanetImpostorManager();
@@ -2853,10 +2862,151 @@ float PlanetDistanceScale(Vector3_s00c37a90 v);
 float PlanetDistanceScale(Vector3Val_00c38900 v);
 
 struct C_00b8d970 { int FUN_00b8d970(); };
+struct cMotionFrame;
+float __fastcall ScaleForPlanetDistance(const cMotionFrame* pFrame);
 struct C_00c70880 { __forceinline int FUN_00c70880() { return ((::SimPlanet*)this)->GetPlanetType(); } };
 struct C_00c71e30 { __forceinline int FUN_00c71e30() { return (int)((::CPlanet*)this)->FUN_00c71e30(); } };
 struct C_01021260 { __forceinline int FUN_01021260() { return (int)::SP::GetActivePlanet(); } };
 extern "C" int __cdecl FUN_0102adf0(...);
+
+} // namespace mig_s00c37a90
+namespace SP { struct cLocomotiveObject_s00c4_3c10 { bool Read(cIObjectDatabaseIStream& stream); }; }   // 0x00c43c10
+struct Strm;
+struct C_00b18600 { void Read(Strm* x); };                           // 0x00b18600, SPGonzago/SPGameData.cpp
+struct RefObj;
+struct C_00c421b0 { void Set(RefObj* p); };                        // 0x00c421b0, SPGonzago/SPLinkMissingB.cpp
+struct cSummarizerD1D0;
+void* __fastcall FUN_0105d1d0(cSummarizerD1D0* p);
+extern "C" int __fastcall FUN_00ba6d80(char* self, int edx_unused, int id);
+struct cAgentOrderManager { ~cAgentOrderManager(); };               // 0x00bcae90, SPGonzago/_at_00bc0000.cpp
+struct GO_00bc9ac0 { void Serialize_00bc9ac0(void* stream); };      // SPGonzago/_at_00bc9ac0.cpp
+struct cTerrainSphere_s00c7_5770 { int* GetPropertyListKey(); };   // 0x00c75770, defined in SPGonzago/SmallFunctions.cpp
+void* __fastcall cEmpireFUN_00c30bd0(struct cEmpire* pEmpire);   // defined in SPGonzago/SPEmpire.cpp
+struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int id); };   // 0x00ba9370, defined in SPGonzago/_at_00ba0000.cpp
+namespace ba5650 { void FUN_00ba5df0(int* a, int* b); }   // 0x00ba5df0
+namespace mig_s00c37a90 {
+
+// @ 0x00c37a90
+bool cSPGameDataUFO_s00c37a90::Read(::SP::cIObjectDatabaseIStream& stream)
+{
+    IObjectStream* pStream = (IObjectStream*)&stream;
+    int nVersion;
+    ::EA::IO::IStream* pIn = (::EA::IO::IStream*)pStream->GetSource()->GetStream();
+    ::EA::IO::ReadInt32(pIn, (int*)&nVersion, 1, 0);
+
+    typedef bool (::C_00b18600::*tGameDataRead)(::Strm*);
+    bool bOk;
+    if ((((::C_00b18600*)this)->*reinterpret_cast<tGameDataRead>(&::C_00b18600::Read))((::Strm*)&stream) &&
+        ((::SP::cCombatant*)&mpVftbl508)->Read(stream) &&
+        ((::SP::cLocomotiveObject_s00c4_3c10*)&mpVftbl34)->Read(stream))
+        bOk = true;
+    else
+        bOk = false;
+
+    void* pNew = operator_new(0x10, g_szSimulator, 0, 0, 0, 0);
+    if (pNew != 0)
+        pNew = ::FUN_0105d1d0((::cSummarizerD1D0*)pNew);
+    else
+        pNew = 0;
+    ((::C_00c421b0*)&mpVftbl34)->Set((::RefObj*)pNew);
+
+    mInt224 = 5;
+
+    ::SP::cVarListSerializer serializer(this, &::gUFOSerializerList, 0x1a80d26);
+    bOk = bOk && serializer.Serialize(stream);
+
+    typedef int (__thiscall* tGetBanner)(void*, U32m);
+    mInt7b0 = g_pBannerListB != 0 ? ((tGetBanner)&::FUN_00ba6d80)(::SP::StarManager(), g_pBannerListB) : 0;
+    mInt764 = g_pBannerListA != 0 ? ((tGetBanner)&::FUN_00ba6d80)(::SP::StarManager(), g_pBannerListA) : 0;
+    ((void(__thiscall*)(void*, const void*, int))&::SetDesiredModel)(this, &mDesiredModelKey, 1);
+
+    if (mbWarping)
+        ((::SP::cSPTimer*)&mMovementTimer)->Restart();
+
+    bool bRebuild = false;
+    ::EA::IO::ReadBool8((::EA::IO::IStream*)pStream->GetSource()->GetStream(), &bRebuild);
+    if (bRebuild) {
+        cBehaviorTreeData_s00c37a90* pOld = mpBehaviorTreeData;
+        if (pOld != 0) {
+            ((::cAgentOrderManager*)pOld)->~cAgentOrderManager();
+            ::operator delete[](pOld);
+        }
+        cBehaviorTreeData_s00c37a90* pTree = (cBehaviorTreeData_s00c37a90*)operator_new(0x670, g_szBehaviorTree, 0, 0, 0, 0);
+        if (pTree != 0)
+            pTree = FUN_00bcb2a0(pTree);
+        else
+            pTree = 0;
+        mpBehaviorTreeData = pTree;
+        ((::GO_00bc9ac0*)pTree)->Serialize_00bc9ac0(&stream);
+    }
+
+    if (mUFOType == 0) {
+        void* pHandler = &mMessageHandler;
+        IMessageServer_s00c37a90* pServer = (IMessageServer_s00c37a90*)::SP::MessageServer();
+        mMessages.mpServer = pServer;
+        mMessages.mpHandler = pHandler;
+        mMessages.mpIds = g_aui146bb58;
+        mMessages.mnIds = 2;
+        mMessages.mnFlags = 0;
+        if (pServer != 0 && pHandler != 0) {
+            for (U32m i = 0; i < 2; ++i)
+                pServer->AddHandler(pHandler, g_aui146bb58[i]);
+        }
+    }
+    return bOk;
+}
+
+// @ 0x00c37cc0
+bool cSPGameDataUFO_s00c37a90::WarpToDestination()
+{
+    if (mUFOType == 1)
+        return true;
+
+    void* pResMgr = (void*)::SP::ResourceManager();
+    typedef bool (__thiscall* tIsModelMissing)(void*, cKey*, U32m, U32m, U32m, U32m, U32m);
+    if (((tIsModelMissing)((void**)(*(void***)pResMgr)[3]))(pResMgr, &mDesiredModelKey, 0, 0, 0, 0, 0))
+        return true;
+
+    cKey replacement = { 0, 0, 0 };
+    if (((IGameData*)this)->GetOwnerId() == 0xffffffff) {
+        void* pSphere = ((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere();
+        ((void(__thiscall*)(void*))((void**)(*(void***)pSphere)[16]))(pSphere);
+        replacement = *(cKey*)((::cTerrainSphere_s00c7_5770*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetPropertyListKey();
+    } else {
+        void* pEmpire = (void*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(((IGameData*)this)->GetOwnerId());
+        if (pEmpire != 0)
+            replacement = *(cKey*)::cEmpireFUN_00c30bd0((::cEmpire*)pEmpire);
+    }
+
+    ::ba5650::FUN_00ba5df0((int*)&mDesiredModelKey, (int*)&replacement);
+    ((ILocomotive*)&mpVftbl34)->SetModelKey(replacement);
+    ((void(__thiscall*)(void*, const void*, int))&::SetDesiredModel)(this, &replacement, 1);
+    return true;
+}
+
+// @ 0x00c37dc0
+float __fastcall ScaleForPlanetDistance(const cMotionFrame* pFrame)
+{
+    float d[3];
+    d[0] = pFrame->mTo.x - pFrame->mFrom.x;
+    d[1] = pFrame->mTo.y - pFrame->mFrom.y;
+    d[2] = pFrame->mTo.z - pFrame->mFrom.z;
+    float* pMax = (d[1] > d[0]) ? &d[1] : &d[0];
+    if (d[2] > *pMax)
+        pMax = &d[2];
+    float m = *pMax;
+    float scale = 1.0f;
+    if (m > 1.52587890625e-05f) {
+        cPlanetTuning* pTuning = g_pPlanetTuning;
+        float fMax = pTuning->mf02c;
+        float fMin = pTuning->mf028;
+        if (m > fMax)
+            scale = fMax / m;
+        else if (m < fMin)
+            scale = fMin / m;
+    }
+    return scale;
+}
 
 // @ 0x00c381e0
 void cSPGameDataUFO_s00c37a90::SetOffset(const Vector3_s00c37a90& offset)
@@ -2957,14 +3107,15 @@ void cSPGameDataUFO_s00c37a90::ExitToSpace()
     mf7f4 = mf7f8;
 }
 
+// @ 0x00c38510
 void cSPGameDataUFO_s00c37a90::DeactivateBehaviorTree()
 {
     if (mpBehaviorTreeData == 0 || mpBehaviorTreeData->mInt000 == 0) return;
     if (::SP::GonzagoSystem() == 0) return;
     if (GameTimeManager() == 0) return;
-    double t = (double)(U64m)FUN_00b316c0((void*)GameTimeManager()) * C_13f9428;
-    FUN_00bc86e0(t, mpBehaviorTreeData->mInt000, this, &mpBehaviorTreeData->mMotion1d0,
-                 mpBehaviorTreeData->mInt5e8, mpBehaviorTreeData->mFlags5fc);
+    double t = (double)::SP::GameTimeManager()->GetTimeAtStartOfFrame() * g_13f9428;
+    ::Grid_ResetEntry(t, (char*)mpBehaviorTreeData->mInt000, (char*)this, (char*)&mpBehaviorTreeData->mMotion1d0,
+                      (unsigned*)mpBehaviorTreeData->mInt5e8, (char*)mpBehaviorTreeData->mFlags5fc);
     ((::cVarListEditor*)mpBehaviorTreeData)->Reset();
 }
 
@@ -3009,6 +3160,7 @@ bool cSPGameDataUFO_s00c37a90::TickUFOBehaviorTree(float dt, double time)
     return FUN_00bc8ff0(dt, time, tree->mInt000, this, motion, treeValue, nFlags, nResult);
 }
 
+// @ 0x00c387b0
 float PlanetDistanceScale(Vector3_s00c37a90 v)
 {
     float fDist = (float)sqrt((double)v.x * v.x + (double)v.y * v.y + (double)v.z * v.z);
@@ -3047,6 +3199,29 @@ float cSPGameDataUFO_s00c37a90::GetMaxSpeedForAltitude()
         fBase = (float)((fabs(mf5ec) / pTuning->mf0e8) * (pTuning->mf0c4 - 1.0) + 1.0) * fBase;
     fBase *= PlanetDistanceScale(*(const Vector3Val_00c38900*)&mNextPosition);
     return fBase * mf6b8;
+}
+
+// @ 0x00c38990
+bool cSPGameDataUFO_s00c37a90::TestFlag(U32m flag)
+{
+    if (flag <= 10) {
+        if (flag >= 10)
+            return false;
+        return (mFlags7dc & (1u << (flag & 0x1f))) ? true : false;
+    }
+    return false;
+}
+
+// @ 0x00c389c0
+void cSPGameDataUFO_s00c37a90::SetFlag(U32m flag, bool value)
+{
+    if (flag < 10) {
+        U32m nBit = flag & 0x1f;
+        if (value)
+            mFlags7dc |= 1u << nBit;
+        else
+            mFlags7dc &= ~(1u << nBit);
+    }
 }
 
 } // namespace mig_s00c37a90
@@ -3346,7 +3521,6 @@ void FUN_00b4c850(void*, void*);   // 0x00b4c850, defined in SPGonzago/_at_00b40
 struct cRefCountedPtr { cRefCountedPtr& operator=(const cRefCountedPtr&); };   // defined in SPEditors/_at_00576140.cpp
 struct RefObj4;
 struct Fn00bfc860 { void BaseWriteAsText(RefObj4*); };   // defined in SPGonzago/SmallFunctions.cpp
-struct cAgentOrderManager { ~cAgentOrderManager(); };   // 0x00bcae90
 struct CSpuiLayout;
 struct LayoutStreamRefOps { LayoutStreamRefOps& assign(CSpuiLayout* q); };   // 0x00572620
 namespace mig_s00c3a180 {

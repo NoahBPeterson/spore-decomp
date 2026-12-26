@@ -353,54 +353,6 @@ void DebugConsole::Dtor()
     vptr0 = (void *)&g_vtblEditorResource;
 }
 
-// ---------------------------------------------------------------- 0x008321d0
-// @ 0x008321d0
-bool DebugConsole::CheckTimeout()
-{
-    ViewRect* rect = ((IConsoleTarget*)f64)->GetRoot()->GetRect();
-    return 0.0f > rect->mRight || mTimer.GetElapsed() > fDuration ? 1 : 0;
-}
-
-// ---------------------------------------------------------------- 0x00832370
-// A live timer value means the console is already armed; otherwise re-run the
-// layout check, restart the timer when it reports work, and when the timer still
-// reads zero stop the timer and drop the running animation.
-// @ 0x00832370
-bool DebugConsole::StateCheck()
-{
-    ConsoleTimer *timer = &mTimer;
-    if (timer->mStarted != 0)
-        return true;
-    if (LayoutCheck(1))
-        timer->Start();
-    if (timer->mStarted == 0) {
-        timer->Stop();
-        reinterpret_cast<AnimatorS *>(mAnimator)->RemoveAnimation(f64, 0x61ee327);
-    }
-    _ReadWriteBarrier();
-    return timer->mStarted ? 1 : 0;
-}
-
-// ---------------------------------------------------------------- 0x008326c0
-// Idle tick: while no console animation runs, apply a pending refresh and then
-// poll the timeout (refreshing the values when it expires); the animator is
-// updated last, by tail call.
-// @ 0x008326c0
-void DebugConsole::Update()
-{
-    AnimatorS *anim = reinterpret_cast<AnimatorS *>(mAnimator);
-    if (!anim->HasAnimation(f64, 0x61ee329)) {
-        if (b38 != 0)
-            ApplyPending();
-        uint32_t elapsed = mTimer.mLow | mTimer.mHigh;
-        if (elapsed != 0) {
-            if (CheckTimeout())
-                RefreshValues();
-        }
-    }
-    anim->Update();
-}
-
 // ---------------------------------------------------------------- 0x00832710
 void DebugConsole::Dtor2()
 {

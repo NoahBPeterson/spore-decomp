@@ -20,3 +20,4 @@
 ../src/game/SPBake/_at_00530000.cpp  ?PackColor_s533dc0@@YAIPAM@Z  005348e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /EHsc /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  __unwindfunclet$?CreateBig50@@YAPAUBig50@ns536d40@@PAURefTarget@2@PAX@Z$0  0120bf00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/_at_00530000.cpp  ??0cPaintKey@ns53e120@@QAE@EABUcPaintColor@1@000ABUcPaintValue@1@@Z  0053e1d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00530000.cpp  ?FUN_0053f300@PaintVarCtx@ns53eda0@@QAEXHPAH@Z  0053f300  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

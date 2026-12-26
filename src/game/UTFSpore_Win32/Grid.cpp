@@ -3648,7 +3648,7 @@ struct WinGrid_s0097_6f90 {
     char     padTail[0x9d0 - 0x408];
 
     // methods
-    WinGrid_s0097_6f90* Ctor(void* a2, void* a3);                  // 0x009770e0
+    WinGrid_s0097_6f90* Ctor();                  // 0x009770e0
     void     Dtor(unsigned flags);                      // 0x00977600
     bool     WindowShutdown();                          // 0x00961e80
     bool     Shutdown();                                // 0x009777c0
@@ -7983,9 +7983,8 @@ bool CellsMatrix_s0097_6f90::InsertCell(int nCol, int nRow, void* value, void** 
 }
 
 // @ 0x009770e0
-WinGrid_s0097_6f90* WinGrid_s0097_6f90::Ctor(void* a2, void* a3)
+WinGrid_s0097_6f90* WinGrid_s0097_6f90::Ctor()
 {
-    (void)a2; (void)a3;
     *(void**)(B(this)) = (void*)0x1442f10;
     *(void**)(B(this) + 4) = (void*)0x1442df0;
     *(void**)(B(this) + 0x20c) = (void*)0x1442bd0;

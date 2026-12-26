@@ -1421,6 +1421,61 @@ int32_t cPlanetModel_s00b8_d190::FUN_00b8da70()
     return (int32_t)mField184 - 0x1000000;
 }
 
+// The planet data that 0x00b8db70 saves (its serializer list is the planet attribute table). The retail offsets
+// are not those of SP/cPlanetRecord.h.
+namespace SP { class cOutStream; class cSelf_fe0160 { public: void Write(cOutStream* pStream); }; }   // 0x00ff0e20
+struct GO_00ff0550 { void Serialize_00ff0550(void* stream); };   // 0x00ff0550
+struct GO_00bc31f0 { void Serialize_00bc31f0(void* stream); };   // 0x00bc31f0
+struct GO_00bfe290 { void Serialize_00bfe290(void* stream); };   // 0x00bfe290
+struct Item44_s00b8db70 { char mData[44]; };
+struct PlanetData_s00b8db70 {
+    char mPad00[0xe4];
+    eastl::vector<GO_00bfe290*> mVectorE4;                  // +0xe4
+    char mPadF8[0x134 - 0xf8];
+    eastl::vector<Item44_s00b8db70> mVector134;             // +0x134
+    char mPad148[0x15c - 0x148];
+    eastl::vector<SP::cSelf_fe0160*> mCivs;                 // +0x15c
+    eastl::vector<GO_00ff0550*> mVector170;                 // +0x170
+    void Write(SP::cIObjectDatabaseOStream* pStream);
+};
+
+static __forceinline void WriteCount_00b8db70(EA::IO::IStream* pStream, uint32_t count)
+{
+    EA::IO::WriteUint32(pStream, &count, 1, 0);
+}
+
+// @ 0x00b8db70
+void PlanetData_s00b8db70::Write(SP::cIObjectDatabaseOStream* pStream)
+{
+    uint32_t civCount = mCivs.size();
+    EA::ResourceMan::Record* civCountRecord = pStream->GetRecord();
+    WriteCount_00b8db70(civCountRecord->GetStream(), civCount);
+    for (uint32_t i = 0, n = mCivs.size(); i < n; ++i)
+        mCivs[i]->Write((SP::cOutStream*)pStream);
+
+    uint32_t count170 = mVector170.size();
+    EA::ResourceMan::Record* count170Record = pStream->GetRecord();
+    WriteCount_00b8db70(count170Record->GetStream(), count170);
+    for (uint32_t i = 0, n = mVector170.size(); i < n; ++i)
+        mVector170[i]->Serialize_00ff0550(pStream);
+
+    uint32_t count134 = mVector134.size();
+    EA::ResourceMan::Record* count134Record = pStream->GetRecord();
+    WriteCount_00b8db70(count134Record->GetStream(), count134);
+    for (uint32_t i = 0, n = mVector134.size(); i < n; ++i)
+        ((GO_00bc31f0*)&mVector134[i])->Serialize_00bc31f0(pStream);
+
+    uint32_t countE4 = mVectorE4.size();
+    EA::ResourceMan::Record* countE4Record = pStream->GetRecord();
+    WriteCount_00b8db70(countE4Record->GetStream(), countE4);
+    for (uint32_t i = 0, n = mVectorE4.size(); i < n; ++i)
+        mVectorE4[i]->Serialize_00bfe290(pStream);
+
+    SP::cVarListSerializer serializer(this, (SP::cDataSerializerGeneric*)&g_PlanetAttrs,
+                                      SP::cVarListSerializer::kSignature);
+    serializer.Serialize(*pStream);
+}
+
 // @ 0x00b8dd60
 cKey3* cPlanetModel_s00b8_d190::FUN_00b8dd60(cKey3* out)
 {

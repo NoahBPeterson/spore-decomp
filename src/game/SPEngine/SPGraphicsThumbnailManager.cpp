@@ -2616,6 +2616,12 @@ virtual void v04();
 virtual void v08();
 virtual void v0c();
     virtual void v10();
+    __forceinline void FreeIfValid(const RectID_s007b_edb0& rect) {
+        if (rect.IsValid()) {
+            _ReadWriteBarrier();
+            Free(rect.mPageID, rect.mAllocID);
+        }
+    }
     virtual void Free(int page, int alloc);                   // +0x14
 };
 struct DoneMsg_s007b_edb0 {
@@ -7645,7 +7651,6 @@ void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
 void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
 {
     int u = msg->m8;
-    const int invalidID = -1;
     switch (msg->m10) {
     case 2: ((cCSAThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown(); break;
     case 1: ((cEditorThumbnailJob_s007b_edb0*)msg->mJob)->Shutdown(); break;
@@ -7654,20 +7659,13 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
     }
     SP::MessageServer()->MessageSend(u, 0, 0);
     RTTFree* r = (RTTFree*)::SP::GraphicsSystem_0067dda0();
-    if (mThumbRectID.mAllocID != invalidID)
-        r->Free(mThumbRectID.mPageID, mThumbRectID.mAllocID);
-    if (mBlurThumbRectID1.mAllocID != invalidID)
-        r->Free(mBlurThumbRectID1.mPageID, mBlurThumbRectID1.mAllocID);
-    if (mBlurThumbRectID2.mAllocID != invalidID)
-        r->Free(mBlurThumbRectID2.mPageID, mBlurThumbRectID2.mAllocID);
-    if (mTempThumbnailBuffer.mAllocID != invalidID)
-        r->Free(mTempThumbnailBuffer.mPageID, mTempThumbnailBuffer.mAllocID);
-    if (mCSALargeRectID.mAllocID != invalidID)
-        r->Free(mCSALargeRectID.mPageID, mCSALargeRectID.mAllocID);
-    if (mCSASmallRectID.mAllocID != invalidID)
-        r->Free(mCSASmallRectID.mPageID, mCSASmallRectID.mAllocID);
-    if (mCSAAntiAliasRectID.mAllocID != invalidID)
-        r->Free(mCSAAntiAliasRectID.mPageID, mCSAAntiAliasRectID.mAllocID);
+    r->FreeIfValid(mThumbRectID);
+    r->FreeIfValid(mBlurThumbRectID1);
+    r->FreeIfValid(mBlurThumbRectID2);
+    r->FreeIfValid(mTempThumbnailBuffer);
+    r->FreeIfValid(mCSALargeRectID);
+    r->FreeIfValid(mCSASmallRectID);
+    r->FreeIfValid(mCSAAntiAliasRectID);
 }
 
 // @ 0x007bf720

@@ -17,9 +17,6 @@ struct RandomLCG;
 extern RandomLCG g_rng_01601760;
 extern uint32_t g_01693f08, g_01693f0c, g_01693f10;
 extern void* g_simSingleton_0167a60c;
-extern void* vtbl_VPlanet_01472480[];
-extern void* vtbl_VPlanet_gd_01472428[];
-extern void* vtbl_VPlanet_d8_01472414[];
 extern float g_f_013f1cac;
 extern float g_f_01486110;
 extern float g_f_01485720;
@@ -261,8 +258,6 @@ int    FUN_00c705c0_00(PlanetData* pd, int a);
 void   SetPlanetTechLevel_00c706d0(PlanetData* pd, int v);
 void*  operator_new_00f473a0(int size, const char* file, int a, int b, int c, int d);
 void*  FUN_00c65e0_00();
-void __fastcall cSpatialObject_ctor_00c89630(void* p);
-void __fastcall cGameData_ctor_00b18660(void* p);
 void   FUN_00c8b2e0(VPlanet* p);
 uint32_t RandomUint32Uniform_00a68fb0(void* rng, int n);
 struct RandomLCG { uint32_t RandomUint32Uniform(int n); };
@@ -400,14 +395,6 @@ bool VPlanet::FUN_00c70d10(uint32_t* key)
     return eastl_find_00ac0d80(pd->mpD0, last, key) != last;
 }
 
-// @ 0x00c70d40
-bool VPlanet::FUN_00c70d40(uint32_t* key)
-{
-    PlanetData* pd = mpPlanet;
-    uint32_t* last = pd->mpC0;
-    return eastl_find_00ac0d80(pd->mpBC, last, key) != last;
-}
-
 // @ 0x00c70d70
 int VPlanet::FUN_00c70d70(uint32_t* key)
 {
@@ -497,27 +484,6 @@ int VPlanet::FUN_00c71120()
     return (int)(v.end - v.begin);
 }
 
-// @ 0x00c71160  SP::RemoveArtifact
-void __cdecl RemoveArtifact_00c71160(PlanetData* planet, const uint32_t* key, int id)
-{
-    int count = planet->mpArtifactsEnd - planet->mpArtifactsBegin;
-    _ReadWriteBarrier();
-    int i = 0;
-    if (count > 0) {
-        const uint32_t keyValue = *key;
-        ArtifactEntry* entry = planet->mpArtifactsBegin;
-        do {
-            if (entry->mKey == keyValue && entry->mId == (short)id) {
-                planet->mpArtifactsBegin[i] = planet->mpArtifactsEnd[-1];
-                --planet->mpArtifactsEnd;
-                return;
-            }
-            ++i;
-            ++entry;
-        } while (i < count);
-    }
-}
-
 // @ 0x00c711e0
 void VPlanet::FUN_00c711e0(int id)
 {
@@ -578,22 +544,6 @@ void VPlanet::FUN_00c71370(int id)
 // @ 0x00c713c0
 void VPlanet::FUN_00c713c0(int a) { if (mpPlanet != 0) mpPlanet->fn_00b8dde0(a, 0); }
 
-// @ 0x00c713f0
-void VPlanet::FUN_00c713f0()
-{
-    ((NounMgr*)((PlanetData*)mp68)->fn_00b8de30())->GetAvatar();
-}
-
-// @ 0x00c71400
-bool VPlanet::FUN_00c71400(int i)
-{
-    if ((unsigned)i < 5) {
-        uint32_t bit = 1u << (i & 0x1f);
-        return (mField1BC & bit) ? true : false;
-    }
-    return false;
-}
-
 // @ 0x00c71430
 VPlanet* VPlanet::FUN_00c71430(int i, char on)
 {
@@ -605,61 +555,8 @@ VPlanet* VPlanet::FUN_00c71430(int i, char on)
     return this;
 }
 
-// @ 0x00c71470
-float VPlanet::FUN_00c71470()
-{
-    PlanetData* pd = mpPlanet;
-    float v = 0.0f;
-    if (pd == 0 || pd->mField28 != 0) {
-        void* a = mp18c;
-        if (a != 0 && ((Node0AC*)a)->naC() != 0) {
-            void* r = ((Node0AC*)mp18c)->naC();
-            char* p = (char*)r + 8;
-            v = *(float*)(p + 0x10);
-        } else {
-            void* b = mp188;
-            if (b != 0 && ((Node0AC*)((char*)b + 0x70))->naC() != 0) {
-                void* r = ((Node0AC*)((char*)mp188 + 0x70))->naC();
-            char* p = (char*)r + 8;
-            v = *(float*)(p + 0x10);
-            }
-        }
-    }
-    return v;
-}
-
 // @ 0x00c71560
 void VPlanet::FUN_00c71560(uint32_t mask) { mpPlanet->mField2C &= mask; }
-
-// @ 0x00c71570
-void* VPlanet::FUN_00c71570()
-{
-    cSpatialObject_ctor_00c89630(this);
-    cGameData_ctor_00b18660((char*)this + 0xd4);
-    *(void**)this = vtbl_VPlanet_01472480;
-    *(void**)((char*)this + 0xd4) = vtbl_VPlanet_gd_01472428;
-    *(void**)((char*)this + 0xd8) = vtbl_VPlanet_d8_01472414;
-    mpCommon = 0;
-    _ReadWriteBarrier();
-    mFieldA6 = 0;
-    return this;
-}
-
-// @ 0x00c71680
-void VPlanet::FUN_00c71680()
-{
-    void* p = mpCommon;
-    if (p != 0) {
-        mpCommon = 0;
-        ((void(__thiscall*)(void*))(*(void***)p)[0xc0 / 4])(p);
-    }
-    void* q = mp100;
-    if (q != 0) {
-        mp100 = 0;
-        ((void(__thiscall*)(void*))(*(void***)q)[4 / 4])(q);
-    }
-    fn_00c8b2e0();
-}
 
 // @ 0x00c71750
 void VPlanet::FUN_00c71750(PlanetData* p)
