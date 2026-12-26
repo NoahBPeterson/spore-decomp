@@ -40,7 +40,7 @@ namespace s00f3cf10 {
 struct ResKey;
 struct cSec3 { void FUN_00f3d3e0(int a1, ResKey* key, int* out); void* FUN_00f3d780(int p); void FUN_00f3d900(); void FUN_00f3da90(char* p, void* q); };
 }
-namespace SP { struct cGameData_s00b1_81d0 { unsigned int GetDefinition(); }; }
+namespace SP { struct cGameData_s00b1_81d0; }
 namespace s00f3de30 {
 struct cTrack; struct cEntity_s00f3de30;
 struct cX { bool FUN_00f3e6d0(SP::cGameData_s00b1_81d0* obj, uint32_t* info, int idx, cTrack* ent); void* FUN_00f3e8a0(int key);
@@ -585,7 +585,7 @@ bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
     bool result = true;
     result &= valid;
     if (ent != 0) {
-        DataObj* q = (DataObj*)ent->GetDefinition();
+        DataObj* q = As<DataObj>(As<Noun>(ent)->m_b18530());
         if (q != 0 && q->fn25ed0() != 0) {
             n->flags &= ~4u;
             return true;
