@@ -862,6 +862,7 @@ struct cSPVector3_s00c6_5940 {
 };
 struct cSPQuaternion_s00c6_5940 {
     float x, y, z, w;
+    bool operator!=(const cSPQuaternion_s00c6_5940& q) const { return x != q.x || y != q.y || z != q.z || w != q.w; }
     void Set(const float* q) { x = q[0]; y = q[1]; z = q[2]; w = q[3]; }
 };
 extern const float g_1693D74[3];
@@ -3342,48 +3343,41 @@ cSimpleRotationBall::cSimpleRotationBall()
 void cMorphHandle_s00c6_5940::OnView(void* view)
 {
     if (mViewRef != 0) {
-        if (view == 0) {
+        if (view != 0)
+            mViewRef->mFlags |= 1;
+        else
             mViewRef->mFlags &= ~1;
-            return;
-        }
-        mViewRef->mFlags |= 1;
     }
     if (view == 0)
         return;
 
     bool changed = false;
 
-    cSPVector3_s00c6_5940* pp = ((cSPVector3_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x2c / 4])(view);
-    cSPVector3_s00c6_5940 v;
-    v.x = pp->x;
-    v.y = pp->y;
-    v.z = pp->z;
-    if (mViewX != v.x || mViewY != v.y || mViewZ != v.z) {
-        mViewX = v.x;
-        mViewY = v.y;
-        mViewZ = v.z;
+    const cSPVector3_s00c6_5940* viewPosition = ((cSPVector3_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x2c / 4])(view);
+    cSPVector3_s00c6_5940 position;
+    position.x = viewPosition->x;
+    position.y = viewPosition->y;
+    position.z = viewPosition->z;
+    if (mView.x != position.x || mView.y != position.y || mView.z != position.z) {
+        mView = position;
         changed = true;
     }
 
-    cSPQuaternion_s00c6_5940* pq = ((cSPQuaternion_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x30 / 4])(view);
-    cSPQuaternion_s00c6_5940 q;
-    q.x = pq->x;
-    q.y = pq->y;
-    q.z = pq->z;
-    q.w = pq->w;
-    if (mQuat198.x != q.x || mQuat198.y != q.y ||
-        mQuat198.z != q.z || mQuat198.w != q.w) {
-        mQuat198.x = q.x;
-        mQuat198.y = q.y;
-        mQuat198.z = q.z;
-        mQuat198.w = q.w;
+    const cSPQuaternion_s00c6_5940* viewOrientation = ((cSPQuaternion_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x30 / 4])(view);
+    cSPQuaternion_s00c6_5940 orientation;
+    orientation.x = viewOrientation->x;
+    orientation.y = viewOrientation->y;
+    orientation.z = viewOrientation->z;
+    orientation.w = viewOrientation->w;
+    if (mQuat198 != orientation) {
+        mQuat198 = orientation;
         changed = true;
         SetOrientation(&mQuat198);
     }
 
-    float s = ((float(__thiscall*)(void*))(*(void***)view)[0x70 / 4])(view);
-    if (mSpeed != s) {
-        mSpeed = s;
+    float scale = ((float(__thiscall*)(void*))(*(void***)view)[0x70 / 4])(view);
+    if (mSpeed != scale) {
+        mSpeed = scale;
         if (mActive != 0)
             RefreshScale();
         UpdateBallPos();
