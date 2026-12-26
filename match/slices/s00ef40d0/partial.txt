@@ -6,4 +6,3 @@
 # nonmatching.txt; nothing here is a stub or a sketch).
 #
 00ef46f0  521  Message handler: complete body; the gate validates all 400 inputs but only reaches 10.4% of the original instructions (the generated messages rarely hit the 0x287259f6 sub-table, which needs a live sender vtable), so the tail cases stay unverified.  Closer version, lifted by a tool (99% of its instructions): match/slices/s00ef46f0/s00ef46f0.cpp
-00ef4bd0  430  Thumbnail refresh: complete body; 307/400 valid at 30.8% coverage - the child hashes and the ResourceMan lookup are reached, the inset math is only partly exercised because the fake windows return one fixed area.  Closer version, lifted by a tool (99% of its instructions): match/slices/s00ef4bd0/s00ef4bd0.cpp

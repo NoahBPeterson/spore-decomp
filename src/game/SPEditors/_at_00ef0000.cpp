@@ -6465,89 +6465,91 @@ extern "C" void __fastcall FUN_00ef4940(char* self, int edx_unused)
     return;
 }
 
+// The panel's thumbnails: the windows and the objects as the refresh calls them.
+namespace AssetThumbnails {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct Area {
+    float mLeft, mTop, mRight, mBottom;
+    __forceinline Area(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+};
+struct Window : Slots<10> {                                  // EA::UTFWin::IWindow
+    virtual uint GetFlags();                                 // +0x28
+    virtual void Slot2C(); virtual void Slot30(); virtual void Slot34();
+    virtual const Area& GetArea();                           // +0x38
+    virtual void Slot3C(); virtual void Slot40(); virtual void Slot44(); virtual void Slot48(); virtual void Slot4C();
+    virtual void Slot50(); virtual void Slot54(); virtual void Slot58(); virtual void Slot5C(); virtual void Slot60();
+    virtual void Slot64(); virtual void Slot68();
+    virtual void SetArea(const Area& area);                  // +0x6c
+    virtual void Slot70(); virtual void Slot74(); virtual void Slot78();
+    virtual void SetFlag(int flag, bool value);              // +0x7c
+    virtual void Slot80(); virtual void Slot84(); virtual void Slot88(); virtual void Slot8C();
+    virtual void Slot90(); virtual void Slot94(); virtual void Slot98(); virtual void Slot9C();
+    virtual void SlotA0(); virtual void SlotA4(); virtual void SlotA8(); virtual void SlotAC();
+    virtual void SlotB0(); virtual void SlotB4(); virtual void SlotB8(); virtual void SlotBC();
+    virtual void SlotC0(); virtual void SlotC4(); virtual void SlotC8(); virtual void SlotCC();
+    virtual void SlotD0(); virtual void SlotD4(); virtual void SlotD8(); virtual void SlotDC();
+    virtual void SlotE0(); virtual void SlotE4(); virtual void SlotE8(); virtual void SlotEC();
+    virtual Window* FindWindowByID(uint id, bool recursive); // +0xf0
+    __forceinline bool IsVisible() { return (GetFlags() & 1) != 0; }
+};
+struct Key {
+    uint mInstance, mType, mGroup;
+    __forceinline Key(uint instance, uint type, uint group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct Asset : Slots<6> { virtual Key GetKey(); };           // +0x18
+struct Manager : Slots<3> { virtual bool GetResource(const Key* key, int a, int b, int c, int d, int e); };   // +0x0c
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+}
+
 // @ 0x00ef4bd0
+// Shows a picture of the asset in each of the panel's four places, and makes the two windows of each place square.
 void __fastcall FUN_00ef4bd0(cAssetPanel* self)
 {
-    int i;
-    for (i = 0; i < 4; ++i) {
-        void* wA = self->mpWinA[i];
-        void* wB = self->mpWinB[i];
-        if (wA == 0) {
+    using namespace AssetThumbnails;
+    for (uint i = 0; i < 4; ++i) {
+        AssetThumbnails::Window* const front = (AssetThumbnails::Window*)self->mpWinA[i];
+        AssetThumbnails::Window* const back = (AssetThumbnails::Window*)self->mpWinB[i];
+        if (!front || !back)
             continue;
-        }
-        if (wB == 0) {
+        AssetThumbnails::Window* const picture = front->FindWindowByID(0x80834b0, true);
+        AssetThumbnails::Window* const next = front->FindWindowByID(0x805a361, true);
+        AssetThumbnails::Window* const previous = front->FindWindowByID(0x805a360, true);
+        if (!picture || !next || !previous)
             continue;
+
+        const AssetThumbnails::Key asset = ((Asset*)self->mpNoun9C)->GetKey();
+        AssetThumbnails::Key key(asset.mInstance, asset.mType, (asset.mGroup & ~0xffu) | ((i + 1) & 0xff));
+        if (((Manager*)::SP::ResourceManager())->GetResource(&key, 0, 0, 0, 0, 0)) {
+            SetWindowImage_00807bb0(picture, (ResKey*)&key, -1);
+            picture->SetFlag(1, true);
+        } else {
+            picture->SetFlag(1, false);
         }
-        {
-            void* imgWnd = WndFindChild(wA, 0x80834b0, 1);
-            void* btnWnd = WndFindChild(wA, 0x805a361, 1);
-            void* btnWnd2 = WndFindChild(wA, 0x805a360, 1);
-            if (imgWnd == 0) {
-                continue;
-            }
-            if (btnWnd == 0) {
-                continue;
-            }
-            if (btnWnd2 == 0) {
-                continue;
-            }
-            {
-                ResKey key;
-                uint sub;
-                void* mgr;
-                int vis;
+        if (self->mpFlagsA4 && self->mpFlagsA4->mFlags[i] == 0 && picture->IsVisible()) {
+            next->SetFlag(1, true);
+            previous->SetFlag(1, true);
+        } else {
+            next->SetFlag(1, false);
+            previous->SetFlag(1, false);
+        }
 
-                WndGetKey(self->mpVerbs98, &key);
-                sub = key.mSub;
-                sub = ((uint)(i + 1) ^ sub) & 0xff;
-                key.mSub = sub ^ key.mSub;
-                mgr = ::SP::ResourceManager();
-                if (ResourceMan_Query(mgr, &key, 0, 0, 0, 0, 0)) {
-                    SetWindowImage_00807bb0(imgWnd, &key, -1);
-                }
-                vis = WndIsVisible(imgWnd);
-                if (vis) {
-                    WndShow(btnWnd, 1, 1);
-                } else {
-                    WndShow(btnWnd, 1, 0);
-                }
-                WndShow(btnWnd2, 1, vis);
-            }
-            if (self->mpFlagsA4 != 0) {
-                if (self->mpFlagsA4->mFlags[i] != 0) {
-                    continue;
-                }
-            }
-            {
-                void* wins[2];
-                int j;
-                wins[0] = wA;
-                wins[1] = wB;
-                for (j = 0; j < 2; ++j) {
-                    float* r = (float*)WndGetArea(wins[j]);
-                    float dx = r[2] - r[0];
-                    float dy = r[3] - r[1];
-                    float inset;
-                    float dxn;
-                    float dyn;
-                    float rect[4];
-
-                    if (dx <= 0.0f) {
-                        return;
-                    }
-                    if (dy <= 0.0f) {
-                        return;
-                    }
-                    inset = MinRef(dx, dy);
-                    dxn = (dx - inset) * 0.5f;
-                    dyn = (dy - inset) * 0.5f;
-                    rect[0] = r[0] + dxn;
-                    rect[1] = r[1] + dyn;
-                    rect[2] = r[2] - dxn;
-                    rect[3] = r[3] - dyn;
-                    WndSetArea(wins[j], rect);
-                }
-            }
+        AssetThumbnails::Window* const windows[2] = { front, back };
+        for (uint j = 0; j < 2; ++j) {
+            AssetThumbnails::Window* const window = windows[j];
+            const Area& area = window->GetArea();
+            const float left = area.mLeft;
+            const float top = area.mTop;
+            const float right = area.mRight;
+            const float bottom = area.mBottom;
+            const float width = right - left;
+            const float height = bottom - top;
+            if (width <= 0.0f || height <= 0.0f)
+                return;
+            const float side = Smaller(width, height);
+            const float extraWidth = width - side;
+            const float extraHeight = height - side;
+            window->SetArea(Area(left + extraWidth * 0.5f, top + extraHeight * 0.5f, right - extraWidth * 0.5f, bottom - extraHeight * 0.5f));
         }
     }
 }
