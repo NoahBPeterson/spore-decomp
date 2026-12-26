@@ -6180,3 +6180,6 @@ float gHemiZH6 = 0.0f;  // 0x01633e64
 
 // @ 0x0120fb10 __unwindfunclet$?Create@LWLocalLights@@QAEIABUcLocalLightInfo@SP@@@Z$0
 // (the unwind funclet the compiler emits for the function at 0x0070cce0)
+
+// @ 0x0120fad0 __unwindfunclet$?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z$0
+// (the unwind funclet the compiler emits for the function at 0x0070c5e0)
