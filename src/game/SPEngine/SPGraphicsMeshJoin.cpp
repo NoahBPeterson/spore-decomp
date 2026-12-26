@@ -4191,13 +4191,6 @@ __declspec(noinline) void SP::PushIndices(SP::cMeshData* meshData)
     (void)meshData;
 }
 
-// @ 0x007368a0
-void FUN_007368a0(int* param_1)
-{
-    // PARTIAL: rebuild reverse index streams with refcounted EltArrays; skeleton only.
-    (void)param_1;
-}
-
 // ---- callee declarations and stand-in types for the functions moved from match/slices ----
 static __forceinline void EA_dealloc(void* p) { ::operator delete[](p); }
 struct Mesh20;
@@ -4995,6 +4988,80 @@ __declspec(noinline) SectionRecord* CopySections(const SectionRecord* first, con
     for (; first != last; ++dest, ++first)
         *dest = *first;
     return dest;
+}
+
+namespace port_00720070 { struct Stream; void CreateData(Stream* stream); }                     // 0x00720070
+struct Vec16 { void resize(unsigned int n); };                                                 // 0x004751a0
+extern const uint32_t g_d4e0[];                                                               // 0x0140d4e0
+struct IndexArray_007368a0 {                                                                  // SP::cIndexArrayRef
+    int        mNumElts;
+    char*      mData;
+    uint16_t   mEltSize;
+    uint16_t   mEltStride;
+    struct Ref : SectionRef {
+        Ref() { mp = 0; }
+        ~Ref() { if (mp) mp->Release(); }
+    } mBuffer;
+    __forceinline explicit IndexArray_007368a0(int n) : mNumElts(n), mData(0), mEltSize(4), mEltStride(4) {}
+    __forceinline uint32_t Get(int i) const { return *(const uint32_t*)(mData + i * mEltStride) & g_d4e0[mEltSize]; }
+    __forceinline uint32_t GetMasked(int i) const { const int at = i * mEltStride; return g_d4e0[mEltSize] & *(const uint32_t*)(mData + at); }
+    __forceinline void Set(int i, uint32_t value) { *(uint32_t*)(mData + i * mEltStride) = value; }
+    __forceinline IndexArray_007368a0& operator=(const IndexArray_007368a0& x)
+    {
+        mNumElts = x.mNumElts;
+        mData = x.mData;
+        mEltSize = x.mEltSize;
+        mEltStride = x.mEltStride;
+        mBuffer = x.mBuffer;
+        return *this;
+    }
+};
+struct FormatEntry_007368a0 { uint16_t mEltArray, mIndices; };
+struct IndexArrays_007368a0 {                                                                 // a fixed_vector of them
+    IndexArray_007368a0 *mpBegin, *mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return mpEnd - mpBegin; }
+    IndexArray_007368a0& operator[](int i) { return mpBegin[i]; }
+    __forceinline void resize(unsigned n) { ((Vec16*)this)->resize(n); }
+};
+struct IndexSection_007368a0 {                                                                // SP::cMDSection
+    IndexArray_007368a0 mVertIndices;
+    int mNumVertices;                                                                         // +0x10
+    FormatEntry_007368a0 *mpFormat, *mpFormatEnd;                                             // +0x14
+    char pad1c[0x44 - 0x1c];
+    IndexArrays_007368a0 mEltIndices;                                                         // +0x44
+};
+
+// @ 0x007368a0
+// Gives a section one index per vertex: every element's indices are looked up through the old vertex indices, which then just count up.
+void FUN_007368a0(int* param_1)
+{
+    IndexSection_007368a0* const section = (IndexSection_007368a0*)param_1;
+    const int count = section->mVertIndices.mNumElts;
+    if (count == section->mNumVertices)
+        return;
+    if (section->mEltIndices.empty()) {
+        section->mEltIndices.resize(1);
+        Handle* const first = (Handle*)&section->mEltIndices[0];
+        first->Assign((const Handle*)&section->mVertIndices);
+        for (int i = 0, formats = section->mpFormatEnd - section->mpFormat; i < formats; ++i)
+            section->mpFormat[i].mIndices = 0;
+    } else {
+        for (int e = 0, arrays = section->mEltIndices.size(); e < arrays; ++e) {
+            IndexArray_007368a0 indices(count);
+            port_00720070::CreateData((port_00720070::Stream*)&indices);
+            for (int i = 0; i < count; ++i)
+                *(uint32_t*)(indices.mData + indices.mEltStride * i) = section->mEltIndices[e].Get(section->mVertIndices.GetMasked(i));
+            section->mEltIndices[e] = indices;
+        }
+    }
+    const int numVertices = section->mVertIndices.mNumElts;
+    IndexArray_007368a0 vertices(numVertices);
+    port_00720070::CreateData((port_00720070::Stream*)&vertices);
+    for (int i = 0; i < numVertices; ++i)
+        vertices.Set(i, i);
+    section->mNumVertices = numVertices;
+    section->mVertIndices = vertices;
 }
 
 SP::cMDSection* UninitCopySections(SP::cMDSection* first, SP::cMDSection* last, SP::cMDSection* dst);    // 0x007192a0
@@ -7100,7 +7167,6 @@ void SectionVec::resize(unsigned n)
         erase(mpBegin + n, mpEnd);
 }
 
-struct Vec16 { void resize(unsigned int n); };         // 0x004751a0
 struct Vec32 { void resize(unsigned int n); };         // 0x00475260
 char Obj13_e290(void* stream, void* self);             // 0x0071e290
 char Obj13_e320(void* stream, void* self);             // 0x0071e320
