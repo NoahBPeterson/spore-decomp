@@ -2509,12 +2509,12 @@ float cPlayerPropertySource::GetPropertyComponent(uint32_t nId)
 
     if (mpPropList != 0 &&
         SP::GetPropertyAsFloatArray((const SP::cPropertyList*)mpPropList, nId, &nCount, &pValues)) {
-        switch (mnComponent) {
-        case 0:
+        switch (mDifficultyLevel) {
+        case SP::kDiffEasy:
             return pValues[0];
-        case 1:
+        case SP::kDiffMedium:
             return pValues[1];
-        case 2:
+        case SP::kDiffHard:
             return pValues[2];
         }
     }
