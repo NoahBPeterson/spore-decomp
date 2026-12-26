@@ -10,6 +10,7 @@
 #include "EA/Text/Typesetter.h"
 #include "EA/Text/AnalysisInfo.h"
 #include "EA/Text/Font.h"
+#include "EA/Text/FontServer.h"
 #include "EA/Text/GlyphInfo.h"
 #include "EA/Text/GlyphLayoutInfo.h"
 #include "EA/Allocator/ICoreAllocator.h"
@@ -1367,6 +1368,102 @@ struct AppendCtx {
 };
 
 extern "C" void __cdecl FUN_00898b80(int*, EA::Text::AnalysisInfo* first, EA::Text::AnalysisInfo* last, EA::Text::AnalysisInfo* dst, int count);
+
+// ---- 0x00898630: which font draws each character ----
+namespace EA { namespace Text { FontServer* GetFontServer(bool bCreateIfNotPresent); } }   // 0x00885a60
+
+struct RBNode_s00898630 {
+    RBNode_s00898630* mpNodeRight;
+    RBNode_s00898630* mpNodeLeft;
+    RBNode_s00898630* mpNodeParent;
+    int               mColor;
+};
+
+// LayoutSettings::mFontSelection, an eastl::fixed_set of fonts.
+struct FontSetNode_s00898630 : RBNode_s00898630 { EA::Text::Font* mpFont; };
+
+struct FontSetIterator_s00898630 {
+    RBNode_s00898630* mpNode;
+
+    FontSetIterator_s00898630(RBNode_s00898630* pNode) : mpNode(pNode) {}
+    EA::Text::Font* operator*() const { return ((FontSetNode_s00898630*)mpNode)->mpFont; }
+    FontSetIterator_s00898630& operator++() { mpNode = (RBNode_s00898630*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator==(const FontSetIterator_s00898630& x) const { return mpNode == x.mpNode; }
+    bool operator!=(const FontSetIterator_s00898630& x) const { return mpNode != x.mpNode; }
+};
+
+struct FontSet_s00898630 {
+    int              mCompare;
+    RBNode_s00898630 mAnchor;
+    unsigned         mnSize;
+
+    FontSetIterator_s00898630 begin() { return FontSetIterator_s00898630(mAnchor.mpNodeLeft); }
+    FontSetIterator_s00898630 end() { return FontSetIterator_s00898630(&mAnchor); }
+    unsigned size() const { return mnSize; }
+};
+
+// FontServer.h puts this GetFont in slot 6 (it cannot declare the overload that shares its name); retail calls slot 7.
+struct FontServerSlots_s00898630 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06();
+    virtual EA::Text::Font* GetFont(const EA::Text::TextStyle* pTextStyle, EA::Text::Font** pFontArray, unsigned nFontArrayCapacity,
+                                    wchar_t c, EA::Text::Script script, bool bManaged);      // 0x0088d2a0
+};
+
+// The containers' operator[], which their shared headers do not all declare.
+static __forceinline const EA::Text::TextStyle*& ElementAt(eastl::fixed_vector<const EA::Text::TextStyle*, 8, 1>& v, unsigned i) { return v.mpBegin[i]; }
+static __forceinline wchar_t ElementAt(const eastl::basic_string<wchar_t, EA::Allocator::EASTLCoreAllocator>& v, unsigned i) { return v.mpBegin[i]; }
+static __forceinline EA::Text::AnalysisInfo& ElementAt(eastl::vector<EA::Text::AnalysisInfo, EA::Allocator::EASTLCoreAllocator>& v, unsigned i) { return v.mpBegin[i]; }
+
+// @ 0x00898630
+void EA::Text::Typesetter::UpdateFontSelection(unsigned int nBegin, unsigned int nEnd)
+{
+    FontSet_s00898630& fonts = (FontSet_s00898630&)mLayoutSettings.mFontSelection;
+
+    if (mLayoutSettings.mbDynamicFontSelection) {
+        if (!mpFontServer)
+            mpFontServer = GetFontServer(true);
+
+        if (mLayoutSettings.mTextStyleDefault.mPasswordMode == 1) {
+            // Every character is drawn as the password character, or as '*' if the font has none.
+            uint16_t glyphIds[2];
+            Font* const pFont = ((FontServerSlots_s00898630*)mpFontServer)->GetFont(ElementAt(mTextStyleArray, 0), 0, 0, mPasswordChar, (Script)-1, true);
+            if (!pFont->GetGlyphIds(&mPasswordChar, 1, glyphIds, false, 2))
+                mPasswordChar = L'*';
+            for (unsigned int i = nBegin; i < nEnd; ++i)
+                ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = pFont;
+        } else {
+            for (unsigned int i = nBegin; i < nEnd; ++i) {
+                const wchar_t c = ElementAt(mLineLayout.mCharArray, i);
+                const TextStyle* const pTextStyle = ElementAt(mLineLayout.mAnalysisInfoArray, i).mpTextStyle;
+                const int script = ElementAt(mLineLayout.mAnalysisInfoArray, i).mScript;
+                Font* const pFont = ((FontServerSlots_s00898630*)mpFontServer)->GetFont(pTextStyle, 0, 0, c, (Script)script, true);
+                ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = pFont;
+            }
+        }
+    } else if (fonts.size()) {
+        for (unsigned int i = nBegin; i < nEnd; ++i) {
+            const wchar_t c = ElementAt(mLineLayout.mCharArray, i);
+
+            // The first font that has the character; plain ASCII is taken to be in all of them.
+            if (c >= 0x80 && fonts.size() != 1) {
+                bool bFound = false;
+                FontSetIterator_s00898630 it = fonts.begin();
+                for (; it != fonts.end(); ++it) {
+                    if ((*it)->IsCharSupported(c, (Script)ElementAt(mLineLayout.mAnalysisInfoArray, i).mScript)) {
+                        bFound = true;
+                        break;
+                    }
+                }
+                if (bFound && it != fonts.end()) {
+                    ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = *it;
+                    continue;
+                }
+            }
+            ElementAt(mLineLayout.mAnalysisInfoArray, i).mpFont = *fonts.begin();
+        }
+    }
+}
 
 // @ 0x00898d70
 template<> EA::Text::AnalysisInfo* EA::Text::cvec<EA::Text::AnalysisInfo>::DoAllocateAndCopy(unsigned n, const EA::Text::AnalysisInfo* first, const EA::Text::AnalysisInfo* last)
@@ -3122,6 +3219,74 @@ static __forceinline TypesetterItem_s00899590* CopyBackward_s00899590(Typesetter
         *--destEnd = *--last;
     return destEnd;
 }
+namespace EA { namespace Text { Script GetScriptFromChar(wchar_t c); } }   // 0x00893fc0
+
+// The character array's push_back is out of line (0x00898a90).
+struct CharArray_s0089b380 {
+    wchar_t *mpBegin, *mpEnd, *mpCapacity;
+    void push_back(wchar_t c);
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    wchar_t operator[](unsigned i) const { return mpBegin[i]; }
+};
+
+// mAnalysisInfoArray, whose DoInsertValue is folded with the vector's above.
+struct AnalysisArray_s0089b380 {
+    EA::Text::AnalysisInfo *mpBegin, *mpEnd, *mpCapacity;
+
+    void push_back()
+    {
+        if (mpEnd < mpCapacity) {
+            EA::Text::AnalysisInfo* const p = mpEnd++;
+            ::new (p) EA::Text::AnalysisInfo();
+        } else {
+            ((LineRangeVector_s008992d0*)this)->DoInsertValue((LineRange_s008992d0*)mpEnd, (const LineRange_s008992d0&)(const EA::Text::AnalysisInfo&)EA::Text::AnalysisInfo());
+        }
+    }
+    EA::Text::AnalysisInfo& back() { return *(mpEnd - 1); }
+    EA::Text::AnalysisInfo& operator[](unsigned i) { return mpBegin[i]; }
+};
+
+// The zero-width non-joiner and joiner.
+static inline bool IsJoinControl(wchar_t c) { return (unsigned)(c - 0x200c) <= 1; }
+
+// @ 0x0089b380
+void EA::Text::Typesetter::AddChar(wchar_t c, const TextStyle* pTextStyle, bool bFilter)
+{
+    // An embedded object's placeholder is not text.
+    if (bFilter && c == 0xfffc)
+        c = 0xfffd;
+
+    const unsigned nIndex = ((CharArray_s0089b380&)mLineLayout.mCharArray).size();
+    ((CharArray_s0089b380&)mLineLayout.mCharArray).push_back(c);
+    ((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray).push_back();
+
+    AnalysisInfo& info = ((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray).back();
+    AnalysisInfo* const pPrevious = nIndex ? &((AnalysisArray_s0089b380&)mLineLayout.mAnalysisInfoArray)[nIndex - 1] : 0;
+
+    info.mpTextStyle = const_cast<TextStyle*>(pTextStyle);
+    info.mScript = GetScriptFromChar(c);
+
+    switch (info.mScript) {
+        case kScriptArabic:
+        case kScriptBengali:
+        case kScriptBopomofo:
+        case kScriptDevanagari:
+        case kScriptHangul:
+        case kScriptHebrew:
+        case kScriptLao:
+        case kScriptThai:
+            mbNonGeneralScriptPresent = true;
+    }
+
+    if (pPrevious) {
+        info.mbJoinBefore = IsJoinControl(((CharArray_s0089b380&)mLineLayout.mCharArray)[nIndex - 1]);
+        pPrevious->mbJoinAfter = IsJoinControl(c);
+    } else {
+        info.mbJoinBefore = 0;
+    }
+    info.mbJoinAfter = 0;
+}
+
 // @ 0x00899590
 void TypesetterItemVector_s00899590::DoInsertValue(TypesetterItem_s00899590* position, const TypesetterItem_s00899590& value)
 {

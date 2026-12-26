@@ -323,6 +323,78 @@ uint32_t FindButtonIDBySlot(uint32_t buttonID)
     return 0;
 }
 
+// ---- 0x00d48d30: give the tray's buttons their icons ----
+// gButtonTable's fifth row holds the abilities of category 4; there is no category 3.
+static __forceinline bool IsButtonCategory(int category)
+{
+    switch (category) {
+        case 0: return true;
+        case 1: return true;
+        case 2: return true;
+        case 4: return true;
+        default: return false;
+    }
+}
+
+// The window with this ID in the current game mode's layout (GetCreatureGUIWindow, 0x00d48b50, is the outlined form).
+static __forceinline GUIWidget* FindModeWindow(unsigned int windowID)
+{
+    cSPUILayout* layout;
+    switch ((unsigned int)SP::GetCurrentGameMode()) {
+        case 0x1654c01: layout = (cSPUILayout*)FUN_00d39000(); break;
+        case 0x1654c02: layout = (cSPUILayout*)FUN_00cc8990(); break;
+        case 0x1654c10: layout = (cSPUILayout*)((::Strategy*)gpGlobalUI)->GetCurrentLayout(); break;
+        default: layout = 0; break;
+    }
+    return (GUIWidget*)layout->FindWindowByID(windowID, true);
+}
+
+// @ 0x00d48d30
+extern "C" void FUN_00d48d30(void)
+{
+    typedef void* (*tGetImage)(void*);
+    typedef char (*tSetWindowIconImage)(UIWindowInterface*, void*, int);
+
+    SP::GetCurrentGameMode();
+    for (int category = 0; category < (int)gButtonTable->mFieldC8; ++category) {
+        if (!IsButtonCategory(category))
+            continue;
+
+        SP::GetCurrentGameMode();
+        unsigned int baseID;
+        switch (category) {
+            case 0: baseID = gButtonTable->mBase0; break;
+            case 1: baseID = gButtonTable->mBase1; break;
+            case 2: baseID = 0x1012030; break;
+            case 4: baseID = 0x1012040; break;
+        }
+
+        for (int i = 0; i < (int)gButtonTable->mCategoryCount; ++i) {
+            const int abilityID = gButtonTable->mCategories[category].mEntries[i].mID;
+            GUIWidget* const button = FindModeWindow(baseID + i);
+            if (button == 0)
+                continue;
+
+            if (abilityID == -1) {
+                button->Slot7C(1, false);
+                continue;
+            }
+            AbilityUI* const ability = (AbilityUI*)FUN_00d1e830(abilityID);
+            button->Slot7C(1, ability != 0);
+            if (ability != 0) {
+                void* const image = ((tGetImage)&GetImageKey)(ability->mImage);
+                if (image != 0)
+                    ((tSetWindowIconImage)&SetWindowIconImage)((UIWindowInterface*)button, image, 0);
+                if (category == 4) {
+                    GUIWidget* const window = FindModeWindow(0x636ee00 + i);
+                    if (window != 0)
+                        window->Slot7C(1, false);
+                }
+            }
+        }
+    }
+}
+
 // @ 0x00d48f20
 bool FUN_00d48f20(CmpObj* param_1)
 {
