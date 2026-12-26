@@ -254,57 +254,74 @@ bool Behavior::FUN_01033ea0(int value)
     return result;
 }
 
+#include "SP/cCombatant.h"
+struct cUnitVector_01033f50 { float x, y, z; cUnitVector_01033f50() {} };                 // left as it is until it is normalized into
+struct CreatureBase { int PlayAnimation(unsigned int, bool, int); };           // 0x00c12190
+struct DyingTarget_01033f50 {                                                  // SP::cCombatant
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5)
+    virtual void TakeHit(float damage, unsigned int attackerID, int type, const cUnitVector_01033f50& direction, void* attacker);   // +0x18
+    PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
+    PV(18) PV(19) PV(20) PV(21)
+    virtual float GetMaxHealthPoints();                                         // +0x58
+};
+struct cDeathMover_01033f50 {                                                  // its +0xc0
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
+    virtual const cSPVector3* pv11();                                          // +0x2c, its position
+};
+struct CCM { void* e040(); };                                                  // 0x00c0e040
+struct cSlowDeath_01033f50 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17)
+    PV(18) PV(19) PV(20) PV(21)
+    virtual Queryable* pv22();                                                 // +0x58, the agent
+    uint8_t mPad04[0x74 - 0x04];
+    int32_t mKind;                                                             // +0x74
+    SlowDeathTimer mTimer;                                                     // +0x78
+    int32_t mAnimation;                                                        // +0x98
+};
+struct cDyingCreature_01033f50 {
+    uint8_t mPad00[0xc0];
+    cDeathMover_01033f50 mMover;                                               // +0xc0
+    uint8_t mPadC4[0x5a8 - 0xc4];
+    DyingTarget_01033f50 mCombatant;                                             // +0x5a8
+    uint8_t mPad5AC[0xb54 - 0x5ac];
+    EA::AutoRefCount<cAnimatingCreature_s00a0_3da0> mpAnimation;                            // +0xb54
+};
+
+// the surface normal at the creature: its position from the planet's centre, normalized into a temporary
+#define UP_01033f50(creature) ((const cUnitVector_01033f50&)*Vector3_Normalize((cSPVector3*)&(const cUnitVector_01033f50&)cUnitVector_01033f50(), (creature)->mMover.pv11()))
+#define KILL_01033f50(creature, damageType) (creature)->mCombatant.TakeHit((creature)->mCombatant.GetMaxHealthPoints(), (unsigned int)-1, damageType, UP_01033f50(creature), 0)
+
 // @ 0x01033f50
+// Kills the creature by the kind of death set for it, once its animation has played. True when there is nothing more to do.
 int Behavior::FUN_01033f50()
 {
-    DeathView* self = (DeathView*)this;
-    Queryable* q = self->pv22();
-    if (q == 0) {
+    cSlowDeath_01033f50* const self = (cSlowDeath_01033f50*)this;
+    Queryable* const agent = self->pv22();
+    cDyingCreature_01033f50* const creature = agent ? (cDyingCreature_01033f50*)agent->pv2(0xce9f6639) : 0;
+    if (!creature)
         return 0;
-    }
-    Creature* c = (Creature*)q->pv2(0xce9f6639);
-    if (c == 0) {
-        return 0;
-    }
-    if (c->GetCurrentAnimationGUID() == 0x3cc7f55) {
+    if ((int)((CCM*)creature)->e040() == 0x3cc7f55)
         return 1;
-    }
-    if (!((CCM_s00c0_ddb0*)c)->e420() && ((cAnimatingCreature_s00a0_3da0*)c->mB54)->FUN_00a049f0(self->m98) < 1.0f) {
-        return 1;
-    }
-    Vector3 buf;
-    switch (self->m74) {
-    case 1:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 6, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 2:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 3:
-        // partial: retail normalises into the 0x4c frame slot and breaks out to the code after the
-        // switch (shared with mode 6's alternate path); the exact animation index is not recovered.
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 4:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 0, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 5:
-        c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 7, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-        return 0;
-    case 6:
-        if (c->GetCurrentAnimationGUID() != 0x3cc80e8) {
-            c->mNoAttackTimer->pv6(c->mNoAttackTimer->pv22(0xffffffff, 5, Vector3_Normalize((cSPVector3*)&buf, (cSPVector3 const*)(c->mLoco.pv11(0)))));
-            return 0;
+    if (((CCM_s00c0_ddb0*)creature)->e420() || creature->mpAnimation->FUN_00a049f0(self->mAnimation) >= 1.0f) {
+        switch (self->mKind) {
+        case 1: KILL_01033f50(creature, SP::cCombatant::kCrushing); return 0;
+        case 2: KILL_01033f50(creature, SP::cCombatant::kDamageOverTime); return 0;
+        case 3: KILL_01033f50(creature, 0x12); return 0;
+        case 4: KILL_01033f50(creature, SP::cCombatant::kExplosive); return 0;
+        case 5: KILL_01033f50(creature, SP::cCombatant::kDamageOverTime); return 0;
+        case 7: KILL_01033f50(creature, SP::cCombatant::kCrushing); return 0;
+        case 8: KILL_01033f50(creature, 0x12); return 0;
+        case 6:
+            if ((int)((CCM*)creature)->e040() != 0x3cc80e8) {
+                KILL_01033f50(creature, SP::cCombatant::kStarvation);
+                return 0;
+            }
+            if (((SP::cSPTimer*)&self->mTimer)->GetElapsedTime() > 10000)
+                self->mAnimation = ((CreatureBase*)creature)->PlayAnimation(0x3cc838c, true, -1);
+            break;
         }
-        // partial: retail compares the cSPTimer elapsed time against 0x2711 and, while it is below,
-        // plays animation 0x3cc838c (1, 0xffffffff) and stores the returned id into the behaviour's
-        // animation-id slot (+0x98).
-        self->m98 = c->PlayAnim(0x3cc838c, 1, 0xffffffff);
-        return 0;
-    default:
-        // partial: modes 7 and 8 (the two "interrupt 0x4286319 / 0x428631a" paths) are not recovered.
-        return 0;
     }
+    return 1;
 }
 
 // @ 0x01034260
