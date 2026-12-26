@@ -26,3 +26,5 @@
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateHitEffects@cSPUFOGfx_s00e9_b2b0@@QAEXXZ  00e9b2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?SetUFOModel@cSPUFOGfx_s00e9_a7c0@@QAEXPAUResourceKey@@_N@Z  00e9a940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e9c9a0@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@M@Z  00e9c9a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?FUN_00e9cb50@@YA_NABV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@M@Z  00e9cb50  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPViewObjectUFO.cpp  ?UpdateRadarEffect@cSPUFOGfx_s00e9_98d0@@QAEXPAUcSpatialObj@@@Z  00e9cf30  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

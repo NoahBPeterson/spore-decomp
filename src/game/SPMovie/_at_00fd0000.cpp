@@ -2134,61 +2134,88 @@ __declspec(noinline) int FUN_00fd4a20(int* p, int extra)
     return 1;
 }
 
+// The sizes of a decoder's frame buffers (the VP6 decoder's configuration block), from +0x150 on.
+struct FrameLayout_00fd4ad0 {
+    char         mPad000[0x148];
+    int*         mpFrameBuffers;         // +0x148
+    int          mPad14c;
+    unsigned int mWidth;                 // +0x150
+    unsigned int mHeight;                // +0x154
+    int          mYStride;               // +0x158  the width and a border of 48 pixels on both sides
+    int          mUVStride;              // +0x15c
+    int          mPad160[4];
+    int          mYPlaneSize;            // +0x170
+    int          mUVPlaneSize;           // +0x174
+    int          mFragmentRows;          // +0x178  blocks of 8 by 8 pixels
+    int          mFragmentColumns;       // +0x17c
+    unsigned int mReconYPlaneSize;       // +0x180  the planes with their borders
+    int          mReconUVPlaneSize;      // +0x184
+    int          mYDataOffset;           // +0x188
+    int          mUDataOffset;           // +0x18c
+    int          mVDataOffset;           // +0x190
+    int          mReconYDataOffset;      // +0x194
+    int          mReconUDataOffset;      // +0x198
+    int          mReconVDataOffset;      // +0x19c
+    int          mPad1a0;
+    int          mMacroBlocks;           // +0x1a4  of 16 by 16 pixels, with a border of 3 on both sides
+    int          mMacroBlockRows;        // +0x1a8
+    int          mMacroBlockColumns;     // +0x1ac
+    int          mPad1b0[0x4e];
+    int          mNeighbourOffsets[12];  // +0x2e8  the macro blocks around the current one
+};
+
 // @ 0x00fd4ad0
+// Works out the sizes for a new frame size and allocates the buffers.  Returns whether that worked.
 int FUN_00fd4ad0(int* p)
 {
-    unsigned int u4 = (unsigned int)p[0x55];
-    unsigned int u3 = (unsigned int)p[0x54];
-    unsigned int u8, u7, u2;
-    int i5, ih, iw;
-    unsigned int off;
-    int* o;
+    FrameLayout_00fd4ad0* const layout = (FrameLayout_00fd4ad0*)p;
+    const unsigned int height = layout->mHeight;
+    const unsigned int width = layout->mWidth;
+    const unsigned int pixels = width * height;
 
-    u8 = u3 * u4;
-    p[0x5d] = (int)(u8 >> 2);
-    p[0x5f] = (int)(u3 >> 3);
-    i5 = (int)(u3 + 0x60);
-    p[0x5e] = (int)(u4 >> 3);
-    u7 = (u4 + 0x60) * (unsigned int)i5;
-    p[0x57] = i5 / 2;
-    u2 = u7 >> 2;
-    p[0x56] = i5;
-    p[0x61] = (int)u2;
-    p[0x67] = (int)(u2 + u7);
-    p[0x60] = (int)u7;
-    p[0x66] = (int)u7;
-    ih = ((u4 & 0xf) != 0) + 6 + (int)(u4 >> 4);
-    p[0x6a] = ih;
-    p[0x5c] = (int)u8;
-    p[0x62] = 0;
-    p[0x63] = (int)u8;
-    iw = ((u3 & 0xf) != 0) + 6 + (int)(u3 >> 4);
-    p[0x6b] = iw;
-    p[0x64] = (int)((u8 >> 2) + u8);
-    p[0x65] = 0;
-    p[0x69] = iw * ih;
+    layout->mUVPlaneSize = pixels >> 2;
+    layout->mFragmentColumns = width >> 3;
+    layout->mFragmentRows = height >> 3;
+    layout->mYStride = width + 96;
+    layout->mUVStride = layout->mYStride / 2;
+    layout->mReconYPlaneSize = (height + 96) * layout->mYStride;
+    layout->mReconUVPlaneSize = layout->mReconYPlaneSize >> 2;
+    const int frameSize = layout->mReconYPlaneSize + 2 * layout->mReconUVPlaneSize;
 
-    off = 0;
-    o = (int*)((char*)p + 0x2ec);
+    layout->mYPlaneSize = pixels;
+    layout->mYDataOffset = 0;
+    layout->mUDataOffset = pixels;
+    layout->mVDataOffset = layout->mUDataOffset + layout->mUVPlaneSize;
+    layout->mReconYDataOffset = 0;
+    layout->mReconUDataOffset = layout->mReconYPlaneSize;
+    layout->mReconVDataOffset = layout->mReconUDataOffset + layout->mReconUVPlaneSize;
+    layout->mMacroBlockRows = ((height & 15) != 0) + 6 + (height >> 4);
+    layout->mMacroBlockColumns = ((width & 15) != 0) + 6 + (width >> 4);
+    layout->mMacroBlocks = layout->mMacroBlockColumns * layout->mMacroBlockRows;
+
+    // DAT_01492b68 holds a row and a column for each neighbour.
+    int* offset = layout->mNeighbourOffsets + 1;
+    unsigned int position = 0;
     do {
-        const int* t = (const int*)((const char*)DAT_01492b68 + off);
-        o[-1] = t[0] * p[0x6b] + t[1];
-        o[0]  = t[2] * p[0x6b] + t[3];
-        o[1]  = t[4] * p[0x6b] + t[5];
-        o[2]  = t[6] * p[0x6b] + t[7];
-        o[3]  = t[8] * p[0x6b] + t[9];
-        o[4]  = t[10] * p[0x6b] + t[11];
-        off += 0x30;
-        o += 6;
-    } while (off < 0x60);
+        const int* const neighbour = (const int*)((const char*)DAT_01492b68 + position);
+        offset[-1] = neighbour[0] * layout->mMacroBlockColumns + neighbour[1];
+        offset[0] = neighbour[2] * layout->mMacroBlockColumns + neighbour[3];
+        offset[1] = neighbour[4] * layout->mMacroBlockColumns + neighbour[5];
+        offset[2] = neighbour[6] * layout->mMacroBlockColumns + neighbour[7];
+        offset[3] = neighbour[8] * layout->mMacroBlockColumns + neighbour[9];
+        offset[4] = neighbour[10] * layout->mMacroBlockColumns + neighbour[11];
+        position += 12 * sizeof(int);
+        offset += 6;
+    } while (position < 24 * sizeof(int));
 
-    FUN_00fd5fc0((int*)p[0x52], (const unsigned*)(p + 0x54));
-    if (FUN_00fd4880(p) != 0) {
-        if (FUN_00fd4a20(p, (int)(u7 + u2 * 2)) != 0)
-            return 1;
+    FUN_00fd5fc0(layout->mpFrameBuffers, &layout->mWidth);
+    if (FUN_00fd4880(p) == 0)
+        return 0;
+    if (FUN_00fd4a20(p, frameSize) == 0) {
         FUN_00fd47c0(p);
+        return 0;
     }
-    return 0;
+    return 1;
 }
 
 // @ 0x00fd4cb0

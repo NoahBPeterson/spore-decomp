@@ -2476,7 +2476,7 @@ struct VehicleSpatial {
     virtual float GetStandardSpeed() const;              // +0xcc
     PV2 PV                                               // +0xd0 .. +0xd8
     virtual void SetGoal(const NavigationGoal& goal);    // +0xdc
-    PV                                                   // +0xe0
+    virtual void MoveToPointAtStandardSpeed(const cSPVector3& point, float stopDistance, float minDistance, bool forced);   // +0xe0
     virtual void MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, float stopDistance);   // +0xe4
     PV                                                   // +0xe8
     virtual void ClearGoalAndStop();                     // +0xec
@@ -2503,6 +2503,7 @@ struct VehicleObject : VehicleGameData, VehicleSpatial, VehicleAStarClient {
     enum eMoveRequest { kMrNormal = 0, kMrNearestPoint = 1, kMrConsolationPath = 2, kMrNone = 3 };
 
     virtual void OnPathCompleted(bool success);          // 0x00ca9820 (SP::cAStarClient)
+    virtual void MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, float stopDistance);   // 0x00cad880
     void DestroyVehicle(bool bDestroyedByMilitary, unsigned int attackerCivId);   // 0x00caa360
     __forceinline cSPVector3 GetFinalTargetPosition() const { cSPVector3 r; ((CStub*)this)->FUN_00c9fdc0((float*)&r); return r; }  // 0x00c9fdc0
     VehicleSpatial* GetChaseTarget() const;              // 0x00c9fee0
@@ -9050,7 +9051,10 @@ struct NounMgrT_s00cac360 {
     void* FUN_00b21340(u32_s00cac360 a, u32_s00cac360 b, u32_s00cac360 c, u32_s00cac360 d, u32_s00cac360 e) { return ((void* (__thiscall*)(void*, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360))::FUN_00b21340)(this, a, b, c, d, e); }
 };
 typedef SP::cCombatant WeaponListT_s00cac360;
-struct CAStar { bool release(void* node); };   // 0x00ac4ef0
+struct CAStar {
+    bool release(void* node);   // 0x00ac4ef0
+    void findPathFast(void* costs, void* from, void* to, void* path, void* client, int lowPriority, void* callback);   // 0x00ac6a10
+};
 
 // @ 0x00cac360
 void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
@@ -9563,6 +9567,67 @@ void SimObject::AddTarget(SimTarget* target)
     SimOwnerHead* owner = reinterpret_cast<SimOwnerHead*>(this) - 1;
     owner->FUN_00cabe70();
     reinterpret_cast<Self6ff0*>(owner)->FUN_00ca6ff0(target);       // 0x00ca6ff0, defined above
+}
+
+template <class T>
+__forceinline T* VehicleAsInterface(VehicleGameData* object, uint32_t id)
+{
+    return object ? (T*)object->AsInterface(id) : 0;
+}
+// 0x00cac740: joins the route of a vehicle on the same errand whose goal lies between the two ranges of ours.
+inline bool JoinNearbyPath(VehicleObject* vehicle, const cSPVector3& goal, float minRange, float maxRange)
+{
+    return ((bool (__thiscall*)(void*, cSPVector3, float, float))&FUN_00cac740_s00cac740)(vehicle, goal, minRange, maxRange);
+}
+
+// @ 0x00cad880
+// Moves the vehicle to the point: straight there when nothing is in the way, else along a route from the path finder.
+void VehicleObject::MoveToPointAtStandardSpeedPathPlan(const cSPVector3& point, float stopDistance)
+{
+    PopToNearestValidSpot();
+
+    cSPVector3 start = GetPosition();
+    if (mLocomotion == 2)
+        start = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(start);
+    cSPVector3 goal = point;
+
+    mPrStart = start;
+    mPrEnd = goal;
+    mPrMaxRange = 0.0f;
+    mPrMinRange = 0.0f;
+    mCurrentMoveRequest = kMrNormal;
+    mLastMoveRequestCenter = goal;
+
+    if (!NeedsPathPlan(goal)) {
+        MoveToPointAtStandardSpeed(goal, stopDistance, 2.0f, false);
+        return;
+    }
+    if (mFieldBC8 == 2 && JoinNearbyPath(this, goal, 0.0f, stopDistance)) {
+        SetDesiredSpeed(((CStub_s00c9_ef20*)this)->FUN_00c9f380(), false);
+        return;
+    }
+
+    mMoveStatusFlags = kWaitingForPath;
+    VObjStub* self = VehicleAsInterface<VObjStub>(this, 0x17f243b);
+    if (self) {
+        SP::GetPlayerEmpire();
+        self->v4c();
+    }
+
+    const void* costs;
+    switch (mLocomotion) {
+    case 1:  costs = g_01565b2c; break;
+    case 2:  costs = g_01565b40; break;
+    default: costs = g_01565b54; break;
+    }
+    SetDesiredSpeed(0.0f, false);
+    // The original declaration takes the flag as a bool, _at_00ac0000.cpp defines the function with an int.
+    typedef void (CAStar::*FindPathFast)(void*, void*, void*, void*, void*, bool, void*);
+    (((CAStar*)SP::GamePathManager())->*(FindPathFast)&CAStar::findPathFast)(
+        (void*)costs, (void*)&start, (void*)&goal, &mPathInQueue, (VehicleAStarClient*)this, mFieldBC8 == 1,
+        (void*)mPathCallback);
+    mFieldBC8 = 0;
+    mTimerBA0.Stop();
 }
 
 // @ 0x00cadb00

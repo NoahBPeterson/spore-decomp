@@ -2058,6 +2058,15 @@ struct HT {
     uint   count;               // +0x08
     void*  f0c;                 // +0x0c
 };
+struct cSpatialVec { cGameObject** erase(cGameObject** pFirst, cGameObject** pLast); };   // 0x00b48e40
+struct ParticleSelectEntry;
+struct ScriptQueueVec { ParticleSelectEntry* erase(ParticleSelectEntry* first, ParticleSelectEntry* last); };   // 0x00530c80: erase of any vector of 8-byte values
+// The kinds of object that each kind can collide with, one bit per kind (an eastl::vector_map, +0x90 of the world).
+struct CollisionMaskMap : eastl::vector_map<unsigned int, unsigned int> {
+    void clear() { ((ScriptQueueVec*)this)->erase((ParticleSelectEntry*)mpBegin, (ParticleSelectEntry*)mpEnd); }
+};
+// noalias: the original clears the first mask only after it has pushed the next key.
+template<> __declspec(noalias) unsigned int& eastl::vector_map<unsigned int, unsigned int>::operator[](const unsigned int& key);
 struct World70;
 extern World70* g_167eb70_s00b4_b590;      // 0x0167eb70
 struct World70 {
@@ -2070,8 +2079,7 @@ struct World70 {
     char   pad68[0x10];
     HT     ht78;                // +0x78
     char   pad88[8];
-    HT     ht90;                // +0x90
-    char   pada0[8];
+    CollisionMaskMap mCollisionMasks;   // +0x90
     float  a8;                  // +0xa8
     float  ac;                  // +0xac
     char   padb0[8];
@@ -2080,7 +2088,6 @@ struct World70 {
 struct S16;
 S16 __cdecl FUN_00b3d700(unsigned int a, unsigned int b);             // 0x00b3d700
 // Prefixes of the two native containers used during world-state cleanup.
-struct cSpatialVec { cGameObject** erase(cGameObject** pFirst, cGameObject** pLast); };   // 0x00b48e40
 struct VectorRange_s00b4_b7b0 {
     void* mpBegin;
     void* mpEnd;
@@ -6341,33 +6348,19 @@ float& PairFloatVec::FindOrInsert(const int& key)
 // @ 0x00b4b910
 void __cdecl FUN_00b4b910(uint /*mode*/)
 {
-    uint key;
-    ((cSpatialVec*)&g_167eb70_s00b4_b590->ht90)->erase((cGameObject**)g_167eb70_s00b4_b590->ht90.arr,
-                 (cGameObject**)g_167eb70_s00b4_b590->ht90.pBegin);
-    key = 0;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) = 0;
-    key = 1;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
-    key = 2;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
-    key = 3;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
-    key = 8;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
-    key = 7;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xfde;
-    key = 4;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
-    key = 10;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x98e;
-    key = 9;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ae;
-    key = 6;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0x9ee;
-    key = 5;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xa10;
-    key = 0xb;
-    *FUN_00564a10(&g_167eb70_s00b4_b590->ht90, 0, &key) |= 0xffe;
+    g_167eb70_s00b4_b590->mCollisionMasks.clear();
+    g_167eb70_s00b4_b590->mCollisionMasks[0] = 0;
+    g_167eb70_s00b4_b590->mCollisionMasks[1] |= 0xfde;
+    g_167eb70_s00b4_b590->mCollisionMasks[2] |= 0xfde;
+    g_167eb70_s00b4_b590->mCollisionMasks[3] |= 0xfde;
+    g_167eb70_s00b4_b590->mCollisionMasks[8] |= 0xfde;
+    g_167eb70_s00b4_b590->mCollisionMasks[7] |= 0xfde;
+    g_167eb70_s00b4_b590->mCollisionMasks[4] |= 0x9ae;
+    g_167eb70_s00b4_b590->mCollisionMasks[10] |= 0x98e;
+    g_167eb70_s00b4_b590->mCollisionMasks[9] |= 0x9ae;
+    g_167eb70_s00b4_b590->mCollisionMasks[6] |= 0x9ee;
+    g_167eb70_s00b4_b590->mCollisionMasks[5] |= 0xa10;
+    g_167eb70_s00b4_b590->mCollisionMasks[11] |= 0xffe;
 }
 
 // Key of an unordered pair of object indices: the smaller one in the high half.
@@ -6464,7 +6457,7 @@ uchar __cdecl FUN_00b4bd40(char* first, char* second)
     uint key = ((uint(__cdecl*)(uint, uint))&FUN_00b3d700)(a->id, b->id);
     if (((cRange*)&g_167eb70_s00b4_b590->ht78)->Find((int*)&key) != (int*)g_167eb70_s00b4_b590->ht78.arr)
         return 0;
-    uint mask = (*(eastl::vector_map<uint, uint>*)&g_167eb70_s00b4_b590->ht90)[a->mCurrentCollisionGroup];
+    uint mask = g_167eb70_s00b4_b590->mCollisionMasks[a->mCurrentCollisionGroup];
     if (!(mask & (1u << b->mCurrentCollisionGroup)))
         return 0;
     if (a->mType == 0 && b->mType == 0) {
