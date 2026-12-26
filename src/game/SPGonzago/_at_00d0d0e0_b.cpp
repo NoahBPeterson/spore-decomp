@@ -203,10 +203,173 @@ void CreatedInterpolatedVectorList(V from, V to, PointVector<V>& out)
 }
 }
 
+// ---- the community editor's constructor ----
+#include "cSPUILayout.h"
+extern const float g_NoOffset[3];                                 // 0x0169d58c
+extern const float g_NoRotation[4];                               // 0x015823b0
+namespace Simulator {
+namespace CommunityEditorParts {
+struct Reference { void* mpObject; __forceinline Reference() : mpObject(0) {} };   // EA::AutoRefCount
+struct Position {
+    float x, y, z;
+    __forceinline Position() {}
+    __forceinline void Set(float px, float py, float pz) { x = px; y = py; z = pz; }
+    __forceinline Position(const Position& p) : x(p.x), y(p.y), z(p.z) {}
+    __forceinline Position(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+struct Rotation {
+    float x, y, z, w;
+    __forceinline Rotation(const Rotation& r) : x(r.x), y(r.y), z(r.z), w(r.w) {}
+};
+struct Vector {                                                   // eastl::vector
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    int   mAllocator[2];
+    __forceinline Vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct FixedVector {                                              // eastl::fixed_vector of 32 pointers
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int    mOverflow;
+    void*  mpPool;
+    int    mPad14;
+    void*  mBuffer[32];
+    __forceinline FixedVector() : mpPool(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 32;
+    }
+};
+struct TreeNode {
+    TreeNode* mpRight;
+    TreeNode* mpLeft;
+    TreeNode* mpParent;
+    char      mColor;
+};
+struct Tree {                                                     // eastl::map
+    int      mCompare;
+    TreeNode mAnchor;
+    int      mCount;
+    int      mAllocator;
+    __forceinline Tree() : mAnchor(), mCount(0) { reset(); }
+    __forceinline void reset()
+    {
+        mAnchor.mpRight = &mAnchor;
+        mAnchor.mpLeft = &mAnchor;
+        mAnchor.mpParent = 0;
+        mAnchor.mColor = 0;
+        mCount = 0;
+    }
+};
+struct __declspec(novtable) IEditor { virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0; };
+struct IHandler { virtual bool HandleMessage(uint32_t id, void* message) = 0; };
+struct IView {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0; virtual void Slot10() = 0; virtual void Slot14() = 0; virtual void Slot18() = 0;
+};
+struct ICounted {
+    virtual void Slot00() = 0; virtual void Slot04() = 0; virtual void Slot08() = 0; virtual void Slot0c() = 0;
+    int mRefCount;
+    __forceinline ICounted() : mRefCount(0) {}
+};
+}
+
+class cCommunityEditor : public CommunityEditorParts::IEditor, public CommunityEditorParts::IHandler,
+                         public CommunityEditorParts::IView, public CommunityEditorParts::ICounted {
+public:
+    cCommunityEditor();                                           // 0x00d0d200
+
+    CommunityEditorParts::Reference   mField14;
+    CommunityEditorParts::Reference   mField18;
+    CommunityEditorParts::Reference   mField1c;
+    CommunityEditorParts::Reference   mField20;
+    CommunityEditorParts::Reference   mField24;
+    CommunityEditorParts::Reference   mField28;
+    CommunityEditorParts::Reference   mField2c;
+    CommunityEditorParts::Reference   mField30;
+    CommunityEditorParts::Reference   mField34;
+    CommunityEditorParts::Reference   mField38;
+    CommunityEditorParts::Reference   mField3c;
+    CommunityEditorParts::Reference   mField40;
+    CommunityEditorParts::Reference   mField44;
+    int                               mField48;
+    int                               mField4c;
+    CommunityEditorParts::Reference   mField50;
+    CommunityEditorParts::Reference   mField54;
+    CommunityEditorParts::Reference   mField58;
+    bool                              mField5c;
+    int                               mField60;
+    CommunityEditorParts::Reference   mField64;
+    CommunityEditorParts::Reference   mField68;
+    CommunityEditorParts::Reference   mField6c;
+    CommunityEditorParts::Reference   mField70;
+    CommunityEditorParts::Reference   mField74;
+    CommunityEditorParts::Reference   mField78;
+    CommunityEditorParts::Reference   mField7c;
+    CommunityEditorParts::Reference   mField80;
+    CommunityEditorParts::Reference   mField84;
+    cSPUILayout                       mLayout;                    // +0x088
+    CommunityEditorParts::Reference   mFielda0;
+    CommunityEditorParts::Reference   mFielda4;
+    uint32_t                          mEffectGroup;               // +0x0a8, the hash of "Default"
+    CommunityEditorParts::Reference   mFieldac;
+    CommunityEditorParts::Reference   mFieldb0;
+    CommunityEditorParts::Reference   mFieldb4;
+    CommunityEditorParts::Reference   mFieldb8;
+    CommunityEditorParts::Reference   mFieldbc;
+    CommunityEditorParts::Reference   mFieldc0;
+    CommunityEditorParts::Reference   mFieldc4;
+    CommunityEditorParts::Reference   mFieldc8;
+    CommunityEditorParts::Position    mPosition;                  // +0x0cc
+    CommunityEditorParts::Rotation    mRotation;                  // +0x0d8
+    CommunityEditorParts::Position    mTargetPosition;            // +0x0e8
+    int                               mFieldf4;
+    int                               mFieldf8;
+    int                               mFieldfc;
+    int                               mField100;
+    int                               mField104;
+    int                               mField108[3];
+    CommunityEditorParts::Tree        mTree114;
+    CommunityEditorParts::Vector      mVector130;
+    CommunityEditorParts::FixedVector mSelected;                  // +0x144
+    CommunityEditorParts::Vector      mVector1dc;
+    CommunityEditorParts::Vector      mVector1f0;
+    int                               mField204;
+    bool                              mField208, mField209;
+    CommunityEditorParts::Tree        mTree20c;
+    CommunityEditorParts::Tree        mTree228;
+    CommunityEditorParts::Tree        mTree244;
+    CommunityEditorParts::Vector      mVector260;
+    bool                              mField274;
+    CommunityEditorParts::Reference   mField278;
+    int                               mField27c[16];
+    bool                              mField2bc;
+    int                               mField2c0;
+    int                               mField2c4[8];
+    CommunityEditorParts::Position    mField2e4;
+    int                               mField2f0;
+    int                               mField2f4;
+    int                               mField2f8;
+};
+
+// @ 0x00d0d200
+cCommunityEditor::cCommunityEditor()
+    : mField48(-1), mField4c(-1), mField5c(false), mField60(-1), mEffectGroup(EA::Hash::FNV1_String8("Default", 0x811c9dc5, 1)), mPosition(*(const CommunityEditorParts::Position*)g_NoOffset), mRotation(*(const CommunityEditorParts::Rotation*)g_NoRotation),
+      mTargetPosition(*(const CommunityEditorParts::Position*)g_NoOffset), mFieldf4(0), mFieldf8(-1), mFieldfc(-1), mField100(-1), mField104(-1),
+      mField204(0), mField208(false), mField209(true), mField274(false), mField2f4(-1)
+{
+    mField2bc = false;
+    mField2c0 = 0;
+    mField2f0 = 0;
+    mField2e4.Set(0.0f, 0.0f, 0.0f);
+    mField2f8 = 0;
+}
+}
+
 // @ 0x00d0ddc0 
 
 // @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement
-// @ 0x00d0d200  Simulator::cCommunityEditor::cCommunityEditor - 842-byte ctor;
 // @ 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
 // @ 0x00d0d880  FUN_00d0d880 (PDB candidate cCommunityEditor::UpdateBuildingLinkEffect,
 // @ 0x00d0db30  FUN_00d0db30 (649 bytes) - many virtual queries over the
