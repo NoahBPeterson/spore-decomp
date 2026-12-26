@@ -1301,7 +1301,7 @@ virtual void t19();
 };
 static __forceinline cSimTicker* SP_SimTicker() { return (cSimTicker*)SP::SimTicker(); }  // 0x00b3d330
 struct cSimModeOwner {                       // the 0x00cf86d0 receiver
-    void __thiscall FUN_00cf86d0();          // 0x00cf86d0
+    void __thiscall UnregisterSimulators();          // 0x00cf86d0
     uint32_t pad00[0xe0 / 4];
     bool     mbPending;                      // +0xe0
 };
@@ -2100,7 +2100,7 @@ void Strat_s00cf_7dc0::FUN_00cf8560()
 }
 
 // @ 0x00cf86d0
-__declspec(noinline) void cSimModeOwner::FUN_00cf86d0()
+__declspec(noinline) void cSimModeOwner::UnregisterSimulators()
 {
     cSimTicker* ticker = SP_SimTicker();
     if (!mbPending)
@@ -2787,7 +2787,7 @@ void Strat::PreGameModeTransition(int oldMode, int newMode)
     FUN_00cfeac0();
     ((BehaviorMgr*)SP::BehaviorManager())->Clear();
     ((VehicleTree*)FUN_00c9efc0())->Fn7540();
-    ((cSimModeOwner*)((char*)this - 4))->FUN_00cf86d0();
+    ((cSimModeOwner*)((char*)this - 4))->UnregisterSimulators();
     }
 
     if ((void*)newMode == (void*)0x01654c05) {
@@ -4214,7 +4214,7 @@ struct SimStrategy_s00cf_9520 : ::cCityGameCheatManager {};
 SimStrategy_s00cf_9520* DAT_0169d2b8_s00cf_9520;
 struct Strat_s00cf_9520 {
     char OnExit();
-    __forceinline void FUN_00cf86d0() { ((::cSimModeOwner*)this)->FUN_00cf86d0(); }
+    __forceinline void UnregisterSimulators() { ((::cSimModeOwner*)this)->UnregisterSimulators(); }
     unsigned int mPad0[0x24/4];
     unsigned char mSub_0x24[0xb0 - 0x24];
     unsigned char mbFlag_0xb0;
@@ -4239,7 +4239,7 @@ char Strat_s00cf_9520::OnExit()
     }
     if (mpPreload_0x110) { mpPreload_0x110->Free(); delete mpPreload_0x110; mpPreload_0x110 = 0; }
     if (mpPreload_0x114) { mpPreload_0x114->Free(); delete mpPreload_0x114; mpPreload_0x114 = 0; }
-    this->FUN_00cf86d0();
+    this->UnregisterSimulators();
     void* handler = (void*)&this->mSub_0x24;
     ((MsgServer_s00cf_9520*)SP_MessageServer_s00cf_9520())->Unreg(handler, 0x1a0219e, -9999);
     ((MsgServer_s00cf_9520*)SP_MessageServer_s00cf_9520())->Unreg(handler, 0x164b4eb, -9999);

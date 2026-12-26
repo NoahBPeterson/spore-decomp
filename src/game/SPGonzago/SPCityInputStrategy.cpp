@@ -185,7 +185,7 @@ struct IRefV_s00cab550;
 struct Vec3_s00cab550 { float x, y, z; };
 struct VehicleExt_s00cab550 {  // defined in SPGonzago/SPVehicle.cpp
     void FUN_00cac000(IRefV_s00cab550*, int, int);  // 0x00cac000
-    void FUN_00cac0e0(Vec3_s00cab550, unsigned int);  // 0x00cac0e0
+    void MoveOrder(Vec3_s00cab550, unsigned int);  // 0x00cac0e0
 };
 class cSPUITCCCursorStrategy {  // defined in SPGonzago/SPUITCCCursorStrategy.cpp
 public:
@@ -775,7 +775,7 @@ struct Vehicle {                   // SP::cVehicle (fields used here)
     int  mState;                   // +0xb20
     __forceinline bool Func_C9FE40(void* o) { return ((CStub*)this)->CanTargetCity((VehicleFields*)o) != 0; }  // 0x00c9fe40
     __forceinline void Func_CAC000(void* o, int a, int b) { ((VehicleExt_s00cab550*)this)->FUN_00cac000((IRefV_s00cab550*)o, a, b); }  // 0x00cac000
-    __forceinline void Func_CAC0E0(cSPVector3 pos, int n) { ((VehicleExt_s00cab550*)this)->FUN_00cac0e0(*(const Vec3_s00cab550*)&pos, n); }  // 0x00cac0e0
+    __forceinline void Func_CAC0E0(cSPVector3 pos, int n) { ((VehicleExt_s00cab550*)this)->MoveOrder(*(const Vec3_s00cab550*)&pos, n); }  // 0x00cac0e0
     bool Func_CA8340(void* x);                    // 0x00ca8340 (ret 4)
 };
 struct TerrainSphere {
@@ -952,7 +952,7 @@ struct CityInputStrategy_s00cf_3bf0 {
     int  DoObjectInteraction(Obj_s00cf_3bf0* pObj, int arg2);
     bool HandleMenuItem(uint32_t messageId);              // 0x00cf31f0
     int  OnRightClick(uint32_t arg1, uint32_t messageId);  // 0x00cf4440
-    bool FUN_00cf44c0(const Vector3* pPos);                  // 0x00cf44c0
+    bool TransitionToSpaceMode(const Vector3* pPos);                  // 0x00cf44c0
 };
 struct CVecHost {                                          // what AppModeSpace hands back (0x016d9938)
     uint8_t mPad00[0x7c];                                  // +0x00
@@ -2557,7 +2557,7 @@ inline SimSingleton_00cf44c0* SimSingleton_00cf44c0::Instance()
 }
 
 // @ 0x00cf44c0
-bool CityInputStrategy_s00cf_3bf0::FUN_00cf44c0(const Vector3* pPos)
+bool CityInputStrategy_s00cf_3bf0::TransitionToSpaceMode(const Vector3* pPos)
 {
     Vector3 pos = *pPos;
     AppModeSpace()->mVec = pos;

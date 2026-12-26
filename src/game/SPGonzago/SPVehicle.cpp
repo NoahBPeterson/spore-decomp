@@ -564,13 +564,13 @@ struct CStub_s00c9_ef20 : VehicleFields {
     // ---- 00c9f380
     float FUN_00c9f380();
     // ---- 00c9f3d0
-    void* FUN_00c9f3d0();
+    void* GetNearestCity();
     // ---- 00c9f410
     u8 FUN_00c9f410();
     // ---- 00c9f490
     u8 FUN_00c9f490(void* a, void* b);  // 0x00c9f490 (CStub::FUN_00c9f490)
     // ---- 00c9f5c0
-    void FUN_00c9f5c0();
+    void UpdatePosseState();
     // ---- 00c9f650
     float* FUN_00c9f650(Vec3& out);
     // ---- 00c9f6c0
@@ -580,7 +580,7 @@ struct CStub_s00c9_ef20 : VehicleFields {
     // ---- 00c9f7c0
     void FUN_00c9f7c0();  // 0x00c9f7c0 (CStub::FUN_00c9f7c0)
     // ---- 00c9fa30
-    void FUN_00c9fa30(void* p);
+    void ModifyOrderTarget(void* p);
     // ---- 00c9fa70
     void SetStance(u32 stance, char b);  // 0x00c9fa70 (CStub::SetStance)
     // ---- 00c9fb10
@@ -699,13 +699,13 @@ struct CStub : VehicleFields {
     // ---- 00c9f380
     float FUN_00c9f380();
     // ---- 00c9f3d0
-    void* FUN_00c9f3d0();
+    void* GetNearestCity();
     // ---- 00c9f410
     u8 FUN_00c9f410();
     // ---- 00c9f490
     u8 FUN_00c9f490(void* a, void* b);
     // ---- 00c9f5c0
-    void FUN_00c9f5c0();
+    void UpdatePosseState();
     // ---- 00c9f650
     float* FUN_00c9f650(float* out);
     // ---- 00c9f6c0
@@ -715,7 +715,7 @@ struct CStub : VehicleFields {
     // ---- 00c9f7c0
     void FUN_00c9f7c0();
     // ---- 00c9fa30
-    void FUN_00c9fa30(void* p);
+    void ModifyOrderTarget(void* p);
     // ---- 00c9fa70
     void SetStance(u32 stance, char b);
     // ---- 00c9fb10
@@ -3980,7 +3980,7 @@ float CStub_s00c9_ef20::FUN_00c9f380()
 }
 
 // @ 0x00c9f3d0
-void* CStub_s00c9_ef20::FUN_00c9f3d0()
+void* CStub_s00c9_ef20::GetNearestCity()
 {
     VObjStub* p = mpB5c;
     if (p != 0) {
@@ -4076,7 +4076,7 @@ __declspec(noinline) u8 CStub::FUN_00c9f490(void* a, void* b)
 }
 
 // @ 0x00c9f5c0
-void CStub_s00c9_ef20::FUN_00c9f5c0()
+void CStub_s00c9_ef20::UpdatePosseState()
 {
     if (SP::GetCurrentGameMode() != SP::kCivMode)
         return;
@@ -4204,7 +4204,7 @@ __declspec(noinline) void CStub::FUN_00c9f7c0()
 }
 
 // @ 0x00c9fa30
-void CStub_s00c9_ef20::FUN_00c9fa30(void* p)
+void CStub_s00c9_ef20::ModifyOrderTarget(void* p)
 {
     if (p == 0)
         return;
@@ -8404,7 +8404,7 @@ struct VehicleExt_s00cab550 {
     __forceinline void FUN_00c9f7c0() { ((CStub*)this)->FUN_00c9f7c0(); }
     void FUN_00cabe70();
     void FUN_00cac000(IRefV_s00cab550* p2, int p3, int p4);
-    void FUN_00cac0e0(Vec3_s00cab550 position, uint32_t p5);
+    void MoveOrder(Vec3_s00cab550 position, uint32_t p5);
 };
 
 // ---- cVehicle::TakeDamage (slice s00cab550) --------------------------------
@@ -8852,7 +8852,7 @@ void VehicleExt_s00cab550::FUN_00cac000(IRefV_s00cab550* p2, int p3, int p4)
 }
 
 // @ 0x00cac0e0
-void VehicleExt_s00cab550::FUN_00cac0e0(Vec3_s00cab550 position, uint32_t p5)
+void VehicleExt_s00cab550::MoveOrder(Vec3_s00cab550 position, uint32_t p5)
 {
     FUN_00caa900();
     {

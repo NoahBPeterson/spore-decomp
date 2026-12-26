@@ -495,7 +495,7 @@ public:
     char  FUN_00c22a80(cInteractionTarget* pTarget);     // 0x00c22a80
     void  FUN_00c22ae0();                                // 0x00c22ae0
     char  PutAwayToolExceptFor(int nType);                       // 0x00c22ca0
-    void  FUN_00c22cb0(uint32_t nVox);                   // 0x00c22cb0
+    void  PlayBestVox(uint32_t nVox);                   // 0x00c22cb0
     int   FUN_00c22dd0();                                // 0x00c22dd0
     void  FUN_00c22ee0(void* pObj);                      // 0x00c22ee0
 };
@@ -798,7 +798,7 @@ struct COps
 };
 struct CitizenCall
 {
-    void   FUN_00c24380(void* item);                 // 0x00c24380
+    void   OnAddItem(void* item);                 // 0x00c24380
     u8     pad0[0x18];                               // 0x0000
     void*  mpObj18;                                  // 0x0018
     u8     pad1c[0x24 - 0x1c];                       // 0x001c
@@ -881,7 +881,7 @@ struct CitizenCall
     u32  FUN_00c23f80(u32 a, u32 b, u32 c, u32 d);
     void FUN_00c24040(u32 a);
     void FUN_00c242b0(u32 a);
-    i32  FUN_00c24480();
+    i32  GetMotiveEffectState();
     void* Cast(u32 a);
     bool FUN_00c24430();
     bool FUN_00c24560();
@@ -893,7 +893,7 @@ struct CitizenCall
     i32  GetCurrentBrainLevel();
     i32  GetAbilitiesCount();
     void* FUN_00c24ce0(u32 a);
-    f64  FUN_00c24df0();
+    f64  GetMaxHealthPoints();
 };
 // ---- items of slice s00c23f80 end
 
@@ -2074,7 +2074,7 @@ char cSPCreatureBase::PutAwayToolExceptFor(int nType)
 }
 
 // @ 0x00c22cb0
-void cSPCreatureBase::FUN_00c22cb0(uint32_t nVox)
+void cSPCreatureBase::PlayBestVox(uint32_t nVox)
 {
     switch (nVox) {
     case 3:
@@ -2910,7 +2910,7 @@ void CitizenCall::FUN_00c242b0(u32 param_2)
 }
 
 // @ 0x00c24380
-void CitizenCall::FUN_00c24380(void* item)
+void CitizenCall::OnAddItem(void* item)
 {
     MOPS(this)->FUN_00c0d340((u32)item);
     void* sub = (u8*)this - 0x34;
@@ -2968,7 +2968,7 @@ static inline const float& Min_00c24480(const float& a, const float& b)
     return b < a ? b : a;
 }
 // @ 0x00c24480
-i32 CitizenCall::FUN_00c24480()
+i32 CitizenCall::GetMotiveEffectState()
 {
     if (mpField1014) {
         f32 t = ((SP::cCombatant*)((u8*)this + 0x5a8))->GetHealthPointPercent() * kFloat100;
@@ -3290,7 +3290,7 @@ void* CitizenCall::FUN_00c24ce0(u32 nIndex)
 }
 
 // @ 0x00c24df0
-f64 CitizenCall::FUN_00c24df0()
+f64 CitizenCall::GetMaxHealthPoints()
 {
     f32 scale = DAT_01485720;
     CitizenCall* self = (CitizenCall*)((u8*)this - 0x5a8);

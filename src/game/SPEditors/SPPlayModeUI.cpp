@@ -47,7 +47,7 @@ struct EditorUI {  // defined in SPEditors/SPEditorUI.cpp
     void EnableBasicEditorButtons(int, char);  // 0x005de690
 };
 struct EditorFrame {  // defined in SPEditors/SPEditorUI.cpp
-    void FUN_005df8d0();  // 0x005df8d0
+    void DoNoSaveAndExit();  // 0x005df8d0
 };
 struct EditorUI2 {  // defined in SPEditors/SPEditorUI.cpp
     void DoSaveAndExit();  // 0x005dfb40
@@ -1877,7 +1877,7 @@ bool cSPPlayModeUI_s0063_6560::DoMessageInternal(uint32_t a, UIMessage* msg)
         if (!(mpEditor->mpEditorUI->FindWindowByID(0x3f67620)->GetFlags() & 1)
             && !((cSPPlayModeSubModePhoto_s0063_e880*)mpPlayMode->GetPhotoMode())->IsPhotosWriting(true)) {
             RecordEvent2(0xa03e74b2, GetRecorderState());
-            ((EditorFrame*)mpEditor->mpEditorUI)->FUN_005df8d0();
+            ((EditorFrame*)mpEditor->mpEditorUI)->DoNoSaveAndExit();
         }
         return true;
 

@@ -17,7 +17,7 @@
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?IsNotCivEventA@cCivModeStrategy@@QAE_NXZ  00cf7a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?GetTerrainEditModeHeight@@YAMXZ  00cf7a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FindBuildableVehicle@cCivModeStrategy@@QAEPAXI@Z  00cf7d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPCityModeStrategy.cpp  ?FUN_00cf86d0@cSimModeOwner@@QAEXXZ  00cf86d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityModeStrategy.cpp  ?UnregisterSimulators@cSimModeOwner@@QAEXXZ  00cf86d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?UpdateCivDistances@cCivModeStrategy@Simulator@@QAEXXZ  00cf88e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?SetCameraTrackObject@cCivModeStrategy@SP@@QAEXPAVcSpatialObject@2@@Z  00cf8d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityModeStrategy.cpp  ?ShowOptionWindows@cCivModeStrategy_s00cf_8d70@SP@@QAEXXZ  00cf8e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

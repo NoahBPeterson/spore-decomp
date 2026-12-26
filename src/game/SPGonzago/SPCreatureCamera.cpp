@@ -638,7 +638,7 @@ struct CalleeSet {
     void  FUN_00d247f0();                            // 0x00d247f0
     void  FUN_00d21d90();                            // 0x00d21d90
     __forceinline void FUN_00d21b10(float a, float b, float c) { ((cCreatureCamera*)this)->FUN_00d21b10(a, b, c); }   // 0x00d21b10
-    void  FUN_00d26c90();                            // 0x00d26c90
+    void  CalculateCameraToWorldMatrix();                            // 0x00d26c90
     void  FUN_00d100b0(int a, int b);                // 0x00d100b0
     void  FUN_00d263d0(int n);                       // 0x00d263d0
 };
@@ -712,11 +712,11 @@ struct cCamView {
     u8      mB304;             // +0x304
 
     void FUN_00d26790();
-    void FUN_00d26bb0();
-    void FUN_00d26c90();
+    void Activate();
+    void CalculateCameraToWorldMatrix();
     void FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float d, float e);
-    Vector3 FUN_00d270a0();
-    Vector3 FUN_00d271d0();
+    Vector3 GetCurrentCameraPosition();
+    Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
 };
 // ---- items of slice s00d26790 end
@@ -2752,7 +2752,7 @@ void cCamView::FUN_00d26790()
 }
 
 // @ 0x00d26bb0
-void cCamView::FUN_00d26bb0()
+void cCamView::Activate()
 {
     if (mB304 != 0)
         return;
@@ -2820,7 +2820,7 @@ static __forceinline void TransformBefore(cSPTransformOps* xf, const cTransform_
 }
 struct Offset : Vector3 { Offset(float a, float b, float c) { x = a; y = b; z = c; } Offset(const Offset& o) { x = o.x; y = o.y; z = o.z; } };
 // @ 0x00d26c90
-void cCamView::FUN_00d26c90()
+void cCamView::CalculateCameraToWorldMatrix()
 {
     cTransform_s00d2_5ac0 view;
     SetIdentity(view);
@@ -2870,7 +2870,7 @@ void cCamView::FUN_00d26ed0(const Vector3* pA, const Vector4* pB, float c, float
     mFfc = pitch;
     mF17c = mF210;
     mF100 = mF210;
-    SELF(this)->FUN_00d26c90();
+    SELF(this)->CalculateCameraToWorldMatrix();
 }
 
 // The rotation of a vector by the camera's matrix, returned by value.
@@ -2881,10 +2881,10 @@ static inline Vec_00d25ca0 Rotate_00d270a0(const Mat3& m, const Vector3& v)
                         m.r0c2 * v.x + m.r1c2 * v.y + m.r2c2 * v.z);
 }
 // @ 0x00d270a0
-Vector3 cCamView::FUN_00d270a0()
+Vector3 cCamView::GetCurrentCameraPosition()
 {
     if (mB298 != 0)
-        SELF(this)->FUN_00d26c90();
+        SELF(this)->CalculateCameraToWorldMatrix();
     const float x = gCameraZeroVec.x, y = gCameraZeroVec.y, z = gCameraZeroVec.z;
     Vector3 r;
     r.x = x;
@@ -2900,10 +2900,10 @@ Vector3 cCamView::FUN_00d270a0()
 }
 
 // @ 0x00d271d0
-Vector3 cCamView::FUN_00d271d0()
+Vector3 cCamView::GetCurrentCameraFacing()
 {
     if (mB298 != 0)
-        SELF(this)->FUN_00d26c90();
+        SELF(this)->CalculateCameraToWorldMatrix();
     const float x = gCameraForwardAxis.x, y = gCameraForwardAxis.y, z = gCameraForwardAxis.z;
     Vector3 r;
     r.x = x;

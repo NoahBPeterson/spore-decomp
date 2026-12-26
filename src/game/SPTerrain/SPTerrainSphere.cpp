@@ -2477,7 +2477,7 @@ struct cTerrainSphere141 {
     void FUN_00f9a6f0(int key, const float3* v);           // 0x00f9a6f0
     void FUN_00f9a760(int key, float v);                   // 0x00f9a760
     void RenderLightingRegion(void* a, void* b);           // 0x00f9a7c0
-    bool FUN_00f9abc0(float* dir);                         // 0x00f9abc0
+    bool ContainsPoint(float* dir);                         // 0x00f9abc0
 };
 void __cdecl FUN_00f96eb0(int base, int a, int idx, void* p5, void* p6, void* p7, void* p8, void* p9);
 struct CGmeRefCount {
@@ -7583,7 +7583,7 @@ struct DecalSphere_s00f9_abc0 {              // the sphere's decal layers
     }
 };
 // @ 0x00f9abc0
-__declspec(noinline) bool cTerrainSphere141::FUN_00f9abc0(float* dir)
+__declspec(noinline) bool cTerrainSphere141::ContainsPoint(float* dir)
 {
     cCubeMapCoord_s00fa_b2b0 coord = SP::ToCubeMapCoord(*(const cSPVector3*)dir);
     cTerrainSphereDecal_s00f9_a610* decal = mpDecalSphere->GetDecal(mDecalId);
@@ -11776,7 +11776,7 @@ void* cTerrainSphere_s00fa_6480::AddLightingRegion(void* param)
   int n = (int)(((char*)mLights.mpEnd - (char*)mLights.mpBegin) >> 2);
   for (int i = 0; i < n; ++i) {
     SP::cTerrainSphereLight* node = (SP::cTerrainSphereLight*)mLights.mpBegin[i];
-    if (((cTerrainSphere141*)region)->FUN_00f9abc0((float*)&node->mPosition)) {
+    if (((cTerrainSphere141*)region)->ContainsPoint((float*)&node->mPosition)) {
       SP::cTerrainSphereLight** e = region->mLights.mpEnd;
       if (e < region->mLights.mpCapacity) {
         region->mLights.mpEnd = e + 1;
@@ -11810,7 +11810,7 @@ void SP::cTerrainSphere::UpdateLightingRegions(SP::cRenderStats * param)
     int m = (int)(((char*)self->mRegions.mpEnd - (char*)self->mRegions.mpBegin) >> 2);
     for (int j = 0; j < m; ++j) {
       SP::cTerrainSphereLightingRegion* r = (SP::cTerrainSphereLightingRegion*)self->mRegions.mpBegin[j];
-      char c = ((cTerrainSphere141*)r)->FUN_00f9abc0((float*)&node->mPosition);
+      char c = ((cTerrainSphere141*)r)->ContainsPoint((float*)&node->mPosition);
       int rn = (int)(((char*)r->mLights.mpEnd - (char*)r->mLights.mpBegin) >> 2);
       bool found = false;
       for (int k = 0; k < rn; ++k) {

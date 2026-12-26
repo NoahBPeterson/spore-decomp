@@ -124,7 +124,7 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?EraseRelevel@cTerrainSphere_s00fa_47b0@@QAE_NI@Z  00fa5580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?Update@cTerrainBackgroundMapJob@@QAE_NH@Z  00fa9790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?AllocDecalIndex@cTerrainSphere_s00fa_1bc0@@QAEII@Z  00fa27d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9abc0@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?ContainsPoint@cTerrainSphere141@@QAE_NPAM@Z  00f9abc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?DrawLayerRTT@cTerrainSphere_s00fa_3860@@QAEXPAX0@Z  00fa3860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f360@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f9f4c0@@YA_NPAUSurface@s00f9ee90@@PBUSrcImage@2@HPBM@Z  00f9f4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

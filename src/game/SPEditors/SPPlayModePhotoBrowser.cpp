@@ -649,7 +649,7 @@ struct PhotoBrowser {
     cJob* IsPhotosWriting() { return (cJob*)((::cSPPlayModePhotoBrowser*)this)->IsPhotosWriting(); }   // 0x00630470
     void FUN_00634030() { ::FUN_00634030(this); }
     void UpdatePhotoCountText() { ((SP::cSPPlayModePhotoBrowser*)this)->UpdatePhotoCountText(); }   // 0x00630d10
-    void FUN_00633ea0();
+    void UpdateViewerImage();
 
     void RefreshAfterDelete();
     void NextPhoto();
@@ -2626,7 +2626,7 @@ struct AutoRef_00633ea0 {
 };
 
 // @ 0x00633ea0
-void PhotoBrowser::FUN_00633ea0()
+void PhotoBrowser::UpdateViewerImage()
 {
     cSPPlayModePhotoBrowser_s0063_2780* b = (cSPPlayModePhotoBrowser_s0063_2780*)this;
     void* win = ((cSPPlayModeUI_s0063_4490*)b->mUI)->FindEditorUIWindow(0x3ffb8cc);
@@ -2665,7 +2665,7 @@ void __fastcall FUN_00633f90(void* self)
     ((cSPPlayModePhotoBrowser_s0063_2780*)s)->mPhotoCount = c;
     ((cSPPlayModePhotoBrowser_s0063_2780*)s)->ShowImageThumbnail();
     ((PhotoBrowser*)s)->UpdatePhotoCountText();
-    ((PhotoBrowser*)s)->FUN_00633ea0();
+    ((PhotoBrowser*)s)->UpdateViewerImage();
     void* m = FUN_0067dcc0();
     if (m != 0 && tag != 0) {
         ((TF3_s0063_3f90)(*(void**)(*(char**)m + 0x14)))(m, tag, 0, 0);
@@ -2801,11 +2801,11 @@ void PhotoBrowser::NextPhoto()
     ++mCurrentSelectedPhotoIndex;
     if (mCurrentSelectedPhotoIndex >= Size()) {
         mCurrentSelectedPhotoIndex = Size() - 1;
-        FUN_00633ea0();
+        UpdateViewerImage();
         UpdatePhotoCountText();
     } else {
         ((cSPPlayModePhotoBrowser*)this)->ReleaseAsyncHandle();
-        FUN_00633ea0();
+        UpdateViewerImage();
         UpdatePhotoCountText();
     }
 }
@@ -2818,6 +2818,6 @@ void PhotoBrowser::PrevPhoto()
         mCurrentSelectedPhotoIndex = i - 1;
         ((cSPPlayModePhotoBrowser*)this)->ReleaseAsyncHandle();
     }
-    FUN_00633ea0();
+    UpdateViewerImage();
     UpdatePhotoCountText();
 }

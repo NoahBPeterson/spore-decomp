@@ -189,11 +189,11 @@ struct Obj_00891310 {
     char pad_050[0xbc - 0x50];                  // +0x050 .. +0x0bb
     char mPayload[0x44];                        // +0x0bc .. +0x0ff
 
-    bool FUN_00891310(void* dst);
+    bool GetFontMetrics(void* dst);
 };
 
 // @ 0x00891310
-bool Obj_00891310::FUN_00891310(void* dst)
+bool Obj_00891310::GetFontMetrics(void* dst)
 {
     EnterCriticalSection(mCriticalSection);
     if (mReady != 0) {

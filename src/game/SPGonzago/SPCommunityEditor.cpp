@@ -2692,7 +2692,7 @@ struct Class12 {
 
     void FUN_00d124e0(void* pArg);
     u8   FUN_00d12910(void* pMsg, int nType);
-    u8   FUN_00d12d00(void* pWindow, const struct EditorMessage_00d12d00* message);
+    u8   DoMessage(void* pWindow, const struct EditorMessage_00d12d00* message);
     void FUN_00d12fc0();
 };
 // ---- items of slice s00d124e0 end
@@ -7964,7 +7964,7 @@ struct EditorPlaces_00d12d00 { void** mpBegin; void** mpEnd; int size() const { 
 // @ 0x00d12d00
 // The editor's own commands: open the guide page for the current stage, step to the next or previous city, and show
 // which of the two rollover buttons the pointer is on.
-u8 Class12::FUN_00d12d00(void* pWindow, const EditorMessage_00d12d00* message)
+u8 Class12::DoMessage(void* pWindow, const EditorMessage_00d12d00* message)
 {
     if (message->mType == 0x287259f6) {
         switch (message->mCommand) {

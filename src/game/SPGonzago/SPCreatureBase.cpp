@@ -4261,7 +4261,7 @@ public:
     char  FUN_00c22a80(cInteractionTarget_s00c2_2010* pTarget);     // 0x00c22a80
     void  FUN_00c22ae0();                                // 0x00c22ae0
     char  PutAwayToolExceptFor(int nType);                       // 0x00c22ca0
-    void  FUN_00c22cb0(uint32_t nVox);                   // 0x00c22cb0
+    void  PlayBestVox(uint32_t nVox);                   // 0x00c22cb0
     int   FUN_00c22dd0();                                // 0x00c22dd0
     void  FUN_00c22ee0(void* pObj);                      // 0x00c22ee0
 };

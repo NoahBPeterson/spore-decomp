@@ -29,12 +29,12 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f2d0@CStub_s00c9_ef20@@QAEXH@Z  00c9f2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f330@CStub_s00c9_ef20@@QAEMXZ  00c9f330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f380@CStub_s00c9_ef20@@QAEMXZ  00c9f380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f3d0@CStub_s00c9_ef20@@QAEPAXXZ  00c9f3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?GetNearestCity@CStub_s00c9_ef20@@QAEPAXXZ  00c9f3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f410@CStub_s00c9_ef20@@QAEEXZ  00c9f410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f5c0@CStub_s00c9_ef20@@QAEXXZ  00c9f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?UpdatePosseState@CStub_s00c9_ef20@@QAEXXZ  00c9f5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f6c0@CStub_s00c9_ef20@@QAEXXZ  00c9f6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9f750@CStub@@QAEXD@Z  00c9f750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fa30@CStub_s00c9_ef20@@QAEXPAX@Z  00c9fa30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?ModifyOrderTarget@CStub_s00c9_ef20@@QAEXPAX@Z  00c9fa30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?SetStance@CStub@@QAEXID@Z  00c9fa70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fb10@CStub@@QAEHPAX@Z  00c9fb10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00c9fc60@CStub@@QAEXPAX@Z  00c9fc60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -93,7 +93,7 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca0f60@@YAXPAUP_ca0f60@@HHU1@UCmp_ca0f60@@@Z  00ca0f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?AdjustHeap@@YAXPAPAURefCounted@@HHHURefArg_s00ca44f0@@UDistanceCompare_s00ca44f0@@@Z  00ca44f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac000@VehicleExt_s00cab550@@QAEXPAUIRefV_s00cab550@@HH@Z  00cac000  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac0e0@VehicleExt_s00cab550@@QAEXUVec3_s00cab550@@I@Z  00cac0e0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?MoveOrder@VehicleExt_s00cab550@@QAEXUVec3_s00cab550@@I@Z  00cac0e0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cacbe0@@YIXPAUCVehicle_s00cac360@@@Z  00cacbe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00cac710@@YIXPAUCVehicle_s00cac360@@@Z  00cac710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?LoadModel@cVehicleSpatialView_s00cab360@@QAEDH@Z  00cab360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

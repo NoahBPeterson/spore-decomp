@@ -61,4 +61,4 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateObjectPlacement@cCommunityEditor_s00d1_0840@SP@@QAEHPAX0@Z  00d10840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?Deactivate@CE_s00d0_fcc0@@QAEXH_N@Z  00d100b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartObjectPlacement@CE_s00d0_fcc0@@QAEHPAUAny@@@Z  00d0fcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d12d00@Class12@@QAEEPAXPBUEditorMessage_00d12d00@@@Z  00d12d00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?DoMessage@Class12@@QAEEPAXPBUEditorMessage_00d12d00@@@Z  00d12d00  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
