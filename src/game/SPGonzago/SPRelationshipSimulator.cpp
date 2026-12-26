@@ -589,7 +589,6 @@ public:
     int  RecordEvent(int event);                                       // 0x00d05d90 (plain sink)
     float RecordEvent(uint32_t event, uint32_t a1, uint32_t a2, uint32_t a3, float a4); // 0x00d05d90
     void RecordEvent(int a1, int a2, int a3, float weight);            // 0x00d06240
-    int  CalculateRelationshipAbsolute();  // 0x00d05a20 (SP::cRelationshipManager::CalculateRelationshipAbsolute)
     void FUN_00d06400();
 
     __declspec(noinline) void FUN_00d064b0(void* p, uint32_t a1, uint32_t a2, float a3);
@@ -1071,8 +1070,8 @@ static uint32_t* trim_word_end_s00d0_53e0(uint32_t* begin, uint32_t* end)
 }
 
 // s00d04750 (0x00d04e90) -- world map operator[]
+static const float kFloatMax_01478d8c = 3.402823466e+38F;   // 0x7f7fffff
 namespace worldmap_00d04e90_s00d0 {
-static const float kFloatMax_s00d04e90 = 3.402823466e+38F;   // 0x7f7fffff
 struct NestedTree {
     uint32_t mCompare; WorldNodeBase_s00d04750 mAnchor; uint32_t mnSize;
     struct Allocator {} mAllocator;
@@ -1090,7 +1089,7 @@ struct NestedTree {
 };
 struct WorldMapped {
     float mFloat; uint32_t mField; NestedTree mTree;
-    WorldMapped() : mFloat(kFloatMax_s00d04e90), mField(0) {}
+    WorldMapped() : mFloat(kFloatMax_01478d8c), mField(0) {}
 };
 struct WorldPair {
     const Key8 first; WorldMapped second;
@@ -3139,10 +3138,84 @@ bool RelBook::Read(SP::cIObjectDatabaseIStream& stream)
     return ok;
 }
 
+struct C_00c8ead0 { float Get(); };                                                                // 0x00c8ead0
+struct cEmpire; unsigned int __fastcall cEmpireFUN_00c30e80(cEmpire* empire);                      // 0x00c30e80
+namespace SP { extern "C" void* GetSpaceRelationshipTuning() throw(...); }                         // 0x010407c0
+typedef float (__thiscall *RelationshipPart_00d05a20)(RelBook*, void*, void*);
+static __forceinline uint32_t StarEmpire_00d05a20() { return ((C_00885c90*)SP::StarManager())->Get(); }
+
 // @ 0x00d05a20
-float SP::cRelationshipManager::CalculateRelationshipAbsolute(unsigned int a1, unsigned int a2)
+// How `a` and `b` get on. A remembered value is returned if there is one and `useRemembered` is set; otherwise it is added up from
+// their natures, their cities and what has happened between them, and remembered.
+float RelBook::CalculateAbsolute(uint32_t a, uint32_t b, int flag)
 {
-    return 0;
+    const bool& useRemembered = *(const bool*)&flag;
+    NormalizePair(&a, &b);
+    float remembered;
+    float total = 0.0f;
+    if (a == b)
+        return 10.0f;
+    RelTree* const tree = A1ab0(a, b);
+    RelData* relationship = FindRel(tree, a, b);
+    cEmpire_s00d0_07f0* const first = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(a);
+    cEmpire_s00d0_07f0* const second = (cEmpire_s00d0_07f0*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(b);
+    if (first && second) {
+        if (first->mFlag89)
+            return GetRel(b, a, flag);
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        total += ((RelationshipPart_00d05a20)&FUN_00d02050)(this, first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d007f0)(this, first, second);
+        total += ((SP::cRelationshipManager_s00d0_3860*)this)->CalculateRelationshipCityProximity(first, second);
+        total += ((RelationshipPart_00d05a20)&FUN_00d00b40)(this, first, second);
+        total += ((RelCalc_s00d0_0ee0*)this)->A0ee0((Noun*)first, (Noun*)second);
+    }
+    void* const tribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(a);
+    void* const otherTribe = ((SP::cGameNounManager*)SP::NounManager())->GetTribeById(b);
+    if (tribe && otherTribe) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        if (((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe() == otherTribe)
+            total += ((C_00c8ead0*)tribe)->Get();
+    }
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        if (useRemembered && relationship) {
+            remembered = relationship->value;
+            if (remembered != kFloatMax_01478d8c)
+                return remembered;
+        }
+        const uint32_t starEmpire = StarEmpire_00d05a20();
+        if (a == starEmpire || b == starEmpire)
+            total += *(float*)((char*)SP::GetSpaceRelationshipTuning() + 0x60);
+    }
+    uint32_t tuningID = 0x4e5855b9;
+    if (SP::GetCurrentGameMode() == 0x1654c05) {
+        cEmpire* const empire = (cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(a);
+        if (empire)
+            tuningID = cEmpireFUN_00c30e80(empire);
+    }
+    const IdVec& events = *GetRelationshipEvents();
+    for (const uint32_t* it = events.mpBegin; it != events.mpEnd; ++it) {
+        const uint32_t event = *it;
+        RelTuningKey key = { tuningID, event };
+        total += FindRelScaled(tree, a, b, event, &mTuning[key]);
+    }
+    if (first && second && *(int*)((char*)first + 0x4b8) > 0 && second->mFlag89)
+        total = mLikedThreshold;
+    if (SP::GetCurrentGameMode() == 0x1654c05 && (a == SP::GetPlayerEmpireID() || b == SP::GetPlayerEmpireID())
+        && a != StarEmpire_00d05a20() && b != StarEmpire_00d05a20()
+        && ((cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->IsSoothingSongActive() && total < 0.0f)
+        total = 0.0f;
+    if (!relationship)
+        relationship = ((RelData* (__thiscall*)(RelBook*, RelTree*, uint32_t, uint32_t))&FUN_00d05730)(this, tree, a, b);
+    relationship->value = total;
+    return total;
 }
 
 // @ 0x00d05d90

@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?RecordFoughtEnemyEvent@cRelationshipManager@SP@@QAEMIIW4eRelationshipEvents@2@M@Z  00d06270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?FUN_00d06400@cRelationshipManager_s00d0_58a0@SP@@QAEXXZ  00d06400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?UpdateDecay@RelBook@@QAEXPAURelTree@@PAPAURBNode@@PAI@Z  00d06710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPRelationshipSimulator.cpp  ?CalculateAbsolute@RelBook@@QAEMIIH@Z  00d05a20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

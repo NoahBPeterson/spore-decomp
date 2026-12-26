@@ -1411,7 +1411,6 @@ public:
     void*     FUN_00b23690(uint32_t nArg);                  // 0x00b23690
     cNoun_s00b2_30b0*    FUN_00b23940(float* pPosition, uint32_t nSpecies, uint32_t nGeneration,
                             uint8_t bOwner, float fHitpoint, uint8_t bDebug);     // 0x00b23940
-    cNoun_s00b2_30b0*    FUN_00b23a40(uint32_t nID);                   // 0x00b23a40
     uint8_t   FUN_00b23ab0(uint32_t nMsgId, tPlanetEventMsg* pMsg);          // 0x00b23ab0
 };
 inline cGameNounManager_s00b2_30b0* ManagerOfPart(cGNMPart* pPart)
@@ -4101,7 +4100,7 @@ extern "C" int __fastcall FUN_00b23940(char* self, int edx_unused, int a4, int a
 }
 
 // @ 0x00b23a40
-cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
+SP::cTribe* SP::cGameNounManager::GetTribeById(unsigned int nID)
 {
     cVectorHolder* pHolder = (cVectorHolder*)((cGameNounManager_s00b2_5c30*)this)->GetGameDataVector(
         (tVectorCreateFn)&CreateGameDataVector, (tVectorClearFn)&Fn_00d3d420, (tVectorAddFn)&g_funACCBB0, (tVectorMatchFn)&IsGameDataType, (uint32_t)&g_classKey18c6d19);
@@ -4111,7 +4110,7 @@ cNoun_s00b2_30b0* cGameNounManager_s00b2_30b0::FUN_00b23a40(uint32_t nID)
     {
         cNoun_s00b2_30b0* pNoun = (cNoun_s00b2_30b0*)pVector->mpBegin[i];
         if ((uint32_t)pNoun->v4c() == nID)
-            return pNoun;
+            return (SP::cTribe*)pNoun;
     }
     return 0;
 }
