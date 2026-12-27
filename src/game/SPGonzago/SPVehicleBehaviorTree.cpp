@@ -5304,135 +5304,146 @@ long double FUN_00dc7940(cVehicleTree* pTree)
   return 0.0;
 }
 
+// ---- vehicle path follower ----
+struct O_00c70110;
+struct P_00c70110 { P_00c70110& assign(O_00c70110* p); };           // 0x00c70110 AutoRefCount assignment
+struct cVehicle_s00ca_8710 {
+    void MoveWithFlag(int target, float stopDistance, float range); // 0x00ca97a0
+    void UpdateCrowdTimers();                                       // 0x00ca96b0
+};
+struct Vec3_s00c9_fb40 : public ::cSPVector3 {
+    Vec3_s00c9_fb40(const RwVector3& v) : ::cSPVector3(v) {}
+};
+struct Vehicle_s00c9_fb40 {
+    void SetTarget(Vec3_s00c9_fb40 position, float minRange, float maxRange);   // 0x00c9fb40
+};
+
+class cPathSubject {                         // what a path target answers for id 0x017f243b
+public:
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* AsInterface(uint32_t id);          // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool IsRemoved();                        // +0x2c
+};
+class cPathBody {                            // a path target, and the locomotion part of a vehicle
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const RwVector3& GetPosition();          // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70();
+    virtual float GetRadius();                       // +0x74
+    virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4();
+    virtual cPathSubject* AsSubject(uint32_t id);    // +0xb8
+    virtual void vbc();
+    virtual void Release();                          // +0xc0
+    virtual void vc4(); virtual void vc8(); virtual void vcc();
+    virtual void vd0(); virtual void vd4(); virtual void vd8(); virtual void vdc();
+    virtual void ve0(); virtual void ve4(); virtual void ve8();
+    virtual void Stop();                             // +0xec
+};
+struct cPathMemory {                         // the behavior's memory block
+    cPathBody* mpTarget;                             // +0x00
+    float mSearchTime;                               // +0x04  since the last search for a target
+    float mMoveTime;                                 // +0x08  since the last movement update
+    bool mStopped;                                   // +0x0c
+    RwVector3 mDestination;                          // +0x10
+
+    __forceinline void ReleaseTarget()
+    {
+        cPathBody* const target = mpTarget;
+        if (target) {
+            mpTarget = 0;
+            target->Release();
+        }
+    }
+    __forceinline void SetTarget(cPathBody* target) { ((P_00c70110*)this)->assign((O_00c70110*)target); }
+};
+struct cPathVehicle {
+    uint8_t pad00[0x34];
+    cPathBody mLocomotion;                           // +0x34
+    uint8_t pad38[0x2a4 - 0x38];
+    uint8_t mFlags;                                  // +0x2a4
+};
+
+static inline ::cSPVector3 PathDifference(const RwVector3& a, const RwVector3& b) { return ::cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline ::cSPVector3 PathFromTo(const RwVector3& from, const RwVector3& to) { return ::cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z); }
+static inline float PathLength(const RwVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static inline float PathSquaredLength(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
 // @ 0x00dc7970
-#define Vector3Equal(a, b) (*(const rw::math::fpu::Vector3Template<float, 0>*)(a) == *(const rw::math::fpu::Vector3Template<float, 0>*)(b))
-extern "C" long double __cdecl sqrtl(long double v);
-class cVehicleSub_s7970 {
-public:
-  virtual void v00(); virtual void v04(); virtual void v08();
-  virtual void* v0c(uint32_t id);
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual void v20(); virtual void v24(); virtual void v28();
-  virtual char v2c();
-};
-class cStateObj_s7970 {
-public:
-  virtual void v00(); virtual void v04(); virtual void v08();
-  virtual void* v0c(uint32_t id);
-  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-  virtual void v20(); virtual void v24(); virtual void v28();
-  virtual float* v2c();
-  virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
-  virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
-  virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-  virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
-  virtual void v70();
-  virtual long double v74();
-  virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84();
-  virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
-  virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
-  virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
-  virtual cVehicleSub_s7970* vb8(uint32_t id);
-  virtual void vbc();
-  virtual void vc0();
-  __forceinline int32_t GetDamageState() { return ((const ::SP::cCombatant*)this)->GetDamageState(); }
-};
-struct cPathState_s7970 {
-  void Assign(void* pEntry);                                       // 0x00c70110
-  cStateObj_s7970* mpObj;                                          // +0x00
-  float      mF4;                                                  // +0x04
-  float      mF8;                                                  // +0x08
-  uint8_t    mFlagC;                                               // +0x0c
-  uint8_t    pad0d[3];
-  float      mPos10[3];                                            // +0x10
-};
-struct cPathSample_s7970 { float x, y, z, fR1, fR2; };
-class cPathTicker_s7970 {
-public:
-  __forceinline void AssignName(const char* pName) { ((::StringOwner*)this)->FUN_00ca7250((char*)pName); }                              // 0x00ca7250
-  __forceinline void FUN_00caa900() { PopFrontOrder(this); }                                             // 0x00caa900
-  void FUN_00ca97a0(const float* pPos, float fA, float fB);         // 0x00ca97a0
-  void FUN_00c9fb40(cPathSample_s7970 s);                          // 0x00c9fb40
-  uint8_t pad00[0x34];
-  cTreeSub mSub34;                                                 // +0x34
-  uint8_t pad38[0x2a4 - 0x38];
-  uint8_t mFlags2a4;                                               // +0x2a4
-};
-bool FUN_00dc7970(cPathTicker_s7970* pTicker, int, int, int, int,
-                  cPathState_s7970* pState, int, float fDelta)
+// Follows the nearest star record: looks for a new target every 2 seconds and updates the movement every second.
+bool FUN_00dc7970(cPathVehicle* vehicle, int, int, int, int, void* memoryBlock, int, float elapsed)
 {
-  SP::GetCurrentGameMode();
-  if ((pTicker->mFlags2a4 & 8) != 0) {
-    pTicker->AssignName("(22) Vehicle Movement Tracking : path failure");
-    pTicker->FUN_00caa900();
-    return false;
-  }
-  pState->mF4 += fDelta;
-  pState->mF8 += fDelta;
-  if (pState->mpObj != 0) {
-    cVehicleSub_s7970* pObj = pState->mpObj->vb8(0x17f243b);
-    if (pObj->v2c()) {
-      cStateObj_s7970* pOld = pState->mpObj;
-      if (pOld != 0) { pState->mpObj = 0; pOld->vc0(); }
-    } else {
-      cStateObj_s7970* pCombatant = (cStateObj_s7970*)pObj->v0c(0x13f94d4);
-      if (pCombatant != 0 && pCombatant->GetDamageState() == 2) {
-        cStateObj_s7970* pOld = pState->mpObj;
-        if (pOld != 0) { pState->mpObj = 0; pOld->vc0(); }
-        pTicker->mSub34.vec();
-        pState->mFlagC = 1;
-      }
+    cPathMemory* const memory = (cPathMemory*)memoryBlock;
+    SP::GetCurrentGameMode();
+    if (vehicle->mFlags & 8) {
+        ((::StringOwner*)vehicle)->FUN_00ca7250((char*)"(22) Vehicle Movement Tracking : path failure");
+        PopFrontOrder(vehicle);
+        return false;
     }
-  }
-  if (pState->mF4 > 2.0f) {
-    cStarEntry* pEntry = (cStarEntry*)SP::VehicleTree::Idle_Activate(pTicker);
-    if (pEntry != 0 && pEntry != (cStarEntry*)pState->mpObj) {
-      if (pState->mpObj == 0) {
-        pState->Assign(pEntry);
-      } else {
-        float* pTreePos = pTicker->mSub34.v2c();
-        float* pPos = pEntry->v2c();
-        float fDX = pPos[0] - pTreePos[0];
-        float fDY = pPos[1] - pTreePos[1];
-        float fDZ = pPos[2] - pTreePos[2];
-        if (sqrtl(fDX * fDX + fDY * fDY + fDZ * fDZ) < 32.0f)
-          pState->Assign(pEntry);
-      }
+
+    memory->mSearchTime += elapsed;
+    elapsed += memory->mMoveTime;
+    memory->mMoveTime = elapsed;
+
+    if (memory->mpTarget) {
+        cPathSubject* const subject = memory->mpTarget->AsSubject(0x17f243b);
+        if (subject->IsRemoved()) {
+            memory->ReleaseTarget();
+        } else {
+            const SP::cCombatant* const combatant = (const SP::cCombatant*)subject->AsInterface(0x13f94d4);
+            if (combatant && combatant->GetDamageState() == 2) {
+                memory->ReleaseTarget();
+                vehicle->mLocomotion.Stop();
+                memory->mStopped = true;
+            }
+        }
     }
-    pState->mF4 = 0.0f;
-  }
-  if (pState->mpObj != 0 && pState->mF8 > 1.0f) {
-    float* pObjPos = pState->mpObj->v2c();
-    float fOwn = (float)pState->mpObj->v74();
-    float fSum = (float)(pTicker->mSub34.v74() + fOwn);
-    float* pTreePos = pTicker->mSub34.v2c();
-    float fX = pObjPos[0], fY = pObjPos[1], fZ = pObjPos[2];
-    float fDX = fX - pTreePos[0];
-    float fDY = fY - pTreePos[1];
-    float fDZ = fZ - pTreePos[2];
-    if (sqrtl(fDX * fDX + fDY * fDY + fDZ * fDZ) - fSum < 4.0f) {
-      if (pState->mFlagC == 0) { pTicker->mSub34.vec(); pState->mFlagC = 1; }
-    } else if (Vector3Equal(&pState->mPos10[0], (const float*)&g_169fa68)) {
-      pState->mPos10[0] = fX; pState->mPos10[1] = fY; pState->mPos10[2] = fZ;
-      pTicker->FUN_00ca97a0(pObjPos, fSum + 4.0f, 0.0f);
-      cPathSample_s7970 sample;
-      sample.x = fX; sample.y = fY; sample.z = fZ;
-      sample.fR1 = fSum; sample.fR2 = fSum + 8.0f;
-      pTicker->FUN_00c9fb40(sample);
-      pState->mFlagC = 0;
-    } else {
-      float fDZ2 = fZ - pState->mPos10[2];
-      float fDY2 = fY - pState->mPos10[1];
-      float fDX2 = fX - pState->mPos10[0];
-      if (fDZ2 * fDZ2 + fDY2 * fDY2 + fDX2 * fDX2 > 256.0f) {
-        pState->mPos10[0] = DAT_0169fa68;
-        pState->mPos10[1] = DAT_0169fa6c;
-        pState->mPos10[2] = DAT_0169fa70;
-      }
+
+    if (memory->mSearchTime > 2.0f) {
+        cPathBody* const nearest = (cPathBody*)SP::VehicleTree::Idle_Activate(vehicle);
+        if (nearest && nearest != memory->mpTarget) {
+            if (memory->mpTarget == 0
+                || PathLength(PathDifference(nearest->GetPosition(), vehicle->mLocomotion.GetPosition())) < 32.0f)
+                memory->SetTarget(nearest);
+        }
+        memory->mSearchTime = 0.0f;
     }
-    pState->mF8 = 0.0f;
-  }
-  return true;
+
+    if (memory->mpTarget && memory->mMoveTime > 1.0f) {
+        const RwVector3& target = memory->mpTarget->GetPosition();
+        cPathBody& locomotion = vehicle->mLocomotion;
+        float range = memory->mpTarget->GetRadius();
+        range += locomotion.GetRadius();
+        const RwVector3& own = locomotion.GetPosition();
+        const ::cSPVector3 position = target;
+        const float distance = PathLength(PathFromTo(own, position));
+        if (distance - range < 4.0f) {
+            if (!memory->mStopped) {
+                locomotion.Stop();
+                memory->mStopped = true;
+            }
+        } else if (memory->mDestination == *(const RwVector3*)&g_169fa68) {
+            memory->mDestination = target;
+            ((cVehicle_s00ca_8710*)vehicle)->MoveWithFlag((int)&target, 0.0f, range + 4.0f);
+            ((Vehicle_s00c9_fb40*)vehicle)->SetTarget(target, range, range + 8.0f);
+            memory->mStopped = false;
+        } else if (PathSquaredLength(PathFromTo(memory->mDestination, position)) > 256.0f) {
+            memory->mDestination = *(const RwVector3*)&g_169fa68;
+        }
+        memory->mMoveTime = 0.0f;
+    }
+    return true;
 }
 
 // @ 0x00dc7cc0
@@ -9363,7 +9374,6 @@ struct CVehicle_s00cac360; void __fastcall FUN_00cac710(CVehicle_s00cac360*);
 struct Node_s00bc_8ff0;
 struct Cursor;
 bool __cdecl WalkTree(float, double, Node_s00bc_8ff0*, int, Cursor*, int, int, int);  // 0x00bc8ff0
-struct cVehicle_s00ca_8710 { void UpdateCrowdTimers(); };                              // 0x00ca96b0
 
 namespace {
 

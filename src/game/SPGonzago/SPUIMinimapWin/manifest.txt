@@ -54,3 +54,4 @@
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?UpdatePallete@@YAXPAIHIIII@Z  00e0ad10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?UpdateZoomedMiniMapTexture@@YAXPAVcTerrainMapSet@SP@@PAEHHABUcSPVector3@@M_N@Z  00e0c820  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMinimapWin.cpp  ?MoveBack@@YAPAXPBXPAX1@Z  00e0f050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMinimapWin.cpp  ?RebuildBaseWindow@@YAXPAUIWin@@@Z  00e0af90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

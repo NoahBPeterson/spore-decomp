@@ -154,6 +154,7 @@ struct CStub {  // defined in SPGonzago/_at_00bf0000.cpp
     int FUN_00bf0260(int);  // 0x00bf0260
 };
 struct cCivilization {  // defined in SPGonzago/SPCivilization.cpp
+    float FUN_00bf1880(unsigned int key);          // 0x00bf1880
     bool CanUseSuperweapon(int superweapon);  // 0x00bf8a00
     int GetSuperweaponOfTool(unsigned int toolID);  // 0x00bef980
     int FUN_00bf0f40();  // 0x00bf0f40
@@ -1311,16 +1312,13 @@ struct cSimModeOwner {                       // the 0x00cf86d0 receiver
 
 // ---- moved from SPGonzago/_at_00cf0000.obj: these four functions sit between
 // the surrounding functions of this object file in the retail program.
-extern "C" const float DAT_01485720;        // 0x1485720 == 1.0f
 extern const float DAT_01471064;      // 0x1471064
 extern const float kZero;               // 0x1485378
 struct CivRatioT {
-    float GetResourceRatio(u32 key);   // 0x00bf1880 cCivilization method, thiscall ret 4
+    float GetResourceRatio(u32 key) { return ((::cCivilization*)this)->FUN_00bf1880(key); }   // 0x00bf1880
 };
 extern const float g_01470f1c;       // 0x1470f1c == 2.0f
-extern const float kThird;      // 0x13f26dc == 0.33333334f
 extern const float kTwoThird;   // 0x140e87c == 0.6666667f
-extern const float kNegThird;   // 0x140d0cc == -0.33333334f
 const u32 kResMilitary  = 0x0a35d0f5;
 const u32 kResEconomic  = 0x3360727f;
 const u32 kResReligious = 0x6aeb96a1;
@@ -1337,47 +1335,40 @@ void FUN_00cf6df0()
 }
 
 // @ 0x00cf6e70
-// Weighted hue/bias of the player civilization's three resource-capture ratios
-// (military, religious, economic -- see cCivilization::FUN_00bf1880).
-float FUN_00cf6e70()
+// Where the player's civilization lies between the three ways of capturing cities, on a circle that runs
+// from -1 to 1: all economic is 0, all military 2/3, all religious -2/3, and mixtures lie in between.
+float GetPlayerCivResourceHue()
 {
-    float local = 0.0f;
-    void *civ = SP::NounManager()->GetPlayerCivilization();
+    float hue = 0.0f;
+    void* civ = SP::NounManager()->GetPlayerCivilization();
     if (civ != 0) {
         float military = ((CivRatioT*)civ)->GetResourceRatio(kResMilitary);
         float religious = ((CivRatioT*)civ)->GetResourceRatio(kResReligious);
         float economic = ((CivRatioT*)civ)->GetResourceRatio(kResEconomic);
-        if (military > economic && economic < religious) {
-            float fVar7 = ((religious / (religious + military)) * g_01470f1c) * kThird + kTwoThird;
-            if (DAT_01485720 < fVar7) {
-                return (economic / ((economic + religious) + military)) * kThird + (fVar7 - g_01470f1c);
-            }
-            return fVar7 - (economic / ((economic + religious) + military)) * kThird;
-        }
-        if (religious < military && religious < economic) {
-            float fVar7 = ((military / (economic + military)) * g_01470f1c) * kThird;
-            float fVar6b = (religious / ((economic + religious) + military)) * kThird;
-            if (kThird < fVar7) {
-                return fVar6b + fVar7;
-            }
-            return fVar7 - fVar6b;
-        }
-        if (military < religious && military < economic) {
-            float fVar7 = -(((religious / (economic + religious)) * g_01470f1c) * kThird);
-            float fVar6b = (military / ((economic + religious) + military)) * kThird;
-            if (fVar7 < kNegThird) {
-                return fVar7 - fVar6b;
-            }
-            return fVar6b + fVar7;
-        }
-        if (0.0f < military) {
-            return kTwoThird;
-        }
-        if (0.0f < religious) {
-            local = -kTwoThird;
-        }
+        if (military > economic && religious > economic) {
+            float mix = g_01470f1c * (religious / (religious + military)) * (1.0f / 3.0f) + kTwoThird;
+            if (mix > 1.0f)
+                hue = economic / (economic + religious + military) * (1.0f / 3.0f) + (mix - g_01470f1c);
+            else
+                hue = mix - economic / (economic + religious + military) * (1.0f / 3.0f);
+        } else if (military > religious && economic > religious) {
+            float mix = g_01470f1c * (military / (economic + military)) * (1.0f / 3.0f);
+            if (mix > 1.0f / 3.0f)
+                hue = mix + religious / (economic + religious + military) * (1.0f / 3.0f);
+            else
+                hue = mix - religious / (economic + religious + military) * (1.0f / 3.0f);
+        } else if (religious > military && economic > military) {
+            float mix = -(g_01470f1c * (religious / (economic + religious)) * (1.0f / 3.0f));
+            if (mix < -1.0f / 3.0f)
+                hue = mix - military / (economic + religious + military) * (1.0f / 3.0f);
+            else
+                hue = mix + military / (economic + religious + military) * (1.0f / 3.0f);
+        } else if (military > 0.0f)
+            hue = 2.0f / 3.0f;
+        else if (religious > 0.0f)
+            hue = -2.0f / 3.0f;
     }
-    return local;
+    return hue;
 }
 
 template <typename T>

@@ -109,3 +109,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Reset@cGraphEditor_s00b87bb0@@QAEXXZ  00b87bb0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?IndexLookup@TileMapIndex@@QAEPAXPAX@Z  00b85ca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b83870@cPlanetModel_s00b8_32d0@@QAE_NABUcSPVector3@@@Z  00b83870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SnapA@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@D@Z  00b82b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

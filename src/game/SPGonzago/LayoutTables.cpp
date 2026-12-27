@@ -20,14 +20,16 @@ extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
 extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
 extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
-extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
-extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
 
 
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include <new>
+#include "sse_helpers.h"
+#include "EA/AutoRefCount.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
 #include "cSPTransform.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
@@ -206,7 +208,8 @@ struct XClear
 };
 struct XHash
 {
-    void __thiscall HashFind(HIter* out, const u32* key);              // 0xafb0d0
+    // noalias: the key's address does not outlive the lookup (BuildTables reuses the key's stack slot)
+    __declspec(noalias) void __thiscall HashFind(HIter* out, const u32* key);  // 0xafb0d0
     void __thiscall HashInsert(HIter* result, const void* value, u8 unique);
 };
 struct XTreeCopy
@@ -233,9 +236,6 @@ extern "C" extern const float g_1470f1c;            // 0x01470f1c
 extern "C" extern const float g_secPerDay;      // 0x0145c194 (86400.0f)
 extern "C" extern const float g_invDay;         // 0x0145c198 (1.1574074e-05f)
 extern "C" extern const float g_13ec5b4;       // 0x013ec5b4 (1000.0f)
-extern "C" extern const float g_minScale;       // 0x013ebc4c (60.0f)
-extern "C" extern const float g_minScale2;      // 0x0145c19c (60000.0f)
-extern "C" extern const float g_eps_145c190;            // 0x0145c190 (1.5258789e-05f)
 
 
 union LI { struct { u32 lo; int hi; } s; u64 q; };
@@ -246,7 +246,6 @@ typedef u8  (__thiscall* VFlag)(void* self);
 bool __cdecl Lookup(void* table, u32 hash, int t, int key, float* out);
 struct PropEntry { u32 key; int idx; };
 struct SrcEntry { u32 id; LayoutHashTable* tbl; };
-struct VecU32 { u32* begin; u32* end; u32* cap; };
 // ---- items of slice s00af08e0 end
 
 // @ 0x00af0a60
@@ -435,96 +434,91 @@ void* __thiscall LayoutHashTable::GetOrCreate(const u32* key)
 }
 
 
-
+// eastl::vector<uint32_t, sp_vector_allocator>, with the constructor and destructor retail inlines here
+struct ListIds : eastl::VectorBase<u32, eastl::sp_vector_allocator> {
+    ListIds() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~ListIds() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+// The value of a range tree node: the slot it is sorted by, then the time range in milliseconds and the scale.
+struct TimeSpan {
+    int t0;
+    int t1;
+    float v;
+};
+struct TimeRange {
+    int key;
+    TimeSpan span;
+    TimeRange(const int& slot, const TimeSpan& s) : key(slot), span(s) {}
+};
+// eastl::multimap of TimeRange, over the RBTree layout
+struct RangeTree : RBTree {
+    __forceinline void insert(const TimeRange& value)
+    {
+        Node* const anchor = (Node*)&base;
+        Node* parent = anchor;
+        Node* current = root;
+        while (current) {
+            parent = current;
+            if (value.key < current->key)
+                current = current->right;
+            else
+                current = current->left;
+        }
+        int side;
+        if (parent == anchor || value.key < parent->key)
+            side = 0;
+        else
+            side = 1;
+        Node* const node = (Node*)operator new[](0x20, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        ::new (&node->key) TimeRange(value);
+        RBTreeInsert_009216a0(node, parent, anchor, side);
+        ++size;
+    }
+};
 
 // @ 0x00af1020
+// Fills both hash tables from the property lists of two groups: every list gives a tree of time ranges per slot.
 void __thiscall LayoutTableManager::BuildTables()
 {
     if (mbInit)
         return;
     mbInit = 1;
-    void* pm = SP::PropertyManager();
-    SrcEntry src[2] = { { 0xbc20ed3a, &t1 }, { 0xcfc92e4b, &t2 } };
-    PropEntry map[7] = {
-        { 0x44d93bf0, 2 }, { 0x737e2d79, 0 }, { 0x43c23e71, 1 },
-        { 0x45cb28e8, 3 }, { 0xa94d6d17, 4 }, { 0xf5f01a87, 5 },
-        { 0x1e640af0, 6 },
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    const PropEntry properties[7] = {
+        { 0x44d93bf0, 2 }, { 0x737e2d79, 0 }, { 0x43c23e71, 1 }, { 0x45cb28e8, 3 },
+        { 0xa94d6d17, 4 }, { 0xf5f01a87, 5 }, { 0x1e640af0, 6 },
     };
-    void* rec = 0;
-    for (int s = 0; s < 2; s++)
-    {
-        u32 ctx = src[s].id;
-        VecU32 list = { 0, 0, 0 };
-        ((bool (__thiscall*)(void*, u32, void*))(*(void***)pm)[0x48 / 4])(pm, ctx, &list);
-        u32* p = list.begin;
-        while (p != list.end)
-        {
-            u32 id = *p;
-            if (rec)
-            {
-                ((void (__thiscall*)(void*))(*(void***)rec)[1])(rec);
-                rec = 0;
-            }
-            if (((u8 (__thiscall*)(void*, u32, u32, void**))(*(void***)pm)[0x2c / 4])(pm, id, ctx, &rec))
-            {
-                World* w = (World*)src[s].tbl->GetOrCreate(&id);
-                for (u32 e = 0; e < 7; e++)
-                {
-                    int count = 0;
-                    int data = 0;
-                    if (!GetPropertyAsVector3Array_006a0990(rec, map[e].key, &count, &data))
-                        continue;
-                    if (count <= 0)
-                        continue;
-                    int slot = map[e].idx;
-                    int off = 0;
-                    for (int i = 0; i < count; i++, off += 0xc)
-                    {
-                        float* d = (float*)(data + off);
-                        float f0 = (d[0] * g_minScale) * g_minScale2;
-                        int t0 = (int)f0;
-                        if (f0 < (float)t0)
-                            t0--;
-                        float f1 = (d[1] * g_minScale) * g_minScale2;
-                        int t1 = (int)f1;
-                        if (f1 < (float)t1)
-                            t1--;
-                        float v = d[2];
-                        if (v < g_eps_145c190)
-                            v = g_one;
+    const SrcEntry sources[2] = { { 0xbc20ed3a, &t1 }, { 0xcfc92e4b, &t2 } };
 
-                        RBTree* tr = &w->tree;
-                        Node* base = (Node*)&tr->base;
-                        Node* parent = base;
-                        Node* n = tr->root;
-                        int side = 0;
-                        while (n)
-                        {
-                            parent = n;
-                            n = (slot >= n->key) ? n->left : n->right;
-                        }
-                        if (parent != base && slot >= parent->key)
-                            side = 1;
-                        Node* nn = (Node*)operator new[](0x20, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-                        if (&nn->key)
-                        {
-                            nn->key = slot;
-                            nn->t0 = t0;
-                            nn->t1 = t1;
-                            nn->v = *(u32*)&v;
-                        }
-                        RBTreeInsert_009216a0(nn, parent, base, side);
-                        tr->size++;
+    EA::AutoRefCount<SP::cPropertyList> list;
+    Vector3* values = 0;
+    int count = 0;
+    for (int s = 0; s < 2; ++s) {
+        const SrcEntry& source = sources[s];
+        ListIds ids;
+        const u32 group = source.id;
+        manager->GetPropertyListIDs(group, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+        for (u32* it = ids.mpBegin, *end = ids.mpEnd; it != end; ++it) {
+            const u32 id = *it;
+            if (!manager->GetPropertyList(id, group, list.AsPPTypeParam()))
+                continue;
+            RangeTree* const tree = (RangeTree*)source.tbl->GetOrCreate(&id);
+            for (u32 p = 0; p < 7; ++p) {
+                if (GetPropertyAsVector3Array_006a0990(list.get(), properties[p].key, &count, (int*)&values)) {
+                    for (int i = 0; i < count; ++i) {
+                        const Vector3& value = values[i];
+                        TimeSpan span;
+                        span.t0 = SseFloorToInt((value.x * 60.0f) * 60000.0f);
+                        span.t1 = SseFloorToInt((value.y * 60.0f) * 60000.0f);
+                        span.v = value.z;
+                        if (span.v < 1.5258789e-05f)
+                            span.v = 1.0f;
+                        tree->insert(TimeRange(properties[p].idx, span));
                     }
                 }
             }
-            p++;
         }
-        if (list.begin && list.begin[-1])
-            operator delete[](list.begin);
     }
-    if (rec)
-        ((void (__thiscall*)(void*))(*(void***)rec)[1])(rec);
 }
 
 // @ 0x00af13b0

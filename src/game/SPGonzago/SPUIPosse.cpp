@@ -40,6 +40,8 @@ extern "C" char gPosseItemInitScaleSound[];
 #include <intrin.h>
 #include "EA/Variant.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/Point2DT.h"
+#include "EA/Drawing/Vertex2D.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/WindowIterator.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -2424,225 +2426,64 @@ void cSPUIPosse_s00e2_2860::SetScale(int scale)
 }
 
 // moved from match/slices/s00e23340/s00e23340.cpp
-struct il2c_gm0_s00e23340 { void m(unsigned int, unsigned int, unsigned int); };
-typedef void (il2c_gm0_s00e23340::*il2c_gp0_s00e23340)(unsigned int, unsigned int, unsigned int);
-struct il2c_gm1_s00e23340 { void m(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-typedef void (il2c_gm1_s00e23340::*il2c_gp1_s00e23340)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+typedef EA::Point2DT<float> ArcPoint;
+struct ArcDraw2D {      // the EA::UTFWin::Draw2D slots used here; the header cannot declare FillTriGrad yet
+    virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c(); virtual void slot10();
+    virtual void slot14(); virtual void slot18(); virtual void slot1c(); virtual void slot20(); virtual void slot24();
+    virtual void slot28(); virtual void slot2c(); virtual void slot30(); virtual void slot34(); virtual void slot38();
+    virtual void slot3c(); virtual void slot40(); virtual void slot44(); virtual void slot48();
+    virtual void FillTriGrad(const ArcPoint& p0, unsigned int c0, const ArcPoint& p1, unsigned int c1, const ArcPoint& p2, unsigned int c2);  // +0x4c
+    virtual void FillTriList(EA::Drawing::Vertex2D* vertices, unsigned int count, const EA::COM::IUnknown32* image);                          // +0x50
+};
+inline EA::Drawing::Vertex2D::Vertex2D() {}
 
 // @ 0x00e23340
-extern "C" int __cdecl FUN_00e23340(int a4, float a8, float a12, float a16, float a20, int a24, int a28, float a32, float a36, int a40, float a44)
+// Draws the pie slice between two angles as a fan of triangles around the centre, `step` radians at a time: textured when an
+// image is given, otherwise shaded from centerColor to edgeColor.
+extern "C" void __cdecl FUN_00e23340(ArcDraw2D* draw, float centerX, float centerY, float width, float height, unsigned int centerColor, unsigned int edgeColor, float startAngle, float endAngle, const EA::COM::IUnknown32* image, float step)
 {
-    int t24;
-    float t1003;
-    float t1004;
-    float t1006;
-    float t1007;
-    float t1009;
-    float t1010;
-    float t1011;
-    float v_l24;
-    float v_l20;
-    float v_l12;
-    float v_l8;
-    float t1015;
-    int t1016;
-    float t1017;
-    float t1018;
-    float v_l100;
-    float v_l96;
-    int v_l16;
-    int t1019;
-    int v_l108;
-    int t1020;
-    int v_l112;
-    int t1021;
-    float t1023;
-    float t1024;
-    float t1025;
-    float t1026;
-    float t1027;
-    float t1028;
-    float t1029;
-    float t1030;
-    float t1031;
-    float t1032;
-    float t1033;
-    float t1034;
-    float t1035;
-    float t1036;
-    float t1037;
-    float t1038;
-    int v_l64[10];
-    float t1041;
-    float t1042;
-    float t1043;
-    float v_l104;
-    int t1044;
-    int t1045;
-    float v_l92;
-    float t1048;
-    float t1049;
-    float t1050;
-    float t1051;
-    float t1052;
-    float t1053;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    int t1061;
-    int t1063;
-    int t1064;
-    float t1068;
-    int t1069;
-    int t1071;
-    int t1072;
-    int v_l88[2];
-    int t1073;
-    int v_l80[2];
-    float t1074;
-    int t1075;
-    int v_l72[2];
-    float t1076;
-    int t1077;
-    int t1081;
-    int t1082;
-    float t1083;
-    float t1084;
-    int t1085;
-    t24 = (int)((int)(a28));
-    t1003 = (float)((float)0);
-    t1004 = (float)((float)(0.5f));
-    t1006 = (float)((float)(a16));
-    t1007 = (float)((float)(a20));
-    t1009 = (float)((float)(a36));
-    t1010 = (float)((float)(a8));
-    t1011 = (float)((float)(a12));
-    v_l24 = (float)(t1003);
-    v_l20 = (float)(t1003);
-    v_l12 = (float)(t1003);
-    v_l8 = (float)(t1003);
-    t1015 = (float)((float)(a32));
-    t1016 = (int)(t24);
-    t1017 = (float)(t1006 * t1004);
-    t1018 = (float)(t1007 * t1004);
-    v_l100 = (float)(t1017);
-    v_l96 = (float)(t1018);
-    (*(int*)&v_l64[2]) = (int)(t1016);
-    (*(float*)&v_l64[5]) = (float)(t1010);
-    (*(float*)&v_l64[6]) = (float)(t1011);
-    (*(int*)&v_l64[7]) = (int)((int)(a24));
-    (*(float*)&v_l64[8]) = (float)(t1004);
-    (*(float*)&v_l64[9]) = (float)(t1004);
-    v_l16 = (int)(t24);
-    if (t1015 > t1009) {
-        *(float*)&(a36) = (float)(t1015);
-        *(float*)&(a32) = (float)(t1009);
+    float halfWidth = width * 0.5f;
+    float halfHeight = height * 0.5f;
+    EA::Drawing::Vertex2D v[3];         // the previous rim point, the centre, the next rim point; v[0] is completed below
+    v[0].c = edgeColor;
+    v[1].x = centerX;
+    v[1].y = centerY;
+    v[1].c = centerColor;
+    v[1].u = 0.5f;
+    v[1].v = 0.5f;
+    v[2].x = 0.0f;
+    v[2].y = 0.0f;
+    v[2].c = edgeColor;
+    v[2].u = 0.0f;
+    v[2].v = 0.0f;
+    if (startAngle > endAngle) {
+        float t = endAngle;
+        endAngle = startAngle;
+        startAngle = t;
     }
-    t1019 = (int)((int)&v_l108);
-    t1020 = (int)((int)&v_l112);
-    t1021 = (int)((int (__cdecl*)(float, unsigned int, unsigned int))&SPUIComputeCirclePoint)((float)((float)(a32)), (unsigned int)(t1020), (unsigned int)(t1019));
-    t1023 = (float)((*(float*)&v_l112));
-    t1024 = (float)(t1011);
-    t1025 = (float)(t1023);
-    t1026 = (float)(t1025 * t1018);
-    t1027 = (float)(t1024 - t1026);
-    (*(float*)&v_l64[1]) = (float)(t1027);
-    t1028 = (float)((*(float*)&v_l108));
-    t1029 = (float)(t1028);
-    t1030 = (float)(t1029 * t1017);
-    t1031 = (float)(t1030 + t1010);
-    t1032 = (float)((float)(1.0f));
-    t1033 = (float)(t1028 + t1032);
-    t1034 = (float)(t1033 * t1004);
-    (*(float*)&v_l64[3]) = (float)(t1034);
-    t1035 = (float)(t1032);
-    t1036 = (float)(t1035 - t1023);
-    t1037 = (float)(t1036 * t1004);
-    (*(float*)&v_l64[4]) = (float)(t1037);
-    t1038 = (float)((float)(a36));
-    (*(float*)&v_l64[0]) = (float)(t1031);
-    if (t1038 > (float)(a32)) {
-        for (;;) {
-            t1041 = (float)((float)(a44));
-            t1042 = (float)((float)(a36));
-            t1043 = (float)(t1042 - (float)(a32));
-            v_l104 = (float)(t1041);
-            if (t1041 > t1043) {
-                v_l104 = (float)(t1043);
-            }
-            t1044 = (int)((int)&v_l108);
-            t1045 = (int)((int)&v_l112);
-            v_l92 = (float)((v_l104 + (float)(a32)));
-            ((int (__cdecl*)(float, unsigned int, unsigned int))&SPUIComputeCirclePoint)((float)((v_l104 + (float)(a32))), (unsigned int)(t1045), (unsigned int)(t1044));
-            t1048 = (float)((*(float*)&v_l112));
-            t1049 = (float)((float)(a12));
-            t1050 = (float)(t1048 * t1018);
-            t1051 = (float)(t1049 - t1050);
-            t1052 = (float)((*(float*)&v_l108));
-            t1053 = (float)(t1052);
-            t1054 = (float)(t1052 + t1032);
-            t1055 = (float)(t1054 * t1004);
-            v_l12 = (float)(t1055);
-            t1056 = (float)(t1032);
-            t1057 = (float)(t1056 - (*(float*)&v_l112));
-            t1058 = (float)(t1053 * t1017);
-            t1059 = (float)(t1058 + (float)(a8));
-            t1060 = (float)(t1057 * t1004);
-            v_l20 = (float)(t1051);
-            v_l24 = (float)(t1059);
-            v_l8 = (float)(t1060);
-            if ((int)(a40) != (int)0) {
-                t1061 = (int)(*(int*)((char*)((int)(a4))));
-                t1063 = (int)((int)&v_l64);
-                t1064 = (int)((int)(a4));
-                (((il2c_gm0_s00e23340*)(t1064))->*(*(il2c_gp0_s00e23340*)&(*(int*)((char*)(t1061) + 80))))((unsigned int)(t1063), (unsigned int)((int)1), (unsigned int)((int)(a40)));
-            } else {
-                t1068 = (float)((*(float*)&v_l64[5]));
-                t1069 = (int)(*(int*)((char*)((int)(a4))));
-                t1071 = (int)((*(int*)&v_l64[7]));
-                t1072 = (int)((int)&v_l88);
-                t1073 = (int)((int)&v_l80);
-                *(float*)&v_l80[0] = (float)(t1068);
-                t1074 = (float)((*(float*)&v_l64[6]));
-                t1075 = (int)((int)&v_l72);
-                (*(float*)&v_l80[1]) = (float)(t1074);
-                t1076 = (float)((*(float*)&v_l64[1]));
-                t1077 = (int)((int)(a4));
-                *(float*)&v_l88[0] = (float)(t1059);
-                (*(float*)&v_l88[1]) = (float)(t1051);
-                *(float*)&v_l72[0] = (float)(t1031);
-                (*(float*)&v_l72[1]) = (float)(t1076);
-                (((il2c_gm1_s00e23340*)(t1077))->*(*(il2c_gp1_s00e23340*)&(*(int*)((char*)(t1069) + 76))))((unsigned int)(t1075), (unsigned int)(t1016), (unsigned int)(t1073), (unsigned int)(t1071), (unsigned int)(t1072), (unsigned int)(t24));
-            }
-            t1081 = (int)((*(int*)&v_l20));
-            t1082 = (int)((*(int*)&v_l24));
-            t1083 = (float)(v_l92);
-            t1021 = (int)((*(int*)&v_l12));
-            t1084 = (float)((float)(a36));
-            *(int*)&v_l64[1] = (int)(t1081);
-            t24 = (int)(v_l16);
-            *(int*)&v_l64[0] = (int)(t1082);
-            t1085 = (int)((*(int*)&v_l8));
-            t1016 = (int)(t24);
-            (*(int*)&v_l64[2]) = (int)(t1016);
-            *(int*)&v_l64[3] = (int)(t1021);
-            *(int*)&v_l64[4] = (int)(t1085);
-            *(float*)&(a32) = (float)(t1083);
-            if (t1084 <= t1083) {
-                break;
-            }
-            t1031 = (float)((*(float*)&v_l64[0]));
-            t1004 = (float)((float)(0.5f));
-            t1032 = (float)((float)(1.0f));
-            t1017 = (float)(v_l100);
-            t1018 = (float)(v_l96);
-        }
+    float s, c;
+    SPUIComputeCirclePoint(startAngle, &s, &c);
+    v[0].y = centerY - s * halfHeight;
+    v[0].x = centerX + c * halfWidth;
+    v[0].u = (c + 1.0f) * 0.5f;
+    v[0].v = (1.0f - s) * 0.5f;
+    while (endAngle > startAngle) {
+        float delta = step;
+        if (delta > endAngle - startAngle)
+            delta = endAngle - startAngle;
+        float next = startAngle + delta;
+        SPUIComputeCirclePoint(next, &s, &c);
+        v[2].y = centerY - s * halfHeight;
+        v[2].x = centerX + c * halfWidth;
+        v[2].u = (c + 1.0f) * 0.5f;
+        v[2].v = (1.0f - s) * 0.5f;
+        if (image)
+            draw->FillTriList(v, 1, image);
+        else
+            draw->FillTriGrad(ArcPoint(v[0].x, v[0].y), v[0].c, ArcPoint(v[1].x, v[1].y), v[1].c, ArcPoint(v[2].x, v[2].y), v[2].c);
+        v[0] = v[2];
+        startAngle = next;
     }
-    return (int)(t1021);
 }
 
 // @ 0x00e235e0
@@ -3677,8 +3518,8 @@ char cSPUIPosseItemTribeBaby_s00e2_4f10::DoMessage(void* win, MsgIn_s00e2_4f10* 
       float w = bottomRight.mX - topLeft.mX;
       float h = bottomRight.mY - topLeft.mY;
 
-      ((void (__cdecl*)(void*, float, float, float, float, int32_t, int32_t, float, float, void*, float))&FUN_00e23340)(batch, w * 0.5f, h * 0.5f, w, h, -1, -1, kHalfPi,
-                   (1.0f - mControlValue01) * gControlSweepScale + kHalfPi, image, 0.05f);
+      FUN_00e23340((ArcDraw2D*)batch, w * 0.5f, h * 0.5f, w, h, -1, -1, kHalfPi,
+                   (1.0f - mControlValue01) * gControlSweepScale + kHalfPi, (EA::COM::IUnknown32*)image, 0.05f);
 
       ((RenderCtx*)ctx)->End2D();
       ((FnVoid0_s00e2_4f10)VT_s00e2_4f10(image)->slot[1])(image);

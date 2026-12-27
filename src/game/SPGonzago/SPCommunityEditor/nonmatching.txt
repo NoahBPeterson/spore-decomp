@@ -5,7 +5,6 @@
 00d0bbd0 111 equiv FAIL (faults in BuildSurfaceOrientation stub); same transform staging as 00d0ba80. flags /O2 /MD /Gy /TP /arch:SSE
 00d0e170 5037 complete (same call sequence as original); diffs: push_back inlining (orig inlines the 2nd vector only), switch case block order, register allocation
 00d10f90 1382 SP::cCommunityEditor::EndObjectPlacement complete (all branches; same vtable slots, 2 fewer calls only from cl cross-jumping two identical snap-slot sequences); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast. Not exact: zero kept in ebx in the original, spill layout
-00d11730 461 complete EndVehiclePlacement (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): selection + placement-vehicle proxies, viewport projection, surface distance vs 15.0, trail push vs fade/disband/erase, teardown calls; helper calling conventions restored to thiscall (SetManipulatedObject/HideWin/DisbandUnit), size 566 vs 535
 00d11f80 940 complete UpdateBuildingLinkEffects (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): clear ticked flags, palette-category-gated mode-0 pair pass + mode-1 grid pass, then the stop/erase/delete pass; uninitialised anchor slot simplified, size 1909 vs 1367
 00d130d0 3746 SP::cCommunityEditor::HandleMessage: complete (all 25 message paths, 235/235 calls, same vtable slots); flags /O2 /MD /Gy /TP (no /EHsc); register allocation, frame size (0x64 vs 0x44) and cl tail-merging of the PostMessage/hint blocks differ
 00d0c970  0  other: restored from match/slices/s00d0c010/s00d0c010.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

@@ -6064,7 +6064,7 @@ struct Rec_s00e3_c7c0 { char pad[0xc]; int* mpData; };        // record: data bl
 struct Rec7eb820_s00e3_c7c0 { void Resize(int n) { ((SP::cTelemetryItem*)this)->SetDataSize(n); } };   // 0x007eb820
 struct Telemetry_s00e3_c7c0 { Rec_s00e3_c7c0* Make(int type, int flag) { return (Rec_s00e3_c7c0*)((SP::cTelemetry*)this)->AddStat(type, flag); } };   // 0x007ec160
 struct GameClock_s00e3_c7c0 { uint64_t Ticks() { return ((SP::cGameTimeManager*)this)->GetTimeAtStartOfFrame(); } };   // 0x00b316c0
-float FUN_00cf6e70_s00e3_c7c0();                              // 0x00cf6e70
+float GetPlayerCivResourceHue();                              // 0x00cf6e70
 float FUN_00cf7090_s00e3_c7c0();                              // 0x00cf7090
 uint64_t __stdcall FUN_011e0970_s00e3_c7c0(uint32_t lo, uint32_t hi, uint32_t d, uint32_t pad);  // 0x011e0970
 extern const float kNegThird;   // 0x0140d0cc lower threshold
@@ -6078,7 +6078,7 @@ Rec_s00e3_c7c0* FUN_00e3c7c0(uint32_t id, Vector3* p1, Vector3* p2, Vector3* p3,
         return 0;
     Telemetry_s00e3_c7c0* tel = (Telemetry_s00e3_c7c0*)OnlineSystem();
     if (tel && SP::Adjectives()) {
-        float t = FUN_00cf6e70_s00e3_c7c0();
+        float t = GetPlayerCivResourceHue();
         float u = FUN_00cf7090_s00e3_c7c0();
 
         if (id == 0x3b38f92a) {

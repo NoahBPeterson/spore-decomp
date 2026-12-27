@@ -257,14 +257,10 @@ struct cPaletteGrid2 {
 };
 extern "C" void*  __cdecl Renderer_0067dd50() throw(...);
 extern "C" float* __cdecl SPUIHelpers_GetBoundingScreenRect_00808d20(float* out, IWin* win, char flag) throw(...);
-static float FUN_00e0af90_clamp(float v)
-{
-    if (v < -1.0f)
-        v = -1.0f;
-    if (v > 1.0f)
-        v = 1.0f;
-    return v;
-}
+struct cScreenSize { int mWidth, mHeight; int mRest[6]; };     // what the renderer's slot 0x1c points to
+static __forceinline float ClampToUnit(float v) { return SseClamp(v, -1.0f, 1.0f); }
+static inline const float& MaxOf(const float& a, const float& b) { return b > a ? b : a; }
+static inline const float& MinOf(const float& a, const float& b) { return a > b ? b : a; }
 // ---- items of slice s00e0a4c0 end
 
 // ---- items of slice s00e0b350 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2265,42 +2261,26 @@ __declspec(noinline) void UpdatePallete(unsigned int * buf, int count, unsigned 
 }
 
 // @ 0x00e0af90
+// Hands a layer its window's screen rectangle in clip space (-1..1, y up): the low and high corner and one over the size.
 __declspec(noinline) void __cdecl RebuildBaseWindow(IWin* win) throw(...)
 {
-    float* src = (float*)((IWin*)Renderer_0067dd50())->v1C();
-    float m[8];
-    float* d = m;
-    int n = 8;
-    do {
-        *d++ = *src++;
-    } while (--n);
-
+    const cScreenSize screen = *(const cScreenSize*)((IWin*)Renderer_0067dd50())->v1C();
     float rect[4];
     SPUIHelpers_GetBoundingScreenRect_00808d20(rect, win, 0);
 
-    float x0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[3] - 0.5f) * 2.0f);
-    float y0 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[1] - 0.5f) * 2.0f);
-    float x1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[3]) * rect[2] - 0.5f) * 2.0f);
-    float y1 = FUN_00e0af90_clamp(((1.0f / (float)(int)m[1]) * rect[3] - 0.5f) * 2.0f);
+    float left = ClampToUnit((1.0f / (float)screen.mWidth * rect[0] - 0.5f) * 2.0f);
+    float top = -ClampToUnit((1.0f / (float)screen.mHeight * rect[1] - 0.5f) * 2.0f);
+    float right = ClampToUnit((1.0f / (float)screen.mWidth * rect[2] - 0.5f) * 2.0f);
+    float bottom = -ClampToUnit((1.0f / (float)screen.mHeight * rect[3] - 0.5f) * 2.0f);
 
-    float ny0 = -y0;
-    float ny1 = -y1;
-
-    IWin* parent = win->v4C();
-    cHelper* h = 0;
-    if (parent != 0)
-        h = (cHelper*)parent->v0C(0x5234b49);
-
-    const float& xmin = (x0 > x1) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmin, 0);
-    const float& ymin = (ny0 > ny1) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymin, 1);
-    const float& xmax = (x1 > x0) ? x1 : x0;
-    ((LayerWinProc*)h)->SetFloat(xmax, 2);
-    const float& ymax = (ny1 > ny0) ? ny1 : ny0;
-    ((LayerWinProc*)h)->SetFloat(ymax, 3);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(x1 - x0)), 4);
-    ((LayerWinProc*)h)->SetFloat((float)fabs(1.0 / (double)(ny1 - ny0)), 5);
+    IWin* child = win->v4C();
+    LayerWinProc* layer = child ? (LayerWinProc*)child->v0C(0x5234b49) : 0;
+    layer->SetFloat(MinOf(left, right), 0);
+    layer->SetFloat(MinOf(top, bottom), 1);
+    layer->SetFloat(MaxOf(left, right), 2);
+    layer->SetFloat(MaxOf(top, bottom), 3);
+    layer->SetFloat(fabsf(1.0f / (right - left)), 4);
+    layer->SetFloat(fabsf(1.0f / (bottom - top)), 5);
 }
 
 // @ 0x00e0b230

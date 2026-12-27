@@ -6140,60 +6140,83 @@ Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s0
     return out;
 }
 
+extern "C" const float kRotateStepAngle;    // 0x013ec478
+// Sets the start of a ray from the planet's centre. The position comes by value: retail copies it first.
+static inline void SetRayPosition(SurfaceRay& ray, cSPVector3 position)
+{
+    ray.mPos.x = position.x;
+    ray.mPos.y = position.y;
+    ray.mPos.z = position.z;
+    ray.mPos.w = 0.0f;
+}
+static inline void SetSurfaceRay(SurfaceRay& ray, cSPVector3 position, float length, float maxT)
+{
+    SetRayPosition(ray, position);
+    ray.mLength = length;
+    ray.mMaxT = maxT;
+}
+static inline float PositionLengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+static inline const float& HigherOf(const float& a, const float& b) { return a > b ? a : b; }
+static inline cSPVector3 ScaledToRadius(const cSPVector3& v, float lengthSquared, float radius)
+{
+    const float inverse = 1.0f / sqrtf(lengthSquared + 1.0e-8f);
+    const cSPVector3 unit(v.x * inverse, v.y * inverse, v.z * inverse);
+    return cSPVector3(unit.x * radius, unit.y * radius, unit.z * radius);
+}
+
+// Snaps a position to the highest of the terrain, an object that a ray from the planet's centre hits, and the water.
 // @ 0x00b82b40
 Vec3_s00b82470* cPlanetModel_s00b82470::SnapA(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        ToSurface(out, in);
+    const cSPVector3& position = *(const cSPVector3*)in;
+    const SP::cPlanetModel* const model = (const SP::cPlanetModel*)this;
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
+        cSPVector3 surface;
+        ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition(&surface, &position);
+        // The length is worked out twice; cl merges the two sums but keeps both variables.
+        const float surfaceSquared = PositionLengthSquared(surface);
+        const float surfaceRadius = sqrtf(surfaceSquared);
+        const float lengthSquared = PositionLengthSquared(surface);
+
+        SurfaceRay ray;
+        if (flag != 0) {
+            SetSurfaceRay(ray, position, kRotateStepAngle, surfaceRadius - sqrtf(PositionLengthSquared(position)));
+        } else {
+            SetRayPosition(ray, surface);
+            ray.mLength = ((cPlanetModel_s00c1_7de0*)this)->GetLookAtRange() - surfaceRadius;
+            ray.mMaxT = 0.0f;
+        }
+
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10((const RadialRay*)&ray, DAT_0167ecd0, 0, true, 6, &hit);
+
+        float topSquared;
+        if (hit.status != 0)
+            topSquared = HigherOf(PositionLengthSquared((const cSPVector3&)hit.pos), surfaceSquared);
+        else
+            topSquared = surfaceSquared;
+
+        const float water = model->GetWaterHeight();
+        if (water * water >= topSquared) {
+            const cSPVector3 snapped = ScaledToRadius(surface, lengthSquared, model->GetWaterHeight());
+            out->x = snapped.x;
+            out->y = snapped.y;
+            out->z = snapped.z;
+            return out;
+        }
+        const cSPVector3 snapped = ScaledToRadius(surface, lengthSquared, sqrtf(topSquared));
+        out->x = snapped.x;
+        out->y = snapped.y;
+        out->z = snapped.z;
         return out;
     }
-    Vec3_s00b82470 local;
-    DirectionToSurfacePosition(&local, in);
-    float len2 = (local.z * local.z + local.y * local.y) + local.x * local.x;
-    float len = (float)sqrt((double)len2);
-    float origLen2 = len2;
-    Vec3_s00b82470 p;
-    float h0, h1;
-    if (flag == 0) {
-        p = local;
-        h0 = GetRadiusX2() - len;
-        h1 = 0.0f;
-    } else {
-        p = *in;
-        h0 = kPoolStep_s00b82470;
-        h1 = len - (float)sqrt((double)(p.x * p.x + (in->y * in->y + in->z * in->z)));
-    }
-    RadialRay_s00b82470 ray;
-    ray.pos = p;
-    ray.pad0 = 0.0f;
-    ray.h0 = h0;
-    ray.h1 = h1;
-    RayHitResult_s00b82470 hit;
-    FUN_00b65b10_s00b82470(&ray, (hkWorld_s00b82470*)gWorld_s00b82470, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        float hlen2 = (hit.pos.y * hit.pos.y + hit.pos.z * hit.pos.z) + hit.pos.x * hit.pos.x;
-        if (hlen2 > len2)
-            len2 = hlen2;
-    }
-    float water;
-    if (mpISphere == 0) {
-        water = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    if (water * water < len2) {
-        len2 = (float)sqrt((double)len2);
-    } else if (mpISphere == 0) {
-        len2 = 0.0f;
-    } else {
-        cTerrainMapSet_s00b82470* m = mpISphere->GetMapSet();
-        len2 = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-    }
-    float inv = 1.0f / (float)sqrt((double)(origLen2 + g_13ec4b8));
-    out->x = (inv * local.x) * len2;
-    out->y = (inv * local.y) * len2;
-    out->z = (inv * local.z) * len2;
+    // DirectionToSurfaceOrWaterPosition returns its vector through a hidden first argument: pass `out` as that argument.
+    typedef void (SP::cPlanetModel::*IntoBuffer)(Vec3_s00b82470* out, const Vec3_s00b82470* direction);
+    (((SP::cPlanetModel*)this)->*reinterpret_cast<IntoBuffer>(&SP::cPlanetModel::DirectionToSurfaceOrWaterPosition))(out, in);
     return out;
 }
 
