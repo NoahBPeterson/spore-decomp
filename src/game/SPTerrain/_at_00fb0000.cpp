@@ -10,15 +10,11 @@
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // Functions whose source lives in other slices (kept as markers until moved):
-// @ 0x00fb06b0
 // @ 0x00fb0730
 // @ 0x00fb1c10
 // @ 0x00fb2400
 // @ 0x00fb2550
-// @ 0x00fb2a40
 // @ 0x00fb3040
-// @ 0x00fb3320
-// @ 0x00fb3880
 // @ 0x00fb4a50
 // @ 0x00fb4e10
 // @ 0x00fb50d0
@@ -32,6 +28,46 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 extern int DAT_016d664c;                           // 0x016d664c
 
 __declspec(noinline) double __fastcall FUN_00fb9aa0(int self);   // 0x00fb9aa0
+
+namespace SP {
+struct Rec30;                      // 0x30-byte record
+// @ 0x00fb2a40  copy [first, last) into dst, return the new end
+Rec30* CopyRange30(Rec30* first, Rec30* last, Rec30* dst)
+{
+    int& a4 = *(int*)&first;
+    int a8 = (int)last;
+    int& a12 = *(int*)&dst;
+    int t1005;
+    int t1006;
+    int t1008;
+    if (a4 != (int)(a8)) {
+        t1005 = (int)(a12 + (int)20);
+        t1006 = (int)(a4 + (int)20);
+        do {
+            if (a12 != (int)0) {
+                *(float*)((char*)(a12)) = (float)(*(float*)((char*)(a4)));
+                *(float*)((char*)(t1005) - 16) = (float)(*(float*)((char*)(t1006) - 16));
+                *(float*)((char*)(t1005) - 12) = (float)(*(float*)((char*)(t1006) - 12));
+                *(float*)((char*)(t1005) - 8) = (float)(*(float*)((char*)(t1006) - 8));
+                *(float*)((char*)(t1005) - 4) = (float)(*(float*)((char*)(t1006) - 4));
+                *(float*)((char*)(t1005)) = (float)(*(float*)((char*)(t1006)));
+                *(float*)((char*)(t1005) + 4) = (float)(*(float*)((char*)(t1006) + 4));
+                *(float*)((char*)(t1005) + 8) = (float)(*(float*)((char*)(t1006) + 8));
+                *(float*)((char*)(t1005) + 12) = (float)(*(float*)((char*)(t1006) + 12));
+                t1008 = (int)(*(int*)((char*)(t1006) + 16));
+                *(int*)((char*)(t1005) + 16) = (int)(t1008);
+                *(float*)((char*)(t1005) + 20) = (float)(*(float*)((char*)(t1006) + 20));
+                *(float*)((char*)(t1005) + 24) = (float)(*(float*)((char*)(t1006) + 24));
+            }
+            a4 = (int)(a4 + (int)48);
+            t1006 = (int)(t1006 + (int)48);
+            a12 = (int)(a12 + (int)48);
+            t1005 = (int)(t1005 + (int)48);
+        } while (a4 != (int)(a8));
+    }
+    return (Rec30*)a12;
+}
+}
 
 // ---- migrated from match/slices/s00fb0100/s00fb0100.cpp ----
 namespace s00fb0100 {
@@ -382,6 +418,9 @@ Rec30& Rec30::operator=(const Rec30& o)
 } // namespace s00fb1c10
 
 // ---- migrated from match/slices/s00fb2ac0/s00fb2ac0.cpp ----
+extern "C" void* __cdecl UninitCopy8Destruct(void* first, void* last, void* dest) throw(...);   // 0x004763a0
+extern "C" char DATA_013f09b4[];
+extern "C" char DATA_013ebb38[];
 namespace s00fb2ac0 {
 // ---------------------------------------------------------------------------
 // helpers / declarations
@@ -441,11 +480,11 @@ struct Vec40 {
 
 // 8-byte element vector with allocator
 struct Vec8 {
-    E8*   begin;
-    E8*   end;
-    E8*   cap;
-    void* buf;
-    int   line;
+    E8*         begin;
+    E8*         end;
+    E8*         cap;
+    const char* mAllocName;
+    E8*         mFixed;
     void  insert(E8* position, const E8* value);
 };
 
@@ -557,6 +596,53 @@ E200* __cdecl CopyB200(E200* first, E200* last, E200* result, E200* dummy)
         } while (first != last);
     }
     return result;
+}
+
+// @ 0x00fb3320
+void Vec8::insert(E8* position, const E8* value)
+{
+    E8* finish = end;
+    if (finish != cap) {
+        const E8* val = value;
+        if (val >= position && val < finish)
+            ++val;
+        if (finish != 0) {
+            float* src = (float*)(finish - 1);
+            finish->x = src[0];
+            finish->y = src[1];
+        }
+        int* dst = (int*)end;
+        int* from = dst - 2;
+        if (from != (int*)position) {
+            do {
+                from -= 2;
+                int a = from[0];
+                dst -= 2;
+                dst[0] = a;
+                int b = from[1];
+                dst[1] = b;
+            } while (from != (int*)position);
+        }
+        ((int*)position)[0] = ((const int*)val)[0];
+        ((int*)position)[1] = ((const int*)val)[1];
+        ++end;
+        return;
+    }
+
+    int count = (int)(finish - begin);
+    int newCount = (unsigned)count > 0 ? count * 2 : 1;
+    E8* newBegin = newCount ? (E8*)operator new[](newCount * sizeof(E8), DATA_013f09b4, 0, 0, DATA_013ebb38, 209) : 0;
+    E8* mid = (E8*)::UninitCopy8Destruct(begin, position, newBegin);
+    if (mid != 0) {
+        mid->x = value->x;
+        mid->y = value->y;
+    }
+    E8* newEnd = (E8*)::UninitCopy8Destruct(position, end, mid + 1);
+    if (begin != 0 && begin != mFixed)
+        operator delete[](begin);
+    begin = newBegin;
+    end = newEnd;
+    cap = newBegin + newCount;
 }
 
 // ---------------------------------------------------------------------------
@@ -801,6 +887,98 @@ void Vec48::reserve(unsigned n)
     end = nb + used;
     cap = nb + n;
     (void)ne;
+}
+
+// @ 0x00fb3880
+void Vec48::insert(E48* position, const E48* value)
+{
+    int pa8;
+    int t1002;
+    int t1003;
+    int t1014;
+    int t1015;
+    int t1017;
+    int t1018;
+    int t1023;
+    int t1033;
+    int t1040;
+    int t1069;
+    int t17;
+    int t1042;
+    int t1044;
+    int t1047;
+    int t1049;
+    int t1050;
+    int t1053;
+    int t1055;
+    int t1059;
+    int t1060;
+    int t1061;
+    int t1064;
+    int t36;
+    int t1070;
+    int t1072;
+    t1002 = (int)this;
+    t1003 = (int)(*(int*)((char*)(t1002) + 4));
+    if (t1003 != (int)*(int*)((char*)(t1002) + 8)) {
+        pa8 = (int)value;
+        if ((unsigned int)(pa8) >= (unsigned int)((int)position)) {
+            if ((unsigned int)(pa8) < (unsigned int)(t1003)) {
+                pa8 = (int)(pa8 + (int)48);
+            }
+        }
+        if (t1003 != (int)0) {
+            *(s00fb1c10::SP::Rec30*)t1003 = *(const s00fb1c10::SP::Rec30*)(t1003 - 48);
+        }
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (int)(t1014 + (int)(-48));
+        if (t1015 != (int)position) {
+            do {
+                t1015 = (int)(t1015 - (int)48);
+                t1014 = (int)(t1014 - (int)48);
+                t1017 = (int)(t1015);
+                t1018 = (int)(t1014);
+                memcpy((void*)(t1018), (const void*)(t1017), (unsigned int)((int)48));
+            } while (t1015 != (int)position);
+        }
+        t1023 = (int)((int)position);
+        memcpy((void*)(t1023), (const void*)(pa8), (unsigned int)((int)48));
+        *(int*)((char*)(t1002) + 4) += (int)48;
+        return;
+    }
+    t1033 = (int)(t1003 - (int)*(int*)((char*)(t1002)));
+    t1040 = (int)(t1033 / (int)48);
+    if (t1040 != (int)0) {
+        t1069 = (int)(t1040 + t1040);
+    } else {
+        t1069 = (int)((int)1);
+    }
+    if (t1069 != (int)0) {
+        t17 = (int)(t1069 * (int)2);
+        t1042 = (int)(t1069 + t17);
+        t1044 = (int)operator new[]((int)(t1042) * 16, "Simulator", 0, 0, kEastlAllocFile, 209);
+        t1047 = (int)(t1044);
+    } else {
+        t1047 = (int)((int)0);
+    }
+    t1049 = (int)(*(int*)((char*)(t1002)));
+    t1050 = (int)CopyE48((E48*)t1049, position, (E48*)t1047);
+    t1053 = (int)(t1050);
+    if (t1053 != (int)0) {
+        t1055 = (int)(t1053);
+        *(s00fb1c10::SP::Rec30*)t1055 = *(const s00fb1c10::SP::Rec30*)value;
+    }
+    t1059 = (int)(*(int*)((char*)(t1002) + 4));
+    t1060 = (int)(t1053 + (int)48);
+    t1061 = (int)CopyE48(position, (E48*)t1059, (E48*)t1060);
+    t1064 = (int)(t1061);
+    { int old = *(int*)t1002; if (old != 0 && *(int*)(old - 4) != 0) operator delete[]((void*)old); }
+    t36 = (int)(t1069 * (int)2);
+    t1070 = (int)(t1069 + t36);
+    *(int*)((char*)(t1002)) = (int)(t1047);
+    t1072 = (int)(((int)(t1070) * 16) + t1047);
+    *(int*)((char*)(t1002) + 4) = (int)(t1064);
+    *(int*)((char*)(t1002) + 8) = (int)(t1072);
 }
 
 } // namespace s00fb2ac0
@@ -1638,6 +1816,44 @@ void cTerrainSphereQuad_s00fb6630::AddRibbonGeometryToChildren(const PolyVector&
         if (local.mpBegin && *(int*)((char*)local.mpBegin - 4) != 0)
             operator delete[](local.mpBegin);
     }
+}
+
+// ===========================================================================
+struct VertsErase_s00fb75b0 {
+    __forceinline void Clear() {
+        int end = *(int*)((char*)this + 4);
+        int begin = *(int*)(char*)this;
+        ((::BoneVector*)this)->erase((::Bone*)begin, (::Bone*)end);
+    }
+};
+struct Distribute_s00fb75b0 {       // run on the quad's ribbon polygons
+    __forceinline void Run(int quad) {
+        ((cTerrainSphereQuad_s00fb6630*)quad)->BuildRibbonVerts(*(const PolyVector*)this);
+        int child = quad + 8;
+        if (*(int*)child != 0) {
+            int begin = *(int*)(char*)this;
+            if (begin != *(int*)((char*)this + 4)) {
+                int count = 4;
+                do {
+                    int c = *(int*)child;
+                    int childPolys = c + 396;
+                    SetPolysInRect(*(const PolyVector*)this, *(float*)((char*)c + 32), *(float*)((char*)c + 36),
+                                   *(float*)((char*)c + 40), *(float*)((char*)c + 44), *(PolyVector*)childPolys);
+                    ((cTerrainSphereQuad_s00fb6630*)*(int*)child)->SetRibbonGeometryOnChildren();
+                    child = child + 4;
+                    count = count - 1;
+                } while (count != 0);
+            }
+        }
+    }
+};
+
+// @ 0x00fb75b0
+void cTerrainSphereQuad_s00fb6630::SetRibbonGeometryOnChildren()
+{
+    int self = (int)this;
+    ((VertsErase_s00fb75b0*)(self + 416))->Clear();
+    ((Distribute_s00fb75b0*)(self + 396))->Run(self);
 }
 
 } // namespace s00fb6630
@@ -2633,4 +2849,44 @@ void __fastcall FUN_00fb9fc0(TerrainResources* self)
 int DAT_016d664c;   // 0x016d664c
 namespace s00fb6630 {
 void* g_pIndexBuffer;   // 0x016c9e34
+}
+
+namespace s00fb2ac0 {
+// @ 0x00fb06b0
+InsertElem28* InsertUninitMove(InsertElem28* first, InsertElem28* last, InsertElem28* dest)
+{
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&dest;
+    int t1006;
+    int t1007;
+    unsigned char t1008;
+    int t1009;
+    if (a4 != (int)(a8)) {
+        t1006 = (int)(a12 + (int)20);
+        t1007 = (int)(a4 + (int)20);
+        do {
+            if (a12 != (int)0) {
+                *(float*)((char*)(a12)) = (float)(*(float*)((char*)(a4)));
+                *(float*)((char*)(t1006) - 16) = (float)(*(float*)((char*)(t1007) - 16));
+                *(float*)((char*)(t1006) - 12) = (float)(*(float*)((char*)(t1007) - 12));
+                *(float*)((char*)(t1006) - 8) = (float)(*(float*)((char*)(t1007) - 8));
+                *(float*)((char*)(t1006) - 4) = (float)(*(float*)((char*)(t1007) - 4));
+                *(float*)((char*)(t1006)) = (float)(*(float*)((char*)(t1007)));
+                *(float*)((char*)(t1006) + 4) = (float)(*(float*)((char*)(t1007) + 4));
+                *(float*)((char*)(t1006) + 8) = (float)(*(float*)((char*)(t1007) + 8));
+                *(float*)((char*)(t1006) + 12) = (float)(*(float*)((char*)(t1007) + 12));
+                t1008 = (unsigned char)(*(unsigned char*)((char*)(t1007) + 16));
+                *(unsigned char*)((char*)(t1006) + 16) = (unsigned char)(t1008);
+            }
+            a4 = (int)(a4 + (int)40);
+            t1007 = (int)(t1007 + (int)40);
+            a12 = (int)(a12 + (int)40);
+            t1006 = (int)(t1006 + (int)40);
+        } while (a4 != (int)(a8));
+        t1009 = (int)(a12);
+        return (InsertElem28*)t1009;
+    }
+    return (InsertElem28*)a12;
+}
 }

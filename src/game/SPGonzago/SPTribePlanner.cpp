@@ -492,6 +492,8 @@ struct cTribePlanData_s00ce_1390 {
     int mState;                                     // +0x04
     char mPad1[0x14];
     WorkerList_s00ce_1390 mWorkers;                            // +0x1c
+    char mPad24[0x30];
+    void* mpConfig;                                 // +0x54
 };
 struct cTribePlanner_s00ce_1390 {
     char mPad0[0x10];
@@ -1097,7 +1099,7 @@ public:
 class cTribe;
 class cTribePlanner_s00ce_4e10 : public cGonzagoSimulator_s00ce_4e10, public ITracerBase {
 public:
-    cTribePlanner_s00ce_4e10() throw();                        // 0x00ce55a0
+    cTribePlanner_s00ce_4e10* Construct();                     // 0x00ce55a0, the constructor
     ~cTribePlanner_s00ce_4e10();                               // 0x00ce4ed0
 
     cBehaviorTreeData_s00ce_4e10*  mpBehaviorTreeData;         // +0x10
@@ -1897,36 +1899,63 @@ bool PLANNER_STEALING_FOOD_Activate(cTribePlannerContext* ctx, int, int, int, in
     return false;
 }
 
+struct il2c_vc0_s00ce1810 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00ce1810 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00ce1810 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+extern "C" unsigned char g_01581374[];
+struct C_00bca2c0_s00ce1810 { int FUN_00bca2c0(); };
 // @ 0x00ce1810
 bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, StealState* st, WorkerFilter*, float dt)
 {
-    cTribe* ourTribe = ctx->mpTribe;
-    cAgentOrder* order = ctx->mpTribePlanner->mpOrderManager->FirstPending();
-    if (order) {
-        cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(st->mOrderType, st->mOrderId);
-        if (plan) {
-            void* tgt = order->mpTarget;
-            if (tgt) {
-                cTribe* target = (cTribe*)((IInterface*)tgt)->AsInterface(0x4f396a66);
-                if (target) {
-                    if (g_bool_01581374) {
-                        float score = ((RelBook*)SP::RelationshipManager())->GetRel(
-                            ourTribe->AsGetId()->GetId(), target->AsGetId()->GetId(), 1);
-                        if (((cRelationshipManager*)SP::RelationshipManager())->Classify(score) >= 2) return false;
+    int t1040;
+    int t1047;
+    bool t1069;
+    int t1006 = *(int*)(char*)ctx;
+    int t1008 = (int)((C_00bca2c0_s00ce1810*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)ctx + 4)))) + 16)))))->FUN_00bca2c0();
+    if (t1008 != 0) {
+        int t1016 = (int)((int (__thiscall*)(void*, unsigned int, unsigned int))::GetPlanData)((void*)*(int*)((char*)ctx + 4), (unsigned int)(((int)(*(int*)(char*)st))), (unsigned int)(((int)(*(int*)((char*)st + 4)))));
+        if (t1016 != 0) {
+            int t1019 = *(int*)((char*)t1008 + 40);
+            if (t1019 != 0) {
+                int t1022 = (int)((il2c_vc0_s00ce1810*)t1019)->s3(1329162854);
+                if (t1022 != 0) {
+                    if ((unsigned char)(*(unsigned char*)g_01581374) != 0) {
+                        float t18 = (float)((RelBook*)SP::RelationshipManager())->GetRel(((il2c_vc2_s00ce1810*)t1006)->s19(), ((il2c_vc1_s00ce1810*)t1022)->s19(), 1);
+                        if (((int)((cRelationshipManager*)(((int)SP::RelationshipManager())))->Classify((float)t18)) >= 2) {
+                            t1069 = false;
+                            return t1069;
+                        }
                     }
                 }
             }
         }
     }
-    float t = st->mTimer - dt;
-    if (t > g_zero) {
-        st->mTimer = t;
+    float t1052 = ((float)(*(float*)((char*)st + 8))) - (float)dt;
+    *(float*)((char*)st + 8) = (float)t1052;
+    if (t1052 > (float)(0.0f)) {
         return true;
     }
-    st->mTimer = t;
-    st->mTimer = g_1470f1c;
-    if (!order) return false;
-    return HasPendingOrder((cTribePlanData_s00ce_1390*)0, 8);
+    *(float*)((char*)st + 8) = (float)(((float)((float)(2.0f))));
+    if (t1008 != 0) {
+        return (bool)((unsigned char)(bool)HasPendingOrder((cTribePlanData_s00ce_1390*)0, 8));
+    }
+    t1069 = false;
+    return t1069;
 }
 
 static inline bool PassWorker(WorkerIter& it, cCreature* w)
@@ -2756,29 +2785,36 @@ uint32_t FindFirstEligiblePlanStep(cTribePlannerContext_s00ce_2330* pContext, ui
     return 0xffffffffu;
 }
 
+struct C_00bca2c0_s00ce3020 { int FUN_00bca2c0(); };
+struct C_00e25bd0_s00ce3020 { void FUN_00e25bd0(unsigned int, unsigned int); };
 // @ 0x00ce3020
 void DeactivatePlan(cTribePlannerContext_s00ce_2330* pContext, uint32_t uPlanType, uint32_t uIndex, char bRelease)
 {
-    cTribePlanner_s00ce_2330* pPlanner = pContext->mpTribePlanner;
-    cTribePlanData_s00ce_2330* pEntry = pPlanner->GetPlanData(uPlanType, uIndex);
-    if (pEntry != 0) {
-        if (bRelease != 0)
-            pEntry->ReleaseWorkers();
-        if (pEntry->mState == 4 && uIndex < 0xc) {
-            if (pEntry->mpConfiguration == 0)
-                pEntry->mpConfiguration = SP::GetTribePlanConfiguration(pEntry->mID);
-            pPlanner->mTimeBetweenPlanExecutionByType.mpBegin[uIndex] =
-                pEntry->mpConfiguration->mTimeBetweenExecution;
+    int t1010 = ((int)((int (__thiscall*)(void*, unsigned int, unsigned int))::GetPlanData)((void*)*(int*)((char*)pContext + 4), uPlanType, uIndex));
+    if (t1010 != 0) {
+        if (bRelease != 0) {
+            FUN_00ce0f70((cTribePlanData_s00ce_1390 *)t1010);
         }
-        pEntry->mWorkers.erase(pEntry->mWorkers.mpBegin, pEntry->mWorkers.mpEnd);
-        pEntry->mFoodAccumulated = 0.0f;
-        pEntry->mFoodRequired = 0;
-        pEntry->mState = 0;
+        if (*(int*)((char*)t1010 + 4) == 4) {
+            if ((unsigned int)uPlanType < 12) {
+                if (*(int*)((char*)t1010 + 84) == 0) {
+                    *(int*)((char*)t1010 + 84) = (int)SP::GetTribePlanConfiguration((unsigned int)(((int)(*(int*)t1010))));
+                }
+                *(float*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 44)))) + (int)uPlanType*4) = (float)(*(float*)((char*)(((int)(*(volatile int*)((char*)t1010 + 84)))) + 8));
+            }
+        }
+        ((C_00e25bd0_s00ce3020*)(((int)(t1010 + 28))))->FUN_00e25bd0((unsigned int)(((int)(*(int*)((char*)t1010 + 28)))), (unsigned int)(((int)(*(int*)((char*)t1010 + 32)))));
+        *(float*)((char*)t1010 + 20) = (float)(((float)((float)0)));
+        *(int*)((char*)t1010 + 16) = 0;
+        *(int*)((char*)t1010 + 4) = 0;
     }
-
-    cAgentOrder_s00ce_2330* pOrder = pPlanner->mpBehaviorTreeData->FirstPending();
-    if (pOrder != 0 && pOrder->mType == (int)uPlanType)
-        pPlanner->mpBehaviorTreeData->PopFront();
+    int t1032 = (int)((C_00bca2c0_s00ce3020*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 16)))))->FUN_00bca2c0();
+    if (t1032 != 0) {
+        if (*(int*)t1032 == (int)uPlanType) {
+            ((cAgentOrderManager*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 16)))))->PopFront();
+            return;
+        }
+    }
 }
 
 // @ 0x00ce30d0
@@ -2875,30 +2911,43 @@ float FUN_00ce3250(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
     return 0.0f;
 }
 
+struct il2c_vc0_s00ce3300 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
 // @ 0x00ce3300
 float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-    SP::cTribe* pTribe = pContext->mpTribe;
-    if (pContext->mpTarget != 0) {
-        void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
-        if (pTarget != 0) {
-            if (((SP::EngSub34*)&((cPlannerTargetView*)pTarget)->mValue)->GetTotalAmount() > 0.0f) {
-                if ((FUN_00c8e850((Tribe*)pTarget) && FUN_00c8e850((Tribe*)pTribe))
-                    || (FUN_00c8e870((Tribe*)pTarget) && FUN_00c8e870((Tribe*)pTribe))) {
-                    uint32_t uStep = FindFirstEligiblePlanStep(pContext, 10, 0);
-                    if (uStep != 0xffffffffu) {
-                        if (pStimuli != 0)
-                            ((behavior_stimuli*)pStimuli)->GetAny();
-                        pStimuli->mStimuli[0].mpPointers[4] = (void*)uStep;
-                        pStimuli->mStimuli[0].mpPointers[3] = (void*)10;
-                        *pOut = 1;
-                        return 1.0f;
+    int t1020, t1021;
+    int t1004 = *(int*)((char*)pContext + 32);
+    int t1005 = *(int*)(char*)pContext;
+    if (t1004 != 0) {
+        int t1008 = (int)((il2c_vc0_s00ce3300*)t1004)->s3(1329162854);
+        if (t1008 != 0) {
+            if (((double)((::SP::EngSub34*)(t1008 + 524))->GetTotalAmount()) > (double)0) {
+                int t1017 = (int)FUN_00c8e850((Tribe *)t1008);
+                if ((unsigned char)t1017 == (unsigned char)0 || (t1020 = t1005, t1021 = (int)FUN_00c8e850((Tribe *)t1020), (unsigned char)t1021 == (unsigned char)0)) {
+                    if ((unsigned char)((int)FUN_00c8e870((Tribe *)t1008)) == (unsigned char)0) {
+                        return (float)((float)0);
                     }
+                    if ((unsigned char)((int)FUN_00c8e870((Tribe *)t1005)) == (unsigned char)0) {
+                        return (float)((float)0);
+                    }
+                }
+                int t1032 = (int)FindFirstEligiblePlanStep((cTribePlannerContext_s00ce_2330 *)pContext, 10, (char)0);
+                if (t1032 != (-1)) {
+                    if ((int)pStimuli != 0) {
+                        ((behavior_stimuli*)pStimuli)->GetAny();
+                    }
+                    *(int*)((char*)pStimuli + 28) = t1032;
+                    *(int*)((char*)pStimuli + 24) = 10;
+                    *(unsigned char*)(char*)pOut = 1;
+                    return (float)((float)1);
                 }
             }
         }
     }
-    return 0.0f;
+    return (float)((float)0);
 }
 
 // helpers of the two byte-exact plan-step predicates below (addresses in the comments)
@@ -3642,31 +3691,34 @@ bool PlannerEquipWorkersActivate(OrderContext* pStep, cSPCreatureCitizen* pCitiz
     return true;
 }
 
+struct cWorkerAgent_s00ce4810 {                     // view of a worker: its order manager
+    char mPad[0xb4c];
+    cAgentOrderManager* mpOrderManager;             // +0xb4c
+};
 // @ 0x00ce4810
-bool PlannerCheckWorkers(OrderContext* pContext, float fRange, float fStep)
+bool __cdecl PlannerCheckWorkers(cTribePlannerContext* ctx, int, int, int, int, float* pTimer, int, float dt)
 {
-    void* pWorld = GetSimulatorContext();
-    if (pWorld == nullptr || pContext->mnCount == 0)
-        return false;
-
-    cTribe_s00ce_3eb0* pTribe = pContext->mpTribe;
-    cTribePlanConfiguration_s00ce_3eb0* pPlan = (cTribePlanConfiguration_s00ce_3eb0*)SP::GetTribePlanConfiguration(pTribe->mTribeId);
-    if (pPlan == nullptr)
-        return false;
-
-    fRange -= fStep;
-    if (fRange < 0.0f) {
-        void* pGroups = pTribe->GetPlanGroups();
-        PlannerGroup_s00ce_3eb0* pGroup = (PlannerGroup_s00ce_3eb0*)*(void**)pGroups;
-        PlannerGroup_s00ce_3eb0* pGroupEnd = (PlannerGroup_s00ce_3eb0*)*((void**)pGroups + 1);
-        while (pGroup != pGroupEnd) {
-            if (GetSimulatorContext() != nullptr)
-                return true;
-            ++pGroup;
+    cAgentOrder* order = ctx->mpTribePlanner->mpOrderManager->FirstPending();
+    if (order) {
+        if ((unsigned)ctx->mNumAdults > 0) {
+            int type = order->mType;
+            unsigned key = *order->mParam.GetUInt();
+            cTribePlanData_s00ce_1390* plan = ctx->mpTribePlanner->GetPlanData(type, key);
+            if (plan->mpConfig == 0)
+                plan->mpConfig = SP::GetTribePlanConfiguration(*(uint32_t*)plan);
+            *pTimer -= dt;
+            if (0.0f > *pTimer) {
+                *pTimer = 2.0f;
+                for (cCreature** it = plan->mWorkers.mpBegin, ** end = plan->mWorkers.mpEnd; it != end; ++it) {
+                    if (((cWorkerAgent_s00ce4810*)*it)->mpOrderManager->FirstPending())
+                        return true;
+                }
+                return false;
+            }
+            return true;
         }
-        return false;
     }
-    return true;
+    return false;
 }
 
 // @ 0x00ce48f0
@@ -4060,30 +4112,42 @@ int32_t PLANNER_RAIDING_Tick(PlannerGroupVector* pPlans, uint32_t uUnused, float
 // @ 0x00ce55a0 (moved from match/slices/s00ce4e10/s00ce4e10.cpp)
 cBehaviorTreeData_s00ce_4e10* __fastcall FUN_00bcb2a0(cBehaviorTreeData_s00ce_4e10* pThis); // 0x00bcb2a0
 
-cTribePlanner_s00ce_4e10::cTribePlanner_s00ce_4e10() throw()
+extern "C" char g_01477980[], g_0147795c[];
+extern "C" void __fastcall FUN_00b5b6c0(void* self);       // 0x00b5b6c0, the simulator base constructor
+
+cTribePlanner_s00ce_4e10* cTribePlanner_s00ce_4e10::Construct()
 {
-    mpPlansBegin = 0;
-    mpPlansEnd = 0;
-    mpPlansCapacity = 0;
-
-    SpVectorFloat_s00ce_4e10* pTimes = &mTimeBetweenPlanExecutionByType;
-    float* pBuffer = pTimes->mBuffer;
-    pTimes->mpBegin = pBuffer;
-    pTimes->mpEnd = pBuffer;
-    pTimes->mUnused14 = 0;
-    pTimes->mpCapacity = pBuffer + 12;
-    mpTribe = 0;
-    mAccumulatedDeltaTime = 0.0f;
-
-    cBehaviorTreeData_s00ce_4e10* pData = (cBehaviorTreeData_s00ce_4e10*)operator new[](
-        0x670, "Simulator/cBehaviorTreeData", 0, 0, 0, 0);
-    if (pData != 0) {
-        mpBehaviorTreeData = FUN_00bcb2a0(pData);
-        pTimes->resize(0xc);
-        return;
-    }
-    mpBehaviorTreeData = 0;
-    pTimes->resize(0xc);
+    int self = (int)this;
+    ((cGonzagoSimulator_s00ce_4e10*)self)->cGonzagoSimulator_s00ce_4e10::cGonzagoSimulator_s00ce_4e10();
+    float zeroTime = (float)0;
+    int zero = 0;
+    *(void**)self = g_01477980;
+    void** vptr8 = (void**)(self + 8);
+    *vptr8 = g_0147795c;
+    int times = self + 44;
+    *(int*)(self + 20) = zero;
+    *(int*)(self + 24) = zero;
+    *(int*)(self + 28) = zero;
+    int buffer = times + 24;
+    *(int*)times = buffer;
+    *(int*)(times + 4) = buffer;
+    int capacity = buffer + 48;
+    *(int*)(times + 20) = zero;
+    *(int*)(times + 8) = capacity;
+    int* tribe = (int*)(self + 116);
+    *tribe = zero;
+    float* delta = (float*)(self + 120);
+    *delta = zeroTime;
+    cBehaviorTreeData_s00ce_4e10* data = (cBehaviorTreeData_s00ce_4e10*)operator new[](
+        1648, "Simulator/cBehaviorTreeData", zero, zero, (const char*)zero, zero);
+    int tree;
+    if ((int)data != zero)
+        tree = (int)FUN_00bcb2a0(data);
+    else
+        tree = 0;
+    *(int*)(self + 16) = tree;
+    ((SpVectorFloat_s00ce_4e10*)times)->resize(12);
+    return this;
 }
 
 // Declarations the functions below use (from s00ce4e10.cpp).

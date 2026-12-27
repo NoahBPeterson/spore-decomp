@@ -1004,57 +1004,140 @@ struct cSphereSurface {                     // EA::Swarm::cSphereSurface
     void ParseExtraOptions(EA::ArgScript::cArguments* args);   // 0x007ed090
 };
 
+struct il2c_vc0_s007ed090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual float s38(int);
+};
+struct il2c_vc1_s007ed090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41(int, int);
+};
+extern "C" unsigned char g_013f293c[];
+extern "C" unsigned char g_013f2d0c[];
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_013fc890[];
 // @ 0x007ed090
 void cSphereSurface::ParseExtraOptions(EA::ArgScript::cArguments* args)
 {
-    ((eastl::string16*)mState->mName)->sprintf(L"%hs", *args->MainArguments(1));
-    const char* const* id = args->OptionArguments("id", 1);
-    if (id)
-        mState->mTextureID = mState->mEffectsParser->LookupRes(0x100, *id);
-    const char* const* size = args->OptionArguments("size", 1);
-    if (size)
-        mState->mSize = mParser->ToFloat(*size);
-    const char* const* offset = args->OptionArguments("offset", 1);
-    if (offset) {
-        float tmp[2];
-        const float* v = mParser->ToVector2(tmp, *offset);
-        mState->mOffsetX = v[0];
-        mState->mOffsetY = v[1];
+    __int64 t13;
+    int t1022;
+    __int64 t14;
+    int t1024;
+    int t1004 = (int)this;
+    int t1006 = (int)((EA::ArgScript::cArguments*)args)->MainArguments(1);
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)((int)mState + 20))->sprintf((const wchar_t*)g_013f3da0, (unsigned int)(((int)(*(int*)t1006))));
+    int t1016 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013fc890, 1);
+    if (t1016 != 0) {
+        t13 = (__int64)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 136)))))->LookupRes(256, (char const *)(((int)(*(int*)t1016))));
+        *(__int64*)((char*)(*(int*)&mState) + 40) = t13;
+    }
+    int t1027 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013f293c, 1);
+    if (t1027 != 0) {
+        *(float*)((char*)mState + 48) = ((float)((il2c_vc0_s007ed090*)mParser)->s38((int)(((int)(*(int*)t1027)))));
+    }
+    int t1039 = (int)((EA::ArgScript::cArguments*)args)->OptionArguments((char const *)g_013f2d0c, 1);
+    if (t1039 != 0) {
+        int v_l8[2];
+        t1039 = (int)((il2c_vc1_s007ed090*)mParser)->s41((int)(((int)((int)&v_l8))), (int)(((int)(*(int*)t1039))));
+        int t1049 = *(int*)&mState;
+        *(int*)((char*)t1049 + 64) = (int)(((int)(*(int*)t1039)));
+        *(int*)((char*)t1049 + 68) = (int)(((int)(*(int*)((char*)t1039 + 4))));
     }
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct Vec3;
+Vec3* CopyVec3Range(Vec3* first, Vec3* last, Vec3* result);  // 0x007ec550
+struct il2c_m1_007ed1b0 {
+    __forceinline void f_s007ed1b0() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if ((int)*(int*)((char*)(t1050) - 4) != (int)0) {
+                operator delete[]((void *)t1050);
+            }
+        }
+    }
+};
 // @ 0x007ed1b0
 void Vec3Vec::ScaleCurve(Vector3* pos, Vector3* value)
 {
-    if (mpEnd != mpCapacity) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        Vector3* dst = mpEnd;
-        Vector3* src = mpEnd;
-        while (src - 1 != pos) {
-            dst[-1] = src[-2];
-            --dst;
-            --src;
+    int t1030, t1037;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 12;
+            }
         }
-        *pos = *value;
-        ++mpEnd;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 12;
+            *(float*)t1004 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1004 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1004 + 8) = (float)(*(float*)(il2c_s1 + 8));
+        }
+        int t1009 = *(int*)((char*)t1003 + 4);
+        int t1010 = t1009 + (-12);
+        if (t1010 != (int)pos) {
+            do {
+                t1010 = t1010 - 12;
+                t1009 = t1009 - 12;
+                *(int*)t1009 = *(int*)t1010;
+                *(int*)((char*)t1009 + 4) = *(int*)((char*)t1010 + 4);
+                *(int*)((char*)t1009 + 8) = *(int*)((char*)t1010 + 8);
+            } while (t1010 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+        *(int*)((char*)t1003 + 4) += 12;
         return;
     }
-    uint32_t cap = (uint32_t)(mpEnd - mpBegin);
-    cap = (cap == 0) ? 1 : cap * 2;
-    Vector3* data = cap ? (Vector3*)operator new[](cap * sizeof(Vector3), "App", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-    Vector3* d = data;
-    for (Vector3* p = mpBegin; p != pos; ++p, ++d) *d = *p;
-    if (d) *d = *value;
-    ++d;
-    for (Vector3* p = pos; p != mpEnd; ++p, ++d) *d = *p;
-    if (mpBegin) operator delete(mpBegin);
-    mpBegin = data;
-    mpEnd = d;
-    mpCapacity = data + cap;
+    int t1029 = (t1004 - *(int*)t1003) / 12;
+    if (t1029 != 0) {
+        t1030 = t1029 + t1029;
+    } else {
+        t1030 = 1;
+    }
+    if (t1030 != 0) {
+        int t1031 = t1030 + (t1030 * 2);
+        int t1032 = t1031 + t1031;
+        int t1033 = t1032 + t1032;
+        t1037 = (int)operator new[]((unsigned int)t1033, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1037 = 0;
+    }
+    int t1039 = *(int*)t1003;
+    int t1040 = (int)CopyVec3Range((Vec3*)t1039, (Vec3*)pos, (Vec3*)t1037);
+    if (t1040 != 0) {
+        *(float*)t1040 = (float)(*(float*)(char*)value);
+        *(float*)((char*)t1040 + 4) = (float)(*(float*)((char*)value + 4));
+        *(float*)((char*)t1040 + 8) = (float)(*(float*)((char*)value + 8));
+    }
+    int t1044 = *(int*)((char*)t1003 + 4);
+    int t1049 = (int)CopyVec3Range((Vec3*)pos, (Vec3*)t1044, (Vec3*)(t1040 + 12));
+    ((il2c_m1_007ed1b0*)t1003)->f_s007ed1b0();
+    *(int*)t1003 = t1037;
+    *(int*)((char*)t1003 + 4) = t1049;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1037 + (((int)(t1030 + (t1030 * 2))) * 4))));
 }
 
 // @ 0x007ed3e0
@@ -1203,24 +1286,32 @@ extern "C" void* ReadVec3Vec(EA::IO::IStream* reader, Vec3Vec* v)
     return reader;
 }
 
+struct il2c_vc0_s007edaf0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
 // @ 0x007edaf0
 extern "C" void ReadEffect(EA::IO::IStream* reader, void* unused, char* dst)
 {
-    uint32_t flags = 0;
-    EA::IO::ReadInt32(reader, &flags, 1, 0);
-    *(uint32_t*)(dst + 8) = flags & 0xf;
-    uint32_t n = 0;
-    EA::IO::ReadInt32(reader, &n, 1, 0);
-    ((eastl::string16*)(dst + 0xc))->resize(n);   // 0x00429520
-    EA::IO::ReadUint16((EA::IO::IStream*)reader, (unsigned short*)*(void**)(dst + 0xc), n, 0); // 0x0093a700
-    EA::IO::ReadTriple(reader, dst + 0x20, 1, 0);
-    EA::IO::ReadInt32(reader, dst + 0x28, 1, 0);
-    EA::IO::ReadTriple(reader, dst + 0x30, 1, 0);
-    reader->Read(dst + 0x38, 8);
-    EA::IO::ReadInt32(reader, dst + 0x40, 1, 0);
-    ReadVec3Vec(reader, (Vec3Vec*)(dst + 0x44));
-    ReadIntVector(reader, dst + 0x58);
-    ReadIntVector(reader, dst + 0x6c);
+    int v_l4;
+    int t1003 = (int)reader;
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)((unsigned int)&v_l4), 1, 0);
+    int t1010 = (int)dst;
+    *(int*)((char*)t1010 + 8) = (v_l4 & 15);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)((unsigned int)&reader), 1, 0);
+    int t1017 = t1010 + 12;
+    ((eastl::basic_string<wchar_t, eastl::allocator>*)t1017)->resize((unsigned int)reader);
+    EA::IO::ReadUint16((EA::IO::IStream *)t1003, (unsigned short *)((unsigned int)*(int*)t1017), (unsigned int)reader, 0);
+    EA::IO::ReadUint64((EA::IO::IStream *)t1003, (unsigned __int64 *)(t1010 + 32), 1, 0);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)(t1010 + 40), 1, 0);
+    EA::IO::ReadUint64((EA::IO::IStream *)t1003, (unsigned __int64 *)(t1010 + 48), 1, 0);
+    ((il2c_vc0_s007edaf0*)t1003)->s12((t1010 + 56), 8);
+    EA::IO::ReadInt32((EA::IO::IStream *)t1003, (int *)(t1010 + 64), 1, 0);
+    ReadVec3Vec((EA::IO::IStream*)t1003, (Vec3Vec*)(t1010 + 68));
+    ReadIntVector((void*)t1003, (void*)(t1010 + 88));
+    ReadIntVector((void*)t1003, (void*)(t1010 + 108));
 }
 
 // @ 0x00a6e600
@@ -1429,19 +1520,24 @@ struct EffectNameMap_00a6eb60 {
 
 namespace EA {
 namespace Swarm {
+typedef void (::HT_007e2ea0::*FindFn_007e2ea0)(void*, int);
+extern "C" void __cdecl FUN_008409b0(...);
 // @ 0x00a6eb60
 int cEffectsParser::FindComponent(const char* s, int idx)
 {
-    const char* end = s + strlen(s);
-    EString& name = *(EString*)((char*)this + 0x3c4);
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    int off = idx << 5;
-    char* arr = (char*)m44;
-    EffectNameMap_00a6eb60::iterator it = ((EffectNameMap_00a6eb60*)(arr + off))->find(name);
-    if (it.mpNode != ((EffectNameMap_00a6eb60*)(arr + off))->mpBucketArray[((EffectNameMap_00a6eb60*)(arr + off))->mnBucketCount])
-        return it.mpNode->mValue;
-    return -1;
+    int v_l8[2];
+    int t1009 = (int)strlen((const char*)(int)s) + (int)s;
+    int t1010 = (int)this + 964;
+    ((BasicString*)t1010)->assign((char const *)s, (char const *)t1009);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)t1010);
+    int t1020 = (int)idx * 32;
+    int t1021 = (int)m44 + t1020;
+    (((::HT_007e2ea0*)((int)((int)m44 + t1020)))->*reinterpret_cast<FindFn_007e2ea0>(&::HT_007e2ea0::find))(&v_l8, t1010);
+    int t1029 = (*(int*)&v_l8);
+    if (t1029 != *(int*)((char*)(((int)(*(int*)((char*)t1021 + 4)))) + (((int)(*(int*)((char*)t1021 + 8))))*4)) {
+        return (int)(((int)(*(int*)((char*)t1029 + 16))));
+    }
+    return (-1);
 }
 }}
 
@@ -1464,19 +1560,24 @@ struct EffectNameMap_00a6ebd0 {
     iterator find(const EString& key);           // 0x007e2ea0
 };
 
+struct C_00454cb0_s00a6ebd0 { void FUN_00454cb0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_008409b0(...);
 // @ 0x00a6ebd0
 int cEffectsParser::MapFindC(const char* s, int idx)
 {
-    const char* end = s + strlen(s);
-    EString& name = *(EString*)mName;
-    ((BasicString*)&name)->assign(s, end);
-    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)&name);
-    int off = idx << 5;
-    char* arr = (char*)m78;
-    EffectNameMap_00a6ebd0::iterator it = ((EffectNameMap_00a6ebd0*)(arr + off))->find(name);
-    if (it.mpNode != ((EffectNameMap_00a6ebd0*)(arr + off))->mpBucketArray[((EffectNameMap_00a6ebd0*)(arr + off))->mnBucketCount])
-        return it.mpNode->mValue;
-    return -1;
+    int v_l8[2];
+    int t1009 = (int)strlen((const char*)(int)s) + (int)s;
+    int t1010 = (int)this + 964;
+    ((BasicString*)((C_00454cb0_s00a6ebd0*)t1010))->assign((char const *)s, (char const *)t1009);
+    MakeCaseInsensitive_008409b0((eastl::string8_s0084_0250*)t1010);
+    int t1020 = (int)idx * 32;
+    int t1021 = (int)m78 + t1020;
+    (((::HT_007e2ea0*)((int)((int)m78 + t1020)))->*reinterpret_cast<FindFn_007e2ea0>(&::HT_007e2ea0::find))(&v_l8, t1010);
+    int t1029 = (*(int*)&v_l8);
+    if (t1029 != *(int*)((char*)(((int)(*(int*)((char*)t1021 + 4)))) + (((int)(*(int*)((char*)t1021 + 8))))*4)) {
+        return (int)(((int)(*(int*)((char*)t1029 + 16))));
+    }
+    return (-1);
 }
 
 // @ 0x00a6ec40
@@ -3504,14 +3605,14 @@ void ColorCommand::Execute(Arguments& args)
 }
 
 #pragma float_control(precise, off, push)
-static inline void AddForce(Vec3& total, const Vec3& force)
+static inline void AddForce(Mig559e0::Vec3& total, const Mig559e0::Vec3& force)
 {
     total.x += force.x;
     total.y += force.y;
     total.z += force.z;
 }
 
-static inline void NormalizeDirection(Vec3& out, const Vec3& v)
+static inline void NormalizeDirection(Mig559e0::Vec3& out, const Mig559e0::Vec3& v)
 {
     const float length = sqrtf(v[0] * v[0] + v[1] * v[1] + v[2] * v[2] + 1e-8f);
     const float inv = 1.0f / length;
@@ -3525,13 +3626,13 @@ void ForceCommand::Execute(Arguments& args)
 {
     args.MainArguments(0);
     if (((EA::ArgScript::cArguments*)&args)->HasFlag("reset"))
-        mState->mGravity = *(Vec3*)&g_cloudDir;
+        mState->mGravity = *(Mig559e0::Vec3*)&g_cloudDir;
 
     const char** opt = args.OptionArguments("gravity", 1);
     if (opt)
     {
         const float gravity = mParser->GetFloat(opt[0]);
-        Vec3 g;
+        Mig559e0::Vec3 g;
         g.x = 0.0f;
         g.y = 0.0f;
         g.z = -gravity;
@@ -3541,7 +3642,7 @@ void ForceCommand::Execute(Arguments& args)
     int count;
     opt = args.OptionArguments("wind", &count, 1, 0x7fffffff);
     if (opt) {
-        Vec3 wind;
+        Mig559e0::Vec3 wind;
         NormalizeDirection(wind, mParser->GetVector(opt[0]));
         if (count > 1) {
             float s = mParser->GetFloat(opt[1]);
@@ -3615,7 +3716,7 @@ void WarpCommand::Execute(Arguments& args)
     {
         const char** opt = args.OptionArguments("wiggle", 4);
         if (opt) {
-            Vec3 direction;
+            Mig559e0::Vec3 direction;
             direction.x = 0.0f; direction.y = 0.0f; direction.z = mParser->GetFloat(opt[0]);
             key.mDirection = direction;
             key.mRate = mParser->GetFloat(opt[1]);
@@ -3641,7 +3742,7 @@ void WarpCommand::Execute(Arguments& args)
             key.mRate = mParser->GetFloat(opt[0]);
             key.mOffset = mParser->GetVector(opt[1]);
             if (count > 2) key.mDirection = mParser->GetVector(opt[2]);
-            else key.mDirection = *(Vec3*)&g_cloudDir;
+            else key.mDirection = *(Mig559e0::Vec3*)&g_cloudDir;
             mState->mWiggle.push_back(*(const WiggleKey*)&key);
         }
     }

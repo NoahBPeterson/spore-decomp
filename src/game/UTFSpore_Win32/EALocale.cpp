@@ -305,7 +305,7 @@ struct LocaleTree {
     int   mCount;    // 0x14
 
     void    Clear(RbtNode* n);                                                      // 0x0087fe10
-    void    InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag);   // 0x0087fb40
+    void**  InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag);   // 0x0087fb40
     void    FindOrInsert(void** out, const wchar_t** key, unsigned flag);           // 0x0087fbe0
     void*   AddOrFind(void** out, RbtNode* hint, const wchar_t** key, char flag);   // 0x00880040
     RbtIter find(const FixedWString<16>* key);                                      // 0x005e96f0
@@ -1360,27 +1360,67 @@ void* LocalePair::InitPair(const wchar_t** a, const wchar_t** b)
     return (void*)t1002;
 }
 
+extern "C" unsigned char g_0154919c[];
+extern "C" unsigned char g_015491a0[];
+struct C_005e96f0_s0087f5e0 { int FUN_005e96f0(unsigned int, unsigned int); };
 // @ 0x0087f5e0
 namespace EA { namespace Locale {
 bool IsLocaleAvailable(const wchar_t** localeId)
 {
-    FixedWString<16> canon;
-    FixedWString<16> tmp;
-    EA::Locale::GetCanonicalLocaleId(&canon, *localeId);
-    GetCountryId(&tmp, (int*)&canon);
-    RbtIter it = sCountryDataMap.find(&tmp);
-    bool missing = (it.node == sCountryDataMap.end());
-    tmp.Release();
-    if (missing) {
-        canon.Release();
-        return false;
+    int v_l104[13];
+    int v_l52[13];
+    int t1026;
+    EA::Locale::GetCanonicalLocaleId((FixedWString<16> *)((unsigned int)&v_l104), (wchar_t const *)((unsigned int)*(int*)localeId));
+    int t1009 = (int)EA::Locale::GetCountryId((FixedWString<16> *)((unsigned int)&v_l52), (int *)((unsigned int)&v_l104));
+    int t1014 = (int)((C_005e96f0_s0087f5e0*)g_0154919c)->FUN_005e96f0((unsigned int)&localeId, t1009);
+    int t1018 = (v_l52[0]);
+    unsigned char t1019 = (unsigned char)((int)(*(int*)t1014) == (int)g_015491a0);
+    if ((((v_l52[2]) - t1018) & (-2)) > 2) {
+        if (t1018 != 0) {
+            if (t1018 != (v_l52[4])) {
+                operator delete[]((void *)t1018);
+            }
+        }
     }
-    LocView* closest = (LocView*)GetClosestLanguageId(&tmp, (int*)&canon);
-    wchar_t* begin = closest->mpBegin;
-    wchar_t* end   = closest->mpEnd;
-    tmp.Release();
-    canon.Release();
-    return begin != end;
+    do {
+        if (t1019 != 0) {
+            t1026 = (v_l104[0]);
+            if ((((v_l104[2]) - t1026) & (-2)) <= 2) {
+                break;
+            }
+        } else {
+            int t1031 = (int)GetClosestLanguageId((FixedWString<16>*)&v_l52, (int*)&v_l104);
+            int t1036 = (v_l52[0]);
+            unsigned char t1037 = (unsigned char)(*(int*)t1031 != (int)(*(int*)((char*)t1031 + 4)));
+            if ((((v_l52[2]) - t1036) & (-2)) > 2) {
+                if (t1036 != 0) {
+                    if (t1036 != (v_l52[4])) {
+                        operator delete[]((void *)t1036);
+                    }
+                }
+            }
+            t1026 = (v_l104[0]);
+            if (t1037 != 0) {
+                if ((((v_l104[2]) - t1026) & (-2)) > 2) {
+                    if (t1026 != 0) {
+                        if (t1026 != (v_l104[4])) {
+                            operator delete[]((void *)t1026);
+                        }
+                    }
+                }
+                return true;
+            }
+            if ((((v_l104[2]) - t1026) & (-2)) <= 2) {
+                break;
+            }
+        }
+        if (t1026 != 0) {
+            if (t1026 != (v_l104[4])) {
+                operator delete[]((void *)t1026);
+            }
+        }
+    } while (0);
+    return false;
 }
 }}  // namespace EA::Locale
 
@@ -1484,20 +1524,42 @@ struct RbtNode_s0087fb40 {
 extern "C" void RBTreeInsert_009216a0(void* node, void* hint, void* anchor, int before); // 0x009216a0
 
 // @ 0x0087fb40
-__declspec(noinline) void LocaleTree::InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag)
+__declspec(noinline) void** LocaleTree::InsertNew(void** out, RbtNode* hint, const wchar_t** key, char flag)
 {
-    int cmp = 0;
-    if (flag == 0 && hint != (RbtNode*)((char*)this + 4) &&
-        CompareWideRanges(key[0], key[1], hint->key.mpBegin, hint->key.mpEnd) >= 0)
-        cmp = 1;
-    RbtNode* n = (RbtNode*)::operator new[](0x458, "EASTL", 0, 0,
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_out = (char*)out;
+    char* __restrict rp_hint = (char*)hint;
+    char* __restrict rp_key = (char*)key;
+    int self = (int)this;
+    int cmp;
+    do {
+        if (flag == 0) {
+            int anchor = self + 4;
+            if ((int)hint != anchor) {
+                int hintEnd = *(int*)(rp_hint + 20);
+                int hintBegin = *(int*)(rp_hint + 16);
+                int keyEnd = *(int*)(rp_key + 4);
+                int keyBegin = *(int*)rp_key;
+                if (CompareWideRanges((const wchar_t*)keyBegin, (const wchar_t*)keyEnd, (const wchar_t*)hintBegin, (const wchar_t*)hintEnd) >= 0) {
+                    cmp = 1;
+                    break;
+                }
+            }
+        }
+        cmp = 0;
+    } while (0);
+    int node = (int)::operator new[](1112, "EASTL", 0, 0,
         "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    if ((char*)n + 0x10 != 0)
-        ((LocalePair*)&((RbtNode_s0087fb40*)n)->key)->Assign((const LocalePair*)key);
-    RBTreeInsert_009216a0(n, hint, (char*)this + 4, cmp);
-    mCount++;
-    *out = n;
+        209);
+    int value = node + 16;
+    if (value != 0) {
+        ((LocalePair*)value)->Assign((const LocalePair*)key);
+    }
+    int anchor = self + 4;
+    RBTreeInsert_009216a0((void*)node, hint, (void*)anchor, cmp);
+    *(int*)(rp_self + 20) += 1;
+    *(int*)rp_out = node;
+    return out;
 }
 
 // @ 0x0087fbe0
@@ -1552,34 +1614,26 @@ void LocaleTree::FindOrInsert(void** out, const wchar_t** key, unsigned flag)
 
 // @ 0x0087fd10
 namespace EA { namespace Locale {
-unsigned CompareLocaleIds(const wchar_t** a, const wchar_t** b, char useCanonical)
+bool CompareLocaleIds(const wchar_t** a, const wchar_t** b, char useCanonical)
 {
-    if (useCanonical == 0)
-        return ::Locale_MakeLocaleAvailable((const LocView*)a, (const LocView*)b);
-    const wchar_t* entryA = (const wchar_t*)CRTFindAliasDataByLocaleId(a);
-    const wchar_t* entryB = (const wchar_t*)CRTFindAliasDataByLocaleId(b);
-    if (entryA == 0 || entryB == 0)
-        return 0;
-    uint16_t bufB[128];
-    uint16_t bufA[128];
-    if (GetFieldAsString(0, entryA, (wchar_t*)bufA, 0x80, L'^') < 1)
-        return 0;
-    if (GetFieldAsString(0, entryB, (wchar_t*)bufB, 0x80, L'^') < 1)
-        return 0;
-    uint16_t* pa = bufA;
-    uint16_t* pb = bufB;
-    int cmp;
-    for (;;) {
-        uint16_t c = *pa;
-        if (c != *pb) { cmp = (c < *pb) ? -1 : 1; break; }
-        if (c == 0)   return 1;
-        c = pa[1];
-        if (c != pb[1]) { cmp = (c < pb[1]) ? -1 : 1; break; }
-        pa += 2;
-        pb += 2;
-        if (c == 0)   return 1;
+    int fieldA[64];
+    int fieldB[64];
+    if (useCanonical != 0) {
+        int entryA = CRTFindAliasDataByLocaleId(a);
+        int entryB = CRTFindAliasDataByLocaleId(b);
+        if (entryA != 0) {
+            if (entryB != 0) {
+                if (GetFieldAsString(0, (const wchar_t*)entryA, (wchar_t*)fieldA, 128, (wchar_t)94) > 0) {
+                    if (GetFieldAsString(0, (const wchar_t*)entryB, (wchar_t*)fieldB, 128, (wchar_t)94) > 0) {
+                        int result = wcscmp((const wchar_t*)fieldA, (const wchar_t*)fieldB);
+                        return result == 0;
+                    }
+                }
+            }
+        }
+        return false;
     }
-    return (unsigned)(cmp & 0xffffff00) | (unsigned)(cmp == 0);
+    return ((bool (__cdecl*)(const wchar_t**, const wchar_t**))&::Locale_MakeLocaleAvailable)(a, b);
 }
 }}  // namespace EA::Locale
 
@@ -2588,28 +2642,6 @@ __declspec(noinline) void SetMoneyStringLocalHelper(uint16_t* a, uint16_t* b, in
 {
     static volatile int sink;
     sink = (a != 0) + (b != 0) + c + d + e + f;
-}
-
-// @ 0x008822e0
-extern "C" void __cdecl SetMoneyString_008822e0(double a, int p2, int p3, int p4, int p5) throw(...)
-{
-    uint16_t buf[128];
-    uint16_t* p = buf;
-    FtoaEnglish16(a, buf, 0x80, 10, 0);
-    for (;;) {
-        uint16_t c = *p;
-        if (c != 0x2d && c != 0x2b) {
-            if (iswctype(c, 4) == 0) {
-                uint16_t* q = p + 1;
-                if (*p == 0)
-                    q = p;
-                *p = 0;
-                SetMoneyStringLocalHelper(buf, q, p2, p3, p4, p5);
-                return;
-            }
-        }
-        ++p;
-    }
 }
 
 static __forceinline void DestroyString(FixedString16& s)
