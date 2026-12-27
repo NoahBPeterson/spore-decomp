@@ -3466,6 +3466,7 @@ template<> Record50* uninitialized_copy_finish(Record50* first, Record50* last, 
     return result;
 }
 }}  // namespace m57::eastl
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // @ 0x00568680
 namespace m69 {
@@ -3499,22 +3500,21 @@ template<> Elem28* uninitialized_copy_ptr3(Elem28* first, Elem28* last, Elem28* 
 }
 }  // namespace m69
 
+#pragma optimize("y", off)
+namespace eastl {
+template<class First, class Last, class Result> Result uninitialized_copy_ptr(First first, Last last, Result result);   // 0x00511f70
+}
 // @ 0x00568740
 void VecRangeStub::RangeCtor(int* first, int* last, int flag) {
-    int* dst = (int*)this;
-    (void)flag;
-    int n = (int)(last - first) >> 2;
-    int* mem;
-    if (n == 0)
-        mem = 0;
-    else
-        mem = (int*)EASTL_Allocate((char*)dst + 0xc, n << 2, 4, 0);
-    dst[0] = (int)mem;
-    dst[2] = (int)mem + n * 4;
-    dst[1] = dst[2];
-    ::eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>(
-        (unsigned int*)first, (unsigned int*)last, (unsigned int*)dst[0]);
+    int dead_0[15];
+    int dead_1[3];
+    int v_l8 = (int)last - (int)first >> 2;
+    *(int*)(char*)this = (int)(v_l8 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l8 << 2), 4, 0) : 0);
+    *(int*)((char*)this + 8) = (int)(*(int*)(char*)this + (v_l8 << 2));
+    *(int*)((char*)this + 4) = *(int*)((char*)this + 8);
+    ::eastl::uninitialized_copy_ptr<unsigned int*, unsigned int*, unsigned int*>((unsigned int*)first, (unsigned int*)last, (unsigned int*)*(int*)(char*)this);
 }
+#pragma optimize("", on)
 
 // @ 0x00568840
 Elem10_568840* FUN_00568840(Elem10_568840* first, Elem10_568840* last, const __int64* key) {
@@ -3938,18 +3938,20 @@ template<> TreeFV::node_type* TreeFV::DoCopySubtree(const node_type* pNodeSource
 }
 
 namespace m57 {
+__forceinline bool KeyLess_005681f0(int a, int b) { return a < b; }
 // @ 0x005681f0 ?DoInsertKeyImpl@?$rbtree@HHU?$less@H@eastl@m57@@U?$use_self@H@23@U?$rbtree_iterator@HPBH@23@@eastl@m57@@QAE?AU?$rbtree_iterator@HPBH@23@PAU?$rbtree_node@H@23@ABH_N@Z
 template<> IntTreeC::iterator IntTreeC::DoInsertKeyImpl(node_type* pNodeParent, const int& key, bool bForceToLeft) {
-    char* self = (char*)this;
-    int local;
-    if (bForceToLeft == 0 && (char*)pNodeParent != self + 4 && *(int*)((char*)pNodeParent + 0x10) <= key)
-        local = 1;
+    int v_l8;    // the new node (/Od orders the frame by these names)
+    int dead_0;
+    int v_l16;   // the insert side
+    if ((int)(unsigned char&)bForceToLeft != 0 || !(pNodeParent != (node_type*)((char*)this + 4) && (int)(unsigned char)KeyLess_005681f0(key, *(int*)((char*)pNodeParent + 16)) == 0))
+        v_l16 = 0;
     else
-        local = 0;
-    void* node = ((::s69_::TreeUV*)this)->DoCreateNode(*(const ::s69_::TreeUV::value_type*)&key);
-    RBTreeInsert_009216a0(node, pNodeParent, self + 4, local);
-    *(int*)(self + 0x14) += 1;
-    return iterator((node_type*)node);
+        v_l16 = 1;
+    v_l8 = (int)((::s69_::TreeUV*)this)->DoCreateNode(*(const ::s69_::TreeUV::value_type*)&key);
+    RBTreeInsert_009216a0((void*)v_l8, pNodeParent, (char*)this + 4, v_l16);
+    *(int*)((char*)this + 20) = *(int*)((char*)this + 20) + 1;
+    return iterator((node_type*)v_l8);
 }
 
 }  // namespace m57
@@ -3987,35 +3989,54 @@ X568320Base::X568320Base(const X568320Base& x)
 
 // @ 0x00568400 ?DoInsertKeyImpl@?$rbtree@MMU?$less@M@eastl@m69@@U?$use_self@M@23@U?$rbtree_iterator@MPBM@23@@eastl@m69@@QAE?AU?$rbtree_iterator@MPBM@23@PAU?$rbtree_node@M@23@ABM_N@Z
 template<> FloatTreeC::iterator FloatTreeC::DoInsertKeyImpl(node_type* pNodeParent, const float& key, bool bForceToLeft) {
-    void* this_ = this;
-    int local;
-    if ((char&)bForceToLeft == 0 && (char*)pNodeParent != (char*)this_ + 4 && !(*(float*)((char*)pNodeParent + 0x10) > key))
-        local = 1;
+    int v_l8;    // the new node (/Od orders the frame by these names)
+    int dead_0;
+    int v_l16;   // the insert side
+    if ((int)(unsigned char&)bForceToLeft != 0 || !(pNodeParent != (node_type*)((char*)this + 4) && (int)(unsigned char)(*(float*)((char*)pNodeParent + 16) > key ? 1 : 0) == 0))
+        v_l16 = 0;
     else
-        local = 0;
-    void* node = ((::s69_::TreeFV*)this_)->DoCreateNode(*(const ::s69_::TreeFV::value_type*)&key);
-    RBTreeInsert_009216a0(node, pNodeParent, (char*)this_ + 4, local);
-    *(int*)((char*)this_ + 0x14) += 1;
-    return iterator((node_type*)node);
+        v_l16 = 1;
+    v_l8 = (int)((::s69_::TreeFV*)this)->DoCreateNode(*(const ::s69_::TreeFV::value_type*)&key);
+    RBTreeInsert_009216a0((void*)v_l8, pNodeParent, (char*)this + 4, v_l16);
+    *(int*)((char*)this + 20) = *(int*)((char*)this + 20) + 1;
+    return iterator((node_type*)v_l8);
 }
 
-// @ 0x005684b0 ?DoFreeNode@?$rbtree@IU?$pair@IUX568110@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568110@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568110@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568110@m69@@@eastl@m69@@@23@@Z
+#pragma optimize("y", off)
+__forceinline void il2c_d_delete_s005684b0(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 struct TreeOwner {
     char mNodeAndKey[0x14];
     ::m57::UIntVecTree mTree;          // +0x14
 };
+// @ 0x005684b0 ?DoFreeNode@?$rbtree@IU?$pair@IUX568110@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568110@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568110@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568110@m69@@@eastl@m69@@@23@@Z
 template<> void TreeA::DoFreeNode(node_type* pNode) {
-    ((TreeOwner*)pNode)->mTree.DoNukeSubtree(
-        (::m57::UIntVecTree::node_type*)((TreeOwner*)pNode)->mTree.mAnchor.mpNodeParent);
-    EASTL_allocator_deallocate(pNode);
+    int v_l8;    // the subtree (/Od orders the frame by these names)
+    int v_l12;
+    v_l8 = (int)pNode + 20;
+    ((::m57::UIntVecTree*)v_l8)->DoNukeSubtree(
+        (::m57::UIntVecTree::node_type*)*(int*)((char*)v_l8 + 12));
+    il2c_d_delete_s005684b0((int)pNode, 0);
+    v_l12 = (int)pNode;
+    operator delete[]((void*)v_l12);
 }
+#pragma optimize("", on)
 
+#pragma optimize("y", off)
+struct il2c_vc0_s00568590 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+__forceinline void il2c_d_FUN_00f47380_s00568590(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 // @ 0x00568590 ?DoFreeNode@?$rbtree@IU?$pair@IUX568320@m69@@@eastl@m69@@U?$less@I@23@U?$use_first@U?$pair@IUX568320@m69@@@eastl@m69@@@23@U?$rbtree_iterator@U?$pair@IUX568320@m69@@@eastl@m69@@PAU123@@23@@eastl@m69@@QAEXPAU?$rbtree_node@U?$pair@IUX568320@m69@@@eastl@m69@@@23@@Z
 template<> void TreeC::DoFreeNode(node_type* pNode) {
-    if (((RefOwner*)pNode)->mpRef != 0)
-        ((RefOwner*)pNode)->mpRef->Release();
-    EASTL_allocator_deallocate(pNode);
+    int v_l8 = (int)pNode + 20;
+    if (*(int*)(char*)v_l8 != 0) {
+        ((il2c_vc0_s00568590*)*(int*)(char*)v_l8)->s2();
+    }
+    il2c_d_FUN_00f47380_s00568590((int)pNode, 0);
+    int v_l12 = (int)pNode;
+    operator delete[]((void *)v_l12);
 }
+#pragma optimize("", on)
 
 }  // namespace m69
 

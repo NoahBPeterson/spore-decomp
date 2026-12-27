@@ -24,3 +24,7 @@
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?FUN_004c6190@Vec8@@QAEXPAUElem@@0@Z  004c6190  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ??1Manager@SkinManagerDtor@@UAE@XZ  004c2eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSkinManager.cpp  ?PickSkin@cSPEditorSkinManager_s004c_4650@SP@@QAE_NIUcSPVector3@@0PAU3@1PAMD@Z  004c4a30  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?Init@FixedVec16@SP@@QAEXHPAE@Z  004c60e0  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?create_ui_raster@SkinRaster_s004c3070@@QAEXHHH@Z  004c3070  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?Update@cSPEditorSkinManager@SP@@QAEXPAVcSPEditorBlock@2@_NUcEditorUIState@2@@Z  004c38e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSkinManager.cpp  ?SetPaintingEnabled@cSPEditorSkinManager@SP@@QAEX_N@Z  004c4650  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
