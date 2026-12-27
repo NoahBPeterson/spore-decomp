@@ -6072,14 +6072,16 @@ void cSpotGrid::FinishRegions()
             // grow the column span: scan the cells left of / right of every row
             int thickUp = 0, thickDown = 0, thickLeft = 0, thickRight = 0;
             int row = rowMin;
+            const int before = colMin - 1;
+            const int after = colMax + 1;
             while (growLeft || growRight) {
                 if (row > rowMax) {
                     if (growLeft) colMin -= thickLeft;
                     if (growRight) colMax += thickRight;
                     break;
                 }
-                cRegion* left = CellAt(face, colMin - 1, row).mpRegion;
-                cRegion* right = CellAt(face, colMax + 1, row).mpRegion;
+                cRegion* left = CellAt(face, before, row).mpRegion;
+                cRegion* right = CellAt(face, after, row).mpRegion;
                 growLeft &= left && left->mbDone && left->mRowMin >= rowMin && left->mRowMax <= rowMax
                     && (thickLeft == 0 || left->mColMax - left->mColMin + 1 == thickLeft);
                 if (growLeft && thickLeft == 0)
@@ -6138,12 +6140,14 @@ void cSpotGrid::FinishRegions()
             region->mSide[0] |= CellAt(face, leftCol, r).mFlag;
             region->mSide[2] |= CellAt(face, rightCol, r).mFlag;
         }
+        const int topRow = rowMin - 1;
+        const int bottomRow = rowMax + 1;
         for (int c = colMin; c <= colMax; c++) {
-            region->mSide[1] |= CellAt(face, c, rowMin - 1).mFlag;
-            region->mSide[3] |= CellAt(face, c, rowMax + 1).mFlag;
+            region->mSide[1] |= CellAt(face, c, topRow).mFlag;
+            region->mSide[3] |= CellAt(face, c, bottomRow).mFlag;
         }
         region->mbAnySide = region->mSide[3] | region->mSide[2] | region->mSide[1] | region->mSide[0];
-        region->mArea = (colMax - colMin + 1) * (rowMax - rowMin + 1);
+        region->mArea = (rowMax - rowMin + 1) * (colMax - colMin + 1);
     }
 
     // drop the dead regions (remove_if + erase), then sort again
@@ -7614,6 +7618,7 @@ struct Vector3_s00b9b090 {
     float x, y, z;
     __forceinline Vector3_s00b9b090() {}
     __forceinline Vector3_s00b9b090(const Vector3_s00b9b090& o) : x(o.x), y(o.y), z(o.z) {}
+    __forceinline void Assign(const Vector3_s00b9b090& o) { x = o.x; y = o.y; z = o.z; }
 };
 struct Quaternion_s00b9b090 { float x, y, z, w; };
 struct Matrix3 {
@@ -7623,9 +7628,9 @@ struct Matrix3 {
 __forceinline Vector3_s00b9b090 operator*(const Vector3_s00b9b090& v, const Matrix3& m)
 {
     Vector3_s00b9b090 r;
-    r.x = m.m[1][0] * v.y + m.m[2][0] * v.z + m.m[0][0] * v.x;
-    r.y = m.m[1][1] * v.y + m.m[2][1] * v.z + m.m[0][1] * v.x;
-    r.z = m.m[1][2] * v.y + m.m[2][2] * v.z + m.m[0][2] * v.x;
+    r.x = v.z * m.m[2][0] + v.y * m.m[1][0] + v.x * m.m[0][0];
+    r.y = v.z * m.m[2][1] + v.y * m.m[1][1] + v.x * m.m[0][1];
+    r.z = v.z * m.m[2][2] + v.y * m.m[1][2] + v.x * m.m[0][2];
     return r;
 }
 extern "C" Matrix3 Matrix33FromAxisAngle(const Vector3_s00b9b090& axis, float angle);   // 0x00453b20
@@ -7650,6 +7655,12 @@ template<class T> struct RefPtr {
     __forceinline operator T*() const { return mp; }
 };
 
+static __forceinline bool IsPositive(const float& value)
+{
+    static const float epsilon = 1.5258789e-05f;
+    return value > epsilon;
+}
+
 extern bool g_DefaultBool;    // 0x015d115d
 
 
@@ -7673,8 +7684,9 @@ struct PropertyValue {
         return &g_DefaultBool;
     }
     __forceinline Vector2_s00b9b090* GetVector2Value() {
-        if (mnType == 0x30 || mnType == 0x10) return (Vector2_s00b9b090*)GetDataPtr();
-        return ((::mig_s00b9b090::Vector2_s00b9b090*)::FUN_006bb5d0());
+        if (!(mnType == 0x30 || mnType == 0x10)) return ((::mig_s00b9b090::Vector2_s00b9b090*)::FUN_006bb5d0());
+        Vector2_s00b9b090* const data = (Vector2_s00b9b090*)GetDataPtr();
+        return data;
     }
     __forceinline int GetItemCount() { return (mnFlags & 0x30) ? mnCount : (mnType != 0); }
     __forceinline void* GetItems() { return (mnFlags & 0x30) ? mpData : (mnType ? this : 0); }
@@ -7757,6 +7769,12 @@ __forceinline bool FUN_00b94090(const Vector3_s00b9b090& pos, const Quaternion_s
 }
 __forceinline void FUN_00b9aa10(const Vector3_s00b9b090& center, void* items, int count, u32 instanceID) { ((void (__cdecl*)(const Vector3_s00b9b090&, void*, int, u32))&::mig_s00b9aa10::FUN_00b9aa10)(center, items, count, instanceID); }
 
+// The filter block the spot picker takes by address; this caller passes one it leaves unset.
+struct SpotFilter {
+    u32 value[9];
+    __forceinline SpotFilter() {}
+};
+
 // @ 0x00b9b090
 __declspec(noinline) int FUN_00b9b090(const void* context, u32* ids, u32 count, u32 instanceOverride,
                  u32 extra)
@@ -7772,7 +7790,9 @@ __declspec(noinline) int FUN_00b9b090(const void* context, u32* ids, u32 count, 
         if (propManager->GetPropertyList(ids[i], 0x302a1c9, list) &&
             list->HasProperty(0xd50059a5) && list->HasProperty(0x100e7b1c)) {
             float chance = GetPropertyFloat(list, 0x4934caca, 1.0f);
-            if (!(gCityRandom.RandomDoubleUniform() > chance)) {
+            if (gCityRandom.RandomDoubleUniform() > chance) {
+                continue;
+            } else {
                 u32 typeB = *list->GetPropertyObject(0xd50059a5)->GetUInt32Value();
                 u32 typeA = *list->GetPropertyObject(0x100e7b1c)->GetUInt32Value();
                 bool flag = *list->GetPropertyObject(0x54f1ce40)->GetBoolValue();
@@ -7807,7 +7827,7 @@ __declspec(noinline) int FUN_00b9b090(const void* context, u32* ids, u32 count, 
 
                 float heightLo = heightRange.x + waterHeight;
                 float heightHi = heightRange.y + waterHeight;
-                u32 num = SseTruncToInt(RandomFloatRange(countRange.x, countRange.y));
+                u32 num = SseRoundToInt(RandomFloatRange(countRange.x, countRange.y));
 
                 int flags = 0;
                 if (b10) flags = 0x10;
@@ -7815,13 +7835,12 @@ __declspec(noinline) int FUN_00b9b090(const void* context, u32* ids, u32 count, 
                 if (b40) flags |= 0x40;
 
                 Vector3_s00b9b090 pos;
-                u32 info;
                 if (FUN_00b97720(&pos, context, flag, rangeC.x, rangeC.y, rangeD.x, rangeD.y, f44,
-                                 heightLo, heightHi, rangeF.x, rangeF.y, f40, flags, &info, u, b2)) {
+                                 heightLo, heightHi, rangeF.x, rangeF.y, f40, flags, (u32*)&SpotFilter(), u, b2)) {
                     if (num > 1) {
-                        if (f1c > 1.5258789e-05f && stepRange.y > f1c) f1c = stepRange.y;
-                        if (f24 > 1.5258789e-05f && stepRange.y > f24) f24 = stepRange.y;
-                        if (f18 > 1.5258789e-05f && stepRange.y > f18) f18 = stepRange.y;
+                        if (IsPositive(f1c) && stepRange.y > f1c) f1c = stepRange.y;
+                        if (IsPositive(f24) && stepRange.y > f24) f24 = stepRange.y;
+                        if (IsPositive(f18) && stepRange.y > f18) f18 = stepRange.y;
                     }
                     ((cSpotGrid*)&::gPlanetGrid)->AdjustPosition(pos, f1c, f24, f18);
                     Vector3_s00b9b090 center = pos;
@@ -7832,7 +7851,7 @@ __declspec(noinline) int FUN_00b9b090(const void* context, u32* ids, u32 count, 
                         ::SP::FindOrthoVector((::rw::math::fpu::Vector3Template<float, 0>*)&facing, *(const ::rw::math::fpu::Vector3Template<float, 0>*)&up);
                         Matrix3 rot;
                         rot = Matrix33FromAxisAngle(up, (float)RandomDoubleUniform(g_SpotMaxTwist));
-                        facing = facing * rot;
+                        facing.Assign(facing * rot);
                         Quaternion_s00b9b090 orientation;
                         orientation = QuaternionFromFacingAndUp(facing, up);
                         u32 instanceID = instanceOverride;
