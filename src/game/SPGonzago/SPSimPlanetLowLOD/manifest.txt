@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Write@CubeCell@@QAE_NPAVcIObjectDatabaseOStream@SP@@@Z  00c7dfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?Read@CubeCell@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00c7e0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e370@CS@@QAEHHPAHHHHHH@Z  00c7e370  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e9b0@CS@@QAE_NHH@Z  00c7e9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c7e9f0@@YA_NPAXPAPAX@Z  00c7e9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?ctor_00c7ea70@CS@@QAEPAXXZ  00c7ea70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

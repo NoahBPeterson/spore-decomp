@@ -2046,48 +2046,101 @@ hkMoppSettingsPartB* hkMoppSettingsPartB::init(int)
 // @ 0x01103850
 extern "C" void __cdecl hkAgent1nMachine_InvalidateTim(hkAgent1nTrack& track, const hkCollisionInput_s0110_2fc0& input) throw(...)
 {
-    hkAgent1nSector* sector = track.m_sectorsData[0];
-    uint8_t* p = sector->m_data;
-    uint8_t* end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
-    int sectorIndex = 1;
+    int t1014, t1015, t1016, t1017, t1018, t1019;
+    int t1002 = *(int*)((char*)(((int)(*(int*)((char*)((int)((int)&track)))))));
+    int t1007 = t1002 + 16;
+    int t9 = (((int)(*(int*)t1002)) + t1002) + 16;
+    int t1025 = 4;
+    int t1011 = 0;
     for (;;) {
-        uint8_t* entryBase = p;
-        uint8_t type = *p;
-        if (type <= 6) {
-            void* agentData = 0;
-            bool call = false;
-            switch (type) {
-            case 0:                                            // padding entry
-                p += p[3];
-                break;
-            case 1:                                            // end of track
-                return;
-            case 2: case 3: case 6:
-                agentData = p + 0x10;
-                call = true;
-                break;
-            case 4: case 5:                                    // entries with a TIM: reset it
-                *(float*)(p + 0xc) = -1.0f;                    // 0xbf800000
-                ((uint32_t*)(p + 0x10))[3] = 0;
-                ((uint32_t*)(p + 0x10))[2] = 0;
-                ((uint32_t*)(p + 0x10))[1] = 0;
-                ((uint32_t*)(p + 0x10))[0] = 0;
-                agentData = p + 0x20;
-                call = true;
+        int t1013 = t1007;
+        switch ((unsigned int)(*(unsigned char*)t1007)) {
+          case 1:
+            return;
+          case 2:
+            t1014 = t1007 + 16;
+            t1015 = *(unsigned char*)((char*)t1007 + 3);
+            t1016 = *(int*)((char*)((int)((int)&input)));
+            t1007 = t1007 + t1015;
+            t1017 = *(unsigned char*)((char*)t1013 + 1);
+            t1018 = t1017 * 52;
+            t1019 = *(int*)((char*)t1018 + t1016 + 5808);
+            if (t1019 == t1011) {
                 break;
             }
-            if (call) {
-                const hkCollisionDispatcher_s0110_2fc0* dispatcher = input.m_dispatcher;
-                p += p[3];
-                hkAgent3InvalidateTimFunc f = dispatcher->m_agent3Func[entryBase[1]].m_invalidateTimFunc;
-                if (f) f((hkAgent1nMachineEntry*)entryBase, agentData, &input);
+            ((void (__cdecl*)(int, int, int))(t1019))(t1013, t1014, (int)((int)((int)&input)));
+            break;
+          case 3:
+            t1014 = t1007 + 16;
+            t1015 = *(unsigned char*)((char*)t1007 + 3);
+            t1016 = *(int*)((char*)((int)((int)&input)));
+            t1007 = t1007 + t1015;
+            t1017 = *(unsigned char*)((char*)t1013 + 1);
+            t1018 = t1017 * 52;
+            t1019 = *(int*)((char*)t1018 + t1016 + 5808);
+            if (t1019 == t1011) {
+                break;
             }
+            ((void (__cdecl*)(int, int, int))(t1019))(t1013, t1014, (int)((int)((int)&input)));
+            break;
+          case 6:
+            t1014 = t1007 + 16;
+            t1015 = *(unsigned char*)((char*)t1007 + 3);
+            t1016 = *(int*)((char*)((int)((int)&input)));
+            t1007 = t1007 + t1015;
+            t1017 = *(unsigned char*)((char*)t1013 + 1);
+            t1018 = t1017 * 52;
+            t1019 = *(int*)((char*)t1018 + t1016 + 5808);
+            if (t1019 == t1011) {
+                break;
+            }
+            ((void (__cdecl*)(int, int, int))(t1019))(t1013, t1014, (int)((int)((int)&input)));
+            break;
+          case 4:
+            *(int*)((char*)t1007 + 12) = (int)((-1082130432));
+            t1014 = t1007 + 32;
+            *(int*)((char*)t1007 + 28) = t1011;
+            *(int*)((char*)t1007 + 24) = t1011;
+            *(int*)((char*)t1007 + 20) = t1011;
+            *(int*)((char*)t1007 + 16) = t1011;
+            t1015 = *(unsigned char*)((char*)t1007 + 3);
+            t1016 = *(int*)((char*)((int)((int)&input)));
+            t1007 = t1007 + t1015;
+            t1017 = *(unsigned char*)((char*)t1013 + 1);
+            t1018 = t1017 * 52;
+            t1019 = *(int*)((char*)t1018 + t1016 + 5808);
+            if (t1019 == t1011) {
+                break;
+            }
+            ((void (__cdecl*)(int, int, int))(t1019))(t1013, t1014, (int)((int)((int)&input)));
+            break;
+          case 5:
+            *(int*)((char*)t1007 + 12) = (int)((-1082130432));
+            t1014 = t1007 + 32;
+            *(int*)((char*)t1007 + 28) = t1011;
+            *(int*)((char*)t1007 + 24) = t1011;
+            *(int*)((char*)t1007 + 20) = t1011;
+            *(int*)((char*)t1007 + 16) = t1011;
+            t1015 = *(unsigned char*)((char*)t1007 + 3);
+            t1016 = *(int*)((char*)((int)((int)&input)));
+            t1007 = t1007 + t1015;
+            t1017 = *(unsigned char*)((char*)t1013 + 1);
+            t1018 = t1017 * 52;
+            t1019 = *(int*)((char*)t1018 + t1016 + 5808);
+            if (t1019 == t1011) {
+                break;
+            }
+            ((void (__cdecl*)(int, int, int))(t1019))(t1013, t1014, (int)((int)((int)&input)));
+            break;
+          case 0:
+            t1007 = t1007 + *(unsigned char*)((char*)t1007 + 3);
+            break;
         }
-        // types above 6 are not advanced (the binary loops on the same entry)
-        if (p >= end) {
-            sector = track.m_sectorsData[sectorIndex++];
-            end = (uint8_t*)sector + sector->m_bytesAllocated + 0x10;
-            p = sector->m_data;
+        if ((unsigned int)t1007 >= t9) {
+            int t1027 = *(int*)((char*)t1025 + ((int)(*(int*)((char*)((int)((int)&track))))));
+            t1025 = t1025 + 4;
+            t1007 = t1027 + 16;
+            t9 = (((int)(*(int*)t1027)) + t1027) + 16;
         }
     }
 }

@@ -150,46 +150,78 @@ void* FUN_00fef810(cReqElem* a, cReqElem* b, cReqElem* d)
     }
     return d;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00fef870 {
+    __forceinline void f_s00fef870() {
+        int t1077;
+        t1077 = (int)(*(int*)((char*)this));
+        if (t1077 != (int)0) {
+            if ((int)*(int*)((char*)(t1077) - 4) != (int)0) {
+                operator delete[]((void *)t1077);
+            }
+        }
+    }
+};
 // @ 0x00fef870
 void cReqVec::FUN_00fef870(cReqElem* pos, cReqElem* val)
 {
-    cReqElem* end = mpEnd;
-    if (end != mpCap) {
-        if (pos <= val && val < end)
-            val = (cReqElem*)((u8*)val + 0x38);
-        if (end != 0)
-            end->FUN_00fef730((cReqElem*)((u8*)end - 0x38));
-        FUN_00fef810(pos, (cReqElem*)((u8*)mpEnd - 0x38), mpEnd);
-        pos->mField_00 = val->mField_00;
-        pos->mField_04 = val->mField_04;
-        pos->mVec_08.FUN_0050d4e0(&val->mVec_08);
-        pos->mVec_1c.FUN_0050d4e0(&val->mVec_1c);
-        pos->mField_30 = val->mField_30;
-        pos->mField_34 = val->mField_34;
-        mpEnd = (cReqElem*)((u8*)mpEnd + 0x38);
+    int t1083, t1084;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 56);
+            }
+        }
+        if (t1004 != 0) {
+            ((cReqElem*)t1004)->FUN_00fef730((cReqElem *)(((int)(t1004 + (-56)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00fef810)(pos, (unsigned int)(t1012 + (-56)), t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        ((FloatVec*)(((int)((int)pos + 8))))->operator=(*(FloatVec const*)(((int)(pa8 + 8))));
+        ((FloatVec*)((int)pos + 28))->operator=(*(FloatVec const*)(((int)(pa8 + 28))));
+        *(int*)((char*)pos + 48) = (int)(((int)(*(int*)((char*)pa8 + 48))));
+        *(int*)((char*)pos + 52) = *(int*)((char*)pa8 + 52);
+        *(int*)((char*)t1003 + 4) += 56;
         return;
     }
-
-    int cnt = (int)(((char*)end - (char*)mpBegin) / 0x38);
-    int cap = (cnt == 0) ? 1 : cnt * 2;
-    cReqElem* buf = 0;
-    if (cap != 0)
-        buf = (cReqElem*)operator new[](cap * 0x38, "Simulator", 0, 0,
-                                     (const char*)0x13ebb38, 0xd1);
-    cReqElem* old = mpBegin;
-    cReqElem* r1 = (cReqElem*)FUN_00fef7d0(old, pos, buf);
-    FUN_00fef6d0(old, pos, buf);
-    if (r1 != 0)
-        r1->FUN_00fef730(val);
-    cReqElem* oldEnd = mpEnd;
-    cReqElem* r2 = (cReqElem*)FUN_00fef7d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
-    FUN_00fef6d0(pos, oldEnd, (cReqElem*)((u8*)r1 + 0x38));
-    if (old != 0 && *(int*)((u8*)old - 4) != 0)
-        operator delete[](old);
-    mpEnd = r2;
-    mpBegin = buf;
-    mpCap = (cReqElem*)((u8*)buf + cap * 0x38);
+    int t1042 = (t1004 - *(int*)t1003) / 56;
+    if (t1042 != 0) {
+        t1083 = t1042 + t1042;
+    } else {
+        t1083 = 1;
+    }
+    if (t1083 != 0) {
+        int t1045 = (t1083 * 8) - t1083;
+        int t1046 = t1045 + t1045;
+        int t1047 = t1046 + t1046;
+        int t1048 = t1047 + t1047;
+        t1084 = (int)operator new[]((unsigned int)t1048, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1084 = 0;
+    }
+    int t1055 = *(int*)t1003;
+    int t1056 = (int)((int(__cdecl*)(...))&FUN_00fef7d0)(t1055, pos, t1084);
+    ((void(__cdecl*)(...))&FUN_00fef6d0)(t1055, pos, t1084);
+    if (t1056 != 0) {
+        ((cReqElem*)t1056)->FUN_00fef730((cReqElem *)val);
+    }
+    int t1070 = t1056 + 56;
+    int t1069 = *(int*)((char*)t1003 + 4);
+    int t1082 = (int)((int(__cdecl*)(...))&FUN_00fef7d0)(pos, t1069, t1070);
+    ((void(__cdecl*)(...))&FUN_00fef6d0)(pos, t1069, t1070);
+    ((il2c_m1_00fef870*)t1003)->f_s00fef870();
+    *(int*)t1003 = t1084;
+    *(int*)((char*)t1003 + 4) = t1082;
+    char* op1 = (char*)t1003 + 8;
+    *(int*)op1 = (int)(((int)(t1084 + (((t1083 * 8) - t1083) * 8))));
 }
 
 static inline void FreeVecBlock(float* p)

@@ -1123,37 +1123,109 @@ extern "C" void FUN_00c8c2a0(cSim* sim) throw(...)
   }
 }
 
+struct il2c_vc0_s00c8c420 {
+    virtual void s0();
+};
+struct il2c_vc1_s00c8c420 {
+    virtual void s0();
+};
+struct il2c_vc2_s00c8c420 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00c8c420 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01601760[];
+struct C_00aea5d0_s00c8c420 { void FUN_00aea5d0(unsigned int, unsigned int); };
+struct C_00b8dab0_s00c8c420 { int FUN_00b8dab0(); };
+struct C_00bba790_s00c8c420 { int FUN_00bba790(); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00c8c420 {
+    __forceinline void f_s00c8c420() {
+        int t1041;
+        t1041 = (int)(*(int*)((char*)this));
+        if (t1041 != (int)0) {
+            ((il2c_vc2_s00c8c420*)(t1041))->s1();
+        }
+    }
+};
+struct il2c_m2_00c8c420 {
+    __forceinline void f_s00c8c420() {
+        int t1057;
+        t1057 = (int)(*(int*)((char*)this));
+        if (t1057 != (int)0) {
+            ((il2c_vc3_s00c8c420*)(t1057))->s1();
+        }
+    }
+};
 // @ 0x00c8c420
 cNoun* FUN_00c8c420(cSim* sim)
 {
-  PtrVec* nouns = sim->GetNouns();
-  s32 nounCount = nouns->mpEnd - nouns->mpBegin;
-
-  cNounVec picked;
-  picked.mpBegin_00 = 0;
-  picked.mpEnd_04 = 0;
-  picked.mpCap_08 = 0;
-
-  for (s32 i = 0; i < nounCount; ++i) {
-    cNoun* noun = (cNoun*)nouns->mpBegin[i];
-    if (noun->GetMode() == 5 && !((cNoun_s00b8_d970*)noun)->FUN_00b8d970())
-      picked.Push(noun);
-  }
-
-  if (picked.mpBegin_00 != picked.mpEnd_04) {
-    u32 index = SP::sMathRandom.RandomUint32Uniform((u32)(picked.mpEnd_04 - picked.mpBegin_00));
-    cNoun* noun = picked.mpBegin_00[index];
-    for (cNoun** p = picked.mpBegin_00; p < picked.mpEnd_04; ++p) {
-      if (*p)
-        (*p)->Release();
+    int v_l20[5];
+    int v_l28[1];
+    int t1005 = (int)((C_00bba790_s00c8c420*)sim)->FUN_00bba790();
+    int t1010 = 0;
+    int t1011 = (*(int*)((char*)t1005 + 4) - *(int*)t1005) >> 2;
+    int t1012 = 0;
+    (v_l20[0]) = t1010;
+    (v_l20[1]) = t1010;
+    (v_l20[2]) = t1010;
+    if (t1011 > t1010) {
+        for (;;) {
+            int t1014 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
+            int t1015 = *(int*)((char*)(((int)(*(int*)t1005))) + t1012*4);
+            if (((int)((SimCivObject_c7_s00b8_dab0*)((C_00b8dab0_s00c8c420*)t1015))->GetRecordType()) == 5) {
+                if ((unsigned char)((int)((cNoun_s00b8_d970*)t1014)->FUN_00b8d970()) == (unsigned char)0) {
+                    (v_l28[0]) = t1014;
+                    if (t1014 != 0) {
+                        ((il2c_vc0_s00c8c420*)t1014)->s0();
+                    }
+                    do {
+                        if ((unsigned int)t1010 < (unsigned int)((v_l20[2]))) {
+                            int t1029 = t1010;
+                            t1010 = t1010 + 4;
+                            (v_l20[1]) = t1010;
+                            if (t1029 != 0) {
+                                *(int*)t1029 = t1014;
+                                if (t1014 == 0) {
+                                    break;
+                                }
+                                ((il2c_vc1_s00c8c420*)t1014)->s0();
+                            }
+                        } else {
+                            ((C_00aea5d0_s00c8c420*)&v_l20)->FUN_00aea5d0(t1010, (unsigned int)(((int)((int)&v_l28))));
+                            t1010 = (v_l20[1]);
+                        }
+                        ((il2c_m1_00c8c420*)&v_l28)->f_s00c8c420();
+                    } while (0);
+                }
+            }
+            t1012 = t1012 + 1;
+            if (t1012 >= t1011) {
+                break;
+            }
+        }
+        int t1047 = *(volatile int*)&v_l20[0];
+        if (t1047 != t1010) {
+            int t1055 = *(int*)((char*)t1047 + ((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform((unsigned int)((t1010 - t1047) >> 2)))*4);
+            int t1056 = t1047;
+            for (; (unsigned int)t1056 < (unsigned int)t1010; t1056 = (int)(t1056 + 4)) {
+                ((il2c_m2_00c8c420*)t1056)->f_s00c8c420();
+            }
+            if (t1047 != 0) {
+                if (*(int*)((char*)t1047 - 4) != 0) {
+                    operator delete[]((void *)t1047);
+                }
+            }
+            return (cNoun*)t1055;
+        }
+        if (t1047 != 0) {
+            if (*(int*)((char*)t1047 - 4) != 0) {
+                operator delete[]((void *)t1047);
+            }
+        }
     }
-    if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-      operator delete[](picked.mpBegin_00);
-    return noun;
-  }
-  if (picked.mpBegin_00 && picked.mpBegin_00[-1])
-    operator delete[](picked.mpBegin_00);
-  return 0;
+    return (cNoun*)0;
 }
 
 // @ 0x00c8c550

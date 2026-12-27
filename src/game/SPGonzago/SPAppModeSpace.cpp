@@ -141,7 +141,10 @@ class cSPSpaceGfx { public:
     void FUN_01036590(void*);                          // 0x01036590
     void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
 };
-class cPropView { public: void Fill_01046f30(SP::cIObjectDatabaseIStream*); };       // 0x01046f30
+class cPropView { public:
+    void Fill_01046f30(SP::cIObjectDatabaseIStream*);  // 0x01046f30
+    ~cPropView();
+};
 struct CPropertyList;
 struct CToolObject;
 CPropertyList* __fastcall FUN_0104f930(CToolObject*);                                // 0x0104f930
@@ -4527,6 +4530,52 @@ ListIter FindKey(ListIter first, ListIter last, const KeyTriple& value)
 
     return first;
 }
+namespace SP { class cGameTimeManager; }
+namespace SP { SP::cGameTimeManager * GameTimeManager(); }
+namespace SP { class cSPToolManager; }
+namespace SP { SP::cSPToolManager * ToolManager(); }
+struct CPropertyList;
+struct CToolObject;
+CPropertyList * __fastcall FUN_0104f930(CToolObject *);
+namespace SP { class cPlanetModel; }
+namespace SP { SP::cPlanetModel * PlanetModel(); }
+namespace SP { void * TribeRelationshipManager(); }
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld * GonzagoModelWorld(); }
+int GetUniverseContext();
+namespace SP { class cSPSpaceTrading; }
+namespace SP { SP::cSPSpaceTrading * SpaceTrading(); }
+struct cSPSimulatorSpaceGame_s0100_9820;
+void __fastcall SimSpaceGame_Shutdown(cSPSimulatorSpaceGame_s0100_9820 *);
+namespace SP { class cGameInputManager; }
+namespace SP { SP::cGameInputManager * GameInputManager(); }
+namespace SP { void * GetCommManager(); }
+struct Civ;
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { class cSPSpaceGfx; }
+namespace SP { SP::cSPSpaceGfx * SpaceGfx(); }
+namespace SP { class cGonzagoPhysics; }
+namespace SP { SP::cGonzagoPhysics * GonzagoPhysics(); }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+namespace SP { class cPlanetRecord; }
+namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
+struct cSPSpaceTrading_s0103_d380 { void FUN_0103dd80(); };
+struct Cls { void Run(Civ *); };
+namespace SP { class cIApp; }
+namespace SP { SP::cIApp * App(); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace SP { class cGameInputManager; }
+namespace SP { SP::cGameInputManager * GameInputManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
+namespace Ns00ae9490 { struct SpaceTool { bool Has(int, int); }; }
 
 // @ 0x00fdb330
 bool cAppModeSpace_s00fd_ade0::FUN_00fdb330(int a, float f1, float f2)
@@ -4977,44 +5026,98 @@ __declspec(noinline) void AwardSpaceAchievements()
     if (list) ((cPropertyList_s00fd_eac0*)list)->Release();
 }
 
+struct R_s00fdc150 {
+    static int __cdecl FUN_00401010(...);
+    static int __cdecl FUN_01046fc0(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00fdc150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc1_s00fdc150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc2_s00fdc150 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s00fdc150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+struct il2c_vc4_s00fdc150 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+extern "C" void __cdecl FUN_00b9a740(...);
 // @ 0x00fdc150
 void cAppModeSpace_s00fd_bd60::ShutdownSPG()
 {
-    if (mbSpaceGameActive == 0)
-        return;
-
-    ShutdownSpaceGame();
-    mbSpaceGameActive = 0;
-
-    void* pGonzago = mpGonzagoAsset;
-    if (pGonzago != nullptr) {
-        mpGonzagoAsset = nullptr;
-        ((cPropertyList*)pGonzago)->Release();
-    }
-
-    ResetStarMap();
-    StarMapManager();
-    ResetStarMap();
-
-    void* pHandler = mpHandler;
-    if (pHandler != nullptr) {
-        mpHandler = nullptr;
-        ((cPropertyList*)pHandler)->Release();
-    }
-
-    if (mpGameMode != nullptr) {
-        ClearSpaceUI();
-        cSPModeStrategy* pMode = mpGameMode;
-        if (pMode != nullptr) {
-            mpGameMode = nullptr;
-            pMode->Release();
+    int t1003 = (int)this;
+    if (mbSpaceGameActive != 0) {
+        ((SP::cAppModeSpace*)this)->FUN_00fda9f0();
+        mbSpaceGameActive = (unsigned char)(0);
+        _ReadWriteBarrier();
+        int t1008 = *(int*)&mpGonzagoAsset;
+        if (t1008 != 0) {
+            *(int*)&mpGonzagoAsset = 0;
+            _ReadWriteBarrier();
+            int t1009 = *(int*)((char*)t1008 + 64);
+            if (t1009 > 1) {
+                *(int*)((char*)t1008 + 64) = (t1009 - 1);
+            } else {
+                unsigned char t1016 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1008 + 4) >> 31) & (unsigned char)1);
+                ((il2c_vc0_s00fdc150*)*(int*)t1008)->s92(t1008, (unsigned char)t1016);
+            }
         }
+        FUN_00b9a740();
+        ((cPropView*)R_s00fdc150::FUN_01046fc0())->cPropView::~cPropView();
+        int t1033 = *(int*)&mpHandler;
+        if (t1033 != 0) {
+            *(int*)&mpHandler = 0;
+            _ReadWriteBarrier();
+            ((il2c_vc1_s00fdc150*)t1033)->s3();
+        }
+        int t1039 = *(int*)&mpGameMode;
+        if (t1039 != 0) {
+            SimSpaceGame_Shutdown((cSPSimulatorSpaceGame_s0100_9820 *)t1039);
+            int t1043 = *(int*)&mpGameMode;
+            if (t1043 != 0) {
+                *(int*)&mpGameMode = 0;
+                _ReadWriteBarrier();
+                ((il2c_vc2_s00fdc150*)t1043)->s2();
+            }
+        }
+        ((il2c_vc3_s00fdc150*)R_s00fdc150::FUN_00401010())->s16((*(int*)&mpEditor));
+        ((il2c_vc4_s00fdc150*)R_s00fdc150::FUN_00401010())->s16(101300067);
+        ((cSPSpaceTrading_s0103_d380*)(int)SP::SpaceTrading())->FUN_0103dd80();
+        return;
     }
-
-    SetCursorMode(mnOldGameMode);
-    SetCursorMode(0x609b763);
-    UnregisterGameHandler();
-    ResetGridHighlight();
 }
 
 // @ 0x00fdc240

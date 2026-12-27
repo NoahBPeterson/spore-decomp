@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/smixptch.cpp.cpp  ?MIX_setpitch@@YAXHH@Z  011568a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
