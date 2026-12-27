@@ -7,6 +7,7 @@
 #include "game/types.h"
 #include "SP/MeshDataFunctions.h"
 #include "vertex_projection.h"
+#include "cSPVector3.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern void* g_16c8b44;                                    // 0x16c8b44  SP::cSPMemPool singleton
@@ -33,13 +34,8 @@ extern u32   __fastcall sub_928a30_t(void* self, int, u32, u32, int,int,int,int,
 
 // ---- items of slice s006c1cd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned short u16;
-struct Key16 { u32 k0, k1, k2, k3; };
 #define KEY_LESS(x, y) ((x)[1] < (y)[1] || ((x)[1] == (y)[1] && ((x)[0] < (y)[0] || ((x)[0] == (y)[0] && ((x)[3] < (y)[3] || ((x)[3] == (y)[3] && (x)[2] < (y)[2]))))))
 #define LESS6(a0, a1, a2, a3, b) ((a1) < (b)[1] || ((a1) == (b)[1] && ((a0) < (b)[0] || ((a0) == (b)[0] && ((a3) < (b)[3] || ((a3) == (b)[3] && (a2) < (b)[2]))))))
-struct KeyPack {
-    Key16 v[4];
-    void Assign(const u32* a, const u32* b, const u32* c, const u32* d);
-};
 struct Rec16 {
     u32 a, b;
     u16 c, d;
@@ -76,13 +72,71 @@ struct BakeFrameCtl {
 static __forceinline float MulSS(float a, float b) {
   return _mm_cvtss_f32(_mm_mul_ss(_mm_set_ss(a), _mm_set_ss(b)));
 }
-static __forceinline float AddSS(float a, float b) {
-  return _mm_cvtss_f32(_mm_add_ss(_mm_set_ss(a), _mm_set_ss(b)));
-}
-struct Mat4 {
-  float m[16];
-  void SetRows(const float* r0, const float* r1, const float* r2, const float* r3); // 0x006c2740
+
+// Vertex skinning. BoneVector and BoneMatrix are inferred: a matrix of four rows that is scaled by a bone weight, summed
+// over the bones and applied to row vectors. 0x006c2740 and 0x006c2cd0 are the inlines that cl kept as functions.
+struct BoneVector {
+  float x, y, z, w;
+
+  BoneVector() {}
+  BoneVector(float px, float py, float pz, float pw) { x = px; y = py; z = pz; w = pw; }
+  BoneVector(const cSPVector3& v, float pw) { x = v.x; y = v.y; z = v.z; w = pw; }
+  const float* Data() const { const float* const data = &x; return data; }
+  const float& At(int i) const { const float& element = Data()[i]; return element; }
+  const float& operator[](int i) const { return At(i); }
 };
+inline BoneVector operator*(const BoneVector& v, const float& scale) {
+  return BoneVector(v.x * scale, v.y * scale, v.z * scale, v.w * scale);
+}
+inline BoneVector Add(const BoneVector& a, const BoneVector& b) {
+  const float x = a[0] + b[0];
+  const float y = a[1] + b[1];
+  const float z = a[2] + b[2];
+  const float w = a[3] + b[3];
+  const BoneVector sum(x, y, z, w);
+  return sum;
+}
+inline BoneVector operator+(const BoneVector& a, const BoneVector& b) { return Add(a, b); }
+
+struct BoneMatrix {
+  BoneVector r0, r1, r2, r3;
+
+  BoneMatrix() {}
+  BoneMatrix(const BoneVector& a, const BoneVector& b, const BoneVector& c, const BoneVector& d) { Set(a, b, c, d); }
+  // @ 0x006c2740 ?Set@BoneMatrix@@QAEXABUBoneVector@@000@Z
+  void Set(const BoneVector& a, const BoneVector& b, const BoneVector& c, const BoneVector& d) {
+    r0 = a;
+    r1 = b;
+    r2 = c;
+    r3 = d;
+  }
+  const BoneVector& operator[](int i) const { return (&r0)[i]; }
+};
+// @ 0x006c2cd0 ??D@YA?AUBoneMatrix@@ABU0@M@Z
+inline BoneMatrix operator*(const BoneMatrix& m, float scale) {
+  return BoneMatrix(m.r0 * scale, m.r1 * scale, m.r2 * scale, m.r3 * scale);
+}
+inline BoneMatrix operator+(const BoneMatrix& a, const BoneMatrix& b) {
+  BoneMatrix sum;
+  sum.Set(a[0] + b[0], a[1] + b[1], a[2] + b[2], a[3] + b[3]);
+  return sum;
+}
+inline BoneVector Transform(const BoneMatrix& m, const BoneVector& v) {
+  const BoneVector result(m.r0.x * v[0] + m.r1.x * v[1] + m.r2.x * v[2] + m.r3.x * v[3],
+                          m.r0.y * v[0] + m.r1.y * v[1] + m.r2.y * v[2] + m.r3.y * v[3],
+                          m.r0.z * v[0] + m.r1.z * v[1] + m.r2.z * v[2] + m.r3.z * v[3],
+                          m.r0.w * v[0] + m.r1.w * v[1] + m.r2.w * v[2] + m.r3.w * v[3]);
+  return result;
+}
+inline BoneVector operator*(const BoneMatrix& m, const BoneVector& v) { return Transform(m, v); }
+inline cSPVector3 GetXYZ(const BoneVector& v) { return cSPVector3(v.x, v.y, v.z); }
+inline cSPVector3 TransformVector(const BoneMatrix& m, const cSPVector3& v) { return GetXYZ(m * BoneVector(v, 0.0f)); }
+inline cSPVector3 TransformPoint(const BoneMatrix& m, const cSPVector3& v) { return GetXYZ(m * BoneVector(v, 1.0f)); }
+// A bone is stored as three rows; the fourth is constant.
+inline BoneMatrix GetBone(const BoneVector* rows) {
+  return BoneMatrix(rows[0], rows[1], rows[2], BoneVector(0.0f, 0.0f, 0.0f, 1.0f));
+}
+
 // the 24-byte sort/heap element: two 64-bit keys compared in order, then two payload words
 struct SortElem {
     unsigned __int64 mKey0;
@@ -178,46 +232,6 @@ struct BakedArenaThing : BaseA, BakedRefCount {
 void AdjustHeap(SortElem* base, int hole, int len, int top, SortElem value); // 0x006c2bc0
 void MakeHeap(SortElem* first, SortElem* last);                              // 0x006c33b0
 void SortHeap(SortElem* first, SortElem* last);                              // 0x006c3430
-struct Mat4_s006c_3b90 {
-  float m[16];
-  void SetRows(const float* r0, const float* r1, const float* r2, const float* r3);
-};
-float* ScaleMatrixReversed(float* out, const float* m, float s); // 0x006c2cd0
-inline void Mat4_s006c_3b90::SetRows(const float* r0, const float* r1, const float* r2, const float* r3) {
-  ((KeyPack*)this)->Assign((unsigned int const*)r0, (unsigned int const*)r1, (unsigned int const*)r2, (unsigned int const*)r3);
-}
-static void BakeWeighted(float* outA, float* outB, const float* base, const float* dir,
-                         const float* s, const int* idx, int layout, int count) {
-  uint16_t stride = *(uint16_t*)(layout + 0xa);
-  char* seg = (char*)*(int*)(layout + 4);
-  char* blk = seg + stride * idx[0];
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4_s006c_3b90 m;
-  m.SetRows((const float*)blk, (const float*)(blk + 0x10), (const float*)(blk + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  for (int k = 1; k <= count; ++k) {
-    const float* q = (const float*)(seg + stride * idx[k]);
-    float w = s[k];
-    float zw = w * 0.0f;
-    sm[0]  += q[0]  * w; sm[1]  += q[1]  * w; sm[2]  += q[2]  * w; sm[3]  += q[3]  * w;
-    sm[4]  += q[4]  * w; sm[5]  += q[5]  * w; sm[6]  += q[6]  * w; sm[7]  += q[7]  * w;
-    sm[8]  += q[8]  * w; sm[9]  += q[9]  * w; sm[10] += q[10] * w; sm[11] += q[11] * w;
-    sm[12] += zw; sm[13] += zw; sm[14] += zw; sm[15] += w;
-  }
-
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-
-  outB[0] = ((d2 * sm[8] + d0 * sm[0]) + d1 * sm[4]) + sm[12] * 0.0f;
-  outB[1] = ((d1 * sm[5] + d2 * sm[9]) + d0 * sm[1]) + sm[13] * 0.0f;
-  outB[2] = ((d1 * sm[6] + d2 * sm[10]) + d0 * sm[2]) + sm[14] * 0.0f;
-
-  outA[0] = ((b2 * sm[8] + b0 * sm[0]) + b1 * sm[4]) + sm[12];
-  outA[1] = ((b1 * sm[5] + b2 * sm[9]) + b0 * sm[1]) + sm[13];
-  outA[2] = ((b1 * sm[6] + b2 * sm[10]) + b0 * sm[2]) + sm[14];
-}
 // ---- items of slice s006c3b90 end
 
 // ---- items of slice s006c4a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -304,8 +318,6 @@ struct ScaleInfo
     char pad[0x10];
     float scale;
 };
-float* FUN_006c3780(float* outA, float* outB, const float* base, const float* dir,
-                    const float* s, const int* idx, int layout);
 // ---- items of slice s006cdca0 end
 
 // ---- items of slice s006bfda0 begin (migrated; header-class stand-ins renamed _s<va>) ----
@@ -1616,19 +1628,6 @@ void InsertionSort(SortElem* first, SortElem* last)
     }
 }
 
-// @ 0x006c2740
-void KeyPack::Assign(const u32* a, const u32* b, const u32* c, const u32* d)
-{
-    ((u32*)&v[0])[0] = a[0]; ((u32*)&v[0])[1] = a[1];
-    ((u32*)&v[0])[2] = a[2]; ((u32*)&v[0])[3] = a[3];
-    ((u32*)&v[1])[0] = b[0]; ((u32*)&v[1])[1] = b[1];
-    ((u32*)&v[1])[2] = b[2]; ((u32*)&v[1])[3] = b[3];
-    ((u32*)&v[2])[0] = c[0]; ((u32*)&v[2])[1] = c[1];
-    ((u32*)&v[2])[2] = c[2]; ((u32*)&v[2])[3] = c[3];
-    ((u32*)&v[3])[0] = d[0]; ((u32*)&v[3])[1] = d[1];
-    ((u32*)&v[3])[2] = d[2]; ((u32*)&v[3])[3] = d[3];
-}
-
 
 // @ 0x006c28a0
 void InsertionSortSimple(SortElem* first, SortElem* last)
@@ -1722,20 +1721,6 @@ void AdjustHeap(SortElem* first, int topPosition, int heapSize, int position, So
     PromoteHeap(first, topPosition, position, value);
 }
 
-
-// @ 0x006c2cd0
-float* ScaleMatrixReversed(float* out, const float* m, float s)
-{
-  float t[16];
-  t[0]  = m[0xc] * s; t[1]  = m[0xd] * s; t[2]  = m[0xe] * s; t[3]  = m[0xf] * s;
-  t[4]  = m[0x8] * s; t[5]  = m[0x9] * s; t[6]  = m[0xa] * s; t[7]  = m[0xb] * s;
-  t[8]  = m[0x4] * s; t[9]  = m[0x5] * s; t[10] = m[0x6] * s; t[11] = m[0x7] * s;
-  t[12] = m[0x0] * s; t[13] = m[0x1] * s; t[14] = m[0x2] * s; t[15] = m[0x3] * s;
-  // The temporary is filled bottom-up, so the rows go back to SetRows in reverse:
-  // out row 0 is the last-computed block (m[0..3]*s).
-  ((Mat4*)out)->SetRows(t + 12, t + 8, t + 4, t);
-  return out;
-}
 
 // @ 0x006c2e00
 void PopHeap(SortElem* first, SortElem* last)
@@ -1942,96 +1927,33 @@ void SortHeap(SortElem* first, SortElem* last)
 BakedArenaThing::BakedArenaThing()
 : m_c(0), m_10(0), m_14(0), m_20(0) {}
 
-// @ 0x006c3550
-float* FUN_006c3550(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
+// Transforms a position and a normal by the weighted sum of the bone matrices. Instances for 1 to 4 bones; the callers
+// know them as VertexProjection::Skin (vertex_projection.h).
+template <int kBones>
+cSPVector3* SkinVertex(cSPVector3* positionOut, cSPVector3* normalOut, const cSPVector3& position,
+                       const cSPVector3& normal, const float (&weights)[4], const int (&bones)[4],
+                       const VertexProjection::Stream* matrices)
 {
-  char* p = (char*)(*(int*)(layout + 4) + (uint16_t)*(uint16_t*)(layout + 0xa) * idx[0]);
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4 m;
-  m.SetRows((const float*)p, (const float*)(p + 0x10), (const float*)(p + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  // The original is SSE-scalar and groups the products as shown (the direction
-  // rows start with the z term, the point rows with the y/z terms); the fourth
-  // column is multiplied by the literal 0.0f, which only matters for the sign
-  // of an exact zero result. Reproduce that order exactly.
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-  volatile float vzero = 0.0f;
-  float z = vzero;
-
-  outB[0] = AddSS(AddSS(AddSS(MulSS(sm[0], d0), MulSS(sm[8], d2)), MulSS(sm[4], d1)),
-                  MulSS(sm[12], z));
-  outB[1] = AddSS(AddSS(AddSS(MulSS(sm[9], d2), MulSS(sm[5], d1)), MulSS(sm[1], d0)),
-                  MulSS(sm[13], z));
-  outB[2] = AddSS(AddSS(AddSS(MulSS(sm[10], d2), MulSS(sm[6], d1)), MulSS(sm[2], d0)),
-                  MulSS(sm[14], z));
-
-  outA[0] = AddSS(AddSS(AddSS(MulSS(sm[8], b2), MulSS(sm[0], b0)), MulSS(sm[4], b1)), sm[12]);
-  outA[1] = AddSS(AddSS(AddSS(MulSS(sm[5], b1), MulSS(sm[9], b2)), MulSS(sm[1], b0)), sm[13]);
-  outA[2] = AddSS(AddSS(AddSS(MulSS(sm[6], b1), MulSS(sm[10], b2)), MulSS(sm[2], b0)), sm[14]);
-  return outA;
+  BoneMatrix matrix(GetBone(matrices->At<BoneVector>(bones[0])));
+  matrix = matrix * weights[0];
+  for (int i = 1; i < kBones; ++i)
+    matrix = matrix + GetBone(matrices->At<BoneVector>(bones[i])) * weights[i];
+  *normalOut = TransformVector(matrix, normal);
+  *positionOut = TransformPoint(matrix, position);
+  return positionOut;
 }
-
-// @ 0x006c3780
-float* FUN_006c3780(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  uint16_t stride = *(uint16_t*)(layout + 0xa);
-  char* seg = (char*)*(int*)(layout + 4);
-  char* p = seg + stride * idx[0];
-  float fourth[4] = {0.0f, 0.0f, 0.0f, 1.0f};
-  Mat4 m;
-  m.SetRows((const float*)p, (const float*)(p + 0x10), (const float*)(p + 0x20), fourth);
-  float sm[16];
-  ScaleMatrixReversed(sm, m.m, s[0]);
-
-  const float* off = (const float*)(seg + stride * idx[1]);
-  float k = s[1];
-  volatile float vzero = 0.0f;
-  float z = vzero;
-  // A zero-width lane of the offset block is folded into the translation column
-  // (s[1] * 0.0f): it can flip an exact -0.0 translation to +0.0.
-  float t12 = AddSS(sm[12], MulSS(k, z));
-  float t13 = AddSS(sm[13], MulSS(k, z));
-  float t14 = AddSS(sm[14], MulSS(k, z));
-
-  float o0 = AddSS(sm[0], MulSS(off[0], k));
-  float o1 = AddSS(sm[1], MulSS(off[1], k));
-  float o2 = AddSS(sm[2], MulSS(off[2], k));
-  float o4 = AddSS(sm[4], MulSS(off[4], k));
-  float o5 = AddSS(sm[5], MulSS(off[5], k));
-  float o6 = AddSS(sm[6], MulSS(off[6], k));
-  float o8 = AddSS(sm[8], MulSS(off[8], k));
-  float o9 = AddSS(sm[9], MulSS(off[9], k));
-  float o10 = AddSS(sm[10], MulSS(off[10], k));
-
-  float d0 = dir[0], d1 = dir[1], d2 = dir[2];
-  float b0 = base[0], b1 = base[1], b2 = base[2];
-
-  outB[0] = AddSS(AddSS(AddSS(MulSS(o0, d0), MulSS(o8, d2)), MulSS(o4, d1)), MulSS(t12, z));
-  outB[1] = AddSS(AddSS(AddSS(MulSS(o5, d1), MulSS(o9, d2)), MulSS(o1, d0)), MulSS(t13, z));
-  outB[2] = AddSS(AddSS(AddSS(MulSS(o6, d1), MulSS(o10, d2)), MulSS(o2, d0)), MulSS(t14, z));
-
-  outA[0] = AddSS(AddSS(AddSS(MulSS(o8, b2), MulSS(o0, b0)), MulSS(o4, b1)), t12);
-  outA[1] = AddSS(AddSS(AddSS(MulSS(o5, b1), MulSS(o9, b2)), MulSS(o1, b0)), t13);
-  outA[2] = AddSS(AddSS(AddSS(MulSS(o6, b1), MulSS(o10, b2)), MulSS(o2, b0)), t14);
-  return outA;
-}
-
-// @ 0x006c3b90
-float* FUN_006c3b90(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  BakeWeighted(outA, outB, base, dir, s, idx, layout, 2);
-  return outA;
-}
-
-// @ 0x006c4200
-float* FUN_006c4200(float* outA, float* outB, const float* base, const float* dir, const float* s, const int* idx, int layout)
-{
-  BakeWeighted(outA, outB, base, dir, s, idx, layout, 3);
-  return outA;
-}
+// @ 0x006c3550 ??$SkinVertex@$00@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<1>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c3780 ??$SkinVertex@$01@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<2>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c3b90 ??$SkinVertex@$02@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<3>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
+// @ 0x006c4200 ??$SkinVertex@$03@@YAPAUcSPVector3@@PAU0@0ABU0@1AAY03$$CBMAAY03$$CBHPBUStream@VertexProjection@@@Z
+template cSPVector3* SkinVertex<4>(cSPVector3*, cSPVector3*, const cSPVector3&, const cSPVector3&, const float (&)[4],
+                                   const int (&)[4], const VertexProjection::Stream*);
 
 // @ 0x006c4870
 SortElem* GetPartition(SortElem* first, SortElem* last, SortElem pivot)
