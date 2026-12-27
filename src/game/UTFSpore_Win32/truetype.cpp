@@ -1263,7 +1263,7 @@ struct TTFont {
     tsiMemObject* mpMem;     // +0xe8
 };
 
-static inline TTSfntRecord* FindNameRecord(TTSfntTable* table)
+static TTSfntRecord* FindNameRecord(TTSfntTable* table)
 {
     for (int i = 0; i < table->numTables; ++i)
         if (table->records[i].tag == TT_TAG_name)
