@@ -1811,14 +1811,34 @@ void cSwarmManager::Remove(int key)
     }
 }
 
+#pragma optimize("y", off)
+struct C_00421950_s0045b210 { void FUN_00421950(unsigned int, unsigned int); };
+__forceinline bool il2c_cc_e_s0045b210(int a, int b) { return a == b; }
 // @ 0x0045b210
 IEffect* cSwarmManager::Find(int key)
 {
-    Iter it;
-    table.find(&it, &key);
-    if (it.node == *(&table.buckets[table.nbuckets])) return 0;
-    return it.node->value;
+    int v_l16_i;
+    int v_l12_40;
+    int dead_0_15;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    int v_l80_20;
+    int dead_1_12[14];
+    ((C_00421950_s0045b210*)((int)this + 8))->FUN_00421950((unsigned int)&v_l12_40, (unsigned int)&key);
+    v_l88_12 = (int)this + 8;
+    v_l84 = (int)(*(int*)((char*)v_l88_12 + 4) + (int)(*(int*)((char*)v_l88_12 + 8) << 2));
+    v_l80_20 = *(int*)(char*)v_l84;
+    int v_l20 = v_l80_20;
+    v_l16_i = v_l84;
+    if ((int)(unsigned char)il2c_cc_e_s0045b210(v_l12_40, v_l20) != 0) {
+        return (IEffect*)0;
+    }
+        v_l92_k = v_l12_40;
+        int v_l96 = *(int*)((char*)v_l92_k + 4);
+        return (IEffect*)v_l96;
 }
+#pragma optimize("", on)
 
 namespace ht_45b290 {
 struct RefPtr {

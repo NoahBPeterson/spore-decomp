@@ -2051,45 +2051,83 @@ void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(unsigned ambience, unsigned* 
     }
     mAmbienceOrder.push_back(ambience);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct il2c_m1_00eae430 {
+    __forceinline void f_s00eae430() {
+        int t1051;
+        t1051 = (int)(*(int*)((char*)this));
+        if (t1051 != (int)0) {
+            operator delete[]((void *)t1051);
+        }
+    }
+};
 // @ 0x00eae430
 void StarRecordVector::DoInsertValueEnd(float* posIn, const float* valIn)
 {
-    int* v = (int*)this;
-    int* pos = (int*)posIn;
-    int* val = (int*)valIn;
-    int* end = (int*)v[1];
-    if (end != (int*)v[2]) {
-        if (pos <= val && val < end)
-            val = (int*)((char*)val + 4);
-        if (end != 0)
-            *end = end[-1];
-        int* p = pos;
-        int* e = (int*)v[1];
-        unsigned n = (unsigned)((e - 1) - pos) + 1;
-        int* q = e - n;
-        for (unsigned i = 0; i < n; ++i)
-            q[i] = p[i];
-        *pos = *val;
-        v[1] = v[1] + 4;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1055;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t19;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)valIn;
+        if ((unsigned int)valIn >= (unsigned int)posIn) {
+            if ((unsigned int)valIn < t1004) {
+                t1008 = (int)((int)valIn + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(float*)(char*)t1004 = (float)(*(float*)((char*)t1004 - 4));
+        }
+        int t1009 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1009 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1009 - (il2c_l - (int*)posIn)), (int)posIn, (int)((char*)il2c_l - (char*)posIn));
+        *(float*)(char*)posIn = (float)(*(float*)(char*)t1008);
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-    int* begin = (int*)v[0];
-    int* end2 = (int*)v[1];
-    int oldLen = (int)(end2 - begin);
-    int newCap = oldLen ? oldLen * 2 : 1;
-    int* dst = newCap ? new int[newCap] : 0;
-    int before = (int)(pos - begin);
-    for (int i = 0; i < before; ++i)
-        dst[i] = begin[i];
-    dst[before] = *val;
-    for (int i = before; i < oldLen; ++i)
-        dst[i + 1] = begin[i];
-    if (v[0])
-        delete[] begin;
-    v[0] = (int)dst;
-    v[1] = (int)(dst + oldLen + 1);
-    v[2] = (int)(dst + newCap);
+    int t1025 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1025 > 0) {
+        t1055 = (int)(t1025 + t1025);
+    } else {
+        t1055 = 1;
+    }
+    if (t1055 != 0) {
+        int t1027 = (int)(t1055 + t1055);
+        int t1028 = (int)(t1027 + t1027);
+        t1032 = (int)operator new[]((unsigned int)t1028, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = (int)(*(int*)(char*)t1003);
+    int t1041 = (int)((int*)memcpy((void*)t1032, (const void*)(t1033), (unsigned int)((char*)posIn - (char*)t1033)) + ((int*)posIn - (int*)t1033));
+    if (t1041 != 0) {
+        *(float*)(char*)t1041 = (float)(*(float*)(char*)valIn);
+    }
+    int t1043 = (int)(*(int*)((char*)t1003 + 4));
+    int t1050 = (int)((int*)memcpy((void*)((t1041 + 4)), (const void*)(int)posIn, (unsigned int)((char*)t1043 - (char*)posIn)) + ((int*)t1043 - (int*)posIn));
+    ((il2c_m1_00eae430*)t1003)->f_s00eae430();
+    *(int*)(char*)t1003 = (int)t1032;
+    *(int*)((char*)t1003 + 4) = (int)t1050;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1032 + (int)(t1055 * 4))));
 }
 
 void* __stdcall FUN_00b968b0(int n, const char* first, const char* last);   // 0x00b968b0 (allocate and copy range)
@@ -2238,28 +2276,67 @@ void FUN_00eae8a0(IReader* reader, int* v)
     reader->v1c();
 }
 
+struct il2c_vc0_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00eae9b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
 // @ 0x00eae9b0
 void FUN_00eae9b0(IReader* reader, int* v)
 {
-    int* begin = (int*)v[0];
-    int* end = (int*)v[1];
-    memcpy(begin, end, 0);
-    end -= end - begin;
-    v[1] = (int)end;
-    int count = 0;
-    IStream* s = reader->v20()->s18();
-    EA::IO::ReadInt32((EA::IO::IStream*)s, &count, 1, 0);
-    ((StarRecordVector*)v)->reserve(count);
-    for (unsigned i = 0; i < (unsigned)count; ++i) {
-        IStream* s2 = reader->v20()->s18();
-        int val = 0;
-        EA::IO::ReadInt32((EA::IO::IStream*)s2, &val, 1, 0);
-        if (v[1] < v[2])
-            *(int*)v[1] = val, v[1] += 4;
-        else
-            ((SP::Audio::SoundVector*)v)->VectorInsert((unsigned int*)v[1], (const unsigned int*)&val);
+    char* il2c_e0;
+    int x8;
+    il2c_e0 = (char*)v + 0;
+    int t1004 = *(int*)(il2c_e0 + 4);
+    int t1005 = *(int*)il2c_e0;
+    memcpy((void*)t1005, (const void*)t1004, (unsigned int)(*(int*)((char*)v + 4) - t1004));
+    int t1014 = -((t1004 - t1005) >> 2);
+    int t1015 = t1014 + t1014;
+    *(int*)((char*)v + 4) += (t1015 + t1015);
+    int t1020 = (int)reader;
+    il2c_vc0_s00eae9b0* __restrict rq1 = (il2c_vc0_s00eae9b0*)reader;
+    *(int*)&(x8) = 0;
+    int t1027 = (int)((il2c_vc1_s00eae9b0*)((int)rq1->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1027, (int *)(((int)((int)&x8))), 1, 0);
+    ((StarRecordVector*)v)->reserve((unsigned int)x8);
+    int t1039 = 0;
+    if ((unsigned int)x8 > t1039) {
+        do {
+            int x4;
+            int t1049 = (int)((il2c_vc3_s00eae9b0*)((int)((il2c_vc2_s00eae9b0*)reader)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1049, (int *)(((int)((int)&x4))), 1, 0);
+            int t1056 = *(int*)((char*)v + 4);
+            if ((unsigned int)t1056 < (unsigned int)*(int*)((char*)v + 8)) {
+                *(int*)((char*)v + 4) = (int)(((int)(t1056 + 4)));
+                if (t1056 != 0) {
+                    *(int*)t1056 = (int)x4;
+                }
+            } else {
+                ((SP::Audio::SoundVector*)v)->VectorInsert((unsigned int *)t1056, (unsigned int const *)(((int)((int)&x4))));
+            }
+            t1039 = t1039 + 1;
+        } while ((unsigned int)t1039 < x8);
     }
-    reader->v1c();
+    ((il2c_vc4_s00eae9b0*)reader)->s7();
 }
 
 // @ 0x00eaea80
@@ -3484,40 +3561,46 @@ cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
     FUN_00eb0460();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00eb0df0_s00eb10d0 { void FUN_00eb0df0(unsigned int); };
 // @ 0x00eb10d0
 void cPlayerCityMusic_s00eb_0ea0::ResetUndoBuffer()
 {
-    cMusicRing* pRing = &mUndoBuffer;
-
-    if ((unsigned)pRing->GetCount() - 1 < 1)
-        pRing->reserve(1);
-
-    pRing->mpHead = pRing->mpBegin;
-    pRing->mpTail = pRing->mpBegin;
-    pRing->mnWrap = 0;
-
-    pRing->mpTail = pRing->mpTail + 1;
-    if (pRing->mpTail == pRing->mpEnd)
-        pRing->mpTail = pRing->mpBegin;
-
-    if (pRing->mpTail == pRing->mpHead) {
-        pRing->mpHead = pRing->mpHead + 1;
-        if (pRing->mpHead == pRing->mpEnd)
-            pRing->mpHead = pRing->mpBegin;
+    int t1006 = (int)this + 216;
+    if ((unsigned int)(((int)((*(int*)((char*)this + 220) - *(int*)((char*)this + 216)) / 108)) + (-1)) < 1) {
+        ((C_00eb0df0_s00eb10d0*)t1006)->FUN_00eb0df0(1);
     }
-    else {
-        ++pRing->mnWrap;
+    int t1018 = *(int*)t1006;
+    *(int*)((char*)t1006 + 20) = t1018;
+    *(int*)((char*)t1006 + 24) = t1018;
+    *(int*)((char*)t1006 + 28) = 0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1006 + 24) += 108;
+    int t1019 = *(volatile int*)((char*)t1006 + 24);
+    int t1020 = *(int*)((char*)t1006 + 4);
+    if (t1019 == t1020) {
+        *(int*)((char*)t1006 + 24) = *(volatile int*)t1006;
     }
-
-    cResourceCityMusic* pTail = pRing->mpTail;
-    if (pTail == pRing->mpBegin)
-        pTail = pRing->mpEnd;
-
-    SaveData(pTail - 1);
-
-    cResourceCityMusic* begin = pRing->mpHead;
-    mpUndo = pRing;
-    mpUndoBegin = begin;
+    int t1022 = *(volatile int*)((char*)t1006 + 20);
+    if (*(int*)((char*)t1006 + 24) == t1022) {
+        int t1023 = t1022 + 108;
+        *(int*)((char*)t1006 + 20) = t1023;
+        if (t1023 == t1020) {
+            *(int*)((char*)t1006 + 20) = *(volatile int*)t1006;
+        }
+    } else {
+        *(int*)((char*)t1006 + 28) += 1;
+    }
+    int t1025 = *(int*)((char*)t1006 + 24);
+    if (t1025 == *(int*)t1006) {
+        _ReadWriteBarrier();
+        t1025 = t1020;
+    }
+    ((cPlayerCityMusic_s00eb_0ea0*)this)->SaveData((cResourceCityMusic *)(t1025 + (-108)));
+    int t1031 = *(int*)((char*)t1006 + 20);
+    *(int*)&mpUndo = t1006;
+    *(int*)&mpUndoBegin = t1031;
 }
 
 // eastl::ring_buffer, as far as AddUndoState uses it

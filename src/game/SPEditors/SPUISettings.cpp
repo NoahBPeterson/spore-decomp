@@ -2683,18 +2683,40 @@ void SPUISettingsStub::RemoveTab(uint32_t id)
     }
   }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00601e60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc1_s00601e60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct il2c_vr_s00601e60 { __forceinline int d4_s00601e60() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00601e60() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00601e60
 bool SPUISettingsStub::Shutdown()
 {
-  while ((mTabEnd - mTabBegin) != 0)
-    RemoveTab(mTabBegin[(mTabEnd - mTabBegin) - 1]);
-  if (mpLayout)
-    ((cSPUILayout*)mpLayout)->Shutdown(1);
-  void* handler = (char*)this + 0x10;
-  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x238de9c, 0xffffd8f1);
-  SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler *)handler, 0x62752d3, 0xffffd8f1);
-  return true;
+    int t1003, t1005, t1014;
+    if (((((il2c_vr_s00601e60*)((char*)this + 524))->d4_s00601e60()) & (-4)) != 0) {
+        do {
+            int t1009 = *(int*)((char*)(*(int*)&mTabBegin) + ((((il2c_vr_s00601e60*)((char*)this + 524))->d4_s00601e60()) >> 2)*4 - 4);
+            ((SPUISettingsStub*)this)->RemoveTab((unsigned int)t1009);
+        } while (((((il2c_vr_s00601e60*)((char*)this + 524))->d4_s00601e60()) & (-4)) != 0);
+    }
+    int t1016 = *(int*)&mpLayout;
+    if (t1016 != 0) {
+        ((cSPUILayout*)t1016)->Shutdown(true);
+    }
+    int t1020 = (int)this + 16;
+    ((il2c_vc0_s00601e60*)FUN_0067dcc0())->s11(t1020, 37281436, (int)((-9999)));
+    ((il2c_vc1_s00601e60*)FUN_0067dcc0())->s11(t1020, 103240403, (int)((-9999)));
+    return true;
 }
 
 // @ 0x00601f00
@@ -3144,20 +3166,45 @@ bool cSPUISettings_s0060_2940::Init(int a)
   return false;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s006035d0 {
+    virtual void s0();
+};
+struct il2c_vc1_s006035d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s006035d0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013f6b3c[];
 // @ 0x006035d0
 bool ShowSettingsWindow(int param)
 {
-  cSPUISettings13* p = new ((const char*)0x13f6b3c, 0, 0, 0, 0) cSPUISettings13();
-  if (p) p->AddRef();
-  if (((cSPUISettings_s0060_2940*)p)->Init(param)) {
-    if (((SettingsPageView_s00600ab0*)p)->ShowWindow()) {
-      if (p) p->Release();
-      return true;
+    int t1009;
+    int t1002 = (int)operator new[](584, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+    if (t1002 != 0) {
+        t1009 = ((int)(int)&((SP::cSPUISettings*)t1002)->SP::cSPUISettings::cSPUISettings());
+    } else {
+        t1009 = 0;
     }
-    ((SPUISettingsStub*)p)->Shutdown();
-  }
-  if (p) p->Release();
-  return false;
+    _ReadWriteBarrier();
+    if (t1009 != 0) {
+        ((il2c_vc0_s006035d0*)t1009)->s0();
+    }
+    if ((unsigned char)((int)((cSPUISettings_s0060_2940*)t1009)->Init((int)param)) != (unsigned char)0) {
+        if ((unsigned char)((int)((SettingsPageView_s00600ab0*)t1009)->ShowWindow()) != (unsigned char)0) {
+            if (t1009 != 0) {
+                ((il2c_vc1_s006035d0*)t1009)->s1();
+            }
+            return true;
+        }
+        ((SPUISettingsStub*)t1009)->Shutdown();
+    }
+    if (t1009 != 0) {
+        ((il2c_vc2_s006035d0*)t1009)->s1();
+    }
+    return false;
 }
 
 // @ 0x00603650

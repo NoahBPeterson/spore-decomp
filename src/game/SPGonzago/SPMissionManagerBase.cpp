@@ -673,72 +673,234 @@ int __thiscall StratMapErase::Erase(unsigned* key)
     }
     return before - map->mnElementCount;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
+struct il2c_vc0_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00b6fb20 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int);
+};
+struct il2c_vc7_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00b6fb20 {
+    virtual void s0();
+};
+struct il2c_vc9_s00b6fb20 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc10_s00b6fb20 {
+    virtual void s0();
+};
+struct il2c_vc11_s00b6fb20 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc12_s00b6fb20 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc13_s00b6fb20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct C_00961d60_s00b6fb20 { void FUN_00961d60(unsigned int, unsigned int); };
+struct C_00b6f940_s00b6fb20 { void FUN_00b6f940(unsigned int, unsigned int, unsigned int); };
 // @ 0x00b6fb20
 extern "C" void __cdecl FUN_00b6fb20(ISerializer* s, HashUIntARC* map) throw(...)
 {
-    ((HashOps*)map)->DoFreeNodes((void**)map->mpBucket, map->mnBucketCount);
-    map->mnElementCount = 0;
-    int count = 0;
-    IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    EA::IO::ReadInt32((EA::IO::IStream*)stream, &count, 1, 0);
-    IRefLite* obj = 0;
-    for (unsigned i = 0; i < count; i++) {
-        int key = 0;
-        stream = s->GetStreamHolder()->GetStream();
-        EA::IO::ReadInt32((EA::IO::IStream*)stream, &key, 1, 0);
-        s->EndItem();
-        if (obj) { obj = 0; obj->Release(); }
-        s->ReadObject(0x14066ce5, &obj, 0);
-        s->EndItem();
-        NodeUIntARC value;
-        value.key = key;
-        value.value = obj;
-        value.next = 0;
-        InsIt it;
-        ((InsUIntARC*)map)->Ins(&it, &value, 0);
-        if (it.flag == 0) {
-            NodeUIntARC* node = (NodeUIntARC*)it.node;
-            IRefLite* old = node->value;
-            if (obj != old) {
-                if (obj) obj->AddRef();
-                node->value = obj;
-                if (old) old->Release();
+    int v_l36[9];
+    int t1091;
+    int t1003 = (int)map;
+    ((C_00961d60_s00b6fb20*)t1003)->FUN_00961d60((unsigned int)(((int)(*(int*)((char*)t1003 + 4)))), (unsigned int)(((int)(*(int*)((char*)t1003 + 8)))));
+    *(int*)((char*)t1003 + 12) = 0;
+    (v_l36[0]) = 0;
+    int t1021 = (int)((il2c_vc1_s00b6fb20*)((int)((il2c_vc0_s00b6fb20*)s)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1021, (int *)(((int)((int)&v_l36))), 1, 0);
+    (v_l36[1]) = 0;
+    if ((unsigned int)((v_l36[0])) > 0) {
+        int t1011 = 0;
+        for (;;) {
+            int x4;
+            il2c_vc2_s00b6fb20* rq1 = (il2c_vc2_s00b6fb20*)s;
+            *(int*)&(x4) = t1011;
+            int t1038 = (int)((il2c_vc3_s00b6fb20*)((int)rq1->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1038, (int *)(((int)((int)&v_l36[2]))), 1, (int)t1011);
+            ((il2c_vc4_s00b6fb20*)s)->s7();
+            if ((int)x4 != t1011) {
+                il2c_vc5_s00b6fb20* rq2 = (il2c_vc5_s00b6fb20*)x4;
+                *(int*)&(x4) = t1011;
+                rq2->s1();
             }
+            ((il2c_vc6_s00b6fb20*)s)->s10(335965413, (int)(((int)((int)&x4))), t1011);
+            ((il2c_vc7_s00b6fb20*)s)->s7();
+            (v_l36[4]) = (int)(((int)((v_l36[2]))));
+            (v_l36[5]) = (int)x4;
+            if ((int)x4 != t1011) {
+                ((il2c_vc8_s00b6fb20*)x4)->s0();
+            }
+            *(unsigned char*)&v_l36[3] = 0;
+            ((C_00b6f940_s00b6fb20*)t1003)->FUN_00b6f940((unsigned int)(((int)((int)&v_l36[6]))), (unsigned int)(((int)((int)&v_l36[4]))), (unsigned int)(((int)((v_l36[3])))));
+            int t1084 = (v_l36[5]);
+            if (t1084 != t1011) {
+                ((il2c_vc9_s00b6fb20*)t1084)->s1();
+            }
+            do {
+                if ((*(unsigned char*)&v_l36[8]) == 0) {
+                    int t1090 = *(volatile int*)&v_l36[6];
+                    t1091 = (int)x4;
+                    int t1092 = *(int*)((char*)t1090 + 4);
+                    if (t1091 == t1092) {
+                        break;
+                    }
+                    if (t1091 != 0) {
+                        ((il2c_vc10_s00b6fb20*)t1091)->s0();
+                    }
+                    *(int*)((char*)t1090 + 4) = t1091;
+                    if (t1092 != 0) {
+                        ((il2c_vc11_s00b6fb20*)t1092)->s1();
+                    }
+                }
+                t1091 = (int)x4;
+            } while (0);
+            t1011 = 0;
+            if (t1091 != t1011) {
+                ((il2c_vc12_s00b6fb20*)t1091)->s1();
+            }
+            int t1111 = ((int)((v_l36[1]))) + 1;
+            (v_l36[1]) = t1111;
+            if ((unsigned int)t1111 >= (unsigned int)((v_l36[0]))) {
+                break;
+            }
+            t1003 = (int)map;
         }
-        if (obj) obj->Release();
     }
-    s->EndItem();
+    ((il2c_vc13_s00b6fb20*)s)->s7();
 }
 
+struct il2c_vc0_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc6_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc7_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00b6fc90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" unsigned char g_0179c807[];
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00b6fc90
 extern "C" void __cdecl FUN_00b6fc90(ISerializer* s, HashUIntARC* map) throw(...)
 {
-    unsigned count = map->mnElementCount;
-    EA::IO::WriteUint32((EA::IO::IStream*)s->GetStreamHolder()->GetStream(), &count, 1, 0);
-    NodeUIntARC** bucket = map->mpBucket;
-    NodeUIntARC*  node = bucket[0];
-    if (!node) {
-        if (bucket[1] != 0) {
-            bucket += 1;
-        } else {
-            do { ++bucket; } while (bucket[0] == 0);
+    int x8;
+    int t1004 = *(int*)((char*)map + 12);
+    int t1010 = (int)((il2c_vc0_s00b6fc90*)s)->s8();
+    int t1014 = t1010;
+    il2c_vc1_s00b6fc90* __restrict rq1 = (il2c_vc1_s00b6fc90*)t1010;
+    *(int*)&(x8) = t1004;
+    int t1016 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1016, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1023 = *(int*)((char*)map + 4);
+    int t1024 = *(int*)t1023;
+    int t1025 = t1023;
+    if (t1024 == 0) {
+        t1025 = t1023 + 4;
+        if (*(int*)((char*)t1023 + 4) == t1024) {
+            do {
+                t1025 = t1025 + 4;
+            } while (*(int*)t1025 == 0);
         }
-        node = bucket[0];
+        t1024 = *(int*)t1025;
     }
-    NodeUIntARC* end = map->mpBucket[map->mnBucketCount];
-    while (node != end) {
-        count = node->key;
-        EA::IO::WriteUint32((EA::IO::IStream*)s->GetStreamHolder()->GetStream(), &count, 1, 0);
-        s->EndItem();
-        IRefLite* obj = 0;
-        if (node->value) obj = (IRefLite*)((MissionStrategy*)node->value)->Cast(0x179c807);
-        s->WriteObject(obj);
-        s->EndItem();
-        node = node->next;
-        if (!node) do { ++bucket; node = bucket[0]; } while (!node);
+    int t1027 = *(int*)((char*)t1023 + *(int*)((char*)map + 8)*4);
+    if (t1024 != t1027) {
+        do {
+            int t1031 = (int)((il2c_vc2_s00b6fc90*)s)->s8();
+            il2c_vc3_s00b6fc90* __restrict rq2 = (il2c_vc3_s00b6fc90*)t1031;
+            *(int*)&(x8) = *(int*)t1024;
+            int t1036 = t1031;
+            int t1038 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1038, (unsigned int const *)((unsigned int)&x8), 1, 0);
+            ((il2c_vc4_s00b6fc90*)s)->s7();
+            int t1051 = *(int*)((char*)t1024 + 4);
+            int t1052 = 0;
+            if (t1051 != 0) {
+                t1052 = (int)((il2c_vc5_s00b6fc90*)t1051)->s3((int)g_0179c807);
+            }
+            ((il2c_vc6_s00b6fc90*)s)->s11(t1052);
+            ((il2c_vc7_s00b6fc90*)s)->s7();
+            t1024 = *(int*)((char*)t1024 + 8);
+            if (t1024 == 0) {
+                do {
+                    t1024 = *(int*)((char*)t1025 + 4);
+                    t1025 = t1025 + 4;
+                } while (t1024 == 0);
+            }
+        } while (t1024 != t1027);
     }
-    s->EndItem();
+    ((il2c_vc8_s00b6fc90*)s)->s7();
 }
 
 
@@ -881,23 +1043,85 @@ IRefLite** __thiscall HashUIntARC::Lookup(unsigned* key)
     return &added.node->value;
 }
 
+struct il2c_vc0_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc3_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc4_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc5_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc6_s00b6ffa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" unsigned char g_0179c807[];
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00b6ffa0
 extern "C" void __cdecl FUN_00b6ffa0(ISerializer* s, HashTripleARC* map) throw(...)
 {
-    unsigned count = map->mnElementCount;
-    IStreamHandle* stream = s->GetStreamHolder()->GetStream();
-    EA::IO::WriteUint32((EA::IO::IStream*)stream, &count, 1, 0);
-    for (unsigned b = 0; b <= map->mnBucketCount; b++) {
-        for (NodeTripleARC* node = map->mpBucket[b]; node != 0; node = node->next) {
-            FUN_00ae2e40(s, node);
-            s->EndItem();
-            IRefLite* obj = 0;
-            if (node->value) obj = (IRefLite*)((MissionStrategy*)node->value)->Cast(0x179c807);
-            s->WriteObject(obj);
-            s->EndItem();
+    int x8;
+    int t1004 = *(int*)((char*)map + 12);
+    int t1010 = (int)((il2c_vc0_s00b6ffa0*)s)->s8();
+    int t1014 = t1010;
+    il2c_vc1_s00b6ffa0* __restrict rq1 = (il2c_vc1_s00b6ffa0*)t1010;
+    *(int*)&(x8) = t1004;
+    int t1016 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1016, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1023 = *(int*)((char*)map + 4);
+    int t1024 = *(int*)t1023;
+    int t1025 = t1023;
+    if (t1024 == 0) {
+        t1025 = t1023 + 4;
+        if (*(int*)((char*)t1023 + 4) == t1024) {
+            do {
+                t1025 = t1025 + 4;
+            } while (*(int*)t1025 == 0);
         }
+        t1024 = *(int*)t1025;
     }
-    s->EndItem();
+    int t1027 = *(int*)((char*)t1023 + *(int*)((char*)map + 8)*4);
+    if (t1024 != t1027) {
+        do {
+            ((void(__cdecl*)(...))&FUN_00ae2e40)(s, t1024);
+            ((il2c_vc2_s00b6ffa0*)s)->s7();
+            int t1037 = *(int*)((char*)t1024 + 12);
+            int t1038 = 0;
+            if (t1037 != 0) {
+                t1038 = (int)((il2c_vc3_s00b6ffa0*)t1037)->s3((int)g_0179c807);
+            }
+            ((il2c_vc4_s00b6ffa0*)s)->s11(t1038);
+            ((il2c_vc5_s00b6ffa0*)s)->s7();
+            t1024 = *(int*)((char*)t1024 + 16);
+            if (t1024 == 0) {
+                do {
+                    t1024 = *(int*)((char*)t1025 + 4);
+                    t1025 = t1025 + 4;
+                } while (t1024 == 0);
+            }
+        } while (t1024 != t1027);
+    }
+    ((il2c_vc6_s00b6ffa0*)s)->s7();
 }
 
 // @ 0x00b70070

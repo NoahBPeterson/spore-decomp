@@ -372,26 +372,46 @@ int __cdecl FUN_00d1e4b0(TuningObj* param_1, cCreature* param_2, IVtbl* param_3)
     }
     return 0;
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+namespace SP { void * SpeciesRelationshipManager(); }
 
+struct il2c_gm0_s00d1e530 { int m(); };
+typedef int (il2c_gm0_s00d1e530::*il2c_gp0_s00d1e530)();
+struct il2c_vc1_s00d1e530 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_gm2_s00d1e530 { int m(); };
+typedef int (il2c_gm2_s00d1e530::*il2c_gp2_s00d1e530)();
+extern "C" unsigned char g_01654c10[];
 // @ 0x00d1e530
 __declspec(noinline) int __cdecl FUN_00d1e530(TuningObj* param_1, IVtbl* param_2, cCreature* param_3, IVtbl* param_4)
 {
-    if (param_4 == 0)
-        return 3;
-    if (SP::GetCurrentGameMode() == 0x1654c10) {
-        IVtbl* x = (IVtbl*)param_4->SlotC();
-        int a = x->Slot4c();
-        int b = param_2->Slot4c();
-        if (a == b)
-            return 0xc;
+    int t1039;
+    if ((int)param_4 == 0) {
+        return (int)(((int)((int)param_4 + 3)));
     }
-    if (param_3 != 0) {
-        if (param_3->mFlagB5e != 0)
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c10) {
+        int t1014 = (int)(((il2c_gm0_s00d1e530*)param_4)->*(*(il2c_gp0_s00d1e530*)&(*(int*)((char*)(((int)(*(int*)(char*)param_4))) + 12))))();
+        int t1020 = (int)((il2c_vc1_s00d1e530*)t1014)->s19();
+        if (t1020 == (int)(((il2c_gm2_s00d1e530*)param_2)->*(*(il2c_gp2_s00d1e530*)&(*(int*)((char*)(((int)(*(int*)(char*)param_2))) + 76))))()) {
+            t1039 = 12;
+            return t1039;
+        }
+    }
+    if ((int)param_3 != 0) {
+        if (*(unsigned char*)((char*)param_3 + 2910) != 0) {
             return 7;
-        if (((::CCM_s00c0_ddb0*)param_3)->e8d0((int)(param_2), 6) != 0)
-            return 0xc;
+        }
+        if ((unsigned char)((int)((CCM_s00c0_ddb0*)(int)param_3)->e8d0((int)param_2, 6)) != (unsigned char)0) {
+            t1039 = 12;
+            return t1039;
+        }
     }
-    return FUN_00d1e4b0(param_1, param_3, param_4);
+    return (int)((int(__cdecl*)(...))&FUN_00d1e4b0)(param_1, param_2, param_4);
 }
 
 // @ 0x00d1e5c0
@@ -441,46 +461,62 @@ void __cdecl FUN_00d1e670(void)
 namespace SP {
 __declspec(noinline) bool AbilityIsBeingTaughtToBaby(int param_1)
 {
-    if (param_1 == -1)
-        return false;
-    TrainObj* o = (TrainObj*)DramaManagerInstance();
-    if (((o->mFlags6c >> 4) & 1u) == 0)
-        return false;
-    o = (TrainObj*)DramaManagerInstance();
-    AgentLink* a = (AgentLink*)o->mpAgent;
-    if (a == 0)
-        return false;
-    TrainData* d = (TrainData*)a->mpData;
-    if (d->mRecs[0].mTag != 0xb413edc5)
-        return false;
-    unsigned idx = d->mRecs[0].mIndex;
-    return param_1 == d->mRecs[idx].mId;
+    bool t1020;
+    if ((int)param_1 != (-1)) {
+        if ((unsigned char)((unsigned char)((unsigned int)(((int)(*(int*)((char*)(int)DramaManagerInstance() + 108)))) >> 4) & (unsigned char)1) != (unsigned char)0) {
+            int t1011 = (int)DramaManagerInstance() + 20;
+            if (((int)(*(int*)t1011)) != 0) {
+                if (*(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)t1011))) + 2892)))) + 472) == (-1273762363)) {
+                    int t1014 = ((int)(*(int*)((char*)(((int)(*(int*)t1011))) + 2892)));
+                    return ((((int)param_1 == (int)(*(int*)((char*)(((int)(*(int*)((char*)t1014 + 476))) * 172) + t1014 + 360)))));
+                }
+            }
+        }
+    }
+    return false;
 }
 }  // namespace SP
 
+struct il2c_gm0_s00d1e720 { int m(); };
+typedef int (il2c_gm0_s00d1e720::*il2c_gp0_s00d1e720)();
 // @ 0x00d1e720
 __declspec(noinline) extern "C" int __cdecl SP_CanSocial(cCreature* param_1, cCreature* param_2) throw(...)
 {
-    if (param_2 == 0)
-        return 4;
-    void* key = FUN_00c0bc00((CB*)param_2);
-    int res = ((Goal*)SP::SpeciesRelationshipManager())->Resolve(key, param_2, param_1);
-    if (res == 5 && ((cAgentOrderManager*)((OrderLink*)param_2)->mpOrder)->FindSlot(2, 1, 0, 0) == -1)
-        return 1;
-    if (param_2->mFlagB5e != 0)
-        return 1;
-    if (((::CCM_s00c0_ddb0*)param_2)->e6a0() == 0 && ((IVtbl*)param_2)->SlotD4() != 0)
-        return 6;
-    if (((DataLink*)param_1)->mpData->mTag == 0x941bd4bf) {
-        SocialData* p = ((DataLink*)param_2)->mpData;
-        if (p->mTag != 0x341bd4be)
-            return 5;
-        InnerObj* in = (InnerObj*)p->mpInner;
-        if (in && in->mTag8 == 0x14fcf96e && in->mFlag1e4 == 0)
-            return 5;
-        return 0;
+    int t1007, t1013, t1017, t1018, t1044;
+    if ((int)param_2 == 0) {
+        return (int)(((int)((int)param_2 + 4)));
     }
-    return 0;
+    int t1014 = (int)((Goal*)(((int)SP::SpeciesRelationshipManager())))->Resolve((void const *)((int)FUN_00c0bc00((CB*)param_2)), (void *)param_2, (void *)param_1);
+    if (!(t1014 != 5 || (t1017 = (int)(*(int*)((char*)param_2 + 2888)), t1018 = (int)((cAgentOrderManager*)t1017)->FindSlot(2, 1, 0, 0), t1018 != (-1))) || *(unsigned char*)((char*)param_2 + 2910) != 0) {
+        return 1;
+    }
+    if (((int)((CCM_s00c0_ddb0*)param_2)->e6a0()) == 0) {
+        int t1031 = (int)(((il2c_gm0_s00d1e720*)param_2)->*(*(il2c_gp0_s00d1e720*)&(*(int*)((char*)(((int)(*(int*)(char*)param_2))) + 212))))();
+        if ((unsigned char)t1031 != (unsigned char)0) {
+            return 6;
+        }
+    }
+    if (*(int*)((char*)(((int)(*(int*)((char*)param_1 + 2892)))) + 472) == (-1810115393)) {
+        int t1038 = *(int*)((char*)param_2 + 2892);
+        if (*(int*)((char*)t1038 + 472) == 874239166) {
+            int t1039 = *(int*)((char*)t1038 + 1536);
+            if (t1039 == 0) {
+                t1044 = 0;
+                return t1044;
+            }
+            if (*(int*)((char*)t1039 + 8) != 352123246) {
+                t1044 = 0;
+                return t1044;
+            }
+            if (*(unsigned char*)((char*)t1039 + 484) != 0) {
+                t1044 = 0;
+                return t1044;
+            }
+        }
+        return 5;
+    }
+    t1044 = 0;
+    return t1044;
 }
 
 // @ 0x00d1e7f0

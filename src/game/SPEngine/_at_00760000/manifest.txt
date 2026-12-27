@@ -16,6 +16,9 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?set@V1240@@QAEXPAUArg1240@@@Z  00761240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?FUN_00762a60@@YAXPAX@Z  00762a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  @FUN_0076b000@8  0076b000  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?ResetRefs76bs@@YIXPAX@Z  0076b5d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?CopyRange28@@YAPAUE28@@PAU1@00@Z  0076b9a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  ?insert@E28Vec@@QAEXPAUE28_s0076_cc00@@PBU2@@Z  0076cc00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?LessPage_s0076@@YA_NABUKey29_s0076@@0@Z  0076f540  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ??4JobRecordI@@QAEAAU0@ABU0@@Z  0076f580  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?insertion_sort@@YAXPAUKey20@@0P6A_NPBU1@1@Z@Z  0076f640  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

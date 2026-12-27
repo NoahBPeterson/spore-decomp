@@ -2,7 +2,6 @@
 00f33b50  0  other: moved from match/slices/s00f338c0/s00f338c0.cpp (no status in the slice).
 00f33bf0  307  regalloc: (2026-12-19) typed property list tried, registers differ throughout. Earlier: complete: cTerrainSphere::ResetCurrent reporter/property-list setup (0x40 reporter + 0x38 property list, global list); equiv UNSUPPORTED (0/400 valid inputs, fault traps)
 00f33f90  0  other: moved from match/slices/s00f338c0/s00f338c0.cpp (no status in the slice).
-00f340e0  0  other: moved from match/slices/s00f338c0/s00f338c0.cpp (no status in the slice).
 00f34660  342  regalloc: (2026-12-19) every instruction is there, ebx and edi are swapped. Earlier: complete: cTerrainSphere::SetPlayerColorIDs property lookup, script sets and Variant wrap; equiv UNSUPPORTED (0/400 valid inputs, fault traps)
 00f347e0  -  complete source; CLayoutObj::Refresh, NOT byte-exact (86 vs 1219 bytes; body beyond vector clear not reconstructed); equiv FAIL (memory mismatch) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00f34dd0  0  other: moved from match/slices/s00f347e0/s00f347e0.cpp (no status in the slice).
@@ -17,7 +16,6 @@
 00f38330  457  complete; per-tile transform/mesh update: bails on a null tile record, builds the mesh node from the tile's mesh twice, derives height from the node's +0x60/+0x64 pair scaled by (mesh->slot34() - 3.0f) and the offset from +0x58/+0x5c scaled by the tile blend, then either composes a cSPTransformOps (default matrix, mesh axis triple, mask|4/count+1, quaternion-to-matrix, mask|2/count+2, scale) and assigns it into mpTransforms (plus the height array) or mpShadowTransforms, or for shadowed tiles calls the mesh's float and mesh slots and then FUN_00f373a0/FUN_00f372b0 with the node id, finishing with PublishProperties, mbUpdated = 1 and RefreshProperties when asked; ours sizes the frame 0x54 instead of 0x68 and reloads the tile/node differently, size 471 vs 526. flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK (251 valid, 5.7% coverage, no mismatch).
 00f38680  0  other: moved from match/slices/s00f38330/s00f38330.cpp (no status in the slice).
 00f38930  0  other: moved from match/slices/s00f38330/s00f38330.cpp (no status in the slice).
-00f38bc0  0  other: moved from match/slices/s00f38330/s00f38330.cpp (no status in the slice).
 00f38e80  462  complete; large-asset-view UI init: parent-window assign, Release of +0x40, layout alloc/ctor/Init (asset key 0x5b598fa) with teardown-and-0 on failure, SetParentWin, a four-child loop (ids 0x7c3ebe0..3, 5 columns for the 2nd/4th, 9 otherwise) that constructs each 0x2c child, sets its window via slot 0x1c, AddRefs the temp, pushes it into the AutoRef vector (in-place or DoInsertPtr) with a second AddRef and releases the temp, then stores the MessageServer listener (+0x1c this, +0x20 handler 0x148d134, +0x24 = 1, +0x28 = 0) and registers it with slot 0x24; register roles (this in edi vs ebx) and the vector push inlining differ, size 517 vs 500. flags /O2 /MD /Gy /TP; difftest WEAK (126 valid, 54.5% coverage, no mismatch).
 00f39130  0  other: moved from match/slices/s00f38330/s00f38330.cpp (no status in the slice).
 00f39580 1595 complete token switch; tail-merge/register scheduling differ, 2026 vs 2145 bytes. flags /O2 /MD /Gy /TP /GS-
@@ -28,7 +26,6 @@
 00f3b710  188  schedule: (2026-12-19) 15 diff lines left: retail saves ebx and loads the key before the first branch, ours does both after the list calls. On a match it also removes the noun through 0x00d53490(noun, 0, 0). Prover UNKNOWN (the saved registers sit at other stack offsets across the calls). Earlier: complete reconstruction; list/destructor loop register allocation differs
 00f3b800  260  frame: (2026-12-19) closest has 120 diff lines. Retail mixes x87 for the squared length with SSE for the rest; neither float mode gives both. Earlier: complete reconstruction (placement position normalize/scale, world adjust via FUN_00eec2b0, flag byte at +0x209); cl hoists the cfg init and keeps p in a different register (264 vs 287 bytes); equiv FAIL (5/5 valid, execution: fake-arity from local alloca path) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00f3bfc0  0  other: moved from match/slices/s00f3b0c0/s00f3b0c0.cpp (no status in the slice).
-00f3c2c0  0  other: moved from match/slices/s00f3c060/s00f3c060.cpp (no status in the slice).
 00f3c750  0  other: moved from match/slices/s00f3c060/s00f3c060.cpp (no status in the slice).
 00f3cd60  0  other: moved from match/slices/s00f3c060/s00f3c060.cpp (no status in the slice).
 00f3cdf0  0  other: moved from match/slices/s00f3c060/s00f3c060.cpp (no status in the slice).
