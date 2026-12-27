@@ -16,6 +16,7 @@ extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -314,7 +315,7 @@ struct IValue {
     virtual bool  Empty();                                    // +0x1c
     virtual float Scale(float x);                             // +0x20
     virtual float* EvalVec3(float* out, int id);              // +0x24
-    virtual float* EvalVec4(float* out, int id);              // +0x28
+    virtual cSPVector3 EvalVec4(int id);                      // +0x28
     virtual float* EvalVec4b(float* out, int id);             // +0x2c
 };
 struct IPxSource : IRefObj {
@@ -1261,7 +1262,7 @@ extern const float kPathTwo;
 
 extern "C" void  Normalize3(float* out, const float* v) throw(...);
 
-extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);
+extern "C" __declspec(noalias) void MaxVector3(float* out, const float* a, const float* b) throw(...);
 
 extern const float kRadScale;
 
@@ -1501,61 +1502,61 @@ float* MapInfo::EvalVec3(float* out, int id)
     return out;
 }
 
+// One input of an operation map: the value of the connected map, or the constant when none is connected.
+static inline cSPVector3 EvalVectorInput(IValue* map, int id, const cSPVector3& constant)
+{
+    cSPVector3 value;
+    if (map)
+        value = map->EvalVec4(id);
+    else
+        value = constant;
+    return value;
+}
+
 // @ 0x00a775a0
 float* MapInfo::EvalVec4(float* out, int id)
 {
-    float a[3], b[3], c[3];
-    if (mp70) {
-        float tmp[3];
-        float* r = (float*)mp70->EvalVec4(tmp, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
-    } else {
-        a[0] = m40; a[1] = m44; a[2] = m48;
-    }
-    if (mp74) {
-        float tmp[3];
-        float* r = (float*)mp74->EvalVec4(tmp, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
-    } else {
-        b[0] = m50; b[1] = m54; b[2] = m58;
-    }
-    if (mp78) {
-        float tmp[3];
-        float* r = (float*)mp78->EvalVec4(tmp, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
-    } else {
-        c[0] = m60; c[1] = m64; c[2] = m68;
-    }
+    const cSPVector3 a(EvalVectorInput(mp70, id, (const cSPVector3&)m40));
+    const cSPVector3 b(EvalVectorInput(mp74, id, (const cSPVector3&)m50));
+    const cSPVector3 c(EvalVectorInput(mp78, id, (const cSPVector3&)m60));
     switch (m14) {
     case 0:
-        out[0] = a[0]; out[1] = a[1]; out[2] = a[2];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        return out;
     case 1:
-        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2];
-        break;
+        out[0] = b.x + a.x;
+        out[1] = b.y + a.y;
+        out[2] = b.z + a.z;
+        return out;
     case 2:
-        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2];
-        break;
+        out[0] = b.x * a.x;
+        out[1] = b.y * a.y;
+        out[2] = b.z * a.z;
+        return out;
     case 3:
-        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
-        break;
+        out[0] = a.x - b.x;
+        out[1] = a.y - b.y;
+        out[2] = a.z - b.z;
+        return out;
     case 4:
-        EA::Swarm::cMapInfo_SortRect2(out, b, a);
-        break;
+        EA::Swarm::cMapInfo_SortRect2(out, &a.x, &b.x);
+        return out;
     case 5:
-        MaxVector3(out, b, a);
-        break;
-    case 6:
-        out[0] = b[0] * a[0] + c[0];
-        out[1] = c[1] + b[1] * a[1];
-        out[2] = c[2] + b[2] * a[2];
-        break;
-    default:
-        out[0] = g_1676d7c;
-        out[1] = g_1676d80;
-        out[2] = g_1676d84;
-        break;
+        MaxVector3(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        out[0] = c.x + product.x;
+        out[1] = product.y + c.y;
+        out[2] = product.z + c.z;
+        return out;
     }
+    }
+    out[0] = g_1676d7c;
+    out[1] = g_1676d80;
+    out[2] = g_1676d84;
     return out;
 }
 

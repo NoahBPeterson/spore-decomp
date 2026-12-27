@@ -176,3 +176,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?HashTerrainDesc@@YAIPAX0@Z  00f96390  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ??0cTerrainSphere_s00fa_1bc0@@QAE@XZ  00fa1bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GrowHeightUpdateBBox@cTerrainSphere@s00f99680@@QAEXHABURect@2@@Z  00f99ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?SetParameter@cTerrainSphere141@@QAEXPAX@Z  00f9ef70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

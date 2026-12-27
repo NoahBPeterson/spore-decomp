@@ -50,3 +50,4 @@
 ../src/game/Swarm/Maps.cpp  ?SampleColorClamp@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a75dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SampleColor@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a76240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?Add@@YAXPAUMapDescription@@PAUIContext@@@Z  00a781f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?EvalVec4@MapInfo@@QAEPAMPAMH@Z  00a775a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

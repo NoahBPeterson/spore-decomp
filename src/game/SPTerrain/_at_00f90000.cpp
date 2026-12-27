@@ -11,6 +11,7 @@
 #include <intrin.h>
 #include "SP/cPropertyList.h"
 #include "SP/Accessor.h"
+#include "EA/AutoRefCount.h"
 #include "SP/PropertyHelpers.h"
 #include "cSPTransform.h"
 #include "EA/IO/StreamAdapter.h"
@@ -195,6 +196,35 @@ extern "C" int __fastcall FUN_00f94f80(int self, int)
 extern const uint32_t g_15b1028[2][6];              // 0x015b1028
 
 // Plays the effects a terrain script's property list names, one after the other.
+struct cEffectScript {
+    unsigned m00, m04;
+    unsigned mFlags;                                // +0x08
+    bool HasFlag(unsigned bit) const { return (mFlags >> bit) & 1; }
+};
+struct IEffectHandle {
+    virtual void v00();
+    virtual void Release();                         // +0x04
+    virtual void SetA(int v);                       // +0x08
+    virtual void Stop(int v);                       // +0x0c
+    virtual bool IsPlaying();                       // +0x10
+    virtual void SetPosition(const void* p);        // +0x14
+    virtual void SetTransform(const void* p);       // +0x18
+    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void SetFlag(bool b);                   // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
+    virtual void SetParams(int n, const void* p, int one);   // +0x44
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
+// EA::AutoRefCount<IEffectHandle> with the assignment out of line (all instances share one body)
+struct cEffectRef {
+    IEffectHandle* mpObject;
+    void operator=(void* effect) { *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)effect; }
+    __forceinline void Reset() { if (mpObject) { IEffectHandle* const old = mpObject; mpObject = 0; old->Release(); } }
+    IEffectHandle* operator->() const { return mpObject; }
+    operator IEffectHandle*() const { return mpObject; }
+};
 struct cTerrainScriptEffect {
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual void Finish(int v);                     // +0x0c
@@ -202,9 +232,21 @@ struct cTerrainScriptEffect {
     void FUN_00f95540();                            // 0x00f95540
     void FUN_00f94fa0();                            // 0x00f94fa0
 
-    char pad04[0x20 - 0x04];
+    char pad04[0x0c - 0x04];
+    cEffectScript* mpScript;                        // +0x0c
+    cDistributeWorldExt_00a92d90* mpWorld;          // +0x10
+    const void* mpParent;                           // +0x14
+    bool mbStarted;                                 // +0x18
+    float mTime;                                    // +0x1c
     int mCurrentEffect;                             // +0x20
-    char pad24[0xbc - 0x24];
+    float mNextTime;                                // +0x24
+    bool mbHidden;                                  // +0x28
+    cSPTransform mSourceTransform;                  // +0x2c
+    cSPTransform mTransform;                        // +0x64
+    int mLOD;                                       // +0x9c
+    int mStopMode;                                  // +0xa0
+    cEffectRef mEffect;                             // +0xa4
+    unsigned mStoppedEffects[5];                    // +0xa8  vector of the effects that still fade out
     SP::cPropertyList* mpProperties;                // +0xbc
     int mPropertiesModificationCount;               // +0xc0
     int mEffectCount;                               // +0xc4
@@ -644,32 +686,6 @@ struct OverlayReg {
     void*    mpFn3c;   // +0x3c
 };
 
-struct IEffectHandle {
-    virtual void v00();
-    virtual void Release();                         // +0x04
-    virtual void SetA(int v);                       // +0x08
-    virtual void Stop(int v);                       // +0x0c
-    virtual bool IsPlaying();                       // +0x10
-    virtual void SetPosition(const void* p);        // +0x14
-    virtual void SetTransform(const void* p);       // +0x18
-    virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual void SetFlag(bool b);                   // +0x30
-    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
-    virtual void SetParams(int n, const void* p, int one);   // +0x44
-};
-
-
-struct cScriptSource {
-    char pad00[0x30];
-    SP::cPropertyList* mList;                       // +0x30
-    int   mStamp;                                   // +0x34
-};
-
-struct cEffectScript {
-    unsigned m00, m04;
-    unsigned mFlags;                                // +0x08
-};
-
 inline void cTerrainScriptEffect::FUN_00f95540() { ::FUN_00f95540((Owner_s00f95540*)this); }
 inline void cTerrainScriptEffect::FUN_00f94fa0() { ::FUN_00f94fa0(this); }
 
@@ -699,92 +715,65 @@ extern "C" void OverlayDtor_306();
 // @ 0x00f955f0
 void cTerrainScriptEffect::ApplyEffect(float dt, void*, void*)
 {
-    char* s = (char*)this;
-    if (s[0x18] == 0) {
+    if (!mbStarted) {
         FUN_00f95540();
         return;
     }
-    cScriptSource* src = *(cScriptSource**)(s + 0xbc);
-    if (src == 0 || *(void**)(s + 0xc8) == 0) {
+    SP::cPropertyList* const properties = mpProperties;
+    if (properties == 0 || mpEffectKeys == 0) {
         Finish(1);
         return;
     }
-
-    unsigned mods = src->mList ? src->mList->GetModificationCount() : 0;
-    if (src->mStamp + (int)mods != *(int*)(s + 0xc0))
+    if (properties->mModificationCount + (properties->mParent ? properties->mParent->GetModificationCount() : 0)
+        != mPropertiesModificationCount)
         FUN_00f94fa0();
 
-    IEffectHandle** ref = (IEffectHandle**)(s + 0xa4);
-    bool noEffect = !(*ref && (*ref)->IsPlaying());
-
-    float nextTime = *(float*)(s + 0x24);
-    float time = *(float*)(s + 0x1c);
-    if ((nextTime != 0.0f && time >= nextTime) || noEffect) {
-        int count = *(int*)(s + 0xc4);
-        bool finished = false;
-        if (time > 0.0f) {
-            int idx = ++*(int*)(s + 0x20);
-            if (idx >= count) {
-                finished = true;
-            } else {
-                if (*ref && (*ref)->IsPlaying()) {
-                    cEffectScript* script = *(cEffectScript**)(s + 0x0c);
-                    int a0 = *(int*)(s + 0xa0);
-                    bool detach = true;
-                    if (!((script->mFlags >> 3) & 1)) {
-                        (*ref)->Stop(a0);
-                        detach = (a0 == 0);
-                    }
-                    if (detach) {
-                        ((RefVecObj*)(s + 0xa8))->push_back(*(P const*)ref);
-                        FUN_00f95540();
-                    }
-                    if (*ref) {
-                        IEffectHandle* old = *ref;
-                        *ref = 0;
-                        old->Release();
-                    }
-                }
+    const bool idle = !mEffect || !mEffect->IsPlaying();
+    if ((mNextTime != 0.0f && mTime >= mNextTime) || idle) {
+        if (mTime > 0.0f) {
+            ++mCurrentEffect;
+            if (mCurrentEffect >= mEffectCount) {
+                Finish(mStopMode);
+                return;
             }
-        } else if (*(int*)(s + 0x20) >= count) {
-            finished = true;
-        }
-        if (finished) {
-            Finish(*(int*)(s + 0xa0));
+            if (mEffect && mEffect->IsPlaying()) {
+                const bool keep = mpScript->HasFlag(3);
+                if (!keep)
+                    mEffect->Stop(mStopMode);
+                if (keep || mStopMode == 0) {
+                    ((RefVecObj*)mStoppedEffects)->push_back(*(P const*)&mEffect);
+                    FUN_00f95540();
+                }
+                mEffect.Reset();
+            }
+        } else if (mCurrentEffect >= mEffectCount) {
+            Finish(mStopMode);
             return;
         }
 
-        int idx = *(int*)(s + 0x20);
-        unsigned* seeds = *(unsigned**)(s + 0xd4);
-        if (seeds)
-            sRandom.SetSeed(seeds[idx]);
-        unsigned* elems = *(unsigned**)(s + 0xc8);
-        void* eff = ((cDistributeWorldExt_00a92d90*)*(void**)(s + 0x10))->CreateInternalEffect(elems[idx * 3], 0, *(void**)(s + 0x14));
-        Sub_b5f950(ref, 0, eff);
-        if (*ref) {
-            char* xforms = *(char**)(s + 0xcc);
-            if (xforms) {
-                (*ref)->SetTransform(xforms + idx * 0x38);
+        if (mpRandomSeeds)
+            sRandom.SetSeed(mpRandomSeeds[mCurrentEffect]);
+        mEffect = mpWorld->CreateInternalEffect(mpEffectKeys[mCurrentEffect].mInstance, 0, mpParent);
+        if (mEffect) {
+            if (mpTransforms) {
+                mEffect->SetTransform(&mpTransforms[mCurrentEffect]);
             } else {
-                (*ref)->SetTransform(s + 0x2c);
-                (*ref)->SetPosition(s + 0x64);
+                mEffect->SetTransform(&mSourceTransform);
+                mEffect->SetPosition(&mTransform);
             }
-            unsigned* params = *(unsigned**)(s + 0xd8);
-            if (params)
-                (*ref)->SetParams(4, params + idx, 1);
-            float* depth = *(float**)(s + 0xdc);
-            if (depth)
-                ((cTerrainEditorObj*)TerrainEditor())->SetDepth(depth[idx]);
-            (*ref)->SetA(*(int*)(s + 0x9c));
-            (*ref)->SetFlag(s[0x28] == 0);
+            if (mpEffectParams)
+                mEffect->SetParams(4, &mpEffectParams[mCurrentEffect], 1);
+            if (mpEditorDepths) {
+                const float& depth = mpEditorDepths[mCurrentEffect];
+                cTerrainEditorObj* const editor = (cTerrainEditorObj*)TerrainEditor();
+                editor->SetDepth(depth);
+            }
+            mEffect->SetA(mLOD);
+            mEffect->SetFlag(!mbHidden);
         }
-        float* nexts = *(float**)(s + 0xd0);
-        float next = 0.0f;
-        if (nexts && nexts[idx] != 0.0f)
-            next = nexts[idx] + *(float*)(s + 0x1c);
-        *(float*)(s + 0x24) = next;
+        mNextTime = mpDurations && mpDurations[mCurrentEffect] != 0.0f ? mpDurations[mCurrentEffect] + mTime : 0.0f;
     }
-    *(float*)(s + 0x1c) = *(float*)(s + 0x1c) + dt;
+    mTime += dt;
 }
 
 // An RGBA colour as four floats. operator* scales a copy, as retail does: all four are loaded before the first multiply.

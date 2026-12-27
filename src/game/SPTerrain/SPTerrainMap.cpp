@@ -5999,38 +5999,27 @@ template <> void cTerrainMap<float>::Convolve(int face, int x, int y, float* dst
 }
 
 // @ 0x00f87ea0
+// Fills this map from a finer one: each texel is the mean of the ratio x ratio block it covers.
 template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src)
 {
-    int dstSize = static_cast<int>(mFaceSize);
-    int srcSize = static_cast<int>(src.mFaceSize);
-    int ratio = srcSize / dstSize;
-    if (ratio <= 1 || srcSize % dstSize != 0)
+    const int dstSize = static_cast<int>(mFaceSize);
+    const int srcSize = static_cast<int>(src.mFaceSize);
+    const int ratio = srcSize / dstSize;
+    const int rest = srcSize % dstSize;
+    if (ratio <= 1 || rest != 0)
         return;
     for (int face = 0; face < 6; ++face)
     {
-        const float* sp = src.mMapData.mpBegin + srcSize * srcSize * face;
-        float* dp = mMapData.mpBegin + dstSize * dstSize * face;
-        float inv = 1.0f / static_cast<float>(ratio * ratio);
+        const float* const texels = src.mMapData.mpBegin + static_cast<int>(src.mFaceSize) * static_cast<int>(src.mFaceSize) * face;
         for (int y = 0; y < dstSize; ++y)
         {
             for (int x = 0; x < dstSize; ++x)
             {
                 float total = 0.0f;
-                for (int j = 0; j < ratio; ++j)
-                {
-                    const float* row = sp + (y * ratio + j) * srcSize + x * ratio;
-                    float evens = 0.0f, odds = 0.0f;
-                    int i = 0;
-                    for (; i + 1 < ratio; i += 2)
-                    {
-                        evens += row[i];
-                        odds += row[i + 1];
-                    }
-                    if (i < ratio)
-                        total += row[i];
-                    total = (evens + odds) + total;
-                }
-                *dp++ = inv * total;
+                for (int j = y * ratio; j < (y + 1) * ratio; ++j)
+                    for (int i = x * ratio; i < (x + 1) * ratio; ++i)
+                        total += texels[j * srcSize + i];
+                mMapData.mpBegin[(face * dstSize + y) * dstSize + x] = total * (1.0f / static_cast<float>(ratio * ratio));
             }
         }
     }

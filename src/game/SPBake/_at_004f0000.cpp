@@ -9,6 +9,7 @@
 #include "EA/Allocator/GlobalOperators.h"
 #include "eastl/string.h"
 #include "SPGonzago/VectorOperators.h"
+#include "cSPTransform.h"
 extern "C" void* const kRefCountBaseVtbl[];
 extern float const kOne;
 struct T24;
@@ -92,6 +93,13 @@ struct FieldGrid {
     bool MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, Matrix33* pOut);  // 0x004fbcc0
 };
 struct RayField {
+    void* mpVtbl;                          // +0x00
+    int   mnRefCount;                      // +0x04
+    void (RayField::*mpEval)(const Vector3*, float*);   // +0x08
+    float mfCost;                          // +0x0c
+    char  mPad10[0x44 - 0x10];
+    float mfRadScale;                      // +0x44
+    float Eval(const Vector3& point) { float value; (this->*mpEval)(&point, &value); return value; }
     Vector3* Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT);  // 0x004fc100
 };
 struct ForceGrid_s004f96a0 {
@@ -1001,23 +1009,32 @@ bool ForceGrid::FUN_004f9250(const float* point, float* out)
     return acc.x * acc.x + acc.y * acc.y + acc.z * acc.z > 1e-8f;
 }
 
+// Offset of a point from a sphere's centre.
+struct FieldOffset {
+    float x, y, z;
+    inline FieldOffset(float px, float py, float pz) { x = px; y = py; z = pz; }
+    inline const float& operator[](int i) const { return (&x)[i]; }
+    inline float& operator[](int i) { return (&x)[i]; }
+    inline float LengthSq() const { return x * x + y * y + z * z; }
+};
+
 // @ 0x004f9360
+// Adds the field of the four spheres at a point to the cost, and its gradient to `acc`.
 void SphereFields::Accumulate(const float* point, float* cost, float* acc)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 4; ++i) {
         if (mRadiusSq[i] != 0.0) {
-            float dx = point[0] - mX[i];
-            float dy = point[1] - mY[i];
-            float dz = point[2] - mZ[i];
-            float d2 = (dx * dx + dy * dy) + dz * dz;
-            if (d2 < mRadiusSq[i]) {
-                float t = d2 * mInvRadiusSq[i] - 1.0f;
-                float t2 = t * t;
-                float g = (8.0f * mScaledStrength[i]) * t2 * t;
-                *cost = (mStrength[i] * t2) * t2 + *cost;
-                acc[0] = g * dx + acc[0];
-                acc[1] = g * dy + acc[1];
-                acc[2] = g * dz + acc[2];
+            FieldOffset d((*(const FieldOffset*)point)[0] - mX[i], (*(const FieldOffset*)point)[1] - mY[i], (*(const FieldOffset*)point)[2] - mZ[i]);
+            float distSq = d.LengthSq();
+            if (distSq < mRadiusSq[i]) {
+                float ratio = distSq * mInvRadiusSq[i];
+                float t = ratio - 1.0f;
+                float f2 = t * t;
+                float force = 8.0f * mScaledStrength[i] * f2 * t;
+                *cost += mStrength[i] * f2 * f2;
+                (*(FieldOffset*)acc)[0] += force * d[0];
+                (*(FieldOffset*)acc)[1] += force * d[1];
+                (*(FieldOffset*)acc)[2] += force * d[2];
             }
         }
     }
@@ -1651,49 +1668,43 @@ Vector3* MulMatVec(Vector3* out, const float* m, const float* v)
 }
 #pragma optimize("", on)
 
+struct RayVector : Vec3_s00cb2770 {
+    RayVector(const Vector3& v) { x = v.x; y = v.y; z = v.z; }
+    RayVector& operator=(const Vector3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+template <class T> inline const T& SmallerOf(const T& a, const T& b) { return b < a ? b : a; }
+
+#pragma intrinsic(fabs)
 // @ 0x004fc100
+// Halves the segment from pFrom to pTo until the field value at the middle is within the tolerance.
 Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT)
 {
-    Vector3 base;
-    base.x = pFrom->x;
-    base.y = pFrom->y;
-    base.z = pFrom->z;
-    Vec3_s00cb2770 dir;
-    static_cast<Vector3&>(dir) = *pTo - *pFrom;
-    float limit = *(float*)((char*)this + 0x0c) * 0.1f;
-    float* pBound = (float*)((char*)this + 0x44);
-    float bound = (limit < *pBound || limit == *pBound) ? limit : *pBound;
-    float lo = 0.0f;
-    float hi = 1.0f;
-    Vector3 pos;
-    pos.x = pFrom->x;
-    pos.y = pFrom->y;
-    pos.z = pFrom->z;
-    float t = 0.0f;
-    int guard = 0x14;
-    float value;
+    RayVector p0(*pFrom);
+    RayVector diff(*pTo - *pFrom);
+    float bound = SmallerOf(0.1f * mfCost, mfRadScale);
+    float low = 0.0f;
+    float end = 1.0f;
+    RayVector position(*pFrom);
+    int remaining = 20;
+    float t;
+    float cost;
     do {
-        t = (lo + hi) * 0.5f;
-        Vector3 off = dir * t;
-        Vector3 p = base + off;
-        pos.x = p.x;
-        pos.y = p.y;
-        pos.z = p.z;
-        typedef void (__thiscall *Fn)(void*, const Vector3*, float*);
-        Fn fn = *(Fn*)((char*)this + 8);
-        fn(this, &pos, &value);
-        if (value < 0.0f)
-            hi = t;
+        t = (low + end) * 0.5f;
+        position = p0 + diff * t;
+        cost = Eval(position);
+        if (cost >= 0.0)
+            low = t;
         else
-            lo = t;
-    } while (bound < AbsFloat(value) && (--guard > 0));
+            end = t;
+    } while ((float)fabs((double)cost) > (double)bound && --remaining > 0);
     if (pT)
         *pT = t;
-    pOut->x = pos.x;
-    pOut->y = pos.y;
-    pOut->z = pos.z;
+    pOut->x = position.x;
+    pOut->y = position.y;
+    pOut->z = position.z;
     return pOut;
 }
+#pragma function(fabs)
 
 #pragma optimize("y", off)
 struct S3_s004fc320 { int m0; int m1; int m2; };
@@ -2682,7 +2693,6 @@ struct cSPTransform_s004fe8c0 {
     float mScale;
     Mat3_s004fe8c0 mRotation;
     void BackTransformPoint(Vector3_s00503c50* p);
-    cSPTransform_s004fe8c0& operator=(const cSPTransform_s004fe8c0& o);  // 0x00537dc0
 };
 
 void __cdecl FUN_004a9d20(Vector3_s00503c50* p, float* s);
@@ -2693,12 +2703,19 @@ template<class T, int N> struct Vec {
     void erase(T* f, T* l);
     void clear() { ScratchSlots<N>(); erase(mpBegin, mpEnd); }
     void resize(uint32_t n);  // 0x004cd3c0 (only Vec<int,4> uses it)
-    void grow(uint32_t n);
     T& operator[](uint32_t i) { return mpBegin[i]; }
     int size() const { return mpEnd - mpBegin; }
 };
+namespace mig_s0042c2a0 { struct DwordVector { void assign(unsigned int const*, unsigned int const*, int); }; }  // 0x0042c750
 struct DwordVector : Vec<uint32_t, 12> {
-    void assign(const uint32_t* first, const uint32_t* last, char tag);
+    uint32_t* begin() const { return mpBegin; }
+    uint32_t* end() const { return mpEnd; }
+    void assign(const uint32_t* first, const uint32_t* last)
+    {
+        // The library's empty dispatch tags: retail passes one on without ever writing it, and the callee ignores it.
+        uint8_t iteratorTag, isIntegral, isPod;
+        ((mig_s0042c2a0::DwordVector*)this)->assign(first, last, iteratorTag);
+    }
 };
 
 struct SrcNode {        // 0x34 bytes
@@ -2726,14 +2743,15 @@ struct GraphEdge {      // 0x54 bytes
     int mC;             // +0x50
 };
 
-// The two grow instantiations live at different addresses; separate classes let each carry its own.
 struct NodeVec : Vec<GraphNode, 7> {
     bool empty() const;     // 0x00526430
-    void grow(uint32_t n);  // 0x00501350
 };
 struct EdgeVec : Vec<GraphEdge, 6> {
-    void grow(uint32_t n);  // 0x00501430
 };
+// The same two vectors under the names UTFSpore_Win32/_at_00500000.cpp defines their resize() by.
+struct E48;
+struct Transform_s00501240;
+template <class T> struct vector_s00501240 { void resize(unsigned int n); };
 
 struct UIntVec {         // eastl::fixed_vector<uint32_t, 256>
     uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCap; uint32_t mAlloc[2];
@@ -3160,33 +3178,37 @@ void D_004fe860::FUN_004fe860(int a4)
     return;
 }
 
+inline int NameLength(const wchar_t* name)
+{
+    const wchar_t* end = name;
+    while (*end)
+        ++end;
+    return (int)(end - name);
+}
+
+// Copies the nodes, links and bone transforms in, then roots the tree and builds the export joints.
+// The two ScratchSlots stand for the unused locals of library inlines (retail's frame holes).
 // @ 0x004fe8c0
-void cSPModelGraph::Build(const wchar_t* name, Vec<SrcNode, 0>* nodes, Vec<SrcLink, 0>* links, Vec<cSPTransform_s004fe8c0, 0>* xforms, int firstChild, char flag) {
+void cSPModelGraph::Build(const wchar_t* name, Vec<SrcNode, 0>* nodes, Vec<SrcLink, 0>* links, Vec<cSPTransform_s004fe8c0, 0>* xforms, int firstChild, char flag)
+{
     Reset();
     mFlag = flag;
-    const wchar_t* e = name;
-    while (*e) e++;
-    ((eastl::basic_string<wchar_t>*)this)->assign(name, name + (e - name));
-    mNodes.grow(nodes->size());
-    uint32_t i, n;
-    for (i = 0, n = nodes->size(); i < n; i++) {
-        SrcNode* src = &(*nodes)[i];
-        GraphNode* dst = mNodes.mpBegin + i;
-        dst->mPos = src->mPos;
-        char tag;
-        const uint32_t* sl = (*nodes)[i].mEdges.mpEnd;
-        const uint32_t* sf = (*nodes)[i].mEdges.mpBegin;
-        mNodes[i].mEdges.assign(sf, sl, tag);
-        mNodes.mpBegin[i].mDepth = -1;
+    ((eastl::basic_string<wchar_t>*)this)->assign(name, name + NameLength(name));
+    ScratchSlots<21>();
+    ((vector_s00501240<E48>&)mNodes).resize(nodes->size());
+    for (uint32_t i = 0, n = nodes->size(); i < n; i++) {
+        mNodes[i].mPos = (*nodes)[i].mPos;
+        mNodes[i].mEdges.assign((*nodes)[i].mEdges.begin(), (*nodes)[i].mEdges.end());
+        mNodes[i].mDepth = -1;
     }
-    mEdges.grow(links->size());
-    int j, m;
-    for (j = 0, m = links->size(); j < m; j++) {
-        mEdges.mpBegin[j].mA = (*links)[j].a;
-        mEdges.mpBegin[j].mB = (*links)[j].b;
-        mEdges.mpBegin[j].mC = -1;
-        mEdges.mpBegin[j].mXform = (*xforms)[j];
-        mEdges.mpBegin[j].mFlag = j >= firstChild;
+    ScratchSlots<23>();
+    ((vector_s00501240<Transform_s00501240>&)mEdges).resize(links->size());
+    for (int j = 0, m = links->size(); j < m; j++) {
+        mEdges[j].mA = (*links)[j].a;
+        mEdges[j].mB = (*links)[j].b;
+        mEdges[j].mC = -1;
+        (cSPTransform&)mEdges[j].mXform = (const cSPTransform&)(*xforms)[j];
+        mEdges[j].mFlag = (j >= firstChild) ? 1 : 0;
     }
     ComputeTree();
     ((cExportHelper_s004ff750*)this)->BuildExportJoints();

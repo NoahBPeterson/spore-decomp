@@ -2323,55 +2323,51 @@ void cFastParticlesEffect::Init(cIEffectsWorld* pWorld, cIEffectsManager* pManag
     (void)pParams;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> tVector3;
+struct tPoint : tVector3 { tPoint(float x_, float y_, float z_) { x = x_; y = y_; z = z_; } };
+static __forceinline void TranslateBox(cBoundingBox& box, const tVector3& offset)
+{
+    if (box.mMin.x != g_fBoundsInit && box.mMin.x != -g_fBoundsInit) {
+        box.mMin.x += offset.x;
+        box.mMin.y += offset.y;
+        box.mMin.z += offset.z;
+        box.mMax.x += offset.x;
+        box.mMax.y += offset.y;
+        box.mMax.z += offset.z;
+    }
+}
+static __forceinline void MoveByTransform(const cTransform& transform, tVector3& point)
+{
+    const unsigned int flags = transform.mFlags;
+    if (flags & cTransform::kHasRotation) {
+        const float x = point.x;
+        const rw::math::fpu::Matrix33Template<float, 0>& m = transform.mRotation;
+        point = tPoint(m.yAxis.x * point.y + m.zAxis.x * point.z + m.xAxis.x * x,
+                       m.xAxis.y * point.x + m.yAxis.y * point.y + m.zAxis.y * point.z,
+                       m.xAxis.z * point.x + m.yAxis.z * point.y + m.zAxis.z * point.z);
+    }
+    const float scaledX = point.x * transform.mScale;
+    const float scaledY = point.y * transform.mScale;
+    const float scaledZ = point.z * transform.mScale;
+    point.x = scaledX;
+    point.y = scaledY;
+    point.z = scaledZ;
+    const float movedX = transform.mTranslation.x + point.x;
+    const float movedY = transform.mTranslation.y + point.y;
+    const float movedZ = transform.mTranslation.z + point.z;
+    point.x = movedX;
+    point.y = movedY;
+    point.z = movedZ;
+}
 // @ 0x00a94940
 void cFastParticlesEffect::SetTransforms(const cTransform& source, const cTransform& rigid)
 {
     ((TransformOps*)&mSourceTransform)->FUN_00537dc0((void*)&source);
-    cTransform* pRigid = &mRigidTransform;
-    ((TransformOps*)pRigid)->FUN_00537dc0((void*)&rigid);
-
-    float py0 = mLocation.x, py1 = mLocation.y, py2 = mLocation.z;   // saved previous position (xmm3/4/5)
-
-    float x = mSourceTransform.mTranslation.x;
-    float y = mSourceTransform.mTranslation.y;
-    float z = mSourceTransform.mTranslation.z;
-    mLocation.x = x; mLocation.y = y; mLocation.z = z;
-
-    if ((pRigid->mFlags & 2) != 0) {
-        // rotate the local vector by the 3x3 matrix of the rigid transform
-        const rw::math::fpu::Matrix33Template<float,0>& M = pRigid->mRotation;
-        float ox = mLocation.x, oy = mLocation.y, oz = mLocation.z;
-        float nx = M.yAxis.x * oy + M.zAxis.x * oz + ox * M.xAxis.x;
-        float ny = M.xAxis.y * ox + M.yAxis.y * oy + M.zAxis.y * oz;
-        float nz = M.xAxis.z * ox + M.yAxis.z * oy + M.zAxis.z * oz;
-        mLocation.x = nx; mLocation.y = ny; mLocation.z = nz;
-    }
-
-    float s = pRigid->mScale;
-    mLocation.x = mLocation.x * s;
-    mLocation.y = mLocation.y * s;
-    mLocation.z = mLocation.z * s;
-
-    float tx = pRigid->mTranslation.x;
-    float ty = pRigid->mTranslation.y;
-    float tz = pRigid->mTranslation.z;
-    mLocation.x = tx + mLocation.x;
-    mLocation.y = ty + mLocation.y;
-    mLocation.z = tz + mLocation.z;
-
-    float dx = mLocation.x - py0;
-    float dy = mLocation.y - py1;
-    float dz = mLocation.z - py2;
-
-    float chk = mBoundingBox.mMin.x;
-    if (chk != g_fBoundsInit && chk != -g_fBoundsInit) {
-        mBoundingBox.mMin.x = chk + dx;
-        mBoundingBox.mMin.y = mBoundingBox.mMin.y + dy;
-        mBoundingBox.mMin.z = mBoundingBox.mMin.z + dz;
-        mBoundingBox.mMax.x = mBoundingBox.mMax.x + dx;
-        mBoundingBox.mMax.y = mBoundingBox.mMax.y + dy;
-        mBoundingBox.mMax.z = mBoundingBox.mMax.z + dz;
-    }
+    ((TransformOps*)&mRigidTransform)->FUN_00537dc0((void*)&rigid);
+    const tPoint previous(mLocation.x, mLocation.y, mLocation.z);
+    mLocation = mSourceTransform.mTranslation;
+    MoveByTransform(mRigidTransform, mLocation);
+    TranslateBox(mBoundingBox, tPoint(mLocation.x - previous.x, mLocation.y - previous.y, mLocation.z - previous.z));
 }
 
 // @ 0x00a94b70
@@ -3115,64 +3111,74 @@ void cEmitter::SpawnB(float dt)
     }
 }
 
+static __forceinline cParticleNode_s00a9_6cb0* AllocateNode()
+{
+    cParticleNode_s00a9_6cb0* node;
+    do {
+        node = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
+        if (node) {
+            gParticleFreeList_s00a9_6cb0 = (int*)node->mpNext;
+            node->mpPrev = 0;
+            node->mpNext = 0;
+            return node;
+        }
+    } while (gParticleAlloc_s00a9_6cb0.AddCore(0, 0));
+    return 0;
+}
+static __forceinline void ReleaseNode(cParticleNode_s00a9_6cb0* node)
+{
+    node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
+    gParticleFreeList_s00a9_6cb0 = (int*)node;
+}
+struct NodeAnchor { cParticleNode_s00a9_6cb0* mpNext; cParticleNode_s00a9_6cb0* mpPrev; int mCount;
+    __forceinline void PushBack(cParticleNode_s00a9_6cb0* node)
+    {
+        node->mpPrev = mpPrev;
+        node->mpNext = (cParticleNode_s00a9_6cb0*)this;
+        node->mpNext->mpPrev = node;
+        node->mpPrev->mpNext = node;
+        ++mCount;
+    }
+};
+struct SpawnBounds { MoveVec3_s00a9b780 mMin, mMax;
+    __forceinline void Extend(const MoveVec3_s00a9b780& point)
+    {
+        if (mMin.x > point.x) mMin.x = point.x;
+        if (point.x > mMax.x) mMax.x = point.x;
+        if (mMin.y > point.y) mMin.y = point.y;
+        if (point.y > mMax.y) mMax.y = point.y;
+        if (mMin.z > point.z) mMin.z = point.z;
+        if (point.z > mMax.z) mMax.z = point.z;
+    }
+};
+
 // @ 0x00a975e0
+// == begin 00a975e0
 void cEmitter::SpawnC(float dt)
 {
-    double acc = dt * mSpawnRate + mAccum;
-    mAccum = acc;
-    if ((float)mStep <= (float)acc) {
-        float want = (float)(mDesc->mpCurve[0] * mRateScale);
-        int count = (int)want;
-        if ((float)count < want)
-            count += 1;
-        for (count = count - mListCount; count > 0; --count) {
-            cParticleNode_s00a9_6cb0* node = PopNode_s00a9_6cb0();
-            if (!node)
-                break;
-            ((NodeOps_s00a9_6cb0*)this)->Reset(node);
-            float age = node->mAge + dt;
-            node->mAge = age;
-            if (node->mLife <= age) {
-                node->mpNext = (cParticleNode_s00a9_6cb0*)gParticleFreeList_s00a9_6cb0;
-                gParticleFreeList_s00a9_6cb0 = (int*)node;
-            } else {
-                float oldVx = node->mVelX;
-                float oldVy = node->mVelY;
-                float oldVz = node->mVelZ;
-                float nvx = oldVx + mVelX * dt;
-                float nvy = oldVy + mVelY * dt;
-                float nvz = oldVz + mVelZ * dt;
-                node->mVelX = nvx;
-                node->mVelY = nvy;
-                node->mVelZ = nvz;
-                float damp = 1.0f - mDesc->mField108 * dt;
-                nvx *= damp;
-                nvy *= damp;
-                nvz *= damp;
-                node->mVelX = nvx;
-                node->mVelY = nvy;
-                node->mVelZ = nvz;
-                float half = dt * 0.5f;
-                node->mPosX += (nvx + oldVx) * half;
-                node->mPosY += (nvy + oldVy) * half;
-                node->mPosZ += (nvz + oldVz) * half;
-                cParticleNode_s00a9_6cb0* oldTail = (cParticleNode_s00a9_6cb0*)mpListTail;
-                node->mpPrev = oldTail;
-                node->mpNext = (cParticleNode_s00a9_6cb0*)&mpListHead;
-                mpListTail = node;
-                oldTail->mpNext = node;
-                ++mListCount;
-                if (node->mPosX < mMinX) mMinX = node->mPosX;
-                if (mMaxX <= node->mPosX && node->mPosX != mMaxX) mMaxX = node->mPosX;
-                if (node->mPosY < mMinY) mMinY = node->mPosY;
-                if (mMaxY <= node->mPosY && node->mPosY != mMaxY) mMaxY = node->mPosY;
-                if (node->mPosZ < mMinZ) mMinZ = node->mPosZ;
-                if (mMaxZ <= node->mPosZ && node->mPosZ != mMaxZ) mMaxZ = node->mPosZ;
-            }
+    mAccum += dt * mSpawnRate;
+    if (mAccum < mStep)
+        return;
+    int count = SseCeilToInt(mDesc->mpCurve[0] * mRateScale) - mListCount;
+    for (; count > 0; --count) {
+        cParticleNode_s00a9_6cb0* node = AllocateNode();
+        ((NodeOps_s00a9_6cb0*)this)->Reset(node);
+        node->mAge += dt;
+        if (node->mAge >= node->mLife) {
+            ReleaseNode(node);
+        } else {
+            MoveVec3_s00a9b780& velocity = (MoveVec3_s00a9b780&)node->mVelX;
+            const MoveVec3_s00a9b780 oldVelocity(velocity);
+            velocity += (MoveVec3_s00a9b780&)mVelX * dt;
+            velocity *= 1.0f - mDesc->mField108 * dt;
+            (MoveVec3_s00a9b780&)node->mPosX += (oldVelocity + velocity) * (dt * 0.5f);
+            ((NodeAnchor*)&mpListHead)->PushBack(node);
+            ((SpawnBounds*)&mMinX)->Extend((MoveVec3_s00a9b780&)node->mPosX);
         }
     }
 }
 
+// == end 00a975e0
 // @ 0x00a97830
 void cEmitter::Update(float dt)
 {

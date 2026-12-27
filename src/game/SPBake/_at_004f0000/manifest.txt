@@ -55,3 +55,6 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?Copy@SphereFields@@QAEXHPBU1@H@Z  004f8370  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?FUN_004f8580@ForceGrid@@QAEXM@Z  004f8580  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?Accumulate@SphereFields@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAMPAV2345@1@Z  004fb880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Accumulate@SphereFields@@QAEXPBMPAM1@Z  004f9360  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Bisect@RayField@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@PBV2345@1PAM@Z  004fc100  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?Build@cSPModelGraph@@QAEXPB_WPAU?$Vec@USrcNode@@$0A@@@PAU?$Vec@USrcLink@@$0A@@@PAU?$Vec@UcSPTransform_s004fe8c0@@$0A@@@HD@Z  004fe8c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
