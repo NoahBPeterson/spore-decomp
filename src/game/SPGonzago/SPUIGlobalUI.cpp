@@ -601,7 +601,7 @@ struct BanVec {
     BanEntry* mpCap;     // +0x08
 
     BanEntry* __thiscall EraseLast(BanEntry* pos);                    // 0x00e03c30
-    BanEntry* __thiscall Insert(BanEntry* pos, const BanEntry& val);  // 0x00e03ca0
+    void __thiscall Insert(BanEntry* pos, const BanEntry& val);  // 0x00e03ca0
     void      __thiscall DestroyRange(BanEntry* first, BanEntry* last); // 0x00e02c60
     void push_back(const BanEntry& value) {
         if (mpEnd < mpCap)
@@ -1215,20 +1215,53 @@ namespace SP { EA::UTFWin::IWindowMgr * WindowManager(); }
 namespace SP { class cGameTimeManager; }
 namespace SP { SP::cGameTimeManager * GameTimeManager(); }
 
+struct il2c_vc0_s00e012d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc1_s00e012d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc2_s00e012d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
 // @ 0x00e012d0
 char GlobalUI::FUN_12d0(void* id, float f)
 {
-    cSPUILayout* layout = (cSPUILayout*)f08;
-    if (layout == 0) return 0;
-    void* w = layout->FindWindowByID((uint32_t)id, true);
-    if (w == 0) return 0;
-    void* c = ((VFnPUI)VSLOT(w, 0xf0))(w, 0x665fe90, 0);
-    if (c == 0) return 0;
-    float* r = (float*)((VFnP)VSLOT(c, 0x38))(c);
-    float h = r[3] - r[1];
-    float wd = (r[2] - r[0]) * f;
-    ((VFnVFF)VSLOT(w, 0x74))(w, wd, h);
-    return 1;
+    int t1001 = *(int*)&f08;
+    if (t1001 != 0) {
+        int t1004 = (int)((cSPUILayout*)t1001)->FindWindowByID((unsigned int)id, true);
+        if (t1004 != 0) {
+            int t1011 = (int)((il2c_vc0_s00e012d0*)t1004)->s60(107347600, 0);
+            if (t1011 != 0) {
+                int t1017 = (int)((il2c_vc1_s00e012d0*)t1011)->s14();
+                float t1025 = (*(float*)((char*)t1017 + 8) - *(float*)t1017) * (float)f;
+                ((il2c_vc2_s00e012d0*)t1004)->s29((float)t1025, (float)(*(float*)((char*)t1017 + 12) - *(float*)((char*)t1017 + 4)));
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x00e01350
@@ -1528,40 +1561,182 @@ void cOwned::Enable(char on)
     }
 }
 
+struct S1_00e01990;
+struct S2_00e01990;
+struct il2c_vc14_s00e01990 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147e09c[];
+extern "C" unsigned char g_0147f0bc[];
+extern "C" unsigned char g_0147f0cc[];
+extern "C" unsigned char g_0147f0dc[];
+extern "C" unsigned char g_0147f1e4[];
+extern "C" unsigned char g_01654c00[];
+extern "C" int __cdecl FUN_009512c0(...);
+extern "C" int __cdecl FUN_009512d0(...);
+extern "C" int __cdecl FUN_00b5b800(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct S1_00e01990 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual int v3(int);
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(int, int);
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64();
+    virtual void v65(int);
+};
+struct S2_00e01990 {
+    virtual void v0();
+    virtual void v1();
+    void FUN_00835ed0(unsigned int, unsigned int, unsigned int);
+};
+struct S3_00e01990 {
+    virtual int v0();
+    virtual void v1();
+};
+struct B1_00e01990 {
+    int m[5];
+};
 // @ 0x00e01990
 void cOwned::Update()
 {
-    enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    AssignWindow(&mWin14, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0xffffffffu, 1)));
-    AssignWindow(&mWin18, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x615b50du, 1)));
-
-    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
-    if (mode == (uint32_t)kModeC00) {
-        cVtblObj* a = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x62025f9u, 1));
-        if (a) MakeTooltip(a, 0x678c04a);
-        cVtblObj* b = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x44ea79eu, 1));
-        if (b) MakeTooltip(b, 0x678c04b);
+    S2_00e01990* obj1;
+    S2_00e01990* obj2;
+    int t1180;
+    S3_00e01990* obj3;
+    int t1005 = (int)this;
+    S1_00e01990* obj4 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(-1, true);
+    S1_00e01990* obj5 = (S1_00e01990*)*(int*)((char*)t1005 + 0x14);
+    S1_00e01990* obj6 = obj4;
+    int t1012 = 0;
+    if (obj6 != obj5) {
+        if ((int)obj6 != t1012) {
+            obj6->v0();
+        }
+        *(int*)((char*)t1005 + 0x14) = (int)obj6;
+        if ((int)obj5 != t1012) {
+            obj5->v1();
+        }
     }
-
-    AssignWindow(&mWin1c, ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x64c23f8u, 1)));
-
-    mode = (uint32_t)SP::GetCurrentGameMode();
-    {
-        cVtblObj* attach = 0;
-        if (mode == (uint32_t)kModeC00 && mWin1c != 0)       attach = mWin1c;
-        else if (mWin14 != 0)                                attach = mWin14;
-        if (attach) attach->v104(this);
+    S1_00e01990* obj7 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(102085901, true);
+    S1_00e01990* obj8 = (S1_00e01990*)*(int*)((char*)t1005 + 0x18);
+    S1_00e01990* obj9 = obj7;
+    if (obj9 != obj8) {
+        if ((int)obj9 != t1012) {
+            obj9->v0();
+        }
+        *(int*)((char*)t1005 + 0x18) = (int)obj9;
+        if ((int)obj8 != t1012) {
+            obj8->v1();
+        }
     }
-
-    cVtblObj* net = ((cVtblObj*)((cSPUILayout*)mLayout)->FindWindowByID(0x10ed852u, 1));
-    if (net) {
-        if (mode == (uint32_t)kModeC00) net->v104(this);
-        void* obj = operator new[](0x34, "UI/NetworkActivityProc", 0, 0, 0, 0);
-        if (obj) InitNetworkActivityProc((NetworkActivityProc*)obj);
-        net->v104(obj);
-        net = (cVtblObj*)net->v00c(0x8ed27e7a);
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c00) {
+        B1_00e01990 n1;
+        S1_00e01990* obj10 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(102770169, true);
+        if ((int)obj10 != t1012) {
+            obj10->v31(2, t1012);
+            int r1 = (int)AllocAligned(104, 4, (char const *)g_0147f1e4, (EA::Allocator::ICoreAllocator *)((int)GetDefaultAllocator_009512c0()));
+            if (r1 != t1012) {
+                obj1 = (S2_00e01990*)&((cSPUITooltipWinProc_s0063_4490_b*)r1)->cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b();
+            } else {
+                obj1 = 0;
+            }
+            if ((int)obj1 != t1012) {
+                obj1->v0();
+            }
+            ((SP::cString*)&n1)->SP::cString::cString((unsigned int)-1072354707, (unsigned int)108576842, (wchar_t const *)t1012);
+            ((cSPUITooltipWinProc_s0063_4490_b*)obj1)->SetText(((SP::cString*)&n1)->c_str(), (void *)(-1), (char)1);
+            obj10->v65((int)obj1);
+            ((SP::cString*)&n1)->SP::cString::~cString();
+            if ((int)obj1 != t1012) {
+                obj1->v1();
+            }
+        }
+        S1_00e01990* obj11 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(72263582, true);
+        if ((int)obj11 != t1012) {
+            obj11->v31(2, t1012);
+            int r2 = (int)AllocAligned(104, 4, (char const *)g_0147f1e4, (EA::Allocator::ICoreAllocator *)((int)GetDefaultAllocator_009512c0()));
+            if (r2 != t1012) {
+                obj2 = (S2_00e01990*)&((cSPUITooltipWinProc_s0063_4490_b*)r2)->cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b();
+            } else {
+                obj2 = 0;
+            }
+            if ((int)obj2 != t1012) {
+                obj2->v0();
+            }
+            ((SP::cString*)&n1)->SP::cString::cString((unsigned int)-1072354707, (unsigned int)108576843, (wchar_t const *)t1012);
+            ((cSPUITooltipWinProc_s0063_4490_b*)obj2)->SetText(((SP::cString*)&n1)->c_str(), (void *)(-1), (char)1);
+            obj11->v65((int)obj2);
+            ((SP::cString*)&n1)->SP::cString::~cString();
+            if ((int)obj2 != t1012) {
+                obj2->v1();
+            }
+        }
     }
-    AssignWindow(&mWin20, net);
+    S1_00e01990* obj12 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(105653240, true);
+    S1_00e01990* obj13 = (S1_00e01990*)*(int*)((char*)t1005 + 0x1c);
+    S1_00e01990* obj14 = obj12;
+    if (obj14 != obj13) {
+        if ((int)obj14 != t1012) {
+            obj14->v0();
+        }
+        *(int*)((char*)t1005 + 0x1c) = (int)obj14;
+        if ((int)obj13 != t1012) {
+            obj13->v1();
+        }
+    }
+    int t1179 = (int)SP::GetCurrentGameMode();
+    if (!(t1179 != (int)g_01654c00 || (t1180 = (int)mWin1c, t1180 == t1012)) || (t1180 = (int)mWin14, t1180 != t1012)) {
+        ((il2c_vc14_s00e01990*)t1180)->s65(t1005);
+    }
+    S1_00e01990* obj15 = (S1_00e01990*)((cSPUILayout*)*(int*)((char*)t1005 + 0x10))->FindWindowByID(17750098, true);
+    if ((int)obj15 != t1012) {
+        if (t1179 == (int)g_01654c00) {
+            obj15->v65(t1005);
+        }
+        int r3 = (int)operator new[](52, (char const *)g_0147e09c, (int)t1012, (unsigned int)t1012, (char const *)t1012, (int)t1012);
+        if (r3 != t1012) {
+            float f1 = 0.0f;
+            float f2 = 1.0f;
+            *(volatile int*)((char*)r3 + 4) = (int)g_013ec458;
+            *(int*)((char*)r3 + 8) = t1012;
+            char* op1 = (char*)r3 + 0xc;
+            *(volatile int*)op1 = (int)g_013eb384;
+            *(int*)r3 = (int)g_0147f0dc;
+            *(int*)((char*)r3 + 4) = (int)g_0147f0cc;
+            *(int*)((char*)r3 + 0xc) = (int)g_0147f0bc;
+            *(float*)((char*)r3 + 0x10) = f1;
+            *(float*)((char*)r3 + 0x14) = f1;
+            *(float*)((char*)r3 + 0x18) = f2;
+            *(float*)((char*)r3 + 0x1c) = f1;
+            *(float*)((char*)r3 + 0x20) = f1;
+            *(float*)((char*)r3 + 0x24) = f1;
+            *(unsigned char*)((char*)r3 + 0x28) = t1012;
+            *(int*)((char*)r3 + 0x2c) = t1012;
+            *(int*)((char*)r3 + 0x30) = t1012;
+        } else {
+            r3 = 0;
+        }
+        obj15->v65(r3);
+        obj3 = (S3_00e01990*)obj15->v3(-1898807686);
+    } else {
+        obj3 = 0;
+    }
+    S3_00e01990* obj16 = (S3_00e01990*)*(int*)((char*)t1005 + 0x20);
+    if (obj3 != obj16) {
+        if ((int)obj3 != t1012) {
+            int r4 = obj3->v0();
+        }
+        *(int*)((char*)t1005 + 0x20) = (int)obj3;
+        if ((int)obj16 != t1012) {
+            obj16->v1();
+            return;
+        }
+    }
 }
 
 // @ 0x00e01ce0
@@ -1650,85 +1825,116 @@ void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t ms
     }
 }
 
+struct il2c_vc0_s00e02040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_015ee298[];
+extern "C" unsigned char g_01654c10[];
+extern "C" unsigned char g_016c7aa4[];
+struct C_005cd160_s00e02040 { void FUN_005cd160(unsigned int); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_00b5b800(...);
+struct C_00c707e0_s00e02040 { int FUN_00c707e0(); };
 // @ 0x00e02040
 extern "C" void ShowContextSensitiveSporepedia(void* arg) throw(...)
 {
-    enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    if (!FUN_00e01390_impl()) return;
-
-    SpLaunch launch;
-    ((cSporeLaunchCtx*)&launch)->Init(arg);
-
-    uint32_t hash = 0u;
-    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
-    bool launchNow = false;
-    bool lookupName = false;
-    if ((int)mode < 0x1654c11) {
-        if (mode == (uint32_t)kModeC10) {
-            GlobalState* gs = ((GlobalState*)gpGlobalUI);
-            if (gs != 0) {
-                if (gs->mFieldCC == 1) {
-                    hash = 0x5e726c14;
-                    ((cVtblObj*)SP::MessageServer())->v014(0x79816bd, 0, 0);
-                    launchNow = true;
-                } else if (gs->mFieldCC == 2) {
-                    if (gs->mFieldD0 == 2) {
-                        hash = 0xd95e4abc;
-                        if (g_pTranslator != 0) {
-                            void* planet = FUN_01021370();
-                            if (planet != 0) {
-                                g_pTranslator->SetUserName(((PlanetInfo*)planet)->mName);
-                            }
-                        }
-                    } else {
-                        hash = 0xf6fefa3e;
+    int t1001;
+    int v_l72[18];
+    int t1011;
+    int t1012;
+    int t1024;
+    int v_l84;
+    int t1025;
+    int t1026;
+    int t1036;
+    int t1043;
+    int t1055;
+    int t1067;
+    t1001 = (int)FUN_00e01390_impl();
+    if ((unsigned char)t1001 != (unsigned char)0) {
+        ((void (__thiscall*)(void*, unsigned int))&FUN_00e01570)(&v_l72, (unsigned int)arg);
+        t1011 = 0;
+        t1012 = (int)SP::GetCurrentGameMode();
+        do {
+            if (t1012 <= (int)g_01654c10) {
+                if (t1012 != (int)g_01654c10) {
+                    switch ((unsigned int)((t1012 + (-23415808)))) {
+                      case 0:
+                        t1011 = (-2122482835);
+                        break;
+                      case 1:
+                        t1011 = 1896618074;
+                        break;
+                      case 2:
+                        t1011 = (-2019959349);
+                        break;
+                      case 4:
+                        t1011 = 1361450541;
+                        break;
+                      case 5:
+                        t1011 = (-21394379);
+                        break;
                     }
-                    launchNow = true;
+                } else {
+                    t1025 = (int)(*(int*)g_016c7aa4);
+                    if (t1025 == 0) {
+                        t1067 = (int)&v_l72;
+                        ((TwoRef*)t1067)->Release2();
+                        return;
+                    }
+                    t1026 = *(int*)((char*)t1025 + 204);
+                    if (t1026 == 1) {
+                        t1011 = 1584557076;
+                        (*(unsigned char*)&v_l72[11]) = (unsigned char)((unsigned char)t1026);
+                        ((il2c_vc0_s00e02040*)(int)FUN_0067dcc0())->s5(127407805, 0, 0);
+                        break;
+                    }
+                    if (t1026 != 2) {
+                        t1067 = (int)&v_l72;
+                        ((TwoRef*)t1067)->Release2();
+                        return;
+                    }
+                    if (*(int*)((char*)t1025 + 208) == t1026) {
+                        t1011 = (-648131908);
+                        if ((int)(*(int*)g_015ee298) == 0 || (t1036 = (int)((int(__cdecl*)(...))&FUN_01021370)(), t1036 == 0)) {
+                            break;
+                        }
+                        t1043 = (int)((int(__cdecl*)(...))&FUN_01021370)() + 24;
+                        ((C_005cd160_s00e02040*)(int)(*(int*)g_015ee298))->FUN_005cd160((unsigned int)*(int*)t1043);
+                        break;
+                    }
+                    t1011 = (-151061954);
+                    break;
+                }
+            } else if (t1012 == 46977490) {
+                t1011 = 2060240036;
+                break;
+            }
+            if (!(((t1012 == 46977490 || t1012 == (-1)) || t1012 == (int)g_01654c10) || (int)(*(int*)g_015ee298) == 0)) {
+                if ((int)((int(__cdecl*)(...))&FUN_01021370)() != 0) {
+                    t1024 = (int)((int(__cdecl*)(...))&FUN_01021370)() + 24;
+                    v_l84 = *(int*)t1024;
+                    ((C_005cd160_s00e02040*)(int)(*(int*)g_015ee298))->FUN_005cd160((unsigned int)v_l84);
+                } else {
+                    if ((int)SP::GetActivePlanet() != 0) {
+                        t1055 = (int)((C_00c707e0_s00e02040*)(int)SP::GetActivePlanet())->FUN_00c707e0();
+                        v_l84 = *(int*)t1055;
+                        ((C_005cd160_s00e02040*)(int)(*(int*)g_015ee298))->FUN_005cd160((unsigned int)v_l84);
+                    }
                 }
             }
-        } else {
-            switch (mode) {
-            case (uint32_t)kModeC00: hash = 0x817d7b6d; break;
-            case (uint32_t)kModeC01: hash = 0x710c185a; break;
-            case (uint32_t)kModeC02: hash = 0x8799ddcb; break;
-            case (uint32_t)kModeC04: hash = 0x5126162d; break;
-            case (uint32_t)kModeC05: hash = 0xfeb98c35; break;
-            }
-            lookupName = true;
+        } while (0);
+        if (t1011 != 0) {
+            (v_l72[1]) = t1012;
+            (v_l72[0]) = t1011;
+            ((void(__cdecl*)(...))&FUN_0064a990)((unsigned int)(((int)&v_l72)));
         }
-    } else if (mode == (uint32_t)kModeGal) {
-        hash = 0x7accc4a4;
-        launchNow = true;
-    } else {
-        lookupName = true;
+        t1067 = (int)&v_l72;
+        ((TwoRef*)t1067)->Release2();
+        return;
     }
-
-    if (lookupName) {
-        if (mode != (uint32_t)kModeNone && mode != (uint32_t)kModeC10 && g_pTranslator != 0) {
-            void* name = 0;
-            bool haveName = false;
-            void* planet = FUN_01021370();
-            if (planet != 0) {
-                name = ((PlanetInfo*)planet)->mName;
-                haveName = true;
-            } else {
-                planet = SP::GetActivePlanet();
-                if (planet != 0) {
-                    name = ((PlanetName*)FUN_00c707e0(planet))->mName;
-                    haveName = true;
-                }
-            }
-            if (haveName)
-                g_pTranslator->SetUserName(name);
-        }
-        launchNow = hash != 0;
-    }
-    if (launchNow) {
-        launch.mHash = (uint32_t)hash;
-        launch.mMode = mode;
-        FUN_0064a990((cSPUIAssetBrowserLaunch*)&launch);
-    }
-    ((TwoRef*)&launch)->Release2();
+    return;
 }
 
 // @ 0x00e02200
@@ -2811,56 +3017,63 @@ BanEntry* BanVec::EraseLast(BanEntry* pos)
     return pos;
 }
 
+struct BanString_s00e03ca0 {
+    __forceinline void Assign(const wstring& src) {
+        if ((const void*)&src != (const void*)this)
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign((wchar_t const*)src.mpBegin, (wchar_t const*)src.mpEnd);
+    }
+};
 // @ 0x00e03ca0
-BanEntry* BanVec::Insert(BanEntry* pos, const BanEntry& val)
+void BanVec::Insert(BanEntry* pos, const BanEntry& val)
 {
-    const BanEntry* src = &val;
-    if (this->mpEnd != this->mpCap) {
-        if (pos <= src && src < this->mpEnd)
-            src = (const BanEntry*)((char*)src + 0x24);
-
-        BanEntry* end = this->mpEnd;
+    BanEntry* end = this->mpEnd;
+    if (end != this->mpCap) {
+        const BanEntry* src = &val;
+        if (src >= pos) {
+            if (src < end)
+                src = (const BanEntry*)((char*)src + 0x24);
+        }
         ::new ((void*)end) BanEntry(*(BanEntry*)((char*)end - 0x24));
-        FUN_00e02da0((Elem24*)pos, (Elem24*)((char*)end - 0x24), (Elem24*)end);
+        BanEntry* last = this->mpEnd;
+        FUN_00e02da0((Elem24*)pos, (Elem24*)((char*)last - 0x24), (Elem24*)last);
 
         pos->miId = src->miId;
-        if (&src->mName != &pos->mName)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&pos->mName)->assign((wchar_t const*)src->mName.mpBegin, (wchar_t const*)src->mName.mpEnd);
-        if (&src->mText != &pos->mText)
-            ((eastl::basic_string<wchar_t, eastl::allocator>*)&pos->mText)->assign((wchar_t const*)src->mText.mpBegin, (wchar_t const*)src->mText.mpEnd);
+        ((BanString_s00e03ca0*)&pos->mName)->Assign(src->mName);
+        ((BanString_s00e03ca0*)&pos->mText)->Assign(src->mText);
 
-        this->mpEnd = (BanEntry*)((char*)end + 0x24);
-        return pos;
+        this->mpEnd = (BanEntry*)((char*)this->mpEnd + 0x24);
+        return;
     }
 
-    unsigned count = (unsigned)(this->mpEnd - this->mpBegin);
-    unsigned cap = count;
-    BanEntry* buf = 0;
-    if (cap == 0) {
+    int count = (int)(end - this->mpBegin);
+    unsigned cap;
+    if (count != 0)
+        cap = count * 2;
+    else
         cap = 1;
-    } else {
-        cap *= 2;
-    }
+    BanEntry* buf;
     if (cap != 0)
         buf = (BanEntry*)operator new[](cap * 0x24, "Simulator", 0, 0,
-                                 (const char*)0x013ebb38, 0xd1);
+                                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    else
+        buf = 0;
 
     BanEntry* begin = this->mpBegin;
-    BanEntry* mid = eastl::uninitialized_copy_ptr<BanEntry>(begin, pos, (BanEntry*)buf);
+    BanEntry* mid = eastl::uninitialized_copy_ptr<BanEntry>(begin, pos, buf);
     FUN_00e02cc0((Elem24*)begin, (Elem24*)pos, (Elem24*)buf);
     ::new ((void*)mid) BanEntry(val);
 
+    BanEntry* next = (BanEntry*)((char*)mid + 0x24);
     BanEntry* oldEnd = this->mpEnd;
-    BanEntry* newEnd = eastl::uninitialized_copy_ptr<BanEntry>(pos, oldEnd, mid + 1);
-    FUN_00e02cc0((Elem24*)pos, (Elem24*)oldEnd, (Elem24*)(mid + 1));
+    BanEntry* newEnd = eastl::uninitialized_copy_ptr<BanEntry>(pos, oldEnd, next);
+    FUN_00e02cc0((Elem24*)pos, (Elem24*)oldEnd, (Elem24*)next);
 
     if (this->mpBegin != 0 && *(int*)((char*)this->mpBegin - 4) != 0)
         operator delete[](this->mpBegin);
 
-    this->mpEnd = newEnd;
     this->mpBegin = buf;
+    this->mpEnd = newEnd;
     this->mpCap = (BanEntry*)((char*)buf + cap * 0x24);
-    return pos;
 }
 
 // @ 0x00e03e10
@@ -2918,96 +3131,127 @@ void BanContent::OnToggle(char on)
     }
 }
 
+struct TipButton_s00e03f80 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void SetState(int, int);
+};
+struct TipWindow_s00e03f80 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int Cast(int id);
+};
+struct TipSource_s00e03f80 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual int GetWindow();
+};
+struct Args_s00e03f80 { int f_0; int f_4; int f_8; };
+struct Options_s00e03f80 { char pad[16]; cSPUILayout* mpLayout; };
+extern "C" unsigned char g_01654c05[];
+extern "C" unsigned char g_01654c10[];
+extern "C" void* __cdecl FUN_005ca960(void* p) throw(...);                  // 0x005ca960
+void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);   // 0x00806de0
 // @ 0x00e03f80
 bool cSPUIGlobalUI_s00e0_33d0::HandleMessage(unsigned msg, int arg)
 {
-    if (msg <= 0x05d1536c) {
-        if (msg == 0x05d1536c) {
-            if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = ((cSPUILayout*)this->mpOptions->miType)->FindWindowByID(0x44ea79e, true);
-                if (w != 0) {
-                    void* b = ((TFnPI)VT(w, 0x0c))(w, (int)0x8ed27e7a);
-                    if (b != 0)
-                        ((TFnVII)VT(b, 0x28))(b, 4, 0);
-                }
-                if (FUN_00e00ac0_impl() != 0) {
-                    ((cOwned*)this->mpOptions)->Enable(1);
-                    return true;
-                }
-            }
-        } else if (msg < 0x05120263) {
-            if (msg == 0x05120262) {
-                if (SP::GetCurrentGameMode() != 0x1654c10) {
-                    FUN_00e01620_impl(1, (int*)arg);
-                    return true;
-                }
-                if (GetCurrentGameModeAlt() == (void*)0x01654c05) {
-                    FUN_00e01620_impl(1, (int*)arg);
-                    return true;
-                }
-            } else if (msg == 0x03867294) {
-                if (this->mpLayout != 0) {
-                    void* w = ((TC_PII)0x008105b0)(this->mpLayout, 0xd305ca84, 1);
-                    void* b = (void*)((TC_P)0x005ca960)(w);
-                    if (b != 0) {
-                        char str[8];
-                        ((TC_V)0x006b5060)(str);
-                        if ((*(unsigned char*)((char*)SP::GameTimeManager() + 0x48) & 1) == 0) {
-                            ((TFnVII)VT(b, 0x28))(b, 4, 0);
-                            ((TC_VII)0x006b54b0)(str, 0xf81c278b, 0);
-                        } else {
-                            ((TFnVII)VT(b, 0x28))(b, 4, 1);
-                            ((TC_VII)0x006b54b0)(str, 0x0655200d, 0);
-                        }
-                        ((TC_VII)0x006b54b0)(str, 0xc0152a6d, 0);
-                        const wchar_t* txt = (const wchar_t*)((TC_P)0x006b55c0)(str);
-                        void* w2 = ((TFnPI)VT(b, 0x10))(b, (int)txt);
-                        ((TC_VP)0x00806de0)(this, w2);
-                        ((TC_V)0x006b5240)(str);
-                        return true;
-                    }
-                }
-            } else if (msg == 0x04471c60) {
-                GameTime_Dec(0x4bf38a4);
-                return true;
-            }
-        } else if (msg == 0x0539a4ce) {
-            if (arg == 0) {
-                GameTime_Inc(0x4bf38a6);
-                return true;
-            }
-        } else if (msg == 0x0539a4cf) {
-            if (arg == 0) {
-                GameTime_Dec(0x4bf38a6);
-                return true;
-            }
+    Args_s00e03f80* args = (Args_s00e03f80*)arg;
+    switch (msg) {
+    case 71769184:
+        {
+            SP::cGameTimeManager* gameTime = SP::GameTimeManager();
+            gameTime->DecPauseGate(79640740);
         }
-    } else if (msg < 0x07bd0aab) {
-        if (msg == 0x07bd0aaa) {
-            if (FUN_00685520(2) != 0) {
-                this->mBan.AddRow(arg, (const wchar_t*)*(int*)(arg + 4),
-                                  (const wchar_t*)*(int*)(arg + 8));
-                return true;
-            }
-        } else if (msg == 0x06202731) {
-            if (this->mpOptions != 0 && this->mpOptions->miType != 0) {
-                void* w = ((cSPUILayout*)this->mpOptions->miType)->FindWindowByID(0x62025f9, true);
-                void* b = (void*)((TC_P)0x005ca960)(w);
-                if (b != 0)
-                    ((TFnVII)VT(b, 0x28))(b, 4, 0);
-                if (FUN_00e00ac0_impl() != 0) {
-                    ((cOwned*)this->mpOptions)->Enable(1);
-                    return true;
-                }
-            }
-        } else if (msg == 0x064eb18e) {
-            if (this->mpOptions != 0) {
-                ((UIThing*)this->mpOptions)->OnClick2();
-                return true;
-            }
+        return true;
+    case 59142804: {
+        cSPUILayout* layout = (cSPUILayout*)this->mpLayout;
+        if (layout == 0)
+            break;
+        int button = (int)FUN_005ca960(layout->FindWindowByID(-754595196, true));
+        if (button == 0)
+            break;
+        SP::cString text;
+        unsigned char paused = *(unsigned char*)((char*)SP::GameTimeManager() + 0x48) & 1;
+        int state = button;
+        if (paused != 0) {
+            ((TipButton_s00e03f80*)state)->SetState(4, 1);
+            text.Load(-1072354707, 106242061, 0);
+        } else {
+            ((TipButton_s00e03f80*)state)->SetState(4, 0);
+            text.Load(-1072354707, -132372597, 0);
         }
-    } else if (msg == 0x080d7451) {
-        this->mBan.OnToggle(*(int*)arg != 0);
+        SetTooltipText((UIWindowInterface*)((TipSource_s00e03f80*)button)->GetWindow(), text.c_str(), (void*)-1, 1);
+        return true;
+    }
+    case 85066338:
+        if (SP::GetCurrentGameMode() == (int)g_01654c10) {
+            if (GetCurrentGameModeAlt() != (void*)g_01654c05)
+                break;
+            FUN_00e01620_impl(1, (int*)args);
+            return true;
+        }
+        FUN_00e01620_impl(1, (int*)args);
+        return true;
+    case 87663823:
+        if (args != 0)
+            break;
+        {
+            SP::cGameTimeManager* gameTime = SP::GameTimeManager();
+            gameTime->DecPauseGate(79640742);
+        }
+        return true;
+    case 87663822:
+        if (args != 0)
+            break;
+        {
+            SP::cGameTimeManager* gameTime = SP::GameTimeManager();
+            gameTime->IncPauseGate(79640742);
+        }
+        return true;
+    case 97604460: {
+        Options_s00e03f80* options = (Options_s00e03f80*)this->mpOptions;
+        if (options == 0)
+            break;
+        cSPUILayout* layout = options->mpLayout;
+        if (layout == 0)
+            break;
+        TipWindow_s00e03f80* window = (TipWindow_s00e03f80*)layout->FindWindowByID(72263582, true);
+        if (window != 0) {
+            TipButton_s00e03f80* b = (TipButton_s00e03f80*)window->Cast(-1898807686);
+            if (b != 0)
+                b->SetState(4, 0);
+        }
+        if (FUN_00e00ac0_impl() == 0)
+            break;
+        ((cOwned*)this->mpOptions)->Enable(1);
+        return true;
+    }
+    case 105820558: {
+        UIThing* thing = (UIThing*)this->mpOptions;
+        if (thing == 0)
+            break;
+        thing->OnClick2();
+        return true;
+    }
+    case 102770481: {
+        Options_s00e03f80* options = (Options_s00e03f80*)this->mpOptions;
+        if (options == 0)
+            break;
+        cSPUILayout* layout = options->mpLayout;
+        if (layout == 0)
+            break;
+        TipButton_s00e03f80* b = (TipButton_s00e03f80*)FUN_005ca960(layout->FindWindowByID(102770169, true));
+        if (b != 0)
+            b->SetState(4, 0);
+        if (FUN_00e00ac0_impl() == 0)
+            break;
+        ((cOwned*)this->mpOptions)->Enable(1);
+        return true;
+    }
+    case 129829546:
+        if (FUN_00685520(2) == 0)
+            break;
+        this->mBan.AddRow(args->f_0, (const wchar_t*)args->f_4, (const wchar_t*)args->f_8);
+        return true;
+    case 135099473:
+        this->mBan.OnToggle(args->f_0 != 0);
     }
     return true;
 }
@@ -3085,8 +3329,90 @@ __declspec(noinline) void UIThing::ShowTransition()
     *(unsigned char*)g_016a1890 = 1;
 }
 
+extern "C" void __cdecl FUN_00e01cc0(...);
+struct il2c_vc0_s00e02430 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e02430 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00e02430 {
+    virtual void s0();
+};
+struct il2c_vc3_s00e02430 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e02430 {
+    virtual void s0();
+};
+struct il2c_vc5_s00e02430 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_0147f1e4[];
+extern "C" unsigned char g_0147f1fc[];
+extern "C" unsigned char g_015a486c[];
+struct C_00835cc0_s00e02430 { int FUN_00835cc0(); };
+extern "C" int __cdecl FUN_009512c0(...);
+extern "C" int __cdecl FUN_009512d0(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00e02430
 __declspec(noinline) void GlobalOptions::CreateDialog()
 {
-    _ReadWriteBarrier();  // body not decompiled; keeps the calls
+    int t1012, t1048, t1081;
+    int t1004 = (int)this;
+    int t1005 = (int)operator new[](24, (char const *)g_0147f1fc, 0, 0, (char const *)0, 0);
+    if (t1005 != 0) {
+        t1012 = ((int)(int)&((cSPUILayout*)t1005)->cSPUILayout::cSPUILayout());
+    } else {
+        t1012 = 0;
+    }
+    int t1013 = *(int*)((char*)t1004 + 16);
+    if (t1012 != t1013) {
+        if (t1012 != 0) {
+            ((il2c_vc0_s00e02430*)t1012)->s1();
+        }
+        *(int*)((char*)t1004 + 16) = t1012;
+        if (t1013 != 0) {
+            ((il2c_vc1_s00e02430*)t1013)->s2();
+        }
+    }
+    ((cSPUILayout*)*(int*)((char*)t1004 + 16))->Init(*(EA::ResourceMan::Key const*)g_015a486c, true, 1595669520);
+    ((cSPUILayout*)*(int*)((char*)t1004 + 16))->SetReloadCallback((void (__cdecl *)(void *, cSPUILayout *, bool))&FUN_00e01cc0, (void*)t1004);
+    ((cOwned*)t1004)->Update();
+    int t1041 = (int)AllocAligned(104, 4, (char const *)g_0147f1e4, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+    if (t1041 != 0) {
+        t1048 = ((int)(S2_00e01990*)&((cSPUITooltipWinProc_s0063_4490_b*)((C_00835cc0_s00e02430*)t1041))->cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b());
+    } else {
+        t1048 = 0;
+    }
+    int t1049 = *(int*)((char*)t1004 + 60);
+    if (t1048 != t1049) {
+        if (t1048 != 0) {
+            ((il2c_vc2_s00e02430*)t1048)->s0();
+        }
+        *(int*)((char*)t1004 + 60) = t1048;
+        if (t1049 != 0) {
+            ((il2c_vc3_s00e02430*)t1049)->s1();
+        }
+    }
+    int t1062 = *(int*)((char*)t1004 + 60);
+    ((cSPUITooltipWinProc_s0063_4490_b*)t1062)->SetText((wchar_t const *)((int)((SP::cString*)(t1004 + 40))->c_str()), (void *)(-1), (char)1);
+    int t1074 = (int)AllocAligned(104, 4, (char const *)g_0147f1e4, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+    if (t1074 != 0) {
+        t1081 = ((int)(S2_00e01990*)&((cSPUITooltipWinProc_s0063_4490_b*)((C_00835cc0_s00e02430*)t1074))->cSPUITooltipWinProc_s0063_4490_b::cSPUITooltipWinProc_s0063_4490_b());
+    } else {
+        t1081 = 0;
+    }
+    int t1082 = *(int*)((char*)t1004 + 84);
+    if (t1081 != t1082) {
+        if (t1081 != 0) {
+            ((il2c_vc4_s00e02430*)t1081)->s0();
+        }
+        *(int*)((char*)t1004 + 84) = t1081;
+        if (t1082 != 0) {
+            ((il2c_vc5_s00e02430*)t1082)->s1();
+        }
+    }
+    int t1095 = *(int*)((char*)t1004 + 84);
+    ((cSPUITooltipWinProc_s0063_4490_b*)t1095)->SetText((wchar_t const *)((int)((SP::cString*)(t1004 + 64))->c_str()), (void *)(-1), (char)1);
 }

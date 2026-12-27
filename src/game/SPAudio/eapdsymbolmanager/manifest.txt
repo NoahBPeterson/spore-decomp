@@ -3,6 +3,9 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?Init@EapdSystemOverflow@@QAE_NIII@Z  00a66890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetCurrentUsage@SymbolManager@@QAEXPAI00@Z  00a66c60  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetPeakUsage@SymbolManager@@QAEXPAI00@Z  00a66c90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?FindByClass@SymbolManager@@QAEPAPAUt_class@Eapd@Audio@EA@@IPBDPAU2345@@Z  00a66f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?BindingsListDispatch@SymbolManager@@QAEXIIIIII@Z  00a670b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?BindingsTypedmessDispatch@SymbolManager@@QAEXIIIIII@Z  00a67130  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _sys_vgui_00a671b0  00a671b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _EapdBindRemove  00a671d0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?pd_findbyclass@Eapd@Audio@EA@@YAPAPAUt_class@123@Ut_symbol@123@PAU4123@@Z  00a671f0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
@@ -36,3 +39,5 @@
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _EapdHashString  00a66970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetSymbolFromName@SymbolManager@@QAE_NPBDPAUt_symbol@Eapd@Audio@EA@@@Z  00a67570  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _EvaluateAnimEvents  009a7f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?erase@Hashtable@@QAEPAUHashIter@@PAU2@PAUHashNode@@PAPAU3@@Z  00a66cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?DoInsertValue@Hashtable@@QAE?AUHashIter@@PBUKeyValue@@PBI@Z  00a67370  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
