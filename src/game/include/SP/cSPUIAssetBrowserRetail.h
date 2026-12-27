@@ -29,7 +29,7 @@ struct IBrowserAssetSaver {                  // object returned by 0x00401010
     virtual void Cancel(const AssetKey& key);  // +0x48
 };
 #undef BROWSER_SLOTS
-struct cSPUIAssetView { void SelectAsset(int, char, int, char, char); };  // 0x00657a30
+struct cSPUIAssetView { void SelectAsset(bool, char, int, char, char); };  // 0x00657a30
 struct cSelectedCard {                       // size 0x14
     uint32_t mKey[3];
     cSPUIAssetView* mpView;                  // +0x0c
