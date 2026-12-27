@@ -53,12 +53,8 @@ extern "C" char g_145c748[];
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
-<<<<<<< HEAD
 #define STANDIN_PLANET_CIVS
-||||||| 79a3377179
-=======
 #define STANDIN_PLANETDATA
->>>>>>> origin/main
 #include "SPGonzago/StandInCallees.h"
 #include "EA/AutoRefCount.h"
 namespace EA { namespace UTFWinControls { class IWinText; } }
@@ -13815,7 +13811,6 @@ extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00c73b60
 void PlanetCls::FUN_00c73b60()
 {
-<<<<<<< HEAD
     int t1014, t1018, t1019, t1025, t1026, t1027, t1029, t1031, t1035, t1040, t1041, t1047, t1048, t1049, t1050, t1054, t1056, t1059;
     ((cPlanetModel_s00b8_d190*)(*(int*)&mPData))->UpdateTerrain();
     ((cPlanetModel_s00b8_d190*)(*(int*)&mPData))->FUN_00b8df20();
@@ -13830,41 +13825,10 @@ void PlanetCls::FUN_00c73b60()
             t1029 = *(int*)((char*)*(int*)t1025 + t1027*4);
             t1031 = (int)((cCivilization_s00be_f6c0*)t1029)->GetTribes();
             if (*(int*)t1031 != *(int*)((char*)t1031 + 4) || (t1035 = (int)(*(int*)((char*)t1029 + 176)), t1035 != *(int*)((char*)t1029 + 180))) {
-                ((PlanetCls*)(int)this)->FUN_00c72e10((char *)t1029);
+                AddCiv((cCivilizationView*)t1029);
             }
             t1027 = t1027 + 1;
         } while (t1027 < t1026);
-||||||| 79a3377179
-    ((PlanetDataOps*)mPData)->RebuildCivs();
-    ((PlanetDataOps*)mPData)->RebuildCivs2();
-
-    void* nm = SP_NounManager_00b3d300();
-    void* vec = ((NounMgrOps*)nm)->GetGameDataVector((void*)0x00b21080, (void*)0x00d3d420,
-                                                      (void*)0x00b236c0, (void*)0x00b1e500,
-                                                      (void*)0x018c816a);
-    int n = *(int**)((char*)vec + 8) - *(int**)((char*)vec + 4);
-    for (int i = 0; i < n; ++i) {
-        char* t = *(char**)(*(int**)((char*)vec + 4) + i * 4);
-        void* civ = ((CivCitiesOps*)t)->GetCities();
-        if (*(int*)civ != *(int*)((char*)civ + 4) ||
-            *(int*)(t + 0xb0) != *(int*)(t + 0xb4))
-            FUN_00c72e10(t);
-=======
-    ((PlanetDataOps*)mPData)->RebuildCivs();
-    ((PlanetDataOps*)mPData)->RebuildCivs2();
-
-    void* nm = SP_NounManager_00b3d300();
-    void* vec = ((NounMgrOps*)nm)->GetGameDataVector((void*)0x00b21080, (void*)0x00d3d420,
-                                                      (void*)0x00b236c0, (void*)0x00b1e500,
-                                                      (void*)0x018c816a);
-    int n = *(int**)((char*)vec + 8) - *(int**)((char*)vec + 4);
-    for (int i = 0; i < n; ++i) {
-        char* t = *(char**)(*(int**)((char*)vec + 4) + i * 4);
-        void* civ = ((CivCitiesOps*)t)->GetCities();
-        if (*(int*)civ != *(int*)((char*)civ + 4) ||
-            *(int*)(t + 0xb0) != *(int*)(t + 0xb4))
-            AddCiv((cCivilizationView*)t);
->>>>>>> origin/main
     }
     t1040 = t1014;
     t1041 = (int)((C_00b21340_s00c73b60*)t1040)->FUN_00b21340((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00accbb0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)g_018c6d19);

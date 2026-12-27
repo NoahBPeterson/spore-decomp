@@ -1,8 +1,8 @@
 // 0x01004fc0: lifted from retail (byte-exact); names still to be recovered.
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
+#include "SP/SpeciesManagerTypes.h"
 
 namespace EA { namespace ResourceMan { class Key; } }
-namespace SP { struct cSpeciesProfile_s004d_f2d0; class cSPEditorSpeciesManager_s004d_f2d0 { public: cSpeciesProfile_s004d_f2d0* GetProfile(const EA::ResourceMan::Key& key); }; }   // 0x004df550
 struct C_008414c0 { int FUN_008414c0(); };
 struct ThiscallStub { void* FUN_00ac10a0(void* key); };   // SPGonzago/_at_00ac0000.cpp
 struct PlanetCls { void FUN_00c74730(void* k1, void* k2); };   // SPGonzago/SPPlanet.cpp

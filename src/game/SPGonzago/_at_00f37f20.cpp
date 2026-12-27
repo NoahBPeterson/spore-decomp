@@ -23,8 +23,9 @@ struct cEditorInner { void fn26330(); };            // 0x00f26330
 struct SimPlanet { void SetRotationNull(bool); };    // 0x00c70910
 struct cVec3;
 struct cModelObj_s00b8_d8e0 { cVec3* GetPos(); };   // SPGonzago/SmallFunctions.cpp, 0x00b8d8e0
-struct cPlanetModel_s00b8_d190 {
-    void* FUN_00ecff90(void*);
+struct cSelectionServer_s00ecfb40;
+struct cSmallRef_s00ecfb40 {                // SPEditors/_at_00ec0000.cpp, 0x00ecff90
+    cSmallRef_s00ecfb40(cSelectionServer_s00ecfb40* server);
 };
 struct il2c_vc1 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
@@ -177,7 +178,7 @@ void SPObj::f37f20(int arg)
     }
     int r5 = (int)::operator new[](12, (const char*)g_0148d088, n1, n1, (const char*)n1, n1);
     if (r5 != n1) {
-        r2 = (int)((cPlanetModel_s00b8_d190*)r5)->FUN_00ecff90(this);
+        r2 = (int)(::new((void*)r5) cSmallRef_s00ecfb40((cSelectionServer_s00ecfb40*)this));
     } else {
         r2 = 0;
     }
