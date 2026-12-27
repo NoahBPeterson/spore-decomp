@@ -9150,7 +9150,7 @@ struct CVehicle_s00cac360 {
     u8_s00cac360  m_boolD10;                 // +0xd10
     u8_s00cac360  m_padD11[0xd24 - 0xd11];   // +0xd11
     void *m_ptrD24;                // +0xd24
-    void FUN_00c9fb40(float a, float b, float c, float d, float e);  // 0x00c9fb40
+    void FUN_00c9fb40(cSPVector3 position, float zero, float radius);  // 0x00c9fb40
 };
 struct CCurvePoint_s00cac360 {
     Vec3_s00cac360 m_pos;                    // +0x00
@@ -9196,77 +9196,89 @@ struct CAStar {
     void findPathFast(void* costs, void* from, void* to, void* path, void* client, int lowPriority, void* callback);   // 0x00ac6a10
 };
 
-// @ 0x00cac360
-void __cdecl FUN_00cac360(float px, float py, float pz, float radius)
+typedef rw::math::fpu::Vector3Template<float, 0> PlainVector3;
+static inline cSPVector3 VectorFromTo(const PlainVector3& from, const PlainVector3& to)
 {
-    CGoal_s00cac360 goal;
-    GameDataList_s00cac360 *list;
-    int count;
+    return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+static inline float DotOf(const PlainVector3& a, const PlainVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float LengthOf(const PlainVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 
-    ((PlanetMdlT_s00cac360*)(SP::PlanetModel()))->FUN_00b88420();
-    list = (GameDataList_s00cac360 *)((NounMgrT_s00cac360*)(SP::NounManager()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
-    count = (list->m_end - list->m_begin);
-    for (int i = 0; i < count; i++) {
-        CVehicle_s00cac360 *v = list->m_begin[i];
-        if (((char (__thiscall *)(CVehicle_s00cac360 *))v->m_vtbl[0x2c / 4])(v) != 0)
+// Does the line from start to end come within radius of center?
+static __forceinline bool LineTouchesArea(const cSPVector3& start, const cSPVector3& end, const cSPVector3& center, float radius)
+{
+    if (radius > LengthOf(VectorFromTo(center, start)))
+        return true;
+    const cSPVector3 fromCenter = VectorFromTo(center, start);
+    const cSPVector3 line = VectorFromTo(start, end);
+    const float a = DotOf(line, line);
+    const float b = DotOf(line, fromCenter);
+    const float c = DotOf(fromCenter, fromCenter) - radius * radius;
+    const float discriminant = b * b - c * a;
+    if (discriminant < 0.0f)
+        return false;
+    const float root = sqrtf(discriminant);
+    const float first = -b - root;
+    const float second = root - b;
+    if (second < 0.0f)
+        return false;
+    if (first > a)
+        return false;
+    return true;
+}
+struct cGoalPoint {                          // a copy of the point that a vehicle heads for
+    CCurvePoint_s00cac360 mPoint;
+    __forceinline cGoalPoint(const CGoal_s00cac360& goal) { mPoint.FUN_00ac1ff0((CCurvePoint_s00cac360*)&goal); }
+};
+
+// @ 0x00cac360
+// The ground around position can no longer be used: a vehicle whose goal is there stops, one whose path leads
+// through it plans its way again.
+void SP::cVehicle::NotifyInvalidArea(cSPVector3 position, float radius)
+{
+    ((PlanetMdlT_s00cac360*)SP::PlanetModel())->FUN_00b88420();
+    GameDataList_s00cac360* const vehicles = (GameDataList_s00cac360*)((NounMgrT_s00cac360*)SP::NounManager())
+        ->FUN_00b21340((u32_s00cac360)&CreateGameDataVector, (u32_s00cac360)&Fn_00d3d420,
+                       (u32_s00cac360)(void (__cdecl*)())&FUN_00ae72d0, (u32_s00cac360)&FUN_00b1e500, 0x018c6de8);
+    const int count = (int)(vehicles->m_end - vehicles->m_begin);
+    for (int i = 0; i < count; ++i) {
+        CVehicle_s00cac360* const vehicle = vehicles->m_begin[i];
+        if (((bool (__thiscall*)(CVehicle_s00cac360*))vehicle->m_vtbl[0x2c / 4])(vehicle))
             continue;
-        if (((WeaponListT_s00cac360*)(&v->m_weaponList508))->GetDamageState() == 2)
+        if (((WeaponListT_s00cac360*)&vehicle->m_weaponList508)->GetDamageState() == 2)
             continue;
 
-        CSteeringSub_s00cac360 *sub = &v->m_steering;
-        CCurve_s00cac360 *curve = (CCurve_s00cac360 *)sub->FUN_00c41ec0();
-        Vec3_s00cac360 *sp = ((Vec3_s00cac360 *(__thiscall *)(CSteeringSub_s00cac360 *))sub->m_vtbl[0x2c / 4])(sub);
-        Vec3_s00cac360 prev = *sp;
-        if (curve->m_u5c == 0)
+        CSteeringSub_s00cac360* const steering = &vehicle->m_steering;
+        CCurve_s00cac360* const path = (CCurve_s00cac360*)steering->FUN_00c41ec0();
+        cSPVector3 previous = *((PlainVector3* (__thiscall*)(CSteeringSub_s00cac360*))steering->m_vtbl[0x2c / 4])(steering);
+        if (!path->m_u5c)
             continue;
 
-        ((CCurvePoint_s00cac360 *)&goal)->FUN_00ac1ff0((CCurvePoint_s00cac360 *)sub->FUN_00c421f0());
-        float gx = goal.m_pos.x - px;
-        float gy = goal.m_pos.y - py;
-        float gz = goal.m_pos.z - pz;
-        volatile float vx = gx * gx + gy * gy + gz * gz;
-        if (radius > (float)sqrt((double)vx)) {
-            ((void (__thiscall *)(CSteeringSub_s00cac360 *))sub->m_vtbl[0xec / 4])(sub);
-            v->m_flags2a4 &= 0x10;
+        cGoalPoint goal(*steering->FUN_00c421f0());
+        if (radius > LengthOf(VectorFromTo(position, (const PlainVector3&)goal.mPoint.m_pos))) {
+            ((void (__thiscall*)(CSteeringSub_s00cac360*))steering->m_vtbl[0xec / 4])(steering);
+            vehicle->m_flags2a4 &= 0x10;
             continue;
         }
 
-        bool found = false;
-        CCurvePoint_s00cac360 *pt = curve->m_begin;
-        if (pt != curve->m_end) {
-            int n = (int)(curve->m_end - pt);
-            for (int j = 0; j < n; j++, pt++) {
-                float cx = pt->m_pos.x, cy = pt->m_pos.y, cz = pt->m_pos.z;
-                float dx = cx - px, dy = cy - py, dz = cz - pz;
-                volatile float vd = dx * dx + dy * dy + dz * dz;
-                if ((float)sqrt((double)vd) < radius) {
-                    found = true;
-                    break;
+        if (path->m_begin == path->m_end)
+            continue;
+        const int pointCount = (int)(path->m_end - path->m_begin);
+        const CCurvePoint_s00cac360* point = path->m_begin;
+        for (int j = 0; j < pointCount; ++j, ++point) {
+            const cSPVector3 next = (const PlainVector3&)point->m_pos;
+            if (LineTouchesArea(next, previous, position, radius)) {
+                if (vehicle->m_altC48 == 0.0f) {
+                    ((void (__thiscall*)(CSteeringSub_s00cac360*, Vec3_s00cac360*, float))steering->m_vtbl[0xe4 / 4])
+                        (steering, &vehicle->m_posC3c, 1.0f);
+                } else {
+                    ((void (__thiscall*)(CSteeringSub_s00cac360*, Vec3_s00cac360*, float, float))steering->m_vtbl[0xe8 / 4])
+                        (steering, &vehicle->m_posC3c, vehicle->m_altC48, vehicle->m_altC4c);
+                    vehicle->FUN_00c9fb40((const PlainVector3&)vehicle->m_posC3c, vehicle->m_altC48, vehicle->m_altC4c);
                 }
-                float vx = prev.x - cx, vy = prev.y - cy, vz = prev.z - cz;
-                float b = vx * dx + vy * dy + vz * dz;
-                float c2 = vx * vx + vy * vy + vz * vz;
-                float disc = b * b - ((dx * dx + dy * dy + dz * dz) - radius * radius) * c2;
-                if (disc >= 0.0f) {
-                    volatile float ve = disc;
-                    float s = (float)sqrt((double)ve);
-                    if (s - b >= 0.0f && -b - s <= c2) {
-                        found = true;
-                        break;
-                    }
-                }
-                prev = pt->m_pos;
+                break;
             }
-        }
-        if (found) {
-            if (v->m_altC48 == 0.0f) {
-                ((void (__thiscall *)(CSteeringSub_s00cac360 *, Vec3_s00cac360 *, float))sub->m_vtbl[0xe4 / 4])
-                        (sub, &v->m_posC3c, 1.0f);
-            } else {
-                ((void (__thiscall *)(CSteeringSub_s00cac360 *, Vec3_s00cac360 *, float, float))sub->m_vtbl[0xe8 / 4])
-                        (sub, &v->m_posC3c, v->m_altC48, v->m_altC4c);
-                v->FUN_00c9fb40(v->m_posC3c.x, v->m_posC3c.y, v->m_posC3c.z, v->m_altC48, v->m_altC4c);
-            }
+            (PlainVector3&)previous = next;
         }
     }
 }

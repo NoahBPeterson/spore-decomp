@@ -8381,7 +8381,8 @@ SelSet cTribeModeStrategy_s00cd_8e70::GetSelectedCreatureSet()
     SelSet selected;
     const CreatureList& members = NounManager_s00cd_8e70()->GetPlayerTribe()->GetMembers();
     for (cSPCreatureBase_s00cd_8e70** it = members.mpBegin; it != members.mpEnd; ++it) {
-        if ((*it)->mCombatant.CanBeSelected()) {
+        const bool selectable = (*it)->mCombatant.CanBeSelected();
+        if (selectable) {
             cSPCreatureBase_s00cd_8e70* const creature = *it;
             const CreatureRef hold(*it);
             selected.insert(creature);

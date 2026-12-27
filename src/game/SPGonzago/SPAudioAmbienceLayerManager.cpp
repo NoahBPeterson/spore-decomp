@@ -14,6 +14,8 @@
 #include "SP/cViewer.h"
 #include <new.h>
 #include <new>
+#include "EA/Audio/IConfiguration.h"
+#include "EA/Audio/ISystem.h"
 #include "EA/Audio/ResponseCurve.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
@@ -24,6 +26,9 @@
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/EAString.h"
+#include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
+#include "EA/ResourceMan/Key.h"
 namespace EA { namespace Messaging { class Server; }}
 namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); }}
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
@@ -884,7 +889,7 @@ struct cMessageSource_s00e9_da00 {
 };
 class cAmbienceMessageHandler_s00e9_da00 {
 public:
-    virtual bool HandleMessage(uint32_t msgId, void* msg);   // 0x00e9dfa0 (ret 8)
+    virtual bool HandleMessage(uint32_t msgId, void* msg) = 0;
 };
 struct cMessageServer_s00e9_da00 {
     PV4 PV4
@@ -899,13 +904,14 @@ public:
     virtual void Enable(bool enabled);                    // +0x10 (0x00e9da00)
     virtual void OnStartup();                             // +0x14
     virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual bool ShowPosition(void* obj, float x, float y, float z, void* owner);  // +0x28
-    virtual bool SetTagValue(int value);                  // +0x2c
+    virtual bool InsertTag(uint32_t type, float x, float y, float z, uint32_t id);  // +0x28
+    virtual bool RemoveTag(uint32_t id);                  // +0x2c
 
     float GetAmbientSphereRadius();                       // 0x00e9da20
     void  SetSamplePosition(const Vector3* p);            // 0x00e9da50
     bool  StopLayerForMode(int mode);                     // 0x00e9dac0
     bool  Startup();                                      // 0x00e9df00
+    virtual bool HandleMessage(uint32_t msgId, void* msg);   // 0x00e9dfa0 (called with this at the handler, +4)
 
     uint32_t pad08[3];
     cMessageServer_s00e9_da00* mpMsgServer;               // +0x14
@@ -967,51 +973,25 @@ public:
     void Execute(cArguments_s00e9_de00* args);                // 0x00e9de00
 };
 
-#define VIRT4_s00e9_dfa0(n) virtual void n##0(); virtual void n##1(); virtual void n##2(); virtual void n##3();
-struct cPTypeParam_s00e9_dfa0;
-struct cAudioSystemBase_s00e9_dfa0 {
-    VIRT4_s00e9_dfa0(a) VIRT4_s00e9_dfa0(b) VIRT4_s00e9_dfa0(c) VIRT4_s00e9_dfa0(d) VIRT4_s00e9_dfa0(e)
-    virtual bool ResolveParam(void* source, cPTypeParam_s00e9_dfa0* param);   // +0x14
-};
-#undef VIRT4_s00e9_dfa0
-struct cAudioParamInterface_s00e9_dfa0 {
-    virtual void v00();
-    virtual void Release();                               // +0x04
-    virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
-    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual void v0a();
-    virtual bool GetSourceValue(void* handle, void* out);  // +0x2c
-    virtual void v0c(); virtual void v0d();
-    virtual bool GetMixValue(void* handle, void* out);     // +0x34
-};
-struct cAutoRefSlot_s00e9_dfa0 {
-    cAudioParamInterface_s00e9_dfa0* mpObject;             // +0x00
-    cPTypeParam_s00e9_dfa0* AsPPTypeParam(uint32_t typeId);  // 0x00a16f40 (ret 4)
-};
-struct cAudioParamPair_s00e9_dfa0 { void* mpFirst; void* mpSecond; void* mpThird; };
+struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };   // 0x00a16f40 (releases the held object, returns the slot)
 struct PlanetModel_s00b7_ec40 { bool GetIsPlanetLoaded(); };  // defined in SPGonzago/SmallFunctions.cpp
 struct cPlanetModel_s00e9_dfa0 {
     bool IsReady() { return ((PlanetModel_s00b7_ec40*)this)->GetIsPlanetLoaded(); }
     void DirectionToSurfacePosition(Vector3* out, const Vector3* dir);  // 0x00b815a0 (ret 8)
 };
-struct cAmbienceMessage_s00e9_dfa0 {                      // message payload
-    uint32_t pad00[4];
-    void*    mpSource;                             // +0x10
-    uint32_t pad14;
-    void*    mpOwner;                              // +0x18
-    uint32_t pad1c[5];
-    float    mfX;                                  // +0x30
-    uint32_t pad34;
-    float    mfY;                                  // +0x38
-    uint32_t pad3c;
-    float    mfZ;                                  // +0x40
-    uint32_t pad44[(0x88 - 0x44) / 4];
-    uint32_t mFlags;                               // +0x88
+struct cAmbienceMessage_s00e9_dfa0 {                      // EA::Audio::tMessage: 8-byte values and a set-bit per value
+    union Value { uint32_t mUint32; float mFloat; unsigned __int64 mUint64; };
+    uint32_t pad00[2];
+    Value    mValues[16];                          // +0x08
+    uint32_t mHasFlags;                            // +0x88
+    bool     Has(uint32_t i) const { return (mHasFlags >> i & 1) != 0; }
+    uint32_t GetUint32(uint32_t i) const { return mValues[i].mUint32; }
+    float    GetFloat(uint32_t i) const { return mValues[i].mFloat; }
 };
 extern const uint32_t kAmbienceMsgIds[14];   // 0x01487100
-extern void* g_015a8b70;                     // audio parameter source handle
-extern void* g_015a8b6c;                     // audio parameter expected id
-extern void* g_015a8b74;                     // audio parameter source handle 2
+uint32_t gPropId015a8b6c = 0x05174939;       // 0x015a8b6c  configuration type of an ambience tag
+uint32_t gPropId015a8b70 = 0x51997db2;       // 0x015a8b70  property: the type key of a configuration
+uint32_t gPropId015a8b74 = 0x326cb657;       // 0x015a8b74  property: the tag type of an ambience tag
 // ---- items moved from slice s00e9d300 end (messaging)
 
 // ---- items moved from slice s00e9e8f0 begin (eastl AutoRefCount vector insert)
@@ -1313,109 +1293,70 @@ bool cAmbienceLayerManager_s00e9_da00::Startup()
 }
 
 // @ 0x00e9dfa0
-bool cAmbienceMessageHandler_s00e9_da00::HandleMessage(uint32_t msgId, void* msg)
+bool cAmbienceLayerManager_s00e9_da00::HandleMessage(uint32_t msgId, void* msg)
 {
-    cAmbienceLayerManager_s00e9_da00* mgr = static_cast<cAmbienceLayerManager_s00e9_da00*>(this);
-    cAmbienceMessage_s00e9_dfa0* m = (cAmbienceMessage_s00e9_dfa0*)msg;
-
-    if (msgId < 0x279a67d)
+    switch (msgId)
     {
-        if (msgId != 0x279a67c)
+        case 0xff0ec1:
         {
-            if (msgId > 0x20c089c)
-            {
-                if (msgId != 0x279a5da)
-                    return false;
-                mgr->mEnableFlags &= ~4u;
+            const cAmbienceMessage_s00e9_dfa0* const pMessage = (const cAmbienceMessage_s00e9_dfa0*)msg;
+            uint32_t configurationId = 0;
+            if (pMessage->Has(1))
+                configurationId = pMessage->GetUint32(1);
+            if (configurationId == 0)
                 return false;
-            }
-            if (msgId == 0x20c089c)
-            {
-                cPlanetModel_s00e9_dfa0* planet = (cPlanetModel_s00e9_dfa0*)SP::PlanetModel();
-                if (planet == 0)
-                    return false;
-                if (!planet->IsReady())
-                    return false;
-                Vector3 dir;
-                dir.x = m->mfX;
-                dir.y = m->mfY;
-                dir.z = m->mfZ;
-                Vector3 out;
-                planet->DirectionToSurfacePosition(&out, &dir);
-                mgr->SetSamplePosition(&out);
+            EA::AutoRefCount<EA::Audio::IConfiguration> pConfiguration;
+            if (!((EA::Audio::ISystem*)GetSystemAT())->GetConfiguration(configurationId, (EA::Audio::IConfiguration**)((::AutoRefCount*)&pConfiguration)->AsPPTypeParam(), 0x21407ee))
                 return false;
-            }
-            if (msgId == 0xff0ec1)
-            {
-                if (((m->mFlags >> 1) & 1) == 0)
-                    return false;
-
-                void* source = m->mpSource;
-                if (source == 0)
-                    return false;
-
-                cAutoRefSlot_s00e9_dfa0 slot;
-                slot.mpObject = 0;
-                cPTypeParam_s00e9_dfa0* param = slot.AsPPTypeParam(0x21407ee);
-                if (!((cAudioSystemBase_s00e9_dfa0*)GetSystemAT())->ResolveParam(source, param))
-                {
-                    if (slot.mpObject != 0)
-                        slot.mpObject->Release();
-                    return false;
-                }
-
-                cAudioParamInterface_s00e9_dfa0* iface = slot.mpObject;
-                cAudioParamPair_s00e9_dfa0 pair;
-                pair.mpFirst = 0;
-                pair.mpSecond = 0;
-                pair.mpThird = 0;
-                if (!iface->GetMixValue(g_015a8b70, &pair))
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-                if (pair.mpFirst != g_015a8b6c)
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-
-                void* value = 0;
-                if (!iface->GetSourceValue(g_015a8b74, &value))
-                {
-                    if (iface != 0)
-                        iface->Release();
-                    return false;
-                }
-
-                bool shown = mgr->ShowPosition(value, m->mfX, m->mfY, m->mfZ, m->mpOwner);
-                if (iface != 0)
-                    iface->Release();
-                return shown;
-            }
-            if (msgId != 0xff0ed1)
+            EA::ResourceMan::Key type;
+            if (!pConfiguration->GetPropertyAsKey(gPropId015a8b70, &type))
                 return false;
-            return mgr->SetTagValue(((int*)msg)[2]);
+            if (type.mInstance != gPropId015a8b6c)
+                return false;
+            uint32_t tagType;
+            if (!pConfiguration->GetPropertyAsUint32(gPropId015a8b74, &tagType))
+                return false;
+            const float x = pMessage->GetFloat(5);
+            const float y = pMessage->GetFloat(6);
+            const float z = pMessage->GetFloat(7);
+            return InsertTag(pMessage->GetUint32(2), x, y, z, tagType);
         }
-        mgr->mEnableFlags |= 4u;
-        return false;
+        case 0xff0ed1:
+            return RemoveTag(((const cAmbienceMessage_s00e9_dfa0*)msg)->GetUint32(0));
+        case 0x20c089c:
+        {
+            cPlanetModel_s00e9_dfa0* const pPlanet = (cPlanetModel_s00e9_dfa0*)SP::PlanetModel();
+            if (pPlanet && pPlanet->IsReady())
+            {
+                const float* const pDirection = (const float*)msg;
+                Vector3 direction(pDirection[0], pDirection[1], pDirection[2]);
+                Vector3 position;
+                pPlanet->DirectionToSurfacePosition(&position, &direction);
+                SetSamplePosition(&position);
+            }
+            break;
+        }
+        case 0x60e4e46e:
+            switch (SP::GetCurrentGameMode())
+            {
+                case 0x1654c01:
+                case 0x1654c10:
+                    mfSampleRadius = 0.0f;
+                    break;
+                default:
+                    mfSampleRadius = ((const float*)msg)[2] / ((const float*)msg)[4];
+                    break;
+            }
+            break;
+        case 0x279a5da:
+            mEnableFlags &= ~4u;
+            break;
+        case 0x279a67c:
+        case 0x279a680:
+        case 0x281d424:
+            mEnableFlags |= 4u;
+            break;
     }
-
-    if (msgId == 0x279a680 || msgId == 0x281d424)
-    {
-        mgr->mEnableFlags |= 4u;
-        return false;
-    }
-    if (msgId != 0x60e4e46e)
-        return false;
-
-    uint32_t mode = SP::GetCurrentGameMode();
-    if (mode == 0x1654c01 || mode == 0x1654c10)
-        mgr->mfSampleRadius = 0.0f;
-    else
-        mgr->mfSampleRadius = ((float*)msg)[2] / ((float*)msg)[4];
     return false;
 }
 
@@ -2050,29 +1991,57 @@ void cAmbienceLayerManager_s00e9_ed80::ResetCubeMap()
     }
 }
 
+// The narrow copy of a configuration string; frees its buffer like eastl::string8 does.
+struct ConfigString8 : eastl::string8
+{
+    ~ConfigString8()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
+// EA::Variant's array accessors, inlined in retail: a variant holds either an array or a single value in place.
+static inline bool VariantIsArray(const EA::Variant* pVariant)
+{
+    return (pVariant->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer)) != 0;
+}
+static inline int VariantCount(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return pVariant->mPointer.mElementCount;
+    return pVariant->mTypeId != EA::Variant::kTypeUndefined;
+}
+static inline int VariantHasValue(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return pVariant->mPointer.mElementCount;
+    if (pVariant->mTypeId != EA::Variant::kTypeUndefined)
+        return 1;
+    return 0;
+}
+static inline const eastl::string16* VariantStrings(const EA::Variant* pVariant)
+{
+    if (VariantIsArray(pVariant))
+        return (const eastl::string16*)pVariant->mPointer.mpData;
+    return pVariant->mTypeId != EA::Variant::kTypeUndefined ? (const eastl::string16*)pVariant : 0;
+}
+
 // @ 0x00e9fca0
 bool SP::Audio::cAmbienceLayerManager::SetupLayers()
 {
-    ::cAmbienceLayerManager* self = (::cAmbienceLayerManager*)this;
-    ((cAmbienceLayerManager_s00e9_db10*)self)->DestroyLayers();
-    AmbConfig c;
-    self->mpConfiguration->Slot1c(0xc49b97a3, (void**)&c);
-    bool dynamic = (c.mFlags & 0x30) != 0;
-    if (!dynamic) {
-        if (c.mCount == 0)
-            return true;
-    } else if (c.mpEnd == 0) {
-        return true;
-    }
-    void* iter = dynamic ? c.mpBegin : (void*)&c;
-    int count = dynamic ? (int)(uintptr_t)c.mpEnd : (c.mCount != 0 ? 1 : 0);
-    for (int i = 0; i < count; ++i) {
-        void* tmp = 0;
-        void* s = EA::ConvertToString8((eastl::string8*)&tmp, *(const eastl::string16*)iter);
-        ((cAmbienceLayerManager_s00e9_ed80*)self)->FUN_00e9faa0((char const*)(*(void**)s));
-        if (tmp)
-            operator delete[](tmp);
-        iter = (char*)iter + 0x10;
+    ((cAmbienceLayerManager_s00e9_db10*)this)->DestroyLayers();
+    EA::Variant* pLayers;
+    ((EA::Audio::IConfiguration*)((::cAmbienceLayerManager*)this)->mpConfiguration)->GetProperty(0xc49b97a3, &pLayers);
+    if (pLayers != 0 && VariantHasValue(pLayers))
+    {
+        const eastl::string16* pNames = VariantStrings(pLayers);
+        const int count = VariantCount(pLayers);
+        for (int i = 0; i < count; ++i)
+        {
+            ConfigString8 name;
+            ((cAmbienceLayerManager_s00e9_ed80*)this)->FUN_00e9faa0(EA::ConvertToString8(&name, pNames[i])->c_str());
+        }
     }
     return true;
 }

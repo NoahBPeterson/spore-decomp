@@ -147,3 +147,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?DisbandUnit@cVehicle_s00caa610@@QAEX_N@Z  00caa610  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?CheckAndReplaceData@cVehicle@@QAE_NXZ  00cacc60  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  _TurnTowards  00cadf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?NotifyInvalidArea@cVehicle@SP@@SAXUcSPVector3@@M@Z  00cac360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -58,6 +58,17 @@ using SP::cString;
 #include <stdlib.h>
 #include "SP/cSPEditorUI.h"
 #include "SP/cSPUIAssetBrowserCallback.h"
+#include "SPGonzago/VectorOperators.h"
+
+// 0x0041cb40, defined in SPGonzago/SPBlobShadow.cpp: only writes this matrix, which retail's callers rely on.
+template <> inline __declspec(noinline)
+rw::math::fpu::Matrix33Template<float, 0>& rw::math::fpu::Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
+{
+    xAxis = Vector3Value(m.xAxis);
+    yAxis = Vector3Value(m.yAxis);
+    zAxis = Vector3Value(m.zAxis);
+    return *this;
+}
 #include "EA/LimitStopwatch.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/UTFWin/IWinProc.h"
@@ -11374,56 +11385,119 @@ void GameEntry::Dtor_de35d0()
     mpVtbl = (void*)g_147dba8;
 }
 
+struct cStarOffset { float x, y, z; };
+// The transform of an effect as the game's headers write it: every inline member is expanded in the function below.
+struct cEffectRotation : rw::math::fpu::Matrix33Template<float, 0> {
+    cEffectRotation(const cEffectRotation& m) { Assign(m); }
+    cEffectRotation(float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz)
+    {
+        xAxis = rw::math::fpu::Vector3Value(ax, ay, az);
+        yAxis = rw::math::fpu::Vector3Value(bx, by, bz);
+        zAxis = rw::math::fpu::Vector3Value(cx, cy, cz);
+    }
+};
+static inline rw::math::fpu::Vector3Value Rotate(const cEffectRotation& m, const rw::math::fpu::Vector3Value& v)
+{
+    rw::math::fpu::Vector3Value r;
+    r.x = m.xAxis.x * v.x + m.yAxis.x * v.y + m.zAxis.x * v.z;
+    r.y = m.xAxis.y * v.x + m.yAxis.y * v.y + m.zAxis.y * v.z;
+    r.z = m.xAxis.z * v.x + m.yAxis.z * v.y + m.zAxis.z * v.z;
+    return r;
+}
+static inline rw::math::fpu::Vector3Value& AddTo(rw::math::fpu::Vector3Value& a, rw::math::fpu::Vector3Value b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
+static const cEffectRotation g_identityRotation_016a122c(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);   // 0x016a122c
+static const rw::math::fpu::Vector3Value g_identityOffset_016a1250(0.0f, 0.0f, 0.0f);                              // 0x016a1250
+struct cEffectTransform {                                                              // cSPTransform
+    uint16_t                    mFlags;                                                // +0x00
+    uint16_t                    mCount;                                                // +0x02
+    rw::math::fpu::Vector3Value mOffset;                                               // +0x04
+    float                       mScale;                                                // +0x10
+    cEffectRotation             mRotation;                                             // +0x14
+
+    cEffectTransform()
+        : mFlags(0), mCount(0), mOffset(g_identityOffset_016a1250), mScale(1.0f), mRotation(g_identityRotation_016a122c) {}
+    void MakeIdentity()
+    {
+        mRotation = g_identityRotation_016a122c;
+        mScale = 1.0f;
+        mOffset = g_identityOffset_016a1250;
+        mFlags = 0;
+        mCount = 0;
+    }
+    void PreTranslateBy(rw::math::fpu::Vector3Value v)
+    {
+        AddTo(mOffset, Rotate(mRotation, v));
+        mFlags |= 4;
+        ++mCount;
+    }
+};
+struct cBlownUpGame {                                                                  // cGameInfo
+    EaString16 mGameId;                                                                // +0x00
+    uint8_t    mPad0c[0x80 - 0x0c];
+    float      mStarX, mStarY, mStarZ;                                                 // +0x80
+    rw::math::fpu::Vector3Value GetStarLocation() const { return rw::math::fpu::Vector3Value(mStarX, mStarY, mStarZ); }
+};
+struct cBlowUpEffect {                                                                 // Swarm::IVisualEffect
+    virtual int AddRef();
+    virtual int Release();
+    virtual bool Start(int flags);                                                     // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void SetTransform(const cEffectTransform& transform);                      // +0x18
+};
+struct cBlowUpEffectRef {
+    cBlowUpEffect* mpObject;
+    cBlowUpEffectRef() : mpObject(0) {}
+    ~cBlowUpEffectRef() { if (mpObject) mpObject->Release(); }
+    cBlowUpEffect** AsPointer()
+    {
+        cBlowUpEffect* const object = mpObject;
+        if (object) {
+            mpObject = 0;
+            object->Release();
+        }
+        return &mpObject;
+    }
+    cBlowUpEffect* operator->() const { return mpObject; }
+    operator cBlowUpEffect*() const { return mpObject; }
+};
+struct cBlowUpEffectsWorld {
+    virtual void v00(); virtual void v04();
+    virtual bool CreateVisualEffect(unsigned id, int flags, cBlowUpEffect** out);      // +0x08
+};
+struct cGalaxyCameraEvents { virtual void v00(); virtual void SetTarget(unsigned id, const cStarOffset& position); };
+struct cGalaxyCameraOwner { uint32_t mVtbl; cGalaxyCameraEvents mEvents; };            // events at +0x04
+
 // @ 0x00de3650
+// Deletes the picked saved game from the galaxy: an explosion at its star, the camera back home, and its id remembered.
 void GameEntry::BlowSavedGameUpRealGood()
 {
     if (mp48 == 0)
         return;
 
-    GameEntry* g = *(GameEntry**)0x16a1344;
-    void* out = 0;
-    void* obj = g->mp15C;
-    ((Fn2P)(*(void***)obj)[8 / 4])(obj, 0x339dccf3, 0, &out);
-
-    if (out != 0) {
-        VisualOut* vo = (VisualOut*)out;
-        f32 f80 = vo->mf80;
-        f32 f84 = vo->mf84;
-        f32 f88 = vo->mf88;
-        Mat33 mat = *(const Mat33*)0x16a122c;
-        Xform x;
-        x.mMat = mat;
-        x.mf04 = ((f84 * *(f32*)0x16a1238 + f88 * *(f32*)0x16a1244)
-                  + *(f32*)0x16a122c * f80) + *(f32*)0x16a1250;
-        x.mf08 = *(f32*)0x16a1254
-                 + ((f84 * *(f32*)0x16a123c + f88 * *(f32*)0x16a1248)
-                    + *(f32*)0x16a1230 * f80);
-        x.mf0C = *(f32*)0x16a1258
-                 + ((f84 * *(f32*)0x16a1240 + f88 * *(f32*)0x16a124c)
-                    + *(f32*)0x16a1234 * f80);
-        x.mn00 = 4;
-        x.mn02 = 1;
-        x.mf10 = *(f32*)0x1485720;
-        ((FnP)(*(void***)out)[0x18 / 4])(out, &x);
-        ((Fn1)(*(void***)out)[8 / 4])(out, 0);
+    cBlowUpEffectRef effect;
+    ((cBlowUpEffectsWorld*)(*(GameEntry**)&g_16a1344)->mp15C)->CreateVisualEffect(0x339dccf3, 0, effect.AsPointer());
+    if (effect) {
+        cEffectTransform transform;
+        transform.MakeIdentity();
+        transform.PreTranslateBy(((const cBlownUpGame*)mp48)->GetStarLocation());
+        effect->SetTransform(transform);
+        effect->Start(0);
     }
 
-    Vec3f ctx;
-    ctx.x = 0.0f;
-    ctx.y = 0.0f;
-    ctx.z = 0.0f;
-    GameEntry* g2 = *(GameEntry**)0x16a1344;
-    if (g2->mp198 != 0) {
-        Obj198Sub* sub = &g2->mp198->mSub04;
-        ((FnUP)(*(void***)sub)[4 / 4])(sub, 0x2ca298e9, &ctx);
-    }
+    const cSPVector3 origin(0.0f, 0.0f, 0.0f);
+    const cStarOffset position = (const cStarOffset&)origin;
+    if (cGalaxyCameraOwner* const pCamera = (cGalaxyCameraOwner*)(*(GameEntry**)&g_16a1344)->mp198)
+        pCamera->mEvents.SetTarget(0x2ca298e9, position);
     ((EA::Stopwatch*)&mStopwatch)->Restart();
-    if (mp48 != (u32)&mStr20) {
-        EaString16* s = (EaString16*)mp48;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr20)->assign((wchar_t const*)(((wchar_t const*)(s->mpBegin))), (wchar_t const*)(((wchar_t const*)(s->mpEnd))));
-    }
-    if (out != 0)
-        ((FnV)(*(void***)out)[4 / 4])(out);
+    const EaString16& gameId = ((const cBlownUpGame*)mp48)->mGameId;
+    if (&gameId != &mStr20)
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&mStr20)->assign((const wchar_t*)gameId.mpBegin, (const wchar_t*)gameId.mpEnd);
 }
 
 // @ 0x00de38b0
@@ -19230,7 +19304,6 @@ struct cStarEffectsUI {
     uint32_t pad0[0x34];
     cGameIdString mLastGameId;                               // +0xd0
 };
-struct cStarOffset { float x, y, z; };
 struct cStarTransform {                                      // Transform, its offset copied as a whole
     uint16_t mFlags;
     uint16_t mRefCount;

@@ -1836,20 +1836,28 @@ extern "C" uint32_t* FUN_00c72540(uint32_t* a, uint32_t* b, uint32_t* c);    // 
 struct CivCitiesOps {
     void* GetCities();  // 0x00bef6c0 (ecx=civ data)
 };
-struct SpatialSnapshotOps {
-    void* Init(int v);  // 0x00ff0db0 (ecx=allocation, ret 4)
-};
 struct CityDataOps {
     void* Init(int v);  // 0x00ff23b0 (ecx=allocation, ret 4)
 };
 struct CivDataOps {
     void* Init(void* a, void* b, void* c);  // 0x00ff3220 (ecx=allocation, ret 12)
 };
-void  FUN_00bd81e0(void* p);                                        // 0x00bd81e0
-void* FUN_00bd81f0(void* p);                                        // 0x00bd81f0
-void  FUN_00a110b0(void* p, void* q);                               // 0x00a110b0
-void  FUN_00c9eae0(void* p);                                        // 0x00c9eae0
-void  FUN_00b8eec0(void* p);                                        // 0x00b8eec0
+namespace SP { class cNoun; class cSpatialSnapshot { public: cSpatialSnapshot* Init(cNoun* pNoun); }; }   // 0x00ff0db0
+struct CivVec;
+struct CivView { CivVec* FUN_00bef6c0(); };                         // 0x00bef6c0
+struct Any;
+struct Any_s00bd_81f0 { Any* Bd81f0(); };                           // 0x00bd81f0
+struct cCity_s00bd_81d0 { void SetCityData(int data); };            // 0x00bd81e0
+struct cVehicle_s00a1_10b0 { void SetVehicleData(int data); };      // 0x00a110b0
+struct cVehicle_s00c9_eae0 { void SetCivData(int data); };          // 0x00c9eae0
+struct O_00b8eec0 { void push(unsigned int x); };                   // 0x00b8eec0
+struct cWString;
+struct cTextHolder {
+    void SetText40(const cWString* src);                            // 0x00ff14f0
+    void SetText50(const cWString* src);                            // 0x00ff1510
+};
+struct Boid_s00dd_be40;
+template <typename T> struct SPVec4 { __declspec(noalias) void DoInsertKey4(T* position, const T& value); };   // 0x00b96600
 __forceinline void* SP_NounManager_00b3d300() { return ::SP::NounManager(); }                                    // 0x00b3d300 (no args)
 struct NounMgrOps {
     __forceinline void  RemoveNoun(void* pNoun) { ((SP::cGameNounManager*)this)->RemoveNoun((SP::cGameData*)pNoun); }                                         // 0x00b225d0 (ecx=noun manager, ret 4)
@@ -1988,6 +1996,7 @@ struct ScanNode {                  // rbtree node of ComCtxRef's +0x11c0 map
     char mPad80[0xa2 - 0x80];      // +0x080
     unsigned char mFlagA2;         // +0x0a2
 };
+struct cCivilizationView;
 struct PlanetCls {
     void* mpVtbl;                  // +0x000
     char  mPad04[0xd4 - 0x04];     // +0x004
@@ -2023,7 +2032,7 @@ struct PlanetCls {
     void AddDebugInfo_00c72ce0(void* str);
     bool FUN_00c72d70(int key);
     void FUN_00c72dd0(int v);
-    void FUN_00c72e10(char* pd);
+    void AddCiv(cCivilizationView* pCiv);
     bool FUN_00c73250();
     void FUN_00c73270(int* key);
     void FUN_00c732c0(int* key);
@@ -11564,65 +11573,115 @@ void PlanetCls::FUN_00c72dd0(int v)
     }
 }
 
+// A noun as the save data sees it: the name and the description come from its interface at +0x34.
+struct cNamedInterface {
+    virtual void v00();
+    virtual const wchar_t* GetName();                              // +0x04
+    virtual void v08();
+    virtual const wchar_t* GetDescription();                       // +0x0c
+};
+struct cNamedCity {
+    char mPad00[0x34];
+    cNamedInterface mNamed;                                        // +0x34
+};
+struct cNounPointers {                                             // eastl::vector of nouns
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void* operator[](int i) const { return mpBegin[i]; }
+};
+struct cCivilizationView {
+    char mPad00[0xb0];
+    cNounPointers mVehicles;                                       // +0xb0
+};
+struct cSaveDataVector {                                           // eastl::vector with the 8-byte allocator
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int mAllocator[2];
+    cSaveDataVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~cSaveDataVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    void push_back(void* const& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) (void*)(value);
+        else
+            ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mpEnd, (Boid_s00dd_be40* const&)value);
+    }
+};
+struct cNameText {                                                 // eastl::basic_string<wchar_t>
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    cNameText(const wchar_t* text) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(text, text + Length(text)); }
+    ~cNameText() { if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin); }
+    static uint32_t Length(const wchar_t* text)
+    {
+        const wchar_t* end = text;
+        while (*end)
+            ++end;
+        return (uint32_t)(end - text);
+    }
+    static wchar_t* Copy(const wchar_t* first, const wchar_t* last, wchar_t* to)
+    {
+        memcpy(to, first, (size_t)(last - first) * sizeof(wchar_t));
+        return to + (last - first);
+    }
+    void AllocateSelf(uint32_t n)
+    {
+        if (n > 1) {
+            mpBegin = (wchar_t*)operator new[](n * sizeof(wchar_t), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = g_1667bac;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    void RangeInitialize(const wchar_t* first, const wchar_t* last)
+    {
+        AllocateSelf((uint32_t)(last - first) + 1);
+        mpEnd = Copy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    const cWString* AsText() const { return (const cWString*)this; }
+};
+
 // @ 0x00c72e10
-void PlanetCls::FUN_00c72e10(char* pd)
+// Makes the save data of a civilization, its cities and its vehicles, and adds it to the planet's record.
+void PlanetCls::AddCiv(cCivilizationView* pCiv)
 {
-    void* self = this;
-    (void)self;
-    ComCtxRef* pData = (ComCtxRef*)pd;
-    int nVeh = pData->mVehEnd - pData->mVehBegin;
-
-    char* vehMap[3] = {0, 0, 0};
-    if (nVeh > 0) {
-        for (int i = 0; i < nVeh; ++i) {
-            int v = pData->mVehBegin[i];
-            void* raw = operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
-            void* node = raw ? ((SpatialSnapshotOps*)raw)->Init(v) : 0;
-            FUN_00a110b0((void*)v, node);
-            if (vehMap[1] < vehMap[2]) {
-                int* p = (int*)vehMap[1];
-                vehMap[1] = (char*)(p + 1);
-                if (p) *p = (int)node;
-            } else {
-                ((VecH_00b96600*)vehMap)->Push(vehMap[1], &node);
-            }
-        }
+    cSaveDataVector vehicleData;
+    const int vehicleCount = pCiv->mVehicles.size();
+    for (int i = 0; i < vehicleCount; ++i) {
+        void* const vehicle = pCiv->mVehicles[i];
+        SP::cSpatialSnapshot* const memory = (SP::cSpatialSnapshot*)operator new[](0x14, "Simulator/cVehicleData", 0, 0, 0, 0);
+        void* const data = memory ? memory->Init((SP::cNoun*)vehicle) : 0;
+        ((cVehicle_s00a1_10b0*)vehicle)->SetVehicleData((int)data);
+        vehicleData.push_back(data);
     }
 
-    void* civVec = ((CivCitiesOps*)pd)->GetCities();
-    int nCity = (((int*)civVec)[1] - ((int*)civVec)[0]) >> 2;
-
-    char* cityMap[3] = {0, 0, 0};
-    if (nCity > 0) {
-        for (int i = 0; i < nCity; ++i) {
-            int v = *(int*)(((int*)civVec)[0] + i * 4);
-            void* raw = operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
-            void* city = raw ? ((CityDataOps*)raw)->Init(v) : 0;
-            void* name = ((void*(__thiscall*)(void*))(*(void***)(v + 0x34))[1])((void*)(v + 0x34));
-            WStr_Assign(&cityMap[0], (const uint16_t*)name);
-            FUN_00bd81e0(city);
-            void* got = FUN_00bd81f0(city);
-            if (cityMap[1] < cityMap[2]) {
-                int* p = (int*)cityMap[1];
-                cityMap[1] = (char*)(p + 1);
-                if (p) *p = (int)got;
-            } else {
-                ((VecH_00b96600*)cityMap)->Push(cityMap[1], &got);
-            }
-        }
+    const cNounPointers& cities = *(const cNounPointers*)((CivView*)pCiv)->FUN_00bef6c0();
+    cSaveDataVector cityData;
+    for (int i = 0, cityCount = cities.size(); i < cityCount; ++i) {
+        cNamedCity* const city = (cNamedCity*)cities[i];
+        CityDataOps* const memory = (CityDataOps*)operator new[](0xc4, "Simulator/cCityData", 0, 0, 0, 0);
+        cTextHolder* const data = (cTextHolder*)(memory ? memory->Init((int)city) : 0);
+        data->SetText40(cNameText(city->mNamed.GetName()).AsText());
+        data->SetText50(cNameText(city->mNamed.GetDescription()).AsText());
+        ((cCity_s00bd_81d0*)city)->SetCityData((int)data);
+        Any* const added = ((Any_s00bd_81f0*)city)->Bd81f0();
+        cityData.push_back(added);
     }
 
-    void* raw = operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
-    void* civ = raw ? ((CivDataOps*)raw)->Init(pd, &vehMap[0], &cityMap[0]) : 0;
-    FUN_00b8eec0(civ);
-    int n = pData->mVehEnd - pData->mVehBegin;
-    for (int i = 0; i < n; ++i)
-        FUN_00c9eae0(civ);
-
-    if (cityMap[0] && *(int*)(cityMap[0] - 4) != 0)
-        operator delete[](cityMap[0]);
-    if (vehMap[0] && *(int*)(vehMap[0] - 4) != 0)
-        operator delete[](vehMap[0]);
+    CivDataOps* const memory = (CivDataOps*)operator new[](0x50, "Simulator/cCivData", 0, 0, 0, 0);
+    void* const civData = memory ? memory->Init(pCiv, &vehicleData, &cityData) : 0;
+    ((O_00b8eec0*)mPData)->push((unsigned int)civData);
+    const int count = pCiv->mVehicles.size();
+    for (int i = 0; i < count; ++i)
+        ((cVehicle_s00c9_eae0*)pCiv->mVehicles[i])->SetCivData((int)civData);
 }
 
 // @ 0x00c731a0
@@ -12072,7 +12131,7 @@ void PlanetCls::FUN_00c73b60()
         void* civ = ((CivCitiesOps*)t)->GetCities();
         if (*(int*)civ != *(int*)((char*)civ + 4) ||
             *(int*)(t + 0xb0) != *(int*)(t + 0xb4))
-            FUN_00c72e10(t);
+            AddCiv((cCivilizationView*)t);
     }
 
     void* vec2 = ((NounMgrOps*)nm)->GetGameDataVector((void*)0x00cd7d10, (void*)0x00d3d420,

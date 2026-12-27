@@ -340,3 +340,4 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?GetRandomKey@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXPAUKeyVec@@@Z  00df1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?Init@cGameEntryScreen_00df3410@@QAEXXZ  00df3410  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?SetupRolloverStarEffects@cGalaxyGameEntryScreen_s00df_8730@@QAE_NXZ  00df8330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?BlowSavedGameUpRealGood@GameEntry@@QAEXXZ  00de3650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

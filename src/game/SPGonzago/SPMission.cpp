@@ -3283,116 +3283,6 @@ void SPObject::FUN_00c49890(MissionWideStringAlloc* out)
     WStr3(out, (const wchar_t*)g_13f01bc, i);
 }
 
-// @ 0x00c498e0
-void cSPMission_s00c4_98e0::ShowStarMapDestinationIndicator(char param)
-{
-    u8* p = (u8*)this;
-    if (VSlot<char(__thiscall*)(void*)>(this, 0x158)(this) != 0) {
-        return;
-    }
-    if (param == 0) {
-        u32 f = ldu32(p, 0x130);
-        if (((f >> 1) & 1) != 0) {
-            return;
-        }
-    }
-
-    // pop the event-log vector (this+0xcc), removing each visual
-    int cnt = (ld32(p, 0xd0) - ld32(p, 0xcc)) >> 2;
-    for (int i = cnt; i != 0; i--) {
-        int tail = ld32(p, 0xd0);
-        u32 v = *(u32*)(tail - 4);
-        void* vis = FUN_01046fc0((void*)v, 0);
-        RemoveVisual(vis, v, 0);
-        st32(p, 0xd0, ld32(p, 0xd0) - 4);
-    }
-
-    if (ldu32(p, 0x9c) == 0) {
-        return;
-    }
-    if (ld32(p, 0x1e8) == 0) {
-        return;
-    }
-    void* a = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x9c), 0x13c)));
-    int local10 = (int)a;
-    if (a == 0) {
-        return;
-    }
-    void* b = FUN_00b8de30((void*)(ld32(PointerAt(p, 0x1e8), 0x13c)));
-    int ebx = (int)b;
-    if (b == 0) {
-        return;
-    }
-    if (ebx == local10) {
-        return;
-    }
-    if (ld32(p, 0x104) != -1) {
-        u32 v = ldu32(p, 0x104);
-        void* vis = FUN_01046fc0((void*)v, 0);
-        RemoveVisual(vis, v, 0);
-        st32(p, 0x104, -1);
-    }
-
-    int r = VSlot<int(__thiscall*)(void*, u32)>(this, 0xc)(this, 0x463329e);
-    u32 off = (r != 0) ? 0xad67641f : 0;
-    u32 color = off + 0x9d157d80;
-    void* vis = CreateStarRecordVisual(FUN_01046fc0((void*)ebx, 0x166521a5), (u32)ebx, color);
-    int local14 = (int)vis;
-    if (vis != 0) {
-        FUN_01044d70(FUN_01046fc0(vis, 0), 0);
-        SimpleVectorPushBack((char*)p + 0x108, (const u32*)&local14);
-    }
-
-    int sel;
-    if (param != 0) {
-        int t = local10; local10 = ebx; sel = t;
-    } else {
-        sel = local10; local10 = ebx;
-    }
-    ebx = sel;
-
-    u32 v = ldu32(p, 0x104);
-    void* vis2 = CreateStarRecordVisual(FUN_01046fc0((void*)ebx, 0x166521a5), (u32)ebx, 0x49ca7b6);
-    st32(p, 0x104, (int)vis2);
-    void* inner = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)ebx, 0x70)), (u32)vis2), (u32)vis2);
-    int edi = (int)inner;
-    FUN_01044d70(FUN_01046fc0((void*)ldu32(p, 0x104), 0), 0);
-    u32 colv = (u32)FUN_00c472c0(this);
-    u8 vec[12];
-    ColorToVector3(vec, colv);
-    CallSlotBuffer((void*)edi, 0x40, 5, vec, 1);
-
-    void* cities = FUN_00b8de30((void*)(ld32((void*)ebx, 0x13c)));
-    float* c0 = (float*)FUN_00bb1080b(cities);
-    float baseX = c0[0], baseY = c0[1], baseZ = c0[2];
-    float* c1 = (float*)FUN_00bb1080b((void*)local10);
-    float dX = c1[0] - baseX;
-    float dY = c1[1] - baseY;
-    float dZ = c1[2] - baseZ;
-    int steps = (int)(long long)(sqrtf(dX*dX + dY*dY + dZ*dZ) * 10.0f);
-    int n = steps + 1;
-    float len = (float)n;
-    float inv = 1.0f / len;
-    float stepX = dX * inv, stepY = dY * inv, stepZ = dZ * inv;
-    float px = baseX, py = baseY, pz = baseZ;
-    u8 pv[12];
-    int total = 0;
-    for (int i = steps + 1; i != 0; i--) {
-        *(float*)(pv) = px; *(float*)(pv+4) = py; *(float*)(pv+8) = pz;
-        VectorPushBack3((char*)p + 0x108, &total, pv);
-        px += stepX; py += stepY; pz += stepZ;
-        total = 0;
-    }
-
-    int n2 = (steps + 1) * 3;
-    void* vis3 = FUN_01045120(FUN_01046fc0((void*)(ld32((void*)ebx, 0x70)), ldu32(p, 0x104)), ldu32(p, 0x104));
-    if (vis3 == 0) {
-        return;
-    }
-    u8 tmp[12];
-    CallSlotBuffer(vis3, 0x44, 0xd, tmp, n2);
-}
-
 // eastl::vector<unsigned int>, as in UTFSpore_Win32/instantiate.cpp.  The bodies are visible in retail: the visuals
 // stay in registers across the calls although push_back takes them by reference.
 void* EASTL_Allocate(void* alloc, unsigned int bytes, unsigned int align, unsigned int flags);        // 0x0042dee0
@@ -3446,6 +3336,177 @@ struct UIntVecOut {
 };
 // The star's ID is the word at +0x70.
 static inline unsigned int StarID(const SP::cStarRecord* star) { return star->citizenSpeciesKey.mInstance; }
+struct SPVecFloat_s00455660 {  // defined in UTFSpore_Win32/instantiate.cpp
+    __declspec(noalias) void DoInsertValue(float* position, const float& value);  // 0x00455660
+};
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: __declspec(noalias) void reserve(unsigned int n); };  // 0x004e0880
+// The points of the route.  noalias: retail knew that the vector's out-of-line functions keep no pointer to it.
+struct RoutePoints {
+    float* mpBegin;
+    float* mpEnd;
+    float* mpCapacity;
+    int    mAllocator[2];
+
+    __forceinline RoutePoints() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~RoutePoints()
+    {
+        if (mpBegin && ((const int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline void reserve(unsigned count) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(count); }
+    __forceinline void push_back(const float& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) float(value);
+        else
+            ((SPVecFloat_s00455660*)this)->DoInsertValue(mpEnd, value);
+    }
+};
+struct StarVisuals {
+    u32* mpBegin;
+    u32* mpEnd;
+    u32* mpCapacity;
+    __forceinline u32  size() const { return (u32)(mpEnd - mpBegin); }
+    __forceinline u32& back() { return *(mpEnd - 1); }
+    __forceinline void pop_back() { --mpEnd; }
+};
+struct MissionSlots {                            // the slots the retail class has
+    virtual void vf000(); virtual void vf004(); virtual void vf008();
+    virtual void* AsInterface(u32 id);                 // +0x0c
+    virtual void vf010(); virtual void vf014(); virtual void vf018(); virtual void vf01c();
+    virtual void vf020(); virtual void vf024(); virtual void vf028(); virtual void vf02c();
+    virtual void vf030(); virtual void vf034(); virtual void vf038(); virtual void vf03c();
+    virtual void vf040(); virtual void vf044(); virtual void vf048(); virtual void vf04c();
+    virtual void vf050(); virtual void vf054(); virtual void vf058(); virtual void vf05c();
+    virtual void vf060(); virtual void vf064(); virtual void vf068(); virtual void vf06c();
+    virtual void vf070(); virtual void vf074(); virtual void vf078(); virtual void vf07c();
+    virtual void vf080(); virtual void vf084(); virtual void vf088(); virtual void vf08c();
+    virtual void vf090(); virtual void vf094(); virtual void vf098(); virtual void vf09c();
+    virtual void vf0a0(); virtual void vf0a4(); virtual void vf0a8(); virtual void vf0ac();
+    virtual void vf0b0(); virtual void vf0b4(); virtual void vf0b8(); virtual void vf0bc();
+    virtual void vf0c0(); virtual void vf0c4(); virtual void vf0c8(); virtual void vf0cc();
+    virtual void vf0d0(); virtual void vf0d4(); virtual void vf0d8(); virtual void vf0dc();
+    virtual void vf0e0(); virtual void vf0e4(); virtual void vf0e8(); virtual void vf0ec();
+    virtual void vf0f0(); virtual void vf0f4(); virtual void vf0f8(); virtual void vf0fc();
+    virtual void vf100(); virtual void vf104(); virtual void vf108(); virtual void vf10c();
+    virtual void vf110(); virtual void vf114(); virtual void vf118(); virtual void vf11c();
+    virtual void vf120(); virtual void vf124(); virtual void vf128(); virtual void vf12c();
+    virtual void vf130(); virtual void vf134(); virtual void vf138(); virtual void vf13c();
+    virtual void vf140(); virtual void vf144(); virtual void vf148(); virtual void vf14c();
+    virtual void vf150(); virtual void vf154();
+    virtual bool IsHiddenOnStarMap();                  // +0x158
+};
+struct RouteRecordRef {                          // EA::AutoRefCount<cPlanetRecord>
+    ::cBioElemSort* mpObject;
+    __forceinline ::cBioElemSort* operator->() const { return mpObject; }
+};
+struct RoutePlanet {
+    char mPad000[0x13c];
+    RouteRecordRef mpRecord;                     // +0x13c
+};
+struct RoutePlanetRef {                          // EA::AutoRefCount<cPlanet>
+    RoutePlanet* mpObject;
+    __forceinline RoutePlanet* operator->() const { return mpObject; }
+    __forceinline operator RoutePlanet*() const { return mpObject; }
+};
+static __forceinline bool TestBit(unsigned flags, unsigned bit) { return ((flags >> bit) & 1) != 0; }
+static __forceinline const cSPVector3& StarPosition(cStarRecord* star)
+{
+    return *(const cSPVector3*)&((::s00c47e20::cStarRecord*)star)->GetPosition();   // 0x005c65e0
+}
+static __forceinline cSPVector3 VectorBetween(cSPVector3 to, const cSPVector3& from)
+{
+    return cSPVector3(to.x - from.x, to.y - from.y, to.z - from.z);
+}
+static __forceinline void Advance(cSPVector3& point, const cSPVector3& step)
+{
+    point.x += step.x;
+    point.y += step.y;
+    point.z += step.z;
+}
+static __forceinline float VectorLength(cSPVector3 v) { return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z)); }
+
+// @ 0x00c498e0
+// Marks the mission's destination on the star map and draws the line between it and the star the mission came from.
+bool SP::cSPMission::ShowStarMapDestinationIndicator(bool fetched)
+{
+    if (((MissionSlots*)this)->IsHiddenOnStarMap())
+        return false;
+    if (!fetched && TestBit(mFlags, 1))
+        return false;
+
+    StarVisuals& visuals = *(StarVisuals*)&mStarMapEffects;
+    const u32 count = visuals.size();
+    for (u32 i = 0; i < count; ++i) {
+        GetStarMap()->RemoveVisual(((StarVisuals*)&mStarMapEffects)->back(), 0);
+        visuals.pop_back();
+    }
+
+    const RoutePlanetRef& source = (const RoutePlanetRef&)mpSourcePlanet;
+    const RoutePlanetRef& target = (const RoutePlanetRef&)mpTargetPlanet;
+    if (source == 0 || target == 0)
+        return false;
+    ::cStarRecord* from = (::cStarRecord*)source->mpRecord->SortBanners();
+    if (from == 0)
+        return false;
+    ::cStarRecord* to = (::cStarRecord*)target->mpRecord->SortBanners();
+    if (to == 0 || to == from)
+        return false;
+
+    if (mStarMapDestEffectID != 0xffffffff) {
+        GetStarMap()->RemoveVisual(mStarMapDestEffectID, 0);
+        mStarMapDestEffectID = 0xffffffff;
+    }
+    const int color = ((MissionSlots*)this)->AsInterface(0x463329e) ? 0x4a7ce19f : 0x9d157d80;
+    const unsigned int visual = (unsigned int)GetStarMap()->CreateStarRecordVisual(to, 0x166521a5, color);
+    if (visual) {
+        GetStarMap()->FUN_01044d70((void*)visual, 0);
+        ((UIntVecOut*)&mStarMapEffects)->push_back(visual);
+    }
+
+    ::cStarRecord* start;
+    ::cStarRecord* end;
+    if (fetched)
+        start = to;
+    else
+        start = from;
+    if (fetched)
+        end = from;
+    else
+        end = to;
+    mStarMapDestEffectID = (unsigned int)GetStarMap()->CreateStarRecordVisual(start, 0x166521a5, 0x49ca7b6);
+    IStarMapVisual* effect = (IStarMapVisual*)GetStarMap()->Lookup(StarID((SP::cStarRecord*)start), mStarMapDestEffectID);
+    GetStarMap()->FUN_01044d70((void*)mStarMapDestEffectID, 0);
+    cSPVector3 rgb;
+    // FUN_00c472c0 returns the mission's color; its definition declares it bool.
+    ColorToVector3(&rgb, (((SP::cSPMission_s00c4_6ab0*)this)->*(u32 (SP::cSPMission_s00c4_6ab0::*)())&SP::cSPMission_s00c4_6ab0::FUN_00c472c0)());
+    effect->SetColors(5, &rgb, 1);
+
+    // The line has a point every tenth of a unit.
+    cSPVector3 point = StarPosition(start);
+    cSPVector3 delta(VectorBetween(StarPosition(end), point));
+    const float tenths = VectorLength(delta) * 10.0f;
+    const unsigned int segments = (unsigned int)X87RoundToInt64(tenths) + 1;
+    const unsigned int pointCount = segments + 1;
+    RoutePoints points;
+    points.reserve(pointCount * 3 * sizeof(float));   // retail reserves the byte count
+    const float fraction = 1.0f / segments;
+    const cSPVector3 step(delta.x * fraction, delta.y * fraction, delta.z * fraction);
+    for (unsigned int i = 0; i < pointCount; ++i) {
+        points.push_back(point.x);
+        points.push_back(point.y);
+        points.push_back(point.z);
+        Advance(point, step);
+    }
+    IStarMapVisual* line = (IStarMapVisual*)GetStarMap()->Lookup(StarID((SP::cStarRecord*)start), mStarMapDestEffectID);
+    if (line == 0)
+        return false;
+    line->SetParams(0xd, points.mpBegin, pointCount * 3);
+    return true;
+}
+
 // @ 0x00c49d10
 void SP::cSPMission::ShowStarMapStarClues()
 {
@@ -3768,32 +3829,144 @@ bool cBannerListHost::ReadBannerList(void* pArchive)
     return result;
 }
 
+namespace vp_e770 {
+struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
+}; }
+struct S1_004dfd50;
+struct D_004dfd50 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    int FUN_004dfd50(S1_004dfd50* profiles, int maxCount, int plantType);  // 0x004dfd50 GetMatchingPlantProfiles
+};
+namespace SP {
+struct ProfileVector;
+struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
+    int GetMatchingCreatureKeys(SP::ProfileVector&, unsigned int, int, int, bool);  // 0x004dff50
+}; }
+
+namespace AcceptItems {
+struct Profile {
+    char mPad000[0x504];
+    RewardTools::Key mKey;              // +0x504
+};
+// eastl::fixed_vector<Profile*, 256>
+struct ProfileList {
+    Profile** mpBegin;
+    Profile** mpEnd;                    // +0x04
+    Profile** mpCapacity;               // +0x08
+    int       mAllocator[2];
+    int       mbHeapBuffer;             // +0x14, the word in front of the buffer: 0 = nothing to free
+    Profile*  mBuffer[256];             // +0x18
+
+    __forceinline ProfileList(unsigned count, Profile* const& value)
+    {
+        mbHeapBuffer = 0;
+        mpBegin = mBuffer;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 256;
+        resize(count, value);
+    }
+    __forceinline ~ProfileList()
+    {
+        if (mpBegin && ((const int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline Profile*& operator[](unsigned index) { return mpBegin[index]; }
+    __forceinline void resize(unsigned count, Profile* const& value)
+    {
+        if (count > size())
+            ((vp_e770::VectorPtr*)this)->DoInsertValues((void**)mpEnd, count - size(), *(void* const*)&value);
+        else
+            erase(mpBegin + count, mpEnd);
+    }
+    __forceinline Profile** erase(Profile** first, Profile** last)
+    {
+        memmove(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+};
+struct Source {                         // how many profiles of a kind to pick
+    int      mnCount;
+    unsigned mnKind;
+};
+struct Mission {
+    char                   mPad000[0x180];
+    RewardTools::PropertyList* mpSettings;  // +0x180
+    char                   mPad184[0x190 - 0x184];
+    int                    mMoney;      // +0x190
+    RewardTools::KeyVector mTools;      // +0x194
+    int                    mToolsAllocator[2];
+    RewardTools::KeyVector mAnimals;    // +0x1a8
+    int                    mAnimalsAllocator[2];
+    RewardTools::KeyVector mPlants;     // +0x1bc
+};
+static __forceinline bool IsSet(RewardTools::PropertyList* settings, unsigned id)
+{
+    RewardTools::Property* property;
+    return settings && settings->GetProperty(id, property) && property->mnType == 1 &&
+           *((const EA::Variant*)property)->GetBool();
+}
+static __forceinline bool IsSetDirect(RewardTools::PropertyList* settings, unsigned id)
+{
+    RewardTools::Property* property;
+    return settings && settings->GetProperty(id, property) && property->mnType == 1 &&
+           *(const bool*)property->GetData();
+}
+static __forceinline bool ReadInt(RewardTools::PropertyList* settings, unsigned id, int& value)
+{
+    RewardTools::Property* property;
+    if (settings && settings->GetProperty(id, property) && property->mnType == 9) {
+        value = *(const int*)property->GetData();
+        return true;
+    }
+    return false;
+}
+}  // namespace AcceptItems
+
 // @ 0x00c4a980
+// Fills the lists of what the player gets when he accepts the mission: plants, animals, money and tools.
 void cSPMission_s00c4_a850::PickGiveOnAcceptItems()
 {
-    if (!mpPropertyList)
+    AcceptItems::Mission* const self = (AcceptItems::Mission*)this;
+    if (!self->mpSettings)
         return;
+    SP::cSPEditorSpeciesManager* const species = SP::GetSpeciesManagerInstance();
 
-    if (GetBoolProperty(mpPropertyList, 0xf924ebf6)) {
-        static const uint32_t kSpeciesTables[3] = { 0xbcd73e89, 0xb8669ec9, 0x37148141 };
-        for (uint32_t i = 0; i < 3; ++i) {
-            cVec<uint32_t> profiles;
-            uint32_t nCount = static_cast<uint32_t>((int32_t)0);
-            if (nCount > 0) {
-                profiles.mpBegin = 0;
-            }
-            int32_t nFound = 0;
-            (void)nFound;
-            (void)kSpeciesTables;
+    if (AcceptItems::IsSet(self->mpSettings, 0xf924ebf6)) {
+        const AcceptItems::Source sources[3] = { { 1, 0xbcd73e89 }, { 1, 0xb8669ec9 }, { 1, 0x37148141 } };
+        unsigned i = 0;
+        AcceptItems::Profile* none = 0;
+        for (; i < 3; ++i) {
+            const int count = sources[i].mnCount;
+            AcceptItems::ProfileList profiles(count, none);
+            const int found = ((D_004dfd50*)species)->FUN_004dfd50((S1_004dfd50*)&profiles, count, sources[i].mnKind);
+            for (int j = 0; j < found; ++j)
+                self->mPlants.push_back(profiles[j]->mKey);
         }
     }
-    if (GetBoolProperty(mpPropertyList, 0xf924ebf7)) {
-        for (uint32_t i = 0; i < 2; ++i) {
-            (void)i;
+
+    if (AcceptItems::IsSetDirect(self->mpSettings, 0xf924ebf7)) {
+        const AcceptItems::Source sources[2] = { { 2, 0xef2601ca }, { 1, 0x5029da65 } };
+        unsigned i = 0;
+        AcceptItems::Profile* none = 0;
+        for (; i < 2; ++i) {
+            const int count = sources[i].mnCount;
+            AcceptItems::ProfileList profiles(count, none);
+            const int found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)
+                ->GetMatchingCreatureKeys((SP::ProfileVector&)profiles, sources[i].mnKind, count, 0, false);
+            for (int j = 0; j < found; ++j)
+                self->mAnimals.push_back(profiles[j]->mKey);
         }
     }
-    if (GetIntProperty(mpPropertyList, 0xf924ebf5) != 0)
-        mField190 = 0;
+
+    AcceptItems::ReadInt(self->mpSettings, 0xf924ebf5, self->mMoney);
+
+    const RewardTools::Property* const tools = self->mpSettings->GetProperty28(0xf924ebf4);
+    const RewardTools::Key* const keys = (const RewardTools::Key*)tools->GetData();
+    const int count = tools->GetCount();
+    for (int i = 0; i < count; ++i)
+        self->mTools.push_back(RewardTools::Key(keys[i].mnInstance));
 }
 
 // @ 0x00c4ad50

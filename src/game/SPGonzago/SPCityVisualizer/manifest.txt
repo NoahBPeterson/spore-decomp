@@ -99,3 +99,4 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AddAnimal@cCityVisualizer@@QAEXPAUCCitizen@@@Z  00d5f780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0d90@@YAXPAXPAUElemVec@@@Z  00ad0d90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?ActivateWorshipPosture@cCityVisualizer@SP@@QAEXXZ  00d5d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetupVignetteSpots@cCityVisualizer@@QAEXD@Z  00d57b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1130,8 +1130,74 @@ public:
     void* mCap;                  // +0x08
     void  __thiscall FUN_004548d0(int n) { ((D_004548d0*)this)->FUN_004548d0(n); }   // 0x004548d0 reserve
     void clear() { ((Vec12*)this)->erase((T12*)mBegin, (T12*)mEnd); }                // 0x0050f740
+    int size() const { return (int)((EA::ResourceMan::Key*)mEnd - (EA::ResourceMan::Key*)mBegin); }
     EA::ResourceMan::Key& operator[](int i) { return ((EA::ResourceMan::Key*)mBegin)[i]; }
     void __thiscall FUN_004e3e10(EA::ResourceMan::Key *a, EA::ResourceMan::Key const &b) { ((KeyVector*)this)->DoInsertValue(a, b); } // 0x004e3e10 SPVector<Key>::DoInsertKey
+};
+// The list of rares that belong to one group (SPVector<ResourceKey>, inlined here).
+struct RareKeyVector {
+    typedef EA::ResourceMan::Key Key;
+    Key* mpBegin;                // +0x00
+    Key* mpEnd;                  // +0x04
+    Key* mpCapacity;             // +0x08
+    uint32_t mAllocator[2];      // +0x0c
+    RareKeyVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~RareKeyVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    static Key* CopyElements(Key* first, Key* last, Key* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    // Keys have no destructor: the loop is empty, and the compiler drops it.
+    static void DestroyElements(Key* first, Key* last)
+    {
+        for (; first < last; ++first) {
+        }
+    }
+    __forceinline Key* erase(Key* first, Key* last)
+    {
+        Key* const position = CopyElements(last, mpEnd, first);
+        DestroyElements(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const Key& key)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Key(key);
+        else
+            ((KeyVector*)this)->DoInsertValue(mpEnd, key);
+    }
+};
+struct RareGroupEntry {
+    EA::ResourceMan::Key mGroupKey;  // +0x00
+    uint32_t mGroupID;               // +0x0c
+    RareKeyVector mRares;            // +0x10
+};
+struct RareGroupVector {
+    RareGroupEntry* mpBegin;     // +0x00
+    RareGroupEntry* mpEnd;       // +0x04
+    RareGroupEntry* mpCapacity;  // +0x08
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    RareGroupEntry& operator[](uint32_t i) { return mpBegin[i]; }
+    RareGroupEntry& back() { return *(mpEnd - 1); }
+    RareGroupEntry* erase(RareGroupEntry* first, RareGroupEntry* last)
+    {
+        RareGroupEntry* const position = (RareGroupEntry*)CopyKeyVecRange((KeyVecEntry*)last, (KeyVecEntry*)mpEnd, (KeyVecEntry*)first);
+        ((tHost*)this)->FUN_00733030(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RareGroupEntry();
+        else
+            ((SpVec24*)this)->FUN_01040090(mpEnd, &RareGroupEntry());
+    }
 };
 // The IDs of every property list in one group.
 struct PropertyListIDs {
@@ -1162,7 +1228,7 @@ public:
     SpVec3   mVec34;             // +0x034
     uint8_t  m040[0x70];         // +0x040 -> +0x0b0
     SpVec3   mVecB0;             // +0x0b0
-    SpVec24  mVecBC;             // +0x0bc
+    RareGroupVector mVecBC;      // +0x0bc
     uint8_t  m0c8[0x570];        // +0x0c8 -> +0x638
     void*    m638;               // +0x638
     void*    m63c;               // +0x63c
@@ -4892,101 +4958,55 @@ void __thiscall SpVec24::FUN_01040090(void* dst, void* src)
 // @ 0x01040220
 void __thiscall CToolManager::FUN_01040220()
 {
-    int n = (int)((char*)mVec34.mEnd - (char*)mVec34.mBegin) / 0xc;
-    void* local_4c = 0;
-    int local_30[3];
-    local_30[0] = 0; local_30[1] = 0; local_30[2] = 0;
+    const int count = mVec34.size();
+    EA::AutoRefCount<SP::cPropertyList> list;
+    EA::ResourceMan::Key type;
+    mVecBC.clear();
 
-    void* oldEnd = mVecBC.mEnd;
-    void* r = CopyKeyVecRange((KeyVecEntry *)oldEnd, (KeyVecEntry *)oldEnd, (KeyVecEntry *)mVecBC.mBegin);
-    ((tHost*)&mVecBC)->FUN_00733030(r, mVecBC.mEnd);
-    mVecBC.mEnd = (char*)mVecBC.mEnd - ((int)((char*)oldEnd - (char*)mVecBC.mBegin) / 0x24) * 0x24;
-
-    if (n > 0) {
-        for (int pass = 0; pass < 2; pass++) {
-            int key = (pass == 0) ? (int)0x7ecbe6f5 : (int)0xeb1a8062;
-            for (int i = 0; i < n; i++) {
-                uint8_t* elem = (uint8_t*)mVec34.mBegin + i * 0xc;
-                uint32_t elemId = *(uint32_t*)elem;
-                void* pm = SP::PropertyManager();
-                if (local_4c != 0) {
-                    void* old = local_4c;
-                    local_4c = 0;
-                    ((void(__thiscall*)(void*))VFN(old, 4))(old);
+    // The rares, by group.
+    for (int i = 0; i < count; ++i) {
+        SP::PropertyManager()->GetPropertyList(mVec34[i].mInstance, 0x34d97fa, list.AsPPTypeParam());
+        SP::GetPropertyAsKey_006a1250(list, 0x34f1a4f, &type);
+        if (type.mInstance == 0x7ecbe6f5) {
+            uint32_t groupID;   // as in the original, not set when the item has no group
+            if (PropertyList_s0103_eff0* properties = (PropertyList_s0103_eff0*)list.get()) {
+                Property_s0103_eff0* property;
+                if (properties->GetProperty(0x3c72dc6, property) && property->mnType == 9)
+                    groupID = *property->GetValueUInt32();
+            }
+            bool found = false;
+            for (uint32_t k = 0; k < mVecBC.size(); ++k) {
+                if (mVecBC[k].mGroupID == groupID) {
+                    mVecBC[k].mRares.push_back(mVec34[i]);
+                    found = true;
+                    break;
                 }
-                ((void(__thiscall*)(void*, uint32_t, int, void**))VFN(pm, 0x2c))(pm, elemId, 0x34d97fa, &local_4c);
-                SP::GetPropertyAsKey_006a1250((const SP::cPropertyList*)local_4c, 0x34f1a4f, (EA::ResourceMan::Key*)local_30);
-                if (local_30[0] != key) continue;
-
-                int val = 0;
-                if (local_4c != 0) {
-                    void* tmp = 0;
-                    char c = ((char(__thiscall*)(void*, int, void**))VFN(local_4c, 0x24))(local_4c, 0x3c72dc6, &tmp);
-                    if (c != 0 && *(uint16_t*)((char*)tmp + 0x12) == 9) {
-                        void* t = tmp;
-                        if ((*(uint8_t*)((char*)tmp + 0x10) & 0x30) != 0) {
-                            t = *(void**)tmp;
-                        }
-                        val = *(int*)t;
-                    }
-                }
-
-                int cnt = (int)((char*)mVecBC.mEnd - (char*)mVecBC.mBegin) / 0x24;
-                if (pass == 0) {
-                    int idx;
-                    for (idx = 0; idx < cnt; idx++) {
-                        if (*(int*)((char*)mVecBC.mBegin + idx * 0x24 + 0xc) == val) break;
-                    }
-                    if (idx >= cnt) {
-                        uint8_t* base = (uint8_t*)mVecBC.mEnd;
-                        if (mVecBC.mEnd < mVecBC.mCap) {
-                            mVecBC.mEnd = base + 0x24;
-                        } else {
-                            uint8_t tmpItem[0x24];
-                            *(uint32_t*)(tmpItem + 0x00) = 0;
-                            *(uint32_t*)(tmpItem + 0x04) = 0;
-                            *(uint32_t*)(tmpItem + 0x08) = 0;
-                            *(uint32_t*)(tmpItem + 0x10) = 0;
-                            *(uint32_t*)(tmpItem + 0x14) = 0;
-                            *(uint32_t*)(tmpItem + 0x18) = 0;
-                            mVecBC.FUN_01040090(mVecBC.mEnd, tmpItem);
-                            base = (uint8_t*)mVecBC.mEnd - 0x24;
-                        }
-                        *(uint32_t*)(base + 0x00) = 0;
-                        *(uint32_t*)(base + 0x04) = 0;
-                        *(uint32_t*)(base + 0x08) = 0;
-                        *(uint32_t*)(base + 0x10) = 0;
-                        *(uint32_t*)(base + 0x14) = 0;
-                        *(uint32_t*)(base + 0x18) = 0;
-                        *(int*)(base + 0x0c) = val;
-                    }
-                    uint8_t* item = (uint8_t*)mVecBC.mBegin + idx * 0x24;
-                    SpVec3* sub = (SpVec3*)(item + 0x10);
-                    if (sub->mEnd < sub->mCap) {
-                        uint8_t* e = (uint8_t*)sub->mEnd;
-                        sub->mEnd = e + 0xc;
-                        *(uint32_t*)(e + 0) = *(uint32_t*)elem;
-                        *(uint32_t*)(e + 4) = *(uint32_t*)(elem + 4);
-                        *(uint32_t*)(e + 8) = *(uint32_t*)(elem + 8);
-                    } else {
-                        sub->FUN_004e3e10((EA::ResourceMan::Key *)sub->mEnd, *(const EA::ResourceMan::Key*)elem);
-                    }
-                } else {
-                    for (int j = 0; j < cnt; j++) {
-                        uint8_t* item = (uint8_t*)mVecBC.mBegin + j * 0x24;
-                        if (*(int*)(item + 0xc) == val) {
-                            *(uint32_t*)(item + 0x00) = *(uint32_t*)elem;
-                            *(uint32_t*)(item + 0x04) = *(uint32_t*)(elem + 4);
-                            *(uint32_t*)(item + 0x08) = *(uint32_t*)(elem + 8);
-                        }
-                    }
-                }
+            }
+            if (!found) {
+                mVecBC.push_back();
+                mVecBC.back().mGroupID = groupID;
+                mVecBC.back().mRares.clear();
+                mVecBC.back().mRares.push_back(mVec34[i]);
             }
         }
     }
-    if (local_4c != 0) {
-        void* o = local_4c;
-        ((void(__thiscall*)(void*))VFN(o, 4))(o);
+
+    // The item each group stands for.
+    for (int i = 0; i < count; ++i) {
+        SP::PropertyManager()->GetPropertyList(mVec34[i].mInstance, 0x34d97fa, list.AsPPTypeParam());
+        SP::GetPropertyAsKey_006a1250(list, 0x34f1a4f, &type);
+        if (type.mInstance == 0xeb1a8062) {
+            uint32_t groupID;   // as in the original, not set when the item has no group
+            if (PropertyList_s0103_eff0* properties = (PropertyList_s0103_eff0*)list.get()) {
+                Property_s0103_eff0* property;
+                if (properties->GetProperty(0x3c72dc6, property) && property->mnType == 9)
+                    groupID = *property->GetValueUInt32();
+            }
+            for (uint32_t k = 0; k < mVecBC.size(); ++k) {
+                if (mVecBC[k].mGroupID == groupID)
+                    mVecBC[k].mGroupKey = mVec34[i];
+            }
+        }
     }
 }
 

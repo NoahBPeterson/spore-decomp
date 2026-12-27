@@ -514,7 +514,7 @@ struct C_s00c0_bd70 : SP::cSPCreatureBase {
   void __thiscall C0bee0(int a, int b);  // 0x00c0bee0 (C::C0bee0)
   void __thiscall C0bf10(int a,int b,int c,int d,float e,int f,int g,int h,int i,int j,char k);
   int  __thiscall C0c250_();
-  void __thiscall C0c630(char b,int* p3,int* p4,int* p5);
+  void Execute(bool useStopMode, const int& currentAnimation, int& animation, int& nextAnimation);  // 0x00c0c630
   void __thiscall C0c4b0(float a);
   bool __thiscall C0bb90();                                     // 0x00c0bb90
 };
@@ -543,7 +543,6 @@ struct C : SP::cSPCreatureBase {
   void __thiscall C0bee0(int a, int b);
   void __thiscall C0bf10(int a,int b,int c,int d,int e,int f,int g,int h,int i,int j,int k,char l);
   void __thiscall C0c250_();
-  void __thiscall C0c630(char b,int* p3,int* p4,int* p5);
   void __thiscall C0c4b0(float a);
   void __thiscall C0ccc0(float f);
 };
@@ -8239,88 +8238,126 @@ extern "C" bool __cdecl C5b0_00c0c5b0(int obj, int b, int* out) throw(...)
   }
   return FUN_00c0b220((unsigned int)b, (unsigned int*)out);}
 
-// @ 0x00c0c630
-void __thiscall C_s00c0_bd70::C0c630(char bparam, int* p3, int* p4, int* p5)
+struct cFlagWord {
+    uint32_t mBits;
+    bool test(uint32_t index) const { return ((mBits >> index) & 1) != 0; }
+};
+struct LocomotionVector { float x, y, z; };
+static inline float DotOf(const LocomotionVector& a, const LocomotionVector& b) { return b.x * a.x + b.y * a.y + b.z * a.z; }
+static inline const LocomotionVector& VelocityOf(void* spatial)
 {
-  LocomotionExec* o = (LocomotionExec*)this;
-  uint8_t* sub58 = (uint8_t*)this + 0x58;
-  uint8_t* subc0 = (uint8_t*)this + 0xc0;
-  char cVar4 = (*(char(__thiscall*)(void*))((*(void***)subc0)[0x58/4]))(subc0);
-  bool bVar3 = false;
-  if (o->mE84 != 0 && o->mE84->m388 != 0) bVar3 = true;
-  (*(void(__thiscall*)(void*))((*(void***)this)[0x20/4]))(this);
-  *p5 = -1;
-  *p4 = 0x2481de5;
-  if (o->mE3c != -1) { *p4 = o->mE3c; return; }
+    return *(const LocomotionVector*)((Loco_s00d2_0610*)spatial)->GetVelocity();
+}
+static inline const LocomotionVector& DirectionOf(void* spatial, LocomotionVector& result)
+{
+    return *(*(const LocomotionVector* (__thiscall***)(void*, LocomotionVector*))spatial)[0x5c / 4](spatial, &result);
+}
+static inline float ForwardSpeed(void* spatial, LocomotionVector& direction)
+{
+    const LocomotionVector& velocity = VelocityOf(spatial);
+    const LocomotionVector& forward = DirectionOf(spatial, direction);
+    return DotOf(forward, velocity);
+}
 
-  if (o->m137 == 0) {
-    void* r58 = (*(void*(__thiscall*)(void*))((*(void***)sub58)[0x20/4]))(sub58);
-    if (r58 != 0) {
-      void* r58b = (*(void*(__thiscall*)(void*))((*(void***)sub58)[0x20/4]))(sub58);
-      if ((*(int(__thiscall*)(void*))((*(void***)r58b)[0x1c/4]))(r58b) == 0x114242e6) {
-        *p4 = 0x3cc7eb4;
+// @ 0x00c0c630
+// Chooses the animation for the way the creature moves now, and the one that follows it (-1 for none).
+void C_s00c0_bd70::Execute(bool useStopMode, const int& currentAnimation, int& animation, int& nextAnimation)
+{
+    LocomotionExec* const self = (LocomotionExec*)this;
+    void* const spatial = self->mSubC0;
+    const bool moving = (*(bool (__thiscall***)(void*))spatial)[0x58 / 4](spatial);
+    const bool held = self->mE84 && self->mE84->m388;
+    (*(void (__thiscall***)(void*))this)[0x20 / 4](this);
+    nextAnimation = -1;
+    animation = 0x2481de5;
+    if (self->mE3c != -1) {
+        animation = self->mE3c;
         return;
-      }
     }
-    if (o->m110 & 0x1000) {
-      if (bVar3) return;
-      float v = (*(float(__thiscall*)(void*))((*(void***)subc0)[0xc8/4]))(subc0);
-      *p4 = (v <= gEps146a330) ? 0x2e6ea7d : 0x293bb70;
-      return;
-    }
-    if (o->mE62 != 0) { *p4 = 0x7982f7e; return; }
-    OrderFlagsExec* m = o->mB20;
-    if (m->m61c == 0) {
-      *p4 = ((m->m6a0 != 0) ? 0xe019ea : 0) + 0x692e6a9;
-      return;
-    }
-    if ((o->mB58 >> 9) & 1) *p4 = ((m->m698 != 0) ? 0xe01b3c : 0) + 0x692e5bf;
-    else                    *p4 = ((m->m698 != 0) ? 0x24ce383 : 0) + 0x5261d78;
-    return;
-  }
 
-  int a0 = 0, a1 = 0;
-  AnimCreatureExec* ac = o->mB54;
-  ((nSPCreatureAnim::RetailDynamicsFoot*)((char*)ac->m17c + 0x15b8))->GetPositionXYBits(&a0, &a1);
-  void* f98 = o->mF98;
-  bool pickRandom = false;
-  if (a0 == 2 && f98 == 0) {
-    float* vel = ((float*)((Loco_s00d2_0610*)subc0)->GetVelocity());
-    float tmp[3];
-    float* q = (*(float*(__thiscall*)(void*, void*))((*(void***)subc0)[0x5c/4]))(subc0, tmp);
-    float dot = q[2]*vel[2] + q[1]*vel[1] + q[0]*vel[0];
-    if (!(dot <= gF_1572040)) pickRandom = true;
-  }
-  if (!pickRandom && ((SP::cAnimatingCreature*)ac)->IsOrientStopAnim((uint32_t)*p3)) {
-    if (bparam == 0) {
-      if (!((cAnimatingCreature_s00a0_3da0*)ac)->IsBlendingOut((int)ac->m188)) {
-        if (f98 == 0) pickRandom = true;
-      }
+    if (!self->m137) {
+        void* const holder = self->mSub58;
+        if ((*(void* (__thiscall***)(void*))holder)[0x20 / 4](holder)) {
+            void* const item = (*(void* (__thiscall***)(void*))holder)[0x20 / 4](holder);
+            if ((*(int (__thiscall***)(void*))item)[0x1c / 4](item) == 0x114242e6) {
+                animation = 0x3cc7eb4;
+                return;
+            }
+        }
+        if (self->m110 & 0x1000) {
+            if (!held) {
+                if ((*(float (__thiscall***)(void*))spatial)[0xc8 / 4](spatial) > gEps146a330)
+                    animation = 0x293bb70;
+                else
+                    animation = 0x2e6ea7d;
+            }
+            return;
+        }
+        if (self->mE62) {
+            animation = 0x7982f7e;
+            return;
+        }
+        if (self->mB20->m61c > 0) {
+            if (((const cFlagWord*)&self->mB58)->test(9))
+                animation = self->mB20->m698 > 0 ? 0x77300fb : 0x692e5bf;
+            else
+                animation = self->mB20->m698 > 0 ? 0x77300fb : 0x5261d78;
+        } else {
+            animation = self->mB20->m6a0 > 0 ? 0x7730093 : 0x692e6a9;
+        }
+        return;
     }
-  }
-  if (pickRandom) {
-    if (((SP::cAnimatingCreature*)ac)->IsOrientStopAnim((uint32_t)*p3)) { *p4 = *p3; return; }
-    uint32_t rr = ((RandomLinearCongruential*)0x1601760)->RandomUint32Uniform(3);
-    if (rr == 1) *p4 = 0x4866dcb;
-    else if (rr == 2) *p4 = 0x4866dd4;
-    else *p4 = 0x4866dc3;
-    return;
-  }
-  if (!bVar3) {
-    if (::FUN_00c0bb90((CB*)this)) { *p4 = 0x2481deb; return; }
-    if (((cAgentOrderManager*)o->mB48)->FindSlot(0, 0, (int)this, 0) != -1) { *p4 = 0x4adc8db; return; }
-  }
-  if (cVar4 != 0 && g_01687a10 > o->mBbc) { *p4 = 0x54ac987; return; }
-  {
-    Global169e370* r = (Global169e370*)CreatureFlags();
-    if ((a0 != 0 && f98 != 0) ||
-        (((o->mB58 >> 9) & 1) != 0 && r != 0 && r->m11 != 0 &&
-         (r->mF != 0 || r->m10 != 0))) {
-      if (*p3 == 0x4866dab) { *p4 = 0x4866dab; return; }
-      *p4 = 0x4866d8e;
-      *p5 = 0x4866dab;
+
+    int feetDown = 0;
+    int feetUp = 0;
+    ((nSPCreatureAnim::RetailDynamicsFoot*)((char*)self->mB54->m17c + 0x15b8))->GetPositionXYBits(&feetDown, &feetUp);
+    void* const carried = self->mF98;
+    LocomotionVector direction;
+    if ((feetDown == 2 && !carried && ForwardSpeed(spatial, direction) > gF_1572040) ||
+        (((SP::cAnimatingCreature*)self->mB54)->IsOrientStopAnim(currentAnimation) && !useStopMode &&
+         !((cAnimatingCreature_s00a0_3da0*)self->mB54)->IsBlendingOut((int)self->mB54->m188) && !carried)) {
+        if (((SP::cAnimatingCreature*)self->mB54)->IsOrientStopAnim(currentAnimation)) {
+            animation = currentAnimation;
+            return;
+        }
+        switch (::sMathRandom.RandomUint32Uniform(3)) {
+        case 1:
+            animation = 0x4866dcb;
+            return;
+        case 2:
+            animation = 0x4866dd4;
+            return;
+        default:
+            animation = 0x4866dc3;
+            return;
+        }
     }
-  }
+
+    if (!held) {
+        if (::FUN_00c0bb90((CB*)this)) {
+            animation = 0x2481deb;
+            return;
+        }
+        if (((cAgentOrderManager*)self->mB48)->FindSlot(0, 0, (int)this, 0) != -1) {
+            animation = 0x4adc8db;
+            return;
+        }
+    }
+    if (moving && g_01687a10 > self->mBbc) {
+        animation = 0x54ac987;
+        return;
+    }
+
+    const Global169e370* const flags = (const Global169e370*)CreatureFlags();
+    if ((feetDown && carried) ||
+        (((const cFlagWord*)&self->mB58)->test(9) && flags && flags->m11 && (flags->mF || flags->m10))) {
+        if (currentAnimation == 0x4866dab) {
+            animation = 0x4866dab;
+            return;
+        }
+        animation = 0x4866d8e;
+        nextAnimation = 0x4866dab;
+    }
 }
 
 // @ 0x00c0ca00
@@ -11943,7 +11980,7 @@ void CreatureBase_s00c1_4350::UpdateLocomotion(int useStopMode)
     int local4 = cur;
     int localC = cur;
     int local8 = -1;
-    ((C_s00c0_bd70*)this)->C0c630(useStopMode, &local4, &localC, &local8);
+    ((C_s00c0_bd70*)this)->Execute(useStopMode, local4, localC, local8);
 
     int got = localC;
     if (cur == got)

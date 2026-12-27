@@ -113,3 +113,5 @@
 ../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapStarClues@cSPMission@SP@@UAEXXZ  00c49d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?PickRewardUnlockTools@SPObject@@QAEXXZ  00c495c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMission.cpp  ?Read@Clue@@QAEXPAUGenParams@@HM@Z  00b9c630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?PickGiveOnAcceptItems@cSPMission_s00c4_a850@@QAEXXZ  00c4a980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMission.cpp  ?ShowStarMapDestinationIndicator@cSPMission@SP@@UAE_N_N@Z  00c498e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

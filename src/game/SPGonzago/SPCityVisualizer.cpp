@@ -1070,6 +1070,20 @@ struct VignetteSlot {                                      // SP::cActionCircle:
     Vector3 mPos;                                          // +0x0c
     void FUN_00afa070(uint nId);                           // 0x00afa070 (Reserve)
 };
+struct cCultureVignette {                                  // the crowd at one of the city's culture targets
+    int   mState;                                          // +0x00
+    int   m04;                                             // +0x04
+    int   m08;                                             // +0x08
+    int   m0c;                                             // +0x0c
+    SP::cSPTimer mTimer;                                   // +0x10
+    SP::cActionCircle mWatchingCircle;                     // +0x30
+    SP::cActionCircle mListeningCircle;                    // +0x94
+    SP::cActionCircle mConvertedCircle;                    // +0xf8
+    u8    pad_15c[0x184 - 0x15c];
+    int   mPopulation[2];                                  // +0x184
+    int   mPopulationChange[2];                            // +0x18c
+    int   m194;                                            // +0x194
+};
 struct cCityVisualizer {
     u8    pad_00[0x0c];
     cActionCircle mCircle0c;                               // +0x0c  (ends +0x70)
@@ -1079,7 +1093,9 @@ struct cCityVisualizer {
     cActionCircle mCircle234;                              // +0x234 (ends +0x298)
     cActionCircle mCircle298;                              // +0x298 (ends +0x2fc)
     cActionCircle mCircle2fc;                              // +0x2fc
-    u8    pad_360[0xa40 - 0x360];
+    u8    pad_360[0x390 - 0x360];
+    cCultureVignette mCultureVignettes[4];                 // +0x390
+    u8    pad_9f0[0xa40 - 0x9f0];
     bool  mProtestVignetteStarted;                         // +0xa40
     u8    pad_a41[0xa50 - 0xa41];
     bool  mbSpecialVignetteInProgress;                     // +0xa50
@@ -6875,62 +6891,85 @@ void* __cdecl FUN_00bd9480(void* self, void* out);     // 0x00bd9480 (thiscall)
 void  __cdecl FUN_00af9cf0(void* pos, float r, void* f, float alt); // 0x00af9cf0 SetAtCenter
 void  __cdecl FUN_00bc3170(void* p);                   // 0x00bc3170
 
-// @ 0x00d57b50
-__declspec(noinline) void cCityVisualizer::SetupVignetteSpots(char flag)
+static inline cSPVector3 VectorSum(const Vector3& a, const Vector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 VectorTimes(const Vector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static inline void Assign(Vector3& to, const Vector3& from)
 {
-  void* const self = this;
-  char* p = (char*)self;
-  char* esi = p + 0x488;
-  for (int i = 0; i < 4; ++i) {
-    char* e = (char*)FUN_00bd9e80(*(void**)(p + 0xaf0), (u32)i);
-    if (*(int*)(e + 0x78) != 0) {
-      float* o = (float*)(*(float*(__thiscall**)(void*))(*(void***)*(void**)(e + 0x78) + 0x2c / 4))(*(void**)(e + 0x78));
-      float cx = o[0], cy = o[1], cz = o[2];
-      u8 tmp[12];
-      float* b = (float*)FUN_00bd9480(*(void**)(p + 0xaf0), tmp);
-      float dx = cx - b[0];
-      float dy = cy - b[1];
-      float dz = cz - b[2];
-      float inv = 1.0f / (float)sqrt((double)(dx * dx + (dy * dy + dz * dz)) + 1e-08);
-      float nx = dx * inv;
-      float ny = dy * inv;
-      float nz = dz * inv;
-      float px = nx * -5.0f + cx;
-      float py = ny * -5.0f + cy;
-      float pz = nz * -5.0f + cz;
-      FUN_00af9cf0(&px, 3.0f, &nx, 0.0f);
-      FUN_00afdfe0(esi, 1.5f);
-      px = nx * -7.0f + px;
-      py = ny * -7.0f + py;
-      pz = nz * -7.0f + pz;
-      FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
-      FUN_00afdfe0(esi - 0x64, 1.5f);
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+static inline float VectorLength(const Vector3& v)
+{
+    float lengthSquared = v.z * v.z;
+    lengthSquared += v.y * v.y;
+    lengthSquared += v.x * v.x;
+    return sqrtf(lengthSquared + g_13ec4b8);
+}
+static inline cSPVector3 Direction(const Vector3& v)
+{
+    cSPVector3 direction;
+    Assign(direction, VectorTimes(v, 1.0f / VectorLength(v)));
+    return direction;
+}
+static inline const Vector3& PositionOf(void* spatialObject)
+{
+    return *((const Vector3*(__thiscall*)(void*))(*(void***)spatialObject)[0x2c / 4])(spatialObject);
+}
+static inline void PlaceCircle(SP::cActionCircle& circle, const Vector3& center, float radius, const Vector3& facing)
+{
+    SetCircleAtCenter(&circle, &center, radius, &facing, 0.0f);
+}
+static inline void PackCircle(SP::cActionCircle& circle, float slotRadius)
+{
+    ((void (__thiscall*)(void*, float))FUN_00afdfe0)(&circle, slotRadius);
+}
 
-      FUN_00bd9ea0(*(void**)(p + 0xaf0), (u32)i,
-                   (*(int*)(esi - 0x14) - *(int*)(esi - 0x18)) / 0x18,
-                   (*(int*)(esi + 0x54) - *(int*)(esi + 0x50)) / 0x18);
+// @ 0x00d57b50
+// Lays out the crowd circles in front of each culture target, on the side that faces the city center.
+void cCityVisualizer::SetupVignetteSpots(char flag)
+{
+    for (int i = 0; i < 4; ++i) {
+        cCultureVignette& vignette = mCultureVignettes[i];
+        SP::cCity::tCultureTargetInfo* info = mCity->GetCultureTarget(i);
+        if (void* const object = info->mCultureObject.mpObject) {
+            cSPVector3 position = PositionOf(object);
+            Vector3 walls;
+            const Vector3& center = *((cCity_s00bd_91e0*)mCity)->GetWallsCenter(&walls);
+            const cSPVector3 offset(position.x - center.x, position.y - center.y, position.z - center.z);
+            const cSPVector3 facing = Direction(offset);
 
-      int* dst = (int*)(esi + 0x8c);
-      int* src = (int*)(e + 8);
-      for (int k = 0; k < 2; ++k) {
-        if (flag == 0) {
-          dst[0] = 0;
-          dst[2] = 0;
-        } else {
-          dst[0] = src[0];
+            Assign(position, VectorSum(position, VectorTimes(facing, -5.0f)));
+            PlaceCircle(vignette.mConvertedCircle, position, 3.0f, facing);
+            PackCircle(vignette.mConvertedCircle, 1.5f);
+
+            Assign(position, VectorSum(position, VectorTimes(facing, -7.0f)));
+            PlaceCircle(vignette.mListeningCircle, position, 7.0f, facing);
+            PackCircle(vignette.mListeningCircle, 1.5f);
+
+            mCity->SetCultureTargetBuckets(i, vignette.mListeningCircle.mSlots.size(), vignette.mConvertedCircle.mSlots.size());
+
+            // `info` itself walks over the bucket populations from here on.
+            int* population = vignette.mPopulation;
+            const int*& bucket = (const int*&)info;
+            bucket = info->mBucketPopulation;
+            for (int j = 0; j < 2; ++j, ++bucket, ++population) {
+                if (flag) {
+                    population[0] = *bucket;
+                } else {
+                    population[0] = 0;
+                    population[2] = 0;                     // mPopulationChange
+                }
+            }
+
+            vignette.mState = 0;
+            vignette.m08 = 0;
+            vignette.m0c = 0;
+            vignette.mTimer.Reset();
+            PlaceCircle(vignette.mWatchingCircle, position, 7.0f, facing);
+            PackCircle(vignette.mWatchingCircle, 1.5f);
         }
-        ++src;
-        ++dst;
-      }
-      *(u32*)(esi - 0xf8) = 0;
-      *(u32*)(esi - 0xf0) = 0;
-      *(u32*)(esi - 0xec) = 0;
-      FUN_00bc3170(esi - 0xe8);
-      FUN_00af9cf0(&px, 7.0f, &nx, 0.0f);
-      FUN_00afdfe0(esi - 0xc8, 1.5f);
     }
-    esi += 0x198;
-  }
 }
 
 // @ 0x00d57e20

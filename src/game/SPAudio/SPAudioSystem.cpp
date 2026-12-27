@@ -39,6 +39,8 @@ extern "C" void* EapdGetSingletonPtr();  // 0x00a67c60
 namespace mig_0092abb0 {
 struct CommandLine_s0092abb0 {  // defined in UTFSpore_Win32/_at_00920000.cpp
     CommandLine_s0092abb0() throw();  // 0x0092b1d0
+    virtual ~CommandLine_s0092abb0(); // 0x005d7450
+    uint32_t mData[13];               // argument array, command line text, empty string
 }; }
 struct FixedPool {  // defined in UTFSpore_Win32/_at_009205e0_b.cpp
     void init(unsigned char*, unsigned int, unsigned int, unsigned int, unsigned int);  // 0x00921260
@@ -1021,7 +1023,13 @@ struct AudioMessage {
     uint32_t mReserved8c;
 
     AudioMessage(uint32_t id);  // 0x00a227a0
-    ~AudioMessage();
+    ~AudioMessage() { mpVtbl = vtbl_cLocaleChangeMessage; }
+    uint32_t GetUint32(uint32_t i) const { return (&mnValue08)[i * 2]; }
+    void SetUint32(uint32_t i, uint32_t value)
+    {
+        mnHasFlags |= 1 << i;
+        (&mnValue08)[i * 2] = value;
+    }
 };
 typedef char sizeof_check_AudioMessage[(sizeof(AudioMessage) == 0x90) ? 1 : -1];
 
@@ -2865,97 +2873,66 @@ bool cAudioSystem::InitCurve(void* pCurveData, int nDefault, int nCurve, void* p
     return true;
 }
 
-// The dispatcher gets the +0x004 handler subobject in ECX and reads these
-// fields at displacements from it (not from the engine base).  A local view
-// keeps those same displacements without a second definition of a header class.
-struct HandlerMessageView {
-    void*   mpVtbl;                                   // +0x00
-    uint8_t mReserved04[0x93 - 0x04];                 // +0x04
-    uint8_t mb93;                                     // +0x93
-    uint8_t mb94;                                     // +0x94
-    uint8_t mReserved95[0x15bc14 - 0x95];             // +0x95
-    void*   mpVtbl15bc14;                             // +0x15bc14
-    uint8_t mReserved15bc18[0x15bc3d - 0x15bc18];     // +0x15bc18
-    uint8_t mbFlag15bc3d;                             // +0x15bc3d
-    uint8_t mReserved15bc3e[0x15bc70 - 0x15bc3e];     // +0x15bc3e
-    void*   mp15bc70;                                 // +0x15bc70
+// cAudioSystem as a class with its two leading bases: HandleMessage overrides the handler base's slot, so it is entered
+// with the handler part (+0x004) in ecx.
+class AudioSystemDispatcher : public EA::Audio::ISystem, public HandlerRC {
+public:
+    virtual bool HandleMessage(uint32_t msgId, int* pData);
 };
 
 // @ 0x00a44bb0
-bool HandlerRC::HandleMessage(uint32_t msgId, int* pData)
+bool AudioSystemDispatcher::HandleMessage(uint32_t msgId, int* pData)
 {
-    cAudioSystem* pSys = Owner();
-    HandlerMessageView* pView = (HandlerMessageView*)this;
+    const AudioMessage* const pMessage = (const AudioMessage*)pData;
     switch (msgId) {
     case 0x1ee1006:
     case 0x1ee100e:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 0;
         break;
     case 0x1ee1007:
     case 0x1ee1008:
     case 0x1ee100f:
-        if (pView->mbFlag15bc3d)
-            pView->mb94 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb98 = 1;
         break;
-    case 0xf62ade: {
-        AudioMessage msg(0x2b0c259);
-        msg.mnValue08 = pData[2];
-        msg.mnValue10 = pData[4];
-        msg.mnValue18 = pData[6];
-        msg.mnHasFlags |= 7;
-        Server* srv = EA::Messaging::GetServer();
-        srv->MessageSend(0x2b0c259, &msg, 0);
-        if (pView->mp15bc70)
-            ((IHandler6*)pView->mp15bc70)->OnLocaleChanged();
-        pSys->V38(0x436201e);
-        pSys->V40(0x4362059, msg.mnValue08);
-        pSys->V40(0x4362049, msg.mnValue10);
-        pSys->V40(0x3475385, msg.mnValue18);
-        pSys->V58();
-        msg.mpVtbl = vtbl_cLocaleChangeMessage;
-        break;
-    }
     case 0x279a5da:
-        pSys->mSystem.mpCurrentContext = (void*)1;
-        pSys->V38(0x43390fd);
-        pSys->V40(0x433911b, 1);
-        pSys->V58();
+        ((cAudioSystem*)this)->SetCurrentContext((void*)1);
         break;
-    case 0x279a67c: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)2);
+    case 0x279a67c:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)2);
         break;
-    }
-    case 0x279a680: {
-        union { void (cAudioSystem::*pmf)(void*); void (__thiscall *pf)(void*, void*); } u;
-        u.pmf = &cAudioSystem::SetCurrentContext;
-        u.pf(this, (void*)3);
+    case 0x279a680:
+        ((cAudioSystem*)this)->SetCurrentContext((void*)3);
         break;
-    }
     case 0x44edd9a:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 1;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 1;
         break;
     case 0x44edd9c:
-        if (pView->mbFlag15bc3d)
-            pView->mb93 = 0;
+        if (((cAudioSystem*)this)->mSystem.mbShowMic)
+            ((cAudioSystem*)this)->mb97 = 0;
         break;
-    case 0x6e0aae1: {
-        typedef void (__thiscall *V04Fn)(void*);
-        (*(V04Fn*)(*(char**)pSys + 4))(pSys);
-        char tmp[0x34];                     // an EA::CommandLine
-        void* p = EA_CommandLine_ctor(tmp);
-        typedef void (__thiscall *InitFn)(void*, int);
-        (*(InitFn*)(*(char**)&pView->mpVtbl15bc14 + 4))(&pView->mpVtbl15bc14, (int)p);
-        EA_CommandLine_dtor(tmp);
-        Server* srv = (Server*)SP_MessageServer();
-        srv->MessageSend(0x578f803, 0, 0);
+    case 0x6e0aae1:
+        Shutdown();
+        ((SP::Audio::cISystem*)&((cAudioSystem*)this)->mSystem)->Init((EA::CommandLine&)mig_0092abb0::CommandLine_s0092abb0());
+        SP::MessageServer()->MessageSend(0x578f803, 0, 0);
+        break;
+    case 0xf62ade: {
+        AudioMessage message(0x2b0c259);
+        message.SetUint32(0, pMessage->GetUint32(0));
+        message.SetUint32(1, pMessage->GetUint32(1));
+        message.SetUint32(2, pMessage->GetUint32(2));
+        EA::Messaging::GetServer()->MessageSend(0x2b0c259, &message, 0);
+        if (((cAudioSystem*)this)->mSystem.mpMixModeManager)
+            ((IHandler6*)((cAudioSystem*)this)->mSystem.mpMixModeManager.mpObject)->OnLocaleChanged();
+        CommandStart(0x436201e);
+        CommandAddUint32(0x4362059, pMessage->GetUint32(0));
+        CommandAddUint32(0x4362049, pMessage->GetUint32(1));
+        CommandAddUint32(0x3475385, pMessage->GetUint32(2));
+        CommandEnd();
         break;
     }
-    default:
-        break;
     }
     return SystemHandleMessage(msgId, pData);
 }

@@ -71,3 +71,4 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?HandleMessage@cSPSpaceTradingHandler@SP@@QAE_NIPAX@Z  0103a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderSellingSpice@cSPSpaceTrading_s0103_e8e0@SP@@QAEHPAUcPlanetRef@@UResourceKey@@@Z  0103e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ModifyTrade@cSPSpaceTrading_s0103_b3e0@SP@@QAEH_N0PAUcSpaceInventoryItem@@0@Z  0103b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_01040220@CToolManager@@QAEXXZ  01040220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

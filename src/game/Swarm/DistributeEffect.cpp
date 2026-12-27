@@ -189,20 +189,33 @@ static __forceinline Vec3f MulCols(const Mat33f& m, const Vec3f& v)
                     m.zAxis.z * v.z + m.yAxis.z * v.y + m.xAxis.z * v.x);
 }
 
-static __forceinline Mat33f MulMat33(const Mat33f& a, const Mat33f& b)
+// A 3x3 matrix addressed as [row][column].
+struct MatrixRows {
+    Vec3f mRows[3];
+    Vec3f& operator[](int i) { return mRows[i]; }
+    const Vec3f& operator[](int i) const { return mRows[i]; }
+};
+
+static __forceinline void MulRows33(MatrixRows& out, const MatrixRows& a, const MatrixRows& b, int rows)
 {
-    Mat33f out;
-    out.xAxis.x = a.xAxis.x * b.xAxis.x + a.xAxis.y * b.yAxis.x + a.xAxis.z * b.zAxis.x;
-    out.xAxis.y = a.xAxis.x * b.xAxis.y + a.xAxis.y * b.yAxis.y + a.xAxis.z * b.zAxis.y;
-    out.xAxis.z = a.xAxis.x * b.xAxis.z + a.xAxis.y * b.yAxis.z + a.xAxis.z * b.zAxis.z;
-    out.yAxis.x = a.yAxis.x * b.xAxis.x + a.yAxis.y * b.yAxis.x + a.yAxis.z * b.zAxis.x;
-    out.yAxis.y = a.yAxis.x * b.xAxis.y + a.yAxis.y * b.yAxis.y + a.yAxis.z * b.zAxis.y;
-    out.yAxis.z = a.yAxis.x * b.xAxis.z + a.yAxis.y * b.yAxis.z + a.yAxis.z * b.zAxis.z;
-    out.zAxis.x = a.zAxis.x * b.xAxis.x + a.zAxis.y * b.yAxis.x + a.zAxis.z * b.zAxis.x;
-    out.zAxis.y = a.zAxis.x * b.xAxis.y + a.zAxis.y * b.yAxis.y + a.zAxis.z * b.zAxis.y;
-    out.zAxis.z = a.zAxis.x * b.xAxis.z + a.zAxis.y * b.yAxis.z + a.zAxis.z * b.zAxis.z;
-    return out;
+    MatrixRows product;
+    for (int i = 0; i < rows; ++i) {
+        product[i][0] = a[i][0] * b[0][0] + a[i][1] * b[1][0] + a[i][2] * b[2][0];
+        product[i][1] = a[i][0] * b[0][1] + a[i][1] * b[1][1] + a[i][2] * b[2][1];
+        product[i][2] = a[i][0] * b[0][2] + a[i][1] * b[1][2] + a[i][2] * b[2][2];
+    }
+    out = product;
 }
+
+static __forceinline void SetVec3(Vec3f& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+
+static __forceinline void ScaleVec3(Vec3f& v, const float& s) { SetVec3(v, v.x * s, v.y * s, v.z * s); }
+static __forceinline void AddVec3(Vec3f& v, const Vec3f& d) { SetVec3(v, v.x + d.x, v.y + d.y, v.z + d.z); }
 
 // Inline retail definitions for dev-only EA::Swarm::cTransform members
 inline EA::Swarm::cTransform::cTransform()
@@ -446,14 +459,14 @@ struct cDistributeRenderer {                              // retail cIRenderer i
     virtual void Slot1();                                 // +0x04
     virtual void Slot2();                                 // +0x08
     virtual void Slot3();                                 // +0x0c
-    virtual void Slot4();                                 // +0x10
+    virtual void GetFormatOffsets(int format, uint8_t* offsets);                          // +0x10
     virtual void Slot5();                                 // +0x14
-    virtual void Slot6();                                 // +0x18
+    virtual void CreateTextureSet(cITextureParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID); // +0x18
     virtual void ReleaseUnshared(int setID);              // +0x1c
     virtual void SetTextureSetColor(int setID, const Vec3f* color, float alpha);          // +0x20
     virtual void SetTextureSetVisible(int setID, bool visible);                           // +0x24
     virtual void Slot10();                                // +0x28
-    virtual void Slot11();                                // +0x2c
+    virtual void CreateModelSet(cIModelParticleStreamer* streamer, const cDistributeDrawInfo& info, int* setID);     // +0x2c
     virtual void ReleaseShared(int setID);                // +0x30
     virtual void SetModelSetColor(int setID, const Vec3f* color, float alpha);            // +0x34
     virtual void SetModelSetVisible(int setID, bool visible);                             // +0x38
@@ -474,13 +487,26 @@ struct cDistributeRenderer {                              // retail cIRenderer i
     virtual bool SetShaderParams(int setType, int setID, int paramType, int count, const float* data); // +0x74
 };
 
-struct cDistributeResourceManager {
+struct cDistributeResources {                             // the interface that picks a vertex format for a resource
     virtual void Slot0();
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
     virtual void Slot4();
     virtual void Slot5();
+    virtual void Slot6();
+    virtual void Slot7();
+    virtual void Slot8();
+    virtual uint8_t GetFormat(unsigned __int64 resourceID, int defaultFormat); // +0x24
+};
+
+struct cDistributeResourceManager {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Slot2();
+    virtual void Slot3();
+    virtual void Slot4();
+    virtual cDistributeResources* GetResources();         // +0x14
     virtual void Slot6();
     virtual void Slot7();
     virtual void Slot8();
@@ -1723,15 +1749,15 @@ cDistributeSample* CopyBackwardDistributeSamples(cDistributeSample* first, cDist
 // @ 0x00a8a140
 void EA::Swarm::cTransform::PostTransformBy(const EA::Swarm::cTransform& b)
 {
-    mTranslation = mTranslation * b.mScale;
+    const int rowCount = 3;
+    const int modifications = 1;
+    ScaleVec3(mTranslation, b.mScale);
     mTranslation = RotateByMatrix(mTranslation, b.mRotation);
-    mTranslation.x += b.mTranslation.x;
-    mTranslation.y += b.mTranslation.y;
-    mTranslation.z += b.mTranslation.z;
-    mRotation = MulMat33(mRotation, b.mRotation);
+    AddVec3(mTranslation, b.mTranslation);
+    MulRows33((MatrixRows&)mRotation, (const MatrixRows&)mRotation, (const MatrixRows&)b.mRotation, rowCount);
     mScale = mScale * b.mScale;
     mFlags |= b.mFlags;
-    ++mModificationCount;
+    mModificationCount += modifications;
 }
 
 struct XfCopy_00a8a450 {
@@ -5090,6 +5116,82 @@ bool cDistributeEffect::SetUnknownParam(int param, EA::COM::IUnknown32* data)
     return changed;
 }
 
+enum { kDrawFlagStatic = 4, kDrawDirect = 15 };  // from cIRenderer::tDrawFlags and tDrawMode
+
+static __forceinline unsigned __int64& ResourceIDOf(uint32_t& low) { return reinterpret_cast<unsigned __int64&>(low); }
+static __forceinline const unsigned __int64& ResourceIDOf(const uint32_t& low) { return reinterpret_cast<const unsigned __int64&>(low); }
+
+static __forceinline void ClearSampleVector(cDistributeSampleVector& samples)
+{
+    cDistributeSample* const first = samples.mpBegin;
+    cDistributeSample* const last = samples.mpEnd;
+    CopyDistributeSamples(last, last, first);
+    samples.mpEnd -= last - first;
+}
+
+// @ 0x00a91bc0
+__declspec(noinline) void cDistributeEffect::CreateRenderSet()
+{
+    if (TestFlag(mFlags, 11)) {
+        mTargetSampleCount = mDesc->mDensity;
+        return;
+    }
+
+    const cDistributeDescription* const desc = CurrentDescription(this);
+    const bool isModel = TestFlag(desc->mFlags, 8);
+    SetFlag(&mFlags, 14, isModel);
+
+    const cDistributeDrawInfo& descInfo = desc->mDrawInfo;
+    cDistributeDrawInfo info = descInfo;
+    bool noResource = ResourceIDOf(info.mResourceIDLo) == 0;
+    const unsigned __int64& overrideID = ResourceIDOf(mOverrideIDLo);
+    if (overrideID != ~0ui64) {
+        if (!isModel && info.mDrawMode == kDrawDirect && ResourceIDOf(info.mResourceID2Lo) != ~0ui64) {
+            ResourceIDOf(info.mResourceID2Lo) = overrideID;
+            noResource = ResourceIDOf(info.mResourceID2Lo) == 0;
+        } else {
+            ResourceIDOf(info.mResourceIDLo) = overrideID;
+            noResource = ResourceIDOf(info.mResourceIDLo) == 0;
+        }
+    }
+
+    if (!noResource) {
+        info.mDrawFlags |= kDrawFlagStatic;
+        info.mFormat = isModel ? 9 : 0;
+        if (info.mDrawMode == kDrawDirect) {
+            if (!isModel && ResourceIDOf(info.mResourceID2Lo) != ~0ui64 && overrideID != ~0ui64) {
+                ResourceIDOf(info.mResourceID2Lo) = overrideID;
+                ResourceIDOf(info.mResourceIDLo) = ResourceIDOf(descInfo.mResourceIDLo);
+            }
+            info.mFormat = mWorld->GetManager()->GetResources()->GetFormat(ResourceIDOf(info.mResourceIDLo), info.mFormat);
+        }
+
+        cDistributeRenderer* const renderer = mWorld->GetRenderer();
+        if (isModel)
+            renderer->CreateModelSet(this, info, &mSetID);
+        else
+            renderer->CreateTextureSet(this, info, &mSetID);
+
+        if (mSetID >= 0) {
+            if ((mFlags & 1) && TestFlag(mFlags, 1) && mTargetSampleCount > 0 && mTargetSampleCount == mRenderSampleCount) {
+                if (isModel)
+                    renderer->SetModelSetVisible(mSetID, true);
+                else
+                    renderer->SetTextureSetVisible(mSetID, true);
+            }
+            mCurrentFormat = info.mFormat;
+            renderer->GetFormatOffsets(mCurrentFormat, mOffsets);
+            mTargetSampleCount = mDesc->mDensity;
+        }
+    }
+
+    if (mSetID < 0) {
+        mTargetSampleCount = 0;
+        ClearSamples(0);
+        ClearSampleVector(mRenderSamples);
+    }
+}
+
 static __forceinline const int& MinRef_00a92d90(const int& a, const int& b)
 {
     return (a < b) ? a : b;
@@ -6076,7 +6178,6 @@ struct cRenderer_s00a91860 {
   virtual cRenderer_s00a91860* GetById(int id);
   virtual cRenderTarget_s00a91860* GetTarget();
 };
-struct cDistributeSample_s00a91860 { uint8_t mTransform[0x38]; float mColor[4]; int mIndex; };
 class cDistributeEffect_s00a91860 { public:
   uint8_t p[0x180];
   template <class T> T& at(unsigned off) { return *(T*)(p + off); }
@@ -6087,7 +6188,6 @@ class cDistributeEffect_s00a91860 { public:
   SampleVec_s00a91860& samples() { return at<SampleVec_s00a91860>(0xa8); }
   SurfaceRecVec_s00a91860& surfaceRecs() { return at<SurfaceRecVec_s00a91860>(0x11c); }
   void PinSamplesToSurface(int first, int last);
-  void CreateRenderSet();
   void Start(void* a, void* b, int* counts);
   void Shutdown();
   void Start(int renderSet);
@@ -6104,106 +6204,6 @@ void ClearBitVector(void* begin, int end, void* endField);
 struct StubEffect_s00a91860 { void e3(int v); };
 struct cEffectParams_s00a91860 { uint8_t m[0x4c]; ~cEffectParams_s00a91860(); };
 void operator_delete(void* p);
-struct cDistSnap_s00a91860 {
-  uint32_t w[8];
-  uint8_t b(int byteIndex) const { return ((const uint8_t*)w)[8 + byteIndex]; }
-  void setB(int byteIndex, uint8_t v) { ((uint8_t*)w)[8 + byteIndex] = v; }
-};
-struct cDistDesc_s00a91860 {
-  uint32_t mPad00[2]; uint32_t mFlags; int mField0c; int mField10; uint8_t mByte14;
-  uint8_t mPad15[0x138 - 0x15]; cDistSnap_s00a91860 mSnap;
-};
-struct cDistSub_s00a91860 {
-  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-  virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
-  virtual uint8_t Resolve(uint32_t lo, uint32_t hi, int flag);
-};
-struct cDistTarget_s00a91860 {
-  virtual void t0(); virtual void t1(); virtual void t2(); virtual void t3(); virtual void t4();
-  virtual cDistSub_s00a91860* GetSub();
-  virtual void t6(); virtual void t7(); virtual void t8(); virtual void t9(); virtual void t10();
-  virtual void t11(); virtual void t12(); virtual void t13(); virtual void t14(); virtual void t15();
-  virtual void t16(); virtual void t17(); virtual void t18(); virtual void t19(); virtual void t20();
-  virtual void t21(); virtual void t22(); virtual void t23(); virtual void t24(); virtual void t25();
-  virtual void t26(); virtual void t27();
-  virtual cDistDesc_s00a91860* Prepare(uint8_t type, int arg1, int arg2);
-};
-struct cDistStream_s00a91860 {
-  virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
-  virtual void SetFlags(int flag, uint8_t* out);
-  virtual void v5();
-  virtual void Build2d(int* key, cDistSnap_s00a91860* snap, int* outHandle);
-  virtual void v7(); virtual void v8();
-  virtual void Commit2d(int handle, int on);
-  virtual void v10();
-  virtual void Build3d(int* key, cDistSnap_s00a91860* snap, int* outHandle);
-  virtual void v12(); virtual void v13();
-  virtual void Commit3d(int handle, int on);
-};
-struct cDistWorld_s00a91860 {
-  virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
-  virtual void w4(); virtual void w5(); virtual void w6(); virtual void w7();
-  virtual cDistStream_s00a91860* GetStream();
-  virtual void w9(); virtual void w10(); virtual void w11();
-  virtual cDistTarget_s00a91860* GetTarget();
-};
-
-__forceinline void cDistributeEffect_s00a91860::CreateRenderSet()
-{
-  if ((this->flags() >> 0xb) & 1) { this->at<int>(0xd4) = this->at<cDistDesc_s00a91860*>(0x14)->mField0c; return; }
-  cDistDesc_s00a91860* desc = this->at<cDistDesc_s00a91860*>(0x14);
-  if ((desc->mFlags >> 0xe) & 1)
-    desc = this->at<cDistWorld_s00a91860*>(0x1c)->GetTarget()->Prepare(this->at<cDistDesc_s00a91860*>(0x14)->mByte14,
-                                                                        this->at<cDistDesc_s00a91860*>(0x14)->mField10,
-                                                                        this->at<int>(0x18));
-  bool is3d = ((desc->mFlags >> 8) & 1) != 0;
-  if (is3d) this->setFlags(this->flags() | 0x4000u); else this->setFlags(this->flags() & ~0x4000u);
-  cDistSnap_s00a91860 snap = desc->mSnap;
-  uint32_t lo = this->at<uint32_t>(0xf0);
-  uint32_t hi = this->at<uint32_t>(0xf4);
-  bool snapEmpty = (snap.w[0] | snap.w[1]) == 0;
-  bool build;
-  if ((lo & hi) != 0xffffffffu) {
-    if (!is3d && snap.b(1) == 0x0f && (snap.w[6] & snap.w[7]) != 0xffffffffu) { snap.w[6] = lo; snap.w[7] = hi; }
-    else { snap.w[0] = lo; snap.w[1] = hi; }
-    build = (lo | hi) != 0;
-  } else {
-    build = !snapEmpty;
-  }
-  if (build) {
-    snap.setB(2, snap.b(2) | 4); snap.setB(0, is3d ? 9 : 0);
-    if (snap.b(1) == 0x0f) {
-      if (!is3d && (snap.w[6] & snap.w[7]) != 0xffffffffu && (lo & hi) != 0xffffffffu) {
-        snap.w[6] = lo; snap.w[7] = hi; snap.w[0] = desc->mSnap.w[0]; snap.w[1] = desc->mSnap.w[1];
-      }
-      snap.setB(0, this->at<cDistWorld_s00a91860*>(0x1c)->GetTarget()->GetSub()->Resolve(snap.w[0], snap.w[1], snap.b(0)));
-    }
-    cDistStream_s00a91860* stream = this->at<cDistWorld_s00a91860*>(0x1c)->GetStream();
-    int* handle = &this->at<int>(0xec);
-    if (is3d) stream->Build3d(&this->at<int>(0x10), &snap, handle);
-    else stream->Build2d(&this->at<int>(0x0c), &snap, handle);
-    int id = *handle;
-    if (id >= 0) {
-      if ((this->flags() & 1) && ((this->flags() >> 1) & 1) && this->at<int>(0xd4) > 0 && this->at<int>(0xd4) == this->at<int>(0xd0)) {
-        if (is3d) stream->Commit3d(id, 1); else stream->Commit2d(id, 1);
-      }
-      uint8_t flag = snap.b(0);
-      this->at<uint8_t>(0xf8) = flag;
-      stream->SetFlags(flag, &this->at<uint8_t>(0xf9));
-      this->at<int>(0xd4) = this->at<cDistDesc_s00a91860*>(0x14)->mField0c;
-    }
-  }
-  if (this->at<int>(0xec) < 0) {
-    this->at<int>(0xd4) = 0;
-    reinterpret_cast<EA::Swarm::cDistributeEffect*>(this)->ClearSamples(0);
-    cDistributeSample_s00a91860* first = this->at<cDistributeSample_s00a91860*>(0xa8);
-    cDistributeSample_s00a91860* last = this->at<cDistributeSample_s00a91860*>(0xac);
-    EA::Swarm::CopyDistributeSamples((EA::Swarm::cDistributeSample*)last, (EA::Swarm::cDistributeSample*)last, (EA::Swarm::cDistributeSample*)first);
-    this->at<char*>(0xac) += ((int)((char*)first - (char*)last) / 0x4c) * 0x4c;
-  }
-}
-
-
 // @ 0x00a91e40
 void cDistributeEffect_s00a91860::Start(void* a, void* b, int* counts)
 {
@@ -6505,12 +6505,6 @@ void EA::Swarm::cDistributeEffect::PinSamplesToSurface(int first, int last)
             }
         }
     }
-}
-
-// @ 0x00a91bc0
-__declspec(noinline) void EA::Swarm::cDistributeEffect::CreateRenderSet()
-{
-  reinterpret_cast<migrated_00a91860::cDistributeEffect_s00a91860*>(this)->CreateRenderSet();
 }
 
 // ---- declarations for the simulator / element functions migrated from _at_00a80000.cpp ----

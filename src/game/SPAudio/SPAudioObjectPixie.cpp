@@ -9,6 +9,9 @@
 #include "EA/EAString.h"
 #include "EA/Audio/Eapd/EapdClass.h"
 #include "EA/Audio/Eapd/SymbolManager.h"
+#include "EA/ResourceMan/Database.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Record.h"
 namespace EA { namespace ResourceMan { class Manager; }}
 namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); }}
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
@@ -343,11 +346,11 @@ struct XmlReader {
 
 namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader : XmlReader {
-    char mData[0x78];
+    char mData[0x84];
     XmlTextReader(void* a);            // 0x00900b30
     char SetSource(EA::IO::IStream* stream, int flags);   // 0x00901440
     ~XmlTextReader();                  // 0x00900b70
-    bool Read();                       // 0x009013e0
+    bool NextToken();                  // 0x009013e0
 };
 
 struct Pixie {          // 0x34
@@ -980,55 +983,74 @@ bool Pixie::ReadSlot(XmlReader* r)
     }
 }
 
+// The strings and the record reference Pixie::Read owns.
+struct PixieString16 : eastl::string16 {
+    PixieString16()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
+    ~PixieString16()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PixieResourceName : eastl::string8 {
+    PixieResourceName(const eastl::string16& name, eastl::string8*& result) { result = EA::ConvertToString8(this, name); }
+    ~PixieResourceName()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct PixieRecordRef {
+    EA::ResourceMan::Record* mpRecord;
+    PixieRecordRef() : mpRecord(0) {}
+    ~PixieRecordRef() { if (mpRecord) mpRecord->Release(); }
+};
+
 // @ 0x00a3e930
 bool Pixie::Read()
 {
-    EA::Audio::Eapd::PdObj* node = (EA::Audio::Eapd::PdObj *)EA::ResourceMan::GetManager();
-    if (!node) return false;
-    eastl::string16 s16;
-    s16.mpBegin = gEmptyString16;
-    s16.mpEnd = gEmptyString16;
-    s16.mpCapacity = gEmptyString16 + 1;
-    node->Slot31(this, &s16);
-    {
-        TeString8 str8;
-        eastl::string8* s = EA::ConvertToString8(&str8, s16);
-        if (s != reinterpret_cast<eastl::string8*>(&mResourceName)) ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
-    }
-    EA::Audio::Eapd::PdObj* obj = node->Slot22(this);
-    if (obj) {
-        EA::Audio::Eapd::PdObj* out = 0;
-        if (obj->Slot13(this, reinterpret_cast<void**>(&out), 1, 6, 1, 0)) {
-            bool ok = false;
-            {
-                XmlTextReader reader(0);
-                reader.SetSource((EA::IO::IStream*)out->Slot6(), 0);
-                reader.Read();
-                if (reader.GetTokenType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
-                    reader.Read();
-                    ok = true;
-                    for (;;) {
-                        int type = reader.GetTokenType();
-                        if (type == 1) {
-                            if (wcscmp(reader.Name(), L"slot") != 0) { ok = false; break; }
-                            if (!ReadSlot(&reader)) { ok = false; break; }
-                        } else if (type == 2) {
-                            break;
-                        } else if (!reader.Read()) {
-                            ok = false;
-                            break;
-                        }
+    EA::ResourceMan::Manager* const manager = EA::ResourceMan::GetManager();
+    if (manager) {
+        const EA::ResourceMan::Key& key = *reinterpret_cast<const EA::ResourceMan::Key*>(this);
+        PixieString16 name;
+        manager->GetNameFromKey(key, name);
+        {
+            eastl::string8* converted;
+            PixieResourceName resourceName(name, converted);
+            if (converted != reinterpret_cast<eastl::string8*>(&mResourceName))
+                reinterpret_cast<BasicString*>(&mResourceName)->assign(converted->mpBegin, converted->mpEnd);
+        }
+        EA::ResourceMan::Database* const database = manager->FindDatabase(key);
+        if (database) {
+            PixieRecordRef record;
+            if (!database->OpenRecord(key, &record.mpRecord, 1, 6, 1, 0))
+                return false;
+            XmlTextReader reader(0);
+            reader.SetSource(record.mpRecord->GetStream(), 0);
+            reader.NextToken();
+            if (reader.GetTokenType() == 1 && wcscmp(reader.Name(), L"pattrstorage") == 0) {
+                reader.NextToken();
+                bool ok = true;
+                for (;;) {
+                    if (reader.GetTokenType() == 1) {
+                        if (wcscmp(reader.Name(), L"slot") != 0) { ok = false; break; }
+                        if (!ReadSlot(&reader)) { ok = false; break; }
+                    } else {
+                        if (reader.GetTokenType() == 2) break;
+                        if (!reader.NextToken()) { ok = false; break; }
                     }
                 }
-                out->Slot9();
+                record.mpRecord->RecordClose();
+                return ok;
             }
-            if (out) out->Slot2();
-            ((WideStr*)&s16)->DeallocateSelf();
-            return ok;
+            record.mpRecord->RecordClose();
         }
-        if (out) out->Slot2();
     }
-    ((WideStr*)&s16)->DeallocateSelf();
     return false;
 }
 

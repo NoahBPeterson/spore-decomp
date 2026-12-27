@@ -236,3 +236,4 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74280@PlanetCls@@QAEXXZ  00c74280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c719d0@VPlanet@@QAEXH@Z  00c719d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72770@CPlanet@@QAEXM@Z  00c72770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?AddCiv@PlanetCls@@QAEXPAUcCivilizationView@@@Z  00c72e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
