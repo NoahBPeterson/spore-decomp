@@ -1379,7 +1379,6 @@ bool IsLocaleAvailable(const wchar_t** localeId)
             }
         }
     }
-<<<<<<< HEAD
     do {
         if (t1019 != 0) {
             t1026 = (v_l104[0]);
@@ -1387,9 +1386,9 @@ bool IsLocaleAvailable(const wchar_t** localeId)
                 break;
             }
         } else {
-            int t1031 = (int)GetClosestLanguageId((FixedWString<16>*)&v_l52, (int*)&v_l104);
+            LocView* closest = ((LocView* (*)(FixedWString<16>*, const FixedWString<16>*))GetClosestLanguageId)((FixedWString<16>*)&v_l52, (const FixedWString<16>*)&v_l104);
             int t1036 = (v_l52[0]);
-            unsigned char t1037 = (unsigned char)(*(int*)t1031 != (int)(*(int*)((char*)t1031 + 4)));
+            unsigned char t1037 = (unsigned char)(closest->mpBegin != closest->mpEnd);
             if ((((v_l52[2]) - t1036) & (-2)) > 2) {
                 if (t1036 != 0) {
                     if (t1036 != (v_l52[4])) {
@@ -1419,21 +1418,6 @@ bool IsLocaleAvailable(const wchar_t** localeId)
         }
     } while (0);
     return false;
-||||||| 79a3377179
-    LocView* closest = (LocView*)GetClosestLanguageId(&tmp, (int*)&canon);
-    wchar_t* begin = closest->mpBegin;
-    wchar_t* end   = closest->mpEnd;
-    tmp.Release();
-    canon.Release();
-    return begin != end;
-=======
-    LocView* closest = ((LocView* (*)(FixedWString<16>*, const FixedWString<16>*))GetClosestLanguageId)(&tmp, &canon);
-    wchar_t* begin = closest->mpBegin;
-    wchar_t* end   = closest->mpEnd;
-    tmp.Release();
-    canon.Release();
-    return begin != end;
->>>>>>> origin/main
 }
 }}  // namespace EA::Locale
 

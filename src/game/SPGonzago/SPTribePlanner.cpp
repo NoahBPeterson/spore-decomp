@@ -1831,7 +1831,6 @@ struct il2c_vc2_s00ce1810 {
     virtual int s19();
 };
 extern "C" unsigned char g_01581374[];
-struct C_00bca2c0_s00ce1810 { int FUN_00bca2c0(); };
 // @ 0x00ce1810
 bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, StealState* st, WorkerFilter*, float dt)
 {
@@ -1839,7 +1838,7 @@ bool PLANNER_STEALING_FOOD_Tick(cTribePlannerContext* ctx, int, int, int, int, S
     int t1047;
     bool t1069;
     int t1006 = *(int*)(char*)ctx;
-    int t1008 = (int)((C_00bca2c0_s00ce1810*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)ctx + 4)))) + 16)))))->FUN_00bca2c0();
+    int t1008 = (int)((cAgentOrderManager*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)ctx + 4)))) + 16)))))->FirstPending();
     if (t1008 != 0) {
         int t1016 = (int)((int (__thiscall*)(void*, unsigned int, unsigned int))::GetPlanData)((void*)*(int*)((char*)ctx + 4), (unsigned int)(((int)(*(int*)(char*)st))), (unsigned int)(((int)(*(int*)((char*)st + 4)))));
         if (t1016 != 0) {
@@ -2698,7 +2697,6 @@ uint32_t FindFirstEligiblePlanStep(cTribePlannerContext_s00ce_2330* pContext, ui
     return 0xffffffffu;
 }
 
-struct C_00bca2c0_s00ce3020 { int FUN_00bca2c0(); };
 struct C_00e25bd0_s00ce3020 { void FUN_00e25bd0(unsigned int, unsigned int); };
 // @ 0x00ce3020
 void DeactivatePlan(cTribePlannerContext_s00ce_2330* pContext, uint32_t uPlanType, uint32_t uIndex, char bRelease)
@@ -2721,7 +2719,7 @@ void DeactivatePlan(cTribePlannerContext_s00ce_2330* pContext, uint32_t uPlanTyp
         *(int*)((char*)t1010 + 16) = 0;
         *(int*)((char*)t1010 + 4) = 0;
     }
-    int t1032 = (int)((C_00bca2c0_s00ce3020*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 16)))))->FUN_00bca2c0();
+    int t1032 = (int)((cAgentOrderManager*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 16)))))->FirstPending();
     if (t1032 != 0) {
         if (*(int*)t1032 == (int)uPlanType) {
             ((cAgentOrderManager*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)pContext + 4)))) + 16)))))->PopFront();
@@ -2831,7 +2829,6 @@ struct il2c_vc0_s00ce3300 {
 // @ 0x00ce3300
 float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, uint32_t uArg3, uint32_t uArg4, behavior_stimuli* pStimuli, uint8_t* pOut)
 {
-<<<<<<< HEAD
     int t1020, t1021;
     int t1004 = *(int*)((char*)pContext + 32);
     int t1005 = *(int*)(char*)pContext;
@@ -2843,39 +2840,6 @@ float FUN_00ce3300(cTribePlannerContext_s00ce_2330* pContext, uint32_t uArg2, ui
                 if ((unsigned char)t1017 == (unsigned char)0 || (t1020 = t1005, t1021 = (int)FUN_00c8e850((Tribe *)t1020), (unsigned char)t1021 == (unsigned char)0)) {
                     if ((unsigned char)((int)FUN_00c8e870((Tribe *)t1008)) == (unsigned char)0) {
                         return (float)((float)0);
-||||||| 79a3377179
-    SP::cTribe* pTribe = pContext->mpTribe;
-    if (pContext->mpTarget != 0) {
-        void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
-        if (pTarget != 0) {
-            if (((SP::EngSub34*)&((cPlannerTargetView*)pTarget)->mValue)->GetTotalAmount() > 0.0f) {
-                if ((FUN_00c8e850((Tribe*)pTarget) && FUN_00c8e850((Tribe*)pTribe))
-                    || (FUN_00c8e870((Tribe*)pTarget) && FUN_00c8e870((Tribe*)pTribe))) {
-                    uint32_t uStep = FindFirstEligiblePlanStep(pContext, 10, 0);
-                    if (uStep != 0xffffffffu) {
-                        if (pStimuli != 0)
-                            ((behavior_stimuli*)pStimuli)->GetAny();
-                        pStimuli->mStimuli[0].mpPointers[4] = (void*)uStep;
-                        pStimuli->mStimuli[0].mpPointers[3] = (void*)10;
-                        *pOut = 1;
-                        return 1.0f;
-=======
-    SP::cTribe* pTribe = pContext->mpTribe;
-    if (pContext->mpTarget != 0) {
-        void* pTarget = pContext->mpTarget->AsInterface(0x4f396a66);
-        if (pTarget != 0) {
-            if (((SP::EngSub34*)&((cPlannerTargetView*)pTarget)->mValue)->GetTotalAmount() > 0.0f) {
-                if ((FUN_00c8e850((Tribe*)pTarget) && FUN_00c8e850((Tribe*)pTribe))
-                    || (FUN_00c8e870((Tribe*)pTarget) && FUN_00c8e870((Tribe*)pTribe))) {
-                    uint32_t uStep = FindFirstEligiblePlanStep(pContext, 10, 0);
-                    if (uStep != 0xffffffffu) {
-                        if (pStimuli != 0)
-                            ((behavior_stimuli*)pStimuli)->GetAny();
-                        ((behavior_stimulus*)pStimuli)->mpPointers[4] = (void*)uStep;
-                        ((behavior_stimulus*)pStimuli)->mpPointers[3] = (void*)10;
-                        *pOut = 1;
-                        return 1.0f;
->>>>>>> origin/main
                     }
                     if ((unsigned char)((int)FUN_00c8e870((Tribe *)t1005)) == (unsigned char)0) {
                         return (float)((float)0);

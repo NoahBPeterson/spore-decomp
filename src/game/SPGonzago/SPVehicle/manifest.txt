@@ -155,12 +155,8 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?DisbandUnit@cVehicle_s00caa610@@QAEX_N@Z  00caa610  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?CheckAndReplaceData@cVehicle@@QAE_NXZ  00cacc60  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  _TurnTowards  00cadf50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-<<<<<<< HEAD
 ../src/game/SPGonzago/SPVehicle.cpp  ?GetGroundRadius@@YIMPAXHM@Z  00c9ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?DoInsertValue@E18Vector_s00ca9b70@@QAEXPAUE18@@PBU2@@Z  00ca9b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca75e0@@YAXPAVcListArchive@@PAUUIntDeque@@@Z  00ca75e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00caa1c0@@YIXPAD@Z  00caa1c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-||||||| 79a3377179
-=======
 ../src/game/SPGonzago/SPVehicle.cpp  ?NotifyInvalidArea@cVehicle@SP@@SAXUcSPVector3@@M@Z  00cac360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
->>>>>>> origin/main

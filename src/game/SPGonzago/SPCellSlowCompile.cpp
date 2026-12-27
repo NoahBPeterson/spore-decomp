@@ -845,13 +845,13 @@ void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 }
 }  // namespace SP
 
-struct MgrCard { void Add(void** out, int p); };   // 0x00e30d20, defined in SPGonzago/_at_00e30000.cpp
+struct MgrCard { void Add(int pItem); };   // 0x00e30d20, defined in SPGonzago/_at_00e30000.cpp
 // @ 0x00e82dc0
 namespace SP {
 void __cdecl FUN_00e82dc0(uint32_t value)
 {
     int t1005;
-    (((MgrCard*)(((int)SP::VignetteManager())))->*reinterpret_cast<void (MgrCard::*)(unsigned int)>(&MgrCard::Add))(value);
+    ((MgrCard*)SP::VignetteManager())->Add(value);
 }
 }  // namespace SP
 
