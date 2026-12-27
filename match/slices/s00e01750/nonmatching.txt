@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (complete behaviorally-equivalent source, not byte-exact)
-00e01db0  550  complete modal-window-end handler: full state machine over the 0x5107b17/0x5107b19/0x5107b1a/0xfffffff1 message ids and states 0..10, with the transition and callout helpers; size 481 vs 643; equiv: WEAK (399 valid inputs, 24.0% coverage).

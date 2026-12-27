@@ -14,6 +14,7 @@
 #include "SP/Accessor.h"
 #include "SP/cIConfigManager.h"
 #include "EA/COM/IRefCount.h"
+#include "EA/UTFWin/IWindow.h"
 #include "EA/Messaging/HandlerHelpers.h"
 struct VObj;
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
@@ -90,6 +91,11 @@ struct CItem {  // defined in SPEditors/SPUIFeedListItem.cpp
 };
 struct FeedItem {  // defined in SPEditors/MoreSmallFunctions.cpp
     void FUN_00667690(bool);  // 0x00667690
+
+    char pad00[0xa0];
+    EA::UTFWin::IWindow* mpIconWindow;      // +0xa0
+    char padA4[0x17c - 0xa4];
+    u32 mnIconWindowId;                     // +0x17c
 };
 struct BadgeMgrS_s0057_5ea0 {  // defined in SPEditors/SmallFunctions.cpp
     void* FUN_00575ea0();  // 0x00575ea0
@@ -119,7 +125,6 @@ extern "C" void* __cdecl GetSystemAT() throw(...);                          // 0
 namespace SP { void* __cdecl MissionUI(); }                          // 0x00b3d3f0 returns pointer in eax
 void  __cdecl FUN_0067aaf0();                          // 0x0067aaf0 cGameView::AddLayer
 void __fastcall FUN_010634b0(void* self, void* edx, void* w, int key, int unused); // 0x010634b0
-void __fastcall FUN_010635d0(void* self);              // 0x010635d0
 void __fastcall FUN_01063740(void* self, void* edx, int id); // 0x01063740
 void __fastcall FUN_01063a10(void* self, void* edx, void* arg1);
 extern char g_01400244[];  // 0x01400244
@@ -131,7 +136,7 @@ struct BadgeResKey { u32 instanceID; u32 typeID; u32 groupID; };
 extern "C" char g_149c04c[];  // 0x0149c04c
 extern "C" char g_149c054[];  // 0x0149c054
 extern "C" char g_149c070[];  // 0x0149c070
-extern "C" char g_149c008[];  // 0x0149c008
+extern "C" const u32 g_149c008[10];  // 0x0149c008, the badges whose progress the feed shows
 extern "C" u8* g_1440aec;     // 0x01440aec
 extern "C" char g_15b8f88[];  // 0x015b8f88
 void  __cdecl FUN_00e0a390(void* self);                                   // 0x00e0a390
@@ -144,7 +149,6 @@ namespace EA { namespace ResourceMan { class Key; } }
 bool __fastcall FUN_00e0a780(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, u32 count);   // 0x00e0a780
 
 // stand-ins for the two eastl::string16 shapes used by the moved functions
-struct BadgeStr16_s010635d0 { wchar_t* begin; wchar_t* end; wchar_t* cap; };
 struct BadgeStr16A_s01063740 { wchar_t* begin; wchar_t* end; wchar_t* cap; void* alloc; };
 
 // callees this slice defines outside this object (rewrite.py held_callee_protos)
@@ -185,13 +189,54 @@ void FUN_01062f30()
     }
 }
 
+struct EventMap {  // defined in SPGonzago/SPBadgeManager.cpp
+    void FormatScore(unsigned int, void*);  // 0x00fe6800
+};
+
+struct MissionUIView {                      // what SP::MissionUI() returns
+    char pad00[0x5c];
+    MgrCard* mpHighlights;                  // +0x5c
+};
+
+// eastl::list<u32> of badge ids
+struct BadgeIdNode {
+    BadgeIdNode* mpNext;
+    BadgeIdNode* mpPrev;
+    u32 mBadgeId;
+};
+struct BadgeIdIterator {
+    BadgeIdNode* mpNode;
+
+    BadgeIdIterator(BadgeIdNode* node) : mpNode(node) {}
+    u32& operator*() const { return mpNode->mBadgeId; }
+    BadgeIdIterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+    bool operator!=(const BadgeIdIterator& other) const { return mpNode != other.mpNode; }
+};
+struct BadgeIdList {
+    BadgeIdNode* mpNext;                    // the anchor node
+    BadgeIdNode* mpPrev;
+    void* mAllocator;
+
+    BadgeIdNode* begin() { return mpNext; }
+    BadgeIdNode* end() { return (BadgeIdNode*)this; }
+};
+static inline BadgeIdIterator FindBadge(BadgeIdIterator first, BadgeIdIterator last, const u32& badgeId)
+{
+    while (first != last && !(*first == badgeId))
+        ++first;
+    return first;
+}
+
 // View of the badge card (vtable 0x0149c070); no header describes this class.
 struct cUIBadgeCard_s01062f80 {
     void* mpVtbl0;                          // +0x00
     char pad04[4];
     void* mpVtbl8;                          // +0x08
     void* mpVtblC;                          // +0x0c
-    char pad10[0x40 - 0x10];
+    char pad10[4];
+    u32 mnPanelId;                          // +0x14
+    char pad18[0x34 - 0x18];
+    BadgeIdList mNewBadges;                 // +0x34
     u8 mbActive;                            // +0x40
     char pad41[3];
     char mGrid44[0x70];                     // +0x44
@@ -209,6 +254,7 @@ struct cUIBadgeCard_s01062f80 {
 
     void FUN_01062f80();
     void FUN_010632b0();
+    void UpdateProgressFeed();
 };
 
 // @ 0x01062f80
@@ -572,55 +618,40 @@ void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int un
     return;
 }
 
+// Shows the progress of the listed badges in the feed; of the ones not earned yet only the first is enabled.
 // @ 0x010635d0
-void __fastcall FUN_010635d0(void* self)
+void cUIBadgeCard_s01062f80::UpdateProgressFeed()
 {
-  char* p = (char*)self;
-  void* tribe = SpaceGameGet()->GetPlayerTribe();
-  u8 flag = 1;
-  for (int off = 0; off < 0x28; off += 4) {
-    void* item = (void*)((FeedList*)*(void**)(p + 0x1a4))->FUN_00662960(
-        *(void**)(g_149c008 + off));
-    if (!item) continue;
-    int cnt = 0;
-    void* vec = 0;
-    ((CFeed*)item)->Reserve((int)&cnt, (int)&vec);
-    if (cnt != 1) continue;
-    int key = *(int*)vec;
-
-    void* sent = p + 0x34;
-    void* node = *(void**)(p + 0x34);
-    while (node != sent) {
-      if (*(int*)((char*)node + 8) == key) break;
-      node = *(void**)node;
+    SP::cSPBadgeManager* badges = (SP::cSPBadgeManager*)SpaceGameGet()->GetPlayerTribe();
+    bool firstUnearned = true;
+    for (u32 i = 0; i < 10; ++i) {
+        u32 listedBadge = g_149c008[i];
+        FeedItem* item = (FeedItem*)((FeedList*)mpFeed)->FUN_00662960((void*)listedBadge);
+        if (item) {
+            int count = 0;
+            u32* badgeIds;
+            ((CFeed*)item)->Reserve((int)&count, (int)&badgeIds);
+            if (count == 1) {
+                u32 badgeId = badgeIds[0];
+                if (FindBadge(mNewBadges.begin(), mNewBadges.end(), badgeId) != mNewBadges.end()) {
+                    item->mpIconWindow->SetId(item->mnIconWindowId);
+                    EA::UTFWin::IWindow* iconWindow = item->mpIconWindow;
+                    MissionUIView* const missionUI = (MissionUIView*)SP::MissionUI();
+                    MgrCard* highlights = missionUI->mpHighlights;
+                    highlights->AddOrUpdate(iconWindow->GetId(), (void*)mnPanelId, 0x2c765c39, 0, 0);
+                }
+                BadgeStr16 text;
+                ((EventMap*)badges)->FormatScore(badgeId, &text);
+                ((CItem*)item)->Refresh((unsigned short*)text.mpBegin);
+                bool earned = badges->FUN_00fe4180(badgeId);
+                if (!earned && firstUnearned) {
+                    earned = firstUnearned;
+                    firstUnearned = false;
+                }
+                item->FUN_00667690(!earned);
+            }
+        }
     }
-    if (node != sent) {
-      void* a = *(void**)((char*)item + 0xa0);
-      (*(void (__thiscall**)(void*, u32))((char*)*(void**)a + 0x50))(
-          a, *(u32*)((char*)item + 0x17c));
-      void* a2 = *(void**)((char*)item + 0xa0);
-      void* mgr = SP::MissionUI();
-      int extra = *(int*)(p + 0x14);
-      void* m = *(void**)((char*)mgr + 0x5c);
-      void* r = (*(void* (__thiscall**)(void*))((char*)*(void**)a2 + 0x1c))(a2);
-      ((MgrCard*)m)->AddOrUpdate((int)r, (void*)extra, 0x2c765c39, 0, 0);
-    }
-
-    BadgeStr16_s010635d0 s;
-    s.begin = s.end = gEmptyString16;
-    s.cap = gEmptyString16 + 1;
-    ((void (__thiscall*)(void*, int, void*))FUN_00fe6800)(tribe, key, &s);
-    ((CItem*)item)->Refresh((unsigned short*)s.begin);
-    bool inserted = ((SP::cSPBadgeManager*)tribe)->FUN_00fe4180(key);
-    bool val = false;
-    if (!inserted) {
-      val = !flag;
-      flag = 0;
-    }
-    ((FeedItem*)item)->FUN_00667690(val);
-    int d = ((int)s.cap - (int)s.begin) & ~1;
-    if (d > 2 && s.begin) operator delete[](s.begin);
-  }
 }
 
 // @ 0x01063740
@@ -1095,7 +1126,7 @@ void __fastcall FUN_01064560(void* self, void* /*edx*/, void* arg1)
   ((cUIMissionCardPanel_s00e1_d020*)p)->SetTitle((int)txt);
 
   *(u8*)(p + 0x40) = 1;
-  ((void(__thiscall*)(void*))FUN_010635d0)(p);
+  ((cUIBadgeCard_s01062f80*)p)->UpdateProgressFeed();
   ((void(__thiscall*)(void*))FUN_01064080)(p);
   ((FeedList*)*(void**)(p + 0x1a4))->FUN_00662c10(*(void**)(p + 0x1a8));
   ((void(__thiscall*)(void*))FUN_01063f70)(p);

@@ -139,7 +139,7 @@ namespace SP { class cIObjectDatabaseIStream; }
 class SimUniverse { public: void AdjustAwareness(unsigned int, eAwarenessAdjustment); };  // 0x01014a80
 class cSPSpaceGfx { public:
     void FUN_01036590(void*);                          // 0x01036590
-    void UpdateSpaceColor(float x, float y, float z);  // 0x01036940
+    void UpdateSpaceColor(cSPVector3 position);        // 0x01036940
 };
 class cPropView { public:
     void Fill_01046f30(SP::cIObjectDatabaseIStream*);  // 0x01046f30
@@ -6655,8 +6655,7 @@ void cAppModeSpace_s00fd_eac0::EnterPlanetTransition()
             ((cSolarSystem_s00c8_6aa0*)solar)->ActivateGraphics(1);
 
         renderMgr->FUN_01036590(planet);
-        typedef void (::cSPSpaceGfx::*UpdateSpaceColorFn)(cSPVector3);   // it takes the color as three floats
-        (((::cSPSpaceGfx*)SP::SpaceGfx())->*(UpdateSpaceColorFn)&::cSPSpaceGfx::UpdateSpaceColor)(*(const cSPVector3*)record->GetOwnerCiv()->GetCities());
+        ((::cSPSpaceGfx*)SP::SpaceGfx())->UpdateSpaceColor(*(const cSPVector3*)record->GetOwnerCiv()->GetCities());
         SP::UpdatePlanetLighting(planet);
 
         mField194 = 0xa;

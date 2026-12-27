@@ -94,6 +94,7 @@ namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace SP { void* TribeRelationshipManager(); }  // 0x00b3d4d0
 namespace SP { class cSPEditorSpeciesManager; }
 namespace SP { SP::cSPEditorSpeciesManager* GetSpeciesManagerInstance(); }  // 0x00401090
+#include "SP/SpeciesManagerTypes.h"
 struct IRefCount_s00bc_a040;
 struct VarSource;
 struct cAgentOrder;
@@ -181,6 +182,8 @@ struct cSPCreatureBase_s00c1_d640 {  // defined in SPGonzago/SPCreatureBase.cpp
 };
 struct cSPCreatureBase_s00c2_2010 {  // defined in SPGonzago/SPCreatureBase.cpp
     void FUN_00c22240();  // 0x00c22240
+    void FUN_00c21090();  // 0x00c21090
+    bool PostDataLoad(unsigned int);  // 0x00c22470
 };
 struct cGameBundle {  // defined in SPGonzago/_at_00c30000.cpp
     unsigned int ComputeState();  // 0x00c35b60
@@ -1175,7 +1178,6 @@ public:
     void Destroy();
     void UpdateFrame(void* pTransform, int32_t nMode, int32_t nFlags, void* pContext);
     void* GiveOrder(void* pOrderInfo, void* pTarget, void* pParams);
-    int32_t SelectSpeciesProfile(void* pSpeciesKey);
     void SetCreatureName(const char* pName);
     int32_t GetToolEffect(int32_t nTool);
     void ApplyOrder(int32_t nTool, void* pOrder);
@@ -4536,28 +4538,47 @@ void* cCreatureCitizen::GiveOrder(void* pOrderInfo, void* pTarget, void* pParams
     return (void*)t1022;
 }
 
+struct CreatureBodyParts {
+    struct Part { char mData[0x24]; };
+    char mPad000[0xe40];
+    eastl::vector<Part> mParts;                              // +0xe40
+};
+template <int N> struct CitizenSlots : CitizenSlots<N - 1> { virtual void Slot(CitizenSlots<N>*); };
+template <> struct CitizenSlots<0> {};
+struct CitizenLocomotionReset : CitizenSlots<21> { virtual void RevertToDefaultLocomotion(); };   // +0x54
+struct CitizenReset : CitizenSlots<51> { virtual void ResetCreature(bool bFull); };               // +0xcc
+struct CCreature;
+void __fastcall FUN_00c13eb0(CCreature*, void*);   // 0x00c13eb0
+
 // @ 0x00c276d0
-int32_t cCreatureCitizen::SelectSpeciesProfile(void* pSpeciesKey)
+bool SP::cSPCreatureCitizen::PostDataLoad(unsigned int nID)
 {
-    void* pKey = mSpeciesKey;
-    int32_t nManager = ((int32_t (*)(void* pKey))&SP::GetSpeciesManagerInstance)(pKey);
-    if (nManager < 0)
-        return 0;
-
-    void* pProfile = ((cSpeciesManager*)nManager)->GetProfile(*(ResourceKey*)pKey);
-    if (OnProfileSelected(pSpeciesKey) == 0)
-        return 0;
-
-    if (mpProfile != nullptr && mpOwnerTribe != nullptr) {
-        if (pProfile != mpProfile)
-            return 0;
-        int32_t nCount = (int32_t)(((uint8_t*)mpListEnd - (uint8_t*)mpListBegin) / 0x48);
-        if ((float)nCount >= mfToolDurability)
-            return 1;
+    const void* pOldProfile = ((cSPEditorSpeciesManager_s004d_f2d0*)GetSpeciesManagerInstance())->GetProfile(mSpeciesKey);
+    bool bLoaded = ((cSPCreatureBase_s00c2_2010*)this)->PostDataLoad(nID);
+    if (bLoaded) {
+        if (mProfile != 0) {
+            bool bPickEffect;
+            if (mpOwnerTribe != 0) {
+                if (pOldProfile == mProfile
+                    && (mProfile->num_graspers == (float)((CreatureBodyParts*)this)->mParts.size()
+                        || mProfile->num_mouths == (float)((CreatureBodyParts*)this)->mParts.size())) {
+                    ((void (__fastcall*)(CCreature*))&::FUN_00c13eb0)((CCreature*)this);
+                    bPickEffect = false;
+                } else {
+                    ((cSPCreatureBase_s00c2_2010*)this)->FUN_00c21090();
+                    bPickEffect = true;
+                }
+            } else {
+                bPickEffect = pOldProfile != mProfile;
+            }
+            if (bPickEffect)
+                FUN_00c24110((CitizenCall*)this);
+        }
+        ((CitizenReset*)this)->ResetCreature(true);
+        ((CitizenLocomotionReset*)this)->RevertToDefaultLocomotion();
+        ((cCreatureCitizen*)this)->UpdateSelectionFlags();
     }
-
-    mpProfile = pProfile;
-    return 1;
+    return bLoaded;
 }
 
 // @ 0x00c277f0

@@ -275,9 +275,11 @@ class cSporeLaunchCtx {
 public:
     void Init(void* param);                             // va 00e01570
 };
-struct cActiveView {
-    uint8_t pad00[0x289];
-    uint8_t mActive;                                    // +0x289
+struct cActiveViewBase { void* mpVtbl; };
+struct cActiveViewWindow { void* mpVtbl; };             // the window interface IWindowMgr hands out
+struct cActiveView : cActiveViewBase, cActiveViewWindow {
+    uint8_t pad08[0x28d - 8];
+    uint8_t mActive;                                    // +0x28d
 };
 struct NetworkActivityProc {
     void*   mVtbl00;                                    // +0x00
@@ -392,13 +394,14 @@ static void MakeTooltip(cVtblObj* win, uint32_t textId) {
     win->v104(tip);
     if (tip) tip->v004();
 }
-static void PauseGateOnce() {
+static __forceinline void PauseGateOnce() {
     if (!gGlobalOptionsPaused) {
-        ((SP::cGameTimeManager*)SP::GameTimeManager())->IncPauseGate(0x4bf38a7);
+        SP::cGameTimeManager* time = (SP::cGameTimeManager*)SP::GameTimeManager();
+        time->IncPauseGate(0x4bf38a7);
     }
     gGlobalOptionsPaused = true;
 }
-static void SpaceUniverseTransition() {
+static __forceinline void SpaceUniverseTransition() {
     if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
         GetUniverseContext() == 0) {
         ((cAppModeSpace_s00fd_dba0*)AppModeSpace())->TransitionFromPlanetToSolar(false);
@@ -547,6 +550,7 @@ extern "C" char g_13f01bc[];
 extern "C" char g_147f264[];
 extern "C" char g_147f27c[];
 extern "C" char g_147f288[];
+extern "C" char g_15a4830[];   // 0x015a4830
 extern "C" char g_15a4854[];
 extern "C" char g_15a4860[];
 
@@ -1576,77 +1580,77 @@ EA::UTFWin::IWindow* GlobalOpts2::FindWin(uint32_t id)
 // @ 0x00e01db0
 void cSPUIGlobalUIRootWinProc::OnModalWindowEnd(uint32_t /*wparam*/, uint32_t msg)
 {
-    enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    enum Action { kReturn, kToState9, kToState10, kTransitionOnly, kEnterFromSelect, kEnterFromResume, kCallout };
-    int st = mState;
-    Action action = kReturn;
-    bool handled = false;
-    if (st == 1 || st == 2) {
-        if (msg == 0x5107b17u) {
-            handled = true;
-        } else if (msg == 0x5107b1au) {
-            action = (st == 1) ? kToState9 : kToState10;
-            handled = true;
+    switch (mState) {
+    case 1:
+        switch (msg) {
+        case 0x5107b17:
+            return;
+        case 0x5107b1a:
+            mState = 9;
+            ((UIThing*)this)->ShowTransition();
+            return;
         }
+        break;
+    case 2:
+        switch (msg) {
+        case 0x5107b17:
+            return;
+        case 0x5107b1a:
+            mState = 10;
+            ((UIThing*)this)->ShowTransition();
+            return;
+        }
+        break;
     }
-    if (!handled) {
-        if (msg == 0x5107b19u) {
-            mState = 0;
-        } else if (msg == 0xfffffff1u) {
-            if (st == 5) {
-                action = kToState9;
-            } else if (st == 6) {
-                mState = 10;
-                ((UIThing*)this)->ShowTransition();
-            }
-        } else if (msg == 0x5107b1au) {
-            if (st == 10 || st == 9) {
-                action = kTransitionOnly;
-            } else if (st == 3 || st == 7) {
+    if (msg == 0x5107b19) {
+        mState = 0;
+    } else if (msg == 0xfffffff1) {
+        if (mState == 5) {
+            mState = 9;
+            ((UIThing*)this)->ShowTransition();
+        } else if (mState == 6) {
+            mState = 10;
+            ((UIThing*)this)->ShowTransition();
+        }
+    } else if (msg == 0x5107b1a) {
+        if (mState == 10 || mState == 9) {
+            ((UIThing*)this)->ShowTransition();
+        } else {
+            if (mState == 3 || mState == 7)
                 mState = 5;
-                action = kEnterFromSelect;
-            } else if (st == 4 || st == 8) {
+            else if (mState == 4 || mState == 8)
                 mState = 6;
-                action = kEnterFromSelect;
-            }
-        } else if (msg == 0x5107b17u) {
-            if (st == 7) action = kToState9;
-            else if (st == 8) action = kToState10;
-            else if (st == 4 || st == 3) action = kCallout;
-            else if (st == 10 || st == 9) action = kEnterFromResume;
+            else
+                return;
+            static_cast<cActiveView*>((cActiveViewWindow*)((cVtblObj*)SP::WindowManager())->v004())->mActive = 1;
+            SpaceUniverseTransition();
+            mField58 = ((cCurMgr*)SP::CursorManager())->GetSystem();
+            PauseGateOnce();
+            ((EA::Stopwatch*)&mTimer)->Restart();
+            SP::CursorManager()->FindGlobal(0x1003);
+            ((GlobalUI*)mUI)->SetVisibility(0);
         }
-    }
-
-    if (action == kToState10) {
-        mState = 10;
-        ((UIThing*)this)->ShowTransition();
-    } else if (action == kToState9) {
-        mState = 9;
-        ((UIThing*)this)->ShowTransition();
-    } else if (action == kTransitionOnly) {
-        ((UIThing*)this)->ShowTransition();
-    } else if (action == kEnterFromSelect) {
-        cActiveView* v = (cActiveView*)((cVtblObj*)SP::WindowManager())->v004();
-        v->mActive = 1;
-        SpaceUniverseTransition();
-        mField58 = ((cCurMgr*)SP::CursorManager())->GetSystem();
-        PauseGateOnce();
-        ((EA::Stopwatch*)&mTimer)->Restart();
-        ((cSPUICursorManager*)SP::CursorManager())->FindGlobal(0x1003);
-        ((GlobalUI*)mUI)->SetVisibility(0);
-    } else if (action == kEnterFromResume) {
-        SpaceUniverseTransition();
-        if (mState == 9) mState = 5;
-        else if (mState == 10) mState = 6;
-        PauseGateOnce();
-        mField58 = ((cCurMgr*)SP::CursorManager())->GetSystem();
-        ((EA::Stopwatch*)&mTimer)->Restart();
-        ((cSPUICursorManager*)SP::CursorManager())->FindGlobal(0x1003);
-        ((GlobalUI*)mUI)->SetVisibility(0);
-    } else if (action == kCallout) {
-        FUN_00809db0((void*)0x15a4878, (void*)0x15a4830);
-        if (mState == 4) mState = 8;
-        else if (mState == 3) mState = 7;
+    } else if (msg == 0x5107b17) {
+        if (mState == 7) {
+            mState = 9;
+            ((UIThing*)this)->ShowTransition();
+        } else if (mState == 8) {
+            mState = 10;
+            ((UIThing*)this)->ShowTransition();
+        } else if (mState == 4 || mState == 3) {
+            FUN_00809db0(&g_15a4878, g_15a4830);
+            if (mState == 4) mState = 8;
+            if (mState == 3) mState = 7;
+        } else if (mState == 10 || mState == 9) {
+            SpaceUniverseTransition();
+            if (mState == 9) mState = 5;
+            else if (mState == 10) mState = 6;
+            PauseGateOnce();
+            mField58 = ((cCurMgr*)SP::CursorManager())->GetSystem();
+            ((EA::Stopwatch*)&mTimer)->Restart();
+            SP::CursorManager()->FindGlobal(0x1003);
+            ((GlobalUI*)mUI)->SetVisibility(0);
+        }
     }
 }
 

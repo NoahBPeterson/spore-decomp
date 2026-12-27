@@ -2995,8 +2995,8 @@ void cCamView::FUN_00d27810(bool smooth)
     const float maxTurn = mF1c * gCameraTurnRate;
     Vector3 up;
     RotateAroundAxis(&up, &mF94, &mC70, mF34);
-    const bool isCreatureMode = SP::GetCurrentGameMode() == SP::kCreatureMode;
-    const Vector3& eye = (mB164 && isCreatureMode) ? mF168 : mF13c;
+    const bool isSpaceMode = SP::GetCurrentGameMode() == SP::kSpaceMode;
+    const Vector3& eye = (mB164 && isSpaceMode) ? mF168 : mF13c;
     const Vec_s00d27810 difference = Subtract_s00d27810(mF114, eye);
     const Vector3& toTarget = (const Vector3&)difference;
     const float scale = 1.0f / sqrtf(toTarget.z * toTarget.z + toTarget.y * toTarget.y + toTarget.x * toTarget.x + 1e-8f);

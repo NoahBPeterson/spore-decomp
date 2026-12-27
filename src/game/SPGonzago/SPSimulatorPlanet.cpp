@@ -429,7 +429,7 @@ typedef unsigned short u16;
 typedef unsigned int   u32;
 typedef float          f32;
 struct Vec3 { f32 x, y, z; };
-struct cPlanetModel;
+struct cPlanetModel_s00b8_32d0;
 struct cGameNounManager;
 struct cTerraformingManager;
 struct cTriggerMgr;
@@ -443,7 +443,7 @@ struct cCivilization;
 struct cPlanetRecordObj;
 struct cCityData_s00ff_9100;
 struct cCitySummary_s00ff_9100;
-static inline cPlanetModel*          FUN_00b3d350() { return (cPlanetModel*)SP::PlanetModel(); }   // 0x00b3d350 SP::PlanetModel
+static inline cPlanetModel_s00b8_32d0* FUN_00b3d350() { return (cPlanetModel_s00b8_32d0*)SP::PlanetModel(); }   // 0x00b3d350 SP::PlanetModel
 static inline cGameNounManager*      FUN_00b3d300() { return (cGameNounManager*)SP::NounManager(); }   // 0x00b3d300 SP::NounManager
 static inline cTerraformingManager*  FUN_00b3d430() { return (cTerraformingManager*)SP::TerraformingManager(); }   // 0x00b3d430 SP::TerraformingManager
 static inline cTriggerMgr* FUN_00b3d4d0() { return (cTriggerMgr*)SP::TribeRelationshipManager(); }
@@ -583,11 +583,11 @@ class cZooMarkerMgr { public:
 };
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float*); };  // defined in SPGonzago/SPPlanetModel.cpp
 struct cPlanetModel_s00b8_4270__g8 { void FindSurfacePosition(RwVector3*); };  // defined in SPGonzago/SPPlanetModel.cpp
-struct cPlanetModel {
+struct cPlanetModel_s00b8_32d0 {
+    bool FUN_00b83870(const cSPVector3& position);  // 0x00b83870
     void  GetRandomSurfacePoint(Vec3* out) { ((cPlanetModel_s00b8_4270__g8*)this)->FindSurfacePosition((RwVector3*)out); }  // 0x00b84730
     void* FUN_00b81720(void*);            // 0x00b81720
     bool  FUN_00b7e3e0(Vec3* v) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)v); }  // 0x00b7e3e0
-    bool  FUN_00b83870(Vec3*);            // 0x00b83870
 };
 struct cNounObj_s00ff_9100 {
     virtual void v00();
@@ -2507,7 +2507,7 @@ extern "C" bool __fastcall FUN_00ff5c50(char* self, int edx_unused, int a4)
 // @ 0x00ff5d20
 cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactParams* pm)
 {
-    cPlanetModel* mdl = FUN_00b3d350();
+    cPlanetModel_s00b8_32d0* mdl = FUN_00b3d350();
     RefObj* noun = (RefObj*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2dd8c42);
     cSPPlanetaryArtifact* art = noun != 0 ? (cSPPlanetaryArtifact*)noun->v0c((void*)0x2dd8c33) : 0;
     if (art != 0) {
@@ -2524,7 +2524,7 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
             for (int i = 0; i < 100; i++) {
                 cSPVector3 point;
                 position = *(const cSPVector3*)mdl->FUN_00b81720(&point);
-                if (!mdl->FUN_00b7e3e0((Vec3*)&position) && !mdl->FUN_00b83870((Vec3*)&position))
+                if (!mdl->FUN_00b7e3e0((Vec3*)&position) && !mdl->FUN_00b83870(position))
                     break;
             }
         } else {
@@ -2700,7 +2700,7 @@ void cSPSimPlanetHighLOD_s00ff_5d20::AbortUFOCelebration()
 // @ 0x00ff6380
 void __cdecl FUN_00ff6380()
 {
-    cPlanetModel*  pm  = FUN_00b3d350();
+    cPlanetModel_s00b8_32d0* pm = FUN_00b3d350();
     cZooMarkerMgr* mgr = (cZooMarkerMgr*)FUN_010212a0();
     for (ResourceKey* it = mgr->mBegin; it != mgr->mEnd; ++it) {
         Vec3 pt;

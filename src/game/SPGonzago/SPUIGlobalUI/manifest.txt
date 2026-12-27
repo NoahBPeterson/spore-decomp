@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?Pause@CivPauseUI@@QAEXXZ  00e033d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  _ShowContextSensitiveSporeGuide  00e02200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUI.cpp  ?FUN_00e02580@UIThing@@QAEX_N@Z  00e02580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUI.cpp  ?OnModalWindowEnd@cSPUIGlobalUIRootWinProc@@QAEXII@Z  00e01db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

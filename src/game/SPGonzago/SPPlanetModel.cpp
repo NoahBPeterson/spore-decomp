@@ -18,6 +18,12 @@ extern float g_013eb1bc;        // 0x013eb1bc  0.0f
 #include "assign_vector_range.h"
 #include <string.h>
 #include "game/types.h"
+#include "SP/Accessor.h"
+#include "SP/cIPropertyManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include "EA/ResourceMan/Key.h"
+#include "cSPTransform.h"
 #include "SP/cITerrainSphere.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cStaticBuffer.h"
@@ -1544,6 +1550,48 @@ struct cITerrainSphere {
     virtual void s1();
     virtual void s2();
     virtual cTerrainMapSet_s00b8_32d0* s3();               // +0xC
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual int GetModelsInfo(const EA::ResourceMan::Key**, const cSPTransform**);  // +0xb4 in retail
 };
 struct cPlanetModel_s00b8_32d0 {
     char pad0[0x20];
@@ -1558,7 +1606,7 @@ struct cPlanetModel_s00b8_32d0 {
 
     bool FUN_00b832d0(const float* dir, float step);  // 0x00b832d0 (cPlanetModel::FUN_00b832d0)
     float FUN_00b83620(int a, float b);  // 0x00b83620 (cPlanetModel::FUN_00b83620)
-    uint FUN_00b83870(int arg);  // 0x00b83870 (cPlanetModel::FUN_00b83870)
+    bool FUN_00b83870(const cSPVector3& position);  // 0x00b83870 (cPlanetModel::FUN_00b83870)
     void FUN_00b83c40(const float* dir, float radius, uint flags, char (*cb)(float*));
     void MakeRandomWorldPosition(Vec3POD* out, int a, float b, float c);  // 0x00b81780 (cPlanetModel::MakeRandomWorldPosition)
     void FUN_00b81630(Vec3POD* out, const Vec3POD* in);  // 0x00b81630 ProjectToWaterSurface
@@ -1568,7 +1616,6 @@ struct cSPQuaternion;
 namespace SP { cSPQuaternion QuaternionFromDirections(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&); }   // 0x698180
 static __forceinline void QuaternionFromDirections(float* out, const float* a, const float* b) { ((void (*)(float*, const float*, const float*))SP::QuaternionFromDirections)(out, a, b); }
 void FUN_00ac1510(unsigned x, unsigned y, unsigned z, float* out);         // 0x00ac1510, cdecl
-void* PropertyManager();                        // 0x67de30, cdecl
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { EA::Messaging::Server* MessageServer(); }   // 0x0067dcc0
 extern const Vec3POD kQuatRef;                  // 0x01688278
@@ -3361,52 +3408,54 @@ float FUN_00b836b0(uint param_1, uint param_2)
            (10.0f - fVar5b);
 }
 
-// @ 0x00b83870
-uint cPlanetModel_s00b8_32d0::FUN_00b83870(int arg)
+
+struct ModelPropertyList {
+    SP::cPropertyList* ptr;
+    ModelPropertyList() : ptr(0) {}
+    ~ModelPropertyList() { if (ptr) ptr->Release(); }
+};
+
+static __forceinline bool GetModelRadius(const SP::cPropertyList* list, unsigned id, float& radius)
 {
-    void* pm = PropertyManager();
-    int listA = 0, listB = 0;
-    // mpISphere slot +0xb4: return two parallel arrays (A stride 0xc, B stride 0x38) + count.
-    uint count = ((uint (__thiscall*)(void*, int*, int*))(*(void***)mpISphere)[0xb4 / 4])(mpISphere, &listA, &listB);
-    float* ref = (float*)((char*)this + 0x28);
-    for (uint i = 0; i < count; ++i) {
-        int item = listA + (int)i * 0xc;
-        void* prop = 0;
-        ((char (__thiscall*)(void*, int, int, void**))(*(void***)pm)[0x2c / 4])(
-            pm, *(int*)(item), *(int*)(item + 8), &prop);
-        if (prop != 0) {
-            float va = 0.0f, vb = 0.0f;
-            char fa = 0, fb = 0;
-            void* p = 0;
-            if (((char (__thiscall*)(void*, int, void**))(*(void***)prop)[0x24 / 4])(prop, 0x254cf89, &p) &&
-                p != 0 && *(short*)((char*)p + 0x12) == 0xd) {
-                if ((*(unsigned char*)((char*)p + 0x10) & 0x30) != 0)
-                    p = *(void**)p;
-                va = *(float*)p;
-                fa = 1;
-            }
-            p = 0;
-            if (((char (__thiscall*)(void*, int, void**))(*(void***)prop)[0x24 / 4])(prop, 0x4ee9f45, &p) &&
-                p != 0 && *(short*)((char*)p + 0x12) == 0xd) {
-                if ((*(unsigned char*)((char*)p + 0x10) & 0x30) != 0)
-                    p = *(void**)p;
-                vb = *(float*)p;
-                fb = 1;
-            }
-            if (fa || fb) {
-                float v = (vb > va) ? vb : va;
-                float* pos = (float*)(listB + (int)i * 0x38);
-                float dx = pos[1] - ref[0];
-                float dy = pos[2] - ref[1];
-                float dz = pos[3] - ref[2];
-                if (v * v >= dx * dx + dz * dz + dy * dy)
-                    return 1;
-            }
-        }
-        if (prop != 0)
-            ((void (__thiscall*)(void*))(*(void***)prop)[4 / 4])(prop);
+    const EA::Variant* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == 0xd) {
+        const float* p = (value->mFlags & 0x30) ? (const float*)value->mPointer.mpData : &value->mFloat;
+        radius = *p;
+        return true;
     }
-    return 0;
+    return false;
+}
+
+static __forceinline const float& LargerRadius(const float& a, const float& b)
+{
+    return a < b ? b : a;
+}
+
+// @ 0x00b83870
+bool cPlanetModel_s00b8_32d0::FUN_00b83870(const cSPVector3& position)
+{
+    SP::cIPropertyManager* pm = SP::PropertyManager();
+    const EA::ResourceMan::Key* keys = 0;
+    const cSPTransform* models = 0;
+    int count = mpISphere->GetModelsInfo(&keys, &models);
+    for (int i = 0; i < count; ++i) {
+        ModelPropertyList props;
+        bool hit = false;
+        if (pm->GetPropertyList(keys[i].mInstance, keys[i].mGroup, &props.ptr)) {
+            float radiusA = 0.0f;
+            bool hasA = GetModelRadius(props.ptr, 0x0254cf89, radiusA);
+            float radiusB = 0.0f;
+            bool hasB = GetModelRadius(props.ptr, 0x04ee9f45, radiusB);
+            if (!hasA && !hasB) continue;
+            float radius = LargerRadius(radiusA, radiusB);
+            cSPVector3 pos = models[i].mTranslation;
+            cSPVector3 delta(pos.x - position.x, pos.y - position.y, pos.z - position.z);
+            if (delta.y * delta.y + delta.z * delta.z + delta.x * delta.x <= radius * radius)
+                hit = true;
+        }
+        if (hit) return true;
+    }
+    return false;
 }
 
 
