@@ -1478,8 +1478,9 @@ struct cSPEditorBlock_s0043_f3a0 {
     float F3a0();                              // 0043F3A0
     float F3f0();                              // 0043F3F0
     float F4d0();                              // 0043F4D0
-    void  F5b0(Vec3* out, float a, float b, float c, int flag);  // 0043F5B0
+    Vec3* F5b0(int a4, float a8, float a12, float a16, int a20);  // 0043F5B0
     void  FFa0(Matrix3_s0043_f3a0 m);                     // 0043FFA0
+    __forceinline int Link3e0() { return *(int*)((char*)this + 992); }
     void  F4020(float v, uint8_t b);           // 00440020
     void  F4090(float v, uint8_t b);           // 00440090
     bool  F49b340();                           // 0049B340
@@ -4894,10 +4895,11 @@ struct cSPEditorBlock_s0044_8fa0 {
     void SetBooleanAttribute(int index, bool value);               // 0x00435a10
     Vector3_s0044_8fa0 GetPosition();                                         // 0x00436210
     void ApplyOrientation(Matrix3_s0044_8fa0 m, bool flag);                   // 0x0044a0e0
+    __forceinline int Sym_s00449420() { return *(int*)((char*)this + 992); }
     __forceinline void UpdateAfterClone() { ViewAs< ::Blk_s0044_9ed0>(this)->A4a070(); }                                       // 0x0044a070
 
     void A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePhysics);
-    void A49420(const Matrix3_s0044_8fa0& m, bool flag);
+    void SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag);
     cSPMatrix3_s0044_8fa0 A494b0(Vector3_s0044_8fa0 dir);
     void FUN_00449ce0();
     void A49d40(cSPBoundingBox_s0044_8fa0* bbox);
@@ -7400,25 +7402,39 @@ float SP::D_0043f4d0::GetPartScaleFactor()
 
 // @ 0x0043f5b0
 namespace SP {
-void cSPEditorBlock_s0043_f3a0::F5b0(Vec3* out, float a, float b, float c, int flag)
+Vec3* cSPEditorBlock_s0043_f3a0::F5b0(int a4, float a8, float a12, float a16, int a20)
 {
-    BoundsBox base = F3eef0();
-    if (flag > 0) {
-        BoundsVec3 p = base.GetCorner(0);
-        if (0.0f > a + p.x) {
-            BoundsVec3 q = base.GetCorner(0);
-            a = -q.x;
+    int v_l64[3];
+    int v_l52_s[3];
+    int v_l40_4[3];
+    int v_l28[6];
+    int v_l92_c;
+    int dead_0_12[3];
+    int v_l76[3];
+    int v_l140_62;
+    int dead_3[3];
+    int v_l124_19;
+    int dead_2_17[3];
+    int v_l108_38;
+    int dead_1[3];
+    ((mig_0043eef0::D_0043eef0*)(int)this)->FUN_0043eef0((unsigned int)(int)&v_l28);
+    if (a20 > 0) {
+        v_l92_c = (int)(((BoundsBox*)(int)&v_l28)->*reinterpret_cast<int (BoundsBox::*)(unsigned int, unsigned int) const>(&BoundsBox::GetCorner))((unsigned int)(int)&v_l40_4, (unsigned int)0);
+        if ((float)(0.0f) > (float)((float)a8 + (float)*(float*)(char*)v_l92_c)) {
+            v_l108_38 = (int)(((BoundsBox*)(int)&v_l28)->*reinterpret_cast<int (BoundsBox::*)(unsigned int, unsigned int) const>(&BoundsBox::GetCorner))((unsigned int)(int)&v_l52_s, (unsigned int)0);
+            *(float*)((char*)(int)&a8 + (il2c_k(0) << 2)) = (float)-*(float*)(char*)v_l108_38;
         }
     } else {
-        BoundsVec3 p = base.GetCorner(1);
-        if (a + p.x >= 0.0f) {
-            BoundsVec3 q = base.GetCorner(1);
-            a = -q.x;
+        v_l124_19 = (int)(((BoundsBox*)(int)&v_l28)->*reinterpret_cast<int (BoundsBox::*)(unsigned int, unsigned int) const>(&BoundsBox::GetCorner))((unsigned int)(int)&v_l64, (unsigned int)1);
+        if ((float)((float)a8 + (float)*(float*)(char*)v_l124_19) >= (float)(0.0f)) {
+            v_l140_62 = (int)(((BoundsBox*)(int)&v_l28)->*reinterpret_cast<int (BoundsBox::*)(unsigned int, unsigned int) const>(&BoundsBox::GetCorner))((unsigned int)(int)&v_l76, (unsigned int)1);
+            *(float*)((char*)(int)&a8 + (il2c_k(0) << 2)) = (float)-*(float*)(char*)v_l140_62;
         }
     }
-    out->x = a;
-    out->y = b;
-    out->z = c;
+    *(float*)(char*)a4 = (float)a8;
+    *(float*)((char*)a4 + 4) = (float)a12;
+    *(float*)((char*)a4 + 8) = (float)a16;
+    return (Vec3*)a4;
 }
 }  // namespace SP
 
@@ -7557,15 +7573,26 @@ bool cSPEditorBlock_s0043_f3a0::F3fc20(const BoundsVec3* pPos)
 }  // namespace SP
 
 // @ 0x0043ffa0
+#pragma optimize("y", off)
+struct FUN_0041cb40_s0043ffa0 { int d[9]; FUN_0041cb40_s0043ffa0(const FUN_0041cb40_s0043ffa0&); };
+struct il2c_bw_0041cb40_s0043ffa0 { FUN_0041cb40_s0043ffa0 b; __forceinline il2c_bw_0041cb40_s0043ffa0(const il2c_bw_0041cb40_s0043ffa0& o) : b(o.b) {} };
+namespace SP { extern "C" Matrix3_s0044_0110 __cdecl FUN_004a8e10(...); }
 namespace SP {
 void cSPEditorBlock_s0043_f3a0::FFa0(Matrix3_s0043_f3a0 m)
 {
-    SetUserOrientationHelper(m);
-    if (node != 0 && node->Check() && link3e0 != 0) {
-        link3e0->SetUserOrientationHelper(Sub_4A8E10(&m, 0));
+    int dead_0[11];
+    (((cBlockF40b90*)this)->*reinterpret_cast<void (cBlockF40b90::*)(il2c_bw_0041cb40_s0043ffa0)>(&cBlockF40b90::SetUserOrientationHelper))(*(il2c_bw_0041cb40_s0043ffa0*)&m);
+    if ((int)*(int*)((char*)(int)this + 40) != 0) {
+        if ((int)(unsigned char)(int)((Node*)(int)*(int*)((char*)(int)this + 40))->Check() != 0) {
+            if (Link3e0() != 0) {
+                ((cBlockF40b90*)Link3e0())->SetUserOrientationHelper(FUN_004a8e10((void*)(int)&m, (unsigned int)0));
+            }
+        }
     }
+    return;
 }
 }  // namespace SP
+#pragma optimize("", on)
 
 // 0x00440020: not byte-exact; the byte-exact version is the lifted one in match/slices/s00440020/s00440020.cpp
 namespace SP {
@@ -9453,16 +9480,25 @@ void cSPEditorBlock_s0044_8fa0::A_00448fa0(Vector3_s0044_8fa0 pos, bool updatePh
 }
 
 // @ 0x00449420
-void cSPEditorBlock_s0044_8fa0::A49420(const Matrix3_s0044_8fa0& m, bool flag)
+#pragma optimize("y", off)
+struct FUN_0041cb40_s00449420 { int d[9]; FUN_0041cb40_s00449420(const FUN_0041cb40_s00449420&); };
+struct il2c_bw_0041cb40_s00449420 { FUN_0041cb40_s00449420 b; __forceinline il2c_bw_0041cb40_s00449420(const il2c_bw_0041cb40_s00449420& o) : b(o.b) {} };
+struct il2c_sr36_s00449420 { int d[9]; il2c_sr36_s00449420(const il2c_sr36_s00449420&); };
+extern "C" il2c_sr36_s00449420 __cdecl FUN_004a8e10(...);
+void cSPEditorBlock_s0044_8fa0::SetOrientationAndRefresh(const Matrix3_s0044_8fa0& m, bool flag)
 {
-    uint32_t unusedFrame[12];
-    ApplyOrientation(m, flag);
-    if (mEditorModel && mEditorModel->IsSymmetryEnabled()) {
-        cSPEditorBlock_s0044_8fa0* sym = mSymmetricBlock;
-        if (sym)
-            sym->ApplyOrientation(MirrorMatrix(mOrientation, 0), flag);
+    int dead_0[11];
+    (((Blk_s0044_9ed0*)this)->*reinterpret_cast<void (Blk_s0044_9ed0::*)(il2c_bw_0041cb40_s00449420, unsigned int)>(&Blk_s0044_9ed0::A4a0e0))(*(il2c_bw_0041cb40_s00449420*)&m, (unsigned int)((int)((unsigned char)flag)));
+    if ((int)*(int*)((char*)(int)this + 40) != 0) {
+        if ((int)(unsigned char)(int)((cSPEditorModel_s0044_8fa0*)(int)*(int*)((char*)(int)this + 40))->IsSymmetryEnabled() != 0) {
+            if (Sym_s00449420() != 0) {
+                (((Blk_s0044_9ed0*)Sym_s00449420())->*reinterpret_cast<void (Blk_s0044_9ed0::*)(il2c_sr36_s00449420, unsigned int)>(&Blk_s0044_9ed0::A4a0e0))(FUN_004a8e10((unsigned int)((int)this + 168), (unsigned int)0), (unsigned int)(int)(unsigned char)flag);
+            }
+        }
     }
+    return;
 }
+#pragma optimize("", on)
 
 // @ 0x00449ce0
 __declspec(noinline) void cSPEditorBlock_s0044_8fa0::FUN_00449ce0()
@@ -10038,12 +10074,21 @@ int Blk_s0044_bcf0::C270(M3_s0044_bcf0 dirs)
     return res;
 }
 
+#pragma optimize("y", off)
+struct FUN_0041cb40_s0044c450 { int d[9]; FUN_0041cb40_s0044c450(const FUN_0041cb40_s0044c450&); };
+struct il2c_bw_0041cb40_s0044c450 { FUN_0041cb40_s0044c450 b; __forceinline il2c_bw_0041cb40_s0044c450(const il2c_bw_0041cb40_s0044c450& o) : b(o.b) {} };
+#pragma pack(push, 1)
+struct Fr0_0044c450 {
+    int dead0[11];
+};
+#pragma pack(pop)
 // @ 0x0044c450
 int Blk_s0044_bcf0::C450()
 {
-    int r = C270(mMat);
-    return r;
+    Fr0_0044c450 fb;
+    return ((this->*reinterpret_cast<int (Blk_s0044_bcf0::*)(il2c_bw_0041cb40_s0044c450)>(&Blk_s0044_bcf0::C270))(*(il2c_bw_0041cb40_s0044c450*)((int)this + 96)));
 }
+#pragma optimize("", on)
 
 // @ 0x0044c480
 void Blk_s0044_bcf0::C480(int v)

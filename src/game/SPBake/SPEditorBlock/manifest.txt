@@ -83,6 +83,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?B7b0@RetailEditorBlock@@QAEXI@Z  0044b7b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044c030@Blk_s0044_bcf0@@QAE_NXZ  0044c030  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C050@Blk_s0044_bcf0@@QAEHXZ  0044c050  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?C450@Blk_s0044_bcf0@@QAEHXZ  0044c450  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C480@Blk_s0044_bcf0@@QAEXH@Z  0044c480  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?TransformPoint@cSPTransform@@QBEXAAUcSPVector3@@@Z  0044d4f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?D570@Blk_s0044_e800@@QAEXXZ  0044d570  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
@@ -177,3 +178,6 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?HasChildWithFlag@cSPEditorBlock_s0044_8380@SP@@QAE_NXZ  00448c10  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetModelBasedOnSymmetrySign@EditorBlockPlacementView@SP@@QAEXH_N00H@Z  00439110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?SetValid@cSPEditorBlock_s0043_f3a0@SP@@QAEX_NPAUSkinMgr_s0043_f3a0@2@@Z  0043f6b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?F5b0@cSPEditorBlock_s0043_f3a0@SP@@QAEPAUVec3@2@HMMMH@Z  0043f5b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FFa0@cSPEditorBlock_s0043_f3a0@SP@@QAEXUMatrix3_s0043_f3a0@2@@Z  0043ffa0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?SetOrientationAndRefresh@cSPEditorBlock_s0044_8fa0@@QAEXABUMatrix3_s0044_8fa0@@_N@Z  00449420  /Od /Ob1 /Oi /MD /EHsc /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
