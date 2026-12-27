@@ -20,10 +20,12 @@
 #include "SP/cDirectPropertyList.h"
 #include "cSPColorRGBA.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "sse_helpers.h"
 extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0
 extern float const g_f1470f1c;   // 0x01470f1c   2.0f
 extern float* g_16f6e40;    // 0x016f6e40
+extern float* g_transform;  // 0x016f85ac ActiveState::m_transform, a 4x4 matrix
 extern float* g_016f6e74;   // 0x016f6e74
 extern float* g_016f6e7c;   // 0x016f6e7c
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; class cTerrainSphere; }   // 0x015fd918
@@ -35,7 +37,7 @@ extern "C" void* const kRefCountBaseVtbl[];
 extern "C" char kMapDescriptionVtable[];
 extern "C" char vtbl_GmeIComponent[];
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
-void DrawTerrainGrid(int);
+void DrawTerrainGrid(int, int, int);
 void DrawTerrainOverlay(int, int, int);
 
 // ---- items of slice s00f918d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -605,7 +607,6 @@ namespace SP {
 
 
 unsigned __fastcall Sub_6237a0(void* self);   // 0x006237a0 (this in ecx)
-float fabs_f(float);
 void  __fastcall Sub_b5f950(void* self, int edx, void* value);   // 0x00b5f950
 } struct cTerrainEditorObj { void SetDepth(float v); }; namespace SP { using ::cTerrainEditorObj;   // 0x00f67540
 void* TerrainEditor();                              // 0x00f48a70
@@ -628,7 +629,6 @@ extern int   g_16f71ac;      // 0x016f71ac
 extern int   g_16f71b8;      // 0x016f71b8
 extern int   g_16f71bc;      // 0x016f71bc
 extern int   g_16f71c0;      // 0x016f71c0
-extern int   g_16f85ac;      // 0x016f85ac
 extern int   g_16f6e9c;      // 0x016f6e9c
 extern int   g_16f6ed8;      // 0x016f6ed8
 extern int   g_16f6edc;      // 0x016f6edc
@@ -861,7 +861,7 @@ struct TerrainSphereView
     virtual void v00();
     virtual void v04();
     virtual void v08();
-    virtual void v0c();
+    virtual SP::cTerrainMapSet* GetMapSet();   // +0x0c
     virtual TerrainPlanet* GetPlanet();   // +0x10
 };
 
@@ -936,58 +936,92 @@ char cTerrainOverlay::Reset()
     return 1;
 }
 
-// @ 0x00f95dd0
-void DrawTerrainGrid(int a)
+// A cube map of packed 8-bit colours, texels face by face.
+struct TerrainColorMap : public SP::cTerrainMapBase
 {
-    float* ebx = g_016f6e74;
-    if (!ebx)
-        return;
-    float quad[4];
-    if (*(char*)&g_16c9dd4) {
-        void* obj = ((void*(__thiscall*)(void*, unsigned))(*(void***)sAppProperties)[0x28/4])(sAppProperties, 0xc4a4780);
-        quad[0] = ((float*)obj)[0];
-        quad[1] = ((float*)obj)[1];
-        quad[2] = ((float*)obj)[2];
-        quad[3] = ((float*)obj)[3];
-    } else {
-        quad[0] = 1.0f;
-        quad[1] = 1.0f;
-        quad[2] = 1.0f;
-        quad[3] = 1.0f;
-        {
-            int* p = (int*)ActiveTerrainSphere();
-            if (p) {
-                float v0, v1, v2;
-                if (g_16f6e40) {
-                    v0 = g_16f6e40[0];
-                    v1 = g_16f6e40[1];
-                    v2 = g_16f6e40[2];
-                } else {
-                    v0 = *(float*)(g_16f85ac + 0x30);
-                    v1 = *(float*)(g_16f85ac + 0x34);
-                    v2 = *(float*)(g_16f85ac + 0x38);
-                }
-                void* r = ((void*(__thiscall*)(void*))((void**)*p)[3])(p);
-                int edi = *(int*)((char*)r + 0x14);
-                v0 = fabs_f(v0);
-                int gridW = *(int*)(edi + 8);
-                float fw = (float)gridW * K_half;
-                v1 = fabs_f(v1);
-                v2 = fabs_f(v2);
-                if (!(v2 >= fw) && !(v1 >= v2)) {
-                    /* lexical < case */
-                    int ix = (int)(v2 / v0 + 1.0f) * fw;
-                    (void)ix;
-                }
-            }
+    uint32_t* mpTexels;   // +0x10
+
+    // The texel the direction `dir` points at.
+    __forceinline uint32_t GetTexel(const rw::math::fpu::Vector3Template<float, 0>& dir) const
+    {
+        const float ax = fabsf(dir.x);
+        const float ay = fabsf(dir.y);
+        const float az = fabsf(dir.z);
+        const int size = mFaceSize;
+        const float half = (float)size * 0.5f;
+        int x, y, face;
+        if (az >= ax && az >= ay) {
+            x = SseTruncToInt((dir.x / dir.z + 1.0f) * half);
+            y = SseTruncToInt((dir.y / az + 1.0f) * half);
+            face = (dir.z >= 0.0f) ? 0 : 1;
+        } else if (ay >= ax) {
+            x = SseTruncToInt((dir.z / dir.y + 1.0f) * half);
+            y = SseTruncToInt((dir.x / ay + 1.0f) * half);
+            face = (dir.y >= 0.0f) ? 4 : 5;
+        } else {
+            x = SseTruncToInt((dir.y / dir.x + 1.0f) * half);
+            y = SseTruncToInt((dir.z / ax + 1.0f) * half);
+            face = (dir.x >= 0.0f) ? 2 : 3;
         }
+        if (x == size) --x;
+        if (y == size) --y;
+        return mpTexels[(mFaceSize * face + y) * mFaceSize + x];
     }
-    float s = g_f1470f1c;
-    quad[2] *= s;
-    quad[1] *= s;
-    quad[0] *= s;
-    quad[3] = *ebx;
-    (void)a;
+};
+
+// The ground colour under the focus point, or under the active transform's origin when there is no focus point.
+static __forceinline uint32_t GetGroundTexel(TerrainSphereView* sphere)
+{
+    rw::math::fpu::Vector3Template<float, 0> position;
+    if (g_16f6e40)
+        position = *(const rw::math::fpu::Vector3Template<float, 0>*)g_16f6e40;
+    else
+        position = *(const rw::math::fpu::Vector3Template<float, 0>*)(g_transform + 12);
+    const TerrainColorMap* map = (const TerrainColorMap*)sphere->GetMapSet()->mMaps[SP::kMapColor].mpObject;
+    return map->GetTexel(position);
+}
+
+// Takes red, green and blue over and leaves alpha alone.
+static inline void SetRGB(cSPColorRGBA& color, const Vec4_s00f9_5ac0& source)
+{
+    color.x = source.x;
+    color.y = source.y;
+    color.z = source.z;
+}
+
+// @ 0x00f95dd0
+void DrawTerrainGrid(int reg, int unused, int vertexShader)
+{
+    float* overlay = g_016f6e74;
+    if (!overlay)
+        return;
+    cSPColorRGBA color;
+    if (*(char*)&g_16c9dd4) {
+        const cSPColorRGBA* p = VariantVector4(SP::sAppProperties->GetProperty(0xc4a4780));
+        cSPColorRGBA propColor;
+        cSPColorRGBA value(*p);   // copied out whole before it is stored
+        propColor.x = value.x;
+        propColor.y = value.y;
+        propColor.z = value.z;
+        propColor.w = value.w;
+        SetShaderConstant(reg, &propColor.x, vertexShader);
+    } else {
+        color.x = 1.0f;
+        color.y = 1.0f;
+        color.z = 1.0f;
+        color.w = 1.0f;
+        TerrainSphereView* sphere = (TerrainSphereView*)SP::ActiveTerrainSphere();
+        if (sphere) {
+            const uint32_t texel = GetGroundTexel(sphere);
+            SetRGB(color, UnpackColor_s00f95ac0(texel));
+        }
+        color.z *= 2.0f;
+        float w = *overlay;
+        color.x *= 2.0f;
+        color.y *= 2.0f;
+        color.w = w;
+        SetShaderConstant(reg, &color.x, vertexShader);
+    }
 }
 
 // @ 0x00f96110
