@@ -9810,20 +9810,40 @@ __declspec(noinline) V3_eeddc0* __stdcall DoRealloc_eeddc0(unsigned n, const V3_
   return p;
 }
 
+class cNoun_s00b2_30b0;
+namespace mig_s00c3a180 { struct Vector3_s00c3a180; }
+namespace SP { struct Vec3; }
+class cGameNounManager_s00b2_30b0 {
+public:
+    cNoun_s00b2_30b0* FUN_00b23650(void*, void*, void*, void*, void*);
+};
+namespace mig_s00c3a180 {
+    class cSPGameDataUFO_s00c3a180 {
+    public:
+        void SetFacing(mig_s00c3a180::Vector3_s00c3a180 const *, mig_s00c3a180::Vector3_s00c3a180 const *);
+    };
+}
+namespace SP {
+    class cHerd_s00c6_b660 {
+    public:
+        void SetPosition(SP::Vec3 const *);
+    };
+}
+
 // @ 0x00eede20
 Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, const Quaternion* ori, float scale, bool bOwned, int a6, int a7, int a8, int a9)
 {
-    EA::ResourceMan::Key out;
-    EA::ResourceMan::Key k;
+    ResourceKey out;
+    ResourceKey k;
     Noun* result = 0;
-    Spatial* sp;
     FUN_00eeca60(&out, key);
     bool bFlag = true;
 
-    switch (out.mType) {
+    switch (out.typeID) {
     case 0x3a2511e:
     case 0x2a8fb3f:
-        result = ((NounMgr_s00ee_de20*)(SP::NounManager()))->FUN_00b23650(out.mType, out.mInstance, 0, pos, ori);
+        result = (Noun*)((cGameNounManager_s00b2_30b0*)SP::NounManager())->FUN_00b23650(
+            (void*)out.typeID, (void*)out.instanceID, 0, (void*)pos, (void*)ori);
         result->mField1c = a6;
         if (result->GetDefinition()) {
             if (!((FlagHolder*)result->GetDefinition())->FUN_00f254d0()) {
@@ -9834,8 +9854,8 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     case 0x18c88e4:
         {
-            Noun* obj = ((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x18c88e4);
-            obj->FUN_00c6f770(0x2ae5ba7, 0, out.mInstance);
+            Noun* obj = (Noun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c88e4);
+            obj->FUN_00c6f770(0x2ae5ba7, 0, out.instanceID);
             result = FUN_00c9f060(obj);
         }
         break;
@@ -9843,26 +9863,26 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         {
             Noun* obj = ((Noun* (__thiscall*)(void*))FUN_00bbd160)(SP::NounManager());
             if (obj) obj->AddRef();
-            k.mInstance = out.mInstance;
-            k.mGroup = out.mGroup;
-            k.mType = 0x2f4e681b;
-            obj->mSpatial.SetModelKey(&k);
+            k.instanceID = out.instanceID;
+            k.groupID = out.groupID;
+            k.typeID = 0x2f4e681b;
+            obj->mSpatial.SetModelKey((const EA::ResourceMan::Key*)&k);
             result = (Noun*)obj->Cast(0x17f243b);
             obj->Release();
         }
         break;
     case 0x74e0069:
         {
-            Noun* obj = ((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x74e0069);
+            Noun* obj = (Noun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x74e0069);
             if (obj) {
                 obj->FUN_00eab830(key);
                 obj->FUN_00eac530();
-                sp = FUN_00b18e00_s00ee_de20(obj);
+                Spatial* __restrict sp = FUN_00b18e00_s00ee_de20(obj);
                 if (sp) {
-                                    k.mInstance = out.mInstance;
-                    k.mGroup = out.mGroup;
-                    k.mType = 0x2f4e681b;
-                    sp->SetModelKey(&k);
+                    k.instanceID = out.instanceID;
+                    k.groupID = out.groupID;
+                    k.typeID = 0x2f4e681b;
+                    sp->SetModelKey((const EA::ResourceMan::Key*)&k);
                 }
                 result = FUN_00eec0b0(obj);
             }
@@ -9871,15 +9891,15 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     case 0x7b38ba7:
         {
-            Noun* obj = ((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x7b38ba7);
+            Noun* obj = (Noun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x7b38ba7);
             if (obj) {
                 obj->FUN_00eab830(key);
                 obj->FUN_00f0d8b0();
-                sp = (Spatial*)obj->Cast(0x1186577);
-                        k.mInstance = out.mInstance;
-                k.mGroup = out.mGroup;
-                k.mType = 0x2f4e681b;
-                sp->SetModelKey(&k);
+                Spatial* __restrict sp = (Spatial*)obj->Cast(0x1186577);
+                k.instanceID = out.instanceID;
+                k.groupID = out.groupID;
+                k.typeID = 0x2f4e681b;
+                sp->SetModelKey((const EA::ResourceMan::Key*)&k);
                 result = (Noun*)obj->Cast(0x7b38ba7);
             }
             bFlag = false;
@@ -9910,19 +9930,19 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     case 0x2399be55:
         {
-            result = ((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x70703b3);
+            result = (Noun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x70703b3);
             result->SetFlag54(0);
-            result->mSpatial.SetModelKey(&out);
+            result->mSpatial.SetModelKey((const EA::ResourceMan::Key*)&out);
             result = (Noun*)result->Cast(0x17f243b);
         }
         break;
     case 0x24682294:
         {
-            Vehicle* veh = (Vehicle*)((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x18c6de8);
+            Vehicle* veh = (Vehicle*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c6de8);
             result = FUN_00c9f060(veh);
             Spatial* const vs = &veh->mSpatial;
-            vs->SetModelKey(&out);
-            void* const pDef = FUN_00eecba0(&out);
+            vs->SetModelKey((const EA::ResourceMan::Key*)&out);
+            void* const pDef = FUN_00eecba0((EA::ResourceMan::Key*)&out);
             int const purpose = WeaponClassFromHash((unsigned int)pDef);
             int const locomotion = WeaponSlotFromHash(pDef);
             result->mField1c = a6;
@@ -9933,13 +9953,13 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     case 0x476a98c7:
         {
-            Vehicle* veh = (Vehicle*)((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x18c6de8);
+            Vehicle* veh = (Vehicle*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c6de8);
             if (veh)
                 result = (Noun*)veh->Cast(0x17f243b);
             else
                 result = 0;
             result->mField1c = a6;
-            veh->Init(2, 0, out);
+            veh->Init(2, 0, *(const EA::ResourceMan::Key*)&out);
         }
         break;
     case 0xf0000001:
@@ -9952,14 +9972,14 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         break;
     default:
         {
-            result = ((NounMgr_s00ee_de20*)(SP::NounManager()))->CreateInstance(0x18c88e4);
+            result = (Noun*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x18c88e4);
             result->FUN_00c6f770(0x750f022, -1, 0);
         }
         break;
     }
 
     if (result) {
-        sp = (Spatial*)result->Cast(0x1186577);
+        Spatial* sp = (Spatial*)result->Cast(0x1186577);
         if (bFlag) sp->mFlags |= 0x8000;
         sp->SetPosition(pos);
         sp->SetOrientation(ori);
@@ -9969,7 +9989,7 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
         case 0x18eb45e:
             {
                 Creature* cr = (Creature*)result->Cast(0xd0036e08);
-                cr->FUN_00c04590()->SetPosition(pos);
+                ((SP::cHerd_s00c6_b660*)cr->FUN_00c04590())->SetPosition((const SP::Vec3*)pos);
                 FUN_00eeccb0(cr);
             }
             break;
@@ -9979,7 +9999,9 @@ Noun* __cdecl FUN_00eede20(const EA::ResourceMan::Key* key, const Vector3* pos, 
                 if ((pos->x != gVec3Zero.x || pos->y != gVec3Zero.y || pos->z != gVec3Zero.z) &&
                     Stub_005b1c80(ori, gQuatRef)) {
                     Spatial* const us = (Spatial*)((char*)ufo + 0x34);
-                    ufo->FUN_00c3aa40(us->GetV2c(), us->GetV30());
+                    typedef mig_s00c3a180::Vector3_s00c3a180 FacingVector;
+                    ((mig_s00c3a180::cSPGameDataUFO_s00c3a180*)ufo)->SetFacing(
+                        (const FacingVector*)us->GetV2c(), (const FacingVector*)us->GetV30());
                 }
             }
             break;
@@ -10989,10 +11011,7 @@ namespace SP { class cSPPalette_s005c_b060; }
 namespace EA { namespace UTFWin { class IWindow_s005c_b060; } }
 namespace SP { class cSPPaletteInfo_s005c_b060; }
 struct Vec34;
-class cNoun_s00b2_30b0;
 namespace Simulator { struct cCreatureBase; }
-namespace mig_s00c3a180 { struct Vector3_s00c3a180; }
-namespace SP { struct Vec3; }
 struct sStimulusDesc;
 struct cPaletteGrid;
 struct P;
@@ -11033,10 +11052,6 @@ class cSPUILayout_s00e1_8600 {
     public:
         int GetWin();
     };
-class cGameNounManager_s00b2_30b0 {
-    public:
-        cNoun_s00b2_30b0 * FUN_00b23650(void *, void *, void *, void *, void *);
-    };
 namespace s00b2a8d0 {
     class cPlanetUpdater_s00ff9800 {
     public:
@@ -11070,18 +11085,6 @@ class Creature_s00c0_b760 {
     public:
         int FUN_00c0b760();
     };
-namespace mig_s00c3a180 {
-    class cSPGameDataUFO_s00c3a180 {
-    public:
-        void SetFacing(mig_s00c3a180::Vector3_s00c3a180 const *, mig_s00c3a180::Vector3_s00c3a180 const *);
-    };
-}
-namespace SP {
-    class cHerd_s00c6_b660 {
-    public:
-        void SetPosition(SP::Vec3 const *);
-    };
-}
 class SimOrnament {
     public:
         void SetStyleModel(int, void *, int);

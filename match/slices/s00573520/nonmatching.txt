@@ -1,2 +1,1 @@
 00573520  16  ShowBlockAbilities: one bbox-center add has swapped operands (max.x+min.x)
-00574110  8  CreateEffects: begin-pointer load for mbActive store scheduled after (orig before) the size store

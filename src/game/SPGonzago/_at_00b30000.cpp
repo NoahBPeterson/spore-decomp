@@ -2141,10 +2141,11 @@ void S_s00b2f870::FUN_00b30550() {
 void S_s00b2f870::FUN_00b307e0(void* param_2, char param_3) {
   ObjectList_s00b307e0& objects = *(ObjectList_s00b307e0*)param_2;
   bool touched = false;
-  for (void** it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
-    SP::cSpatialObject* object = (SP::cSpatialObject*)*it;
+  struct SelectionRange { void** it; void** end; } range = { objects.begin(), objects.end() };
+  for (; range.it != range.end; ++range.it) {
+    SP::cSpatialObject* object = (SP::cSpatialObject*)*range.it;
     ObjectList_s00b307e0* known = *(ObjectList_s00b307e0**)((char*)this + 0x164);
-    if (FindT(known->begin(), known->end(), *it) != known->end()) {
+    if (FindT(known->begin(), known->end(), *range.it) != known->end()) {
       if (param_3) {
         touched = true;
         object->SetIsSelected(!object->GetIsSelected());

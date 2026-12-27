@@ -156,3 +156,4 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eef330_s00ee_ebd0@@YAXPAXPAUKey_s00ee_ebd0@@@Z  00eef330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?F_eed280@@YAMPAUV3u@@H@Z  00eed280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Drag@CToolState@@QAEXMM@Z  00eeffc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eede20@@YAPAUNoun@@PBVKey@ResourceMan@EA@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PBUQuaternion@@M_NHHHH@Z  00eede20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -11436,9 +11436,10 @@ void cAppModeEditorBase_s0057_3520::EmitEmotion(uint32_t type, int param, float 
         mEffectsBegin[i].mBaseSize = size;
         if (count >= 3)
             mEffectsBegin[i].mSize = bigSize;
-        float* __restrict sizePtr = &mEffectsBegin[i].mSize;
+        volatile float* __restrict sizePtr = &mEffectsBegin[i].mSize;
         *sizePtr += RandomRangeClamped(1.0f, 4.0f);
-        mEffectsBegin[i].mbActive = true;
+        volatile EffectEntry& effect = mEffectsBegin[i];
+        effect.mbActive = true;
         if (msg)
             msg->Release();
     }
