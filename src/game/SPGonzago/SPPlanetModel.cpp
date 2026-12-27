@@ -5680,41 +5680,51 @@ struct cPlanetModel_s00b82470 {
 
 template <class T> static inline const T& MinRef_s00b82470(const T& a, const T& b) { return (b < a) ? b : a; }
 
+// A ray and its length; retail aligns it to 16 bytes.
+struct RayVector_s00b82470 { float x, y, z, w; };
+__declspec(align(16)) struct SegmentRay_s00b82470 {
+    RayVector_s00b82470 mPos;
+    RayVector_s00b82470 mDir;
+    float mLength;
+    uint32_t mMaxT;                 // the bits of a float: retail copies it as an integer
+    SegmentRay_s00b82470(const Vec3_s00b82470& pos, const Vec3_s00b82470& dir, float length)
+    {
+        mPos.x = pos.x; mPos.y = pos.y; mPos.z = pos.z; mPos.w = 0.0f;
+        mDir.x = dir.x; mDir.y = dir.y; mDir.z = dir.z; mDir.w = 0.0f;
+        mLength = length;
+    }
+};
+
 // @ 0x00b82470
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, float maxT)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        RayCast(out, from, dir);
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
+            Vec3_s00b82470 d;
+            d.x = from->x - p.x;
+            d.y = from->y - p.y;
+            d.z = from->z - p.z;
+            const float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+
+            SegmentRay_s00b82470 ray(*from, *dir, dist);
+            ray.mMaxT = *(const uint32_t*)&maxT;
+
+            RayHitResult_s00b82470 hit;
+            hit.normalOut = 0;
+            hit.distOut = 0;
+            hit.userData = 0;
+            hit.entity = 0;
+            FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+            p = hit.pos;
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        Vec3_s00b82470 d;
-        d.x = from->x - p.x;
-        d.y = from->y - p.y;
-        d.z = from->z - p.z;
-        float dist = (float)sqrt((double)(d.z * d.z + d.x * d.x + d.y * d.y));
-
-        ProjRay_s00b82470 ray;
-        ray.pos.x = from->x;
-        ray.pos.y = from->y;
-        ray.pos.z = from->z;
-        ray.pad0 = 0.0f;
-        ray.dir.x = dir->x;
-        ray.dir.y = dir->y;
-        ray.dir.z = dir->z;
-        ray.pad1 = 0.0f;
-        ray.h0 = dist;
-        *(float*)&ray.tail = maxT;
-
-        RayHitResult_s00b82470 hit;
-        FUN_00b672e0_s00b82470(&ray, this, gWorld_s00b82470, &hit);
-        p = hit.pos;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    RayCast(out, from, dir);
     return out;
 }
 
