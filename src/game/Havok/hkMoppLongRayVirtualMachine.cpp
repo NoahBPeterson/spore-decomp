@@ -238,7 +238,7 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
         }
         case 5: p += p[1] + 2; continue;
         case 6: p += (uint32_t)p[1] * 0x100 + p[2] + 3; continue;
-        case 7: p += (uint32_t)((p[1] << 8) | p[2]) * 0x100 + p[3] + 4; continue;
+        case 7: p += (uint32_t)((p[1] << 8) + p[2]) * 0x100 + p[3] + 4; continue;
         case 9: {
             uint32_t v = p[1];
             if (st != &local) { local.copyFrom(*st); st = &local; }
@@ -247,14 +247,14 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             continue;
         }
         case 10: {
-            uint32_t v = (p[1] << 8) | p[2];
+            uint32_t v = (p[1] << 8) + p[2];
             if (st != &local) { local.copyFrom(*st); st = &local; }
             local.m_primOffset += v;
             p += 3;
             continue;
         }
         case 0xb: {
-            uint32_t v = (((p[1] << 8) | p[2]) << 8 | p[3]) << 8 | p[4];
+            uint32_t v = (((((p[1] << 8) + p[2]) << 8) + p[3]) << 8) + p[4];
             if (st != &local) { local.copyFrom(*st); st = &local; }
             local.m_primOffset = v;
             p += 5;
@@ -320,8 +320,8 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             a = ray[axis];
             next = p + 7;
             b = ray[op - 0x1f];
-            skipLo = (p[3] << 8) | p[4];
-            skipHi = (p[5] << 8) | p[6];
+            skipLo = (p[3] << 8) + p[4];
+            skipHi = (p[5] << 8) + p[6];
             mode = kSplit; break;
         case 0x26: case 0x27: case 0x28:
             ax = op - 0x26;
@@ -331,8 +331,8 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             mode = kPlane; break;
         case 0x29: case 0x2a: case 0x2b:
             ax = op - 0x29;
-            a = ((float)(int)(((p[1] << 8 | p[2]) << 8) | p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
-            b = ((float)(int)(((p[4] << 8 | p[5]) << 8) | p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
+            a = ((float)(int)((((p[1] << 8) + p[2]) << 8) + p[3]) * m_invScale) * st->m_scale - ((float*)st)[ax];
+            b = ((float)(int)((((p[4] << 8) + p[5]) << 8) + p[6]) * m_invScale) * st->m_scale - ((float*)st)[ax];
             p += 7;
             mode = kPlane; break;
         case 0x30: case 0x31: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36: case 0x37:
@@ -342,19 +342,19 @@ void hkMoppLongRayVirtualMachine::queryRay(hkCopy32* st, const uint8_t* p, float
             skipHi = op - 0x30;
             mode = kLeaf; break;
         case 0x50: skipHi = p[1]; mode = kLeaf; break;
-        case 0x51: skipHi = (p[1] << 8) | p[2]; mode = kLeaf; break;
-        case 0x52: skipHi = ((p[1] << 8) | p[2]) << 8 | p[3]; mode = kLeaf; break;
-        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) | p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; mode = kLeaf; break;
+        case 0x51: skipHi = (p[1] << 8) + p[2]; mode = kLeaf; break;
+        case 0x52: skipHi = (((p[1] << 8) + p[2]) << 8) + p[3]; mode = kLeaf; break;
+        case 0x53: skipHi = p[4] + (uint32_t)((p[1] << 8) + p[2]) * 0x10000 + (uint32_t)p[3] * 0x100; mode = kLeaf; break;
         case 0x60: case 0x61: case 0x62: case 0x63:
             local.m_prop[op - 0x60] = p[1];
             p += 2;
             mode = kProp; break;
         case 0x64: case 0x65: case 0x66: case 0x67:
-            local.m_prop[op - 0x64] = (p[1] << 8) | p[2];
+            local.m_prop[op - 0x64] = (p[1] << 8) + p[2];
             p += 3;
             mode = kProp; break;
         case 0x68: case 0x69: case 0x6a: case 0x6b:
-            local.m_prop[op - 0x68] = (((p[1] << 8 | p[2]) << 8) | p[3]) << 8 | p[4];
+            local.m_prop[op - 0x68] = (((((p[1] << 8) + p[2]) << 8) + p[3]) << 8) + p[4];
             p += 5;
             mode = kProp; break;
         default: {
