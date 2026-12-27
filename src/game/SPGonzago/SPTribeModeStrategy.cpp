@@ -4933,7 +4933,8 @@ void CInput::F_cd02d0(void* posf)
                     first = false;
                     PlayEffect(0x1d110a0, posf);
                 }
-                char* order = (char*)((cAgentOrderManager*)*(void**)(citizen + 0xb4c))->FirstPending();
+                cAgentOrderManager* const orders = (cAgentOrderManager*)*(void**)(citizen + 0xb4c);
+                char* order = (char*)orders->FirstPending();
                 if (!order || *(int*)order != 4 || *(short*)(order + 0x4b) != 0x31
                     || DistanceSquared(*AsVector3(order + 0x39), *target) > 1.0f) {
                     char* newOrder = (char*)((void*(__thiscall*)(void*, int, void*, void*)) FUN_00c275b0)(citizen, 4, 0, 0);
