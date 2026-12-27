@@ -253,112 +253,6 @@ void Mp3Player_processFrame(void* data, Mp3Player* self)
     self->mState = 3;
 }
 
-// SNDPKTPLAY packet: the second word holds the sample count and the first-packet bit.
-struct SndPlayPacket {
-    int      mSample;
-    union {
-        uint32_t mWord;
-        struct { uint32_t mSize : 31; uint32_t mFirst : 1; };
-    };
-    int      mOffset;
-    void*    mpChannel[6];
-};
-
-// @ 0x01130f40
-void Mp3Player_submitChunk(Chunk* chunk, Mp3Player* self)
-{
-    int len = chunk->size;
-    SndPlayPacket pkt = {};
-    pkt.mpChannel[0] = chunk->data;
-    pkt.mWord |= 0x80000000u;
-    pkt.mWord ^= (pkt.mWord ^ self->mField1c) & 0x7fffffffu;
-
-    if (self->mStartHandle == -1) {
-        const uint8_t* gains = g_014cafd2 + self->mChannels * 6;
-        for (int i = 0; i < self->mChannels; ++i)
-            self->m34.gain[i] = (uint16_t)(gains[i] << 8);
-        self->mStartHandle = FUN_0113f250(self->mHandle, &self->mSampleRate, &self->m34, &self->m24);
-        pkt.mFirst = 0;
-        if (self->mState == 1)
-            FUN_0113fba0(self->mStartHandle, 0);
-    }
-    SNDPKTPLAY_submit(self->mHandle, &pkt);
-    self->mPending++;
-    self->mBytes += pkt.mSize;
-    self->mPosition += len;
-}
-
-// @ 0x01131040
-void Mp3Player_fill(Mp3Player* self)
-{
-    for (int i = 0; i < 10; ++i)
-    {
-        if (!self->mpStream->FUN_011e6bf0() || self->mPending >= 10)
-            break;
-        if (self->mChunks[i] == 0)
-        {
-            Chunk* c = (Chunk*)self->mpStream->GetChunk();
-            const unsigned char* d = (const unsigned char*)c->data;
-            const int id = AiffPlayer_checkChunkID((((((d[0] << 8) + d[1]) << 8) + d[2]) << 8) + d[3]);
-            if (id >= -3 && id <= 0)
-                self->mpStream->ReleaseChunk(c);
-            else
-            {
-                unsigned char* const frame = (unsigned char*)c->data;
-                if (Mp3Player_parseHeader(frame, self) != c->size)
-                    self->mpStream->FUN_011e6c50();
-                self->mChunks[i] = c;
-                FUN_01133450();
-                Mp3Player_submitChunk((Chunk*)self->mChunks[i], self);
-                FUN_01133460();
-            }
-        }
-    }
-}
-
-// @ 0x01131110
-void Mp3Player_releaseChunk(void* chunkData, Mp3Player* self)
-{
-    for (int i = 0; i < 10; ++i) {
-        if (self->mChunks[i] != 0 && *(int*)((char*)self->mChunks[i] + 8) == (int)chunkData) {
-            self->mpStream->ReleaseChunk(self->mChunks[i]);
-            self->mChunks[i] = 0;
-            break;
-        }
-    }
-    self->mPending--;
-    if (self->mPending == 0 && self->mpStream->FUN_011e6c50())
-        self->mState = 3;
-    if (self->mPending == 0 && self->mFielda0 <= 0 && self->mpStream->FUN_011e6c50())
-        self->mState = 3;
-}
-
-// @ 0x011311b0
-void Mp3Player_tick(Mp3Player* self)
-{
-    if (self == 0)
-        return;
-    if (self->mField0c < 0) {
-        int size = FUN_0113f1c0(0xb);
-        self->mHandle = FUN_0113f1d0(&Mp3Player_releaseChunk, 0, self, &self->mEvent, size);
-        self->mField0c = 1;
-        FUN_01132fe0(&self->m24);
-        FUN_0113fca0(&self->m34);
-        self->mField9b = 0x10;
-        self->m34.b5 = 0x7f;
-        self->m24.f0 = (uint8_t)SseRoundToInt(self->mpFormat->f0 * 127.0f);
-        self->m24.w8 = (int16_t)SseRoundToInt(self->mpFormat->f1 * 4096.0f);
-        self->m24.f3 = (uint8_t)SseRoundToInt(self->mpFormat->f2 * 127.0f);
-        self->m24.wc = (int16_t)SseRoundToInt(self->mpFormat->f4);
-        self->m24.we = (int16_t)SseRoundToInt(self->mpFormat->f5);
-        self->m24.f4 = (uint8_t)SseRoundToInt(self->mpFormat->p3[0] * 127.0f);
-        self->mStartHandle = -1;
-        return;
-    }
-    if (self->mpStream->FUN_011e6bf0() && self->mPending < 10)
-        Mp3Player_fill(self);
-}
-
 // @ 0x011312f0
 // Link the player into the global shutdown list and install its on-free callback.
 // Returns the list node (self+0xf4) in eax: the original's `add eax, 0xf4` result is the
@@ -384,28 +278,6 @@ int Mp3Player_setTableGain(void* fmt, int index, Mp3Player* self)
 {
     float* tbl = *(float**)((unsigned char*)fmt + 0xc);
     FUN_0113fdd0(self->mStartHandle, index, RwFloat2Int(tbl[index] * 127.0f));
-    return 0;
-}
-
-// @ 0x011313f0
-int Mp3Player_start(Mp3Player* self)
-{
-    FUN_0113fba0(self->mStartHandle, 0);
-    self->mState = 1;
-    return 0;
-}
-
-// @ 0x01131420
-// Retail's call site keeps the conversion in eax and pushes it directly (cvtss2si eax,[esp+8];
-// push eax). A C result variable would make cl spill it and reload into another register (edx),
-// which the original never writes, so this variant deliberately leaves the value in the return
-// register (the asm writes eax; no C return is needed).
-// RwFloat2IntInEax: the vetted SseRoundToInt in sse_helpers.h
-
-int Mp3Player_setStart(void* fmt, Mp3Player* self)
-{
-    FUN_0113fba0(self->mStartHandle, SseRoundToInt(*(float*)((unsigned char*)fmt + 4) * 4096.0f));
-    self->mState = 0;
     return 0;
 }
 
@@ -451,25 +323,6 @@ int Mp3Player_destroy(Mp3Player* self)
 int Mp3Player_setChannel(void* fmt, Mp3Player* self)
 {
     FUN_0113ff00(self->mStartHandle, RwFloat2Int(*(float*)fmt * 127.0f));
-    return 0;
-}
-
-// @ 0x011315e0
-int Mp3Player_getState(Mp3Player* self, int* out)
-{
-    *out = self->mState;
-    return 0;
-}
-
-// @ 0x011315f0
-int Mp3Player_getProgress(Mp3Player* self, float* out)
-{
-    unsigned rate = self->mSampleRate;
-    if ((unsigned short)rate == 0) {
-        *out = 0.0f;
-        return 0;
-    }
-    *out = (float)self->mBytes / (float)(unsigned short)rate;
     return 0;
 }
 

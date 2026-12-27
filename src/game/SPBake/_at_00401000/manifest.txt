@@ -1,8 +1,14 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_00401000.cpp  _GetSetting0  00401000  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  _SetSetting0  004010b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  _SetSetting1  004010c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  _SetSetting2  004010d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  _SetSetting3  004010e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  _SetSetting4  004010f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting5  00401100  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting6  00401110  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting7  00401120  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting8  00401130  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting9  00401140  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00401000.cpp  _SetSetting10  00401150  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00401000.cpp  ?Vector3_SetUnitX@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV1234@@Z  004011c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include

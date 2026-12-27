@@ -278,7 +278,17 @@ class cTerrainSphereQuad_s00fb1c10 { public:
     unsigned pad28[2];
     float mFaceScale;               // +0x30
     unsigned pad34[3];
+    int   mAxisX;                   // +0x40
+    int   mAxisY;                   // +0x44
+    int   mAxisZ;                   // +0x48
+    float mScaleX;                  // +0x4c
+    float mScaleY;                  // +0x50
+    float mScaleZ;                  // +0x54
+    float mUVOffX;                  // +0x58
+    float mUVOffY;                  // +0x5c
+    float mUVScale;                 // +0x60
 
+    void ApplyFaceAxes();                                           // 0x00fb1b80
     void QuadPos(float* out, int ix, int iy);                       // 0x00fb2290
 };
 
@@ -305,6 +315,30 @@ __forceinline void CubeToSphere_s00fb_2290(float* out, int face, float qu, float
     out[1] = r.v[1];
     out[2] = r.v[2];
 }
+extern "C" const float g_01485720;                  // 0x01485720 (1.0f)
+extern "C" const float g_013eb1bc;                  // 0x013eb1bc (-1.0f)
+// Axis order per cube face (face >> 1): permutations of 0/1/2, three bytes per 4-byte entry.
+extern "C" const unsigned char g_014910a0[][4];     // 0x014910a0
+
+// @ 0x00fb1b80  derive the axis permutation and signs from the face id, refresh the uv transform
+void cTerrainSphereQuad_s00fb1c10::ApplyFaceAxes()
+{
+    int idx = mFace;
+    const unsigned char* p = g_014910a0[idx >> 1];
+    float one = g_01485720;
+    float s = (idx & 1) ? g_013eb1bc : one;
+    mAxisX = p[0];
+    mAxisY = p[1];
+    mAxisZ = p[2];
+    float f[3] = { s, one, s };
+    mScaleX = f[p[0]];
+    mScaleY = f[p[1]];
+    mScaleZ = f[p[2]];
+    mUVOffX = mOriginX;
+    mUVOffY = mOriginY;
+    mUVScale = mFaceScale;
+}
+
 // @ 0x00fb2290  one grid corner of the quad, projected onto the sphere at the terrain height
 void cTerrainSphereQuad_s00fb1c10::QuadPos(float* out, int ix, int iy)
 {
@@ -910,6 +944,113 @@ extern "C" void __fastcall FUN_00fb4340(int self)
 }
 
 } // namespace s00fb39b0
+
+// Retail layout of the quad as its initializer writes it (SP/cTerrainSphereQuad.h places the members
+// from +0x34 on differently); fields are named only where the code gives them a meaning.
+// The initializer's vector types: pairs are zeroed, the three-float vectors are built from one value and assigned.
+struct QuadVec2 { float x, y; };
+struct QuadVec3 {
+    float x, y, z;
+    QuadVec3() {}
+    explicit QuadVec3(float f) : x(f), y(f), z(f) {}
+};
+struct QuadInit_s00fb4c90 {
+    int m0;                     // +0x00
+    int m4;                     // +0x04
+    int m8[4];                  // +0x08
+    int m18;                    // +0x18
+    int m1c;                    // +0x1c
+    QuadVec2 mMin;              // +0x20
+    QuadVec2 mMax;              // +0x28
+    float m30;                  // +0x30
+    QuadVec3 mUp;               // +0x34
+    char pad40[0x64 - 0x40];
+    float m64;                  // +0x64
+    float m68;                  // +0x68
+    bool m6c;                   // +0x6c
+    QuadVec3 mBoundsMin;        // +0x70 bounding box, empty at first
+    QuadVec3 mBoundsMax;        // +0x7c
+    float m88;                  // +0x88
+    float m8c;                  // +0x8c
+    bool m90;                   // +0x90
+    bool m91;                   // +0x91
+    int m94, m98, m9c, ma0;     // +0x94 .. +0xa0
+    char padA4[0x154 - 0xa4];
+    int m154[3];                // +0x154
+    char pad160[0x168 - 0x160];
+    int m168, m16c, m170, m174, m178;
+    char pad17c[0x18c - 0x17c];
+    int m18c, m190, m194;
+    char pad198[0x1a0 - 0x198];
+    int m1a0, m1a4, m1a8;
+
+    QuadInit_s00fb4c90* Construct();   // 0x00fb4c90
+};
+extern "C" const float g_014910f0;                  // 0x014910f0 FLT_MAX
+extern const QuadVec3 g_015b1544;                   // 0x015b1544 the up vector (0, 0, 1)
+extern int DAT_016d6650;                            // 0x016d6650
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" const float g_01485720;                  // 0x01485720 (1.0f)
+
+// @ 0x00fb4c90
+// The barriers mark where retail stops moving stores; without them cl sinks the bounds stores below the zeroed members.
+QuadInit_s00fb4c90* QuadInit_s00fb4c90::Construct()
+{
+    _ReadWriteBarrier();
+    m0 = 0;
+    m4 = 0;
+    m18 = 0;
+    m1c = 0;
+    mMin.x = 0.0f;
+    mMin.y = 0.0f;
+    float one = g_01485720;
+    mMax.x = 0.0f;
+    mMax.y = 0.0f;
+    m30 = one;
+    mUp.x = g_015b1544.x;
+    mUp.y = g_015b1544.y;
+    mUp.z = g_015b1544.z;
+    float big = g_014910f0;
+    m6c = false;
+    m64 = 0.0f;
+    m68 = 0.0f;
+    _ReadWriteBarrier();
+    mBoundsMin = QuadVec3(big);
+    mBoundsMax = QuadVec3(-3.402823466e+38f);
+    m90 = false;
+    m91 = false;
+    m94 = 0;
+    m98 = 0;
+    m9c = 0;
+    ma0 = 0;
+    m88 = 0.0f;
+    m8c = 0.0f;
+    _ReadWriteBarrier();
+    m154[0] = 0;
+    m154[1] = 0;
+    m154[2] = 0;
+    m168 = 0;
+    m16c = 0;
+    m170 = 0;
+    m174 = 0;
+    m178 = 0;
+    m18c = 0;
+    m190 = 0;
+    m194 = 0;
+    m1a0 = 0;
+    m1a4 = 0;
+    m1a8 = 0;
+    m8[0] = 0;
+    m8[1] = 0;
+    m8[2] = 0;
+    m8[3] = 0;
+    int count = DAT_016d664c + 1;
+    if (DAT_016d6650 <= count)
+        DAT_016d6650 = count;
+    DAT_016d664c = count;
+    return this;
+}
 
 // ---- migrated from match/slices/s00fb43b0/s00fb43b0.cpp ----
 namespace s00fb43b0 {

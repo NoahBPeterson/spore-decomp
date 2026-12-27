@@ -131,3 +131,10 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?addRequest@CAStar@@QAEXPAX00MM00D0@Z  00ac65d0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?allocCopy@GlyphVec@@QAEPAUGlyphInfo_s4060@@IPAU2@0@Z  00ac4000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?DoRealloc@E12VVec@@QAEPAUE12V@@IPBU2@0@Z  00acaa50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?resize@AStarOpenList_s5c00@@QAEXI@Z  00ac52d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?ShutdownAStarClient@cAStarClient@SP@@QAEXXZ  00ac5330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ??1CAStar@@QAE@XZ  00ac5350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac5400@@YIXPAE@Z  00ac5400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ??1cAStarClient@SP@@UAE@XZ  00ac5430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ??_GcAStarClient@SP@@UAEPAXI@Z  00ac5490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?SwapPointVecs@@YAXPAV?$fixed_vector@V?$Vector3Template@M$0A@@fpu@math@rw@@$0BAA@$00Vallocator@eastl@@@eastl@@0@Z  00ac54d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

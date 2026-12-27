@@ -1745,8 +1745,20 @@ struct Vec4e0 {
 };
 extern "C" T4e0** __cdecl uninit_copy4e0(T4e0** out, const T4e0* first, const T4e0* last, T4e0* dest, const void* srcVec);
 void __cdecl fill4e0(T4e0* first, T4e0* last, const T4e0& value);
-void __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value);
+T4e0* __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value);
 void __cdecl assign4e0(T4e0* pos, uint32_t n, const T4e0& value);
+
+// @ 0x00f42780
+// Copy-constructs n elements from value at first; returns the end.
+T4e0* __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value)
+{
+    while (n > 0) {
+        --n;
+        first->Construct(value);
+        ++first;
+    }
+    return first;
+}
 
 // @ 0x00f42e60
 Vec4e0* Vec4e0::rangeCtor(const Vec4e0& x)
@@ -3591,6 +3603,7 @@ void Scenario9::f45a80()
     }
 }
 
+// @ 0x00f45b50
 bool Scenario9::f45b50()
 {
     switch (mField18) {

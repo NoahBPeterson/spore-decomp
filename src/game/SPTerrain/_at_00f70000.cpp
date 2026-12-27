@@ -474,20 +474,27 @@ struct cParticlesDescription {          // older layout (s00f79bb0), retail offs
     uint32_t mPad0[2];                  // +0x00
     uint32_t mFlags;                    // +0x08 (low half of the flag bitset)
     uint32_t mFlagsHigh;                // +0x0c
-    uint32_t mPad10[21];                // +0x10
+    uint32_t mPad10[2];                 // +0x10
+    float    mTimeLimit;                // +0x18 (dt clamp, seconds)
+    uint32_t mPad1c[18];                // +0x1c
     float    mTorusWidth;               // +0x64 (negative: box/ellipsoid instead)
     uint32_t mPad68[32];                // +0x68
     float    mColorVary[3];             // +0xe8
 };
 class cParticlesEffectOld {             // older layout (s00f79bb0)
 public:
+    void GenerateNewParticles(float deltaTime);     // 0x00f7bf90
+    void GenerateBurstParticles(float deltaTime);   // 0x00f7c660
+    void AdvanceParticles(float deltaTime);         // 0x00f7ca60
     char                   mPad00[0x17];            // +0x00
     uint8_t                mForcePin;               // +0x17 (always place on surface; name guessed)
     uint32_t               mPad18[3];               // +0x18
     cParticlesDescription* mDesc;                   // +0x24
     uint32_t               mPad28[2];               // +0x28
     void*                  mGlobalParams;           // +0x30
-    uint32_t               mPad34[31];              // +0x34
+    uint32_t               mPad34[20];              // +0x34
+    float                  mLeftoverTime;           // +0x84
+    uint32_t               mPad88[10];              // +0x88
     cTransform             mSourceTransform;        // +0xb0
     cTransform             mRigidTransform;         // +0xe8
     uint32_t               mPad120[30];             // +0x120
@@ -2211,12 +2218,12 @@ virtual void v0c();
 virtual void v10();
 virtual void v14();
 virtual void v18();
-virtual void v1c();
+    virtual void ReleaseTextureParticles(int id);                                          // +0x1c
     virtual void UpdateTextureParticles(int id, const cBoundingBox_s00f7_caf0& box, float maxSize);   // +0x20
     virtual void StopTextureParticles(int id, int arg);                                    // +0x24
 virtual void v28();
 virtual void v2c();
-virtual void v30();
+    virtual void ReleaseModelParticles(int id);                                            // +0x30
     virtual void UpdateModelParticles(int id, const cBoundingBox_s00f7_caf0& box, float maxSize);     // +0x34
     virtual void StopModelParticles(int id, int arg);                                      // +0x38
 };
@@ -2648,6 +2655,226 @@ void WigglePoint(float time, const SPVector<cWiggle_s00f7_8a60>& wiggles, const 
                  RwVector3& point);             // 0x00a9aff0
 }
 }
+// ---- the older-layout particles effect (0x00f747a0 - 0x00f749d0).  The complete object has its primary
+// base at +0 (RenderStream); for the other methods `this` is the subobject at +8.
+struct TuningRange;
+namespace SP { float RandomInRange(const TuningRange& range); }   // 0x004df2d0
+
+namespace EA { namespace Swarm {
+
+
+struct cParticlesDescription_s00f747a0 {                   // older layout
+    void*             vftable;                   // +0x000
+    uint32_t          pad004;                    // +0x004
+    bitset<32>        mFlags;                    // +0x008
+    uint8_t           pad00c[0x1c - 0x0c];       // +0x00c
+    rw::math::fpu::Vector2Template<float, 0>           mField1c;                  // +0x01c
+    rw::math::fpu::Vector2Template<float, 0>           mField24;                  // +0x024
+    uint8_t           pad02c[0x80 - 0x2c];       // +0x02c
+    uint16_t          mField080;                 // +0x080
+    uint8_t           pad082[0x13c - 0x082];     // +0x082
+    RwVector3           mDirectionalForcesSum;     // +0x13c
+};
+
+class cParticlesEffect_s00f747a0;
+class cEffectObject_s00f747a0;
+
+class cEffectVtbl_s00f747a0 {
+public:
+    virtual void v00();
+    virtual void v04();
+    virtual void v08(int preroll);
+    virtual void v0c(int hard);
+    virtual bool v10(void* a, void* b, RwVector3* out, int c, float d, float e);
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual bool v20(int cmd, int* data, int count);
+    virtual void v24();
+    virtual void v28(uint8_t visible);
+    virtual void v2c(cParticlesEffect_s00f747a0* chain);
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+};
+
+class cParticlesEffect_s00f747a0 : public cEffectVtbl_s00f747a0 {
+public:
+    virtual void v04();                                                     // 0x00f747e0
+    virtual void v08(int preroll);                                          // 0x00f749d0
+    virtual void v28(uint8_t visible);                                      // 0x00f748c0
+    virtual void v2c(cParticlesEffect_s00f747a0* chain);                              // 0x00f74950
+
+    uint32_t mRefCountBase[2];                   // +0x04
+    bool   mStarted;                             // +0x0c
+    bool   mDelayedStopActive;                   // +0x0d
+    uint8_t mIsVisible;                          // +0x0e
+    uint8_t pad00f;                              // +0x0f
+    uint32_t pad010[3];                          // +0x10
+    cParticlesDescription_s00f747a0* mDesc;                // +0x1c
+    uint32_t pad020;                             // +0x20
+    cIEffectsWorld_s00f7_caf0* mWorld;                      // +0x24
+    uint32_t pad028[2];                          // +0x28
+    double mOverallTime;                         // +0x30
+    bool   mPreroll;                             // +0x38
+    uint8_t pad039[7];                           // +0x39
+    double mParticleSystemTime;                  // +0x40
+    uint32_t mCurrentCycle;                      // +0x48
+    uint32_t pad04c[3];                          // +0x4c
+    float  mParticlesToGenerate;                 // +0x58
+    RwVector3 mDirectionalForcesSum;               // +0x5c
+    uint32_t pad068[5];                          // +0x68
+    float  mAttractorForce;                      // +0x7c
+    uint32_t pad080[10];                         // +0x80
+    cTransform mSourceTransform;                 // +0xa8
+    uint32_t pad0e0[14];                         // +0xe0
+    RwVector3 mLastEmitLocation;                   // +0x118
+    uint16_t mRenderCount;                       // +0x124
+    uint16_t mLastRenderCount;                   // +0x126
+    uint32_t pad128[14];                         // +0x128
+    uint32_t mField160;                          // +0x160
+    uint32_t pad164[10];                         // +0x164
+    void*  mParamA;                              // +0x18c
+    void*  mParamB;                              // +0x190
+    void*  mParamC;                              // +0x194
+    uint32_t pad198[30];                         // +0x198
+    cEffectObject_s00f747a0* mChainSystem;                 // +0x210
+    uint8_t mSuppressEmission;                   // +0x214
+    uint8_t pad215[3];                           // +0x215
+    int    mModelParticlesID;                    // +0x218
+    int    mTextureParticlesID;                  // +0x21c
+    uint8_t mOffsets[5];                         // +0x220
+    uint8_t pad225;                              // +0x225
+    uint8_t mCurrentFormat;                      // +0x226
+    uint8_t pad227;                              // +0x227
+};
+
+class cEffectObject_s00f747a0 {
+public:
+    virtual void RenderStream(void* param);      // slot 0 -> 0x00f747a0
+    cParticlesEffect_s00f747a0 mBase;                      // +0x08
+};
+
+struct cParam_s00f747a0 {                                  // cIParam, only the virtuals used here
+    virtual void p00(); virtual void p04(); virtual void p08();
+    virtual void p0c();
+};
+
+typedef void (*StreamCommand)(cEffectObject_s00f747a0* obj, void* param, uint8_t* offsets);
+
+// @ 0x00f747a0
+void cEffectObject_s00f747a0::RenderStream(void* param)
+{
+    StreamCommand fn = ((StreamCommand*)&gStreamGlobals)[mBase.mCurrentFormat];
+    if (fn)
+        fn(this, param, mBase.mOffsets);
+    ++mBase.mRenderCount;
+}
+
+// @ 0x00f747e0
+void cParticlesEffect_s00f747a0::v04()
+{
+    if (mStarted)
+        v0c(1);
+    if (mModelParticlesID >= 0)
+        ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->ReleaseModelParticles(mModelParticlesID);
+    if (mTextureParticlesID >= 0)
+        ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->ReleaseTextureParticles(mTextureParticlesID);
+    if (mParamA) {
+        ((cParam_s00f747a0*)mParamA)->p0c();
+        if (mParamA) {
+            cParam_s00f747a0* p = (cParam_s00f747a0*)mParamA;
+            mParamA = 0;
+            p->p04();
+        }
+    }
+    if (mParamB) {
+        ((cParam_s00f747a0*)mParamB)->p0c();
+        if (mParamB) {
+            cParam_s00f747a0* p = (cParam_s00f747a0*)mParamB;
+            mParamB = 0;
+            p->p04();
+        }
+    }
+    if (mParamC) {
+        ((cParam_s00f747a0*)mParamC)->p0c();
+        if (mParamC) {
+            cParam_s00f747a0* p = (cParam_s00f747a0*)mParamC;
+            mParamC = 0;
+            p->p04();
+        }
+    }
+    mDesc = 0;
+    mWorld = 0;
+}
+
+// @ 0x00f748c0
+void cParticlesEffect_s00f747a0::v28(uint8_t visible)
+{
+    mIsVisible = visible;
+    if (visible)
+        mLastEmitLocation = mSourceTransform.mTranslation;
+    if (mStarted) {
+        if (mTextureParticlesID >= 0)
+            ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->StopTextureParticles(mTextureParticlesID, mIsVisible);
+        else if (mModelParticlesID >= 0)
+            ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->StopModelParticles(mModelParticlesID, mIsVisible);
+    }
+}
+
+// @ 0x00f74950
+void cParticlesEffect_s00f747a0::v2c(cParticlesEffect_s00f747a0* p)
+{
+    cEffectObject_s00f747a0* chain = p ? (cEffectObject_s00f747a0*)((uint8_t*)p - 8) : 0;
+    cEffectObject_s00f747a0* old = mChainSystem;
+    if (chain != old) {
+        if (chain)
+            chain->mBase.v34();
+        mChainSystem = chain;
+        if (old)
+            old->mBase.v38();
+    }
+    mChainSystem->mBase.mSuppressEmission = 1;
+}
+
+// @ 0x00f749d0
+void cParticlesEffect_s00f747a0::v08(int preroll)
+{
+    if (preroll == 0 || mDesc->mField080 <= 0 || mDesc->mFlags.test(2) || mDesc->mFlags.test(28)) {
+        if (!mStarted || mDelayedStopActive) {
+            mDelayedStopActive = 0;
+            mStarted = 1;
+        }
+        mParticleSystemTime = 0;
+        mOverallTime = 0;
+        mCurrentCycle = 0;
+        mParticlesToGenerate = 0;
+        mLastEmitLocation = mSourceTransform.mTranslation;
+        mDirectionalForcesSum = mDesc->mDirectionalForcesSum;
+        rw::math::fpu::Vector2Template<float, 0> v;
+        if (mDesc->mField1c.x >= 0.0f) {
+            const rw::math::fpu::Vector2Template<float, 0>& r = mDesc->mField1c;
+            v.x = r.x;
+            v.y = r.y;
+            mAttractorForce = ::SP::RandomInRange((const ::TuningRange&)v);
+        } else if (mDesc->mField24.x >= 0.0f) {
+            const rw::math::fpu::Vector2Template<float, 0>& r = mDesc->mField24;
+            v.x = r.x;
+            v.y = r.y;
+            mAttractorForce = ::SP::RandomInRange((const ::TuningRange&)v);
+        } else {
+            mAttractorForce = 0.0f;
+        }
+        mPreroll = (preroll != 0);
+        if (mTextureParticlesID >= 0)
+            ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->StopTextureParticles(mTextureParticlesID, mIsVisible);
+        else if (mModelParticlesID >= 0)
+            ((EA::Swarm::cIRenderer_s00f7_caf0*)mWorld->GetRenderer())->StopModelParticles(mModelParticlesID, mIsVisible);
+    }
+}
+
+}} // namespace EA::Swarm
 namespace {
 
 // Output of StreamerSetup: the camera-facing quad axes and the screen-bloom factors.
@@ -3254,3 +3481,35 @@ PoolAllocator sPool;  // 0x016c9b58
 F1 g16c9b7c;  // 0x016c9b78
 F1 g16c9b88;  // 0x016c9b80
 extern "C" uint32_t kSurfacePinFlags = 14;  // 0x015b0ee4
+
+static inline bool TestBit_00f7ca60(uint32_t flags, int bit) { return ((flags >> bit) & 1) != 0; }
+
+// @ 0x00f7ca60
+void cParticlesEffectOld::AdvanceParticles(float dt)
+{
+    if (mLeftoverTime > 0.0f) {
+        dt = mLeftoverTime - dt;
+        mLeftoverTime = dt;
+        if (dt > 0.0f)
+            return;
+        dt = -dt;
+    }
+
+    float limit = mDesc->mTimeLimit;
+    if (limit > 0.01f) {
+        limit -= 0.01f;
+        if (dt > limit)
+            dt = limit;
+    }
+
+    uint32_t flags = mDesc->mFlags;
+    if (TestBit_00f7ca60(flags, 1)) {
+        ((Swarm_s00f7_b520*)this)->FUN_00f7ba80(dt);    // the rate-curve time step
+        return;
+    }
+    if (TestBit_00f7ca60(flags, 0)) {
+        GenerateBurstParticles(dt);
+        return;
+    }
+    GenerateNewParticles(dt);
+}

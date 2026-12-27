@@ -10,11 +10,6 @@ slices/s00401000/s00401000.cpp  ?GetSetting7@@YAHXZ  00401070  /Od /Ob1 /MD /Gy 
 slices/s00401000/s00401000.cpp  ?GetSetting8@@YAHXZ  00401080  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?GetSetting9@@YAHXZ  00401090  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?GetSetting10@@YAHXZ  004010a0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?SetSetting0@@YAXH@Z  004010b0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?SetSetting1@@YAXH@Z  004010c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?SetSetting2@@YAXH@Z  004010d0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?SetSetting3@@YAXH@Z  004010e0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?SetSetting4@@YAXH@Z  004010f0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?SetSetting5@@YAXH@Z  00401100  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?SetSetting6@@YAXH@Z  00401110  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?SetSetting7@@YAXH@Z  00401120  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
@@ -23,4 +18,3 @@ slices/s00401000/s00401000.cpp  ?SetSetting9@@YAXH@Z  00401140  /Od /Ob1 /MD /Gy
 slices/s00401000/s00401000.cpp  ?SetSetting10@@YAXH@Z  00401150  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?Vector2_SetZero@@  00401160  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 slices/s00401000/s00401000.cpp  ?Vector2_SetOne@@  00401190  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE
-slices/s00401000/s00401000.cpp  ?Vector3_SetUnitX@@  004011c0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE

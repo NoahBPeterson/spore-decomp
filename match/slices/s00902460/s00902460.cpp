@@ -3,8 +3,8 @@
 // Class layouts taken from the 2008 dev-build PDB.
 #include "types.h"
 #include <new>
-// <intrin.h> is not included: it declares 16-byte-aligned types, which take ebx away from the
-// static register-argument helper FreeNodeList (docs/codegen.md section 18).
+// <intrin.h> is not included: it declares 16-byte-aligned types, which change register allocation
+// (docs/codegen.md section 18).
 extern "C" void _ReadWriteBarrier(void);
 #pragma intrinsic(_ReadWriteBarrier)
 
@@ -719,45 +719,6 @@ bool XmlTokenReader::Read2(const wchar_t* a, const wchar_t* b, const wchar_t* c)
 }
 
 }} // namespace EA::XML
-
-// @ 0x009032B0  (static helper with register args: free a singly linked list through an owner callback)
-struct ListNode {
-    int pad0;
-    ListNode* next;      // +4
-    int pad8;
-    int padc;
-    void* data;          // +0x10
-};
-struct FreeOwner {
-    char pad[0x14];
-    void (__cdecl *mpFree)(void*);   // +0x14
-};
-// The two arguments arrive in registers (eax = head, ebx = owner): the /LTCG custom
-// register ABI (docs/codegen.md 11.4).  Modelled with a fastcall pair so cl 15 sees
-// eax/ebx as parameter registers.
-static void FreeNodeList(ListNode* n, FreeOwner* o)
-{
-    ListNode* cur = n;
-    while (cur != 0) {
-        n = cur->next;
-        o->mpFree(cur->data);
-        o->mpFree(cur);
-        cur = n;
-    }
-}
-// Stand-in for the original caller (0x905676..), so cl keeps the register convention of the static helper.
-struct ListOwner : FreeOwner {
-    char pad2[0x160];
-    ListNode* mpList2;   // +0x174
-    ListNode* mpList1;   // +0x178
-};
-void FreeBothLists(ListOwner* o, void* extra)
-{
-    FreeNodeList(o->mpList1, o);
-    FreeNodeList(o->mpList2, o);
-    o->mpFree(extra);
-    o->mpFree(o->mpList1);
-}
 
 // ---------------------------------------------------------------------------
 // small accessors (free functions, __cdecl)

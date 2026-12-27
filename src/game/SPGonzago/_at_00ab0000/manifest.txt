@@ -78,3 +78,5 @@
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??0cParticlesEffect@Swarm@EA@@QAE@PAUcParticlesDescription_s00ab0590@12@PAX@Z  00ab0790  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ?Accumulate@D@s00abc1a0_ns@@QAEXPAMPAI@Z  00abcc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ab0000.cpp  ??_GcInteractionAgent@SP@@UAEPAXI@Z  00abffe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?Cleanup@TrailBase@@QAEXXZ  00aba240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ab0000.cpp  ?resize@FloatVector@@QAEXI@Z  00aba330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -199,7 +199,7 @@ namespace SP {
 class cSPGuardMgr { public: bool SelectRecording(int*, void*); };
 class cGameData_s00b1_81d0 { public: unsigned int GetDefinition(); };
 struct IQueryable;
-class cUIBanningContent { public: static bool GetBannability(IQueryable*); static void ShowConfirmationDialog(IQueryable*); };
+class cUIBanningContent { public: static bool GetBannability(IQueryable*); static void ShowConfirmationDialog(IQueryable*); static void ToggleBanningContent(bool); static void EndBanMode(bool); };
 }
 namespace ns_f40d00 {
 struct NodeVec;
@@ -1034,9 +1034,11 @@ struct InputStrategy {
     void  FUN_00eda9a0();
     void  FUN_00eda130();
     void  ToggleTriggerConfig(TriggerMsg14* pMsg);   // 0x00ed9f10
+    void  FUN_00ed9b10();                            // 0x00ed9b10
     void  FUN_00ed9b40(void* data);                  // 0x00ed9b40
     void  FUN_00ed9b80();                            // 0x00ed9b80
     void  FUN_00ed9bd0();                            // 0x00ed9bd0
+    void  FUN_00ed9ca0();                            // 0x00ed9ca0
     bool  FUN_00eda2f0(uint32_t msg, void* data);
     int   FUN_00edae50(uint32_t msg, void* data);
     void  FUN_00edae80();
@@ -2343,6 +2345,84 @@ void StateSync_s00ed9150::Set(int v)
     FUN_00ed95d0((int*)&m10, (int*)&m1c, vec, steps[0]);
     FUN_00ed95d0((int*)&m14, (int*)&m20, vec, steps[1]);
     FUN_00ed95d0((int*)&m18, (int*)&m24, vec, steps[2]);
+}
+
+// Views of the two retail interfaces these InputStrategy methods call into (no header declares their slots).
+struct cGameTerrainCursor_s00ed9b10 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45();
+    virtual void Slot46(int value);                  // +0xb8
+};
+struct cGameInputManager_s00ed9b80 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual int  GetStrategy();                      // +0x34
+    virtual void SetStrategy(int strategy);          // +0x38
+};
+extern "C" void* SP_GetGameTerrainCursor() throw(...);  // 0x00b30d70
+extern "C" void __cdecl FUN_00e099d0(int8_t refreshCursor) throw(...);
+extern "C" void __cdecl FUN_00e09a50(int8_t refreshCursor) throw(...);
+
+// @ 0x00ed9b10
+void InputStrategy::FUN_00ed9b10()
+{
+    if (mFlag50 == 0) {
+        mFlag50 = 1;
+        cGameTerrainCursor_s00ed9b10* cursor = (cGameTerrainCursor_s00ed9b10*)SP_GetGameTerrainCursor();
+        mField68 = (uint32_t)cursor;
+        cursor->Slot46(0);
+    }
+}
+
+// @ 0x00ed9b40
+void InputStrategy::FUN_00ed9b40(void* data)
+{
+    (void)data;
+    if (mCursorState6c != 0) {
+        PostSoundMessage(mCursorState6c, 0);
+        mCursorState6c = 0;
+        SetGlobalProperty(0x8dff6314, 0.0f);
+    }
+}
+
+// @ 0x00ed9b80
+void InputStrategy::FUN_00ed9b80()
+{
+    if (((cGameInputManager_s00ed9b80*)SP::GameInputManager())->GetStrategy() != 4) {
+        SP::cUIBanningContent::ToggleBanningContent(true);
+        ((cGameInputManager_s00ed9b80*)SP::GameInputManager())->SetStrategy(4);
+        return;
+    }
+    SP::cUIBanningContent::EndBanMode(true);
+    ((cGameInputManager_s00ed9b80*)SP::GameInputManager())->SetStrategy(0);
+}
+
+// @ 0x00ed9bd0
+void InputStrategy::FUN_00ed9bd0()
+{
+    if (((cGameInputManager_s00ed9b80*)SP::GameInputManager())->GetStrategy() != 5) {
+        FUN_00e099d0(0);
+        ((cGameInputManager_s00ed9b80*)SP::GameInputManager())->SetStrategy(5);
+        return;
+    }
+    FUN_00e09a50(0);
+    ((cGameInputManager_s00ed9b80*)SP::GameInputManager())->SetStrategy(0);
+}
+
+// @ 0x00ed9ca0
+void InputStrategy::FUN_00ed9ca0()
+{
+    if (mMsgServer54 != 0) {
+        void* server = mMsgServer54;
+        mMsgServer54 = 0;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)mHandler58,
+                                     (const unsigned int*)mHandlerId5c, mHandlerCount60, (int)mHandler64);
+    }
+    mFlag50 = 0;
 }
 
 // @ 0x00ed9cd0

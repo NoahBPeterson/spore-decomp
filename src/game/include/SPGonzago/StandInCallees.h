@@ -18,6 +18,10 @@ struct DatabasePackedFile {              // UTFSpore_Win32/DatabasePackedFile.cp
 };
 namespace rw { namespace math { namespace fpu { template <typename T, int Tag> class Vector3Template; } } }
 
+class cSPUIAnimator_s007f8c20 {          // Spui/SPUIAnimation.cpp
+public:
+    virtual ~cSPUIAnimator_s007f8c20();  // 0x007f8c20
+};
 struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp
     int CountEmptyTurrets();             // 0x00bd9b70
     int CountEmptyBuildings();           // 0x00bd9bb0
@@ -104,6 +108,12 @@ struct Variant_s00430e70 {               // SPGonzago/SPGonzagoSystem.cpp
 };
 struct cPlanetModel_s00b7e3e0 {          // SPGonzago/SPPlanetModel.cpp
     bool FUN_00b7e3e0(float* p);         // 0x00b7e3e0, whether the point is under water
+};
+
+class hkVector4_c140;
+class hkRigidBody_c140 {                 // Havok/_at_01080000.cpp
+public:
+    void getPointVelocity(const hkVector4_c140& p, hkVector4_c140& out) const;   // 0x0108cf90
 };
 
 #endif
