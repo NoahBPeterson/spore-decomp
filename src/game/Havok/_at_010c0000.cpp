@@ -2318,6 +2318,9 @@ hkBool_s010c_3860 hkSphereShape_s010c_3860::castRay(const hkShapeRayCastInput_s0
     hkTimerCommand_s010c_3860(hkMonitorTimerEndTag);
     return false;
 }
+namespace mig_s010fc700 { struct hkAgentNnTrack_s010fc700; }
+namespace mig_s010fc700 { class hkStatisticsCollector; }
+namespace mig_s010fc700 { void hkAgentNnMachine_CalcStatistics(mig_s010fc700::hkAgentNnTrack_s010fc700 const *, mig_s010fc700::hkStatisticsCollector *); }
 
 // @ 0x010c3bf0
 hkBool_s010c_3860* hkGroupFilter::testAgainstBody(hkBool_s010c_3860* out, hkCdBody_s010c_3860* body, void* collection, uint32_t key)
@@ -2725,16 +2728,25 @@ void hkTriSampledHeightFieldBvTreeShape::castRayWithCollector(const hkShapeRayCa
     ((void(*)(const hkShapeRayCastInput_s010c_44d0&, const void*, void*))vtbl[6])(in, body, collector);
 }
 
+struct il2c_vc0_s010c4dd0 {
+    virtual ~il2c_vc0_s010c4dd0();
+};
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a3ca4[];
 // @ 0x010c4dd0
 hkTriSampledHeightFieldBvTreeShape::~hkTriSampledHeightFieldBvTreeShape()
 {
-    // the original stores the hkReferencedObject vtable, releases the shape collection through
-    // hkReferencedObject::removeReference (0x010e0a90) and stores the same vtable value again.
-    // (Kept in this order so a reader can follow retail; cl folds the repeat store.)
-    hkShapeCollection_s010c_44d0* coll = m_shapeCollection;
-    *(void**)this = (void*)0x014a3c78;   // hkReferencedObject vtable (relocated in the original image)
-    hkReferencedObjectRemoveReference_s010c_44d0((hkReferencedObject_s010c_44d0*)coll);
-    *(void**)this = (void*)0x014a3c78;   // retail stores the base vtable again after the release
+    int t1005;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 12);
+    *(int*)t1002 = (int)g_014a3ca4;
+    if (*(unsigned short*)((char*)t1003 + 4) != 0) {
+        *(unsigned short*)((char*)t1003 + 6) -= 1;
+        if (*(unsigned short*)((char*)t1003 + 6) == 0) {
+            delete (il2c_vc0_s010c4dd0*)t1003; t1005 = t1003;
+        }
+    }
+    *(int*)t1002 = (int)g_013ef094;
 }
 
 // @ 0x010c4e20
@@ -4821,18 +4833,41 @@ void* hkBvTreeStreamAgent::scalarDeletingDtor(unsigned int flags)
     return (void*)this;
 }
 
+struct il2c_vc0_s010cdcd0 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s010cdcd0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+extern "C" unsigned char g_014a43bc[];
+extern "C" unsigned char g_014a43c8[];
+struct il2c_m1_010cdcd0 {
+    __forceinline void f_s010cdcd0(int a4) {
+        int t1010;
+        int t1014;
+        int t1015;
+        int t1017;
+        int t1018;
+        int t6;
+        t1010 = (int)(*(int*)((char*)((int)this) + 8));
+        t6 = (int)(t1010 & (int)(-2147483648));
+        if (t6 == (int)0) {
+            t1014 = (int)(t1010 & (int)1073741823);
+            t1015 = (int)(t1014 * (int)4);
+            t1017 = (int)(((int)(*(int*)((char*)((int)this) + 4))) * (int)4);
+            t1018 = (int)((int)(a4));
+            ((il2c_vc1_s010cdcd0*)(t1018))->s2((int)((int)g_014a43bc), (int)((int)8), (int)(((int)(*(int*)((char*)((int)this))))), (int)(t1017), (int)(t1015));
+        }
+        mig_s010fc700::hkAgentNnMachine_CalcStatistics((mig_s010fc700::hkAgentNnTrack_s010fc700 const *)this, (mig_s010fc700::hkStatisticsCollector *)a4);
+    }
+};
 // @ 0x010cdcd0
 void hkBvTreeStreamAgent::calcStatistics(hkStatisticsCollector_s010c_da80* c) const
 {
-    c->addObjectStat("BvTreeAgt3", 8, (void*)this);
-
-    // A negative m_capacityAndFlags means the sector storage is not owned by this agent (the
-    // top flag bit is set), in which case it is not reported.
-    if ((m_sectors.m_capacityAndFlags & 0x80000000) == 0)
-        c->addBufferStat("SectorPtrs", 8, m_sectors.m_data,
-                         m_sectors.m_size * 4, m_sectors.getCapacity() * 4);
-
-    mig_s010fc700::hkAgentNnMachine_CalcStatistics((const mig_s010fc700::hkAgentNnTrack_s010fc700 *)((char*)this + 0x30), (mig_s010fc700::hkStatisticsCollector *)c);
+    ((il2c_vc0_s010cdcd0*)c)->s1((int)g_014a43c8, 8, (int)this);
+    ((il2c_m1_010cdcd0*)((int)((int)this + 48)))->f_s010cdcd0((int)c);
 }
 
 // ---- s010cdd30: hkBvTreeStreamAgent::processCollision (moved from s010cdd30; Havok 3.1.0, profiler list "LtBvTree3" / "QueryTree" / "StNarrow")
@@ -5266,20 +5301,48 @@ void hkBvTreeStreamAgent_s010cdd30::processCollision(const hkCdBody_s010cbaa0& b
         ((hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls))->deallocateChunk(hitList.m_data, (hitList.m_capacityAndFlags & 0x3fffffff) * (int)sizeof(hkShapeKey_s010cdd30), 0x14);
 }
 
+struct il2c_vc0_s010cea90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_014a43f8[];
+extern "C" unsigned char g_016e4174[];
+extern "C" unsigned char g_016e4178[];
+struct il2c_m1_010cea90 {
+    __forceinline void f_s010cea90(int t1002) {
+        int t1003;
+        int t1004;
+        int t1005;
+        int t1010;
+        int t1011;
+        int t1012;
+        int t2;
+        t1003 = (int)(*(int*)((char*)this));
+        t2 = (int)(t1003 & (int)(-2147483648));
+        if (t2 == (int)0) {
+            t1004 = (int)((int)(*(int*)g_016e4174));
+            t1005 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc2bc))((unsigned int)(t1004));
+            t1010 = (int)(((int)(*(int*)((char*)this))) & (int)1073741823);
+            t1011 = (int)(t1010 * (int)4);
+            t1012 = (int)(t1005);
+            ((hkThreadMemory*)(t1012))->deallocateChunk((void *)(((int)(*(int*)((char*)(t1002) + 48)))), (int)t1011, 20);
+        }
+    }
+};
 // @ 0x010cea90
 void* __fastcall FUN_010cea90(BvStreamAgent* self, int, unsigned flags)
 {
-    int cap = self->arrCap;
-    self->vtbl = (void*)0x14a43f8;
-    if (((unsigned)cap >> 31) == 0)
-    {
-        void* tm = TlsGetValue(g_hkThreadMemoryTls);
-        ((hkThreadMemory*)THREADMEM(tm))->deallocateChunk(self->arr, (unsigned)((cap & 0x3fffffff) << 2), 0x14);
+    int t1002 = (int)self;
+    *(int*)t1002 = (int)g_014a43f8;
+    il2c_m1_010cea90* mp1 = (il2c_m1_010cea90*)(t1002 + 56);
+    mp1->f_s010cea90(t1002);
+    *(int*)t1002 = (int)g_013ef094;
+    if ((unsigned char)((unsigned char)flags & 1) != 0) {
+        ((il2c_vc0_s010cea90*)(((int)((int)(*(int*)g_016e4178)))))->s5(t1002, (int)(((int)(*(unsigned short*)((char*)t1002 + 4)))), 28);
     }
-    self->vtbl = (void*)0x13ef094;
-    if (flags & 1)
-        HKMEM->release(self, *(unsigned short*)((char*)self + 4), 0x1c);
-    return self;
+    return (void*)t1002;
 }
 
 struct hkVec4_s010c_eaf0 {
@@ -5677,35 +5740,37 @@ void hkMultiRayConvexAgentBase_s010cfcf0::staticGetClosestPoints(const hkCdBody_
     monMark(hkMonitorTimerEndTag);
 }
 
+extern "C" unsigned char g_014a4488[];
 // @ 0x010cf850
 MRayAgent* MRayAgentInit::construct(int* a, int b, int c, int d)
 {
-    int n;
-    int i;
-
-    MRayAgent* self = (MRayAgent*)this;
-    HkArray* map = &self->mapArray;
-    self->mgr = d;
-    self->flags = 1;
-    self->vtbl = (void*)0x14a4488;
-    map->begin = (char*)self + 0x18;
-    map->count = 0;
-    map->cap = 0x80000004;
-
-    {
-        volatile int cap = map->cap;
-        n = *(int*)(*a + 0x10);
-        if ((cap & 0x3fffffff) < n) {
-            int m = (cap & 0x3fffffff) * 2;
-            if (m <= n)
-                m = n;
-            hkArrayUtil_s0107::_reserveExactly(map, m, 2);
+    int t1004 = (int)this;
+    *(int*)((char*)t1004 + 8) = (int)d;
+    int t1006 = t1004 + 12;
+    int& t1006_r = t1006;
+    *(unsigned short*)((char*)t1004 + 6) = 1;
+    *(int*)t1004 = (int)g_014a4488;
+    *(int*)t1006_r = (t1006_r + 12);
+    *(int*)((char*)t1006_r + 4) = 0;
+    *(int*)((char*)t1006_r + 8) = (int)((-2147483644));
+    int t1010 = *(int*)((char*)*(int*)(char*)a + 16);
+    int t1012 = *(volatile int*)((char*)t1006_r + 8) & 1073741823;
+    if (t1012 < t1010) {
+        int t1013 = t1012 + t1012;
+        if (t1010 >= t1013) {
+            t1013 = t1010;
         }
+        hkArrayUtil_s0107::_reserveExactly((void *)t1006_r, (int)t1013, 2);
     }
-    map->count = n;
-    for (i = 0; i < n; i++)
-        MRAY_MAP(self)[i] = -1;
-    return self;
+    int t1017 = 0;
+    *(int*)((char*)t1006_r + 4) = t1010;
+    if (t1010 > 0) {
+        do {
+            *(unsigned short*)((char*)*(int*)t1006_r + t1017*2) = 65535;
+            t1017 = t1017 + 1;
+        } while (t1017 < t1010);
+    }
+    return (MRayAgent*)t1004;
 }
 
 // @ 0x010cf8d0
@@ -7079,33 +7144,45 @@ hkSubpartBuilder_s010c54b0::~hkSubpartBuilder_s010c54b0()
     *(void**)this = (void*)kRefCountBaseVtbl;
 }
 
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_016e4174[];
 // @ 0x010c5de0
 hkStorageMeshSubpartStorage_s010c54b0::~hkStorageMeshSubpartStorage_s010c54b0()
 {
-    if (!(m_materialIndices16.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materialIndices16.m_data,
-                                                                 (m_materialIndices16.m_capacityAndFlags & 0x3fffffff) << 1,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_materials.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materials.m_data,
-                                                                 (m_materials.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_materialIndices8.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_materialIndices8.m_data,
-                                                                 (int)(m_materialIndices8.m_capacityAndFlags & 0x3fffffff),
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_indices32.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_indices32.m_data,
-                                                                 (m_indices32.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_indices16.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_indices16.m_data,
-                                                                 (m_indices16.m_capacityAndFlags & 0x3fffffff) << 1,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
-    if (!(m_vertices.m_capacityAndFlags & 0x80000000))
-        hkThreadMemory_s010c54b0::getInstance()->deallocateChunk(m_vertices.m_data,
-                                                                 (m_vertices.m_capacityAndFlags & 0x3fffffff) << 2,
-                                                                 HK_MEMORY_CLASS_ARRAY_s010c54b0);
+    int t1003, t1005, t1007, t1009, t1015, t1021, t1027, t1033, t1038, t1044, t1050, t1056, t1062, t1075;
+    t1003 = (int)this;
+    t1005 = (-2147483648);
+    t1007 = (int)(*(int*)g_013cc2bc);
+    if ((t1005 & *(int*)((char*)t1003 + 68)) == 0) {
+        t1009 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1015 = (*(int*)((char*)t1003 + 68) & 1073741823) * 2;
+        ((hkThreadMemory*)t1009)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 60)), (int)t1015, 20);
+    }
+    if ((*(int*)((char*)t1003 + 56) & t1005) == 0) {
+        t1021 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1027 = (*(int*)((char*)t1003 + 56) & 1073741823) * 4;
+        ((hkThreadMemory*)t1021)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 48)), (int)t1027, 20);
+    }
+    if ((*(int*)((char*)t1003 + 44) & t1005) == 0) {
+        t1033 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1038 = *(int*)((char*)t1003 + 44) & 1073741823;
+        ((hkThreadMemory*)t1033)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 36)), (int)t1038, 20);
+    }
+    if ((*(int*)((char*)t1003 + 32) & t1005) == 0) {
+        t1044 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1050 = (*(int*)((char*)t1003 + 32) & 1073741823) * 4;
+        ((hkThreadMemory*)t1044)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 24)), (int)t1050, 20);
+    }
+    if ((*(int*)((char*)t1003 + 20) & t1005) == 0) {
+        t1056 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        t1062 = (*(int*)((char*)t1003 + 20) & 1073741823) * 2;
+        ((hkThreadMemory*)t1056)->deallocateChunk((void *)((unsigned int)*(int*)((char*)t1003 + 12)), (int)t1062, 20);
+    }
+    if ((*(int*)((char*)t1003 + 8) & t1005) == 0) {
+        t1075 = (int)((int (__stdcall*)(unsigned int))(t1007))((unsigned int)((int)(*(int*)g_016e4174)));
+        ((hkThreadMemory*)t1075)->deallocateChunk((void *)((unsigned int)*(int*)t1003), (int)((*(int*)((char*)t1003 + 8) & 1073741823) * 4), 20);
+    }
+    return;
 }
 
 // @ 0x010c5ee0
@@ -7615,19 +7692,52 @@ hkUint32 hkSimpleMeshShape_s010c6490::getNextKey(hkUint32 key) const
     return k;
 }
 
+struct il2c_vc0_s010c67d0 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc2_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc3_s010c67d0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc4_s010c67d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_014a3dec[];
+extern "C" unsigned char g_014a3df8[];
+extern "C" unsigned char g_014a3e04[];
+extern "C" unsigned char g_014a3e10[];
 // @ 0x010c67d0
 void hkSimpleMeshShape_s010c6490::calcStatistics(hkStatisticsCollector_s010c6490* c) const
 {
-    c->beginObject("StorageMesh", 1, this);
-    if (m_vertices.m_capacityAndFlags >= 0)
-        c->addArray("Vertices", 1, m_vertices.m_data, m_vertices.m_size << 4, (m_vertices.m_capacityAndFlags & 0x3fffffff) << 4);
-    if (m_triangles.m_capacityAndFlags >= 0)
-        c->addArray("Triangles", 1, m_triangles.m_data, m_triangles.m_size * 0xc,
-                    (m_triangles.m_capacityAndFlags & 0x3fffffff) * 0xc);
-    if (m_materialIndices.m_capacityAndFlags >= 0)
-        c->addArray("MaterialIds", 1, m_materialIndices.m_data, m_materialIndices.m_size,
-                    m_materialIndices.m_capacityAndFlags & 0x3fffffff);
-    c->endObject();
+    int t1005 = (int)this;
+    ((il2c_vc0_s010c67d0*)c)->s1((int)g_014a3e10, 1, t1005);
+    int t1010 = *(int*)((char*)t1005 + 24);
+    if ((t1010 & (-2147483648)) == 0) {
+        int t1016 = ((int)(*(int*)((char*)t1005 + 20))) * 16;
+        ((il2c_vc1_s010c67d0*)c)->s2((int)g_014a3e04, 1, (int)(((int)(*(int*)((char*)t1005 + 16)))), t1016, ((t1010 & 1073741823) * 16));
+    }
+    int t1021 = *(int*)((char*)t1005 + 36);
+    if ((t1021 & (-2147483648)) == 0) {
+        int t1026 = *(int*)((char*)t1005 + 32);
+        ((il2c_vc2_s010c67d0*)c)->s2((int)g_014a3df8, 1, (int)(((int)(*(int*)((char*)t1005 + 28)))), (t1026 * 12), ((t1021 & 1073741823) * 12));
+    }
+    int t1034 = *(int*)((char*)t1005 + 48);
+    if ((t1034 & (-2147483648)) == 0) {
+        int t1037 = t1034 & 1073741823;
+        ((il2c_vc3_s010c67d0*)c)->s2((int)g_014a3dec, 1, (int)(((int)(*(int*)((char*)t1005 + 40)))), (int)(((int)(*(int*)((char*)t1005 + 44)))), t1037);
+    }
+    ((il2c_vc4_s010c67d0*)c)->s6();
 }
 
 // ---- remaining items of slice s010c6490 (moved from match/slices/s010c6490) ----
@@ -8496,15 +8606,23 @@ void hkMeshShape_s010c8130::calcStatistics(hkStatisticsCollector_s010c8130* c) c
     c->endObject();
 }
 
+extern "C" unsigned char g_014a3fe4[];
 // @ 0x010c8bc0  hkMeshShape_s010c8130(hkFinishLoadedObjectFlag_s010c8130): vptr 0x014a3fe4
 hkMeshShape_s010c8130::hkMeshShape_s010c8130(hkFinishLoadedObjectFlag_s010c8130 finishLoadedFlag)
-    : hkShape_s010c8130(hkFinishLoadedShapeTag_s010c8130())
 {
-    if (finishLoadedFlag.m_finishing != 0) {
-        // upgrade serialized subparts: material index stride type 0 (invalid) becomes 1
-        for (int i = 0; i < m_subparts.m_size; ++i) {
-            if (m_subparts.m_data[i].m_materialIndexStridingType == 0)
-                m_subparts.m_data[i].m_materialIndexStridingType = 1;
+    *(unsigned short*)((char*)this + 6) = 1;
+    *(int*)(char*)this = (int)g_014a3fe4;
+    if ((*(int*)&finishLoadedFlag) != 0) {
+        int t1005 = 0;
+        if (*(int*)((char*)this + 40) > 0) {
+            int t1006 = 0;
+            do {
+                if (*(unsigned char*)((char*)t1006 + *(int*)((char*)this + 36) + 17) == 0) {
+                    *(unsigned char*)(char*)(t1006 + *(int*)((char*)this + 36) + 17) = 1;
+                }
+                t1005 = t1005 + 1;
+                t1006 = t1006 + 48;
+            } while (t1005 < *(int*)((char*)this + 40));
         }
     }
 }

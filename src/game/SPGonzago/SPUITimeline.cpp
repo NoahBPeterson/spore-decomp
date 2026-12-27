@@ -78,6 +78,7 @@ using SP::cSPPaletteItem;
 #include "SP/SlotMessage.h"
 #include "SP/SPUILayoutHelpers.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
+#include "SP/cDirectPropertyList.h"
 
 // ---- items of slice s00e36150 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct RectF {
@@ -3679,6 +3680,21 @@ bool Timeline_s00e3_7f90::ClipTracks(Vector2* pFirst, Vector2* pSecond, Vector2*
     }
     return bResult;
 }
+namespace mig_006775f0 { struct cSpaceInventory { cSpaceInventory(); }; }
+int GetSetting1();
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { bool operator!=(EA::ResourceMan::Key const &, EA::ResourceMan::Key const &); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { namespace W1G2_55 { unsigned int KeyCombine(int, int, int, int); } }
+namespace EA { namespace UTFWin { class IWindow; } }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+unsigned int GetGameModeIndex(unsigned int);
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager * ResourceManager(); }
+struct cSPUIHost_s00677220 { bool Setup(EA::UTFWin::IWindow *, bool, bool); };
 
 // @ 0x00e38240
 void TimelineCards::UpdateCard()
@@ -4560,19 +4576,33 @@ IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPositi
 // @ 0x00e39de0
 void KeyValue::ApplyTo(ChangeMessage* msg)
 {
-    if (msg->mpPayload->mFirst.m1 == mKey0
-        && msg->mpPayload->mFirst.m0 == mKey1
-        && msg->mpPayload->mFirst.m2 == mKey2) {
-        msg->mpPayload->mFirst.m0 = mVal1;
-        msg->mpPayload->mFirst.m1 = mVal0;
-        msg->mpPayload->mFirst.m2 = mVal2;
+    int t1001 = *(int*)((char*)msg + 12);
+    int t1003 = *(volatile int*)((char*)t1001 + 16);
+    int t1005 = *(volatile int*)((char*)t1001 + 12);
+    int t1006 = *(volatile int*)((char*)t1001 + 20);
+    if (t1003 == (int)mKey0) {
+        if (t1005 == (int)mKey1) {
+            if (t1006 == (int)mKey2) {
+                int* vq764 = (int*)((char*)msg + 12);
+                *(int*)((char*)(((int)(*vq764))) + 12) = mVal1;
+                *(int*)((char*)(((int)(*(int*)((char*)msg + 12)))) + 16) = mVal0;
+                *(int*)((char*)(((int)(*(int*)((char*)msg + 12)))) + 20) = mVal2;
+            }
+        }
     }
-    if (msg->mpPayload->mSecond.m1 == mKey0
-        && msg->mpPayload->mSecond.m0 == mKey1
-        && msg->mpPayload->mSecond.m2 == mKey2) {
-        msg->mpPayload->mSecond.m0 = mVal1;
-        msg->mpPayload->mSecond.m1 = mVal0;
-        msg->mpPayload->mSecond.m2 = mVal2;
+    int t1014 = *(int*)((char*)msg + 12);
+    int t1015 = *(volatile int*)((char*)t1014 + 28);
+    int t1016 = *(volatile int*)((char*)t1014 + 24);
+    int t1017 = *(volatile int*)((char*)t1014 + 32);
+    if (t1015 == (int)mKey0) {
+        if (t1016 == (int)mKey1) {
+            if (t1017 == (int)mKey2) {
+                int* vq1680 = (int*)((char*)msg + 12);
+                *(int*)((char*)(((int)(*vq1680))) + 24) = mVal1;
+                *(int*)((char*)(((int)(*(int*)((char*)msg + 12)))) + 28) = mVal0;
+                *(int*)((char*)(((int)(*(int*)((char*)msg + 12)))) + 32) = (int)mVal2;
+            }
+        }
     }
 }
 
@@ -4756,84 +4786,130 @@ bool CreateAndBindEditorImage(void* pHost, void* pKey)
     return false;
 }
 
+extern "C" void __cdecl FUN_00b1b104(...);
+struct il2c_vc0_s00e3a730 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e3a730 {
+    virtual void s0();
+};
+struct il2c_vc2_s00e3a730 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc3_s00e3a730 {
+    virtual void s0();
+    virtual void s1();
+};
+extern "C" unsigned char g_013f6b3c[];
+struct C_00677700_s00e3a730 { void FUN_00677700(unsigned int, unsigned int, unsigned int); };
+struct C_00677d90_s00e3a730 { void FUN_00677d90(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00677df0_s00e3a730 { void FUN_00677df0(unsigned int, unsigned int, unsigned int); };
+struct C_00c756e0_s00e3a730 { int FUN_00c756e0(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00e3a730
 Image* cBigEditorObject::GetTerrainImage(uint32_t key, bool bRecompute)
 {
-    Image* pImage = 0;
-    cTerrainSphere* pSphere = (cTerrainSphere*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-    uint32_t index = 0;
-    if (mTerrainKey.mGroupID == 0x2b978c46) {
-        index = pSphere->GetTerrainIndex(key);
+    int t1018;
+    int t1027;
+    int v_l12[3];
+    int t1006 = 0;
+    int t1011 = (int)((SP::cTerrainEditor*)(int)SP::NounManager())->GetCurrentTerrainSphere();
+    int t1014 = 0;
+    if (*(int*)((char*)this + 480) == 731352134) {
+        t1014 = (int)((C_00c756e0_s00e3a730*)t1011)->FUN_00c756e0(key);
     } else {
-        cCellRecord* pCell = mCells.mpEnd[-1];
-        if (pCell)
-            index = pCell->mTerrainKind;
-    }
-    if (bRecompute) {
-        if (pSphere->mField1108)
-            index = SP::W1G2_55::KeyCombine(pSphere->mField10fc, pSphere->mField1100,
-                                 pSphere->mField1104, pSphere->mField1108);
-    }
-    if (index) {
-        int32_t n = GetGameModeIndex(key);
-        if (void* pMem = operator new(0xa0, "UI", 0, 0, 0, 0)) {
-            Image* pNewImage = ((Image*)pMem)->Init();
-            if (pNewImage)
-                pNewImage->AddRef();
-            pImage = pNewImage;
+        int t1022 = *(int*)((char*)*(int*)((char*)this + 392) - 4);
+        if (t1022 != 0) {
+            t1014 = *(int*)((char*)t1022 + 240);
         }
-        void* pWindow = mpLayout30->FindWindowByID(n + 0x6299720, 1);
-        UIVec3* pVec = &mVecs[n];
-        if (pVec->m0 == 0) {
-            pImage->Setup(pWindow, 1, 1);
-            int colors[3] = { (int)index, 0xb1b104, 0xf865c777 };
-            pImage->SetFlags(1, colors, 0);
-        } else if (key == 0xa426730b) {
-            pImage->BindA(pWindow, pVec, (int)index);
+    }
+    if (bRecompute != 0) {
+        if (*(int*)((char*)t1011 + 4360) != 0) {
+            t1014 = (int)SP::W1G2_55::KeyCombine((int)((unsigned int)*(int*)((char*)t1011 + 4348)), (int)((unsigned int)*(int*)((char*)t1011 + 4352)), (int)((unsigned int)*(int*)((char*)t1011 + 4356)), (int)((unsigned int)*(int*)((char*)t1011 + 4360)));
+        }
+    }
+    if (t1014 != 0) {
+        int t1031 = (int)GetGameModeIndex((unsigned int)key);
+        int t1035 = (int)operator new[](160, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+        if (t1035 != 0) {
+            int t62 = (int)(int)&((mig_006775f0::cSpaceInventory*)t1035)->mig_006775f0::cSpaceInventory::cSpaceInventory();
+            if (t62 != 0) {
+                ((il2c_vc0_s00e3a730*)t62)->s0();
+                t1006 = t62;
+            }
+        }
+        int nn1 = *(int*)&mpLayout30;
+        int t1050 = (int)((cSPUILayout*)nn1)->FindWindowByID((unsigned int)(t1031 + 103388960), true);
+        int t1054 = (int)this + t1031 * 12 + 668;
+        if (*(int*)(char*)t1054 == 0) {
+            ((cSPUIHost_s00677220*)t1006)->Setup((EA::UTFWin::IWindow *)t1050, true, true);
+            v_l12[0] = t1014;
+            v_l12[1] = (int)&FUN_00b1b104;
+            v_l12[2] = -127547529;
+            ((C_00677700_s00e3a730*)t1006)->FUN_00677700(1, (unsigned int)&v_l12, 0);
+        } else if (key == -1540984053) {
+            ((C_00677df0_s00e3a730*)t1006)->FUN_00677df0(t1050, t1054, t1014);
         } else {
-            pImage->BindB(pWindow, pVec, key, (int)index);
+            ((C_00677d90_s00e3a730*)t1006)->FUN_00677d90(t1050, t1054, key, t1014);
         }
-        if (bRecompute) {
-            int colors[3] = { (int)index, 0xb1b104, 0xf865c777 };
-            pImage->SetFlags(1, colors, 0);
+        if (bRecompute != 0) {
+            v_l12[0] = t1014;
+            v_l12[1] = (int)&FUN_00b1b104;
+            v_l12[2] = -127547529;
+            ((C_00677700_s00e3a730*)t1006)->FUN_00677700(1, (unsigned int)&v_l12, 0);
         }
-        RefPtrImage* pSlot = &mImages.mpBegin[n];
-        Image* pOld = pSlot->mpObject;
-        if (pImage != pOld) {
-            if (pImage)
-                pImage->AddRef();
-            pSlot->mpObject = pImage;
-            if (pOld)
-                pOld->Release();
+        int t1080 = *(int*)((char*)this + 408) + t1031 * 4;
+        int t1079 = *(int*)(char*)t1080;
+        if (t1006 != t1079) {
+            if (t1006 != 0) {
+                ((il2c_vc1_s00e3a730*)t1006)->s0();
+            }
+            *(int*)(char*)t1080 = t1006;
+            if (t1079 != 0) {
+                ((il2c_vc2_s00e3a730*)t1079)->s1();
+            }
         }
-        if (pImage)
-            pImage->Release();
+        if (t1006 != 0) {
+            ((il2c_vc3_s00e3a730*)t1006)->s1();
+        }
     }
-    return pImage;
+    return (Image*)t1006;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00e3a730_s00e3a8f0 { int FUN_00e3a730(unsigned int, unsigned int); };
 // @ 0x00e3a8f0
 void cBigEditorObject::RefreshTerrainImages()
 {
-    if (mTerrainKey.mGroupID != 0x2b978c46)
-        return;
-
-    cCellRecord* pCell = mCells.mpEnd[-1];
-    uint32_t key;
-    if (pCell != 0 && pCell->mTerrainKind != 0)
-        key = pCell->mTerrainKey;
-    else
-        key = 0;
-
-    if (key != 0xa426730b)
-        GetTerrainImage(0xa426730b, false);
-    if (key != 0xad56080c)
-        GetTerrainImage(0xad56080c, false);
-    if (key != 0xf71fa311)
-        GetTerrainImage(0xf71fa311, false);
-    if (key != 0xbeb528cb)
-        GetTerrainImage(0xbeb528cb, false);
-    GetTerrainImage(0x2db6dad3, false);
+    int t1006;
+    if (*(int*)((char*)this + 480) == 731352134) {
+        int t1004 = *(int*)((char*)*(int*)((char*)this + 392) - 4);
+        do {
+            if (t1004 != 0) {
+                if (*(int*)((char*)t1004 + 240) != 0) {
+                    t1006 = *(int*)((char*)t1004 + 228);
+                    break;
+                }
+            }
+            t1006 = 0;
+        } while (0);
+        _ReadWriteBarrier();
+        if (t1006 != (-1540984053)) {
+            ((C_00e3a730_s00e3a8f0*)this)->FUN_00e3a730((unsigned int)((-1540984053)), 0);
+        }
+        if (t1006 != (-1386870772)) {
+            ((C_00e3a730_s00e3a8f0*)this)->FUN_00e3a730((unsigned int)((-1386870772)), 0);
+        }
+        if (t1006 != (-148921583)) {
+            ((C_00e3a730_s00e3a8f0*)this)->FUN_00e3a730((unsigned int)((-148921583)), 0);
+        }
+        if (t1006 != (-1095423797)) {
+            ((C_00e3a730_s00e3a8f0*)this)->FUN_00e3a730((unsigned int)((-1095423797)), 0);
+        }
+        ((C_00e3a730_s00e3a8f0*)this)->FUN_00e3a730(766958291, 0);
+    }
 }
 
 // @ 0x00e3a990
@@ -5091,25 +5167,43 @@ bool cSPUITimeline_s00e3_a990::ShowNextPlayItem()
     return bResult;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+extern "C" unsigned char g_01654c10[];
+struct C_00e39300_s00e3b0f0 { void FUN_00e39300(unsigned int); };
+struct C_00e39350_s00e3b0f0 { void FUN_00e39350(unsigned int); };
 // @ 0x00e3b0f0
 void cSPUITimeline_s00e3_a990::StartPlayback()
 {
+    unsigned __int64 t8;
+    unsigned __int64 t9;
+    unsigned int t1017;
+    int v_l8[2];
     mnPlayIndex = 0;
-    ResetClip();
-    SetRunning(1);
-    InitGonzagoSubsystem(1);
-    if (mpClip != (void*)0x1654c10)
+    ((TimelineCards*)this)->Layout();
+    ((C_00e39300_s00e3b0f0*)this)->FUN_00e39300(1);
+    ((C_00e39350_s00e3b0f0*)this)->FUN_00e39350(1);
+    if ((int)mpClip != (int)g_01654c10) {
         mnMode = 1;
-    mbTimerReset = false;
-    if (mnTimerMode == 1) {
-        mnTimerStartLow = 0;
-        mnTimerStartHigh = 0;
+    }
+    mbTimerReset = (unsigned char)(0);
+    _ReadWriteBarrier();
+    if ((int)mnTimerMode == 1) {
+        t8 = (unsigned __int64)__rdtsc();
+        t9 = (unsigned __int64)(t8 >> 32);
+        t1017 = (unsigned int)t9;
+        mnTimerStartLow = (int)(unsigned int)t8;
     } else {
-        mnTimerStartLow = 0;
-        mnTimerStartHigh = 0;
+        ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2b8))((unsigned int)(((int)&v_l8)));
+        t1017 = (int)((v_l8[1]));
+        mnTimerStartLow = (v_l8[0]);
     }
     mnTimerEndLow = 0;
     mnTimerEndHigh = 0;
+    mnTimerStartHigh = (int)t1017;
     mnState = 1;
 }
 
@@ -5206,10 +5300,29 @@ bool cSPUITimeline_s00e3_a990::HandleMessage(void* pMessage)
     return false;
 }
 
+struct C_007eb100_s00e3b5d0 { int FUN_007eb100(unsigned int); };
 // @ 0x00e3b5d0
 uint32_t cSPUITimeline_s00e3_a990::GetSelectedPaletteId()
 {
-    return mnCachedPaletteId;
+    int t1006;
+    int t1002 = (int)this;
+    if ((int)mnCachedPaletteId == 0) {
+        int t1007 = (int)((C_007eb100_s00e3b5d0*)(((int)OnlineSystem())))->FUN_007eb100(12);
+        if (t1007 != 0) {
+            int t1010 = *(int*)t1007;
+            int t1011 = t1007;
+            if (t1007 != t1010) {
+                do {
+                    int t1014 = *(int*)*(int*)((char*)*(int*)((char*)t1011 + 4) + 20);
+                    if (t1014 == (-1482036910) || !(t1014 != (-324430722) && t1014 != 620816428)) {
+                        mnCachedPaletteId = t1014;
+                    }
+                    t1011 = *(int*)((char*)t1011 + 4);
+                } while (t1011 != t1010);
+            }
+        }
+    }
+    return (uint32_t)(mnCachedPaletteId);
 }
 
 // @ 0x00e3b630
@@ -7222,23 +7335,48 @@ bool TimelineCards_s00e4_0420::FUN_00e40420()
     return turned;
 }
 
+struct il2c_vc0_s00e40670 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e40670 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e40670 {
+    virtual void s0();
+};
+struct il2c_vc3_s00e40670 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00ceb2b0_s00e40670 { int FUN_00ceb2b0(unsigned int); };
+struct C_00e5c780_s00e40670 { int FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00e40670
 IObj_s00e3_f970* EntryPanel_s00e3_f970::GetMappedObject(IObj_s00e3_f970* src)
 {
-    bool found;
-    {
-        Ref_s00e3_f970<IObj_s00e3_f970> key(src);
-        void* it;
-        found = *mRefs100.find(&it, key) != &mRefs100.mpAnchor;
+    int x4;
+    int v_l4;
+    int t1004 = (int)src;
+    *(int*)&(x4) = t1004;
+    if (t1004 != 0) {
+        ((il2c_vc0_s00e40670*)t1004)->s0();
     }
-    if (!found)
-        return 0;
-    IObj_s00e3_f970* result;
-    {
-        Ref_s00e3_f970<IObj_s00e3_f970> key(src);
-        result = mRefs100[key];
+    int t1015 = (int)this + 256;
+    int t1020 = (int)this + 260;
+    unsigned char t1021 = (unsigned char)((int)(*(int*)((int)((C_00e5c780_s00e40670*)t1015)->FUN_00e5c780((unsigned int)((int)&v_l4), (unsigned int)((int)&x4)))) != t1020);
+    if (t1004 != 0) {
+        ((il2c_vc1_s00e40670*)t1004)->s1();
     }
-    return result;
+    if (t1021 != 0) {
+        *(int*)&(x4) = t1004;
+        if (t1004 != 0) {
+            ((il2c_vc2_s00e40670*)t1004)->s0();
+        }
+        int t1039 = *(int*)((int)((C_00ceb2b0_s00e40670*)t1015)->FUN_00ceb2b0((unsigned int)&x4));
+        if (t1004 != 0) {
+            ((il2c_vc3_s00e40670*)t1004)->s1();
+        }
+        return (IObj_s00e3_f970*)t1039;
+    }
+    return (IObj_s00e3_f970*)0;
 }
 
 // @ 0x00e40700

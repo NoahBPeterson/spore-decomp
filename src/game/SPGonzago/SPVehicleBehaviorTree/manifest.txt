@@ -32,8 +32,15 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4b20@@YADPAUObj@@@Z  00dc4b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4b50@@YADXZ  00dc4b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc4b70@@YAXPAUObj@@@Z  00dc4b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc54e0@@YAMPAUObj@@@Z  00dc54e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc5670@@YADPAUObj@@PAX1I@Z  00dc5670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _FUN_00dc5bc0  00dc5bc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _FUN_00dc6430  00dc6430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node6d60@@YAMPAUcVehicle@@HHI@Z  00dc6d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Node7390@@YA_NPAUcVehicle@@@Z  00dc7390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  _PopToNearestValidSpot  00dc7590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?Remove@DecalManager@@QAEXPAURemoveArg@@@Z  00dc8c50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc9680@@YAXPAUIRefCounted@@@Z  00dc9680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?UpdateAttack@port_00dcb740@@YA_NPAUCreature@1@@Z  00dcb740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dcbe50@@YA_NPAUcVehicle_s00dcbe50@@@Z  00dcbe50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?UpdateWander@port_00dcbf00@@YA_NAAUCreature@1@HHHHPAXHM@Z  00dcbf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

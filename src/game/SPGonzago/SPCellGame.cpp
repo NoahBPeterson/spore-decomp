@@ -136,6 +136,7 @@ using rw::math::vpu::Vector2;
 
 // real definitions of the callees this file used to reach through stand-ins
 #include "SPEngine/RefPtr.h"
+#include "SP/cTelemetryItem.h"
 struct PickSrc { void Accumulate(const PickSrc& o); };   // 0x0040ccb0
 struct PartTransform { void Invert(); };                 // 0x0040efa0
 struct cSPVector3;
@@ -3328,6 +3329,17 @@ void __stdcall BuildQuadOutput(const cQuadPlaneSource_s00a7df80* src, const cSPT
         out->mD = 1.0f;
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { struct IEffectsT_s00628450; }
+namespace SP { void CreateEffectSafe(SP::IEffectsT_s00628450 *, unsigned int, int, int); }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+struct cSPTransform;
+void FUN_00e5bd30(cSPTransform *);
+void FUN_00e59cc0(int *, int *, int *, float, int, int, int, int, int);
+bool FUN_00e6a1f0(int);
+void FUN_00e72200(char);
+void FUN_00e780a0(int, unsigned char, float, int);
+char FUN_00e7f630(int, unsigned int);
 
 // ---- items of slice s0137d820 end
 
@@ -4022,22 +4034,38 @@ static void FUN_00e51930(char* self)
   ++*(int*)(gspCellGfx + 0x16254);
 }
 
+struct il2c_vc0_s00e51990 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00e51990 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e51990 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
 // @ 0x00e51990
 extern "C" void FUN_00e51990(char* ctx, char* vec) throw(...)
 {
-  for (int i = 0; i < (*(int*)(vec + 0xb4) - *(int*)(vec + 0xb0)) >> 2; ++i) {
-    void* o = *(void**)(*(int*)(vec + 0xb0) + i * 4);
-    if (!((bool(__thiscall*)(void*))Vt(o)[0x10 / 4])(o)) {
-      ((void(__thiscall*)(void*))Vt(o)[4 / 4])(o);
-      *(uint32_t*)(*(int*)(vec + 0xb0) + i * 4) = 0;
-      int b = *(int*)(vec + 0xb0);
-      *(uint32_t*)(b + i * 4) = *(uint32_t*)(b + (((*(int*)(vec + 0xb4) - b) >> 2) - 1) * 4);
-      *(int*)(vec + 0xb4) -= 4;
-      --i;
-    } else {
-      ((void(__thiscall*)(void*, void*))Vt(o)[0x18 / 4])(o, ctx + 0x48);
+    int t1005 = 0;
+    if (((int)(((int)(((int)(*(int*)((char*)vec + 180))) - *(int*)((char*)vec + 176))) & (-4))) > 0) {
+        do {
+            int t1012 = (int)((il2c_vc0_s00e51990*)(((int)(*(int*)((char*)(((int)(*(volatile int*)((char*)vec + 176)))) + t1005*4)))))->s4();
+            if ((unsigned char)t1012 == (unsigned char)0) {
+                ((il2c_vc1_s00e51990*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)vec + 176)))) + t1005*4)))))->s1();
+                *(int*)((char*)(((int)(*(int*)((char*)vec + 176)))) + t1005*4) = 0;
+                int t1023 = *(int*)((char*)vec + 176);
+                *(int*)((char*)t1023 + t1005*4) = (int)(((int)(*(int*)((char*)t1023 + (((int)(((int)(((int)(*(int*)((char*)vec + 180))) - t1023)) >> 2)))*4 - 4))));
+                *(int*)((char*)vec + 180) += (-4);
+                t1005 = t1005 - 1;
+            } else {
+                ((il2c_vc2_s00e51990*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)vec + 176)))) + t1005*4)))))->s6((int)(((int)((int)ctx + 72))));
+            }
+            t1005 = t1005 + 1;
+        } while (t1005 < ((int)(((int)(((int)(*(int*)((char*)vec + 180))) - *(int*)((char*)vec + 176))) >> 2)));
     }
-  }
 }
 
 // The cell's fluid particles ("nodes") are resampled when it changes tessellation level: 0x00e4f750 walks the quad tree
@@ -8109,28 +8137,83 @@ void FixedVec8::DoInsertValue(PairIU* position, const PairIU& value)
     }
 }
 
+struct R_s00e63e70 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+    static int __cdecl FUN_00e5c860(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00e63e70 {
+    __forceinline void f_s00e63e70() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if (t1065 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1065);
+            }
+        }
+    }
+};
 // @ 0x00e63e70
 void FixedVec44::DoInsertValue(SoundElem* position, const SoundElem& value)
 {
-    SoundElem* pValue = const_cast<SoundElem*>(&value);
-    if (mpEnd != mpCapacity) {
-        if (pValue >= position && pValue < mpEnd) ++pValue;
-        if (mpEnd) mpEnd->CopyFrom(*(mpEnd - 1));
-        SoundElem* p = mpEnd;
-        while (p != position) { --p; memcpy(p, p - 1, sizeof(SoundElem)); }
-        memcpy(position, pValue, sizeof(SoundElem));
-        ++mpEnd;
-    } else {
-        uint32_t n = (uint32_t)(mpEnd - mpBegin);
-        uint32_t nNew = n ? n * 2 : 1;
-        SoundElem* pNew = nNew ? (SoundElem*)::operator new[](nNew * 0x2c, "Simulator", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
-        SoundElem* pNewEnd = (SoundElem*)FUN_00e5c860(mpBegin, position, pNew);
-        if (pNewEnd) pNewEnd->CopyFrom(*pValue);
-        SoundElem* pEnd2 = (SoundElem*)FUN_00e5c860(position, mpEnd, pNewEnd + 1);
-        if (mpBegin && mpBegin != mpPoolBegin) operator delete[](mpBegin);
-        mpCapacity = pNew + nNew; mpEnd = pEnd2; mpBegin = pNew;
+    int pa8;
+    int t1002, t1003, t1014, t1015, t1039, t1040, t1041, t1043, t1046, t1048, t1049, t1058, t1060, t1061, t1064, t1069, t1070;
+    t1002 = (int)this;
+    t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < (unsigned int)t1003) {
+                pa8 = (int)(pa8 + 44);
+            }
+        }
+        if (t1003 != 0) {
+            ((SoundElem*)t1003)->CopyFrom(*(SoundElem const*)(((int)(t1003 + (-44)))));
+        }
+        t1014 = *(int*)((char*)t1002 + 4);
+        t1015 = t1014 + (-44);
+        if (t1015 != (int)position) {
+            do {
+                t1015 = t1015 - 44;
+                t1014 = t1014 - 44;
+                memcpy((void*)t1014, (const void*)(t1015), (unsigned int)44);
+            } while (t1015 != (int)position);
+        }
+        memcpy((void*)(int)position, (const void*)(pa8), (unsigned int)44);
+        *(int*)((char*)t1002 + 4) += 44;
+        return;
     }
+    t1039 = (t1003 - *(int*)t1002) / 44;
+    if (t1039 != 0) {
+        t1040 = t1039 + t1039;
+    } else {
+        t1040 = 1;
+    }
+    if (t1040 != 0) {
+        t1041 = t1040;
+        t1043 = (int)operator new[]((unsigned int)(t1041 * 44), (char const *)((int)R_s00e63e70::g_013f09b4), 0, 0, (char const *)((int)R_s00e63e70::g_013ebb38), 209);
+        t1046 = t1043;
+    } else {
+        t1046 = 0;
+    }
+    t1048 = *(int*)t1002;
+    t1049 = (int)FUN_00e5c860((void*)t1048, (void*)position, (void*)t1046);
+    if (t1049 != 0) {
+        ((SoundElem*)t1049)->CopyFrom(*(SoundElem const*)((int)&value));
+    }
+    t1058 = *(int*)((char*)t1002 + 4);
+    t1060 = t1049 + 44;
+    t1061 = (int)FUN_00e5c860((void*)position, (void*)t1058, (void*)t1060);
+    t1064 = t1061;
+    ((il2c_m1_00e63e70*)t1002)->f_s00e63e70();
+    t1069 = t1040 * 44;
+    t1070 = t1069 + t1046;
+    *(int*)((char*)t1002 + 8) = t1070;
+    *(int*)((char*)t1002 + 4) = t1064;
+    *(int*)t1002 = t1046;
+    return;
 }
 
 // The text object the DNA effect is given: a ref-counted wide string.
@@ -8219,53 +8302,56 @@ SoundElem* VecInsert44::insert(SoundElem* position, const SoundElem& value)
     return mpBegin + idx;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_00743b50_s00e646d0 { void FUN_00743b50(); };
 // @ 0x00e646d0
 void* __fastcall FUN_00e646d0(void* self)
 {
-    char* b = (char*)self;
-#define F32_AT(off) (*(int*)(b + (off)))
-    F32_AT(0) = 0;
-    ConstructHandle(b + 0x1c);
-    ConstructHandle(b + 0x38);
-    ConstructHandle(b + 0x54);
-    char* node = b + 0x74;
-    F32_AT(0x78) = 0;
-    F32_AT(0x7c) = 0;
-    F32_AT(0x80) = 0;
-    F32_AT(0x74) = (int)node;
-    F32_AT(0x78) = (int)node;
-    F32_AT(0x7c) = 0;
-    *(uint8_t*)(b + 0x80) = 0;
-    F32_AT(0x84) = 0;
-    ConstructHandle(b + 0x8c);
-    ConstructHandle(b + 0xa8);
-    ConstructHandle(b + 0xc4);
-    char* pool = b + 0xf8;
-    F32_AT(0xf0) = (int)pool;
-    F32_AT(0xe4) = (int)pool;
-    F32_AT(0xe0) = (int)pool;
-    F32_AT(0xe8) = (int)(pool + 0x4000);
-    char* pool2 = b + 0x4140;
-    F32_AT(0x4138) = (int)pool2;
-    F32_AT(0x412c) = (int)pool2;
-    F32_AT(0x4128) = (int)pool2;
-    F32_AT(0x4130) = (int)(pool2 + 0x1000);
-    F32_AT(0x5164) = 0;
-    char* node2 = b + 0x5174;
-    F32_AT(0x5178) = 0;
-    F32_AT(0x517c) = 0;
-    F32_AT(0x5180) = 0;
-    F32_AT(0x5178) = (int)node2;
-    F32_AT(0x517c) = 0;
-    *(uint8_t*)(b + 0x5180) = 0;
-    F32_AT(0x5184) = 0;
-    F32_AT(0x5174) = (int)node2;
-    F32_AT(0x5190) = 0;
-    F32_AT(0x519c) = 0;
-    F32_AT(0x51a0) = 0;
-    F32_AT(0x51a4) = 0;
-#undef F32_AT
-    return self;
+    char* __restrict rp_self = (char*)self;
+    int t1003 = (int)self;
+    int t1004 = 0;
+    *(int*)rp_self = t1004;
+    ((C_00743b50_s00e646d0*)(t1003 + 28))->FUN_00743b50();
+    ((C_00743b50_s00e646d0*)(t1003 + 56))->FUN_00743b50();
+    ((C_00743b50_s00e646d0*)(t1003 + 84))->FUN_00743b50();
+    int t1017 = t1003 + 116;
+    memset((void*)t1017, 0, 16);
+    *(int*)t1017 = t1017;
+    *(int*)(rp_self + 120) = t1017;
+    *(int*)(rp_self + 124) = t1004;
+    *(unsigned char*)(rp_self + 128) = (unsigned char)((unsigned char)t1004);
+    *(int*)(rp_self + 132) = t1004;
+    ((C_00743b50_s00e646d0*)(t1003 + 140))->FUN_00743b50();
+    ((C_00743b50_s00e646d0*)(t1003 + 168))->FUN_00743b50();
+    ((C_00743b50_s00e646d0*)(t1003 + 196))->FUN_00743b50();
+    int t1031 = t1003 + 248;
+    *(int*)(rp_self + 240) = t1031;
+    *(int*)(rp_self + 228) = t1031;
+    *(int*)(rp_self + 224) = t1031;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 232) = (t1031 + 16384);
+    _ReadWriteBarrier();
+    int t1033 = t1003 + 16704;
+    *(int*)(rp_self + 16696) = t1033;
+    *(int*)(rp_self + 16684) = t1033;
+    *(int*)(rp_self + 16680) = t1033;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 16688) = (t1033 + 4096);
+    *(int*)(rp_self + 20836) = t1004;
+    _ReadWriteBarrier();
+    int t1035 = t1003 + 20852;
+    memset((void*)t1035, 0, 16);
+    *(int*)(rp_self + 20856) = t1035;
+    *(int*)(rp_self + 20860) = t1004;
+    *(unsigned char*)(rp_self + 20864) = (unsigned char)((unsigned char)t1004);
+    *(int*)(rp_self + 20868) = t1004;
+    *(int*)t1035 = t1035;
+    *(int*)(rp_self + 20880) = t1004;
+    *(int*)(rp_self + 20892) = t1004;
+    *(int*)(rp_self + 20896) = t1004;
+    *(int*)(rp_self + 20900) = t1004;
+    return (void*)t1003;
 }
 
 // The members of SP::cCellGfx as its constructor initializes them.  Retail's class starts with more textures than the
@@ -9093,50 +9179,64 @@ void FUN_00e663b0(int map, int key)
     FUN_00e4fc20(map, (int)cellData->explosionTable);
 }
 
+struct C_00743b50_s00e665c0 { void FUN_00743b50(); };
+struct C_00e82130_s00e665c0 { int FUN_00e82130(); };
 // @ 0x00e665c0
 void FUN_00e665c0(int map, int id)
 {
-    char ref[4];
-    ConstructHandle(ref);
-    char* list = (char*)FUN_00e4cc40(id, ref);
-    int n = I(list, 8);
-    if (n > 0) {
-        char* base = *(char**)(list + 0xc);
-        for (int i = 0; i < n; ++i, base += 0x4c) {
-            int sel = I(base, 0x28);
-            switch (sel) {
-            case 0:
-                FUN_00e663b0(map, I(base, 0x18));
+    int t1009, t1013, t1020, t1037, t1043, t20, t1073, t1049, t1055, t1061, t1067, t1081;
+    {
+        int v_l4;
+        ((C_00743b50_s00e665c0*)((int)&v_l4))->FUN_00743b50();
+        t1009 = (int)((int(__cdecl*)(...))&FUN_00e4cc40)((unsigned int)id, (unsigned int)((int)&v_l4));
+        t1013 = 0;
+        for (; t1013 < *(int*)((char*)t1009 + 8); t1013 = (int)(t1013 + 1)) {
+            t1020 = *(int*)((char*)t1009 + 12) + (t1013*76);
+            switch ((unsigned int)(*(int*)((char*)t1020 + 40))) {
+              case 1:
+                ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)(((int)(*(int*)((char*)t1020 + 28)))));
                 break;
-            case 1:
-                FUN_00e663b0(map, I(base, 0x1c));
+              case 0:
+                ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)(((int)(*(int*)((char*)t1020 + 24)))));
                 break;
-            case 3:
-                FUN_00e665c0(map, I(base, 0x20));
+              case 3:
+                FUN_00e665c0((unsigned int)map, (unsigned int)(((int)(*(int*)((char*)t1020 + 32)))));
                 break;
-            case 2: {
-                int sub = I(base, 0x24);
-                if (sub == 0) {
-                    FUN_00e663b0(map, FUN_00e4cce0(10));
-                    FUN_00e663b0(map, FUN_00e4cce0(0xb));
-                    FUN_00e663b0(map, FUN_00e4cce0(0xc));
-                } else if (sub == 1) {
-                    FUN_00e663b0(map, FUN_00e4cce0(0xd));
-                    FUN_00e663b0(map, FUN_00e4cce0(0xe));
-                    FUN_00e663b0(map, FUN_00e4cce0(0xf));
-                } else if (sub == 2) {
-                    FUN_00e663b0(map, FUN_00e4cce0(0x10));
-                    FUN_00e663b0(map, FUN_00e4cce0(0x11));
-                    FUN_00e663b0(map, FUN_00e4cce0(0x12));
+              case 2:
+                switch ((unsigned int)(*(int*)((char*)t1020 + 36))) {
+                  case 2:
+                    t1037 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(16));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1037);
+                    t1043 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(17));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1043);
+                    t20 = 18;
+                    t1073 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(t20));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1073);
+                    break;
+                  case 1:
+                    t1049 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(13));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1049);
+                    t1055 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(14));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1055);
+                    t20 = 15;
+                    t1073 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(t20));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1073);
+                    break;
+                  case 0:
+                    t1061 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(10));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1061);
+                    t1067 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(11));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1067);
+                    t20 = 12;
+                    t1073 = (int)((int(__cdecl*)(...))&FUN_00e4cce0)((unsigned int)(t20));
+                    ((void(__cdecl*)(...))&FUN_00e663b0)((unsigned int)map, (unsigned int)t1073);
                 }
-                break;
-            }
-            default:
-                break;
             }
         }
+        t1081 = (int)&v_l4;
+        ((C_00e82130_s00e665c0*)t1081)->FUN_00e82130();
     }
-    ReleaseHandle(ref);
+    return;
 }
 
 // local eastl map/tree (anchor at +0, root at +4)
@@ -10531,37 +10631,78 @@ bool FUN_00e6a1f0(int cell)
     return *(float*)(res + 0x1270) != 0.0f;
 }
 
+struct R_s00e6a250 {
+    static int __cdecl FUN_00e4cce0(...);
+    static int __cdecl FUN_00e57340(...);
+    static void __cdecl FUN_00e59cc0(unsigned int, unsigned int, unsigned int, float, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
+    static int __cdecl FUN_00e6a1f0(...);
+};
 // @ 0x00e6a250
 void FUN_00e6a250(int* hit, int* origin, int* dir, float dist, int* srcCell, int* dstCell, int mode, int flag)
 {
-    if (mode == 5) {
-        char blocked = FUN_00e6a1f0((int)srcCell);
-        if (blocked == 0 && *srcCell != dstCell[0x43] &&
-            (SP::StaticResourceHandle(0x17) != srcCell[0x42] || SP::sGetSizeRatioToScreen((int)srcCell) != 4)) {
-            if (flag != 0)
-                FUN_00e59cc0(hit, origin, dir, dist, *srcCell, *dstCell, -1, -1, 0x11);
-            else
-                FUN_00e59cc0(hit, origin, dir, dist, *srcCell, *dstCell, -1, -1, 0x16);
+    int t1009, t1012, t1037, t1038;
+    int t1051, t1055;
+    if ((int)mode == 5) {
+        if ((unsigned char)(int)FUN_00e6a1f0((int)srcCell) == 0) {
+            if (((int)(*(int*)(char*)srcCell)) != *(int*)((char*)dstCell + 268)) {
+                t1009 = (int)R_s00e6a250::FUN_00e4cce0(23);
+                if (*(int*)((char*)srcCell + 264) != t1009 || (t1012 = (int)R_s00e6a250::FUN_00e57340(srcCell), t1012 != 4)) {
+                    if ((int)flag == 0) {
+                        FUN_00e59cc0((int *)hit, (int *)origin, (int *)dir, (float)((float)dist), (int)(((int)(*(int*)(char*)srcCell))), (int)(((int)(*(int*)(char*)dstCell))), (int)(-1), (int)(-1), 22);
+                        return;
+                    }
+                    FUN_00e59cc0((int *)hit, (int *)origin, (int *)dir, (float)((float)dist), (int)(((int)(*(int*)(char*)srcCell))), (int)(((int)(*(int*)(char*)dstCell))), (int)(-1), (int)(-1), 17);
+                    return;
+                }
+            }
+        }
+        t1037 = *(int*)(char*)dstCell;
+        t1038 = *(int*)(char*)srcCell;
+        if (((int)(*(int*)((char*)hit + 8))) >= 22) {
+            if (((int)(*(int*)((char*)hit + 8))) != 22) {
+                return;
+            }
+            if (!((float)dist > *(float*)((char*)hit + 20))) {
+                return;
+            }
+        }
+        *(int*)(char*)hit = t1038;
+        *(int*)((char*)hit + 4) = t1037;
+        *(int*)((char*)hit + 24) = (int)(((int)(*(int*)(char*)origin)));
+        *(int*)((char*)hit + 28) = (int)(((int)(*(int*)((char*)origin + 4))));
+        *(int*)((char*)hit + 32) = (int)(((int)(*(int*)((char*)origin + 8))));
+        *(int*)((char*)hit + 36) = (int)(((int)(*(int*)(char*)dir)));
+        *(int*)((char*)hit + 40) = (int)(((int)(*(int*)((char*)dir + 4))));
+        *(int*)((char*)hit + 44) = (int)(((int)(*(int*)((char*)dir + 8))));
+        *(float*)((char*)hit + 20) = (float)(float)dist;
+        *(int*)((char*)hit + 12) = (int)((-1));
+        *(int*)((char*)hit + 16) = (int)((-1));
+        *(int*)((char*)hit + 8) = 22;
+        return;
+    }
+    t1055 = *(int*)(char*)dstCell;
+    t1051 = *(int*)(char*)srcCell;
+    if (((int)(*(int*)((char*)hit + 8))) >= 1) {
+        if (((int)(*(int*)((char*)hit + 8))) != 1) {
             return;
         }
-        if (hit[2] < 0x16 || (hit[2] == 0x16 && dist <= *(float*)&hit[5])) {
-            *hit = *srcCell;
-            hit[1] = *dstCell;
-            hit[6] = *origin; hit[7] = origin[1]; hit[8] = origin[2];
-            hit[9] = *dir; hit[10] = dir[1]; hit[0xb] = dir[2];
-            *(float*)&hit[5] = dist;
-            hit[3] = -1; hit[4] = -1; hit[2] = 0x16;
-        }
-    } else {
-        if (hit[2] < 1 || (hit[2] == 1 && dist <= *(float*)&hit[5])) {
-            *hit = *srcCell;
-            hit[1] = *dstCell;
-            hit[6] = *origin; hit[7] = origin[1]; hit[8] = origin[2];
-            hit[9] = *dir; hit[10] = dir[1]; hit[0xb] = dir[2];
-            *(float*)&hit[5] = dist;
-            hit[3] = -1; hit[4] = -1; hit[2] = 1;
+        if (!((float)dist > *(float*)((char*)hit + 20))) {
+            return;
         }
     }
+    *(int*)(char*)hit = t1051;
+    *(int*)((char*)hit + 4) = t1055;
+    *(int*)((char*)hit + 24) = (int)(((int)(*(int*)(char*)origin)));
+    *(int*)((char*)hit + 28) = (int)(((int)(*(int*)((char*)origin + 4))));
+    *(int*)((char*)hit + 32) = (int)(((int)(*(int*)((char*)origin + 8))));
+    *(int*)((char*)hit + 36) = (int)(((int)(*(int*)(char*)dir)));
+    *(int*)((char*)hit + 40) = (int)(((int)(*(int*)((char*)dir + 4))));
+    *(int*)((char*)hit + 44) = (int)(((int)(*(int*)((char*)dir + 8))));
+    *(float*)((char*)hit + 20) = (float)(float)dist;
+    *(int*)((char*)hit + 12) = (int)((-1));
+    *(int*)((char*)hit + 16) = (int)((-1));
+    *(int*)((char*)hit + 8) = 1;
+    return;
 }
 
 // @ 0x00e6b370
@@ -14942,37 +15083,69 @@ void FUN_00e7ad70(float dt)
     }
 }
 
+struct R_s00e7add0 {
+    static unsigned char g_016b3c04[];
+    static void __cdecl FUN_00e4cc40(...);
+    static int __cdecl FUN_00e4cce0(...);
+    static void __cdecl FUN_00e72200(...);
+    static void __cdecl FUN_00e771d0(unsigned int, unsigned int, unsigned int, unsigned int, float, unsigned int, unsigned int, float, unsigned int, unsigned int);
+    static void __cdecl FUN_00e780a0(unsigned int, unsigned int, float, unsigned int);
+};
+struct C_00743b50_s00e7add0 { void FUN_00743b50(); };
+struct C_00e82130_s00e7add0 { int FUN_00e82130(); };
 // @ 0x00e7add0
 void FUN_00e7add0(int handle, char p2, float dt)
 {
-    char* c = gspCellGame->mCellPool.GetSafe(handle);
-    if (c == 0) return;
-
-    char raw[0x10];
-    cLayerCtx* ctx = (cLayerCtx*)raw;
-    ctx->Begin();
-    FUN_00e4cc40(*(int*)(c + 0x108), raw);
-
-    if (*(int*)(c + 0x358) != 0) {
-        int lc[3];
-        lc[1] = *(int*)(c + 0x358) - 1;
-        lc[2] = 0x13;
-        lc[0] = 0;
-        int* pv = lc;
-        if (lc[1] >= 0) pv = lc + 1;
-        if (*pv > 0x13) pv = lc + 2;
-        int entry = SP::StaticResourceHandle(7);
-        SP::sDropLoot(*(int*)(c + 0x108), (int)(c + 0xfc), *(int*)(c + 0x35c),
-                      (float*)(c + 0x4c), *(float*)(c + 0x58), *pv, entry, dt, 0, 0);
+    int t1004, t1005, t1008;
+    int v_l16;
+    int t1018;
+    int t1019;
+    int v_l8;
+    int v_l4;
+    int v_l12;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1029;
+    t1004 = (int)(*(int*)R_s00e7add0::g_016b3c04) + 28;
+    t1005 = (int)((cObjectPool*)t1004)->Get((unsigned int)handle);
+    t1008 = t1005;
+    if (t1008 != 0) {
+        ((C_00743b50_s00e7add0*)&v_l16)->FUN_00743b50();
+        FUN_00e4cc40((int)((unsigned int)*(int*)((char*)t1008 + 264)), (void*)((unsigned int)&v_l16));
+        t1018 = *(int*)((char*)t1008 + 856);
+        if (t1018 != 0) {
+            t1019 = t1018 + (-1);
+            v_l8 = t1019;
+            v_l4 = 19;
+            v_l12 = 0;
+            t1021 = (int)&v_l12;
+            if (t1019 >= 0) {
+                t1021 = (int)&v_l8;
+            }
+            if (19 < *(int*)t1021) {
+                t1021 = (int)&v_l4;
+            }
+            t1022 = (int)R_s00e7add0::FUN_00e4cce0(7);
+            t1025 = *(int*)t1021;
+            t1026 = *(int*)((char*)t1008 + 860);
+            t1027 = t1008 + 76;
+            t1028 = *(int*)((char*)t1008 + 264);
+            t1029 = t1008 + 252;
+            R_s00e7add0::FUN_00e771d0(t1028, t1029, t1026, t1027, (float)(*(float*)((char*)t1008 + 88)), t1025, t1022, (float)((float)dt), 0, 0);
+        }
+        if ((int)handle == *(int*)((char*)(*(int*)R_s00e7add0::g_016b3c04) + 16668)) {
+            FUN_00e72200((char)((*(int*)&p2)));
+            ((C_00e82130_s00e7add0*)&v_l16)->FUN_00e82130();
+            return;
+        }
+        FUN_00e780a0((int)handle, (unsigned char)1, (float)((float)dt), 0);
+        t1005 = (int)((C_00e82130_s00e7add0*)&v_l16)->FUN_00e82130();
     }
-
-    if (handle == gspCellGame->mAvatarCellIndex) {
-        FUN_00e72200(p2);
-        ctx->End();
-        return;
-    }
-    FUN_00e780a0(handle, 1, dt, 0);
-    ctx->End();
+    return;
 }
 
 // @ 0x00e7aee0
@@ -16759,39 +16932,66 @@ __declspec(noinline) char FUN_00e7f630(int msg, uint32_s00e8_0ba0 flags)
     return 1;
 }
 
+struct R_s00e818f0 {
+    static unsigned char g_016b3c0c[];
+    static int __cdecl FUN_00e7f630(...);
+    static bool __cdecl FUN_00e81120(...);
+    static int __cdecl FUN_00e82900(...);
+    static int __cdecl FUN_00e82cc0(...);
+};
+struct C_00697a50_s00e818f0 { void FUN_00697a50(unsigned int, unsigned int); };
 // @ 0x00e818f0
 char __stdcall FUN_00e818f0(int msg, uint32_s00e8_0ba0 flags)
 {
-    if (FUN_00e82900(msg, flags) == 0) {
-        if (flags == 2 && msg == 0x48)
-            B_s00e8_0ba0(gCellUI, 0x937) = (B_s00e8_0ba0(gCellUI, 0x937) == 0);
-
-        // thiscall member: the mode object travels in ECX
-        ((struct LocaleMode*)gCellUI)->RouteMessage(msg, flags);
-
-        char both;
-        if ((flags & 2) == 0 || (both = 1, (flags & 4) == 0))
-            both = 0;
-
-        char c = FUN_00e82cc0();
-        if (c != 0 && msg != 0x42)
-            return 0;
-
-        if (both) {
-            c = FUN_00e81120(msg, (uint8_s00e8_0ba0)flags);
-            if (c != 1 && (c = FUN_00e7f630(msg, flags)) != 1)
-                return 0;
-        } else {
-            c = FUN_00e7f630(msg, flags);
-            if (c != 1) {
-                c = FUN_00e81120(msg, (uint8_s00e8_0ba0)flags);
-                if (c != 1)
-                    return 0;
-                return 1;
+    int hs_a8 = flags;
+    unsigned char t11;
+    bool t1024;
+    bool t1029;
+    int il2c_f1;
+    do {
+        il2c_f1 = 0;
+        if ((unsigned char)(int)FUN_00e82900((int)msg, (uint32_s00e8_0ba0)flags) == 0) {
+            if ((int)flags == 2) {
+                if ((int)msg == 72) {
+                    int t1008 = (int)(*(int*)R_s00e818f0::g_016b3c0c);
+                    *(unsigned char*)((char*)t1008 + 2359) = (unsigned char)(unsigned char)((int)(*(unsigned char*)((char*)t1008 + 2359)) == 0);
+                }
+            }
+            ((C_00697a50_s00e818f0*)(int)(*(int*)R_s00e818f0::g_016b3c0c))->FUN_00697a50(msg, flags);
+            unsigned char t9 = (unsigned char)((*(unsigned char*)&flags) & 2);
+            if (t9 == 0 || (*(unsigned char*)&(hs_a8) = 1, t11 = (unsigned char)((*(unsigned char*)&flags) & 4), t11 == 0)) {
+                *(unsigned char*)&(hs_a8) = 0;
+            }
+            if ((unsigned char)(int)FUN_00e82cc0() != 0) {
+                if ((int)msg != 66) {
+                    break;
+                }
+            }
+            if ((unsigned char)hs_a8 == (unsigned char)0) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                if ((unsigned char)(int)R_s00e818f0::FUN_00e81120(msg, flags) != 1) {
+                    if ((unsigned char)(int)FUN_00e7f630((int)msg, (unsigned int)flags) != 1) {
+                        break;
+                    }
+                }
             }
         }
-    }
-    return 1;
+        if (il2c_f1 == 0) {
+            t1024 = true;
+            return (char)((bool)t1024);
+        }
+        if ((unsigned char)(int)FUN_00e7f630((int)msg, (unsigned int)flags) == 1) {
+            t1024 = true;
+            return (char)((bool)t1024);
+        }
+        t1029 = (bool)R_s00e818f0::FUN_00e81120(msg, flags);
+        if (t1029 == 1) {
+            return (char)((bool)((unsigned char)t1029));
+        }
+    } while (0);
+    return false;
 }
 
 // Game-mode identifiers, compared by address.

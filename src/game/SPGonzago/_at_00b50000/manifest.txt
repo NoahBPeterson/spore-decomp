@@ -9,12 +9,15 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?RegisterHavokResourceFactory@@YAXXZ  00b50ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?LoadPlanetTuning@@YAXPAVcPropertyList@SP@@@Z  00b51460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Update@PlanetWatcher@@QAEXXZ  00b515e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?M_b51b00@PairTimerTable@@QAEHIHHHHHPAH@Z  00b51b00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b521f0@@YAHPAX@Z  00b521f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?GetTableValue@@YAPAXPAX@Z  00b532b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?GetMessageSource@cPropertyRegistry@@QAEHI@Z  00b532f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?GetTextureInstance@KeyTable@@QAEHPBUKey4@@@Z  00b533a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?Insert@Vec12@@QAEXPAUItem12@@PBU2@@Z  00b535d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?InsertNode@RBTree@@QAEPAPAXPAPAXPAXPBIE@Z  00b53700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b53940  00b53940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b53b20  00b53b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b54200  00b54200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b54300  00b54300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b544c0  00b544c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -28,6 +31,7 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Remove@HkRefOwner@@QAEXPAUHkRangeSource@@@Z  00b579b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b57bf0@@YAXPAX0M@Z  00b57bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5a260@HavokSystem@@QAEXPAX0@Z  00b5a260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5a2d0@HavokSystem@@QAEXXZ  00b5a2d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5b540@@YG_NPAH0HH@Z  00b5b540  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?DoInsertKey@TblB@@QAEPAUInsertOut@@PAU2@PBIH@Z  00b51930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b54b80@@YAXXZ  00b54b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -69,6 +73,7 @@
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5da50@cGonzagoMode@@QAEXPAXD@Z  00b5da50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5db40@cGonzagoMode@@QAE_NH@Z  00b5db40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5db90@cGonzagoMode@@QAEXXZ  00b5db90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b50000.cpp  ??0cGonzagoMode@@QAE@XZ  00b5df90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?FUN_00b5e050@@YIHPAX0PBH@Z  00b5e050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  _FUN_00b5df40  00b5df40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b50000.cpp  ?Destroy@GonzSub2@@QAEXXZ  00b5e380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

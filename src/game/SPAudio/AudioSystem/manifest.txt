@@ -37,6 +37,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?DisconnectFromSubmix@Submix@Audio@EA@@QAE_NXZ  00a21390  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?disconnect_00a21590@@YIXPAD@Z  00a21590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?get3_00a216d0@@YIXPADPAXPAH22@Z  00a216d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?HandleMessage_00a21710@@YI_NPADPAXI1@Z  00a21710  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?forward_00a21a60@@YIXPAX@Z  00a21a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?command_00a21b20@@YI_NPADPAXHHHHH@Z  00a21b20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?command4_00a21b90@@YI_NPADPAXHHHHH@Z  00a21b90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -86,8 +87,11 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?Map_26300@AudioSystem_s00a2_5c40@@QAE_NII@Z  00a26300  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Lookup_26360@AudioSystem_s00a2_5c40@@QAEII@Z  00a26360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Create@AudioFactories@port_00a263a0@@QAE_NIPAPAUObject@2@@Z  00a263a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?UpdateSoundStates@AudioSystem_s00a2_5c40@@QAEXXZ  00a26450  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Map_26530@AudioSystem_s00a2_5c40@@QAEXXZ  00a26530  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Lookup_26570@AudioSystem_s00a2_5c40@@QAEII@Z  00a26570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Lookup_265b0@AudioSystem_s00a2_5c40@@QAEII@Z  00a265b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Map_265f0@AudioSystem_s00a2_5c40@@QAEXMI@Z  00a265f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Map_26680@AudioSystem_s00a2_5c40@@QAE_NIPAPAX@Z  00a26680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Map_266e0@AudioSystem_s00a2_5c40@@QAE_NIM@Z  00a266e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Map_26730@AudioSystem_s00a2_5c40@@QAE_NIPAPAX@Z  00a26730  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -101,6 +105,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?RemoveAll@StyleMgr@@QAEXXZ  00a273d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoFreeNodes@SubTable@@QAEXPAPAUSubNode_s00a2_6e10@@I@Z  00a276e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?DoInsertValue@Rec12Vector@@QAEXPAURec12@@PBU2@@Z  00a27910  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?RegisterKey@Sys_s00a2_90b0@@QAE_NPAX@Z  00a290b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?PopIdC@Sys_s00a2_90b0@@QAEIXZ  00a29340  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?GetOrInsert@SmallStubs@@QAEHPAH@Z  00a2a150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?Dtor@SmallStubs@@QAEXXZ  00a2aa70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -111,6 +116,7 @@
 ../src/game/SPAudio/AudioSystem.cpp  ?SendToGroup@System@port_00a2c450@@QAE_NIPAX@Z  00a2c450  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?AddGroup@System@port_00a2c590@@QAE_NI@Z  00a2c590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?FUN_00a2d990@AudioSystem@@QAEHPAX@Z  00a2d990  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?DestroySubmixes@System@Audio@EA@@UAE_NXZ  00a2de20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?PostEvent@MgrBase@@QAEXIIIIPAX@Z  00a2ee40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?RemoveEntry@MgrBase@@QAE_NPAX@Z  00a2eed0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  ?SetTypePriority@cTypeMapHolder@@QAEXII@Z  00a2f180  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

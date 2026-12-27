@@ -479,23 +479,33 @@ extern "C" bool __cdecl FUN_01139260(int a4)
 namespace rw { namespace audio { namespace core {
 void AudioObj::F_2c0(int cmd, int* param)
 {
-    void* self = this;
-    System_s0113_88f0* sys = A<System_s0113_88f0*>(self, 4);
-    char* rec = RING(sys);
-    if (cmd == 0) {
-        sys->mCommandIndex += 0xc;
-        A<int>(rec, 4) = (int)self; A<int>(rec, 0) = (int)&FUN_01139230; A<int>(rec, 8) = param[0];
+    unsigned char t1027;
+    int t1002 = *(int*)((char*)this + 4);
+    if ((int)cmd == 0) {
+        int t1003 = *(int*)((char*)t1002 + 180);
+        int t1005 = *(int*)((char*)t1002 + 32) + t1003;
+        *(int*)((char*)t1002 + 180) = (t1003 + 12);
+        *(int*)((char*)t1005 + 4) = (int)this;
+        *(int*)t1005 = (int)((int)&FUN_01139230);
+        *(int*)((char*)t1005 + 8) = *(int*)(char*)param;
         return;
     }
-    char* name = (char*)param[0];
-    char* e = name; while (*e) e++;
-    unsigned len = (unsigned)(e - name);
-    rec = RING(sys);
-    unsigned rs = (len + 0x10) & ~3u;
-    sys->mCommandIndex += rs;
-    A<int>(rec, 0) = (int)&FUN_011391a0; A<int>(rec, 4) = (int)self; A<int>(rec, 8) = (int)rs;
-    char* d = rec + 0xc;
-    for (char* s = name; ; ) { char c = *s++; *d++ = c; if (!c) break; }
+    int t1016 = (int)strlen((const char*)(*(int*)(char*)param));
+    int t1017 = *(int*)((char*)t1002 + 180);
+    int t1021 = (t1016 + 16) & (-4);
+    int t1020 = *(int*)((char*)t1002 + 32) + t1017;
+    *(int*)((char*)t1002 + 180) = (t1017 + t1021);
+    *(int*)t1020 = (int)((int)&FUN_011391a0);
+    *(int*)((char*)t1020 + 4) = (int)this;
+    *(int*)((char*)t1020 + 8) = t1021;
+    int t1023 = *(int*)(char*)param;
+    int t1025 = t1020 + 12;
+    do {
+        t1027 = (unsigned char)(*(unsigned char*)t1023);
+        *(unsigned char*)t1025 = (unsigned char)t1027;
+        t1023 = t1023 + 1;
+        t1025 = t1025 + 1;
+    } while (t1027 != 0);
 }
 }}}  // namespace rw::audio::core
 
@@ -517,16 +527,13 @@ int __cdecl FUN_01139390(void* rec)
 namespace rw { namespace audio { namespace core {
 void __cdecl FUN_011393d0(void* self)
 {
-    int p = A<int>(self, 0x70);
-    if (p == 0) { memset((void*)((unsigned)A<int>(self, 0x78)), 0, (unsigned int)((unsigned)A<int>(self, 0x6c))); p = A<int>(self, 0x6c); }
-    void* a1 = (void*)A<int>(self, 0x78);
-    void* a3 = (void*)A<int>(self, 0x58);
-    // The null test keeps the callee live in ECX across the argument setup, matching the
-    // original's `mov ecx,[esi+0x54]; call ecx` (LTCG codegen); a bare indirect call goes
-    // through memory instead and leaves ECX stale at the generated call site.
-    void (__cdecl *fn)(void*, int, void*) = (void (__cdecl *)(void*, int, void*))A<int>(self, 0x54);
-    if (fn != 0) fn(a1, p, a3);
-    A<int>(self, 0x70) = 0;
+    int t1002 = *(int*)((char*)self + 112);
+    if (t1002 == 0) {
+        memset((void*)(unsigned int)*(int*)((char*)self + 120), (int)0, (unsigned int)*(int*)((char*)self + 108));
+        t1002 = *(int*)((char*)self + 108);
+    }
+    ((int (__cdecl*)(int, int, int))(*(int*)((char*)self + 84)))(*(int*)((char*)self + 120), t1002, *(int*)((char*)self + 88));
+    *(int*)((char*)self + 112) = 0;
 }
 }}}  // namespace rw::audio::core
 
@@ -1111,14 +1118,15 @@ bool FUN_0113b5b0(uint8_t* p, float* params)
 // @ 0x0113b750
 void Ctx::FUN_0113b750(int idx, float a, float b)
 {
-    float sa = (float)sin(a), ca = (float)cos(a);
-    float sb = (float)sin(b), cb = (float)cos(b);
-    float inv = 1.0f / (cb * sa - sb * ca);
-    uint8_t* e = (uint8_t*)this + idx * 0x10;
-    F(e, 0x7c) = inv * cb;
-    ((float(*)[4])((char*)this + 0x80))[idx][0] = -(inv * sb);
-    F(e, 0x84) = -(inv * ca);
-    F(e, 0x88) = inv * sa;
+    float v_l8 = (float)(double)sin((double)a);
+    float v_l4 = (float)(double)cos((double)a);
+    float t1009 = (double)sin((double)b);
+    float t1012 = (double)cos((double)b);
+    float t1017 = 1.0f / (t1012 * v_l8 - t1009 * v_l4);
+    *(float*)((char*)(idx * 16 + (int)this) + 124) = t1017 * t1012;
+    *(float*)((char*)((idx + 8) * 16) + (int)this) = -(t1017 * t1009);
+    *(float*)((char*)(idx * 16 + (int)this) + 132) = -(t1017 * v_l4);
+    *(float*)((char*)(idx * 16 + (int)this) + 136) = t1017 * v_l8;
 }
 
 // @ 0x0113b810
@@ -1140,29 +1148,33 @@ void Ctx::FUN_0113b810()
     FUN_0113b750(3, -F(this, 0x70), -F(this, 0x6c));
 }
 
+extern "C" unsigned char g_014bc0fc[];
 // @ 0x0113b910
 bool FUN_0113b910(uint8_t* p, float* params)
 {
-    if (p != 0)
-        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
-    W(p, 0xc) = (uint32_t)(p + 0x28);
-    if (params != 0) {
-        F(p, 0x64) = params[0];
-        F(p, 0x68) = params[1];
-        B(p, 0xec) = 1;
-    } else {
-        B(p, 0xec) = 0;
+    if ((int)p != 0) {
+        *(int*)(char*)p = (int)g_014bc0fc;
     }
-    F(p, 0x50) = 0.0f;
-    F(p, 0x28) = 0.0f;
-    F(p, 0x54) = 1.0f;
-    F(p, 0x30) = 1.0f;
-    F(p, 0x58) = 1.0f;
-    F(p, 0x38) = 1.0f;
-    F(p, 0x5c) = 1.0f;
-    F(p, 0x40) = 1.0f;
-    F(p, 0x60) = 0.0f;
-    F(p, 0x48) = 0.0f;
+    *(int*)((char*)p + 12) = (int)(((int)((int)p + 40)));
+    if ((int)params != 0) {
+        float t1003 = *(float*)((char*)params + 4);
+        *(float*)((char*)p + 100) = (float)(*(float*)(char*)params);
+        *(float*)((char*)p + 104) = (float)t1003;
+        *(unsigned char*)((char*)p + 236) = 1;
+    } else {
+        *(unsigned char*)((char*)p + 236) = 0;
+    }
+    float t1004 = (float)(1.0f);
+    *(float*)((char*)p + 80) = (float)(float)0;
+    *(float*)((char*)(((int)((int)p + 40)))) = (float)(float)0;
+    *(float*)((char*)p + 84) = (float)t1004;
+    *(float*)((char*)p + 48) = (float)t1004;
+    *(float*)((char*)p + 88) = (float)t1004;
+    *(float*)((char*)p + 56) = (float)t1004;
+    *(float*)((char*)p + 92) = (float)t1004;
+    *(float*)((char*)p + 64) = (float)t1004;
+    *(float*)((char*)p + 96) = (float)(float)0;
+    *(float*)((char*)p + 72) = (float)(float)0;
     ((Ctx*)p)->FUN_0113b810();
     return true;
 }
@@ -1621,21 +1633,30 @@ uint32_t FUN_0113c120(uint8_t* p)
     return (uint32_t)B(p, 8) + 0x28;
 }
 
+extern "C" unsigned char g_014bc0fc[];
 // @ 0x0113c130
 bool FUN_0113c130(uint8_t* p, float* src)
 {
-    if (p != 0)
-        P(p, 0) = ((uint8_t*)((char*)g_14bc0fc));
-    uint8_t* base = (uint8_t*)(((unsigned)p + 0x2f) & ~7u);
-    W16(p, 0x24) = (uint16_t)((unsigned)base - (unsigned)p);
-    int ch = B(p, 0x21);
-    int i = 0;
-    if (src == 0) {
-        for (; i < ch; i++)
-            base[i] = (uint8_t)i;
-    } else {
-        for (; i < ch; i++)
-            base[i] = (uint8_t)(int)src[i];
+    if ((int)p != 0) {
+        *(int*)(char*)p = (int)g_014bc0fc;
+    }
+    int t1002 = ((int)p + 47) & (-8);
+    int t1004 = *(unsigned char*)((char*)p + 33);
+    *(unsigned short*)((char*)p + 36) = (unsigned short)((unsigned short)(t1002 - (int)p));
+    int t1009 = 0;
+    if ((int)src != 0) {
+        if (t1004 > 0) {
+            do {
+                *(unsigned char*)((char*)t1009 + t1002) = (unsigned char)((unsigned char)*(float*)((char*)src + t1009*4));
+                t1009 = t1009 + 1;
+            } while (t1009 < t1004);
+            return true;
+        }
+    } else if (t1004 > 0) {
+        do {
+            *(unsigned char*)((char*)t1009 + t1002) = (unsigned char)((unsigned char)t1009);
+            t1009 = t1009 + 1;
+        } while (t1009 < t1004);
     }
     return true;
 }
@@ -2937,20 +2958,23 @@ struct C_01154fb0 { void FUN_01154fb0(); };        // 0x01154fb0
 // @ 0x0113cf20
 void Ctx::FUN_0113cf20()
 {
-    void* p = P(this, 0x50);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x50) = 0;
+    int t1003 = *(int*)((char*)this + 80);
+    if (t1003 != 0) {
+        int t1004 = *(int*)t1003;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1004 + 8)))((unsigned int)(t1003));
+        *(int*)((char*)this + 80) = 0;
     }
-    p = P(this, 0x4c);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x4c) = 0;
+    int t1009 = *(int*)((char*)this + 76);
+    if (t1009 != 0) {
+        int t1010 = *(int*)t1009;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1010 + 8)))((unsigned int)(t1009));
+        *(int*)((char*)this + 76) = 0;
     }
-    p = P(this, 0x48);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x48) = 0;
+    int t1015 = *(int*)((char*)this + 72);
+    if (t1015 != 0) {
+        int t1016 = *(int*)t1015;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1016 + 8)))((unsigned int)(t1015));
+        *(int*)((char*)this + 72) = 0;
     }
 }
 
@@ -3242,25 +3266,34 @@ void Ctx::FUN_0113d9f0()
     B(this, 0x9c) = 0;
 }
 
+extern "C" unsigned char g_016e6304[];
 // @ 0x0113dae0
 void Ctx::FUN_0113dae0(int param_2)
 {
-    if (g_16e7b9c == 2)
-        return;
-    if (g_16e7b9c == 1 && B(this, 0x9c) == 0)
-        return;
-    g_16e6304 = 1;
-    W(this, 0x5c) = 0;
-    F(this, 0x58) = 1000.0f;
-    uint8_t* src = (uint8_t*)P(this, 4);
-    *(double*)((char*)this + 0x80) = *(double*)(src + 8) + 10.0;
-    W(this, 0x68) = 5;
-    *(double*)((char*)this + 0x70) = *(double*)(src + 8) + 1.0;
-    if (param_2 == 0) {
-        ((Ctx*)this)->FUN_0113d9f0();
-        g_16e7b9c = 1;
-    } else if (param_2 == 1) {
-        g_16e7b9c = 2;
+    int t1000 = (int)(*(int*)(*(unsigned char(*)[1])&g_016e7b9c));
+    if (t1000 != 2) {
+        if (t1000 == 1) {
+            if (*(unsigned char*)((char*)this + 156) == 0) {
+                return;
+            }
+        }
+        *(unsigned char*)g_016e6304 = 1;
+        int t1003 = *(int*)((char*)this + 4);
+        *(int*)((char*)this + 92) = 0;
+        double t4 = (double)((double)*(double*)((char*)t1003 + 8) + (double)(10.0));
+        *(float*)((char*)this + 88) = (float)(float)(1000.0f);
+        *(double*)((char*)this + 128) = (double)(t4);
+        double t5 = (double)((double)*(double*)((char*)t1003 + 8) + (double)(1.0));
+        *(int*)((char*)this + 104) = 5;
+        *(double*)((char*)this + 112) = (double)(t5);
+        if ((int)param_2 == 0) {
+            ((Ctx*)this)->FUN_0113d9f0();
+            *(int*)(*(unsigned char(*)[1])&g_016e7b9c) = 1;
+            return;
+        }
+        if ((int)param_2 == 1) {
+            *(int*)(*(unsigned char(*)[1])&g_016e7b9c) = 2;
+        }
     }
 }
 
