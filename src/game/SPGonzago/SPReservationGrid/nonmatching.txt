@@ -2,4 +2,3 @@
 00cc7240  1347  cReservationGrid::ComputeGridSpread: flags /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-; difftest FAIL (memory pool); size 1389 vs 1514; six inlined GridSample points with mixed SSE/x87; register allocation and spill schedule differ throughout
 00cc7aa0  0  other: moved from match/slices/s00cc6f50/s00cc6f50.cpp
 00cc7d20  0  other: moved from match/slices/s00cc6f50/s00cc6f50.cpp
-00cc8350 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

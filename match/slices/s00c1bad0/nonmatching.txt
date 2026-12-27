@@ -1,1 +1,0 @@
-00c1c5c0  649  complete but not byte-exact: thiscall(ecx) MoveToPointAndFacingAtSpeed; SSE normalize/projection path plus struct-by-value goal; size 717 vs 798; equiv UNSUPPORTED 0/400 (fake-arity=247)

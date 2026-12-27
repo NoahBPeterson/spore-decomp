@@ -71,6 +71,8 @@ using SP::cStaticBuffer;
 #include "SP/PropertyHelpers.h"
 #include "SP/MathUtilities.h"
 #include "SP/MathHelpers.h"
+#include "SP/cPollinator.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "SP/GlobalProperty.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "EA/Stopwatch.h"
@@ -5449,6 +5451,7 @@ struct cCreatureModeStrategy_s00d39800 {
     char  mPad04[0x44 - 0x04];             // +0x04
     eastl::vector<cModeEntry_s00d39800, eastl::sp_vector_allocator> mEntries;   // +0x44
     bool Write(ISerializerStream_s00d39800* pStream);
+    bool Read(SP::cIObjectDatabaseIStream* pStream);   // 0x00d463a0
 };
 
 // @ 0x00d39800
@@ -5985,10 +5988,8 @@ void __cdecl CreatureModeCollisionCallback(cCollisionEvent_s00d3a0d0* pEvent)
     }
 }
 
-void* __fastcall AddStat_s00d3a5a0(void* pStrategy, int32_t nA, int32_t nB); // 0x00d39670
-void* __cdecl   FUN_0067cb30();                          // 0x0067cb30
+extern "C" SP::cPollinator* Pollinator_0067cb30();       // 0x0067cb30
 void* __cdecl   FUN_00ac80d0(void* a, uint32_t type);    // 0x00ac80d0
-bool  __cdecl   GetServerId_s00d3a5a0(void* pAsset, void* pKey, uint32_t* a, uint32_t* b); // 0x00c0f8f0
 
 
 // ---- stand-ins for 0x00d3a710 (slice s00d39800) ----
@@ -6049,71 +6050,62 @@ public:
     virtual uint32_t GetType();                     // +0x20
 };
 
-static uint32_t NounType(void* pNoun)
-{
-    return ((cNoun_s00d3_a5a0*)pNoun)->GetType();
-}
-
 // ---------------------------------------------------------------------------------------------
 // 0x00d3a5a0 - creature-mode telemetry event evaluation
 // ---------------------------------------------------------------------------------------------
 __forceinline void* __fastcall FUN_00c04590(void* pNoun) { return ((::COps_s00c0_4590*)pNoun)->FUN_00c04590(); }
 
-void*  __fastcall FUN_00c0bc00_2(void* pThis, void* pOut, void* pZero);
+// The nouns a creature-mode event is about.
+struct cCreatureTelemetryEvent {
+    SP::cSPCreatureAnimal* mpCreature;             // +0x00
+    cNoun_s00d3_a5a0*      mpTarget;               // +0x04
+};
 
-void*  __fastcall FUN_00c0bc00_3(void* pThis, void* pA, void* pB, void* pC);
+// Telemetry data that also names the target species by its server id.
+struct cSpeciesStatData : SP::cStatData {
+    uint32_t mServerIdHigh;                        // +0x2c
+    uint32_t mServerIdLow;                         // +0x30
+};
 
-
-bool   __fastcall GetServerId(void* pAsset, void* pKey, void* pOut, int32_t nZero);
-
-
-
+// Never handles an event itself: it only records what the avatar did.
 // @ 0x00d3a5a0
-bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, int32_t* pData)
+bool __stdcall EvaluateCreatureEvent(uint32_t nEvent, cCreatureTelemetryEvent* pEvent)
 {
-    if (*pData == 0)
-        return false;
-    if ((void*)*pData != GetAvatar(NounManager()))
-        return false;
-
-    void* pStrategy = g_pModeInstance;
-
-    if (nEvent == 0xd335362c) {
-        void* pB = (void*)pData[1];
-        if (pB == 0 || NounType(pB) != 0x18eb45e)
-            return false;
-        if (FUN_00c04590(pB) == 0)
-            return false;
-        FUN_00c04590(pB);
-        void* pStat = ((SP::cCreatureModeStrategy_s00d3_9670*)pStrategy)->AddStat(2, 2);
-        void* pMgr = FUN_0067cb30();
-        void* pAsset = *(void**)((char*)pMgr + 0x58);
-        if (pAsset == 0)
-            return false;
-        uint32_t nOut0 = 0xffffffff;
-        uint32_t nOut1 = 0xffffffff;
-        void* pKey = FUN_00c0bc00_2(pB, &nOut0, 0);
-        if (GetServerId(pAsset, pKey, &nOut0, 0)
-            && (nOut0 & nOut1) != 0xffffffff) {
-            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x2c) = nOut1;
-            *(uint32_t*)((char*)*(void**)((char*)pStat + 0xc) + 0x30) = nOut0;
+    if (pEvent->mpCreature != 0 && pEvent->mpCreature == SP::NounManager()->GetAvatar()) {
+        SP::cCreatureModeStrategy_s00d3_9670* pStrategy = (SP::cCreatureModeStrategy_s00d3_9670*)g_pModeInstance;
+        uint64_t nServerId;
+        switch (nEvent) {
+        case 0xd3353639: {
+            SP::cSPCreatureAnimal* pAvatar = SP::NounManager()->GetAvatar();
+            if (pAvatar != 0) {
+                Triple c = { 0, 0, 0 };
+                Triple b = { 0, 0, 0 };
+                Triple a = { 0, 0, 0 };
+                FUN_00e39710(0x6d231de6, (RwVector3*)::FUN_00c0bc00((::CB*)pAvatar), (RwVector3*)&a, (RwVector3*)&b, (RwVector3*)&c);
+            }
+            break;
         }
-        return false;
-    }
-
-    if (nEvent == 0xd3353630) {
-        ((SP::cCreatureModeStrategy_s00d3_9670*)pStrategy)->AddStat(7, 0);
-        return false;
-    }
-
-    if (nEvent == 0xd3353639) {
-        void* pAvatar = GetAvatar(NounManager());
-        if (pAvatar == 0)
-            return false;
-        uint32_t a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0;
-        void* pKey = FUN_00c0bc00_3(pAvatar, &a, &b, &c);
-        FUN_00e39710(0x6d231de6, pKey);
-        return false;
+        case 0xd3353630:
+            pStrategy->AddStat(7, 0);
+            break;
+        case 0xd335362c: {
+            cNoun_s00d3_a5a0* pTarget = pEvent->mpTarget;
+            if (pTarget != 0 && pTarget->GetType() == 0x18eb45e && FUN_00c04590(pTarget) != 0) {
+                FUN_00c04590(pTarget);
+                SP::cTelemetryItem_s00d3_9670* pItem = pStrategy->AddStat(2, 2);
+                const SP::Pollen::PollinatorAssetDirectory* pDirectory = (const SP::Pollen::PollinatorAssetDirectory*)Pollinator_0067cb30()->mpAsssetDirectory;
+                if (pDirectory != 0) {
+                    nServerId = (uint64_t)-1;
+                    if (pDirectory->GetServerId(*(const EA::ResourceMan::Key*)::FUN_00c0bc00((::CB*)pTarget), &nServerId, false)
+                        && nServerId != (uint64_t)-1) {
+                        ((cSpeciesStatData*)pItem->mpData)->mServerIdHigh = (uint32_t)(nServerId >> 32);
+                        ((cSpeciesStatData*)pItem->mpData)->mServerIdLow = (uint32_t)nServerId;
+                    }
+                }
+            }
+            break;
+        }
+        }
     }
     return false;
 }
@@ -11649,49 +11641,64 @@ void cCreatureModeStrategy_s00d3_b920::NotifyWantToGoToEditor(bool bBackToHerd)
     }
 }
 
+struct ModePositions {
+    cSPVector3* mpBegin;
+    cSPVector3* mpEnd;
+    cSPVector3* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline void Resize(uint32_t n) { ((V_00473810*)this)->FUN_00473810(n); }
+    cSPVector3& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct ModeReadEntry {
+    float mfValue;                                  // +0x00
+    ModePositions mPositions;                       // +0x04
+};
+struct ModeReadEntries : GridVec { ModeReadEntry& operator[](uint32_t i) { return ((ModeReadEntry*)mBegin)[i]; } };
+__forceinline bool ReadUint32(EA::IO::IStream* stream, uint32_t& value) { return EA::IO::ReadInt32(stream, (int32_t*)&value, 1, 0); }
+__forceinline bool ReadFloat(EA::IO::IStream* stream, float& value) { return EA::IO::ReadInt32(stream, (int32_t*)&value, 1, 0); }
+__forceinline bool ReadVector3(EA::IO::IStream* stream, cSPVector3& value) { return EA::IO::ReadInt32(stream, (int32_t*)&value, 3, 0); }
+
 // @ 0x00d463a0
-u8 __fastcall FUN_00d463a0(void* self, void* dummy, SP::cIObjectDatabaseIStream* reader)
+bool cCreatureModeStrategy_s00d39800::Read(SP::cIObjectDatabaseIStream* pStream)
 {
-  (void)dummy;
-  s32 version = 0;
-  EA::IO::ReadInt32(GetStream(reader), &version, 1, 0);
-  cVarListSerializer ser;
-  ser.Ctor((char*)self - 8, (void*)0x15833f0, 0x1a80d26);
-  if (version != 0x12191ca) return 0;
-  if (!ser.Serialize(reader)) return 0;
-  s32 count = 0;
-  EA::IO::ReadInt32(GetStream(reader), &count, 1, 0);
-  GridVec* gv = (GridVec*)((char*)self + 0x44);
-  gv->Resize(count);
-  u32 ver = reader->GetGameSerializationVersion();
-  if (ver < 0x1e0001) {
-    for (s32 i = 0; i < count; i++) {
-      char* e = (char*)gv->mBegin + i * 0x18;
-      SpVec3* v = (SpVec3*)(e + 4);
-      *(float*)e = 1.0f;
-      s32 n = 0;
-      EA::IO::ReadInt32(GetStream(reader), &n, 1, 0);
-      v->Resize(n);
-      for (s32 j = 0; j < n; j++) {
-        EA::IO::ReadInt32(GetStream(reader), &v->mBegin[j].x, 3, 0);
-      }
+    uint32_t version;
+    ReadUint32(GetStream(pStream), version);
+    bool bOk = version == 0x012191ca;
+
+    SP::cVarListSerializer serializer((char*)this - 8, (SP::cDataSerializerGeneric*)g_015833f0, 0x1a80d26);
+    bOk = bOk && serializer.Serialize(*pStream);
+    if (bOk) {
+        uint32_t numEntries;
+        ReadUint32(GetStream(pStream), numEntries);
+        ModeReadEntries& entries = (ModeReadEntries&)mEntries;
+        entries.Resize(numEntries);
+        if (pStream->GetGameSerializationVersion() < 0x1e0001) {
+            // older saves hold no value per entry
+            for (uint32_t i = 0; i < numEntries; ++i) {
+                ModeReadEntry& entry = entries[i];
+                entry.mfValue = 1.0f;
+                ModePositions& positions = entry.mPositions;
+                uint32_t numPositions;
+                ReadUint32(GetStream(pStream), numPositions);
+                positions.Resize(numPositions);
+                for (uint32_t j = 0; j < numPositions; ++j)
+                    ReadVector3(GetStream(pStream), positions[j]);
+            }
+        } else {
+            for (uint32_t i = 0; i < numEntries; ++i) {
+                ModeReadEntry& entry = entries[i];
+                uint32_t numPositions;
+                float value;
+                ReadUint32(GetStream(pStream), numPositions);
+                ReadFloat(GetStream(pStream), value);
+                entry.mPositions.Resize(numPositions);
+                entry.mfValue = value;
+                for (uint32_t j = 0; j < numPositions; ++j)
+                    ReadVector3(GetStream(pStream), entry.mPositions[j]);
+            }
+        }
     }
-  } else {
-    for (s32 i = 0; i < count; i++) {
-      char* e = (char*)gv->mBegin + i * 0x18;
-      SpVec3* v = (SpVec3*)(e + 4);
-      s32 n = 0;
-      s32 val = 0;
-      EA::IO::ReadInt32(GetStream(reader), &n, 1, 0);
-      EA::IO::ReadInt32(GetStream(reader), &val, 1, 0);
-      v->Resize(n);
-      *(s32*)e = val;
-      for (s32 j = 0; j < n; j++) {
-        EA::IO::ReadInt32(GetStream(reader), &v->mBegin[j].x, 3, 0);
-      }
-    }
-  }
-  return 1;
+    return bOk;
 }
 
 // @ 0x00d46610

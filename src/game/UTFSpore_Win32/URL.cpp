@@ -19,6 +19,7 @@
 #include <new>
 #include "eastl/string.h"
 #include "SP/EastlStringStandIns.h"
+extern "C" char g_1667bac[];  // 0x01667bac  the shared empty-string buffer
 struct D_0047bf30 {  // defined in SPGonzago/_at_0047bf30.cpp
     int FUN_0047bf30(int, int);  // 0x0047bf30
 };
@@ -113,7 +114,7 @@ struct BasicString {
             assign(x.mpBegin, x.mpEnd);
         return *this;
     }
-    BasicString* assign(const char* first, const char* last);            // 0x00454cb0
+    __declspec(noalias) BasicString* assign(const char* first, const char* last);            // 0x00454cb0
     BasicString& assign(const char* p, unsigned n) { return *assign(p, p + n); }
     BasicString& assign(int n, char c);                                 // 0x0094acc0 (defined here)
     BasicString* append(const char* first, const char* last);   // 0x00455d60
@@ -230,6 +231,18 @@ struct URL {
 
     static bool IsURLRelative(const char* url);                     // 0x0094ba30
     static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra); // 0x0094b610
+};
+// A local 8-bit string: starts on the shared empty buffer and frees what it allocated.
+struct LocalString8 : BasicString {
+    LocalString8() {
+        mpBegin = g_1667bac;
+        mpEnd = g_1667bac;
+        mpCapacity = g_1667bac + 1;
+    }
+    ~LocalString8() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
 };
 enum { kScheme = 0, kUser = 1, kPassword = 2, kServer = 3, kPort = 4, kPath = 5, kParms = 6, kQuery = 7, kFrag = 8 };
 enum {
@@ -740,38 +753,29 @@ bool URL::ParseURLFTP(BasicString& param)
 // @ 0x0094b610
 bool URL::ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra)
 {
-    BasicString local;
-    local.mpBegin = (char*)0x01667bac;
-    local.mpEnd = (char*)0x01667bac;
-    local.mpCapacity = (char*)0x01667bad;
+    const char* source = path;
+    LocalString8 pathCopy;
     if (path >= out.mpBegin && path <= out.mpEnd) {
-        local.assign(path, path + strlen(path));
-        path = local.mpBegin;
+        pathCopy.assign(path, path + strlen(path));
+        source = pathCopy.c_str();
     }
-    StrClear(&out);
-    unsigned int len = (unsigned int)strlen(path);
-    for (unsigned int i = 0; i < len; ++i) {
-        unsigned char b = (unsigned char)path[i];
-        if (b < 0x80 && iswctype((wint_t)b, 0x107)) {
-            ((string_s0053_00d0*)&out)->push_back(path[i]);
-            continue;
+    out.clear();
+    for (unsigned int i = 0, length = (unsigned int)strlen(source); i < length; ++i) {
+        const char c = source[i];
+        if (((unsigned char)c <= 0x7f && iswctype(c, _ALPHA | _DIGIT)) || strchr("$-_.+!*(),", c) || (extra && strchr(extra, c))) {
+            out.push_back(source[i]);
+        } else {
+            out.push_back('%');
+            unsigned int digit = ((c >> 4) & 0xf) + '0';
+            if (digit > '9')
+                digit += 7;
+            out.push_back((char)digit);
+            digit = (c & 0xf) + '0';
+            if (digit > '9')
+                digit += 7;
+            out.push_back((char)digit);
         }
-        int v = (int)(signed char)path[i];
-        if (strchr("$-_.+!*(),", v) || (extra && strchr(extra, v))) {
-            ((string_s0053_00d0*)&out)->push_back(path[i]);
-            continue;
-        }
-        ((string_s0053_00d0*)&out)->push_back('%');
-        int hi = (v >> 4) & 0xf;
-        hi += 0x30;
-        if (hi > 0x39) hi += 7;
-        ((string_s0053_00d0*)&out)->push_back((char)hi);
-        int lo = (v & 0xf) + 0x30;
-        if (lo > 0x39) lo += 7;
-        ((string_s0053_00d0*)&out)->push_back((char)lo);
     }
-    if (local.mpCapacity - local.mpBegin > 1 && local.mpBegin)
-        operator delete[](local.mpBegin);
     return true;
 }
 

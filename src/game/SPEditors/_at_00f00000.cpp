@@ -9691,7 +9691,7 @@ struct CreatureBase { unsigned int FUN_00c03190(unsigned __int64, float, int, in
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
 struct PtrVec_s00cd0550 { void insert(void**, void**); };
 bool FUN_00d49820(int);
-int __fastcall F52e10(void*);
+int __fastcall GetMaxPosseMembers(void*);
 struct Spatial;
 extern "C" void __fastcall FUN_00c8a420(Spatial*);
 struct cMinimapWin_s00e0_acf0 { int* GetOrigin(); };

@@ -176,3 +176,7 @@
 ../src/game/UTFSpore_Win32/Grid.cpp  ?CopyRows@GridCopy@Gr@@UAE_NHHH_N@Z  0097b630  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?ResizeColumnToFitCellWindows@GridCopy@Gr@@UAEXHH@Z  0097ba60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Grid.cpp  ?AutoSize@IWinGrid_s0097_1eb0@UTFWinControls@EA@@QAEXIIMM@Z  00972330  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetSizeCachedActualForColumn@WinGrid_s0097_7e50@@QAEXHHM@Z  00978b50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RemoveCol@CellsMatrix@@QAE_NHH@Z  00976a40  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?SetCellFormat@WinGridView@@QAE_NHHPBUCellFormat@@@Z  00977f90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Grid.cpp  ?RecalculateAll@WinGrid@UTFWinControls@EA@@QAE_NXZ  0097bc80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

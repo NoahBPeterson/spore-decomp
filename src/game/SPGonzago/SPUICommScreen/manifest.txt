@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?FUN_00dd2650@cSPUICommScreen@SP@@QAEDPAVcCreature@2@PAPAX@Z  00dd2650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?SetCityInfoForWindow@CommScreenView@@QAEXPAVcCity@@@Z  00dd3810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?GetResponseText@cSPUICommScreen_s00ae8390@@QAE_NPAXPAI@Z  00dd4950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?LayoutCommButtons@CommScreenView@@QAEXXZ  00dd32a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -3644,7 +3644,7 @@ public:
     bool SetBorderColors3(PropertyList3c* pList, unsigned* pValues, int nCount);
     __declspec(noinline) bool ParseBorderStyleEdge(PropertyList3c* pList, void* pEdge);
     void ParseBorderStyle(PropertyList3c* pList);
-    __declspec(noinline) bool ParseBorder(void* pList, void* pEdge);
+    __declspec(noinline) bool ParseBorder(PropertyList3c* pList, int edge);
     __declspec(noinline) bool ParseBorderStyle2(PropertyList3c* pList);
     __declspec(noinline) bool ParseListStyle(PropertyList3c* pList);
     __declspec(noinline) bool ParsePosition(void* pList);
@@ -3677,6 +3677,16 @@ public:
         if (r.mpFirst + 1 != r.mpLast)
             return false;
         *pType = r.mpFirst->mValue;
+        Advance();
+        return true;
+    }
+    bool MatchBorderStyle3(unsigned* pStyle) {
+        const wchar_t* pKey = mMatchText.mpBegin;
+        DefinitionRange3 r;
+        StaticDefEqualRange3(&r, gBorderStyleTable, gBorderStyleEnd, &pKey);
+        if (r.mpFirst + 1 != r.mpLast)
+            return false;
+        *pStyle = r.mpFirst->mValue;
         Advance();
         return true;
     }
@@ -3843,81 +3853,36 @@ void Parser7690::ParseBorderStyle(PropertyList3c* pList)
 }
 
 // @ 0x008f7c30
-bool Parser7690::ParseBorder(void* pList, void* pEdge)
+bool Parser7690::ParseBorder(PropertyList3c* pList, int edge)
 {
-    PropertyList3c* pl = (PropertyList3c*)pList;
     bool bWidth = false, bStyle = false, bColor = false;
     for (;;) {
-        if (ParseBorderWidthEdge(pl, pEdge)) {
+        unsigned style;
+        unsigned color;
+        if (ParseBorderWidthEdge(pList, (void*)edge)) {
             bWidth = true;
-        } else if (mToken == 3) {
-            const wchar_t* pText = mMatchText.mpBegin;
-            unsigned style = 0;
-            (void)pText;
-            if (!MatchStyleSymbol(&gBorderStyleTable, &style)) {
-                if (MatchColor(&(unsigned&)pEdge)) {
-                    Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                       (unsigned)(intptr_t)pEdge, (int)(intptr_t)pEdge);
-                    p->mpNext = pl->mpFirst;
-                    bColor = true;
-                    pl->mpFirst = p;
-                } else {
-                    if (!bWidth) {
-                        Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)),
-                                                          Length3(2.0f, 1), 1);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    if (!bStyle) {
-                        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                           0, (int)(intptr_t)pEdge);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    if (!bColor) {
-                        Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                           0, (int)(intptr_t)pEdge);
-                        p->mpNext = pl->mpFirst;
-                        pl->mpFirst = p;
-                    }
-                    return bWidth || bStyle || bColor;
-                }
-            } else {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                   style, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                bStyle = true;
-                pl->mpFirst = p;
-            }
-        } else if (MatchColor((unsigned*)&pEdge)) {
-            Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                               (unsigned)(intptr_t)pEdge, (int)(intptr_t)pEdge);
-            p->mpNext = pl->mpFirst;
+        } else if (mToken == 3 && MatchBorderStyle3(&style)) {
+            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), style, edge));
+            bStyle = true;
+        } else if (MatchColor(&color)) {
+            pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), color, edge));
             bColor = true;
-            pl->mpFirst = p;
         } else {
-            if (!bWidth) {
-                Property3c* p = CreatePropLenIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth)),
-                                                  Length3(2.0f, 1), 1);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            if (!bStyle) {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)),
-                                                   0, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            if (!bColor) {
-                Property3c* p = CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)),
-                                                   0, (int)(intptr_t)pEdge);
-                p->mpNext = pl->mpFirst;
-                pl->mpFirst = p;
-            }
-            return bWidth || bStyle || bColor;
+            break;
         }
         SkipWhitespace();
     }
+
+    // What the declaration left out gets its default.
+    if (!bWidth) {
+        const Setter4 setter(EA::XHTML::Style::SetterAddr<EA::XHTML::Style::Length,int>(&EA::XHTML::Style::StyleState::SetBorderWidth));
+        pList->Add(CreatePropLenIdx3((StackAllocator7690*)mAllocator, setter, Length3(2.0f, 1), edge));
+    }
+    if (!bStyle)
+        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<int,int>(&EA::XHTML::Style::StyleState::SetBorderStyle)), 0, edge));
+    if (!bColor)
+        pList->Add(CreatePropUintIdx3((StackAllocator7690*)mAllocator, Setter4(EA::XHTML::Style::SetterAddr<unsigned int,int>(&EA::XHTML::Style::StyleState::SetBorderColor)), 0, edge));
+    return bWidth || bStyle || bColor;
 }
 
 // @ 0x008f7e50
@@ -4732,7 +4697,7 @@ __forceinline bool EA::XHTML::Style::CSSParser::ParseBoxEdge(PropertyList* pList
 
 __forceinline bool EA::XHTML::Style::CSSParser::ParseBorderEdge(PropertyList* pList, int iEdge)
 {
-    return SameLayout<s008f7690::Parser7690>(this)->ParseBorder(pList, AsPointer(iEdge));
+    return SameLayout<s008f7690::Parser7690>(this)->ParseBorder(SameLayout<s008f7690::PropertyList3c>(pList), iEdge);
 }
 
 __forceinline bool EA::XHTML::Style::CSSParser::ParseBorderStyle(PropertyList* pList)

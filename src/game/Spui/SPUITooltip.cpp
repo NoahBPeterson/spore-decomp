@@ -9,6 +9,12 @@
 #include "cSPUITooltipWinProc.h"
 #include "cSPUILayout.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/AutoRefCount.h"
+#include "EA/Point2DT.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/IWindow.h"
+#include "EA/UTFWin/Message.h"
+#include "eTooltipBehavior.h"
 #include <new>
 #include "EA/UTFWin/MultiHeapObject.h"
 #include "SP/EditorBaseHelpers.h"
@@ -113,11 +119,11 @@ struct Point2D {
 
 class cSPUITooltipManager { public:
     uint32_t pad0[2];         // +0x0
-    void*    mpTooltipLayout; // +0x8
-    void*    mpTooltipWindow; // +0xc
-    void*    mpParentWindow;  // +0x10
+    EA::AutoRefCount<cSPUILayout>          mpTooltipLayout; // +0x8
+    EA::AutoRefCount<EA::UTFWin::IWindow>  mpTooltipWindow; // +0xc
+    EA::AutoRefCount<EA::UTFWin::IWindow>  mpParentWindow;  // +0x10
     void*    mpTuningProps;   // +0x14
-    float    mLayoutKey[3];   // +0x18
+    EA::ResourceMan::Key mLayoutKey; // +0x18
     float    mElapsedRolloverTime; // +0x24
     float    mMousedOffTime;       // +0x28
     bool     mbTooltipEnabled;     // +0x2c
@@ -128,11 +134,12 @@ class cSPUITooltipManager { public:
     bool ShouldDisplayTooltip(void* pWindow);
     bool ShouldDisplayDetailedTooltip();
     bool ShouldTimeoutTooltip();
-    void MakeFullyVisibleInMainWindow(float* rect);
+    void MakeFullyVisibleInMainWindow(float* offset);
     void CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data); // 0x835660
     void SetTooltipText(const wchar_t* text, uint32_t data);                 // 0x8354a0
-    uint32_t ShowTooltip(char bShow, void* pParent, float* pRect, int wndID, float* pOffset,
-                         const wchar_t* text, uint32_t data, uint32_t behavior, char bDetailed);
+    void DisplayTooltip(bool bShow, EA::UTFWin::IWindow* pParent, const EA::ResourceMan::Key& layoutKey,
+                        unsigned int windowID, const EA::Point2DT<float>& offset, const wchar_t* pText,
+                        unsigned int shadeColor, eTooltipBehavior behavior, bool bDetailed);  // 0x008356e0
 };
 static cSPUITooltipManager* GetTooltipMgr() {
     void* p = g_tooltipMgrPtr;
@@ -157,7 +164,7 @@ struct cSPUITooltipWinProc_s0063_4490_b : CustomWinProc {
     uint32_t mKeyGroup;              // +0x54
     bool     mbMouseOver;            // +0x58
     uint32_t mTooltipBehavior;       // +0x5c
-    void*    mpMyWindow;             // +0x60
+    EA::UTFWin::IWindow* mpMyWindow; // +0x60
     uint32_t mUnk64;                 // +0x64
 
     cSPUITooltipWinProc_s0063_4490_b();
@@ -167,7 +174,10 @@ struct cSPUITooltipWinProc_s0063_4490_b : CustomWinProc {
     ~cSPUITooltipWinProc_s0063_4490_b();
     void Destroy();
     void SetText(const wchar_t* text, void* data, char bImmediate);  // 0x00835ed0 (cSPUITooltipWinProc::SetText)
-    uint32_t DoMessage(void* pWindow, int* msg);
+    bool DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg);
+
+    const EA::ResourceMan::Key& LayoutKey() const { return *(const EA::ResourceMan::Key*)&mKeyInstance; }
+    const EA::Point2DT<float>&  Offset() const { return *(const EA::Point2DT<float>*)&mTooltipOffsetPosition; }
 };
 // ---- items of slice s008356e0 end
 
@@ -279,55 +289,24 @@ __declspec(noinline) void cSPUITooltipManager::SetTooltipText(const wchar_t* tex
     }
 }
 
-struct IWindow_s00835520 {
-    virtual void v00();
-    virtual void v04();
-    virtual void v08();
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual float* GetArea();   // +0x38
-    virtual void v3c();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4c();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5c();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6c();
-    virtual void SetLocation(float x, float y);   // +0x70
-};
 // @ 0x00835520
 __declspec(noinline) void cSPUITooltipManager::MakeFullyVisibleInMainWindow(float* rect)
 {
     (void)rect;
     float area[4];
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)area);
-    float* r = ((IWindow_s00835520*)mpTooltipWindow)->GetArea();
+    const float* r = &mpTooltipWindow->GetPhysicalArea().mLeft;
     float sx = 0.0f;
-    float* p = r;
+    const float* p = r;
     if (!(*r > 0.0f)) p = &sx;
     sx = *p;
     float sy = 0.0f;
-    float* q = r + 1;
+    const float* q = r + 1;
     if (!(r[1] > 0.0f)) q = &sy;
     sy = *q;
     if (area[2] < r[2]) sx = r[0] - (r[2] - area[2]);
     if (area[3] < r[3]) sy = r[1] - (r[3] - r[1]);
-    ((IWindow_s00835520*)mpTooltipWindow)->SetLocation(sx, sy);
+    mpTooltipWindow->SetPhysicalPosition(sx, sy);
 }
 
 // property-manager view: slot 0x30 fetches a property list by key
@@ -355,201 +334,147 @@ extern "C" void* __cdecl Canvas_0067cad0() throw(...);  // 0x0067cad0
 // @ 0x00835660
 void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data)
 {
-    void* newWindow = static_cast<cSPUILayout*>(mpTooltipLayout)->FindWindowByID(static_cast<unsigned int>(wndID), true);
-    void* oldWindow = mpTooltipWindow;
-    if (newWindow != oldWindow) {
-        if (newWindow)
-            VFn<void(__thiscall*)(void*)>(newWindow, 0)(newWindow);
-        mpTooltipWindow = newWindow;
-        if (oldWindow)
-            VFn<void(__thiscall*)(void*)>(oldWindow, 4)(oldWindow);
-    }
-    void* w = mpTooltipWindow;
-    if (w) {
-        VFn<void(__thiscall*)(void*, int, int)>(w, 0x7c)(w, 0x10, 1);
+    mpTooltipWindow = mpTooltipLayout->FindWindowByID(static_cast<unsigned int>(wndID), true);
+    if (mpTooltipWindow) {
+        mpTooltipWindow->SetFlag(0x10, true);
         Canvas_0067cad0();
         SetHighlight(mpTooltipWindow, 0xe, 1);
         SetTooltipText(text, data);
     }
 }
 
-// @ 0x008356e0
-uint32_t cSPUITooltipManager::ShowTooltip(char bShow, void* pParent, float* pRect, int wndID, float* pOffset, const wchar_t* text, uint32_t data, uint32_t behavior, char bDetailed)
+static inline EA::Point2DT<float> Center(const EA::RectT<float>& r)
 {
-    if (!bShow && mbTooltipEnabled) mbTooltipDisplayed = false;
-    mbTooltipEnabled = bShow != 0;
-    void* oldParent = mpParentWindow;
-    if (pParent != oldParent) {
-        if (pParent) VFn<void(__thiscall*)(void*)>(pParent, 0)(pParent);
-        mpParentWindow = pParent;
-        if (oldParent) VFn<void(__thiscall*)(void*)>(oldParent, 4)(oldParent);
-    }
-    bool enabled = mbTooltipEnabled;
-    mbDetailed = bDetailed != 0;
-    if (!enabled) {
-        void* w = mpTooltipWindow;
-        if (w) VFn<void(__thiscall*)(void*, int, int)>(w, 0x7c)(w, 1, 0);
-    } else {
-        void* w = mpTooltipWindow;
-        if (!w || mLayoutKey[0] != pRect[0] || mLayoutKey[1] != pRect[1] ||
-            mLayoutKey[2] != pRect[2]) {
-            void* pMem = operator new[](0x18, "UI/Tooltip Layout", 0, 0, 0, 0);
-            cSPUILayout* p = pMem ? new (pMem) cSPUILayout() : 0;
-            cSPUILayout* oldLayout = (cSPUILayout*)mpTooltipLayout;
-            if (p != oldLayout) {
-                if (p) p->AddRef();
-                mpTooltipLayout = p;
-                if (oldLayout) oldLayout->Release();
-            }
-            mLayoutKey[0] = pRect[0];
-            mLayoutKey[1] = pRect[1];
-            mLayoutKey[2] = pRect[2];
-            ((cSPUILayout*)mpTooltipLayout)->Init(*(const EA::ResourceMan::Key*)mLayoutKey, true, 0x5b598f6);
-            ((cSPUILayout*)mpTooltipLayout)->SetVisibility(false);
-            CreateTooltipWindow(wndID, text, data);
+    return EA::Point2DT<float>((r.mLeft + r.mRight) * 0.5f, (r.mTop + r.mBottom) * 0.5f);
+}
+static inline float Width(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static inline float Height(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
+static inline bool operator==(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
+}
+
+// @ 0x008356e0
+void cSPUITooltipManager::DisplayTooltip(bool bShow, EA::UTFWin::IWindow* pParent, const EA::ResourceMan::Key& layoutKey,
+                                         unsigned int windowID, const EA::Point2DT<float>& offset, const wchar_t* pText,
+                                         unsigned int shadeColor, eTooltipBehavior behavior, bool bDetailed)
+{
+    if (!bShow && !mbTooltipEnabled)
+        mbTooltipDisplayed = false;
+    mbTooltipEnabled = bShow;
+    mpParentWindow = pParent;
+    mbDetailed = bDetailed;
+
+    if (mbTooltipEnabled) {
+        if (mpTooltipWindow && mLayoutKey == layoutKey) {
+            if (mpTooltipWindow->GetId() != windowID)
+                CreateTooltipWindow(windowID, pText, shadeColor);
+            else if (wcscmp(mpTooltipWindow->GetText(), pText) != 0)
+                SetTooltipText(pText, shadeColor);
         } else {
-            int id = VFn<int(__thiscall*)(void*)>(w, 0x1c)(w);
-            if (id == wndID) {
-                const wchar_t* a = VFn<const wchar_t*(__thiscall*)(void*)>(w, 0x3c)(w);
-                const wchar_t* b = text;
-                while (*a == *b) {
-                    if (*a == 0) break;
-                    ++a; ++b;
-                }
-                int cmp = (*a == *b) ? 0 : ((*a < *b) ? -1 : 1);
-                if (cmp != 0) SetTooltipText(text, data);
-            } else {
-                CreateTooltipWindow(wndID, text, data);
-            }
+            void* const pMem = operator new[](sizeof(cSPUILayout), "UI/Tooltip Layout", 0, 0, 0, 0);
+            mpTooltipLayout = pMem ? new (pMem) cSPUILayout() : 0;
+            mLayoutKey = layoutKey;
+            mpTooltipLayout->Init(mLayoutKey, true, 0x5b598f6);
+            mpTooltipLayout->SetVisibility(false);
+            CreateTooltipWindow(windowID, pText, shadeColor);
         }
-        void* tw = mpTooltipWindow;
-        if (tw) {
-            VFn<void(__thiscall*)(void*, int, int)>(tw, 0x7c)(tw, 1, 1);
-            int q = VFn<int(__thiscall*)(void*)>(tw, 0x10)(tw);
-            if (q) {
-                void* r = VFn<void*(__thiscall*)(void*)>(tw, 0x10)(tw);
-                VFn<void(__thiscall*)(void*, void*)>(r, 0xe8)(r, tw);
+
+        if (mpTooltipWindow) {
+            mpTooltipWindow->SetFlag(1, true);
+            if (mpTooltipWindow->GetParent())
+                mpTooltipWindow->GetParent()->ChildToFront(mpTooltipWindow);
+
+            switch (behavior) {
+            case eTooltipOffset: {
+                PositionPopupWindow((UIWindowInterface*)mpParentWindow.mpObject, (UIWindowInterface*)mpTooltipWindow.mpObject, 0);
+                const EA::RectT<float>& area = mpTooltipWindow->GetPhysicalArea();
+                mpTooltipWindow->SetPhysicalPosition(offset.x + area.mLeft, area.mTop + offset.y);
+                break;
             }
-            if (data == 0) {
-                PositionPopupWindow((UIWindowInterface*)mpParentWindow, (UIWindowInterface*)tw, 0);
-            } else if (data == 1) {
-                float bounds[4];
-                ComputeWindowScreenRect((WindowAreaVec4*)bounds, (UIWindowInterface*)mpParentWindow);
-                float* pa = VFn<float*(__thiscall*)(void*)>(mpParentWindow, 0x38)(mpParentWindow);
-                float h = pa[3] - pa[1];
-                float* pb = VFn<float*(__thiscall*)(void*)>(tw, 0x38)(tw);
-                VFn<void(__thiscall*)(void*, float, float)>(tw, 0x70)(
-                    tw, (bounds[0] + bounds[2]) * 0.5f - (pb[2] - pb[0]) * 0.5f,
-                    h * 0.5f + (bounds[1] + bounds[3]) * 0.5f);
-                MakeFullyVisibleInMainWindow(pRect);
-                UpdateMouseFocus(1);
-                return 0;
-            } else if (data == 2) {
-                PositionPopupWindow((UIWindowInterface*)mpParentWindow, (UIWindowInterface*)tw, 0);
-                float* pb = VFn<float*(__thiscall*)(void*)>(tw, 0x38)(tw);
-                VFn<void(__thiscall*)(void*, float, float)>(tw, 0x70)(tw, pRect[0] + pb[0],
-                                                                      pb[1] + pRect[1]);
-                MakeFullyVisibleInMainWindow(pRect);
-                UpdateMouseFocus(1);
-                return 0;
+            case eTooltipUnderWindow: {
+                EA::RectT<float> screenRect;
+                ComputeWindowScreenRect((WindowAreaVec4*)&screenRect, (UIWindowInterface*)mpParentWindow.mpObject);
+                const EA::RectT<float>& parent = screenRect;  // steering: decides the operand order in Center()
+                mpTooltipWindow->SetPhysicalPosition(Center(parent).x - Width(mpTooltipWindow->GetPhysicalArea()) * 0.5f,
+                                                     Center(parent).y + Height(mpParentWindow->GetPhysicalArea()) * 0.5f);
+                break;
             }
-            MakeFullyVisibleInMainWindow(pRect);
-            UpdateMouseFocus(1);
-            return 0;
+            case eTooltipDefault:
+                PositionPopupWindow((UIWindowInterface*)mpParentWindow.mpObject, (UIWindowInterface*)mpTooltipWindow.mpObject, 0);
+                break;
+            }
+            MakeFullyVisibleInMainWindow((float*)&offset);
         }
+    } else if (mpTooltipWindow) {
+        mpTooltipWindow->SetFlag(1, false);
     }
     UpdateMouseFocus(1);
-    return 0;
 }
 
 // @ 0x00835a50
-uint32_t cSPUITooltipWinProc_s0063_4490_b::DoMessage(void* pWindow, int* msg)
+bool cSPUITooltipWinProc_s0063_4490_b::DoMessage(EA::UTFWin::IWindow* pWindow, const EA::UTFWin::Message& msg)
 {
-    uint32_t result = 0;
-    cSPUITooltipManager* mgr = GetTooltipMgr();
-    switch (msg[2]) {
-    case 6:
-        result = mgr->ShowTooltip(0, pWindow, (float*)&mKeyInstance, mWindowID,
-                                  (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
-        mgr->mbTooltipDisplayed = false;
-        return result & 0xffffff00u;
-    case 7: case 8: case 9: case 11: case 13: case 14: case 15: case 16:
+    cSPUITooltipManager* const pManager = GetTooltipMgr();
+    switch (msg.mType) {
+    case EA::UTFWin::Message::kTypeMouseDown:
+        pManager->DisplayTooltip(false, pWindow, LayoutKey(), mWindowID, Offset(), 0, 0xffffffff, eTooltipDefault, false);
+        pManager->mbTooltipDisplayed = false;
         break;
-    case 10:
+
+    case EA::UTFWin::Message::kTypeFocusChange:
         if (mpMyWindow) {
-            bool bChanged = true;
-            if (msg[3] == 1) {
-                char c = mbMouseOver;
-                uint32_t r = VFn<uint32_t(__thiscall*)(void*, int)>(mpMyWindow, 0xfc)(mpMyWindow, 1);
-                if ((char)r == c) {
-                    bChanged = false;
-                } else {
-                    mbMouseOver = (c == 0);
-                    VFn<void(__thiscall*)(void*, void*)>(mpMyWindow, 0x104)(mpMyWindow, this);
-                }
+            if (*(const int*)msg.mFocusEvent == 1) {  // the mouse, not the keyboard focus
+                if ((char)mpMyWindow->HasFocus(1) == (char)mbMouseOver)
+                    break;
+                mbMouseOver = !mbMouseOver;
+                mpMyWindow->AddProc((EA::UTFWin::IWinProc*)this);
             }
-            if (bChanged) {
-                if (mbMouseOver) {
-                    mgr->mElapsedRolloverTime = SPUIHelpers::GetElapsedSeconds();
-                    return result & 0xffffff00u;
-                }
-                result = mgr->ShowTooltip(0, 0, (float*)&mKeyInstance, mWindowID,
-                                          (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
-                mgr->mMousedOffTime = SPUIHelpers::GetElapsedSeconds();
+            if (!mbMouseOver) {
+                pManager->DisplayTooltip(false, 0, LayoutKey(), mWindowID, Offset(), 0, 0xffffffff, eTooltipDefault, false);
+                pManager->mMousedOffTime = SPUIHelpers::GetElapsedSeconds();
+            } else {
+                pManager->mElapsedRolloverTime = SPUIHelpers::GetElapsedSeconds();
             }
         }
         break;
-    case 12:
+
+    case EA::UTFWin::Message::kTypeTick:
         if (mbMouseOver) {
-            char c = (char)((TooltipManager*)mgr)->ShouldDisplayTooltip(pWindow);
-            if (c) {
-                mgr->mbTooltipDisplayed = true;
-                result = mgr->ShowTooltip(1, pWindow, (float*)&mKeyInstance, mWindowID,
-                                          (float*)&mTooltipOffsetPosition, mTooltipString.mpBegin, mUnk64,
-                                          mTooltipBehavior, 0);
-                return result & 0xffffff00u;
-            }
-            if (mTooltipDetailString.mpBegin != mTooltipDetailString.mpEnd) {
-                TooltipManager* m = (TooltipManager*)FUN_008352c0();
-                if ((char)m->ShouldDisplayDetailedTooltip()) {
-                    mgr->ShowTooltip(0, pWindow, (float*)&mKeyInstance, mWindowID, (float*)&mTooltipOffsetPosition,
-                                     0, 0xffffffff, 0, 0);
-                    result = mgr->ShowTooltip(1, pWindow, (float*)&mKeyInstance, mDetailWindowID,
-                                              (float*)&mTooltipOffsetPosition, mTooltipDetailString.mpBegin,
-                                              mUnk64, mTooltipBehavior, 1);
-                    return result & 0xffffff00u;
-                }
-            }
-            {
-                TooltipManager* m = (TooltipManager*)FUN_008352c0();
-                if ((char)m->ShouldTimeoutTooltip()) {
-                    result = mgr->ShowTooltip(0, pWindow, (float*)&mKeyInstance, mWindowID,
-                                              (float*)&mTooltipOffsetPosition, 0, 0xffffffff, 0, 0);
-                    mgr->mbTooltipDisplayed = false;
-                    return result & 0xffffff00u;
-                }
+            if (((TooltipManager*)pManager)->ShouldDisplayTooltip(pWindow)) {
+                pManager->mbTooltipDisplayed = true;
+                pManager->DisplayTooltip(true, pWindow, LayoutKey(), mWindowID, Offset(), mTooltipString.mpBegin, mUnk64,
+                                         (eTooltipBehavior)mTooltipBehavior, false);
+            } else if (mTooltipDetailString.mpBegin != mTooltipDetailString.mpEnd &&
+                       (char)((TooltipManager*)FUN_008352c0())->ShouldDisplayDetailedTooltip()) {
+                pManager->DisplayTooltip(false, pWindow, LayoutKey(), mWindowID, Offset(), 0, 0xffffffff, eTooltipDefault, false);
+                pManager->DisplayTooltip(true, pWindow, LayoutKey(), mDetailWindowID, Offset(), mTooltipDetailString.mpBegin,
+                                         mUnk64, (eTooltipBehavior)mTooltipBehavior, true);
+            } else if ((char)((TooltipManager*)FUN_008352c0())->ShouldTimeoutTooltip()) {
+                pManager->DisplayTooltip(false, pWindow, LayoutKey(), mWindowID, Offset(), 0, 0xffffffff, eTooltipDefault, false);
+                pManager->mbTooltipDisplayed = false;
             }
         }
         break;
-    case 17:
-        result = ((uint32_t (*)(EA::ResourceMan::Key*, const wchar_t*, uint32_t, uint32_t))&SPKeyFromNameW)((EA::ResourceMan::Key*)&mKeyInstance, mLayoutName.mpBegin, 0x510a95b, 0x40464100);
+
+    case 17:  // attached to a window (retail counts one higher here than the dev enum)
+        SPKeyFromNameW((EA::ResourceMan::Key*)&mKeyInstance, mLayoutName.mpBegin, 0x510a95b, 0x40464100);
         mpMyWindow = pWindow;
-        return result & 0xffffff00u;
-    case 18:
+        break;
+
+    case 18:  // detached
         mpMyWindow = 0;
         if (mbMouseOver) {
-            if (mgr) {
-                result = mgr->ShowTooltip(0, 0, (float*)&mKeyInstance, mWindowID, (float*)&mTooltipOffsetPosition,
-                                          0, 0xffffffff, 0, 0);
-                mgr->mbTooltipDisplayed = false;
+            if (pManager) {
+                pManager->DisplayTooltip(false, 0, LayoutKey(), mWindowID, Offset(), 0, 0xffffffff, eTooltipDefault, false);
+                pManager->mbTooltipDisplayed = false;
             }
             mbMouseOver = false;
         }
         break;
-    default:
-        return ((uint32_t)msg[2] - 6u) & 0xffffff00u;
     }
-    return result & 0xffffff00u;
+    return false;
 }
 
 // @ 0x00835cc0
@@ -614,9 +539,8 @@ void cSPUITooltipWinProc_s0063_4490_b::SetText(const wchar_t* text, void* data, 
         bool bOver = mbMouseOver;
         mUnk64 = (uint32_t)data;
         if (bOver && bImmediate) {
-            GetTooltipMgr()->ShowTooltip(1, mpMyWindow, (float*)&mKeyInstance, mWindowID,
-                                         (float*)&mTooltipOffsetPosition, text, (uint32_t)data,
-                                         mTooltipBehavior, 0);
+            GetTooltipMgr()->DisplayTooltip(true, mpMyWindow, LayoutKey(), mWindowID, Offset(), text, (uint32_t)data,
+                                            (eTooltipBehavior)mTooltipBehavior, false);
         }
     }
 }

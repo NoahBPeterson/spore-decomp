@@ -23,6 +23,7 @@ extern "C" char g_147b278[];
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cStarManager.h"
 #include "SP/cGonzagoTimer.h"
@@ -698,7 +699,7 @@ struct RBNode_s00d4_d5c0 {
     RBNode_s00d4_d5c0* mpNodeLeft;    // +0x00
     RBNode_s00d4_d5c0* mpNodeRight;   // +0x04
     RBNode_s00d4_d5c0* mpNodeParent;  // +0x08
-    u32     mColor;        // +0x0c
+    u8      mColor;        // +0x0c
     u32     mKey;          // +0x10
     void*   mValue;        // +0x14
 };
@@ -734,6 +735,17 @@ FORCEINLINE void RefAddRef(void* obj) {
 FORCEINLINE void RefRelease(void* obj) {
     ((AutoRefObj*)obj)->_ref_release();
 }
+// AutoRefCount<T>::operator= for the members kept as plain pointers
+FORCEINLINE void AssignRef(void*& ref, void* object) {
+    if (ref != object) {
+        void* const old = ref;
+        if (object)
+            RefAddRef(object);
+        ref = object;
+        if (old)
+            RefRelease(old);
+    }
+}
 struct RefPair { u32 key; void* obj; };   // 8-byte element of the game-data vector
 struct RefVec {
     u8* mBegin;            // +0x00
@@ -741,6 +753,17 @@ struct RefVec {
     u8* mCap;              // +0x08
     void* insertAt_00d4cda0(void* pos, const void* value); // 0x00d4cda0
     void* insert_00d4d9b0(RefPair* pos, const RefPair* value); // 0x00d4d9b0
+};
+struct DramaEventSlots {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void InitFromTuning(int flag); virtual void s2c();
+    virtual void s30();
+    virtual void ShutdownEvent();                                     // +0x34
+    virtual bool ShouldActivate();                                    // +0x38
+    virtual bool ShouldDeactivate();                                  // +0x3c
+    virtual void TickEvent(float dt);                                 // +0x40
+    virtual void TickInactiveEvent(float dt);                         // +0x44
 };
 struct cDramaEventInstanceData_s00d4_d5c0 {
     void** m_vtbl;             // +0x00
@@ -756,8 +779,8 @@ struct cDramaEventInstanceData_s00d4_d5c0 {
     float  mDuration;          // +0x2c
     bool   mbRequiresAvatar;   // +0x30
     u8     m_pad31[3];         // +0x31
-    u32    mPropListKey[3];    // +0x34 (EA::ResourceMan::Key)
-    void*  mpPropList;         // +0x40
+    EA::ResourceMan::Key mPropListKey;             // +0x34
+    EA::AutoRefCount<SP::cPropertyList> mpPropList; // +0x40
     RefVec mData;              // +0x44
     u32    m_pad50[3];         // +0x50
     RefVec mGameDataMap;       // +0x5c
@@ -818,8 +841,7 @@ struct DramaMgr {
     {
         if (pEvent->mbActive) {
             pEvent->mbActive = 0;
-            void** vt = (void**)pEvent->m_vtbl;
-            ((RefFn)vt[0x34 / 4])(pEvent);
+            ((DramaEventSlots*)pEvent)->ShutdownEvent();
             UpdateFlagAll(pEvent->mType);
         }
     }
@@ -860,8 +882,7 @@ struct DramaMgr {
         if (!pEvent->mbActive)
             return;
         pEvent->mbActive = 0;
-        void** vt = (void**)pEvent->m_vtbl;
-        ((RefFn)vt[0x34 / 4])(pEvent);
+        ((DramaEventSlots*)pEvent)->ShutdownEvent();
         const u32 nType = pEvent->mType;
         UpdateFlagOne(nType);
     }
@@ -874,10 +895,6 @@ struct DramaMgr {
     void Shutdown();                           // 0x00d4e350
     void TickDramaEvents(float dt);            // 0x00d4e4a0
 };
-typedef u8*  (__thiscall *VariantGetFn)(void* self, u32 hash);                    // vtbl[0x28]
-typedef void* (__thiscall *MakeEventFn)(void* self, const char* name, u32 sig, u32 a, u32 b); // vtbl[0x20]
-typedef void  (__thiscall *PropQueryFn)(void* propMgr, u32 sig, RefVec* out);          // vtbl[0x48]
-typedef bool  (__thiscall *PropFindFn)(void* propMgr, void* element, u32 sig, void** out); // vtbl[0x2c]
 // ---- items of slice s00d4d5c0 end
 
 // ---- items of slice s00d4e4a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2020,6 +2037,10 @@ struct DramaEventRef {
   EA::COM::IRefCount* mpObject;
 
   DramaEventRef() : mpObject(0) {}
+  explicit DramaEventRef(EA::COM::IRefCount* object) : mpObject(object) {
+    if (mpObject)
+      mpObject->AddRef();
+  }
   DramaEventRef(const DramaEventRef& other) : mpObject(other.mpObject) {
     if (mpObject)
       mpObject->AddRef();
@@ -2515,6 +2536,13 @@ static __forceinline u32 PropertyOr(cPropertyList_s00d4_bc60* properties, u32 id
     if (properties && properties->FindProperty(id, &property) && property->m_type12 == 10)
         value = *((EA::Variant*)property)->GetUint32();
     return value;
+}
+// Leaves the value alone when the list has no float of that name.
+static __forceinline void GetFloatProperty(cPropertyList_s00d4_bc60* properties, u32 id, float& value)
+{
+    Property* property;
+    if (properties && properties->FindProperty(id, &property) && property->m_type12 == EA::Variant::kTypeFloat)
+        value = *((EA::Variant*)property)->GetFloat();
 }
 static __forceinline float PropertyOr(cPropertyList_s00d4_bc60* properties, u32 id, float value)
 {
@@ -3162,105 +3190,77 @@ DramaMgr::~DramaMgr() // modelled as the ctor-named destroying body
     *(void**)this = (void*)gVtbl_ContentValidationSummarizer0;
 }
 
+struct PropertyIdVector : eastl::VectorBase<unsigned int, eastl::sp_vector_allocator> {
+    PropertyIdVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PropertyIdVector() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+// The COM class manager (0x00920090).
+struct ComClassManager {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual cDramaEventInstanceData_s00d4_d5c0* CreateInstance(u32 classId, u32 interfaceId, void* outer, void* context);  // +0x20
+};
+static inline const unsigned int* GetUint32Data(const EA::Variant& property)
+{
+    if (property.mTypeId == EA::Variant::kTypeUint32 || property.mTypeId == EA::Variant::kTypeVoid) {
+        if (property.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            return (const unsigned int*)property.mPointer.mpData;
+        return property.mTypeId != 0 ? &property.mUint32 : 0;
+    }
+    return &kDefaultUInt32Value;
+}
+
+static __forceinline SP::DramaEventTree& EventTree(DramaMgr& manager) { return *(SP::DramaEventTree*)&manager.mDramaEvents; }
+
 // @ 0x00d4e070
+// Creates one event for each property list of the current game mode's group.
 void DramaMgr::Init()
 {
-    u8* mode = (u8*)SP::GetCurrentGameMode();
-    u32 sig;
-    if (mode == ((u8*)&Simulator::gGameModeByte))      sig = 0xebcfbc7;
-    else if (mode == &g_01654c02) sig = 0xe7ca1f54;
-    else return;
-
-    void* propMgr = SP::PropertyManager();
-    RefVec propList;
-    propList.mBegin = 0;
-    propList.mEnd = 0;
-    propList.mCap = 0;
-    ((PropQueryFn)Vtbl(propMgr)[0x48 / 4])(propMgr, sig, &propList);
-
-    ((Tree00d0c930*)&mDramaEvents)->Erase((Node00d0c930*)mDramaEvents.mAnchor.mpNodeParent);
-    mDramaEvents.mAnchor.mpNodeLeft = &mDramaEvents.mAnchor;
-    mDramaEvents.mAnchor.mpNodeRight = &mDramaEvents.mAnchor;
-    mDramaEvents.mAnchor.mpNodeParent = 0;
-    mDramaEvents.mAnchor.mColor = 0;
-    mDramaEvents.mAnchor.mKey = 0;
-
-    void* factory = FUN_00920090();
-    void* handle = 0;
-    for (u8** it = (u8**)propList.mBegin; it != (u8**)propList.mEnd; ++it) {
-        void* element = *it;
-        if (handle) { void* old = handle; handle = 0; RefRelease(old); }
-        if (!((PropFindFn)Vtbl(propMgr)[0x2c / 4])(propMgr, element, sig, &handle))
-            continue;
-
-        u8* prop = ((VariantGetFn)Vtbl(handle)[0x28 / 4])(handle, 0xb10f785d);
-        u16 tag = *(u16*)(prop + 0x12);
-        u8* vp;
-        if (tag == 0x0a || tag == 0x10)
-            vp = (*(u8*)(prop + 0x10) & 0x30) ? *(u8**)prop : prop;
-        else
-            vp = ((u8*)&kDefaultUInt32Value);
-        u32 type = *(u32*)vp;
-        if (type > 8) continue;
-
-        u32 evsig;
-        switch (type) {
-        case 0: evsig = 0x558fe09; break;
-        case 1: evsig = 0x5599e34; break;
-        case 2: evsig = 0x5599eb8; break;
-        case 3: evsig = 0x5599ef6; break;
-        case 4: evsig = 0x5599f2c; break;
-        case 5: evsig = 0x5599f52; break;
-        case 6: evsig = 0x5599f7c; break;
-        case 7: evsig = 0x5ed29d3; break;
-        default: evsig = 0x609eedc; break;
-        }
-        // the (name, sig) constants live in the jump table, kept as raw data addresses
-        const char* name = (const char*)(evsig == 0x558fe09 ? 0x5599d0c :
-                                         evsig == 0x5599e34 ? 0x5599e3b :
-                                         evsig == 0x5599eb8 ? 0x5599ec7 :
-                                         evsig == 0x5599ef6 ? 0x5599f00 :
-                                         evsig == 0x5599f2c ? 0x5599f34 :
-                                         evsig == 0x5599f52 ? 0x5599f5a :
-                                         evsig == 0x5599f7c ? 0x5599f83 :
-                                         evsig == 0x5ed29d3 ? 0x5ed29d9 : 0x609eedf);
-
-        cDramaEventInstanceData_s00d4_d5c0* ev =
-            (cDramaEventInstanceData_s00d4_d5c0*)((MakeEventFn)Vtbl(factory)[0x20 / 4])(factory, name, evsig, 0, 0);
-        if (!ev) continue;
-
-        ev->mType = type;
-        void* oldProp = ev->mpPropList;
-        if (handle != oldProp) {
-            if (handle) RefAddRef(handle);
-            ev->mpPropList = handle;
-            if (oldProp) RefRelease(oldProp);
-        }
-        ev->mPropListKey[0] = *(u32*)((u8*)handle + 8);
-        ev->mPropListKey[1] = *(u32*)((u8*)handle + 12);
-        ev->mPropListKey[2] = *(u32*)((u8*)handle + 16);
-
-        ((SetFn)Vtbl(ev)[0x28 / 4])(ev, 0);   // vtbl[0x28](0)
-        RefAddRef(ev);
-        u32 pairKey = type;
-        void* pairVal = ev;
-        RefAddRef(ev);
-
-        RBNode_s00d4_d5c0* hint = &mDramaEvents.mAnchor;
-        for (RBNode_s00d4_d5c0* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-            hint = a;
-            if (type < a->mKey) a = a->mpNodeRight;
-            else                a = a->mpNodeLeft;
-        }
-        RBNode_s00d4_d5c0* inserted = 0;
-        mDramaEvents.insertUnique_00d4b4f0(&inserted, hint, &pairKey, 0);
-        RefRelease(ev);
-        RefRelease(ev);
+    u32 group;
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCreatureMode:
+        group = 0xebcfbc7;
+        break;
+    case SP::kTribeMode:
+        group = 0xe7ca1f54;
+        break;
+    default:
+        return;
     }
 
-    if (handle) RefRelease(handle);
-    if (propList.mBegin && *(u32*)(propList.mBegin - 4) != 0)
-        operator delete[](propList.mBegin);
+    SP::cIPropertyManager* const propertyManager = SP::PropertyManager();
+    PropertyIdVector ids;
+    propertyManager->GetPropertyListIDs(group, (eastl::vector<unsigned int, eastl::sp_vector_allocator>*)&ids);
+
+    EventTree(*this).clear();
+
+    ComClassManager* const classManager = (ComClassManager*)FUN_00920090();
+    EA::AutoRefCount<SP::cPropertyList> propList;
+    for (unsigned int *it = ids.mpBegin, *end = ids.mpEnd; it != end; ++it) {
+        const u32 id = *it;
+        if (propertyManager->GetPropertyList(id, group, propList.AsPPTypeParam())) {
+            const u32 type = *GetUint32Data(propList->GetProperty(0xb10f785d));
+            cDramaEventInstanceData_s00d4_d5c0* event = 0;
+            switch (type) {
+            case 0: event = classManager->CreateInstance(0x5599d0c, 0x558fe09, 0, 0); break;
+            case 1: event = classManager->CreateInstance(0x5599e3b, 0x5599e34, 0, 0); break;
+            case 2: event = classManager->CreateInstance(0x5599ec7, 0x5599eb8, 0, 0); break;
+            case 3: event = classManager->CreateInstance(0x5599f00, 0x5599ef6, 0, 0); break;
+            case 4: event = classManager->CreateInstance(0x5599f34, 0x5599f2c, 0, 0); break;
+            case 5: event = classManager->CreateInstance(0x5599f5a, 0x5599f52, 0, 0); break;
+            case 6: event = classManager->CreateInstance(0x5599f83, 0x5599f7c, 0, 0); break;
+            case 7: event = classManager->CreateInstance(0x5ed29d9, 0x5ed29d3, 0, 0); break;
+            case 8: event = classManager->CreateInstance(0x609eedf, 0x609eedc, 0, 0); break;
+            }
+            if (event) {
+                event->mType = type;
+                event->mpPropList = propList;
+                event->mPropListKey = propList->mKey;
+                ((DramaEventSlots*)event)->InitFromTuning(0);
+                EventTree(*this).insert(SP::DramaEventTree::value_type(type, SP::DramaEventRef((EA::COM::IRefCount*)event)));
+            }
+        }
+    }
 }
 
 // @ 0x00d4e350
@@ -3268,56 +3268,21 @@ void DramaMgr::Shutdown()
 {
     ConsumeAllDramaEvents();
 
-    RBNode_s00d4_d5c0* end = &mDramaEvents.mAnchor;
-    RBNode_s00d4_d5c0* n = mDramaEvents.mAnchor.mpNodeRight;
-    if (n != end) {
-        do {
-            cDramaEventInstanceData_s00d4_d5c0* ev = (cDramaEventInstanceData_s00d4_d5c0*)n->mValue;
-            if (ev->mbActive) {
-                void** vt = (void**)ev->m_vtbl;
-                ((RefFn)vt[0x34 / 4])(ev);
-                ev->mbActive = 0;
-
-                u32 type = ev->mType;
-                RBNode_s00d4_d5c0* lo = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* a = mDramaEvents.mAnchor.mpNodeParent; a != 0; ) {
-                    if (type < a->mKey) { lo = a; a = a->mpNodeRight; }
-                    else a = a->mpNodeLeft;
-                }
-                RBNode_s00d4_d5c0* hi = &mDramaEvents.mAnchor;
-                for (RBNode_s00d4_d5c0* b = mDramaEvents.mAnchor.mpNodeParent; b != 0; ) {
-                    if (b->mKey < type) b = b->mpNodeLeft;
-                    else { hi = b; b = b->mpNodeRight; }
-                }
-                cDramaEventInstanceData_s00d4_d5c0* found = 0;
-                for (RBNode_s00d4_d5c0* p = hi; p != lo; p = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)p)) {
-                    cDramaEventInstanceData_s00d4_d5c0* v = (cDramaEventInstanceData_s00d4_d5c0*)p->mValue;
-                    if (v->mbActive) { found = v; break; }
-                }
-
-                u32 bit = gDramaEventToBitArray[type];
-                if (found) mActiveDramaEventMask |= bit;
-                else       mActiveDramaEventMask &= ~bit;
-            }
-            ((RefFn)((void**)ev->m_vtbl)[0x2c / 4])(ev);
-            n = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)n);
-        } while (n != end);
+    RBTree_s00d4_d5c0* const events = &mDramaEvents;
+    for (RBNode_s00d4_d5c0* it = events->mAnchor.mpNodeRight; it != &mDramaEvents.mAnchor; it = (RBNode_s00d4_d5c0*)RBTreeIncrement((RBNode*)it)) {
+        cDramaEventInstanceData_s00d4_d5c0* pEvent = (cDramaEventInstanceData_s00d4_d5c0*)it->mValue;
+        ConsumeOne(pEvent);
+        ((DramaEventSlots*)pEvent)->s2c();
     }
+    EventTree(*this).clear();
 
-    ((Tree00d0c930*)&mDramaEvents)->Erase((Node00d0c930*)mDramaEvents.mAnchor.mpNodeParent);
-    mDramaEvents.mAnchor.mpNodeLeft = &mDramaEvents.mAnchor;
-    mDramaEvents.mAnchor.mpNodeRight = &mDramaEvents.mAnchor;
-    mDramaEvents.mAnchor.mpNodeParent = 0;
-    mDramaEvents.mAnchor.mColor = 0;
-    mDramaEvents.mAnchor.mKey = 0;
-
-    if (mpMate) { void* p = mpMate; mpMate = 0; RefRelease(p); }
+    AssignRef(mpMate, 0);
     mCheckForMateTimer = 0.0f;
     mCurrentMateCallIndex = 0;
     mNestUpgradeLevel = 0;
     mNestItemProgress = 0.0f;
-    if (mpStalkerNPC) { void* p = mpStalkerNPC; mpStalkerNPC = 0; RefRelease(p); }
-    if (mpBabyTeacher) { void* p = mpBabyTeacher; mpBabyTeacher = 0; RefRelease(p); }
+    AssignRef(mpStalkerNPC, 0);
+    AssignRef(mpBabyTeacher, 0);
 }
 
 // The slots of cTribe that the drama events call.
@@ -3364,17 +3329,6 @@ struct AvatarSlots {
     bool IsDead() const { return mbDead; }
 };
 // The slots of cDramaEventInstanceData that TickDramaEvents calls.
-struct DramaEventSlots {
-    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
-    virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
-    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
-    virtual void s30();
-    virtual void ShutdownEvent();                                     // +0x34
-    virtual bool ShouldActivate();                                    // +0x38
-    virtual bool ShouldDeactivate();                                  // +0x3c
-    virtual void TickEvent(float dt);                                 // +0x40
-    virtual void TickInactiveEvent(float dt);                         // +0x44
-};
 // What an event draws its activation threshold from.
 enum DramaActivationType {
     kActivateOnBrainLevel      = 1,
@@ -3463,7 +3417,7 @@ void DramaMgr::TickDramaEvents(float dt)
             if (pEvent->mCheckTime > 0.0f)
                 continue;
 
-            cPropertyList_s00d4_bc60* pPropList = (cPropertyList_s00d4_bc60*)pEvent->mpPropList;
+            cPropertyList_s00d4_bc60* pPropList = (cPropertyList_s00d4_bc60*)pEvent->mpPropList.get();
             Property* pProperty;
             if (pPropList && pPropList->FindProperty(0x920a2318, &pProperty) && pProperty->m_type12 == EA::Variant::kTypeFloat)
                 pEvent->mCheckTime = *((EA::Variant*)pProperty)->GetFloat();
@@ -3679,7 +3633,7 @@ void ReadSTLMapT(ISerializer* pIO, GameDataMap* pMap)
 }
 
 // @ 0x00d4edd0
-void __thiscall SP::cDramaEventHandle::Assign(SP::cDramaRefObj** ppOut, SP::cDramaRefObj* p)
+__declspec(noinline) void __thiscall SP::cDramaEventHandle::Assign(SP::cDramaRefObj** ppOut, SP::cDramaRefObj* p)
 {
     SP::cDramaSlotHolder& holder = mSlotHolder;
     if (p) {
@@ -4060,17 +4014,9 @@ struct EffectObj_s00d502f0 {
 };
 
 // ---- local shapes of 0x00d4f8f0 (nonmatching; reuses the file's types) ----
-extern "C" void FUN_00d4edd0(int, void*);        // 0x00d4edd0
-struct cGameNounManager_s00d4_f8f0 {
-    void* GetAvatar() { return ((SP::cGameNounManager*)this)->GetAvatar(); }
-    void* GetPlayerTribeOwner();
-};
 struct cUfoCreature_s00d4_f8f0 {
-    u8 m_pad00[0x6c];
-    void** mpOrders;        // +0x6c
-};
-struct cOrderQueue_s00d4_f8f0 {
-    void FUN_00bc97f0(int, int, float, int);     // 0x00bc97f0
+    u8 m_pad00[0x6c8];
+    u8* mpBehavior;         // +0x6c8  its stimuli start at +0x08
 };
 struct cUFOAbductionEvent_s00d4_f8f0 {
     u8 m_pad00[0x20];
@@ -4086,65 +4032,33 @@ struct cUFOAbductionEvent_s00d4_f8f0 {
 // @ 0x00d4f8f0
 void cUFOAbductionEvent_s00d4_f8f0::TriggerEvent()
 {
-    Vec3 pos;
-    pos.x = gVec0169e440[0];
-    pos.y = gVec0169e440[1];
-    pos.z = gVec0169e440[2];
-
-    u8* mode = (u8*)SP::GetCurrentGameMode();
-    if (mode == ((u8*)&Simulator::gGameModeByte)) {
-        cGameNounManager_s00d4_f8f0* mgr = (cGameNounManager_s00d4_f8f0*)SP::NounManager();
-        void* avatar = mgr->GetAvatar();
-        float* p = ((AnchorIface*)((u8*)avatar + 0xc0))->GetPos();
-        pos.x = p[0]; pos.y = p[1]; pos.z = p[2];
-    } else if (mode == &g_01654c02) {
-        cGameNounManager_s00d4_f8f0* mgr = (cGameNounManager_s00d4_f8f0*)SP::NounManager();
-        float* p = (float*)mgr->GetPlayerTribeOwner();
-        p = ((AnchorIface*)((u8*)p + 0x120))->GetPos();
-        pos.x = p[0]; pos.y = p[1]; pos.z = p[2];
+    cSPVector3 position(*(const cSPVector3*)gVec0169e440);
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCreatureMode:
+        position = *(const cSPVector3*)((AvatarSlots*)SP::NounManager()->GetAvatar())->mSpatial.GetPos();
+        break;
+    case SP::kTribeMode:
+        position = *(const cSPVector3*)((TribeSlots*)SP::NounManager()->GetPlayerTribe())->GetPos();
+        break;
     }
+    if (position.x == gVec0169e440[0] && position.y == gVec0169e440[1] && position.z == gVec0169e440[2])
+        return;
 
-    if (pos.x != gVec0169e440[0] || pos.y != gVec0169e440[1] || pos.z != gVec0169e440[2]) {
-        float fScale = 0.0f;
-        float fDamage = g_kTwenty;
+    float empireChance = 0.0f;
+    float height = g_kTwenty;
+    GetFloatProperty((cPropertyList_s00d4_bc60*)m_pPropList40, 0x51be5fae, empireChance);
+    GetFloatProperty((cPropertyList_s00d4_bc60*)m_pPropList40, 0x9b0ef346, height);
+    const float strength = m_f2c;
+    const bool ownEmpire = SP::sMathRandom.RandomDoubleUniform() <= empireChance;
+    cUfoCreature_s00d4_f8f0* ufo = (cUfoCreature_s00d4_f8f0*)((void* (__thiscall*)(void*, const cSPVector3*, float, bool))FUN_00d4c1b0)(this, &position, height, ownEmpire);
+    ((Stimuli*)(ufo->mpBehavior + 8))->Add(2, 0, strength, 0);
 
-        if (m_pPropList40 != 0) {
-            Property_s00d4_f2e0* p = 0;
-            if (m_pPropList40->FindProperty(0x51be5fae, &p) && p->m_type12 == 0xd) {
-                fScale = *p->mpData;
-            }
-        }
-        if (m_pPropList40 != 0) {
-            Property_s00d4_f2e0* p = 0;
-            if (m_pPropList40->FindProperty(0x9b0ef346, &p) && p->m_type12 == 0xd) {
-                fDamage = *p->mpData;
-            }
-        }
+    const u32 amount = PropertyOr((cPropertyList_s00d4_bc60*)m_pPropList40, 0x60be63b8, 0u);
+    *m_data44.Index(0) = amount;
+    ((SP::cDramaEventHandle*)this)->Assign(0, (SP::cDramaRefObj*)ufo);
 
-        float fCheck = m_f2c;
-
-        double r = ((EA::Random::RandomLinearCongruential*)&gRand)->RandomDoubleUniform();
-        bool bOk = (fScale < r) ? 1 : 0;
-        if (fScale < (float)r) bOk = 0;
-
-        void* ufo = FUN_00d4c1b0(&pos, fDamage, (char)bOk);
-        ((Stimuli*)(((cUfoCreature_s00d4_f8f0*)ufo)->mpOrders + 8))->Add(2, 0, fCheck, 0);
-
-        u32 amount = 0;
-        if (m_pPropList40 != 0) {
-            Property_s00d4_f2e0* p = 0;
-            if (m_pPropList40->FindProperty(0x60be63b8, &p) && p->m_type12 == 0xa) {
-                amount = *p->GetUInt();
-            }
-        }
-        u32 key = 0;
-        *m_data44.Index(key) = amount;
-        FUN_00d4edd0(0, ufo);
-
-        if ((u8*)SP::GetCurrentGameMode() == ((u8*)&Simulator::gGameModeByte)) {
-            SetGlobalProperty(0xdca3b514, 1.0f);
-        }
-    }
+    if (SP::GetCurrentGameMode() == SP::kCreatureMode)
+        SetGlobalProperty(0xdca3b514, 1.0f);
 }
 
 // @ 0x00d502f0

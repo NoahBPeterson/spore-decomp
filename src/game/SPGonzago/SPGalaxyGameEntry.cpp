@@ -3194,19 +3194,14 @@ void* gsNewGameFlowLayout = 0;                               // 0x016a0cf8
 struct KeyVec {
 public:
     __forceinline void DoInsertKey(Key* pPosition, const Key& rKey);          // 0x004e3e10
-    KeyVec& operator=(const KeyVec& rOther);                    // 0x006609a0
+    __declspec(noalias) KeyVec& operator=(const KeyVec& rOther);   // 0x006609a0
     Key* mpBegin;                                               // 0x000
     Key* mpEnd;                                                 // 0x004
     Key* mpCap;                                                 // 0x008
 };
-class KeyVector { public: void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // SPGonzago/SPStarManager.cpp
+// Neither member keeps the address of its vectors (retail's callers saw the bodies of the vector template).
+class KeyVector { public: __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // SPGonzago/SPStarManager.cpp
 __forceinline void KeyVec::DoInsertKey(Key* pPosition, const Key& rKey) { ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)pPosition, *(const EA::ResourceMan::Key*)&rKey); }
-struct cMatchConstraint {
-    cMatchConstraint(int32_t nValue);                           // 0x00558830
-    cMatchConstraint(uint32_t nKey, int32_t nEqual, int32_t nValue); // 0x00558860
-    void Destroy();                                             // 0x006066f0
-    uint32_t mnData[9];                                         // 0x000
-};
 struct cObjectTemplateVtbl {
     void* mpReserved[13];                                       // 0x000
     void (*mpfnFindMatches)(void* pDatabase, KeyVec* pOut, ...); // 0x034
@@ -3736,10 +3731,6 @@ static __forceinline Obj* FUN_00dd9190() { return (Obj*)::SP::GalaxyStarLinks();
 void  __fastcall FUN_00ddb760(Obj* p);                                  // 0x00ddb760 (this in ecx)
 void __cdecl FUN_00de9ec0();                                                        // 0x00de9ec0
 static __forceinline void FUN_00de9ec0(Obj* p) { ((void (__fastcall*)(Obj*))static_cast<void (__cdecl*)()>(&FUN_00de9ec0))(p); }   // 0x00de9ec0 (this in ecx)
-struct Quat { float v[4]; };
-static __forceinline char FUN_007c4510(void* app, float a, float b, const float* qa, const float* qb) { return ((const SP::cViewer*)app)->GetWorldLineFromScreenCoords(a, b, (cSPVector3*)qa, (cSPVector3*)qb); }
-static __forceinline float FUN_00698b30(const float* a, const float* b, const float* c) { return SP::DistanceToLine(*(const rw::math::fpu::Vector3Template<float, 0>*)a, *(const rw::math::fpu::Vector3Template<float, 0>*)b, *(const rw::math::fpu::Vector3Template<float, 0>*)c); }
-void   __fastcall FUN_007c4180(void* app, const float* in, float* out);                       // 0x007c4180 (ret 8)
 struct WinTextRef {
     void* m_p;                                          // +0x00
     WinTextRef& operator=(void* p);                     // 0x00b5f950 (ret 4)
@@ -3749,6 +3740,7 @@ struct RandomLinCong {
     double next();                                      // 0x009360d0
 };
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
+struct Rec;
 struct cDownloadDialog;
 struct cDownloadDialog {
     void* mpVtbl_00;        // +0x00
@@ -3778,6 +3770,7 @@ struct cDownloadDialog {
     char  m_layout[0x08];   // +0x54 cSPUILayout
 
     cSPUILayout_s00df_5670* Layout() { return (cSPUILayout_s00df_5670*)((char*)this + 0x54); }
+    const eastl::vector<Rec>& Games() const { return *(const eastl::vector<Rec>*)&mpVal_08; }
     cSPUILayout_s00df_5670* LayoutB() { return (cSPUILayout_s00df_5670*)((char*)this + 0x0c); }
 
     __forceinline float  FUN_00df54f0(float f);       // 0x00df54f0
@@ -3904,9 +3897,7 @@ virtual void y20();
 };
 struct Rec {                          // 0xbc-byte element of the array at +0x08
     char    pad080[0x80];
-    float   fX;                       // +0x80
-    float   fY;                       // +0x84
-    float   fZ;                       // +0x88
+    cSPVector3 mPosition;             // +0x80
     char    pad08c[0xac - 0x8c];
     uint8_t bAC;                      // +0xac
     uint8_t bAD;                      // +0xad
@@ -5792,8 +5783,8 @@ template <typename T> struct basic_string_s00df_10d0 {
     basic_string_s00df_10d0()
         : mpBegin((T*)gEmptyString16), mpEnd((T*)gEmptyString16),
           mpCapacity((T*)gEmptyString16 + 1) {}
-    basic_string_s00df_10d0(const basic_string_s00df_10d0& other);   // 0x0056e2d0 (out of line in the original)
-    ~basic_string_s00df_10d0()
+    __declspec(noalias) basic_string_s00df_10d0(const basic_string_s00df_10d0& other);   // 0x0056e2d0 (out of line in the original)
+    __forceinline ~basic_string_s00df_10d0()
     {
         if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin)
             FreeNode(mpBegin);
@@ -15455,54 +15446,47 @@ uint32_t __stdcall FUN_00dee890(void* editor)
     return result;
 }
 
-// @ 0x00dee9a0
-void SP::GalaxyUI::FUN_00dee9a0(float a, float b)
+typedef eastl::map<uint32_t, bool> HoverMap;              // window id -> the pointer is over it
+static __forceinline HoverMap::iterator& operator++(HoverMap::iterator& it)
 {
-    Rbtree* tree = &mMap40;
-    RBNode_s00de_e450* end  = (RBNode_s00de_e450*)&tree->mpAnchor;
-    RBNode_s00de_e450* n;
-    for (n = (RBNode_s00de_e450*)tree->mpRoot; n != end; n = RBTreeIncrement(n)) {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID(n->mKey, 1);
-        if (w == 0) continue;
-        void** vt = *(void***)w;
-        char   ok = (char)(((VFI)vt[0x28 / 4])(w) & 1);
-        void*  c  = ((VFP)vt[0x10 / 4])(w);
-        while (ok & 1) {
-            if (c == 0) {
-                float out[2];
-                ((VFC8)vt[0xc8 / 4])(w, a, b, out);
-                char hit = ((VFC2F)vt[0xbc / 4])(w, out[0], out[1]);
-                if (hit == 0 && n->mFlag == 1) {
-                    FUN_00ded920(n->mKey, 1);
-                    n->mFlag = 0;
-                }
-                break;
-            }
-            void** cvt = *(void***)c;
-            ok = (char)(((VFI)cvt[0x28 / 4])(c) & 1);
-            c  = ((VFP)cvt[0x10 / 4])(c);
+    it.mpNode = (eastl::rbtree_node<HoverMap::value_type>*)RBTreeIncrement((RBNode*)it.mpNode);
+    return it;
+}
+// Whether the window and everything it sits in is visible.
+static __forceinline bool IsShown(EA::UTFWin::IWindow* window)
+{
+    bool shown = (window->GetFlags() & 1) != 0;
+    EA::UTFWin::IWindow* parent = window->GetParent();
+    while (shown && parent) {
+        shown = (parent->GetFlags() & 1) != 0;
+        parent = parent->GetParent();
+    }
+    return shown;
+}
+static __forceinline bool IsUnder(EA::UTFWin::IWindow* window, float x, float y)
+{
+    EA::Point2DT<float> local;
+    window->ScreenToWindow(EA::Point2DT<float>(x, y), local);
+    return window->IsPointInWindow(local);
+}
+
+// @ 0x00dee9a0
+// Tells the windows the pointer left, then the ones it is now over.
+void SP::GalaxyUI::FUN_00dee9a0(float x, float y)
+{
+    HoverMap& hovered = *(HoverMap*)&mMap40;
+    for (HoverMap::iterator it = hovered.begin(); it != hovered.end(); ++it) {
+        EA::UTFWin::IWindow* const window = ((cSPUILayout*)&mLayout)->FindWindowByID(it->first, true);
+        if (window && IsShown(window) && !IsUnder(window, x, y) && it->second == true) {
+            ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->PickStarForEditorToGameFlow(it->first, true);
+            it->second = false;
         }
     }
-    for (n = (RBNode_s00de_e450*)tree->mpRoot; n != end; n = RBTreeIncrement(n)) {
-        void* w = ((cSPUILayout*)&mLayout)->FindWindowByID(n->mKey, 1);
-        if (w == 0) continue;
-        void** vt = *(void***)w;
-        char   ok = (char)(((VFI)vt[0x28 / 4])(w) & 1);
-        void*  c  = ((VFP)vt[0x10 / 4])(w);
-        while (ok & 1) {
-            if (c == 0) {
-                float out[2];
-                ((VFC8)vt[0xc8 / 4])(w, a, b, out);
-                char hit = ((VFC2F)vt[0xbc / 4])(w, out[0], out[1]);
-                if (hit != 0 && n->mFlag == 0) {
-                    FUN_00ded920(n->mKey, 0);
-                    n->mFlag = 1;
-                }
-                break;
-            }
-            void** cvt = *(void***)c;
-            ok = (char)(((VFI)cvt[0x28 / 4])(c) & 1);
-            c  = ((VFP)cvt[0x10 / 4])(c);
+    for (HoverMap::iterator it = hovered.begin(); it != hovered.end(); ++it) {
+        EA::UTFWin::IWindow* const window = ((cSPUILayout*)&mLayout)->FindWindowByID(it->first, true);
+        if (window && IsShown(window) && IsUnder(window, x, y) && it->second == false) {
+            ((cGalaxyGameEntryUIStateMachine_s00de_d5a0*)this)->PickStarForEditorToGameFlow(it->first, false);
+            it->second = true;
         }
     }
 }
@@ -16086,6 +16070,8 @@ struct KeyList_df2a60 : KeyVec {
     KeyList_df2a60() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
     ~KeyList_df2a60()
     {
+        for (Key* p = mpBegin; p < mpEnd; ++p)
+            p->~Key();
         if (mpBegin && ((int*)mpBegin)[-1])
             operator_delete_array(mpBegin);
     }
@@ -16669,8 +16655,12 @@ void __cdecl FUN_00df0f20()
 {
 }
 
+// The ids of the property lists of one group: SP::sp_vector frees its block only when the word in front of it is set.
+struct ListIds_00df1ba0 : eastl::vector_s00df_10d0<uint32_t> { uint32_t mAllocatorWord; };
+
 // @ 0x00df1ba0
 namespace SP {
+// Fills the combo box with the names of the starter worlds and remembers their ids. A world still in the works is starred.
 bool cGalaxyGameEntryUIStateMachine_s00df_10d0::FillStarterWorldCombo(EA::UTFWinControls::IWinComboBox_s00df_10d0* combo)
 {
     if (combo == 0)
@@ -16681,25 +16671,24 @@ bool cGalaxyGameEntryUIStateMachine_s00df_10d0::FillStarterWorldCombo(EA::UTFWin
         return false;
     }
 
-    PropListPtr propList;
-    if (PropertyManager_s00df_10d0()->GetPropertyList(gNewGameFlowPropListID, 0, propList))
+    EA::AutoRefCount<cPropertyList> propList;
+    if (PropertyManager()->GetPropertyList(gNewGameFlowPropListID, 0, propList.AsPPTypeParam()))
         combo->ToWindow()->SetFlag(1, gbFlag16a0d60);
 
     combo->RemoveAll();
     gpGGEGlobal->mStarterWorlds.clear();
 
-    eastl::vector_s00df_10d0<uint32_t> ids;
+    ListIds_00df1ba0 ids;
     PropertyManager_s00df_10d0()->GetInstanceIDs(0xe38475d9, ids);
 
-    unsigned count = (unsigned)(ids.mpEnd - ids.mpBegin);
-    for (unsigned i = 0; i < count; i++) {
-        PropListPtr world;
-        if (PropertyManager_s00df_10d0()->GetPropertyList(ids[i], 0xe38475d9, world)) {
+    const uint32_t count = ids.getSize();
+    for (uint32_t i = 0; i < count; ++i) {
+        EA::AutoRefCount<cPropertyList> world;
+        if (PropertyManager()->GetPropertyList(ids[i], 0xe38475d9, world.AsPPTypeParam())) {
             string16_s00df_10d0 name;
-            if (GetPropertyAsString16(world.get(), 0x121a6dca, &name)) {
+            if (GetPropertyAsString16((const cPropList*)world.get(), 0x121a6dca, &name)) {
                 Property_s00df_10d0* prop;
-                if (world.get() && world.get()->GetProperty(0xea288a88, prop) && prop->mType == 1 &&
-                    *prop->GetValueBool()) {
+                if (world && ((cPropList*)world.get())->GetProperty(0xea288a88, prop) && prop->mType == 1 && *prop->GetValueBool()) {
                     string16_s00df_10d0 text(name);
                     ((eastl::basic_string<wchar_t, eastl::allocator>*)&name)->sprintf(kWStr_starLs, text.c_str());
                 }
@@ -16715,49 +16704,39 @@ bool cGalaxyGameEntryUIStateMachine_s00df_10d0::FillStarterWorldCombo(EA::UTFWin
 }
 }  // namespace SP
 
+static inline const Key* FindKey(const Key* first, const Key* last, const Key& key)
+{
+    while (first != last && !(*first == key))
+        ++first;
+    return first;
+}
+static __forceinline void AppendKey(KeyVec& keys, const Key& key)
+{
+    if (keys.mpEnd < keys.mpCap)
+        new (keys.mpEnd++) Key(key);
+    else
+        keys.DoInsertKey(keys.mpEnd, key);
+}
+
 // @ 0x00df1e70
+// Keeps only the keys that belong to the theme of the new game, unless none of them does.
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::GetRandomKey(KeyVec* pKeys)
 {
-    KeyVec matches;
-    KeyVec filtered;
-
-    matches.mpBegin = nullptr;
-    matches.mpEnd = nullptr;
-    matches.mpCap = nullptr;
-    filtered.mpBegin = nullptr;
-    filtered.mpEnd = nullptr;
-    filtered.mpCap = nullptr;
+    KeyList_df2a60 matches;
+    KeyList_df2a60 filtered;
 
     if (mpModel->mnFieldB0 != 0) {
-        cObjectTemplateDB* pDatabase = ObjectTemplateDB();
-        cMatchConstraint first(0);
-        cMatchConstraint second(0x3cc89b1, 0, mpModel->mnFieldB0);
+        ((AssetDatabase_df2a60*)ObjectTemplateDB())->FindMatches(&matches, AssetFilter_df2a60(0x3cc89b1, 0, mpModel->mnFieldB0), AssetFilter_df2a60(0));
 
-        pDatabase->mpVtbl->mpfnFindMatches(pDatabase, &matches, first, second);
-
-        for (Key* pKey = pKeys->mpBegin; pKey != pKeys->mpEnd; ++pKey) {
-            for (Key* pMatch = matches.mpBegin; pMatch != matches.mpEnd; ++pMatch) {
-                if (pMatch->mnA == pKey->mnA && pMatch->mnB == pKey->mnB &&
-                    pMatch->mnC == pKey->mnC) {
-                    if (filtered.mpEnd < filtered.mpCap) {
-                        *filtered.mpEnd = *pMatch;
-                        ++filtered.mpEnd;
-                    } else {
-                        filtered.DoInsertKey(filtered.mpEnd, *pMatch);
-                    }
-                    break;
-                }
-            }
+        for (uint32_t i = 0; i < (uint32_t)(pKeys->mpEnd - pKeys->mpBegin); ++i) {
+            const Key& key = pKeys->mpBegin[i];
+            if (FindKey(matches.mpBegin, matches.mpEnd, key) != matches.mpEnd)
+                AppendKey(filtered, key);
         }
 
         if (filtered.mpBegin != filtered.mpEnd)
             *pKeys = filtered;
     }
-
-    if (matches.mpBegin != nullptr)
-        operator_delete_array(matches.mpBegin);
-    if (filtered.mpBegin != nullptr)
-        operator_delete_array(filtered.mpBegin);
 }
 
 // the wide string as its default constructor and destructor compile
@@ -16819,6 +16798,18 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::UpdateSummaryCreatureName()
     }
 }
 
+// What the asset browser is told with a selection: the button and two 16-bit flags.
+struct cAssetSelectParam {
+    uint32_t mCommand;
+    uint16_t mFlag04;
+    uint16_t mFlag06;
+    cAssetSelectParam(uint32_t command, uint16_t flag04, uint16_t flag06)
+    {
+        mFlag06 = flag06;
+        mFlag04 = flag04;
+        mCommand = command;
+    }
+};
 // @ 0x00df21d0
 void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnAssetBrowserSelection(Key* pKey)
 {
@@ -16829,61 +16820,49 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::OnAssetBrowserSelection(Key*
     int32_t nWindowID = 0;
     int32_t nDrawableID = 0;
 
-    if (pKey->mnA == 0)
+    if (pKey->mnA == 0 || !((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->FUN_00ded0b0(pKey))
         return;
 
-    if (!((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->FUN_00ded0b0(pKey))
-        return;
-
-    if (mnPendingAssetAction == 0x54045ce) {
+    switch (mnPendingAssetAction) {
+    case 0x5404617:
+        mpModel->mKey70 = *pKey;
+        nDrawableID = 0x5b73f5b;
+        nWindowID = pPanel->mnWindowIDA8;
+        ((cGalaxyGameEntryUIStateMachine*)this)->UpdateLocks();
+        break;
+    case 0x54045e3: {
+        mpModel->mKey64 = *pKey;
+        nDrawableID = 0x5b745cc;
+        nWindowID = pPanel->mnWindowIDA4;
+        cAssetSelectParam param(0x5cc02f6, 1, 0);
+        ((cGalaxyGameEntryUIStateMachine*)this)->UpdateLocks();
+        UIEventQueue()->OnCommand(0x5cc02f6);
+        UIEventQueue()->OnSelect(pKey, (Key*)&param);
+        break;
+    }
+    case 0x54045ce: {
         mpModel->mKey4C = *pKey;
-
-        cButtonDrawable param;
-        param.mKey.mnA = pKey->mnA;
-        param.mKey.mnB = 0x2f7d0004;
-        param.mKey.mnC = pKey->mnC;
-        ((SP::GalaxyUI*)this)->FUN_00dee770(0x65fbfa0, &param);
-
-        nWindowID = pPanel->mnWindowIDA0;
         nDrawableID = 0x5b744bc;
+        Key drawable = *pKey;
+        drawable.mnB = 0x2f7d0004;
+        ((SP::GalaxyUI*)this)->FUN_00dee770(0x65fbfa0, &drawable);
+        nWindowID = pPanel->mnWindowIDA0;
         UpdateSummaryCreatureName();
         ((SP::cGalaxyGameEntryUIStateMachine_s00de_c7c0*)this)->FUN_00ded030();
         ((cGalaxyGameEntryUIStateMachine*)this)->UpdateLocks();
-    } else if (mnPendingAssetAction == 0x54045e3) {
-        mpModel->mKey64 = *pKey;
-
-        cButtonDrawable param;
-        param.mKey.mnA = 0x5cc02f6;
-        param.mKey.mnB = 1;
-        param.mKey.mnC = 0;
-
-        nWindowID = pPanel->mnWindowIDA4;
-        nDrawableID = 0x5b745cc;
-        ((cGalaxyGameEntryUIStateMachine*)this)->UpdateLocks();
-
-        UIEventQueue()->OnCommand(0x5cc02f6);
-        UIEventQueue()->OnSelect(pKey, &param.mKey);
-    } else if (mnPendingAssetAction == 0x5404617) {
-        mpModel->mKey70 = *pKey;
-
-        nWindowID = pPanel->mnWindowIDA8;
-        nDrawableID = 0x5b73f5b;
-        ((cGalaxyGameEntryUIStateMachine*)this)->UpdateLocks();
+        break;
+    }
     }
 
     if (mnPendingAssetAction != 0 && nDrawableID != 0) {
-        cButtonDrawable param;
-        param.mKey.mnA = pKey->mnA;
-        param.mKey.mnB = 0x2f7d0004;
-        param.mKey.mnC = pKey->mnC;
-        ((SP::GalaxyUI*)this)->FUN_00dee770(nDrawableID, &param);
+        Key drawable = *pKey;
+        drawable.mnB = 0x2f7d0004;
+        ((SP::GalaxyUI*)this)->FUN_00dee770(nDrawableID, &drawable);
         mnPendingAssetAction = 0;
     }
 
-    if (nWindowID != 0) {
-        cUIWindow_s00df_1e70* pWindow = mLayout.FindWindowByID(nWindowID, 1);
-        pWindow->Show(1, 0);
-    }
+    if (nWindowID != 0)
+        mLayout.FindWindowByID(nWindowID, 1)->Show(1, 0);
 
     UpdateNavigationControls();
 }
@@ -18270,32 +18249,33 @@ void cDownloadDialog::FUN_00df6330(uint id, void* p)
     ((DD_df6330*)this)->FUN_00e00650(id, p);
 }
 
+struct AppWithViewer {                 // SP::cIApp with the slot retail has before MainViewer (the header's 22 slots end at +0x54)
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual SP::cViewer* MainViewer() const;   // +0x58
+};
 // @ 0x00df64c0
-int cDownloadDialog::FUN_00df64c0(float a, float b, float c)
+int cDownloadDialog::FUN_00df64c0(float x, float y, float maxDistance)
 {
-    Obj* app = SP_App();
-    void* ctx = (*(void*(**)())(*(int*)app + 0x58))();
-    Quat qa, qb;
-    if (!FUN_007c4510(ctx, a, b, qa.v, qb.v))
+    cSPVector3 nearPoint, farPoint;
+    SP::cViewer* viewer = ((AppWithViewer*)SP::App())->MainViewer();
+    if (!viewer->GetWorldLineFromScreenCoords(x, y, &nearPoint, &farPoint))
         return 0;
-    int n = (int)((char*)m_entryEnd - (char*)mpVal_08) / 0xbc;
-    char* best = 0;
-    float bestd = c;
-    if (n != 0) {
-        char* base = (char*)mpVal_08;
-        for (int i = 0; i < n; i++) {
-            char* e = base + i * 0xbc;
-            float d = FUN_00698b30((const float*)(e + 0x80), qa.v, qb.v);
-            if (d < bestd) {
-                bestd = d;
-                best = e;
-            }
+    const Rec* best = 0;
+    float bestDistance = maxDistance;
+    for (uint i = 0; i < Games().size(); i++) {
+        const Rec* game = &Games()[i];
+        float distance = SP::DistanceToLine(game->mPosition, nearPoint, farPoint);
+        if (distance < bestDistance) {
+            best = game;
+            bestDistance = distance;
         }
-        if (best != 0) {
-            Obj* app2 = SP_App();
-            void* ctx2 = (*(void*(**)())(*(int*)app2 + 0x58))();
-            FUN_007c4180(ctx2, (const float*)(best + 0x80), qa.v);
-        }
+    }
+    if (best != 0) {
+        SP::cViewer* mainViewer = ((AppWithViewer*)SP::App())->MainViewer();
+        mainViewer->ProjectPoint(best->mPosition);
     }
     return (int)best;
 }
@@ -18432,9 +18412,9 @@ void WinB::FUN_00df6980()
                     ((PanelMgr*)g_p16a1344)->mp15c->p08(0xa77c6b11, 0, (void**)&obj);
                 if (obj != 0) {
                     GfxPoint p;
-                    p.m04 = (g_mat00 * r->fX + g_mat01 * r->fY) + g_mat02 * r->fZ + g_posX;
-                    p.m08 = (g_mat10 * r->fX + g_mat11 * r->fY) + g_mat12 * r->fZ + g_posY;
-                    p.m0c = (g_mat20 * r->fX + g_mat21 * r->fY) + g_mat22 * r->fZ + g_posZ;
+                    p.m04 = (g_mat00 * r->mPosition.x + g_mat01 * r->mPosition.y) + g_mat02 * r->mPosition.z + g_posX;
+                    p.m08 = (g_mat10 * r->mPosition.x + g_mat11 * r->mPosition.y) + g_mat12 * r->mPosition.z + g_posY;
+                    p.m0c = (g_mat20 * r->mPosition.x + g_mat21 * r->mPosition.y) + g_mat22 * r->mPosition.z + g_posZ;
                     p.m00 = 4;
                     p.m02 = 1;
                     p.m10 = kOne;

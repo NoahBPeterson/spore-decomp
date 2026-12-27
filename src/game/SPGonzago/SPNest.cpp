@@ -27,6 +27,7 @@ extern "C" void _ReadWriteBarrier(void);
 #include "sse_helpers.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "SP/cSpatialObject.h"
+#include "nSPBehaviorTree/Stimuli.h"
 #include "SP/cInteractionTarget.h"
 #include "SP/cCombatant.h"
 #include "SP/cGonzagoTimer.h"
@@ -162,8 +163,7 @@ struct cHerd {
 __declspec(noinline) void __cdecl SnapToPlanet(char* obj);             // 0x00c6a100
 extern "C" void* __stdcall FUN_00b3d4c0(void* a, int b, int c);
 extern "C" int   __cdecl FUN_00ba3f90(void* a, int b, int c);
-extern "C" void* __cdecl FUN_00c099e0(void* a, int b, int c, int d, int e);
-extern "C" void  __cdecl FUN_00bc97f0(int a, int key, float f, int b);
+extern "C" SP::cSPCreatureAnimal* __cdecl FUN_00c099e0(const cSPVector3* position, SP::cSpeciesProfile* profile, int age, SP::cHerd* herd, bool isAvatar, bool useVignette);
 extern "C" void  __cdecl FUN_00ae2e40(void* stream, const void* key);
 extern "C" void  __cdecl FUN_00c09fa0(void* pos, int key, int count, float f, void* herd);  // SpawnHerdAnimals
 extern "C" void* __cdecl FUN_00c89160(void* so, const void* ext, int flag);   // SetLocalExtents
@@ -280,7 +280,7 @@ virtual void v34();
     virtual void SetPosition(const Vec3*);      // +0x38 (ret 4)
     virtual void SetOrientation(const Quat*);   // +0x3c (ret 4)
     virtual void SetScale(float);               // +0x40 (ret 4)
-virtual void v44();
+    virtual void SetPositionAndOrientation(const cSPVector3*, const PlanetQuat*);   // +0x44 (ret 8)
     virtual void SetLocalExtents(const void*);  // +0x48
 };
 }
@@ -2408,85 +2408,72 @@ int __cdecl FUN_00c6af40(AnimalNoun* a, void* herdPtr)
 }
 }  // namespace SP
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+static inline RwVector3 Difference(const RwVector3& a, const RwVector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    RwVector3 difference;
+    difference.x = x;
+    difference.y = y;
+    difference.z = z;
+    return difference;
+}
+static inline void Normalize(cSPVector3* out, const cSPVector3& v) { SP::normalized_safe(out, &v); }
+template <class T> static inline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+
+// the behaviour tree a creature points to at +0xb4c
+struct BehaviorTreeView {
+    unsigned char pad000[8];
+    Stimuli mStimuli;                           // 0x008
+};
+struct DramaFocus { void* GetFocusCreature(); };   // the drama manager's creature (+0x14)
+typedef PlanetQuat (cPlanetModel_s00b7_ea80::*SurfaceOrientationFn)(const cSPVector3* position, const cSPVector3* direction);
+
 // @ 0x00c6b040
 namespace SP {
 void SP::cEgg_s00c6_a550::Update(int dt)
 {
-    if (mTimeToHatch <= 0)
+    if (mTimeToHatch <= 0 || mTimeToHatch == 0x7fffffff || ((cHerd_s00c6_a550*)mpHerd)->mbEnabled)
         return;
-    if (mTimeToHatch == 0x7fffffff)
-        return;
-    if (mpHerd && *(u8*)((char*)mpHerd + 0x190))
-        return;
-    int remaining = mTimeToHatch - dt;
-    mTimeToHatch = remaining < 0 ? 0 : remaining;
+    mTimeToHatch = Larger(mTimeToHatch - dt, 0);
     if (mTimeToHatch != 0)
         return;
 
-    mState = kHatched;
-    effectShouldUpdate = 1;
-    if (mpHerd)
-        *(u8*)((char*)mpHerd + 0xfc) = 1;
-    SnapToPlanet((char*)this);
-    ((SP::cSPTimer*)mBrokenTimer)->Restart();
-    UnregisterCell((char*)this + 0x34, 0);
-
+    SetState(kHatched);
     if (mpToHatch) {
-        void* planet = SP::PlanetModel();
-        ISpatial* sp = Spatial();
-        const Vec3* pos = sp->GetPosition();
-        Vec3 v;
-        v.x = pos->x;
-        v.y = pos->y;
-        v.z = pos->z;
+        cPlanetModel_s00b7_ea80* planet = (cPlanetModel_s00b7_ea80*)SP::PlanetModel();
+        cSPVector3 position = *(const cSPVector3*)Spatial()->GetPosition();
         void* app = SP::App();
-        void* mgr = (*(void*(__thiscall**)(void*))(*(char**)app + 0x50))(app);
-        void* viewer = (*(void*(__thiscall**)(void*))(*(char**)mgr + 0x1c))(mgr);
-        Vec3 cam;
-        cam.x = gViewerOrigin[0];
-        cam.y = gViewerOrigin[1];
-        cam.z = gViewerOrigin[2];
-        if (viewer) {
-            float zero = 0.0f;
-            ((SP::cViewer*)viewer)->GetCameraLocationInfo((cSPVector3*)&cam, (cSPVector3*)&zero, (cSPVector3*)&zero, (cSPVector3*)&zero);
-        }
-        void* node = DramaManagerInstance();
-        int parent = (*(int(__thiscall**)(void*))(*(char**)node + 0x1c))(node);
-        Quat orient;
-        if (parent == 0) {
-            Vec3 dir;
-            dir.x = cam.x - v.x;
-            dir.y = cam.y - v.y;
-            dir.z = cam.z - v.z;
-            Vec3 n;
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-            *(Quat*)&orient = *(Quat*)((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation2((PlanetQuat*)&orient, (const ::Vec3*)&v, (const ::Vec3*)&n);
+        void* viewers = (*(void*(__thiscall**)(void*))(*(char**)app + 0x50))(app);
+        SP::cViewer* viewer = (SP::cViewer*)(*(void*(__thiscall**)(void*))(*(char**)viewers + 0x1c))(viewers);
+        cSPVector3 target = *(const cSPVector3*)gViewerOrigin;
+        if (viewer)
+            viewer->GetCameraLocationInfo(&target, 0, 0, 0);
+        // the hatchling faces the drama manager's creature, or else the camera
+        AnimalNoun* focus = (AnimalNoun*)((DramaFocus*)DramaManagerInstance())->GetFocusCreature();
+        const SurfaceOrientationFn orientationFacing = (SurfaceOrientationFn)&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation2;
+        PlanetQuat orientation;
+        if (focus) {
+            cSPVector3 direction;
+            Normalize(&direction, Difference(*(const cSPVector3*)focus->spatialC0()->GetPosition(), position));
+            orientation = (planet->*orientationFacing)(&position, &direction);
         } else {
-            ISpatial* isp = (ISpatial*)((char*)parent + 0xc0);
-            const Vec3* ip = isp->GetPosition();
-            Vec3 dir;
-            dir.x = ip->x - v.x;
-            dir.y = ip->y - v.y;
-            dir.z = ip->z - v.z;
-            Vec3 n;
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n, (rw::math::fpu::Vector3Template<float, 0> const*)&dir);
-            *(Quat*)&orient = *(Quat*)((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation2((PlanetQuat*)&orient, (const ::Vec3*)&v, (const ::Vec3*)&n);
+            cSPVector3 direction;
+            Normalize(&direction, Difference(target, position));
+            orientation = (planet->*orientationFacing)(&position, &direction);
         }
-        void* hatch = mpToHatch;
-        ISpatial* tgt = (ISpatial*)((char*)hatch + 0xc0);
-        (*(void(__thiscall**)(ISpatial*, const Vec3*, const Quat*))(*(char**)tgt + 0x44))(tgt, &v, &orient);
-        *(u32*)((char*)hatch + 0xb58) &= ~0x800;
-        *(u8*)((char*)hatch + 0x135) = 1;
-        FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
-        return;
+        ((AnimalNoun*)mpToHatch)->spatialC0()->SetPositionAndOrientation(&position, &orientation);
+        ((AnimalNoun*)mpToHatch)->mFlagsB58 &= ~0x800;
+        ((AnimalNoun*)mpToHatch)->mb135 = 1;
+        ((BehaviorTreeView*)((AnimalNoun*)mpToHatch)->mpB4c)->mStimuli.Add(0, 0x1000000, gFiveF, 0);
+    } else {
+        cHerd_s00c6_a550* herd = (cHerd_s00c6_a550*)mpHerd;
+        AnimalNoun* hatchling = (AnimalNoun*)FUN_00c099e0((const cSPVector3*)Spatial()->GetPosition(),
+            (SP::cSpeciesProfile*)herd->mSpeciesKey, 0, (SP::cHerd*)herd, false, true);
+        ((BehaviorTreeView*)hatchling->mpB4c)->mStimuli.Add(0, 0x1000000, gFiveF, 0);
     }
-
-    void* herd = mpHerd;
-    u32 key = *(u32*)((char*)herd + 0xa4);
-    const Vec3* pos = Spatial()->GetPosition();
-    void* egg = FUN_00c099e0((void*)pos, 0, 0, (int)herd, key);
-    (void)egg;
-    FUN_00bc97f0(0, 0x1000000, gFiveF, 0);
 }
 }  // namespace SP
 
