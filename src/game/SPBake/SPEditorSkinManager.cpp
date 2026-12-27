@@ -1517,13 +1517,13 @@ namespace SP {
 bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag)
 {
     switch (which) {
-    case 0:
+    case cSPEditorSkinManager::kSPSkinTorso:
         return mTorsoSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
         break;
-    case 1:
+    case cSPEditorSkinManager::kSPSkinTorsoAndLimbs:
         return mCompleteSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
         break;
-    case 2: {
+    case cSPEditorSkinManager::kSPSkinDetachedBones: {
         bool found = false;
         cSPVector3 closestPoint, closestNormal;
         float minDist;
