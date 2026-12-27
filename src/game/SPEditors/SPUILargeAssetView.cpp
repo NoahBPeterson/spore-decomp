@@ -2,6 +2,7 @@
 // Object file: SPEditors/SPUILargeAssetView.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define STANDIN_ASSETVERBS_SHUTDOWN   // Shutdown, from StandInCallees.h
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/UTFWin/CustomWinProc.h"
@@ -173,6 +174,7 @@ struct Key3 {
 struct TextZoomName_s00834a00   // 0x00834fa0 (UTFSpore_Win32/_at_00830000.cpp)
 {
 	bool SetTargetWindow(EA::UTFWin::IWindow* src, EA::UTFWin::IWindow* parent, EA::UTFWin::IWindow* props, unsigned int param, Key3 key);
+	void Shutdown();   // 0x00834e30
 };
 struct TextZoomName
 {
@@ -539,6 +541,7 @@ namespace SP {
 class cSPSwatch_s005f_07e0;
 class cSPSwatchManager { public:
     cSPSwatch_s005f_07e0* CreateSwatch(cSPSwatch_s005f_07e0* swatch);   // 005F0CA0
+    void ReleaseSwatch(cSPSwatch_s005f_07e0* swatch);                   // 0x005f0a60
 };
 }
 namespace SP {
@@ -779,7 +782,7 @@ struct cSPUILargeAssetView_s0066_daf0 {
     uint32_t mPlayingAnimation;
     bool field_b8;
     uint32_t field_bc, field_c0, field_c4, field_c8, field_cc;
-    void FUN_0066cbd0(bool isOnline);                       // 0x0066cbd0 (constructor body)
+    cSPUILargeAssetView_s0066_daf0* FUN_0066cbd0(bool isOnline);   // 0x0066cbd0 (constructor body)
 
     __declspec(noinline) void UpdateDescription();         // 0066D280
     void PlayRandomAnimation();                             // 0x0066c9e0
@@ -1250,51 +1253,110 @@ void __fastcall FUN_0066c0c0(void* self)
     *(int*)t1002 = (int)g_013eb938;
 }
 
+struct il2c_vc0_s0066c370 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+struct il2c_vc1_s0066c370 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s0066c370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0066c370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s0066c370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s0066c370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s0066c370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s0066c370 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(int);
+};
+extern "C" void __cdecl FUN_00571db0(...);
+extern "C" int __cdecl FUN_0067dd00(...);
 // @ 0x0066c370
 void __fastcall FUN_0066c370(void* self)
 {
-    if (*(uint8_t*)((char*)self + 0xac)) {
-        *(uint8_t*)((char*)self + 0xac) = 0;
-        void* app = SP::AppSystem();
-        ((FnVoidI)VT(app)[16])(app, 0);
+    int t1003 = (int)self;
+    int t1004 = 0;
+    if (*(unsigned char*)((char*)t1003 + 172) != (unsigned char)t1004) {
+        *(unsigned char*)((char*)t1003 + 172) = (unsigned char)((unsigned char)t1004);
+        ((il2c_vc0_s0066c370*)(int)SP::AppSystem())->s16(t1004);
     }
-    *(uint8_t*)((char*)self + 0x9e) = 0;
-    void* p;
-    p = *(void**)((char*)self + 0xc);
-    if (p) {
-        ((cSPUILayout*)p)->Shutdown(true);
-        if (p) { *(void**)((char*)self + 0xc) = 0; ((RefObj_s0066_bf70*)p)->Release2(); }
+    int t1014 = *(int*)((char*)t1003 + 12);
+    *(unsigned char*)((char*)t1003 + 158) = (unsigned char)((unsigned char)t1004);
+    if (t1014 != t1004) {
+        ((cSPUILayout*)t1014)->Shutdown(true);
+        int t1018 = *(int*)((char*)t1003 + 12);
+        if (t1018 != t1004) {
+            *(int*)((char*)t1003 + 12) = t1004;
+            ((il2c_vc1_s0066c370*)t1018)->s2();
+        }
     }
-    p = *(void**)((char*)self + 0x54);
-    if (p) {
-        ((ns_f46560::cScreen*)p)->FUN_00f47040();
-        if (p) { *(void**)((char*)self + 0x54) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
+    int t1024 = *(int*)((char*)t1003 + 84);
+    if (t1024 != t1004) {
+        ((ns_f46560::cScreen*)t1024)->FUN_00f47040();
+        int t1028 = *(int*)((char*)t1003 + 84);
+        if (t1028 != t1004) {
+            *(int*)((char*)t1003 + 84) = t1004;
+            ((il2c_vc2_s0066c370*)t1028)->s1();
+        }
     }
-    p = *(void**)((char*)self + 0x58);
-    if (p) {
-        ((ns_f46560::cScreen*)p)->FUN_00f47040();
-        if (p) { *(void**)((char*)self + 0x58) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
+    int t1034 = *(int*)((char*)t1003 + 88);
+    if (t1034 != t1004) {
+        ((ns_f46560::cScreen*)t1034)->FUN_00f47040();
+        int t1038 = *(int*)((char*)t1003 + 88);
+        if (t1038 != t1004) {
+            *(int*)((char*)t1003 + 88) = t1004;
+            ((il2c_vc3_s0066c370*)t1038)->s1();
+        }
     }
-    p = *(void**)((char*)self + 0x64);
-    if (p) ((Panel*)p)->Update(false, 0, 0);
-    p = *(void**)((char*)self + 0x68);
-    if (p) { *(void**)((char*)self + 0x68) = 0; ((RefObj_s0066_bf70*)((char*)p + 0x10))->Release(); }
-    p = *(void**)((char*)self + 0x6c);
-    if (p) { *(void**)((char*)self + 0x6c) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
-    p = *(void**)((char*)self + 0x7c);
-    if (p) { *(void**)((char*)self + 0x7c) = 0; ((RefObj_s0066_bf70*)p)->Release(); }
-    p = *(void**)((char*)self + 0xb0);
-    if (p) {
-        EA::Messaging::Server* server = (EA::Messaging::Server*)p;
-        EA::Messaging::IHandler* a = *(EA::Messaging::IHandler**)((char*)self + 0xb4);
-        unsigned int const* b = *(unsigned int const**)((char*)self + 0xb8);
-        unsigned int c = *(unsigned int*)((char*)self + 0xbc);
-        int d = *(int*)((char*)self + 0xc0);
-        *(void**)((char*)self + 0xb0) = 0;
-        EA::Messaging::RemoveHandler(server, a, b, c, d);
+    int t1044 = *(int*)((char*)t1003 + 100);
+    if (t1044 != t1004) {
+        ((Panel*)t1044)->Update((bool)t1004, (Params const *)t1004, (IItem *)t1004);
     }
-    p = *(void**)((char*)self + 0x14);
-    if (p) ((FnVoidI)VT(p)[0x1e])(p, 0x1002);
+    int t1048 = *(int*)((char*)t1003 + 104);
+    if (t1048 != t1004) {
+        *(int*)((char*)t1003 + 104) = t1004;
+        ((il2c_vc4_s0066c370*)(t1048 + 16))->s1();
+    }
+    int t1055 = *(int*)((char*)t1003 + 108);
+    if (t1055 != t1004) {
+        *(int*)((char*)t1003 + 108) = t1004;
+        ((il2c_vc5_s0066c370*)t1055)->s1();
+    }
+    int t1061 = *(int*)((char*)t1003 + 124);
+    if (t1061 != t1004) {
+        *(int*)((char*)t1003 + 124) = t1004;
+        ((il2c_vc6_s0066c370*)t1061)->s1();
+    }
+    int t1067 = *(int*)((char*)t1003 + 176);
+    if (t1067 != t1004) {
+        int t1069 = *(int*)((char*)t1003 + 188);
+        int t1070 = *(int*)((char*)t1003 + 184);
+        int t1071 = *(int*)((char*)t1003 + 180);
+        *(int*)((char*)t1003 + 176) = t1004;
+        EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1067, (EA::Messaging::IHandler *)t1071, (unsigned int const *)t1070, (unsigned int)t1069, (int)((unsigned int)*(int*)((char*)t1003 + 192)));
+    }
+    int t1075 = *(int*)((char*)t1003 + 20);
+    if (t1075 != t1004) {
+        ((il2c_vc7_s0066c370*)t1075)->s30(4098);
+    }
 }
 
 // ---- the large asset view's message handlers and constructor body -----------------------------------------
@@ -1447,9 +1509,192 @@ bool SP::cSPUILargeAssetViewHandler::FUN_0066c490(uint32_t messageID, void* pDat
     return true;
 }
 
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);   // 0x00572020, SPEditors/SPAppModeEditorBase.cpp
+// The members of the large asset view that FUN_0066c720 tears down.
+struct Obj_s0066c720 {
+    virtual void v0();
+    virtual void Release();   // 1
+    virtual void v2();
+    virtual void v3();
+    virtual Obj_s0066c720* v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7(); virtual void v8();
+    virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65();
+    virtual void v66(void*);
+};
+struct ModelMgr_s0066c720 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void RemoveModel(int); };
+struct Counted_s0066c720 {
+    virtual ~Counted_s0066c720();
+    int mRefCount;
+};
+struct View_s0066c720 {
+    char pad_0[32];
+    Obj_s0066c720* f_20;
+    char pad_24[8];
+    Obj_s0066c720* f_2c;
+    Obj_s0066c720* f_30;
+    Obj_s0066c720* f_34;
+    Obj_s0066c720* f_38;
+    Obj_s0066c720* f_3c;
+    Obj_s0066c720* f_40;
+    Obj_s0066c720* f_44;
+    Obj_s0066c720* f_48;
+    char pad_4c[4];
+    Obj_s0066c720* f_50;
+    Obj_s0066c720* f_54;
+    char pad_58[4];
+    Obj_s0066c720* f_5c;
+    Obj_s0066c720* f_60;
+    Obj_s0066c720* f_64;
+    Obj_s0066c720* f_68;
+    char pad_6c[4];
+    Obj_s0066c720* f_70;
+    char pad_74[8];
+    Obj_s0066c720* mSwatch;       // +0x7c
+    Counted_s0066c720* mRollover; // +0x80
+    Obj_s0066c720* f_84;
+    int mModel;                   // +0x88
+    Obj_s0066c720* f_8c;
+    Obj_s0066c720* mTextZoom;     // +0x90
+    char pad_94[20];
+    unsigned char mIsLoaded;      // +0xa8
+};
+
 // @ 0x0066c720
 void __fastcall FUN_0066c720(void* self)
-{ (void)self; }
+{
+    View_s0066c720* view = (View_s0066c720*)self;
+    Obj_s0066c720* zero = 0;
+    if (view->mIsLoaded != (unsigned char)(int)zero) {
+        Counted_s0066c720* rollover = view->mRollover;
+        if (rollover != (Counted_s0066c720*)zero) {
+            FUN_0066bf20(rollover);
+            rollover = view->mRollover;
+            if (rollover != (Counted_s0066c720*)zero) {
+                view->mRollover = (Counted_s0066c720*)zero;
+                int* pCount = &rollover->mRefCount;
+                int count = *pCount;
+                *pCount = count - 1;
+                if (count - 1 == (int)zero) {
+                    *pCount = 1;
+                    delete rollover;
+                }
+            }
+        }
+        Obj_s0066c720* o = view->f_84;
+        if (o != zero) {
+            o->v9();
+            Obj_s0066c720* o2 = view->f_84;
+            if (o2 != zero) {
+                view->f_84 = zero;
+                o2->Release();
+            }
+        }
+        if (view->mSwatch != zero) {
+            ((ModelMgr_s0066c720*)SP::ModelManager())->RemoveModel(view->mModel);
+            Obj_s0066c720* swatch = view->mSwatch;
+            SP::SwatchManager()->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)swatch);
+            Obj_s0066c720* swatch2 = view->mSwatch;
+            if (swatch2 != zero) {
+                view->mSwatch = zero;
+                swatch2->Release();
+            }
+        }
+        Obj_s0066c720* a = view->f_68;
+        if (a != zero) {
+            a->v6();
+            Obj_s0066c720* a2 = view->f_68;
+            if (a2 != zero) {
+                view->f_68 = zero;
+                a2->Release();
+            }
+        }
+        Obj_s0066c720* b = view->f_70;
+        if (b != zero) {
+            ((cSPUIAssetVerbs*)b)->Shutdown();
+            Obj_s0066c720* b2 = view->f_70;
+            if (b2 != zero) {
+                view->f_70 = zero;
+                b2->Release();
+            }
+        }
+        Obj_s0066c720* c = view->f_60;
+        if (c != zero) {
+            ((ns_f46560::cScreen*)c)->FUN_00f47040();
+            Obj_s0066c720* c2 = view->f_60;
+            if (c2 != zero) {
+                view->f_60 = zero;
+                c2->Release();
+            }
+        }
+        Obj_s0066c720* d = view->f_64;
+        if (d != zero) {
+            ((ns_f46560::cScreen*)d)->FUN_00f47040();
+            Obj_s0066c720* d2 = view->f_64;
+            if (d2 != zero) {
+                view->f_64 = zero;
+                d2->Release();
+            }
+        }
+        Obj_s0066c720* e = view->mTextZoom;
+        if (e != zero) {
+            ((TextZoomName_s00834a00*)e)->Shutdown();
+            Obj_s0066c720* e2 = view->mTextZoom;
+            if (e2 != zero) {
+                view->mTextZoom = zero;
+                e2->v2();
+            }
+        }
+        Obj_s0066c720* parent = view->f_20;
+        if (parent != zero) {
+            parent->v66(view);
+        }
+        Obj_s0066c720* g = view->f_3c;
+        if (g != zero) {
+            if (g->v4() != 0) {
+                view->f_3c->v4()->v66(view);
+            }
+        }
+        Obj_s0066c720* h = view->f_40;
+        if (h != zero) {
+            if (h->v4() != 0) {
+                view->f_40->v4()->v66(view);
+            }
+        }
+#define RELEASE_s0066c720(m) { Obj_s0066c720* p = view->m; if (p != zero) { view->m = zero; p->Release(); } }
+        RELEASE_s0066c720(f_20)
+        RELEASE_s0066c720(f_2c)
+        RELEASE_s0066c720(f_30)
+        RELEASE_s0066c720(f_48)
+        RELEASE_s0066c720(f_34)
+        RELEASE_s0066c720(f_38)
+        RELEASE_s0066c720(f_44)
+        RELEASE_s0066c720(f_3c)
+        RELEASE_s0066c720(f_40)
+        RELEASE_s0066c720(f_5c)
+        view->mIsLoaded = (int)zero;
+        Obj_s0066c720** pp = &view->f_50;
+        Obj_s0066c720* f = *pp;
+        if (f != zero) {
+            view->f_50 = zero;
+            f->Release();
+        }
+        RELEASE_s0066c720(f_54)
+        Obj_s0066c720* i = view->f_8c;
+        if (i != zero) {
+            i->v9();
+            Obj_s0066c720* i2 = view->f_8c;
+            if (i2 != zero) {
+                view->f_8c = zero;
+                i2->Release();
+            }
+        }
+#undef RELEASE_s0066c720
+        PostSoundMessage(97695543, (unsigned int)zero);
+    }
+}
 
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }  // 0x01601760
 
@@ -1513,65 +1758,124 @@ Cb70* Cb70::FUN_0066cb70(unsigned flags)
 }
 
 // @ 0x0066cbd0
-void SP::cSPUILargeAssetView_s0066_daf0::FUN_0066cbd0(bool isOnline)
+SP::cSPUILargeAssetView_s0066_daf0* SP::cSPUILargeAssetView_s0066_daf0::FUN_0066cbd0(bool isOnline)
 {
-    mpVtblHandler = vtbl_IHandlerRC;
-    mpVtblAux = vtLargeViewAuxInit;
-    mpVtblRefCount = g_13ec458;
-    mRefCount = 0;
-    _ReadWriteBarrier();
-    mpVtblWinProc = vtLargeViewWinProc;
-    mpVtblHandler = vtLargeViewHandler;
-    mpVtblLargeView = vtLargeViewLargeView;
-    mpVtblAux = vtLargeViewAux;
-    mpVtblRefCount = vtLargeViewRefCount;
-    mLayout = 0;
-    mWinParent.mpObject = 0;
-    mWinRoot.mpObject = 0;
-    mWinBakingArea.mpObject = 0;
-    mWin28.mpObject = 0;
-    mWinRenderWindow.mpObject = 0;
-    mWin30.mpObject = 0;
-    mWinName.mpObject = 0;
-    mWinAuthor.mpObject = 0;
-    mWinDescription.mpObject = 0;
-    mWinTags.mpObject = 0;
-    mWinVerbContainer.mpObject = 0;
-    mWinBakingForeground.mpObject = 0;
-    mWinPublished.mpObject = 0;
-    mWinShare.mpObject = 0;
-    mWinShareIcon.mpObject = 0;
-    mWinDownloaded.mpObject = 0;
-    mWin5c.mpObject = 0;
-    mCommentsBrowser.mpObject = 0;
-    mExpansionPackBrowser.mpObject = 0;
-    mVerbIcons.mpObject = 0;
-    mWinAssetVerbs.mpObject = 0;
-    mAssetVerbs.mpObject = 0;
-    mAssetData.mpObject = 0;
-    mpMetadata = 0;
-    mSwatch.mpObject = 0;
-    mRollover.mpObject = 0;
-    mInventory.mpObject = 0;
-    field_88 = 0;
-    mStats.mpObject = 0;
-    mTextZoom.mpObject = 0;
-    mIsOnline = isOnline;
-    mBakingArea.x1 = 0.0f; mBakingArea.y1 = 0.0f; mBakingArea.x2 = 0.0f; mBakingArea.y2 = 0.0f;
-    mIsLoaded = false;
-    mIsPlayable = false;
-    mHasResource = false;
-    mIsEditable = false;
-    mSwatchZoom = kHalf;
-    mPlayingAnimation = 0;
-    field_b8 = false;
-    field_bc = 0; field_c0 = 0; field_c4 = 0; field_c8 = 0; field_cc = 0;
+    int zero;
+    float fzero;
+    unsigned char online;
+    float zoom;
+    *(volatile int*)((char*)this + 4) = (int)vtbl_IHandlerRC;
+    *(volatile int*)((char*)this + 12) = (int)vtLargeViewAuxInit;
+    *(volatile int*)((char*)this + 16) = (int)g_013ec458;
+    zero = 0;
+    *(volatile int*)((char*)this + 20) = zero;
+    *(volatile int*)((char*)this) = (int)g_014007a4;
+    *(volatile int*)((char*)this + 4) = (int)g_01400794;
+    *(volatile int*)((char*)this + 8) = (int)g_01400788;
+    *(volatile int*)((char*)this + 12) = (int)g_01400770;
+    *(volatile int*)((char*)this + 16) = (int)g_01400760;
+    *(volatile int*)((char*)this + 24) = zero;
+    *(volatile int*)((char*)this + 28) = zero;
+    *(volatile int*)((char*)this + 32) = zero;
+    *(volatile int*)((char*)this + 36) = zero;
+    *(volatile int*)((char*)this + 40) = zero;
+    *(volatile int*)((char*)this + 44) = zero;
+    *(volatile int*)((char*)this + 48) = zero;
+    *(volatile int*)((char*)this + 52) = zero;
+    *(volatile int*)((char*)this + 56) = zero;
+    *(volatile int*)((char*)this + 60) = zero;
+    *(volatile int*)((char*)this + 64) = zero;
+    *(volatile int*)((char*)this + 68) = zero;
+    *(volatile int*)((char*)this + 72) = zero;
+    *(volatile int*)((char*)this + 76) = zero;
+    *(volatile int*)((char*)this + 80) = zero;
+    *(volatile int*)((char*)this + 84) = zero;
+    *(volatile int*)((char*)this + 88) = zero;
+    *(volatile int*)((char*)this + 92) = zero;
+    *(volatile int*)((char*)this + 96) = zero;
+    *(volatile int*)((char*)this + 100) = zero;
+    *(volatile int*)((char*)this + 104) = zero;
+    fzero = 0.0f;
+    *(volatile int*)((char*)this + 108) = zero;
+    online = (unsigned char)isOnline;
+    *(volatile int*)((char*)this + 112) = zero;
+    *(volatile int*)((char*)this + 116) = zero;
+    *(volatile int*)((char*)this + 120) = zero;
+    *(volatile int*)((char*)this + 124) = zero;
+    *(volatile int*)((char*)this + 128) = zero;
+    *(volatile int*)((char*)this + 132) = zero;
+    *(volatile int*)((char*)this + 136) = zero;
+    *(volatile int*)((char*)this + 140) = zero;
+    *(volatile int*)((char*)this + 144) = zero;
+    *(volatile unsigned char*)((char*)this + 148) = (unsigned char)(online);
+    *(volatile float*)((char*)this + 152) = fzero;
+    *(volatile float*)((char*)this + 156) = fzero;
+    *(volatile float*)((char*)this + 160) = fzero;
+    *(volatile float*)((char*)this + 164) = fzero;
+    zoom = 0.5f;
+    *(volatile unsigned char*)((char*)this + 168) = (unsigned char)zero;
+    *(volatile unsigned char*)((char*)this + 169) = (unsigned char)zero;
+    *(volatile unsigned char*)((char*)this + 171) = (unsigned char)zero;
+    *(volatile unsigned char*)((char*)this + 172) = (unsigned char)zero;
+    *(volatile float*)((char*)this + 176) = zoom;
+    *(volatile int*)((char*)this + 180) = zero;
+    *(volatile unsigned char*)((char*)this + 184) = (unsigned char)zero;
+    *(volatile int*)((char*)this + 188) = zero;
+    *(volatile int*)((char*)this + 192) = zero;
+    *(volatile int*)((char*)this + 196) = zero;
+    *(volatile int*)((char*)this + 200) = zero;
+    *(volatile int*)((char*)this + 204) = zero;
+    return this;
 }
 
+struct IRef_s0066cd20 { virtual void v0(); virtual void Release(); };
+struct IPropMgr_s0066cd20 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual void GetPropertyList(int instanceID, int groupID, int* ppOut);   // 0x2c
+};
+extern "C" unsigned char g_01527da4[];
+extern "C" void __cdecl GetPropertyAsKey_006a1250(int props, unsigned int id, void* key);   // SPEngine/SPPropertyHelpers.cpp
+namespace SP { namespace Editor { int GetConfigFromModelType(int id); } }   // 0x00432f10
+namespace SP { class cIPropertyManager; cIPropertyManager* PropertyManager(); }   // 0x0067de30
 // @ 0x0066cd20
 namespace SP {
-void GetVerbIconKeysForLargeCard(eModelType self, EA::ResourceMan::Key & a2, EA::ResourceMan::Key & a3)
-{ (void)self; }
+void __cdecl GetVerbIconKeysForLargeCard(uint32_t modelType, float size, ResourceKey* verbKey, ResourceKey* layoutKey)
+{
+    int configID = Editor::GetConfigFromModelType((int)modelType);
+    if (configID != -1) {
+        int zero = 0;
+        int props = zero;
+        IPropMgr_s0066cd20* manager = (IPropMgr_s0066cd20*)PropertyManager();
+        if (props != zero) {
+            IRef_s0066cd20* __restrict old = (IRef_s0066cd20*)props;
+            props = zero;
+            _ReadWriteBarrier();
+            old->Release();
+        }
+        manager->GetPropertyList(configID, *(int*)g_01527da4, &props);
+        if (props != zero) {
+            int key[3];
+            key[0] = zero;
+            key[1] = zero;
+            key[2] = zero;
+            GetPropertyAsKey_006a1250(props, 78264713, verbKey);
+            GetPropertyAsKey_006a1250(props, -1269315738, layoutKey);
+            GetPropertyAsKey_006a1250(props, -714210679, key);
+            if (size > 0.0f) {
+                if (key[0] != zero) {
+                    int k1 = key[1];
+                    *(int*)layoutKey = key[0];
+                    int k2 = key[2];
+                    *(int*)((char*)layoutKey + 4) = k1;
+                    *(int*)((char*)layoutKey + 8) = k2;
+                }
+            }
+            if (props != zero)
+                ((IRef_s0066cd20*)props)->Release();
+        }
+    }
+}
 }  // namespace SP
 
 // ---- the large view's Show (slot 2 of cISPLargeAssetView), with the interfaces it calls
@@ -2680,21 +2984,115 @@ void SP::cSPUILargeAssetViewAux2::FUN_0066ee50(int deltaTime)
         ((cSPUILargeAssetView_s0066_daf0*)((char*)this - 0xc))->UpdateDescription();
 }
 
+extern "C" void __cdecl FUN_0066ee30(...);
+struct il2c_vc0_s0066efe0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s0066efe0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013fa29c[];
+extern "C" unsigned char g_01527e74[];
 // @ 0x0066efe0  InitLayout  (receiver = cSPUILayout* at this+0x18 holder)
 void __fastcall FUN_0066efe0(void* self, void* a)
-{ (void)self; (void)a; }
+{
+    int t1012, t1027, t1028;
+    int t1004 = (int)self;
+    int t1005 = (int)operator new[](24, (char const *)g_013fa29c, 0, 0, (char const *)0, 0);
+    if (t1005 != 0) {
+        t1012 = ((int)(int)&((cSPUILayout*)t1005)->cSPUILayout::cSPUILayout());
+    } else {
+        t1012 = 0;
+    }
+    int t1013 = *(int*)((char*)t1004 + 24);
+    if (t1012 != t1013) {
+        if (t1012 != 0) {
+            ((il2c_vc0_s0066efe0*)t1012)->s1();
+        }
+        *(int*)((char*)t1004 + 24) = t1012;
+        if (t1013 != 0) {
+            ((il2c_vc1_s0066efe0*)t1013)->s2();
+        }
+    }
+    {
+        int v_l12[3];
+        t1027 = (int)&v_l12;
+        t1028 = *(int*)((char*)t1004 + 24);
+        (v_l12[0]) = 127187841;
+        (v_l12[1]) = 84978011;
+        (v_l12[2]) = (int)(*(int*)g_01527e74);
+    }
+    ((cSPUILayout*)t1028)->Init(*(EA::ResourceMan::Key const*)t1027, true, 95787258);
+    ((cSPUILayout*)(((int)(*(int*)((char*)t1004 + 24)))))->SetParentWin((EA::UTFWin::IWindow *)(((int)(*(int*)((char*)t1004 + 28)))), true, 95787258);
+    ((cSPUILayout*)(((int)(*(int*)((char*)t1004 + 24)))))->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))&FUN_0066ee30, (void*)t1004);
+    ((SP::cSPUILargeAssetView_s0066_daf0*)t1004)->LoadAssetViewLarge();
+}
 
+struct il2c_vc0_s0066f090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s0066f090 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_014007c4[];
+struct D_00475930 { D_00475930(int unused, const char* p, ...); };   // SPGonzago/SPGameCameraController.cpp
+struct C_00610780_s0066f090 { void FUN_00610780(unsigned int); };
+extern "C" int __cdecl FUN_0067cb30(...);
+struct il2c_m1_0066f090 {
+    __forceinline void f_s0066f090() {
+        int t1006;
+        t1006 = (int)(*(int*)((char*)this));
+        if (t1006 != (int)0) {
+            ((il2c_vc0_s0066f090*)(t1006))->s31((int)((int)1), (int)((int)1));
+        }
+    }
+};
+struct il2c_m2_0066f090 {
+    __forceinline void f_s0066f090() {
+        int t1012;
+        t1012 = (int)(*(int*)((char*)this));
+        if (t1012 != (int)0) {
+            ((il2c_vc1_s0066f090*)(t1012))->s31((int)((int)1), (int)((int)0));
+        }
+    }
+};
 // @ 0x0066f090
 void SP::cSPUILargeAssetViewAux::FUN_0066f090(uint32_t unused, uint32_t messageID)
 {
-    cSPUILargeAssetView_s0066_daf0* view = (cSPUILargeAssetView_s0066_daf0*)((char*)this - 8);
-    if (messageID != 0x5107b1a) return;
-    if (!Pollinator_0067cb30()) return;
-    if (view->mWinShareIcon) view->mWinShareIcon->SetFlag(1, true);
-    if (view->mWinShare) view->mWinShare->SetFlag(1, false);
-    if (view->mpMetadata) {
-        Str8 feed(0, kUserTagFormat, view->mpMetadata->GetAuthorServerID());
-        Pollinator_0067cb30()->SubscribeToFeed(feed.mpBegin);
+    __int64 t13;
+    if ((int)messageID == 84966170) {
+        if ((int)FUN_0067cb30() != 0) {
+            ((il2c_m1_0066f090*)((int)((int)this + 76)))->f_s0066f090();
+            ((il2c_m2_0066f090*)((int)((int)this + 72)))->f_s0066f090();
+            if ((int)(*(int*)((char*)this + 112)) != 0) {
+                int v_l16[4];
+                *(unsigned char*)&(messageID) = 0;
+                t13 = (__int64)((SP::Pollen::PollinatorAssetMetadata*)*(int*)((char*)this + 112))->GetAuthorServerID();
+                int t1022 = (int)messageID;
+                ((D_00475930*)&v_l16)->D_00475930::D_00475930(t1022, (const char*)g_014007c4, t13);
+                ((C_00610780_s0066f090*)((int)FUN_0067cb30()))->FUN_00610780((unsigned int)(((int)((v_l16[0])))));
+                int t1036 = (v_l16[0]);
+                if ((((int)((v_l16[2]))) - t1036) > 1) {
+                    if (t1036 != 0) {
+                        operator delete[]((void *)t1036);
+                    }
+                }
+            }
+        }
     }
 }
 

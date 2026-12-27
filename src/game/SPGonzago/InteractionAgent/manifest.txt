@@ -10,6 +10,9 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ?resize@Str8@@QAEXI@Z  00478930  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ??4RefPtr@@QAEAAU0@PAUCounted_s0047_8930@@@Z  00478db0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?FUN_00478e00@D_00478e00@@QAEXHHH@Z  00478e00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Elem12Insert@Vec12@@QAEXPAUE12_s0047_8930@@IABU2@@Z  00479330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Insert@VM44@@QAEXPAV?$Matrix44Template@M$0A@@fpu@math@rw@@IABV2345@@Z  0047a5a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Insert@V16@@QAEXPAUP16@@IABU2@@Z  0047aa40  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?Fill32@Vec32@@QAEXHHH@Z  0047ae60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?DoAssignFromIterator@TransformVec@@QAEXPBUcSPTransform_s0047_b480@@0URandomAccessTag@@@Z  0047b480  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?QuickSortImpl@@YAXPAUSortKey@@0HUKeyLess@@@Z  0047b6d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -69,3 +72,5 @@
 ../src/game/SPGonzago/InteractionAgent.cpp  ??1MapStr@@QAE@XZ  00530670  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?push_back@string_s0053_00d0@@QAEXD@Z  005306c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPGonzago/InteractionAgent.cpp  ?OnRegister@CmdStateBlock@@QAEXPAX0@Z  00530c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?UninitializedCopy_Elem16@@YA?AUElem16Iter@@U1@00Ufalse_type2@@@Z  0047a500  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/InteractionAgent.cpp  ?Insert16@Vec16_s0047a040@@QAEXHHH@Z  0047a040  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

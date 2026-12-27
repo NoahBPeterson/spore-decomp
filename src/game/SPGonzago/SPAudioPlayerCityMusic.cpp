@@ -703,7 +703,7 @@ public:
 };
 class cPlayerCityMusic_s00eb_0ea0 {
 public:
-    cPlayerCityMusic_s00eb_0ea0();
+    cPlayerCityMusic_s00eb_0ea0* Construct();                  // 0x00eb0ea0
     virtual void v00() = 0;
 
     u8 SaveData(cResourceCityMusic* pState);                    // 0x00eb0390
@@ -1517,115 +1517,340 @@ void SP::Audio::cPlayerCityMusic::SetNoteDuration(int idx, float v)
 }
 
 // @ 0x00ead1a0
+// the audio system object returned by GetSystemAT, by vtable slot
+struct il2c_sys_s00ead1a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14(int);
+    virtual void s15(int, float);
+    virtual void s16(int, int);
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual int s22();
+};
+struct il2c_m1_00ead1a0 {
+    __forceinline void f() {
+        int t1018;
+        int t133;
+        t1018 = (int)(*(int*)((char*)this));
+        if (t1018 != (int)0) {
+            t133 = (int)(t1018);
+            SetGlobalProperty((int)-328821638, (float)(((unsigned int)(t133))));
+        }
+    }
+};
+struct il2c_m2_00ead1a0 {
+    __forceinline void f() {
+        int t1021;
+        int t134;
+        t1021 = (int)(*(int*)((char*)this));
+        if (t1021 != (int)0) {
+            t134 = (int)(t1021);
+            SetGlobalProperty((int)-136633517, (float)(((unsigned int)(t134))));
+        }
+    }
+};
+struct il2c_m3_00ead1a0 {
+    __forceinline void f() {
+        int t1228;
+        int t140;
+        t1228 = (int)(*(int*)((char*)this));
+        if (t1228 != (int)0) {
+            t140 = (int)(t1228);
+            SetGlobalProperty((int)2113362066, (float)(((unsigned int)(t140))));
+        }
+    }
+};
+struct il2c_m4_00ead1a0 {
+    __forceinline void f() {
+        int t1231;
+        int t141;
+        t1231 = (int)(*(int*)((char*)this));
+        if (t1231 != (int)0) {
+            t141 = (int)(t1231);
+            SetGlobalProperty((int)-876040687, (float)(((unsigned int)(t141))));
+        }
+    }
+};
+
+struct il2c_vr_s00ead1a0 { __forceinline int d4() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8() { return *(int*)((char*)this + 8) - *(int*)this; } };
+
 namespace SP { namespace Audio {
 void cPlayerCityMusic_s00ea_d1a0::Reset(char param)
 {
-    cPlayerCityMusicTail* t = SELF_TAIL;
-    if (mp_10c == 0) return;
-    unsigned i = 0;
-    int cnt = (int)((char*)mp_118 - (char*)mp_114) >> 2;
-    if (param != 0) {
-        if (cnt != 0) {
-          do {
-            int v = *(int*)((char*)mp_114 + i * 4);
-            if (v != 0) {
-                SetGlobalProperty(0x330df985, (float)(unsigned)v);
-                SetGlobalProperty(0x3fbc0a67, (float)(unsigned)(i + 1));
+    int t1002;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t131;
+    int t1012;
+    int t1016;
+    int t1017;
+    int t1027;
+    float t1029;
+    int t1030;
+    float t135;
+    int t1031;
+    int t1034;
+    int t1037;
+    int t1043;
+    int t1049;
+    int t1055;
+    int t1059;
+    int t1060;
+    int t1061;
+    int t1062;
+    int t1063;
+    int t1066;
+    int t1069;
+    int t1075;
+    int t1080;
+    int t136;
+    int t1082;
+    int t1088;
+    int t1092;
+    float t137;
+    int t1094;
+    int t1097;
+    int t1100;
+    int t1106;
+    int t1112;
+    int t1118;
+    float t1123;
+    float v_l4;
+    int t1124;
+    int t1127;
+    int t1130;
+    int t1136;
+    int t1142;
+    int t1148;
+    int t1152;
+    int t1155;
+    int t1158;
+    int t1164;
+    int t138;
+    int t1170;
+    int t1176;
+    int t1181;
+    int t1184;
+    int t1187;
+    int t1193;
+    int t1199;
+    int t1205;
+    int t1211;
+    int t1214;
+    int t90;
+    int t130;
+    int t1219;
+    int t1220;
+    int t1222;
+    int t1227;
+    int t1235;
+    int t1238;
+    int t1241;
+    int t1247;
+    int t1253;
+    int t1259;
+    int t1267;
+    int t1273;
+    int t1279;
+    int t1285;
+    char* il2c_v0;
+    t1002 = (int)this;
+    int self;
+    if ((int)*(int*)((char*)(t1002) + 268) != (int)0) {
+        t1004 = (int)((int)0);
+        if ((unsigned char)param != (unsigned char)0) {
+            il2c_v0 = (char*)(t1002) + 276;
+            t1006 = (int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0);
+            t1007 = (int)(t1006 >> (int)2);
+            if ((unsigned int)(t1007) > (unsigned int)0) {
+                do {
+                    self = (int)(*(int*)((char*)(t1002) + 276));
+                    t1008 = (int)(*(int*)((char*)((int)(self)) + (t1004)*4));
+                    if (t1008 != (int)0) {
+                        t131 = (int)(t1008);
+                        SetGlobalProperty((int)856553861, (float)(((unsigned int)(t131))));
+                        t1012 = (int)(t1004 + (int)1);
+                        SetGlobalProperty((int)1069288039, (float)(((unsigned int)(t1012))));
+                    }
+                    t1016 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+                    t1004 = (int)(t1004 + (int)1);
+                    t1017 = (int)(t1016 >> (int)2);
+                } while ((unsigned int)(t1004) < (unsigned int)(t1017));
             }
-            ++i;
-          } while ((int)i < cnt);
-        }
-        if (t->mn_1c4 != 0)
-            SetGlobalProperty(0xec66947a, (float)(unsigned)t->mn_1c4);
-        if (t->mn_1c8 != 0)
-            SetGlobalProperty(0xf7db2353, (float)(unsigned)t->mn_1c8);
-        for (unsigned k = 0; k < 3; ++k) {
-            float f = mp_198[k];
-            int32_t p = g_1488414[k];
-            void* sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)p);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            ((il2c_m1_00ead1a0*)((int)(t1002 + (int)452)))->f();
+            ((il2c_m2_00ead1a0*)((int)(t1002 + (int)456)))->f();
+            t1027 = (int)((int)0);
+            do {
+                t1029 = *(float*)((char*)(t1027) + ((int)(*(int*)((char*)(t1002) + 408))));
+                t1030 = (int)(*(int*)((char*)(t1027) + (int)g_1488414));
+                t135 = t1029;
+                t1031 = (int)GetSystemAT();
+                t1034 = (int)(t1031);
+                if (t1034 != (int)0) {
+                    t1037 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1037))->s14((int)((int)63820201));
+                    t1043 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1043))->s16((int)((int)55006119), (int)(t1030));
+                    t1049 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1049))->s15((int)((int)55006122), t135);
+                    t1055 = (int)(t1034);
+                    ((il2c_sys_s00ead1a0*)(t1055))->s22();
+                }
+                t1027 = (int)(t1027 + (int)4);
+            } while ((unsigned int)(t1027) < (unsigned int)12);
+            t1060 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 460))->d4());
+            t1061 = (int)((int)0);
+            t1062 = (int)(t1060 >> (int)2);
+            if ((unsigned int)(t1062) > (unsigned int)0) {
+                do {
+                    t1063 = (int)GetSystemAT();
+                    t1066 = (int)(t1063);
+                    if (t1066 != (int)0) {
+                        t1069 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1069))->s14((int)((int)63820201));
+                        t1075 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1075))->s16((int)((int)55006119), (int)((int)(-407427498)));
+                        t1080 = (int)(t1061);
+                        t136 = (int)(t1080);
+                        t1082 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1082))->s15((int)((int)55006122), (float)(((unsigned int)(t136))));
+                        t1088 = (int)(t1066);
+                        ((il2c_sys_s00ead1a0*)(t1088))->s22();
+                    }
+                    t1092 = (int)(*(int*)((char*)(t1002) + 460));
+                    t137 = (float)((*(unsigned int*)((char*)(t1092) + (t1061)*4)));
+                    t1094 = (int)GetSystemAT();
+                    t1097 = (int)(t1094);
+                    if (t1097 != (int)0) {
+                        t1100 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1100))->s14((int)((int)63820201));
+                        t1106 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1106))->s16((int)((int)55006119), (int)((int)(-30284327)));
+                        t1112 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1112))->s15((int)((int)55006122), t137);
+                        t1118 = (int)(t1097);
+                        ((il2c_sys_s00ead1a0*)(t1118))->s22();
+                    }
+                    t1123 = *(float*)((char*)(((int)(*(int*)((char*)(t1002) + 480)))) + (t1061)*4);
+                    v_l4 = t1123;
+                    t1124 = (int)GetSystemAT();
+                    t1127 = (int)(t1124);
+                    if (t1127 != (int)0) {
+                        t1130 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1130))->s14((int)((int)63820201));
+                        t1136 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1136))->s16((int)((int)55006119), (int)((int)(-1022772023)));
+                        t1142 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1142))->s15((int)((int)55006122), v_l4);
+                        t1148 = (int)(t1127);
+                        ((il2c_sys_s00ead1a0*)(t1148))->s22();
+                    }
+                    t1061 = (int)(t1061 + (int)1);
+                } while ((unsigned int)(t1061) < (unsigned int)(t1062));
             }
-        }
-        u32 n2 = (u32)((int)((char*)t->mp_1d0 - (char*)t->mp_1cc) >> 2);
-        for (i = 0; i < n2; ++i) {
-            void* sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xe7b72656);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)i);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            t1152 = (int)GetSystemAT();
+            t1155 = (int)(t1152);
+            if (t1155 != (int)0) {
+                t1158 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1158))->s14((int)((int)63820201));
+                t1164 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1164))->s16((int)((int)55006119), (int)((int)246252104));
+                t138 = (int)(t1062);
+                t1170 = (int)(t1155);
+                ((il2c_sys_s00ead1a0*)(t1170))->s15((int)((int)55006122), (float)(((unsigned int)(t138))));
+                t1176 = (int)(t1155);
+                t1152 = (int)((il2c_sys_s00ead1a0*)(t1176))->s22();
             }
-            int v = *(int*)((char*)t->mp_1cc + i * 4);
-            sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xfe31e5d9);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)v);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            if ((unsigned char)*(unsigned char*)((char*)(t1002) + 257) == (unsigned char)0) {
+                return;
             }
-            float f = *(float*)((char*)t->mp_1e0 + i * 4);
-            sys = GetSystemAT();
-            if (sys) {
-                (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-                (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xc309bcc9);
-                (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, f);
-                (*(vfn0)VSLOT(sys, 0x58))(sys);
+            t1181 = (int)GetSystemAT();
+            t1184 = (int)(t1181);
+            if (t1184 != (int)0) {
+                t1187 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1187))->s14((int)((int)63820201));
+                t1193 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1193))->s16((int)((int)55006119), (int)((int)1815764508));
+                t1199 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1199))->s15((int)((int)55006122), (float)1);
+                t1205 = (int)(t1184);
+                ((il2c_sys_s00ead1a0*)(t1205))->s22();
             }
+            t1152 = (int)GetSystemAT();
+            t1211 = (int)(t1152);
+            if (t1211 == (int)0) {
+                return;
+            }
+            t1214 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1214))->s14((int)((int)63820201));
+            t90 = (int)((int)1264889376);
+            t130 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t130))->s16((int)((int)55006119), (int)(t90));
+        } else {
+            t1219 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+            t1220 = (int)(t1219 >> (int)2);
+            if ((unsigned int)(t1220) > (unsigned int)0) {
+                do {
+                    if ((int)*(int*)((char*)(((int)(*(int*)((char*)(t1002) + 276)))) + (t1004)*4) != (int)0) {
+                        t1222 = (int)(t1004 + (int)1);
+                        SetGlobalProperty((int)-1441055859, (float)(((unsigned int)(t1222))));
+                    }
+                    t1227 = (int)(((il2c_vr_s00ead1a0*)((char*)(t1002) + 276))->d4());
+                    t1004 = (int)(t1004 + (int)1);
+                    t1220 = (int)(t1227 >> (int)2);
+                } while ((unsigned int)(t1004) < (unsigned int)(t1220));
+            }
+            ((il2c_m3_00ead1a0*)((int)(t1002 + (int)452)))->f();
+            ((il2c_m4_00ead1a0*)((int)(t1002 + (int)456)))->f();
+            t1235 = (int)GetSystemAT();
+            t1238 = (int)(t1235);
+            if (t1238 != (int)0) {
+                t1241 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1241))->s14((int)((int)63820201));
+                t1247 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1247))->s16((int)((int)55006119), (int)((int)246252104));
+                t1253 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1253))->s15((int)((int)55006122), (float)0);
+                t1259 = (int)(t1238);
+                ((il2c_sys_s00ead1a0*)(t1259))->s22();
+            }
+            t1152 = (int)GetSystemAT();
+            t1211 = (int)(t1152);
+            if (t1211 == (int)0) {
+                return;
+            }
+            t1267 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1267))->s14((int)((int)63820201));
+            t90 = (int)((int)1815764508);
+            t1273 = (int)(t1211);
+            ((il2c_sys_s00ead1a0*)(t1273))->s16((int)((int)55006119), (int)(t90));
         }
-        void* sys = GetSystemAT();
-        if (sys) {
-            (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-            (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, (float)(unsigned)n2);
-            (*(vfn0)VSLOT(sys, 0x58))(sys);
-        }
-        if (mb_101 == 0) return;
-        sys = GetSystemAT();
-        if (sys) {
-            (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-            (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x6c3a5e1c);
-            (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 1.0f);
-            (*(vfn0)VSLOT(sys, 0x58))(sys);
-        }
-        sys = GetSystemAT();
-        if (sys == 0) return;
-        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x4b64ae20);
-        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-        (*(vfn0)VSLOT(sys, 0x58))(sys);
-        return;
+        t1279 = (int)(t1211);
+        ((il2c_sys_s00ead1a0*)(t1279))->s15((int)((int)55006122), (float)0);
+        t1285 = (int)(t1211);
+        t1152 = (int)((il2c_sys_s00ead1a0*)(t1285))->s22();
     }
-    i = 0;
-    if (cnt != 0) {
-      do {
-        if (*(int*)((char*)mp_114 + i * 4) != 0)
-            SetGlobalProperty(0xaa1b3b8d, (float)(unsigned)(i + 1));
-        ++i;
-      } while ((int)i < cnt);
-    }
-    if (t->mn_1c4 != 0)
-        SetGlobalProperty(0x7df75892, (float)(unsigned)t->mn_1c4);
-    if (t->mn_1c8 != 0)
-        SetGlobalProperty(0xcbc8ae11, (float)(unsigned)t->mn_1c8);
-    void* sys = GetSystemAT();
-    if (sys) {
-        (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-        (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0xead8248);
-        (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-        (*(vfn0)VSLOT(sys, 0x58))(sys);
-    }
-    sys = GetSystemAT();
-    if (sys == 0) return;
-    (*(vfn1)VSLOT(sys, 0x38))(sys, 0x3cdd1a9);
-    (*(vfn2)VSLOT(sys, 0x40))(sys, 0x34753a7, (int)0x6c3a5e1c);
-    (*(vfnf)VSLOT(sys, 0x3c))(sys, 0x34753aa, 0.0f);
-    (*(vfn0)VSLOT(sys, 0x58))(sys);
+    return;
 }
-}}  // namespace SP::Audio
+}}
 
 
 // @ 0x00ead660
@@ -3477,88 +3702,212 @@ void __fastcall FUN_00eb0df0(void* self_, int, u32 n)
     }
 }
 
-// @ 0x00eb0ea0
-cPlayerCityMusic_s00eb_0ea0::cPlayerCityMusic_s00eb_0ea0()
+// @ 0x00eb0ea0  the constructor, written out: retail stores the vtables itself
+struct il2c_vc0_s00eb0ea0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0148842c[];
+extern "C" unsigned char g_0148843c[];
+extern "C" unsigned char g_01488444[];
+extern "C" unsigned char g_0149c618[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct RingResize_s00eb0ea0 {};
+struct il2c_m1_s00eb0ea0 {
+    __forceinline void f(int t1004, int t1006) {
+        int t1017;
+        *(int*)((char*)((int)this)) = (int)(t1006);
+        *(int*)((char*)((int)this) + 4) = (int)(t1006);
+        *(int*)((char*)((int)this) + 8) = (int)(t1006);
+        union { void (__fastcall* f)(char*, int, int); void (RingResize_s00eb0ea0::*m)(int); } u = { (void (__fastcall*)(char*, int, int))&FUN_00eb0d60 };
+        (((RingResize_s00eb0ea0*)this)->*u.m)(1);
+        t1017 = (int)(*(int*)((char*)((int)this)));
+        *(int*)((char*)((int)this) + 20) = (int)(t1017);
+        *(int*)((char*)((int)this) + 24) = (int)(t1017);
+        *(int*)((char*)((int)this) + 28) = (int)(t1006);
+        *(int*)((char*)(t1004) + 248) = (int)((int)this);
+        *(int*)((char*)(t1004) + 252) = (int)(((int)(*(int*)((char*)((int)this) + 24))));
+    }
+};
+struct il2c_m2_s00eb0ea0 {
+    __forceinline void f(int t1004, float t1029, int t1030, int& v_l4) {
+        int t1033;
+        *(int*)((char*)(t1004) + 392) = (int)(t1030);
+        *(int*)((char*)(t1004) + 396) = (int)(t1030);
+        t1033 = (int)((int)this + (int)20);
+        *(int*)((char*)((int)this) + 8) = (int)(((int)(t1033 + (int)12)));
+        *(float*)&(v_l4) = t1029;
+        *(int*)((char*)((int)this) + 4) = (int)(t1033);
+        *(int*)((char*)((int)this)) = (int)(t1033);
+        ((FixedPitchVector_00eaed40*)this)->InsertValues((float*)t1033, 3, *(const float*)&v_l4);
+    }
+};
+struct il2c_m3_s00eb0ea0 {
+    __forceinline void f() {
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
+
+struct S1_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    int f_10;
+    int f_14;
+};
+struct S2_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+};
+struct S4_s00eb0ea0 {
+    float f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+};
+struct S5_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    int f_10;
+};
+struct S6_s00eb0ea0 {
+    int f_0;
+};
+struct S8_s00eb0ea0 {
+    int f_0;
+    int f_4;
+    int f_8;
+    char pad_c[244];
+    unsigned char f_100;
+    unsigned char f_101;
+    char pad_102[118];
+    int f_178;
+    char pad_17c[4];
+    int f_180;
+    char pad_184[12];
+    int f_190;
+    char pad_194[48];
+    int f_1c4;
+    int f_1c8;
+    int f_1cc;
+    int f_1d0;
+    int f_1d4;
+    char pad_1d8[8];
+    int f_1e0;
+    int f_1e4;
+    int f_1e8;
+    char pad_1ec[8];
+    int f_1f4;
+    int f_1f8;
+    int f_1fc;
+    int f_200;
+    int f_204;
+    int f_208;
+    int f_20c;
+    int f_210;
+    int f_214;
+    int f_218;
+};
+cPlayerCityMusic_s00eb_0ea0* cPlayerCityMusic_s00eb_0ea0::Construct()
 {
-    mUndoBuffer.mpBegin = nullptr;
-    mUndoBuffer.mpEnd = nullptr;
-    mUndoBuffer.mpField08 = nullptr;
-    mUndoBuffer.resize(1);
-
-    mUndoBuffer.mpHead = mUndoBuffer.mpBegin;
-    mUndoBuffer.mpTail = mUndoBuffer.mpBegin;
-    mUndoBuffer.mnWrap = 0;
-
-    mpUndo = &mUndoBuffer;
-    mpUndoBegin = mUndoBuffer.mpTail;
-
-    mbPaused = 0;
-    mbQuiet = 0;
-    ((EA::Random::RandomLinearCongruential*)&mRandom)->SetSeed(0xffffffff);
-    mnMagic = 0x5293d931;
-
-    mpArray10CBegin = nullptr;
-    mpArray10CEnd = nullptr;
-    mpArray10CCap = nullptr;
-    mpArray118Begin = nullptr;
-    mpArray118End = nullptr;
-
-    mpArray128Begin = nullptr;
-    mpArray128End = nullptr;
-    mpArray128Cap = nullptr;
-
-    mpArray13CBegin = nullptr;
-    mpArray13CEnd = nullptr;
-    mpArray13CCap = nullptr;
-
-    mfField150 = 0.0f;
-    mnField154 = 0;
-    mnField158 = 0;
-    mnField15C = 0;
-
-    mStopwatch.Init(1000, false);
-
-    mpVolumesBegin = ((uint16_t*)gEmptyString16);
-    mpVolumesEnd = ((uint16_t*)gEmptyString16);
-    mpVolumesCap = ((uint16_t*)gEmptyString16) + 1;
-    mpVolumesBufA = ((uint16_t*)gEmptyString16);
-    mpVolumesBufB = ((uint16_t*)gEmptyString16);
-    mpVolumesBufC = ((uint16_t*)gEmptyString16) + 1;
-
-    mpNotePitchesBegin = mfNotePitchesBuffer;
-    mpNotePitchesEnd = mfNotePitchesBuffer;
-    mpNotePitchesCap = mfNotePitchesBuffer + 3;
-
-    float fOne = 1.0f;
-    reinterpret_cast<FixedPitchVector_00eaed40*>(&mpNotePitchesBegin)->InsertValues(mpNotePitchesEnd, 3, fOne);
-
-    mpList1B8Next = &mpList1B8Next;
-    mpList1B8Prev = &mpList1B8Next;
-    mpList1C4 = nullptr;
-    mpList1C8 = nullptr;
-    mpList1CC = nullptr;
-    mpList1D0 = nullptr;
-    mpList1D4 = nullptr;
-    mpList1E0 = nullptr;
-    mpList1E4 = nullptr;
-    mpList1E8 = nullptr;
-
-    mpMessageServer = nullptr;
-    mpHandler = nullptr;
-    mnHandlerId = 0;
-    mnHandlerKind = 0;
-    mpHandlerData = nullptr;
-
-    mpMessageServer = (cMessageServer*)SP::MessageServer();
-    mpHandler = this;
-    mnHandlerId = 0x149c618;
-    mnHandlerKind = 1;
-    mpHandlerData = nullptr;
-
-    if (mpMessageServer != nullptr && mpHandler != nullptr)
-        mpMessageServer->Register(0xf62def, mpHandler);
-
+    S8_s00eb0ea0* self = (S8_s00eb0ea0*)this;
+    int n1;
+    S6_s00eb0ea0* op1 = (S6_s00eb0ea0*)((char*)this + 4);
+    op1->f_0 = (int)g_013eb394;
+    *(volatile int*)((char*)this + 8) = (int)g_013ec458;
+    int n2 = 0;
+    int * hs_p1 = (int*)((char*)this + 0xc);
+    *hs_p1 = n2;
+    self->f_0 = (int)g_01488444;
+    self->f_4 = (int)g_0148843c;
+    self->f_8 = (int)g_0148842c;
+    ((cPlayerCityMusicConfig*)((int)this + 16))->cPlayerCityMusicConfig::cPlayerCityMusicConfig();
+    ((il2c_m1_s00eb0ea0*)((int)this + 216))->f((int)this, n2);
+    _ReadWriteBarrier();
+    self->f_100 = n2;
+    self->f_101 = n2;
+    ((EA::Random::RandomLinearCongruential*)((int)this + 260))->SetSeed(0xffffffff);
+    float f1 = 0.0f;
+    S1_s00eb0ea0* il2c_mp2 = (S1_s00eb0ea0*)((char*)this + 0x108);
+    il2c_mp2->f_0 = 1385421105;
+    il2c_mp2->f_4 = n2;
+    il2c_mp2->f_8 = n2;
+    il2c_mp2->f_c = n2;
+    il2c_mp2->f_10 = n2;
+    il2c_mp2->f_14 = n2;
+    S2_s00eb0ea0* il2c_mp3 = (S2_s00eb0ea0*)((char*)this + 0x128);
+    il2c_mp3->f_0 = n2;
+    il2c_mp3->f_4 = n2;
+    il2c_mp3->f_8 = n2;
+    S2_s00eb0ea0* il2c_mp4 = (S2_s00eb0ea0*)((char*)this + 0x13c);
+    il2c_mp4->f_0 = n2;
+    il2c_mp4->f_4 = n2;
+    il2c_mp4->f_8 = n2;
+    EA::Stopwatch* obj1 = (EA::Stopwatch*)((int)this + 352);
+    S4_s00eb0ea0* il2c_mp5 = (S4_s00eb0ea0*)((char*)this + 0x150);
+    il2c_mp5->f_0 = f1;
+    il2c_mp5->f_4 = n2;
+    il2c_mp5->f_8 = n2;
+    il2c_mp5->f_c = n2;
+    obj1->EA::Stopwatch::Stopwatch(1000, n2 != 0);
+    float f2 = 1.0f;
+    int n3 = (int)g_01667bac;
+    self->f_178 = n3;
+    S6_s00eb0ea0* op3 = (S6_s00eb0ea0*)((char*)this + 0x17c);
+    op3->f_0 = n3;
+    int n4 = (int)g_01667bae;
+    self->f_180 = n4;
+    self->f_190 = n4;
+    ((il2c_m2_s00eb0ea0*)((int)this + 408))->f((int)this, f2, n3, n1);
+    ((il2c_m3_s00eb0ea0*)((int)this + 440))->f();
+    self->f_1c4 = n2;
+    self->f_1c8 = n2;
+    self->f_1cc = n2;
+    self->f_1d0 = n2;
+    self->f_1d4 = n2;
+    self->f_1e0 = n2;
+    self->f_1e4 = n2;
+    self->f_1e8 = n2;
+    self->f_1f4 = n2;
+    self->f_1f8 = n2;
+    self->f_1fc = n2;
+    self->f_200 = n2;
+    self->f_204 = n2;
+    self->f_208 = n2;
+    self->f_20c = n2;
+    self->f_210 = n2;
+    self->f_214 = n2;
+    self->f_218 = n2;
+    int r1 = (int)SP::MessageServer();
+    S5_s00eb0ea0* il2c_r0 = (S5_s00eb0ea0*)((char*)this + 0x1f4);
+    il2c_r0->f_0 = r1;
+    il2c_r0->f_4 = (int)this + 4;
+    il2c_r0->f_8 = (int)g_0149c618;
+    il2c_r0->f_c = 1;
+    il2c_r0->f_10 = n2;
+    if (il2c_r0->f_0 != n2) {
+        if (il2c_r0->f_4 != n2) {
+            ((il2c_vc0_s00eb0ea0*)r1)->s9((int)this + 4, 16133615);
+        }
+    }
     FUN_00eb0460();
+    return this;
 }
 
 extern "C" void _ReadWriteBarrier(void);

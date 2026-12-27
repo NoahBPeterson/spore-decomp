@@ -1,13 +1,16 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010210a0@@YG_NAAVcIObjectDatabaseOStream@SP@@@Z  010210a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010210e0@@YAXPAX@Z  010210e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?ComparePlanetsByDistance@@YAHPAX0@Z  01021110  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?GetActivePlanet@SP@@YAPAXXZ  01021260  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?GetActivePlanetRecord@SP@@YAPAVcPlanetRecord@1@XZ  010212a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021420@@YAXPAH0P6AHHH@Z@Z  01021420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_010219b0@@YAXHPAUBioElemSort_010219b0@@@Z  010219b0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?RemovePlayerColony@BgSimMgr@@QAEXPAX@Z  01021ab0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?DeletingDtor@BgSimMgr@@QAEPAU1@E@Z  01021da0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _FUN_01021240  01021240  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?Read@cSPBackgroundSimManager@@QAEXAAVcIObjectDatabaseIStream@SP@@@Z  010220e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?ActivatePlanet@cSPBackgroundSimManager@@QAEXPAX@Z  01022150  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  _SortPlanetsByDistance  01022510  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?SortPlanetsByRadius@@YAXPAUcPlanetRange@@@Z  01022530  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?StopBackgroundSim@@YAXXZ  01022550  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -29,3 +32,4 @@
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartialSort@@YAXPAUHeapRef@@00P6AHHH@Z@Z  01021ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?PartitionPlanets@@YAPAPAXPAPAX0UPlanetRef@@P6AHPAX2@Z@Z  01021e50  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?FUN_01021740@@YAXPAH@Z  01021740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceBackgroundSim.cpp  ?ShutdownBackgroundSimulator@@YAHXZ  01022460  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

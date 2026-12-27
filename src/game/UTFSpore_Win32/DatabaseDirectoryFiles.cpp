@@ -82,7 +82,9 @@ extern "C" void _ReadWriteBarrier(void);
 
 // External retail helper functions (retail VA in comments)
 void  FixPoolInit(void* pPool, EA::Allocator::ICoreAllocator* pAllocator, unsigned int nNodeSize, unsigned int nNodeCount);
-void* RBTreeIncrement(void* pNode);                                                                     // 0x00921580
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* n);                                                                     // 0x00921580
+struct PairPos { PairPos(const PairPos& other); };                                                      // 0x009337f0
 extern "C" void RBTreeInsert_009216a0(void* pNode, void* pParent, void* pAnchor, int nSide) throw(...); // 0x009216a0
 void  RBTreeErase(void* pNode, void* pAnchor);                                                          // 0x00921880
 int   BasicStringCompare(const wchar_t* a0, const wchar_t* a1, const wchar_t* b0, const wchar_t* b1);   // 0x005e9260
@@ -228,6 +230,9 @@ struct RBTree {
     uint32_t mnCount;                            // +0x14
     RBAlloc_008d7400 mAlloc;                     // +0x18
 
+    void KeyTreeDoNukeSubtree(RBNode* pNode);                                                       // 0x008d6d90
+    RBNodeIter* ExtTreeDoInsertValueImpl(RBNodeIter* pOut, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
+
     RBTree() {}
     RBTree(EA::Allocator::ICoreAllocator* pAlloc)
         : mCompare(), mAnchor(), mAlloc(pAlloc)
@@ -287,8 +292,6 @@ inline RBNode* AllocTreeNode(RBTree* pTree, unsigned int nSize)
 RBNode* RBTreeFindNode(RBTree* pTree, const Key& key);
 void    RBTreeDoInsertValueImpl(RBTree* pTree, RBNode* pNode, bool bLeft, const Key& key, const void* pValue);
 void    RBTreeNukeSubtree(RBTree* pTree, RBNode* pNode);
-void    KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode);                                      // 0x008d6d90
-void    ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft); // 0x008d6830
 void    ExtTreeDoInsertValue(RBTree* pTree, RBNode** ppOutNode, bool* pbInserted, const eastl::string16* pKey); // 0x008d69f0
 
 struct RecordOpenResult {
@@ -579,34 +582,55 @@ unsigned int __stdcall GetRecordListAccessFlags(EA::ResourceMan::DDFRecordListDa
     }
     return nFlags;
 }
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const *); } } }
 
+extern "C" unsigned char g_013cc4a8[];
+extern "C" unsigned char g_013cc50c[];
+extern "C" unsigned char g_01436624[];
 // @ 0x008d61e0
 namespace EA { namespace ResourceMan {
 int DatabaseDirectoryFiles::GetTypeByExtension(const wchar_t* pExtension)
 {
-    mMutex.Lock(kTimeoutNone);
-    if (*pExtension == L'.')
-        ++pExtension;
-
-    RBNode* pEnd = &mExtensionToTypeMap.mAnchor;
-    for (RBNode* pNode = mExtensionToTypeMap.mAnchor.mpRight; pNode != pEnd;
-         pNode = static_cast<RBNode*>(RBTreeIncrement(pNode))) {
-        ExtRBNode* pExtNode = static_cast<ExtRBNode*>(pNode);
-        if (_wcsicmp(pExtNode->mValue.mKey.mpBegin, pExtension) == 0) {
-            int nType = static_cast<int>(pExtNode->mValue.mnValue);
-            mMutex.Unlock();
-            return nType;
-        }
+    int v_l4;
+    int t1026;
+    int t1027;
+    int t1040;
+    int t1006 = (int)this + 312;
+    ((EA::Thread::Mutex*)t1006)->Lock(*(unsigned int const*)g_01436624);
+    int t1010 = (int)pExtension;
+    if (*(unsigned short*)t1010 == 46) {
+        t1010 = t1010 + 2;
     }
-
-    wchar_t* pEndChars;
-    unsigned long nType = wcstoul(pExtension, &pEndChars, 16);
-    if (*pEndChars != 0) {
-        mMutex.Unlock();
-        return -1;
+    int t1011 = *(int*)((char*)this + 116);
+    int t1012 = (int)this + 112;
+    if (t1011 != t1012) {
+        int t1013 = (int)(*(int*)g_013cc50c);
+        do {
+            int t1014 = *(int*)((char*)t1011 + 16);
+            if ((int)((int (__cdecl*)(int, int))(t1013))(t1014, t1010) == 0) {
+                t1027 = *(int*)((char*)t1011 + 32);
+                t1026 = t1006;
+                ((EA::Thread::Mutex*)t1026)->Unlock();
+                t1040 = t1027;
+                return t1040;
+            }
+            t1011 = (int)((int (__cdecl*)(int))&RBTreeIncrement)(t1011);
+        } while (t1011 != t1012);
     }
-    mMutex.Unlock();
-    return static_cast<int>(nType);
+    t1026 = t1006;
+    t1027 = (int)((int (__cdecl*)(...))(*(int*)g_013cc4a8))(t1010, ((int)&v_l4), 16);
+    if (*(unsigned short*)v_l4 == 0) {
+        ((EA::Thread::Mutex*)t1026)->Unlock();
+        t1040 = t1027;
+        return t1040;
+    }
+    ((EA::Thread::Mutex*)t1026)->Unlock();
+    return (-1);
+    t1027 = *(int*)((char*)t1011 + 32);
+    t1026 = t1006;
+    ((EA::Thread::Mutex*)t1026)->Unlock();
+    t1040 = t1027;
+    return t1040;
 }
 }}  // namespace EA::ResourceMan
 
@@ -760,68 +784,113 @@ bool DatabaseDirectoryFiles::RemoveRecord(DDFRecord* pRecord)
 }}
   // namespace EA::ResourceMan
 
+struct R_s008d6770 {
+    static unsigned char g_01436624[];
+};
+struct il2c_vc0_s008d6770 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+#pragma intrinsic(_InterlockedExchange)
+#pragma intrinsic(_InterlockedExchangeAdd)
+struct C_009221b0_s008d6770 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s008d6770 { void FUN_00922270(); };
 // @ 0x008d6770
 namespace EA { namespace ResourceMan {
 void DatabaseDirectoryFiles::CloseOpenRecords()
 {
-    mMutex.Lock(kTimeoutNone);
-
-    RBNode* pEnd = &mRecordDataMap.mAnchor;
-    for (RBNode* pNode = mRecordDataMap.mAnchor.mpRight; pNode != pEnd; pNode = static_cast<RBNode*>(RBTreeIncrement(pNode)))
-    {
-        ListAnchor* pList = &static_cast<KeyRBNode*>(pNode)->mValue.mValue.mRecords;
-        if (pList->mpNext == pList)
-            continue;
-
-        for (ListRefNode* p = static_cast<ListRefNode*>(pList->mpNext);
-             p != pList; p = static_cast<ListRefNode*>(p->mpNext))
-        {
-            DDFRecord* pRecord = p->mpRef;
-            long nOpen = pRecord->mnOpenFlag;
-            if (nOpen != 0)
-            {
-                pRecord->mnOpenFlag = 0;
-                pRecord->mStream.EA::IO::FileStream::Close();
+    int t22 = (int)this + 312;
+    ((EA::Thread::Mutex*)((C_009221b0_s008d6770*)t22))->Lock(*(unsigned int const*)((int)R_s008d6770::g_01436624));
+    int t21 = (int)this + 144;
+    int t1010 = *(int*)((char*)t21 + 4);
+    if (t1010 != t21) {
+        do {
+            int t1013 = t1010 + 56;
+            if (*(int*)t1013 != t1013) {
+                int t1014 = *(volatile int*)t1013;
+                if (t1014 != t1013) {
+                    do {
+                        int t1015 = *(int*)((char*)t1014 + 8);
+                        int t1016 = t1015 + 580;
+                        if (((int)_InterlockedExchangeAdd((long volatile*)(t1016), (long)(0))) != 0) {
+                            _InterlockedExchange((long volatile*)(t1016), (long)(0));
+                            ((EA::IO::FileStream*)(t1015 + 8))->EA::IO::FileStream::Close();
+                        }
+                        t1014 = *(int*)t1014;
+                    } while (t1014 != t1013);
+                }
+                int t1026 = *(int*)t1013;
+                if (t1026 != t1013) {
+                    do {
+                        int t1027 = t1026;
+                        t1026 = *(int*)t1026;
+                        int t1028 = *(int*)((char*)t1027 + 8);
+                        if (t1028 != 0) {
+                            ((il2c_vc0_s008d6770*)t1028)->s2();
+                        }
+                        operator delete[]((void *)t1027);
+                    } while (t1026 != t1013);
+                }
+                *(int*)t1013 = t1013;
+                *(int*)((char*)t1013 + 4) = t1013;
             }
-        }
-
-        ListRefNode* p = static_cast<ListRefNode*>(pList->mpNext);
-        while (p != pList)
-        {
-            ListRefNode* pNext = static_cast<ListRefNode*>(p->mpNext);
-            if (p->mpRef != 0)
-                p->mpRef->Release();
-            operator delete[](p);
-            p = pNext;
-        }
-        pList->mpNext = pList;
-        pList->mpPrev = pList;
+            t1010 = (int)((int (__cdecl*)(int))&RBTreeIncrement)(t1010);
+        } while (t1010 != t21);
     }
-
-    mMutex.Unlock();
+    ((EA::Thread::Mutex*)((C_00922270_s008d6770*)t22))->Unlock();
 }
 }}  // namespace EA::ResourceMan
 
 // @ 0x008d6830
+struct il2c_vc0_s008d6830 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2(int, int, int);
+};
 namespace EA { namespace ResourceMan {
-void ExtTreeDoInsertValueImpl(RBTree* pTree, RBNode* pPosition, const eastl::string16* pKey, bool bLeft)
+RBNodeIter* RBTree::ExtTreeDoInsertValueImpl(RBNodeIter* pOut, RBNode* pPosition, const eastl::string16* pKey, bool bLeft)
 {
-    bool bInsertLeft = false;
-    if (!bLeft && pPosition != &pTree->mAnchor)
-    {
-        const eastl::string16* pPosKey = &static_cast<ExtRBNode*>(pPosition)->mValue.mKey;
-        if (BasicStringCompare(pKey->mpBegin, pKey->mpEnd, pPosKey->mpBegin, pPosKey->mpEnd) >= 0)
-            bInsertLeft = true;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1013;
+    int t1016;
+    int t1018;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1034;
+    char* __restrict rp_self = (char*)this;
+    char* __restrict rp_a4 = (char*)pOut;
+    char* __restrict rp_a8 = (char*)pPosition;
+    t1002 = (int)pPosition;
+    t1006 = (int)this;
+    do {
+        if (!bLeft) {
+            t1007 = (int)(t1006 + (int)4);
+            if (t1002 != t1007) {
+                t1009 = (int)pKey;
+                t1013 = BasicStringCompare((const wchar_t*)*(int*)((char*)(t1009)), (const wchar_t*)*(int*)((char*)(t1009) + 4), (const wchar_t*)*(int*)(rp_a8 + 16), (const wchar_t*)*(int*)(rp_a8 + 20));
+                if (t1013 >= (int)0) {
+                    t1016 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1016 = (int)((int)0);
+    } while (0);
+    t1018 = (int)(*(int*)(rp_self + 24));
+    t1021 = (int)((il2c_vc0_s008d6830*)(t1018))->s2((int)((int)36), (int)((int)0), (int)((int)(*(int*)(rp_self + 28))));
+    t1024 = (int)(t1021);
+    t1025 = (int)(t1024 + (int)16);
+    if (t1025 != (int)0) {
+        ((::PairPos*)(t1025))->PairPos::PairPos(*(const ::PairPos*)pKey);
     }
-
-    RBNode* pNode = AllocTreeNode(pTree, 0x24);
-    if (pNode != 0) {
-        ExtRBNode* pExtNode = static_cast<ExtRBNode*>(pNode);
-        pExtNode->mValue.Construct(*pKey, pExtNode->mValue.mnValue);
-    }
-
-    RBTreeInsert_009216a0(pNode, pPosition, &pTree->mAnchor, bInsertLeft ? 1 : 0);
-    ++pTree->mnCount;
+    RBTreeInsert_009216a0((void*)(t1024), (void*)(t1002), (void*)(t1006 + (int)4), t1016);
+    t1034 = (int)pOut;
+    *(int*)(rp_self + 20) += (int)1;
+    *(int*)(rp_a4) = (int)(t1024);
+    return (RBNodeIter*)(t1034);
 }
 }}  // namespace EA::ResourceMan
 
@@ -1027,43 +1096,45 @@ RBTree::InsertResult RBTree::DoInsertValue(const eastl::string16* pKey, TrueType
 }
 }}  // namespace EA::ResourceMan
 
+struct il2c_vc0_s008d6b20 {
+    virtual void s0();
+    virtual int s1(int);
+};
+extern "C" unsigned char g_01436624[];
+struct C_009221b0_s008d6b20 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s008d6b20 { void FUN_00922270(); };
 // @ 0x008d6b20
 namespace EA { namespace ResourceMan {
 int DatabaseDirectoryFiles::GetKeyList(void* pKeyVector, KeyFilter* pFilter)
 {
-    mMutex.Lock(kTimeoutNone);
-
-    int nCount = 0;
-    RBNode* pEnd = &mRecordDataMap.mAnchor;
-    for (RBNode* pNode = mRecordDataMap.mAnchor.mpRight; pNode != pEnd; pNode = static_cast<RBNode*>(RBTreeIncrement(pNode)))
-    {
-        const Key* pKey = &static_cast<KeyRBNode*>(pNode)->mValue.mKey;
-
-        bool bAccept = true;
-        if (pFilter != 0)
-            bAccept = pFilter->IsKeyIncluded(*pKey);
-
-        if (bAccept)
-        {
-            if (pKeyVector != 0)
-            {
-                KeyVec* pVec = static_cast<KeyVec*>(pKeyVector);
-                if (pVec->mpEnd < pVec->mpCap)
-                {
-                    Key* pSlot = pVec->mpEnd;
-                    pVec->mpEnd = pSlot + 1;
-                    if (pSlot != 0)
-                        new (pSlot) Key(*pKey);
+    int t1018, t1019;
+    ((EA::Thread::Mutex*)((C_009221b0_s008d6b20*)((int)((int)this + 312))))->Lock(*(unsigned int const*)g_01436624);
+    int t1010 = *(int*)((char*)(((int)((int)this + 144))) + 4);
+    int t1039 = 0;
+    if (t1010 != ((int)((int)this + 144))) {
+        do {
+            int t1015 = t1010 + 16;
+            if ((int)pFilter == 0 || (t1018 = (int)pFilter, t1019 = (int)((il2c_vc0_s008d6b20*)t1018)->s1(t1015), (unsigned char)t1019 != (unsigned char)0)) {
+                if ((int)pKeyVector != 0) {
+                    int t1022 = *(int*)((char*)pKeyVector + 4);
+                    if ((unsigned int)t1022 < (unsigned int)*(int*)((char*)pKeyVector + 8)) {
+                        *(int*)((char*)pKeyVector + 4) = (int)(((int)(t1022 + 12)));
+                        if (t1022 != 0) {
+                            *(int*)t1022 = *(int*)t1015;
+                            *(int*)((char*)t1022 + 4) = *(int*)((char*)t1015 + 4);
+                            *(int*)((char*)t1022 + 8) = *(int*)((char*)t1015 + 8);
+                        }
+                    } else {
+                        ((KeyVector*)pKeyVector)->DoInsertValue((EA::ResourceMan::Key *)t1022, *(EA::ResourceMan::Key const*)t1015);
+                    }
                 }
-                else
-                    pVec->DoInsertValue(pVec->mpEnd, *pKey);
+                t1039 = t1039 + 1;
             }
-            ++nCount;
-        }
+            t1010 = (int)((int (__cdecl*)(int))&RBTreeIncrement)(t1010);
+        } while (t1010 != ((int)((int)this + 144)));
     }
-
-    mMutex.Unlock();
-    return nCount;
+    ((EA::Thread::Mutex*)((C_00922270_s008d6b20*)((int)((int)this + 312))))->Unlock();
+    return t1039;
 }
 }}  // namespace EA::ResourceMan
 
@@ -1180,7 +1251,7 @@ RBNodeIter RBTree::Erase(RBNodeIter it)
 {
     RBNode* pNode = it.mpNode;
     --mnCount;
-    it.mpNode = static_cast<RBNode*>(RBTreeIncrement(pNode));
+    it.mpNode = reinterpret_cast<RBNode*>(RBTreeIncrement(reinterpret_cast< ::RBNode*>(pNode)));
     RBTreeErase(pNode, &mAnchor);
     KeyRBNode* pKeyNode = static_cast<KeyRBNode*>(pNode);
     ((List*)&pKeyNode->mValue.mValue.mRecords)->clear_0060c4a0();
@@ -1191,29 +1262,66 @@ RBNodeIter RBTree::Erase(RBNodeIter it)
 }}  // namespace EA::ResourceMan
 
 // @ 0x008d6d90
-namespace EA { namespace ResourceMan {
-void KeyTreeDoNukeSubtree(RBTree* pTree, RBNode* pNode)
-{
-    while (pNode != 0)
-    {
-        KeyTreeDoNukeSubtree(pTree, pNode->mpLeft);
-        RBNode* pRight = pNode->mpRight;
-
-        DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
-        ListAnchor* pList = &pValue->mRecords;
-        ListRefNode* p = static_cast<ListRefNode*>(pList->mpNext);
-        while (p != pList)
-        {
-            ListRefNode* pNext = static_cast<ListRefNode*>(p->mpNext);
-            if (p->mpRef != 0)
-                p->mpRef->Release();
-            operator delete[](p);
-            p = pNext;
+struct il2c_vc0_s008d6d90 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc1_s008d6d90 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int);
+};
+struct il2c_m1_008d6d90 {
+    __forceinline void f() {
+        int t1016;
+        t1016 = (int)(*(int*)((char*)this));
+        if (t1016 != (int)0) {
+            ((il2c_vc0_s008d6d90*)(t1016))->s2();
         }
-
-        FreeString16(&pValue->mName);
-        FreeTreeNode(pTree, pNode, 0x48);
-        pNode = pRight;
+    }
+};
+namespace EA { namespace ResourceMan {
+void RBTree::KeyTreeDoNukeSubtree(RBNode* pNode)
+{
+    int t17;
+    int t1008;
+    int t1012;
+    int t16;
+    int t1014;
+    int t1015;
+    int t1025;
+    int t1027;
+    int t1028;
+    int a4 = (int)pNode;
+    t17 = (int)this;
+    if (a4 != (int)0) {
+        do {
+            t1008 = (int)(t17);
+            ((RBTree*)(t1008))->KeyTreeDoNukeSubtree((RBNode*)(*(int*)((char*)(a4))));
+            t1012 = (int)(*(int*)((char*)(a4) + 56));
+            t16 = (int)(*(int*)((char*)(a4) + 4));
+            t1014 = (int)(a4 + (int)56);
+            if (t1012 != t1014) {
+                do {
+                    t1015 = (int)(t1012);
+                    t1012 = (int)(*(int*)((char*)(t1012)));
+                    ((il2c_m1_008d6d90*)((int)(t1015 + (int)8)))->f();
+                    operator delete[]((void*)t1015);
+                } while (t1012 != t1014);
+            }
+            t1025 = (int)(*(int*)((char*)(a4) + 32));
+            t1027 = (int)(((int)(*(int*)((char*)(a4) + 40))) - t1025);
+            t1028 = (int)(t1027 & (int)(-2));
+            if (t1028 > (int)2) {
+                if (t1025 != (int)0) {
+                    operator delete[]((void*)t1025);
+                }
+            }
+            ((il2c_vc1_s008d6d90*)(*(int*)((char*)(t17) + 24)))->s3((int)(a4), (int)((int)72));
+            a4 = (int)(t16);
+        } while (a4 != (int)0);
     }
 }
 }}  // namespace EA::ResourceMan
@@ -1430,56 +1538,60 @@ namespace EA { namespace ResourceMan {
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::Close()
 {
-    CloseOpenRecords();
-
-    RBTreeNukeSubtree(&mRecordDataMap, mRecordDataMap.mAnchor.mpParent);
-    mRecordDataMap.mAnchor.mpLeft   = &mRecordDataMap.mAnchor;
-    mRecordDataMap.mAnchor.mpRight  = &mRecordDataMap.mAnchor;
-    mRecordDataMap.mAnchor.mpParent = 0;
-    mRecordDataMap.mAnchor.mnColor  = 0;
-    mRecordDataMap.mnCount          = 0;
-
-    RBTreeNukeSubtree(&mExtensionToTypeMap, mExtensionToTypeMap.mAnchor.mpParent);
-    mExtensionToTypeMap.mAnchor.mpLeft   = &mExtensionToTypeMap.mAnchor;
-    mExtensionToTypeMap.mAnchor.mpRight  = &mExtensionToTypeMap.mAnchor;
-    mExtensionToTypeMap.mAnchor.mpParent = 0;
-    mExtensionToTypeMap.mAnchor.mnColor  = 0;
-    mExtensionToTypeMap.mnCount          = 0;
-    mnAccessFlags = 0;
-
+    ((EA::ResourceMan::DatabaseDirectoryFiles*)this)->CloseOpenRecords();
+    int t1009 = (int)this + 140;
+    ((RBTree*)t1009)->KeyTreeDoNukeSubtree((RBNode*)(*(int*)((char*)this + 152)));
+    *(int*)((char*)t1009 + 8) = (int)(((int)(t1009 + 4)));
+    *(int*)((char*)t1009 + 12) = 0;
+    *(unsigned char*)((char*)t1009 + 16) = (unsigned char)(0);
+    *(int*)((char*)t1009 + 20) = 0;
+    *(int*)((char*)(((int)(t1009 + 4)))) = (int)(((int)(t1009 + 4)));
+    int t1016 = (int)this + 108;
+    *(int*)((char*)this + 24) = 0;
+    ((C_008d6be0*)t1016)->FUN_008d6be0((unsigned int)(((int)(*(int*)((char*)t1016 + 12)))));
+    *(int*)((char*)t1016 + 8) = (int)(((int)(t1016 + 4)));
+    *(int*)((char*)t1016 + 12) = 0;
+    *(unsigned char*)((char*)t1016 + 16) = (unsigned char)(0);
+    *(int*)((char*)t1016 + 20) = 0;
+    *(int*)((char*)(((int)(t1016 + 4)))) = (int)(((int)(t1016 + 4)));
     return true;
 }
 }}  // namespace EA::ResourceMan
 
+struct il2c_bi_i_s008d7350 { int m0; __forceinline il2c_bi_i_s008d7350(int p0) { m0 = p0; } il2c_bi_i_s008d7350(const il2c_bi_i_s008d7350&); };
+extern "C" unsigned char g_01436624[];
+struct C_008d7200_s008d7350 { void FUN_008d7200(unsigned int, il2c_bi_i_s008d7350); };
+struct C_009221b0_s008d7350 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s008d7350 { void FUN_00922270(); };
 // @ 0x008d7350
 namespace EA { namespace ResourceMan {
 bool DatabaseDirectoryFiles::DeleteRecord(const Key& key)
 {
-    bool bRemoved = false;
-    mMutex.Lock(kTimeoutNone);
-
-    if (mbInitialized && (mnAccessFlags & 2))
-    {
-        RBNode* pNode = 0;
-        ((::RbTree_00a21dc0*)&mRecordDataMap)->Find((void**)(&pNode), (void*)(&key));
-        if (pNode != &mRecordDataMap.mAnchor)
-        {
-            DDFRecordListData* pValue = &static_cast<KeyRBNode*>(pNode)->mValue.mValue;
-            if (pValue->mRecords.mpNext == &pValue->mRecords)
-            {
-                wchar_t path[260];
-                EA::IO::ConcatenatePathComponents(path, msDirectory.mpBegin, pValue->mName.mpBegin);
-                if (EA::IO::File::Remove(path))
-                {
-                    mRecordDataMap.EraseIterator(RBNodeIter(pNode));
-                    bRemoved = true;
+    int v_l528[2];
+    int v_l520[130];
+    int t1006 = (int)this + 312;
+    (v_l528[1]) = t1006;
+    ((EA::Thread::Mutex*)((C_009221b0_s008d7350*)t1006))->Lock(*(unsigned int const*)g_01436624);
+    bool t1010 = false;
+    if (mbInitialized != t1010) {
+        if ((unsigned char)((unsigned char)mnAccessFlags & 2) != 0) {
+            int t1013 = (int)this + 140;
+            ((RbTree_00a21dc0*)t1013)->Find((void **)((int)&v_l528), (void *)((int)&key));
+            int t1018 = *(volatile int*)&v_l528[0];
+            if (t1018 != ((int)this + 144)) {
+                int t1020 = t1018 + 56;
+                if (*(int*)t1020 == t1020) {
+                    EA::IO::ConcatenatePathComponents((wchar_t*)&v_l520, *(const wchar_t**)((char*)this + 28), *(const wchar_t**)((char*)t1018 + 32));
+                    if ((unsigned char)(int)EA::IO::File::Remove((wchar_t const *)((unsigned int)&v_l520)) != 0) {
+                        ((C_008d7200_s008d7350*)t1013)->FUN_008d7200((unsigned int)&v_l528, (il2c_bi_i_s008d7350(t1018)));
+                        t1010 = true;
+                    }
                 }
             }
         }
     }
-
-    mMutex.Unlock();
-    return bRemoved;
+    ((EA::Thread::Mutex*)((C_00922270_s008d7350*)(v_l528[1])))->Unlock();
+    return t1010;
 }
 }}  // namespace EA::ResourceMan
 
