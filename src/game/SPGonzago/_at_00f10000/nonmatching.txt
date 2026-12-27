@@ -17,7 +17,6 @@
 00f1ae10 453 FAIL: 1-ulp float difference in memory pool (reduction order in Add distance/pos math), reg-alloc/scheduling flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b260 108 WEAK: complete impl, equivalence unproven (41.2% insn coverage); switch-on-type codegen differs flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1b370 142 UNSUPPORTED: 3 unresolved imports (?V04@Msg@@QAEXXZ, ?Post@MsgServer@@QAEXHPAXH@Z, ?V08@Msg@@QAEXXZ) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
-00f1ba50 335 WEAK: complete impl, equivalence unproven (6.7% insn coverage, 238 valid) flags: /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast
 00f1c690  1891  complete cScenarioPlayMode::HandleMessage, all 19 messages (115/115 calls in original order, size 1.009x); register allocation/scheduling differs (GetScenarioAct arg loads, enregistered hashtable iterator, dialog-result spill) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00f1e020 843 complete; ReadConfig (20 property reads + 4 string-array loads + resize/assign); codegen diverges (property-helper call shape and stack slot reuse); equiv WEAK (400/400 valid, no mismatch, original coverage 3.3% - game singletons null under the harness) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 00f1ecf0 529 complete; Update (clear/reorder goal vector, reset timers, rebuild goals from act entries, item-id matching, type scan); codegen diverges (large-function register allocation); equiv FAIL (heap-pool pointer differs in the store/clear prologue on synthetic inputs) flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

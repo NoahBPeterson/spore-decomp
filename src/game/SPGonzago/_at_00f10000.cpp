@@ -9021,50 +9021,48 @@ void PB_s00f1_ae10::GetNameB(EditorObject* out)
     if (o) AssignStr(*out, ((ObjName*)(o + 0x3c))->Text());
 }
 
+// The instance ids of a goal's info text by goal type, one table per kind of mission.
+extern "C" const uint g_148c1d4[];
+extern "C" const uint g_148c204[];
+extern "C" const uint g_148c234[];
+
 // @ 0x00f1ba50
 void PB_s00f1_ae10::GetInfo(int idx, EditorObject* out)
 {
-    char* w = (char*)GlobalUIAs<GBlock>()->f7c;
-    if (!w) return;
-    *(int*)(w + 0xc) = idx;
-    PBEl* e = (PBEl*)((char*)begin + idx * 0x1ac);
-    int type = e->type;
-    CString s;
-    void* mission = GlobalUIAs<GBlock>()->f74->Lookup(e->id);
-    bool defaultPath = true;
-    if (e->id != -2 && mission) {
-        switch ((uint)ResourceKeyToIcon((int*)mission)) {
-        case 0xb10e526f:
-        case 0xd37c1045:
-        case 0x5b3d1d0d:
-            s.Load(0x21851ebe, ((const uint*)0x148c204)[type], 0);
-            defaultPath = false;
-            break;
-        case 0xcf56099a:
-        case 0x6031c03a:
-            s.Load(0x21851ebe, ((const uint*)0x148c234)[type], 0);
-            defaultPath = false;
-            break;
-        }
-    }
-    bool skipTail = false;
-    if (defaultPath) {
-        s.Load(0x21851ebe, ((const uint*)0x148c1d4)[type], 0);
-        if (type == 2) {
-            if (mission) {
-                int t;
-                if (GlobalUIAs<GBlock>()->fcc == 2) t = f_b8;
-                else t = FUN_00efc520();
-                t = t * 0x4e0 + *(int*)((char*)mission + 0x70);
-                if (t && *(char*)(t + 2))
-                    s.Load(0x21851ebe, 0x7b55060, 0);
+    char* const w = (char*)GlobalUIAs<GBlock>()->f7c;
+    if (w) {
+        *(int*)(w + 0xc) = idx;
+        const int type = begin[idx].type;
+        const int id = begin[idx].id;
+        CString text;
+        void* const mission = GlobalUIAs<GBlock>()->f74->Lookup(id);
+        int kind = (int)0xe34e8a60;
+        if (id != -2 && mission)
+            kind = (int)ResourceKeyToIcon((int*)mission);
+        switch (kind) {
+        case (int)0xe34e8a60:
+            text.Load(0x21851ebe, g_148c1d4[type], 0);
+            if (type == 2 && mission) {
+                const int act = GlobalUIAs<GBlock>()->fcc == 2 ? f_b8 : FUN_00efc520();
+                const char* const entry = *(char**)((char*)mission + 0x70) + act * 0x4e0;
+                if (entry && entry[2])
+                    text.Load(0x21851ebe, 0x7b55060, 0);
             }
-            skipTail = true;
+            break;
+        case (int)0xb10e526f:
+        case (int)0xd37c1045:
+        case (int)0x5b3d1d0d:
+            text.Load(0x21851ebe, g_148c204[type], 0);
+            break;
+        case (int)0xcf56099a:
+        case (int)0x6031c03a:
+            text.Load(0x21851ebe, g_148c234[type], 0);
+            break;
         }
+        if (type == 9 && !begin[idx].disabled && !((::cScenarioPlayProgressBar_s00f1_9660*)this)->EachChild((unsigned int)begin[idx].id, 0))
+            text.Load(0x21851ebe, 0x79e8291, 0);
+        AssignStr(*out, text.GetText());
     }
-    if (!skipTail && type == 9 && !e->disabled && !EachChild(e->id, 0))
-        s.Load(0x21851ebe, 0x79e8291, 0);
-    AssignStr(*out, s.GetText());
 }
 
 // @ 0x00f1bc00
