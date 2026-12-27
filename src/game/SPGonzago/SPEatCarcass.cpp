@@ -667,39 +667,81 @@ bool SP::WAIT_FOR_CARCASS_BABY_Tick(SP::cSPCreatureBase_s00d7_0080* agent, int, 
     return true;
 }
 
+struct il2c_vc0_s00d70ed0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00d70ed0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
+struct il2c_vc2_s00d70ed0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32();
+    virtual void s33(int, int, int);
+};
+extern "C" unsigned char g_01584100[];
+extern "C" unsigned char g_01584104[];
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);  // 0x00b5f950
 // @ 0x00d70ed0
 bool FUN_00d70ed0(SP::cSPCreatureBase_s00d7_0080* self, int, int, int, int, SP::EatState* st, SP::TargetHolder* holder)
 {
-    if (st)
-        st->m04.mp = 0;
-    SP::AutoRefCount* ref = &st->m04;
-    st->m00 = 0;
-    if (ref->mp) {
-        SP::RefObj* old = ref->mp;
-        ref->mp = 0;
-        old->Release();
+    int t1014, t1020;
+    double t10;
+    int t1025;
+    bool t1052;
+    if ((int)st != 0) {
+        *(int*)((char*)st + 4) = 0;
     }
-    st->m08 = 0;
-    st->m09 = 1;
-    st->m0c = 0;
-    st->m10 = self->mpB20->m590 > SP::kZero ? (int)SP::gU_1584100 : (int)SP::gU_1584104;
-    st->m14 = -1;
-
-    SP::cSPCreatureBase_s00d7_0080* t = self->GetTargetAsCreature();
-    if (!(t && t->mB5e && t->m135 && !(((cSPCreatureBase_s00c0_bb10*)t)->SomeValue() <= 0.0f))) {
-        if (!holder)
-            return false;
-        SP::TargetOwner* o = holder->m4;
-        if (!o)
-            return false;
-        t = o->GetTargetNPC(0xce9f6639);
+    int t1004 = (int)st + 4;
+    *(int*)(char*)st = 0;
+    int t1005 = *(int*)t1004;
+    if (t1005 != 0) {
+        *(int*)t1004 = 0;
+        ((il2c_vc0_s00d70ed0*)t1005)->s1();
     }
-    if (t && t->mB5e && t->m135 && ((cSPCreatureBase_s00c0_bb10*)t)->SomeValue() > 0.0f) {
-        self->AssignInteractor(&t->mCombatant, 0, 0);
-        st->m04 = (SP::RefObj*)t;
-        return true;
+    *(unsigned char*)((char*)st + 8) = 0;
+    *(unsigned char*)((char*)st + 9) = 1;
+    *(int*)((char*)st + 12) = 0;
+    if (!(!(*(float*)((char*)*(int*)((char*)self + 2848) + 1424) > 0.0f))) {
+        t1014 = (int)(*(int*)g_01584100);
+    } else {
+        t1014 = (int)(*(int*)g_01584104);
     }
-    return false;
+    *(int*)((char*)st + 16) = t1014;
+    *(int*)((char*)st + 20) = (int)((-1));
+    int t1019 = ((int)((Simulator_cCreatureBase*)self)->GetTargetAsCreature());
+    if (t1019 == 0 || !(*(unsigned char*)((char*)t1019 + 2910) != 0 && (*(unsigned char*)((char*)t1019 + 309) != 0 && (t1020 = t1019, t10 = (double)(((cSPCreatureBase_s00c0_bb10*)t1020)->*reinterpret_cast<double (cSPCreatureBase_s00c0_bb10::*)()>(&cSPCreatureBase_s00c0_bb10::SomeValue))(), !((double)0 >= t10))))) {
+        if ((int)holder == 0 || (t1025 = (int)(*(int*)((char*)holder + 4)), t1025 == 0)) {
+            t1052 = false;
+            return t1052;
+        }
+        t1019 = ((int)((il2c_vc1_s00d70ed0*)t1025)->s23((int)((-828414407))));
+    }
+    if (t1019 != 0) {
+        if (*(unsigned char*)((char*)t1019 + 2910) != 0) {
+            if (*(unsigned char*)((char*)t1019 + 309) != 0) {
+                if (((double)(((cSPCreatureBase_s00c0_bb10*)t1019)->*reinterpret_cast<double (cSPCreatureBase_s00c0_bb10::*)()>(&cSPCreatureBase_s00c0_bb10::SomeValue))()) > (double)0) {
+                    int t1036 = t1019 + 1448;
+                    int& ar1 = t1036;
+                    ((il2c_vc2_s00d70ed0*)self)->s33((int)ar1, 0, 0);
+                    ((EA::AutoRefCount<EA::UTFWinControls::IWinText>*)t1004)->operator=((EA::UTFWinControls::IWinText*)t1019);
+                    return true;
+                }
+            }
+        }
+    }
+    t1052 = false;
+    return t1052;
 }
 
 // @ 0x00d70fe0

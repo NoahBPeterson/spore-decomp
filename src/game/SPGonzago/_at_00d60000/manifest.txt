@@ -17,3 +17,4 @@
 ../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d6ca30@@YAMXZ  00d6ca30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6dc40  00d6dc40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00d60000.cpp  _FUN_00d6f7d0  00d6f7d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00d60000.cpp  ?FUN_00d6f590@SP@@YA_NHHHHHHH@Z  00d6f590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

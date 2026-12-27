@@ -948,144 +948,161 @@ int rw::movie::MoviePlayer::ConfigureVideo(const char* path, unsigned int a, uns
 }
 
 // @ 0x00fcab70
+union Read_s00fcab70 { void (::AsyncOp_s011e8640::*real)(IoStream*, void*, unsigned __int64, unsigned __int64, void (*)(::AsyncOp_s011e8640*), void*, int); void (::AsyncOp_s011e8640::*raw)(int, int, int, int, int, int, int, int, int); };
+struct S1_00fcab70;
+struct Op_s00fcab70 { int m[18]; };
 void rw::movie::MoviePlayer::OpenFiles(unsigned int videoBufferSize, int flags)
 {
-    if (mState != 0)
+    int arg1 = (int)videoBufferSize;
+    int arg2 = flags;
+
+    if (*(int*)((char*)this + 336) != 0) {
         return;
-
-    if (mAudioFilePath != 0) {
-        mAudioStreamBuffer = mAllocator->Alloc(0x20000, "Audio Stream Buffer", 1, 0x10, 0);
-        mAudioStream = (void*)Stream_Create(2, (unsigned int)mAudioStreamBuffer, 0x20000, 0, 0, 0);
-        ((rw::core::filesys::Stream*)mAudioStream)->SetOffset(0);
-        int off = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off, mStreamerAudioFilterFunc, 0);
-        mAudioNullStream = ((rw::core::filesys::Stream*)mAudioStream)->CreateReadRequest();
-        int off2 = ((rw::core::filesys::Stream*)mAudioNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mAudioStream)->SetFilter(off2, (void*)&SP::AlwaysTrue, 0);
-
-        rw::movie::StreamContext* sc = &mAudioStreamingContext;
-        sc->mStreamEnd = 0;
-        sc->mFileLength = mAudioFilePathSize;
-        sc->mBytesSoFar = 0;
-
-        if (!mPreloadAudioFile) {
-            mAudioStreamRequestId = ((rw::core::filesys::Stream*)mAudioStream)->QueueFile(mAudioFilePath, 0, 0,
-                                                                      mStreamerParseFunc, sc);
-        }
-        else {
-            rw::core::filesys::AsyncOp_s011e8640 op;
-            op.Open(mAudioFilePath, 0, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            IoStream* f = (IoStream*)op.GetResultHandle();
-            mAudioPreloadBuffer = mAllocator->Alloc(mAudioFilePathSize, "Audio Preload Buffer", 1, 4, 0);
-            op.Read(f, mAudioPreloadBuffer, 0, mAudioFilePathSize, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            op.Close(f, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            mAudioStreamRequestId = ((rw::core::filesys::Stream*)mAudioStream)->QueueMem(mAudioPreloadBuffer,
-                                                                      mAudioFilePathSize,
-                                                                      mStreamerParseFunc, sc);
-            op.Reset();
+    }
+    Op_s00fcab70 n1;
+    if (*(int*)((char*)this + 120) != 0) {
+        int r1 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(131072, "Audio Stream Buffer", 1, 16, 0);
+        *(int*)((char*)this + 300) = r1;
+        int r2 = (int)Stream_Create(2, r1, 131072, 0, 0, 0);
+        rw::core::filesys::Stream* obj1 = (rw::core::filesys::Stream*)r2;
+        *(int*)((char*)this + 304) = r2;
+        obj1->SetOffset(0);
+        int r3 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->SetFilter(r3, (void*)(*(int*)((char*)this + 12)), (void*)(0));
+        S1_00fcab70* obj2 = (S1_00fcab70*)((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->CreateReadRequest();
+        S1_00fcab70* obj3 = obj2;
+        *(int*)((char*)this + 308) = (int)obj2;
+        int r4 = ((rw::core::filesys::Stream*)obj3)->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->SetFilter(r4, (void*)((int)&SP::AlwaysTrue), (void*)(0));
+        int n2 = *(int*)((char*)this + 124);
+        *(int*)((char*)this + 40) = 0;
+        *(int*)((char*)this + 44) = n2;
+        *(int*)((char*)this + 48) = 0;
+        if (*(unsigned char*)((char*)this + 137) != 0) {
+            ((::AsyncOp_s011e8640*)&n1)->AsyncOp_s011e8640::AsyncOp_s011e8640();
+            ((::AsyncOp_s011e8640*)&n1)->Open((const char*)*(int*)((char*)this + 120), 0, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            int r5 = (int)((::AsyncOp_s011e8640*)&n1)->GetResultHandle();
+            int r6 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(*(int*)((char*)this + 124), "Audio Preload Buffer", 1, 4, 0);
+            int n3 = *(int*)((char*)this + 124);
+            ::AsyncOp_s011e8640* obj4 = (::AsyncOp_s011e8640*)&n1;
+            *(int*)((char*)this + 328) = r6;
+            { Read_s00fcab70 u; u.real = &::AsyncOp_s011e8640::Read; (obj4->*u.raw)(r5, r6, 0, 0, n3, 0, 0, 0, 0); }
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            ((::AsyncOp_s011e8640*)&n1)->Close((IoStream*)r5, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            int r7 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->QueueMem((void*)*(int*)((char*)this + 328), *(int*)((char*)this + 124), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 40));
+            ::AsyncOp_s011e8640* obj5 = (::AsyncOp_s011e8640*)&n1;
+            *(int*)((char*)this + 296) = r7;
+            obj5->Reset();
+        } else {
+            *(int*)((char*)this + 296) = ((rw::core::filesys::Stream*)*(int*)((char*)this + 304))->QueueFile((const char*)*(int*)((char*)this + 120), 0, 0, (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 40));
         }
     }
-
-    if (mVideoFilePath != 0) {
-        mMovieStreamBuffer = mAllocator->Alloc(videoBufferSize, "Video Stream Buffer", 1, 0x10, 0);
-        mVideoStream = (void*)Stream_Create(2, (unsigned int)mMovieStreamBuffer, videoBufferSize, 0, 0, 0);
-        ((rw::core::filesys::Stream*)mVideoStream)->SetOffset(flags);
-        int off = ((rw::core::filesys::Stream*)mVideoStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(off, mStreamerVideoFilterFunc, 0);
-
-        if (mAudioStreamRequestId == 0 && mStreamerAudioFilterFunc != 0) {
-            mAudioStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
-            int o = ((rw::core::filesys::Stream*)mAudioStream)->GetOffset();
-            ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o, mStreamerAudioFilterFunc, 0);
-        }
-        if (mDataCallbackFunc != 0 && mStreamerDataFilterFunc != 0) {
-            mDataStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
-            int o = ((rw::core::filesys::Stream*)mDataStream)->GetOffset();
-            ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o, mStreamerDataFilterFunc, 0);
-        }
-        mNullStream = ((rw::core::filesys::Stream*)mVideoStream)->CreateReadRequest();
-        int o2 = ((rw::core::filesys::Stream*)mNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mVideoStream)->SetFilter(o2, (void*)&SP::AlwaysTrue, 0);
-
-        rw::movie::StreamContext* vc = &mVideoStreamingContext;
-        vc->mStreamEnd = 0;
-        vc->mFileLength = mVideoDataSize;
-        vc->mBytesSoFar = 0;
-
-        if (!mPreloadVideoFile) {
-            if (mAudioStreamRequestId == 0) {
-                mAudioStreamRequestId = ((rw::core::filesys::Stream*)mVideoStream)->QueueFile(mVideoFilePath,
-                                                                          mVideoFilePathSize,
-                                                                          mVideoFilePathOffset, mStreamerParseFunc, vc);
-            }
-            else {
-                ((rw::core::filesys::Stream*)mVideoStream)->QueueFile(mVideoFilePath, mVideoFilePathSize, mVideoFilePathOffset,
-                                                   mStreamerParseFunc, vc);
+    if (*(int*)((char*)this + 100) != 0) {
+        int r9 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(arg1, "Video Stream Buffer", 1, 16, 0);
+        *(int*)((char*)this + 280) = r9;
+        int r10 = (int)Stream_Create(2, r9, arg1, 0, 0, 0);
+        rw::core::filesys::Stream* obj6 = (rw::core::filesys::Stream*)r10;
+        *(int*)((char*)this + 284) = r10;
+        obj6->SetOffset(arg2);
+        int r11 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->SetFilter(r11, (void*)(*(int*)((char*)this + 8)), (void*)(0));
+        if (*(int*)((char*)this + 296) == 0) {
+            if (*(int*)((char*)this + 12) != 0) {
+                S1_00fcab70* obj7 = (S1_00fcab70*)((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->CreateReadRequest();
+                S1_00fcab70* obj8 = obj7;
+                *(int*)((char*)this + 304) = (int)obj7;
+                int r12 = ((rw::core::filesys::Stream*)obj8)->GetOffset();
+                ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->SetFilter(r12, (void*)(*(int*)((char*)this + 12)), (void*)(0));
             }
         }
-        else {
-            rw::core::filesys::AsyncOp_s011e8640 op;
-            op.Open(mVideoFilePath, 0, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            IoStream* f = (IoStream*)op.GetResultHandle();
-            mVideoPreloadBuffer = mAllocator->Alloc(mVideoDataSize, "Video Preload Buffer", 1, 4, 0);
-            op.Read(f, mVideoPreloadBuffer, 0, *(unsigned __int64*)&mVideoDataSize, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            op.Close(f, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            if (mAudioStreamRequestId == 0) {
-                mAudioStreamRequestId = ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer,
-                                                                          mVideoDataSize,
-                                                                          mStreamerParseFunc, vc);
-                op.Reset();
+        if (*(int*)((char*)this + 92) != 0) {
+            if (*(int*)((char*)this + 16) != 0) {
+                S1_00fcab70* obj9 = (S1_00fcab70*)((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->CreateReadRequest();
+                S1_00fcab70* obj10 = obj9;
+                *(int*)((char*)this + 288) = (int)obj9;
+                int r13 = ((rw::core::filesys::Stream*)obj10)->GetOffset();
+                ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->SetFilter(r13, (void*)(*(int*)((char*)this + 16)), (void*)(0));
             }
-            else {
-                ((rw::core::filesys::Stream*)mVideoStream)->QueueMem(mVideoPreloadBuffer, mVideoDataSize,
-                                                  mStreamerParseFunc, vc);
-                op.Reset();
+        }
+        S1_00fcab70* obj11 = (S1_00fcab70*)((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->CreateReadRequest();
+        S1_00fcab70* obj12 = obj11;
+        *(int*)((char*)this + 292) = (int)obj11;
+        int r14 = ((rw::core::filesys::Stream*)obj12)->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->SetFilter(r14, (void*)((int)&SP::AlwaysTrue), (void*)(0));
+        int n4 = *(int*)((char*)this + 112);
+        *(int*)((char*)this + 28) = 0;
+        *(int*)((char*)this + 32) = n4;
+        *(int*)((char*)this + 36) = 0;
+        if (*(unsigned char*)((char*)this + 136) != 0) {
+            ((::AsyncOp_s011e8640*)&n1)->AsyncOp_s011e8640::AsyncOp_s011e8640();
+            ((::AsyncOp_s011e8640*)&n1)->Open((const char*)*(int*)((char*)this + 100), 0, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            int r15 = (int)((::AsyncOp_s011e8640*)&n1)->GetResultHandle();
+            int r16 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(*(int*)((char*)this + 112), "Video Preload Buffer", 1, 4, 0);
+            int n5 = *(int*)((char*)this + 116);
+            int n6 = *(int*)((char*)this + 112);
+            ::AsyncOp_s011e8640* obj13 = (::AsyncOp_s011e8640*)&n1;
+            *(int*)((char*)this + 332) = r16;
+            { Read_s00fcab70 u; u.real = &::AsyncOp_s011e8640::Read; (obj13->*u.raw)(r15, r16, 0, 0, n6, n5, 0, 0, 0); }
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            ((::AsyncOp_s011e8640*)&n1)->Close((IoStream*)r15, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            if (*(int*)((char*)this + 296) != 0) {
+                ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->QueueMem((void*)*(int*)((char*)this + 332), *(int*)((char*)this + 112), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 28));
+                ((::AsyncOp_s011e8640*)&n1)->Reset();
+            } else {
+                int r18 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->QueueMem((void*)*(int*)((char*)this + 332), *(int*)((char*)this + 112), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 28));
+                ::AsyncOp_s011e8640* obj14 = (::AsyncOp_s011e8640*)&n1;
+                *(int*)((char*)this + 296) = r18;
+                obj14->Reset();
             }
+        } else if (*(int*)((char*)this + 296) != 0) {
+            int r20 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->QueueFile((const char*)*(int*)((char*)this + 100), *(int*)((char*)this + 104), *(int*)((char*)this + 108), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 28));
+        } else {
+            *(int*)((char*)this + 296) = ((rw::core::filesys::Stream*)*(int*)((char*)this + 284))->QueueFile((const char*)*(int*)((char*)this + 100), *(int*)((char*)this + 104), *(int*)((char*)this + 108), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 28));
         }
     }
-
-    if (mSubtitleFilePath != 0) {
-        mSubtitleStreamBuffer = mAllocator->Alloc(0x4000, "Subtitle Stream Buffer", 1, 0x10, 0);
-        mSubtitleStream = (void*)Stream_Create(2, (unsigned int)mSubtitleStreamBuffer, 0x4000, 0, 0, 0);
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetOffset(0);
-        int off = ((rw::core::filesys::Stream*)mSubtitleStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(off, mStreamerSubtitleFilterFunc,
-                                              mStreamerSubtitleFilterContext);
-        mSubtitleNullStream = ((rw::core::filesys::Stream*)mSubtitleStream)->CreateReadRequest();
-        int o = ((rw::core::filesys::Stream*)mSubtitleNullStream)->GetOffset();
-        ((rw::core::filesys::Stream*)mSubtitleStream)->SetFilter(o, (void*)&SP::AlwaysTrue, 0);
-
-        rw::movie::StreamContext* sc = &mSubtitleStreamingContext;
-        sc->mStreamEnd = 0;
-        sc->mFileLength = mSubtitleFilePathSize;
-        sc->mBytesSoFar = 0;
-
-        if (mPreloadSubtitleFile) {
-            rw::core::filesys::AsyncOp_s011e8640 op;
-            op.Open(mSubtitleFilePath, 0, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            IoStream* f = (IoStream*)op.GetResultHandle();
-            mSubtitlePreloadBuffer = mAllocator->Alloc(mSubtitleFilePathSize,
-                                                       "Subtitle Preload Buffer", 1, 4, 0);
-            op.Read(f, mSubtitlePreloadBuffer, 0, mSubtitleFilePathSize, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            op.Close(f, 0, 0, 0);
-            op.GetStatus(*(const unsigned int*)g_1491d80);
-            ((rw::core::filesys::Stream*)mSubtitleStream)->QueueMem(mSubtitlePreloadBuffer, mSubtitleFilePathSize,
-                                                 mStreamerParseFunc, sc);
-            op.Reset();
-            mState = 1;
+    if (*(int*)((char*)this + 128) != 0) {
+        int r21 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(16384, "Subtitle Stream Buffer", 1, 16, 0);
+        *(int*)((char*)this + 312) = r21;
+        int r22 = (int)Stream_Create(2, r21, 16384, 0, 0, 0);
+        rw::core::filesys::Stream* obj15 = (rw::core::filesys::Stream*)r22;
+        *(int*)((char*)this + 316) = r22;
+        obj15->SetOffset(0);
+        int r23 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->SetFilter(r23, (void*)(*(int*)((char*)this + 20)), (void*)(*(int*)((char*)this + 24)));
+        S1_00fcab70* obj16 = (S1_00fcab70*)((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->CreateReadRequest();
+        S1_00fcab70* obj17 = obj16;
+        *(int*)((char*)this + 320) = (int)obj16;
+        int r24 = ((rw::core::filesys::Stream*)obj17)->GetOffset();
+        ((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->SetFilter(r24, (void*)((int)&SP::AlwaysTrue), (void*)(0));
+        int n7 = *(int*)((char*)this + 132);
+        *(int*)((char*)this + 52) = 0;
+        *(int*)((char*)this + 56) = n7;
+        *(int*)((char*)this + 60) = 0;
+        if (*(unsigned char*)((char*)this + 138) != 0) {
+            ((::AsyncOp_s011e8640*)&n1)->AsyncOp_s011e8640::AsyncOp_s011e8640();
+            ((::AsyncOp_s011e8640*)&n1)->Open((const char*)*(int*)((char*)this + 128), 0, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            int r25 = (int)((::AsyncOp_s011e8640*)&n1)->GetResultHandle();
+            int r26 = (int)((ICoreAllocator*)*(int*)((char*)this + 0))->Alloc(*(int*)((char*)this + 132), "Subtitle Preload Buffer", 1, 4, 0);
+            int n8 = *(int*)((char*)this + 132);
+            ::AsyncOp_s011e8640* obj18 = (::AsyncOp_s011e8640*)&n1;
+            *(int*)((char*)this + 324) = r26;
+            { Read_s00fcab70 u; u.real = &::AsyncOp_s011e8640::Read; (obj18->*u.raw)(r25, r26, 0, 0, n8, 0, 0, 0, 0); }
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            ((::AsyncOp_s011e8640*)&n1)->Close((IoStream*)r25, 0, 0, 0);
+            ((::AsyncOp_s011e8640*)&n1)->GetStatus(*(const unsigned int*)g_1491d80);
+            ((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->QueueMem((void*)*(int*)((char*)this + 324), *(int*)((char*)this + 132), (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 52));
+            ((::AsyncOp_s011e8640*)&n1)->Reset();
+            *(int*)((char*)this + 336) = 1;
             return;
         }
-        ((rw::core::filesys::Stream*)mSubtitleStream)->QueueFile(mSubtitleFilePath, 0, 0, mStreamerParseFunc, sc);
+        int r27 = ((rw::core::filesys::Stream*)*(int*)((char*)this + 316))->QueueFile((const char*)*(int*)((char*)this + 128), 0, 0, (void*)*(int*)((char*)this + 4), (void*)(int)&*(int*)((char*)this + 52));
     }
-    mState = 1;
+    *(int*)((char*)this + 336) = 1;
 }
 
 // @ 0x00fcb150

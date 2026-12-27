@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_00dfc1e0.cpp  ?AllocCopyD@@YGPAXHPAX0@Z  00dfc1e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
