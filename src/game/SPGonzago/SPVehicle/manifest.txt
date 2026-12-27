@@ -162,3 +162,4 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?NotifyInvalidArea@cVehicle@SP@@SAXUcSPVector3@@M@Z  00cac360  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?Init@Vehicle_s00ca6630@@QAEXIIUResourceKey_s00ca6630@@@Z  00ca6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ReadWeaponsFromPropList_s00caa980@@YIXPAUcVehicle_s00caa610@@@Z  00caa980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?ProcessEA@Obj@@QAEXXZ  00ca04a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
