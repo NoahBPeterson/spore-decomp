@@ -5,6 +5,9 @@
 
 struct hkPoweredChainSolverInfo; class hkVector8;
 
+// 0x010adab0: the right hand side of every constraint's linear and motor rows.
+void _hkPoweredChain_CalculateVelocities(const hkPoweredChainSolverInfo* info, hkVector8* rhs);
+
 // 0x010aef10: sums every constraint's transformed pivot velocity into velocities (m_lin / m_ang).
 void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo* info, hkVector8* velocities);
 

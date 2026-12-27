@@ -9,6 +9,13 @@
 struct __declspec(align(16)) hkAlignedVector4 : public hkVector4 {
     __forceinline hkAlignedVector4() {}
     __forceinline void setZero() { x = y = z = w = 0.0f; }
+    __forceinline hkReal horizontalAdd3() const { return x + y + z; }
+    // all four products are taken before any component changes (retail's operand order depends on it)
+    __forceinline void mul4(hkReal s)
+    {
+        const hkReal xs = x * s, ys = y * s, zs = z * s, ws = w * s;
+        x = xs; y = ys; z = zs; w = ws;
+    }
     __forceinline void add4(const hkVector4& a) { x = a.x + x; y = a.y + y; z = a.z + z; w = a.w + w; }
     __forceinline void setMul4(const hkVector4& a, const hkVector4& b)
     {
@@ -69,6 +76,12 @@ struct hkPoweredChainVelocityAccumulator {
     hkAlignedVector4 m_scratchAngularVel;   // +0x50: the angular velocity before the solver pass
 };
 
+// One linear row of a constraint: the direction acts on body A, its opposite on body B; m_linear.w is the right hand side.
+struct hkPoweredChainLinearJacobian {
+    hkAlignedVector4 m_linear;
+    hkAlignedVector4 m_angular[2];
+};
+
 struct hkPoweredChainAngularJacobian {
     hkAlignedVector4 m_angular[2];          // body A, body B; the second w is the right hand side
 };
@@ -113,7 +126,7 @@ struct hkPoweredChainSolverInfo {
     int m_numConstraints;                                   // +0x04
     hkReal m_tau;
     hkReal m_damping;
-    const void* m_linearJacobians;                          // +0x10
+    const hkPoweredChainLinearJacobian* m_linearJacobians;  // +0x10 (3 rows per constraint)
     const hkPoweredChainAngularJacobian* m_angularJacobians;    // +0x14 (3 rows per constraint)
     const int* m_accumulatorOffsets;                        // +0x18 (numConstraints + 1 entries)
     const char* m_accumulatorsBase;                         // +0x1c
@@ -121,6 +134,11 @@ struct hkPoweredChainSolverInfo {
     hkPoweredChainMotorInfo* m_motorInfo;                   // +0x24
     hkVector8* m_velocities;                                // +0x28 (numConstraints + 1 entries)
     hkVector8* m_rhs;                                       // +0x2c
+
+    __forceinline const hkPoweredChainVelocityAccumulator& accumulator(int body) const
+    {
+        return *(const hkPoweredChainVelocityAccumulator*)(m_accumulatorsBase + m_accumulatorOffsets[body]);
+    }
 };
 
 static __forceinline hkReal max2(hkReal a, hkReal b) { return a > b ? a : b; }
@@ -133,6 +151,96 @@ static __forceinline void setMulJacobian(hkAlignedVector4& out, const hkAlignedV
     rowA.setMul4(a, jac.m_angular[0]);
     rowB.setMul4(b, jac.m_angular[1]);
     out.setAdd4(rowA, rowB);
+}
+
+static __forceinline void setMulJacobian(hkAlignedVector4& out, const hkAlignedVector4& linA, const hkAlignedVector4& angA,
+                                         const hkAlignedVector4& linB, const hkAlignedVector4& angB,
+                                         const hkPoweredChainLinearJacobian& jac)
+{
+    hkAlignedVector4 rowA, rowB, lin;
+    lin.setSub4(linA, linB);
+    rowA.setMul4(angA, jac.m_angular[0]);
+    rowB.setMul4(angB, jac.m_angular[1]);
+    lin.setMul4(lin, jac.m_linear);
+    rowA.add4(rowB);
+    out.setAdd4(rowA, lin);
+}
+
+// the right hand side of a row: tau times its error, less the damped velocity change since the start of the step
+// and the scaled start velocity (the accumulators keep the start velocities in their scratch areas)
+static __forceinline hkReal calculateLinearRowVelocity(
+    const hkPoweredChainSolverInfo* info, const hkPoweredChainVelocityAccumulator& accA,
+    const hkPoweredChainVelocityAccumulator& accB, const hkPoweredChainLinearJacobian& jac, hkReal tau, const hkReal& damping)
+{
+    hkAlignedVector4 deltaVel, startVel, sum;
+    {
+        hkAlignedVector4 linA, angA, linB, angB;
+        linA.setSub4(accA.m_linearVel, accA.m_scratchLinearVel);
+        angA.setSub4(accA.m_angularVel, accA.m_scratchAngularVel);
+        linB.setSub4(accB.m_linearVel, accB.m_scratchLinearVel);
+        angB.setSub4(accB.m_angularVel, accB.m_scratchAngularVel);
+        setMulJacobian(deltaVel, linA, angA, linB, angB, jac);
+    }
+    {
+        hkAlignedVector4 linA, angA, linB, angB;
+        linA = accA.m_scratchLinearVel;
+        angA = accA.m_scratchAngularVel;
+        linB = accB.m_scratchLinearVel;
+        angB = accB.m_scratchAngularVel;
+        setMulJacobian(startVel, linA, angA, linB, angB, jac);
+    }
+    startVel.mul4(tau * info->m_params->m_tauScale);
+    deltaVel.mul4(damping);
+    sum.setAdd4(startVel, deltaVel);
+    return tau * jac.m_linear.w - (sum.horizontalAdd3());   // retail's operand order needs the parentheses
+}
+
+static __forceinline hkReal calculateMotorRowVelocity(
+    const hkPoweredChainSolverInfo* info, const hkPoweredChainVelocityAccumulator& accA,
+    const hkPoweredChainVelocityAccumulator& accB, const hkPoweredChainAngularJacobian& jac, hkReal tau, const hkReal& damping)
+{
+    hkAlignedVector4 deltaVel, startVel, sum;
+    {
+        hkAlignedVector4 angA, angB;
+        angA.setSub4(accA.m_angularVel, accA.m_scratchAngularVel);
+        angB.setSub4(accB.m_angularVel, accB.m_scratchAngularVel);
+        setMulJacobian(deltaVel, angA, angB, jac);
+    }
+    {
+        hkAlignedVector4 angA, angB;
+        angA = accA.m_scratchAngularVel;
+        angB = accB.m_scratchAngularVel;
+        setMulJacobian(startVel, angA, angB, jac);
+    }
+    startVel.mul4(tau * info->m_params->m_tauScale);
+    deltaVel.mul4(damping);
+    sum.setAdd4(startVel, deltaVel);
+    return tau * jac.m_angular[1].w - (sum.horizontalAdd3());
+}
+
+// @ 0x010adab0
+void _hkPoweredChain_CalculateVelocities(const hkPoweredChainSolverInfo* info, hkVector8* rhs)
+{
+    const hkPoweredChainLinearJacobian* linearJacobians = info->m_linearJacobians;
+    const hkPoweredChainAngularJacobian* angularJacobians = info->m_angularJacobians;
+    for (int i = 0; i < info->m_numConstraints; i++) {
+        const hkPoweredChainVelocityAccumulator& accA = info->accumulator(i);
+        const hkPoweredChainVelocityAccumulator& accB = info->accumulator(i + 1);
+        rhs[i].m_lin(0) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[0], info->m_tau, info->m_damping);
+        rhs[i].m_lin(1) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[1], info->m_tau, info->m_damping);
+        rhs[i].m_lin(2) = calculateLinearRowVelocity(info, accA, accB, linearJacobians[2], info->m_tau, info->m_damping);
+        rhs[i].m_lin.w = 0.0f;
+        const hkPoweredChainMotorInfo& motorInfo = info->m_motorInfo[i];
+        rhs[i].m_ang(0) = calculateMotorRowVelocity(info, accA, accB, angularJacobians[0], motorInfo.m_motors[0].m_tau,
+                                                     motorInfo.m_motors[0].m_damping);
+        rhs[i].m_ang(1) = calculateMotorRowVelocity(info, accA, accB, angularJacobians[1], motorInfo.m_motors[1].m_tau,
+                                                     motorInfo.m_motors[1].m_damping);
+        rhs[i].m_ang(2) = calculateMotorRowVelocity(info, accA, accB, angularJacobians[2], motorInfo.m_motors[2].m_tau,
+                                                     motorInfo.m_motors[2].m_damping);
+        rhs[i].m_ang.w = 0.0f;
+        linearJacobians += 3;
+        angularJacobians += 3;
+    }
 }
 
 // @ 0x010aed40
