@@ -838,7 +838,7 @@ namespace Thumbnail {
 __forceinline IMessageServerStub* GetMessageServer() { return (IMessageServerStub*)SP::MessageServer(); }  // 0x0067dcc0
 }
 }
-struct RasterReceiver;
+namespace rw { namespace graphics { class RasterReceiver; } }
 namespace ExportThumb { struct ImageRecord; struct ISaveDatabase; }
 namespace SP {
 namespace Thumbnail {
@@ -865,7 +865,7 @@ class cImportExport_s005f_a8d0 {
   eastl::string16_s005f_a8d0 mExportCityMusicFolderPath;  // +0x14c
   bool mUseShipDir;                            // +0x15c
 
-  bool CreateExportThumb(ExportThumb::ImageRecord* pImage, RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed);   // 0x005fa8d0
+  bool CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed);   // 0x005fa8d0
   bool RemoveExportThumb(const Key_s005f_a8d0& key);                              // 0x005faec0
   bool ImportFromFolder(const Key_s005f_a8d0& key, void* pArg);                   // 0x005fafb0
   bool Shutdown();                                                     // 0x005fae40
@@ -3257,14 +3257,17 @@ bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
 // ---- types of CreateExportThumb
 struct WideStr { void DeallocateSelf(); };                    // 0x00933960
 struct EditorObject { int GetField78(); };                    // 0x00414e10
-struct RasterReceiver {                                       // rw::graphics raster
+namespace rw { namespace graphics {
+class RasterReceiver {
+ public:
   int      mFormat;                                           // +0x00
   char     pad04[0x0c - 0x04];
   uint16_t mWidth;                                            // +0x0c
   uint16_t mHeight;                                           // +0x0e
   uint8_t  mBitsPerPixel;                                     // +0x10
-  int FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
+  bool FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
 };
+} }
 namespace ExportThumb {
 struct ExportString {                                         // eastl::string16, constructor and destructor out of line
   const wchar_t* mpBegin;
@@ -3353,7 +3356,7 @@ typedef KeyPair (__cdecl* MakeKeyPairFn)(Key3, ExportString);
 }
 
 // @ 0x005fa8d0
-bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::ImageRecord* pImage, RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed)
+bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed)
 {
   using namespace ExportThumb;
   cImportExportRetail* const self = (cImportExportRetail*)this;
@@ -3365,7 +3368,9 @@ bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::Ima
   int height = pRaster->mHeight;
   int bitsPerPixel = pRaster->mBitsPerPixel;
   void* pixels = (void*)((Coder_s0068_e670*)self->Coder())->InitBitmap(width, height, bitsPerPixel, format == 0x15);
-  if (!pRaster->FillSpriteTexture(pixels, bitsPerPixel * height * width / 8, 0))
+  // Retail tests the whole of eax here, as for an int result.
+  typedef int (rw::graphics::RasterReceiver::*FillFn)(void*, unsigned int, unsigned char);
+  if (!(pRaster->*(FillFn)&rw::graphics::RasterReceiver::FillSpriteTexture)(pixels, bitsPerPixel * height * width / 8, 0))
     return false;
 
   const Key3 key = pImage->mKey;

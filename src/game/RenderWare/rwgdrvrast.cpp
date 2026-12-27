@@ -995,7 +995,7 @@ ResourceDescriptor_s011f_0220 FUN_011f0220()
 // Copies one mip level of this raster into dst.  The streaming form (m_type bit 0) locks the
 // level and copies it (or its rows one at a time when the locked pitch differs).  The
 // surface/cube form reads the render target back through an offscreen system-memory surface.
-int RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level)
+bool RasterReceiver::FillSpriteTexture(void* dst, unsigned int rowHint, unsigned char level)
 {
 	(void)rowHint;
 
