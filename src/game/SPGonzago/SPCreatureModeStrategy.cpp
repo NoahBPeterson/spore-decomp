@@ -8674,12 +8674,7 @@ struct cPosition {
     cPosition() {}
     explicit cPosition(const cVec3* p) : x(p->x), y(p->y), z(p->z) {}
 };
-struct cNestGround {
-    __forceinline cPosition Snap(const cPosition& position)
-    {
-        return ((cPosition (__thiscall*)(cNestGround*, const cPosition&))::SP_CreatePlanetAndSnap)(this, position);
-    }
-};
+typedef cPosition* (__thiscall* SnapToGround)(void* nest, cPosition* result, const cPosition* position);
 typedef rw::math::fpu::QuaternionTemplate<float, 0> cOrientation;
 struct NestShadowWorld {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
@@ -8782,7 +8777,10 @@ void SP::SetupHatchAtNest()
     SP::cHerd* const herd = (SP::cHerd*)((cAvatarPtrStub*)avatar)->FUN_00c04590();
 
     cPosition position((const cVec3*)((SP::cNearNoun*)herd)->GetPosition());
-    position = ((cNestGround*)herd->mpNest.get())->Snap(position);
+    {
+        cPosition snapped;
+        position = *((SnapToGround)::SP_CreatePlanetAndSnap)(herd->mpNest.get(), &snapped, &position);
+    }
     gStoredDirection = *(const cSPVector3*)&g_fUnlockX;
 
     cBody* const body = &avatar->mBody;
