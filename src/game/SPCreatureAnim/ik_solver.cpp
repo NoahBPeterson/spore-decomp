@@ -1043,11 +1043,11 @@ struct creature_body_instance_data_s009e_6e10
 // fast inverse square root (integer bit hack, as in the original)
 static inline float rsqrt_fast(float x)
 {
-    union { float f; int i; } u;
-    u.f = x;
-    u.i = 0x5f375a86 - (u.i >> 1);
-    float y = u.f;
-    return y * (1.5f - ((x * 0.5f) * y) * y);
+    const float xhalf = 0.5f * x;
+    int i = *(int*)&x;
+    i = 0x5f375a86 - (i >> 1);
+    x = *(float*)&i;
+    return x * (1.5f - xhalf * x * x);
 }
 
 // Distance from point C to line AB: returns the perpendicular distance and the
@@ -1214,50 +1214,33 @@ __declspec(noinline) void SolveSoftDistance(ik_constraint_s009e_6e10* con, int s
 {
     if (con->Flags & 0x80)
         return;
-    vector_3_s009e_6e10 chord;
-    chord.x = con->p_j->x - con->p_i->x;
-    chord.y = con->p_j->y - con->p_i->y;
-    chord.z = con->p_j->z - con->p_i->z;
+    const float rest = con->rest_length;
+    vector_3_s009e_6e10& p_i = *con->p_i;
+    vector_3_s009e_6e10& p_j = *con->p_j;
+    const vector_3_s009e_6e10 chord = p_j - p_i;
     con->chord = chord;
-    float lenSq = chord.x * chord.x + chord.y * chord.y + chord.z * chord.z + 1e-08f;
-    float inv = rsqrt_fast(lenSq);
+    const float inv = rsqrt_fast((float)(DotProduct(chord, chord) + 1e-8));
     con->inv_chord_length = inv;
-    float t = inv * con->rest_length;
+    float t = inv * rest;
     if (con->Flags & 0x400)
     {
-        if (con->soft[0] < t)
-        {
-            if (t < con->soft[2])
-            {
-                t = (con->soft[3] * t + con->soft[4]) * t + con->soft[5];
-            }
-            else if (t <= con->soft[6])
-            {
-                return;
-            }
-            else if (t < con->soft[10])
-            {
-                t = (con->soft[7] * t + con->soft[8]) * t + con->soft[9];
-            }
-            else
-            {
-                t = con->soft[11] * t;
-            }
-        }
+        const float* const soft = con->soft;
+        if (t <= soft[0])
+            t = soft[1] * t;
+        else if (t < soft[2])
+            t = (soft[3] * t + soft[4]) * t + soft[5];
+        else if (t <= soft[6])
+            return;
+        else if (t < soft[10])
+            t = (soft[7] * t + soft[8]) * t + soft[9];
         else
-        {
-            t = con->soft[1] * t;
-        }
+            t = soft[11] * t;
     }
-    float f = (1.0f - t) * weight * 0.5f;
-    float fi = con->invmass_i * f;
-    con->p_i->x += chord.x * fi;
-    con->p_i->y += chord.y * fi;
-    con->p_i->z += chord.z * fi;
-    float fj = con->invmass_j * f;
-    con->p_j->x -= chord.x * fj;
-    con->p_j->y -= chord.y * fj;
-    con->p_j->z -= chord.z * fj;
+    const float f = 0.5f * weight * (1.0f - t);
+    const float fi = con->invmass_i * f;
+    p_i += fi * chord;
+    const float fj = con->invmass_j * f;
+    p_j -= fj * chord;
 }
 
 // @ 0x009e7a60
@@ -5055,18 +5038,31 @@ inline ik_constraint_s009f_3390* IKEndSpineConstraint(creature_body_instance_dat
     return b->ik_end_spine_constraint;
 }
 
+inline float Dot(const vector_3_s009f_3390& a, const vector_3_s009f_3390& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+inline const float& MinOf(const float& a, const float& b) { return a < b ? a : b; }
+
+// v turned by the unit quaternion q.
+inline vector_3_s009f_3390 Rotate(const vector_4_s009f_3390& q, const vector_3_s009f_3390& v)
+{
+    const float xw = q.x * q.w, yw = q.y * q.w, zw = q.z * q.w;
+    const float xx = -(q.x * q.x), yy = -(q.y * q.y), zz = -(q.z * q.z);
+    const float xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
+    return make_v3(((yy + zz) * v.x + (xy - zw) * v.y + (xz + yw) * v.z) * 2.0f + v.x,
+                   ((xy + zw) * v.x + (xx + zz) * v.y + (yz - xw) * v.z) * 2.0f + v.y,
+                   ((xz - yw) * v.x + (yz + xw) * v.y + (xx + yy) * v.z) * 2.0f + v.z);
+}
+
 // ---------------------------------------------------------------------------
 // Spine alpha relaxation + distance/inherit solve. `creature` arrives in eax.
 // ---------------------------------------------------------------------------
 // @ 0x009f3390
 __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* creature, int unused)
 {
-    const int numBodies    = (int)((creature->Bodies.mpEnd - creature->Bodies.mpBegin)
-                                   / (int)sizeof(creature_body_instance_data_s009f_3390));
-    const int numConstraints = (int)((creature->ik_constraints.mpEnd
-                                      - creature->ik_constraints.mpBegin)
-                                     / (int)sizeof(ik_constraint_s009f_3390));
-    creature_body_instance_data_s009f_3390* const bodies = creature->Bodies.mpBegin;
+    const int numBodies      = (int)(creature->Bodies.mpEnd - creature->Bodies.mpBegin);
+    const int numConstraints = (int)(creature->ik_constraints.mpEnd - creature->ik_constraints.mpBegin);
     ik_constraint_s009f_3390* const constraints = creature->ik_constraints.mpBegin;
     int debugCount = 0;
 
@@ -5095,82 +5091,66 @@ __declspec(noinline) void IKSolveSpineAlphas(creature_instance_data_s009f_3390* 
             }
         }
 
-        // Bodies, root/leaf first (g_IKOrderConstraintsBackward): solve every chain constraint
-        // that does not lie on a spine.
+        // Every distance constraint without flag 0x200, last to first if
+        // g_IKOrderConstraintsBackward is set.
+        int first, last, step;
         if (g_IKOrderConstraintsBackward)
         {
-            for (int i = numBodies - 1; i >= 0; --i)
-            {
-                if ((bodies[i].Flags & 0x200) != 0)
-                    continue;
-                if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                    { debugStop = true; break; }
-                ++debugCount;
-                IKSolveSoftDistance(0, iteration, 1.0f);
-            }
+            first = numConstraints - 1;
+            last  = -1;
+            step  = -1;
         }
         else
         {
-            for (int i = 0; i < numBodies; ++i)
+            last  = numConstraints;
+            step  = 1;
+            first = 0;
+        }
+        for (int i = first; i != last; i += step)
+        {
+            ik_constraint_s009f_3390* c = &creature->ik_constraints.mpBegin[i];
+            if ((c->Flags & 0x200) != 0)
+                continue;
+            if (g_IKDebugConstraintLimit >= 0)
             {
-                if ((bodies[i].Flags & 0x200) != 0)
-                    continue;
-                if (g_IKDebugConstraintLimit >= 0 && debugCount >= g_IKDebugConstraintLimit)
-                    { debugStop = true; break; }
+                const int solved = debugCount;
                 ++debugCount;
-                IKSolveSoftDistance(0, iteration, 1.0f);
+                if (solved >= g_IKDebugConstraintLimit)
+                    { debugStop = true; break; }
             }
+            IKSolveSoftDistance(c, iteration, 1.0f);
         }
 
         if (debugStop)
             break;
 
+        // The smallest cosine between a body's own spine chord and the chord of its end
+        // constraint, or the turned rest tangent when the body hangs off a root.
         float blend = 1.0f;
-        if ((int)((creature->Bodies.mpEnd - creature->Bodies.mpBegin)
-                  / (int)sizeof(creature_body_instance_data_s009f_3390)) > 0)
+        for (int i = 0; i < numBodies; ++i)
         {
-            // How much of the spine blend each body may inherit from its end constraint.
-            for (int i = 0; i < numBodies; ++i)
-            {
-                creature_body_instance_data_s009f_3390* b = &bodies[i];
-                ik_constraint_s009f_3390* c = b->ik_own_spine_constraint;
-                if (c == 0 || (c->Flags & 0x800) != 0)
-                    continue;
+            creature_body_instance_data_s009f_3390* b = &creature->Bodies.mpBegin[i];
+            const ik_constraint_s009f_3390* c = b->ik_own_spine_constraint;
+            if (c == 0 || (c->Flags & 0x800) != 0)
+                continue;
 
-                ik_constraint_s009f_3390* e = b->ik_end_spine_constraint;
-                float inv = blend;
-                if (e == 0)
-                {
-                    creature_body_instance_data_s009f_3390* p = IKSpineParent(b);
-                    if (p == 0 || p->parent != 0)
-                        continue;
-                    float qx = p->ik_goal_orientation.x;
-                    float qy = p->ik_goal_orientation.y;
-                    float qz = p->ik_goal_orientation.z;
-                    float qw = p->ik_goal_orientation.w;
-                    float v = c->invmass_i * qx * qy + c->invmass_j * (qx * qz - qy * qw)
-                              + c->invmass_j * (qz * qy - qx * qw);
-                    float t0 = (qz * qw + qy * qx) * c->invmass_i;
-                    float t1 = (-(qz * qz) + -(qx * qx)) * c->invmass_i;
-                    float t2 = c->invmass_j * qx * qz - c->invmass_j * qy * qw
-                               + c->invmass_j * qz * qy + c->invmass_j * qx * qw;
-                    float inner = (((v * 2.0f + c->invmass_i) * c->spine_spline_j.normal.x
-                                    + (t1 * qy + t0 * qz) * 2.0f + c->invmass_i)
-                                   * c->spine_spline_i.normal.x)
-                                  + ((t2 * 2.0f + c->invmass_j) * c->spine_spline_i.normal.z);
-                    inv = -inner * c->inv_chord_length;
-                }
-                else if ((e->Flags & 0x800) == 0)
-                {
-                    const ik_constraint_s009f_3390* base = b->ik_own_spine_constraint;
-                    float chord = e->soft_delta_min;
-                    float invLen = base->inv_chord_length;
-                    float soft = ((chord * base->spine_spline_i.normal.x
-                                   + invLen * base->spine_spline_i.normal.y)
-                                  + base->chord.x * base->spine_spline_i.normal.z) * invLen;
-                    inv = soft;
-                }
-                blend = inv;
+            const ik_constraint_s009f_3390* e = b->ik_end_spine_constraint;
+            if (e != 0)
+            {
+                if ((e->Flags & 0x800) != 0)
+                    continue;
+                const float cosine = Dot(c->chord, e->chord) * e->inv_chord_length * c->inv_chord_length;
+                blend = MinOf(cosine, blend);
+            }
+            else
+            {
+                if (c->b_i->parent->parent != 0)
+                    continue;
+                const ik_constraint_s009f_3390* own = b->ik_own_spine_constraint;
+                const vector_3_s009f_3390 tangent =
+                    Rotate(own->b_i->parent->ik_goal_orientation, own->spine_spline_i.tangent);
+                const float cosine = -(Dot(tangent, own->chord) * own->inv_chord_length);
+                blend = MinOf(cosine, blend);
             }
         }
         creature->ik_inherit_goals_blend = blend;

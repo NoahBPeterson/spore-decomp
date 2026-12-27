@@ -1,2 +1,1 @@
-00a060a0 379 GetFeedbackValue: complete; our size 444 vs retail 422; per-record handle lookup / Release path shape differs; difftest WEAK (400/400 valid, 15.6% coverage)
 00a06310 703 UpdateAutoBaking: complete; frame 0x38 vs retail 0x30 and register assignment differ; difftest WEAK (217/400 valid, 6.5% coverage, no mismatches)

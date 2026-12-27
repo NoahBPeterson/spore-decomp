@@ -16,6 +16,8 @@ extern const uint32_t kBlankMapPixels[5] = {0, 0, 0, 0, 0};
 #include "EA/Swarm/cTransform.h"
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+#include "cSPVector4.h"
 namespace EA { namespace IO { bool ReadUint64(EA::IO::IStream*, unsigned __int64*, unsigned int, int); } }  // 0x0093a800
 namespace EA { namespace IO { class IStream; } }
 namespace EA { namespace IO { bool ReadBytes(::EA::IO::IStream*, void*, unsigned int); } }  // 0x0093a6c0
@@ -313,9 +315,9 @@ struct IValue {
     virtual bool  Test(float* p);                             // +0x18
     virtual bool  Empty();                                    // +0x1c
     virtual float Scale(float x);                             // +0x20
-    virtual float* EvalVec3(float* out, int id);              // +0x24
-    virtual float* EvalVec4(float* out, int id);              // +0x28
-    virtual float* EvalVec4b(float* out, int id);             // +0x2c
+    virtual cSPVector3 EvalVec3(int id);                      // +0x24
+    virtual cSPVector3 EvalVec4(int id);                      // +0x28
+    virtual cSPVector4 EvalVec4b(int id);                     // +0x2c
 };
 struct IPxSource : IRefObj {
     virtual void v08();
@@ -1265,7 +1267,7 @@ extern const float kPathTwo;
 
 extern "C" void  Normalize3(float* out, const float* v) throw(...);
 
-extern "C" void  MaxVector3(float* out, const float* a, const float* b) throw(...);
+extern "C" __declspec(noalias) void MaxVector3(float* out, const float* a, const float* b) throw(...);
 
 extern const float kRadScale;
 
@@ -1431,195 +1433,194 @@ float MapInfo::Eval(float x)
     }
 }
 
+// One direction input of an operation map: the value of the connected map, or the constant when none is connected.
+static inline cSPVector3 EvalDirectionInput(IValue* map, int id, const cSPVector3& constant)
+{
+    cSPVector3 value;
+    if (map)
+        value = map->EvalVec3(id);
+    else
+        value = constant;
+    return value;
+}
+
 // @ 0x00a77250
 float* MapInfo::EvalVec3(float* out, int id)
 {
-    int a[3], b[3], c[3];
-    if (mp70) {
-        int* r = (int*)mp70->EvalVec3((float*)a, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
-    } else if (m14 == 6 || m14 == 2) {
-        float x = m40;
-        ((float*)a)[0] = x;
-        ((float*)a)[1] = x;
-        ((float*)a)[2] = 1.0f;
-    } else {
-        ((float*)a)[0] = m40; ((float*)a)[1] = m44; ((float*)a)[2] = m48;
-    }
-    if (mp74) {
-        int* r = (int*)mp74->EvalVec3((float*)b, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
-    } else if (m14 == 6 || m14 == 2) {
-        float x = m50;
-        ((float*)b)[0] = x;
-        ((float*)b)[1] = x;
-        ((float*)b)[2] = 1.0f;
-    } else {
-        ((float*)b)[0] = m50; ((float*)b)[1] = m54; ((float*)b)[2] = m58;
-    }
-    if (mp78) {
-        int* r = (int*)mp78->EvalVec3((float*)c, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
-    } else {
-        ((float*)c)[0] = m60; ((float*)c)[1] = m64; ((float*)c)[2] = m68;
-    }
-    float* fa = (float*)a; float* fb = (float*)b; float* fc = (float*)c;
+    cSPVector3 a;
+    if (IValue* map = mp70)
+        a = map->EvalVec3(id);
+    else if (m14 == 6 || m14 == 2)
+        a = cSPVector3(m40, m40, 1.0f);  // a product scales the plane only
+    else
+        a = (const cSPVector3&)m40;
+    cSPVector3 b;
+    if (IValue* map = mp74)
+        b = map->EvalVec3(id);
+    else if (m14 == 6 || m14 == 2)
+        b = cSPVector3(m50, m50, 1.0f);
+    else
+        b = (const cSPVector3&)m50;
+    const cSPVector3 c(EvalDirectionInput(mp78, id, (const cSPVector3&)m60));
     switch (m14) {
     case 0:
-        out[0] = fa[0]; out[1] = fa[1]; out[2] = fa[2];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        return out;
     case 1: {
-        float t[3];
-        t[0] = fb[0] + fa[0]; t[1] = fb[1] + fa[1]; t[2] = fb[2] + fa[2];
-        Normalize3(out, t);
-        break; }
-    case 2: {
-        float t[3];
-        t[0] = fb[0] * fa[0]; t[1] = fb[1] * fa[1]; t[2] = fb[2] * fa[2];
-        Normalize3(out, t);
-        break; }
-    case 3: {
-        float t[3];
-        t[0] = fa[0] - fb[0]; t[1] = fa[1] - fb[1]; t[2] = fa[2] - fb[2];
-        Normalize3(out, t);
-        break; }
-    case 4:
-        EA::Swarm::cMapInfo_SortRect2(out, fb, fa);
-        break;
-    case 5:
-        MaxVector3(out, fb, fa);
-        break;
-    case 6: {
-        float t[3];
-        t[0] = fb[0] * fa[0] + fc[0];
-        t[1] = fc[1] + fb[1] * fa[1];
-        t[2] = fc[2] + fb[2] * fa[2];
-        Normalize3(out, t);
-        break; }
-    default:
-        out[0] = g_1676d7c;
-        out[1] = g_1676d80;
-        out[2] = g_1676d84;
-        break;
+        const cSPVector3 sum(b.x + a.x, b.y + a.y, b.z + a.z);
+        Normalize3(out, &sum.x);
+        return out;
     }
+    case 2: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        Normalize3(out, &product.x);
+        return out;
+    }
+    case 3: {
+        const cSPVector3 difference(a.x - b.x, a.y - b.y, a.z - b.z);
+        Normalize3(out, &difference.x);
+        return out;
+    }
+    case 4:
+        EA::Swarm::cMapInfo_SortRect2(out, &a.x, &b.x);
+        return out;
+    case 5:
+        MaxVector3(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        const cSPVector3 sum(c.x + product.x, product.y + c.y, product.z + c.z);
+        Normalize3(out, &sum.x);
+        return out;
+    }
+    }
+    out[0] = g_1676d7c;
+    out[1] = g_1676d80;
+    out[2] = g_1676d84;
     return out;
+}
+
+// One input of an operation map: the value of the connected map, or the constant when none is connected.
+static inline cSPVector3 EvalVectorInput(IValue* map, int id, const cSPVector3& constant)
+{
+    cSPVector3 value;
+    if (map)
+        value = map->EvalVec4(id);
+    else
+        value = constant;
+    return value;
 }
 
 // @ 0x00a775a0
 float* MapInfo::EvalVec4(float* out, int id)
 {
-    float a[3], b[3], c[3];
-    if (mp70) {
-        float tmp[3];
-        float* r = (float*)mp70->EvalVec4(tmp, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2];
-    } else {
-        a[0] = m40; a[1] = m44; a[2] = m48;
-    }
-    if (mp74) {
-        float tmp[3];
-        float* r = (float*)mp74->EvalVec4(tmp, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2];
-    } else {
-        b[0] = m50; b[1] = m54; b[2] = m58;
-    }
-    if (mp78) {
-        float tmp[3];
-        float* r = (float*)mp78->EvalVec4(tmp, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2];
-    } else {
-        c[0] = m60; c[1] = m64; c[2] = m68;
-    }
+    const cSPVector3 a(EvalVectorInput(mp70, id, (const cSPVector3&)m40));
+    const cSPVector3 b(EvalVectorInput(mp74, id, (const cSPVector3&)m50));
+    const cSPVector3 c(EvalVectorInput(mp78, id, (const cSPVector3&)m60));
     switch (m14) {
     case 0:
-        out[0] = a[0]; out[1] = a[1]; out[2] = a[2];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        return out;
     case 1:
-        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2];
-        break;
+        out[0] = b.x + a.x;
+        out[1] = b.y + a.y;
+        out[2] = b.z + a.z;
+        return out;
     case 2:
-        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2];
-        break;
+        out[0] = b.x * a.x;
+        out[1] = b.y * a.y;
+        out[2] = b.z * a.z;
+        return out;
     case 3:
-        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2];
-        break;
+        out[0] = a.x - b.x;
+        out[1] = a.y - b.y;
+        out[2] = a.z - b.z;
+        return out;
     case 4:
-        EA::Swarm::cMapInfo_SortRect2(out, b, a);
-        break;
+        EA::Swarm::cMapInfo_SortRect2(out, &a.x, &b.x);
+        return out;
     case 5:
-        MaxVector3(out, b, a);
-        break;
-    case 6:
-        out[0] = b[0] * a[0] + c[0];
-        out[1] = c[1] + b[1] * a[1];
-        out[2] = c[2] + b[2] * a[2];
-        break;
-    default:
-        out[0] = g_1676d7c;
-        out[1] = g_1676d80;
-        out[2] = g_1676d84;
-        break;
+        MaxVector3(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector3 product(b.x * a.x, b.y * a.y, b.z * a.z);
+        out[0] = c.x + product.x;
+        out[1] = product.y + c.y;
+        out[2] = product.z + c.z;
+        return out;
     }
+    }
+    out[0] = g_1676d7c;
+    out[1] = g_1676d80;
+    out[2] = g_1676d84;
     return out;
+}
+
+// The same for a four-component input.
+static inline cSPVector4 EvalColorInput(IValue* map, int id, const cSPVector4& constant)
+{
+    cSPVector4 value;
+    if (map)
+        value = map->EvalVec4b(id);
+    else
+        value = constant;
+    return value;
 }
 
 // @ 0x00a77830
 float* MapInfo::EvalVec4b(float* out, int id)
 {
-    float a[4], b[4], c[4];
-    if (mp70) {
-        float tmp[4];
-        float* r = (float*)mp70->EvalVec4b(tmp, id);
-        a[0] = r[0]; a[1] = r[1]; a[2] = r[2]; a[3] = r[3];
-    } else {
-        a[0] = m40; a[1] = m44; a[2] = m48; a[3] = m4c;
-    }
-    if (mp74) {
-        float tmp[4];
-        float* r = (float*)mp74->EvalVec4b(tmp, id);
-        b[0] = r[0]; b[1] = r[1]; b[2] = r[2]; b[3] = r[3];
-    } else {
-        b[0] = m50; b[1] = m54; b[2] = m58; b[3] = m5c;
-    }
-    if (mp78) {
-        float tmp[4];
-        float* r = (float*)mp78->EvalVec4b(tmp, id);
-        c[0] = r[0]; c[1] = r[1]; c[2] = r[2]; c[3] = r[3];
-    } else {
-        c[0] = m60; c[1] = m64; c[2] = m68; c[3] = m6c;
-    }
+    const cSPVector4 a(EvalColorInput(mp70, id, (const cSPVector4&)m40));
+    const cSPVector4 b(EvalColorInput(mp74, id, (const cSPVector4&)m50));
+    const cSPVector4 c(EvalColorInput(mp78, id, (const cSPVector4&)m60));
     switch (m14) {
     case 0:
-        out[0] = a[0]; out[1] = a[1]; out[2] = a[2]; out[3] = a[3];
-        break;
+        out[0] = a.x;
+        out[1] = a.y;
+        out[2] = a.z;
+        out[3] = a.w;
+        return out;
     case 1:
-        out[0] = b[0] + a[0]; out[1] = b[1] + a[1]; out[2] = b[2] + a[2]; out[3] = b[3] + a[3];
-        break;
+        out[0] = b.x + a.x;
+        out[1] = b.y + a.y;
+        out[2] = b.z + a.z;
+        out[3] = b.w + a.w;
+        return out;
     case 2:
-        out[0] = b[0] * a[0]; out[1] = b[1] * a[1]; out[2] = b[2] * a[2]; out[3] = b[3] * a[3];
-        break;
+        out[0] = b.x * a.x;
+        out[1] = b.y * a.y;
+        out[2] = b.z * a.z;
+        out[3] = b.w * a.w;
+        return out;
     case 3:
-        out[0] = a[0] - b[0]; out[1] = a[1] - b[1]; out[2] = a[2] - b[2]; out[3] = a[3] - b[3];
-        break;
+        out[0] = a.x - b.x;
+        out[1] = a.y - b.y;
+        out[2] = a.z - b.z;
+        out[3] = a.w - b.w;
+        return out;
     case 4:
-        EA::Swarm::cMapInfo_SortRect3(out, b, a);
-        break;
+        EA::Swarm::cMapInfo_SortRect3(out, &a.x, &b.x);
+        return out;
     case 5:
-        EA::Swarm::cMapInfo_SortRect3R(out, b, a);
-        break;
-    case 6:
-        out[0] = b[0] * a[0] + c[0];
-        out[1] = c[1] + b[1] * a[1];
-        out[2] = c[2] + b[2] * a[2];
-        out[3] = c[3] + b[3] * a[3];
-        break;
-    default:
-        out[0] = g_1676da0;
-        out[1] = g_1676da4;
-        out[2] = g_1676da8;
-        out[3] = g_1676dac;
-        break;
+        EA::Swarm::cMapInfo_SortRect3R(out, &a.x, &b.x);
+        return out;
+    case 6: {
+        const cSPVector4 product(b.x * a.x, b.y * a.y, b.z * a.z, b.w * a.w);
+        out[0] = c.x + product.x;
+        out[1] = product.y + c.y;
+        out[2] = product.z + c.z;
+        out[3] = product.w + c.w;
+        return out;
     }
+    }
+    out[0] = g_1676da0;
+    out[1] = g_1676da4;
+    out[2] = g_1676da8;
+    out[3] = g_1676dac;
     return out;
 }
 
