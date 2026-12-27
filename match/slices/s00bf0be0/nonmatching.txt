@@ -1,2 +1,1 @@
-00bf14b0 519 /O2 /MD /Gy /TP /arch:SSE equiv=FAIL(5/11 mismatched, execution) 60000ms near-duplicate of 1270 with limits 0x10/0xc/8 plus FUN_00d01b80 and FUN_00bf0130; same divergence.
 00bf17f0 104 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(165 valid,34.1% cov) u64->float conversion and the fdivr sequence differ: retail keeps the numerator on the x87 stack, cl stores/reloads it.

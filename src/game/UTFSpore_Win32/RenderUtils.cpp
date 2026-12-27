@@ -174,6 +174,11 @@ struct Image_s0095_d000 { char pad0[0x1c]; int width; int height; };   // +0x1c 
 }
 namespace EA {
 namespace UTFWin {
+struct GradientPoint {
+    float x, y;
+    GradientPoint(float ax, float ay) : x(ax), y(ay) {}
+};
+
 struct Canvas {
     virtual void v00();
     virtual void SetColor(uint32_t);                                  // +0x04
@@ -193,10 +198,10 @@ virtual void v13();
     virtual void v15();                                               // +0x3c
 virtual void v16();
 virtual void v17();
-    virtual void FillQuadGradient(const float* topRight, uint32_t topRightColor,
-                                  const float* topLeft, uint32_t topLeftColor,
-                                  const float* bottomLeft, uint32_t bottomLeftColor,
-                                  const float* bottomRight, uint32_t bottomRightColor); // +0x48
+    virtual void FillQuadGradient(const GradientPoint& topRight, uint32_t topRightColor,
+                                  const GradientPoint& topLeft, uint32_t topLeftColor,
+                                  const GradientPoint& bottomLeft, uint32_t bottomLeftColor,
+                                  const GradientPoint& bottomRight, uint32_t bottomRightColor); // +0x48
 virtual void v19();
 virtual void v20();
 virtual void v21();
@@ -597,23 +602,26 @@ void __cdecl GradientBox(Canvas* c, const float* outer, const float* inner, cons
     const uint32_t* co = (const uint32_t*)colOuter;
     const uint32_t* ci = (const uint32_t*)colInner;
 
-    float oTL[2] = { outer[0], outer[1] };
-    float oTR[2] = { outer[2], outer[1] };
-    float oBL[2] = { outer[0], outer[3] };
-    float oBR[2] = { outer[2], outer[3] };
-    float iTL[2] = { inner[0], inner[1] };
-    float iTR[2] = { inner[2], inner[1] };
-    float iBL[2] = { inner[0], inner[3] };
-    float iBR[2] = { inner[2], inner[3] };
-
     // left band
-    c->FillQuadGradient(oTL, co[0], iTL, ci[0], iBL, ci[0], oBL, co[0]);
+    c->FillQuadGradient(GradientPoint(outer[0], outer[1]), co[0],
+                        GradientPoint(inner[0], inner[1]), ci[0],
+                        GradientPoint(inner[0], inner[3]), ci[0],
+                        GradientPoint(outer[0], outer[3]), co[0]);
     // top band
-    c->FillQuadGradient(oTL, co[1], oTR, co[1], iTR, ci[1], iTL, ci[1]);
+    c->FillQuadGradient(GradientPoint(outer[0], outer[1]), co[1],
+                        GradientPoint(outer[2], outer[1]), co[1],
+                        GradientPoint(inner[2], inner[1]), ci[1],
+                        GradientPoint(inner[0], inner[1]), ci[1]);
     // right band
-    c->FillQuadGradient(iTR, ci[2], oTR, co[2], oBR, co[2], iBR, ci[2]);
+    c->FillQuadGradient(GradientPoint(inner[2], inner[1]), ci[2],
+                        GradientPoint(outer[2], outer[1]), co[2],
+                        GradientPoint(outer[2], outer[3]), co[2],
+                        GradientPoint(inner[2], inner[3]), ci[2]);
     // bottom band
-    c->FillQuadGradient(iBL, ci[3], iBR, ci[3], oBR, co[3], oBL, co[3]);
+    c->FillQuadGradient(GradientPoint(inner[0], inner[3]), ci[3],
+                        GradientPoint(inner[2], inner[3]), ci[3],
+                        GradientPoint(outer[2], outer[3]), co[3],
+                        GradientPoint(outer[0], outer[3]), co[3]);
 }
 }}}  // namespace EA::UTFWin::Drawing
 
