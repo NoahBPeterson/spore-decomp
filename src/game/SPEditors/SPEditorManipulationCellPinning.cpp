@@ -1614,7 +1614,10 @@ struct V3c {  // Vector3 passed by value with a member-wise (x87) copy
     float x, y, z;
     V3c(const V3& o) : x(o.x), y(o.y), z(o.z) {}
 };
-struct V4 { float x, y, z, w; };
+struct V4 {
+    float x, y, z, w;
+    V4(const V4& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
 extern V4 g_01511b00;  // constant vec4 passed by value to Block::F448690
 struct Block;
 struct SkinMgr_s005ac950 {
@@ -1651,6 +1654,12 @@ struct AnimInfo {  // SP::cSPEditorAnimatedEventInfo (size 0x30)
     uint32_t pad[11];
     AnimInfo();  // 0x0059d960
 };
+struct Anchor {  // what a block is pinned to
+    virtual int AddRef();
+    virtual int Release();
+    uint32_t pad_4[2];
+    V3 mPosition;             // +0xc
+};
 struct Block {
     virtual ~Block();
     virtual int AddRef();
@@ -1662,14 +1671,15 @@ struct Block {
     uint32_t pad_54[(0x33c - 0x54) / 4];
     Handle* m33c;             // +0x33c
     uint32_t pad_340[(0x3f0 - 0x340) / 4];
-    V3* m3f0;                 // +0x3f0 (vec at +0xc)
+    EA::AutoRefCount<Anchor> mAnchor;  // +0x3f0
     uint32_t pad_3f4[(0xdc8 - 0x3f4) / 4];
     uint32_t mFlags;          // +0xdc8
-    bool Flag11() const { return (mFlags >> 11) & 1; }
+    bool Flag11() const { bool isSet = (mFlags >> 11) & 1; return isSet; }
     void F449ce0();                       // 0x00449ce0
     void F448a80();                       // 0x00448a80
     __forceinline int F43c3d0(Handle* h) { return ((SP::EditorPart*)this)->F_43c3d0((SP::cSPEditorHandleDeform_s0043_bbc0*)h); }
     void F448480(int v, char flag);       // 0x00448480
+    void UpdateHandle(Handle* h) { F448480(F43c3d0(h), 0); }
     __forceinline void F43c450(Handle* h, float a, float* b, int c) {
         ((SP::EditorPart*)this)->F_43c450((SP::cSPEditorHandleDeform_s0043_bbc0*)h, a, b, c != 0);
     }
@@ -1697,16 +1707,6 @@ struct AppObj {
     PV(16) PV(17) PV(18) PV(19) PV(20) PV(21)
     virtual SP::cViewer* GetViewer();  // slot 22 (+0x58)
 };
-static __forceinline void PostBlockEvent(Block* const& blk, uint32_t id) {
-    AnimInfo* info = new ("Editor", 0, 0, 0, 0) AnimInfo();
-    if (info)
-        info->AddRef();
-    Model* m = blk ? blk->mModel : 0;
-    ((SP::cSPEditorAnimatedEventInfo*)info)->MessagePost((SP::cSPEditorAnimatedEventInfo::eAnimatedEvent)id, (SP::cSPEditorBlock*)blk,
-            (SP::cSPEditorModel*)m, 0, false, 0.0f, false, -1, 1.0f);
-    if (info)
-        info->Release();
-}
 struct PinBase : public EA::COM::IUnknown32_s005ac950 {
     PinBase();  // 0x005b0f80
     virtual ~PinBase() {}
@@ -1719,8 +1719,8 @@ struct PinSimple : public PinBase, public EA::RefCountVTemplate_s005ac950<int> {
     virtual int Release();
 };
 struct PinRot : public PinBase, public EA::RefCountVTemplate_s005ac950<int> {
-    Block* mBlock;     // +0x1c
-    Handle* mHandle;   // +0x20
+    EA::AutoRefCount<Block> mBlock;     // +0x1c
+    EA::AutoRefCount<Handle> mHandle;   // +0x20
     uint32_t m24;
     V3 mOffset;        // +0x28
     V3 m34;            // +0x34
@@ -1789,21 +1789,19 @@ mig5ac950::PinRot::PinRot() {
 
 // @ 0x005aca70
 bool mig5ac950::PinRot::OnMouseUp(int, float, float, int) {
-  volatile uint32_t frameSlot;
-  (void)frameSlot;
   if (mHandle && mBlock) {
     mBlock->F43c450(mHandle, mAngle, 0, 1);
-    if (mBlock->Flag11() && mBlock->m3f0 != 0)
-      F4a02b0(mBlock, m34, *(V3*)((char*)mBlock->m3f0 + 0xc));
+    if (mBlock->Flag11() && mBlock->mAnchor)
+      F4a02b0(mBlock, m34, mBlock->mAnchor->mPosition);
     mBlock->F449ce0();
     if (mChanged)
-      PostBlockEvent(mBlock, 0x8fea0db4);
+      PostEditorEvent(this, 0x8fea0db4);
     DeleteInvalidBlocks(mBlock, 0);
     mHandle->Reset();
-    mBlock->F448480(mBlock->F43c3d0(mHandle), 0);
+    mBlock->UpdateHandle(mHandle);
     if (mHandle->mRingB4) {
       mHandle->mRingB4->Reset();
-      mBlock->F448480(mBlock->F43c3d0(mHandle->mRingB4), 0);
+      mBlock->UpdateHandle(mHandle->mRingB4);
     }
     mBlock->F448690(g_01511b00);
     mHandle->Notify(3, 1);
@@ -1841,23 +1839,8 @@ void mig5ac950::SPin90::Shutdown() {
 
 // @ 0x005accc0
 void mig5ac950::PinRot::Begin(Handle* h, V3 off, int d) {
-  Block* nb = h->GetRigblock();
-  Block* ob = mBlock;
-  if (nb != ob) {
-    if (nb)
-      nb->AddRef();
-    mBlock = nb;
-    if (ob)
-      ob->Release();
-  }
-  Handle* oh = mHandle;
-  if (h != oh) {
-    if (h)
-      h->AddRef();
-    mHandle = h;
-    if (oh)
-      oh->Release();
-  }
+  mBlock = h->GetRigblock();
+  mHandle = h;
   mOffset = off;
   mAngle2 = mHandle->mAngle;
   mAngle = mHandle->mAngle;
@@ -1873,14 +1856,14 @@ bool mig5ac950::PinRot::DoOnMouseDown(int, float x, float y, int z) {
     Model* model = mBlock->mModel;
     mBlock->F448a80();
     PileList list;
-    ::FUN_0048c790((int)mBlock, (int)&list, 0);
+    ::FUN_0048c790((int)mBlock.mpObject, (int)&list, 0);
     F4961d0(mBlock, &list);
     if (!model->F4adc40())
-      ::ReleaseRefs((::RefObj_s004a_7c30*)mBlock, (::SocketUintVector*)&list);
-    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)mBlock, (unsigned int)&list, 0);
+      ::ReleaseRefs((::RefObj_s004a_7c30*)mBlock.mpObject, (::SocketUintVector*)&list);
+    ::SetSymmetricBlocksUIState((::cSPEditorBlock_s004a_7c30*)mBlock.mpObject, (unsigned int)&list, 0);
     Block* cb = mBlock;
-    if (cb->Flag11() && cb->m3f0)
-      m34 = *(V3*)((char*)cb->m3f0 + 0xc);
+    if (cb->Flag11() && cb->mAnchor)
+      m34 = cb->mAnchor->mPosition;
     mBlock->F43cfc0(mHandle, 1);
     mHandle->Notify(2, 1);
   }
@@ -1936,8 +1919,8 @@ void mig5ac950::PinRot::Update(int) {
     mAngle2 = hi;
   else if (lo > s)
     mAngle2 = lo;
-  if (mBlock->Flag11() && mBlock->m3f0)
-    m34 = *(V3*)((char*)mBlock->m3f0 + 0xc);
+  if (mBlock->Flag11() && mBlock->mAnchor)
+    m34 = mBlock->mAnchor->mPosition;
   mBlock->F43c450(mHandle, mAngle2, &mAngle, 1);
   mBlock->F449ce0();
   if (old != mAngle2) {
@@ -1947,9 +1930,9 @@ void mig5ac950::PinRot::Update(int) {
       ::RecordEvent4(0xb07c3bbf, 0xfdedb725, mAngle2, 0);
     }
   }
-  if (mBlock->Flag11() && mBlock->m3f0)
-    F4a02b0(mBlock, m34, *(V3*)((char*)mBlock->m3f0 + 0xc));
-  ::FUN_004a6d20((int)mBlock, 0, 0, 0, 0, 0, 1, 1);
+  if (mBlock->Flag11() && mBlock->mAnchor)
+    F4a02b0(mBlock, m34, mBlock->mAnchor->mPosition);
+  ::FUN_004a6d20((int)mBlock.mpObject, 0, 0, 0, 0, 0, 1, 1);
   if (m24) {
     SkinMgr_s005ac950* sk = (SkinMgr_s005ac950*)m24;
     sk->Update(0, 1, 0, 0);
@@ -1969,7 +1952,7 @@ bool mig5ac950::PinRot::DoOnMouseUp2(int, float, float, int) {
     }
   }
   if (mBlock->m33c && mBlock->GetA()) {
-    SnapBlock* b = (SnapBlock*)mBlock;
+    SnapBlock* b = (SnapBlock*)mBlock.mpObject;
     ((::SnapBlock*)b)->SnapToAnchor((::Anchor*)((::Block2*)b)->GetA(), b->GetAnchorPoint());
   }
   DeleteInvalidBlocks(mBlock, 0);
