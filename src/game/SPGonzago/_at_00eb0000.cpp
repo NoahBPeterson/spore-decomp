@@ -4109,6 +4109,7 @@ struct WpRegistryObj : WpRegistryBase_s00ebc120 {
 WpRegistryObj::WpRegistryObj()
 {
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 static __forceinline int* WpStub_asg(int* self, int* src)
 {
@@ -5408,43 +5409,81 @@ void Vec14_eb::FUN_00ebefa0(int* pos, const int* first, const int* last, void*)
     cap = storage + newCap;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fr0_s00ebf160 {
+    int v_l256[32];
+    char pad0[124];
+    int v_l4;
+};
+struct il2c_vc0_s00ebf160 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00ebf160 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013f09b4[];
+extern "C" unsigned char g_016c744c[];
+extern "C" unsigned char g_016c7488[];
+struct C_00743b50_s00ebf160 { void FUN_00743b50(); };
+struct C_00810000_s00ebf160 { int FUN_00810000(); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00ebf160
 void FUN_00ebf160()
 {
-    int* obj = (int*)operator new[](0x1c, g_13f09b4, 0, 0, 0, 0);
-    if (obj != 0)
-        VecClear_s00ebebc0((void*)obj);
-    DAT_016c744c = obj;
-    Pool_eb()->Init(0x30, 0x40);
-    void* windows[64];
-    for (int i = 0; i < 0x40; ++i)
-    {
-        void* w = operator new[](0x18, g_13f09b4, 0, 0, 0, 0);
-        if (w != 0)
-            CenterWindowInRect_s00ebebc0(w);
-        windows[i] = w;
-        ((UiLayout_eb*)w)->Init(kScenarioEditIconLayout, true, 0x3469e7a3);
+    char* il2c_e0;
+    int t1013, t1022;
+    il2c_fr0_s00ebf160 fr0;
+    int t1005 = (int)operator new[](28, (char const *)g_013f09b4, 0, 0, (char const *)0, 0);
+    if (t1005 != 0) {
+        ((C_00743b50_s00ebf160*)t1005)->FUN_00743b50();
+        t1013 = t1005;
+    } else {
+        t1013 = 0;
     }
-    for (int i = 0x40; i != 0; --i)
-    {
-        unsigned key = Pool_eb()->Alloc();
-        int* e = Pool_eb()->At(key);
-        int* old = (int*)e[0xa];
-        int* nw = (int*)windows[i - 1];
-        if (nw != old)
-        {
-            if (nw != 0)
-                (*(void (__thiscall*)(void*))(*(void***)nw)[1])(nw);
-            e[0xa] = (int)nw;
-            if (old != 0)
-                (*(void (__thiscall*)(void*))(*(void***)old)[2])(old);
+    *(int*)g_016c744c = t1013;
+    ((cObjectPool*)t1013)->Init(48, 64);
+    int t1017 = 0;
+    do {
+        int t1018 = (int)operator new[](24, (char const *)g_013f09b4, 0, 0, (char const *)0, 0);
+        if (t1018 != 0) {
+            t1022 = (int)((C_00810000_s00ebf160*)t1018)->FUN_00810000();
+        } else {
+            t1022 = 0;
         }
-        byte_eb* src = (byte_eb*)e[6];
-        byte_eb* dst = (byte_eb*)e[5];
-        memcpy(dst, src, 0);
-        e[6] += (int)((src - dst) >> 2) * -4;
-        ((UiLayout_eb*)e[0xa])->SetVisibility(false);
-    }
+        *(int*)((char*)((int)&fr0.v_l256) + t1017*4) = t1022;
+        ((cSPUILayout*)t1022)->Init(*(EA::ResourceMan::Key const*)g_016c7488, true, 879355811);
+        t1017 = t1017 + 1;
+    } while (t1017 < 64);
+    int t1029 = (int)&fr0.v_l4;
+    int t40 = 64;
+    do {
+        int t1031 = (int)((cObjectPool*)(int)(*(int*)g_016c744c))->Alloc();
+        int t1035 = (int)((cObjectPool*)(int)(*(int*)g_016c744c))->At((unsigned int)t1031);
+        int t1038 = *(int*)t1029;
+        _ReadWriteBarrier();
+        int t1040 = *(int*)((char*)t1035 + 40);
+        if (t1038 != t1040) {
+            if (t1038 != 0) {
+                ((il2c_vc0_s00ebf160*)t1038)->s1();
+            }
+            *(int*)((char*)t1035 + 40) = t1038;
+            if (t1040 != 0) {
+                ((il2c_vc1_s00ebf160*)t1040)->s2();
+            }
+        }
+        il2c_e0 = (char*)t1035 + 20;
+        int t1053 = *(int*)(il2c_e0 + 4);
+        int t1054 = *(int*)il2c_e0;
+        memcpy((void*)t1054, (const void*)t1053, (unsigned int)(*(int*)((char*)t1035 + 24) - t1053));
+        int t1062 = -((t1053 - t1054) >> 2);
+        int t1063 = t1062 + t1062;
+        *(int*)((char*)t1035 + 24) += (t1063 + t1063);
+        int* lq1 = (int*)((char*)t1035 + 40);
+        ((cSPUILayout*)*lq1)->SetVisibility(false);
+        t1029 = t1029 - 4;
+        t40 = t40 - 1;
+    } while (t40 != 0);
 }
 
 struct BadgeRect {

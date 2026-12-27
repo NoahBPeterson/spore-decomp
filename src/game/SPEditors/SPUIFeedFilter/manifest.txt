@@ -7,6 +7,7 @@
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ??0AreaRec@@QAE@ABU0@@Z  0065fcd0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?LockFilterUI@FeedFilterC@@QAEX_N@Z  00660360  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?AssignChecked@AreaRec@@QAEPAU1@PBIPBX@Z  006603d0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedFilter.cpp  ?KeyLowerBound@@YAPAVKey@ResourceMan@EA@@PAV123@0PBV123@@Z  00660430  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedDestroyRange  00660510  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  _FeedUninitCopy  00660b30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedFilter.cpp  ?FUN_00660b90@FeedList@@QAEHXZ  00660b90  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

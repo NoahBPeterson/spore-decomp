@@ -381,18 +381,23 @@ void cSPEditorVerbIconData_s005e_4db0::Init(cPropertyList_s005e_5470* config)
 }
 }  // namespace SP
 
+struct il2c_vc0_s005e5910 {
+    virtual ~il2c_vc0_s005e5910();
+};
 // @ 0x005e5910
 namespace SP {
 void cSPCreatureVerbIconData::ReleaseData()
 {
-  cRefObj* object = mData;
-  if (object) {
-    mData = 0;
-    if ((object->mRefCount += -1) == 0) {
-      object->mRefCount = 1;
-      object->Release(1);
+    int t1001 = *(int*)&mData;
+    if (t1001 != 0) {
+        mData = 0;
+        int t1002 = *(int*)((char*)t1001 + 4);
+        *(int*)((char*)t1001 + 4) = (int)(t1002 + (-1));
+        if (t1002 + (-1) == 0) {
+            *(int*)((char*)t1001 + 4) = 1;
+            delete (il2c_vc0_s005e5910*)t1001;
+        }
     }
-  }
 }
 }  // namespace SP
 

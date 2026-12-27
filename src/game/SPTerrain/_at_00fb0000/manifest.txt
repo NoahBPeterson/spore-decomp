@@ -50,3 +50,4 @@
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?ApplyFaceAxes@cTerrainSphereQuad_s00fb1c10@SP@s00fb1c10@@QAEXXZ  00fb1b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?Construct@QuadInit_s00fb4c90@@QAEPAU1@XZ  00fb4c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00fb0000.cpp  ?AddRibbonPolys@cFaceQuad@SP@@QAEXPAUcRibbonPolyList_s00fa_bd60@2@@Z  00fb7920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00fb0000.cpp  ?FUN_00fb9fc0@@YIXPAUTerrainResources@@@Z  00fb9fc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

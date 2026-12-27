@@ -17,6 +17,7 @@
 ../src/game/Spui/_at_00800000.cpp  ?DtorBody@SeqStub@@QAEXXZ  008048c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?SetSequence@cSPUIFrameSequencer_s00804921@@QAE_NPAUIFrameSet_s00804921@@@Z  00804920  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?DeletingDtor@SeqStub@UTFWin@@QAEPAXD@Z  00804e70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/_at_00800000.cpp  ?Validate@AtlasState@@QAE_NXZ  0080b400  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?SetInnerFlag@InnerSetter@@QAEXE@Z  0080d5c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?ShaderBind@@YAEPAX0@Z  0080d620  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/_at_00800000.cpp  ?sApplyLayerShift@@YAEPAXPAE@Z  0080d670  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include

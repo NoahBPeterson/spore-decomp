@@ -100,6 +100,7 @@ namespace mig_s00426430 {
 struct ByteVector { void DoInsertValue(char* position, const char* value); };   // 0x00426730
 }
 struct ByteVector { char* DoAllocateAndCopy(unsigned int n, const char* first, const char* last); };   // 0x00426950
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 namespace eastl {
 template <typename T>
 struct fixed_vector_base {
@@ -1305,35 +1306,81 @@ void cFilterChain::RenderFilter(u64 mode, u64 srcKey, int c, const void* keys, i
 #undef VC
 #undef VC0
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_006f5bc0 {
+    __forceinline void f_s006f5bc0() {
+        int t1052;
+        t1052 = (int)(*(int*)((char*)this));
+        if (t1052 != (int)0) {
+            if ((int)*(int*)((char*)(t1052) - 4) != (int)0) {
+                operator delete[]((void *)t1052);
+            }
+        }
+    }
+};
 // @ 0x006f5bc0
 void cVecU16::Insert(unsigned short* pos, const unsigned short& value)
 {
-    if (end != cap) {
-        unsigned short* v = (unsigned short*)&value;
-        if (v >= pos && v < end) v += 1;
-        if (end) *end = end[-1];
-        int nBytes = (int)((char*)(end - 1) - (char*)pos);
-        memmove(end - (nBytes >> 1), pos, nBytes);
-        *pos = *v;
-        end += 1;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1056;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t19;
+    int t1045;
+    int t1046;
+    int t1047;
+    int t1050;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&value));
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)((int)&value) + 2);
+            }
+        }
+        if (t1004 != 0) {
+            *(unsigned short*)(char*)t1004 = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)t1004 - 2))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        short* il2c_l = (short*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((short*)t1010 - (il2c_l - (short*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(unsigned short*)(char*)pos = (unsigned short)(((unsigned short)(*(unsigned short*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 2;
         return;
     }
-    unsigned n = (unsigned)(end - begin);
-    if (n == 0) n = 1;
-    else n *= 2;
-    unsigned short* p = n ? (unsigned short*)operator new[](n * 2, g_13eb8a4, 0, 0, kEastlAllocFile, 0xd1) : 0;
-    int nHead = (int)((char*)pos - (char*)begin);
-    unsigned short* dest = (unsigned short*)memcpy(p, begin, nHead);
-    dest += nHead >> 1;
-    if (dest) *dest = value;
-    int nTail = (int)((char*)end - (char*)pos);
-    unsigned short* tail = (unsigned short*)memcpy(dest + 1, pos, nTail);
-    tail += nTail >> 1;
-    if (begin != 0 && ((int*)begin)[-1] != 0)
-        operator delete[](begin);
-    begin = p;
-    end = tail;
-    cap = p + n;
+    int t1026 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 1);
+    if (t1026 != 0) {
+        t1056 = (int)(t1026 + t1026);
+    } else {
+        t1056 = 1;
+    }
+    if (t1056 != 0) {
+        int t1028 = (int)(t1056 + t1056);
+        t1032 = (int)operator new[]((unsigned int)t1028, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = (int)(*(int*)(char*)t1003);
+    int t1041 = (int)((short*)memcpy((void*)t1032, (const void*)(t1033), (unsigned int)((char*)pos - (char*)t1033)) + ((short*)pos - (short*)t1033));
+    if (t1041 != 0) {
+        *(unsigned short*)(char*)t1041 = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)((int)((int)&value))))));
+    }
+    int t1044 = (int)(*(int*)((char*)t1003 + 4));
+    int t1051 = (int)((short*)memcpy((void*)((t1041 + 2)), (const void*)(int)pos, (unsigned int)((char*)t1044 - (char*)pos)) + ((short*)t1044 - (short*)pos));
+    ((il2c_m1_006f5bc0*)t1003)->f_s006f5bc0();
+    *(int*)(char*)t1003 = (int)t1032;
+    *(int*)((char*)t1003 + 4) = (int)t1051;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1032 + (int)(t1056 * 2))));
 }
 
 // @ 0x006f5cd0

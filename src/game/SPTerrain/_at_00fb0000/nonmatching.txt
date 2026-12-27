@@ -16,5 +16,4 @@
 00fb3320  0  other: moved from match/slices/s00fb2ac0/s00fb2ac0.cpp (no slice row)
 00fb3880  0  other: moved from match/slices/s00fb2ac0/s00fb2ac0.cpp (no slice row)
 00fb75b0  0  other: moved from match/slices/s00fb6630/s00fb6630.cpp
-00fb9fc0  0  other: moved from match/slices/s00fb9420/s00fb9420.cpp (no slice row)
 00fb78f0  0  migrate: byte-exact in match/slices/s00fb7720/s00fb7720.cpp, not yet in src/game: its definition is not present in the merged file

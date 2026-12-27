@@ -1500,19 +1500,45 @@ static __forceinline void FreeDebugBlock(void *block)
     }
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedDecrement, _InterlockedExchange)
+struct il2c_vc0_s0079ac70 {
+    __forceinline int il2c_release4_s0079ac70() {
+        long r = _InterlockedDecrement((long volatile*)((char*)this + 4));
+        if (r == 0) {
+            _InterlockedExchange((long volatile*)((char*)this + 4), 1);
+            delete this;
+        }
+        return r;
+    }
+    virtual ~il2c_vc0_s0079ac70();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+struct C_01023030_s0079ac70 { void FUN_01023030(unsigned int, unsigned int); };
 // @ 0x0079ac70
 void SplitInner::destroy()
 {
-    // Retail homes the incoming `this` in a stack slot (push ecx) and reloads it into ecx just before
-    // returning (pop ecx). A volatile `self` forces the same home-slot store, and the read into
-    // `savedThis` forces the same trailing register load, without inline assembly.
-    SplitInner *volatile self = this;
-    SP::nSpaceCheats::vector_dtor_IntVector((SP::nSpaceCheats::IntVectorElem_s01023030*)mBufferBegin, (SP::nSpaceCheats::IntVectorElem_s01023030*)mBufferEnd);
-    FreeDebugBlock(mBufferBegin);
-    FreeDebugBlock(mList);
-    ReleaseShared(mOwner);
-    SplitInner *const savedThis = self;
-    (void)savedThis;
+    int t1006 = (int)this + 24;
+    ((C_01023030_s0079ac70*)t1006)->FUN_01023030((unsigned int)(*(int*)&mBufferBegin), (unsigned int)(*(int*)&mBufferEnd));
+    int t1011 = *(int*)t1006;
+    if (t1011 != 0) {
+        if (*(int*)((char*)t1011 - 4) != 0) {
+            operator delete[]((void *)t1011);
+        }
+    }
+    int t1015 = *(int*)&mList;
+    if (t1015 != 0) {
+        if (*(int*)((char*)t1015 - 4) != 0) {
+            operator delete[]((void *)t1015);
+        }
+    }
+    if ((*(int*)&mOwner) != 0) {
+        ((il2c_vc0_s0079ac70*)mOwner)->il2c_release4_s0079ac70();
+    }
 }
 
 struct SplitElem8Vector {

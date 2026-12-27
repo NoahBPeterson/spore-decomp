@@ -775,6 +775,7 @@ void cSPEditorSkinManager::UpdateTorso(cEditorUIState uiState)
     }
 }
 }  // namespace SP
+struct FixedVec1_6560 { void FUN_004c6560(char *, unsigned int, char *); };
 
 // @ 0x004c38e0
 namespace SP {
@@ -884,43 +885,91 @@ void cSPEditorSkinManager::Update(cSPEditorBlock* unused, bool paintAll, cEditor
 }
 }  // namespace SP
 
+template<class T> __forceinline T il2c_k_s004c4290(T v) { return v; }
 // @ 0x004c4290
 namespace SP {
 void cSPEditorSkinManager::UpdatePaintedSkin()
 {
-    if (!mPaintEnabled)
-        return;
-    if (mPaintRequest.mpObject == 0)
-        return;
-    if (mCompleteSkin.mpObject == 0)
-        return;
-
-    RetailSkinPart* completePart = AsRetailSkinPart(mCompleteSkin.mpObject);
-    RetailPaintRequest* paintReq = AsRetailPaintRequest(mPaintRequest.mpObject);
-
-    uint32_t modelTypeHash = FUN_004bb860(static_cast<uint32_t>(completePart->mResource->mModel.mModelType));
-    uint8_t tag = 7;
-    if (modelTypeHash == 0x438f6347)
-        tag = 5;
-    else if (modelTypeHash == 0x3d97a8e4)
-        tag = 4;
-
-    SkinModelElems* skinModel = static_cast<SkinModelElems*>(completePart->mSkinModel);
-    if (skinModel != 0 && !((VectorU32*)&skinModel->mElems)->empty()) {
-        SkinElement* elem = skinModel->mElems.mpBegin[0];
-        if (elem->mType == 0x210)
-            SetPaintValues(static_cast<PaintShaderData*>(elem->mData), tag, paintReq);
-    }
-
-    int matCount = static_cast<int>(completePart->mMatEnd - completePart->mMatBegin);
-    for (int i = 0; i < matCount; i++) {
-        SkinModelElems* info = static_cast<SkinModelElems*>(completePart->mMatBegin[i]);
-        if (info == 0 || ((VectorU32*)&info->mElems)->empty())
-            continue;
-        SkinElement* elem = info->mElems.mpBegin[0];
-        if (elem->mType != 0x210)
-            continue;
-        SetPaintValues(static_cast<PaintShaderData*>(elem->mData), tag, paintReq);
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    unsigned char v_l9_f;
+    int v_l8;
+    int v_l60_b;
+    int v_l56_d;
+    int v_l52_i;
+    int v_l48_i;
+    int v_l44;
+    int v_l40_w;
+    int v_l36;
+    int v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l92_c;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    if ((int)mPaintEnabled != 0) {
+        v_l36 = *(int*)((char*)this + 92);
+        if (v_l36 != 0) {
+            v_l40_w = *(int*)((char*)this + 28);
+            if (v_l40_w != 0) {
+                v_l44 = *(int*)((char*)this + 28);
+                v_l48_i = *(int*)((char*)v_l44 + 8);
+                v_l16_i = (int)((int(__cdecl*)(...))&FUN_004bb860)((unsigned int)*(int*)((char*)v_l48_i + 24));
+                if (v_l16_i == 1133470535) {
+                    v_l9_f = 5;
+                } else {
+                    if (v_l16_i == 1033349348) {
+                        v_l9_f = 4;
+                    } else {
+                        v_l9_f = 7;
+                    }
+                }
+                v_l52_i = *(int*)((char*)this + 28);
+                v_l8 = *(int*)((char*)v_l52_i + 184);
+                if (v_l8 != 0) {
+                    if ((int)(unsigned char)(int)((VectorU32*)(v_l8 + 8))->empty() == 0) {
+                        if ((int)*(unsigned short*)((char*)*(int*)((char*)*(int*)((char*)v_l8 + 8) + (il2c_k_s004c4290(0) << 2)) + 4) == 528) {
+                            v_l20_q = *(int*)((char*)*(int*)((char*)*(int*)((char*)v_l8 + 8) + (il2c_k_s004c4290(0) << 2)) + 8);
+                            *(unsigned char*)(char*)v_l20_q = (unsigned char)(unsigned char)v_l9_f;
+                            v_l56_d = *(int*)((char*)this + 92);
+                            *(float*)((char*)v_l20_q + 4) = *(float*)((char*)v_l56_d + 112);
+                            v_l60_b = *(int*)((char*)this + 92);
+                            *(float*)((char*)v_l20_q + 8) = *(float*)((char*)v_l60_b + 116);
+                            v_l64 = *(int*)((char*)this + 92);
+                            *(float*)((char*)v_l20_q + 16) = *(float*)((char*)v_l64 + 120);
+                        }
+                    }
+                }
+                v_l28_g = 0;
+                v_l68_6 = *(int*)((char*)this + 28);
+                v_l72_e = v_l68_6 + 228;
+                v_l24 = (int)((int)(*(int*)((char*)v_l72_e + 4) - *(int*)(char*)v_l72_e) >> 2);
+                for (; v_l28_g < v_l24; v_l28_g = v_l28_g + 1) {
+                    v_l76 = *(int*)((char*)this + 28);
+                    v_l80_d = (int)(*(int*)((char*)v_l76 + 228) + (v_l28_g << 2));
+                    v_l8 = *(int*)(char*)v_l80_d;
+                    if (v_l8 != 0) {
+                        if ((int)(unsigned char)(int)((VectorU32*)(v_l8 + 8))->empty() == 0) {
+                            if ((int)*(unsigned short*)((char*)*(int*)((char*)*(int*)((char*)v_l8 + 8) + (il2c_k_s004c4290(0) << 2)) + 4) == 528) {
+                                v_l32_p = *(int*)((char*)*(int*)((char*)*(int*)((char*)v_l8 + 8) + (il2c_k_s004c4290(0) << 2)) + 8);
+                                *(unsigned char*)(char*)v_l32_p = (unsigned char)(unsigned char)v_l9_f;
+                                v_l84_i = *(int*)((char*)this + 92);
+                                *(float*)((char*)v_l32_p + 4) = *(float*)((char*)v_l84_i + 112);
+                                v_l88 = *(int*)((char*)this + 92);
+                                *(float*)((char*)v_l32_p + 8) = *(float*)((char*)v_l88 + 116);
+                                v_l92_c = *(int*)((char*)this + 92);
+                                *(float*)((char*)v_l32_p + 16) = *(float*)((char*)v_l92_c + 120);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 }  // namespace SP

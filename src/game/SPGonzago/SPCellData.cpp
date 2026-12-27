@@ -645,28 +645,26 @@ void FUN_00e4d600(int* tree, float** cursor, int depth, int level)
 
 extern "C" char g_1482c20[];   // 0x01482c20
 
+extern "C" unsigned char g_01482c20[];
 // @ 0x00e4d6c0
 void FUN_00e4d6c0(void* a, void* b, int base)
 {
-    int* root = (int*)((char*)base + 0x1168);
-    FUN_00e4d550(root, a, b);
-    int* dst = (int*)((char*)base + 0x1138);
-    int i = 0;
-    int* grid = (int*)((char*)base + 0x28);
-    int* extra = (int*)((char*)base + 0xc28);
-    int* cnt = (int*)((char*)base + 0x18);
+    int t1026, t1014, t1015;
+    int v_l8[2];
+    int t1007 = (int)base + 4456;
+    (v_l8[1]) = t1007;
+    ((void(__cdecl*)(...))&FUN_00e4d550)(t1007, a, b);
+    int t1012 = 0;
+    int t1013 = (int)base + 40;
     do {
-        float* local8 = (float*)grid;
-        FUN_00e4d600(root, &local8, i, 0);
-        unsigned n = (unsigned)((char*)local8 - (char*)grid) / 0xc;
-        *cnt = n;
-        FUN_00e85a60(n, (rw::math::fpu::Vector3Template<float, 0> const*)((int)grid), (float const*)g_1482c20, (rw::math::fpu::Vector3Template<float, 0>*)((int)grid), (rw::math::fpu::Vector3Template<float, 0>*)((int)dst), (float*)((int)extra));
-        dst = (int*)((char*)dst + 0xc);
-        ++i;
-        ++cnt;
-        extra = (int*)((char*)extra + 0x144);
-        grid = (int*)((char*)grid + 0x300);
-    } while (i < 4);
+        (v_l8[0]) = t1013;
+        ((void(__cdecl*)(...))&FUN_00e4d600)((unsigned int)(v_l8[1]), (unsigned int)&v_l8, t1012, 0);
+        unsigned int t1027 = (unsigned int)((unsigned int)(((int)((v_l8[0]))) - t1013) / 12);
+        *(int*)((char*)((((int)((int)base + 24)) + t1012*4))) = (int)t1027;
+        ((int(__cdecl*)(...))&FUN_00e85a60)(t1027, t1013, g_01482c20, t1013, (unsigned int)((((int)((int)base + 4408)) + t1012*12)), (unsigned int)((((int)((int)base + 3112)) + t1012*324)));
+        t1012 = t1012 + 1;
+        t1013 = t1013 + 768;
+    } while (t1012 < 4);
 }
 
 extern "C" float g_148286c;                                 // 0x0148286c: FLT_MAX

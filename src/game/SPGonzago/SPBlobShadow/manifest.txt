@@ -45,6 +45,7 @@
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??9fpu@math@rw@@YA_NABV?$Vector3Template@M$0A@@012@0@Z  0041dd30  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  _NotEqual  0041dd90  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  _Matrix3_Transposed  0041ded0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBlobShadow.cpp  ?Reserve@?$FixedVector@$0BAA@@@QAEXI@Z  00454b80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?FUN_00537d90@D_00537d90@@QAEXHHH@Z  00537d90  /Od /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ?IsUsable@Host_00537ea0@@QAE_NXZ  00537ea0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBlobShadow.cpp  ??4cSPTransform@@QAEAAU0@ABU0@@Z  00537dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -913,36 +913,46 @@ void EA::Text::Typesetter::AppendArabicGlyphCluster(unsigned iCharBegin, unsigne
     }
 }
 
+extern "C" int __cdecl FUN_008a1f60(...);
+struct il2c_vr_s008a2120 { __forceinline int d4_s008a2120() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008a2120() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008a2120
 namespace EA { namespace Text {
 __declspec(noinline) void DoGlyphSubstitutionsInLine(LineLayout_s008a_1a10* pLineLayout, uint32_t nPosition,
                                 const FeatureLookupRange* pLookups, const OTF* pOTF)
 {
-  uint32_t nCount = (uint32_t)(pLookups->mpEnd - pLookups->mpBegin);
-
-  if (nCount != 0) {
-    FeatureLookup* pLookup = pLookups->mpBegin;
-
-    do {
-      if (pLookup->mLookupPtrArray.mpBegin != pLookup->mLookupPtrArray.mpEnd) {
-        const uint32_t nLookups =
-            (uint32_t)(pLookup->mLookupPtrArray.mpEnd - pLookup->mLookupPtrArray.mpBegin);
-
-        for (uint32_t i = 0; i < nLookups; ++i) {
-          const OTFLookup* const pOtfLookup = pLookup->mLookupPtrArray.mpBegin[i];
-          uint32_t nCurrent = nPosition;
-
-          if (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes)) {
-            do {
-              nCurrent = DoGlyphSubstitution(*pLineLayout, nCurrent, *pLookup, *pOtfLookup, pOTF);
-            } while (nCurrent < (uint32_t)(pLineLayout->mpCodesEnd - pLineLayout->mpCodes));
-          }
-        }
-      }
-
-      ++pLookup;
-    } while (--nCount != 0);
-  }
+    int t1002;
+    int t1017;
+    int t1020;
+    int t1028;
+    int t1010 = (((il2c_vr_s008a2120*)(char*)pLookups)->d4_s008a2120()) / 96;
+    if (t1010 != 0) {
+        int t1013 = (int)pLineLayout;
+        int v_l12 = 0;
+        int v_l8 = t1010;
+        do {
+            int t1016 = *(int*)(char*)pLookups + v_l12;
+            t1010 = *(int*)((char*)t1016 + 8);
+            if (t1010 != *(int*)((char*)t1016 + 12)) {
+                int t1019 = 0;
+                t1010 = (((il2c_vr_s008a2120*)((char*)t1016 + 8))->d4_s008a2120()) >> 2;
+                int v_l4 = t1010;
+                if ((unsigned int)t1010 > 0) {
+                    do {
+                        t1010 = (int)nPosition;
+                        int t1023 = *(int*)((char*)*(int*)((char*)t1016 + 8) + t1019*4);
+                        if ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008a2120*)((char*)t1013 + 44))->d4_s008a2120()) >> 1)) {
+                            do {
+                                t1010 = (int)FUN_008a1f60(t1013, t1010, t1016, t1023, pOTF);
+                            } while ((unsigned int)t1010 < (unsigned int)((((il2c_vr_s008a2120*)((char*)t1013 + 44))->d4_s008a2120()) >> 1));
+                        }
+                        t1019 = t1019 + 1;
+                    } while ((unsigned int)t1019 < v_l4);
+                }
+            }
+            v_l12 = (int)(v_l12 + 96);
+            v_l8 = (int)(v_l8 - 1);
+        } while (v_l8 != 0);
+    }
 }
 }}  // namespace EA::Text
 

@@ -1358,31 +1358,89 @@ u32 VertexData::GetBlendIndices(int n)
     return f28 + ((f3c & 1) + f3c) * n * 2;
 }
 
+extern "C" unsigned char g_013cc480[];
 // @ 0x006c1180  arena pointer fixup
 u32 FixupArena(int* p)
 {
-    if (*p == 0x40) {
-        memmove(p + 1, p, 0x3c);
-        *p = 1;
-        memmove(p + 4, p + 3, 0x30);
-        p[3] = 0;
-        memmove(p + 8, p + 7, 0x20);
-        p[7] = 0;
+    if (*(int*)(char*)p == 64) {
+        int t1004 = (int)(*(int*)g_013cc480);
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 4), (int)p, 60);
+        int t1010 = (int)p + 12;
+        *(int*)(char*)p = 1;
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 16), t1010, 48);
+        *(int*)t1010 = 0;
+        int t1015 = (int)p + 28;
+        ((void (__cdecl*)(int, int, int))(t1004))(((int)p + 32), t1015, 32);
+        *(int*)t1015 = 0;
     }
-    if (*p != 1)
-        return 0;
-    if (p[1] != 0) p[1] = p[1] + (int)p;
-    if (p[2] != 0) p[2] = p[2] + (int)p;
-    if (p[3] != 0) p[3] = p[3] + (int)p;
-    if (p[4] != 0) p[4] = p[4] + (int)p;
-    if (p[8] != 0) p[8] = p[8] + (int)p;
-    if (p[5] != 0) p[5] = p[5] + (int)p;
-    if (p[6] != 0) p[6] = p[6] + (int)p;
-    if (p[7] != 0) p[7] = p[7] + (int)p;
-    if (p[9] != 0) p[9] = p[9] + (int)p;
-    if (p[10] != 0) p[10] = p[10] + (int)p;
-    if (p[11] != 0) p[11] = p[11] + (int)p;
-    return 1;
+    if (*(int*)(char*)p != 1) {
+        return (u32)(0);
+    }
+    int t1024 = *(int*)((char*)p + 4);
+    if (t1024 != 0) {
+        *(int*)((char*)p + 4) = (t1024 + (int)p);
+    }
+    if (*(int*)((char*)p + 8) != 0) {
+        int t1026 = *(volatile int*)((char*)p + 8);
+        if (t1026 != 0) {
+            *(int*)((char*)p + 8) = (t1026 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 12) != 0) {
+        int t1028 = *(volatile int*)((char*)p + 12);
+        if (t1028 != 0) {
+            *(int*)((char*)p + 12) = (t1028 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 16) != 0) {
+        int t1030 = *(volatile int*)((char*)p + 16);
+        if (t1030 != 0) {
+            *(int*)((char*)p + 16) = (t1030 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 32) != 0) {
+        int t1032 = *(volatile int*)((char*)p + 32);
+        if (t1032 != 0) {
+            *(int*)((char*)p + 32) = (t1032 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 20) != 0) {
+        int t1034 = *(volatile int*)((char*)p + 20);
+        if (t1034 != 0) {
+            *(int*)((char*)p + 20) = (t1034 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 24) != 0) {
+        int t1036 = *(volatile int*)((char*)p + 24);
+        if (t1036 != 0) {
+            *(int*)((char*)p + 24) = (t1036 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 28) != 0) {
+        int t1038 = *(volatile int*)((char*)p + 28);
+        if (t1038 != 0) {
+            *(int*)((char*)p + 28) = (t1038 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 36) != 0) {
+        int t1040 = *(volatile int*)((char*)p + 36);
+        if (t1040 != 0) {
+            *(int*)((char*)p + 36) = (t1040 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 40) != 0) {
+        int t1042 = *(volatile int*)((char*)p + 40);
+        if (t1042 != 0) {
+            *(int*)((char*)p + 40) = (t1042 + (int)p);
+        }
+    }
+    if (*(int*)((char*)p + 44) != 0) {
+        int t1044 = *(volatile int*)((char*)p + 44);
+        if (t1044 != 0) {
+            *(int*)((char*)p + 44) = (t1044 + (int)p);
+        }
+    }
+    return (u32)(1);
 }
 
 // @ 0x006c12c0

@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?Startup@cAmbienceLayerManager_s00e9_da00@@QAE_NXZ  00e9df00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?Shutdown@cAmbLayer@@QAE_NXZ  00e9e290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?DestroyCubeMap@cAmbLayer@@QAEXXZ  00e9e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAudioAmbienceLayerManager.cpp  ?Destroy@cAmbLayer@@QAEXXZ  00e9e3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
