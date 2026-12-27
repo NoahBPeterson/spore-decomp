@@ -1,6 +1,5 @@
 // Slice 0x004F7660..0x004F85AE: unoptimized module (/Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast, no EH):
-//   - map<uint32_t, vector<Elem16>> node helpers: DoAllocateNode, DoNuke, node scalar deleting dtor
-//   - eastl heap algorithms over ResourceMan::Key: make_heap, adjust_heap, promote_heap, sort_heap
+//   - eastl heap algorithms over ResourceMan::Key: make_heap, adjust_heap
 //   - closest-triangle / ray-triangle searches over an indexed triangle list
 //   - aligned block free, CPU SIMD level detection (inline asm)
 //   - a 4-slot structure-of-arrays of spherical force fields
@@ -10,7 +9,6 @@
 #include <intrin.h>
 
 typedef unsigned int size_t;
-inline void* operator new(size_t, void* p) { return p; }
 extern "C" void* __cdecl memset(void* p, int c, size_t n);
 extern "C" double __cdecl sqrt(double x);
 #pragma intrinsic(sqrt)
@@ -18,12 +16,9 @@ inline float sqrtf(float x) { return (float)sqrt((double)x); }
 // returns the float root widened to double: the float->double step is what makes cl spill/reload it
 inline double Sqrt(float x) { return sqrtf(x); }
 
-void* __cdecl EASTL_Allocate(void* alloc, size_t n, size_t align, size_t offset);  // 0x0042DEE0
 void  __cdecl EASTL_allocator_deallocate(void* p);                                 // 0x00F47380
 
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
-
-struct sp_vector_allocator { const char* mpName; };
 
 namespace EA { namespace ResourceMan {
 class Key { public:
@@ -40,91 +35,14 @@ inline bool operator<(const Key& a, const Key& b)
 } }
 using EA::ResourceMan::Key;
 
-// ---------------------------------------------------------------------------
-// map<uint32_t, vector<Elem16>> nodes
-// ---------------------------------------------------------------------------
-struct Elem16 { uint32_t mData[4]; };
-
-struct Elem16Vector {
-    Elem16* mpBegin;
-    Elem16* mpEnd;
-    Elem16* mpCapacity;
-    sp_vector_allocator mAllocator;
-    uint32_t mExtra;
-
-    Elem16Vector(const Elem16Vector& x);               // 0x004F6CC0
-    ~Elem16Vector() {
-        for (Elem16* p = mpBegin; p < mpEnd; ++p) {}
-        ScratchSlots<3>();
-        DoFreeBase();
-    }
-    void DoFreeBase();                                 // ~VectorBase, 0x00554B10
-};
-
-struct rbtree_node_base {
-    rbtree_node_base* mpNodeRight;
-    rbtree_node_base* mpNodeLeft;
-    rbtree_node_base* mpNodeParent;
-    char mColor;
-};
-struct value_type {
-    uint32_t first;
-    Elem16Vector second;
-};
-struct Node : rbtree_node_base {
-    value_type mValue;
-};
-
 struct UIntMap {
-    uint32_t mCompare;
-    rbtree_node_base mAnchor;
-    size_t mnSize;
-    sp_vector_allocator mAllocator;
-
-    Node* DoAllocateNode(const value_type& value);
-    void DoNuke(Node* pNode);
-
-    inline void DoFreeNode(Node* pNode) {
-        pNode->~Node();
-        Deallocate(pNode);
-    }
     static inline void Deallocate(void* p) { void* q = p; EASTL_allocator_deallocate(q); }
 };
-
-// @ 0x004F7660
-Node* UIntMap::DoAllocateNode(const value_type& value)
-{
-    Node* const pNode = (Node*)EASTL_Allocate(&mAllocator, sizeof(Node), 4, 0);
-    ::new(&pNode->mValue) value_type(value);
-    ScratchSlots<12>();
-    return pNode;
-}
-
-// @ 0x004F7B50
-void UIntMap::DoNuke(Node* pNode)
-{
-    while (pNode) {
-        DoNuke((Node*)pNode->mpNodeRight);
-        Node* const pNodeLeft = (Node*)pNode->mpNodeLeft;
-        DoFreeNode(pNode);
-        pNode = pNodeLeft;
-    }
-}
 
 // ---------------------------------------------------------------------------
 // heap algorithms over Key
 // ---------------------------------------------------------------------------
-// @ 0x004F7A70
-void promote_heap(Key* first, int topPosition, int position, Key value)
-{
-    for (int parentPosition = (position - 1) >> 1;
-         (position > topPosition) && (*(first + parentPosition) < value);
-         parentPosition = (position - 1) >> 1) {
-        *(first + position) = *(first + parentPosition);
-        position = parentPosition;
-    }
-    *(first + position) = value;
-}
+void promote_heap(Key* first, int topPosition, int position, Key value);   // 0x004F7A70
 
 // @ 0x004F7890
 void adjust_heap(Key* first, int topPosition, int heapSize, int position, Key value)
@@ -156,20 +74,6 @@ void make_heap(Key* first, Key* last)
             adjust_heap(first, parentPosition, heapSize, parentPosition, temp);
         } while (parentPosition != 0);
     }
-}
-
-inline void pop_heap(Key* first, Key* last)
-{
-    const Key tempBottom(*(last - 1));
-    *(last - 1) = *first;
-    adjust_heap(first, 0, (int)(last - first - 1), 0, tempBottom);
-}
-
-// @ 0x004F79D0
-void sort_heap(Key* first, Key* last)
-{
-    for (; (last - first) > 1; --last)
-        pop_heap(first, last);
 }
 
 // ---------------------------------------------------------------------------
@@ -357,9 +261,6 @@ struct SphereFields {
     uint32_t mId[4];
 
     void Clear(int index);
-    void Set(int index, const Vector3& position, float strength, float radius, uint32_t id);
-    void SetRadius(int index, float radius);
-    void Copy(int index, const SphereFields& other, int otherIndex);
     void Apply(const Vector3& position, FieldAccumulator* pAccumulator);
 };
 
@@ -378,39 +279,6 @@ void SphereFields::Clear(int index)
         mScaledStrength[index] = 0.0f;
         mId[index] = 0;
     }
-}
-
-// @ 0x004F8270
-void SphereFields::Set(int index, const Vector3& position, float strength, float radius, uint32_t id)
-{
-    mX[index] = position[0];
-    mY[index] = position[1];
-    mZ[index] = position[2];
-    mStrength[index] = strength;
-    mId[index] = id;
-    SetRadius(index, radius);
-}
-
-// @ 0x004F8300
-void SphereFields::SetRadius(int index, float radius)
-{
-    const float radiusSq = radius * radius;
-    mRadiusSq[index] = radiusSq;
-    mInvRadiusSq[index] = 1.0f / radiusSq;
-    mScaledStrength[index] = mStrength[index] * mInvRadiusSq[index];
-}
-
-// @ 0x004F8370
-void SphereFields::Copy(int index, const SphereFields& other, int otherIndex)
-{
-    mX[index] = other.mX[otherIndex];
-    mY[index] = other.mY[otherIndex];
-    mZ[index] = other.mZ[otherIndex];
-    mRadiusSq[index] = other.mRadiusSq[otherIndex];
-    mInvRadiusSq[index] = other.mInvRadiusSq[otherIndex];
-    mStrength[index] = other.mStrength[otherIndex];
-    mScaledStrength[index] = other.mScaledStrength[otherIndex];
-    mId[index] = other.mId[otherIndex];
 }
 
 // @ 0x004F8420
@@ -443,23 +311,3 @@ void SphereFields::Apply(const Vector3& position, FieldAccumulator* pAccumulator
     }
     ScratchSlots<2>();
 }
-
-// ---------------------------------------------------------------------------
-struct FloatPair {
-    uint32_t mPad[3];
-    float mValue;
-    float mNegValue;
-    void Set(float value);
-};
-
-// @ 0x004F8580
-void FloatPair::Set(float value)
-{
-    mNegValue = -value;
-    mValue = value;
-}
-
-#pragma inline_depth(0)
-// Not inlined: makes cl emit the node's scalar deleting destructor ??_GNode (0x004F7BA0) out of line.
-void DestroyNode(Node* p) { p->~Node(); }
-#pragma inline_depth()

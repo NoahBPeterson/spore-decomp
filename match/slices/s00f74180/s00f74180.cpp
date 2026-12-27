@@ -363,15 +363,6 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
     ((cNarrowCommandManager*)mgr)->AddDescription("groundCover", CreateParticlesDescriptionCommand((void*)0x2c));
     ((cNarrowCommandManager*)unused)->AddEffect("groundCover", CreateParticlesEffectCommand(0x2c));}
 
-// @ 0x00f747a0
-void cEffectObject::RenderStream(void* param)
-{
-    StreamCommand fn = gStreamCommands[mBase.mCurrentFormat];
-    if (fn)
-        fn(this, param, mBase.mOffsets);
-    ++mBase.mRenderCount;
-}
-
 // @ 0x00f74180
 bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4* out,
                                 float a, float b)
@@ -414,108 +405,6 @@ bool cParticlesEffect::GetFrame(void* unused, void* param, Vector3* dir, Vector4
         }
     }
     return true;
-}
-
-// @ 0x00f747e0
-void cParticlesEffect::v04()
-{
-    if (mStarted)
-        v0c(1);
-    if (mModelParticlesID >= 0)
-        mWorld->GetRenderer()->StopModel(mModelParticlesID);
-    if (mTextureParticlesID >= 0)
-        mWorld->GetRenderer()->StopTexture(mTextureParticlesID);
-    if (mParamA) {
-        ((cParam*)mParamA)->p0c();
-        if (mParamA) {
-            cParam* p = (cParam*)mParamA;
-            mParamA = 0;
-            p->p04();
-        }
-    }
-    if (mParamB) {
-        ((cParam*)mParamB)->p0c();
-        if (mParamB) {
-            cParam* p = (cParam*)mParamB;
-            mParamB = 0;
-            p->p04();
-        }
-    }
-    if (mParamC) {
-        ((cParam*)mParamC)->p0c();
-        if (mParamC) {
-            cParam* p = (cParam*)mParamC;
-            mParamC = 0;
-            p->p04();
-        }
-    }
-    mDesc = 0;
-    mWorld = 0;
-}
-
-// @ 0x00f748c0
-void cParticlesEffect::v28(u8 visible)
-{
-    mIsVisible = visible;
-    if (visible)
-        mLastEmitLocation = mSourceTransform.mTranslation;
-    if (mStarted) {
-        if (mTextureParticlesID >= 0)
-            mWorld->GetRenderer()->SetTextureVisible(mTextureParticlesID, mIsVisible);
-        else if (mModelParticlesID >= 0)
-            mWorld->GetRenderer()->SetModelVisible(mModelParticlesID, mIsVisible);
-    }
-}
-
-// @ 0x00f74950
-void cParticlesEffect::v2c(cParticlesEffect* p)
-{
-    cEffectObject* chain = p ? (cEffectObject*)((u8*)p - 8) : 0;
-    cEffectObject* old = mChainSystem;
-    if (chain != old) {
-        if (chain)
-            chain->mBase.v34();
-        mChainSystem = chain;
-        if (old)
-            old->mBase.v38();
-    }
-    mChainSystem->mBase.mSuppressEmission = 1;
-}
-
-// @ 0x00f749d0
-void cParticlesEffect::v08(int preroll)
-{
-    if (preroll == 0 || mDesc->mField080 <= 0 || mDesc->mFlags.test(2) || mDesc->mFlags.test(28)) {
-        if (!mStarted || mDelayedStopActive) {
-            mDelayedStopActive = 0;
-            mStarted = 1;
-        }
-        mParticleSystemTime = 0;
-        mOverallTime = 0;
-        mCurrentCycle = 0;
-        mParticlesToGenerate = 0;
-        mLastEmitLocation = mSourceTransform.mTranslation;
-        mDirectionalForcesSum = mDesc->mDirectionalForcesSum;
-        Vector2 v;
-        if (mDesc->mField1c.x >= 0.0f) {
-            const Vector2& r = mDesc->mField1c;
-            v.x = r.x;
-            v.y = r.y;
-            mAttractorForce = SP_RandomInRange(v);
-        } else if (mDesc->mField24.x >= 0.0f) {
-            const Vector2& r = mDesc->mField24;
-            v.x = r.x;
-            v.y = r.y;
-            mAttractorForce = SP_RandomInRange(v);
-        } else {
-            mAttractorForce = 0.0f;
-        }
-        mPreroll = (preroll != 0);
-        if (mTextureParticlesID >= 0)
-            mWorld->GetRenderer()->SetTextureVisible(mTextureParticlesID, mIsVisible);
-        else if (mModelParticlesID >= 0)
-            mWorld->GetRenderer()->SetModelVisible(mModelParticlesID, mIsVisible);
-    }
 }
 
 // @ 0x00f744c0

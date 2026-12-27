@@ -2207,7 +2207,7 @@ static inline void SetRefCounted_s00ee_a7c0(T*& field, T* neu) {
 // ---- items of slice s00eea7c0 end
 
 // ---- items of slice s00eeb770 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int* gEntryTable;
+int* gMyCaptainLevels;
 int gEntryCount;
 extern void* g_0167ecd0;                 // ray-query context object (value at 0x0167ecd0)
 extern float g_13ec478;                  // == 0.05f
@@ -2406,13 +2406,13 @@ bool __cdecl FUN_006a0ae0(void* propList, void* alloc, int* outCount, void** out
 // ---- items of slice s00eeb770 end
 
 // ---- items of slice s00eed3f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-int gDefaultLookupValue;
+extern int gDefaultOfflineSporePoints;
 int gNoColor = -1;
 int gDefaultColor = 0xffaabeff;
 extern char  DAT_015acb40;
 extern "C" float DAT_01485720;     // 1.0f  // 0x01485720
-float gTierSmallMin, gTierSmallMax, gTierMediumMin, gTierMediumMax, gTierLargeMin, gTierLargeMax;
-float gClampMinGroupA, gClampMaxGroupA, gClampMinGroupB, gClampMaxGroupB;
+float gMinCreatureBabyScale, gMaxCreatureBabyScale, gMinCreatureAdultScale, gMaxCreatureAdultScale, gMinCreatureEpicScale, gMaxCreatureEpicScale;
+float gMinVehicleScale, gMaxVehicleScale, gMinBuildingScale, gMaxBuildingScale;
 float gPickRadiusMargin = 0.5f;
 extern void* g_167ecd0;     // hkWorld
 
@@ -8677,7 +8677,7 @@ void __cdecl f_00eec540(int p)
 {
     int n = gEntryCount;
     for (int i = 0; i < n; ++i) {
-        if (gEntryTable[i] > p)
+        if (gMyCaptainLevels[i] > p)
             break;
     }
 }
@@ -8687,7 +8687,7 @@ int __cdecl f_00eec580(int p)
 {
     while (p > 0) {
         if (p <= gEntryCount)
-            return gEntryTable[p - 1];
+            return gMyCaptainLevels[p - 1];
         p = gEntryCount;
     }
     return 0;
@@ -9095,14 +9095,14 @@ struct SelfObj_s00eec5c0 {
 struct SpeciesMgr_s00eec5c0 { void* GetSpeciesArchetype(int a, int b); };
 typedef void  (__thiscall *FnVI_eeccb0)(void*, int);
 typedef float (__thiscall *FnVF_eeccb0)(void*);
-extern float g_16c7944, g_16c7964, g_15d96b8;
+extern float g_15d96b8;
 
 void __cdecl f_00eeccb0(void* p)
 {
     SelfObj_s00eec5c0* self = (SelfObj_s00eec5c0*)p;
     bool changed = false;
     float f = ((FnVF_eeccb0)((void**)self->mC0.vtbl)[0x34 / 4])(&self->mC0);
-    int state = (f <= g_16c7944) ? 0 : (g_16c7964 >= f) ? 1 : 2;
+    int state = (f <= gMaxCreatureBabyScale) ? 0 : (gMaxCreatureAdultScale >= f) ? 1 : 2;
     bool young = state == 2;
     int alive = state != 0;
     if (alive != self->FUN_00c0b760()) {
@@ -9211,7 +9211,6 @@ void __cdecl f_00eed090()
 // ===========================================================================
 // @ 0x00eed0b0   property pair read (bool)
 // ===========================================================================
-extern float g_16c79a4, g_16c79b4, g_16c79d4, g_16c79e4;
 bool __cdecl PropertyPairRead(const ResourceKey* key, float* a, float* b)
 {
     switch (key->typeID) {
@@ -9237,13 +9236,13 @@ bool __cdecl PropertyPairRead(const ResourceKey* key, float* a, float* b)
         break;
     }
     case 0x2399be55:
-        *a = g_16c79d4;
-        *b = g_16c79e4;
+        *a = gMinBuildingScale;
+        *b = gMaxBuildingScale;
         return true;
     case 0x24682294:
     case 0x476a98c7:
-        *a = g_16c79a4;
-        *b = g_16c79b4;
+        *a = gMinVehicleScale;
+        *b = gMaxVehicleScale;
         return true;
     case 0x2b978c46:
         return false;
@@ -9252,7 +9251,7 @@ bool __cdecl PropertyPairRead(const ResourceKey* key, float* a, float* b)
 }
 // @ 0x00eed280   property float read (per-typeID dispatch)
 struct V3u;                                    // the ResourceKey, as callers pass it
-extern float g_16c7924, g_16c7994, g_16c79c4;
+extern float gDefaultCreatureScale, gDefaultVehicleScale, gDefaultBuildingScale;
 float __cdecl F_eed280(V3u* v, int n)
 {
     const ResourceKey* key = (const ResourceKey*)v;
@@ -9260,13 +9259,13 @@ float __cdecl F_eed280(V3u* v, int n)
     switch (key->typeID) {
     case 0x24682294:
     case 0x476a98c7:
-        value = g_16c7994;
+        value = gDefaultVehicleScale;
         break;
     case 0x2399be55:
-        value = g_16c79c4;
+        value = gDefaultBuildingScale;
         break;
     case 0x2b978c46:
-        value = g_16c7924;
+        value = gDefaultCreatureScale;
         break;
     case 0xb1b104: {
         ResourceKey k;
@@ -9304,12 +9303,12 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
     switch (key->mTypeID) {
     case 0x24682294:
     case 0x476a98c7:
-        lo = gClampMinGroupA;
-        hi = gClampMaxGroupA;
+        lo = gMinVehicleScale;
+        hi = gMaxVehicleScale;
         break;
     case 0x2399be55:
-        lo = gClampMinGroupB;
-        hi = gClampMaxGroupB;
+        lo = gMinBuildingScale;
+        hi = gMaxBuildingScale;
         break;
     case 0xb1b104: {
         struct RawKey { unsigned mInstance, mType, mGroup; } k;
@@ -9346,21 +9345,21 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
     }
     case 0x2b978c46:
         if (flagB) {
-            lo = gTierMediumMin;
-            hi = gTierMediumMax;
+            lo = gMinCreatureAdultScale;
+            hi = gMaxCreatureAdultScale;
         } else if (flagA) {
-            if (value < gTierSmallMax) {
-                lo = gTierSmallMin;
-                hi = gTierSmallMax;
-            } else if (value < gTierMediumMax) {
-                lo = gTierMediumMin;
-                hi = gTierMediumMax;
+            if (value < gMaxCreatureBabyScale) {
+                lo = gMinCreatureBabyScale;
+                hi = gMaxCreatureBabyScale;
+            } else if (value < gMaxCreatureAdultScale) {
+                lo = gMinCreatureAdultScale;
+                hi = gMaxCreatureAdultScale;
             } else {
-                lo = gTierLargeMin;
-                hi = gTierLargeMax;
+                lo = gMinCreatureEpicScale;
+                hi = gMaxCreatureEpicScale;
             }
         } else {
-            float lmin = gTierLargeMin;
+            float lmin = gMinCreatureEpicScale;
             if (value > lmin) {
                 if ((unsigned)key & 0x100) {
                     lo = lmin;
@@ -9369,13 +9368,13 @@ float __cdecl f00eed3f0(cNoun* key, float value, char flagA, char flagB, float* 
                 } else {
                     lo = lmin;
                 }
-                hi = gTierLargeMax;
-            } else if (value > gTierMediumMin) {
-                lo = gTierMediumMin;
-                hi = gTierMediumMax;
+                hi = gMaxCreatureEpicScale;
+            } else if (value > gMinCreatureAdultScale) {
+                lo = gMinCreatureAdultScale;
+                hi = gMaxCreatureAdultScale;
             } else {
-                lo = gTierSmallMin;
-                hi = gTierSmallMax;
+                lo = gMinCreatureBabyScale;
+                hi = gMaxCreatureBabyScale;
             }
         }
         break;
@@ -9481,7 +9480,7 @@ bool __cdecl FUN_00eed840(int param)
 // @ 0x00eed8c0
 int __cdecl f00eed8c0(const EA::ResourceMan::Key* key)
 {
-    int result = gDefaultLookupValue;
+    int result = gDefaultOfflineSporePoints;
     IRefObj_s00ee_d3f0* bag = 0;
     cPollinatorLookup* lookup = Pollinator_0067cb30()->mLookup;
     if (lookup->LookupByKey(key, &bag, false))
@@ -10338,7 +10337,7 @@ int* __cdecl FUN_00ac0d80(int* first, int* last, int* key)
 }
 extern "C" void FUN_006a0ee0(void* a, void* b, int n, void* p);
 struct RefVecObj { void FUN_004b5440(); };  // 0x004b5440: destructor of vector<refcounted>
-extern float g_16c7a04, g_16c7a14, g_16c79f4;
+extern float gDefaultCreatureWanderRadius, gDefaultVehicleWanderRadius, gDefaultPatrolDistance;
 extern int   g_16c7a4c, g_16c7a58;
 extern float g_16c78cc, g_16c78d0, g_16c78d4;
 extern float g_15ac960, g_15ac964, g_15ac968, g_15ac96c;
@@ -10494,13 +10493,13 @@ float FUN_00eeebd0(ValueKey key, float scale) {
 __declspec(noinline) void __cdecl FUN_00eef170(void* modelRaw, int index) {
     EditorModel_s00ee_ebd0* model = (EditorModel_s00ee_ebd0*)modelRaw;
     ModelRecord_s00ee_ebd0* rec = (ModelRecord_s00ee_ebd0*)((char*)model->mpRecords + index * 0x34);
-    rec->mColor = g_16c7a04;
+    rec->mColor = gDefaultCreatureWanderRadius;
     ModelMgr_s00ee_ebd0* mgr = (ModelMgr_s00ee_ebd0*)g_16c7aa4;
     ModelSetEx_s00ee_ebd0* set = (ModelSetEx_s00ee_ebd0*)mgr->mpSet;
     ModelTypeEntry_s00ee_ebd0* type = (ModelTypeEntry_s00ee_ebd0*)set->FUN_00f3e8a0(model->mId);
     if (type && type->mTypeId == 0x24682294)
-        rec->mColor = g_16c7a14;
-    const float s = g_16c79f4;
+        rec->mColor = gDefaultVehicleWanderRadius;
+    const float s = gDefaultPatrolDistance;
     Vec3List_s00ee_ebd0* pts = &rec->mPoints;
     ((Vec12*)pts)->erase((T12*)pts->mpBegin, (T12*)pts->mpEnd);
     Vec4_s00ee_ebd0 tmp;
@@ -10799,15 +10798,9 @@ uint32_t g_16c78bc;   // 0x016c78bc
 uint32_t g_16c78c0;   // 0x016c78c0
 float g_16c78d0_s00ee_ebd0;   // 0x016c78d0
 float g_16c78d4_s00ee_ebd0;   // 0x016c78d4
-float g_16c7944;   // 0x016c7944
-float g_16c7964;   // 0x016c7964
-float g_16c79a4;   // 0x016c79a4
-float g_16c79b4;   // 0x016c79b4
-float g_16c79d4;   // 0x016c79d4
-float g_16c79e4;   // 0x016c79e4
-float g_16c79f4_s00ee_ebd0;   // 0x016c79f4
-float g_16c7a04_s00ee_ebd0;   // 0x016c7a04
-float g_16c7a14_s00ee_ebd0;   // 0x016c7a14
+float gDefaultPatrolDistance;   // 0x016c79f4
+float gDefaultCreatureWanderRadius;   // 0x016c7a04
+float gDefaultVehicleWanderRadius;   // 0x016c7a14
 int g_16c7a4c_s00ee_ebd0;   // 0x016c7a4c
 extern "C" int g_015ac948 = -1;   // 0x015ac948
 extern "C" int g_015aca34 = 1082786048;   // 0x015aca34

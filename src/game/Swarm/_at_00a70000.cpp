@@ -15,6 +15,9 @@
 #include "EA/Swarm/SwarmMath.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/IO/StreamAdapter.h"
+#include "cSPVector3.h"
+#include "cSPTransform.h"
+#include "SP/MathHelpers.h"
 void operator delete[](void*);  // 0x00f47380
 void NoOp();  // 0x00c2e4e0
 namespace EA { namespace Random {
@@ -2383,10 +2386,122 @@ bool __stdcall ProjectPoint(float offset, void* unused1, Vector3_s00a7d8a0* pPoi
     return false;
 }
 
+// ---- cSPTransform / shell helpers (0x00a7e3b0..0x00a7eb60)
+struct Matrix3 { float m[9]; };
+__declspec(noalias) void BuildBasisMode4(const cSPVector3* inV, Matrix3* outV);   // 0x00a81b80
+struct Vec3_00a7e3b0 {
+    float x, y, z;
+    Vec3_00a7e3b0() {}
+    float& operator[](int i) { return (&x)[i]; }
+    const float& operator[](int i) const { return (&x)[i]; }
+    Vec3_00a7e3b0(float _x, float _y, float _z) : x(_x), y(_y), z(_z) {}
+    Vec3_00a7e3b0(const Vec3_00a7e3b0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+struct cShell_00a7e3b0 {
+    EA::Swarm::cTransform mTransform;
+    Vec3_00a7e3b0 mOrigin;
+    float mD;
+};
+// @ 0x00a7e3b0
+bool __stdcall FUN_00a7e3b0(const Vec3_00a7e3b0* pPoint, Vec3_00a7e3b0* outPos, Vec3_00a7e3b0* outDir,
+                            rw::math::fpu::QuaternionTemplate<float, 0>* outQuat, cShell_00a7e3b0* pShell, int unused6)
+{
+    struct VectorOps {
+        static __forceinline float Len(const Vec3_00a7e3b0& v) { float r = v.z * v.z; r += v.y * v.y; r += v.x * v.x; return sqrtf(r); }
+        static __forceinline Vec3_00a7e3b0 Mul(const float& s, const Vec3_00a7e3b0& v) { return Vec3_00a7e3b0(s * v.x, s * v.y, s * v.z); }
+        static __forceinline Vec3_00a7e3b0 Add(const Vec3_00a7e3b0& a, const Vec3_00a7e3b0& b) { return Vec3_00a7e3b0(a.x + b.x, a.y + b.y, a.z + b.z); }
+    };
+    EA::Swarm::cTransform* xf = &pShell->mTransform;
+    Vec3_00a7e3b0 p = *pPoint;
+    if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+        if (xf->mFlags & 2) {
+            const rw::math::fpu::Matrix33Template<float, 0>& m = xf->mRotation;
+            Vec3_00a7e3b0 r;
+            r.x = m.xAxis.x * p.x + m.zAxis.x * p.z + m.yAxis.x * p.y;
+            r.y = m.xAxis.y * p.x + m.zAxis.y * p.z + m.yAxis.y * p.y;
+            r.z = m.xAxis.z * p.x + m.zAxis.z * p.z + m.yAxis.z * p.y;
+            p = r;
+        }
+        const float& s = xf->mScale;
+        const rw::math::fpu::Vector3Template<float, 0>& o = xf->mTranslation;
+        p.x *= s;
+        p.y *= s;
+        p.z *= s;
+        p.x += o.x;
+        p.y += o.y;
+        p.z += o.z;
+    }
+    Vec3_00a7e3b0 rel;
+    rel[0] = p[0] - pShell->mOrigin[0];
+    rel[1] = p[1] - pShell->mOrigin[1];
+    rel[2] = p[2] - pShell->mOrigin[2];
+    rel[2] += 1e-6f;
+    float d = pShell->mD;
+    float dist = VectorOps::Len(rel);
+    if (dist >= 1e-6f) {
+        float x = rel.x;
+        float inv = 1.0f / dist;
+        Vec3_00a7e3b0 n(x * inv, rel.y * inv, rel.z * inv);
+        Vec3_00a7e3b0 q;
+        q = n;
+        p = VectorOps::Add(pShell->mOrigin, VectorOps::Mul(d, n));
+        if (xf->mScale != 1.0f || (xf->mFlags & 6) != 0) {
+            xf->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)&p);
+            if (xf->mFlags & 2) {
+                const rw::math::fpu::Vector3Template<float, 0>& xAxis = xf->mRotation.xAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& yAxis = xf->mRotation.yAxis;
+                const rw::math::fpu::Vector3Template<float, 0>& zAxis = xf->mRotation.zAxis;
+                float x = n.x;
+                Vec3_00a7e3b0 r;
+                r.x = xAxis.x * x + xAxis.y * n.y + xAxis.z * n.z;
+                r.y = yAxis.x * x + yAxis.y * n.y + yAxis.z * n.z;
+                r.z = zAxis.x * x + zAxis.y * n.y + zAxis.z * n.z;
+                q = r;
+            }
+        }
+        *outPos = p;
+        if (outDir)
+            *outDir = q;
+        if (outQuat) {
+            Matrix3 basis;
+            BuildBasisMode4((const cSPVector3*)&q, &basis);
+            rw::math::fpu::QuaternionTemplate<float, 0> quat;
+            *outQuat = *rw::math::fpu::QuaternionFromMatrix33<float, 0>(&quat,
+                (const rw::math::fpu::Matrix33Template<float, 0>*)&basis, 0.0f);
+        }
+        return true;
+    }
+    return false;
+}
+
+// @ 0x00a7e740
+void __stdcall FUN_00a7e740(int unused, int unused2, cSPTransform* src, cSPTransform* dst)
+{
+    *dst = *src;
+}
+
+// @ 0x00a7eb60
+__declspec(noinline) int __cdecl FUN_00a7eb60(int* begin, int* end, int count)
+{
+    while (begin != end)
+    {
+        int obj = *begin;
+        if (obj != 0)
+        {
+            int* vtbl = *(int**)obj;
+            typedef void (__thiscall *Fn)(void*);
+            Fn fn = (Fn)vtbl[0];
+            fn((void*)obj);
+        }
+        begin += 6;
+        count += 0x18;
+    }
+    return count;
+}
+
 // ---- items of slice s00a7f2e0 begin
 extern "C" char const kEastlAllocFile[];
 extern "C" char const kEastlTag[];
-extern "C" void __cdecl FUN_00a7eb60(...);  // 0x00a7eb60
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" void __cdecl ReadVec3Vec(void*, void*);           // 0x007ed920
 extern "C" void* __cdecl FUN_00539440(void*, void*);          // 0x00539440
@@ -2568,7 +2683,7 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
     t1044 = (int)(*(int*)((char*)(t1003)));
     t1045 = (int)CopyRefElements((RefElement_s00a7d5e0*)(t1044), (RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1073));
     t1048 = (int)(t1045);
-    FUN_00a7eb60((unsigned int)(t1044), (unsigned int)((int)(a4)), (unsigned int)(t1073));
+    FUN_00a7eb60((int*)(t1044), (int*)((int)(a4)), t1073);
     if (t1048 != (int)0) {
         t1054 = (int)(t1048);
         ((SurfaceSpec_s00a7d540*)(t1054))->Assign(*(const SurfaceSpec_s00a7d540*)((int)(a8)));
@@ -2576,7 +2691,7 @@ extern "C" void __fastcall FUN_00a7f2e0(char* self, int edx_unused, int a4, int 
     t1059 = (int)(t1048 + (int)24);
     t1058 = (int)(*(int*)((char*)(t1003) + 4));
     t1071 = (int)CopyRefElements((RefElement_s00a7d5e0*)(a4), (RefElement_s00a7d5e0*)(t1058), (RefElement_s00a7d5e0*)(t1059));
-    FUN_00a7eb60((unsigned int)((int)(a4)), (unsigned int)(t1058), (unsigned int)(t1059));
+    FUN_00a7eb60((int*)((int)(a4)), (int*)(t1058), t1059);
     ((il2c_m1_00a7f2e0*)(t1003))->f();
     *(int*)((char*)(t1003)) = (int)(t1073);
     *(int*)((char*)(t1003) + 4) = (int)(t1071);

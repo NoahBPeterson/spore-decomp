@@ -30,10 +30,10 @@ using EA::UTFWin::MultiHeapObject;
 extern char  g_vtblTooltipMgr;   // 0x141aec8
 extern char  g_vtblContentValid; // 0x13ec458
 extern void* g_tooltipMgrPtr;    // 0x164f328 (points at manager+8)
-float gTooltipRecentWindowSeconds;  // 0x164f45c
-float gTooltipShowDelaySeconds;  // 0x164f44c
-float gTooltipTimeoutSeconds;  // 0x164f46c
-float gTooltipDetailDelaySeconds;  // 0x164f47c
+float gTooltipFastSwitchTime;  // 0x164f45c
+float gTooltipHoverTime;  // 0x164f44c
+float gTooltipTimeoutTime;  // 0x164f46c
+float gTooltipShowDetailTime;  // 0x164f47c
 extern const float kTooltipWindowWidth = 800.0f;  // 0x13fdcf4
 extern const float kTooltipWindowHeight = 600.0f;  // 0x13fdcf8
 extern "C" char  sTooltipProperties;          // 0x01548560
@@ -246,9 +246,9 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 {
     bool r = false;
     if (b2c == 0 && w != parent) {
-        if (b2d != 0 && SPUIHelpers::GetElapsedSeconds() - f28 < gTooltipRecentWindowSeconds)
+        if (b2d != 0 && SPUIHelpers::GetElapsedSeconds() - f28 < gTooltipFastSwitchTime)
             r = true;
-        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipShowDelaySeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipHoverTime)
             return true;
     }
     return r;
@@ -258,7 +258,7 @@ bool TooltipManager::ShouldDisplayTooltip(void* w)
 int TooltipManager::ShouldTimeoutTooltip()
 {
     if (b2c != 0) {
-        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipTimeoutSeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipTimeoutTime)
             return 1;
     }
     return 0;
@@ -268,7 +268,7 @@ int TooltipManager::ShouldTimeoutTooltip()
 int TooltipManager::ShouldDisplayDetailedTooltip()
 {
     if (b2c != 0 && b2e == 0) {
-        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipDetailDelaySeconds)
+        if (SPUIHelpers::GetElapsedSeconds() - f24 > gTooltipShowDetailTime)
             return 1;
     }
     return 0;

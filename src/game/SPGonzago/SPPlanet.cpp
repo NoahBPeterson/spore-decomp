@@ -2705,6 +2705,7 @@ struct TearDown {
 struct ModelList {
     void F06cd0();
 };
+struct cFruitObj2 { uint32_t GetSlotCount(); };   // the bucket-node view used by SPAnimalBehaviorTrees.cpp
 // ---- items of slice s00b05980 end
 
 // ---- items of slice s00b06e10 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -10723,6 +10724,9 @@ struct SPTransform_s00c71bf0 {
     float mScale;
     Mat3_s00c71bf0 mRotation;
     void* cSPTransform_BackTransformPoint_004ff6d0(void* p);
+    void SetRotation(const Mat3_s00c71bf0& m)    { mRotation = m; ++mModCount; mFlags |= 2; }
+    void SetScale(float s)                       { mScale = s; ++mModCount; }
+    void SetTranslation(const Vec3_s00c71bf0& t) { mTranslation = t; mFlags |= 4; ++mModCount; }
 };
 namespace SP { struct cDataSerializerGeneric_s00c71bf0; }
 struct PlanetSerializationInfo_s00c71bf0 {
@@ -12784,4 +12788,41 @@ void GO_00aff1d0::Serialize_00aff1d0(void* stream)
 {
     SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_0167b578, SP::cVarListSerializer::kSignature);
     s.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+}
+
+// @ 0x00b05980
+// bit count of the node selected by the index at +0x54
+uint32_t cFruitObj2::GetSlotCount()
+{
+    uint32_t index = At<uint32_t>(this, 0x54);
+    uint32_t kind  = At<uint32_t>(this, 0x50);
+    uint32_t key   = At<uint32_t>(this, 0x4c);
+    uint32_t result = 0;
+    Mgr_s00b0_5980* mgr = (Mgr_s00b0_5980*)::SP::FruitManager();
+    Bucket* b = (Bucket*)((SimObj*)mgr)->findSlot(key, kind);
+    if (b != 0) {
+        if (index < (uint32_t)(((char*)b->end - (char*)b->begin) >> 2)) {
+            void* node = ((void**)b->begin)[index];
+            if (node != 0) {
+                uint32_t v = At<uint32_t>(node, 0x48);
+                v = v - ((v >> 1) & 0x55555555);
+                v = ((v >> 2) & 0x33333333) + (v & 0x33333333);
+                v = (v + (v >> 4)) & 0x0F0F0F0F;
+                result = (v * 0x01010101) >> 24;
+            }
+        }
+    }
+    return result;
+}
+
+// @ 0x00b05d50
+// erase one 0x20-byte effect record
+EffectRec* EffectVec::F05d50(EffectRec* pos)
+{
+    if (pos + 1 < end) {
+        FUN_00b027f0((S_00b027f0*)(pos + 1), (S_00b027f0*)end, (S_00b027f0*)pos);
+    }
+    end = (EffectRec*)((char*)end - 0x20);
+    ((cSplitSerializer*)end)->Reset();
+    return pos;
 }

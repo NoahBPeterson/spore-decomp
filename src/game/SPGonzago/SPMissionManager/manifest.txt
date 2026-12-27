@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPMissionManager.cpp  ?CacheProperties@C_00fec590_s01012910@@QAEXXZ  00fed0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetMissionWeightForColony@cSPMissionManager_s00fe_d430@@QAEII@Z  00fed430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionManager.cpp  ?GetMissionWeightForEmpire@cSPMissionManager_s00fe_d430@@QAEIIPAX@Z  00fed640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionManager.cpp  ?AsInterface@cSPMissionManager_s00fe_d430@@QAEPAII@Z  01015e00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

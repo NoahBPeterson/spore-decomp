@@ -77,6 +77,7 @@ int gRelationIndexDelta[4] = {0, -1, 0, 1};
 #include "cSPMatrix3.h"
 #include "cSPTransform.h"
 #include "cSPVector3.h"
+#include "eastl/memory.h"
 #include "cSPBoundingBox.h"
 #include <xmmintrin.h>
 #include <intrin.h>
@@ -5001,7 +5002,6 @@ struct M
 	char  FUN_00c13db0(int a, int b);         // 0xc13db0 swap two entries
 	void  FUN_00421cf0();                     // 0x421cf0 SlotMessage::Destruct
 	void* FUN_00b1daf0(SP::eGameMode gameMode, int a);   // 0xb1daf0 GameModeMgr::Fn1
-	void  FUN_00c1b790(void* pSrc);           // 0xc1b790 cGoalVector::Assign
 	void  FUN_00b47520(void* p);              // 0xb47520 EraseWaypoint
 	void* FUN_00ac4570(void* first, void* last);   // 0xac4570 SpVec3c::erase
 	void  FUN_00c0cff0(void* arg);            // 0xc0cff0 CCB::cff0
@@ -10700,6 +10700,164 @@ inline void NormalizeInPlace(Vector3Ops& v)
 }
 
 
+// SP speed-boost / damage-over-time helpers (0x00c10f80 .. 0x00c110e0).
+// Views of the assignment record, the container and the creature, as far as these helpers use them.
+namespace SP {
+struct Creature_s00c10f80;
+struct IContainer_s00c10f80 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual Creature_s00c10f80* Get(unsigned int id);       // +0x0c
+};
+struct SPThing {
+    uint32_t mId;              // +0x00
+    int      mIndex;           // +0x04
+    int      mFlag08;          // +0x08
+    uint32_t mBoostId;         // +0x0c
+    uint8_t  pad10[0x3c - 0x10];
+    IContainer_s00c10f80* mpContainer;   // +0x3c
+};
+struct DamageEntry_s00c110e0 {          // 0x24 bytes
+    uint32_t f00, f04, f08;
+    uint32_t mRefCount;        // +0x0c
+    uint32_t f10, f14, f18, f1c, f20;
+};
+struct DamageContext_s00c110e0 {
+    uint8_t pad00[0x184];
+    QueuedBlender* mpBlender;  // +0x184
+};
+struct DamageResult_s00c110e0 {
+    uint8_t pad00[0xc0];
+    int     mState;            // +0xc0
+};
+struct Creature_s00c10f80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual unsigned int GetNounID();                  // +0x20
+    virtual void v24(); virtual void v28();
+    virtual bool IsDead();                             // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98();
+    virtual void Slot9C(int value);                    // +0x9c
+
+    uint8_t pad04[0x135 - 4];
+    uint8_t mField135;                 // +0x135
+    uint8_t pad136[0xb54 - 0x136];
+    DamageContext_s00c110e0* mDamageCtx;  // +0xb54
+    uint8_t padB58[0xb5e - 0xb58];
+    uint8_t mDeadFlag;                 // +0xb5e
+    uint8_t padB5F[0xb70 - 0xb5f];
+    int     mFieldB70;                 // +0xb70
+    uint8_t padB74[0xe40 - 0xb74];
+    DamageEntry_s00c110e0* mEffectBegin;  // +0xe40
+    DamageEntry_s00c110e0* mEffectEnd;    // +0xe44
+};
+
+// @ 0x00c10f80
+bool FUN_00c10f80(SPThing* p)
+{
+    bool result = false;
+    IContainer_s00c10f80** slot = &p->mpContainer;
+    if (*slot != 0) {
+        Creature_s00c10f80* creature = (*slot)->Get(0xce9f6639);
+        if (creature != 0 && p != 0) {
+            ((CCB_s00c0_ce80*)creature)->d0c0(p->mId, 1);
+            result = true;
+        }
+    }
+    return result;
+}
+
+// @ 0x00c10fc0
+bool AddSpeedBoost(SPThing* p)
+{
+    bool result = false;
+    IContainer_s00c10f80** slot = &p->mpContainer;
+    if (*slot != 0) {
+        Creature_s00c10f80* creature = (*slot)->Get(0xce9f6639);
+        if (creature != 0 && p != 0) {
+            uint32_t id = p->mId;
+            ((CCB_s00c0_ce80*)creature)->d0c0(id, 0);
+            if (id == 0) {
+                if (creature->GetNounID() == 0x18eb4b7)
+                    creature->Slot9C(0);
+            }
+            result = true;
+        }
+    }
+    return result;
+}
+
+// @ 0x00c11030
+bool RemoveSpeedBoost(SPThing* p)
+{
+    IContainer_s00c10f80** slot = &p->mpContainer;
+    Creature_s00c10f80* creature;
+    if (*slot != 0)
+        creature = (*slot)->Get(0xce9f6639);
+    else
+        creature = 0;
+    if ((creature->IsDead() & 0xff) != 0 || creature->mDeadFlag != 0 || creature->mField135 == 0)
+        return false;
+    if (p->mIndex != -1)
+        return ((CCM*)creature)->e0c0(p->mIndex);
+    return true;
+}
+
+// @ 0x00c11090
+bool ManageSpeedBoost(SPThing* p)
+{
+    bool result = false;
+    IContainer_s00c10f80** slot = &p->mpContainer;
+    if (*slot != 0) {
+        Creature_s00c10f80* creature = (*slot)->Get(0xce9f6639);
+        if (creature != 0 && p != 0) {
+            if (p->mIndex == 1 && creature->mFieldB70 == (int)p->mBoostId)
+                ((CCB_s00c0_ce80*)creature)->d240();
+            result = true;
+        }
+    }
+    return result;
+}
+
+// @ 0x00c110e0
+bool ApplyDamageOverTime(SPThing* p)
+{
+    Creature_s00c10f80* creature;
+    if (p->mpContainer != 0)
+        creature = p->mpContainer->Get(0xce9f6639);
+    else
+        creature = 0;
+
+    if (creature->IsDead() || creature->mField135 == 0)
+        return false;
+
+    const uint32_t index = p->mId;
+    if (index < (uint32_t)(creature->mEffectEnd - creature->mEffectBegin)) {
+        if (p->mFlag08 == 0) {
+            DamageEntry_s00c110e0*& begin = creature->mEffectBegin;
+            DamageEntry_s00c110e0& entry = begin[index];
+            entry.mRefCount++;
+            ((CAN*)creature)->fb40((int)&entry);
+            p->mFlag08 = 1;
+        }
+        const int goal = p->mIndex;
+        DamageContext_s00c110e0* ctx = creature->mDamageCtx;
+        DamageResult_s00c110e0* found = (DamageResult_s00c110e0*)::FindGoalByHandle(ctx->mpBlender, goal);
+        if (found != 0)
+            return found->mState == 1 || found->mState == 2;
+    }
+    return false;
+}
+}  // namespace SP
+
+
 // @ 0x00c11480
 bool CreatureBase::IsWithinSight(const Vector3Ops& target, float range, float angle)
 {
@@ -14044,6 +14202,71 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
     ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c18b40(arg);
 }
 
+// ----- creature goal vector (60-byte records) ------------------------------
+struct Elem3c;                                                   // one 0x3c-byte record
+eastl::generic_iterator<Elem3c> __cdecl FUN_00b3f260(eastl::generic_iterator<const Elem3c> first,
+    eastl::generic_iterator<const Elem3c> last, eastl::generic_iterator<Elem3c> dst);   // 0x00b3f260
+struct AnimRow {
+    uint8_t mData[0x3c];
+};
+struct CAnimTable {
+    AnimRow* AllocRows(int count, int a2, int a3);     // 0x00c19cb0
+};
+struct Goal3c_s00c1b790 { char d[0x3c]; };
+Goal3c_s00c1b790* FUN_00ac4360(Goal3c_s00c1b790* first, Goal3c_s00c1b790* last, Goal3c_s00c1b790* dest);   // 0x00ac4360
+struct GoalNotTrivial_s00c1b790 {};
+struct GoalGI_s00c1b790 {
+    Goal3c_s00c1b790* mpCurrent;
+    GoalGI_s00c1b790() : mpCurrent(0) {}
+    explicit GoalGI_s00c1b790(Goal3c_s00c1b790* p) : mpCurrent(p) {}
+};
+typedef GoalGI_s00c1b790 (__cdecl* GoalUninitCopyFn_s00c1b790)(GoalGI_s00c1b790, GoalGI_s00c1b790, GoalGI_s00c1b790,
+    GoalNotTrivial_s00c1b790);
+struct cGoalVector {
+    Goal3c_s00c1b790* mpBegin;                   // +0x0
+    Goal3c_s00c1b790* mpEnd;                     // +0x4
+    Goal3c_s00c1b790* mpCapacity;                // +0x8
+    cGoalVector& Assign(const cGoalVector& src);        // 0x00c1b790 (ret 4)
+};
+static __forceinline Goal3c_s00c1b790* GoalUninitCopy_s00c1b790(Goal3c_s00c1b790* first, Goal3c_s00c1b790* last,
+    Goal3c_s00c1b790* dest)
+{
+    GoalNotTrivial_s00c1b790 tag;
+    const GoalGI_s00c1b790 i(((GoalUninitCopyFn_s00c1b790)&FUN_00b3f260)(GoalGI_s00c1b790(first), GoalGI_s00c1b790(last),
+        GoalGI_s00c1b790(dest), tag));
+    return i.mpCurrent;
+}
+template <class V>
+static __forceinline void GoalAssign_s00c1b790(V* self, const V& x)
+{
+    if (&x != self) {
+        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
+        if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+            Goal3c_s00c1b790* const pNewData = (Goal3c_s00c1b790*)((CAnimTable*)self)->AllocRows(n, (int)x.mpBegin, (int)x.mpEnd);
+            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
+                operator delete[](self->mpBegin);
+            self->mpBegin = pNewData;
+            self->mpCapacity = self->mpBegin + n;
+        } else if (n > (unsigned)(self->mpEnd - self->mpBegin)) {
+            FUN_00ac4360(x.mpBegin, x.mpBegin + (self->mpEnd - self->mpBegin), self->mpBegin);
+            GoalUninitCopy_s00c1b790(x.mpBegin + (self->mpEnd - self->mpBegin), x.mpEnd, self->mpEnd);
+        } else {
+            FUN_00ac4360(x.mpBegin, x.mpEnd, self->mpBegin);
+        }
+        self->mpEnd = self->mpBegin + n;
+    }
+}
+struct GoalVec_s00c1b790 {
+    Goal3c_s00c1b790* mpBegin; Goal3c_s00c1b790* mpEnd; Goal3c_s00c1b790* mpCapacity;
+};
+
+// @ 0x00c1b790
+cGoalVector& cGoalVector::Assign(const cGoalVector& other)
+{
+    GoalAssign_s00c1b790((GoalVec_s00c1b790*)this, *(const GoalVec_s00c1b790*)&other);
+    return *this;
+}
+
 // @ 0x00c1bad0
 tNavigationWaypoint* tNavigationWaypoint::FUN_00c1bad0(void* pPathOwner)
 {
@@ -14068,7 +14291,7 @@ tNavigationWaypoint* tNavigationWaypoint::FUN_00c1bad0(void* pPathOwner)
 
     if (*(void**)pPathOwner != *(void**)((u8*)pPathOwner + 4))   // begin != end
     {
-        ((M*)this)->FUN_00c1b790(pPathOwner);
+        ((cGoalVector*)this)->Assign(*(const cGoalVector*)pPathOwner);
         tNavigationWaypoint* pSrc = mpNext;
         mb5c = 1;
         u32* pDst = (u32*)&mPos;
@@ -15997,15 +16220,15 @@ void FUN_01334ee0(void)
 // Enter/update/leave callbacks stored in the six creature-action records (retail 0x0168d998).
 // 0xc160c0, 0xc0ccc0 and 0xc16100 are defined in this module (FUN_00c160c0, FUN_00c0ccc0, FUN_00c16100_impl).
 void __cdecl FUN_00c19e30(void);   // 0x00c19e30  damage-over-time start
-void __cdecl FUN_00c10f80(void);   // 0x00c10f80  speed boost start
-namespace SP { void __cdecl AddSpeedBoost(void); }   // 0x00c10fc0  speed boost update
-namespace SP { void __cdecl RemoveSpeedBoost(void); }   // 0x00c11030  speed boost stop
-namespace SP { void __cdecl ManageSpeedBoost(void); }   // 0x00c11090  manage speed boost
+namespace SP { struct SPThing; bool FUN_00c10f80(SPThing* p); }   // 0x00c10f80  speed boost start
+namespace SP { bool AddSpeedBoost(SPThing* p); }   // 0x00c10fc0  speed boost update
+namespace SP { bool RemoveSpeedBoost(SPThing* p); }   // 0x00c11030  speed boost stop
+namespace SP { bool ManageSpeedBoost(SPThing* p); }   // 0x00c11090  manage speed boost
 struct AnimationTarget_s00c19ee0;
 namespace SP { bool __cdecl Update_AnimationTarget(AnimationTarget_s00c19ee0* info); }   // 0x00c19ee0  update animation target
 struct cHitEvent;
 namespace SP { bool __cdecl UpdateAnimEventControl(cHitEvent* ev); }   // 0x00c1a270  set animation event control
-namespace SP { void __cdecl ApplyDamageOverTime(void); }   // 0x00c110e0  disable animation overlay
+namespace SP { bool ApplyDamageOverTime(SPThing* p); }   // 0x00c110e0  disable animation overlay
 void __cdecl f_013c3550(void);   // 0x013c3550  action-array destructor
 
 // One 0x44-byte action record; SetupAction fills kind/state/sub/f0c and the three callbacks.
@@ -16016,7 +16239,7 @@ void FUN_01334f10(void)
 {
     g_ActionRecords[0].SetupAction(FLT_MAX, (void*)&FUN_00c19e30,
         (void*)&FUN_00c160c0, (void*)&FUN_00c0ccc0, "DamageOverTime");
-    g_ActionRecords[1].SetupAction(FLT_MAX, (void*)&FUN_00c10f80,
+    g_ActionRecords[1].SetupAction(FLT_MAX, (void*)&SP::FUN_00c10f80,
         (void*)&SP::AddSpeedBoost, (void*)&SP::RemoveSpeedBoost, "SpeedBoost");
     g_ActionRecords[2].SetupAction(FLT_MAX, 0,
         0, (void*)&FUN_00c16100_impl, "ManageBodyEffects");
@@ -16636,13 +16859,7 @@ int SP::cLocomotiveObject::GetFieldValues(eastl::vector<SP::cField, eastl::sp_ve
 }
 
 // 0x00c19cb0: byte-exact, moved from match/slices/s00c19b60/s00c19b60.cpp.
-struct AnimRow {
-    uint8_t mData[0x3c];
-};
 void __cdecl FillAnimRows(int* pCount, int a2, int a3, void* rows, int count);
-struct CAnimTable {
-    AnimRow* AllocRows(int count, int a2, int a3);     // 0x00c19cb0
-};
 
 // @ 0x00c19cb0
 AnimRow* CAnimTable::AllocRows(int count, int a2, int a3)

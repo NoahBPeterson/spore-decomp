@@ -14,10 +14,6 @@
 // Every callee/global is a masked relocation, so the stub classes below fix only calling conventions,
 // argument lists, and vtable slots / field offsets used here.
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_14816f0[];
-extern "C" char g_1481700[];
-
 #include "types.h"
 #include <stdlib.h>
 #include <intrin.h>
@@ -345,13 +341,6 @@ struct WorldNode
     uint32_t   mKey[5];         // +0x10
 };
 
-struct WorldNodeIter
-{
-    WorldNode* mpNode;
-    WorldNodeIter(WorldNode* p) : mpNode(p) {}
-    WorldNodeIter(const WorldNodeIter& o) : mpNode(o.mpNode) {}
-};
-
 struct WorldTree
 {
     uint32_t mField00;          // +0x00
@@ -364,10 +353,7 @@ struct WorldTree
 
     void NukeSubtree(void* node);
     void Clear();
-    WorldNodeIter InsertNode(WorldNode* parent, const uint32_t* key, bool left);
 };
-
-extern "C" void eastl_RBTreeInsert(WorldNode* node, WorldNode* parent, WorldNode* header, int side);
 
 // @ 0x00e2adb0
 void __fastcall FUN_00e2adb0(void* self)
@@ -391,55 +377,6 @@ void WorldTree::Clear()
     mpRoot = 0;
     mColor = 0;
     mSize = 0;
-}
-
-// @ 0x00e2b6c0
-WorldNodeIter WorldTree::InsertNode(WorldNode* parent, const uint32_t* key, bool left)
-{
-    int side = (!left && parent != (WorldNode*)&mpLeft && key[0] >= parent->mKey[0]) ? 1 : 0;
-
-    WorldNode* node = (WorldNode*)operator new(0x24, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    uint32_t* nv = (uint32_t*)((char*)node + 0x10);
-    if (nv) {
-        nv[0] = key[0];
-        nv[1] = key[1];
-        nv[2] = key[2];
-        nv[3] = key[3];
-        nv[4] = key[4];
-    }
-    eastl_RBTreeInsert(node, parent, (WorldNode*)&mpLeft, side);
-    mSize++;
-    return WorldNodeIter(node);
-}
-
-struct SmallNode
-{
-    SmallNode* mpLeft;          // +0x00
-    SmallNode* mpRight;         // +0x04
-    void*      mpValue;         // +0x08
-    uint8_t    mByte0c;         // +0x0c
-    uint8_t    mPad0d[3];
-    uint32_t   mKey0;           // +0x10
-    uint32_t   mKey1;           // +0x14
-};
-
-// @ 0x00e2b7f0
-void __stdcall FUN_00e2b7f0(SmallNode* source, void* value)
-{
-    SmallNode* node = (SmallNode*)operator new(0x18, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    uint32_t* key = &node->mKey0;
-    if (key != 0) {
-        key[0] = source->mKey0;
-        key[1] = source->mKey1;
-    }
-    node->mpLeft = 0;
-    node->mpRight = 0;
-    node->mpValue = value;
-    node->mByte0c = source->mByte0c;
 }
 
 class CPL
@@ -484,29 +421,7 @@ public:
     void SetKey(const wchar_t* key, uint32_t value);
     void SetRootWindowId(uint32_t id);
     void SetPurposeIcon(int purpose);
-    bool HandleUIMessage(IWindow* window, const Message& message);
 };
-
-class Object : public CPL
-{
-public:
-    WorldTree mTree;            // +0x78
-    Object* _virtual_dtor(unsigned flags);
-};
-
-// @ 0x00e2b990
-Object* Object::_virtual_dtor(unsigned flags)
-{
-    WorldTree* tree = &mTree;
-    mpVtable0 = (void*)g_1481700;
-    mpVtable1 = (void*)g_14816f0;
-    void* root = tree->mpRoot;
-    tree->NukeSubtree(root);
-    this->CPL::~CPL();
-    if (flags & 1)
-        EASTL_allocator_deallocate(this);
-    return this;
-}
 
 struct CursorNode
 {
@@ -522,7 +437,6 @@ struct CursorNode
 };
 
 extern int32_t g_cursorListOffset;      // 0x01440aec
-extern "C" void Pollinator(void* node, float* value); // 0x00806d10
 
 // @ 0x00e2b4f0
 void CursorAttachment::SetPurposeIcon(int purpose)
@@ -540,102 +454,3 @@ void CursorAttachment::SetPurposeIcon(int purpose)
             node->SetSelected(1, purpose == node->GetControlID());
         }
     }}
-
-// @ 0x00e2b580
-bool CursorAttachment::HandleUIMessage(IWindow* window, const Message& message)
-{
-
-    if (message.eventType == 0x11) {
-        if (window->GetControlID() == 0x199a7de) {
-            IWindow* found = mLayout.FindWindowByID(0x3058a88, true);
-            if (found != 0) {
-                CursorNode* cursorWindow = (CursorNode*)found;
-                float* vector = cursorWindow->GetVector();
-                float value[4];
-                value[0] = vector[0];
-                value[1] = vector[1];
-                value[2] = vector[2];
-                value[3] = vector[3];
-
-                void* begin;
-                void* end;
-                cursorWindow->GetBegin(&begin);
-                cursorWindow->GetEnd(&end);
-                while (begin != end) {
-                    void* cur = begin;
-                    begin = *(void**)cur;
-                    CursorNode* node = (CursorNode*)((uint8_t*)cur + g_cursorListOffset);
-                    node->SetSelected(1, node->GetControlID() == 0x338babf);
-                    Pollinator(node, value);
-                }
-            }
-        }
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
-// 0x00e2b8e0: the same code as 0x00e2b8e0, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00e2b8e0 {
-struct LayoutA {
-    virtual ~LayoutA();
-};
-struct LayoutB {
-    virtual void SlotB0();
-};
-struct PropertyLayout : LayoutA, LayoutB {
-    int mnData08[28];
-    PropertyLayout();                                               // 0x008286d0
-    virtual ~PropertyLayout();
-    virtual void SlotB0();
-    void SetKey(const wchar_t* pName, int nGroup);                  // 0x00827fc0
-    void SetRootWindowId(unsigned nId);                             // 0x00c87bc0
-};
-struct TreeNodeBase {
-    TreeNodeBase* mpNodeRight;
-    TreeNodeBase* mpNodeLeft;
-    TreeNodeBase* mpNodeParent;
-    char          mnColor;
-};
-// eastl::rbtree
-struct Tree {
-    int          mnCompare;
-    TreeNodeBase mAnchor;               // +0x04
-    unsigned     mnSize;                // +0x14
-    int          mnAllocator;
-    void reset()
-    {
-        mAnchor.mpNodeRight = &mAnchor;
-        mAnchor.mpNodeLeft = &mAnchor;
-        mAnchor.mpNodeParent = 0;
-        mAnchor.mnColor = 0;
-        mnSize = 0;
-    }
-    Tree() : mAnchor(), mnSize(0) { reset(); }
-};
-struct CursorAttachment : PropertyLayout {
-    Tree     mTree;                     // +0x78
-    int      mnSelected;                // +0x94
-    int      mnData98;
-    int      mnData9c;
-    int      mnDataA0;
-    bool     mbDataA4;
-    bool     mbDataA5;
-    bool     mbDataA6;
-    int      mnDataA8;
-    CursorAttachment();
-    virtual ~CursorAttachment();
-    virtual void SlotB0();
-    void read_properties();                                         // 0x00e2acc0
-};
-
-// @ 0x00e2b8e0
-CursorAttachment::CursorAttachment()
-    : mnSelected(-1), mnData98(0), mnData9c(0), mnDataA0(1), mbDataA4(false), mbDataA5(false), mbDataA6(true), mnDataA8(0)
-{
-    read_properties();
-    SetKey(L"RolloverCivCity", 0x40464100);
-    SetRootWindowId(0x199a7de);
-}
-}  // namespace port_00e2b8e0

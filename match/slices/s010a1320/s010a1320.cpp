@@ -666,47 +666,12 @@ void hkWorldOperationUtil::splitSimulationIslands(hkWorld* world)
 
 class hkMotion;
 
-// hkWorld::removeConstraint(hkConstraintInstance**, hkConstraintInstance*) -- 0x01086E90 (thiscall: ecx = world).
-class hkWorldView
-{
-public:
-	void removeConstraint(hkConstraintInstance** outSlot, hkConstraintInstance* constraint);   // 0x01086E90
-};
-
-// hkArrayUtil::_reserveMore(hkArrayBase*, int elemSize) -- 0x0107F530.
-void hkArrayUtil_reserveMore(void* arrayBase, int elemSize);                      // 0x0107F530
-
-// Motion owning a solver-size query: vtable slot 7 (+0x1c) returns the solver size.
-class hkMotionSized
-{
-public:
-	virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-	virtual void s4(); virtual void s5(); virtual void s6();
-	virtual int getSolverSize();                                   // 7 (+0x1c)
-};
-
-// Deactivation check helpers carried by an entity at +0x6c (vtable slots +8 / +0xc).
-// Both get the entity and return hkBool (hidden return pointer), exactly as the binary calls them.
-class hkEntityDeactivator
-{
-public:
-	virtual void s0(); virtual void s1();
-	virtual hkBool isDeactivating(hkEntity* entity);               // 2 (+8)
-	virtual hkBool isDeactivatingLow(hkEntity* entity);            // 3 (+0xc)
-};
-
-// hkSimulationIsland::addMotionInfo / subMotionInfo (plain members; the vtable slots live on the island).
-struct hkSimpleConstraintOwner
-{
-	int m_sumSizeOfMotions;                                        // +0x14
-};
-
-// hkSimulationIsland: the full member set used by this slice (0x010a2000..0x010a22a3).
+// hkSimulationIsland: the full member set used by this slice (used by removeAction).
 class hkSimulationIslandFull
 {
 public:
 	virtual void v0();                                                 // +0
-	virtual void v1();                                                 // +4 (0x010a2000 removeConstraint)
+	virtual void v1();                                                 // +4
 	virtual void v2();                                                 // +8
 	virtual void v3();                                                 // +0xc
 	virtual void v4();                                                 // +0x10
@@ -738,52 +703,10 @@ public:
 	int m_actionsCapacityAndFlags;                                     // +0x6c
 	float m_timeOfDeactivation;                                        // +0x70
 
-	void removeConstraint(hkConstraintInstance* c);                    // 0x010a2000
-	void subMotionInfo(int n);                                         // 0x010a2030
-	void internalRemoveEntity(hkEntity* e);                            // 0x010a2040
 	bool removeAction(hkAction* a);                                    // 0x010a20b0
-	hkBool shouldDeactivate(const hkStepInfo& step);                   // 0x010a20f0
-	void internalAddEntity(hkEntity* e);                               // 0x010a2250
 };
 
-// Entity motion accessor used by internalAddEntity / internalRemoveEntity (slot 7 = solver size).
-static __forceinline int hkEntity_getSolverSize(hkEntity* e)
-{
-	return ((hkMotionSized*)e->m_motion)->getSolverSize();
-}
-
 // ===========================================================================================================================
-
-// @ 0x010a2000
-void hkSimulationIslandFull::removeConstraint(hkConstraintInstance* c)
-{
-	((hkWorldView*)m_world)->removeConstraint(&c, c);
-}
-
-// @ 0x010a2020
-void hkSimulationIslandFull::addMotionInfo(int n)
-{
-	m_sumSizeOfMotions += n;
-}
-
-// @ 0x010a2030
-void hkSimulationIslandFull::subMotionInfo(int n)
-{
-	m_sumSizeOfMotions -= n;
-}
-
-// @ 0x010a2040
-void hkSimulationIslandFull::internalRemoveEntity(hkEntity* e)
-{
-	hkArray<hkEntity*>& ents = *(hkArray<hkEntity*>*)&m_entitiesData;
-	ents.m_data[e->m_storageIndex] = ents.m_data[ents.m_size - 1];
-	ents.m_data[e->m_storageIndex]->m_storageIndex = e->m_storageIndex;
-	ents.m_size--;
-	e->m_simulationIsland = 0;
-	e->m_storageIndex = 0xffff;
-	addMotionInfo(-hkEntity_getSolverSize(e));
-	m_splitCheckRequested = 1;
-}
 
 // @ 0x010a20b0
 bool hkSimulationIslandFull::removeAction(hkAction* a)
@@ -808,84 +731,6 @@ found:
 	m_splitCheckRequested = 1;
 	m_actionListCleanupNeeded = 1;
 	return true;
-}
-
-// @ 0x010a20f0
-hkBool hkSimulationIslandFull::shouldDeactivate(const hkStepInfo& step)
-{
-	// World keeps the two deactivation time limits at +0xb8 (high freq) and +0xbc (low freq).
-	float highTime = m_highFrequencyDeactivationTime + step.m_deltaTime;
-	m_highFrequencyDeactivationTime = highTime;
-	float lowTime = m_lowFrequencyDeactivationTime + step.m_deltaTime;
-	m_lowFrequencyDeactivationTime = lowTime;
-
-	bool highElapsed = m_highFrequencyDeactivationTime > m_world->m_highFrequencyLimit;
-	bool lowElapsed = lowTime > m_world->m_lowFrequencyLimit;
-
-	if (highElapsed)
-	{
-		m_highFrequencyDeactivationTime -= m_world->m_highFrequencyLimit;
-		bool all = true;
-		for (int i = 0; i < m_entitiesSize; ++i)
-		{
-			hkEntity* e = m_entitiesData[i];
-			if (e->m_deactivator == 0 || !e->m_deactivator->isDeactivating(e))
-				all = false;
-		}
-		if (all)
-		{
-			m_highFrequencyCounter++;
-			if (m_highFrequencyCounter >= 5)
-			{
-				m_highFrequencyCounter = 0;
-				return hkBool(true);
-			}
-		}
-		else
-		{
-			m_highFrequencyCounter = 0;
-			return hkBool(false);
-		}
-	}
-	else if (lowElapsed)
-	{
-		m_lowFrequencyDeactivationTime = lowTime - m_world->m_lowFrequencyLimit;
-		bool all = true;
-		for (int i = 0; i < m_entitiesSize; ++i)
-		{
-			if (m_entitiesData[i]->m_deactivator == 0 ||
-				!m_entitiesData[i]->m_deactivator->isDeactivatingLow(m_entitiesData[i]))
-				all = false;
-		}
-		if (all)
-		{
-			m_lowFrequencyCounter++;
-			if (m_lowFrequencyCounter >= 5)
-			{
-				m_lowFrequencyCounter = 0;
-				return hkBool(true);
-			}
-		}
-		else
-		{
-			m_lowFrequencyCounter = 0;
-			return hkBool(false);
-		}
-	}
-
-	return hkBool(false);
-}
-
-// @ 0x010a2250
-void hkSimulationIslandFull::internalAddEntity(hkEntity* e)
-{
-	e->m_simulationIsland = (hkSimulationIsland*)this;
-	e->m_storageIndex = (hkUint16)m_entitiesSize;
-	hkArray<hkEntity*>& ents = *(hkArray<hkEntity*>*)&m_entitiesData;
-	if (ents.m_size == (ents.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK))
-		hkArrayUtil_reserveMore(&ents, 4);
-	ents.m_data[ents.m_size++] = e;
-	addMotionInfo(hkEntity_getSolverSize(e));
 }
 
 // @ 0x010a1b30

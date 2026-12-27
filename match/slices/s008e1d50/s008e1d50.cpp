@@ -109,7 +109,7 @@ struct BaseV {
     static void operator delete(void* p);   // 0x00926060
 };
 
-// vtable 0x01436b98: deleting dtor 0x008e23e0, then DerV's own virtuals
+// vtable 0x01436b98: deleting dtor, then DerV's own virtuals
 struct DerV : BaseV {
     virtual void bv0();
     int v10, v14, v18;      // +0x10,14,18

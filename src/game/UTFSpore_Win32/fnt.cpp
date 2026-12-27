@@ -2126,3 +2126,107 @@ void fnt_FDEF(TTExecCtx* c)
   c->mIP++;
   fd->length = (unsigned short)((unsigned short)(unsigned long)c->mIP - (unsigned short)(unsigned long)start - 1);
 }
+
+// DELTAC / round-state instructions and the interpreter table setup.
+extern TTInstrFn g_1432300[];                                              // 0x01432300
+extern float FntAnglePoint[];                                              // 0x01432238
+extern unsigned short FntAngleDistance[];                                  // 0x014322d8
+void fnt_SetRoundValues(TTExecCtx* ctx, unsigned int period, int flag);    // 0x008ad190 (link /LTCG: ctx in eax, period in edx)
+struct fnt_GlobalGraphicStateType;                                         // t2ktt.cpp's name for TTGraphicsState
+
+typedef void (*TTDeltaFn)(TTExecCtx*, TTZone*, int, int);
+
+// The round state: the part of TTGraphicsState from +0x58 (mParBlock) on, which these address through its own pointer.
+struct RoundState_s008af560 {
+  char pad00[0x18];
+  void* mRoundFunc;                                                        // +0x18 (GS+0x70)
+  char pad1c[0x0e];
+  unsigned short mDeltaBase;                                               // +0x2a (GS+0x82)
+  unsigned short mDeltaShift;                                              // +0x2c (GS+0x84)
+};
+
+// Applies a DELTAP/DELTAC nibble run (0x008af3d0, still in match/slices/s008aea40). Static, so the compiler passes ctx
+// in esi to it as retail does.
+static __declspec(noinline) void fnt_DeltaEngine(TTExecCtx* ctx, TTDeltaFn moveFunc, short rp0, short shift)
+{
+  int count = *--ctx->mStack * 2;
+  ctx->mStack -= count;
+  TTGraphicsState* state = ctx->mGS;
+  int x = state->mSingleW;  // reused below as the search index
+  if (state->mGray == 0) {
+    int scale = fnt_GetCVTScale(ctx);
+    x = (util_FixMul(x * 2, scale) + 1) >> 1;
+  }
+  x -= rp0;
+  int key = x;
+  if (static_cast<unsigned int>(key) <= 0xf) {
+    int step = (count >> 1) & ~1;
+    key <<= 4;
+    x = 0;
+    while (step > 2) {
+      if (static_cast<int>(ctx->mStack[x + step] & 0xfffffff0) < key) {
+        x += step;
+      }
+      step = (step >> 1) & ~1;
+    }
+    for (; x < count; x += 2) {
+      int v = ctx->mStack[x] & 0xfffffff0;
+      if (v == key) {
+        int point = ctx->mStack[x + 1];
+        int nib = ctx->mStack[x] & 0xf;
+        nib -= nib < 8 ? 8 : 7;
+        moveFunc(ctx, ctx->mZp1, point, (nib << 6) >> shift);
+      }
+      else if (v > key) {
+        return;
+      }
+    }
+  }
+}
+
+// @ 0x008af560
+void fnt_DeltaC2(TTExecCtx* ctx)
+{
+  RoundState_s008af560* block = reinterpret_cast<RoundState_s008af560*>(&ctx->mGS->mParBlock);
+  int rp0 = static_cast<unsigned short>(block->mDeltaBase + 0x10);
+  int shift = block->mDeltaShift;
+  fnt_DeltaEngine(ctx, reinterpret_cast<TTDeltaFn>(&fnt_ChangeCvt), rp0, shift);
+}
+
+// @ 0x008af5a0
+void fnt_DeltaC3(TTExecCtx* ctx)
+{
+  RoundState_s008af560* block = reinterpret_cast<RoundState_s008af560*>(&ctx->mGS->mParBlock);
+  int rp0 = static_cast<unsigned short>(block->mDeltaBase + 0x20);
+  int shift = block->mDeltaShift;
+  fnt_DeltaEngine(ctx, reinterpret_cast<TTDeltaFn>(&fnt_ChangeCvt), rp0, shift);
+}
+
+// @ 0x008af5e0
+void fnt_Init(fnt_GlobalGraphicStateType* gs)
+{
+  TTGraphicsState* state = reinterpret_cast<TTGraphicsState*>(gs);
+  state->mInstrTable = g_1432300;
+  state->mAaVec = reinterpret_cast<short*>(FntAnglePoint);
+  state->mAaDist = reinterpret_cast<short*>(FntAngleDistance);
+}
+
+// @ 0x008af610
+void fnt_Round1(TTExecCtx* ctx)
+{
+  ctx->mStack--;
+  int value = ctx->mStack[0];
+  RoundState_s008af560* block = reinterpret_cast<RoundState_s008af560*>(&ctx->mGS->mParBlock);
+  fnt_SetRoundValues(ctx, value, 1);
+  block->mRoundFunc = &fnt_SuperRound;
+}
+
+// @ 0x008af640
+void fnt_Round0(TTExecCtx* ctx)
+{
+  ctx->mStack--;
+  int value = ctx->mStack[0];
+  RoundState_s008af560* block = reinterpret_cast<RoundState_s008af560*>(&ctx->mGS->mParBlock);
+  fnt_SetRoundValues(ctx, value, 0);
+  block->mRoundFunc = &fnt_Super45Round;
+}

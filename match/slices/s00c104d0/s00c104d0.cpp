@@ -165,10 +165,9 @@ void FUN_00c104d0(Vector3* out, const Vector3& up, const Vector3& fwd, const Vec
 }
 
 // ---------------------------------------------------------------------------------------------
-// SP speed-boost / damage-over-time helpers (0x00c10f80 .. 0x00c111b0).
+// SetSpatialObjectPosRotCallback (0x00c111b0).
 //
-// Every helper takes the same small "speed boost assignment" record.  The record's +0x3c field is
-// the creature container; its virtual slot +0x0c resolves a component id to a cSPCreatureBase.
+// The container's virtual slot +0x0c resolves a component id to a cSPCreatureBase.
 // The creature is a cSPCreatureBase with the vtable slots used below (0x20, 0x2c, 0x38, 0x3c,
 // 0x68, 0x9c, 0xac, 0xb8) and an ILocomotive sub-object embedded at +0xc0.
 
@@ -184,18 +183,6 @@ struct IContainer {
     virtual void v04();
     virtual void v08();
     virtual cSPCreatureBase* Get(unsigned int id);       // +0x0c
-};
-
-// The record passed to the helpers.
-struct SPThing {
-    uint32_t mId;              // +0x00
-    int      mIndex;           // +0x04
-    int      mFlag08;          // +0x08
-    uint32_t mBoostId;         // +0x0c
-    uint8_t  pad10[0x3c - 0x10];
-    IContainer* mpContainer;   // +0x3c
-
-    void Apply(cSPCreatureBase* creature, char flag);
 };
 
 struct BoundBox {
@@ -241,11 +228,6 @@ struct DamageEntry {          // 0x24 bytes
 struct DamageContext {
     uint8_t pad00[0x184];
     void*   mpTable;           // +0x184
-};
-
-struct DamageResult {
-    uint8_t pad00[0xc0];
-    int     mState;            // +0xc0
 };
 
 #define SP_V(n) virtual void v##n();
@@ -302,108 +284,8 @@ inline void SPThing::Apply(cSPCreatureBase* creature, char flag)
     creature->d0c0(mId, flag);
 }
 
-void* __cdecl FUN_009ff6f0(void* table, int index);                 // 0x009ff6f0
 Quaternion __cdecl QuaternionFromMatrix33(const void* matrix, float w); // 0x00472b80
 struct F_a047d0 { void __thiscall f(int flag); };                   // 0x00a047d0
-
-extern char gSpeedBoostNode;                                        // 0x018eb4b7
-
-// @ 0x00c10f80
-bool FUN_00c10f80(SPThing* p)
-{
-    bool result = false;
-    IContainer** slot = &p->mpContainer;
-    if (*slot != 0) {
-        cSPCreatureBase* creature = (*slot)->Get(0xce9f6639);
-        if (creature != 0 && p != 0) {
-            creature->d0c0(p->mId, 1);
-            result = true;
-        }
-    }
-    return result;
-}
-
-// @ 0x00c10fc0
-bool AddSpeedBoost(SPThing* p)
-{
-    bool result = false;
-    IContainer** slot = &p->mpContainer;
-    if (*slot != 0) {
-        cSPCreatureBase* creature = (*slot)->Get(0xce9f6639);
-        if (creature != 0 && p != 0) {
-            uint32_t id = p->mId;
-            creature->d0c0(id, 0);
-            if (id == 0) {
-                if (creature->Slot20() == (void*)&gSpeedBoostNode)
-                    creature->Slot9C(0);
-            }
-            result = true;
-        }
-    }
-    return result;
-}
-
-// @ 0x00c11030
-bool RemoveSpeedBoost(SPThing* p)
-{
-    IContainer** slot = &p->mpContainer;
-    cSPCreatureBase* creature;
-    if (*slot != 0)
-        creature = (*slot)->Get(0xce9f6639);
-    else
-        creature = 0;
-    if ((creature->IsDead() & 0xff) != 0 || creature->mDeadFlag != 0 || creature->mField135 == 0)
-        return false;
-    if (p->mIndex != -1)
-        return creature->e0c0(p->mIndex);
-    return true;
-}
-
-// @ 0x00c11090
-bool ManageSpeedBoost(SPThing* p)
-{
-    bool result = false;
-    IContainer** slot = &p->mpContainer;
-    if (*slot != 0) {
-        cSPCreatureBase* creature = (*slot)->Get(0xce9f6639);
-        if (creature != 0 && p != 0) {
-            if (p->mIndex == 1 && creature->mFieldB70 == (int)p->mBoostId)
-                creature->d240();
-            result = true;
-        }
-    }
-    return result;
-}
-
-// @ 0x00c110e0
-bool ApplyDamageOverTime(SPThing* p)
-{
-    cSPCreatureBase* creature;
-    if (p->mpContainer != 0)
-        creature = p->mpContainer->Get(0xce9f6639);
-    else
-        creature = 0;
-
-    if (creature->IsDead() || creature->mField135 == 0)
-        return false;
-
-    const uint32_t index = p->mId;
-    if (index < (uint32_t)(creature->mEffectEnd - creature->mEffectBegin)) {
-        if (p->mFlag08 == 0) {
-            DamageEntry*& begin = creature->mEffectBegin;
-            DamageEntry& entry = begin[index];
-            entry.mRefCount++;
-            creature->fb40(&entry);
-            p->mFlag08 = 1;
-        }
-        const int goal = p->mIndex;
-        DamageContext* ctx = creature->mDamageCtx;
-        DamageResult* found = (DamageResult*)FUN_009ff6f0(ctx->mpTable, goal);
-        if (found != 0)
-            return found->mState == 1 || found->mState == 2;
-    }
-    return false;
-}
 
 // @ 0x00c111b0
 bool SetSpatialObjectPosRotCallback(IContainer* ic, const Vector3* pos, const Matrix33* rot)

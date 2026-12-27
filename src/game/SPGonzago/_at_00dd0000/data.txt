@@ -16,7 +16,10 @@
 016a0b0c g_v0b0c
 016a0ba4 g_v0ba4
 016a0c00 g_boidGlobal
-016a0fd8 g_scaleHi
-016a0fe8 g_scaleLo
-016a1018 g_dLo
-016a1028 g_dHi
+016a0fd8 gMinPlanetScaleInScenarioNebula
+016a0fe8 gMaxPlanetScaleInScenarioNebula
+016a1018 gNebulaPlanetMaxAngularSpeed
+016a1028 gNebulaPlanetMinAngularSpeed
+016a0ff8 gNebulaPlanetGravity
+016a1078 gUFOScaleInterval
+016a1038 gNebulaPlanetVelocity

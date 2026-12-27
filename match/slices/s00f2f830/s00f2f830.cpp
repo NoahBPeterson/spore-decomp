@@ -281,35 +281,6 @@ bool Scenario::LoadFrom(void* stream)
     return false;
 }
 
-struct ScenarioObject {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual Scenario* QueryInterface(unsigned id);
-};
-struct ScenarioInput {
-    virtual void Slot0();
-    virtual void Slot1();
-    virtual void Slot2();
-    virtual void Slot3();
-    virtual void Slot4();
-    virtual void Slot5();
-    virtual void* GetStream();
-};
-
-// @ 0x00f300d0
-bool __stdcall Scenario_TryLoad(ScenarioInput* input, ScenarioObject* object, void*, unsigned id)
-{
-    if (id != 0x191c3c61 && id != 0xe22261b7) {
-        if (object) {
-            Scenario* handler = object->QueryInterface(0xe742574a);
-            if (handler) return handler->LoadFrom(input->GetStream());
-        }
-        return false;
-    }
-    return false;
-}
-
 // @ 0x00f301e0  -- AreaRect lives in src/game/SPGonzago/_at_00f30000.cpp (needs /fp:fast).
 
 struct cCollisionInfo {
@@ -333,29 +304,6 @@ struct PairBlock {
     PairBlock(void* first, void* second, const cCollisionInfo& source);
     void __thiscall dtor();
 };
-struct PairReference {
-    virtual void AddRef();
-    virtual void Release();
-};
-
-// @ 0x00f30210
-PairBlock::PairBlock(void* first, void* second, const cCollisionInfo& source)
-{
-    void* old = p0;
-    if (first != old) {
-        if (first) ((PairReference*)first)->AddRef();
-        p0 = first;
-        if (old) ((PairReference*)old)->Release();
-    }
-    old = p1;
-    if (second != old) {
-        if (second) ((PairReference*)second)->AddRef();
-        p1 = second;
-        if (old) ((PairReference*)old)->Release();
-    }
-    payload = source;
-}
-
 // @ 0x00f307e0
 void PairBlock::dtor(void)
 {

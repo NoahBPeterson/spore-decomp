@@ -1,0 +1,2 @@
+# source  symbol  original VA  [flags override]
+../src/game/SPGonzago/_at_00e50400.cpp  ?FUN_00e50400@@YAXPAUcResettable_s00e50400@@D@Z  00e50400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

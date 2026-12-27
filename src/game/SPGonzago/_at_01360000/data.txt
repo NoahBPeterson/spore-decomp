@@ -1,0 +1,5 @@
+016a0e88 gCreateSporeStuffPanelToHideUnderVignette
+016a0f18 gDeleteGameFrameCountdown
+016a0fb8 gMinPlanetsInScenarioNebula
+016a0fc8 gMaxPlanetsInScenarioNebula
+016a1088 gMaxAnimatingCreatures

@@ -355,6 +355,10 @@ public:
 };
 } }
 
+namespace eastl { template <class T, class Allocator> class basic_string; class allocator; }
+eastl::basic_string<wchar_t, eastl::allocator>* UninitializedRelocate_s00549e40(   // 0x00549e40
+    eastl::basic_string<wchar_t, eastl::allocator>* first, eastl::basic_string<wchar_t, eastl::allocator>* last,
+    eastl::basic_string<wchar_t, eastl::allocator>* dest);
 namespace eastl {
 template <class T> struct char_traits_len;
 template <class T, class Allocator = allocator> class basic_string {
@@ -586,6 +590,33 @@ void vector<T, A>::DoInsertValue(iterator position, const value_type& value)
         T* pNewEnd = eastl::uninitialized_relocate_ptr(mpBegin, position, pNewData);
         ::new (pNewEnd) value_type(value);
         pNewEnd = eastl::uninitialized_relocate_ptr(position, mpEnd, ++pNewEnd);
+        base_type::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00554c30
+template <>
+void vector<basic_string<wchar_t>, sp_vector_allocator>::DoInsertValue(iterator position, const value_type& value)
+{
+    if (mpEnd != mpCapacity) {
+        const value_type* pValue = &value;
+        if ((pValue >= position) && (pValue < mpEnd))
+            ++pValue;
+        ::new (mpEnd) value_type(*(mpEnd - 1));
+        eastl::copy_backward(position, mpEnd - 1, mpEnd);
+        *position = *pValue;
+        ++mpEnd;
+    } else {
+        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+        const uint32_t nNewSize = GetNewCapacity(nPrevSize);
+        value_type* const pNewData = base_type::DoAllocate(nNewSize);
+        ScratchSlots<20>();
+        value_type* pNewEnd = ::UninitializedRelocate_s00549e40(mpBegin, position, pNewData);
+        ::new (pNewEnd) value_type(value);
+        pNewEnd = ::UninitializedRelocate_s00549e40(position, mpEnd, ++pNewEnd);
         base_type::DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
         mpBegin = pNewData;
         mpEnd = pNewEnd;

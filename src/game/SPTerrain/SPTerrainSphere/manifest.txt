@@ -151,3 +151,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateScatterTexture@cTerrainSphere7@@QAEXPAUcScatterViewer@@PAURaster_s00f9_df20@@PBXI@Z  00f9df20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateLightingRegions@cTerrainSphere@SP@@QAEXPAUcRenderStats@2@@Z  00fa6870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GenerateImpostor@cTerrainSphere@@QAEXI@Z  00fa1650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderColorMap@cTS142@@QAEXPAUcRenderStats@SP@@I@Z  00f9fe70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

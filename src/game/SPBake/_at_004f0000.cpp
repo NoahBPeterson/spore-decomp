@@ -351,6 +351,13 @@ struct UIntMap {
     MapIterator DoInsertValue(MapIterator position, const value_type& value, true_type);
     InsertResult insert_unique(const value_type& value) { return DoInsertValue(value, true_type()); }
     Elem16Vector& operator[](const uint32_t& key);
+    Node* DoAllocateNode(const value_type& value);
+    void DoNuke(Node* pNode);
+    inline void DoFreeNode(Node* pNode) {
+        pNode->~Node();
+        Deallocate(pNode);
+    }
+    static inline void Deallocate(void* p) { void* q = p; operator delete[](q); }
 };
 
 // @ 0x004f6c30
@@ -620,6 +627,98 @@ MapIterator UIntMap::DoInsertValue(MapIterator position, const value_type& value
     if (mnSize && mCompare(extractKey(((Node*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
         return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
     return insert_unique(value).first;
+}
+
+// @ 0x004f7660
+Node* UIntMap::DoAllocateNode(const value_type& value)
+{
+    Node* const pNode = (Node*)EASTL_Allocate(&mAllocator, sizeof(Node), 4, 0);
+    ::new(&pNode->mValue) value_type(value);
+    ScratchSlots<12>();
+    return pNode;
+}
+
+inline void pop_heap(Key* first, Key* last)
+{
+    const Key tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    adjust_heap(first, 0, (int)(last - first - 1), 0, tempBottom);
+}
+
+// @ 0x004f79d0
+void sort_heap(Key* first, Key* last)
+{
+    for (; (last - first) > 1; --last)
+        pop_heap(first, last);
+}
+
+// @ 0x004f7a70
+void promote_heap(Key* first, int topPosition, int position, Key value)
+{
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x004f7b50
+void UIntMap::DoNuke(Node* pNode)
+{
+    while (pNode) {
+        DoNuke((Node*)pNode->mpNodeRight);
+        Node* const pNodeLeft = (Node*)pNode->mpNodeLeft;
+        DoFreeNode(pNode);
+        pNode = pNodeLeft;
+    }
+}
+
+// @ 0x004f7ba0 (compiler-generated scalar deleting destructor ??_GNode)
+// The explicit destructor call below, not inlined, makes cl emit it out of line.
+#pragma inline_depth(0)
+void DestroyNode_s004f7ba0(Node* p) { p->~Node(); }
+#pragma inline_depth()
+
+// @ 0x004f8270
+void SphereFields::Set(int index, const Vector3* point, float strength, float radius, int id)
+{
+    mX[index] = (*point)[0];
+    mY[index] = (*point)[1];
+    mZ[index] = (*point)[2];
+    mStrength[index] = strength;
+    mId[index] = id;
+    SetRadius(index, radius);
+}
+
+// @ 0x004f8300
+void SphereFields::SetRadius(int index, float radius)
+{
+    const float radiusSq = radius * radius;
+    mRadiusSq[index] = radiusSq;
+    mInvRadiusSq[index] = 1.0f / radiusSq;
+    mScaledStrength[index] = mStrength[index] * mInvRadiusSq[index];
+}
+
+// @ 0x004f8370
+void SphereFields::Copy(int index, const SphereFields* other, int otherIndex)
+{
+    mX[index] = other->mX[otherIndex];
+    mY[index] = other->mY[otherIndex];
+    mZ[index] = other->mZ[otherIndex];
+    mRadiusSq[index] = other->mRadiusSq[otherIndex];
+    mInvRadiusSq[index] = other->mInvRadiusSq[otherIndex];
+    mStrength[index] = other->mStrength[otherIndex];
+    mScaledStrength[index] = other->mScaledStrength[otherIndex];
+    mId[index] = other->mId[otherIndex];
+}
+
+// @ 0x004f8580
+void ForceGrid::FUN_004f8580(float cost)
+{
+    mfNegCost = -cost;
+    mfCost = cost;
 }
 
 // @ 0x004f85b0
@@ -1420,34 +1519,64 @@ void ForceGrid_s004fa6c0::BuildOBB(const Vector3* a, const Vector3* b, float* pM
     }
 }
 
+static inline float& FieldElement(float* matrix, int i, int j)
+{
+    typedef float Row[3];
+    Row* row = reinterpret_cast<Row*>(matrix) + i;
+    return (*row)[j];
+}
+
+static inline float FieldLengthSq(const Vector3& v)
+{
+    return v.x * v.x + v.y * v.y + v.z * v.z;
+}
+
 // @ 0x004fb880
 void SphereFields::Accumulate(const Vector3* pos, float* pScalar, Vector3* pVec, float* pMat)
 {
-    for (int i = 0; i < 4; ++i) {
-        if (mRadiusSq[i] != 0.0f) {
-            Vector3_s0041ddb0 d;
-            d.x = pos->x - mX[i];
-            d.y = pos->y - mY[i];
-            d.z = pos->z - mZ[i];
-            float d2 = d.x * d.x + d.y * d.y + d.z * d.z;
-            if (d2 < mRadiusSq[i]) {
-                float t = d2 * mInvRadiusSq[i];
-                float k = t - 1.0f;
-                float k2 = k * k;
-                float c1 = ((mScaledStrength[i] * 8.0f) * k2) * k;
-                float c2 = ((mScaledStrength[i] * 24.0f) * mInvRadiusSq[i]) * k2;
-                *pScalar = (mStrength[i] * k2) * k2 + *pScalar;
-                pVec->x = c1 * d.x + pVec->x;
-                pVec->y = c1 * d.y + pVec->y;
-                pVec->z = c1 * d.z + pVec->z;
-                Vector3_s0041ddb0 g;
-                Vector3_Scale(&g, &c2, &d);
-                pMat[0] = (g.x * d.x + c1) + pMat[0];
-                pMat[1] = g.x * d.y + pMat[1];
-                pMat[2] = g.x * d.z + pMat[2];
-                pMat[4] = (g.y * d.y + c1) + pMat[4];
-                pMat[5] = g.y * d.z + pMat[5];
-                pMat[8] = (g.z * d.z + c1) + pMat[8];
+    // Keep the sample and vector temporaries together for the VC9 /Od frame.
+    struct FieldSample {
+        const Vector3* scaled;
+        Vector3 offset;
+        Vector3_s0041ddb0 gradient;
+        float curvature, k, k2, slope;
+        Vector3 weighted;
+        float radiusRatio;
+        Vector3_s0041ddb0 delta;
+        float distanceSq;
+        int i;
+    } s;
+    for (s.i = 0; s.i < 4; ++s.i) {
+        if (mRadiusSq[s.i] != 0.0) {
+            s.offset.x = (*pos)[0] - mX[s.i];
+            s.offset.y = (*pos)[1] - mY[s.i];
+            s.offset.z = (*pos)[2] - mZ[s.i];
+            s.delta.x = s.offset.x;
+            s.delta.y = s.offset.y;
+            s.delta.z = s.offset.z;
+            s.distanceSq = FieldLengthSq(s.delta);
+            if (s.distanceSq < mRadiusSq[s.i]) {
+                s.radiusRatio = s.distanceSq * mInvRadiusSq[s.i];
+                s.k = s.radiusRatio - 1.0f;
+                s.k2 = s.k * s.k;
+                s.slope = 8.0f * mScaledStrength[s.i] * s.k2 * s.k;
+                s.curvature = 24.0f * mScaledStrength[s.i] * mInvRadiusSq[s.i] * s.k2;
+                *pScalar += mStrength[s.i] * s.k2 * s.k2;
+                (*pVec)[0] += s.slope * s.delta[0];
+                (*pVec)[1] += s.slope * s.delta[1];
+                (*pVec)[2] += s.slope * s.delta[2];
+                s.scaled = Vector3_Scale(&s.gradient, &s.curvature, &s.delta);
+                s.weighted.x = s.scaled->x;
+                s.weighted.y = s.scaled->y;
+                s.weighted.z = s.scaled->z;
+
+                // Accumulate the upper triangle of the symmetric Hessian.
+                FieldElement(pMat, 0, 0) += s.weighted[0] * s.delta[0] + s.slope;
+                FieldElement(pMat, 0, 1) += s.weighted[0] * s.delta[1];
+                FieldElement(pMat, 0, 2) += s.weighted[0] * s.delta[2];
+                FieldElement(pMat, 1, 1) += s.weighted[1] * s.delta[1] + s.slope;
+                FieldElement(pMat, 1, 2) += s.weighted[1] * s.delta[2];
+                FieldElement(pMat, 2, 2) += s.weighted[2] * s.delta[2] + s.slope;
             }
         }
     }

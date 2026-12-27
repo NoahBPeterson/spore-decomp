@@ -1,0 +1,2 @@
+# source  symbol  original VA  [flags override]
+../src/game/SPGonzago/_at_00e51010.cpp  ?OnKeyUp@cCellMode@SP@@UAE_NII@Z  00e51010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

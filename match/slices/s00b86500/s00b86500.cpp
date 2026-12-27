@@ -230,28 +230,6 @@ int cGraphEditor::AddNode(const GraphNodeValue* value, bool flag)
     return (int)(nodes.mpEnd - nodes.mpBegin) - 1;
 }
 
-// @ 0x00b86590
-int cGraphEditor::SelectNode(void* object, int index, cGraphList* list)
-{
-    uint32_t id = ((IGraphObject*)object)->GetID();
-    list->DestroyRange(list->mpBegin, list->mpEnd);
-
-    int found = 0;
-    int count = (int)(mNodes.mpEnd - mNodes.mpBegin);
-    for (int i = 0; i < count; ++i) {
-        GraphNode* node = mNodes.mpBegin + i;
-        if (node->mID == (int)id) {
-            if (found == index) {
-                cGraphCallback* callback = mpA8->mpCallback;
-                if (callback)
-                    callback->Invoke(i, list);
-            }
-            ++found;
-        }
-    }
-    return found;
-}
-
 // @ 0x00b86650
 void cGraphEditor::AddEdgeA(uint32_t a, uint32_t b)
 {

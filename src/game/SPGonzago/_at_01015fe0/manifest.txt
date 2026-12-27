@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_01015fe0.cpp  ??1cSPSimulatorWalkAround@@QAE@XZ  01015fe0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_01015fe0.cpp  ??0cSPSimulatorWalkAround@@QAE@XZ  010164d0  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

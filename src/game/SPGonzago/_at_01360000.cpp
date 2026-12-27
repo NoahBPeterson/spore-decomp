@@ -110,11 +110,16 @@ extern unsigned int g_016a13fc, g_016a1400, g_016a15ec, g_016a15f0;  // 0x016a13
 extern "C" void g_013c60b0(), g_013c6140(), g_013c61e0(), g_013c61f0(), g_013c62b0();  // atexit callbacks
 extern "C" unsigned char g_014194ac[], g_0147d6e0[], g_0147d7f8[], g_0147d900[], g_0147d91c[], g_0147da50[];
 extern "C" unsigned char g_015a2ff8[];
-extern "C" unsigned char g_016a0e7c[], g_016a0e80[], g_016a0e84[], g_016a0e88[];
-extern "C" unsigned char g_016a0f0c[], g_016a0f10[], g_016a0f14[], g_016a0f18[];
-extern "C" unsigned char g_016a0fac[], g_016a0fb0[], g_016a0fb4[], g_016a0fb8[];
-extern "C" unsigned char g_016a0fbc[], g_016a0fc0[], g_016a0fc4[], g_016a0fc8[];
-extern "C" unsigned char g_016a107c[], g_016a1080[], g_016a1084[], g_016a1088[];
+extern "C" unsigned char g_016a0e7c[], g_016a0e80[], g_016a0e84[];
+extern unsigned int gCreateSporeStuffPanelToHideUnderVignette;
+extern "C" unsigned char g_016a0f0c[], g_016a0f10[], g_016a0f14[];
+extern unsigned int gDeleteGameFrameCountdown;
+extern "C" unsigned char g_016a0fac[], g_016a0fb0[], g_016a0fb4[];
+extern unsigned int gMinPlanetsInScenarioNebula;
+extern "C" unsigned char g_016a0fbc[], g_016a0fc0[], g_016a0fc4[];
+extern unsigned int gMaxPlanetsInScenarioNebula;
+extern "C" unsigned char g_016a107c[], g_016a1080[], g_016a1084[];
+extern unsigned int gMaxAnimatingCreatures;
 
 // Simulator::Attribute -- one row of a reflected property table.
 namespace Simulator {
@@ -221,7 +226,7 @@ extern "C" void __cdecl FUN_0136c330(void)
     *(int*)g_016a0e84 = (int)(t1004);
     *(int*)g_015a2ff8 = (int)((int)g_016a0e7c);
     *(int*)g_016a0e7c = (int)((int)g_014194ac);
-    *(int*)g_016a0e88 = (int)((int)0);
+    gCreateSporeStuffPanelToHideUnderVignette = 0;
     atexit(g_013c60b0);
     return;
 }
@@ -237,7 +242,7 @@ extern "C" void __cdecl FUN_0136c630(void)
     *(int*)g_016a0f14 = (int)(t1004);
     *(int*)g_015a2ff8 = (int)((int)g_016a0f0c);
     *(int*)g_016a0f0c = (int)((int)g_014194ac);
-    *(int*)g_016a0f18 = (int)((int)15);
+    gDeleteGameFrameCountdown = 15;
     atexit(g_013c6140);
     return;
 }
@@ -253,7 +258,7 @@ extern "C" void __cdecl FUN_0136c990(void)
     *(int*)g_016a0fb4 = (int)(t1004);
     *(int*)g_015a2ff8 = (int)((int)g_016a0fac);
     *(int*)g_016a0fac = (int)((int)g_014194ac);
-    *(int*)g_016a0fb8 = (int)((int)5);
+    gMinPlanetsInScenarioNebula = 5;
     atexit(g_013c61e0);
     return;
 }
@@ -269,7 +274,7 @@ extern "C" void __cdecl FUN_0136c9e0(void)
     *(int*)g_016a0fc4 = (int)(t1004);
     *(int*)g_015a2ff8 = (int)((int)g_016a0fbc);
     *(int*)g_016a0fbc = (int)((int)g_014194ac);
-    *(int*)g_016a0fc8 = (int)((int)10);
+    gMaxPlanetsInScenarioNebula = 10;
     atexit(g_013c61f0);
     return;
 }
@@ -285,7 +290,7 @@ extern "C" void __cdecl FUN_0136ce20(void)
     *(int*)g_016a1084 = (int)(t1004);
     *(int*)g_015a2ff8 = (int)((int)g_016a107c);
     *(int*)g_016a107c = (int)((int)g_014194ac);
-    *(int*)g_016a1088 = (int)((int)0);
+    gMaxAnimatingCreatures = 0;
     atexit(g_013c62b0);
     return;
 }
@@ -497,20 +502,20 @@ unsigned int g_016a15f0;   // 0x016a15f0
 extern "C" unsigned char g_016a0e7c[4] = {0};   // 0x016a0e7c
 extern "C" unsigned char g_016a0e80[4] = {0};   // 0x016a0e80
 extern "C" unsigned char g_016a0e84[4] = {0};   // 0x016a0e84
-extern "C" unsigned char g_016a0e88[4] = {0};   // 0x016a0e88
+unsigned int gCreateSporeStuffPanelToHideUnderVignette;   // 0x016a0e88
 extern "C" unsigned char g_016a0f0c[4] = {0};   // 0x016a0f0c
 extern "C" unsigned char g_016a0f10[4] = {0};   // 0x016a0f10
 extern "C" unsigned char g_016a0f14[4] = {0};   // 0x016a0f14
-extern "C" unsigned char g_016a0f18[4] = {0};   // 0x016a0f18
+unsigned int gDeleteGameFrameCountdown;   // 0x016a0f18
 extern "C" unsigned char g_016a0fac[4] = {0};   // 0x016a0fac
 extern "C" unsigned char g_016a0fb0[4] = {0};   // 0x016a0fb0
 extern "C" unsigned char g_016a0fb4[4] = {0};   // 0x016a0fb4
-extern "C" unsigned char g_016a0fb8[4] = {0};   // 0x016a0fb8
+unsigned int gMinPlanetsInScenarioNebula;   // 0x016a0fb8
 extern "C" unsigned char g_016a0fbc[4] = {0};   // 0x016a0fbc
 extern "C" unsigned char g_016a0fc0[4] = {0};   // 0x016a0fc0
 extern "C" unsigned char g_016a0fc4[4] = {0};   // 0x016a0fc4
-extern "C" unsigned char g_016a0fc8[4] = {0};   // 0x016a0fc8
+unsigned int gMaxPlanetsInScenarioNebula;   // 0x016a0fc8
 extern "C" unsigned char g_016a107c[4] = {0};   // 0x016a107c
 extern "C" unsigned char g_016a1080[4] = {0};   // 0x016a1080
 extern "C" unsigned char g_016a1084[4] = {0};   // 0x016a1084
-extern "C" unsigned char g_016a1088[4] = {0};   // 0x016a1088
+unsigned int gMaxAnimatingCreatures;   // 0x016a1088

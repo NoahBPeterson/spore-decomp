@@ -1062,57 +1062,40 @@ void cJobManager::ScheduleJob(cJobData& job)
 }
 
 // @ 0x00690630
-void cJobManager::FailJobDependents(cJobData& job, bool weakOnly)
+void cJobManager::FailJobDependents(cJobData& job, bool keepWeak)
 {
-    IntrusiveList keep;
-    intrusive_list_node* pList = &job.mDependents.mAnchor;
-    while (!IsListEmpty(pList)) {
-        intrusive_list_node* pNode = pList->mpPrev;
-        cJobData* pDep = (cJobData*)((char*)pNode - 8);
-        cJobLink* pLink = (cJobLink*)pDep;
-        cJobData* dep = pLink->mpDependent;
-        pNode->mpPrev->mpNext = pNode->mpNext;
-        pNode->mpNext->mpPrev = pNode->mpPrev;
-        pNode->mpNext = 0;
-        pNode->mpPrev = 0;
-        if (!pLink->isWeak) {
-            intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
-            pSelf->mpPrev->mpNext = pSelf->mpNext;
-            pSelf->mpNext->mpPrev = pSelf->mpPrev;
-            pSelf->mpPrev = 0;
-            pSelf->mpNext = 0;
-            AppendTail(&mFreeLinks.mAnchor, pSelf);
-            if (weakOnly) {
-                if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
-                    ScheduleJob(*dep);
-            } else {
-                FailJob(*dep);
-            }
-        } else if (!weakOnly) {
-            intrusive_list_node* pSelf = static_cast<JobDependencyNode*>(pLink);
-            pSelf->mpPrev->mpNext = pSelf->mpNext;
-            pSelf->mpNext->mpPrev = pSelf->mpPrev;
-            pSelf->mpPrev = 0;
-            pSelf->mpNext = 0;
-            AppendTail(&mFreeLinks.mAnchor, pSelf);
-            FailJob(*dep);
+    struct DeferredLinks {
+        intrusive_list_node anchor;
+        DeferredLinks() {
+            anchor.mpPrev = &anchor;
+            anchor.mpNext = &anchor;
+        }
+        ~DeferredLinks() { ClearList(&anchor); }
+    } keep;
+
+    while (!IsListEmpty(&job.mDependents.mAnchor)) {
+        cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(job.mDependents.mAnchor.mpPrev));
+        cJobData* dep = link->mpDependent;
+        UnlinkNodeNF(static_cast<JobDependentNode*>(link));
+        if (link->isWeak && !keepWeak) {
+            UnlinkNode(static_cast<JobDependencyNode*>(link));
+            AppendTail(&mFreeLinks.mAnchor, static_cast<JobDependencyNode*>(link));
+            if (IsListEmpty(&dep->mDependencies.mAnchor) && dep->mStatus == SP::kJobStatusWaiting)
+                ScheduleJob(*dep);
+        } else if (link->isWeak) {
+            AppendTail(&keep.anchor, static_cast<JobDependentNode*>(link));
         } else {
-            AppendTail((intrusive_list_node*)&keep, pNode);
+            UnlinkNode(static_cast<JobDependencyNode*>(link));
+            AppendTail(&mFreeLinks.mAnchor, static_cast<JobDependencyNode*>(link));
+            FailJob(*dep);
         }
     }
-    while (keep.mpPrev != &keep) {
-        intrusive_list_node* pNode = (intrusive_list_node*)keep.mpPrev;
-        pNode->mpPrev->mpNext = pNode->mpNext;
-        pNode->mpNext->mpPrev = pNode->mpPrev;
-        pNode->mpNext = 0;
-        pNode->mpPrev = 0;
-        AppendTail(pList, pNode);
-    }
-    for (IntrusiveList* p = keep.mpNext; p != &keep; ) {
-        IntrusiveList* pNext = p->mpNext;
-        p->mpPrev = 0;
-        p->mpNext = 0;
-        p = pNext;
+
+    // Restore the deferred weak links in their original order.
+    while (keep.anchor.mpPrev != &keep.anchor) {
+        cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(keep.anchor.mpPrev));
+        UnlinkNodeNF(static_cast<JobDependentNode*>(link));
+        AppendTail(&job.mDependents.mAnchor, static_cast<JobDependentNode*>(link));
     }
 }
 

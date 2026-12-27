@@ -2368,3 +2368,40 @@ Entry4 g_entryA[24];                // 0x015e2928
 Entry4 g_entryB[24];                // 0x015e25f8
 Entry4 g_entryC[24];                // 0x015e2870
 } // namespace ns53d2b0
+
+// ---------------------------------------------------------------- GmeIComponent-style object destructor
+extern "C" char g_13f2194[];
+extern "C" char g_13f21d4[];
+extern "C" char g_13ef094[];
+namespace m00537f40 {
+struct Prim_s00538180 { virtual void p0(); int m4; };
+struct Sec_s00538180 { virtual void s0(); virtual void s1(); };
+struct Multi_s00538180 : Prim_s00538180, Sec_s00538180 { int mPad; };   // secondary vtable at +0x08
+struct ParticleEffectBase_s00538180 {
+    void* mpVTable;
+    void* mpVTable2;
+    char pad[0x40];
+    ~ParticleEffectBase_s00538180() {
+        mpVTable = (void*)g_13f21d4;
+        mpVTable2 = (void*)g_13f2194;
+        mpVTable2 = (void*)g_13ef094;
+    }
+};
+struct ParticleComponentRef_s00538180 {
+    Multi_s00538180* mpObject;
+    ~ParticleComponentRef_s00538180() {
+        if (mpObject)
+            mpObject->s1();
+    }
+};
+struct ParticleDesc_s00538180 : ParticleEffectBase_s00538180 {
+    ParticleComponentRef_s00538180 mComponent;
+    int m4c;
+    ~ParticleDesc_s00538180();
+};
+
+// @ 0x00538180
+ParticleDesc_s00538180::~ParticleDesc_s00538180()
+{
+}
+}  // namespace m00537f40

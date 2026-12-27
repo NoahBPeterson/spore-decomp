@@ -58,3 +58,5 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?SetCreaturePosseIcon@cTribeDisplayStrategy@@QAEXPAXH@Z  00cca880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?MakeTribeIcons@cTribeDisplayStrategy_s00cc_d050@@QAEXXZ  00ccd8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9e20@cTribeDisplayStrategy@@QAEXPAX@Z  00cc9e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ??1cTribeDisplayStrategy_s00cc_c190@@QAE@XZ  00ccc190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ??0cTribeDisplayStrategy_s00cc_c190@@QAE@I@Z  00cccc50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

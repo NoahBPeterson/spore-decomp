@@ -4817,6 +4817,38 @@ void hkGskfAgent_s010ec0a0::processCollisionNoTim(const hkCdBody_s010ec0a0& body
 
 } // namespace ns_010ec0a0
 
+// Releases the object if there is one.
+struct IReleasable_s010ed230
+{
+	virtual void release(int flag);
+	void FUN_010ed230();
+};
+
+// @ 0x010ed230
+void IReleasable_s010ed230::FUN_010ed230()
+{
+	if (this != 0)
+		release(1);
+}
+
+// @ 0x010eddd0
+void hkSimpleClosestContactCollector::addCdPoint(const hkCdPoint& p)
+{
+	if (!m_hitPointSet || p.m_contact.m_separatingNormal.w < m_contact.m_separatingNormal.w)
+	{
+		m_hitPointSet = true;
+		m_contact.m_position.x = p.m_contact.m_position.x;
+		m_contact.m_position.y = p.m_contact.m_position.y;
+		m_contact.m_position.z = p.m_contact.m_position.z;
+		m_contact.m_position.w = p.m_contact.m_position.w;
+		m_contact.m_separatingNormal.x = p.m_contact.m_separatingNormal.x;
+		m_contact.m_separatingNormal.y = p.m_contact.m_separatingNormal.y;
+		m_contact.m_separatingNormal.z = p.m_contact.m_separatingNormal.z;
+		m_contact.m_separatingNormal.w = p.m_contact.m_separatingNormal.w;
+		m_earlyOutDistance = p.m_contact.m_separatingNormal.w;
+	}
+}
+
 // ===================================================================================================================
 // slice s010eee10: hkRagdollConstraintData::buildJacobian (0x010eee10).
 // Stand-ins keep an address suffix; their layouts mirror the slice's self-contained declarations.

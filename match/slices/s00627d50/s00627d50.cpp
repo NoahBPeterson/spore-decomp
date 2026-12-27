@@ -709,30 +709,6 @@ void __cdecl CreateEffectSafe(IEffectsT* pEffects, unsigned effectId, int unused
         pEffects->CreateEffect(0xe18d6423, 0, arg);
 }
 
-// @ 0x006284b0
-struct IStateObj {
-    PV
-    virtual void Enter(void* pOwnerData);   // +0x04
-    virtual void Exit();                    // +0x08
-};
-struct cStateMachine {
-    char pad[0xc0];
-    int mCurrentState;                      // +0xc0
-    char pad2[4];
-    IStateObj* mStates[4];                  // +0xc8
-    void SetState(int state);
-};
-void cStateMachine::SetState(int state)
-{
-    int cur = mCurrentState;
-    if (cur != state) {
-        if (cur < 4)
-            mStates[cur]->Exit();
-        mCurrentState = state;
-        mStates[state]->Enter((char*)this + 0x98);
-    }
-}
-
 // @ 0x00628810
 struct cResetable {
     char pad[0x1f];

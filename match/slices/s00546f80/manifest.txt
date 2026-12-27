@@ -1,6 +1,5 @@
 slices/s00546f80/s00546f80.cpp  ??0Link@Feed@SP@@QAE@XZ  005476e0  /Od /Ob1 /MD /Gy /TP
 slices/s00546f80/s00546f80.cpp  ??1Link@Feed@SP@@QAE@XZ  005477a0  /Od /Ob1 /MD /Gy /TP
-slices/s00546f80/s00546f80.cpp  ??1FeedDescription@Feed@SP@@QAE@XZ  00547840  /Od /Ob1 /MD /Gy /TP
 slices/s00546f80/s00546f80.cpp  ??1?$vector@ULink@Feed@SP@@Usp_vector_allocator@eastl@@@eastl@@QAE@XZ  005471e0  /Od /Ob1 /MD /Gy /TP
 slices/s00546f80/s00546f80.cpp  ?reserve@?$vector@UPtrPair16@eastl@@  00547240  /Od /Ob1 /MD /Gy /TP
 slices/s00546f80/s00546f80.cpp  ?reserve@?$vector@U?$pair@PB_WI@eastl@@  00547440  /Od /Ob1 /MD /Gy /TP

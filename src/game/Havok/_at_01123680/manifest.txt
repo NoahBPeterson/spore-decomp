@@ -1,0 +1,3 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/Havok/_at_01123680.cpp  ?allocateTriangles@hkWingedEdge@s01122d50@@QAEXAAV?$hkArray@PAVTriangle@hkWingedEdge@s01122d50@@@2@H@Z  01122cd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01123680.cpp  ?DoAssignValues@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@HPAUTriVertex@12@PAUVertex@12@@Z  01123680  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

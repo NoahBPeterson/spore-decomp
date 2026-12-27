@@ -4271,19 +4271,31 @@ static __forceinline void* SporeNew(unsigned size, const char* name, int a, int 
     return ::operator new[](size, name, a, (unsigned)b, file, line);
 }
 extern int __cdecl FindStream(void* out, int k0, int k1, int k2, int flags);     // 0x0071ddc0
-extern int __cdecl FindBatch(void* out, void* ids);                              // 0x00731fa0
+// Element-id lists compared by FUN_00731fa0.
+struct ElementId_s731fa0 { int16_t mId; int16_t mFlags; };
+struct ElementList_s731fa0
+{
+    ElementId_s731fa0* mpBegin;
+    ElementId_s731fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const ElementId_s731fa0& operator[](int i) const { return mpBegin[i]; }
+};
+struct Container_s731fa0;
+int FUN_00731fa0(Container_s731fa0* c, const ElementList_s731fa0& v);              // 0x00731fa0
 void Obj15_20070(void*);                                                           // 0x00720070
 static __forceinline void Finalize(void* p) { Obj15_20070(p); }
 static __forceinline void CopyPayload(void* src, void* dst, int off) { Obj15_Assign(src, dst, off); }
-extern void __cdecl FixupIndices(void* s, int a, int b, int c);                   // 0x00732040
+struct Stream_s732040;
+void FUN_00732040(Stream_s732040* s, int32_t v, int start, int end);              // 0x00732040
 void FillEltIndices(int count, SP::cEltArrayRef* dst, int start, int base);      // 0x0071ff50
 template <class T> static __forceinline void CopyBatchA(int srcCount, T* dst, int a, int b) { FillEltIndices(srcCount, &(SP::cEltArrayRef&)*dst, a, b); }
 extern void __cdecl CopyBatchB(void* src, void* dst, int a, int b);              // 0x0071fe10
 static __forceinline void CopySlot15(const uint8_t* src, uint8_t* dst) { Obj15_copyAssign(&(const Obj15&)*src, &(Obj15&)*dst); }
 struct EltArray_s73a110;
-void UpdateStreamSet(uint32_t count, int selector, EltArray_s73a110* a, EltArray_s73a110* b,
-                     EltArray_s73a110* c, EltArray_s73a110* d, EltArray_s73a110* e, EltArray_s73a110* f,
-                     EltArray_s73a110* g, EltArray_s73a110* h, uint8_t* verts);  // 0x00731e70
+struct EltArray_s0073_30000;
+void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArray_s0073_30000* b,
+                  EltArray_s0073_30000* c, EltArray_s0073_30000* d, EltArray_s0073_30000* e, EltArray_s0073_30000* f,
+                  EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts);  // 0x00731e70
 
 // ScatterGroup / NormalizeGroup stand-ins (Slice s007389c0).
 struct GroupStream_s389c0 { int count; float* data; short span; unsigned short stride; void* ref; };
@@ -4778,7 +4790,7 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
                 int nIds = ids.end - ids.begin;
                 for (int k = 0; k < nIds; k++)
                     ids.begin[k].lo = (short)map[ids.begin[k].lo + streamBase].idx;
-                int ib = FindBatch(out, &ids);
+                int ib = FUN_00731fa0((Container_s731fa0*)out, (const ElementList_s731fa0&)ids);
                 if (ib < 0) {
                     ib = out->batches.end - out->batches.begin;
                     {
@@ -4844,7 +4856,7 @@ void __cdecl MeshBuildSort(PartList_s391f0* parts, OutMesh_s391f0* out)
                 OutStream_s391f0* dst = &out->streams.begin[map[n].idx];
                 CopyPayload(src, &dst->payload, map[n].off);
                 if (st->base5 > 0 && dst->k0 == 9) {
-                    FixupIndices(dst, st->base5 * 3, map[n].off, src->count + map[n].off);
+                    FUN_00732040((Stream_s732040*)dst, st->base5 * 3, map[n].off, src->count + map[n].off);
                 } else if (dst->k2 == 0x10) {
                     int first = map[n].off;
                     int last = src->count + first;
@@ -4977,9 +4989,11 @@ bool ModelUpdatePass(uint8_t* verts, SampledModel_s73a110* model, MeshBuffers_s7
             selector = 4;
     }
 
-    UpdateStreamSet((uint32_t)selector, modelSlots[out[3]].mSelector,
-                    (EltArray_s73a110*)modelSlots[out[3]].mPayload, &e, selected0,
-                    selected3, &a, &c, &b, &d, verts);
+    FUN_00731e70((uint32_t)selector, modelSlots[out[3]].mSelector,
+                 (EltArray_s0073_30000*)modelSlots[out[3]].mPayload, (EltArray_s0073_30000*)&e,
+                 (EltArray_s0073_30000*)selected0, (EltArray_s0073_30000*)selected3,
+                 (EltArray_s0073_30000*)&a, (EltArray_s0073_30000*)&c,
+                 (EltArray_s0073_30000*)&b, (EltArray_s0073_30000*)&d, verts);
     return true;
 }
 
@@ -6087,6 +6101,120 @@ void FUN_00731620(EltArray_s0073_30000* p1, EltArray_s0073_30000* p2, uint32_t p
             out[1] = q1 * r;
             out[2] = q2 * r;
         }
+    }
+}
+
+// @ 0x00731e70
+void FUN_00731e70(uint32_t count, int selector, EltArray_s0073_30000* a, EltArray_s0073_30000* b,
+                  EltArray_s0073_30000* c, EltArray_s0073_30000* d, EltArray_s0073_30000* e, EltArray_s0073_30000* f,
+                  EltArray_s0073_30000* g, EltArray_s0073_30000* h, uint8_t* verts)
+{
+    uint8_t uVar1 = 1;
+    const EA::Variant* local_4;
+    if (SP::sAppProperties != 0)
+    {
+        if (((const SP::cPropertyList*)SP::sAppProperties)->GetProperty(0xece4a7a5, &local_4) != 0 &&
+            local_4->mTypeId == 1)
+        {
+            uVar1 = *local_4->GetBool();
+        }
+    }
+
+    if (selector == 7)
+    {
+        if (e->mData != 0 && e->mEltSize == 4)
+        {
+            FUN_00730240(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+            return;
+        }
+        FUN_00730d10(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+        return;
+    }
+    if (selector == 8 || selector == 9)
+    {
+        FUN_00731620(a, b, count, c, d, e, f, g, h, verts, (char)uVar1);
+    }
+}
+
+// @ 0x00731fa0
+struct SubItem_s731fa0
+{
+    char                pad0[0x14];
+    ElementList_s731fa0 mElements;  // +0x14
+    char                pad1[0x8c - 0x1c];
+};
+struct SubList_s731fa0
+{
+    SubItem_s731fa0* mpBegin;
+    SubItem_s731fa0* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    const SubItem_s731fa0& operator[](int i) const { return mpBegin[i]; }
+};
+struct Container_s731fa0
+{
+    char            pad0[0x1c];
+    SubList_s731fa0 mItems;         // +0x1c
+};
+// Index of the first item whose element ids equal those in v, or -1.
+int FUN_00731fa0(Container_s731fa0* c, const ElementList_s731fa0& v)
+{
+    int count = v.size();
+    for (int i = 0, n = c->mItems.size(); i < n; ++i) {
+        const SubItem_s731fa0& s = c->mItems[i];
+        if (s.mElements.size() == count) {
+            int j = 0;
+            while (j < count && v[j].mId == s.mElements[j].mId)
+                ++j;
+            if (j == count)
+                return i;
+        }
+    }
+    return -1;
+}
+
+// @ 0x00732040
+struct Stream_s732040
+{
+    char     pad0[8];
+    int32_t  mType;     // +0x08
+    char     pad1[0x14 - 0x0c];
+    uint8_t* mData;     // +0x14
+    char     pad2[0x1a - 0x18];
+    uint16_t mStride;   // +0x1a
+};
+// Adds v to the typed vertex attributes of elements [start, end).
+void FUN_00732040(Stream_s732040* s, int32_t v, int start, int end)
+{
+    switch (s->mType)
+    {
+    case 7:
+        for (; start < end; ++start)
+        {
+            char* p = (char*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (char)v;
+            p[1] += (char)v;
+            p[2] += (char)v;
+            p[3] += (char)v;
+        }
+        break;
+    case 8:
+        for (; start < end; ++start)
+        {
+            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (int16_t)v;
+            p[1] += (int16_t)v;
+        }
+        break;
+    case 9:
+        for (; start < end; ++start)
+        {
+            int16_t* p = (int16_t*)(s->mData + (uint32_t)s->mStride * (uint32_t)start);
+            p[0] += (int16_t)v;
+            p[1] += (int16_t)v;
+            p[2] += (int16_t)v;
+            p[3] += (int16_t)v;
+        }
+        break;
     }
 }
 

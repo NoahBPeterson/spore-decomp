@@ -419,7 +419,11 @@ struct Entry38 {
     void*    arr70;
     void*    arr74;
     char     pad078[0x224 - 0x78];
-    uint32_t flags;
+    union {
+        uint32_t flags;
+        struct { uint32_t low : 2; uint32_t propagated : 1; };
+    };
+    __forceinline bool IsPropagated() const { return propagated != 0; }
     char     pad228[4];
     int      state;
     bool  m25ee0(); bool m25f20(); bool m25670(); bool m25680();
@@ -540,50 +544,6 @@ bool C::FUN_00f401a0()
     return b;
 }
 
-// @ 0x00f40240
-bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
-{
-    Noun* ent = (Noun*)m3d780(n);
-    Noun* o = (Noun*)FUN_00b18e00(ent);
-    char buf[12];
-    m3ecb0(ent, n, buf);
-    uint8_t b;
-    if (o == 0)
-        b = 1;
-    else
-        b = (uint8_t)m3b9e0(n, o, 0);
-    if (b == 0)
-        n->flags |= 0x10;
-    else
-        n->flags &= ~0x10u;
-    b &= 1;
-    if (ent != 0) {
-        Noun* q = (Noun*)ent->m_b18530();
-        if (q != 0 && q->m25ed0() != 0) {
-            n->flags &= ~4u;
-            return 1;
-        }
-    }
-    Entry* e = (Entry*)world->v238.end;
-    Entry* end = (Entry*)*pstart;
-    while (e != end) {
-        if (((n->flags >> 2) & 1) == 0 || ((e->node.flags >> 2) & 1) == 0) {
-            if (m3f110(ent, buf, n, e, 0) == 0) {
-                b = 0;
-                n->flags |= 4;
-                e->node.flags |= 4;
-            }
-        }
-        for (;;) {
-            uint32_t f = e->hdr.b30;
-            e = (Entry*)((char*)e + 0x238);
-            if (f) break;
-            if (!e->hdr.b31) break;
-        }
-    }
-    return b;
-}
-
 struct EntryIterator {
     Entry* m_current;
     EntryIterator(Entry* current) : m_current(current) {}
@@ -606,6 +566,45 @@ struct EntryTable {
     Entry* end() const { return m_end; }
 };
 inline EntryTable& GetEntries(World* world) { return *(EntryTable*)&world->v238; }
+
+// @ 0x00f40240
+bool C::FUN_00f40240(Noun* n, uint32_t* pstart)
+{
+    SP::cGameData_s00b1_81d0* ent = As<SP::cGameData_s00b1_81d0>(
+        As<s00f3cf10::cSec3>(this)->FUN_00f3d780((int)n));
+    void* bounds = FUN_00b18e00(ent);
+    struct Icon { uint32_t image, frame; bool hidden; uint32_t actions; } icon;
+    icon.actions = 0;
+    As<s00f3de30::cX>(this)->FUN_00f3ecb0(As<s00f3de30::cEntity_s00f3de30>(n), ent, &icon.image);
+    uint8_t valid = bounds ? m3b9e0(n, bounds, 0) : 1;
+    _ReadWriteBarrier();
+    if (!valid)
+        n->flags |= 0x10;
+    else
+        n->flags &= ~0x10u;
+    bool result = true;
+    result &= valid;
+    if (ent != 0) {
+        DataObj* q = As<DataObj>(As<Noun>(ent)->m_b18530());
+        if (q != 0 && q->fn25ed0() != 0) {
+            n->flags &= ~4u;
+            return true;
+        }
+    }
+    EntryIterator it(*(Entry**)pstart);
+    for (Entry* const end = GetEntries(world).end(); end != it.m_current; it.Next()) {
+        Noun* const other = &it.m_current->node;
+        if (!n->IsPropagated() || !other->IsPropagated()) {
+            if (!As<s00f3ede0::Mgr>(this)->Evaluate(As<s00f3ede0::Subject>(bounds),
+                    As<s00f3ede0::Rule>(&icon), As<s00f3ede0::Context>(n), (int)other, 0)) {
+                result = false;
+                n->flags |= 4;
+                other->flags |= 4;
+            }
+        }
+    }
+    return result;
+}
 
 // @ 0x00f40370
 uint8_t C::FUN_00f40370()
@@ -935,7 +934,7 @@ bool  __fastcall FUN_00f40ed0(int, int, int, int, int, int);
 int   __fastcall FUN_00f3e8a0(int, int, int);
 void  __fastcall FUN_00f41890(int, int, int*);
 
-} struct CardLayout { float f3e910(); char f3ff70(int); char f3b420(); int f3c160(int); int f314c0(); }; namespace ns_f40d00 { using ::CardLayout;
+} struct CardLayout { float GetComplexity(); char f3ff70(int); char f3b420(); int f3c160(int); int f314c0(); }; namespace ns_f40d00 { using ::CardLayout;
 
 static inline void  vc0(void* o, int off) { ((void(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }
 static inline void* vcp0(void* o, int off) { return ((void*(__cdecl*)(void*))((void**)*(void***)o)[off/4])(o); }
@@ -951,7 +950,7 @@ struct TimerArg { virtual void v0(); virtual void v1(); virtual void v2(); virtu
 int __fastcall FUN_00f40ea0(void* self, int dummy, int* arg) {
     (void)dummy;
     ((TimerArg*)arg)->v8();
-    float f = ((CardLayout*)self)->f3e910();
+    float f = ((CardLayout*)self)->GetComplexity();
     if (f < 1.0f) return 1;
     return 0;
 }
@@ -1746,8 +1745,20 @@ struct Vec4e0 {
 };
 extern "C" T4e0** __cdecl uninit_copy4e0(T4e0** out, const T4e0* first, const T4e0* last, T4e0* dest, const void* srcVec);
 void __cdecl fill4e0(T4e0* first, T4e0* last, const T4e0& value);
-void __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value);
+T4e0* __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value);
 void __cdecl assign4e0(T4e0* pos, uint32_t n, const T4e0& value);
+
+// @ 0x00f42780
+// Copy-constructs n elements from value at first; returns the end.
+T4e0* __cdecl fill4e0n(T4e0* first, uint32_t n, const T4e0& value)
+{
+    while (n > 0) {
+        --n;
+        first->Construct(value);
+        ++first;
+    }
+    return first;
+}
 
 // @ 0x00f42e60
 Vec4e0* Vec4e0::rangeCtor(const Vec4e0& x)
@@ -2135,12 +2146,15 @@ struct SpeciesManager {
 };
 extern float    DAT_0148d33c;   // 0x0148d33c
 extern void*    DAT_015b052c;   // 0x015b052c
-extern int      DAT_016c8974;   // 0x016c8974
-extern int      DAT_016c8964;   // 0x016c8964
-extern int      DAT_016c8954;   // 0x016c8954
-extern float    DAT_016c89a4;   // 0x016c89a4
-extern float    DAT_016c8994;   // 0x016c8994
-extern float    DAT_016c8984;   // 0x016c8984
+} // namespace ns_f43a10
+// Settings the game registers under these names (0x0138e430 on).
+extern int      gMinNumEyesLongAwareness;   // 0x016c8974
+extern int      gMinNumEyesMediumAwareness;   // 0x016c8964
+extern int      gMinNumEyesShortAwareness;   // 0x016c8954
+extern float    gAwarenessRangeLong;   // 0x016c89a4
+extern float    gAwarenessRangeMedium;   // 0x016c8994
+extern float    gAwarenessRangeShort;   // 0x016c8984
+namespace ns_f43a10 {
 
 // The 0x4e0-byte working set of an action, shared by SetAction and its initialiser.
 struct ActionSetup {
@@ -2217,12 +2231,12 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
                 self->mField4ac = 4;
 
             float score = profile->mScore59c;
-            if (score >= (float)DAT_016c8974)
-                self->mScore484 = DAT_016c89a4;
-            else if (score >= (float)DAT_016c8964)
-                self->mScore484 = DAT_016c8994;
-            else if (score >= (float)DAT_016c8954)
-                self->mScore484 = DAT_016c8984;
+            if (score >= (float)gMinNumEyesLongAwareness)
+                self->mScore484 = gAwarenessRangeLong;
+            else if (score >= (float)gMinNumEyesMediumAwareness)
+                self->mScore484 = gAwarenessRangeMedium;
+            else if (score >= (float)gMinNumEyesShortAwareness)
+                self->mScore484 = gAwarenessRangeShort;
 
             self->mValue490 = (float)profile->mCount544;
             self->mField4b8 = 3;
@@ -2247,11 +2261,11 @@ static __declspec(noinline) void InitActionSetup(const ActionKey* key, ActionSet
             switch (r[0x18 / 4]) {
             case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
             case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
-                self->mScore484 = DAT_016c8994;
+                self->mScore484 = gAwarenessRangeMedium;
                 break;
             case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b:
             case 0x449c040f:
-                self->mScore484 = DAT_016c89a4;
+                self->mScore484 = gAwarenessRangeLong;
                 break;
             default:
                 break;
@@ -3589,6 +3603,7 @@ void Scenario9::f45a80()
     }
 }
 
+// @ 0x00f45b50
 bool Scenario9::f45b50()
 {
     switch (mField18) {
@@ -4860,8 +4875,7 @@ extern "C" void FUN_00f42670(void*, int, void*);
 extern "C" void FUN_00f3fa20(void*, int32_t);
 extern "C" void FUN_00f3da90(void*, void*, int32_t);
 extern float g_148d33c; extern void* g_15b052c;
-int32_t g_16c8974, g_16c8964, g_16c8954;
-float g_16c89a4, g_16c8994, g_16c8984;
+float gAwarenessRangeLong, gAwarenessRangeMedium, gAwarenessRangeShort;
 struct FmObj544 {
     char pad000[0x544]; int32_t m544; char pad548[0x57C-0x548]; int32_t m57C;
     char pad580[0x59C-0x580]; float f59C; char pad5A0[0x5AC-0x5A0]; float f5AC, f5B0;
@@ -4938,12 +4952,12 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
                 self->m4AC = 4;
 
             float t = o->f59C;
-            if (t >= (float)g_16c8974)
-                self->f484 = g_16c89a4;
-            else if (t >= (float)g_16c8964)
-                self->f484 = g_16c8994;
-            else if (t >= (float)g_16c8954)
-                self->f484 = g_16c8984;
+            if (t >= (float)gMinNumEyesLongAwareness)
+                self->f484 = gAwarenessRangeLong;
+            else if (t >= (float)gMinNumEyesMediumAwareness)
+                self->f484 = gAwarenessRangeMedium;
+            else if (t >= (float)gMinNumEyesShortAwareness)
+                self->f484 = gAwarenessRangeShort;
 
             self->f490 = (float)o->m544;
             self->m4B8 = 3;
@@ -4967,11 +4981,11 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
             switch (k) {
             case 0xbc1041e6: case 0x8f963dcb: case 0x9ad7d4aa: case 0xc15695da:
             case 0xf670aa43: case 0x1f2a25b6: case 0x2a5147a9: case 0x7d433fad:
-                self->f484 = g_16c8994;
+                self->f484 = gAwarenessRangeMedium;
                 break;
             case 0x1a4e0708: case 0x98e03c0d: case 0x441cd3e6: case 0x2090a11b:
             case 0x449c040f:
-                self->f484 = g_16c89a4;
+                self->f484 = gAwarenessRangeLong;
                 break;
             default:
                 break;
@@ -5335,12 +5349,6 @@ void cMat4::SetRow(const float* src, char flag)
 uint32_t g16065ec;   // 0x016065ec
 namespace ns_f43a10 {
 float DAT_0148d33c = 99999.0f;   // 0x0148d33c
-int DAT_016c8954;   // 0x016c8954
-int DAT_016c8964;   // 0x016c8964
-int DAT_016c8974;   // 0x016c8974
-float DAT_016c8984;   // 0x016c8984
-float DAT_016c8994;   // 0x016c8994
-float DAT_016c89a4;   // 0x016c89a4
 }
 __forceinline void* __cdecl ns_f40d00::FUN_00ac8960(void* p) { return ::FUN_00ac8960(As<VObj>(p)); }
 __forceinline void* __cdecl ns_f40d00::FUN_00ae66d0(void* p) { return ::FUN_00ae66d0(As<VObj>(p)); }

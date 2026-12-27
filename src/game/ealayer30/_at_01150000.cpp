@@ -1395,7 +1395,9 @@ class MixPlugInGain
 {
 public:
 	void SetRamp(float rate);
-	char m_pad00[0x28];
+	char m_pad00[0x21];
+	unsigned char m_channels;
+	char m_pad22[6];
 	float m_level;
 	char m_pad2c[4];
 	float m_fraction;
@@ -1403,6 +1405,12 @@ public:
 	float m_scale;
 	char m_pad3c[4];
 	cMixRamp m_ramp;
+	char m_pad50[0x40];
+	float m_lastLevel;       // +0x90
+	float m_lastFraction;    // +0x94
+	float m_lastScale;       // +0x98
+	float m_lastRate;        // +0x9c
+	int m_active;            // +0xa0
 };
 
 class BiquadObj
@@ -1981,7 +1989,221 @@ public:
 class ButterworthObj {
 public:
     void FUN_01160790(void* ctx, void* coeffs);                             // 0x01160790
+    void FUN_01160910(float cutoff, int order, float sr, int type);          // 0x01160910
+    void FUN_01160dc0(void);                                                 // 0x01160dc0
 };
+
+// SubMix gain, high-pass and low-pass plug-in callbacks.
+extern u8 g_015c3794[];                                                      // 0x015c3794  channel index table
+
+class cIIRFilter {
+public:
+    void Process(cIIRBuffers* io);                                           // 0x01160e00
+};
+
+struct ProcessFormat_s011536b0 {
+    char mPad00[0x0c];
+    float mSampleRate;                      // +0x0c
+};
+struct ProcessContext_s011536b0 {
+    char mPad00000[0x30018];
+    ProcessFormat_s011536b0* mpFormat;      // +0x30018
+};
+
+struct GainPan_s01152ef0 {
+    struct Target { float mGain; float mStep; };
+    char mPad00[0x21];
+    u8 mChannels;                           // +0x21
+    char mPad22[6];
+    Target mTarget[6];                      // +0x28
+    float mCurrent[6];                      // +0x58
+    u8 mLayout;                             // +0x70
+};
+
+// @ 0x01152ef0
+uint32_t __cdecl FUN_01152ef0(int self, int ctx, uint8_t flag)
+{
+    GainPan_s01152ef0* plug = (GainPan_s01152ef0*)self;
+    MixerBuffers* buffers = (MixerBuffers*)ctx;
+    SampleBuffer_s01153940* out = buffers->m_out;
+    u8* tbl = g_015c3794 + plug->mLayout * 6;
+    int chans = plug->mChannels;
+
+    if (flag)
+    {
+        for (unsigned i = 0; i < (unsigned)chans; i++)
+            plug->mCurrent[i] = plug->mTarget[tbl[i]].mGain;
+    }
+
+    float* src = buffers->m_in->m_data;
+    for (unsigned ch = 0; ch < (unsigned)chans; ch++)
+    {
+        float target = plug->mTarget[tbl[ch]].mGain;
+        float* cur = &plug->mCurrent[ch];
+        float* dst = out->m_data + out->m_stride * ch;
+        FUN_01160300(dst, src, *cur, (target - *cur) * 0.015625f, 0x100);
+        *cur = target;
+    }
+
+    SampleBuffer_s01153940* tmp = buffers->m_out;
+    buffers->m_out = buffers->m_in;
+    buffers->m_in = tmp;
+    return 1;
+}
+
+struct HpFilter_s01153630 {
+    char mPad00[0x28];
+    float mCutoff;                          // +0x28
+    char mPad2c[4];
+    float mHalfKernel[33];                  // +0x30  sinc taps for n = -32..0; [32] is the center tap
+    float mPhase;                           // +0xb4  cutoff in radians per sample
+    unsigned short mFilterOffset;           // +0xb8  byte offset from this object to its filter
+
+    void FUN_01153630(float phase);         // 0x01153630
+};
+
+// @ 0x01153630
+void HpFilter_s01153630::FUN_01153630(float phase)
+{
+    BiquadObj* filter = (BiquadObj*)((char*)this + mFilterOffset);
+    for (int i = 0; i < 32; i++)
+    {
+        int n = i - 32;
+        mHalfKernel[i] = sinf((float)n * phase) / ((float)n * 3.1415927f);
+    }
+    mHalfKernel[32] = phase * 0.31830987f;   // the limit of sin(n * phase) / (n * pi) at n = 0
+    filter->SetCoefficients(mHalfKernel, 0x40);
+}
+
+// @ 0x011536b0
+uint32_t __cdecl FUN_011536b0(int self, int ctx)
+{
+    HpFilter_s01153630* plug = (HpFilter_s01153630*)self;
+    int bw = self + plug->mFilterOffset;
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    float phase = (plug->mCutoff / sr) * 6.2831855f;
+
+    if (phase >= 3.1415927f)
+    {
+        if (plug->mPhase < 3.1415927f)
+            ((Fir64Obj*)bw)->FUN_01160540();
+        plug->mPhase = phase;
+        return 1;
+    }
+
+    if (phase < 0.0f)
+        phase = 0.0f;
+    if (phase != plug->mPhase)
+    {
+        plug->FUN_01153630(phase);
+        plug->mPhase = phase;
+    }
+    ((ButterworthObj*)bw)->FUN_01160790((void*)ctx, plug->mHalfKernel);
+    return 1;
+}
+
+struct LowPass_s011537e0 {
+    char mPad00[0x28];
+    float mCutoff;                          // +0x28
+    char mPad2c[4];
+    float mOrder;                           // +0x30
+    char mPad34[4];
+    float mLastCutoff;                      // +0x38
+    char mPad3c[4];
+    float mLastOrder;                       // +0x40
+    char mPad44[4];
+    unsigned short mFilterOffset;           // +0x48
+};
+
+// @ 0x011537e0
+uint32_t __cdecl FUN_011537e0(int self, int ctx)
+{
+    LowPass_s011537e0* plug = (LowPass_s011537e0*)self;
+    ButterworthObj* const filter = (ButterworthObj*)(self + plug->mFilterOffset);
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    float nyq = sr * 0.5f;
+    float margin = nyq * 0.01f;
+    float hi = nyq - margin;
+
+    if (plug->mCutoff > hi)
+    {
+        if (plug->mLastCutoff <= hi)
+            filter->FUN_01160dc0();
+        plug->mLastCutoff = plug->mCutoff;
+        return 1;
+    }
+
+    if (plug->mCutoff < margin)
+        plug->mCutoff = margin;
+    if (plug->mCutoff != plug->mLastCutoff || plug->mOrder != plug->mLastOrder)
+    {
+        const float* const current = &plug->mCutoff;   // [0] cutoff, [2] order
+        filter->FUN_01160910(current[0], (uint32_t)current[2], sr, 0);
+        plug->mLastCutoff = plug->mCutoff;
+        plug->mLastOrder = plug->mOrder;
+    }
+    ((cIIRFilter*)filter)->Process((cIIRBuffers*)ctx);
+    return 1;
+}
+
+namespace rw { namespace audio { namespace core {
+class Butterworth {
+public:
+    static Butterworth* CreateInstance(int unused, int order, Butterworth* self);  // 0x011538f0
+
+    float mCoef[10];             // +0x00
+    u32 mOrder;                  // +0x28
+    unsigned short mXOffset;     // +0x2c
+    unsigned short mYOffset;     // +0x2e
+};
+}}}
+
+// @ 0x011538f0
+rw::audio::core::Butterworth* rw::audio::core::Butterworth::CreateInstance(int unused, int order, Butterworth* self)
+{
+    int bufA = ((int)self + 0x37) & ~7;
+    self->mXOffset = (unsigned short)(bufA - (int)self);
+    int rows = order * 0x14;
+    int bufB = (bufA + rows + 7) & ~7;
+    self->mYOffset = (unsigned short)(bufB - (int)self);
+    self->mOrder = (u8)order;
+    memset((void*)bufA, 0, rows);
+    memset((void*)bufB, 0, rows);
+    return self;
+}
+
+// @ 0x01153a00
+uint32_t __cdecl FUN_01153a00(int self, int ctx)
+{
+    MixPlugInGain* plug = (MixPlugInGain*)self;
+    if (plug->m_level >= 20.0f)
+    {
+        if (plug->m_active == 1)
+        {
+            plug->m_ramp.ResetState();
+            plug->m_active = 0;
+        }
+        plug->m_lastLevel = plug->m_level;
+        return 1;
+    }
+
+    if (plug->m_active == 0)
+        plug->m_active = 1;
+    float sr = ((ProcessContext_s011536b0*)ctx)->mpFormat->mSampleRate;
+    if (plug->m_level != plug->m_lastLevel ||
+        plug->m_fraction != plug->m_lastFraction ||
+        plug->m_scale != plug->m_lastScale ||
+        sr != plug->m_lastRate)
+    {
+        plug->SetRamp(sr);
+        plug->m_lastLevel = plug->m_level;
+        plug->m_lastRate = sr;
+        plug->m_lastFraction = plug->m_fraction;
+        plug->m_lastScale = plug->m_scale;
+    }
+    plug->m_ramp.Mix((cIIRBuffers*)ctx, plug->m_channels);
+    return 1;
+}
 
 struct SampleBuffer_s011559a0 {
     int            pad00;

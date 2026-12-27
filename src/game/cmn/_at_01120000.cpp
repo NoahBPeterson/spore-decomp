@@ -693,8 +693,49 @@ extern "C" int __cdecl FUN_0112f340(int a4, unsigned int available, int a12, Wav
     return 0;
 }
 
+// @ 0x0112fa50 -- decode one queued WAVE buffer and submit it to the packet player.
+struct PacketStream_s0112fa50 {
+    unsigned mnBytes;                                    // +0x00
+    int mPad04;
+    unsigned mnFrames;                                   // +0x08
+    char mPad0C[0x98];
+    int mnPlayer;                                        // +0xa4
+    char mPadA8[4];
+    rw::audio::core::PacketDecoder_0112e9b0* mpDecoder;  // +0xac
+    char mPadB0[8];
+    short mnChannels;                                    // +0xb8
+    short mnFrameBytes;                                  // +0xba
+    int mnQueued;                                        // +0xbc
+    char mPadC0[8];
+    char* mpBuffers[4];                                  // +0xc8
+    int mPadD8[4];
+    int mbQueued[4];                                     // +0xe8
+};
+extern "C" void __cdecl FUN_0112fa50(int player, int data, unsigned size, int buffer, unsigned char last)
+{
+    PacketStream_s0112fa50* const stream = (PacketStream_s0112fa50*)player;
+    char* outputs[6];
+    rw::audio::core::Packet_0112e9b0 packet;
+    packet.mbLast = last;
+    const unsigned frames = size / (unsigned)(stream->mnFrameBytes * stream->mnChannels);
+    stream->mpDecoder->Feed(data, size, frames);
+    for (int i = 0; i < stream->mnChannels; ++i) {
+        char* const out = stream->mpBuffers[buffer] + i * (0x4000 / (stream->mnChannels * 4));
+        outputs[i] = out;
+        packet.mpSamples[i] = out;
+    }
+    stream->mpDecoder->Decode(outputs, frames);
+    packet.mnFrames = frames;
+    AudioLock();
+    rw::audio::core::SNDPKTPLAY_submit_0113f5c0(stream->mnPlayer, &packet);
+    AudioUnlock();
+    stream->mbQueued[buffer] = 1;
+    stream->mnFrames += frames;
+    stream->mnQueued += 1;
+    stream->mnBytes += size;
+}
+
 // @ 0x0112fb50
-extern "C" int __cdecl FUN_0112fa50(int player, int data, int size, int buffer, int last);  // 0x0112fa50
 extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused);                          // 0x011e6b50
 struct Chunk_s0112fb50 {
     int mnUnused;

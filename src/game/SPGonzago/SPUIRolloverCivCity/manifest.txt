@@ -30,3 +30,6 @@
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipInsertionSort@@YAXPAI0UcScoreMap@@@Z  00e2cd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipPushHeap@@YAXPAIHHIUcScoreMap@@@Z  00e2d180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?RelationshipAdjustHeap@@YAXPAIHHHIUcScoreMap@@@Z  00e2d220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?DoMessage@cSPUIRolloverCivCityVehicle@@QAE_NPAUIWindow_s00e2_9c80@@ABUWinMessage_s00e2b580@@@Z  00e2b580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?InsertNode@WorldTree_s00e2b6c0@@QAE?AUWorldNodeIter_s00e2b6c0@@PAUWorldNode_s00e2_adb0@@PBI_N@Z  00e2b6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIRolloverCivCity.cpp  ?FUN_00e2b7f0@C_00e2b7f0_s00d01820@@QAEHII@Z  00e2b7f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

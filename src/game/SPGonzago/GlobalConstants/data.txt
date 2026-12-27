@@ -1,0 +1,4 @@
+016a0e98 gSavedGameLeftMargin
+016a0ea8 gSavedGameRightMargin
+016a0eb8 gSavedGameTopMargin
+016a0ec8 gSavedGameBottomMargin

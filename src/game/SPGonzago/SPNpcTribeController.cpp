@@ -586,6 +586,7 @@ public:
     void PurgeTimersAndSerialize(void* pStream);          // 0x00cc5700
     void Reset();                                         // 0x00cc5b50
     void CollectResourceKeys(cSPVectorKeys* pOut);        // 0x00cc5bc0
+    const wchar_t* GetStatString(int type);              // 0x00cc6f50
 
     cGonzagoTimer        mGrowthUpdateTimer;   // +0x10
     cGonzagoTimer        mGrowthEventTimer;    // +0x30
@@ -2164,4 +2165,25 @@ void FUN_0135d100()
     gTribeAppearanceProperty = T("mTribeAppearanceProperty", 0x629a22du, 0xfc, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&Simulator::ReadInt32, (void (__cdecl*)())&WriteUint32Value, (void (__cdecl*)())&ParseULong, (void (__cdecl*)())&FormatInt32, (void (__cdecl*)())&SP::AlwaysTrue, (void (__cdecl*)())&Simulator::ToXmlUint32);
     gBabyGrowthTimersProperty = T("mBabyGrowthTimers", 0x57a481eu, 0x60, (void (__cdecl*)())&Info_AddOffset, (void (__cdecl*)())&cCreatureTimerMap::Read, (void (__cdecl*)())&SerializeTimerMap, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&ForEach, FUN_00d022e0);
     gNPCTribeSpeciesKeysProperty = T("mNPCTribeSpeciesKeys", 0x600dd49u, 0x7c, (void (__cdecl*)())&Info_AddOffset, fn_00c95780, FUN_00c6adc0, (void (__cdecl*)())&NoOp, (void (__cdecl*)())&ClearBuffer, (void (__cdecl*)())&SP::AlwaysTrue, FUN_00c6c4e0);
+}
+
+// the status string's place as GetStatString reads it
+struct TribeStatus_s00cc6f50 {
+    uint8_t  pad00[0x50];
+    wchar_t* mpBegin;       // +0x50
+};
+
+// @ 0x00cc6f50
+const wchar_t* cNpcTribeController::GetStatString(int type)
+{
+    if (type == 2)
+        return L"NPCTribe Controller";
+    if (type == 0)
+    {
+        cGameNounManager_s00cc_5fe0* pManager = (cGameNounManager_s00cc_5fe0*)SP::NounManager();
+        const PtrVector& tribes = pManager->GetGameDataVector(
+            (GameDataFn)&CreateGameDataVector, Fn_00d3d420, (GameDataFn)&FUN_00accbb0, FUN_00b1e500, 0x18c6d19)->mVector;
+        ((eastl::basic_string<wchar_t, eastl::allocator>*)&((TribeStatus_s00cc6f50*)this)->mpBegin)->sprintf(L"Num Tribes: %d", tribes.size());
+    }
+    return ((TribeStatus_s00cc6f50*)this)->mpBegin;
 }

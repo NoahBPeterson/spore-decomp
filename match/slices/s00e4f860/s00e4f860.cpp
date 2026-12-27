@@ -87,15 +87,6 @@ struct ProjectionApp16 {
 static inline void** Vt(void* p) { return *(void***)p; }
 
 // ---------------------------------------------------------------- guard getters
-// @ 0x00e503a0
-float FUN_00e503a0(int which) {  cGuard16 g;
-  const SP::cCellGlobals* globals = static_cast<const SP::cCellGlobals*>(FUN_00e4ce40(&g));
-  switch (which) {
-    case 2: return globals->nonAnimatingCiliaMovementFactor;
-    case 4: return globals->nonAnimatingJetMovementFactor;
-    default: return 10.0f;
-  }}
-
 // 0x00e507d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e507d0/s00e507d0.cpp
 unsigned FUN_00e507d0(float a, float b) {
   float f = (a / b) * 2.0f;
@@ -104,26 +95,12 @@ unsigned FUN_00e507d0(float a, float b) {
   return (unsigned)i & 0xffffff01u;
 }
 
-// @ 0x00e505f0
-bool FUN_00e505f0(int* arr, int n, int key) {
-  for (int i = 0; i < n; ++i)
-    if (arr[i] == key) return true;
-  return false;
-}
-
 // 0x00e50540: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e50540/s00e50540.cpp
 bool FUN_00e50540(char* p) {
   unsigned a = FNV1_String8("cell_EggkidSmall", 0x811c9dc5, 1);
   if (*(int*)(*(int*)(p + 0x108)) == (int)a) return true;
   unsigned b = FNV1_String8("cell_Eggkid", 0x811c9dc5, 1);
   return *(int*)(*(int*)(p + 0x108)) == (int)b;
-}
-
-// @ 0x00e50730
-bool FUN_00e50730() {
-  void* cm = SP_ConfigManager();
-  int r = (*(int(__thiscall**)(void*, int))((char*)Vt(cm) + 0x30))(cm, 0x679b833);
-  return r != 0;
 }
 
 // ---------------------------------------------------------------- loops / tables
@@ -139,16 +116,6 @@ void FUN_00e4fbb0(int* table) {
     if (table[p[8]] == 2) table[p[8]] = 1;
     p += 0xc;
   } while ((int)p < 0x1483f00);
-}
-
-// @ 0x00e50750
-void FUN_00e50750(int a, float* outx, float* outy) {
-  float local[3];
-  float area[4];
-  static_cast<ProjectionApp16*>(SP_App())->GetViewer()->FUN_007c4180(local, reinterpret_cast<float*>(a));
-  SPUI_GetMainWindowArea(area);
-  *outx = ((local[0] + 1.0f) * area[2]) * 0.5f;
-  *outy = ((1.0f - local[1]) * area[3]) * 0.5f;
 }
 
 // @ 0x00e50590
@@ -185,24 +152,6 @@ bool FUN_00e50620(char* self, int key, int* out) {
 }
 
 // ---------------------------------------------------------------- large / partial
-// @ 0x00e50680  recursively set a byte flag
-void FUN_00e50680(int handle, int idx) {
-  cGuard16 g;
-  char* list = (char*)FUN_00e823a0(handle, &g);
-  for (int i = 0; i < *(int*)(list + 4); ++i) {
-    char* e = *(char**)list + i * 0x1c;
-    switch (*(int*)e) {
-      case 0: continue;
-      case 2: FUN_00e50680(*(int*)(e + 8), idx); break;
-      case 1: {
-        cGuard16 g2;
-        char* o = (char*)FUN_00e823a0(*(int*)(e + 4), &g2);
-        if (*(int*)(o + 0xb8) > 0) *(char*)(*(int*)(o + 0xb8) + idx) = 1;
-        break;}
-    }
-  }
-}
-
 // @ 0x00e4fac0  configure collectable items for the current state
 static void FUN_00e4fac0(char* self, int* table) {
   cCollectableItems16* items = (cCollectableItems16*)self;
@@ -227,43 +176,6 @@ static void FUN_00e4fac0(char* self, int* table) {
 }
 extern "C" void FUN_00e4fac0_standin(char* self, int* table) { FUN_00e4fac0(self, table); }
 
-struct Cfg_e50450 {
-  virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-  virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-  virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-  virtual unsigned int GetValue(unsigned int id);  // +0x30
-};
-// @ 0x00e50450
-void FUN_00e50450(int* param, void* value) {
-  struct LookupKey {
-    void* mpParam;   // +0x00
-    int   mnTag1;    // +0x04
-    int   mnTag2;    // +0x08
-  } local;
-  local.mpParam = param;
-  local.mnTag1 = 0xb1b104;
-  local.mnTag2 = 0x3629f036;
-  bool on = ((Cfg_e50450*)SP_ConfigManager())->GetValue(0x4ea96cb) > 0;
-  FUN_00e82d50(&local, value);
-  if (!on && value != 0) (*(void(__thiscall**)(void*))((char*)Vt(value) + 0))(value);
-}
-
-// @ 0x00e504b0
-void FUN_00e504b0(int* p, float a) {
-  if (a == 0.0f) {
-    if (!p) return;
-    int v = SseRoundToInt(255.0f);
-    (*(void(__thiscall**)(int*, int))((char*)Vt(p) + 0x5c))(p, (v << 24) | 0xffffff);
-    (*(void(__thiscall**)(int*, int, int))((char*)Vt(p) + 0x7c))(p, 1, 0);
-  } else {
-    if (!p) return;
-    (*(void(__thiscall**)(int*, int, int))((char*)Vt(p) + 0x7c))(p, 1, 1);
-    float x = a * 255.0f;
-    int v = SseRoundToInt(x);
-    (*(void(__thiscall**)(int*, int))((char*)Vt(p) + 0x5c))(p, (v << 24) | 0xffffff);
-  }
-}
-
 // 0x00e4fd30: not byte-exact; the byte-exact version is the lifted one in match/slices/s00e4fd30/s00e4fd30.cpp  fill 13 bytes from a fixed 1/0 pattern
 int FUN_00e4fd30(unsigned char* p) {
   unsigned char* q = p;
@@ -283,16 +195,6 @@ int FUN_00e4fd30(unsigned char* p) {
   return 13;
 }
 
-// @ 0x00e50400  reset collectables mode (self arrives in ESI)
-struct cTriggerMgr16 { void setModal(int); };
-static void FUN_00e50400(void* self, char flag) {
-  ((cTriggerMgr16*)FUN_00b3d4d0())->setModal(0);
-  g_16b3c0c[0x936] = 0;
-  g_16b3c04[0x51db] = 0;
-  if (flag) (*(void(__thiscall**)(void*, int))((char*)Vt(self) + 0xc))(self, 1);
-  (*(void(__thiscall**)(void*))((char*)Vt(self) + 4))(self);
-}
-extern "C" void FUN_00e50400_standin(void* self, char flag) { FUN_00e50400(self, flag); }
 // @ 0x00e5d7b0  a mission is complete: advance the level's progress, mark the slot and refresh the cards
 // (kept here, beside the static 0x00e4fac0 it calls: cl passes that one its first argument in edi)
 void FUN_00e53660(int reason, bool pause);                    // 0x00e53660 SP::sSetPause

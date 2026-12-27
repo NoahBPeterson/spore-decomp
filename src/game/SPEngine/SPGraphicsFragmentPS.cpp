@@ -227,9 +227,7 @@ struct cPixelFragmentInfo {
   int32_t mField4C;         // +0x4c
   int32_t mField50;         // +0x50
   int32_t mField54;         // +0x54
-  int32_t mField58;         // +0x58
-  int32_t mField5C;         // +0x5c
-  int32_t mField60;         // +0x60
+  int32_t mTail[3];          // +0x58
 
   cPixelFragmentInfo();                                       // 0x006fafe0
   cPixelFragmentInfo(int) : mFlags(0) {
@@ -252,9 +250,9 @@ struct cPixelFragmentInfo {
     mField4C = 0;
     mField50 = 0;
     mField54 = 0;
-    mField58 = 0;
-    mField5C = 0;
-    mField60 = 0;
+    mTail[0] = 0;
+    mTail[1] = 0;
+    mTail[2] = 0;
   }
   ~cPixelFragmentInfo();                                      // 0x006fb040
   cPixelFragmentInfo& operator=(const cPixelFragmentInfo& o); // 0x006fbed0
@@ -678,8 +676,9 @@ extern "C" __declspec(noinline) void FragmentDeclAssign(int activeState, const c
 void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
 {
   void* mgr = SP::TextureManager();
-  cPixelFragmentInfo* p = g_pixelFragments;
-  for (int idx = 0; idx < 0x100; ++idx, ++p) {
+  for (int idx = 0; idx < 0x100; ++idx) {
+    cPixelFragmentInfo* p = &g_pixelFragments[idx];
+    FragDecl* const& declEnd = p->mDecls.mpEnd;
     WriteU32(s, p->mField38);
     WriteU32(s, p->mField3C);
     WriteB8(s, p->mField40);
@@ -689,10 +688,10 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
     WriteStr(s, p->mStr1.mpBegin, (int)(p->mStr1.mpEnd - p->mStr1.mpBegin));
     WriteStr(s, p->mStr2.mpBegin, (int)(p->mStr2.mpEnd - p->mStr2.mpBegin));
 
-    const FragDecl* d = p->mDecls.mpBegin;
-    const int n = (int)(p->mDecls.mpEnd - d);
-    WriteU32(s, (uint32_t)n);
-    for (int i = 0; i < n; ++i, ++d) {
+    WriteU32(s, (uint32_t)(declEnd - p->mDecls.mpBegin));
+    const int n = (int)(declEnd - p->mDecls.mpBegin);
+    for (int i = 0; i < n; ++i) {
+      const FragDecl* d = &p->mDecls.mpBegin[i];
       WriteStr(s, d->mDecl.mpBegin, (int)(d->mDecl.mpEnd - d->mDecl.mpBegin));
       WriteU16(s, d->mDataID);
       WriteU16(s, d->mSourceID);
@@ -702,10 +701,10 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
     }
 
     if (p->mImage.p != 0) {
-      uint32_t id[2];
+      uint32_t id[3];
       ((void(__thiscall*)(void*, uint32_t*, void*))(*(void***)mgr)[0x2c / 4])(mgr, id, p->mImage.p);
       WriteU32(s, id[0]);
-      WriteU32(s, id[1]);
+      WriteU32(s, id[2]);
     } else {
       uint32_t none = 0xffffffffu;
       WriteU32(s, none);
@@ -716,9 +715,8 @@ void cPixelFragmentInfo::Serialize(EA::IO::IStream* s)
     WriteU32(s, p->mField4C);
     WriteU32(s, p->mField50);
     WriteU32(s, p->mField54);
-    WriteU32(s, p->mField58);
-    WriteU32(s, p->mField5C);
-    WriteU32(s, p->mField60);
+    for (int j = 0; j < 3; ++j)
+      WriteU32(s, p->mTail[j]);
   }
 }
 
@@ -883,9 +881,9 @@ cPixelFragmentInfo::cPixelFragmentInfo()
   mField4C = 0;
   mField50 = 0;
   mField54 = 0;
-  mField58 = 0;
-  mField5C = 0;
-  mField60 = 0;
+  mTail[0] = 0;
+  mTail[1] = 0;
+  mTail[2] = 0;
 }
 
 struct RefBlock {
@@ -1280,9 +1278,9 @@ cPixelFragmentInfo& cPixelFragmentInfo::operator=(const cPixelFragmentInfo& o)
   mField4C = o.mField4C;
   mField50 = o.mField50;
   mField54 = o.mField54;
-  mField58 = o.mField58;
-  mField5C = o.mField5C;
-  mField60 = o.mField60;
+  mTail[0] = o.mTail[0];
+  mTail[1] = o.mTail[1];
+  mTail[2] = o.mTail[2];
   return *this;
 }
 
@@ -1472,9 +1470,9 @@ void ReadFragmentTable(EA::IO::IStream* io)
     EA::IO::ReadInt32(io, &rec->mField4C, 1, 0);
     EA::IO::ReadInt32(io, &rec->mField50, 1, 0);
     EA::IO::ReadInt32(io, &rec->mField54, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField58, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField5C, 1, 0);
-    EA::IO::ReadInt32(io, &rec->mField60, 1, 0);
+    EA::IO::ReadInt32(io, &rec->mTail[0], 1, 0);
+    EA::IO::ReadInt32(io, &rec->mTail[1], 1, 0);
+    EA::IO::ReadInt32(io, &rec->mTail[2], 1, 0);
 
     if ((rec->mFlags & 2) != 0) {
       int32_t hl = 0;

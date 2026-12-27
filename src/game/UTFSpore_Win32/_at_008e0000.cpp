@@ -90,7 +90,11 @@ struct Ref {
     bool Test();
     bool Release();
 };
+namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*); } }  // 0x00926060
+// The class's scalar deleting destructor, which the compiler emits with the vtable:
+// @ 0x008e23e0
 struct DerV : Ref {
+    static void operator delete(void* p) { EA::Trace::ZoneObject_delete(p); }
     virtual void bv0() = 0;
     DerV(int a, int b, const int* c, uint8_t d, uint8_t e);
     virtual ~DerV();

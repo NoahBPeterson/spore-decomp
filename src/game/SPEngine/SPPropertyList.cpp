@@ -1020,7 +1020,12 @@ struct PropVector {
     PropPair* DoAllocate(size_t n) { return n ? (PropPair*)mAllocator.allocate(n * sizeof(PropPair)) : 0; }
     void DoInsertValue(PropPair* position, const PropPair& value);   // 0x00613240
     PropPair* insert(PropPair* position, const PropPair& value);     // 0x00613920
-    void DestructRangeV(PropPair* first, PropPair* last) { FUN_00685a30((char*)first, (char*)last); }
+    void DestructRangeV(PropPair* first, PropPair* last) {
+        // retail loads the vector into ecx for this call, though the callee ignores it
+        typedef void (PropVector::*DestroyFn)(char*, char*);
+        union { void (__stdcall* mpFree)(char*, char*); DestroyFn mpMember; } fn = { FUN_00685a30 };
+        (this->*fn.mpMember)((char*)first, (char*)last);
+    }
     void reserve(size_t n);                                          // 0x00613020 (other slice)
     PropPair* erase(PropPair* first, PropPair* last) {
         PropPair* const pNewEnd = CopyPairs(last, mpEnd, first);
@@ -1595,6 +1600,8 @@ void Elem16Vector::DoInsertValue(Elem16* position, const Elem16& value) {
 
 // @ 0x00613530
 cPropertyBag::cPropertyBag() : PropertyBagBase((uint64_t)-1) {}
+
+// @ 0x00613580 ??_GcPropertyBag@mig_00613240@@UAEPAXI@Z   (compiler-generated scalar deleting destructor)
 }  // namespace mig_00613240
 
 static inline const float& VariantAsFloat(const EA::Variant& v)

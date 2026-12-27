@@ -661,7 +661,7 @@ rw::math::fpu::Matrix33Template<float, 0> DAT_016ac214;   // rotation
 extern cSPVector3 DAT_016a0dd0;   // offset vector
 inline void VectorAdd(cSPVector3* r, const cSPVector3* a, const cSPVector3* b) { const float x = a->x + b->x, y = a->y + b->y, z = a->z + b->z; r->x = x; r->y = y; r->z = z; }
 inline cSPVector3& operator+=(cSPVector3& a, const cSPVector3& b) { const cSPVector3* const pb = &b; VectorAdd(&a, &a, pb); return a; }
-float gFramesPerRevolution;
+float gGalaxyPlanetImpostorRotationRate;
 extern const float kTwoPi = 6.28318f;
 typedef unsigned int   u32;
 typedef unsigned short u16;
@@ -1535,7 +1535,7 @@ void __fastcall FUN_00e21040(SwModelPair* self, s32, s32 frame)
 {
   if (!self->p0)
     return;
-  float f = (float)(u32)frame / gFramesPerRevolution * kTwoPi;
+  float f = (float)(u32)frame / gGalaxyPlanetImpostorRotationRate * kTwoPi;
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p0 + 8, f);
   ((void(__thiscall*)(void*, float))FUN_004099b0)((char*)self->p1 + 8, f);
   FUN_00e20f10(self->p0, (float*)&DAT_016a0dd0);

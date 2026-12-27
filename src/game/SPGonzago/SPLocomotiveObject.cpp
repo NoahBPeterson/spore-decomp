@@ -1489,6 +1489,27 @@ SP::cSPVector3 const* SP::cMoveRequest::GetDestination() { return (SP::cSPVector
 namespace SP { struct cSpatialObject_s00d3_2330 { Vector3_s0059aed0 const* GetPosition(); }; }
 SP::Vector3_s0059aed0 const* SP::cSpatialObject_s00d3_2330::GetPosition() { return (SP::Vector3_s0059aed0 const*)FUN_00c423c0((cRoadTail*)this); }
 
+bool ClosestPointsOnSegments(const RwVector3* a1, const RwVector3* a2, const RwVector3* b1,
+                             const RwVector3* b2, RwVector3* outA, RwVector3* outB);   // 0x00c423d0
+extern const float g_146cf30;                                                          // 0x0146cf30
+
+// @ 0x00c42650
+bool SegmentsNear(const RwVector3* a1, const RwVector3* a2, const RwVector3* b1, const RwVector3* b2, RwVector3* outA)
+{
+    RwVector3 outB;
+    if (ClosestPointsOnSegments(a1, a2, b1, b2, outA, &outB)) {
+        RwVector3 delta;
+        delta.x = outB.x - outA->x;
+        delta.y = outB.y - outA->y;
+        delta.z = outB.z - outA->z;
+        float d2 = delta.z * delta.z;
+        d2 += delta.x * delta.x;
+        d2 += delta.y * delta.y;
+        return d2 < g_146cf30;
+    }
+    return false;
+}
+
 // @ 0x00c426e0
 __declspec(noinline) bool CLocoObject::HasId(unsigned int id)
 {

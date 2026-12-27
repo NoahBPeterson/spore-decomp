@@ -23,6 +23,7 @@ struct TrackVec {  // defined in SPAudio/SPAudioObjectPixie.cpp
 };
 namespace EA { namespace IO { class IStream; } }
 struct XmlTextReader {  // defined in SPGonzago/MemoryMan.cpp
+    int mData[0x88 / 4];
     XmlTextReader(void* a);  // 0x00900b30
     ~XmlTextReader();        // 0x00900b70
     bool NextToken();  // 0x009013e0
@@ -149,9 +150,14 @@ static __forceinline char* CharStringUninitializedCopy(const char* pSource, cons
     return pDestination + (pSourceEnd - pSource);
 }
 struct WString : eastl::string16 {
+    WString() {
+        mpBegin = gEmptyString16;
+        mpEnd = gEmptyString16;
+        mpCapacity = gEmptyString16 + 1;
+    }
     void DeallocateSelf();  // 0x00933960
     ~WString() throw() {
-        if (mpBegin != 0 && ((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2)
+        if (((int)((char*)mpCapacity - (char*)mpBegin) & ~1) > 2 && mpBegin != 0)
             operator delete(mpBegin);
     }
 };
@@ -897,48 +903,54 @@ bool Trixie::Read()
     ResourceManagerObj* obj = reinterpret_cast<ResourceManagerObj*>(EA::ResourceMan::GetManager());
     if (!obj) return false;
     WString name;
-    wchar_t* emptyW = gEmptyString16;
-    name.mpBegin = emptyW;
-    name.mpEnd = emptyW;
-    name.mpCapacity = emptyW + 1;
     obj->GetNameFromKey(this, &name);
     {
-        eastl::string8 s;
-        EA::ConvertToString8(&s, name);
-        if (reinterpret_cast<cString8*>(&s) != &mResourceName) ((BasicString*)&mResourceName)->assign(s.mpBegin, s.mpEnd);
-        if (1 < (int)(s.mpCapacity - s.mpBegin) && s.mpBegin != 0) operator delete(s.mpBegin);
+        struct ResourceName : eastl::string8 {
+            ResourceName(const WString& name, eastl::string8*& result) {
+                result = EA::ConvertToString8(this, name);
+            }
+            ~ResourceName() throw() {
+                if (mpCapacity - mpBegin > 1 && mpBegin)
+                    operator delete(mpBegin);
+            }
+        };
+        eastl::string8* s;
+        ResourceName str(name, s);
+        if (s != reinterpret_cast<eastl::string8*>(&mResourceName))
+            ((BasicString*)&mResourceName)->assign(s->mpBegin, s->mpEnd);
     }
     EA::ResourceMan::Database* db = obj->FindDatabase(this);
     if (!db) return false;
-    EA::ResourceMan::Record* rec = 0;
+    struct RecordPtr {
+        EA::ResourceMan::Record* p;
+        RecordPtr() : p(0) {}
+        ~RecordPtr() { if (p) p->Release(); }
+    } rec;
     const EA::ResourceMan::Key* key = reinterpret_cast<const EA::ResourceMan::Key*>(this);
-    if (!db->OpenRecord(*key, &rec, 1, 6, 1, 0)) {
-        if (rec) rec->Release();
+    if (!db->OpenRecord(*key, &rec.p, 1, 6, 1, 0))
         return false;
-    }
-    int readerMem[0x88 / 4];
-    XmlReader* rd = reinterpret_cast<XmlReader*>(readerMem);
-    new (rd) XmlTextReader(0);
-    ((::XmlTextReader*)rd)->SetSource((EA::IO::IStream*)rec->GetStream(), 0);
-    ((XmlTextReader*)rd)->NextToken();
-    bool result = false;
+    XmlTextReader reader(0);
+    XmlReader* rd = reinterpret_cast<XmlReader*>(&reader);
+    reader.SetSource(rec.p->GetStream(), 0);
+    reader.NextToken();
     if (rd->GetTokenType() == 1 && wcscmp(rd->Name(), L"tracks") == 0) {
-        ((XmlTextReader*)rd)->NextToken();
-        result = true;
+        reader.NextToken();
+        bool result = true;
         for (;;) {
             if (rd->GetTokenType() == 1) {
-                if (wcscmp(rd->Name(), L"track") != 0) { result = false; break; }
+                const wchar_t* tag = rd->Name();
+                if (wcscmp(L"track", tag) != 0) { result = false; break; }
                 if (!ReadTrack(rd)) { result = false; break; }
             } else {
                 if (rd->GetTokenType() == 2) break;
-                if (!((XmlTextReader*)rd)->NextToken()) break;
+                if (!reader.NextToken()) { result = false; break; }
             }
         }
+        rec.p->RecordClose();
+        return result;
     }
-    rec->RecordClose();
-    ((XmlTextReader*)rd)->~XmlTextReader();
-    if (rec) rec->Release();
-    return result;
+    rec.p->RecordClose();
+    return false;
 }
 
 struct ResourceKey_00a40cd0 {

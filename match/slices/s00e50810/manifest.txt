@@ -1,22 +1,2 @@
 # source  symbol  original VA  [flags override]
-slices/s00e50810/s00e50810.cpp  ?FUN_00e509d0@@YA_NHPAD@Z  00e509d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50c50@@YAMM@Z  00e50c50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?OnKeyUp@cCellMode@@QAE_NHH@Z  00e51010  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e50810/s00e50810.cpp  ?OnMouseMove@cCellMode@@QAE_NMMH@Z  00e51030  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e511b0@@YAXXZ  00e511b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50990@@YAHH@Z  00e50990  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50af0@@YAHHH@Z  00e50af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50f30@@YADXZ  00e50f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50940@@YAXHE@Z  00e50940  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?Write@Obj51300@@QAEXPAX@Z  00e51300  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e51250@@YA_NPAXH@Z  00e51250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-slices/s00e50810/s00e50810.cpp  ?FUN_00e513d0@@YAMMMMMM@Z  00e513d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50f60@@YAXH@Z  00e50f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e51060@@YAXH@Z  00e51060  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e510f0@@YAHXZ  00e510f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e511e0@@YAMHH@Z  00e511e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50cb0@@YAMMMPAM@Z  00e50cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50d50@@YAXM@Z  00e50d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50ed0@@YAMM@Z  00e50ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50810@@YAXPBM@Z  00e50810  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e50810/s00e50810.cpp  ?FUN_00e50a10@@YA_NPAM0MMM@Z  00e50a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast

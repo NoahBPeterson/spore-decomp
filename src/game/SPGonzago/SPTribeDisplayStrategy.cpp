@@ -6,6 +6,7 @@
 extern "C" void* const kRefCountBaseVtbl[];
 
 #include "assign_vector_range.h"
+#include "fixed_hash_map.h"
 #include "game/types.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
@@ -831,7 +832,6 @@ static inline void* At(void* p, int o)        { return (char*)p + o; }
 static inline u32   Ld32(const void* p, int o) { return *(const u32*)((const char*)p + o); }
 static inline u8    Ld8 (const void* p, int o) { return *(const u8*)((const char*)p + o); }
 void  EaRemoveHandler(void* a, void* b, void* c, void* d, void* e);    // EA::Messaging::RemoveHandler
-void* FUN_00b75910(void* container, void* pair);                       // 0x00b75910
 extern "C" void* StatusDisplay() throw(...);                                                  // 0x0067de40
 void* FUN_00cc5a70(void* self);                                        // 0x00cc5a70 SimSingleton ctor
 void* FUN_00ccc120(void* self, void* node, void* value);               // 0x00ccc120
@@ -870,11 +870,47 @@ struct OrnamentRehashPolicy {              // eastl::prime_rehash_policy
     u32   mNextResize;                     // +0x08
     __forceinline u32 FUN_009213c0(u32 elementCount) { return ((PoolRehashPolicy*)this)->GetBucketCount((int)elementCount); }
 };
+struct OrnamentNode {                      // 0x14 bytes
+    u32   mKey;                            // +0x00
+    void* mpOwner;                         // +0x04
+    void* mpObject;                        // +0x08
+    bool  mbUsed;                          // +0x0c  asked for since the last update
+    OrnamentNode* mpNext;                  // +0x10
+};
+namespace port_00b75910 {
+struct EraseIter_b75910 { void* mpNode; void* mpBucket; };
+struct cNodeList {
+    EraseIter_b75910 DoErase(EraseIter_b75910 position);   // 0x00b75910
+};
+}
+struct OrnamentIterator {                  // eastl::hashtable iterator
+    OrnamentNode*  mpNode;
+    OrnamentNode** mpBucket;
+    typedef port_00b75910::EraseIter_b75910 EraseIterator;
+    OrnamentIterator() {}
+    OrnamentIterator(const EraseIterator& it) : mpNode((OrnamentNode*)it.mpNode), mpBucket((OrnamentNode**)it.mpBucket) {}
+    operator EraseIterator() const
+    {
+        EraseIterator it = { mpNode, mpBucket };
+        return it;
+    }
+    void SkipEmptyBuckets()                // the end marker is not null
+    {
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    void operator++()
+    {
+        mpNode = mpNode->mpNext;
+        SkipEmptyBuckets();
+    }
+};
 struct OrnamentPool {                      // strategy +0x2c0, 0x218 bytes
     union {
         u8 raw[0x218];
         struct {
-            u32   mUnk00[2];               // +0x00
+            u32   mUnk00;                  // +0x00
+            OrnamentNode** mpBucketArray;  // +0x04
             u32   mBucketCount;            // +0x08
             u32   mElementCount;           // +0x0c
             OrnamentRehashPolicy mRehashPolicy;  // +0x10
@@ -884,6 +920,18 @@ struct OrnamentPool {                      // strategy +0x2c0, 0x218 bytes
         };
     };
 
+    OrnamentIterator Erase(OrnamentIterator position)
+    {
+        return ((port_00b75910::cNodeList*)this)->DoErase(position);
+    }
+    OrnamentIterator Begin() const
+    {
+        OrnamentIterator it;
+        it.mpBucket = mpBucketArray;
+        it.mpNode = *it.mpBucket;
+        it.SkipEmptyBuckets();
+        return it;
+    }
     void FUN_00ccac60(u32 bucketCount, u32 hash, u32* modRange, u32* rangedHash, u32 equal,
                       u32* useFirst, OrnamentAllocator* pool);   // 0x00ccac60
     void FUN_00daee00(u32 bucketCount);    // 0x00daee00 DoRehash
@@ -940,6 +988,7 @@ struct cTribeDisplayStrategy_s00cc_c190 {
     void*  m_p8c;                          // +0x08c
     void*  m_p90;                          // +0x090
     CitizenTree m_tree;                    // +0x094
+    u32    m_treeAllocator;                // +0x0ac
     void*  m_ornament;                     // +0x0b0
     void*  m_swatchMgr;                    // +0x0b4
     ModelSet m_sets[2];                    // +0x0b8
@@ -3607,122 +3656,201 @@ uint8_t* EffectTree::InsertHint2(RBNode* hint, uint32_t* val)
     return (uint8_t*)position;
 }
 
+struct TribeDisplayTreeNode {
+    TribeDisplayTreeNode* mpNodeRight;
+    TribeDisplayTreeNode* mpNodeLeft;
+    TribeDisplayTreeNode* mpNodeParent;
+    char mColor;
+};
+struct TribeDisplayTree {                        // eastl::rbtree, 0x1c bytes
+    uint32_t mCompare;
+    TribeDisplayTreeNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    __forceinline TribeDisplayTree() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline ~TribeDisplayTree() { ((Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpNodeParent); }
+    __forceinline void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct TribeDisplayRef {                  // a pointer that starts empty
+    void* mpObject;
+    __forceinline TribeDisplayRef() : mpObject(0) {}
+};
+struct TribeDisplayVector {               // eastl::vector
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    __forceinline TribeDisplayVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~TribeDisplayVector() { if (mpBegin) operator delete[](mpBegin); }
+};
+struct TribeDisplayObject {               // the references the strategy holds are released through slot 1
+    virtual void AddRef();
+    virtual void Release();
+    virtual void ReleaseLayout();
+    virtual void Shutdown(int mode);
+};
+struct TribeDisplayCounted {              // an object with its reference count behind the vtable
+    virtual ~TribeDisplayCounted();
+    volatile int mnRefCount;
+    __forceinline void Release()
+    {
+        const int count = --mnRefCount;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+        }
+    }
+};
+template <class T> struct TribeDisplayPtr {
+    T* mpObject;
+    __forceinline TribeDisplayPtr() : mpObject(0) {}
+    __forceinline ~TribeDisplayPtr() { if (mpObject) mpObject->Release(); }
+};
+struct TribeDisplayLayoutPtr {
+    TribeDisplayObject* mpObject;
+    __forceinline TribeDisplayLayoutPtr() : mpObject(0) {}
+    __forceinline ~TribeDisplayLayoutPtr() { if (mpObject) mpObject->ReleaseLayout(); }
+};
+struct TribeDisplayHandlerEntry {         // the registration of a message handler, 0x14 bytes
+    void* mpServer;
+    void* mpHandler;
+    void* mpIDTable;
+    void* mnIDCount;
+    void* mUnknown10;
+    __forceinline TribeDisplayHandlerEntry() : mpServer(0), mpHandler(0), mpIDTable(0), mnIDCount(0), mUnknown10(0) {}
+    __forceinline ~TribeDisplayHandlerEntry()
+    {
+        if (mpServer) {
+            void* const server = mpServer;
+            mpServer = 0;
+            EaRemoveHandler(server, mpHandler, mpIDTable, mnIDCount, mUnknown10);
+        }
+    }
+};
+struct TribeDisplaySharedVector {         // SP::sp_vector, 0x14 bytes: the word before the buffer says whether it owns it
+    int* mpBegin;
+    u32 mData[4];
+    __forceinline ~TribeDisplaySharedVector() { if (mpBegin && mpBegin[-1]) operator delete[](mpBegin); }
+};
+struct TribeDisplayModelSet {             // cModelInstanceSet as its destructor sees it
+    virtual void Slot0() = 0;
+    u32 mData04[2];
+    TribeDisplaySharedVector mVector0c;
+    TribeDisplaySharedVector mVector20;
+    TribeDisplayPtr<TribeDisplayObject> mpObject34;
+    __forceinline ~TribeDisplayModelSet() {}
+};
+struct TribeDisplayPoolTable {
+    u32 mFunctors;
+    void** mpBucketArray;
+    u32 mnBucketCount;
+    u32 mnElementCount;
+    u32 mRehashPolicy[3];
+    void* mpHead;
+    void* mpNext;
+    void* mpPoolBegin;
+    void* mpPoolEnd;
+    u32 mnNodeSize;
+    void** mpBucketBuffer;
+    __forceinline void Clear() { ((::PooledTableAllocator*)this)->FreeTable((int*)mpBucketArray, mnBucketCount); mnElementCount = 0; }
+    __forceinline void FreeBuckets(void** buckets, u32 count)
+    {
+        if (count > 1 && buckets != mpBucketBuffer) {
+            if (buckets >= mpPoolBegin && buckets < mpPoolEnd) {
+                *(void**)buckets = mpHead;
+                mpHead = buckets;
+            } else
+                operator delete[](buckets);
+        }
+    }
+    __forceinline void Free() { Clear(); FreeBuckets(mpBucketArray, mnBucketCount); }
+};
+struct TribeDisplayPoolMap : FixedHash::FixedHashMap<16, 20> { __forceinline TribeDisplayPoolMap() {} };
+struct TribeDisplayPool {
+    u32 mData[0x218 / 4];
+    __forceinline TribeDisplayPool() { ((TribeDisplayPoolMap*)this)->TribeDisplayPoolMap::TribeDisplayPoolMap(); }
+    __forceinline ~TribeDisplayPool() { ((TribeDisplayPoolTable*)this)->Free(); }
+};
+struct __declspec(novtable) TribeDisplayBase {   // the shared display strategy base, 0x38 bytes
+    virtual void Slot0() = 0;
+    u32 mData[0x34 / 4];
+    __forceinline TribeDisplayBase() { ((TimerOwner*)this)->Ctor(); }
+    __forceinline ~TribeDisplayBase() { ((TimerOwner*)this)->Dtor(); }
+};
+struct TribeDisplayMixIn { virtual void MixInSlot0() = 0; __forceinline TribeDisplayMixIn() {} __forceinline ~TribeDisplayMixIn() {} };
+struct TribeDisplayHandler { virtual void HandleMessage() = 0; __forceinline TribeDisplayHandler() {} __forceinline ~TribeDisplayHandler() {} };
+struct TribeDisplayRefCount {
+    virtual void AddRef() = 0;
+    int mnRefCount;
+    __forceinline TribeDisplayRefCount() : mnRefCount(0) {}
+    __forceinline ~TribeDisplayRefCount() {}
+};
+struct TribeDisplayOrnaments {            // one table of ornament ids, all unset
+    int mIds[0xa0 / 4];
+    __forceinline TribeDisplayOrnaments() { for (int i = 0; i < 0xa0 / 4; i++) mIds[i] = -1; }
+};
+struct TribeDisplayModels {               // cModelInstanceSet, 0x60 bytes
+    u32 mData[0x60 / 4];
+    __forceinline TribeDisplayModels() { ((cModelInstanceSet*)this)->cModelInstanceSet::cModelInstanceSet(); }
+    __forceinline ~TribeDisplayModels() { ((TribeDisplayModelSet*)this)->TribeDisplayModelSet::~TribeDisplayModelSet(); }
+};
+struct TribeDisplayHelper { virtual void Slot0(); virtual void Destroy(int flag); };
+struct TribeDisplayHelperRef { TribeDisplayHelper* mpObject; __forceinline TribeDisplayHelperRef() : mpObject(0) {} };
+struct TribeDisplayMembers : TribeDisplayBase, TribeDisplayMixIn, TribeDisplayHandler, TribeDisplayRefCount {
+    TribeDisplayRef m_p48, m_ui;          // +0x048
+    TribeDisplayPtr<TribeDisplayObject> m_mode;    // +0x050
+    bool m_b54;
+    TribeDisplayHandlerEntry m_handlers;  // +0x058
+    TribeDisplayRef m_p6c;
+    TribeDisplayPtr<TribeDisplayObject> m_minimap;    // +0x070
+    TribeDisplayLayoutPtr m_layout;
+    TribeDisplayPtr<TribeDisplayCounted> m_posse;     // +0x078
+    u32 m_ownerId;                        // +0x07c
+    u32 m_unknown80;
+    bool m_b84, m_b85;
+    TribeDisplayRef m_p88, m_p8c, m_p90;  // +0x088
+    TribeDisplayTree m_tree;              // +0x094
+    TribeDisplayPtr<TribeDisplayCounted> m_ornament;  // +0x0b0
+    TribeDisplayPtr<TribeDisplayObject> m_swatchMgr;  // +0x0b4
+    TribeDisplayModels m_sets[2];         // +0x0b8
+    TribeDisplayOrnaments m_ornInitA, m_ornInitB;   // +0x178
+    TribeDisplayPtr<TribeDisplayObject> m_swatch, m_swatchWin;   // +0x2b8
+    TribeDisplayPool m_pool;              // +0x2c0
+    TribeDisplayVector m_p4d8;            // +0x4d8
+    u32 m_unknown4e4[3];
+    TribeDisplayHelperRef m_helperA, m_helperB;   // +0x4f0
+    virtual void Slot0() = 0;
+    virtual void MixInSlot0() = 0;
+    virtual void HandleMessage() = 0;
+    virtual void AddRef() = 0;
+    __forceinline TribeDisplayMembers(u32 ownerId) : m_b54(false), m_ownerId(ownerId), m_b84(false), m_b85(false) {}
+    __forceinline ~TribeDisplayMembers()
+    {
+        if (m_swatchMgr.mpObject)
+            m_swatchMgr.mpObject->Shutdown(0);
+        {
+            void* mgr = StatusDisplay();
+            mgr = ((Fn_p_v)VTSLOT(mgr, 0x20))(mgr);
+            ((Fn_void_p)VTSLOT(mgr, 0x20))(mgr, g_pSList);
+            ((Fn_void_v)VTSLOT(g_pSList, 0x08))(g_pSList);
+            g_pSList = 0;
+        }
+        if (m_helperA.mpObject)
+            m_helperA.mpObject->Destroy(1);
+        if (m_helperB.mpObject)
+            m_helperB.mpObject->Destroy(1);
+    }
+};
 // @ 0x00ccc190
 cTribeDisplayStrategy_s00cc_c190::~cTribeDisplayStrategy_s00cc_c190()
 {
-    // Reset the derived vtables.
-    m_vtable = g_vtblDispBase;
-    m_vt38   = g_vtblB20;
-    m_vt3c   = g_vtblB04;
-    m_vt40   = g_vtblAf4;
-
-    // The mode-strategy object tears itself down first (its vtable slot 3 takes 0).
-    if (m_swatchMgr != 0)
-        ((Fn_void_i)VTSLOT(m_swatchMgr, 0x0c))(m_swatchMgr, 0);
-
-    // Unregister the global tribe-UI singleton from the messaging server.
-    {
-        void* mgr = StatusDisplay();
-        mgr = ((Fn_p_v)VTSLOT(mgr, 0x20))(mgr);
-        ((Fn_void_p)VTSLOT(mgr, 0x20))(mgr, g_pSList);
-        ((Fn_void_v)VTSLOT(g_pSList, 0x08))(g_pSList);
-        g_pSList = 0;
-    }
-
-    // The two selection-effect streamers drop their references.
-    if (m_helperA != 0)
-        ((Fn_void_i)VTSLOT(m_helperA, 0x04))(m_helperA, 1);
-    if (m_helperB != 0)
-        ((Fn_void_i)VTSLOT(m_helperB, 0x04))(m_helperB, 1);
-
-    // +0x4d8 owns a plain heap array.
-    if (m_p4d8 != 0)
-        operator delete[](m_p4d8);
-
-    // The ornament pool releases its backing store, then recycles the free-list node.
-    ((::PooledTableAllocator*)&m_pool)->FreeTable(*(int**)(m_pool.raw + 0x04), *(u32*)(m_pool.raw + 0x08));
-    {
-        void* nodes = *(void**)(m_pool.raw + 0x04);
-        *(u32*)(m_pool.raw + 0x0c) = 0;
-        if (*(u32*)(m_pool.raw + 0x08) > 1 && nodes != *(void**)(m_pool.raw + 0x30)) {
-            if (nodes < *(void**)(m_pool.raw + 0x24) ||
-                *(void**)(m_pool.raw + 0x28) <= nodes)
-                operator delete[](nodes);
-            else {
-                *(void**)nodes = *(void**)(m_pool.raw + 0x1c);
-                *(void**)(m_pool.raw + 0x1c) = nodes;
-            }
-        }
-    }
-
-    // The swatch window and the swatch object.
-    if (m_swatchWin != 0)
-        ((Fn_void_v)VTSLOT(m_swatchWin, 0x04))(m_swatchWin);
-    if (m_swatch != 0)
-        ((Fn_void_v)VTSLOT(m_swatch, 0x04))(m_swatch);
-
-    // The two cModelInstanceSets: reset the base vtable and drop their buffers.
-    for (int i = 1; i >= 0; --i) {
-        ModelSet* set = &m_sets[i];
-        set->m_vtable = g_vtblModelSet;
-        if (set->m_slot34 != 0)
-            ((Fn_void_v)VTSLOT(set->m_slot34, 0x04))(set->m_slot34);
-        if (set->m_bufB != 0 && *(i32*)((char*)set->m_bufB - 4) != 0)
-            operator delete[](set->m_bufB);
-        if (set->m_bufA != 0 && *(i32*)((char*)set->m_bufA - 4) != 0)
-            operator delete[](set->m_bufA);
-    }
-
-    if (m_swatchMgr != 0)
-        ((Fn_void_v)VTSLOT(m_swatchMgr, 0x04))(m_swatchMgr);
-
-    // The ornament at +0xb0 is an intrusive ref-counted object.
-    {
-        void* p = m_ornament;
-        if (p != 0) {
-            i32 n = (i32)((*(u32*)((char*)p + 4)) - 1);
-            *(u32*)((char*)p + 4) = (u32)n;
-            if (n == 0) {
-                *(u32*)((char*)p + 4) = 1;
-                ((Fn_void_i)VTSLOT(p, 0x00))(p, 1);
-            }
-        }
-    }
-
-    ((Tree00eb6280*)&m_tree)->Erase((Node00eb6280*)m_tree.mP0c);
-
-    // The posse set is intrusive as well.
-    {
-        void* p = m_posse;
-        if (p != 0) {
-            i32 n = (i32)((*(u32*)((char*)p + 4)) - 1);
-            *(u32*)((char*)p + 4) = (u32)n;
-            if (n == 0) {
-                *(u32*)((char*)p + 4) = 1;
-                ((Fn_void_i)VTSLOT(p, 0x00))(p, 1);
-            }
-        }
-    }
-    if (m_layout != 0)
-        ((Fn_void_v)VTSLOT(m_layout, 0x08))(m_layout);
-    if (m_minimap != 0)
-        ((Fn_void_v)VTSLOT(m_minimap, 0x04))(m_minimap);
-
-    // Deregister the message handlers.
-    if (m_server != 0) {
-        void* srv = m_server;
-        m_server = 0;
-        EaRemoveHandler(srv, m_handler, m_idTable, (void*)m_idCount, (void*)m_p68);
-    }
-
-    if (m_mode != 0)
-        ((Fn_void_v)VTSLOT(m_mode, 0x04))(m_mode);
-
-    // Reset the MixIn base vtables, then run the shared base destructor.
-    m_vt40 = g_13ec458;
-    m_vt3c = g_14426a0;
-    m_vt38 = g_13eb394;
-    ((TimerOwner*)this)->Dtor();
+    ((TribeDisplayMembers*)this)->TribeDisplayMembers::~TribeDisplayMembers();
 }
 
 // @ 0x00ccc400
@@ -3960,47 +4088,25 @@ __declspec(noinline) void cTribeDisplayStrategy_s00cc_c190::Update()
 
     }
 
-    // Sweep the ornament pool's open-hash free list.
-    {
-        u8* pool = m_pool.raw;
-        void* bucketArr = *(void**)(pool + 0x04);
-        u32   bucketCnt = *(u32*)(pool + 0x08);
-        void* edi = bucketArr;
-        void* esi = *(void**)edi;
-        if (esi == 0) {
-            do { edi = (char*)edi + 4; } while (*(void**)edi == 0);
-            esi = *(void**)edi;
-        }
-        void* stop = *(void**)((char*)bucketArr + bucketCnt * 4);
-        while (esi != stop) {
-            void* ref = *(void**)((char*)esi + 8);
-            if (ref != 0 && *(u8*)((char*)esi + 0xc) == 0) {
-                ((Fn_void_i)VTSLOT(ref, 0x0c))(ref, 1);
-                void* r2 = *(void**)((char*)esi + 8);
-                if (r2 != 0) {
-                    *(void**)((char*)esi + 8) = 0;
-                    ((Fn_void_v)VTSLOT(r2, 0x04))(r2);
-                }
-                *(void**)((char*)esi + 4) = 0;
+    // Drop the ornaments nobody asked for this frame, and forget their objects.
+    OrnamentIterator it = m_pool.Begin();
+    while (it.mpNode != m_pool.mpBucketArray[m_pool.mBucketCount]) {
+        OrnamentNode* const node = it.mpNode;
+        if (node->mpObject != 0 && !node->mbUsed) {
+            ((Fn_void_i)VTSLOT(node->mpObject, 0x0c))(node->mpObject, 1);
+            void* const object = node->mpObject;
+            if (object != 0) {
+                node->mpObject = 0;
+                ((Fn_void_v)VTSLOT(object, 0x04))(object);
             }
-            *(u8*)((char*)esi + 0xc) = 0;
+            node->mpOwner = 0;
+        }
+        node->mbUsed = false;
 
-            if (*(void**)((char*)esi + 8) == 0) {
-                void* pair[2];
-                pair[0] = esi;
-                pair[1] = edi;
-                void* r = FUN_00b75910(&m_pool, pair);
-                esi = *(void**)r;
-                edi = *(void**)((char*)r + 4);
-            } else {
-                esi = *(void**)((char*)esi + 0x10);
-                while (esi == 0) {
-                    edi = (char*)edi + 4;
-                    esi = *(void**)((char*)edi + 4);
-                }
-            }
-            stop = *(void**)((char*)bucketArr + bucketCnt * 4);
-        }
+        if (node->mpObject == 0)
+            it = m_pool.Erase(it);
+        else
+            ++it;
     }
 }
 
@@ -4061,81 +4167,14 @@ void* CitizenTree::DoInsertValue(void* value)
 // @ 0x00cccc50
 cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
 {
-    ((TimerOwner*)this)->Ctor();
-
-    // Placeholder MixIn vtables (immediately replaced by the real ones below).
-    m_vt38 = g_13eb394;
-    m_vt3c = g_14426a0;
-    m_vt40 = g_13ec458;
-    m_p44  = 0;
-
-    // Real vtables.
-    m_vtable = g_vtblDispBase;
-    m_vt38   = g_vtblB20;
-    m_vt3c   = g_vtblB04;
-    m_vt40   = g_vtblAf4;
-
-    m_p48     = 0;
-    m_ui      = 0;
-    m_mode    = 0;
-    m_b54     = 0;
-    m_server  = 0;
-    m_handler = 0;
-    m_idTable = 0;
-    m_idCount = 0;
-    m_p68     = 0;
-    m_p6c     = 0;
-    m_minimap = 0;
-    m_layout  = 0;
-    m_posse   = 0;
-    m_ownerId = ownerId;
-    m_b84     = 0;
-    m_b85     = 0;
-    m_p88     = 0;
-    m_p8c     = 0;
-    m_p90     = 0;
-
-    // Self-linked eastl rbtree header (anchor points at itself).
-    m_tree.mCount  = 0;
-    m_tree.mAnchor = &m_tree;
-    m_tree.mEnd    = 0;
-    m_tree.mP0c    = 0;
-    m_tree.mB10    = 0;
-    m_tree.mFlags  = 0;
-
-    m_ornament  = 0;
-    m_swatchMgr = 0;
-
-    // Two cModelInstanceSet sub-objects.
-    for (int i = 0; i < 2; ++i)
-        m_sets[i].Ctor();
-
-    // Two 0xA0-byte ornament tables, every dword initialised to -1.
-    for (u32 i = 0; i < (2 * 0xa0) / 4; ++i)
-        m_ornInit[i] = 0xffffffffu;
-
-    m_swatch    = 0;
-    m_swatchWin = 0;
-
-    {
-        u32 dummy1 = 0;
-        u32 dummy2 = 0;
-        m_pool.FUN_00cccb00((u32)&dummy1, (u32)&dummy2);
-    }
-
-    m_p4d8    = 0;
-    m_p4dc    = 0;
-    m_p4e0    = 0;
-    m_helperA = 0;
-    m_helperB = 0;
+    ((TribeDisplayMembers*)this)->TribeDisplayMembers::TribeDisplayMembers(ownerId);
 
     // Global tribe-UI singleton.
     if (g_pSList == 0) {
         void* mem = operator new[](0x20, g_13f09b4, 0, 0, 0, 0);
         void* made = mem ? TribeTokenTranslatorCtor((SP::cTokenTranslatorFields*)mem) : 0;
         g_pSList = made;
-        if (made != 0)
-            ((Fn_void_v)VTSLOT(made, 0x04))(made);
+        ((Fn_void_v)VTSLOT(made, 0x04))(made);
     }
 
     {
@@ -4154,12 +4193,6 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     {
         void* mem = operator new[](0x18, g_streamerTag, 0, 0, 0, 0);
         m_helperB = mem ? ((Obj00ce97b0*)mem)->init() : 0;
-    }
-
-    // Ensure the Simulator singleton exists for later frames.
-    if (g_pSimSingleton_0169b054 == 0) {
-        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
-        g_pSimSingleton_0169b054 = mem ? FUN_00cc5a70(mem) : 0;
     }
 }
 

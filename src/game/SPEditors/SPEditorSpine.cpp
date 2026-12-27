@@ -1222,7 +1222,7 @@ class hkAction_s0108_69e0 : public hkReferencedObject_s005d_36e0 { public:
   uint32_t pad[0x12];
   hkAction_s0108_69e0* Construct(const hkVector4& posInRb, const hkVector4& mousePos, float damping,
                                  float elasticity, float maxForce, class hkRigidBody_s005d_36e0* rb);  // @ 0x011278b0
-  void setMaxRelativeForce(float f);  // @ 0x00c87bc0 (ICF'd as SetMaxCargoAmount)
+  void setMaxRelativeForce(float f);  // 0x00c87bc0 (ICF'd as SetMaxCargoAmount)
 };
 class hkRigidMotion_s005d_36e0 { public:
   uint32_t pad[0x10];

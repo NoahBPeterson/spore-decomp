@@ -49,6 +49,7 @@ using eastl::rbtree_node_base;
 #include "SPGonzago/cGonzagoSubsystem.h"
 #include "EA/Variant.h"
 #include "SP/cPollinator.h"
+#include "SP/cSpaceTradeRouteManager.h"
 #include "SP/cTelemetryItem.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/EditorAccessors.h"
@@ -7336,7 +7337,7 @@ struct cStarManager_s00bae490 {
     void* mppThreats; void* mppThreatsEnd; void* mpHandleTable;
     struct { RbTree_s00bad7a0 mTree; } mFeedback;
     void* mpCurrentItem; int mnItemCount;
-    void ctor();
+    cStarManager_s00bae490* ctor();
 };
 extern wchar_t gEmptyString16[];   // 0x01667bac
 
@@ -7413,36 +7414,105 @@ public:
 };
 }
 
+struct StarManagerTreeNode {
+    StarManagerTreeNode* mpNodeRight;
+    StarManagerTreeNode* mpNodeLeft;
+    StarManagerTreeNode* mpNodeParent;
+    char mColor;
+};
+struct StarManagerTree {                        // eastl::rbtree, 0x1c bytes
+    uint32_t mCompare;
+    StarManagerTreeNode mAnchor;
+    uint32_t mnSize;
+    uint32_t mAllocator;
+    __forceinline StarManagerTree() : mAnchor(), mnSize(0) { reset(); }
+    __forceinline void reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+};
+struct StarManagerRef {                   // a pointer that starts empty
+    void* mpObject;
+    __forceinline StarManagerRef() : mpObject(0) {}
+};
+struct StarManagerVector {                // eastl::vector, 0x14 bytes
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    __forceinline StarManagerVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct StarManagerString {                // eastl::string16
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    __forceinline StarManagerString()
+    {
+        mpBegin = gEmptyString16;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+struct __declspec(novtable) StarManagerInterface { virtual void Slot0() = 0; };
+struct __declspec(novtable) StarManagerRefCount { virtual void AddRef() = 0; int mData[5]; };
+struct __declspec(novtable) StarManagerSubsystem : StarManagerInterface, StarManagerRefCount {   // SP::cGonzagoSubsystem
+    __forceinline StarManagerSubsystem() { ((::cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem(); }
+};
+struct StarManagerHandler {               // EA::Messaging::IHandlerRC
+    virtual void HandleMessage() = 0;
+    __forceinline StarManagerHandler() {}
+};
+struct StarManagerMembers : StarManagerSubsystem, StarManagerHandler {
+    StarManagerTree mTree20;              // +0x020
+    StarManagerVector mVector3c;          // +0x03c
+    StarManagerVector mVector50;          // +0x050
+    bool mbVisible;                       // +0x064
+    uint32_t mUnknown68;
+    StarManagerString mWorldName;         // +0x06c
+    uint32_t mUnknown7c[9];
+    StarManagerVector mVectorA0;          // +0x0a0
+    StarManagerRef mRefsB4, mRefB8, mRefBC, mRefC0, mRefC4, mRefC8, mRefCC, mRefD0;   // +0x0b4
+    uint32_t mUnknownD4[2];
+    StarManagerVector mVectorDC;          // +0x0dc
+    StarManagerVector mVectorF0;          // +0x0f0
+    StarManagerVector mVector104;         // +0x104
+    StarManagerVector mVector118;         // +0x118
+    StarManagerTree mTree12c;             // +0x12c
+    StarManagerRef mRef148, mRef14c;      // +0x148
+    StarManagerTree mTree150;             // +0x150
+    StarManagerVector mVector16c;         // +0x16c
+    uint32_t mUnknown180;
+    StarManagerTree mTree184;             // +0x184
+    StarManagerRef mRef1a0, mRef1a4, mRef1a8, mRef1ac, mRef1b0, mRef1b4, mRef1b8;   // +0x1a0
+    float mParam1bc, mParam1c0;           // +0x1bc
+    StarManagerRef mRef1c4;               // +0x1c4
+    uint32_t mUnknown1c8[3];
+    int mNextId;                          // +0x1d4
+    int mCurrentId;                       // +0x1d8
+    StarManagerRef mpCurrentItem;         // +0x1dc
+    SP::cSpaceTradeRouteManager mTradeRoutes;  // +0x1e0
+    StarManagerRef mRef204;               // +0x204
+    StarManagerVector mVector208;         // +0x208
+    bool mFlag21c;                        // +0x21c
+    StarManagerVector mVector220;         // +0x220
+    virtual void Slot0() = 0;
+    virtual void AddRef() = 0;
+    virtual void HandleMessage() = 0;
+    __forceinline StarManagerMembers()
+        : mbVisible(false), mParam1bc(0.0f), mParam1c0(0.0f), mNextId(0x1234), mCurrentId(-1), mFlag21c(true)
+    {
+    }
+};
 // @ 0x00bae490
-void cStarManager_s00bae490::ctor()
+cStarManager_s00bae490* cStarManager_s00bae490::ctor()
 {
-    port_00bae490::cStarManager* const self = (port_00bae490::cStarManager*)this;
-    new ((void*)self) port_00bae490::cGonzagoSubsystem;
-    self->mpListSelf = self + 1;
-    self->mnState = 0;
-    self->mnFlags = 0;
-    self->mbLoaded = 0;
-    self->mpPending = 0;
-    self->mppBanners = 0;
-    self->mppBannersEnd = 0;
-    self->mOffset.x = 0.0f;
-    self->mOffset.y = 0.0f;
-    self->mOffset.z = 0.0f;
-    self->mppAgents = 0;
-    self->mppAgentsEnd = 0;
-    self->mbVisible = 0;
-    self->mWorldName.mpBegin = gEmptyString16;
-    self->mWorldName.mpEnd = gEmptyString16;
-    self->mWorldName.mpCapacity = gEmptyString16 + 1;
-    self->mppThreats = 0;
-    self->mppThreatsEnd = 0;
-    self->mpHandleTable = 0;
-    self->mFeedback.mTree.mPad00[0] = 0;
-    self->mFeedback.mTree.mpAnchor = (port_00bae490::FeedbackNode*)&self->mFeedback.mTree.mpAnchor;
-    self->mFeedback.mTree.mpRoot = 0;
-    self->mFeedback.mTree.mnSize = 0;
-    self->mpCurrentItem = 0;
-    self->mnItemCount = 0;
+    ((StarManagerMembers*)this)->StarManagerMembers::StarManagerMembers();
+    return this;
 }
 } // namespace migrated_bad7a0
 

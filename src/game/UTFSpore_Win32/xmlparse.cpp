@@ -9,6 +9,46 @@ struct Obj_s0090_3390 {
     int mField68;  // +0x68
 };
 
+// Static helper with register args: free a singly linked list through an owner callback.
+struct ListNode {
+    int pad0;
+    ListNode* next;      // +4
+    int pad8;
+    int padc;
+    void* data;          // +0x10
+};
+struct FreeOwner {
+    char pad[0x14];
+    void (__cdecl *mpFree)(void*);   // +0x14
+};
+// The two arguments arrive in registers (eax = head, ebx = owner): the /LTCG custom
+// register ABI (docs/codegen.md 11.4).  Modelled with a fastcall pair so cl 15 sees
+// eax/ebx as parameter registers.
+// @ 0x009032b0
+static void FreeNodeList(ListNode* n, FreeOwner* o)
+{
+    ListNode* cur = n;
+    while (cur != 0) {
+        n = cur->next;
+        o->mpFree(cur->data);
+        o->mpFree(cur);
+        cur = n;
+    }
+}
+// Stand-in for the original caller (0x905676..), so cl keeps the register convention of the static helper.
+struct ListOwner_s009032b0 : FreeOwner {
+    char pad2[0x160];
+    ListNode* mpList2;   // +0x174
+    ListNode* mpList1;   // +0x178
+};
+void FreeBothLists_s009032b0(ListOwner_s009032b0* o, void* extra)
+{
+    FreeNodeList(o->mpList1, o);
+    FreeNodeList(o->mpList2, o);
+    o->mpFree(extra);
+    o->mpFree(o->mpList1);
+}
+
 // @ 0x009032e0
 extern "C" void XML_SetUserData(int* p, int v) throw(...)
 {

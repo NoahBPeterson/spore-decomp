@@ -36,6 +36,7 @@
 #include "SP/Audio/cCityMusicNoteEditor.h"
 #include "cSPVector3.h"
 #include "SP/cCivilization.h"
+#include "SP/cCity.h"
 #include "cSPColorRGB.h"
 #include "EA/Stopwatch.h"
 #include "cSPUIPropertyLayout.h"
@@ -1793,7 +1794,6 @@ static __forceinline cDataInfo* find_DataInfo(cDataArray& map, const uint32_t& k
 extern "C" void* kEastlAllocFile;              // 0x013ebb38
 extern void* g_feedbackBegin;           // 0x016a204c
 void* g_feedbackEnd = 0;             // 0x016a2050
-extern const float g_halfConst;         // 0x01471064 (=0.5f)
 struct cRecSub {
     void* mp00;                         // +0x00
     u8    mb04;                         // +0x04
@@ -1852,20 +1852,43 @@ struct cFeedbackEvent_s00e1_00e0__g7 {
     void*        mpCity;                // +0x28
 };
 struct cIconInfo;
-void* __cdecl FUN_0067cab0(int a);                              // 0x0067cab0
+struct CursorTable;
+CursorTable* GetCursorTable();                              // 0x0067cab0
 struct cSimulatorObject_s00c6_aa30 { int GetSpeciesProfile(); };   // 0x00c6aa30
 void* __cdecl FUN_010666a0();                                    // 0x010666a0
 struct Key;
 class cSPUISpace_s0106_78e0 { public: void FUN_01067e70(void* p1, Key* key); };   // 0x01067e70
-extern "C" void  __cdecl FUN_00e2e8d0(void* a, int b, int c, void* d) throw(...);     // 0x00e2e8d0
-bool  __cdecl FUN_00950bb0(void* event);                        // 0x00950bb0
-void* __cdecl FUN_00e0ff80(void* tree, const unsigned* key, void* out);       // 0x00e0ff80
-void* __cdecl FUN_00bdde70(void* self, void* city);             // 0x00bdde70
-void* __cdecl FUN_00bd9bf0(void* city);                         // 0x00bd9bf0
+struct tRectEdge;
+extern "C" void __cdecl FUN_00e2e8d0(float, float, float, tRectEdge*, float*, float*, uint32_t*) throw(...);
+struct UIMessage;
+class cSPUIPosseItem_s00e2_4700 {
+public:
+    bool CustomWindowDoMessage(UIMessage*);
+};
+class cSPUIRolloverCivCityHall;
+struct IconEntry {
+    unsigned char node[0x10];
+    u32 id;
+    cIconInfo info;
+};
+struct EntryIter {
+    IconEntry* p;
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+// This map lookup retains neither the key nor the returned iterator's address.
+struct EntryMap { __declspec(noalias) EntryIter Find(const unsigned& key); }; // 0x00e5c780
+struct IconPoint {
+    float x, y;
+    IconPoint() {}
+    IconPoint(const IconPoint& p) : x(p.x), y(p.y) {}
+    IconPoint(float x_, float y_) : x(x_), y(y_) {}
+};
+namespace EA { namespace UTFWinControls { class IWinText; } }
+typedef EA::AutoRefCount<EA::UTFWinControls::IWinText> IconRef;
+template<> IconRef& IconRef::operator=(EA::UTFWinControls::IWinText*);
 void  __cdecl FUN_00e0f160(void* node);                         // 0x00e0f160
 extern "C" void* __cdecl FUN_00e0f010(void* a, void* b, void* c) throw(...);          // 0x00e0f010
 extern "C" void __stdcall e0e9a0(u32 begin, u32 end) throw(...);   // 0x00e0e9a0
-void* __cdecl eastl_rbtree_find(void* out, void* tree, const void* key);   // 0x00e5c780
 struct CBaseWindow {
     void Shutdown();                    // 0x00961e80
 };
@@ -1874,9 +1897,6 @@ struct CVec3Store {
     void* mpEnd;
     void* mpCap;
 };
-void* __cdecl FUN_00b5f950(void* self, void* p);                // 0x00b5f950
-extern u32 g_modeCityHall;              // 0x01654c04
-extern u32 g_modeTribe;                 // 0x01654c05
 struct CMinimapWin {
     unsigned char mPad000[4];
     void*        mpWinIface;            // +0x004
@@ -1895,7 +1915,8 @@ struct CMinimapWin {
     IRefcount*   mpRef258;              // +0x258
     unsigned char mPad25c[0x27c - 0x25c];
     u32          mField27c;             // +0x27c
-    unsigned char mPad280[0x320 - 0x280];
+    unsigned char mPad280[0x31c - 0x280];
+    IconTree_s00e1_00e0 mIcons;
     void*        mpTreeAnchor;          // +0x320
     void*        mpTreeEnd;             // +0x324
     void*        mpTreeRoot;            // +0x328
@@ -4480,118 +4501,92 @@ void VecRec14::DoInsertValue(cRec14_s00e1_00e0__g7* pos, const cRec14_s00e1_00e0
 // @ 0x00e10220
 bool CMinimapWin::HandleNotification(cFeedbackEvent_s00e1_00e0__g7* event)
 {
-    float pos[3];
-    void* self = this;
+    // A direct icon click projects its stored direction back to the surface.
     if (event->mMessageId == 0x287259f6) {
         if (SP::PlanetModel()) {
-            void* obj = event->mpObject;
-            void* dir = (*(void* (__thiscall**)(void*))(*(u32*)obj + 0x1c))(obj);
-            void* v = &dir;
-            cIconInfo* info = (cIconInfo*)FUN_00e0ff80((char*)self + 0x31c, (const unsigned*)v, v);
-            void* p = (char*)info + 4;
-            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)pos, (const cSPVector3*)p);
+            u32 id = (u32)event->mpObject->v1c();
+            cIconInfo& info = mIcons.At(id);
+            float pos[3];
+            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)pos, (const cSPVector3*)&info.mX);
             u32 flags = (~(event->mFlags18 >> 2) & 2) | 0x3e8;
-            ((cSPUIMinimapWin*)self)->OnMouseDownInternal(pos, flags, 0, 0);
+            ((cSPUIMinimapWin*)this)->OnMouseDownInternal(pos, flags, 0, 0);
         }
         return true;
     }
 
-    do {
-        if (event->mMessageId != 0x13 || event->mpObject == 0)
-            break;
-
-        void* obj = event->mpObject;
-        void* found = (*(void* (__thiscall**)(void*, unsigned))(*(u32*)obj + 0xc))(obj, 0x8ed27e7a);
-        if (!found)
-            break;
-
-        void* obj2 = event->mpObject;
-        u32 v = (u32)(*(void* (__thiscall**)(void*))(*(u32*)obj2 + 0x1c))(obj2);
-
-        u32 f0c = event->mField0c;
-        u32 f10 = event->mField10;
-        if (((f0c >> 3) & 1) == 0) {
-            if (((f10 >> 3) & 1) != 0) {
-                void* layout = *(void**)((char*)self + 0x988);
-                if (*(char*)((char*)layout + 0x44) != 0) {
-                    void* root = ((cSPUIPropertyLayout*)layout)->GetRootWindow();
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 0);
-                    layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*))(*(u32*)layout + 0x24))(layout);
-                }
-                FUN_0067cab0(0);
-                ((cSPUICursorManager*)0)->SetCursorAttachment(0);
-                void* h = *(void**)((char*)self + 0x980);
-                if (h != 0) {
-                    *(void**)((char*)self + 0x980) = 0;
-                    (*(void (__thiscall**)(void*))(*(u32*)h + 4))(h);
-                    return FUN_00950bb0(event);
-                }
-            }
-            break;
-        }
-
-        if (((f10 >> 3) & 1) != 0)
-            break;
-
-        void* it;
-        eastl_rbtree_find(&it, (char*)self + 0x31c, &v);
-        if (it == (char*)self + 0x320)
-            break;
-
-        {
-            void* city = *(void**)((char*)it + 0x28);
-            u32 key10 = *(u32*)((char*)it + 0x10);
-            if (city == 0)
-                break;
-            u32 fl = *(u32*)((char*)it + 0x24);
-            if (fl & 1) {
-                if (SP::GetCurrentGameMode() == SP::kCivMode) {
-                    void* layout = *(void**)((char*)self + 0x988);
-                    (*(void (__thiscall**)(void*, unsigned))(*(u32*)layout + 0x28))(layout, 0x5b598f6);
-                    FUN_00bdde70(layout, city);
-                    void* root = ((cSPUIPropertyLayout*)layout)->GetRootWindow();
-                    void* btn = (*(void* (__thiscall**)(void*, int))(*(u32*)found + 0x10))(found, 0);
-                    void* bwin = (*(void* (__thiscall**)(void*))(*(u32*)btn + 0x10))(btn);
-                    float* area = (*(float* (__thiscall**)(void*))(*(u32*)bwin + 0x34))(bwin);
-                    (*(void (__thiscall**)(void*, float*, float, int))(*(u32*)btn + 0xc0))(btn, pos, (area[2] - area[0]) * g_halfConst, 0);
-                    (*(void (__thiscall**)(void*, void*, void*, void*))(*(u32*)root + 0x34))(root, &pos[0], &pos[1], &pos[2]);
-                    FUN_00e2e8d0(btn, 0, 0x41600000, 0);
-                    (*(void (__thiscall**)(void*, void*, void*))(*(u32*)root + 0x64))(root, 0, 0);
-                    (*(void (__thiscall**)(void*, int, int))(*(u32*)root + 0x7c))(root, 1, 1);
-                }
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-            } else if (fl & 0x100) {
-                void* p = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x10))(city);
-                SP::NounManager()->GetCivilizationById((unsigned int)p);
-                FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-            } else if (fl & 0x4000) {
-                void* r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                if (r != (void*)-1) {
-                    r = (*(void* (__thiscall**)(void*))(*(u32*)city + 0x4c))(city);
-                    SP::NounManager()->GetCivilizationById((unsigned int)r);
-                    FUN_00b5f950((char*)self + 0x980, FUN_00bd9bf0(city));
-                }
-            } else if (fl & 0x20) {
-                SP::GetCurrentGameMode();
-                if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-                    void* win = (*(void* (__thiscall**)(void*, u32, int))(*(u32*)((char*)self + 4) + 0xf0))((char*)self + 4, key10, 1);
-                    if (win) {
-                        void* city2 = FUN_00b1fc00((VObj*)(*(u32*)((char*)it + 0x28)));
-                        if (city2) {
-                            void* q = (void*)((cSimulatorObject_s00c6_aa30*)city2)->GetSpeciesProfile();
-                            if (q) {
-                                void* arg = (char*)q + 0x504;
-                                ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_01067e70(win, (Key*)arg);
+    if (event->mMessageId == 0x13 && event->mpObject) {
+        void* found = event->mpObject->Query(0x8ed27e7a);
+        if (found) {
+            u32 id = (u32)event->mpObject->v1c();
+            bool active = (event->mField0c >> 3) & 1;
+            bool previous = (event->mField10 >> 3) & 1;
+            // Only transitions into or out of the icon change the rollover.
+            if (active && !previous) {
+                EntryIter iter = ((EntryMap*)&mIcons)->Find(id);
+                IconEntry* it = iter.p;
+                if (it != (IconEntry*)&mpTreeAnchor) {
+                    void* city = it->info.mpObject;
+                    u32 key = it->id;
+                    if (city) {
+                        u32 fl = it->info.mFlags;
+                        if (fl & 1) {
+                            if (SP::GetCurrentGameMode() == SP::kCivMode) {
+                                float x = 0, y = 0;
+                                u32 edge;
+                                ((void (__thiscall*)(void*, unsigned))(*(void***)mpRef988)[0x28 / 4])(mpRef988, 0x5b598f6);
+                                ((SP::cCity*)city)->UpdateCursorAttachment((cSPUIRolloverCivCityHall*)mpRef988);
+                                void* root = ((cSPUIPropertyLayout*)mpRef988)->GetRootWindow();
+                                void* btn = ((void* (__thiscall*)(void*))(*(void***)found)[0x10 / 4])(found);
+                                float* area = ((float* (__thiscall*)(void*))(*(void***)btn)[0x34 / 4])(btn);
+                                IconPoint pos;
+                                ((void (__thiscall*)(void*, IconPoint*, IconPoint))(*(void***)btn)[0xc0 / 4])(btn, &pos, IconPoint((area[2] - area[0]) * 0.5f, 0));
+                                FUN_00e2e8d0(pos.x, pos.y, 14.0f,
+                                    ((tRectEdge* (__thiscall*)(void*))(*(void***)root)[0x34 / 4])(root),
+                                    &x, &y, &edge);
+                                ((void (__thiscall*)(void*, float, float))(*(void***)root)[0x64 / 4])(root, x, y);
+                                ((void (__thiscall*)(void*, int, int))(*(void***)root)[0x7c / 4])(root, 1, 1);
+                            }
+                            *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)((SP::cCity*)city)->GetCivilization();
+                        } else if (fl & 0x100) {
+                            void* tribe = (char*)city + 0x508;
+                            *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)SP::NounManager()->GetCivilizationById(
+                                ((u32 (__thiscall*)(void*))(*(void***)tribe)[0x10 / 4])(tribe));
+                        } else if (fl & 0x4000) {
+                            if (((u32 (__thiscall*)(void*))(*(void***)city)[0x4c / 4])(city) != -1)
+                                *(IconRef*)&mpRef980 = (EA::UTFWinControls::IWinText*)SP::NounManager()->GetCivilizationById(
+                                    ((u32 (__thiscall*)(void*))(*(void***)city)[0x4c / 4])(city));
+                        } else if (fl & 0x20) {
+                            SP::GetCurrentGameMode();
+                            if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+                                void* win = ((void* (__thiscall*)(void*, u32, int))((void**)mpWinIface)[0xf0 / 4])(&mpWinIface, key, 1);
+                                if (win) {
+                                    void* city2 = FUN_00b1fc00((VObj*)it->info.mpObject);
+                                    if (city2) {
+                                        void* q = (void*)((cSimulatorObject_s00c6_aa30*)city2)->GetSpeciesProfile();
+                                        if (q)
+                                            ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_01067e70(win, (Key*)((char*)q + 0x504));
+                                    }
+                                }
                             }
                         }
                     }
                 }
+            } else if (!active && previous) {
+                if (*(char*)((char*)mpRef988 + 0x44)) {
+                    void* root = ((cSPUIPropertyLayout*)mpRef988)->GetRootWindow();
+                    ((void (__thiscall*)(void*, int, int))(*(void***)root)[0x7c / 4])(root, 1, 0);
+                    ((void (__thiscall*)(void*))(*(void***)mpRef988)[0x24 / 4])(mpRef988);
+                }
+                ((cSPUICursorManager*)GetCursorTable())->SetCursorAttachment(0);
+                IRefcount* old = mpRef980;
+                if (old) {
+                    mpRef980 = 0;
+                    old->Release();
+                }
             }
         }
-    } while (0);
-
-    return FUN_00950bb0(event);
+    }
+    return ((cSPUIPosseItem_s00e2_4700*)this)->CustomWindowDoMessage((UIMessage*)event);
 }
 
 // @ 0x00e10580

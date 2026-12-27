@@ -96,6 +96,7 @@ struct RegTable {                           // eastl hashtable at Registry+0xc
         __forceinline void deallocate(void* p) { *(void**)p = freelist; freelist = p; }
     } mAllocator;
     RegIter end() { return RegIter(buckets + bucketCount); }
+    __declspec(noalias) void find_00833840(RegIter* out, const uint32_t* key);
     void find(RegIter* out, const uint32_t* key);                     // 0x00833840
     __declspec(noalias) void insert(struct RegInsert* out, const struct RegValue& value, struct RegFalse tag);                   // 0x006ac4f0
     RegIter erase(RegIter it);                                        // 0x006aca20
@@ -920,45 +921,57 @@ bool Registry::Register(void* vkey, void* vobj)
     return result;
 }
 
+struct ExclusiveLock_006ad5c0 {
+    cTicketSpinLock* mpLock;
+    explicit ExclusiveLock_006ad5c0(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
+    ~ExclusiveLock_006ad5c0()
+    {
+        _InterlockedExchangeAdd(&mpLock->mWord.mValue, -1);
+        _InterlockedIncrement(&mpLock->mServing.mValue);
+    }
+};
+
 // @ 0x006ace70
 bool Registry::Unregister(void* vkey, void* vobj)
 {
-    const uint32_t* key = (const uint32_t*)vkey;
-    IObj* obj = (IObj*)vobj;
-    IObj* old = 0;
-    bool r = false;
+    const uint32_t* const key = (const uint32_t*)vkey;
+    IObj* const obj = (IObj*)vobj;
+    bool result = false;
+    ObjRef old;
     bool absent = false;
+    lock.ReadLock();
     {
-        ReadGuard g(this);
         RegIter it;
-        table.find(&it, key);
-        if (it.node == table.buckets[table.bucketCount] || (obj && it.node->value != obj))
+        table.find_00833840(&it, key);
+        if (it == table.end() || (obj && it.node->value != obj)) {
+            result = false;
             absent = true;
+        }
     }
+    _InterlockedExchangeAdd(&lock.mWord.mValue, -2);
     if (!absent) {
         {
-            WriteGuard w(this);
+            ExclusiveLock_006ad5c0 guard(&lock);
             RegIter it;
-            table.find(&it, key);
-            if (it.node == table.buckets[table.bucketCount]) {
-                r = false;
+            table.find_00833840(&it, key);
+            if (it == table.end()) {
+                result = false;
             } else if (!obj || it.node->value == obj) {
-                old = it.node->value;
-                it.node->value = 0;
+                ObjRef& current = (ObjRef&)it.node->value;
+                current.Swap(old);
                 table.erase(it);
-                r = true;
-                if (old) {
-                    cResourceBase* p = (cResourceBase*)old->Cast(0x355d6f5);
-                    if (p) p->mnRegistered = 0;
+                result = true;
+                if (old.mpObject) {
+                    cResourceBase* const p = (cResourceBase*)old.mpObject->Cast(0x355d6f5);
+                    if (p)
+                        p->mnRegistered = 0;
                 }
             }
         }
-        if (old)
-            OnRegister(false, old);
+        if (old.mpObject)
+            OnRegister(false, old.mpObject);
     }
-    if (old)
-        old->Release();
-    return r;
+    return result;
 }
 
 // @ 0x006acfe0
@@ -1267,15 +1280,6 @@ struct FixedObjVec : AutoRefVec {
         slot = taken;
         if (old)
             old->Release();
-    }
-};
-struct ExclusiveLock_006ad5c0 {
-    cTicketSpinLock* mpLock;
-    explicit ExclusiveLock_006ad5c0(cTicketSpinLock* p) : mpLock(p) { mpLock->WriteLock(); }
-    ~ExclusiveLock_006ad5c0()
-    {
-        _InterlockedExchangeAdd(&mpLock->mWord.mValue, -1);
-        _InterlockedIncrement(&mpLock->mServing.mValue);
     }
 };
 static inline int GetCachingType(IObj* obj) { return FUN_006ac0d0((CacheHolder*)obj); }

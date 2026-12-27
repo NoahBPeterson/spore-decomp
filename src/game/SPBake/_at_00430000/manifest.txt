@@ -1,6 +1,12 @@
 # source  symbol  va  flags
 ../src/game/SPBake/_at_00430000.cpp  ??1CreatureEditorResource@m00430320@@UAE@XZ  00430320  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?Set@Mat33_s00430e70@m00432c50@@QAEXMMMMMMMMM@Z  00432c50  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??0cMaterialInfoObj@@QAE@XZ  00432cf0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??1RefVec_s00432d60@@QAE@XZ  00432d60  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?Init@HandlerFunctor@@QAEXH@Z  00432dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??1TObjVecVec_s00432de0@@QAE@XZ  00432de0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ?CallHandler@@YAXHPAUBakeSpritesResource@@@Z  00432e40  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPBake/_at_00430000.cpp  ??1TObjVec_s00432e80@@QAE@XZ  00432e80  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries@m00432f10@@YAXPAUOwner@1@PAUWeightVector@1@@Z  00433210  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?ApplyOwnerEntries2@m00432f10@@YAXPAUOwner2@1@PAUWeightVector@1@@Z  004333c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00430000.cpp  ?InitSlotWeights@m00432f10@@YAXPAUWeightVector@1@I@Z  004335c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
