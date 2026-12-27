@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/UTFSpore_Win32/pngrtran.cpp  _png_do_chop  0086de70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/pngrtran.cpp  _png_do_read_transformations  00871d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/pngrtran.cpp  ?png_build_gamma_table@@YAXPAUpng_struct_def@@@Z  00870860  /O2 /MD /Gy /GS- /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
