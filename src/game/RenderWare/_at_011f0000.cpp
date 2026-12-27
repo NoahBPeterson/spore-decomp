@@ -3,6 +3,8 @@
 // s011f3450 and s011a8a70; each function keeps its '// @ 0xVA' marker.
 #include "game/types.h"
 #include <string.h>
+#include "rw/graphics/D3D9AdapterInfo.h"
+#include "_D3DCAPS9.h"
 #include "rw/graphics/Raster.h"
 #include "rw/graphics/Shader.h"
 #include "rw/graphics/CompiledState.h"
@@ -1224,70 +1226,50 @@ extern int   DAT_015d07ec[4];
 extern int   DAT_015d07e0[4];
 
 // ---------------------------------------------------------------------------
-// @ 0x011f88c0  (adapter/format enumeration)
-// ---------------------------------------------------------------------------
-// Fills `param_2` 0x44-byte adapter records at *p, then appends every display
-// mode of every supported format as 0x10-byte D3DDISPLAYMODE copies.  Record
-// layout: +0x00 accepted device-type count, +0x04..+0x0c the accepted
-// D3DDEVTYPE values, +0x10 the number of format entries, then four
-// {format,count,modes} entries at +0x14, each 0x0c bytes.
-void* __cdecl FUN_011f88c0(void** p, int n)
+// The Direct3D 9 calls that enumerate adapters (IDirect3D9 vtable slots).
+struct D3D9Enumerator {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual u32 __stdcall GetAdapterModeCount(u32 adapter, int format);                                   // +0x18
+    virtual int __stdcall EnumAdapterModes(u32 adapter, int format, u32 mode, _D3DDISPLAYMODE* out);      // +0x1c
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual int __stdcall GetDeviceCaps(u32 adapter, int deviceType, _D3DCAPS9* caps);                    // +0x38
+};
+
+// @ 0x011f88c0
+// Records which device types each adapter accepts, then appends the display modes of every supported
+// format behind the adapter records.
+rw::graphics::D3D9AdapterInfo* rw::graphics::D3D9AdapterInfo::Initialize(const rw::Resource& resource, unsigned int numAdapters)
 {
-    unsigned char* base = (unsigned char*)*p;
-    unsigned char* modeData = base + n * 0x44;
-
-    for (int i = 0; i < n * 0x44; ++i)
-        base[i] = 0;
-
-    if (g_adapterCount == 0)
-        return base;
-
-    int adapter = 0;
-    int adapterDwords = 0;
-    unsigned char* record = base;
-
-    do {
-        int deviceTypeCount = 0;
-        for (int t = 0; t < 3; ++t) {
-            void* d = g_d3d9;
-            unsigned char caps[0x130];
-            int hr = ((int(__stdcall*)(void*, int, int, void*))VTD(d)[0x38 / 4])
-                         (d, adapter, DAT_015d07e0[t], caps);
-            if (hr >= 0) {
-                *(u32*)(base + (adapterDwords + deviceTypeCount) * 4 + 4) = DAT_015d07e0[t];
-                ++deviceTypeCount;
+    D3D9AdapterInfo* info = (D3D9AdapterInfo*)resource.m_baseResources[0];
+    _D3DDISPLAYMODE* modes = (_D3DDISPLAYMODE*)(info + numAdapters);
+    memset(info, 0, numAdapters * sizeof(D3D9AdapterInfo));
+    for (u32 adapter = 0; adapter < (u32)g_adapterCount; ++adapter) {
+        u32 numTypes = 0;
+        for (u32 t = 0; t < 3; ++t) {
+            _D3DCAPS9 caps;
+            if (((D3D9Enumerator*)g_d3d9)->GetDeviceCaps(adapter, DAT_015d07e0[t], &caps) >= 0) {
+                info[adapter].deviceType[numTypes] = DAT_015d07e0[t];
+                ++numTypes;
             }
         }
-        *(u32*)(base + adapterDwords * 4) = deviceTypeCount;
-
-        int formatCount = 0;
-        u32* entry = (u32*)(record + 0x14);
-        for (int f = 0; f < 4; ++f) {
-            u32 format = DAT_015d07ec[f];
-            void* d = g_d3d9;
-            int count = ((int(__stdcall*)(void*, int, u32))VTD(d)[0x18 / 4])(d, adapter, format);
-            if (count != 0) {
-                entry[0] = format;
-                entry[1] = (u32)count;
-                entry[2] = (u32)modeData;
-                for (int m = 0; m < count; ++m) {
-                    void* d2 = g_d3d9;
-                    ((int(__stdcall*)(void*, int, u32, int, void*))VTD(d2)[0x1c / 4])
-                        (d2, adapter, format, m, modeData);
-                    modeData += 0x10;
+        info[adapter].numDeviceTypes = numTypes;
+        u32 numFormats = 0;
+        for (u32 f = 0; f < 4; ++f) {
+            u32 count = ((D3D9Enumerator*)g_d3d9)->GetAdapterModeCount(adapter, DAT_015d07ec[f]);
+            if (count > 0) {
+                info[adapter].displayFormat[numFormats].format = (_D3DFORMAT)DAT_015d07ec[f];
+                info[adapter].displayFormat[numFormats].numModes = count;
+                info[adapter].displayFormat[numFormats].modes = modes;
+                for (u32 m = 0; m < count; ++m) {
+                    ((D3D9Enumerator*)g_d3d9)->EnumAdapterModes(adapter, DAT_015d07ec[f], m, modes);
+                    ++modes;
                 }
-                ++formatCount;
-                entry += 3;
+                ++numFormats;
             }
         }
-        *(u32*)(record + 0x10) = formatCount;
-
-        record += 0x44;
-        ++adapter;
-        adapterDwords += 0x11;
-    } while (adapter < g_adapterCount);
-
-    return base;
+        info[adapter].numDisplayFormats = numFormats;
+    }
+    return info;
 }
 
 // ---------------------------------------------------------------------------
