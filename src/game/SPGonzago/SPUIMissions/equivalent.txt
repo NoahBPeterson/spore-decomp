@@ -1,4 +1,3 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
 ../src/game/SPGonzago/SPUIMissions.cpp  ?GetCardColor@CardLayout@@QAEIXZ  00e142c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ?InitC@CardLayout@@QAEPAU1@XZ  00e14810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPUIMissions.cpp  ?OnNotify@cMissionSlot@@QAEXPAXI@Z  00e1d710  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
