@@ -13,3 +13,4 @@
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Normalize@Vec4@@QAEPAU1@PAM@Z  0099c020  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?InitChannel@@YGXPAUbind_record_helper@nSPCreatureAnim@@HPAX@Z  0099c7b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00990000.cpp  ?RemoveEdges@@YGXPAUdependency_sort@@PAEE@Z  0099c910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00990000.cpp  ?Open@StringManMgr@@QAEXXZ  00999930  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

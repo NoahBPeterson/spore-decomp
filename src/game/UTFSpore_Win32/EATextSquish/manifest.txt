@@ -1,0 +1,2 @@
+../src/game/UTFSpore_Win32/EATextSquish.cpp  ??0ColourSet@@QAE@PBEHH@Z  008a5a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextSquish.cpp  ??0ClusterFit@@QAE@PBVColourSet@@@Z  008a5ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

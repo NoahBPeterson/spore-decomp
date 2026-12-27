@@ -36,6 +36,7 @@ typedef int            boolean;
 #define M_SOI 0xD8
 #define M_DQT 0xDB
 #define M_DHT 0xC4
+#define M_EOI 0xD9
 #define JERR_CANT_SUSPEND        0x16
 #define JERR_HUFF_CLEN_OVERFLOW  0x26
 #define JERR_NO_HUFF_TABLE       0x31
@@ -2066,14 +2067,14 @@ void jinit_c_main_controller(j_compress_ptr cinfo, boolean need_full_buffer)
 }
 
 // @ 0x00853240
-void emit_marker(j_compress_ptr cinfo, int mark)
+static void emit_marker(j_compress_ptr cinfo, int mark)
 {
     emit_byte(cinfo, 0xFF);
     emit_byte(cinfo, mark);
 }
 
 // @ 0x008532b0
-void emit_2bytes(j_compress_ptr cinfo, int value)
+static void emit_2bytes(j_compress_ptr cinfo, int value)
 {
     emit_byte(cinfo, (value >> 8) & 0xFF);
     emit_byte(cinfo, value & 0xFF);
@@ -2089,7 +2090,7 @@ void emit_4bytes(j_compress_ptr cinfo, int value)
 }
 
 // @ 0x008533f0
-int emit_dqt(j_compress_ptr cinfo, int index)
+static int emit_dqt(j_compress_ptr cinfo, int index)
 {
     struct JQUANT_TBL* qtbl = cinfo->quant_tbl_ptrs[index];
     int prec;
@@ -2125,7 +2126,7 @@ int emit_dqt(j_compress_ptr cinfo, int index)
 }
 
 // @ 0x008535d0
-void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
+static void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
 {
     struct JHUFF_TBL* htbl;
     int length, i;
@@ -2163,13 +2164,36 @@ void emit_dht(j_compress_ptr cinfo, int index, boolean is_ac)
     }
 }
 
+// @ 0x008541b0
+extern "C" void write_tables_only(j_compress_ptr cinfo)
+{
+    int i;
+
+    emit_marker(cinfo, M_SOI);
+
+    for (i = 0; i < NUM_QUANT_TBLS; i++) {
+        if (cinfo->quant_tbl_ptrs[i] != NULL)
+            emit_dqt(cinfo, i);
+    }
+
+    if (!cinfo->arith_code) {
+        for (i = 0; i < NUM_HUFF_TBLS; i++) {
+            if (cinfo->dc_huff_tbl_ptrs[i] != NULL)
+                emit_dht(cinfo, i, FALSE);
+            if (cinfo->ac_huff_tbl_ptrs[i] != NULL)
+                emit_dht(cinfo, i, TRUE);
+        }
+    }
+
+    emit_marker(cinfo, M_EOI);
+}
+
 // jcmarker.obj methods installed by jinit_marker_writer (retail addresses in comments)
 extern "C" void FUN_00853f20(j_compress_ptr, int, const JOCTET*, unsigned); // 0x00853f20 write_any_marker
 extern "C" void FUN_00853f90(j_compress_ptr); // 0x00853f90 write_file_header
 extern "C" void FUN_00853fe0(j_compress_ptr); // 0x00853fe0 write_frame_header
 extern "C" void FUN_008540c0(j_compress_ptr); // 0x008540c0 write_scan_header
 extern "C" void FUN_00854190(j_compress_ptr); // 0x00854190 write_file_trailer
-extern "C" void FUN_008541b0(j_compress_ptr); // 0x008541b0 write_tables_only
 
 // @ 0x00854290
 extern "C" void jinit_marker_writer(j_compress_ptr cinfo)
@@ -2184,7 +2208,7 @@ extern "C" void jinit_marker_writer(j_compress_ptr cinfo)
     cinfo->marker->write_frame_header = FUN_00853fe0;
     cinfo->marker->write_scan_header = FUN_008540c0;
     cinfo->marker->write_file_trailer = FUN_00854190;
-    cinfo->marker->write_tables_only = FUN_008541b0;
+    cinfo->marker->write_tables_only = write_tables_only;
 }
 
 // @ 0x008544e0

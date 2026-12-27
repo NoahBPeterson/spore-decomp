@@ -1,1 +1,0 @@
-0088f860  56  Layout::GetGlyphs; complete, same size (flags /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include); only the operand order of two multiplications by mfYScale differs
