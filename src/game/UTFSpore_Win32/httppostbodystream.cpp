@@ -8,6 +8,7 @@ extern "C" char g_13f3a68[];
 extern "C" char g_143f3d8[];
 extern "C" char g_143f3e0[];
 
+#include <new>
 #include "game/types.h"
 #include "EA/Internet/HTTPMultipartFormDataPostBodyStream.h"
 #include "EA/Internet/HTTPMultipartRelatedPostBodyStream.h"
@@ -1295,51 +1296,94 @@ bool HTTPMultipartFormDataPostBodyStream::AddFormData(const char* name, void* st
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc1_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc2_s00947270 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00947270 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc6_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc7_s00947270 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_0143f464[];
+namespace EA { namespace IO { class IStream_s0093_a9d0; class StreamChild { public: StreamChild(IStream_s0093_a9d0* pParent, unsigned int nPosition, unsigned int nSize); }; } }
+struct Placed_s00947270 {};
+inline void* operator new(size_t, void* p, Placed_s00947270) throw() { return p; }
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00947270
 bool HTTPMultipartFormDataPostBodyStream::CreateChildStream()
 {
-    if (mbFinal || !mpMemStream || mLastDataType != 0) {
-        mnState = -1;
-        return false;
-    }
-    {
-        void* mem = operator new(0x1c, S_(0x143f464), 0, 0, 0, 0);
-        void* child = 0;
-        if (mem) {
-            void* ms = mpMemStream;
-            unsigned pos = VCALL1(ms, 0x24, 0);
-            unsigned len = pos - mnTextStart;
-            ((StreamChild*)mem)->Construct(ms, mnTextStart, len);
-            child = mem;
-        }
-        AutoRefCountIStream tmp(child);
-        void* s = tmp.mpObject;
-        if (!s) {
-            mnState = -1;
-            return false;
-        }
-        VCALL2(s, 0x28, 0, 0);
-        VCALL0(s, 4);
-        {
-            StreamNode_s0094_6dc0* node = (StreamNode_s0094_6dc0*)operator new(0xc, S_(0x13f2150), 0, 0,
-                                                        (int)S_(0x13ebb38), 0xd1);
-            void* p = (char*)node + 8;
-            if (p) {
-                node->mpStream = s;
-                VCALL0(s, 4);
+    int t1020;
+    if (mbFinal == 0) {
+        if ((int)mpMemStream != 0) {
+            if ((int)mLastDataType == 0) {
+                int v_l4 = 0;
+                int t1006 = (int)operator new[](28, (char const *)g_0143f464, 0, 0, (char const *)0, 0);
+                if (t1006 != 0) {
+                    int t1010 = *(int*)&mpMemStream;
+                    int t1013 = mnTextStart;
+                    int t1018 = ((int)((il2c_vc0_s00947270*)t1010)->s9(0)) - t1013;
+                    t1020 = (int)new ((void*)t1006, Placed_s00947270()) EA::IO::StreamChild((EA::IO::IStream_s0093_a9d0*)t1010, t1013, t1018);
+                } else {
+                    t1020 = 0;
+                }
+                ((LayoutStreamRefOps*)&v_l4)->assign((CSpuiLayout *)t1020);
+                int t1027 = v_l4;
+                _ReadWriteBarrier();
+                if (t1027 != 0) {
+                    ((il2c_vc1_s00947270*)t1027)->s10(0, 0);
+                    ((il2c_vc2_s00947270*)t1027)->s1();
+                    int t1040 = (int)this + 12;
+                    int t1041 = (int)operator new[](12, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+                    int t1044 = t1041;
+                    int t1045 = t1044 + 8;
+                    if (t1045 != 0) {
+                        *(int*)t1045 = t1027;
+                        ((il2c_vc3_s00947270*)t1027)->s1();
+                    }
+                    *(int*)t1044 = t1040;
+                    *(int*)((char*)t1044 + 4) = *(int*)((char*)t1040 + 4);
+                    int t1053 = *(int*)((char*)t1040 + 4);
+                    *(int*)t1053 = t1044;
+                    *(int*)((char*)t1040 + 4) = t1044;
+                    ((il2c_vc4_s00947270*)t1027)->s2();
+                    mnSize += (((int)((il2c_vc5_s00947270*)(*(int*)&mpMemStream))->s9(0)) - (int)mnTextStart);
+                    mnTextStart = ((int)((il2c_vc6_s00947270*)(*(int*)&mpMemStream))->s9(0));
+                    ((il2c_vc7_s00947270*)t1027)->s2();
+                    return true;
+                }
             }
-            node->mpNext = &mListAnchor;
-            node->mpPrev = mListAnchor.mpPrev;
-            mListAnchor.mpPrev->mpNext = node;
-            mListAnchor.mpPrev = node;
         }
-        VCALL0(s, 8);
-        unsigned p1 = VCALL1(mpMemStream, 0x24, 0);
-        mnSize += p1 - mnTextStart;
-        mnTextStart = VCALL1(mpMemStream, 0x24, 0);
-        VCALL0(s, 8);
     }
-    return true;
+    mnState = (int)((-1));
+    return false;
 }
 
 // @ 0x00946ce0 is the compiler-written scalar deleting destructor (??_G) of the form-URL-encoded body stream.

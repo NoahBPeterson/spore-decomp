@@ -1256,65 +1256,97 @@ __declspec(noinline) void PolarAnglesFromVector(const Vector3& v, float* outThet
 // @ 0x00a790a0
 void cRWState::Update(cRandomWalk& walk)
 {
-    {
-        double lo = walk.mTime.x;
-        double hi = walk.mTime.y;
-        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        mNextTime = mNextTime + v;
+    double f1;
+    double f2;
+    int t1055;
+    double f3 = walk.mTime.x;
+    EA::Random::RandomLinearCongruential* obj1 = (EA::Random::RandomLinearCongruential*)&g_Random;
+    double f4 = walk.mTime.y;
+    double f5 = (f4 - f3) * obj1->RandomDoubleUniform() + f3;
+    if (f5 >= f4) {
+        f1 = f4;
+    } else if (f3 > f5) {
+        f1 = f3;
+    } else {
+        f1 = f5;
     }
-    {
-        double lo = walk.mStrength.x;
-        double hi = walk.mStrength.y;
-        float v = (float)Clamp(((EA::Random::RandomLinearCongruential*)&g_Random)->RandomDoubleUniform() * (hi - lo) + lo, lo, hi);
-        if (walk.mMix < 0.5f) {
-            mStrengthH = v;
-            mStrengthV = walk.mMix * v * 2.0f;
+    EA::Random::RandomLinearCongruential* obj2 = (EA::Random::RandomLinearCongruential*)&g_Random;
+    mNextTime = f1 + (double)mNextTime;
+    double f6 = walk.mStrength.x;
+    double f7 = walk.mStrength.y;
+    double f8 = (f7 - f6) * obj2->RandomDoubleUniform() + f6;
+    if (f8 >= f7) {
+        f2 = f7;
+    } else if (f6 > f8) {
+        f2 = f6;
+    } else {
+        f2 = f8;
+    }
+    float f9 = 0.5f;
+    float f10 = f2;
+    float f11 = walk.mMix;
+    float f12 = 1.0f;
+    if (f9 > f11) {
+        mStrengthH = f10;
+        mStrengthV = walk.mMix * f10 * 2.0f;
+    } else {
+        mStrengthH = (f12 - f11) * f10 * 2.0f;
+        mStrengthV = f10;
+    }
+    if (f12 > walk.mMix) {
+        f9 = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1.0e-5f);
+        f10 = gSwarmTwoPi;
+        f11 = f10;
+        float f13 = f11 * f9 + mTheta;
+        mTheta = f13;
+        float t1014w2 = walk.mTurnOffset * f10;
+        if (0.0f > f9) {
+            mTheta = f13 - t1014w2;
         } else {
-            mStrengthH = (1.0f - walk.mMix) * v * 2.0f;
-            mStrengthV = v;
+            mTheta = t1014w2 + f13;
         }
-    }
-    if (walk.mMix < 1.0f) {
-        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = gSwarmTwoPi;
-        mTheta = w * r + mTheta;
-        float sp = walk.mTurnOffset * w;
-        if (r >= 0.0f)
-            mTheta = sp + mTheta;
-        else
-            mTheta = mTheta - sp;
+    } else {
+        f10 = gSwarmTwoPi;
     }
     if (walk.mMix > 0.0f) {
-        float r = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1e-5f);
-        float w = gSwarmTwoPi;
-        mGamma = w * r + mGamma;
-        float sp = walk.mTurnOffset * w;
-        if (r >= 0.0f)
-            mGamma = sp + mGamma;
-        else
-            mGamma = mGamma - sp;
+        f9 = (float)EA::Swarm::RandomRangeAboutZero(walk.mTurnRange + 1.0e-5f);
+        f10 = gSwarmTwoPi;
+        f11 = f10 * f9 + mGamma;
+        mGamma = f11;
+        float f14 = walk.mTurnOffset * f10;
+        if (0.0f > f9) {
+            mGamma = f11 - f14;
+        } else {
+            mGamma = f14 + f11;
+        }
     }
-    float* turnsBegin = walk.mTurnOffsets.mpBegin;
-    float* turnsEnd = walk.mTurnOffsets.mpEnd;
-    if (turnsBegin != turnsEnd) {
-        int n = (int)(turnsEnd - turnsBegin);
-        unsigned i = mTurnCounter;
-        float w = gSwarmTwoPi;
-        if (i < (unsigned)n) {
-            mTheta = turnsBegin[i] * w + mTheta;
-            if (mTheta > w)
-                mTheta = mTheta - w;
-            if (mTheta < -w)
-                mTheta = mTheta + w;
-            mTurnCounter = ++i;
-            if (i >= (unsigned)n) {
-                if (walk.mWalkLoopType == 0) {
+    if (walk.mTurnOffsets.mpBegin != walk.mTurnOffsets.mpEnd) {
+        int n1 = (int)*(float* volatile*)&walk.mTurnOffsets.mpEnd - (int)walk.mTurnOffsets.mpBegin;
+        int n2 = mTurnCounter;
+        t1055 = n1 >> 2;
+        if ((unsigned int)n2 < (unsigned int)t1055) {
+            float** turns = &walk.mTurnOffsets.mpBegin;
+            f9 = (*turns)[n2] * f10 + mTheta;
+            mTheta = f9;
+            if (f9 > f10) {
+                mTheta = f9 - f10;
+            }
+            f11 = mTheta;
+            if (-f10 > f11) {
+                mTheta = f11 + f10;
+            }
+            int n3 = n2 + 1;
+            mTurnCounter = n3;
+            if ((unsigned int)n3 >= (unsigned int)t1055) {
+                unsigned char n4 = walk.mWalkLoopType;
+                if (n4 == 0) {
                     mTurnCounter = 0;
                     return;
                 }
-                if (walk.mWalkLoopType == 1)
-                    n--;
-                mTurnCounter = n;
+                if (n4 == 1) {
+                    --t1055;
+                }
+                mTurnCounter = t1055;
             }
         }
     }

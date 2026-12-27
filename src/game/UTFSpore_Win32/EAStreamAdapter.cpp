@@ -557,18 +557,3 @@ bool WriteCString(IStream* pStream, const char* pStr, int count, int endian)
     return ok;
 }
 }}  // namespace EA::IO
-
-// @ 0x00c56e60
-namespace SP {
-IArchiver& operator<<(IArchiver& archiver, const tItemInfo& item)
-{
-    EA::IO::IStream* pStream = archiver.GetWriter()->GetStream();
-    uint32_t value = (uint32_t)item.mRequested;
-    EA::IO::WriteUint32(pStream, &value, 1, 0);
-    pStream = archiver.GetWriter()->GetStream();
-    value = (uint32_t)item.mDelivered;
-    EA::IO::WriteUint32(pStream, &value, 1, 0);
-    archiver.SerializeObject(item.mpPlanet.mpObject ? &item.mpPlanet.mpObject->mpSerializedState : 0);
-    return archiver;
-}
-}  // namespace SP

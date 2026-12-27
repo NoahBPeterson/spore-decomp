@@ -623,27 +623,86 @@ InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00a80d10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a80d10 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01457d60[];
+extern "C" unsigned char g_01457d64[];
+struct C_007611f0_s00a80d10 { void FUN_007611f0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1012;
+        int t1013;
+        int t1019;
+        t1012 = (int)(*(int*)((char*)this + 8));
+        t1013 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00a80d10*)((int)this))->FUN_007611f0((unsigned int)(t1013), (unsigned int)(t1012));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        if ((unsigned int)*(int*)((char*)((int)this) + 8) > (unsigned int)1) {
+            t1019 = (int)(*(int*)((char*)((int)this) + 4));
+            operator delete[]((void *)t1019);
+        }
+    }
+};
+struct il2c_m2_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1023;
+        t1023 = (int)(*(int*)((char*)this));
+        if (t1023 != (int)0) {
+            if ((int)*(int*)((char*)(t1023) - 4) != (int)0) {
+                operator delete[]((void *)t1023);
+            }
+        }
+    }
+};
+struct il2c_m3_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1027;
+        t1027 = (int)(*(int*)((char*)this));
+        if (t1027 != (int)0) {
+            if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
+                operator delete[]((void *)t1027);
+            }
+        }
+    }
+};
+struct il2c_m4_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1031;
+        t1031 = (int)(*(int*)((char*)this));
+        if (t1031 != (int)0) {
+            ((il2c_vc0_s00a80d10*)(t1031))->s1();
+        }
+    }
+};
+struct il2c_m5_00a80d10 {
+    __forceinline void f_s00a80d10() {
+        int t1037;
+        t1037 = (int)(*(int*)((char*)this));
+        if (t1037 != (int)0) {
+            ((il2c_vc1_s00a80d10*)(t1037))->s0();
+        }
+    }
+};
 // @ 0x00a80d10
 void cSurfaceDecalManager::Destroy()
 {
-  mVtbl0 = &gVtblSurfaceDecalsEx;
-  mVtbl4 = &gVtblSurfaceDecalsEx2;
-  mDecals.~IntrusiveList();
-  mQuadSets.~IntrusiveList();
-
-  mHash.DoFreeNodes(mHash.mBuckets, mHash.mBucketCount);
-  mHash.mElementCount = 0;
-  if (mHash.mBucketCount > 1)
-    operator delete[](mHash.mBuckets);
-
-  FreeArray(mArray70);
-  FreeArray(mArray58);
-
-  if (mRenderer != 0)
-    mRenderer->Release();
-  if (mSurface != 0)
-    mSurface->Release();
-  mVtbl4 = &(*(void**)kRefCountBaseVtbl);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01457d64;
+    *(int*)((char*)t1002 + 4) = (int)g_01457d60;
+    ((eastl::StoredList_00a66170*)(t1002 + 172))->~StoredList_00a66170();
+    ((eastl::StoredList_00a66170*)(t1002 + 164))->~StoredList_00a66170();
+    ((il2c_m1_00a80d10*)((int)(t1002 + 132)))->f_s00a80d10();
+    ((il2c_m2_00a80d10*)((int)(t1002 + 112)))->f_s00a80d10();
+    ((il2c_m3_00a80d10*)((int)(t1002 + 88)))->f_s00a80d10();
+    ((il2c_m4_00a80d10*)((int)(t1002 + 20)))->f_s00a80d10();
+    ((il2c_m5_00a80d10*)((int)(t1002 + 16)))->f_s00a80d10();
+    *(int*)((char*)t1002 + 4) = (int)g_013ef094;
 }
 
 static inline DecalCell** CopyDecalPtrs(DecalCell** first, DecalCell** last, DecalCell** dst)

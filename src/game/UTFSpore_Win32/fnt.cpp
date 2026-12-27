@@ -398,17 +398,48 @@ int fnt_OldProject(TTExecCtx* st, int x, int y)
 // @ 0x008ac370
 static int fnt_GetCVTScale(TTExecCtx* s)
 {
-  int cx = s->mVecX;
-  TTGraphicsState* gs = s->mGS;
-  int cy = s->mVecY;
-
-  if (cy == 0)
-    return gs->mXStretch;
-  if (cx == 0)
-    return gs->mYStretch;
-  int a = util_ShortFracMul(gs->mYStretch, (cy * cy + 0x2000) >> 14);
-  int b = util_ShortFracMul(gs->mXStretch, (cx * cx + 0x2000) >> 14);
-  return b + a;
+    int t1001 = (int)s;
+    int t1002;
+    int t1004;
+    int t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1023;
+    int t1026;
+    int t1030;
+    int t1033;
+    t1002 = (int)(*(unsigned short*)((char*)(t1001) + 20));
+    t1004 = (int)(*(int*)((char*)(t1001) + 40));
+    t1005 = (int)(*(unsigned short*)((char*)(t1001) + 22));
+    if ((unsigned short)(t1005) != (unsigned short)0) {
+        if ((unsigned short)(t1002) != (unsigned short)0) {
+            t1007 = (int)((short)(t1005));
+            t1008 = (int)(t1007);
+            t1009 = (int)(t1008 * t1007);
+            t1010 = (int)(t1009 + (int)8192);
+            t1013 = util_ShortFracMul(*(int*)((char*)t1004 + 188), (short)(t1010 >> 14));
+            t1017 = (int)(t1013);
+            t1018 = (int)((short)(t1002));
+            t1019 = (int)(t1018);
+            t1020 = (int)(t1019 * t1018);
+            t1021 = (int)(t1020 + (int)8192);
+            t1023 = util_ShortFracMul(*(int*)((char*)t1004 + 184), (short)(t1021 >> 14));
+            t1026 = (int)(t1023 + t1017);
+            return (int)(t1026);
+        }
+        t1030 = (int)(*(int*)((char*)(t1004) + 188));
+        return (int)(t1030);
+    }
+    t1033 = (int)(*(int*)((char*)(t1004) + 184));
+    return (int)(t1033);
 }
 
 // @ 0x008ac3e0

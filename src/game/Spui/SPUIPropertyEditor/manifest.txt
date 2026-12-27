@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?Shutdown@cSPUIPropertyEditor@SP@@QAEXXZ  0081dce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyEditor.cpp  ?DoInsertValue@PtrVec@@QAEXPAPAXABQAX@Z  00820bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?Init@cSPUIPropertyEditor@SP@@QAEXXZ  00823a00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?HandleMessage@cSPUIPropertyEditor@SP@@UAE_NIPAX@Z  00823ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyEditor.cpp  ?AddLabel@cPropertyUI@SP@@QAEXPBD@Z  00824e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

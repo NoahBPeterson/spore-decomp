@@ -456,30 +456,31 @@ void cNoiseSource::Init(INoiseConfig* cfg, void* a, void* b)
 namespace EA { namespace Swarm {
 cShakeDescription* cShakeDescription::create(void* a, void* b)
 {
-  cShakeDescription* p = (cShakeDescription*)operator new[](0x4c, "Swarm", 0, 0, 0, 0);
-  cShakeDescription* result = 0;
-  if (p) {
-    float zero = 0.0f;
-    float one = DAT_01485720;
-    p->mpField04 = 0;
-    p->mHash = 0xcbb908f4;
-    p->mpVtbl = (void*)&g_vtbl_14599a8;
-    p->mpField0c = 0;
-    p->mField10 = zero;
-    p->mField14 = one;
-    p->mpField18 = 0;
-    p->mpField1c = 0;
-    p->mpField20 = 0;
-    p->mpField2c = 0;
-    p->mpField30 = 0;
-    p->mpField34 = 0;
-    p->mpField44 = 0;
-    p->mField40 = one;
-    p->mField48 = zero;
-    result = p;
+  int zero = 0;
+  int block = (int)operator new[](0x4c, "Swarm", zero, zero, (const char*)zero, zero);
+  if (block != zero) {
+    float fzero = 0.0f;
+    float one = 1.0f;
+    *(int*)((char*)block + 4) = zero;
+    *(int*)((char*)block + 8) = (int)0xcbb908f4;
+    *(int*)block = (int)&g_vtbl_14599a8;
+    char* tail = (char*)block + 12;
+    *(int*)tail = zero;
+    *(float*)(tail + 4) = fzero;
+    *(float*)(tail + 8) = one;
+    *(int*)((char*)block + 24) = zero;
+    *(int*)((char*)block + 28) = zero;
+    *(int*)((char*)block + 32) = zero;
+    *(int*)((char*)block + 44) = zero;
+    *(int*)((char*)block + 48) = zero;
+    *(int*)((char*)block + 52) = zero;
+    *(int*)((char*)block + 68) = zero;
+    *(float*)((char*)block + 64) = one;
+    *(float*)((char*)block + 72) = fzero;
+    zero = block;
   }
-  FUN_00abd9c0((int*)a, (int)b, (char*)result);
-  return result;
+  FUN_00abd9c0((int*)a, (int)b, (char*)zero);
+  return (cShakeDescription*)zero;
 }
 }}  // namespace EA::Swarm
 

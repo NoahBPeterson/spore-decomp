@@ -19,3 +19,4 @@
 ../src/game/Spui/_at_00810000.cpp  ?getName@CellNameSrc@@QAE_NPB_WPAUEString@@@Z  00817c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?OnMsg@cSPUIMovieRecordUIHandler@@QAE_NII@Z  00817840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/_at_00810000.cpp  ?setVisible@cSPUIMovieRecordUI@@QAEXH@Z  00817670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/_at_00810000.cpp  ?Construct@ZoomCtor_s00812b70@@QAEPAU1@XZ  00812b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1613,35 +1613,81 @@ PropertyVariant::PropertyVariant(const eastl::string16& value)
 }
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+struct il2c_m1_00820bb0 {
+    __forceinline void f_s00820bb0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void*)(t1054));
+            }
+        }
+    }
+};
 // @ 0x00820bb0
 void PtrVec::DoInsertValue(void** position, void* const& value)
 {
-  if (mpEnd != mpCapacity) {
-    void* const* pv = &value;
-    if (pv >= position && pv < mpEnd) ++pv;
-    if (mpEnd) *mpEnd = *(mpEnd - 1);
-    ptrdiff_t moveCount = (mpEnd - position) - 1;
-    memmove(mpEnd - moveCount, position, static_cast<size_t>(moveCount) * sizeof(void*));
-    *position = *pv;
-    ++mpEnd;
-  } else {
-    uint32_t prevSize = static_cast<uint32_t>(mpEnd - mpBegin);
-    uint32_t newSize = prevSize > 0 ? 2 * prevSize : 1;
-    void** pNew = newSize
-        ? static_cast<void**>(operator new[](newSize * sizeof(void*), "Editor", 0, 0, ALLOC_FILE, 0xd1))
-        : 0;
-    ptrdiff_t countBefore = position - mpBegin;
-    memcpy(pNew, mpBegin, static_cast<size_t>(countBefore) * sizeof(void*));
-    void** pNewPos = pNew + countBefore;
-    if (pNewPos) *pNewPos = value;
-    ptrdiff_t countAfter = mpEnd - position;
-    void** pNewEnd = static_cast<void**>(memcpy(pNewPos + 1, position, static_cast<size_t>(countAfter) * sizeof(void*)));
-    pNewEnd += countAfter;
-    if (mpBegin && static_cast<int*>(static_cast<void*>(mpBegin))[-1]) operator delete[](mpBegin);
-    mpBegin = pNew;
-    mpEnd = pNewEnd;
-    mpCapacity = pNew + newSize;
-  }
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&value));
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)position) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)((int)&value) + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)position)), (int)position, (int)((char*)il2c_l - (char*)position));
+        *(int*)(char*)position = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)position - (char*)t1035)) + ((int*)position - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&value))))));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)position, (unsigned int)((char*)t1046 - (char*)position)) + ((int*)t1046 - (int*)position));
+    ((il2c_m1_00820bb0*)t1003)->f_s00820bb0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // @ 0x00820cc0
