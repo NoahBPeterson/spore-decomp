@@ -26,6 +26,7 @@ extern void* SP_PlanetModel();                   // 0xb3d350
 #include <math.h>
 #include "SP/cActionCircle.h"
 #include "SP/cCity.h"
+#include "SP/cCityWalls.h"
 #include "SP/cCommunity.h"
 #include "SP/cCulturalTarget.h"
 #include "SP/cGameData.h"
@@ -912,6 +913,47 @@ namespace SP {
 class cVehicleTicker {
 public:
     void* GetGroupOrder();
+    void OnTick(uint64_t deltaMs);                      // 0x00dcedb0
+
+    // The group order as retail's vtable has it.
+    struct cGroupOrder {
+        virtual int AddRef(); virtual int Release(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+        virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+        virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+        virtual void v48(); virtual void v4c(); virtual void v50();
+        virtual bool OnTick(float deltaTime);           // +0x54
+    };
+    struct GroupOrderVector {   // eastl::vector<EA::AutoRefCount<cGroupOrder> >
+        EA::AutoRefCount<cGroupOrder>* mpBegin;
+        EA::AutoRefCount<cGroupOrder>* mpEnd;
+        EA::AutoRefCount<cGroupOrder>* mpCapacity;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        EA::AutoRefCount<cGroupOrder>& operator[](int i) { return mpBegin[i]; }
+        EA::AutoRefCount<cGroupOrder>& back() { return *(mpEnd - 1); }
+        void pop_back() { --mpEnd; mpEnd->~AutoRefCount(); }
+    };
+    struct SoundIdVector {      // eastl::vector<int>
+        int* mpBegin;
+        int* mpEnd;
+        int* mpCapacity;
+        int size() const { return (int)(mpEnd - mpBegin); }
+        bool empty() const { return mpBegin == mpEnd; }
+        int& operator[](int i) { return mpBegin[i]; }
+        int* erase(int* first, int* last)
+        {
+            memcpy(first, last, (char*)mpEnd - (char*)last);
+            mpEnd -= last - first;
+            return first;
+        }
+        void clear() { erase(mpBegin, mpEnd); }
+    };
+
+    uint8_t pad00[0x10];
+    GroupOrderVector mGroupOrders;                      // +0x10
+    uint8_t pad1c[8];
+    SoundIdVector mVoxSoundIds;                         // +0x24
+    uint8_t pad30[0x50 - 0x30];
+    uint64_t mRefreshTimeMs;                            // +0x50
 };
 }
 // ---- items of slice s00dcc830 end
@@ -2987,19 +3029,14 @@ void __cdecl FUN_00dc4710(void* self)
 struct Obj_s00dc4720 {
     bool Test(SP::Vec3* pos);                                      // direct call
 };
-struct cPlanetModel_s00dc4720 {
-    SP::Vec3 MakeRandomWorldPosition(const SP::Vec3&, float, float) const;   // 0x00b81780
-    SP::Vec3 SnapToSurface(const SP::Vec3&) const;                           // 0x00b81630
-};
-#define PathPlanetModelOps() ((cPlanetModel_s00dc4720*)::SP::PlanetModel())
 // ---- items of slice s00dc4720 end
 
 // @ 0x00dc4720
 __declspec(noinline) bool FUN_00dc4720(Obj_s00dc4720* obj, SP::Vec3 center, SP::Vec3* out, float a, float b)
 {
     for (int i = 5; i != 0; --i) {
-        *out = PathPlanetModelOps()->MakeRandomWorldPosition(center, a, b);
-        *out = PathPlanetModelOps()->SnapToSurface(*out);
+        *(cSPVector3*)out = SP::PlanetModel()->MakeRandomWorldPosition((const cSPVector3&)center, a, b);
+        *(cSPVector3*)out = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(*(const cSPVector3*)out);
         if (obj->Test(out))
             return true;
     }
@@ -3438,61 +3475,73 @@ __declspec(noinline) void FUN_00dc5050(Obj* self, Obj* ctx)
     self->C9fb40(v[0], v[1], v[2], DAT_0147c368, DAT_0147c36c);
 }
 
+struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };         // 0x00b7e3e0 (cPlanetModel::IsUnderWater)
+class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfacePosition(::cSPVector3* out, ::cSPVector3 const* dir) const; };  // 0x00b815a0
+
+// The parts of a city, its walls and the planet the diplomacy moves need.
+namespace diplomacy_move {
+struct cDiplomacyCity {
+    PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a) PV(0b) PV(0c) PV(0d) PV(0e) PV(0f)
+    PV(10) PV(11) PV(12) PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(1a)
+    virtual SP::cCityWalls* GetWalls();                              // +0x6c
+
+    const Vector3& GetLocation() { return *(const Vector3*)((cCity_s00fa_0e00*)this)->GetLocation(); }
+    const Vector3& GetCenter(RwVector3* out) { return *(const Vector3*)((cCity_s00bd_91e0*)this)->GetWallsCenter(out); }
+};
+inline Vector3 operator*(float f, const Vector3& v) { return Vector3(f * v.x, f * v.y, f * v.z); }
+inline void Set(cSPVector3& out, const Vector3& v) { out.x = v.x; out.y = v.y; out.z = v.z; }
+inline bool IsZero(const Vector3& v) { return v.x == DAT_0169fa68 && v.y == DAT_0169fa6c && v.z == DAT_0169fa70; }
+__forceinline void MoveTo(::cVehicle* vehicle, const Vector3& position)
+{
+    vehicle->GetLocomotive()->MoveWithinRange(position, DAT_0147c368, DAT_0147c36c);
+    vehicle->FUN_00c9fb40(position, DAT_0147c368, DAT_0147c36c);
+}
+inline Vector3 NormalSafe(const Vector3& v)
+{
+    const float l = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    const float s = gkOne / l;
+    return Vector3(s * v.x, s * v.y, s * v.z);
+}
+inline Vector3 Normal(const Vector3& v)
+{
+    const float l = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    const float s = gkOne / l;
+    return Vector3(s * v.x, s * v.y, s * v.z);
+}
+}
+
 // @ 0x00dc51c0
 __declspec(noinline) void FUN_00dc51c0(Obj* self, Obj* ctx)
 {
-    float start[3];
-    float dir[3];
-    float tmp[3];
-    if (self->mStateB1c == 1) {
-        float* p = ((float*)((cCity_s00fa_0e00*)ctx)->GetLocation());
-        start[0] = p[0];
-        start[1] = p[1];
-        start[2] = p[2];
-        if (start[0] == DAT_0169fa68 && start[1] == DAT_0169fa6c && start[2] == DAT_0169fa70)
+    using namespace diplomacy_move;
+    ::cVehicle* const vehicle = (::cVehicle*)self;
+    if (vehicle->mB1c == 1) {
+        const Vector3 start = ((cDiplomacyCity*)ctx)->GetLocation();
+        if (IsZero(start))
             return;
-        float step = DAT_013eecd8;
-        for (;;) {
-            float* a = ((float*)((cCity_s00bd_91e0*)self)->GetWallsCenter((rw::math::fpu::Vector3Template<float, 0>*)tmp));
-            float dx = start[0] - a[0];
-            float dy = start[1] - a[1];
-            float dz = start[2] - a[2];
-            float len = sqrtf((dx * dx + dy * dy + dz * dz) + g_13ec4b8);
-            float inv = gkOne / len;
-            dir[0] = start[0] + inv * dx * step;
-            dir[1] = start[1] + inv * dy * step;
-            dir[2] = start[2] + inv * dz * step;
-            PlanetModel* pm = (PlanetModel*)SP_PlanetModel(dir);
-            float* q = pm->CalcSurface(dir, dir);
-            dir[0] = q[0];
-            dir[1] = q[1];
-            dir[2] = q[2];
-            step -= g_f1470f1c;
-            pm = (PlanetModel*)SP_PlanetModel(dir);
-            if (pm->Cb7e3e0(dir))
-                break;
-            if (!(step > g_zero))
-                break;
-        }
+        cSPVector3 position;
+        RwVector3 center;
+        float distance = DAT_013eecd8;
+        do {
+            const Vector3 away = start - ((cDiplomacyCity*)ctx)->GetCenter(&center);
+            Set(position, start + NormalSafe(away) * distance);
+            position = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(position);
+            distance -= g_f1470f1c;
+        } while (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0(&position.x) && distance > g_zero);
+        MoveTo(vehicle, (const Vector3&)position);
     } else {
-        void* r = (void*)((VfnVV)ctx->mpVtbl->mSlots[kVt6C])(ctx, dir, (void*)5);
-        ((CityVisualizer*)r)->RequestPosition(dir, 5);
-        float* a = ((float*)((cCity_s00bd_91e0*)self)->GetWallsCenter((rw::math::fpu::Vector3Template<float, 0>*)tmp));
-        float dx = dir[0] - a[0];
-        float dy = dir[1] - a[1];
-        float dz = dir[2] - a[2];
-        float inv = gkOne / sqrtf(dx * dx + dy * dy + dz * dz);
-        dir[0] = dir[0] + inv * dx * DAT_013eecd8;
-        dir[1] = dir[1] + inv * dy * DAT_013eecd8;
-        dir[2] = dir[2] + inv * dz * DAT_013eecd8;
-        PlanetModel* pm = (PlanetModel*)SP_PlanetModel(dir);
-        float* q = pm->DirectionToSurfacePosition(dir, dir);
-        dir[0] = q[0];
-        dir[1] = q[1];
-        dir[2] = q[2];
+        cSPVector3 position = ((cDiplomacyCity*)ctx)->GetWalls()->GetOuterGatePosition((SP::tGateIndexValues)5);
+        {
+            RwVector3 center;
+            const Vector3 away = (const Vector3&)position - ((cDiplomacyCity*)ctx)->GetCenter(&center);
+            Set(position, (const Vector3&)position + Normal(away) * DAT_013eecd8);
+        }
+        {
+            cSPVector3 surface;
+            position = *((const cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &position);
+        }
+        MoveTo(vehicle, (const Vector3&)position);
     }
-    ((VfnF3)self->mSub34.mpVtbl->mSlots[kVtE8])(&self->mSub34, dir, DAT_0147c368, DAT_0147c36c);
-    self->C9fb40(dir[0], dir[1], dir[2], DAT_0147c368, DAT_0147c36c);
 }
 
 // @ 0x00dc54e0
@@ -4210,12 +4259,6 @@ struct cTransform_s00dc6430 {
     virtual void MoveStep(const SP::Vec3*, float);             // slot 0xe4 (index 57)
     virtual void MoveFast(const SP::Vec3*, float, float);      // slot 0xe8 (index 58)
 };
-struct cVehicle_s00dc6430 {
-    uint8_t mPad000[0x34];                  // +0x000
-    cTransform_s00dc6430 mTransform;        // +0x034
-    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
-    uint32_t mFlags;                        // +0x2a4
-};
 struct cObject_s00dc6430 {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
@@ -4229,7 +4272,7 @@ struct cObject_s00dc6430 {
     virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
     virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43();
     virtual void v44(); virtual void v45();
-    virtual cVehicle_s00dc6430* QueryInterface(const void* pTypeId); // slot 0xb8 (index 46)
+    virtual ::cVehicle* QueryInterface(const void* pTypeId); // slot 0xb8 (index 46)
 };
 // ---- items of slice s00dc6430 end
 
@@ -4238,10 +4281,10 @@ extern "C" __declspec(noinline) void FUN_00dc6430(cObject_s00dc6430* pObj, const
 {
     if (!pObj)
         return;
-    cVehicle_s00dc6430* pVeh = pObj->QueryInterface(g_137e8e0);
-    if (!pVeh || (pVeh->mFlags & 4))
+    ::cVehicle* pVeh = pObj->QueryInterface(g_137e8e0);
+    if (!pVeh || (pVeh->mFlags2a4 & 4))
         return;
-    cTransform_s00dc6430* pXform = &pVeh->mTransform;
+    cTransform_s00dc6430* pXform = (cTransform_s00dc6430*)pVeh->GetLocomotive();
     if (a3 > g_zero) {
         pXform->MoveFast(pTarget, a3, a4);
     } else {
@@ -7514,7 +7557,6 @@ template <class T, class Allocator> class vector_s5690 { public: void DoInsertVa
 struct D_00510350 { void FUN_00510350(int a4, int a8, int a12, int a16); };  // 0x00510350, eastl::vector<cSPVector3>::insert(position, first, last)
 extern void* gpGlobalUI;                                // 0x016c7aa4
 namespace SP {
-class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfacePosition(::cSPVector3* out, ::cSPVector3 const* dir) const; };  // 0x00b815a0
 static inline ::cSPVector3 Scaled(const ::cSPVector3& v, float s) { return ::cSPVector3(v.x * s, v.y * s, v.z * s); }
 static inline RwVector3 Sum(const RwVector3& a, const RwVector3& b)
 {
@@ -8641,294 +8683,150 @@ void TObj::FUN_00dced90()
     *(uint32_t*)((char*)this + 0x54) = 0;
 }
 
-// ---- items of slice s00dcedb0 begin: lifted stand-ins named *_s00dcedb0 ----
+// ---- the tick of the vehicle ticker
 extern "C" void FUN_00ae72d0();
-
-
-struct il2c_vc0_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual int s8();
-};
-struct il2c_vc1_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual int s21(float);
-};
-struct il2c_vc2_s00dcedb0 { virtual void s0(); };
-struct il2c_vc3_s00dcedb0 { virtual void s0(); virtual void s1(); };
-struct il2c_vc4_s00dcedb0 { virtual void s0(); virtual void s1(); };
-struct il2c_vc5_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual int s8();
-};
-struct il2c_vc6_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(int);
-};
-struct il2c_vc7_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(int, int);
-};
-struct il2c_vc8_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(int, int);
-};
-struct il2c_vc9_s00dcedb0 {
-    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
-    virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
-    virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
-    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
-    virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
-    virtual void s20(); virtual void s21(); virtual void s22();
-};
-extern "C" unsigned char g_01654c04_s00dcedb0[];
-extern "C" unsigned char g_018c6de8_s00dcedb0[];
-struct C_00a206f0_s00dcedb0 { __forceinline int GetSystemAT() { return (int)::GetSystemAT(); } };
-struct C_00b21340_s00dcedb0 { int FUN_00b21340_s00dcedb0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-struct C_00b225d0_s00dcedb0 { __forceinline void RemoveNoun(unsigned int noun) { ((::SP::cGameNounManager*)this)->RemoveNoun((::SP::cGameData*)noun); } };
-struct C_00b25fb0_s00dcedb0 { __forceinline int GetPlayerCivilization() { return (int)((::SP::cGameNounManager*)this)->GetPlayerCivilization(); } };
-struct C_00b316c0_s00dcedb0 { __forceinline __int64 GetTimeAtStartOfFrame() { return ((::SP::cGameTimeManager*)this)->GetTimeAtStartOfFrame(); } };
-struct C_00b3d300_s00dcedb0 { __forceinline int NounManager() { return (int)::SP::NounManager(); } };
-extern "C" void __cdecl FUN_00bc8ff0_s00dcedb0(float, double, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
-struct C_00bc9980_s00dcedb0 { __forceinline int FUN_00bc9980_s00dcedb0(float dt) { return (int)((::Stimuli*)this)->UpdateStimuli(dt); } };
-struct C_00c9e700_s00dcedb0 { __forceinline void FUN_00c9e700_s00dcedb0() { ((::cVehicle*)this)->UpdateDamageState(); } };
-struct C_00c9f2d0_s00dcedb0 { __forceinline void FUN_00c9f2d0_s00dcedb0(unsigned int a) { ((::CStub_s00c9_ef20*)this)->FUN_00c9f2d0((int)a); } };
-struct C_00c9f5c0_s00dcedb0 { __forceinline void UpdatePosseState_s00dcedb0() { ((::CStub_s00c9_ef20*)this)->UpdatePosseState(); } };
-struct C_00ca31f0_s00dcedb0 { __forceinline void FUN_00ca31f0_s00dcedb0() { ((::cGameData_s00ca_3030*)this)->FUN_00ca31f0(); } };
-struct C_00ca96b0_s00dcedb0 { void FUN_00ca96b0_s00dcedb0(); };
 struct CVehicle_s00cac360; void __fastcall FUN_00cac710(CVehicle_s00cac360*);
+struct Node_s00bc_8ff0;
+struct Cursor;
+bool __cdecl WalkTree(float, double, Node_s00bc_8ff0*, int, Cursor*, int, int, int);  // 0x00bc8ff0
+struct cVehicle_s00ca_8710 { void UpdateCrowdTimers(); };                              // 0x00ca96b0
 
+namespace {
 
+// The running behavior tree of a vehicle: the shared node tree, its stimuli and the cursor that walks it.
+struct cTickedBehaviorTree {
+    Node_s00bc_8ff0* mpRoot;                            // +0x000
+    int mField04;                                       // +0x004
+    Stimuli mStimuli;                                   // +0x008
+    uint8_t mCursor[0x5e8 - 0x1d0];                     // +0x1d0 (a Cursor)
+    int mField5e8;                                      // +0x5e8
+    uint8_t pad5ec[0x5fc - 0x5ec];
+    int mField5fc;                                      // +0x5fc
+};
+
+// The interaction part of a vehicle, as retail's vtable has it.
+struct cVehicleInteractionAgent {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual SP::cInteraction* GetActiveInteraction();   // +0x20
+};
+
+struct cTickedVehicle {
+    uint8_t pad000[0x5d0];
+    cVehicleInteractionAgent mInteractionAgent;         // +0x5d0
+    uint8_t pad5d4[0xaf0 - 0x5d4];
+    cTickedBehaviorTree* mpBehaviorTree;                // +0xaf0
+};
+
+struct cTickedVehicleList {
+    cTickedVehicle** mpBegin;
+    cTickedVehicle** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    cTickedVehicle* operator[](int i) const { return mpBegin[i]; }
+};
+
+struct cTickedVehicleData {
+    bool mDirty;                                        // +0x00
+    cTickedVehicleList mVehicles;                       // +0x04
+};
+
+struct cVehicleNouns {
+    cTickedVehicleData* GetGameDataVector(void* create, void* clear, void* add, void* matches, uint32_t type);  // 0x00b21340
+};
+
+inline cTickedVehicleList& GetVehicles()
+{
+    cVehicleNouns* nouns = (cVehicleNouns*)SP::NounManager();
+    return nouns->GetGameDataVector((void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
+                                    (void*)&FUN_00b1e500, 0x18c6de8)->mVehicles;
+}
+
+// The audio system as retail's vtable has it.
+struct cVoxAudioSystem {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c();
+    virtual int GetNextHandle();                        // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void BeginEvent(uint32_t event);            // +0x38
+    virtual void v3c();
+    virtual void SetParameter(uint32_t name, int value);  // +0x40
+    virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void SendEvent();                           // +0x58
+};
+
+inline cVoxAudioSystem* GetVoxAudioSystem() { return (cVoxAudioSystem*)::GetSystemAT(); }
+
+inline int GetNextVoxHandle()
+{
+    cVoxAudioSystem* audio = GetVoxAudioSystem();
+    return audio ? audio->GetNextHandle() : 0;
+}
+
+inline void StartVox(int soundId, int handle)
+{
+    cVoxAudioSystem* audio = GetVoxAudioSystem();
+    if (audio) {
+        audio->BeginEvent(0x3475365);
+        audio->SetParameter(0x3475381, soundId);
+        audio->SetParameter(0x3475385, handle);
+        audio->SendEvent();
+    }
+}
+
+}  // namespace
 
 // @ 0x00dcedb0
-extern "C" int __fastcall FUN_00dcedb0(char* self, int edx_unused, int a4, int a8)
+void SP::cVehicleTicker::OnTick(uint64_t deltaMs)
 {
-    char* il2c_e0_s00dcedb0;
-    int t1006; int t1007; int t1008; int t1009; int t1013; int t5; int t6; int t1014;
-    int t1015; int t1018; int t1021; int t1022; int t1025; int t1028; int t1029; int t1032;
-    int t1041; int t1034; int t1035; int v_l24[2]; int t1036; int t1037; int t1038;
-    double t15; int t1039; int t1040; int t1042; float t17; int v_l32; float v_l28;
-    int t1043; int t1044; int t1045; int t1046; int t1051; int t1055; int t1059;
-    int t1066; int t1069; int t1070; int t1071; int t1074; int t1077; __int64 t32;
-    int t1078; __int64 t33; int t1080; int t1081; int v_l16[2]; int t1082; int t1083;
-    int t1084; double t34; int t1085; int t1086; int t1087; int v_l8[2]; int t1088;
-    int t1089; int t1093; int t1097; int t1101; int t1102; int t1106; int t1107;
-    int t86; int t1109; int t51; int t1110; int t1111; int t1112; int t1115; int t1118; int t1119;
-    int t1123; int t1127; int t1128; int t1129; int t1130; int t1131; int t1134;
-    int t1140; int t1144; int t1145; int t1151; int t1152; int t1153; int t1154;
-    int t1197; int t1155; int t1156; int t1160; int t1162; int t1165; int t1166;
-    int t1168; int t1169; int t1172; int t1175; int t1181; int t1187; int t1193;
-    int t1199; int t1200; int t1202; int t1205; int t1206; int t1207; int t1208;
-    int t1209;
-    t1006 = (int)((int)(self));
-    t1007 = (int)(*(int*)((char*)(t1006) + 84));
-    t1008 = (int)(*(int*)((char*)(t1006) + 80));
-    do {
-        if ((unsigned int)((int)(a8)) >= (unsigned int)(t1007)) {
-            if ((unsigned int)((int)(a8)) > (unsigned int)(t1007) || (unsigned int)((int)(a4)) > (unsigned int)(t1008)) {
-                t1009 = (int)(t1006);
-                ((TObj*)(t1009))->FUN_00dceca0();
-                *(int*)((char*)(t1006) + 80) = (int)((int)1000);
-                *(int*)((char*)(t1006) + 84) = (int)((int)0);
-                break;
-            }
+    if (deltaMs > mRefreshTimeMs) {
+        ((TObj*)this)->FUN_00dceca0();
+        mRefreshTimeMs = 1000;
+    } else {
+        mRefreshTimeMs -= deltaMs;
+    }
+
+    if (SP::GetCurrentGameMode() == SP::kCivMode)
+        SP::NounManager()->GetPlayerCivilization()->mbOwnsDamagedVehicle = false;
+
+    cTickedVehicleList& vehicles = GetVehicles();
+    const int numVehicles = vehicles.size();
+    const float deltaTime = (float)((float)deltaMs * 0.001f);
+    for (int i = 0; i < numVehicles; ++i) {
+        cTickedVehicle* vehicle = vehicles[i];
+        FUN_00cac710((CVehicle_s00cac360*)vehicle);
+        ((CStub_s00c9_ef20*)vehicle)->FUN_00c9f2d0((int)deltaMs);
+        ((cVehicle_s00ca_8710*)vehicle)->UpdateCrowdTimers();
+        ((::cVehicle*)vehicle)->UpdateDamageState();
+        if (vehicle->mInteractionAgent.GetActiveInteraction() == 0 && vehicle->mpBehaviorTree->mpRoot != 0) {
+            const int changed = (int)vehicle->mpBehaviorTree->mStimuli.UpdateStimuli(deltaTime);
+            const double now = (float)SP::GameTimeManager()->GetTimeAtStartOfFrame() * 0.001f;
+            cTickedBehaviorTree* tree = vehicle->mpBehaviorTree;
+            WalkTree(deltaTime, now, tree->mpRoot, (int)vehicle, (Cursor*)tree->mCursor, tree->mField5e8, tree->mField5fc, changed);
         }
-        t1013 = (int)(t1008 - (int)(a4));
-        t5 = (unsigned char)((unsigned int)(t1008) < (unsigned int)((int)(a4)));
-        t6 = (int)(t1007 - (int)(a8));
-        t1014 = (int)(t6 - t5);
-        *(int*)((char*)(t1006) + 80) = (int)(t1013);
-        *(int*)((char*)(t1006) + 84) = (int)(t1014);
-    } while (0);
-    t1015 = (int)::SP::GetCurrentGameMode();
-    if (t1015 == (int)g_01654c04_s00dcedb0) {
-        t1018 = (int)::SP::NounManager();
-        t1021 = (int)(t1018);
-        t1022 = (int)((C_00b25fb0_s00dcedb0*)(t1021))->GetPlayerCivilization();
-        *(unsigned char*)((char*)(t1022) + 1072) = (unsigned char)((int)0);
+        ((CStub_s00c9_ef20*)vehicle)->UpdatePosseState();
+        ((cGameData_s00ca_3030*)vehicle)->FUN_00ca31f0();
     }
-    t1025 = (int)::SP::NounManager();
-    t1028 = (int)(t1025);
-    t1029 = (int)((C_00b21340_s00dcedb0*)(t1028))->FUN_00b21340_s00dcedb0((unsigned int)((int)&CreateGameDataVector), (unsigned int)((int)&Fn_00d3d420), (unsigned int)((int)&FUN_00ae72d0), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)g_018c6de8_s00dcedb0));
-    t1032 = (int)(t1029);
-    t1041 = (int)(t1032 + (int)4);
-    t1034 = (int)(*(int*)((char*)(t1041) + 4));
-    t1035 = (int)(t1034 - (int)*(int*)((char*)(t1041)));
-    (*(int*)&v_l24[0]) = (int)((int)(a4));
-    t1036 = (int)((int)(a8));
-    t1037 = (int)((int)(a8));
-    t1038 = (int)(t1036 & (int)2147483647);
-    (*(int*)&v_l24[1]) = (int)(t1038);
-    t15 = (double)((*(__int64*)&v_l24));
-    t1039 = (int)((int)0);
-    t1040 = (int)(t1037 & (int)(-2147483648));
-    (*(int*)&v_l24[1]) = (int)(t1040);
-    (*(int*)&v_l24[0]) = (int)(t1039);
-    t1042 = (int)(t1035 >> (int)2);
-    t17 = (float)(-((*(__int64*)&v_l24)));
-    v_l32 = (int)(t1039);
-    v_l28 = (float)(((t15 + (double)(t17)) * (double)((float)(0.001f))));
-    if (t1042 > t1039) {
-        do {
-            t1043 = (int)(*(int*)((char*)(t1041)));
-            t1044 = (int)(v_l32);
-            t1045 = (int)(*(int*)((char*)(t1043) + (t1044)*4));
-            t1046 = (int)(t1045);
-            FUN_00cac710((CVehicle_s00cac360*)(t1046));
-            t1051 = (int)(t1045);
-            ((C_00c9f2d0_s00dcedb0*)(t1051))->FUN_00c9f2d0_s00dcedb0((unsigned int)((int)(a4)));
-            t1055 = (int)(t1045);
-            ((C_00ca96b0_s00dcedb0*)(t1055))->FUN_00ca96b0_s00dcedb0();
-            t1059 = (int)(t1045);
-            ((C_00c9e700_s00dcedb0*)(t1059))->FUN_00c9e700_s00dcedb0();
-            t1066 = (int)((il2c_vc0_s00dcedb0*)((t1045 + (int)(1488))))->s8();
-            if (t1066 == (int)0) {
-                t1069 = (int)(*(int*)((char*)(t1045) + 2800));
-                if ((int)*(int*)((char*)(t1069)) != (int)0) {
-                    t1070 = (int)(t1069 + (int)8);
-                    t1071 = (int)((C_00bc9980_s00dcedb0*)(t1070))->FUN_00bc9980_s00dcedb0((float)(v_l28));
-                    (*(int*)&v_l24[0]) = (int)(t1071);
-                    t1074 = (int)::SP::GameTimeManager();
-                    t1077 = (int)(t1074);
-                    t32 = (__int64)((C_00b316c0_s00dcedb0*)(t1077))->GetTimeAtStartOfFrame();
-                    t1078 = (int)(t32);
-                    t33 = (__int64)(t32 >> (int)32);
-                    t1080 = (int)(t33);
-                    t1081 = (int)((*(int*)&v_l24[0]));
-                    (*(int*)&v_l16[0]) = (int)(t1078);
-                    t1082 = (int)(t1080);
-                    t1083 = (int)(t1080 & (int)2147483647);
-                    t1084 = (int)(t1082 & (int)(-2147483648));
-                    (*(int*)&v_l16[1]) = (int)(t1083);
-                    t34 = (double)((*(__int64*)&v_l16));
-                    (*(int*)&v_l8[1]) = (int)(t1084);
-                    t1085 = (int)(*(int*)((char*)(t1045) + 2800));
-                    t1086 = (int)(*(int*)((char*)(t1085) + 1532));
-                    t1087 = (int)(*(int*)((char*)(t1085) + 1512));
-                    (*(int*)&v_l8[0]) = (int)((int)0);
-                    t1088 = (int)(t1085 + (int)464);
-                    t1089 = (int)(*(int*)((char*)(t1085)));
-                    FUN_00bc8ff0_s00dcedb0((float)(v_l28), (double)(((t34 + (double)((-((*(__int64*)&v_l8))))) * (double)((float)(0.001f)))), (unsigned int)(t1089), (unsigned int)(t1045), (unsigned int)(t1088), (unsigned int)(t1087), (unsigned int)(t1086), (unsigned int)(t1081));
-                }
-            }
-            t1093 = (int)(t1045);
-            ((C_00c9f5c0_s00dcedb0*)(t1093))->UpdatePosseState_s00dcedb0();
-            t1097 = (int)(t1045);
-            ((C_00ca31f0_s00dcedb0*)(t1097))->FUN_00ca31f0_s00dcedb0();
-            t1101 = (int)(v_l32);
-            t1102 = (int)(t1101 + (int)1);
-            v_l32 = (int)(t1102);
-        } while (t1102 < t1042);
-    }
+
     SP::RemoveVehicles();
-    t1106 = (int)(*(int*)((char*)(t1006) + 20));
-    t1107 = (int)(t1106 - (int)*(int*)((char*)(t1006) + 16));
-    t86 = (int)((int)0);
-    t1109 = (int)(t1107 >> (int)2);
-    v_l32 = (int)(t1109);
-    if (t1109 > (int)0) {
-        do {
-            t1110 = (int)(*(int*)((char*)(t1006) + 16));
-            t51 = (int)(t86 * (int)4);
-            t1111 = (int)(t51);
-            t1112 = (int)(*(int*)((char*)(t1111) + t1110));
-            t1115 = (int)((il2c_vc1_s00dcedb0*)(t1112))->s21((float)(v_l28));
-            if ((unsigned char)(t1115) == (unsigned char)0) {
-                t1118 = (int)(*(int*)((char*)(t1006) + 16));
-                t1119 = (int)(*(int*)((char*)(t1111) + t1118));
-                ((C_00b225d0_s00dcedb0*)(((int)((C_00b3d300_s00dcedb0*)(t1118))->NounManager())))->RemoveNoun((unsigned int)(t1119));
-                t1127 = (int)(*(int*)((char*)(t1006) + 16));
-                t1128 = (int)(*(int*)((char*)(t1006) + 20));
-                t1130 = (int)(t1127 + t1111);
-                t1129 = (int)(*(int*)((char*)(t1130)));
-                t1131 = (int)(*(int*)((char*)(t1128) - 4));
-                if (t1131 != t1129) {
-                    if (t1131 != (int)0) {
-                        t1134 = (int)(t1131);
-                        ((il2c_vc2_s00dcedb0*)(t1134))->s0();
-                    }
-                    *(int*)((char*)(t1130)) = (int)(t1131);
-                    if (t1129 != (int)0) {
-                        t1140 = (int)(t1129);
-                        ((il2c_vc3_s00dcedb0*)(t1140))->s1();
-                    }
-                }
-                *(int*)((char*)(t1006) + 20) += (int)(-4);
-                t1144 = (int)(*(volatile int*)((char*)(t1006) + 20));
-                t1145 = (int)(*(int*)((char*)(t1144)));
-                if (t1145 != (int)0) {
-                    ((il2c_vc4_s00dcedb0*)(t1145))->s1();
-                }
-                t1151 = (int)((int)1);
-                t86 = (int)(t86 - t1151);
-                v_l32 = (int)(v_l32 - t1151);
-                t1109 = (int)(v_l32);
-            }
-            t86 = (int)(t86 + (int)1);
-        } while (t86 < t1109);
-    }
-    t1152 = (int)(*(int*)((char*)(t1006) + 36));
-    if (t1152 != (int)*(int*)((char*)(t1006) + 40)) {
-        t1153 = (int)(*(volatile int*)((char*)(t1006) + 40));
-        t1154 = (int)(t1153 - (int)*(volatile int*)((char*)(t1006) + 36));
-        t1197 = (int)((int)0);
-        t1155 = (int)(t1154 >> (int)2);
-        (*(int*)&v_l24[0]) = (int)(t1155);
-        if (t1155 > (int)0) {
-            do {
-                t1156 = (int)::GetSystemAT();
-                if (t1156 != (int)0) {
-                    t1160 = (int)(t1156);
-                    t1162 = (int)((il2c_vc5_s00dcedb0*)(t1160))->s8();
-                    t1165 = (int)(t1162);
-                } else {
-                    t1165 = (int)((int)0);
-                }
-                t1166 = (int)(*(int*)((char*)(t1006) + 36));
-                t1168 = (int)(*(int*)((char*)(t1166) + (t1197)*4));
-                t1169 = (int)((C_00a206f0_s00dcedb0*)(t1166))->GetSystemAT();
-                t1172 = (int)(t1169);
-                if (t1172 != (int)0) {
-                    t1175 = (int)(t1172);
-                    ((il2c_vc6_s00dcedb0*)(t1175))->s14((int)((int)55006053));
-                    t1181 = (int)(t1172);
-                    ((il2c_vc7_s00dcedb0*)(t1181))->s16((int)((int)55006081), (int)(t1168));
-                    t1187 = (int)(t1172);
-                    ((il2c_vc8_s00dcedb0*)(t1187))->s16((int)((int)55006085), (int)(t1165));
-                    t1193 = (int)(t1172);
-                    ((il2c_vc9_s00dcedb0*)(t1193))->s22();
-                }
-                t1197 = (int)(t1197 + (int)1);
-            } while (t1197 < (*(int*)&v_l24[0]));
+
+    int numOrders = mGroupOrders.size();
+    for (int i = 0; i < numOrders; ++i) {
+        if (!mGroupOrders[i]->OnTick(deltaTime)) {
+            SP::NounManager()->RemoveNoun((SP::cGameData*)mGroupOrders[i].get());
+            mGroupOrders[i] = mGroupOrders.back();
+            mGroupOrders.pop_back();
+            --i;
+            --numOrders;
         }
-        il2c_e0_s00dcedb0 = (char*)(t1006) + 36;
-        t1199 = (int)(*(int*)(il2c_e0_s00dcedb0 + 4));
-        t1200 = (int)(*(int*)il2c_e0_s00dcedb0);
-        t1202 = (int)(*(int*)((char*)(t1006) + 40) - t1199);
-        t1152 = (int)memcpy((void*)((unsigned int)(t1200)), (const void*)((unsigned int)(t1199)), (unsigned int)((unsigned int)(t1202)));
-        t1205 = (int)(t1199 - t1200);
-        t1206 = (int)(t1205 >> (int)2);
-        t1207 = (int)(-t1206);
-        t1208 = (int)(t1207 + t1207);
-        t1209 = (int)(t1208 + t1208);
-        *(int*)((char*)(t1006) + 40) += t1209;
     }
-    return (int)(t1152);
+
+    if (!mVoxSoundIds.empty()) {
+        const int numSounds = mVoxSoundIds.size();
+        for (int i = 0; i < numSounds; ++i)
+            StartVox(mVoxSoundIds[i], GetNextVoxHandle());
+        mVoxSoundIds.clear();
+    }
 }
-// ---- items of slice s00dcedb0 end
 
 // @ 0x00dcf180
 void* TObj::FUN_00dcf180(void* param_2, uint32_t param_3, uint32_t param_4)
@@ -10196,7 +10094,7 @@ __forceinline void FUN_00dcc610(cVehicle* v) { AcknowledgeUnit(v); }            
 typedef port_dcd930::cVehicle cVehicle_sd930;
 typedef port_dcd930::State State_sd930;
 // @ 0x00dcd930
-bool ConvertCityOrder_Activate(cVehicle_sd930* self, int, int, int, int, State_sd930* st)
+bool ConvertCityOrder_Activate(cVehicle_sd930* vehicle, int, int, int, int, State_sd930* st)
 {
     typedef port_dcd930::Info Info;
     typedef port_dcd930::cCulturalTarget cCulturalTarget;
@@ -10205,57 +10103,56 @@ bool ConvertCityOrder_Activate(cVehicle_sd930* self, int, int, int, int, State_s
     if (st != 0)
         st->mOrder.mpObject = 0;
 
+    bool result = true;
+    cVehicle_sd930* self = vehicle;
     Info* info = self->FUN_00ca71d0();
     if (info->mKind == 3) {
-        cCulturalTarget* other = info->mpObject
+        cCulturalTarget* city = info->mpObject
             ? (cCulturalTarget*)info->mpObject->Cast(0xee9b2232) : 0;
-        cCulturalTarget* ct = 0;
-        if (info->mpObject)
-            ct = (cCulturalTarget*)info->mpObject->Cast(0x3d5c477);
+        cCulturalTarget* target = info->mpObject
+            ? (cCulturalTarget*)info->mpObject->Cast(0x3d5c477) : 0;
 
-        bool bOtherAlive = false;
-        if (other != 0) {
-            bOtherAlive = true;
-            if (other->IsDestroyed())
-                bOtherAlive = false;
-        }
-
-        if (bOtherAlive) {
-            ct = other->FUN_00bd8d70(self);
-            if (ct == 0) {
-                self->FUN_00ca7250("(4) No culture target");
-                self->FUN_00caa900();
-                return false;
-            }
-            self->ModifyOrderTarget(ct);
-        } else if (ct == 0 || ct->IsDestroyed()) {
+        bool cityAlive = city != 0 && !city->IsDestroyed();
+        bool targetAlive = target != 0 && !target->IsDestroyed();
+        if (!cityAlive && !targetAlive) {
             self->FUN_00ca7250("(6) Invalid city or culture target");
-            self->FUN_00caa900();
-            return false;
+            result = false;
+        } else if (cityAlive) {
+            target = city->FUN_00bd8d70(self);
+            if (target != 0) {
+                self->ModifyOrderTarget(target);
+            } else {
+                self->FUN_00ca7250("(4) No culture target");
+                result = false;
+            }
         }
 
-        uint32_t ctID = ct->mf1dc;
-        uint32_t ownerID = self->GetOwnerID();
-        if (ctID != (uint32_t)-1 && ctID != ownerID) {
-            self->FUN_00ca7250("(5) Culture target same political ID");
-            self->FUN_00caa900();
-            return false;
-        }
-
-        void* groupOrder = port_dcd930::FUN_00c9efc0()->GetGroupOrder(info);
-        if (groupOrder != 0) {
-            cCulturalConvertCityOrder* ord =
-                (cCulturalConvertCityOrder*)((cGameDataObj*)groupOrder)->Cast(0x3df2cb9);
-            if (ord != 0 && !ord->IsDone()) {
-                st->mPoliticalID = ct->mGameData.GetOwnerID();
-                ord->FUN_00dc8c00(self);
-                ord->FUN_00dcc350(self);
-                st->mOrder = ord;
-                self->FUN_00dc4d00(&ct->mSpatial);
-                self->SetAttackTarget(&ct->mGameData);
+        if (result) {
+            uint32_t targetOwner = target->mf1dc;
+            uint32_t ownerID = self->GetOwnerID();
+            if (targetOwner != (uint32_t)-1 && targetOwner != ownerID) {
+                self->FUN_00ca7250("(5) Culture target same political ID");
+                result = false;
+            } else {
+                void* groupOrder = port_dcd930::FUN_00c9efc0()->GetGroupOrder(info);
+                if (groupOrder != 0) {
+                    cCulturalConvertCityOrder* ord =
+                        (cCulturalConvertCityOrder*)((cGameDataObj*)groupOrder)->Cast(0x3df2cb9);
+                    if (ord != 0 && !ord->IsDone()) {
+                        st->mPoliticalID = target->mGameData.GetOwnerID();
+                        ord->FUN_00dc8c00(self);
+                        ord->FUN_00dcc350(self);
+                        st->mOrder = ord;
+                        self->FUN_00dc4d00(&target->mSpatial);
+                        self->SetAttackTarget(&target->mGameData);
+                    }
+                }
             }
         }
     }
-    port_dcd930::FUN_00dcc610(self);
-    return true;
+    if (!result)
+        self->FUN_00caa900();
+    else
+        port_dcd930::FUN_00dcc610(self);
+    return result;
 }

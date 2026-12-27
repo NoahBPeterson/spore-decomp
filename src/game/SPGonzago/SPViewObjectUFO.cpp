@@ -17,6 +17,8 @@ int32_t gkSpaceEffects[16];               // 0x016c6340
 int32_t gkPlanetEffects[16];              // 0x016c6380
 #include <math.h>
 #include "SP/cViewer.h"
+#include "SP/cICameraManager.h"
+#include "SP/cCivData.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/Variant.h"
@@ -510,8 +512,7 @@ struct CamObj_s00c3_7540 { char pad[0x10c]; float field; float __thiscall f_c375
 
 // ---- items of slice s00e998d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" double sqrt(double);
-extern float   g_distEpsilon;        // @0x15a8b4c
-static const float g_normEpsilon = 1e-08f;        // @0x13ec4b8
+extern const float kMaxShadowHeight;  // 0x015a8b4c (30.0f)
 typedef unsigned char  u8;
 typedef unsigned short u16;
 typedef unsigned int   u32;
@@ -519,7 +520,7 @@ typedef short          i16;
 typedef int            i32;
 struct Matrix3 {
     u32 m[9];
-    void Set(const void* src);       // @0x41cb40 Matrix3::Assign
+    Matrix3& Assign(const Matrix3& m);   // 0x0041cb40
 };
 struct IEffect {                     // EA::Swarm::cIVisualEffect instance
     virtual void v00();
@@ -554,9 +555,18 @@ struct XformMsg {                    // 0x38 bytes; ctor @0x434040
     u16 flags;                       // +0x00  |4 = has position, |2 = has matrix
     i16 count;                       // +0x02
     Vector3 pos;                     // +0x04
-    u32 f10;                         // +0x10  (1.0f from the ctor)
+    float scale;                     // +0x10  (1.0f from the ctor)
     Matrix3 mat;                     // +0x14
     XformMsg();                      // defined out of slice @0x434040
+    __forceinline XformMsg(const Vector3& p, float s, const Matrix3& m) : flags(0), count(0)
+    {
+        pos.x = p.x; pos.y = p.y; pos.z = p.z;
+        scale = s;
+        mat.Assign(m);
+    }
+    void SetPosition(const Vector3& p) { pos = p; flags |= 4; count++; }
+    void SetMatrix(const Matrix3& m) { mat = m; flags |= 2; count++; }
+    void SetScale(float s) { scale = s; count++; }
 };
 struct EffectsMgr {                  // SP::EffectsManager (singleton)
 virtual void v00();
@@ -596,7 +606,7 @@ virtual void t4c();
 virtual void t50();
 virtual void t54();
 virtual void t58();
-    virtual void     GetLocalPoint(Vector3* out); // +0x5c
+    virtual cSPVector3 GetFacing();              // +0x5c
 };
 struct cContactState {               // embedded collision state, at target+0x508
     u8 opaque[0x20c];
@@ -621,32 +631,26 @@ extern Vector3 g_camDefault;         // @0x16c6350
 extern Vector3 g_spawnOffset;        // @0x16c6934
 extern Matrix3 g_baseRotation;       // @0x16c6910
 extern "C" const float kUFOUpAxis[];     // @0x15a8afc: (0, 1, 0) then (0, 0, 1) (GlobalConstants.cpp)
-void    SP_FUN_b81630(void* self, void* out, void* in);            // @0xb81630
 struct cPlanetModel_s00b7e3e0 { bool FUN_00b7e3e0(float* position); };   // @0xb7e3e0 (cPlanetModel::IsUnderWater)
-__forceinline Matrix3 SP_Matrix3FromFacingAndUp(const void* facing, const void* up)
-{
-    Matrix3 r;
-    SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&r, *(const rw::math::fpu::Vector3Template<float, 0>*)facing, *(const rw::math::fpu::Vector3Template<float, 0>*)up);
-    return r;
-}
 Matrix3 SP_Matrix3FromQuaternion(const void* quat);                    // @0x59c190
 namespace SP { void* GetUFOSimulator(); }
-float   SP_GetMaxTravelDistance(void* self);                       // @0xffbfc0
-float   SP_GetMaxZ(void* self);                                    // @0xffbfd0
+struct cSPSimulatorPlayerUFO {
+    float GetMaxTravelDistance();    // 0x00ffbfc0
+    float GetMaxZ();                 // 0x00ffbfd0
+};
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
-Vector3* SP_GetCities(void* self);                                 // @0x5c65e0
 namespace SP { struct cStarMap_s0104_4360 { bool IsSlotSet(int slot); }; }   // @0x10449e0
 SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // @0x1046fc0 (cStarMap::Instance)
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
-    void*   m_pObj0c;                    // +0x00c render subject
+    cSpatialObject* mpNoun;              // +0x00c the UFO shown
     u8      pad10[0x48];                 // +0x010
     SP::cSPTimer mRadarTimer;            // +0x058 time since the last radar ping
     u8      m_flag78;                    // +0x078 effects-enabled flag
     u8      pad79[0x0b];                 // +0x079
-    AutoRefCount<IEffect> m_84;          // +0x084 shadow
-    AutoRefCount<IEffect> m_88;          // +0x088 spare-phase A
-    AutoRefCount<IEffect> m_8c;          // +0x08c spare-phase B
+    AutoRefCount<IEffect> mShadow;       // +0x084
+    AutoRefCount<IEffect> mRing;         // +0x088 shows the largest travel distance
+    AutoRefCount<IEffect> mZRing;        // +0x08c shows the largest Z
     u8      pad90[0x08];                 // +0x090
     AutoRefCount<IEffect> mRadarPing;    // +0x098
     AutoRefCount<IEffect> m_9c;          // +0x09c AOE repair
@@ -660,7 +664,7 @@ struct cSPUFOGfx_s00e9_98d0 {
     AutoRefCount<IEffect> m_bc;          // +0x0bc re-entry streak
 
     void UpdateShadow();
-    void UpdateSpacePhase(void* unused);
+    void UpdateRing(void* unused);               // 0x00e99c50
     void UpdateAOERepairEffect(cSpatialObj* obj);  // 0x00e99f90 (cSPUFOGfx::UpdateAOERepairEffect)
     void UpdateRallyCallEffect(cSpatialObj* obj);  // 0x00e9a0c0 (cSPUFOGfx::UpdateRallyCallEffect)
     void UpdateE9A1F0(cSpatialObj* obj);  // 0x00e9a1f0 (cSPUFOGfx::UpdateE9A1F0)
@@ -2864,147 +2868,127 @@ void cSPUFOGfx::UpdateTrail()
     m_pFilterRangeEffect->V44(0, &sample.m_fX, 1);
 }
 
+// SP::cIApp with the slot retail has before CameraManager (the header has it at +0x4c).
+struct AppWithCameraManager {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c();
+    virtual SP::cICameraManager* CameraManager();   // +0x50
+};
+static __forceinline cSpatialObj* AsUFO(cSpatialObject* noun) { return noun ? (cSpatialObj*)noun->Pb8(0xb033b403) : 0; }
+static __forceinline float Dot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Cross(const Vector3& a, const Vector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline cSPVector3 SafeNormalized(cSPVector3 v)
+{
+    const float inverse = 1.0f / sqrtf(Dot(v, v) + 1e-8f);
+    v.x *= inverse;
+    v.y *= inverse;
+    v.z *= inverse;
+    return v;
+}
+// 0x00449c20 (SPCastingManager.cpp). Its body is needed here too: cl keeps the caller's vectors in use across the call.
+inline __declspec(noinline) Vector3* SP::normalized_safe(Vector3* out, const Vector3* v)
+{
+    const float inverse = 1.0f / sqrtf(Dot(*v, *v) + 1e-8f);
+    out->x = v->x * inverse;
+    out->y = v->y * inverse;
+    out->z = v->z * inverse;
+    return out;
+}
+static __forceinline float HeightAbove(const cSPVector3& position, const cSPVector3& surface)
+{
+    const float distance = VectorLength((const Vector3_s0040_a9c0*)&position);
+    return distance - sqrtf(Dot(surface, surface));
+}
+
 // @ 0x00e998d0
+// Draws the UFO's shadow on the water below it, on the side of the planet the camera looks at.
 void cSPUFOGfx_s00e9_98d0::UpdateShadow()
 {
-    cSpatialObj* uni = 0;
-    if (m_pObj0c != 0)
-        uni = (cSpatialObj*)(*(void* (__thiscall**)(void*, i32))(*(void***)m_pObj0c)[0xb8 / 4])(m_pObj0c, (i32)0xb033b403);
-
+    cSpatialObj* ufo = AsUFO(mpNoun);
     if (GetUniverseContext() != 0) {
-        if (m_84.mpObject) m_84.mpObject->Stop(1);
+        mShadow.mpObject->Stop(1);
         return;
     }
 
-    void* app     = SP::App();
-    void* app2    = (*(void* (__thiscall**)(void*))(*(void***)app)[0x50 / 4])(app);
-    cViewer* view = (cViewer*)(*(void* (__thiscall**)(void*))(*(void***)app2)[0x1c / 4])(app2);
-
-    Vector3 camPos = g_camDefault;
-    Vector3 camDir = g_camDefault;
-    if (view != 0)
-        ((SP::cViewer*)view)->GetCameraLocationInfo((cSPVector3*)&camPos, (cSPVector3*)&camDir, 0, 0);
-
-    cTransformSub* xf = &uni->m_transform;
-    Vector3* p0 = xf->GetPosition();
-    float facing = p0->z * camPos.z + p0->y * camPos.y + p0->x * camPos.x;
-    if (facing < 0.0f || m_flag78 == 0) {
-        if (m_84.mpObject) m_84.mpObject->Stop(1);
+    SP::cViewer* viewer = ((AppWithCameraManager*)SP::App())->CameraManager()->Viewer();
+    cSPVector3 cameraPosition(g_camDefault);
+    cSPVector3 cameraTarget(g_camDefault);
+    if (viewer)
+        viewer->GetCameraLocationInfo(&cameraPosition, &cameraTarget, 0, 0);
+    if (Dot(cameraPosition, *ufo->m_transform.GetPosition()) < 0.0f || !m_flag78) {
+        mShadow.mpObject->Stop(1);
         return;
     }
 
-    Vector3 surface;
-    SP_FUN_b81630(SP::PlanetModel(), &surface, p0);
+    const cSPVector3& position = *(const cSPVector3*)ufo->m_transform.GetPosition();
+    cSPVector3 surface = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(position);
+    if (GetUniverseContext() == 0 && ((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&position)
+        && HeightAbove(position, surface) < kMaxShadowHeight) {
+        if (!mShadow.mpObject->IsActive())
+            mShadow.mpObject->Start(0);
+        cSPVector3 facing = ufo->m_transform.GetFacing();
+        cSPVector3 up;
+        Vector3_Normalize(&up, (const cSPVector3*)ufo->m_transform.GetPosition());
+        cSPVector3 ground = SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(up);
+        Vector3 side;
+        const Vector3& across = *SP::normalized_safe(&side, &Cross(facing, up));
+        Vector3 unit;
+        facing = *(cSPVector3*)SP::normalized_safe(&unit, &Cross(up, across));
 
-    if (GetUniverseContext() == 0) {
-        if (((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)p0)) {
-            float dist = VectorLength((Vector3_s0040_a9c0 const*)p0) -
-                         (float)sqrt(surface.x * surface.x + surface.y * surface.y +
-                                     surface.z * surface.z);
-            if (dist < g_distEpsilon) {
-                if (!m_84.mpObject->IsActive())
-                    m_84.mpObject->Start(0);
-
-                Vector3 edge;
-                xf->GetLocalPoint(&edge);
-                Vector3* p1 = xf->GetPosition();
-                Vector3 dir;
-                Vector3_Normalize((cSPVector3*)&dir, (cSPVector3 const*)p1);
-
-                Vector3 normal;
-                SP_FUN_b81630(SP::PlanetModel(), &normal, &dir);
-
-                Vector3 tangent, up;
-                tangent.x = edge.y * dir.z - edge.z * dir.y;
-                tangent.y = edge.z * dir.x - edge.x * dir.z;
-                tangent.z = edge.x * dir.y - edge.y * dir.x;
-                Vector3* nt = (Vector3*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&tangent, (rw::math::fpu::Vector3Template<float, 0> const*)&tangent);
-                up.x = nt->y * dir.z - nt->z * dir.y;
-                up.y = nt->z * dir.x - nt->x * dir.z;
-                up.z = nt->x * dir.y - nt->y * dir.x;
-                SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&up, (rw::math::fpu::Vector3Template<float, 0> const*)&up);
-
-                XformMsg msg;
-                msg.pos = *p1;
-                msg.flags |= 4; msg.count += 1;
-                Matrix3 basis = SP_Matrix3FromFacingAndUp(&dir, &up);
-                msg.mat = basis;
-                msg.flags |= 2; msg.count += 1;
-                m_84.mpObject->SetTransform(&msg);
-                return;
-            }
-        }
+        XformMsg transform;
+        transform.SetPosition(ground);
+        Matrix3 rotation;
+        transform.SetMatrix(*(Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, facing, up));
+        mShadow.mpObject->SetTransform(&transform);
+    } else if (mShadow.mpObject->IsActive()) {
+        mShadow.mpObject->Stop(0);
     }
-
-    if (m_84.mpObject->IsActive())
-        m_84.mpObject->Stop(0);
 }
 
 // @ 0x00e99c50
-void cSPUFOGfx_s00e9_98d0::UpdateSpacePhase(void* /*unused*/)
+// Shows how far the UFO can travel and climb in space, as two rings around the city or the UFO, while the player steers.
+void cSPUFOGfx_s00e9_98d0::UpdateRing(void* /*unused*/)
 {
-    cSpatialObj* uni = 0;
-    if (m_pObj0c != 0)
-        uni = (cSpatialObj*)(*(void* (__thiscall**)(void*, i32))(*(void***)m_pObj0c)[0xb8 / 4])(m_pObj0c, (i32)0xb033b403);
+    cSpatialObj* const& ufo = AsUFO(mpNoun);
+    if (ufo->m_state714 == 0 && GetUniverseContext() == 2
+        && (SP_FUN_1046fc0()->IsSlotSet(5) || SP_FUN_1046fc0()->IsSlotSet(0) || SP_FUN_1046fc0()->IsSlotSet(1)
+            || SP_FUN_1046fc0()->IsSlotSet(4) || SP_FUN_1046fc0()->IsSlotSet(2) || SP_FUN_1046fc0()->IsSlotSet(3))) {
+        if (!mRing.mpObject->IsActive() && m_flag78)
+            mRing.mpObject->Start(0);
+        ((cSpatialObjectView*)this)->GetRenderS2c();
 
-    if (uni->m_state714 == 0 && GetUniverseContext() == 2) {
-        bool entering = SP_FUN_1046fc0()->IsSlotSet(5);
-        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(0);
-        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(1);
-        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(4);
-        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(2);
-        if (!entering) entering = SP_FUN_1046fc0()->IsSlotSet(3);
-        if (entering) {
-            if (!m_88.mpObject->IsActive() && m_flag78 != 0)
-                m_88.mpObject->Start(0);
-            (*(void (__thiscall**)(void*))(*(void***)this)[0x2c / 4])(this);
+        XformMsg transform(g_spawnOffset, 1.0f, g_baseRotation);
+        // 0x005c65e0 returns this+0x3c; retail's linker shares it between classes, and here a position is read there.
+        if (ufo->m_flag74c)
+            transform.SetPosition((const Vector3&)((SP::cCivData*)FUN_01021240())->GetCities());
+        else
+            transform.SetPosition(*(const Vector3*)&ufo->m_v718);
 
-            XformMsg msg;
-            msg.pos = g_spawnOffset;
-            msg.f10 = 0x3f800000;
-            msg.mat.Set(&g_baseRotation);
-            if (uni->m_flag74c == 0) {
-                msg.pos.x = uni->m_v718;
-                msg.pos.y = uni->m_v71c;
-                msg.pos.z = uni->m_v720;
-            } else {
-                Vector3* city = SP_GetCities(FUN_01021240());
-                msg.pos = *city;
-            }
-            msg.flags |= 4; msg.count += 1;
+        const Vector3& axis = ((const Vector3*)kUFOUpAxis)[1];
+        const float axisX = axis.x, axisY = axis.y, axisZ = axis.z;
+        const cSPVector3 inward(-ufo->m_v718, -ufo->m_v71c, -ufo->m_v720);
+        const float height = Dot(inward, cSPVector3(axisX, axisY, axisZ));
+        const cSPVector3 along(height * axisX, height * axisY, height * axisZ);
+        const cSPVector3 flat(inward.x - along.x, inward.y - along.y, inward.z - along.z);
+        const cSPVector3 forward = SafeNormalized(flat);
+        Matrix3 rotation;
+        transform.SetMatrix(*(Matrix3*)SP::Matrix3FromFacingAndUp((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, forward, axis));
+        transform.SetScale(((cSPSimulatorPlayerUFO*)SP::GetUFOSimulator())->GetMaxTravelDistance());
+        mRing.mpObject->SetTransform(&transform);
 
-            Vector3 fwd;
-            const Vector3& zAxis = ((const Vector3*)kUFOUpAxis)[1];
-            float proj = (-uni->m_v71c) * zAxis.y +
-                         (-uni->m_v720) * zAxis.z +
-                         (-uni->m_v718) * zAxis.x;
-            fwd.z = -uni->m_v720 - proj * zAxis.z;
-            fwd.y = -uni->m_v71c - proj * zAxis.y;
-            fwd.x = -uni->m_v718 - proj * zAxis.x;
-            float inv = 1.0f / (float)sqrt(fwd.x * fwd.x + fwd.y * fwd.y +
-                                           fwd.z * fwd.z + g_normEpsilon);
-            fwd.x *= inv; fwd.y *= inv; fwd.z *= inv;
-            Matrix3 basis = SP_Matrix3FromFacingAndUp(&fwd, &zAxis);
-            msg.mat = basis;
-            msg.flags |= 2; msg.count += 1;
-
-            void* sim = SP::GetUFOSimulator();
-            msg.f10 = (u32)(float)SP_GetMaxTravelDistance(sim);
-            msg.count += 1;
-            m_88.mpObject->SetTransform(&msg);
-
-            if (!m_8c.mpObject->IsActive() && m_flag78 != 0)
-                m_8c.mpObject->Start(0);
-            void* sim2 = SP::GetUFOSimulator();
-            msg.f10 = (u32)(float)SP_GetMaxZ(sim2);
-            msg.count += 1;
-            m_8c.mpObject->SetTransform(&msg);
-            return;
-        }
+        if (!mZRing.mpObject->IsActive() && m_flag78)
+            mZRing.mpObject->Start(0);
+        transform.SetScale(((cSPSimulatorPlayerUFO*)SP::GetUFOSimulator())->GetMaxZ());
+        mZRing.mpObject->SetTransform(&transform);
+    } else {
+        mRing.mpObject->Stop(1);
+        mZRing.mpObject->Stop(1);
     }
-
-    m_88.mpObject->Stop(1);
-    m_8c.mpObject->Stop(1);
 }
 
 // @ 0x00e99f90

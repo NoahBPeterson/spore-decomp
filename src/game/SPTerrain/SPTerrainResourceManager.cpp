@@ -11,6 +11,9 @@
 #include "EA/IO/StreamAdapter.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cPropertyList.h"
+#include "SP/cDirectPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cTerrainMapBase.h"
 #include "SP/cTerrainMapSet.h"
 #include "SP/cTerrainStateMgr.h"
@@ -62,18 +65,15 @@ extern int g_rdata1490158;
 namespace SP { void* __cdecl CreateTerrainSphere() throw(...); }                    // 0x00fa23a0
 void  __cdecl TerraBlend(float*, float, float);            // 0x00fc20e0
 extern "C" DatabasePackedFile* __cdecl DatabasePackedFile_ctor(void*, int, int); // 0x008d9f80
-extern "C" int   __cdecl PropertyList_GetKeyArray(cPropertyList*, int, void*, void*); // 0x006a0ae0
-extern "C" int   __cdecl GetPropertyAsVector3Array_006a0990(cPropertyList*, int, void*, void*) throw(...); // 0x006a0990
-extern "C" void  __cdecl PropertyRefresh(void*, void*);    // 0x00bed3e0
-extern "C" void* __cdecl Vec12_DoInsertValue(void*, void*); // 0x00425d30
+namespace SP { extern "C" bool GetPropertyAsVector3Array_006a0990(const cPropertyList* list, unsigned int id, int* count, float** values) throw(...); } // 0x006a0990
+extern "C" bool  __cdecl PropertyList_GetKeyArray(const cPropertyList*, unsigned int, int* count, Key** keys); // 0x006a0ae0
 extern "C" void* __cdecl Vec12_SetSize(void*, int);        // 0x004548d0
-extern "C" int   __cdecl FUN_006b4b60(cPropertyList*, void*) throw(...); // 0x006b4b60
+struct IResProv; struct Key3;
+extern "C" char __cdecl WriteTextureAsyncFallback(void*, void*, IResProv*, Key3*) throw(...);   // 0x006b4b60
 extern "C" void  __cdecl RangeConstruct12(void*, void*, void*, void*); // 0x00512050
 extern "C" void* __cdecl CopyBackward12(void*, void*, void*); // 0x00abced0
 extern "C" void* __cdecl CopyRange12(void*, void*, void*); // 0x00b84c80
-extern "C" int   __cdecl Variant_Construct(EA::Variant*, unsigned short, unsigned short, const void*, unsigned int, unsigned int); // 0x0093dd80
 extern "C" void* __cdecl WStr_Format(void*, const wchar_t*, ...); // 0x0041e050
-extern "C" const char* __cdecl PropertyList_GetDescription(cPropertyList*, unsigned int); // 0x006a25a0
 extern "C" void* __cdecl WStr_Resize(void*, int);          // 0x004c0410
 
 typedef int   (__thiscall *VCallI0)(void*);
@@ -186,6 +186,8 @@ struct cTerrainResourceManager : cTerrainResourceManagerBase, GmeRefCount {
     bool  GetPlanet(void*, bool, int, int, float);         // 0x00f93490
     void* Get(int*);                                       // 0x00f93560
     bool  ClearVectors();                                  // 0x00f93c00
+    void  ApplyScriptSets(unsigned int scriptId, cPropertyList* definition);     // 0x00f93dd0
+    cPropertyList* CreatePlanetDefinitionFromScript(const Key& key, unsigned int scriptId, unsigned int scriptGroup);   // 0x00f94480
 
     bool mInitialized;                                     // +0x0c
     SpVector<Vector3> mVec[4];                             // +0x10 .. +0x5f
@@ -626,75 +628,101 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_LoadDatabase(cTerrai
     return result;
 }
 
+namespace mig_s00425a80 {
+struct Rec12;
+struct Vec12 {  // defined in SPGonzago/_at_00420000.cpp
+    void DoInsertValue(Rec12* position, const Rec12& value);   // 0x00425d30
+};
+}
+
+// eastl::fixed_vector<Key, N>: the vector starts out in the buffer behind it.
+struct cKeySet {
+    Key* mpBegin;                                          // +0x00
+    Key* mpEnd;                                            // +0x04
+    Key* mpCapacity;                                       // +0x08
+    unsigned int mAllocator;                               // +0x0c
+    Key* mpPool;                                           // +0x10
+    unsigned int mPad;                                     // +0x14
+
+    void resize(unsigned int n);                           // 0x00bed3e0
+    void push_back(const Key& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) Key(value);
+        else
+            ((mig_s00425a80::Vec12*)this)->DoInsertValue((mig_s00425a80::Rec12*)mpEnd, (const mig_s00425a80::Rec12&)value);
+    }
+    void insert(Key* position, const Key* first, const Key* last)
+    {
+        E12NotTrivial_00f93a20 tag;
+        typedef void (__thiscall* InsertFunction)(cKeySet*, Key*, const Key*, const Key*, E12NotTrivial_00f93a20);
+        ((InsertFunction)&SpVector12_Insert)(this, position, first, last, tag);   // 0x00f93a20
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+template <int N>
+struct cFixedKeySet : cKeySet {
+    unsigned int mBuffer[N * 3];
+    cFixedKeySet()
+    {
+        mpPool = (Key*)mBuffer;
+        mpBegin = mpEnd = (Key*)mBuffer;
+        mpCapacity = mpBegin + N;
+    }
+    ~cFixedKeySet()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            operator delete[](mpBegin);
+    }
+};
+
+// An EA::Variant that holds a copy of an array of keys.
+struct cKeyArrayVariant : EA::Variant {
+    void SetKeys(const Key* keys, unsigned int count) { Construct(kTypeAuxRangeBegin, 0x98, keys, sizeof(Key), count); }   // 0x0093dd80
+};
+
+// An EA::Variant built from a cSPVector3: the constructor sets the type, then assigns.
+struct cVector3Variant : EA::Variant {
+    cVector3Variant(const cSPVector3& x) { mTypeId = 0x31; mFlags = kfInvariant; Assign(x); }
+    void Assign(const cSPVector3& x) { *(cSPVector3*)&mGeneric = x; mTypeId = 0x31; mFlags = kfInvariant; }
+};
+
 // @ 0x00f93dd0
-extern "C" void __fastcall cTerrainResourceManager_PickPlanetProps(cTerrainResourceManager* self, int, unsigned int seed, cPropertyList* props)
+void cTerrainResourceManager::ApplyScriptSets(unsigned int scriptId, cPropertyList* definition)
 {
-    SP::SetEffectSeed(seed);
+    SP::SetEffectSeed(scriptId);
 
-    unsigned int vecBuf[24 * 3];
-    Key* vbeg = (Key*)vecBuf;
-    Key* vend = (Key*)vecBuf;
-    Key* vcap = (Key*)vecBuf + 24;
-    Key* vpool = (Key*)vecBuf;
-    for (unsigned int propId = 0x40cf84e; propId < 0x40cf858; ++propId) {
-        unsigned int count = 0, ptr = 0;
-        if ((unsigned char)PropertyList_GetKeyArray(props, (int)propId, &count, &ptr)) {
-            unsigned int r = sRandom.RandomUint32Uniform(count);
-            Key* src = (Key*)ptr + r;
-            if (vend < vcap) {
-                if (vend)
-                    *vend = *src;
-                ++vend;
-            } else {
-                Vec12_DoInsertValue(vend, src);
-                ++vend;
-            }
-            props->RemoveProperty(propId);
+    cFixedKeySet<16> scripts;
+    int count;
+    Key* keys;
+    for (unsigned int id = 0x40cf84e; id < 0x40cf858; ++id) {
+        if (PropertyList_GetKeyArray(definition, id, &count, &keys)) {
+            scripts.push_back(keys[sRandom.RandomUint32Uniform(count)]);
+            definition->RemoveProperty(id);
         }
     }
 
-    if (vbeg != vend) {
-        unsigned int extra[24 * 3];
-        Key* ebeg = (Key*)extra;
-        Key* eend = (Key*)extra;
-        unsigned int count = 0, ptr = 0;
-        if ((unsigned char)PropertyList_GetKeyArray(props, 0x3abb0af, &count, &ptr)) {
-            PropertyRefresh(&count, &ptr);
-            Key* src = (Key*)ptr;
-            for (unsigned int k = 0; k < count; ++k)
-                *eend++ = *src++;
+    if (scripts.mpBegin != scripts.mpEnd) {
+        cFixedKeySet<32> all;
+        if (PropertyList_GetKeyArray(definition, 0x3abb0af, &count, &keys)) {
+            all.resize(count);
+            const Key* const end = keys + count;
+            Key* out = all.mpBegin;
+            for (const Key* key = keys; key != end; ++key)
+                *out++ = *key;
         }
-        SpVector12_Insert(self->mVec, 0, (int)ebeg, (int)eend, 0, 0);
-        EA::Variant var;
-        var.mPointer.mpData = 0;
-        var.mPointer.mElementSize = 0;
-        var.mPointer.mElementCount = 0;
-        *(unsigned int*)((char*)&var + 0xc) = 0;
-        var.mFlags = 0;
-        var.mTypeId = 0;
-        Variant_Construct(&var, 0x20, 0x98, ebeg, 0xc, (unsigned int)(eend - ebeg));
-        props->SetProperty(0x3abb0af, var);
-        if (ebeg && ebeg != (Key*)extra + 24)
-            operator delete[](ebeg);
+        all.insert(all.mpEnd, scripts.mpBegin, scripts.mpEnd);
+        cKeyArrayVariant value;
+        value.SetKeys(all.mpBegin, all.size());
+        definition->SetProperty(0x3abb0af, value);
     }
 
-    unsigned int count = 0, ptr = 0;
-    if ((unsigned char)GetPropertyAsVector3Array_006a0990(props, 0x40d6a39, &count, &ptr)) {
-        unsigned int r = sRandom.RandomUint32Uniform(count);
-        Key* src = (Key*)ptr + r;
-        EA::Variant var;
-        var.mPointer.mpData = (void*)src->mInstance;
-        var.mPointer.mElementSize = src->mType;
-        var.mPointer.mElementCount = src->mGroup;
-        *(unsigned int*)((char*)&var + 0xc) = 0;
-        var.mTypeId = 0x31;
-        var.mFlags = EA::Variant::kfInvariant;
-        props->SetProperty(0x3a23f99, var);
-        props->RemoveProperty(0x40d6a39);
+    float* ranges;
+    if (SP::GetPropertyAsVector3Array_006a0990(definition, 0x40d6a39, &count, &ranges)) {
+        definition->SetProperty(0x3a23f99, cVector3Variant(((const cSPVector3*)ranges)[sRandom.RandomUint32Uniform(count)]));
+        definition->RemoveProperty(0x40d6a39);
     }
-
-    if (vbeg && vbeg != (Key*)vecBuf)
-        operator delete[](vbeg);
 }
 
 // @ 0x00f940a0
@@ -793,62 +821,49 @@ extern "C" unsigned char __fastcall cTerrainResourceManager_EnsureIndex(cTerrain
     return 1;
 }
 
-// @ 0x00f94480
-extern "C" cPropertyList* __fastcall cTerrainResourceManager_CreatePlanetProps(
-    cTerrainResourceManager* self, int, int, const Key* orig2, int orig3)
+static __forceinline bool IsUintPropertyBelow(const cPropertyList* list, unsigned int id, unsigned int limit)
 {
-    void* pm = SP::PropertyManager();
-    cPropertyList* local = 0;
-    if (!(unsigned char)((VCallI3)(*(void***)pm)[0x2c / 4])(pm, (int)orig2, orig3, (int)&local)) {
-        if (local)
-            local->Release();
+    const EA::Variant* value;
+    return list && list->GetProperty(id, &value) && value->mTypeId == EA::Variant::kTypeUint32
+        && *value->GetUint32() < limit;
+}
+
+// @ 0x00f94480
+cPropertyList* cTerrainResourceManager::CreatePlanetDefinitionFromScript(const Key& key, unsigned int scriptId, unsigned int scriptGroup)
+{
+    SP::cIPropertyManager* const propertyManager = SP::PropertyManager();
+    EA::AutoRefCount<cPropertyList> script;
+    if (!propertyManager->GetPropertyList(scriptId, scriptGroup, &script.mpObject))
         return 0;
-    }
-    if (!local)
+    if (script->HasProperty(0x6369b24))
         return 0;
-    if (local->HasProperty(0x6369b24)) {
-        local->Release();
+    if (IsUintPropertyBelow(script, 0xd2f669ec, 1))
         return 0;
-    }
+
+    void* const memory = operator new[](sizeof(cPropertyList), "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
+    cPropertyList* const definition = memory ? new (memory) cPropertyList("PlanetDefinition") : 0;
+    const SP::cDirectPropertyList* const appProperties = SP::sAppProperties;
+    const bool copyScript = appProperties->BoolProp(0x636d04e)
+        || ((scriptGroup & 0xff00) == 0xa100 && appProperties->BoolProp(0x636d04d));
+    if (copyScript)
+        definition->DeepCopy(script);
+    else
+        definition->SetParent(script);
+
+    ApplyScriptSets(key.mInstance, definition);
+    propertyManager->AddPropertyList(definition, key.mInstance, key.mGroup);
+
     {
-        const EA::Variant* pv = 0;
-        if (local->GetProperty(0xd2f669ec, &pv) && pv->mTypeId == EA::Variant::kTypeUint32) {
-            unsigned int* q = pv->GetUint32();
-            if (*q < 1) {
-                local->Release();
-                return 0;
-            }
-        }
+        const Key scriptKey(scriptId, 0xb1b104, scriptGroup);
+        EA::Variant value;
+        value.mTypeId = EA::Variant::kTypeAuxRangeBegin;
+        value.mFlags = EA::Variant::kfInvariant;
+        value = scriptKey;
+        definition->SetProperty(0x3d03f84, value);
     }
 
-    void* listMem = operator new[](0x38, "Terrain/ResourceManager/cPropertyList", 0, 0, 0, 0);
-    cPropertyList* cls = listMem ? new (listMem) cPropertyList("PlanetDefinition") : 0;
-
-    cPropertyList* appProps = reinterpret_cast<cPropertyList*&>(::SP::sAppProperties);
-    if (PropertyList_GetDescription(appProps, 0x636d04e)) {
-        cls->DeepCopy((cPropertyList*)self);
-    } else if ((orig3 & 0xff00) == 0xa100 && PropertyList_GetDescription(appProps, 0x636d04d)) {
-        cls->DeepCopy((cPropertyList*)self);
-    } else {
-        cls->SetParent((cPropertyList*)self);
-    }
-
-    cTerrainResourceManager_PickPlanetProps(self, 0, orig2->mInstance, cls);
-    ((VCallI3)(*(void***)pm)[0x34 / 4])(pm, (int)cls, (int)orig2->mInstance, (int)orig2->mGroup);
-
-    EA::Variant var;
-    var.mTypeId = 0x20;
-    var.mFlags = EA::Variant::kfInvariant;
-    Key keyVec((unsigned int)orig3, 0xb1b104, (unsigned int)orig3);
-    var = keyVec;
-    cls->SetProperty(0x3d03f84, var);
-
-    void* sa = SP_GetSaveArea(0x31389b5);
-    FUN_006b4b60(cls, sa);
-
-    if (local)
-        local->Release();
-    return cls;
+    WriteTextureAsyncFallback(definition, SP_GetSaveArea(0x31389b5), 0, 0);
+    return definition;
 }
 
 // @ 0x00f94660

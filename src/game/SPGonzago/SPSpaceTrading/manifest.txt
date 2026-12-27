@@ -1,6 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?AddTradingItems@SP@@YGHPAUPropertyList@@_N@Z  01039520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPSpaceTrading.cpp  ?MapRareToSpiceKey@SP@@YGXPAUResourceKey@@@Z  01039690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?MapRareToSpiceKey@cSPSpaceTrading@SP@@QAEXPAUResourceKey@@@Z  01039690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_01039720@@YGPBDH@Z  01039720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?Cast@cHandlerIface@SP@@UAEPAXI@Z  010397b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?GetUserItem@cSPSpaceTrading@SP@@QAEPAUcSpaceInventoryItem@@I@Z  01039ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -68,3 +68,6 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?AddCitySpicePile@cSPSpaceTrading@SP@@QAEXPAVcPlanetRecord@2@ABUResourceKey@@HPAUcSpiceCity@2@@Z  0103ad50  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?RefreshNPCSpiceCosts@cSPSpaceTrading_s0103_c3a0@SP@@QAEXPAVcPlanetRef_s00b8_dae0@@@Z  0103cd00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103bf70@@YAHPAUcSpaceInventoryItem@@0@Z  0103bf70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?HandleMessage@cSPSpaceTradingHandler@SP@@QAE_NIPAX@Z  0103a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderSellingSpice@cSPSpaceTrading_s0103_e8e0@SP@@QAEHPAUcPlanetRef@@UResourceKey@@@Z  0103e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?ModifyTrade@cSPSpaceTrading_s0103_b3e0@SP@@QAEH_N0PAUcSpaceInventoryItem@@0@Z  0103b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

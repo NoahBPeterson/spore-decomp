@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ff4b90 343  cSPPlayerInventory::UseToolSet: complete; the tool-set build loop inlines CreateToolFromToolID plus the vector push and retail keeps several pointers live differently (412 vs 439 bytes). [equiv WEAK: 399 valid inputs, 17.0% coverage]

@@ -153,7 +153,7 @@ struct cSPSimulatorSpaceGame {  // defined in SPGonzago/SPClassGetters.cpp
     cSPPlayerInventory* GetPlayerInventory();  // 0x00a1ad60
 }; }
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
-    void Run();  // 0x00ae6970
+    __declspec(noalias) void Run();  // 0x00ae6970
 };
 struct cBuilding_s00b7_e0a0 {  // defined in SPGonzago/SmallFunctions.cpp
     float GetValue();  // 0x00b7e0a0
@@ -676,6 +676,10 @@ virtual void v3c();
     virtual void v40(u32, void*);
 };
 struct Mat3 { f32 m[9]; };
+struct cHallBounds { u8 pad00[0x14]; f32 mRadius; };   // +0x14
+struct cHallModelInfo { u8 pad00[0x70]; cHallBounds mBounds; };   // +0x70, what cHallSub::vac returns
+static inline cSPVector3 operator*(const cSPVector3& v, float f) { cSPVector3 r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
+static inline rw::math::fpu::Vector3Template<float, 0> operator+(const cSPVector3& a, const cSPVector3& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 struct TriggerCtx { u32 a, b, c; };   // 12-byte trigger payload
 struct XformMsg {
     void ctor();
@@ -718,9 +722,7 @@ struct cSPPlanetaryArtifact {
 };
 struct cArtifactParams {
     u32 k0;                               // +0x00
-    f32 x4;                               // +0x04
-    f32 y8;                               // +0x08
-    f32 z_c;                              // +0x0c
+    cSPVector3 mPosition;                 // +0x04
     u16 w10;                              // +0x10
     u8  b12;                              // +0x12
     u8  pad13[5];
@@ -1859,7 +1861,7 @@ public:
     void** mpCapacity;              // +0x08
 
     tCityVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
 };
 // ---- items of slice s00ffb180 end
 
@@ -2515,39 +2517,35 @@ extern "C" bool __fastcall FUN_00ff5c50(char* self, int edx_unused, int a4)
 cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactParams* pm)
 {
     cPlanetModel* mdl = FUN_00b3d350();
-    RefObj* noun = (RefObj*)FUN_00b3d300()->CreateNoun((void*)0x2dd8c42);
-    if (noun == 0)
-        return 0;
-    cSPPlanetaryArtifact* art = (cSPPlanetaryArtifact*)noun->v0c((void*)0x2dd8c33);
+    RefObj* noun = (RefObj*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2dd8c42);
+    cSPPlanetaryArtifact* art = noun != 0 ? (cSPPlanetaryArtifact*)noun->v0c((void*)0x2dd8c33) : 0;
     if (art != 0) {
-        ResourceKey key;
-        key.k0 = pm->k0;
-        key.k1 = 0;
-        key.k2 = 0;
-        art->Set(pm->b12, &key, pm->w10, (pm->flags28 >> 1) & 1);
+        {
+            ResourceKey key;
+            key.k0 = pm->k0;
+            key.k1 = 0;
+            key.k2 = 0;
+            art->Set(pm->b12, &key, pm->w10, (pm->flags28 >> 1) & 1);
+        }
         art->m640 = pm->v18;
-        Vec3 v = { gUnsetArtifactPosition.x, gUnsetArtifactPosition.y, gUnsetArtifactPosition.z };
-        if (pm->x4 == gUnsetArtifactPosition.x && pm->y8 == gUnsetArtifactPosition.y && pm->z_c == gUnsetArtifactPosition.z) {
-            for (u32 i = 0; i < 100; i++) {
-                Vec3* p = (Vec3*)mdl->FUN_00b81720(&key);
-                v = *p;
-                if (mdl->FUN_00b7e3e0(&v))
-                    continue;
-                if (!mdl->FUN_00b83870(&v))
+        cSPVector3 position((const cSPVector3&)gUnsetArtifactPosition);
+        if (pm->mPosition.x == position.x && pm->mPosition.y == position.y && pm->mPosition.z == position.z) {
+            for (int i = 0; i < 100; i++) {
+                cSPVector3 point;
+                position = *(const cSPVector3*)mdl->FUN_00b81720(&point);
+                if (!mdl->FUN_00b7e3e0((Vec3*)&position) && !mdl->FUN_00b83870((Vec3*)&position))
                     break;
             }
         } else {
-            v.x = pm->x4;
-            v.y = pm->y8;
-            v.z = pm->z_c;
+            position = pm->mPosition;
         }
-        pm->x4  = v.x;
-        pm->y8  = v.y;
-        pm->z_c = v.z;
+        pm->mPosition = position;
         cHallSub* sub = &art->mSub;
-        sub->v38(&v);
-        void* ori = ((cPlanetModel_s00b7_ea80*)mdl)->BuildSurfaceOrientation((Quat*)&key, (Vec3 const*)(sub->v2c()));
-        sub->v3c(ori);
+        sub->v38((Vec3*)&position);
+        {
+            rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+            sub->v3c(((cPlanetModel_s00b7_ea80*)mdl)->BuildSurfaceOrientation((Quat*)&orientation, (Vec3 const*)sub->v2c()));
+        }
         if (mdl->FUN_00b7e3e0((Vec3*)sub->v2c()))
             art->m224 = 6;
         art->m65e = (pm->flags28 >> 5) & 1;
@@ -2558,45 +2556,41 @@ cSPPlanetaryArtifact* cSPSimPlanetHighLOD_s00ff_5d20::SpawnArtifact(cArtifactPar
 // @ 0x00ff5ee0
 void cSPSimPlanetHighLOD_s00ff_5d20::StartCVG2SPG(u32 param2, u8 flag)
 {
-    cCity* city = ((cCity*)((cGameNounManager_s00b2_5c30*)FUN_00b3d300())->FUN_00b25c30());
-    if (city == 0)
-        return;
-    if (city != mpCity) {
-        ((RefObj*)city)->v00();
+    cCity* city = ((cCity*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
+    if (city != 0) {
         cCity* old = mpCity;
-        mpCity = city;
-        if (old)
-            ((RefObj*)old)->v04();
+        if (city != old) {
+            ((RefObj*)city)->v00();
+            mpCity = city;
+            if (old)
+                ((RefObj*)old)->v04();
+        }
+        cPlayerInventory* inv =
+            ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
+        cCityHall* hall = mpCity->GetCityHall();
+        if (inv != 0 && hall != 0) {
+            cHallSub* sub = &hall->mSub;
+            cHallBounds* bounds = &((cHallModelInfo*)sub->vac())->mBounds;
+            f32 f = sub->v34() * bounds->mRadius;
+            cSPVector3 tmp;
+            cSPVector3 offset = *(const cSPVector3*)Normalize3((Vec3*)&tmp, sub->v2c()) * f;
+            cSPVector3 position = *(const cSPVector3*)sub->v2c() + offset;
+            inv->FUN_00c3aa40((Vec3*)&position, sub->v30());
+            ((UFO*)inv)->func3daa0(sqrtf(position.x * position.x + position.y * position.y + position.z * position.z) + g_f1486110);
+        }
+        ((::W2*)&m1e4)->f(0x9c377c26, 0);
+        u32 name = EA::Hash::FNV1_String8("cinematics_spg", 0x811c9dc5, 1);
+        TriggerCtx ctx;
+        ctx.b = 0;
+        ctx.c = name;
+        ctx.a = param2;
+        u32 text = EA::Hash::FNV1_String8("UFOCreateText", 0x811c9dc5, 1);
+        ((cTriggerMgr*)SP::TribeRelationshipManager())->FUN_00adde90(text, &ctx, 0);
+        if (flag != 0)
+            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CVG2SPG", 1, 0, 0, 0, 0);
+        else
+            ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CVG2SPG_short", 1, 0, 0, 0, 0);
     }
-    cPlayerInventory* inv =
-        ((cPlayerInventory*)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory());
-    cCityHall* hall = mpCity->GetCityHall();
-    if (inv != 0 && hall != 0) {
-        cHallSub* sub = &hall->mSub;
-        void* r = sub->vac();
-        f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
-        Vec3 tmp;
-        Vec3* n = Normalize3(&tmp, sub->v2c());
-        Vec3* c = (Vec3*)sub->v2c();
-        Vec3 off;
-        off.x = c->x + n->x * f;
-        off.y = c->y + n->y * f;
-        off.z = c->z + n->z * f;
-        inv->FUN_00c3aa40(&off, sub->v30());
-        ((UFO*)inv)->func3daa0(sqrtf(off.x * off.x + off.y * off.y + off.z * off.z) + g_f1486110);
-    }
-    ((::W2*)&m1e4)->f(0x9c377c26, 0);
-    u32 h1 = EA::Hash::FNV1_String8("cinematics_spg", 0x811c9dc5, 1);
-    u32 h2 = EA::Hash::FNV1_String8("UFOCreateText", 0x811c9dc5, 1);
-    TriggerCtx ctx;
-    ctx.a = param2;
-    ctx.b = 0;
-    ctx.c = h1;
-    FUN_00b3d4d0()->FUN_00adde90(h2, &ctx, 0);
-    if (flag != 0)
-        FUN_00b3d4d0()->PostTrigger("CVG2SPG", 1, 0, 0, 0, 0);
-    else
-        FUN_00b3d4d0()->PostTrigger("CVG2SPG_short", 1, 0, 0, 0, 0);
 }
 
 // @ 0x00ff60d0
@@ -5410,12 +5404,31 @@ void cSPSimPlanetHighLOD_s00ff_b180::SolarSystemUpdateNPC_UFOs(uint32_t nElapsed
         operator delete[](pNew);
 }
 
+// a counted reference to a city, as the vector below keeps them
+struct tCityRef {
+    cSimGameData* mpObject;
+    tCityRef(cSimGameData* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    tCityRef(const tCityRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~tCityRef() { if (mpObject) mpObject->Release(); }
+};
+class tCityRefVector : public tCityVector {
+public:
+    uint32_t mAllocator[2];         // +0x0c
+
+    __forceinline void push_back(const tCityRef& city)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) tCityRef(city);
+        else
+            DoInsertValue(mpEnd, (void* const&)city);
+    }
+};
 // @ 0x00ffb830
 void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
 {
-    float fWater = ((SP::cPlanetModel*)PlanetModel_s00ff_b180())->GetWaterHeight();
+    float fWater = ((SP::cPlanetModel*)SP::PlanetModel())->GetWaterHeight();
     float fWater2 = fWater * fWater;
-    tCityVector cities;
+    tCityRefVector cities;
     GetActivePlanet_s00ff_b180();
     if (!PlanetModel_s00ff_b180()->mp24->v50())
     {
@@ -5425,87 +5438,50 @@ void cSPSimPlanetHighLOD_s00ff_b180::CheckForCityDestruction()
 
     int32_t nEmpire = -1;
     cGameNounManager_s00ff_b180* pManager = NounManager_s00ff_b180();
-    tGameDataList* pList = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
+    tPtrVector* pNouns = &pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                        (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
-                                                       g_cityNounTypeId);
-    tPtrVector* pNouns = &pList->mData;
+                                                       (void*)0x18c43e8)->mData;
     int32_t nCount = (int32_t)(pNouns->mpEnd - pNouns->mpBegin);
     for (int32_t i = 0; i < nCount; ++i)
     {
         cSimGameData* pCity = (cSimGameData*)pNouns->mpBegin[i];
         cCityHall_s00ff_b180* pHall = ((cCityHall_s00ff_b180*)((cCity_s00bd_9b40*)pCity)->GetCityHall());
-        tVector3 vPos;
-        PlanetModel_s00ff_b180()->DirectionToSurfacePosition(&vPos, pCity->mObj120.v2c());
-        bool bInside = vPos.x * vPos.x + vPos.y * vPos.y + vPos.z * vPos.z < fWater2;
-
-        bool bDamaged = pHall->mObj120.FUN_008e7f80() != 0;
-        if (bDamaged)
+        cSPVector3 vPos;
+        const cSPVector3& vSurface = *((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&vPos, (const cSPVector3*)pCity->mObj120.v2c());
+        bool bInside = vSurface.x * vSurface.x + vSurface.y * vSurface.y + vSurface.z * vSurface.z < fWater2;
+        bool bDamaged = ((SP::cCombatant*)&((cCityHall_s00ff_b180*)((cCity_s00bd_9b40*)pCity)->GetCityHall())->mObj120)->GetDamageState() != 0;
+        if (bDamaged || bInside)
         {
-            nEmpire = pHall->mn15c;
-        }
-        else
-        {
-            if (!bInside)
-                continue;
-            nEmpire = -1;
-        }
-
-        cSimGameData* pRef = pCity;
-        if (pCity != 0)
-            pCity->AddRef();
-        if (cities.mpEnd < cities.mpCapacity)
-        {
-            *cities.mpEnd = pCity;
-            ++cities.mpEnd;
-            if (pCity != 0)
-                pCity->AddRef();
-        }
-        else
-        {
-            cities.DoInsertValue(cities.mpEnd, pRef);
-        }
-        if (pRef != 0)
-            pRef->Release();
-
-        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-        {
-            if (bInside)
+            int32_t nOwner = bDamaged ? pHall->mn15c : -1;
+            nEmpire = nOwner;
+            cities.push_back(tCityRef(pCity));
+            if (SP::GetCurrentGameMode() == SP::kSpaceMode)
             {
-                if (pCity->v4c() != SP::GetPlayerEmpireID())
+                if (bInside && pCity->v4c() != SP::GetPlayerEmpireID())
+                    SP::RelationshipManager()->RecordEvent(pCity->v4c(), SP::GetPlayerEmpireID(), (SP::eRelationshipEvents)0x0526e5cf, 1.0f);
+                if (pCity->mf220 > g_kRealZero)
                 {
-                    RelationshipManager()->RecordEvent(0x0526e5cf, SP::GetPlayerEmpireID(),
-                                                       (SP::eRelationshipEvents)(uint32_t)pCity->v4c(), 1.0f);
-                }
-            }
-            if (pCity->mf220 > g_kRealZero)
-            {
-                tGameDataList* pList2 = pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
+                    tPtrVector* pNouns2 = &pManager->GetGameDataVector((void*)CreateGameDataVector, (void*)Fn_00d3d420,
                                                                     (void*)&FUN_00acdff0, (void*)FUN_00b1e500,
-                                                                    g_cityNounTypeId);
-                tPtrVector* pNouns2 = &pList2->mData;
-                int32_t nCount2 = (int32_t)(pNouns2->mpEnd - pNouns2->mpBegin);
-                for (int32_t k = 0; k < nCount2; ++k)
-                {
-                    cSimGameData* pOther = (cSimGameData*)pNouns2->mpBegin[k];
-                    if ((void*)pOther->v4c() == (void*)pCity->v4c())
-                        ((CStub*)pOther)->FUN_00bdbf10();
+                                                                    (void*)0x18c43e8)->mData;
+                    int32_t nCount2 = (int32_t)(pNouns2->mpEnd - pNouns2->mpBegin);
+                    for (int32_t k = 0; k < nCount2; ++k)
+                    {
+                        cSimGameData* pOther = (cSimGameData*)pNouns->mpBegin[k];
+                        if (pOther->v4c() == pCity->v4c())
+                            ((CStub*)pOther)->FUN_00bdbf10();
+                    }
                 }
             }
         }
     }
 
-    void** pSlot = cities.mpBegin;
-    while (pSlot != cities.mpEnd)
-    {
+    for (void** pSlot = cities.mpBegin; pSlot != cities.mpEnd; ++pSlot)
         FUN_00ffa900((cSimGameData*)*pSlot, nEmpire);
-        ++pSlot;
-    }
-    pSlot = cities.mpBegin;
-    while (pSlot < cities.mpEnd)
+    for (void** p = cities.mpBegin; p < cities.mpEnd; ++p)
     {
-        if (*pSlot != 0)
-            ((tRefObject*)*pSlot)->Release();
-        ++pSlot;
+        if (*p != 0)
+            ((tRefObject*)*p)->Release();
     }
     if (cities.mpBegin != 0 && ((int32_t*)cities.mpBegin)[-1] != 0)
         operator delete[](cities.mpBegin);

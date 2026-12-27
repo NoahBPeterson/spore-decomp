@@ -684,7 +684,6 @@ struct WString_s00c8_5a30 {
         assign(p, p + (e - p));
     }
 };
-class cStarManager_s00c8_5a30;
 struct cStar_s00c8_5a30;
 struct cStar_s00c8_5a30
 {
@@ -693,7 +692,7 @@ struct cStar_s00c8_5a30
     bool     HasComets() { return ((Obj48*)this)->CanHavePlanets(); }  // 0x00c8b800 (name guessed)
     WString_s00c8_5a30* GetName();                          // 0x00c8b540
     char     pad0[0x48];
-    cStarManager_s00c8_5a30* mpPlanetManager;               // +0x48
+    void* mpPlanetManager;               // +0x48
 };
 class CPlanet;
 struct cBodyVisual;
@@ -747,6 +746,14 @@ struct cCelestialBody_s00bd_5ea0 {
     float            mHitSphereSize;                             // +0xc8
     void UpdateOrbit() { ((SP::cCelestialBody_s00bd_5ea0*)this)->UpdateOrbit(); }
     void SetBrightness(float value) { ((SP::cCelestialBody_s00bd_5ea0*)this)->SetBrightness(value); }
+    void SetPosition(const Vector3& position) { mPosition = position; }
+    void SetRotationRate(float fRate) { mRotationRate = fRate; }
+    void SetName(const WString_s00c8_5a30& name)
+    {
+        if (&name != &mName)
+            mName.assign(name);
+    }
+    void SetHitSphereSize(float fSize) { mHitSphereSize = fSize; }
 };
 template <typename T> struct vector {
     T* mpBegin; T* mpEnd; T* mpCapacity;
@@ -833,20 +840,19 @@ virtual void v0ac();
 virtual void v0b0();
 virtual void v0b4();
 virtual void v0b8();
-    virtual void AddRef();                       // +0xbc
-    virtual void Release();                      // +0xc0
+    virtual int AddRef();                        // +0xbc
+    virtual int Release();                       // +0xc0
     char    pad00[0x2c - 0x04];
     int32_t m_flags;                             // +0x2c
-    float   GetValue(int index);                 // 0x00c70f90
+    void    m(void* index);                      // 0x00c70f90
+    float   GetValue(int index) { return (this->*(float (CPlanet::*)(int))&CPlanet::m)(index); }
     void    FUN_00c72770(float f);               // 0x00c72770
 };
-struct cStarPlanet { CPlanet* mpPlanet; };
-class cStarManager_s00c8_5a30
-{
-public:
-    CPlanet* GetOrActivatePlanet();              // 0x00bb59b0
+struct cPlanetRecordFlags {
+    char    pad00[0x2c];
+    int32_t mFlags;                              // +0x2c
 };
-cStarManager_s00c8_5a30* __cdecl SP_StarManager(cStarPlanet* pRecord, CPlanet** out);
+struct cStarPlanet { cPlanetRecordFlags* mpRecord; };
 struct cPlanetVector
 {
     cStarPlanet* mpBegin;
@@ -854,7 +860,6 @@ struct cPlanetVector
     cStarPlanet* mpCapacity;
 };
 extern "C" int __fastcall FUN_00bba790(char* self, int unused);                  // 0x00bba790
-inline cPlanetVector* cStarManager_planets(cStarManager_s00c8_5a30* pManager) { return (cPlanetVector*)FUN_00bba790((char*)pManager, 0); }
 float __cdecl GetStarRotationRate(int type);     // 0x00c842a0
 class PropertyObject
 {
@@ -2358,6 +2363,67 @@ void SP::cSolarSystem::InitTuning()
         pManager->GetPropertyList(0x1106d054, 0x2ae0c7e, (SP::cPropertyList **)&gDefaultStarProperty);
 }
 
+namespace SP { class cStarManager; cStarManager* StarManager(); }                // 0x00b3d2a0
+namespace n00bb59b0 {
+struct cPlanetRecord_s00bb59b0;
+struct cPlanet;
+class cStarManager {  // defined in SPGonzago/_at_00bb0000.cpp
+public:
+    void GetOrActivatePlanet(cPlanetRecord_s00bb59b0* pRecord, cPlanet** ppPlanet);   // 0x00bb59b0
+};
+}
+struct IP_00bab900;
+struct V_00bab900 { __declspec(noalias) void f(IP_00bab900* pPosition, const IP_00bab900& value); };   // 0x00bab900, vector insert
+// A counted reference as the star setup handles it: it may be empty.
+template <typename T> struct CheckedRef {
+    T* mpObject;
+    CheckedRef() : mpObject(0) {}
+    CheckedRef(T* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    CheckedRef(const CheckedRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~CheckedRef() { if (mpObject) mpObject->Release(); }
+    T** AsOutParam()
+    {
+        if (mpObject) {
+            T* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return &mpObject;
+    }
+    T* operator->() const { return mpObject; }
+    CheckedRef& operator=(T* p)
+    {
+        T* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) p->AddRef();
+            mpObject = p;
+            if (pOld) pOld->Release();
+        }
+        return *this;
+    }
+};
+static __forceinline void PushBody(vector<CheckedRef<cCelestialBody_s00bd_5ea0> >& bodies, const CheckedRef<cCelestialBody_s00bd_5ea0>& body)
+{
+    if (bodies.mpEnd < bodies.mpCapacity)
+        ::new (bodies.mpEnd++) CheckedRef<cCelestialBody_s00bd_5ea0>(body);
+    else
+        bodies.DoInsertValue(bodies.mpEnd, body);
+}
+static __forceinline void PushPlanet(vector<CheckedRef<CPlanet> >& planets, const CheckedRef<CPlanet>& planet)
+{
+    if (planets.mpEnd < planets.mpCapacity)
+        ::new (planets.mpEnd++) CheckedRef<CPlanet>(planet);
+    else
+        ((V_00bab900*)&planets)->f((IP_00bab900*)planets.mpEnd, (const IP_00bab900&)planet);
+}
+static __forceinline const cPlanetVector& GetPlanetRecords(cStar_s00c8_5a30* pStar)
+{
+    return *(const cPlanetVector*)((int (__thiscall*)(void*))&FUN_00bba790)(pStar->mpPlanetManager);
+}
+static __forceinline void ActivatePlanetRecord(cPlanetRecordFlags* pRecord, CPlanet*& pPlanet)
+{
+    ((n00bb59b0::cStarManager*)SP::StarManager())->GetOrActivatePlanet((n00bb59b0::cPlanetRecord_s00bb59b0*)pRecord, (n00bb59b0::cPlanet**)&pPlanet);
+}
 // @ 0x00c86760
 void cStar_s0100_77e0::InitStar(cStar_s00c8_5a30* pStar)
 {
@@ -2365,51 +2431,38 @@ void cStar_s0100_77e0::InitStar(cStar_s00c8_5a30* pStar)
     if (pStar->IsKnown()) {
         ((SP::SolarSystem*)this)->GetBinarySuffix();
     } else {
-        if (!mStarBody.mpObject) {
-            cCelestialBody_s00bd_5ea0* pRaw = (cCelestialBody_s00bd_5ea0*)new("Simulator/cCelestialBody", 0, 0, 0, 0) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
-            mStarBody = pRaw;
-            mCelestialBodies.push_back(AutoRefCount<cCelestialBody_s00bd_5ea0>(pRaw));
+        CheckedRef<cCelestialBody_s00bd_5ea0>& starBody = (CheckedRef<cCelestialBody_s00bd_5ea0>&)mStarBody;
+        if (!starBody.mpObject) {
+            starBody = (cCelestialBody_s00bd_5ea0*)new("Simulator/cCelestialBody", 0, 0, 0, 0) SP::cCelestialBody_s00bd_5ea0(SP::cCelestialBody_s00bd_5ea0::kStar);
+            PushBody((vector<CheckedRef<cCelestialBody_s00bd_5ea0> >&)mCelestialBodies, starBody);
         }
-        cCelestialBody_s00bd_5ea0* pBody = mStarBody.mpObject;
-        pBody->mOrbit.mNullOrbit = true;
-        pBody->mPosition = gSunPosition;
-        pBody->mRotationRate = GetStarRotationRate(pStar->GetType());
-        pBody->mName.assign(*pStar->GetName());
-        pBody->mHitSphereSize = GetStarRadius(pStar->GetType());
+        starBody->mOrbit.mNullOrbit = true;
+        starBody->SetPosition(gSunPosition);
+        starBody->SetRotationRate(GetStarRotationRate(mpStar->GetType()));
+        starBody->SetName(*mpStar->GetName());
+        starBody->SetHitSphereSize(GetStarRadius(mpStar->GetType()));
     }
 
     if (pStar->HasComets())
         InitComets();
 
-    int type = pStar->GetType();
-    if (gStarCache[type] < 0.0f)
-        gStarCache[type] = IsGasType(type) ? StarSpanRadius(type) : GetStarRadius(type);
-    float hiRadius = gStarCache[type] + GetStarTemperature(type) * 85.0f;
+    const float fGreenBoundary = FUN_00c84d40(1);
+    const float fBlueBoundary = FUN_00c84d40(2);
 
-    type = pStar->GetType();
-    if (gStarCache[type] < 0.0f)
-        gStarCache[type] = IsGasType(type) ? StarSpanRadius(type) : GetStarRadius(type);
-    float loRadius = gStarCache[type] + GetStarTemperature(type) * 15.0f;
+    const cPlanetVector& planets = GetPlanetRecords(pStar);
+    const int nPlanets = (int)(planets.mpEnd - planets.mpBegin);
+    for (int i = 0; i < nPlanets; ++i) {
+        cPlanetRecordFlags* const pRecord = planets.mpBegin[i].mpRecord;
+        CheckedRef<CPlanet> planet(0);
+        ActivatePlanetRecord(planets.mpBegin[i].mpRecord, planet.mpObject);
+        if (planet.mpObject)
+            PushPlanet((vector<CheckedRef<CPlanet> >&)mPlanets, CheckedRef<CPlanet>(planet.mpObject));
 
-    cPlanetVector* pPlanets = cStarManager_planets(pStar->mpPlanetManager);
-    const int numPlanets = (int)(pPlanets->mpEnd - pPlanets->mpBegin);
-    for (int i = 0; i < numPlanets; ++i) {
-        CPlanet* pPlanet = 0;
-        cStarManager_s00c8_5a30* pManager = SP_StarManager(&pPlanets->mpBegin[i], &pPlanet);
-        pManager->GetOrActivatePlanet();
-
-        if (pPlanet) {
-            mPlanets.push_back(AutoRefCount<CPlanet>(pPlanet));
-        }
-
-        float size = pPlanet ? pPlanet->GetValue(1) : 0.0f;
-        if (size > loRadius && !(pPlanet->m_flags & 1))
-            pPlanet->m_flags |= 0x1000;
-        if (size > hiRadius && !(pPlanet->m_flags & 1))
-            pPlanet->m_flags |= 0x2000;
-
-        if (pPlanet)
-            pPlanet->Release();
+        const float fDistance = planet.mpObject->GetValue(1);
+        if (fDistance < fGreenBoundary && !(pRecord->mFlags & 1))
+            pRecord->mFlags |= 0x1000;
+        if (fDistance > fBlueBoundary && !(pRecord->mFlags & 1))
+            pRecord->mFlags |= 0x2000;
     }
 }
 

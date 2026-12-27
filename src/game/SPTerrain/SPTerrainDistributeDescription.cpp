@@ -11,6 +11,7 @@
 #include "EA/Text/Font.h"
 #include <intrin.h>
 #include <math.h>
+#include <new>
 #include <string.h>
 struct DescInstaller {  // defined in Swarm/EffectsParser.cpp
     void InstallA(char const*, int, int);  // 0x00a6f9c0
@@ -151,7 +152,14 @@ struct RunInfoVector {
 
     RunInfoVector& operator=(const RunInfoVector& rhs);                           // 0x00f63570
     void DoInsertValues(RunInfo* pos, unsigned n, const RunInfo& v); // 0x0088fe00
-    void PushBack(RunInfo* pos, const RunInfo& v);              // 0x0092a100
+    __declspec(noalias) void DoInsertValue(RunInfo* pos, const RunInfo& v);         // 0x0092a100
+    void push_back(const RunInfo& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) RunInfo(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
     void resize(unsigned n);                                                    // 0x00f63ab0
 
     RunInfo* erase(RunInfo* first, RunInfo* last)
@@ -574,52 +582,43 @@ extern "C" void __cdecl SWARM_TerrainDistributeAddCommands(cTerrainRegistrar* gr
     groupReg->AddGroup(PTR_s_terrainDistribute, grp);
 }
 
+struct EnumEntry {
+    const char* mpName;
+    int mValue;
+};
+extern const EnumEntry kDistributeTypeNames[] = {      // 0x0148f1e8
+    { "SmallPlant1", 6 }, { "SmallPlant2", 7 }, { "SmallPlant3", 8 },
+    { "MediumPlant1", 3 }, { "MediumPlant2", 4 }, { "MediumPlant3", 5 },
+    { "LargePlant1", 0 }, { "LargePlant2", 1 }, { "LargePlant3", 2 },
+    { "All", 9 }, { 0, 0 }
+};
+extern const EnumEntry kDistributeResourceNames[] = {  // 0x0148f240
+    { "lod0", 0 }, { "lod1", 1 }, { "lod2", 2 }, { "lod3", 3 }, { "all", 5 }, { 0, 0 }
+};
+
 // @ 0x00f636f0
 void cTerrainSubCommand::ExecuteEffect(cArguments* args)
 {
-    const char* const* mainArgs = args->MainArguments(1);
-    cTerrainDistributeUserData* data = mpData;
+    const char* const* arguments = args->MainArguments(1);
+    SP::RunInfo info;
+    info.mEffectIndex = ((EA::Swarm::cEffectsParser*)mpData->mpEffectsParser)->MapFindA(arguments[0]);
 
-    int id = ((EA::Swarm::cEffectsParser*)data->mpEffectsParser)->MapFindA((char const*)(*(const int*)mainArgs));
-
-    float lo = 0.0f;
-    float hi = kMaxFloat;
-    unsigned char type = 0xff;
-    unsigned char resource = 0xff;
-    unsigned char overrideSet = 0;
-
-    const char* const* hr = args->OptionArguments("heightRange", 2);
-    if (hr != 0) {
-        lo = mpParser->ParseFloat(hr[0]);
-        hi = mpParser->ParseFloat(hr[1]);
+    const char* const* option = args->OptionArguments("heightRange", 2);
+    if (option != 0) {
+        info.mMinHeight = mpParser->ParseFloat(option[0]);
+        info.mMaxHeight = mpParser->ParseFloat(option[1]);
     }
-    const char* const* tp = args->OptionArguments("type", 1);
-    if (tp != 0)
-        type = (unsigned char)ParseEnum(tp[0], (void*)0x148f1e8);
-    const char* const* rp = args->OptionArguments("resource", 1);
-    if (rp != 0)
-        resource = (unsigned char)ParseEnum(rp[0], (void*)0x148f240);
-    const char* const* op = args->OptionArguments("overrideSet", 1);
-    if (op != 0)
-        overrideSet = (unsigned char)mpParser->ParseInt(op[0]);
+    option = args->OptionArguments("type", 1);
+    if (option != 0)
+        info.mDistributeType = ParseEnum(option[0], kDistributeTypeNames);
+    option = args->OptionArguments("resource", 1);
+    if (option != 0)
+        info.mResourceType = ParseEnum(option[0], kDistributeResourceNames);
+    option = args->OptionArguments("overrideSet", 1);
+    if (option != 0)
+        info.mOverrideSet = (unsigned char)mpParser->ParseInt(option[0]);
 
-    SP::RunInfo entry;
-    entry.mEffectIndex = id;
-    entry.mMinHeight = lo;
-    entry.mMaxHeight = hi;
-    entry.mDistributeType = (char)type;
-    entry.mResourceType = (char)resource;
-    entry.mOverrideSet = overrideSet;
-
-    SP::cLevelInfo* blk = &data->mDesc.mLevelInfo[data->mLevelIndex];
-    SP::RunInfo* e = blk->mEffectInfo.mpEnd;
-    if (e < blk->mEffectInfo.mpCapacity) {
-        blk->mEffectInfo.mpEnd = e + 1;
-        if (e != 0)
-            *e = entry;
-    } else {
-        blk->mEffectInfo.PushBack(e, entry);
-    }
+    mpData->mDesc.mLevelInfo[mpData->mLevelIndex].mEffectInfo.push_back(info);
 }
 
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0

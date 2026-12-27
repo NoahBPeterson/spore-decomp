@@ -15,6 +15,8 @@
 #include "EA/IO/StreamAdapter.h"
 #include "SP/cObstacle.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPVector3.h"
+#include <new>
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cGameNounManager;
 namespace EA { namespace ResourceMan { class Key; } }
@@ -56,7 +58,7 @@ static __forceinline void copy_impl(void* first, void* last, void* dst)
 }
 extern "C" void*  __cdecl  SpaceGameGet(int a) throw(...);                 // 0x01002bd0 (ret 4)
 extern "C" void   __cdecl  FUN_00b76d20(void* a, float f, int b, int c, int d) throw(...); // 0x00b76d20 (ret 0x14)
-void   __cdecl   FUN_00aea5d0(void* end, void* val);    // 0x00aea5d0 (ret 8)
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0, vector insert
 struct COps_s00c0_4590 { void* FUN_00c04590(); };  // 0x00c04590
 struct Mat3 {
 };
@@ -145,10 +147,12 @@ struct Plant {
     u32 mFlags_34;                                     // +0x34
     u8  pad_38[0xc];
     float mFloat_44;                                   // +0x44
+    u8  pad_48[0xc];
     u8  mFlag_54;                                      // +0x54
     u8  pad_55[0x27];
     void* mpKey_7c;                                    // +0x7c
     __forceinline void* GetDesc() { return GetTransform((int)this); }  // 0x00b73e70
+    bool IsBaby() const { u8 r = (mFlags_34 >> 2) & 1; return r; }
 };
 struct AvatarFields {
     u8    pad_00[0xb54];
@@ -367,65 +371,91 @@ u8 cSPSimulatorWalkAround::ClearOldestPlant()
     return 0;
 }
 
+// The parts of a game plant's obstacle that copy its state to the high-LOD plant.
+struct cPlantObstacle_s0101_66c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8();
+    virtual void* GetState();             // +0xac
+    virtual cPlantObstacle_s0101_66c0* GetOwner();      // +0xb0
+    virtual void SetState(void* pState, int);          // +0xb4
+};
+struct cHighLODPlant_s0101_66c0 : WalkRef_01016540 {
+    u8  pad04[0x30];
+    cPlantObstacle_s0101_66c0 mObstacle;                // +0x34
+};
+// The place of an obstacle: position, scale and rotation, with a count of its changes.
+struct cPlantTransform_s0101_66c0 {
+    u16        mFlags;                                  // +0x00
+    u16        mModCount;                               // +0x02
+    cSPVector3 mPosition;                               // +0x04
+    float      mScale;                                  // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;   // +0x14
+    cPlantTransform_s0101_66c0(const cPlantTransform_s0101_66c0& x)
+        : mFlags(x.mFlags), mModCount(x.mModCount), mPosition(x.mPosition), mScale(x.mScale) { mRotation.Assign(x.mRotation); }
+    void SetScale(float fScale) { mScale = fScale; ++mModCount; }
+};
+struct tWalkRef {
+    WalkRef_01016540* mpObject;
+    tWalkRef(WalkRef_01016540* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    tWalkRef(WalkRef_01016540& r) : mpObject(&r) { mpObject->AddRef(); }
+    tWalkRef(const tWalkRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~tWalkRef() { if (mpObject) mpObject->Release(); }
+};
+struct tWalkRefVector {
+    tWalkRef* mpBegin;
+    tWalkRef* mpEnd;
+    tWalkRef* mpCapacity;
+    __forceinline void push_back(const tWalkRef& ref)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) tWalkRef(ref);
+        else
+            ((void (__thiscall*)(tWalkRefVector*, tWalkRef*, const tWalkRef&))&FUN_00aea5d0)(this, mpEnd, ref);
+    }
+};
+namespace SP { struct cSpeciesProfile; }
+namespace EA { namespace Swarm { struct cTransform; } }
+namespace s00b2a8d0 {
+struct cGamePlant;
+struct cGamePlantManager {   // defined in SPGonzago/_at_00b20000.cpp
+    cGamePlant* CreatePlant(cSPVector3 position, int, const ::SP::cSpeciesProfile* pProfile, const EA::ResourceMan::Key& speciesKey,
+                            const EA::Swarm::cTransform* pTransform);   // 0x00b2b430
+};
+}
 // @ 0x010166c0
 void cSPSimulatorWalkAround::SetHighLODPlant(void* plant)
 {
-    Plant* pa = (Plant*)plant;
-    if (pa == 0)
+    Plant* const pPlant = (Plant*)plant;
+    if (pPlant == 0)
         return;
     if ((u32)((char*)mHighLODPlantsEnd - (char*)mHighLODPlantsBegin) / 4 == 8)
         ClearOldestPlant();
 
-    PlantDesc desc;
-    PlantDesc* d = (PlantDesc*)pa->GetDesc();
-    desc.a = d->a;
-    desc.b = d->b;
-    desc.x = d->x;
-    desc.y = d->y;
-    desc.z = d->z;
-    desc.w = d->w;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&desc.m)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&d->m)));
-
-    if ((pa->mFlags_34 >> 2 & 1) != 0) {
-        SpeciesProfile* sp =
-            ((SpeciesProfile*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(&pa->mpKey_7c));
-        desc.w = desc.w / sp->mField_90;
-        desc.b = (u16)(desc.b + 1);
+    cPlantTransform_s0101_66c0 transform(*(const cPlantTransform_s0101_66c0*)pPlant->GetDesc());
+    if (pPlant->IsBaby()) {
+        const SpeciesProfile* const pBaby = (SpeciesProfile*)((S*)SP::PlantSpeciesManager())->FUN_00b90410((void*)&pPlant->mpKey_7c);
+        transform.SetScale(transform.mScale / pBaby->mField_90);
     }
-    ((cObstacle*)pa)->SetFlag(1);
+    ((cObstacle*)pPlant)->SetFlag(1);
 
-    SpeciesProfile* profile =
-        ((SpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetPlantProfile((*(EA::ResourceMan::Key const*)(&pa->mpKey_7c))));
-    if (profile == 0)
+    const EA::ResourceMan::Key& speciesKey = (const EA::ResourceMan::Key&)pPlant->mpKey_7c;
+    const SP::cSpeciesProfile* const pProfile =
+        (const SP::cSpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetPlantProfile(speciesKey);
+    if (pProfile == 0)
         return;
 
-    Vector3 v = { desc.x, desc.y, desc.z };
-    SpeciesMgr* mgr = (SpeciesMgr*)SP::GamePlantManager();
-    NewPlant* np = (NewPlant*)mgr->FUN_00b2b430(v, 0, profile, &pa->mpKey_7c, &desc);
-    ((::NewPlant_s00c3_e270*)np)->FUN_00c3e270(pa->mFloat_44);
+    cHighLODPlant_s0101_66c0* const pNewPlant = (cHighLODPlant_s0101_66c0*)((s00b2a8d0::cGamePlantManager*)SP::GamePlantManager())
+        ->CreatePlant(transform.mPosition, 0, pProfile, speciesKey, (const EA::Swarm::cTransform*)&transform);
+    ((::NewPlant_s00c3_e270*)pNewPlant)->FUN_00c3e270(pPlant->mFloat_44);
+    cPlantObstacle_s0101_66c0* const pObstacle = &pNewPlant->mObstacle;
+    pObstacle->GetOwner()->SetState(pObstacle->GetState(), 1);
 
-    ObstacleData_s0101_6540* data = &np->mData_34;
-    void* r1 = (**(void*(__thiscall**)(ObstacleData_s0101_6540*))(*(void***)data + 0x2c))(data);
-    void* r2 = (**(void*(__thiscall**)(ObstacleData_s0101_6540*, int))(*(void***)data + 0x2b))(data, 1);
-    (**(void(__thiscall**)(void*, void*))(*(void***)r1 + 0x2d))(r1, r2);
-
-    if (mHighLODPlantsEnd < mHighLODPlantsCap) {
-        *mHighLODPlantsEnd = np;
-        mHighLODPlantsEnd = mHighLODPlantsEnd + 1;
-        (**(void(__thiscall**)(void*))(*(void***)np + 0))(np);
-    } else {
-        FUN_00aea5d0(mHighLODPlantsEnd, np);
-    }
-    (**(void(__thiscall**)(void*))(*(void***)np + 1))(np);
-
-    if (mHighLODObstaclesEnd < mHighLODObstaclesCap) {
-        *mHighLODObstaclesEnd = pa;
-        mHighLODObstaclesEnd = mHighLODObstaclesEnd + 1;
-        (**(void(__thiscall**)(void*))(*(void***)pa + 0))(pa);
-    } else {
-        FUN_00aea5d0(mHighLODObstaclesEnd, pa);
-    }
-    (**(void(__thiscall**)(void*))(*(void***)pa + 1))(pa);
+    ((tWalkRefVector*)&mHighLODPlantsBegin)->push_back(tWalkRef(*pNewPlant));
+    ((tWalkRefVector*)&mHighLODObstaclesBegin)->push_back(tWalkRef((WalkRef_01016540*)pPlant));
 }
 
 // @ 0x010168c0
