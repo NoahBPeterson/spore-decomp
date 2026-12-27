@@ -9930,7 +9930,8 @@ void __cdecl FUN_00cdc8b0(void)
     const float scaleB = PropertyFloat_00cdc8b0(0x22748972, 0.0f);
     const float radiusC = PropertyFloat_00cdc8b0(0x0af5e325, 10.0f);
     void* const planet = SP::PlanetModel();
-    ObjectVector_00cdc8b0& objects = ((C_00b21340*)SP::NounManager())->FUN_00b21340(
+    C_00b21340* const manager = (C_00b21340*)SP::NounManager();
+    ObjectVector_00cdc8b0& objects = manager->FUN_00b21340(
         &FUN_00cd7d10, &Fn_00d3d420, &FUN_00accbb0, &FUN_00b1e500, &g_classKey18c6d19)->mObjects;
     for (Object_00cdc8b0 **it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
         Object_00cdc8b0* const object = *it;
@@ -9938,8 +9939,7 @@ void __cdecl FUN_00cdc8b0(void)
         const float radius = object->v60();
         ((C_00b83c40*)planet)->FUN_00b83c40(position, radius * scaleA, 0x4000000, 0);
         ((C_00b81020*)planet)->FUN_00b81020(position, radius * scaleB, 0x4000000);
-        Part_00cdc8b0* part = object->m260;
-        if (part)
+        if (Part_00cdc8b0* part = object->m260)
             ((C_00b81020*)planet)->FUN_00b81020(position, part->m34.v74(), 0x4000000);
         ((C_00b83c40*)planet)->FUN_00b83c40(object->vac()->m34.v2c(), radiusC, 0x10000000, 0);
     }

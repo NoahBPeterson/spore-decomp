@@ -1627,7 +1627,8 @@ struct cSPScenarioModeSporepediaLargeAssetView : IWinProc {
     {
         IAuthManager* am = SP::Pollen::AuthManager();
         cAssetMetadata_s00ef_50a0* md = mpMetadata;
-        return am->GetUserID() == (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)md)->GetAuthorServerID() || (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)mpMetadata)->GetAuthorServerID() == 0xfffffffffffffffeULL ||
+        const unsigned __int64 userID = am->GetUserID();
+        return (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)md)->GetAuthorServerID() == userID || (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)mpMetadata)->GetAuthorServerID() == 0xfffffffffffffffeULL ||
                (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)mpMetadata)->GetAuthorServerID() == 0xffffffffffffffffULL;
     }
     void UpdateStats();                                            // 0x00ef4bd0
@@ -7471,6 +7472,16 @@ void cSpinner::Update(int arg)
         SetSpinRotation_s00ef4f80(mpB);
 }
 
+static __forceinline IWindow* FindWindowIn(cSPUILayout* layout, unsigned id) { return (IWindow*)layout->FindWindowByID(id, true); }
+struct WindowPoint_00ef50a0 {
+    float x, y;
+    WindowPoint_00ef50a0(float x_, float y_) : x(x_), y(y_) {}
+    WindowPoint_00ef50a0(const WindowPoint_00ef50a0& o) : x(o.x), y(o.y) {}
+};
+typedef void (__cdecl* CenterWindowFn_00ef50a0)(IWindow*, WindowPoint_00ef50a0);
+static __forceinline WindowPoint_00ef50a0 CenterOf(const Rect& r) { return WindowPoint_00ef50a0((r.x2 + r.x1) * 0.5f, (r.y2 + r.y1) * 0.5f); }
+static __forceinline float WidthOf(const Rect& r) { return r.x2 - r.x1; }
+static __forceinline float HeightOf(const Rect& r) { return r.y2 - r.y1; }
 // @ 0x00ef50a0
 namespace Simulator {
 void cSPScenarioModeSporepediaLargeAssetView::Load()
@@ -7493,13 +7504,13 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
         float w = a.x2 - a.x1;
         float h = a.y2 - a.y1;
         if (w > h) {
-            float rw = r.x2 - r.x1;
+            float rw = WidthOf(r);
             float nw = rw - (w - h);
             float d = (rw - nw) * 0.5f;
             r.x1 += d;
             r.x2 -= d;
         } else if (h > w) {
-            float rh = r.y2 - r.y1;
+            float rh = HeightOf(r);
             float nh = rh - (h - w);
             float d = (rh - nh) * 0.5f;
             r.y1 += d;
@@ -7513,8 +7524,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
         bool queued = false;
         if (mpMetadata) {
             QueueVector& entries = Pollinator_0067cb30()->mEntries;
-            unsigned n = entries.size();
-            for (unsigned i = 0; i < n; ++i) {
+            for (unsigned i = 0, n = entries.size(); i < n; ++i) {
                 QueueEntry& e = entries[i];
                 if (e.mState == 2 && e.mAssetKey == (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)mpMetadata)->GetAuthorServerID()) {
                     queued = true;
@@ -7541,8 +7551,8 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
 
     mWin58 = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x07b26750, true));
     for (int i = 0; i < 4; ++i) {
-        mWinsA[i] = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x07cc9c40 + i, true));
-        mWinsB[i] = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x07ccb020 + i, true));
+        mWinsA[i] = FindWindowIn((cSPUILayout*)mpLayout, 0x07cc9c40 + i);
+        mWinsB[i] = FindWindowIn((cSPUILayout*)mpLayout, 0x07ccb020 + i);
     }
     FUN_00ef4bd0((cAssetPanel*)this);
     FUN_00ef4e40((cAssetPanel*)this);
@@ -7562,7 +7572,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
     if (nameWin) {
         nameWin->SetCaption(mpAssetData->GetName());
         mNameZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) UI::TextZoomName();
-        mNameZoom->SetTargetWindow((IText*)nameWin->Cast(kITextType), 0, 0, 0, ZoomOffset());
+        mNameZoom.mpObject->SetTargetWindow((IText*)nameWin->Cast(kITextType), 0, 0, 0, ZoomOffset());
     }
 
     mWinAuthor = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0x53d6fe2a, true));
@@ -7572,7 +7582,7 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
         if (mWinAuthor->GetParent()) {
             Rect pr = mWinAuthor->GetParent()->GetRealArea();
             Rect a = mWinAuthor->GetRealArea();
-            mWinAuthor->SetLocation((pr.x2 + pr.x1) * 0.5f - (a.x2 - a.x1) * 0.5f, a.y1);
+            mWinAuthor->SetLocation((pr.x1 + pr.x2) * 0.5f - (a.x2 - a.x1) * 0.5f, a.y1);
         }
         if (mWinEdit) {
             Rect ar = mWinAuthor->GetRealArea();
@@ -7580,9 +7590,9 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
             mWinEdit->SetLocation(ar.x2, er.y1);
             Rect r = mWinEdit->GetRealArea();
             if (mWin50)
-                CenterWindowAtPoint((UIWindowInterface*)(IWindow*)mWin50, (r.x2 + r.x1) * 0.5f, (r.y2 + r.y1) * 0.5f);
+                ((CenterWindowFn_00ef50a0)&CenterWindowAtPoint)(mWin50, CenterOf(r));
             if (mWin54)
-                CenterWindowAtPoint((UIWindowInterface*)(IWindow*)mWin54, (r.x2 + r.x1) * 0.5f, (r.y2 + r.y1) * 0.5f);
+                ((CenterWindowFn_00ef50a0)&CenterWindowAtPoint)(mWin54, CenterOf(r));
         }
         cSPAssetDataOTDB* otdb;
         if (mpAssetData != 0 &&
@@ -7632,7 +7642,8 @@ void cSPScenarioModeSporepediaLargeAssetView::Load()
 
     if (mWinTags) {
         mTagsZoom = new("UI/cSPUITextZoom", 0, 0, 0, 0) UI::TextZoomName();
-        mTagsZoom->SetTargetWindow(mWinTags ? (IText*)mWinTags->Cast(kITextType) : 0, 0, 0, 0, ZoomOffset());
+        ZoomOffset offset;
+        mTagsZoom.mpObject->SetTargetWindow(mWinTags ? (IText*)mWinTags->Cast(kITextType) : 0, 0, 0, 0, offset);
     }
 
     mIsLoaded = true;

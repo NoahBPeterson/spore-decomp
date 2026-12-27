@@ -12772,8 +12772,8 @@ bool FindStuffTick(Creature_s00d8_3230* self, int arg2, int arg3, unsigned int f
                    int* pState, int arg7, float deltaTime)
 {
     FindStuffState* pFind = self->mpAgentManager->mpFindStuff;
+    TickState_s00d83370* pTick = (TickState_s00d83370*)pState;
     if (pFind != 0 && !pFind->IsFinished()) {
-        TickState_s00d83370* pTick = (TickState_s00d83370*)pState;
         unsigned int skipDistanceCheck = flags & 0x10000;
         if (skipDistanceCheck)
             self->SetStealthed(1, 1);
