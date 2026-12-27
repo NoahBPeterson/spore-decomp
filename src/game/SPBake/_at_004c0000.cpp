@@ -2161,22 +2161,22 @@ namespace SP {
 namespace SP {
 Block_s004ccb70* cSPEditorSkinManager_s004c_4650::GetBlockOnSkin(uint32_t which, cSPVector3 pos)
 {
-    if (which == 0) {
+    switch (which) {
+    case 0:
         return mTorsoSkin->GetBlockOnSkin(pos);
-    }
-    if (which == 1) {
+        break;
+    case 1:
         return mCompleteSkin->GetBlockOnSkin(pos);
-    }
-    if (which == 2) {
+        break;
+    case 2: {
         Block_s004ccb70* result = 0;
-        BlockVec* vec = &mBlockTransforms;
-        int n = vec->Size();
-        for (int i = 0; result == 0 && i < n; ++i) {
-            if (vec->mpBegin[i].block != 0) {
-                result = vec->mpBegin[i].part->GetBlockOnSkin(pos);
+        for (int i = 0, n = mBlockTransforms.Size(); result == 0 && i < n; ++i) {
+            if (mBlockTransforms.mpBegin[i].block != 0) {
+                result = mBlockTransforms[i].part->GetBlockOnSkin(pos);
             }
         }
         return result;
+    }
     }
     return 0;
 }

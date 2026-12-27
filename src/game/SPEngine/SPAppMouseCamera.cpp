@@ -544,23 +544,25 @@ static inline void SetTo(cSPVector3& v, float x, float y, float z)
 
 inline void cTransform::PreTranslateBy(const cSPVector3& v)
 {
-    cSPVector3 scaled;
-    scaled.x = v.x * mScale;
-    scaled.y = v.y * mScale;
-    float z = mScale * v.z;
-    scaled.z = z;
+    const cSPVector3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
     const Vec3* row = (const Vec3*)mRotation.m;
-    cSPVector3 offset;
-    offset.x = row[2].x * scaled.z + row[1].x * scaled.y + row[0].x * scaled.x;
-    offset.y = row[2].y * scaled.z + row[1].y * scaled.y + row[0].y * scaled.x;
-    offset.z = row[2].z * scaled.z + row[1].z * scaled.y + row[0].z * scaled.x;
+    const cSPVector3 offset(row[0].x * scaled.x + row[1].x * scaled.y + row[2].x * scaled.z,
+        row[0].y * scaled.x + row[1].y * scaled.y + row[2].y * scaled.z,
+        row[0].z * scaled.x + row[1].z * scaled.y + row[2].z * scaled.z);
     AddTo(mTranslation, offset);
     mFlags |= 4;
     mModificationCount += 1;
 }
 inline void cTransform::PostTranslateBy(const cSPVector3& v)
 {
-    SetTo(mTranslation, mTranslation.x + v.x, mTranslation.y + v.y, mTranslation.z + v.z);
+    const Vec3& delta = v;
+    Vec3& position = mTranslation;
+    float x = position.x + delta.x;
+    float y = position.y + delta.y;
+    float z = position.z + delta.z;
+    position.x = x;
+    position.y = y;
+    position.z = z;
     mFlags |= 4;
     mModificationCount += 1;
 }
@@ -646,7 +648,7 @@ void SP::cMouseCameraController_s007d_a2d0::BuildTransform(cTransform* out)
     ((cSPTransform*)out)->PreRotateY(-mCameraTheta.mCurrent);
     out->PreRotateX(mCameraPhi.mCurrent);
     ((MatX*)out)->Rotate(mCameraRoll.mCurrent);
-    const cSPVector3& offset = cSPVector3(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
+    const cSPVector3 offset(mCamOffset.mCurrent.x, -mCamOffset.mCurrent.z, -mCamOffset.mCurrent.y);
     out->PreTranslateBy(offset);
     out->PostTranslateBy(mSubjectPosition.mCurrent);
 }
