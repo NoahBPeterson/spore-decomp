@@ -1194,21 +1194,35 @@ uint32_t FUN_0113ba30(uint8_t* p)
     return (uint32_t)B(p, 8) * 4 + 0x170;
 }
 
+// A queued block and the two-pointer list it is appended to.
+struct QueuedBlock_0113baf0
+{
+    uint32_t mOther[3];                  // +0x00
+    QueuedBlock_0113baf0* mpNext;        // +0x0c
+};
+struct BlockQueue_0113baf0
+{
+    QueuedBlock_0113baf0* mpFirst;       // +0x00
+    QueuedBlock_0113baf0* mpLast;        // +0x04
+
+    void Append(QueuedBlock_0113baf0* block)
+    {
+        if (!mpFirst)
+            mpFirst = block;
+        else
+            mpLast->mpNext = block;
+        mpLast = block;
+        block->mpNext = 0;
+    }
+};
+
 // @ 0x0113baf0
+// Command handler: appends the block in the record's third word to the owner's queue; returns the record's size.
 uint32_t FUN_0113baf0(uint32_t* rec)
 {
-    uint8_t* self = (uint8_t*)rec[1];
-    uint32_t v = rec[2];
-    uint32_t* head = (uint32_t*)(self + 0x140);
-    if (*head == 0) {
-        head[0] = v;
-        head[1] = v;
-        W((uint8_t*)v, 0xc) = 0;
-        return 0xc;
-    }
-    W((uint8_t*)head[1], 0xc) = v;
-    head[1] = v;
-    W((uint8_t*)v, 0xc) = 0;
+    QueuedBlock_0113baf0* block = (QueuedBlock_0113baf0*)rec[2];
+    BlockQueue_0113baf0* queue = (BlockQueue_0113baf0*)(rec[1] + 0x140);
+    queue->Append(block);
     return 0xc;
 }
 

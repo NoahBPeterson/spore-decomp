@@ -321,3 +321,9 @@ bool SerCollection_s0099_9110::Reload()
   }
   return false;
 }
+
+// @ 0x00998fa0
+void EA::UTFWinTools::SerCollection::ResourceChanged()
+{
+    Reload();
+}

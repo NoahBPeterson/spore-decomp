@@ -48,3 +48,4 @@
 ../src/game/SPEngine/_at_00760000.cpp  ?Update@SnapshotWrap@@QAEXH@Z  0076cd30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?BeginThumbRenderPass@@YAXXZ  00761dc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00760000.cpp  ?Init@cRTTCapture@SP@@UAE_NXZ  0076acd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00760000.cpp  __unwindfunclet$?WriteResourceGameModel@cGraphicsResourceFactory_s0076_89a0@SP@@QAE_NPAUModel@@PAUStream@@@Z$0  01213200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

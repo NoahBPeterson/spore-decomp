@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/Havok/ArrayOwnerDestructors.cpp  ?destroy@hkStorageSampledHeightFieldShapeStorage@@QAEXXZ  010c5d60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/ArrayOwnerDestructors.cpp  ?destroy@hkMultiRayConvexAgentStorage@@QAEXXZ  010cfcb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/ArrayOwnerDestructors.cpp  ?destroy@hkListAgentStorage@@QAEXXZ  010def60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/ArrayOwnerDestructors.cpp  ?destroy@hkMultiSphereAgentStorage@@QAEXXZ  010e6790  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

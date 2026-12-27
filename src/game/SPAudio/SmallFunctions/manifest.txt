@@ -31,3 +31,5 @@
 ../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a67cb0  00a67cb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  _FUN_00a67ce0  00a67ce0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPAudio/SmallFunctions.cpp  ?IsRunning@cMixModeDispatch_s00ea_8ec0@@QAE_NXZ  00ea8ec0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?forward@EapdSystem0c@forwarding@@QAEHH@Z  00a67b40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPAudio/SmallFunctions.cpp  ?forward@EapdSystem14@forwarding@@QAEHH@Z  00a67b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

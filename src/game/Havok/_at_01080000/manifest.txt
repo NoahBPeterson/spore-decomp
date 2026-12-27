@@ -185,3 +185,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?addPhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  010861c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?removePhantomBatch@hkWorld_s00ae_f610@@QAEXPBQAVhkPhantom_s0108_69e0@@H@Z  01086500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?getPenetrations@hkWorld_s00ae_f610@@QAEXPBVhkCollidable@@ABUhkCollisionInput@@AAVhkCdBodyPairCollector@@@Z  010867a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?transpose@hkInertiaMatrix@@QAEXXZ  01081520  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

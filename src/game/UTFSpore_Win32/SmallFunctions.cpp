@@ -666,3 +666,34 @@ unsigned int g_01667a88;   // 0x01667a88
 unsigned int g_01667b84;   // 0x01667b84
 unsigned int g_01668898;   // 0x01668898
 unsigned int g_0166aa78;   // 0x0166aa78
+
+// Forwarding functions: each passes its call on to another virtual function of the same object (or of a member).
+// VirtualSlots<N> stands for the first N entries of a vtable whose other functions are not needed here.
+namespace forwarding {
+template <int N> struct VirtualSlots : VirtualSlots<N - 1> { virtual void slot(char (*)[N]); };
+template <> struct VirtualSlots<0> {};
+
+struct LayoutContainer28 : VirtualSlots<10>
+{
+    virtual void target(int a);        // slot 10 is PlaceControls
+    void forward(int a);
+};
+// @ 0x008ead20
+void LayoutContainer28::forward(int a) { return target(a); }
+
+struct LayoutContainer20 : VirtualSlots<8>
+{
+    virtual void target(int a);
+    void forward(int a);
+};
+// @ 0x008ead30
+void LayoutContainer20::forward(int a) { return target(a); }
+
+struct LayoutContainer30 : VirtualSlots<12>
+{
+    virtual void target(int a);
+    void forward(int a);
+};
+// @ 0x008eada0
+void LayoutContainer30::forward(int a) { return target(a); }
+}  // namespace forwarding

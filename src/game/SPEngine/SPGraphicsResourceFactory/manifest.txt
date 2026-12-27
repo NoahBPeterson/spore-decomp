@@ -100,3 +100,5 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??1DualRefPair@@QAE@XZ  007643d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?PNGWriteCallback@@YG_NPAUPngArg@@@Z  007664e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?BuildJob@JobOwner@@QAE_NPAVResource@ResourceMan@EA@@PAVRecord@34@_N@Z$0  01213000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include /GS-
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?WriteResource@FactoryWriteHelper@@QAE_NPAX000@Z$0  0120f930  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?Start@AsyncReqArena@@QAE_NPAUJobRef@@@Z$0  01212e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

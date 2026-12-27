@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/StaticGonzagoTimer.cpp  ??__Fg_169d288@@YAXXZ  013c4bf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

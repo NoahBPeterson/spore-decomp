@@ -55,3 +55,6 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?StallUntilLoaded@cLoadQueue@@QAEXABQAUcTextureInstanceInternal@SP@@@Z  007ac8d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ??0TextureManagerImpl@@QAE@XZ  007ac1e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?erase@AsyncDeque@@QAE?AUDequeIterator_007a98b0@@U2@@Z  007ac480  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  __unwindfunclet$?AddTextureLoadDependencyImpl@@YI_NPAVTextureManagerImpl@@HPAUJobSlotGroup@@PAX@Z$0  01214290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  __unwindfunclet$?Setup@cTextureAsyncInfo@SP@@QAE_NABUcTextureAsyncQueueEntry@2@@Z$0  012143d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  __unwindfunclet$?Update@TextureManagerImpl@@QAEXXZ$0  012143f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

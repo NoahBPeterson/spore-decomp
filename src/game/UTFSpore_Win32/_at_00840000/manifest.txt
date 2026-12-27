@@ -17,3 +17,5 @@
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ??0WString@@QAE@_W@Z  0084aa60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ?SetCompositionData@IMEServerWin32@@QAE_NPB_WH@Z  0084ab80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00840000.cpp  ?OnMessage@ImeListener@@QAE_NIPAUImeEventMsg@@@Z  0084bbf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00840000.cpp  __unwindfunclet$?FUN_008476b0@@YADPAX0@Z$0  01217cf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00840000.cpp  __unwindfunclet$?FUN_00847810@@YIXPAX0PAVcArguments_s0084_7200@ArgScript@EA@@@Z$0  01217d30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

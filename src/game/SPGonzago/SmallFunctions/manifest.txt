@@ -505,3 +505,14 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  ?GetPanel@MinimapHost_s0106_7e60@@QAEPAXXZ  01067e60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_01075500@cSubObj_s0107_5500@@QAE_NXZ  01075500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_0107bcb0  0107bcb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@GameData4c@forwarding@@QAEXXZ  00b20050  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@City88@forwarding@@QAEXXZ  00c00490  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@SpatialObjectCc@forwarding@@QAEMXZ  00c420e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@CommunityEditorA4@forwarding@@QAEHXZ  00c8e6f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@PosseItem40@forwarding@@QAEHH@Z  00e21740  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@CinematicsCamera58@forwarding@@QAEXXZ  00eb2f40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener08@forwarding@@QAEHH@Z  00f258c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener0c@forwarding@@QAEHH@Z  00f258d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener18@forwarding@@QAEHH@Z  00f258e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@Listener20@forwarding@@QAEHH@Z  00f258f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  ?forward@SpaceTool4c@forwarding@@QAEHH@Z  01052f80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

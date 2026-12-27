@@ -51,3 +51,6 @@
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?WriteVariant@cObjectDatabaseOStream@SP@@UAE_NABUVariant@EA@@@Z  0069d9d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?onSetSPSerializable@SerCOMSerializer@@QAE_NPAUISerObject@@II@Z  006a0110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPObjectDatabase.cpp  ?ReadVariant@cObjectDatabaseIStream@SP@@UAE_NAAUVariant@EA@@@Z  0069d540  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?bind@S_e260@@QAE_NPAUHeld@@HD@Z$0  0120d450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?onGetSPSerializable@SerCOMSerializer@@QAE_NPAPAUISerObject@@II@Z$0  0120d490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPObjectDatabase.cpp  __unwindfunclet$?create@S_e170@@QAEDPAXPAPAXH@Z$0  01217350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
