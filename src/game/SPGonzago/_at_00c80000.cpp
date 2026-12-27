@@ -100,6 +100,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
     int CountEmptyBuildings();  // 0x00bd9bb0
 };
 #include "EA/Random/RandomLinearCongruential.h"
+#include "sse_helpers.h"
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760
 struct cPlanetModel_s00b8_d190 {  // defined in SPGonzago/_at_00b80000.cpp
     void SetGenerated(bool);  // 0x00b8d920
@@ -999,56 +1000,82 @@ void Effects::F30(int id, int* v)
     } while (p != end);
 }
 
+struct MemberRef_s00c8c0f0 {
+  cMember* mpObject;
+  ~MemberRef_s00c8c0f0() { if (mpObject) mpObject->Release(); }
+};
+struct MemberIterator_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpIterator;
+  explicit MemberIterator_s00c8c0f0(MemberRef_s00c8c0f0* p) : mpIterator(p) {}
+};
+struct CopyTag_s00c8c0f0 { CopyTag_s00c8c0f0() {} };
+struct PoolAllocator_s00c8c0f0 { const char* mpName; u32 mFlags; };
+extern "C" __declspec(noalias) MemberIterator_s00c8c0f0 __cdecl UninitCopyRefs_00829110(MemberIterator_s00c8c0f0 first, MemberIterator_s00c8c0f0 last,
+                                                            MemberIterator_s00c8c0f0 dest, CopyTag_s00c8c0f0 tag);
+struct MemberListBase_s00c8c0f0 {
+  MemberRef_s00c8c0f0* mpBegin;
+  MemberRef_s00c8c0f0* mpEnd;
+  MemberRef_s00c8c0f0* mpCapacity;
+  PoolAllocator_s00c8c0f0 mAllocator;
+  __declspec(noalias) MemberListBase_s00c8c0f0(u32 n, const PoolAllocator_s00c8c0f0& allocator);   // 0x00b93c60
+  ~MemberListBase_s00c8c0f0() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+  int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct MemberList_s00c8c0f0 : MemberListBase_s00c8c0f0 {
+  MemberList_s00c8c0f0(const MemberListBase_s00c8c0f0& other) : MemberListBase_s00c8c0f0(other.size(), other.mAllocator)
+  {
+    const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd), MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+    mpEnd = last.mpIterator;
+  }
+  ~MemberList_s00c8c0f0()
+  {
+    MemberRef_s00c8c0f0* const last = mpEnd;
+    for (MemberRef_s00c8c0f0* first = mpBegin; first < last; ++first)
+      first->~MemberRef_s00c8c0f0();
+  }
+};
+// count / total, rounded to nearest
+static __forceinline s32 RoundedRatio_s00c8c0f0(s32 count, s32 total) { return SseRoundToInt((float)count / (float)total); }
 // @ 0x00c8c0f0
 __declspec(noinline) void FUN_00c8c0f0(cTribe* tribe, float frac, s32 minKeep)
 {
-  s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - 1;
+  const s32 total = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1 + ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets();
   if (total <= 0)
     return;
 
-  float totalf = (float)total;
-  s32 cut = (s32)(totalf * frac);
-  s32 keep = total - cut;
+    s32 keep = total - (s32)((float)total * frac);
   if (total - keep < minKeep)
     keep = total - minKeep;
+  const s32 removeCount = total - keep;
 
-  float keepY = (float)(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * keep) / totalf;
-  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - (s32)keepY;
-  float keepX = (float)((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * keep) / totalf;
-  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - (s32)keepX - 1;
+  const s32 keepY = RoundedRatio_s00c8c0f0(((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() * removeCount, total);
+  s32 roomY = ((cCity_s00bd_91e0*)tribe)->CountEmptyTurrets() - keepY;
+  const s32 keepX = RoundedRatio_s00c8c0f0((((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - 1) * removeCount, total);
+  s32 roomX = ((cCity_s00bd_91e0*)tribe)->CountEmptyBuildings() - keepX - 1;
 
-  void* hall = 0;
   CityHall* cityHall = (CityHall*)((cCity_s00bd_9b40*)tribe)->GetCityHall();
+  void* hall;
   if (cityHall)
     hall = ((void* (__thiscall*)(CityHall*, u32))
         cityHall->mpVtbl_00[3])(cityHall, 0xe9cb8ba);
+  else
+    hall = 0;
 
-  for (s32 i = 0; i < roomY; ++i)
+  while (roomY > 0) {
     tribe->FUN_00be2070(0, 0);
+    --roomY;
+  }
 
-  MemberPool* members = ((MemberPool*)((City_s00c8_e810*)tribe)->GetMembers());
-  MemberVec pool;
-  ((::V_00b93c60*)&pool)->init(members->mpEnd_04 - members->mpBegin_00, (int)(members->mpAlloc_0c));
-
-  MemberVec kept;
-  FUN_00829110(&kept, members->mpBegin_00, members->mpEnd_04,
-               pool.mpBegin_00, hall);
-
-  s32 index = kept.mpEnd_04 - kept.mpBegin_00;
-  while (--index >= 0 && roomX > 0) {
-    cMember* member = kept.mpBegin_00[index];
+  MemberList_s00c8c0f0 members(*(const MemberListBase_s00c8c0f0*)((City_s00c8_e810*)tribe)->GetMembers());
+  for (s32 index = members.size() - 1; index >= 0; --index) {
+    if (roomX <= 0)
+      break;
+    cMember* const member = members.mpBegin[index].mpObject;
     if (member != hall && member->mCombat_120.GetDamageState() == 0) {
       ((cAgentAction*)tribe)->DestroyAgent((cNoun*)member);
       --roomX;
     }
   }
-
-  for (cMember** p = kept.mpBegin_00; p < kept.mpEnd_04; ++p) {
-    if (*p)
-      (*p)->Release();
-  }
-  if (kept.mpBegin_00 && kept.mpBegin_00[-1])
-    operator delete[](kept.mpBegin_00);
 }
 
 // @ 0x00c8c2a0
