@@ -81,6 +81,7 @@ using SP::cPropertyList;
 #include "SP/cSPUIEventLog.h"
 #include "cSPVector3.h"
 #include "cSPQuaternion.h"
+#include "SPGonzago/CreatureBaseCallees.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
 struct DirtyStateKey;
@@ -7434,8 +7435,6 @@ public:
     void OnBabyBorn(Vector3_s00cd8070);
 };
 
-class cSPCreatureBase_s00c1_2310 { public: uint32_t InterruptAnimation(uint32_t animID, int slotArg, char pausePlayback); };
-class cSPCreatureBase_s00c1_d640 { public: unsigned int FUN_00c1d640(const char* name, int mode, unsigned int id); };
 struct CAN { void fb80(int position, int orientation); };
 struct CB;
 extern "C" char* __fastcall FUN_00c0bc00(CB* self) throw(...);
