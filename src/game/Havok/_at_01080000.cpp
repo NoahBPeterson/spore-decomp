@@ -8085,10 +8085,41 @@ static inline hkX87Real_c140 hkX87Sqrt_c140(hkX87Real_c140 v) { return sqrt(v); 
 class hkConstraintData_c140 : public hkReferencedObject_c140 { public: unsigned int m_userData; };
 struct hkJacobianBlock_c140 { char m_data[0x14]; };
 class hkContactPoint_c140 { public: hkVector4_c140 m_position; hkVector4_c140 m_separatingNormal; };
+// A scale passed by value as a one-float class: its copy is an integer move, so the products read it from memory.
+struct hkVelocityScale_c140
+{
+    float m_real;
+    __forceinline hkVelocityScale_c140() {}
+    __forceinline operator const float&() const { return m_real; }
+};
+
+static __forceinline float dotProduct3(const hkVector4_c140& a, const hkVector4_c140& b)
+{
+    const float dotX = a.x * b.x, dotY = a.y * b.y, dotZ = a.z * b.z;
+    return dotX + (dotY + dotZ);
+}
+
+static __forceinline void add4(hkVector4_c140& self, const hkVector4_c140& a)
+{
+    self.x += a.x; self.y += a.y; self.z += a.z; self.w += a.w;
+}
+
+static __forceinline void sub4(hkVector4_c140& self, const hkVector4_c140& a)
+{
+    self.x -= a.x; self.y -= a.y; self.z -= a.z; self.w -= a.w;
+}
+
+struct __declspec(align(16)) hkSurfaceVelocity_c140 : public hkVector4_c140
+{
+    __forceinline hkSurfaceVelocity_c140() {}
+    __forceinline void setMul4(const hkVector4_c140& a, float s) { x = a.x * s; y = a.y * s; z = a.z * s; w = a.w * s; }
+    __forceinline void sub4(const hkVector4_c140& a) { x -= a.x; y -= a.y; z -= a.z; w -= a.w; }
+};
+
 class hkSimpleContactConstraintData_c140 : public hkConstraintData_c140 { public:
     hkArray<unsigned char> m_contactPointIds; char m_pad18[8];
     hkArray<hkContactPoint_c140> m_contactPoints;
-    const hkVector4_c140* m_pointer2c; float m_float30; int m_pad34;
+    const hkSurfaceVelocity_c140* m_surfaceVelocity; hkVelocityScale_c140 m_velocityScale; int m_pad34;
     hkArray<hkJacobianBlock_c140> m_array38;
     ~hkSimpleContactConstraintData_c140();
     void getConstraintInfo(hkConstraintInfo_c140& info) const {}
@@ -8122,39 +8153,30 @@ void hkMovingSurfaceConstraintData_c140::getConstraintInfo(hkConstraintInfo_c140
     info.m_sizeOfJacobians += 0x20;
 }
 
-// The surface velocity scaled, less its component along the contact normal.
-struct __declspec(align(16)) hkSurfaceVelocity_c140 : public hkVector4_c140
-{
-    __forceinline hkSurfaceVelocity_c140() {}
-    __forceinline void removeNormalComponent(const hkVector4_c140& normal)
-    {
-        const float speed = x * normal.x + y * normal.y + z * normal.z;
-        hkSurfaceVelocity_c140 along;
-        along.x = speed * x; along.y = speed * y; along.z = speed * z; along.w = speed * w;
-        hkFpu::setSub4<hkVector4_c140>(*this, *this, along);
-    }
-};
-
+// The velocity of the surface, less its component along the contact normal, is added to body B before the toi
+// response and taken off again after it.
 // @ 0x0108cbe0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseBeginCallback(const hkContactPoint_c140& cp, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    hkSurfaceVelocity_c140 tangent;
-    hkFpu::copy4<hkVector4_c140>(tangent, *m_pointer2c);
-    const float scale = m_float30;
-    hkFpu::mul4<hkVector4_c140>(tangent, scale);
-    tangent.removeNormalComponent(cp.m_separatingNormal);
-    velB.x += tangent.x; velB.y += tangent.y; velB.z += tangent.z; velB.w += tangent.w;
+    hkSurfaceVelocity_c140 tangent = *m_surfaceVelocity;
+    hkVelocityScale_c140 scale = m_velocityScale;
+    tangent.setMul4(tangent, scale);
+    hkSurfaceVelocity_c140 along;
+    along.setMul4(tangent, dotProduct3(tangent, cp.m_separatingNormal));
+    tangent.sub4(along);
+    add4(velB, tangent);
 }
 
 // @ 0x0108ccc0
 void hkMovingSurfaceConstraintData_c140::toiCollisionResponseEndCallback(const hkContactPoint_c140& cp, float t, void* inA, hkVector4_c140& velA, void* inB, hkVector4_c140& velB)
 {
-    hkSurfaceVelocity_c140 tangent;
-    hkFpu::copy4<hkVector4_c140>(tangent, *m_pointer2c);
-    const float scale = m_float30;
-    hkFpu::mul4<hkVector4_c140>(tangent, scale);
-    tangent.removeNormalComponent(cp.m_separatingNormal);
-    velB.x -= tangent.x; velB.y -= tangent.y; velB.z -= tangent.z; velB.w -= tangent.w;
+    hkSurfaceVelocity_c140 tangent = *m_surfaceVelocity;
+    hkVelocityScale_c140 scale = m_velocityScale;
+    tangent.setMul4(tangent, scale);
+    hkSurfaceVelocity_c140 along;
+    along.setMul4(tangent, dotProduct3(tangent, cp.m_separatingNormal));
+    tangent.sub4(along);
+    sub4(velB, tangent);
 }
 
 // @ 0x0108cdb0
@@ -8170,8 +8192,8 @@ void hkMovingSurfaceConstraintData_c140::buildJacobian(void* in, void* out)
     hkVelocityAccumulator_c140* body = ((const hkConstraintQueryIn_c140*)in)->m_bodyA;
     const hkContactPoint_c140& cp = m_contactPoints.m_data[0];
     const hkVector4_c140& n = cp.m_separatingNormal;
-    const hkVector4_c140* V = m_pointer2c;
-    float s = m_float30;
+    const hkVector4_c140* V = m_surfaceVelocity;
+    float s = m_velocityScale;
 
     float dp = (float)(((hkX87Real_c140)n.x * V->x + (hkX87Real_c140)n.z * V->z) + (hkX87Real_c140)n.y * V->y);
     float Rx = (float)((hkX87Real_c140)V->x - (hkX87Real_c140)n.x * dp);

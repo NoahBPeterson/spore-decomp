@@ -439,6 +439,16 @@ namespace hkMotionStep
     {
         const float v0 = v.x, v1 = v.y, v2 = v.z;
         for (int i = 0; i < 3; i++)
+            (&out.x)[i] = v0 * (&columns[0].x)[i] + v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i];
+        out.w = 0.0f;
+    }
+
+    // the same with the last two products summed first, as applyAccumulator has it for the integrated angular velocity:
+    // cl 13.10 keeps the order of the sum but schedules the code after it differently
+    template <class V> __forceinline void setRotatedDirNested(V& out, const V* columns, const V& v)
+    {
+        const float v0 = v.x, v1 = v.y, v2 = v.z;
+        for (int i = 0; i < 3; i++)
             (&out.x)[i] = v0 * (&columns[0].x)[i] + (v1 * (&columns[1].x)[i] + v2 * (&columns[2].x)[i]);
         out.w = 0.0f;
     }
@@ -524,7 +534,7 @@ namespace hkMotionStep
             newRotation.normalize();
 
             setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
-            motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+            motionState.m_deltaAngle.w = sqrtf(angleSquared) * 3.1415927f;
             hkFpu::copy4(swept.m_rotation1, newRotation);
         }
         calcTransAtT1(swept.m_centerOfMassLocal, motionState.m_sweptTransform, motionState.m_transform);
@@ -833,7 +843,7 @@ const hkVelocityAccumulator_s0109_8e50* hkBoxMotion_s0109_8e50::applyAccumulator
 {
     // step with the solver's integrated velocities; the angular ones are in the body's core space
     hkFpu::copy4(m_linearVelocity, acc->m_linearVelocity2);
-    hkMotionStep::setRotatedDir(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity2);
+    hkMotionStep::setRotatedDirNested(m_angularVelocity, m_motionState.m_transform.m_rotation, acc->m_angularVelocity2);
     m_motionState.m_deactivationCounter = (hkUint16)acc->m_deactivationClass;
     hkMotionStep::stepMotionState(stepInfo, m_linearVelocity, m_angularVelocity, m_motionState);
 

@@ -3,3 +3,5 @@
 ../src/game/Havok/hkKeyframedRigidMotion.cpp  ?AccumulatorClear@@YGPAXPAX@Z  01095ba0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/hkKeyframedRigidMotion.cpp  ?applyForcesAndBuildAccumulator@hkKeyframedRigidMotion@@QAEPAXPBXPAX@Z  01095be0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/hkKeyframedRigidMotion.cpp  ?clone@hkKeyframedRigidMotion@@QAEPAXXZ  01095ca0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkKeyframedRigidMotion.cpp  ?applyForcesAndStep@hkKeyframedRigidMotion_s0109_60e0@@UAEXABVhkStepInfo_s0109_60e0@@ABVhkVector4_s00ae_f610@@@Z  010960e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/hkKeyframedRigidMotion.cpp  ?applyAccumulator@hkKeyframedRigidMotion@@QAEPBXPBX0@Z  01095d80  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

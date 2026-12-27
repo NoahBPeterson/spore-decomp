@@ -385,7 +385,7 @@ namespace hkMotionStep
 			newRotation.normalize();
 
 			setAdd4(motionState.m_deltaAngle, deltaRotation, deltaRotation);
-			motionState.m_deltaAngle.w = (float)sqrt(angleSquared) * 3.1415927f;
+			motionState.m_deltaAngle.w = sqrtf(angleSquared) * 3.1415927f;
 			hkFpu::copy4(swept.m_rotation1, newRotation);
 		}
 		calcTransAtT1(swept.m_centerOfMassLocal, motionState.m_sweptTransform, motionState.m_transform);
