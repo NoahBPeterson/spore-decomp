@@ -56,9 +56,6 @@ struct ARef {
     void* Reset();                                      // 0xc463d0 ret 0
 };
 extern "C" unsigned ColorLerp(unsigned from, unsigned to, float t);  // 0x7f5eb0 cdecl
-struct InterpTarget {
-    void SetXform(float* tmp);                        // 0x95ea30 ret 4
-};
 extern "C" void* EA_Messaging_GetServer();              // 0x883860
 struct Q {
     bool IsWinState(unsigned v);                      // 0x7fead0 ret 4
@@ -141,7 +138,6 @@ struct Scale {
     void Set(float from, float to);
     void Set2(float v);
     void SetDefault();
-    void Apply(float t, InterpTarget* a);
 };
 
 // @ 0x007ff690
@@ -160,31 +156,6 @@ void Scale::Set2(float v) {
 // @ 0x007ff6d0
 void Scale::SetDefault() {
     mScaleFrom = 1.0f;
-}
-
-// @ 0x007ff7c0
-void Scale::Apply(float t, InterpTarget* a) {
-    if (!mpWindow) return;
-    if (a != 0) {
-        if (mbInit) {
-            float tmp[3];
-            tmp[0] = mScale;
-            tmp[1] = mScale;
-            tmp[2] = 1.0f;
-            a->SetXform(tmp);
-        }
-        return;
-    }
-    mbInit = 1;
-    if (mbUseWin && !mbFrom) {
-        VCallV(this, 0x28);
-        mbFrom = 1;
-    }
-    VCallV(mpWindow, 0x98);
-    float v = (1.0f - t) * mScaleFrom + mScaleTo * t;
-    mScale = v;
-    if (fabsf(v) < 0.03f) { mScale = 0.03f; return; }
-    if (fabsf(1.0f - v) < 0.03f) mScale = 1.0f;
 }
 
 // ===========================================================================
@@ -347,18 +318,6 @@ struct ShadeColorFull {
     ShadeColorFull* Ctor();
 };
 
-struct ScaleFull {
-    char pad0[0xc];
-    char mbFrom;      // +0xc
-    char mbUseWin;    // +0xd
-    char padE[2];
-    void* mpWindow;   // +0x10
-    float mScale;     // +0x14
-    float mScaleTo;   // +0x18
-    float mScaleFrom; // +0x1c
-    char mbInit;      // +0x20
-    ScaleFull* Ctor();
-};
 
 // @ 0x007ff510
 ShadeColorFull* ShadeColorFull::Ctor() {
@@ -369,19 +328,6 @@ ShadeColorFull* ShadeColorFull::Ctor() {
     *(void**)((char*)this + 0x04) = (void*)vt_sc_b;
     mColorTo = 0xffffffff;
     mColorFrom = 0xff000000;
-    return this;
-}
-
-// @ 0x007ff620
-ScaleFull* ScaleFull::Ctor() {
-    ((EvApi*)this)->InterpBaseCtor();
-    mbFrom = 0;
-    mbInit = 0;
-    mbUseWin = 1;
-    *(void**)((char*)this + 0x00) = (void*)vt_ss_a;
-    *(void**)((char*)this + 0x04) = (void*)vt_ss_b;
-    mScaleTo = 1.0f;
-    mScaleFrom = 1.0f;
     return this;
 }
 

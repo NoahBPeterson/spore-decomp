@@ -891,22 +891,6 @@ void FUN_00d2f630(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
     }
 }
 
-// @ 0x00d2f710  FUN_00d2f710  (eastl::insertion_sort_simple)
-void FUN_00d2f710(IObjRef** begin, IObjRef** end, cCmp7 cmp) {
-    ObjPtr_d2f* first = (ObjPtr_d2f*)begin;
-    ObjPtr_d2f* last = (ObjPtr_d2f*)end;
-    for (ObjPtr_d2f* current = first; current != last; ++current) {
-        ObjPtr_d2f* e = current;
-        IObjRef* temp = current->get();
-        if (temp) temp->v_bc();
-        ObjPtr_d2f* prev = current;
-        for (--prev; cmp.FUN_00d2f3c0(temp, prev->get()); --e, --prev)
-            *e = *prev;
-        *e = temp;
-        if (temp) temp->v_c0();
-    }
-}
-
 // @ 0x00d2f880  FUN_00d2f880  (eastl::promote_heap; the value and its comparator arrive by
 // value, and the callee releases the value's reference on the way out)
 void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp) {

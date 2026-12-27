@@ -436,56 +436,6 @@ bool __cdecl sBuildXHTMLDocument(unsigned instance, TWStr* out)
     detok.Dtor();
     return true;
 }
-// ---- 0x00675080 : cSPUISporeGuidePage::LoadSporeGuidePage ------------
-struct TFStr1024 : TWStr {        // eastl::fixed_string<wchar_t,1024,1>, 0x814 bytes
-    wchar_t* mpInline;            // +0x10
-    wchar_t  mBuf[1024];          // +0x14
-    TFStr1024() {
-        mpInline = mBuf;
-        mpEnd = mBuf;
-        mpBegin = mBuf;
-        mpCap = mBuf + 1024;
-        mBuf[0] = 0;
-    }
-    ~TFStr1024() {
-        if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline)
-            DeleteObj(mpBegin);
-    }
-};
-
-struct GuideFrame {
-    void SetScrollPosition(float* pos);   // 0x00993490
-};
-struct GuideFrameSet {
-    char mData[0x64];
-    bool HandleLocationChange(void* frame, const wchar_t* uri, int a, int b);  // 0x00997730
-};
-struct GuidePage {
-    char         pad0[8];
-    GuideFrameSet mFrameSet;   // +8
-    GuideFrame*  mpFrame;      // +0x6c
-    void LoadSporeGuidePage(unsigned instance);
-};
-
-// @ 0x00675080
-void GuidePage::LoadSporeGuidePage(unsigned instance)
-{
-    if (!mpFrame)
-        return;
-    TFStr1024 html;
-    if (sBuildXHTMLDocument(instance, &html)) {
-        TWStrLocal uri;
-        int nbytes = (int)wcslen(html.mpBegin) * 2;
-        PackDataIntoURIString(&uri, html.mpBegin, nbytes, L"text/html", 0x10, 0);
-        void* frame = mpFrame ? (void*)((char*)mpFrame + 4) : 0;
-        mFrameSet.HandleLocationChange(frame, uri.mpBegin, 0, 0);
-    }
-    {
-        float pos[2] = {0.0f, 0.0f};
-        mpFrame->SetScrollPosition(pos);
-    }
-}
-
 // ---- 0x006751a0 ------------------------------------------------------
 // @ 0x006751a0
 void __stdcall FUN_006751a0(void* a, void* b) {

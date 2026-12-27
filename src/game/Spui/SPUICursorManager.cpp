@@ -18,6 +18,7 @@
 #include "EA/Variant.h"
 #include "cISPUICursorAttachment.h"
 #include "cSPUILayoutManager.h"
+#include "cSPUILayout.h"
 #include "Spui/cSPUICursorManager.h"
 #include "eastl/map.h"
 #include "eastl/string.h"
@@ -327,7 +328,6 @@ extern "C" void* GetDefaultAllocator_009512c0() throw(...);  // 0x009512c0
 void __cdecl SetCursorPositionFloat(float x, float y);                                     // 0x00804f10
 extern "C" void __cdecl HelpWFun(float* outX, float* outY) throw(...);                             // 0x00804ed0
 struct UIWindowInterface;
-class cSPUILayout;
 char SetWindowImageFromLayout(UIWindowInterface* w, cSPUILayout* layout, int id, int stateIndex);  // 0x00806a60
 namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }                           // 0x00805070
 struct WindowLayout { WindowLayout(); };  // EA::UTFWin::Window, defined in UTFSpore_Win32/Window.cpp
@@ -408,19 +408,29 @@ void __stdcall GetCursorPositionInt(int* outX, int* outY)
   *outY = static_cast<int>(y);
 }
 
+extern "C" char kWindowSerializableVtable[];   // 0x01414b10
+extern "C" char kWindowIWindowVtable[];        // 0x014431f8
+extern float g_140c6e8;                        // 0x0140c6e8 (cursor window size)
+
+// Retail returns a bool here (al); the header's Init is declared int.
+struct CursorManager_s008014c0 : cSPUICursorManager { bool Init(); };
+
 // @ 0x008014c0
-int cSPUICursorManager::Init()
+bool CursorManager_s008014c0::Init()
 {
   if (mbInitialized)
     return 1;
+
+  // The parent window of the cursor info (a window subclass: IWindow is at +4).
   CursorWindowAlloc* mem = (CursorWindowAlloc*)AllocAligned(0x20c, 4, "UI/UI/Cursor info parent window", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-  ICursorWindow* win = 0;
+  ICursorWindow* win;
   if (mem) {
     ((WindowLayout*)mem)->WindowLayout::WindowLayout();  // 0x00962a10
-    mem->vptr0 = 0;
-    mem->vptr4 = 0;
-    win = reinterpret_cast<ICursorWindow*>(mem);
-  }
+    mem->vptr0 = kWindowSerializableVtable;
+    win = reinterpret_cast<ICursorWindow*>(&mem->vptr4);
+    mem->vptr4 = kWindowIWindowVtable;
+  } else
+    win = 0;
   ICursorWindow* old = mpAttachmentParent;
   if (win != old) {
     if (win)
@@ -435,6 +445,44 @@ int cSPUICursorManager::Init()
   ICursorWindow* mainWin = WorldMainWindow();
   mainWin->ChildAdd(mpAttachmentParent);
   mpAttachmentParent->SetSize(1.0f, 1.0f);
+  float x, y;
+  HelpWFun(&x, &y);
+  mpVtable->OnMouseMove(this, x, y);
+
+  // The custom cursor window.
+  void* mem2 = AllocAligned(0x20c, 4, "UI/CursorWindow", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
+  ICursorWindow* win2;
+  if (mem2) {
+    WindowLayout* window = new (mem2) WindowLayout;
+    win2 = window ? reinterpret_cast<ICursorWindow*>(&reinterpret_cast<CursorWindowAlloc*>(window)->vptr4) : 0;
+  } else
+    win2 = 0;
+  ICursorWindow* old2 = mpCustomCursorWindow;
+  if (win2 != old2) {
+    if (win2)
+      win2->AddRef();
+    mpCustomCursorWindow = win2;
+    if (old2)
+      old2->Release();
+  }
+  mpCustomCursorWindow->SetFlag(0x10, 1);
+  mpCustomCursorWindow->SetFlag(1, 0);
+  mainWin->ChildAdd(mpCustomCursorWindow);
+  mpCustomCursorWindow->SetSize(g_140c6e8, g_140c6e8);
+
+  // The drop-cursor icons layout (kept at +0x54).
+  cSPUILayout* layout = new ("Simulator/DropCursorIcons", 0, 0, 0, 0) cSPUILayout;
+  cSPUILayout* old3 = reinterpret_cast<cSPUILayout*>(mpCursorProc);
+  if (layout != old3) {
+    if (layout)
+      layout->AddRef();
+    mpCursorProc = reinterpret_cast<ICursorProc*>(layout);
+    if (old3)
+      old3->Release();
+  }
+  if (reinterpret_cast<cSPUILayout*>(mpCursorProc)->Init(L"DropCursorIcons", 0x40464100, true, 0x5b598fa))
+    reinterpret_cast<cSPUILayout*>(mpCursorProc)->SetVisibility(false);
+
   mbInitialized = 1;
   return 1;
 }

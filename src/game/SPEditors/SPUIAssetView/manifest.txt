@@ -42,3 +42,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?IsAnimTargetDifferent@cSPUIAssetView@@QAEHXZ  006577a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?OnRollover@AssetView_fa20@@UAEXXZ  00658440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Toggle@WindowZoom_s0066f210@@QAEXPAVcSPUILayout@@I@Z  0066f210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?Destroy@AssetView_fa20@@QAEXXZ  006580b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -258,7 +258,6 @@ struct IPropMgr14 {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual bool GetPropertyList(uint32_t id, uint32_t group, IRefObj14** out);   // +0x2c
 };
-IPropMgr14* PropertyManager14();                 // 0x0067de30
 
 struct AppSystem14 {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
@@ -343,22 +342,6 @@ void cGraphicsTab14::load_list_options(cPropertyList14* list)
     }
   }
   FUN_00603820(0, 0);
-}
-
-// @ 0x00604520
-void cGraphicsTab14::set_profile(uint32_t profile)
-{
-  if (mbOnDataChaged == true) return;
-  if (profile >= (uint32_t)(mProfileData.mpEnd - mProfileData.mpBegin)) return;
-  if (profile > 0) {
-    IRefObj14* list = 0;
-    IPropMgr14* pm = PropertyManager14();
-    if (list) { IRefObj14* t = list; list = 0; t->Release(); }
-    pm->GetPropertyList(mProfileData.mpBegin[profile].mListId, 0, &list);
-    load_list_options((cPropertyList14*)list);
-    if (list) list->Release();
-  }
-  mData[0x472a9c4] = profile;
 }
 
 // @ 0x00603920

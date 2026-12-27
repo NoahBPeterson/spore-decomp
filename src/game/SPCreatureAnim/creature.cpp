@@ -3630,9 +3630,52 @@ __declspec(noinline) CopyBlock& CopyBlock::operator=(const CopyBlock& src)
 }
 }  // namespace nSPCreatureAnim
 
+// View of the instance prefix that the transform-shuffle helper reads and writes (+0x18 .. +0x6c).
+struct anim_vec3_s009b3b20 { float x, y, z; };
+struct anim_vec4_s009b3b20 { float x, y, z, w; };
+struct anim_transform_view_s009b3b20 {
+    char                mPad000[0x18];
+    anim_vec3_s009b3b20 mPos;       // +0x18
+    anim_vec3_s009b3b20 mPrevPos;   // +0x24
+    anim_vec3_s009b3b20 mTmpPos;    // +0x30
+    anim_vec4_s009b3b20 mRot;       // +0x3c
+    anim_vec4_s009b3b20 mPrevRot;   // +0x4c
+    anim_vec4_s009b3b20 mTmpRot;    // +0x5c
+    float               mScale;     // +0x6c
+    void Shuffle(const anim_vec3_s009b3b20* pos, const anim_vec4_s009b3b20* rot, const float* scale);
+};
+
 // @ 0x009b3b20
-void __fastcall FUN_009b3b20(void* self)
-{ (void)self; }
+void anim_transform_view_s009b3b20::Shuffle(const anim_vec3_s009b3b20* pos, const anim_vec4_s009b3b20* rot, const float* scale)
+{
+    if (pos) {
+        mPrevPos.x = mPos.x;
+        mPrevPos.y = mPos.y;
+        mPrevPos.z = mPos.z;
+        mTmpPos.x = pos->x;
+        mTmpPos.y = pos->y;
+        mTmpPos.z = pos->z;
+        mPos.x = mTmpPos.x;
+        mPos.y = mTmpPos.y;
+        mPos.z = mTmpPos.z;
+    }
+    if (rot) {
+        mPrevRot.x = mRot.x;
+        mPrevRot.y = mRot.y;
+        mPrevRot.z = mRot.z;
+        mPrevRot.w = mRot.w;
+        mTmpRot.x = rot->x;
+        mTmpRot.y = rot->y;
+        mTmpRot.z = rot->z;
+        mTmpRot.w = rot->w;
+        mRot.x = mTmpRot.x;
+        mRot.y = mTmpRot.y;
+        mRot.z = mTmpRot.z;
+        mRot.w = mTmpRot.w;
+    }
+    if (scale)
+        mScale = *scale;
+}
 
 // @ 0x009b3bc0
 namespace nSPCreatureAnim {
@@ -5394,14 +5437,27 @@ void __fastcall FUN_009b8650(int param_1, int dummy, float param_2)
     }
 }
 
+// The three speed-limit helpers take this and the elapsed time (defined above as __fastcall with a dead edx).
+union SpeedLimitCall_s009b8720 {
+    void (__fastcall* fn)(int, int, float);
+    void (nSPCreatureAnim::creature_instance_data_s009b_8720::*method)(float);
+};
+static __forceinline void CallSpeedLimit_s009b8720(nSPCreatureAnim::creature_instance_data_s009b_8720* self,
+    void (__fastcall* fn)(int, int, float), float value)
+{
+    SpeedLimitCall_s009b8720 call;
+    call.fn = fn;
+    (self->*call.method)(value);
+}
+
 // @ 0x009b8720
 void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float param_2)
 {
-    ::FUN_009b8250((int)this, 0, param_2);
+    CallSpeedLimit_s009b8720(this, ::FUN_009b8250, param_2);
     if (*(char*)(*(int*)this + 0x3f4) != 0) {
-        ::FUN_009b83b0((int)this, 0, param_2);
+        CallSpeedLimit_s009b8720(this, ::FUN_009b83b0, param_2);
     } else {
-        ::FUN_009b8650((int)this, 0, param_2);
+        CallSpeedLimit_s009b8720(this, ::FUN_009b8650, param_2);
     }
 }
 

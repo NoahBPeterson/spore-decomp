@@ -29,36 +29,38 @@ struct SnprintfContext8 {
 extern "C" void* __cdecl memcpy(void* pDestination, const void* pSource, unsigned int nCount);
 
 // @ 0x00938370
-__declspec(noinline) static int StringWriter8(const char* pData, int nCount, void* pContext) {
+__declspec(noinline) int StringWriter8(const char* pData, int nCount, void* pContext) {
     SnprintfContext8* p = (SnprintfContext8*)pContext;
-    if (p->mbMaxCountReached)
-        return 0;
-    unsigned int nAvailable = (unsigned int)(p->mnMaxCount - p->mnCount);
-    unsigned int n = (unsigned int)nCount;
-    if (n > nAvailable) {
-        // The text does not fit: keep only whole UTF-8 characters.
-        p->mbMaxCountReached = 1;
-        unsigned int i = 0;
-        unsigned int nCharLength = 1;
-        while (i + nCharLength <= nAvailable) {
-            unsigned char c = (unsigned char)pData[i];
-            if (c < 0xc2)
-                nCharLength = 1;
-            else if (c < 0xe0)
-                nCharLength = 2;
-            else if (c < 0xf0)
-                nCharLength = 3;
-            else
-                nCharLength = nAvailable - i + 1;
-            i += nCharLength;
-            if (i > n)
-                break;
+    if (!p->mbMaxCountReached) {
+        unsigned int room = p->mnMaxCount - p->mnCount;
+        if ((unsigned int)nCount > room) {
+            // The text does not fit: keep only whole UTF-8 characters.
+            p->mbMaxCountReached = 1;
+            unsigned int i = 0;
+            unsigned int nCharLength = 1;
+            do {
+                if (nCharLength + i > room) {
+                    break;
+                }
+                unsigned char c = (unsigned char)pData[i];
+                if (c < 0xc2) {
+                    nCharLength = 1;
+                } else if (c < 0xe0) {
+                    nCharLength = 2;
+                } else if (c < 0xf0) {
+                    nCharLength = 3;
+                } else {
+                    nCharLength = room - i + 1;
+                }
+                i += nCharLength;
+            } while (i <= (unsigned int)nCount);
+            nCount = i;
         }
-        n = i;
+        memcpy(p->mpDestination + p->mnCount, pData, nCount);
+        p->mnCount += nCount;
+        return nCount;
     }
-    memcpy(p->mpDestination + p->mnCount, pData, n);
-    p->mnCount += (int)n;
-    return (int)n;
+    return 0;
 }
 struct FormatData8 {
     int  mAlignment;          // +0x00  0 = left, 1 = right, 2 = zero-fill

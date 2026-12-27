@@ -93,3 +93,6 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SelectNode@cGraphEditor_s00b86500@@QAEHPAXHPAVcGraphList_s00b86500@@@Z  00b86590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?Init@cPlanetRibbonCore@@QAEXXZ  00b87cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b82310@cPlanetModel_s00b8_15a0@@QAEOPAX@Z  00b82310  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b816f0@cPlanetModel_s00b8_15a0@@QAEPAUVec3@@PAU2@PBU2@@Z  00b816f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b81720@cPlanetModel_s00b8_15a0@@QAEXPAUVec3@@@Z  00b81720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b82060@cPlanetModel_s00b8_15a0@@QAEPAUVec3@@PAU2@HH@Z  00b82060  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -5,20 +5,21 @@
 // that shape: calls, then three stores through the pointer, then a test that returns in al.
 #pragma comment(linker, "/EXPORT:?Query@cTutorialQuery@@QAEXXZ")
 
+struct Vec3 { float x, y, z; };
 struct PickSrc { virtual void v00(); virtual float* Pick(float* a, float* b); };
 PickSrc* __cdecl FUN_0067dd10_app();
 PickSrc* __cdecl FUN_00b3d350_cam();
 
-__declspec(noinline) bool FUN_00efc930(float* out)
+__declspec(noinline) bool FUN_00efc930(Vec3* out)
 {
     float a[3], b[6];
     FUN_0067dd10_app();
     PickSrc* cam = FUN_00b3d350_cam();
     float* p = cam->Pick(a, b);
-    out[0] = p[0];
-    out[1] = p[1];
-    out[2] = p[2];
-    return out[0] != 1.0f || out[1] != 2.0f || out[2] != 3.0f;
+    out->x = p[0];
+    out->y = p[1];
+    out->z = p[2];
+    return out->x != 1.0f || out->y != 2.0f || out->z != 3.0f;
 }
 
 PickSrc* __cdecl FUN_0067dd10_app() { return 0; }

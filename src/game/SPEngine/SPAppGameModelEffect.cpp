@@ -1445,8 +1445,11 @@ struct SplitIterator_007d67e0 {
     }
     bool operator!=(const SplitIterator_007d67e0& other) const { return mpItem != other.mpItem; }
 };
+struct NotTrivialTag_s007d72e0 {};
+
 // @ 0x007d67e0
-SplitIterator_007d67e0 CopyConstruct_007d67e0(SplitIterator_007d67e0 first, SplitIterator_007d67e0 last, SplitIterator_007d67e0 dest)
+SplitIterator_007d67e0 CopyConstruct_007d67e0(SplitIterator_007d67e0 first, SplitIterator_007d67e0 last, SplitIterator_007d67e0 dest,
+                                              NotTrivialTag_s007d72e0 tag)   // unused, EASTL's overload tag
 {
     SplitIterator_007d67e0 current(dest);
     for (; first != last; ++first, ++current)
@@ -1573,20 +1576,6 @@ SplitList_007d69f0* CopyConstruct_007d69f0(const SplitList_007d69f0* first, cons
     return dest;
 }
 
-// the list vector's names for the three copy helpers above
-static __forceinline void CopyConstructToPtr(cSplitInstanceList** pDest, const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
-{
-    *(SplitIterator_007d67e0*)pDest = CopyConstruct_007d67e0(SplitIterator_007d67e0((SplitList_007d67e0*)first),
-        SplitIterator_007d67e0((SplitList_007d67e0*)last), SplitIterator_007d67e0((SplitList_007d67e0*)dest));
-}
-static __forceinline void FillConstructN(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value)
-{
-    FillConstruct_007d68f0(SplitIterator_007d68f0((SplitList_007d68f0*)dest), n, *(const SplitList_007d68f0*)value);
-}
-static __forceinline cSplitInstanceList* CopyConstructRange(const cSplitInstanceList* first, const cSplitInstanceList* last, cSplitInstanceList* dest)
-{
-    return (cSplitInstanceList*)CopyConstruct_007d69f0((const SplitList_007d69f0*)first, (const SplitList_007d69f0*)last, (SplitList_007d69f0*)dest);
-}
 
 typedef EA::Swarm::cEffectParams::cParamRec cParamRec;
 struct FloatVec_s007d_67e0 { FloatVec mValues; float* mpCapacity; int mAlloc; };  // eastl vector<float>::operator=
@@ -1869,46 +1858,92 @@ void AssignValueRange(cSplitInstanceList* first, cSplitInstanceList* last, const
     }
 }
 
+// eastl::DoInsertValues for the split-instance list vector, with the helpers above called as the template calls them (each
+// takes the unused tag of EASTL's non-trivial overloads).
+typedef void (*DestroyFn_s007d72e0)(cSplitInstanceList* first, cSplitInstanceList* last, cSplitInstanceList* dest);
+typedef void (*UninitFillFn_s007d72e0)(cSplitInstanceList* dest, size_type n, const cSplitInstanceList* value,
+                                       NotTrivialTag_s007d72e0 tag);
+
+// The list element as the inserted temporary is built and destroyed: its vector is copy-constructed out of line.
+struct SplitItems_s007d72e0 : Vec78 {
+    int mAlloc2;
+    SplitItems_s007d72e0(const SplitItems_s007d72e0& x) : Vec78(x) {}
+    ~SplitItems_s007d72e0() {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+struct SplitElement_s007d72e0 {
+    int m00;
+    SplitItems_s007d72e0 mItems;
+    int m18;
+};
+
+static __forceinline cSplitInstanceList* UninitializedCopy_s007d72e0(cSplitInstanceList* first, cSplitInstanceList* last,
+                                                                     cSplitInstanceList* dest)
+{
+    NotTrivialTag_s007d72e0 tag;
+    const SplitIterator_007d67e0 it(CopyConstruct_007d67e0(SplitIterator_007d67e0((SplitList_007d67e0*)first),
+        SplitIterator_007d67e0((SplitList_007d67e0*)last), SplitIterator_007d67e0((SplitList_007d67e0*)dest), tag));
+    return (cSplitInstanceList*)it.mpItem;
+}
+static __forceinline void UninitializedFillN_s007d72e0(cSplitInstanceList* dest, size_type n,
+                                                       const cSplitInstanceList* value)
+{
+    NotTrivialTag_s007d72e0 tag;
+    ((UninitFillFn_s007d72e0)FillConstruct_007d68f0)(dest, n, value, tag);
+}
+static __forceinline cSplitInstanceList* UninitializedMovePtr_s007d72e0(cSplitInstanceList* first, cSplitInstanceList* last,
+                                                                        cSplitInstanceList* dest)
+{
+    cSplitInstanceList* const pResult = (cSplitInstanceList*)CopyConstruct_007d69f0(
+        (const SplitList_007d69f0*)first, (const SplitList_007d69f0*)last, (SplitList_007d69f0*)dest);
+    // the destroy of the moved range is called with the destination too
+    ((DestroyFn_s007d72e0)DestroyElementRange)(first, last, dest);
+    return pResult;
+}
+static __forceinline void DoInsertValues_s007d72e0(ListVector* self, cSplitInstanceList* position, size_type n,
+                                                   const cSplitInstanceList& value)
+{
+    if (n <= (size_type)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const SplitElement_s007d72e0 temp = *(const SplitElement_s007d72e0*)&value;
+            const size_type nExtra = (size_type)(self->mpEnd - position);
+            cSplitInstanceList* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy_s007d72e0(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                CopyAssignBackward(position, pEnd - n, pEnd);
+                AssignValueRange(position, position + n, (const cSplitInstanceList*)&temp);
+            } else {
+                UninitializedFillN_s007d72e0(pEnd, n - nExtra, (const cSplitInstanceList*)&temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy_s007d72e0(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                AssignValueRange(position, pEnd, (const cSplitInstanceList*)&temp);
+            }
+        }
+    } else {
+        const size_type nPreviousSize = (size_type)(self->mpEnd - self->mpBegin);
+        const size_type nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const size_type nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        cSplitInstanceList* const pNewData = nNewSize ? (cSplitInstanceList*)operator new[](
+            nNewSize * sizeof(cSplitInstanceList), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1) : 0;
+        cSplitInstanceList* pNewEnd = UninitializedMovePtr_s007d72e0(self->mpBegin, position, pNewData);
+        UninitializedFillN_s007d72e0(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr_s007d72e0(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
+    }
+}
+
 // @ 0x007d72e0
 void ListVector::DoInsertValues(cSplitInstanceList* position, size_type n, const cSplitInstanceList& value)
 {
-    if (n > (size_type)(mpCapacity - mpEnd)) {
-        const size_type nPrevSize = (size_type)(mpEnd - mpBegin);
-        size_type nNewCapacity = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const size_type nNewSize = nPrevSize + n;
-        if (nNewSize > nNewCapacity)
-            nNewCapacity = nNewSize;
-        cSplitInstanceList* pNewData = (cSplitInstanceList*)
-            operator new[](nNewCapacity * sizeof(cSplitInstanceList), ALLOC_NAME, 0, 0, EASTL_ALLOC_FILE, 0xd1);
-        cSplitInstanceList* pNewEnd = CopyConstructRange(mpBegin, position, pNewData);
-        FillConstructN(pNewEnd, n, &value);
-        cSplitInstanceList* pNewEnd2 = CopyConstructRange(position, mpEnd, pNewEnd + n);
-        DestroyElementRange((cElement*)mpBegin, (cElement*)position);
-        DestroyElementRange((cElement*)position, (cElement*)mpEnd);
-        if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-            operator delete[](mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd2;
-        mpCapacity = pNewData + nNewCapacity;
-    } else if (n != 0) {
-        cSplitInstanceList tmp(value);
-        const size_type nElemsAfter = (size_type)(mpEnd - position);
-        if (n < nElemsAfter) {
-            cSplitInstanceList* pOldEnd = mpEnd;
-            cSplitInstanceList* pSplit = mpEnd - n;
-            CopyConstructToPtr(&pOldEnd, pSplit, mpEnd, mpEnd);
-            mpEnd = mpEnd + n;
-            CopyAssignBackward(position, pSplit, pOldEnd);
-            AssignValueRange(position, position + n, &tmp);
-        } else {
-            FillConstructN(mpEnd, n - nElemsAfter, &tmp);
-            cSplitInstanceList* pOldEnd = mpEnd;
-            mpEnd = mpEnd + (n - nElemsAfter);
-            CopyConstructToPtr(&pOldEnd, position, pOldEnd, mpEnd);
-            mpEnd = mpEnd + nElemsAfter;
-            AssignValueRange(position, pOldEnd, &tmp);
-        }
-    }
+    DoInsertValues_s007d72e0(this, position, n, value);
 }
 
 // eastl::vector<cSplitInstanceList>::resize: DoInsertValues(mpEnd, n - size(), value_type()) or erase.

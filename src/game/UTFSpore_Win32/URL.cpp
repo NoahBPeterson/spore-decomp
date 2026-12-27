@@ -175,7 +175,8 @@ public:
 }
 namespace EA {
 namespace Internet {
-inline RetailURL::RetailURL()
+// @ 0x0094a4c0  EA::Internet::URL::URL
+RetailURL::RetailURL()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 }

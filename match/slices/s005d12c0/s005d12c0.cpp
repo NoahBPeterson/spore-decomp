@@ -6,7 +6,6 @@
 
 typedef unsigned char uchar;
 
-extern "C" void* memcpy(void* dst, const void* src, unsigned int n);  // 0x011e0744
 
 // Global float constants referenced by this region.
 extern "C" const float F_013ec488;  // 0x013ec488  -0.5f
@@ -108,7 +107,6 @@ struct cSPEditorLimbStructure {
   cSPEditorLimbStructure();                                       // 0x00488850
   cSPEditorLimbJoint* BuildLimb(cSPEditorBlock*, cSPEditorLimbJoint*, bool);  // 0x004891a0
   void Release();                                                 // 0x00488980
-  void Destroy();                                                 // 0x00488900
 };
 
 // eastl::vector<cSPEditorLimbStructure*>.
@@ -327,25 +325,6 @@ cSpine75* cSpine75::RecordBlockCoordinates(const cSpine75& other)
     }
   }
   return this;
-}
-
-// @ 0x005d14a0  cSpine75::DisableBody
-void cSpine75::FUN_005d14a0()
-{
-  int n = (int)(mLimbs.mpEnd - mLimbs.mpBegin);
-  for (int i = 0; i < n; ++i) {
-    mLimbs.mpBegin[i]->Release();
-    cSPEditorLimbStructure* limb = mLimbs.mpBegin[i];
-    if (limb) {
-      limb->Destroy();
-      FUN_00f47380(limb);
-    }
-    mLimbs.mpBegin[i] = 0;
-  }
-  cSPEditorLimbStructure** s = mLimbs.mpEnd;
-  cSPEditorLimbStructure** d = mLimbs.mpBegin;
-  memcpy(d, s, (unsigned)((char*)mLimbs.mpEnd - (char*)s));
-  mLimbs.mpEnd -= (s - d);
 }
 
 // @ 0x005d1530  cSpine75::EnableBody

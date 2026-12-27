@@ -173,27 +173,6 @@ AutoRefSlot* AutoRefSlot::AutoRefCountAssign(void* p)
     return this;
 }
 
-// Stub receivers: the constructors take `this` in ECX.
-struct PaintCompatA { PaintCompatA* Ctor1b0(); };
-struct PaintCompatB { PaintCompatB* Ctor1f0(); };
-
-// @ 0x0053b1c0
-PaintCompatA* PaintCompatA::Ctor1b0()
-{
-    FUN_0083c800(this);                          // cCommandBase::cCommandBase
-    *(void**)this = (void*)g_13f2424;            // vtbl_ArgScript::PaintCompat
-    *(void**)this = (void*)g_13f2424;
-    return this;
-}
-
-// @ 0x0053b1f0
-PaintCompatB* PaintCompatB::Ctor1f0()
-{
-    FUN_0083c800(this);                          // cCommandBase::cCommandBase
-    *(void**)this = (void*)g_13f2424;            // vtbl_ArgScript::PaintCompat
-    return this;
-}
-
 // @ 0x0053b520  eastl::vector<Entry16>::resize
 void BlobVec::Vector16Resize(unsigned n)
 {

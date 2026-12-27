@@ -555,6 +555,7 @@ class cSPEditorBlock_s0048_6910 { public:
     char pad3[0xdc8 - 0x340];
     bitset_s0048_6910<60> mFlags;                          // +0xdc8
 
+    const cSPVector3_s0048_6910& GetPosition() const { return mPosition; }
     bool IsLimbPart();                                                   // @ 0x435c80
     void SetFlag(int index, bool value);                                 // @ 0x435a10
     float GetRadius();                                                   // @ 0x43f250
@@ -1775,6 +1776,31 @@ namespace SP {
 }  // namespace SP
 
 namespace SP {
+}  // namespace SP
+
+// Block methods defined in SPBake/SPEditorBlock.cpp.
+struct Block2 {
+    void ResetVec194();                                         // 0x00451360
+    void SetPreviousPosition(rw::math::fpu::Vector3Template<float, 0> position); // 0x00451330
+};
+namespace SP {
+// @ 0x0048bfc0
+void cSPEditorLimbStructure::ResetPreviousPositionsInternal(cSPEditorLimbJoint* joint)
+{
+    ((::Block2*)joint->mJointBlock)->ResetVec194();
+    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+        ResetPreviousPositionsInternal(joint->mLowerJoints[i]);
+}
+
+// @ 0x0048c050
+void cSPEditorLimbStructure::SetPreviousPositionsInternal(cSPEditorLimbJoint* joint)
+{
+    typedef void (::Block2::*SetPositionFn)(cSPVector3_s0048_6910);
+    (((::Block2*)joint->mJointBlock)->*reinterpret_cast<SetPositionFn>(&::Block2::SetPreviousPosition))(
+        ((cSPEditorBlock_s0048_6910*)joint->mJointBlock)->GetPosition());
+    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
+        SetPreviousPositionsInternal(joint->mLowerJoints[i]);
+}
 }  // namespace SP
 
 // 0x0048c610 (byte-exact lifted version: match/slices/s0048c610/s0048c610.cpp)

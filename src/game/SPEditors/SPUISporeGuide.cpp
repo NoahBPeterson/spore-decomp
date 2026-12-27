@@ -1563,6 +1563,39 @@ __declspec(noinline) void cGuideDetokenizer::FUN_00673c50(void* properties)
     mData[0x94 / 4] = 0;
 }
 
+// The guide page's text: an eastl::fixed_string<wchar_t, 1024> (inline buffer).
+struct GuidePageText_s00675080 : WString {
+    wchar_t* mpInline;                                                          // +0x10
+    wchar_t  mBuffer[1024];                                                     // +0x14
+    GuidePageText_s00675080() {
+        mpInline = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCap = mBuffer + 1024;
+        mBuffer[0] = 0;
+    }
+    ~GuidePageText_s00675080() {
+        if ((((char*)mpCap - (char*)mpBegin) & ~1) > 2 && mpBegin && mpBegin != mpInline)
+            operator delete[](mpBegin);
+    }
+};
+WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32_t len, const wchar_t* mime, int encoding, char base64);   // 0x00837360
+extern "C" void __fastcall FUN_00993490(char* self, int edx_unused, int a4);    // WinXHTML::SetScrollPosition
+
 // @ 0x00675080
-void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int a)
-{ (void)a; }
+void SP::cSPUISporeGuidePage::LoadSporeGuidePage(unsigned int instance)
+{
+    if (!mpXHTMLWin)
+        return;
+    GuidePageText_s00675080 html;
+    if (sBuildXHTMLDocument(instance, (cGuideDocument*)&html)) {
+        TWStrLocal uri;
+        int nbytes = (int)wcslen(html.mpBegin) * 2;
+        PackDataIntoURIString(&uri, (const uint8_t*)html.mpBegin, nbytes, L"text/html", 0x10, 0);
+        mFrameSet.HandleLocationChange(static_cast<EA::UTFWin::IWindow*>((EA::UTFWinExtras::WinXHTML*)mpXHTMLWin), uri.mpBegin, 0, false);
+    }
+    {
+        float pos[2] = {0.0f, 0.0f};
+        ((void(__thiscall*)(void*, float*))FUN_00993490)((EA::UTFWinExtras::WinXHTML*)mpXHTMLWin, pos);
+    }
+}

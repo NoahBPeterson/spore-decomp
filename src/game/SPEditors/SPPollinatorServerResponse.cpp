@@ -204,7 +204,7 @@ struct HandlerMap {
     char16less mCompare;     // +0x14
     HandlerRange equal_range(const wchar_t* const& k);                 // 0x00614d20
     void DoReallocate(size_type n);                                    // 0x00614c40
-    HandlerPair* vector_insert(HandlerPair* pos, const HandlerPair& v);   // 0x00676370
+    __declspec(noinline) HandlerPair* vector_insert(HandlerPair* pos, const HandlerPair& v);   // 0x00676370
     HandlerInsertResult insert(const HandlerPair& value);              // 0x00615080
 };
 extern HandlerMap gElementHandlers;   // 0x015f5088
@@ -463,13 +463,6 @@ inline void SetHandler(HandlerPair& p, const wchar_t* name, void (SP::Pollen::cS
     p.first = name;
 }
 // ---- items of slice s00614f20 end
-
-// ---- items of slice s006755c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct PollenResponsePairsVector {
-    char pad[0x1000];
-    void* insert(void* pos, const void* value);
-};
-// ---- items of slice s006755c0 end
 
 // @ 0x00614840
 bool SP::Pollen::cServerResponse_s0061_4f20::Write(const void* pData, size_type nSize)
@@ -876,11 +869,22 @@ SP::Pollen::cServerResponse_s0061_4f20::cServerResponse_s0061_4f20()
         SetupDict();
 }
 
+struct Elem16;                                                         // SPGonzago/SPAStar.cpp
+struct Elem16Vec { void DoInsertValue(Elem16* pPos, const Elem16* pValue); };   // 0x00675b90
+
 // @ 0x00676370
-void* PollenResponsePairsVector::insert(void* pos, const void* value)
+HandlerPair* HandlerMap::vector_insert(HandlerPair* pos, const HandlerPair& v)
 {
-    (void)pos; (void)value;
-    return pos;
+    int nIndex = (int)(pos - mpBegin);
+    if (pos == mpEnd && mpEnd != mpCapacity) {
+        HandlerPair* pNew = mpEnd;
+        mpEnd = pNew + 1;
+        if (pNew != 0)
+            *pNew = v;
+    } else {
+        ((Elem16Vec*)this)->DoInsertValue((Elem16*)pos, (const Elem16*)&v);
+    }
+    return mpBegin + nIndex;
 }
 
 // globals this file uses, with the values the game starts with

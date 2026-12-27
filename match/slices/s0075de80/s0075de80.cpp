@@ -273,7 +273,6 @@ struct RenderNode {
     int m8;
     int mC;
     float m10;
-    RenderNode* operator=(RenderNode* other);   // @ 0x0075ed50
 };
 struct RenderNodeArray {
     RenderNode* mBegin;             // +0x00
@@ -282,25 +281,6 @@ struct RenderNodeArray {
     RenderNode* mAlloc;             // +0x10
     void Free();                    // @ 0x0075eda0
 };
-
-// @ 0x0075ed50
-RenderNode* RenderNode::operator=(RenderNode* other)
-{
-    RefObj* const old = m0;
-    RefObj* const src = other->m0;
-    if (src != old) {
-        if (src != 0)
-            src->AddRef();
-        m0 = src;
-        if (old != 0)
-            old->Release();
-    }
-    m4 = other->m4;
-    m8 = other->m8;
-    mC = other->mC;
-    m10 = other->m10;
-    return this;
-}
 
 // @ 0x0075eda0
 void RenderNodeArray::Free()
@@ -357,7 +337,6 @@ struct LayerDrawArg {
 
 // ---------------------------------------------------------------- stage/property caches
 extern "C" int __fastcall FUN_006237a0(int x);   // 0x006237a0  (arg in ecx) -> ticks
-extern "C" float* __fastcall FUN_004e4230(int x); // 0x004e4230 (arg in ecx) -> float*
 
 struct Stage {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -377,28 +356,6 @@ struct StageCache {
     bool Ready();                              // @ 0x0075e620
     void Step(Stage* arg);                     // @ 0x0075e6d0
 };
-
-// @ 0x0075e620
-bool StageCache::Ready() {
-    Stage* const s = m4;
-    if (s != 0) {
-        int e = s->m30 ? FUN_006237a0(s->m30) : 0;
-        if (mC != s->m34 + e) {
-            int e2 = s->m30 ? FUN_006237a0(s->m30) : 0;
-            mC = s->m34 + e2;
-            int t;
-            if (s->Probe(m8, &t)) {
-                float* p = FUN_004e4230(t);
-                float f = *p;
-                if (m0 != f) {
-                    m0 = f;
-                    return true;
-                }
-            }
-        }
-    }
-    return false;
-}
 
 // @ 0x0075e6d0
 void StageCache::Step(Stage* arg) {

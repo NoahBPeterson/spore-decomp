@@ -13065,9 +13065,9 @@ extern "C" u32 FUN_00d38780() throw(...)
     float f = FUN_00d386a0();
     if (f >= 0.33333334f)
         return 0x17e5ef84;
-    if (f < -0.33333334f)
-        return 0xfd159d91;
-    return 0xb9de15f2;
+    if (f >= -0.33333334f)
+        return 0xb9de15f2;
+    return 0xfd159d91;
 }
 
 // items of slice s00d39000 (UI widget flag setter).  Stand-in names carry the address so the real

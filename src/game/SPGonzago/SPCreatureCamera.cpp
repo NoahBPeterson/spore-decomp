@@ -1477,20 +1477,29 @@ r = (g_1582860 - g_1582854) * u + g_1582854;
     return r;
 }
 
-// @ 0x00d20700
-float10 tCamCtrl::FUN_00d20700(float a, float b)
+// The distance limits are blended from the near pair to the far pair as the size grows.
+static __forceinline float Clamp_s00d20700(const float& x, const float& fMin, const float& fMax) { return SseClamp(x, fMin, fMax); }
+static __forceinline float Lerp_s00d20700(float a, float b, float t) { return (b - a) * t + a; }
+static __forceinline float SmoothStep_s00d20700(float fMin, float fMax, float f)
 {
-    float lo = m210;
-    if (lo >= b)
-        return SseClamp(a, g_1582850, g_1582858);
-    float hi = m214;
-    if (b >= hi)
-        return SseClamp(a, g_158285c, g_1582864);
-    float t = (SseClamp(b, lo, hi) - lo) / (hi - lo);
-    float u = (g_13eb95c - t * g_1470f1c) * t * t;
-    float amin = (g_158285c - g_1582850) * u + g_1582850;
-    float amax = (g_1582864 - g_1582858) * u + g_1582858;
-    return SseClamp(a, amin, amax);
+    const float t = (Clamp_s00d20700(f, fMin, fMax) - fMin) / (fMax - fMin);
+    return (3.0f - t * 2.0f) * t * t;
+}
+
+// @ 0x00d20700
+float10 tCamCtrl::FUN_00d20700(float fDistance, float fSize)
+{
+    if (m210 >= fSize)
+        fDistance = Clamp_s00d20700(fDistance, g_1582850, g_1582858);
+    else if (fSize >= m214)
+        fDistance = Clamp_s00d20700(fDistance, g_158285c, g_1582864);
+    else {
+        const float f = SmoothStep_s00d20700(m210, m214, fSize);
+        const float fMin = Lerp_s00d20700(g_1582850, g_158285c, f);
+        const float fMax = Lerp_s00d20700(g_1582858, g_1582864, f);
+        fDistance = Clamp_s00d20700(fDistance, fMin, fMax);
+    }
+    return fDistance;
 }
 
 // @ 0x00d20880

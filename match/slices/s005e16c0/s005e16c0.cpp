@@ -172,32 +172,6 @@ void cVerbIconInterpolationValue::Update(float dt)
         + mInitialValue;
 }
 
-// @ 0x005e1e90
-void cVerbIconMiddleInterpolationValue::Update(float dt)
-{
-    if (mCurrentValue == mEndValue && mElapsedTime >= mDuration)
-        return;
-    float elapsed = mElapsedTime + dt;
-    float duration = mDuration;
-    mElapsedTime = elapsed;
-    if (duration <= elapsed) {
-        mCurrentValue = mEndValue;
-        mElapsedTime = duration;
-        return;
-    }
-    float t = elapsed / duration;
-    if (t < mMiddleStart) {
-        mCurrentValue = (mMiddleValue - mInitialValue) * (t / mMiddleStart) + mInitialValue;
-        return;
-    }
-    if (t > mMiddleEnd) {
-        mCurrentValue = ((t - mMiddleEnd) / (1.0f - mMiddleEnd)) * (mEndValue - mMiddleValue)
-                        + mMiddleValue;
-        return;
-    }
-    mCurrentValue = mMiddleValue;
-}
-
 // ---------------------------------------------------------------------------------------------
 // Base subobjects of the verb icon (two vtables: +0x00 and +0x04).
 namespace EA {
@@ -308,32 +282,6 @@ void SP::cSPEditorVerbIcon::SetFlag(char b)
 {
     mB6b = 1;
     mB6a = b;
-}
-
-// @ 0x005e23b0
-void SP::cSPEditorVerbIcon::Reset(int verbId, char b, char c)
-{
-    mWinRoot = 0;
-    mWinIcon = 0;
-    mWinHighlight = 0;
-    mWinShortcutText = 0;
-    mWin24 = 0;
-    mWinChargeDial = 0;
-    mB69 = 0;
-    mB6d = 0;
-    mB6e = 0;
-    mB72 = 0;
-    mB73 = 0;
-    mB68 = c;
-    mB6c = b;
-    for (int i = 0; i < 5; ++i)
-        mWinLevelPips[i] = 0;
-    SetVerbID((unsigned int)verbId);
-}
-
-// @ 0x005e2280
-SP::cSPEditorVerbIcon::~cSPEditorVerbIcon()
-{
 }
 
 // @ 0x005e2000

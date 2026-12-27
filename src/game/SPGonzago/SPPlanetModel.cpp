@@ -3078,6 +3078,57 @@ static inline Vec3_s00b81f90 SurfacePosition_s00b81f90(const SP::cPlanetModel* m
     const float radius = ((cPlanetModel_s00b7_ea80*)model)->GetRadiusAt((unsigned)&direction);
     return Normalize_s00b81f90(direction) * radius;
 }
+// @ 0x00b816f0
+Vec3* cPlanetModel_s00b8_15a0::FUN_00b816f0(Vec3* out, const Vec3* dir)
+{
+    // DirectionToSurfaceOrWaterPosition returns its vector through a hidden first argument: pass `out` as that argument.
+    typedef void (SP::cPlanetModel::*IntoBuffer)(Vec3* out, const Vec3* dir);
+    if (f0)
+        (((SP::cPlanetModel*)this)->*reinterpret_cast<IntoBuffer>(&SP::cPlanetModel::DirectionToSurfaceOrWaterPosition))(out, dir);
+    else
+        ((SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, (const cSPVector3*)dir);
+    return out;
+}
+
+// @ 0x00b81720
+void cPlanetModel_s00b8_15a0::FUN_00b81720(Vec3* out)
+{
+    Vec3 d;
+    RandomDirection3((RwVector3*)&d);
+    float r = (float)GetRadiusAt((uint)&d);
+    Vec3 res;
+    res.x = d.x * r;
+    res.y = d.y * r;
+    res.z = d.z * r;
+    out->x = res.x;
+    out->y = res.y;
+    out->z = res.z;
+}
+
+// cTerrainSphere's vtable slot 66 (+0x108), past the last slot cITerrainSphere declares (56).
+struct cSurfaceProbe_s00b82060 : SP::cITerrainSphere {
+    virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61();
+    virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65();
+    virtual void Probe(Vec3* out, int a, int b);
+};
+
+// @ 0x00b82060
+Vec3* cPlanetModel_s00b8_15a0::FUN_00b82060(Vec3* out, int a, int b)
+{
+    Vec3 local;
+    if (mpISphere != 0) {
+        ((cSurfaceProbe_s00b82060*)mpSphere)->Probe(&local, a, b);
+        if (!(gNoSurfacePosition.x == local.x && gNoSurfacePosition.y == local.y && gNoSurfacePosition.z == local.z)) {
+            DirectionToSurfacePosition(out, &local);
+            return out;
+        }
+    }
+    out->x = gNoSurfacePosition.x;
+    out->y = gNoSurfacePosition.y;
+    out->z = gNoSurfacePosition.z;
+    return out;
+}
+
 // @ 0x00b81f90
 bool SP::cPlanetModel::IsPositionBelowSurface(cSPVector3 const & position) const
 {

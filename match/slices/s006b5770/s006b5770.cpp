@@ -2,9 +2,6 @@
 // SP::cStringTableResourceFactory.
 // Flags: /O2 /MD /Gy /TP
 
-// addresses retail relocates here, named so the build relocates them too
-extern "C" char g_13eb938[];
-
 #include "types.h"
 
 typedef unsigned short wchar16;
@@ -350,19 +347,6 @@ int SP::cStringTableResourceFactory::GetSupportedTypes(uint32_t* pTypes, int cou
 // ---------------------------------------------------------------------------
 namespace App {
 
-// TokenCursor: the caller owns the 9-byte state blob
-// (valid flag + record pointer) while the array bounds come from the owner.
-struct TokenCursor {
-    bool Next(char* mState, int* pOut1, int* pOut2);
-    // +0x18 begin / +0x1c end of the token-name buffer, +0x2c/+0x30 record array
-    char pad00[0x18];
-    int  mBegin;      // +0x18
-    int  mEnd;        // +0x1c
-    char pad20[0xc];  // +0x20..+0x2b
-    int* mRecBegin;   // +0x2c
-    int* mRecEnd;     // +0x30
-};
-
 // ByteStream: a reader over a pooled source buffer.
 struct ByteStream {
     unsigned char ReadByte();
@@ -688,31 +672,8 @@ struct HashInsertResult {
 struct Hashtable {
     int EraseKey(unsigned* pKey);                    // 0x006b6740 (thiscall)
     void* Insert(HashInsertResult* out, unsigned* pKey, unsigned unused);  // 0x006b67b0 (thiscall)
-    void* ScalarDeletingDtor(unsigned deleteFlag);   // 0x006b68a0 (thiscall)
     void Rebucket(int newBucketCount);               // 0x006b6690 (thiscall)
 };
-
-// @ 0x006b65d0 App::TokenCursor::Next
-// App::TokenCursor::Next: lazily seeds the cursor (+1 = record array begin at
-// this+0x2c) on first use, then advances by one 8-byte record {hash, offset} and
-// hands back the hash and the decoded source pointer (this+0x18 + offset*2).
-// Returns whether the read offset is still inside the token-name buffer.
-bool App::TokenCursor::Next(char* mState, int* pOut1, int* pOut2)
-{
-    if (*mState == 0) {
-        *mState = 1;
-        *(int*)(mState + 1) = *(int*)((char*)this + 0x2c);
-    }
-    int* rec = *(int**)(mState + 1);
-    if (rec != *(int**)((char*)this + 0x30)) {
-        *(int**)(mState + 1) = rec + 2;
-        *pOut2 = rec[0];
-        *pOut1 = *(int*)((char*)this + 0x18) + rec[1] * 2;
-        int len = (*(int*)((char*)this + 0x1c) - *(int*)((char*)this + 0x18)) >> 1;
-        return (unsigned)rec[1] < (unsigned)len;
-    }
-    return 0;
-}
 
 // @ 0x006b6620 App::ByteStream::ReadByte
 // App::ByteStream::ReadByte: return the byte at the read cursor (+0xc/+0x14),
@@ -825,24 +786,6 @@ void* Hashtable::Insert(HashInsertResult* out, unsigned* pKey, unsigned unused)
     out->inserted = true;
     return out;
 }
-// @ 0x006b68a0 Hashtable::ScalarDeletingDtor
-// eastl::hashtable<SP::cString*>::~hashtable (scalar deleting): free the bucket
-// array (+0x2c) and the pooled node block (+0x18 when it owns one), reset the
-// vtable, and free `this` when the low bit of the delete flag is set.
-void* Hashtable::ScalarDeletingDtor(unsigned deleteFlag)
-{
-    int* self = (int*)this;
-    if (self[0xb] != 0)
-        eastl::operator_delete_array((void*)self[0xb]);
-    int pool = self[6];
-    if (pool != 0 && *(int*)(pool - 4) != 0)
-        eastl::operator_delete_array((void*)pool);
-    *(void**)self = (void*)g_13eb938;   // ??_7ITracerBase@Trace@EA@@6B@
-    if (deleteFlag & 1)
-        eastl::operator_delete_array(self);
-    return self;
-}
-
 // ---------------------------------------------------------------------------
 // 0x006b59d0: the same code as 0x00b84e90, for the type used here.
 // ---------------------------------------------------------------------------
