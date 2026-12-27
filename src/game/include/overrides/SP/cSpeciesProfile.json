@@ -1,0 +1,300 @@
+{
+ "SP::cSpeciesProfile": {
+  "remove": [
+   "strafe_mode",
+   "stealth_time",
+   "stealth_recharge",
+   "mDominantAbilityType",
+   "mFruitTransforms",
+   "mIsPlant",
+   "mBidxsConverted",
+   "fruitIdxs",
+   "mouthIdxs",
+   "grasperIdxs",
+   "mFootTypeInstanceID",
+   "daylight_preference",
+   "abilities",
+   "mPassiveAbilities",
+   "mSocialIdxs"
+  ],
+  "insert": [
+   {
+    "after": "mModelType",
+    "name": "mRetailField580",
+    "size": 8,
+    "desc": "prim:ulonglong"
+   },
+   {
+    "after": "num_ears",
+    "name": "mRetailField59c",
+    "size": 4,
+    "desc": "prim:float"
+   },
+   {
+    "after": "sprint_recharge",
+    "name": "mRetailField5d0",
+    "size": 4,
+    "desc": "prim:int"
+   },
+   {
+    "after": "additionalAttackDamage",
+    "name": "mRetailField640",
+    "size": 4,
+    "desc": "prim:float"
+   },
+   {
+    "after": "mRetailField640",
+    "name": "mRetailField644",
+    "size": 4,
+    "desc": "prim:float"
+   },
+   {
+    "after": "mRetailField644",
+    "name": "mRetailField648",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField648",
+    "name": "mRetailField64c",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField64c",
+    "name": "mRetailField650",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField650",
+    "name": "mRetailField654",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField654",
+    "name": "mRetailField658",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField658",
+    "name": "mRetailField65c",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField65c",
+    "name": "mRetailField660",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField660",
+    "name": "mRetailField664",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField664",
+    "name": "mRetailField668",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField668",
+    "name": "mRetailField66c",
+    "size": 4,
+    "desc": "prim:float"
+   },
+   {
+    "after": "mRetailField66c",
+    "name": "mRetailField670",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField670",
+    "name": "mRetailField674",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField674",
+    "name": "mRetailField678",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField678",
+    "name": "mRetailField67c",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField67c",
+    "name": "mRetailField680",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField680",
+    "name": "mRetailField684",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField684",
+    "name": "mRetailField688",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField688",
+    "name": "mRetailField68c",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField68c",
+    "name": "mRetailField690",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField690",
+    "name": "mRetailField694",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField694",
+    "name": "mRetailField698",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField698",
+    "name": "mRetailField69c",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField69c",
+    "name": "mRetailField6a0",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField6a0",
+    "name": "mRetailField6a4",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField6a4",
+    "name": "mRetailField6a8",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField6a8",
+    "name": "mRetailField6ac",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mRetailField6ac",
+    "name": "mRetailField6b0",
+    "size": 4,
+    "desc": "prim:float"
+   },
+   {
+    "after": "mRetailField6b0",
+    "name": "mDominantAbilityType",
+    "size": 4,
+    "desc": "enum:SP::cSpeciesProfile::eDominantAbilityType"
+   },
+   {
+    "after": "mDominantAbilityType",
+    "name": "mFruitTransforms",
+    "size": 20,
+    "desc": "struct:eastl::vector<cSPTransform,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "mFruitTransforms",
+    "name": "mIsPlant",
+    "size": 4,
+    "desc": "prim:bool"
+   },
+   {
+    "after": "mIsPlant",
+    "name": "mFootTypeInstanceID",
+    "size": 4,
+    "desc": "prim:uint"
+   },
+   {
+    "after": "mFootTypeInstanceID",
+    "name": "abilities",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<EA::AutoRefCount<SP::cCreatureAbility>,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "abilities",
+    "name": "mPassiveAbilities",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<EA::AutoRefCount<SP::cCreatureAbility>,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "mPassiveAbilities",
+    "name": "mSocialIdxs",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "mSocialIdxs",
+    "name": "mBidxsConverted",
+    "size": 1,
+    "desc": "prim:bool"
+   },
+   {
+    "after": "mBidxsConverted",
+    "name": "mRetailField80d",
+    "size": 3,
+    "desc": "prim:bool"
+   },
+   {
+    "after": "mRetailField80d",
+    "name": "fruitIdxs",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "fruitIdxs",
+    "name": "mouthIdxs",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "mouthIdxs",
+    "name": "grasperIdxs",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "grasperIdxs",
+    "name": "mRetailField948",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   },
+   {
+    "after": "mRetailField948",
+    "name": "mRetailField9b0",
+    "size": 104,
+    "desc": "struct:eastl::fixed_vector<unsigned int,20,1,eastl::sp_vector_allocator>"
+   }
+  ],
+  "evidence": "matched constructor 0x004d3dd0 (every member's offset and start value, size 0xa18) and destructor 0x004d44e0 (vectors at +0x6b8..+0x9b0); 0x004d5020 (capability levels +0x5d4..+0x6ac, part counts +0x58c..+0x59c, scores +0x5a8..+0x5c4, no strafe_mode), 0x004d90a0 and 0x00c1aad0 (sprint fields +0x5c8..+0x5d0 and +0x6b0, additionalAttackDamage +0x63c), 0x004d4ad0 (preferred types +0x620/+0x624, dominant type +0x6b4)"
+ }
+}

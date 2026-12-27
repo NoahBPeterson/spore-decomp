@@ -3553,10 +3553,21 @@ void cLightingWorld_s0070_8100::AddLocalSample(uint32_t id, int index, SampleVec
     ++vec->mCount;
 }
 
-// @ 0x00708900
-void DestroyLightingManager(int* self)
+// Retail inlines the base destructors into ~cLightingManager.
+inline SP::cILightingManager::~cILightingManager() {}
+inline EA::Messaging::IHandlerRC::~IHandlerRC() {}
+inline EA::Messaging::IHandler::~IHandler() {}
+
+template <typename M> __forceinline void EraseNodes_s00708900(M& nodes)
 {
-    (void)self;
+    ((Tree00d0c930*)&nodes)->Erase((Node00d0c930*)nodes.mAnchor.mpNodeParent);
+}
+
+// @ 0x00708900
+SP::cLightingManager::~cLightingManager()
+{
+    // eastl::map has no destructor in eastl/map.h: free the nodes here, ahead of mLightingStates' destructor
+    EraseNodes_s00708900(mIDToWorldMap);
 }
 
 // @ 0x007089a0 ??4cRetailLightingConfig@SP@@QAE (compiler-generated copy assignment, emitted for the copies below)

@@ -2108,6 +2108,9 @@ struct Block2 {
     Bitset60 mFlags;                             // +0xdc8
     Block2* GetParent() const { return mParent; }
     cSPEditorModel_s004a_1a70* GetModel() const { return mpModel; }
+    void SetPreviousPosition(rw::math::fpu::Vector3Template<float, 0> position);   // 0x00451330
+    void ResetVec194();                                                          // 0x00451360
+    const cSPVector3& GetPosition() const { return mPosition; }
     bool GetBooleanAttribute(uint32_t id) const { return mFlags.test(id); }
     void SetBooleanAttribute(int id, bool v);    // 0x435a10
     void FUN_4a1d60(const cSPVector3_s004a_1a70* p);        // @ 0x4a1d60
@@ -8152,6 +8155,56 @@ struct Fr0_0048c720 {
 };
 
 struct C_0048c720 { int FUN_0048c720(int a4); };
+
+// @ 0x0048bae0
+void SP::cSPEditorLimbStructure::PlaceAllFeetOnGround(bool b)
+{
+    for (int i = 0, n = mFeet.size(); i < n; i++) {
+        cSPVector3 v;
+        mFeet[i]->mTargetPosition = *(cSPVector3*)((RotationRing*)mFeet[i])->ComputeDistance((cSPVector3_s0048_5b90*)&v);
+        if (b) ((cSPEditorBlock_s0044_8380*)mFeet[i]->mJointBlock)->SetPosition(mFeet[i]->mTargetPosition, 0);
+    }
+}
+
+// @ 0x0048bbb0
+void SP::cSPEditorLimbStructure::PlaceAllHandsAboveGround(bool b)
+{
+    for (int i = 0, n = mHands.size(); i < n; i++) {
+        float d = ((RotationRing*)mHands[i])->ComputeBoundingRadius();
+        if (d < 0.0f) {
+            cSPVector3 v;
+            mHands[i]->mTargetPosition = *(cSPVector3*)((RotationRing*)mHands[i])->ComputeDistance((cSPVector3_s0048_5b90*)&v);
+            if (b) ((cSPEditorBlock_s0044_8380*)mHands[i]->mJointBlock)->SetPosition(mHands[i]->mTargetPosition, 0);
+        }
+    }
+}
+
+// @ 0x0048be80
+bool SP::cSPEditorLimbStructure::UpdateLengths(SP::cSPEditorLimbJoint* joint, bool b)
+{
+    bool result = false;
+    if (joint != 0) {
+        result = ((SP::cSPEditorLimbJoint_s0048_6910*)joint)->UpdateLength(b);
+        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
+            bool r = UpdateLengths(joint->mLowerJoints[i], b);
+            result = (r || result);
+        }
+    }
+    return result;
+}
+
+// @ 0x0048bf40
+void SP::cSPEditorLimbStructure::UpdateAllLengths(bool b)
+{
+    UpdateLengths(mBaseJoint, b);
+}
+
+// @ 0x0048bf70
+bool SP::cSPEditorLimbStructure::UpdateLengthsFrom(SP::cSPEditorLimbJoint* joint, bool b)
+{
+    bool result = UpdateLengths(joint, b);
+    return result;
+}
 
 // @ 0x0048c720
 int C_0048c720::FUN_0048c720(int a4)
