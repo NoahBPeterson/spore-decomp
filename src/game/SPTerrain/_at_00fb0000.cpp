@@ -13,31 +13,15 @@ void * operator new[](unsigned int, char const *, int, unsigned int, char const 
 
 // Functions whose source lives in other slices (kept as markers until moved):
 // @ 0x00fb0730
-<<<<<<< HEAD
-// @ 0x00fb1c10
-// @ 0x00fb2400
-// @ 0x00fb2550
-||||||| c53a0a978a
 // @ 0x00fb1c10
 // @ 0x00fb2400
 // @ 0x00fb2550
 // @ 0x00fb2a40
-=======
-// @ 0x00fb2a40
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
 // @ 0x00fb3040
-<<<<<<< HEAD
-// @ 0x00fb4a50
-// @ 0x00fb4e10
-||||||| c53a0a978a
 // @ 0x00fb3320
 // @ 0x00fb3880
 // @ 0x00fb4a50
 // @ 0x00fb4e10
-=======
-// @ 0x00fb3320
-// @ 0x00fb3880
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
 // @ 0x00fb50d0
 // @ 0x00fb6850
 // @ 0x00fb78f0
@@ -48,49 +32,6 @@ extern int DAT_016d664c;                           // 0x016d664c
 
 __declspec(noinline) double __fastcall FUN_00fb9aa0(int self);   // 0x00fb9aa0
 
-<<<<<<< HEAD
-namespace SP {
-struct Rec30;                      // 0x30-byte record
-// @ 0x00fb2a40  copy [first, last) into dst, return the new end
-Rec30* CopyRange30(Rec30* first, Rec30* last, Rec30* dst)
-{
-    int& a4 = *(int*)&first;
-    int a8 = (int)last;
-    int& a12 = *(int*)&dst;
-    int t1005;
-    int t1006;
-    int t1008;
-    if (a4 != (int)(a8)) {
-        t1005 = (int)(a12 + (int)20);
-        t1006 = (int)(a4 + (int)20);
-        do {
-            if (a12 != (int)0) {
-                *(float*)((char*)(a12)) = (float)(*(float*)((char*)(a4)));
-                *(float*)((char*)(t1005) - 16) = (float)(*(float*)((char*)(t1006) - 16));
-                *(float*)((char*)(t1005) - 12) = (float)(*(float*)((char*)(t1006) - 12));
-                *(float*)((char*)(t1005) - 8) = (float)(*(float*)((char*)(t1006) - 8));
-                *(float*)((char*)(t1005) - 4) = (float)(*(float*)((char*)(t1006) - 4));
-                *(float*)((char*)(t1005)) = (float)(*(float*)((char*)(t1006)));
-                *(float*)((char*)(t1005) + 4) = (float)(*(float*)((char*)(t1006) + 4));
-                *(float*)((char*)(t1005) + 8) = (float)(*(float*)((char*)(t1006) + 8));
-                *(float*)((char*)(t1005) + 12) = (float)(*(float*)((char*)(t1006) + 12));
-                t1008 = (int)(*(int*)((char*)(t1006) + 16));
-                *(int*)((char*)(t1005) + 16) = (int)(t1008);
-                *(float*)((char*)(t1005) + 20) = (float)(*(float*)((char*)(t1006) + 20));
-                *(float*)((char*)(t1005) + 24) = (float)(*(float*)((char*)(t1006) + 24));
-            }
-            a4 = (int)(a4 + (int)48);
-            t1006 = (int)(t1006 + (int)48);
-            a12 = (int)(a12 + (int)48);
-            t1005 = (int)(t1005 + (int)48);
-        } while (a4 != (int)(a8));
-    }
-    return (Rec30*)a12;
-}
-}
-
-||||||| c53a0a978a
-=======
 // ---- the terrain quad, shared by the functions below ----
 struct QuadDecal;
 namespace s00fb1c10 { namespace SP {
@@ -159,7 +100,46 @@ class cTerrainSphereQuad_s00fb_39b0 { public:
 };
 }
 
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
+namespace SP {
+struct Rec30;                      // 0x30-byte record
+// @ 0x00fb2a40  copy [first, last) into dst, return the new end
+Rec30* CopyRange30(Rec30* first, Rec30* last, Rec30* dst)
+{
+    int& a4 = *(int*)&first;
+    int a8 = (int)last;
+    int& a12 = *(int*)&dst;
+    int t1005;
+    int t1006;
+    int t1008;
+    if (a4 != (int)(a8)) {
+        t1005 = (int)(a12 + (int)20);
+        t1006 = (int)(a4 + (int)20);
+        do {
+            if (a12 != (int)0) {
+                *(float*)((char*)(a12)) = (float)(*(float*)((char*)(a4)));
+                *(float*)((char*)(t1005) - 16) = (float)(*(float*)((char*)(t1006) - 16));
+                *(float*)((char*)(t1005) - 12) = (float)(*(float*)((char*)(t1006) - 12));
+                *(float*)((char*)(t1005) - 8) = (float)(*(float*)((char*)(t1006) - 8));
+                *(float*)((char*)(t1005) - 4) = (float)(*(float*)((char*)(t1006) - 4));
+                *(float*)((char*)(t1005)) = (float)(*(float*)((char*)(t1006)));
+                *(float*)((char*)(t1005) + 4) = (float)(*(float*)((char*)(t1006) + 4));
+                *(float*)((char*)(t1005) + 8) = (float)(*(float*)((char*)(t1006) + 8));
+                *(float*)((char*)(t1005) + 12) = (float)(*(float*)((char*)(t1006) + 12));
+                t1008 = (int)(*(int*)((char*)(t1006) + 16));
+                *(int*)((char*)(t1005) + 16) = (int)(t1008);
+                *(float*)((char*)(t1005) + 20) = (float)(*(float*)((char*)(t1006) + 20));
+                *(float*)((char*)(t1005) + 24) = (float)(*(float*)((char*)(t1006) + 24));
+            }
+            a4 = (int)(a4 + (int)48);
+            t1006 = (int)(t1006 + (int)48);
+            a12 = (int)(a12 + (int)48);
+            t1005 = (int)(t1005 + (int)48);
+        } while (a4 != (int)(a8));
+    }
+    return (Rec30*)a12;
+}
+}
+
 // ---- migrated from match/slices/s00fb0100/s00fb0100.cpp ----
 namespace s00fb0100 {
 typedef unsigned char  uint8;
@@ -2201,24 +2181,6 @@ struct LocalPolys_s00fb_7640 : PolyVector {
         ((PolyInsert_s00fb_7640*)this)->FUN_00fb6fb0(pos, first, last, FalseType_s00fb_7640());
     }
 };
-// @ 0x00fb75b0
-void cTerrainSphereQuad_s00fb6630::SetRibbonGeometryOnChildren()
-{
-    mRibbonVerts.clear();
-    const PolyVector& polys = mRibbonPolys;
-    BuildRibbonVerts(polys);
-
-    if (mChildren[0] && polys.mpBegin != polys.mpEnd)
-    {
-        for (int i = 0; i < 4; i++)
-        {
-            SetPolysInRect(polys, mChildren[i]->mFaceMin.x, mChildren[i]->mFaceMin.y,
-                           mChildren[i]->mFaceMax.x, mChildren[i]->mFaceMax.y, mChildren[i]->mRibbonPolys);
-            mChildren[i]->SetRibbonGeometryOnChildren();
-        }
-    }
-}
-
 // @ 0x00fb7640
 void cTerrainSphereQuad_s00fb6630::AddRibbonGeometryToChildren(const PolyVector& polys)
 {

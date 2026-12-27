@@ -52,13 +52,10 @@
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a15a0@@YAHMMPAUAnimRec2@@GIPAIPAUVec8@@@Z  009a15a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099cc70  0099cc70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a1960@@YAPAUSlotObj@@PAU1@00@Z  009a1960  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-<<<<<<< HEAD
 ../src/game/SPCreatureAnim/animation.cpp  ?Walk@DeformWalk_s0099d1f0@@QAEXI@Z  0099d1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S99ece0@@QAEPAU1@XZ  0099ece0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?Construct@SlotObj_s009a1530@@QAEPAU1@XZ  009a1530  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?FUN_009a4550@nSPCreatureAnim@@YAHPAUCreatureStatic_s009a3c80@1@PAUAnimRecord_s009a3c80@1@@Z  009a4550  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/animation.cpp  ?f@S9a3980@@QAE?AUInsertPos_s009a3980@@PADPAID@Z  009a3980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-||||||| c53a0a978a
-=======
 ../src/game/SPCreatureAnim/animation.cpp  _FUN_0099d0b0  0099d0b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
+

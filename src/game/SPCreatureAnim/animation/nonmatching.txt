@@ -9,13 +9,4 @@
 009a1ee0 3099 FAIL-KEPT CreateAnimationBindRecords (31/31 calls in original order, size 0.98x): the four local-class helper callees use cl custom register conventions in the original (InitChannel this=ESI/channel=EDX/pass=stack; AddBindRecord this=ECX/pass=EAX; variant_helper ctor this=EAX/helper=EDI; GenerateVariants/RemoveEdges custom too). The slice declares them as plain free functions, so our calls put the args on the stack and the original callees read garbage (replay faults at eip=30000d7a; default equiv FAIL 5/6). These conventions cannot be expressed in C++ without inline asm (forbidden); the function's own logic is otherwise complete. Also fixed the `_memset` resolver conflict by moving the stray `// @ 0x009a1ee0` marker off line 1 to the definition (the marker was being attributed to the memset declaration). [equiv: FAIL 5/6 valid; replay fault] flags: /O2 /MD /Gy /TP /GS-
 009a0df0  0  migrate: byte-exact row ?Reset@SlotReset@@QAEXXZ lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
 009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)
-<<<<<<< HEAD
-0099d0b0   253   regalloc: retail keeps the container in ecx, keys in edx and the
-||||||| c53a0a978a
-009a3980  0  other: moved from match/slices/s009a2c90/s009a2c90.cpp
-0099d0b0   253   regalloc: retail keeps the container in ecx, keys in edx and the
-0099d1f0  0  other: moved from match/slices/s0099cf50/s0099cf50.cpp
-=======
-009a3980  0  other: moved from match/slices/s009a2c90/s009a2c90.cpp
-0099d1f0  0  other: moved from match/slices/s0099cf50/s0099cf50.cpp
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
+

@@ -1848,15 +1848,6 @@ struct cSPTransformOps_s00f59370 {
                     (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
                     (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
     }
-    __forceinline void TransformPoint(Vec3& v) const
-    {
-        if (mFlags & 2)
-            v = RotateVector(v);
-        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
-        v.x = mTranslation.x + scaled.x;
-        v.y = mTranslation.y + scaled.y;
-        v.z = mTranslation.z + scaled.z;
-    }
     void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
     void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
     void TransformPoint(Vec3& v) const

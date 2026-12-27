@@ -1249,13 +1249,9 @@ extern "C" int __cdecl FUN_0099d0b0(const KeyMaskOwner_s0099d0b0* owner, const K
         *out = common;
     return FUN_0099c600(common & (0 - common));
 }
-<<<<<<< HEAD
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 struct S_009b3450 { int f(); };
-||||||| c53a0a978a
-=======
 #pragma inline_depth(0)
->>>>>>> 5531fb2fc203300283028b00d0a973a620f7e62a
 
 // Declarations the functions below use (from _at_00990000.cpp).
 struct DeformSlot_s0099d1f0 {
