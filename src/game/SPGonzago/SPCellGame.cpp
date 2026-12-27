@@ -20696,7 +20696,7 @@ void FUN_00e539c0() {
 // @ 0x00e53a20
 void FUN_00e53a20() {
     ShowSettingsWindow(SP::GetCurrentGameMode());
-    cSPUILayout* layout = (cSPUILayout*)(*(C_007f54d0**)((SP::cCellUI*)gCellUI)->mHealthUIs)->Get();
+    cSPUILayout* layout = (cSPUILayout*)((C_007f54d0*)((SP::cCellUI*)gCellUI)->mpOptions)->Get();
     EA::UTFWin::IWindow* window = layout->FindWindowByID(0x43b72d0, true);
     EA::UTFWinControls::IWinButton* button =
         window ? (EA::UTFWinControls::IWinButton*)window->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
@@ -20705,7 +20705,7 @@ void FUN_00e53a20() {
 
 // @ 0x00e53a80
 void FUN_00e53a80() {
-    cSPUILayout* layout = (cSPUILayout*)(*(C_007f54d0**)((SP::cCellUI*)gCellUI)->mHealthUIs)->Get();
+    cSPUILayout* layout = (cSPUILayout*)((C_007f54d0*)((SP::cCellUI*)gCellUI)->mpOptions)->Get();
     EA::UTFWin::IWindow* window = layout->FindWindowByID(0x43b72d0, true);
     EA::UTFWinControls::IWinButton* button =
         window ? (EA::UTFWinControls::IWinButton*)window->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
