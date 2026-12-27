@@ -102,3 +102,6 @@
 ../src/game/SPGonzago/_at_00b90000.cpp  ?SetVehicleSpeciality@cCityData@SP@@QAEXW4eVehiclePurpose@2@@Z  00bfc460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?SetWallStyle@cCityData@SP@@QAEXI@Z  00ff0380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9bed0@@YAXPAX@Z  00b9bed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?CreateCivCity@@YAPAUCity@@PAUReq@@PAUcSPVector3@@PAUQuat@@@Z  00b99ed0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9c830@@YAXHPAMMHH@Z  00b9c830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b90000.cpp  ?FUN_00b9aa10@mig_s00b9aa10@@YAXPBXPAIII@Z  00b9aa10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
