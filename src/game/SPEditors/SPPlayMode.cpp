@@ -2025,18 +2025,76 @@ float __stdcall FUN_0062ace0(void* p, char b)
   return d * 0.5f;
 }
 
-// @ 0x0062ad70
-namespace SP {
-void cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, unsigned int index, float radius,
-                                         cSPVector3 offset)
+struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
+  char pad0[6];
+  uint8_t mLoadFlags;                // +0x06, bit 0: loaded
+  char pad7[0x70 - 7];
+  BBox_0062ace0 mBounds;             // +0x70
+};
+struct CreatureView {                // SP::cAnimatingCreature, retail offsets
+  char pad0[0x3c];
+  float mScale;                      // +0x3c
+  char pad40[0x180 - 0x40];
+  CreatureModel* mModel;             // +0x180
+};
+
+typedef rw::math::fpu::Vector3Template<float, 0> PlayVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> PlayMatrix33;
+// the hidden result pointer is written out: the caller reads the matrix through the returned address
+extern "C" PlayMatrix33* Matrix33FromAxisAngle(PlayMatrix33* result, const V3* axis, float angle);  // 0x00453b20
+struct SpawnRotation : public PlayMatrix33 {
+  __forceinline SpawnRotation(const PlayMatrix33& m) { Assign(m); }
+};
+static inline V3 Scaled(const V3& v, float s) { return V3(v.x * s, v.y * s, v.z * s); }
+static inline V3 Added(const V3& a, const V3& b) { return V3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline void SetSum(V3& sum, const V3& a, const V3& b) { sum.x = a.x + b.x; sum.y = a.y + b.y; sum.z = a.z + b.z; }
+static inline float Component(const V3& v, int i) { return (&v.x)[i]; }
+static inline float VectorLength(const V3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline V3 Rotated(const V3& v, const PlayMatrix33& m)
 {
-  (void)pPos;
-  (void)babyID;
-  (void)index;
-  (void)radius;
-  (void)offset;
+  V3 r;
+  r.x = v.x * m.xAxis.x + v.y * m.yAxis.x + v.z * m.zAxis.x;
+  r.y = v.x * m.xAxis.y + v.y * m.yAxis.y + v.z * m.zAxis.y;
+  r.z = v.x * m.xAxis.z + v.y * m.yAxis.z + v.z * m.zAxis.z;
+  return r;
 }
-}  // namespace SP
+
+// Keeps a baby near the mother: a position further than 5 units from the origin is pulled back to 5 units, and one that
+// is too close to the mother is replaced by a place on a circle around her, chosen by the baby's index.
+// @ 0x0062ad70
+void SP::cSPPlayMode::CheckBabySpawnPosition(cSPVector3* pPos, unsigned int babyID, unsigned int index, float radius,
+                                             cSPVector3 offset)
+{
+  cSPPlayMode_Creature* const mom = mPlayModeCreatures[0];
+  V3 position(*(V3*)pPos);
+  float distance = VectorLength(position);
+  if (distance > 5.0f)
+    position = Scaled(Scaled(position, 1.0f / distance), 5.0f);
+
+  cSPEditorAnimatedCreatureManager_s0059_c4c0* const manager =
+      (cSPEditorAnimatedCreatureManager_s0059_c4c0*)RetailEditor(mEditorBaseMode)->mgr;
+  const CreatureView* const baby = (const CreatureView*)manager->GetCreature(babyID);
+  // the smallest allowed distance: the mother's collision radius plus the same radius at the baby's scale, at most 3.75
+  float babyRadius = baby->mScale;
+  distance = mom->mCollisionRadius;
+  babyRadius *= distance;
+  distance += babyRadius;
+  if (distance > 3.75f)
+    distance = 3.75f;
+
+  const cSPEditorAnimatedCreatureData* const momData = mom->mAnimatedCreatureData;
+  const PlayVector3 momPosition = momData->mActualPosition;
+  const float dx = momPosition.x - position.x, dy = momPosition.y - position.y, dz = momPosition.z - Component(position, 2);
+  if (distance > sqrtf(dx * dx + dy * dy + dz * dz)) {
+    const float angle = (float)index / (mCurrentNumberOfBabies + 1) * gAngleScale;
+    PlayMatrix33 matrix;
+    const SpawnRotation rotation(*Matrix33FromAxisAngle(&matrix, (const V3*)&gAngleRef, angle));
+    const V3 rotated = Rotated(Scaled(-gUpAxis, radius), rotation);
+    const V3 spot = Added(rotated, *(const V3*)&momPosition);
+    SetSum(position, spot, *(const V3*)&offset);
+  }
+  *(PlayVector3*)pPos = *(PlayVector3*)&position;
+}
 
 // @ 0x0062b000
 void __fastcall FUN_0062b000(void* self)
@@ -2432,18 +2490,6 @@ void SP::cSPPlayMode::SubtractBaby(int index)
   }
 }
 
-struct CreatureModel {               // the model of SP::cAnimatingCreature (+0x180 in retail)
-  char pad0[6];
-  uint8_t mLoadFlags;                // +0x06, bit 0: loaded
-  char pad7[0x70 - 7];
-  BBox_0062ace0 mBounds;             // +0x70
-};
-struct CreatureView {                // SP::cAnimatingCreature, retail offsets
-  char pad0[0x3c];
-  float mScale;                      // +0x3c
-  char pad40[0x180 - 0x40];
-  CreatureModel* mModel;             // +0x180
-};
 static inline float CollisionRadius(CreatureView* creature, bool scaled)
 {
   BBox_0062ace0 box;
