@@ -33,3 +33,6 @@
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1880@cCivilization@@QAEMI@Z  00bf1880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf8440@cCivilization_s00bf_78d0@@QAEXXZ  00bf8440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1270@cCivilization@@QAEXXZ  00bf1270  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1ba0@cCivilization_s00bf_1ba0@@QAEHXZ  00bf1ba0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?Write@cCivilization@@QBE_NPAX@Z  00bf0e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCivilization.cpp  ?FUN_00bf1cf0@cCivilization_s00bf_1ba0@@SAXPAXPAUIntVec@@@Z  00bf1cf0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

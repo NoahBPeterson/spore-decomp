@@ -22,4 +22,5 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_01036af0@@YAXXZ  01036af0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _FUN_01036e20  01036e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?sCalcTiltAlpha@SP@@YAMXZ  01036610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ??0cSPSpaceGfx_s0103_77f0@@QAE@XZ  010378f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?UpdateSpaceColor@cSPSpaceGfx@@QAEXUcSPVector3@@@Z  01036940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

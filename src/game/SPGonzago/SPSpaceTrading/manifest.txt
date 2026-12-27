@@ -80,6 +80,7 @@
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?HandleMessage@cSPSpaceTradingHandler@SP@@QAE_NIPAX@Z  0103a7d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ConsiderSellingSpice@cSPSpaceTrading_s0103_e8e0@SP@@QAEHPAUcPlanetRef@@UResourceKey@@@Z  0103e6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?ModifyTrade@cSPSpaceTrading_s0103_b3e0@SP@@QAEH_N0PAUcSpaceInventoryItem@@0@Z  0103b950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_01040220@CToolManager@@QAEXXZ  01040220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?IsItemARare@SP@@YA_NPAI@Z  0103a3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103b4e0@ResourceKeyVector_s0103b4e0@@QAEXI@Z  0103b4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTrading.cpp  ?FUN_0103b590@RBAnchorSet@@QAEPAPAURBNode@@PAPAU2@PAU2@PAURareMapKey@@H@Z  0103b590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

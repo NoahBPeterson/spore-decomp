@@ -99,6 +99,8 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??_GcJobPostFilter@cThumbnailManager@SP@@UAEPAXI@Z  007b8680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?Run@cPostJob@@QAEXPAXHPAUcThumbJob@@@Z$0  01214780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunFitCamera@FitJob@@QAEXPAUSphereVec@@PAVcViewer@SP@@HPBMMM@Z  007b7270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?AmbOccDone@AmbOccThumbnailMgr@@QAEXPAUAmbOccDoneMsg@@@Z  007bbde0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?SplatterDone@cThumbnailManager_s007b_edb0@@QAEXPAUCaptureDoneMsg@@@Z  007bf720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?Fit@FrameJob@@QAEXXZ  007b5e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FitAspect@FrameJob@@QAEXXZ  007b6160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?FUN_007b77a0@cThumbnailManager_s007c_0780@@QAEXPAX@Z  007b77a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

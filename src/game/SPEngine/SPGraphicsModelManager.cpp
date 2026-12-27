@@ -5,6 +5,8 @@
 #include "game/types.h"
 #include "SP/cModelWorld.h"
 #include "EA/ResourceMan/Key.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/ResourceMan/Resource.h"
 #include "SP/cMWModelInternal.h"
 #include "SP/cModelInstance.h"
 #include "SP/cHierGrid.h"
@@ -716,7 +718,8 @@ struct Rec48 {
     Rec48();
 };
 struct Stub007470c0 { void F(); };
-struct Stub00747190 { void* F(int* src); };
+struct QueuedModel;   // one entry of the model load queue
+struct Stub00747190 { void* F(const QueuedModel& source); };
 struct Stub00747270 { void F(); };
 // ---- hand-kept items of s007469b0 end
 
@@ -1356,7 +1359,6 @@ void SP::cModelWorld_s0074_b170::UpdateFromPropList(IPropList* pl, void* mdl, ui
 __forceinline void* __cdecl memmove_(void* dst, const void* src, unsigned size) { return memmove(dst, src, size); }
 __forceinline void __cdecl OpDeleteArr(void* p) { operator delete[](p); }
 extern char g_fn743910[];
-extern char g_fn74d080[];   // 0x74d080
 extern "C" void __cdecl operator_delete_arr(void* p);
 struct VecInt {
     char pad0[0x4c];
@@ -1478,69 +1480,57 @@ struct ResMgrW {
 };
 __forceinline ResMgrW* GetResMgrW() { return (ResMgrW*)SP::ResourceManager(); }    // 0x67dcd0
 __forceinline ResMgrW* GetResMgrW2() { return (ResMgrW*)SP::TextureManager(); }   // 0x67dd60
-struct TmpVec {
-    uint32_t* b; uint32_t* e; void* owner; uint32_t pad[3]; uint32_t prefix; uint32_t buf[32];
-    TmpVec() : b(buf), e(buf), owner(0), prefix(0) {}
-};
 struct RefHolder { RefCounted* p; RefHolder() : p(0) {} ~RefHolder() { if (p) p->Release(); } };
 extern "C" void __cdecl DispatchAll(RefCounted* res, void* out, void* fn) throw(...);   // 0x7141e0
-__forceinline void DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e) { ((VecBase*)v)->DestroyRange((void**)b, (void**)e); } // 0x70f520
-struct LoadReq {
-    uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
-    LoadReq() {}
-    LoadReq(uint32_t key_, RefCounted* model_, uint32_t a4_, uint32_t a5_, uint32_t idx_)
-        : key(key_), model(model_), a4(a4_), a5(a5_), idx(idx_), z0(0), z1(0) { if (model) model->AddRef(); }
-    ~LoadReq() { if (model) model->Release(); }
+struct QueuedModel {   // retail SP::cModelWorld::cLoadQueueEntry (it has no mLowResMode, unlike the development build's)
+    SP::cMWModel* mModel;                              // +0x00
+    EA::AutoRefCount<SP::cPropertyList> mPropertyList; // +0x04
+    unsigned int mInstanceID;                          // +0x08
+    unsigned int mGroupID;                             // +0x0c
+    unsigned int mFlags;                               // +0x10
+    void (*mOnLoadCallback)();                         // +0x14
+    void* mUserData;                                   // +0x18
+    QueuedModel(SP::cMWModel* model, SP::cPropertyList* propList, unsigned int instanceID, unsigned int groupID, unsigned int flags)
+        : mModel(model), mPropertyList(propList), mInstanceID(instanceID), mGroupID(groupID), mFlags(flags), mOnLoadCallback(0), mUserData(0) {}
 };
-struct LoadQueue {
-    uint32_t d;
-    void Push(LoadReq* r);           // 0x74bda0
-    void Remove(uint32_t* pkey);     // 0x74be40
-};
-struct ModelEntry {
-    char pad0[8]; uint32_t key; uint32_t flags0; char pad10[0x128]; int idx;   // flags at +0xc, idx at +0x138
-};
-struct cModelWorld_s0074_c260 {
-    char pad0[0x314];
-    LoadQueue queue;            // +0x314
-    uint32_t active[8][0x14];   // +0x318, stride 0x50 (first dword compared)
-    bool IsActive(uint32_t key) const
+struct LoadingModelSlot { SP::cMWModel* mModel; uint32_t mRest[19]; };   // retail SP::cModelWorld::cLoadingModel, 0x50 bytes
+struct ModelLoadQueue {   // SP::cModelWorld::mLoadQueueOwner and the queue behind it
+    SP::cModelWorld* mOwner;                           // +0x000
+    LoadingModelSlot mLoading[8];                      // +0x004
+    bool IsLoading(SP::cMWModel* model) const
     {
         for (uint32_t i = 0; i < 8; ++i)
-            if (active[i][0] == key)
+            if (mLoading[i].mModel == model)
                 return true;
         return false;
     }
-    __forceinline bool ModelIsResidentInMemory(RefCounted* model) { return ((SP::cModelWorld*)this)->ModelIsResidentInMemory((SP::cPropertyList*)model); }  // 0x0074c670
-    void UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (cModelWorld::UpdateFromPropList, thiscall)
-    void ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5);  // 0x0074c910 (cModelWorld::ScheduleForLoad)
-    void Load74a920(RefCounted* model, ModelEntry* entry, int idx);   // 0x74a920
+    void Schedule(const QueuedModel& entry);           // 0x0074bda0
+    void Remove(SP::cMWModel* model);                  // 0x0074be40
 };
 
 struct JobW { char pad[0x20]; RefCounted* res; };
-struct cJobW {
-    __forceinline void Wait() { ((SP::cJob*)this)->Wait(); }        // 0x6926b0
-    __forceinline void GetStatus() { ((SP::cJob*)this)->Release(); }   // 0x690120
-    __forceinline void Run6913c0(struct JobW* j) { ((SP::cJob*)this)->AddWeakDependency((SP::cJob*)j); }              // 0x6913c0
-    __forceinline bool Continuation(void* fn, void* arg) { return ((SP::cJob*)this)->Continuation((bool (__cdecl*)(SP::cJob&, void*))fn, arg); }      // 0x68f9f0
-};
-struct ResListW { void Collect(void*, void*); __forceinline void Fill(TmpVec* out, void* fn) { Collect(out, fn); } };   // 0x73bd60 (thiscall on the resource)
-struct PropOwner { char pad[0x10]; uint32_t flags; };
+struct ResListW { void Collect(void*, void*); };   // 0x73bd60 (thiscall on the resource)
 extern "C" void __cdecl FUN_00756790(JobW** job, uint32_t inst, uint32_t grp, uint32_t flags) throw(...);
-struct LoadJob {
-    uint32_t pad0;
-    PropOwner* props;      // +0x04
-    uint32_t pad8;
-    uint32_t grp;          // +0x0c
-    uint32_t flags;        // +0x10
-    char pad14[0x10];
-    uint32_t userArg;      // +0x24
-    char pad28[4];
-    int state;             // +0x2c
-    JobW* job;             // +0x30
-    RefCounted* refs[6];   // +0x34
-    uint32_t count;        // +0x4c (overlaps refs end; see original)
-    bool Step(cJobW* cj);
+struct ModelFuture {   // retail SP::cFuture<SP::cModelInstance>
+    EA::AutoRefCount<SP::cJob> mJob;
+    void* Wait() const
+    {
+        if (mJob) {
+            mJob->Wait();
+            return mJob->mpReturnValue;
+        }
+        return 0;
+    }
+};
+struct RetailLoadingModel : QueuedModel {   // retail SP::cModelWorld::cLoadingModel, 0x50 bytes
+    bool mIsActive;                                // +0x1c
+    EA::AutoRefCount<SP::cJob> mModelsJob;         // +0x20
+    EA::AutoRefCount<SP::cJob> mTexturesJob;       // +0x24
+    EA::AutoRefCount<SP::cMWModel> mModelRef;      // +0x28
+    int mNextLoad;                                 // +0x2c
+    ModelFuture mNextModel;                        // +0x30
+    EA::AutoRefCount<SP::cModelInstance> mResults[6];   // +0x34
+    int mLODs;                                     // +0x4c
 };
 struct E14V {
     float a, b, c, d;
@@ -1568,31 +1558,6 @@ void* __cdecl operator_new_dbg(unsigned size, const char* name, int a, int b, co
 struct VecE14 {
     E14* mBegin; E14* mEnd; E14* mCap;
     void DoInsertValue(E14* pos, const E14& value);
-};
-struct ListNode_s0074_c260 { ListNode_s0074_c260* next; };
-struct ModelNode {   // list node for models, 0x134/+0x98 fields used below
-    ListNode_s0074_c260 link;
-    char pad4[0x94];
-    struct ResChain* chain;   // +0x98
-    char pad9c[0x98];
-    uint32_t handle;          // +0x134
-};
-struct ResChain { char pad[0x30]; ResChain* next; };
-struct ReleaseTarget { V(0) V(1) V(2) V(3) V(4) V(5) V(6) V(7)
-    virtual void Free(uint32_t h); };       // slot 8 = 0x20
-struct MsgHeader { char pad[8]; uint32_t a; uint32_t pad2; uint32_t b; uint32_t pad3; uint32_t c; };
-struct cModelWorldMsg {
-    char pad[0x194 - 8];       // this here is the IMessageListener subobject (world+8)
-    ListNode_s0074_c260 listA;            // +0x194 sentinel
-    ListNode_s0074_c260 listB;            // +0x19c sentinel
-    char pad1a4[0x1c4 - 0x1a4];
-    ReleaseTarget* target;     // +0x1c4
-    bool HandleMessage(uint32_t msgId, MsgHeader* msg);
-};
-void __stdcall ShutdownModel(cModelWorld_s0074_c260* w, ModelNode* n);                       // 0x746b90 (thiscall)
-struct cModelWorldX {
-    void ShutdownModel(ModelNode* n);                                              // 0x746b90
-    __forceinline void ScheduleForLoad(ModelNode* n, ResChain* chain, uint32_t a, uint32_t b) { ((cModelWorld_s0074_c260*)this)->ScheduleForLoad((ModelEntry*)n, (RefCounted*)chain, a, b); }   // 0x74c910
 };
 // ---- items of slice s0074c260 end
 
@@ -1766,7 +1731,7 @@ struct cModelWorld_s0074_d4b0 {
   bool CollectModels(PtrVec* out, const cModelFilter* f);          // 0x0074d870
   bool CollectSweep(const float* p0, const float* p1, PtrVec* out, const cModelFilter* f, float radius);  // 0x0074d990
   void UpdateFromPropList(IRefObj* props, cModelNode* node, uint32_t flags, int z);   // 0x0074b760
-  __forceinline void ScheduleForLoad(cModelNode* node, IRefObj* props, uint32_t a, uint32_t b) { ((cModelWorld_s0074_c260*)this)->ScheduleForLoad((ModelEntry*)node, (RefCounted*)props, a, b); }     // 0x0074c910
+  __forceinline void ScheduleForLoad(cModelNode* node, IRefObj* props, uint32_t a, uint32_t b) { ((SP::cModelWorld*)this)->ScheduleForLoad((SP::cMWModelInternal*)node, (SP::cPropertyList*)props, a, b); }     // 0x0074c910
   cModelNode* ListAEnd() { return (cModelNode*)&mListA_next; }
   cModelNode* ListBEnd() { return (cModelNode*)&mListB_next; }
 };
@@ -2379,7 +2344,7 @@ struct cFeedbackJobs {
     cJobRef mJobC;                                     // +0x30
     char pad34[0x4c - 0x34];
     uint32_t mbActive;                                 // +0x4c
-    __forceinline void Assign(void** pSource) { ((Stub00747190*)this)->F((int*)pSource); }                       // 0x00747190
+    __forceinline void Assign(void** pSource) { ((Stub00747190*)this)->F(*(const QueuedModel*)pSource); }        // 0x00747190
     bool Start(void** pSource);
 };
 void JobCallback(void*);                               // 0x0074d080
@@ -2950,7 +2915,6 @@ class cModelWorld_s0074_a290_s0074_a290 { public:
     void AddAttachments(char* model);                    // 0074ac80 0x0074ac80
 };  // namespace SP
 }
-__forceinline void cModelWorld_s0074_c260::Load74a920(RefCounted* model, ModelEntry* entry, int idx) { ((SP::cModelWorld*)this)->UpdateWithLODMeshes((SP::cPropertyList*)model, *(SP::cMWModelInternal*)entry, (uint32_t)idx); }  // 0x0074a920
 __forceinline void SP::cModelWorld_s0074_b170::AddAttachments(ListNode_s0074_b170* n) { ((SP::cModelWorld_s0074_a290_s0074_a290*)this)->AddAttachments((char*)n); }  // 0x0074ac80
 
 struct EffRec {
@@ -3044,16 +3008,15 @@ struct ChunkIterator {
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
 };
 ChunkIterator ChunkFind(ChunkIterator first, ChunkIterator last, int key);   // 0x00745560
-struct Stub747190 { __forceinline void* F(int* src) { return ((Stub00747190*)this)->F(src); } };                                         // 0x00747190
 struct SlotList {
     char pad0[0x28c];
     ChunkIterator mBegin;                              // +0x28c
     ChunkIterator mEnd;                                // +0x29c
-    void Find(void* key);
+    void Find(const QueuedModel& entry);
     void Erase(int* key);
 };
-__forceinline void LoadQueue::Push(LoadReq* r) { ((SlotList*)this)->Find(r); }
-__forceinline void LoadQueue::Remove(uint32_t* k) { ((SlotList*)this)->Erase((int*)k); }
+__forceinline void ModelLoadQueue::Schedule(const QueuedModel& entry) { ((SlotList*)this)->Find(entry); }
+__forceinline void ModelLoadQueue::Remove(SP::cMWModel* model) { ((SlotList*)this)->Erase((int*)&model); }
 struct Pair8_s0074_b170 { uint32_t a, b; };
 struct Vec8Ins {
     Pair8_s0074_b170* mBegin;      // +0
@@ -4887,6 +4850,10 @@ bool GetPropertyAsFloatArray(SP::cPropertyList const* propList, unsigned int id,
 bool GetPropertyAsKeyArray(SP::cPropertyList const* propList, unsigned int id, int* count, EA::ResourceMan::Key** keys);  // 0x006a0ae0
 bool __cdecl CreateModelInstance(unsigned int instanceID, unsigned int groupID, SP::cModelInstance** out, unsigned int flags);  // 0x00754ba0
 }
+template <> inline int EA::RefCountTemplate<int>::AddRef()
+{
+    return ++mRefCount;
+}
 template <> inline int EA::RefCountTemplate<int>::Release()
 {
     int count = mRefCount - 1;
@@ -5432,17 +5399,16 @@ struct Entry_s0074_7190 {
     int m8, mC, m10, m14, m18;
 };
 // @ 0x00747190
-__declspec(noinline) void* Stub00747190::F(int* src)
+__declspec(noinline) void* Stub00747190::F(const QueuedModel& source)
 {
     Entry_s0074_7190* d = (Entry_s0074_7190*)this;
-    const Entry_s0074_7190* s = (const Entry_s0074_7190*)src;
-    d->mKey = s->mKey;
-    d->mPtr = s->mPtr.mp;
-    d->m8 = s->m8;
-    d->mC = s->mC;
-    d->m10 = s->m10;
-    d->m14 = s->m14;
-    d->m18 = s->m18;
+    d->mKey = (int)source.mModel;
+    d->mPtr = (RefC_s0074_7190*)source.mPropertyList.mpObject;
+    d->m8 = source.mInstanceID;
+    d->mC = source.mGroupID;
+    d->m10 = source.mFlags;
+    d->m14 = (int)source.mOnLoadCallback;
+    d->m18 = (int)source.mUserData;
     return d;
 }
 
@@ -7111,7 +7077,7 @@ void Vec1c::DoInsert(const T1c* val)
 {
     if (end + 1 != cap) {
         T1c* e = end++;
-        new (e) T1c(*val);
+        new (e) Elem28(*(const Elem28*)val);
     } else {
         Grow(val);
     }
@@ -7325,16 +7291,14 @@ void SP::cModelWorld_s0074_b170_s0074_b170::UpdateFromPropList(IPropList* pl, vo
 }
 
 // @ 0x0074bda0
-__declspec(noinline) void SlotList::Find(void* key_)
+__declspec(noinline) void SlotList::Find(const QueuedModel& entry)
 {
-    char* self = (char*)this;
-    int* key = (int*)key_;
-    ChunkIterator found = ChunkFind(mBegin, mEnd, key[0]);
+    ChunkIterator found = ChunkFind(mBegin, mEnd, (int)entry.mModel);
     if (found.mpCurrent != mEnd.mpCurrent) {
-        ((Stub747190*)found.mpCurrent)->F(key);
+        ((Stub00747190*)found.mpCurrent)->F(entry);
         return;
     }
-    ((Vec1c*)(self + 0x284))->DoInsert((const T1c*)key);
+    ((Vec1c*)((char*)this + 0x284))->DoInsert((const T1c*)&entry);
 }
 
 struct Counted_0074be40 {
@@ -7557,23 +7521,24 @@ __declspec(noinline) bool SP::cModelWorld::ModelIsResidentInMemory(SP::cProperty
     return true;
 }
 
+static __forceinline ModelLoadQueue* LoadQueueOf(SP::cModelWorld* world) { return (ModelLoadQueue*)&world->mLoadQueueOwner; }
+static __forceinline void ClearFlag(unsigned int& flags, int flag) { flags &= ~(1u << flag); }
+
 // @ 0x0074c910
-__declspec(noinline) void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5)
+void SP::cModelWorld::ScheduleForLoad(SP::cMWModelInternal* model, SP::cPropertyList* propList, unsigned int instanceID, unsigned int groupID)
 {
-    entry->flags0 &= 0xffffbfff;
-    if (entry->idx >= 0)
-        UpdateFromPropList(model, entry, entry->idx, 0);
-    const uint32_t key = (uint32_t)&entry->key;
-    const bool active = IsActive(key);
+    ClearFlag(*(unsigned int*)model->mFlags, SP::cMWModel::kFlagPropBoundingRadius);
+    if (!(model->mCreateFlags & 0x80000000))
+        UpdateFromPropList(propList, *model, model->mCreateFlags, 0);
+    SP::cMWModel* const key = &static_cast<SP::cMWModel&>(*model);
+    const bool loading = LoadQueueOf(this)->IsLoading(key);
     const bool loadAsync = ((PropListW*)SP::sAppProperties)->GetDescription(0x3dd1848d);
-    const bool resident = ModelIsResidentInMemory(model);
-    if (loadAsync && (active || !resident)) {
-        LoadReq request(key, model, a4, a5, entry->idx);
-        queue.Push(&request);
+    const bool resident = ModelIsResidentInMemory(propList);
+    if (loadAsync && (loading || !resident)) {
+        LoadQueueOf(this)->Schedule(QueuedModel(key, propList, instanceID, groupID, model->mCreateFlags));
     } else {
-        uint32_t removedKey = key;
-        queue.Remove(&removedKey);
-        Load74a920(model, entry, entry->idx);
+        LoadQueueOf(this)->Remove(key);
+        UpdateWithLODMeshes(propList, *model, model->mCreateFlags);
     }
 }
 
@@ -7606,93 +7571,73 @@ bool VecInt::remove_first(int v)
     return false;
 }
 
-// @ 0x0074cad0
-bool LoadJob::Step(cJobW* cj)
+static __forceinline bool GetPropertyAsKey(SP::cPropertyList* propList, uint32_t id, EA::ResourceMan::Key& key)
 {
-    if (state == 6) {
-        state = 0;
-        count = 1;
+    return GetPropertyAsKey_006a1250(propList, id, &key);
+}
+static __forceinline void CreateModelInstanceAsync(ModelFuture& result, uint32_t instance, uint32_t group, uint32_t flags)
+{
+    FUN_00756790((JobW**)&result, instance, group, flags);
+}
+static __forceinline void LoadTexture(ResMgrW* manager, void* texture, SP::cJob* job)
+{
+    manager->Notify38((uint32_t)texture, (uint32_t)job);
+}
+static __forceinline void GetTextures(SP::cModelInstance* model, SpFixedVec32& textures)
+{
+    ((ResListW*)model)->Collect(&textures, g_fn743910);
+}
+bool __cdecl LoadingModelJobCallback(SP::cJob& job, void* loadingModel);   // 0x0074d080
+
+// @ 0x0074cad0
+bool SP::cModelWorld::cLoadingModel::JobCallback(SP::cJob& job)
+{
+    RetailLoadingModel* const self = (RetailLoadingModel*)this;
+    if (self->mNextLoad != 6) {
+        // The model asked for last time is here: keep it and have its textures loaded.
+        SP::cModelInstance* const model = (SP::cModelInstance*)self->mNextModel.Wait();
+        ResMgrW* const textureManager = GetResMgrW2();
+        self->mResults[self->mNextLoad] = model;
+        if (model) {
+            SpFixedVec32 textures;
+            GetTextures(model, textures);
+            for (void** it = textures.mpBegin; it != textures.mpEnd; ++it)
+                LoadTexture(textureManager, *it, self->mTexturesJob);
+        }
+        ++self->mNextLoad;
     } else {
-        RefCounted* r;
-        if (job == 0) {
-            r = 0;
-        } else {
-            ((cJobW*)job)->Wait();
-            r = job->res;
-        }
-        ResMgrW* mgr = GetResMgrW2();
-        RefCounted* old = refs[state];
-        if (r != old) {
-            if (r) ((uint32_t*)r)[1]++;
-            refs[state] = r;
-            if (old) {
-                int n = ((int*)old)[1] - 1;
-                ((int*)old)[1] = n;
-                if (n == 0) {
-                    ((int*)old)[1] = 1;
-                    old->Release();
-                }
-            }
-        }
-        if (r) {
-            TmpVec v;
-            ((ResListW*)r)->Fill(&v, g_fn743910);
-            uint32_t* p = v.b;
-            if (p != v.e) {
-                do {
-                    mgr->Notify38(*p, userArg);
-                    ++p;
-                } while (p != v.e);
-            }
-            DestructRange(&v, 0, v.b, v.e);
-            if (v.b != 0 && v.b[-1] != 0)
-                OpDeleteArr(v.b);
-        }
-        ++state;
+        self->mNextLoad = 0;
+        self->mLODs = 1;
     }
-    JobW** pj = &job;
-    if (*pj != 0) {
-        cJobW* oj = (cJobW*)*pj;
-        *pj = 0;
-        oj->GetStatus();
-    }
-    if (state == 6)
+    self->mNextModel.mJob.Reset();
+    if (self->mNextLoad == 6)
         return true;
-    ModelKey k = { 0, 0, 0 };
-    uint32_t sz;
-    uint32_t fl;
-    if (state == 0) {
-        if (GetPropertyAsKey(props, 0xf9efbb, &k)) {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = grp;
-            fl = flags;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else if (state == 4) {
-        if ((flags & 0x20) && props && GetPropertyAsKey(props, 0xf9efc1, &k)) {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = props->flags;
-            fl = flags;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else if (state == 5) {
-        if (GetPropertyAsKey(props, 0xf9efc0, &k)) {
-            fl = 0;
-            sz = -(uint32_t)(k.group != 0xffffffff) & k.group;
-            FUN_00756790(pj, k.inst, sz, fl);
-        }
-    } else {
-        if (!GetPropertyAsKey(props, state + 0xf9efbb, &k)) {
-            state = 3;
+
+    EA::ResourceMan::Key key;
+    switch (self->mNextLoad) {
+    case 0:   // the main mesh
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efbb, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mGroupID : key.mGroup, self->mFlags);
+        break;
+    case 4:
+        if ((self->mFlags & 0x20) && self->mPropertyList && GetPropertyAsKey(self->mPropertyList, 0xf9efc1, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mPropertyList->mKey.mGroup : key.mGroup, self->mFlags);
+        break;
+    case 5:   // the hull
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efc0, key))
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? 0 : key.mGroup, 0);
+        break;
+    default:   // the levels of detail, up to the first one the property list does not have
+        if (GetPropertyAsKey(self->mPropertyList, 0xf9efbb + self->mNextLoad, key)) {
+            CreateModelInstanceAsync(self->mNextModel, key.mInstance, key.mGroup == 0xffffffff ? self->mPropertyList->mKey.mGroup : key.mGroup, self->mFlags);
+            ++self->mLODs;
         } else {
-            sz = k.group;
-            if (sz == 0xffffffff) sz = props->flags;
-            FUN_00756790(pj, k.inst, sz, flags);
-            ++count;
+            self->mNextLoad = 3;
         }
+        break;
     }
-    cj->Run6913c0(*pj);
-    return cj->Continuation(g_fn74d080, this);
+    job.AddWeakDependency(self->mNextModel.mJob);
+    return job.Continuation(&LoadingModelJobCallback, self);
 }
 
 // @ 0x0074cdd0
@@ -7753,53 +7698,67 @@ __declspec(noinline) void VecE14::DoInsertValue(E14* position, const E14& value)
 template void eastl::quick_sort_impl<cOccluder_s0074_c260*, int, OccCmp>(cOccluder_s0074_c260*, cOccluder_s0074_c260*, int, OccCmp)
 ;
 
+// A message as its handler reads it: 8-byte slots behind the message's own reference count.
+struct ReloadMessage {
+    void* mVTable;
+    int mRefCount;
+    struct { uint32_t mValue; uint32_t mPad; } mSlots[3];   // +0x08: type, group, instance
+};
+
+struct ModelListIterator {
+    SP::cMWModelInternal* mpNode;
+    ModelListIterator(eastl::intrusive_list_node* node) : mpNode((SP::cMWModelInternal*)node) {}
+    ModelListIterator& operator++() { mpNode = (SP::cMWModelInternal*)mpNode->mpNext; return *this; }
+    bool operator!=(const ModelListIterator& other) const { return mpNode != other.mpNode; }
+    SP::cMWModelInternal& operator*() const { return *mpNode; }
+};
+static __forceinline ModelListIterator Begin(eastl::intrusive_list<SP::cMWModelInternal>& models) { return ModelListIterator(models.mAnchor.mpNext); }
+static __forceinline ModelListIterator End(eastl::intrusive_list<SP::cMWModelInternal>& models) { return ModelListIterator(&models.mAnchor); }
+
 // @ 0x0074d2c0
-bool cModelWorldMsg::HandleMessage(uint32_t msgId, MsgHeader* msg)
+bool SP::cModelWorld::HandleMessage(unsigned int messageID, void* message)
 {
-    if (msgId == 0xf62def) {
-        ModelKey k;
-        uint32_t c = msg->c;
-        k.inst = msg->a; k.type = msg->b; k.group = msg->c;   // msg + 8 / +0x10 / +0x18
-        RefHolder res;
-        ResMgrW* mgr = GetResMgrW();
-        if (res.p) { RefCounted* t = res.p; res.p = 0; t->Release(); }
-        if (mgr->Lookup0c(&k, &res.p, 0, 0, 0, 0)) {
-            ResChain* want = (ResChain*)res.p;
-            cModelWorldX* world = (cModelWorldX*)((char*)this - 8);
-            for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
-                ModelNode* m = (ModelNode*)n;
-                for (ResChain* r = m->chain; r; r = r->next) {
-                    if (r == want) {
-                        world->ShutdownModel(m);
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
-                        want = (ResChain*)res.p;
+    switch (messageID) {
+    case 0xf62def: {   // a property list was reloaded: load the models that use it again
+        const ReloadMessage* reload = (const ReloadMessage*)message;
+        const unsigned int type = reload->mSlots[0].mValue;
+        const unsigned int group = reload->mSlots[1].mValue;
+        const unsigned int instance = reload->mSlots[2].mValue;
+        EA::AutoRefCount<SP::cPropertyList> changed;
+        EA::ResourceMan::Key key(instance, type, group);
+        if (SP::ResourceManager()->GetResource(key, (EA::ResourceMan::Resource**)changed.AsPPTypeParam(), 0, 0, 0, 0)) {
+            for (ModelListIterator it = Begin(mModelList); it != End(mModelList); ++it) {
+                SP::cMWModelInternal& model = *it;
+                for (SP::cPropertyList* p = model.mPropertyList.mpObject; p; p = p->mParent) {
+                    if (p == changed) {
+                        ShutdownModel(model);
+                        ScheduleForLoad(&model, model.mPropertyList, instance, group);
                         break;
                     }
                 }
             }
-            for (ListNode_s0074_c260* n = listB.next; n != &listB; n = n->next) {
-                ModelNode* m = (ModelNode*)n;
-                for (ResChain* r = m->chain; r; r = r->next) {
-                    if (r == want) {
-                        world->ScheduleForLoad(m, m->chain, k.group, k.type);
-                        want = (ResChain*)res.p;
+            for (ModelListIterator it = Begin(mInactiveModelList); it != End(mInactiveModelList); ++it) {
+                SP::cMWModelInternal& model = *it;
+                for (SP::cPropertyList* p = model.mPropertyList.mpObject; p; p = p->mParent) {
+                    if (p == changed) {
+                        ScheduleForLoad(&model, model.mPropertyList, instance, group);
                         break;
                     }
                 }
             }
         }
-        (void)c;
         return true;
     }
-    if (msgId != 0x2495f34)
-        return false;
-    for (ListNode_s0074_c260* n = listA.next; n != &listA; n = n->next) {
-        ModelNode* m = (ModelNode*)n;
-        if (m->handle != 0)
-            target->Free(m->handle);
-        m->handle = 0;
+    case 0x2495f34:
+        for (ModelListIterator it = Begin(mModelList); it != End(mModelList); ++it) {
+            SP::cMWModelInternal& model = *it;
+            if (model.mLightingInfo)
+                mDrawSets[0].mLightingWorld->DestroyLightingInfo(model.mLightingInfo);
+            model.mLightingInfo = 0;
+        }
+        return true;
     }
-    return true;
+    return false;
 }
 
 // @ 0x0074d4b0

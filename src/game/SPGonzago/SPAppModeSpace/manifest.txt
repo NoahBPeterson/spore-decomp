@@ -40,10 +40,12 @@
 ../src/game/SPGonzago/SPAppModeSpace.cpp  _UpdateSpaceGrid  00fdc340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fe0160@cAppModeSpace_s00fd_f9f0@SP@@QAEXXZ  00fe0160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?NotifyActivePlanetRecord@@YAXPAX@Z  00fde230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/SPAppModeSpace.cpp  ?SetDefaultPickPriority@cAppModeSpace_s00fd_dba0@@SAXXZ  00fddba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?SetDefaultPickPriority@cAppModeSpace_s00fd_dba0@@QAEXXZ  00fddba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fddfa0@@YAXXZ  00fddfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?AwardSpaceAchievements@@YAXXZ  00fdbf90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?EnterPlanetTransition@cAppModeSpace_s00fd_eac0@SP@@QAEXXZ  00fdf5f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?PreGameModeTransition@cAppModeSpace_s00fd_cd40@SP@@QAEXHPAX@Z  00fdcee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?PostGameModeTransition@cAppModeSpace_s00fe_2ab0@@UAEXHH@Z  00fe2ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAppModeSpace.cpp  ?TransitionFromGalaxyToSolar@cAppModeSpace_s00fd_cd40@SP@@QAEXXZ  00fdd5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?FUN_00fdade0@cAppModeSpace_s00fd_ade0@SP@@QAEXXZ  00fdade0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAppModeSpace.cpp  ?InitSpaceMode@cAppModeSpace_s00fe_0570@@QAEXXZ  00fe0570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

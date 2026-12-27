@@ -98,3 +98,11 @@
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Deactivate2@Panel_s00ed_6720@@QAEXXZ  00ed6b00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?Setup@Scn@@QAE_NXZ  00ed3c00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed76e0@Panel@@QAEXH@Z  00ed76e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?RemoveAsset@cSPUIFeedEdit_s0065_df30@@QAE_NHH@Z  0065e570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_00ed2130@@YGXPAPAXPAX@Z  00ed2130  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Shutdown@SimPalette@@QAEXXZ  00ed2f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Insert@BigVector@@QAEXPAUBigElem@@0@Z  00ed35d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Finish@ScnRecBody@@QAEXXZ  00ed3a00  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?FUN_0065cf30@cSPUIFeedEditAssetView@@QAE_NHHHPAH@Z  0065cf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?Construct@FeedEdit@@QAEPAU1@XZ  0065daa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPEditors/SPUIFeedEdit.cpp  ?DoInsertValue@AssetVec@@QAEXPAUAssetInfo_s0065_df30@@0@Z  0065df30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-

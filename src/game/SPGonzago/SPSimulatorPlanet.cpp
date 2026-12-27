@@ -683,16 +683,28 @@ struct cHallModelInfo { u8 pad00[0x70]; cHallBounds mBounds; };   // +0x70, what
 static inline cSPVector3 operator*(const cSPVector3& v, float f) { cSPVector3 r; r.x = v.x * f; r.y = v.y * f; r.z = v.z * f; return r; }
 static inline rw::math::fpu::Vector3Template<float, 0> operator+(const cSPVector3& a, const cSPVector3& b) { rw::math::fpu::Vector3Template<float, 0> r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
 struct TriggerCtx { u32 a, b, c; };   // 12-byte trigger payload
-struct XformMsg {
-    void ctor();
-    u16  mFlags;      // +0x00
-    u16  mSequence;   // +0x02
-    Vec3 mPos;        // +0x04  (its x slot is re-used as the 1.0 "w" tag)
-    u16  mPad10;      // +0x10
-    u16  mPad12;      // +0x12
-    Mat3 mMat;        // +0x14
+struct XformMsg {                             // EA::Swarm::cTransform
+    XformMsg();                                                          // 0x00434040
+    void SetTranslation(const rw::math::fpu::Vector3Template<float, 0>& translation)
+    {
+        mTranslation = translation;
+        mFlags |= 4;
+        ++mModificationCount;
+    }
+    void SetRotation(const rw::math::fpu::Matrix33Template<float, 0>& rotation)
+    {
+        mRotation = rotation;
+        mFlags |= 2;
+        ++mModificationCount;
+    }
+    u16   mFlags;                                      // +0x00
+    u16   mModificationCount;                          // +0x02
+    rw::math::fpu::Vector3Template<float, 0> mTranslation;   // +0x04
+    f32   mScale;                                      // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;     // +0x14
 };
-void __cdecl Matrix3FromQuaternion(f32*, void*);   // 0x0059c190
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
+static inline rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, void* q) { return SP::Matrix3FromQuaternion(out, *(const rw::math::fpu::QuaternionTemplate<float, 0>*)q); }
 struct cVisualEffect : RefObj {
 virtual void v10();
 virtual void v14();
@@ -706,8 +718,8 @@ virtual void v30();
 virtual void v34();
 virtual void v38();
 virtual void v3c();
-    virtual void v40(u32, void*);
-    virtual void v44(u32, void*, u32);
+    virtual bool v40(u32, const void*, int);
+    virtual bool v44(u32, const f32*, int);
 };
 struct ArtifactKey;
 struct cArtifact { void Set(int itemType, ArtifactKey const& itemID, int chargeCount, bool moved); };  // defined in SPGonzago/SPPlanetaryArtifact.cpp
@@ -2777,33 +2789,41 @@ __declspec(noinline) void __cdecl FUN_00ff6570(int* first, int topPosition, int 
     promote_heap_00ff6570(first, topPosition, position, value);
 }
 
+static inline rw::math::fpu::Matrix33Template<float, 0> RotationOf(void* orientation)
+{
+    rw::math::fpu::Matrix33Template<float, 0> rotation;
+    Matrix3FromQuaternion(&rotation, orientation);
+    return rotation;
+}
+// The effect a reference holds, read once for the call.
+static inline cVisualEffect* Effect(cVisualEffect*& effect) { return effect; }
+static __forceinline void ReleaseEffect(cVisualEffect*& effect)
+{
+    if (effect) {
+        cVisualEffect* const old = effect;
+        effect = 0;
+        old->v04();
+    }
+}
 // @ 0x00ff65f0
 void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
 {
     if (param == 0)
         return;
-    if (param != mpCity) {
+    cCity* old = mpCity;
+    if (param != old) {
         ((RefObj*)param)->v00();
-        cCity* old = mpCity;
         mpCity = param;
         if (old)
             ((RefObj*)old)->v04();
     }
     if (mp18) {
         mp18->v0c((void*)1);
-        if (mp18) {
-            cVisualEffect* p = mp18;
-            mp18 = 0;
-            p->v04();
-        }
+        ReleaseEffect(mp18);
     }
     if (mp1c) {
         mp1c->v0c((void*)1);
-        if (mp1c) {
-            cVisualEffect* p = mp1c;
-            mp1c = 0;
-            p->v04();
-        }
+        ReleaseEffect(mp1c);
     }
     void* home = FUN_01021370();
     cPlayerInventory* inv = 0;
@@ -2812,69 +2832,45 @@ void cSPSimPlanetHighLOD_s00ff_5d20::StartUFOCelebration(cCity* param)
     cCityHall* hall = mpCity->GetCityHall();
     if (inv != 0 && hall != 0) {
         cHallSub* sub = &hall->mSub;
-        void* r = sub->vac();
-        f32 f = sub->v34() * *(f32*)((char*)r + 0x84);
-        Vec3 tmp;
-        Vec3* n = Normalize3(&tmp, sub->v2c());
-        f32 sx = n->x * f;
-        f32 sy = n->y * f;
-        f32 sz = n->z * f;
-        Vec3* c = (Vec3*)sub->v2c();
-        Vec3 off;
-        off.x = c->x + sx;
-        off.y = c->y + sy;
-        off.z = c->z + sz;
-        inv->FUN_00c3aa40(&off, sub->v30());
-        ((UFO*)inv)->func3daa0(sqrtf(off.x * off.x + off.y * off.y + off.z * off.z) + g_f1486110);
+        cHallBounds* bounds = &((cHallModelInfo*)sub->vac())->mBounds;
+        f32 f = sub->v34() * bounds->mRadius;
+        cSPVector3 tmp;
+        const cSPVector3* const up = (const cSPVector3*)Normalize3((Vec3*)&tmp, sub->v2c());
+        cSPVector3 offset;
+        offset.x = up->x * f;
+        offset.y = up->y * f;
+        offset.z = up->z * f;
+        cSPVector3 position = offset + *(const cSPVector3*)sub->v2c();
+        inv->FUN_00c3aa40((Vec3*)&position, sub->v30());
+        ((UFO*)inv)->func3daa0(sqrtf(position.x * position.x + position.y * position.y + position.z * position.z) + g_f1486110);
     }
     cEffectsManager* em = FUN_0067ddd0();
-    if (mp18) {
-        cVisualEffect* p = mp18;
-        mp18 = 0;
-        p->v04();
-    }
+    ReleaseEffect(mp18);
     if (em->v2c(0x60713c20, 0, &mp18)) {
-        cCityHall* hall2 = mpCity->GetCityHall();
+        cCityHall* hall2 = param->GetCityHall();
         if (hall2 != 0) {
-            cHallSub* sub = &hall2->mSub;
             XformMsg m1;
-            m1.ctor();
-            m1.mPos = *(Vec3*)sub->v2c();
-            m1.mFlags |= 4;
-            m1.mSequence++;
-            Mat3 rot;
-            Matrix3FromQuaternion(rot.m, sub->v30());
-            m1.mMat = rot;
-            m1.mFlags |= 2;
-            m1.mSequence++;
-            m1.mPos.x = 1.0f;                  // re-uses the +0x04 slot as the scale tag
-            ((cInvInner*)inv)->v40(9, ((cSub2cU*)((char*)inv + 0x34))->v2c(1));
-            mp18->v44(10, &m1, 1);
+            cHallSub* sub = &hall2->mSub;
+            m1.SetTranslation(*(const cSPVector3*)sub->v2c());
+            m1.SetRotation(RotationOf(sub->v30()));
+            const f32 intensity = 1.0f;
+            cHallSub* ufo = (cHallSub*)&inv->m34;
+            Effect(mp18)->v40(9, ufo->v2c(), 1);
+            mp18->v44(10, &intensity, 1);
             mp18->v18(&m1);
             mp18->v08(0);
-            cCivilization* civ = ((cCivilization*)((SP::cCity*)mpCity)->GetCivilization());
+            cCivilization* civ = ((cCivilization*)((SP::cCity*)param)->GetCivilization());
             if (civ != 0) {
                 cGovernment* gov = ((cGovernment*)((CObjBef8e0_s00be_f8e0*)civ)->AsReference());
                 if (gov != 0)
                     gov->FUN_01062e60(1);
             }
             cEffectsManager* em2 = FUN_0067ddd0();
-            if (mp1c) {
-                cVisualEffect* p = mp1c;
-                mp1c = 0;
-                p->v04();
-            }
+            ReleaseEffect(mp1c);
             if (em2->v2c(0x5dd13c64, 0, &mp1c)) {
                 XformMsg m2;
-                m2.ctor();
-                m2.mPos = *(Vec3*)((cHallSub*)((char*)inv + 0x34))->v2c();
-                m2.mFlags |= 4;
-                m2.mSequence++;
-                Mat3 rot2;
-                Matrix3FromQuaternion(rot2.m, sub->v30());
-                m2.mMat = rot2;
-                m2.mFlags |= 2;
-                m2.mSequence++;
+                m2.SetTranslation(*(const cSPVector3*)ufo->v2c());
+                m2.SetRotation(RotationOf(sub->v30()));
                 mp1c->v18(&m2);
                 mp1c->v08(0);
             }

@@ -376,35 +376,64 @@ extern "C" u32 __stdcall FUN_00cce9b0(void** vec, void* a, void* b, void* c) thr
     } while (it != end);
     return 0;
 }
+namespace SP { class cGameCameraController; }
+namespace SP { SP::cGameCameraController * ActiveGameCamera(); }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00ccea10 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_gm1_s00ccea10 { void m(); };
+typedef void (il2c_gm1_s00ccea10::*il2c_gp1_s00ccea10)();
+struct il2c_vc2_s00ccea10 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_gm3_s00ccea10 { int m(); };
+typedef int (il2c_gm3_s00ccea10::*il2c_gp3_s00ccea10)();
+struct il2c_vc4_s00ccea10 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_018c88e4[];
 // @ 0x00ccea10
 void cSPUITCCCursorStrategy::FUN_00ccea10(void* obj, bool flag)
 {
-    if (((CameraCtl*)SP::ActiveGameCamera() != 0 && ((CameraCtl*)SP::ActiveGameCamera())->mMode390 != 0) || flag) {
-        mStop.mStart = 0;
-        mStop.mStop = 0;
-        mStop.mDelta = 0;
-        mStop.mPad = 0;
-        if (mpRefC0) {
-            TcRefObj* old = mpRefC0;
-            mpRefC0 = 0;
-            old->Release();
+    int t1004 = (int)SP::ActiveGameCamera();
+    if (!(t1004 == 0 || (t1004 = (int)SP::ActiveGameCamera(), *(unsigned char*)((char*)t1004 + 912) == 0)) || flag != 0) {
+        *(int*)((char*)this + 168) = 0;
+        *(int*)((char*)this + 172) = 0;
+        *(int*)((char*)this + 176) = 0;
+        *(int*)((char*)this + 180) = 0;
+        _ReadWriteBarrier();
+        int t1010 = *(int*)&mpRefC0;
+        if (t1010 == (0)) {
+            return;
         }
-    } else {
-        ((EA::Stopwatch*)&mStop)->Restart();
-        if (obj != 0) {
-            TcRefObj* old = mpRefC0;
-            if (obj != old) {
-                ((TcRefObj*)obj)->AddRef();
-                mpRefC0 = (TcRefObj*)obj;
-                if (old)
-                    old->Release();
+        mpRefC0 = 0;
+        _ReadWriteBarrier();
+        ((il2c_vc0_s00ccea10*)t1010)->s1();
+        return;
+    }
+    ((EA::Stopwatch*)(((int)((int)this + 168))))->Restart();
+    if ((int)obj != (0)) {
+        int t1024 = *(int*)&mpRefC0;
+        if ((int)obj != t1024) {
+            (((il2c_gm1_s00ccea10*)obj)->*(*(il2c_gp1_s00ccea10*)&(*(int*)((char*)(((int)(*(int*)(char*)obj)))))))();
+            *(int*)&mpRefC0 = (int)obj;
+            if (t1024 != (0)) {
+                ((il2c_vc2_s00ccea10*)t1024)->s1();
             }
-            if (V0<void*>(obj, 0x20) == (void*)0x18c88e4 && ((u32*)obj)[0x8a] == 0x356eb8a) {
-                old = mpRefC0;
-                if (old) {
+        }
+        t1004 = (int)(((il2c_gm3_s00ccea10*)obj)->*(*(il2c_gp3_s00ccea10*)&(*(int*)((char*)(((int)(*(int*)(char*)obj))) + 32))))();
+        if (t1004 == (int)g_018c88e4) {
+            if (*(int*)((char*)obj + 552) == 56028042) {
+                int t1043 = *(int*)&mpRefC0;
+                if (t1043 != (0)) {
                     mpRefC0 = 0;
-                    old->Release();
+                    _ReadWriteBarrier();
+                    t1004 = (int)((il2c_vc4_s00ccea10*)t1043)->s1();
                 }
             }
         }

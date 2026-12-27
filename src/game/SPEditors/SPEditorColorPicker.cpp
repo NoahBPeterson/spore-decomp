@@ -321,6 +321,7 @@ struct RectT_s005a_4250 {
     float left, top, right, bottom;
     RectT_s005a_4250() {}
     RectT_s005a_4250(float l, float t, float r, float b) : left(l), top(t), right(r), bottom(b) {}
+    RectT_s005a_4250(const RectT_s005a_4250& r) : left(r.left), top(r.top), right(r.right), bottom(r.bottom) {}
     float Width() const { return right - left; }
     float Height() const { return bottom - top; }
 };
@@ -499,6 +500,7 @@ public:
     EA::AutoRefCount<cPropertyList_s005a_4250> mColorPickerConfig;  // +0x48
 
     void GetSwatchArea(cSPColorRGB_s005a_4250* out, int index, int unused);  // 0x005a4750
+    EA::RectT_s005a_4250 SwatchArea(int index, bool flag);
     void SetArea(EA::RectT_s005a_4250 area);                                 // 0x005a4800
     void SetPaletteColor(const cSPColorRGB_s005a_4250& color);               // 0x005a4920
     void SetColor(const cSPColorRGB_s005a_4250& color);                      // 0x005a4e20
@@ -1078,7 +1080,27 @@ __declspec(noinline) void cSPEditorColorPicker_s005a_4250::GetSwatchArea(cSPColo
 }
 
 
-
+// GetSwatchArea as retail inlined it into SetArea.
+inline EA::RectT_s005a_4250 cSPEditorColorPicker_s005a_4250::SwatchArea(int index, bool flag)
+{
+    float scale = 0.1f;
+    if (mColorPickerConfig) {
+        EA::Variant* prop;
+        if (mColorPickerConfig->GetProperty(0x4120847, prop) && prop->mTypeId == 0xd)
+            scale = *((prop->mFlags & 0x30) ? *(float**)prop : (float*)prop);
+    }
+    float gap = (mRootWidth / (float)mNumColors) * scale;
+    float width = (mRootWidth - (float)(mNumColors - 1) * gap) / (float)mNumColors;
+    float pitch = width + gap;
+    float left = (float)index * pitch;
+    float right = (float)index * pitch + width;
+    EA::RectT_s005a_4250 area;
+    area.left = left;
+    area.right = right;
+    area.top = 0.0f;
+    area.bottom = mRootHeight;
+    return area;
+}
 
 // @ 0x005a4800
 void cSPEditorColorPicker_s005a_4250::SetArea(EA::RectT_s005a_4250 area)
@@ -1088,22 +1110,9 @@ void cSPEditorColorPicker_s005a_4250::SetArea(EA::RectT_s005a_4250 area)
     mWinRoot->pv27(&area);
     mRootWidth = area.Width();
     mRootHeight = area.Height();
-    int n = (int)(mSwatches.mpEnd - mSwatches.mpBegin);
+    int n = (int)mSwatches.size();
     for (int i = 0; i < n; i++) {
-        float scale = 0.1f;
-        bool flag = true;
-        if (mColorPickerConfig) {
-            EA::Variant* prop;
-            if (mColorPickerConfig->GetProperty(0x4120847, prop) && prop->mTypeId == 0xd) {
-                float* p = prop->GetFloat();
-                scale = *p;
-            }
-        }
-        float fn = (float)mNumColors;
-        float w = (mRootWidth / fn) * scale;
-        float h = (mRootWidth - (float)(mNumColors - 1) * w) / fn;
-        float x = (float)i * (h + w);
-        mSwatches.mpBegin[i]->SetArea(EA::RectT_s005a_4250(x, 0.0f, x + h, mRootHeight), flag);
+        mSwatches.mpBegin[i]->SetArea(SwatchArea(i, false), true);
     }
 }
 

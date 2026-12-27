@@ -52,3 +52,4 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?CheckForCityDestruction@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?OnTick@cSPSimPlanetHighLOD_s00ff_b180@@QAEX_K@Z  00ffbb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffabc0@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXXZ  00ffabc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?StartUFOCelebration@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAVcCity@@@Z  00ff65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

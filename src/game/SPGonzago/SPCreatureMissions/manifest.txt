@@ -39,6 +39,7 @@
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2fd20@cMission@@QAEXH@Z  00c2fd20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?PostDataLoad@cMission@@QAEDH@Z  00c2fdd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FillInTokens@cMission@@QAEXXZ  00c2fde0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c2fea0@cMission@@QAEXXZ  00c2fea0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c30090@cMission@@QAEDH@Z  00c30090  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c300a0@cMission@@QAEPAHI@Z  00c300a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_c30100@cMission@@QAEXH@Z  00c30100  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -51,6 +52,7 @@
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?GetSummaryText@cMission@@QAEXPAD@Z  00c304d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?GetRewardText@cMission@@QAEXPAD@Z  00c30540  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?GetStatusText@cMission@@QAEXPAD@Z  00c305b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMissions.cpp  ?GetSubTitleText@cMission@@QAEXPAD@Z  00c30630  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?GetProgressText@cMission@@QAEXPAD@Z  00c30780  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_00c307f0@cMission@@QAEXPAD@Z  00c307f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMissions.cpp  ?FUN_013366e0@@YAXXZ  013366e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

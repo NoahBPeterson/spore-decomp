@@ -1211,13 +1211,7 @@ __declspec(noinline) void FUN_00fdb0c0(rw::math::fpu::Vector3Template<float, 0>*
 extern char    DAT_013f09b4[];               // 0x013f09b4  "Simulator"
 
 extern void* DAT_016dc798;                 // 0x016dc798
-uint32_t DAT_016d9950 = 0;                 // 0x016d9950  (mode key dwords)
-uint32_t DAT_016d9954 = 0;                 // 0x016d9954
-uint32_t DAT_016d9958 = 0;                 // 0x016d9958
 float DAT_015b4200 = 100.0f;                 // 0x015b4200
-float DAT_015b4034 = 0.0f;                 // 0x015b4034
-float DAT_015b4038 = 0.0f;                 // 0x015b4038
-float DAT_015b403c = 1.0f;                 // 0x015b403c
 extern float DAT_015b4040;                 // 0x015b4040
 float DAT_01488874 = 0.1f;                 // 0x01488874
 float DAT_0142eae0 = 700.0f;                 // 0x0142eae0
@@ -1249,7 +1243,11 @@ struct cM44    { uint32_t pad0[17]; uint8_t  m44; };                           /
 struct c24     { uint32_t pad0[9];  void* p24; uint32_t pad28[1]; void* p2c; };  // effect roots
 struct c28     { uint32_t pad0[33]; void* p84; };                              // +0x84 sub-object
 struct Vec3Pad { uint32_t tag; float x, y, z; };                               // 16-byte padded vector
-struct IdKey   { uint32_t a, b, c; };                                          // 12-byte mode key
+struct IdKey {                                                                 // 12-byte mode key
+    uint32_t a, b, c;
+    bool operator!=(const IdKey& other) const { return a != other.a || b != other.b || c != other.c; }
+};
+IdKey DAT_016d9950 = { 0, 0, 0 };                                              // 0x016d9950  the empty key
 struct cContainer {                                                            // noun-manager entity container
     uint32_t  pad0[4];                                                         // +0x00
     uint32_t* mBegin;                                                          // +0x10
@@ -1380,7 +1378,6 @@ struct cSelf_s00fd_cd40
     void      FUN_00c3c190(void* a);                 // 0x00c3c190
     float     FUN_00c3ae70();                        // 0x00c3ae70
     void      FUN_00c381e0(void* a);                 // 0x00c381e0
-    void      FUN_00c37e6f();                        // 0x00c37e60
     void*     FUN_00b815a0i();                       // 0x00b815a0  (ptr form)
     void*     FUN_0101727f();                        // 0x01017270
     void      FUN_004e0880(int a);                   // 0x004e0880
@@ -2432,7 +2429,7 @@ class cAppModeSpace_s00fd_dba0
 public:
     void TransitionFromPlanetToSolar(bool bUpdateEmpire);          // 0x00fde3e0
     bool Shutdown();                                               // 0x00fde180
-    __declspec(noinline) static void SetDefaultPickPriority();                          // 0x00fddba0
+    __declspec(noinline) void SetDefaultPickPriority();                          // 0x00fddba0
 
     char pad00[0x04];
     cModeBase mBase;                                               // +0x04 message-server target
@@ -3393,25 +3390,25 @@ virtual void s0c();
 virtual void s18();
 virtual void s1c();
     virtual void s20();
-    virtual void AddListener(ISubsystem* handler, uint32_t id);                // +0x24
+    virtual void AddListener(EA::Messaging::IHandler* handler, uint32_t id);   // +0x24
 };
 class AutoHandler {
  public:
-    __forceinline void AddHandler(IMessageServer_s00fe_2ab0* server, ISubsystem* handler, const uint32_t* ids, uint32_t count)
+    __forceinline void AddHandler(IMessageServer_s00fe_2ab0* server, EA::Messaging::IHandler* handler, const uint32_t* ids, uint32_t count)
     {
         mpServer = server;
         mpHandler = handler;
         mpIdArray = ids;
         mnIdArrayCount = count;
         mnPriority = 0;
-        if (mpServer && mpHandler) {
+        if (server && handler) {
             for (uint32_t i = 0; i < count; ++i)
-                mpServer->AddListener(mpHandler, mpIdArray[i]);
+                server->AddListener(handler, ids[i]);
         }
     }
 
     IMessageServer_s00fe_2ab0* mpServer;          // +0x00
-    ISubsystem* mpHandler;             // +0x04
+    EA::Messaging::IHandler* mpHandler;  // +0x04
     const uint32_t* mpIdArray;         // +0x08
     uint32_t mnIdArrayCount;           // +0x0c
     int32_t mnPriority;                // +0x10
@@ -3527,12 +3524,25 @@ struct cSelection {
     char pad24[0x44 - 0x24];
     bool mbHandled;                            // +0x44
 };
+struct SelectionRef {                       // a counted pointer
+    cSelection* mpObject;
+    cSelection* operator->() const { return mpObject; }
+    operator cSelection*() const { return mpObject; }
+    __forceinline void Clear()
+    {
+        cSelection* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+};
 struct cSpaceGameState {
     char pad00[0x14];
     cSpaceEffect* mpEffect;                    // +0x14
     char pad18[0x20 - 0x18];
     cSpaceUI_s00fe_2ab0* mpUI;                            // +0x20
-    cSelection* mpSelection;                   // +0x24
+    SelectionRef mpSelection;               // +0x24
     void Fn_010030c0();                        // 0x10030c0
 };
 struct PtrVector {
@@ -3622,7 +3632,7 @@ virtual void t08();
 virtual void t0c();
 virtual void t10();
 virtual void t14();
-virtual void t18();
+    virtual void PostGameModeTransition(int32_t oldMode, int32_t newMode);     // +0x18
 virtual void t1c();
     virtual int32_t GetPostModeTransitionState();                              // +0x20
 virtual void t24();
@@ -3636,14 +3646,13 @@ virtual void t3c();
     virtual void BeginPostGameModeTransition(int32_t newMode);                 // +0x44
     virtual void t48();
     virtual void EndPostGameModeTransition();                                  // +0x4c
-
-    void PostGameModeTransition(int32_t oldMode, int32_t newMode);             // 0xfe2ab0
 };
 struct IModeStrategy {
     virtual void m00();                        // +0x00
 };
-class cAppModeSpace_s00fe_2ab0 : public IModeStrategy, public ISubsystem, public cModeTransition {
+class cAppModeSpace_s00fe_2ab0 : public IModeStrategy, public EA::Messaging::IHandler, public cModeTransition {
  public:
+    virtual void PostGameModeTransition(int32_t oldMode, int32_t newMode);     // 0xfe2ab0
     void SetDefaultPickPriority();             // 0xfddba0
     void LoadStateMachine(void* pProperties);   // 0xfe1a20
 
@@ -3878,8 +3887,8 @@ __forceinline cTerrainSphere* cNounManager_s00fd_dba0::GetCurrentTerrainSphere()
 __forceinline float cRelationshipManager_s00fe_2ec0::GetEvent(uint32 a, uint32 b, uint32 ev) { return ((RelBook*)this)->A1b80(a, b, ev); }
 __forceinline float cRelationshipManager_s00fe_2ec0::RecordEvent(uint32 a, uint32 b, uint32 ev, float f) { return ((SP::cRelationshipManager*)this)->RecordEvent(a, b, (SP::eRelationshipEvents)ev, f); }
 __forceinline void cEventLog::PostFeedbackEvent(uint32 a, uint32 b, int c, int d, int e, int f) { ((SP::cSPUIEventLog*)this)->PostFeedbackEvent(a, b, (const float*)c, d != 0, e, (void*)f); }
-__forceinline void SP::cAppModeSpace_s00fe_2ec0::SetDefaultPickPriority() { cAppModeSpace_s00fd_dba0::SetDefaultPickPriority(); }
-__forceinline void cAppModeSpace_s00fe_2ab0::SetDefaultPickPriority() { cAppModeSpace_s00fd_dba0::SetDefaultPickPriority(); }
+__forceinline void SP::cAppModeSpace_s00fe_2ec0::SetDefaultPickPriority() { ((cAppModeSpace_s00fd_dba0*)this)->SetDefaultPickPriority(); }
+__forceinline void cAppModeSpace_s00fe_2ab0::SetDefaultPickPriority() { ((cAppModeSpace_s00fd_dba0*)this)->SetDefaultPickPriority(); }
 __forceinline void SP::cAppModeSpace_s00fe_2ec0::Fndfa0() { ::FUN_00fddfa0(); }
 __forceinline void SP::cAppModeSpace_s00fe_2ec0::HandleMessage2() { ((SP::cAppModeSpace_s00fd_f9f0*)this)->HandleMessage(); }
 __forceinline cSolarSystem* cStar::GetSolarSystem() { return (cSolarSystem*)((S_00c8b770*)this)->Get(); }
@@ -6007,6 +6016,33 @@ void cAppModeSpace_s00fd_cd40::TransitionThroughWormhole()
     }
 }
 
+struct SpeciesFilter_s00fd_d5a0 : Filter8 {
+    SpeciesFilter_s00fd_d5a0(uint32_t nID, uint16_t nA, uint16_t nB) { id = nID; a = nA; b = nB; }
+};
+// The vector that 0x00bb5b70 fills for a star.
+struct NounVec_s00fd_d5a0 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    uint32_t mAllocator[2];
+    NounVec_s00fd_d5a0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~NounVec_s00fd_d5a0() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+struct SolarGfx_s00fd_d5a0 {
+    char mPad00[0x24];
+    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpGalaxy;     // +0x24
+    char mPad28[0x2c - 0x28];
+    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0> mpNebula;     // +0x2c
+};
+static inline Vector3 Scaled_s00fd_d5a0(const Vector3& v, float scale)
+{
+    Vector3 r;
+    r.x = v.x * scale;
+    r.y = v.y * scale;
+    r.z = v.z * scale;
+    return r;
+}
+
 // @ 0x00fdd5a0
 void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 {
@@ -6016,7 +6052,7 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((cSPSpaceGameState*)mpSpaceState)->mFlags |= 8u;
 
-    ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90())->FUN_00c77bf0(0x574ac69);
+    ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x574ac69);
 
     ((V50x*)::Renderer_0067dd50())->X50(0x17);
 
@@ -6029,28 +6065,24 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
         void* ship = ((cSelf_s00fd_cd40*)SP::StarManager())->FUN_00bb1340(anm);
         if (ship != 0) {
             ((cSelf_s00c3_1c30*)ship)->FUN_00c31c30(1);
-            ((cSelf_s00fd_cd40*)DAT_016dc798)->FUN_01014a80i((int)(intptr_t)((c28*)ship)->p84, 3);
-            void* av = ((SP::cGameNounManager*)anm)->GetAvatar();
-            if (av != (void*)(intptr_t)SP::GetPlayerEmpireID()) {
+            ((SimUniverse*)DAT_016dc798)->AdjustAwareness((int)(intptr_t)((c28*)ship)->p84, (eAwarenessAdjustment)3);
+            if (((SP::cGameNounManager*)anm)->GetAvatar() != (void*)(intptr_t)SP::GetPlayerEmpireID()) {
                 void* o = ((cSelf_s00fd_cd40*)ship)->FUN_00c326b0();
                 if (!((V1c2*)FUN_00401010())->Test1c(o, 0)) {
                     if (!((V3cq*)FUN_00401010())->Test3c(o)) {
-                        Filter8 key;
-                        key.id = 0; key.a = 0; key.b = 1;
-                        ((V4c2*)FUN_00401010())->Test4c(o, (int)(intptr_t)&key);
+                        ((V4c2*)FUN_00401010())->Test4c(o, (int)(intptr_t)&SpeciesFilter_s00fd_d5a0(0, 0, 1));
                     }
                 }
             }
         }
     }
 
-    Vector3 v0;
-    v0.x = 0.0f; v0.y = 0.0f; v0.z = 0.0f;
-    ((cSelf_s00fd_cd40*)SP::StarManager())->FUN_00bb5b70(anm, &v0);
+    NounVec_s00fd_d5a0 nouns;
+    ((cSelf_s00fd_cd40*)SP::StarManager())->FUN_00bb5b70(anm, &nouns);
 
     void* planet = FUN_01021260();
     if (planet == 0) {
-        void* r = FUN_00fdd200();
+        void* r = ((FUN_00fdd200_fastcall_t)FUN_00fdd200)(this);
         if (r != 0)
             FUN_010219b0(FUN_01021240(), r);
         planet = FUN_01021260();
@@ -6058,70 +6090,60 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
 
     ((cSelf_s00fd_cd40*)inv)->FUN_00c3bfe0(&DAT_016d9944);
 
-    float k = DAT_015b4200;
-    Vector3 sv;
-    sv.x = DAT_015b4034 * k;
-    sv.y = DAT_015b4038 * k;
-    sv.z = DAT_015b403c * k;
-    ((cSelf_s00fd_cd40*)inv)->FUN_00c381e0(&sv);
-    ((cSelf_s00fd_cd40*)inv)->FUN_00c37e6f();
+    ((cSelf_s00fd_cd40*)inv)->FUN_00c381e0(&cSPVector3(Scaled_s00fd_d5a0((const cSPVector3&)kUpAxisZ, DAT_015b4200)));
+    ((::cSPGameDataUFO*)inv)->PopToDestination();
 
     if (planet != 0)
         ((cSelf_s00fd_cd40*)inv)->FUN_00c3c190(FUN_01021260());
 
-    void* t = ((c24*)SP::SpaceGfx())->p24;
-    if (((V10*)t)->IsDone())
-        ((V0ci*)((c24*)SP::SpaceGfx())->p24)->Reset(1);
-    void* u = ((c24*)SP::SpaceGfx())->p2c;
-    if (((V10*)u)->IsDone())
-        ((V0ci*)((c24*)SP::SpaceGfx())->p2c)->Reset(1);
-
-    void* reg = SP::SpaceTrading();
-
-    IdKey key;
-    key.a = DAT_016d9950;
-    key.b = DAT_016d9954;
-    key.c = DAT_016d9958;
-
-    switch (((C_00801920*)anm)->Get() - 1) {
-    case 0:  key.a = 0x7658db58; break;
-    case 1:  key.a = 0x7658db59; break;
-    case 2:  key.a = 0x7658db5a; break;
-    case 3:  key.a = 0x7658db5b; break;
-    case 4:  key.a = 0x7658db5c; break;
-    case 5:  key.a = 0x7658db5d; break;
-    case 6:  key.a = 0x7658db5e; break;
-    case 7:  key.a = 0x7658db5f; break;
-    case 8:  key.a = 0x7658db60; break;
-    case 9:  key.a = 0x7658db61; break;
-    case 10: key.a = 0x7658db62; break;
-    case 11: key.a = 0x7658db63; break;
-    default: key.a = 0x7658db5c; break;
+    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& galaxy = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
+    if (((V10*)galaxy.mpObject)->IsDone()) {
+        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpGalaxy;
+        shown.mpObject->Reset(1);
+    }
+    HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& nebula = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
+    if (((V10*)nebula.mpObject)->IsDone()) {
+        HeldRef_s00fd_cee0<IPlanetEntity_s00fd_cee0>& shown = ((SolarGfx_s00fd_d5a0*)SP::SpaceGfx())->mpNebula;
+        shown.mpObject->Reset(1);
     }
 
-    if (key.a != DAT_016d9950 || key.b != DAT_016d9954 || key.c != DAT_016d9958) {
+    void* const trading = SP::SpaceTrading();
+
+    // Each kind of star has a visit to count; the other kinds keep the empty key.
+    IdKey key = DAT_016d9950;
+    bool counted = true;
+    switch (((C_00801920*)anm)->Get()) {
+    case 1:  key.a = 0x7658db5c; break;
+    case 2:  key.a = 0x7658db5f; break;
+    case 3:  key.a = 0x7658db5e; break;
+    case 7:  key.a = 0x7658db59; break;
+    case 8:  key.a = 0x7658db58; break;
+    case 9:  key.a = 0x7658db5b; break;
+    case 10: key.a = 0x7658db5a; break;
+    case 11: key.a = 0x7658db55; break;
+    case 12: key.a = 0x7658db54; break;
+    default: key = DAT_016d9950; counted = false; break;
+    }
+
+    if (counted && key != DAT_016d9950) {
         if (!((cSelf_s00bb_9bd0*)anm)->FUN_00bb9bd0()) {
-            void* x = FUN_01002bd0ii();
-            void* y = ((SP::cGameNounManager*)x)->GetPlayerTribe();
-            ((SP::cSPBadgeManager*)y)->FUN_00fe5430(0x15, 1);
+            ((SP::cSPBadgeManager*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())->FUN_00fe5430(0x15, 1);
         }
-        if (((cSelf_s00fd_cd40*)reg)->FUN_0103ac40(&key) != 1) {
-            IdKey key2 = key;
-            ((cSelf_s00fd_cd40*)reg)->FUN_0103fba0(&key2, (void*)(intptr_t)1);
-            ((cSelf_s00fd_cd40*)SP::EventLog())->FUN_00dd8640i(0x8ab22514, 0x131a9f54, 0, 0, 1, 0);
+        if ((int)((PlanetCls*)trading)->find((int*)&key) != 1) {
+            ((SP::cSPSpaceTrading_s0103_eff0*)trading)->FUN_0103fba0((ResourceKey const*)&key, 1);
+            ((SP::cSPUIEventLog*)SP::EventLog())->PostFeedbackEvent(0x8ab22514, 0x131a9f54, 0, false, 1, 0);
         }
     }
 
-    ((cSelf_s00fd_cd40*)((cSelf_s00fd_cd40*)SP::NounManager())->FUN_00f67d90())->FUN_00c79fa0(anm);
+    ((::cPlayer*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->FUN_00c79fa0((cPlayerInner*)anm);
 
     if (((C_00801920*)anm)->Get() == 1) {
-        void* g = SP::Achievements::GetController_00675250();
-        ((cSelf_s00fd_cd40*)g)->FUN_00676e90(0xf88c1342, 1);
+        ((AchievementsCtl*)SP::Achievements::GetController_00675250())->AutoTest(0xf88c1342, 1);
     }
 
     void* fx = ((cSPSpaceGameState*)mpSpaceState)->mpEffect;
     if (fx != 0)
-        ((cSelf_s00fd_cd40*)fx)->FUN_01036620(0);
+        ((SPUISpace*)fx)->ToggleStarmapFilters(0);
 
     void* e = ((V38b*)((V50*)SP::App())->GetModeManager())->Get38();
     if (e != 0) {
@@ -6133,8 +6155,6 @@ void cAppModeSpace_s00fd_cd40::TransitionFromGalaxyToSolar()
     ((cSPSpaceGameState*)mpSpaceState)->mFlags &= ~8u;
 
     ((V18v4*)SP::MessageServer())->Install4(0x5e37a44, (void*)0, (void*)0, 0);
-
-    ((ObjVec_s00ad_92d0*)&v0)->Destroy();
 }
 
 // @ 0x00fddba0
@@ -8160,22 +8180,20 @@ void __stdcall cAppModeSpace_LoadStateMachine(int mode)
 }
 
 // @ 0x00fe2ab0
-void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
+void cAppModeSpace_s00fe_2ab0::PostGameModeTransition(int32_t oldMode, int32_t newMode)
 {
     if (GetPostModeTransitionState() == newMode)
         return;
 
     BeginPostGameModeTransition(newMode);
 
-    cAppModeSpace_s00fe_2ab0* space = static_cast<cAppModeSpace_s00fe_2ab0*>(this);
-
     if (!(SP::sTestSystem && SP::sTestSystem->IsTestingInProgress())) {
         if (newMode == kModeSpace && oldMode != kModeEditor && oldMode != kModePlanetView) {
-            if (space->mbFlag18e && ((ISpaceModeManager_s00e3_6fa0*)SP::Adjectives())->IsReady()) {
-                space->mbFlag18f = true;
-                space->mbFlag190 = false;
-                space->mbFlag191 = false;
-                space->mbFlag192 = false;
+            if (mbFlag18e && ((ISpaceModeManager_s00e3_6fa0*)SP::Adjectives())->IsReady()) {
+                mbFlag18f = true;
+                mbFlag190 = false;
+                mbFlag191 = false;
+                mbFlag192 = false;
             } else {
                 ((cBigEditorObject_s00e3_dca0*)SP::Adjectives())->Activate(0, (void const*)((void const*)kModeSpace), 1);
             }
@@ -8186,14 +8204,14 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
 
     if (newMode == kModeSpace) {
         ((IEffectsManager_s00fe_2ab0*)SP::EffectsManager())->Preload(0xc, true);
-        space->mAutoHandler.AddHandler(((IMessageServer_s00fe_2ab0*)SP::MessageServer()), static_cast<ISubsystem*>(space),
-                                       SP::kHandlerIDs, 20);
-        space->LoadStateMachine(((IConfigManager_s00fe_2ab0*)SP::ConfigManager())->GetPropertyList(0x679b880));
+        IMessageServer_s00fe_2ab0* const server = (IMessageServer_s00fe_2ab0*)SP::MessageServer();
+        mAutoHandler.AddHandler(server, this, SP::kHandlerIDs, 20);
+        LoadStateMachine(((IConfigManager_s00fe_2ab0*)SP::ConfigManager())->GetPropertyList(0x679b880));
 
         switch (oldMode) {
         case kModeTribe:
             ((::cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103193);
-            space->mpSpaceState->Fn_010030c0();
+            mpSpaceState->Fn_010030c0();
             break;
 
         case -1:
@@ -8202,20 +8220,19 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
             break;
 
         case kModeEditor: {
-            ((cAppModeSpace_s00fd_bd60*)space)->TransitionFromEditorToPlanet();
-            cSelection* selection = space->mpSpaceState->mpSelection;
-            if (selection) {
+            ((cAppModeSpace_s00fd_bd60*)this)->TransitionFromEditorToPlanet();
+            if (cSelection* const selection = mpSpaceState->mpSelection) {
                 switch (selection->mnType) {
                 case kTypeCreature:
                     if (!selection->mbHandled) {
                         ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->SetAvatarSpecies(selection->mKey);
                         ICivilization* civ = ((ICivilization*)SP::NounManager()->GetPlayerCivilization());
                         if (civ)
-                            civ->Fn_00bebdd0(selection->mKey);
-                        ((SP::cAppModeSpace_s00fd_ade0*)space)->FUN_00fdb9a0();
+                            civ->Fn_00bebdd0(mpSpaceState->mpSelection->mKey);
+                        ((SP::cAppModeSpace_s00fd_ade0*)this)->FUN_00fdb9a0();
                         PtrVector* list = ((cGameNounManager_s00fe_2ab0*)SP::NounManager())->Fn_00ace2c0();
-                        for (void** it = list->mpBegin; it != list->mpEnd; ++it)
-                            ((ISubsystem*)SP::CastingManager())->Fn_00ac8cd0(*it, 0);
+                        for (void **it = list->mpBegin, **end = list->mpEnd; it != end; ++it)
+                            ((cCastingManager*)SP::CastingManager())->FUN_00ac8cd0((int)*it, 0);
                         Key key1, key2, key3, key4;
                         SP::CommEvent(0x9fd41912, 0, key4, key3, 0, 0, key2, key1);
                         ba5650::FUN_00ba5bc0((ba5650::cEmpire*)SP::GetPlayerEmpire_s00fe_2ab0(), 7);
@@ -8224,18 +8241,17 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
 
                 case kTypePlanetA:
                 case kTypePlanetB:
-                    if (!selection->mbHandled) {
-                        ((cEmpire*)SP::GetPlayerEmpire_s00fe_2ab0())->FUN_00c30fa0((Vec3 const*)&selection->mKey);
-                        ba5650::FUN_00ba5650((int*)&selection->mKey, 8);
+                    if (!mpSpaceState->mpSelection->mbHandled) {
+                        ((cEmpire*)SP::GetPlayerEmpire_s00fe_2ab0())->FUN_00c30fa0((Vec3 const*)&mpSpaceState->mpSelection->mKey);
+                        ba5650::FUN_00ba5650((int*)&mpSpaceState->mpSelection->mKey, 8);
                     }
-                    space->mpSpaceState->mpEffect->Fn_010727e0(1, selection->mnType);
+                    mpSpaceState->mpEffect->Fn_010727e0(1, mpSpaceState->mpSelection->mnType);
                     break;
                 }
-                space->mpSpaceState->mpSelection = 0;
-                selection->Release();
+                mpSpaceState->mpSelection.Clear();
             }
             ((RefHolder*)SP::GameModeManager())->Reset();
-            if (space->mpSpaceState->mpUI->mnState == 1) {
+            if (mpSpaceState->mpUI->mnState == 1) {
                 ((IMessageServer_s00fe_2ab0*)SP::MessageServer())->PostMSG(0x71d4dfc9, 0, 0);
                 ((IGameInputManager_s00fe_2ab0*)SP::GameInputManager())->SetMode(3);
             }
@@ -8249,11 +8265,11 @@ void cModeTransition::PostGameModeTransition(int32_t oldMode, int32_t newMode)
 
         ((cSPUICursorManager*)SP::CurMgr())->SetLocalCursor(0x1002);
         SP::sAppProperties->SetBoolProperty(0x28, true);
-        ((SP::cAppModeSpace_s00fd_ade0*)space)->FUN_00fdb9a0();
+        ((SP::cAppModeSpace_s00fd_ade0*)this)->FUN_00fdb9a0();
         if (oldMode == kModeCiv || oldMode == kModeUnknown)
             ((::SP::cSPUIEventLog*)SP::EventLog())->clear_events();
-        space->SetDefaultPickPriority();
-        space->mbFlag131 = SP::IsWorldLayoutFlagSet(2);
+        SetDefaultPickPriority();
+        mbFlag131 = SP::IsWorldLayoutFlagSet(2);
     }
 
     EndPostGameModeTransition();

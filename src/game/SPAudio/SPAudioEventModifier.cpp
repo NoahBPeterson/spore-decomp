@@ -66,6 +66,10 @@ struct Property {
     int mnSize;
     uint16_t mnFlags;
     uint16_t mnType;
+    bool IsArray() const { return (mnFlags & 0x30) != 0; }
+    // EA::Variant's string accessors: an array of strings, or one string stored in place.
+    int GetStringCount() const { return IsArray() ? mnCount : 1; }
+    const eastl::string16* GetStrings() const { return IsArray() ? mpData : (const eastl::string16*)this; }
 };
 }
 namespace EA {
@@ -385,7 +389,7 @@ struct RbTree : RbTreeData_s00a3_9ce0 {
 };
 }
 namespace EA {
-typedef RbTree KeyList;
+struct KeyList : RbTree { int mAllocator; };   // eastl::set<unsigned int>: the allocator follows the tree
 }
 namespace EA {
 struct IConfiguration_s00a3_9ce0 {
@@ -403,6 +407,7 @@ namespace EA {
 struct AutoRefConfig_s00a3_9ce0 {
     IConfiguration_s00a3_9ce0* mp;
     AutoRefConfig_s00a3_9ce0() : mp(0) {}
+    AutoRefConfig_s00a3_9ce0* AsPPTypeParam() { if (mp) { IConfiguration_s00a3_9ce0* const p = mp; mp = 0; p->Release(); } return this; }
     ~AutoRefConfig_s00a3_9ce0() { if (mp) mp->Release(); }
     void Reset() {
         IConfiguration_s00a3_9ce0* p = mp;
@@ -424,6 +429,7 @@ struct String8 {
         mpEnd = gStrEmpty;
         mpCapacity = gStrEmpty + 1;
     }
+    explicit String8(const eastl::string16& s) { EA::ConvertToString8((eastl::string8*)this, s); }
     String8(const char* s) {
         const char* e = s;
         while (*e++) {}
@@ -531,8 +537,35 @@ struct StrMap : RbTreeData_s00a3_9ce0 {
 }
 namespace SP {
 namespace Audio {
+struct UIntMapIter {
+    RbNode* mpNode;
+    explicit UIntMapIter(RbNode* pNode) : mpNode(pNode) {}
+    UIntMapIter(const UIntMapIter& x) : mpNode(x.mpNode) {}
+};
+struct UIntMapValue {
+    uint32_t first, second;
+    UIntMapValue(uint32_t key, uint32_t value) : first(key), second(value) {}
+};
+struct UIntMapNode : RbNode { uint32_t mValue; };   // the mask follows the key
+struct UIntMapTag {};
 struct UIntMap_s00a3_9ce0 : RbTreeData_s00a3_9ce0 {
-    uint32_t& operator[](const uint32_t& key);   // 0x00a2e060
+    UIntMapIter DoInsertValue(UIntMapIter position, const UIntMapValue& value, UIntMapTag unique);   // 0x00a27cc0
+    __declspec(noinline) uint32_t& operator[](const uint32_t& key)   // 0x00a2e060
+    {
+        RbNode* pCurrent = mAnchor.mpParent;
+        RbNode* pLower = (RbNode*)&mAnchor;
+        while (pCurrent) {
+            if (!(pCurrent->mKey < key)) {
+                pLower = pCurrent;
+                pCurrent = pCurrent->mpLeft;
+            } else
+                pCurrent = pCurrent->mpRight;
+        }
+        UIntMapIter itLower(pLower);
+        if (itLower.mpNode == (RbNode*)&mAnchor || key < itLower.mpNode->mKey)
+            itLower = DoInsertValue(itLower, UIntMapValue(key, 0), UIntMapTag());
+        return static_cast<UIntMapNode*>(itLower.mpNode)->mValue;
+    }
     void Clear() {
         ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mAnchor.mpParent);
         mAnchor.mpRight = (RbNode*)&mAnchor;
@@ -1118,31 +1151,24 @@ namespace SP { namespace Audio {
 bool SoundPlayer_00a45130::LoadEventModifiersMap()
 {
     AutoRefConfig_s00a3_9ce0 cfg;
-    AudioSystem_s00a3_9ce0* sys = (AudioSystem_s00a3_9ce0*)GetSystemAT();
-    cfg.Reset();
-    if (!sys->GetConfiguration(gEventModifiersKey.instanceID, &cfg, 0x21407ee)) return false;
+    if (!((AudioSystem_s00a3_9ce0*)GetSystemAT())->GetConfiguration(gEventModifiersKey.instanceID, cfg.AsPPTypeParam(), 0x21407ee)) return false;
     mModifierMap.Clear();
     KeyList keys;
     cfg.mp->GetKeys(&keys, 1);
     RbNode* it = keys.mAnchor.mpLeft;
-    RbNode* end = (RbNode*)&keys.mAnchor;
-    while (it != end) {
+    while (it != (RbNode*)&keys.mAnchor) {
         uint32_t key = it->mKey;
         Property* prop;
         cfg.mp->GetProperty(key, prop);
         if (prop->mnType == 0x13) {
+            const int count = prop->GetStringCount();
+            const eastl::string16* names = prop->GetStrings();
             uint32_t mask = 0;
-            uint16_t multi = prop->mnFlags & 0x30;
-            int count = multi ? prop->mnCount : 1;
-            const eastl::string16* str = multi ? prop->mpData : (const eastl::string16*)prop;
-            if (count > 0) {
-                do {
-                    eastl::string8 s;
-                    EA::ConvertToString8(&s, *str);
-                    str++;
-                    for (char* p = s.mpBegin; p < s.mpEnd; p++) *p = (char)tolower((unsigned char)*p);
-                    mask |= ((cEventModifier_s00a3_8e40*)this)->ConvertStringToMaskBit(s.mpBegin);
-                } while (--count != 0);
+            for (int i = 0; i < count; i++) {
+                String8 name(*names++);
+                for (char* p = name.mpBegin; p < name.mpEnd; p++)
+                    *p = (char)tolower((unsigned char)*p);
+                mask |= ((cEventModifier_s00a3_8e40*)this)->ConvertStringToMaskBit(name.mpBegin);
             }
             mModifierMap[key] = mask;
         }

@@ -15,6 +15,7 @@ extern "C" void* __cdecl memcpy(void* dst, const void* src, size_t n);   // 0x01
 #include "SP/cDirectPropertyList.h"
 #include "EA/Variant.h"
 #include "SP/cSPNameGenerator.h"
+#include "SP/EastlStringStandIns.h"
 #include "SP/EditorBaseHelpers.h"
 #include "eastl/allocator.h"
 #include "SP/cSPEditorVerbTrayCollection.h"
@@ -237,7 +238,7 @@ class vector_s005e_9440 {
 }
 namespace eastl {
 template <typename T, typename A>
-vector_s005e_9440<T, A>::vector_s005e_9440(size_type n, const A& a) : mAllocator(a) {
+__declspec(noinline) vector_s005e_9440<T, A>::vector_s005e_9440(size_type n, const A& a) : mAllocator(a) {
   mpBegin = DoAllocate(n);
   mpEnd = mpBegin;
   mpCapacity = mpBegin + n;
@@ -570,27 +571,8 @@ struct WStr {
     void make_lower();                                          // 005e8e80
     void CopyCtor(const WStr* o);                               // 0056e2d0
     void clear() { if (b != e) { *b = 0; e = b; } }
-    void ltrim(const wchar_t* set, const wchar_t* setEnd);
 };
 void Fixup(WStr* s);                                            // 005e9320
-struct NStr {                                                   // eastl::string (char)
-    char* b; char* e; char* c; int alloc;
-    NStr() { b = e = (char*)gEmptyString16; c = (char*)gEmptyString16 + 1; }
-    ~NStr() { if (((int)c - (int)b) > 1 && b) operator delete[](b); }
-};
-const wchar_t* FindFirstNotOf(const wchar_t* b, const wchar_t* e, const wchar_t* sb, const wchar_t* se);   // 005497e0
-void WStr::ltrim(const wchar_t* set, const wchar_t* setEnd)
-{
-    const wchar_t* p = FindFirstNotOf(b, e, set, setEnd);
-    uint idx = (p == e) ? (uint)-1 : (uint)(p - b);
-    uint len = (uint)(e - b);
-    uint n = len < idx ? len : idx;
-    wchar_t* q = b + n;
-    if (b != q) {
-        memmove(b, q, (uint)(((e - q)) * 2 + 2));
-        e = e - n;
-    }
-}
 WStr* WStrCopy(WStr* first, WStr* last, WStr* dest);             // 0084ab40 (eastl::copy)
 struct WStrVec {
     WStr* b; WStr* e; WStr* c;
@@ -617,16 +599,8 @@ struct NameList { WStrVec v; int pad[2]; };                     // stride 0x14
 typedef eastl::basic_string<wchar_t, eastl::allocator> RetailWString;
 void  WStr_Format2(WStr*, const wchar_t*, ...);                 // 004e0850
 const wchar_t* eastl_search(const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*);   // 005e8ff0
-void  ConvertToString16(WStr* dst, NStr* src);                  // 0093c6d0
 struct ResKey { uint instance, type, group; };
-int  OpenRecordAsStream(const ResKey* key, void** stream);      // 00686490
-void CloseRecord(int h);                                        // 006861d0
 namespace SP { extern "C" bool GetPropertyAsKey_006a1250(void* props, uint id, ResKey* out) throw(...); }  // 006a1250
-struct ByteVec {
-    char* b; char* e; char* c;
-    ByteVec(uint n, const void* alloc);                         // 005e9f50
-    ~ByteVec() { if (b && ((int*)b)[-1]) operator delete[](b); }
-};
 struct StrNode { void* right; void* left; void* parent; int color; WStr key; int value; };
 struct StrIter { StrNode* node; };
 struct StrTree {
@@ -1559,74 +1533,143 @@ void SP::cEditorRigblockDB::Shutdown()
     mCityNameGenerationData.chains.clear();
 }
 
+// ---- items of cSPNameGenerator::LoadStringList
+extern "C" int OpenRecordAsStream(const ResKey* key, EA::IO::IStream** stream);   // 0x00686490
+extern "C" void EraseEntry(int record);                                          // 0x006861d0
+namespace eastl {
+// The first character of [p1Begin, p1End) that is not in [p2Begin, p2End).  Defined here too, as every retail object
+// that uses the string templates has it: cl then knows that the call writes no memory.
+inline __declspec(noinline) const wchar_t* SearchWide(const wchar_t* p1Begin, const wchar_t* p1End,   // 0x005497e0
+                                                      const wchar_t* p2Begin, const wchar_t* p2End)
+{
+  for (; p1Begin != p1End; ++p1Begin) {
+    const wchar_t* p2;
+    for (p2 = p2Begin; p2 != p2End; ++p2) {
+      if (*p1Begin == *p2) break;
+    }
+    if (p2 == p2End) break;
+  }
+  return p1Begin;
+}
+}
+namespace EA { eastl::string16* ConvertToString16(eastl::string16* pOut, const eastl::string8& s); }   // 0x0093c6d0
+
+namespace {
+// The bytes of a text record (retail's vector is 0x14 bytes, as in eastl/vector.h).
+struct TextBuffer : public eastl::vector_s005e_9440<bool> {
+  uint mPad;
+  explicit TextBuffer(uint size) : eastl::vector_s005e_9440<bool>(size) {}
+  const char* Begin() const { return (const char*)mpBegin; }
+  const char* End() const { return (const char*)mpEnd; }
+};
+// One line of the record.
+struct TextLine : public eastl::string8 {
+  __forceinline TextLine(const char* pBegin, const char* pEnd) {
+    mpBegin = 0;
+    mpEnd = 0;
+    mpCapacity = 0;
+    AllocateSelf((uint)(pEnd - pBegin) + 1);
+    mpEnd = CharStringUninitializedCopy(pBegin, pEnd, mpBegin);
+    *mpEnd = 0;
+  }
+  ~TextLine() {
+    if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin);
+  }
+  __forceinline static char* CharStringUninitializedCopy(const char* pSource, const char* pSourceEnd, char* pDestination) {
+    memcpy(pDestination, pSource, (size_t)(pSourceEnd - pSource));
+    return pDestination + (pSourceEnd - pSource);
+  }
+  __forceinline void AllocateSelf(uint n) {
+    if (n > 1) {
+      mpBegin = (char*)operator new[](n, "Editor", 0, 0, ALLOC_FILE, 0xd1);
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + n;
+    } else {
+      mpBegin = (char*)gEmptyString16;
+      mpEnd = mpBegin;
+      mpCapacity = mpBegin + 1;
+    }
+  }
+};
+// A line as UTF-16.
+struct WideLine : public eastl::string16 {
+  enum { npos = 0xffffffff };
+  explicit WideLine(const eastl::string8& s) { EA::ConvertToString16(this, s); }
+  ~WideLine() {
+    if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin);
+  }
+  __forceinline static uint CharStrlen(const wchar_t* p) {
+    const wchar_t* pCurrent = p;
+    while (*pCurrent) ++pCurrent;
+    return (uint)(pCurrent - p);
+  }
+  __forceinline uint find_first_not_of(const wchar_t* p) const {
+    const wchar_t* const pResult = eastl::SearchWide(mpBegin, mpEnd, p, p + CharStrlen(p));
+    if (pResult != mpEnd) return (uint)(pResult - mpBegin);
+    return npos;
+  }
+  __forceinline void Erase(wchar_t* pBegin, wchar_t* pEnd) {
+    if (pBegin != pEnd) {
+      memmove(pBegin, pEnd, (size_t)((mpEnd - pEnd) + 1) * sizeof(wchar_t));
+      mpEnd -= (pEnd - pBegin);
+    }
+  }
+  __forceinline void EraseFront(uint n) { Erase(mpBegin, mpBegin + eastl::min_alt(n, (uint)(mpEnd - mpBegin))); }
+  __forceinline void ltrim() {
+    const wchar_t blanks[] = { L' ', L'\t', 0 };
+    EraseFront(find_first_not_of(blanks));
+  }
+  void rtrim() { ((eastl::basic_string_s554170<wchar_t>*)this)->rtrim(); }
+  void make_lower() { Lowerer(this)->make_lower(); }
+};
+__forceinline void AppendLine(WStrVec* out, const WideLine& line)
+{
+  typedef eastl::basic_string_s0056_df80<wchar_t, eastl::allocator_s0056_df80> String;
+  if (out->e < out->c)
+    ::new (out->e++) String(reinterpret_cast<const String&>(line));
+  else
+    out->DoInsertValue(out->e, reinterpret_cast<const WStr*>(&line));
+}
+}
+
+// SP::cSPNameGenerator::LoadFileForLexicon: appends every line of a UTF-8 text record, trimmed, to `out`.
 // @ 0x005eb160
 void cSPNameGenerator::LoadStringList(const ResKey* keyIn, WStrVec* out, bool lower)
 {
-    ResKey key;
-    key.instance = keyIn->instance;
-    key.type = 0x24a0e52;
+    const char* p = 0;
+    ResKey key = *keyIn;
     key.group = 0x461227d;
-    void* stream = 0;
-    int h = OpenRecordAsStream(&key, &stream);
-    if (h == -1)
-        return;
+    key.type = 0x24a0e52;
+    EA::IO::IStream* stream = 0;
+    const int record = OpenRecordAsStream(&key, &stream);
+    if (record != -1) {
+        TextBuffer buffer(stream->GetSize());
+        const uint size = stream->Read(buffer.mpBegin, (uint)(buffer.mpEnd - buffer.mpBegin));
+        EraseEntry(record);
 
-    typedef int  (__thiscall* SizeFn)(void*);
-    typedef uint (__thiscall* ReadFn)(void*, void*, uint);
-    bool dummyAlloc;
-    ByteVec buf(((SizeFn)VSLOT(stream, 7))(stream), &dummyAlloc);
-    uint got = ((ReadFn)VSLOT(stream, 12))(stream, buf.b, (uint)(buf.e - buf.b));
-    CloseRecord(h);
+        // skip the UTF-8 byte order mark
+        p = buffer.Begin();
+        if (size >= 3 && (unsigned char)p[0] == 0xef && (unsigned char)p[1] == 0xbb && (unsigned char)p[2] == 0xbf)
+            p += 3;
 
-    char* p = buf.b;
-    if (got >= 3 && (unsigned char)buf.b[0] == 0xef && (unsigned char)buf.b[1] == 0xbb && (unsigned char)buf.b[2] == 0xbf)
-        p = buf.b + 3;
+        while (p != buffer.End()) {
+            const char* const lineBegin = p;
+            while (p != buffer.End() && *p != '\r' && *p != '\n')
+                ++p;
+            const char* const lineEnd = p;
+            if (p != buffer.End() && (*p == '\r' || *p == '\n'))
+                ++p;
 
-    if (p != buf.e) {
-        struct WsSet { wchar_t a, b, c; } wsSet;   // a struct, not an array: retail has no /GS cookie here
-        wsSet.a = 0x20; wsSet.b = 9; wsSet.c = 0;
-        const wchar_t* ws = &wsSet.a;
-        do {
-            char* lineBegin = p;
-            char* q = p;
-            if (q != buf.e) {
-                do {
-                    if (*q == '\r' || *q == '\n')
-                        break;
-                    q++;
-                } while (q != buf.e);
-                p = q;
-            }
-            char* lineEnd = q;
-            if (q != buf.e && (*q == '\r' || *q == '\n'))
-                p = q + 1;
-
-            NStr line;
-            uint len = (uint)(lineEnd - lineBegin);
-            uint n = len + 1;
-            if (n > 1) {
-                line.b = (char*)operator new(n, "Editor", 0, 0, ALLOC_FILE, 0xd1);
-                line.e = line.b;
-                line.c = line.b + n;
-            }
-            memcpy(line.b, lineBegin, len);
-            line.e = line.b + len;
-            *line.e = 0;
-
-            WStr w;
-            w.b = w.e = w.c = 0;
-            ConvertToString16(&w, &line);
-
-            const wchar_t* wsEnd = ws;
-            while (*wsEnd) wsEnd++;
-            w.ltrim(ws, wsEnd);
-            w.rtrim();
-            if (!w.empty()) {
+            TextLine line(lineBegin, lineEnd);
+            WideLine text(line);
+            text.ltrim();
+            text.rtrim();
+            if (!text.empty()) {
                 if (lower)
-                    w.make_lower();
-                out->push_back(w);
+                    text.make_lower();
+                AppendLine(out, text);
             }
-        } while (p != buf.e);
+        }
     }
 }
 

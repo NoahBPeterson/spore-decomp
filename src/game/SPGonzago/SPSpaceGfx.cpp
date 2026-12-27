@@ -2672,66 +2672,69 @@ extern "C" void __fastcall FUN_010377f0(char* self, int edx_unused, int a4)
     return;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_01499900[];
+extern "C" unsigned char g_01499908[];
 // @ 0x010378f0
 cSPSpaceGfx_s0103_77f0::cSPSpaceGfx_s0103_77f0()
 {
-    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
-
-    mpVtable = g_1499908;
-    mpVtable2 = g_1499900;
-
-    mUnk1c = 0;
-    mUnk20 = 0;
-    mUnk24 = 0;
-    mUnk28 = 0;
-    mUnk2c = 0;
-    mUnk30 = 0;
-    mUnk34 = 0;
-    mUnk38 = 0;
-
-    mUnk40.mp4 = 0;
-    mUnk40.mp8 = 0;
-    *(uint32_t*)&mUnk40.mpc = 0;
-    mUnk40.mp0 = &mUnk40;
-    mUnk40.mp4 = &mUnk40;
-    mUnk40.mp8 = 0;
-    mUnk40.mpc = 0;
-
-    mUnk50 = 0;
-    mUnk58 = 0;
-    mUnk59 = 0;
-    mUnk5c = 1;
-    mUnk60 = 0;
-    mUnk64 = 0;
-    mUnk68 = 0;
-    mUnk6c = 0;
-    mUnk70 = 0;
-    mUnk74 = 0;
-    mUnk78 = 0;
-    mUnk7c = 0;
-    mUnk80 = 0;
-    mUnk84 = 0;
-    mUnk88 = 0;
-    mUnk8c = 0;
-    mUnk90 = 0;
-    mUnk94 = 0;
-    mUnk98 = 0;
-    mUnk9c = 0;
-    mUnkA0 = 0;
-    mUnkA4 = 0;
-    mUnkA8 = 0;
-    mUnkAc = 0;
-    mUnkB0 = 0;
-    mUnkB4 = 0;
-    mUnkB8 = 0;
-    mUnkBC = 0;
-    mUnkC0 = 0;
-    mUnkC4 = 0;
-
-    ((TimerOwner*)&mTimer)->Ctor();
-
-    mUnk100 = 0;
-    mUnk13c = 0;
+    int t1003 = (int)this;
+    ((::cGonzagoSubsystem*)this)->::cGonzagoSubsystem::cGonzagoSubsystem();
+    *(int*)t1003 = (int)g_01499908;
+    *(int*)((char*)t1003 + 4) = (int)g_01499900;
+    _ReadWriteBarrier();
+    int t1007 = 0;
+    *(int*)((char*)t1003 + 28) = t1007;
+    *(int*)((char*)t1003 + 32) = t1007;
+    *(int*)((char*)t1003 + 36) = t1007;
+    *(int*)((char*)t1003 + 40) = t1007;
+    *(int*)((char*)t1003 + 44) = t1007;
+    *(int*)((char*)t1003 + 48) = t1007;
+    *(int*)((char*)t1003 + 52) = t1007;
+    *(int*)((char*)t1003 + 56) = t1007;
+    _ReadWriteBarrier();
+    int t1008 = t1003 + 64;
+    memset((void*)t1008, 0, 16);
+    *(int*)t1008 = t1008;
+    *(int*)((char*)t1003 + 68) = t1008;
+    *(int*)((char*)t1003 + 72) = t1007;
+    *(unsigned char*)((char*)t1003 + 76) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 80) = t1007;
+    *(unsigned char*)((char*)t1003 + 88) = (unsigned char)((unsigned char)t1007);
+    *(unsigned char*)((char*)t1003 + 89) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 92) = 1;
+    *(int*)((char*)t1003 + 96) = t1007;
+    *(int*)((char*)t1003 + 100) = t1007;
+    *(int*)((char*)t1003 + 104) = t1007;
+    *(int*)((char*)t1003 + 108) = t1007;
+    *(int*)((char*)t1003 + 112) = t1007;
+    *(int*)((char*)t1003 + 116) = t1007;
+    *(int*)((char*)t1003 + 120) = t1007;
+    *(int*)((char*)t1003 + 124) = t1007;
+    *(int*)((char*)t1003 + 128) = t1007;
+    *(int*)((char*)t1003 + 132) = t1007;
+    *(int*)((char*)t1003 + 136) = t1007;
+    *(int*)((char*)t1003 + 140) = t1007;
+    *(int*)((char*)t1003 + 144) = t1007;
+    *(int*)((char*)t1003 + 148) = t1007;
+    *(int*)((char*)t1003 + 152) = t1007;
+    *(int*)((char*)t1003 + 156) = t1007;
+    *(int*)((char*)t1003 + 160) = t1007;
+    *(int*)((char*)t1003 + 164) = t1007;
+    *(int*)((char*)t1003 + 168) = t1007;
+    *(int*)((char*)t1003 + 172) = t1007;
+    *(int*)((char*)t1003 + 176) = t1007;
+    *(int*)((char*)t1003 + 180) = t1007;
+    *(int*)((char*)t1003 + 184) = t1007;
+    *(int*)((char*)t1003 + 188) = t1007;
+    *(int*)((char*)t1003 + 192) = t1007;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 196) = t1007;
+    ((TimerOwner*)(t1003 + 200))->Ctor();
+    *(unsigned char*)((char*)t1003 + 256) = (unsigned char)((unsigned char)t1007);
+    *(int*)((char*)t1003 + 316) = t1007;
+    int t1014 = t1003;
 }
 
 // Globals this file owns

@@ -154,32 +154,38 @@ extern "C" void* FUN_00e823a0_00e823a0(void* handleAddress, void* retainedHandle
     return object->mpData;
 }
 
+extern "C" unsigned char g_016b44f0[];
 // @ 0x00e82420
 extern "C" int* FUN_00e82420(int param_1, int param_2) throw(...)
 {
-    int* puVar1 = gListSentinel;
-    int* puVar2 = (int*)*gListSentinel;
-    for (;;) {
-        if (puVar2 == gListSentinel) {
-        add:
-            struct { int a; int b; int c; int d; } local;
-            local.c = param_2;
-            local.d = 0;
-            local.a = param_1;
-            local.b = 0;
-            puVar2 = (int*)FUN_00e82340((int*)&local);
-            *puVar2 = (int)puVar1;
-            puVar2[1] = puVar1[1];
-            *(int**)puVar1[1] = puVar2;
-            puVar1[1] = (int)puVar2;
-            return puVar2 + 2;
-        }
-        if (puVar2[2] == param_1 && puVar2[3] == param_2) {
-            if (puVar2 + 2 != 0)
-                return puVar2 + 2;
-        }
-        puVar2 = (int*)*puVar2;
+    int t1005;
+    int v_l16[4];
+    int t1003 = (int)(*(int*)g_016b44f0);
+    int t1004 = *(int*)t1003;
+    if (t1004 != t1003) {
+        do {
+            if (*(int*)((char*)t1004 + 8) == (int)param_1 && *(int*)((char*)t1004 + 12) == (int)param_2) {
+                t1005 = t1004 + 8;
+                if (t1005 != 0) {
+                    return (int*)t1005;
+                }
+                break;
+            }
+            t1004 = *(int*)t1004;
+        } while (t1004 != t1003);
     }
+    (v_l16[1]) = (int)param_2;
+    (v_l16[2]) = 0;
+    (v_l16[0]) = (int)param_1;
+    (v_l16[3]) = 0;
+    int t1008 = (int)((int (__thiscall*)(int, int*))&FUN_00e82340)(t1003, v_l16);
+    *(int*)t1008 = t1003;
+    *(int*)((char*)t1008 + 4) = *(int*)((char*)t1003 + 4);
+    int t1012 = *(int*)((char*)t1003 + 4);
+    *(int*)t1012 = t1008;
+    *(int*)((char*)t1003 + 4) = t1008;
+    t1005 = t1008 + 8;
+    return (int*)t1005;
 }
 
 // @ 0x00e82490
