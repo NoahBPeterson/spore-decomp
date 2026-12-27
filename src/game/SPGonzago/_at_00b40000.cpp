@@ -117,7 +117,6 @@ struct cSPBoundingBox_s00b3_ef30;
 struct Matrix33;
 struct cSpatialProxy
 {
-	void GetBoundingBox(cSPBoundingBox_s00b3_ef30* out);
     void Refresh();                                                   // 0x00b3dbb0
 	float GetInverseMass();                                           // 0x00b3dcd0
 	bool IsAvailable();                                               // 0x00b3dd40
