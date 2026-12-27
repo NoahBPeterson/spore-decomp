@@ -3351,7 +3351,7 @@ struct VecC {
     float& operator[](int i) { return ((float*)this)[i]; }
 };
 VecC Normalize(const VecC& v);                  // 0x00436ce0
-float Dot3_s00cb2770(const VecC& a, const VecC& b);       // 0x00455cc0
+float Dot3_s00455cc0(const VecC& a, const VecC& b);       // 0x00455cc0
 V3_s0044_d4f0 operator*(const V3_s0044_d4f0& v, const Mat3& m);   // 0x0041daf0
 V3_s0044_d4f0& operator*=(V3_s0044_d4f0& v, const float& s);      // 0x0041dba0
 V3_s0044_d4f0& operator+=(V3_s0044_d4f0& v, const V3_s0044_d4f0& o);         // 0x0041ddb0
@@ -3359,7 +3359,7 @@ struct Raw3 { int a, b, c; };
 Vec3_s00cb2770 operator*(const Vec3_s00cb2770& v, const Mat3& m);   // 0x0041daf0
 VecC Normalize(const Vec3_s00cb2770& v);                  // 0x00436ce0
 Vec3_s00cb2770 operator-(const Vec3_s00cb2770& v);                  // 0x00422020 (Vector3_Negate)
-float Dot3_s00cb2770(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);       // 0x00455cc0
+float Dot3_s00455cc0(const Vec3_s00cb2770& a, const Vec3_s00cb2770& b);       // 0x00455cc0
 struct V4;
 V4 PlaneFromPointNormal(const Vec3_s00cb2770& p, const Vec3_s00cb2770& n);   // 0x0044e510
 float PlaneEval(const V4& plane, const Vec3_s00cb2770& p);         // 0x0044e5d0
@@ -10235,7 +10235,7 @@ int Blk_s0044_e800::D9e0(Vec3_s00cb2770 p, float maxDist)
         }
         static __forceinline const Vec3_s00cb2770& Ref(const Vec3_s00cb2770& v) { return v; }
         static __forceinline V4 Plane(const Vec3_s00cb2770& m, const Bounds& b) {
-            return V4((*(Vec3_s00cb2770*)&b)[0], (*(Vec3_s00cb2770*)&b)[1], (*(Vec3_s00cb2770*)&b)[2], -Dot3_s00cb2770(m, *(Vec3_s00cb2770*)&b));
+            return V4((*(Vec3_s00cb2770*)&b)[0], (*(Vec3_s00cb2770*)&b)[1], (*(Vec3_s00cb2770*)&b)[2], -Dot3_s00455cc0(m, *(Vec3_s00cb2770*)&b));
         }
         static __forceinline void P5() { uint32_t s[5]; }
         static __forceinline void P2() { uint32_t s[2]; }
@@ -10286,10 +10286,10 @@ int Blk_s0044_e800::D9e0(Vec3_s00cb2770 p, float maxDist)
             VecC lower = Normalize(*(Vec3_s00cb2770*)&H::V3F(mn - pv));
             H::P5();
             VecC max = Normalize(*(Vec3_s00cb2770*)&H::V3F(cnt - pv));
-            float num = acosf(SseClamp(Dot3_s00cb2770(lower, amts), -1.0f, 1.0f));
+            float num = acosf(SseClamp(Dot3_s00455cc0(lower, amts), -1.0f, 1.0f));
             if (lower[1] < 0.0f)
                 num = g_TwoPi - num;
-            float fo = acosf(SseClamp(Dot3_s00cb2770(max, amts), -1.0f, 1.0f));
+            float fo = acosf(SseClamp(Dot3_s00455cc0(max, amts), -1.0f, 1.0f));
             if (max[1] < 0.0f)
                 fo = g_TwoPi - fo;
             float wts = min - num;

@@ -880,49 +880,38 @@ template <> void HermiteTrack_s0069_a9a0<Vec4k>::Evaluate(Vec4k* out, float t)
 
 // @ 0x0069b1c0
 namespace SP {
+// v / |v|. The returned vector is a copy of the product, which gives each component a value of its own.
+static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v) { return cSPVector3(v * (1.0f / Length(v))); }
+static __forceinline void Scale(RwVector3& v, float k) { v.x *= k; v.y *= k; v.z *= k; }
+static __forceinline void SetRow(RwVector3& row, float x, float y, float z) { row.x = x; row.y = y; row.z = z; }
+
+// The rotation that turns the unit vector `from` onto the unit vector `to`, around their cross product.
 RwMatrix33* Matrix3FromDirections(RwMatrix33* out, const RwVector3& from, const RwVector3& to)
 {
-  float cx = to.z * from.y - to.y * from.z;
-  float cy = to.x * from.z - from.x * to.z;
-  float cz = from.x * to.y - to.x * from.y;
-  float c = (from.x * to.x + from.y * to.y) + from.z * to.z;
-  float s = (float)sqrt(cx * cx + (cy * cy + cz * cz));
-  float ax, ay, az;
-  if (s >= 1e-6f) {
-    float inv = 1.0f / s;
-    ax = inv * cx;
-    ay = cy * inv;
-    az = cz * inv;
+  cSPVector3 axis = Cross(from, to);
+  const float sine = LengthZYX(axis);
+  const float cosine = Dot(from, to);
+  if (sine < 1e-6f) {
+    // Parallel directions: any axis orthogonal to `from`.
+    RwVector3 ortho;
+    (RwVector3&)axis = NormalizedCopy(*FindOrthoVector(&ortho, from));
   } else {
-    RwVector3 tmp;
-    RwVector3 o = *FindOrthoVector(&tmp, from);
-    RwVector3 n = Normalized(o);
-    ax = n.x;
-    ay = n.y;
-    az = n.z;
+    Scale(axis, 1.0f / sine);
   }
-  float oneMinusC = 1.0f - c;
-  float tx = ax * oneMinusC;
-  float ty = ay * oneMinusC;
-  float tz = az * oneMinusC;
-  out->xAxis.x = ax * tx + c;
-  out->xAxis.y = ay * tx + az * s;
-  out->xAxis.z = az * tx - ay * s;
-  out->yAxis.x = ax * ty - az * s;
-  out->yAxis.y = ay * ty + c;
-  out->yAxis.z = az * ty + ax * s;
-  out->zAxis.x = ax * tz + ay * s;
-  out->zAxis.y = ay * tz - ax * s;
-  out->zAxis.z = az * tz + c;
+
+  const float oneMinusCosine = 1.0f - cosine;
+  const cSPVector3 n(axis);
+  const float tx = n.x * oneMinusCosine, ty = n.y * oneMinusCosine, tz = n.z * oneMinusCosine;
+  const float sx = n.x * sine, sy = n.y * sine, sz = n.z * sine;
+  SetRow(out->xAxis, n.x * tx + cosine, n.y * tx + sz, n.z * tx - sy);
+  SetRow(out->yAxis, n.x * ty - sz, n.y * ty + cosine, n.z * ty + sx);
+  SetRow(out->zAxis, n.x * tz + sy, n.y * tz - sx, n.z * tz + cosine);
   return out;
 }
 }  // namespace SP
 
 // @ 0x0069b440
 namespace SP {
-// v / |v|. The returned vector is a copy of the product, which gives each component a value of its own.
-static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v) { return cSPVector3(v * (1.0f / Length(v))); }
-
 RwMatrix33* Matrix3FromFacingAndUp(RwMatrix33* out, const RwVector3& facing, const RwVector3& up)
 {
   const cSPVector3 yDash = NormalizedCopy(facing);

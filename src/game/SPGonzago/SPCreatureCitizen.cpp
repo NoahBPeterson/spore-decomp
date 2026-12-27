@@ -889,7 +889,7 @@ struct CitizenCall
     u32  FUN_00c24680(u32 a1, u32 a2, f32 a3, u32 a4, void* a5, u32 a6);
     void FUN_00c24700(u32 a1, u32 a2, u32 a3);
     void FUN_00c24760();
-    void FUN_00c248d0(i32 a);
+    void FUN_00c248d0(u32 milliseconds);
     i32  GetCurrentBrainLevel();
     i32  GetAbilitiesCount();
     void* FUN_00c24ce0(u32 a);
@@ -3131,82 +3131,104 @@ void CitizenCall::FUN_00c24760()
     ((cSPCreatureBase_s00c1_c9f0*)MOPS(this))->FUN_00c1d400(0x3a616fee, 0x715fb4a7);
 }
 
+// Views of the objects Update works with.
+extern const float g_13f9428;                        // 0x013f9428  0.001f
+template <int N> struct UpdateSlots : UpdateSlots<N - 1> { virtual void Slot(UpdateSlots<N>*); };
+template <> struct UpdateSlots<0> {};
+struct CitizenVirtuals : UpdateSlots<11> {
+    virtual bool SkipsUpdate();                      // +0x2c
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40();
+    virtual void Slot44(); virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54();
+    virtual void OnUpdate58();                       // +0x58
+    virtual void Slot5c(); virtual void Slot60();
+    virtual void Update64(float seconds);            // +0x64
+    virtual void Update68(float seconds);            // +0x68
+    virtual void Slot6c();
+    virtual void Update70(float seconds);            // +0x70
+};
+struct SpatialVirtuals : UpdateSlots<11> {
+    virtual const cSPVector3& GetPosition();         // +0x2c
+    virtual void Slot30(); virtual void Slot34(); virtual void Slot38(); virtual void Slot3c(); virtual void Slot40();
+    virtual void Slot44(); virtual void Slot48(); virtual void Slot4c(); virtual void Slot50(); virtual void Slot54();
+    virtual void Slot58(); virtual void Slot5c(); virtual void Slot60(); virtual void Slot64(); virtual void Slot68();
+    virtual void Slot6c();
+    virtual float GetRadius();                       // +0x70
+};
+struct CitizenMind {
+    void* mpTree;
+    u8    pad004[0x1d0 - 4];                         // +0x008 the stimuli
+    u8    mMemory[0x5e8 - 0x1d0];                    // +0x1d0
+    void* mpData;                                    // +0x5e8
+    u8    pad5ec[0x5fc - 0x5ec];
+    u32   mFlags;                                    // +0x5fc
+};
+struct HitSphereRef {                                // EA::AutoRefCount
+    COps* mpObject;
+    __forceinline COps* operator->() const { return mpObject; }
+};
+static __forceinline float MillisecondsToSeconds(u32 milliseconds) { return milliseconds * 0.001f; }
+static __forceinline const float& Smaller(const float& a, const float& b) { return b < a ? b : a; }
+static __forceinline float Lerp(const float& a, const float& b, const float& t) { return a + (b - a) * t; }
+
+// SP::cSPCreatureCitizen::Update
 // @ 0x00c248d0
-void CitizenCall::FUN_00c248d0(i32 param_2)
+void CitizenCall::FUN_00c248d0(u32 milliseconds)
 {
-    if (!mField135)
+    CitizenVirtuals* const self = (CitizenVirtuals*)this;
+    if (!mField135 || self->SkipsUpdate())
         return;
-    if (((u8 (__thiscall*)(void*))VT(this)[0x2c / 4])(this))
-        return;
-    f32 fdt = (f32)param_2;
-    if (param_2 < 0)
-        fdt = fdt + g_13f4fd0;
-    fdt = fdt * gk_13f9428;
-    f32 saved = fdt;
-    ((void (__thiscall*)(void*, f32))VT(this)[0x70 / 4])(this, fdt);
-    f32 fvar;
-    if (((SP::cSPCreatureBase*)this)->IsStealthed())
-        fvar = 0.0f;
-    else
-        fvar = MOPS(this)->FUN_00c0c070();
-    mFieldb80 = fvar;
-    if (mpFieldb4c && *(u32*)mpFieldb4c && !mField1010)
-    {
+    const float seconds = MillisecondsToSeconds(milliseconds);
+    self->Update70(seconds);
+    mFieldb80 = ((SP::cSPCreatureBase*)this)->IsStealthed() ? 0.0f : ((f32 (__thiscall*)(void*))::FUN_00c0c070)(this);
+
+    if (mpFieldb4c && ((CitizenMind*)mpFieldb4c)->mpTree && !mField1010) {
         if (!mFieldb5e)
-            MOPS(this)->FUN_00c17de0(saved);
-        u32 flags = *(u32*)((u8*)mpFieldb4c + 0x5fc);
-        u32 a = (u32)MOPS(this)->FUN_00cee330();
-        u32 b = (u32)((cAgentOrderManager*)MOPS(mpFieldb4c))->FirstPending();
-        flags |= (a ? 4 : 0);
-        flags |= ((mFlags110 & 0x100) ? 0 : 8);
-        flags |= (b ? 0x40 : 0);
-        if (mFieldeac == 0) flags |= 0x400;
-        else if (mFieldeac == 1) flags |= 0x800;
-        else if (mFieldeac == 2) flags |= 0x1000;
-        u32 v = (u32)((Stimuli*)MOPS((u8*)mpFieldb4c + 8))->UpdateStimuli(saved);
-        ((SP::cGameTimeManager*)MOPS(SP::GameTimeManager()))->GetTimeAtStartOfFrame();
-        void* pw = (u8*)mpFieldb4c;
-        ForwardWalkTree(saved, 0.0, (void*)*(u32*)pw, this, (void*)((u8*)pw + 0x1d0),
-                        (void*)*(u32*)((u8*)pw + 0x5e8), (void*)flags, (void*)v);
-        if (!mFieldb5e)
-        {
-            if (((CCM_s00c0_ddb0*)MOPS(this))->e420())
-            {
-                if (mpAnimWorld_b54)
-                {
-                    if (MOPS(mpAnimWorld_b54)->FUN_00a02ba0() <= 0)
-                        ((CreatureBase_s00c1_4350*)MOPS(this))->UpdateLocomotion(0);
-                }
-            }
+            MOPS(this)->FUN_00c17de0(seconds);
+
+        u32 flags = ((CitizenMind*)mpFieldb4c)->mFlags;
+        const float treeSeconds = MillisecondsToSeconds(milliseconds);
+        flags |= ((const SP::cGameBundleContainer_s00cee330*)&mpObj34)->GetBundle() ? 4 : 0;
+        flags |= (mFlags110 & 0x100) != 0x100 ? 0 : 8;
+        flags |= ((cAgentOrderManager*)mpFieldb4c)->FirstPending() ? 0x40 : 0;
+        switch (mFieldeac) {
+        case 0: flags |= 0x400; break;
+        case 1: flags |= 0x800; break;
+        case 2: flags |= 0x1000; break;
         }
+        void* const stimuli = ((Stimuli*)((u8*)mpFieldb4c + 8))->UpdateStimuli(treeSeconds);
+        const double now = (double)SP::GameTimeManager()->GetTimeAtStartOfFrame();
+        ForwardWalkTree(treeSeconds, now * g_13f9428, ((CitizenMind*)mpFieldb4c)->mpTree, this,
+                        ((CitizenMind*)mpFieldb4c)->mMemory, ((CitizenMind*)mpFieldb4c)->mpData, (void*)flags, stimuli);
+
+        if (!mFieldb5e && ((CCM_s00c0_ddb0*)this)->e420() && mpAnimWorld_b54
+            && (int)MOPS(mpAnimWorld_b54)->FUN_00a02ba0() <= 0)
+            ((CreatureBase_s00c1_4350*)this)->UpdateLocomotion(0);
     }
-    if (!mFieldb5e)
-    {
-        ((void (__thiscall*)(void*, f32))VT(this)[0x64 / 4])(this, fdt);
-        ((void (__thiscall*)(void*, f32))VT(this)[0x68 / 4])(this, fdt);
+    if (!mFieldb5e) {
+        self->Update64(seconds);
+        self->Update68(seconds);
     }
     if (mField2b0 == 3 && !(mFlags110 & 0x1000) && mField137)
-        ((void (__thiscall*)(void*))VT(this)[0x58 / 4])(this);
-    if (mpField1030)
-    {
-        f32 d = gF_0143ee00;
-        if (SP::ActiveGameCamera())
-        {
-            struct { f32 a, b, c, d; } q;
-            MOPS(SP::ActiveGameCamera())->FUN_00b137d0(&q);
-            f32* p = (f32*)((void* (__thiscall*)(void*))VT((u8*)mpField1030 + 0x70)[0x2c / 4])((u8*)mpField1030 + 0x70);
-            f32 dx = p[0] - q.a;
-            f32 dy = p[1] - q.b;
-            f32 dz = p[2] - q.c;
-            f32 dist = dx*dx + dy*dy + dz*dz;
-            f32 sel = (dist > gF_0143ee00) ? d : dist;
-            f32 cur = (f32)((f64 (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x70 / 4])((u8*)this + 0xc0);
-            f32 v2 = (sel * gF_0146aaf0) * (g_1470f1c - cur) + cur;
-            void* e = ((void* (__thiscall*)(void*))VT((u8*)this + 0xc0)[0x2c / 4])((u8*)this + 0xc0);
-            MOPS(mpField1030)->FUN_00c3f160(e, v2);
+        self->OnUpdate58();
+
+    // the sphere that selects the citizen grows from its own radius to 2 as the camera moves 3000 away
+    if (mpField1030) {
+        const float farthest = 3000.0f;
+        if (SP::ActiveGameCamera()) {
+            cSPVector3 eye;
+            MOPS(SP::ActiveGameCamera())->FUN_00b137d0(&eye);
+            const cSPVector3& position = ((SpatialVirtuals*)((u8*)mpField1030 + 0x70))->GetPosition();
+            const float dx = position.x - eye.x;
+            const float dy = position.y - eye.y;
+            const float dz = position.z - eye.z;
+            float distance = dx * dx + dy * dy + dz * dz;  // squared
+            distance = Smaller(distance, farthest);
+            const float radius = ((SpatialVirtuals*)&mpObjc0)->GetRadius();
+            ((HitSphereRef&)mpField1030)->FUN_00c3f160((void*)&((SpatialVirtuals*)&mpObjc0)->GetPosition(),
+                                                       Lerp(radius, 2.0f, distance / 3000.0f));
         }
     }
-    MOPS(this)->FUN_00c213d0((u32)param_2);
+    MOPS(this)->FUN_00c213d0(milliseconds);
     if (!mField1010 && mpAnimWorld_b54)
         *(u32*)((u8*)mpAnimWorld_b54 + 0x14c) = 0;
 }

@@ -64,15 +64,12 @@ struct KDTreeDesc {
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 #include "rw/graphics/GlobalState.h"
-extern "C" unsigned int g_16fa38c[];
-extern "C" int g_16f9218;
-extern int gRS_Mode;
-extern "C" unsigned int g_16f922c, g_16f9230;
-extern unsigned int gSkinnerRasterDelta, DAT_016f9244;
+#include "rw/math/vpu/Matrix44Affine.h"
+extern "C" unsigned int g_16fa38c[7];          // 0x016fa38c rw::graphics::GlobalState::m_renderStateDirty
+extern "C" unsigned int g_16f91e0[210];       // 0x016f91e0 rw::graphics::GlobalState::m_renderState, by D3DRENDERSTATETYPE
 unsigned int g_16f9240 = 0;
 unsigned int g_16fa3a8 = 0;
 extern "C" unsigned int* g_16fa380;
-static const float g_1485720 = 1.0f;          // _HK_REAL_ONE == 1.0f
 
 int __fastcall FUN_011f3220(int desc);   // 0x011f3220 (ecx = the descriptor)
 
@@ -253,51 +250,76 @@ unsigned int gSamplerState[17][14];
 unsigned int gSoftStateDirty;
 unsigned int gTransformType;
 RwRGBARealTag gColor;
-float gTransformLocalCopy[16];
+__declspec(align(16)) float gTransformLocalCopy[16];
 
+// rw::graphics::GlobalState's setters: each stores the value and marks what the next Dispatch has to send to the device.
+__forceinline void rw::graphics::GlobalState::SetDeviceState(_D3DRENDERSTATETYPE state, unsigned int value)
+{
+    g_16fa38c[((unsigned int)state - D3DRS_ZENABLE) >> 5] |= 1u << (((unsigned int)state - D3DRS_ZENABLE) & 31);
+    g_16f91e0[state] = value;
+}
+__forceinline void rw::graphics::GlobalState::SetRaster(unsigned int stage, const rw::graphics::Raster* raster)
+{
+    g_16fa3a8 |= 1u << stage;
+    gRaster[stage] = raster;
+}
+__forceinline void rw::graphics::GlobalState::SetRasterState(unsigned int stage, _D3DSAMPLERSTATETYPE state, unsigned int value)
+{
+    gSamplerStateDirty[stage] |= 1u << (state - 1);
+    gSamplerState[stage][state] = value;
+}
+__forceinline void rw::graphics::GlobalState::SetTransform(const rw::math::vpu::Matrix44Affine& transform, rw::math::vpu::MatrixType type)
+{
+    gTransformType = type;
+    g_16fa380 = (unsigned int*)gTransformLocalCopy;
+    gSoftStateDirty |= 1;
+    for (int row = 0; row < 4; ++row)
+        ((__m128*)gTransformLocalCopy)[row] = ((const __m128*)&transform)[row];
+}
+__forceinline void rw::graphics::GlobalState::SetMaterialColor(const RwRGBARealTag& color)
+{
+    gSoftStateDirty |= 0x10;
+    gColor = color;
+}
+static __forceinline RwRGBARealTag MakeColor(float red, float green, float blue, float alpha)
+{
+    RwRGBARealTag color;
+    color.red = red;
+    color.green = green;
+    color.blue = blue;
+    color.alpha = alpha;
+    return color;
+}
+
+// Puts the render state back to the defaults the engine's draw code starts from.
 // @ 0x007618e0
 namespace SP {
 void ResetGlobalState()
 {
-    const int two = 2;
-    g_16fa38c[0] |= 0x10080;
-    g_16f9218 = 1;
-    gRS_Mode = two;
-    rw::graphics::GlobalState::SetBlendMode((rw::graphics::BlendMode)0x10002);
-    unsigned int v;
-    v = gSamplerStateDirty[0]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[0] = v;
-    v = gSamplerStateDirty[1]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[1] = v;
-    v = gSamplerStateDirty[2]; v |= 0x20;
-    g_16fa38c[0] |= 0x63100;
-    v |= 0x10; v |= 0x40; gSamplerStateDirty[2] = v;
-    v = g_16fa3a8; v |= 1; v |= two; v |= 4; v |= 8; v |= 0x10; v |= 0x20; g_16fa3a8 = v;
-    v = gSamplerStateDirty[3]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[3] = v;
-    v = gSamplerStateDirty[4]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[4] = v;
-    v = gSamplerStateDirty[5]; v |= 0x20; v |= 0x10; v |= 0x40; gSamplerStateDirty[5] = v;
-    g_16f922c = 5;
-    g_16f9230 = 6;
-    gSkinnerRasterDelta = 0;
-    DAT_016f9244 = 8;
-    g_16f9240 = 0;
-    gRaster[0] = 0; gSamplerState[0][6] = two; gSamplerState[0][5] = two; gSamplerState[0][7] = two;
-    gRaster[1] = 0; gSamplerState[1][6] = two; gSamplerState[1][5] = two; gSamplerState[1][7] = two;
-    gRaster[2] = 0; gSamplerState[2][6] = two; gSamplerState[2][5] = two; gSamplerState[2][7] = two;
-    gRaster[3] = 0; gSamplerState[3][6] = two; gSamplerState[3][5] = two; gSamplerState[3][7] = two;
-    gRaster[4] = 0; gSamplerState[4][6] = two; gSamplerState[4][5] = two; gSamplerState[4][7] = two;
-    gRaster[5] = 0; gSamplerState[5][6] = two; gSamplerState[5][5] = two; gSamplerState[5][7] = two;
-    // SSE-built 4x4 affine matrix: diag(1,1,1) in rows 0..2 (1.0 from _HK_REAL_ONE), row 3 zero.
-    const float one = g_1485720;
-    gSoftStateDirty |= 0x11;
-    float m[16];
-    m[0] = one; m[1] = 0; m[2] = 0; m[3] = 0;
-    m[4] = 0; m[5] = one; m[6] = 0; m[7] = 0;
-    m[8] = 0; m[9] = 0; m[10] = one; m[11] = 0;
-    m[12] = 0; m[13] = 0; m[14] = 0; m[15] = 0;
-    gTransformType = 4;
-    g_16fa380 = (unsigned int*)gTransformLocalCopy;
-    for (int i = 0; i < 16; i++)
-        gTransformLocalCopy[i] = m[i];
-    gColor.red = gColor.green = gColor.blue = gColor.alpha = 1.0f;
+    using rw::graphics::GlobalState;
+    GlobalState::SetDeviceState(D3DRS_ZWRITEENABLE, 1);
+    GlobalState::SetDeviceState(D3DRS_ZFUNC, 2);                // D3DCMP_LESS
+    GlobalState::SetBlendMode((rw::graphics::BlendMode)0x10002);
+    GlobalState::SetDeviceState(D3DRS_SRCBLEND, 5);             // D3DBLEND_SRCALPHA
+    GlobalState::SetDeviceState(D3DRS_DESTBLEND, 6);            // D3DBLEND_INVSRCALPHA
+    GlobalState::SetDeviceState(D3DRS_ALPHATESTENABLE, 0);
+    GlobalState::SetDeviceState(D3DRS_ALPHAFUNC, 8);            // D3DCMP_ALWAYS
+    GlobalState::SetDeviceState(D3DRS_ALPHAREF, 0);
+
+    for (int stage = 0; stage < 6; ++stage) {
+        GlobalState::SetRaster(stage, 0);
+        GlobalState::SetRasterState(stage, D3DSAMP_MINFILTER, 2);   // D3DTEXF_LINEAR
+        GlobalState::SetRasterState(stage, D3DSAMP_MAGFILTER, 2);
+        GlobalState::SetRasterState(stage, D3DSAMP_MIPFILTER, 2);
+    }
+
+    __m128 identity[4];
+    identity[0] = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    identity[1] = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    identity[2] = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    identity[3] = _mm_setzero_ps();
+    GlobalState::SetTransform((const rw::math::vpu::Matrix44Affine&)identity, rw::math::vpu::MATRIXTYPE_IDENTITY);
+    GlobalState::SetMaterialColor(MakeColor(1.0f, 1.0f, 1.0f, 1.0f));
 }
 }  // namespace SP
 

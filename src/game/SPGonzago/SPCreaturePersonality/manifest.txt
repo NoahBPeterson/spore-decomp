@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?SEE_STRANGER_PICK_UP_Decide@@YAMPAUCreature@@@Z  00d6f1c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?EPIC_PREDATOR_GUARD_Tick@@YA_NPAXHHIHPAH@Z  00d6df70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreaturePersonality.cpp  ?FUN_00d6e1a0@@YA_NPAX0@Z  00d6e1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreaturePersonality.cpp  ?PLAY_FIGHT_Tick@@YA_NPAUCreature@@HHHHHHM@Z  00d6e3a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

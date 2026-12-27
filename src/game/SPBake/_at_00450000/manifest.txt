@@ -60,7 +60,7 @@
 ../src/game/SPBake/_at_00450000.cpp  ?Insert@PaintRegionMap@@QAEPAHPAH0@Z  00455590  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?ParseVec3@@YAPAXPAXPBD@Z  00455c00  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?ClampDot@@YAMPBUVec3_s00cb2770@@0@Z  00455c50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPBake/_at_00450000.cpp  ?Dot3_s00cb2770@@YAMPBUVec3_s00cb2770@@0@Z  00455cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00450000.cpp  ?Dot3_s00455cc0@@YAMPBUVec3_s00cb2770@@0@Z  00455cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?FUN_00455fa0@D_00455fa0@@QAEXHHH@Z  00455fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?insert@ElemVector@@QAEPAUElem32@@PAU2@PBU2@@Z  00456360  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/_at_00450000.cpp  ?lower_bound_Elem32@@YAPAUElem32@@PAU1@0PBHE@Z  00456410  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /Isrc/game/include

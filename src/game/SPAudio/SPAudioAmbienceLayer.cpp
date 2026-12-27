@@ -52,9 +52,6 @@ extern char kAxisYStr[];                 // 0x014335e8
 extern char kAxisZStr[];                 // 0x014335e4
 extern FixedAllocatorBase gPrimitiveAggregateAllocator;  // 0x0166e280 (mpHeadChunk at 0x0166e290)
 
-static const float kZeroX = 0.0f;        // 0x0166e110
-static const float kZeroY = 0.0f;        // 0x0166e114
-static const float kZeroZ = 0.0f;        // 0x0166e118
 
 // Retail EA::Audio::IPrimitive vtable omits dev-only Name() at slot 7, shifting Value..Register
 // down by one slot and placing GetOwner() at +0x30 (see EA/Audio/IPrimitive.h).
@@ -196,12 +193,23 @@ struct AmbienceMessage {
     uint32_t mVoiceHandle;                                 // +0x10
 };
 
+struct AmbVec3 {
+    float x, y, z;
+    AmbVec3() {}
+    AmbVec3(float fX, float fY, float fZ) : x(fX), y(fY), z(fZ) {}
+    AmbVec3(const AmbVec3& v) { x = v.x; y = v.y; z = v.z; }
+};
+
+// A position as the tags store it: plain floats, copied as a block.
+struct AmbiencePosition {
+    float x, y, z;
+    const AmbVec3& AsVector() const { return *(const AmbVec3*)this; }
+};
+
 struct AmbienceTag {
     uint32_t mActive;                                      // +0x00
     uint32_t mTagId;                                       // +0x04
-    float mX;                                              // +0x08
-    float mY;                                              // +0x0c
-    float mZ;                                              // +0x10
+    AmbiencePosition mPosition;                            // +0x08
 };
 
 struct AmbienceTagList {
@@ -214,6 +222,7 @@ struct AmbienceTagVector {
     AmbienceTag** mpEnd;
     AmbienceTag** mpCapacity;
 
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     void DoInsertValue(AmbienceTag** pos, AmbienceTag** value); // 0x00a35610
     void push_back(AmbienceTag* const& value)
     {
@@ -224,12 +233,6 @@ struct AmbienceTagVector {
         } else
             DoInsertValue(mpEnd, (AmbienceTag**)&value);
     }
-};
-
-struct AmbVec3 {
-    float x, y, z;
-    AmbVec3() {}
-    AmbVec3(const AmbVec3& v) { x = v.x; y = v.y; z = v.z; }
 };
 
 __forceinline AmbVec3 Subtract(const AmbVec3& a, const AmbVec3& b)
@@ -476,96 +479,64 @@ void LerpVector3::SetDesired(const AmbVec3& vPosition, float dt)
         mCurrent = vPosition;
 }
 
+static const AmbVec3 kZeroPosition(0.0f, 0.0f, 0.0f);   // 0x0166e110
+
+__forceinline float LengthSquared(const AmbVec3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+__forceinline AmbVec3& operator+=(AmbVec3& a, const AmbVec3& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
+__forceinline AmbVec3 operator/(const AmbVec3& v, const float& f)
+{
+    float fInverse = 1.0f / f;
+    return AmbVec3(v.x * fInverse, v.y * fInverse, v.z * fInverse);
+}
+
+// Moves the layer to the average position of the (up to eight) tags nearest to the listener.
 // @ 0x00a35150
 void cAmbienceLayer::CalculateWeightedAveragePosition()
 {
-    int topCount = 0;
-    if (GetSPApp() == 0)
+    const int kMaxPositions = 8;
+    int count = 0;
+    if (GetSPApp() == 0 || GetSPApp()->GetActiveState() == 0)
         return;
-    if (GetSPApp()->GetActiveState() == 0)
-        return;
 
-    float topPositions[24];
-    float topWeights[8];
+    AmbiencePosition positions[kMaxPositions];
+    float weights[kMaxPositions];
+    Memset32(positions, 0, 8);   // retail clears eight words, not all eight positions
 
-    Memset32(&topPositions[1], 0, 8);
+    const AmbVec3* listener = (const AmbVec3*)GetSystemAT()->GetListenerPosition(0);
+    mDensity = (float)mTags.size() / mTotalTagWeight;
 
-    float* listenerPos = GetSystemAT()->GetListenerPosition(0);
-    int tagCount = mTags.mpEnd - mTags.mpBegin;
-    float tagCountFloat = (float)tagCount;
-    if (tagCount < 0)
-        tagCountFloat += 4294967296.0f;
-    mDensity = tagCountFloat / mTotalTagWeight;
+    for (AmbienceTag **it = mTags.mpBegin, **end = mTags.mpEnd; it != end; ++it) {
+        const AmbienceTag* tag = *it;
+        float weight = 1.0f / LengthSquared(Subtract(*listener, tag->mPosition.AsVector()));
 
-    AmbienceTag** tagIt = mTags.mpBegin;
-    AmbienceTag** tagEnd = mTags.mpEnd;
-    if (tagIt != tagEnd) {
-        do {
-            AmbienceTag* tag = *tagIt;
-            float dz = listenerPos[2] - tag->mZ;
-            float dx = listenerPos[0] - tag->mX;
-            float dy = listenerPos[1] - tag->mY;
-            float invDistSq = 1.0f / ((dz * dz + dx * dx) + dy * dy);
-            int insertIdx = 0;
-            if (topCount > 0) {
-                for (int j = 0; j < topCount; ++j) {
-                    if (topWeights[j] < invDistSq) {
-                        int tailCount = topCount - j - 1;
-                        memmove(&topWeights[j], &topWeights[j + 1], tailCount * sizeof(float));
-                        memmove(&topPositions[j * 3], &topPositions[(j + 1) * 3],
-                                tailCount * 3 * sizeof(float));
-                        --topCount;
-                        break;
-                    }
-                    ++insertIdx;
-                }
+        int index = 0;
+        for (int i = 0; i < count; ++i) {
+            if (weight > weights[i]) {
+                memmove(&weights[i], &weights[i + 1], (count - i - 1) * sizeof(weights[0]));
+                memmove(&positions[i], &positions[i + 1], (count - i - 1) * sizeof(positions[0]));
+                --count;
+                break;
             }
-            if (insertIdx < 8) {
-                topWeights[insertIdx] = invDistSq;
-                topPositions[insertIdx * 3] = tag->mX;
-                topPositions[insertIdx * 3 + 1] = tag->mY;
-                topPositions[insertIdx * 3 + 2] = tag->mZ;
-                ++topCount;
-            }
-            ++tagIt;
-        } while (tagIt != tagEnd);
-
-        if (topCount != 0) {
-            int idx = 0;
-            float avgPos[3] = { 0.0f, 0.0f, 0.0f };
-            if (topCount > 3) {
-                int blocks = ((uint32_t)(topCount - 4) >> 2) + 1;
-                float* zPtr = topPositions + 2;
-                idx = blocks * 4;
-                do {
-                    float z0 = *zPtr;
-                    float* z1 = zPtr + 3;
-                    float* z2 = zPtr + 6;
-                    avgPos[0] = zPtr[7] + (zPtr[4] + (zPtr[1] + (zPtr[-2] + avgPos[0])));
-                    avgPos[1] = zPtr[8] + (zPtr[5] + (zPtr[2] + (zPtr[-1] + avgPos[1])));
-                    float* z3 = zPtr + 9;
-                    zPtr += 12;
-                    --blocks;
-                    avgPos[2] = *z3 + (*z2 + (*z1 + (z0 + avgPos[2])));
-                } while (blocks != 0);
-            }
-            if (idx < topCount) {
-                float* zPtr = topPositions + idx * 3 + 2;
-                int remaining = topCount - idx;
-                do {
-                    avgPos[0] += zPtr[-2];
-                    avgPos[1] += zPtr[-1];
-                    avgPos[2] += *zPtr;
-                    zPtr += 3;
-                    --remaining;
-                } while (remaining != 0);
-            }
-            float invCount = 1.0f / (float)topCount;
-            avgPos[0] *= invCount;
-            avgPos[1] *= invCount;
-            avgPos[2] *= invCount;
-            mPositionLerp.SetDesired(reinterpret_cast<const AmbVec3&>(avgPos), mLerpDuration);
+            ++index;
         }
+        if (index < kMaxPositions) {
+            weights[index] = weight;
+            positions[index] = tag->mPosition;
+            ++count;
+        }
+    }
+
+    if (count != 0) {
+        AmbVec3 average = kZeroPosition;
+        for (int i = 0; i < count; ++i)
+            average += positions[i].AsVector();
+        mPositionLerp.SetDesired(average / (float)count, mLerpDuration);
     }
 }
 
@@ -908,9 +879,9 @@ void cAmbienceLayer::ProcessTags(AmbienceTagList* tagList, float dt)
         if (tag->mActive == 0)
             break;
         const uint32_t id = tag->mTagId;
-        float dx = tag->mX - listenerPos[0];
-        float dy = tag->mY - listenerPos[1];
-        float dz = tag->mZ - listenerPos[2];
+        float dx = tag->mPosition.x - listenerPos[0];
+        float dy = tag->mPosition.y - listenerPos[1];
+        float dz = tag->mPosition.z - listenerPos[2];
         if (sqrt(dx * dx + (dy * dy + dz * dz)) < mRadius) {
             mTotalTagWeight += 1.0f;
             if (id == mTagId)

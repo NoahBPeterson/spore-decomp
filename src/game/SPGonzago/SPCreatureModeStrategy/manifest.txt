@@ -65,7 +65,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Shuffle@@YAXPAUSortEntry@@0PAVRandomLinearCongruential@Random@EA@@@Z  00d3b520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3b920@@YAPAPAUcSPVector3_s00d3_b920@@PAPAU1@UcSPVectorRange@@PAU1@@Z  00d3b920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d473e0@@YIPAXPAX0I@Z  00d473e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCardArea@cSPCreatureMissionManager@@QAEXIII@Z  00d37f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetCardArea@cSPCreatureMissionManager@@QAEXVKey@ResourceMan@EA@@@Z  00d37f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d386a0@@YAMXZ  00d386a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SetWindowEnabled@port_00d39010@@YAXPAUWindow_s00d39010@1@_N@Z  00d39010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ScalarDeletingDtor@cSPCreatureMissionManager@@QAEPAXI@Z  00d37f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -120,3 +120,6 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Read@cCreatureModeStrategy_s00d39800@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00d463a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bfa0@cCreatureModeStrategy_s00d4_7630@@QAE_KAAUcItemMap_s00d4_7630@@_NHH@Z  00d3bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d38780  00d38780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyUnlockedItem@cCreatureCollectableItemsScenario@@QAEX_KPAVcSporeCreature@@PAVcItemTracker@@_N@Z  00d3d4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CRGFilterPickedObjectCallback@@YA_NPAUcPickedModelRay@@@Z  00d39070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyNounCreatureCollision@@YAXPAX00ABUVector3@@101M@Z  00d3a0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

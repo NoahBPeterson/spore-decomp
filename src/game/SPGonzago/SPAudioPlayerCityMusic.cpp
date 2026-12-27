@@ -868,32 +868,55 @@ virtual void v54();
     virtual void v58();
 };
 // 0x00a206f0 uses the C-linkage EA::Audio::GetSystemAT declared above
-static void NoteEvent(int which, int val, int tagB)
+// Sends one value of the city-music display to the audio system.
+static __forceinline void EmitNoteValue(unsigned id, float value)
 {
-    AT* at = (AT*)GetSystemAT();
+    AT* const at = (AT*)GetSystemAT();
     if (at) {
         at->v38(0x3cdd1a9);
-        at->v40(0x34753a7, which);
-        float f = (float)val;
-        if (val < 0)
-            f += 4294967296.0f;
-        at->v3c(0x34753aa, f);
-        at->v58();
-    }
-    at = (AT*)GetSystemAT();
-    if (at) {
-        at->v38(0x3cdd1a9);
-        at->v40(0x34753a7, tagB);
-        at->v3c(0x34753aa, (float)val);
+        at->v40(0x34753a7, id);
+        at->v3c(0x34753aa, value);
         at->v58();
     }
 }
+// eastl::vector<unsigned>, 0x14 bytes
+struct AmbienceKeyVector {
+    unsigned* mpBegin;        // +0x00
+    unsigned* mpEnd;          // +0x04
+    unsigned* mpCapacity;     // +0x08
+    char pad0c[0x14 - 0x0c];
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    unsigned& operator[](unsigned i) { return *(mpBegin + i); }
+};
+// eastl::list<unsigned>: the anchor node's links
+struct AmbienceKeyList {
+    cListNode* mpNext;        // +0x00
+    cListNode* mpPrev;        // +0x04
+    unsigned& front() { return (unsigned&)mpNext->mKey_08; }
+    void pop_front()
+    {
+        cListNode* const node = mpNext;
+        node->mpPrev_04->mpNext_00 = node->mpNext_00;
+        node->mpNext_00->mpPrev_04 = node->mpPrev_04;
+        operator delete[](node);
+    }
+    void push_back(const unsigned& value) { Insert((cListNode*)this, value); }
+    static __forceinline void Insert(cListNode* position, const unsigned& value)
+    {
+        cListNode* const node = (cListNode*)operator new[](0xc, "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+        if (&node->mKey_08)
+            node->mKey_08 = value;
+        node->mpNext_00 = position;
+        node->mpPrev_04 = position->mpPrev_04;
+        position->mpPrev_04->mpNext_00 = node;
+        position->mpPrev_04 = node;
+    }
+};
 struct cPlayerCityMusic_s00ea_e0f0 {
     char   pad0[0x110];
-    unsigned mNoteStateIdx;   // +0x110
-    float* mNoteStatesBegin;  // +0x114
-    float* mNoteStatesEnd;    // +0x118
-    char   pad11c[0x128 - 0x11c];
+    unsigned mAmbienceCount;  // +0x110 slots in use
+    AmbienceKeyVector mAmbiences;  // +0x114 the ambience in each slot, 0 when free
     float* mVec128B;          // +0x128
     float* mVec128E;          // +0x12c
     char   pad130[0x13c - 0x130];
@@ -902,14 +925,14 @@ struct cPlayerCityMusic_s00ea_e0f0 {
     char   pad144[0x150 - 0x144];
     float  mDownbeat;         // +0x150
     char   pad154[0x1b8 - 0x154];
-    int*   mList1b8;          // +0x1b8
-    char   pad1bc[0x1cc - 0x1bc];
+    AmbienceKeyList mAmbienceOrder;  // +0x1b8 oldest first
+    char   pad1c0[0x1cc - 0x1c0];
     int*   mNoteDegB;         // +0x1cc
     int*   mNoteDegE;         // +0x1d0
     char   pad1d4[0x1e0 - 0x1d4];
     float* mVec1e0B;          // +0x1e0
     float* mVec1e0E;          // +0x1e4
-    void DeselectAmbience(float value, unsigned* idx, float* out);  // 0x00eae0f0 (cPlayerCityMusic::DeselectAmbience)
+    void DeselectAmbience(unsigned ambience, unsigned* slot, unsigned* replaced);  // 0x00eae0f0 (cPlayerCityMusic::DeselectAmbience)
     void RemoveNote(unsigned idx);  // 0x00eae610 (cPlayerCityMusic::RemoveNote)
 };
 struct IStream;
@@ -2000,48 +2023,33 @@ int* __cdecl FUN_00eae040(ListConstIterator first, ListConstIterator last, int* 
 }
 
 // @ 0x00eae0f0
-void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(float value, unsigned* idx, float* out)
+// Puts the ambience in a free slot, or in the slot of the oldest one when all are taken.
+void cPlayerCityMusic_s00ea_e0f0::DeselectAmbience(unsigned ambience, unsigned* slot, unsigned* replaced)
 {
-    unsigned count = (unsigned)(this->mNoteStatesEnd - this->mNoteStatesBegin);
-    if (this->mNoteStateIdx < count) {
-        *idx = 0;
-        if (count != 0) {
-            do {
-                unsigned i = *idx;
-                if ((unsigned)this->mNoteStatesBegin[i] == 0) {
-                    this->mNoteStatesBegin[i] = value;
-                    NoteEvent(0x330df985, (int)value, 0x3fbc0a67);
-                    this->mNoteStateIdx++;
-                    break;
-                }
-                *idx = i + 1;
-            } while (*idx < count);
+    if (mAmbienceCount < mAmbiences.size()) {
+        for (*slot = 0; *slot < mAmbiences.size(); ++*slot) {
+            if (mAmbiences[*slot] == 0) {
+                mAmbiences[*slot] = ambience;
+                EmitNoteValue(0x330df985, (float)ambience);
+                EmitNoteValue(0x3fbc0a67, (float)(*slot + 1));
+                ++mAmbienceCount;
+                break;
+            }
         }
     } else {
-        int* node = this->mList1b8;
-        *out = *(float*)(node[2]);
-        *(int*)node[1] = node[0];
-        *(int*)(node[0] + 4) = node[1];
-        delete node;
-        *idx = 0;
-        if (count != 0) {
-            do {
-                unsigned i = *idx;
-                if (*out == this->mNoteStatesBegin[i]) {
-                    this->mNoteStatesBegin[i] = value;
-                    NoteEvent(0xaa1b3b8d, (int)value, 0x330df985);
-                    break;
-                }
-                *idx = i + 1;
-            } while (*idx < count);
+        *replaced = mAmbienceOrder.front();
+        mAmbienceOrder.pop_front();
+        for (*slot = 0; *slot < mAmbiences.size(); ++*slot) {
+            if (*replaced == mAmbiences[*slot]) {
+                mAmbiences[*slot] = ambience;
+                EmitNoteValue(0xaa1b3b8d, (float)(*slot + 1));
+                EmitNoteValue(0x330df985, (float)ambience);
+                EmitNoteValue(0x3fbc0a67, (float)(*slot + 1));
+                break;
+            }
         }
     }
-    float* n = new float[3];
-    if (n + 2 != 0)
-        n[2] = value;
-    *(int*)n = (int)&this->mNoteStatesBegin;
-    *(int*)(n + 1) = (int)this->mNoteStatesEnd;
-    this->mNoteStatesEnd = n;
+    mAmbienceOrder.push_back(ambience);
 }
 
 // @ 0x00eae430

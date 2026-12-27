@@ -190,7 +190,7 @@ struct cSPEditorHandleDeform : cSPEditorHandle {
 extern void __fastcall cSPEditorHandleDeform_Shutdown(cSPEditorHandle* self);   // 0x47fcb0
 struct DeformIface { void* QueryInterface(u32 id); };
 struct Vec3_s00cb2770;
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);       // 0x00455cc0
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);       // 0x00455cc0
 // helpers used by cSPEditorHandleDeform::Apply / UpdateDirection / Init (slice s0047f520)
 static __forceinline void SetGroupBit(cMWModel* m, u32 bit)
 {
@@ -506,9 +506,9 @@ void cSPEditorHandleDeform::UpdateDirection(bool flag)
 // 0x0047ff90: not byte-exact; the byte-exact version is the lifted one in match/slices/s0047ff90/s0047ff90.cpp
 Vector3* Mat3_TransformDir_(Vector3* out, char* mat, void* v)
 {
-    float a = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat));
-    float b = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0xc));
-    float c = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0x18));
+    float a = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat));
+    float b = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0xc));
+    float c = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(mat + 0x18));
     out->x = a; out->y = b; out->z = c;
     return out;
 }
@@ -525,9 +525,9 @@ extern "C" Vector3* __cdecl Mat3_TransformDir(Vector3* out, Mat3* m, Vector3* v)
     float v_l12_40;
     float v_l8;
     float v_l28;
-    v_l28 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(0) * 12 + (char*)m));
-    v_l24 = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(1) * 12 + (char*)m));
-    v_l20_q = Dot3_s00cb2770((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(2) * 12 + (char*)m));
+    v_l28 = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(0) * 12 + (char*)m));
+    v_l24 = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(1) * 12 + (char*)m));
+    v_l20_q = Dot3_s00455cc0((const Vec3_s00cb2770*)v, (const Vec3_s00cb2770*)(il2c_k(2) * 12 + (char*)m));
     v_l16_i = (float)v_l28;
     v_l12_40 = (float)v_l24;
     v_l8 = (float)v_l20_q;

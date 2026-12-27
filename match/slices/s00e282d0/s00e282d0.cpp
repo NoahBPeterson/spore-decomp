@@ -1,5 +1,5 @@
 // Slice s00e282d0 -- Simulator UI-posse / property-adapter helpers around
-// 0x00e282d0..0x00e28f2e: cSPUIPosse::AddItem/RemoveItem, the fixed-vector
+// 0x00e285a0..0x00e28f2e: cSPUIPosse::RemoveItem, the fixed-vector
 // insert/erase helpers, a deleting destructor, and the EA::Variant property
 // adapters that read a typed value out of a variant slot and forward it to the
 // UI style setters.
@@ -55,7 +55,6 @@ public:
 
     void*        find_item(u32 id);                       // 0x00e24ba0
     void         push_back(cRefPair16* value);            // 0x00e280e0
-    char         AddItem(void* item);                     // 0x00e282d0
     float*       FUN_00e286c0(float* out, u32 count, int param_4, float param_5);
     void         FUN_00e22b50(int flag);                  // 0x00e22b50
     u32          FUN_00e23250();                          // 0x00e23250 (thiscall)
@@ -372,155 +371,14 @@ struct cSizedVec8 {
 };
 
 // ---------------------------------------------------------------------------
-// cSPUIPosse::AddItem / RemoveItem and the three-float enqueue routine.
-//
-// AddItem walks the posse window tree, deduplicates the incoming object by its
-// COM identity (vtable +0xc4), pushes the {item, identity} pair onto the posse
-// item vector, rebuilds the bar sort, and finally re-sorts the item vector.
+// cSPUIPosse::RemoveItem and the three-float enqueue routine.
 // ---------------------------------------------------------------------------
-
-// The posse item that lives at +0x7c of the incoming object: a UI layout whose
-// FindWindowByID is vtable-free in the original (a plain member function at
-// 0x008105b0 taking (id, recurse) with `this` = the layout address).
-struct cLayoutView {
-    void* FindWindowByID(u32 id, int recurse);            // 0x008105b0
-};
-
-// The incoming object as seen here: a COM-ish pointer (vtable slots) plus the
-// embedded layout at +0x7c.
-struct cItemView {
-    u8* pad00;                                            // opaque
-};
 
 // Stack pair used to stage the {item, identity} entry.
 struct cPair;
 
 extern "C" {
     void  FUN_00e26de0(void* first, void* last, void* fn);  // 0x00e26de0
-}
-// Window-object slots reached through the layout.
-#define VT(w, off)  ((void (__thiscall*)(void*))VFN(w)[(off) / 4])
-
-// @ 0x00e282d0  SP::cSPUIPosse::AddItem
-char cSPUIPosse16::AddItem(void* item)
-{
-    if (item == 0)
-        return 0;
-
-    cLayoutView* layout = (cLayoutView*)((char*)this + 0x1bc);
-    if (layout->FindWindowByID(0x3d98298, 1) == 0)
-        return 0;
-
-    void* idObj = ((void* (__thiscall*)(void*))VFN(item)[0xc4 / 4])(item);
-    if (find_item((u32)idObj) != mpItemsEnd) {
-        idObj = ((void* (__thiscall*)(void*))VFN(item)[0xc4 / 4])(item);
-        if (idObj != 0)
-            return 1;
-    }
-
-    cLayoutView* iLayout = (cLayoutView*)((char*)item + 0x7c);
-    if (iLayout->FindWindowByID(0x3d98299, 1) == 0)
-        ((void (__thiscall*)(void*, void*))VFN(item)[0xc8 / 4])(item, this);
-
-    void* w1 = iLayout->FindWindowByID(0x3d98299, 1);
-    if (w1 == 0)
-        return 0;
-
-    void* w2 = layout->FindWindowByID(0x3d98298, 1);
-    void* sub = ((void* (__thiscall*)(void*, u32, int))VFN(w2)[0xf0 / 4])(w2, 0x3d982ff, 1);
-    ((void (__thiscall*)(void*, void*))VFN(sub)[0xd8 / 4])(sub, w1);
-
-    ((void (__thiscall*)(void*))VFN(item)[0x00 / 4])(item);
-
-    idObj = ((void* (__thiscall*)(void*))VFN(item)[0xc4 / 4])(item);
-    if (idObj != 0)
-        ((void (__thiscall*)(void*))VFN(idObj)[0x00 / 4])(idObj);
-
-    cPair tmp;
-    tmp.mpFirst = idObj;
-    if (idObj != 0)
-        ((void (__thiscall*)(void*))VFN(idObj)[0x00 / 4])(idObj);
-    tmp.mpSecond = item;
-    ((void (__thiscall*)(void*))VFN(item)[0x00 / 4])(item);
-
-    ((cVecA4T*)((char*)this + 0xa4))->FUN_00e280e0(&tmp);
-
-    if (tmp.mpSecond != 0)
-        ((void (__thiscall*)(void*))VFN(tmp.mpSecond)[0x04 / 4])(tmp.mpSecond);
-    if (tmp.mpFirst != 0)
-        ((void (__thiscall*)(void*))VFN(tmp.mpFirst)[0x04 / 4])(tmp.mpFirst);
-    if (idObj != 0)
-        ((void (__thiscall*)(void*))VFN(idObj)[0x04 / 4])(idObj);
-
-    ((void (__thiscall*)(void*))VFN(item)[0x04 / 4])(item);
-
-    {
-        cVec8_16* vec = (cVec8_16*)((char*)this + 0xa4);
-        FUN_00e28130(vec->mpBegin, vec->mpEnd, (void*)0x00e23c00);
-    }
-    mDirty1d4 = 1;
-
-    ((void (__thiscall*)(void*, int))VFN(item)[0xb8 / 4])(item, 1);
-
-    bool bDone = false;
-    if (FUN_00b5b800() == (void*)0x01654c02) {
-        void* strat = FUN_00cd40b0();
-        if (((void* (__thiscall*)(void*))VFN(strat)[0x6c / 4])(strat) != 0) {
-            void* strat2 = FUN_00cd40b0();
-            void* d = ((void* (__thiscall*)(void*))VFN(strat2)[0x6c / 4])(strat2);
-            ((cStratObjT*)d)->FUN_00cca0a0();
-            bDone = true;
-        }
-    }
-
-    if (!bDone) {
-        void* w3 = layout->FindWindowByID(0x3dae412, 1);
-        void* w4 = 0;
-        if (w3 != 0)
-            w4 = ((void* (__thiscall*)(void*, u32))VFN(w3)[0x0c / 4])(w3, 0x8ed27e7a);
-        if (w4 != 0) {
-            char cond = 0;
-            int a4 = 0;
-            if (FUN_00b5b800() == (void*)0x01654c02) {
-                void* strat = FUN_00cd40b0();
-                if (((void* (__thiscall*)(void*))VFN(strat)[0x6c / 4])(strat) != 0) {
-                    void* strat2 = FUN_00cd40b0();
-                    void* d = ((void* (__thiscall*)(void*))VFN(strat2)[0x6c / 4])(strat2);
-                    cond = (char)((cStratObjT*)d)->FUN_00cca090();
-                }
-            } else {
-                int e = (int)(mpItemsEnd - mpItemsBegin);
-                cond = (this->FUN_00e23250() == (u32)e) ? 1 : 0;
-            }
-
-            bool bApply = true;
-            if (cond) {
-                if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) != 0)
-                    bApply = false;
-                else
-                    a4 = 1;
-            } else {
-                if ((((u32 (__thiscall*)(void*))VFN(w4)[0x20 / 4])(w4) & 4) == 0)
-                    bApply = false;
-                else
-                    a4 = 0;
-            }
-            if (bApply) {
-                ((void (__thiscall*)(void*, int, int))VFN(w4)[0x28 / 4])(w4, 4, a4);
-                this->FUN_00e26680();
-            }
-        }
-    }
-
-    ((void (__thiscall*)(void*))VFN(item)[0x00 / 4])(item);
-    {
-        void* stage = item;
-        ((cVec0cT*)((char*)this + 0x0c))->FUN_00e26c40(&stage);
-    }
-    if (item != 0)
-        ((void (__thiscall*)(void*))VFN(item)[0x04 / 4])(item);
-    FUN_00e26de0(mpItemsBegin, mpItemsEnd, (void*)0x00e22760);
-    return 1;
 }
 
 // ---------------------------------------------------------------------------

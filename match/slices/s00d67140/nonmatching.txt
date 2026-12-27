@@ -73,7 +73,6 @@
 #                Complete reconstruction (260 vs 267).  equiv UNSUPPORTED: 3 unresolved
 #                references (GetTargetAsCreature, the mode-strategy singleton and the
 #                strategy stub are external).
-00d679e0  717  SP::FIGHT_Activate(creature, ..., bits, FightAction*, ctx): bind the action to
 #                the creature, seed the "forced" byte, resolve the combatant through the
 #                creature's behaviour stimulus (or the context object), swap the action's
 #                group handle, validate the combatant, hand it to the creature, run the

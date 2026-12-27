@@ -16615,7 +16615,7 @@ struct LimbMatrix;
 struct Vector3_s0041ddb0;
 struct XformMsg { XformMsg(); };
 struct D_s004b5690 { void push_back_fixed(cSPVector3 const &); };
-float Dot3_s00cb2770(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
+float Dot3_s00455cc0(Vec3_s00cb2770 const *, Vec3_s00cb2770 const *);   // 0x00455cc0
 void RecordEvent2(unsigned int, unsigned int);
 __forceinline EditorVec3::EditorVec3(EditorVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
 __forceinline RwVec3::RwVec3(RwVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
@@ -16629,7 +16629,7 @@ __forceinline void TransformSource::AddChild(TransformSource * a0) { ((SP::IMess
 __forceinline void cSPEditorBlock::AddChild(Tracker * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
 __forceinline void cSPEditorBlock_s004a4d60::SetModelBit(unsigned int a0, bool a1) { ((SP::EditorPart&)*this).F_43bf90(a0, a1); }
 __forceinline V3_s004a_89e0b * VecCross_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1, V3_s004a_89e0b const * a2) { return &(V3_s004a_89e0b&)*::Cross(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1, &(cSPVector3 const&)*a2); }
-__forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00cb2770(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
+__forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00455cc0(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
 __forceinline bool IsNAN_481f00(float const * a0) { return ::IsNAN(a0); }
 __forceinline void UpdateModelPaint(cSPEditorBlockModel * a0, float a1) { ::MoveHandle(&(HolderA&)*a0, a1); }
 __forceinline unsigned int Deque4::GetSize() const { return ((SP::deque<SP::cSPEditorPart *>&)*this).GetSize(); }

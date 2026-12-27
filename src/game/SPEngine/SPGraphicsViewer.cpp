@@ -32,9 +32,18 @@ void operator delete[](void*);  // 0x00f47380
 struct BasisM {  // defined in SPEngine/_at_006b0000.cpp
     void Build(float*);  // 0x006b9440
 };
-struct Mat44 {  // defined in SPEngine/_at_00770000.cpp
+struct __declspec(align(16)) Mat44 {  // defined in SPEngine/_at_00770000.cpp
+    __m128 r[4];
     void assignTo(Mat44*) const;  // 0x007779e0
 };
+// cl sees this body in cViewer::Copy: the call there is known to write the destination matrix only.
+inline __declspec(noinline) void Mat44::assignTo(Mat44* dst) const
+{
+    dst->r[0] = r[0];
+    dst->r[1] = r[1];
+    dst->r[2] = r[2];
+    dst->r[3] = r[3];
+}
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);  // 0x0042dee0
 void FUN_00777ae0(unsigned short, void*, char);  // 0x00777ae0
@@ -1201,46 +1210,55 @@ __declspec(noinline) bool SP::cViewer::BeginUpdate() const
     return true;
 }
 
+// Mat44::assignTo leaves the destination in eax.
+typedef const ::Mat4* (Mat44::*CopyMatrixFn)(Mat44*) const;
+
+static __forceinline void SetCameraViewOffset(Camera* camera, float x, float y)
+{
+    camera->m_viewOffset.x = x;
+    camera->m_viewOffset.y = y;
+}
+
 // @ 0x007c50b0
 __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZBuffer, bool keepRaster)
 {
-    if (this == src) return true;
-    if (src == 0 || src->mCamera == 0 || mCamera == 0) return false;
+    if (this != src) {
+        if (src == 0)
+            return false;
+        if (src->mCamera == 0 || mCamera == 0)
+            return false;
 
-    Camera* sc = src->mCamera;
-    mTileRender = src->mTileRender;
-    mRenderTypeVariation = src->mRenderTypeVariation;
-    mRenderType = src->mRenderType;
-    mCamera->m_projectionType = sc->m_projectionType;
-    mCamera->m_nearPlane = sc->m_nearPlane;
-    mCamera->m_farPlane  = sc->m_farPlane;
-    mCamera->m_viewOffset.x = sc->m_viewOffset.x;
-    mCamera->m_viewOffset.y = sc->m_viewOffset.y;
+        const Camera* camera = src->mCamera;
+        mTileRender = src->mTileRender;
+        SetRenderType(src->mRenderType, src->mRenderTypeVariation);
+        mCamera->m_projectionType = camera->m_projectionType;
+        mCamera->m_nearPlane = src->mCamera->m_nearPlane;
+        mCamera->m_farPlane = src->mCamera->m_farPlane;
+        SetCameraViewOffset(mCamera, camera->m_viewOffset.x, camera->m_viewOffset.y);
 
-    char local[0x40];
-    ((Mat44*)sc)->assignTo((Mat44*)local);
-    ((::Mat4*)mCamera)->CopyMat4((Mat4 const*)local);
+        Mat44 transform;
+        const Mat44* cameraTransform = (const Mat44*)&camera->m_transform;
+        ((::Mat4*)mCamera)->CopyMat4((cameraTransform->*(CopyMatrixFn)&Mat44::assignTo)(&transform));
+        memcpy(&mCameraToWorldTransform, &src->mCameraToWorldTransform, sizeof(mCameraToWorldTransform));
 
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    const float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_raster[0] = sc->m_raster[0];
-    if (!copyZBuffer)
-        mCamera->m_zbuffer = sc->m_zbuffer;
-    if (!keepRaster && sc->m_raster[1] != 0)
-        ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)sc->m_raster[1]);
+        mCamera->m_raster[0] = camera->m_raster[0];
+        if (!copyZBuffer)
+            mCamera->m_zbuffer = camera->m_zbuffer;
+        if (!keepRaster && camera->m_raster[1] != 0)
+            ((VBi*)mCamera)->ReleaseSlot(1, (uint32_t)camera->m_raster[1]);
 
-    EA::RectT<int> r = src->GetViewport();
-    ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
+        EA::RectT<int> r = src->GetViewport();
+        ((CameraOps*)mCamera)->SetSize(r.mLeft, r.mTop, r.mRight - r.mLeft, r.mBottom - r.mTop);
 
-    float vx = sc->m_viewWindow.x;
-    float vy = sc->m_viewWindow.y;
-    Camera* dc = mCamera;
-    dc->m_viewWindow.x = vx;
-    dc->m_viewWindow.y = vy;
-    dc->m_recipViewWindow.x = 1.0f / vx;
-    dc->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
+        float x = src->mCamera->m_viewWindow.x;
+        float y = src->mCamera->m_viewWindow.y;
+        Camera* target = mCamera;
+        target->m_viewWindow.x = x;
+        target->m_viewWindow.y = y;
+        target->m_recipViewWindow.x = g_one / x;
+        target->m_recipViewWindow.y = g_one / y;
+        UpdateTransformsInternal();
+    }
     return true;
 }
 

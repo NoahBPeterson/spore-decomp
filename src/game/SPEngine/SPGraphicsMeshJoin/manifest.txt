@@ -102,5 +102,6 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00731fa0@@YAHPAUContainer_s731fa0@@ABUElementList_s731fa0@@@Z  00731fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732040@@YAXPAUStream_s732040@@HHH@Z  00732040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  __unwindfunclet$?FUN_00729300@@YA_NHMPAPAUJobRecord@@HHHH@Z$0  01210e20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CollapseEdges@cMeshClusterer@SP@@QAEXXZ  007221c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DeleteObject@TwoVtbl_s00721980@@QAEPAXI@Z  00721980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CopyFrom@ChartRecord_s007229f0@@QAEPAXPBX@Z  007229f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

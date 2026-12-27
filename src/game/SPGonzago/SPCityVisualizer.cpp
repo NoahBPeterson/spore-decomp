@@ -222,6 +222,8 @@ using SP::sMathRandom;
 #include "cSPVector3.h"
 #include "SP/cGameData.h"
 #include "SP/cSpatialObject.h"
+#include "SPGonzago/ActionCircleStandIns.h"
+#include "SPGonzago/GonzagoPhysicsHelpers.h"
 #include "SP/cCityTerritory.h"
 #include "SP/cSPCreatureBase.h"
 #include "nSPCreatureAnim/RetailCreatureEffects.h"
@@ -9668,9 +9670,138 @@ cActionCircle_s00d5_ccf0& cActionCircle_s00d5_ccf0::operator=(const cActionCircl
     return *this;
 }
 
+struct V_00473810 { void FUN_00473810(unsigned int n); };                                 // resize, 0x00473810
+cSPVector3 FUN_00d917f0(void* citizen);                                                   // 0x00d917f0
+// eastl::pair<const int, float>: an index into mCitizens and the squared distance of that citizen to the plaza
+struct CitizenDistance {
+    int   mIndex;
+    float mDistance;
+    CitizenDistance(int nIndex, float fDistance) : mIndex(nIndex), mDistance(fDistance) {}
+};
+// eastl::lower_bound over sorted pairs; the linker merged this copy with LowerBoundPair (0x00b41ea0). The body has to
+// be visible here: cl then sees that it writes nothing and keeps the end and the inserted index in registers.
+template <typename T>
+__declspec(noinline) T* LowerBoundByIndex(T* first, T* last, const int& nIndex, KeyPairCompare)
+{
+    int nCount = (int)(last - first);
+    while (nCount > 0) {
+        int nHalf = nCount >> 1;
+        T* i = first;
+        i += nHalf;
+        if (i->mIndex < nIndex) {
+            first = ++i;
+            nCount -= nHalf + 1;
+        } else
+            nCount = nHalf;
+    }
+    return first;
+}
+// spstl::fixed_vector_map<int, float, 100>
+struct CitizenDistanceMap {
+    CitizenDistance* mpBegin;
+    CitizenDistance* mpEnd;
+    CitizenDistance* mpCapacity;
+    u32 mAllocator;
+    CitizenDistance* mpPool;                                                              // +0x10
+    u32 mReserved;
+    __declspec(align(4)) u32 mBuffer[2 * 100];                                            // +0x18
+    KeyPairCompare mCompare;                                                              // +0x338
+
+    __forceinline CitizenDistanceMap()
+    {
+        mpPool = (CitizenDistance*)mBuffer;
+        mpBegin = mpEnd = (CitizenDistance*)mBuffer;
+        mpCapacity = mpBegin + 100;
+    }
+    __forceinline ~CitizenDistanceMap()
+    {
+        if (mpBegin && mpBegin != mpPool)
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    CitizenDistance* begin() { return mpBegin; }
+    CitizenDistance* end() { return mpEnd; }
+    // eastl::lower_bound, inlined
+    __forceinline CitizenDistance* LowerBound(CitizenDistance* first, CitizenDistance* last, const int& nKey)
+    {
+        int nCount = (int)(last - first);
+        while (nCount > 0) {
+            int nHalf = nCount >> 1;
+            CitizenDistance* i = first;
+            i += nHalf;
+            if (i->mIndex < nKey) {
+                first = ++i;
+                nCount -= nHalf + 1;
+            } else
+                nCount = nHalf;
+        }
+        return first;
+    }
+    __forceinline CitizenDistance* InsertAt(CitizenDistance* pPosition, const CitizenDistance& value)
+    {
+        const int nIndex = (int)(pPosition - mpBegin);
+        if (pPosition == mpEnd && mpEnd != mpCapacity)
+            ::new ((void*)mpEnd++) CitizenDistance(value);
+        else
+            ((VecHeader*)this)->Insert8((Elem8*)pPosition, (const Elem8*)&value);
+        return mpBegin + nIndex;
+    }
+    __forceinline CitizenDistance* Insert(CitizenDistance* pPosition, const CitizenDistance& value)
+    {
+        CitizenDistance* pLower;
+        if (pPosition != mpEnd && value.mIndex < pPosition->mIndex)
+            pLower = LowerBoundByIndex(mpBegin, pPosition, value.mIndex, mCompare);
+        else
+            pLower = LowerBound(pPosition, mpEnd, value.mIndex);
+        if (pLower == mpEnd || value.mIndex < pLower->mIndex)
+            pLower = InsertAt(pLower, value);
+        return pLower;
+    }
+    __forceinline float& operator[](const int& nKey)
+    {
+        CitizenDistance* it = LowerBound(mpBegin, mpEnd, nKey);
+        if (it == mpEnd || nKey < it->mIndex)
+            it = Insert(it, CitizenDistance(nKey, 0.0f));
+        return it->mDistance;
+    }
+};
+// Gives the citizens places to worship from: the first ones in the list get the slots of the plaza, the others a point of
+// their own (0x00d917f0).
 // @ 0x00d5d5b0
-void FUN_00d5d5b0(void)
-{}
+void SP::cCityVisualizer::ActivateWorshipPosture()
+{
+    const int nSlots = mPlaza.mSlots.mpEnd - mPlaza.mSlots.mpBegin;
+    const int nCitizens = mCitizens.mpEnd - mCitizens.mpBegin;
+
+    CitizenDistanceMap distances;
+    ((V_00473810*)&mPosturePositions)->FUN_00473810(nCitizens);
+    for (int i = 0; i < nCitizens; ++i) {
+        const cSPVector3& position = mCitizens.mpBegin[i]->GetPosition();
+        const cSPVector3 offset(position.x - mPlaza.mCenter.x, position.y - mPlaza.mCenter.y, position.z - mPlaza.mCenter.z);
+        const float fDistance = offset.x * offset.x + offset.y * offset.y + offset.z * offset.z;
+        distances[i] = fDistance;
+    }
+
+    const cActionCircle::tSlot* const pSlotEnd = mPlaza.mSlots.mpEnd;
+    for (cActionCircle::tSlot* pSlot = mPlaza.mSlots.mpBegin; pSlot != pSlotEnd; ++pSlot)
+        ((cActionCircle_s00af_9aa0::tSlot*)pSlot)->Clear();
+
+    const CitizenDistance* const pLast = distances.end();
+    int nSlot = 0;
+    for (CitizenDistance* it = distances.begin(); it != pLast; ++it, ++nSlot) {
+        const int nCitizen = it->mIndex;
+        cSPCreatureCitizen* pCitizen = mCitizens.mpBegin[nCitizen];
+        if (nSlot < nSlots) {
+            ((cActionCircle_s00af_9aa0::tSlot*)&mPlaza.mSlots.mpBegin[nSlot])->Reserve((cGameData_s00af_9aa0*)pCitizen);
+            mPosturePositions.mpBegin[nCitizen] = mPlaza.mSlots.mpBegin[nSlot].mPos;
+        } else {
+            cSPVector3& position = mPosturePositions.mpBegin[nCitizen];
+            position = FUN_00d917f0(pCitizen);
+        }
+    }
+
+    mWorshipTimer.Restart();
+    mWorshipSync = sMathRandom.RandomUint32Uniform(3);
+}
 
 // @ 0x00d5d880
 __declspec(noinline) void cCityVisualizer_s00d5_d880::AllegianceUpdate()

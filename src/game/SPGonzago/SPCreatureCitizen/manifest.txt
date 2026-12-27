@@ -85,3 +85,4 @@
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?SetGraspedEffectOffsets@cSPCreatureCitizen@SP@@QAEXPBUcreature_body_static_data@nSPCreatureAnim@@PAUcreature_effect@4@@Z  00c0de60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c26170@cSPCreatureCitizen_s00c2_5a50@@QAEHXZ  00c26170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCitizen.cpp  ?ForceOrdersUpdate@cSPCreatureCitizen_s00c2_5a50@@QAEXXZ  00c26450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCitizen.cpp  ?FUN_00c248d0@CitizenCall@@QAEXI@Z  00c248d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

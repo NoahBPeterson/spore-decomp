@@ -19,6 +19,7 @@ extern "C" char g_148f598[];
 #include <intrin.h>
 #include "cSPVector2.h"
 #include "cSPVector3.h"
+#include "SP/cCubeMapCoord.h"
 #include "cSPQuaternion.h"
 #include "EA/RectT.h"
 #include "eastl/allocator.h"
@@ -1024,7 +1025,7 @@ struct cTerrainEditorObj {
     float GetDepth();              // 0x00f678d0
     void MergeRectA(int slot, float* r);  // 0x00f67900
     void MergeRectB(int slot, float* r);  // 0x00f679b0
-    float ProjectDir(float dx, float dy, float dz);  // 0x00f67aa0
+    float ProjectDir(cSPVector3 position);  // 0x00f67aa0
     void ClearSprites();           // 0x00f67da0
 };
 inline float cTerrainEditor_s00f4_c300::GetWaterLevel() { return ((cTerrainEditorObj*)this)->GetDepth(); }   // 0x00f678d0
@@ -2852,84 +2853,115 @@ __declspec(noinline) void cTerrainEditorObj::MergeRectB(int slot, float* r)
     if (r[3] > v->w) v->w = r[3];
 }
 
-// @ 0x00f67aa0
-float cTerrainEditorObj::ProjectDir(float dx, float dy, float dz)
+// ---- reading one texel of a height raster back
+struct IHeightSurface {                  // IDirect3DSurface9
+    virtual long __stdcall QueryInterface(const void* id, void** out);
+    virtual unsigned long __stdcall AddRef();
+    virtual unsigned long __stdcall Release();                                         // +0x08
+};
+struct IHeightTexture {                  // IDirect3DTexture9
+    virtual void __stdcall s0(); virtual void __stdcall s1(); virtual void __stdcall s2(); virtual void __stdcall s3(); virtual void __stdcall s4(); virtual void __stdcall s5();
+    virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8(); virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall s11();
+    virtual void __stdcall s12(); virtual void __stdcall s13(); virtual void __stdcall s14(); virtual void __stdcall s15(); virtual void __stdcall s16(); virtual void __stdcall s17();
+    virtual long __stdcall GetSurfaceLevel(unsigned level, IHeightSurface** surface);  // +0x48
+};
+struct IHeightDevice {                   // IDirect3DDevice9
+    virtual void __stdcall s0(); virtual void __stdcall s1(); virtual void __stdcall s2(); virtual void __stdcall s3(); virtual void __stdcall s4(); virtual void __stdcall s5();
+    virtual void __stdcall s6(); virtual void __stdcall s7(); virtual void __stdcall s8(); virtual void __stdcall s9(); virtual void __stdcall s10(); virtual void __stdcall s11();
+    virtual void __stdcall s12(); virtual void __stdcall s13(); virtual void __stdcall s14(); virtual void __stdcall s15(); virtual void __stdcall s16(); virtual void __stdcall s17();
+    virtual void __stdcall s18(); virtual void __stdcall s19(); virtual void __stdcall s20(); virtual void __stdcall s21(); virtual void __stdcall s22(); virtual void __stdcall s23();
+    virtual void __stdcall s24(); virtual void __stdcall s25(); virtual void __stdcall s26(); virtual void __stdcall s27(); virtual void __stdcall s28(); virtual void __stdcall s29();
+    virtual void __stdcall s30(); virtual void __stdcall s31(); virtual void __stdcall s32(); virtual void __stdcall s33();
+    virtual long __stdcall StretchRect(IHeightSurface* source, const void* sourceRect, IHeightSurface* dest,
+                                       const void* destRect, int filter);              // +0x88
+};
+struct IDirect3DDevice9;
+extern IDirect3DDevice9* g_d3dDevice;    // 0x016f89d0
+struct HeightRaster {
+    int mPad00[2];
+    IHeightTexture* mpTexture;           // +0x08
+    unsigned short mWidth, mHeight;      // +0x0c, +0x0e
+    unsigned char mDepth;                // +0x10 bits per texel
+};
+struct HeightTexel { int mX, mY, mFace; };
+struct HeightRect { int left, top, right, bottom; };
+struct HeightRasters {                   // the raster members of cTerrainEditorObj
+    char mPad00[0x20];
+    HeightRaster* mpFaces[6];            // +0x20
+    char mPad38[0x1b4 - 0x38];
+    HeightRaster* mpReadback[4];         // +0x1b4 two are used, in turn
+    int mReadbackIndex;                  // +0x1c4
+    __forceinline HeightRaster* NextReadback()
+    {
+        HeightRaster* const raster = mpReadback[mReadbackIndex];
+        int& index = mReadbackIndex;     // two uses through a reference: cl reads the index again
+        index = 1 - index;
+        return raster;
+    }
+};
+static __forceinline cSPVector3 NormalizedDirection(const cSPVector3 v)
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x20) == 0)
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+static __forceinline SP::cCubeMapCoord DirectionToCubeMapCoord(const cSPVector3& v)
+{
+    const float &x = v.x, &y = v.y, &z = v.z;
+    SP::cCubeMapCoord coord;
+    const float ax = fabsf(x);
+    const float ay = fabsf(y);
+    const float az = fabsf(z);
+    if (az >= ax && az >= ay) {
+        coord.mU = (x / z + 1.0f) * 0.5f;
+        coord.mV = (y / az + 1.0f) * 0.5f;
+        coord.mFace = (z >= 0.0f) ? 0 : 1;
+    } else if (ay >= ax) {
+        coord.mU = (z / y + 1.0f) * 0.5f;
+        coord.mV = (x / ay + 1.0f) * 0.5f;
+        coord.mFace = (y >= 0.0f) ? 4 : 5;
+    } else {
+        coord.mU = (y / x + 1.0f) * 0.5f;
+        coord.mV = (z / ax + 1.0f) * 0.5f;
+        coord.mFace = (x >= 0.0f) ? 2 : 3;
+    }
+    return coord;
+}
+
+// @ 0x00f67aa0
+// SP::cTerrainEditor::GetRasterHeightValueAtPosition: the height raster's value, from -1 to 1, in a direction.
+float cTerrainEditorObj::ProjectDir(cSPVector3 position)
+{
+    HeightRasters* const rasters = (HeightRasters*)this;
+    if (rasters->mpFaces[0] == 0)
         return 0.0f;
 
-    float invLen = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz);
-    float nx = dx * invLen;
-    float ny = dy * invLen;
-    float nz = dz * invLen;
-    float ax = fabsf(nx);
-    float ay = fabsf(ny);
-    float az = fabsf(nz);
+    const cSPVector3 direction = NormalizedDirection(position);
+    SP::cCubeMapCoord coord = DirectionToCubeMapCoord(direction);
+    HeightTexel texel;
+    CoordToIndex(&texel.mX, 0x200, &coord.mU);
 
-    float u, v;
-    int face;
-    if (az < ax || az < ay) {
-        if (ay < ax) {
-            u = (ny / nx + 1.0f) * 0.5f;
-            v = (nz / ax + 1.0f) * 0.5f;
-            face = (nx < 0.0f) ? 3 : 2;
-        } else {
-            u = (nz / ny + 1.0f) * 0.5f;
-            v = (nx / ay + 1.0f) * 0.5f;
-            face = (ny < 0.0f) ? 5 : 4;
-        }
-    } else {
-        u = (nx / nz + 1.0f) * 0.5f;
-        v = (ny / az + 1.0f) * 0.5f;
-        face = (nz < 0.0f) ? 1 : 0;
+    HeightRaster* const source = rasters->mpFaces[coord.mFace];
+    const unsigned char depth = source->mDepth;
+    const HeightRect destRect = { 0, 0, 32, 32 };
+    const HeightRect sourceRect = { texel.mX, texel.mY, texel.mX + 1, texel.mY + 1 };
+    HeightRaster* const dest = rasters->NextReadback();
+
+    unsigned pixels[32 * 32];
+    IHeightTexture* const destTexture = dest->mpTexture;
+    IHeightSurface* destSurface = 0;
+    destTexture->GetSurfaceLevel(0, &destSurface);
+    IHeightTexture* const sourceTexture = source->mpTexture;
+    IHeightSurface* sourceSurface = 0;
+    sourceTexture->GetSurfaceLevel(0, &sourceSurface);
+    if (destSurface && sourceSurface) {
+        ((IHeightDevice*)g_d3dDevice)->StretchRect(sourceSurface, &sourceRect, destSurface, &destRect, 1);
+        ((SpriteRaster*)dest)->FillSpriteTexture(pixels, depth >> 3, 0);
     }
-
-    int idx[2];
-    CoordToIndex(idx, 0x200, &u);
-
-    unsigned* sprite = *(unsigned**)(p + 0x20 + face * 4);
-    unsigned char c = *(unsigned char*)(sprite + 0x10 / 4);
-
-    unsigned rect[8];
-    rect[0] = 0x20;
-    rect[1] = 0x20;
-    rect[2] = *(unsigned*)&u;
-    rect[3] = *(unsigned*)&v;
-    rect[4] = (unsigned)(int)u + 1;
-    rect[5] = (unsigned)(int)v + 1;
-    rect[6] = 0;
-    rect[7] = 0;
-
-    int slot = *(int*)(p + 0x1c4);
-    void* tex = *(void**)(p + 0x1b4 + slot * 4);
-    *(int*)(p + 0x1c4) = 1 - slot;
-
-    void* a = *(void**)((char*)tex + 8);
-    void* b = *(void**)((char*)sprite + 8);
-    unsigned h1 = 0, h2 = 0;
-    void** vta = *(void***)a;
-    ((void(__thiscall*)(void*, void*, int, unsigned*))vta[0x48 / 4])(vta, a, 0, &h1);
-    void** vtb = *(void***)b;
-    ((void(__thiscall*)(void*, void*, int, unsigned*))vtb[0x48 / 4])(vtb, b, 0, &h2);
-
-    if (h1 != 0) {
-        if (h2 != 0) {
-            void* dev = *(void**)0x016f89d0;
-            void** devVt = *(void***)dev;
-            ((void(__thiscall*)(void*, void*, unsigned, void*, unsigned, void*, int))devVt[0x88 / 4])(
-                devVt, dev, h2, rect, h1, &rect[4], 1);
-            ((SpriteRaster*)tex)->FillSpriteTexture(rect, c >> 3, 0);
-        }
-        void** vh1 = *(void***)h1;
-        ((void(__thiscall*)(void*, void*))vh1[8 / 4])(vh1, (void*)h1);
-    }
-    if (h2 != 0) {
-        void** vh2 = *(void***)h2;
-        ((void(__thiscall*)(void*, void*))vh2[8 / 4])(vh2, (void*)h2);
-    }
-
-    return ((float)((rect[0] >> 8) & 0xffff) * g_c_148f6a0) * 2.0f - 1.0f;
+    if (destSurface)
+        destSurface->Release();
+    if (sourceSurface)
+        sourceSurface->Release();
+    return (float)(unsigned short)(pixels[0] >> 8) * g_c_148f6a0 * 2.0f - 1.0f;
 }
 
 // @ 0x00f67da0

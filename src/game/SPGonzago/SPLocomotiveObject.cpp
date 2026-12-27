@@ -940,7 +940,7 @@ inline float PointSegmentDistance(const Vec3_s00cb2770* p, const Vec3_s00cb2770*
 {
     return SP::DistanceToLine(*p, *a, *b, *region);
 }
-float __cdecl Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                             // 0x00455cc0
+float __cdecl Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);                             // 0x00455cc0
 
 inline float SmoothFalloff(float dist, float lo, float hi)
 {
@@ -1024,6 +1024,15 @@ struct GoalZone {           // 0x3c-byte navigation goal record
     Vec3_s00cb2770 mAxis2;            // +0x2c
     float mfExtra;          // +0x38
 };
+struct GoalZoneStack {      // the vector of zones on the goal path, 0x14 bytes
+    GoalZone* mpBegin;      // +0x00
+    GoalZone* mpEnd;        // +0x04
+    GoalZone* mpCapacity;   // +0x08
+    char mPad[0x14 - 0xc];
+
+    bool empty() const { return mpBegin == mpEnd; }
+    GoalZone& back() { return *(mpEnd - 1); }
+};
 struct CLocoObject {
     virtual void S00(); virtual void S01(); virtual void S02(); virtual void S03();
     virtual void S04(); virtual void S05(); virtual void S06(); virtual void S07();
@@ -1032,7 +1041,7 @@ struct CLocoObject {
     virtual void S12(); virtual void S13(); virtual void S14(); virtual void S15();
     virtual void S16(); virtual void S17(); virtual void S18(); virtual void S19();
     virtual void S20(); virtual void S21(); virtual void S22();
-    virtual Vec3_s00cb2770* ComputeDirection(Vec3_s00cb2770* out, const Vec3_s00cb2770* v);        // vtable +0x5c
+    virtual Vec3_s00cb2770 ComputeDirection();                      // vtable +0x5c
     virtual void S24(); virtual void S25(); virtual void S26(); virtual void S27();
     virtual void S28(); virtual void S29(); virtual void S30(); virtual void S31();
     virtual void S32(); virtual void S33(); virtual void S34(); virtual void S35();
@@ -1054,9 +1063,7 @@ struct CLocoObject {
     char mPad2[0x1c8 - 0x1a4];
     Vec3_s00cb2770 mSteeredPos;               // +0x1c8
     char mPad3[0x1f4 - 0x1d4];
-    GoalZone* mpZoneBegin;          // +0x1f4
-    GoalZone* mpZoneEnd;            // +0x1f8
-    char mPad4[0x208 - 0x1fc];
+    GoalZoneStack mZones;           // +0x1f4
     GoalZone mDefaultZone;          // +0x208
     Vec3_s00cb2770 mForward;                  // +0x244
     int mGoalMode;                  // +0x250
@@ -1641,6 +1648,22 @@ __declspec(noinline) Vec3_s00cb2770* CLocoObject::GetGoalPosition()
     return &mDefaultZone.mPosition;
 }
 
+// A vector with the copy constructor of cSPVector3 (three float copies); assignment stays the plain struct copy.
+struct GoalVector : Vec3_s00cb2770 {
+    GoalVector(const GoalVector& v) { x = v.x; y = v.y; z = v.z; }
+    GoalVector(const Vec3_s00cb2770& v) { x = v.x; y = v.y; z = v.z; }
+};
+inline float LengthSquaredZyx(const Vec3_s00cb2770& v)
+{
+    return v.z * v.z + v.y * v.y + v.x * v.x;
+}
+inline const Vec3_s00cb2770& DirectionBetween(Vec3_s00cb2770* out, const Vec3_s00cb2770& to, const Vec3_s00cb2770& from)
+{
+    GoalVector d(SubVec(to, from));
+    return *(const Vec3_s00cb2770*)SP::normalized_safe(out, &d);
+}
+extern "C" float g_168e818;     // 2 pi, filled at start-up
+
 // @ 0x00c42e20
 bool CLocoObject::IsNearGoal()
 {
@@ -1649,48 +1672,43 @@ bool CLocoObject::IsNearGoal()
     if (mGoalMode == 0)
         return true;
 
-    GoalZone* zone = (mpZoneBegin != mpZoneEnd) ? mpZoneEnd - 1 : &mDefaultZone;
+    const GoalZone* zone;
+    if (mZones.empty())
+        zone = &mDefaultZone;
+    else
+        zone = &mZones.back();
 
     switch (zone->mType) {
-    case 1: {
-        Vec3_s00cb2770 v0 = zone->mAxis0;
-        Vec3_s00cb2770 v1 = zone->mAxis1;
-        Vec3_s00cb2770 v2 = zone->mAxis2;
-        Vec3_s00cb2770 p = *GetPosition();
-        Vec3_s00cb2770 n0 = Normalized(SubVec(v0, p));
-        Vec3_s00cb2770 n1 = Normalized(SubVec(v1, p));
-        Vec3_s00cb2770 n2 = Normalized(SubVec(v2, p));
-        float a0 = (float)acos(DotVec(n2, n1));
-        float a1 = (float)acos(DotVec(n1, n0));
-        float a2 = (float)acos(DotVec(n2, n0));
-        float sum = a0 + a1 + a2;
-        return fabs(sum - *(const float*)0x0168e818) < 0.01f;
-    }
     case 0: {
-        Vec3_s00cb2770 p = *GetPosition();
-        float dz = zone->mPosition.z - p.z;
-        float dx = zone->mPosition.x - p.x;
-        float dy = zone->mPosition.y - p.y;
-        float dist2 = dz * dz + dy * dy + dx * dx;
-        switch (mGoalMode - 1) {
-        case 0:
-            return InRange(dist2, zone->mfRadius);
+        const float radius = zone->mfRadius;
+        const float distSq = LengthSquaredZyx(SubVec(zone->mPosition, *GetPosition()));
+        switch (mGoalMode) {
         case 1:
         case 2:
-        case 3: {
-            if (!InRange(dist2, zone->mfRadius))
-                return false;
-            Vec3_s00cb2770 v;
-            Vec3_s00cb2770* d = ComputeDirection(&v, &mForward);
-            return Dot3_s00cb2770(d, &v) > mfGoalThreshold;
+            return InRange(distSq, radius);
+        case 3:
+        case 4:
+            return InRange(distSq, radius) && Dot3_s00455cc0(&ComputeDirection(), &mForward) > mfGoalThreshold;
         }
-        default:
-            return true;
-        }
+        break;
     }
-    default:
-        return true;
+    case 1: {
+        // Inside the spherical triangle when the angles between the directions to its corners add up to a full turn.
+        GoalVector a(zone->mAxis0);
+        GoalVector b(zone->mAxis1);
+        GoalVector c(zone->mAxis2);
+        const GoalVector position(*GetPosition());
+        Vec3_s00cb2770 toA, toB, toC;
+        (Vec3_s00cb2770&)a = DirectionBetween(&toA, a, position);
+        (Vec3_s00cb2770&)b = DirectionBetween(&toB, b, position);
+        (Vec3_s00cb2770&)c = DirectionBetween(&toC, c, position);
+        float sum = acosf(DotVec(b, c));
+        sum += acosf(a.x * b.x + a.y * b.y + a.z * b.z);
+        sum += acosf(DotVec(a, c));
+        return fabsf(sum - g_168e818) < 0.01f;
     }
+    }
+    return true;
 }
 
 // @ 0x00c431a0

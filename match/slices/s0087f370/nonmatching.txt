@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 # All twelve are complete (compile cleanly) but not byte-exact. difftest verdicts noted per line.
-0087f370  346  register schedule / code layout in the large format-string loop (371B); equiv WEAK 175 valid 9.0% cov; flags /O2 /MD /Gy /EHsc /TP /GS-

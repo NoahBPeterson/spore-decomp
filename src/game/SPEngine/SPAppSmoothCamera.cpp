@@ -649,33 +649,53 @@ cSmoothCameraController::~cSmoothCameraController()
 {
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> RwMatrix3;
+static __forceinline cSPVector3 Difference(const RwVector3& a, const RwVector3& b)
+{
+    // y is set through operator[]: that decides the order in which cl numbers the three components.
+    RwVector3 d;
+    d.x = a.x - b.x;
+    d[1] = a.y - b.y;
+    d.z = a.z - b.z;
+    return d;
+}
+static __forceinline cSPVector3 CrossProduct(RwVector3 a, RwVector3 b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline cSPVector3 ZAxis(const RwMatrix3& m) { return m.zAxis; }
+static __forceinline cSPVector3 Scaled(const RwVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline float LengthSquared(const RwVector3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline float LengthSquaredZXY(const RwVector3& v) { return v.z * v.z + (v.x * v.x + v.y * v.y); }
+// v / |v|, safe for a zero vector. The returned vector is a copy of the product, which gives each component a value of its own.
+static __forceinline cSPVector3 NormalizedCopy(const RwVector3& v)
+{
+    return cSPVector3(Scaled(v, 1.0f / (float)sqrt(LengthSquared(v) + 1e-8f)));
+}
+static __forceinline cSPVector3 NormalizedCopyZXY(const RwVector3& v)
+{
+    return cSPVector3(Scaled(v, 1.0f / (float)sqrt(LengthSquaredZXY(v) + 1e-8f)));
+}
+struct CopiedQuaternion : public Quaternion {
+    CopiedQuaternion(const Quaternion& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+};
+
 // @ 0x007dc7b0
 void cSmoothCameraController::ViewerOrientationFromPositionAndLookAt(const cSPVector3& position, const cSPVector3& lookAt, const Matrix3& up, Quaternion* orientation) const
 {
-    float dx = lookAt.x - position.x;
-    float dy = lookAt.y - position.y;
-    float dz = lookAt.z - position.z;
+    const cSPVector3 forward = Difference(lookAt, position);
+    const cSPVector3 right = CrossProduct(forward, ZAxis((const RwMatrix3&)up));
+    const cSPVector3 above = CrossProduct(right, forward);
 
-    cSPVector3 v1, v3;
-    v1.x = up.m[8] * dy - up.m[7] * dz;
-    v1.y = up.m[6] * dz - up.m[8] * dx;
-    v1.z = up.m[7] * dx - dy * up.m[6];
+    RwMatrix3 basis;
+    basis.xAxis = NormalizedCopy(right);
+    basis.yAxis = NormalizedCopyZXY(forward);
+    basis.zAxis = NormalizedCopy(above);
 
-    v3.x = v1.y * dz - v1.z * dy;
-    v3.y = v1.z * dx - v1.x * dz;
-    v3.z = v1.x * dy - v1.y * dx;
-
-    float axes[9];
-    float i1 = 1.0f / sqrtf(v1.z * v1.z + v1.y * v1.y + v1.x * v1.x + g_13ec4b8);
-    axes[0] = v1.x * i1; axes[1] = v1.y * i1; axes[2] = v1.z * i1;
-    float i2 = 1.0f / sqrtf(dy * dy + dx * dx + dz * dz + g_13ec4b8);
-    axes[3] = dx * i2; axes[4] = dy * i2; axes[5] = dz * i2;
-    float i3 = 1.0f / sqrtf(v3.z * v3.z + v3.y * v3.y + v3.x * v3.x + g_13ec4b8);
-    axes[6] = v3.x * i3; axes[7] = v3.y * i3; axes[8] = v3.z * i3;
-
-    Quaternion tmp;
-    Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)axes, 0.0f);
-    *orientation = *q;
+    Quaternion result;
+    const CopiedQuaternion q(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, &basis, 0.0f));
+    *orientation = q;
 }
 
 // @ 0x007dca30

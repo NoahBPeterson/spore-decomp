@@ -622,7 +622,6 @@ extern float g_1485720;
 int g_16f8b10[16];
 extern int g_16f8c70[16];
 float kAvoidDistanceScale = 0.9f;                              // 0x013ec4b4
-float kFitPaddingScale = 0.010000001f;                                 // 0x0140ffc8
 float kMaxFitIterations = 5000.0f;                                // 0x0140f7ac
 extern float kHalf;                                            // 0x01471064
 struct Tgt3; struct Tgt3Q; struct Tgt3P; typedef ::SP::cViewer cViewer_s007b_6570;
@@ -5479,6 +5478,34 @@ char FitJob::FitBoundsToFrustum(SphereVec* v, cViewer_s007b_6570* vw, const floa
     return 0;
 }
 
+struct FitVecWords { int x, y, z; };
+// cSPTransform as the camera fit constructs it: the identity, with the basis copied out of line.
+struct FitTransform : public XForm2 {
+    __forceinline FitTransform()
+    {
+        flags = 0;
+        rev = 0;
+        pos.x = g_defaultPosX;
+        pos.y = g_defaultPosY;
+        pos.z = g_defaultPosZ;
+        scale = 1.0f;
+        m.Assign(g_identityBasisFit);
+    }
+};
+static __forceinline FitVec3 FitNormalize(const FitVec3& v)
+{
+    float length = v.x * v.x;
+    length += v.y * v.y;
+    length += v.z * v.z;
+    const float inverse = 1.0f / sqrtf(length + 1e-8f);
+    return v * inverse;
+}
+static __forceinline FitVec3 UpAxis(const FitMatrix3& matrix) {
+    FitMatrix3 basis;
+    basis.Assign(matrix);
+    return FitNormalize(basis.row1);
+}
+
 // @ 0x007b7270
 void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, const float* c, float k, float yaw)
 {
@@ -5486,15 +5513,8 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
         return;
     FitDevice_s007b_6570* dev = ((struct App*)::SP::App())->f20();
     {
-        XForm2 xf;
-        xf.flags = 0;
-        xf.rev = 0;
-        xf.pos.x = g_defaultPosX;
-        xf.pos.y = g_defaultPosY;
-        xf.pos.z = g_defaultPosZ;
-        xf.scale = kOne;
-        xf.m.Assign(g_identityBasisFit);
-        vw->SetBasisPtr(&xf);
+        FitTransform identity;
+        vw->SetBasisPtr(&identity);
     }
     if (target) {
         int prev = dev->GetCurrent();
@@ -5507,37 +5527,21 @@ void FitJob::RunFitCamera(SphereVec* v, cViewer_s007b_6570* vw, int target, cons
         vw->SetAspectRatio(1.0f);
         dev->GetScene()->Attach(0, vw);
     }
-    XForm2 xf2;
-    xf2.flags = 0;
-    xf2.rev = 0;
-    xf2.pos.x = g_defaultPosX;
-    xf2.pos.y = g_defaultPosY;
-    xf2.pos.z = g_defaultPosZ;
-    xf2.scale = kOne;
-    xf2.m.Assign(g_identityBasisFit);
-    vw->GetTransform((cSPTransform*)&xf2);
-    xf2.PreRotateY(yaw);
-    xf2.pos.x = c[0];
-    xf2.pos.y = c[1];
-    xf2.pos.z = c[2];
-    xf2.flags |= 4;
-    xf2.rev++;
-    vw->SetBasisPtr(&xf2);
-    FitMatrix3 m2;
-    m2.Assign(xf2.m);
-    float inv = 1.0f / static_cast<float>(sqrt(static_cast<double>(m2.row1.x * m2.row1.x + m2.row1.y * m2.row1.y + m2.row1.z * m2.row1.z + g_13ec4b8)));
-    float s = k * kFitPaddingScale;
-    float off[3];
-    off[0] = m2.row1.x * inv * s;
-    off[1] = m2.row1.y * inv * s;
-    off[2] = m2.row1.z * inv * s;
+    FitTransform camera;
+    vw->GetTransform((cSPTransform*)&camera);
+    camera.PreRotateY(yaw);
+    *(FitVecWords*)&camera.pos = *(const FitVecWords*)c;
+    camera.flags |= 4;
+    camera.rev++;
+    vw->SetBasisPtr(&camera);
+    const FitVec3 offset = UpAxis(camera.m) * (k * 0.010000001f);
     dev->GetScene()->s19();
     vw->SetAspectRatio(1.0f);
     float fov = vw->GetFieldOfView();
     vw->SetNearClip(kFloatHundredth);
     int i = 0;
     do {
-        if (FitBoundsToFrustum(v, vw, c, off, &fov))
+        if (FitBoundsToFrustum(v, vw, c, &offset.x, &fov))
             break;
         i++;
     } while (static_cast<float>(i) < kMaxFitIterations);

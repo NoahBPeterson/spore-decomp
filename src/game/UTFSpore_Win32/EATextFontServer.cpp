@@ -37,7 +37,7 @@ struct PoolList { void FreeNodes(); };                                  // 0x00a
 struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };  // 0x00921440
 struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };          // 0x00429760
 namespace eastl {
-template <typename T> class basic_string_s005e_8e80 { public: void make_lower(); };   // 0x005e8e80
+template <typename T> class basic_string_s005e_8e80 { public: __declspec(noalias) void make_lower(); };   // 0x005e8e80
 }
 namespace EA { namespace IO { namespace Path {
 wchar_t* GetFileName(const wchar_t* pFirst);     // 0x0088b870
@@ -1245,7 +1245,24 @@ namespace RT
         void*       mpBucketBuffer;     // +0x30
         char        mRest[0x118 - 0x34];
 
-        HashIter<SubstNode> find(const Str16& key);                       // 0x0088cf80
+        // 0x0088cf80.  Its body is here so that cl sees that the key is only read.
+        __declspec(noinline) HashIter<SubstNode> find(const Str16& key)
+        {
+            uint32_t hash = 0x811c9dc5u;
+            for (const wchar_t* p = key.mpBegin; *p; ++p)
+                hash = (hash * 16777619u) ^ *p;
+
+            HashIter<SubstNode> it;
+            it.mpBucket = mpBucketArray + hash % mnBucketCount;
+            for (it.mpNode = *it.mpBucket; it.mpNode; it.mpNode = it.mpNode->mpNext)
+            {
+                if (LanguageEquals(&it.mpNode->first, key.mpBegin))
+                    return it;
+            }
+            it.mpBucket = mpBucketArray + mnBucketCount;
+            it.mpNode = *it.mpBucket;
+            return it;
+        }
         HashIter<SubstNode> find_as(const wchar_t* const& key, EmptyFunctor, EmptyPred); // 0x0088cf00
         SubstInsertResult DoInsertValue(const StrPair& value, IntegralTrue); // 0x0088d020
         SubstNode* endNode() const { return mpBucketArray[mnBucketCount]; }
@@ -1815,9 +1832,8 @@ namespace RT {
 
             if (substituteName.length() <= 0x1f)
             {
-                const HashIter<SubstNode> it =
-                    mFamilySubstitutionMap.find(familyName);
-                if (it.mpNode == mFamilySubstitutionMap.endNode())
+                SubstNode* const pNode = mFamilySubstitutionMap.find(familyName).mpNode;
+                if (pNode == mFamilySubstitutionMap.endNode())
                 {
                     StrPair entry(familyName, substituteName);
                     mFamilySubstitutionMap.DoInsertValue(entry, IntegralTrue());
