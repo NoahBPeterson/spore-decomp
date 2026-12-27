@@ -876,71 +876,119 @@ void route_list(RouteObj* obj, t_symbol s, int argc, Atom* argv)
         if (argc == 0)
             return;
         float key = atom_getfloat(argv);
-        RouteElement* e = obj->elems;
         int n = obj->count;
-        while (n-- != 0) {
-            if (e->key == key) {
-                if (argc > 1 && argv[1].type == 2) {
-                    outlet_anything(e->outlet, argv[1].sym, argc - 2, argv + 2);
+        RouteElement* e = obj->elems;
+        if (n != 0) {
+            float value = key;
+            do {
+                float elementKey = e->key;
+                n--;
+                if (elementKey == value) {
+                    if (argc > 1) {
+                        if (argv[1].type == 2) {
+                            outlet_anything(e->outlet, argv[1].sym, argc - 2, argv + 2);
+                            return;
+                        }
+                    }
+                    outlet_list(e->outlet, gListSymbol, argc - 1, argv + 1);
                     return;
                 }
-                outlet_list(e->outlet, gListSymbol, argc - 1, argv + 1);
-                return;
-            }
-            e++;
+                e++;
+            } while (n != 0);
         }
-    } else if (argc < 2) {
-        if (argc == 0) {
-            RouteElement* e = obj->elems;
-            int n = obj->count;
-            while (n-- != 0) {
-                if (e->sym.mHash == gBangSymbol.mHash) {
+    } else if (argc > 1) {
+        int n = obj->count;
+        RouteElement* e = obj->elems;
+        if (n != 0) {
+            int hash = gListSymbol.mHash;
+            for (;;) {
+                n--;
+                if (e->sym.mHash != hash) {
+                    e++;
+                    if (n != 0)
+                        continue;
+                } else {
+                    Atom* atoms = argv;
+                    if (argc > 0) {
+                        if (atoms->type == 2) {
+                            outlet_anything(e->outlet, atoms->sym, argc - 1, atoms + 1);
+                            return;
+                        }
+                    }
+                    outlet_list(e->outlet, gListSymbol, argc, atoms);
+                    return;
+                }
+                break;
+            }
+        }
+    } else if (argc == 0) {
+        int n = obj->count;
+        RouteElement* e = obj->elems;
+        if (n != 0) {
+            int hash = gBangSymbol.mHash;
+            for (;;) {
+                n--;
+                if (e->sym.mHash != hash) {
+                    e++;
+                    if (n != 0)
+                        continue;
+                } else {
                     outlet_bang(e->outlet);
                     return;
                 }
-                e++;
+                break;
             }
-        } else if (argv->type == 1) {
-            RouteElement* e = obj->elems;
-            int n = obj->count;
-            while (n-- != 0) {
-                if (e->sym.mHash == gFloatSymbol.mHash) {
+        }
+    } else if (argv->type == 1) {
+        int n = obj->count;
+        RouteElement* e = obj->elems;
+        if (n != 0) {
+            int hash = gFloatSymbol.mHash;
+            for (;;) {
+                n--;
+                if (e->sym.mHash != hash) {
+                    e++;
+                    if (n != 0)
+                        continue;
+                } else {
+                    int depth = gOutletCount;
                     float f = argv->f;
                     t_outlet* out = e->outlet;
-                    gOutletCount++;
-                    if (gOutletCount < 1000) {
-                        for (t_outconnect* d = out->o_connections; d != 0; d = d->oc_next)
-                            EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)d->oc_to, f);
+                    depth++;
+                    float value = f;
+                    gOutletCount = depth;
+                    if (depth < 1000) {
+                        t_outconnect* d = out->o_connections;
+                        if (d != 0) {
+                            do {
+                                EA::Audio::Eapd::outlet_float((EA::Audio::Eapd::_outlet*)d->oc_to, value);
+                                d = d->oc_next;
+                            } while (d != 0);
+                        }
                     }
-                    gOutletCount--;
+                    gOutletCount = gOutletCount - 1;
                     return;
                 }
-                e++;
-            }
-        } else {
-            RouteElement* e = obj->elems;
-            int n = obj->count;
-            while (n-- != 0) {
-                if (e->sym.mHash == gSymbolSymbol.mHash) {
-                    outlet_symbol(e->outlet, argv->sym);
-                    return;
-                }
-                e++;
+                break;
             }
         }
     } else {
-        RouteElement* e = obj->elems;
         int n = obj->count;
-        while (n-- != 0) {
-            if (e->sym.mHash == gListSymbol.mHash) {
-                if (argc > 0 && argv->type == 2) {
-                    outlet_anything(e->outlet, argv->sym, argc - 1, argv + 1);
+        RouteElement* e = obj->elems;
+        if (n != 0) {
+            int hash = gSymbolSymbol.mHash;
+            for (;;) {
+                n--;
+                if (e->sym.mHash != hash) {
+                    e++;
+                    if (n != 0)
+                        continue;
+                } else {
+                    outlet_symbol(e->outlet, argv->sym);
                     return;
                 }
-                outlet_list(e->outlet, gListSymbol, argc, argv);
-                return;
+                break;
             }
-            e++;
         }
     }
     outlet_list(obj->outlet, gListSymbol, argc, argv);
@@ -961,29 +1009,36 @@ void* route_new(t_symbol s, int argc, Atom* argv)
 {
     (void)s;
     RouteObj* obj = static_cast<RouteObj*>(pd_new(spRouteClass));
-    if (obj == 0)
-        return 0;
-    Atom def[1];
-    if (argc == 0) {
-        argc = 1;
-        argv = def;
-        def[0].type = 1;
-        def[0].f = 0.0f;
-    }
-    obj->mode = argv->type;
-    obj->count = argc;
-    obj->elems = static_cast<RouteElement*>(getbytes(argc * sizeof(RouteElement), "EAPd/t_routeelement"));
-    for (int i = 0; i < argc; i++) {
-        RouteElement* e = &obj->elems[i];
-        e->outlet = EA::Audio::Eapd::outlet_new(obj, gListSymbol);
-        if (obj->mode == 1) {
-            e->key = atom_getfloat_at(i, argc, argv);
-        } else {
-            t_symbol tmp;
-            e->sym = *atom_getsymbol_at(&tmp, i, argc, argv);
+    if (obj != 0) {
+        Atom def[1];
+        if (argc == 0) {
+            float zero = 0.0f;
+            argc = 1;
+            def[0].type = argc;
+            def[0].f = zero;
+            argv = def;
         }
+        obj->mode = argv->type;
+        obj->count = argc;
+        void* memory = getbytes(argc * sizeof(RouteElement), "EAPd/t_routeelement");
+        int i = 0;
+        obj->elems = static_cast<RouteElement*>(memory);
+        RouteElement* e = static_cast<RouteElement*>(memory);
+        if (argc > 0) {
+            do {
+                e->outlet = EA::Audio::Eapd::outlet_new(obj, gListSymbol);
+                if (obj->mode == 1) {
+                    e->key = atom_getfloat_at(i, argc, argv);
+                } else {
+                    t_symbol tmp;
+                    e->sym = *atom_getsymbol_at(&tmp, i, argc, argv);
+                }
+                i++;
+                e++;
+            } while (i < argc);
+        }
+        obj->outlet = EA::Audio::Eapd::outlet_new(obj, gListSymbol);
     }
-    obj->outlet = EA::Audio::Eapd::outlet_new(obj, gListSymbol);
     return obj;
 }
 }}}  // namespace EA::Audio::Eapd

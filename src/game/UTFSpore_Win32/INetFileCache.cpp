@@ -938,6 +938,11 @@ bool INetFileCache_s0094_7d50::SetCacheDirectory(const wchar_t* dir)
     return r;
 }
 }}  // namespace EA::Internet
+bool CreateTempFileW(wchar_t *, wchar_t const *, wchar_t const *, wchar_t const *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct Deque;
+namespace EA { namespace IO { namespace File { bool Remove(wchar_t const *); } } }
+namespace EA { namespace IO { struct DirectoryIterator { unsigned int Read(wchar_t const *, Deque *, wchar_t const *, unsigned int, unsigned int, bool); }; } }
 
 // @ 0x00948460
 namespace EA { namespace Internet {
@@ -955,40 +960,75 @@ bool INetFileCache_s0094_7d50::SetCacheIniFileName(const wchar_t* name)
 }
 }}  // namespace EA::Internet
 
+struct il2c_vc0_s009484e0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s009484e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s009484e0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s009484e0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_0143f658[];
+extern "C" unsigned char g_0143f6e4[];
 // @ 0x009484e0
 namespace EA { namespace Internet {
 bool INetFileCache_s0094_7d50::CreateNewCachedDataStream(EA::IO::IStreamV** out)
 {
-    bool ok = false;
-    unsigned flags = mnEnabledLocations;
-    wchar_t path[260];
-    if (flags & 1) {
-        ok = CreateMemoryStream((MemoryStream**)out);
-    } else if (flags & 2) {
-        if (CreateTempFileW(path, msCacheDirectory.mpBegin, 0, L".ctmp")) {
-            EA::IO::FileStreamObj* fs = new("UTFInternet/INetFileCache/FileStream", 0, 0, 0, 0) EA::IO::FileStream_s0094_7d50(path);
-            if (fs) {
-                fs->AddRef();
-                if (fs->Open(2, 2, 1, 0)) {
-                    *out = fs;
-                    ok = true;
-                }
-                fs->Release();
+    int v_l520[130];
+    int t1004 = mnEnabledLocations;
+    bool t1006 = false;
+    do {
+        if ((unsigned char)((unsigned char)t1004 & 1) != 0) {
+            t1006 = ((INetFileCache_s0094_7d50*)this)->CreateMemoryStream((MemoryStream**)out);
+        } else {
+            if ((unsigned char)((unsigned char)t1004 & 2) == 0) {
+                break;
             }
+            int t1012 = *(int*)((char*)this + 8);
+            if ((unsigned char)(int)CreateTempFileW((wchar_t *)((unsigned int)&v_l520), (wchar_t const *)t1012, (wchar_t const *)0, (wchar_t const *)g_0143f658) == 0) {
+                break;
+            }
+            int t1017 = (int)operator new[](556, (char const *)g_0143f6e4, 0, 0, (char const *)0, 0);
+            if (t1017 == 0) {
+                break;
+            }
+            int t1022 = (int)(int)&((EA::IO::FileStream*)t1017)->EA::IO::FileStream::FileStream((wchar_t const *)((unsigned int)&v_l520));
+            if (t1022 == 0) {
+                break;
+            }
+            ((il2c_vc0_s009484e0*)t1022)->s1();
+            if ((unsigned char)((int)((il2c_vc1_s009484e0*)t1022)->s19(2, 2, 1, 0)) != (unsigned char)0) {
+                *(int*)(char*)out = t1022;
+                t1006 = true;
+            }
+            ((il2c_vc2_s009484e0*)t1022)->s2();
         }
-    }
-    if (ok) {
-        (*out)->AddRef();
-        StreamListNode* anchor = (StreamListNode*)mpOpenStreams;
-        StreamListNode* node = (StreamListNode*)operator new(0xc, "EASTL", 0, 0, kEastlFile, 0xd1);
-        if (&node->stream)
-            node->stream = *out;
-        node->next = anchor;
-        node->prev = anchor->prev;
-        anchor->prev->next = node;
-        anchor->prev = node;
-    }
-    return ok;
+        if (t1006 != 0) {
+            ((il2c_vc3_s009484e0*)*(int*)(char*)out)->s1();
+            int t1050 = *(int*)&mpOpenStreams;
+            int t1051 = (int)operator new[](12, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+            int t1054 = t1051 + 8;
+            if (t1054 != 0) {
+                *(int*)t1054 = *(int*)(char*)out;
+            }
+            *(int*)t1051 = t1050;
+            *(int*)((char*)t1051 + 4) = *(int*)((char*)t1050 + 4);
+            int t1057 = *(int*)((char*)t1050 + 4);
+            *(int*)t1057 = t1051;
+            *(int*)((char*)t1050 + 4) = t1051;
+        }
+    } while (0);
+    return t1006;
 }
 }}  // namespace EA::Internet
 
@@ -1105,63 +1145,99 @@ __declspec(noinline) bool INetFileCache_s0094_7d50::ForceAllDataToLocation(unsig
 }
 }}  // namespace EA::Internet
 
+struct il2c_fr0_s00948b30 {
+    int v_l600[14];
+    int v_l544;
+    int v_l540;
+    int v_l536[4];
+    int v_l520[130];
+};
+extern "C" unsigned char g_013cc50c[];
+extern "C" unsigned char g_0143f648[];
+void FUN_005f96c0();  // 0x005f96c0, SPEditors/SPThumbnailImportExport.cpp
 // @ 0x00948b30
 __declspec(noinline) bool EA::Internet::INetFileCache_s0094_7d50::RemoveUnusedCachedFiles()
 {
-    wchar_t path[260];
-    CacheDirFinder finder;
-    finder.a = finder.b = finder.c = finder.d = 0;
-    CacheDirEntryDeque files;
-    files.mpPtrArray = 0;
-    files.mnPtrArraySize = 0;
-    files.mItBegin.mpCurrent = 0; files.mItBegin.mpBegin = 0; files.mItBegin.mpEnd = 0; files.mItBegin.mpCurrentArrayPtr = 0;
-    files.mItEnd.mpCurrent = 0; files.mItEnd.mpBegin = 0; files.mItEnd.mpEnd = 0; files.mItEnd.mpCurrentArrayPtr = 0;
-    files.mpAllocator = GetDefaultAllocatorX();
-    files.pad2c = 0;
-    files.DoInit(0);
-    if (finder.Find(msCacheDirectory.mpBegin, &files, L"*.cache", 2, 0x100000, 0)) {
-        CacheDirEntry* cur = files.mItBegin.mpCurrent;
-        CacheDirEntry* chunkEnd = files.mItBegin.mpEnd;
-        // retail copies only the first three words of the begin iterator; its chunk-array pointer stays at the zero
-        // the local iterator was constructed with
-        CacheDirEntry** arr = 0;
-        while (cur != files.mItEnd.mpCurrent) {
-            Node** p = mDataMap.mpBucketArray;
-            Node* n = *p;
-            if (n == 0) {
-                ++p;
-                if (*p == 0) {
-                    do {
-                        ++p;
-                    } while (*p == 0);
+    il2c_fr0_s00948b30 fr0;
+    int t1002 = 0;
+    int t1004 = (int)this;
+    (fr0.v_l536[0]) = t1002;
+    (fr0.v_l536[1]) = t1002;
+    (fr0.v_l536[2]) = t1002;
+    (fr0.v_l536[3]) = t1002;
+    int t1005 = (int)GetDefaultAllocatorX();
+    (fr0.v_l600[0]) = t1002;
+    (fr0.v_l600[1]) = t1002;
+    (fr0.v_l600[2]) = t1002;
+    (fr0.v_l600[3]) = t1002;
+    (fr0.v_l600[4]) = t1002;
+    (fr0.v_l600[5]) = t1002;
+    (fr0.v_l600[6]) = t1002;
+    (fr0.v_l600[7]) = t1002;
+    (fr0.v_l600[8]) = t1002;
+    (fr0.v_l600[9]) = t1002;
+    (fr0.v_l600[10]) = t1005;
+    (fr0.v_l600[11]) = t1002;
+    ((eastl::DequeBase_s005f_7da0<eastl::DequeEntry48, eastl::core_allocator_adapter, 4>*)((int)&fr0.v_l600))->DoInit(t1002);
+    int t1012 = *(int*)((char*)t1004 + 8);
+    int t1013 = (int)&fr0.v_l600;
+    int t1014 = (int)&fr0.v_l536;
+    int t1015 = (int)((EA::IO::DirectoryIterator*)t1014)->Read((wchar_t const *)t1012, (Deque *)t1013, (wchar_t const *)g_0143f648, 2, 1048576, (bool)t1002);
+    if (t1015 != 0) {
+        int t1021 = (fr0.v_l600[2]);
+        fr0.v_l544 = (fr0.v_l600[4]);
+        fr0.v_l540 = (fr0.v_l600[5]);
+        if (t1021 != (fr0.v_l600[6])) {
+            do {
+                int t1023 = *(int*)((char*)t1004 + 56);
+                int t1024 = *(int*)((char*)(((int)(*(int*)((char*)t1004 + 56)))));
+                if (t1024 == 0) {
+                    t1023 = t1023 + 4;
+                    if (*(int*)t1023 == t1024) {
+                        do {
+                            t1023 = t1023 + 4;
+                        } while (*(int*)t1023 == 0);
+                    }
+                    t1024 = *(int*)t1023;
                 }
-                n = *p;
-            }
-            while (n != mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
-                if (_wcsicmp(n->second.msCachedFileName.mpBegin, cur->nameBegin) == 0)
-                    break;
-                n = n->mpNext;
-                if (!n) {
-                    do {
-                        n = p[1];
-                        ++p;
-                    } while (!n);
+                if (t1024 != *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                    for (;;) {
+                        int t1027 = *(int*)((char*)t1021 + 4);
+                        int t1028 = *(int*)((char*)t1024 + 32);
+                        if ((int)((int (__cdecl*)(...))(*(int*)g_013cc50c))(t1028, t1027) != 0) {
+                            t1024 = *(int*)((char*)t1024 + 76);
+                            if (t1024 == 0) {
+                                do {
+                                    t1024 = *(int*)((char*)t1023 + 4);
+                                    t1023 = t1023 + 4;
+                                } while (t1024 == 0);
+                            }
+                            if (t1024 != *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
                 }
-            }
-            if (n == mDataMap.mpBucketArray[mDataMap.mnBucketCount]) {
-                if ((cur->nameEnd - cur->nameBegin) != 0) {
-                    EA::IO::ConcatenatePathComponents(path, msCacheDirectory.mpBegin, cur->nameBegin);
-                    EA::IO::File::Remove(path);
+                if (t1024 == *(int*)((char*)*(int*)((char*)t1004 + 56) + *(int*)((char*)t1004 + 60)*4)) {
+                    int t1036 = *(int*)((char*)t1021 + 4);
+                    if (((*(int*)((char*)t1021 + 8) - t1036) & (-2)) != 0) {
+                        EA::IO::ConcatenatePathComponents((wchar_t*)&fr0.v_l520, (const wchar_t*)*(int*)((char*)t1004 + 8), (const wchar_t*)t1036);
+                        EA::IO::File::Remove((wchar_t const *)((int)&fr0.v_l520));
+                    }
                 }
-            }
-            ++cur;
-            if (cur == chunkEnd) {
-                ++arr;
-                cur = *arr;
-                chunkEnd = cur + 4;
-            }
+                t1021 = t1021 + 48;
+                if (t1021 == fr0.v_l544) {
+                    int t1049 = fr0.v_l540 + 4;
+                    fr0.v_l540 = t1049;
+                    int t1050 = *(int*)t1049;
+                    fr0.v_l544 = (t1050 + 192);
+                    t1021 = t1050;
+                }
+            } while (t1021 != (fr0.v_l600[6]));
         }
     }
+    ((void (__fastcall*)(void*))&::FUN_005f96c0)((void*)((int)&fr0.v_l600));
     return true;
 }
 

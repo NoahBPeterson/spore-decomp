@@ -653,148 +653,252 @@ float FUN_00d49560(int idx)
     }
     return 0.0f;
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+void SetCreatureDisplayMode(int, char);
+void * GetCreatureGUIWindow(unsigned int);
 
+struct GuiA_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct GuiB_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual int s45(int);
+};
+struct GuiC_s00d495b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
 // @ 0x00d495b0
-namespace  {
-void sPlayerUseAbility(int param)
+namespace {
+void sPlayerUseAbility(int a4)
 {
-    int r = FUN_00d49270((int)param);
-    cGameNounManager* mgr = SP::NounManager();
-    Avatar* av = ((Avatar*)((SP::cGameNounManager*)mgr)->GetAvatar());
-    if (av != 0) {
-        Avatar* av2 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
-        int m = IsHUDHidden();
-        int verb1;
-        if (m == 0) {
-            verb1 = av2->mE74;
-        }
-        else if (m == 1) {
-            verb1 = av2->mE70;
-        }
-        else {
-            verb1 = -1;
-        }
-        if (param != (unsigned)-1) {
-            int n = av->SlotB0();
-            if ((int)param < n) {
-                CmpObj* x = (CmpObj*)av->SlotB4((int)param);
-                if (x->mField0C == 0) {
-                    av->mE74 = (int)param;
-                }
-                else if (x->mField0C == 1) {
-                    av->mE70 = (int)param;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1025;
+    int t1026;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1040;
+    int t1041;
+    int t1044;
+    int t1047;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t1055;
+    int t1060;
+    int t1062;
+    int t1066;
+    int t1071;
+    int t1074;
+    int t1089;
+    int t1096;
+    int t1102;
+    int t1112;
+    int t1122;
+    int t1129;
+    int t1135;
+    int t1145;
+    int t1155;
+    int t1165;
+    int t1175;
+    int t1185;
+    int t1195;
+    t1005 = FUN_00d49270(a4);
+    t1008 = (int)(t1005);
+    t1009 = (int)SP::NounManager();
+    t1012 = (int)(t1009);
+    t1013 = (int)((SP::cGameNounManager*)t1012)->GetAvatar();
+    t1016 = (int)(t1013);
+    if (t1016 != (int)0) {
+        t1018 = (int)SP::NounManager();
+        t1021 = (int)(t1018);
+        t1022 = (int)((SP::cGameNounManager*)t1021)->GetAvatar();
+        t1025 = (int)(t1022);
+        t1026 = (int)IsHUDHidden();
+        switch ((unsigned int)(t1026)) {
+          default:
+            t1031 = (int)((int)(-1));
+            do {
+                break;
+              case 1:
+                t1031 = (int)(*(int*)((char*)(t1025) + 3696));
+                break;
+              case 0:
+                t1031 = (int)(*(int*)((char*)(t1025) + 3700));
+            } while (0);
+            if ((int)(a4) != (int)(-1)) {
+                t1034 = (int)(t1016);
+                t1035 = (int)((GuiA_s00d495b0*)(t1034))->s44();
+                if ((int)(a4) < t1035) {
+                    t1040 = (int)(t1016);
+                    t1041 = (int)((GuiB_s00d495b0*)(t1040))->s45((int)((int)(a4)));
+                    t1044 = (int)(*(int*)((char*)(t1041) + 12));
+                    switch ((unsigned int)(t1044)) {
+                      case 1:
+                        *(int*)((char*)(t1016) + 3696) = (int)((int)(a4));
+                        break;
+                      case 0:
+                        *(int*)((char*)(t1016) + 3700) = (int)((int)(a4));
+                    }
                 }
             }
-        }
-        Avatar* av3 = ((Avatar*)((SP::cGameNounManager*)SP::NounManager())->GetAvatar());
-        int m2 = IsHUDHidden();
-        int verb2;
-        if (m2 == 0) {
-            verb2 = av3->mE74;
-        }
-        else if (m2 == 1) {
-            verb2 = av3->mE70;
-        }
-        else {
-            verb2 = -1;
-        }
-        if (verb1 != verb2) {
-            GUIWidget* w = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
-            if (w != 0) {
-                w->Slot7C(1, 0);
+            t1047 = (int)SP::NounManager();
+            t1050 = (int)(t1047);
+            t1051 = (int)((SP::cGameNounManager*)t1050)->GetAvatar();
+            t1054 = (int)(t1051);
+            t1055 = (int)IsHUDHidden();
+            switch ((unsigned int)(t1055)) {
+              default:
+                t1060 = (int)((int)(-1));
+                do {
+                    break;
+                  case 1:
+                    t1060 = (int)(*(int*)((char*)(t1054) + 3696));
+                    break;
+                  case 0:
+                    t1060 = (int)(*(int*)((char*)(t1054) + 3700));
+                } while (0);
+                if (t1031 != t1060) {
+                    t1062 = (int)GetCreatureGUIWindow(132421088);
+                    if (t1062 != (int)0) {
+                        t1066 = (int)(t1062);
+                        ((GuiC_s00d495b0*)(t1066))->s31((int)((int)1), (int)((int)0));
+                    }
+                }
             }
         }
     }
-    switch (r) {
-    case 0:
-        if (!FUN_00d49110((int)param)) {
-            unsigned st = GetRecorderState();
-            RecordEvent2(0xa03e74b2, st);
+    switch ((unsigned int)(t1008)) {
+      case 1:
+      case 5:
+      case 7:
+      case 9:
+        return;
+      case 0:
+        t1071 = (int)FUN_00d49110(a4);
+        if ((unsigned char)(t1071) == (unsigned char)0) {
+            t1074 = (int)GetRecorderState();
+            RecordEvent2((unsigned int)(-1606519630), (unsigned int)t1074);
         }
-        SelectAbility((int)param);
+        SelectAbility(a4);
         return;
-    case 2:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xc30cd054));
+      case 2:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1022570412));
         return;
-    case 3:
-    case 4:
-        if (SP::GetCurrentGameMode() != 0x1654c10) {
-            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xcf540d88));
+      case 3:
+      case 4:
+        t1096 = (int)SP::GetCurrentGameMode();
+        if (t1096 == 0x1654c10) {
             return;
         }
-        break;
-    case 6:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x893133b0));
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-816575096));
         return;
-    case 8:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x5b8e12c));
+      case 6:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1993264208));
         return;
-    case 10:
-        if (SP::GetCurrentGameMode() == SP::kCreatureMode) {
-            TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x55e2f180));
+      case 8:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(96002348));
+        return;
+      case 10:
+        t1129 = (int)SP::GetCurrentGameMode();
+        if (t1129 == SP::kCreatureMode) {
+            ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(1440936320));
             return;
         }
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x423b4b69));
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(1111182185));
         return;
-    case 0xb:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xf9ff317c));
+      case 11:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-100716164));
         return;
-    case 0xc:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0x3b052a35));
+      case 12:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(990194229));
         return;
-    case 0xd:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa551b66a));
+      case 13:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1521371542));
         return;
-    case 0xe:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xe3177a43));
+      case 14:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-485000637));
         return;
-    case 0xf:
-        TriggerHintNoArg(((cUIHints* (*)(unsigned hash))&SP::HintManager)(0xa0dfbc77));
-        break;
+      case 15:
+        ((cUIHints* (*)())&SP::HintManager)()->TriggerHint((unsigned int)(-1595949961));
+      default:
+        return;
     }
 }
-}  // namespace 
+}  // namespace
 
+struct il2c_vc0_s00d49820 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_0169e3ec[];
 // @ 0x00d49820
 bool FUN_00d49820(int param_1)
 {
-    int iVar3, iVar4;
-    int local_8, local_4;
-    switch ((int)SP::GetCurrentGameMode()) {
-    case 0x1654c01:
-    case 0x1654c10:
-        iVar3 = IsHUDHidden();
-        if (param_1 == 0x4c61b50) {
-            SetCreatureDisplayMode(1, 1);
-            iVar4 = IsHUDHidden();
-            if (iVar3 != iVar4) {
-                GUIWidget* p = (GUIWidget*)GetCreatureGUIWindow((unsigned int)(const char*)0x7e495e0);
-                if (p)
-                    p->Slot7C(1, 0);
+    int t1010;
+    int v_l8;
+    int v_l4;
+    int t1024;
+    bool t1032;
+    bool t1062;
+    switch ((unsigned int)((int)SP::GetCurrentGameMode())) {
+      case 23415809:
+      case 23415824:
+        t1010 = (int)IsHUDHidden();
+        if ((int)param_1 != 80091984) {
+            if ((int)param_1 != 80092633) {
+              default:
+                do {
+                    if (!sGetButtonCategoryFromButtonID(param_1, v_l4, v_l8)) {
+                        t1032 = false;
+                        return t1032;
+                    }
+                    t1024 = *(int*)((char*)(*(int*)g_0169e3ec) + ((v_l4 + (v_l8 * 4)) + v_l8)*8);
+                    if (t1024 == (-1)) {
+                        t1032 = false;
+                        return t1032;
+                    }
+                    sPlayerUseAbility(t1024);
+                    return true;
+                  case 23415810:;
+                } while ((int)param_1 != 80091984 && (int)param_1 != 80092633);
+                t1032 = false;
+                return t1032;
             }
-            return 1;
+            SetCreatureDisplayMode(1, (char)1);
+            if (t1010 == (int)IsHUDHidden()) {
+                t1062 = true;
+                return t1062;
+            }
+            ((void(__cdecl*)(...))&FUN_00d49190)();
+            return true;
         }
-        if (param_1 == 0x4c61dd9) {
-            SetCreatureDisplayMode(1, 1);
-            iVar4 = IsHUDHidden();
-            if (iVar3 == iVar4)
-                return 1;
-            FUN_00d49190();
-            return 1;
+        SetCreatureDisplayMode(0, (char)1);
+        if (t1010 != (int)IsHUDHidden()) {
+            int t1052 = (int)GetCreatureGUIWindow(132421088);
+            if (t1052 != 0) {
+                ((il2c_vc0_s00d49820*)t1052)->s31(1, 0);
+            }
         }
-        break;
-    case 0x1654c02:
-        if (param_1 == 0x4c61b50 || param_1 == 0x4c61dd9)
-            return 0;
-        break;
+        t1062 = true;
+        return t1062;
     }
-    if (!sGetButtonCategoryFromButtonID(param_1, local_4, local_8))
-        return 0;
-    int v = g_169e3ec[local_4 + local_8 * 5].mAbility;
-    if (v == -1)
-        return 0;
-    sPlayerUseAbility(v);
-    return 1;
 }
 
 // @ 0x00d49920

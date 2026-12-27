@@ -1957,7 +1957,7 @@ struct AppObj_s00fc5900 {
     virtual void a20(); virtual void a24(); virtual void a28(); virtual void a2c();
     virtual void a30(); virtual void a34(); virtual void a38(); virtual void a3c();
     virtual void a40(); virtual void a44(); virtual void a48(); virtual void a4c();
-    virtual void a50(); virtual void a54(); virtual float a58();
+    virtual void a50(); virtual void a54(); virtual int a58();
     uint32_t f5c, f60, f64;
     virtual void a68(); virtual void a6c(); virtual void a70(); virtual void a74();
     virtual void a78(); virtual void a7c(); virtual void a80(); virtual void a84();
@@ -2004,7 +2004,7 @@ struct TerrainMapSet_s00fc5900 {
     virtual void t60(); virtual void t64(); virtual void t68(); virtual void t6c();
     virtual void t70(); virtual void t74(); virtual void t78(); virtual void t7c();
     virtual void t80(); virtual void t84();
-    virtual void RegisterMap(float lo, float hi, MapObject_s00fc5900* map);
+    virtual void RegisterMap(uint32_t lo, uint32_t hi, MapObject_s00fc5900* map);
 };
 struct cWeatherManager_s00fc5900 {
     virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
@@ -2033,7 +2033,7 @@ struct cWeatherManager_s00fc5900 {
     uint8_t pad_c1[0xd4 - 0xc1];
     void* mpStateMgr;
     void* mpTerrainMapSet;
-    float mTemperature;
+    int mTemperature;
     void* mpAtmoPtr;
     CWMHelper_s00fc5900* mpEffectsHelper0;
     uint32_t mEffectsHelper1;
@@ -2048,11 +2048,48 @@ struct cWeatherManager_s00fc5900 {
     bool Init(void* terrainSphere);                              // 0x00fc5900
 };
 
+__forceinline void AssignStateMgr(void** slot, IRef_s00fc5900* pNew)
+{
+    IRef_s00fc5900* pOld = (IRef_s00fc5900*)*slot;
+    if (pNew != pOld) {
+        if (pNew != 0) pNew->AddRef();
+        *slot = pNew;
+        if (pOld != 0) pOld->Release();
+    }
+}
+
+// A word behind a vtable pointer: the two base subobjects a weather map's inlined constructor sets up.
+#pragma pack(push, 1)
+struct MapSubobject_s00fc5900 { virtual void f(); int mValue; __forceinline MapSubobject_s00fc5900(int value) : mValue(value) {} };
+#pragma pack(pop)
+struct MapBounds_s00fc5900 { float minX, minY, minZ, maxX, maxY, maxZ; };
+struct MapCells_s00fc5900 { int a, b, c, d; };
+__forceinline void InitWeatherMap_s00fc5900(int map, int vtable)
+{
+    float lo = -1000.0f;
+    ((MapSubobject_s00fc5900*)(map + 4))->MapSubobject_s00fc5900::MapSubobject_s00fc5900(0);
+    ((MapSubobject_s00fc5900*)map)->MapSubobject_s00fc5900::MapSubobject_s00fc5900(vtable);
+    MapBounds_s00fc5900* bounds = (MapBounds_s00fc5900*)(map + 0xc);
+    bounds->minX = lo;
+    bounds->minY = lo;
+    bounds->minZ = lo;
+    float hi = 1000.0f;
+    bounds->maxX = hi;
+    bounds->maxY = hi;
+    bounds->maxZ = hi;
+    MapCells_s00fc5900* cells = (MapCells_s00fc5900*)(map + 0x28);
+    cells->a = 0;
+    cells->b = 0;
+    cells->c = 0;
+    cells->d = 0;
+}
+
+struct Deletable_s00fc5900 { virtual ~Deletable_s00fc5900(); };
+
 // @ 0x00fc5900
 bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
 {
-    if (mbAd != 0)
-        return false;
+    if (mbAd == 0) {
     mbAd = 1;
 
     TerrainMapSet_s00fc5900* pNew = (TerrainMapSet_s00fc5900*)SP::EffectsManager();
@@ -2080,25 +2117,12 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     mpAtmoPtr = terrainSphere;
     CWMSphere_s00fc5900* sphere = (CWMSphere_s00fc5900*)terrainSphere;
     mpEffectsHelper0 = sphere->h10();
-    mEffectsHelper1 = sphere->h0c();
+    mEffectsHelper1 = ((CWMSphere_s00fc5900*)mpAtmoPtr)->h0c();
 
-    ModelMgr_s00fc5900* mm = (ModelMgr_s00fc5900*)SP::ModelManager();
-    IRef_s00fc5900* pState = (IRef_s00fc5900*)mm->m1c(0x611c912);
-    if (pState != (IRef_s00fc5900*)mpStateMgr) {
-        if (pState != 0) pState->AddRef();
-        mpStateMgr = pState;
-        if (pState != 0) pState->Release();
-    }
-    if (mpStateMgr == 0) {
-        mm = (ModelMgr_s00fc5900*)SP::ModelManager();
-        pState = (IRef_s00fc5900*)mm->m14(0x611c912, 0, 0);
-        if (pState != (IRef_s00fc5900*)mpStateMgr) {
-            if (pState != 0) pState->AddRef();
-            mpStateMgr = pState;
-            if (pState != 0) pState->Release();
-        }
-    }
-    ((void(*)(int))((void**)*(void**)mpStateMgr)[0x134 / 4])(1);
+    AssignStateMgr(&mpStateMgr, (IRef_s00fc5900*)((ModelMgr_s00fc5900*)SP::ModelManager())->m1c(0x611c912));
+    if (mpStateMgr == 0)
+        AssignStateMgr(&mpStateMgr, (IRef_s00fc5900*)((ModelMgr_s00fc5900*)SP::ModelManager())->m14(0x611c912, 0, 0));
+    ((void (__thiscall*)(void*, int))((void**)*(void**)mpStateMgr)[0x134 / 4])(mpStateMgr, 1);
 
     PropMgr_s00fc5900* pm = (PropMgr_s00fc5900*)SP::PropertyManager();
     IRef_s00fc5900* pLoop = (IRef_s00fc5900*)mpLoopBoxAmbientEffect;
@@ -2109,32 +2133,38 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
     if (pm->p2c(0x12e95823, 0x243ad2b, &mpLoopBoxAmbientEffect))
         ((SP::cWeatherManager*)this)->UpdateProperties();
 
-    MapObject_s00fc5900* pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cJetStreamMap", 0, (unsigned int)0, (const char*)0, 0);
-    if (pMap != 0) {
-        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
-        pMap->field18 = gPropDefault; pMap->field1c = gPropDefault; pMap->field20 = gPropDefault;
-        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    int raw0 = (int)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cJetStreamMap", 0, (unsigned int)0, (const char*)0, 0);
+    int map0;
+    if (raw0 != 0) {
+        InitWeatherMap_s00fc5900(raw0, (int)kVtblJetStreamMapRef);
+        map0 = raw0;
+    } else {
+        map0 = 0;
     }
-    pMap->SetValuesPressure(mEffectsHelper1, s_fGlobal0, s_fGlobal1);
-    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal0, s_fGlobal1, pMap);
+    ((cJetStreamMap*)map0)->SetValuesPressure((cTerrainMapSet*)mEffectsHelper1, (uint32_t&)s_fGlobal0, (uint32_t&)s_fGlobal1);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap((uint32_t&)s_fGlobal0, (uint32_t&)s_fGlobal1, (MapObject_s00fc5900*)map0);
 
-    pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cPressureMap", 0, (unsigned int)0, (const char*)0, 0);
-    if (pMap != 0) {
-        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
-        pMap->field18 = gPropDefault; pMap->field1c = gPropDefault; pMap->field20 = gPropDefault;
-        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    int raw1 = (int)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cPressureMap", 0, (unsigned int)0, (const char*)0, 0);
+    int map1;
+    if (raw1 != 0) {
+        InitWeatherMap_s00fc5900(raw1, (int)&kVtblTerraRef4);
+        map1 = raw1;
+    } else {
+        map1 = 0;
     }
-    pMap->SetValues(mEffectsHelper1, s_fGlobal2, s_fGlobal3);
-    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal2, s_fGlobal3, pMap);
+    ((cJetStreamMap*)map1)->SetValues((cTerrainMapSet*)mEffectsHelper1, (uint32_t&)s_fGlobal2, (uint32_t&)s_fGlobal3);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap((uint32_t&)s_fGlobal2, (uint32_t&)s_fGlobal3, (MapObject_s00fc5900*)map1);
 
-    pMap = (MapObject_s00fc5900*)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cCloudEmitMap", 0, (unsigned int)0, (const char*)0, 0);
-    if (pMap != 0) {
-        pMap->field0c = s_fMapLo; pMap->field10 = s_fMapLo; pMap->field14 = s_fMapLo;
-        pMap->field18 = gPropDefault; pMap->field1c = gPropDefault; pMap->field20 = gPropDefault;
-        pMap->f28 = 0; pMap->f2c = 0; pMap->f30 = 0; pMap->f34 = 0;
+    int raw2 = (int)operator new[]((unsigned int)0x38, "Terrain/WeatherManager/cCloudEmitMap", 0, (unsigned int)0, (const char*)0, 0);
+    int map2;
+    if (raw2 != 0) {
+        InitWeatherMap_s00fc5900(raw2, (int)&kVtblTerraRef4);
+        map2 = raw2;
+    } else {
+        map2 = 0;
     }
-    pMap->SetValues(mEffectsHelper1, s_fGlobal4, s_fGlobal5);
-    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap(s_fGlobal4, s_fGlobal5, pMap);
+    ((cJetStreamMap*)map2)->SetValues((cTerrainMapSet*)mEffectsHelper1, (uint32_t&)s_fGlobal4, (uint32_t&)s_fGlobal5);
+    ((TerrainMapSet_s00fc5900*)mpTerrainMapSet)->RegisterMap((uint32_t&)s_fGlobal4, (uint32_t&)s_fGlobal5, (MapObject_s00fc5900*)map2);
 
     mPreviousAtmo = mpEffectsHelper0->GetAtmo();
     mPreviousTerraformState = mpEffectsHelper0->QuadOneMinusSplit();
@@ -2148,31 +2178,38 @@ bool cWeatherManager_s00fc5900::Init(void* terrainSphere)
         if (pOldWorld != 0) pOldWorld->Release();
     }
 
-    IRef_s00fc5900* pMidRes = (IRef_s00fc5900*)operator new[]((unsigned int)0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, (unsigned int)0, (const char*)0, 0);
-    if (pMidRes != 0) {
-        ((MapInitObj_s00fc5900*)pMidRes)->Init();
-        *(void**)pMidRes = g_14904e8;
+    int rawMid = (int)operator new[]((unsigned int)0x24, "Terrain/WeatherManager/mJetStreamMidRes", 0, (unsigned int)0, (const char*)0, 0);
+    IRef_s00fc5900* pMidRes;
+    if (rawMid != 0) {
+        ((MapInitObj_s00fc5900*)rawMid)->Init();
+        *(void**)rawMid = g_14904e8;
+        pMidRes = (IRef_s00fc5900*)rawMid;
+    } else {
+        pMidRes = 0;
     }
     IRef_s00fc5900* pOldMid = (IRef_s00fc5900*)mpJetStreamMidRes;
     if (pMidRes != pOldMid) {
         if (pMidRes != 0) ((int*)pMidRes)[1] += 1;
         mpJetStreamMidRes = pMidRes;
         if (pOldMid != 0) {
-            int c = ((int*)pOldMid)[1] - 1;
-            ((int*)pOldMid)[1] = c;
-            if (c == 0) {
+            int count = ((int*)pOldMid)[1];
+            ((int*)pOldMid)[1] = count - 1;
+            if (count - 1 == 0) {
                 ((int*)pOldMid)[1] = 1;
-                ((void(*)(int))((void**)*(void**)pOldMid)[0])(1);
+                delete (Deletable_s00fc5900*)pOldMid;
             }
         }
     }
 
     ((MidResRef_s00fc5900*)mpJetStreamMidRes)->Apply(0x40);
     m68 = 0x39faa0f;
-    ((MsgServer_s00fc5900*)SP::MessageServer())->s20(&m08, 0xf62def);
+    int handler = this ? (int)this + 8 : 0;
+    ((MsgServer_s00fc5900*)SP::MessageServer())->s20((uint32_t*)handler, 0xf62def);
     ((O210*)this)->UpdateTerraformState();
 
     return true;
+    }
+    return false;
 }
 
 extern float kHalf;          // 0x01471064 (0.5)

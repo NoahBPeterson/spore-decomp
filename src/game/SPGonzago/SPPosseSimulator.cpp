@@ -19,6 +19,12 @@ void* gPosseSimulatorInstance;                  // the singleton cPosseSimulator
 #include "SP/Accessor.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cGameNounManager.h"
+#include "SP/cTerrainEditor.h"
+#include "SP/cPollinator.h"
+#include "SP/cSPCreatureBase.h"
+#include "eastl/string.h"
+#define STANDIN_POSSE
+#include "SPGonzago/StandInCallees.h"
 #include "SP/GonzagoSystems.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "EA/Variant.h"
@@ -45,11 +51,6 @@ struct cCreatureBase {  // defined in SPGonzago/SPCreatureBase.cpp
 // unnamed retail callees and globals (address in the comment)
 // real spellings of the callees below (their defining files use these names)
 struct cCreatureList;
-#pragma pack(push, 1)
-struct cGameNounManager_s00b1_f9c0 {  // defined in SPGonzago/SmallFunctions.cpp
-    char pad[0x5c]; int field; cCreatureList* GetItemID();  // 0x00b1f9c0
-};
-#pragma pack(pop)
 static const float g_145c4ac = 4e-45f;
 namespace SP { cGameNounManager* NounManager(); }  // 0x00b3d300, defined in SPGonzagoAccessor.cpp
 
@@ -173,6 +174,7 @@ public:
     PosseSim* Init();
     void OnTick(int arg1, int arg2);
     void RemovePosseMember(SP::cSPCreatureAnimal* pMember, bool bKilled, bool bKeepCargo);
+    bool AddPosseMember(SP::cSPCreatureAnimal* pMember);      // 0x00d54330
 };
 typedef char PosseSimSizeCheck[sizeof(PosseSim) == 0x58 ? 1 : -1];
 void* operator new(unsigned int, const char*, int = 0, int = 0, int = 0, int = 0);
@@ -343,7 +345,6 @@ namespace SP {
 bool __cdecl UpdateAirRaidSiren(cBehaviorSpaceTurret* pTurret);   // 0x00d54940
 }
 namespace SP {
-int  __cdecl AddPosseMember(cBehaviorSpaceTurret* pTurret, void* pCreature);   // 0x00d54330
 }
 // ---- items of slice s00d53b50 end
 
@@ -433,7 +434,6 @@ int __fastcall GetMaxPosseMembers(void* self)
     return result;
 }
 
-// @ 0x00d52e40
 struct PsNoun {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
     virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
@@ -454,6 +454,7 @@ struct PsLinkObj { virtual void v00(); virtual void v04(); virtual void v08(); v
     virtual void Notify(int flag);   // +0x2c
 };
 struct PsNounLink { char _pad[0x5a8]; PsLinkObj link; };
+// @ 0x00d52e40
 void __fastcall F52e40(void* self, int, int arg)
 {
     int* v = (int*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
@@ -547,6 +548,7 @@ namespace mrc_s00f0ea20 {
 class cSPUISpace {
 public:
     void RemovePosseUIForUFO(void *pMember);   // 0x00f0ef40
+    void AddRestrictedItem(void* pItem);       // 0x00f0f0a0
 };
 }
 struct PosseSpaceGame {
@@ -938,25 +940,201 @@ Entry* cRingPlacer::Place(Noun* target, Vector3* outPos)
 }
 
 // @ 0x00d54330
-int __cdecl SP::AddPosseMember(SP::cBehaviorSpaceTurret* pTurret, void* pCreature)
-{
-    // A creature joins the avatar's posse (capped at three) unless it is an enemy or already a
-    // member; joining drops the creature's UI selection, herd membership and target.
-    SP::eGameMode pMode = SP::GetCurrentGameMode();
-    bool bEnemy = false;
-    if (pMode != 0x1654c10)
-        bEnemy = true;
-    if (!SP::NounManager()->GetAvatar())
-        return 0;
-    if (pTurret->mpTarget == pCreature)
-        return 0;
-    (void)pCreature;
-    ((Simulator::cCreatureBase*)pCreature)->ClampHunger(kPosseHungerClamp);
-    if (pCreature) {
-        SP::cTurret_s00d5_3b50* pNew = (SP::cTurret_s00d5_3b50*)((SP::SPObject*)pCreature)->QueryInterface(0x436f315);
-        if (pNew)
-            ((cTurret_s00bc_e480*)pNew)->FaceAtTarget(0);
+namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }   // 0x00a206f0
+extern "C" void* NameGenerator() throw(...);                                     // 0x004010a0
+void RecordEvent2(unsigned int a, unsigned int b);                               // 0x00435ed0
+class cCreatureDisplayStrategy { public: void AddPosseItem(void* pItem); };      // 0x00d2c2e0
+struct PBPacket;
+class PB { public: void FireType5(PBPacket* packet); };                          // 0x00f1d500
+extern "C" void* Pollinator_0067cb30();                                          // 0x0067cb30
+class RbtNode;
+class RbtreeMap { public: void DoNukeSubtree(RbtNode* node); };                  // 0x00d3b370
+namespace SP {
+class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); };   // 0x00d3cdc0
+class cAchievementsController { public: int FUN_006766E0(unsigned id); char AwardAchievement(unsigned id); };
+}  // namespace SP
+struct il2c_vc0_s00d54330 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_gm1_s00d54330 { void m(unsigned int); };
+typedef void (il2c_gm1_s00d54330::*il2c_gp1_s00d54330)(unsigned int);
+struct il2c_vc2_s00d54330 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int);
+};
+
+struct S1_00d54330 { int f_0; int f_4; };
+struct S2_00d54330 { char pad_0[402]; unsigned char f_192; };
+struct S3_00d54330 { int f_0; };
+struct S8_00d54330 { char pad_0[108]; mrc_s00f0ea20::cSPUISpace* f_6c; };
+struct B1_00d54330 {
+    void FUN_00d53a30();
+    void FUN_00d54300(unsigned int, S3_00d54330*);
+    int m[36];
+};
+struct il2c_m1_00d54330 {
+    __forceinline void f(int (&v_l168)[6]) {
+        int t1079;
+        int t1081;
+        int t1086;
+        int t1089;
+        int t1090;
+        int t1095;
+        int t1096;
+        int t1097;
+        int t1098;
+        t1079 = (int)(*(int*)((char*)this));
+        if (t1079 == (int)*(int*)((char*)this + 4)) {
+            t1081 = (int)((int)&v_l168);
+            t1086 = (int)((cSPNameGenerator_s005e_cf80*)((int)NameGenerator()))->GetName((void*)(t1081), 1370126011);
+            if (t1086 != (int)this) {
+                t1089 = (int)(*(int*)((char*)(t1086) + 4));
+                t1090 = (int)(*(int*)((char*)(t1086)));
+                ((eastl::string16*)((int)this))->assign((const wchar_t*)(t1090), (const wchar_t*)(t1089));
+            }
+            t1095 = (int)((*(int*)&v_l168[2]));
+            t1096 = (int)((*(int*)&v_l168[0]));
+            t1097 = (int)(t1095 - t1096);
+            t1098 = (int)(t1097 & (int)(-2));
+            if (t1098 > (int)2) {
+                if (t1096 != (int)0) {
+                    ::operator delete[]((void*)(t1096));
+                }
+            }
+        }
     }
-    return 1;
+};
+
+bool PosseSim::AddPosseMember(SP::cSPCreatureAnimal* pMember)
+{
+    int a4 = (int)pMember;
+
+    int t1011;
+    int t1014;
+    int t1015;
+    unsigned char v_l174;
+    int r1;
+    int t1075;
+    int buf1[6];
+    int r2 = (int)SP::GetCurrentGameMode();
+    COps_s00c0_4590* obj1 = (COps_s00c0_4590*)a4;
+    unsigned char n1 = r2 == (int)&gPlanetMode;
+    t1011 = (int)obj1->FUN_00c04590();
+    if (!(t1011 == (int)0 || (t1014 = (int)((int)(a4)), t1015 = (int)((COps_s00c0_4590*)(t1014))->FUN_00c04590(), (unsigned char)*(unsigned char*)((char*)(t1015) + 402) == (unsigned char)0)) || (v_l174 = (unsigned char)((int)0), (unsigned char)*(unsigned char*)((char*)((int)(a4)) + 3688) != (unsigned char)0)) {
+        v_l174 = 1;
+    }
+    S1_00d54330* obj2 = (S1_00d54330*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+    int r3 = (int)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+    S1_00d54330* obj3 = (S1_00d54330*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+    int n2 = ((obj3->f_4 - obj3->f_0) >> 2) - *(int*)((char*)this + 28);
+    if (r3 != 0) {
+        if ((unsigned int)n2 < 3 || v_l174 != 0) {
+            int n3 = obj2->f_4;
+            int i = obj2->f_0;
+            for (; i != n3; i += 4) {
+                if (*(int*)i == a4) {
+                    break;
+                }
+            }
+            if (i != obj2->f_4) {
+                return false;
+            }
+            if (v_l174 != 0) {
+                *(int*)((char*)this + 28) = *(int*)((char*)this + 28) + 1;
+            }
+            il2c_vc0_s00d54330* obj4 = (il2c_vc0_s00d54330*)EA::Audio::GetSystemAT();
+            if (obj4 != 0) {
+                r1 = obj4->s8();
+            } else {
+                r1 = 0;
+            }
+            RecordEvent2(1515468690, r1);
+            ((cGameNounManager_s00b2_30b0*)SP::NounManager())->FUN_00b23450((cNoun_s00b2_30b0*)a4);
+            ((Simulator::cCreatureBase*)a4)->ClampHunger(kPosseHungerClamp);
+            if (n1 == 0) {
+                t1075 = a4 + 1448;
+                (((il2c_gm1_s00d54330*)(t1075))->*(*(il2c_gp1_s00d54330*)&(*(int*)((char*)(((int)(*(int*)((char*)(t1075))))) + 44))))((unsigned int)((int)1));
+            }
+            ((il2c_m1_00d54330*)(a4 + 2872))->f(buf1);
+            if (n1 != 0) {
+                ((il2c_vc2_s00d54330*)a4)->s18(1);
+            }
+            if (v_l174 == 0) {
+                S3_00d54330* obj5 = (S3_00d54330*)((int)CreatureModeStrategy() + 104);
+                if (obj5->f_0 != 0) {
+                    S3_00d54330* obj6 = (S3_00d54330*)((int)CreatureModeStrategy() + 104);
+                    ((cCreatureDisplayStrategy*)obj6->f_0)->AddPosseItem((void*)a4);
+                }
+                if (n1 != 0) {
+                    S8_00d54330* obj7 = (S8_00d54330*)g_16c7aa4;
+                    if (*(int*)((char*)g_16c7aa4 + 0xcc) == 2) {
+                        PB* obj8 = (PB*)*(int*)((char*)g_16c7aa4 + 0x78);
+                        if (obj8 != 0) {
+                            obj8->FireType5((PBPacket*)a4);
+                            obj7 = (S8_00d54330*)g_16c7aa4;
+                        }
+                        mrc_s00f0ea20::cSPUISpace* obj9 = obj7->f_6c;
+                        if (obj9 != 0) {
+                            obj9->AddRestrictedItem((void*)a4);
+                        }
+                    }
+                } else {
+                    if (((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere() != 0) {
+                        ((SP::cCreatureModeStrategy_s00d3_c970*)CreatureModeStrategy())->SignalCreatureEvent(1395996122);
+                        int r4 = (int)((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
+                        int n4 = (int)&buf1;
+                        cCreatureModeStrategy_s00d3_9360* obj10 = (cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy;
+                        *&buf1[0] = r4;
+                        *&buf1[1] = a4;
+                        *&buf1[2] = 0;
+                        obj10->OnCreatureEvent(1395996122, (cKillInfo*)n4);
+                        ((SP::cCreatureModeStrategy_s00d3_9670*)CreatureModeStrategy())->AddStat(74635558, 0);
+                        ((SP::cPollinator*)Pollinator_0067cb30())->UpdateProperty(1582173726, *(const EA::ResourceMan::Key*)((int)((SP::cSPCreatureBase*)a4)->GetSpeciesProfile() + 1284));
+                    }
+                }
+            }
+            ((PosseCreature*)a4)->UpdatePosition();
+            S2_00d54330* obj11 = (S2_00d54330*)((COps_s00c0_4590*)a4)->FUN_00c04590();
+            if (obj11 != 0) {
+                ((SP::cHerd_s00c6_a550*)obj11)->OnAnimalRemoved((void*)a4);
+            }
+            if (v_l174 == 0) {
+                int r5 = ((SP::cAchievementsController*)GetController_00675250())->FUN_006766E0(-373169325);
+                int n5 = n2 + 1;
+                int n6 = r5;
+                if ((unsigned int)n5 >= (unsigned int)r5) {
+                    B1_00d54330 n7;
+                    n7.FUN_00d53a30();
+                    S1_00d54330* obj12 = (S1_00d54330*)((cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+                    int n8 = obj12->f_0;
+                    int n9 = obj12->f_4;
+                    if (n8 != n9) {
+                        do {
+                            void* obj13 = (void*)*(int*)n8;
+                            if (obj13 != 0) {
+                                S3_00d54330* obj14 = (S3_00d54330*)((int)obj13 + 2848);
+                                if (obj14->f_0 != 0) {
+                                    if (((COps_s00c0_4590*)obj13)->FUN_00c04590() != 0) {
+                                        if (((S2_00d54330*)((COps_s00c0_4590*)obj13)->FUN_00c04590())->f_192 == 0) {
+                                            n7.FUN_00d54300((int)&buf1, obj14);
+                                        }
+                                    }
+                                }
+                            }
+                            n8 += 4;
+                        } while (n8 != n9);
+                        r5 = n6;
+                    }
+                    if ((unsigned int)*&n7.m[5] >= (unsigned int)r5) {
+                        ((SP::cAchievementsController*)GetController_00675250())->AwardAchievement(-373169325);
+                    }
+                    ((RbtreeMap*)&n7)->DoNukeSubtree((RbtNode*)*&n7.m[3]);
+                }
+            }
+            return true;
+        }
+    }
+    return false;
 }
 extern "C" int gPosseTickKey = 323799337;  // 0x01590888

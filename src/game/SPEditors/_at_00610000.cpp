@@ -79,7 +79,7 @@ struct GuardedFlag {
 }
 namespace SP {
 namespace Pollen {
-void PollenNotifyHelper(void* self);
+void __fastcall PollenNotifyHelper(void* self);
 }
 }
 // ---- items of slice s0061d240 end
@@ -1608,11 +1608,25 @@ const char* FindLastNotOf(const char* last1, const char* first1, const char* fir
 }
 }}  // namespace SP::Pollen
 
-// @ 0x0061dfe0
 namespace SP { namespace Pollen {
-void PollenNotifyHelper(void* self)
+struct Releasable_0061dfe0 { virtual void v0(); virtual void v1(); virtual void Release(); };
+
+// @ 0x0061dfe0
+void __fastcall PollenNotifyHelper(void* self)
 {
-  (void)self;
+    char* const pThis = (char*)self;
+    void* pHandler = pThis ? pThis + 56 : 0;
+    SP::MessageServer()->RemoveHandler((EA::Messaging::IHandler*)pHandler, 101427012, -9999);
+    Releasable_0061dfe0* pFirst = *(Releasable_0061dfe0**)(pThis + 60);
+    if (pFirst) {
+        *(int*)(pThis + 60) = 0;
+        pFirst->Release();
+    }
+    Releasable_0061dfe0* pSecond = *(Releasable_0061dfe0**)(pThis + 64);
+    if (pSecond) {
+        *(int*)(pThis + 64) = 0;
+        pSecond->Release();
+    }
 }
 }}  // namespace SP::Pollen
 
@@ -1684,13 +1698,19 @@ struct PollenEvent {                 // two-interface event object: refcounted, 
   IPollenObject* mpTo;               // +0x10
 };
 struct PollenRefObject { virtual void v0(); virtual void AddRef(); };
+extern "C" char g_013eb918[];        // base interface vftables
+extern "C" char g_013ef094[];
+extern "C" char g_013eb918[];        // base interface vftables
+extern "C" char g_013ef094[];
 extern "C" char g_13fca98[];         // 0x013fca98  PollenEvent vftable
 extern "C" char g_13fca94[];         // 0x013fca94  PollenEvent refcount vftable
 
 IPollenObject* IPollenObject::InitEvent(IPollenObject* a, IPollenObject* b)
 {
   PollenEvent* ev = (PollenEvent*)this;
-  _InterlockedExchange(&ev->mRefCount, 0);
+  ev->mpVtblA = g_013eb918;
+    ev->mpVtblB = g_013ef094;
+    _InterlockedExchange(&ev->mRefCount, 0);
   ev->mpVtblA = g_13fca98;
   ev->mpVtblB = g_13fca94;
   ev->mpFrom = a;

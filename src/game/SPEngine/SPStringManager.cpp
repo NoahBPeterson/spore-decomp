@@ -319,7 +319,8 @@ struct StringSet {
         mRehashPolicy.mnNextResize = 0;
     }
     int erase(cString_s006b_6920** key);       // 0x006b6740
-    void insert(char* out, cString_s006b_6920** key, InsertTag tag);
+    char* insert(char* out, cString_s006b_6920** key, InsertTag tag);
+    void Rebucket(int newBucketCount);         // 0x006b6690
     void DoFreeNodes(StringSetNode** buckets, uint32_t nBuckets) throw();   // 0x006b6570
     ~StringSet() {
         DoFreeNodes(mpBucketArray, mnBucketCount);
@@ -462,13 +463,151 @@ __declspec(noinline) unsigned char App::ByteStream::ReadByte()
     return result;
 }
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+namespace SP {
 // @ 0x006b6740
-void FUN_006b6740()
-{}
+int StringSet::erase(cString_s006b_6920** key)
+{
+    char* self = (char*)this;
+    int a4 = (int)key;
+    int t1005;
+    int t1021;
+    int t1007;
+    int t1009;
+    unsigned int t1011;
+    int t1012;
+    int t1;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1022;
+    t1005 = (int)((int)(self));
+    t1021 = (int)(*(int*)((char*)(t1005) + 12));
+    t1007 = (int)(*(int*)((char*)((int)(a4))));
+    t1009 = (int)(t1007);
+    ((unsigned int)(t1009) / (unsigned int)*(unsigned int*)((char*)(t1005) + 8));
+    t1011 = (unsigned int)((unsigned int)(t1009) % (unsigned int)*(unsigned int*)((char*)(t1005) + 8));
+    t1012 = (int)(*(int*)((char*)(t1005) + 4));
+    t1 = (int)((int)(t1011) * (int)4);
+    t1013 = (int)(t1012 + t1);
+    if ((int)*(int*)((char*)(t1012) + ((int)(t1011))*4) != (int)0) {
+        do {
+            t1014 = (int)(*(int*)((char*)(t1013)));
+        } while (t1007 != (int)*(int*)((char*)(t1014)) && (t1013 = (int)(t1014 + (int)4), (int)*(int*)((char*)(t1014) + 4) != (int)0));
+        if ((int)*(int*)((char*)(t1013)) != (int)0) {
+            for (;;) {
+                t1015 = (int)(*(volatile int*)((char*)(t1013)));
+                t1016 = (int)(*(int*)((char*)((int)(a4))));
+                if (t1016 == (int)*(int*)((char*)(t1015))) {
+                    t1017 = (int)(*(int*)((char*)(t1015) + 4));
+                    *(int*)((char*)(t1013)) = (int)(t1017);
+                    operator delete[]((void*)t1015);
+                    *(int*)((char*)(t1005) + 12) -= (int)1;
+                    if ((int)*(int*)((char*)(t1013)) != (int)0) {
+                        continue;
+                    }
+                }
+                break;
+            }
+        }
+    }
+    t1022 = (int)(t1021 - (int)*(int*)((char*)(t1005) + 12));
+    return (int)(t1022);
+}
 
 // @ 0x006b67b0
-void FUN_006b67b0()
-{}
+char* StringSet::insert(char* out, cString_s006b_6920** key, InsertTag tag)
+{
+    char* self = (char*)this;
+    int v_l8[2];
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1029;
+    int t1031;
+    unsigned int t1033;
+    int t1034;
+    int t1038;
+    int t20;
+    int t1039;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    t1002 = (int)(*(int*)((char*)((int)key)));
+    t1006 = (int)((int)(self));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                *(int*)((char*)((int)out)) = (int)(t1016);
+                *(int*)((char*)((int)out) + 4) = (int)(t1015);
+                *(unsigned char*)((char*)((int)out) + 8) = (unsigned char)((int)0);
+                return out;
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 4));
+        } while (t1016 != (int)0);
+    }
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((PoolRehashPolicy*)t1019)->GetRehashRequired((unsigned char*)t1018, t1009, t1017, 1);
+    t1023 = (int)operator new[](8, (const char*)g_013ebc58, 0, 0, (const char*)g_013ebb38, 209);
+    t1026 = (int)(t1023);
+    if (t1026 != (int)0) {
+        t1028 = (int)(*(int*)((char*)((int)key)));
+        *(int*)((char*)(t1026)) = (int)(t1028);
+    }
+    *(int*)((char*)(t1026) + 4) = (int)((int)0);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1029 = (int)((*(int*)&v_l8[1]));
+        t1031 = (int)(t1002);
+        t1033 = (unsigned int)((unsigned int)(t1031) % (unsigned int)(t1029));
+        t1034 = (int)(t1006);
+        t1014 = (int)((int)(t1033));
+        ((StringSet*)t1034)->Rebucket(t1029);
+    }
+    t1038 = (int)(*(int*)((char*)(t1006) + 4));
+    t20 = (int)(t1014 * (int)4);
+    t1039 = (int)(t20);
+    t1040 = (int)(*(int*)((char*)(t1039) + t1038));
+    *(int*)((char*)(t1026) + 4) = (int)(t1040);
+    t1041 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1039) + t1041) = (int)(t1026);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1042 = (int)(*(int*)((char*)(t1006) + 4));
+    t1043 = (int)(t1042 + t1039);
+    *(int*)((char*)((int)out)) = (int)(t1026);
+    *(int*)((char*)((int)out) + 4) = (int)(t1043);
+    *(unsigned char*)((char*)((int)out) + 8) = (unsigned char)((int)1);
+    return out;
+}
+}  // namespace SP
+
 
 extern "C" char g_13eb938[];   // ??_7ITracerBase@Trace@EA@@6B@
 void __cdecl operator delete[](void*) throw();
