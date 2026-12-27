@@ -1307,11 +1307,8 @@ void f_013cb370(void);                                                       // 
 extern "C" int __cdecl atexit(void(__cdecl*)(void));                         // 0x011e07ef
 
 struct ArenaHdr7 { unsigned int v[7]; };
-struct ArenaDesc8 { unsigned int v[8]; };
 extern ArenaHdr7 g_14f6450;                                                 // 0x014f6450 (arena file header template)
 void* rw_ArenaTypeRegistry_Find(void* pRegistry, int id);                    // 0x011eb0a0
-extern "C" unsigned int* __cdecl FUN_011e3190(unsigned int* pOut, unsigned int a2, int a3,
-                                              unsigned int a4, unsigned int a5, int* a6, int* a7);  // 0x011e3190 (rwArena::GetResourceDescriptor)
 
 // The arena manager owns the registry the arena file's type ids resolve through.
 extern unsigned int g_ArenaManagerS10;   // 0x016f49a0
@@ -1462,63 +1459,45 @@ unsigned int* __cdecl rw_arena_Arena_Initialize(unsigned int* pHeaderDesc, unsig
                                                  int param_3, unsigned int param_4,
                                                  unsigned int param_5, int* param_6, int* param_7)
 {
-    unsigned int* pArena = (unsigned int*)*pHeaderDesc;
+    rwArena* pArena = (rwArena*)pHeaderDesc[0];
     *(ArenaHdr7*)pArena = g_14f6450;
-    pArena[7] = param_4;
-    pArena[0xd] = param_5;
+    pArena->m_id = param_4;
+    pArena->mpSections = (ArenaSectionManifest_s011e2b30*)param_5;
 
-    unsigned int* pCursor = pArena + 0x26;
+    unsigned int nCursor = (unsigned int)(pArena + 1);
     if (param_3 == 0) {
-        int nEnd = rw_sections_size_from((ArenaSection_s011e4a20 *)param_5);
-        pCursor = (unsigned int*)(((((int)pArena + 0x9b) & 0xfffffffc) + 3 + nEnd & 0xfffffffc) +
-                                  *param_6);
+        const unsigned int nSize = rw_sections_size_from((ArenaSection_s011e4a20*)param_5);
+        nCursor = (nCursor + 3) & ~3u;
+        nCursor = (nCursor + nSize + 3) & ~3u;
+        nCursor += *param_6;
     }
-    pArena[0xc] = ((int)pCursor + 3) & 0xfffffffc;
-    pArena[8] = param_2;
-    pArena[9] = 0;
-
-    unsigned int nDesc[8];
-    unsigned int* pSrc = FUN_011e3190(nDesc, param_2, param_3, param_4, param_5,
-                                      param_6, param_7);
-    *(ArenaDesc8*)(pArena + 0x11) = *(ArenaDesc8*)pSrc;
-
-    pArena[0x21] = pHeaderDesc[0];
-    pArena[0x22] = pHeaderDesc[1];
-    pArena[0x23] = pHeaderDesc[2];
-    pArena[0x24] = pHeaderDesc[3];
-
-    if (param_3 == 0) {
-        nDesc[0] = 0x98;
-        nDesc[1] = 4;
-        nDesc[2] = 0;
-        nDesc[3] = 1;
-        nDesc[4] = 0;
-        nDesc[5] = 1;
-        nDesc[6] = 0;
-        nDesc[7] = 1;
-        pSrc = nDesc;
-    }
-    *(ArenaDesc8*)(pArena + 0x19) = *(ArenaDesc8*)pSrc;
-
-    pArena[0xe] = (unsigned int)pArena;
-    pArena[0xb] = (unsigned int)param_3;
-
-    ArenaSectionManifest_s011e2b30* pManifest = (ArenaSectionManifest_s011e2b30*)pArena[0xd];
-    ArenaSectionSubreferences* pSubrefs = pManifest->Subreferences();
-    pManifest->ExternalArenas()->SetLocalArena((rwArena*)pArena, pSubrefs);
-    pArena[0x25] = 0;
-
-    ArenaIdMap* pMap = (ArenaIdMap*)*param_7;
-    unsigned int nSeed[2];
-    int nIndex[2];
-    nSeed[0] = pArena[7];
-    nSeed[1] = (unsigned int)pArena;
-    ((ArenaAtomField*)pMap)->Lookup((AtomLookupResult*)nIndex, nSeed);
-    pMap->m_base[nIndex[0]].m_key = (int)nSeed[0];
-    pMap->m_base[nIndex[0]].m_value = (int)pArena;
-    pMap->m_used += 1;
-    pArena[0x25] = (unsigned int)param_7;
-    return pArena;
+    pArena->mpDict = (ArenaDictEntry_s011e2b30*)((nCursor + 3) & ~3u);
+    pArena->mnUsed = param_2;
+    pArena->mnNumUsed = 0;
+    pArena->mDescriptor = rwArena::GetResourceDescriptor(param_2, param_3, (void*)param_4, (ArenaSectionList*)param_5,
+                                                         (SizeAndAlignment_s011e2b30*)param_6, param_7);
+    pArena->mResource[0] = pHeaderDesc[0];
+    pArena->mResource[1] = pHeaderDesc[1];
+    pArena->mResource[2] = pHeaderDesc[2];
+    pArena->mResource[3] = pHeaderDesc[3];
+    if (param_3 != 0)
+        pArena->mUsedDescriptor = pArena->mDescriptor;
+    else
+        pArena->mUsedDescriptor = ArenaDescriptor(sizeof(rwArena), 4);
+    pArena->m_base38 = (int)pArena;
+    pArena->m_field2c = param_3;
+    ArenaSectionSubreferences* pSubrefs = pArena->mpSections->Subreferences();
+    pArena->mpSections->ExternalArenas()->SetLocalArena(pArena, pSubrefs);
+    pArena->mpGroup = 0;
+    RwHashMap* pMap = (RwHashMap*)*param_7;
+    const int& nId = pArena->m_id;
+    AtomTableEntry entry = { nId, (unsigned int)pArena };
+    AtomLookupResult found;
+    ((ArenaAtomField*)pMap)->Lookup(&found, &entry.mnKey);
+    pMap->mpEntries[found.mnIndex] = entry;
+    ++pMap->mnUsed;
+    pArena->mpGroup = param_7;
+    return (unsigned int*)pArena;
 }
 
 // @ 0x011e40a0

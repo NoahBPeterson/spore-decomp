@@ -2946,7 +2946,7 @@ void        FUN_00e5ec10(int a);                                                
 void        FUN_00e5ec70(int a, float b);                                       // 0x00e5ec70
 namespace SP { bool sCellOrientToward(int handle, const cSPVector3& from, const cSPQuaternion& orient, float num, float den); }   // 0x00e5ed50
 namespace SP { struct cCellInteraction; bool sCellSetTargetAndCamera(int handleA, int handleB, cCellInteraction* params, float speed); }   // 0x00e5f160
-void        FUN_00e69a90(int a, int b, int c, int d, float e, float f);         // 0x00e69a90
+bool        FUN_00e69a90(int a, int b, int c, int d, float e, float f);         // 0x00e69a90
 bool        FUN_00e69c10(int a, int b, int c, float d, float t);                // 0x00e69c10
 bool         FUN_00e69e00(int a, int b, int c, float d, float t);                // 0x00e69e00
 bool        FUN_00e6a090(int a, int b, int c, float d, float t);                // 0x00e6a090
@@ -3004,7 +3004,8 @@ struct EffTree; struct EffRec;
 extern "C" int collectSphereBFS(EffTree* t, float* pos, float radius, int* out, int max, EffRec** out2) throw(...); // 0x00e87260
 void  FUN_00e5d7b0(int p);                                         // 0x00e5d7b0
 bool  FUN_00e7b280(void* m, float t);                              // forward (used by 0xe7b470)
-int   FUN_00e7b8a0(void* p, float a, float b);
+typedef eastl::pair<unsigned int, int> HitCell;   // an entry of a bomb's mHitCells
+typedef eastl::map_value_compare<unsigned int, HitCell, eastl::less<unsigned int> > HitCellCompare;
 static void FUN_00e7b7c0(void* list, void* x, void* pos, float t); // forward
 // ---- items of slice s00e7b0a0 end
 
@@ -6480,33 +6481,31 @@ bool FUN_00e58890(int id1, int id2, int a)
 // @ 0x00e58980
 int FUN_00e58980(int* a, int* b)
 {
-  if (*a == *(int*)(G + 0x411c)) {
+  char* const game = G;
+  if (*a == *(int*)(game + 0x411c)) {
     switch (SP::sGetSizeRatioToScreen((int)b)) {
       case 0: case 1: return 6;
-      case 2: return (*(int*)(*(int*)(G + 0x5190) + 0x7c) != 2) + 2;
+      case 2: return (*(int*)(*(int*)(game + 0x5190) + 0x7c) != 2) + 2;
       case 3: case 4: return 1;
-      default: return 0;
     }
-  }
-  if (*b != *(int*)(G + 0x411c)) {
-    int relationTable[25] = {
-      0, 0, 0, 0, 0,
-      6, 2, 1, 0, 0,
-      6, 6, 2, 0, 0,
-      6, 6, 6, 2, 0,
-      6, 6, 6, 6, 2
+  } else if (*b == *(int*)(game + 0x411c)) {
+    switch (SP::sGetSizeRatioToScreen((int)a)) {
+      case 0: case 1: return 1;
+      case 2: return 2;
+      case 3: return 3;
+      case 4: return 6;
+    }
+  } else {
+    int relationTable[5][5] = {
+      { 0, 0, 0, 0, 0 },
+      { 6, 2, 1, 0, 0 },
+      { 6, 6, 2, 0, 0 },
+      { 6, 6, 6, 2, 0 },
+      { 6, 6, 6, 6, 2 }
     };
-    int i = SP::sGetSizeRatioToScreen((int)a);
-    int j = SP::sGetSizeRatioToScreen((int)b);
-    return relationTable[i * 5 + j];
+    return relationTable[SP::sGetSizeRatioToScreen((int)a)][SP::sGetSizeRatioToScreen((int)b)];
   }
-  switch (SP::sGetSizeRatioToScreen((int)a)) {
-    case 0: case 1: return 1;
-    case 2: return 2;
-    case 3: return 3;
-    case 4: return 6;
-    default: return 0;
-  }
+  return 0;
 }
 
 // @ 0x00e58b60  health-bar scale
@@ -9932,33 +9931,34 @@ CellPoint FUN_00e67ec0(const cCell* cell, int part)
 // @ 0x00e68000
 void FUN_00e68000(int cell, int idx, cSPTransform_s00e6_7890* out)
 {
-  if (idx == -1) {
-    out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
-    return;
-  }
-  if (*(int*)(cell + 0x248) != 0 && *(int*)(cell + 0xfc) != 0) {
-    void* q = ((ResMap*)(gspCellGfx + 0x168))->Find(*(unsigned int*)(cell + 0x248));
-    int p = *(int*)((char*)q + 0x24);
-    if (p != 0) {
-      FUN_00e84150((unsigned char*)p, idx, (unsigned short*)out);
-      char* r = (char*)FUN_00e679e0(KeyAt(cell + 0xfc));
-      float a = *(float*)(r + idx * 0x48 + 0x40);
-      float b = *(float*)(r + idx * 0x48 + 0x44);
-      float c = *(float*)(r + idx * 0x48 + 0x48);
-      if (out->flags & 2) {
-        float nx = out->rot[3] * b + out->rot[6] * c + out->rot[0] * a;
-        float ny = out->rot[1] * a + out->rot[4] * b + out->rot[7] * c;
-        a = nx; b = ny;
-      }
-      out->tx = out->tx + out->scale * a;
-      out->ty = out->ty + out->scale * b;
-      out->tz = out->tz;
-      out->modCount++;
-      out->flags |= 4;
-      return;
+    if (idx == -1) {
+        out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
+        return;
     }
-  }
-  out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
+    int p = 0;
+    if (*(int*)(cell + 0x248) != 0 && *(int*)(cell + 0xfc) != 0)
+        p = *(int*)((char*)((ResMap*)(gspCellGfx + 0x168))->Find(*(unsigned int*)(cell + 0x248)) + 0x24);
+    if (p == 0) {
+        out->AssignTransform(*(cSPTransform_s00e6_7890*)((char*)cell + 0x48));
+        return;
+    }
+    FUN_00e84150((unsigned char*)p, idx, (unsigned short*)out);
+    const cCellRecordBlock* definition = (const cCellRecordBlock*)FUN_00e679e0(KeyAt(cell + 0xfc));
+    CellPoint offset(*(const CellPoint*)((const cPart*)definition->Parts())[idx].pad2);
+    if (out->flags & 2) {
+        const Matrix3_s00e6_db70& axes = *(const Matrix3_s00e6_db70*)out->rot;
+        CellPoint rotated;
+        rotated.x = (axes.m[2].x * offset.z + axes.m[1].x * offset.y) + axes.m[0].x * offset.x;
+        rotated.y = (axes.m[0].y * offset.x + axes.m[1].y * offset.y) + axes.m[2].y * offset.z;
+        rotated.z = (axes.m[0].z * offset.x + axes.m[1].z * offset.y) + axes.m[2].z * offset.z;
+        offset = rotated;
+    }
+    const CellPoint& position = *(const CellPoint*)&out->tx;
+    const float scale = out->scale;
+    CellPoint moved = scale * offset;
+    moved = position + moved;
+    moved.z = position.z;
+    ((cSPTransform*)out)->SetTranslation(*(const cSPVector3*)&moved);
 }
 
 // @ 0x00e68170
@@ -10534,37 +10534,42 @@ static void sPull(int handle, float time, float maxTime, const float* target)
 }
 
 // @ 0x00e69a90
-int FUN_00e69a90(int idA, int idB, int kind, float duration, float startTime)
+static bool FUN_00e69a90(int idA, int idB, int part, int kind, float duration, float startTime)
 {
     int cellA = (int)gspCellGame->mCellPool.GetSafe(idA);
-    if (!cellA || *(char*)(cellA + 0x112) != 0) return 0;
-    int newState = (kind == 2) ? 0xc : 0xb;
+    if (!cellA) return false;
+    if (*(char*)(cellA + 0x112) != 0) return false;
+    int newState = 0xb;
+    switch (kind) {
+    case 2: newState = 0xc; break;
+    case 3: newState = 0xb; break;
+    }
     switch (*(int*)(cellA + 0x18c)) {
         case SP::ANIM_IDLE: case SP::ANIM_DIGEST_FILTER: case SP::ANIM_DIGEST_MANDIBLE: case SP::ANIM_DIGEST_PROB: case SP::ANIM_MOVE: case SP::ANIM_MOVE_SCARED: case SP::ANIM_MOVE_MAD:
         case SP::ANIM_SCARED: case SP::ANIM_MAD: case SP::ANIM_EAT_FAIL_FILTER: case SP::ANIM_EAT_FAIL_JAW: case SP::ANIM_GLANCE_JAW: case SP::ANIM_GLANCE_SPIKE:
         case SP::ANIM_GROW: case SP::ANIM_POISON_SPEW: case SP::ANIM_PICKUP: case SP::ANIM_MOVE_BANK_RIGHT: case 0x33:
             *(int*)(cellA + 0x18c) = newState;
-            FUN_00e57a10((char*)cellA, idA);
+            FUN_00e57a10((char*)cellA, part);
     }
     int cellB = (int)gspCellGame->mCellPool.GetSafe(idB);
     if (cellB) {
-        cSPTransform_s00e6_95f0 local;
-        FUN_00409930(&local);
         *(uint8_t*)(cellA + 0x178) = 1;
         *(uint8_t*)(cellB + 0x179) = 1;
         *(uint8_t*)(cellB + 0x17f) = 1;
-        FUN_00e68000(cellA, idA, (cSPTransform_s00e6_7890*)&local);
+        cSPTransform_s00e6_95f0 local;
+        FUN_00409930(&local);
+        FUN_00e68000(cellA, part, (cSPTransform_s00e6_7890*)&local);
         if (0.0f < duration) {
             if (*(int*)(cellB + 0x370)) FUN_00e59200(*(int*)(cellB + 0x370));
             *(uint8_t*)(cellB + 4) = 1;
             sPull(*(int*)cellB, startTime, duration + startTime, local.mTranslation);
             *(int*)(cellA + 0x170) = idB;
-            return 1;
+            return true;
         }
         *(uint8_t*)(cellB + 4) = 1;
-        SP::sEatProbUpdateAttachment(cellA, idA, cellB, &local, startTime);
+        SP::sEatProbUpdateAttachment(cellA, part, cellB, &local, startTime);
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00e69c10
@@ -15705,31 +15710,19 @@ __declspec(noinline) static void FUN_00e7b7c0(void* list, void* x, void* pos, fl
 }
 
 // @ 0x00e7b8a0
-int FUN_00e7b8a0(void* p, float a, float b)
+static __declspec(noinline) bool FUN_00e7b8a0(void* p, float a, float b)
 {
+    cCellBomb* bomb = (cCellBomb*)p;
     int buf[0x200];
-    int n = collectSphereBFS((EffTree*)I(p, 0), (float*)((char*)p + 4), (0.5f - (a + b)) * 15.0f, buf, 0x200, 0);
+    EffTree* const tree = (EffTree*)bomb->mEffectGroup;
+    int n = collectSphereBFS(tree, &bomb->mPosition.x, (0.5f - (a + b)) * 15.0f, buf, 0x200, 0);
     for (int i = 0; i < n; i++) {
-        int key = buf[i];
-        int* base = (int*)I(p, 0x10);
-        int* end = (int*)I(p, 0x14);
-        int* it = base;
-        int cnt = (int)((char*)end - (char*)base) >> 3;
-        while (cnt > 0) {
-            int half = cnt >> 1;
-            int* mid = it + half * 2;
-            if (*mid < key) {
-                it = mid + 2;
-                cnt -= half + 1;
-            } else {
-                cnt = half;
-            }
-        }
-        if (it != end && key >= *it)
-            continue;
-        FUN_00e7b7c0((char*)p + 0x10, cells_s00e7_b0a0()->Get(key), (char*)p + 4, b);
+        KeyMap4& hits = bomb->mHitCells;
+        const unsigned int key = buf[i];
+        if (eastl::find_sorted((HitCell*)hits.mpBegin, (HitCell*)hits.mpEnd, key, (HitCellCompare&)hits.mCompare) == (HitCell*)bomb->mHitCells.mpEnd)
+            FUN_00e7b7c0(&hits, cells_s00e7_b0a0()->Get(key), &bomb->mPosition, b);
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00e7b9b0
@@ -16070,109 +16063,116 @@ static __declspec(noinline) void FUN_00e7d070(int handle, int kind, float arg)
     ReleaseHandle(ref);
 }
 
+struct ActiveBlock {
+    int first;                     // the block key
+    int second;                    // its pool handle
+    ActiveBlock() {}
+    ActiveBlock(int key, int handle) : first(key), second(handle) {}
+};
+typedef eastl::map_value_compare<int, ActiveBlock, eastl::less<int> > ActiveBlockCompare;
+
+// spstl::fixed_vector_map<int, int, 512>: the pool handles of the blocks in play, by block key.
+struct ActiveBlockMap {
+    ActiveBlock* mpBegin;
+    ActiveBlock* mpEnd;
+    ActiveBlock* mpCapacity;
+    uint32_t     mOverflowAllocator;
+    ActiveBlock* mpPoolBegin;
+    uint32_t     mAlign;
+    ActiveBlock  mBuffer[512];
+    KeyPairCompare mCompare;       // +0x1018
+
+    __forceinline ActiveBlock* lower_bound(ActiveBlock* first, ActiveBlock* last, const int& key)
+    {
+        return (ActiveBlock*)LowerBoundPair((KeyPair*)first, (KeyPair*)last, &key, mCompare);
+    }
+    __forceinline ActiveBlock* find(const int& key)
+    {
+        return eastl::find_sorted(mpBegin, mpEnd, key, ActiveBlockCompare());
+    }
+    __forceinline ActiveBlock* erase(ActiveBlock* position)
+    {
+        if (position + 1 < mpEnd)
+            eastl::copy(position + 1, mpEnd, position);
+        --mpEnd;
+        return position;
+    }
+    // Adds a block that is not in the map yet; it belongs before or behind position.
+    __forceinline ActiveBlock* insert(ActiveBlock* position, ActiveBlock* const last, int key)
+    {
+        ActiveBlock value(key, 0);
+        ActiveBlock* it;
+        if (position != last && key < position->first)
+            it = lower_bound(mpBegin, position, value.first);
+        else
+            it = lower_bound(position, last, value.first);
+        if (it == last || key < it->first) {
+            const int n = it - mpBegin;
+            if (it == last && last != mpCapacity) {
+                mpEnd = last + 1;
+                new(last) ActiveBlock(value);
+            } else {
+                ((FixedVec8*)this)->DoInsertValue((PairIU*)it, *(const PairIU*)&value);
+            }
+            it = mpBegin + n;
+        }
+        return it;
+    }
+    __forceinline int& operator[](int key)
+    {
+        ActiveBlock* const last = mpEnd;
+        const int wanted = key;
+        ActiveBlock* it = lower_bound(mpBegin, last, wanted);
+        if (it == last || key < it->first)
+            it = insert(it, last, key);
+        return it->second;
+    }
+};
+
 // @ 0x00e7d370
 void FUN_00e7d370(int region, int* vec, char force)
 {
-    int* cur = (int*)vec[0];
-    if (cur != (int*)vec[1]) {
-        int* el = cur + 2;
-        do {
-            int handle = el[-1];
+    ActiveBlockMap& blocks = *(ActiveBlockMap*)vec;
+    for (ActiveBlock* it = blocks.mpBegin; it != blocks.mpEnd; ) {
+        const int handle = it->second;
+        const cBlockKey* key = (const cBlockKey*)(gspCellGame->mGridSquares.Get(handle) + 4);
+        if (key->mIdx == -1)
+            continue;
+        if (SP::sBlockIsInRange(key)) {
+            ++it;
+        } else {
             char* blk = gspCellGame->mGridSquares.Get(handle);
-            if (I(blk, 8) != -1) {
-                if (SP::sBlockIsInRange((cBlockKey*)(blk + 4)) == 0) {
-                    blk = gspCellGame->mGridSquares.Get(handle);
-                    void* sub = P(blk, 0x300);
-                    if (sub != 0) {
-                        ((void(__thiscall*)(void*, int))(*(void***)sub)[3])(sub, 1);
-                        sub = P(blk, 0x300);
-                        if (sub != 0) {
-                            P(blk, 0x300) = 0;
-                            ((void(__thiscall*)(void*))(*(void***)sub)[1])(sub);
-                        }
-                    }
-                    gspCellGame->mGridSquares.Free(handle);
-                    int* gend = *(int**)(gCellGame + 0x412c);
-                    int* src = el;
-                    int* dst = el - 2;
-                    while (src != gend) {
-                        dst[0] = src[0];
-                        dst[1] = src[1];
-                        src += 2;
-                        dst += 2;
-                    }
-                    I(gCellGame, 0x412c) = I(gCellGame, 0x412c) - 8;
-                } else {
-                    cur += 2;
-                    el += 2;
+            void* sub = P(blk, 0x300);
+            if (sub != 0) {
+                ((void(__thiscall*)(void*, int))(*(void***)sub)[3])(sub, 1);
+                sub = P(blk, 0x300);
+                if (sub != 0) {
+                    P(blk, 0x300) = 0;
+                    ((void(__thiscall*)(void*))(*(void***)sub)[1])(sub);
                 }
             }
-        } while (cur != (int*)vec[1]);
+            gspCellGame->mGridSquares.Free(handle);
+            it = ((ActiveBlockMap*)(gCellGame + 0x4128))->erase(it);
+        }
     }
 
-    float recbuf[2560];
-    int n = SP::sBlockExtentFillAll(region, (cBlockRef*)recbuf);
-    int hit = 0;
-    int idx = 0;
-    if (n > 0) {
-        char* rd = (char*)recbuf;
-        do {
-            u32 k = (((u32)*(u32*)(rd) << 8) | (u8)rd[4]);
-            k = (k << 8) | (u8)rd[8];
-            k = (k << 8) | (u8)rd[0xc];
-            int* pb = (int*)vec[0];
-            int* pe = (int*)vec[1];
-            int cnt = ((char*)pe - (char*)pb) >> 3;
-            while (cnt > 0) {
-                int half = cnt >> 1;
-                if (pb[half * 2] < (int)k) {
-                    pb += half * 2 + 2;
-                    cnt += -1 - half;
-                } else {
-                    cnt = half;
-                }
-            }
-            if (pb == pe || (int)k < pb[0]) {
-                // not present: register the block and insert its key
-                u8 flag = (force == 0 || *(u32*)rd == 0) ? 0 : 1;
-                rd[0x10] = (char)flag;
-                int h = gspCellGame->mGridSquares.Alloc();
-                char* nb = gspCellGame->mGridSquares.Get(h);
-                I(nb, 4)    = *(int*)(rd + 0x00);
-                I(nb, 8)    = *(int*)(rd + 0x04);
-                I(nb, 0xc)  = *(int*)(rd + 0x08);
-                I(nb, 0x10) = *(int*)(rd + 0x0c);
-                I(nb, 0x14) = *(int*)(rd + 0x10);
-                SP::GridPopulate(nb, (void*)(char)force);
-                int stored = I(nb, 0);
-                int keyv = (int)k;
-                int* pos = (int*)LowerBoundPair((KeyPair*)vec[0], (KeyPair*)pe, &keyv, *(KeyPairCompare*)&vec[0x406]);
-                if (pos == pe || (int)k < pos[0]) {
-                    int* r;
-                    if (pos == pe)
-                        r = (int*)LowerBoundPair((KeyPair*)vec[0], (KeyPair*)pe, &keyv, *(KeyPairCompare*)&vec[0x406]);
-                    else
-                        r = (int*)LowerBoundPair((KeyPair*)vec[0], (KeyPair*)pos, &keyv, *(KeyPairCompare*)&vec[0x406]);
-                    if (r == pe || (int)k < r[0]) {
-                        int* base = (int*)vec[0];
-                        if (r == pe && pe != (int*)vec[2]) {
-                            vec[1] = (int)(pe + 2);
-                            pe[0] = keyv;
-                            pe[1] = 0;
-                        } else {
-                            ((FixedVec8*)vec)->DoInsertValue((PairIU*)r, *(const PairIU*)&keyv);
-                        }
-                        pos = (int*)((char*)vec[0] + (((char*)r - (char*)base) >> 3) * 8);
-                    }
-                }
-                pos[1] = stored;
-                ++hit;
-                if (hit > 0x32 && force == 0)
-                    return;
-            }
-            ++idx;
-            rd += 0x14;
-        } while (idx < n);
+    cBlockRef refs[512];
+    const int count = SP::sBlockExtentFillAll(region, refs);
+    int added = 0;
+    for (int i = 0; i < count; ++i) {
+        cBlockRef& ref = refs[i];
+        const u32 key = (((((ref.mFlags << 8) | (u8)ref.mIdx) << 8) | (u8)ref.mX) << 8) | (u8)ref.mY;
+        if (blocks.find((int)key) == blocks.mpEnd) {
+            *(bool*)&ref.mPad10 = force != 0 && ref.mFlags == 0;
+            char* block = gspCellGame->mGridSquares.Get(gspCellGame->mGridSquares.Alloc());
+            *(cBlockRef*)(block + 4) = ref;
+            ((void (*)(void*, char))SP::GridPopulate)(block, force);
+            const int handle = *(int*)block;
+            blocks[(int)key] = handle;
+            ++added;
+            if (added > 50 && !force)
+                break;
+        }
     }
 }
 
@@ -18374,7 +18374,7 @@ int FUN_00e50990(int key)
 }
 
 // @ 0x00e509d0
-extern "C" bool FUN_00e509d0(int mode, void* entity)
+extern "C" __declspec(noinline) bool FUN_00e509d0(int mode, void* entity)
 {
     const SP::cSPCellData* definition = (const SP::cSPCellData*)entity;
     if (definition == 0)

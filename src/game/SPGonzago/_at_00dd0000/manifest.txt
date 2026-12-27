@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddb790@Swarm_s00dd_be40@@QAEXXZ  00ddb790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00dda500@@YAXPAUBoid_s00dd_be40@@@Z  00dda500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00dd0000.cpp  ?FUN_00ddc910@Swarm_s00dd_be40@@QAEXPBV?$Vector3Template@M$0A@@fpu@math@rw@@0EE@Z  00ddc910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00dd0000.cpp  ?Setup@cModelSetup@@QAEXXZ  00ddd1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

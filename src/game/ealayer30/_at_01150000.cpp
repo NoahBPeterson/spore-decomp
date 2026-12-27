@@ -66,7 +66,7 @@ struct IirSlot
 struct cLightFilter
 {
 	void F900(void* section, float v);            // 0x0114ff00
-	void FFD0(float* p, float a, float b);        // 0x0114ffd0
+	static void __stdcall FFD0(float* p, float a, float b);        // 0x0114ffd0
 	char           _pad00[0x28];
 	float          m28;
 	char           _pad2c[0x30 - 0x2c];
@@ -213,7 +213,7 @@ public:
 
 	void Fn_011501f0(float a, float b, float c, float d, float* out);
 	void Fn_01150100(float a, float b, float* out);
-	float Scale(float v)
+	float Scale(const float& v)
 	{
 		if (mLimit - 256.0f / mSampleRate > v && v > 0.0f)
 			return v * mSampleRate;
@@ -293,79 +293,69 @@ void cLightFilter::F100(float param_1, float param_2, float* param_3)
 // @ 0x011501f0
 void cLightFilter::F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5)
 {
-	float a = (360.0f - param_2) * 0.017453292f;
-	if (3.1415927f < a)
-		a = a - 6.2831855f;
-	unsigned char b1 = 3;
-	int i2 = 4;
-	unsigned int u3 = 3;
-	float ang = -2.3561945f - a;
-	do
+	param_2 = (360.0f - param_2) * 0.017453292f;
+	if (3.1415927f < param_2)
+		param_2 = param_2 - 6.2831855f;
+	unsigned char i1 = 3;
+	float ang = -2.3561945f - param_2;
+	unsigned char i2 = 4;
+	unsigned char i3 = 3;
+	if (param_2 <= -2.3561945f)
 	{
-		if (-2.3561945f < a)
-		{
-			if (a <= -0.7853982f)
-			{
-				ang = -0.7853982f - a;
-				b1 = 4;
-				i2 = 1;
-			}
-			else if (a <= 0.7853982f)
-			{
-				ang = 0.7853982f - a;
-				b1 = 1;
-				i2 = 0;
-			}
-			else if (a <= 2.3561945f)
-			{
-				ang = 2.3561945f - a;
-				b1 = 2;
-				i2 = 3;
-				u3 = 0;
-				break;
-			}
-			else
-			{
-				b1 = 3;
-				i2 = 4;
-			}
-		}
-		u3 = b1;
-	} while (0);
-	float f7;
-	float f8;
-	if (param_1 <= 1.0f)
-	{
-		f7 = (param_1 + 1.0f) * 0.5f;
-		f8 = (1.0f - param_1) * 0.5f;
+		i1 = 3;
+		ang = -2.3561945f - param_2;
+		i2 = 4;
+		i3 = 3;
 	}
-	else
+	else if (param_2 <= -0.7853982f)
 	{
-		f7 = 1.0f;
-		f8 = 0.0f;
+		i1 = 4;
+		ang = -0.7853982f - param_2;
+		i2 = 1;
+		i3 = 4;
 	}
-	float p7 = f7 * param_3;
-	float p8 = f8 * param_3;
-	float ca = cosf(ang);
-	float sa = sinf(ang);
-	param_5[i2] = ca * p7;
-	param_5[u3] = sa * p7;
-	param_5[4 - i2] = ca * p8;
-	param_5[4 - u3] = sa * p8;
-	if (param_4 <= 1e-10f || b1 != 1)
+	else if (param_2 <= 0.7853982f)
 	{
-		param_5[2] = 0.0f;
+		i1 = 1;
+		ang = 0.7853982f - param_2;
+		i2 = 0;
+		i3 = 1;
 	}
-	else
+	else if (param_2 <= 2.3561945f)
+	{
+		i1 = 2;
+		ang = 2.3561945f - param_2;
+		i2 = 3;
+		i3 = 0;
+	}
+	else if (param_2 > 2.3561945f)
+	{
+		i1 = 3;
+		ang = -2.3561945f - param_2;
+		i2 = 4;
+		i3 = 3;
+	}
+	float f7 = (param_1 > 1.0f) ? 1.0f : (param_1 + 1.0f) * 0.5f;
+	float f8 = (param_1 > 1.0f) ? 0.0f : (1.0f - param_1) * 0.5f;
+	f7 = f7 * param_3;
+	f8 = f8 * param_3;
+	param_5[i2] = cosf(ang) * f7;
+	param_5[i3] = sinf(ang) * f7;
+	param_5[4 - i2] = cosf(ang) * f8;
+	param_5[4 - i3] = sinf(ang) * f8;
+	if (param_4 > 1e-10 && i1 == 1)
 	{
 		float x = param_5[0];
 		float y = param_5[1];
-		float m = (x < y) ? x : y;
-		m = m * param_4;
-		float cc = cosf(a);
-		param_5[0] = x - m;
-		param_5[1] = y - m;
-		param_5[2] = (cc * m) * 1.414f;
+		ang = (x < y) ? x : y;
+		ang = ang * param_4;
+		param_5[0] = x - ang;
+		param_5[1] = y - ang;
+		param_5[2] = cosf(param_2) * ang * 1.414f;
+	}
+	else
+	{
+		param_5[2] = 0.0f;
 	}
 	float tmp = param_5[1];
 	param_5[1] = param_5[2];
@@ -407,9 +397,9 @@ void Smoother::Update(uint32_t reset)
 		mf5c = 1.0f;
 		mub8 = 0;
 	} else if (cur == 0.0f && p->f04 > 0.0f) {
-		float t = p->f20;
-		if (fabs(t - 1.0f) > 1e-10) {
-			sec->f68 = 1.0f - t;
+		v = p->f20;
+		if (fabs(v - 1.0f) > 1e-10) {
+			sec->f68 = 1.0f - v;
 			mf5c = 1.0f;
 			mbC6 = 1;
 		} else {
@@ -426,9 +416,9 @@ void Smoother::Update(uint32_t reset)
 		mbC6 = 0;
 	} else {
 		mbC6 = 0;
-		float t = p->f20;
-		if (fabs(t - 1.0f) > 1e-10) {
-			float x = 1.0f - t;
+		v = p->f20;
+		if (fabs(v - 1.0f) > 1e-10) {
+			float x = 1.0f - v;
 			sec->f68 = x;
 			int r = (int)fabs((mf6c - sec->f64) / x);
 			mf5c = (float)((r / 256) * 256);
@@ -454,79 +444,69 @@ void Smoother::Update(uint32_t reset)
 
 	float out[5];
 	Fn_011501f0(p->f0c, p->f08, p->f10, p->f14, out);
-	SetRamp(this, &sec->a24[0], &sec->d38[0], &sec->p4c[0], out[0]);
-	SetRamp(this, &sec->a24[1], &sec->d38[1], &sec->p4c[1], out[1]);
-	SetRamp(this, &sec->a24[2], &sec->d38[2], &sec->p4c[2], out[2]);
-	SetRamp(this, &sec->a24[3], &sec->d38[3], &sec->p4c[3], out[3]);
-	SetRamp(this, &sec->a24[4], &sec->d38[4], &sec->p4c[4], out[4]);
+	for (int j = 0; j < 5; j++)
+		SetRamp(this, &sec->a24[j], &sec->d38[j], &sec->p4c[j], out[j]);
 
 	uint32_t n = p->mCount;
-	if (n >= mCapacity)
-		n = mCapacity;
-	mCount = n;
+	mCount = (n >= mCapacity) ? mCapacity : n;
 	float sign = 1.0f;
-	const float* e = (const float*)((char*)p + 0x2c);
-	float* q = (float*)((char*)bands + 0x18);
-	for (uint32_t i = 0; i < mCount; i++, e += 4, q += 20) {
-		float fc = e[3] / mSampleRate;
+	for (uint32_t i = 0; i < mCount; i++) {
+		float fc = p->mElems[i].f3 / mSampleRate;
 		if (fc < 0.001f) {
-			q[0] = 0.0f;
-			q[1] = 0.0f;
-			q[2] = 0.0f;
-			q[-2] = 0.0f;
-			q[-1] = 0.0f;
+			bands[i].c18 = 0.0f;
+			bands[i].c1c = 0.0f;
+			bands[i].c20 = 0.0f;
+			bands[i].c10 = 0.0f;
+			bands[i].c14 = 0.0f;
 		} else {
-			float k = (float)tan(fc * 3.1415927f);
+			float k = tanf(fc * 3.1415927f);
 			float k2 = k * k;
 			float k14 = k * 1.414f;
-			float norm = 1.0f / ((k14 + k2) + 1.0f);
+			float norm = 1.0f / (k14 + k2 + 1.0f);
 			float a0 = norm * k2;
-			q[0] = a0;
-			q[2] = a0;
-			q[1] = a0 * 2.0f;
-			q[-2] = ((k2 - 1.0f) * norm) * 2.0f;
-			q[-1] = ((1.0f - k14) + k2) * norm;
+			bands[i].c1c = a0 * 2.0f;
+			bands[i].c18 = a0;
+			bands[i].c20 = a0;
+			bands[i].c10 = (k2 - 1.0f) * norm * 2.0f;
+			bands[i].c14 = (1.0f - k14 + k2) * norm;
 		}
-		Fn_01150100(e[1], e[2], out);
-		float time = Scale(e[0]);
-		int ia = (int)out[0];
-		float fa = (out[0] - (float)(uint16_t)ia) * sign;
-		sign = sign * -1.0f;
-		*(int16_t*)(q + 9) = (int16_t)ia;
-		q[3] = fa;
-		int ib = (int)out[1];
-		float fb = (out[1] - (float)(uint16_t)ib) * sign;
-		q[10] = time;
-		*(int16_t*)((char*)q + 0x26) = (int16_t)ib;
-		q[4] = fb;
+		Fn_01150100(p->mElems[i].f1, p->mElems[i].f2, out);
+		v = Scale(p->mElems[i].f0);
+		float fa = out[0];
+		float fb = out[1];
+		int ia = (int)fa;
+		int ib = (int)fb;
+		bands[i].s3c = (int16_t)ia;
+		bands[i].c40 = v;
+		bands[i].s3e = (int16_t)ib;
+		bands[i].c24 = (fa - (float)(uint16_t)ia) * sign;
+		sign *= -1.0f;
+		bands[i].c28 = (fb - (float)(uint16_t)ib) * sign;
 		if ((uint8_t)reset) {
-			q[7] = q[3];
-			q[12] = 0.0f;
-			q[11] = time;
-			q[5] = 0.0f;
-			q[8] = fb;
-			q[6] = 0.0f;
+			bands[i].c34 = bands[i].c24;
+			bands[i].c48 = 0.0f;
+			bands[i].c44 = bands[i].c40;
+			bands[i].c2c = 0.0f;
+			bands[i].c38 = bands[i].c28;
+			bands[i].c30 = 0.0f;
 		} else {
-			if (sec->f60 < time) {
-				float d = mf5c;
-				if (d < 256.0f)
-					d = 2048.0f;
-				float r = (time - q[11]) / d;
-				q[13] = d;
-				q[12] = r;
-				if (0.0f > r)
-					q[12] = 0.0f;
+			if (sec->f60 >= bands[i].c40) {
+				bands[i].c24 = 0.0f;
+				bands[i].c28 = 0.0f;
+				bands[i].c48 = 0.0f;
 			} else {
-				q[3] = 0.0f;
-				q[4] = 0.0f;
-				q[12] = 0.0f;
+				float d = (mf5c >= 256.0f) ? mf5c : 2048.0f;
+				bands[i].c4c = d;
+				bands[i].c48 = (bands[i].c40 - bands[i].c44) / d;
+				if (0.0f > bands[i].c48)
+					bands[i].c48 = 0.0f;
 			}
-			q[5] = (q[3] - q[7]) * 0.00390625f;
-			q[6] = (q[4] - q[8]) * 0.00390625f;
-			float w = q[12];
+			bands[i].c2c = (bands[i].c24 - bands[i].c34) * 0.00390625f;
+			bands[i].c30 = (bands[i].c28 - bands[i].c38) * 0.00390625f;
+			float w = bands[i].c48;
 			if (w < 2.0f && !(w > -2.0f))
 				w = -2.0f;
-			q[12] = w;
+			bands[i].c48 = w;
 		}
 	}
 	mf88 = p->f24;
@@ -656,51 +636,54 @@ void Smoother::UpdateArcs()
 #pragma intrinsic(fabs)
 void Smoother::BlendIk(int index)
 {
+	float w4 = 0.0f;
 	Arc4* arc = &mArcs[index];
-	float ax = arc->x;
-	float ay = arc->y;
 
-	float d0x = mf13c - ax, d0y = mf140 - ay;
-	float d1x = mf14c - ax, d1y = mf150 - ay;
-	float d2x = mf154 - ax, d2y = mf158 - ay;
-	float d3x = mf15c - ax, d3y = mf160 - ay;
+	float dx = mf13c - arc->x;
+	float dy = mf140 - arc->y;
+	float w0 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf14c - arc->x;
+	dy = mf150 - arc->y;
+	float w1 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf154 - arc->x;
+	dy = mf158 - arc->y;
+	float w2 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
+	dx = mf15c - arc->x;
+	dy = mf160 - arc->y;
+	float w3 = 1.0f - sqrtf(dx * dx + dy * dy) * 0.5f;
 
-	float w0 = 1.0f - (float)(sqrt((double)d0x * (double)d0x + (double)d0y * (double)d0y) * 0.5);
-	float w1 = 1.0f - (float)(sqrt((double)d1x * (double)d1x + (double)d1y * (double)d1y) * 0.5);
-	float w2 = 1.0f - (float)(sqrt((double)d2x * (double)d2x + (double)d2y * (double)d2y) * 0.5);
-	float w3 = 1.0f - (float)(sqrt((double)d3x * (double)d3x + (double)d3y * (double)d3y) * 0.5);
-
-	float u = (ax + 1.0f) * 0.5f;
-	if (fabs((double)u) < (double)0.0005f)
+	float u = (arc->x + 1.0f) * 0.5f;
+	if (fabs(u) < 0.0005f)
 		u = 0.0f;
 	float v = 1.0f - u;
-	if (fabs((double)v) < (double)0.0005f)
+	if (fabs(v) < 0.0005f)
 		v = 0.0f;
 
-	float t;
-	float local4 = 0.0f;
 	if (mmodeD0 == 5) {
-		float d4x = mf144 - ax, d4y = mf148 - ay;
-		local4 = (1.0f - (float)(sqrt((double)d4y * (double)d4y + (double)d4x * (double)d4x) * 0.5)) * sub.mf48;
-		t = (float)sqrt((double)u / ((double)local4 * (double)local4 +
-		                             ((double)w0 * (double)w0 + (double)w1 * (double)w1)));
-		local4 = t * local4;
+		dx = mf144 - arc->x;
+		dy = mf148 - arc->y;
+		w4 = (1.0f - sqrtf(dx * dx + dy * dy) * 0.5f) * sub.mf48;
+		float t = sqrtf(u / (w0 * w0 + w1 * w1 + w4 * w4));
+		w0 *= t;
+		w1 *= t;
+		w4 *= t;
 	} else {
-		t = (float)sqrt((double)u / ((double)w0 * (double)w0 + (double)w1 * (double)w1));
+		float t = sqrtf(u / (w0 * w0 + w1 * w1));
+		w0 *= t;
+		w1 *= t;
 	}
-	float s = (float)sqrt((double)v / ((double)w2 * (double)w2 + (double)w3 * (double)w3));
-	float rr = (float)sqrt(1.0 - (double)arc->len2 * (double)arc->len2);
+	float s = sqrtf(v / (w2 * w2 + w3 * w3));
+	w2 *= s;
+	w3 *= s;
+	float r = sqrtf(1.0f - arc->len2 * arc->len2);
 
-	IkRow* row = &mIk[index];
-	row->mW0 = (float)((double)rr * ((double)t * (double)w0));
-	row->mMid = (float)((double)rr * (double)local4);
-	row->mW1 = (float)((double)rr * ((double)t * (double)w1));
-	row->mW2 = (float)(((double)w2 * (double)s) * (double)rr);
-	row->mW3 = (float)(((double)s * (double)w3) * (double)rr);
+	mIk[index].mW0 = w0 * r;
+	mIk[index].mW1 = w1 * r;
+	mIk[index].mMid = w4 * r;
+	mIk[index].mW2 = w2 * r;
+	mIk[index].mW3 = w3 * r;
 }
 #pragma function(fabs)
-
-#pragma function(sin, cos, sqrt)
 
 // ---------------------------------------------------------------------------
 // ribbon emitter (0x011511f0 .. 0x01151e10)
@@ -800,62 +783,49 @@ public:
 // @ 0x011511f0
 void cRibbonEmitter::AddSegmentOffset(int nIndex)
 {
-	float fBase = mField7c;
-	float fTab  = mAngleTable[nIndex].w;
-	float fDiv  = mAngleTable[nIndex].z;
-
-	float  fScaled = (fTab + fBase) * 0.15915494f;
-	double dFloor  = floor(fScaled);
-	double dAng    = (fScaled - dFloor) * 6.2831855f - fBase;
-	float  fAng    = (float)dAng;
-	float  fSin    = (float)sin(dAng);
-	float  fCos    = (float)cos(dAng);
-
-	if (fAng < fBase) {
-		float a = mField90 * fCos + mField8c * fSin;
-		float b = mField98 * fCos + mField94 * fSin;
-		float c = 0.0f;
+	cAngleRow* arc = &mAngleTable[nIndex];
+	float base = mField7c;
+	float ang = (arc->w + base) * 0.15915494f;
+	ang = (ang - floorf(ang)) * 6.2831855f - base;
+	float s = sinf(ang);
+	float c = cosf(ang);
+	float k;
+	if (ang < base) {
+		float a = mField90 * c + mField8c * s;
+		float b = mField98 * c + mField94 * s;
+		float d = 0.0f;
 		if (mCount0 == 5) {
-			c = (a < b) ? a : b;
-			c = mField48 * c;
-			a = a - c;
-			b = b - c;
-			c = mField88 * c;
+			float m = ((a < b) ? a : b) * mField48;
+			a -= m;
+			b -= m;
+			d = m * mField88;
 		}
-		float* pfA = (float*)this + (nIndex * 5 + 0x37);
-		float  sc  = fDiv / sqrt(a * a + (b * b + c * c));
-		*pfA = sc * a + *pfA;
-		char* p = (char*)this + nIndex * 0x14;
-		*(float*)(p + 0xd4) = b * sc + *(float*)(p + 0xd4);
-		*(float*)(p + 0xd8) = sc * c + *(float*)(p + 0xd8);
-		return;
+		k = arc->z / sqrtf(a * a + b * b + d * d);
+		mWeights[nIndex][2] += a * k;
+		mWeights[nIndex][0] += b * k;
+		mWeights[nIndex][1] += d * k;
+	} else if (ang < mField80) {
+		float a = mFieldc0 * c + mFieldbc * s;
+		float b = mFieldc8 * c + mFieldc4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][0] += a * k;
+		mWeights[nIndex][3] += b * k;
+	} else if (ang < 6.2831855f - mField80) {
+		float a = mFieldb0 * c + mFieldac * s;
+		float b = mFieldb8 * c + mFieldb4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][3] += a * k;
+		mWeights[nIndex][4] += b * k;
+	} else {
+		float a = mFielda0 * c + mField9c * s;
+		float b = mFielda8 * c + mFielda4 * s;
+		k = arc->z / sqrtf(a * a + b * b);
+		mWeights[nIndex][4] += a * k;
+		mWeights[nIndex][2] += b * k;
 	}
-	if (mField80 <= fAng) {
-		if (6.2831855f - mField80 <= fAng) {
-			float a = mFielda0 * fCos + mField9c * fSin;
-			float b = mFielda8 * fCos + mFielda4 * fSin;
-			float* pfA = (float*)((char*)this + 0xe4 + nIndex * 0x14);
-			float  sc  = fDiv / sqrt(a * a + b * b);
-			*pfA = a * sc + *pfA;
-			pfA = (float*)this + (nIndex * 5 + 0x37);
-			*pfA = b * sc + *pfA;
-			return;
-		}
-		float a = mFieldb0 * fCos + mFieldac * fSin;
-		float b = mFieldb8 * fCos + mFieldb4 * fSin;
-		char* p  = (char*)this + nIndex * 0x14;
-		float sc = fDiv / sqrt(a * a + b * b);
-		*(float*)(p + 0xe0) = a * sc + *(float*)(p + 0xe0);
-		*(float*)(p + 0xe4) = b * sc + *(float*)(p + 0xe4);
-		return;
-	}
-	float a = mFieldc0 * fCos + mFieldbc * fSin;
-	float b = mFieldc8 * fCos + mFieldc4 * fSin;
-	char* p  = (char*)this + nIndex * 0x14;
-	float sc = fDiv / sqrt(a * a + b * b);
-	*(float*)(p + 0xd4) = a * sc + *(float*)(p + 0xd4);
-	*(float*)(p + 0xe0) = b * sc + *(float*)(p + 0xe0);
 }
+
+#pragma function(sin, cos, sqrt)
 
 // @ 0x01151570
 void cRibbonEmitter::BuildSegments()
@@ -4199,79 +4169,56 @@ void DelayBuffer_0113cbf0::FUN_0115d610(int param_2, int param_3, int param_4)
     }
 }
 
+static inline int CopyWrapped(DelayBuffer_0113cbf0* self, void* channel, float* dst, int offset, int n)
+{
+	if (n == 0)
+		return 0;
+	if (n >= offset)
+		n = offset;
+	const rw::audio::core::ChannelPointers* ptrs = (const rw::audio::core::ChannelPointers*)channel;
+	float* src = (float*)self->WrapCursor(ptrs, offset);
+	int avail = *(float**)((char*)channel + 4) - src;
+	int first = (n < avail) ? n : avail;
+	memcpy(dst, src, first * 4);
+	memcpy(dst + first, *(void**)channel, (n - first) * 4);
+	return n;
+}
+
 // @ 0x0115d730
 void* DelayBuffer_0113cbf0::FUN_0115d730(void* param_2, int* param_3, unsigned param_4)
 {
-    int* local_c = param_3 + 2;
-    *local_c = 0;
-    if (param_4 == 2) {
-        if (*param_3 < param_3[4]) {
-            *local_c = 1;
-            param_3[6] = 0;
-        } else {
-            *local_c = 0;
-            param_3[6] = 1;
-        }
-    }
-    unsigned limit = ((unsigned)param_3[*local_c * 4] + 0x1fU) & ~0x1fU;
-    void* dst = *(void**)((int)this + 8);
-    if ((int)param_4 <= 0) {
-        return dst;
-    }
-    unsigned count = param_4;
-    do {
-        int i = *local_c;
-        const unsigned base = (unsigned)param_3[i * 4];
-        unsigned start = (param_3[i * 4] + 0x1f) & ~0x1fU;
-        unsigned extra = start - base;
-        unsigned end = (param_3[i * 4 + 1] + 0x1f + extra) & ~0x1fU;
-        unsigned gap = start - end;
-        if ((int)limit < (int)start) {
-            param_3[i * 4 + 3] = (int)((int)dst + (int)(extra - start + limit) * 4);
-            int n = (int)(limit - (start - end));
-            unsigned fit = 0;
-            if (n < 0) {
-                n = 0;
-            }
-            if (n != 0) {
-                fit = (unsigned)n;
-                if ((int)fit >= (int)limit) {
-                    fit = limit;
-                }
-                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)limit);
-                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                int first = (int)fit;
-                if ((int)fit >= avail) {
-                    first = avail;
-                }
-                memcpy(dst, src, (unsigned)first * 4);
-                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)((int)fit - first) * 4);
-            }
-            dst = (void*)((int)dst + fit * 4);
-            limit = limit + fit;
-        } else {
-            param_3[i * 4 + 3] = (int)((int)dst + (int)extra * 4);
-            if (end != 0) {
-                int tail = (int)end;
-                if ((int)end >= (int)start) {
-                    tail = (int)start;
-                }
-                void* src = WrapCursor((const rw::audio::core::ChannelPointers *)param_2, (int)start);
-                int avail = (*(int*)((int)param_2 + 4) - (int)src) >> 2;
-                int first = tail;
-                if (tail >= avail) {
-                    first = avail;
-                }
-                memcpy(dst, src, (unsigned)first * 4);
-                memcpy((void*)((int)dst + first * 4), *(void**)param_2, (unsigned)(tail - first) * 4);
-                start = start - tail;
-                dst = (void*)((int)dst + tail * 4);
-            }
-            limit = start;
-        }
-        local_c = local_c + 4;
-    } while (--count != 0);
-    return dst;
+	param_3[2] = 0;
+	if (param_4 == 2) {
+		if (param_3[0] < param_3[4]) {
+			param_3[2] = 1;
+			param_3[6] = 0;
+		} else {
+			param_3[2] = 0;
+			param_3[6] = 1;
+		}
+	}
+	int limit = (param_3[param_3[2] * 4] + 0x1f) & ~0x1f;
+	float* dst = *(float**)((char*)this + 8);
+	for (int j = 0; j < (int)param_4; j++) {
+		int* block = &param_3[param_3[j * 4 + 2] * 4];
+		int start = (block[0] + 0x1f) & ~0x1f;
+		int extra = start - block[0];
+		int end = (block[1] + extra + 0x1f) & ~0x1f;
+		int stop = start - end;
+		if (start <= limit) {
+			block[3] = (int)(dst + extra);
+			int n = CopyWrapped(this, param_2, dst, start, end);
+			dst += n;
+			limit = start - n;
+		} else {
+			block[3] = (int)(dst + (extra - start + limit));
+			int left = limit - stop;
+			int n = CopyWrapped(this, param_2, dst, limit, (left < 0) ? 0 : left);
+			dst += n;
+			limit += n;
+		}
+	}
+	return dst;
 }
 
 // @ 0x0115d8e0
@@ -4813,38 +4760,35 @@ void ComplexFFTForward(FftTable_s0115f190* table, float* data);  // 0x0115e4c0
 // @ 0x0115f190
 __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 {
-    int log2n = table->log2n;
-    const float* cosT = (const float*)((char*)table + table->cosOffset);
-    const float* sinT = (const float*)((char*)table + table->sinOffset);
+    FftView_s0115_e3f0 t;
+    OpenTable_s0115_e3f0((FftTable*)table, &t);
 
     ComplexFFTForward(table, data);
 
-    int n = 1 << (log2n + 1);
+    int n = 1 << (t.log2n + 1);
     data[n] = data[0];
     data[n + 1] = data[1];
-    float* q = data + n;
-    int half = n >> 1;
+
+    int k = 0;
     int i = 0;
-    if (half >= 0) {
+    if (i <= n >> 1) {
         do {
-            float v12 = *cosT;
-            float f10 = *q + data[i];
-            float f7 = data[i] - *q;
-            float f9 = data[i + 1] - q[1];
-            float f11 = data[i + 1] + q[1];
-            float f8 = *sinT * f7;
-            f7 = v12 * f7;
-            float f13 = *sinT * f11;
-            v12 = v12 * f11;
-            data[i] = ((f10 - f8) + v12) * 0.5f;
-            data[i + 1] = ((f9 - f7) - f13) * 0.5f;
-            *q = ((f8 + f10) - v12) * 0.5f;
-            q[1] = ((-f9 - f7) - f13) * 0.5f;
+            float s0 = data[i] + data[n - i];
+            float d0 = data[i] - data[n - i];
+            float s1 = data[i + 1] + data[n - i + 1];
+            float d1 = data[i + 1] - data[n - i + 1];
+            float a = t.cosTable[k];
+            float b = t.sinTable[k];
+            float r2 = b * d0;
+            float r0 = a * d0;
+            float r3 = b * s1;
+            data[i] = (s0 - r2 + a * s1) * 0.5f;
+            data[i + 1] = (d1 - r0 - r3) * 0.5f;
+            data[n - i] = (r2 + s0 - a * s1) * 0.5f;
+            data[n - i + 1] = (-d1 - r0 - r3) * 0.5f;
             i += 2;
-            q -= 2;
-            cosT++;
-            sinT++;
-        } while (i <= half);
+            ++k;
+        } while (i <= n >> 1);
     }
 }
 
