@@ -34,3 +34,4 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateCommRelPanel@cSPUIGlobalUICiv_s00e0_43c0@@QAEXHH@Z  00e04d10  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?DoMessage@cSPUIGlobalUICiv@@UAE_NPAXPAVcMessage@@@Z  00e05bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AssignFreeCommRelPanel@cSPUIGlobalUICiv_s00e0_6220@@QAEXPAVcCivilization_s00e0_6220@@@Z  00e06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateItem@cStarManager@@QAEXPAX0@Z  00badd10  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

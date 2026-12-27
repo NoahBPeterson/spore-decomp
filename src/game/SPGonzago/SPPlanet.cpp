@@ -12187,32 +12187,37 @@ struct WKey;
 // ---- items of slice s00c73cb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 __forceinline void* eastl_lower_bound_00ba2e50(void* b, void* e, void* k, unsigned char c) { return eastl_lower_bound(b, e, k, c); }
 
-void* FUN_00b21340(void* mgr, void* f1, void* f2, void* f3, void* f4, void* id);
-
-struct ArtifactResObj { void* GetKey(int mode); };
+struct ArtifactResObj : NewOwner::Slots<38> {
+    virtual Key12* GetKey();
+};
+struct ArtifactNoun : NewOwner::OwnedNoun {
+    char mPad04[0x34 - 4];
+    ArtifactResObj mResource;
+};
 
 // @ 0x00c74280
 void PlanetCls::FUN_00c74280()
 {
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[2];
+    void* context = mPData->GetCommContext();
+    PlanetCls* planet = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+    ScanNode* node = (ScanNode*)planet->mScanned.find(&context);
+    EaMap& scanned = node->mMaps[2];
 
-    void* vec = FUN_00b21340(SP::NounManager(), (void*)0x00cd7d10, (void*)0x00d3d420,
-                             (void*)0x00ae72d0, (void*)0x00b1e500, (void*)0x018c6de8);
-    int n = (*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) / 4;
-    for (int i = 0; i < n; ++i) {
-        unsigned char* d = (unsigned char*)(*(int*)((char*)vec + 4) + i * 4);
-        ArtifactResObj* obj = (ArtifactResObj*)(d + 0x34);
-        void* key = obj->GetKey(0);
-        void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
-        if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
-            r = m->end;
-        if (r == m->end)
-            ((Notifier*)FUN_00b3d4f0(FUN_00ba57f0(obj->GetKey(2), 2)))->Notify();
-        *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)(obj->GetKey(0))) = 1;
+    const NewOwner::OwnedNouns& artifacts = NewOwner::GetNouns(&FUN_00ae72d0, 0x18c6de8);
+    const int count = artifacts.size();
+    for (int i = 0; i < count; ++i) {
+        Key12* key = static_cast<ArtifactNoun*>(artifacts.mpBegin[i])->mResource.GetKey();
+        context = mPData->GetCommContext();
+        PlanetCls* sphere = (PlanetCls*)((NounMgr*)SP::NounManager())->GetCurrentTerrainSphere();
+        ScanNode* scan = (ScanNode*)sphere->mScanned.find(&context);
+        EaMap& map = scan->mMaps[2];
+        void* end = map.end;
+        ScanEntry* entry = FindScanEntry(map, *key);
+        if (entry == end || !entry->mbScanned) {
+            ((Notifier*)FUN_00b3d4f0(ba5650::FUN_00ba57f0((int*)static_cast<ArtifactNoun*>(artifacts.mpBegin[i])->mResource.GetKey(), 2)))->Notify();
+        }
+        Key12* found = static_cast<ArtifactNoun*>(artifacts.mpBegin[i])->mResource.GetKey();
+        *static_cast<char*>(scanned.insert(found)) = 1;
     }
 }
 

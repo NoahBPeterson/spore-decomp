@@ -1,3 +1,5 @@
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // src/game/SPGonzago/SPUIGlobalUICiv.cpp -- migrated from slice(s) s00e06220, s00e052d0, s00e043c0, s00e033d0, s00bad7a0, s00bac830, s00baa930, s00ba9810 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPUIGlobalUICiv.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -10,6 +12,7 @@
 #include "SP/cGameTimeManager.h"
 #include "SP/cGonzagoSubsystem.h"
 #include "SP/cStarManager.h"
+#include "SPStarRecordAccess.h"
 #include <string.h>
 #include "SP/cCivilization.h"
 #include "EA/UTFWin/RenderContext.h"
@@ -231,7 +234,7 @@ struct KeyVec_s00ba_c830 {                                         // eastl::vec
     ~KeyVec_s00ba_c830() { if (mBegin && ((int*)mBegin)[-1] != 0) operator delete[](mBegin); }
 };
 struct Species { };            // 0xb8f860 (this = species)
-struct SpeciesManager { };       // 0xb90410
+struct SpeciesManager { UnsignedVoidMap* FUN_006b42e0(); };       // 0xb90410
 struct Random { }; // 0xa68fb0
 extern Random g_mathRandom;                             // 0x1601760
 static inline uint32_t Rnd(uint32_t max) { return ((EA::Random::RandomLinearCongruential&)g_mathRandom).RandomUint32Uniform(max); }
@@ -286,7 +289,8 @@ extern "C" int __cdecl FUN_00ba6ab0(int p);             // 0xba6ab0
 struct Obj440 {
     char pad0[0x28];
     int  m28;                                           // +0x28 (3/4/5)
-    char pad2c[0xbc - 0x2c];
+    uint32_t mFlags;
+    char pad30[0xbc - 0x30];
     KeyVec_s00ba_c830 mBc;                                         // +0xbc
     char padC8[0xd0 - 0xc8];
     KeyVec_s00ba_c830 mD0;                                         // +0xd0
@@ -428,13 +432,9 @@ float __cdecl cPlanet_GetOrbitRadius(void* pPlanet, int32_t nIndex,
                                      int32_t nOne);                     // 0x00c84c60
 void __cdecl SetVisible(void* pObject, int32_t nOne);                   // 0x00c70f90
 void* __cdecl AddRefObject(void* pObject);                              // 0x00801920
-void* __cdecl FUN_006b42e0(void* pObject);                              // 0x006b42e0
-uint32_t __cdecl FUN_00b8d8f0(void);                                    // 0x00b8d8f0
-void* __cdecl FUN_00ba6d80(uint32_t nA);                                // 0x00ba6d80
-uint32_t __cdecl GetItemInstanceID(void* pItem);                        // 0x00c87040
-int32_t __cdecl FUN_00b8dab0(void);                                     // 0x00b8dab0
+extern "C" int __fastcall FUN_00ba6d80(char*, int, int);
+struct Noun_s00c8_7040 { int GetItemInstanceID(); };
 struct HashTableCtl { HashTableCtl* Reset(); };                         // 0x00ba7bd0
-bool __cdecl FUN_00bb9af0(void* pItem, int32_t nFlags);                 // 0x00bb9af0
 struct TwoArrayOwner { void Free(); };                                  // 0x00ba8220
 void __cdecl FUN_00bb9b90(void* pA);                                    // 0x00bb9b90
 void __cdecl FUN_00bb9ad0(int32_t nA);                                  // 0x00bb9ad0
@@ -2756,71 +2756,77 @@ void cStarManager::UpdateVisibility(void* pStar, void* pPlanet, float fNear, flo
     }
 }
 
+static __forceinline void SetItemOptions(Obj440* item, cClassInfo& config)
+{
+    unsigned mask;
+    switch (item->m28) {
+    case 3:
+        mask = 1;
+        config.mField14 = 4;
+        config.mField18 = 1;
+        break;
+    case 4:
+        mask = 2;
+        config.mField14 = 8;
+        config.mField18 = 4;
+        break;
+    case 5:
+        config.mField0C = 1;
+        config.mField10 = 8;
+        config.mField14 = 8;
+        config.mField18 = 4;
+        config.mField1C = 2;
+        return;
+    default:
+        return;
+    }
+    _ReadWriteBarrier();
+    config.mField1C = mask;
+    config.mField10 = mask;
+    config.mField0C = 0;
+}
+
 // @ 0x00badd10
 void cStarManager::UpdateItem(void* pItem, void* pConfig)
 {
-    SP::PlantSpeciesManager();
-    if ((SpeciesManager*)SP::PlantSpeciesManager(), *(int32_t*)((uint8_t*)FUN_006b42e0(nullptr) + 0x14) == 0)
+    if (!SP::PlantSpeciesManager() || !((SpeciesManager*)SP::PlantSpeciesManager())->FUN_006b42e0()->mnSize)
         return;
-
-    uint32_t nFlags = mnFlags;
-    if ((nFlags & 8) != 0)
+    Obj440* item = (Obj440*)pItem;
+    if (item->mFlags & 8)
         return;
-    mnFlags = nFlags | 8;
+    item->mFlags |= 8;
 
-    uint8_t* pObject = (uint8_t*)pItem;
-    void* pSlot = FUN_00ba6d80(FUN_00b8d8f0());
-    uint32_t nId = GetItemInstanceID(pSlot);
-
-    cClassInfo& info = *(cClassInfo*)pObject;
-    HashTableCtl& table = *(HashTableCtl*)pObject;
-    if ((nId & 1) != 0) {
-        table.Reset();
-        if (pConfig != nullptr)
-            info = *(cClassInfo*)pConfig;
-        switch (mnState) {
-        case 3:
-            pObject[0x0c] = 0;
-            pObject[0x10] = 1;
-            pObject[0x14] = 4;
-            pObject[0x18] = 1;
-            break;
-        case 4:
-            pObject[0x0c] = 0;
-            pObject[0x10] = 2;
-            pObject[0x14] = 8;
-            pObject[0x18] = 4;
-            break;
-        case 5:
-            pObject[0x0c] = 1;
-            pObject[0x10] = 8;
-            pObject[0x14] = 8;
-            pObject[0x18] = 4;
-            pObject[0x1c] = 2;
-            break;
-        }
-    } else {
-        if (FUN_00b8dab0() < 2) {
-            ((Self440*)this)->FUN_00bad440((Obj440*)pItem, (Cfg440*)pConfig);
-            return;
-        }
-        table.Reset();
-        if (pConfig != nullptr)
-            info = *(cClassInfo*)pConfig;
-        if (FUN_00b8dab0() < 5) {
-            pObject[0x0c] = 1;
+    typedef void* (__thiscall* FindStar)(cStarManager*, uint32_t);
+    void* star = ((FindStar)FUN_00ba6d80)(this, ((cPlanetModel_s00b8_d190*)item)->FUN_00b8d8f0());
+    if (((Noun_s00c8_7040*)star)->GetItemInstanceID() & 1) {
+        cClassInfo config;
+        ((HashTableCtl*)&config)->Reset();
+        if (pConfig)
+            config = *(cClassInfo*)pConfig;
+        SetItemOptions(item, config);
+        ((Self440*)this)->FUN_00bad440(item, (Cfg440*)&config);
+        ((TwoArrayOwner*)&config)->Free();
+    } else if (((SimCivObject_c7_s00b8_dab0*)item)->GetRecordType() >= 2) {
+        cClassInfo config;
+        ((HashTableCtl*)&config)->Reset();
+        if (pConfig)
+            config = *(cClassInfo*)pConfig;
+        if (((SimCivObject_c7_s00b8_dab0*)item)->GetRecordType() < 5) {
+            config.mField0C = 1;
         } else {
-            uint32_t nValue = *(uint32_t*)(pObject + 0x10) & 0xfffffffe;
-            if (nValue == 0)
-                nValue |= 2;
-            *(uint32_t*)(pObject + 0x10) = nValue;
-            if (!FUN_00bb9af0(pSlot, 0x100))
-                pObject[0x0c] = 1;
+            config.mField10 &= ~1u;
+            if (!config.mField10) {
+                _ReadWriteBarrier();
+                config.mField10 |= 2;
+            }
+            if (!((cStarRecord_s00bb_9af0*)star)->TestFlag(0x100))
+                config.mField0C = 1;
         }
+        ((Self440*)this)->FUN_00bad440(item, (Cfg440*)&config);
+        ((TwoArrayOwner*)&config)->Free();
+    } else {
+        ((Self440*)this)->FUN_00bad440(item, (Cfg440*)pConfig);
     }
-
-    ((Self440*)this)->FUN_00bad440((Obj440*)pItem, (Cfg440*)pObject);
-    ((TwoArrayOwner*)pObject)->Free();
 }
 
 // @ 0x00badea0
