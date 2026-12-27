@@ -1665,7 +1665,73 @@ struct cSPTransformOps_s00aa83b0 {
     __forceinline void Assign(const void* src)                         // 0x00537dc0
     { reinterpret_cast<cSPTransform&>(*this) = *static_cast<const cSPTransform*>(src); }
 };
+struct PathVec3_s00aa83b0 {
+    float x, y, z;
+    PathVec3_s00aa83b0() {}
+    PathVec3_s00aa83b0(float a, float b, float c) : x(a), y(b), z(c) {}
+    PathVec3_s00aa83b0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const { return sqrtf(x * x + y * y + z * z); }
+    __forceinline float Normalize()
+    {
+        const float length = Length();
+        if (length > 0.0f) {
+            const float inverse = 1.0f / length;
+            *this *= inverse;
+        }
+        return length;
+    }
+};
+__forceinline PathVec3_s00aa83b0 operator*(const PathVec3_s00aa83b0& v, float s) { return PathVec3_s00aa83b0(v.x * s, v.y * s, v.z * s); }
+__forceinline PathVec3_s00aa83b0 operator-(const PathVec3_s00aa83b0& a, const PathVec3_s00aa83b0& b)
+{
+    return PathVec3_s00aa83b0(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+static __forceinline float Dot(const PathVec3_s00aa83b0& a, const PathVec3_s00aa83b0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct PathMatrix_s00aa83b0 { float m[9]; };
+static __forceinline const PathVec3_s00aa83b0& Row(const PathMatrix_s00aa83b0& r, int i) { return *(const PathVec3_s00aa83b0*)&r.m[i * 3]; }
+static __forceinline PathVec3_s00aa83b0 Rotate(const PathMatrix_s00aa83b0& r, const PathVec3_s00aa83b0& v)
+{
+    return PathVec3_s00aa83b0(Dot(v, Row(r, 0)), Dot(v, Row(r, 1)), Dot(v, Row(r, 2)));
+}
+struct PathTransform_s00aa83b0 {
+    uint16_t mFlags;                    // +0x00
+    uint16_t mModificationCount;        // +0x02
+    PathVec3_s00aa83b0 mTranslation;    // +0x04
+    float mScale;                       // +0x10
+    PathMatrix_s00aa83b0 mRotation;     // +0x14
+    __forceinline void InverseTransformPoint(PathVec3_s00aa83b0* point) const
+    {
+        PathVec3_s00aa83b0& v = *point;
+        v.x -= mTranslation.x;
+        v.y -= mTranslation.y;
+        v.z -= mTranslation.z;
+        if (mScale != 1.0f) {
+            const float inverse = 1.0f / mScale;
+            v *= inverse;
+        }
+        if (mFlags & 2)
+            v = Rotate(mRotation, v);
+    }
+    __forceinline void ToLocal(PathVec3_s00aa83b0* point) const { InverseTransformPoint(point); }
+};
+struct PathDescription_s00aa83b0 {
+    char  mPad00[0x10];
+    float mLife[2];                     // +0x10
+    char  mPad18[0x44 - 0x18];
+    float mSpeed[2];                    // +0x44
+};
 struct SwarmPath_s00aa83b0 {
+    char mPad000[0x24];
+    PathDescription_s00aa83b0* mDescription;    // +0x024
+    char mPad028[0x64 - 0x28];
+    PathVec3_s00aa83b0 mAcceleration;           // +0x064
+    char mPad070[0xc8 - 0x70];
+    PathTransform_s00aa83b0 mSourceTransform;   // +0x0c8
+    PathTransform_s00aa83b0 mWorldTransform;    // +0x100
+    char mPad138[0x160 - 0x138];
+    float m_160;                                // +0x160
+    __forceinline void WorldToSwarm(PathVec3_s00aa83b0* point) const { mWorldTransform.ToLocal(point); }
+    __forceinline void WorldToPath(PathVec3_s00aa83b0* point) const { WorldToSwarm(point); }
     void FUN_00aa89d0(float* param_2);                                 // 0x00aa89d0
 };
 struct BallisticParticle_s00aa83b0 {
@@ -2059,60 +2125,22 @@ char SwarmEmitter_s00aa83b0::FUN_00aa88c0(void* p, void* arg)
 // @ 0x00aa89d0
 void SwarmPath_s00aa83b0::FUN_00aa89d0(float* param_2)
 {
-    char* c = (char*)this;
-    float fVar7 = param_2[0] - *(float*)(c + 0x104);
-    float fVar6 = param_2[1] - *(float*)(c + 0x108);
-    float fVar5 = param_2[2] - *(float*)(c + 0x10c);
-    cSPVector3 v;
-    uint32_t local_24[9];
-    if (*(float*)(c + 0x110) != 1.0f) {
-        float fVar4 = 1.0f / *(float*)(c + 0x110);
-        fVar7 = fVar4 * fVar7;
-        fVar6 = fVar6 * fVar4;
-        fVar5 = fVar5 * fVar4;
-    }
-    float fVar4 = fVar6;
-    float fVar3 = fVar7;
-    if ((*(uint8_t*)(c + 0x100) & 2) != 0) {
-        fVar3 = (*(float*)(c + 0x11c) * fVar5 + *(float*)(c + 0x118) * fVar6) + *(float*)(c + 0x114) * fVar7;
-        fVar4 = (*(float*)(c + 0x128) * fVar5 + *(float*)(c + 0x124) * fVar6) + *(float*)(c + 0x120) * fVar7;
-        fVar5 = (*(float*)(c + 0x134) * fVar5 + *(float*)(c + 0x130) * fVar6) + *(float*)(c + 0x12c) * fVar7;
-    }
-    v.x = fVar3 - *(float*)(c + 0xcc);
-    v.y = fVar4 - *(float*)(c + 0xd0);
-    v.z = fVar5 - *(float*)(c + 0xd4);
-    if (*(float*)(c + 0xd8) != 1.0f) {
-        float fVar = 1.0f / *(float*)(c + 0xd8);
-        v.x = fVar * v.x;
-        v.y = v.y * fVar;
-        v.z = v.z * fVar;
-    }
-    if ((*(uint8_t*)(c + 0xc8) & 2) != 0) {
-        float ox = v.x, oy = v.y, oz = v.z;
-        v.x = (*(float*)(c + 0xe4) * oz + *(float*)(c + 0xe0) * oy) + *(float*)(c + 0xdc) * ox;
-        v.y = (*(float*)(c + 0xf0) * oz + *(float*)(c + 0xec) * oy) + ox * *(float*)(c + 0xe8);
-        v.z = (*(float*)(c + 0xfc) * oz + *(float*)(c + 0xf8) * oy) + *(float*)(c + 0xf4) * ox;
-    }
-    fVar7 = (*(float*)(*(int*)(c + 0x24) + 0x14) + *(float*)(*(int*)(c + 0x24) + 0x10)) * 0.5f;
-    fVar6 = (fVar7 * fVar7) * 0.5f;
-    v.z = v.z - *(float*)(c + 0x6c) * fVar6;
-    v.y = v.y - *(float*)(c + 0x68) * fVar6;
-    v.x = v.x - *(float*)(c + 0x64) * fVar6;
-    fVar6 = (float)sqrt(((double)v.z * v.z + (double)v.y * v.y) + (double)v.x * v.x);
-    if (0.0f < fVar6) {
-        float fVar = 1.0f / fVar6;
-        v.x = v.x * fVar;
-        v.y = v.y * fVar;
-        v.z = v.z * fVar;
-    }
-    BuildBasisMode2(&v, (Matrix3 *)local_24);
-    *(uint16_t*)(c + 0xc8) = *(uint16_t*)(c + 0xc8) | 2;
-    *(int16_t*)(c + 0xca) = *(int16_t*)(c + 0xca) + 1;
-    for (int i = 0; i < 9; i++)
-        ((uint32_t*)(c + 0xdc))[i] = local_24[i];
-    *(float*)(c + 0x160) =
-        ((1.0f / fVar7) /
-         ((*(float*)(*(int*)(c + 0x24) + 0x48) + *(float*)(*(int*)(c + 0x24) + 0x44)) * 0.5f)) * fVar6;
+    const PathVec3_s00aa83b0& point = *(const PathVec3_s00aa83b0*)param_2;
+    PathVec3_s00aa83b0 target(point.x, point.y, point.z);
+    WorldToPath(&target);
+    mSourceTransform.InverseTransformPoint(&target);
+
+    const float life = (mDescription->mLife[1] + mDescription->mLife[0]) * 0.5f;
+    PathVec3_s00aa83b0 direction = target - mAcceleration * (life * life * 0.5f);
+    const float distance = direction.Normalize();
+
+    PathMatrix_s00aa83b0 rotation;
+    BuildBasisMode2((const cSPVector3*)&direction.x, (Matrix3*)rotation.m);
+    PathTransform_s00aa83b0& t = mSourceTransform;
+    t.mFlags |= 2;
+    ++t.mModificationCount;
+    memcpy(&t.mRotation, &rotation, sizeof(rotation));
+    m_160 = 1.0f / life / ((mDescription->mSpeed[1] + mDescription->mSpeed[0]) * 0.5f) * distance;
 }
 
 // @ 0x00aa8d30
@@ -2887,11 +2915,35 @@ struct Xform {                                       // 0x38-byte transform
     __forceinline void InverseTransformDir(Vec3* point)     // 0x00a78e90
     { reinterpret_cast<EA::Swarm::cTransform*>(this)->BackTransformDirection(*reinterpret_cast<rw::math::fpu::Vector3Template<float, 0>*>(point)); }
     void InverseRotate(Vec3* point);                 // 0x00a7ca50
+    Vec3 RotateVector(const Vec3& v) const
+    {
+        float x = mMatrix[3] * v.y;
+        x += mMatrix[6] * v.z;
+        x += mMatrix[0] * v.x;
+        float y = mMatrix[4] * v.y;
+        y += mMatrix[7] * v.z;
+        y += mMatrix[1] * v.x;
+        float z = mMatrix[5] * v.y;
+        z += mMatrix[8] * v.z;
+        z += mMatrix[2] * v.x;
+        return Vec3(x, y, z);
+    }
+    __forceinline void TransformPoint(Vec3& v) const
+    {
+        if (mFlags & 2)
+            v = RotateVector(v);
+        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+        v.x = mPosition.x + scaled.x;
+        v.y = mPosition.y + scaled.y;
+        v.z = mPosition.z + scaled.z;
+    }
 };
 
 struct AttachConfig {                                // pointed to by owner+0x24
     char     pad00[8];
     unsigned mFlags;                                 // +0x08
+
+    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct AttachTarget {                                // pointed to by owner+0x1b4
     virtual void t00(); virtual void t04(); virtual void t08(); virtual void t0c();
@@ -2915,35 +2967,24 @@ struct BeamAttachUpdater {
     char          pad1b8[0x1bd - 0x1b8];
     bool          mEnabled;                          // +0x1bd
     char          pad1be[0x1c8 - 0x1be];
-    Vec3 RotateVector(const Vec3& v) const
-    {
-        float x = mMatrix[3] * v.y;
-        x += mMatrix[6] * v.z;
-        x += mMatrix[0] * v.x;
-        float y = mMatrix[4] * v.y;
-        y += mMatrix[7] * v.z;
-        y += mMatrix[1] * v.x;
-        float z = mMatrix[5] * v.y;
-        z += mMatrix[8] * v.z;
-        z += mMatrix[2] * v.x;
-        return Vec3(x, y, z);
-    }
-    __forceinline void TransformPoint(Vec3& v) const
-    {
-        if (mFlags & 2)
-            v = RotateVector(v);
-        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
-        v.x = mPosition.x + scaled.x;
-        v.y = mPosition.y + scaled.y;
-        v.z = mPosition.z + scaled.z;
-    }
     float         mField1c8;                         // +0x1c8
     char          pad1cc[0x1d4 - 0x1cc];
     float         mField1d4;                         // +0x1d4
     bool UpdateAttachPoint(AttachPoint* io);         // 0x00aa97f0
-};
 
-    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
+    // name guessed: flag 6 limits the range, flag 7 makes it a chance
+    __forceinline bool IsRangeAccepted(float range) const
+    {
+        if (mpConfig->TestFlag(6)) {
+            if (range < mMinRange || range > mMaxRange)
+                return false;
+        } else if (mpConfig->TestFlag(7)) {
+            if (!(sRandom.RandomDoubleUniform() < range))
+                return false;
+        }
+        return true;
+    }
+};
 
 static inline bool ColliderBit(uint32_t value, int bit) { return (value >> bit) & 1; }
 struct Surface {
@@ -2971,19 +3012,6 @@ struct ColliderParticle { char pad00[0x10]; Vec3 mPos; Vec3 mVel; };
 struct Collider {
     char           pad00[0x24];
     ParticleDesc*  mpDesc;                           // +0x24
-
-    // name guessed: flag 6 limits the range, flag 7 makes it a chance
-    __forceinline bool IsRangeAccepted(float range) const
-    {
-        if (mpConfig->TestFlag(6)) {
-            if (range < mMinRange || range > mMaxRange)
-                return false;
-        } else if (mpConfig->TestFlag(7)) {
-            if (!(sRandom.RandomDoubleUniform() < range))
-                return false;
-        }
-        return true;
-    }
     char           pad28[0x100 - 0x28];
     Xform          mXform;                           // +0x100
     char           pad138[0x180 - 0x138];
@@ -3213,6 +3241,7 @@ bool BeamAttachUpdater::UpdateAttachPoint(AttachPoint* io)
         mWorldXform.TransformPoint(pos);
         mLocalXform.TransformPoint(pos);
     }
+
     AttachTarget* target = mpTarget;
     if (!target)
         return false;
@@ -3230,13 +3259,13 @@ bool BeamAttachUpdater::UpdateAttachPoint(AttachPoint* io)
         offset[1] = mField1d4;
         pos.z += cConfigManagerUnnamedB90(offset);
     }
+
     if (mEnabled) {
         mLocalXform.InverseTransformPoint(&pos);
         mWorldXform.InverseTransformPoint(&pos);
     }
     io->mPosition = pos;
     return true;
-
 }
 
 } // namespace s00aa9050_ns
@@ -3259,7 +3288,6 @@ struct BasisData {
 };
 struct EffectParams {
     unsigned char pad00[0x2c];
-
     float vecA0, vecA1, vecA2;                             // +0x2c
     float vecB0, vecB1, vecB2;                             // +0x38
     unsigned char pad44[0xee];
