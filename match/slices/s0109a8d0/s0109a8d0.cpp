@@ -1,8 +1,6 @@
-// Slice s0109a8d0 -- Havok 3.1 hkDiscreteSimulation step machinery and the
+// Slice s0109a8d0 -- Havok 3.1
 // hkWorldOperationQueue append / dispatch / teardown code.
 //
-// 0109a8d0  hkDiscreteSimulation::stepDeltaTime           (ret 0xc, this = simulation)
-// 0109aca0  hkDiscreteSimulation::recoverFromStepFailure  (ret 8,   this = simulation)
 // 0109afe0  hkWorldOperationQueue::enqueue (ret 4)
 // 0109b420  hkWorldOperationQueue::~hkWorldOperationQueue
 //
@@ -10,7 +8,6 @@
 #include "types.h"
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long index);
-extern "C" __declspec(dllimport) int   __stdcall TlsSetValue(unsigned long index, void* value);
 extern "C" __declspec(dllimport) void  __stdcall DeleteCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void  __stdcall LeaveCriticalSection(void* cs);
 extern "C" __declspec(dllimport) void  __stdcall EnterCriticalSection(void* cs);
@@ -20,27 +17,6 @@ typedef uint8_t  hkUint8;
 typedef uint16_t hkUint16;
 typedef uint32_t hkUint32;
 typedef int32_t  hkInt32;
-
-#define HK_REAL_MAX 3.402823466e+38f
-
-// ---- monitor stream timers (TLS 0x016e42a4 = write pointer, 0x016e42a8 = end) ----------------------
-extern volatile unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
-extern volatile unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
-extern const char hkMonitorEndTag[];                         // 0x0149cc34
-
-#define HK_TIMER_SET_TIME(field) { hkUint32 ticks_; __asm { rdtsc } __asm { mov ticks_, eax } field = ticks_; }
-
-struct hkMonitorCommand { const char* m_commandAndMonitor; hkUint32 m_time0; hkUint32 m_time1; };
-
-#define HK_TIMER_COMMAND(name) do { \
-    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
-    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
-        hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
-        c_->m_commandAndMonitor = name; \
-        HK_TIMER_SET_TIME(c_->m_time0) \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
-#define HK_TIMER_BEGIN(name) HK_TIMER_COMMAND("Tt" name)
-#define HK_TIMER_END()       HK_TIMER_COMMAND(hkMonitorEndTag)
 
 // ---- Havok TLS / memory ----------------------------------------------------------------------------
 extern unsigned long g_hkThreadMemoryTls;                    // 0x016e4174
@@ -94,18 +70,6 @@ extern "C" void hkThreadMemory_deallocateChunk(void* mem, void* p, int n, int cl
 extern "C" void hkCriticalSection_enter(void* cs);                                // 0x0107f820
 
 // ---- world / step ----------------------------------------------------------------------------------
-class hkStepInfo { public:
-    hkReal m_startTime, m_endTime, m_deltaTime, m_invDeltaTime;
-    hkStepInfo() {}
-    __forceinline hkStepInfo(hkReal startTime, hkReal endTime)
-    {
-        m_startTime = startTime;
-        m_endTime = endTime;
-        m_deltaTime = endTime - startTime;
-        m_invDeltaTime = (m_deltaTime == 0.0f) ? 0.0f : 1.0f / m_deltaTime;
-    }
-};
-
 class hkWorldObject;
 
 // A referenced object header as touched by the ref-count walkers in this slice.
@@ -132,12 +96,6 @@ struct hkWorldOperation {
     void*    m_p2;       // +0x8
     void*    m_p3;       // +0xc
     void*    m_p4;       // +0x10
-};
-
-// The object referred to by the simulator's step (root of the reference walks).
-struct hkSimulationStep {
-    hkUint8 pad00[0x18];
-    hkReal  m_frameDeltaTime;    // +0x18
 };
 
 // hkWorldOperationQueue -----------------------------------------------------------------------------
@@ -180,135 +138,7 @@ struct hkWorldOperationQueue {
     void push(const hkWorldOperation& op);      // 0x0109afe0
 };
 
-// hkDiscreteSimulation ------------------------------------------------------------------------------
-class hkWorld;
-struct hkDiscreteSimulation {
-    virtual void vslot00();
-    virtual hkUint32 recoverFromStepFailure(hkWorld* world, int failure);       // vtable +0x4
-    virtual hkUint32 stepDeltaTime(hkWorld* world, hkReal frameDelta, hkReal physicsDelta); // vtable +0x8
-    hkUint8  pad04[4];
-    hkReal   m_frameDelta;               // +0x8
-};
-
-// hkWorld (subset touched here).  Offsets per the 3.1 layout.
-class hkCollisionDispatcher;
-class hkWorld { public:
-    hkUint8  pad00[0x0c];
-    hkReal   m_field0c;                  // +0x0c
-    hkReal   m_field10;                  // +0x10
-    hkReal   m_field14;                  // +0x14
-    hkReal   m_field18;                  // +0x18
-    hkUint8  pad1c[0x40];
-    hkCollisionDispatcher* m_collisionDispatcher;   // +0x5c
-    int  calcMaxIslandSizeEstimate();               // 0x01082ca0
-    void updateCollisionFilterOnWorld(int a, int b); // 0x010869e0
-};
-
-// The vtable used by world->m_collisionDispatcher (slot +0xc = integrate).
-class hkCollisionDispatcher { public:
-    virtual void v00(); virtual void v04(); virtual void v08();
-    virtual void integrateWorld(hkWorld* world, const hkStepInfo& info);   // +0xc
-};
-
-extern "C" void hkWorld_updateCollisionFilterOnWorld(hkWorld* world, int a, int b);   // 0x010869e0
-extern "C" int  hkWorld_calcMaxIslandSizeEstimate(hkWorld* world);                    // 0x01082ca0
-extern "C" void FUN_01099690(void* sim, hkWorld* world, const hkStepInfo& info);      // 0x01099690
-extern "C" void FUN_0109a200(void* sim, hkWorld* world, const hkStepInfo& info);      // 0x0109a200
-extern "C" void FUN_0109f5a0(hkWorld* world, const hkStepInfo& info);                 // 0x0109f5a0
-extern "C" void FUN_0109ae60(hkWorldObject* obj);                                     // 0x0109ae60
-extern "C" void hkWorldCallbackUtil_firePostSimulationCallback(hkWorld* world, const hkStepInfo& info); // 0x0109f5a0
-
-// Stand-ins for the free functions invoked with the simulation in ecx.
-struct SimOps {
-    void stepIntegrate(hkWorld* world, const hkStepInfo& info);   // 0x01099690 (ecx = sim)
-    void stepCollide(hkWorld* world, const hkStepInfo& info);     // 0x0109a200 (ecx = sim)
-};
-
 // ------------------------------------------------------------------ bodies
-
-// @ 0x0109a8d0
-hkUint32 hkDiscreteSimulation::stepDeltaTime(hkWorld* world, hkReal frameDeltaTime, hkReal physicsDeltaTime)
-{
-    (void)frameDeltaTime;
-
-    HK_TIMER_BEGIN("Simulate");
-
-    m_frameDelta = physicsDeltaTime;
-
-    int maxIsland = world->calcMaxIslandSizeEstimate();
-
-    hkThreadMemory* threadMem = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTls);
-    if (maxIsland > threadMem->getStackAvailable()) {
-        int freeMem = g_hkMemory->m_memoryAvailable + g_hkMemory->m_memoryUsed;
-        freeMem = (g_hkMemory->m_criticalMemorySize <= freeMem)
-                    ? 0 : (g_hkMemory->m_criticalMemorySize - freeMem);
-        if (maxIsland > freeMem) {
-            g_hkMemory->m_outOfMemoryFlag = 1;
-            HK_TIMER_END();
-            return 1;
-        }
-    }
-
-    hkReal endTime = world->m_field18 + physicsDeltaTime;
-    world->m_field14 = world->m_field18;
-    world->m_field18 = endTime;
-    world->m_field10 = endTime;
-
-    hkStepInfo info(world->m_field14, endTime);
-    (void)info;
-
-    world->m_collisionDispatcher->integrateWorld(world, info);
-
-    HK_TIMER_BEGIN("Integrate");
-    ((SimOps*)this)->stepIntegrate(world, info);
-    HK_TIMER_END();
-
-    world->m_field0c = world->m_field10;
-
-    HK_TIMER_BEGIN("Collide");
-    ((SimOps*)this)->stepCollide(world, info);
-    HK_TIMER_END();
-
-    if (g_hkMemory->m_outOfMemoryFlag == 1) {
-        HK_TIMER_END();
-        return 2;
-    }
-
-    HK_TIMER_BEGIN("PostSimulateCb");
-    hkWorldCallbackUtil_firePostSimulationCallback(world, info);
-    HK_TIMER_END();
-
-    HK_TIMER_END();
-    return 0;
-}
-
-// @ 0x0109aca0
-hkUint32 hkDiscreteSimulation::recoverFromStepFailure(hkWorld* world, int failure)
-{
-    if (failure == 1)
-        return this->stepDeltaTime(world, 0, m_frameDelta);
-
-    hkReal end   = world->m_field18;
-    hkReal start = world->m_field14;
-    hkStepInfo info(start, end);
-    (void)info;
-
-    world->updateCollisionFilterOnWorld(0, 1);
-
-    if (g_hkMemory->m_outOfMemoryFlag == 1)
-        return 2;
-
-    ((SimOps*)this)->stepCollide(world, info);
-
-    if (g_hkMemory->m_outOfMemoryFlag == 1)
-        return 2;
-
-    HK_TIMER_BEGIN("PostSimulateCb");
-    hkWorldCallbackUtil_firePostSimulationCallback(world, info);
-    HK_TIMER_END();
-
-    return 0;
-}
 
 // @ 0x0109afe0
 // hkWorldOperationQueue::push: append a copy of `op` to the pending-operation array and
