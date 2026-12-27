@@ -134,6 +134,7 @@ struct cGameData {  // defined in SPGonzago/_at_00bf0000.cpp
     void* func40h();  // 0x00bf23d0
 };
 struct RelBook {  // defined in SPGonzago/SPRelationshipSimulator.cpp
+    float A1b80(unsigned int, unsigned int, unsigned int);  // 0x00d01b80
     int GetRelLevel(unsigned int, unsigned int, int);  // 0x00d00a70
 };
 void operator delete[](void*);  // 0x00f47380
@@ -476,7 +477,6 @@ struct NounMgr
 struct RelMgr
 {
     int   FUN_00ae2e20(int a, int b);                       // 0x00ae2e20
-    void  FUN_00d01b80(int a, int b, int c);                // 0x00d01b80 (ret 0xc)
     float CalculateRelationshipAbsolute(int a, int b, int c);// 0x00d05a20 (ret 0xc, float in st0)
 };
 inline RelMgr* RelationshipManager() { return (RelMgr*)SP::RelationshipManager(); }
@@ -1509,50 +1509,55 @@ void cCivilization::FUN_00bf1270()
 // @ 0x00bf14b0
 void cCivilization::FUN_00bf14b0()
 {
-    if (((int)(mCitiesEnd - mCitiesBegin) & 0xfffffffc) <= 4) return;
-    cNounEntity* first = *mCitiesBegin;
+    if (mCitiesEnd - mCitiesBegin <= 1) return;
+    cNounEntity* first = *(cNounEntity** volatile&)mCitiesBegin;
     if (first == 0) return;
-    if (((char*)this)[0x8a]) return;
+    if (mIsNeutral) return;
 
     cCivilization* p = ((cCivilization*)SP::NounManager()->GetPlayerCivilization());
-    if (p == 0) return;
-    if (!((char*)p)[0x8d]) return;
-    if (((int)(p->mCitiesEnd - p->mCitiesBegin) & 0xfffffffc) <= 4) return;
+    if (p == 0 || !p->mHasDeveloped) return;
 
-    if (RelationshipManager()->FUN_00ae2e20(GetPoliticalID(), GetPlayerEmpireOrMinus1())) return;
-    RelationshipManager()->FUN_00d01b80(GetPoliticalID(), GetPlayerEmpireOrMinus1(), (int)0x0526e4f8);
+    if (p->mCitiesEnd - p->mCitiesBegin < 2) return;
+
+    if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) return;
+
+    if (((RelBook*)SP::RelationshipManager())->A1b80(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID(), 0x0526e4f8) > 0.0f) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin) >> 2;
+    int n = list->end - list->begin;
     cCivilization* best = 0;
     int bestScore = 0;
-    int mode = 0;
     for (int i = 0; i < n; ++i) {
         cCivilization* o = list->begin[i];
         if (o == this) continue;
-        if (((char*)o)[0x8a]) continue;
-        if (((char*)o)[0x89]) continue;
-        if (((int)(o->mCitiesEnd - o->mCitiesBegin) & 0xfffffffc) <= 4) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPlayerEmpireOrMinus1())) continue;
-        if (!o->FUN_00bf0130(mode) && !FUN_00bf0130(mode)) continue;
+        if (o->mIsNeutral) continue;
+        if (o->mIsPlayerOwned) continue;
+        if (o->mCitiesEnd - o->mCitiesBegin <= 1) continue;
+        if (!(char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), o->GetPoliticalID())) continue;
+        if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(o->GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) continue;
+        if (!((CStub*)o)->FUN_00bf0130((CStub*)p) && ((CStub*)this)->FUN_00bf0130((CStub*)p)) continue;
         int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
-        if (r > bestScore) { bestScore = r; best = o; }
+        if (r > bestScore) { best = o; bestScore = r; }
     }
     if (best == 0) return;
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer228.GetElapsedTime() <= 60000) return;
-    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { mTimer228.Restart(); return; }
-    unsigned lim = 1;
-    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) lim = 16; else if (t == 1) lim = 12; else if (t == 2) lim = 8;
-    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
-        Host* cm = (Host*)SP::GetCommManager();
-        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
-        int cc = (int)lu->mpCtx->mField184;
-        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x18371572, cc, 0);
+    if (!(char)((Host*)SP::GetCommManager())->FUN_00ae9390()) {
+        unsigned lim = 1;
+        switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+        case 0: lim = 16; break;
+        case 1: lim = 12; break;
+        case 2: lim = 8; break;
+        }
+        if (!SP::sMathRandom.RandomUint32Uniform(lim)) {
+            Host* cm = (Host*)SP::GetCommManager();
+            ActivePlanet* planet = (ActivePlanet*)SP::GetActivePlanet();
+            cStarRecordRef_s00ce_6950* star = planet->mpStar;
+            ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)target,
+                (int)star->GetCommContext(), 0xdbf385bf, 0x18371572, 0);
+        }
     }
     mTimer228.Restart();
 }

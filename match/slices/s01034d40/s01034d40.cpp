@@ -18,8 +18,18 @@
 // layouts are the retail offsets read from the disassembly.
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
-struct Vector3 { float x, y, z; };
+struct Vector3
+{
+    float x, y, z;
+    Vector3() {}
+    Vector3(const Vector3& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
+inline Vector3 operator+(const Vector3& a, const Vector3& b) { return Vector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3 operator*(const Vector3& a, const float& s) { return Vector3(a.x * s, a.y * s, a.z * s); }
 struct Quaternion { float x, y, z, w; };
 
 struct Matrix3
@@ -342,7 +352,7 @@ struct CurveSource
 struct cDeathCameraSink20
 {
     VP16(a) VP1(b)
-    virtual void Update(int mode, const Vector3* value, int count);  // +0x44
+    virtual void Update(int mode, const void* value, int count);  // +0x44
 };
 
 struct cDeathCameraSink80
@@ -383,43 +393,28 @@ void cDeathCameraState::Update(int dt)
     Vector3 camPos;
     viewer->GetCameraLocationInfo(&camPos, 0, 0, 0);
 
-    float curveValue = FUN_01043150(mpTuning->GetCurve(0x195f000), fabsf(camPos.x));
-
-    Vector3 update;
-    mpUpdate20->Update(4, &update, 1);
+    float curveValue = FUN_01043150(mpTuning->GetCurve(0x195f000), fabsf(camPos.z));
+    mpUpdate20->Update(4, &curveValue, 1);
 
     if (mpUpdate80 != 0 && mpUpdate80->IsActive()) {
-        int duration = mDuration;
-        if (mElapsed < duration) {
-            int elapsed = mElapsed + dt;
-            mElapsed = elapsed;
-            float ratio = (float)(unsigned)elapsed / (float)(unsigned)duration;
-            ratio = Clamp(ratio, 0.0f, 1.0f);
+        if ((unsigned)mElapsed < (unsigned)mDuration) {
+            mElapsed += dt;
+            float ratio = SseClamp((float)(unsigned)mElapsed / (float)(unsigned)mDuration, 0.0f, 1.0f);
 
-            mCurrent.x = (mTarget.x - mOrigin.x) * ratio + mOrigin.x;
-            mCurrent.y = (mTarget.y - mOrigin.y) * ratio + mOrigin.y;
-            mCurrent.z = (mTarget.z - mOrigin.z) * ratio + mOrigin.z;
-            if (ratio == 1.0f) {
-                mOrigin.x = mTarget.x;
-                mOrigin.y = mTarget.y;
-                mOrigin.z = mTarget.z;
-            }
+            const Vector3 origin(mOrigin);
+            const Vector3 current((mTarget - origin) * ratio + origin);
+            mCurrent.x = current.x;
+            mCurrent.y = current.y;
+            mCurrent.z = current.z;
+            if (ratio == 1.0f)
+                mOrigin = mTarget;
         }
 
-        float blend = kDefaultCameraDistance;
         cCameraLookup* lookup = App()->GetCamera()->GetLookup();
-        if (lookup != 0) {
-            cCameraValue* value = lookup->Find(0x303154cc);
-            if (value != 0)
-                blend = value->GetValue();
-        }
-        float amount = Clamp(blend * kCameraFadeRate, 0.0f, 1.0f);
-        float inverse = 1.0f - amount;
+        cCameraValue* value = lookup != 0 ? lookup->Find(0x303154cc) : 0;
+        float amount = SseClamp((value != 0 ? value->GetValue() : kDefaultCameraDistance) * kCameraFadeRate, 0.0f, 1.0f);
 
-        Vector3 result;
-        result.x = mCurrent.x * inverse + mOffset.x * amount;
-        result.y = mCurrent.y * inverse + mOffset.y * amount;
-        result.z = mCurrent.z * inverse + mOffset.z * amount;
+        Vector3 result = mCurrent * (1.0f - amount) + mOffset * amount;
         mpUpdate80->Update(5, &result, 3);
     }
 }

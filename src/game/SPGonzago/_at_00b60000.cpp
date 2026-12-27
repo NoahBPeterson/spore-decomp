@@ -1197,11 +1197,12 @@ struct WString {
     const wchar_t* mBegin;   // +0x00
     const wchar_t* mEnd;     // +0x04
     const wchar_t* mCap;     // +0x08
+    u32 mAllocator;          // +0x0c
 
     void assign(const wchar_t* b, const wchar_t* e);   // 0x00423650
 
     ~WString() {
-        if ((((u32)((const char*)mCap - (const char*)mBegin)) & 0xfffffffeu) > 2 && mBegin != 0)
+        if ((((const char*)mCap - (const char*)mBegin) & ~1) > 2 && mBegin != 0)
             delete[] (wchar_t*)mBegin;
     }
 };
@@ -1296,11 +1297,11 @@ struct cCreature {                                      // cSPCreatureCitizen-is
     virtual void  c04();
     virtual void  c08();
     virtual void* c0c(u32 key);                         // +0x0c
-    u8  pad010[0xb20 - 0x10];
+    u8  pad004[0xb20 - 0x04];
     cSpeciesProfile* mSpecies;                          // +0xb20
     u8  padb24[0xb38 - 0xb24];
     WString mName;                                      // +0xb38
-    u8  padb44[0xb58 - 0xb44];
+    u8  padb44[0xb58 - 0xb48];
     u8  mFlagsB58;                                      // +0xb58
 
     __forceinline u8 FUN_00c0b770() { return ((SP::cSPCreatureBase*)this)->IsAdult(); }   // 0x00c0b770
@@ -1309,6 +1310,18 @@ struct cCreature {                                      // cSPCreatureCitizen-is
     u8      Flag389();                                  // 0x00c0c100
     __forceinline int FUN_00c22dc0() { return ((SP::cSPCreatureCitizen*)this)->GetSpecializedTool(); }   // 0x00c22dc0
     cSpeciesInfo* FUN_00c04590();                       // 0x00c04590  Get()
+};
+struct cTextToken_s00b6_b810 {                          // a token's id and its text
+    u32     mId;                                        // +0x00
+    WString mText;                                      // +0x04
+
+    cTextToken_s00b6_b810(u32 id)
+    {
+        mText.mBegin = gEmptyString16;
+        mText.mEnd   = gEmptyString16;
+        mText.mCap   = gEmptyString16 + 1;
+        mId = id;
+    }
 };
 struct cConvSelf {
     u8 pad000[0x50];
@@ -2114,7 +2127,7 @@ static __forceinline unsigned int PackARGB(const cSPColorRGB& c) {
 int g_idsA[4] = { 121187784, 121186568, 133045832, 128620472 };                     // 0x0156ae94
 int g_idsB[4] = { 121186584, 121186584, 133045832, 133109368 };                     // 0x0156aea4
 int g_widgetIds[4] = { 120657120, 120657122, 120657121, 120657123 };                // 0x0156aeb4
-int g_layout[16] = { 0, 1, 2, 3, 1, 0, 2, 3, 2, 0, 1, 3, 3, 0, 1, 2 };                  // 0x0156aec8
+int g_arrowWidgetOrder[16] = { 0, 1, 2, 3, 1, 0, 2, 3, 2, 0, 1, 3, 3, 0, 1, 2 };                  // 0x0156aec8, which arrow widgets to try, per side
 extern float g_1687940, g_1687944, g_1687948;
 float g_20000 = 20000.0f;                       // 0x01464c14 = 20000.0f
 float g_half = 0.5f;                        // 0x01471064 = 0.5f
@@ -7105,23 +7118,34 @@ static __declspec(noinline) void FUN_00b693b0(IV* target, IV* provider, float wi
     SetWindowAlpha(bar, alpha);
 }
 
+// The four floats of a window area, copied out of the window
+struct Area_b694a0 {
+    float mLeft, mTop, mRight, mBottom;
+    Area_b694a0(const EA::RectT<float>& area) : mLeft(area.mLeft), mTop(area.mTop), mRight(area.mRight), mBottom(area.mBottom) {}
+    bool Contains(float x, float y) const { return x >= mLeft && y >= mTop && x < mRight && y < mBottom; }
+};
+
 // @ 0x00b694a0
 static void FUN_00b694a0(Label_s00b6_94a0* e)
 {
     using EA::UTFWin::IWindow;
-    EA::RectT<float> box;
-    float left = e->mX, top = e->mY;
     IWindow* w = (IWindow*)e->mpWidget;
     int sel = e->mSel;
+    float left = e->mX, top = e->mY;
     float right = left, bottom = top;
-    if (!e->mFlag) { left = g_20000; top = left; right = left; bottom = left; }
-    box.mLeft = left - g_half;
-    box.mTop = top - g_half;
-    box.mRight = right + g_half;
-    box.mBottom = bottom + g_half;
+    if (!e->mFlag) { left = 20000.0f; top = left; right = left; bottom = left; }
+    left -= 0.5f;
+    top -= 0.5f;
+    right += 0.5f;
+    bottom += 0.5f;
+    EA::RectT<float> box;
+    box.mLeft = left;
+    box.mTop = top;
+    box.mRight = right;
+    box.mBottom = bottom;
 
-    IWindow* arrow = 0;
     IWindow* frame = 0;
+    IWindow* arrow = 0;
     for (int i = 0; i < 4; i++) {
         IWindow* a = w->GetChild(g_idsA[i], true);
         a->SetFlag(1, false);
@@ -7139,21 +7163,20 @@ static void FUN_00b694a0(Label_s00b6_94a0* e)
     } else {
         int side = -1;
         for (unsigned i = 0; i < 4; i++) {
-            IWindow* t = arrow->GetChild(g_widgetIds[g_layout[i * 4]], true)->GetChild(0x7392bd8, false);
+            IWindow* t = arrow->GetChild(g_widgetIds[g_arrowWidgetOrder[i * 4]], true)->GetChild(0x7392bd8, false);
             t->SetFlag(1, false);
             AnchorWindowToScreen(&box.mLeft, (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
-            const EA::RectT<float> area = w->GetPhysicalArea();
-            const EA::RectT<float>& parent = w->GetParent()->GetPhysicalArea();
-            if (area.mLeft >= parent.mLeft && area.mTop >= parent.mTop && area.mLeft < parent.mRight && area.mTop < parent.mBottom &&
-                area.mRight >= parent.mLeft && area.mBottom >= parent.mTop && area.mRight < parent.mRight && area.mBottom < parent.mBottom) {
+            const Area_b694a0 area(w->GetPhysicalArea());
+            const Area_b694a0 parent(w->GetParent()->GetPhysicalArea());
+            if (parent.Contains(area.mLeft, area.mTop) && parent.Contains(area.mRight, area.mBottom)) {
                 side = i;
                 break;
             }
         }
         if (side < 0) side = 0;
         e->mSel2 = side;
-        const int* row = &g_layout[side * 4];
+        const int* row = &g_arrowWidgetOrder[side * 4];
         IWindow* last = arrow->GetChild(g_widgetIds[row[0]], true);
         last->SetFlag(1, true);
         arrow->GetChild(g_widgetIds[row[1]], true)->SetFlag(1, false);
@@ -7925,57 +7948,49 @@ void FUN_00b6b1a0(cConvSelf* self, cConvTarget* obj)
 // @ 0x00b6b810
 extern "C" EStr* FUN_00b6b810(EStr* result, void* obj) throw(...)
 {
-    cCreature* creature = 0;
-    if (obj != 0)
-        creature = (cCreature*)((cObjBase*)obj)->b0c(0x4f176642);
+    cCreature* creature = obj ? (cCreature*)((cObjBase*)obj)->b0c(0x4f176642) : 0;
 
-    WString name;
-    name.mBegin = gEmptyString16;
-    name.mEnd   = gEmptyString16;
-    name.mCap   = gEmptyString16 + 1;
+    const WString& mName = creature->mName;
+    cTextToken_s00b6_b810 token(0xcb37547d);
+    if (&mName != &token.mText)
+        token.mText.assign(mName.mBegin, mName.mEnd);
 
-    u32 key = 0xcb37547d;
-    if (&creature->mName != &name)
-        name.assign(creature->mName.mBegin, creature->mName.mEnd);
-
-    do {
-        if (creature->IsLeader()) {
-            SP::cString s(0xf71fa311, 0x4bd540b, name.mBegin);
-            cTextObj* t = StatusDisplay()->r20();
-            t->v30(&s, &key, 1);
-            result->Construct(s.c_str());
-        } else if (creature->FUN_00c0b770() == 0) {
-            key = 0xcaa303ac;
-            SP::cString s(0xad56080c, 0xb32fe522, L"~Baby");
-            cTextObj* t = StatusDisplay()->r20();
-            t->v30(&s, &key, 1);
-            result->Construct(s.c_str());
-        } else {
-            u32 sub;
-            switch (creature->FUN_00c22dc0()) {
-            case 1: sub = 0x567d1d3; break;
-            case 2: sub = 0x567d1d2; break;
-            case 3: sub = 0x567d1d1; break;
-            case 4: sub = 0x567d1d6; break;
-            case 5: sub = 0x567d1d7; break;
-            case 6: sub = 0x567d1d8; break;
-            case 7: sub = 0x567d1d5; break;
-            case 8: sub = 0x567d1d4; break;
-            case 9: sub = 0x567d1d0; break;
-            default:
-                result->Construct(name.mBegin);
-                continue;
-            }
-            {
-                SP::cString s(0xf71fa311, sub, name.mBegin);
-                cTextObj* t = StatusDisplay()->r20();
-                t->v30(&s, &key, 1);
-                result->Construct(s.c_str());
-            }
+    if (creature->IsLeader()) {
+        SP::cString s(0xf71fa311, 0x4bd540b, mName.mBegin);
+        cTextObj* t = StatusDisplay()->r20();
+        t->v30(&s, &token.mId, 1);
+        result->Construct(s.c_str());
+        return result;
+    } else if (creature->FUN_00c0b770() == 0) {
+        token.mId = 0xcaa303ac;
+        SP::cString s(0xad56080c, 0xb32fe522, L"~Baby");
+        cTextObj* t = StatusDisplay()->r20();
+        t->v30(&s, &token.mId, 1);
+        result->Construct(s.c_str());
+        return result;
+    } else {
+        u32 sub;
+        switch (creature->FUN_00c22dc0()) {
+        case 1: sub = 0x567d1d3; break;
+        case 2: sub = 0x567d1d2; break;
+        case 3: sub = 0x567d1d1; break;
+        case 4: sub = 0x567d1d6; break;
+        case 5: sub = 0x567d1d7; break;
+        case 6: sub = 0x567d1d8; break;
+        case 7: sub = 0x567d1d5; break;
+        case 8: sub = 0x567d1d4; break;
+        case 9: sub = 0x567d1d0; break;
+        default:
+            result->Construct(mName.mBegin);
+            return result;
         }
-    } while (0);
 
-    return result;
+        SP::cString s(0xf71fa311, sub, mName.mBegin);
+        cTextObj* t = StatusDisplay()->r20();
+        t->v30(&s, &token.mId, 1);
+        result->Construct(s.c_str());
+        return result;
+    }
 }
 
 // @ 0x00b6ba50
@@ -8015,9 +8030,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             return cVar(v.mpBegin);
     }
 
-    Named* x = 0;
     int key = 0;
-    bool checkNamed = true;
     switch (obj->GetVarID())
     {
         case 0xd0036e08:
@@ -8026,24 +8039,32 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
         case 0xb033b403:
         {
             VObj* p = FUN_00b67740(obj);
-            int id = p->GetID();
-            Civ* e = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
+            Civ* e = (Civ*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(p->GetID());
             if (e)
                 return cVar(*e->GetNamePtr());
             SP::cString s;
-            if ((((Creature*)p)->m714 == 0xb && s.Load(0x2db6dad3, 0x6749c10, 0)) ||
-                s.Load(0x2db6dad3, 0x678cddf, 0))
+            if (((Creature*)p)->m714 == 0xb && s.Load(0x2db6dad3, 0x6749c10, 0))
+                return cVar(s.c_str());
+            if (s.Load(0x2db6dad3, 0x678cddf, 0))
                 return cVar(s.c_str());
             return cVar(kEmptyString16);
         }
 
         case 0xee9b2232:
-            x = ((Named*)FUN_00ac86d0(obj));
+        {
+            Named* x = (Named*)FUN_00ac86d0(obj);
+            if (x)
+                return cVar(x->sub.GetName());
             break;
+        }
 
         case 0xee02c7:
-            x = ((VObj*)FUN_00b676e0((VObj*)obj))->GetNamed();
+        {
+            Named* x = ((VObj*)FUN_00b676e0((VObj*)obj))->GetNamed();
+            if (x)
+                return cVar(x->sub.GetName());
             break;
+        }
 
         case 0x116d858:
         {
@@ -8054,12 +8075,11 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
 
         case 0x137e8e0:
         {
-            int id = obj->GetID();
-            Named* n = ((Named*)((SP::cGameNounManager*)((NounMgr_s00b6_baf0*)SP::NounManager()))->GetCivilizationById(id));
+            Named* n = (Named*)((SP::cGameNounManager*)SP::NounManager())->GetCivilizationById(obj->GetID());
             obj->Cast(0x137e8e0);
             if (n)
                 return cVar(n->sub.GetName());
-            break;
+            return cVar(kEmptyString16);
         }
 
         case 0x1a55e4d:
@@ -8077,9 +8097,10 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             if (h->ma4 == ((Species*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile()))
             {
                 uint32_t k;
-                if (((Terrain*)((SP::cTerrainEditor*)((NounMgr_s00b6_baf0*)SP::NounManager()))->GetCurrentTerrainSphere())->Check(0x514a219, &k))
+                if (((Terrain*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Check(0x514a219, &k))
                 {
-                    if ((Herd*)GetDesiredAvatarHerd((unsigned char)false) == c->m128)
+                    Herd* const own = (Herd*)GetDesiredAvatarHerd(false);
+                    if (c->m128 == own)
                         return cVar(SP::cString(0xad56080c, 0x658f2d1, L"~New Nest").c_str());
                     if (c->m128->b84)
                         return cVar(SP::cString(0xad56080c, 0x658f2d2, L"~Old Nest").c_str());
@@ -8120,11 +8141,7 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             {
                 VObj* a = obj->Cast(0x1007ae63);
                 if (a)
-                {
-                    x = (Named*)a->Get84();
-                    checkNamed = false;
-                    break;
-                }
+                    return cVar(((Named*)a->Get84())->sub.GetName());
                 key = 0xc;
             }
             else
@@ -8135,65 +8152,52 @@ extern "C" cVar ResolveVar(VObj* obj) throw(...)
             return ResolveB6B810(obj);
 
         case 0x4f396a66:
-            x = FUN_00ac80d0_00ac80d0(obj, 0x18c6d19);
+        {
+            Named* x = FUN_00ac80d0_00ac80d0(obj, 0x18c6d19);
+            if (x)
+                return cVar(x->sub.GetName());
             break;
+        }
 
         default:
             break;
     }
 
     if (key == 0)
-    {
-        if (checkNamed && !x)
-            return cVar(kEmptyString16);
-        return cVar(x->sub.GetName());
-    }
+        return cVar(kEmptyString16);
 
+    VObj* bld = obj->Cast(0xe9cb8ba);
+    VObj* oth = obj->Cast(0x436f315);
+    const int mode = SP::GetCurrentGameMode();
+    TableOwner* t = 0;
+    bool noCiv = false;
+    if (mode == 0x1654c04 || (mode == SP::kSpaceMode && !GetUniverseContext() && ((Planet*)SP::GetActivePlanet())->GetState() == 4))
     {
-        VObj* bld = obj->Cast(0xe9cb8ba);
-        VObj* oth = obj->Cast(0x436f315);
-        int mode = SP::GetCurrentGameMode();
         Civ* civ = 0;
-        City* city;
-        switch (mode)
-        {
-            case 4:
-            case 5:
-            {
-                if (mode == 4 || (!GetUniverseContext() && ((Planet*)SP::GetActivePlanet())->GetState() == 4))
-                {
-                    if (bld)
-                        city = (City*)bld->Get84();
-                    else if (oth)
-                        city = ((City*)((cCreatureLike_s00bc_e5c0*)oth)->GetCommunity());
-                    else
-                        break;
-                    civ = ((Civ*)((cCity*)city)->GetCivilization());
-                    break;
-                }
-                int id = -1;
-                if (bld)
-                    id = bld->GetID();
-                else if (oth)
-                    id = oth->GetID();
-                civ = ((StarMgr_s00b6_baf0*)SP::StarManager())->GetEmpireByID(id);
-                break;
-            }
-            default:
-                __assume(0);
-        }
-        bool bNoCiv = (civ == 0);
-        TableOwner* t = civ ? civ->Cast(0x5593a1a) : 0;
-        const wchar_t* text;
-        if (bNoCiv)
-            text = kEmptyString16;
-        else
-        {
-            uint32_t k = key;
-            text = t->map.find(k).node->value;
-        }
-        return cVar(text);
+        if (bld)
+            civ = (Civ*)((cCity*)bld->Get84())->GetCivilization();
+        else if (oth)
+            civ = (Civ*)((cCity*)((cCreatureLike_s00bc_e5c0*)oth)->GetCommunity())->GetCivilization();
+        noCiv = civ == 0;
+        t = civ ? civ->Cast(0x5593a1a) : 0;
     }
+    else if (mode == SP::kSpaceMode)
+    {
+        int id = -1;
+        if (bld)
+            id = bld->GetID();
+        else if (oth)
+            id = oth->GetID();
+        Civ* civ = (Civ*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(id);
+        noCiv = civ == 0;
+        t = civ ? civ->Cast(0x5593a1a) : 0;
+    }
+    const wchar_t* text;
+    if (noCiv)
+        text = kEmptyString16;
+    else
+        text = t->map.find((const uint32_t&)key).node->value;
+    return cVar(text);
 }
 
 // @ 0x00b6c180
@@ -8449,10 +8453,12 @@ void*     __cdecl FUN_00b6c2d0_s00b6ca10(void*);
 void*     __cdecl FUN_00401090_s00b6ca10();
 void*     __cdecl FUN_00b3d300_s00b6ca10();
 void*     __cdecl FUN_00b3d2a0_s00b6ca10();
-void      __cdecl FUN_00ae7230_s00b6ca10();
-void      __cdecl FUN_00ae7250_s00b6ca10();
-void      __cdecl FUN_00b1e520_s00b6ca10();
-extern void (*PTR_FUN_013f94d4_s00b6ca10)(void);
+namespace Ns00ae6240 {
+struct IQuery0C;
+void VecTB_clear_cb(void* db);                               // 0x00ae7230
+void CollectSubsystemB(void* db, IQuery0C* noun);            // 0x00ae7250
+}
+bool CheckId(VObj* o, int a);                                // 0x00b1e520
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter_s00b6ca10(__int64*);
 
 namespace Simulator { struct tGameDataVectorT; }
@@ -8462,6 +8468,7 @@ struct ISpeciesMgr_s00b6ca10 { void* GetAvatarProfile(); };
 struct IEmpire_s00b6ca10 {
     uint8_t pad0[0x50];
     uint32_t mFlags;
+    bool HasFlag6() const { return (mFlags >> 6) & 1; }
     int GetWeaponryLevel();
 };
 struct IStarMgr_s00b6ca10 { __forceinline void* GetEmpireByID(int id) { return (void*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(id); } };
@@ -8512,7 +8519,7 @@ struct IObjData_s00b6ca10 {
     CA10_P4(c0) CA10_P4(c1) CA10_P4(c2) CA10_P4(c3)
     virtual void c40(); virtual void c44();
     virtual bool Slot48();
-    uint8_t pad4c[0x75 - 0x4c];
+    uint8_t pad04[0x75 - 0x04];
     uint8_t f75;
 };
 struct IObjData2_s00b6ca10 {
@@ -8537,7 +8544,7 @@ struct TooltipMgr_s00b6ca10 {
     float f1c;
     float f20;
     uint8_t pad24[0x38 - 0x24];
-    CTimer_s00b6ca10 timer;
+    EA::Stopwatch timer;
     __forceinline void F00b720e0() { ((cObjectPool*)this)->Destroy(); }
     int F00e31100();
     __forceinline void* F00b72230(int* p) { return ((cObjectPool*)this)->Next(p); }
@@ -8617,25 +8624,19 @@ __declspec(noinline) void __cdecl FUN_00b6cba0(Label* e, char flag, const Vec2* 
 __declspec(noinline) void __cdecl FUN_00b6cc50(Label* e, char flag, const Vec2* pos, float dt)
 {
     cTool_s00b6ca10* P = (cTool_s00b6ca10*)e;
-    IObjA_s00b6ca10* b = P->mpB0;
-    if (b) {
-        IUIItem_s00b6ca10* ap = (IUIItem_s00b6ca10*)b->Query(0xeeee8218);
-        if (ap) {
-            ap->Apply(1, 0);
-            if (SP::GetCurrentGameMode() == 0x1654c05) {
-                IObjA_s00b6ca10* m = P->mpA;
-                if (m) {
-                    IObjA_s00b6ca10* q = (IObjA_s00b6ca10*)m->Query(0xb033b403);
-                    if (q) {
-                        IEmpire_s00b6ca10* e = (IEmpire_s00b6ca10*)((IStarMgr_s00b6ca10*)SP::StarManager())->GetEmpireByID(q->Slot4c());
-                        if (e && !(e->mFlags & 0x40)) {
-                            int level = b->a10() - 1;
-                            int maxLevel = e->GetWeaponryLevel() + 1;
-                            int chosen = level < maxLevel ? level : maxLevel;
-                            SetCtxWindow((SimView*)P, chosen);
-                            ap->Apply(1, 1);
-                        }
-                    }
+
+    IObjA_s00b6ca10* view = P->mpB0;
+    IUIItem_s00b6ca10* item = view ? (IUIItem_s00b6ca10*)view->Query(0xeeee8218) : 0;
+    if (item) {
+        item->Apply(1, false);
+        if (SP::GetCurrentGameMode() == 0x1654c05) {
+            IObjA_s00b6ca10* owner = P->mpA;
+            IObjA_s00b6ca10* ship = owner ? (IObjA_s00b6ca10*)owner->Query(0xb033b403) : 0;
+            if (ship) {
+                IEmpire_s00b6ca10* empire = (IEmpire_s00b6ca10*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ship->Slot4c());
+                if (empire && !empire->HasFlag6()) {
+                    SetCtxWindow((SimView*)P->mpB0, min(empire->GetWeaponryLevel() + 1, P->mpB0->a10() - 1));
+                    item->Apply(1, true);
                 }
             }
         }
@@ -8644,14 +8645,15 @@ __declspec(noinline) void __cdecl FUN_00b6cc50(Label* e, char flag, const Vec2* 
     VObj* pObj = (VObj*)P->mpA;
     LabelName text;
     const wchar_t* name = FUN_00b6baf0(&text, pObj)->c_str();
+    Obj* o = (Obj*)P->mpA;
     LabelColor color(FUN_00b677e0(pObj));
-    float value = FUN_00b685e0((Obj*)pObj);
+    float value = FUN_00b685e0(o);
     int level = FUN_00b682a0((Obj*)pObj);
     int number = FUN_00b67b90((Obj*)pObj);
-    if (FUN_00b69010(value, dt, (Obj_s00b6_8720*)e))
-        FUN_00b6a720(e, pos, flag, name, &color, level, number);
-    else
+    if (!FUN_00b69010(value, dt, (Obj_s00b6_8720*)e))
         FUN_00b686a0((int*)e->mpObj0);
+    else
+        FUN_00b6a720(e, pos, flag, name, &color, level, number);
 }
 
 // @ 0x00b6cde0
@@ -8755,67 +8757,64 @@ void __cdecl FUN_00b6d190(void)
     s_pTooltip_01687348 = 0;
 }
 
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(__int64* pCount);
+// EA::Stopwatch::Restart (0x00571e80), inlined
+static __forceinline void RestartStopwatch(EA::Stopwatch& watch)
+{
+    if (watch.mnUnits == EA::Stopwatch::kUnitsCPUCycles)
+        watch.mnStartTime = __rdtsc();
+    else {
+        __int64 now;
+        QueryPerformanceCounter(&now);
+        watch.mnStartTime = now;
+    }
+    watch.mnTotalElapsedTime = 0;
+}
+static __forceinline float ElapsedTime(const EA::Stopwatch& watch)
+{
+    return (float)watch.GetElapsedTimeCycles() * watch.mfStopwatchCyclesToUnitsCoefficient;
+}
+// FUN_00b69930 without the endless form, as retail inlines it here
+static __forceinline void ShowLabelFor(Obj* obj)
+{
+    IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)sFindOrCreateUI((int*)obj, FUN_00b67c70(obj), -1.0f);
+    if (ui) {
+        ui->f40 = s_pTooltip_01687348->f1c;
+        ui->f3c = s_pTooltip_01687348->f20;
+    }
+}
+
 // @ 0x00b6d1d0
 __declspec(noinline) void __cdecl FUN_00b6d1d0(uint32_t param1)
 {
-    CTimer_s00b6ca10* timer = &s_pTooltip_01687348->timer;
-    __int64 elapsed = timer->GetElapsedTimeFloat();
-    if ((float)elapsed * timer->mRate <= 25.0f) {
-        int key = s_pTooltip_01687348->F00e31100();
-        for (void* it = s_pTooltip_01687348->F00b72230(&key); it;
-             it = s_pTooltip_01687348->F00b72230(&key)) {
-            ItEntry_s00b6ca10* entry = (ItEntry_s00b6ca10*)it;
-            IObjB2_s00b6ca10* b = entry->p4;
-            IObjData_s00b6ca10* o = b ? (IObjData_s00b6ca10*)b->Slot0c() : 0;
-            if (o->Slot48()) {
-                IObjData2_s00b6ca10* u = (IObjData2_s00b6ca10*)entry->p4;
-                int a = FUN_00b67c70((Obj*)u);
-                IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)sFindOrCreateUI((int*)u, a, 0.0f);
-                if (ui) {
-                    ui->f40 = s_pTooltip_01687348->f1c;
-                    ui->f3c = s_pTooltip_01687348->f20;
-                }
+    if (ElapsedTime(s_pTooltip_01687348->timer) > 25.0f) {
+        cGameNounManager_s00b6ca10* manager = (cGameNounManager_s00b6ca10*)SP::NounManager();
+        DataVec_s00b6ca10* dv = (DataVec_s00b6ca10*)manager->GetGameDataVector(
+            (void (*)())CreateGameDataVector, (void (*)())Ns00ae6240::VecTB_clear_cb,
+            (void (*)())Ns00ae6240::CollectSubsystemB, (void (*)())::CheckId, 0x13f94d4);
+        IObjB2_s00b6ca10** it = dv->mpBegin;
+        IObjB2_s00b6ca10** end = dv->mpEnd;
+        for (int count = 0; count < 0x20 && it != end; ++it) {
+            IObjB2_s00b6ca10* obj = *it;
+            IObjData_s00b6ca10* a = (IObjData_s00b6ca10*)obj->Slot08();
+            IObjData2_s00b6ca10* b = (IObjData2_s00b6ca10*)obj->Slot0c();
+            if (a->f75 && a->Slot48() && (FUN_00b67610((int)b->Slot38()) & param1)) {
+                ShowLabelFor((Obj*)b);
+                ++count;
             }
         }
-        return;
-    }
-
-    void* nm = FUN_00b3d300_s00b6ca10();
-    DataVec_s00b6ca10* dv = (DataVec_s00b6ca10*)((cGameNounManager_s00b6ca10*)nm)->GetGameDataVector(
-        (void (*)())CreateGameDataVector, FUN_00ae7230_s00b6ca10, FUN_00ae7250_s00b6ca10,
-        FUN_00b1e520_s00b6ca10, (uint32_t)&PTR_FUN_013f94d4_s00b6ca10);
-    IObjB2_s00b6ca10** begin = dv->mpBegin;
-    IObjB2_s00b6ca10** end = dv->mpEnd;
-    int count = 0;
-    while (begin != end) {
-        IObjB2_s00b6ca10* obj = *begin;
-        IObjData_s00b6ca10* a = (IObjData_s00b6ca10*)obj->Slot08();
-        IObjData2_s00b6ca10* b = (IObjData2_s00b6ca10*)obj->Slot0c();
-        if (a->f75 && a->Slot48()) {
-            int mask = FUN_00b67610((int)b->Slot38());
-            if (mask & param1) {
-                int x = FUN_00b67c70((Obj*)b);
-                IUIElem_s00b6ca10* ui = (IUIElem_s00b6ca10*)sFindOrCreateUI((int*)b, x, 0.0f);
-                if (ui) {
-                    ui->f40 = s_pTooltip_01687348->f1c;
-                    ui->f3c = s_pTooltip_01687348->f20;
-                }
-                count++;
-            }
-        }
-        begin++;
-        if (count >= 0x20) break;
-    }
-
-    if (timer->mMode == 1) {
-        __int64 cyc = (__int64)(unsigned __int64)__rdtsc();
-        timer->mStart = cyc;
-        timer->mPad08 = 0;
+        RestartStopwatch(s_pTooltip_01687348->timer);
     } else {
-        __int64 now;
-        QueryPerformanceCounter_s00b6ca10(&now);
-        timer->mStart = now;
-        timer->mPad08 = 0;
+        int key = s_pTooltip_01687348->F00e31100();
+        ItEntry_s00b6ca10* entry = (ItEntry_s00b6ca10*)s_pTooltip_01687348->F00b72230(&key);
+        while (entry) {
+            IObjA_s00b6ca10* owner = (IObjA_s00b6ca10*)entry->p4;
+            IObjData_s00b6ca10* a = owner ? (IObjData_s00b6ca10*)owner->Query(0x1186577) : 0;
+            if (a->Slot48()) {
+                ShowLabelFor((Obj*)entry->p4);
+            }
+            entry = (ItEntry_s00b6ca10*)s_pTooltip_01687348->F00b72230(&key);
+        }
     }
 }
 // ---- items of slice s00b6ca10 end ----

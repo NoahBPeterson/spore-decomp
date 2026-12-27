@@ -19,7 +19,10 @@ extern "C" void _ReadWriteBarrier(void);
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWinControls/IWinButton.h"
 #include "SP/cString.h"
+#include "eastl/list.h"
 #include "eastl/string.h"
+#include "eastl/vector.h"
+#include "eastl/wide_string.h"
 #include "SP/cSPIdentity.h"
 using SP::cString;
 #include "SP/cVehicle.h"
@@ -1957,6 +1960,20 @@ struct RefVec_s00ba_b8a0 {
                 VCall_s00ba_b8a0(*p, 0x04);            // Release
         pEnd -= n;
     }
+    static void ReleaseRange(void** first, void** last)
+    {
+        for (; first < last; ++first)
+            if (*first)
+                VCall_s00ba_b8a0(*first, 0x04);        // Release
+    }
+    // eastl::vector::erase(first, last): move the tail down, release what is left over, then shorten.
+    void Erase(void** first, void** last)
+    {
+        void** p = (void**)CopyImpl::do_copy((UnknownRef*)last, (UnknownRef*)pEnd, (UnknownRef*)first);
+        ReleaseRange(p, pEnd);
+        pEnd -= last - first;
+    }
+    void EraseAll() { Erase(pBegin, pEnd); }
 };
 
 struct SpUIntVector { void DoInsertValue(unsigned int*, const unsigned int&); };  // defined in UTFSpore_Win32/instantiate.cpp
@@ -1989,15 +2006,53 @@ struct GridElem_s00ba_b8a0 {
     RefVec_s00ba_b8a0 mVec98;         // +0x98
 };
 
+typedef eastl::vector<GridElem_s00ba_b8a0*, eastl::sp_vector_allocator> GridRow_s00ba_b8a0;
+typedef eastl::vector<GridRow_s00ba_b8a0, eastl::sp_vector_allocator> Grid_s00ba_b8a0;
+
 // ---- message-server event plumbing ---------------------------------------
 struct EventKey_s00ba_b8a0 {          // listener/event key passed to the message server
     void* mpVtbl;          // +0x00  (0x013eb428)
     u32   mTag;            // +0x04  (0x05220cb8)
 };
-struct EventNode_s00ba_b8a0 {         // intrusive circular-list node
-    EventNode_s00ba_b8a0* pNext;      // +0x00
-    EventNode_s00ba_b8a0* pPrev;      // +0x04
+struct EventNode_s00ba_b8a0 : eastl::ListNodeBase {   // node of the list of pending events
     void*      pValue;     // +0x08
+    ~EventNode_s00ba_b8a0()
+    {
+        if (pValue)
+            VCall_s00ba_b8a0(pValue, 0x04);            // Release
+    }
+};
+struct EventList_s00ba_b8a0 {         // eastl::list of smart pointers to the pending events
+    eastl::ListNodeBase mNode;        // +0x00
+    eastl::allocator    mAllocator;   // +0x08
+    EventList_s00ba_b8a0() : mNode()
+    {
+        mNode.mpNext = &mNode;
+        mNode.mpPrev = &mNode;
+    }
+    ~EventList_s00ba_b8a0()
+    {
+        eastl::ListNodeBase* p = mNode.mpNext;
+        while (p != &mNode) {
+            EventNode_s00ba_b8a0* const pTemp = (EventNode_s00ba_b8a0*)p;
+            p = p->mpNext;
+            FreeNode(pTemp);
+        }
+    }
+    static void FreeNode(EventNode_s00ba_b8a0* pNode)
+    {
+        pNode->~EventNode_s00ba_b8a0();
+        operator delete[](pNode);
+    }
+    bool empty() const { return mNode.mpNext == &mNode; }
+    void*& front() { return ((EventNode_s00ba_b8a0*)mNode.mpNext)->pValue; }
+    void pop_front()
+    {
+        eastl::ListNodeBase* const pNode = mNode.mpNext;
+        pNode->mpPrev->mpNext = pNode->mpNext;
+        pNode->mpNext->mpPrev = pNode->mpPrev;
+        FreeNode((EventNode_s00ba_b8a0*)pNode);
+    }
 };
 struct MsgServer_s00ba_b8a0 {
     virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
@@ -2451,51 +2506,33 @@ void Manager_s00ba_be70::FUN_00bac150()
 // @ 0x00bac3a0
 void Manager_s00ba_be70::FUN_00bac3a0()
 {
+    PendingSource_s00ba_b8a0* pSource = (PendingSource_s00ba_b8a0*)mp224;
     EventKey_s00ba_b8a0 event;
     event.mpVtbl = (void*)g_13eb428;
     event.mTag   = 0x5220cb8;
-
-    EventNode_s00ba_b8a0 list;
-    list.pNext = &list;
-    list.pPrev = &list;
+    EventList_s00ba_b8a0 list;
 
     ((MsgServer_s00ba_b8a0*)FUN_006abf00())->Query(&list, &event);
 
-    while (list.pNext != &list) {
-        EventNode_s00ba_b8a0* pNode = list.pNext;
-        ((GlobalMgr_s00ba_b8a0*)SP::ResourceManager())->Dispatch(pNode->pValue, 0, mp224, 0, 0);
-        pNode->pPrev->pNext = pNode->pNext;
-        pNode->pNext->pPrev = pNode->pPrev;
-        if (pNode->pValue)
-            VCall_s00ba_b8a0(pNode->pValue, 0x04);             // Release
-        operator delete[](pNode);
+    while (!list.empty()) {
+        void* pValue = list.front();
+        ((GlobalMgr_s00ba_b8a0*)SP::ResourceManager())->Dispatch(pValue, 0, pSource, 0, 0);
+        list.pop_front();
     }
+    pSource->Finish();
 
-    ((PendingSource_s00ba_b8a0*)mp224)->Finish();
-
-    u32 rowOffset = 0;
-    for (u32 i = 0; i < (u32)((int)((u8*)mpGridEnd - (u8*)mpGrid) / 0x14); ++i) {
-        VecRows_s00ba_b8a0* pRow = (VecRows_s00ba_b8a0*)((u8*)mpGrid + rowOffset);
-        for (u32 j = 0; j < (u32)(pRow->mpEnd - pRow->mpBegin); ++j) {
-            GridElem_s00ba_b8a0* pElem = (GridElem_s00ba_b8a0*)pRow->mpBegin[j];
-            pElem->mVec84.Clear();
-            pElem->mVec98.Clear();
+    for (u32 i = 0; i < (*(Grid_s00ba_b8a0*)&mpGrid).size(); ++i) {
+        GridRow_s00ba_b8a0& row = (*(Grid_s00ba_b8a0*)&mpGrid)[i];
+        for (u32 j = 0; j < row.size(); ++j) {
+            GridElem_s00ba_b8a0* pElem = row[j];
+            pElem->mVec84.EraseAll();
+            pElem->mVec98.EraseAll();
         }
-        rowOffset += 0x14;
     }
 
     ((MsgServer_s00ba_b8a0*)FUN_006abf00())->Fire(&event);
 
     ((PendingSource_s00ba_b8a0*)mp224)->Finish();
-
-    EventNode_s00ba_b8a0* pNode = list.pNext;
-    while (pNode != &list) {
-        EventNode_s00ba_b8a0* pNext = pNode->pNext;
-        if (pNode->pValue)
-            VCall_s00ba_b8a0(pNode->pValue, 0x04);             // Release
-        operator delete[](pNode);
-        pNode = pNext;
-    }
 }
 
 #include "SP/cIPropertyManager.h"
@@ -4674,6 +4711,11 @@ bool cSPUIGlobalUICiv::DoMessage(void* pWindow, cMessage* pMsg)
     return handled;
 }
 
+static inline void AppendText(eastl::wide_string& text, const wchar_t* pText)
+{
+    text.append(pText, pText + eastl::wide_string::CharStrlen(pText));
+}
+
 // @ 0x00e05de0
 void UpdateSuperweaponTooltip(cUIWindow* pWindow, uint32_t nRwType)
 {
@@ -4681,48 +4723,36 @@ void UpdateSuperweaponTooltip(cUIWindow* pWindow, uint32_t nRwType)
     if (!pPlayer)
         return;
     int32_t nLevel = pPlayer->GetSuperweaponLevel(nRwType);
-    sString16_s00e0_5ab0 text;
-    text.append(0, 0);
-    {
-        SP::cString string(0x9a5acf10, (uint32_t)CivComm_GetStateIconName(nRwType), 0);
-        const wchar_t* pText = string.c_str();
-        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
-    }
+    eastl::wide_string text;
+    SP::cString name(0x9a5acf10, (uint32_t)CivComm_GetStateIconName(nRwType), 0);
+    AppendText(text, name.c_str());
+    float fCost = pPlayer->InteractionScore(nRwType);
     wchar_t buffer[0x40];
-    uint16_t tag[2];
-    tag[0] = 0x268a;
-    tag[1] = 0;
-    FormatMoney((double)pPlayer->InteractionScore(nRwType), buffer, 0x40, L"%-F%-p", tag);
-    {
-        sString16_s00e0_5ab0 formatted;
-        ((eastl::basic_string<wchar_t>*)&formatted)->sprintf(L" (%ls) - ", buffer);
-        text.append(formatted.mpBegin, formatted.mpEnd);
-    }
+    const wchar_t symbol[2] = { 0x268a, 0 };
+    FormatMoney(fCost, buffer, 0x40, L"%-F%-p", symbol);
+    buffer[0x3f] = 0;
+    eastl::wide_string cost;
+    cost.sprintf(L" (%ls) - ", buffer);
+    text.append(cost.mpBegin, cost.mpEnd);
     if (pPlayer->GetInteractionLevel() < nLevel) {
-        const wchar_t* pName;
+        uint32_t nText;
         switch (nLevel) {
-        case 2: pName = (const wchar_t*)0x62e9ec2; break;
-        case 4: pName = (const wchar_t*)0x62e9ec6; break;
-        case 6: pName = (const wchar_t*)0x62e9eca; break;
-        default: pName = (const wchar_t*)0x62eabde; break;
+        case 2: nText = 0x62e9ec2; break;
+        case 4: nText = 0x62e9ec6; break;
+        case 6: nText = 0x62e9eca; break;
+        default: nText = 0x62eabde; break;
         }
-        SP::cString string(0xc0152a6d, (uint32_t)pName, 0);
-        const wchar_t* pText = string.c_str();
-        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+        SP::cString string(0xc0152a6d, nText, 0);
+        AppendText(text, string.c_str());
     } else {
         SP::cString string(0x9a5acf10, (uint32_t)CivComm_GetStateIconName2(nRwType), 0);
-        const wchar_t* pText = string.c_str();
-        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
+        AppendText(text, string.c_str());
     }
-    text.append((const wchar_t*)0x147f418, (const wchar_t*)0x147f418 + wcslen_s00e0_5ab0((const wchar_t*)0x147f418));
-    {
-        SP::cString string(0x841536d5, (uint32_t)CivComm_GetStateIconIndex(nRwType), 0);
-        const wchar_t* pText = string.c_str();
-        text.append(pText, pText + wcslen_s00e0_5ab0(pText));
-    }
-    text.append((const wchar_t*)0x147f414, (const wchar_t*)0x147f414 + wcslen_s00e0_5ab0((const wchar_t*)0x147f414));
+    AppendText(text, L" [");
+    SP::cString key(0x841536d5, (uint32_t)CivComm_GetStateIconIndex(nRwType), 0);
+    AppendText(text, key.c_str());
+    AppendText(text, L"]");
     ShowTooltip(pWindow, text.mpBegin);
-    text.Dtor();
 }
 
 // @ 0x00e060c0

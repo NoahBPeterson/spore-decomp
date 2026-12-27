@@ -36,6 +36,10 @@ extern "C" const wchar_t  kStr_NOTATION[];          // "NOTATION" 0x0143adf4
 extern "C" const wchar_t  kStr_EMPTY[];             // "EMPTY" 0x0143ad88
 extern "C" const wchar_t  kStr_ANY[];               // "ANY" 0x0143ad64
 extern "C" const wchar_t  kStr_NDATA[];             // "NDATA" 0x0143add8
+extern "C" const char     kStr_INCLUDE[];           // "INCLUDE" 0x0143add0
+extern "C" const char     kStr_IGNORE[];            // "IGNORE" 0x0143adc0
+int __cdecl condSect1(int* p, int tok);                 // 0x0090b0e0
+int __cdecl condSect2(int* p, int tok);                 // 0x0090b120
 extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b210();                 // 0x0090b210  entity9
 extern void __cdecl S_90b6a0();                 // 0x0090b6a0  entity8
@@ -116,6 +120,10 @@ extern "C" const wchar_t  kStr_NOTATION[];          // "NOTATION" 0x0143adf4
 extern "C" const wchar_t  kStr_EMPTY[];             // "EMPTY" 0x0143ad88
 extern "C" const wchar_t  kStr_ANY[];               // "ANY" 0x0143ad64
 extern "C" const wchar_t  kStr_NDATA[];             // "NDATA" 0x0143add8
+extern "C" const char     kStr_INCLUDE[];           // "INCLUDE" 0x0143add0
+extern "C" const char     kStr_IGNORE[];            // "IGNORE" 0x0143adc0
+int __cdecl condSect1(int* p, int tok);                 // 0x0090b0e0
+int __cdecl condSect2(int* p, int tok);                 // 0x0090b120
 extern void __cdecl S_90b0a0();                 // 0x0090b0a0  attlist9
 extern void __cdecl S_90b210();                 // 0x0090b210  entity9
 extern void __cdecl S_90b6a0();                 // 0x0090b6a0  entity8
@@ -161,6 +169,26 @@ int __cdecl entity5(int* p, int tok)
     case 0x11:
         *p = p[4] ? (int)&internalSubset : (int)&condSect0;
         return 0xf;
+    }
+    return common(p, tok);
+}
+
+// @ 0x0090b570
+int __cdecl condSect0_real(prolog_state* state, int tok, const char* ptr, const char* end, const encoding* enc)
+{
+    int* p = (int*)state;
+    switch (tok) {
+    case 0xf:
+        return 0;
+    case 0x12:
+        if (XmlNameMatchesAscii(enc, ptr, end, kStr_INCLUDE)) {
+            *p = (int)&condSect1;
+            return 0;
+        }
+        if (XmlNameMatchesAscii(enc, ptr, end, kStr_IGNORE)) {
+            *p = (int)&condSect2;
+            return 0;
+        }
     }
     return common(p, tok);
 }

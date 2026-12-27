@@ -27,7 +27,7 @@ rw::audio::core::ListDNode* __fastcall FUN_01133b60(rw::audio::core::Collection*
 
 
 
-// @ 0x01133c30  
+// @ 0x01133c30  (source in src/game/cmn/_at_01133c30.cpp)
 
 // @ 0x01133c90  shrink: release fully-used blocks
 bool __fastcall FUN_01133c90(rw::audio::core::Collection* c)
@@ -185,8 +185,6 @@ void rw::audio::core::Collection::Clear()
 
 
 // @ 0x01133ed0  
-
-// @ 0x01133f00  
 
 // @ 0x01133f40  destructor-like: notify, free storage, free self
 struct Decoder_s01133f40 {

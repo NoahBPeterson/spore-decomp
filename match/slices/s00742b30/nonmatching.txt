@@ -1,2 +1,1 @@
 00743030  247  complete; original omits the final state=-1 store before the inline FixedVec64 dtor and reloads info after the null test [equiv: PASS]
-00743270  509  complete; frame is 12 bytes smaller (original spills loop index/count) and cl inlines the mesh-vector dtor at both exits [equiv: WEAK (no mismatch, 304 valid, 17% cov)]

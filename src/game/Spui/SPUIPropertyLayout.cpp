@@ -252,7 +252,7 @@ struct ElemVec {
   }
   void DoDestroyValues(Elem* first, Elem* last);
   void clear();
-  Elem* insert(Elem* position, const Elem& value);
+  void insert(Elem* position, const Elem& value);
 };
 struct RefCountBase {
   RefCountBase() : mRefCount(0) {}
@@ -741,35 +741,58 @@ void CPL::func20h()
   mTime = (float)stopwatch.GetElapsedTimeCycles() * stopwatch.mfStopwatchCyclesToUnitsCoefficient;
 }
 
-// @ 0x00828a50
-Elem* ElemVec::insert(Elem* position, const Elem& value)
-{
-  if (mpEnd != mpCapacity) {
-    Elem* pv = (Elem*)&value;
-    if (pv >= position && pv < mpEnd) pv = pv + 1;
-    if (mpEnd) ::new ((void*)mpEnd) Elem(*(mpEnd - 1));
-    ElemCopyBackward(position, mpEnd - 1, mpEnd);
-    *position = *pv;
-    ++mpEnd;
-  } else {
-    unsigned n = (unsigned)(mpEnd - mpBegin);
-    unsigned newCap = (n == 0) ? 1u : n * 2;
-    Elem* pNew = 0;
-    if (newCap) {
-      pNew = (Elem*)((void* (*)(unsigned, void*, int, int, void*, int))0xf473a0)(
-          newCap * 0x20, (void*)0x13f6b3c, 0, 0, (void*)0x13ebb38, 0xd1);
-    }
-    Elem* pEnd = ElemMoveStart(mpBegin, position, pNew);
-    ElemDestroyRange(mpBegin, position, pNew);
-    if (pEnd) ::new ((void*)pEnd) Elem(value);
-    Elem* q = ElemMoveStart(position, mpEnd, pEnd + 1);
-    ElemDestroyRange(position, mpEnd, pEnd + 1);
-    if (mpBegin) ((void (*)(void*))0xf47380)(mpBegin);
-    mpBegin = pNew;
-    mpEnd = q;
-    mpCapacity = pNew + newCap;
+struct ElemStorage_s00828a50 {
+  __forceinline void Free() {
+    void* p = *(void**)this;
+    if (p != 0) operator delete[](p);
   }
-  return position;
+};
+struct ElemThunk_s00828a50 {};
+void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+// @ 0x00828a50
+void ElemVec::insert(Elem* position, const Elem& value)
+{
+  union { Elem* (__fastcall* mFree)(Elem*, int, const Elem&); Elem* (ElemThunk_s00828a50::*mMember)(const Elem&); } copy;
+  copy.mFree = &FUN_00828450;
+  Elem* end = mpEnd;
+  if (end != mpCapacity) {
+    const Elem* source = &value;
+    if (&value >= position && &value < end)
+      source = &value + 1;
+    if (end != 0)
+      (((ElemThunk_s00828a50*)end)->*copy.mMember)(*(end - 1));
+    Elem* last = mpEnd;
+    ElemCopyBackward(position, last - 1, last);
+    *(PropertyEntry*)position = *(const PropertyEntry*)source;
+    ++mpEnd;
+    return;
+  }
+  int count = (int)(end - mpBegin);
+  int newCapacity;
+  if ((unsigned int)count > 0)
+    newCapacity = count + count;
+  else
+    newCapacity = 1;
+  Elem* pNew;
+  if (newCapacity != 0)
+    pNew = (Elem*)operator new[](newCapacity * sizeof(Elem), (const char*)g_013f6b3c, 0, 0u, (const char*)g_013ebb38, 209);
+  else
+    pNew = 0;
+  Elem* begin = mpBegin;
+  Elem* newEnd = ElemMoveStart(begin, position, pNew);
+  ElemDestroyRange(begin, position, pNew);
+  if (newEnd != 0)
+    (((ElemThunk_s00828a50*)newEnd)->*copy.mMember)(value);
+  Elem* tail = newEnd + 1;
+  Elem* oldEnd = mpEnd;
+  Elem* result = ElemMoveStart(position, oldEnd, tail);
+  ElemDestroyRange(position, oldEnd, tail);
+  ((ElemStorage_s00828a50*)this)->Free();
+  mpBegin = pNew;
+  mpEnd = result;
+  mpCapacity = pNew + newCapacity;
 }
 
 // @ 0x00828be0

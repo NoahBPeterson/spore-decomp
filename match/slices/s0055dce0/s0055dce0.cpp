@@ -11,14 +11,57 @@ struct PaintStub {
 };
 extern char g_013eb394[]; // Skinner::PaintSystem base table
 
-struct UintArray { int* FUN_00572590(); };                 // 0x572590 (thiscall, no stack args)
-struct PaintSet {                                          // eastl::vector<uint32_t> on the stack
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    void FUN_00540470(char* tag);                          // 0x540470 (thiscall, ret 4)
-    void FUN_00554020(void* out, const void* val);          // 0x554020 (thiscall, ret 8)
-    void FUN_00553fb0();                                    // 0x553fb0 (thiscall, no stack args)
-    void FUN_00548400();                                    // 0x548400 (thiscall, no stack args)
+struct UintArray { uint32_t mData[1]; uint32_t* At(int i); UintArray* Self(); };   // 0x572590 (Self)
+struct PaintList {                                         // what Self() returns: a vector of pointers to records
+    uint32_t** mpBegin; uint32_t** mpEnd;
+    uint32_t** begin() { return mpBegin; }
+    uint32_t** end() { return mpEnd; }
+    int size() const { return (int)(mpEnd - mpBegin); }
 };
+// eastl::vector_set<uint32_t> on the stack.  The inline bodies matter although cl calls them out of line: at /Od /Ob1 a
+// declined inline callee still reserves its frame, and the callees' sizes decide which destructor calls are expanded.
+struct PaintAllocTag { PaintAllocTag() {} };
+struct PaintAlloc { const char* mpName; uint32_t mFlags; void deallocate(void* p, uint32_t) { void* const pMemory = p; operator delete[](pMemory); } };
+template <class A> inline void PaintFree(A& a, void* p, uint32_t n) { a.deallocate(p, n); }
+template <class T> struct PaintVecBase {
+    T* mpBegin; T* mpEnd; T* mpCapacity; PaintAlloc mAllocator;
+    PaintVecBase(const PaintAllocTag& a);                  // 0x540470
+    ~PaintVecBase() {                                       // 0x548400
+        if (mpBegin) PaintFree(mAllocator, mpBegin, (uint32_t)(mpCapacity - mpBegin) * sizeof(T));
+    }
+};
+template <class T> struct PaintVec : PaintVecBase<T> {
+    PaintVec(const PaintAllocTag& a) : PaintVecBase<T>(a) {}
+    ~PaintVec() {                                           // 0x553fb0
+        for (T* p = this->mpBegin; p < this->mpEnd; ++p) p->~T();
+    }
+    T* begin() { return this->mpBegin; }
+    T* end() { return this->mpEnd; }
+    int size() const { return (int)(this->mpEnd - this->mpBegin); }
+    PaintAlloc& get_allocator() { return this->mAllocator; }
+};
+template <class T> struct PaintLess { bool operator()(const T& a, const T& b) const { return a < b; } };
+template <class A, class B> struct PaintInsertResult { A first; B second; PaintInsertResult(const A& a, const B& b) : first(a), second(b) {} };
+template <class I, class T, class C> I PaintLowerBound(I first, I last, const T& value, C compare);
+template <class K> struct PaintIdSet : PaintVec<K> {
+    PaintLess<K> mCompare;
+    PaintIdSet() : PaintVec<K>(PaintAllocTag()) { this->get_allocator(); }
+    K* insert(K* position, const K& value);
+    PaintInsertResult<K*, bool> insert(const K& value) {
+        K* const itLB(PaintLowerBound(this->begin(), this->end(), value, mCompare));
+        if ((itLB != this->end()) && !mCompare(value, *itLB)) return PaintInsertResult<K*, bool>(itLB, false);
+        return PaintInsertResult<K*, bool>(insert(itLB, value), true);
+    }
+};
+template <class T, class U> inline bool PaintEqual(T first1, T last1, U first2) {
+    for (; first1 != last1; ++first1, ++first2) {
+        if (!(*first1 == *first2)) { return false; }
+    }
+    return true;
+}
+struct PaintIds_s0055dce0;
+void __cdecl LoadPaintIds(PaintIds_s0055dce0& ids);        // 0x55dce0
+namespace SP { void* PackageManager(); }                   // 0x67dea0
 struct VecRangeStub {                                      // object at PaintStub+4
     int* mpBegin; int* mpEnd; int* mpCapacity;
     void FUN_00568740(int* first, int* last, unsigned char flag);   // 0x568740 (thiscall, ret 0xc)
@@ -90,48 +133,22 @@ void FUN_0055de60(int* pList) {
 
 // @ 0x0055dfe0
 unsigned char PaintStub::FUN_0055dfe0() {
-    void* this_ = this;
-    void* mgr = (void*)FUN_0067dea0();
-    int* list = (int*)((UintArray*)mgr)->FUN_00572590();
-    int count = (int)(list[1] - *list) >> 2;
-    char tagA;
-    uint32_t tmpA[3];
-    ((PaintSet*)tmpA)->FUN_00540470(&tagA);
-    uint32_t* end = (uint32_t*)list[1];
-    for (uint32_t* it = (uint32_t*)*list; it != end; ++it) {
-        uint32_t v = *(uint32_t*)*it;
-        uint32_t out[2];
-        ((PaintSet*)tmpA)->FUN_00554020(out, &v);
+    PaintList* list = (PaintList*)((UintArray*)SP::PackageManager())->Self();
+    int n = list->size();
+    PaintIdSet<uint32_t> set;
+    uint32_t** pos = list->begin();
+    uint32_t** last = list->end();
+    for (; pos != last; ++pos) {
+        uint32_t id = **pos;
+        PaintInsertResult<uint32_t*, bool> result = set.insert(id);
     }
-    char tagB;
-    uint32_t tmpB[3];
-    ((PaintSet*)tmpB)->FUN_00540470(&tagB);
-    FUN_0055dce0(tmpB);
-    bool equal = ((int)(tmpB[1] - tmpB[0]) >> 2) == ((int)(tmpA[1] - tmpA[0]) >> 2);
-    if (equal) {
-        uint32_t* p = (uint32_t*)tmpB[0];
-        uint32_t* q = (uint32_t*)tmpA[0];
-        for (; p != (uint32_t*)tmpB[1]; ++p, ++q) {
-            if (*p != *q) {
-                equal = false;
-                break;
-            }
-        }
+    PaintIdSet<uint32_t> oldIds;
+    LoadPaintIds((PaintIds_s0055dce0&)oldIds);
+    if (!((oldIds.size() == set.size()) && PaintEqual(oldIds.begin(), oldIds.end(), set.begin()))) {
+        FUN_0055de60((int*)&set);
+        return true;
     }
-    if (equal) {
-        ((PaintSet*)tmpB)->FUN_00553fb0();
-        ((PaintSet*)tmpA)->FUN_00553fb0();
-        return 0;
-    }
-    FUN_0055de60((int*)&tmpA);
-    unsigned char r = 1;
-    for (int* p = (int*)tmpB[0]; p < (int*)tmpB[1]; ++p) {
-    }
-    ((PaintSet*)tmpB)->FUN_00548400();
-    for (uint32_t* p = (uint32_t*)tmpA[0]; p < (uint32_t*)tmpA[1]; ++p) {
-    }
-    ((PaintSet*)tmpA)->FUN_00548400();
-    return r;
+    return false;
 }
 
 // ---- 0x0055e190 support types (slice-local stand-ins; out-of-line members are the callees) ----

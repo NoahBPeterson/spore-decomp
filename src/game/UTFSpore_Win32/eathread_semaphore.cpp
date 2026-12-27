@@ -164,35 +164,45 @@ int EA::Thread::Semaphore::Wait(unsigned int const & pTimeout)
     return -1;
 }
 
+struct il2c_gm0_s00922740 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm0_s00922740::*il2c_gp0_s00922740)(unsigned int, unsigned int);
+extern "C" unsigned char g_013cc190[];
+extern "C" unsigned char g_013cc19c[];
+extern "C" unsigned char g_013cc1a0[];
 // @ 0x00922740
 int EA::Thread::Semaphore::Post(int count)
 {
-    if (count > 0) {
-        if (mSemaphoreData.mbIntraProcess) {
-            if (mSemaphoreData.mnCancelCount > 0 && mSemaphoreData.mnCount < 0) {
-                LONG old = InterlockedExchange((LONG*)&mSemaphoreData.mnCancelCount, 0);
-                mSemaphoreData.UpdateCancelCount(old);
+    int t25 = (int)count;
+    int t1006 = (int)this;
+    if (t25 > 0) {
+        if (*(unsigned char*)((char*)t1006 + 12) != 0) {
+            if (*(int*)((char*)t1006 + 8) > 0) {
+                if (*(int*)((char*)t1006 + 4) < 0) {
+                    int t1008 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc1a0))((unsigned int)(t1006 + 8), 0);
+                    ((::EASemaphoreData*)t1006)->UpdateCancelCount(t1008);
+                }
             }
-            int* p = &mSemaphoreData.mnCount;
-            LONG old = InterlockedExchangeAdd((LONG*)p, count);
-            if (old < 0) {
-                int release = -old;
-                if (count < release)
-                    release = count;
-                ReleaseSemaphore(mSemaphoreData.mhSemaphore, release, 0);
+            int t1015 = t1006 + 4;
+            int t1016 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc190))(t1015, t25);
+            if (t1016 < 0) {
+                int t1019 = -t1016;
+                if (t25 >= t1019) {
+                    t25 = t1019;
+                }
+                ((void (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)g_013cc19c))((unsigned int)(((int)(*(int*)t1006))), t25, 0);
             }
-            uint32 v = (uint32)*p;
-            return v & (((int)v < 1) - 1);
+            return (((int)(*(int*)t1015)) & ((int)(unsigned char)((int)(((int)(*(int*)t1015))) <= 0) - 1));
         }
-        int* p = &mSemaphoreData.mnCount;
-        InterlockedExchangeAdd((LONG*)p, count);
-        BOOL ok = ReleaseSemaphore(mSemaphoreData.mhSemaphore, count, 0);
-        if (ok == 0) {
-            InterlockedExchangeAdd((LONG*)p, -count);
-            return 0xffffffff;
+        int t1034 = t1006 + 4;
+        int t1033 = (int)(*(int*)g_013cc190);
+        (((il2c_gm0_s00922740*)this)->*(*(il2c_gp0_s00922740*)&t1033))(t1034, t25);
+        int t1039 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)g_013cc19c))((unsigned int)(((int)(*(int*)t1006))), t25, 0);
+        if (t1039 == 0) {
+            ((void (__stdcall*)(unsigned int, unsigned int))(t1033))(t1034, (unsigned int)-t25);
+            return (-1);
         }
     }
-    return (uint32)mSemaphoreData.mnCount;
+    return (int)(((int)(*(int*)((char*)t1006 + 4))));
 }
 
 // The retail linker folded this handle-closing body into the same function as

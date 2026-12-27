@@ -2,4 +2,3 @@
 # format: <va> <byte-diff> <reason>
 # flags: /O2 /MD /Gy /EHsc /TP      difftest: tools/difftest/equiv.py s00ae6240 <va>
 
-00ae6240 517 LTCG register ABI: cCitySimulator_Update is a thiscall member (this in ecx at entry); our free-function stand-in cannot reproduce the entry convention. difftest UNSUPPORTED (original reads ecx at entry). The five GDV() call sites, the cStreamSerializer temp and the message posts were all recovered; the 517-byte delta is the whole-function scheduling difference of a 3000-byte body.

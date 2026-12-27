@@ -3,7 +3,9 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/IO/FileStream.h"
+#include "EA/XHTML/DOM/Document.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);
@@ -47,7 +49,7 @@ virtual void d6();
     virtual int Size();                 // +0x1c
 };
 namespace EA { namespace IO { class IStream; } }
-namespace EA { namespace XHTML { namespace DOM { class XmlParser { public: int Parse(EA::IO::IStream*); }; } } }  // XmlParser.cpp
+namespace EA { namespace XHTML { namespace DOM { class Document; class XmlParser { public: XmlParser(Document* doc); ~XmlParser(); int Parse(EA::IO::IStream*); }; } } }  // XmlParser.cpp
 struct XmlParser {
     char raw[0x43c];
     XmlParser(DomDoc* doc);                // 0x008e5ea0
@@ -64,20 +66,56 @@ struct DocRequest {
 };
 // ---- items of slice s008fc670 end
 
+struct il2c_vc0_s008fcab0 {
+    virtual void s0();
+};
+struct il2c_vc1_s008fcab0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s008fcab0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s008fcab0 {
+    virtual void s0();
+};
+struct il2c_vc4_s008fcab0 {
+    virtual void s0(); virtual void s1();
+};
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_01439ddc[];
+extern "C" unsigned char g_0154daf4[];
 // @ 0x008fcab0
 int __stdcall DocumentFactory_CreateResource(DomDoc** outDoc, int* outSize, DocRequest* req)
 {
-    if (strcmp(req->mMime, gMimeTextHtml) == 0) {
-        DomDoc* raw = new("XHTML/DocumentFactory/Document", 0, 0, 0, 0) DomDoc(req->mArg);
-        DocPtr doc(raw);
-        DomStream* stream = req->mStream;
-        *outSize = stream->Size();
-        XmlParser parser(doc);
-        doc->mSourceId = req->mId;
-        if (parser.Parse(stream))
+    int t1017;
+    int t1006 = (int)strcmp((const char*)(*(int*)((char*)req + 16)), (const char*)(((int)((int)(*(int*)g_0154daf4)))));
+    if (t1006 == 0) {
+        int v_l1084[271];
+        int t1009 = (int)operator new[](796, (char const *)g_01439ddc, (int)t1006, (unsigned int)t1006, (char const *)t1006, (int)t1006);
+        if (t1009 != 0) {
+            int t1012 = *(int*)((char*)req + 12);
+            t1017 = ((int)(int)&((EA::XHTML::DOM::Document*)t1009)->EA::XHTML::DOM::Document::Document((wchar_t const *)t1012));
+        } else {
+            t1017 = 0;
+        }
+        if (t1017 != 0) {
+            ((il2c_vc0_s008fcab0*)t1017)->s0();
+        }
+        int t1025 = *(int*)((char*)req + 60);
+        *(int*)(char*)outSize = ((int)((il2c_vc1_s008fcab0*)*(int*)((char*)req + 60))->s7());
+        ((EA::XHTML::DOM::XmlParser*)&v_l1084)->EA::XHTML::DOM::XmlParser::XmlParser((EA::XHTML::DOM::Document*)t1017);
+        *(int*)((char*)t1017 + 68) = (int)(((int)(*(int*)((char*)req + 8))));
+        if (((int)((EA::XHTML::DOM::XmlParser*)&v_l1084)->Parse((EA::IO::IStream *)t1025)) != 0) {
+            ((EA::XHTML::DOM::XmlParser*)&v_l1084)->~XmlParser();
+            ((il2c_vc2_s008fcab0*)t1017)->s1();
             return 1;
-        doc->AddRef();
-        *outDoc = doc;
+        }
+        ((il2c_vc3_s008fcab0*)t1017)->s0();
+        *(int*)(char*)outDoc = t1017;
+        ((EA::XHTML::DOM::XmlParser*)&v_l1084)->~XmlParser();
+        ((il2c_vc4_s008fcab0*)t1017)->s1();
         return 0;
     }
     return 3;

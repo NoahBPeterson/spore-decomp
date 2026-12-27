@@ -9031,16 +9031,29 @@ void __stdcall FUN_00b7d440(int value, int a2, unsigned flags, int* p4, int* p5,
     if (p9) { p9[0] = val; p9[1] = zero; p9[2] = (flags & 0xe7ff28ff) | 0x7002800; }
 }
 
+static __forceinline void MakePropertyKeys(ResourceKey5890 input, ResourceKey5890* first, ResourceKey5890* second)
+{
+    input.type = 0;
+    if (first) {
+        *first = input;
+        first->group = (input.group & 0xe0ff28ff) | 0x2800;
+    }
+    if (second) {
+        *second = input;
+        second->group = (input.group & 0xe7ff28ff) | 0x7002800;
+    }
+}
+
 // @ 0x00b7d4f0
 int __stdcall FUN_00b7d4f0(int* p)
 {
-    int u1 = p[0];
-    unsigned u2 = (unsigned)p[2];
+    ResourceKey5890 first, second;
+    MakePropertyKeys(*(const ResourceKey5890*)p, &first, &second);
     IV_s00b7_cc60* pm = (IV_s00b7_cc60*)SP_PropertyManager();
-    char c = ((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, u1, (u2 & 0xe0ff28ff) | 0x2800);
+    char c = ((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, first.instance, first.group);
     if (c) {
         pm = (IV_s00b7_cc60*)SP_PropertyManager();
-        c = ((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, u1, (u2 & 0xe7ff28ff) | 0x7002800);
+        c = ((char(__thiscall*)(IV_s00b7_cc60*, int, unsigned))VT(pm, 0x28))(pm, second.instance, second.group);
         if (c)
             return 1;
     }

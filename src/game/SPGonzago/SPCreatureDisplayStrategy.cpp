@@ -2577,7 +2577,7 @@ double GetTierBaseHeight(int tier);                                             
 double GetTierHeight(int tier);                                                                          // 0x00d2e380
 extern float g_01582e48;                                                                                 // 0x01582e48  5
 extern float g_01582e4c;                                                                                 // 0x01582e4c  10
-float g_01582e50 = 30.0f;                                                                                // 0x01582e50
+extern float g_01582e50;  // 0x01582e50, 30.0f (SPCreatureModeStrategy.cpp)
 struct cKillInfo;
 class cCreatureModeStrategy_s00d3_9360 { public: void OnCreatureEvent(unsigned int eventID, cKillInfo* info); };   // 0x00d39360
 namespace SP { class cCreatureModeStrategy_s00d3_c970 { public: void SignalCreatureEvent(unsigned int eventId); }; }   // 0x00d3cdc0

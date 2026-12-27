@@ -263,32 +263,32 @@ bool WinEvent::IsThisType() {
 }
 
 // @ 0x007fe7d0
-char WinEvent::Pred(char a, char b) {
+char WinEvent::Pred(char value, char initial) {
+  char result = 0;
   int counter = -1;
-  if (EvaluatePredicates((BehaviorPredicateCalls***)&pad1c[0], 4, (int*)&counter)) {
-    IBehaviorMsg* target = reinterpret_cast<IBehaviorMsg*>(&mpTarget);
-    switch (reinterpret_cast<WinBoolStateEvent*>(this)->mBoolOp) {
-      case 0:
-        if (a == 0 || b != 0) {
-          target->SetActive(a == 0);
-          return static_cast<char>(a == 0);
-        }
-        return 0;
+  if (EvaluatePredicates((BehaviorPredicateCalls***)&pad1c[0], 4, &counter)) {
+    switch (static_cast<WinBoolStateEvent*>(this)->mBoolOp) {
       case 1:
-        if (a != 0 || b != 0) {
-          target->SetActive(a != 0);
-          return a;
-        }
-        return 0;
-      case 2:
-        target->SetActive(a == 0);
-        return 1;
+        result = value;
+        if (result || initial)
+            reinterpret_cast<IBehaviorMsg*>(&mpTarget)->SetActive(value != 0);
+        break;
+      case 0:
+        result = value == 0;
+        if (result || initial)
+            reinterpret_cast<IBehaviorMsg*>(&mpTarget)->SetActive(value == 0);
+        break;
       case 3:
-        target->SetActive(a != 0);
-        return 1;
+        result = 1;
+        reinterpret_cast<IBehaviorMsg*>(&mpTarget)->SetActive(value != 0);
+        break;
+      case 2:
+        result = 1;
+        reinterpret_cast<IBehaviorMsg*>(&mpTarget)->SetActive(value == 0);
+        break;
     }
   }
-  return 0;
+  return result;
 }
 
 // @ 0x007fe8c0

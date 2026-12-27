@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e39ab0  669  complete; both change records are built with the same fields/calls (IntVector alloc, empire lookups, rotation triples), but MSVC rematerialises the null success value via ebp and emits a second epilogue where the original keeps `xor esi,esi` at the top and shares one epilogue; record-padding and field store order also differ (829 vs 816 bytes)

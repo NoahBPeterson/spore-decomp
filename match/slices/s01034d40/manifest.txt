@@ -1,1 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
+slices/s01034d40/s01034d40.cpp  ?Update@cDeathCameraState@@QAEXH@Z  01034d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast

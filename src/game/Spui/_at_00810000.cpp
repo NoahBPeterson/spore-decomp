@@ -718,35 +718,49 @@ bool Zoom::Init(ZoomWin* p)
     return false;
 }
 
-// @ 0x00812b70
 extern char  Zoom_vt_1418518[];   // 0x01418518
 extern char  Zoom_vt_1418500[];   // 0x01418500
 extern char  Zoom_vt_14184e4[];   // 0x014184e4
 extern "C" float DAT_01485720;    // 0x01485720  (1.0f)
 extern "C" void* g_14426a0[];
 extern "C" void* kWinProcBaseVtbl[];
-Zoom::Zoom()
+
+// @ 0x00812b70
+// one polymorphic stand-in per vtable store the constructor makes
+#pragma pack(push, 1)
+struct ZoomBase0_s00812b70 { virtual void f(); int m0; __forceinline ZoomBase0_s00812b70(int v) { m0 = v; } };
+struct ZoomBase1_s00812b70 { virtual void f(); __forceinline ZoomBase1_s00812b70() {} };
+struct ZoomBase2_s00812b70 { virtual void f(); __forceinline ZoomBase2_s00812b70() {} };
+struct ZoomBase3_s00812b70 { virtual void f(); __forceinline ZoomBase3_s00812b70() {} };
+struct ZoomBase4_s00812b70 { virtual void f(); __forceinline ZoomBase4_s00812b70() {} };
+#pragma pack(pop)
+struct ZoomCtor_s00812b70 { ZoomCtor_s00812b70* Construct(); };
+ZoomCtor_s00812b70* ZoomCtor_s00812b70::Construct()
 {
-    *(void* volatile*)((char*)this + 0x4) = (void*)&kWinProcBaseVtbl;
-    *(int*)((char*)this + 0x8) = 0;
-    *(void* volatile*)((char*)this + 0xc) = (void*)&g_14426a0;
-    *(void**)((char*)this + 0x0) = (void*)&Zoom_vt_1418518;
-    *(void**)((char*)this + 0x4) = (void*)&Zoom_vt_1418500;
-    *(void**)((char*)this + 0xc) = (void*)&Zoom_vt_14184e4;
-    m10 = 0.0f;
-    m14 = 0.0f;
-    m18 = 0.0f;
-    m1c = 0.0f;
-    m20 = 0.0f;
-    m24 = 0.0f;
-    m28 = 0.0f;
-    m2c = 0.0f;
-    m30 = 0.0f;
-    m34 = 0.0f;
-    float one = DAT_01485720;
-    m38 = one;
-    m3c = one;
-    mpMyWindow = 0;
+    float zero = 0.0f;
+    int self = (int)this;
+    int izero = 0;
+    ((ZoomBase0_s00812b70*)((char*)self + 4))->ZoomBase0_s00812b70::ZoomBase0_s00812b70(izero);
+    ((ZoomBase1_s00812b70*)((char*)self + 12))->ZoomBase1_s00812b70::ZoomBase1_s00812b70();
+    ((ZoomBase2_s00812b70*)((char*)self + 0))->ZoomBase2_s00812b70::ZoomBase2_s00812b70();
+    ((ZoomBase3_s00812b70*)((char*)self + 4))->ZoomBase3_s00812b70::ZoomBase3_s00812b70();
+    ((ZoomBase4_s00812b70*)((char*)self + 12))->ZoomBase4_s00812b70::ZoomBase4_s00812b70();
+    Zoom* z = (Zoom*)self;
+    z->m10 = zero;
+    z->m14 = zero;
+    z->m18 = zero;
+    z->m1c = zero;
+    z->m20 = zero;
+    z->m24 = zero;
+    z->m28 = zero;
+    z->m2c = zero;
+    z->m30 = zero;
+    z->m34 = zero;
+    float one = 1.0f;
+    z->m38 = one;
+    z->m3c = one;
+    z->mpMyWindow = (void*)izero;
+    return (ZoomCtor_s00812b70*)self;
 }
 
 // @ 0x00816790

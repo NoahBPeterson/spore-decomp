@@ -2194,6 +2194,7 @@ void SM::FUN_00bb28c0(void* pos) {
 #undef VSLOT
 
 // ---- migrated from slice s00bb2a50 ----------------------------------------
+namespace ba5650 { struct cStarManager { void InitTerraforming(int obj, int star, int parent); }; }
 namespace n00bb2a50 {
 // s00bb2a50: Simulator::cStarManager::GenerateSolSystem (ModAPI StarManager.h: "Generates the Sol
 // system with the Earth and the rest of the planets; this does not create a new star record, instead
@@ -2325,12 +2326,13 @@ public:
     cPlanetRecord_s00bb2a50();                                              // 0x00b8e180
     void SetID(PlanetID id);                                      // 0x00b8da80
     void SetModelKey(const ResourceKey& key, int arg) { ((::cPlanetModel_s00b8_d190*)this)->FUN_00b8dde0((::cKey3*)&key, arg); }           // 0x00b8dde0
-    int GetSomething(uint32_t a, uint32_t b);                     // 0x00b8d8e0
+    int GetSomething();                     // 0x00b8d8e0
 
     /* 04h */ uint32_t pad_04;
     /* 08h */ ResourceKey mRecordKey;   // {planet id, 0x05220cb8, 1}
     /* 14h */ uint32_t pad_14;
     /* 18h */ eastl::string16 mName;
+    void SetName(const wchar_t* t) { ((::eastl::basic_string<wchar_t>*)&mName)->assign(t, t + eastl::string16::CharStrlen(t)); }
     /* 28h */ int mType;
     /* 2Ch */ int mFlags;
     /* 30h */ cEllipticalOrbit_s00bb2a50 mOrbit;
@@ -2392,7 +2394,7 @@ public:
     virtual void Slot1();
     virtual void Slot2();
     virtual void Slot3();
-    virtual void Add(int value);
+    virtual void Add(int value, uint32_t a, uint32_t b);
 };
 __forceinline IPlanetRegistry* GetPlanetRegistry();   // 0x00f48a80
 
@@ -2440,7 +2442,7 @@ void cStarManager::GenerateSolSystem()
     {
         mSol->sub_bb9ad0(1);
         mSol->sub_bb9b90(ResourceKey());
-        mSol->mName = eastl::string16(SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b0, 0).GetText());
+        mSol->mName = eastl::string16(::SP::cString(0x2db6dad3, 0x03f5a0b0, 0).c_str());
         mSol->SetMessageServer(0);
         mSol->sub_bbac80(0, 0);
         mSol->SetMethod(-1);
@@ -2451,7 +2453,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pEarth = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pEarth);
         mSol->mPlanetCount++;
-        pEarth->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b3, 0).GetText();
+        pEarth->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b3, 0).c_str());
         pEarth->mFlags = 0;
         pEarth->mType = 6;
         pEarth->mTechLevel = 1;
@@ -2459,62 +2461,62 @@ void cStarManager::GenerateSolSystem()
         ResourceKey key;
         GetKeyGenerator()->GenerateKey(key, 0x00b1b104, 0x84, 0, 0xaf, 0);
         pEarth->SetModelKey(key, 0);
-        GetPlanetRegistry()->Add(pEarth->GetSomething(0xdf617463, 0x4184af00));
+        GetPlanetRegistry()->Add(pEarth->GetSomething(), 0xdf617463, 0x4184af00);
         AddPlanet(pEarth, mSol, 0);
 
         // Moon
         cPlanetRecord_s00bb2a50* pMoon = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pMoon);
         mSol->mPlanetCount++;
-        pMoon->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b4, 0).GetText();
+        pMoon->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b4, 0).c_str());
         pMoon->mFlags = 4;
         pMoon->mType = 6;
         pMoon->mTechLevel = 1;
         GenerateEllipticalOrbit(mSol, pMoon->mOrbit, 13.0f, 15.0f, pEarth);
         GetKeyGenerator()->GenerateKey(key, 0x00b1b104, 0x84, 0, 0xaf, 0);
         pMoon->SetModelKey(key, 0);
-        GetPlanetRegistry()->Add(pMoon->GetSomething(0xba7b60b2, 0x4184af00));
+        GetPlanetRegistry()->Add(pMoon->GetSomething(), 0xba7b60b2, 0x4184af00);
         AddPlanet(pMoon, mSol, pEarth);
 
         // Mercury
         cPlanetRecord_s00bb2a50* pMercury = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pMercury);
         mSol->mPlanetCount++;
-        pMercury->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b1, 0).GetText();
+        pMercury->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b1, 0).c_str());
         pMercury->mFlags = 0;
         pMercury->mType = 6;
         pMercury->mTechLevel = 1;
         GenerateEllipticalOrbit(mSol, pMercury->mOrbit, 64.0f, 66.0f, 0);
         GetKeyGenerator()->GenerateKey(key, 0x00b1b104, 0x84, 0, 0xaf, 0);
         pMercury->SetModelKey(key, 0);
-        GetPlanetRegistry()->Add(pMercury->GetSomething(0x4b18ad98, 0x4184af00));
+        GetPlanetRegistry()->Add(pMercury->GetSomething(), 0x4b18ad98, 0x4184af00);
         AddPlanet(pMercury, mSol, 0);
 
         // Venus
         cPlanetRecord_s00bb2a50* pVenus = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pVenus);
         mSol->mPlanetCount++;
-        pVenus->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b2, 0).GetText();
+        pVenus->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b2, 0).c_str());
         pVenus->mFlags = 0;
         pVenus->mType = 6;
         pVenus->mTechLevel = 1;
         GenerateEllipticalOrbit(mSol, pVenus->mOrbit, 99.0f, 101.0f, 0);
         GetKeyGenerator()->GenerateKey(key, 0x00b1b104, 0x84, 0, 0xaf, 0);
         pVenus->SetModelKey(key, 0);
-        GetPlanetRegistry()->Add(pVenus->GetSomething(0xe6bbd7c8, 0x4184af00));
+        GetPlanetRegistry()->Add(pVenus->GetSomething(), 0xe6bbd7c8, 0x4184af00);
         AddPlanet(pVenus, mSol, 0);
 
         // Mars (mFlags left as Create initialized it)
         cPlanetRecord_s00bb2a50* pMars = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pMars);
         mSol->mPlanetCount++;
-        pMars->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b5, 0).GetText();
+        pMars->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b5, 0).c_str());
         pMars->mType = 6;
         pMars->mTechLevel = 1;
         GenerateEllipticalOrbit(mSol, pMars->mOrbit, 159.0f, 161.0f, 0);
         GetKeyGenerator()->GenerateKey(key, 0x00b1b104, 0x84, 0, 0xaf, 0);
         pMars->SetModelKey(key, 0);
-        GetPlanetRegistry()->Add(pMars->GetSomething(0xa776c5b6, 0x4184af00));
+        GetPlanetRegistry()->Add(pMars->GetSomething(), 0xa776c5b6, 0x4184af00);
         AddPlanet(pMars, mSol, 0);
 
         // asteroid belt (no name, no model)
@@ -2531,7 +2533,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pJupiter = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pJupiter);
         mSol->mPlanetCount++;
-        pJupiter->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b6, 0).GetText();
+        pJupiter->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b6, 0).c_str());
         pJupiter->mFlags = 0;
         pJupiter->mType = 1;
         pJupiter->mTechLevel = 0;
@@ -2543,7 +2545,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pJupiterMoon = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pJupiterMoon);
         mSol->mPlanetCount++;
-        pJupiterMoon->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b7, 0).GetText();
+        pJupiterMoon->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b7, 0).c_str());
         pJupiterMoon->mFlags = 4;
         pJupiterMoon->mType = 2;
         pJupiterMoon->mTechLevel = 1;
@@ -2554,7 +2556,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pSaturn = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pSaturn);
         mSol->mPlanetCount++;
-        pSaturn->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b8, 0).GetText();
+        pSaturn->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b8, 0).c_str());
         pSaturn->mFlags = 2;
         pSaturn->mType = 1;
         pSaturn->mTechLevel = 0;
@@ -2567,7 +2569,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pSaturnMoon = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pSaturnMoon);
         mSol->mPlanetCount++;
-        pSaturnMoon->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0b9, 0).GetText();
+        pSaturnMoon->SetName(::SP::cString(0x2db6dad3, 0x03f5a0b9, 0).c_str());
         pSaturnMoon->mFlags = 4;
         pSaturnMoon->mType = 2;
         pSaturnMoon->mTechLevel = 1;
@@ -2578,7 +2580,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pUranus = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pUranus);
         mSol->mPlanetCount++;
-        pUranus->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0ba, 0).GetText();
+        pUranus->SetName(::SP::cString(0x2db6dad3, 0x03f5a0ba, 0).c_str());
         pUranus->mFlags = 0;
         pUranus->mType = 1;
         pUranus->mTechLevel = 0;
@@ -2590,7 +2592,7 @@ void cStarManager::GenerateSolSystem()
         cPlanetRecord_s00bb2a50* pNeptune = 0;
         cPlanetRecord_s00bb2a50::Create(NextPlanetID(mSol), pNeptune);
         mSol->mPlanetCount++;
-        pNeptune->mName = SP::cString_s00bb2a50(0x2db6dad3, 0x03f5a0bb, 0).GetText();
+        pNeptune->SetName(::SP::cString(0x2db6dad3, 0x03f5a0bb, 0).c_str());
         pNeptune->mFlags = 0;
         pNeptune->mType = 1;
         pNeptune->mTechLevel = 0;
@@ -9868,7 +9870,7 @@ struct StackWord { int value; };   // one stack argument of a __fastcall symbol 
 namespace mig_s00b90480 { void FUN_00b909f0(int*, int*, char (*)(int, int)); }
 extern "C" void Shuffle4(void** first, void** last, EA::Random::RandomLinearCongruential* rng) throw(...);
 extern "C" int __fastcall FUN_00bb1340(char* self, int edx_unused, int a4);
-namespace ba5650 { void FUN_00ba61b0(int, int*); void __stdcall FUN_00ba64a0(int, int, int); }
+namespace ba5650 { void FUN_00ba61b0(int, int*); }
 void __stdcall FUN_00ba7100(float* pos, int* outx, int* outy);
 void __stdcall DestroyBucketRange(char* first, char* last);
 struct IP_00bab900;
@@ -9891,8 +9893,8 @@ __forceinline void FUN_00b909f0(Elem_bbf6c0* first, Elem_bbf6c0* last, Cmp_bbf6c
 namespace n00bb1bd0 { __forceinline int __cdecl FUN_00b96130(void* a, void* b, void* rng) { ::Shuffle4((void**)a, (void**)b, (::EA::Random::RandomLinearCongruential*)rng); return 0; } }
 namespace n00bb5d80_b { __forceinline void __cdecl FUN_00b96130(void* a, void* b, void* rnd) { ::Shuffle4((void**)a, (void**)b, (::EA::Random::RandomLinearCongruential*)rnd); } }
 namespace n00bb1bd0 { __forceinline void __cdecl FUN_00ba61b0(int a, void* b) { ::ba5650::FUN_00ba61b0(a, (int*)b); } }
-namespace n00bb2a50 { namespace Simulator { __forceinline void cStarManager::AddPlanet(cPlanetRecord_s00bb2a50* pPlanet, cStarRecord* pStar, cPlanetRecord_s00bb2a50* pParent) { ::ba5650::FUN_00ba64a0((int)pPlanet, (int)pStar, (int)pParent); } } }
-namespace n00bb1bd0 { __forceinline void SM::FUN_00ba64a0(void* a, void* b, int c) { ::ba5650::FUN_00ba64a0((int)a, (int)b, (int)c); } }
+namespace n00bb2a50 { namespace Simulator { __forceinline void cStarManager::AddPlanet(cPlanetRecord_s00bb2a50* pPlanet, cStarRecord* pStar, cPlanetRecord_s00bb2a50* pParent) { ((::ba5650::cStarManager*)this)->::ba5650::cStarManager::InitTerraforming((int)pPlanet, (int)pStar, (int)pParent); } } }
+namespace n00bb1bd0 { __forceinline void SM::FUN_00ba64a0(void* a, void* b, int c) { ((::ba5650::cStarManager*)this)->::ba5650::cStarManager::InitTerraforming((int)a, (int)b, (int)c); } }
 namespace n00bb0ca0 { __forceinline void __stdcall FUN_00ba7100(float* pos, int* outx, int* outy) { ::FUN_00ba7100(pos, outx, outy); } }
 namespace n00bb5d80_b { __forceinline void TeardownRowVec::FUN_00ba8340(void* pFirst, void* pLast) { ::DestroyBucketRange((char*)pFirst, (char*)pLast); } }
 namespace n00bb5b70 { __forceinline void NodeVec_s00bb_5b70::push_slow(NodePtr_s00bb_5b70* pos, NodePtr_s00bb_5b70 const& v) { ((::V_00bab900*)this)->f((::IP_00bab900*)pos, *(const ::IP_00bab900*)&v); } }

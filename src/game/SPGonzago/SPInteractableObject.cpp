@@ -761,59 +761,163 @@ void cInteractiveOrnament::ShutdownOrnament()
     ((Simulator::cSpatialObject*)(t1002 + 52))->sub_b2e0();
 }
 
+namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const rw::math::fpu::QuaternionTemplate<float, 0>& q); }   // 0x0059c190
+struct il2c_so3_s00c3ff10 { int m0; int m1; int m2; };
+struct il2c_vc2_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc3_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc4_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43(int, int, int);
+};
+struct il2c_gm5_s00c3ff10 { void m(unsigned int); };
+typedef void (il2c_gm5_s00c3ff10::*il2c_gp5_s00c3ff10)(unsigned int);
+struct il2c_vc7_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc8_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc9_s00c3ff10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+struct il2c_vc11_s00c3ff10 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int);
+};
+
+extern "C" unsigned char g_0168e628[];
+extern "C" float g_0168e64c;
+extern "C" float g_0168e650;
+extern "C" float g_0168e654;
+struct S1_00c3ff10 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S2_00c3ff10 {
+    int f_0;
+};
+struct S3_00c3ff10 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(int);
+};
+struct S4_00c3ff10 {
+        char pad_0[132];
+    S2_00c3ff10 f_84;
+    char pad_88[29];
+    unsigned char f_a5;
+    char pad_a6[98];
+    S1_00c3ff10* f_108;
+    char pad_10c[4];
+    int f_110;
+    char pad_114[24];
+    unsigned char f_12c;
+    unsigned char f_12d;
+};
 // @ 0x00c3ff10
 void cInteractiveOrnament::AttachEffect(void* pEffect)
 {
-    mHidden = 1;
-    mFlags |= 0x100u;
-
-    if (pEffect != *(void**)((uint8_t*)this + 0x108)) {
-        if (pEffect != nullptr)
-            ((IRefCounted*)pEffect)->AddRef();
-        IRefCounted* pOld = *(IRefCounted**)((uint8_t*)this + 0x108);
-        *(void**)((uint8_t*)this + 0x108) = pEffect;
-        if (pOld != nullptr)
-            pOld->Release();
+    S4_00c3ff10* self = (S4_00c3ff10*)this;
+    S1_00c3ff10* arg1 = (S1_00c3ff10*)pEffect;
+    int t1008;
+    int t1038;
+    int t1043;
+    int n1;
+    il2c_vc7_s00c3ff10* obj1;
+    S3_00c3ff10* obj2;
+    il2c_vc7_s00c3ff10* obj3;
+    S3_00c3ff10* obj4;
+    self->f_a5 = 1;
+    S2_00c3ff10* op1 = &self->f_84;
+    op1->f_0 |= 256;
+    t1008 = (int)self + 52;
+    S1_00c3ff10* obj5 = self->f_108;
+    if (arg1 != obj5) {
+        if (arg1 != 0) {
+            arg1->v0();
+        }
+        self->f_108 = arg1;
+        if (obj5 != 0) {
+            obj5->v1();
+        }
     }
-
-    mModelStateIndex = 0;
-    if (mModelReady != 0 && GetModel() != nullptr) {
-        void* pModel = GetModel();
-        SetModelVariant(this, 0, 1, 0);
-        (void)pModel;
+    self->f_12d = 0;
+    if (self->f_12c != 0) {
+        if (((il2c_vc2_s00c3ff10*)t1008)->s44() != 0) {
+            S2_00c3ff10* obj6 = (S2_00c3ff10*)((il2c_vc3_s00c3ff10*)t1008)->s44();
+            t1038 = obj6->f_0 + 196;
+            t1043 = (int)obj6;
+            (((il2c_gm5_s00c3ff10*)(t1043))->*(*(il2c_gp5_s00c3ff10*)&(*(int*)((char*)(t1038)))))((unsigned int)(((int)((il2c_vc4_s00c3ff10*)(((int)(t1008))))->s43((int)((int)0), (int)((int)1), (int)((int)0)))));
+        }
     }
-
-    uint32_t nEffectId;
-    switch (mEffectState) {
-    case 1:
-        nEffectId = 0x82d94ccd;
-        break;
-    case 3:
-        nEffectId = 0x402e4458;
-        break;
-    case 4:
-        nEffectId = 0x6b230eae;
-        break;
-    case 5:
-        nEffectId = 0xa5eab12b;
-        break;
-    case 6:
-        nEffectId = 0x9014f4b9;
-        break;
-    default:
+    switch ((unsigned int)(self->f_110 + -1)) {
+        int x4;
+      case 1:
+        return;
+      case 2:
+        n1 = 1076773976;
+        do {
+            break;
+          case 4:
+            n1 = -1511345877;
+            break;
+          case 5:
+            n1 = -1877674823;
+            break;
+          case 3:
+            n1 = 1797459630;
+            break;
+          case 0:
+            n1 = -2099688243;
+        } while (0);
+        *&x4 = 0;
+        obj1 = (il2c_vc7_s00c3ff10*)SP::EffectsManager();
+        obj2 = (S3_00c3ff10*)x4;
+        obj3 = obj1;
+        if (obj2 != 0) {
+            S3_00c3ff10* r1053 = (S3_00c3ff10*)x4;
+            *&x4 = 0;
+            if (r1053 != 0) {
+                r1053->v1();
+            }
+        }
+        if ((unsigned char)obj3->s11(n1, 0, (int)&x4) != 0) {
+            int buf1[9];
+            int buf2[14];
+            *(unsigned short*)&buf2[0] = 0;
+            *(unsigned short*)((char*)&buf2 + 2) = 0;
+            *(float*)&buf2[1] = g_0168e64c;
+            *(float*)&buf2[2] = g_0168e650;
+            *(float*)&buf2[3] = g_0168e654;
+            *(float*)&buf2[4] = 1.0f;
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&buf2[5])->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_0168e628);
+            *(il2c_so3_s00c3ff10*)((char*)&buf2 + 4) = *(il2c_so3_s00c3ff10*)((il2c_vc8_s00c3ff10*)t1008)->s11();
+            *(unsigned short*)&buf2[0] = (unsigned short)*&buf2[0] | 4;
+            int n2 = 1;
+            *(unsigned short*)((char*)&buf2 + 2) = *(unsigned short*)((char*)&buf2 + 2) + (unsigned short)n2;
+            ((void (__cdecl*)(void*, int))&SP::Matrix3FromQuaternion)(&buf1, ((il2c_vc9_s00c3ff10*)t1008)->s12());
+            memcpy((void*)&buf2[5], (void*)&buf1, (unsigned int)36);
+            S3_00c3ff10* obj7 = (S3_00c3ff10*)x4;
+            *(unsigned short*)&buf2[0] = (unsigned short)*&buf2[0] | 2;
+            *(unsigned short*)((char*)&buf2 + 2) = *(unsigned short*)((char*)&buf2 + 2) + (unsigned short)n2;
+            obj7->v6((int)&buf2);
+            ((il2c_vc11_s00c3ff10*)x4)->s2(0);
+        }
+        obj4 = (S3_00c3ff10*)x4;
+        if (obj4 != 0) {
+            obj4->v1();
+        }
+      default:
         return;
     }
-
-    void* pEffects = SP::EffectsManager();
-    void* pInstance = nullptr;
-    if (((ISerializer*)pEffects)->Serialize(&pInstance)) {
-        Vec3 position;
-        position.mX = 0.0f;
-        position.mY = 0.0f;
-        position.mZ = 0.0f;
-        (void)nEffectId;
-        (void)position;
-    }
-    if (pInstance != nullptr)
-        ((IRefCounted*)pInstance)->Release();
 }
