@@ -12331,91 +12331,97 @@ void GoalVec::emplace_back()
     H::grow(this);
 }
 
+struct GoalAct { char pad00[0x78]; int mSeconds; char pad7c[8]; ActStep* mpStepsBegin; ActStep* mpStepsEnd; };   // the scenario act
+struct GoalItem {                                    // an entry of the noun manager's item list
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void* Cast(uint32_t typeID);             // +0x0c
+    char pad04[0x18];
+    int  mKind;                                      // +0x1c
+};
+struct GoalItemVec { GoalItem** mpBegin; GoalItem** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+inline void AssignStep(ActStep& dst, const ActStep& src)
+{
+    dst.f0 = src.f0;
+    dst.f4 = src.f4;
+    dst.f8 = src.f8;
+    dst.fc = src.fc;
+    dst.f10 = src.f10;
+    dst.f14 = src.f14;
+    dst.vec.assignFrom(src.vec);
+    dst.f184 = src.f184;
+}
+inline Goal* GoalVec::erase(Goal* first, Goal* last)
+{
+    Goal* position = MoveRangeAssign(last, e, first);
+    destroyRange(position, e);
+    e -= (last - first);
+    return first;
+}
+struct Color3 { float r, g, b; };
+
 // @ 0x00f1ecf0
 void Bar::Update()
 {
-    Goal* ob = goals.b;
-    Goal* oe = goals.e;
-    Goal* r = MoveRangeAssign(oe, oe, ob);
-    goals.destroyRange(r, goals.e);
-    goals.e += (oe - ob);
+    goals.clear();
 
     uint8_t* base = (uint8_t*)this;
     base[0x78] = 0;
     base[0x79] = 0;
-    fdc = gFtoc;
-    fe0 = gCfg0;
-    fe4 = gCfg1;
-    fe8 = gCfg2;
+    fdc = 3.402823466e+38f;
+    *(Color3*)&fe0 = *(const Color3*)&gCfg0;
 
-    if ((char*)f54 != (char*)f58) {
+    if (f54 != f58) {
         *(short*)f54 = 0;
         f58 = f54;
     }
 
-    void* host = *(void**)((char*)gpGlobalUI + 0x74);
-    void* act = ((ActHost*)host)->GetAct(fb8);
+    void* scenario = ((GBlock*)gpGlobalUI)->f74;
+    GoalAct* act = (GoalAct*)((::cSphere*)scenario)->F3be60((int)fb8);
     if (act) {
-        uint8_t* a = (uint8_t*)act;
-        *(int*)(base + 0xbc) = *(int*)(a + 0x78) * 1000;
-        uint8_t* ei = *(uint8_t**)(a + 0x84);
-        uint8_t* ee = *(uint8_t**)(a + 0x88);
-        int idx = 0;
-        int goalOff = 0;
-        if (ei != ee) {
-            do {
-                goals.emplace_back();
-                uint8_t* g = (uint8_t*)goals.e - 0x1ac;
-                g[0x00] = 0;
-                g[0x01] = s00f3b0c0::FUN_00f3b390((int)(*(void**)ei));
-                *(int*)(g + 0x04) = 0;
-                *(void**)(g + 0x24) = *(void**)(ei + 0x00);
-                *(void**)(g + 0x28) = *(void**)(ei + 0x04);
-                *(void**)(g + 0x2c) = *(void**)(ei + 0x08);
-                *(void**)(g + 0x30) = *(void**)(ei + 0x0c);
-                g[0x34] = ei[0x10];
-                *(void**)(g + 0x38) = *(void**)(ei + 0x14);
-                *(Vec44*)(g + 0x3c) = *(Vec44*)(ei + 0x18);
-                *(void**)(g + 0x1a8) = *(void**)(ei + 0x184);
-                if (*(int*)(ei + 0x0c) == 0) {
-                    void* p = ((ActHost*)host)->FindCreature(*(void**)(ei + 0x04));
-                    if (p == 0 || ((CreatureObj*)p)->IsMarked() == 0) {
-                        void* rr = ((ActHost*)host)->BuildGoal(fb8, ei, *(void**)(ei + 4), g, 0, 0, 0, 1);
-                        *(void**)(g + 0x30) = rr;
-                    }
+        fbc = act->mSeconds * 1000;
+        ActStep* step = act->mpStepsBegin;
+        ActStep* end = act->mpStepsEnd;
+        int i = 0;
+        for (; step != end; ++step, ++i) {
+            goals.emplace_back();
+            Goal& goal = goals.e[-1];
+            goal.b0 = 0;
+            goal.b1 = s00f3b0c0::FUN_00f3b390(step->f0);
+            goal.i4 = 0;
+            AssignStep(goal.act, *step);
+            if (step->fc == 0) {
+                void* target = ((ActHost*)scenario)->FindCreature((void*)step->f4);
+                if (target == 0 || !((CreatureObj*)target)->IsMarked()) {
+                    void* index = fb8;
+                    goal.act.fc = (int)((ActHost*)scenario)->BuildGoal(index, step, (void*)step->f4, &goal, 0, 0, 0, 1);
                 }
-                if (*(int*)(g + 0x24) == 8) {
-                    if (*(int*)(g + 0x30) != 1)
-                        *(int*)(g + 0x30) = 1;
-                    int cnt = 0;
-                    void* c = EachChild(*(void**)(ei + 4), (int)&cnt);
-                    if (c) {
-                        AddGoal8(g, c, 0);
-                        if (cnt > 1)
-                            *(int*)(g + 0x04) += cnt - 1;
-                    }
+            }
+            if (goal.act.f0 == 8) {
+                if (goal.act.fc != 1)
+                    goal.act.fc = 1;
+                int count = 0;
+                void* child = ((cScenarioPlayProgressBar_s00f1_9660*)this)->EachChild((unsigned int)step->f4, (unsigned int*)&count);
+                if (child) {
+                    ((PB_s00f1_ae10*)this)->Add((PBEl*)&goal, child, 0);
+                    if (count > 1)
+                        goal.i4 += count - 1;
                 }
-                if (*(int*)(g + 0x24) == 5) {
-                    uint8_t* inv = (uint8_t*)((Inventory*)SP::NounManager())->GetItemID();
-                    int cnt = (int)(*(uint8_t**)(inv + 4) - *(uint8_t**)inv) >> 2;
-                    for (int j = 0; j < cnt; ++j) {
-                        uint8_t* it = *(uint8_t**)(*(uint8_t**)inv + j * 4);
-                        if (*(int*)(it + 0x1c) == *(int*)(g + 0x28)) {
-                            void* rv = ((ItemObj*)it)->v3(0x1186577, 0);
-                            AddGoal5(g, rv);
-                        }
-                    }
+            }
+            if (goal.act.f0 == 5) {
+                GoalItemVec* items = (GoalItemVec*)((Inventory*)SP::NounManager())->GetItemID();
+                int count = items->size();
+                for (int j = 0; j < count; ++j) {
+                    GoalItem* item = items->mpBegin[j];
+                    if (item->mKind == goal.act.f4)
+                        ((PB_s00f1_ae10*)this)->Add((PBEl*)&goal, item->Cast(0x1186577), 0);
                 }
-                int total = (int)(goals.e - goals.b);
-                int g24 = *(int*)((char*)goals.b + goalOff + 0x24);
-                if (idx < total && (g24 == 10 || g24 == 11))
-                    base[0x79] = 1;
-                else
-                    base[0x78] = 1;
-                ++idx;
-                goalOff += 0x1ac;
-                ei += 0x188;
-            } while (ei != ee);
+            }
+            if (i < goals.size() && (goals.at(i).act.f0 == 10 || goals.at(i).act.f0 == 11))
+                base[0x79] = 1;
+            else
+                base[0x78] = 1;
         }
     }
 }
