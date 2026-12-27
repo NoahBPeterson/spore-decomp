@@ -36,7 +36,6 @@ static __forceinline void ReleaseMap(SP::cTerrainMapBase* p)
 }
 
 struct HRCell { uint16_t mLo; uint16_t mHi; };
-struct HRSource { uint16_t mWords[8]; };
 
 namespace SP {
 template <class T> class cTerrainMap {  // defined in SPTerrain/SPTerrainMap.cpp
@@ -64,7 +63,7 @@ class cHeightRanges {
     cHeightRanges();                                                   // 0x00f92540
     ~cHeightRanges() { operator delete[](mpData); mpData = 0; }
     unsigned short* CellIndex(int, int, int, int);                            // 0x00f63da0
-    int  Merge(int level, int index, int x0, int y0, int x1, int y1);  // 0x00f925b0
+    void Merge(int level, int index, int x0, int y0, int x1, int y1);  // 0x00f925b0
     void Build(cTerrainMapU16*, int, int, int, int, int);              // 0x00f92e30
     void FlushRect(cTerrainMapU16*, int, const float*);                      // 0x00f92ff0
 };
@@ -85,65 +84,51 @@ cHeightRanges::cHeightRanges()
     mCounts[5] = 0x155;
 }
 
-// @ 0x00f925b0
-int cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
+// Index of cell (x, y) within its level: the bits of x and y interleaved, x lowest.
+static inline int SwizzledCell(uint8_t x, uint8_t y)
 {
-    const int y1Raw = y1;
+    return (((g_swizzle[x >> 4] | (g_swizzle[y >> 4] << 1)) << 7 | g_swizzle[y & 0xf]) << 1) | g_swizzle[x & 0xf];
+}
+
+// @ 0x00f925b0
+// Recomputes the ranges of a rectangle of cells from the four finer cells below each, level by level towards the coarsest.
+void cHeightRanges::Merge(int level, int index, int x0, int y0, int x1, int y1)
+{
     x0 /= 2;
-    x1 /= 2;
     y0 /= 2;
+    x1 /= 2;
     y1 /= 2;
-    if (x0 == x1)
-        return y1Raw + (y1Raw < 0 ? 1 : 0);
-    int* p = mCounts + level + 2;
-    int ret = level;
-    do {
-        if (y0 == y1)
-            return ret;
-        HRCell* pA = mpData + (p[-1] + mCounts[0] * index);
-        HRSource* pB = reinterpret_cast<HRSource*>(mpData + (p[0] + mCounts[0] * index));
+    while (x0 != x1 && y0 != y1) {
+        HRCell* cells = mpData + (mCounts[level + 1] + mCounts[0] * index);
+        const HRCell* finerCells = mpData + (mCounts[level + 2] + mCounts[0] * index);
         int changed = 0;
-        if (y0 >= y1)
-            return y0;
         for (int y = y0; y < y1; ++y) {
-            if (x0 < x1) {
-                const uint8_t* pYHi = &g_swizzle[y >> 4];
-                const uint8_t* pYLo = &g_swizzle[y & 0xf];
-                for (int x = x0; x < x1; ++x) {
-                    unsigned xHi = g_swizzle[x >> 4];
-                    unsigned xLo = g_swizzle[x & 0xf];
-                    unsigned idx = ((xHi | (*pYHi << 1)) << 7 | *pYLo) * 2 | xLo;
-                    HRSource* src = pB + idx;
-                    HRCell* dst = pA + idx;
-                    uint16_t lo = src->mWords[0];
-                    uint16_t hi = src->mWords[1];
-                    if (lo > src->mWords[2]) lo = src->mWords[2];
-                    if (hi < src->mWords[3]) hi = src->mWords[3];
-                    if (lo > src->mWords[4]) lo = src->mWords[4];
-                    if (hi < src->mWords[5]) hi = src->mWords[5];
-                    if (lo > src->mWords[6]) lo = src->mWords[6];
-                    if (hi < src->mWords[7]) hi = src->mWords[7];
-                    if (dst->mLo != lo || dst->mHi != hi) {
-                        ++changed;
-                        dst->mLo = lo;
-                        dst->mHi = hi;
-                    }
+            for (int x = x0; x < x1; ++x) {
+                const int cell = SwizzledCell(x, y);
+                const HRCell* finer = finerCells + cell * 4;
+                uint16_t lo = finer[0].mLo;
+                uint16_t hi = finer[0].mHi;
+                if (lo > finer[1].mLo) lo = finer[1].mLo;
+                if (hi < finer[1].mHi) hi = finer[1].mHi;
+                if (lo > finer[2].mLo) lo = finer[2].mLo;
+                if (hi < finer[2].mHi) hi = finer[2].mHi;
+                if (lo > finer[3].mLo) lo = finer[3].mLo;
+                if (hi < finer[3].mHi) hi = finer[3].mHi;
+                if (cells[cell].mLo != lo || cells[cell].mHi != hi) {
+                    ++changed;
+                    cells[cell].mLo = lo;
+                    cells[cell].mHi = hi;
                 }
             }
         }
-        if (changed == 0)
-            return y1;
-        if (level <= 0)
-            return y1;
-        x0 /= 2;
+        if (changed == 0 || level <= 0)
+            break;
         --level;
-        --p;
+        x0 /= 2;
         y0 /= 2;
         x1 /= 2;
         y1 /= 2;
-        ret = y1;
-    } while (x0 != x1);
-    return y1;
+    }
 }
 
 // The cube face that a direction points at, and the position on that face.
@@ -317,49 +302,34 @@ cSPVector3 cTerrainMapSet::GetNormalAt(const cSPVector3& in) const
 }
 
 // @ 0x00f92e30
-void cHeightRanges::Build(cTerrainMapU16* map, int faceIdx, int x0, int y0, int x1, int y1)
+// Collects the ranges of a rectangle of the finest cells from the height map (16 cells along each side of a face),
+// then updates the coarser levels.
+void cHeightRanges::Build(cTerrainMapU16* map, int index, int x0, int y0, int x1, int y1)
 {
-    int face = static_cast<int>(map->mFaceSize);
-    int g = (face + (face >> 31 & 0xf)) >> 4;
-    int r0 = mCounts[0];
-    int r5 = mCounts[5];
-    HRCell* outBase = mpData;
-
-    if (y0 < y1) {
-        unsigned short* rowp = map->mBegin + face * face * faceIdx + g * face * y0;
-        int j = y0;
-        do {
-            if (x0 < x1) {
-                unsigned short* src = rowp + g * x0;
-                int i = x0;
-                do {
-                    int idx = ((((g_swizzle[(i >> 4) & 0xf] | g_swizzle[(j >> 4) & 0xf] * 2) << 7)
-                                | g_swizzle[j & 0xf]) * 2) | g_swizzle[i & 0xf];
-                    HRCell* cell = outBase + (r0 * faceIdx + r5) + idx;
-                    unsigned short v = src[0];
-                    cell->mLo = v;
-                    cell->mHi = v;
-                    if (g > 0) {
-                        unsigned short* rp = src;
-                        for (int r = g; r != 0; --r) {
-                            for (int c = 0; c < g; ++c) {
-                                unsigned short u = rp[c];
-                                if (u < cell->mLo) cell->mLo = u;
-                                else if (cell->mHi < u) cell->mHi = u;
-                            }
-                            rp += face;
-                        }
-                    }
-                    ++i;
-                    src += g;
-                } while (i < x1);
+    const int faceSize = map->mFaceSize;
+    const int cellSize = faceSize / 16;
+    const uint16_t* heights = map->mBegin + faceSize * faceSize * index;
+    HRCell* cells = mpData + (mCounts[0] * index + mCounts[5]);
+    for (int y = y0; y < y1; ++y) {
+        const uint16_t* cellRow = heights + y * cellSize * faceSize;
+        for (int x = x0; x < x1; ++x) {
+            HRCell& cell = cells[SwizzledCell(x, y)];
+            const uint16_t* corner = cellRow + x * cellSize;
+            cell.mLo = corner[0];
+            cell.mHi = corner[0];
+            for (int j = 0; j < cellSize; ++j) {
+                const uint16_t* samples = corner + j * faceSize;
+                for (int i = 0; i < cellSize; ++i) {
+                    const uint16_t height = samples[i];
+                    if (cell.mLo > height)
+                        cell.mLo = height;
+                    else if (cell.mHi < height)
+                        cell.mHi = height;
+                }
             }
-            rowp += g * face;
-            ++j;
-        } while (j < y1);
+        }
     }
-
-    Merge(3, faceIdx, x0, y0, x1, y1);
+    Merge(3, index, x0, y0, x1, y1);
 }
 
 struct Point_00f92ff0

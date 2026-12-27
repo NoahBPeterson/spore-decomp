@@ -1,3 +1,2 @@
-00f92e30 414 diff; complete; terrain-rect Build; scatter-index gather + `for(;;)`-vs-loop layout and row stride addressing differ (size 437 vs 405); equiv WEAK (336 valid, 51.1% coverage; need 200 valid/60%)
 00f92ff0 347 diff; complete; terrain-rect Set; clamp compiles to branchy comiss/movaps, orig uses SSE xorps/maxss/minss off stack slots, and round uses cvttss2si+branch vs orig cvtss2si+ucomiss+cmovb (size 216 vs 379); equiv FAIL (5/5 mismatch: ours writes xmm5 which the original never writes)
 00f93560 534 diff; complete (stub-faithful); resource-manager Get; original is a 550-byte eastl-vector path, mine is a 123-byte outline; equiv UNSUPPORTED (unresolved ?v1@CObj@@)

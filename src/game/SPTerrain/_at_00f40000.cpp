@@ -75,6 +75,7 @@ struct TutCmds_s2a490 { TutCmds_s2a490* Build_00f2aac0(); };
 namespace s00f3b0c0 { int FUN_00f3b370(int x); struct CardLayout; struct SpeciesKey_s00f3b0c0; }
 struct ScenarioObj { void f_425d0(int param); };
 struct EditorModelList; struct Key3; class TypedObject;
+struct P; struct W00e1c7f0 { __declspec(noalias) void FUN_00e1c7f0(const P& value); };   // eastl::vector<EA::AutoRefCount<..> >::push_back, SPGonzago/SPLinkMissingB.cpp
 Key3* FUN_00eef810(Key3*, uint32_t, int, TypedObject*);
 void ConstraintVectorDestroy(void*);  // 0x004e1780
 #include "SPEditors/MatchConstraint.h"
@@ -369,6 +370,8 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "SP/GonzagoSystems.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "SP/EditorBaseHelpers.h"
+#include "EA/Trace/ILogReporter.h"
+#include "eastl/vector.h"
 namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 struct IdObj;
 char * uninitCopy188(char *, char *, char *);
@@ -878,7 +881,7 @@ __declspec(noinline) uint8_t __stdcall FUN_00f404d0(int nounId, int index)
 }
 
 } // namespace ns_f3fd90
-extern "C" void __fastcall FUN_00aea5d0(void*, int, void*, void*);
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(void*, int, void*, void*);   // 0x00aea5d0, vector insert
 
 namespace ns_f40d00 {
 
@@ -1023,7 +1026,9 @@ struct SurfaceNode {
     uint32_t     m_bits;
     int          m_id;
     NodePosition m_position;
-    char         m_pad14[0x238 - 0x14];
+    char         m_pad14[0x2c - 0x14];
+    char*        m_pLayouts;             // +0x2c: first word of the vector of 0x34-byte layouts
+    char         m_pad30[0x238 - 0x30];
 };
 struct SurfaceNodeTable {
     SurfaceNode* m_begin;
@@ -1396,58 +1401,56 @@ void __fastcall FUN_00f41a10(int self, int dummy, int id)
     }
 }
 
+struct SceneNoun : NounRef {
+    virtual void v2();
+    virtual void* AsInterface(unsigned int id);
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual bool GetIsDestroyed();
+};
+struct OrnamentView { char m_pad00[0x38]; int mKind; };
+static inline bool IsProxyOrnament(SceneNoun* noun)
+{
+    const OrnamentView* const view = (const OrnamentView*)noun->AsInterface(0x175cdc9);
+    if (view == 0) return false;
+    return view->mKind == 9;
+}
+typedef EA::AutoRefCount<SceneNoun> SceneNounPtr;
+struct SurfaceNodeStore { char m_pad00[0x2c10]; SurfaceNodeTable mNodes; };
+struct SurfaceNodeUser { char m_pad00[0x10]; SurfaceNodeStore* mpStore; };
+struct SceneNounList {
+    SceneNounPtr* mpBegin; SceneNounPtr* mpEnd; SceneNounPtr* mpCapacity;
+    __forceinline void clear()
+    {
+        typedef EA::AutoRefCount<EA::Trace::ILogReporter> tReporterRef;   // the instance the linker kept for every erase of counted pointers
+        ((eastl::vector<tReporterRef, eastl::sp_vector_allocator>*)this)->erase((tReporterRef*)mpBegin, (tReporterRef*)mpEnd);
+    }
+    __forceinline void push_back(const SceneNounPtr& noun)
+    {
+        if (mpEnd < mpCapacity) ::new ((void*)mpEnd++) SceneNounPtr(noun);
+        else ((void(__thiscall*)(SceneNounList*, SceneNounPtr*, const SceneNounPtr&))&FUN_00aea5d0)(this, mpEnd, noun);
+    }
+};
 // @ 0x00f40d00
 bool C_00f40d00::FUN_00f40d00(void* id, NodeVec* vec) {
-    const int self = (int)this;
-    bool found = 0;
-    FUN_00e25bd0(vec, 0, vec->begin, vec->end);
-    if (id == (void*)0xfffffffe) {
-        void* av = FUN_00b1fdb0(::SP::NounManager(), 0);
-        if (av && vc_c(av, 0x2c) == 0) {
-            void* ref = av;
-            vc_v(av, 0x00);
-            FUN_00e1c7f0(vec, 0, &ref);
-            if (ref) vc_v(ref, 0x04);
-        }
-        return 1;
+    SceneNounList& nouns = *(SceneNounList*)vec;
+    bool found = false;
+    nouns.clear();
+    if (id == (void*)-2) {
+        SceneNoun* const avatar = (SceneNoun*)::SP::NounManager()->GetAvatar();
+        if (avatar && !avatar->GetIsDestroyed())
+            ((W00e1c7f0*)&nouns)->FUN_00e1c7f0((const P&)(const SceneNounPtr&)SceneNounPtr(avatar));
+        return true;
     }
-    int* mgr = *(int**)(self + 0x10);
-    unsigned cnt = *(unsigned*)((char*)mgr + 0x2c24);
-    unsigned char* endp = *(unsigned char**)((char*)mgr + 0x2c14);
-    unsigned char* p = (cnt < 0x3fffffff)
-        ? (unsigned char*)(cnt * 0x238 + *(int*)((char*)mgr + 0x2c10))
-        : endp;
-    if (p == endp) return found;
-    for (;;) {
-        if (*(void**)(p + 4) == id) {
-            found = 1;
-            void* n = FUN_00f3d780((void*)self, 0, p + 4);
-            if (n) {
-                void* w = vc_p1(n, 0x0c, 0x175cdc9);
-                if (w && *(int*)((char*)w + 0x38) == 9) n = UnwrapNoun(n);
-            }
-            if (n && vc_c(n, 0x2c) == 0) {
-                void* ref = n;
-                vc_v(n, 0x00);
-                if (vec->end < vec->cap) {
-                    void** slot = (void**)vec->end;
-                    vec->end = slot + 1;
-                    if (slot) { *slot = n; vc_v(n, 0x00); }
-                } else {
-                    FUN_00aea5d0(vec, 0, vec->end, &ref);
-                    n = ref;
-                }
-                if (n) vc_v(n, 0x04);
-            }
+    const SurfaceNodeStore* const store = ((const SurfaceNodeUser*)this)->mpStore;
+    SurfaceNodeIterator it(store->mNodes.begin());
+    for (SurfaceNode* const end = store->mNodes.end(); end != it.m_current; it.Next()) {
+        if (it.m_current->m_id == (int)id) {
+            found = true;
+            SceneNoun* noun = (SceneNoun*)FUN_00f3d780(this, 0, &it.m_current->m_id);
+            if (noun && IsProxyOrnament(noun)) noun = (SceneNoun*)UnwrapNoun(noun);
+            if (noun && !noun->GetIsDestroyed())
+                nouns.push_back(SceneNounPtr(noun));
         }
-        for (;;) {
-            unsigned f = *(unsigned*)p;
-            p += 0x238;
-            if ((f >> 30) & 1) break;
-            if ((*(unsigned*)p >> 31) & 1) continue;
-            break;
-        }
-        if (p == endp) break;
     }
     return found;
 }
@@ -2886,13 +2889,6 @@ struct PerActionBlock {   // 0x27e8 bytes, vec at +0x78
     char pad2[0x27e8 - 0x78 - 4];
 };
 
-struct HashNode {   // 0x238 bytes
-    uint32_t flags;
-    char pad[0x2c - 4];
-    Vec34 vec;
-    char pad2[0x238 - 0x30];
-};
-
 __declspec(align(8)) struct BigObj_s2a490 : IRef {
     uint32_t pad04;
     ResourceKey key;          // +0x08
@@ -2910,10 +2906,7 @@ __declspec(align(8)) struct BigObj_s2a490 : IRef {
     PerActionBlock* blocksBegin;   // +0x2bf4
     PerActionBlock* blocksEnd;     // +0x2bf8
     char pad2bfc[0x2c10 - 0x2bfc];
-    HashNode* hashBegin;      // +0x2c10
-    HashNode* hashEnd;        // +0x2c14
-    char pad2c18[0x2c24 - 0x2c18];
-    uint32_t hashCount;       // +0x2c24
+    ns_f40d00::SurfaceNodeTable nodes;   // +0x2c10
     char pad2c28[0x2c2c - 0x2c28];
     uint8_t m2c2c;
     char pad2c2d[3];
@@ -3178,45 +3171,22 @@ bool ScenarioObj8::f447f0(char flag)
 // Inserts an action at index idx (1..7), growing every per-action vector in the scenario by one slot.
 int ScenarioObj8::f44a40(int idx)
 {
-    BigObj_s2a490* r = mpManager;
-    int n = r->NumActions();
-    if ((uint32_t)(n - 1) > 6 || idx < 1 || idx > r->NumActions()) {
+    const int count = mpManager->NumActions();
+    if ((uint32_t)(count - 1) > 6 || idx <= 0 || idx > mpManager->NumActions())
         return -1;
-    }
-    Action* base = r->actions.mpBegin;
-    Action tmp;
-    r->actions.Insert((Action*)((char*)base + idx * 0x534), &tmp);
+    Action* const first = mpManager->actions.mpBegin;
+    BigObj_s2a490* const manager = mpManager;
+    manager->actions.Insert(first + idx, &(const Action&)Action());
 
-    PerActionBlock* b = mpManager->blocksBegin;
-    PerActionBlock* e = mpManager->blocksEnd;
-    if (b != e) {
-        do {
-            b->vec.set_capacity(n + 1);
-            char* dst = b->vec.mpBegin + idx * 0x4e0;
-            b->vec.Copy(dst, dst - 0x4e0);
-            b++;
-        } while (b != e);
+    for (PerActionBlock* block = mpManager->blocksBegin, * const end = mpManager->blocksEnd; block != end; ++block) {
+        block->vec.set_capacity(count + 1);
+        block->vec.Copy(block->vec.mpBegin + idx * 0x4e0, block->vec.mpBegin + idx * 0x4e0 - 0x4e0);
     }
-    BigObj_s2a490* r2 = mpManager;
-    HashNode* it;
-    if (r2->hashCount < 0x3fffffff) {
-        it = (HashNode*)((char*)r2->hashBegin + r2->hashCount * 0x238);
-    } else {
-        it = r2->hashEnd;
-    }
-    HashNode* end = r2->hashEnd;
-    if (end != it) {
-        do {
-            it->vec.set_capacity(n + 1);
-            char* dst = it->vec.mpBegin + idx * 0x34;
-            it->vec.Copy(dst, dst - 0x34);
-            uint32_t f;
-            do {
-                f = it->flags;
-                it = (HashNode*)((char*)it + 0x238);
-                if ((f >> 0x1e) & 1) break;
-            } while ((int)it->flags < 0);
-        } while (end != it);
+    ns_f40d00::SurfaceNodeIterator it(mpManager->nodes.begin());
+    for (ns_f40d00::SurfaceNode* const end = mpManager->nodes.end(); end != it.m_current; it.Next()) {
+        Vec34& layouts = *(Vec34*)&it.m_current->m_pLayouts;
+        layouts.set_capacity(count + 1);
+        layouts.Copy(layouts.mpBegin + idx * 0x34, layouts.mpBegin + idx * 0x34 - 0x34);
     }
     return idx;
 }

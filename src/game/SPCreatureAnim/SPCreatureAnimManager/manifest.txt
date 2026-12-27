@@ -183,3 +183,6 @@
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?qb_enable@@YA_NPAVanim_qb@@H@Z  00a01b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?UpdateAnimationPreloads@saAnimManager@@QAEXXZ  00a0ba70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?Find@EntryMap@@QAE?AUEntryIter@@ABI@Z  00e5c780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _UpdateGoalWeight  009ff880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  ?GetFeedbackValue@anim_creature_s00a0_5c20@@QAEMI@Z  00a060a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/SPCreatureAnimManager.cpp  _RaySlab  00a02530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

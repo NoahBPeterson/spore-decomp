@@ -1721,7 +1721,15 @@ struct RangeValue
     RangeValue() {}
     RangeValue(float low, float high) : m_low(low), m_high(high) {}
 };
-struct RangeKey { float m_time; RangeValue m_value; };
+inline RangeValue operator+(const RangeValue& a, const RangeValue& b) { return RangeValue(a.m_low + b.m_low, a.m_high + b.m_high); }
+inline RangeValue operator-(const RangeValue& a, const RangeValue& b) { return RangeValue(a.m_low - b.m_low, a.m_high - b.m_high); }
+inline RangeValue operator*(const RangeValue& a, float s) { return RangeValue(a.m_low * s, a.m_high * s); }
+struct RangeKey
+{
+    float m_time;
+    RangeValue m_value;
+    RangeValue GetValue() const { return RangeValue(m_value.m_low, m_value.m_high); }
+};
 struct RangeKeys
 {
     RangeKey* m_begin;
@@ -2278,47 +2286,39 @@ double cPlanetLike::GetSunAngleFactor(float time)
 }
 
 // @ 0x00fb9950 -- FUN_00fb9950
-// Samples a 12-byte-stride (time, valueA, valueB) key table for time param_3 and
-// writes the interpolated pair through self; clamps to the end keys.
-void __cdecl FUN_00fb9950(float* param_1, int* param_2, float param_3) {
-    float f = 0.0f;
-    float* p = (float*)*param_2;
-    int n = (param_2[1] - (int)p) / 12;
-    float local_8 = 0.0f;
-    float local_4 = 0.0f;
-    float local_10 = 0.0f;
-    float local_c = 0.0f;
-    if (n != 0) {
-        if (param_3 <= p[0]) {
-            *param_1 = p[1];
-            param_1[1] = p[2];
+// Samples a (time, low, high) key table at the given time and writes the interpolated
+// pair; clamps to the end keys.
+void __cdecl FUN_00fb9950(float* out, int* curve, float time)
+{
+    const RangeKeys& table = *(const RangeKeys*)curve;
+    const RangeKey* __restrict const keys = table.m_begin;
+    const int count = table.size();
+    // Retail reads both unset when the table is empty (or no pair brackets the time).
+    RangeValue from, to;
+    float t = 0.0f;
+    if (count != 0) {
+        if (time <= keys[0].m_time) {
+            out[0] = keys[0].m_value.m_low;
+            out[1] = keys[0].m_value.m_high;
             return;
         }
-        if (p[n * 3 - 3] <= param_3) {
-            *param_1 = p[n * 3 - 2];
-            param_1[1] = p[n * 3 - 1];
+        if (time >= keys[count - 1].m_time) {
+            out[0] = keys[count - 1].m_value.m_low;
+            out[1] = keys[count - 1].m_value.m_high;
             return;
         }
-        int i = 0;
-        float* q = p;
-        if (0 < n - 1) {
-            do {
-                if (q[0] <= param_3 && param_3 < q[3]) {
-                    float* r = p + i * 3;
-                    local_8 = r[1];
-                    local_4 = r[2];
-                    local_10 = r[4];
-                    local_c = r[5];
-                    f = (param_3 - r[0]) / (p[i * 3 + 3] - r[0]);
-                    break;
-                }
-                i++;
-                q += 3;
-            } while (i < n - 1);
+        for (int i = 0; i < count - 1; ++i) {
+            if (time >= keys[i].m_time && time < keys[i + 1].m_time) {
+                from = keys[i].GetValue();
+                to = keys[i + 1].GetValue();
+                t = (time - keys[i].m_time) / (keys[i + 1].m_time - keys[i].m_time);
+                break;
+            }
         }
     }
-    *param_1 = (local_10 - local_8) * f + local_8;
-    param_1[1] = (local_c - local_4) * f + local_4;
+    const RangeValue value = from + (to - from) * t;
+    out[0] = value.m_low;
+    out[1] = value.m_high;
 }
 
 // Four-way phase blend of four 4-float colours (stride 0x10) by the phase float at +0x30:

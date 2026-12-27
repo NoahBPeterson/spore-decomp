@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00a81580 67 regalloc: cSPVector3 helpers, conditions as > 0 and an exit test on <= 1 inside the loop (closeness 85.2 to 92.5, 321 vs 324 bytes). Still differs: xmm registers and spills. Random point in the ellipsoid of a box. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a816d0 146 FUN_00a816d0 (uniform point in box): complete.  The x87 RNG loop (double RandomDoubleUniform, *2-1, length test) is laid out differently; size 206 vs 230. Equiv UNSUPPORTED (RandomDoubleUniform reference unresolved in the harness). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00a85460 419 complete Sim::Build(): the full simulator build pass (cfg sampling-table setup, buffer growth and vtable plumbing); flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (unresolved member externs: Mat3::Assign, Xf::RotateZ/PreRotateX/RotateY). Diff: 500 vs 765 bytes from the inlined transform/rotation sequence.
 00a86270 643 Initialize: LTCG register-arg ABI (ecx/edx args) plus large scheduling difference; equivalence-only, equiv UNSUPPORTED (unresolved RandomDoubleUniform@RandomLCG) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
