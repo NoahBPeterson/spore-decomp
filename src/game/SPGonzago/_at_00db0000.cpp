@@ -277,7 +277,7 @@ struct SimObj {
 struct Component {
     virtual void slot00();                            // +0x00  AddRef
     virtual void slot04();                            // +0x04  Release
-    virtual void slot08();                            // +0x08
+    virtual Spatial* GetSpatial();                    // +0x08
     virtual void* Cast(uint32 typeId);                // +0x0c
 virtual void s10b();
 virtual void s14b();
@@ -364,7 +364,7 @@ void*  __cdecl f_00c389c0(Behaviour* o, int a, int b); // 0x00c389c0
 struct StimuliCalls { };          // 0x00d997e0 behaviour_stimuli::GetAny (thiscall)
 struct cCreatureData;
 void DestroyCreature(cCreatureData* pCreature, unsigned int nFlags);  // 0x0102c340
-extern "C" void*  __cdecl FUN_0102bc90(Behaviour* o, int a, int b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
+extern "C" int __cdecl FUN_0102bc90(void* o, bool a, char b) throw(...);   // 0x0102bc90 SP::GetBestUFOTarget
 struct SpaceCombatTuningCalls { };   // 0x0102a8f0 GetLootMoneyChance2 (thiscall, ret 4)
 extern "C" SpaceCombatTuningCalls* __cdecl GetSpaceCombatTuning() throw(...);         // 0x01029940 GetSpaceCombatTuning (global getter, ignores pushed arguments)
 extern "C" bool   __cdecl FUN_01029a10(void* planet, void* record) throw(...);   // 0x01029a10 IsValidSpaceCommTarget
@@ -794,38 +794,43 @@ float f_00dbf3c0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
     return 0.0f;
 }
 
+extern float g_159d574;
+extern float g_159d57c;
+extern float g_159d62c;
+
 // @ 0x00dbf4b0
 float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)FUN_0102bc90(self, bit, 0);   /* returns the chosen object */
+    bool flag12 = (flags >> 12) & 1;
+    Component* target = (Component*)FUN_0102bc90(self, flag12, 0);
 
-    float range = 1000.0f;
+    float range = g_159d574;
     if (self->kind == 5)
-        range = 230.0f;
+        range = g_159d62c;
 
     if (target != 0) {
-        const float* tpos = ((Spatial*)((char*)target + 8))->Slot2c();
+        Spatial* spatial = target->GetSpatial();
         const float* mpos = self->mSpatial.Slot2c();
+        const float* tpos = spatial->Slot2c();
         float dx = tpos[0] - mpos[0];
         float dy = tpos[1] - mpos[1];
         float dz = tpos[2] - mpos[2];
-        if (MathSqrt(dx * dx + dy * dy + dz * dz) < range) {
+        if (sqrtf(dx * dx + dy * dy + dz * dz) < range) {
             if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            *(void**)((char*)stimuli + 4) = target;
+                static_cast<behavior_stimuli*>(stimuli)->GetAny();
+            static_cast<behavior_stimuli*>(stimuli)->mField04 = target;
             *out = 1;
             return 1.0f;
         }
     }
 
     if (self->mpCommTarget != 0) {
-        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, bit)) {
+        if (FUN_0102aa50((Planet*)self->mpCommTarget, (Planet*)self, flag12)) {
             if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            void* t = self->mpCommTarget;
-            *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
+                static_cast<behavior_stimuli*>(stimuli)->GetAny();
+            Behaviour* contact = static_cast<Behaviour*>(self->mpCommTarget);
+            static_cast<behavior_stimuli*>(stimuli)->mField04 = contact ? &contact->mSelf : 0;
             *out = 1;
             return 1.0f;
         }
@@ -837,37 +842,37 @@ float f_00dbf4b0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, u
 float f_00dbf5e0(Behaviour* self, int a2, int a3, uint32 flags, void* stimuli, uint8_t* out)
 {
     (void)a2; (void)a3;
-    if (self->mpTarget == 0 || ((Behaviour*)self->mpTarget)->kind != 4)
-        return 0.0f;
+    if (self->mpTarget && ((Behaviour*)self->mpTarget)->kind == 4) {
+        bool flag12 = (flags >> 12) & 1;
+        Component* target = (Component*)FUN_0102bc90(self, flag12, 0);
 
-    int bit = (flags & FLAG_BIT12) != 0;
-    void* target = (void*)FUN_0102bc90(self, bit, 0);
-
-    if (target != 0) {
-        Behaviour* owner = (Behaviour*)self->mpTarget;
-        const float* tpos = ((Spatial*)((char*)target + 8))->Slot2c();
-        const float* mpos = owner->mSpatial.Slot2c();
-        float dx = tpos[0] - mpos[0];
-        float dy = tpos[1] - mpos[1];
-        float dz = tpos[2] - mpos[2];
-        if (MathSqrt(dx * dx + dy * dy + dz * dz) < 230.0f) {
-            if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            *(void**)((char*)stimuli + 4) = target;
-            *out = 1;
-            return 1.0f;
+        if (target != 0) {
+            Spatial& owner = ((Behaviour*)self->mpTarget)->mSpatial;
+            Spatial* spatial = target->GetSpatial();
+            const float* mpos = owner.Slot2c();
+            const float* tpos = spatial->Slot2c();
+            float dx = tpos[0] - mpos[0];
+            float dy = tpos[1] - mpos[1];
+            float dz = tpos[2] - mpos[2];
+            if (sqrtf(dx * dx + dy * dy + dz * dz) < g_159d57c) {
+                if (stimuli != 0)
+                    static_cast<behavior_stimuli*>(stimuli)->GetAny();
+                static_cast<behavior_stimuli*>(stimuli)->mField04 = target;
+                *out = 1;
+                return 1.0f;
+            }
         }
-    }
 
-    void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
-    if (comm != 0) {
-        if (FUN_0102aa50((Planet*)comm, (Planet*)self, bit)) {
-            if (stimuli != 0)
-                ((behavior_stimuli*)stimuli)->GetAny();
-            void* t = ((Behaviour*)self->mpTarget)->mpCommTarget;
-            *(void**)((char*)stimuli + 4) = t ? (char*)t + 0x508 : 0;
-            *out = 1;
-            return 1.0f;
+        void* comm = ((Behaviour*)self->mpTarget)->mpCommTarget;
+        if (comm != 0) {
+            if (FUN_0102aa50((Planet*)comm, (Planet*)self, flag12)) {
+                if (stimuli != 0)
+                    static_cast<behavior_stimuli*>(stimuli)->GetAny();
+                Behaviour* contact = static_cast<Behaviour*>(((Behaviour*)self->mpTarget)->mpCommTarget);
+                static_cast<behavior_stimuli*>(stimuli)->mField04 = contact ? &contact->mSelf : 0;
+                *out = 1;
+                return 1.0f;
+            }
         }
     }
     return 0.0f;
