@@ -7411,8 +7411,8 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
                 rot.x = rot.y = rot.z = kZero;
                 rot.w = 1.0f;
                 pBody->GroundGoal(&pos, &rot, this, baseHeight, rate, storeGround);
-                float w = pBody->goal_b.pos_weight;
-                if (kZero < w) {
+                if (pBody->goal_b.pos_weight > 0.0f) {
+                    const float w = pBody->goal_b.pos_weight;
                     pos.x = w * pos.x;
                     pos.y = w * pos.y;
                     pos.z = w * pos.z;
@@ -7420,8 +7420,8 @@ void creature_instance_data_s009b_fc20::UpdateGoalGrounds()
                     pBody->goal_b.pos.y = pos.y;
                     pBody->goal_b.pos.z = pos.z;
                 }
-                w = pBody->goal_b.rot_weight;
-                if (kZero < w) {
+                if (pBody->goal_b.rot_weight > 0.0f) {
+                    const float w = pBody->goal_b.rot_weight;
                     rot.x = w * rot.x;
                     rot.y = w * rot.y;
                     rot.z = w * rot.z;
