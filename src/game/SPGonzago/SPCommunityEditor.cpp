@@ -3983,7 +3983,7 @@ struct Key2Map {
   void*    mAlloc;                // +0x00
   MapBase  mAnchor;               // +0x04
   int      mSize;                 // +0x14
-  Iter_00d0ff80 FindLowerBound(const MapKey2& key);                                              // 0x00d0a630
+  __declspec(noalias) Iter_00d0ff80 FindLowerBound(const MapKey2& key);                          // 0x00d0a630, keeps no pointer to the key
   Iter_00d0ff80* InsertPair(Iter_00d0ff80* pOut, Iter_00d0ff80 hint, const LinkPair_00d0ff80& val,
                             Tag_00d0ff80 tag);                                            // 0x00d0d0e0
   Iter_00d0ff80 End() { return Iter_00d0ff80((MapNodeK2*)&mAnchor); }
@@ -4119,8 +4119,7 @@ struct tBuildingLinkEffect {
     unsigned mTimer;                                                        // +0x24
     bool mTicked;                                                           // +0x28
 };
-struct LinkMapNode { LinkMapNode* r; LinkMapNode* l; LinkMapNode* p; int color; Key key; tBuildingLinkEffect value; };
-struct Iter { LinkMapNode* node; Iter() {} };
+struct LinkMapNode { LinkMapNode* r; LinkMapNode* l; LinkMapNode* p; int color; MapKey2 key; tBuildingLinkEffect value; };
 struct LinkMap {                                                            // eastl::map<pair<int,int>, tBuildingLinkEffect>
     int      mPad00;                                                        // +0x00
     LinkMapNode*    mpAnchorParent;                                                // +0x04
@@ -4128,9 +4127,14 @@ struct LinkMap {                                                            // e
     LinkMapNode*    mpAnchorRight;                                                 // +0x0c
     uint32_t mAnchorColor;                                                  // +0x10
     int      mCount;                                                        // +0x14
-    Iter find(const Key& k);                                                // 0x00d0bd60 (thiscall, sret)
-    tBuildingLinkEffect& operator[](const Key& k);                          // 0x00d0ff80 (thiscall)
-    LinkMapNode* End() { return mpAnchorParent; }
+    LinkMapNode* Find(const MapKey2& key)
+    {
+        LinkMapNode* node;
+        ((cIntPairTree*)this)->lower_bound((void**)&node, (int*)&key);
+        return node;
+    }
+    tBuildingLinkEffect& operator[](const MapKey2& key) { return *(tBuildingLinkEffect*)((Key2Map*)this)->GetOrCreate(key); }
+    LinkMapNode* End() { return (LinkMapNode*)((Key2Map*)this)->End().mpNode; }
     LinkMapNode* Begin() { return mpAnchorLeft; }
 };
 void operator_delete__(void* p);                                            // 0x00f47380 (cdecl)
@@ -4326,19 +4330,59 @@ struct IEffectsManager_s00d1_1950 {
     virtual void m20(); virtual void m24(); virtual void m28();
     virtual bool CreateVisualEffect(uint32_t id, uint32_t group, Ref<IVisualEffect>& dst);  // +0x2c
 };
-struct XformMsg_s00d1_1950 {
-    uint16_t flags, count;
-    SVec3 pos;
-    float scale;
-    float rot[9];
-    XformMsg_s00d1_1950();                                                   // 0x00434040
-};
-struct PtVec_s00d1_1950 { Vec3c* b; Vec3c* e; Vec3c* c; };
 SVec3 kLinkColorA = { 1.0f, 1.0f, 1.0f };     // 0x01582370
 SVec3 kLinkColorB = { 1.0f, 0.0f, 0.0f };     // 0x0158237c
 SVec3 kLinkColorC = { 0.0f, 1.0f, 0.0f };     // 0x01582388
 SVec3 kLinkColorD = { 0.0f, 1.0f, 1.0f };     // 0x01582394
-void CreatedInterpolatedVectorList(Vec3c a, Vec3c b, PtVec_s00d1_1950* out); // 0x00d0d6b0 (cdecl)
+struct LinkIconTransform : XformMsg {
+    uint16_t flags, count;
+    SVec3 pos;
+    float scale;
+    float rot[9];
+};
+// ---- the ribbon effect between two linked buildings
+struct RibbonPoint {
+    float x, y, z;
+    RibbonPoint() {}
+    RibbonPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    RibbonPoint(const RibbonPoint& v) : x(v.x), y(v.y), z(v.z) {}
+    RibbonPoint& operator=(const RibbonPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
+    RibbonPoint operator+(const RibbonPoint& b) const { return RibbonPoint(x + b.x, y + b.y, z + b.z); }
+    RibbonPoint operator-(const RibbonPoint& b) const { return RibbonPoint(x - b.x, y - b.y, z - b.z); }
+    RibbonPoint operator*(float s) const { return RibbonPoint(x * s, y * s, z * s); }
+    RibbonPoint& operator+=(const RibbonPoint& b) { x += b.x; y += b.y; z += b.z; return *this; }
+};
+template<class V> struct PointVector { V* mpBegin; V* mpEnd; V* mpCapacity; };
+namespace SP {
+// 0x00d0d6b0, defined in _at_00d0d0e0_b.cpp.  noalias: it keeps no pointer to the list
+__declspec(noalias) void CreatedInterpolatedVectorList(RibbonPoint from, RibbonPoint to, PointVector<RibbonPoint>& out);
+}
+struct RibbonPoints : PointVector<RibbonPoint> {                        // vector<cSPVector3, sp_vector_allocator>
+    const char* mAllocatorName;
+    int mAllocatorFlags;
+    RibbonPoints() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~RibbonPoints()
+    {
+        for (RibbonPoint* p = mpBegin; p < mpEnd; ++p)
+            p->~RibbonPoint();
+        DoFree(mpBegin);
+    }
+    void DoFree(RibbonPoint* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+template<class T> static __forceinline const T& LinkMax(const T& a, const T& b) { return b < a ? a : b; }
+template<class T> static __forceinline const T& LinkMin(const T& a, const T& b) { return a < b ? a : b; }
+static __forceinline RibbonPoint Lerp(const RibbonPoint& a, const RibbonPoint& b, float t) { return a + (b - a) * t; }
+static __forceinline const cSPVector3& AsVector(const SVec3& v) { return *(const cSPVector3*)&v; }
+static __forceinline const RibbonPoint& AsPoint(const SVec3& v) { return *(const RibbonPoint*)&v; }
+static __forceinline float SquaredLength(const RibbonPoint& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline RibbonPoint Normalized(const RibbonPoint& v)
+{
+    typedef cSPVector3* (*NormalizeInto)(cSPVector3*, const cSPVector3*);
+    typedef RibbonPoint (*NormalizeByValue)(const RibbonPoint&);
+    return ((NormalizeByValue)(NormalizeInto)&Vector3_Normalize)(v);
+}
+static __forceinline RibbonPoint RaisedPoint(const RibbonPoint& p, float height) { return Normalized(p) * height + p; }
 
 // @ 0x00421eb0
 void* __cdecl QueryA(Unknown** ref)
@@ -8047,93 +8091,81 @@ int cCommunityEditor_s00d1_1730::EndVehiclePlacement(int nArg0, int nArg1)
 }
 
 // @ 0x00d11950
-void cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, int b, SVec3 p1, SVec3 p2, int type)
+__declspec(noinline) void cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect(LinkMap* map, int a, int b, SVec3 p1, SVec3 p2, int type)
 {
-    Key key;
-    key.mInstance = (b < a) ? b : a;
-    key.mType = (a < b) ? b : a;
+    const int low = LinkMin(b, a);
+    const int high = LinkMax(b, a);
+    MapKey2 key = { low, high };
 
-    SVec3 color;
-    color.x = kLinkColorA.x;
-    color.y = kLinkColorA.y;
-    color.z = kLinkColorA.z;
     uint32_t effectId = 0;
     uint32_t iconId = 0;
+    cSPVector3 color(AsVector(kLinkColorA));
     switch (type) {
     case 0:
         effectId = 0x5eb915b0;
         iconId = 0;
-        color = kLinkColorA;
+        color = AsVector(kLinkColorA);
         break;
     case 1:
         effectId = 0xba8a69d1;
         iconId = 0;
-        color = kLinkColorA;
+        color = AsVector(kLinkColorA);
         break;
     case 4:
-        color = kLinkColorD;
+        color = AsVector(kLinkColorD);
         effectId = 0xba8a69d1;
         iconId = (SP::GetCurrentGameMode() == SP::kSpaceMode) ? 0xe256dd92 : 0xb5c829c8;
         break;
     case 2:
         effectId = 0xba8a69d1;
         iconId = 0xb18452da;
-        color = kLinkColorC;
+        color = AsVector(kLinkColorC);
         break;
     case 3:
         effectId = 0xba8a69d1;
         iconId = 0xa62cbc30;
-        color = kLinkColorB;
+        color = AsVector(kLinkColorB);
         break;
     default:
         break;
     }
 
-    Iter it = map->find(key);
+    LinkMapNode* node = map->Find(key);
     float f = 0.0f;
     tBuildingLinkEffect* v;
-    if (it.node == map->End()) {
+    if (node == map->End()) {
         v = &(*map)[key];
-        IEffectsManager_s00d1_1950* em = ((IEffectsManager_s00d1_1950*)SP::EffectsManager());
+        IEffectsManager_s00d1_1950* manager = (IEffectsManager_s00d1_1950*)SP::EffectsManager();
         v->mLinkEffect = 0;
-        em->CreateVisualEffect(effectId, 0, v->mLinkEffect);
+        manager->CreateVisualEffect(effectId, 0, v->mLinkEffect);
         if (v->mLinkEffect.p != 0) {
-            const SVec3* c = GetCommunityCenter();
-            float dx1 = c->x - p1.x;
-            float dy1 = c->y - p1.y;
-            float dz1 = c->z - p1.z;
-            c = GetCommunityCenter();
-            float dx2 = c->x - p2.x;
-            float dy2 = c->y - p2.y;
-            float dz2 = c->z - p2.z;
-            if ((dx2 * dx2 + dy2 * dy2) + dz2 * dz2 > (dx1 * dx1 + dy1 * dy1) + dz1 * dz1) {
+            const RibbonPoint d1 = AsPoint(*GetCommunityCenter()) - AsPoint(p1);
+            const RibbonPoint d2 = AsPoint(*GetCommunityCenter()) - AsPoint(p2);
+            if (SquaredLength(d1) < SquaredLength(d2)) {
                 v->mPos1 = p1;
                 v->mPos2 = p2;
             } else {
                 v->mPos1 = p2;
                 v->mPos2 = p1;
             }
-            PtVec_s00d1_1950 vec = { 0, 0, 0 };
-            CreatedInterpolatedVectorList(Vec3c(v->mPos1), Vec3c(v->mPos1), &vec);
-            Vec3c* data = vec.b;
-            int n = (int)(vec.e - data);
-            v->mLinkEffect->SetVectorParams(0xd, data, n);
+            RibbonPoints points;
+            const RibbonPoint& from = AsPoint(v->mPos1);
+            SP::CreatedInterpolatedVectorList(from, from, points);
+            v->mLinkEffect->SetVectorParams(0xd, (const Vec3c*)points.mpBegin, points.size());
             v->mLinkEffect->SetFloatParams(4, &f, 1);
             v->mLinkEffect->Start(0);
             v->mState = 0;
             v->mTimer = 0;
             v->mTicked = true;
-            if (data != 0 && ((int*)data)[-1] != 0)
-                operator_delete__(data);
         }
     } else {
-        v = &it.node->value;
+        v = &node->value;
         v->mLinkEffect->SetFloatParams(5, &color.x, 3);
-        int st = v->mState;
+        int state = v->mState;
         v->mTicked = true;
-        if (st == 1) {
+        if (state == 1) {
             f = 1.0f;
-        } else if (st == 2 || st == 3) {
+        } else if (state == 2 || state == 3) {
             v->mState = 0;
             int n = 1;
             const float* fp = v->mLinkEffect->GetFloatParams(4, &n);
@@ -8152,31 +8184,19 @@ void cCommunityEditor_s00d1_1730::RefreshOrCreateBuildingLinkEffect(LinkMap* map
     if (iconId == 0)
         return;
 
-    IEffectsManager_s00d1_1950* em2 = ((IEffectsManager_s00d1_1950*)SP::EffectsManager());
+    IEffectsManager_s00d1_1950* manager = (IEffectsManager_s00d1_1950*)SP::EffectsManager();
     *icon = 0;
-    em2->CreateVisualEffect(iconId, 0, *icon);
+    manager->CreateVisualEffect(iconId, 0, *icon);
     if (icon->p != 0) {
-        uint32_t hName = id("BuildingLinkIconEffectOffsetFromPlanet");
-        uint32_t hGroup = id("CommunityEditor");
-        float off = FUN_00bcea30(hGroup, 0, hName, 5.0f);
-        SVec3 t1, t2;
-        SVec3 pt1, pt2, mid;
-        SVec3* n1 = (SVec3*)::Vector3_Normalize((cSPVector3*)&t1, (const cSPVector3*)&p2);
-        pt1.x = n1->x * off + p2.x;
-        pt1.y = n1->y * off + p2.y;
-        pt1.z = n1->z * off + p2.z;
-        SVec3* n2 = (SVec3*)::Vector3_Normalize((cSPVector3*)&t2, (const cSPVector3*)&p1);
-        pt2.x = n2->x * off + p1.x;
-        pt2.y = n2->y * off + p1.y;
-        pt2.z = n2->z * off + p1.z;
-        mid.x = (pt1.x - pt2.x) * 0.5f + pt2.x;
-        mid.y = (pt1.y - pt2.y) * 0.5f + pt2.y;
-        mid.z = (pt1.z - pt2.z) * 0.5f + pt2.z;
-        XformMsg_s00d1_1950 msg;
-        msg.flags |= 4;
-        ++msg.count;
-        msg.pos = mid;
-        (*icon)->SetSourceTransform(&msg);
+        uint32_t offsetName = id("BuildingLinkIconEffectOffsetFromPlanet");
+        uint32_t groupName = id("CommunityEditor");
+        float height = FUN_00bcea30(groupName, 0, offsetName, 5.0f);
+        const RibbonPoint middle = Lerp(RaisedPoint(AsPoint(p1), height), RaisedPoint(AsPoint(p2), height), 0.5f);
+        LinkIconTransform transform;
+        transform.flags |= 4;
+        ++transform.count;
+        transform.pos = *(const SVec3*)&middle;
+        (*icon)->SetSourceTransform(&transform);
         (*icon)->SetFloatParams(4, &f, 1);
         (*icon)->Start(0);
     }
@@ -8258,10 +8278,11 @@ void cCommunityEditor_s00d1_1730::UpdateBuildingLinkEffects(LinkMap* map, int nM
 
     LinkMapNode* pNode = map->Begin();
     while (pNode != map->End()) {
-        UpdateBuildingLinkEffect((unsigned int)pArg, &pNode->value);
-        if (!pNode->value.mTicked && pNode->value.mState != 2 && pNode->value.mState != 3)
-            pNode->value.mState = 2;
-        if (pNode->value.mState != 3) {
+        tBuildingLinkEffect* pLink = &pNode->value;
+        UpdateBuildingLinkEffect((unsigned int)pArg, pLink);
+        if (!pLink->mTicked && pLink->mState != 2 && pLink->mState != 3)
+            pLink->mState = 2;
+        if (pLink->mState != 3) {
             pNode = RBTreeIncrement(pNode);
             continue;
         }
@@ -9234,39 +9255,6 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
 }
 }  // namespace SP
 
-// ---- the ribbon effect between two linked buildings
-struct RibbonPoint {
-    float x, y, z;
-    RibbonPoint() {}
-    RibbonPoint(float px, float py, float pz) : x(px), y(py), z(pz) {}
-    RibbonPoint(const RibbonPoint& v) : x(v.x), y(v.y), z(v.z) {}
-    RibbonPoint& operator=(const RibbonPoint& v) { x = v.x; y = v.y; z = v.z; return *this; }
-    RibbonPoint operator+(const RibbonPoint& b) const { return RibbonPoint(x + b.x, y + b.y, z + b.z); }
-    RibbonPoint operator-(const RibbonPoint& b) const { return RibbonPoint(x - b.x, y - b.y, z - b.z); }
-    RibbonPoint operator*(float s) const { return RibbonPoint(x * s, y * s, z * s); }
-    RibbonPoint& operator+=(const RibbonPoint& b) { x += b.x; y += b.y; z += b.z; return *this; }
-};
-template<class V> struct PointVector { V* mpBegin; V* mpEnd; V* mpCapacity; };
-namespace SP {
-// 0x00d0d6b0, defined in _at_00d0d0e0_b.cpp.  noalias: it keeps no pointer to the list
-__declspec(noalias) void CreatedInterpolatedVectorList(RibbonPoint from, RibbonPoint to, PointVector<RibbonPoint>& out);
-}
-struct RibbonPoints : PointVector<RibbonPoint> {                        // vector<cSPVector3, sp_vector_allocator>
-    const char* mAllocatorName;
-    int mAllocatorFlags;
-    RibbonPoints() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
-    ~RibbonPoints()
-    {
-        for (RibbonPoint* p = mpBegin; p < mpEnd; ++p)
-            p->~RibbonPoint();
-        DoFree(mpBegin);
-    }
-    void DoFree(RibbonPoint* p) { if (p && ((int*)p)[-1] != 0) operator delete[](p); }
-    int size() const { return (int)(mpEnd - mpBegin); }
-};
-template<class T> static __forceinline const T& LinkMax(const T& a, const T& b) { return a > b ? a : b; }
-template<class T> static __forceinline const T& LinkMin(const T& a, const T& b) { return a < b ? a : b; }
-static __forceinline RibbonPoint Lerp(const RibbonPoint& a, const RibbonPoint& b, float t) { return a + (b - a) * t; }
 extern const unsigned int kLinkEffectGrowTime = 400;                    // 0x014791c4
 
 // @ 0x00d0d880  SP::cCommunityEditor::UpdateBuildingLinkEffect: grow or shrink the ribbon of one building link

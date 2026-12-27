@@ -75,3 +75,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?GetResourceAsync@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAPAVIAsyncRequest@34@PAPAVResource@34@FPAXPAVDatabase@34@PAVFactory@34@PBV234@@Z  008df460  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode1c@HashTable@@QAE?AUHashInsert18Result@@PAXUHashTag1_s008e0e10@@@Z  008e0550  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?CheckCacheInternal@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAPAVResource@34@PAPAVIAsyncRequest@34@_N@Z  008de9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e0c10@ManagerImpl@@QAEHPAUKeyVec_s008e08c0@@I_N@Z  008e0c10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

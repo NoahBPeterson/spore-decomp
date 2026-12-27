@@ -130,3 +130,5 @@
 ../src/game/Spui/SPUIHelpers.cpp  ?DrawRadialWedge@@YAXPAUBatch2D@@MMMHHMMPAUTextureInfo@@M@Z  00805940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  _AutoSizeWindowForText_00806e40  00806e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIHelpers.cpp  ?CreateButtonFromResource@SPUIHelpers@@YAPAUcButtonWin@@ABVKey@ResourceMan@EA@@HHUUIPoint@@PAUUIWindowInterface@@@Z  00807a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?ComputeWindowBounds@@YAPAMPAMPAUUIWindowInterface@@D@Z  00808370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIHelpers.cpp  ?OnMessage@SFV@@QAE_NPAUObjT1@@PAUSpuiWindowMessage@@@Z  0082a8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

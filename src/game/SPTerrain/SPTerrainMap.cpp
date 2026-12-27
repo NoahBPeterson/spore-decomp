@@ -6037,7 +6037,7 @@ template <> void cTerrainMap<float>::DownSampleMap(const cTerrainMap<float>& src
 }
 
 // @ 0x00f88090
-void __cdecl FaceTangentBasis(float* out, int face, float t, float b, float u, float v)
+__declspec(noinline) inline void __cdecl FaceTangentBasis(float* out, int face, float t, float b, float u, float v)
 {
     volatile float xyz[3];
     switch (face)
@@ -7497,9 +7497,6 @@ void CubeMapBuffer::SetSize(int size, int fill)
 // ---- Cube-map face construction (0x00f922b0) ----
 struct FaceBasis_s00f922b0 { int mValues[6]; };
 extern FaceBasis_s00f922b0 g015b0ef0[6];      // 0x015b0ef0  per-face coefficient table
-extern float const g145c3ec;                  // 0x0145c3ec  0.007843138f
-extern float const g_f1470f1c;                        // 0x01470f1c  2.0f
-extern float const C_1485720;              // 0x01485720  1.0f
 
 // 12-byte element vector at CubeMapBuildTarget+0x10 (element size 0xc).
 struct Vec3Array_s00f922b0 {
@@ -7525,38 +7522,29 @@ bool __cdecl CubeMapBuild(CubeMapBuildTarget_s00f922b0* pBuf, const uint8_t* pTe
         pBuf->mData.Fit(static_cast<unsigned>(n * n * 6));
     }
     n = pBuf->mSize;
-    const float one = C_1485720;
-    const float scale = g145c3ec;
-    int faceOff = 0;
-    const FaceBasis_s00f922b0* entry = g015b0ef0;
-    for (int face = 0; face < 6; ++face, ++entry) {
-        uint8_t* pFace = pBuf->mData.mpBegin + faceOff;
-        if (n > 0) {
-            float f = g_f1470f1c / static_cast<float>(n - 1);
-            for (int y = 1; y <= n; ++y) {
-                for (int x = 1; x <= n; ++x) {
-                    int a = entry->mValues[2] * x + entry->mValues[3] * y;
-                    int b = entry->mValues[4] * x + entry->mValues[5] * y;
-                    if (a < 0) a += n + 1;
-                    if (b < 0) b += n + 1;
-                    int row = entry->mValues[1] * n + y - 1;
-                    int col = entry->mValues[0] * n + x - 1;
-                    const uint8_t* texel = pTexels + (row * stride + col) * 4;
-                    float* out = reinterpret_cast<float*>(pFace + ((b - 1) * n + a - 1) * 12);
-                    float fc = static_cast<float>(col % n) * f - one;
-                    float fr = static_cast<float>(row % n) * f - one;
-                    FaceTangentBasis(out, face,
-                                     static_cast<float>(texel[2]) * scale - one,
-                                     static_cast<float>(texel[1]) * scale - one,
-                                     fc, fr);
-                    float alpha = static_cast<float>(texel[3]) * scale;
-                    out[0] *= alpha;
-                    out[1] *= alpha;
-                    out[2] *= alpha;
-                }
+    for (int face = 0; face < 6; ++face) {
+        uint8_t* pFace = pBuf->mData.mpBegin + face * n * n * 12;
+        for (int y = 1; y <= n; ++y) {
+            for (int x = 1; x <= n; ++x) {
+                int a = g015b0ef0[face].mValues[2] * x + g015b0ef0[face].mValues[3] * y;
+                int b = g015b0ef0[face].mValues[4] * x + g015b0ef0[face].mValues[5] * y;
+                if (a < 0) a += n + 1;
+                if (b < 0) b += n + 1;
+                int col = g015b0ef0[face].mValues[0] * n + x - 1;
+                int row = g015b0ef0[face].mValues[1] * n + y - 1;
+                float* out = reinterpret_cast<float*>(pFace + ((b - 1) * n + a - 1) * 12);
+                const uint8_t* texel = pTexels + (row * stride + col) * 4;
+                FaceTangentBasis(out, face,
+                                 static_cast<float>(texel[2]) * (2.0f / 255.0f) - 1.0f,
+                                 static_cast<float>(texel[1]) * (2.0f / 255.0f) - 1.0f,
+                                 static_cast<float>(col % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f,
+                                 static_cast<float>(row % n) * (2.0f / static_cast<float>(n - 1)) - 1.0f);
+                float alpha = static_cast<float>(texel[3]) * (2.0f / 255.0f);
+                out[0] *= alpha;
+                out[1] *= alpha;
+                out[2] *= alpha;
             }
         }
-        faceOff += n * n * 12;
     }
     return true;
 }

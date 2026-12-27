@@ -1062,9 +1062,7 @@ struct cBioElemSort { uint32_t SortBanners(); };                        // 0x00b
 namespace n00bb4f30 { struct cStarItem; class cStarManager { public: void UpdateStarItemTarget(cStarItem* item, void* arg); }; }   // 0x00bb5990
 namespace SP { cEmpire* GetPlayerEmpire(); }                             // 0x01021300
 extern "C" bool __fastcall FUN_00c31bc0(void* self, void* dummy, void* target) throw(...);   // 0x00c31bc0, is target an ally
-namespace Ns00aeb3e0 { int __stdcall FUN_00aeb3e0(int, int, int, int, int, int, int, char); }   // 0x00aeb3e0
-typedef struct ICommEvent* (__thiscall* ShowCommEventFn)(void* manager, unsigned empireID, int starID, void* context,
-                                                         void* conversation, unsigned eventID, int priority, void* source, bool own);
+namespace Ns00aeb3e0 { struct SpaceTool { int FUN_00aeb3e0(int, int, int, int, int, int, int, bool); }; }   // 0x00aeb3e0
 struct ICommEvent {
     virtual void AddRef() = 0;
     virtual void Release() = 0;
@@ -1138,9 +1136,9 @@ void __fastcall FUN_00c4c910(cSPMissionBase_s00c4_bc00* this_, int unused)
         cPlanetRecord* const contextRecord = self->Record();
         cPlanetRecord* const starRecord = self->Record();
         const unsigned empireID = owner->mPoliticalID;
-        self->SetCommEvent(((ShowCommEventFn)Ns00aeb3e0::FUN_00aeb3e0)(GetCommManager(), empireID,
-            ((cBioElemSort*)starRecord)->SortBanners(), ((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
-            ((IMissionConversation*)this_)->GetConversationFileID(), 0x8b756f4b, 2, this_, owner == player));
+        self->SetCommEvent((struct ICommEvent*)((Ns00aeb3e0::SpaceTool*)GetCommManager())->FUN_00aeb3e0(empireID,
+            ((cBioElemSort*)starRecord)->SortBanners(), (int)((cStarRecordRef_s00ce_6950*)contextRecord)->GetCommContext(),
+            (int)((IMissionConversation*)this_)->GetConversationFileID(), 0x8b756f4b, 2, (int)this_, owner == player));
     }
     if ((void*)self->Planet() == GetActivePlanet() && ::GetUniverseContext() == 0)
         mission->UnkC610(false);

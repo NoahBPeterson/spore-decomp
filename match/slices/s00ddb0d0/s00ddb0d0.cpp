@@ -128,7 +128,6 @@ extern "C" void __cdecl FUN_0041cb40(void* m, const void* src);   // 0x0041cb40 
 extern "C" void __cdecl FUN_00537dc0(void* dst, const void* src); // 0x00537dc0 cSPTransformOps::Assign (thiscall)
 extern "C" void __cdecl FUN_00dde590(void* v, void* q);           // 0x00dde590
 extern "C" void __cdecl FUN_00eb4420(void* v, void* q);           // 0x00eb4420 cView::UpdateTransform
-extern "C" void __cdecl FUN_00dda500();                           // 0x00dda500
 extern "C" int  __cdecl FUN_0067dd10();                           // 0x0067dd10 SP::App
 extern "C" int  __cdecl FUN_0067dd50();                           // 0x0067dd50 (App variant)
 extern "C" int  __cdecl FUN_0067dd80();                           // 0x0067dd80 SP::ModelManager
@@ -458,12 +457,62 @@ struct Civ {
     Vec3* GetCities();                               // 0x005c65e0
 };
 
-static inline Vec3 operator*(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
-static inline void Set_00ddb9f0(Vec3& out, float x, float y, float z)
+// The value types of the original's vector header: a product comes back as the constructed class, a sum as its plain base.
+struct Vec3Base { float x, y, z; };
+struct cVec3 : Vec3Base {
+    cVec3(float a, float b, float c) { x = a; y = b; z = c; }
+    cVec3& operator=(const Vec3Base& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static inline cVec3 operator*(const Vec3Base& v, float s) { return cVec3(v.x * s, v.y * s, v.z * s); }
+static inline Vec3Base operator+(const Vec3Base& a, const Vec3Base& b)
 {
-    out.x = x;
-    out.y = y;
-    out.z = z;
+    Vec3Base r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+
+#include <math.h>
+Vec4* FUN_00dd91b0(Vec4* out, const Vec3Base* direction, const Vec3Base* axis);   // 0x00dd91b0
+struct CameraView { void FUN_00dde590(Xf0x38* transform); };                      // 0x00dde590
+
+// 0x00dda500: turns an element towards the camera.  File-local in the original, which hands it the element in edi
+// (so the caller below keeps the element there); its own `// @` body is in src/game/SPGonzago/_at_00dd0000.cpp.
+static __declspec(noinline) void FUN_00dda500(Boid* boid)
+{
+    Mgr* cameras = (Mgr*)vtcall<int>((Mgr*)vtcall<int>((Mgr*)FUN_0067dd10(), 0x50), 0x38);
+    CameraView* camera;
+    if (cameras != 0) {
+        ((void* (__thiscall*)(Mgr*, unsigned))cameras->vftable[0x0c / 4])(cameras, 0x7ba6612);
+        camera = (CameraView*)((void* (__thiscall*)(Mgr*, unsigned))cameras->vftable[0x0c / 4])(cameras, 0x7ba65f3);
+    } else {
+        camera = 0;
+    }
+    Xf0x38 transform;
+    transform.mTx = g_16a0b0c;
+    transform.mTy = g_16a0b10;
+    transform.mTz = g_16a0b14;
+    transform.mFlags = 0;
+    transform.mMods = 0;
+    transform.mScale = g_1485720;
+    ((void* (__thiscall*)(void*, const void*))FUN_0041cb40)(transform.mRot, g_16a0b28);
+    if (camera != 0) {
+        camera->FUN_00dde590(&transform);
+        const Vec3Base& axis = *(const Vec3Base*)&g_16a0ba4;
+        float inverse = 1.0f / sqrtf(transform.mTx * transform.mTx + transform.mTz * transform.mTz + transform.mTy * transform.mTy + 1e-8f);
+        float x = transform.mTx * inverse;
+        float y = transform.mTy * inverse;
+        float z = transform.mTz * inverse;
+        float sideX = y * axis.z - z * axis.y;
+        float sideY = z * axis.x - x * axis.z;
+        float sideZ = x * axis.y - y * axis.x;
+        if (0.01 < sqrtf(sideX * sideX + sideY * sideY + sideZ * sideZ)) {
+            cVec3 facing(-x, -y, -z);
+            Vec4 rotation;
+            boid->mM48[0] = *FUN_00dd91b0(&rotation, &facing, &axis);
+        }
+    }
 }
 struct View_00ddb9f0 {                               // the object at Boid::mF4
     virtual void v00();
@@ -479,13 +528,12 @@ int SimMgr::FUN_00ddb9f0(Civ* civ)
 {
     Boid* b = (Boid*)this->FUN_00ddb880((void*)civ->GetKey());
     if (b != 0) {
-        Vec3 offset = Vec3(g_16a0ba4, g_16a0ba8, g_16a0bac) * g_14007f4;
-        const Vec3& city = *civ->GetCities();
-        Set_00ddb9f0(b->mPos, offset.x + city.x, offset.y + city.y, offset.z + city.z);
+        cVec3 offset = *(const Vec3Base*)&g_16a0ba4 * g_14007f4;
+        (cVec3&)b->mPos = offset + *(const Vec3Base*)civ->GetCities();
         ((View_00ddb9f0*)b->mF4)->mPos = b->mPos;
         ((View_00ddb9f0*)b->mF4)->Update(0x2481de5, 0);
         b->mD8 = 1;
-        FUN_00dda500();
+        FUN_00dda500(b);
     }
     return (int)b;
 }

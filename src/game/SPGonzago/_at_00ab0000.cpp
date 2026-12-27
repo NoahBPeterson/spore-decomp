@@ -882,19 +882,49 @@ void RibbonBase_s00ab22f0::FUN_00ab22f0(IRes* mgr)
 }
 
 // ---- support for the migrated ribbon functions of s00ab22f0 ----
+typedef ::rw::math::fpu::Vector3Template<float, 0> RibbonVec3_s00ab22f0;
+static inline RibbonVec3_s00ab22f0 MakeVec3_s00ab22f0(float x, float y, float z)
+{
+    RibbonVec3_s00ab22f0 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+// 32-byte record copied from the description at +0x110
+struct RibbonBlock_s00ab22f0 {
+    uint64_t mId;            // +0x00
+    uint8_t  mKind;          // +0x08
+    uint8_t  mType;          // +0x09
+    uint16_t mField0a;
+    uint32_t mField0c;
+    uint32_t mField10;
+    uint32_t mField14;
+    uint64_t mOtherId;       // +0x18
+};
+struct RibbonDesc_s00ab22f0 {
+    uint32_t mPad00[2];
+    uint32_t mFlags;         // +0x08
+    uint8_t  mPad0c[0x110 - 0x0c];
+    RibbonBlock_s00ab22f0 mBlock;   // +0x110
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
+};
+struct RibbonPart0_s00ab22f0 { void* mField00; };
+struct RibbonPart4_s00ab22f0 { void* mField04; };
+struct RibbonObject_s00ab22f0 : RibbonPart0_s00ab22f0, RibbonPart4_s00ab22f0 { };   // RibbonView sits at +0x08
 struct IRibbonSource_s00ab22f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20();
-    virtual char Query(int a, int b, int c);                 // +0x24
+    virtual char Query(uint64_t id, int kind);               // +0x24
 };
 struct IRibbonSink_s00ab22f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void SetFlag(int value, int* out);               // +0x10
     virtual void v14();
-    virtual void Build(void* owner, int* block, int* out);   // +0x18
+    virtual void Build(RibbonPart0_s00ab22f0* owner, RibbonBlock_s00ab22f0* block, int* out);      // +0x18
     virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
-    virtual void BuildAlt(void* owner, int* block, int* out);// +0x2c
+    virtual void BuildAlt(RibbonPart4_s00ab22f0* owner, RibbonBlock_s00ab22f0* block, int* out);   // +0x2c
 };
 struct IRibbonHost_s00ab22f0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
@@ -909,71 +939,64 @@ struct IRibbonContext_s00ab22f0 {
     virtual IRibbonSource_s00ab22f0* GetSource();            // +0x14
 };
 struct RibbonView_s00ab22f0 {
+    uint8_t                mPad00[0x1c];
+    RibbonDesc_s00ab22f0*  mDesc;        // +0x1c
+    uint8_t                mPad20[4];
+    IRibbonHost_s00ab22f0* mHost;        // +0x24
+    int                    mHostId;      // +0x28
+    uint8_t                mPad2c[0x98 - 0x2c];
+    RibbonVec3_s00ab22f0   mLower;       // +0x98
+    RibbonVec3_s00ab22f0   mUpper;       // +0xa4
+    uint8_t                mPadb0[0x1d0 - 0xb0];
+    uint64_t               mId;          // +0x1d0
+    uint8_t                mPad1d8[0x228 - 0x1d8];
+    int                    mField228;
+    int                    mField22c;
+    int                    mField230;
+    uint8_t                mKind;        // +0x234
     void FUN_00ab26a0(IRibbonHost_s00ab22f0* host, IRibbonContext_s00ab22f0* ctx, int unused3);   // 0x00ab26a0
 };
 
 // @ 0x00ab26a0
 void RibbonView_s00ab22f0::FUN_00ab26a0(IRibbonHost_s00ab22f0* host, IRibbonContext_s00ab22f0* ctx, int unused3)
 {
-    char* s = (char*)this;
-    int block[8];
+    const uint64_t kNoId = (uint64_t)-1;
 
-    *(IRibbonHost_s00ab22f0**)(s + 0x24) = host;
-    *(int*)(s + 0x28) = host->GetId();
-
-    {
-        float f = DAT_01565620;
-        *(float*)(s + 0x98) = f;
-        *(float*)(s + 0x9c) = f;
-        *(float*)(s + 0xa0) = f;
-        float nf = -f;
-        *(float*)(s + 0xa4) = nf;
-        *(float*)(s + 0xa8) = nf;
-        *(float*)(s + 0xac) = nf;
-    }
-    ((RibbonBase_s00ab22f0*)(s - 8))->FUN_00ab22f0((IRes*)ctx);
+    mHost = host;
+    int id = host->GetId();
+    float big = DAT_01565620;
+    mHostId = id;
+    mLower = MakeVec3_s00ab22f0(big, big, big);
+    mUpper = MakeVec3_s00ab22f0(-big, -big, -big);
+    ((RibbonBase_s00ab22f0*)((char*)this - 8))->FUN_00ab22f0((IRes*)ctx);
 
     IRibbonSource_s00ab22f0* source = ctx->GetSource();
     IRibbonSink_s00ab22f0* sink = host->GetSink();
     if (sink == 0)
         return;
 
-    const int* srcBlock = (const int*)(*(int*)(s + 0x1c) + 0x110);
-    for (int i = 0; i < 8; ++i)
-        block[i] = srcBlock[i];
+    RibbonBlock_s00ab22f0 block = mDesc->mBlock;
+    if (mId != kNoId)
+        block.mId = mId;
 
-    uint32_t id0 = *(uint32_t*)(s + 0x1d0);
-    uint32_t id1 = *(uint32_t*)(s + 0x1d4);
-    if ((id0 & id1) != 0xffffffffu) {
-        block[0] = (int)id0;
-        block[1] = (int)id1;
-    }
-
-    uint8_t* kind = (uint8_t*)block + 8;
-    uint32_t flags = *(uint32_t*)(*(int*)(s + 0x1c) + 8);
-    if (((flags >> 0x15) & 1) != 0) {
-        bool tagged = kind[1] == 0x0f;
-        kind[0] = 9;
-        if (tagged)
-            kind[0] = (uint8_t)source->Query(block[6], block[7], 9);
-        sink->BuildAlt(s - 4, block, (int*)(s + 0x228));
+    if (mDesc->Flag(21)) {
+        block.mKind = 9;
+        if (block.mType == 0x0f)
+            block.mKind = source->Query(block.mOtherId, 9);
+        sink->BuildAlt((RibbonObject_s00ab22f0*)((char*)this - 8), &block, &mField228);
     } else {
-        bool tagged = kind[1] == 0x0f;
-        kind[0] = 0;
-        if (tagged) {
-            if ((((uint32_t)block[6] & (uint32_t)block[7]) != 0xffffffffu) &&
-                ((id0 & id1) != 0xffffffffu)) {
-                block[6] = (int)id0;
-                block[7] = (int)id1;
-                block[0] = srcBlock[0];
-                block[1] = srcBlock[1];
+        block.mKind = 0;
+        if (block.mType == 0x0f) {
+            if (block.mOtherId != kNoId && mId != kNoId) {
+                block.mOtherId = mId;
+                block.mId = mDesc->mBlock.mId;
             }
-            kind[0] = (uint8_t)source->Query(block[0], block[1], 0);
+            block.mKind = source->Query(block.mId, 0);
         }
-        sink->Build(s - 8, block, (int*)(s + 0x22c));
+        sink->Build((RibbonObject_s00ab22f0*)((char*)this - 8), &block, &mField22c);
     }
-    sink->SetFlag(kind[0], (int*)(s + 0x230));
-    *(uint8_t*)(s + 0x234) = kind[0];
+    sink->SetFlag(block.mKind, &mField230);
+    mKind = block.mKind;
 }
 
 extern "C" char g_14595fc[];   // 0x014595fc (vtable)
@@ -1073,84 +1096,87 @@ void* RibbonEffectObj_s00ab22f0::Construct()
     return this;
 }
 
+struct RibbonTiling_s00ab22f0 {
+    char  mPad0[0x110];
+    int   mField110;
+    char  mPad114[0x11c - 0x114];
+    float mField11c;
+};
+
 struct RibbonQuadWriter_s00ab22f0 {
-    int FUN_00ab3100(int param_2, int param_3, int param_4, float param_5,
-                     int param_6, int param_7, int param_8, int param_9, int param_10,
-                     int param_11, int param_12, int param_13, int param_14,
-                     int param_15, int param_16, int param_17, int param_18,
-                     int param_19, int param_20, int param_21);   // 0x00ab3100
+    char                    mPad0[0x14];
+    RibbonTiling_s00ab22f0* mDesc;
+    char                    mPad18[0x38 - 0x18];
+    int                     mNumSegments;
+    char                    mPad3c[0x40 - 0x3c];
+    float                   mField40;
+    char                    mPad44[0x12c - 0x44];
+    uint8_t                 mField12c;
+    uint8_t                 mField12d;
+    uint8_t                 mField12e;
+
+    // Writes one quad (4 vertices: position, uv, colour) and returns the buffer advanced by 4 * stride.
+    char* FUN_00ab3100(char* buffer, int segment, int stride, float v,
+                       ::cSPVector3 p1, ::cSPVector3 p0, ::cSPVector3 p2, ::cSPVector3 p3,
+                       uint32_t c1, uint32_t c0, uint32_t c2, uint32_t c3);   // 0x00ab3100
 };
 
 // @ 0x00ab3100
-int RibbonQuadWriter_s00ab22f0::FUN_00ab3100(int param_2, int param_3, int param_4, float param_5,
-                                             int param_6, int param_7, int param_8, int param_9, int param_10,
-                                             int param_11, int param_12, int param_13, int param_14,
-                                             int param_15, int param_16, int param_17, int param_18,
-                                             int param_19, int param_20, int param_21)
+char* RibbonQuadWriter_s00ab22f0::FUN_00ab3100(char* buffer, int segment, int stride, float v,
+                                               ::cSPVector3 p1, ::cSPVector3 p0, ::cSPVector3 p2, ::cSPVector3 p3,
+                                               uint32_t c1, uint32_t c0, uint32_t c2, uint32_t c3)
 {
-    char* self = (char*)this;
-    char* ctx = *(char**)(self + 0x14);
-    int   n = *(int*)(ctx + 0x110);
-    float scale;
-    float off;
-    uint8_t b1, b2;
-    char* dst;
-    int   base;
-
-    if (n < 1) {
-        n = *(int*)(self + 0x38);
-        scale = 1.0f / (float)n;
-        off = (float)param_3 * scale;
-    } else if (n == 1) {
-        scale = 1.0f;
-        off = 0.0f;
+    RibbonTiling_s00ab22f0* desc = mDesc;
+    float du;
+    float u;
+    if (desc->mField110 <= 0) {
+        du = 1.0f / (float)mNumSegments;
+        u = (float)segment * du;
+    } else if (desc->mField110 == 1) {
+        du = 1.0f;
+        u = 0.0f;
     } else {
-        param_3 = param_3 % n;
-        scale = 1.0f / (float)n;
-        off = (float)param_3 * scale;
+        du = 1.0f / (float)desc->mField110;
+        u = (float)(segment % desc->mField110) * du;
     }
+    u = desc->mField11c * u + mField40;
 
-    b1 = *(uint8_t*)(self + 0x12d);
-    b2 = *(uint8_t*)(self + 0x12e);
-    base = (uint)*(uint8_t*)(self + 0x12c) + param_2;
-    off = *(float*)(ctx + 0x11c) * off + *(float*)(self + 0x40);
+    int posOffset = mField12c;
+    int colorOffset = mField12d;
+    int uvOffset = mField12e;
 
-    dst = (char*)base;
-    *(int*)(dst) = param_9;
-    *(int*)(dst + 4) = param_10;
-    *(int*)(dst + 8) = param_11;
-    *(int*)(dst + param_4) = param_6;
-    *(int*)(dst + param_4 + 4) = param_7;
-    *(int*)(dst + param_4 + 8) = param_8;
-    *(int*)(dst + param_4 * 2) = param_12;
-    *(int*)(dst + param_4 * 2 + 4) = param_13;
-    *(int*)(dst + param_4 * 2 + 8) = param_14;
-    *(int*)(dst + param_4 * 3) = param_15;
-    *(int*)(dst + param_4 * 3 + 4) = param_16;
-    *(int*)(dst + param_4 * 3 + 8) = param_17;
+    char* p = buffer + posOffset;
+    *(::cSPVector3*)p = p0;
+    p += stride;
+    *(::cSPVector3*)p = p1;
+    p += stride;
+    *(::cSPVector3*)p = p2;
+    p += stride;
+    *(::cSPVector3*)p = p3;
 
-    {
-        char* u = (char*)((uint)b2 + param_2);
-        *(float*)u = off;
-        *(float*)(u + 4) = param_5;
-        *(float*)(u + param_4) = off;
-        u += param_4;
-        *(float*)(u + 4) = param_5 + 0.5f;
-        *(float*)(u + param_4) = off + scale;
-        *(float*)(u + 4 + param_4) = param_5 + 0.5f;
-        char* w = u + param_4 * 2;
-        *(float*)w = off + scale;
-        *(float*)(w + 4) = param_5;
-    }
-    {
-        char* u = (char*)((uint)b1 + param_2);
-        *(int*)u = param_19;
-        *(int*)(u + param_4) = param_18;
-        u += param_4 * 2;
-        *(int*)u = param_20;
-        *(int*)(u + param_4) = param_21;
-    }
-    return param_2 + param_4 * 4;
+    du += u;
+    p = buffer + uvOffset;
+    ((float*)p)[0] = u;
+    ((float*)p)[1] = v;
+    p += stride;
+    ((float*)p)[0] = u;
+    ((float*)p)[1] = v + 0.5f;
+    p += stride;
+    ((float*)p)[0] = du;
+    ((float*)p)[1] = v + 0.5f;
+    p += stride;
+    ((float*)p)[0] = du;
+    ((float*)p)[1] = v;
+
+    p = buffer + colorOffset;
+    *(uint32_t*)p = c0;
+    p += stride;
+    *(uint32_t*)p = c1;
+    p += stride;
+    *(uint32_t*)p = c2;
+    p += stride;
+    *(uint32_t*)p = c3;
+    return buffer + stride * 4;
 }
 
 }  // namespace SP
@@ -1590,136 +1616,173 @@ V3* V12::insert_one(V3* pos, const V3& v)
 }
 // @ 0x00ab9fe0  -- resize@V12 (match/slices/s00ab9220)
 // @ 0x00aba040  -- insert_n@VF (match/slices/s00ab9220)
-// @ 0x00abb100  -- filter-chain function (match/slices/s00abb100)
 // The message handler's vectors and bounding box ('this' is the sub-object at base+4).
+struct Point_s00abb100 {
+  float x, y, z;
+  Point_s00abb100() {}
+  Point_s00abb100(float fx, float fy, float fz) : x(fx), y(fy), z(fz) {}
+};
+struct StoredPoint_s00abb100 {
+  float x, y, z;
+  StoredPoint_s00abb100(const StoredPoint_s00abb100& o) : x(o.x), y(o.y), z(o.z) {}
+};
+inline void* operator new(size_t, StoredPoint_s00abb100* p) { return p; }
 struct V3Vec {
-  V3* mBegin; V3* mEnd; V3* mCap;
+  StoredPoint_s00abb100* mBegin; StoredPoint_s00abb100* mEnd; StoredPoint_s00abb100* mCap;
+  int pad0c[2];
+  int size() const { return (int)(mEnd - mBegin); }
+  Point_s00abb100& operator[](int i) { return *(Point_s00abb100*)&mBegin[i]; }
+  StoredPoint_s00abb100& back() { return mEnd[-1]; }
+  void push_back(const StoredPoint_s00abb100& v) {
+    if (mEnd < mCap)
+      new (mEnd++) StoredPoint_s00abb100(v);
+    else
+      PushBack(mEnd, &v);
+  }
   void __thiscall Erase(void* b, void* e);              // FUN_009e0480
   void __thiscall Reset(int n);                         // FUN_00ab9f70
   void __thiscall PushBack(void* where, const void* v); // FUN_00ab9e40
 };
 struct InfoVec {
   void* mBegin; void* mEnd; void* mCap;
+  int pad0c[2];
   void __thiscall Erase(void* b, void* e);              // FUN_009e0480
   void __thiscall Finish(int n, void* p);               // FUN_00ab9fe0
 };
 struct BoundsBox {
-  float mn[3], mx[3];
+  Point_s00abb100 mn, mx;
+  void Expand(const Point_s00abb100& p) {
+    if (p.x < mn.x) mn.x = p.x;
+    if (p.x > mx.x) mx.x = p.x;
+    if (p.y < mn.y) mn.y = p.y;
+    if (p.y > mx.y) mx.y = p.y;
+    if (p.z < mn.z) mn.z = p.z;
+    if (p.z > mx.z) mx.z = p.z;
+  }
   void __thiscall Reset();                              // FUN_006e6d90
 };
 struct BoolVec {
-  uint32_t* mBegin; uint32_t* mEnd; uint32_t* mCap;
+  float* mBegin; float* mEnd; float* mCap;
+  int pad0c[2];
+  float* erase(float* first, float* last) {
+    memcpy(first, last, (char*)mEnd - (char*)last);
+    mEnd -= last - first;
+    return first;
+  }
+  void clear() { erase(mBegin, mEnd); }
+  void fill(int n) { float v = g_1485720; Resize(n, &v); }
   void __thiscall Clear();                              // FUN_005810a0
   void __thiscall Resize(int n, const float* v);        // FUN_00aba390
 };
+static __forceinline void BackTransformPoint_s00abb100(const EA::Swarm::cTransform& t, Point_s00abb100& v) {
+  v.x -= t.mTranslation.x;
+  v.y -= t.mTranslation.y;
+  v.z -= t.mTranslation.z;
+  if (t.mScale != 1.0f) {
+    float inv = 1.0f / t.mScale;
+    v.x *= inv;
+    v.y *= inv;
+    v.z *= inv;
+  }
+  if (t.mFlags & EA::Swarm::cTransform::kHasRotation) {
+    const float* m = (const float*)&t.mRotation;
+    Point_s00abb100 r;
+    r.x = m[2] * v.z + m[1] * v.y + m[0] * v.x;
+    r.y = m[5] * v.z + m[4] * v.y + m[3] * v.x;
+    r.z = m[8] * v.z + m[7] * v.y + m[6] * v.x;
+    v = r;
+  }
+}
+struct AnalyzerDesc_s00abb100 {
+  int m00[2];
+  unsigned mFlags;
+  bool Flag(int bit) const { return (mFlags >> bit) & 1; }
+};
 struct Analyzer {
+  char pad00[0xe];
+  bool m0e;
+  char pad0f;
+  AnalyzerDesc_s00abb100* mDesc;                        // +0x10
+  char pad14[0x34 - 0x14];
+  int m34;
+  char pad38[0x48 - 0x38];
+  BoundsBox mBox;                                       // +0x48
+  char pad60[0x6c - 0x60];
+  char m6c[0xb0 - 0x6c];
+  EA::Swarm::cTransform mXform;                          // +0xb0
+  char pade8[0x100 - 0xe8];
+  float m100, m104, m108, m10c, m110, m114;
+  Point_s00abb100 m118;
+  char pad124[0x130 - 0x124];
+  V3Vec mPoints;                                        // +0x130
+  char pad144[0x538 - 0x144];
+  InfoVec mInfo;                                        // +0x538
+  char pad54c[0x56c - 0x54c];
+  BoolVec mValues;                                      // +0x56c
   void __thiscall Rebuild(float v);                     // FUN_00aba3f0 on (this-4)
   bool __thiscall Handle(int id, const float* data, int count);
 };
-#define F(T, off) (*(T*)((char*)this + (off)))
 
+// @ 0x00abb100  -- filter-chain function (match/slices/s00abb100)
 bool __thiscall Analyzer::Handle(int id, const float* data, int count) {
-  V3 v;
-#define pts ((V3Vec*)((char*)this + 0x130))
-#define info ((InfoVec*)((char*)this + 0x538))
-#define bv ((BoolVec*)((char*)this + 0x56c))
   switch (id) {
     case 4:
-      F(float, 0x110) = data[0];
+      m110 = data[0];
       return true;
     case 1:
-      F(float, 0x114) = data[0];
+      m114 = data[0];
       return true;
     case 5: {
+      Point_s00abb100 v;
       v.x = data[0];
       v.y = data[1];
       v.z = data[2];
-      *(V3*)((char*)this + 0x118) = v;
+      m118 = v;
       return true;
     }
     case 0x101:
-      F(float, 0x108) = data[1];
-      F(float, 0x100) = data[2];
-      F(float, 0x10c) = data[4];
-      F(float, 0x104) = data[5];
+      m108 = data[1];
+      m100 = data[2];
+      m10c = data[4];
+      m104 = data[5];
       return true;
     case 0xd: {
       int n = count / 3;
-      if (*(uint32_t*)(F(char*, 0x10) + 8) & 1) {
+      if (mDesc->mFlags & 1) {
         if (n > 0)
-          F(int, 0x34) = n - 1;
+          m34 = n - 1;
         else
-          F(int, 0x34) = 0;
+          m34 = 0;
       }
-      if (!(*(uint32_t*)(F(char*, 0x10) + 8) & 1) && n <= 0) {
-        pts->Erase(pts->mBegin, pts->mEnd);
-        info->Erase(info->mBegin, info->mEnd);
-        bv->Clear();
+      if (!(mDesc->mFlags & 1) && n <= 0) {
+        mPoints.Erase(mPoints.mBegin, mPoints.mEnd);
+        mInfo.Erase(mInfo.mBegin, mInfo.mEnd);
+        mValues.Clear();
         ((Analyzer*)((char*)this - 4))->Rebuild(0.0f);
         return true;
       }
-      pts->Reset(n);
-      ((BoundsBox*)((char*)this + 0x48))->Reset();
-      {
-        const float* p = data + 2;
-        for (int i = n; i > 0; --i, p += 3) {
-          v.y = p[-1] - F(float, 0xb8);
-          v.x = p[-2] - F(float, 0xb4);
-          v.z = p[0] - F(float, 0xbc);
-          if (F(float, 0xc0) != g_1485720) {
-            float s = g_1485720 / F(float, 0xc0);
-            v.x = s * v.x;
-            v.y = v.y * s;
-            v.z = v.z * s;
-          }
-          if (F(uint8_t, 0xb0) & 2) {
-            V3 r;
-            r.x = (F(float, 0xcc) * v.z + F(float, 0xc8) * v.y) + F(float, 0xc4) * v.x;
-            r.y = (F(float, 0xd8) * v.z + F(float, 0xd4) * v.y) + F(float, 0xd0) * v.x;
-            r.z = (F(float, 0xe4) * v.z + F(float, 0xe0) * v.y) + F(float, 0xdc) * v.x;
-            v = r;
-          }
-          *(V3*)((char*)pts->mBegin + ((char*)p - (char*)data) - 8) = v;
-          BoundsBox* bb = (BoundsBox*)((char*)this + 0x48);
-          if (v.x < bb->mn[0]) bb->mn[0] = v.x;
-          if (v.x > bb->mx[0]) bb->mx[0] = v.x;
-          if (v.y < bb->mn[1]) bb->mn[1] = v.y;
-          if (v.y > bb->mx[1]) bb->mx[1] = v.y;
-          if (v.z < bb->mn[2]) bb->mn[2] = v.z;
-          if (v.z > bb->mx[2]) bb->mx[2] = v.z;
-        }
+      mPoints.Reset(n);
+      mBox.Reset();
+      for (int i = 0; i < n; ++i) {
+        Point_s00abb100 p(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
+        BackTransformPoint_s00abb100(mXform, p);
+        mPoints[i] = p;
+        mBox.Expand(p);
       }
-      F(bool, 0xe) = n > F(int, 0x34);
-      if (!F(bool, 0xe)) {
-        V3* last = pts->mEnd - 1;
-        if (pts->mEnd < pts->mCap) {
-          V3* d = pts->mEnd++;
-          if (d) *d = *last;
-        } else {
-          pts->PushBack(pts->mEnd, last);
-        }
-      }
-      {
-        uint32_t* b = bv->mBegin;
-        uint32_t* e = bv->mEnd;
-        memcpy(b, e, 0);
-        bv->mEnd = bv->mEnd - (e - b);
-        float one = g_1485720;
-        bv->Resize(pts->mEnd - pts->mBegin, &one);
-      }
-      if ((*(uint32_t*)(F(char*, 0x10) + 8) >> 6) & 1)
-        info->Finish(pts->mEnd - pts->mBegin, (char*)this + 0x6c);
+      m0e = n > m34;
+      if (!m0e)
+        mPoints.push_back(mPoints.back());
+      mValues.clear();
+      mValues.fill(mPoints.size());
+      if (mDesc->Flag(6))
+        mInfo.Finish(mPoints.size(), m6c);
       else
-        info->Finish(2, (char*)this + 0x6c);
+        mInfo.Finish(2, m6c);
       return true;
     }
   }
   return false;
-#undef pts
-#undef info
-#undef bv
 }
-#undef F
 // @ 0x00abb5b0  -- FUN_00abb5b0 (match/slices/s00abb100)
 // @ 0x00abb5f0  -- FUN_00abb5f0 (match/slices/s00abb100)
 
@@ -3334,6 +3397,19 @@ struct Vector3_s00ab0590 {
     Vector3_s00ab0590() {}
     Vector3_s00ab0590(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vector3_s00ab0590(const Vector3_s00ab0590& v) : x(v.x), y(v.y), z(v.z) {}
+    Vector3_s00ab0590 operator*(const float& s) const { return Vector3_s00ab0590(x * s, y * s, z * s); }
+    Vector3_s00ab0590 operator+(const Vector3_s00ab0590& v) const { return Vector3_s00ab0590(x + v.x, y + v.y, z + v.z); }
+    Vector3_s00ab0590& operator+=(Vector3_s00ab0590 v) { x += v.x; y += v.y; z += v.z; return *this; }
+    Vector3_s00ab0590& operator-=(Vector3_s00ab0590 v) { x -= v.x; y -= v.y; z -= v.z; return *this; }
+    Vector3_s00ab0590& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float Length() const
+    {
+        float r = x * x;
+        r += y * y;
+        r += z * z;
+        r = sqrtf(r);
+        return r;
+    }
 };
 struct Vector2_s00ab0590 {
     float x, y;
@@ -3362,6 +3438,15 @@ struct BoundingBox_s00ab0590 {
     Vector3_s00ab0590 mMin;                     // +0x00
     Vector3_s00ab0590 mMax;                     // +0x0c
     BoundingBox_s00ab0590() : mMin(0.0f, 0.0f, 0.0f), mMax(0.0f, 0.0f, 0.0f) {}
+    void Expand(const Vector3_s00ab0590& p)
+    {
+        if (p.x < mMin.x) mMin.x = p.x;
+        if (p.x > mMax.x) mMax.x = p.x;
+        if (p.y < mMin.y) mMin.y = p.y;
+        if (p.y > mMax.y) mMax.y = p.y;
+        if (p.z < mMin.z) mMin.z = p.z;
+        if (p.z > mMax.z) mMax.z = p.z;
+    }
 };
 struct Range_s00ab0590 {
     float mMin, mMax;
@@ -3463,14 +3548,13 @@ struct ComponentBase_s00ab0590 : Component_s00ab0590, RefCount_s00ab0590 {
 struct FloatVector_s00ab0590 {
     float* mpBegin; float* mpEnd;
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-    float& operator[](unsigned i) { return mpBegin[i]; }
+    const float& operator[](unsigned i) const { return mpBegin[i]; }
 };
 struct cParticlesDescription_s00ab0590 {
     unsigned mPad0[2];
     unsigned mFlags;                            // +0x08
     unsigned mPad0c[6];
-    float    mRetriggerMin;                     // +0x24
-    float    mRetriggerMax;                     // +0x28
+    Range_s00ab0590 mRetrigger;                 // +0x24
     unsigned mPad2c[15];
     FloatVector_s00ab0590 mRate;                // +0x68
     unsigned mPad70[3];
@@ -3483,6 +3567,7 @@ struct cParticlesDescription_s00ab0590 {
     unsigned char mPad131[3];
     unsigned mPad134[(0x160 - 0x134) / 4];
     float    mDrag;                             // +0x160
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
 };
 
 struct cParticle {
@@ -3525,7 +3610,42 @@ static __forceinline double RandomRange_s00ab0590(double lo, double hi)
     return v;
 }
 template <class T> static inline const T& Min_s00ab0590(const T& a, const T& b) { return (b < a) ? b : a; }
-static inline bool TestBit_s00ab0590(unsigned flags, int bit) { return ((flags >> bit) & 1) != 0; }
+static inline double RandomRange_s00ab0590(const Range_s00ab0590& range) { return RandomRange_s00ab0590(range.mMin, range.mMax); }
+static inline float Square_s00ab0590(float x) { return x * x; }
+static inline float SampleCurve_s00ab0590(const FloatVector_s00ab0590& curve, float t)
+{
+    unsigned n = curve.size() - 1;
+    if (n == 0)
+        return curve[0];
+    t *= n;
+    int i = SseTruncToInt(t);
+    float frac = t - i;
+    if (frac > 0.0f)
+        return curve[i] + (curve[i + 1] - curve[i]) * frac;
+    return curve[i];
+}
+static inline void LinkParticle(cParticle* pAnchor, cParticle* p)
+{
+    p->mpPrev = pAnchor->mpPrev;
+    p->mpNext = pAnchor;
+    pAnchor->mpPrev = p;
+    p->mpPrev->mpNext = p;
+}
+static inline cParticle* AllocateParticle()
+{
+    cParticle* p;
+    do {
+        p = sFreeParticles;
+        if (p) {
+            sFreeParticles = p->mpNext;
+            p->mpPrev = 0;
+            p->mpNext = 0;
+            return p;
+        }
+    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
+    return p;
+}
+inline bool StepBallistic_s00ab0590(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e);
 
 class cParticlesEffect : public TextureParticleStreamer_s00ab0590, public ModelParticleStreamer_s00ab0590,
                          public ComponentBase_s00ab0590 {
@@ -3606,7 +3726,31 @@ public:
     { return ((s00aae8c0b_ns::ParticleEffectB*)this)->StepParticle((s00aae8c0b_ns::Particle*)p, dt); }
     __forceinline void DestroyParticle(cParticle* p)        // 0x00aaf670
     { ((s00aae8c0b_ns::ParticleEffectB*)this)->KillParticle((s00aae8c0b_ns::Particle*)p); }
+    __forceinline bool StepParticleInline(cParticle* p, float dt)
+    {
+        cParticlesDescription* d = mDesc;
+        if (kUpdateFns[d->mPhysicsType])
+            return kUpdateFns[d->mPhysicsType](p, dt, d, this);
+        if (d->mDrag * dt > kPoolStepThreshold)
+            return UpdatePhysicsTimeStep(p, dt, d, this);
+        return StepBallistic_s00ab0590(p, dt, d, this);
+    }
 };
+inline bool StepBallistic_s00ab0590(cParticle* p, float dt, cParticlesDescription* d, cParticlesEffect* e)
+{
+    p->mAge += dt;
+    if (p->mAge >= p->mLife)
+        return false;
+    Vector3_s00ab0590& pos = p->mPosition;
+    Vector3_s00ab0590& vel = p->mVelocity;
+    Vector3_s00ab0590 old = vel;
+    Vector3_s00ab0590 accel = e->mDirectionalForcesSum * dt;
+    vel += accel;
+    vel *= 1.0f - d->mDrag * dt;
+    float half = dt * 0.5f;
+    pos += (vel + old) * half;
+    return true;
+}
 
 // @ 0x00ab0790
 cParticlesEffect::cParticlesEffect(cParticlesDescription* pDesc, void* pOwner)
@@ -3630,152 +3774,72 @@ void cParticlesEffect::Update(float dt)
         return;
 
     float emitRate = mCurrentEmitRateScale;
-    if (TestBit_s00ab0590(mDesc->mFlags, 8))
+    if (mDesc->Flag(8))
         emitRate = mSourceTransform.mScale * emitRate;
-    else if (TestBit_s00ab0590(mDesc->mFlags, 9))
-        emitRate = (mSourceTransform.mScale * mSourceTransform.mScale) * emitRate;
-    else if (TestBit_s00ab0590(mDesc->mFlags, 10))
-        emitRate = (mSourceTransform.mScale * mSourceTransform.mScale * mSourceTransform.mScale) * emitRate;
+    else if (mDesc->Flag(9))
+        emitRate = Square_s00ab0590(mSourceTransform.mScale) * emitRate;
+    else if (mDesc->Flag(10))
+        emitRate = Square_s00ab0590(mSourceTransform.mScale) * mSourceTransform.mScale * emitRate;
 
-    float dx = mSourceTransform.mTranslation.x - mLastEmitLocation.x;
-    float dy = mSourceTransform.mTranslation.y - mLastEmitLocation.y;
-    float dz = mSourceTransform.mTranslation.z - mLastEmitLocation.z;
-    float speedScale = mDesc->mRateSpeedScale;
-    if (speedScale > 0.0f)
-        emitRate = ((sqrtf(dz * dz + (dy * dy + dx * dx)) / dt) * speedScale + 1.0f) * emitRate;
+    Vector3_s00ab0590 delta(mSourceTransform.mTranslation.x - mLastEmitLocation.x, mSourceTransform.mTranslation.y - mLastEmitLocation.y, mSourceTransform.mTranslation.z - mLastEmitLocation.z);
+    if (mDesc->mRateSpeedScale > 0.0f)
+        emitRate *= 1.0f + delta.Length() / dt * mDesc->mRateSpeedScale;
 
-    bool emitted = false;
+    bool retriggered = false;
     const float totalDt = dt;
     do {
         float step = Min_s00ab0590(dt, kMaxStep);
-
-        int nextCycle = mCurrentCycle + 1;
-        mParticleSystemTime = step * mInverseRateCurveTime + mParticleSystemTime;
-        if (mParticleSystemTime > (double)nextCycle) {
-            mCurrentCycle = nextCycle;
-            if (TestBit_s00ab0590(mDesc->mFlags, 27))
+        mParticleSystemTime += step * mInverseRateCurveTime;
+        if (mParticleSystemTime > mCurrentCycle + 1) {
+            ++mCurrentCycle;
+            if (mDesc->Flag(27))
                 StepFrame();
-            cParticlesDescription* desc = mDesc;
-            if (desc->mRateCurveCycles > 0 && mCurrentCycle == desc->mRateCurveCycles) {
-                if (TestBit_s00ab0590(desc->mFlags, 2)) {
-                    mCurrentCycle = desc->mRateCurveCycles - 1;
-                    mParticleSystemTime = (double)desc->mRateCurveCycles - kRateEpsilon;
+            if (mDesc->mRateCurveCycles > 0 && mCurrentCycle == mDesc->mRateCurveCycles) {
+                if (mDesc->Flag(2)) {
+                    mCurrentCycle = mDesc->mRateCurveCycles - 1;
+                    mParticleSystemTime = mDesc->mRateCurveCycles - kRateEpsilon;
                 } else {
-                    if (TestBit_s00ab0590(mDesc->mFlags, 28))
-                        return;
-                    Stop(false);
+                    if (!mDesc->Flag(28))
+                        Stop(0);
                     return;
                 }
-            } else if (desc->mRetriggerMin >= 0.0f) {
-                emitted = true;
-                step = (float)((double)step - (mParticleSystemTime - (double)mCurrentCycle) * desc->mRateLoop);
-                mParticleSystemTime = (double)mCurrentCycle;
+            } else if (mDesc->mRetrigger.mMin >= 0.0f) {
+                retriggered = true;
+                step -= (mParticleSystemTime - mCurrentCycle) * mDesc->mRateLoop;
+                mParticleSystemTime = mCurrentCycle;
             }
         }
 
-        FloatVector_s00ab0590& curve = mDesc->mRate;
-        unsigned count = curve.size() - 1;
-        double curveTime = mParticleSystemTime - (double)mCurrentCycle;
-        float rate;
-        if (count == 0) {
-            rate = curve[0];
-        } else {
-            float t = (float)count * curveTime;
-            int idx = (int)t;
-            float frac = t - (float)idx;
-            if (frac > 0.0f) {
-                float* pa = &curve[idx];
-                float a = pa[0];
-                rate = (pa[1] - a) * frac + a;
-            } else {
-                rate = curve[idx];
-            }
-        }
-
-        mParticlesToGenerate = rate * step * emitRate + mParticlesToGenerate;
-        int n = (int)mParticlesToGenerate;
-        mParticlesToGenerate = mParticlesToGenerate - (float)n;
-        __declspec(align(16)) float stepPer = step / (float)n;
+        mParticlesToGenerate += SampleCurve_s00ab0590(mDesc->mRate, mParticleSystemTime - mCurrentCycle) * step * emitRate;
+        int n = SseTruncToInt(mParticlesToGenerate);
+        mParticlesToGenerate -= n;
 
         float spawnTime = dt;
-        for (int i = 0; i < n; i++) {
-            cParticle* p;
-            for (;;) {
-                p = sFreeParticles;
-                if (!p) {
-                    if (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0))
-                        continue;
-                    p = 0;
-                } else {
-                    sFreeParticles = p->mpNext;
-                    p->mpPrev = 0;
-                    p->mpNext = 0;
-                }
-                break;
-            }
-
-            bool alive;
-            if (!InitParticle(p)) {
-                alive = false;
-            } else {
-                float f = spawnTime / totalDt;
-                p->mPosition.x = p->mPosition.x - dx * f;
-                p->mPosition.y = p->mPosition.y - dy * f;
-                p->mPosition.z = p->mPosition.z - dz * f;
-
-                cParticlesDescription* pd = mDesc;
-                tUpdateParticleFn fn = kUpdateFns[pd->mPhysicsType];
-                if (fn) {
-                    alive = fn(p, spawnTime, pd, this);
-                } else if (pd->mDrag * spawnTime > kPoolStepThreshold) {
-                    alive = UpdatePhysicsTimeStep(p, spawnTime, pd, this);
-                } else {
-                    float age = p->mAge;
-                    p->mAge = age + spawnTime;
-                    if (age + spawnTime < p->mLife) {
-                        Vector3_s00ab0590 v0 = p->mVelocity;
-                        p->mVelocity.z = mDirectionalForcesSum.z * spawnTime + p->mVelocity.z;
-                        p->mVelocity.y = mDirectionalForcesSum.y * spawnTime + p->mVelocity.y;
-                        p->mVelocity.x = v0.x + mDirectionalForcesSum.x * spawnTime;
-                        float damp = ::kOne - pd->mDrag * spawnTime;
-                        p->mVelocity.x = p->mVelocity.x * damp;
-                        p->mVelocity.y = p->mVelocity.y * damp;
-                        p->mVelocity.z = p->mVelocity.z * damp;
-                        float half = spawnTime * ::g_fHalf;
-                        p->mPosition.x = (p->mVelocity.x + v0.x) * half + p->mPosition.x;
-                        p->mPosition.y = p->mPosition.y + (p->mVelocity.y + v0.y) * half;
-                        p->mPosition.z = p->mPosition.z + (p->mVelocity.z + v0.z) * half;
-                        alive = true;
-                    } else {
-                        alive = false;
-                    }
-                }
-            }
-
+        float spawnStep = step / n;
+        int i = 0;
+        while (i < n) {
+            cParticle* p = AllocateParticle();
+            bool alive = InitParticle(p);
             if (alive) {
-                p->mpPrev = (cParticle*)mParticles.mpPrev;
-                p->mpNext = (cParticle*)&mParticles.mpNext;
-                ((cParticle*)((char*)&mParticles.mpNext))->mpPrev = p;
-                p->mpPrev->mpNext = p;
+                float f = spawnTime / totalDt;
+                p->mPosition -= delta * f;
+                alive = StepParticleInline(p, spawnTime);
+            }
+            if (alive) {
+                LinkParticle((cParticle*)&mParticles.mpNext, p);
                 mParticleCount++;
-                if (p->mPosition.x < mBoundingBox.mMin.x) mBoundingBox.mMin.x = p->mPosition.x;
-                if (p->mPosition.x > mBoundingBox.mMax.x) mBoundingBox.mMax.x = p->mPosition.x;
-                if (p->mPosition.y < mBoundingBox.mMin.y) mBoundingBox.mMin.y = p->mPosition.y;
-                if (p->mPosition.y > mBoundingBox.mMax.y) mBoundingBox.mMax.y = p->mPosition.y;
-                if (p->mPosition.z < mBoundingBox.mMin.z) mBoundingBox.mMin.z = p->mPosition.z;
-                if (p->mPosition.z > mBoundingBox.mMax.z) mBoundingBox.mMax.z = p->mPosition.z;
+                mBoundingBox.Expand(p->mPosition);
             } else {
                 DestroyParticle(p);
             }
-            spawnTime = spawnTime - stepPer;
+            spawnTime -= spawnStep;
+            ++i;
         }
 
-        dt = dt - step;
-        if (emitted) {
-            double r = RandomRange_s00ab0590(mDesc->mRetriggerMin, mDesc->mRetriggerMax);
-            double nd = (double)dt - r;
-            dt = (float)nd;
-            if (nd < 0.0) {
+        dt -= step;
+        if (retriggered) {
+            dt -= RandomRange_s00ab0590(mDesc->mRetrigger);
+            if (dt < 0.0f) {
                 mRetriggerTime = -dt;
                 return;
             }
@@ -3783,27 +3847,6 @@ void cParticlesEffect::Update(float dt)
     } while (dt > 0.0f);
 }
 
-static inline void LinkParticle(cParticle* pAnchor, cParticle* p)
-{
-    p->mpPrev = pAnchor->mpPrev;
-    p->mpNext = pAnchor;
-    pAnchor->mpPrev = p;
-    p->mpPrev->mpNext = p;
-}
-static inline cParticle* AllocateParticle()
-{
-    cParticle* p;
-    do {
-        p = sFreeParticles;
-        if (p) {
-                sFreeParticles = p->mpNext;
-                p->mpPrev = 0;
-                p->mpNext = 0;
-            return p;
-        }
-    } while (((EA::Allocator::FixedAllocatorBase_s0092_6410&)sParticlePool).AddCore(0, 0));
-    return p;
-}
 // @ 0x00ab0590
 void cParticlesEffect::Emit(float dt)
 {
@@ -3977,8 +4020,61 @@ __forceinline void Ser7d27d0(void* s, void* out) { ::ReadIntVector(s, out); }   
 float __cdecl FUN_007cdb90(void* entry);                                     // 0x007cdb90
 extern "C" double __cdecl sqrt(double);
 
+struct FxInstance_s00abd6f0 {
+    virtual void AddRef();
+    virtual void Release();
+    virtual void Start(int nTransition);
+    virtual void Stop(int nTransition);
+    virtual bool IsActive();
+    virtual void Slot14(void* p);
+    virtual void Slot18(void* p);
+    virtual void Slot1c(); virtual void Slot20(); virtual void Slot24(); virtual void Slot28(); virtual void Slot2c();
+    virtual void Slot30(bool b);
+};
+struct FxInstanceRef_s00abd6f0 {
+    FxInstance_s00abd6f0* mpObject;
+    __forceinline FxInstanceRef_s00abd6f0& operator=(FxInstance_s00abd6f0* p)
+    {
+        FxInstance_s00abd6f0* pOld = mpObject;
+        if (pOld != p) {
+            mpObject = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+};
+struct FxEntry_s00abd6f0 { float mTime; int m04; int m08; };
+struct FxDescription_s00abd6f0 {
+    int m00[2];
+    FxEntry_s00abd6f0* mpBegin;                  // +0x08
+    FxEntry_s00abd6f0* mpEnd;
+    FxEntry_s00abd6f0* mpCapacity;
+    int m14[2];
+    unsigned mFlags;                             // +0x1c
+    int size() const { return (int)(mpEnd - mpBegin); }
+    FxEntry_s00abd6f0& operator[](int i) { return mpBegin[i]; }
+    bool Flag(int bit) const { return (mFlags >> bit) & 1; }
+};
 struct Eff {
-    char pad0[0xc];
+    virtual void Slot00(); virtual void Slot04(); virtual void Slot08();
+    virtual void Stop(int nTransition);          // +0x0c
+    int m04, m08;
+    FxDescription_s00abd6f0* mDesc;              // +0x0c
+    int m10;
+    TxtFactory* m14;
+    int m18;
+    bool m1c, m1d;
+    float mTime;                                 // +0x20
+    int mIndex;                                  // +0x24
+    float mNextTime;                             // +0x28
+    bool mWaiting, m2d;                          // +0x2c, +0x2d
+    char pad2e[2];
+    char m30[0x38];                              // +0x30
+    char m68[0x38];
+    int ma0, ma4;
+    FxInstanceRef_s00abd6f0 mCurrent;            // +0xa8
+    RefVecObj mRetired;                          // +0xac
     void FUN_00abd1f0(int a, int b, int c);
     void FUN_00abd230(int p);
     int  FUN_00abd270();
@@ -4205,77 +4301,54 @@ void Eff::FUN_00abd640() {
 
 // @ 0x00abd6f0
 void Eff::FUN_00abd6f0(float dt, int a, int b) {
-    if (B(this, 0x1c) == 0) {
+    if (!m1c) {
         FUN_00abd640();
         return;
     }
-    F(this, 0x20) += dt;
-    if (B(this, 0x2c) != 0) {
-        char ready;
-        if (D(this, 0xa8) != 0 && VCB0(D(this, 0xa8), 0x10))
-            ready = 0;
-        else
-            ready = 1;
-        F(this, 0x28) = F(this, 0x20);
-        if (!ready)
-            return;
+    mTime += dt;
+    bool ready;
+    if (mWaiting) {
+        ready = !(mCurrent.mpObject && mCurrent.mpObject->IsActive());
+        mNextTime = mTime;
     } else {
-        if (F(this, 0x20) < F(this, 0x28))
-            return;
+        ready = mTime >= mNextTime;
     }
-    if (F(this, 0x28) > ::g_zero) {
-        ++D(this, 0x24);
-        int cfg = D(this, 0xc);
-        int cnt = (D(cfg, 0xc) - D(cfg, 8)) / 12;
-        if (D(this, 0x24) >= cnt) {
-            if ((B(cfg, 0x1c) & 1) == 0) {
-                VCV(this, 0xc, D(this, 0xa4));
+    if (!ready)
+        return;
+    if (mNextTime > 0.0f) {
+        ++mIndex;
+        if (mIndex >= mDesc->size()) {
+            if (mDesc->mFlags & 1) {
+                mIndex = 0;
+            } else {
+                Stop(ma4);
                 return;
             }
-            D(this, 0x24) = 0;
         }
-        if (D(this, 0xa8) != 0 && VCB0(D(this, 0xa8), 0x10)) {
-            int e = D(this, 0xc);
-            bool popped = false;
-            if (((unsigned)D(e, 0x1c) >> 3 & 1) == 0) {
-                VCV(D(this, 0xa8), 0xc, D(this, 0xa4));
-                if (D(this, 0xa4) != 0)
-                    popped = true;
-            }
-            if (!popped) {
-                ((RefVecObj*)((char*)this + 0xac))->push_back(*(const P*)((char*)this + 0xa8));
+        if (mCurrent.mpObject && mCurrent.mpObject->IsActive()) {
+            bool keep = mDesc->Flag(3);
+            if (!keep)
+                mCurrent.mpObject->Stop(ma4);
+            if (keep || !ma4) {
+                mRetired.push_back(*(const P*)&mCurrent);
                 FUN_00abd640();
             }
-            if (D(this, 0xa8) != 0) {
-                void* q = (void*)D(this, 0xa8);
-                D(this, 0xa8) = 0;
-                VC0V(q, 4);
-            }
+            mCurrent = 0;
         }
     }
-    {
-        int idx = D(this, 0x24);
-        int cfg = D(this, 0xc);
-        char* ent = (char*)(D(cfg, 8) + idx * 12);
-        if (F(ent, 0) < ::g_zero) {
-            B(this, 0x2c) = 1;
-        } else {
-            F(this, 0x28) += FUN_007cdb90(ent);
-            B(this, 0x2c) = 0;
-        }
-        int idx2 = D(this, 0x24);
-        int cfg2 = D(this, 0xc);
-        char* ent2 = (char*)(D(cfg2, 8) + idx2 * 12);
-        if (D(ent2, 8) < 0)
-            return;
-        void* txt = ((TxtFactory*)((char*)this + 0x14))->Make(D(ent2, 8), D(this, 0x10), D(this, 0x18));
-        ((AutoRef*)((char*)this + 0xa8))->Set(txt);
-        void* w = (void*)D(this, 0xa8);
-        if (w != 0) {
-            VCP(w, 0x18, (char*)this + 0x30);
-            VCP((void*)D(this, 0xa8), 0x14, (char*)this + 0x68);
-            VCV((void*)D(this, 0xa8), 8, D(this, 0xa0));
-            VCV((void*)D(this, 0xa8), 0x30, B(this, 0x2d) == 0);
+    if ((*mDesc)[mIndex].mTime >= 0.0f) {
+        mNextTime += FUN_007cdb90(&(*mDesc)[mIndex]);
+        mWaiting = false;
+    } else {
+        mWaiting = true;
+    }
+    if ((*mDesc)[mIndex].m08 >= 0) {
+        ((AutoRef*)&mCurrent)->Set(m14->Make((*mDesc)[mIndex].m08, m10, m18));
+        if (mCurrent.mpObject) {
+            mCurrent.mpObject->Slot18(m30);
+            mCurrent.mpObject->Slot14(m68);
+            mCurrent.mpObject->Start(ma0);
+            mCurrent.mpObject->Slot30(!m2d);
         }
     }
 }

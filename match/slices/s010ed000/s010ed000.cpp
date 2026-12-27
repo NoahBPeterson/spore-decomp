@@ -16,20 +16,40 @@ class hkCdBody { public:
     float mField0c;               // +0x0c
 };
 
-struct __declspec(align(16)) hkVector4 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4 { float x, y, z, w; float& operator()(int i) { return (&x)[i]; } };
 struct __declspec(align(16)) hkTransform {
     float m[16];
     void setMulInverseMul(const hkTransform& a, const hkTransform& b);   // 0x010810f0
 };
+static __forceinline void SetRotatedDir(hkVector4& out, const hkTransform& t, const hkVector4& v)
+{
+    const float x = v.x, y = v.y, z = v.z;
+    out.x = x * t.m[0] + y * t.m[4] + z * t.m[8];
+    out.y = x * t.m[1] + y * t.m[5] + z * t.m[9];
+    out.z = x * t.m[2] + y * t.m[6] + z * t.m[10];
+    out.w = 0.0f;
+}
+class hkGskShape;
+struct hkGskCachePart;
 class hkGsk {
 public:
     int getClosestFeature(const void* a, const void* b, const hkTransform& xf, hkVector4& out); // 0x0110e510
+    void checkForChangesAndUpdateCache(void* cache);   // 0x0110cd00
     int m_dimA;                    // +0x00
     int m_dimB;                    // +0x04
     int m_maxDimA;                 // +0x08
     int m_maxDimB;                 // +0x0c
     bool m_doNotHandlePenetration; // +0x10
     int m_featureChange;           // +0x14
+    int m_pad18[2];
+    hkVector4 m_verticesA[4];      // +0x20
+    hkVector4 m_verticesAinA[4];   // +0x60
+    hkVector4 m_verticesBinA[4];   // +0xa0
+    hkVector4 m_verticesB[4];      // +0xe0
+    hkVector4 m_closestPointDir;   // +0x120
+    float m_lineResult[16];        // +0x130
+    int m_lastSupportType;         // +0x170
+    int m_lastDimB;                // +0x174
 };
 
 // 12-byte shape cache consumed by the GSK (written by 0x01113e90 / 0x01113fd0):
@@ -43,6 +63,28 @@ struct hkGskCachePart {
     signed char    m_numB;         // +0x09
     signed char    m_typeA;        // +0x0a
     signed char    m_typeB;        // +0x0b
+
+    void FUN_01113e90(const void* shapeA, const void* shapeB, const hkTransform& aTb);   // 0x01113e90
+    void FUN_01113fd0(const void* shapeA, const void* shapeB, const hkTransform& aTb);  // 0x01113fd0
+};
+
+// The shapes as this file calls them: slot +0x08 is the shape type id, slot +0x28 copies out the listed vertices.
+class hkGskShape {
+public:
+    virtual void v00() = 0;
+    virtual void v04() = 0;
+    virtual int v08() = 0;         // +0x08  shape type id
+    virtual void v0c() = 0;
+    virtual void v10() = 0;
+    virtual void v14() = 0;
+    virtual void v18() = 0;
+    virtual void v1c() = 0;
+    virtual void v20() = 0;
+    virtual void v24() = 0;
+    virtual void v28(const unsigned short* ids, int num, hkVector4* out) = 0;   // +0x28
+    int mField04;
+    int mField08;
+    float mField0c;                // +0x0c  radius
 };
 
 struct hkCdPoint {
@@ -75,10 +117,10 @@ public:
     hkGskCachePart mCache;   // +0x0c (cached shape info, reused by getPenetrations)
     float mField18;          // +0x18
     float mField1c;          // +0x1c
-    float mField20;          // +0x20
-    float mField24;          // +0x24
-    float mField28;          // +0x28
-    float mField2c;          // +0x2c
+    union {
+        struct { float mField20, mField24, mField28, mField2c; };   // +0x20 .. +0x2c
+        hkVector4 mSeparation;   // +0x20 separating direction, distance in w
+    };
 
     void invalidateTim(hkCollisionInput& in);            // 0x010ed240
     void processCollisionNoTim(const hkCdBody& a, const hkCdBody& b,
@@ -141,23 +183,27 @@ extern const char DAT_0143cd94[];
 struct hkMonitorBlock { const char* m_command; hkUint32 m_time0; hkUint32 m_time1; const char* m_endCommand; };
 
 #define HK_TIMER_BEGIN2(cmd, endcmd) do { \
-    if (TlsGetValue(g_tls2) < TlsGetValue(g_tls1)) { \
+    void* e_ = TlsGetValue(g_tls1); \
+    if (TlsGetValue(g_tls2) < e_) { \
         hkMonitorBlock* c_ = (hkMonitorBlock*)TlsGetValue(g_tls2); \
         c_->m_command = cmd; c_->m_endCommand = endcmd; c_->m_time0 = hk_rdtsc(); \
         TlsSetValue(g_tls2, c_ + 1); } } while (0)
 
 #define HK_TIMER_BEGIN1(cmd) do { \
-    if (TlsGetValue(g_tls2) < TlsGetValue(g_tls1)) { \
+    void* e_ = TlsGetValue(g_tls1); \
+    if (TlsGetValue(g_tls2) < e_) { \
         hkMonitorEnd* c_ = (hkMonitorEnd*)TlsGetValue(g_tls2); \
         c_->m_command = cmd; c_->m_time0 = hk_rdtsc(); \
         TlsSetValue(g_tls2, c_ + 1); } } while (0)
 #define HK_TIMER_END1() do { \
-    if (TlsGetValue(g_tls2) < TlsGetValue(g_tls1)) { \
+    void* e_ = TlsGetValue(g_tls1); \
+    if (TlsGetValue(g_tls2) < e_) { \
         hkMonitorEnd* c_ = (hkMonitorEnd*)TlsGetValue(g_tls2); \
         c_->m_command = DAT_0149cc34; c_->m_time0 = hk_rdtsc(); \
         TlsSetValue(g_tls2, c_ + 1); } } while (0)
 #define HK_TIMER_END1C(cmd) do { \
-    if (TlsGetValue(g_tls2) < TlsGetValue(g_tls1)) { \
+    void* e_ = TlsGetValue(g_tls1); \
+    if (TlsGetValue(g_tls2) < e_) { \
         hkMonitorEnd* c_ = (hkMonitorEnd*)TlsGetValue(g_tls2); \
         c_->m_command = cmd; c_->m_time0 = hk_rdtsc(); \
         TlsSetValue(g_tls2, c_ + 1); } } while (0)
@@ -253,37 +299,30 @@ void hkGskBaseAgent::staticGetPenetrations(const hkCdBody& a, const hkCdBody& b,
                                            const hkCollisionInput&, hkCdBodyPairCollector& out)
 {
     HK_TIMER_BEGIN1(DAT_014a5350);
+    hkGskShape* shapeA = (hkGskShape*)a.mShape;
+    hkGskShape* shapeB = (hkGskShape*)b.mShape;
     hkTransform xf;
     xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
-    void* shapeA = a.mShape;
-    void* shapeB = b.mShape;
     hkGskCachePart cache;
-    if (((int(__thiscall*)(void*))VFN(shapeB, 8))(shapeB) == 6)
-        FUN_01113fd0(&cache, 0, shapeA, shapeB, &xf);
+    if (shapeB->v08() == 6)
+        cache.FUN_01113fd0(shapeA, shapeB, xf);
     else
-        hkGskCache_init(&cache, 0, shapeA, shapeB, &xf);
+        cache.FUN_01113e90(shapeA, shapeB, xf);
 
     hkGsk gsk;
+    gsk.m_doNotHandlePenetration = true;
     gsk.m_dimA = cache.m_numA;
     gsk.m_dimB = cache.m_numB;
     gsk.m_maxDimA = cache.m_typeA;
     gsk.m_maxDimB = cache.m_typeB;
-    gsk.m_doNotHandlePenetration = true;
     gsk.m_featureChange = 0;
+    shapeA->v28(&cache.m_indexA, gsk.m_dimA, gsk.m_verticesA);
+    shapeB->v28(&cache.m_indexA + gsk.m_dimA, gsk.m_dimB, gsk.m_verticesB);
 
-    hkVector4 bufA[12];              // 0xc0 bytes, 16-byte aligned (P+0x90)
-    hkVector4 bufB[12];              // 0xc0 bytes, 16-byte aligned (P+0x150)
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(shapeA, 0x28))(shapeA, &cache, gsk.m_dimA, bufA);
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(shapeB, 0x28))(
-        shapeB, (char*)&cache + 2 * gsk.m_dimA, gsk.m_dimB, bufB);
-
-    int ret;
     hkVector4 p;
-    ret = gsk.getClosestFeature(shapeA, shapeB, xf, p);
+    int ret = gsk.getClosestFeature(shapeA, shapeB, xf, p);
     HK_TIMER_END1();
-    float depth = p.w - *(const float*)((const char*)a.mShape + 0xc)
-                     - *(const float*)((const char*)b.mShape + 0xc);
-    if (ret != 0 || !(depth > 0.0f))
+    if (ret != 0 || p.w - shapeA->mField0c - shapeB->mField0c < 0.0f)
         out.addCdBodyPair(a, b);
 }
 
@@ -295,10 +334,10 @@ void hkGskBaseAgent::getClosestPoints(const hkCdBody& a, const hkCdBody& b,
     hkTransform xf;
     xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
     hkGskQuery q;
-    q.mXf = &xf;
-    q.mXfA = a.mTransform;
     q.mShapeA = a.mShape;
     q.mShapeB = b.mShape;
+    q.mXf = &xf;
+    q.mXfA = a.mTransform;
     q.mXfIn = *(const void**)((const char*)&in + 8);
     hkVector4 n, p;
     if (FUN_0110fa20(&q, (char*)this + 0xc, n, p) == 0) {
@@ -398,43 +437,33 @@ void hkGskBaseAgent::getPenetrations(const hkCdBody& a, const hkCdBody& b,
 {
     HK_TIMER_BEGIN2(DAT_014a5368, DAT_014a5364);
     HK_TIMER_BEGIN1(DAT_014a5358);
+    hkGskShape* shapeA = (hkGskShape*)a.mShape;
+    hkGskShape* shapeB = (hkGskShape*)b.mShape;
     hkTransform xf;
     xf.setMulInverseMul(*(const hkTransform*)a.mTransform, *(const hkTransform*)b.mTransform);
-
-    hkGskCachePart* cache = &mCache;
+    hkGskCachePart& cache = mCache;
     hkGsk gsk;
-    gsk.m_dimA = cache->m_numA;
-    gsk.m_dimB = cache->m_numB;
-    gsk.m_maxDimA = cache->m_typeA;
-    gsk.m_maxDimB = cache->m_typeB;
     gsk.m_doNotHandlePenetration = true;
+    gsk.m_dimA = cache.m_numA;
+    gsk.m_dimB = cache.m_numB;
+    gsk.m_maxDimA = cache.m_typeA;
+    gsk.m_maxDimB = cache.m_typeB;
     gsk.m_featureChange = 0;
-
-    hkVector4 bufA[12];
-    hkVector4 bufB[12];
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(a.mShape, 0x28))(a.mShape, cache, gsk.m_dimA, bufA);
-    ((void(__thiscall*)(void*, void*, int, void*))VFN(b.mShape, 0x28))(
-        b.mShape, (char*)cache + 2 * gsk.m_dimA, gsk.m_dimB, bufB);
-
+    shapeA->v28(&cache.m_indexA, gsk.m_dimA, gsk.m_verticesA);
+    shapeB->v28(&cache.m_indexA + gsk.m_dimA, gsk.m_dimB, gsk.m_verticesB);
     hkVector4 p;
-    int ret = gsk.getClosestFeature(a.mShape, b.mShape, xf, p);
+    int ret = gsk.getClosestFeature(shapeA, shapeB, xf, p);
     if (gsk.m_featureChange != 0)
-        FUN_0110cd00(&gsk, 0, cache);
-
-    hkVector4* dst = (hkVector4*)((char*)this + 0x20);
-    const hkTransform* xa = (const hkTransform*)a.mTransform;
+        gsk.checkForChangesAndUpdateCache(&cache);
     if (ret == 0) {
-        float depth = p.w - *(const float*)((const char*)a.mShape + 0xc)
-                         - *(const float*)((const char*)b.mShape + 0xc);
-        dst->x = p.z * xa->m[8] + p.y * xa->m[4] + p.x * xa->m[0];
-        dst->y = p.z * xa->m[9] + p.y * xa->m[5] + p.x * xa->m[1];
-        dst->z = p.z * xa->m[10] + p.y * xa->m[6] + p.x * xa->m[2];
-        dst->w = 0.0f;
-        dst->w = depth;
-        if (!(depth > 0.0f))
+        float depth = p.w - shapeA->mField0c - shapeB->mField0c;
+        const hkTransform& xa = *(const hkTransform*)a.mTransform;
+        SetRotatedDir(mSeparation, xa, p);
+        mSeparation.w = depth;
+        if (depth < 0.0f)
             out.addCdBodyPair(a, b);
     } else {
-        dst->w = 0; dst->z = 0; dst->y = 0; dst->x = 0;
+        mSeparation.w = 0; mSeparation.z = 0; mSeparation.y = 0; mSeparation.x = 0;
         out.addCdBodyPair(a, b);
     }
     HK_TIMER_END1C(DAT_0143cd94);
@@ -480,41 +509,53 @@ void __fastcall FUN_010ed000(void* self, void* edxDummy, const hkCdBody& a, cons
     HK_TIMER_END1C(DAT_0143cd94);
 }
 
-// @ 0x010ede30  (cdecl) hkArray<hkVector4> copy helper: when the source is not a
-// 16-byte-aligned block of stride-16 elements the elements are staged through a
-// temporary hkArray (12 bytes copied per element) that is released afterwards.
-struct hkStridedVerticesHead { const char* m_vertices; int m_numVertices; int m_striding; };
-struct hkArrayHead { void* m_data; int m_size; int mCapacityAndFlags; };
+struct hkStridedVerticesHead { const float* m_vertices; int m_numVertices; int m_striding; };
+struct hkVector4Array {
+    hkVector4* m_data;
+    int m_size;
+    int m_capacityAndFlags;      // top bit: the storage is not owned
 
+    hkVector4Array() : m_data(0), m_size(0), m_capacityAndFlags((int)0x80000000) {}
+    ~hkVector4Array()
+    {
+        if ((m_capacityAndFlags & 0x80000000) == 0) {
+            hkThreadMemory& memory = *(hkThreadMemory*)TlsGetValue(g_tlsMem);
+            memory.deallocateChunk(m_data, getCapacity() * sizeof(hkVector4), 0x14);
+        }
+    }
+    int getCapacity() const { return m_capacityAndFlags & 0x3fffffff; }
+    __forceinline void grow(int n)
+    {
+        const int cap = getCapacity();
+        if (cap < n)
+            hkArrayUtil_reserveExactly(this, n < cap * 2 ? cap * 2 : n, sizeof(hkVector4));
+    }
+    __forceinline hkVector4& expandOne()
+    {
+        const int old = m_size;
+        const int n = old + 1;
+        grow(n);
+        m_size = n;
+        return m_data[old];
+    }
+};
+
+// @ 0x010ede30  (cdecl) Hands the vertices on as one block of hkVector4: anything
+// that is not already 16-byte aligned with a stride of 16 is staged through a
+// temporary hkArray (x, y, z copied per element) that is released afterwards.
 void FUN_010ede30(hkStridedVerticesHead* verts, int x, int y, int z)
 {
-    if (verts->m_striding == 0x10 && (((unsigned)verts->m_vertices) & 0xf) == 0) {
+    if (verts->m_striding == sizeof(hkVector4) && (((unsigned)verts->m_vertices) & 0xf) == 0) {
         FUN_0111c2e0((void*)verts->m_vertices, verts->m_numVertices, x, y, z);
         return;
     }
-    int stride = verts->m_striding / 4 * 4;
-    hkArrayHead tmp;
-    tmp.m_data = 0;
-    tmp.m_size = 0;
-    tmp.mCapacityAndFlags = (int)0x80000000;
-    const char* src = verts->m_vertices;
+    hkVector4Array tmp;
+    const int stride = verts->m_striding / 4;
     for (int i = 0; i < verts->m_numVertices; ++i) {
-        int cap = tmp.mCapacityAndFlags & 0x3fffffff;
-        if (cap < tmp.m_size + 1) {
-            int newCap = cap * 2;
-            if (tmp.m_size + 1 >= newCap)
-                newCap = tmp.m_size + 1;
-            hkArrayUtil_reserveExactly(&tmp, newCap, 0x10);
-        }
-        int* dst = (int*)((char*)tmp.m_data + tmp.m_size * 16);
-        tmp.m_size = tmp.m_size + 1;
-        dst[0] = *(const int*)(src + 0);
-        dst[1] = *(const int*)(src + 4);
-        dst[2] = *(const int*)(src + 8);
-        src += stride;
+        hkVector4& v = tmp.expandOne();
+        v(0) = verts->m_vertices[stride * i + 0];
+        v(1) = verts->m_vertices[stride * i + 1];
+        v(2) = verts->m_vertices[stride * i + 2];
     }
     FUN_0111c2e0(tmp.m_data, verts->m_numVertices, x, y, z);
-    if (tmp.mCapacityAndFlags >= 0)
-        ((hkThreadMemory*)TlsGetValue(g_tlsMem))->deallocateChunk(tmp.m_data,
-                                       (tmp.mCapacityAndFlags & 0x3fffffff) * 16, 0x14);
 }

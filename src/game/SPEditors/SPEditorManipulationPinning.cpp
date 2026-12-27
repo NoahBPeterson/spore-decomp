@@ -99,6 +99,7 @@ struct cSPQuaternion_s005b_1e30 {
 };
 inline cSPQuaternion_s005b_1e30 operator*(const cSPQuaternion_s005b_1e30& q, float s) { return cSPQuaternion_s005b_1e30(q.x * s, q.y * s, q.z * s, q.w * s); }
 inline cSPQuaternion_s005b_1e30 operator+(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b) { return cSPQuaternion_s005b_1e30(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+inline cSPQuaternion_s005b_1e30 operator-(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b) { return cSPQuaternion_s005b_1e30(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
 struct cSPMatrix3_s005b_1e30 {
   float m[9];
   cSPMatrix3_s005b_1e30() {}
@@ -780,18 +781,21 @@ extern "C" int __cdecl Stub_005b1c80(const float* a, const float* b)
   return !(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]);
 }
 
+inline float Dot_s005b_1cd0(const cSPQuaternion_s005b_1e30& a, cSPQuaternion_s005b_1e30 b)
+{
+  float dot = a.y * b.y;
+  dot += a.w * b.w;
+  dot += a.z * b.z;
+  dot += a.x * b.x;
+  return dot;
+}
+
 // @ 0x005b1cd0
 __declspec(noinline) cSPQuaternion_s005b_1e30 __cdecl Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)
 {
-  float dot = b.y * a.y + b.w * a.w + b.z * a.z + b.x * a.x;
-  if (dot > 0.0f) {
-    float dw = b.w - a.w;
-    float dy = (b.y - a.y) * t;
-    return cSPQuaternion_s005b_1e30(a.x + (b.x - a.x) * t, a.y + dy, a.z + (b.z - a.z) * t, a.w + dw * t);
-  } else {
-    float nt = -t;
-    return cSPQuaternion_s005b_1e30(a.x + (a.x + b.x) * nt, a.y + (a.y + b.y) * nt, a.z + (a.z + b.z) * nt, a.w + (a.w + b.w) * nt);
-  }
+  if (Dot_s005b_1cd0(a, b) > 0.0f)
+    return a + (b - a) * t;
+  return a + (a + b) * -t;
 }
 
 struct cPinVector : cSPVector3 {
@@ -914,23 +918,23 @@ cSPEditorManipulationPinning::~cSPEditorManipulationPinning()
 {}
 }  // namespace SP
 
+inline float Dot_s005b_2500(const cSPQuaternion_s005b_1e30& a, cSPQuaternion_s005b_1e30 b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
+
 // @ 0x005b2500
 extern "C" cSPQuaternion_s005b_1e30 Slerp_005b2500(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t) throw(...)
 {
   cSPQuaternion_s005b_1e30 q0(a);
-  cSPQuaternion_s005b_1e30 q1(b);
-  float dot = cSPQuaternion_s005b_1e30::Dot(q0, q1);
+  float dot = Dot_s005b_2500(q0, b);
   if (dot < 0.0f) {
     q0 = -q0;
     dot = -dot;
   }
-  if (dot > cos(gSlerpEpsilonAngle))
+  if (dot > cosf(gSlerpEpsilonAngle))
     return Nlerp(q0, b, t);
-  double omega = acos((double)dot);
-  double inv = 1.0 / sin(omega);
-  float s0 = (float)(sin((1.0f - t) * omega) * inv);
-  float s1 = (float)(sin(t * omega) * inv);
-  return q0 * s0 + q1 * s1;
+  float omega = acosf(dot);
+  float sinOmega = sinf(omega);
+  cSPQuaternion_s005b_1e30 r = q0 * (sinf((1.0f - t) * omega) / sinOmega);
+  return r + b * (sinf(t * omega) / sinOmega);
 }
 
 // @ 0x005b26f0

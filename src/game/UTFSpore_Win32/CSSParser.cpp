@@ -2980,7 +2980,7 @@ void* Parser55::ParseSelectorList(Stylesheet5* pSheet)
     }
 }
 
-// @ 0x008f6420
+// @ 0x008f6420  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontWeight(PropertyList5* pList)
 {
     float weight;
@@ -2998,7 +2998,7 @@ bool Parser55::ParseFontWeight(PropertyList5* pList)
     return false;
 }
 
-// @ 0x008f64f0
+// @ 0x008f64f0  (source in match/slices/s008f55f0/s008f55f0.cpp)
 bool Parser55::ParseFontSize(PropertyList5* pList)
 {
     Length5 length = { 0.0f, 0 };

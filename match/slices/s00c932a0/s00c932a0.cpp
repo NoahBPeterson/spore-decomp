@@ -100,10 +100,18 @@ cPlanet* GetActivePlanet();                                  // 0x01021260
 extern EA::Random::RandomLinearCongruential sMathRandom;     // 0x01601760
 }
 
-inline cSPVector3 operator*(cSPVector3 const& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator*(cSPVector3 const& v, float const& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3& operator+=(cSPVector3& a, cSPVector3 const& b)
+{
+    a.x += b.x;
+    a.y += b.y;
+    a.z += b.z;
+    return a;
+}
 inline cSPVector3 operator+(cSPVector3 const& a, cSPVector3 const& b)
 {
-    return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z);
+    cSPVector3 sum(a);
+    return sum += b;
 }
 
 uint32_t FUN_00b6e050();                                     // next identity colour id

@@ -339,7 +339,7 @@ struct Blitter {                    // FUN_0067dda0
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
     virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
     virtual void v8();
-    virtual void MeasureSomething(int w, int h, int* o0, int* o1, int* o2, int* o3); // +0x24
+    virtual void MeasureSomething(Pair wh, int* o0, int* o1, int* o2, int* o3); // +0x24
     virtual void v10();
     virtual void v11();
     virtual void Blit(int a, int b, int c);                                 // +0x30
@@ -526,6 +526,12 @@ struct MeshVec {
     MeshObj** end;
 };
 int __cdecl FindEntry(MeshObj* o, int a, int b, int c, int d);   // 0071ddc0
+struct FrameRect {
+    float offX, offY;
+    float padX, padY;
+    FrameRect(float ox, float oy, float px, float py) : offX(ox), offY(oy), padX(px), padY(py) {}
+    FrameRect& operator=(const FrameRect& r) { offX = r.offX; offY = r.offY; padX = r.padX; padY = r.padY; return *this; }
+};
 struct ViewParams {
     char pad0[0x3c];
     float offX;                     // +0x3c
@@ -542,8 +548,7 @@ struct ViewNode {
 };
 struct FrameScene {
     char pad0[8];
-    int w8;                         // +8
-    int hc;                         // +0xc
+    Pair wh;                        // +8
     ViewNode* node;                 // +0x10
     char pad14[0x08];
     TargetObj* target;              // +0x1c
@@ -5215,10 +5220,10 @@ void __stdcall MeshBoundingSphere(MeshVec* v, Vector3_s007b_55f0* outCenter, flo
 void FrameJob::Fit()
 {
     ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(a18, b1c, (int)data);
-    int minI = h;
-    int maxI = 0;
     int minJ = w;
+    int minI = h;
     int maxJ = 0;
+    int maxI = 0;
     for (int i = 0; i < h; i++) {
         for (int j = 0; j < w; j++) {
             if (data[(i * w + j) * 4 + 3]) {
@@ -5230,23 +5235,25 @@ void FrameJob::Fit()
         }
     }
     int o0, o1, o2, o3;
-    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
-    float fMinI = (float)minI;
-    float dI = (float)fabs(maxI - fMinI);
-    float fMinJ = (float)minJ;
-    float dJ = (float)fabs(fMinJ - maxJ);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->wh, &o0, &o1, &o2, &o3);
+    float dI = fabsf((float)maxI - (float)minI);
+    float dJ = fabsf((float)minJ - (float)maxJ);
     float scale;
     if (dI > dJ)
         scale = (float)h / dI;
     else
         scale = (float)w / dJ;
-    scale = scale * 0.8f;
-    ViewParams* p = *sc->node->params;
+    scale *= 0.8f;
+    float px = ((float)h - scale * dI) * 0.5f;
+    float py = ((float)w - scale * dJ) * 0.5f;
     float inv = 1.0f / (float)h;
-    p->padX = (((float)h - scale * dI) * 0.5f * inv) * 0.75f;
-    p->padY = (((float)w - scale * dJ) * 0.5f * inv) * 0.75f;
-    p->offX = fMinI * inv;
-    p->offY = fMinJ * inv;
+    float offX = (float)minI * inv;
+    float offY = (float)minJ * inv;
+    float padX = px * inv * 0.75f;
+    float padY = py * inv * 0.75f;
+    FrameScene* s = sc;
+    ViewParams* p = *s->node->params;
+    (FrameRect&)p->offX = FrameRect(offX, offY, padX, padY);
     p->sx = 1.2f;
     p->sy = 1.2f;
     p->scale = scale;
@@ -5274,10 +5281,10 @@ void RtJobA::Run()
 void FrameJob::FitAspect()
 {
     ((Blitter*)::SP::GraphicsSystem_0067dda0())->Blit(a18, b1c, (int)data);
-    int minI = h;
-    int maxI = 0;
     int minJ = w;
+    int minI = h;
     int maxJ = 0;
+    int maxI = 0;
     for (int i = 0; i < h; i++) {
         for (int j = 0; j < w; j++) {
             if (data[(i * w + j) * 4 + 3]) {
@@ -5289,29 +5296,26 @@ void FrameJob::FitAspect()
         }
     }
     int o0, o1, o2, o3;
-    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->w8, sc->hc, &o0, &o1, &o2, &o3);
+    ((Blitter*)::SP::GraphicsSystem_0067dda0())->MeasureSomething(sc->wh, &o0, &o1, &o2, &o3);
     FrameScene* s = sc;
-    float fMinI = (float)minI;
-    float dI = (float)fabs(maxI - fMinI);
-    float fMinJ = (float)minJ;
-    float dJ = (float)fabs(fMinJ - maxJ);
+    float dI = fabsf((float)maxI - (float)minI);
+    float dJ = fabsf((float)minJ - (float)maxJ);
     float scale;
     if (dI > dJ)
         scale = (s->fitSize / dI) * (float)h;
     else
         scale = (s->fitSize / dJ) * (float)w;
-    float hf = (float)h;
     float py = ((float)w - scale * dJ) * 0.5f;
-    float inv = 1.0f / hf;
-    float padY = (inv * py) * 0.75f;
-    float padX = (((float)h - scale * dI) * 0.5f * inv) * 0.75f;
-    if (dJ < dI)
-        padY = (s->fitAspect * inv) * py + padY;
+    float px = ((float)h - scale * dI) * 0.5f;
+    float inv = 1.0f / (float)h;
+    float offX = (float)minI * inv;
+    float offY = (float)minJ * inv;
+    float padX = px * inv * 0.75f;
+    float padY = py * inv * 0.75f;
+    if (dI > dJ)
+        padY += s->fitAspect * inv * py;
     ViewParams* p = *s->node->params;
-    p->padX = padX;
-    p->offX = fMinI * inv;
-    p->offY = fMinJ * inv;
-    p->padY = padY;
+    (FrameRect&)p->offX = FrameRect(offX, offY, padX, padY);
     p->sx = 1.2f;
     p->sy = 1.2f;
     p->scale = scale;

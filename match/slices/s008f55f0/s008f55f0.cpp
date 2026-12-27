@@ -17,6 +17,15 @@
 extern "C" __declspec(dllimport) double __cdecl wcstod(const wchar_t* s, wchar_t** end);
 extern "C" __declspec(dllimport) unsigned long __cdecl wcstoul(const wchar_t* s, wchar_t** end, int base);
 
+namespace Style {
+class StyleState {
+public:
+    void SetFontSizeKeyword(unsigned);
+    void FUN_008fb9c0();
+};
+}
+extern "C" void __fastcall FUN_008fb9a0(char* self, int);
+
 namespace EA {
 namespace Allocator {
 class StackAllocator {  // size 0x24
@@ -231,6 +240,19 @@ public:
     }
     Property* mpFirst;  // +0x0
 };
+
+class StyleState {
+public:
+    void SetFontSize(Length);
+};
+
+// A function pointer or the first word of a member pointer holds the setter address.
+template<typename T>
+__forceinline uint32_t SetterAddr(T setter) {
+    union { T setter; uint32_t address; } value;
+    value.setter = setter;
+    return value.address;
+}
 
 // The 16-byte {pfn, adjustor, vtordisp, vbtable} image of a pointer to a StyleState member
 // that every CreatePropertyFunc<T> call site materialises on the stack.
@@ -649,26 +671,24 @@ bool CSSParser::ParseFontWeight(PropertyList* pList) {
 bool CSSParser::ParseFontSize(PropertyList* pList) {
     Length length = { 0.0f, 0 };
     if (MatchLength(&length)) {
-        pList->Add(CreatePropertyFunc_L(mAllocator, Setter(0x8f2780), length));
+        pList->Add(CreatePropertyFunc_L(mAllocator, Setter(SetterAddr(&StyleState::SetFontSize)), length));
         return true;
     }
 
     // The size keyword reuses the length's value slot in retail.
     if (MatchSymbolFontSize(gFontSizeTable, &length.mValue)) {
         unsigned bits = *(const unsigned*)&length.mValue;
-        pList->Add(CreatePropertyFunc_u(mAllocator, Setter(0x8fb8a0), bits));
+        pList->Add(CreatePropertyFunc_u(mAllocator, Setter(SetterAddr(&::Style::StyleState::SetFontSizeKeyword)), bits));
         return true;
     }
 
-    uint32_t setter;
     if (MatchKeyword(L"larger")) {
-        setter = 0x8fb9a0;
+        pList->Add(CreatePropertyFunc_v(mAllocator, Setter(SetterAddr(&FUN_008fb9a0))));
     } else if (MatchKeyword(L"smaller")) {
-        setter = 0x8fb9c0;
+        pList->Add(CreatePropertyFunc_v(mAllocator, Setter(SetterAddr(&::Style::StyleState::FUN_008fb9c0))));
     } else {
         return false;
     }
-    pList->Add(CreatePropertyFunc_v(mAllocator, Setter(setter)));
     return true;
 }
 

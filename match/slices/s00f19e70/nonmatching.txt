@@ -1,2 +1,0 @@
-00f1a320 259 goal/avatar scan; register allocation differs; equiv PASS
-00f1a440 170 layout: rewritten with the goal and act vectors size()/operator[] and one result with a single exit (498 of 499 bytes); only the block that sets the pair flag differs: retail places it before the act loop, ours at the end.

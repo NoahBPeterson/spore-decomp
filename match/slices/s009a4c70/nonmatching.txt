@@ -1,2 +1,1 @@
-009a5650 516 complete nSPCreatureAnim::ComputeEventLocationData; switch on event flags&0xf producing target loc/vec; equiv PASS 392/392
 009a5860 305 complete nSPCreatureAnim::GetEventDataAs32Bits; selects a table entry / bone pose value by event kind; equiv FAIL-KEPT register xmm1 (original kind==3 float divide uses x87 fld/fdivp, never writes xmm1; ours uses SSE under /arch:SSE /fp:fast); not byte-exact

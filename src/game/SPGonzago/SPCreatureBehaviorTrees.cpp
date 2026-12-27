@@ -1163,6 +1163,17 @@ struct cActionCircle {
     cActionCircle* Assign(const cActionCircle* pSrc);                        // 0x00d5d4b0
     cActionCircle* CopyInit(const cActionCircle* pSrc);                      // 0x00c278e0
 };
+struct VecFalseType { VecFalseType() {} };                                   // eastl::false_type: "not an integral type"
+struct VecRefIterator {                                                     // eastl::generic_iterator over the refs
+    void* mpIterator;
+    explicit VecRefIterator(void* p) : mpIterator(p) {}
+};
+extern "C" VecRefIterator UninitCopyRefs_00829110(VecRefIterator first, VecRefIterator last, VecRefIterator dest, VecFalseType) throw(...); // 0x00829110
+static __forceinline void* UninitializedCopyRefs(void* first, void* last, void* dest)
+{
+    const VecRefIterator end(UninitCopyRefs_00829110(VecRefIterator(first), VecRefIterator(last), VecRefIterator(dest), VecFalseType()));
+    return end.mpIterator;
+}
 struct VecA {                                                               // +0x064, size 0x14
     void* mpBegin;                                                           // +0x00
     void* mpEnd;                                                             // +0x04
@@ -1171,6 +1182,11 @@ struct VecA {                                                               // +
     void* mpField74;                                                         // +0x74
     void* Assign(const VecA* pSrc);                                          // 0x01011cc0
     void  InitBuffer(int nCount, void* pSrcBuf) { ((V_00b93c60*)this)->init(nCount, (int)pSrcBuf); }
+    __forceinline void CopyInit(const VecA& x)
+    {
+        InitBuffer((void**)x.mpEnd - (void**)x.mpBegin, (void*)&x.mpField70);
+        mpEnd = UninitializedCopyRefs(x.mpBegin, x.mpEnd, mpBegin);
+    }
 };
 struct VecB {                                                               // +0x078, size 0x10
     void* mpBegin;                                                           // +0x00
@@ -1179,6 +1195,11 @@ struct VecB {                                                               // +
     void* mpField84;                                                         // +0x84
     void* Assign(const VecB* pSrc);                                          // 0x01011cc0
     void  InitBuffer(int nCount, void* pSrcBuf) { ((V_00b93c60*)this)->init(nCount, (int)pSrcBuf); }
+    __forceinline void CopyInit(const VecB& x)
+    {
+        InitBuffer((void**)x.mpEnd - (void**)x.mpBegin, (void*)&x.mpField84);
+        mpEnd = UninitializedCopyRefs(x.mpBegin, x.mpEnd, mpBegin);
+    }
 };
 struct VecC {                                                               // +0x08c, size 0x58
     void* mpBegin;                                                           // +0x8c
@@ -1189,7 +1210,23 @@ struct VecC {                                                               // +
     void* mpFieldA0;                                                         // +0xa0
     uint8_t mBuf[0x40];                                                      // +0xa4
     void* Erase(void* pFirst, void* pLast);                                  // 0x00e25bd0
-    void* Assign(void* pFirst, void* pLast, void* pSrcAlloc);                // 0x00bdf600
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00bdf600
+    __forceinline VecC& operator=(const VecC& x)
+    {
+        if (this != &x) {
+            Erase(mpBegin, mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecC& x)
+    {
+        mpBufPtr = mBuf;
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x40;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecD {                                                               // +0x0f4, size 0x5c
     void* mpBegin;                                                           // +0xf4
@@ -1200,7 +1237,22 @@ struct VecD {                                                               // +
     uint8_t mBuf[0x48];                                                      // +0x108
     void* InitFixed(int n);                                                  // 0x00da1d40
     void* Erase(void* pFirst, void* pLast);                                  // 0x009e0480
-    void* Assign(void* pFirst, void* pLast, void* pSrcAlloc);                // 0x00da1250
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1250
+    __forceinline VecD& operator=(const VecD& x)
+    {
+        if (this != &x) {
+            Erase(mpBegin, mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecD& x)
+    {
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x48;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecE {                                                               // +0x150, size 0x28
     void* mpBegin;                                                           // +0x150
@@ -1210,7 +1262,28 @@ struct VecE {                                                               // +
     void* mpField160;                                                        // +0x160
     uint8_t mBuf[0x14];                                                      // +0x164
     void* InitFixed(int n);                                                  // 0x00da3b30
-    void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1e70
+    __forceinline int* Erase(int* pFirst, int* pLast)
+    {
+        memcpy(pFirst, pLast, (char*)mpEnd - (char*)pLast);
+        mpEnd = (int*)mpEnd - (pLast - pFirst);
+        return pFirst;
+    }
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1e70
+    __forceinline VecE& operator=(const VecE& x)
+    {
+        if (this != &x) {
+            Erase((int*)mpBegin, (int*)mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecE& x)
+    {
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x14;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
 struct VecF {                                                               // +0x1e4, size 0x28
     void* mpBegin;                                                           // +0x1e4
@@ -1220,23 +1293,39 @@ struct VecF {                                                               // +
     void* mpBufPtr;                                                          // +0x1f4
     void* mpField1f8;                                                        // +0x1f8
     uint8_t mBuf[0x10];                                                      // +0x1fc
-    void* Assign(void* pFirst, void* pLast, void* pDest);                    // 0x00da1f10
+    __forceinline int* Erase(int* pFirst, int* pLast)
+    {
+        memcpy(pFirst, pLast, (char*)mpEnd - (char*)pLast);
+        mpEnd = (int*)mpEnd - (pLast - pFirst);
+        return pFirst;
+    }
+    void* Assign(void* pFirst, void* pLast, VecFalseType);                   // 0x00da1f10
+    __forceinline VecF& operator=(const VecF& x)
+    {
+        if (this != &x) {
+            Erase((int*)mpBegin, (int*)mpEnd);
+            Assign(x.mpBegin, x.mpEnd, VecFalseType());
+        }
+        return *this;
+    }
+    __forceinline void CopyInit(const VecF& x)
+    {
+        mpBufPtr = mBuf;
+        mpEnd = mBuf;
+        mpBegin = mBuf;
+        mpCap = (uint8_t*)mpBegin + 0x10;
+        Assign(x.mpBegin, x.mpEnd, VecFalseType());
+    }
 };
-extern "C" void UninitCopyRefs_00829110(void* pOut, void* pSrcBegin, void* pSrcEnd, void* pDest, void* pSrc) throw(...); // 0x00829110
+extern void* g_vtbl_0147c1e0[];
 struct cSocialBand_s00da_49f0 {
     void** mpVTable;                                                         // +0x000
     void* mpField04;                                                         // +0x004
     RefCounted* mpField08;                                                   // +0x008
     RefCounted* mpField0c;                                                   // +0x00c
-    uint32_t mField10;                                                       // +0x010 (Init leaves 0x10..0x30 untouched)
-    uint32_t mField14;                                                       // +0x014
-    uint32_t mField18;                                                       // +0x018
-    uint32_t mField1c;                                                       // +0x01c
-    uint32_t mField20;                                                       // +0x020
-    uint32_t mField24;                                                       // +0x024
-    uint32_t mField28;                                                       // +0x028
-    uint32_t mField2c;                                                       // +0x02c
-    uint32_t mField30;                                                       // +0x030
+    cSPVector3 mField10;                                                     // +0x010 (Init leaves 0x10..0x30 untouched)
+    cSPVector3 mField1c;                                                     // +0x01c
+    cSPVector3 mField28;                                                     // +0x028
     float mField34;                                                          // +0x034
     float mField38;                                                          // +0x038
     float mField3c;                                                          // +0x03c
@@ -5645,37 +5734,24 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Init()
     return (cSocialBand_s00da_49f0*)t1006;
 }
 
+// The three vectors above assign through functions other code already has under the names of its own vectors.
+struct false_type {};
+struct LogReporterVec { void do_assign(void** first, void** last, false_type); };   // 0x00bdf600, SPGonzago/SPCity.cpp
+__forceinline void* VecC::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecC::*)(void*, void*, VecFalseType))&LogReporterVec::do_assign)(pFirst, pLast, tag); }
+__forceinline void* VecD::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecD::*)(void*, void*, VecFalseType))&AnalysisInfoVector::assign)(pFirst, pLast, tag); }
+__forceinline void* VecE::Assign(void* pFirst, void* pLast, VecFalseType tag) { return (this->*(void* (VecE::*)(void*, void*, VecFalseType))&IntV::assign)(pFirst, pLast, tag); }
+
 // @ 0x00da5030
 cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_49f0* pSrc)
 {
     mpField04 = pSrc->mpField04;
 
-    if (mpField08 != pSrc->mpField08) {
-        if (pSrc->mpField08)
-            pSrc->mpField08->AddRef();
-        RefCounted* pOld = mpField08;
-        mpField08 = pSrc->mpField08;
-        if (pOld)
-            pOld->Release();
-    }
-    if (mpField0c != pSrc->mpField0c) {
-        if (pSrc->mpField0c)
-            pSrc->mpField0c->AddRef();
-        RefCounted* pOld = mpField0c;
-        mpField0c = pSrc->mpField0c;
-        if (pOld)
-            pOld->Release();
-    }
+    AssignRef(mpField08, pSrc->mpField08);
+    AssignRef(mpField0c, pSrc->mpField0c);
 
     mField10 = pSrc->mField10;
-    mField14 = pSrc->mField14;
-    mField18 = pSrc->mField18;
     mField1c = pSrc->mField1c;
-    mField20 = pSrc->mField20;
-    mField24 = pSrc->mField24;
     mField28 = pSrc->mField28;
-    mField2c = pSrc->mField2c;
-    mField30 = pSrc->mField30;
     mField34 = pSrc->mField34;
     mField38 = pSrc->mField38;
     mField3c = pSrc->mField3c;
@@ -5694,50 +5770,22 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_4
     mVecA.Assign(&pSrc->mVecA);
     mVecB.Assign(&pSrc->mVecB);
 
-    if (&mVecC != &pSrc->mVecC) {
-        mVecC.Erase(mVecC.mpBegin, mVecC.mpEnd);
-        mVecC.Assign(pSrc->mVecC.mpBegin, pSrc->mVecC.mpEnd, (void*)pSrc);
-    }
+    mVecC = pSrc->mVecC;
 
-    if (mpFieldE4 != pSrc->mpFieldE4) {
-        if (pSrc->mpFieldE4)
-            pSrc->mpFieldE4->AddRef();
-        RefCounted* pOld = mpFieldE4;
-        mpFieldE4 = pSrc->mpFieldE4;
-        if (pOld)
-            pOld->Release();
-    }
-    if (mpFieldE8 != pSrc->mpFieldE8) {
-        if (pSrc->mpFieldE8)
-            pSrc->mpFieldE8->AddRef();
-        RefCounted* pOld = mpFieldE8;
-        mpFieldE8 = pSrc->mpFieldE8;
-        if (pOld)
-            pOld->Release();
-    }
+    AssignRef(mpFieldE4, pSrc->mpFieldE4);
+    AssignRef(mpFieldE8, pSrc->mpFieldE8);
     mFieldEc = pSrc->mFieldEc;
     mFieldF0 = pSrc->mFieldF0;
 
-    if (&mVecD != &pSrc->mVecD) {
-        mVecD.Erase(mVecD.mpBegin, mVecD.mpEnd);
-        mVecD.Assign(pSrc->mVecD.mpBegin, pSrc->mVecD.mpEnd, (void*)pSrc);
-    }
-    if (&mVecE != &pSrc->mVecE) {
-        memcpy(mVecE.mpBegin, mVecE.mpEnd, 0);
-        mVecE.mpEnd = (uint8_t*)mVecE.mpEnd + ((int)((uint8_t*)mVecE.mpEnd - (uint8_t*)mVecE.mpBegin) >> 2) * -4;
-        mVecE.Assign(pSrc->mVecE.mpBegin, pSrc->mVecE.mpEnd, mVecE.mpBegin);
-    }
+    mVecD = pSrc->mVecD;
+    mVecE = pSrc->mVecE;
 
     mActionCircle.Assign(&pSrc->mActionCircle);
 
     mField1dc = pSrc->mField1dc;
     mField1e0 = pSrc->mField1e0;
 
-    if (&mVecF != &pSrc->mVecF) {
-        memcpy(mVecF.mpBegin, mVecF.mpEnd, 0);
-        mVecF.mpEnd = (uint8_t*)mVecF.mpEnd + ((int)((uint8_t*)mVecF.mpEnd - (uint8_t*)mVecF.mpBegin) >> 2) * -4;
-        mVecF.Assign(pSrc->mVecF.mpBegin, pSrc->mVecF.mpEnd, mVecF.mpBegin);
-    }
+    mVecF = pSrc->mVecF;
 
     return this;
 }
@@ -5745,7 +5793,7 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::Assign(const cSocialBand_s00da_4
 // @ 0x00da52e0
 cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da_49f0* pSrc)
 {
-    mpVTable = (void**)0x0147c1e0;
+    mpVTable = g_vtbl_0147c1e0;
     mpField04 = pSrc->mpField04;
     mpField08 = pSrc->mpField08;
     if (mpField08)
@@ -5754,15 +5802,15 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     if (mpField0c)
         mpField0c->AddRef();
 
-    mField10 = pSrc->mField10;
-    mField14 = pSrc->mField14;
-    mField18 = pSrc->mField18;
-    mField1c = pSrc->mField1c;
-    mField20 = pSrc->mField20;
-    mField24 = pSrc->mField24;
-    mField28 = pSrc->mField28;
-    mField2c = pSrc->mField2c;
-    mField30 = pSrc->mField30;
+    mField10.x = pSrc->mField10.x;
+    mField10.y = pSrc->mField10.y;
+    mField10.z = pSrc->mField10.z;
+    mField1c.x = pSrc->mField1c.x;
+    mField1c.y = pSrc->mField1c.y;
+    mField1c.z = pSrc->mField1c.z;
+    mField28.x = pSrc->mField28.x;
+    mField28.y = pSrc->mField28.y;
+    mField28.z = pSrc->mField28.z;
     mField34 = pSrc->mField34;
     mField38 = pSrc->mField38;
     mField3c = pSrc->mField3c;
@@ -5778,24 +5826,11 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     mField5c = pSrc->mField5c;
     mField60 = pSrc->mField60;
 
-    int nA = (int)((uint8_t*)pSrc->mVecA.mpEnd - (uint8_t*)pSrc->mVecA.mpBegin) / 4;
-    mVecA.InitBuffer(nA, (void*)&pSrc->mVecA.mpField70);
-    void* pEndA = 0;
-    UninitCopyRefs_00829110(&pEndA, pSrc->mVecA.mpBegin, pSrc->mVecA.mpEnd, mVecA.mpBegin, (void*)pSrc);
-    mVecA.mpEnd = pEndA;
+    mVecA.CopyInit(pSrc->mVecA);
 
-    int nB = (int)((uint8_t*)pSrc->mVecB.mpEnd - (uint8_t*)pSrc->mVecB.mpBegin) / 4;
-    mVecB.InitBuffer(nB, (void*)&pSrc->mVecB.mpField84);
-    void* pEndB = 0;
-    UninitCopyRefs_00829110(&pEndB, pSrc->mVecB.mpBegin, pSrc->mVecB.mpEnd, mVecB.mpBegin, (void*)pSrc);
-    mVecB.mpEnd = pEndB;
+    mVecB.CopyInit(pSrc->mVecB);
 
-    uint8_t* pBufC = mVecC.mBuf;
-    mVecC.mpBufPtr = pBufC;
-    mVecC.mpEnd = pBufC;
-    mVecC.mpBegin = pBufC;
-    mVecC.mpCap = pBufC + 0x40;
-    mVecC.Assign(pSrc->mVecC.mpBegin, pSrc->mVecC.mpEnd, (void*)pSrc);
+    mVecC.CopyInit(pSrc->mVecC);
 
     mpFieldE4 = pSrc->mpFieldE4;
     if (mpFieldE4)
@@ -5806,29 +5841,16 @@ cSocialBand_s00da_49f0* cSocialBand_s00da_49f0::CopyInit(const cSocialBand_s00da
     mFieldEc = pSrc->mFieldEc;
     mFieldF0 = pSrc->mFieldF0;
 
-    uint8_t* pBufD = mVecD.mBuf;
-    mVecD.mpEnd = pBufD;
-    mVecD.mpBegin = pBufD;
-    mVecD.mpCap = pBufD + 0x48;
-    mVecD.Assign(pSrc->mVecD.mpBegin, pSrc->mVecD.mpEnd, (void*)pSrc);
+    mVecD.CopyInit(pSrc->mVecD);
 
-    uint8_t* pBufE = mVecE.mBuf;
-    mVecE.mpEnd = pBufE;
-    mVecE.mpBegin = pBufE;
-    mVecE.mpCap = pBufE + 0x14;
-    mVecE.Assign(pSrc->mVecE.mpBegin, pSrc->mVecE.mpEnd, (void*)pSrc);
+    mVecE.CopyInit(pSrc->mVecE);
 
     mActionCircle.CopyInit(&pSrc->mActionCircle);
 
     mField1dc = pSrc->mField1dc;
     mField1e0 = pSrc->mField1e0;
 
-    uint8_t* pBufF = mVecF.mBuf;
-    mVecF.mpBufPtr = pBufF;
-    mVecF.mpEnd = pBufF;
-    mVecF.mpBegin = pBufF;
-    mVecF.mpCap = pBufF + 0x10;
-    mVecF.Assign(pSrc->mVecF.mpBegin, pSrc->mVecF.mpEnd, (void*)pSrc);
+    mVecF.CopyInit(pSrc->mVecF);
 
     return this;
 }

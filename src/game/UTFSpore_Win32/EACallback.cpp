@@ -150,14 +150,21 @@ typedef void (__cdecl *CallbackFn)(void* ctx, int time, int delta);
 }
 namespace EA {
 namespace CallbackSystem {
+struct CallbackPtr_s0092_a5d0 {
+    Callback* mpObject;
+
+    operator Callback*() const { return mpObject; }
+    Callback* operator->() const { return mpObject; }
+};
 struct Entry {
     int nextTime;
     int lastTime;
-    Callback* cb;
+    CallbackPtr_s0092_a5d0 cb;
     union { bool oneShot; int mFlags; };
 
-    Entry() : cb(0) {}
-    Entry(const Entry& o, Callback* callback) : nextTime(o.nextTime), lastTime(o.lastTime), cb(callback), mFlags(o.mFlags) {}
+    // The empty pointer is made as a temporary: the null check in push_back then does not reuse its zero register.
+    Entry() : cb(CallbackPtr_s0092_a5d0()) {}
+    Entry(const Entry& o, CallbackPtr_s0092_a5d0 callback) : nextTime(o.nextTime), lastTime(o.lastTime), cb(callback), mFlags(o.mFlags) {}
 };
 }
 }
@@ -315,7 +322,7 @@ bool CallbackProcessor::Remove(Callback* cb)
     const unsigned count = mEntries.size();
     for (unsigned i = 0; i < count; ++i) {
         if (mEntries[i].cb == cb) {
-            mEntries[i].cb = 0;
+            mEntries[i].cb.mpObject = 0;
             break;
         }
     }
@@ -671,6 +678,10 @@ CallbackProcessor::~CallbackProcessor()
 }
 }}  // namespace EA::CallbackSystem
 
+namespace EA { namespace CallbackSystem {
+static inline int GetAtomicValue_s0092_a5d0(int* p) { return _InterlockedExchangeAdd((long*)p, 0); }
+}}
+
 // @ 0x0092a5d0
 namespace EA { namespace CallbackSystem {
 bool CallbackProcessor::Add(Callback* cb, bool oneShot)
@@ -698,7 +709,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
         } else {
             entry = &mEntries[freeIndex];
         }
-        entry->cb = cb;
+        entry->cb.mpObject = cb;
         entry->oneShot = oneShot;
 
         int now = 0;
@@ -710,7 +721,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
             nextDue = &mNextDue0;
             break;
         case 1:
-            now = _InterlockedExchangeAdd((long*)mpCounterA, 0);
+            now = GetAtomicValue_s0092_a5d0(mpCounterA);
             nextDue = &mNextDue1;
             break;
         }
@@ -733,7 +744,7 @@ bool CallbackProcessor::Add(Callback* cb, bool oneShot)
             parameters.mpName = "CallbackProcessor";
             ((RetailThread*)mpThread)->Start2(this, 0, (const ThreadParameters_s00922500*)&parameters, (void*)FUN_00922930());
         } else if ((uint64_t)mpStopwatch->GetElapsedTime() > (uint32_t)mNextDue0
-                   || _InterlockedExchangeAdd((long*)mpCounterA, 0) > mNextDue1) {
+                   || GetAtomicValue_s0092_a5d0(mpCounterA) > mNextDue1) {
             FUN_00922d10((void***)mpThread);
         }
     }

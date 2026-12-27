@@ -86,6 +86,7 @@ private:
     int   m_order[16];           // +0x274
 };
 // ---- items of slice s008a5700 end
+struct Pixel_s008a_5700 { unsigned char b, g, r, a; };
 
 // @ 0x008a5a40
 ColourSet::ColourSet(unsigned char const* source, int pitch, int count)
@@ -93,39 +94,30 @@ ColourSet::ColourSet(unsigned char const* source, int pitch, int count)
     m_count = 0;
     m_transparent = 0;
 
-    unsigned char bytes[64];
-    int offset = 0;
-    unsigned limit = (unsigned)count * 4u;
+    Pixel_s008a_5700 pixels[16];
     for (int row = 0; row < 4; ++row) {
-        for (int i = 0; i < 16; ++i) {
-            int n = row * 16 + i;
-            bytes[n] = ((unsigned)(offset + i) < limit) ? source[offset + i] : 0;
-        }
-        offset += pitch;
+        for (int i = 0; i < 16; ++i)
+            ((unsigned char*)&pixels[row * 4])[i] = (unsigned)(row * pitch + i) >= (unsigned)count * 4u ? 0 : source[row * pitch + i];
     }
 
     for (int i = 0; i < 16; ++i) {
-        int j;
-        for (j = 0; j < i; ++j) {
-            if (bytes[i * 4] == bytes[j * 4] &&
-                bytes[i * 4 + 1] == bytes[j * 4 + 1] &&
-                bytes[i * 4 + 2] == bytes[j * 4 + 2]) {
+        for (int j = 0;; ++j) {
+            if (j == i) {
+                m_points[m_count] = Vec3_s008a_5700((float)pixels[i].r * 0.003921569f,
+                                                    (float)pixels[i].g * 0.003921569f,
+                                                    (float)pixels[i].b * 0.003921569f);
+                m_weights[m_count] = 1.0f;
+                m_remap[i] = m_count;
+                ++m_count;
+                break;
+            }
+            if (pixels[i].b == pixels[j].b && pixels[i].g == pixels[j].g && pixels[i].r == pixels[j].r) {
                 int index = m_remap[j];
                 m_weights[index] += 1.0f;
                 m_remap[i] = index;
                 break;
             }
         }
-        if (j != i)
-            continue;
-
-        int index = m_count;
-        m_points[index] = Vec3_s008a_5700((float)bytes[i * 4 + 2] * 0.003921569f,
-                               (float)bytes[i * 4 + 1] * 0.003921569f,
-                               (float)bytes[i * 4] * 0.003921569f);
-        m_weights[index] = 1.0f;
-        m_remap[i] = index;
-        ++m_count;
     }
 }
 
@@ -140,44 +132,42 @@ ClusterFit::ClusterFit(ColourSet const* colours)
     Vec3_s008a_5700 const* values = m_colours->GetPoints();
     float const* weights = m_colours->GetWeights();
 
-    Vec3_s008a_5700 principle;
     {
         Sym3x3 covariance = WeightedCovariance(count, values, weights);
-        Vec3_s008a_5700 p = ComputePrincipleComponent(covariance);
-        principle = p;
-    }
-
-    // projection of every colour onto the principal axis, and the smallest one
-    float dps[16];
-    float next = FLT_MAX;
-    for (int i = 0; i < count; ++i) {
-        dps[i] = Dot(values[i], principle);
-        if (dps[i] < next)
-            next = dps[i];
-    }
-
-    // order by ascending projection: each pass appends every colour equal to the current value and finds the
-    // next larger one
-    int n = 0;
-    while (n < count) {
-        float lowest = next;
-        next = FLT_MAX;
+        Vec3_s008a_5700 principle = ComputePrincipleComponent(covariance);
+        // projection of every colour onto the principal axis, and the smallest one
+        float dps[16];
+        float next = FLT_MAX;
         for (int i = 0; i < count; ++i) {
-            if (dps[i] == lowest)
-                m_order[n++] = i;
-            else if (dps[i] > lowest && dps[i] < next)
+            dps[i] = Dot(values[i], principle);
+            if (dps[i] < next)
                 next = dps[i];
         }
-    }
 
+        // order by ascending projection: each pass appends every colour equal to the current value and finds the
+        // next larger one
+        int n = 0;
+        while (n < count) {
+            float lowest = next;
+            next = FLT_MAX;
+            for (int i = 0; i < count; ++i) {
+                if (dps[i] == lowest)
+                    m_order[n++] = i;
+                else if (dps[i] > lowest && dps[i] < next)
+                    next = dps[i];
+            }
+        }
+
+    }
     // weight all the points
-    ColourSet const* cs = m_colours;
+    Vec3_s008a_5700 const* points = m_colours->GetPoints();
+    weights = m_colours->GetWeights();
     m_xxsum = Vec3_s008a_5700(0.0f);
     for (int i = 0; i < count; ++i) {
         int j = m_order[i];
-        m_unweighted[i] = cs->GetPoints()[j];
-        m_weights[i] = cs->GetWeights()[j];
-        m_weighted[i] = cs->GetWeights()[j] * cs->GetPoints()[j];
+        m_unweighted[i] = points[j];
+        m_weights[i] = weights[j];
+        m_weighted[i] = weights[j] * points[j];
         m_xxsum += m_weighted[i] * m_weighted[i];
     }
 }

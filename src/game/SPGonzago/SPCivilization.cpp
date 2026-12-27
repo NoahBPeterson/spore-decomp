@@ -406,7 +406,12 @@ public:
     int   FUN_00bf0130(int flag) { return ((CStub*)this)->FUN_00bf0130((CStub*)flag); }
 
     // data (retail offsets). The 4 bytes before pad50 are the inherited vptr.
-    uint32_t  pad50[(0x9c - 0x04) / 4];       // +0x04..0x9b
+    char pad04[0x89 - 4];
+    bool mIsPlayerOwned;
+    bool mIsNeutral;
+    char pad8b[2];
+    bool mHasDeveloped;
+    char pad8e[0x9c - 0x8e];
     cNounEntity** mCitiesBegin;               // +0x9c
     cNounEntity** mCitiesEnd;                 // +0xa0
     uint32_t  mCitiesCap;                     // +0xa4
@@ -1317,49 +1322,55 @@ void cCivilization::FUN_00bf1170()
 }
 namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }
 
+struct cStarRecordRef_s00ce_6950 { void* GetCommContext(); };
+struct ActivePlanet { char pad[0x13c]; cStarRecordRef_s00ce_6950* mpStar; };
 // @ 0x00bf1270
 void cCivilization::FUN_00bf1270()
 {
-    if (((int)(mCitiesEnd - mCitiesBegin) & 0xfffffffc) <= 4) return;
-    cNounEntity* first = *mCitiesBegin;
+    if (mCitiesEnd - mCitiesBegin <= 1) return;
+    cNounEntity* first = *(cNounEntity** volatile&)mCitiesBegin;
     if (first == 0) return;
-    if (((char*)this)[0x8a]) return;
+    if (mIsNeutral) return;
 
     cCivilization* p = ((cCivilization*)SP::NounManager()->GetPlayerCivilization());
-    if (p == 0 || !((char*)p)[0x8d]) return;
+    if (p == 0 || !p->mHasDeveloped) return;
 
-    int player = GetPlayerEmpireOrMinus1();
-    if (!RelationshipManager()->FUN_00ae2e20(GetPoliticalID(), player)) return;
+    if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin) >> 2;
+    int n = list->end - list->begin;
     cCivilization* best = 0;
     int bestScore = 0;
     for (int i = 0; i < n; ++i) {
         cCivilization* o = list->begin[i];
         if (o == this) continue;
-        if (((char*)o)[0x8a]) continue;
-        if (((char*)o)[0x89]) continue;
-        if (((int)(o->mCitiesEnd - o->mCitiesBegin) & 0xfffffffc) <= 4) continue;
-        if (!o->FUN_00bf0db0((void*)GetPlayerEmpireOrMinus1())) continue;
-        if (!RelationshipManager()->FUN_00ae2e20(o->GetPoliticalID(), GetPoliticalID())) continue;
+        if (o->mIsNeutral) continue;
+        if (o->mIsPlayerOwned) continue;
+        if (o->mCitiesEnd - o->mCitiesBegin <= 1) continue;
+        if (!o->FUN_00bf0db0((void*)SP::NounManager()->GetPlayerPoliticalID())) continue;
+        if (!(char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), o->GetPoliticalID())) continue;
         int r = SP::sMathRandom.RandomUint32Uniform(100);
         if (o->mNemesisCiv == this) r += 100;
-        if (r > bestScore) { bestScore = r; best = o; }
+        if (r > bestScore) { best = o; bestScore = r; }
     }
     if (best == 0) return;
     cNounEntity* target = best->mCitiesBegin[0];
     if (target == 0) return;
     if (mTimer208.GetElapsedTime() <= 50000) return;
-    if (((Host*)SP::GetCommManager())->FUN_00ae9390()) { mTimer208.Restart(); return; }
-    unsigned lim = 1;
-    int t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) lim = 12; else if (t == 1) lim = 9; else if (t == 2) lim = 6;
-    if (SP::sMathRandom.RandomUint32Uniform(lim) == 0) {
-        Host* cm = (Host*)SP::GetCommManager();
-        LivingUniverse* lu = (LivingUniverse *)SP::GetActivePlanet();
-        int cc = (int)lu->mpCtx->mField184;
-        ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)(target), 0xdbf385bf, 0x1aa5bff0, cc, 0);
+    if (!(char)((Host*)SP::GetCommManager())->FUN_00ae9390()) {
+        unsigned lim = 1;
+        switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+        case 0: lim = 12; break;
+        case 1: lim = 9; break;
+        case 2: lim = 6; break;
+        }
+        if (!SP::sMathRandom.RandomUint32Uniform(lim)) {
+            Host* cm = (Host*)SP::GetCommManager();
+            ActivePlanet* planet = (ActivePlanet*)SP::GetActivePlanet();
+            cStarRecordRef_s00ce_6950* star = planet->mpStar;
+            ((::SpaceTool*)cm)->FUN_00aeb760((int)first, (int)target,
+                (int)star->GetCommContext(), 0xdbf385bf, 0x1aa5bff0, 0);
+        }
     }
     mTimer208.Restart();
 }

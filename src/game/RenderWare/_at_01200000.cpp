@@ -1504,12 +1504,16 @@ struct CastFraction {   // hit parameter as numerator / denominator
     float num, den;
 };
 
+// rw::math::vpu::Vector3 stores through its vector and reads it back.
+inline rw::math::vpu::Vector3& rw::math::vpu::Vector3::operator=(__m128 const& v) { mV = v; return *this; }
+inline rw::math::vpu::Vector3::operator __m128 const&() const { return mV; }
+
 struct VolumeCastResult {
     const void* mpVolume;           // +0x00
     uint32_t pad[3];
-    __m128 mPosition;               // +0x10
-    __m128 mNormal;                 // +0x20
-    __m128 mFeature;                // +0x30
+    rw::math::vpu::Vector3 mPosition;  // +0x10
+    rw::math::vpu::Vector3 mNormal;    // +0x20
+    rw::math::vpu::Vector3 mFeature;   // +0x30
     float mFraction;                // +0x40
 };
 
@@ -1823,11 +1827,11 @@ int cPickQueryItem_540::LinearCast(const __m128* from, const __m128* to, const v
         __m128 dir = _mm_sub_ps(*to, *from);
         int hit = FUN_01201a20(out, (float*)from, (float*)&dir, (float*)&v0, (float*)&v1, (float*)&v2);
         if (hit != 0)
-            GetWorldNormal(&out->mNormal, xf);
+            GetWorldNormal(&out->mNormal.mV, xf);
         return hit;
     }
     else {
-        GetWorldNormal(&out->mNormal, xf);
+        GetWorldNormal(&out->mNormal.mV, xf);
         __m128 dir = _mm_sub_ps(*to, *from);
         return SphereTriangleLinearCast(*from, out, dir, v0, v1, v2, *(const Real*)(m + 0x50));
     }
@@ -2796,7 +2800,7 @@ int CapsuleVolume::LinearCast(const __m128* from, const __m128* to, const Transf
         if (side != 0.0f) {
             // cap: ray vs the sphere at the end of the segment, or the crossing of the cap plane
             __m128 center = Vector4(0.0f, 0.0f, side * h, 0.0f);
-            int n = rwcSphereLineSegIntersect(&hit, &out->mPosition, &dir, &center, radius);
+            int n = rwcSphereLineSegIntersect(&hit, &out->mPosition.mV, &dir, &center, radius);
             if (n > 0 && hit.num == 0.0f) {
                 // already touching the cap sphere
                 out->mPosition = localFrom;
@@ -2893,11 +2897,11 @@ int CapsuleVolume::LinearCast(const __m128* from, const __m128* to, const Transf
 
     // back to world space
     if (xf) {
-        out->mPosition = _mm_add_ps(RotateByMem(world.c0, world.c1, world.c2, &out->mPosition), world.t);
-        out->mNormal = RotateByMem(world.c0, world.c1, world.c2, &out->mNormal);
+        out->mPosition = _mm_add_ps(RotateByMem(world.c0, world.c1, world.c2, &out->mPosition.mV), world.t);
+        out->mNormal = RotateByMem(world.c0, world.c1, world.c2, &out->mNormal.mV);
     } else {
-        out->mPosition = _mm_add_ps(RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mPosition), mTransform.t);
-        out->mNormal = RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mNormal);
+        out->mPosition = _mm_add_ps(RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mPosition.mV), mTransform.t);
+        out->mNormal = RotateByMem(mTransform.c0, mTransform.c1, mTransform.c2, &out->mNormal.mV);
     }
     out->mFeature = Vector4(side, Get(dir, 2), startZ, side);
     return 1;
@@ -3318,7 +3322,7 @@ static __forceinline __m128 TriRsqrt(__m128 x)
 }
 
 // @ 0x01202020
-void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
+inline void TriangleVolume_s0120_1810::GetWorldNormal(__m128 *normal, const void *xf) const
 {
     TriFrame *f = (TriFrame *)m;
     if (f->flags & 2)

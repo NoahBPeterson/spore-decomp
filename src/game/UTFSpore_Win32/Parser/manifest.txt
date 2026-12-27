@@ -130,3 +130,4 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ?erase@StringMap@ArgScript@EA@@QAEHABUstring8_s0084_5370@23@@Z  008454e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  __unwindfunclet$??AcStrHashMap@ArgScript@EA@@QAEPAXPBUcString8@eastl@@@Z$0  01217af0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ExecuteRef@cDefineCommand@?A0x2eb1bc5e@@QAEXAAVcArguments@ArgScript@EA@@@Z  00844c40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?Variable@cParser@ArgScript@EA@@UBEPBDPBD@Z  00843320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

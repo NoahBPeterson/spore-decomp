@@ -3489,98 +3489,67 @@ uint32_t BoxDistSq(const float* p, float radius, const float* box)
     return d2 <= radius * radius;
 }
 
+// A point brought into a model's own space before it is clipped against the model's box.
+struct ClipVector_s00744050 {
+    float x, y, z;
+    ClipVector_s00744050() {}
+    ClipVector_s00744050(float a, float b, float c) : x(a), y(b), z(c) {}
+    ClipVector_s00744050(const ClipVector_s00744050& b) : x(b.x), y(b.y), z(b.z) {}
+    ClipVector_s00744050& operator-=(const ClipVector_s00744050& b) { x -= b.x; y -= b.y; z -= b.z; return *this; }
+    ClipVector_s00744050& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    ClipVector_s00744050& operator/=(float s) { return *this *= 1.0f / s; }
+};
+static __forceinline float ClipDot(const ClipVector_s00744050& a, const ClipVector_s00744050& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct ClipMatrix_s00744050 {
+    ClipVector_s00744050 mRows[3];
+    __forceinline ClipVector_s00744050 Rotate(const ClipVector_s00744050& v) const
+    {
+        return ClipVector_s00744050(ClipDot(v, mRows[0]), ClipDot(v, mRows[1]), ClipDot(v, mRows[2]));
+    }
+};
+static __forceinline void ClipGrow(Vector3& lower, Vector3& upper, float s)
+{
+    lower.x -= s; lower.y -= s; lower.z -= s;
+    upper.x += s; upper.y += s; upper.z += s;
+}
+struct ClipTransform_s00744050 {                           // cSPTransform
+    uint16_t             mFlags;                           // +0x00
+    uint16_t             mModCount;                        // +0x02
+    ClipVector_s00744050 mTranslation;                     // +0x04
+    float                mScale;                           // +0x10
+    ClipMatrix_s00744050 mRotation;                        // +0x14
+    __forceinline void ToLocal(ClipVector_s00744050& v) const
+    {
+        v -= mTranslation;
+        if (mScale != 1.0f)
+            v /= mScale;
+        if (mFlags & 2)
+            v = mRotation.Rotate(v);
+    }
+};
+
 // @ 0x00744050
 void TransformTwo(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, int a, int b)
 {
-    Vector3 r1, r2;
-    {
-        const Vector3* p = p1;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        float s = t->mScale;
-        if (s != 1.0f) {
-            float inv = 1.0f / s;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r1.x = t->mRotation.m[0]*v.x + t->mRotation.m[1]*v.y + t->mRotation.m[2]*v.z;
-            r1.y = t->mRotation.m[3]*v.x + t->mRotation.m[4]*v.y + t->mRotation.m[5]*v.z;
-            r1.z = t->mRotation.m[6]*v.x + t->mRotation.m[7]*v.y + t->mRotation.m[8]*v.z;
-        } else {
-            r1 = v;
-        }
-    }
-    {
-        const Vector3* p = p2;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        float s = t->mScale;
-        if (s != 1.0f) {
-            float inv = 1.0f / s;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r2.x = t->mRotation.m[0]*v.x + t->mRotation.m[1]*v.y + t->mRotation.m[2]*v.z;
-            r2.y = t->mRotation.m[3]*v.x + t->mRotation.m[4]*v.y + t->mRotation.m[5]*v.z;
-            r2.z = t->mRotation.m[6]*v.x + t->mRotation.m[7]*v.y + t->mRotation.m[8]*v.z;
-        } else {
-            r2 = v;
-        }
-    }
-    LineClip(&r1, &r2, a, b);
+    ClipVector_s00744050 from(p1->x, p1->y, p1->z);
+    ClipVector_s00744050 to(p2->x, p2->y, p2->z);
+    const ClipTransform_s00744050& transform = *(const ClipTransform_s00744050*)t;
+    transform.ToLocal(from);
+    transform.ToLocal(to);
+    LineClip(&from, &to, a, b);
 }
 
 // @ 0x007442c0
 bool TransformTwoOffset(const Vector3* p1, const Vector3* p2, const cSPTransform_s0074_3b20* t, Vector3 a, Vector3 b, int flag, float pad)
 {
-    Vector3 r2, r1;
-    {
-        const Vector3* p = p1;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        if (t->mScale != 1.0f) {
-            float inv = 1.0f / t->mScale;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            // The original multiplies the z term first, then y, then x.
-            r1.x = t->mRotation.m[2]*v.z + t->mRotation.m[1]*v.y + t->mRotation.m[0]*v.x;
-            r1.y = t->mRotation.m[5]*v.z + t->mRotation.m[4]*v.y + t->mRotation.m[3]*v.x;
-            r1.z = t->mRotation.m[8]*v.z + t->mRotation.m[7]*v.y + t->mRotation.m[6]*v.x;
-        } else {
-            r1 = v;
-        }
-    }
-    {
-        const Vector3* p = p2;
-        Vector3 v;
-        v.x = p->x - t->mTranslation.x;
-        v.y = p->y - t->mTranslation.y;
-        v.z = p->z - t->mTranslation.z;
-        if (t->mScale != 1.0f) {
-            float inv = 1.0f / t->mScale;
-            v.x *= inv; v.y *= inv; v.z *= inv;
-        }
-        if (t->mFlags & 2) {
-            r2.x = t->mRotation.m[2]*v.z + t->mRotation.m[1]*v.y + t->mRotation.m[0]*v.x;
-            r2.y = t->mRotation.m[5]*v.z + t->mRotation.m[4]*v.y + t->mRotation.m[3]*v.x;
-            r2.z = t->mRotation.m[8]*v.z + t->mRotation.m[7]*v.y + t->mRotation.m[6]*v.x;
-        } else {
-            r2 = v;
-        }
-    }
-    if (pad != 0.0f) {
-        float off = pad / t->mScale;
-        a.x -= off; a.y -= off; a.z -= off;
-        b.x += off; b.y += off; b.z += off;
-    }
-    return LineClip(&r1, &r2, (int)&a, flag);
+    ClipVector_s00744050 from(*(const ClipVector_s00744050*)p1);
+    ClipVector_s00744050 to(*(const ClipVector_s00744050*)p2);
+    const ClipTransform_s00744050& transform = *(const ClipTransform_s00744050*)t;
+    transform.ToLocal(from);
+    transform.ToLocal(to);
+    if (pad != 0.0f)
+        ClipGrow(a, b, pad / transform.mScale);
+    return LineClip(&from, &to, (int)&a, flag);
 }
 
 // One queued load callback, and the deque iterator that walks the queue (eight entries per block).

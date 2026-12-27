@@ -68,3 +68,6 @@
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4040@@YI_NPAX@Z  00eb4040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?Viewer_Init@@YIPAXPAUViewerLayout@@@Z  00eb82c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eb4130@@YIXPAX@Z  00eb4130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?FUN_00eba290@@YA_NPBUVec3_s00b82470@@_N10PAU1@@Z  00eba290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?track_camera_ray@@YAXPAUTracked@@@Z  00ebb0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00eb0000.cpp  ?follow_steering@@YAXPAUTracked@@@Z  00ebb2e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

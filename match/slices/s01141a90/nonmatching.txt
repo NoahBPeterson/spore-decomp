@@ -3,4 +3,3 @@
 # cannot be byte-exact from a single object.  Each reason names the flags and difftest verdict.
 01141dd0  269  mono/stereo-decode filter pull; complete; difftest PASS 82.9% cov. flags /vc71 /O2 /MD /Gy /TP /arch:SSE
 01142470  279  mixer instance tick: codec pull + per-channel/per-bus ramp mixing; complete; difftest WEAK 58.3% cov (object-heavy, 398/399 inputs need fake calls). flags /vc71 /O2 /MD /Gy /TP /arch:SSE
-01142740  278  MIX_playinit: allocate + init decoder/time-stretch mixer instance chain; complete; difftest WEAK 55.9% cov (object-heavy). flags /vc71 /O2 /MD /Gy /TP /arch:SSE

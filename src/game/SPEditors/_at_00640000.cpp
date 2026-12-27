@@ -779,6 +779,7 @@ struct EvTree {
     void DoNukeSubtree(eastl::rbtree_node_base* n);
 };
 struct KNode : eastl::rbtree_node_base { Key3 key; RCRef val; };
+struct RbTree_00a21dc0 { void* Find(void** out, void* key); };   // eastl rbtree find, defined in SPAudio/AudioSystem.cpp
 struct KTree {
     uint32_t first; eastl::rbtree_node_base anchor; uint32_t size; uint32_t alloc;
     Iter find(const Key3& k);
@@ -787,6 +788,13 @@ struct KTree {
 };
 struct LNode { LNode* next; LNode* prev; Key3 key; RCRef val; };
 struct LIter { LNode* n; LIter() {} LIter(const LIter& o) : n(o.n) {} };
+static __forceinline LNode* UnlinkNode(LIter pos) {
+    pos.n = pos.n->next;
+    LNode* e = pos.n->prev;
+    e->prev->next = e->next;
+    e->next->prev = e->prev;
+    return e;
+}
 struct fixed_pool_base { void* mpHead; void* init(void*, size_t, size_t, size_t, size_t); };
 struct PoolList {
     LNode* next; LNode* prev; fixed_pool_base pool;
@@ -813,6 +821,16 @@ template <class T> struct VecT {
     void set_capacity_impl(uint32_t n);
     void Init(uint32_t n, void* alloc);
     void swap(VecT& o);
+    __forceinline T* Erase(T* pos) {
+        T* dest = pos;
+        T* first = pos + 1;
+        T* last = mpEnd;
+        if (first < last) {
+            for (; first != last; ++first, ++dest) *dest = *first;
+        }
+        --mpEnd;
+        return pos;
+    }
 };
 struct SpUIntVector { void DoInsertValue(unsigned int* pos, const unsigned int& v); };   // 0x004558a0
 template <> __forceinline void VecT<uint32_t>::DoInsertValue(uint32_t* pos, const uint32_t& v) {
@@ -1092,12 +1110,14 @@ struct HubB {
 // @ 0x006435e0
 void GridHelper::Remove(const Key3* k) {
     KTree& t = AT(KTree, 0x48);
-    Iter it = t.find(*k);
+    Iter it;
+    ((RbTree_00a21dc0*)&t)->Find((void**)&it, (void*)k);
     if (it.n != (eastl::rbtree_node_base*)&AT(char, 0x4c)) {
-        KNode* n = (KNode*)it.n;
-        n->val.mp->v2();
+        RCObj* o = ((KNode*)it.n)->val.mp;
+        Iter pos(it);
+        o->v2();
         Iter r;
-        t.erase(&r, it);
+        t.erase(&r, pos);
         return;
     }
     for (LNode* p = AT(LNode*, 0x8c); p != (LNode*)&AT(char, 0x8c); p = p->next) {
@@ -1105,9 +1125,9 @@ void GridHelper::Remove(const Key3* k) {
         if (o && p->key.a == k->a && p->key.b == k->b && p->key.c == k->c) {
             o->v19();
             o->v2();
-            LNode* e = p->next->prev;
-            e->prev->next = e->next;
-            e->next->prev = e->prev;
+            LIter pos;
+            pos.n = p;
+            LNode* e = UnlinkNode(pos);
             if (e->val.mp) e->val.mp->Release();
             e->next = AT(LNode*, 0x94);
             AT(LNode*, 0x94) = e;
@@ -1115,16 +1135,11 @@ void GridHelper::Remove(const Key3* k) {
         }
     }
     VecT<QueryKey>& v = AT(VecT<QueryKey>, 0x78);
-    for (QueryKey* e = v.mpBegin; e != v.mpEnd; ++e) {
+    QueryKey* e = v.mpBegin;
+    QueryKey* end = AT(QueryKey*, 0x7c);
+    for (; e != end; ++e) {
         if (e->a == k->a && e->b == k->b && e->c == k->c) {
-            QueryKey* src = e + 1;
-            if (src < v.mpEnd) {
-                QueryKey* last = v.mpEnd;
-                QueryKey* dest = e;
-                for (; src != last; ++src, ++dest)
-                    *dest = *src;
-            }
-            --v.mpEnd;
+            v.Erase(e);
             return;
         }
     }

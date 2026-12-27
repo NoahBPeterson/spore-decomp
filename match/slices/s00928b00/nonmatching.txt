@@ -1,2 +1,0 @@
-009297a0 329  big-file seek(lo,hi): complete; 64-bit want/wantOff ((x+0x3fffffff)>>30), shrink via FUN_00929000, grow via 0x20/0x38 vcalls + FUN_00929310, final 0x20 seek; difftest WEAK (312 valid, 35.3% cov)
-00929900 -  big-file seek(lo,hi,whence): complete, goto-free; whence 0=arg, 2=base+arg, 1=curpos+arg (zero-extended 32-bit segment index); want/wantOff from (target-1); grow via 0x28/0x38 + FUN_00929310; final 0x28 seek

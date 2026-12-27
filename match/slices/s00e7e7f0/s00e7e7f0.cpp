@@ -453,8 +453,52 @@ extern int   g_1483e60;                    // 0x01483e60 special level row
 
 extern void __cdecl FUN_00e5ff70(float dt);            // 0x00e5ff70
 extern void __cdecl FUN_00e73e50(float dt);            // 0x00e73e50
-extern "C" void __cdecl FUN_00e50810();                // 0x00e50810 (rect passed in esi)
 extern "C" void __cdecl FUN_00e59ee0(float dt);        // 0x00e59ee0 SP::sUpdateFluidParticles
+struct cSPBoundingBox_s0137_d820 { Vec3 min; Vec3 max; };
+extern cSPBoundingBox_s0137_d820 gCellGameExtents;            // 0x016b3c88
+extern cSPBoundingBox_s0137_d820 gCellGameBackgroundExtents;  // 0x016b3ca0
+extern "C" char g_16b3cb8[];                           // 0x016b3cb8 the view frustum
+extern "C" char g_16b4378[];                           // 0x016b4378 the view it is built from
+namespace SP {
+struct FrustumBuilder { void Build(const void* view); };   // 0x006ffe00
+void* __cdecl GlobalsGet(void* handle);                // 0x00e4ce40
+}
+struct CellGlobals_s00e7e7f0 {
+    char  pad00[0x68];
+    float backgroundDistance;         // +0x68
+};
+struct HandleRef_s00e7e7f0 {
+    Handle handle;
+    __forceinline HandleRef_s00e7e7f0() { FUN_00743b50(&handle); }
+    __forceinline ~HandleRef_s00e7e7f0() { FUN_00e82130(&handle); }
+};
+
+// Sets the two boxes around the camera's look-at position. The same body as SPGonzago/SPCellGame.cpp (0x00e50810):
+// it is static in the original's file, so cl passes `center` in esi, and it only does that when it sees the body.
+static __declspec(noinline) void FUN_00e50810(const float* center)
+{
+    gCellGameExtents.min.x = center[0] - 10.0f;
+    gCellGameExtents.max.x = center[0] + 10.0f;
+    gCellGameExtents.min.y = center[1] - 7.5f;
+    gCellGameExtents.max.y = center[1] + 7.5f;
+    gCellGameExtents.min.z = 0.0f;
+    gCellGameExtents.max.z = 0.0f;
+    float margin;
+    {
+        HandleRef_s00e7e7f0 ref;
+        margin = ((const CellGlobals_s00e7e7f0*)SP::GlobalsGet(&ref))->backgroundDistance;
+    }
+    float scale = margin * (1.0f / 15.0f) + 1.0f;
+    float width = scale * 20.0f;
+    float height = scale * 15.0f;
+    gCellGameBackgroundExtents.min.x = center[0] - width * 0.5f;
+    gCellGameBackgroundExtents.max.x = center[0] + width * 0.5f;
+    gCellGameBackgroundExtents.min.y = center[1] - height * 0.5f;
+    gCellGameBackgroundExtents.max.y = center[1] + height * 0.5f;
+    gCellGameBackgroundExtents.min.z = 0.0f;
+    gCellGameBackgroundExtents.max.z = 0.0f;
+    ((SP::FrustumBuilder*)g_16b3cb8)->Build(g_16b4378);
+}
 extern void __cdecl FUN_00e7d370(int key, void* grid, int zero); // 0x00e7d370
 extern void __cdecl FUN_00e87000();                    // 0x00e87000
 extern void __cdecl thunk_FUN_00bbb2e0(void* grid);    // 0x00bbbdf0 StarGridMeasure
@@ -483,24 +527,17 @@ void __cdecl SP::sUpdateGame(float dt)
     if (*period == 0.0f) {
         g_016b3c04->f08 = g_016b3c04->fc;
     } else {
+        g_016b3c04->f18 += dt;
         float* phase = &g_016b3c04->f18;
-        *phase = *phase + dt;
-        if (*period < *phase) {
-            do {
-                *phase = *phase - *period;
-            } while (*period < *phase);
-        }
+        while (*phase > *period)
+            *phase -= *period;
         g_016b3c04->f08 = (float)(sin((double)(*phase / *period) * 360.0) * g_016b3c04->f10
                                   + g_016b3c04->fc);
     }
 
     FUN_00e73e50(dt);
 
-    __asm {
-        mov esi, dword ptr [g_016b3c0c]
-        add esi, 0x48
-        call FUN_00e50810
-    }
+    FUN_00e50810(g_016b3c0c->rect);
 
     FUN_00e59ee0(dt);
 
@@ -526,7 +563,7 @@ void __cdecl SP::sUpdateGame(float dt)
     FUN_00e7c8c0(dt);
     FUN_00e5af30();
     FUN_00e7ad70(dt);
-    FUN_00e7f260(*(const int*)&dt);
+    ((void (__cdecl*)(float))FUN_00e7f260)(dt);
     FUN_00e5d5b0(dt);
     FUN_00e78d10();
     FUN_00e697e0(dt);
