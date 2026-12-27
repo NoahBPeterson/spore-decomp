@@ -53,7 +53,7 @@ extern "C" char g_140e90c[];
 extern "C" char g_140e910[];
 extern "C" char g_140e914[];
 
-int g_1633c90 = 0;             // 0x01633c90
+extern unsigned int gExpBasisTableId;   // 0x01633c90, defined in _at_012e0000.cpp
 extern "C" int g_Unk153a2e8 = 1075847424;             // 0x0153a2e8
 extern "C" int   g_Unk153a2e8;          // 0x0153a2e8
 int g_table1633e34[6];      // 0x01633e34
@@ -1153,7 +1153,7 @@ void __cdecl FUN_0077fbb0()
 // @ 0x0077fde0
 void __cdecl FUN_0077fde0()
 {
-    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create((unsigned int)g_1633c90, (unsigned int)g_Unk153a2e8,
+    RasterReference texture(((ShadowGraphicsMgr*)FUN_0067dd60())->create(gExpBasisTableId, (unsigned int)g_Unk153a2e8,
                                                                          0x40, 1, 1, 8, 0x15, 0));
     if (!texture->IsManaged())
         ((ShadowGraphicsMgr*)FUN_0067dd60())->release(texture);
