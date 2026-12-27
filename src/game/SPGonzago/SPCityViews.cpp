@@ -1557,7 +1557,7 @@ public:
 };
 class cNounMgr {
 public:
-    __forceinline void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e) { return ::FUN_00b21340(this, 0, a, b, c, d, e); }  // 0x00b21340
+    __forceinline void* FUN_00b21340(void* a, void* b, void* c, void* d, void* e) { return ((void* (__thiscall*)(void*, void*, void*, void*, void*, void*))&::FUN_00b21340)(this, a, b, c, d, e); }  // 0x00b21340
 };
 struct cPtrVec {                // returned by cNounMgr::FUN_00b21340
     char   pad00[4];
@@ -3218,131 +3218,167 @@ void SP::cBuildingView_s00e8_a510::HandleSimulationUpdate(int a, int b)
     }
 }
 
+// The city turret and the audio system through the virtual functions this update calls.
+struct Position_s00e8b7a0 {
+    float x, y, z;
+    Position_s00e8b7a0() {}
+    Position_s00e8b7a0(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    Position_s00e8b7a0(const Position_s00e8b7a0& p) : x(p.x), y(p.y), z(p.z) {}
+};
+struct Rotation_s00e8b7a0 { float x, y, z, w; };
+struct TurretObject_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual bool IsVisible();                                   // +0x24
+    virtual void s28();
+    virtual const Position_s00e8b7a0& GetPosition();            // +0x2c
+    virtual const Rotation_s00e8b7a0& GetOrientation();         // +0x30
+    virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44(); virtual void s48();
+    virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c(); virtual void s60();
+    virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78();
+    virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90();
+    virtual void s94(); virtual void s98(); virtual void s9c(); virtual void sa0(); virtual void sa4(); virtual void sa8();
+    virtual void sac(); virtual void sb0(); virtual void sb4();
+    virtual cCreature* Cast(u32 typeID);                        // +0xb8
+};
+struct TurretOwner_s00e8b7a0 {          // the base of the turret at +0x34
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsRevealed();                                  // +0x58
+    virtual void s5c(); virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+    virtual float GetEffectScale();                             // +0x74
+};
+struct AudioSystem_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c();
+    virtual const Position_s00e8b7a0& GetListenerPosition(int listener);// +0x10
+    virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual u32 GetNewSoundHandle();                            // +0x20
+};
+struct TurretView_s00e8b7a0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28();
+    virtual tViewInfo* GetViewInfo();                           // +0x2c
+};
+struct PtrVector_s00e8b7a0 {
+    void** mpBegin;
+    void** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    void* operator[](int i) const { return mpBegin[i]; }
+};
+static __forceinline float Distance_s00e8b7a0(const Position_s00e8b7a0& a, const Position_s00e8b7a0& b)
+{
+    const Position_s00e8b7a0 d(b.x - a.x, b.y - a.y, b.z - a.z);
+    float sum = d.x * d.x;
+    sum += d.y * d.y;
+    sum += d.z * d.z;
+    return (float)sqrt(sum);
+}
+static __forceinline cCivState* CivState_s00e8b7a0() { return (cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID(); }
+static __forceinline bool IsStunned_s00e8b7a0(SP::cCombatant* combatant) { return (u8)combatant->IsStunned() != 0; }
+static __forceinline int IsDisabled_s00e8b7a0(cCreature* turret, SP::cCombatant* combatant)
+{
+    if (turret->m684 > 0 || IsStunned_s00e8b7a0(combatant))
+        return 1;
+    return 0;
+}
+
+static __forceinline cCreature* CastTurret_s00e8b7a0(cCreature* const& p) { return p ? ((TurretObject_s00e8b7a0*)p)->Cast(0x436f315) : 0; }
+static __forceinline bool IsUsedTurret_s00e8b7a0(cCommunityEditor_s00d0_91c0* editor, cCreature* turret) { return editor->FUN_00d096e0(turret); }
+static __forceinline float ListenerDistance_s00e8b7a0(const Position_s00e8b7a0& position)
+{
+    if (GetSystemAT() != 0) {
+        AudioSystem_s00e8b7a0* const audio = (AudioSystem_s00e8b7a0*)GetSystemAT();
+        const Position_s00e8b7a0 from = position;
+        return Distance_s00e8b7a0(from, audio->GetListenerPosition(1));
+    }
+    return 3.402823466e+38f;
+}
+
 // @ 0x00e8b7a0
 void SP::cTurretView_s00e8_b7a0::HandleSimulationUpdate(int param_2, int param_3)
 {
     cSpatialObjectView_s00e8_b7a0::HandleSimulationUpdate(param_2, param_3);
 
-    u32 gameMode = SP::GetCurrentGameMode();
-    bool isCivMode = (gameMode == 0x1654c05);
-    tViewInfo* pInfo = (tViewInfo*)vcall0(this, 0x2c);
-    if (mpObject == 0)
-        return;
+    const bool isCivMode = SP::GetCurrentGameMode() == 0x1654c05;
+    tViewInfo* pInfo = ((TurretView_s00e8b7a0*)this)->GetViewInfo();
+    if (mpObject != 0) {
+        cCreature* pCtx = CastTurret_s00e8b7a0(mpObject);
 
-    cCreature* pCtx = mpObject
-        ? (cCreature*)vcall1(mpObject, 0xb8, (void*)0x436f315)
-        : 0;
-
-    if (pInfo != 0) {
-        if (mpObject->m6e != 0) {
-            pInfo->mFlags04 |= 8u;
-            pInfo->mState5c = 1;
-        } else if (!vbool0(mpObject, 0x24) ||
-                   (isCivMode &&
-                    (pCtx == 0 || !vbool0((char*)pCtx + 0x34, 0x58)))) {
-            // ---- civ-mode strategy block ----
-            if (CivModeStrategy() != 0
-                && ((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID()) != 0
-                && ((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80 != 0
-                && ((CommunityEditor_s00d0_9660*)((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80)->IsActive() != 0
-                && !((cCommunityEditor_s00d0_91c0*)((cCivState*)((SP::cSPUIFeedListItem*)CivModeStrategy())->GetWebpageID())->mp80)->FUN_00d096e0(pCtx)) {
+        if (pInfo != 0) {
+            if (mpObject->m6e != 0) {
+                pInfo->mFlags04 |= 8u;
+                pInfo->mState5c = 1;
+            } else if (((TurretObject_s00e8b7a0*)mpObject)->IsVisible() &&
+                       (!isCivMode || (pCtx != 0 && ((TurretOwner_s00e8b7a0*)&pCtx->mpVtbl34)->IsRevealed()))) {
+                pInfo->mFlags04 |= 8u;
+                pInfo->mState5c = 2;
+            } else if (CivModeStrategy() != 0 && CivState_s00e8b7a0() != 0 && CivState_s00e8b7a0()->mp80 != 0 &&
+                       ((CommunityEditor_s00d0_9660*)CivState_s00e8b7a0()->mp80)->IsActive() &&
+                       !IsUsedTurret_s00e8b7a0((cCommunityEditor_s00d0_91c0*)CivState_s00e8b7a0()->mp80, pCtx)) {
                 pInfo->mFlags04 |= 8u;
                 pInfo->mState5c = 2;
             } else {
                 pInfo->mFlags04 &= ~8u;
             }
-        } else {
-            pInfo->mFlags04 |= 8u;
-            pInfo->mState5c = 2;
         }
-    }
 
-    if (isCivMode) {
-        FUN_01043860(mpObject, &m48, false);
-        FUN_01043a50(mpObject, &m4c, false);
-    }
+        if (isCivMode) {
+            FUN_01043860(mpObject, &m48, false);
+            FUN_01043a50(mpObject, &m4c, false);
+        }
 
-    // ---- distance to the reference point (player/system position) ----
-    float* pPos = (float*)vcall0(mpObject, 0x2c);
-    bool bNear = false;
-    if (GetSystemAT() != 0) {
-        float px = pPos[0];
-        float py = pPos[1];
-        float pz = pPos[2];
-        float* pRef = (float*)vcall1(GetSystemAT(), 0x10, (void*)1);
-        float dx = pRef[0] - px;
-        float dy = pRef[1] - py;
-        float dz = pRef[2] - pz;
-        bNear = (float)sqrt((double)dx * (double)dx + (double)dy * (double)dy
-                            + (double)dz * (double)dz) < 200.0f;
-    }
-
-    // ---- cached orientation / 3d sound loop ----
-    {
-        float* pO = (float*)vcall0(mpObject, 0x30);
-        if (m34 == pO[0] && m38 == pO[1] && m3c == pO[2] && m40 == pO[3]) {
-            if (m44 != 0) {
-                PostSoundMessage(m44, (u8)0);
-                m44 = 0;
-            }
-        } else if (isCivMode) {
-            float* pO2 = (float*)vcall0(mpObject, 0x30);
-            m34 = pO2[0];
-            m38 = pO2[1];
-            m3c = pO2[2];
-            m40 = pO2[3];
+        // The turret's motor is heard while it turns near the listener.
+        const Position_s00e8b7a0& position = ((TurretObject_s00e8b7a0*)mpObject)->GetPosition();
+        const bool bNear = ListenerDistance_s00e8b7a0(position) < 200.0f;
+        const Rotation_s00e8b7a0& orientation = ((TurretObject_s00e8b7a0*)mpObject)->GetOrientation();
+        if ((m34 != orientation.x || m38 != orientation.y || m3c != orientation.z || m40 != orientation.w) && bNear) {
+            (Rotation_s00e8b7a0&)m34 = ((TurretObject_s00e8b7a0*)mpObject)->GetOrientation();
             if (m44 == 0) {
-                void* pSys = GetSystemAT();
-                m44 = pSys != 0 ? vint0(pSys, 0x20) : 0;
-                Start3dSoundByName_00571f80(0x556b8c45, m44, pPos[0], pPos[1], pPos[2]);
+                AudioSystem_s00e8b7a0* audio = (AudioSystem_s00e8b7a0*)GetSystemAT();
+                m44 = audio ? audio->GetNewSoundHandle() : 0;
+                Start3dSoundByName_00571f80(0x556b8c45, m44, position.x, position.y, position.z);
             }
-        } else {
-            if (m44 != 0) {
-                PostSoundMessage(m44, (u8)0);
-                m44 = 0;
+        } else if (m44 != 0) {
+            PostSoundMessage(m44, (u8)0);
+            m44 = 0;
+        }
+
+        if (pCtx != 0) {
+            SP::cCombatant* pCombat = &pCtx->mCombat;
+            const bool bDamaged = pCombat->GetDamageState() == 2;
+            ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x23e2af64, 0x4c9bd57, bDamaged, 0);
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, IsDisabled_s00e8b7a0(pCtx, pCombat), 0)) {
+                cPtrVec* pVec = (cPtrVec*)((cNounMgr*)SP::NounManager())->FUN_00b21340(
+                    (void*)CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
+                    (void*)&FUN_00b1e500, (void*)0x018c6de8u);
+                PtrVector_s00e8b7a0& vehicles = *(PtrVector_s00e8b7a0*)&pVec->mpBegin;
+                const int n = vehicles.size();
+                for (int i = 0; i < n; ++i) {
+                    void* pItem = vehicles[i];
+                    cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0((Object71d0*)pItem);
+                    if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
+                        SP::cCivilization* pNoun = SP::NounManager()->GetCivilizationById(vint0(pItem, 0x4c));
+                        if (pNoun != 0)
+                            ((Effects*)mpObject)->F30(0x4acb33c, (int*)((char*)pNoun + 0xc4));
+                    }
+                }
             }
+            SP::UpdateCloudTendril((SP::cSpatialObjectView*)this);
+
+            const bool bHasEffect = (pCtx->m84 & 0x800) == 0x800;
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, bHasEffect, 0)) {
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, 512.0f);
+                mpObject->FUN_00c8a020(0x30e8811, ((TurretOwner_s00e8b7a0*)&pCtx->mpVtbl34)->GetEffectScale());
+            }
+            pCtx->m84 &= ~0x800u;
+
+            const u32 stunnedEffect = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
+            const u8 bStunned = (u8)pCtx->mCombat.IsStunned();
+            ((Simulator::cSpatialObject*)mpObject)->sub_b220(stunnedEffect, 0x5f8d750, bStunned, 0);
+            if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6dcfc3d2, 0x13bdd20b, IsDisabled_s00e8b7a0(pCtx, &pCtx->mCombat), 0))
+                ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, 512.0f);
         }
     }
-
-    if (pCtx == 0)
-        return;
-
-    // ---- combat / effect parameter push ----
-    SP::cCombatant* pCombat = &pCtx->mCombat;
-    bool bFile2 = (pCombat->GetDamageState() == 2);
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(0x23e2af64, 0x4c9bd57, bFile2, 0);
-    u32 v1 = (pCtx->m684 > 0 || pCombat->IsStunned()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x39ff8e9e, 0x4acb33c, v1, 0)) {
-        cPtrVec* pVec = (cPtrVec*)((cNounMgr*)SP::NounManager())->FUN_00b21340(
-            (void*)CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00ae72d0,
-            (void*)&FUN_00b1e500, (void*)0x018c6de8u);
-        int n = (int)(pVec->mpEnd - pVec->mpBegin);
-        for (int i = 0; i < n; ++i) {
-            void* pItem = pVec->mpBegin[i];
-            cItemInfo* pItemInfo = (cItemInfo*)FUN_00ca71d0((Object71d0*)pItem);
-            if (pItemInfo->m10 == 1 && pItemInfo->m00 == (void*)pCtx) {
-                u32 id = vint0(pItem, 0x4c);
-                SP::cCivilization* pNoun = SP::NounManager()->GetCivilizationById(id);
-                if (pNoun != 0)
-                    ((Effects*)mpObject)->F30(0x4acb33c, (int*)((char*)pNoun + 0xc4));
-            }
-        }
-    }
-
-    SP::UpdateCloudTendril((SP::cSpatialObjectView*)this);
-
-    bool bFlag800 = ((pCtx->m84 & 0x800) == 0x800);
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x56192017, 0x30e8811, bFlag800, 0)) {
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x30e8811, g_1486370);
-        float f74 = vfloat0((char*)pCtx + 0x34, 0x74);
-        mpObject->FUN_00c8a020(0x30e8811, f74);
-    }
-    pCtx->m84 &= ~0x800u;
-
-    u32 hash = EA::Hash::FNV1_String8("SG_ufo_static_cling_stunned_vehicle", 0x811c9dc5, 1);
-    bool bCombat = pCombat->IsStunned();
-    ((Simulator::cSpatialObject*)mpObject)->sub_b220(hash, 0x5f8d750, bCombat, 0);
-    u32 v2 = (pCtx->m684 > 0 || pCombat->IsStunned()) ? 1 : 0;
-    if (((Simulator::cSpatialObject*)mpObject)->sub_b220(0x6dcfc3d2, 0x13bdd20b, v2, 0))
-        ((Simulator::cSpatialObject*)mpObject)->F00(0x13bdd20b, g_1486370);
 }
