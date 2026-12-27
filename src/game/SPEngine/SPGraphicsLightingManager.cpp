@@ -169,7 +169,7 @@ extern const float g_13ec478;                     // 0x013ec478 0.05f
 extern const float g_1470f1c;                     // 0x01470f1c 2.0f
 extern const cSPVector3 g_162992c;                // 0x0162992c
 extern const rw::math::fpu::Matrix33Template<float, 0> g_1629a74; // 0x01629a74 identity template
-extern "C" unsigned __cdecl FNV1_String8(const char*, unsigned seed, int lower); // 0x00932e80
+namespace EA { namespace Hash { uint32_t FNV1_String8(const char* str, uint32_t hash, int mode); } }  // 0x00932e80
 // Weights of spherical-harmonic bands 1, 0, 2 and 3 for the sky light (read only here, filled at startup).
 float gSkyShBand1Weight, gSkyShBand0Weight, gSkyShBand2Weight, gSkyShBand3Weight;
 extern "C" const float  DAT_01485720;                 // 0x01485720  1.0f
@@ -2447,7 +2447,7 @@ __declspec(noinline) void cRetailLightingWorld::NotifyLightAdded(SP::cLocalLight
             transform.SetRotation(orientation);
         }
         EA::Swarm::cIRenderer::cDrawInfo drawInfo;
-        drawInfo.mResourceID = FNV1_String8("effects-point", 0x811c9dc5, 1);
+        drawInfo.mResourceID = EA::Hash::FNV1_String8("effects-point", 0x811c9dc5, 1);
         drawInfo.mDrawMode = 4;
         drawInfo.mDrawFlags |= 1;
         EA::Swarm::cDecal* decal = mDecalManager.mp->AddDecal(4, drawInfo, transform, 0.0f);
