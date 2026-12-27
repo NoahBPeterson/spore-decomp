@@ -24,7 +24,7 @@ public:
     void FUN_008fb9c0();
 };
 }
-extern "C" void __fastcall FUN_008fb9a0(char* self, int edx_unused);
+extern "C" void __fastcall FUN_008fb9a0(char* self, int);
 
 namespace EA {
 namespace Allocator {
@@ -246,11 +246,11 @@ public:
     void SetFontSize(Length);
 };
 
-// Only the first word of the member pointer holds the setter address.
+// A function pointer or the first word of a member pointer holds the setter address.
 template<typename T>
-__forceinline uint32_t SetterAddr(T member) {
+__forceinline uint32_t SetterAddr(T setter) {
     union { T setter; uint32_t address; } value;
-    value.setter = member;
+    value.setter = setter;
     return value.address;
 }
 
@@ -683,7 +683,7 @@ bool CSSParser::ParseFontSize(PropertyList* pList) {
     }
 
     if (MatchKeyword(L"larger")) {
-        pList->Add(CreatePropertyFunc_v(mAllocator, Setter((uint32_t)FUN_008fb9a0)));
+        pList->Add(CreatePropertyFunc_v(mAllocator, Setter(SetterAddr(&FUN_008fb9a0))));
     } else if (MatchKeyword(L"smaller")) {
         pList->Add(CreatePropertyFunc_v(mAllocator, Setter(SetterAddr(&::Style::StyleState::FUN_008fb9c0))));
     } else {
