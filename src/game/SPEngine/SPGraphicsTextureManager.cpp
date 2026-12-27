@@ -303,7 +303,13 @@ struct JobDesc {
     int           mField28; // +0x28
 };
 
-struct Empty16 {
+// retail keeps an exception frame in this constructor: a base with a destructor, and a call that is compiled away
+struct Empty16Base {
+    ~Empty16Base();
+};
+void Empty16Unused();
+__forceinline void Empty16Check(int fail) { if (fail) Empty16Unused(); }
+struct Empty16 : Empty16Base {
     int a, b, c, d;
     Empty16();
 };
@@ -357,7 +363,11 @@ public:
         RehashPolicy(float fMaxLoadFactor = 1.0f) : mfMaxLoadFactor(fMaxLoadFactor), mfGrowthFactor(2.0f), mnNextResize(0) {}
         MapRehashResult GetRehashRequired(uint32_t nBucketCount, uint32_t nElementCount, uint32_t nElementAdd);
     };
-    struct InsertResult { HashIterator it; bool second; };
+    struct InsertResult {
+        HashIterator it; bool second;
+        InsertResult() {}
+        InsertResult(void* node, void** bucket, bool isNew) : it(node, bucket), second(isNew) {}
+    };
     struct true_type {};
 
     InsertResult DoInsertValue(const TextureValue& value, true_type); // 0x007ab0d0
@@ -396,7 +406,8 @@ public:
 };
 } }
 
-struct TextureObject {
+// the property-list base part of TextureObject: everything but the pixel buffer
+struct TextureObjectBase {
     void*    mpVtable;
     uint32_t mRefCount;
     uint32_t mField08;
@@ -408,9 +419,15 @@ struct TextureObject {
     uint32_t mHeight;
     uint32_t mFormat;
     void*    mpBuffer;
+    TextureObjectBase() {}
+    TextureObjectBase(int width, int height);
+    ~TextureObjectBase();
+};
+struct TextureObject : TextureObjectBase {
+    TextureObject(int width, int height);     // 0x007a9e10
     void* InitBase(int width, int height);  // 0x00432960
     void* InitRGBA8(int width, int height); // 0x004328d0
-    __declspec(noinline) TextureObject* InitA8(int width, int height);    // 0x007a9e10
+    __forceinline TextureObject* InitA8(int width, int height) { this->TextureObject::TextureObject(width, height); return this; }
 };
 
 struct PointerSlot {
@@ -1114,26 +1131,31 @@ DequeIterator* DequeCopyBackward(DequeIterator* result, DequeIterator first, Deq
     return result;
 }
 
-// @ 0x007a9e10
-TextureObject* TextureObject::InitA8(int w, int h)
+__forceinline TextureObjectBase::TextureObjectBase(int width, int height)
 {
-    TextureObject* const self = this;
-    self->mpVtable = vtbl_PropertyListA;
-    self->mRefCount = 0;
-    self->mField08 = 0;
-    self->mField0c = 0;
-    self->mField10 = 0;
-    self->mField14 = 0;
-    self->mpVtable18 = vtbl_PropertyListB;
-    self->mWidth = (uint32_t)w;
-    self->mHeight = (uint32_t)h;
-    self->mFormat = (uint32_t)-1;
-    self->mpBuffer = 0;
-    self->mpVtable = vtbl_PropertyListC;
-    self->mpVtable18 = vtbl_PropertyListB2;
-    self->mpBuffer = operator new[]((unsigned)(w * h), "Graphics", 0, 0, 0, 0);
-    self->mFormat = 1;
-    return self;
+    mpVtable = vtbl_PropertyListA;
+    int refCount = (int)this + 4;
+    _InterlockedExchange((long volatile*)refCount, (long)((int)(0)));
+    mField08 = 0;
+    mField0c = 0;
+    mField10 = 0;
+    mField14 = 0;
+    char* vptr18 = (char*)&mpVtable18;
+    *(void**)vptr18 = vtbl_PropertyListB;
+    mWidth = width;
+    mHeight = height;
+    mFormat = (uint32_t)-1;
+    mpBuffer = 0;
+}
+
+// @ 0x007a9e10
+TextureObject::TextureObject(int width, int height) : TextureObjectBase(width, height)
+{
+    int size = width * height;
+    mpVtable = vtbl_PropertyListC;
+    mpVtable18 = vtbl_PropertyListB2;
+    mpBuffer = operator new[](size, "Graphics", 0, 0, 0, 0);
+    mFormat = 1;
 }
 
 extern "C" long __cdecl _InterlockedDecrement(long volatile* value);
@@ -1571,44 +1593,67 @@ void TextureManagerImpl::FinishBackgroundLoad(cTextureAsyncInfo* pInfo)
     ((JobSlots*)slots)->Clear();
 }
 
-// @ 0x007aa530
-extern "C" void __fastcall DispatchExtractTexture(TextureJob* self, int dummy, int a1, int a2, int a3, int a4)
-{
-    (void)dummy; (void)a1; (void)a2; (void)a3; (void)a4;
-    void* f8 = self->mField08;
-    void* x;
-    if (f8) {
-        if (!(*(unsigned char*)((char*)f8 + 4) & 1)) {
-            void* im0 = SP::TextureManager();
-            ((FnVP)VT(im0)[13])(im0, f8);
-        }
-        x = *(void**)f8;
-    } else {
-        x = self->mField0C;
+struct V04_s007aa530 { virtual void v0(); virtual int Release(); };
+struct V00_s007aa530 { virtual void AddRef(); };
+struct V34_s007aa530 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void Touch(int entry); };
+struct V58_s007aa530 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void Extract(int key, int result, int a, int b); };
+struct V18_s007aa530 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual int Post(int id, int message, int a, int b); };
+// the raster the dispatch holds while it extracts; released on the way out
+struct RasterHolder_s007aa530 {
+    int m0;
+    __forceinline RasterHolder_s007aa530() { m0 = 0; }
+    __forceinline ~RasterHolder_s007aa530()
+    {
+        int held = m0;
+        if (held != 0)
+            ((V04_s007aa530*)held)->Release();
     }
-    void* tmp = 0;
-    void* im = SP::TextureManager();
-    ((void(__thiscall*)(void*, void*, void*, int, int))VT(im)[22])(im, x, &tmp, 0, 0);
-    void* f10 = self->mField10;
-    void* t = tmp;
-    if ((*(int*)((char*)f10 + 0x38) & 1) && *(void**)((char*)f10 + 8))
-        Release(*(void**)((char*)f10 + 8));
-    *(void**)((char*)f10 + 8) = t;
-    AddRef(t);
-    *(int*)((char*)f10 + 0x38) |= 1;
-    *(void**)((char*)f10 + 0x20) = x;
-    void* mm = SP::MessageServer();
-    void* f10b = self->mField10;
-    ((void(__thiscall*)(void*, void*, void*, int, int))VT(mm)[6])(
-        mm, *(void**)((char*)f10b + 0x30), f10b, 0, 0);
-    Release(tmp);
+};
+// @ 0x007aa530
+void __fastcall DispatchExtractTexture(TextureJob* self, int dummy, int a1, int a2, int a3, int a4)
+{
+    RasterHolder_s007aa530 raster;
+    char* job = (char*)self;
+    int entry = *(int*)(job + 8);
+    int key;
+    if (entry != 0) {
+        if ((unsigned char)(*(unsigned char*)(entry + 4) & 1) == 0)
+            ((V34_s007aa530*)SP::TextureManager())->Touch(entry);
+        key = *(int*)entry;
+    } else {
+        key = *(int*)(job + 12);
+    }
+    V58_s007aa530* manager = (V58_s007aa530*)SP::TextureManager();
+    int held = raster.m0;
+    if (held != 0) {
+        V04_s007aa530* __restrict old = (V04_s007aa530*)held;
+        raster.m0 = 0;
+        _ReadWriteBarrier();
+        old->Release();
+    }
+    manager->Extract(key, (int)&raster.m0, 0, 0);
+    int texture = *(int*)(job + 16);
+    int result = raster.m0;
+    if ((unsigned char)(*(unsigned char*)(texture + 56) & 1) != 0) {
+        int previous = *(int*)(texture + 8);
+        if (previous != 0)
+            ((V04_s007aa530*)previous)->Release();
+    }
+    *(int*)(texture + 8) = result;
+    if (result != 0)
+        ((V00_s007aa530*)result)->AddRef();
+    *(int*)(texture + 56) |= 1;
+    *(int*)(*(int*)(job + 16) + 32) = key;
+    V18_s007aa530* server = (V18_s007aa530*)SP::MessageServer();
+    int message = *(int*)(job + 16);
+    server->Post(*(int*)(message + 48), message, 0, 0);
 }
 
 // @ 0x007aa620
 Empty16::Empty16()
 {
-    Empty16* self = this;
-    self->a = 0; self->b = 0; self->c = 0; self->d = 0;
+    a = 0; b = 0; c = 0; d = 0;
+    Empty16Check(0);
 }
 
 struct IRefObj { virtual void AddRef(); virtual void Release(); };
@@ -1766,51 +1811,137 @@ struct IExtractOwner {
     virtual bool Slot22(void* a, void* b, int c, int d);
 };
 
+struct il2c_vc0_s007aaa00 {
+    virtual void s0();
+};
+struct il2c_vc1_s007aaa00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s007aaa00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc3_s007aaa00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(int, int, int);
+};
+struct il2c_vc4_s007aaa00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s007aaa00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int);
+};
+struct il2c_vc6_s007aaa00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual bool s22(int, int, int, int);
+};
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_013eb844[];
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013eb90c[];
+extern "C" unsigned char g_0140faa8[];
+extern "C" unsigned char g_0140fab8[];
+namespace SP { extern "C" void* Renderer_0067dd50(); }  // 0x0067dd50
+int __cdecl FUN_00f473a0(...);
+struct G0_007aaa00 {
+    int v_l4012;
+    __forceinline G0_007aaa00(int t1025) {
+        int t1028;
+        v_l4012 = (int)(t1025);
+        if (t1025 != (int)(0)) {
+            t1028 = (int)(t1025);
+            ((il2c_vc0_s007aaa00*)(t1028))->s0();
+        }
+    }
+    __forceinline ~G0_007aaa00() {
+        ((il2c_vc4_s007aaa00*)(((int)((v_l4012)))))->s1();
+    }
+};
 // @ 0x007aaa00 ?Extract@TextureJob@@QAE_NPAUJobSlotGroup@@PAXHH@Z
 bool TextureJob::Extract(JobSlotGroup* slots, void* refArg, int flag, int kind)
 {
-    IExtractOwner* owner = (IExtractOwner*)this;
-    JobObject* obj = slots ? (JobObject*)((char*)slots - 8) : 0;
-    if ((unsigned char)flag) {
-        if (!kind) kind = 0x522264d;
-        void* jm0 = operator new[](0x40, "Graphics", 0, 0, 0, 0);
-        AsyncTextureInstance* j = jm0 ? InitExtractInstance(jm0, kind) : 0;
-        j->mField10 = (uint32_t)obj->mField20;
-        j->mField18 = (uint32_t)obj->mField18;
-        void* km = operator new[](0x14, "Graphics", 0, 0, 0, 0);
-        ExtractJobHolder k(km ? InitExtractRef(km) : 0);
-        RefWrapper* kp = k.p;
-        {
-            void* ov = kp->mpInstance;
-            if (j != ov) {
-                ((IRefCounted*)j)->Release();
-                kp->mpInstance = j;
-                if (ov) ((IRefCounted*)ov)->Release2();
+    int t1008, t1016, t1025, t1047;
+    int v_l56[11];
+    if ((int)slots != 0) {
+        t1008 = (int)slots + (-8);
+    } else {
+        t1008 = 0;
+    }
+    if ((unsigned char)flag != (unsigned char)0) {
+        int t1009 = (int)kind;
+        if (t1009 == 0) {
+            t1009 = 86124109;
+        }
+        int t1010 = (int)operator new[](64, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+        if (t1010 != 0) {
+            *(int*)((char*)t1010 + 48) = t1009;
+            *(int*)t1010 = (int)g_013eb90c;
+            int t1013 = t1010 + 4;
+            _InterlockedExchange((long volatile*)(t1013), (long)0);
+            *(int*)t1010 = (int)g_013eb844;
+            *(int*)((char*)t1010 + 56) = 0;
+            t1016 = t1010;
+        } else {
+            t1016 = 0;
+        }
+        *(int*)((char*)t1016 + 16) = *(int*)((char*)t1008 + 32);
+        int t1018 = *(int*)((char*)t1008 + 24);
+        *(int*)((char*)t1016 + 24) = t1018;
+        int t1019 = (int)operator new[](20, (char const *)g_013eb8a4, 0, 0, (char const *)0, 0);
+        if (t1019 != 0) {
+            *(int*)t1019 = (int)g_0140faa8;
+            int t1022 = t1019 + 4;
+            _InterlockedExchange((long volatile*)(t1022), (long)0);
+            *(int*)t1019 = (int)g_0140fab8;
+            *(int*)((char*)t1019 + 8) = 0;
+            *(int*)((char*)t1019 + 12) = 0;
+            *(int*)((char*)t1019 + 16) = 0;
+            t1025 = t1019;
+        } else {
+            t1025 = 0;
+        }
+        G0_007aaa00 o0(t1025);
+        int t1033 = *(int*)((char*)t1025 + 16);
+        if (t1016 != t1033) {
+            ((il2c_vc1_s007aaa00*)t1016)->s1();
+            *(int*)((char*)t1025 + 16) = t1016;
+            if (t1033 != 0) {
+                ((il2c_vc2_s007aaa00*)t1033)->s2();
             }
         }
-        ((AtomicRefPtrSlot*)&kp->mpRef8)->Assign(slots);
-        kp->mpRaster = 0;
-        {
-            JobDesc desc;
-            desc.mField00 = 4;
-            desc.mField04 = 0;
-            desc.mFlag08  = 1;
-            desc.mField0C = 0;
-            desc.mField10 = 0;
-            desc.mField14 = 0;
-            desc.mField18 = 0;
-            desc.mField1C = 0;
-            desc.mField20 = 0;
-            desc.mField24 = 0;
-            desc.mField28 = 0;
-            void* jm = SP::Renderer();
-            ((void(__thiscall*)(void*, void*, int, void*))VT(jm)[0x78 / 4])(jm, kp, 0, &desc);
-        }
-        return true;
+        ((cAtomicRefPtr*)(((int)(t1025 + 8))))->operator=((cAtomicRefObject *)slots);
+        *(int*)((char*)t1025 + 12) = 0;
+        (v_l56[1]) = 0;
+        (*(unsigned char*)&v_l56[2]) = 1;
+        (v_l56[3]) = 0;
+        (v_l56[4]) = 0;
+        (v_l56[5]) = 0;
+        (v_l56[6]) = 0;
+        (v_l56[7]) = 0;
+        (v_l56[8]) = 0;
+        (v_l56[9]) = 0;
+        (v_l56[10]) = 0;
+        (v_l56[0]) = 4;
+        ((il2c_vc3_s007aaa00*)SP::Renderer_0067dd50())->s30(t1025, 0, (int)((int)((int)&v_l56)));
+        return (bool)(1);
     }
-    if (!(obj->mState0C & 1))
-        owner->Slot13((char*)obj + 8);
-    return owner->Slot22(obj->mField08, refArg, 0, 0);
+    if ((unsigned char)(*(unsigned char*)((char*)t1008 + 12) & 1) == 0) {
+        int ab1 = (int)(t1008 + 8); int& ar1 = ab1;
+        ((il2c_vc5_s007aaa00*)this)->s13((int)ar1);
+    }
+    return (bool)((unsigned char)((bool)((il2c_vc6_s007aaa00*)this)->s22((int)((int)(*(int*)((char*)t1008 + 8))), (int)refArg, 0, 0)));
 }
 
 // @ 0x007aabb0
@@ -1969,6 +2100,7 @@ void cLoadQueue::ClearEntries()
     mQueue.clear();
 }
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int elementAdd); };   // 0x00921440
 // @ 0x007ab0d0
 TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const TextureValue& value, true_type)
 {
@@ -1976,19 +2108,19 @@ TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const Texture
     uint32_t n = c % mnBucketCount;
     TextureNode** pBucket = mpBucketArray + n;
     TextureNode* pNode = *pBucket;
+    bool found = false;
     while (pNode != 0) {
         if (value.first.mInstance == pNode->key.mInstance &&
             value.first.mType == pNode->key.mType &&
             value.first.mGroup == pNode->key.mGroup) {
-            InsertResult found;
-            found.it.mpNode = pNode;
-            found.second = false;
-            found.it.mpBucket = (void**)pBucket;
-            return found;
+            found = true;
+            break;
         }
         pNode = pNode->pNext;
     }
-    const MapRehashResult bRehash = mRehashPolicy.GetRehashRequired(mnBucketCount, mnElementCount, 1);
+    if (!found) {
+    MapRehashResult bRehash;
+    ((PoolRehashPolicy*)&mRehashPolicy)->GetRehashRequired((unsigned char*)&bRehash, mnBucketCount, mnElementCount, 1);
     TextureNode* pNew = (TextureNode*)operator new[](0x14, "Graphics", 0, 0, gTextureAllocFile, 0xd1);
     if (pNew != 0) {
         pNew->key = value.first;
@@ -2002,11 +2134,9 @@ TextureInstanceMap::InsertResult TextureInstanceMap::DoInsertValue(const Texture
     pNew->pNext = mpBucketArray[n];
     mpBucketArray[n] = pNew;
     ++mnElementCount;
-    InsertResult added;
-    added.it.mpNode = pNew;
-    added.it.mpBucket = (void**)(mpBucketArray + n);
-    added.second = true;
-    return added;
+    return InsertResult(pNew, (void**)(mpBucketArray + n), true);
+    }
+    return InsertResult(pNode, (void**)pBucket, false);
 }
 
 // @ 0x007ab2f0
@@ -2188,11 +2318,31 @@ void cLoadQueue::Update()
     // PARTIAL: drain load queue.
 }
 
+struct il2c_bv16_s007abae0 { int d0, d1, d2, d3; il2c_bv16_s007abae0() {} il2c_bv16_s007abae0(const il2c_bv16_s007abae0& o) : d0(o.d0), d1(o.d1), d2(o.d2), d3(o.d3) {} };
 // @ 0x007abae0
 void cLoadQueueStub::Schedule(void* pKey)
 {
-    (void)pKey;
-    // PARTIAL: enqueue load request.
+    int v_l16[4];
+    int t1 = (int)this + 92;
+    int t2 = (int)this + 76;
+    ((void (__cdecl*)(unsigned int, il2c_bv16_s007abae0, il2c_bv16_s007abae0, unsigned int))&::StallUntilLoaded)((unsigned int)(((int)((int)&v_l16))), (*(il2c_bv16_s007abae0*)t2), (*(il2c_bv16_s007abae0*)t1), (unsigned int)(((int)(*(int*)(char*)pKey))));
+    int t1020 = (v_l16[0]);
+    if (t1020 != *(int*)((char*)this + 92)) {
+        *(int*)t1020 = (int)(((int)(*(int*)(char*)pKey)));
+        return;
+    }
+    int t1024 = *(volatile int*)((char*)this + 92);
+    int t1025 = (int)this + 68;
+    int t1026 = t1024 + 4;
+    if (t1026 != *(int*)((char*)t1025 + 32)) {
+        *(int*)((char*)t1025 + 24) = t1026;
+        if (t1024 == 0) {
+            return;
+        }
+        *(int*)t1024 = (int)(((int)(*(int*)(char*)pKey)));
+        return;
+    }
+    ((DequeMap*)t1025)->PushBack((int *)pKey);
 }
 
 struct D3DTextureNotify {

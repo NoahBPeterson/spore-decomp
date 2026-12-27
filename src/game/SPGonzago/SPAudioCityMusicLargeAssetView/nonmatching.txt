@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ea1900 151 (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) large asset view constructor; the music object and viewer factories are modelled as external creators instead of the retail inlined constructors; equiv UNSUPPORTED (unresolved construction helpers)
