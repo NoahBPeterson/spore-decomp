@@ -61,15 +61,14 @@ can run the same check locally (below) before you open the pull request.
 
 ## The loop
 
-1. **Pick a function.** `.venv/bin/python tools/contrib/task.py --list --max-size 256` lists functions that already
-   have complete C++ source whose bytes still differ, **fewest tries first, then smaller size bands first**: quick
-   wins nobody has fought with yet come first. "Tries" counts how often the function's note was rewritten (from git
-   history), so a function that has beaten several people sinks. Within a size band the order is **your own**, a
-   shuffle seeded by your git name and email (or `--seed`), so people starting at the same time pick different
-   functions. Functions already in an open pull request are hidden (see step 3). Each row shows the note left by
-   whoever worked on it last. (`--by diff` sorts by fewest differing bytes instead; `--by size` smallest first.)
-   Functions nobody has started (0 tries, "no source yet") come first: `task.py <address>` names the new file to
-   create for them.
+1. **Pick a function.** `.venv/bin/python tools/contrib/task.py --list` offers every open function (complete C++
+   source whose bytes still differ, or no source yet) in **your own order**: a shuffle of the whole list seeded by your
+   git name and email (or `--seed`), so that people do not all start on the same functions. Work from the top of your
+   own list. Functions already in an open pull request are hidden (see step 3). Each row shows the level, the size, the
+   tries (how often the function's note was rewritten, from git history) and the note left by whoever worked on it last.
+   Narrow it with `--level moderate` or `--max-size 512`, which keep your own order. `--by tries`, `--by diff` and
+   `--by size` sort the easiest first instead, but they show everybody nearly the same functions, so expect company.
+   For a function with "no source yet", `task.py <address>` names the new file to create.
    Rows marked "same shape as 0x..." are functions whose bytes a generated match reproduced with another function's
    source that calls or reads other addresses (`match/shape_only.txt`): copy that function, point its calls and
    globals at what retail uses here, and `check.py` records it. These count as byte-exact once written, and the site

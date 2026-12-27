@@ -129,5 +129,28 @@ class QueueTests(unittest.TestCase):
         self.assertEqual({row[1] for row in task.never_tried(64)}, {5, 7})
 
 
+class ListOrderTests(unittest.TestCase):
+    """--list offers every open function, and two people do not get the same ones on top"""
+    def listed(self, *args):
+        rows = [(100 + i % 3000, 0x00401000 + 16 * i, '-', 'src/game/X', '') for i in range(3000)]
+        out = io.StringIO()
+        with patch.object(sys, 'argv', ['task.py', '--list', *args]), patch.object(task, 'open_work', lambda lim: rows), \
+                patch.object(task, 'never_tried', lambda lim: []), patch.object(task, 'blocked', set), \
+                patch.object(task, 'marked', set), patch.object(task, 'equivalent', dict), \
+                patch.object(task, 'shape_only', dict), patch.object(task, 'tries', dict), \
+                patch.object(task, 'claims', dict), contextlib.redirect_stdout(out):
+            self.assertEqual(task.main(), 0)
+        return out.getvalue(), [l.split()[0] for l in out.getvalue().splitlines() if l.startswith('  0x')]
+
+    def test_every_level_is_offered(self):
+        self.assertIn('3000 functions to work on', self.listed('--seed', 'a')[0])
+
+    def test_people_start_on_different_functions(self):
+        a, b = self.listed('--seed', 'a')[1], self.listed('--seed', 'b')[1]
+        self.assertEqual((len(a), len(b)), (40, 40))
+        self.assertLess(len(set(a) & set(b)), 8)
+        self.assertEqual(a, self.listed('--seed', 'a')[1])
+
+
 if __name__ == '__main__':
     unittest.main()
