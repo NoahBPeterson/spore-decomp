@@ -4,6 +4,9 @@
 
 #include "EA/Allocator/GlobalOperators.h"
 #include "sse_helpers.h"
+#define SPECIESMANAGERTYPES_NO_GLOBALS
+#include "SP/SpeciesManagerTypes.h"
+#undef SPECIESMANAGERTYPES_NO_GLOBALS
 #include "game/types.h"
 #include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "EA/Swarm/cIEffectsWorld.h"
@@ -3578,7 +3581,6 @@ int   __cdecl SP_PropertyManager();
 extern void*         g_16c7aa4;      // 0x016c7aa4
 float g_15abf5c = 1.0f;      // 0x015abf5c
 static const float g_13ec4d0 = 100.0f;      // 0x013ec4d0 (100.0f)
-void* __cdecl FUN_00401090(void*);                      // 0x00401090
 int __cdecl FUN_00c028b0(int *, char);                 // 0x00c028b0
 float GetSkinLevelValue(int level);  // 0x004d12a0
 void  __cdecl FUN_00881ae0(int, int, void*, int);       // 0x00881ae0
@@ -3618,7 +3620,7 @@ struct Obj14C0 {
 struct ProfileSlot {            // the slot the profile manager's ids resolve to
     char          pad000[0x170];    // +0x000
     float         f170;         // +0x170
-    unsigned char b174;         // +0x174
+    bool          b174;         // +0x174
     unsigned char b175;         // +0x175
 };
 struct SpeciesProfile {         // what the 0x004df550 lookup hands back
@@ -3966,17 +3968,8 @@ struct Fn00929e70 {
 struct Fn00929da0 {
     void fn(void*, void*, int);     // 0x00929da0
 };
-struct Fn00ecf400 {
-    bool fn(int, void*);            // 0x00ecf400
-};
 struct ScenarioObj {
     void fn(void*);     // 0x00f42580
-};
-struct Fn00f45970 {
-    void fn();          // 0x00f45970
-};
-struct Fn00f45a80 {
-    void fn();          // 0x00f45a80
 };
 struct Fn0082f9a0 {
     void fn(void*);     // 0x0082f9a0
@@ -4028,18 +4021,13 @@ struct il2c_s00ed0c60_vc2 {
 };
 
 // ---------------------------------------------------------------- 0x00ed0ce0
-struct MsgCE0 {                 // the message the handler is handed
-    void*    p00;               // +0x00
+struct ScenarioProfileMessage {                 // the message the handler is handed
+    UIWindowInterface* source;  // +0x00
     int      f04;               // +0x04
     unsigned id;                // +0x08
     int      kind;              // +0x0c
     int      f10;               // +0x10
     int      f14;               // +0x14
-};
-struct ObjCE0 {
-    char  pad00[0x20];          // +0x00
-    void* layout;               // +0x20  cSPUILayout
-    bool  f(int, MsgCE0*);
 };
 
 // ---------------------------------------------------------------- 0x00ed1030
@@ -4094,11 +4082,11 @@ struct Refresh1180 { virtual void v0(); virtual void v1(); virtual void v2(); vi
 extern void* g_1440aec;      // 0x01440aec (arena byte offset the list nodes are addressed with)
 extern void* g_15ac028;      // 0x015ac028 (pointer constant)
 
-void* __cdecl WalkFind(void*);                      // 0x008050f0
+unsigned int WalkFind(UIWindowInterface*);                      // 0x008050f0
 void* __cdecl FUN_005ff6a0(void*);                      // 0x005ff6a0
 void* __cdecl FUN_00a206f0(void);                       // 0x00a206f0
 void  __cdecl RecordEvent2(int, void*);                 // 0x00435ed0
-void  __cdecl FUN_00edfa30(void*, void*, void*, void*, void*);  // 0x00edfa30
+extern "C" bool __cdecl FUN_00edfa30(int, int, int, int, int);  // 0x00edfa30
 // ---- end of declarations moved from _at_00ed0000.cpp ----
 
 // @ 0x005f2180
@@ -9826,73 +9814,97 @@ void* __stdcall FUN_00ed0cc0(char flag)
     return FUN_00ece3f0(0);
 }
 
+extern "C" wchar_t g_13f9c70[];
+namespace EA { namespace Locale { int SetNumberString(__int64, wchar_t*, int); } }
+struct cScenarioData_s00f3_bcb0 { char* GetKey(); };                 // 0x00f3bcb0
+void SetValueField(EA::UTFWin::IWindow*, float, bool, bool, uint32_t, const wchar_t*);
+struct cSphere {
+    char pad00[0x10];
+    ProfileSlot* profile;
+    void f45970();
+    void f45a80();
+};
+struct ScenarioEditor {
+    char prefix[0x74];
+    cSphere* scene;
+};
+static inline cSphere* GetScene() { return ((ScenarioEditor*)g_16c7aa4)->scene; }
+static inline ProfileSlot* GetSlot() { return GetScene()->profile; }
+class ScenarioProfileUI : public ScenarioDropItemUI {
+public:
+    virtual bool DoMessage(EA::UTFWin::IWindow*, const EA::UTFWin::Message&);
+};
 // @ 0x00ed0ce0
-bool ObjCE0::f(int arg, MsgCE0* msg)
+bool ScenarioProfileUI::DoMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
-    unsigned id = msg->id;
-    if (id == 0x7be2444) {
-        if (((Fn00ecf400*)this)->fn(arg, msg)) {
-            void* w = ((cSPUILayout*)layout)->FindWindowByID(0x757acb8, true);
-            if (w != 0)
-                ((Fn0082f9a0*)SetWindowSPShader((UIWindowInterface *)w, 1, 0))->fn((void*)0x13f9c70);
+    const ScenarioProfileMessage* msg = (const ScenarioProfileMessage*)&message;
+    bool handled = false;
+    switch (msg->id) {
+    case 0x7be2444:
+        if (ScenarioDropItemUI::DoMessage(window, message)) {
+            void* w = mpLayout->FindWindowByID(0x757acb8, true);
+            if (w != 0) {
+                Fn0082f9a0* shader = (Fn0082f9a0*)SetWindowSPShader((UIWindowInterface*)w, 1, 0);
+                shader->fn(g_13f9c70);
+            }
             return true;
         }
-    } else if (id == 0x7a44749) {
-        if (msg->kind == 0x742cd10 && WalkFind(msg->p00) == (void*)0x7c8b2a0) {
-            ((Fn00f45a80*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
-            return true;
+        break;
+    case 0x7a44749:
+        if (msg->kind == 0x742cd10 && WalkFind(msg->source) == 0x7c8b2a0) {
+            GetScene()->f45a80();
+            handled = true;
         }
-    } else if (id == 0x7a4489c) {
-        if (msg->kind == 0x742cd10 && WalkFind(msg->p00) == (void*)0x7c8b2a0) {
-            ((Fn00f45970*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
-            return true;
+        break;
+    case 0x7a4489c:
+        if (msg->kind == 0x742cd10 && WalkFind(msg->source) == 0x7c8b2a0) {
+            GetScene()->f45970();
+            handled = true;
         }
-    } else if (id == 0x287259f6) {
+        break;
+    case 0x287259f6:
         if (msg->kind == 0x770b540) {
-            ((Fn00f45970*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
-            void* m = *(void**)((char*)g_16c7aa4 + 0x74);
-            ((ProfileSlot*)*(void**)((char*)m + 0x10))->b175 = (unsigned char)(msg->f14 != 0);
-            ((Fn00f45a80*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
-            void* m2 = *(void**)((char*)g_16c7aa4 + 0x74);
-            unsigned char on = ((ProfileSlot*)*(void**)((char*)m2 + 0x10))->b175;
-            void* sys = FUN_00a206f0();
-            if (sys != 0)
-                sys = ((FT_1_s00ed0b70)(*(void***)sys)[0x20 / 4])(sys);
-            RecordEvent2(on != 0 ? 0x9316596c : 0x72b10481, sys);
+            GetScene()->f45970();
+            GetSlot()->b175 = msg->f14 != 0;
+            GetScene()->f45a80();
+            if (GetSlot()->b175) {
+                SP::Audio::ISystemAT* audio = SP::Audio::GetSystemAT();
+                RecordEvent2(0x9316596cu, (unsigned int)(audio ? audio->FUN_00a206f0() : 0));
+            } else {
+                SP::Audio::ISystemAT* audio = SP::Audio::GetSystemAT();
+                RecordEvent2(0x72b10481u, (unsigned int)(audio ? audio->FUN_00a206f0() : 0));
+            }
             return true;
         }
-    } else if (id == 0xef00a884) {
-        if (msg->kind == 0x742cd10 && WalkFind(msg->p00) == (void*)0x7c8b2a0) {
+        break;
+    case 0xef00a884:
+        if (msg->kind == 0x742cd10 && WalkFind(msg->source) == 0x7c8b2a0) {
             void* item = 0;
-            void* w = FUN_005ff6a0(msg->p00);
+            void* w = FUN_005ff6a0(msg->source);
             if (w != 0)
                 item = ((FT_1_s00ed0b70)(*(void***)w)[0x20 / 4])(w);
-            ProfileSlot* p = (ProfileSlot*)*(void**)((char*)*(void**)((char*)g_16c7aa4 + 0x74) + 0x10);
-            char text[0x40];
-            text[0] = 0;
-            FUN_00edfa30(item, &p->f170, text, &p->b174, (void*)0x7c8d5f4);
+            ProfileSlot* p = GetSlot();
+            char clipped = 0;
+            FUN_00edfa30((int)item, (int)&p->f170, (int)&clipped, (int)&p->b174, 0x7c8d5f4);
             float f = -1.0f;
-            void* mgr = ((Fn00f3bcb0*)*(void**)((char*)g_16c7aa4 + 0x74))->fn();
-            SpeciesProfile* prof = (SpeciesProfile*)((Fn004df550*)FUN_00401090(mgr))->fn(mgr);
+            SpeciesProfile* prof = (SpeciesProfile*)((SP::cSPEditorSpeciesManager_s004d_f2d0*)
+                SP::GetSpeciesManagerInstance())->GetProfile(
+                    *(EA::ResourceMan::Key*)((cScenarioData_s00f3_bcb0*)GetScene())->GetKey());
             if (prof != 0) {
-                float v = GetSkinLevelValue(FUN_00c028b0((int *)prof, 1)) + prof->f56c;
-                int i = (int)v;
-                if ((float)i < v)
-                    i++;
+                float v = GetSkinLevelValue(FUN_00c028b0((int*)prof, 1)) + prof->f56c;
+                int i = SseCeilToInt(v);
                 f = (float)i * p->f170;
             }
-            int n = (int)f;
-            if ((float)n < f)
-                n++;
-            FUN_00881ae0(n, n >> 31, text, 0x20);
-            FUN_00edf830(((cSPUILayout*)layout)->FindWindowByID(0x7c8b2a0, true), p->f170, 0, p->b174,
-                         (void*)0x7c8d5f4, text);
-            return true;
+            int n = SseCeilToInt(f);
+            wchar_t text[0x20];
+            EA::Locale::SetNumberString(n, text, 0x20);
+            SetValueField(mpLayout->FindWindowByID(0x7c8b2a0, true), p->f170, false, p->b174,
+                          0x7c8d5f4, text);
+            handled = true;
         }
+        break;
     }
-    if (((Fn00ecf400*)this)->fn(arg, msg))
-        return true;
-    return false;
+    return handled || ScenarioDropItemUI::DoMessage(window, message);
 }
 
 // reads the current shape's width into the shared float the window setter consumes
