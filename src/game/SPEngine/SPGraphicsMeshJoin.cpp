@@ -34,6 +34,7 @@
 #include "SP/tMDShort4.h"
 #include "SP/tMDUByte4.h"
 #include "assign_vector.h"
+#include "cSPBoundingBox.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1006,17 +1007,18 @@ static __forceinline int NextCorner(const Rec18& polygon, int corner)
 // @ 0x00720290
 void MeshAdj::AddTri(int a, int n, int c, int* in, Pair16* out, int d)
 {
-    (*(mRecords + a)).f0 = in;
-    (*(mRecords + a)).f1 = out;
-    (*(mRecords + a)).f2 = 0;
-    (*(mRecords + a)).f3 = d;
-    (*(mRecords + a)).f4 = n;
-    (*(mRecords + a)).f5 = c;
+    Rec18* const& records = mRecords;
+    records[a].f0 = in;
+    records[a].f1 = out;
+    records[a].f2 = 0;
+    records[a].f3 = d;
+    records[a].f4 = n;
+    records[a].f5 = c;
 
     for (int i = 0; i < n; ++i) {
         Pair16& opposite = out[i];
         bool linked = false;
-        const int next = NextCorner(*(mRecords + a), i);
+        const int next = NextCorner(mRecords[a], i);
         const int vertex = in[i];
         opposite.first = -1;
         opposite.second = -1;
@@ -1025,7 +1027,7 @@ void MeshAdj::AddTri(int a, int n, int c, int* in, Pair16* out, int d)
         Pair16 edge = *link;
         while (edge.first >= 0) {
             Rec18* const other = mRecords + edge.first;
-            if (other->f0[edge.second] == (*(mRecords + a)).f0[next] && (mFlag || a == edge.first)) {
+            if (other->f0[edge.second] == mRecords[a].f0[next] && (mFlag || a == edge.first)) {
                 const EdgeFilter& filter = mFilter;
                 if (!filter.mCb || filter(mRecords, edge, EdgeRef(a, next))) {
                     *link = other->f1[edge.second];
@@ -6367,133 +6369,59 @@ bool FUN_00732360(int p)
     return t1009;
 }
 
-// @ 0x00732a30
-void FUN_00732a30(int param_1, float* param_2)
+// One element array of a mesh, held for the scope that reads it.
+struct ElementView {
+    const int mCount;
+    const unsigned char* const mData;
+    const uint16_t mStride;
+    const EA::AutoRefCount<EA::COM::IRefCount> mOwner;
+    __forceinline ElementView(const SP::cEltArrayRef& x)
+        : mCount(x.mNumElts), mData(x.mData), mStride(x.mEltStride), mOwner(x.mDataRC) {}
+};
+static __forceinline float LengthSquaredXY(const cSPVector3& v) { return v[0] * v[0] + v.y * v.y; }
+static __forceinline void AddPoint(cSPBoundingBox& box, const cSPVector3& p)
 {
-    int iVar4 = FUN_0071ddc0(param_1, 1, 0, 3, 0xe);
-    if (iVar4 < 0)
-        return;
-    int iVar2 = *(int*)(param_1 + 8);
-    iVar4 = iVar4 * 0x20;
-    int iVar6 = *(int*)(iVar4 + 0x10 + iVar2);
-    uint16_t uVar1 = *(uint16_t*)(iVar4 + 0x1a + iVar2);
-    iVar2 = iVar4 + 0x10 + iVar2;
-    RefCnt* piVar3 = *(RefCnt**)(iVar2 + 0xc);
-    int iVar4b = *(int*)(iVar2 + 4);
-    if (piVar3 != 0)
-        piVar3->AddRef();
+    typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+    if (box.mMin.x > box.mMax.x) {   // still empty
+        (Vector3&)box.mMin = (const Vector3&)p;
+        (Vector3&)box.mMax = (const Vector3&)p;
+    } else {
+        if (box.mMin.x > p.x)
+            box.mMin.x = p.x;
+        else if (p.x > box.mMax.x)
+            box.mMax.x = p.x;
+        if (box.mMin.y > p.y)
+            box.mMin.y = p.y;
+        else if (p.y > box.mMax.y)
+            box.mMax.y = p.y;
+        if (box.mMin.z > p.z)
+            box.mMin.z = p.z;
+        else if (p.z > box.mMax.z)
+            box.mMax.z = p.z;
+    }
+}
 
-    float fVar8 = 0.0f;
-    float local_10 = 0.0f;
-    if (iVar6 > 0)
-    {
-        float* pfVar5 = (float*)(iVar4b + 4);
-        do
-        {
-            float fVar7 = *pfVar5 * *pfVar5 + pfVar5[-1] * pfVar5[-1];
-            if (fVar8 < fVar7)
-                fVar8 = fVar7;
-            if (*param_2 <= param_2[3])
-            {
-                fVar7 = pfVar5[-1];
-                if (*param_2 <= fVar7)
-                {
-                    if (param_2[3] < fVar7)
-                        param_2[3] = fVar7;
-                }
-                else
-                {
-                    *param_2 = fVar7;
-                }
-                fVar7 = *pfVar5;
-                if (param_2[1] <= fVar7)
-                {
-                    if (param_2[4] <= fVar7 && fVar7 != param_2[4])
-                        param_2[4] = fVar7;
-                }
-                else
-                {
-                    param_2[1] = fVar7;
-                }
-                fVar7 = pfVar5[1];
-                if (param_2[2] <= fVar7)
-                {
-                    if (param_2[5] <= fVar7 && fVar7 != param_2[5])
-                        param_2[5] = fVar7;
-                }
-                else
-                {
-                    param_2[2] = fVar7;
-                }
-            }
-            else
-            {
-                *param_2 = pfVar5[-1];
-                param_2[1] = *pfVar5;
-                param_2[2] = pfVar5[1];
-                param_2[3] = pfVar5[-1];
-                param_2[4] = *pfVar5;
-                param_2[5] = pfVar5[1];
-            }
-            pfVar5 = (float*)((uint8_t*)pfVar5 + uVar1);
-            iVar6 = iVar6 - 1;
-            local_10 = fVar8;
-        } while (iVar6 != 0);
-    }
-    local_10 = sqrtf(local_10);
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
+// Grows bounds by every position of the mesh and by the radius that the mesh sweeps when it turns around z.
+// @ 0x00732a30
+void FUN_00732a30(const SP::cMeshData* mesh, cSPBoundingBox* bounds)
+{
+    const int index = SP::FindEltArrayIndex(mesh, (SP::tMDSemantic)1, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
+    if (index >= 0) {
+        const ElementView positions(mesh->mEltArrays[index].mArray);
+        float radius = 0.0f;
+        for (int i = 0; i < positions.mCount; ++i) {
+            const cSPVector3& p = *(const cSPVector3*)(positions.mData + i * positions.mStride);
+            const float lengthSquared = LengthSquaredXY(p);
+            if (lengthSquared > radius)
+                radius = lengthSquared;
+            AddPoint(*bounds, p);
         }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
+        radius = sqrtf(radius);
+        const cSPVector3 right(radius, 0.0f, 0.0f);
+        AddPoint(*bounds, right);
+        const cSPVector3 left(-radius, 0.0f, 0.0f);
+        AddPoint(*bounds, left);
     }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    local_10 = -local_10;
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
-        }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
-    }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    if (piVar3 != 0)
-        piVar3->Release();
 }
 
 struct Vec4_732eb0

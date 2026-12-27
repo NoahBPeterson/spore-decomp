@@ -566,8 +566,7 @@ void __cdecl FUN_00761110(D0_s7610* p);                                       //
 extern "C" void  __cdecl SP_SHFromCubeMap(void* a, void* b, int c, int d, int e) throw(...);          // 0x6e51b0
 // 0x7c4be0 is SP::cViewer::SetRenderTarget (declared in SP/cViewer.h)
 // 0x472b80 is rw::math::fpu::QuaternionFromMatrix33<float,0> (declared in SP/MathHelpers.h)
-extern "C" void  __cdecl CaptureCubeMap(void* worlds, float* w, void* center, int size, float nearDist,
-float farDist, void* dir, int flags);          // 0x6e4210
+namespace SP { void CaptureCubeMap(int*, float*, float*, unsigned short, int, int, bool, int); }          // 0x6e4210
 extern "C" extern char vtbl_13ec458[];
 extern "C" extern char vtbl_140e254[];
 extern "C" extern char vtbl_140e244[];
@@ -762,7 +761,7 @@ struct cRTTCapture : RefCountV, IHandlerRC {
     cRenderTargetRectID mCubemapFaceRectID;   // +0x0c
     void*               mCubeViewers[6];      // +0x14
     void*               mImpostorViewers[6];  // +0x2c
-    float               mSunDir[3];           // +0x44
+    Vector3             mSunDir;              // +0x44
     unsigned            mCurrentCubemapRes;   // +0x50
     bool                mOutCoeffs;           // +0x54
     char                pad55[3];
@@ -792,6 +791,8 @@ struct cRTTCapture : RefCountV, IHandlerRC {
     cRTTCapture();
     ~cRTTCapture();
 
+    // 0x0076ba30
+    void TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last);
     // @ 0x0076bc50  Snapshot/cubemap capture job (7 dwords, mixed inlined EASTL setup).
     bool TakeSnapshot(void* view, int res2, int res, int cube, unsigned flags,
                       unsigned p7, unsigned genSH);
@@ -940,6 +941,10 @@ struct AppCtx50 {
 struct AppObj {
     PV8 PV8 PV4
     virtual AppCtx50* GetCtx50();        // +0x50
+};
+struct CaptureGraphics {
+    PV8 PV8 PV
+    virtual void SetCapturing(int on);   // +0x44
 };
 struct MsgServer { PV4 PV virtual void Post(uint32_t id, void* msg, int flag); };
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
@@ -2582,49 +2587,73 @@ E28* __cdecl CopyRange28(E28* first, E28* last, E28* dest)
     return (E28*)((int)((*(int*)&dest)));
 }
 
-// @ 0x0076ba30
-void __fastcall CaptureCubeMap76ba(RTTCapture* self, int unused, int faceSize, Vector3* center, int a4, int a5, char orient, char a7, unsigned char a8, int a9, unsigned char a10, Vector3* dir, int a12)
+static __forceinline Vector3 MakeCaptureVector(float x, float y, float z)
 {
-    (void)unused; (void)a4; (void)a5;
-    self->mBasis[0] = 0.0f;
-    self->mBasis[1] = 0.0f;
-    self->mBasis[2] = 0.0f;
-    Vector3 from = {0.0f, 0.0f, 0.0f};
-    if (center)
-        from = *center;
-    if (dir) {
-        self->mBasis[0] = dir->x;
-        self->mBasis[1] = dir->y;
-        self->mBasis[2] = dir->z;
+    Vector3 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+struct CaptureRotation {
+    float x, y, z, w;
+    CaptureRotation() {}
+    CaptureRotation(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+    CaptureRotation& operator=(const CaptureRotation& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+};
+struct CaptureMatrix { float m[16]; };
+struct CaptureTransform {
+    unsigned short mFlags;              // +0x00
+    unsigned short mModificationCount;  // +0x02
+    Vector3 mTranslation;               // +0x04
+    float mScale;                       // +0x10
+    rw::math::fpu::Matrix33Template<float, 0> mRotation;      // +0x14
+    CaptureTransform() : mFlags(0), mModificationCount(0)
+    {
+        mTranslation.x = gCaptureTranslation.x;
+        mTranslation.y = gCaptureTranslation.y;
+        mTranslation.z = gCaptureTranslation.z;
+        mScale = 1.0f;
+        mRotation.Assign(gCaptureRotation);
     }
-    float w = 1.0f;
-    if (orient) {
-        cSPTransform_s0076_acd0 xf;                       // orientation basis for the capture
-        xf.mFlags = 0;
-        xf.mModificationCount = 0;
-        xf.mTranslation.x = gCaptureTranslation.x;
-        xf.mTranslation.y = gCaptureTranslation.y;
-        xf.mTranslation.z = gCaptureTranslation.z;
-        xf.mScale = 1.0f;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)xf.mRotation)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)(&gCaptureRotation)));
-        int* app = (int*)SP::GraphicsSystem();
-        int* ctx = (int*)(*(int(__thiscall**)(int*))(*app + 0x50))(app);
-        CaptureCam76* cam = (*(CaptureCam76*(__thiscall**)(int*))(*ctx + 0x1c))(ctx);
-        ((SP::cViewer*)cam)->GetTransform((cSPTransform*)&xf);
-        from = xf.mTranslation;
-        float basis[16];                        // 4x4 basis the quaternion is read from
-        ((BasisM*)&xf)->Build(basis);
-        float* quat = (float*)QuatFromBasis(&basis[8], basis, 0.0f);
-        w = quat[3];
+};
+// BasisM::Build (0x006b9440) and QuatFromBasis (0x0076b930) as the caller sees them: both return by value, the hidden
+// pointer is the `out` argument of their definitions.
+typedef CaptureMatrix (BasisM::*TransformToMatrix)();
+typedef CaptureRotation(__cdecl* MatrixToRotation)(const CaptureMatrix&, float);
+
+// Captures the six faces of a cube map around `position`, or from the active viewer's transform.
+// @ 0x0076ba30
+void cRTTCapture::TakeCubeSnapshot(unsigned resolution, const Vector3* position, bool unused, unsigned message, bool useViewer, bool generateSH, bool outCoeffs, const char* coeffFilename, bool brightenDir, const Vector3* sunDirection, bool flip, bool last)
+{
+    (void)unused;
+    Vector3 center;
+    CaptureRotation rotation;
+    center.x = 0.0f;
+    center.y = 0.0f;
+    center.z = 0.0f;
+    mSunDir = MakeCaptureVector(0.0f, 0.0f, 0.0f);
+    if (position)
+        center = *position;
+    if (sunDirection)
+        mSunDir = *sunDirection;
+    rotation = CaptureRotation(0.0f, 0.0f, 0.0f, 1.0f);
+    if (useViewer) {
+        CaptureTransform transform;
+        AppCtx50* context = ((AppObj*)SP::App())->GetCtx50();
+        ((SP::cViewer*)context->GetTransform())->GetTransform((cSPTransform*)&transform);
+        center = transform.mTranslation;
+        rotation = ((MatrixToRotation)QuatFromBasis)((((BasisM*)&transform)->*(TransformToMatrix)&BasisM::Build)(), 0.0f);
     }
-    self->m58 = a9;
-    self->m54 = a8;
-    self->m60 = (void*)a5;
-    self->m5d = a7;
-    self->mFaceSize = faceSize;
-    self->m5c = a10;
-    ((void(__thiscall**)(void*, int))*(void***)self->mRenderCtx)[0x44 / 4](self->mRenderCtx, 1);
-    CaptureCubeMap(self->mPhysA, &w, &from, faceSize, 0.1f, 10000.0f, dir, a12);
+    mCurrentCubemapRes = resolution;
+    mOutCoeffs = outCoeffs;
+    mCoeffFilename = (char*)coeffFilename;
+    mBrightenDir = brightenDir;
+    mGenerateSH = generateSH;
+    mCubeCaptureMessage = message;
+    ((CaptureGraphics*)mGraphicsSystem)->SetCapturing(1);
+    typedef void(__cdecl * CaptureFunction)(void**, const float*, const float*, unsigned, float, float, bool, bool);
+    ((CaptureFunction)SP::CaptureCubeMap)(mCubeViewers, &center.x, &rotation.x, resolution, 0.1f, 10000.0f, flip, last);
 }
 
 // @ 0x0076bc50

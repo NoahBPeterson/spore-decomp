@@ -897,21 +897,23 @@ bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* im
     return true;
 }
 
+// The palette entry nearest to the pixel over all four channels; returns the squared distance.
 // @ 0x007ad400
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors)
 {
-    uint32_t pa = (pixel >> 24) & 0xff, pr = (pixel >> 16) & 0xff;
-    uint32_t pg = (pixel >> 8) & 0xff, pb = pixel & 0xff;
     uint32_t best = 0x7fffffff;
     uint32_t index = 0;
     for (int i = 0; i < 4; i++) {
-        uint32_t c = colors[i];
-        int da = (int)((c >> 24) & 0xff) - (int)pa;
-        int dr = (int)((c >> 16) & 0xff) - (int)pr;
-        int dg = (int)((c >> 8) & 0xff) - (int)pg;
-        int db = (int)(c & 0xff) - (int)pb;
-        uint32_t err = (uint32_t)(da * da + dr * dr + dg * dg + db * db);
-        if ((int)err < (int)best) { best = err; index = (uint32_t)i; }
+        const uint32_t color = colors[i];
+        const int da = (int)(pixel >> 24) - (int)(color >> 24);
+        const int dr = (int)((pixel >> 16) & 0xff) - (int)((color >> 16) & 0xff);
+        const int dg = (int)((pixel >> 8) & 0xff) - (int)((color >> 8) & 0xff);
+        const int db = (int)(pixel & 0xff) - (int)(color & 0xff);
+        const uint32_t distance = (uint32_t)(db * db + dg * dg + dr * dr + da * da);
+        if (distance < best) {
+            best = distance;
+            index = (uint32_t)i;
+        }
     }
     *outIndex = index;
     return best;
@@ -1790,54 +1792,41 @@ int DxtJobData::DXTCompressRow(int row)
     SP::cImageDataRaw* out = mOutput.p;
     int blocksW = (src->mWidth + 3) >> 2;
     __declspec(align(8)) int block[16];
-    if (row + 3 < src->mHeight) {
-        int rem = src->mWidth & 3;
+    int last = row + 3;
+    if (last < src->mHeight) {
         int nBlocks = blocksW;
-        if (rem != 0)
-            nBlocks = blocksW - 1;
+        int rem = src->mWidth & 3;
+        if (rem)
+            --nBlocks;
         if (nBlocks > 0)
-            eadxt(out->mData + (row >> 2) * mBlockSize * blocksW, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
+            eadxt(out->mData + blocksW * (row >> 2) * mBlockSize, (const int*)src->mData + src->mWidth * row, src->mWidth * 4,
                   nBlocks, mMode, mQuality);
-        if (rem != 0) {
+        if (rem) {
             int x = nBlocks * 4;
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            for (int y = 4; y != 0; y--) {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                bp += 4;
-                rowp += src->mWidth;
+            for (int y = 0; y < 4; y++, rowp += src->mWidth) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
             }
-            eadxt(out->mData + ((row >> 2) * blocksW + nBlocks) * mBlockSize, block, 0x10, 1, mMode, mQuality);
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + nBlocks), block, 0x10, 1, mMode, mQuality);
         }
         return 4;
     }
-    if (row >= src->mHeight)
-        return 0;
-    if (blocksW > 0) {
-        int dstBlock = (row >> 2) * blocksW;
-        int x = 0;
-        for (int n = blocksW; n != 0; n--) {
+    if (row < mSource.p->mHeight) {
+        for (int i = 0; i < blocksW; ++i) {
             const int* rowp = (const int*)src->mData + src->mWidth * row;
-            int* bp = block;
-            int y = 0;
-            do {
-                bp[0] = x < src->mWidth ? rowp[x] : rowp[src->mWidth - 1];
-                bp[1] = x + 1 < src->mWidth ? rowp[x + 1] : rowp[src->mWidth - 1];
-                bp[2] = x + 2 < src->mWidth ? rowp[x + 2] : rowp[src->mWidth - 1];
-                bp[3] = x + 3 < src->mWidth ? rowp[x + 3] : rowp[src->mWidth - 1];
-                if (++y < src->mHeight)
+            int x = i * 4;
+            for (int y = 0; y < 4; ++y) {
+                for (int c = 0; c < 4; ++c)
+                    block[y * 4 + c] = x + c < src->mWidth ? rowp[x + c] : rowp[src->mWidth - 1];
+                if (y + 1 < src->mHeight)
                     rowp += src->mWidth;
-                bp += 4;
-            } while (y < 4);
-            eadxt(out->mData + mBlockSize * dstBlock, block, 0x10, 1, mMode, mQuality);
-            dstBlock++;
-            x += 4;
+            }
+            eadxt(out->mData + mBlockSize * ((row >> 2) * blocksW + i), block, 0x10, 1, mMode, mQuality);
         }
+        return src->mHeight - row;
     }
-    return src->mHeight - row;
+    return 0;
 }
 
 // @ 0x007afe10
