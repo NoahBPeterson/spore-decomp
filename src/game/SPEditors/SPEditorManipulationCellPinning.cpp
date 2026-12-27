@@ -1779,7 +1779,7 @@ mig5ac950::PinSimple::PinSimple() {}
 
 // @ 0x005ac9f0
 mig5ac950::PinRot::PinRot() {
-  mBlock = 0; mHandle = 0; m24 = 0;
+  m24 = 0;
   mOffset.x = 0.0f; mOffset.y = 0.0f; mOffset.z = 0.0f;
   mZ = 0;
   mChanged = false;
