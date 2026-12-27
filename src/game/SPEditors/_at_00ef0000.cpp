@@ -1149,6 +1149,7 @@ extern void __fastcall cSPUIAssetVerbs_Shutdown(void* self);                 // 
 extern void __fastcall FUN_00f47040(void* self);                             // 0x00f47040
 extern void __fastcall TextZoomName_Shutdown(void* self);                    // 0x00834e30
 extern void __fastcall TextZoomName_Activate(void* self, int a);             // 0x00834a00
+extern "C" bool __fastcall FUN_00834a00(char* self, int edx_unused, int a4);      // 0x00834a00
 extern int VTABLE_0148b2d0;    // cLayerKeyProvider primary vtable
 extern int VTABLE_0148b2c0;    // cILayer sub-object vtable
 extern int VTABLE_0148b2b0;    // cContentValidationSummarizer sub-object vtable
@@ -1339,6 +1340,32 @@ struct Msg {
     uint  mType;        // 0x08
     int   mSub;         // 0x0c
 };
+// The windows, managers and image field the asset panel's message handler talks to.
+struct WindowManager_s00ef46f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void SendMsg(EA::UTFWin::IWindow* target, EA::UTFWin::IWindow* source, const Msg* msg, int flag);   // +0x10
+};
+struct StatusTarget_s00ef46f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30();
+    virtual void v34(EA::UTFWin::IWindow* parent, int flag);   // +0x34
+};
+struct StatusDisplay_s00ef46f0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual StatusTarget_s00ef46f0* v20();      // +0x20
+};
+struct Field_s00ef46f0 {
+    virtual void v00();
+    virtual void Set(void* layout, uint id);    // +0x04
+};
+typedef EA::AutoRefCount<EA::UTFWin::IWindow> WindowPtr_s00ef46f0;
+struct PanelPart0_s00ef46f0 { void* mpVtbl; };
+struct PanelPart4_s00ef46f0 { void* mpVtbl; };
+struct PanelPart8_s00ef46f0 { int m00; };
+struct PanelParts_s00ef46f0 : PanelPart0_s00ef46f0, PanelPart4_s00ef46f0, PanelPart8_s00ef46f0 {};
+extern const char g_15aced8[];   // 0x015aced8
 // ---- items of slice s00ef40d0 end
 
 // ---- items of slice s00ef50a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2433,7 +2460,6 @@ struct StepIterator {
     StepNode** mpBucket;
     StepIterator(StepNode* n, StepNode** b) : mpNode(n), mpBucket(b) {}
     explicit StepIterator(StepNode** b) : mpNode(*b), mpBucket(b) {}
-    StepIterator(const StepIterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
     bool operator==(const StepIterator& x) const { return mpNode == x.mpNode; }
 };
 struct StepInsertResult {
@@ -6970,73 +6996,64 @@ void __fastcall FUN_00ef4620(cLayerKeyProvider* self, void* dummy, void* param)
 // @ 0x00ef46f0
 bool __fastcall FUN_00ef46f0(cAssetPanel* self, void* dummy, void* context, Msg* msg)
 {
-    void* w;
-
     switch (msg->mType) {
-    case 9:
-        w = msg->mpWindow;
-        if (self->mpWin40 != 0) {
-            if (WndGetChild(self->mpWin40) == w) {
-                WindowManager_SetCurrent(::SP::WindowManager(),
-                                         WndGetItem(self->mpWin40, msg, 0));
-            }
-        }
-        if (self->mpWin44 != 0) {
-            if (WndGetChild(self->mpWin44) == w) {
-                WindowManager_SetCurrent(::SP::WindowManager(),
-                                         WndGetItem(self->mpWin44, msg, 0));
-            }
-        }
+    case 9: {
+        EA::UTFWin::IWindow* const window = (EA::UTFWin::IWindow*)msg->mpWindow;
+        const WindowPtr_s00ef46f0& first = *(WindowPtr_s00ef46f0*)&self->mpWin40;
+        const WindowPtr_s00ef46f0& second = *(WindowPtr_s00ef46f0*)&self->mpWin44;
+        if (first && window == first->GetParent())
+            ((WindowManager_s00ef46f0*)::SP::WindowManager())->SendMsg(first->GetParent(), first, msg, 0);
+        if (second && window == second->GetParent())
+            ((WindowManager_s00ef46f0*)::SP::WindowManager())->SendMsg(second->GetParent(), second, msg, 0);
         break;
+    }
     case 0x1b:
     case 0x1c: {
-        void* obj;
-        if (WndGetSenderType(msg->mpSender) == 0x53d6fe29) {
-            obj = self->mpZoomB0;
-        } else if (WndGetSenderType(msg->mpSender) == 0xb456a47a) {
-            obj = self->mpZoomAC;
-        } else {
+        TextZoomName_s00834a00* zoom;
+        switch (((EA::UTFWin::IWindow*)msg->mpSender)->GetId()) {
+        case 0xb456a47a:
+            zoom = (TextZoomName_s00834a00*)self->mpZoomAC;
+            break;
+        case 0x53d6fe29:
+            zoom = (TextZoomName_s00834a00*)self->mpZoomB0;
+            break;
+        default:
             return false;
         }
-        if (obj != 0) {
-            if (msg->mType == 0x1b) {
-                TextZoomName_Activate(obj, 0);
-            } else {
-                ((TextZoomName_s00834a00*)obj)->Deactivate(0);
-            }
+        if (zoom) {
+            if (msg->mType == 0x1b)
+                ((bool (__thiscall*)(void*, int))&FUN_00834a00)(zoom, 0);
+            else
+                zoom->Deactivate(0);
         }
-        return false;
+        break;
     }
     case 0x287259f6:
         switch (msg->mSub) {
         case 0x7b69988:
-            FieldSet(&self->mField, (int)self->mpLayout, 0x7ccce38);
+            ((Field_s00ef46f0*)&self->mField)->Set(self->mpLayout, 0x7ccce38);
             return true;
         case 0x6135298:
-            if (self->mpNoun9C != 0) {
-                void* a = WndGetSlot20(StatusDisplay());
-                void* child = WndGetItem1(self->mpNoun9C, 0);
-                WndSetSlot34(a, child);
+            if (self->mpNoun9C) {
+                EA::UTFWin::IWindow* const noun = (EA::UTFWin::IWindow*)self->mpNoun9C;
+                ((StatusDisplay_s00ef46f0*)StatusDisplay())->v20()->v34(noun->GetParent(), 0);
             }
-            FUN_00809db0(&self->m08, (void const*)0x15aced8);
+            FUN_00809db0(static_cast<PanelPart8_s00ef46f0*>((PanelParts_s00ef46f0*)self), g_15aced8);
             return true;
         case 0x7b69998:
-            FieldSet(&self->mField, (int)self->mpLayout, 0x7ccce30);
+            ((Field_s00ef46f0*)&self->mField)->Set(self->mpLayout, 0x7ccce30);
             return true;
         case 0x53d6fe2a:
-            if (self->mpNounA0 != 0) {
+            if (self->mpNounA0) {
                 __int64 id = ((SP::Pollen::PollinatorAssetMetadata*)self->mpNounA0)->GetAuthorServerID();
-                MessageServer_Send(::SP::MessageServer(), 0x6299932, &id, 0);
+                ((IMsgServer_s00ef2c70*)::SP::MessageServer())->Send_s00ef2c70(0x6299932, &id, 0);
+                return true;
             }
-            return true;
-        case 0x74174c59:
-            MessageServer_Send(::SP::MessageServer(), 0x14ac4938, 0, 0);
-            return true;
-        default:
             break;
+        case 0x74174c59:
+            ((IMsgServer_s00ef2c70*)::SP::MessageServer())->Send_s00ef2c70(0x14ac4938, 0, 0);
+            return true;
         }
-        break;
-    default:
         break;
     }
     return false;
@@ -9849,8 +9866,8 @@ void cScenarioTutorials::OnStepDone(int step)
 {
     int stepKey = step;
     mSeenSteps.DoInsertValue(stepKey, eastl::true_type());
-    cTutorialPage* page = (*(TutorialApp**)&gpGlobalUI)->mpRoot->GetPage(mCurLesson);
     int count = 0;
+    cTutorialPage* page = (*(TutorialApp**)&gpGlobalUI)->mpRoot->GetPage(mCurLesson);
     if (mCurLesson == 0)
         count = 12;
     else if (mCurLesson == 1)
@@ -9866,7 +9883,8 @@ void cScenarioTutorials::OnStepDone(int step)
         if (step < lo || step > hi)
             continue;
         for (int k = lo; k <= hi; ++k) {
-            if (mSeenSteps.find(k) == mSeenSteps.end())
+            StepIterator it = mSeenSteps.find(k);
+            if (it == mSeenSteps.end())
                 return;
         }
         int group = i;
@@ -9876,8 +9894,9 @@ void cScenarioTutorials::OnStepDone(int step)
         mark->SetStateFlag(4, true);
         page->Rebuild();
         page->UpdateGroup(i);
-        if (i + 1 < page->mStepCount)
-            page->mpWindow->GetChildByID(i + 1 + 0x64, true)->SetFlag(1, false);
+        ++i;
+        if (i < page->mStepCount)
+            page->mpWindow->GetChildByID(i + 0x64, true)->SetFlag(1, false);
         page->mpWindowB->SetFlag(1, false);
         ((CScenarioTutorialsChecklistUI*)page)->sub_ef7a00();
         mCurStep = -1;
@@ -9888,8 +9907,7 @@ void cScenarioTutorials::OnStepDone(int step)
         mFlag3e = 0;
         mFlag3f = 0;
         mFlag40 = 0;
-        *(uint16_t*)&pad38[0] = 0;
-        pad38[2] = 0;
+        memset(pad38, 0, 3);
         return;
     }
 }
