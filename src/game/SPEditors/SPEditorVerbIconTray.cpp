@@ -31,7 +31,7 @@ struct cSPEditorVerbIcon_s005e_2ca0 {  // defined in SPEditors/SmallFunctions.cp
     void RefreshLevel();  // 0x005e2ca0
 };
 // 0x005e1f80 / 0x005e2890 -- defined in SPEditors/MoreSmallFunctions.cpp
-struct W4 { float x, y, z, w; };
+struct W4 { float x, y, z, w; float Width() const { return z - x; } float Height() const { return w - y; } };
 #pragma pack(push, 1)
 struct cSPEditorVerbIcon_s005e_1f80 { char pad[0x180]; float field; float FUN_005e1f80(); };
 #pragma pack(pop)
@@ -40,10 +40,13 @@ void operator delete[](void*);  // 0x00f47380
 namespace Math { struct Rectangle; }
 namespace SP {
 struct cSPEditorVerbIcon_s005e_2470 {  // defined in SPEditors/SPEditorVerbIcon.cpp
+    char mData[0x184];
+    cSPEditorVerbIcon_s005e_2470();  // 0x005e2000
     float GetLevel(bool);  // 0x005e2860
     void SetEnabled(bool);  // 0x005e2cc0
     void SetArea(Math::Rectangle);  // 0x005e2960
     float GetHeight(bool);  // 0x005e2910
+    void FUN_005e3920();  // 0x005e3920
     void FUN_005e3d40();  // 0x005e3d40
 };
 struct cVerbIconInterpolationValue_s005e_16c0 {  // defined in SPEditors/SPEditorVerbIcon.cpp
@@ -510,6 +513,7 @@ class AutoRefCount_s005e_7830 {
     }
     return *this;
   }
+  AutoRefCount_s005e_7830& operator=(const AutoRefCount_s005e_7830& x) { return operator=(x.mpObject); }
   T* operator->() const { return mpObject; }
   operator T*() const { return mpObject; }
 };
@@ -686,9 +690,7 @@ class cSPEditorVerbIcon_s005e_7830 {
   char mPadTo17c[0x17c - 4];
   AutoRefCount_s005e_7830<IWindow_s005e_7830> mField17c;                     // +0x17c
   uint32_t mPad180;                                    // +0x180
-  cSPEditorVerbIcon_s005e_7830();                                 // 0x5e2000
-  void FUN_005e3920();                                 // 0x5e3920
-  __forceinline void SetArea(Math::Rectangle_s005e_7830 area) { ((cSPEditorVerbIcon_s005e_2470*)this)->SetArea(*(Math::Rectangle*)&area); }  // 0x5e2960
+  __forceinline void FUN_005e3920() { ((cSPEditorVerbIcon_s005e_2470*)this)->FUN_005e3920(); }  // 0x5e3920
   __forceinline void SetState2() { ((cSPEditorVerbIcon_s005e_2470*)this)->FUN_005e3d40(); }  // 0x5e3d40
   struct IconData* GetData();                          // 0x5e2d00
   IWindow_s005e_7830* GetWindow();                     // 0x7f54d0
@@ -706,6 +708,7 @@ class cSPVerbIconRollover_s005e_7830 {
   virtual void Hide();                         // +0x24
 };
 }
+struct V_0066aec0 { __declspec(noalias) V_0066aec0* init(size_t n, int allocator); };   // 0x0066aec0, SPEditors/SmallFunctions.cpp
 namespace SP {
 struct IconVectorBase_s005e_7400 {
   void erase(void* first, void* last);                   // 0xe25bd0
@@ -716,7 +719,8 @@ struct IconVector : IconVectorBase_s005e_7400 {
   T* mpEnd;
   T* mpCapacity;
   uint32_t mAllocator;
-  IconVector(unsigned int n, const uint32_t& allocator);   // 0x66aec0
+  uint32_t mUnknown10;                                     // the list is 0x14 bytes, as eastl/vector.h has it
+  IconVector(unsigned int n, const uint32_t& allocator) { ((V_0066aec0*)this)->init(n, (int)&allocator); }
   unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
   T& operator[](unsigned int i) { return *(mpBegin + i); }
   void clear() { erase(mpBegin, mpEnd); }
@@ -734,13 +738,6 @@ struct IconVector : IconVectorBase_s005e_7400 {
 };
 }
 namespace SP {
-}
-namespace SP {
-void IconCopy(AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>** out, AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* first,
-              AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* last, AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* dest,
-              int index);                              // 0x829110
-}
-namespace SP {
 class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830, public EA::RefCountVTemplate_s005e_7830<int> {
  public:
   struct cVerbIconInterpolationValue {
@@ -756,7 +753,6 @@ class cSPEditorVerbIconTray_s005e_7830 : public EA::UTFWin::IWinProc_s005e_7830,
   virtual void LayoutTray();                                   // +0x3c 0x005e6400
 
   IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> > mVerbIcons;     // +0x0c
-  uint32_t pad1c;                                              // +0x1c
   void* mOverrideData;                                         // +0x20
   void* mpOwner;                                               // +0x24
   AutoRefCount_s005e_7830<cSPUILayout> mLayout;                           // +0x28
@@ -1334,16 +1330,16 @@ VerbByteVector::VerbByteVector(unsigned int n, const unsigned char& value, const
 // eastl helpers behind 0x005e7400, named by address (their instantiations have no names recorded in symbols/)
 namespace eastl {
 struct false_type_s005e_7400 { false_type_s005e_7400() {} };
-template <typename T>
-struct copy_result_s005e_7400 {
-  T* mpResult;
-  copy_result_s005e_7400() {}
-};
 }  // namespace eastl
 typedef EA::AutoRefCount_s005e_7830<SP::cSPEditorVerbIcon_s005e_7830> VerbIconRef_s005e_7400;
-// the original returns a one-pointer struct, which is passed as a hidden first argument
-extern "C" void __cdecl UninitCopyRefs_00829110(eastl::copy_result_s005e_7400<VerbIconRef_s005e_7400>* result,
-    const VerbIconRef_s005e_7400* first, const VerbIconRef_s005e_7400* last, VerbIconRef_s005e_7400* dest, eastl::false_type_s005e_7400) throw(...);
+// eastl::generic_iterator over the icon list
+struct VerbIconIterator_s005e_7400 {
+  VerbIconRef_s005e_7400* mIterator;
+  explicit VerbIconIterator_s005e_7400(const void* p) : mIterator((VerbIconRef_s005e_7400*)p) {}
+  VerbIconRef_s005e_7400* base() const { return mIterator; }
+};
+extern "C" VerbIconIterator_s005e_7400 __cdecl UninitCopyRefs_00829110(VerbIconIterator_s005e_7400 first, VerbIconIterator_s005e_7400 last,
+    VerbIconIterator_s005e_7400 dest, eastl::false_type_s005e_7400) throw(...);
 extern "C" void __cdecl FUN_00b2ac90(VerbIconRef_s005e_7400* dest, unsigned int n, const VerbIconRef_s005e_7400& value, eastl::false_type_s005e_7400);
 // 0x00ea0350 -- defined (C++ linkage) in SPGonzago/SPAudioCityMusicEditor.cpp
 void __cdecl FUN_00ea0350(void** begin, void** end, void** src);
@@ -1368,14 +1364,14 @@ __declspec(noinline) void IconVector<T>::insert(T* pos, unsigned int n, const Ra
     const unsigned int tail = (unsigned int)(mpEnd - pos);
     T* const oldEnd = mpEnd;
     if (n < tail) {
-      { eastl::copy_result_s005e_7400<T> r; UninitCopyRefs_00829110(&r, oldEnd - n, oldEnd, oldEnd, eastl::false_type_s005e_7400()); }
+      UninitCopyRefs_00829110(VerbIconIterator_s005e_7400(oldEnd - n), VerbIconIterator_s005e_7400(oldEnd), VerbIconIterator_s005e_7400(oldEnd), eastl::false_type_s005e_7400());
       mpEnd += n;
       FUN_00ac97a0((RCObj**)pos, (RCObj**)(oldEnd - n), (RCObj**)oldEnd);
       FUN_00ea0350((void**)pos, (void**)(pos + n), (void**)&temp);
     } else {
       FUN_00b2ac90(oldEnd, n - tail, temp, eastl::false_type_s005e_7400());
       mpEnd += n - tail;
-      { eastl::copy_result_s005e_7400<T> r; UninitCopyRefs_00829110(&r, pos, oldEnd, mpEnd, eastl::false_type_s005e_7400()); }
+      UninitCopyRefs_00829110(VerbIconIterator_s005e_7400(pos), VerbIconIterator_s005e_7400(oldEnd), VerbIconIterator_s005e_7400(mpEnd), eastl::false_type_s005e_7400());
       mpEnd += tail;
       FUN_00ea0350((void**)pos, (void**)oldEnd, (void**)&temp);
     }
@@ -1654,69 +1650,73 @@ void cSPEditorVerbIconTray_s005e_7830::Init(IWindow_s005e_7830* parent, Key_s005
 }
 }  // namespace SP
 
-// @ 0x005e8130
 namespace SP {
+// A copy of the icon list that lives while the list itself grows.
+struct IconListCopy : IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> > {
+  typedef AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> Ref;
+  IconListCopy(const IconVector<Ref>& x) : IconVector<Ref>(x.size(), x.mAllocator)
+  {
+    mpEnd = Copy(x.mpBegin, x.mpEnd, mpBegin);
+  }
+  ~IconListCopy()
+  {
+    for (Ref* p = mpBegin; p < mpEnd; ++p)
+      p->~Ref();
+    if (mpBegin && ((uint32_t*)mpBegin)[-1] != 0)
+      operator delete[](mpBegin);
+  }
+  static __forceinline Ref* Copy(const Ref* first, const Ref* last, Ref* dest)
+  {
+    const VerbIconIterator_s005e_7400 i(UninitCopyRefs_00829110(VerbIconIterator_s005e_7400(first), VerbIconIterator_s005e_7400(last),
+                                                                VerbIconIterator_s005e_7400(dest), eastl::false_type_s005e_7400()));
+    return i.base();
+  }
+};
+
+// @ 0x005e8130
+// Puts an icon for the layout into the given slot; the list grows when the slot is past its end.
 cSPEditorVerbIcon_s005e_7830* cSPEditorVerbIconTray_s005e_7830::FUN_005e8130(int index, cSPVerbIconLayout* layout)
 {
-  int count = (int)mVerbIcons.size();
+  const int count = (int)mVerbIcons.size();
   if (index >= count) {
-    IconVector<AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> > temp((unsigned int)count, mVerbIcons.mAllocator);
-    AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* endOut;
-    IconCopy(&endOut, mVerbIcons.mpBegin, mVerbIcons.mpEnd, temp.mpBegin, index);
+    IconListCopy icons(mVerbIcons);
     mVerbIcons.Resize(index + 1);
     for (int i = 0; i < count; i++)
-      mVerbIcons.mpBegin[i] = temp.mpBegin[i].mpObject;
-    for (AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>* p = temp.mpBegin; p < endOut; p++) {
-      if (p->mpObject != 0)
-        p->mpObject->Release();
+      mVerbIcons[i] = icons[i];
+  }
+
+  if (!mVerbIcons[index]) {
+    AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830> icon;
+    icon = (cSPEditorVerbIcon_s005e_7830*)new ("Editor", 0, 0, 0, 0) cSPEditorVerbIcon_s005e_2470();
+    if (mShowIcons) {
+      Key_s005e_7830 key = layout->mIconKey;
+      if (mIconKey.instanceID != 0)
+        key = mIconKey;
+
+      layout->SetIconKeyIndex(index);
+      icon->SetIconLayout(mWinIconPanel, key, layout, mRolloverLayout.instanceID, mAnimateIcons, mLayoutJustification,
+                          mIconsForceEnabled, mIconsHaveChargeDials);
+      icon->mField17c = mField11c;
+      ((cSPEditorVerbIcon_s005e_2470*)icon.mpObject)->SetEnabled(mIsEnabled);
+      ((cSPEditorVerbIcon_s005e_1f90*)icon.mpObject)->SetIgnoreKeyPress(mIgnoreKeyPress);
+      if (mVerbIconAspectRatio == -1.0f) {
+        mVerbIconAspectRatio = ((cSPEditorVerbIcon_s005e_1f80*)icon.mpObject)->FUN_005e1f80();
+        ((cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();
+      }
+      const W4 current = ((cSPEditorVerbIcon_s005e_2890*)icon.mpObject)->FUN_005e2890();
+      ((cSPEditorVerbIcon_s005e_2470*)icon.mpObject)->SetArea(Math::Rectangle(0.0f, 0.0f, current.Width(), current.Height()));
+      icon->SetState2();
+    } else {
+      const bool showRollover = mShowVerbIconWhenCollapsed && mShowRollover;
+      icon->SetIconLayoutCollapsed(layout, showRollover, mAnimateIcons);
     }
-    if (temp.mpBegin != 0 && ((uint32_t*)temp.mpBegin)[-1] != 0)
-      operator delete[](temp.mpBegin);
+    mVerbIcons[index] = icon;
+    return icon;
   }
 
-  AutoRefCount_s005e_7830<cSPEditorVerbIcon_s005e_7830>& slot = mVerbIcons.mpBegin[index];
-  if (slot.mpObject != 0) {
-    slot.mpObject->UpdateIcon(layout);
-    slot.mpObject->FUN_005e3920();
-    return mVerbIcons.mpBegin[index].mpObject;
-  }
-
-  cSPEditorVerbIcon_s005e_7830* icon = new ("Editor", 0, 0, 0, 0) cSPEditorVerbIcon_s005e_7830();
-  if (icon != 0)
-    icon->AddRef();
-
-  if (mShowIcons) {
-    Key_s005e_7830 key = layout->mIconKey;
-    if (mIconKey.instanceID != 0)
-      key = mIconKey;
-
-    layout->SetIconKeyIndex(index);
-    icon->SetIconLayout(mWinIconPanel.mpObject, key, layout, mRolloverLayout.instanceID,
-                        mAnimateIcons, mLayoutJustification, mIconsForceEnabled,
-                        mIconsHaveChargeDials);
-    icon->mField17c = mField11c;
-    ((SP::cSPEditorVerbIcon_s005e_2470*)icon)->SetEnabled(mIsEnabled);
-    ((cSPEditorVerbIcon_s005e_1f90*)icon)->SetIgnoreKeyPress(mIgnoreKeyPress);
-    if (mVerbIconAspectRatio == -1.0f) {
-      mVerbIconAspectRatio = ((cSPEditorVerbIcon_s005e_1f80*)icon)->FUN_005e1f80();
-      ((SP::cSPEditorVerbIconTray_s005e_5d40*)this)->SetVerbIconSize();
-    }
-    W4 current = ((cSPEditorVerbIcon_s005e_2890*)icon)->FUN_005e2890();
-    Math::Rectangle_s005e_7830 area;
-    area.x1 = 0.0f;
-    area.y1 = 0.0f;
-    area.x2 = current.z - current.x;
-    area.y2 = current.w - current.y;
-    icon->SetArea(area);
-    icon->SetState2();
-  } else {
-    bool show = mShowVerbIconWhenCollapsed && mShowRollover;
-    icon->SetIconLayoutCollapsed(layout, show, mAnimateIcons);
-  }
-
-  mVerbIcons.mpBegin[index] = icon;
-  icon->Release();
-  return icon;
+  mVerbIcons[index]->UpdateIcon(layout);
+  mVerbIcons[index]->FUN_005e3920();
+  return mVerbIcons[index];
 }
 }  // namespace SP
 
