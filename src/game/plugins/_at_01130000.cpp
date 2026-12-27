@@ -2096,6 +2096,14 @@ struct MpegScalefacDecoder {
 namespace rw {
 namespace audio {
 namespace core {
+// A short-block band has one value per window. Each window holds 13 bands.
+static __forceinline void ReadShortBand(BitReservoir& bits, int16_t* band, unsigned width)
+{
+    band[0]  = (int16_t)bits.GetBits(width);
+    band[13] = (int16_t)bits.GetBits(width);
+    band[26] = (int16_t)bits.GetBits(width);
+}
+
 // @ 0x01135350
 void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 {
@@ -2103,17 +2111,16 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
     int slen1 = DAT_014cb344[gi->scalefac_compress];
     int slen2 = DAT_014cb354[gi->scalefac_compress];
     int16_t* sf = mScalefac[ch];
-    BitReservoir* br = &mReservoir;
 
     if (gi->window_switching_flag && gi->block_type == 2) {
         if (gi->mixed_block_flag) {
             for (int i = 0; i < 8; i++)
-                sf[i] = (int16_t)br->GetBits(slen1);
+                sf[i] = (int16_t)mReservoir.GetBits(DAT_014cb344[gi->scalefac_compress]);
             int16_t* p0 = sf + 0x1a;
             for (int j = 0; j < 3; j++) {
                 int16_t* p1 = p0;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen1);
+                    *p1 = (int16_t)mReservoir.GetBits(DAT_014cb344[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p0 += 1;
@@ -2122,7 +2129,7 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
             for (int j = 0; j < 6; j++) {
                 int16_t* p1 = p2;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen2);
+                    *p1 = (int16_t)mReservoir.GetBits(DAT_014cb354[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p2 += 1;
@@ -2133,59 +2140,51 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
                 p3 += 13;
             }
         } else {
-            int16_t* p0 = sf + 0x17;
-            for (int j = 0; j < 6; j++) {
-                int16_t* p1 = p0;
-                for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen1);
-                    p1 += 13;
-                }
-                p0 += 1;
-            }
-            int16_t* p2 = sf + 0x1d;
-            for (int j = 0; j < 6; j++) {
-                int16_t* p1 = p2;
-                for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)br->GetBits(slen2);
-                    p1 += 13;
-                }
-                p2 += 1;
-            }
-            int16_t* p3 = sf + 0x23;
-            for (int k = 0; k < 3; k++) {
-                *p3 = 0;
-                p3 += 13;
-            }
+            ReadShortBand(mReservoir, sf + 23, slen1);
+            ReadShortBand(mReservoir, sf + 24, slen1);
+            ReadShortBand(mReservoir, sf + 25, slen1);
+            ReadShortBand(mReservoir, sf + 26, slen1);
+            ReadShortBand(mReservoir, sf + 27, slen1);
+            ReadShortBand(mReservoir, sf + 28, slen1);
+            ReadShortBand(mReservoir, sf + 29, slen2);
+            ReadShortBand(mReservoir, sf + 30, slen2);
+            ReadShortBand(mReservoir, sf + 31, slen2);
+            ReadShortBand(mReservoir, sf + 32, slen2);
+            ReadShortBand(mReservoir, sf + 33, slen2);
+            ReadShortBand(mReservoir, sf + 34, slen2);
+            sf[35] = 0;
+            sf[48] = 0;
+            sf[61] = 0;
         }
     } else {
         if (mSideInfo->scfsi[ch][0] == 0 || gr == 0) {
-            sf[0] = (int16_t)br->GetBits(slen1);
-            sf[1] = (int16_t)br->GetBits(slen1);
-            sf[2] = (int16_t)br->GetBits(slen1);
-            sf[3] = (int16_t)br->GetBits(slen1);
-            sf[4] = (int16_t)br->GetBits(slen1);
-            sf[5] = (int16_t)br->GetBits(slen1);
+            sf[0] = (int16_t)mReservoir.GetBits(slen1);
+            sf[1] = (int16_t)mReservoir.GetBits(slen1);
+            sf[2] = (int16_t)mReservoir.GetBits(slen1);
+            sf[3] = (int16_t)mReservoir.GetBits(slen1);
+            sf[4] = (int16_t)mReservoir.GetBits(slen1);
+            sf[5] = (int16_t)mReservoir.GetBits(slen1);
         }
         if (mSideInfo->scfsi[ch][1] == 0 || gr == 0) {
-            sf[6] = (int16_t)br->GetBits(slen1);
-            sf[7] = (int16_t)br->GetBits(slen1);
-            sf[8] = (int16_t)br->GetBits(slen1);
-            sf[9] = (int16_t)br->GetBits(slen1);
-            sf[10] = (int16_t)br->GetBits(slen1);
+            sf[6] = (int16_t)mReservoir.GetBits(slen1);
+            sf[7] = (int16_t)mReservoir.GetBits(slen1);
+            sf[8] = (int16_t)mReservoir.GetBits(slen1);
+            sf[9] = (int16_t)mReservoir.GetBits(slen1);
+            sf[10] = (int16_t)mReservoir.GetBits(slen1);
         }
         if (mSideInfo->scfsi[ch][2] == 0 || gr == 0) {
-            sf[11] = (int16_t)br->GetBits(slen2);
-            sf[12] = (int16_t)br->GetBits(slen2);
-            sf[13] = (int16_t)br->GetBits(slen2);
-            sf[14] = (int16_t)br->GetBits(slen2);
-            sf[15] = (int16_t)br->GetBits(slen2);
+            sf[11] = (int16_t)mReservoir.GetBits(slen2);
+            sf[12] = (int16_t)mReservoir.GetBits(slen2);
+            sf[13] = (int16_t)mReservoir.GetBits(slen2);
+            sf[14] = (int16_t)mReservoir.GetBits(slen2);
+            sf[15] = (int16_t)mReservoir.GetBits(slen2);
         }
         if (mSideInfo->scfsi[ch][3] == 0 || gr == 0) {
-            sf[16] = (int16_t)br->GetBits(slen2);
-            sf[17] = (int16_t)br->GetBits(slen2);
-            sf[18] = (int16_t)br->GetBits(slen2);
-            sf[19] = (int16_t)br->GetBits(slen2);
-            sf[20] = (int16_t)br->GetBits(slen2);
+            sf[16] = (int16_t)mReservoir.GetBits(slen2);
+            sf[17] = (int16_t)mReservoir.GetBits(slen2);
+            sf[18] = (int16_t)mReservoir.GetBits(slen2);
+            sf[19] = (int16_t)mReservoir.GetBits(slen2);
+            sf[20] = (int16_t)mReservoir.GetBits(slen2);
         }
         sf[0x15] = 0;
         sf[0x16] = 0;
