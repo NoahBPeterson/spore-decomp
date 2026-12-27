@@ -1452,7 +1452,7 @@ __declspec(align(16)) class hkVector4
 public:
 	float x, y, z, w;
 	__forceinline hkVector4() {}
-	__forceinline void copy4(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; }
+	__forceinline hkVector4& copy4(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
 	__forceinline float& operator()(int i) { return (&x)[i]; }
 	__forceinline const float& operator()(int i) const { return (&x)[i]; }
 	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
@@ -1483,6 +1483,7 @@ class hkRotation_s0109_38e0__motors
 {
 public:
 	hkVector4 m_col0, m_col1, m_col2;
+	__forceinline hkRotation_s0109_38e0__motors& operator=(const hkRotation_s0109_38e0__motors& r) { m_col0.copy4(r.m_col0); m_col1.copy4(r.m_col1); m_col2.copy4(r.m_col2); return *this; }
 };
 class hkTransform_s0109_38e0__motors
 {
@@ -2415,9 +2416,7 @@ __forceinline void hkSetRotated_s0109(hkVector4& o, const hkRotation_s0109_38e0_
 __forceinline void hkRotatePoints_s0109(const hkRotation_s0109_38e0__motors& rotation, const hkVector4* in, int count, hkVector4* out)
 {
     hkRotation_s0109_38e0__motors r;
-    r.m_col0.copy4(rotation.m_col0);
-    r.m_col1.copy4(rotation.m_col1);
-    r.m_col2.copy4(rotation.m_col2);
+    r = rotation;
     for (int i = 0; i < count; i++)
         hkSetRotated_s0109(out[i], r, in[i]);
 }

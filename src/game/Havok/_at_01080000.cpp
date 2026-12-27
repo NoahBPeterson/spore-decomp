@@ -850,6 +850,7 @@ class __declspec(align(16)) hkVector4_s0108_b2f0
 public:
 	float x, y, z, w;
 	__forceinline hkVector4_s0108_b2f0() {}
+	__forceinline void copy4(const hkVector4_s0108_b2f0& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
 	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
 	__forceinline hkVector4_s0108_b2f0& operator=(const hkVector4_s0108_b2f0& o) { set(o.x, o.y, o.z, o.w); return *this; }
 	__forceinline float& operator()(int i) { return (&x)[i]; }
@@ -6746,8 +6747,8 @@ void hkBallSocketChainData::addConstraint(const hkVector4_s0108_b2f0& pivotA, co
 
 	hkBallSocketConstraintInfo* pSlot = &pChain->m_data[pChain->m_size];
 	++pChain->m_size;
-	pSlot->m_pivotA = pivotA;
-	pSlot->m_pivotB = pivotB;
+	pSlot->m_pivotA.copy4(pivotA);
+	pSlot->m_pivotB.copy4(pivotB);
 }
 
 // @ 0x0108bb00

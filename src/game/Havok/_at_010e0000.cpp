@@ -4355,7 +4355,7 @@ typedef unsigned int   hkUint32_s010ec0a0;
 
 class __declspec(align(16)) hkVector4_s010ec0a0
 { public:
-	__forceinline void copy4(const hkVector4_s010ec0a0& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+	__forceinline hkVector4_s010ec0a0& copy4(const hkVector4_s010ec0a0& a) { x = a.x; y = a.y; z = a.z; w = a.w; return *this; }
 	float x, y, z, w;
 };
 static __forceinline float dot3(const hkVector4_s010ec0a0& a, const hkVector4_s010ec0a0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -4502,6 +4502,12 @@ class __declspec(align(16)) hkContactPoint_s010ec0a0
 public:
 	hkVector4_s010ec0a0 m_position;
 	hkVector4_s010ec0a0 m_separatingNormal;
+	__forceinline hkContactPoint_s010ec0a0& operator=(const hkContactPoint_s010ec0a0& point)
+	{
+		m_position.copy4(point.m_position);
+		m_separatingNormal.copy4(point.m_separatingNormal);
+		return *this;
+	}
 	void setSeparatingNormal(const hkVector4_s010ec0a0& normal, float dist);
 };
 struct hkCdPoint_s010ec0a0 { hkContactPoint_s010ec0a0 m_contact; const hkCdBody_s010ec0a0* m_cdBodyA; const hkCdBody_s010ec0a0* m_cdBodyB; };
@@ -4583,8 +4589,7 @@ void hkIterativeLinearCastAgent_s010ec0a0::linearCast(const hkCdBody_s010ec0a0& 
 	hkCdPoint_s010ec0a0 point;
 	point.m_cdBodyA = &bodyA;
 	point.m_cdBodyB = &bodyB;
-	point.m_contact.m_position.copy4(collector.m_hitContact.m_position);
-	point.m_contact.m_separatingNormal.copy4(collector.m_hitContact.m_separatingNormal);
+	point.m_contact = collector.m_hitContact;
 	if (collector.m_hitContact.m_separatingNormal.w < input.m_tolerance && startCollector != 0)
 		startCollector->addCdPoint(point);
 
