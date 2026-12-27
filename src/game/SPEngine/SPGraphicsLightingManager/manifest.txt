@@ -104,3 +104,7 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4cRetailLightingConfig@SP@@QAEAAV01@ABV01@@Z  007089a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??1cLightingManager@SP@@UAE@XZ  00708900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AddLight@cRetailLightingWorld@@UAEIABUcSPVector3@@ABUcSPColorRGB@@MM@Z  0070d850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AddLightToList@cRetailLightingWorld@@QAEXHHPAULWGlobalLights@@@Z  00708810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?RemoveLightFromList@cRetailLightingWorld@@QAEXHHPAULWGlobalLights@@@Z  00707270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?UpdateLocalLightSample@cRetailLightingWorld@@QAEXPAUcLightingInfoInternal@SP@@@Z  00707370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?UpdateLightPosition@cRetailLightingWorld@@UAEXIABUcSPVector3@@@Z  007070d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

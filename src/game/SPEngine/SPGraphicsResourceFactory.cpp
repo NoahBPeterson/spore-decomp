@@ -39,6 +39,7 @@
 #include "SP/cJobLock.h"
 #include "SP/MeshDataFunctions.h"
 #include "SP/EditorUtils/EditorExportUtilities.h"
+#include "SP/cShaderDataPCATexture.h"
 #include "SP/cRasterResource.h"
 #include "SP/cResourceBase.h"
 #include "rw/BaseResourceDescriptor.h"
@@ -1048,12 +1049,6 @@ struct PngStr {
             operator delete[]((void*)mpBegin);
     }
 };
-struct EditorResStub { EditorResStub(); };
-struct GameModelResStub { GameModelResStub(); };
-struct AutoRef {
-    void* p;
-    AutoRef& operator=(void* q);
-};
 struct VPtr {
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -1068,45 +1063,36 @@ struct V4 {
     uint32_t* mpAlloc;
     void insert(uint32_t* position, uint32_t n, const uint32_t& value);
 };
-struct RefObj {
-    virtual void AddRef();
-    virtual void Release();
-    virtual void r2();
-    virtual RefObj* GetCached(int key);
-    virtual void r4();
-    virtual void GetOut(RefObj** out);
-};
-struct LocalAutoRefCount {
-    RefObj* p;
-    LocalAutoRefCount() : p(0) {}
-    ~LocalAutoRefCount() { if (p) p->Release(); }
-    LocalAutoRefCount& operator=(RefObj* q) {
-        RefObj* old = p;
-        p = q;
-        if (old) old->Release();
-        return *this;
-    }
-};
 namespace SP { class cTextureInstance; }
 template<class T> class RefPtr;
 template<class T> class EastlVector { public: void reserve(uint32_t n); };              // 0x004e0880
-struct RefVecView {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCap;
-    void push_back(const LocalAutoRefCount& v);                                 // 0x004b54b0
+struct PropListRef_s004b4930;
+struct PropListVec_s004b4930 {  // defined in SPBake/_at_004b0000.cpp
+    void push_back(const PropListRef_s004b4930& r);   // 0x004b54b0
 };
-struct IResMgr {
-    virtual void m0(); virtual void m1(); virtual void m2(); virtual void m3();
-    virtual bool m4(void* key, LocalAutoRefCount* hA, LocalAutoRefCount* hB, int, int, int, int, int);
+// eastl::vector<EA::AutoRefCount<EA::ResourceMan::Resource>> as the resource requests use it
+struct ResourceRefList {
+    AutoRefCount<Resource>* mpBegin;
+    AutoRefCount<Resource>* mpEnd;
+    AutoRefCount<Resource>* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    void push_back(const AutoRefCount<Resource>& resource) { ((PropListVec_s004b4930*)this)->push_back((const PropListRef_s004b4930&)resource); }
 };
-struct NodeFC { int Type(); };
-struct TerrainSphere {
+struct ResourceKeyList {
+    Key* mpBegin;
+    Key* mpEnd;
+    Key* mpCapacity;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const Key& operator[](uint32_t i) const { return mpBegin[i]; }
+};
+// Retail SP::cGraphicsResourceFactory::cGraphicsResourceAsyncRequest: these members sit 8 bytes above the header's offsets.
+struct GraphicsResourceAsyncRequest {
     uint8_t mHead[0x100];
-    RefObj* handle;
-    RefVecView vec;
-    uint8_t mTail[0x19c - 0x110];
-    bool RequestPaintDecalsFromModels(void* job);
+    AutoRefCount<SP::cAsyncResourceRequest> mNextPreload;   // +0x100
+    ResourceRefList mPreloadedResources;                    // +0x104
+    uint8_t mPad110[0x19c - 0x110];
+    ResourceKeyList mPreloadKeys;                           // +0x19c
+    bool PreloadJob(SP::cJob& job);                         // 0x00766b30
 };
 struct Vec3Vec {
     void reserve(uint32_t n);
@@ -3142,65 +3128,68 @@ bool __stdcall PNGWriteCallback(PngArg* arg)
     return false;
 }
 
-// The factory's allocation of an empty resource of a type.
-struct ResourceAllocator {
-    bool AllocateGraphicsResource(void** out, uint32_t type, int sub);          // 0x007666a0
+inline SP::cShaderDataPCATexture::cFrameData::cFrameData() {}
+inline SP::cShaderDataPCATexture::cShaderDataPCATexture() {}
+
+// SP::cPCATextureResource
+struct PcaTextureResource : EditorResBase {
+    SP::cShaderDataPCATexture mShaderData;   // +0x18
+    PcaTextureResource() {}
+};
+// Every AutoRefCount<T>::operator=(T*) shares this address. noalias: the call does not keep the reference's address, so
+// what it holds stays in a register.
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template <> __declspec(noalias) EA::AutoRefCount<EA::UTFWinControls::IWinText>&
+EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* object);   // 0x00b5f950
+
+// The reference AllocateResource fills: most of the new resources are assigned out of line.
+struct NewResourceRef : AutoRefCount<EA::ResourceMan::Resource> {
+    void Set(void* resource) { *(AutoRefCount<EA::UTFWinControls::IWinText>*)this = (EA::UTFWinControls::IWinText*)resource; }
+    void SetInline(EA::ResourceMan::Resource* resource) { AutoRefCount<EA::ResourceMan::Resource>::operator=(resource); }
+};
+
+// The two resources whose constructors retail guards as calls that may throw, at their full sizes. EditorResStub is
+// EditorRes above, whose constructor this file defines, so the compiler would drop that guard.
+struct GameModelResStub {
+    uint8_t mData[0x140];
+    GameModelResStub();   // 0x007004d0
+};
+struct EditorResStub {
+    uint8_t mData[0x2c];
+    EditorResStub();      // 0x00763100
 };
 
 // @ 0x007666a0
-bool ResourceAllocator::AllocateGraphicsResource(void** out, uint32_t type, int sub)
+bool SP::cGraphicsResourceFactory::AllocateResource(EA::ResourceMan::Resource** out, unsigned int type, unsigned int recordType)
 {
-    AutoRef ref;
-    ref.p = 0;
-    if (type < 0x2cb4f30) {
-        if (type == 0x2cb4f2f) {
-            void* p = operator new[](0x3fe4, "RenderAsset", 0, 0, 0, 0);
-            if (p) {
-                *(void**)p = (void*)0x13ebcdc;
-                _InterlockedExchange((volatile long*)((char*)p + 4), 0);
-                *(int*)((char*)p + 8) = 0;
-                *(int*)((char*)p + 0xc) = 0;
-                *(int*)((char*)p + 0x10) = 0;
-                *(int*)((char*)p + 0x14) = 0;
-                *(void**)p = (void*)0x140e0d0;
-                ref.p = p;
-                ((IRef*)p)->AddRef();
-            }
-        } else if (type == 0xe6bce5) {
-            void* p = operator new[](0x140, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) GameModelResStub() : 0;
-            SetCachingType(4, ref.p);
-        } else if (type == 0x1c135da) {
-            void* p = operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) EditorResStub() : 0;
-            SetCachingType(4, ref.p);
-        } else {
-            return false;
-        }
-    } else if (type == 0x2f4e681b) {
-        void* p = operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
-        if (!p)
-            return false;
-        void* q = (void*)new (p) ArenaResourceImpl();
-        if (!q)
-            return false;
-        ref.p = q;
-        ((IRef*)q)->AddRef();
-    } else if (type == 0x2f4e681c) {
-        if (sub == 0x2f4e681b) {
-            void* p = operator new[](0x20, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) RasterFromArenaRes(0) : 0;
-        } else {
-            void* p = operator new[](0x1c, "RenderAsset", 0, 0, 0, 0);
-            ref = p ? (void*)new (p) RasterResourceImpl() : 0;
-        }
-    } else {
+    NewResourceRef resource;
+    switch (type) {
+    case 0x2f4e681c:
+        if (recordType == 0x2f4e681b)
+            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterFromArenaRes(0));
+        else
+            resource.Set(new ("RenderAsset", 0, 0, 0, 0) RasterResourceImpl());
+        break;
+    case 0x2f4e681b:
+        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) ArenaResourceImpl());
+        break;
+    case 0xe6bce5:
+        resource.Set(new ("RenderAsset", 0, 0, 0, 0) GameModelResStub());
+        SetCachingType(4, resource.mpObject);
+        break;
+    case 0x1c135da:
+        resource.Set(new ("RenderAsset", 0, 0, 0, 0) EditorResStub());
+        SetCachingType(4, resource.mpObject);
+        break;
+    case 0x2cb4f2f:
+        resource.SetInline((EA::ResourceMan::Resource*)new ("RenderAsset", 0, 0, 0, 0) PcaTextureResource());
+        break;
+    default:
         return false;
     }
-    if (ref.p) {
-        *out = ref.p;
-        ((IRef*)ref.p)->AddRef();
-        ((IRef*)ref.p)->Release();
+    if (resource) {
+        *out = resource;
+        (*out)->AddRef();
         return true;
     }
     return false;
@@ -3286,45 +3275,43 @@ void V4::insert(uint32_t* position, uint32_t n, const uint32_t& value)
     }
 }
 
-// @ 0x00766b30
-bool TerrainSphere::RequestPaintDecalsFromModels(void* job)
+inline SP::cAsyncResourceRequest* AsAsyncResourceRequest(EA::ResourceMan::IAsyncRequest* request)
 {
-    char* s = (char*)this;
-    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&vec)->reserve((uint32_t)((*(int*)(s + 0x1a0) - *(int*)(s + 0x19c)) / 0xc));
-    uint32_t have = (uint32_t)(((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2);
-    while (have < (uint32_t)((*(int*)(s + 0x1a0) - *(int*)(s + 0x19c)) / 0xc)) {
-        if (handle != 0) {
-            LocalAutoRefCount local;
-            handle->GetOut(&local.p);
-            RefObj* old = handle;
-            if (old) { handle = 0; old->Release(); }
-            vec.push_back(local);
-            if (local.p) FUN_006ac0a0(2, local.p);
+    return request ? (SP::cAsyncResourceRequest*)request->AsInterface((EA::COM::InterfaceId)0x3a212ac) : 0;
+}
+bool __cdecl PreloadJobCallback(SP::cJob& job, void* request);   // 0x00767340
+
+// @ 0x00766b30
+bool GraphicsResourceAsyncRequest::PreloadJob(SP::cJob& job)
+{
+    ((EastlVector<RefPtr<SP::cTextureInstance> >*)&mPreloadedResources)->reserve(mPreloadKeys.size());
+    uint32_t next;
+    while ((next = mPreloadedResources.size()) < mPreloadKeys.size()) {
+        if (mNextPreload) {
+            AutoRefCount<Resource> resource;
+            mNextPreload->WaitForResource(&resource.mpObject);
+            mNextPreload = 0;
+            mPreloadedResources.push_back(resource);
+            if (resource)
+                FUN_006ac0a0(2, resource.mpObject);
         } else {
-            LocalAutoRefCount hA;
-            LocalAutoRefCount hB;
-            IResMgr* mgr = (IResMgr*)SP::ResourceManager();
-            bool ok = mgr->m4(s + 0x19c + have * 0xc, &hA, &hB, 0, 0, 0, 0, 0);
-            if (!ok) {
-                hA = (RefObj*)0;
-                hB = (RefObj*)0;
+            const Key& key = mPreloadKeys[next];
+            AutoRefCount<EA::ResourceMan::IAsyncRequest> request;
+            AutoRefCount<Resource> resource;
+            if (!SP::ResourceManager()->GetResourceAsync(key, request.AsPPTypeParam(), resource.AsPPTypeParam(), 0, 0, 0, 0, 0)) {
+                request = 0;
+                resource = 0;
             }
-            RefObj* got = hA.p ? hA.p->GetCached(0x3a212ac) : 0;
-            RefObj* old = handle;
-            if (got != old) {
-                if (got) got->AddRef();
-                handle = got;
-                if (old) old->Release();
+            mNextPreload = AsAsyncResourceRequest(request);
+            if (!resource && mNextPreload) {
+                // Not loaded yet: come back when its own job is done.
+                job.AddWeakDependency(mNextPreload->GetJob());
+                return job.Continuation(&PreloadJobCallback, this);
             }
-            if (hB.p == 0 && handle != 0) {
-                int t = ((NodeFC*)handle)->Type();
-                ((SP::cJob*)job)->AddWeakDependency((SP::cJob*)t);
-                return ((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))0x767340, this);
-            }
-            vec.push_back(hB);
-            if (hB.p) FUN_006ac0a0(2, hB.p);
+            mPreloadedResources.push_back(resource);
+            if (resource)
+                FUN_006ac0a0(2, resource.mpObject);
         }
-        have = (uint32_t)(((char*)vec.mpEnd - (char*)vec.mpBegin) >> 2);
     }
     return true;
 }
@@ -3359,7 +3346,7 @@ bool FactoryView::CreateResource(int* src, void** out, int a, int b)
 {
     void* local = 0;
     int* tmp = (int*)((IFactorySrc*)src)->f4();
-    ((ResourceAllocator*)this)->AllocateGraphicsResource(&local, (uint32_t)b, *(int*)((char*)tmp + 4));
+    ((SP::cGraphicsResourceFactory*)this)->AllocateResource((EA::ResourceMan::Resource**)&local, (uint32_t)b, *(int*)((char*)tmp + 4));
     if (local) {
         if (this->g9call(src, local, a, b)) {
             *out = local;
@@ -4500,7 +4487,7 @@ extern "C" bool __cdecl CreateConvertedResourceAsync(void* out, void* a, void* b
         return false;
 
     AutoRefCount<IRef> resource;
-    if (!((ResourceAllocator*)a)->AllocateGraphicsResource((void**)&resource.mpObject, (uint32_t)d, c->Info()->f4))
+    if (!((SP::cGraphicsResourceFactory*)a)->AllocateResource((EA::ResourceMan::Resource**)&resource.mpObject, (uint32_t)d, c->Info()->f4))
         return false;
 
     AutoRefCount<AsyncRequestInit> request(new ("Graphics", 0, 0, 0, 0) AsyncRequestInit((IRefB*)resource.mpObject, (IObjRef*)a, (int*)b, (IObjRef*)c, (int)d));

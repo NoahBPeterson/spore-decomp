@@ -263,13 +263,6 @@ struct CheatMgr : B0, B4 {
     int  FindMatches(const char* pat, PtrVec* out);   // 0x67f710
     void RemoveCommand(const char* name);       // 0x67f9b0
 };
-struct Cmd_eae0 {
-    char pad0[4];
-    void* p4;        // +0x04 output sink
-    char pad8[8];
-    void* p10;       // +0x10 cheat manager (virtual interface)
-    void Execute(EA::ArgScript::cArguments* args);
-};
 extern "C" void __cdecl WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);  // 0x00690b80
 // Local spellings of the retail vector-insert helper: keep the original
 // __thiscall call bytes while resolving the reference to WaitingList1_Insert.
@@ -341,8 +334,8 @@ struct Arc01 {
 }
 namespace EA {
 struct ICmd {
-  virtual void pad0();
-  virtual void pad1();
+  virtual void Execute(EA::ArgScript::cArguments* args);
+  virtual const char* Description(int helpType) const;
   virtual void pad2();
   virtual int AddRef();
   virtual int Release();
@@ -386,6 +379,17 @@ class PairA {
   uint8_t pad[0x10];     // +0x00 (key string, uninitialized here)
   EA::IU01* mpObject;    // +0x10
 };
+struct CommandNameList {                                        // vector<const char*> of command names
+    const char** mpBegin;
+    const char** mpEnd;
+    const char** mpCapacity;
+    uint32_t     mAllocator[2];
+    CommandNameList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~CommandNameList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    const char*& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+
 class ICCheatMgr {
  public:
   virtual int AddRef();
@@ -395,6 +399,11 @@ class ICCheatMgr {
   virtual void pad4();
   virtual void pad5();
   virtual void AddCheat(const char* pName, void* pCommand, int flag);  // +0x18
+  virtual void pad7();
+  virtual void pad8();
+  virtual void pad9();
+  virtual EA::ICmd* FindCommand(const char* pName);                                 // +0x28
+  virtual int FindCommandNames(const char* pPattern, CommandNameList& names);       // +0x2c
 };
 struct CmdHold {   // AutoRefCount<cICommand> local
   EA::ICmd* mp;
@@ -459,11 +468,13 @@ class CmdBase {   // EA::ArgScript::cCommandBase: vfptr + 0xc bytes -> 0x10, so 
   virtual int AddRef();
   virtual int Release();
   virtual ~CmdBase();
-  uint8_t pad[0x10 - 0x4];
+  void* mParser;            // +0x04
+  uint8_t pad[0x10 - 0x8];
 };
 class HelpCommand : public CmdBase {
  public:
   HelpCommand(cCheatManager* pManager, EA::ICmd* pRelated);
+  virtual void Execute(EA::ArgScript::cArguments* args);   // 0x0067eae0
   cCheatManager* mManager;  // +0x10
   EA::ArcICmd mRelated;     // +0x14
 };
@@ -748,17 +759,6 @@ void cCheatManager::ActivateConsole(uint32_t param)
   }
 }
 
-struct CommandNameList {                                        // vector<const char*> of command names
-    const char** mpBegin;
-    const char** mpEnd;
-    const char** mpCapacity;
-    uint32_t     mAllocator[2];
-    CommandNameList() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~CommandNameList() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    const char*& operator[](uint32_t i) { return mpBegin[i]; }
-};
-
 // @ 0x0067e830
 PairBObj::~PairBObj()
 {
@@ -812,36 +812,36 @@ int ConsoleDispatch::Handle(void* pArg)
 }
 
 // @ 0x0067eae0
-void Cmd_eae0::Execute(EA::ArgScript::cArguments* args)
+void HelpCommand::Execute(EA::ArgScript::cArguments* args)
 {
     int argc;
     char const* const* arguments = args->MainArguments(&argc, 0, 1);
-    const char* key = "*";
+    const char* pattern = "*";
     if (argc > 0)
-        key = *arguments;
-    CommandNameList list;
-    int matches = ((int (__thiscall*)(void*, const char*, CommandNameList*))VT(p10)[0x2c / 4])(p10, key, &list);
-    if (list.size() > 0) {
-        int mode = 0;
-        if (matches == 1) mode = matches;
-        if (args->HasFlag("full")) mode = 1;
-        if (args->HasFlag("html")) mode = 2;
-        const int count = (int)list.size();
+        pattern = *arguments;
+    CommandNameList names;
+    const int matches = mManager->FindCommandNames(pattern, names);
+    if (names.size() > 0) {
+        int helpType = 0;   // brief, unless one command was asked for
+        if (matches == 1) helpType = matches;
+        if (args->HasFlag("full")) helpType = 1;
+        if (args->HasFlag("html")) helpType = 2;
+        const int count = (int)names.size();
         for (int i = 0; i < count; ++i) {
-            void* cmd = TC1(void*, p10, 0x28, const char*, list[i]);
-            const char* desc = TC1(const char*, cmd, 4, int, mode);
-            if (!desc) {
-                desc = TC1(const char*, cmd, 4, int, 1);
-                if (!desc)
-                    desc = TC1(const char*, cmd, 4, int, 0);
+            EA::ICmd* command = mManager->FindCommand(names[i]);
+            const char* description = command->Description(helpType);
+            if (!description) {
+                description = command->Description(1);
+                if (!description)
+                    description = command->Description(0);
             }
-            if (mode == 0)
-                Output_00841000(p4, "%-20s: %s\n", list[i], desc ? desc : "no description");
+            if (helpType == 0)
+                Output_00841000(mParser, "%-20s: %s\n", names[i], description ? description : "no description");
             else
-                Output_00841000(p4, "%-20s\n%s\n", list[i], desc ? desc : "no description");
+                Output_00841000(mParser, "%-20s\n%s\n", names[i], description ? description : "no description");
         }
     } else {
-        Output_00841000(p4, "command not found\n");
+        Output_00841000(mParser, "command not found\n");
     }
 }
 
