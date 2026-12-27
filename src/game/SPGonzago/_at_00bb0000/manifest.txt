@@ -136,3 +136,7 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?PickRandomAsset@n00bb7940@@YG_NPAI_N@Z  00bb7940  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?StarGridAllocRecord@@YAHPAHHPBM1H@Z  00bbbfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?GenerateSolSystem@cStarManager@Simulator@n00bb2a50@@QAEXXZ  00bb2a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb1200@StarGrid@n00bb0ca0@@QAEXPAMMPAUStarVec@2@@Z  00bb1200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?UpdateSETI@cStarRecord@n00bb9950@@QAE_NXZ  00bb9eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  _FUN_00bbd2a0  00bbd2a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?Init@StarSystem@n00bb6a30@@QAEXXZ  00bb6a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
