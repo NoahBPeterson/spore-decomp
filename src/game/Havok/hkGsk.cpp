@@ -210,9 +210,9 @@ int hkGsk_checkTetrahedron(const hkVector4* point, const hkVector4* tetra, hkRea
 static const signed char s_triangleFeatureToIndex[16] = {
     -1, -1, 2, -1, 1, -1, -8, -1, 0, -1, -7, -1, -6, -1, -1, -1 };
 static const signed char s_triNext[5] = { 2, 0, 1, 2, 0 };
-class hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
-public:
-    unsigned int checkTriangleBoundaries(const float* point, float* tri, int supportType);  // 0x0110c330
+struct hkVector4_s0110c330;
+struct hkGsk_s0110c330 {  // defined in Havok/_at_01100000.cpp
+    int checkTriangleBoundaries(const hkVector4_s0110c330& point, hkVector4_s0110c330* tri, int supportType);  // 0x0110c330
 };
 class hkGsk_s0110_e510 {
 public:
@@ -228,7 +228,7 @@ public:
 
 protected:
     __forceinline int checkTriangleBoundaries(const hkVector4& point, hkVector4* triangle, SupportTypes type)
-    { return ((hkGsk_s0110c330*)this)->checkTriangleBoundaries((const float*)&point, (float*)triangle, type); }  // 0x0110c330
+    { return ((hkGsk_s0110c330*)this)->checkTriangleBoundaries((const hkVector4_s0110c330&)point, (hkVector4_s0110c330*)triangle, type); }  // 0x0110c330
     int checkTriangleEdge(hkVector4* triangleVerts, hkVector4* edgeVerts, int* triangleDim,
                           int* edgeDim, bool wasEdge, int type);                                // 0x0110c720
     void handlePenetration(const hkConvexShape_s0110_e510* shapeA, const hkConvexShape_s0110_e510* shapeB,

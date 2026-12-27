@@ -91,3 +91,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?pushEntry@hkJobQueue@@QAEXPAXHH@Z  010a5ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkInitQueryOut@@YAXAAVhkConstraintQueryIn@@HHAAUhkConstraintQueryOut@@@Z  010a76d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?removeAction@hkSimulationIslandX_s010a07c0@@QAE_NPAVhkAction_s010a07c0@@@Z  010a20b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  _hkStabilizedBallSocketConstraintBuildJacobian  010acbf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
