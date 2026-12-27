@@ -16803,93 +16803,65 @@ __declspec(noinline) void FUN_00e7d800(int hCell, int a2, int a3, char a4, float
     }
 }
 
+struct UIVec3_s00e7d880 { float x, y, z; };
+struct CellUI_s00e7d880 {
+    char             pad00[0x48];
+    UIVec3_s00e7d880 mCursorPosition;  // +0x48
+    UIVec3_s00e7d880 x54;              // +0x54
+    UIVec3_s00e7d880 x60;              // +0x60
+    char             pad6c[0xe0 - 0x6c];
+    int              xe0;              // +0xe0
+};
+#define gspCellUI_s00e7d880 (*(CellUI_s00e7d880**)&gCellUI)
+
 // @ 0x00e7d880
 void FUN_00e7d880(int* a1, int* a2, int a3)
 {
-    char* ui = gCellUI;
-    if (*a2 == I(gCellGame, 0x411c)) {
-        char* lvl = *(char**)(gCellGame + 0x5190);
-        if (B(lvl, 0xe8) != 0) {
-            I(gCellGame, 0x411c) = *a1;
-            lvl = *(char**)(gCellGame + 0x5190);
-            int old = I(lvl, 0x1c);
-            I(lvl, 0x1c) = I(lvl, 0x1c) + 0x96;
-            float f_new = SP::sGetCameraZoom(0, I(lvl, 0x1c));
-            float f_old = SP::sGetCameraZoom(0, old);
-            if (f_old != f_new) {
-                F(gCellGame, 0x5150) = f_new;
+    cCell* const eaten = (cCell*)a2;
+    if (eaten->mHandle == gspCellGame->mAvatarCellIndex) {
+        if (B(gspCellGame->mpSerializableData, 0xe8) != 0) {
+            gspCellGame->mAvatarCellIndex = ((cCell*)a1)->mHandle;
+            const int oldLevel = I(gspCellGame->mpSerializableData, 0x1c);
+            *(unsigned*)&I(gspCellGame->mpSerializableData, 0x1c) += 150u;
+            const float zoom = FUN_00e4eea0(I(gspCellGame->mpSerializableData, 0x1c));
+            if (FUN_00e4eea0(oldLevel) != zoom) {
+                F(gCellGame, 0x5150) = zoom;
                 SP::sNormalizeOffscreenPopulation();
             }
-            FUN_00e780a0(*a2, 1, 0.0f, 0);
-            lvl = *(char**)(gCellGame + 0x5190);
-            I(lvl, 0x10) = a1[0x3f];
-            I(lvl, 0x14) = a1[0x40];
-            I(lvl, 0x18) = a1[0x41];
+            FUN_00e780a0(eaten->mHandle, 1, 0.0f, 0);
+            *(CellKey*)((char*)gspCellGame->mpSerializableData + 0x10) = ((cCell*)a1)->mKey;
             return;
         }
-        I(ui, 0xe0) = *a1;
-        I(ui, 0x54) = I(ui, 0x48);
-        I(ui, 0x58) = I(ui, 0x4c);
-        I(ui, 0x5c) = I(ui, 0x50);
-        I(ui, 0x60) = I(ui, 0x48);
-        I(ui, 0x64) = I(ui, 0x4c);
-        I(ui, 0x68) = I(ui, 0x50);
+        gspCellUI_s00e7d880->xe0 = ((cCell*)a1)->mHandle;
+        gspCellUI_s00e7d880->x54 = gspCellUI_s00e7d880->mCursorPosition;
+        gspCellUI_s00e7d880->x60 = gspCellUI_s00e7d880->mCursorPosition;
     }
-    B(a2, 0x114) = 1;
-    if (*a1 == I(gCellGame, 0x411c) && B(a2, 0x112) == 0) {
-        FUN_00e514c0((cCell*)a2);
+    B(eaten, 0x114) = 1;
+    if (((cCell*)a1)->mHandle == gspCellGame->mAvatarCellIndex && !eaten->mFlag112) {
+        FUN_00e514c0(eaten);
         char ref[4];
         ConstructHandle(ref);
-        void* ent = (void*)FUN_00e4cc40(I(a2, 0x108), ref);
-        if (FUN_00e509d0(a3, ent) == 0)
-            I(*(char**)(gCellGame + 0x5190), 0x6c) += 1;
+        void* ent = FUN_00e4cc40(eaten->mType, ref);
+        if (!FUN_00e509d0(a3, ent))
+            I(gspCellGame->mpSerializableData, 0x6c)++;
         ReleaseHandle(ref);
     }
-    if (*a2 == I(gCellGame, 0x411c))
-        FUN_00e5c8e0(*a1);
-    if (a2[0x3f] == 0) {
-        FUN_00e780a0(*a2, 1, 0.0f, 0);
+    if (eaten->mHandle == gspCellGame->mAvatarCellIndex)
+        FUN_00e5c8e0(((cCell*)a1)->mHandle);
+    if (eaten->mKey.a == 0) {
+        FUN_00e780a0(eaten->mHandle, 1, 0.0f, 0);
         return;
     }
-    u32 id = EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1);
-    FUN_00e66840((int)a2, id);
-    char* rec = (char*)((cCellPool*)(gCellGame + 0x1c))->Get(*a2);
-    float f = FUN_00e6d200((cCell*)rec, 0, 9, I(rec, 0x1b0));
-    int self = *a2;
-    int h = ((cCellPool*)(gCellGame + 0x54))->Alloc();
-    char* m = (char*)((cCellPool*)(gCellGame + 0x54))->Get(h);
-    F(m, 0x1c) = f;
-    F(m, 0x20) = f;
-    I(m, 0x24) = 7;
-    I(m, 0x28) = self;
-    I(m, 0x2c) = 0;
-    I(m, 0x30) = -1;
-    I(m, 0x34) = -1;
-    I(m, 0x38) = 0;
-    I(m, 0x3c) = 0;
-    F(m, 0x40) = 0.0f;
-    F(m, 0x44) = 0.0f;
-    I(m, 0x48) = I(&gCellWorldCenter, 0);
-    I(m, 0x4c) = I(&gCellWorldCenter, 4);
-    I(m, 0x50) = I(&gCellWorldCenter, 8);
-    I(m, 0x54) = I(&gCellWorldCenter, 0);
-    I(m, 0x58) = I(&gCellWorldCenter, 4);
-    I(m, 0x5c) = I(&gCellWorldCenter, 8);
-    I(m, 0x60) = I(&kQuatIdentity, 0);
-    I(m, 0x64) = I(&kQuatIdentity, 4);
-    I(m, 0x68) = I(&kQuatIdentity, 8);
-    I(m, 0x6c) = I(&kQuatIdentity, 0xc);
-    I(m, 0x70) = 0;
-    B(m, 0x74) = 0;
-    I(m, 0x78) = 0;
-    I(m, 4) = 0;
-    B(m, 8) = 0;
-    if (I(gCellGame, 0x411c) == *a2) {
+    FUN_00e66840((int)eaten, EA::Hash::FNV1_String8("cell_death_eaten", 0x811c9dc5, 1));
+    cCell* const cell = (cCell*)gspCellGame->mCellPool.Get(eaten->mHandle);
+    const float duration = FUN_00e6d200(cell, 0, 9, cell->mState1);
+    const int handle = QueueCommand_s00e72200(duration, 7, eaten->mHandle);
+    if (gspCellGame->mAvatarCellIndex == eaten->mHandle) {
         ((Screen*)SP::TribeRelationshipManager())->setModal(1);
-        B(gCellUI, 0x936) = 1;
-        I(gCellGame, 0x5194) = h;
+        *(char*)(gCellUI + 0x936) = 1;
+        gspCellGame->mDeathInteraction = handle;
     }
-    FUN_00e59500(*a2);
+    FUN_00e59500(eaten->mHandle);
 }
 
 // @ 0x00e7db80
