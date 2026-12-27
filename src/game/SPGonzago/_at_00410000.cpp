@@ -651,19 +651,34 @@ WorldArray_00753900::~WorldArray_00753900()
     ((mig_s00425240::ObjectVector*)this)->Free();
 }
 
+#pragma optimize("y", off)
+struct C_00423c40_s0041e6a0 { int FUN_00423c40(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_0041e6a0 {
+    int dead0[2];
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
 // @ 0x0041e6a0
 void WorldArray_00753900::push_back()
 {
-    ScratchSlots_s0041dd90<2>();
-    if (mEnd < mCap) {
-        IPtr_s0041e640* p = mEnd;
-        mEnd += 1;
-        ::new((void*)p) Counted_s0041e640*(0);
+    Fr0_0041e6a0 fb;
+    if ((unsigned int)mEnd < (unsigned int)mCap) {
+        fb.v_l16 = (int)mEnd;
+        *(int*)&mEnd = (int)(*(int*)&mEnd + 4);
+        fb.v_l8 = fb.v_l16;
+        fb.v_l8 != 0 ? (*(int*)(char*)fb.v_l8 = 0, (int)(fb.v_l8)) : 0;
     } else {
-        IPtr_s0041e640 tmp;
-        DoInsertValue(mEnd, tmp);
+        fb.v_l12 = 0;
+        ((C_00423c40_s0041e6a0*)this)->FUN_00423c40((unsigned int)mEnd, (unsigned int)&fb.v_l12);
+        if (fb.v_l12 != 0) {
+            ((Counted*)fb.v_l12)->Release();
+        }
     }
 }
+#pragma optimize("", on)
 
 // @ 0x0041eae0
 RefVector::RefVector(const RefVector& o)
