@@ -236,7 +236,6 @@ struct Rgb565 {
 
 struct EndpointColors {
     uint32_t v[2];
-    uint32_t findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality); // @ 0x007aeab0
 };
 
 struct IDxtWriter {
@@ -1231,7 +1230,7 @@ uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 }
 
 // @ 0x007ae2a0
-uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
+static __declspec(noinline) uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 {
     uint32_t q[5];
     static const int kSample[5] = { 0, 2, 5, 11, 13 };
@@ -1264,7 +1263,7 @@ uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 }
 
 // @ 0x007ae5b0
-static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t* dst, int stride)
+static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, int stride, uint8_t* dst)
 {
     const uint8_t* p = src;
     for (int i = 0; i < 4; i++) {
@@ -1274,76 +1273,67 @@ static __declspec(noinline) void PackAlpha4BitBlock(const uint8_t* src, uint8_t*
     }
 }
 
-// Stand-in caller: keeps the file-local helper above and its register arguments.
-void PackAlpha4Bits(const uint8_t* src, uint8_t* dst, int stride)
-{
-    PackAlpha4BitBlock(src, dst, stride);
-}
-
 
 // @ 0x007ae660
-void InterpolatedAlphaBlock(int hi, int lo, const uint8_t* src, uint8_t* dst)
+// DXT5 alpha block: the two end values, then a 3-bit index per pixel, two rows (24 bits) at a time.
+#define ALPHA_INDEX(alpha) g_alphaIndexTable[(((alpha) - lo) * scale) >> 24]
+static __declspec(noinline) void InterpolatedAlphaBlock(const uint8_t* src, int lo, int hi, uint8_t* dst)
 {
     dst[0] = (uint8_t)hi;
     dst[1] = (uint8_t)lo;
-    if (hi - lo == 0) {
-        *(uint32_t*)(dst + 2) = 0;
-        *(uint16_t*)(dst + 6) = 0;
+    int range = hi - lo;
+    if (range == 0) {
+        memset(dst + 2, 0, 6);
         return;
     }
-    uint32_t scale = 0x7ffffffu / (uint32_t)(hi - lo);
-    uint32_t rows[4];
-    for (int r = 0; r < 4; r++) {
-        uint32_t v = 0;
-        for (int c = 3; c >= 0; c--) {
-            uint32_t a = src[r * 16 + c * 4 + 3];
-            uint32_t t = g_alphaIndexTable[((a - (uint32_t)lo) * scale) >> 24];
-            v = (v << 3) | t;
-        }
-        rows[r] = v;
+    uint32_t scale = 0x7ffffff / (uint32_t)range;
+    const uint8_t* p = src;
+    for (int i = 0; i < 2; ++i) {
+        uint32_t row[2];
+        row[0] = ALPHA_INDEX(p[15]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[11]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[7]);
+        row[0] = row[0] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[1] = ALPHA_INDEX(p[15]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[11]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[7]);
+        row[1] = row[1] * 8 | ALPHA_INDEX(p[3]);
+        p += 16;
+        row[0] |= row[1] << 12;
+        dst[2] = (uint8_t)row[0];
+        dst[3] = (uint8_t)(row[0] >> 8);
+        dst[4] = (uint8_t)(row[0] >> 16);
+        dst += 3;
     }
-    uint32_t lo24 = rows[0] | (rows[1] << 12);
-    dst[2] = (uint8_t)lo24;
-    dst[3] = (uint8_t)(lo24 >> 8);
-    dst[4] = (uint8_t)(lo24 >> 16);
-    uint32_t hi24 = rows[2] | (rows[3] << 12);
-    dst[5] = (uint8_t)hi24;
-    dst[6] = (uint8_t)(hi24 >> 8);
-    dst[7] = (uint8_t)(hi24 >> 16);
 }
+#undef ALPHA_INDEX
 
 // @ 0x007ae840
-void ExtractAlphaMinMaxMMX(const uint8_t* src, int stride, __m64* copy, uint32_t* out)
+// Copies the 4x4 block and finds the per-byte minimum and maximum of its pixels. Retail is hand-written MMX that eax and
+// ecx suffice for: eadxt keeps edx across the call, and the compiler cannot follow src into it, so eadxt's callers
+// reload what a store to the block could change. Hence the address as an integer and no use of edx here.
+__declspec(noinline) void ExtractAlphaMinMaxMMX(int src, int stride, __m64* copy, uint32_t* out)
 {
-    const uint8_t* p = src;
-    __m64 r0 = *(const __m64*)p;
-    __m64 r1 = *(const __m64*)(p + 8);
-    copy[0] = r0; copy[1] = r1;
-    __m64 mn = _mm_min_pu8(r0, r1);
-    __m64 mx = _mm_max_pu8(r1, r0);
-    p += stride;
-    __m64 r2 = *(const __m64*)p;
-    __m64 r3 = *(const __m64*)(p + 8);
-    copy[2] = r2; copy[3] = r3;
+    __m64 r0 = ((const __m64*)src)[0], r1 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r2 = ((const __m64*)src)[0], r3 = ((const __m64*)src)[1];
+    src += stride;
+    __m64 r4 = ((const __m64*)src)[0], r5 = ((const __m64*)src)[1];
+    __m64 r6 = ((const __m64*)(src + stride))[0], r7 = ((const __m64*)(src + stride))[1];
+    copy[0] = r0; copy[1] = r1; copy[2] = r2; copy[3] = r3;
+    copy[4] = r4; copy[5] = r5; copy[6] = r6; copy[7] = r7;
+    __m64 mn = _mm_min_pu8(r0, r1), mx = _mm_max_pu8(r1, r0);
     mn = _mm_min_pu8(mn, r2); mx = _mm_max_pu8(mx, r2);
     mn = _mm_min_pu8(mn, r3); mx = _mm_max_pu8(mx, r3);
-    p += stride;
-    __m64 r4 = *(const __m64*)p;
-    __m64 r5 = *(const __m64*)(p + 8);
-    copy[4] = r4; copy[5] = r5;
     mn = _mm_min_pu8(mn, r4); mx = _mm_max_pu8(mx, r4);
     mn = _mm_min_pu8(mn, r5); mx = _mm_max_pu8(mx, r5);
-    __m64 r6 = *(const __m64*)(p + stride);
-    __m64 r7 = *(const __m64*)(p + stride + 8);
-    copy[6] = r6; copy[7] = r7;
     mn = _mm_min_pu8(mn, r6); mx = _mm_max_pu8(mx, r6);
     mn = _mm_min_pu8(mn, r7); mx = _mm_max_pu8(mx, r7);
-    __m64 mn2 = _mm_srli_si64(mn, 32);
-    __m64 mx2 = _mm_srli_si64(mx, 32);
-    mn = _mm_min_pu8(mn, mn2);
-    mx = _mm_max_pu8(mx, mx2);
-    out[0] = (uint32_t)_mm_cvtsi64_si32(mn);
-    out[1] = (uint32_t)_mm_cvtsi64_si32(mx);
+    mn = _mm_min_pu8(mn, _mm_srli_si64(mn, 32));
+    mx = _mm_max_pu8(mx, _mm_srli_si64(mx, 32));
+    *(__m64*)out = mn;  // the high half is replaced by the maximum
+    out[1] = _mm_cvtsi64_si32(mx);
 }
 
 // @ 0x007ae920
@@ -1401,13 +1391,12 @@ static inline uint32_t StoreEndpoints(uint32_t e0, uint32_t e1, int alpha, uint8
     return best;
 }
 
-uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
+static __declspec(noinline) uint32_t findendpoints(const uint32_t* colors, const uint32_t* pixels, uint32_t* out0, uint32_t* out1, int alpha, int quality)
 {
-    const uint32_t* colors = v;
     DxtColor c0, c1;
     uint32_t map[257];
-    c0.u = colors[0];
-    c1.u = colors[1];
+    c0 = *(const DxtColor*)&colors[0];
+    c1 = *(const DxtColor*)&colors[1];
     map[0] = 0;
 
     uint32_t thresh = 4;
@@ -1415,8 +1404,8 @@ uint32_t EndpointColors::findendpoints(const uint32_t* pixels, uint32_t* out0, u
     if (quality >= 60) thresh = 1;
     if (quality >= 70) thresh = 0;
 
-    uint32_t e0 = RGB888TO565(c1.u);
-    uint32_t e1 = RGB888TO565(c0.u);
+    uint32_t e0 = RGB888TO565(colors[1]);
+    uint32_t e1 = RGB888TO565(colors[0]);
     uint32_t best = 0x7fffffff;
 
     if (quality >= 5) {
@@ -1645,30 +1634,30 @@ void __cdecl eadxt(void* dstVoid, const void* srcVoid, int stride, int count, in
 {
     uint8_t* dst = (uint8_t*)dstVoid;
     const uint8_t* src = (const uint8_t*)srcVoid;
-    uint32_t flags = (uint32_t)mode;
     for (int i = 0; i < count; ++i) {
-        uint32_t block[16];
+        __m64 block[8];
         EndpointColors mm;
-        ExtractAlphaMinMaxMMX(src, stride, (__m64*)block, mm.v);
-        if (flags & 0x100) {
-            PackAlpha4BitBlock((const uint8_t*)block, dst, 0x10);
+        ExtractAlphaMinMaxMMX((int)src, stride, block, mm.v);
+        if (mode & 0x100) {
+            PackAlpha4BitBlock((const uint8_t*)block, 0x10, dst);
             dst += 8;
-        } else if (flags & 0x200) {
-            InterpolatedAlphaBlock((int)(mm.v[1] >> 24), (int)(mm.v[0] >> 24), (const uint8_t*)block, dst);
+        } else if (mode & 0x200) {
+            InterpolatedAlphaBlock((const uint8_t*)block, mm.v[0] >> 24, mm.v[1] >> 24, dst);
             dst += 8;
         }
-        if (quality < 10 && flags != 0) {
-            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8) != 0)
-                RefineMinMaxColors(block, mm.v);
-            MapDXTBlock(block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
+        if (quality < 10 && mode) {
+            if (quality >= 5 && ((mm.v[1] - mm.v[0]) & 0xf8f8f8))
+                RefineMinMaxColors((const uint32_t*)block, mm.v);
+            MapDXTBlock((const uint32_t*)block, (DxtColorBlock*)dst, mm.v[0], mm.v[1]);
         } else {
             uint32_t e0, e1;
-            mm.findendpoints(block, &e0, &e1, (int)flags, quality);
-            MapBlock(block, dst, e0, e1, (int)flags);
+            findendpoints(mm.v, (const uint32_t*)block, &e0, &e1, mode, quality);
+            MapBlock((const uint32_t*)block, dst, e0, e1, mode);
         }
         src += 0x10;
         dst += 8;
     }
+    _mm_empty();
 }
 
 struct MipRef_007af720 {
