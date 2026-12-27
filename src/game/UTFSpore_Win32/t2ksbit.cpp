@@ -116,10 +116,10 @@ struct bigGlyphMetrics         // 0x10
 };
 struct bitmapSizeTable         // 0x38
 {
-    u32  mem;                      // +0x00
+    tsiMemObject* mem;             // +0x00
     u32  indexSubTableArrayOffset; // +0x04
     u32  indexTableSize;           // +0x08
-    u32  numberOfIndexSubTables;   // +0x0c
+    int  numberOfIndexSubTables;   // +0x0c
     u32  colorRef;                 // +0x10
     u8   hori[12];                 // +0x14
     u8   vert[12];                 // +0x20
@@ -131,15 +131,33 @@ struct bitmapSizeTable         // 0x38
     u8   flags;                    // +0x33
     indexSubTableArray* table;     // +0x34
 };
+struct SbitGlyphInfo {           // sbitGlypInfoData, 0x34
+    u32 dataOffset;           // +0x00
+    u16 glyphIndex;           // +0x04
+    u16 ppemX;                // +0x06
+    u16 ppemY;                // +0x08
+    u16 substitutePpemX;      // +0x0a
+    u16 substitutePpemY;      // +0x0c
+    u8  substituteBitDepth;   // +0x0e
+    u8  bitDepth;             // +0x0f
+    u8  flags;                // +0x10
+    u8  pad11;                // +0x11
+    u16 imageFormat;          // +0x12
+    bigGlyphMetrics bigM;        // +0x14
+    int  smallMetricsUsed;     // +0x24
+    u32 rowBytes;             // +0x28
+    u8* baseAddr;             // +0x2c
+    u32 bitmapSize;           // +0x30
+};
 struct blocClass               // 0x54
 {
     tsiMemObject* mem;             // +0x00
     u32 startOffset;               // +0x04
     int fontIsSbitOnly;            // +0x08
     u32 requestedBitDepth;         // +0x0c
-    u8  gInfo[0x34];               // +0x10  sbitGlypInfoData (unused here)
+    SbitGlyphInfo gInfo;           // +0x10  the glyph found last
     u32 version;                   // +0x44
-    u32 nTables;                   // +0x48
+    int nTables;                   // +0x48
     bitmapSizeTable* table;        // +0x4c
     u8* cacheTables;               // +0x50
 };
@@ -219,24 +237,6 @@ typedef int16_t int16;
 typedef uint16_t uint16;
 typedef uint32_t uint32;
 typedef int32_t int32;
-struct SbitGlyphInfo {           // sbitGlypInfoData, 0x34
-    uint32 dataOffset;           // +0x00
-    uint16 glyphIndex;           // +0x04
-    uint16 ppemX;                // +0x06
-    uint16 ppemY;                // +0x08
-    uint16 substitutePpemX;      // +0x0a
-    uint16 substitutePpemY;      // +0x0c
-    uint8  substituteBitDepth;   // +0x0e
-    uint8  bitDepth;             // +0x0f
-    uint8  flags;                // +0x10
-    uint8  pad11;                // +0x11
-    uint16 imageFormat;          // +0x12
-    bigGlyphMetrics bigM;        // +0x14
-    int32  smallMetricsUsed;     // +0x24
-    uint32 rowBytes;             // +0x28
-    uint8* baseAddr;             // +0x2c
-    uint32 bitmapSize;           // +0x30
-};
 struct SbitGlyphRecord_s008c6990 {          // 0x38: one entry of the image 8/9 sub-glyph table
     uint16 glyphCode;            // +0x00
     uint8  x;                    // +0x02   destination bit position
@@ -246,8 +246,6 @@ struct SbitGlyphRecord_s008c6990 {          // 0x38: one entry of the image 8/9 
 // ---- items of slice s008c63a0 end
 
 // ---- items of slice s008c6e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void FUN_008c75f0();                                        // 0x008C75F0
-void FUN_008c6e80();                                        // 0x008C6E80
 // ---- items of slice s008c6e80 end
 
 // ---- items of slice s008c54d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -336,15 +334,6 @@ static int memForSubIndexTable(InputStream* in, int blocStart)
 
 	Seek_InputStream(in, nextSizeTable);
 	return size;
-}
-
-// Stand-in for the size-table loop of New_blocClass (0x008c75f0) so the static is emitted out of line.
-int MemForSubIndexTables(InputStream* in, int blocStart, int nTables)
-{
-	int total = 0;
-	for (int i = 0; i < nTables; i++)
-		total += memForSubIndexTable(in, blocStart);
-	return total;
 }
 
 // @ 0x008c4000
@@ -1073,12 +1062,185 @@ void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* 
         ScaleBits(font->mem, gi, mode, flags);
 }
 
+// Reads one bitmapSizeTable and its index sub tables; the variable-sized parts go to `cache`.
+// Returns the number of sub tables read and leaves the bytes used of `cache` in `*cacheBytes`.
 // @ 0x008c6e80
-void FUN_008c6e80()
+static int ReadBitmapSizeTable(tsiMemObject* mem, InputStream* in, bitmapSizeTable* self, int blocStart,
+                               indexSubTableArray* arrays, u8* cache, int* cacheBytes)
 {
+	int i, j;
+	int bytes = 0;
+	int arrayPos;
+
+	self->mem = mem;
+	self->indexSubTableArrayOffset = ReadInt32(in);
+	self->indexTableSize = ReadInt32(in);
+	self->numberOfIndexSubTables = ReadInt32(in);
+	self->colorRef = ReadInt32(in);
+	for (i = 0; i < 12; i++)
+		self->hori[i] = ReadUnsignedByteMacro(in);
+	for (i = 0; i < 12; i++)
+		self->vert[i] = ReadUnsignedByteMacro(in);
+	self->startGlyphIndex = ReadInt16(in);
+	self->endGlyphIndex = ReadInt16(in);
+	self->ppemX = ReadUnsignedByteMacro(in);
+	self->ppemY = ReadUnsignedByteMacro(in);
+	self->bitDepth = ReadUnsignedByteMacro(in);
+	self->flags = ReadUnsignedByteMacro(in);
+	self->table = arrays;
+
+	int endPos = Tell_InputStream(in);
+	Seek_InputStream(in, self->indexSubTableArrayOffset + blocStart);
+	for (i = 0; i < self->numberOfIndexSubTables; i++)
+	{
+		self->table[i].firstGlyphIndex = ReadInt16(in);
+		self->table[i].lastGlyphIndex = ReadInt16(in);
+		int offset = ReadInt32(in);
+		int nextPos = Tell_InputStream(in);
+		Seek_InputStream(in, self->indexSubTableArrayOffset + offset + blocStart);
+
+		self->table[i].indexSubTable = (indexSubHeader*)(cache + bytes);
+		self->table[i].indexSubTable->indexFormat = ReadInt16(in);
+		self->table[i].indexSubTable->imageFormat = ReadInt16(in);
+		self->table[i].indexSubTable->imageDataOffset = ReadInt32(in);
+
+		indexSubHeader* header = self->table[i].indexSubTable;
+		switch (header->indexFormat)
+		{
+		case 1:
+		{
+			indexSubTable1* sub = (indexSubTable1*)header;
+			sub->offsetArray = (u32*)(sub + 1);
+			arrayPos = Tell_InputStream(in);
+			for (j = self->table[i].firstGlyphIndex; j <= self->table[i].lastGlyphIndex; j++)
+			{
+				int index = j - self->table[i].firstGlyphIndex;
+				Seek_InputStream(in, arrayPos + index * 4);
+				sub->offsetArray[index] = ReadInt32(in) + self->table[i].indexSubTable->imageDataOffset;
+			}
+			bytes += 0x10 + (self->table[i].lastGlyphIndex - self->table[i].firstGlyphIndex) * 4;
+			break;
+		}
+		case 2:
+		{
+			indexSubTable2* sub = (indexSubTable2*)header;
+			sub->imageSize = ReadInt32(in);
+			ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&sub->bigM);
+			bytes += sizeof(indexSubTable2);
+			break;
+		}
+		case 3:
+		{
+			indexSubTable1* sub = (indexSubTable1*)header;
+			sub->offsetArray = (u32*)(sub + 1);
+			arrayPos = Tell_InputStream(in);
+			for (j = self->table[i].firstGlyphIndex; j <= self->table[i].lastGlyphIndex; j++)
+			{
+				int index = j - self->table[i].firstGlyphIndex;
+				Seek_InputStream(in, arrayPos + index * 2);
+				sub->offsetArray[index] = (u16)ReadInt16(in) + self->table[i].indexSubTable->imageDataOffset;
+			}
+			bytes += 0x10 + (self->table[i].lastGlyphIndex - self->table[i].firstGlyphIndex) * 4;
+			break;
+		}
+		case 4:
+		{
+			indexSubTable4* sub = (indexSubTable4*)header;
+			sub->glyphArray = (codeOffsetPair*)(sub + 1);
+			sub->numGlyphs = ReadInt32(in);
+			for (u32 k = 0; k < sub->numGlyphs; k++)
+			{
+				sub->glyphArray[k].glyphCode = ReadInt16(in);
+				sub->glyphArray[k].offset = ReadInt16(in);
+			}
+			bytes += 0x10 + ((ReadInt32(in) * 4 + 3) & ~3);
+			break;
+		}
+		case 5:
+		{
+			indexSubTable5* sub = (indexSubTable5*)header;
+			sub->glyphArray = (u16*)(sub + 1);
+			sub->imageSize = ReadInt32(in);
+			ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&sub->bigM);
+			sub->numGlyphs = ReadInt32(in);
+			for (u32 k = 0; k < sub->numGlyphs; k++)
+				sub->glyphArray[k] = ReadInt16(in);
+			bytes += 0x24 + ((sub->numGlyphs * 2 + 3) & ~3);
+			break;
+		}
+		}
+		*cacheBytes = bytes;
+		Seek_InputStream(in, nextPos);
+	}
+	Seek_InputStream(in, endPos);
+	return self->numberOfIndexSubTables;
 }
 
-// @ 0x008c75f0
-void FUN_008c75f0()
+static __forceinline void InitGlyphInfo(SbitGlyphInfo* info)
 {
+	info->dataOffset = 0;
+	info->baseAddr = 0;
+	info->imageFormat = 0;
+	info->glyphIndex = 0;
+	info->ppemX = 0;
+	info->ppemY = 0;
+	info->substitutePpemX = 0;
+	info->substitutePpemY = 0;
+	info->rowBytes = 0;
+	info->bitDepth = 0;
+	info->substituteBitDepth = 0;
+}
+
+// Loads a font's 'bloc' table (the locations of its embedded bitmaps); null when its version is unknown.
+// @ 0x008c75f0
+blocClass* New_blocClass(tsiMemObject* mem, int fontIsSbitOnly, InputStream* in)
+{
+	blocClass* t = 0;
+	int i, nTables;
+	int nSubTablesRead = 0;
+	int nSubTables = 0;
+	int cacheSize = 0;
+	int cacheUsed;
+	int cacheBytes;
+
+	int startPos = Tell_InputStream(in);
+	int version = ReadInt32(in);
+	if (version >= 0x20000 && version <= 0x2ffff)
+	{
+		nTables = ReadInt32(in);
+		int tables = startPos + 8;	// the bitmapSizeTables; +8 is numberOfIndexSubTables
+		Seek_InputStream(in, tables + 8);
+		for (i = 0; i < nTables; i++)
+		{
+			nSubTables += ReadInt32(in);
+			Seek_InputStream(in, tables + 8 + (i + 1) * 0x30);
+		}
+		Seek_InputStream(in, tables);
+
+		t = (blocClass*)tsi_AllocMem(mem, sizeof(blocClass) + nTables * sizeof(bitmapSizeTable) + nSubTables * sizeof(indexSubTableArray));
+		t->mem = mem;
+		t->startOffset = startPos;
+		t->fontIsSbitOnly = fontIsSbitOnly;
+		t->requestedBitDepth = 0;
+		t->version = version;
+		t->nTables = nTables;
+		t->table = (bitmapSizeTable*)(t + 1);
+		indexSubTableArray* arrays = (indexSubTableArray*)(t->table + nTables);
+
+		int tablePos = Tell_InputStream(in);
+		for (i = 0; i < t->nTables; i++)
+			cacheSize += memForSubIndexTable(in, startPos);
+		Seek_InputStream(in, tablePos);
+		cacheUsed = 0;
+		t->cacheTables = (u8*)tsi_AllocMem(mem, cacheSize);
+
+		for (i = 0; i < t->nTables; i++)
+		{
+			nSubTablesRead += ReadBitmapSizeTable(mem, in, &t->table[i], startPos, arrays + nSubTablesRead,
+			                                      t->cacheTables + cacheUsed, &cacheBytes);
+			cacheUsed += cacheBytes;
+		}
+		InitGlyphInfo(&t->gInfo);
+	}
+	return t;
 }
