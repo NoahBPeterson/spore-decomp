@@ -345,7 +345,6 @@ struct cSPEditorUI {
 
   bool DoCommand(int cmd);                       // 0x005dfd00
   void SetMode(int mode);                        // 0x005dda30
-  void OnFileDrop(const Key& key);               // 0x005dfbb0
   void HandleFileDrop(Key key);                  // 0x005df8f0
   void DoPaletteClick(Vec4 color);               // 0x005dca00
   void FUN_005df470(uint32_t cmd, int b);        // 0x005df470
@@ -387,27 +386,6 @@ struct __declspec(novtable) BehaviorMessage : BehaviorMessageBase {
   uint32_t pad3c;
   __forceinline BehaviorMessage() : f38(0) { *(void**)this = vtbl_13eb844; }
 };
-
-// @ 0x005dfbb0
-void cSPEditorUI::OnFileDrop(const SP::Key& key)
-{
-  if (key.mInstance == 0) return;
-  SP::EditorProperties* props = SP::gAppProperties;
-  if (props->mpList->mFlag118 != 0 && mApp->mState->mType == 0x517560a) {
-    BehaviorMessage* msg = new ("Casual", 0, 0, 0, 0) BehaviorMessage();
-    if (msg) msg->AddRef();
-    mDroppedKey = key;
-    msg->data = &mDroppedKey;
-    SP::MessageServer()->Post(0x4a34c11, (BehaviorMessage*)msg, 0, 0);
-    BehaviorMessage* msg2 = new ("Casual", 0, 0, 0, 0) BehaviorMessage();
-    mApp->mState->mKey = mDroppedKey;
-    msg2->data = (void*)0x418a508;
-    SP::MessageServer()->Post(0xe11332, (BehaviorMessage*)msg2, 0, 0);
-    msg->Release();
-    return;
-  }
-  HandleFileDrop(key);
-}
 
 // @ 0x005dfd00
 bool cSPEditorUI::DoCommand(int cmd)

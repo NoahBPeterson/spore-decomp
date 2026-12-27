@@ -469,8 +469,12 @@ virtual void v0bc();
     virtual void v0c0();
     virtual IWindow* v0c4();                                // +0xc4 (content window)
 };
+struct cPosseItem_e285a0;
 struct cSPUIPosse {
-    char             mPad000[0xa4];                         // +0x000 .. +0x0a3
+    char             mPad000[0x0c];                         // +0x000 .. +0x00b
+    void**           mpRefsBegin;                           // +0x00c
+    void**           mpRefsEnd;                             // +0x010
+    char             mPad014[0xa4 - 0x14];                  // +0x014 .. +0x0a3
     cPosseItemEntry* mpItemsA4;                             // +0x0a4 (first item)
     cPosseItemEntry* mpItemsA8;                             // +0x0a8 (past last item)
     char             mPad0AC[0x90];                         // +0x0ac .. +0x13b
@@ -501,6 +505,7 @@ struct cSPUIPosse {
     bool GetItemFlag();                                     // 0x00e226c0
     void SetItemFlag(bool bValue);                          // 0x00e22700
     int GetAudioCount();  // 0x00e23250
+    char RemoveItem(cPosseItem_e285a0* pItem, char removeRefs);   // 0x00e285a0
 };
 struct cPosseItemEntry {
     uint32_t         mIndex;                                // +0x00
@@ -4394,7 +4399,7 @@ void EaVec::resize(size_t n)
 }
 
 // @ 0x00e26bf0
-void* EaVec8::eraseAt(void* pos)
+__declspec(noinline) void* EaVec8::eraseAt(void* pos)
 {
     if ((char*)pos + 8 < (char*)mpEnd)
         FUN_00e24290((char*)pos + 8, mpEnd, pos);
@@ -5308,6 +5313,63 @@ void cVec8::resize(u32 n)
     void* r = FUN_00e24290(end, end, target);
     FUN_00e23870(r, mpEnd);
     mpEnd -= end - target;
+}
+
+struct cPosseItem_e285a0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0();
+    virtual void* GetID();                                   // +0xc4
+    virtual void vc8();
+    virtual void RemoveRefs();                               // +0xcc
+};
+struct RefObj;
+struct RefVec;
+RefObj** __fastcall FUN_00bf3420(RefVec* v, int dummy, RefObj** pos);     // 0x00bf3420, erases one reference
+extern "C" void __cdecl FUN_00e28130(void* first, void* last, void* fn);  // 0x00e28130
+
+// @ 0x00e285a0
+char cSPUIPosse::RemoveItem(cPosseItem_e285a0* pItem, char removeRefs)
+{
+    if (pItem == 0)
+        return 0;
+
+    ItemPair_s00e24ba0* found =
+        ((cSPUIPosse_s00e24ba0*)this)->find_item((IUnknown32_s00e24ba0*)pItem->GetID());
+    if (found != (ItemPair_s00e24ba0*)mpItemsA8) {
+        cPosseItem_e285a0* pSecond = (cPosseItem_e285a0*)found->second.mpObject;
+        if (removeRefs != 0)
+            pSecond->RemoveRefs();
+
+        // Remove the ref-list entry that points at the pair's second object.
+        struct RefList { void** mpBegin; void** mpEnd; };
+        RefList& refs = *(RefList*)&mpRefsBegin;
+        void** last = refs.mpEnd;
+        void** it = refs.mpBegin;
+        for (; it != last; ++it)
+            if (*it == (void*)pSecond)
+                break;
+        if (it != refs.mpEnd) {
+            ((void (__thiscall*)(void*, void*))&FUN_00bf3420)(&refs, it);
+            FUN_00e26de0(mpRefsBegin, mpRefsEnd, (void*)&cSPUIPosse::CompareWith);
+        }
+
+        ((EaVec8*)&mpItemsA4)->eraseAt(found);
+        FUN_00e28130(mpItemsA4, mpItemsA8, (void*)&FUN_00e23c00);
+        mField1d4 = 1;
+        return 1;
+    }
+    return 0;
 }
 
 // @ 0x00e28660

@@ -130,26 +130,26 @@ int DetectEncoding(const unsigned char* p, unsigned count, int, int)
 namespace EA { namespace Text {
 __declspec(noinline) int ConvertEncoding_via_UTF16(const void* src, int srcLen, int srcEnc, void* dst, int* dstLen, int dstEnc)
 {
-    unsigned bufSize = (unsigned)srcLen * 2 + 4;
-    void* small = 0;
-    void* buf;
-    if (bufSize < 0x201) {
-        static unsigned char stackBuf[0x400];
+    unsigned len = (unsigned)srcLen * 2 + 4;
+    unsigned char stackBuf[0x200];
+    unsigned char* buf;
+    unsigned char* heap;
+    if (len <= 0x200) {
+        heap = 0;
         buf = stackBuf;
     } else {
-        buf = operator new[](bufSize, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
-        small = buf;
+        heap = (unsigned char*)operator new[](len, "EATextEncoding/LargeStringBuffer/char[]", 0, 0, 0, 0);
+        buf = heap;
     }
-    unsigned local = bufSize;
-    int n = EA::Text::ConvertEncoding(src, srcLen, srcEnc, buf, (int*)&local, 0x10);
+    int n = EA::Text::ConvertEncoding(src, srcLen, srcEnc, buf, (int*)&len, 0x10);
     if (n == srcLen) {
-        int r = EA::Text::ConvertEncoding(buf, local, 0x10, dst, dstLen, dstEnc);
-        if ((unsigned)r == local) {
-            operator delete[](small);
+        int r = EA::Text::ConvertEncoding(buf, len, 0x10, dst, dstLen, dstEnc);
+        if ((unsigned)r == len) {
+            operator delete[](heap);
             return srcLen;
         }
     }
-    operator delete[](small);
+    operator delete[](heap);
     *dstLen = 0;
     return 0;
 }

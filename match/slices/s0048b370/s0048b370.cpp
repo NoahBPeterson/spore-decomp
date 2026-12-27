@@ -64,9 +64,6 @@ class cSPEditorBlock { public:
     vector<void*> mVec0c0c;                     // +0xc0c
     char pad7[0xdc8 - 0xc20];
     bitset<60> mFlags;                          // +0xdc8
-    const cSPVector3& GetPosition() const { return mPosition; }
-    void F_451360();                            // @ 0x451360
-    void F_451330(cSPVector3 v);                // @ 0x451330
     void F_448e90(cSPVector3* v, int i);        // @ 0x448e90
     void F_43eb50(float f);                     // @ 0x43eb50
     float F_43eed0();                           // @ 0x43eed0 (scale getter)
@@ -111,8 +108,6 @@ class cSPEditorLimbStructure { public:
     bool UpdateLengths(cSPEditorLimbJoint* joint, bool b);  // @ 0x48be80
     void F_48bf40(bool b);                                  // @ 0x48bf40
     bool F_48bf70(cSPEditorLimbJoint* joint, bool b);       // @ 0x48bf70
-    void F_48bfc0(cSPEditorLimbJoint* joint);               // @ 0x48bfc0
-    void F_48c050(cSPEditorLimbJoint* joint);               // @ 0x48c050
     void SetJointTarget(cSPEditorLimbJoint* joint, cSPVector3 pos);  // @ 0x48a650
 };
 
@@ -279,22 +274,6 @@ bool cSPEditorLimbStructure::F_48bf70(cSPEditorLimbJoint* joint, bool b)
 {
     bool result = UpdateLengths(joint, b);
     return result;
-}
-
-// @ 0x48bfc0
-void cSPEditorLimbStructure::F_48bfc0(cSPEditorLimbJoint* joint)
-{
-    joint->mJointBlock->F_451360();
-    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-        F_48bfc0(joint->mLowerJoints[i]);
-}
-
-// @ 0x48c050
-void cSPEditorLimbStructure::F_48c050(cSPEditorLimbJoint* joint)
-{
-    joint->mJointBlock->F_451330(joint->mJointBlock->GetPosition());
-    for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++)
-        F_48c050(joint->mLowerJoints[i]);
 }
 
 }  // namespace SP

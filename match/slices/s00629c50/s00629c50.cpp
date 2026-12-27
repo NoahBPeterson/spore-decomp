@@ -377,20 +377,6 @@ void cSPPlayMode::FUN_00629de0() {
   }
 }
 
-// @ 0x0062a1a0
-void cSPPlayMode::StopWalk(cAnimatingCreature* creature, unsigned id) {
-  mActionMode.SetIdleAnimation(creature, id, false, false);
-  mAnimation.StartNewAnimation(id, 0x4330667, true, 0, 0);
-  cEditorState* ed = mEditor;
-  if (id != ed->mMomId) {
-    unsigned idx = GetAnimatedBabyIndex(id);
-    unsigned n = (unsigned)(ed->mBabiesEnd - ed->mBabiesBegin);
-    if (idx < n) {
-      ed->mBabiesBegin[idx].flag18 = 0;
-    }
-  }
-}
-
 // @ 0x0062a230
 void cSPPlayMode::SetBabyPath(unsigned id, float x, float y, float z) {
   cSPPlayMode_Creature** begin = mCreaturesBegin;
@@ -536,33 +522,6 @@ void cSPPlayMode::FUN_0062a550() {
     }
   }
   mEnteringPlayMode = 0;
-}
-
-// @ 0x0062a760
-void cSPPlayMode::WakeupCreature() {
-  if (mSleeping != 0) {
-    void* e = mSleepEffect;
-    if (e != 0) {
-      ((void(__thiscall*)(void*, int))Vt(e)[3])(e, 0);
-      e = mSleepEffect;
-      if (e != 0) {
-        mSleepEffect = 0;
-        ((void(__thiscall*)(void*))Vt(e)[1])(e);
-      }
-    }
-  }
-  uint8_t mode = mSleepMode;
-  mIdleTime = 0.0f;
-  mSleepAnimChangeTime = 0.0f;
-  mSleeping = 0;
-  if (mode >= 2) {
-    if (mode == 3) {
-      mAnimation.StartNewAnimation(mEditor->mMomId, 0x4079859, false, 1, 0);
-    }
-    mSleepMode = 0;
-    mCrouchValue = 0.0f;
-    SetAllBabySitUp();
-  }
 }
 
 // @ 0x0062a860

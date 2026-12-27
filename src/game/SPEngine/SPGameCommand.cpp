@@ -302,18 +302,22 @@ struct VMap {
     VMapNode* endNode() { return (VMapNode*)&aRight; }
     u32 size() const { return mnSize; }
     VIter find(const u32& k);
-    void DoNukeSubtree(VMapNode* p) {
-        while (p) {
-            DoNukeSubtree(p->mpNodeRight);
-            VMapNode* next = p->mpNodeLeft;
-            VariantView* pv = &p->mValue;
-            if (pv->mFlags & 4)
-                pv->Destruct(0);
-            operator delete[](p);
-            p = next;
-        }
-    }
+    void DoNukeSubtree(VMapNode* p);
 };
+
+// @ 0x0068a0f0
+void VMap::DoNukeSubtree(VMapNode* p)
+{
+    while (p) {
+        DoNukeSubtree(p->mpNodeRight);
+        VMapNode* next = p->mpNodeLeft;
+        VariantView* pv = &p->mValue;
+        if (pv->mFlags & 4)
+            pv->Destruct(0);
+        operator delete[](p);
+        p = next;
+    }
+}
 
 struct CommandInfo {
     u32 mnID;

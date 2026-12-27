@@ -1820,18 +1820,20 @@ void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char f
     }
 }
 
+// Sizes the window's button or text control to its caption; with bKeepRight, moves it so the right edge stays put.
+// The callers declare this C name (they pass both flags as bool or int).
 // @ 0x00806e40
-extern "C" void AutoSizeWindowForText_00806e40(UIWindowInterface* w, int param2) throw(...)
+extern "C" void AutoSizeWindowForText_00806e40(UIWindowInterface* w, int bKeepRight, int param3) throw(...)
 {
     if (w == 0) return;
     WindowAreaVec4* a = w->GetArea();
     float wd = a->z - a->x;
     ITextMeasure* p = static_cast<ITextMeasure*>(w->Cast(0x8ed27e7a));
     if (p == 0) p = static_cast<ITextMeasure*>(w->Cast(0x0f15f4bd));
-    if (p != 0) p->SetTextParam(param2);
-    if (static_cast<char>(wd) != 0) {
+    if (p != 0) p->SetTextParam(param3);
+    if (static_cast<char>(bKeepRight) != 0) {
         WindowAreaVec4* b = w->GetArea();
-        w->SetLocation2((b->x + 0.0f) - (b->z - b->x), b->y);
+        w->SetLocation2((b->x + wd) - (b->z - b->x), b->y);
     }
 }
 

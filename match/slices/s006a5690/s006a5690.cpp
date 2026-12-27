@@ -222,7 +222,6 @@ struct ArgMgr {
     void FUN_006a59f0(ArgScriptValue* v);                                   // 0x006a59f0
     void FUN_006a5a90(int unused, int count, int* p);                       // 0x006a5a90
     void FUN_006a5b80(int count, int* p);                                   // 0x006a5b80
-    bool FUN_006a5f70(const char* name, uint32_t* out);                     // 0x006a5f70
     bool FUN_006a5fd0(const char* name, uint32_t* out);                     // 0x006a5fd0
     bool FUN_006a60b0(int a, int b, void** out);                            // 0x006a60b0
     void SetArgument(cExprFunction* pValue, int a, int b);                   // 0x006a61c0
@@ -450,22 +449,6 @@ void HashName::DoInsertValue(InsertResult* pOut, const char* const* ppKey)
     pOut->mpNode    = node;
     pOut->mpBucket  = &mpBucket[idx];
     pOut->mInserted = 1;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x006a5f70
-// ---------------------------------------------------------------------------
-bool ArgMgr::FUN_006a5f70(const char* name, uint32_t* out)
-{
-    EA::ArgScript::MakeCaseInsensitive(name, &mNameBuf);
-
-    MapIter iter;
-    mExprMap.find(&iter, &mNameBuf);
-    if (iter.mpNode != mExprMap.end()) {
-        *out = ((NameNode*)iter.mpNode)->mId;
-        return true;
-    }
-    return false;
 }
 
 // ---------------------------------------------------------------------------

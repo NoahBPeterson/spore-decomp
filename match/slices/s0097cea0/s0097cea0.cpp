@@ -125,34 +125,6 @@ bool NaturalSizeHolder::GetNaturalSize(int* outW, int* outH, int unused) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// @ 0x0097D1A0  ImageDrawable shadow-mode refresh (free helper over the +0x28 descriptor)
-// ---------------------------------------------------------------------------------------------
-void FUN_00c2e4e0(void);            // 0x00c2e4e0  empty retail stub (ILayoutElement::SetSerializer)
-void FUN_00830280(void);            // 0x00830280  cDropShadowDescriptor::SetSize
-void FUN_00830150(void);            // 0x00830150  cDropShadowDescriptor::SetStrength
-typedef void (__thiscall* EmptyThunkFn)(void* self);
-typedef int  (__thiscall* ShadowSetSizeFn)(void* self, unsigned value);
-typedef int  (__thiscall* ShadowSetStrengthFn)(void* self, unsigned value);
-
-struct ShadowDescriptor {
-    unsigned mSize;         // +0x00
-    unsigned mStrength;     // +0x04
-    char pad[0x20];         // +0x08 .. +0x27
-};
-struct ImageDrawableShadow {
-    ImageDrawable base;             // 0x28 bytes up to mpImage
-    ShadowDescriptor mDropShadow;   // +0x28
-};
-
-int ImageDrawable_GetWidth(void* self) {
-    ImageDrawableShadow* d = (ImageDrawableShadow*)self;
-    ((EmptyThunkFn)FUN_00c2e4e0)(self);
-    ((ShadowSetSizeFn)FUN_00830280)(&d->mDropShadow, d->mDropShadow.mSize);
-    return ((ShadowSetStrengthFn)FUN_00830150)(&d->mDropShadow, d->mDropShadow.mStrength);
-}
-
-
-// ---------------------------------------------------------------------------------------------
 // @ 0x0097D270  EA::UTFWinControls::ImageDrawable::CreateRenderables  (draws the image + drop shadow)
 // ---------------------------------------------------------------------------------------------
 #include <math.h>

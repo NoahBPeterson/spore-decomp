@@ -63,8 +63,17 @@ class StreamPool
     StreamDesc* AcquireStream(float priority, void* streamLost, int context); // 0x0112dfa0
 };
 
-class PlugIn;
 struct PlugInLocationDesc;
+
+
+class PlugIn
+{ public:
+    virtual void ReleaseEvent();                    // vtable slot 0 (+0x00)
+    virtual void EventEvent(int, void*);            // vtable slot 1 (+0x04)
+    virtual unsigned int GetPpuTicksEvent() const;  // vtable slot 2 (+0x08)
+    virtual ~PlugIn();                              // vtable slot 3 (+0x0c, scalar-deleting dtor)
+    void Initialize();                              // 0x0112dbb0 (thiscall: ecx = plug-in)
+};
 
 class Voice
 { public:
@@ -207,14 +216,6 @@ int   FUN_011e7910(int, int, int, int, int, int);                              /
 void  FUN_011e7c70(void* p);                                                   // 0x011e7c70
 struct Stream { void ReleaseChunk(void* chunk); };                             // 0x011e7c70
 void* FUN_0112cc10(void*, void*, void*, void*, unsigned char);                 // 0x0112cc10
-class PlugIn
-{ public:
-    virtual void ReleaseEvent();                    // vtable slot 0 (+0x00)
-    virtual void EventEvent(int, void*);            // vtable slot 1 (+0x04)
-    virtual unsigned int GetPpuTicksEvent() const;  // vtable slot 2 (+0x08)
-    virtual ~PlugIn();                              // vtable slot 3 (+0x0c, scalar-deleting dtor)
-    void Initialize();                              // 0x0112dbb0 (thiscall: ecx = plug-in)
-};
 void  FUN_0112dbb0(void* plugIn);                                              // 0x0112dbb0
 void __fastcall FUN_011e7b70(void* p);                                         // 0x011e7b70
 void  FUN_01133450(void);                                                      // 0x01133450
@@ -282,14 +283,54 @@ void __fastcall Voice_StartDecay(int p)
 // @ 0x0112e470 -- System::AddActiveVoice (insert voice sorted by processing stage).
 int FUN_0112e470(int param_1);
 
-// @ 0x0112e5a0 
+// 0x0112e5a0 
 
-// @ 0x0112e600 
+// @ 0x0112e600
+// Voice::Release: disconnect the plug-ins and free the voice.
+void Voice::Release(char param_2)
+{
+    int v = (int)this;
+    int i = 0;
+    if ((int)*(u8*)(v + 0x44) > 0)
+    {
+        int* pp = (int*)(v + 0x4c);
+        do
+        {
+            if (*pp != 0)
+            {
+                VOICE_COMPILER_FENCE();
+                (*(PlugIn**)pp)->ReleaseEvent();
+                (*(PlugIn**)pp)->~PlugIn();
+            }
+            ++i;
+            ++pp;
+        } while (i < (int)*(u8*)(v + 0x44));
+    }
+    if (param_2 == 0 && !RemoveFromActive())
+    {
+        int s = *(int*)(v + 0x10);
+        ListDNode** head = (ListDNode**)(s + 0x10);
+        ListDNode* first = *head;
+        ListDNode* node = (ListDNode*)(v + 0x1c);
+        if (node == first)
+            *head = first->pnext;
+        if (node->pprev != 0)
+            node->pprev->pnext = node->pnext;
+        if (node->pnext != 0)
+            node->pnext->pprev = node->pprev;
+    }
+    (*(System**)(v + 0x10))->Free((void*)v, 0);
+}
 
-// @ 0x0112e690 
+// 0x0112e690 
 
-// @ 0x0112e700 -- Voice release command (queued): release `*(param+4)` and return 8.
-int FUN_0112e700(int param);
+// @ 0x0112e700
+// Voice release command (queued): release `*(param+4)` and return 8.
+int FUN_0112e700(int param)
+{
+    ((Voice*)*(int*)(param + 4))->Release(0);
+    return 8;
+}
 
 extern float g_014a7d0c;   // 0x014a7d0c  100.0f
 extern float g_014a7d10;   // 0x014a7d10  1.0f

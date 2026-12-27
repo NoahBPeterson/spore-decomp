@@ -555,53 +555,6 @@ void HeapString::push_back(char c) {
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x009442e0  UTFInternet::HTTPRequest::HTTPRequest  (ecx = this)
-// ---------------------------------------------------------------------------
-UTFHTTPRequest* UTFHTTPRequest::Construct() {
-    *(void**)this = (void*)g_13fb19c;
-    _InterlockedExchange((volatile long*)&mnRefCount, 0);
-    *(void**)this = (void*)g_143f258;
-    mMethod.mpSelf     = mMethod.mBuffer;
-    _ReadWriteBarrier();
-    mMethod.mpEnd      = mMethod.mBuffer;
-    mMethod.mpBegin    = mMethod.mBuffer;
-    mMethod.mpCapacity = mMethod.mpBegin + 0x10;
-    char* b = mMethod.mpBegin;
-    _ReadWriteBarrier();
-    b[0] = 0;
-    m2c = 0;
-    mURL.Construct();
-    mStr0e0.mpSelf     = mStr0e0.mBuffer;
-    mStr0e0.mpEnd      = mStr0e0.mBuffer;
-    mStr0e0.mpBegin    = mStr0e0.mBuffer;
-    mStr0e0.mpCapacity = mStr0e0.mpBegin + 0x200;
-    mStr0e0.mpBegin[0] = 0;
-    mVec2f4.init();
-    mpD8c = 0;
-    mpD90 = 0;
-    mpD94 = 0;
-    return this;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00944380  UTFInternet::HTTPRequest::~HTTPRequest  (ecx = this)
-// ---------------------------------------------------------------------------
-void UTFHTTPRequest::Destroy() {
-    if (mpD90 != 0)
-        ((void(__thiscall*)(void*))((*(void***)mpD90)[2]))(mpD90);
-    if (mpD8c != 0)
-        ((void(__thiscall*)(void*))((*(void***)mpD8c)[2]))(mpD8c);
-    HeaderVec* v = &mVec2f4;
-    v->JobDestroyRange(v->mpBegin, v->mpEnd);
-    if (v->mpBegin != 0 && v->mpBegin != v->mpSelf)
-        operator_delete__(v->mpBegin);
-    mStr0e0.Destroy();
-    mURL.Destroy();
-    mMethod.Destroy();
-    *(void**)this = (void*)g_13fb19c;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00944450  EA::Internet::HTTPRequest::CreateHTTPGetRequest
 //   static: arg1 = const char* url, arg2 = filter object, arg3 = UTFHTTPRequest** out
 // ---------------------------------------------------------------------------
@@ -764,19 +717,6 @@ bool UTFHTTPRequest::AddRequestParameter(const char* pName, const char* pValue) 
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00944850  eastl::vector<pair<StrStub,StrStub>>::erase (ecx = vec, ret 4)
-// ---------------------------------------------------------------------------
-HeaderPair* HeaderVec::erase(HeaderPair* pos) {
-    if ((char*)pos + 0xa8 < (char*)mpEnd)
-        CopyJob((HeaderPair*)((char*)pos + 0xa8), mpEnd, pos);
-    mpEnd = (HeaderPair*)((char*)mpEnd - 0xa8);
-    HeaderPair* last = mpEnd;
-    last->second.Destroy();
-    last->first.Destroy();
-    return pos;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x009448c0  eastl::vector<pair<StrStub,StrStub>>::insert (ecx = vec, ret 8)
 // ---------------------------------------------------------------------------
 void HeaderVec::insert(HeaderPair* pos, const HeaderPair& v) {
@@ -824,33 +764,6 @@ bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapSt
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x00944a30  EA::Internet::HTTPHeaders::RemoveHeaderEntryWorker (ret 8)
-// ---------------------------------------------------------------------------
-bool HTTPHeaders::RemoveHeaderEntryWorker(const char* pField, int nWhich) {
-    int count = 0;
-    if (pField != 0) {
-        if ((int)strlen(pField) != 0) {
-            HeaderPair* it = mHeaders.mpBegin;
-            if (it != mHeaders.mpEnd) {
-                do {
-                    const char* headerField = it->first.mpBegin;
-                    if (_stricmp(headerField, pField) == 0) {
-                        if (count == nWhich) {
-                            mHeaders.erase(it);
-                            return true;
-                        }
-                        ++count;
-                    }
-                    it = (HeaderPair*)((char*)it + 0xa8);
-                } while (it != mHeaders.mpEnd);
-            }
-            return false;
-        }
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
 // ---------------------------------------------------------------------------
 bool HTTPHeaders::RemoveHeaderEntry(int field, int nWhich) {
@@ -881,65 +794,6 @@ void HeaderVec::push_back_empty() {
     insert(end, tmp);
     pTmpSecond->Destroy();
     pTmpFirst->Destroy();
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00944bd0  EA::Internet::HTTPResponse::Clear  (ecx = this)
-// ---------------------------------------------------------------------------
-void HTTPResponse::Clear() {
-    if (mStr08.mpBegin != mStr08.mpEnd) {
-        *mStr08.mpBegin = 0;
-        mStr08.mpEnd = mStr08.mpBegin;
-    }
-    if (mStr21c.mpBegin != mStr21c.mpEnd) {
-        *mStr21c.mpBegin = 0;
-        mStr21c.mpEnd = mStr21c.mpBegin;
-    }
-    m430 = 0;
-    m434 = -1;
-    m438 = -1;
-    m43c = 0;
-    _ReadWriteBarrier();
-    if (mStr440.mpBegin != mStr440.mpEnd) {
-        *mStr440.mpBegin = 0;
-        mStr440.mpEnd = mStr440.mpBegin;
-    }
-    HeaderVec* v = &mHeaderArray;
-    HeaderPair* b = v->mpBegin;
-    HeaderPair* e = v->mpEnd;
-    HeaderPair* res = CopyJob(e, e, b);
-    v->JobDestroyRange(res, v->mpEnd);
-    v->mpEnd -= (e - b);
-    if (mF3c != 0) {
-        void* p = (void*)mF3c;
-        mF3c = 0;
-        ((void(__thiscall*)(void*))((*(void***)p)[2]))(p);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00944cb0  EA::Internet::HTTPHeaders::AddHeaderEntry (ret 8)
-// ---------------------------------------------------------------------------
-bool HTTPHeaders::AddHeaderEntry(const char* pValue, const char** ppValue) {
-    if (pValue == 0 || *pValue == 0)
-        return false;
-    mHeaders.push_back_empty();
-    ((HeaderPair*)((char*)mHeaders.mpEnd - 0xa8))->first.assign(pValue);
-    ((HeaderString*)((char*)mHeaders.mpEnd - 0x54))->assign(*ppValue);
-    return true;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x00944d00  EA::Internet::HTTPHeaders::AddHeaderEntryV (nullable value, ret 8)
-// ---------------------------------------------------------------------------
-bool HTTPHeaders::AddHeaderEntryV(const char* pValue, const char* pV2) {
-    if (pValue == 0 || *pValue == 0)
-        return false;
-    mHeaders.push_back_empty();
-    ((HeaderPair*)((char*)mHeaders.mpEnd - 0xa8))->first.assign(pValue);
-    if (pV2 != 0)
-        ((HeaderString*)((char*)mHeaders.mpEnd - 0x54))->assign(pV2);
-    return true;
 }
 
 // ---------------------------------------------------------------------------

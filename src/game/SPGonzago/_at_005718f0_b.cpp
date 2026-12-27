@@ -86,7 +86,10 @@ float __cdecl Exp(float x)
 }
 
 // @ 0x00571ce0  (/fp:fast)
-float __cdecl Fabs(float x);
+float __cdecl Fabs(float x)
+{
+    return fabsf(x);
+}
 
 uint32_t __cdecl FNVHash(const char* s, uint32_t seed, int lowercase);   // 0x932e80
 

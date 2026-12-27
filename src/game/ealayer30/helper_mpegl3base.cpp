@@ -3448,6 +3448,110 @@ HELPER_CMpegLayer3Base_s0116c330::HELPER_CMpegLayer3Base_s0116c330()
     sToPowerOf4over3Coefficients[8] = g_coef8_14da4e0;
 }
 
+extern "C" char        pretabTable_14da040[];       // 0x014da040  pre-flag offsets (signed bytes)
+extern "C" float*      g_pScaleValueTable_15c4620;  // 0x015c4620 holds the table pointer
+extern "C" float       g_float_1485720;             // 0x01485720 = 1.0f
+
+// III_gr_info, the fields the requantiser reads.
+struct III_gr_info_s0116c3c0 {
+    u8  pad00[0x07];            // +0x00
+    u8  windowSwitchingFlag;    // +0x07
+    u8  blockType;              // +0x08
+    u8  mixedBlockFlag;         // +0x09
+    u8  pad0a[6];               // +0x0a
+    u8  subBlockGain[3];        // +0x10
+    u8  preFlag;                // +0x13
+    u32 scaleFacScale;          // +0x14
+};
+
+namespace rw { namespace audio { namespace core {
+void ScaleSamples(float* pData, float scale, int numSamples);   // 0x01148da0
+
+// The layer 3 decoder's base (CMpegBase) as its derived destructor sees it.
+struct __declspec(novtable) HELPER_CMpegBase_s0116c390 {
+    __forceinline ~HELPER_CMpegBase_s0116c390() { reinterpret_cast< ::CMpegBase*>(this)->FUN_01170540(); }
+    virtual void BaseSlot();
+    u8 mBaseHead[0x2c];         // +0x04
+    u8 samplingFrequency;       // +0x30
+    u8 mBaseTail[0x17];         // +0x31 .. +0x47
+};
+
+class HELPER_CMpegLayer3Base : public HELPER_CMpegBase_s0116c390 {
+public:
+    __declspec(nothrow) ~HELPER_CMpegLayer3Base();
+    void Dequantize(int gr, int ch, float* out);        // 0x0116c3c0
+
+    float* sToPowerOf4over3Coefficients[9];     // +0x48
+    u8     pad6c[4];                            // +0x6c
+    III_gr_info_s0116c3c0 gr_info[4];           // +0x70   indexed [ch + 2 * gr]
+    III_scalefac scalefac[2];                   // +0xd0   indexed [gr]
+    float* mpPrevBlockX4;                       // +0x1c8
+};
+
+// @ 0x0116c390
+__declspec(nothrow) HELPER_CMpegLayer3Base::~HELPER_CMpegLayer3Base()
+{
+    if (mpPrevBlockX4)
+        gSystem->Free(mpPrevBlockX4, 0);
+}
+
+// Requantises one granule: the long blocks walk the Layer III long scale-factor bands,
+// the short blocks (block_type 2, optionally mixed) walk the three short bands, and
+// each band whose requantisation factor is not exactly 1.0 is scaled in place.
+// @ 0x0116c3c0
+void HELPER_CMpegLayer3Base::Dequantize(int gr, int ch, float* out)
+{
+    III_gr_info_s0116c3c0* gi = &gr_info[ch + 2 * gr];
+    III_scalefac* scf = &scalefac[gr];
+    short* sfbTable = (short*)&sfBandIndexLSF_14da570[samplingFrequency];
+
+    int n;
+    if (!gi->windowSwitchingFlag || gi->blockType != 2)
+        n = 0x16;
+    else if (gi->mixedBlockFlag)
+        n = (samplingFrequency < 3) ? 6 : 8;
+    else
+        n = 0;
+
+    int i;
+    for (i = 0; i < n; i++) {
+        int width = sfbTable[i + 1] - sfbTable[i];
+        int gain = scf->l[i];
+        if (gi->preFlag)
+            gain += pretabTable_14da040[i];
+        float value = g_pScaleValueTable_15c4620[(gain << gi->scaleFacScale) * 2];
+        if (value != g_float_1485720)
+            ScaleSamples(out + sfbTable[i], value, width);
+    }
+
+    if (n == 0x16)
+        n = 0xd;
+    else if (n != 0)
+        n = 3;
+    int sfb = n;
+    for (; sfb < 0xd; sfb++) {
+        const u8* sb = (const u8*)sfbTable + 0x2e + sfb;
+        int start = sb[0];
+        int off = start * 3;
+        int width = sb[1] - start;
+        float v;
+
+        v = g_pScaleValueTable_15c4620[((scf->s[0][sfb] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + off, v, width);
+        off += width;
+
+        v = g_pScaleValueTable_15c4620[((scf->s[1][sfb] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + off, v, width);
+
+        v = g_pScaleValueTable_15c4620[((scf->s[2][sfb] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
+        if (v != g_float_1485720)
+            ScaleSamples(out + (width + off), v, width);
+    }
+}
+}}}  // namespace rw::audio::core
+
 // @ 0x011700e0
 void* CMpegLayer3_s011700e0::ScalarDeletingDtor(uint8_t flags)
 {

@@ -403,7 +403,7 @@ struct cSPPlayMode {
     char pad10[0x14 - 0x10];
     float mSleepTimer;                 // +0x14
     float mField18;                    // +0x18
-    char pad1c;
+    bool mIdleRestart;                 // +0x1C
     uint8_t mSleepState;               // +0x1D
     uint8_t mCallState;                // +0x1E
     uint8_t mCelebrateState;           // +0x1F
@@ -998,7 +998,15 @@ float SP::cSPPlayModeSubModeAction::SetIdleAnimation(SP::cAnimatingCreature* cre
 
 // @ 0x006392e0
 void SP::cSPPlayModeSubModeAction::StartBoredAnimation(unsigned int t)
-{ (void)t; }
+{
+    cSPPlayModeSubModeAction_s0063_9bd0* const self = (cSPPlayModeSubModeAction_s0063_9bd0*)this;
+    const float length = self->mAnim->SetAnim(self->mCreatureID, t, 0, 1, 0);
+    self->mField8c = t;                                  // +0x8c: the bored animation now playing
+    SetIdleAnimation((SP::cAnimatingCreature*)self->mAnimCreature, self->mCreatureID, false, true);
+    self->mPlayMode->mField18 = self->mPlayMode->mSleepTimer + length + 7.0f;
+    self->mPlayMode->mIdleRestart = true;
+    self->mNextRandomIdleTime = 0.0f;
+}
 
 // @ 0x00639350
 void cSPPlayModeSubModeAction::FUN_00639350()
@@ -1080,9 +1088,42 @@ void cSPPlayModeSubModeAction_s0063_9bd0::CaptureGIF()
     ((cEditorGifRecord_583900*)mEditorBase)->FUN_00583900();
 }
 
+// The destructor's view of the object: the members it releases, at their retail offsets
+// (SP::cSPPlayModeSubModeAction's header lays them out elsewhere).
+extern "C" char g_13fec40[];        // SP::cSPPlayModeSubModeBase vtable
+extern "C" char g_13fec78[];        // SP::cSPPlayModeSubModeAction vtable
+struct cStopObj_s00639b70 {
+    virtual void v0();
+    virtual void Release();
+};
+struct SubModeActionDtor_s00639b70 {
+    void* mpVtable;                              // +0x00
+    char pad04[0x38 - 4];
+    cStopObj_s00639b70* mCursorEffect;           // +0x38
+    char pad3c[0x44 - 0x3c];
+    cStopObj_s00639b70* mHitEffect;              // +0x44
+    char pad48[0x54 - 0x48];
+    int* mpGrasperBegin;                         // +0x54 (eastl vector storage)
+    char pad58[0x10c - 0x58];
+    cStopObj_s00639b70* mpField10c;              // +0x10c
+};
+
 // @ 0x00639b70
 void cSPPlayModeSubModeAction::FUN_00639b70()
-{}
+{
+    SubModeActionDtor_s00639b70* const self = (SubModeActionDtor_s00639b70*)this;
+    self->mpVtable = g_13fec78;
+    _ReadWriteBarrier();
+    if (self->mpField10c != 0)
+        self->mpField10c->Release();
+    if (self->mpGrasperBegin != 0 && self->mpGrasperBegin[-1] != 0)
+        operator delete[](self->mpGrasperBegin);
+    if (self->mHitEffect != 0)
+        self->mHitEffect->Release();
+    if (self->mCursorEffect != 0)
+        self->mCursorEffect->Release();
+    self->mpVtable = g_13fec40;
+}
 
 // @ 0x00639bd0
 void cSPPlayModeSubModeAction_s0063_9bd0::Init(SubModeParams_s0063_9bd0* params)

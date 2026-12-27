@@ -49,13 +49,6 @@ struct Chart68 {
     char  p3[0x1c];
 };
 
-struct TwoVtbl {
-    void* vt0;     // +0x00
-    void* vt1;     // +0x04
-    void* pad08;   // +0x08
-    void* p0c;     // +0x0c
-    void* DeleteObject(uint32_t flags);
-};
 
 // 8-byte element of the vector at chart+0x50 (begin/end/cap at +0x50/+0x54/+0x58).
 struct ChartElem8 { uint32_t x; uint32_t y; };
@@ -365,18 +358,6 @@ void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
         if (first->v14 != 0 && ((int*)first->v14)[-1] != 0)
             EASTL_allocator_deallocate(first->v14);
     }
-}
-
-// @ 0x00721980
-void* TwoVtbl::DeleteObject(uint32_t flags)
-{
-    if (p0c != 0 && ((int*)p0c)[-1] != 0)
-        EASTL_allocator_deallocate(p0c);
-    vt1 = vtbl_13ef094;
-    vt0 = vtbl_13eb938;
-    if (flags & 1)
-        EASTL_allocator_deallocate(this);
-    return this;
 }
 
 // @ 0x007219f0

@@ -347,11 +347,9 @@ extern char    g_015ad328;                                  // 0x015ad328 tutori
 // (ecx = self, callee pops its stack args); the __fastcall self slot reproduces that.  Two
 // helpers whose original reads a register at entry (a link /LTCG register convention) are still
 // reached from inline asm here: FUN_00efccd0 takes its argument in eax, FUN_00efcb40 in esi and
-// returns a float in xmm0 (FUN_00efc930, the out pointer in esi, is declared with cTutorialQuery).
+// returns a float in xmm0.
 void* __cdecl FUN_00eec0d0(void* p);                                    // 0x00eec0d0
-void* __cdecl FUN_00eec0b0(void* p);                                    // 0x00eec0b0
 void* __cdecl FUN_0067dd10();                                           // 0x0067dd10 SP::App
-void* __cdecl FUN_0067dcc0();                                           // 0x0067dcc0 MessageServer
 float* __fastcall FUN_00b10200(void* self, int dummy);                  // 0x00b10200
 void __fastcall FUN_00b0f210(void* self, int dummy, float* a, float* b, float* c);  // 0x00b0f210
 void __fastcall FUN_00b10340(void* self, int dummy, float a, float b, float c);     // 0x00b10340
@@ -532,74 +530,4 @@ void __stdcall FUN_00f00380(int key)
     }
     FUN_00b10340(cam, 0, pitch, yaw, f);
     FUN_00b16270(cam, 0);
-}
-
-// receiver of 0x00f004f0: ecx = this
-struct TutPos { float v[3]; };
-
-// The editor world behind cTutorialQuery::mpWorld (thiscall members, outside this slice).
-struct cTutorialWorld {
-    bool      HasObject(int id);                        // 0x00f3ec90
-    void      BeginChange();                            // 0x00f45970
-    uint32_t* FindNode(void* selected);                 // 0x00f445c0
-    void      KillThing();                              // 0x00f3c0b0
-    void      PlaceNode(uint32_t* node, int a, int b);  // 0x00f3e2b0
-    void      AttachNode(uint32_t* node);               // 0x00f42a00
-    void      Commit();                                 // 0x00f414b0
-    void      EndChange();                              // 0x00f45a80
-};
-// FUN_00efc930: the picked position.  Reached only from /GL code, so link /LTCG passes the out pointer in esi
-// (ltcg/00f004f0.cpp).
-bool FUN_00efc930(float* out);
-
-struct cTutorialQuery {
-    void*           mpVtable;                           // +0x00 (slot 0x20: attach the selection)
-    uint32_t        mPad4;                              // +0x04
-    cTutorialWorld* mpWorld;                            // +0x08
-    int*            mpSelected;                         // +0x0c the selected id
-    bool IsAttached(void* sel);                         // 0x00efeae0
-    void Query();                                       // 0x00f004f0
-};
-
-// @ 0x00f004f0  object query: refresh the selected tutorial object
-void cTutorialQuery::Query()
-{
-    int id = *mpSelected;
-    if (id == -1)
-        return;
-    if (!mpWorld->HasObject(id)) {
-        void* ms = FUN_0067dcc0();
-        ((void (__thiscall*)(void*, int, int, int))VSlot(ms, 0x14))(ms, 0x78c406b, 0, 0);
-        return;
-    }
-
-    TutPos pos;
-    if (!FUN_00efc930(pos.v))
-        return;
-
-    mpWorld->BeginChange();
-    uint32_t* node = mpWorld->FindNode(mpSelected);
-    if (node == 0) {
-        mpWorld->KillThing();
-        return;
-    }
-
-    void* sel = FUN_00eec0d0(node);
-    *(TutPos*)(node + 1) = pos;
-    mpWorld->PlaceNode(node, 0, 0);
-    if (IsAttached(sel)) {
-        mpWorld->AttachNode(node);
-        mpWorld->Commit();
-        mpWorld->KillThing();
-        return;
-    }
-    ((void (__thiscall*)(void*, void*))VSlot(this, 0x20))(this, sel);
-    mpWorld->EndChange();
-    void* props = FUN_00eec0b0(sel);
-    if (props != 0) {
-        void** vt = *(void***)((char*)props + 0x34);
-        *(uint8_t*)((char*)props + 0x12b) = 1;
-        *(uint8_t*)((char*)props + 0x128) = 0;
-        ((void (__thiscall*)(void*, void*))vt[0x3c / 4])((char*)props + 0x34, (char*)props + 0x44);
-    }
 }

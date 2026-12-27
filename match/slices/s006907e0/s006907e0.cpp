@@ -801,22 +801,6 @@ ProfHashTable::ProfHashTable(uint32_t hashFunction, uint32_t predicate) {
         DoRehash(nBuckets);
 }
 
-// ===========================================================================
-// @ 0x006915c0  cJobManager::FlushWaitingLists
-// Restores the thread priorities recorded by InsertWaitingThread once the last
-// waiting job has been let through.
-// ===========================================================================
-void cJobManager::FlushWaitingLists() {
-    if (mActiveJobCount > 0) {
-        if (--mActiveJobCount == 0) {
-            for (int i = (int)mWaitingPriorities.size() - 1; i >= 0; --i)
-                mWaitingThreads[i]->SetPriority((int)mWaitingPriorities[i]);
-            mWaitingPriorities.clear();
-            mWaitingThreads.clear();
-        }
-    }
-}
-
 // ---- out-of-line virtual stubs ----
 void cJobManager::slot0() {}
 void cJobManager::slot1() {}

@@ -7,6 +7,7 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetBounds@Bounds@@QAEDPAM@Z  00952100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?SetBounds@Bounds@@QAEXDPBM@Z  00952130  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?UnionBounds@Bounds@@QAEPBMPBM@Z  00952160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?AddElementRound@ElementList_s00952230@@QAEXMMMMM@Z  00952230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Destroy@ResourceHolder@@QAEXXZ  00952800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?GetNext@cPrimitiveIterator@@QAE_NPAUcPrimitive@@H@Z  009528d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FUN_00952a60@@YAPAXXZ  00952a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

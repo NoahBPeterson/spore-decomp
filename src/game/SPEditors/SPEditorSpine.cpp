@@ -873,6 +873,8 @@ class cSPEditorLimbStructure_s0048_8600 {
   cSPEditorLimbStructure_s0048_8600();                                                   // 0x00488850
   void Refresh(bool relative);                                                          // 0x004890e0
   void BuildLimb(SP::cSPEditorBlock_s0048_8600 *block, bool joint, bool flag);          // 0x004891a0
+  void Clear();                                                                         // 0x00488980
+  ~cSPEditorLimbStructure_s0048_8600();                                                 // 0x00488900
   char mData[0x54];
 };
 }
@@ -3375,7 +3377,20 @@ Elem24* RelocateElem24Backward(Elem24* first, Elem24* last, Elem24* dest)
 namespace SP {
 __declspec(noinline) void cSpine76::DisableBody()
 {
-  _ReadWriteBarrier();
+  int n = (int)(mLimbs.mpEnd - mLimbs.mpBegin);
+  for (int i = 0; i < n; ++i) {
+    ((cSPEditorLimbStructure_s0048_8600*)mLimbs.mpBegin[i])->Clear();
+    cSPEditorLimbStructure_s0048_8600* limb = (cSPEditorLimbStructure_s0048_8600*)mLimbs.mpBegin[i];
+    if (limb) {
+      limb->~cSPEditorLimbStructure_s0048_8600();
+      operator delete[](limb);
+    }
+    mLimbs.mpBegin[i] = 0;
+  }
+  void** s = mLimbs.mpEnd;
+  void** d = mLimbs.mpBegin;
+  memcpy(d, s, (unsigned)((char*)mLimbs.mpEnd - (char*)s));
+  mLimbs.mpEnd -= (s - d);
 }
 }  // namespace SP
 
