@@ -1,17 +1,28 @@
-// 0x00c54e50: C++ lifted from retail's machine code by vs2005-cpp lift2il + il2c_lift (a meaning-preserving rewrite); byte-exact.
-// Machine-shaped on purpose: temporaries, casts and FUN_/g_ names by address. Hand-written source: match/slices/s00c54110/s00c54110.cpp, src/game/SPGonzago/SPMissionFetch.cpp.
-extern "C" void __cdecl FUN_00accc30(...);
+// 0x00c54e50: lifted from retail (byte-exact); names still to be recovered.
+#include "SP/cSPSimulatorSpaceGame.h"
+
 extern "C" void __cdecl FUN_00b1e500(...);
-extern "C" void __cdecl FUN_00cd7d10(...);
-extern "C" void __cdecl FUN_00d3d420(...);
 struct C_00a1ad60 { int FUN_00a1ad60(); };
-struct C_00b21340 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
-extern "C" int __cdecl FUN_00b3d300(...);
+struct il2c_w1_s00b21340 { int x; };
+extern "C" int __fastcall FUN_00b21340(char* self, int, int a4, int a8, il2c_w1_s00b21340 a12, int a16, int a20);   // SPGonzago/SPGameNounManager.cpp
 struct C_00c6acc0 { int FUN_00c6acc0(); };
 extern "C" int __cdecl FUN_00ffbe50(...);
 
-extern "C" int __cdecl FUN_00c54e50(int a4, int a8)
+struct Key_s00c5_4110;
+struct Owner; struct Src;
+void FUN_00accc30(Owner* o, Src* s);   // 0x00accc30
+namespace SP { class cGameNounManager; cGameNounManager* NounManager(); struct Vec3; class cNearNoun { public: const Vec3* GetPosition(); }; }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();   // 0x00cd7d10
+struct cLogHolder;
+extern "C" void Fn_00d3d420(cLogHolder* p) throw(...);   // 0x00d3d420
+
+// @ 0x00c54e50
+// The nearest noun of the wanted species: writes its position to `out`; returns 0 when there is none.
+int FindNearestNoun(Key_s00c5_4110* pKey, void* out)
 {
+    int a4 = (int)pKey;
+    int a8 = (int)out;
     int t1004;
     int t1008;
     float v_l8;
@@ -23,11 +34,11 @@ extern "C" int __cdecl FUN_00c54e50(int a4, int a8)
     float t1042;
     float t1044;
     float t1052;
-    t1004 = (int)FUN_00b3d300();
-    t1008 = (int)((C_00b21340*)(((int)(t1004))))->FUN_00b21340((unsigned int)((int)&FUN_00cd7d10), (unsigned int)((int)&FUN_00d3d420), (unsigned int)((int)&FUN_00accc30), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)29245838));
+    t1004 = (int)((int (__cdecl*)(...))&SP::NounManager)();
+    t1008 = (int)((int (__thiscall*)(void*, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int))&FUN_00b21340)((void*)t1004, (unsigned int)((int)&((void (__cdecl*)(...))&CreateGameDataVector)), (unsigned int)((int)&((void (__cdecl*)(...))&Fn_00d3d420)), (unsigned int)((int)&((void (__cdecl*)(...))&FUN_00accc30)), (unsigned int)((int)&FUN_00b1e500), (unsigned int)((int)29245838));
     t1004 = (int)(((int)(t1008)) + (int)4);
     v_l8 = 3.402823466e38f;
-    t1018 = (int)((C_00a1ad60*)(((int)(((int)FUN_00ffbe50())))))->FUN_00a1ad60();
+    t1018 = (int)((int)((SP::cSPSimulatorSpaceGame*)((C_00a1ad60*)(((int)(((int)FUN_00ffbe50()))))))->GetPlayerInventory());
     t1008 = (int)(((int)(((int)(*(int*)((char*)(t1004) + 4))) - (int)*(int*)((char*)(t1004)))) >> (int)2);
     t1025 = (int)((int)0);
     v_l4 = (int)(((int)(t1018 + (int)1816)));
@@ -38,7 +49,7 @@ extern "C" int __cdecl FUN_00c54e50(int a4, int a8)
             if (((int)(*(int*)((char*)(t1032)))) == (int)*(int*)((char*)((int)(a4)))) {
                 if (((int)(*(int*)((char*)(t1032) + 4))) == (int)*(int*)((char*)((int)(a4)) + 4)) {
                     if (((int)(*(int*)((char*)(t1032) + 8))) == (int)*(int*)((char*)((int)(a4)) + 8)) {
-                        t1032 = (int)((C_00c6acc0*)(t1018))->FUN_00c6acc0();
+                        t1032 = (int)(((C_00c6acc0*)(t1018))->*reinterpret_cast<int (C_00c6acc0::*)()>(&SP::cNearNoun::GetPosition))();
                         t1018 = (int)(v_l4);
                         t1042 = (float)(*(float*)((char*)(t1032)) - (float)*(float*)((char*)(t1018)));
                         t1040 = (float)(*(float*)((char*)(t1032) + 4) - (float)*(float*)((char*)(t1018) + 4));
@@ -46,7 +57,7 @@ extern "C" int __cdecl FUN_00c54e50(int a4, int a8)
                         t1052 = t1044 * t1044 + t1040 * t1040 + t1042 * t1042;
                         if (v_l8 > t1052) {
                             v_l8 = t1052;
-                            t1032 = (int)((C_00c6acc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1004))))) + (t1025)*4)))))->FUN_00c6acc0();
+                            t1032 = (int)(((C_00c6acc0*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1004))))) + (t1025)*4)))))->*reinterpret_cast<int (C_00c6acc0::*)()>(&SP::cNearNoun::GetPosition))();
                             *(int*)((char*)((int)(a8))) = (int)(((int)(*(int*)((char*)(t1032)))));
                             *(int*)((char*)((int)(a8)) + 4) = (int)(((int)(*(int*)((char*)(t1032) + 4))));
                             *(int*)((char*)((int)(a8)) + 8) = (int)(((int)(*(int*)((char*)(t1032) + 8))));

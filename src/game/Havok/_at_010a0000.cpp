@@ -1222,6 +1222,7 @@ struct hkIdMgrA : hkArray_s010a_3ed0<hkUint8>
 class hkConstraintData_s010a_3ed0
 {
 public:
+	hkConstraintData_s010a_3ed0() { m_referenceCount = 1; }   // hkReferencedObject's, ahead of the vtable store
 	virtual ~hkConstraintData_s010a_3ed0() {}          // slot 0
 	virtual void slot1() {}                 // slot 1 (empty, hkReferencedObject)
 	virtual void slot2() = 0;
@@ -4451,17 +4452,22 @@ void hkSimpleContactConstraintData::freeContactPoint(hkUint16 id)
 // @ 0x010a45b0
 hkSimpleContactConstraintData::hkSimpleContactConstraintData(hkConstraintInstance_s010a_3ed0* constraint)
 {
-	m_referenceCount = 1;
+	_ReadWriteBarrier();               // the vtable store stays first
 	m_userData = 0;
 	m_idMgrA.m_size = 0;
 	m_idMgrA.m_capacityAndFlags = (int)0x80000008;
+	_ReadWriteBarrier();
 	m_idMgrA.m_data = m_idMgrAStorage;
+	_ReadWriteBarrier();
 	m_contactPoints.m_data = 0;
 	m_contactPoints.m_size = 0;
+	_ReadWriteBarrier();
 	m_contactPoints.m_capacityAndFlags = (int)0x80000000;
+	_ReadWriteBarrier();
 	m_contactPointProperties.m_data = 0;
 	m_contactPointProperties.m_size = 0;
 	m_contactPointProperties.m_capacityAndFlags = (int)0x80000000;
+	_ReadWriteBarrier();
 	m_flags = 0;
 	m_atomSizeFlags = 3;
 	for (int i = 0; i < 7; ++i)
@@ -4472,17 +4478,22 @@ hkSimpleContactConstraintData::hkSimpleContactConstraintData(hkConstraintInstanc
 // @ 0x010a4620
 hkSimpleContactConstraintData::hkSimpleContactConstraintData()
 {
-	m_referenceCount = 1;
+	_ReadWriteBarrier();
 	m_userData = 0;
 	m_idMgrA.m_size = 0;
 	m_idMgrA.m_capacityAndFlags = (int)0x80000008;
+	_ReadWriteBarrier();
 	m_idMgrA.m_data = m_idMgrAStorage;
+	_ReadWriteBarrier();
 	m_contactPoints.m_data = 0;
 	m_contactPoints.m_size = 0;
+	_ReadWriteBarrier();
 	m_contactPoints.m_capacityAndFlags = (int)0x80000000;
+	_ReadWriteBarrier();
 	m_contactPointProperties.m_data = 0;
 	m_contactPointProperties.m_size = 0;
 	m_contactPointProperties.m_capacityAndFlags = (int)0x80000000;
+	_ReadWriteBarrier();
 	m_flags = 0;
 	m_atomSizeFlags = 3;
 	for (int i = 0; i < 7; ++i)
@@ -4856,16 +4867,19 @@ void hkConstraintSolverSetup::internalAddAccumulators(hkConstraintSolverResource
 // @ 0x010a4de0
 hkBool_s010a_3ed0 hkConstraintSolverSetup::internalIsMemoryOkForNewAccumulators(hkConstraintSolverResources& res, hkEntityStub** entities, int n)
 {
-	uintptr_t cur = (uintptr_t)HK_RES(res, 0x11);
-	hkEntityStub** end = entities + n;
-	if (cur == (uintptr_t)HK_RES(res, 3))
+	hkEntityStub** e = entities;
+	int cur = (int)HK_RES(res, 0x11);
+	hkEntityStub** end = e + n;
+	if (cur == (int)HK_RES(res, 3))
 		cur += 0x80;
-	uintptr_t limit = (uintptr_t)HK_RES(res, 4) - 0x10;
-	for (; entities < end; ++entities)
-	{
-		cur += (uintptr_t)(*entities)->m_motion->getSizeOfAccumulators();
-		if (cur > limit)
-			return hkBool_s010a_3ed0(false);
+	int limit = (int)HK_RES(res, 4) - 0x10;
+	if (e < end) {
+		do {
+			cur += (*e)->m_motion->getSizeOfAccumulators();
+			if ((unsigned int)cur > (unsigned int)limit)
+				return hkBool_s010a_3ed0(false);
+			++e;
+		} while (e < end);
 	}
 	return hkBool_s010a_3ed0(true);
 }
