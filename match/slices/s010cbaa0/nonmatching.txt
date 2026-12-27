@@ -1,2 +1,0 @@
-010cc190 0 havok-equivalent
-010cc190 0 schedule: (2026-12-19) 7 diff lines left, size exact: the store of w = 0 comes one x87 instruction too early. Prover UNKNOWN (peak 19 GB). Earlier: havok-equivalent

@@ -1538,7 +1538,7 @@ void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0
     int best = 0;
     const FourVectors_s010c0f80* four = m_rotatedVertices.m_data;
     const int numVertices = m_rotatedVertices.m_size * 4;
-    for (int i = 0; i < numVertices; i += 4, four++)
+    for (int i = 0; i < numVertices; four++, i += 4)
     {
         hkVector4_s010c0f80 dots, alongX, alongY, alongZ;
         setMul4_s010c0f80(alongX, dir.x, four->m_x);
@@ -1560,15 +1560,27 @@ void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0
                     {
                         if (dots.x > dots.w)
                         {
-            case 0:
-            case 8:
                             value = dots.x;
                             best = i;
-                            break;
                         }
-                        value = dots.w;
-                        best = i + 3;
-                        break;
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
+                    }
+                    else
+                    {
+                        if (dots.z > dots.w)
+                        {
+                            value = dots.z;
+                            best = i + 2;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
                     }
                 }
                 else
@@ -1578,23 +1590,43 @@ void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0
                     {
                         if (dots.y > dots.w)
                         {
-            case 4:
                             value = dots.y;
                             best = i + 1;
-                            break;
                         }
-                        value = dots.w;
-                        best = i + 3;
-                        break;
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
+                    }
+                    else
+                    {
+                        if (dots.z > dots.w)
+                        {
+                            value = dots.z;
+                            best = i + 2;
+                        }
+                        else
+                        {
+                            value = dots.w;
+                            best = i + 3;
+                        }
                     }
                 }
-                if (dots.z > dots.w)
-                {
+                break;
+            case 0:
+            case 8:
+                value = dots.x;
+                best = i;
+                break;
+            case 4:
+                value = dots.y;
+                best = i + 1;
+                break;
             case 2:
-                    value = dots.z;
-                    best = i + 2;
-                    break;
-                }
+                value = dots.z;
+                best = i + 2;
+                break;
             case 1:
                 value = dots.w;
                 best = i + 3;
@@ -1605,9 +1637,9 @@ void hkConvexVerticesShape_s010c0f80::getSupportingVertex(const hkVector4_s010c0
     }
     const FourVectors_s010c0f80& block = m_rotatedVertices[best >> 2];
     const int lane = best & 3;
-    out.x = block.m_x[lane];
-    out.y = block.m_y[lane];
-    out.z = block.m_z[lane];
+    out[0] = block.m_x[lane];
+    out[1] = block.m_y[lane];
+    out[2] = block.m_z[lane];
     hkSetRaw_s010c0f80(out.w, best | 0x3f000000);
 }
 
@@ -3126,6 +3158,7 @@ class hkBool_s010cbaa0 {
 public:
     hkBool_s010cbaa0() {}
     hkBool_s010cbaa0(bool b) : m_bool(b ? 1 : 0) {}
+    hkBool_s010cbaa0& operator=(bool b) { m_bool = b; return *this; }
     operator bool() const { return m_bool != 0; }
     char m_bool;
 };
@@ -3472,7 +3505,11 @@ void hkTypedBroadPhaseDispatcher_d0b0::removeDuplicates(hkArray<hkBroadPhaseHand
 // ---- hkWorldLinearCaster, hkNullAgent3 (moved from s010cbaa0) ----
 typedef double hkX87Real_s010cbaa0;      // a value the x87 keeps on its stack without storing it
 typedef unsigned __int64 hkUint64_s010cbaa0;
-struct __declspec(align(16)) hkVector4_s010cbaa0 { float x, y, z, w; };
+struct __declspec(align(16)) hkVector4_s010cbaa0
+{
+    float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+};
 class hkAabb_s010cbaa0 { public: hkVector4_s010cbaa0 m_min; hkVector4_s010cbaa0 m_max; };
 class hkTransform_s010cbaa0 { public: hkVector4_s010cbaa0 m_rot[3]; hkVector4_s010cbaa0 m_trans; };
 
@@ -3629,15 +3666,15 @@ hkVector4_s010cbaa0 hkMoppFitToleranceRequirements_s00b63eb0::getAbsoluteFitTole
 
 // @ 0x010cbf00
 hkMoppFitToleranceRequirements_s00b63eb0::hkMoppFitToleranceRequirements_s00b63eb0()
-    : m_useShapeKeys(true), m_enablePrimitiveSplitting(true)
 {
     m_absoluteFitToleranceOfTriangles = 0.3f;                 // 0x3e99999a
     m_relativeFitToleranceOfInternalNodes = 0.4f;             // 0x3ecccccd
     m_absoluteFitToleranceOfInternalNodes = 0.1f;             // 0x3dcccccd
-    m_absoluteFitToleranceOfAxisAlignedTriangles.x = 0.05f;   // 0x3d4ccccd
-    m_absoluteFitToleranceOfAxisAlignedTriangles.y = 0.05f;
-    m_absoluteFitToleranceOfAxisAlignedTriangles.z = 0.05f;
-    m_absoluteFitToleranceOfAxisAlignedTriangles.w = 0.0f;
+    for (int i = 0; i < 3; i++)
+        m_absoluteFitToleranceOfAxisAlignedTriangles(i) = 0.05f;    // 0x3d4ccccd
+    m_absoluteFitToleranceOfAxisAlignedTriangles(3) = 0;
+    m_useShapeKeys = true;
+    m_enablePrimitiveSplitting = true;
 }
 
 // The MOPP compiler objects used by buildCode live in code outside this slice (0x01103xxx). Their roles are
@@ -3870,40 +3907,38 @@ public:
     hkShapeRayCastInput_s010cbaa0 m_shapeInput;                // +0x20 (16-byte aligned through hkVector4)
 };
 
+// Turn the world space direction (x, y, z) into the body's space; w becomes 0.
+static __forceinline void hkRotateInverse_s010cc190(hkVector4_s010cbaa0& out, const hkTransform_s010cbaa0& t, float x, float y, float z)
+{
+    out.x = x * t.m_rot[0].x + y * t.m_rot[0].y + z * t.m_rot[0].z;
+    out.y = x * t.m_rot[1].x + y * t.m_rot[1].y + z * t.m_rot[1].z;
+    out.z = x * t.m_rot[2].x + y * t.m_rot[2].y + z * t.m_rot[2].z;
+    out(3) = 0;
+}
+
 // @ 0x010cc190
 float hkWorldRayCaster_s010cbaa0::addBroadPhaseHandle(const hkBroadPhaseHandle_s010cbaa0* broadPhaseHandle, int castIndex)
 {
     const hkTypedBroadPhaseHandle_s010cbaa0* handle = (const hkTypedBroadPhaseHandle_s010cbaa0*)broadPhaseHandle;
     const hkCollidable_s010cbaa0* collidable = (const hkCollidable_s010cbaa0*)((const char*)handle + handle->m_ownerOffset);
-    hkRayHitCollector_s010cc160* collector = (hkRayHitCollector_s010cc160*)((char*)m_collectorBase + (size_t)(m_collectorStriding * castIndex));
     const hkShape_s010cbaa0* shape = collidable->m_shape;
-    if (shape != 0)
+    hkRayHitCollector_s010cc160* collector = (hkRayHitCollector_s010cc160*)((char*)m_collectorBase + m_collectorStriding * castIndex);
+    if (shape)
     {
-        const hkWorldRayCastInput_s010cbaa0* in = &m_input[castIndex];
-        if (m_filter->isCollisionEnabled(*in, *collidable))
+        const hkWorldRayCastInput_s010cbaa0& in = m_input[castIndex];
+        if (m_filter->isCollisionEnabled(in, *collidable))
         {
-            const hkTransform_s010cbaa0* t = (const hkTransform_s010cbaa0*)collidable->m_motion;
-            const hkWorldRayCastInput_s010cbaa0* in0 = m_input;    // the ray origin always comes from element 0 (single point)
-            // X87-PRECISION: dx/dy/dz and every product/partial sum stay on the x87 stack; only the final sum is stored.
+            const hkTransform_s010cbaa0& t = *(const hkTransform_s010cbaa0*)collidable->m_motion;
             {
-                hkX87Real_s010cbaa0 dx = (hkX87Real_s010cbaa0)in0->m_from.x - t->m_trans.x;
-                hkX87Real_s010cbaa0 dy = (hkX87Real_s010cbaa0)in0->m_from.y - t->m_trans.y;
-                hkX87Real_s010cbaa0 dz = (hkX87Real_s010cbaa0)in0->m_from.z - t->m_trans.z;
-                m_shapeInput.m_from.x = (float)((dx * t->m_rot[0].x + dz * t->m_rot[0].z) + dy * t->m_rot[0].y);
-                m_shapeInput.m_from.y = (float)((dx * t->m_rot[1].x + dz * t->m_rot[1].z) + dy * t->m_rot[1].y);
-                m_shapeInput.m_from.z = (float)((dx * t->m_rot[2].x + dz * t->m_rot[2].z) + dy * t->m_rot[2].y);
-                m_shapeInput.m_from.w = 0.0f;
+                const hkVector4_s010cbaa0& from = m_input->m_from;    // the ray origin always comes from element 0 (single point)
+                float dx = from.x - t.m_trans.x, dy = from.y - t.m_trans.y, dz = from.z - t.m_trans.z;
+                hkRotateInverse_s010cc190(m_shapeInput.m_from, t, dx, dy, dz);
             }
             {
-                hkX87Real_s010cbaa0 dx = (hkX87Real_s010cbaa0)in->m_to.x - t->m_trans.x;
-                hkX87Real_s010cbaa0 dy = (hkX87Real_s010cbaa0)in->m_to.y - t->m_trans.y;
-                hkX87Real_s010cbaa0 dz = (hkX87Real_s010cbaa0)in->m_to.z - t->m_trans.z;
-                m_shapeInput.m_to.x = (float)((dx * t->m_rot[0].x + dz * t->m_rot[0].z) + dy * t->m_rot[0].y);
-                m_shapeInput.m_to.y = (float)((dx * t->m_rot[1].x + dz * t->m_rot[1].z) + dy * t->m_rot[1].y);
-                m_shapeInput.m_to.z = (float)((dx * t->m_rot[2].x + dz * t->m_rot[2].z) + dy * t->m_rot[2].y);
-                m_shapeInput.m_to.w = 0.0f;
+                float dx = in.m_to.x - t.m_trans.x, dy = in.m_to.y - t.m_trans.y, dz = in.m_to.z - t.m_trans.z;
+                hkRotateInverse_s010cc190(m_shapeInput.m_to, t, dx, dy, dz);
             }
-            m_shapeInput.m_filterInfo = in->m_filterInfo;
+            m_shapeInput.m_filterInfo = in.m_filterInfo;
             shape->castRayWithCollector(m_shapeInput, *collidable, *collector);
         }
     }
@@ -6510,9 +6545,11 @@ enum
     HK_MEMORY_CLASS_SHAPE_s010c54b0 = 0x24
 };
 
-class hkVector4_s010c54b0
+class __declspec(align(16)) hkVector4_s010c54b0
 { public:
     float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
     void setRotatedDir(const class hkRotation_s010c54b0& r, const hkVector4_s010c54b0& d);   // 0x010814a0
 };
 
@@ -6525,6 +6562,7 @@ class hkTransform_s010c54b0
 { public:
     float m[16];           // 3x4 rotation at +0x00, translation at +0x30
     void setMul(const hkTransform_s010c54b0& a, const hkTransform_s010c54b0& b);  // 0x01080ef0
+    __forceinline const hkVector4_s010c54b0& column(int i) const { return ((const hkVector4_s010c54b0*)m)[i]; }
 };
 
 class hkAabb_s010c54b0
@@ -6656,47 +6694,50 @@ void hkTransformShape_s010c54b0::getAabb(const hkTransform_s010c54b0& transform,
     m_shape->getAabb(local, radius, aabb);
 }
 
+// Rotate a direction by the inverse of the transform; w becomes 0.
+static __forceinline void hkRotateInverse_s010c5560(hkVector4_s010c54b0& out, const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = vx * t.column(0).x + vy * t.column(0).y + vz * t.column(0).z;
+    out.y = vx * t.column(1).x + vy * t.column(1).y + vz * t.column(1).z;
+    out.z = vx * t.column(2).x + vy * t.column(2).y + vz * t.column(2).z;
+    out.w = 0;
+}
+
+// Transform a position; w is left alone.
+static __forceinline void hkTransformPosition_s010c5560(hkVector4_s010c54b0& out, const hkTransform_s010c54b0& t, const hkVector4_s010c54b0& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out(0) = vx * t.column(0)(0) + vy * t.column(1)(0) + vz * t.column(2)(0) + t.column(3)(0);
+    out(1) = vx * t.column(0)(1) + vy * t.column(1)(1) + vz * t.column(2)(1) + t.column(3)(1);
+    out(2) = vx * t.column(0)(2) + vy * t.column(1)(2) + vz * t.column(2)(2) + t.column(3)(2);
+}
+
+static __forceinline void hkSetMul4_s010c5560(hkVector4_s010c54b0& out, float scale, const hkVector4_s010c54b0& v)
+{
+    const float x = scale * v.x, y = scale * v.y, z = scale * v.z, w = scale * v.w;
+    out.x = x;
+    out.y = y;
+    out.z = z;
+    out.w = w;
+}
+
+static __forceinline float hkDot3_s010c5560(const hkVector4_s010c54b0& a, const hkVector4_s010c54b0& b)
+{
+    return b.z * a.z + b.x * a.x + b.y * a.y;
+}
+
 // @ 0x010c5560
 float hkTransformShape_s010c54b0::getMaximumProjection(const hkVector4_s010c54b0& dir) const
 {
-    const float* m = m_transform.m;
-    float t;
-    __declspec(align(16)) hkVector4_s010c54b0 d;
-    {
-        const float vx = dir.x, vy = dir.y, vz = dir.z;
-        t = vz * m[2];
-        t += vy * m[1];
-        t += vx * m[0];
-        d.x = t;
-        t = vz * m[6];
-        t += vy * m[5];
-        t += vx * m[4];
-        d.y = t;
-        t = vz * m[10];
-        t += vy * m[9];
-        t += vx * m[8];
-        d.z = t;
-        d.w = 0.0f;
-    }
-    const float proj = m_shape->getMaximumProjection(d);
-    // y and z are read through volatile so that each is loaded before it is scaled, like x.
-    const float x = d.x * proj;
-    const float y = *(const volatile float*)&d.y * proj;
-    const float z = *(const volatile float*)&d.z * proj;
-    __declspec(align(16)) hkVector4_s010c54b0 sp;
-    t = z * m[8];
-    t += y * m[4];
-    t += x * m[0];
-    sp.x = t + m[12];
-    t = z * m[9];
-    t += y * m[5];
-    t += x * m[1];
-    sp.y = t + m[13];
-    t = z * m[10];
-    t += y * m[6];
-    t += x * m[2];
-    sp.z = t + m[14];
-    return (sp.z * dir.z + sp.x * dir.x) + sp.y * dir.y;
+    hkVector4_s010c54b0 localDir;
+    hkRotateInverse_s010c5560(localDir, m_transform, dir);
+    const float projection = m_shape->getMaximumProjection(localDir);
+    hkVector4_s010c54b0 localPoint;
+    hkSetMul4_s010c5560(localPoint, projection, localDir);
+    hkVector4_s010c54b0 point;
+    hkTransformPosition_s010c5560(point, m_transform, localPoint);
+    return hkDot3_s010c5560(point, dir);
 }
 
 // One monitor-stream record: tag and tick count, if the stream still has room.
@@ -6792,18 +6833,9 @@ struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0
     hkUint32 m_pad14;         // +0x14
     hkUint32 m_pad18;         // +0x18
     hkUint32 m_pad1c;         // +0x1c
-    hkUint32 m_pad20;         // +0x20
-    float    m_sy2;           // +0x24
-    hkUint32 m_pad28;         // +0x28
-    hkUint32 m_pad2c;         // +0x2c
-    float    m_sx;            // +0x30
-    float    m_sy;            // +0x34
-    float    m_sz;            // +0x38
-    float    m_sw;            // +0x3c
-    float    m_ox;            // +0x40
-    hkUint32 m_pad44;         // +0x44
-    float    m_oz;            // +0x48
-    hkUint32 m_pad4c;         // +0x4c
+    hkVector4_s010c54b0 m_intToFloatScale;              // +0x20
+    hkVector4_s010c54b0 m_floatToIntScale;              // +0x30
+    hkVector4_s010c54b0 m_floatToIntOffset;             // +0x40
     hkUint32 m_pad50;         // +0x50
     hkUint32 m_pad54;         // +0x54
     hkUint32 m_pad58;         // +0x58
@@ -6815,6 +6847,8 @@ struct hkStorageSampledHeightFieldShape_s010c54b0 : hkShape_s010c54b0
 
     hkBool_s010c54b0 getTriangleFlip() const;                                    // 0x010c59f0
     float getHeightAt(int x, int z) const;                                       // 0x010c5a00
+    float height(int x, int z) const { return m_heights[z * m_widthX + x]; }
+    void getHeightAndNormalAt(int x, int z, float subX, const float& subZ, hkVector4_s010c54b0& normal, double& height) const;
     void collideSpheres(const struct hkHeightFieldCollideSpheresInput_s010c54b0& in, hkVector4_s010c54b0* out) const;  // 0x010c5a20
 };
 
@@ -6836,86 +6870,116 @@ struct hkHeightFieldCollideSpheresInput_s010c54b0
     int m_numSpheres;                       // +4
 };
 
+static __forceinline void hkMulComponents_s010c5a20(hkVector4_s010c54b0& out, const hkVector4_s010c54b0& a, const hkVector4_s010c54b0& b)
+{
+    out.x = a.x * b.x; out.y = a.y * b.y; out.z = a.z * b.z; out.w = a.w * b.w;
+}
+// Each cell is two triangles. The normal is not scaled or normalized yet, and its y stays as the caller set it.
+__forceinline void hkStorageSampledHeightFieldShape_s010c54b0::getHeightAndNormalAt(int x, int z, float subX, const float& subZ,
+                                                                                    hkVector4_s010c54b0& normal, double& height) const
+{
+    if (m_triangleFlip)
+    {
+        const float h00 = this->height(x, z);
+        const float h11 = this->height(x + 1, z + 1);
+        if (subX > subZ)
+        {
+            const float h10 = this->height(x + 1, z);
+            const float slopeX = h10 - h00;
+            const float slopeZ = h11 - h10;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+        else
+        {
+            const float h01 = this->height(x, z + 1);
+            const float slopeX = h11 - h01;
+            const float slopeZ = h01 - h00;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+    }
+    else
+    {
+        const float h10 = this->height(x + 1, z);
+        const float h01 = this->height(x, z + 1);
+        if (subX + subZ > 1.0f)
+        {
+            const float h11 = this->height(x + 1, z + 1);
+            const float slopeX = h11 - h01;
+            const float slopeZ = h11 - h10;
+            height = h10 + ((subX - 1.0f) * slopeX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+        else
+        {
+            const float h00 = this->height(x, z);
+            const float slopeX = h10 - h00;
+            const float slopeZ = h01 - h00;
+            height = h00 + (slopeX * subX + slopeZ * subZ);
+            normal(0) = -slopeX;
+            normal(2) = -slopeZ;
+        }
+    }
+}
+
 // @ 0x010c5a20
+// For each sphere: the normal of the triangle below its centre, and the distance to it in w.
 void hkStorageSampledHeightFieldShape_s010c54b0::collideSpheres(const hkHeightFieldCollideSpheresInput_s010c54b0& in,
                                                                 hkVector4_s010c54b0* out) const
 {
-    const hkVector4_s010c54b0* s = in.m_spheres;
-    int count = in.m_numSpheres;
-    if (count > 0) {
-        do {
-            out->x = 0.0f;
-            out->y = 1.0f;
-            out->z = 0.0f;
-            out->w = 3.40282e+38f;
+    struct GridBits { hkUint32 x, y, z, w; };
+    const hkVector4_s010c54b0& scale = m_floatToIntScale;
+    const hkVector4_s010c54b0& offset = m_floatToIntOffset;
+    const hkVector4_s010c54b0* sphere = in.m_spheres;
+    float* components = &out->x;
+    for (int i = in.m_numSpheres - 1; i >= 0; i--)
+    {
+        hkVector4_s010c54b0& normal = *(hkVector4_s010c54b0*)components;
+        normal.x = 0.0f;
+        normal.y = 1.0f;
+        normal.z = 0.0f;
+        normal.w = 3.40282e+38f;
 
-            float sy = m_sy;
-            float cy = s->y;
-            unsigned int cx = (unsigned int)((s->x + m_ox) * m_sx + 196608.0f) >> 6 & 0xffff;
-            unsigned int cz = (unsigned int)((m_oz + s->z) * m_sz + 196608.0f) >> 6 & 0xffff;
-
-            if ((int)cx < m_widthX - 1 && (int)cz < m_widthZ - 1) {
-                float fx = s->x * m_sx - (float)cx;
-                float fz = m_sz * s->z - (float)cz;
-                float h;
-                float e1, e2;
-                const float* c00;
-                const float* c10;
-                if (m_triangleFlip == 0) {
-                    c00 = m_heights + (m_widthX * cz + cx);
-                    float h00y = c00[1];
-                    c10 = m_heights + ((cz + 1) * m_widthX + cx);
-                    float h10x = *c10;
-                    if (fz + fx <= 1.0f) {
-                        h = *c00;
-                        e1 = h00y - h;
-                        e2 = h10x - h;
-                    } else {
-                        float h11y = c10[1];
-                        e1 = h11y - h10x;
-                        e2 = h11y - h00y;
-                        h = (e2 * fz + (fx - 1.0f) * e1) + h00y;
-                    }
-                } else {
-                    c00 = m_heights + (m_widthX * cz + cx);
-                    h = *c00;
-                    c10 = m_heights + ((cz + 1) * m_widthX + cx);
-                    float h11y = c10[1];
-                    if (fx <= fz) {
-                        float h10x = *c10;
-                        e1 = h11y - h10x;
-                        e2 = h10x - h;
-                    } else {
-                        float h00y = c00[1];
-                        e1 = h00y - h;
-                        e2 = h11y - h00y;
-                    }
-                    h = (e1 * fx + e2 * fz) + h;
-                }
-
-                out->x = -e1;
-                out->z = -e2;
-                out->x = m_sx * out->x;
-                out->y = m_sy * out->y;
-                out->z = m_sz * out->z;
-                out->w = m_sw * out->w;
-
-                float len2 = out->z * out->z + (out->y * out->y + out->x * out->x);
-                float inv;
-                if (len2 == 0.0f)
-                    inv = 0.0f;
-                else
-                    inv = 1.0f / (float)sqrt(len2);
-                out->x = inv * out->x;
-                out->y = inv * out->y;
-                out->z = inv * out->z;
-                out->w = inv * out->w;
-                out->w = (sy * cy - h) * m_sy2 - s->w;
+        hkVector4_s010c54b0 cell, scaled;
+        hkMulComponents_s010c5a20(scaled, *sphere, scale);
+        {
+            // adding 3 * 2^16 leaves the integer part in bits 6 to 21 of the float
+            hkVector4_s010c54b0 grid;
+            {
+                const float gridX = sphere->x + offset.x;
+                const float gridY = sphere->y + offset.y;
+                const float gridZ = sphere->z + offset.z;
+                const float gridW = sphere->w + offset.w;
+                grid.x = gridX; grid.y = gridY; grid.z = gridZ; grid.w = gridW;
             }
-            out++;
-            s++;
-            count--;
-        } while (count != 0);
+            grid.x *= scale.x; grid.y *= scale.y; grid.z *= scale.z; grid.w *= scale.w;
+            grid.x += 196608.0f; grid.y += 196608.0f; grid.z += 196608.0f; grid.w += 196608.0f;
+            (GridBits&)cell = (GridBits&)grid;
+        }
+        const int x = (hkUint16)((hkUint32&)cell.x >> 6);
+        const int z = (hkUint16)((hkUint32&)cell.z >> 6);
+        if (x < m_widthX - 1 && z < m_widthZ - 1)
+        {
+            const float subX = scaled.x - x;
+            const float subZ = scaled.z - z;
+            double height;
+            getHeightAndNormalAt(x, z, subX, subZ, normal, height);
+
+            hkMulComponents_s010c5a20(normal, m_floatToIntScale, normal);
+            const float lengthSquared = normal(0) * normal(0) + normal(1) * normal(1) + normal(2) * normal(2);
+            const float inverse = lengthSquared != 0.0f ? 1.0f / (float)sqrt(lengthSquared) : 0.0f;
+            normal(0) = inverse * normal(0);
+            normal(1) = inverse * normal(1);
+            normal(2) = inverse * normal(2);
+            normal(3) = inverse * normal(3);
+            normal(3) = (scaled.y - height) * m_intToFloatScale.y - sphere->w;
+        }
+        components += 4;
+        sphere++;
     }
 }
 

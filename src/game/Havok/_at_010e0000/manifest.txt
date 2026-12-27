@@ -131,3 +131,5 @@
 ../src/game/Havok/_at_010e0000.cpp  ?getCollisionSpheres@hkConvexPieceShape@@UBEPBUhkSphere_s010eb430@@PAU2@@Z  010eb480  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?create@hkAgent3Bridge_s010eb9b0@@SAPAXABUhkAgent3Input_s010eb9b0@@PAUhkAgentEntry_s010eb9b0@@PAX@Z  010ebab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010e0000.cpp  ?processCollision@?$hkSymmetricAgent@VhkMoppAgent@@@@UAEXABVhkCdBody_s010e0000@@0ABUhkProcessCollisionInput_s010e0000@@AAUhkProcessCollisionOutput@@@Z  010e53d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?linearCast@hkIterativeLinearCastAgent_s010ec0a0@ns_010ec0a0@@UAEXABVhkCdBody_s010ec0a0@2@0ABUhkLinearCastCollisionInput_s010ec0a0@2@AAVhkCdPointCollector_s010ec0a0@2@PAV52@@Z  010ec0a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010e0000.cpp  ?staticLinearCast@hkIterativeLinearCastAgent_s010ebc80@ns_010ebc80@@SAXABVhkCdBody_s010ebc80@2@0ABUhkLinearCastCollisionInput_s010ebc80@2@AAVhkCdPointCollector_s010ebc80@2@PAV52@@Z  010ebc80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

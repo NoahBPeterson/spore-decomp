@@ -107,10 +107,6 @@
 ../src/game/Havok/_at_01080000.cpp  ?equal@hkMath@@YA?AVhkSbBool@@MMM@Z  01080e40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isOk3@hkVector4_s00b6_5b10@@QBE?AVhkSbBool@@XZ  010812b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isNormalized3@hkVector4_s00b6_5b10@@QBE?AVhkSbBool@@M@Z  010812f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01080000.cpp  ?setTransformedPos@hkVector4_s00b6_5b10@@QAEXABVhkTransform_s00b6_5b10@@ABV1@@Z  01081360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01080000.cpp  ?setTransformedInversePos@hkVector4_s00b6_5b10@@QAEXABVhkTransform_s0108_13d0@@ABV1@@Z  010813d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01080000.cpp  ?setRotatedInverseDir@hkVector4_s00b6_5b10@@QAEXABVhkRotation_s010a6b50@@ABV1@@Z  01081440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01080000.cpp  ?setRotatedDir@hkVector4_s00b6_5b10@@QAEXABVhkRotation_s010a6b50@@ABV1@@Z  010814a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setTranspose@hkRotation_s010a6b50@@QAEXABV1@@Z  01081550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setCrossSkewSymmetric@hkInertiaMatrix@@QAEXABVhkVector4_s00b6_5b10@@@Z  010817c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?add@hkInertiaMatrix@@QAEXABV1@@Z  01081ad0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -211,3 +207,7 @@
 ../src/game/Havok/_at_01080000.cpp  ?setDeactivationClass@hkRigidMotion_s0108_78b0@@QAEXH@Z  01088350  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??0hkRigidBody_s0108_7b00@@QAE@ABVhkRigidBodyCinfo@@@Z  010878b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?CalcShapeExtentsAndObjectRadius@@YAXPBVhkShape_s0108_69e0@@PAUhkVector4_s00ae_f610@@PAVhkEntity_s010a07c0@@@Z  01087050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?processContact@hkSimpleConstraintContactMgr_d0b0@@QAEXABVhkCollidable_d0b0@@0PBXPAX@Z  0108d590  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkBallSocketChainData@@UAEXABVhkConstraintQueryIn_s0108_b2f0@@AAVhkConstraintQueryOut_s0108_b2f0@@@Z  0108bba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkStiffSpringChainDataFb10@@QAEXABUhkConstraintQueryInF950@@AAUhkConstraintQueryOutF950@@@Z  0108fba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkLimitedHingeConstraintData_b2f0n@@QAEXABVhkConstraintQueryIn_s0108_b2f0@@AAVhkConstraintQueryOut_s0108_b2f0@@@Z  0108b2f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

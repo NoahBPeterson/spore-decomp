@@ -1,0 +1,5 @@
+# source  symbol  va  flags
+../src/game/Havok/hkVector4.cpp  ?setTransformedPos@hkVector4_s00b6_5b10@@QAEXABVhkTransform_s00b6_5b10@@ABV1@@Z  01081360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkVector4.cpp  ?setTransformedInversePos@hkVector4_s00b6_5b10@@QAEXABVhkTransform_s0108_13d0@@ABV1@@Z  010813d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkVector4.cpp  ?setRotatedInverseDir@hkVector4_s00b6_5b10@@QAEXABVhkRotation_s010a6b50@@ABV1@@Z  01081440  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkVector4.cpp  ?setRotatedDir@hkVector4_s00b6_5b10@@QAEXABVhkRotation_s010a6b50@@ABV1@@Z  010814a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

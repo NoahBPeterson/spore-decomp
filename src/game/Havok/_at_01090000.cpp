@@ -1451,6 +1451,23 @@ __declspec(align(16)) class hkVector4
 {
 public:
 	float x, y, z, w;
+	__forceinline hkVector4() {}
+	__forceinline hkVector4& operator=(const hkVector4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+	__forceinline float& operator()(int i) { return (&x)[i]; }
+	__forceinline const float& operator()(int i) const { return (&x)[i]; }
+	__forceinline void set(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+	__forceinline float dot3(const hkVector4& a) const { const float xx = x * a.x, yy = y * a.y, zz = z * a.z; return xx + yy + zz; }
+	__forceinline void addTranslation(const hkVector4& t) { x += t.x; y += t.y; z += t.z; w = t.w; }
+	__forceinline void setNeg4(const hkVector4& a) { x = -a.x; y = -a.y; z = -a.z; w = -a.w; }
+	__forceinline void setSub4(const hkVector4& a, const hkVector4& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+	__forceinline void setAddMul4(const hkVector4& a, const hkVector4& b, const float& r) { x = a.x + r * b.x; y = a.y + r * b.y; z = a.z + r * b.z; w = a.w + r * b.w; }
+	__forceinline void setCross(const hkVector4& a, const hkVector4& b)
+	{
+		const float nx = a.y * b.z - a.z * b.y;
+		const float ny = a.z * b.x - a.x * b.z;
+		const float nz = a.x * b.y - a.y * b.x;
+		x = nx; y = ny; z = nz; w = 0.0f;
+	}
 	__forceinline void setTransformedPos(const hkTransform_s0109_38e0__motors& t, const hkVector4& p)    // 0x01081360
 	{ reinterpret_cast<hkVector4_s00b6_5b10*>(this)->setTransformedPos(reinterpret_cast<const hkTransform_s00b6_5b10&>(t), reinterpret_cast<const hkVector4_s00b6_5b10&>(p)); }
 	__forceinline void setRotatedDir(const hkRotation_s0109_38e0__motors& r, const hkVector4& v)         // 0x010814a0
@@ -1460,10 +1477,12 @@ public:
 class hkMatrix3_s0109_38e0__motors
 {
 public:
-	hkVector4 m_col[3];
+	hkVector4 m_col0, m_col1, m_col2;
 };
-class hkRotation_s0109_38e0__motors : public hkMatrix3_s0109_38e0__motors
+class hkRotation_s0109_38e0__motors
 {
+public:
+	hkVector4 m_col0, m_col1, m_col2;
 };
 class hkTransform_s0109_38e0__motors
 {
@@ -1489,6 +1508,7 @@ public:
 class hkSolverResults_s0109_38e0__motors
 {
 public:
+	hkSolverResults_s0109_38e0__motors() : m_impulseApplied(0), m_internalSolverData(0) {}
 	hkReal m_impulseApplied;      // +0x00
 	hkReal m_internalSolverData;  // +0x04
 };
@@ -2368,9 +2388,9 @@ extern const float kTwoPi_s0109;
 __forceinline void hkSetRotatedDir_s0109(hkVector4& d, const hkRotation_s0109_38e0__motors& r, const hkVector4& v)
 {
     const float vx = v.x, vy = v.y, vz = v.z;
-    d.x = (vz * r.m_col[2].x + vy * r.m_col[1].x) + vx * r.m_col[0].x;
-    d.y = (vz * r.m_col[2].y + vy * r.m_col[1].y) + vx * r.m_col[0].y;
-    d.z = (vz * r.m_col[2].z + vy * r.m_col[1].z) + vx * r.m_col[0].z;
+    d.x = (vz * r.m_col2.x + vy * r.m_col1.x) + vx * r.m_col0.x;
+    d.y = (vz * r.m_col2.y + vy * r.m_col1.y) + vx * r.m_col0.y;
+    d.z = (vz * r.m_col2.z + vy * r.m_col1.z) + vx * r.m_col0.z;
     d.w = 0.0f;
 }
 __forceinline void hkAddTranslation_s0109(hkVector4& v, const hkVector4& t)
@@ -2382,6 +2402,25 @@ __forceinline void hkSetTransformedPos_s0109(hkVector4& d, const hkTransform_s01
     hkSetRotatedDir_s0109(d, t.m_rotation, p);
     hkAddTranslation_s0109(d, t.m_translation);
 }
+
+// Rotate count directions into world space. The rotation is copied first, so out may overlap it.
+__forceinline void hkSetRotated_s0109(hkVector4& o, const hkRotation_s0109_38e0__motors& r, const hkVector4& v)
+{
+    const float v0 = v(0), v1 = v(1), v2 = v(2);
+    o(0) = r.m_col0(0) * v0 + r.m_col1(0) * v1 + r.m_col2(0) * v2;
+    o(1) = r.m_col0(1) * v0 + r.m_col1(1) * v1 + r.m_col2(1) * v2;
+    o(2) = r.m_col0(2) * v0 + r.m_col1(2) * v1 + r.m_col2(2) * v2;
+    o(3) = 0.0f;
+}
+__forceinline void hkRotatePoints_s0109(const hkRotation_s0109_38e0__motors& rotation, const hkVector4* in, int count, hkVector4* out)
+{
+    hkRotation_s0109_38e0__motors r;
+    r = rotation;
+    for (int i = 0; i < count; i++)
+        hkSetRotated_s0109(out[i], r, in[i]);
+}
+__forceinline float hkDotXzy_s0109(const hkVector4& a, const hkVector4& b) { return a.x * b.x + a.z * b.z + a.y * b.y; }
+__forceinline float hkDot3_s0109(const hkVector4& a, const hkVector4& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
 
 struct hk1dLinearFrictionInfo_s0109 { hkVector4 m_pivot; hkVector4 m_constrainedDofW; float m_maxFrictionForce; hkSolverResults_s0109_38e0__motors* m_lastSolverResults; };
 struct hk1dAngularBilateralConstraintInfo_s0109 { hkVector4 m_zeroErrorAxisAinW, m_constrainedDofW, m_perpZeroErrorAxisBinW; };
@@ -2403,14 +2442,15 @@ extern "C" void hk1dLinearLimitBuildJacobian(const hk1dLinearLimitInfo_s0109& in
 extern "C" void hk1dAngularLimitBuildJacobian(const hk1dAngularLimitInfo_s0109& info, const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out);
 extern "C" void hk1dAngularFrictionBuildJacobian(const hk1dAngularFrictionInfo_s0109& info, const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out);
 extern "C" void hkBallSocketBuildJacobian(const hkVector4& pivotA, const hkVector4& pivotB, const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out);
-namespace hkMath_s0109 { inline float atan2fApproximation(float y, float x) { return (float)atan2((double)y, (double)x); } }
+namespace hkMath { float atan2fApproximation(float y, float x); }   // 0x0120adb0
 extern "C" void hk1dAngularVelocityMotorBeginJacobian(const hkVector4& axis, const hkConstraintQueryIn_s0109_38e0__motors& in, void* jacobians, hkConstraintMotorInput_s0109_38e0__motors* statusOut);   // 0x010ac750
 extern "C" void hk1dAngularVelocityMotorCommitJacobian_s0109(const hkConstraintMotorOutput_s0109_38e0__motors& info, const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out);   // 0x010aa0d0
 
 struct hkPrismaticBasisA_s0109_2360 { hkVector4 m_pivot, m_shaft; hkRotation_s0109_38e0__motors m_BtoAoffsetRotation; };
 struct hkPrismaticBasisB_s0109_2360 { hkVector4 m_pivot, m_shaft, m_perpToShaft; };
 struct hkPrismaticRuntime_s0109_2360 { hkSolverResults_s0109_38e0__motors m_solverResults[7]; float m_previousTargetPosition; bool m_initialized; };
-class hkPrismaticConstraintData_s0109_2360 { public:
+class hkPrismaticConstraintData_s0109_2360 : public hkReferencedObject_s0109_38e0__motors { public:
+    void* m_userData;
     hkConstraintMotorJac_s0109* m_motor;
     hkPrismaticBasisA_s0109_2360 m_basisA;
     hkPrismaticBasisB_s0109_2360 m_basisB;
@@ -2420,7 +2460,8 @@ class hkPrismaticConstraintData_s0109_2360 { public:
 struct hkPoweredHingeRuntime_s0109_2e10 { char m_initialized; float m_initialPosition; hkSolverResults_s0109_38e0__motors m_solverResults[7]; float m_previousAngle, m_revolutions; };
 struct hkLimitedHingeBasisA_s0109_2e10 { hkVector4 m_pivot, m_axle, m_perpToAxle1, m_perpToAxle2; };
 struct hkLimitedHingeBasisB_s0109_2e10 { hkVector4 m_pivot, m_axle, m_perp2FreeAxis; };
-class hkPoweredHingeConstraintData_s0109_2e10 { public:
+class hkPoweredHingeConstraintData_s0109_2e10 : public hkReferencedObject_s0109_38e0__motors { public:
+    void* m_userData;
     float m_minAngle, m_maxAngle, m_maxFrictionTorque, m_angularLimitsTauFactor;
     hkLimitedHingeBasisA_s0109_2e10 m_basisA;
     hkLimitedHingeBasisB_s0109_2e10 m_basisB;
@@ -2434,22 +2475,13 @@ class hkPoweredHingeConstraintData_s0109_2e10 { public:
 // @ 0x01092360
 void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out)
 {
-    const hkTransform_s0109_38e0__motors& tA = *in.m_transformA;
-    hkVector4 pivotAW, shaftAW;
-    hkSetRotatedDir_s0109(pivotAW, tA.m_rotation, m_basisA.m_pivot);
-    hkSetRotatedDir_s0109(shaftAW, tA.m_rotation, m_basisA.m_shaft);
-    hkRotation_s0109_38e0__motors rotA;
-    hkSetRotatedDir_s0109(rotA.m_col[0], tA.m_rotation, m_basisA.m_BtoAoffsetRotation.m_col[0]);
-    hkSetRotatedDir_s0109(rotA.m_col[1], tA.m_rotation, m_basisA.m_BtoAoffsetRotation.m_col[1]);
-    hkSetRotatedDir_s0109(rotA.m_col[2], tA.m_rotation, m_basisA.m_BtoAoffsetRotation.m_col[2]);
-    hkAddTranslation_s0109(pivotAW, tA.m_translation);
-
-    const hkTransform_s0109_38e0__motors& tB = *in.m_transformB;
-    hkVector4 pivotBW, shaftBW, perpBW;
-    hkSetRotatedDir_s0109(pivotBW, tB.m_rotation, m_basisB.m_pivot);
-    hkSetRotatedDir_s0109(shaftBW, tB.m_rotation, m_basisB.m_shaft);
-    hkSetRotatedDir_s0109(perpBW, tB.m_rotation, m_basisB.m_perpToShaft);
-    hkAddTranslation_s0109(pivotBW, tB.m_translation);
+    enum { PIVOT_A, SHAFT_A, OFFSET_A0, OFFSET_A1, OFFSET_A2, NUM_POINTS_A };
+    hkVector4 pointsA[NUM_POINTS_A];
+    hkPrismaticBasisB_s0109_2360 basisB;
+    hkRotatePoints_s0109(in.m_transformA->m_rotation, &m_basisA.m_pivot, NUM_POINTS_A, pointsA);
+    pointsA[PIVOT_A].addTranslation(in.m_transformA->m_translation);
+    hkRotatePoints_s0109(in.m_transformB->m_rotation, &m_basisB.m_pivot, 3, &basisB.m_pivot);
+    basisB.m_pivot.addTranslation(in.m_transformB->m_translation);
 
     hkPrismaticRuntime_s0109_2360* runtime = (hkPrismaticRuntime_s0109_2360*)in.m_constraintRuntime;
     if (!runtime->m_initialized) {
@@ -2460,23 +2492,22 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
     if (m_motor) {
         hkBeginConstraints(in, out, runtime->m_solverResults, 8);
         hkConstraintMotorInput_s0109_38e0__motors motorIn;
-        hk1dLinearVelocityMotorBuildJacobian(shaftBW, pivotAW, in, out.m_jacobians, motorIn);
-        const float dx = pivotAW.x - pivotBW.x;
-        const float dy = pivotAW.y - pivotBW.y;
-        const float dz = pivotAW.z - pivotBW.z;
+        hk1dLinearVelocityMotorBuildJacobian(basisB.m_shaft, pointsA[PIVOT_A], in, out.m_jacobians, motorIn);
+        hkVector4 diff;
+        diff.setSub4(pointsA[PIVOT_A], basisB.m_pivot);
         motorIn.m_stepInfo = (hkConstraintQueryIn_s0109_38e0__motors*)&in;
         motorIn.m_lastResults = runtime->m_solverResults[0];
         motorIn.m_deltaTarget = m_motorTargetPosition - runtime->m_previousTargetPosition;
-        motorIn.m_positionError = runtime->m_previousTargetPosition - ((dx * shaftBW.x + shaftBW.z * dz) + shaftBW.y * dy);
+        motorIn.m_positionError = runtime->m_previousTargetPosition - hkDotXzy_s0109(diff, basisB.m_shaft);
         hkConstraintMotorOutput_s0109_38e0__motors motorOut;
         m_motor->motor(motorIn, motorOut);
         hk1dLinearVelocityMotorCommitJacobian(motorOut, in, out);
         runtime->m_previousTargetPosition = m_motorTargetPosition;
-    } else if (m_maxFrictionForce > g_zero) {
+    } else if (m_maxFrictionForce > 0.0f) {
         hkBeginConstraints(in, out, runtime->m_solverResults, 8);
         hk1dLinearFrictionInfo_s0109 friction;
-        friction.m_pivot = pivotAW;
-        friction.m_constrainedDofW = shaftBW;
+        friction.m_pivot = pointsA[PIVOT_A];
+        friction.m_constrainedDofW = basisB.m_shaft;
         friction.m_maxFrictionForce = m_maxFrictionForce;
         friction.m_lastSolverResults = runtime->m_solverResults;
         hk1dLinearFrictionBuildJacobian(friction, in, out);
@@ -2484,53 +2515,44 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
         hkBeginConstraints(in, out, &runtime->m_solverResults[1], 8);
     }
 
-    const hkRotation_s0109_38e0__motors& rotB = in.m_transformB->m_rotation;
     {
-        hk1dAngularBilateralConstraintInfo_s0109 ang;
-        ang.m_zeroErrorAxisAinW = rotA.m_col[0];
-        ang.m_constrainedDofW = rotA.m_col[2];
-        ang.m_perpZeroErrorAxisBinW = rotB.m_col[1];
-        hk1dAngularBilateralConstraintBuildJacobian(ang, in, out);
+        hk1dAngularBilateralConstraintInfo_s0109 first;
+        const hkRotation_s0109_38e0__motors& rotB = in.m_transformB->m_rotation;
+        first.m_zeroErrorAxisAinW = pointsA[OFFSET_A0];
+        first.m_perpZeroErrorAxisBinW = rotB.m_col1;
+        first.m_constrainedDofW = pointsA[OFFSET_A2];
+        hk1dAngularBilateralConstraintBuildJacobian(first, in, out);
+
+        hk1dAngularBilateralConstraintInfo_s0109 second;
+        second.m_zeroErrorAxisAinW = pointsA[OFFSET_A1];
+        second.m_perpZeroErrorAxisBinW = rotB.m_col2;
+        second.m_constrainedDofW = first.m_zeroErrorAxisAinW;
+        hk1dAngularBilateralConstraintBuildJacobian(second, in, out);
+
+        second.m_constrainedDofW = second.m_zeroErrorAxisAinW;
+        second.m_zeroErrorAxisAinW = first.m_constrainedDofW;
+        second.m_perpZeroErrorAxisBinW = rotB.m_col0;
+        hk1dAngularBilateralConstraintBuildJacobian(second, in, out);
     }
     {
-        hk1dAngularBilateralConstraintInfo_s0109 ang;
-        ang.m_zeroErrorAxisAinW = rotA.m_col[1];
-        ang.m_constrainedDofW = rotA.m_col[0];
-        ang.m_perpZeroErrorAxisBinW = rotB.m_col[2];
-        hk1dAngularBilateralConstraintBuildJacobian(ang, in, out);
-        ang.m_zeroErrorAxisAinW = rotA.m_col[2];
-        ang.m_constrainedDofW = rotA.m_col[1];
-        ang.m_perpZeroErrorAxisBinW = rotB.m_col[0];
-        hk1dAngularBilateralConstraintBuildJacobian(ang, in, out);
-    }
-    {
-        const float dx = pivotAW.x - pivotBW.x;
-        const float dy = pivotAW.y - pivotBW.y;
-        const float dz = pivotAW.z - pivotBW.z;
-        const float proj = (dx * shaftBW.x + dz * shaftBW.z) + dy * shaftBW.y;
-        hk1dLinearBilateralConstraintInfo_s0109_38e0 lin;
-        lin.m_pivotA = pivotAW;
-        lin.m_pivotB.x = shaftBW.x * proj + pivotBW.x;
-        lin.m_pivotB.y = shaftBW.y * proj + pivotBW.y;
-        lin.m_pivotB.z = shaftBW.z * proj + pivotBW.z;
-        lin.m_pivotB.w = shaftBW.w * proj + pivotBW.w;
-        lin.m_constrainedDofW = perpBW;
-        hk1dLinearBilateralConstraintBuildJacobian(lin, in, out);
-        const hkVector4& p = lin.m_constrainedDofW;
-        const float ny = shaftBW.z * p.x - p.z * shaftBW.x;
-        const float nz = p.y * shaftBW.x - shaftBW.y * p.x;
-        const float nx = p.z * shaftBW.y - p.y * shaftBW.z;
-        lin.m_constrainedDofW.x = nx; lin.m_constrainedDofW.y = ny;
-        lin.m_constrainedDofW.z = nz; lin.m_constrainedDofW.w = 0.0f;
-        hk1dLinearBilateralConstraintBuildJacobian(lin, in, out);
+        hkVector4 diff;
+        diff.setSub4(pointsA[PIVOT_A], basisB.m_pivot);
+        const float distance = diff.dot3(basisB.m_shaft);
+        hk1dLinearBilateralConstraintInfo_s0109_38e0 linear;
+        linear.m_pivotA = pointsA[PIVOT_A];
+        linear.m_pivotB.setAddMul4(basisB.m_pivot, basisB.m_shaft, distance);
+        linear.m_constrainedDofW = basisB.m_perpToShaft;
+        hk1dLinearBilateralConstraintBuildJacobian(linear, in, out);
+        linear.m_constrainedDofW.setCross(basisB.m_shaft, linear.m_constrainedDofW);
+        hk1dLinearBilateralConstraintBuildJacobian(linear, in, out);
     }
     {
         hk1dLinearLimitInfo_s0109 limit;
-        limit.m_pivotA = pivotAW;
-        limit.m_pivotB = pivotBW;
-        limit.m_constrainedDofW = shaftBW;
+        limit.m_pivotA = pointsA[PIVOT_A];
+        limit.m_pivotB = basisB.m_pivot;
         limit.m_min = m_minLimit;
         limit.m_max = m_maxLimit;
+        limit.m_constrainedDofW = basisB.m_shaft;
         hk1dLinearLimitBuildJacobian(limit, in, out);
     }
 }
@@ -2538,106 +2560,81 @@ void hkPrismaticConstraintData_s0109_2360::buildJacobian(const hkConstraintQuery
 // @ 0x01092e10
 void hkPoweredHingeConstraintData_s0109_2e10::buildJacobian(const hkConstraintQueryIn_s0109_38e0__motors& in, hkConstraintQueryOut_s0109_38e0__motors& out)
 {
-    const hkTransform_s0109_38e0__motors& tA = *in.m_transformA;
-    hkRotation_s0109_38e0__motors rotA;
-    hkVector4 perp1AW, perp2AW, pivotAW;
-    hkSetRotatedDir_s0109(rotA.m_col[0], tA.m_rotation, m_basisA.m_axle);
-    hkSetRotatedDir_s0109(perp1AW, tA.m_rotation, m_basisA.m_perpToAxle1);
-    hkSetRotatedDir_s0109(perp2AW, tA.m_rotation, m_basisA.m_perpToAxle2);
-    hkSetRotatedDir_s0109(pivotAW, tA.m_rotation, m_basisA.m_pivot);
-    hkAddTranslation_s0109(pivotAW, tA.m_translation);
-    rotA.m_col[1] = perp1AW;
-    rotA.m_col[2] = perp2AW;
-
-    const hkTransform_s0109_38e0__motors& tB = *in.m_transformB;
-    hkVector4 axleBW, perp2FreeBW, pivotBW;
-    hkSetRotatedDir_s0109(axleBW, tB.m_rotation, m_basisB.m_axle);
-    hkSetRotatedDir_s0109(perp2FreeBW, tB.m_rotation, m_basisB.m_perp2FreeAxis);
-    hkSetRotatedDir_s0109(pivotBW, tB.m_rotation, m_basisB.m_pivot);
-    hkAddTranslation_s0109(pivotBW, tB.m_translation);
+    enum { PIVOT_A, AXLE_A, PERP_TO_AXLE_A1, PERP_TO_AXLE_A2, NUM_POINTS_A };
+    enum { PIVOT_B, AXLE_B, PERP_TO_AXLE_B2, NUM_POINTS_B };
+    hkVector4 pointsA[NUM_POINTS_A];
+    hkVector4 pointsB[NUM_POINTS_B];
+    hkRotatePoints_s0109(in.m_transformA->m_rotation, &m_basisA.m_pivot, NUM_POINTS_A, pointsA);
+    pointsA[PIVOT_A].addTranslation(in.m_transformA->m_translation);
+    hkRotatePoints_s0109(in.m_transformB->m_rotation, &m_basisB.m_pivot, NUM_POINTS_B, pointsB);
+    pointsB[PIVOT_B].addTranslation(in.m_transformB->m_translation);
 
     hkPoweredHingeRuntime_s0109_2e10* runtime = (hkPoweredHingeRuntime_s0109_2e10*)in.m_constraintRuntime;
 
     hk1dAngularLimitInfo_s0109 limit;
-    limit.m_constrainedDofW = rotA.m_col[0];
+    limit.m_constrainedDofW = pointsA[AXLE_A];
     limit.m_min = m_minAngle;
     limit.m_max = m_maxAngle;
     limit.m_tau = in.m_tau * m_angularLimitsTauFactor;
-
-    const volatile hkVector4& p = perp2FreeBW;
-    const volatile hkVector4& a = axleBW;
-    const volatile hkVector4& b = perp1AW;
-    typedef double X87;
-    const float cosPart = (float)((X87)p.x * b.x + ((X87)p.y * b.y + (X87)p.z * b.z));
-    const X87 ta = (X87)p.y * a.z - (X87)p.z * a.y;
-    const X87 tb = (X87)p.z * a.x - (X87)p.x * a.z;
-    const X87 tc = (X87)p.x * a.y - (X87)p.y * a.x;
-    const float sinPart = (float)((ta * b.x + tc * b.z) + tb * b.y);
-    float angle = hkMath_s0109::atan2fApproximation(-cosPart, -sinPart) + kPi_s0109;
-    const float diff = angle - runtime->m_previousAngle;
-    if (diff < kNegPi_s0109)
-        runtime->m_revolutions = runtime->m_revolutions + kOne;
-    else if (diff > kPi_s0109)
-        runtime->m_revolutions = runtime->m_revolutions - kOne;
-    runtime->m_previousAngle = angle;
-    angle = runtime->m_revolutions * kTwoPi_s0109 + *(volatile float*)&runtime->m_previousAngle;
-    limit.m_computedAngle = angle;
-
-    if (m_motor != 0 && m_motorActive)
     {
-        if (runtime->m_initialized == 0)
-        {
-            runtime->m_initialPosition = angle;
+        const float sinAngle = hkDot3_s0109(pointsB[PERP_TO_AXLE_B2], pointsA[PERP_TO_AXLE_A1]);
+        hkVector4 perp;
+        perp.setCross(pointsB[PERP_TO_AXLE_B2], pointsB[AXLE_B]);
+        const float cosAngle = perp.dot3(pointsA[PERP_TO_AXLE_A1]);
+        limit.m_computedAngle = hkMath::atan2fApproximation(-sinAngle, -cosAngle) + 3.1415927f;
+    }
+    {
+        // count the turns, so that the angle does not jump at +-pi
+        const float diff = limit.m_computedAngle - runtime->m_previousAngle;
+        if (diff < -3.1415927f)
+            runtime->m_revolutions += 1.0f;
+        else if (diff > 3.1415927f)
+            runtime->m_revolutions -= 1.0f;
+        runtime->m_previousAngle = limit.m_computedAngle;
+        limit.m_computedAngle = runtime->m_revolutions * 6.2831855f + limit.m_computedAngle;
+    }
+
+    if (m_motor && m_motorActive) {
+        if (!runtime->m_initialized) {
+            runtime->m_initialPosition = limit.m_computedAngle;
             runtime->m_initialized = 1;
         }
         hkBeginConstraints(in, out, &runtime->m_solverResults[0], 8);
         hkConstraintMotorInput_s0109_38e0__motors input;
-        hk1dAngularVelocityMotorBeginJacobian(rotA.m_col[0], in, out.m_jacobians, &input);
+        hk1dAngularVelocityMotorBeginJacobian(pointsA[AXLE_A], in, out.m_jacobians, &input);
         input.m_deltaTarget = m_targetAngle - runtime->m_initialPosition;
         input.m_lastResults = runtime->m_solverResults[0];
-        input.m_positionError = runtime->m_initialPosition - angle;
+        input.m_positionError = runtime->m_initialPosition - limit.m_computedAngle;
         input.m_stepInfo = (hkConstraintQueryIn_s0109_38e0__motors*)&in;
         hkConstraintMotorOutput_s0109_38e0__motors output;
         m_motor->motor(input, output);
         hk1dAngularVelocityMotorCommitJacobian_s0109(output, in, out);
-    }
-    else if (m_maxFrictionTorque != g_zero)
-    {
+    } else if (m_maxFrictionTorque != 0.0f) {
         hkBeginConstraints(in, out, &runtime->m_solverResults[0], 8);
         hk1dAngularFrictionInfo_s0109 friction;
-        friction.m_constrainedDofW = &rotA.m_col[0];
+        friction.m_constrainedDofW = &pointsA[AXLE_A];
         friction.m_lastSolverResults = &runtime->m_solverResults[0];
         friction.m_maxFrictionTorque = m_maxFrictionTorque;
         friction.m_numFriction = 1;
         hk1dAngularFrictionBuildJacobian(friction, in, out);
-    }
-    else
-    {
+    } else {
         hkBeginConstraints(in, out, &runtime->m_solverResults[1], 8);
     }
 
     {
-        hk1dAngularBilateralConstraintInfo_s0109 ang;
-        ang.m_zeroErrorAxisAinW = perp2AW;
-        ang.m_constrainedDofW = perp1AW;
-        ang.m_perpZeroErrorAxisBinW = axleBW;
-        hk1dAngularBilateralConstraintBuildJacobian(ang, in, out);
+        hk1dAngularBilateralConstraintInfo_s0109 angular;
+        angular.m_constrainedDofW = pointsA[PERP_TO_AXLE_A1];
+        angular.m_zeroErrorAxisAinW = pointsA[PERP_TO_AXLE_A2];
+        angular.m_perpZeroErrorAxisBinW = pointsB[AXLE_B];
+        hk1dAngularBilateralConstraintBuildJacobian(angular, in, out);
+        angular.m_constrainedDofW = pointsA[PERP_TO_AXLE_A2];
+        angular.m_zeroErrorAxisAinW = pointsA[PERP_TO_AXLE_A1];
+        angular.m_perpZeroErrorAxisBinW.setNeg4(pointsB[AXLE_B]);
+        hk1dAngularBilateralConstraintBuildJacobian(angular, in, out);
     }
-    {
-        hk1dAngularBilateralConstraintInfo_s0109 ang;
-        ang.m_zeroErrorAxisAinW = perp1AW;
-        ang.m_constrainedDofW = perp2AW;
-        ang.m_perpZeroErrorAxisBinW.x = -axleBW.x;
-        ang.m_perpZeroErrorAxisBinW.y = -axleBW.y;
-        ang.m_perpZeroErrorAxisBinW.z = -axleBW.z;
-        ang.m_perpZeroErrorAxisBinW.w = -axleBW.w;
-        hk1dAngularBilateralConstraintBuildJacobian(ang, in, out);
-    }
+    hkBallSocketBuildJacobian(pointsA[PIVOT_A], pointsB[PIVOT_B], in, out);
 
-    hkBallSocketBuildJacobian(pivotAW, pivotBW, in, out);
-
-    if (!m_ignoreLimits)
-    {
+    if (!m_ignoreLimits) {
         limit.m_tau = in.m_tau * m_angularLimitsTauFactor;
         hk1dAngularLimitBuildJacobian(limit, in, out);
     }
