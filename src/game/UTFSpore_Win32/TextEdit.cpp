@@ -3449,8 +3449,9 @@ int EA::UTFWinControls::TextEditIface::GetParagraphAtTextIndexImpl(uint32_t inde
     if (mDirtyFlags & 4)
         Owner()->RecalculateLineBreaks();
     uint32_t value = index;
-    const Paragraph* p = UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, value, TextIndexComparator());
-    return static_cast<int>(p - (mParagraphs.mpBegin + 1));
+    return static_cast<int>(
+        (UpperBoundIndex(mParagraphs.mpBegin, mParagraphs.mpEnd, value, TextIndexComparator()) - 1)
+        - mParagraphs.mpBegin);
 }
 
 // @ 0x0098e930
@@ -3459,8 +3460,9 @@ int EA::UTFWinControls::TextEditIface::GetParagraphAtPositionImpl(float y)
     if (mDirtyFlags & 4)
         Owner()->RecalculateLineBreaks();
     float value = y;
-    const Paragraph* p = UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, value, YPosComparator());
-    return static_cast<int>((p - 1) - mParagraphs.mpBegin);
+    return static_cast<int>(
+        (UpperBoundY(mParagraphs.mpBegin, mParagraphs.mpEnd, value, YPosComparator()) - 1)
+        - mParagraphs.mpBegin);
 }
 
 // @ 0x0098e9a0

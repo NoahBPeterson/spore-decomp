@@ -90,3 +90,5 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetVAlignmentOffset@WinTextEdit@UTFWinControls@EA@@QAEMXZ  0098b940  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetProperty@AnimCurve_00989840@@QAEXPAUPropertyRef_00989840@@@Z  00989840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?RecalculateLineBreaks@WinTextEdit@UTFWinControls@EA@@QAEXXZ  0098d110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtTextIndexImpl@TextEditIface@UTFWinControls@EA@@QAEHI@Z  0098e8d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetParagraphAtPositionImpl@TextEditIface@UTFWinControls@EA@@QAEHM@Z  0098e930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
