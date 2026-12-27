@@ -59,9 +59,6 @@ extern char g_016d66aa;                         // 0x016d66aa
 
 extern const float kOne;                        // 0x01485720 (1.0f)
 extern const float kNegOne;                     // 0x013eb1bc (-1.0f)
-// Axis order of the opposite hemisphere: three 4-byte entries holding the 0/1/2 permutations
-// {012}, {201}, {120}; the first entry of the {012,120,201} table lives 0xc bytes earlier.
-extern const unsigned char g_faceAxisOrderNeg[][4];   // 0x014910a0
 
 // wraps a cube-face coordinate that left [0,1] onto the neighbouring face
 void __cdecl WrapCubeCoord(int* face, float* u, float* v, int a, int b, int c);   // 0x00685200
@@ -120,7 +117,6 @@ class cTerrainSphereQuad { public:
     void  SetupVertexScale(int flag);           // 0x00fb0bd0
     bool  RebuildHeightVB();                    // 0x00fb0e00
     void  BuildFaceTransform(void* pParent);    // 0x00fb1780
-    void  ApplyFaceAxes();                      // 0x00fb1b80
 };
 
 // minss/maxss clamp helper of the /arch:SSE module
@@ -368,25 +364,6 @@ void cTerrainSphereQuad::BuildFaceTransform(void* pParent)
     SetShaderParam(0x301, &mWorld, 0);
     void* pTarget = tail->mpTarget;
     SetShaderParam(0x22f, pTarget ? (void*)((char*)pTarget + 0x18) : 0, 0);
-}
-
-// @ 0x00fb1b80
-void cTerrainSphereQuad::ApplyFaceAxes()
-{
-    int idx = mFace;
-    const unsigned char* p = g_faceAxisOrderNeg[idx >> 1];
-    float one = kOne;
-    float s = (idx & 1) ? kNegOne : one;
-    mAxisX = p[0];
-    mAxisY = p[1];
-    mAxisZ = p[2];
-    float f[3] = { s, one, s };
-    mScaleX = f[p[0]];
-    mScaleY = f[p[1]];
-    mScaleZ = f[p[2]];
-    mUVOffX = mOriginX;
-    mUVOffY = mOriginY;
-    mUVScale = mFaceScale;
 }
 
 } // namespace SP

@@ -1,5 +1,5 @@
 // Hand-written (not generated): members of the file-local stand-in classes that SPGonzago/SPCity.cpp, SPPlanetSim.cpp,
-// SmallFunctions.cpp, SPWeapons.cpp and SPCreatureAnim/SPCreatureAnimManager.cpp define, declared once so that callers in
+// SmallFunctions.cpp, SPWeapons.cpp, SPUIProgressBar.cpp and SPCreatureAnim/SPCreatureAnimManager.cpp define, declared once so that callers in
 // other files can name them.
 #ifndef GAME_SPGONZAGO_STANDINCALLEES_H
 #define GAME_SPGONZAGO_STANDINCALLEES_H
@@ -18,6 +18,10 @@ struct DatabasePackedFile {              // UTFSpore_Win32/DatabasePackedFile.cp
 };
 namespace rw { namespace math { namespace fpu { template <typename T, int Tag> class Vector3Template; } } }
 
+class cSPUIAnimator_s007f8c20 {          // Spui/SPUIAnimation.cpp
+public:
+    virtual ~cSPUIAnimator_s007f8c20();  // 0x007f8c20
+};
 struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp
     int CountEmptyTurrets();             // 0x00bd9b70
     int CountEmptyBuildings();           // 0x00bd9bb0
@@ -36,6 +40,9 @@ struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
 struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int v);                  // 0x00a02b00
 };
+struct cSPEditorVerbIcon_s00599c40 {     // SPGonzago/SPCinematicManager.cpp
+    void SetupTooltip(int verbID, unsigned int propertyID);   // 0x00599c40
+};
 struct cCity_s00bd_8160 {                // SPGonzago/SmallFunctions.cpp
     int FUN_00bd8160();                  // 0x00bd8160, the number of diseased inhabitants
 };
@@ -45,6 +52,12 @@ struct cNoun_s00c3_f540 {                // SPGonzago/SmallFunctions.cpp
 struct cGameNounManager_s00b1_f9c0 {     // SPGonzago/SmallFunctions.cpp
     cCreatureList* GetItemID();          // 0x00b1f9c0
 };
+namespace SP {
+class cSPUINewProgressBar_s00e2_9c80 {    // SPGonzago/SPUIProgressBar.cpp
+public:
+    void Update(float progress, int amount);   // 0x00e29da0
+};
+}
 namespace SP {
 class cCityData_s00fe_ff80 {             // SPGonzago/SPPlanetSim.cpp
 public:
@@ -61,6 +74,11 @@ struct cDefaultAoEArea {
 };
 }
 struct cSPTransform_s00e7_2430 {         // SPBake/_at_00400000.cpp
+    unsigned short mFlags;
+    unsigned short mModCount;
+    float mTranslation[3];
+    float mScale;
+    float mRotation[9];
     int copyFrom(int source);            // 0x0040ce80, cSPTransform's copy constructor
 };
 struct Vec3f;
@@ -72,5 +90,39 @@ struct cLocomotiveObject_s00c4_32e0 {    // SPGonzago/SPLocomotiveObject.cpp
     void InsertUnique(uint32_t value);   // 0x00c43fe0
 };
 }
+struct cEmpire_s0103_e8e0 {              // the empire as SPGonzago/SPSpaceTrading.cpp and _at_0103d720.cpp see it
+    unsigned int* GetStars();            // SPGonzago/SPSpaceTrading.cpp
+    char pad00[0x58];
+    int  mArchetype;                     // +0x58
+};
+class cVObj;
+struct cGoalData;
+class cLocomotiveObject {                // SPGonzago/SPLocomotiveObject.cpp
+public:
+    void SetGoal(cGoalData* pGoal);      // 0x00c43e40
+};
+struct cSPCreatureBase_s00c1_5310 {      // SPGonzago/SPCreatureBase.cpp
+    void func64h(int a2, float a3);      // 0x00c15310
+    unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int);   // 0x00c15d50
+};
+struct cSPCreatureBase_s00c1_c9f0 {      // SPGonzago/SPCreatureBase.cpp
+    void FUN_00c1cf20();                 // 0x00c1cf20
+    cVObj* FUN_00c1d430(unsigned int);   // 0x00c1d430
+};
+struct VariantLocal {                    // SPEngine/SPPropertyManager.cpp
+    VariantLocal& SetVec31(const void* p);                  // 0x006a3570
+};
+struct Variant_s00430e70 {               // SPGonzago/SPGonzagoSystem.cpp
+    Variant_s00430e70* SetFloat(const float* v);            // 0x00428060
+};
+struct cPlanetModel_s00b7e3e0 {          // SPGonzago/SPPlanetModel.cpp
+    bool FUN_00b7e3e0(float* p);         // 0x00b7e3e0, whether the point is under water
+};
+
+class hkVector4_c140;
+class hkRigidBody_c140 {                 // Havok/_at_01080000.cpp
+public:
+    void getPointVelocity(const hkVector4_c140& p, hkVector4_c140& out) const;   // 0x0108cf90
+};
 
 #endif

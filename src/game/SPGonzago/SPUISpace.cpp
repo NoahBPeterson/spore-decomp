@@ -497,6 +497,8 @@ float gF_149c1a0 = 25.0f;      // 0x0149c1a0   25.0f
 extern float     gF_1485378;      // 0x01485378    0.0f
 float gF_1486374 = 0.8f;      // 0x01486374  bullseye threshold hi
 float gF_13ec434 = 0.4f;      // 0x013ec434  bullseye threshold lo
+extern char      gImg_15b9118[];  // 0x015b9118  icon key: planet owned by the player
+extern char      gImg_15b9124[];  // 0x015b9124  icon key: home planet
 extern char      gImg_15b9390[];  // 0x015b9390  far bullseye image key
 extern char      gImg_15b939c[];  // 0x015b939c  mid bullseye image key
 extern char      gImg_15b93a8[];  // 0x015b93a8  near bullseye image key
@@ -9354,77 +9356,82 @@ __declspec(noinline) void cSPUISpace_s0106_a0a0::FUN_0106a280()
     }
 }
 
+// The planet's record. It is at +0x13c in retail, not where SP::cPlanet has mPlanetRecord.
+static __forceinline cSimNoun* GetRecord(const SP::cPlanet* pPlanet) { return *(cSimNoun* const*)((const char*)pPlanet + 0x13c); }
+
+static __forceinline bool IsWindowShown(cLayout* pLayout, u32 id)
+{
+    if (pLayout != 0) {
+        EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)pLayout->FindWindowByID(id, 1);
+        if (pWindow != 0)
+            return (pWindow->GetFlags() & 1) != 0;
+        return false;
+    }
+    return false;
+}
+
+static __forceinline void SetPlanetImage(EA::UTFWin::IWindow* pWindow, cSimNoun* pRecord) { SetImageFromKey(pWindow, ::FUN_00e2eba0(pRecord)); }
+static __forceinline void SetSpeciesImage(EA::UTFWin::IWindow* pWindow, cSimNoun* pRecord) { SetImageFromKey(pWindow, &FUN_01065f00(pRecord)); }
+
+// Refreshes the active planet's name, tech level icon, species thumbnail and monolith icon.
 // @ 0x0106a4e0
 __declspec(noinline) void cSPUISpace_s0106_a0a0::UpdateActivePlanetInfo()
 {
-    u8 flag = 0;
-    if (mpGlobalLayout != 0) {
-        cUIWinNoArgs* w = (cUIWinNoArgs*)mpGlobalLayout->FindWindowByID(0x755f180, 1);
-        if (w != 0) flag = (u8)(w->w28() & 1);
-    }
-    FUN_01066230(flag);
-    void* planet = SP_GetActivePlanet();
-    void* rec = SP_GetActivePlanetRecord();
-    *(void**)((char*)g_pTokenTranslator + 0xc) = rec;
+    using EA::UTFWin::IWindow;
 
-    int level;
-    cUIWin_s0106_a0a0* pw = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x562a2da);
-    if (pw != 0) {
-        if (planet != 0) {
-            pw->w80(((cPlanet_s0106_a0a0*)planet)->GetName());
-        } else if (FUN_01021230() != 0) {
-            pw->w80((void*)FUN_00c8b540());
+    FUN_01066230(IsWindowShown(mpGlobalLayout, 0x755f180));
+
+    SP::cPlanet* const pPlanet = (SP::cPlanet*)SP::GetActivePlanet();
+    SP::cPlanetRecord* const pActiveRecord = SP::GetActivePlanetRecord();
+    ((cSpaceTokenTranslator*)g_pTokenTranslator)->mPlanetId = (uint32_t)pActiveRecord;
+
+    IWindow* pName = (IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x562a2da);
+    if (pName != 0) {
+        if (pPlanet != 0) {
+            pName->SetText(((eastl::wide_string*)((::cPlanet_s0106_a0a0*)pPlanet)->GetName())->c_str());
         } else {
-            pw->w80((void*)0x13ec468);
+            const u32 starID = SP::GetActiveStarID();
+            pName->SetText(starID != 0 ? ((eastl::wide_string* (__thiscall*)(u32))&::FUN_00c8b540)(starID)->c_str() : L"");
         }
-        level = (int)FUN_00c70e00();
-    } else if (planet != 0) {
-        level = (int)FUN_00c70e00();
-    } else {
-        level = 0;
     }
 
-    {
-        cUIWin_s0106_a0a0* w = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x36fe7c1);
-        if (w != 0) {
-            bool has = 0 < level;
-            w->w7c(1, has);
-            if (has) {
-                u32* pi = (u32*)planet;
-                if (pi[0x4f] == (u32)SP_GetPlayerHomePlanet()) {
-                    SetImageFromKey(w, (void*)0x15b9124);
-                } else if (((cEmpire*)planet)->FUN_00c30910() == 0) {
-                    SetImageFromKey(w, (void*)::FUN_00e2eba0((cSimNoun*)pi[0x4f]));
-                    cString s(0x2db6dad3, 0x473d0cf, 0);
-                    SetTooltipText((UIWindowInterface*)w, (const wchar_t*)s.c_str(), (void*)-1, 1);
-                } else {
-                    SetImageFromKey(w, (void*)0x15b9118);
-                }
+    const int techLevel = pPlanet != 0 ? ((int (__thiscall*)(const SP::cPlanet*))&::FUN_00c70e00)(pPlanet) : 0;
+
+    IWindow* pLevel = (IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x36fe7c1);
+    if (pLevel != 0) {
+        const bool bHasLevel = techLevel > 0;
+        pLevel->SetFlag(1, bHasLevel);
+        if (bHasLevel) {
+            cSimNoun* const pRecord = GetRecord(pPlanet);
+            if (pRecord == GetPlayerHomePlanet()) {
+                SetImageFromKey(pLevel, gImg_15b9124);
+            } else if (pPlanet->GetIsPlayerOwned()) {
+                SetImageFromKey(pLevel, gImg_15b9118);
+            } else {
+                SetPlanetImage(pLevel, GetRecord(pPlanet));
+                cString text(0x2db6dad3, 0x473d0cf, 0);
+                SetTooltipText((UIWindowInterface*)pLevel, text.c_str(), (void*)-1, 1);
             }
         }
     }
 
-    cUIWin_s0106_a0a0* wa = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x36c0957);
-    cUIWin_s0106_a0a0* wb = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x44d94d1);
-    if (level < 2 || wa == 0 || wb == 0) {
-        wb->w7c(1, 0);
-        wa->w7c(1, 0);
+    IWindow* pThumbnail = (IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x36c0957);
+    IWindow* pSpecies = (IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x44d94d1);
+    if (techLevel > 1 && pThumbnail != 0 && pSpecies != 0) {
+        cString text(0x2db6dad3, 0x3e81c64, 0);
+        pSpecies->SetText(text.c_str());
+        pSpecies->SetFlag(1, true);
+        SetTooltipText((UIWindowInterface*)pSpecies, text.c_str(), (void*)-1, 1);
+        SetSpeciesImage(pThumbnail, GetRecord(pPlanet));
+        pThumbnail->SetFlag(1, true);
     } else {
-        cString s(0x2db6dad3, 0x3e81c64, 0);
-        wb->w80(s.c_str());
-        wb->w7c(1, 1);
-        SetTooltipText((UIWindowInterface*)wb, (const wchar_t*)s.c_str(), (void*)-1, 1);
-        u32 key;
-        SetImageFromKey(wa, GetDominantSpeciesThumbnailKey(&key, ((u32*)planet)[0x4f]));
-        wa->w7c(1, 1);
+        pSpecies->SetFlag(1, false);
+        pThumbnail->SetFlag(1, false);
     }
 
-    cUIWin_s0106_a0a0* wc = (cUIWin_s0106_a0a0*)mpGlobalUI->FindWindowByID(0x6748980);
-    if (wc != 0) {
-        u8 v = 0;
-        if (planet != 0) v = ((::VPlanet*)planet)->FUN_00c70b50();
-        wc->w7c(1, v);
-    }
+    IWindow* pMonolith = (IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x6748980);
+    if (pMonolith != 0)
+        pMonolith->SetFlag(1, pPlanet != 0 && ((::VPlanet*)pPlanet)->FUN_00c70b50());
 }
 
 static __forceinline bool canContact(void* empire, cStarRecordRef* record)
@@ -14252,6 +14259,8 @@ float gF_1485378 = 0.0f;  // 0x01485378
 uint g_ids149c178[6] = { 0x2e1b6f8u, 0x2e1b708u, 0x2e1cbd7u, 0x2e1b73cu, 0x2e1b72cu, 0x2e1b720u };  // 0x0149c178
 uint g15b9294 = 0x1e453b88u;  // 0x015b9294
 uint g15b929c = 0x40464100u;  // 0x015b929c
+char gImg_15b9118[12] = { 55, 1, -124, -115, 4, 0, 125, 47, 38, -70, 85, 3 };  // 0x015b9118
+char gImg_15b9124[12] = { -79, 87, 36, 3, 4, 0, 125, 47, -123, -76, -103, 1 };  // 0x015b9124
 char gImg_15b9390[12] = { -107, -45, 96, -26, 4, 0, 125, 47, 56, -53, 100, 48 };  // 0x015b9390
 char gImg_15b939c[12] = { -106, -45, 96, -26, 4, 0, 125, 47, 56, -53, 100, 48 };  // 0x015b939c
 char gImg_15b93a8[12] = { -105, -45, 96, -26, 4, 0, 125, 47, 56, -53, 100, 48 };  // 0x015b93a8

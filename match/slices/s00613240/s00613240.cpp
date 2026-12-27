@@ -381,8 +381,6 @@ struct cPropertyBag : public PropertyBagBase {
 
 // @ 0x00613530
 cPropertyBag::cPropertyBag() : PropertyBagBase((uint64_t)-1) {}
-// (the implicit virtual destructor provides the scalar deleting destructor at 0x00613580)
-void DeletePropertyBag(cPropertyBag* p) { delete p; }
 
 // @ 0x00613d20
 EA::Variant& PropMap::operator[](const uint32_t& key) {

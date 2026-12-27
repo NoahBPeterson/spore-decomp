@@ -46,17 +46,6 @@ int Object::AddRef()
     return _InterlockedIncrement(&mRef);
 }
 
-// @ 0x00432A70
-int Object::Release()
-{
-    int n = _InterlockedDecrement(&mRef);
-    if (n == 0) {
-        _InterlockedExchange(&mRef, 1);
-        delete this;
-    }
-    return n;
-}
-
 // ---------------------------------------------------------------- property list resource
 struct EditorResource {
     virtual void v0();
@@ -79,7 +68,6 @@ struct PropertyList : BakeSprites {
     AtomicInt     mRefCount;
     Triple        mList;
     PropertyList();            // 0x004329E0
-    int GetRefCount();         // 0x00432940
     int AddRef();              // 0x00432BE0
     virtual void v0();
     virtual void v1();
@@ -104,12 +92,6 @@ struct ResourceList : PropertyList {
 // @ 0x004329E0
 PropertyList::PropertyList()
 {
-}
-
-// @ 0x00432940
-int PropertyList::GetRefCount()
-{
-    return _InterlockedExchangeAdd(&mRefCount.v, 0) >> 1;
 }
 
 // @ 0x00432BE0
@@ -199,148 +181,6 @@ __declspec(naked) void __fastcall AdjustThunk_00432F00()
 {
     __asm { sub ecx, 0x18 }
     __asm { jmp Target_00432BE0 }
-}
-
-// ---------------------------------------------------------------- scalar deleting destructor
-struct Base7043D0 { void Dtor(); };
-struct Holder {
-    Base7043D0 base;
-    void* Destroy(unsigned flags);     // 0x00432C20
-};
-
-// @ 0x00432C20
-void* Holder::Destroy(unsigned flags)
-{
-    base.Dtor();
-    if (flags & 1) EASTL_allocator_deallocate(this);
-    return this;
-}
-
-// ---------------------------------------------------------------- ability
-struct Sub40CF60 { Sub40CF60(); };
-struct AbilityBase {
-    virtual void a0();
-    short       mId;
-    short       mCost;
-    Sub40CF60*  mSub;
-    AbilityBase() : mId(0x210), mCost(0x14), mSub(0) {}
-};
-struct CreatureAbility : AbilityBase, Sub40CF60 {
-    virtual void a0();
-    CreatureAbility();                 // 0x00432CF0
-};
-
-// @ 0x00432CF0
-CreatureAbility::CreatureAbility()
-{
-    mSub = static_cast<Sub40CF60*>(this);
-}
-
-// ---------------------------------------------------------------- pointer vectors
-struct DefaultRefCounted { void Release(); };      // 0x00453540
-namespace Resource { struct ThreadedObject { void Release(); }; }  // 0x00404F90
-
-template<class T> struct VecBase {
-    T* mBegin; T* mEnd; T* mCap; int mAlloc[2];
-    ~VecBase();
-};
-
-struct DestructTag {};
-template<class T> inline void DestructImpl(T* first, T* last, DestructTag)
-{
-    for (; first < last; ++first)
-        first->~T();
-}
-template<class T> inline void destruct(T* first, T* last)
-{
-    DestructImpl(first, last, DestructTag());
-}
-
-struct RefElem { DefaultRefCounted* p; ~RefElem() { if (p) p->Release(); } };
-struct TObjElem { Resource::ThreadedObject* p; int tag; ~TObjElem() { if (p) p->Release(); } };
-
-template<class T> inline void* DelDtor(T* p, unsigned flags)
-{
-    p->~T();
-    if (flags & 1) EASTL_allocator_deallocate(p);
-    return p;
-}
-
-struct TObjVec : VecBase<TObjElem> { ~TObjVec(); };                // 0x00432E80
-struct TObjVecVec : VecBase<TObjVec> { ~TObjVecVec(); };           // 0x00432DE0
-struct RefVec : VecBase<RefElem> { ~RefVec(); };                   // 0x00432D60
-
-// @ 0x00432D60
-RefVec::~RefVec()
-{
-    struct DestroyRange
-    {
-        int unusedBefore[3];
-        RefElem* last;
-        RefElem* current;
-        int unusedAfter[3];
-    } range;
-    range.last = mEnd;
-    range.current = mBegin;
-    for (; range.current < range.last; ++range.current)
-        range.current->~RefElem();
-}
-
-// @ 0x00432DE0
-TObjVecVec::~TObjVecVec()
-{
-    struct DestroyRange
-    {
-        int unusedBefore[3];
-        TObjVec* last;
-        TObjVec* current;
-        int unusedAfter[8];
-    } range;
-    range.last = mEnd;
-    range.current = mBegin;
-    for (; range.current < range.last; ++range.current)
-        range.current->~TObjVec();
-}
-
-// @ 0x00432E80
-TObjVec::~TObjVec()
-{
-    struct DestroyRange
-    {
-        int unusedBefore[3];
-        TObjElem* last;
-        TObjElem* current;
-        int unusedAfter[3];
-    } range;
-    range.last = mEnd;
-    range.current = mBegin;
-    for (; range.current < range.last; ++range.current)
-        range.current->~TObjElem();
-}
-
-// ---------------------------------------------------------------- member-function call thunk
-struct HBaseA { virtual void a(); };
-struct HBaseB { virtual void b(); };
-struct Handler : HBaseA, HBaseB { void __thiscall Run(int arg); };   // 0x0042FF30
-
-// @ 0x00432E40
-void __cdecl CallHandler(int arg, Handler* obj)
-{
-    void (__thiscall Handler::*pm)(int) = &Handler::Run;
-    (obj->*pm)(arg);
-}
-
-struct HandlerFunctor {
-    void (__cdecl* mFn)(int, Handler*);
-    int  mOwner;
-    void Init(int owner);              // 0x00432DC0
-};
-
-// @ 0x00432DC0
-void HandlerFunctor::Init(int owner)
-{
-    mFn = CallHandler;
-    mOwner = owner;
 }
 
 // ---------------------------------------------------------------- query

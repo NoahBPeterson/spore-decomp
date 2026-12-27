@@ -932,6 +932,7 @@ virtual void v170();
 };
 struct cSPMissionManager_s00fe_d430
 {
+    unsigned* AsInterface(unsigned id);   // 0x01015e00, called with this = the second base (object + 8)
     char  pad00[0x14];
     bool  mbDebugDraw;            // +0x14
     bool  mbDebugFlag;            // +0x15
@@ -3452,3 +3453,19 @@ extern "C" char g_14948dc[84] = { 116, 0, 82, 0, 101, 0, 99, 0, 101, 0, 110, 0, 
 
 // Globals this file owns
 uint32_t kSerializerStream;   // 0x015b49b0
+
+// @ 0x01015e00  SP::cSPMissionManager::AsInterface
+unsigned* cSPMissionManager_s00fe_d430::AsInterface(unsigned id)
+{
+    switch (id) {
+    case 0x11416b8u:
+        return (unsigned*)((char*)this - 8);
+    case 0x179c807u:
+    case 0xee3f516eu: {
+        cSPMissionManager_s00fe_d430* p = (cSPMissionManager_s00fe_d430*)((char*)this - 8);
+        return p ? (unsigned*)this : 0;
+    }
+    default:
+        return 0;
+    }
+}

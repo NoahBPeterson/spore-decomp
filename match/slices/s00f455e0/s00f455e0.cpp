@@ -439,53 +439,6 @@ void Scenario9::f45a80()
     }
 }
 
-// ------------------------------------------------------------------ 0x00f45b50
-bool Scenario9::f45b50()
-{
-    switch (mField18) {
-    case 1: {
-        if (mField2C == 0)
-            return false;
-        State* s = mpManager;
-        uint8_t dl = 0;
-        if (s->a68 == 1 && mField3C == 0)
-            s->a68 = 0;
-        s = mpManager;
-        if (s->a68 != 3)
-            dl = 1;
-        if (s->a6c == 1 && mField40 == 0)
-            s->a6c = dl ? 3 : 0;
-        s = mpManager;
-        if (s->a6c != 3)
-            dl = 1;
-        if (s->a70 == 1 && mField44 == 0)
-            s->a70 = dl ? 3 : 0;
-        s = mpManager;
-        if (s->a70 != 3)
-            dl = 1;
-        if (s->a74 == 1 && mField48 == 0)
-            s->a74 = dl ? 3 : 0;
-        int i = 0;
-        int* p = &mpManager->a68;
-        do {
-            if (*p == 0) {
-                mField18 = 2;
-                Sub_00f3cf10(1);
-                return false;
-            }
-            ++i;
-            ++p;
-        } while (i < 4);
-        return f44fe0();
-    }
-    case 2:
-        if (mField2C != 0)
-            return f44fe0();
-        break;
-    }
-    return false;
-}
-
 // ------------------------------------------------------------------ 0x00f45c30
 // Register/unregister the scenario objects of every pool node for action `idx` (mode 1/2).
 static inline Obj* RegisterObj(Scenario9* self, PoolNode* it, Slot* slot, int idx)

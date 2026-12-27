@@ -2672,33 +2672,28 @@ virtual void v7();
     virtual void v8();
     virtual bool GetProp(unsigned id, Variant** out);   // +0x24
 };
-static __forceinline int ReadIntProp(IVarHost* obj, unsigned id, int def)
+
+// A missing property uses the supplied fallback. A mismatched type uses the shared default.
+extern unsigned int g_164dc58;
+extern float gDefaultFloatValue;
+
+template<typename T, unsigned short Type>
+static __forceinline T ReadAttribute(IVarHost* obj, unsigned id, T fallback, T& wrongType)
 {
-    if (obj) {
-        Variant* v;
-        if (obj->GetProp(id, &v)) {
-            short t = v->mType;
-            if (t == 10 || t == 0x10) {
-                if (v->mFlags & 0x30) return *(int*)v->mData;
-                return *(int*)(v ? v : 0);
-            }
-        }
+    Variant* value;
+    if (!obj || !obj->GetProp(id, &value))
+        return fallback;
+    unsigned short kind = value->mType;
+    T* data;
+    if (kind == Type || kind == 0x10) {
+        if (value->mFlags & 0x30)
+            data = reinterpret_cast<T*>(value->mData);
+        else
+            data = kind ? reinterpret_cast<T*>(&value->mData) : 0;
+    } else {
+        data = &wrongType;
     }
-    return def;
-}
-static __forceinline float ReadFloatProp(IVarHost* obj, unsigned id, float def)
-{
-    if (obj) {
-        Variant* v;
-        if (obj->GetProp(id, &v)) {
-            short t = v->mType;
-            if (t == 0xd || t == 0x10) {
-                if (v->mFlags & 0x30) return *(float*)v->mData;
-                return *(float*)(v ? v : 0);
-            }
-        }
-    }
-    return def;
+    return *data;
 }
 struct RC {
     virtual ~RC();               // +0x00
@@ -2775,7 +2770,6 @@ struct TerrainShape : HavokShape {      // 0x60 bytes, vtable 0x01461390
 // ---- items of slice s00b4c270 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern const float C_13f9428;   // 0x013f9428 (0.001f)
 extern void* g_167ecd0;         // 0x0167ecd0
-extern unsigned int g_164dc58;  // 0x0164dc58  pointer cell (dereferenced)
 extern char  g_13ebb38[];       // 0x013ebb38  allocator category string
 extern "C" char g_13f09b4[];       // 0x013f09b4  "Simulator"
 extern void* __cdecl FUN_01021260();                    // SP::cSPLivingUniverse::GetActivePlanet
@@ -8498,13 +8492,13 @@ void __cdecl FUN_00b4fc80(PropHolder_s00b4_ed50* self, void* unused, void* props
 // @ 0x00b4fd80
 void __cdecl FUN_00b4fd80(IVarHost* obj)
 {
-    g_patchId = (unsigned)ReadIntProp(obj, 0x7a2456e2, 0x3759d899);
-    g_simThr1 = ReadFloatProp(obj, 0x19b1e0f2, 1.0f);
-    float f = ReadFloatProp(obj, 0x9c9f1c1b, 20.0f);
+    g_patchId = ReadAttribute<unsigned, 10>(obj, 0x7a2456e2, 0x3759d899, g_164dc58);
+    g_simThr1 = ReadAttribute<float, 13>(obj, 0x19b1e0f2, 1.0f, gDefaultFloatValue);
+    float f = ReadAttribute<float, 13>(obj, 0x9c9f1c1b, 20.0f, gDefaultFloatValue);
     g_thr400 = f * f;
-    f = ReadFloatProp(obj, 0x421ce80f, 100.0f);
+    f = ReadAttribute<float, 13>(obj, 0x421ce80f, 100.0f, gDefaultFloatValue);
     g_thr10000 = f * f;
-    g_thr50 = ReadFloatProp(obj, 0x8ca0ae12, 100.0f);
+    g_thr50 = ReadAttribute<float, 13>(obj, 0x8ca0ae12, 100.0f, gDefaultFloatValue);
 }
 
 // @ 0x00b4ffb0

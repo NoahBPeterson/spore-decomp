@@ -1,4 +1,4 @@
-// EA::Audio::Eapd (EA's embedded Pure Data): g_editor / x_gui glue (0xa4c300-0xa4d310).
+// EA::Audio::Eapd (EA's embedded Pure Data): g_editor / x_gui glue (0xa4c300-0xa4d230).
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /GS-. The Pd 0.4x sources (g_editor.c, x_gui.c, g_canvas.c)
 // are the reference for names. Struct layouts are EA's: only the fields these functions touch are
 // declared, at their binary offsets. Callees are masked relocations, declared with their
@@ -88,14 +88,6 @@ struct t_linetraverser {
     int tr_nin;         // +0x1c
     int tr_inno;        // +0x20
     char pad[0x5c - 0x24];
-};
-struct FontSpec {
-    int fi_pointsize;
-    int fi_width;
-    int fi_height;
-    int fi_c;
-    int fi_d;
-    int fi_e;
 };
 struct t_gfxstub {
     void* x_pd;           // +0
@@ -187,7 +179,6 @@ extern t_glist* canvas_cursor_glist;    // 0x16754d8
 extern unsigned canvas_cursor_index;    // 0x16754d4
 extern int glist_deselecting;           // 0x16754dc
 extern const char* cursorlist[7];       // 0x1554290
-extern FontSpec sys_fontspec[6];        // 0x15542b8
 extern t_symbol gEmptySymbol;           // 0x167589c
 extern t_symbol gSymbolSymbol;          // 0x1675894
 
@@ -643,29 +634,5 @@ void canvas_startmotion(t_glist* x) {
     x->gl_editor->e_xwas = xval;
     x->gl_editor->e_ywas = yval;
 }
-
-// Font table lookups: fields of the entry whose size range contains `fontsize`.
-#define FONT_LOOKUP(name, field)                              \
-    int name(int fontsize) {                                  \
-        unsigned w = 0;                                       \
-        FontSpec* p = sys_fontspec;                           \
-        do {                                                  \
-            if (fontsize < p[1].fi_pointsize) goto found;     \
-            w++;                                              \
-            p++;                                              \
-        } while (w < 5);                                      \
-        p = &sys_fontspec[5];                                 \
-    found:                                                    \
-        return p->field;                                      \
-    }
-
-// 0xa4d280
-FONT_LOOKUP(sys_nearestfontsize, fi_pointsize)
-// 0xa4d2b0
-FONT_LOOKUP(sys_fontwidth, fi_c)
-// 0xa4d2e0
-FONT_LOOKUP(sys_fontheight, fi_d)
-// 0xa4d310
-FONT_LOOKUP(sys_fontextra, fi_e)
 
 }}}

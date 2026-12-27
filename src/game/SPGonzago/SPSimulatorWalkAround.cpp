@@ -9,6 +9,10 @@
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/Accessor.h"
+#include "SP/cIObjectDatabaseOStream.h"
+#include "SP/cDataSerializerGeneric.h"
+#include "EA/ResourceMan/Record.h"
+#include "EA/IO/StreamAdapter.h"
 #include "SP/cObstacle.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
@@ -101,6 +105,11 @@ struct cSPSimulatorWalkAround {
     u8    pad_68[8];                         // 0x68..0x6f
 
     // members
+    void Write(SP::cIObjectDatabaseOStream& stream);   // 01015e30 ret 4
+    void SetRescueDelay(float delay);                  // 01015f30 ret 4
+    void ResetState();                                 // 01015f50
+    int  FindPlantValue(int key);                      // 01015fa0 ret 4
+    u8   QueryBeamingFlag(struct Plant* plant);        // 01016470 ret 4
     void RemoveHighLODPlant(void* plant, char flag);   // 01016540 ret 8
     u8   ClearOldestPlant();                           // 01016630
     void SetHighLODPlant(void* plant);                 // 010166c0 ret 4
@@ -190,8 +199,104 @@ struct EditorSpeciesManager {
 };
 // ---- items of slice s01016540 end
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+extern SP::cDataSerializerGeneric g_sFieldList_015b6d4c;   // 0x015b6d4c
+
+// @ 0x01015e30
+void cSPSimulatorWalkAround::Write(SP::cIObjectDatabaseOStream& stream)
+{
+    EA::ResourceMan::Record* __restrict record = stream.GetRecord();
+    uint32_t version = 0x2f404e9u;
+    EA::IO::IStream* out = record->GetStream();
+    EA::IO::WriteUint32(out, &version, 1, 0);
+    // `this` is the serializable-object base, 8 bytes into the simulator.
+    SP::cVarListSerializer serializer((char*)this - 8, &g_sFieldList_015b6d4c, 0x1a80d26u);
+    serializer.Serialize(stream);
+}
+
 // @ 0x01015f20
 const char* __stdcall FUN_01015f20(int) { return "W"; }
+
+// @ 0x01015f30
+void cSPSimulatorWalkAround::SetRescueDelay(float delay)
+{
+    mRescueDelay = delay;
+    mBeamingState = 1;
+}
+
+// @ 0x01015f50
+struct WalkTicker_s01015f50 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void Remove(void* owner);                  // +0x50
+};
+struct WalkRefCounted_s01015f50 { virtual void AddRef(); virtual void Release(); };
+struct WalkStrategyPart_s01015f50 { virtual void v00(); virtual void AddRef(); virtual void Release(); };
+struct WalkStrategy_s01015f50 { u32 mOpaque00[15]; WalkStrategyPart_s01015f50 mPart; };
+void cSPSimulatorWalkAround::ResetState()
+{
+    ((WalkTicker_s01015f50*)SP::SimTicker())->Remove(this);
+    mIsWalkingAround = false;
+    _ReadWriteBarrier();
+    if (mpAvatar) {
+        WalkRefCounted_s01015f50* avatar = (WalkRefCounted_s01015f50*)mpAvatar;
+        mpAvatar = 0;
+        avatar->Release();
+    }
+    if (mpStrategy) {
+        WalkStrategy_s01015f50* strategy = (WalkStrategy_s01015f50*)mpStrategy;
+        WalkStrategyPart_s01015f50* part = &strategy->mPart;
+        mpStrategy = 0;
+        part->Release();
+    }
+    mBeamingState = 0;
+    mpX_44 = 0;
+    mRescueDelay = 0.0f;
+}
+
+// @ 0x01015fa0
+int cSPSimulatorWalkAround::FindPlantValue(int key)
+{
+    int count = (int)(mHighLODObstaclesEnd - mHighLODObstaclesBegin);
+    int i = 0;
+    if (count > 0) {
+        _ReadWriteBarrier();
+        int* p = (int*)mHighLODObstaclesBegin;
+        do {
+            if (*p == key)
+                return ((int*)mHighLODPlantsBegin)[i];
+            ++i; ++p;
+        } while (i < count);
+    }
+    return 0;
+}
+
+// @ 0x01016470
+struct WalkObstacle_s01016470 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual char IsStatic();                           // +0x2c
+};
+u8 cSPSimulatorWalkAround::QueryBeamingFlag(Plant* plant)
+{
+    void** end = mHighLODObstaclesEnd;
+    void** it = mHighLODObstaclesBegin;
+    if (it != end) {
+        do {
+            if (*it == plant)
+                break;
+            ++it;
+        } while (it != end);
+        _ReadWriteBarrier();
+        if (it != end)
+            return (u8)(int)(((WalkObstacle_s01016470*)plant)->IsStatic() == 0);
+    }
+    return (u8)((plant->mFlags_34 >> 1) & 1u);
+}
 
 // @ 0x01016540
 struct WalkRef_01016540 { virtual void AddRef(); virtual void Release(); };

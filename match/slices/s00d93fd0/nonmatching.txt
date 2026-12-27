@@ -1,1 +1,0 @@
-00d94710   497  complete CitizenTree::ArtifactMover_Tick (arg6 = ArtifactState, mpArtifact/phase/mRoute); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs: inlined normalize_safe expansion not reproduced, artifact spatial sub-object call typing, register allocation ; equiv: WEAK 391 valid inputs, 15.6% coverage, 0 mismatches

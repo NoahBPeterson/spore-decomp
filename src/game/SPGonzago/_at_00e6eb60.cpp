@@ -2,7 +2,7 @@
 //
 // Retail reads its only input, a handle holder, from ESI at entry and finishes with `mov eax,[esi]; jmp
 // 0x00e5ec10` (SP::sCellBeginSpawn, whose argument arrives in EAX).  Both are internal functions with register
-// conventions, so both are `static` here and given stand-in callers; sCellBeginSpawn's body is a stand-in too.
+// conventions, so both are `static` here and given stand-in callers.
 #include "game/types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/cObjectPool.h"
@@ -32,8 +32,27 @@ struct CellStage_s00e6eb60 {
     cObjectPool mRecords;          // +0x0054
     char pad0070[0x5194 - 0x70];
     int mSpawnHandle;              // +0x5194
+    char pad5198[0x51db - 0x5198];
+    char mbField51db;              // +0x51db
 };
 struct CellFlags_s00e6eb60 { char pad00[0x936]; unsigned char mField936; };
+struct cSPVector3;
+namespace SP {
+struct cSPCell;
+void sCellSetPosition(cSPCell& cell, const cSPVector3& position);           // 0x00e5e590
+}
+extern const Vector3 gKSpawnPos;               // 0x015a7d3c
+struct cCellSpawnState_s00e5ec10 {
+    char pad000[0x178];
+    char mFlag178;                 // +0x178
+    char pad179[0x17b - 0x179];
+    char mFlag17b;                 // +0x17b
+    char mFlag17c;                 // +0x17c
+    char pad17d[0x18c - 0x17d];
+    int  mMode;                    // +0x18c
+    char pad190[0x1ac - 0x190];
+    char mFlag1ac;                 // +0x1ac
+};
 struct cCell_s00e6eb60 { char pad000[0x1b0]; int mAnimState; };
 
 // Notification record handed out by the +0x54 pool.
@@ -111,9 +130,19 @@ __declspec(noinline) static void sHatchFromEgg_Start(cHandleRef_s00e6eb60* ref)
 void sHatchFromEgg_Probe_s00e6eb60(cHandleRef_s00e6eb60* ref) { sHatchFromEgg_Start(ref); }
 void sCellBeginSpawn_Probe_s00e6eb60(int handle) { sCellBeginSpawn(handle); }
 
-volatile int gSpawnStandIn_s00e6eb60;
+// @ 0x00e5ec10
 __declspec(noinline) static bool sCellBeginSpawn(int handle)
 {
-    gSpawnStandIn_s00e6eb60 = handle;
-    return handle != 0;
+    cObjectPool& cells = ((CellStage_s00e6eb60*)gCellGame)->mCells;
+    cCellSpawnState_s00e5ec10* cell = (cCellSpawnState_s00e5ec10*)cells.Get(handle);
+    if (!cell)
+        return false;
+    ((CellStage_s00e6eb60*)gCellGame)->mbField51db = 1;
+    cell->mFlag178 = 1;
+    cell->mFlag17c = 1;
+    cell->mFlag17b = 1;
+    cell->mMode = 0x2b;
+    cell->mFlag1ac = 0;
+    SP::sCellSetPosition(*(SP::cSPCell*)cell, *(const cSPVector3*)&gKSpawnPos);
+    return true;
 }

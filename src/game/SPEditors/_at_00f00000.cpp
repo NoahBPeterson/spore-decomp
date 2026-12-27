@@ -313,8 +313,8 @@ struct GObj {
     void* F336A0(void*);       // 0x00f336a0 ret 4
     void  F38330(int);         // 0x00f38330 ret 4
     void  F3DA90(void*, int);  // 0x00f3da90 ret 8
-    char  HasSetting(void*);       // 0x00f3ec90 ret 4
-    char  F326D0(void*);       // 0x00f326d0 ret 4
+    char  HasComplexityLeft(void*);       // 0x00f3ec90 ret 4
+    char  HasTerraformComplexityLeft(void*);       // 0x00f326d0 ret 4
     void *FUN_00f3e8a0(int);       // 0x00f3e8a0 ret 4
     void* F445C0(void*);       // 0x00f445c0 ret 4
     void  F3BBD0(int, int);    // 0x00f3bbd0 ret 8
@@ -1248,7 +1248,7 @@ void UI::SyncPlacement(int handle, float dt)
 // @ 0x00f00790
 char UI::ApplyPlacement(void* p)
 {
-    if (!pGame->HasSetting(p)) {
+    if (!pGame->HasComplexityLeft(p)) {
         void* ms = SP::MessageServer();
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
@@ -1579,7 +1579,7 @@ char UI::AddObject(void* unused)
     void* p10 = this->p10;
     NodeB* v = (NodeB*)FUN_00b18e00(0);
     if (v != 0 && v->b6e != 0) return 0;
-    if (!pGame->F326D0(p10)) {
+    if (!pGame->HasTerraformComplexityLeft(p10)) {
         void* ms = SP::MessageServer();
         ((ThV3)vslot(ms, 0x14))(ms, 0x78c406b, 0, 0);
         return 0;
@@ -9728,7 +9728,7 @@ namespace s00f38330 { struct SpaceObj { void f38330(char); }; }
 namespace s00f3b0c0 { struct CardLayout { int FUN_00f3be30(); }; }
 namespace s00f3c060 { struct TutorialManager { int GetAt(int*); }; }
 namespace s00f3cf10 { struct cSec3 { void FUN_00f3da90(char*, void*); }; }
-namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasSetting(int); }; }
+namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasComplexityLeft(int); }; }
 namespace s00f3fd90 { struct Noun; struct C { char FUN_00f3ff70(Noun*); }; }
 namespace ns_f3fd90 { struct C { unsigned char FUN_00f40370(); }; }
 namespace ns_f40d00 { struct SNRegistry { bool RefreshAll(); }; }
@@ -9875,7 +9875,7 @@ __forceinline void* ScrollSource::FUN_00f3be60(void* p) { return reinterpret_cas
 __forceinline void EntMgr::Commit(char* e, void* arg) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(e, arg); }
 __forceinline void Obj74::F3DA90(void* a, int b) { reinterpret_cast<s00f3cf10::cSec3*>(this)->FUN_00f3da90(static_cast<char*>(a), reinterpret_cast<void*>(b)); }
 __forceinline void* GObj::FUN_00f3e8a0(int k) { return reinterpret_cast<s00f3de30::cX*>(this)->FUN_00f3e8a0(k); }
-__forceinline char GObj::HasSetting(void* p) { return static_cast<char>(reinterpret_cast<s00f3de30::cX*>(this)->HasSetting(reinterpret_cast<int>(p))); }
+__forceinline char GObj::HasComplexityLeft(void* p) { return static_cast<char>(reinterpret_cast<s00f3de30::cX*>(this)->HasComplexityLeft(reinterpret_cast<int>(p))); }
 __forceinline char TutorialManager::ScenarioNode_Load(void* p) { return reinterpret_cast<s00f3fd90::C*>(this)->FUN_00f3ff70(static_cast<s00f3fd90::Noun*>(p)); }
 __forceinline void TutorialManager::f40370() { reinterpret_cast<ns_f3fd90::C*>(this)->FUN_00f40370(); }
 __forceinline void TutorialManager::f427c0() { reinterpret_cast<ns_f41dc0::ScenarioObj*>(this)->Eval427c0(); }

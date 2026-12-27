@@ -101,19 +101,6 @@ int FUN_00ebfdc0(int obj)
     }
 }
 
-// @ 0x00ec0270 — |b.pos - a.pos| minus the two objects' radii.
-float FUN_00ec0270(int* a, int* b)
-{
-    const float* positionB = (const float*)(*(int (__thiscall**)(int*))((*b) + 0x2c))(b);
-    const float* positionA = (const float*)(*(int (__thiscall**)(int*))((*a) + 0x2c))(a);
-    float dx = positionA[0] - positionB[0];
-    float dy = positionA[1] - positionB[1];
-    float dz = positionA[2] - positionB[2];
-    float distance = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-    distance -= (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
-    return distance - (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
-}
-
 // @ 0x00ec03c0 — first entry of the object-vector at obj+0x670 whose payload
 // exposes a 0x17f243b interface reporting one of two type tags.
 int FUN_00ec03c0(int obj)

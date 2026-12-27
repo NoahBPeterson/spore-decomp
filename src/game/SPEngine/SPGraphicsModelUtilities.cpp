@@ -4826,6 +4826,12 @@ SpriteBuffer_s004328d0::SpriteBuffer_s004328d0(int w, int h) : SpriteGrid_s00432
     mState = 2;
 }
 
+// @ 0x00432940
+int SP::cResourceBase::GetRefCount()
+{
+    return _InterlockedExchangeAdd((volatile long*)&mRefCount.mValue, 0) >> 1;
+}
+
 // @ 0x00432960
 SpriteGrid_s004328d0::SpriteGrid_s004328d0(int w, int h)
 {
@@ -5705,78 +5711,49 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
     FUN_006b4b60(loader, (void*)argVal, 0, 0);
 }
 
-// ---- 0x00756030: property-key scan / secondary dispatch ----
-char FUN_00755d40(int a, int b, char c);        // 0x00755d40
-typedef char (__cdecl *PFN_d40_00756030)(int, int, char);
-static inline char Call755d40(int a, int b, char c) {
-    return ((PFN_d40_00756030)FUN_00755d40)(a, b, c);
+void FUN_00755d40(int, int, char); // 0x00755d40
+struct IResProv;
+struct Key3;
+extern "C" char __cdecl WriteTextureAsyncFallback(void*, void*, IResProv*, Key3*) throw(...);
+
+static __forceinline char WriteModelResource(EA::ResourceMan::Resource* res, EA::ResourceMan::Database* context, char async)
+{
+    if (res) {
+        void* model = res->AsInterface((EA::COM::InterfaceId)0xe6bce5);
+        if (model)
+            return LoadModelTextureSlot((int)model, (int)context, async);
+    }
+    if (async)
+        return WriteTextureAsyncFallback(res, context, 0, 0);
+    return SP::ResourceManager()->WriteResource(res, 0, context, 0, 0);
 }
-#define VTSLOT(p, off) ((*(void***)(p))[((off) / 4)])
 
 // @ 0x00756030
-char FUN_00756030(int param_1, int param_2)
+bool SaveModelResources(unsigned instance, unsigned group, EA::ResourceMan::Database* context, char async)
 {
-    void* mgr = SP::GraphicsSystem();
-    int key[3];
-    key[0] = param_1;
-    key[1] = 0xb1b104;
-    key[2] = param_2;
-    void* holder = 0;
-    char ok = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                (mgr, (void*)key, &holder, 0, 0, 0, 0);
-    if (ok == 0) {
-        key[1] = 0xe6bce5;
-        if (holder) { void* p = holder; holder = 0; Release0(p); }
-        void* obj2 = 0;
-        char f2 = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                    (mgr, (void*)key, &obj2, 0, 0, 0, 0);
-        if (f2 != 0) {
-            char r = Call755d40((int)obj2, key[0], (char)key[1]);
-            if (obj2) Release0(obj2);
-            return r;
+    typedef EA::ResourceMan::Resource Resource;
+    // The out-of-line writer is declared void, but this caller consumes AL on return.
+    typedef bool (__cdecl *Writer)(int, int, char);
+    EA::ResourceMan::Manager* mgr = SP::ResourceManager();
+    Key key(instance, 0xb1b104, group);
+    EA::AutoRefCount<Resource> holder;
+    if (mgr->GetResource(key, holder.AsPPTypeParam(), 0, 0, 0, 0)) {
+        bool success = true;
+        Resource* props = holder.get();
+        Key model;
+        EA::AutoRefCount<Resource> current;
+        for (int i = 0; i < 4; ++i) {
+            if (GetPropertyAsKey_006a1250(props, i + 0xf9efbb, &model) &&
+                mgr->GetResource(model, current.AsPPTypeParam(), 0, 0, 0, 0))
+                success = ((Writer)FUN_00755d40)((int)current.get(), (int)context, async) && success;
         }
-        if (obj2) Release0(obj2);
-        return 0;
+        return WriteModelResource(holder.get(), context, async) && success;
     }
-    char state = 1;
-    char pc = (char)param_2;
-    void* cur = 0;
-    for (int i = 0; i < 4; i++) {
-        int key2[3];
-        if (GetPropertyAsKey_006a1250(holder, i + 0xf9efbb, (Key*)key2)) {
-            if (cur) { void* p = cur; cur = 0; Release0(p); }
-            char c = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*, void*))VTSLOT(mgr, 0xc))
-                       (mgr, (void*)key2, &cur, 0, 0, 0, 0);
-            if (c != 0) {
-                char r = Call755d40((int)cur, param_1, pc);
-                if (r == 0 || state == 0) state = 0; else state = 1;
-            }
-        }
-    }
-    char fin;
-    bool dispatched = false;
-    if (holder) {
-        int r2 = ((ModelMeshLoader*)holder)->QueryModel(0xe6bce5);
-        if (r2 != 0) {
-            fin = LoadModelTextureSlot(r2, param_1, pc);
-            dispatched = true;
-        }
-    }
-    if (!dispatched) {
-        if (pc == 0) {
-            void* m2 = SP::GraphicsSystem();
-            fin = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VTSLOT(m2, 0x20))
-                     (m2, (void*)holder, 0, (void*)param_1, 0, 0);
-        } else {
-            fin = FUN_006b4b60((void*)holder, (void*)key, 0, 0);
-        }
-    }
-    char out = (fin != 0 && state != 0) ? 1 : 0;
-    if (cur) Release0(cur);
-    if (holder) Release0(holder);
-    return out;
+    key.mType = 0xe6bce5;
+    if (mgr->GetResource(key, holder.AsPPTypeParam(), 0, 0, 0, 0))
+        return ((Writer)FUN_00755d40)((int)holder.get(), (int)context, async);
+    return false;
 }
-#undef VTSLOT
 
 // @ 0x00756280
 // Gives every subset of a mesh one material: refills the mesh's array of material ids, or adds one.

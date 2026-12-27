@@ -71,3 +71,6 @@
 ../src/game/Swarm/_at_00a70000.cpp  ?Next@Halton3@@QAEHXZ  00a7c450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?sincosf_fast@Swarm@EA@@YAXMPAM0@Z  00a78ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a70000.cpp  ?WriteElem@@YAXPAXPBUSwarmElem@@@Z  00a7f1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e3b0@@YG_NPBUVec3_00a7e3b0@@PAU1@1PAV?$QuaternionTemplate@M$0A@@fpu@math@rw@@PAUcShell_00a7e3b0@@H@Z  00a7e3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7e740@@YGXHHPAUcSPTransform@@0@Z  00a7e740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a70000.cpp  ?FUN_00a7eb60@@YAHPAH0H@Z  00a7eb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

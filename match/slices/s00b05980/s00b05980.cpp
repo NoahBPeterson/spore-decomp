@@ -147,36 +147,6 @@ struct CTreeData {
 };
 
 // ---------------------------------------------------------------------------
-// 00b05980  popcount of the bucket node selected by [this+0x54]
-// ---------------------------------------------------------------------------
-struct BitRec {
-    uint32_t F05980();
-    uint8_t  pad[0x58];
-};
-
-uint32_t BitRec::F05980() {
-    uint32_t index = At<uint32_t>(this, 0x54);
-    uint32_t kind  = At<uint32_t>(this, 0x50);
-    uint32_t key   = At<uint32_t>(this, 0x4c);
-    uint32_t result = 0;
-    Mgr* mgr = (Mgr*)FUN_00b3d440();
-    Bucket* b = mgr->GetBucket(key, kind);
-    if (b != 0) {
-        if (index < (uint32_t)(((char*)b->end - (char*)b->begin) >> 2)) {
-            void* node = ((void**)b->begin)[index];
-            if (node != 0) {
-                uint32_t v = At<uint32_t>(node, 0x48);
-                v = v - ((v >> 1) & 0x55555555);
-                v = ((v >> 2) & 0x33333333) + (v & 0x33333333);
-                v = (v + (v >> 4)) & 0x0F0F0F0F;
-                result = (v * 0x01010101) >> 24;
-            }
-        }
-    }
-    return result;
-}
-
-// ---------------------------------------------------------------------------
 // 00b05a00  placement transform of element #index
 // ---------------------------------------------------------------------------
 // @ 0x00b05a00
@@ -246,18 +216,6 @@ EffectVec* EffectVec::F05c60(EffectVec* other) {
     destroyRange((EffectRec*)stop, end);
     end = (EffectRec*)((char*)begin + otherN * 0x20);
     return this;
-}
-
-// ---------------------------------------------------------------------------
-// 00b05d50  EffectVec::erase(pos)
-// ---------------------------------------------------------------------------
-EffectRec* EffectVec::F05d50(EffectRec* pos) {
-    if (pos + 1 < end) {
-        FUN_00b027f0(pos + 1, end, pos);
-    }
-    end = (EffectRec*)((char*)end - 0x20);
-    end->Reset();
-    return pos;
 }
 
 // ---------------------------------------------------------------------------

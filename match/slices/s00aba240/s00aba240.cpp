@@ -327,57 +327,6 @@ struct TrailBase : TrailBaseVtbl {
     void UpdateEx(float dt, float t, void* p4);   // 0x00ababd0
 };
 
-// @ 0x00aba330
-void FloatVector::resize(unsigned n)
-{
-    float* end = mpEnd;
-    float* begin = mpBegin;
-    unsigned count = (unsigned)(end - begin);
-    if (n > count) {
-        float zero = 0.0f;
-        Insert(end, n - count, &zero);
-        return;
-    }
-    float* first = begin + n;
-    memcpy(first, end, (char*)mpEnd - (char*)end);
-    mpEnd -= (end - first);
-}
-
-// @ 0x00aba240
-void TrailBase::Cleanup()
-{
-    if (mbFlag0c)
-        v0c(1);
-    if (mIndex >= 0)
-        mpField->f1c(mIndex);
-    if (mpObj6d4) {
-        mpObj6d4->Destroy();
-        RefObj* p = mpObj6d4;
-        if (p) {
-            mpObj6d4 = 0;
-            p->Release();
-        }
-    }
-    if (mpObj6d8) {
-        mpObj6d8->Destroy();
-        RefObj* p = mpObj6d8;
-        if (p) {
-            mpObj6d8 = 0;
-            p->Release();
-        }
-    }
-    mPoints.erase(mPoints.mpBegin, mPoints.mpEnd);
-    mPoints2.erase(mPoints2.mpBegin, mPoints2.mpEnd);
-    {
-        float* end = mDecay.mpEnd;
-        float* begin = mDecay.mpBegin;
-        memcpy(begin, end, (char*)mDecay.mpEnd - (char*)end);
-        mDecay.mpEnd -= (end - begin);
-    }
-    mParams = 0;
-    mpField = 0;
-}
-
 // @ 0x00ababd0
 void TrailBase::UpdateEx(float dt, float t, void* p4)
 {

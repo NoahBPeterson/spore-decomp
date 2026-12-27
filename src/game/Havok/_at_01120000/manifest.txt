@@ -42,6 +42,15 @@
 ../src/game/Havok/_at_01120000.cpp  @FUN_011285f0@20  011285f0  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?applyAction@hkSpringAction@s01127ee0@@QAEXABVhkStepInfo_s01127ee0@2@@Z  01128640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??1hkObjectList3006d0@s01127ee0@@UAE@XZ  01128910  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkPairwiseCollisionFilter@s01129d50@@QBE?AVhkBool_s01129d50@2@ABVhkCollidable_s01129d50@2@0@Z  01129360  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkPairwiseFilterObject@s01129d50@@UAEXPAVhkEntity_s01129d50@2@@Z  011293c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?hkGroupCollisionFilter_create@s01129d50@@YAPAVhkGroupCollisionFilter@1@I@Z  011294e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??1hkGroupCollisionFilter@s01129d50@@UAE@XZ  01129500  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ??0hkMotorAction@s01129d50@@QAE@PAVhkEntity_s01129d50@1@ABVhkVector4_s01129d50@1@MM@Z  01129640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?applyAction@hkMotorAction@s01129d50@@QAEXPBX@Z  01129720  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkGroupCollisionFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkCollisionInput_s01129d50@2@ABVhkCdBody_s01129d50@2@1ABVhkShapeCollection@2@I@Z  01129af0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?isCollisionEnabled@hkGroupCollisionFilter@s01129d50@@UBE?AVhkBool_s01129d50@2@ABUhkShapeRayCastInput@2@ABVhkShapeCollection@2@I@Z  01129b40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?entityRemovedCallback@hkDisableEntityCollisionFilter@s01129d50@@UAEXPAVhkEntity_s01129d50@2@@Z  01129d20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??0hkDisableEntityCollisionFilter@s01129d50@@QAE@VhkFinishLoadedObjectFlag@1@@Z  01129d50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?finishLoadedObject_hkDisableEntityCollisionFilter@s01129d50@@YAXPAX@Z  01129e10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??1hkDisableEntityCollisionFilter@s01129d50@@UAE@XZ  01129e30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -103,3 +112,6 @@
 ../src/game/Havok/_at_01120000.cpp  ?hkStructureLayout_computeMemberOffsets@s0112be40@@YAXPAVhkClass@1@PAEPAVhkPointerMap@1@@Z  0112c220  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?compVolumeIntegrals@InternalInertiaTensorComputer@s011249c0@@QAEXPBUhkGeometry@2@ABVhkVector4_s011249c0@2@@Z  01124c40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?clone@hkpReorientAction@s01127ee0@@QBEPAU12@ABUhkListView_s011290b0@2@0@Z  011290b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?resetVertexEdgesAndStates@hkWingedEdge@s01122d50@@QAEXXZ  01122b20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?calcStateAndUpdateTolerance@Triangle@hkWingedEdge@s01122d50@@QBE?AW4TriangleState@23@ABVhkVector4_s0112@3@AAM1@Z  01122b70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?findVisibleTriangles@hkWingedEdge@s01122d50@@QAE?AW4WingedEdgeStatus@12@PAVTriangle@12@ABVhkVector4_s0112@2@AAHAAPAUTriVertex@12@@Z  01122c00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

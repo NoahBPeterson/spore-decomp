@@ -1085,13 +1085,42 @@ public:
 };
 extern "C" void* __cdecl Canvas_0067cad0() throw(...);   // 0x0067cad0
 extern "C" void* __cdecl GetDefaultAllocator_009512c0() throw(...);                    // 0x009512c0
-class WindowLayout {  // defined in UTFSpore_Win32/Window.cpp
+struct TooltipWindow { virtual void AddRef(); virtual void Release(); };
+struct TooltipWindowPrimary { virtual void Slot0(); };
+class WindowLayout : public TooltipWindowPrimary, public TooltipWindow {  // defined in UTFSpore_Win32/Window.cpp
 public:
     WindowLayout();  // 0x00962a10
 };
 Vector4* __cdecl AccumulateBounds(Vector4* pOut, IWinNode* pNode, bool bDeep,
                                   bool bFilter);  // 0x00e36670
-class cSPUITooltipPanel : public IBase {
+template <class T> struct TooltipRef {     // a window or object whose AddRef is slot 0
+    T* mpObject;
+    __forceinline TooltipRef(T* p = 0) : mpObject(p) {}
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    __forceinline TooltipRef& operator=(T* pObject)
+    {
+        T* const pTemp = mpObject;
+        if (pObject != pTemp) {
+            if (pObject) pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp) pTemp->Release();
+        }
+        return *this;
+    }
+};
+struct TooltipLayoutRef {
+    cSPUILayout_s00e3_6150* mpObject;
+    operator cSPUILayout_s00e3_6150*() const { return mpObject; }
+    cSPUILayout_s00e3_6150* operator->() const { return mpObject; }
+    __forceinline TooltipLayoutRef(cSPUILayout_s00e3_6150* p) : mpObject(p) { if (mpObject) mpObject->Release1(); }
+};
+struct TooltipRefCount {
+    virtual void AddRef() = 0;
+    int mnRefCount;
+    __forceinline TooltipRefCount() : mnRefCount(0) {}
+};
+class cSPUITooltipPanel : public IBase, public TooltipRefCount {
 public:
     cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster,
                       void* pOwner);                            // 0x00e36150
@@ -1099,12 +1128,11 @@ public:
     void Render(uint32_t a1, uint32_t a2, uint32_t a3,
                 uint32_t a4);                                   // 0x00e362f0
 
-    uint32_t m_nKey08;                           // +0x008
-    UIWindowInterface* m_pWindow0c;                           // +0x00c
-    cSPUILayout_s00e3_6150* m_pLayout10;                    // +0x010
+    TooltipRef<UIWindowInterface> m_pWindow0c;                           // +0x00c
+    TooltipLayoutRef m_pLayout10;                    // +0x010
     void* m_pRaster14;                           // +0x014
     void* m_pOwner18;                            // +0x018
-    UIWindowInterface* m_pTargetWin1c;                        // +0x01c
+    TooltipRef<UIWindowInterface> m_pTargetWin1c;                        // +0x01c
     UIRectangleF m_rect20;                              // +0x020
 };
 // the counted base of the tooltip: its constructor clears the count at +0x04
@@ -2127,8 +2155,8 @@ cSPSwatchView::~cSPSwatchView()
     }
 }
 
-float g_16ac604;                                            // 0x016ac604
-float g_16ac614;                                            // 0x016ac614
+float gImpostorModelRotationRate;                                            // 0x016ac604
+float gRingEffectRotationRate;                                            // 0x016ac614
 float g_16ac660;                                            // 0x016ac660
 cSPVector3 g_16ac654;                                       // 0x016ac654
 rw::math::fpu::Matrix33Template<float, 0> g_16ac630;        // 0x016ac630
@@ -2149,7 +2177,7 @@ void cSPSwatchView::Update(uint32_t delta)
 {
     reinterpret_cast<SP::cSPSwatch*>(this)->SP::cSPSwatch::Update(delta);
     float time = (float)delta;
-    float angle = time / g_16ac604;
+    float angle = time / gImpostorModelRotationRate;
     angle *= g_16ac660;
     cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
     if (pModel) {
@@ -2161,7 +2189,7 @@ void cSPSwatchView::Update(uint32_t delta)
         ((cSPTransform*)&((cSPSwatchModel*)mpSwatchRef)->mTransform)->PreRotateY(angle);
     }
     if (mpTarget) {
-        float targetAngle = time / g_16ac614;
+        float targetAngle = time / gRingEffectRotationRate;
         targetAngle *= g_16ac660;
         SwatchTransform_00e34310 transform;
         mpTarget->v20(transform);
@@ -2435,28 +2463,16 @@ cSPUIRollovers::cSPUIRollovers()
 
 // @ 0x00e36150
 cSPUITooltipPanel::cSPUITooltipPanel(float fSize, cSPUILayout_s00e3_6150* pLayout, void* pRaster, void* pOwner)
-: m_nKey08(0),
-      m_pWindow0c(0),
-      m_pLayout10(pLayout),
-      m_pRaster14(pRaster),
-      m_pOwner18(pOwner),
-      m_pTargetWin1c(0)
+    : m_pLayout10(pLayout), m_pRaster14(pRaster), m_pOwner18(pOwner)
 {
-    if (m_pLayout10 != nullptr)
-        m_pLayout10->Release1();
-
     m_rect20.l = 0.0f;
     m_rect20.t = 0.0f;
     m_rect20.r = fSize;
     m_rect20.b = fSize;
-
     m_pTargetWin1c = (UIWindowInterface*)m_pLayout10->GetWindow();
-    m_pWindow0c = (UIWindowInterface*)AllocAligned(0x20c, 4, "UI/UTFWin/Window",
-                                      (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-    if (m_pWindow0c != nullptr)
-        m_pWindow0c = (UIWindowInterface*)new (m_pWindow0c) WindowLayout();
-
-    ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pWindow0c, true, 0x5b598fa);
+    m_pWindow0c = (UIWindowInterface*)(TooltipWindow*)::new (AllocAligned(0x20c, 4, "UI/UTFWin/Window",
+        (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) WindowLayout();
+    ((cSPUILayout*)(cSPUILayout_s00e3_6150*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)(UIWindowInterface*)m_pWindow0c, true, 0x5b598fa);
 }
 
 // @ 0x00e36260
@@ -2468,7 +2484,7 @@ cSPUITooltipPanel::~cSPUITooltipPanel()
             m_pWindow0c->SetAreaRect(&m_rect20.l);
         }
     } else {
-        ((cSPUILayout*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)m_pTargetWin1c, false, 0x5b598fa);
+        ((cSPUILayout*)(cSPUILayout_s00e3_6150*)m_pLayout10)->SetParentWin((EA::UTFWin::IWindow*)(UIWindowInterface*)m_pTargetWin1c, false, 0x5b598fa);
     }
 
     if (m_pTargetWin1c != nullptr)

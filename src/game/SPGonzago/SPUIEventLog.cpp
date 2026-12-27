@@ -97,10 +97,10 @@ using EA::COM::IRefCount;
 // unnamed retail callees and globals (address in the comment)
 uint32_t gNextEventInstanceId;   // next instance id
 float gDefaultEventPosition[3];  // default position x, y, z
-float gAlphaFadeDuration;        // animation duration
-float gEventFadeDuration;         // shade-alpha animation length
-float g_016a0adc = 0.0f;         // iconic-mode threshold
-float gEventFadeDelay;            // delay before the fade animation starts
+float gEventLogItemAnimationTime;        // animation duration
+float gEventLogIconicModeTextDuration;         // shade-alpha animation length
+float gEventLogShortTextWidth = 0.0f;         // iconic-mode threshold
+float gEventLogExpandedTextAnimTime;            // delay before the fade animation starts
 extern float g_0143c70;          // 10.0f (time to live)
 extern float g_013eb1bc;         // -1.0f
 float g_01477fbc = 200.0f;         // 100.0f
@@ -463,7 +463,7 @@ struct BytePropertyCache {
 // ---- items of slice s00dd5a30 end
 
 // ---- items of slice s00dd6a70 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float DAT_016a0a0c = 0.0f;        // float global
+float gEventLogHistoryAlpha = 0.0f;        // float global
 #define PVCAT2(a, b) a##b
 #define PVCAT(a, b) PVCAT2(a, b)
 #define PV virtual void PVCAT(pv_, __COUNTER__)();
@@ -697,14 +697,14 @@ void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
     AnimRaw anim;
     SPUICreateAnimationSequence((void**)&anim, &helper);
     float now = SPUIHelpers::GetElapsedSeconds();
-    float dur = (ev->mFlags & 1) ? 0.0f : gAlphaFadeDuration;
+    float dur = (ev->mFlags & 1) ? 0.0f : gEventLogItemAnimationTime;
     uint32_t key = ((uint32_t)win << 8) ^ 0x2b7a911;
 
     AnimRaw tmp;
     SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, iconic ? 0xff : 0, now, dur, 0, ev, key);
     mpAnimator->Append(&tmp, ev, key);
     if (iconic) {
-        float start = gEventFadeDuration + now;
+        float start = gEventLogIconicModeTextDuration + now;
         SPUICreateWindowAnimationTargetShadeAlphaW(&tmp, win, 0, start, now, 0, ev, key);
         mpAnimator->Append(&tmp, ev, key);
         }
@@ -714,13 +714,13 @@ void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
 // @ 0x00dd5bb0
 void SP::cSPUIEventLog::update_ui(cFeedbackEvent* ev, bool b)
 {
-    if (ev->m90 > g_016a0adc) {
-        SPUICreateAnimationTimerSmoothRamp(gEventFadeDelay, 0.5f, 0.5f, 0.0f, 0.0f);
+    if (ev->m90 > gEventLogShortTextWidth) {
+        SPUICreateAnimationTimerSmoothRamp(gEventLogExpandedTextAnimTime, 0.5f, 0.5f, 0.0f, 0.0f);
         IWindow* win = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x35ee914, 1));
         IWindow* a = win->FindWindowByID(0x2b7a911, 1);
         IWindow* c = win->FindWindowByID(0x47d4388, 1);
         if (b)
-            ev->mTimeAnimStarted = gEventFadeDelay + SPUIHelpers::GetElapsedSeconds();
+            ev->mTimeAnimStarted = gEventLogExpandedTextAnimTime + SPUIHelpers::GetElapsedSeconds();
         else
             ev->mTimeAnimStarted = 0.0f;
         float h = c->GetRealArea()[3] - c->GetRealArea()[1];
@@ -957,15 +957,15 @@ void SP::cSPUIEventLog::show_text(cFeedbackEvent* ev, bool b)
     IWindow* text = ((IWindow*)((cSPUILayout*)ev->mpItemLayout)->FindWindowByID(0x4000548, 1));
     item->SetFlag(1, b);
     text->SetFlag(1, 1);
-    float delay = b ? 0.0f : gEventFadeDuration;
+    float delay = b ? 0.0f : gEventLogIconicModeTextDuration;
     uint32_t alpha = b ? 0xff : ev->mAlphaByte;
     ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
         (AnimationStorage const*)&((CreateShadeAlphaFn)SPUICreateWindowAnimationTargetShadeAlpha)(
-            icon, alpha, SPUIHelpers::GetElapsedSeconds() + delay, gAlphaFadeDuration, 0),
+            icon, alpha, SPUIHelpers::GetElapsedSeconds() + delay, gEventLogItemAnimationTime, 0),
         (EA::COM::IRefCount*)ev, ((uint32_t)icon << 8) ^ 0x2b7a911);
     ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation(
         (AnimationStorage const*)&((CreateShadeAlphaFn)SPUICreateWindowAnimationTargetShadeAlpha)(
-            item, b ? 0xff : 0, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
+            item, b ? 0xff : 0, SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
         (EA::COM::IRefCount*)ev, ((uint32_t)item << 8) ^ 0x2b7a911);
     if (b) {
         ev->mFlags &= ~0x400u;
@@ -1301,7 +1301,7 @@ __declspec(noinline) void SP::cSPUIEventLog::add_to_history(cFeedbackEvent* pEve
     ev->mB10 = true;
     _ReadWriteBarrier();
     ev->mDuration = -1.0f;
-    ev->m1c = (int)X87RoundToInt64(DAT_016a0a0c * 255.0f);
+    ev->m1c = (int)X87RoundToInt64(gEventLogHistoryAlpha * 255.0f);
     update_event_ui_state((cFeedbackEvent*)ev);
     show_text((cFeedbackEvent*)ev, 0);
 }
@@ -1337,7 +1337,7 @@ struct PropertyManager_s00dd_7020 {
     virtual bool GetProperty(unsigned int id, IProperty_s00dd_7020** out);  // +0x30
 };
 SP::Pollen::PropChangeNotifier g_015a2ca8 = { 0, 0xffffffff };  // 0x015a2ca8
-float g_016a09bc;                                             // 0x016a09bc
+float gEventLogDefaultLogTop;                                             // 0x016a09bc
 extern "C" const char kAllocNameUI[];                         // 0x013f6b3c
 struct RBNode_s00dd_7020 {
     RBNode_s00dd_7020* mpNodeLeft;
@@ -1392,7 +1392,7 @@ cSPUIEventLog_s00dd_7020::cSPUIEventLog_s00dd_7020()
     if (((PropertyManager_s00dd_7020*)SP::PropertyManager())->GetProperty(0x5c770db7, mpTuningProps.AsPPTypeParam()))
         g_015a2ca8.Notify((SP::cPropertyList*)mpTuningProps.mpObject);
 
-    mLogTopCurrent = g_016a09bc;
+    mLogTopCurrent = gEventLogDefaultLogTop;
     mLogTop = mLogTopCurrent;
     mpAnimator = new (kAllocNameUI, 0, 0, 0, 0) cSPUIAnimator();
 }
@@ -1723,12 +1723,12 @@ struct cSPUIAnimator_s00dd_7970 { public:
 };
 int HasActiveModalWindow();                                      // 0x00809970
 int GetUniverseContext();                                        // 0x01021080, SP::cSPLivingUniverse
-float g_016a099c;            // vertical spacing between events
-uint32_t g_016a0a6c;         // event alpha while the log is active
+float gEventLogItemSpacing;            // vertical spacing between events
+uint32_t gEventLogFadeTextAlphaWhenModalUI;         // event alpha while the log is active
 bool g_016a0a1c;             // animate layout changes
-float g_016a0a3c;            // gap after the permanent events
-float g_016a0a4c;            // gap after the normal events
-float g_016a0aec;            // fade-out delay
+float gEventLogPermanentGroupTopMargin;            // gap after the permanent events
+float gEventLogActiveGroupTopMargin;            // gap after the normal events
+float gEventLogExpandedTextTime;            // fade-out delay
 extern float g_1485378;      // 0x01485378: 0.0f
 struct cFeedbackEvent_s00dd_7970 : Object_s00dd_7970 {
     uint32_t pad04[2];
@@ -1848,13 +1848,13 @@ struct cSPUIEventLog_s00dd_7970 {
 // @ 0x00dd7970
 void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
 {
-    float spacing = g_016a099c;
+    float spacing = gEventLogItemSpacing;
     float now = SPUIHelpers::GetElapsedSeconds();
     mLastUpdateTime = now;
 
     uint32_t alpha;
     if ((char)HasActiveModalWindow())
-        alpha = g_016a0a6c;
+        alpha = gEventLogFadeTextAlphaWhenModalUI;
     else
         alpha = 0xff;
     bool bAnimate = g_016a0a1c && mbVisible;
@@ -1897,7 +1897,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                         uint32_t id = ((uint32_t)shade << 8) ^ 0x02b7a911;
                         mpAnimator->AddAnimation(
                             SPUICreateWindowAnimationTargetShadeAlpha_s00dd_7970(
-                                shade, alpha, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
+                                shade, alpha, SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
                             ev, id);
                     } else {
                         shade->SetShadeColor((alpha << 24) + 0x00ffffff);
@@ -1925,7 +1925,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                         mpAnimator->AddAnimation(
                             SPUICreateWindowAnimationTargetPosition_s00dd_7970(
                                 window, Point_s00dd_7970(pos.x, pos.y),
-                                SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
+                                SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
                             ev, id);
                         ev->mTargetBackPos.x = pos.x;
                         ev->mTargetBackPos.y = pos.y;
@@ -1956,11 +1956,11 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
 
         if (!bin->empty()) {
             if (bin == &permanent && !permanent.empty()) {
-                pos.y -= g_016a0a3c;
-                top.y -= g_016a0a3c;
+                pos.y -= gEventLogPermanentGroupTopMargin;
+                top.y -= gEventLogPermanentGroupTopMargin;
             } else if (bin == &normal && !normal.empty()) {
-                pos.y -= g_016a0a4c;
-                top.y -= g_016a0a4c;
+                pos.y -= gEventLogActiveGroupTopMargin;
+                top.y -= gEventLogActiveGroupTopMargin;
             }
         }
     }
@@ -1983,13 +1983,13 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                     float endTime = ev->mTimeCreated + timeToLive;
                     if (now > endTime) {
                         ev->set(kfExpired);
-                    } else if (!ev->test(kfIconicMode) && now > endTime + gEventFadeDuration) {
+                    } else if (!ev->test(kfIconicMode) && now > endTime + gEventLogIconicModeTextDuration) {
                         ev->set(kfIconicMode);
                         ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                         ((SP::cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, false);
                     }
                 } else if (ev->test(kfHistory)) {
-                    if (!ev->test(kfIconicMode) && now > ev->mTimeCreated + timeToLive + gEventFadeDuration) {
+                    if (!ev->test(kfIconicMode) && now > ev->mTimeCreated + timeToLive + gEventLogIconicModeTextDuration) {
                         ev->set(kfIconicMode);
                         ((SP::cSPUIEventLog*)this)->update_event_ui_state((cFeedbackEvent*)ev);
                         ((SP::cSPUIEventLog*)this)->show_text((cFeedbackEvent*)ev, false);
@@ -2012,7 +2012,7 @@ void cSPUIEventLog_s00dd_7970::Update(bool bForceLayout)
                 ev->set(kfRemove);
             }
 
-            if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + g_016a0aec)
+            if (ev->mTimeAnimStarted > g_1485378 && now > ev->mTimeAnimStarted + gEventLogExpandedTextTime)
                 ((SP::cSPUIEventLog*)this)->update_ui((cFeedbackEvent*)ev, false);
         }
     }
@@ -2070,11 +2070,11 @@ struct cSPUIAnimator_s00dd_85c0 { public:
         ((SPUIAnimatorImpl*)this)->AddAnimation((AnimationStorage const*)&anim, (EA::COM::IRefCount*)owner, id);
     }
 };
-uint32_t g_016a0a7c;           // sound ids per category
-uint32_t g_016a0a8c;
-uint32_t g_016a0a9c;
-uint32_t g_016a0aac;
-uint32_t g_016a0abc;
+uint32_t gEventLogDefaultWarningSound;           // sound ids per category
+uint32_t gEventLogDefaultRewardSound;
+uint32_t gEventLogDefaultInfoSound;
+uint32_t gEventLogDefaultMissionSound;
+uint32_t gEventLogDefaultTutorialSound;
 extern uint32_t g_015a2b3c[7];  // category property keys
 extern uint32_t g_015a2b5c[];   // scale property keys
 extern int g_015a2b88;          // number of scale keys
@@ -2256,7 +2256,7 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     shade->SetShadeColor(0xffffff);
     ((cSPUIAnimator_s00dd_85c0*)mpAnimator)->AddAnimation(
         SPUICreateWindowAnimationTargetShadeAlpha_s00dd_85c0(
-            shade, mGlobalAlpha, SPUIHelpers::GetElapsedSeconds(), gAlphaFadeDuration, 0),
+            shade, mGlobalAlpha, SPUIHelpers::GetElapsedSeconds(), gEventLogItemAnimationTime, 0),
         ev.mpObject, ((uint32_t)shade << 8) ^ 0x02b7a911);
     ev.mpObject->mTimeCreated = SPUIHelpers::GetElapsedSeconds();
     ev.mpObject->mTypeID = instanceID;
@@ -2333,11 +2333,11 @@ uint32_t SP::cSPUIEventLog::PostFeedbackEvent(uint32_t instanceID, uint32_t grou
     } else {
         uint32_t sound;
         switch (ev.mpObject->mCategory) {
-            case 0: case 5: sound = g_016a0a9c; break;
-            case 1: sound = g_016a0a7c; break;
-            case 4: sound = g_016a0a8c; break;
-            case 2: sound = g_016a0aac; break;
-            case 3: sound = g_016a0abc; break;
+            case 0: case 5: sound = gEventLogDefaultInfoSound; break;
+            case 1: sound = gEventLogDefaultWarningSound; break;
+            case 4: sound = gEventLogDefaultRewardSound; break;
+            case 2: sound = gEventLogDefaultMissionSound; break;
+            case 3: sound = gEventLogDefaultTutorialSound; break;
             default: sound = 0; break;
         }
         if (sound) {
@@ -2382,7 +2382,7 @@ extern "C" void __cdecl FUN_0136b420(void)
     *(int*)g_016a0a68 = (int)(t1004);
     *(int*)&g_015a2ca8 = (int)((int)g_016a0a60);
     *(int*)g_016a0a60 = (int)((int)g_014194ac);
-    g_016a0a6c = 32;
+    gEventLogFadeTextAlphaWhenModalUI = 32;
     atexit((void (__cdecl*)())(void*)g_013c5ce0);
     return;
 }

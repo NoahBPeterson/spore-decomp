@@ -3135,6 +3135,106 @@ static __forceinline void FillWordsN(float* first, unsigned n, const float& valu
     for (; n > 0; --n, ++first) *first = temp;
 }
 
+// The 0x00aba240 teardown belongs to the trail's base sub-object, 4 bytes into the trail.
+struct Elem0C;
+struct Vec0C {                                   // vector of 0x0c-byte elements
+    Elem0C* mpBegin; Elem0C* mpEnd; Elem0C* mpCap;
+    Elem0C* erase(Elem0C* first, Elem0C* last);  // 0x009e0480
+};
+struct FloatVector {                             // eastl::vector<float>
+    float* mpBegin; float* mpEnd; float* mpCap;
+    void resize(unsigned n);                     // 0x00aba330
+};
+struct TrailField_s00aba240 {
+    virtual void f00(); virtual void f04(); virtual void f08(); virtual void f0c();
+    virtual void f10(); virtual void f14(); virtual void f18();
+    virtual void f1c(int index);                 // +0x1c
+};
+struct TrailRef_s00aba240 {
+    virtual void r00();
+    virtual void Release();                      // +0x04
+    virtual void r08();
+    virtual void Destroy();                      // +0x0c
+};
+struct TrailBaseVtbl_s00aba240 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c(int);                       // +0x0c: stop/refresh notification
+};
+struct TrailBase : TrailBaseVtbl_s00aba240 {
+    unsigned char pad04[8];
+    unsigned char mbFlag0c;                      // +0x0c
+    unsigned char mByte0d;
+    unsigned char pad0e[2];
+    void* mParams;                               // +0x10
+    TrailField_s00aba240* mpField;               // +0x14
+    char pad18[0x124 - 0x18];
+    int mIndex;                                  // +0x124
+    char pad128[0x130 - 0x128];
+    Vec0C mPoints;                               // +0x130
+    char pad13c[0x538 - 0x13c];
+    Vec0C mPoints2;                              // +0x538
+    char pad544[0x56c - 0x544];
+    FloatVector mDecay;                          // +0x56c
+    char pad578[0x6d4 - 0x578];
+    TrailRef_s00aba240* mpObj6d4;                // +0x6d4
+    TrailRef_s00aba240* mpObj6d8;                // +0x6d8
+
+    void Cleanup();                              // 0x00aba240
+};
+
+// @ 0x00aba240
+void TrailBase::Cleanup()
+{
+    if (mbFlag0c)
+        v0c(1);
+    if (mIndex >= 0)
+        mpField->f1c(mIndex);
+    if (mpObj6d4) {
+        mpObj6d4->Destroy();
+        TrailRef_s00aba240* p = mpObj6d4;
+        if (p) {
+            mpObj6d4 = 0;
+            p->Release();
+        }
+    }
+    if (mpObj6d8) {
+        mpObj6d8->Destroy();
+        TrailRef_s00aba240* p = mpObj6d8;
+        if (p) {
+            mpObj6d8 = 0;
+            p->Release();
+        }
+    }
+    mPoints.erase(mPoints.mpBegin, mPoints.mpEnd);
+    mPoints2.erase(mPoints2.mpBegin, mPoints2.mpEnd);
+    {
+        float* end = mDecay.mpEnd;
+        float* begin = mDecay.mpBegin;
+        memcpy(begin, end, (char*)mDecay.mpEnd - (char*)end);
+        mDecay.mpEnd -= (end - begin);
+    }
+    mParams = 0;
+    mpField = 0;
+}
+
+// @ 0x00aba330
+void FloatVector::resize(unsigned n)
+{
+    float* end = mpEnd;
+    float* begin = mpBegin;
+    unsigned count = (unsigned)(end - begin);
+    if (n > count) {
+        float zero = 0.0f;
+        ((VF_s00ab9220*)this)->insert_n(end, n - count, zero);
+        return;
+    }
+    float* first = begin + n;
+    memcpy(first, end, (char*)mpEnd - (char*)end);
+    mpEnd -= (end - first);
+}
+
 // @ 0x00aba040
 void VF_s00ab9220::insert_n(float* position, unsigned n, const float& value)
 {

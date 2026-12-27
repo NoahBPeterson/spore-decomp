@@ -1565,7 +1565,6 @@ virtual void v05();
     uint32_t mLastErrorID;                                       // +0x170
     float Get02() { return ((::SpaceTool_s0104_bdb0*)this)->Get02(); }                                               // 0x0104bdb0
 };
-class cPlanetModel_s00b7e3e0 { public: bool FUN_00b7e3e0(float* p); };  // SPGonzago/SPPlanetModel.cpp
 class cPlanetModel_s0105_b960 {
 public:
     bool FUN_00b7e3e0(const Vector3& position) { return ((::cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)&position); }                   // 0x00b7e3e0

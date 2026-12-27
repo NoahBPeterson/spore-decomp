@@ -340,11 +340,7 @@ public:
     void RestartQualityTimer();
     bool IsHighQualityPending();
     void UpdateSceneObject(cIModelWorld* world);
-    void SetVisible(bool visible);
     cSPEditorBlock* GetBlockAt(Vector3 pos);
-    void ReleaseModel();
-    void SetDrawMaterial(uint32_t id);
-    void SetSkinResolution(float realtime, float highQuality);
 
     eastl::vector<cSPEditorBlock*> mOrderedBlocks;   // 0xC0
     cMaterial* mDrawMaterial;                        // 0xD4
@@ -372,20 +368,6 @@ cSPEditorSkinPart::cSPEditorSkinPart()
       mSkinResolutionRealtime(0.05f), mSkinResolutionHighQuality(0.028f), mSkinResolution(0.028f),
       mExpand(false)
 {
-}
-
-// @ 0x004CC330
-// cIDynamicDraw::AddRef override: `this` is the cDynamicDrawBase subobject (+0xBC).
-int cSPEditorSkinPart::AddRef()
-{
-    return _InterlockedIncrement(&mnRefCount);
-}
-
-// @ 0x004CC350
-int cSPEditorSkinPart::Release()
-{
-    ScratchSlots<3>();
-    return ThreadedObject::Release();
 }
 
 // @ 0x004CC3A0
@@ -454,13 +436,6 @@ void cSPEditorSkinPart::UpdateSceneObject(cIModelWorld* world)
     }
 }
 
-// @ 0x004CCA40
-void cSPEditorSkinPart::SetVisible(bool visible)
-{
-    if (mModel)
-        mModel->mFlags.set(0, visible);
-}
-
 // @ 0x004CCAE0
 bool cSkinObject::Raycast(Vector3 origin, Vector3 dir, int a, int a2, int c, bool b)
 {
@@ -515,38 +490,6 @@ cSPEditorBlock* cSPEditorSkinPart::GetBlockAt(Vector3 pos)
         return pBest;
     }
     return indirect ? mOrderedBlocks[mNodeBlockMap[nodeIndex]] : mOrderedBlocks[nodeIndex];
-}
-
-// @ 0x004CCED0
-void cSPEditorSkinPart::ReleaseModel()
-{
-    if (mModel) {
-        mModel->RemoveFromWorld();
-        mModel = 0;
-    }
-    if (mInstance) {
-        UnregisterDynamicDraw(mInstance, mGroup);
-        mInstance = 0;
-    }
-    mDiffuseTex = 0;
-    mNormalTex = 0;
-}
-
-// @ 0x004CD020
-void cSPEditorSkinPart::SetDrawMaterial(uint32_t id)
-{
-    mDrawMaterial = MaterialManager()->GetMaterial(id);
-}
-
-// @ 0x004CD060
-void cSPEditorSkinPart::SetSkinResolution(float realtime, float highQuality)
-{
-    if (realtime > 0.0f)
-        mSkinResolutionRealtime = realtime;
-    if (highQuality > 0.0f) {
-        mSkinResolutionHighQuality = highQuality;
-        mSkinResolution = highQuality;
-    }
 }
 
 } // namespace SP

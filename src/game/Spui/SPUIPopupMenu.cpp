@@ -36,7 +36,7 @@ static __forceinline Rect4* GetWinRect(Rect4* out, void* win) {
 static __forceinline Rect4* GetMainWindowArea(Rect4* out) {
   return reinterpret_cast<Rect4*>(SPUIHelpers_GetMainWindowArea(reinterpret_cast<WindowAreaVec4*>(out)));
 }
-extern float g_164dd7c;                    // 0x0164dd7c
+extern float gPopupMenuBackgroundWindowExtraHeight;                    // 0x0164dd7c
 
 using EA::LimitStopwatch;
 using EA::Text::LineLayout;
@@ -72,9 +72,9 @@ struct PropTable {
 static PropTable sPopupMenuPropTable;  // 0x01546064
 
 int kWinChildPoolBase = -4;       // 0x01440aec
-int kDefaultScrollTimeLimit = 0; // 0x0164dd8c
+int gPopupMenuScrollButtonTimerMS = 0; // 0x0164dd8c
 extern unsigned int kDefaultKeyVal; // 0x0164dc58
-unsigned int kScrollWheelCount = 0; // 0x0164dd9c
+unsigned int gPopupMenuMouseWheelSkip = 0; // 0x0164dd9c
 extern void Mark1();
 extern void Mark2();
 extern void Mark3();
@@ -663,7 +663,7 @@ cSPUIPopupMenuScrollButton* cSPUIPopupMenuScrollButton::Ctor() {
   vtblWindow = kScrollBtnVtbl_Window;
   iWindow = reinterpret_cast<IWindowOps*>(kScrollBtnVtbl_IWindow);
   *reinterpret_cast<void**>(&drawableHolder) = kScrollBtnVtbl_IWinButton;
-  int limit = kDefaultScrollTimeLimit;
+  int limit = gPopupMenuScrollButtonTimerMS;
   static_cast<EA::Stopwatch&>(mTimer).EA::Stopwatch::Stopwatch(4, false);
   mTimer.SetTimeLimit(limit, false);
   mbUpDirection = false;
@@ -689,7 +689,7 @@ void cSPUIPopupMenuScrollButton::OnMouseWheel(float a1, float a2, int a3, int a4
 void cSPUIPopupMenuScrollButton::OnFocusAcquired(int a, int b) {
   if (a == 1) {
     mbAutoScrolling = true;
-    mTimer.SetTimeLimit(kDefaultScrollTimeLimit, true);
+    mTimer.SetTimeLimit(gPopupMenuScrollButtonTimerMS, true);
   }
   OnFocusAcquiredBase(a, b);
 }
@@ -1318,8 +1318,8 @@ void cSPUIPopupMenuWin::DisplayMenuItems(bool recurse) {
     }
   }
   if (mBgWin != 0) {
-    float top = static_cast<float>(first - mCenteredItemIndex) * mMaxItemHeight - g_164dd7c;
-    float height = static_cast<float>(last - first + 1) * mMaxItemHeight + g_164dd7c * 2.0f;
+    float top = static_cast<float>(first - mCenteredItemIndex) * mMaxItemHeight - gPopupMenuBackgroundWindowExtraHeight;
+    float height = static_cast<float>(last - first + 1) * mMaxItemHeight + gPopupMenuBackgroundWindowExtraHeight * 2.0f;
     if (asRealPtr<IWindowOps*>(&mpUpButton->iWindow)->GetFlags() & 1) {
       top = top - mMaxItemHeight;
       height = mMaxItemHeight + height;
@@ -1494,7 +1494,7 @@ void cSPUIPopupMenuScrollButton::ScrollButtonSelected(bool arg) {
   cSPUIPopupMenuWin* menu = static_cast<cSPUIPopupMenuWin*>(parent->AsInterface(0x4c058d5));
   if (menu == 0) return;
   menu->OnScrollButtonClicked(mbUpDirection, arg);
-  mTimer.SetTimeLimit(kDefaultScrollTimeLimit, true);
+  mTimer.SetTimeLimit(gPopupMenuScrollButtonTimerMS, true);
 }
 
 // @ 0x0081cdb0
@@ -1508,13 +1508,13 @@ void cSPUIPopupMenuWin::OnMouseWheel(float a, float b, int c, int delta) {
   }
   cSPUIPopupMenuScrollButton* btn = *pb;
   unsigned i = 0;
-  if (kScrollWheelCount > 0) {
+  if (gPopupMenuMouseWheelSkip > 0) {
     do {
       unsigned char f = btn->drawableHolder.Get()->Flags();
       if (!(f & 1) || !(f & 2)) break;
       OnScrollButtonClicked(up, false);
       i++;
-    } while (i < kScrollWheelCount);
+    } while (i < gPopupMenuMouseWheelSkip);
   }
   UpdateMouseFocus(1);
   BaseOnMouseWheel(a, b, c, delta);
@@ -1560,7 +1560,7 @@ extern "C" void __cdecl FUN_012fc210(void)
     *(int*)g_0164dd88 = (int)(t1004);
     kPopupMenuCopyHelper.mpFirst = (int)((int)g_0164dd80);
     *(int*)g_0164dd80 = (int)((int)g_014194ac);
-    kDefaultScrollTimeLimit = 250;
+    gPopupMenuScrollButtonTimerMS = 250;
     atexit(g_013c07b0);
     return;
 }
@@ -1582,7 +1582,7 @@ extern "C" void __cdecl FUN_012fc260(void)
     *(int*)g_0164dd98 = (int)(t1004);
     kPopupMenuCopyHelper.mpFirst = (int)((int)g_0164dd90);
     *(int*)g_0164dd90 = (int)((int)g_014194ac);
-    kScrollWheelCount = 5;
+    gPopupMenuMouseWheelSkip = 5;
     atexit(g_013c07c0);
     return;
 }
@@ -1605,7 +1605,7 @@ void init_1546064() {
 }
 
 // Globals this file owns
-float g_164dd7c;   // 0x0164dd7c
+float gPopupMenuBackgroundWindowExtraHeight;   // 0x0164dd7c
 extern "C" unsigned char g_0164dd80[4] = {0};   // 0x0164dd80
 extern "C" unsigned char g_0164dd84[4] = {0};   // 0x0164dd84
 extern "C" unsigned char g_0164dd88[4] = {0};   // 0x0164dd88

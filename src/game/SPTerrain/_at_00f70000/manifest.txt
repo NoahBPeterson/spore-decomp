@@ -1,3 +1,9 @@
 # source  symbol  va  flags
 # flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f70000.cpp  ?RegisterTerrainEffectMaps@@YAXPAVcTerrainMapSet@SP@@PAVcTerrainStateMgr@2@PAVcViewer@2@@Z  00f717b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?RenderStream@cEffectObject_s00f747a0@Swarm@EA@@UAEXPAX@Z  00f747a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?v04@cParticlesEffect_s00f747a0@Swarm@EA@@UAEXXZ  00f747e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?v28@cParticlesEffect_s00f747a0@Swarm@EA@@UAEXE@Z  00f748c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?v2c@cParticlesEffect_s00f747a0@Swarm@EA@@UAEXPAV123@@Z  00f74950  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?v08@cParticlesEffect_s00f747a0@Swarm@EA@@UAEXH@Z  00f749d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f70000.cpp  ?AdvanceParticles@cParticlesEffectOld@@QAEXM@Z  00f7ca60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

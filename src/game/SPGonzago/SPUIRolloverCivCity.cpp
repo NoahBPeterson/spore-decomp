@@ -679,6 +679,7 @@ public:
 struct cSPUIRolloverCivCityVehicle : cSPUIPropertyLayout_s00e2_9c80 {
     bool Init(uint32_t arg);                                           // 0x00e2a550
     void SetPurposeIcon(int purpose);                                  // 0x00e2b4f0
+    bool DoMessage(IWindow_s00e2_9c80* window, const struct WinMessage_s00e2b580& message);  // 0x00e2b580
 };
 struct cSPUICursorLayoutWidget : cSPUIPropertyLayout_s00e2_9c80 {
     void SetShown(bool shown);                                         // 0x00e2a600
@@ -1214,6 +1215,47 @@ void cSPUIRolloverCivCityVehicle::SetPurposeIcon(int purpose)
     }
 }
 
+// window message as the city-vehicle rollover reads it
+struct WinMessage_s00e2b580 {
+    void* source;           // +0x00
+    int   field_04;
+    int   eventType;        // +0x08
+    int   param;            // +0x0c
+};
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* r) throw(...);   // 0x00806d10
+
+// @ 0x00e2b580
+bool cSPUIRolloverCivCityVehicle::DoMessage(IWindow_s00e2_9c80* window, const WinMessage_s00e2b580& message)
+{
+    if (message.eventType == 0x11) {
+        if (((CursorNode_s00e2_b4f0*)window)->GetControlID() == 0x199a7de) {
+            IWindow_s00e2_9c80* found = mLayout.FindWindowByID(0x3058a88, true);
+            if (found != 0) {
+                CursorNode_s00e2_b4f0* cursorWindow = (CursorNode_s00e2_b4f0*)found;
+                float* vector = cursorWindow->GetVector();
+                float value[4];
+                value[0] = vector[0];
+                value[1] = vector[1];
+                value[2] = vector[2];
+                value[3] = vector[3];
+
+                void* begin;
+                void* end;
+                cursorWindow->GetBegin(&begin);
+                cursorWindow->GetEnd(&end);
+                while (begin != end) {
+                    void* cur = begin;
+                    begin = *(void**)cur;
+                    CursorNode_s00e2_b4f0* node = (CursorNode_s00e2_b4f0*)((uint8_t*)cur + g_cursorListOffset);
+                    node->SetSelected(1, node->GetControlID() == 0x338babf);
+                    Pollinator_00806d10((UIWindowInterface*)node, value);
+                }
+            }
+        }
+    }
+    return false;
+}
+
 // eastl rbtree node destruction (slice s00e2adb0)
 struct CStringNode_s00e2_b680
 {
@@ -1234,6 +1276,76 @@ void CStringTree_s00e2_b680::DoNukeSubtree(CStringNode_s00e2_b680* node)
         EASTL_allocator_deallocate(node);
         node = right;
     }
+}
+
+// eastl rbtree node insertion (slice s00e2adb0)
+struct WorldNodeIter_s00e2b6c0 {
+    WorldNode_s00e2_adb0* mpNode;
+    WorldNodeIter_s00e2b6c0(WorldNode_s00e2_adb0* p) : mpNode(p) {}
+    WorldNodeIter_s00e2b6c0(const WorldNodeIter_s00e2b6c0& o) : mpNode(o.mpNode) {}
+};
+struct WorldTree_s00e2b6c0 {
+    uint32_t mField00;                      // +0x00
+    WorldNode_s00e2_adb0* mpLeft;           // +0x04
+    WorldNode_s00e2_adb0* mpRight;          // +0x08
+    WorldNode_s00e2_adb0* mpRoot;           // +0x0c
+    uint8_t  mColor;                        // +0x10
+    uint8_t  mPad11[3];
+    uint32_t mSize;                         // +0x14
+    WorldNodeIter_s00e2b6c0 InsertNode(WorldNode_s00e2_adb0* parent, const uint32_t* key, bool left);
+};
+extern "C" void __cdecl RBTreeInsert_009216a0(WorldNode_s00e2_adb0* node, WorldNode_s00e2_adb0* parent, WorldNode_s00e2_adb0* header, int side) throw(...);  // 0x009216a0
+
+// @ 0x00e2b6c0
+WorldNodeIter_s00e2b6c0 WorldTree_s00e2b6c0::InsertNode(WorldNode_s00e2_adb0* parent, const uint32_t* key, bool left)
+{
+    int side = (!left && parent != (WorldNode_s00e2_adb0*)&mpLeft && key[0] >= parent->mKey[0]) ? 1 : 0;
+
+    WorldNode_s00e2_adb0* node = (WorldNode_s00e2_adb0*)operator new[](0x24, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    uint32_t* nv = node->mKey;
+    if (nv) {
+        nv[0] = key[0];
+        nv[1] = key[1];
+        nv[2] = key[2];
+        nv[3] = key[3];
+        nv[4] = key[4];
+    }
+    RBTreeInsert_009216a0(node, parent, (WorldNode_s00e2_adb0*)&mpLeft, side);
+    mSize++;
+    return WorldNodeIter_s00e2b6c0(node);
+}
+
+// eastl rbtree node creation (slice s00e2adb0); SPGonzago/_at_00d00000.cpp calls it by this name
+struct SmallNode_s00e2b7f0 {
+    SmallNode_s00e2b7f0* mpLeft;            // +0x00
+    SmallNode_s00e2b7f0* mpRight;           // +0x04
+    void*    mpValue;                       // +0x08
+    uint8_t  mByte0c;                       // +0x0c
+    uint8_t  mPad0d[3];
+    uint32_t mKey0;                         // +0x10
+    uint32_t mKey1;                         // +0x14
+};
+struct C_00e2b7f0_s00d01820 { int FUN_00e2b7f0(unsigned int source, unsigned int value); };
+
+// @ 0x00e2b7f0
+int C_00e2b7f0_s00d01820::FUN_00e2b7f0(unsigned int source, unsigned int value)
+{
+    SmallNode_s00e2b7f0* src = (SmallNode_s00e2b7f0*)source;
+    SmallNode_s00e2b7f0* node = (SmallNode_s00e2b7f0*)operator new[](0x18, "Simulator", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
+        0xd1);
+    uint32_t* key = &node->mKey0;
+    if (key != 0) {
+        key[0] = src->mKey0;
+        key[1] = src->mKey1;
+    }
+    node->mpLeft = 0;
+    node->mpRight = 0;
+    node->mpValue = (void*)value;
+    node->mByte0c = src->mByte0c;
+    return (int)node;
 }
 
 // @ 0x00e2c1e0

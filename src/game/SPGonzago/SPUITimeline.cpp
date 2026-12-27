@@ -23,6 +23,8 @@ using SP::sMathRandom;
 #include "EA/LimitStopwatch.h"
 #include "SP/cCameraManager.h"
 #include "SP/cString.h"
+#include "EA/Text/TextStyle.h"
+#include "SP/cIPropertyManager.h"
 using SP::cString;
 #include <math.h>
 #include <float.h>
@@ -293,8 +295,8 @@ int  gStageT40;
 int  gStageT50;
 int  gStageT60;
 int  gStageT70;
-float DAT_016ace10f = 0.0f;                               // 0x016ace10 pow constant
-float DAT_016ace20f = 0.0f;                               // 0x016ace20 pow exponent
+float gScreenEdgeBufferPercent = 0.0f;                               // 0x016ace10 pow constant
+float gScreenEdgeExponent = 0.0f;                               // 0x016ace20 pow exponent
 struct Object {
     virtual int  AddRef();                 // +0x00
     virtual int  Release();                // +0x04
@@ -1112,7 +1114,7 @@ public:
     bool mbExtraReset;                  // +0x528
 
     // out-of-slice members
-    void UpdateTransition(float fTime);                 // 0x00e3abf0
+    void UpdateTransition(int32_t nGameMode);           // 0x00e3abf0
     void UpdatePlayback() { ((TimelineCards*)this)->AnimateIcon(); }   // 0x00e389e0
     void ResetClip() { ((TimelineCards*)this)->Layout(); }              // 0x00e38450
     void FinishTransition();                            // 0x00e38fd0
@@ -1138,14 +1140,14 @@ public:
 unsigned int  gInitGuardMask;                            // 0x016acc84  one-time-init bits of the point statics below
 float gTransformedPoint[4][2];   // 0x016acc64  the four points FUN_00e3be20 maps through the transform, last one first
 // durations of the intro states
-unsigned int  gState3Duration;  // 0x016acd90
-unsigned int  gState4Duration;  // 0x016acda0
-unsigned int  gState5Duration;  // 0x016acdb0
-unsigned int  gState6Duration;  // 0x016acdc0
-unsigned int  gState7Duration;  // 0x016acdd0
-extern "C" float DAT_016acecc = 0.0f;                       // 0x016acecc
-extern "C" float DAT_016acde0 = 0.0f;                       // 0x016acde0
-extern "C" float DAT_016acf0c = 0.0f;                       // 0x016acf0c
+extern unsigned int  gCinematicStatePauseTimeMS;  // 0x016acd90
+extern unsigned int  gCinematicStateScrollTimeMS;  // 0x016acda0
+extern unsigned int  gCinematicStatePauseAfterScrollTimeMS;  // 0x016acdb0
+extern unsigned int  gCinematicStateShowEarnedTraitTimeMS;  // 0x016acdc0
+extern unsigned int  gCinematicStateShowSpaceTraitTimeMS;  // 0x016acdd0
+extern "C" float gLineThickness = 0.0f;                       // 0x016acecc
+extern "C" float gCinematicPageOffset = 0.0f;                       // 0x016acde0
+extern "C" float gLineEventCircleRadius = 0.0f;                       // 0x016acf0c
 float          gHalfPi = 1.57079637f;  // 0x015a5890
 // a resource key (id, type, group) per game mode
 unsigned int  gModeHintKeys[12] = { 0xbf826d2au, 0x00b1b104u, 0x3629f036u, 0xe8c00705u, 0x00b1b104u, 0x3629f036u, 0xbb0a7e62u, 0x00b1b104u, 0x3629f036u, 0xa9a6bab4u, 0x00b1b104u, 0x3629f036u };  // 0x015a5984
@@ -1511,11 +1513,11 @@ extern u8   g_1654c05;                  // 0x01654c05  "no game mode" sentinel
 // ---- items of slice s00e42100 end
 
 // ---- items of slice s00e423a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float    gColorAlpha_016acf1c;
-int      gTimelineMaxTime;       // 0x016acf2c  last time on the timeline, in the unit of mTime
-float    gScrollMargin_016acf3c;
-extern int      gShowDelayMs_016acf4c;
-float    gAnimTime_016ace00;
+float    gTintAlpha;
+extern int gLineIntroTimeMS;       // 0x016acf2c  last time on the timeline, in the unit of mTime
+float    gEventLoadScreenBufferPercentage;
+extern int      gEventLoadIntervalMS;
+float    gMoveVerticalMarkerTimeSeconds;
 __forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 inline float Saturate(float v)
 {
@@ -1721,7 +1723,7 @@ struct cTimelinePanel {
     int   mTime;                     // +0x280
     int   mMode;                     // +0x284
 
-    __forceinline bool DelayElapsed() { return mHoverTimer.GetElapsedTime() > (uint64_t)(int64_t)gShowDelayMs_016acf4c; }
+    __forceinline bool DelayElapsed() { return mHoverTimer.GetElapsedTime() > (uint64_t)(int64_t)gEventLoadIntervalMS; }
     void Update(uint32_t dt);
 };
 inline void AssignRef(IWindow_s00e4_23a0*& dst, IWindow_s00e4_23a0* src)
@@ -2049,7 +2051,7 @@ struct PropPtr_s00e3_f7a0 {
     }
 };
 void*  FUN_0067de90(int nSize);                                   // pool alloc (sized)
-float  g_flHeightLimit;                                           // 0x016ace30
+float  gEndOfLevelDispositionClamp;                                           // 0x016ace30
 // ---- items of slice s00e3eca0 end
 
 // ---- items of slice s00e43270 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3331,7 +3333,7 @@ void SP::cSPUITimeline::SetTimelineTime(uint32_t lo, uint32_t hi)
 // @ 0x00e37750
 bool SP::cSPUITimeline::FUN_00e37750()
 {
-    if (mn280 < gTimelineMaxTime)
+    if (mn280 < gLineIntroTimeMS)
         return true;
     unsigned v = mn284;
     return v != 0 && v != 8;
@@ -3563,10 +3565,10 @@ double SP::cSPUITimeline::FUN_00e37d70(float v)
     float x = SseClamp(v, -1.0f, 1.0f);
     volatile float ret = x;
     if (x > 1.0f / 3.0f) {
-        return powf((x - (1.0f / 3.0f)) * 1.5f, DAT_016ace20f) * DAT_016ace10f * 0.6666666f + (1.0f / 3.0f);
+        return powf((x - (1.0f / 3.0f)) * 1.5f, gScreenEdgeExponent) * gScreenEdgeBufferPercent * 0.6666666f + (1.0f / 3.0f);
     }
     if (x < -1.0f / 3.0f) {
-        return (-1.0f / 3.0f) - powf((x - (-1.0f / 3.0f)) * -1.5f, DAT_016ace20f) * DAT_016ace10f * 0.6666666f;
+        return (-1.0f / 3.0f) - powf((x - (-1.0f / 3.0f)) * -1.5f, gScreenEdgeExponent) * gScreenEdgeBufferPercent * 0.6666666f;
     }
     return ret;
 }
@@ -4918,10 +4920,123 @@ EA::UTFWin::IWindow* cSPUITimeline_s00e3_a990::FindPreviousTrack(float fScreenX,
     return pNearest;
 }
 
-// @ 0x00e3abf0
-void cSPUITimeline_s00e3_a990::UpdateTransition(float fTime)
+// What the timeline's stage captions need of the text styles and of the window's text interface.
+struct UIWindowInterface;
+struct cImageArea { float left, top, right, bottom; };
+namespace EA { namespace UTFWin { class Image; }}
+namespace SP { struct ResourceKey; }
+EA::UTFWin::Image* GetImageFromTexture(int nInstance, int nGroup, int nWidth, int nHeight);                 // 0x008060d0
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                               // 0x008068d0
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pArea);                                       // 0x00805ea0
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* pArea) throw(...);                         // 0x00806d10
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* pKey, SP::cString* pText) throw(...);                 // 0x006b56d0
+namespace EA { namespace Text {
+class StyleManager;
+StyleManager* GetStyleManager(bool bCreate);                                                                // 0x00885bd0
+class TextStyleManager {
+public:
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;                                  // 0x00894670
+};
+}}
+struct cStageText { uint8_t mData[0x208]; };              // one localized text of a property list
+struct cStageCaption {                                    // EA::UTFWin::IWinText
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11)
+    virtual void SetTextSize(float fSize);            // +0x30
+};
+static const uint32_t kStageTextCount = 4;                // captions of a stage
+
+static inline uint32_t GetTimelineStageCount()
 {
-    (void)fTime;
+    uint32_t nCount = 5;
+    if (IsWorldLayoutFlagSet(2))
+        nCount = 6;
+    return nCount;
+}
+static inline uint32_t GetVariantCount(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mElementCount;
+    return value.mTypeId != EA::Variant::kTypeUndefined;
+}
+static inline const void* GetVariantData(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mpData;
+    return value.mTypeId != EA::Variant::kTypeUndefined ? &value : 0;
+}
+
+// @ 0x00e3abf0
+// Shows the stage's title picture and its four captions, with the captions' text scaled to the screen.
+void cSPUITimeline_s00e3_a990::UpdateTransition(int32_t nGameMode)
+{
+    EA::AutoRefCount<SP::cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0x9362a3de, 0x8c509d6c, pList.AsPPTypeParam());
+    if (pList) {
+        const int32_t nLevel = GetGameLevel(nGameMode);
+        cImageArea area;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+        const float fHeight = area.bottom - area.top;
+
+        int32_t nImageCount = 0;
+        const EA::ResourceMan::Key* pImages = 0;
+        SP_GetPropertyVector((Property*)pList.get(), 0x65b016dc, &nImageCount, &pImages);
+        if (pImages && nImageCount == GetTimelineStageCount()) {
+            void* const pImage = GetImageFromTexture(pImages[nLevel].mInstance, pImages[nLevel].mGroup, -1, -1);
+            if (pImage) {
+                cUIWindow* pWindow = mpLeftLayout->FindWindowByID(0x660bfb8, 1);
+                if (pWindow)
+                    SetWindowDrawableImage((UIWindowInterface*)pWindow, pImage, 0);
+                if (IsWorldLayoutFlagSet(2)) {
+                    pWindow = mpRightLayout->FindWindowByID(0x660bfb8, 1);
+                    if (pWindow)
+                        SetWindowDrawableImage((UIWindowInterface*)pWindow, pImage, 0);
+                }
+                pWindow = mpLeftLayout->FindWindowByID(0x64cf2a8, 1);
+                Pollinator_00806d10((UIWindowInterface*)pWindow, (float*)&area);
+                if (IsWorldLayoutFlagSet(2)) {
+                    pWindow = mpRightLayout->FindWindowByID(0x64cf2a8, 1);
+                    Pollinator_00806d10((UIWindowInterface*)pWindow, (float*)&area);
+                }
+            }
+        }
+
+        const EA::Variant& texts = pList->GetProperty(0xb3d5d002);
+        if (GetVariantCount(texts) == GetTimelineStageCount() * kStageTextCount) {
+            const cStageText* const pTexts = (const cStageText*)GetVariantData(texts);
+            EA::Text::StyleManager* const pStyles = EA::Text::GetStyleManager(true);
+            if (pStyles) {
+                for (uint32_t i = 0; i < kStageTextCount; ++i) {
+                    EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)mpLeftLayout->FindWindowByID(0x5cbe0b0 + i, 1);
+                    if (pWindow) {
+                        SP::cString text;
+                        FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                        pWindow->SetText(text.c_str());
+                        cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
+                        if (pWinText) {
+                            const EA::Text::TextStyle* const pStyle = ((EA::Text::TextStyleManager*)pStyles)->GetStyle(pWindow->GetTextStyle(), 0);
+                            if (pStyle)
+                                pWinText->SetTextSize(floorf(pStyle->mfSize * fHeight / 600.0f));
+                        }
+                    }
+                    if (IsWorldLayoutFlagSet(2)) {
+                        pWindow = (EA::UTFWin::IWindow*)mpRightLayout->FindWindowByID(0x5cbe0b0 + i, 1);
+                        if (pWindow) {
+                            SP::cString text;
+                            FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                            pWindow->SetText(text.c_str());
+                            cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
+                            if (pWinText) {
+                                const EA::Text::TextStyle* const pStyle = ((EA::Text::TextStyleManager*)pStyles)->GetStyle(pWindow->GetTextStyle(), 0);
+                                if (pStyle)
+                                    pWinText->SetTextSize(floorf(pStyle->mfSize * fHeight / 600.0f));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00e3afb0
@@ -5055,7 +5170,6 @@ struct cTimelineImageRef {
         return &mpObject;
     }
 };
-struct cImageArea { float left, top, right, bottom; };
 struct cImageWindow {                                                 // EA::UTFWin::IWindow
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12)
@@ -5198,32 +5312,32 @@ void cUIManager::FUN_00e3b9e0(int dt)
         {
             void* o = (void*)MEM(unsigned int, 0x3c);
             float* pf = (float*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)o)[0x38 / 4])(o);
-            float v = MEM(float, 0x28c) - (pf[2] - pf[0]) * DAT_016acde0;
+            float v = MEM(float, 0x28c) - (pf[2] - pf[0]) * gCinematicPageOffset;
             scratch = 0.0f;
             float* picked = &scratch;
             if (v > 0.0f) picked = &v;
             MEM(float, 0x270) = *picked;
             MEM(float, 0x290) = *picked;
         }
-        MEM(unsigned int, 0x288) = gState3Duration;
+        MEM(unsigned int, 0x288) = gCinematicStatePauseTimeMS;
         MEM(int, 0x284) = 3;
         return;
     case 3:
         if (timeLeft < 1)
         {
-            MEM(unsigned int, 0x288) = gState4Duration;
+            MEM(unsigned int, 0x288) = gCinematicStateScrollTimeMS;
             MEM(int, 0x284) = 4;
             return;
         }
         break;
     case 4:
-        MEM(float, 0x270) = ((float)(gState4Duration - timeLeft) / (float)gState4Duration) *
+        MEM(float, 0x270) = ((float)(gCinematicStateScrollTimeMS - timeLeft) / (float)gCinematicStateScrollTimeMS) *
                             (MEM(float, 0x28c) - MEM(float, 0x290)) + MEM(float, 0x290);
         if (timeLeft < 1)
         {
             if (MEM(unsigned int, 0x5c) != 0)
                 ((void(__thiscall*)(void*, int, int))(*(unsigned int**)(char*)MEM(void*, 0x5c))[0x7c / 4])((void*)MEM(unsigned int, 0x5c), 2, 0);
-            MEM(unsigned int, 0x288) = gState5Duration;
+            MEM(unsigned int, 0x288) = gCinematicStatePauseAfterScrollTimeMS;
             MEM(int, 0x284) = 5;
             return;
         }
@@ -5238,7 +5352,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 void* r = FUN_00e3a730(*(unsigned int*)(i + 0xe4), 0);
                 if (r != 0)
                     FUN_00677360(1);
-                MEM(unsigned int, 0x288) = gState6Duration;
+                MEM(unsigned int, 0x288) = gCinematicStateShowEarnedTraitTimeMS;
                 MEM(int, 0x284) = 6;
                 return;
             }
@@ -5259,7 +5373,7 @@ void cUIManager::FUN_00e3b9e0(int dt)
                 void* r = FUN_00e3a730(0x2db6dad3u, 1);
                 if (r != 0)
                     FUN_00677360(1);
-                MEM(unsigned int, 0x288) = gState7Duration;
+                MEM(unsigned int, 0x288) = gCinematicStateShowSpaceTraitTimeMS;
                 MEM(int, 0x284) = 7;
                 return;
             }
@@ -5370,7 +5484,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
     p5c.x = p5[0];           p5c.y = p5[1];
 
     int iVar8 = 0x1e;
-    float local_54 = (float)MEM(int, 0x280) / (float)gTimelineMaxTime;
+    float local_54 = (float)MEM(int, 0x280) / (float)gLineIntroTimeMS;
     int local_90 = 0x1e;
     char cVar4 = 0;
 
@@ -5427,7 +5541,7 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
                 }
             }
 
-            float fVar10b = DAT_016acecc * p9;
+            float fVar10b = gLineThickness * p9;
             if (fVar1 != local_a8)
             {
                 double ang = gHalfPi - atan(fabs((fVar2 - local_a4) / (fVar1 - local_a8)));
@@ -5439,15 +5553,15 @@ char cUIManager::FUN_00e3c1a0(unsigned int* p2, float* p3, unsigned int* p4, flo
 
             Vector2 t1, t2, t3, t4;
             float* r;
-            r = FUN_00e3a570(&t1, local_a8, local_a4 - fVar10b, &p3c, DAT_016acf0c, &p4c, DAT_016acf0c, -1.0f);
+            r = FUN_00e3a570(&t1, local_a8, local_a4 - fVar10b, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, -1.0f);
             float fStack_48 = r[0], fStack_44 = r[1];
-            r = FUN_00e3a570(&t2, local_a8, fStack_80, &p3c, DAT_016acf0c, &p4c, DAT_016acf0c, 1.0f);
+            r = FUN_00e3a570(&t2, local_a8, fStack_80, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, 1.0f);
             float uStack_84 = r[0], fStack_80b = r[1];
-            r = FUN_00e3a570(&t3, fVar1, fStack_74, &p3c, DAT_016acf0c, &p4c, DAT_016acf0c, -1.0f);
+            r = FUN_00e3a570(&t3, fVar1, fStack_74, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, -1.0f);
             float uStack_78 = r[0], fStack_74b = r[1];
-            r = FUN_00e3a570(&t4, fVar1, fStack_6c, &p3c, DAT_016acf0c, &p4c, DAT_016acf0c, 1.0f);
+            r = FUN_00e3a570(&t4, fVar1, fStack_6c, &p3c, gLineEventCircleRadius, &p4c, gLineEventCircleRadius, 1.0f);
             float uStack_70 = r[0], fStack_6cb = r[1];
-            float fStack_4c = fVar10b / DAT_016acecc;
+            float fStack_4c = fVar10b / gLineThickness;
 
             void* wm = SP::WindowManager();
             wm = (void*)((void*(__thiscall*)(void*))(*(unsigned int**)(char*)wm)[4 / 4])(wm);
@@ -6458,7 +6572,7 @@ float __fastcall FUN_00e3f7a0(cSPUILayoutManager_s00e3_eca0* pThis, int, uint32_
                 SP::GetPropertyAsKeyInstance((const SP::cPropertyList*)pProp.mp, 0x91ad064, &iOtherKey);
                 if (iKey == iOtherKey) {
                     float fValue = SseClamp((float)((SP::cSPUITimeline*)pThis)->FUN_00e37d70(item.mpKeyInstance->mValue),
-                                            -g_flHeightLimit, g_flHeightLimit);
+                                            -gEndOfLevelDispositionClamp, gEndOfLevelDispositionClamp);
                     *pMap->get(&iKey) = fValue;
                     return fValue;
                 }
@@ -7380,7 +7494,7 @@ void cTimelinePanel::Update(uint32_t dt)
 
     static float sScreenWidth = Width(((IWindowManager*)SP::WindowManager())->GetMainWindow()->GetRealArea());
 
-    float progress = (float)mTime / (float)gTimelineMaxTime;
+    float progress = (float)mTime / (float)gLineIntroTimeMS;
     ((cUIManager*)this)->FUN_00e3b9e0(dt);
 
     bool bShowed = false;
@@ -7406,8 +7520,8 @@ void cTimelinePanel::Update(uint32_t dt)
             int what;   // 0: on screen, 1: off screen, 2: just outside the view
             if (progress >= 1.0f) {
                 bool inView = right >= 0.0f && sScreenWidth > left;
-                bool nearView = right >= -(gScrollMargin_016acf3c * sScreenWidth) &&
-                                (gScrollMargin_016acf3c + 1.0f) * sScreenWidth > left;
+                bool nearView = right >= -(gEventLoadScreenBufferPercentage * sScreenWidth) &&
+                                (gEventLoadScreenBufferPercentage + 1.0f) * sScreenWidth > left;
                 what = inView ? 0 : nearView ? 2 : 1;
             } else {
                 what = (right >= 0.0f && sScreenWidth * progress > left) ? 0 : 1;
@@ -7460,7 +7574,7 @@ void cTimelinePanel::Update(uint32_t dt)
             pos.x = (mSliderMax.x - mSliderMin.x) * t + mSliderMin.x;
             pos.y = (mSliderMax.y - mSliderMin.y) * t + mSliderMin.y;
         }
-        float seconds = GetElapsedSeconds_00805080(gAnimTime_016ace00, 0, mpSlider, 2);
+        float seconds = GetElapsedSeconds_00805080(gMoveVerticalMarkerTimeSeconds, 0, mpSlider, 2);
         mpAnimator->AddAnimation_007f8d10(SPUICreateWindowAnimationTargetPosition_007f80d0(mpSlider, pos, seconds));
     }
 
@@ -7540,13 +7654,13 @@ void cTimelinePanel::Update(uint32_t dt)
             float f = l.y / (r.y2 - r.y1);
             int index;
             if (0.333f > f) {
-                mTargetColor[0][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(0), gColorAlpha_016acf1c);
+                mTargetColor[0][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(0), gTintAlpha);
                 index = 0;
             } else if (0.666f > f) {
-                mTargetColor[1][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(1), gColorAlpha_016acf1c);
+                mTargetColor[1][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(1), gTintAlpha);
                 index = 1;
             } else {
-                mTargetColor[2][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(2), gColorAlpha_016acf1c);
+                mTargetColor[2][0] = ColorRGBA(mpColorPicker->GetColor_00e461c0(2), gTintAlpha);
                 index = 2;
             }
             mpColorPicker->SetItemColor(index, 1);
@@ -7569,8 +7683,8 @@ void cTimelinePanel::Update(uint32_t dt)
     int time = mTime + (int)dt;
     if (time < 0)
         time = 0;
-    else if (time > gTimelineMaxTime)
-        time = gTimelineMaxTime;
+    else if (time > gLineIntroTimeMS)
+        time = gLineIntroTimeMS;
     mTime = time;
     mpAnimator->Update();
 }

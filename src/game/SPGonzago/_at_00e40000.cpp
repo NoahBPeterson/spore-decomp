@@ -1226,7 +1226,7 @@ struct cEditorVerbIconPanel {
 
 // ---- items of slice s00e48bb0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef uint32_t u32_s00e4_8bb0;
-struct Key3_s00e4_8bb0 { u32_s00e4_8bb0 a, b, c; };
+struct Key3_s00e4_8bb0 { uint32_t a, b, c; };
 struct V2 { float x, y; };
 struct CSpuiLayout;
 struct LayoutStreamRefOps { cSPUILayout* p; LayoutStreamRefOps &assign(CSpuiLayout *); };    // 0x572620
@@ -1257,9 +1257,9 @@ struct PtrSlot {
     }
 };
 struct PtrVec_s00e4_8bb0 {  // 0xe25bd0
-    void* begin;
-    void* end;
-    void* cap;
+    void** begin;
+    void** end;
+    void** cap;
     void Erase(void*, void*);
 };
 struct SpVecF { float* begin; float* end; float* cap; void resize(int); };      // 0x4afc80
@@ -1293,6 +1293,22 @@ struct AbilHost {
     void LayoutAbilitiesCompact(void* obj, int b, void* out);    // 0x5a1920
 };
 struct KeyMgr { void* Resolve(void* key); };                     // 0xe3ec20
+struct LayoutKeys {
+    typedef Key3_s00e4_8bb0 Key;
+    Key* begin;
+    Key* end;
+    Key* cap;
+
+    __forceinline void Erase(Key* first, Key* last) {
+        Key* dest = first;
+        Key* const limit = this->end;
+        for (Key* src = last; src != limit; ++src, ++dest)
+            *dest = *src;
+        for (; dest != end; ++dest)
+            dest->~Key();
+        end -= last - first;
+    }
+};
 struct C;
 struct C {
     uint8_t   pad00[0x0c];                                       // +0x00
@@ -1301,12 +1317,25 @@ struct C {
     cSPUILayout* mpLayout14;                                     // +0x14
     uint32_t  mLayoutKey;                                        // +0x18
     void*     mpParentWin;                                       // +0x1c
-    uint8_t   pad20[0x44];                                       // +0x20
+    void*     mpWindow;                                          // +0x20
+    uint8_t   pad24[4];
+    typedef PtrVec_s00e4_8bb0 LayoutItemList;
+    LayoutItemList mControls;                                    // +0x28
+    uint32_t  mControlAllocator[2];
+    LayoutItemList mItems;                                       // +0x3c
+    uint32_t  mItemAllocator[2];
+    LayoutKeys mKeys;                                            // +0x50
+    uint32_t  mKeyAllocator[2];
     void*     mpProps;                                           // +0x64
     int       mId;                                               // +0x68
     uint8_t   mbVisible;                                         // +0x6c
     uint8_t   mbSetup;                                           // +0x6d
-    uint8_t   pad6e[0x3a];                                       // +0x6e
+    uint8_t   pad6e[0x2a];                                       // +0x6e
+    // Names for the four UI services are provisional.
+    void*     mpController;                                      // +0x98
+    void*     mpView;                                            // +0x9c
+    void*     mpPanel;                                           // +0xa0
+    void*     mpOverlay;                                         // +0xa4
     int       mOwner;                                            // +0xa8
     uint8_t   padac[0x14];                                       // +0xac
     C**       mpChildBegin;                                      // +0xc0
@@ -3492,48 +3521,53 @@ void C::Shutdown()
 {
     mbSetup = 0;
 
-    void* p = *(void**)((char*)this + 0x98);
+    // Each shutdown callback can replace or clear its owning slot.
+    void* p = mpController;
     if (p) {
         CALL0(p, 8);
-        if (*(void**)((char*)this + 0x98)) {
-            *(void**)((char*)this + 0x98) = 0;
+        p = mpController;
+        if (p) {
+            mpController = 0;
             CALL0(p, 1);
         }
     }
 
-    p = *(void**)((char*)this + 0x9c);
+    p = mpView;
     if (p) {
         CALL0(p, 2);
-        p = *(void**)((char*)this + 0x9c);
+        p = mpView;
         if (p) {
-            *(void**)((char*)this + 0x9c) = 0;
+            mpView = 0;
             CALL0((char*)p + 0x10, 1);
         }
     }
 
-    p = *(void**)((char*)this + 0xa4);
+    p = mpOverlay;
     if (p) {
         CALL0(p, 10);
-        if (*(void**)((char*)this + 0xa4)) {
-            *(void**)((char*)this + 0xa4) = 0;
+        p = mpOverlay;
+        if (p) {
+            mpOverlay = 0;
             CALL0(p, 1);
         }
     }
 
-    p = *(void**)((char*)this + 0xa0);
+    p = mpPanel;
     if (p) {
         CALL0(p, 5);
-        if (*(void**)((char*)this + 0xa0)) {
-            *(void**)((char*)this + 0xa0) = 0;
+        p = mpPanel;
+        if (p) {
+            mpPanel = 0;
             CALL0(p, 1);
         }
     }
 
-    p = *(void**)((char*)this + 0x20);
+    p = mpWindow;
     if (p) {
         CALL1(p, 0x42, this);
-        if (*(void**)((char*)this + 0x20)) {
-            *(void**)((char*)this + 0x20) = 0;
+        p = mpWindow;
+        if (p) {
+            mpWindow = 0;
             CALL0(p, 1);
         }
     }
@@ -3568,37 +3602,16 @@ void C::Shutdown()
         }
     }
 
-    int n = (*(int**)((char*)this + 0x40) - *(int**)((char*)this + 0x3c));
-    for (int i = 0; i < n; i++) {
-        void* e = (void*)(*(int**)((char*)this + 0x3c))[i];
+    int n = mItems.end - mItems.begin;
+    for (int i = 0; i < n; ++i) {
+        void* e = mItems.begin[i];
         CALL0(e, 9);
     }
-    {
-        PtrVec_s00e4_8bb0* v = (PtrVec_s00e4_8bb0*)((char*)this + 0x3c);
-        v->Erase(v->begin, v->end);
-    }
-    {
-        PtrVec_s00e4_8bb0* v = (PtrVec_s00e4_8bb0*)((char*)this + 0x28);
-        v->Erase(v->begin, v->end);
-    }
-
-    // Re-append the 12-byte triple vector to itself (matches the inlined copy).
-    {
-        char* b = *(char**)((char*)this + 0x50);
-        char* e = *(char**)((char*)this + 0x54);
-        char* d = b;
-        char* s = e;
-        if (s != e) {
-            do {
-                *(int*)(d + 0) = *(int*)(s + 0);
-                *(int*)(d + 4) = *(int*)(s + 4);
-                *(int*)(d + 8) = *(int*)(s + 8);
-                d += 12; s += 12;
-            } while (s != e);
-        }
-        int cnt = (int)(e - b) / 12;
-        *(char**)((char*)this + 0x54) = e + cnt * 12;
-    }
+    LayoutItemList* items = &mItems;
+    items->Erase(items->begin, items->end);
+    mControls.Erase(mControls.begin, mControls.end);
+    LayoutKeys* keys = &mKeys;
+    keys->Erase(keys->begin, keys->end);
 
     int n2 = (int)(mpChildEnd - mpChildBegin);
     for (int i = 0; i < n2; i++) {

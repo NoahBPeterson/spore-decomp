@@ -2902,6 +2902,30 @@ void FUN_00ec4e80(Rec_s00ec40b0* first, Rec_s00ec40b0* last, int depth)
         FUN_00ec4de0(first, last, last);
 }
 
+static inline int SortLog2_s00ec4f00(int x)
+{
+    int i;
+    for (i = 0; x; ++i)
+        x >>= 1;
+    return i;
+}
+
+// @ 0x00ec4f00  -- sort dispatcher
+void FUN_00ec4f00(Rec_s00ec40b0* first, Rec_s00ec40b0* last)
+{
+    if (first == last) return;
+    FUN_00ec4e80(first, last, SortLog2_s00ec4f00((int)(last - first)) * 2 - 2);
+    if ((int)(last - first) > 0x1c)
+    {
+        FUN_00ec44a0(first, first + 0x1c);   // 0xe0 bytes = 0x1c records
+        FUN_00ec4500(first + 0x1c, last);
+    }
+    else
+    {
+        FUN_00ec44a0(first, last);
+    }
+}
+
 // ---------------------------------------------------------------- s00ec40b0 (continued)
 // Sporepedia asset controller: reset / completion helpers. Local stand-ins carry only
 // what these functions read; names ending in _s<address> are file-local.
@@ -4325,8 +4349,8 @@ struct cSettingsBlock_s00ecfb40 {
 };
 struct cSelectionServer_s00ecfb40 {
     void* mUnk00;
-    __forceinline unsigned char HasSetting(int);                          // 0x00f3ec90
-    unsigned char HasSettingSmall(int);                     // 0x00f326d0
+    __forceinline unsigned char HasComplexityLeft(int);                          // 0x00f3ec90
+    unsigned char HasTerraformComplexityLeft(int);                     // 0x00f326d0
 };
 struct cEconomyValues_s00ecfb40 {
     char pad00[8];
@@ -4397,7 +4421,7 @@ void cEconomyValues_s00ecfb40::SetValue(int index, int value)
 unsigned int __stdcall FUN_00ecff30_s00ecfb40(int id, cSettingsBlock_s00ecfb40* settings)
 {
     cSelectionServer_s00ecfb40* server = *(cSelectionServer_s00ecfb40**)((char*)g_16c7aa4 + 0x74);
-    if (!server->HasSetting(id)) {
+    if (!server->HasComplexityLeft(id)) {
         if (settings) {
             settings->mName.Load(0x81219557u, 0x7426209u, 0);
             settings->mDesc.Load(0x81219557u, 0x742620au, 0);
@@ -4421,7 +4445,7 @@ cSmallRef_s00ecfb40::cSmallRef_s00ecfb40(cSelectionServer_s00ecfb40* server)
 // @ 0x00ECFFD0
 unsigned int cSmallRef_s00ecfb40::Load(int id, cSettingsBlock_s00ecfb40* settings)
 {
-    if (!mpServer->HasSettingSmall(id)) {
+    if (!mpServer->HasTerraformComplexityLeft(id)) {
         if (settings) {
             settings->mName.Load(0x81219557u, 0x7426209u, 0);
             settings->mDesc.Load(0x81219557u, 0x742620au, 0);
@@ -7867,7 +7891,6 @@ __forceinline void* __cdecl FUN_00ec4d30(void* a, void* b, void* c);
 
 void  __cdecl FUN_00ec4e50(void* a);
 
-void* __cdecl FUN_00ec4f00(void* a, void* b);
 
 int *__cdecl FUN_00ac0d80(int *a, int *b, int *c);
 
@@ -7938,7 +7961,7 @@ u8 cTestScript::HandleMessage(int msg, void* args)
             if (((int(__thiscall*)(RefObj*))((void**)o->mpVtbl)[0x10 / 4])(o) == (int)0x86080586) {
                 if (!FUN_00ec48c0((int *)((char*)o + 0x30), (int *)&mpBufBegin)) {
                     if (flag == 1) {
-                        FUN_00ec4f00(mpBufBegin, mpBufEnd);
+                        FUN_00ec4f00((Rec_s00ec40b0*)mpBufBegin, (Rec_s00ec40b0*)mpBufEnd);
                         void* sub = *(void**)((char*)o + 8);
                         u8 i = 0;
                         int cnt = (int)FUN_00612a50((char*)sub + 0x60);
@@ -8985,7 +9008,7 @@ struct Obj {
 };
 struct BigObj { bool FinalizeString(WStr*); };
 struct TutCmds_s2a490 { void Build_00f2a6a0(); };
-namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasSetting(int); }; }
+namespace s00f3de30 { struct cX { void* FUN_00f3e8a0(int); int HasComplexityLeft(int); }; }
 void __fastcall Migrated_00ecdd70(int*);
 void __fastcall FUN_00ece790(int*);
 int QueryStimulus(cStimulusContext*, unsigned int);
@@ -9213,8 +9236,8 @@ __forceinline void  __fastcall FUN_00f2a6a0(void* a0)
 { ((TutCmds_s2a490*)a0)->Build_00f2a6a0(); }
 __forceinline u8 PropBaseA22::Check(int a, void* keys)
 { return (u8)FUN_00f2c330(a != 0, (KeyVec_s2b3d0*)keys); }
-__forceinline unsigned char cSelectionServer_s00ecfb40::HasSetting(int a0)
-{ return (unsigned char)((s00f3de30::cX*)this)->HasSetting(a0); }
+__forceinline unsigned char cSelectionServer_s00ecfb40::HasComplexityLeft(int a0)
+{ return (unsigned char)((s00f3de30::cX*)this)->HasComplexityLeft(a0); }
 __forceinline void  __cdecl operator_delete(void* p)
 { ::operator delete[](p); }
 __forceinline void* __cdecl operator new[](unsigned int size, const char* name, int a, int b, int c, int d)

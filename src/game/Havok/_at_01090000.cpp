@@ -1179,9 +1179,11 @@ class hkPhantom_s0108_2350;
 class hkConstraintInstance_s0108_69e0; class hkAction_s0108_69e0;
 enum hkUpdateCollisionFilterOnWorldMode_s0108_69e0 { hkUpdateWorldMode_0 = 0 };
 enum hkUpdateCollectionFilterMode_s0108_69e0 { hkUpdateCollectionMode_0 = 0 };
+class hkWorld;
 class hkWorld_s00ae_f610 {
 public:
-    char m_pad00[0x38]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
+    char m_pad00[0x0c]; float m_currentTime; float m_timeOfNextFrame; float m_timeOfLastPsi; float m_timeOfNextPsi;   // +0x0c..+0x18
+    char m_pad1c[0x38 - 0x1c]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
     char m_pad40[0x78 - 0x40]; void* m_simPtr;                  // +0x78
     char m_pad7c[0x88 - 0x7c]; int m_field88; int m_field8c;    // +0x88, +0x8c
     char m_pad90[4];                                            // +0x90..+0x93
@@ -4557,6 +4559,64 @@ void hkDiscreteSimulation::processAgentCollideDiscrete(void* entry, const void* 
     }
 }
 
+// ---- support for hkAsynchronousSimulation::recoverFromStepFailure (0x0109be00) -------------------
+extern float g_hkRealZero;                           // 0x01485378
+extern float g_hkRealOne;                            // 0x01485720
+
+class hkAsynchronousSimulation
+{
+public:
+    virtual void v0();
+    virtual void v1();
+    virtual int executeStep(hkWorld* world, int mode, void* arg);          // slot 2 (+0x8)
+    virtual int recoverFromStepFailure(hkWorld* world, int result);        // 0x0109be00
+    virtual int stepDeltaTime(hkWorld* world, float deltaTime, float maxDeltaTime);   // 0x0109bed0 (match/slices/s0109b490)
+    int m_refCounts;                                  // +0x4
+    void* m_arg8;                                     // +0x8   payload handed to executeStep
+};
+
+struct hkTime_s0109be00
+{
+    float m_startTime, m_endTime, m_deltaTime, m_invDeltaTime;
+    hkTime_s0109be00(float start, float end)
+    {
+        m_startTime = start;
+        m_endTime = end;
+        m_deltaTime = end - start;
+        m_invDeltaTime = (m_deltaTime == g_hkRealZero) ? 0.0f : g_hkRealOne / m_deltaTime;
+    }
+};
+
+void hkDiscreteSimulation_stepCollide(hkDiscreteSimulation_s0109a200* self, hkWorld_s00ae_f610* world, const hkStepInfo_s0109a200& stepInfo);   // 0x0109a200
+
+static inline void stepCollide_s0109be00(hkAsynchronousSimulation* self, hkWorld_s00ae_f610* world, const void* time)
+{
+    // retail calls it with the simulation in ecx
+    struct Probe {};
+    typedef void (Probe::*Member)(hkWorld_s00ae_f610*, const void*);
+    union { void (*f)(hkDiscreteSimulation_s0109a200*, hkWorld_s00ae_f610*, const hkStepInfo_s0109a200&); Member m; } u;
+    u.f = &hkDiscreteSimulation_stepCollide;
+    (((Probe*)self)->*u.m)(world, time);
+}
+
+// @ 0x0109be00
+int hkAsynchronousSimulation::recoverFromStepFailure(hkWorld* world, int result)
+{
+    hkWorld_s00ae_f610* w = (hkWorld_s00ae_f610*)world;
+    if (result == 1)
+        return executeStep(world, 0, m_arg8);
+
+    hkTime_s0109be00 time(w->m_timeOfLastPsi, w->m_timeOfNextPsi);
+
+    w->updateCollisionFilterOnWorld(hkUpdateWorldMode_0, (hkUpdateCollectionFilterMode_s0108_69e0)1);
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+    stepCollide_s0109be00(this, w, &time);
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+    return executeStep(world, 0, m_arg8);
+}
+
 // @ 0x0109c3b0
 int FUN_0109c3b0(int* a, int* b)
 {
@@ -4787,6 +4847,19 @@ void hkEntityFireEntityRemoved(hkEntity_s0109_e730* entity)
     }
 }
 
+// @ 0x0109e760
+void hkEntityFireEntityActivated(hkEntity_s0109_e730* entity)
+{
+    int i = entity->m_entityListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkEntityListener_s0109_e730* listener = entity->m_entityListeners.m_data[i];
+        if (listener)
+            listener->entityActivatedCallback(entity);
+        --i;
+    }
+}
+
 // @ 0x0109e790
 void hkEntityFireEntityDeactivated(hkEntity_s0109_e730* entity)
 {
@@ -4797,6 +4870,41 @@ void hkEntityFireEntityDeactivated(hkEntity_s0109_e730* entity)
         if (listener)
             listener->entityDeactivatedCallback(entity);
         --i;
+    }
+}
+
+struct hkContactPointAddedEvent_s0109e7c0 { void* m_bodyA; void* m_bodyB; int m_type; void* m_callbackFiredFrom; /* +0xc */ };
+
+// @ 0x0109e7c0
+void hkEntityFireCollisionAdded(hkEntity_s0109_e730* entity, void* event)
+{
+    ((hkContactPointAddedEvent_s0109e7c0*)event)->m_callbackFiredFrom = entity;
+
+    int i = entity->m_collisionListeners.m_size - 1;
+    while (i >= 0)
+    {
+        hkCollisionListener_s0109_e850* listener = entity->m_collisionListeners.m_data[i];
+        if (listener)
+            listener->collisionAddedCallback(event);
+        --i;
+    }
+
+    for (int k = entity->m_collisionListeners.m_size - 1; k >= 0; --k)
+    {
+        if (entity->m_collisionListeners.m_data[k] == 0)
+        {
+            int newSize = entity->m_collisionListeners.m_size - 1;
+            entity->m_collisionListeners.m_size = newSize;
+            int j = k;
+            if (j < entity->m_collisionListeners.m_size)
+            {
+                do
+                {
+                    entity->m_collisionListeners.m_data[j] = entity->m_collisionListeners.m_data[j + 1];
+                    ++j;
+                } while (j < entity->m_collisionListeners.m_size);
+            }
+        }
     }
 }
 

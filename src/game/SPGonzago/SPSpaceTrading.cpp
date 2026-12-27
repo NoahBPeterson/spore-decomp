@@ -1013,9 +1013,7 @@ struct NPCStoreVector {
     }
     static __forceinline NPCStorePtr* CopyRange(NPCStorePtr* first, NPCStorePtr* last, NPCStorePtr* dest) { return (NPCStorePtr*)FUN_00ad73a0((void**)first, (void**)last, (void**)dest); }   // 0x00ad73a0
 };
-struct cEmpire_s0103_e8e0 {
-    uint32_t* GetStars() { return (uint32_t*)&((SP::cEmpire*)this)->GetStars(); }                                                    // 0x00c308d0 (returns this+0x88)
-};
+inline uint32_t* cEmpire_s0103_e8e0::GetStars() { return (uint32_t*)&((SP::cEmpire*)this)->GetStars(); }   // 0x00c308d0 (returns this+0x88)
 struct cAvatarHolder {
     uint32_t GetAvatarEmpireID();                                            // 0x00b1fdb0
 };

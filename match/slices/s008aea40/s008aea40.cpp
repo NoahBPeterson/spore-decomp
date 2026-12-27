@@ -140,14 +140,9 @@ int32 fnt_RoundToGridX(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac0b0
 int32 fnt_RoundToGrid(fnt_Ctx* ctx, int32 d, int32 c);   // 0x008ac040
 int32 fnt_Super45Round(fnt_Ctx* ctx, int32 d, int32 c);  // 0x008ac100
 void  fnt_ChangeCvt(fnt_Ctx* ctx, fnt_Zone* unused, int32 idx, int32 delta); // 0x008ac460
-void  fnt_SetRoundValues(fnt_Ctx* ctx, int32 period, int flag);   // 0x008ad190 (link /LTCG: ctx in eax, period in edx, flag on stack)
 __declspec(noreturn) fnt_FuncDef* fnt_Error(fnt_Ctx* ctx); // 0x008abf90
 }
 
-// Data blocks referenced by fnt_InitInterp.
-extern void*  fnt_movePointTable[];   // 0x01432300
-extern float  FntAnglePoint[];        // 0x01432238
-extern uint16 FntAngleDistance[];     // 0x014322d8
 
 // Skips over the operands of the opcode currently in ctx->opcode.
 static void fnt_Skip(fnt_Ctx* ctx);
@@ -427,50 +422,4 @@ static __declspec(noinline) void fnt_DeltaEngine(fnt_Ctx* ctx, PF_FNT_MOVE moveF
             }
         }
     }
-}
-
-// @ 0x008af560
-void fnt_DeltaC2(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x10) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
-}
-
-// @ 0x008af5a0
-void fnt_DeltaC3(fnt_Ctx* ctx)
-{
-    fnt_RoundState* block = &ctx->state->round;
-    int32 rp0   = (int32)((uint16)(block->rp0 + 0x20) & 0xffff);
-    int32 shift = (int32)(block->rp1 & 0xffff);
-    fnt_DeltaEngine(ctx, fnt_ChangeCvt, rp0, shift);
-}
-
-// @ 0x008af5e0
-void fnt_InitInterp(fnt_Ctx* ctx)
-{
-    ctx->movePointTab  = fnt_movePointTable;
-    ctx->anglePoint    = FntAnglePoint;
-    ctx->angleDistance = FntAngleDistance;
-}
-
-// @ 0x008af610
-void fnt_Round1(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    int32 value = ctx->stackTop[0];
-    fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    fnt_SetRoundValues(ctx, value, 1);
-    rnd->roundFn = fnt_RoundToGridX;
-}
-
-// @ 0x008af640
-void fnt_Round0(fnt_Ctx* ctx)
-{
-    ctx->stackTop--;
-    int32 value = ctx->stackTop[0];
-    fnt_RoundState* rnd = (fnt_RoundState*)((uint8*)ctx->state + 0x58);
-    fnt_SetRoundValues(ctx, value, 0);
-    rnd->roundFn = fnt_Super45Round;
 }

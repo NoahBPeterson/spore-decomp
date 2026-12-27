@@ -90,3 +90,5 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?AllocateAndCopy@AnalysisVector@@QAEPAUAnalysisInfo@Text@EA@@IPAU234@0@Z  00b84c20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?assignRange@Vec3Vec@@QAEXPBUVec3@@0I@Z  00b86270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?DoInsertValue@HashTable_s00b848f0@@QAE?AUInsertResult_s00b848f0@@HH@Z  00b848f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?SelectNode@cGraphEditor_s00b86500@@QAEHPAXHPAVcGraphList_s00b86500@@@Z  00b86590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?Init@cPlanetRibbonCore@@QAEXXZ  00b87cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

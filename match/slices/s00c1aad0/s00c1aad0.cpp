@@ -552,68 +552,6 @@ void cSPCreatureBase::SetStealthed(bool enable, bool force)
     }
 }
 
-// ----- creature goal vector (60-byte records) ------------------------------
-
-struct cGoalRecord {                 // 0x3c bytes
-    uint32_t mWords[15];
-};
-
-// Raw byte pointers (EASTL-style storage); one record is 0x3c bytes.
-struct cGoalVector {
-    char* mpBegin;                   // +0x0
-    char* mpEnd;                     // +0x4
-    char* mpCapacity;                // +0x8
-    cGoalVector& Assign(const cGoalVector& src);        // 0x00c1b790 (ret 4)
-    char* FUN_00c19cb0(int n, const char* first, const char* last);   // 0x00c19cb0 thiscall ret 0xc (this = the destination vector)
-};
-
-char* FUN_00ac4360(const char* first, const char* last, char* dest);        // 0x00ac4360
-cGoalRecord FUN_00b3f260(const char* first, const char* last, char* dest,
-                         const char* extra);                            // 0x00b3f260
-
-struct Goal3c { char d[0x3c]; };
-struct GoalGI { Goal3c* mpCurrent; GoalGI() : mpCurrent(0) {} explicit GoalGI(Goal3c* p) : mpCurrent(p) {} };
-struct GoalNotTrivial {};
-GoalGI GoalUninitCopyImpl(GoalGI first, GoalGI last, GoalGI dest, GoalNotTrivial);   // 0x00b3f260
-Goal3c* GoalCopy(Goal3c* first, Goal3c* last, Goal3c* dest);                         // 0x00ac4360
-struct GoalVec {
-    Goal3c* mpBegin; Goal3c* mpEnd; Goal3c* mpCapacity;
-    Goal3c* DoRealloc(unsigned n, Goal3c* first, Goal3c* last);                     // 0x00c19cb0
-};
-static __forceinline Goal3c* GoalUninitCopy(Goal3c* first, Goal3c* last, Goal3c* dest)
-{
-    GoalNotTrivial tag;
-    const GoalGI i(GoalUninitCopyImpl(GoalGI(first), GoalGI(last), GoalGI(dest), tag));
-    return i.mpCurrent;
-}
-template <class V>
-static __forceinline void GoalAssign(V* self, const V& x)
-{
-    if (&x != self) {
-        const unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
-            Goal3c* const pNewData = self->DoRealloc(n, x.mpBegin, x.mpEnd);
-            if (self->mpBegin && *(int*)((char*)self->mpBegin - 4) != 0)
-                operator_delete__(self->mpBegin);
-            self->mpBegin = pNewData;
-            self->mpCapacity = self->mpBegin + n;
-        } else if (n > (unsigned)(self->mpEnd - self->mpBegin)) {
-            GoalCopy(x.mpBegin, x.mpBegin + (self->mpEnd - self->mpBegin), self->mpBegin);
-            GoalUninitCopy(x.mpBegin + (self->mpEnd - self->mpBegin), x.mpEnd, self->mpEnd);
-        } else {
-            GoalCopy(x.mpBegin, x.mpEnd, self->mpBegin);
-        }
-        self->mpEnd = self->mpBegin + n;
-    }
-}
-
-// @ 0x00c1b790
-cGoalVector& cGoalVector::Assign(const cGoalVector& other)
-{
-    GoalAssign((GoalVec*)this, *(const GoalVec*)&other);
-    return *this;
-}
-
 // ----- 16-byte record vector loaded from a stream ---------------------------
 
 struct Quad16 {                      // 0x10 bytes

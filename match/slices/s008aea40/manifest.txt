@@ -1,7 +1,2 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s008aea40/s008aea40.cpp  ?fnt_InitInterp@@YAXPAUfnt_Ctx@@@Z    008af5e0  /O2 /MD /Gy /TP
 slices/s008aea40/s008aea40.cpp  ?fnt_SHC@@YAXPAUfnt_Ctx@@@Z  008af240  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC2@@YAXPAUfnt_Ctx@@@Z  008af560  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_DeltaC3@@YAXPAUfnt_Ctx@@@Z  008af5a0  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Round0@@YAXPAUfnt_Ctx@@@Z  008af640  /O2 /MD /Gy /TP
-slices/s008aea40/s008aea40.cpp  ?fnt_Round1@@YAXPAUfnt_Ctx@@@Z  008af610  /O2 /MD /Gy /TP

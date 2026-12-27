@@ -440,13 +440,6 @@ cSPUIWindowAnimation::~cSPUIWindowAnimation()
 {
 }
 
-// @ 0x0059a270
-cEditorBudgetPanel::cEditorBudgetPanel()
-    : mValue(0.0f), mMaxValue(1.0f), mFillRate(0.1f), mTime(0.0f), mMaxTime(1.0f), mTimeFillRate(30.0f),
-      mComplexityLevel(0), mCostLevel(0), mbReset(false)
-{
-}
-
 // @ 0x0059a320
 cEditorBudgetPanel::~cEditorBudgetPanel()
 {
@@ -460,92 +453,6 @@ void cEditorBudgetPanel::Shutdown()
         mLayout->Shutdown(true);
         mLayout = 0;
     }
-}
-
-// @ 0x0059a400
-void cEditorBudgetPanel::UpdateCostText()
-{
-    IWindow* window = mLayout->FindWindowByID(0x76b8598, true);
-    if (window) {
-        IWindowComponent* text = (IWindowComponent*)window->GetComponent(0xf15f4bd);
-        if (text) {
-            wchar_t buffer[64];
-            EA::Locale::SetNumberString((int64_t)mValue, buffer, 64);
-            text->GetWindow()->SetCaption(buffer);
-        }
-    }
-}
-
-// @ 0x0059a470
-void cEditorBudgetPanel::UpdateTimeText()
-{
-    IWindow* window = mLayout->FindWindowByID(0x7bfa673, true);
-    if (window) {
-        IWindowComponent* text = (IWindowComponent*)window->GetComponent(0xf15f4bd);
-        if (text) {
-            wchar_t buffer[64];
-            EA::Locale::SetNumberString(SseCeilToInt(mTime), buffer, 64);
-            text->GetWindow()->SetCaption(buffer);
-        }
-    }
-}
-
-const float kBarEpsilon = 1e-6f;       // 0x013f11c8
-const float kBarResetSeconds = 0.2f;   // 0x013f63f8
-
-// @ 0x0059a500
-void cEditorBudgetPanel::Update(float deltaTime)
-{
-    IWindow* bar = mLayout->FindWindowByID(0x7607a70, true);
-    if (mbReset) {
-        mbReset = false;
-        Vector2 size;
-        size.x = mValue / (mMaxValue + kBarEpsilon) * mBarWidth;
-        size.y = mBarHeight;
-        cSPUIWindowAnimation anim = SPUICreateWindowAnimationTargetSize(bar, size, SPUIHelpers::GetElapsedSeconds(),
-                                                                        kBarResetSeconds, 0);
-        mAnimator.AddAnimation(anim, bar, 1);
-    } else if (!mAnimator.HasAnimation(bar, 1)) {
-        if (mValue < mMaxValue) {
-            float value = mValue + mFillRate * deltaTime * 30.0f;
-            mValue = SseMin(value, mMaxValue);
-            bar->SetSize(mBarWidth * mValue / (kBarEpsilon + mMaxValue), mBarHeight);
-            UpdateCostText();
-        } else if (mValue > mMaxValue) {
-            mValue = mValue - mFillRate * deltaTime * 30.0f;
-            bar->SetSize(mBarWidth, mBarHeight);
-            UpdateCostText();
-        }
-    }
-    IWindow* timeBar = mLayout->FindWindowByID(0x7bfa675, true);
-    if (mTime < mMaxTime) {
-        float t = mTime + (mTimeExtraRate + mTimeFillRate) * deltaTime;
-        mTime = SseMin(t, mMaxTime);
-        timeBar->SetSize(mTimeBarWidth * mTime / (kBarEpsilon + mMaxTime), mTimeBarHeight);
-        UpdateTimeText();
-    } else if (mTime > mMaxTime) {
-        mTime = mTime - (mTimeExtraRate + mTimeFillRate) * deltaTime;
-        timeBar->SetSize(mTimeBarWidth, mTimeBarHeight);
-        UpdateTimeText();
-    }
-    mAnimator.Update();
-}
-
-// @ 0x0059a770
-bool cEditorBudgetPanel::HandleMessage(uint32_t messageID, void* message)
-{
-    if (messageID == 0x4aca143) {
-        IWindow* window = ((cMessageData*)message)->mpWindow;
-        if (window) {
-            cCreatureStats* stats = (cCreatureStats*)window->GetComponent(0x4ac90b5);
-            if (stats && stats->mbValid && stats->mpCost) {
-                float value = mValue - stats->mpCost->mCost;
-                mValue = SseMaxZero(value);
-                mbReset = true;
-            }
-        }
-    }
-    return false;
 }
 
 union FloatBits { float f; uint32_t i; };

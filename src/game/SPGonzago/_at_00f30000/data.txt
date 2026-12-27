@@ -10,3 +10,16 @@
 0154df28 eastl::gpEmptyBucketArray
 016065f8 g_bEditorMode
 0168d824 gEditorSimSingleton
+016c8884 gBuildingInstanceWeight
+016c8894 gVehicleInstanceWeight
+016c88a4 gCreatureInstanceWeight
+016c88b4 gFixedObjectInstanceWeight
+016c88c4 gPlaceableSoundInstanceWeight
+016c88d4 gPlaceableEffectInstanceWeight
+016c88e4 gUniqueBuildingsWeight
+016c88f4 gUniqueVehiclesWeight
+016c8904 gUniqueCreaturesWeight
+016c8914 gUniqueFixedObjectsWeight
+016c8924 gUniquePlaceableSoundsWeight
+016c8934 gUniquePlaceableEffectsWeight
+016c8944 gMaxComplexity

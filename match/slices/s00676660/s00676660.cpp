@@ -55,46 +55,6 @@ struct SmartObj {
 };
 
 // ---------------------------------------------------------------------------
-// Host object owning the layout window pointers.
-// ---------------------------------------------------------------------------
-struct UIHost {
-    char          mPad00[0xc];
-    LayoutHolder  mLayout;          // +0x0c
-    char          mPad0d[0x6b];
-    LayoutWindow* mp78;   // +0x78
-    LayoutWindow* mp7c;   // +0x7c
-    void*         mp80;   // +0x80
-    char          mPad84[0x14];
-    char          mp98;   // +0x98
-    char          mPad99[3];
-    void*         mp9c;   // +0x9c
-
-    void FUN_006773B0(WinParent* p);
-
-};
-
-struct TooltipRec { uint32_t a, b, c; };
-struct SetupHolder { void SetupTooltip(void* a, uint32_t v); };   // 0x00599C40
-
-// @ 0x006773B0
-void UIHost::FUN_006773B0(WinParent* p)
-{
-    if (p && mp7c && mp80) {
-        TooltipRec* data = 0;
-        int base = 0;
-        FUN_006A0AE0(mp80, 0x54d95163, &base, (void**)&data);
-        if (data) {
-            uint32_t idx = ((LayoutWindow*)p)->v07() + base - 0x4c01bc2;
-            if (idx <= 3)
-                ((SetupHolder*)mp7c)->SetupTooltip(mp9c, data[idx].a);
-        }
-        mp7c->v08();
-        FUN_00599530(mp7c);
-        FUN_00808B20(p, ((PropertyLayout*)mp7c)->GetRootWindow(), 1);
-    }
-}
-
-// ---------------------------------------------------------------------------
 // SP::Achievements::Controller
 // ---------------------------------------------------------------------------
 struct Rec {                 // accumulator record (12 bytes)

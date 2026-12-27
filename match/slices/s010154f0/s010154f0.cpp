@@ -147,8 +147,6 @@ struct GonzagoDispatchHeaders {
 // GonzagoA/B declarations are only layout views, not callable table definitions.
 // novtable suppresses their artificial cGonzagoSimulator tables; teardown
 // publishes the actual terminal tables after the derived members are destroyed.
-extern char gWalkAroundPrimary[28];       // 0x01495894
-extern char gWalkAroundSecondary[36];     // 0x01495870
 extern char gGonzagoTerminalPrimary[16];   // 0x013ec458
 extern char gGonzagoTerminalSecondary[12]; // 0x013eb938
 struct __declspec(novtable) cGonzagoSimulator : GonzagoA, GonzagoB {
@@ -311,54 +309,7 @@ cSimulatorUniverse::cSimulatorUniverse()
 // =====================================================================
 
 namespace SP {
-struct cSPMissionManager {
-    unsigned char pad00[8];
-    unsigned* AsInterface(unsigned id);                                   // 0x01015e00
-};
-struct Ticker;
-Ticker* SimTicker();                                                      // 0x00b3d330
 } // namespace SP
-
-// @ 0x01015e00  SP::cSPMissionManager::AsInterface
-unsigned* SP::cSPMissionManager::AsInterface(unsigned id)
-{
-    switch (id) {
-    case 0x11416b8u:
-        return (unsigned*)((char*)this - 8);
-    case 0x179c807u:
-    case 0xee3f516eu: {
-        cSPMissionManager* p = (cSPMissionManager*)((char*)this - 8);
-        return p ? (unsigned*)this : 0;
-    }
-    default:
-        return 0;
-    }
-}
-
-// Polymorphic helpers whose exact classes are unnamed in the image.
-struct ITicker { virtual void t00(); virtual void t01(); virtual void t02(); virtual void t03();
-    virtual void t04(); virtual void t05(); virtual void t06(); virtual void t07(); virtual void t08();
-    virtual void t09(); virtual void t10(); virtual void t11(); virtual void t12(); virtual void t13();
-    virtual void t14(); virtual void t15(); virtual void t16(); virtual void t17(); virtual void t18();
-    virtual void t19(); virtual void t20(void* owner); };                 // slot 0x50
-
-struct IRefCounted { virtual void r00(); virtual void r01(); };           // slots 0x00 / 0x04
-// Prefix view only: the complete strategy type is not recovered here.
-struct WalkStrategyRefView { void** mpVtbl; };
-struct WalkStrategyResetView {
-    uint32_t mOpaque00[15];
-    WalkStrategyRefView mRef3c;
-};
-
-struct IStrategyPart { virtual void s00(); virtual void s01(); virtual void s02(); };
-struct IStrategyHolder { unsigned char pad00[0x3c]; IStrategyPart* mpPart; };
-struct IRefBut34 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual char v11(); // slot 0x2c
-    unsigned char pad04[0x34 - 4];
-    unsigned      mField34;                                               // +0x34
-};
 
 struct cGonzagoTimer {
     unsigned char mData[0x14];                                            // +0x00
@@ -371,54 +322,13 @@ struct ObjVector {
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
-    ObjVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    ~ObjVector();                                                         // 0x00ae6970
-    void reserve8(int n);                                                 // 0x00d01790 (thiscall, ret 4)
 };
-void FUN_00d01790(int n);                                                 // 0x00d01790
-extern void* gWalkAroundInstance;                                         // 0x016dcd54
-
 struct AutoRefAvatar {
     void* mpObject;                                                       // +0x00
-    AutoRefAvatar() : mpObject(0) {}
-    ~AutoRefAvatar() { if (mpObject) ((IRefCounted*)mpObject)->r01(); }
 };
 struct AutoRefStrategy {
     void* mpObject;                                                       // +0x00
-    AutoRefStrategy() : mpObject(0) {}
-    // Release: call vtable slot 8 of the sub-object whose vptr sits at
-    // object+0x3c (ecx = object+0x3c).
-    ~AutoRefStrategy() {
-        if (mpObject) {
-            unsigned char* p = (unsigned char*)mpObject + 0x3c;
-            (*(void (__thiscall**)(void*))(*(char**)p + 8))(p);
-        }
-    }
 };
-
-struct IStream { virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void* v06(); virtual void v07(); virtual void* v08();
-    virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); };
-// Field-description table (cDataSerializerGeneric, 0x3c bytes each) that 0x00692f90 walks; 0x015b6d4c holds the
-// list of field descriptions the serializer writes (mpWriteFunc at +0x00, mpReadFunc at +0x04, and fields further
-// on) terminated by a null mpWriteFunc.
-struct cDataSerializerGeneric {
-    void* mpWriteFunc;                                                    // +0x00
-    void* mpReadFunc;                                                     // +0x04
-    void* mpAccessFunc;                                                   // +0x08
-    void* mpUnloadFunc;                                                   // +0x0c
-    void* mpBinderContext;                                                // +0x10
-    const char* mpStaticFieldName;                                        // +0x14
-    unsigned mId;                                                         // +0x18
-    unsigned char pad1c[0x20];
-};
-struct cVarListSerializer {
-    unsigned char mData[0xa14];
-    cVarListSerializer(void* owner, cDataSerializerGeneric* list, unsigned sig);  // 0x00692f90
-    int Serialize(IStream* stream);                                       // 0x00692900
-};
-void EA_IO_WriteUint32(void* stream, void* buf, int count, int flags);   // 0x0093aa70
-extern cDataSerializerGeneric g_sFieldList_015b6d4c;                       // 0x015b6d4c
 
 struct cSPSimulatorWalkAround : cGonzagoSimulator {
     unsigned char   mIsWalkingAround;                                     // +0x10
@@ -433,103 +343,10 @@ struct cSPSimulatorWalkAround : cGonzagoSimulator {
     unsigned char   pad54[8];
     ObjVector       mPlantObstacles;                                      // +0x5c
 
-    cSPSimulatorWalkAround();                                             // 0x010164d0
-    void     SetRescueDelay(float v);                                     // 0x01015f30
-    void     Write(IStream* s);                                           // 0x01015e30
-    void     ResetState();                                                // 0x01015f50
-    int      FindPlantValue(int key);                                     // 0x01015fa0
-    unsigned char QueryBeamingFlag(IRefBut34* p);                         // 0x01016470
     void     GetOutOfUFO();                                               // 0x01016070
-    ~cSPSimulatorWalkAround();                                            // 0x01015fe0
     virtual void a0();
     virtual void b0();
 };
-
-void cSPSimulatorWalkAround::a0() {}
-void cSPSimulatorWalkAround::b0() {}
-
-// @ 0x010164d0  SP::cSPSimulatorWalkAround::cSPSimulatorWalkAround
-cSPSimulatorWalkAround::cSPSimulatorWalkAround()
-    : mIsWalkingAround(0), mBeamingState(0), mRescueDelay(0.0f), m44(0)
-{
-    mPlants.reserve8(8);
-    mPlantObstacles.reserve8(8);
-    gWalkAroundInstance = this;
-}
-
-// @ 0x01015f30
-void cSPSimulatorWalkAround::SetRescueDelay(float v)
-{
-    mRescueDelay = v;
-    mBeamingState = 1;
-}
-
-// @ 0x01015e30  SP::cSPSimulatorWalkAround::Write
-void cSPSimulatorWalkAround::Write(IStream* s)
-{
-    IStream* __restrict a = (IStream*)s->v08();
-    unsigned v = 0x2f404e9u;
-    void* b = a->v06();
-    EA_IO_WriteUint32(b, &v, 1, 0);
-    cVarListSerializer ser((void*)((char*)this - 8), &g_sFieldList_015b6d4c, 0x1a80d26u);
-    ser.Serialize(s);
-}
-
-// @ 0x01015f50
-void cSPSimulatorWalkAround::ResetState()
-{
-    ((ITicker*)SP::SimTicker())->t20(this);
-    mIsWalkingAround = 0;
-    _ReadWriteBarrier();
-    if (mWalkAroundAvatar.mpObject) {
-        void* a = mWalkAroundAvatar.mpObject;
-        mWalkAroundAvatar.mpObject = 0;
-        ((IRefCounted*)a)->r01();
-    }
-    if (mWalkAroundStrategy.mpObject) {
-        WalkStrategyResetView* strategy = (WalkStrategyResetView*)mWalkAroundStrategy.mpObject;
-        WalkStrategyRefView* part = &strategy->mRef3c;
-        mWalkAroundStrategy.mpObject = 0;
-        ((void (__thiscall*)(WalkStrategyRefView*))part->mpVtbl[2])(part);
-    }
-    mBeamingState = 0;
-    m44 = 0;
-    mRescueDelay = 0.0f;
-}
-
-// @ 0x01015fa0
-int cSPSimulatorWalkAround::FindPlantValue(int key)
-{
-    int n = (int)((char*)mPlantObstacles.mpEnd - (char*)mPlantObstacles.mpBegin) >> 2;
-    int i = 0;
-    if (n > 0) {
-        _ReadWriteBarrier();
-        int* p = (int*)mPlantObstacles.mpBegin;
-        do {
-            if (*p == key)
-                return ((int*)mPlants.mpBegin)[i];
-            ++i; ++p;
-        } while (i < n);
-    }
-    return 0;
-}
-
-// @ 0x01016470
-unsigned char cSPSimulatorWalkAround::QueryBeamingFlag(IRefBut34* p)
-{    int* e = (int*)mPlantObstacles.mpEnd;
-    int* b = (int*)mPlantObstacles.mpBegin;
-    if (b != e) {
-        do {
-            if (*b == (int)(size_t)p)
-                break;
-            ++b;
-        } while (b != e);
-        _ReadWriteBarrier();
-        if (b != e)
-            return (unsigned char)(int)(p->v11() == 0);
-    }
-    return (unsigned char)((p->mField34 >> 1) & 1u);
-}
 
 // ---- externs/types for GetOutOfUFO (0x01016070) ---------------------------
 struct IGameplayMgr20 { unsigned char pad[0x20]; int mField20; };        // 0x00b3d310 result
@@ -761,15 +578,4 @@ void cSPSimulatorWalkAround::GetOutOfUFO()
     m44 = (int)(size_t)ref;
     Start3dSoundByName(0x73ecda8a, ref, pos[0], pos[1], pos[2]);
     ((cShaderInfoX*)FUN_010408b0())->FUN_010414c0();
-}
-
-// @ 0x01015fe0
-cSPSimulatorWalkAround::~cSPSimulatorWalkAround()
-{
-    // Publish the real derived tables before member cleanup.
-    ((GonzagoDispatchHeaders*)this)->mpPrimaryTable = gWalkAroundPrimary;
-    ((GonzagoDispatchHeaders*)this)->mpSecondaryTable = gWalkAroundSecondary;
-    gWalkAroundInstance = 0;
-    // Member destructors (mPlantObstacles, mPlants, mBeamingTimer, then the
-    // AutoRef strategy/avatar) and the cGonzagoSimulator base run after this body.
 }

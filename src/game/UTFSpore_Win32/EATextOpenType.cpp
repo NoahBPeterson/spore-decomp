@@ -300,7 +300,7 @@ struct OTFLookupEntry
     uint16_t  mLookupFlag;        // +0x04
     uint16_t  mSubTableCount;     // +0x06
     uint16_t* mpSubTableOffsets;  // +0x08
-    void*     mpSubTableArray;    // +0x0c
+    OTFLookupSubTable* mpSubTableArray;    // +0x0c
 };
 
 struct OTFLookupList
@@ -1057,59 +1057,59 @@ bool EA::Text::OTF::ReadGsubArrayEntry(uint32_t substitutionTableOffset, uint32_
 // @ 0x008a0b50
 bool EA::Text::OTF::ReadLookupList(OTFLookupList* pList, uint32_t nOffset, uint32_t nLookupType)
 {
+    uint32_t i;
+
     mpStream->SetPosition((long)nOffset, EA::IO::kPositionTypeBegin);
     EA::IO::ReadUint16(mpStream, &pList->mCount, 1, EA::IO::kEndianBig);
 
     pList->mpLookupArray =
         EA::Allocator::create_array<OTFLookupEntry>(&mStackAllocator, pList->mCount);
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
         EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mOffset, 1, EA::IO::kEndianBig);
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
     {
-        OTFLookupEntry* const pLookup = &pList->mpLookupArray[i];
+        mpStream->SetPosition((long)(nOffset + pList->mpLookupArray[i].mOffset), EA::IO::kPositionTypeBegin);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mLookupType, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mLookupFlag, 1, EA::IO::kEndianBig);
+        EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mSubTableCount, 1, EA::IO::kEndianBig);
 
-        mpStream->SetPosition((long)(nOffset + pLookup->mOffset), EA::IO::kPositionTypeBegin);
-        EA::IO::ReadUint16(mpStream, &pLookup->mLookupType, 1, EA::IO::kEndianBig);
-        EA::IO::ReadUint16(mpStream, &pLookup->mLookupFlag, 1, EA::IO::kEndianBig);
-        EA::IO::ReadUint16(mpStream, &pLookup->mSubTableCount, 1, EA::IO::kEndianBig);
-
-        pLookup->mpSubTableOffsets =
-            EA::Allocator::create_array<uint16_t>(&mStackAllocator, pLookup->mSubTableCount);
-        EA::IO::ReadUint16(mpStream, pLookup->mpSubTableOffsets, pLookup->mSubTableCount,
-                           EA::IO::kEndianBig);
+        pList->mpLookupArray[i].mpSubTableOffsets =
+            EA::Allocator::create_array<uint16_t>(&mStackAllocator, pList->mpLookupArray[i].mSubTableCount);
+        EA::IO::ReadUint16(mpStream, pList->mpLookupArray[i].mpSubTableOffsets,
+                           pList->mpLookupArray[i].mSubTableCount, EA::IO::kEndianBig);
     }
 
-    for (uint32_t i = 0; i < pList->mCount; ++i)
+    for (i = 0; i < pList->mCount; ++i)
     {
-        OTFLookupEntry* const pLookup = &pList->mpLookupArray[i];
-
         if (nLookupType != 4)
             continue;
 
-        OTFLookupSubTable* const pSubTables =
-            EA::Allocator::create_array<OTFLookupSubTable>(&mStackAllocator, pLookup->mSubTableCount);
-        pLookup->mpSubTableArray = pSubTables;
+        pList->mpLookupArray[i].mpSubTableArray =
+            EA::Allocator::create_array<OTFLookupSubTable>(&mStackAllocator, pList->mpLookupArray[i].mSubTableCount);
 
-        for (uint32_t j = 0; j < pLookup->mSubTableCount; ++j)
+        for (uint32_t j = 0; j < pList->mpLookupArray[i].mSubTableCount; ++j)
         {
-            const uint32_t nSubTable = nOffset + pLookup->mOffset + pLookup->mpSubTableOffsets[j];
+            const uint32_t nSubTable = nOffset + pList->mpLookupArray[i].mOffset
+                                       + pList->mpLookupArray[i].mpSubTableOffsets[j];
             mpStream->SetPosition((long)nSubTable, EA::IO::kPositionTypeBegin);
 
-            OTFLookupSubTable* const pSubTable = &pSubTables[j];
-            EA::IO::ReadUint16(mpStream, &pSubTable->mFormat, 1, EA::IO::kEndianBig);
-            EA::IO::ReadUint16(mpStream, &pSubTable->mCoverageOffset, 1, EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mpSubTableArray[j].mFormat, 1,
+                               EA::IO::kEndianBig);
+            EA::IO::ReadUint16(mpStream, &pList->mpLookupArray[i].mpSubTableArray[j].mCoverageOffset, 1,
+                               EA::IO::kEndianBig);
 
-            ReadGsubArrayEntry(nSubTable, pLookup->mLookupType, pSubTable->mFormat, *pSubTable);
+            ReadGsubArrayEntry(nSubTable, pList->mpLookupArray[i].mLookupType,
+                               pList->mpLookupArray[i].mpSubTableArray[j].mFormat, pList->mpLookupArray[i].mpSubTableArray[j]);
         }
 
-        for (uint32_t j = 0; j < pLookup->mSubTableCount; ++j)
+        for (uint32_t j = 0; j < pList->mpLookupArray[i].mSubTableCount; ++j)
         {
-            OTFLookupSubTable* const pSubTable = &pSubTables[j];
-            ReadCoverage(pSubTable->mCoverage,
-                         nOffset + pLookup->mOffset + pSubTable->mCoverageOffset
-                             + pLookup->mpSubTableOffsets[j]);
+            ReadCoverage(pList->mpLookupArray[i].mpSubTableArray[j].mCoverage,
+                         nOffset + pList->mpLookupArray[i].mOffset
+                             + pList->mpLookupArray[i].mpSubTableArray[j].mCoverageOffset
+                             + pList->mpLookupArray[i].mpSubTableOffsets[j]);
         }
     }
 

@@ -21,3 +21,4 @@
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??4T16@@QAEAAU0@ABU0@@Z  00537330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?ParseLine@cFloodDiffuseColorCommand@?A0xd7e14bb1@@UAEXABVcArguments@ArgScript@EA@@@Z  00534f80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ?Set@Host_s005368f0@ns535d00@@QAEXPAX@Z  005368f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/SPSkinPaintFloodDescription.cpp  ??0cPaintVarEvalList_s0053_4cf0@nSPSkinner@@QAE@XZ  005355e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

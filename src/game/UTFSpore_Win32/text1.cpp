@@ -530,6 +530,7 @@ struct DebugConsole {
     bool LayoutCheck(bool animate); // 0x00832230
     bool StateCheck();              // 0x00832370
     void Update();                  // 0x008326c0
+    void Dtor2();                   // 0x00832710
 };
 
 static __forceinline double ElapsedUnits(const EA::Stopwatch& timer)
@@ -580,6 +581,42 @@ void DebugConsole::Update()
         }
     }
     anim->Update();
+}
+
+extern "C" char g_13eb394[];   // 0x013eb394, base vtable stored by the destructor
+extern "C" char g_13ec458[];   // 0x013ec458, base vtable stored by the destructor
+
+// The wide string at +0x88 (mpPoolBegin is its fixed buffer).
+struct ConsoleText_s00832710 {
+    wchar_t* mpBegin;       // +0x00
+    wchar_t* mpEnd;         // +0x04
+    wchar_t* mpCapacity;    // +0x08
+    void* mpAllocator;      // +0x0c
+    wchar_t* mpPoolBegin;   // +0x10
+};
+
+// The animator's destructor body has the name SPUIAnimation.cpp defines it with.
+#include "SPGonzago/StandInCallees.h"
+
+// Destructor: frees the heap text, releases both windows, destroys the animator and restores the base vtables.
+// @ 0x00832710
+void DebugConsole::Dtor2()
+{
+    vptr0 = &g_vtblSub0;
+    vptr8 = &g_vtblSub1;
+    _ReadWriteBarrier();
+    ConsoleText_s00832710* text = reinterpret_cast<ConsoleText_s00832710*>(reinterpret_cast<char*>(this) + 0x88);
+    wchar_t* begin = text->mpBegin;
+    wchar_t* capacity = text->mpCapacity;
+    if ((((int)((char*)capacity - (char*)begin) & ~1) > 2) && begin && begin != text->mpPoolBegin)
+        ::operator delete[](begin);
+    if (mpWindow)
+        ((void (__thiscall*)(IWindowBase*))(*(void***)mpWindow)[1])(mpWindow);
+    if (mpRectProvider)
+        ((void (__thiscall*)(IWindowBase*))(*(void***)mpRectProvider)[1])(mpRectProvider);
+    reinterpret_cast<cSPUIAnimator_s007f8c20*>(mAnimator)->cSPUIAnimator_s007f8c20::~cSPUIAnimator_s007f8c20();
+    vptr8 = g_13eb394;
+    vptr0 = g_13ec458;
 }
 
 // virtual interfaces used by Subtitles::Clear (slots preserved from _at_00830000.cpp)

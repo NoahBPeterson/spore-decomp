@@ -66,10 +66,10 @@ struct LayerWinProc {
 // unnamed retail callees and globals (address in the comment)
 
 extern bool  gMaterialFlag;                                         // 0x016ac514
-extern float gShadeFadeDuration;                                    // 0x016ac524
-extern float gShadeSecondDelay;                                     // 0x016ac534
-extern float gShadeSecondDuration;                                  // 0x016ac544
-extern float gBoundaryRampDuration;                                 // 0x016ac354
+extern float gProgressBarMaterialColorTimeEnd;                                    // 0x016ac524
+extern float gProgressBarMaterialColorReturnTimeStart;                                     // 0x016ac534
+extern float gProgressBarMaterialColorReturnTimeEnd;                                  // 0x016ac544
+extern float gProgressBarCursorMoveTime;                                 // 0x016ac354
 
 // ---- items of slice s00e28f40 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct cSPUIAnimationSequence_s00e2_8f40 {
@@ -158,12 +158,14 @@ struct WString {
     const wchar_t* c_str() const { return mpBegin; }
 };
 struct TunedColor { ColorRGB mValue; uint32_t mPad[3]; };           // 0x18 stride
-extern TunedColor gLevelShades[6];                                  // 0x016ac484
+// Six settings in a row. The game registers them as ProgressBarGameLevelMaterialLeft, ...LeftFail, ...Delta, ...DeltaFail,
+// ...Middle and ...Right (0x016ac484 and every 0x18 bytes after it).
+extern TunedColor gProgressBarGameLevelMaterials[6];                                  // 0x016ac484
 extern bool  gMaterialFlag;                                         // 0x016ac514
-extern float gShadeFadeDuration;                                    // 0x016ac524
-extern float gShadeSecondDelay;                                     // 0x016ac534
-extern float gShadeSecondDuration;                                  // 0x016ac544
-extern float gBoundaryRampDuration;                                 // 0x016ac354
+extern float gProgressBarMaterialColorTimeEnd;                                    // 0x016ac524
+extern float gProgressBarMaterialColorReturnTimeStart;                                     // 0x016ac534
+extern float gProgressBarMaterialColorReturnTimeEnd;                                  // 0x016ac544
+extern float gProgressBarCursorMoveTime;                                 // 0x016ac354
 template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 inline float ClampUnit(float v) {
     float lo = -1.0f;
@@ -192,23 +194,23 @@ public:
 // ---- items of slice s00e28f40 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
-extern TunedColor gLevelShades[6];                                  // 0x016ac484
+extern TunedColor gProgressBarGameLevelMaterials[6];                                  // 0x016ac484
 
 // ---- items of slice s00e29c80 begin (TODO(rewrite): local stubs, replace by canonical classes)
-float gCaptionScaleFrom = 0.0f;          // 0x016ac424
-float gCaptionScaleDuration = 0.0f;      // 0x016ac3f4
-float gCaptionSettleDelay = 0.0f;        // 0x016ac404
-float gCaptionSettleDuration = 0.0f;     // 0x016ac414
-float gCaptionShadeDuration = 0.0f;      // 0x016ac454
-float gCaptionShadeFadeDelay = 0.0f;     // 0x016ac464
-float gCaptionShadeFadeDuration = 0.0f;  // 0x016ac474
-float gMarkerScaleDuration = 0.0f;       // 0x016ac364
-float gMarkerScaleFrom = 0.0f;           // 0x016ac394
-float gMarkerSettleDelay = 0.0f;         // 0x016ac374
-float gMarkerSettleDuration = 0.0f;      // 0x016ac384
-uint32_t gFillShade = 0;              // 0x016ac3e4
-float gFillOscDuration = 0.0f;           // 0x016ac3c4
-float gFillOscAmplitude = 0.0f;          // 0x016ac3d4
+float gProgressBarTextScale = 0.0f;          // 0x016ac424
+float gProgressBarTextInflateTimeEnd = 0.0f;      // 0x016ac3f4
+float gProgressBarTextDeflateTimeStart = 0.0f;        // 0x016ac404
+float gProgressBarTextDeflateTimeEnd = 0.0f;     // 0x016ac414
+float gProgressBarTextColorTimeEnd = 0.0f;      // 0x016ac454
+float gProgressBarTextColorReturnTimeStart = 0.0f;     // 0x016ac464
+float gProgressBarTextColorReturnTimeEnd = 0.0f;  // 0x016ac474
+float gProgressBarCursorInflateTimeEnd = 0.0f;       // 0x016ac364
+float gProgressBarCursorScale = 0.0f;           // 0x016ac394
+float gProgressBarCursorDeflateTimeStart = 0.0f;         // 0x016ac374
+float gProgressBarCursorDeflateTimeEnd = 0.0f;      // 0x016ac384
+uint32_t gProgressBarGameLevelWindowColorBlack = 0;              // 0x016ac3e4
+float gProgressBarGameLevelWindowColorTime = 0.0f;           // 0x016ac3c4
+float gProgressBarGameLevelWindowColorFlashFrequency = 0.0f;          // 0x016ac3d4
 // The window interface has two base vtable slots (AddRef/Release); EA::COM::IRefCount has three.
 struct IRefCount_s00e2_9c80 {
     virtual int AddRef();
@@ -593,12 +595,12 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
         SPUIHelpers_GetBoundingScreenRect_00808d20(mGlobalUILayout->FindWindowByID(0x51b5478, true), false);
     float middleBoundary = ClampUnit((((markerRect.x1 + offset) + width) * invWidth - 0.5f) * 2.0f);
 
-    ColorRGB leftShade   = gLevelShades[0].mValue;
-    ColorRGB fadeShade   = gLevelShades[1].mValue;
-    ColorRGB deltaShade  = gLevelShades[2].mValue;
-    ColorRGB deltaShade2 = gLevelShades[3].mValue;
-    ColorRGB middleShade = gLevelShades[4].mValue;
-    ColorRGB rightShade  = gLevelShades[5].mValue;
+    ColorRGB leftShade   = gProgressBarGameLevelMaterials[0].mValue;
+    ColorRGB fadeShade   = gProgressBarGameLevelMaterials[1].mValue;
+    ColorRGB deltaShade  = gProgressBarGameLevelMaterials[2].mValue;
+    ColorRGB deltaShade2 = gProgressBarGameLevelMaterials[3].mValue;
+    ColorRGB middleShade = gProgressBarGameLevelMaterials[4].mValue;
+    ColorRGB rightShade  = gProgressBarGameLevelMaterials[5].mValue;
 
     for (unsigned int i = 0; i < 5; ++i) {
         if (mNumFramesPerLevel[i] == 0)
@@ -648,7 +650,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                     Variant vNone;
                     sequence->AppendAnimation(
                         ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
-                            SPUICreateAnimationTimerInterpolation(startTime, gShadeFadeDuration, kInterpolationLinear),
+                            SPUICreateAnimationTimerInterpolation(startTime, gProgressBarMaterialColorTimeEnd, kInterpolationLinear),
                             vIndex, vNone, 0),
                         material, 10);
                 }
@@ -661,7 +663,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                     Variant vNone;
                     sequence->AppendAnimation(
                         ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vColor, ProgressBar_SetColorParam, ProgressBar_GetColorParam,
-                            SPUICreateAnimationTimerInterpolation(startTime + gShadeSecondDelay, gShadeSecondDuration,
+                            SPUICreateAnimationTimerInterpolation(startTime + gProgressBarMaterialColorReturnTimeStart, gProgressBarMaterialColorReturnTimeEnd,
                                                                   kInterpolationLinear),
                             vIndex, vNone, 0),
                         material, 10);
@@ -692,7 +694,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                 Variant vNone;
                 mpAnimator->AddAnimation(
                     ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
-                        ((TimerRampFn)SPUICreateAnimationTimerRamp)(gBoundaryRampDuration, 0.0f, 0.0f), vIndex, vNone, 0),
+                        ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
                     material, 8);
             } else {
                 material->SetParameter(leftBoundary, index);
@@ -711,7 +713,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
                 Variant vNone;
                 mpAnimator->AddAnimation(
                     ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
-                        ((TimerRampFn)SPUICreateAnimationTimerRamp)(gBoundaryRampDuration, 0.0f, 0.0f), vIndex, vNone, 0),
+                        ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
                     material, 8);
             }
         }
@@ -725,7 +727,7 @@ void cSPUINewProgressBar_s00e2_8f40::UpdateLevelWindows(IWindow* window, float p
             Variant vNone;
             mpAnimator->AddAnimation(
                 ((ObjectAnimFn)SPUICreateObjectAnimation)(material, vValue, ProgressBar_SetFloatParam, ProgressBar_GetFloatParam,
-                    ((TimerRampFn)SPUICreateAnimationTimerRamp)(gBoundaryRampDuration, 0.0f, 0.0f), vIndex, vNone, 0),
+                    ((TimerRampFn)SPUICreateAnimationTimerRamp)(gProgressBarCursorMoveTime, 0.0f, 0.0f), vIndex, vNone, 0),
                 material, 9);
         }
     }
@@ -816,15 +818,15 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
             }
 
             AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gCaptionScaleFrom, elapsed, gCaptionScaleDuration, 0), window, 2);
-            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gCaptionSettleDelay + elapsed, gCaptionSettleDuration, 0), window, 3);
+            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, gProgressBarTextScale, elapsed, gProgressBarTextInflateTimeEnd, 0), window, 2);
+            seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(window, 1.0f, gProgressBarTextDeflateTimeStart + elapsed, gProgressBarTextDeflateTimeEnd, 0), window, 3);
             mpAnimator->AddAnimation(anim, window, 6);
 
             const TunedShade& shade = (amount < mCachedIntProgress) ? gShadeDecrease : gShadeIncrease;
             uint32_t color = shade.mValue;
             anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gCaptionShadeDuration, 0), window, 4);
-            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gCaptionShadeFadeDelay + elapsed, gCaptionShadeFadeDuration, 0), window, 5);
+            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, color, elapsed, gProgressBarTextColorTimeEnd, 0), window, 4);
+            seq->AppendAnimation(((ShadeAnimFn)SPUICreateWindowAnimationTargetShade)(window, 0xffffffff, gProgressBarTextColorReturnTimeStart + elapsed, gProgressBarTextColorReturnTimeEnd, 0), window, 5);
             mpAnimator->AddAnimation(anim, window, 7);
         }
         mCachedIntProgress = amount;
@@ -845,12 +847,12 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 float markerX = (levelRect[2] - levelRect[0]) * fraction + levelRect[0];
                 float markerY = markerRect[1];
                 mpAnimator->RemoveAnimation(marker, (unsigned int)-1);
-                mpAnimator->AddAnimation(((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, markerX, markerY, elapsed, gBoundaryRampDuration, 0), marker, 1);
+                mpAnimator->AddAnimation(((PositionAnimFn)SPUICreateWindowAnimationTargetPosition)(marker, markerX, markerY, elapsed, gProgressBarCursorMoveTime, 0), marker, 1);
 
                 cSPUIAnimationSequence_s00e2_9c80* seq;
                 AnimationStorage anim = ((SequenceFn9c80)SPUICreateAnimationSequence)(&seq);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gMarkerScaleFrom, elapsed, gMarkerScaleDuration, 0), marker, 2);
-                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gMarkerSettleDelay + elapsed, gMarkerSettleDuration, 0), marker, 3);
+                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, gProgressBarCursorScale, elapsed, gProgressBarCursorInflateTimeEnd, 0), marker, 2);
+                seq->AppendAnimation(((ScaleAnimFn)SPUICreateWindowAnimationTargetScale)(marker, 1.0f, gProgressBarCursorDeflateTimeStart + elapsed, gProgressBarCursorDeflateTimeEnd, 0), marker, 3);
                 mpAnimator->AddAnimation(anim, marker, 6);
             }
             IWindow_s00e2_9c80* fillWindow = mGlobalUILayout->FindWindowByID(0x51b7e48, true);
@@ -858,8 +860,8 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
                 const float* fillRect = fillWindow->GetArea();
                 float offset = (levelRect[2] - levelRect[0]) * ((float)frame / (float)mNumFramesPerLevel[level]) + levelRect[0];
                 if (frame != mCachedFrame) {
-                    levelWindow->SetShadeColor(gFillShade);
-                    mpAnimator->AddAnimation(((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gFillOscAmplitude, elapsed, gFillOscDuration), levelWindow, 4);
+                    levelWindow->SetShadeColor(gProgressBarGameLevelWindowColorBlack);
+                    mpAnimator->AddAnimation(((FillAnimFn)SPUICreateWindowAnimationTargetOscillatingFill)(levelWindow, -1, gProgressBarGameLevelWindowColorFlashFrequency, elapsed, gProgressBarGameLevelWindowColorTime), levelWindow, 4);
                     mCachedFrame = frame;
                 }
                 ((cSPUINewProgressBar_s00e2_8f40*)this)->UpdateLevelWindows((IWindow*)levelWindow, fraction, offset, fillRect[2] - fillRect[0], progress > mfCachedProgress);
@@ -887,11 +889,11 @@ void cSPUINewProgressBar_s00e2_9c80::Update(float progress, int amount)
 // Globals this file owns
 SoundSet gSoundForward;   // 0x016ac324
 SoundSet gSoundBackward;   // 0x016ac33c
-float gBoundaryRampDuration;   // 0x016ac354
-TunedColor gLevelShades[6];   // 0x016ac484
+float gProgressBarCursorMoveTime;   // 0x016ac354
+TunedColor gProgressBarGameLevelMaterials[6];   // 0x016ac484
 TunedShade gShadeIncrease;   // 0x016ac428
 TunedShade gShadeDecrease;   // 0x016ac438
 bool gMaterialFlag;   // 0x016ac514
-float gShadeFadeDuration;   // 0x016ac524
-float gShadeSecondDelay;   // 0x016ac534
-float gShadeSecondDuration;   // 0x016ac544
+float gProgressBarMaterialColorTimeEnd;   // 0x016ac524
+float gProgressBarMaterialColorReturnTimeStart;   // 0x016ac534
+float gProgressBarMaterialColorReturnTimeEnd;   // 0x016ac544

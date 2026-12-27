@@ -223,7 +223,8 @@ struct cStaticBuffer_s007a_3260 {
     char _pad20[0x10];
     StaticBatch* mpBatchBegin;    // +0x30
     StaticBatch* mpBatchEnd;      // +0x34
-    char _pad38[0x10];
+    char _pad38[0xc];
+    VertexDescriptor_s011f21a0* mpVertexDescriptor;  // +0x44
     int mPrimType;                // +0x48
     void Dispatch(DrawStats* stats, ShaderData* sd);
 };
@@ -272,11 +273,12 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
         ((CompiledState*)sd)->Dispatch();
         GlobalState_D3D9Sync();
     }
-    int desc = *(int*)((char*)this + 0x44);
-    if (!(*(int*)&g_vertexDescriptor) || !VertexDescriptor_s011f21a0::AreEqual(*(const VertexDescriptor_s011f21a0*)g_vertexDescriptor, *(const VertexDescriptor_s011f21a0*)desc))
+    VertexDescriptor_s011f21a0* desc = mpVertexDescriptor;
+    if (!g_vertexDescriptor || !VertexDescriptor_s011f21a0::AreEqual(
+            *static_cast<const VertexDescriptor_s011f21a0*>(g_vertexDescriptor), *desc))
         g_softStateUpdated |= 0x100000;
-    (*(int*)&g_vertexDescriptor) = desc;
-    GlobalState_D3D9SetActiveVertexDescriptor((VertexDescriptor_s011f2bc0*)desc);
+    g_vertexDescriptor = desc;
+    GlobalState_D3D9SetActiveVertexDescriptor(reinterpret_cast<VertexDescriptor_s011f2bc0*>(desc));
     int (__cdecl* isReady)(int) = gRendererFns->IsReady;
     if (!isReady(gRendererArg))
         return;
@@ -293,67 +295,63 @@ void cStaticBuffer_s007a_3260::Dispatch(DrawStats* stats, ShaderData* sd)
         }
     }
 
-    if ((int)(mpBatchEnd - mpBatchBegin) > 0) {
-        int count = (int)(mpBatchEnd - mpBatchBegin);
-        int off = 0;
-        for (; count; --count, off += sizeof(StaticBatch)) {
-            StaticBatch* b = (StaticBatch*)((char*)mpBatchBegin + off);
-            BufferInfo* buf = mpBuffers[b->mBuffer];
-            int baseVertex = buf->mOffset;
-            IndexInfo* idx = 0;
-            if (b->mIndexSet >= 0)
-                idx = mpIndexSets[b->mIndexSet];
-            int vb = buf->mVB;
-            int stride = (unsigned char)buf->mpDesc[0xf];
-            if (gStream0.vb != vb || gStream0.offset != 0 || gStream0.stride != stride) {
-                ((SetStreamFn)dev->vt[0x190 / 4])(dev, 0, vb, 0, stride);
-                gStream0.vb = vb;
-                gStream0.offset = 0;
-                gStream0.stride = stride;
-            }
-            int ib = 0;
-            int startIndex = 0;
-            if (mPrimType == 3) {
-                IndexInfo* d = gDefaultIndexSet;
-                ib = d->mIB;
-                startIndex = d->mBase;
-            } else if (idx) {
-                ib = idx->mIB;
-                startIndex = idx->mBase + b->mIndexOffset;
-            }
-            if (gCurIndexBuffer != ib) {
-                ((SetIndicesFn)dev->vt[0x1a0 / 4])(dev, ib);
-                gCurIndexBuffer = ib;
-            }
-            int start = b->mStart + baseVertex;
-            switch (mPrimType) {
-            case 0:
-                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 1, start, b->mCount);
-                break;
-            case 1:
-                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 2, start, b->mCount / 2);
-                break;
-            case 2:
-                if (ib)
-                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mIndexCount / 3);
-                else
-                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 4, start, b->mCount / 3);
-                break;
-            case 3:
-                ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, start, 0, b->mCount, startIndex, b->mCount / 2);
-                stats->mTris += (b->mCount * 3) / 2;
-                break;
-            case 4:
-                if (ib)
-                    ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 5, start, 0, b->mCount, startIndex, b->mIndexCount - 2);
-                else
-                    ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 5, start, b->mCount - 2);
-                break;
-            }
-            stats->mVerts += b->mCount;
-            stats->mTris += b->mIndexCount;
-            stats->mBatches += 1;
+    const int count = mpBatchEnd - mpBatchBegin;
+    for (int i = 0; i < count; ++i) {
+        StaticBatch* b = &mpBatchBegin[i];
+        BufferInfo* buf = mpBuffers[b->mBuffer];
+        int baseVertex = buf->mOffset;
+        IndexInfo* idx = 0;
+        if (b->mIndexSet >= 0)
+            idx = mpIndexSets[b->mIndexSet];
+        int vb = buf->mVB;
+        int stride = (unsigned char)buf->mpDesc[0xf];
+        if (gStream0.vb != vb || gStream0.offset != 0 || gStream0.stride != stride) {
+            ((SetStreamFn)dev->vt[0x190 / 4])(dev, 0, vb, 0, stride);
+            gStream0.vb = vb;
+            gStream0.offset = 0;
+            gStream0.stride = stride;
         }
+        int ib = 0;
+        int startIndex = 0;
+        if (mPrimType == 3) {
+            IndexInfo* d = gDefaultIndexSet;
+            ib = d->mIB;
+            startIndex = d->mBase;
+        } else if (idx) {
+            ib = idx->mIB;
+            startIndex = idx->mBase + b->mIndexOffset;
+        }
+        if (gCurIndexBuffer != ib) {
+            ((SetIndicesFn)dev->vt[0x1a0 / 4])(dev, ib);
+            gCurIndexBuffer = ib;
+        }
+        switch (mPrimType) {
+        case 3:
+            ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, b->mStart + baseVertex, 0, b->mCount, startIndex, b->mCount / 2);
+            stats->mTris += (b->mCount * 3) / 2;
+            break;
+        case 2:
+            if (ib)
+                ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 4, b->mStart + baseVertex, 0, b->mCount, startIndex, b->mIndexCount / 3);
+            else
+                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 4, b->mStart + baseVertex, b->mCount / 3);
+            break;
+        case 4:
+            if (ib)
+                ((DrawIdxFn)dev->vt[0x148 / 4])(dev, 5, b->mStart + baseVertex, 0, b->mCount, startIndex, b->mIndexCount - 2);
+            else
+                ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 5, b->mStart + baseVertex, b->mCount - 2);
+            break;
+        case 0:
+            ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 1, b->mStart + baseVertex, b->mCount);
+            break;
+        case 1:
+            ((DrawPrimFn)dev->vt[0x144 / 4])(dev, 2, b->mStart + baseVertex, b->mCount / 2);
+            break;
+        }
+        stats->mVerts += b->mCount;
+        stats->mTris += b->mIndexCount;
+        stats->mBatches += 1;
     }
     if (sd)
         FUN_00777c10();

@@ -23,3 +23,7 @@
 ../src/game/cmn/_at_01130000.cpp  ?SNDSTRMI_queue@@YAHIHHHH@Z  01132e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?SndStream_init@core@audio@rw@@YAPAUSndStreamState@123@HHHHHPAHHPAU4123@@Z  01131e00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/cmn/_at_01130000.cpp  ?Mp3Player_destroy@core@audio@rw@@YAHPAUMp3Player_s01131460@123@@Z  01131460  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_submitChunk@core@audio@rw@@YAXPAUChunk@123@PAUMp3Player@123@@Z  01130f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_fill@core@audio@rw@@YAXPAUMp3Player@123@@Z  01131040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_releaseChunk@core@audio@rw@@YAXPAXPAUMp3Player@123@@Z  01131110  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01130000.cpp  ?Mp3Player_tick@core@audio@rw@@YAXPAUMp3Player@123@@Z  011311b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

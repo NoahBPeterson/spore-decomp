@@ -36,3 +36,4 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _ReadShaderCache  006fc1f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _GeneratePixelShader  006fb310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _CommitGraphicsState  006fd7d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?Serialize@cPixelFragmentInfo@@SAXPAVIStream@IO@EA@@@Z  006fa480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

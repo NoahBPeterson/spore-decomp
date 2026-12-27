@@ -253,23 +253,6 @@ int FUN_0112f080(int p, int index, int obj)
     return 0;
 }
 
-// @ 0x0112f0c0 -- start playback (state 1).
-int FUN_0112f0c0(int p)
-{
-    FUN_0113fba0(*(u32*)(p + 0xa4), 0);
-    *(int*)(p + 0xc) = 1;
-    return 0;
-}
-
-// @ 0x0112f0f0 -- stop playback (state 0) with the current gain.
-int FUN_0112f0f0(int p, int obj)
-{
-    int gain = SseRoundToInt(*(f32*)(p + 4) * 4096.0f);
-    FUN_0113fba0(*(u32*)(obj + 0xa4), gain);
-    *(int*)(obj + 0xc) = 0;
-    return 0;
-}
-
 // @ 0x0112f130 -- WAVE player shutdown/release.
 int FUN_0112f130(int p)
 {
@@ -323,33 +306,6 @@ int FUN_0112f130(int p)
 int FUN_0112f230(float* p, int obj)
 {
     FUN_0113ff00(*(u32*)(obj + 0xa4), RoundToInt(*p * 127.0f));
-    return 0;
-}
-
-// The WAVE player's state, as far as the progress query reads it.
-struct WavePlayerProgress
-{
-    u8  pad00[0xc];
-    int mState;           // +0x0c
-    int mStarted;         // +0x10
-    u8  pad14[0xa4];
-    u32 mSamplesPlayed;   // +0xb8
-    u32 mSampleRate;      // +0xbc
-};
-
-// @ 0x0112f2d0 -- playback progress (looped samples / total), or -1.
-int FUN_0112f2d0(WavePlayerProgress* self, float* out)
-{
-    if (self->mStarted == 1 && self->mState != 0 && self->mState != 1) {
-        *out = -1.0f;
-        return 0;
-    }
-    unsigned v = self->mSamplesPlayed;
-    if (v != 0) {
-        *out = (float)v / self->mSampleRate;
-        return 0;
-    }
-    *out = -1.0f;
     return 0;
 }
 
@@ -553,34 +509,6 @@ char* FUN_0112f550(int cfg, int fileImage, int size)
         }
     }
     return p;
-}
-
-void FUN_01133450();   // 0x01133450
-void FUN_01133460();   // 0x01133460
-// @ 0x0112fa50 -- decode one queued WAVE buffer and submit it to the packet player.
-void FUN_0112fa50(int* p, int a, u32 b, int c, u8 d)
-{
-    SndPacket pkt;
-    unsigned offsets[6];
-    pkt.start = d;
-    const u32 blocks = b / (u32)(*(short*)((char*)p + 0xba) * *(short*)(p + 0x2e));
-    ((SndPlayer*)p[0x2b])->SubmitPacket(a, b, blocks);
-
-    for (int i = 0; i < *(short*)(p + 0x2e); ++i)
-    {
-        const unsigned at = p[0x32 + c] + i * (0x4000 / (*(short*)(p + 0x2e) * 4));
-        offsets[i] = at;
-        pkt.data[i] = at;
-    }
-    ((SndPlayer*)p[0x2b])->SubmitOffsets(offsets, blocks);
-    pkt.blocks = blocks;
-    FUN_01133450();
-    SNDPKTPLAY_submit(p[0x29], &pkt);
-    FUN_01133460();
-    p[0x3a + c] = 1;
-    p[2] += blocks;
-    p[0x2f] += 1;
-    *p += b;
 }
 
 // @ 0x0112fb50 -- WAVE chunk pump.

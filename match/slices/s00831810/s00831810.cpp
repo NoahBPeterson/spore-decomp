@@ -18,13 +18,8 @@ extern "C" const char g_13f6b3c[];
 extern char g_vtblEditorResource;      // 0x13eb938
 extern char g_vtblContentValidation;   // 0x13ec458
 extern char g_vtblCreatureAbility;     // 0x13ef094
-extern char g_vtblConsole;             // 0x141a894
-extern char g_vtblConsoleSec;          // 0x141a884
-extern char g_vtblPaintSystem;         // 0x13eb394
 
-extern "C" void __cdecl EA_Free(void *);          // 0xf47380
 extern "C" int  __cdecl FUN_00987900();           // 0x987900
-extern "C" void __cdecl _ReadWriteBarrier(void);
 
 struct ShadowDesc {
     uint32_t mode1, mode2, f8, fc, f10;
@@ -259,7 +254,6 @@ struct DebugConsole {
     bool  LayoutCheck(bool animate);    // 0x00832230
     void  RefreshValues();          // 0x008324d0
     void  ApplyPending();           // 0x00832580
-    void  Dtor2();            // 0x00832710
     void *GetImageInfo(int index);   // 0x00830c00 (other TU)
 };
 
@@ -351,27 +345,6 @@ void DebugConsole::Dtor()
     alloc->mpInfo = 0;
     vptr4 = (void *)&g_vtblCreatureAbility;
     vptr0 = (void *)&g_vtblEditorResource;
-}
-
-// ---------------------------------------------------------------- 0x00832710
-void DebugConsole::Dtor2()
-{
-    *(void **)this = &g_vtblConsole;
-    *(void **)((char *)this + 8) = &g_vtblConsoleSec;
-    _ReadWriteBarrier();
-    void *a = *(void **)((char *)this + 0x88);
-    void *cap = *(void **)((char *)this + 0x90);
-    if ((((int)((char *)cap - (char *)a) & ~1) > 2) && a && a != *(void **)((char *)this + 0x98))
-        EA_Free(a);
-    void *c = *(void **)((char *)this + 0x64);
-    if (c)
-        ((void (__thiscall *)(void *))(*(void ***)c)[1])(c);
-    void *d = *(void **)((char *)this + 0x60);
-    if (d)
-        ((void (__thiscall *)(void *))(*(void ***)d)[1])(d);
-    ((Animator *)((char *)this + 0x40))->Dtor();
-    *(void **)((char *)this + 8) = &g_vtblPaintSystem;
-    *(void **)this = &g_vtblContentValidation;
 }
 
 // ---------------------------------------------------------------- 0x00832010

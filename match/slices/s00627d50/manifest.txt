@@ -2,7 +2,6 @@
 slices/s00627d50/s00627d50.cpp  ?SetTargetOffset@cCreatureCameraDepends@SP@@QAEXUVector3Copy@@_N@Z  006280d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?OnKeyDown_SendMessage@cCreatureCameraDepends@SP@@QAEXHH@Z  00628340  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?CreateEffectSafe@SP@@YAXPAUIEffectsT@1@IHH@Z  00628450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-slices/s00627d50/s00627d50.cpp  ?SetState@cStateMachine@SP@@QAEXH@Z  006284b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?FindFreeBabyAnimSlot@cSPPlayMode@SP@@QAEHXZ  00628500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?IsWalkTypeAnim@cSPPlayMode@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 slices/s00627d50/s00627d50.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-

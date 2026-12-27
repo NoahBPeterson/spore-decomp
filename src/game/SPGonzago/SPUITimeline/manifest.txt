@@ -77,3 +77,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e40420@TimelineCards_s00e4_0420@@QAE_NXZ  00e40420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?Update@cRangePanel@@QAEXXZ  00e42100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e37e50@cSPUITimeline@SP@@QAEPAUTimelineNode@@HH@Z  00e37e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?UpdateTransition@cSPUITimeline_s00e3_a990@@QAEXH@Z  00e3abf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
