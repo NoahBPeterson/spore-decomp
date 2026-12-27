@@ -144,8 +144,9 @@ struct hkMonitorCommand { const char* m_commandAndMonitor; uint32_t m_time0; uin
 class hkRotation_s010e0000;
 class hkRotation_s010a6b50;
 class hkVector4_s00b6_5b10 { public: void setRotatedInverseDir(const hkRotation_s010a6b50& a, const hkVector4_s00b6_5b10& b); };   // 0x01081440
-struct HK_ALIGN16 hkVector4
+class HK_ALIGN16 hkVector4
 {
+public:
 	float x, y, z, w;
 	__forceinline void setRotatedInverseDir(const hkRotation_s010e0000& a, const hkVector4& b)     // 0x01081440 (this = transpose(a) * b)
 	{ ((hkVector4_s00b6_5b10*)this)->setRotatedInverseDir((const hkRotation_s010a6b50&)a, (const hkVector4_s00b6_5b10&)b); }

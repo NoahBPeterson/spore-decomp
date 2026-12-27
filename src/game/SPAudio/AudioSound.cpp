@@ -71,7 +71,6 @@ void  __stdcall GrowUint32Vector(void* end, const void* value);                 
 void* InsertPointerVector(void* pos, const void* value);                                 // 0x00a80dd0
 void* __fastcall AssignCopyOnWriteVec(void* self, int, uint32_t count, void* alloc);     // 0x00a69430 (thiscall: ecx = self, 2 stack args)
 void* __fastcall AssignSoundCellVec(void* self, int, const void* src);                   // 0x00a1e520 (thiscall: ecx = self, 1 stack arg)
-void  SetPrimitiveCurveGain(void* prim, float value);                                    // 0x00a16fd0
 void  BindPrimitiveAggregate(void* prim, void* agg);                                     // 0x00a16a90
 void  SetPrimitiveKey(void* prim, uint32_t key);                                         // 0x00fccdd0
 void  SetPrimitiveModSource(void* prim, void* src);                                      // 0x00a37080
@@ -1661,6 +1660,8 @@ int Sound2::PauseImpl(bool pause, uint32_t index, float fade, bool force)
     return mPauseCount;
 }
 
+struct Primitive_s00a16fd0 { void SetValue(float value); };   // SPAudio/_at_00a10000.cpp
+
 // @ 0x00a1c120
 void Sound2::UpdateGainAndDistanceImpl(float param)
 {
@@ -1698,7 +1699,7 @@ void Sound2::UpdateGainAndDistanceImpl(float param)
         float fade = mPauseFader.mCurrent;
         float g = mEnvelope.Value() * fade * gain;
         float out = mGainResponse.GetOutputValue(g);
-        SetPrimitiveCurveGain(mpAtmosphericPrimitive, out);
+        ((Primitive_s00a16fd0*)mpAtmosphericPrimitive.p)->SetValue(out);
     }
 }
 

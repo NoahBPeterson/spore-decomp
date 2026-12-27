@@ -3916,32 +3916,71 @@ void __fastcall FUN_0079fef0(void* self)
     PushBackSlowSlot78(v);
 }
 
+struct CSplitCtor {
+    int* copy(int* source);  // 0x00799450
+};
+
+// Room for a cSPTransform that the copy constructor below fills, so it has no default constructor of its own.
+struct SplitInstanceTransform {
+    uint32_t mWords[14];
+    SplitInstanceTransform& operator=(const SplitInstanceTransform& other)
+    {
+        *(cSPTransform*)this = *(const cSPTransform*)&other;
+        return *this;
+    }
+};
+
+// One placed split instance: a flag and its two transforms.
+struct SplitInstance {
+    bool                   mFlag;            // +0x00
+    SplitInstanceTransform mTransform;       // +0x04
+    SplitInstanceTransform mOtherTransform;  // +0x3c
+    SplitInstance(const SplitInstance& source) { ((CSplitCtor*)this)->copy((int*)&source); }
+};
+
+// A slot of the instance array; mKey is the next free index while the slot is free, -2 while it is used.
+struct SplitInstanceEntry {
+    int           mKey;       // +0x00
+    SplitInstance mInstance;  // +0x04
+    SplitInstanceEntry(int key, const SplitInstance& instance) : mKey(key), mInstance(instance) {}
+};
+
+struct SplitInstanceEntryVector {
+    SplitInstanceEntry* mpBegin;
+    SplitInstanceEntry* mpEnd;
+    SplitInstanceEntry* mpCapacity;
+    void*               mAllocator;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
+struct SplitInstanceFreeList {
+    int                      mNextFree;     // +0x00
+    SplitInstanceEntryVector mDataArray;    // +0x04
+    unsigned int             mSize;         // +0x14
+    unsigned int             mInsertCount;  // +0x18
+};
+
 // @ 0x0079ff40
 int Tc::m_0079ff40(void* src)
 {
-    cSplitInstanceList* list = (cSplitInstanceList*)this;
-    int idx = list->mNextFree;
-    SplitInstanceSlot* slots = (SplitInstanceSlot*)list->mDataArray.mpBegin;
-    if (idx < 1) {
-        idx = (int)((SplitInstanceSlot*)list->mDataArray.mpEnd - slots);
-        FUN_0079fef0(&list->mDataArray);
-        slots = (SplitInstanceSlot*)list->mDataArray.mpBegin;
+    SplitInstanceFreeList* list = (SplitInstanceFreeList*)this;
+    int index = list->mNextFree;
+    if (index > 0) {
+        // Take the head of the free list.
+        const int offset = index * (int)sizeof(SplitInstanceEntry);
+        char* begin = (char*)list->mDataArray.mpBegin;
+        list->mNextFree = *(int*)(begin + offset);
+        *(int*)(begin + offset) = -2;
     } else {
-        list->mNextFree = slots[idx].mKey;
-        slots[idx].mKey = -2;
+        index = list->mDataArray.size();
+        FUN_0079fef0(&list->mDataArray);
     }
-    SplitInstanceSlot a;
-    ((Tc*)(&a.mBody))->m_0799450(src);
-    SplitInstanceSlot b;
-    b.mKey = -2;
-    ((Tc*)(&b.mBody))->m_0799450(&a.mBody);
-    SplitInstanceSlot* dst = &slots[idx];
-    dst->mKey = b.mKey;
-    *(uint8_t*)&dst->mBody.mFlags = *(uint8_t*)&b.mBody.mFlags;
-    ((Tc*)(dst->mBody.mWords))->m_0537dc0(b.mBody.mWords);
-    ((Tc*)(dst->mBody.mWords + 0x0e))->m_0537dc0(b.mBody.mWords + 0x0e);
+    SplitInstance instance(*(const SplitInstance*)src);
+    const SplitInstanceEntry entry(-2, instance);
+    SplitInstanceEntry* __restrict slot = &list->mDataArray.mpBegin[index];
+    *slot = entry;
     list->mInsertCount++;
-    return idx;
+    return index;
 }
 
 // A default element for the resize below: an empty inner vector, its last two words left unset.
@@ -4138,23 +4177,32 @@ typedef char SplitDrawRefBaseSize[(sizeof(GmeRefCount) == 8) ? 1 : -1];
 typedef char SplitDrawElementSize[(sizeof(V20) == 20) ? 1 : -1];
 typedef char SplitDrawVectorSize[(sizeof(CIntVec) == 20) ? 1 : -1];
 typedef char SplitDrawOwnerSize[(sizeof(SplitDrawBase) == 0x28) ? 1 : -1];
-struct MapNode { MapNode* a; MapNode* b; int pad[2]; int key; };
-struct V12Src {                          // vector built from the host's manager; inline dtor
-    V20* b; V20* e; V20* c; int x; int y;
-    V12Src(int arg) : b(0), e(0), c(0) { Init(arg); }
-    __forceinline void Init(int arg) { ((SplitElem20Vector*)this)->reserve((unsigned)arg); }  // 0x0079a4f0
-    ~V12Src() {
-        ((V12*)this)->Free(b, e);
-        if (b && ((int*)b)[-1]) operator delete[](b);
+// eastl::map keyed by int, as far as a lookup needs it.
+struct MapNode { MapNode* mpRight; MapNode* mpLeft; int pad[2]; int key; };
+struct KeyMap {
+    int      mCompare;   // +0x00
+    MapNode* mpRight;    // +0x04  the anchor node starts here
+    MapNode* mpLeft;     // +0x08
+    MapNode* mpRoot;     // +0x0c
+    int      mColor;     // +0x10
+    uint32_t mnSize;     // +0x14
+    MapNode* end() { return (MapNode*)&mpRight; }
+    __forceinline MapNode* find(int key)
+    {
+        MapNode* node = mpRoot;
+        MapNode* found = (MapNode*)&mpRight;
+        while (node) {
+            if (!(node->key < key)) { found = node; node = node->mpLeft; }
+            else node = node->mpRight;
+        }
+        if (found != (MapNode*)&mpRight && !(key < found->key))
+            return found;
+        return (MapNode*)&mpRight;
     }
-    void Swap(V12& other) { ((V12*)this)->Swap(other); }
 };
 struct ApplyHost {
-    int pad[4];
-    int pad10, pad14;       // +0x10: map header node
-    MapNode* mRoot;         // +0x18
-    int pad1c;
-    int mArg;               // +0x20
+    int    pad[3];
+    KeyMap mKeys;           // +0x0c
     void Apply(V12* target);
 };
 extern unsigned g_renderStateDirty;     // 0x16fa38c
@@ -4435,27 +4483,6 @@ void IModelSplitter::Split(int meshes, V12* out)
     V12 tmp;
     Process(meshes, &tmp);
     CompileSplitModels(&tmp, out);
-}
-
-// @ 0x007a1000
-void ApplyHost::Apply(V12* target)
-{
-    V12Src tmp(mArg);
-    tmp.Swap(*target);
-    unsigned count = (unsigned)(tmp.e - tmp.b);
-    V20* p = tmp.b;
-    MapNode* head = (MapNode*)((char*)this + 0x10);
-    for (unsigned i = 0; i < count; ++i, ++p) {
-        MapNode* r = head;
-        MapNode* n = mRoot;
-        while (n) {
-            if (n->key < (int)i) n = n->a;
-            else { r = n; n = n->b; }
-        }
-        if (r != head && (int)i < r->key) r = head;
-        if (r != head)
-            target->Add(*(const V20Tmp*)p);
-    }
 }
 
 // @ 0x007a1100
@@ -4749,6 +4776,20 @@ void PartLists::swap(PartLists& other)
         assign(other.mpBegin, other.mpEnd);
         other.assign(copy.mpBegin, copy.mpEnd);
     }
+}
+
+// @ 0x007a1000
+void ApplyHost::Apply(V12* target)
+{
+    // Keep only the entries whose index is a key of the map.
+    PartLists source;
+    const uint32_t capacity = mKeys.mnSize;
+    ((SplitElem20Vector*)&source)->reserve(capacity);
+    source.swap(*(PartLists*)target);
+    const uint32_t count = source.size();
+    for (uint32_t i = 0; i < count; ++i)
+        if (mKeys.find((int)i) != mKeys.end())
+            target->Add((const V20Tmp&)source[i]);
 }
 
 template <void (Builder::*Convert)(A*, B*)>

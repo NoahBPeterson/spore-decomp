@@ -1487,6 +1487,9 @@ extern "C" void __cdecl DispatchAll(RefCounted* res, void* out, void* fn) throw(
 __forceinline void DestructRange(TmpVec* v, int, uint32_t* b, uint32_t* e) { ((VecBase*)v)->DestroyRange((void**)b, (void**)e); } // 0x70f520
 struct LoadReq {
     uint32_t key; RefCounted* model; uint32_t a4, a5, idx, z0, z1;
+    LoadReq() {}
+    LoadReq(uint32_t key_, RefCounted* model_, uint32_t a4_, uint32_t a5_, uint32_t idx_)
+        : key(key_), model(model_), a4(a4_), a5(a5_), idx(idx_), z0(0), z1(0) { if (model) model->AddRef(); }
     ~LoadReq() { if (model) model->Release(); }
 };
 struct LoadQueue {
@@ -1501,6 +1504,13 @@ struct cModelWorld_s0074_c260 {
     char pad0[0x314];
     LoadQueue queue;            // +0x314
     uint32_t active[8][0x14];   // +0x318, stride 0x50 (first dword compared)
+    bool IsActive(uint32_t key) const
+    {
+        for (uint32_t i = 0; i < 8; ++i)
+            if (active[i][0] == key)
+                return true;
+        return false;
+    }
     __forceinline bool ModelIsResidentInMemory(RefCounted* model) { return ((SP::cModelWorld*)this)->ModelIsResidentInMemory((SP::cPropertyList*)model); }  // 0x0074c670
     void UpdateFromPropList(RefCounted* model, ModelEntry* entry, int idx, int z);   // 0x74b760 (cModelWorld::UpdateFromPropList, thiscall)
     void ScheduleForLoad(ModelEntry* entry, RefCounted* model, uint32_t a4, uint32_t a5);  // 0x0074c910 (cModelWorld::ScheduleForLoad)
@@ -5224,15 +5234,25 @@ void SP::cModelWorld::ShutdownModel(SP::cMWModelInternal& model)
         (*it)->OnDestroy(&model);
 }
 
+// rbtree<uint32_t, ...>::find (0x00e5c780), under the names SPCreatureAnimManager.cpp defines it with: the iterator is
+// returned through a hidden pointer because it has a copy constructor.
+struct EntryIter {
+    RbNodeU* p;
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };   // 0x00e5c780
+struct FeedbackEventOwner_s00746cc0 {
+    char mPad0[0xc];
+    CompactMapUU mEvents;                                       // +0x0c (anchor at +0x10)
+    cFeedbackEvent* FUN_00746cc0(unsigned int key);
+};
+
 // @ 0x00746cc0
-int FUN_00746cc0(int self, int key)
+cFeedbackEvent* FeedbackEventOwner_s00746cc0::FUN_00746cc0(unsigned int key)
 {
-    int it;
-    // find(key) yields node or anchor; return value at +0x14 when found.
-    (void)key;
-    it = 0;
-    if (it != self + 0x10)
-        return *(int*)(it + 0x14);
+    EntryIter it = reinterpret_cast<EntryMap*>(&mEvents)->Find(key);
+    if (it.p != &mEvents.mAnchor)
+        return it.p->mValue;
     return 0;
 }
 
@@ -7540,35 +7560,17 @@ __declspec(noinline) void cModelWorld_s0074_c260::ScheduleForLoad(ModelEntry* en
     entry->flags0 &= 0xffffbfff;
     if (entry->idx >= 0)
         UpdateFromPropList(model, entry, entry->idx, 0);
-    uint32_t* key = &entry->key;
-    bool found;
-    {
-        uint32_t i = 0;
-        uint32_t* p = &active[0][0];
-        for (;;) {
-            if ((uint32_t*)*p == key) { found = true; break; }
-            ++i;
-            p += 0x14;
-            if (i >= 8) { found = false; break; }
-        }
-    }
-    bool propOn = ((PropListW*)SP::sAppProperties)->GetDescription(0x3dd1848d);
-    bool resident = ModelIsResidentInMemory(model);
-    if (!propOn || (!found && resident)) {
-        uint32_t* kk = key;
-        queue.Remove(kk ? (uint32_t*)&kk : 0);
-        Load74a920(model, entry, entry->idx);
+    const uint32_t key = (uint32_t)&entry->key;
+    const bool active = IsActive(key);
+    const bool loadAsync = ((PropListW*)SP::sAppProperties)->GetDescription(0x3dd1848d);
+    const bool resident = ModelIsResidentInMemory(model);
+    if (loadAsync && (active || !resident)) {
+        LoadReq request(key, model, a4, a5, entry->idx);
+        queue.Push(&request);
     } else {
-        LoadReq r;
-        r.key = (uint32_t)key;
-        r.model = model;
-        if (model) model->AddRef();
-        r.a4 = a4;
-        r.a5 = a5;
-        r.idx = entry->idx;
-        r.z0 = 0;
-        r.z1 = 0;
-        queue.Push(&r);
+        uint32_t removedKey = key;
+        queue.Remove(&removedKey);
+        Load74a920(model, entry, entry->idx);
     }
 }
 

@@ -106,7 +106,6 @@ class cSPUILayeredObject { public:
     u8     pad75[2];
     u8     b77;         // +0x77
 
-    bool __thiscall MethodF9D0(void* a, void* key);
     void* __thiscall MethodFAC0(void* a, void* b, void* cb);
     void* __thiscall AddModel(cMWModel* model);
 };
@@ -332,17 +331,6 @@ void __thiscall cSPUILayerManager::DrawLayer(void* a, void* b, void* c, void* d)
             MethodE6B0(mgr, i, a, b);
     }
     (void)c; (void)d;
-}
-
-// @ 0x0080f9d0
-bool __thiscall cSPUILayeredObject::MethodF9D0(void* a, void* key)
-{
-    if (*(int*)((u8*)key + 8) == 0x12) {
-        cSPUILayeredObject* o = *(cSPUILayeredObject**)((u8*)this + 0xc);
-        if (*(void**)((u8*)o + 0xc) == a && o->b74)
-            ((cSPUILayerManager*)cSP_getA())->RemoveObject(o);
-    }
-    return false;
 }
 
 // @ 0x0080fa00

@@ -3638,7 +3638,6 @@ inline void VirtualRelease(void* p, int slot, int arg)
     void** vt = *(void***)p;
     ((void(__thiscall*)(void*, int))vt[slot])(p, arg);
 }
-struct TerrainSphereRes { void Dtor(); };
 namespace SP {
 struct cDirectPropertyList_s006a_22a0 {
     __forceinline bool GetDescription(unsigned id) const { return ((const SP::cDirectPropertyList*)this)->BoolProp(id); }                 // 0x006a25a0
@@ -3676,7 +3675,7 @@ struct TerrainSphereReg : SP::cITerrainSphere /* +0x0 */, SP::cILayer /* +0x4 */
 extern "C" void* __cdecl FUN_011e073e(void* dst, int zero, unsigned size);   // 0x011e073e memset thunk
 float g_Float016c9e98[4];
 float g_Float015b117c[4] = { 1.0f, 1.0f, 1.0f, 1.0f };        // 0x015b117c .. 0x015b1188
-int g_TerrainSphereCount;
+static int g_TerrainSphereCount;                // 0x016c9e88
 extern "C" void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned size);  // 0x011e0744 memcpy
 extern "C" void* __cdecl FUN_00f9f8f0(const void* a, const void* b, const void* c,
                                       const void* d, const void* e);                 // 0x00f9f8f0
@@ -9483,37 +9482,148 @@ void __cdecl SortElem16Pass(Elem16* first, Elem16* last, Elem16* end, unsigned k
     FUN_00f9f810_moved((s00f9ee90::SortRec16_f9f810*)first, (s00f9ee90::SortRec16_f9f810*)last, *(s00f9ee90::SortLess16_f9f810*)&key);
 }
 
+// SP::cTerrainSphere as its destructor sees it: only the members that own something are named.
+struct ReleasedObject_s00fa0780 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct CountedResource_s00fa0780 {      // EA::RefCountTemplate<int>
+    virtual ~CountedResource_s00fa0780();
+    volatile int mnRefCount;
+    int Release()
+    {
+        const int nRefCount = --mnRefCount;
+        if (nRefCount)
+            return nRefCount;
+        mnRefCount = 1;
+        delete this;
+        return 0;
+    }
+};
+struct MessageHandler_s00fa0780 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Release();
+};
+struct ManagerBase_s00fa0780 { virtual void v0(); int mField4; };
+struct RenderJobManager_s00fa0780 : ManagerBase_s00fa0780, MessageHandler_s00fa0780 {};   // counted through the base at +0x8
+
+template <class T> struct RefPtr_s00fa0780 {
+    T* mpObject;
+    ~RefPtr_s00fa0780() { if (mpObject) mpObject->Release(); }
+};
+typedef RefPtr_s00fa0780<ReleasedObject_s00fa0780> ReleasedPtr;
+typedef RefPtr_s00fa0780<AtomicRefCounted> TerrainRasterPtr;
+typedef RefPtr_s00fa0780<SP::cJob> TerrainJobPtr;
+
+template <class T> struct Vector_s00fa0780 {    // eastl::vector<T, sp_vector_allocator>, 0x14 bytes
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    ~Vector_s00fa0780() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+};
+struct RefVector_s00fa0780 {
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    int mAllocator[2];
+    ~RefVector_s00fa0780()
+    {
+        ((VecBase*)this)->DestroyRange(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    }
+};
+struct ModelVector_s00fa0780 {
+    ModelRef* mpBegin;
+    ModelRef* mpEnd;
+    ModelRef* mpCapacity;
+    int mAllocator[2];
+    ~ModelVector_s00fa0780()
+    {
+        ((ModelRefVec*)this)->DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+    }
+};
+struct RefVecObj { void FUN_004b5440(); };      // 0x004b5440
+struct C_005c3dc0 { void Run(); };              // 0x005c3dc0
+struct ResourceVector_s00fa0780 { int mFields[5]; ~ResourceVector_s00fa0780() { ((RefVecObj*)this)->FUN_004b5440(); } };
+struct EffectVector_s00fa0780 { int mFields[5]; ~EffectVector_s00fa0780() { ((C_005c3dc0*)this)->Run(); } };
+
+struct ShaderData_s00fa0780 {           // cShaderDataTerrain*
+    virtual ~ShaderData_s00fa0780() {}
+    char pad04[0x18 - 0x04];
+    RefVector_s00fa0780 mTextures;      // +0x18
+    Vector_s00fa0780<float> mValues;    // +0x2c
+    int mField40;                       // +0x40
+};
+
+struct __declspec(novtable) TerrainSphereBase { virtual void v0(); };
+struct CountedRoot_s00fa0780 { virtual ~CountedRoot_s00fa0780() {} };
+struct __declspec(novtable) LayerBase_s00fa0780 : CountedRoot_s00fa0780 { virtual ~LayerBase_s00fa0780() {} };
+struct DecalManagerBase_s00fa0780 { virtual ~DecalManagerBase_s00fa0780() {} };
+struct __declspec(novtable) HandlerBase_s00fa0780 { virtual void v0(); };
+struct __declspec(novtable) ResourceBase_s00fa0780 : CountedRoot_s00fa0780 {
+    virtual ~ResourceBase_s00fa0780() {}
+    int mFields[5];
+};
+
+struct TerrainSphereRes : TerrainSphereBase, LayerBase_s00fa0780, DecalManagerBase_s00fa0780, HandlerBase_s00fa0780, ResourceBase_s00fa0780 {
+    ReleasedPtr mpDefinition;                       // +0x028
+    RefPtr_s00fa0780<CountedResource_s00fa0780> mpMapSet;   // +0x02c
+    ShaderData_s00fa0780 mShaderDataState;          // +0x030
+    ShaderData_s00fa0780 mShaderDataPixel;          // +0x074
+    ShaderData_s00fa0780 mShaderDataLighting;       // +0x0b8
+    char pad0fc[0x148 - 0x0fc];
+    TerrainRasterPtr mpHeightRaster[6];                   // +0x148
+    TerrainRasterPtr mpNormalRaster[6];                   // +0x160
+    TerrainRasterPtr mpControlRaster[6];                  // +0x178
+    Vector_s00fa0780<int> mVector190;               // +0x190
+    Vector_s00fa0780<int> mVector1a4;               // +0x1a4
+    Vector_s00fa0780<int> mVector1b8;               // +0x1b8
+    char pad1cc[0x210 - 0x1cc];
+    RefPtr_s00fa0780<RenderJobManager_s00fa0780> mpWeatherMgr;   // +0x210
+    ReleasedPtr mpObject214;                        // +0x214
+    Vector_s00fa0780<int> mDecalList[4];            // +0x218
+    Vector_s00fa0780<int> mFreeDecals[4];           // +0x268
+    Vector_s00fa0780<int> mVector2b8;               // +0x2b8
+    Vector_s00fa0780<int> mVector2cc;               // +0x2cc
+    Vector_s00fa0780<int> mVector2e0;               // +0x2e0
+    Vector_s00fa0780<int> mVector2f4;               // +0x2f4
+    TerrainRasterPtr mpRaster308;                         // +0x308
+    char pad30c[0x758 - 0x30c];
+    Vector_s00fa0780<int> mVector758;               // +0x758
+    int mField76c;                                  // +0x76c
+    Vector_s00fa0780<int> mVector770;               // +0x770
+    Vector_s00fa0780<int> mVector784;               // +0x784
+    Vector_s00fa0780<int> mVector798;               // +0x798
+    int mField7ac;                                  // +0x7ac
+    Vector_s00fa0780<int> mVector7b0;               // +0x7b0
+    Vector_s00fa0780<int> mVector7c4;               // +0x7c4
+    ModelVector_s00fa0780 mModels;                  // +0x7d8
+    ResourceVector_s00fa0780 mVector7ec;            // +0x7ec
+    ResourceVector_s00fa0780 mVector800;            // +0x800
+    char pad814[0x81c - 0x814];
+    TerrainJobPtr mpJob81c;                                // +0x81c
+    char pad820[0x884 - 0x820];
+    TerrainRasterPtr mpRaster884, mpRaster888, mpRaster88c, mpRaster890;   // +0x884
+    TerrainJobPtr mpJob894;                                // +0x894
+    int mField898, mField89c;
+    ReleasedPtr mpObject8a0;                        // +0x8a0
+    char pad8a4[0x8b0 - 0x8a4];
+    EffectVector_s00fa0780 mVector8b0;              // +0x8b0
+    EffectVector_s00fa0780 mVector8c4;              // +0x8c4
+    ReleasedPtr mpObject8d8, mpObject8dc, mpObject8e0;   // +0x8d8
+
+    virtual ~TerrainSphereRes();
+};
+
 // @ 0x00fa0780
-void TerrainSphereRes::Dtor()
+TerrainSphereRes::~TerrainSphereRes()
 {
-    char* p = (char*)this;
-    *(void**)(p + 0x00) = (void*)0x01490be8;
-    *(void**)(p + 0x04) = (void*)0x01490bd4;
-    *(void**)(p + 0x08) = (void*)0x01490bc4;
-    *(void**)(p + 0x0c) = (void*)0x01490ba0;
-    *(void**)(p + 0x10) = (void*)0x01490b8c;
-    _InterlockedDecrement((volatile long*)0x016c9e88);
-    _InterlockedExchange((volatile long*)0x016c9e5c, 0);
-
-    VirtualRelease(*(void**)(p + 0x28), 1, 1);
-    VirtualRelease(*(void**)(p + 0x214), 1, 1);
-
-    RelPtr(*(void**)(p + 0x2c));
-    RelPtr(*(void**)(p + 0x308));
-
-    *(void**)(p + 0x30) = (void*)0x01490b80;
-    *(void**)(p + 0x74) = (void*)0x01490b80;
-    *(void**)(p + 0xb8) = (void*)0x01490b80;
-
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x178 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x190 - i * 4));
-    for (int i = 0; i < 6; ++i)
-        RelPtr(*(void**)(p + 0x160 - i * 4));
-
-    *(void**)(p + 0x00) = (void*)0x013eb938;
-    *(void**)(p + 0x04) = (void*)0x013eb394;
+    --g_TerrainSphereCount;
+    g_pTerrainSphere = 0;
 }
 
 // @ 0x00fa0dc0

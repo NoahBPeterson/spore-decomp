@@ -490,33 +490,90 @@ struct Vec3Vec_s007ed1b0 {
   Vec3_s007ed1b0* mpCapacity;  // +0x8
 };
 // description shared by the ArgScript effect commands (0x80 bytes)
-struct EffectDesc {
-  void*    vt;           // +0x00
-  uint32_t f04;          // +0x04
-  uint32_t f08;          // +0x08
-  uint32_t f0c;          // +0x0c
-  uint32_t mFlags;       // +0x10
-  uint32_t f14;          // +0x14
-  uint32_t f18;          // +0x18
-  uint32_t f1c;          // +0x1c
-  uint32_t f20;          // +0x20
-  uint32_t f24;          // +0x24
-  uint32_t f28;          // +0x28
-  uint32_t f2c;          // +0x2c
-  uint32_t f30;          // +0x30
-  uint32_t f34;          // +0x34
-  uint32_t f38;          // +0x38
-  uint32_t f3c;          // +0x3c
-  uint32_t f40;          // +0x40
-  uint32_t f44;          // +0x44
-  uint32_t f48;          // +0x48
-  Vec3Vec_s007ed1b0 mColorVec;  // +0x4c
-  uint32_t f58;          // +0x58
-  uint32_t f5c;          // +0x5c
-  FloatVec_s007ed1b0 mScaleVec; // +0x60
-  uint32_t f6c;          // +0x6c
-  uint32_t f70;          // +0x70
-  FloatVec_s007ed1b0 mParentVec; // +0x74
+struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };   // 0x00429760
+static inline uint16_t* CopyChars(const uint16_t* first, const uint16_t* last, uint16_t* dest) {
+  memcpy(dest, first, (uint32_t)(last - first) * sizeof(uint16_t));
+  return dest + (last - first);
+}
+struct WideStringBase {
+  uint16_t* mpBegin;
+  uint16_t* mpEnd;
+  uint16_t* mpCapacity;
+  uint32_t  mAllocator[2];
+  WideStringBase() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+};
+struct WideString : WideStringBase {
+  WideString();
+  ~WideString() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
+  __forceinline WideString(const WideString& x) { RangeInitialize(x.mpBegin, x.mpEnd); }
+  void RangeInitialize(const uint16_t* first, const uint16_t* last) {
+    const uint32_t n = (uint32_t)(last - first);
+    ((WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
+    mpEnd = CopyChars(first, last, mpBegin);
+    *mpEnd = 0;
+  }
+};
+struct ColorKeyVector {                                         // vector of three-float keys
+  float*   mpBegin;
+  float*   mpEnd;
+  float*   mpCapacity;
+  uint32_t mAllocator[2];
+  ColorKeyVector();
+  ColorKeyVector(const ColorKeyVector& x);                      // 0x006F50F0
+  ~ColorKeyVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+namespace SP {
+struct cSPEditorPart;
+template<class T> struct evector {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  uint32_t mAllocator[2];
+  uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+  const uint32_t& allocator() const { return mAllocator[0]; }
+  T* begin() const { return mpBegin; }
+  T* end() const { return mpEnd; }
+  evector();
+  evector(uint32_t n, const uint32_t& allocator);
+  ~evector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+};
+}
+typedef SP::cSPEditorPart* KeyValue;                            // a dword: retail shares the pointer vector's code
+typedef SP::evector<KeyValue> KeyVectorBase;                    // its (n, allocator) constructor is 0x004AA350
+static inline KeyValue* CopyKeys(const KeyValue* first, const KeyValue* last, KeyValue* dest) {
+  return (KeyValue*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+struct KeyVector : KeyVectorBase {
+  KeyVector();
+  KeyVector(const KeyVector& x) : KeyVectorBase(x.size(), x.allocator()) {
+    KeyValue* const end = CopyKeys(x.begin(), x.end(), mpBegin);
+    mpEnd = end;
+  }
+};
+struct EffectDescBase {
+  uint32_t mnRefCount;                                          // +0x04
+  virtual void AddRef();
+  virtual void Release();
+  EffectDescBase() : mnRefCount(0) {}
+  ~EffectDescBase() {}
+};
+struct EffectDesc : EffectDescBase {
+  uint32_t mKind;           // +0x08
+  WideString mName;         // +0x0c
+  uint32_t mTextKeyLow;     // +0x20
+  uint32_t mTextKeyHigh;    // +0x24
+  float    f28;             // +0x28
+  uint32_t mPad2c;          // +0x2c
+  uint32_t f30;             // +0x30
+  uint32_t f34;             // +0x34
+  float    f38;             // +0x38
+  float    f3c;             // +0x3c
+  float    f40;             // +0x40
+  ColorKeyVector mColorKeys;  // +0x44
+  KeyVector mAlphaKeys;     // +0x58
+  KeyVector mSizeKeys;      // +0x6c
+  virtual void AddRef();
+  virtual void Release();
   EffectDesc();                           // 0x007EC5E0
   ~EffectDesc();                          // 0x007EC660
   EffectDesc(const EffectDesc& x);        // 0x007ED7C0
@@ -589,81 +646,11 @@ void __cdecl RegisterTextEffect(void* cmdReg, void* effectReg) {
 // ---- items of slice s007ed1b0 part 1 end
 
 // ---- items of slice s007ed1b0 part 2 begin
-// retail layout of the effect description that EffectDesc(const EffectDesc&) copies
-struct WStr_s0042_92a0 { void AllocateSelf(unsigned int n); };   // 0x00429760
-struct CloneWString_s007ed1b0 {
-  uint16_t* mpBegin;
-  uint16_t* mpEnd;
-  uint16_t* mpCapacity;
-};
-struct CloneVec3Vec_s007ed1b0 {
-  char mData[0x14];
-  CloneVec3Vec_s007ed1b0(const CloneVec3Vec_s007ed1b0& other);   // 0x006F50F0
-};
-struct CloneEvector_s007ed1b0 {
-  void** mpBegin;
-  void** mpEnd;
-  void** mpCapacity;
-  uint32_t mAllocator;
-  uint32_t f10;
-  CloneEvector_s007ed1b0(uint32_t n, const uint32_t& allocator);   // 0x004AA350
-};
-// placement new without the null test a throw() declaration adds
-inline void* operator new(size_t, void* p, int) { return p; }
-inline void operator delete(void*, void*, int) {}
-struct EffectBody_s007ed1b0 {
-  void*        vt;
-  uint32_t     f04;
-  uint32_t     mKind;
-  CloneWString_s007ed1b0 mName;
-  uint32_t     f18;
-  uint32_t     f1c;
-  uint32_t     f20;
-  uint32_t     f24;
-  float        f28;
-  uint32_t     f2c;
-  uint32_t     f30;
-  uint32_t     f34;
-  float        f38;
-  float        f3c;
-  float        f40;
-  CloneVec3Vec_s007ed1b0 mVec3s;
-  CloneEvector_s007ed1b0 mPartsA;
-  CloneEvector_s007ed1b0 mPartsB;
-};
-extern "C" char g_1414388[];   // 0x01414388 effect description vtable
-
 // @ 0x007ED7C0  construct effect from another
 EffectDesc::EffectDesc(const EffectDesc& x)
+    : EffectDescBase(), mKind(x.mKind), mName(x.mName), mTextKeyLow(x.mTextKeyLow), mTextKeyHigh(x.mTextKeyHigh),
+      f28(x.f28), f30(x.f30), f34(x.f34), f38(x.f38), f3c(x.f3c), f40(x.f40), mColorKeys(x.mColorKeys), mAlphaKeys(x.mAlphaKeys), mSizeKeys(x.mSizeKeys)
 {
-  EffectBody_s007ed1b0* self = (EffectBody_s007ed1b0*)this;
-  const EffectBody_s007ed1b0* src = (const EffectBody_s007ed1b0*)&x;
-  self->f04 = 0;
-  self->vt = (void*)g_1414388;
-  self->mKind = src->mKind;
-  self->mName.mpBegin = 0;
-  self->mName.mpEnd = 0;
-  self->mName.mpCapacity = 0;
-  uint32_t n = (uint32_t)(src->mName.mpEnd - src->mName.mpBegin);
-  ((WStr_s0042_92a0*)&self->mName)->AllocateSelf(n + 1);
-  memcpy(self->mName.mpBegin, src->mName.mpBegin, n * 2);
-  self->mName.mpEnd = self->mName.mpBegin + n;
-  *self->mName.mpEnd = 0;
-  self->f20 = src->f20;
-  self->f24 = src->f24;
-  self->f28 = src->f28;
-  self->f30 = src->f30;
-  self->f34 = src->f34;
-  self->f38 = src->f38;
-  self->f3c = src->f3c;
-  self->f40 = src->f40;
-  new (&self->mVec3s, 0) CloneVec3Vec_s007ed1b0(src->mVec3s);
-  new (&self->mPartsA, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsA.mpEnd - src->mPartsA.mpBegin), src->mPartsA.mAllocator);
-  memcpy(self->mPartsA.mpBegin, src->mPartsA.mpBegin, (char*)src->mPartsA.mpEnd - (char*)src->mPartsA.mpBegin);
-  self->mPartsA.mpEnd = self->mPartsA.mpBegin + (src->mPartsA.mpEnd - src->mPartsA.mpBegin);
-  new (&self->mPartsB, 0) CloneEvector_s007ed1b0((uint32_t)(src->mPartsB.mpEnd - src->mPartsB.mpBegin), src->mPartsB.mAllocator);
-  memcpy(self->mPartsB.mpBegin, src->mPartsB.mpBegin, (char*)src->mPartsB.mpEnd - (char*)src->mPartsB.mpBegin);
-  self->mPartsB.mpEnd = self->mPartsB.mpBegin + (src->mPartsB.mpEnd - src->mPartsB.mpBegin);
 }
 
 // @ 0x007ED980  "effect" command execute

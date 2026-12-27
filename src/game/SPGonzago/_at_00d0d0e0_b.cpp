@@ -370,5 +370,5 @@ cCommunityEditor::cCommunityEditor()
 // @ 0x00d0ddc0 
 
 // @ 0x00d0d0e0  FUN_00d0d0e0 - eastl RBTree multi-insert_impl (RBTreeIncrement
-// @ 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
+// 0x00d0d570  FUN_00d0d570 - drop the manipulated noun, retarget the editor to
 // @ 0x00d0db30  FUN_00d0db30 (649 bytes) - many virtual queries over the

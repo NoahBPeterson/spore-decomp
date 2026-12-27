@@ -447,4 +447,9 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sBlockExtentFill@SP@@YAHHHHPAUcBlockRef@@@Z  00e5fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sBlockExtentFillAll@SP@@YAHHPAUcBlockRef@@@Z  00e5fa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sRandomExtents@@YA?AUcExtents_s00e5fb50@@ABU1@M@Z  00e5fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sPoisonNova_Start@SP@@YAXPAUcCell@@M@Z  00e77d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e50590@@YAXPAHPAI0H@Z  00e50590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5af30@@YAXXZ  00e5af30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?IsTutorialHintDue@@YA_NXZ  00e52cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sDropPieces@SP@@YAXPAUcCell@@PAUKeyMap4@@HPBUVector3f@@M@Z  00e77ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e58c90@@YA_NPAD@Z  00e58c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

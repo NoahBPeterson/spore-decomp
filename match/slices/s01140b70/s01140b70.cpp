@@ -680,17 +680,6 @@ extern "C" void SNDI_patchtohdr(int arg0, const char* hdr, void* p4, void* p100,
 }
 
 // ===========================================================================
-//  FUN_01141690   (register callback)
-// ===========================================================================
-// @ 0x01141690  -- index-then-increment. The table store may alias the count byte (both live in
-// the Snd9 state block), so the count is re-read as inc [mem].
-extern "C" void FUN_01141690(int32_t p)
-{
-    g_sndCbRegistry.table[g_sndCbRegistry.count] = (CbFn)p;
-    ++g_sndCbRegistry.count;
-}
-
-// ===========================================================================
 //  FUN_011416b0   (unregister callback)
 // ===========================================================================
 // @ 0x011416b0
@@ -704,23 +693,6 @@ extern "C" void FUN_011416b0(int32_t p)
             return;
         }
     }
-}
-
-// ===========================================================================
-//  FUN_01141710   (invoke callbacks)
-// ===========================================================================
-// @ 0x01141710  -- the enabled flag is a guard around the loop, not a gate the loop body must
-// keep live: retail re-reads it as a memory operand on the `jle`, so nothing caches it.
-extern "C" void FUN_01141710(void)
-{    if (g_cbEnabled == 0)
-        return;
-    int i = 0;
-    if (g_sndCbRegistry.count <= 0)
-        return;
-    do {
-        g_sndCbRegistry.table[i]();
-        i++;
-    } while (i < g_sndCbRegistry.count);
 }
 
 // ===========================================================================

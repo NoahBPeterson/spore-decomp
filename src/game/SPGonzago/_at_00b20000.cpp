@@ -1863,6 +1863,13 @@ void FUN_00b2a100()
     FUN_00b294c0(L"snapshot.spo", 0);
 }
 
+struct PlantKey_s00b2a110 { int mInstance; int mType; int mGroup; bool operator==(const PlantKey_s00b2a110& other) const { return mInstance == other.mInstance && mType == other.mType && mGroup == other.mGroup; } };
+struct PlantLayer_s00b2a110 { PlantKey_s00b2a110 mKey; int mCount; };                      // 0x10
+struct PlantCell_s00b2a110 { PlantLayer_s00b2a110 mLayers[3]; char mPad30[0x54 - 0x30]; };  // 0x54
+struct PlantModel_s00b2a110 { PlantKey_s00b2a110 mKey; char mPad0c[0x1c - 0xc]; };          // 0x1c
+struct PlantManager_s00b2a110 { char mPad00[0x44]; PlantModel_s00b2a110 mModels[3][3]; };
+struct PlantPlanet_s00b2a110 { char mPad00[0x54]; PlantCell_s00b2a110 mCells[6][4][4]; };
+
 // @ 0x00b2a110
 void SgMaskOwner::FUN_00b2a110()
 {
@@ -1873,41 +1880,37 @@ void SgMaskOwner::FUN_00b2a110()
         SgMemset((char*)this + 0x2c0, 0, 0xc0);
         return;
     }
-    char* candBase = (char*)::SP::GamePlantManager() + 0x4c;
-    char* cell = (char*)planet + 0x54;
-    unsigned short* out = &mMask[0][0][0];
+    PlantManager_s00b2a110* plants = (PlantManager_s00b2a110*)::SP::GamePlantManager();
+    PlantPlanet_s00b2a110* cells = (PlantPlanet_s00b2a110*)planet;
+    uint16_t (*masks)[4][4] = mMask;
     for (int a = 0; a < 6; ++a) {
         int changed = 0;
         for (int b = 0; b < 4; ++b) {
+            uint16_t* row = masks[a][b];
             for (int c = 0; c < 4; ++c) {
                 unsigned mask = 0;
-                char* g = cell;
-                char* cand = candBase;
-                for (int i = 0; i < 9; i += 3) {
-                    if (*(int*)(g + 0xc) > 0) {
+                for (int i = 0; i <= 2; ++i) {
+                    if (cells->mCells[a][b][c].mLayers[i].mCount > 0) {
+                        const PlantKey_s00b2a110& key = cells->mCells[a][b][c].mLayers[i].mKey;
                         for (int j = 0; j < 3; ++j) {
-                            int* e = (int*)(cand + j * 0x1c - 8);
-                            if (e[0] == *(int*)g && e[1] == *(int*)(g + 4) && e[2] == *(int*)(g + 8)) {
-                                mask |= 1u << (i + j);
+                            if (plants->mModels[i][j].mKey == key) {
+                                mask |= 1 << (i * 3 + j);
                                 break;
                             }
                         }
                     }
-                    g += 0x10;
-                    cand += 0x54;
                 }
-                if ((unsigned short)(out[c] & 0x7fff) != (unsigned short)mask) {
-                    out[c] = (unsigned short)(mask | 0x8000);
+                if ((row[c] & 0x7fff) != (uint16_t)mask) {
+                    row[c] = (uint16_t)(mask | 0x8000);
                     ++changed;
                 }
-                cell += 0x54;
             }
-            out += 4;
         }
         if (changed)
             ++m258;
     }
 }
+
 
 // @ 0x00b2a2a0
 void __stdcall FUN_00b2a2a0(SgNoun* noun, char flag)

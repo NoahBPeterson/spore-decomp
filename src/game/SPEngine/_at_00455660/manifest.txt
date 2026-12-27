@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEngine/_at_00455660.cpp  ?DoInsertValue@SPVecFloat_s00455660@@QAEXPAMABM@Z  00455660  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -189,26 +189,6 @@ const char* __stdcall FUN_006a3980(int index)
 }
 
 // ---------------------------------------------------------------------------
-// 006a4100  void CopyVec12(void* dst, int n, const void* src)
-// ---------------------------------------------------------------------------
-// @ 0x006a4100
-void* CopyVec12(void* dst, unsigned n, const void* src)
-{
-    if (n > 0) {
-        do {
-            if (dst) {
-                *(float*)dst = *(const float*)src;
-                *((float*)dst + 1) = *((const float*)src + 1);
-                *((float*)dst + 2) = *((const float*)src + 2);
-            }
-            --n;
-            dst = (char*)dst + 0xc;
-        } while (n > 0);
-    }
-    return dst;
-}
-
-// ---------------------------------------------------------------------------
 // 006a4360  void FUN_006a4360()
 // ---------------------------------------------------------------------------
 extern "C" void EA_Dealloc(void* p);    // 0x00f47380
@@ -515,7 +495,6 @@ struct FeedbackCmd {
     uint8_t mEnd[0x18];     // +0x24  (end node; +0x24 = sentinel)
     FbOwner mOwner;         // +0x3c
     void* Get(int key);     // 0x006a3d50
-    bool  Test(int key);    // 0x006a3f00
 };
 extern void* g_fb_default;  // 0x016029b0
 struct FbInitFlag { unsigned inited : 1; unsigned unused : 31; };
@@ -540,22 +519,6 @@ void* FeedbackCmd::Get(int key)
         return (void*)0x16029b0;
     } else {
         return mOwner.s10(key);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// 006a3f00  bool FUN_006a3f00(FeedbackCmd*)
-// ---------------------------------------------------------------------------
-// @ 0x006a3f00
-bool FeedbackCmd::Test(int key)
-{
-    if (mActive) {
-        void* it;
-        void* k;
-        void** slot = (void**)((FbMap*)(mTree))->FindSlot(&it, &k);
-        return *slot != (void*)((char*)this + 0x24);
-    } else {
-        return mOwner.s7(key);
     }
 }
 
@@ -745,10 +708,6 @@ int* HashMap8::EraseNode(void** out, void* node, void** root)
     --mSize;
     return (int*)out;
 }
-
-// ---------------------------------------------------------------------------
-// 006a4100  void CopyVec12(...)  (defined above)
-// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 // vector allocation helpers

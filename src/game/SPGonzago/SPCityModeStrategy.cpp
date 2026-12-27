@@ -3136,10 +3136,6 @@ void cCursorSaveStrategy::SaveCursors()
     mbCursorsSaved = 1;
 }
 
-// @ 0x00cfb140
-void FUN_00cfb140(void)
-{}
-
 extern "C" void FUN_00b1e520();
 struct Owner; struct Src; void FUN_00cdb110(Owner*, Src*);  // SPGonzago/MoreSmallFunctions.cpp
 extern "C" void FUN_00ae72d0();
@@ -3153,6 +3149,83 @@ static __forceinline eastl::vector<T*, eastl::sp_vector_allocator>& GetGameData(
     return (eastl::vector<T*, eastl::sp_vector_allocator>&)nounManager->GetGameDataVector(
         (GameDataVector* (__cdecl*)())CreateGameDataVector, (void (__cdecl*)(GameDataVector*))Fn_00d3d420,
         (void (__cdecl*)(GameDataVector*, SP::cGameData*))collect, (bool (__cdecl*)(SP::cGameData*, unsigned int))matches, id)->mObjects;
+}
+
+struct Sim { void FUN_00bd7f70(int* position, float* radius); };   // defined in SPGonzago/_at_00bd70b0_b.cpp, 0x00bd7f70
+namespace N_cb6dc0 {   // defined in SPGonzago/SPWeapons.cpp
+struct cTarget;
+struct cToolProjectile { void SetTarget(cTarget* pTarget); };                  // 0x00cb6dc0
+}
+struct Vec3_s00cfb140 {
+    float x, y, z;
+    Vec3_s00cfb140() {}
+    Vec3_s00cfb140(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3_s00cfb140(const Vec3_s00cfb140& o) : x(o.x), y(o.y), z(o.z) {}
+    Vec3_s00cfb140& operator-=(const Vec3_s00cfb140& o) { x -= o.x; y -= o.y; z -= o.z; return *this; }
+    Vec3_s00cfb140& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    Vec3_s00cfb140 operator-(const Vec3_s00cfb140& o) const { return Vec3_s00cfb140(*this) -= o; }
+    Vec3_s00cfb140 operator*(float s) const { return Vec3_s00cfb140(*this) *= s; }
+};
+struct cSpatial_s00cfb140 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual void Slot2c();
+    virtual void Slot30();
+    virtual void Slot34();
+    virtual void SetPosition(const Vec3_s00cfb140& position);                  // +0x38
+};
+struct cVehicleView_s00cfb140 {
+    char pad00[0x34];
+    cSpatial_s00cfb140 mSpatial;                                               // +0x34
+};
+struct cNounView_s00cfb140 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual cVehicleView_s00cfb140* Cast(unsigned int type);                   // +0x0c
+};
+struct cCities_s00cfb140 {
+    cCity_s00bd_9b40** mpBegin;
+    cCity_s00bd_9b40* operator[](int i) const { return mpBegin[i]; }
+};
+struct cStrategy_s00cfb140 {
+    void FUN_00cfb140(int);
+};
+
+// Spawns a vehicle above the first city for each of the other cities, and sends it to that city's hall.
+// @ 0x00cfb140
+void cStrategy_s00cfb140::FUN_00cfb140(int)
+{
+    eastl::vector<SP::cCity*, eastl::sp_vector_allocator>& cities = GetGameData<SP::cCity>(FUN_00acdff0, FUN_00b1e500, 0x18c43e8);
+    float radius;
+    Vec3_s00cfb140 center;
+    ((Sim*)cities[0])->FUN_00bd7f70((int*)&center, &radius);
+    const int count = cities.size();
+    for (int i = 1; i < count; ++i) {
+        SP::cGameNounManager* pManager = SP::NounManager();
+        cNounView_s00cfb140* pNoun = (cNounView_s00cfb140*)pManager->CreateNoun((EA::COM::ClassId)0x049cec61);
+        cVehicleView_s00cfb140* pVehicle = pNoun ? pNoun->Cast(0x049cec5c) : 0;
+        const cSPVector3 position = SP::PlanetModel()->MakeRandomWorldPosition((const cSPVector3&)center, 0.0f, radius);
+        const float x = position.x;
+        float inverse = 0.0f;
+        float square = position.z * position.z;
+        square += position.y * position.y;
+        square += x * x;
+        inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+        const Vec3_s00cfb140 normal(x * inverse, position.y * inverse, position.z * inverse);
+        pVehicle->mSpatial.SetPosition((const Vec3_s00cfb140&)position - normal * 2.0f);
+        cCityHall* hall = ((const cCities_s00cfb140&)cities)[i]->GetCityHall();
+        ((N_cb6dc0::cToolProjectile*)pVehicle)->SetTarget((N_cb6dc0::cTarget*)(hall ? (char*)hall + 0x120 : 0));
+    }
 }
 
 struct cUpdatedNoun {                                     // interface 0xce9f6639

@@ -258,7 +258,7 @@ struct Mission {
     void  FUN_00c61e20(int msg, int arg);
     char  FUN_00c61e80(int msg, int out);
     void* FUN_00c61f20();
-    int   FUN_00c620c0(int tag);
+    bool  FUN_00c620c0(int tag);
     void  FUN_00c62100();
     void  FUN_00c62180(int* a, int* b);
     char  FUN_00c62200();

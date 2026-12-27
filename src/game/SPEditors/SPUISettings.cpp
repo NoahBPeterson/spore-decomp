@@ -47,6 +47,9 @@
 #include "Spui/SPUIHelpers.h"
 #include "EA/Messaging/Server.h"
 #include "SP/cIPropertyManager.h"
+#include "SP/Accessor.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "eastl/string.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned int);
@@ -1573,7 +1576,6 @@ struct cSPUISettings13 {
   virtual int AddRef();
   virtual int Release();
   cSPUISettings13();              // 0x00601790
-  bool __declspec(noinline) Apply();                   // 0x00600ab0
   char pad[0x248 - 4];
 };
 struct IRefObj { virtual int AddRef(); virtual int Release(); };
@@ -2282,9 +2284,39 @@ void SettingsMsgSink_s00600a30::HandleMessage(void* pSender, unsigned int id)
   }
 }
 
+void set89c(unsigned int);                                                     // 0x00809910
+
+// The header declares ShowWindow(bool) (dev only); retail's takes no argument.
+struct SettingsPageView_s00600ab0 : public SP::cSPUISettings {
+  __declspec(noinline) bool ShowWindow();                                      // 0x00600ab0
+};
+
 // @ 0x00600ab0
-bool __declspec(noinline) cSPUISettings13::Apply()
-{ return false; }
+bool SettingsPageView_s00600ab0::ShowWindow()
+{
+  EA::UTFWin::IWindow* pPage = mpLayout->FindWindowByID(0x43c8b98, true);
+  if (((cGlobalA*)SP::sAppProperties)->sub->flag) set89c((unsigned int)pPage);
+  pPage->AddProc(this);
+  mpLayout->FindWindowByID(0xaded51d5, true)->AddProc(this);
+  mpLayout->FindWindowByID(0x8bdd39ec, true)->AddProc(this);
+  mpLayout->FindWindowByID(0x3af239c4, true)->AddProc(this);
+  mpLayout->FindWindowByID(0x9a0474a, true)->AddProc(this);
+
+  EA::Swarm::cIEffectsManager* pEffects = SP::EffectsManager();
+  if (pEffects) {
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect>& effect = (EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)mpModal;
+    effect = (EA::Swarm::cIVisualEffect*)0;
+    if (pEffects->CreateVisualEffect(0x4c4ba0a9, 0, &effect.mpObject))
+      effect.mpObject->Start((EA::Swarm::cIVisualEffect::tTransitionType)0);
+  }
+
+  cSPUILayoutManager* pLayouts = SPUILayoutManager();
+  pLayouts->SetAllWorldsVisibility(false);
+  pLayouts->SetWorldVisibility(0x5b598f7, true);
+  pLayouts->SetWorldVisibility(0x5b598f6, true);
+  SP::MessageSrv()->PostMSG(0x6203fdc, 0, 0);
+  return SPUIHelpers::BeginModal(pPage, 0, true);
+}
 
 // @ 0x00600c00
 #pragma optimize("", off)
@@ -2532,13 +2564,32 @@ bool SP::cCreditsTab::DoMessageTab(EA::UTFWin::IWindow*, const EA::UTFWin::Messa
   return false;
 }
 
+// The tab destructors: cGraphicsTab's is expanded inside its deleting destructor.  eastl/vector.h and
+// eastl/string.h leave the container destructors to the user.
+inline EA::Messaging::IHandler::~IHandler() {}
+inline SP::cSettingsTab::~cSettingsTab() {}
+template <> inline eastl::vector<eastl::pair<unsigned int, unsigned int>, eastl::allocator>::~vector()
+{
+  if (mpBegin) operator delete[](mpBegin);
+}
+template <> inline eastl::vector<SP::cGraphicsTab::cProfileData, eastl::sp_vector_allocator>::~vector()
+{
+  if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin);
+}
 // @ 0x006016c0
-void FUN_006016c0()
-{}
+inline SP::cGraphicsTab::~cGraphicsTab() {}
+
+__forceinline void FreeString_s00601730(eastl::string8& s)
+{
+  if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin) operator delete[](s.mpBegin);
+}
 
 // @ 0x00601730
-void FUN_00601730()
-{}
+SP::cOnlineTab::~cOnlineTab()
+{
+  FreeString_s00601730(mOriginalPass);
+  FreeString_s00601730(mOriginalUser);
+}
 
 // The bases and tabs that cSPUISettings builds inline.
 inline EA::UTFWin::IWinProc::IWinProc() {}
@@ -2647,8 +2698,18 @@ bool SPUISettingsStub::Shutdown()
 }
 
 // @ 0x00601f00
-void FUN_00601f00()
-{}
+void SP::cSPUISettings::CloseWindow()
+{
+  if (this) AddRef();
+  mpLayout->FindWindowByID(0x43c8b98, true)->RemoveProc(this);
+  mpLayout->FindWindowByID(0xaded51d5, true)->RemoveProc(this);
+  mpLayout->FindWindowByID(0x8bdd39ec, true)->RemoveProc(this);
+  mpLayout->FindWindowByID(0x3af239c4, true)->RemoveProc(this);
+  mpLayout->FindWindowByID(0x9a0474a, true)->RemoveProc(this);
+  SP::MessageSrv()->PostMSG(0x4519b5f, 0, 0);
+  ((SPUISettingsStub*)this)->Shutdown();
+  Release();
+}
 
 // @ 0x00601fd0
 void SP::cGameTab_s0060_1fd0::Init(uint32_t layoutID, IWinProc_s0060_1fd0* winProc, uint32_t tabID)
@@ -3089,7 +3150,7 @@ bool ShowSettingsWindow(int param)
   cSPUISettings13* p = new ((const char*)0x13f6b3c, 0, 0, 0, 0) cSPUISettings13();
   if (p) p->AddRef();
   if (((cSPUISettings_s0060_2940*)p)->Init(param)) {
-    if (p->Apply()) {
+    if (((SettingsPageView_s00600ab0*)p)->ShowWindow()) {
       if (p) p->Release();
       return true;
     }
@@ -3222,7 +3283,7 @@ struct GraphicsTabF10 {
   void init_lmh_control(uint32_t id);                                // 0x00603920
   void load_list_options(SP::cPropertyList* pList);                  // 0x006044b0
   void Init(const EA::ResourceMan::Key& key, void* pWinProc, uint32_t tabID);   // 0x00604260
-  void set_profile(uint32_t profile);                                // 0x00604520
+  __declspec(noinline) void set_profile(uint32_t profile);           // 0x00604520
   void on_data_changed();                                            // 0x00603a10
   bool DoMessageTab(void* pWindow, const struct Msg14* pMsg);        // 0x006045c0
 };
@@ -3814,8 +3875,17 @@ bool Handler14::HandleMessage(uint32_t msg, void* unused)
 }
 
 // @ 0x00604520
-void set_profile()
-{}
+void GraphicsTabF10::set_profile(uint32_t profile)
+{
+  if (mbOnDataChanged == true) return;
+  if (profile >= (uint32_t)(mpProfileEnd - mpProfileBegin)) return;
+  if (profile > 0) {
+    EA::AutoRefCount<SP::cPropertyList> list;
+    SP::PropertyManager()->GetPropertyList(mpProfileBegin[profile].mListId, 0, list.AsPPTypeParam());
+    load_list_options(list);
+  }
+  mData.FUN_00564a10(0x472a9c4) = profile;
+}
 
 // @ 0x00604860
 void cSPUISettings14::SaveAllSettings()

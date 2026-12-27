@@ -40,6 +40,7 @@ extern "C" char g_15661a8[];
 #include "cSPVector3.h"
 #include "cSPTransform.h"
 #include "EA/Variant.h"
+#include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPCreatureBase.h"
@@ -661,16 +662,41 @@ struct cLocomotionRequest {
     cLocomotionRequest();
 };
 extern int   DAT_01565cfc;
-static int FUN_00ac98e0_readfloat(int* p, int id, int def)
+// The value of a property of the given type: the shared default when the type does not match.
+template <class T, int kTypeId>
+static __forceinline const T* GetVariantValue(const EA::Variant* property, const T* defaultValue)
 {
-    int v;
-    if (!p) return def;
-    if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, id, (void**)&p)) return def;
-    short t = *(short*)((char*)p + 0x12);
-    if (t != 0xd && t != 0x10) { v = reinterpret_cast<int&>(SP::DAT_015d9c6c); return v; }
-    if (*(byte*)((char*)p + 0x10) & 0x30) return *(int*)*(int*)p;
-    return *(int*)((t != 0 ? -1 : 0) & (int)p);
+    if (property->mTypeId != kTypeId && property->mTypeId != EA::Variant::kTypeVoid)
+        return defaultValue;
+    if (property->mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return (const T*)property->mPointer.mpData;
+    return property->mTypeId ? (const T*)property : 0;
 }
+// The property of a tuning list, or defaultValue when the list is null or lacks it.
+static __forceinline float GetTuning(const SP::cPropertyList* list, uint32_t propertyID, float defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue<float, EA::Variant::kTypeFloat>(property, &SP::DAT_015d9c6c);
+    return defaultValue;
+}
+static __forceinline int GetTuning(const SP::cPropertyList* list, uint32_t propertyID, int defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue<int, EA::Variant::kTypeInt32>(property, &g_defaultInt);
+    return defaultValue;
+}
+static __forceinline uint32_t GetTuning(const SP::cPropertyList* list, uint32_t propertyID, uint32_t defaultValue)
+{
+    const EA::Variant* property;
+    if (list && list->GetProperty(propertyID, &property))
+        return *GetVariantValue<uint32_t, EA::Variant::kTypeUint32>(property, &g_164dc58);
+    return defaultValue;
+}
+struct cCastingManager {
+    void LoadTuning(const SP::cPropertyList* list);  // 0x00ac98e0
+};
 struct CAnim2 { __forceinline void Release() { ((cAnimatingCreature_s00a0_4d20*)this)->Release(); } };
 struct Vec {
     void** mpBegin;      // +0x00
@@ -4965,7 +4991,7 @@ struct Vec2_8f00 {
 };
 
 // @ 0x00ac8f00
-extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5) throw(...)
+extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, Vec2_8f00 fallback) throw(...)
 {
     if (p) {
         char ok = (*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, a, (void**)&p);
@@ -4981,7 +5007,7 @@ extern "C" Vec2_8f00 FUN_00ac8f00(int* p, int a, float p4, float p5) throw(...)
             return *r;
         }
     }
-    return Vec2_8f00(p4, p5);
+    return fallback;
 }
 
 // @ 0x00ac8fa0
@@ -5347,75 +5373,22 @@ cLocomotionRequest::cLocomotionRequest()
     *(int*)((char*)this + 0x70) = 0;
 }
 
+// Reads the casting manager's spawn and culling values from the game mode's tuning list.
 // @ 0x00ac98e0
-void FUN_00ac98e0(int* p)
+void cCastingManager::LoadTuning(const SP::cPropertyList* list)
 {
     *reinterpret_cast<byte*>(&DAT_01565cfc) = 1;
-    reinterpret_cast<int&>(DAT_01565ce0) = FUN_00ac98e0_readfloat(p, 0x54ba6b0, 0x40a00000);
-    reinterpret_cast<int&>(g_DensityMax) = FUN_00ac98e0_readfloat(p, 0x4ff9582, 0x41200000);
-    reinterpret_cast<int&>(g_DensityThresh) = FUN_00ac98e0_readfloat(p, 0x4ffccf5, 0x41f00000);
-    {
-        float a = 0.5f;
-        Vec2_8f00 out = FUN_00ac8f00(p, 0x5008313, 0.0f, a);
-        reinterpret_cast<int&>(g_RingMin) = *(int*)&out.x;
-        reinterpret_cast<int&>(g_RingMax) = *(int*)&out.y;
-    }
-    reinterpret_cast<int&>(g_SpawnTime) = FUN_00ac98e0_readfloat(p, 0x5008412, 0x42c80000);
-    {
-        int v;
-        if (!p) v = 5;
-        else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x500849f, (void**)&p)) v = 5;
-        else {
-            short t = *(short*)((char*)p + 0x12);
-            if (t != 10 && t != 0x10) v = g_164dc58;
-            else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
-            else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
-        }
-        g_SpawnTries = v;
-    }
-    reinterpret_cast<int&>(g_PlantRadiusBias) = FUN_00ac98e0_readfloat(p, 0x508af89, 0x41f00000);
-    {
-        float a = 100.0f, b = 150.0f;
-        Vec2_8f00 out = FUN_00ac8f00(p, 0x509beb7, a, b);
-        reinterpret_cast<int&>(g_CullRadiusX) = *(int*)&out.x;
-        reinterpret_cast<int&>(g_CullRadiusZ) = *(int*)&out.y;
-    }
-    {
-        int v;
-        if (!p) v = 100;
-        else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x5c8390d, (void**)&p)) v = 100;
-        else {
-            short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = g_defaultInt;
-            else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
-            else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
-        }
-        g_1565d00 = v;
-    }
-    {
-        int v;
-        if (!p) v = 10;
-        else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x68dc104, (void**)&p)) v = 10;
-        else {
-            short t = *(short*)((char*)p + 0x12);
-            if (t != 9 && t != 0x10) v = g_defaultInt;
-            else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
-            else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
-        }
-        gMaxPerTick = v;
-    }
-    {
-        int v;
-        if (!p) v = 4;
-        else if (!(*(char (__thiscall**)(void*, int, void**))((char*)VT(p) + 0x24))(p, 0x511f4a9, (void**)&p)) v = 4;
-        else {
-            short t = *(short*)((char*)p + 0x12);
-            if (t != 10 && t != 0x10) v = g_164dc58;
-            else if (*(byte*)((char*)p + 0x10) & 0x30) v = *(int*)*(int*)p;
-            else v = *(int*)((t != 0 ? -1 : 0) & (int)p);
-        }
-        g_1565d08 = v;
-    }
+    DAT_01565ce0 = GetTuning(list, 0x54ba6b0, 5.0f);
+    g_DensityMax = GetTuning(list, 0x4ff9582, 10.0f);
+    g_DensityThresh = GetTuning(list, 0x4ffccf5, 30.0f);
+    *reinterpret_cast<Vec2_8f00*>(&g_RingMin) = FUN_00ac8f00((int*)list, 0x5008313, Vec2_8f00(0.0f, 0.5f));
+    g_SpawnTime = GetTuning(list, 0x5008412, 100.0f);
+    g_SpawnTries = GetTuning(list, 0x500849f, 5u);
+    g_PlantRadiusBias = GetTuning(list, 0x508af89, 30.0f);
+    *reinterpret_cast<Vec2_8f00*>(&g_CullRadiusX) = FUN_00ac8f00((int*)list, 0x509beb7, Vec2_8f00(100.0f, 150.0f));
+    g_1565d00 = GetTuning(list, 0x5c8390d, 100);
+    gMaxPerTick = GetTuning(list, 0x68dc104, 10);
+    g_1565d08 = GetTuning(list, 0x511f4a9, 4u);
 }
 
 // @ 0x00ac9d90

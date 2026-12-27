@@ -55,6 +55,16 @@ extern void* g_vt_1414eb0;
 extern void* g_vt_1414db8;
 extern void* g_vt_1414dac;
 extern "C" void* g_13eb394[];                                                       // 0x013eb394
+extern "C" void* g_1414ba4[];                                                       // 0x01414ba4
+extern "C" void* g_1414bb4[];                                                       // 0x01414bb4
+extern "C" void* g_1414bc0[];                                                       // 0x01414bc0
+extern "C" void* g_1414ce0[];                                                       // 0x01414ce0
+// EA::UTFWin::Window under the name UTFSpore_Win32/Window.cpp defines its constructor, destructor and Shutdown by.
+struct WindowLayout {
+    WindowLayout();                                                                 // 0x00962a10
+    virtual ~WindowLayout();                                                        // 0x00962740
+    virtual bool Shutdown();                                                        // 0x00961e80
+};
 extern void* g_vt_1414d84;
 extern void* g_vt_1414ba4;
 extern void* g_vt_13eb90c;
@@ -191,6 +201,7 @@ struct IMEProxyS {
     void Shutdown();
     void ShutdownCandidateListImpl();
     bool ShutdownProxy();
+    void* ScalarDelete(unsigned int flags);   // 0x007f4200
     bool Update();
     void StartCandidateList();
     void StartComposition();
@@ -369,6 +380,7 @@ namespace EA { namespace UTFWinControls {
 class WinTextEdit {   // defined in UTFSpore_Win32/TextEdit.cpp
 public:
     bool Init();                                                  // 0x0098cc70
+    void Shutdown();                                              // 0x0098c520
 };
 } }
 // EA::UTFWinControls::WinTextEdit with its real bases, for the interface casts and virtual calls below.
@@ -417,6 +429,7 @@ public:
     virtual void SetWindowColors();                               // +0x90, 0x007f3a90
 
     bool Init(void* messageServer);                               // 0x007f33d0
+    void ShutdownComposition();                                   // 0x007f35d0
 
     EA::Messaging::Server* mpMessageServer;                       // +0x65c
     bool mbInitialized;                                           // +0x660
@@ -479,9 +492,27 @@ bool IMEComposition::Init(void*)
 }
 
 // @ 0x007f35d0
-void IMECompositionShutdown(void* self)
+void IMEComposition::ShutdownComposition()
 {
-    (void)self;
+    if (mbInitialized) {
+        EA::UTFWin::IWindowMgr* const manager = GetManager();
+        if (mpFocusWindow) {
+            if (manager) {
+                if (mpFocusWindow->GetManager()) {
+                    EA::UTFWin::IWindow* const focus = manager->GetFocus(0);
+                    if (focus == static_cast<EA::UTFWin::IWindow*>(this) || manager->IsModal(focus))
+                        manager->SetFocus(0, mpFocusWindow.get());
+                }
+            }
+            mpFocusWindow.Reset();
+        }
+        mpFocusTextEdit.Reset();
+        mpMessageServer->RemoveHandler(this, 0x2ac44c14, -9999);
+        mpMessageServer->RemoveHandler(this, 0x2ac44c1a, -9999);
+        mpMessageServer->RemoveHandler(this, 0x2ac44c1b, -9999);
+        mbInitialized = false;
+    }
+    ((EA::UTFWinControls::WinTextEdit*)this)->Shutdown();
 }
 
 // @ 0x007f36e0
@@ -581,18 +612,6 @@ void IMECompositionS::Helper(int param)
     }
 }
 
-// @ 0x007f3c10
-void IMECandidateListCtor(void* self)
-{
-    (void)self;
-}
-
-// @ 0x007f3cc0
-void IMECandidateListDtor(void* self)
-{
-    (void)self;
-}
-
 namespace EA { namespace Text { FontServer* GetFontServer(bool bCreateIfNotFound); } }   // 0x00885a60
 // EA::UTFWinControls::WinGrid with its real bases, for the interface casts and virtual calls below.
 class GridWindow : public EA::UTFWin::Window, public EA::UTFWinControls::IWinGrid {   // 0xa90
@@ -607,7 +626,7 @@ public:
 static __forceinline GridWindow* NewGridWindow()
 {
     void* const mem = AllocAligned(sizeof(GridWindow), 8, g_name_WinGrid, (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-    return mem ? (GridWindow*)((WinGrid_s0097_6f90*)mem)->Ctor() : 0;
+    return (GridWindow*)new (mem) Grid_00977600;
 }
 // The window that lists the candidates for the text an IME is composing.
 class IMECandidateList : public EA::UTFWin::Window, public EA::Messaging::IHandler {
@@ -616,6 +635,8 @@ public:
     virtual bool HandleMessage(unsigned int, void*);
 
     void* Ctor();                                                 // 0x007f3c10
+    void Destruct();                                              // 0x007f3cc0
+    void ShutdownList();                                          // 0x007f4090
     bool Init(void* messageServer);                               // 0x007f3d20
     const uint32_t& TextStyleId() const { return ((const uint32_t*)this)[0xc0 / 4]; }   // retail's Window::mTextStyle
 
@@ -627,6 +648,45 @@ public:
     EA::Text::TextStyle* mpTextStyle;                             // +0x23c
     EA::AutoRefCount<EA::Text::Font> mpFont;                      // +0x240
 };
+
+// @ 0x007f3c10
+void* IMECandidateList::Ctor()
+{
+    ((WindowLayout*)this)->WindowLayout::WindowLayout();
+    __assume(this != 0);   // no null test when adjusting to the IHandler base
+    void* volatile* const handlerVtable = (void* volatile*)static_cast<EA::Messaging::IHandler*>(this);
+    *handlerVtable = g_13eb394;
+    _ReadWriteBarrier();
+    mbInitialized = false;
+    mStorage218[0] = 0;
+    *(void**)this = g_1414ce0;
+    *(void**)static_cast<EA::UTFWin::IWindow*>(this) = g_1414bc0;
+    *handlerVtable = g_1414bb4;
+    _ReadWriteBarrier();
+    mpFocusWindow.mpObject = 0;
+    mpWinGrid.mpObject = 0;
+    mpTextStyle = 0;
+    mpFont.mpObject = 0;
+    return this;
+}
+
+// @ 0x007f3cc0
+void IMECandidateList::Destruct()
+{
+    __assume(this != 0);   // no null test when adjusting to the IHandler base
+    void* volatile* const handlerVtable = (void* volatile*)static_cast<EA::Messaging::IHandler*>(this);
+    *(void**)this = g_1414ce0;
+    *(void**)static_cast<EA::UTFWin::IWindow*>(this) = g_1414bc0;
+    *handlerVtable = g_1414bb4;
+    EA::Text::Font* const font = *(EA::Text::Font* volatile*)&mpFont.mpObject;
+    if (font) font->Release();
+    GridWindow* const grid = *(GridWindow* volatile*)&mpWinGrid.mpObject;
+    if (grid) grid->Release();
+    EA::UTFWin::Window* const focus = *(EA::UTFWin::Window* volatile*)&mpFocusWindow.mpObject;
+    if (focus) focus->Release();
+    *handlerVtable = g_13eb394;
+    ((WindowLayout*)this)->WindowLayout::~WindowLayout();
+}
 
 // @ 0x007f3d20
 bool IMECandidateList::Init(void*)
@@ -671,9 +731,24 @@ bool IMECandidateList::Init(void*)
 }
 
 // @ 0x007f4090
-void IMECandidateListShutdown(void* self)
+void IMECandidateList::ShutdownList()
 {
-    (void)self;
+    if (mbInitialized) {
+        EA::UTFWin::IWindowMgr* const manager = GetManager();
+        if (mpFocusWindow) {
+            if (manager) {
+                if (mpFocusWindow->GetManager())
+                    manager->SetFocus(0, mpFocusWindow.get());
+            }
+            mpFocusWindow.Reset();
+        }
+        mpMessageServer->RemoveHandler(this, 0x2ac44ed8, -9999);
+        mpMessageServer->RemoveHandler(this, 0x2ac44ef0, -9999);
+        mbInitialized = false;
+        _ReadWriteBarrier();
+        mpFont.Reset();
+    }
+    ((WindowLayout*)this)->WindowLayout::Shutdown();
 }
 
 // @ 0x007f4170
@@ -697,10 +772,18 @@ bool IMECand::HandleMessage(int msg, void* arg)
 }
 
 // @ 0x007f4200
-void IMECandidateListScalarDtor(void* self, unsigned flags)
+// IMEProxy's scalar deleting destructor (its two members are the composition and candidate-list windows).
+void* IMEProxyS::ScalarDelete(unsigned int flags)
 {
-    (void)self;
-    (void)flags;
+    void* volatile* const vtable = (void* volatile*)this;
+    *vtable = g_1414ba4;
+    void* p = *(void* volatile*)&mpWinCandidateList;
+    if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
+    p = *(void* volatile*)&mpWinComposition;
+    if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
+    *vtable = g_13eb394;
+    if (flags & 1) ::operator delete[](this);
+    return this;
 }
 
 // @ 0x007f4250

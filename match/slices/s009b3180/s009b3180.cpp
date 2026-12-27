@@ -144,50 +144,6 @@ struct anim_vec4 {
   float x, y, z, w;
 };
 
-// View of the instance prefix that the transform-shuffle helper reads/writes (+0x18 .. +0x6c).
-struct anim_transform_view {
-  char        mPad000[0x18];
-  anim_vec3   mPos;       // +0x18
-  anim_vec3   mPrevPos;   // +0x24
-  anim_vec3   mTmpPos;    // +0x30
-  anim_vec4   mRot;       // +0x3c
-  anim_vec4   mPrevRot;   // +0x4c
-  anim_vec4   mTmpRot;    // +0x5c
-  float       mScale;     // +0x6c
-  void Shuffle(const anim_vec3* pos, const anim_vec4* rot, const float* scale);
-};
-
-// @ 0x009B3B20
-void anim_transform_view::Shuffle(const anim_vec3* pos, const anim_vec4* rot, const float* scale) {
-  if (pos) {
-    mPrevPos.x = mPos.x;
-    mPrevPos.y = mPos.y;
-    mPrevPos.z = mPos.z;
-    mTmpPos.x = pos->x;
-    mTmpPos.y = pos->y;
-    mTmpPos.z = pos->z;
-    mPos.x = mTmpPos.x;
-    mPos.y = mTmpPos.y;
-    mPos.z = mTmpPos.z;
-  }
-  if (rot) {
-    mPrevRot.x = mRot.x;
-    mPrevRot.y = mRot.y;
-    mPrevRot.z = mRot.z;
-    mPrevRot.w = mRot.w;
-    mTmpRot.x = rot->x;
-    mTmpRot.y = rot->y;
-    mTmpRot.z = rot->z;
-    mTmpRot.w = rot->w;
-    mRot.x = mTmpRot.x;
-    mRot.y = mTmpRot.y;
-    mRot.z = mTmpRot.z;
-    mRot.w = mTmpRot.w;
-  }
-  if (scale)
-    mScale = *scale;
-}
-
 // View of the instance prefix holding the "epic gait" flag (+0x2d5).
 struct anim_gait_name_view {
   char mPad000[0x2d5];

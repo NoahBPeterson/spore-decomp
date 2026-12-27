@@ -2084,69 +2084,57 @@ void CommScreenView::Hide()
     }
 }
 
+// A window's area, copied one side at a time: x left, y top, z right, w bottom.
+struct WindowArea : Vector4 {
+    WindowArea(float left, float top, float right, float bottom) { x = left; y = top; z = right; w = bottom; }
+    WindowArea(const Vector4& area) { x = area.x; y = area.y; z = area.z; w = area.w; }
+    WindowArea& operator=(const Vector4& area) { x = area.x; y = area.y; z = area.z; w = area.w; return *this; }
+};
+static __forceinline float Width(const Vector4& area) { return area.z - area.x; }
+static __forceinline float Height(const Vector4& area) { return area.w - area.y; }
+static __forceinline void SetArea(cUIWindow* window, const Vector4& area) { window->SetPos(&area); }
+
 // @ 0x00dd32a0
+// Stacks the answers in the list, as wide as the list's frame, and makes the list as tall as they are.
 void CommScreenView::LayoutCommButtons()
 {
-    const Vector4* pa = mp18->GetPos();
-    float ax = pa->x;
-    float az = pa->z;
-    const Vector4* pb = mp24->GetPos();
-    Vector4 v;
-    v.x = pb->x;
-    v.y = pb->y;
-    v.w = pb->w;
-    float dz = az - ax;
-    v.z = dz + pb->x;
-    mp24->SetPos(&v);
+    const WindowArea frame = *mp18->GetPos();
+    WindowArea area = *mp24->GetPos();
+    area.z = Width(frame) + area.x;
+    mp24->SetPos(&area);
     mp24->SetSub(0.0f, 0.0f);
 
-    cListNode* head = (cListNode*)&mList;
-    float total = 0.0f;
-    for (cListNode* e = head->mpNext; e != head; e = e->mpNext) {
-        cUIWindow* obj = e->mpObj;
-        cUIWindow* inner = obj->v10();
-        Vector4 w;
-        w.x = 0.0f;
-        w.y = 0.0f;
-        w.z = dz;
-        w.w = 18.0f;
-        inner->SetPos(&w);
-        obj->v14(1);
-        const Vector4* ip = inner->GetPos();
-        total += (ip->w - ip->y) + 2.0f;
+    cListNode* const end = (cListNode*)&mList;
+    float height = 0.0f;
+    for (cListNode* node = end->mpNext; node != end; node = node->mpNext) {
+        cUIWindow* const button = node->mpObj;
+        cUIWindow* const window = button->v10();
+        SetArea(window, WindowArea(0.0f, 0.0f, Width(frame), 18.0f));
+        button->v14(1);
+        height = height + Height(WindowArea(*window->GetPos())) + 2.0f;
     }
-
-    v.w = v.y + total;
-    mp24->SetPos(&v);
+    area.w = area.y + height;
+    mp24->SetPos(&area);
     mp24->SetSub(0.0f, 0.0f);
     FUN_00807690(mp14, 1);
 
-    const Vector4* pi = mp18->GetPos();
-    v.z = (pi->z - pi->x) + v.x;
-    total = 0.0f;
-    for (cListNode* e = head->mpNext; e != head; e = e->mpNext) {
-        cUIWindow* obj = e->mpObj;
-        cUIWindow* inner = obj->v10();
-        const Vector4* ip = inner->GetPos();
-        Vector4 w;
-        w.x = ip->x;
-        w.y = ip->y;
-        w.w = ip->w;
-        w.z = (v.z - v.x) + ip->x;
-        inner->SetPos(&w);
-        inner->SetSub(0.0f, total);
-        obj->v14(1);
-        const Vector4* iq = inner->GetPos();
-        w.x = iq->x;
-        w.y = iq->y;
-        w.w = iq->w;
-        w.z = (v.z - v.x) + iq->x;
-        inner->SetPos(&w);
-        total += (w.w - w.y) + 2.0f;
+    area.z = area.x + Width(WindowArea(*mp18->GetPos()));
+    height = 0.0f;
+    for (cListNode* node = end->mpNext; node != end; node = node->mpNext) {
+        cUIWindow* const button = node->mpObj;
+        cUIWindow* const window = button->v10();
+        WindowArea buttonArea = *window->GetPos();
+        buttonArea.z = Width(area) + buttonArea.x;
+        window->SetPos(&buttonArea);
+        window->SetSub(0.0f, height);
+        button->v14(1);
+        buttonArea = *window->GetPos();
+        buttonArea.z = Width(area) + buttonArea.x;
+        window->SetPos(&buttonArea);
+        height = height + Height(buttonArea) + 2.0f;
     }
-
-    v.w = v.y + total;
-    mp24->SetPos(&v);
+    area.w = area.y + height;
+    mp24->SetPos(&area);
     mp24->SetSub(0.0f, 0.0f);
     FUN_00807690(mp14, 1);
     UpdateResponseButtonClipping();

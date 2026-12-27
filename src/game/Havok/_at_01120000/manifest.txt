@@ -96,6 +96,7 @@
 ../src/game/Havok/_at_01120000.cpp  ??1AllocatedData@hkPackfileReader@s0112be40@@QAE@XZ  0112bec0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ??0hkStructureLayout@s0112be40@@QAE@XZ  0112bf90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112c640@12  0112c640  /vc71 /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/Havok/_at_01120000.cpp  ?RemoveTimer@TimerManager_s0112ce20@s0112ce20@@QAEXPAVTimerHandle_s0112ce20@2@@Z  0112d940  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112da30@8  0112da30  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  @FUN_0112da60@8  0112da60  /vc71 /O2 /MD /Gy /TP /G7 /Isrc/game/include
 ../src/game/Havok/_at_01120000.cpp  ?FUN_0112e380@s0112e380@@YAHPAUPoolCommand@core@audio@rw@1@@Z  0112e380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

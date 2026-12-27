@@ -1628,6 +1628,29 @@ struct PartLayout {   // 0x14-byte value of a fixed_hash_map<uint32_t, PartLayou
     float mWeight;
     PartLayout() { mFields[0] = 0; mFields[1] = 0; mFields[2] = 0; mScale = 1.0f; mWeight = 1.0f; }
 };
+// The retail archetype layout (SP/cSpeciesArchetype.h is 0x18 bytes short of it).
+struct WString { void FreeBuffer(); };                            // 0x004237d0
+struct WString_s004db1b0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    ~WString_s004db1b0() { ScratchSlots<3>(); ((::WString*)this)->FreeBuffer(); }
+};
+template <class T> struct SpVector_s004db1b0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    uint32_t mAllocator[2];
+    ~SpVector_s004db1b0()
+    {
+        T* p = mpBegin;
+        ScratchSlots<3>();
+        for (; p < mpEnd; p = p + 1) {
+        }
+        ((mig_s00425240::ObjectVector*)this)->Free();
+    }
+};
 namespace SP {
 class cSpeciesProfile_s004e_01d0;
 }
@@ -1637,7 +1660,15 @@ public:
     cSpeciesArchetype_s004e_01d0();                               // 0x004DA440
     cSpeciesArchetype_s004e_01d0(const cSpeciesArchetype_s004e_01d0& x);     // 0x004E1CB0
     ~cSpeciesArchetype_s004e_01d0();                              // 0x004DB1B0
-    uint32_t mData[0x110];
+    WString_s004db1b0 mDebugName;                                 // +0x000
+    uint32_t pad010[(0x39c - 0x10) / 4];
+    SpVector_s004db1b0<float> mOriginDistances;                   // +0x39c
+    SpVector_s004db1b0<uint32_t> mRelatedArchetypes;              // +0x3b0
+    SpVector_s004db1b0<uint32_t> mArchetypeGenerations;           // +0x3c4
+    uint32_t pad3d8;
+    SpVector_s004db1b0<uint32_t> mSchedulerTemplates;             // +0x3dc
+    uint32_t pad3f0[(0x43c - 0x3f0) / 4];
+    EA::AutoRefCount<SP::cPropertyList> mpPropertyList;           // +0x43c
 };
 }
 namespace SP {
@@ -4722,7 +4753,94 @@ uint32_t SpeciesDB::FindField10(int id)
     return 0xffffffff;
 }
 
+// The level fields of the species profile (offsets as the retail code reads them; SP/cSpeciesProfile.h disagrees).
+struct SpeciesDBLayout_s004d47d0 {
+    char pad0[0x5d4];
+    int mField5d4;  // +0x5d4
+    int mField5d8;  // +0x5d8
+    int mField5dc;  // +0x5dc
+    int mField5e0;  // +0x5e0
+    int mField5e4;  // +0x5e4
+    int mField5e8;  // +0x5e8
+    int mField5ec;  // +0x5ec
+    int mField5f0;  // +0x5f0
+    char pad5f4[0x20];
+    int mField614;  // +0x614
+    char pad618[0x2c];
+    float mField644;  // +0x644
+    char pad648[0x4];
+    int mField64c;  // +0x64c
+    int mField650;  // +0x650
+    int mField654;  // +0x654
+    int mField658;  // +0x658
+    int mField65c;  // +0x65c
+    int mField660;  // +0x660
+    int mField664;  // +0x664
+    int mField668;  // +0x668
+    float mField66c;  // +0x66c
+    int mField670;  // +0x670
+    int mField674;  // +0x674
+    int mField678;  // +0x678
+    int mField67c;  // +0x67c
+    int mField680;  // +0x680
+    int mField684;  // +0x684
+    int mField688;  // +0x688
+    int mField68c;  // +0x68c
+    int mField690;  // +0x690
+    char pad694[0x4];
+    int mField698;  // +0x698
+    int mField69c;  // +0x69c
+    int mField6a0;  // +0x6a0
+    int mField6a4;  // +0x6a4
+    int mField6a8;  // +0x6a8
+    int mField6ac;  // +0x6ac
+
+    int GetField(int index);
+};
+
 // @ 0x004d47d0
+int SpeciesDBLayout_s004d47d0::GetField(int index)
+{
+    switch (index) {
+    case 0x1e: return mField5d4;
+    case 0x1f: return mField5d8;
+    case 0x20: return mField5dc;
+    case 0x21: return mField5e0;
+    case 0x22: return mField5e8;
+    case 0x23: return mField5f0;
+    case 0x24: return mField5ec;
+    case 0x25: return mField5e4;
+    case 0x3d: return mField64c;
+    case 0x3e: return mField650;
+    case 0x40: return mField654;
+    case 0x41: return mField658;
+    case 0x42: return mField65c;
+    case 0x43: return mField660;
+    case 0x44: return mField664;
+    case 0x45: return mField668;
+    case 0x46: return (uint32_t)mField66c;
+    case 0x47: return mField670;
+    case 0x48: return mField674;
+    case 0x49: return mField678;
+    case 0x4a: return mField67c;
+    case 0x4b: return mField680;
+    case 0x4c: return mField684;
+    case 0x4d: return mField688;
+    case 0x4e: return mField68c;
+    case 0x4f: return mField690;
+    case 0x50: return mField614;
+    case 0x51: return mField698;
+    case 0x52: return mField69c;
+    case 0x53: return mField6a0;
+    case 0x54: return mField6a4;
+    case 0x55: return mField6a8;
+    case 0x56: return mField6ac;
+    case 0x57: return (uint32_t)mField644;
+    default:   return 0;
+    }
+}
+
+// Callers still name the function at 0x004d47d0 SpeciesDB_Op2 (SpeciesTuningStandIns.h); this keeps that symbol.
 void SpeciesDB_Op2(void* self)
 { (void)self; }
 
@@ -4873,6 +4991,8 @@ extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaul
 extern "C" bool TryGetUIntProperty(cPropertyList_s00dd_85c0* list, uint32_t id, uint32_t& value) throw(...);  // 0x00410370
 namespace SP { float GetPropertyFloat(cPropertyList const* p, uint32_t id, float def); }                 // 0x004e1c70
 namespace s004d5020 {
+// The real ability class, named before the stand-in macros below rename it.
+typedef SP::cCreatureAbility ProfileAbility_s004d5020;
 #define Vector3 Vector3_s004d5020
 #define PropertyListSource PropertyListSource_s004d5020
 #define cAssetMetadata cAssetMetadata_s004d5020
@@ -5131,7 +5251,6 @@ namespace SP {
 struct cSpeciesProfile { private:
 public:
     bool Update(EditorRig* pRig);
-    bool FillInProfileValues(cCreatureAbility* pAbility, PropertyList* pProp);   // 0x004D90A0
     void AddAbility(cCreatureAbility* pAbility);                                // 0x004E01D0
     void FinishUpdate();                                                        // 0x004D4AD0
 
@@ -5607,7 +5726,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         cCreatureAbility* pAbility = *it;
         PropertyList* pProp = pAbility->mpPropList;
         if (pProp->HasProperty(0x90F4B6B5)) {
-            if (FillInProfileValues(pAbility, pProp))
+            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
                 AddAbility(pAbility);
             continue;
         }
@@ -5661,7 +5780,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
                 bAllowed &= (sum >= lo && sum <= hi) ? 1 : 0;
             }
         }
-        if (bAllowed && FillInProfileValues(pAbility, pProp))
+        if (bAllowed && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
             AddAbility(pAbility);
     }
 
@@ -5692,9 +5811,69 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
 #undef cSPTransform
 }  // namespace s004d5020
 
+// Shared 0x4d8c10 updater: remaps each profile list's entries through a table
+// built from the source vector, guarded by a one-shot flag byte.
+// ---------------------------------------------------------------------------
 // @ 0x004d8c10
-void SpeciesProfile_Update(void* a, int b)
-{ (void)a; (void)b; }
+void SpeciesProfile::Update(void* p, bool flag)
+{
+    // /Od lays locals out by a hash of their NAMES (declaration order only breaks
+    // ties within a hash bucket), so these cryptic names are chosen to reproduce
+    // the original 0x4d8c10 frame exactly. Each is documented by its role.
+    bool* p30 = flag ? (bool*)((char*)this + 0x80d) : (bool*)((char*)this + 0x80c);  // pFlag
+    if (!*p30) {
+        int p18[255] = { 0 };     // map
+        int** p4;                 // lists
+        unsigned n31 = 0;         // i
+        int p34;                  // count
+        int* p37;                 // pRoot (outer)
+        int* p21;                 // pData (outer)
+        int* p25;                 // pRange
+        int* p40;                 // pRoot (loop)
+        int* p33;                 // pData (loop)
+        int  p20;                 // entry
+        int* p7[3];               // listsB
+        int* n40[4];              // listsA
+        unsigned p39;             // j
+        int* p32;                 // list
+        int  p38;                 // n
+        unsigned p14;             // k
+        int  p35;                 // t
+
+        p37 = *(int**)((char*)p + 0x17c);
+        p21 = (int*)*p37;
+        p25 = (int*)((char*)p21 + 0x384);
+        p34 = (p25[1] - p25[0]) / 0x468;
+        for (; n31 < p34; ++n31) {
+            p40 = *(int**)((char*)p + 0x17c);
+            p33 = (int*)*p40;
+            p20 = *(int*)((char*)p33 + 0x384) + n31 * 0x468;
+            if (*(unsigned*)(p20 + 0x21c) < 0xff)
+                p18[*(int*)(p20 + 0x21c)] = n31;
+        }
+
+        n40[0] = (int*)((char*)this + 0x810);
+        n40[1] = (int*)((char*)this + 0x878);
+        n40[2] = (int*)((char*)this + 0x8e0);
+        n40[3] = 0;
+        p7[0] = (int*)((char*)this + 0x948);
+        p7[1] = (int*)((char*)this + 0x9b0);
+        p7[2] = 0;
+        p4 = flag ? p7 : n40;
+
+        p39 = 0;
+        for (; p4[p39] != 0; ++p39) {
+            p32 = p4[p39];
+            p14 = 0;
+            p38 = (p32[1] - p32[0]) >> 2;
+            for (; p14 < p38; ++p14) {
+                p35 = ((int*)p32[0])[p14];
+                ((int*)p32[0])[p14] = p18[p35];
+            }
+        }
+        *p30 = 1;
+    }
+}
 
 // @ 0x004d8ee0
 int SpeciesProfile::GetVariantA(void* p)
@@ -5775,9 +5954,47 @@ bool Tracker_004d9050::HasRelevantPoints2(Ctx_004d9050* ctx)
     return HasRelevantPoints(ctx);
 }
 
+// A float property, or the default when the list does not have it.
+inline float GetFloatValue_s004d90a0(PropertyList_s004d_92b0* pList, uint32_t id, float defaultValue)
+{
+    float bValue;
+    (void)bValue;
+    Property_s004d_92b0* prop;
+    if (pList && pList->GetProperty(id, prop))
+        return *prop->GetFloatValue();
+    return defaultValue;
+}
+
 // @ 0x004d90a0
-void cSpeciesProfile_FillInProfileValues(void* self)
-{ (void)self; }
+// The ability is read through the retail layout ReadAbilityData fills (SP/cCreatureAbility.h differs from it).
+bool SP::cSpeciesProfile::FillInProfileValues(SP::cCreatureAbility const* pAbility, SP::cPropertyList* pProp)
+{
+    // /Od orders the frame by local names; these three keep the retail slots.
+    float v33, n40, len;
+    v33 = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cc9739, 0.0f);
+    jumping_ability = jumping_ability + v33;
+    n40 = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cc974a, 0.0f);
+    gliding_ability = gliding_ability + n40;
+    len = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cccf5c, 0.0f);
+    flapping_ability = flapping_ability + len;
+
+    switch (pAbility->type) {
+    case SP::cCreatureAbility::SPRINT:
+    case 0x50:
+        sprint_time = (uint32_t)(((const cCreatureAbility_s004d_92b0*)pAbility)->mDuration * 1000.0f);
+        sprint_recharge = (((const cCreatureAbility_s004d_92b0*)pAbility)->mRecharge > 0.0f)
+                              ? (((const cCreatureAbility_s004d_92b0*)pAbility)->mDuration
+                                 / ((const cCreatureAbility_s004d_92b0*)pAbility)->mRecharge)
+                              : 1.0f;
+        mRetailField6b0 = ((const cCreatureAbility_s004d_92b0*)pAbility)->mAdventurerEnergyCost;
+        mRetailField5d0 = ((const cCreatureAbility_s004d_92b0*)pAbility)->mSprintBuff;
+        break;
+    case SP::cCreatureAbility::TRIBE_ATTACK:
+        additionalAttackDamage = ((const cCreatureAbility_s004d_92b0*)pAbility)->mDamage;
+        break;
+    }
+    return 1;
+}
 
 // @ 0x004d92b0
 namespace SP {
@@ -6548,8 +6765,9 @@ cSpeciesArchetype_s004d_a440::cSpeciesArchetype_s004d_a440()
 }  // namespace SP
 
 // @ 0x004db1b0
-void SpeciesCheat_Op1(void* self)
-{ (void)self; }
+SP::cSpeciesArchetype_s004e_01d0::~cSpeciesArchetype_s004e_01d0()
+{
+}
 
 // @ 0x004db2c0
 void SpeciesCheat_Op2(void* self)
@@ -6571,9 +6789,98 @@ void PaintSystem::Destroy()
     ScratchSlots<18>(); // Remaining unused /Od destructor frame.
 }
 
+// The three objects Init builds, as their inlined constructors write them. The header classes (SP::cSpeciesCheat,
+// SP::cSpeciesSummarizer, SP::cPlantSummarizer) declare virtuals nothing defines, which constructing them here would
+// reference through their vtables, so the vtables are named by address.
+extern "C" char g_013eb824[];      // EA::ArgScript::cCommandBase-derived state vtable
+extern "C" char g_013f099c[];      // SP::cSpeciesCheat vtable
+extern "C" char g_013ec458[];      // EA::RefCountVTemplate<int> vtable
+extern "C" char g_013f0958[];      // SP::FunctionalMatch::cISummarizer vtable
+extern "C" char g_013f0934[];      // SP::cSpeciesSummarizer vtable
+extern "C" char g_013f08f4[];      // SP::cPlantSummarizer vtable
+
+struct SpeciesCheatObject_s004db470 {
+    unsigned char mData[0x10];
+    SpeciesCheatObject_s004db470()
+    {
+        ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(void**)this = g_013eb824;
+        *(void**)this = g_013f099c;
+    }
+};
+struct SpeciesSummarizerObject_s004db470 {
+    void* mVtable;
+    int mRefCount;
+    SP::cSPEditorSpeciesManager* mpSpeciesManager;
+    SpeciesSummarizerObject_s004db470(SP::cSPEditorSpeciesManager* pManager)
+    {
+        *(void**)this = g_013ec458;
+        mRefCount = 0;
+        *(void**)this = g_013f0958;
+        *(void**)this = g_013f0934;
+        mpSpeciesManager = pManager;
+    }
+};
+struct PlantSummarizerObject_s004db470 {
+    void* mVtable;
+    int mRefCount;
+    SP::cSPEditorSpeciesManager* mpSpeciesManager;
+    PlantSummarizerObject_s004db470(SP::cSPEditorSpeciesManager* pManager)
+    {
+        *(void**)this = g_013ec458;
+        mRefCount = 0;
+        *(void**)this = g_013f0958;
+        *(void**)this = g_013f08f4;
+        mpSpeciesManager = pManager;
+    }
+};
+
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }   // 0x00883860
+namespace SP { class cICheatManager; cICheatManager* CheatManager(); }        // 0x0067de20
+
+// The object template database as Init calls it: its retail vtable has more slots than cISPObjectTemplateDB.h lists.
+struct IObjectTemplateDB_s004db470 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void RegisterSummarizer(void* pSummarizer);   // +0x7c
+};
+
+extern unsigned int g_013f09c0[];       // two message ids
+extern unsigned char g_015d9c64;        // set once the summarizers are registered
+
 // @ 0x004db470
-void SpeciesCheat_Op3(void* self)
-{ (void)self; }
+void SP::cSPEditorSpeciesManager::Init()
+{
+    cICheatManager* mgr;
+    EA::Messaging::Server* server;
+
+    ScratchSlots<1>();
+    InitStatics();
+    ((s004dd060::SP::cSPEditorSpeciesManager_s004dd060*)this)->ReloadTuning();
+    server = EA::Messaging::GetServer();
+    ((Connector*)&mMessageRegistration)->Init(server, (int)this, (int)g_013f09c0, 2);
+
+    mgr = CheatManager();
+    if (mgr != 0) {
+        new ("Simulator", 0, 0, 0, 0) SpeciesCheatObject_s004db470();
+    }
+
+    if (g_015d9c64 == 0) {
+        g_015d9c64 = 1;
+        if (ObjectTemplateDB_0067cb40() != 0) {
+            ((IObjectTemplateDB_s004db470*)ObjectTemplateDB_0067cb40())->RegisterSummarizer(
+                new ("Simulator/cSpeciesSummarizer", 0, 0, 0, 0) SpeciesSummarizerObject_s004db470(this));
+            ((IObjectTemplateDB_s004db470*)ObjectTemplateDB_0067cb40())->RegisterSummarizer(
+                new ("Simulator/cPlantSummarizer", 0, 0, 0, 0) PlantSummarizerObject_s004db470(this));
+        }
+    }
+}
 
 // @ 0x004db620
 void Connector::Init(void* pObj, int b, int c, uint32_t n)

@@ -75,6 +75,19 @@ struct TutCmds_s2a490 { TutCmds_s2a490* Build_00f2aac0(); };
 namespace s00f3b0c0 { int FUN_00f3b370(int x); struct CardLayout; struct SpeciesKey_s00f3b0c0; }
 struct ScenarioObj { void f_425d0(int param); };
 struct EditorModelList; struct Key3; class TypedObject;
+Key3* FUN_00eef810(Key3*, uint32_t, int, TypedObject*);
+void ConstraintVectorDestroy(void*);  // 0x004e1780
+#include "SPEditors/MatchConstraint.h"
+namespace mig_s004e2f20 {
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
+namespace eastl {
+struct CVec {
+    typedef SP::FunctionalMatch::Constraint_s0061_2270 Element;
+    void DoDestroyValues(Element*, Element*);
+    void DoInsertValue(Element*, const Element&);
+};
+}
+}
 void __cdecl f_00eec440(int* pEntry);
 int __cdecl f_00eecba0(void* p);
 void FUN_00eef7d0(EditorModelList* list);
@@ -4869,7 +4882,6 @@ void* __cdecl FUN_00f473a0(size_t size, const char* name, int a, int b, const ch
 void  __cdecl eastl_free(void* p);
 struct FmTriple { int32_t m00, m04, m08; void* FUN_00f3b5e0(int32_t* key, float f); };
 struct FmQuad { int32_t m00, m04, m08, m0C; };
-extern "C" void FUN_00eef810(void*, int32_t, int32_t, int32_t);
 extern "C" void* FUN_00b3d300();
 extern "C" void FUN_00f42670(void*, int, void*);
 extern "C" void FUN_00f3fa20(void*, int32_t);
@@ -5003,26 +5015,105 @@ void __cdecl f_42a50(Action* self, const ActionDesc* desc)
     code.FUN_00f280f0();
 }
 
-struct FmLookupResult { int32_t m00, m04, m08, m0C; };
+typedef SP::FunctionalMatch::ConstraintNode FilterNode;
+typedef SP::FunctionalMatch::Constraint_s0055_80e0 FilterValue;
+typedef mig_s004e2f20::eastl::CVec FilterStorage;
+
+struct FilterChildren {
+    FilterStorage::Element* begin;
+    FilterStorage::Element* end;
+    FilterStorage::Element* capacity;
+    unsigned allocator[2];
+
+    __forceinline void Clear() {
+        reinterpret_cast<FilterStorage*>(this)->DoDestroyValues(begin, end);
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+    }
+};
+
+struct TerrainFilters {
+    FilterNode* begin;
+    FilterNode* end;
+    FilterNode* capacity;
+    unsigned allocator[2];
+    TerrainFilters() : begin(0), end(0), capacity(0) {}
+    ~TerrainFilters() {
+        // The existing declaration is cdecl, but this call passes the vector in ECX.
+        ((void (__thiscall*)(void*))ConstraintVectorDestroy)(this);
+    }
+
+    __forceinline void Append(const FilterNode& value) {
+        if (end < capacity) {
+            FilterNode* dst = end++;
+            if (dst)
+                new (dst) FilterNode(value);
+        } else {
+            reinterpret_cast<FilterStorage*>(this)->DoInsertValue(
+                (FilterStorage::Element*)end, (const FilterStorage::Element&)value);
+        }
+    }
+
+    __forceinline void Add(unsigned property, int value) {
+        // The two fixed filters inline the destruction of the child vector at +0x10.
+        struct FilterStorageBuffer {
+            unsigned fields[4];
+            FilterChildren children;
+        } storage;
+        Append(*new (&storage) FilterValue(property, SP::FunctionalMatch::kEquals_s0055_80e0, value));
+        storage.children.Clear();
+    }
+};
+
+struct TemplateMatches {
+    FmTriple* begin;
+    FmTriple* end;
+    FmTriple* capacity;
+    unsigned allocator[2];
+
+    TemplateMatches() : begin(0), end(0), capacity(0) {}
+    ~TemplateMatches() {
+        if (begin && ((int*)begin)[-1])
+            operator delete[](begin);
+    }
+};
+
+struct TemplateQuery {
+    struct Methods {
+        void* reserved[12];
+        bool (__thiscall* Find)(TemplateQuery*, TemplateMatches*, int, TerrainFilters*);
+    };
+    const Methods* methods;
+};
 
 // @ 0x00f43200
-bool __cdecl f_43200(FmTriple* out, void* a, int32_t b)
+bool __cdecl FindTerrainTemplate(FmTriple* out, uint32_t type, int32_t variant)
 {
     bool result = false;
-    if (IsBakeableType((uint32_t)a, 0)) {
-        FmEntryVec v; v.mpBegin = v.mpEnd = v.mpCapacity = 0;
-        fm_push(&v, b == -1 ? 0x02dd90af : 0x02dc9d1e, 0, b == -1 ? (int32_t)(size_t)a : b);
-        fm_push(&v, 0x03cc89b1, 0, 0x913b23be);
-        fm_push(&v, 0x54a32960, 0, 1);
-        FmTriple tmp = {0,0,0};
-        void* q = SP::ObjectTemplateDB_0067cb40();
-        bool ok = ((bool(__thiscall*)(void*, FmTriple*, FmEntryVec*, int))(*((char**)*(void**)q + 12)))(q, &tmp, &v, 1);
-        if (ok) { *out = tmp; result = true; }
-        else if (b != -1) result = f_43200(out, a, -1);
-        v.Destroy();
+    if (IsBakeableType(type, 0)) {
+        TerrainFilters filters;
+        using SP::FunctionalMatch::kEquals_s0055_80e0;
+        if (variant != -1)
+            filters.Append(FilterValue(0x02dc9d1e, kEquals_s0055_80e0, variant));
+        else
+            filters.Append(FilterValue(0x02dd90af, kEquals_s0055_80e0, (int)type));
+        filters.Add(0x03cc89b1, 0x913b23be);
+        filters.Add(0x54a32960, 1);
+        TemplateMatches matches;
+        TemplateQuery* db = static_cast<TemplateQuery*>(SP::ObjectTemplateDB_0067cb40());
+        if (db->methods->Find(db, &matches, 1, &filters)) {
+            *out = *matches.begin;
+            result = true;
+        } else if (variant != -1) {
+            result = FindTerrainTemplate(out, type, -1);
+        }
     } else {
-        FmLookupResult r; FUN_00eef810(&r, 0x6031c03a, 0, 0);
-        if (r.m00) { out->m00 = r.m00; out->m04 = r.m04; out->m08 = r.m08; result = true; }
+        FmTriple key;
+        FUN_00eef810((Key3*)&key, 0x6031c03a, 0, 0);
+        if (key.m00) {
+            *out = key;
+            result = true;
+        }
     }
     return result;
 }

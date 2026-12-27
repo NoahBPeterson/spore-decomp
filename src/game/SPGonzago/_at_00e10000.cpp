@@ -36,6 +36,7 @@ extern "C" char g_14803ac[];
 #include "EA/Messaging/Server.h"
 #include "SP/EditorPropertyListTypes.h"
 #include "Spui/SPUIHelpers.h"
+#include "SPGonzago/StandInCallees.h"
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
 struct Tribe;
@@ -607,15 +608,13 @@ struct PaletteCat {
     uint32_t mPad[0x1b];                                  // +0x0c..+0x73
     uint32_t mE0;                                         // +0x74
 };
-extern "C" void __cdecl NameGenerator(void* out, uint32_t id) throw(...);          // 0x004010a0
-void __cdecl StringCtor2(void* out, uint32_t id);         // 0x005ecf80
+extern "C" cSPNameGenerator_s005e_cf80* NameGenerator() throw(...);                       // 0x004010a0
 struct Str16 {
     wchar_t* mpBegin;
     wchar_t* mpEnd;
     wchar_t* mpCapacity;
 };
 class WString;
-extern "C" bool __stdcall CheckString(WString* pString) throw(...);  // 0x00e1de60
 unsigned int __cdecl TribeNameId(Tribe *tribe);                // 0x00c8e9f0
 struct DlgBase {
 };
@@ -676,7 +675,8 @@ struct SearchDlg {
 
     Layout* layout() { return (Layout*)mLayout; }
 
-    uint32_t handle(uint32_t* msg, int arg2);             // 0x00e1df10
+    bool handle(uint32_t* msg, int arg2);                 // 0x00e1df10
+    bool CheckString(WString* pString);                   // 0x00e1de60
     uint32_t getD4(int unused);                           // 0x00e1e100
     void shutdown();                                      // 0x00e1e120
     void hideFeed();                                      // 0x00e1e1f0
@@ -1730,7 +1730,7 @@ void cUITradingActivity::SetMission(void* pMission, int32_t nReason)
 }
 
 // @ 0x00e1de60
-extern "C" bool __stdcall CheckString(WString* pString) throw(...)
+bool SearchDlg::CheckString(WString* pString)
 {
     bool bChanged = false;
     WString temp;
@@ -1746,63 +1746,83 @@ extern "C" bool __stdcall CheckString(WString* pString) throw(...)
     return bChanged;
 }
 
+class SearchText_s00e1_df10 : public Str16 {              // eastl::wstring
+public:
+    int mAllocator;                                       // +0x0c
+
+    explicit SearchText_s00e1_df10(uint32_t nameId) { NameGenerator()->GetName(this, nameId); }
+    explicit SearchText_s00e1_df10(const wchar_t* text)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((cWString*)this)->RangeInitialize(text);
+    }
+    ~SearchText_s00e1_df10()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+class EditText_s00e1_df10 : public Str16 {              // eastl::wstring
+public:
+    int mAllocator;                                       // +0x0c
+
+    explicit EditText_s00e1_df10(const wchar_t* text)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        ((cWString*)this)->RangeInitialize(text);
+    }
+    bool empty() const { return mpBegin == mpEnd; }
+};
+template <class T> static __forceinline T* QueryWindow(IWindow_s00e1_df10* window) { return window ? (T*)window->QueryInterface(0xcf428691) : 0; }
+
 // @ 0x00e1df10
-uint32_t SearchDlg::handle(uint32_t* msg, int arg2)
+bool SearchDlg::handle(uint32_t* msg, int arg2)
 {
-    IWindow_s00e1_df10* w = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1));
+    IWindow_s00e1_df10* dialog = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c266, 1));
     uint32_t kind = msg[2];
     if (kind == 0x287259f6) {
-        uint32_t sub = (*(uint32_t(__thiscall**)(void))**(void***)msg)();
-        if (sub == 0x7d4de46) {
-            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)w, 1, 1);
-            return 0;
-        }
-        if (sub != 0x5a725b4)
-            return 0;
-        Str16 range;
-        range.mpBegin = 0;
-        range.mpEnd = 0;
-        range.mpCapacity = 0;
-        NameGenerator(&range, 0x51aa76bb);
-        StringCtor2(&range, 0x51aa76bb);
-        IWindow_s00e1_df10* listW = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
-        if (listW) {
-            IWindowFull* list = (IWindowFull*)listW->QueryInterface(0xcf428691);
-            if (list) {
-                list->SetValue((uint32_t)(uintptr_t)range.mpBegin, 0);
-                IWindowFull* check = (IWindowFull*)((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
-                if (check)
-                    check->SetChecked(2, range.mpBegin != range.mpEnd);
+        switch ((*(IWindowFull**)msg)->GetID()) {
+        case 0x7d4de46:
+            SPUIHelpers::EndModal((EA::UTFWin::IWindow*)dialog, 1, 1);
+            break;
+        case 0x5a725b4: {
+            SearchText_s00e1_df10 name(0x51aa76bb);
+            IWindow_s00e1_df10* window = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
+            if (window) {
+                IWindowFull* edit = (IWindowFull*)window->QueryInterface(0xcf428691);
+                if (edit) {
+                    edit->SetValue((uint32_t)name.mpBegin, 0);
+                    IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
+                    if (check)
+                        ((IWindowFull*)check)->SetChecked(2, !name.empty());
+                }
             }
+            break;
         }
-        if ((int)(((char*)range.mpCapacity - (char*)range.mpBegin) & 0xfffffffe) > 2 && range.mpBegin)
-            operator delete[](range.mpBegin);
-        return 0;
+        }
+    } else if (kind == 0x9b1552d8) {
+        if ((*(IWindowFull**)msg)->GetID() == 0x7d4c4be) {
+            IWindowFull* edit = QueryWindow<IWindowFull>(((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1)));
+            EditText_s00e1_df10 text((const wchar_t*)edit->GetValue());
+            bool changed = CheckString((WString*)&text);
+            wchar_t* begin = text.mpBegin;
+            if (changed)
+                edit->SetValue((uint32_t)begin, 0);
+            IWindow_s00e1_df10* check = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
+            if (check)
+                ((IWindowFull*)check)->SetChecked(2, begin != text.mpEnd);
+            if (text.mpCapacity - begin > 1 && begin)
+                operator delete[](begin);
+        }
     }
-    if (kind != 0x9b1552d8)
-        return 0;
-    uint32_t sub = (*(uint32_t(__thiscall**)(void))**(void***)msg)();
-    if (sub != 0x7d4c4be)
-        return 0;
-    IWindow_s00e1_df10* listW = ((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4c4be, 1));
-    IWindowFull* list = listW ? (IWindowFull*)listW->QueryInterface(0xcf428691) : 0;
-    wchar_t* text = (wchar_t*)list->GetValue();
-    Str16 s;
-    s.mpBegin = 0;
-    s.mpEnd = 0;
-    s.mpCapacity = 0;
-    ((cWString*)&s)->RangeInitialize(text);
-    bool ok = CheckString((WString*)&s);
-    wchar_t* lo = s.mpBegin;
-    if (ok)
-        list->SetValue((uint32_t)(uintptr_t)lo, 0);
-    IWindowFull* check = (IWindowFull*)((IWindow_s00e1_df10*)((cSPUILayout*)layout())->FindWindowByID(0x7d4de46, 1));
-    if (check)
-        check->SetChecked(2, lo != s.mpEnd);
-    if ((int)(((char*)s.mpCapacity - (char*)lo) & 0xfffffffe) > 2 && lo)
-        operator delete[](lo);
-    return 0;
+    return false;
 }
+
 
 // @ 0x00e1e100
 uint32_t SearchDlg::getD4(int)

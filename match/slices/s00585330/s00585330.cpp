@@ -80,9 +80,6 @@ struct cPropertyList {
 struct cBlk {
     bool B780();                        // 0x0044b780
 };
-struct cDevGlobal {
-    void Method();                      // 0x0067c830
-};
 struct cObjA {
     void* Get();                        // 0x00801920
 };
@@ -99,7 +96,6 @@ extern float g_k13ec480;                // 0x013ec480
 extern "C" float CalculateModelSize(void* model);                             // 0x0048ca10
 extern "C" void  RecordEvent4(uint32_t a, uint32_t b, float c, uint32_t d);   // 0x00435f40
 extern "C" bool  FUN_004a0ac0(void* model);                                   // 0x004a0ac0
-extern "C" void* __stdcall FUN_0067cac0(uint32_t id);                         // 0x0067cac0
 extern "C" void* WindowManager();                                             // 0x0067caa0
 extern "C" int*  GetSetting6();                                               // 0x00401060
 extern "C" void* FUN_00401020();                                              // 0x00401020
@@ -187,9 +183,7 @@ struct cAppModeEditorBase {
     bool OnKeyUp(uint32_t key, uint32_t mods);          // 0x00585890
     bool HandleAnimatedEvent(cSPEditorAnimatedEventInfo* info); // 0x00585330
     void SetModeModifiers();                            // 0x005855b0
-    void SetEyeDropperMode(int mode);                   // 0x005857c0
     bool OnMouseWheel(int a, float b, float c, int d, char e);  // 0x005858f0
-    bool OnMouseWheelThunk(int a, float b, float c, int d);     // 0x00585d10
     void FUN_00585c10();                                        // 0x00585c10
 
     // callees (addresses in comments)
@@ -387,38 +381,6 @@ void cAppModeEditorBase::SetModeModifiers()
 
     if (old != mControlModifierMode)
         FUN_005820a0();
-}
-
-// @ 0x005857c0
-void cAppModeEditorBase::SetEyeDropperMode(int mode)
-{
-    if (mpPaintCategoriesUI != 0 &&
-        ((cSPPaletteUI*)mpPaintCategoriesUI)->IsPaintByNumber()) {
-        if (mode != (int)mEyeDropperModiferMode) {
-            mEyeDropperModiferMode = mode;
-            FUN_005820a0();
-        }
-        if (mpDevUI != 0) {
-            switch (mode) {
-            case 0: {
-                void* p = FUN_0067cac0(0x52ae2253);
-                ((cDevGlobal*)p)->Method();
-                break;
-            }
-            case 1: {
-                void* p = FUN_0067cac0(0x33feea3);
-                ((cDevGlobal*)p)->Method();
-                break;
-            }
-            }
-        }
-    }
-}
-
-// @ 0x00585d10
-bool cAppModeEditorBase::OnMouseWheelThunk(int a, float b, float c, int d)
-{
-    return OnMouseWheel(a, b, c, d, 0);
 }
 
 // @ 0x00585c10

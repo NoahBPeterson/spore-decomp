@@ -26,6 +26,8 @@ extern "C" char g_147f198[];
 #include "SP/GonzagoSystems.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPropertyList.h"
+#include "SP/cIPropertyManager.h"
+#include "EA/AutoRefCount.h"
 #include "SP/cTelemetry.h"
 #include "SP/Accessor.h"
 #include "SP/cIAppStateManager.h"
@@ -251,10 +253,6 @@ class cCivStrategy {
 public:
     void* GetState();                                   // va 00cf74f0
 };
-class cTribeStrategy : public cVtblObj {
-public:
-    char TerrainNotHasKey();                            // va 00cd44a0
-};
 class cEffectRef {
 public:
     char IsActive();                                    // va 00d09660
@@ -463,11 +461,6 @@ typedef void*  (__thiscall *VFP)(void*);
 typedef void*  (__thiscall *VFP2)(void*, int, int);
 typedef char   (__thiscall *VFC)(void*);
 typedef int    (__thiscall *VFCI)(void*);
-struct LayoutManager {                           // cSPUILayoutManager
-    void  SetAllWorldsVisibility(char v);        // 0x008106a0
-    void  Method10660(uint32 id, char v);        // 0x00810660
-    void* GetWorldMainWindow(uint32 id);         // 0x00810620
-};
 struct GameTimeManager {
     void  IncPauseGate(int v);                   // 0x00b32220
     void  DecPauseGate(int v);                   // 0x00b32250
@@ -527,7 +520,7 @@ public:
     char     pad_58[4];
     ObjA*    m5c;                                // +0x5c
 
-    void  FUN_00e02580(unsigned char enable);
+    void  FUN_00e02580(bool enable);
     void  FUN_00e02900();
     void  FUN_00e02950();
     void  FUN_00e02a20();
@@ -1721,211 +1714,139 @@ extern "C" void ShowContextSensitiveSporepedia(void* arg) throw(...)
 // @ 0x00e02200
 extern "C" void ShowContextSensitiveSporeGuide() throw(...)
 {
-    enum SpGameMode : uint32_t { kModeC00 = 0x1654c00, kModeC01 = 0x1654c01, kModeC02 = 0x1654c02, kModeC03 = 0x1654c03, kModeC04 = 0x1654c04, kModeC05 = 0x1654c05, kModeC10 = 0x1654c10, kModeNone = 0xffffffff, kModeGal = 0x2ccd1d2 };
-    cBrowser* browser = (cBrowser*)SP::AssetBrowser();
-    if (browser->CanSporepediaShowSporeGuide()) {
-        bool toBig = false;
-        if (SP::GetCurrentGameMode() == SP::kCivMode &&
-            ((CivStrategyData*)CivModeStrategy())->mField148 != 0) {
-            toBig = true;
-        }
-        if (!toBig &&
-            SP::GetCurrentGameMode() == SP::kTribeMode &&
-            ((cTribeStrategy*)SP::TribeModeStrategy())->TerrainNotHasKey()) {
-            toBig = true;
-        }
-        if (!toBig) {
-            if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-                ((cSPUIAssetBrowser_s0064_acd0*)browser)->ShowSporeGuide();
-                return;
-            }
-            if (((T5d20*)FUN_010666a0())->isStateSpecial()) toBig = true;
-            else { ((cSPUIAssetBrowser_s0064_acd0*)browser)->ShowSporeGuide(); return; }
-        }
-    }
-
-    if (!FUN_00e014a0_impl()) return;
-
-    uint32_t hash    = 0;
-    SP::cPropertyList* keyed = 0;
-    bool launchAlways = false;
-    uint32_t mode = (uint32_t)SP::GetCurrentGameMode();
-    if ((int)mode < 0x1654c11) {
-        if (mode == (uint32_t)kModeC10) {
-            hash = 0xa1167bc4;
-            launchAlways = true;
-        } else {
-            switch (mode) {
-            case (uint32_t)kModeC00:
-                hash = 0x54a11ee6;
-                launchAlways = true;
-                break;
-            case (uint32_t)kModeC01:
-                hash = 0xaee816f4;
-                launchAlways = true;
-                break;
-            case (uint32_t)kModeC02: {
-                void* r = ((cVtblObj*)SP::TribeModeStrategy())->v070();
-                if (((cEffectRef*)((EffectSlots*)r)->mField5c)->IsActive()) {
-                    cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
-                    void* param = ((AutoRefCount*)&keyed)->AsPPTypeParam();
-                    pm->v030(0x6b3f727b, param);
-                    SP::GetPropertyAsKeyInstance(keyed, 0xd3a9b56, &hash);
-                } else {
-                    hash = 0x33d018d7;
-                    launchAlways = true;
-                }
-                break;
-            }
-            case (uint32_t)kModeC04: {
-                void* st = ((cCivStrategy*)CivModeStrategy())->GetState();
-                if (((cEffectRef*)((EffectSlots*)st)->mField80)->IsActive()) {
-                    cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
-                    void* param = ((AutoRefCount*)&keyed)->AsPPTypeParam();
-                    pm->v030(0x6b3f727b, param);
-                    SP::GetPropertyAsKeyInstance(keyed, 0x5ca318f3, &hash);
-                } else {
-                    hash = 0x18906190;
-                    launchAlways = true;
-                }
-                break;
-            }
-            case (uint32_t)kModeC05: {
-                void* sg = SpaceGameGet();
-                if (((cEffectRef*)((EffectSlots*)sg)->mField20)->IsActive()) {
-                    cVtblObj* pm = (cVtblObj*)SP::PropertyManager();
-                    void* param = ((AutoRefCount*)&keyed)->AsPPTypeParam();
-                    pm->v030(0x6b3f727b, param);
-                    SP::GetPropertyAsKeyInstance(keyed, 0x2fd9f52e, &hash);
-                } else {
-                    hash = 0x45c88342;
-                    launchAlways = true;
-                }
-                break;
-            }
-            }
-        }
-    } else if (mode == (uint32_t)kModeGal) {
-        hash = 0xa1167bc4;
-        launchAlways = true;
-    }
-
-    if (launchAlways || hash != 0)
-        FUN_0064aba0((void*)hash);
-    if (keyed) keyed->Release();
-    return;
-}
-
-// @ 0x00e02580
-void UIThing::FUN_00e02580(unsigned char enable)
-{
-    if (FUN_00dd1230() != 0) {
-        void* ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x44eaa93, 0, 0);
-    } else {
-        if (FUN_00e09540() != 0) {
-            void* ms = SP::MessageServer();
-            ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x620222b, 0, 0);
-        }
-    }
-    if (m18 != 0)
-        ((VF2)(*(void***)m18)[0x7c / 4])(m18, 1, enable);
-    if (SP::GetCurrentGameMode() != SP::kCellMode) {
-        GameTimeManager* gm = (GameTimeManager*)SP::GameTimeManager();
-        if (enable == 0)
-            ((SP::cGameTimeManager*)gm)->DecPauseGate(0x4bf38a4);
-        else
-            ((SP::cGameTimeManager*)gm)->IncPauseGate(0x4bf38a4);
-    }
-    LayoutManager* lm = (LayoutManager*)SP::SPUILayoutManager();
-    if (enable != 0)
-        ((cSPUILayoutManager*)lm)->SetAllWorldsVisibility(0);
-    ((cSPUILayoutManager*)lm)->SetWorldVisibility(0x5b598f7, enable);
-    ((cSPUILayoutManager*)lm)->SetWorldVisibility(0x5b598f6, enable);
-    ((cSPUILayoutManager*)lm)->SetWorldVisibility(0x5b598f9, enable);
-    ((cSPUILayoutManager*)lm)->SetWorldVisibility(0x5f1bfc10, enable);
-    if (enable == 0)
-        ((cSPUILayoutManager*)lm)->SetAllWorldsVisibility(1);
-    ((cOwned*)this)->Enable(enable);
-    if (m20 != 0)
-        ((VF2)(*(void***)m20)[0x28 / 4])(m20, 4, enable);
-    if (enable == 0) {
-        void* ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x64a504a, 0, 0);
-        ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x695d2f5, 0, 0);
+    cBrowser* const browser = (cBrowser*)SP::AssetBrowser();
+    if (browser->CanSporepediaShowSporeGuide()
+        && !(SP::GetCurrentGameMode() == SP::kCivMode && ((CivStrategyData*)CivModeStrategy())->mField148 != 0)
+        && !(SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)SP::TribeModeStrategy())->F_cd44a0())
+        && !(SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())) {
+        ((cSPUIAssetBrowser_s0064_acd0*)browser)->ShowSporeGuide();
         return;
     }
-    m0c = 1;
-    char cFlag = IsGameModeAllowed();
-    void* w1 = ((cSPUILayout*)m10)->FindWindowByID(0x10f366e, 1);
-    void* w2 = ((cSPUILayout*)m10)->FindWindowByID(0x44ea79e, 1);
-    void* w3 = ((cSPUILayout*)m10)->FindWindowByID(0x62025f9, 1);
-    void* w4 = ((cSPUILayout*)m10)->FindWindowByID(0x447060a, 1);
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
-        SpaceGameGet();
-    char cVar3 = FUN_00e00c40_impl();
-    char bVar1;
-    if (SP::GetCurrentGameMode() == SP::kCivMode &&
-        *(char*)((char*)CivModeStrategy() + 0x148) == 1)
-        bVar1 = 1;
-    else if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)SP::TribeModeStrategy())->F_cd44a0() == 1)
-        bVar1 = 1;
-    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
-             ((T5d20*)FUN_010666a0())->isStateSpecial() == 1)
-        bVar1 = 1;
-    else if (SP::GetCurrentGameMode() == SP::kSpaceMode &&
-             *(char*)((char*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe() + 0xa0) != 0)
-        bVar1 = 1;
-    else
-        bVar1 = 0;
-    char cVar2;
-    if (cFlag != 0 && cVar3 == 0)
-        cVar2 = 1;
-    else
-        cVar2 = 0;
-    if (w4 != 0)
-        ((VF2)(*(void***)w4)[0x7c / 4])(w4, 2, !bVar1);
-    if (w2 != 0) {
-        uint32 v;
-        if (cVar3 != 0 || SP::GetCurrentGameMode() == SP::kCellMode)
-            v = 0;
-        else
-            v = 1;
-        ((VF2)(*(void***)w2)[0x7c / 4])(w2, 2, v);
-    }
-    if (w3 != 0) {
-        uint32 v;
-        if (bVar1 != 0)
-            v = 0;
-        else if (FUN_00e00d20_impl() != 0)
-            v = 1;
-        else
-            v = 0;
-        ((VF2)(*(void***)w3)[0x7c / 4])(w3, 2, v);
-    }
-    if (w1 != 0) {
-        ((VF2)(*(void***)w1)[0x7c / 4])(w1, 2, cVar2);
-        if (cVar2 == 0) {
-            if (SP::GetCurrentGameMode() == 0x1654c10) {
-                void* g = gpGlobalUI;
-                if (*(int*)((char*)g + 0xcc) == 2 && *(int*)((char*)g + 0xd0) == 2)
-                    ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
-            } else if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-                ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m54);
-            } else {
-                ((VF1)(*(void***)w1)[0x104 / 4])(w1, (int)m3c);
-            }
+    if (!FUN_00e014a0_impl())
+        return;
+
+    unsigned int page = 0;
+    EA::AutoRefCount<SP::cPropertyList> list;
+    switch (SP::GetCurrentGameMode()) {
+    case SP::kCellMode:
+        page = 0x54a11ee6;
+        break;
+    case SP::kCreatureMode:
+        page = 0xaee816f4;
+        break;
+    case SP::kTribeMode:
+        if (((cEffectRef*)((EffectSlots*)((cVtblObj*)SP::TribeModeStrategy())->v070())->mField5c)->IsActive()) {
+            SP::PropertyManager()->GetPropertyList(0x6b3f727b, (SP::cPropertyList**)((AutoRefCount*)&list)->AsPPTypeParam());
+            SP::GetPropertyAsKeyInstance(list, 0xd3a9b56, &page);
         } else {
-            ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m3c);
-            ((VF1)(*(void***)w1)[0x108 / 4])(w1, (int)m54);
+            page = 0x33d018d7;
         }
+        break;
+    case SP::kCivMode:
+        if (((cEffectRef*)((EffectSlots*)((cCivStrategy*)CivModeStrategy())->GetState())->mField80)->IsActive()) {
+            SP::PropertyManager()->GetPropertyList(0x6b3f727b, (SP::cPropertyList**)((AutoRefCount*)&list)->AsPPTypeParam());
+            SP::GetPropertyAsKeyInstance(list, 0x5ca318f3, &page);
+        } else {
+            page = 0x18906190;
+        }
+        break;
+    case SP::kSpaceMode: {
+        cEffectRef*& communityEditor = (cEffectRef*&)((EffectSlots*)SpaceGameGet())->mField20;
+        if (communityEditor->IsActive()) {
+            SP::PropertyManager()->GetPropertyList(0x6b3f727b, (SP::cPropertyList**)((AutoRefCount*)&list)->AsPPTypeParam());
+            SP::GetPropertyAsKeyInstance(list, 0x2fd9f52e, &page);
+        } else {
+            page = 0x45c88342;
+        }
+        break;
     }
-    {
-        void* ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x64a5044, 0, 0);
-        ms = SP::MessageServer();
-        ((VF3)(*(void***)ms)[0x14 / 4])(ms, 0x695d2ed, 0, 0);
+    case (SP::eGameMode)0x1654c10:
+    case SP::kMainMenuMode:
+        page = 0xa1167bc4;
+        break;
+    }
+    if (page != 0)
+        FUN_0064aba0((void*)page);
+}
+
+typedef void (__thiscall* VF2b)(void*, int, bool);
+static __forceinline void SendUIMessage(unsigned int id) { SP::MessageServer()->MessageSend(id, 0, 0); }
+
+// @ 0x00e02580
+// Opens or closes the global options: shows its window, stops the game's clock and hides the other worlds behind it.
+void UIThing::FUN_00e02580(bool enable)
+{
+    using EA::UTFWin::IWindow;
+    using EA::UTFWin::IWinProc;
+
+    if (FUN_00dd1230())
+        SendUIMessage(0x44eaa93);
+    else if (FUN_00e09540())
+        SendUIMessage(0x620222b);
+
+    if (m18)
+        ((IWindow*)m18)->SetFlag(1, enable);
+    if (SP::GetCurrentGameMode() != SP::kCellMode) {
+        SP::cGameTimeManager* const time = (SP::cGameTimeManager*)SP::GameTimeManager();
+        if (enable)
+            time->IncPauseGate(0x4bf38a4);
+        else
+            time->DecPauseGate(0x4bf38a4);
+    }
+    cSPUILayoutManager* const layouts = (cSPUILayoutManager*)SP::SPUILayoutManager();
+    if (enable)
+        layouts->SetAllWorldsVisibility(false);
+    layouts->SetWorldVisibility(0x5b598f7, enable);
+    layouts->SetWorldVisibility(0x5b598f6, enable);
+    layouts->SetWorldVisibility(0x5b598f9, enable);
+    layouts->SetWorldVisibility(0x5f1bfc10, enable);
+    if (!enable)
+        layouts->SetAllWorldsVisibility(true);
+    ((cOwned*)this)->Enable(enable);
+    if (m20)
+        ((VF2b)(*(void***)m20)[0x28 / 4])(m20, 4, enable);
+
+    if (enable) {
+        m0c = 1;
+        const bool allowed = IsGameModeAllowed();
+        IWindow* const window = ((cSPUILayout*)m10)->FindWindowByID(0x10f366e, true);
+        IWindow* const saveButton = ((cSPUILayout*)m10)->FindWindowByID(0x44ea79e, true);
+        IWindow* const thirdButton = ((cSPUILayout*)m10)->FindWindowByID(0x62025f9, true);
+        IWindow* const fourthButton = ((cSPUILayout*)m10)->FindWindowByID(0x447060a, true);
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+            SpaceGameGet();
+        const char blocked = FUN_00e00c40_impl();
+        const bool busy = (SP::GetCurrentGameMode() == SP::kCivMode && ((CivStrategyData*)CivModeStrategy())->mField148 == 1)
+            || (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)SP::TribeModeStrategy())->F_cd44a0() == true)
+            || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial() == true)
+            || (SP::GetCurrentGameMode() == SP::kSpaceMode && ((uint8_t*)((SP::cGameNounManager*)SpaceGameGet())->GetPlayerTribe())[0xa0] != 0);
+        const bool available = allowed && !blocked;
+        if (fourthButton)
+            fourthButton->SetFlag(2, !busy);
+        if (saveButton)
+            saveButton->SetFlag(2, !blocked && SP::GetCurrentGameMode() != SP::kCellMode);
+        if (thirdButton)
+            thirdButton->SetFlag(2, !busy && FUN_00e00d20_impl());
+        if (window) {
+            window->SetFlag(2, available);
+            if (available) {
+                window->RemoveProc((IWinProc*)m3c);
+                window->RemoveProc((IWinProc*)m54);
+            } else if (SP::GetCurrentGameMode() == (SP::eGameMode)0x1654c10) {
+                const GlobalState* const state = (const GlobalState*)gpGlobalUI;
+                if (state->mFieldCC == 2 && state->mFieldD0 == 2)
+                    window->AddProc((IWinProc*)m3c);
+            } else if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
+                window->AddProc((IWinProc*)m3c);
+            } else {
+                window->AddProc((IWinProc*)m54);
+            }
+        }
+        SendUIMessage(0x64a5044);
+        SendUIMessage(0x695d2ed);
+    } else {
+        SendUIMessage(0x64a504a);
+        SendUIMessage(0x695d2f5);
     }
 }
 

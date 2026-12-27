@@ -7,4 +7,3 @@
 00cc8be0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00ccd050 696 SP::cTribeDisplayStrategy::Deactivate: complete reconstruction of every teardown step - equiv UNSUPPORTED (0/400 valid: 333 fault(read), 63 fake-arity, 3 fault(write) - the function walks `this` at +0x04c..+0x4f4 so random inputs fault before any observable runs); 814 vs 848 B.
 00ccdd70  1738  SP::cTribeDisplayStrategy::Activate: complete; this lives in ebx not ebp, register allocation/schedule differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv UNSUPPORTED (0/400 valid inputs)
-00ccc070  0  other: restored from match/slices/s00ccaff0/s00ccaff0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

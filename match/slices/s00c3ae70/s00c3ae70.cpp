@@ -1,7 +1,6 @@
 // Slice s00c3ae70 - SP::cSPGameDataUFO / SP::cUFOKinestheticsTuning methods in SPGameDataUFO.obj.
 //   GetScale                      0xc3ae70
 //   UpdateScale                   0xc3b3f0
-//   UpdateDestinationFromTarget   0xc3b4d0
 //   OnMessage                     0xc3b560  (`this` is the subobject at UFO+0x5e8)
 //   SetNPCTool                    0xc3b5c0
 //   ClearAttackBehaviorTarget     0xc3b630
@@ -723,30 +722,6 @@ void cSPGameDataUFO::UpdateScale()
 
     float r = GetScaleFactor() * GetScale() * scale;
     ((UFOLocomotive*)&mpVftbl34)->SetScale(r);
-}
-
-// ---------------------------------------------------------------- 0x00c3b4d0
-// @ 0xc3b4d0
-void cSPGameDataUFO::UpdateDestinationFromTarget()
-{
-    void* pLoco = (char*)this + 0x34;
-    typedef void* (__thiscall* VGet)(void*);
-    void* pTarget = ((VGet)(*(void**)(*(char**)pLoco + 0xac)))(pLoco);
-    if (pTarget == 0)
-        return;
-
-    bool bit = ((*(U32*)((char*)pTarget + 4) >> 0x11) & 1) != 0;
-    if (bit) {
-        mFlags84 |= 0x40;
-        float f = *(float*)((char*)pTarget + 0x6c);
-        mf090 = f;
-        mf094 = f;
-    }
-    if ((*(U8*)((char*)pTarget + 6) & 1) != 0) {
-        typedef void (__thiscall* Vf)(void*, void*, float);
-        ((Vf)(*(void**)(*(char**)pLoco + 0x64)))(pLoco, (char*)pTarget + 0x70, GetScaleFactor() * ((FnC37DC0*)this)->f());
-        mFlags84 = (mFlags84 & ~0x10) | 0x20;
-    }
 }
 
 // ---------------------------------------------------------------- 0x00c3b560

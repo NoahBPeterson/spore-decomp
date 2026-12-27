@@ -134,9 +134,26 @@ public:
 };
 // ---- items of slice s005002d0 end
 
+// Reserves N dwords of caller frame (the /Od frame of the original keeps dead scratch slots).
+template <int N> static inline void ScratchSlots() { uint slots[N]; }
+
 // @ 0x005001c0
-void FUN_005001c0()
-{}
+void nSPSkinner::cExportHelper::ExportDummyStaticSkeleton()
+{
+    string8 path(string8::CtorSprintf(), "%ls.xsf", mBasename.c_str());
+    FILE* f = fopen(path.c_str(), "w");
+    fprintf(f, "<SKELETON VERSION=\"1000\" NUMBONES=\"1\">\n");
+    fprintf(f, "\t<BONE ID=\"0\" NAME=\"root\" NUMCHILDS=\"0\">\n");
+    fprintf(f, "\t\t<TRANSLATION>0.000000 0.000000 0.000000</TRANSLATION>\n");
+    fprintf(f, "\t\t<ROTATION>0.000000 0.000000 0.000000 1.000000</ROTATION>\n");
+    fprintf(f, "\t\t<LOCALTRANSLATION>0.000000 0.000000 0.000000</LOCALTRANSLATION>\n");
+    fprintf(f, "\t\t<LOCALROTATION>0.000000 0.000000 0.000000 1.000000</LOCALROTATION>\n");
+    fprintf(f, "\t\t<PARENTID>-1</PARENTID>\n");
+    fprintf(f, "\t</BONE>\n");
+    fprintf(f, "</SKELETON>\n");
+    fclose(f);
+    ScratchSlots<3>();
+}
 
 // @ 0x005002d0
 void cExportHelper::ExportSkeleton()

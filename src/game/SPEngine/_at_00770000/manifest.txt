@@ -9,6 +9,7 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?Destroy@ShaderPreviewA@@QAEXXZ  00776590  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Destroy@ShaderPreviewB@@QAEXXZ  00776680  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?Init@cShaderPreviewB@@QAE_NXZ  00777130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?Read@cShaderBase_s0077_76f0@@QAE_NPAVIStream@IO@EA@@PAXI@Z  00777840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FUN_00777a10@@YAHXZ  00777a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?setSlotU0@ShaderState@@QAEXHD@Z  00777a60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?setSlotU1@ShaderState@@QAEXHD@Z  00777a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -71,3 +72,5 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?Push@ShaderDataVec@@QAEXXZ  007789d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?FocusDistance@@YAXIIH@Z  007795a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?LoadTexture@cShaderBase@@QAE_NUResKey@@@Z  00777290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPEngine/_at_00770000.cpp  ?Draw@cShaderPreviewB@@QAEXHHPAPAVcViewer@SP@@I@Z  00776e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?DoAssignFromIterator@FixedVec400@@QAEXHHUInputIteratorTag@@@Z  0077d800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

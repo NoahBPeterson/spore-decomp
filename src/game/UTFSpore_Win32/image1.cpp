@@ -50,10 +50,7 @@ namespace EA { struct IRenderer_s0095_c260; }
 namespace EA { struct RectF_s0095_c260; }
 namespace EA { struct TileSource; }
 extern "C" void FUN_0095ca40(EA::IRenderer_s0095_c260*, EA::RectF_s0095_c260 const*, EA::RectF_s0095_c260 const*, EA::TileSource*, float const*, float, float) throw(...);  // 0x0095ca40  EA::UTFWin::Drawing::BltEdgeTiled
-extern "C" void FUN_00830280(void);   // 0x00830280  cDropShadowDescriptor::SetSize
 typedef void (__thiscall* EmptyThunkFn)(void* self);
-typedef int  (__thiscall* ShadowSetSizeFn)(void* self, unsigned value);
-typedef int  (__thiscall* ShadowSetStrengthFn)(void* self, unsigned value);
 namespace Cr {
 
 // object returned by RenderContext::Begin2D
@@ -155,14 +152,12 @@ bool NaturalSizeHolder::GetNaturalSize(int* outW, int* outH, int unused)
 }
 
 // @ 0x0097d1a0
-int ImageDrawable_GetWidth(void* self)
+void ImageDrawable_RefreshDropShadow(void* self)
 {
     EA::UTFWinControls::ImageDrawable* d = (EA::UTFWinControls::ImageDrawable*)self;
     ((EmptyThunkFn)NoOp)(self);
-    ((ShadowSetSizeFn)FUN_00830280)(&d->mDropShadow, d->mDropShadow.mSize);
+    d->mDropShadow.SetSize(d->mDropShadow.mSize);
     ((::ShadowDesc*)&d->mDropShadow)->SetMode2(d->mDropShadow.mStrength);
-    int result;
-    return result;
 }
 
 // @ 0x0097d1f0

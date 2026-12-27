@@ -20,6 +20,7 @@ extern "C" char g_1526cc0[];
 extern "C" char g_1526ccc[];
 extern "C" char g_1526cd8[];
 
+#include <new>
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "SP/cSPUIFeedEditAssetView.h"
@@ -361,10 +362,33 @@ struct IWinLookup {
   virtual void* FindByKey(unsigned int key);  // slot 3 (offset 0xc)
 };
 void __stdcall FUN_0065dd30(const wchar_t* s);  // 0x0065dd30 (defined below; used by a stub's inline body)
-struct HashtableU64 {
-  char pad[0xc];
-  int count;  // +0x0c
-  int* erase(int* out, int* node, int* bucket);
+struct HashtableU64 {  // eastl::hashtable
+  struct Node {
+    int   mnData00[2];
+    Node* mpNext;                   // +0x08
+  };
+  struct Iterator {
+    Node*  mpNode;
+    Node** mpBucket;
+    Iterator(Node* pNode, Node** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    void increment()
+    {
+      mpNode = mpNode->mpNext;
+      while (mpNode == 0)
+        mpNode = *++mpBucket;
+    }
+    Iterator& operator++()
+    {
+      increment();
+      return *this;
+    }
+  };
+  int      mnHash;
+  Node**   mpBucketArray;         // +0x04
+  unsigned mnBucketCount;         // +0x08
+  unsigned mnElementCount;        // +0x0c
+  void DoFreeNode(Node* pNode) { ::operator delete[](pNode); }
+  Iterator erase(Iterator i);
 };
 struct WStr_s0042_92a0 {  // eastl::basic_string<wchar_t> head: begin, end, capacity
   wchar_t* b;
@@ -2859,38 +2883,25 @@ bool cSPUIFeedEdit_s0065_d050::ShowAsset(int a, int b)
 }
 
 // @ 0x0065d6a0
-int* HashtableU64::erase(int* out, int* node, int* bucket)
+HashtableU64::Iterator HashtableU64::erase(Iterator i)
 {
-  struct Node { int pad[2]; Node* mpNext; };
-  struct It { Node* mpNode; Node** mpBucket; };
-  It i = *(It*)&node;
-  It* r = (It*)out;
-  *r = i;
-  Node* __restrict p = r->mpNode;
-  Node* link = p->mpNext;
-  out[0] = (int)link;
-  while (link == 0) {
-    out[1] = out[1] + 4;
-    link = *(Node**)out[1];
-    out[0] = (int)link;
+  Iterator iNext(i);
+  ++iNext;
+  Node* pNode = i.mpNode;
+  Node* pNodeCurrent = *i.mpBucket;
+  if (pNodeCurrent == pNode)
+    *i.mpBucket = pNodeCurrent->mpNext;
+  else {
+    Node* pNodeNext = pNodeCurrent->mpNext;
+    while (pNodeNext != pNode) {
+      pNodeCurrent = pNodeNext;
+      pNodeNext = pNodeCurrent->mpNext;
+    }
+    pNodeCurrent->mpNext = pNodeNext->mpNext;
   }
-  Node* cur = *i.mpBucket;
-  if (cur == i.mpNode) {
-    *i.mpBucket = cur->mpNext;
-    operator delete[](node);
-    count = count - 1;
-    return out;
-  }
-  _ReadWriteBarrier();
-  Node* next = cur->mpNext;
-  while (next != i.mpNode) {
-    cur = next;
-    next = next->mpNext;
-  }
-  cur->mpNext = next->mpNext;
-  operator delete[]((void*)node);
-  count = count - 1;
-  return out;
+  DoFreeNode(pNode);
+  --mnElementCount;
+  return iNext;
 }
 
 // byte-exact form lifted from match/slices/s0065d720/s0065d720.cpp
@@ -3476,8 +3487,7 @@ bool cSPUIFeedEdit_s0065_df30::RemoveAsset(int a, int b)
     }
     HashIter64 itOld = ((Tbl64F*)(p + 0xf8))->Find(&key);
     if (itOld.mpNode != ((Tbl64F*)(p + 0xf8))->End()) {
-        int res[2];
-        ((HashtableU64*)(p + 0xf8))->erase(res, itOld.mpNode, itOld.mpBucket);
+        ((HashtableU64*)(p + 0xf8))->erase(HashtableU64::Iterator((HashtableU64::Node*)itOld.mpNode, (HashtableU64::Node**)itOld.mpBucket));
     }
     AssetInfo_s0065_df30* first = (AssetInfo_s0065_df30*)(*(int*)(p + 0xc4) + (idx << 4));
     AssetInfo_s0065_df30* e = (AssetInfo_s0065_df30*)*(void**)(p + 0xc8);
@@ -3863,7 +3873,7 @@ char SubA::AddAsset(int a, int b, int c, void* img)
                 {
                     HashIter64 itC = ((Tbl64F*)(s + 0x118))->Find((const uint64_t*)&a);
                     if (itC.mpNode != ((Tbl64F*)(s + 0x118))->End()) {
-                        ((HashtableU64*)(s + 0x118))->erase((int*)&itC, itC.mpNode, itC.mpBucket);
+                        ::new ((void*)&itC) HashtableU64::Iterator(((HashtableU64*)(s + 0x118))->erase(*(HashtableU64::Iterator*)&itC));
                         erased = true;
                     }
                 }

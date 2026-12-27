@@ -9,3 +9,5 @@
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?SetCoefs@SampleFeeder@@QAEXPBM@Z  011761f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?sub_01176210@@YAXPAUCBlockCtx@@@Z  01176210  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_01170000.cpp  ?cblock_ctx_init@@YIPAUCBlockCtx@@PAU1@@Z  011765b0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_01170000.cpp  ?ReflectionToLpc@@YAXPBMPAM@Z  01174420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_01170000.cpp  ?ResampleFir@@YAXPAMHPBM0@Z  01173130  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

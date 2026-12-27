@@ -54,9 +54,11 @@
 ../src/game/SPGonzago/SPCity.cpp  ?CreateCityObject@SP@@YAPAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  00bd9d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?ClearCreature@cCity_s00bd_91e0@@QAEXXZ  00bd9dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?NotifySectionObject@cCity_s00bd_91e0@@QAEXXZ  00bd9e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?ResetCultureTarget@cCity_s00bd_91e0@@QAEXH@Z  00bd9ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?IsCultureActive@cCity_s00bd_91e0@@QAEHXZ  00bd9fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?HasLayoutFlag@cCity_s00bd_91e0@@QAE_NH@Z  00bda000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?ClearCultureState@cCity_s00bd_91e0@@QAEXXZ  00bda0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?IsOnCulturalTarget@@YA_NHABUcSPVector3@@@Z  00bda2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?DestroyRefPairs@@YGXPAUcAutoRef12@@0@Z  00bda6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?DestroyCultureTargetInfo@@YGXPAUtCultureTargetInfo_s00bd_a190@@0@Z  00bda710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AssignRefPairObj@cRefOps@@QAEPAU1@PBUcAutoRef12@@@Z  00bda760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -98,6 +100,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?EmitBubbleAt@cCommunity_s00bd_fd30@@QAEXPBUPoint3@@MH@Z  00bdff50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AddAnalysis@cAnalysisOwner@@QAEXABUAnalysisInfo@@_J@Z  00be06c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?AddDefault@RefVec2_s00bd_fd30@@QAEXXZ  00be0730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?GetOrInsert@IntMap@@QAEPAHPBH@Z  00be0790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RebuildAnalysisFromStream@@YAXPAUIStreamProvider@@PAUAnalysisVec@@@Z  00be0b90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveItem@@YA_NPAUPtrVec2@@PAPAH@Z  00be0c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?CopyInfoRecsFwd@@YAPAUInfoRec@@PAU1@00@Z  00be0e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -185,6 +188,20 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2c00@ns00be2070@@YAXPAUC2cObj@1@PAUTrioVec_s00be2c00@1@@Z  00be2c00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?F2ee0@Vec80X@ns00be2070@@QAEXPAUElem80X@2@I0@Z  00be2ee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7110@@YAXPAUCheatTarget_s00bd7110@@HH@Z  00bd7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?PrintBuildingCount@cCity_s00bd_91e0@@QAEMM@Z  00bd9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7640@@YAXHH@Z  00bd7640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd78e0@@YGXPAUBasicString@@@Z  00bd78e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7a80@@YIHH@Z  00bd7a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ab0@Object_s00bd7ab0@@UAEXXZ  00bd7ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7c60@Sim_s00bd70b0@@QAE_NH@Z  00bd7c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7c80@@YIXPAUCityState_s00bd7c60@@@Z  00bd7c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7d60@@YIHPAUCityState_s00bd7c60@@@Z  00bd7d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7df0@@YIHPAUCityState_s00bd7c60@@@Z  00bd7df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7e20@@YIHPAUCityState_s00bd7c60@@@Z  00bd7e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ed0@@YIXPAUCityState_s00bd7c60@@@Z  00bd7ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ef0@@YGPAXH@Z  00bd7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?SetStage@City_s00be_5be0@S00be5740@@QAEXHH@Z  00be5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdb590@CStub@@QAEHPAH0@Z  00bdb590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7760@Sim_s00bd70b0@@QAE_NHPAH@Z  00bd7760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveAttacker@cCulturalTarget_s00bd_a190@@QAE_NPAUcGameData_s00bd_a190@@@Z  00bdad60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?Tick1@cSPPlanetNoun@@QAEXXZ  00be11f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

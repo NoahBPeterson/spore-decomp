@@ -729,18 +729,22 @@ extern EA::UTFWin::SerCustomPropInfo kDrawableCustomProp;   // 0x01418fd8
 extern EA::UTFWin::SerCustomPropInfo kScrollModeCustomProp; // 0x014455f4
 extern EA::UTFWin::SerCustomPropInfo kScrollDrawCustomProp; // 0x01441580
 
-static __forceinline void DestroyIntrusiveList(eastl::intrusive_list_node* anchor)
-{
-    eastl::intrusive_list_node* cur = anchor->mpNext;
-    while (cur != anchor) {
-        eastl::intrusive_list_node* next = cur->mpNext;
-        cur->mpNext = 0;
-        cur->mpPrev = 0;
-        cur = next;
+// The child list's destructor body: unlink every node (out of line in retail).
+struct ChildList_s00991410 {
+    eastl::intrusive_list_node mAnchor;
+    __declspec(noinline) void Unlink()
+    {
+        eastl::intrusive_list_node* cur = mAnchor.mpNext;
+        while (cur != &mAnchor) {
+            eastl::intrusive_list_node* next = cur->mpNext;
+            cur->mpNext = 0;
+            cur->mpPrev = 0;
+            cur = next;
+        }
+        mAnchor.mpNext = &mAnchor;
+        mAnchor.mpPrev = &mAnchor;
     }
-    anchor->mpNext = anchor;
-    anchor->mpPrev = anchor;
-}
+};
 
 struct Obj {
     int   M53C0(void* p);
@@ -2008,7 +2012,7 @@ EA::UTFWinControls::TreeNode::~TreeNode()
     unsigned int uSpan = static_cast<unsigned int>(span) & 0xfffffffeu;
     if (static_cast<int>(uSpan) > 2 && mCaption.mpBegin != 0)
         operator delete[](mCaption.mpBegin);
-    DestroyIntrusiveList(&mChildren.mAnchor);
+    ((ChildList_s00991410*)&mChildren.mAnchor)->Unlink();
     mpRefCountVtbl = kRefCountBaseVtbl;
     raw->mpVtbl = vtbl_cEditorResource;
 }
@@ -2044,11 +2048,11 @@ __declspec(noinline) void EA::UTFWinControls::TreeNode::SetFlag(unsigned int fla
 void EA::UTFWinControls::TreeNode::SetFlagRecursive(unsigned int flag, bool on)
 {
     SetFlag(flag, on);
-    TreeNode* end = static_cast<TreeNode*>(&mChildren.mAnchor);
-    TreeNode* it = static_cast<TreeNode*>(mChildren.mAnchor.mpNext);
+    PickListIter end = PickListEnd(mChildren);
+    PickListIter it = PickListBegin(mChildren);
     while (it != end) {
         it->SetFlagRecursive(flag, on);
-        it = static_cast<TreeNode*>(it->mpNext);
+        ++it;
     }
 }
 

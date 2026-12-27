@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "game/types.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
+#include "EA/ResourceMan/DatabasePackedFile_v2.h"
 #include "EA/IO/FileStream.h"
 #include "EA/IO/FileUtil.h"
 #include "EA/ResourceMan/PFHoleTable.h"
@@ -836,10 +837,6 @@ bool EA::ResourceMan::DatabasePackedFile::Init()
     return true;
 }
 
-// @ 0x006bbde0
-void __cdecl FUN_006bbde0(void* self)
-{ (void)self; }
-
 // @ 0x006bbe50
 void MutexOwner::LockOrUnlock(bool lock)
 {
@@ -862,14 +859,45 @@ public:
     PFRecordReadV2(const EA::ResourceMan::PFRecordRead&, const EA::ResourceMan::Key&, EA::ResourceMan::DatabasePackedFile*); // 0x006c09c0
     PFRecordReadV2(const EA::ResourceMan::PFRecordInfo&, const EA::ResourceMan::Key&, EA::ResourceMan::DatabasePackedFile*); // 0x006c0b20
 };
+// The v2 vtable slots these functions call (EA/ResourceMan/DatabasePackedFile_v2.h has them as void()).
+struct PackedFileSlots_s006bbde0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual char ReadHeaderRecord();                                       // +0x60
+    virtual void v25(); virtual void v26(); virtual void v27();
+    virtual char ReadIndexRecord();                                        // +0x70
+    virtual void v29(); virtual void v30();
+    virtual EA::ResourceMan::DatabasePackedFile_v2::PFIndexModifiable* CreateIndex(int type);    // +0x7c
+    virtual void DestroyIndex(EA::ResourceMan::DatabasePackedFile_v2::PFIndexModifiable* index); // +0x80
+};
 class DatabasePackedFileV2 : public EA::ResourceMan::DatabasePackedFile {
 public:
     virtual EA::ResourceMan::PFIndex* CreateIndex(int unused);
+    virtual bool Shutdown();
+    char EnsureMounted();
     PFRecordWriteV2* CreateRecordWrite(int flags, unsigned access, unsigned __int64 size, const EA::ResourceMan::Key& key);
     PFRecordWriteV2* CreateRecordWriteFromMemory(int flags, unsigned char* data, unsigned size, const EA::ResourceMan::Key& key);
     PFRecordReadV2* CreateRecordRead(int unused, const EA::ResourceMan::PFRecordRead& source, const EA::ResourceMan::Key& key);
     PFRecordReadV2* CreateRecordReadFromInfo(int unused, const EA::ResourceMan::PFRecordInfo& source, const EA::ResourceMan::Key& key);
 };
+
+// @ 0x006bbde0
+bool DatabasePackedFileV2::Shutdown()
+{
+    EA::ResourceMan::DatabasePackedFile_v2* const self = (EA::ResourceMan::DatabasePackedFile_v2*)this;
+    if (self->mbInitialized) {
+        if (self->mnAccessFlags)
+            Close();
+        ((PackedFileSlots_s006bbde0*)this)->DestroyIndex(self->mpIndex);
+        self->mpIndex = 0;
+        self->mbInitialized = false;
+    }
+    return true;
+}
 
 // @ 0x006bbe80
 PFRecordWriteV2* DatabasePackedFileV2::CreateRecordWrite(int flags, unsigned access, unsigned __int64 size, const EA::ResourceMan::Key& key)
@@ -915,8 +943,17 @@ bool EA::ResourceMan::DatabasePackedFile::TryAutoOpen()
 }
 
 // @ 0x006bc0f0
-void __cdecl FUN_006bc0f0(void* self)
-{ (void)self; }
+char DatabasePackedFileV2::EnsureMounted()
+{
+    EA::ResourceMan::DatabasePackedFile_v2* const self = (EA::ResourceMan::DatabasePackedFile_v2*)this;
+    PackedFileSlots_s006bbde0* const slots = (PackedFileSlots_s006bbde0*)this;
+    if (!slots->ReadHeaderRecord()) {
+        if (!self->mpIndex)
+            self->mpIndex = slots->CreateIndex(3);
+        return 0;
+    }
+    return slots->ReadIndexRecord() != 0;
+}
 
 // @ 0x006bc130
 EA::ResourceMan::PFIndex* DatabasePackedFileV2::CreateIndex(int unused)

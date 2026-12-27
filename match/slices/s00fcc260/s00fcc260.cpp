@@ -128,18 +128,6 @@ class SList { public:
     int    InsertAtOne(int a, unsigned idx, int b);                    // va 0x00fcd170
 };
 
-// @ 0x00fcce10
-SList::SList()
-{
-    vftable = (void*)g_1491ef8;
-    mHead = 0;
-    mTail = 0;
-    mLength = 0;
-    mAllocator = 0;
-    mElementSize = 0;
-    mUserAlignment = 0;
-}
-
 // @ 0x00fcc260
 SNode* SList::FindNode(const void* key, ICompare* cmp)
 {

@@ -226,8 +226,20 @@ namespace SP {
 extern char g_placeholderMap[];   // eastl hash_map<uint32_t, string16> @ 0x15308a8
 }
 namespace SP {
+struct HashNode_s006b5110 {   // hash_map<uint32_t, string16> node
+    uint32_t key;
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mAllocator;
+    HashNode_s006b5110* mpNext;
+};
 struct HashMap {
-    __declspec(noinline) void erase_key(uint32_t* key);
+    void* mpFunctors;
+    HashNode_s006b5110** mpBucketArray;  // +0x04
+    uint32_t mnBucketCount;              // +0x08
+    uint32_t mnSize;                     // +0x0c
+    __declspec(noinline) uint32_t erase_key(uint32_t* key);
 };
 }
 namespace SP {
@@ -444,16 +456,43 @@ __declspec(noinline) cString::cString()
 // @ 0x006b50d0
 uint32_t* __cdecl FUN_006b50d0(uint32_t key)
 {
-    // `anonymous namespace'::find_placeholder -- eastl hash_map find; PARTIAL.
-    g_opaqueGlobalB = key;
-    return (uint32_t*)(size_t)g_opaqueGlobalB;
+    // `anonymous namespace'::find_placeholder -- eastl hash_map find.
+    void* it[2];
+    uint32_t* node = 0;
+    MapIDToString16* const map = (MapIDToString16*)SP::g_placeholderMap;
+    map->find((HashResult_0068d340*)it, &key);
+    const uint32_t n = map->mnBucketCount;
+    if (it[0] != map->mpBucketArray[n])
+        node = (uint32_t*)it[0] + 1;
+    return node;
 }
 
 // @ 0x006b5110
-void SP::HashMap::erase_key(uint32_t* key)
+uint32_t SP::HashMap::erase_key(uint32_t* key)
 {
-    // eastl hash_map<uint32_t,string16>::erase(key); PARTIAL.
-    g_opaqueGlobalB = *key;
+    const uint32_t oldSize = mnSize;
+    HashNode_s006b5110** pp = &mpBucketArray[*key % mnBucketCount];
+    if (*pp != 0) {
+        HashNode_s006b5110* node;
+        do {
+            node = *pp;
+            if (*key == node->key)
+                break;
+            pp = &node->mpNext;
+        } while (node->mpNext != 0);
+        if (*pp != 0) {
+            while (*pp != 0 && *key == (*pp)->key) {
+                node = *pp;
+                *pp = node->mpNext;
+                wchar_t* const begin = node->mpBegin;
+                if (((int)((char*)node->mpCapacity - (char*)begin) & ~1) > 2 && begin != 0)
+                    operator delete[](begin);
+                operator delete[](node);
+                mnSize--;
+            }
+        }
+    }
+    return oldSize - mnSize;
 }
 
 // @ 0x006b51a0
@@ -615,20 +654,41 @@ bool cString::Load(unsigned int tableID, unsigned int instanceID, wchar_t const 
 }
 }  // namespace SP
 
+struct WideStr { void DeallocateSelf() throw(); };   // 0x00933960
+// The string FUN_006b53a0 returns, destroyed here by the out-of-line destructor.
+struct ColorString_s006b55c0 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+    ~ColorString_s006b55c0() throw() { ((WideStr*)this)->DeallocateSelf(); }
+};
+typedef ColorString_s006b55c0 (__cdecl* ColorStringFn_s006b55c0)(wchar_t, const eastl::string16&);
+inline void* operator new(size_t n, const char* name) { return operator new[](n, name, 0, 0, 0, 0); }
 // @ 0x006b55c0
 namespace SP {
 __declspec(noinline) const wchar_t* cString::c_str() const
 {
+    cString* const self = const_cast<cString*>(this);
+    const wchar_t* src = mpSourceCStr;
     if (mField11) {
         eastl::string16* s0 = mpLocalString;
         if (s0 == 0)
-            return 0;
+            return src;
         return s0->mpBegin;
     }
     if (!mbHasTokens && !g_ColorLocalized)
-        return mpLocalString->mpBegin;
+        return src;
+    if (mpLocalString == 0) {
+        struct Empty : eastl::string16 {
+            Empty() { mpBegin = gEmptyString16; mpEnd = gEmptyString16; mpCapacity = gEmptyString16 + 1; }
+        };
+        self->mpLocalString = new ("UI/SP::cString") Empty;
+    }
     cStringDetokenizer* d = ((cStringManager*)FUN_0067de50())->GetStringDetokenizer();
     d->ProcessString(mpSourceCStr, *mpLocalString);
+    if (g_ColorLocalized && mpSourceCStr != sDefaultCStr && mPlaceholderId == 0)
+        mpLocalString->assign(*(const eastl::string16*)&((ColorStringFn_s006b55c0)&FUN_006b53a0)(0xffff, *mpLocalString));
     return mpLocalString->mpBegin;
 }
 }  // namespace SP

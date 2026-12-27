@@ -1100,8 +1100,7 @@ void GridHelper::Remove(const Key3* k) {
         t.erase(&r, it);
         return;
     }
-    PoolList& l = AT(PoolList, 0x8c);
-    for (LNode* p = l.next; p != (LNode*)&AT(char, 0x8c); p = p->next) {
+    for (LNode* p = AT(LNode*, 0x8c); p != (LNode*)&AT(char, 0x8c); p = p->next) {
         RCObj* o = p->val.mp;
         if (o && p->key.a == k->a && p->key.b == k->b && p->key.c == k->c) {
             o->v19();
@@ -1110,24 +1109,24 @@ void GridHelper::Remove(const Key3* k) {
             e->prev->next = e->next;
             e->next->prev = e->prev;
             if (e->val.mp) e->val.mp->Release();
-            e->next = (LNode*)l.pool.mpHead;
-            l.pool.mpHead = e;
+            e->next = AT(LNode*, 0x94);
+            AT(LNode*, 0x94) = e;
             return;
         }
     }
     VecT<QueryKey>& v = AT(VecT<QueryKey>, 0x78);
-    QueryKey* e = v.mpBegin;
-    QueryKey* end = v.mpEnd;
-    if (e != end) {
-        while (e->a != k->a || e->b != k->b || e->c != k->c) {
-            e = e + 1;
-            if (e == end) return;
+    for (QueryKey* e = v.mpBegin; e != v.mpEnd; ++e) {
+        if (e->a == k->a && e->b == k->b && e->c == k->c) {
+            QueryKey* src = e + 1;
+            if (src < v.mpEnd) {
+                QueryKey* last = v.mpEnd;
+                QueryKey* dest = e;
+                for (; src != last; ++src, ++dest)
+                    *dest = *src;
+            }
+            --v.mpEnd;
+            return;
         }
-        QueryKey* src = e + 1;
-        if (src < end) {
-            do { *e = *src; ++src; ++e; } while (src != end);
-        }
-        v.mpEnd = v.mpEnd - 1;
     }
 }
 

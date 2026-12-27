@@ -32,3 +32,4 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BestFit@ImagePacker@@QAE_NPAUCluster@@@Z  006de5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BestFit2@ImagePacker@@QAE_NPAUCluster@@@Z  006de710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplByArea@@YAXPAUcClusterRect_s006d_eee0@SP@@0HUcRectAreaSort@@@Z  006dfb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ??4Rec13@@QAEAAU0@ABU0@@Z  006de7f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

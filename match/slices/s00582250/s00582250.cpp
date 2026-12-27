@@ -85,20 +85,6 @@ struct string {
 };
 bool operator==(const string& a, const char* b);      // 0x00555020
 
-extern wchar_t gEmptyString16[];                      // 0x01667bac (eastl empty wide string)
-struct WString16 {                                    // 16-byte local basic_string<wchar_t>
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    WString16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
-    ~WString16()
-    {
-        if ((mpCapacity - mpBegin) > 1 && mpBegin != 0)
-            operator delete[](mpBegin);
-    }
-};
-
 // ---------------------------------------------------------------- editor types
 class cSPEditorBlock;
 
@@ -257,15 +243,6 @@ struct IMessageManager {
 };
 IMessageManager* MessageManager();                                        // 0x00401050
 
-struct cAppModeEditorBase_s0058_02f0 {
-    bool GetDefaultModelName(WString16* out);                             // 0x00580670
-};
-
-struct cEditorsTokenTranslator {
-    void SetOldModelName(const wchar_t* name);                            // 0x005d6090
-};
-extern cEditorsTokenTranslator* g_pEditorsTokenTranslator;                // 0x015eebec
-
 class cAppModeEditorBase {
 public:
     uint32_t pad0[0x98 / 4];
@@ -293,7 +270,6 @@ public:
         eAnimatedCreatureType_2 = 2
     };
     void FUN_0057e340(int flag);                      // 0x0057e340
-    void SetDefaultModelName();                       // 0x00582d00
     void DestroyAnimatedCreature(eAnimatedCreatureType kind, bool destroyAll, unsigned int id);  // 0x00582d70
 };
 
@@ -464,15 +440,6 @@ bool cAppModeEditorBase::OnBlockWheel(cSPEditorBlock* block, cSPEditorHandle* ha
             PlayEditorSound(0x1d6253c0, 0xdef22b96, CalculateModelSize(mpEditorModel), 0);
     }
     return handled;
-}
-
-// @ 0x00582d00
-void cAppModeEditorBase::SetDefaultModelName()
-{
-    WString16 name;
-    ((cAppModeEditorBase_s0058_02f0*)this)->GetDefaultModelName(&name);
-    mpEditorModel->SetName(name.mpBegin);
-    g_pEditorsTokenTranslator->SetOldModelName(name.mpBegin);
 }
 
 // @ 0x00582d70

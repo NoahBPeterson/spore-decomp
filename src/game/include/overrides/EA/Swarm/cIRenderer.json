@@ -1,0 +1,11 @@
+{
+  "EA::Swarm::cIRenderer::cDrawInfo": {
+    "insert": [
+      {"after": "mSortOffset", "name": "mPad014", "size": 4, "desc": "prim:int"}
+    ],
+    "evidence": "0x00705f40 builds a cDrawInfo of 0x20 bytes on its stack and sets mResourceID2 at +0x18; the class packs at 4 here, which put it at +0x14"
+  },
+  "EA::Swarm::cIRenderer": {
+    "evidence": "see EA::Swarm::cIRenderer::cDrawInfo above"
+  }
+}

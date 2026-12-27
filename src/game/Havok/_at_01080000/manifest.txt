@@ -27,6 +27,8 @@
 ../src/game/Havok/_at_01080000.cpp  ?seekTellSupported@hkBufferedStreamReader@@UBE?AVhkSbBool@@XZ  010807d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?seek@hkBufferedStreamReader@@UAE?AW4hkResult@@HW4SeekWhence@hkStreamReader@@@Z  010807f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?tell@hkBufferedStreamReader@@UBEHXZ  01080810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?getAlignment@hkClassMember@@QBEHXZ  01080db0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setInverse@hkTransform_s00b6_5b10@@QAEXABV1@@Z  01080e70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setDeactivator@hkEntity_s0108_8960@@QAEXPAVhkEntityDeactivator_s0108_8960@@@Z  010889e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?removeEntityListener@hkEntity_s0108_8960@@QAEXPAUhkEntityListener@@@Z  01088a20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?removeCollisionListener@hkEntity_s0108_8960@@QAEXPAUhkCollisionListener@@@Z  01088a70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -53,6 +55,15 @@
 ../src/game/Havok/_at_01080000.cpp  ?setPriority@hkConstraintInstance_s0108_b2f0@@QAEXW4ConstraintPriority@1@@Z  0108bfb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?fireCollidableAdded@hkPhantom_s0108_b2f0@@QAEHPBUhkCollidable_s0108_b2f0@@@Z  0108c0b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?fireCollidableRemoved@hkPhantom_s0108_b2f0@@QAEXPBUhkCollidable_s0108_b2f0@@_N@Z  0108c100  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?getClosestPoints@hkSimpleShapePhantom_c140@@QAEXAAUhkCdPointCollector_c140@@@Z  0108c430  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?getPenetrations@hkSimpleShapePhantom_c140@@QAEXAAVhkCdBodyPairCollector_c140@@@Z  0108c4c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?addOverlappingCollidable@hkSimpleShapePhantom_c140@@QAEXPAVhkCollidable_c140@@@Z  0108c620  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?calcStatistics@hkSimpleShapePhantom_c140@@QBEXPAVhkStatisticsCollector_c140@@@Z  0108c670  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ??1hkSimpleShapePhantom_c140@@UAE@XZ  0108c790  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?getPointVelocity@hkRigidBody_c140@@QBEXABVhkVector4_c140@@AAV2@@Z  0108cf90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?hkSimpleConstraintContactMgr_reserveContactPoints@hkSimpleConstraintContactMgr_c140@@QAEHH@Z  0108d070  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ??1hkSimpleConstraintContactMgr_d0b0@@UAE@XZ  0108da50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?removeOverlappingCollidable@hkAabbPhantom_d0b0@@UAEXPAX@Z  0108de70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?firePhantomRemoved@hkPhantom_s0108_e080@@QAEXXZ  0108e300  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?firePhantomAdded@hkPhantom_s0108_e080@@QAEXXZ  0108e370  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?firePhantomShapeSet@hkPhantom_s0108_e080@@QAEXXZ  0108e3e0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -190,6 +201,9 @@
 ../src/game/Havok/_at_01080000.cpp  ?invert@hkInertiaMatrix@@QAE?AW4hkResult@@M@Z  01081810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?invertSymmetric@hkInertiaMatrix@@QAEXXZ  01081990  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isApproximatelyEqual@hkInertiaMatrix@@QBE?AVhkSbBool@@ABV1@M@Z  010815a0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkStiffSpringConstraintDataF950@@UAEXABUhkConstraintQueryInF950@@AAUhkConstraintQueryOutF950@@@Z  0108f950  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?clone@hkStabilizedSphereMotionExFf50@@QBEPAUhkMotionFf50@@XZ  0108ff50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?applyAccumulator@hkStabilizedSphereMotionF420@@UAEPBUhkVelocityAccumulatorF420@@ABUhkStepInfoF420@@PBU2@@Z  0108ffc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseBeginCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@PAXAAVhkVector4_c140@@12@Z  0108cbe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseEndCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@MPAXAAVhkVector4_c140@@12@Z  0108ccc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?removeActionImmediately@hkWorld_s00ae_f610@@QAEXPAVhkAction_s0108_69e0@@@Z  01086030  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

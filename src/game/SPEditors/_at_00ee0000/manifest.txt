@@ -132,6 +132,7 @@
 ../src/game/SPEditors/_at_00ee0000.cpp  ?DoRealloc_eeddc0@@YGPAUV3_eeddc0@@IPBU1@0@Z  00eeddc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eee760@@YAXPAXPAUListRange@@@Z  00eee760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eeea50@@YA_NPAUAssetRef@@PAUEditorObject@@@Z  00eeea50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ee0000.cpp  ?FUN_00eeebd0@@YAMUValueKey@@M@Z  00eeebd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Enable@CToolState@@QAEXXZ  00eeff40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?Disable@CToolState@@QAEXXZ  00eeff80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ee0000.cpp  ?erase@?$Vector_s00ee_ebd0@UKey_s00ee_ebd0@@UKeyAllocator_s00ee_ebd0@@@@QAEPAUKey_s00ee_ebd0@@PAU2@@Z  00eeee40  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include

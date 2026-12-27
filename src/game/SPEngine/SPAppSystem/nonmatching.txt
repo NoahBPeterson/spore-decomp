@@ -20,7 +20,6 @@
 011dd650  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011dd740  0  migrate: byte-exact in match/slices/s011dc2c0/s011dc2c0.cpp, not yet in src/game: gotos rewritten as do/while(0)+break, so bytes differ
 011de160  0  migrate: byte-exact in slices/s011dc2c0/oss_bn_nist.cpp, not yet in src/game: uses locally reconstructed BN_nist_mod_256, not the OpenSSL translation unit
-007e89c0  0  other: restored from match/slices/s007e7d00/s007e7d00.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 011c8ff0  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
 011c9210  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP
 011ca400  0  other: restored from match/slices/s011b1520/s011b1520.cpp; flags: /O2 /MD /Gy /TP

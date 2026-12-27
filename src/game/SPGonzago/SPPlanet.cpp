@@ -98,7 +98,7 @@ struct T12;
 struct Vec12 { T12* erase(T12*, T12*); };                                  // 0x0050f740
 struct KeyVector { void DoInsertValue(EA::ResourceMan::Key*, EA::ResourceMan::Key const&); };   // 0x004e3e10
 class cSerializerLazy { public: bool Initialize(); };                      // 0x00692850
-struct BasisM { unsigned int Save(void*); };                               // 0x006b9190
+struct BasisM { unsigned int Save(void*); unsigned int Load(void*); };                               // 0x006b9190
 struct RBTreeHead { void* FindRaw(void**, unsigned int*); };               // 0x00a057f0
 struct GlyphVec { GlyphVec& assignVec(GlyphVec const&); };                 // 0x00ac44a0
 struct Counted_s0047_8930;
@@ -8041,6 +8041,92 @@ struct TreePlacer {
 };
 template <class T> __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
 
+// ---- supporting types for 0x00b06e10 ----
+// The rotation as three rows: retail builds the identity in a temporary first and then copies it row by row.
+struct RotationRow_s00b06e10 { float x, y, z; };
+struct RotationValue_s00b06e10 {
+    RotationRow_s00b06e10 mRows[3];
+    RotationValue_s00b06e10() {}
+    __forceinline explicit RotationValue_s00b06e10(const float (&m)[3][3])
+    {
+        mRows[0].x = m[0][0]; mRows[0].y = m[0][1]; mRows[0].z = m[0][2];
+        mRows[1].x = m[1][0]; mRows[1].y = m[1][1]; mRows[1].z = m[1][2];
+        mRows[2].x = m[2][0]; mRows[2].y = m[2][1]; mRows[2].z = m[2][2];
+    }
+    RotationValue_s00b06e10& operator=(const RotationValue_s00b06e10& other)
+    {
+        mRows[0] = other.mRows[0];
+        mRows[1] = other.mRows[1];
+        mRows[2] = other.mRows[2];
+        return *this;
+    }
+};
+struct SavedTransform_s00b06e10 {
+    uint16_t                mFlags;                          // +0x00
+    uint16_t                mModificationCount;              // +0x02
+    Simulator::Vector3      mTranslation;                    // +0x04
+    float                   mScale;                          // +0x10
+    RotationValue_s00b06e10 mRotation;                       // +0x14
+
+    __forceinline SavedTransform_s00b06e10() : mFlags(0), mModificationCount(0), mTranslation(Simulator::kDefaultOffset), mScale(kOne)
+    {
+        mRotation = RotationValue_s00b06e10(Simulator::kDefaultRotation.m);
+    }
+    SavedTransform_s00b06e10(const SavedTransform_s00b06e10& other)
+        : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation), mScale(other.mScale)
+    {
+        ((Simulator::Matrix3*)&mRotation)->Assign(*(const Simulator::Matrix3*)&other.mRotation);
+    }
+};
+struct TransformVector_s00b06e10 {
+    SavedTransform_s00b06e10* mpBegin;                       // +0x00
+    SavedTransform_s00b06e10* mpEnd;                         // +0x04
+    SavedTransform_s00b06e10* mpCapacity;                    // +0x08
+
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline SavedTransform_s00b06e10* erase(SavedTransform_s00b06e10* first, SavedTransform_s00b06e10* last)
+    {
+        ::FUN_00f339d0((::cSPTransform*)last, (::cSPTransform*)mpEnd, (::cSPTransform*)first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void reserve(uint32_t n) { ((VVec*)this)->reserve(n); }
+    __forceinline void push_back(const SavedTransform_s00b06e10& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SavedTransform_s00b06e10(value);
+        else
+            ((Record56Vector*)this)->DoInsertValue((::cSPTransform*)mpEnd, *(const ::cSPTransform*)&value);
+    }
+};
+struct ReadStream_s00b06e10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool EndRead();                                  // +0x1c
+    virtual IAVIStream* GetIO();                             // +0x20
+};
+
+// @ 0x00b06e10
+namespace Simulator {
+// Reads a saved list of transforms: the count, then each one.
+bool Read_00b06e10(ISerializerReadStream* readStream, void* data)
+{
+    ReadStream_s00b06e10* const stream = (ReadStream_s00b06e10*)readStream;
+    TransformVector_s00b06e10* const transforms = (TransformVector_s00b06e10*)data;
+    transforms->clear();
+    uint32_t count = 0;
+    EA::IO::IStream* const countStream = stream->GetIO()->GetStream();
+    EA::IO::ReadInt32(countStream, (int32_t*)&count, 1, 0);
+    transforms->reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        SavedTransform_s00b06e10 transform;
+        ((::BasisM*)&transform)->Load(stream->GetIO()->GetStream());
+        transforms->push_back(transform);
+    }
+    return stream->EndRead();
+}
+}  // namespace Simulator
+
 // @ 0x00b07560
 // Puts a tree on the planet's surface and gives it its fruit.  A new tree is also added to the simulator's data; for
 // any other the data is looked up and updated.
@@ -10648,6 +10734,75 @@ void VPlanet::FUN_00c71910()
     }
 }
 
+#include "EA/AutoRefCount.h"
+struct cVisibleModel_s00c719d0 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual void v2c();
+    virtual void v30();
+    virtual void v34();
+    virtual void SetTransformOwner(int owner);              // +0x38
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual void v58();
+    virtual void v5c();
+    virtual void v60();
+    virtual void v64();
+    virtual void v68();
+    virtual void v6c();
+    virtual void v70();
+    virtual void v74();
+    virtual void v78();
+    virtual void v7c();
+    virtual void v80();
+    virtual void v84();
+    virtual void v88();
+    virtual void v8c();
+    virtual void v90();
+    virtual void v94();
+    virtual void v98();
+    virtual void v9c();
+    virtual void va0();
+    virtual void va4();
+    virtual void va8();
+    virtual void* GetOwner();                               // +0xac
+    virtual void vb0();
+    virtual void vb4();
+    virtual void vb8();
+    virtual void vbc();
+    virtual int Release();                                  // +0xc0
+    char mPad004[0xd4 - 0x04];
+    char mGameData[0x108 - 0xd4];                           // +0xd4
+    P_00c70110 mPlanet;                                     // +0x108
+};
+struct cSphere_s00c719d0 {
+    virtual int AddRef();
+    virtual int Release();
+    char mPad004[0x240 - 0x04];
+    float mField240;                                        // +0x240
+};
+typedef EA::AutoRefCount<cVisibleModel_s00c719d0> VisibleModelRef_s00c719d0;
+typedef EA::AutoRefCount<cSphere_s00c719d0> SphereRef_s00c719d0;
+
+inline void SetFlags_s00c719d0(uint32_t& flags, uint32_t bits) { flags |= bits; }
+// a planet's game-data base, at +0xd4 behind its first base
+struct cPlanetFirstBase_s00c719d0 { virtual void v00(); char mPad004[0xd4 - 0x04]; };
+struct cPlanetGameData_s00c719d0 { virtual void v00(); };
+struct cPlanetBases_s00c719d0 : cPlanetFirstBase_s00c719d0, cPlanetGameData_s00c719d0 {};
 // @ 0x00c719d0
 void VPlanet::FUN_00c719d0(int mode)
 {
@@ -10655,57 +10810,47 @@ void VPlanet::FUN_00c719d0(int mode)
     if (old == mode) return;
     bool handled = false;
     if (mode == 3) {
-        if (old == 2 && mp18c != 0
-            && ((Node0AC_s00c709d0*)mp18c)->naC() != 0) {
-            ((OwnerHandle*)((Node0AC_s00c709d0*)mp18c)->naC())->Notify();
+        if (old == 2) {
+            if ((*(VisibleModelRef_s00c719d0*)&mp18c)) {
+                OwnerHandle* const owner = (OwnerHandle*)(*(VisibleModelRef_s00c719d0*)&mp18c)->GetOwner();
+                if (owner != 0)
+                    owner->Notify();
+            }
             handled = true;
         }
-    } else if (mode == 2 && old == 3 && mp18c != 0
-               && ((Node0AC_s00c709d0*)mp18c)->naC() != 0) {
-        ((Wrapper*)((Node0AC_s00c709d0*)mp18c)->naC())->Func();
-        handled = true;
+    } else if (mode == 2 && old == 3) {
+        if ((*(VisibleModelRef_s00c719d0*)&mp18c)) {
+            Wrapper* const owner = (Wrapper*)(*(VisibleModelRef_s00c719d0*)&mp18c)->GetOwner();
+            if (owner != 0) {
+                owner->Func();
+                handled = true;
+            }
+        }
     }
     mField158 = mode;
-    mField1BC |= 4;
+    SetFlags_s00c719d0(mField1BC, 4);
     if (handled) return;
-    if (mode == 0 || mode == 3) {
-        if (mp18c != 0) {
-            ((NounMgr_s00c709d0*)::SP::NounManager())->FUN_00b225d0((char*)mp18c + 0xd4);
-            if (mp18c != 0) {
-                void* o = mp18c;
-                mp18c = 0;
-                ((void(__thiscall*)(void*))(*(void***)o)[0xc0 / 4])(o);
-            }
+    if (mode != 0 && mode != 3) {
+        if (!(*(VisibleModelRef_s00c719d0*)&mp18c)) {
+            ((RefSlot_s00c709d0*)&(*(VisibleModelRef_s00c719d0*)&mp18c))->FUN_00c70110(((NounMgr_s00c709d0*)::SP::NounManager())->FUN_00c716d0());
+            (*(VisibleModelRef_s00c719d0*)&mp18c)->SetTransformOwner(v2c());
+            (*(VisibleModelRef_s00c719d0*)&mp18c)->mPlanet.assign((O_00c70110*)this);
         }
-    } else if (mp18c == 0) {
-        void* m = ::SP::NounManager();
-        ((RefSlot_s00c709d0*)&mp18c)->FUN_00c70110(((NounMgr_s00c709d0*)m)->FUN_00c716d0());
-        ((void(__thiscall*)(void*, int))(*(void***)mp18c)[0x38 / 4])(mp18c, v2c());
-        ((RefSlot_s00c709d0*)((char*)mp18c + 0x108))->FUN_00c70110(this);
+    } else if ((*(VisibleModelRef_s00c719d0*)&mp18c)) {
+        ::SP::NounManager()->RemoveNoun((SP::cGameData*)&(*(VisibleModelRef_s00c719d0*)&mp18c)->mGameData);
+        (*(VisibleModelRef_s00c719d0*)&mp18c).Reset();
     }
     if (mode == 1) {
-        if (mp188 == 0 && (mpPlanet == 0 || mpPlanet->mField28 != 0)) {
-            void* m = ::SP::NounManager();
-            void* r = ((NounMgr_s00c709d0*)m)->FUN_00c716f0();
-            ((AutoRef_s00c709d0*)&mp188)->FUN_00b5f950(r);
-            float f = mField184 * g_f_01486110;
-            ((NounObj_s00c709d0*)mp188)->FUN_00c3f160((void*)v2c(), f);
-            ((NounObj_s00c709d0*)mp188)->FUN_00c3f1b0(g_f_013f1cac, g_f_01472410);
-            float ff;
-            if (FUN_00c70880() == 1) ff = g_f_01472568;
-            else ff = g_f_013ef550;
-            ((NounObj_s00c709d0*)mp188)->mField240 = ff;
-            ((NounObj_s00c709d0*)mp188)->FUN_00c3f2d0((char*)this + 0xd4);
+        if (!(*(SphereRef_s00c719d0*)&mp188) && (mpPlanet == 0 || mpPlanet->mField28 != 0)) {
+            ((AutoRef_s00c709d0*)&(*(SphereRef_s00c719d0*)&mp188))->FUN_00b5f950(((NounMgr_s00c709d0*)::SP::NounManager())->FUN_00c716f0());
+            ((NounObj_s00c709d0*)(*(SphereRef_s00c719d0*)&mp188).get())->FUN_00c3f160((void*)v2c(), mField184 * g_f_01486110);
+            ((NounObj_s00c709d0*)(*(SphereRef_s00c719d0*)&mp188).get())->FUN_00c3f1b0(g_f_013f1cac, g_f_01472410);
+            (*(SphereRef_s00c719d0*)&mp188)->mField240 = FUN_00c70880() == 1 ? g_f_01472568 : g_f_013ef550;
+            ((IObj_s00c3_f2d0*)(*(SphereRef_s00c719d0*)&mp188).get())->DoF3d2((RefObj3*)static_cast<cPlanetGameData_s00c719d0*>((cPlanetBases_s00c719d0*)this));
         }
-    } else {
-        if (mp188 != 0) {
-            ((NounMgr_s00c709d0*)::SP::NounManager())->FUN_00b225d0(mp188);
-            if (mp188 != 0) {
-                void* o = mp188;
-                mp188 = 0;
-                ((void(__thiscall*)(void*))(*(void***)o)[4 / 4])(o);
-            }
-        }
+    } else if ((*(SphereRef_s00c719d0*)&mp188)) {
+        ::SP::NounManager()->RemoveNoun((SP::cGameData*)(*(SphereRef_s00c719d0*)&mp188).get());
+        (*(SphereRef_s00c719d0*)&mp188).Reset();
     }
 }
 

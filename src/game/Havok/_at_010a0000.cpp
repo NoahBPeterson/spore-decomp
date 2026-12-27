@@ -537,6 +537,7 @@ extern const char g_monitorStreamEndMarker[];      // 0x0143CD94
 #include "hkProcessCollisionInput.h"
 #include "hkCollisionDispatcher.h"
 #include "hkWorldAgentUtil.h"
+#include "hkAction.h"
 extern "C" void hkAgentNnMachine_GetAgentType(const hkLinkedCollidable* collA, const hkLinkedCollidable* collB, const hkProcessCollisionInput* input, void* agentTypeOut, int* flippedOut);   // 0x010fb8f0
 typedef int8_t hkInt8;
 class hkBool_s010a_32c0
@@ -2848,7 +2849,7 @@ struct hkSimulationArrays_s010a07c0 { hkSimulationEntityEntry_s010a07c0* m_entri
 class hkSimulationIslandX_s010a07c0 : public hkSimulationIsland_s010a07c0
 {
 public:
-	void removeAction(hkAction_s010a07c0* action);   // 0x010A20B0
+	__declspec(noinline) bool removeAction(hkAction_s010a07c0* action);   // 0x010A20B0
 };
 
 // m_broadPhaseQuerySize (+0x2e4) lies past the part of hkWorld_s010a07c0 the shared header spells out.
@@ -3175,6 +3176,25 @@ void hkSimulationIsland_s0109_e8e0::internalRemoveEntity(hkEntity_s0109_f870* e)
 	e->m_storageIndex = 0xffff;
 	addMotionInfo(-((hkSolverSizeQuery_s010a2040*)e->m_motion)->getSolverSize());
 	((hkSimulationIsland_s010a_22b0*)this)->m_splitCheckRequested = true;
+}
+
+// hkArray::indexOf, which the shared header does not declare.
+__forceinline int arrayIndexOf_s010a20b0(const hkArray_s010a07c0<void*>& a, const void* t)
+{
+	for (int i = 0; i < a.m_size; ++i)
+		if (a.m_data[i] == t)
+			return i;
+	return -1;
+}
+
+// @ 0x010a20b0
+bool hkSimulationIslandX_s010a07c0::removeAction(hkAction_s010a07c0* action)
+{
+	m_actions.m_data[arrayIndexOf_s010a20b0(m_actions, action)] = 0;
+	reinterpret_cast<hkAction*>(action)->m_island = 0;
+	m_splitCheckRequested = true;
+	m_actionListCleanupNeeded = true;
+	return true;
 }
 
 // Entity deactivator: slots 2 and 3 return hkBool through a hidden pointer.

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0094b610  237/331  complete: URL::ConvertPathToEncodedForm (retail: optional self-alias copy into a temp 16-byte eastl string, clear out, per-char encode with iswctype(c,0x107) / strchr("$-_.+!*(),") / extra set, %XX hex). Not byte-exact: the local temporary-string frame layout (0x01667bac empty-string sentinel, capacity/dealloc check) and the push_back/encode loop register scheduling differ from cl's output. difftest PASS (266/400 valid inputs, 0 mismatches, 81.0% coverage).

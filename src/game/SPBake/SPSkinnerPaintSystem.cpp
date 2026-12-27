@@ -2183,10 +2183,40 @@ void SetUserColor(int idx, const nSPSkinner::cColorVec3* color)
     g_palette[idx] = RGBtoHSV(*color);
 }
 
+// the request reference as this /Od body expands it: an inline AddRef, and three reserved stack slots
+struct RequestCount_s00522a40 {
+    void* mpVtbl;
+    int mnRefCount;
+    int AddRef() { return mnRefCount++ + 1; }
+};
+struct RequestRef_s00522a40 {
+    RequestCount_s00522a40* mpObject;
+    RequestRef_s00522a40& operator=(RequestCount_s00522a40* pObject)
+    {
+        if (pObject != mpObject) {
+            RequestCount_s00522a40* const pTemp = mpObject;
+            int slot0; int slot1; int slot2;
+            if (pObject)
+                pObject->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                ((SkinnerMesh*)pTemp)->Release();
+            (void)slot0; (void)slot1; (void)slot2;
+        }
+        return *this;
+    }
+};
+
 // @ 0x00522a40
-static void SkinPaintHelper00522a40(void* self)
+void nSPSkinner::cPaintSystem::CancelPaintRequest(nSPSkinner::cPaintRequest* pReq)
 {
-    (void)self;
+    pReq->mAbort = true;
+    nSPSkinner::cPaintRequest* pCurrent = mCurrentRequest.mpObject;
+    if (pCurrent == pReq) {
+        Abort();
+        SetCreatureSkin(0, false);
+        *(RequestRef_s00522a40*)&mCurrentRequest = 0;
+    }
 }
 
 // @ 0x00522ad0

@@ -32,3 +32,6 @@
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?Execute@cSPSkinPaintDistributeInlineCommand@?A0x420746d3@@UAEXPAVcArguments@ArgScript@EA@@@Z  0052fe20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?DoAllocateCopy@ScriptQueueVec@@QAEPAUParticleSelectEntry@@IPBU2@0@Z  00530d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
 ../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  __unwindfunclet$_SPSkinPaintDistributeAddCommands$0  0120bdc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?ReadDistributeDescriptionCommand@@YAPAUcSPSkinPaintDistributeDescription@@PAVIStream@IO@EA@@H@Z  0052e9d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ??0cSPSkinPaintDistributeDescription@@QAE@XZ  0052ea60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include
+../src/game/SPBake/SPSkinPaintDistributeDescription.cpp  ?OnRegister@cSPSkinPaintDistributeEffectCommand@?A0x5954f80a@@QAEXPAVcIParser@ArgScript@EA@@PAUArgScriptStateBase@@@Z  0052ec40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /EHsc /Isrc/game/include

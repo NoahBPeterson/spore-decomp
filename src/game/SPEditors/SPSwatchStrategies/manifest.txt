@@ -31,6 +31,7 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?AddModelKey@cSPSwatch_s005f_5080@SP@@QAEXABVKey@ResourceMan@EA@@@Z  005f58f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecdc70@Obj_ecdc70@@QAE_NXZ  00ecdc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  @FUN_005f5970@8  005f5970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?Migrated_00ecdd70@@YIXPAH@Z  00ecdd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ecdfc0@@YIXH@Z  00ecdfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?FUN_00ece3b0@@YAHPAH@Z  00ece3b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?HandleMessage@cEditorPage@@UAEEHPAPAX@Z  00ed01a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -115,3 +116,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitInternal@cSPSwatch_s005f_36d0@SP@@QAEXPAVIWindow_s005f_36d0@UTFWin@EA@@0H_N1IDD@Z  005f3b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitAdditionalModels@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitStaticEffects@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?ShrinkTransformVector@TransformVec@SP@@QAEXXZ  005f5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

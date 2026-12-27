@@ -6823,41 +6823,42 @@ void __cdecl FUN_00b4c7c0(void* obj)
     if (r != 0) ((Recv*)r)->FUN_00c015e0(obj);
 }
 
+struct ObstacleList_s00b4c850 {                 // eastl::vector
+    char** mpBegin;
+    char** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    char*& operator[](int i) { return mpBegin[i]; }
+};
+struct ObstacleData_s00b4c850 { int mPad00; ObstacleList_s00b4c850 mObstacles; };
+extern "C" void FUN_00ad48b0();
+const uint32_t kGameDataUFO_s00b4c850 = 0x018ebadc;   // noun type id
+
 // @ 0x00b4c850
 void __cdecl FUN_00b4c850(void* obj, void* arg2)
 {
-    char* o = (char*)obj;
-
-    if (*(void**)(o + 0x80) == 0) return;
-    void* t = ((VObjB8*) * (void**)(o + 0x80))->vb8(0xb033b403);
-    if (t == 0) return;
-
-    float* vel = (float*)((Loco_s00d2_0610*)*(void**)(o + 0x80))->GetVelocity();
-    if (vel[0] == DAT_0167eb8c && vel[1] == g_167eb90 && vel[2] == g_167eb94)
+    VObjB8* loco = *(VObjB8**)((char*)obj + 0x80);
+    if (!loco)
+        return;
+    char* self = (char*)loco->vb8(0xb033b403);
+    if (!self)
         return;
 
-    void* nm  = SP::NounManager();
-    void* vec = ((Recv*)nm)->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
-                                          (void*)0x00ad48b0, (void*)0x00b1e500, (void*)0x018ebadc);
+    const float* velocity = (const float*)((Loco_s00d2_0610*)*(void**)((char*)obj + 0x80))->GetVelocity();
+    if (velocity[0] == DAT_0167eb8c && velocity[1] == g_167eb90 && velocity[2] == g_167eb94)
+        return;
 
-    void** arr = (void**)((char*)vec + 4);
-    int    n   = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);
-
-    for (int i = 0; i < n; ++i) {
-        char* e = (char*)arr[i];
-        if (e == 0 || e == (char*)t) continue;
-        if (*(char*)(e + 0xa4) == 0) continue;
-        if (*(char*)(e + 0xa9) == 0) continue;
-        if ((*(uchar*)(e + 0x84) & 0x10) != 0) continue;
-
-        char* subA = e + 0x34;
-        int   a    = (int)((VSub34*)subA)->v2c();
-        float f1   = ((VSub34*)subA)->v34() * gForceScale;
-
-        char* subB = (char*)t + 0x34;
-        float f2   = ((VSub34b*)subB)->v34(a, f1) * gForceScale;
-
-        FUN_00b48f20(arg2, f2);
+    Recv* nouns = (Recv*)SP::NounManager();
+    ObstacleData_s00b4c850* data = (ObstacleData_s00b4c850*)nouns->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
+                                                                           (void*)FUN_00ad48b0, (void*)FUN_00b1e500, (void*)kGameDataUFO_s00b4c850);
+    ObstacleList_s00b4c850& obstacles = data->mObstacles;
+    int count = obstacles.size();
+    for (int i = 0; i < count; ++i) {
+        char* other = obstacles[i];
+        if (other && other != self && *(bool*)(other + 0xa4) && *(bool*)(other + 0xa9) && !(*(uchar*)(other + 0x84) & 0x10)) {
+            VSub34* body = (VSub34*)(other + 0x34);
+            float* position = (float*)body->v2c();
+            FUN_00b48f20((float*)arg2, ((VSub34*)(self + 0x34))->v34() * gForceScale, position, body->v34() * gForceScale);
+        }
     }
 }
 
@@ -7142,70 +7143,80 @@ void Sim_s00b4_c270::ce30(void* obj)
     }
 }
 
+struct ContextInfo {
+    char pad00[0x14];
+    cSPVector3 position;
+    char pad20[0x5c - 0x20];
+    unsigned active;
+};
+struct SceneMessage {
+    unsigned header[2];
+    union { unsigned kind; float x; };
+    unsigned pad0c;
+    union { void* object; unsigned key; float y; };
+    unsigned pad14;
+    union { unsigned value; float z; };
+    unsigned pad1c;
+    float radius;
+};
+
 // @ 0x00b4cee0
 uchar __fastcall FUN_00b4cee0(void* self, int /*edx*/, uint msg, char* data)
 {
-    if (msg <= 0x1a0219e) {
-        if (msg == 0x1a0219e) {
-            void* p = *(void**)(data + 0x10);
-            if (*(int*)(data + 8) == 3) FUN_00b4b590(self, 0, p);
-            if (*(int*)(data + 8) == 4) ((cMoverOwner*)self)->Register((cRegistrarObject*)p);
-        } else if (msg == 0xf62def) {
-            uint key = *(uint*)(data + 0x10);
-            uint val = *(uint*)(data + 0x18);
-            if (key == 0x2a8cb47) {
-                void* ref = 0;
-                void* pmgr = SP::PropertyManager();
-                if (((FnC3P)VFN(pmgr, 0x2c))(pmgr, 0, val, 0x2a8cb47, &ref) != 0)
-                    ((Sim_s00b4_c270*)self)->ce30(ref);
-                if (ref != 0) {
-                    void* r = ref;
-                    ref = 0;
-                    ((RefObj_s00b4_c270*)r)->Release();
-                }
-            } else if (key == 0 && val == 0x93e8e9b7) {
-                FUN_00b41020();
-            }
-        } else if (msg == 0x182c582) {
-            void* planet = FUN_00b3d350();
-            if (planet != 0 && *(void**)((char*)planet + 0x24) != 0) {
-                float* d = (float*)data;
-                float x = d[2];
-                float y = d[4];
-                float z = d[6];
-                if (!(C_13f9428 > x * x + z * z + y * y)) {
-                    float dir[3];
-                    float pos[3];
-                    dir[0] = x;
-                    dir[1] = y;
-                    dir[2] = z;
-                    ((Recv*)planet)->FUN_00b815a0(pos, dir);
-
-                    float r2 = d[8] * d[8];
-                    ((PlanetWatcher*)self)->Update();
-
-                    uint* it  = *(uint**)((char*)self + 0x60);
-                    uint* end = *(uint**)((char*)self + 0x64);
-                    for (; it != end; ++it) {
-                        char* o = (char*)((Spatial*)*it)->GetContext();
-                        if (*(int*)(o + 0x5c) != 0) {
-                            float dx = *(float*)(o + 0x14) - pos[0];
-                            float dy = *(float*)(o + 0x18) - pos[1];
-                            float dz = *(float*)(o + 0x1c) - pos[2];
-                            if (r2 > dx * dx + dy * dy + dz * dz) {
-                                float tmp[3];
-                                ((Recv*)planet)->FUN_00b815a0(tmp, o + 0x14);
-                                *(float*)(o + 0x14) = tmp[0];
-                                *(float*)(o + 0x18) = tmp[1];
-                                *(float*)(o + 0x1c) = tmp[2];
-                            }
-                        }
-                    }
-                }
+    SceneMessage* event = (SceneMessage*)data;
+    Sim_s00b4_c270* sim = (Sim_s00b4_c270*)self;
+    switch (msg) {
+    case 0x1a0219e: {
+        void* object = event->object;
+        if (event->kind == 3)
+            ((void (__thiscall*)(void*, void*))FUN_00b4b590)(self, object);
+        if (event->kind == 4)
+            ((cMoverOwner*)self)->Register((cRegistrarObject*)object);
+        break;
+    }
+    case 0xf62def: {
+        uint key = event->key;
+        uint value = event->value;
+        if (key == 0x2a8cb47) {
+            EA::AutoRefCount<RefObj_s00b4_c270> ref;
+            void* manager = SP::PropertyManager();
+            typedef bool (__thiscall* Lookup)(void*, uint, uint, RefObj_s00b4_c270**);
+            if (((Lookup)VFN(manager, 0x2c))(manager, value, 0x2a8cb47, ref.AsPPTypeParam()))
+                sim->ce30(ref.get());
+        } else if (!key && value == 0x93e8e9b7)
+            FUN_00b41020();
+        break;
+    }
+    case 0x182c582: {
+        SP::cPlanetModel* planet = SP::PlanetModel();
+        if (!planet || !planet->mpISphere)
+            break;
+        cSPVector3 dir(event->x, event->y, event->z);
+        if (C_13f9428 > dir.y * dir.y + dir.z * dir.z + dir.x * dir.x)
+            break;
+        cSPVector3 pos = planet->DirectionToSurfacePosition(dir);
+        float r2 = event->radius * event->radius;
+        ((PlanetWatcher*)self)->Update();
+        uint* it = sim->mpObjBegin;
+        _ReadWriteBarrier();
+        uint* end = sim->mpObjEnd;
+        for (; it != end; ++it) {
+            ContextInfo* object = ((Spatial*)*it)->GetContext();
+            if (object->active) {
+                cSPVector3& point = object->position;
+                float dx = point.x - pos.x;
+                float dy = point.y - pos.y;
+                float dz = point.z - pos.z;
+                if (r2 > dz * dz + dy * dy + dx * dx)
+                    point = planet->DirectionToSurfacePosition(point);
             }
         }
-    } else if (msg == 0x25630b7 || msg == 0x31018b9) {
+        break;
+    }
+    case 0x25630b7:
+    case 0x31018b9:
         g_167ece0 = 1;
+        break;
     }
     return 0;
 }

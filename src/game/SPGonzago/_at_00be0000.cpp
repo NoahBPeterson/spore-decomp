@@ -362,6 +362,14 @@ struct SpVector_s00be_d920 {
     cSPVector3* mpCapacity;
     uint8_t  mAlloc[8];
     int size() const { return (int)(mpEnd - mpBegin); }
+    void resize(unsigned count) {
+        if (count > (unsigned)size()) {
+            cSPVector3 value;
+            FUN_00479330(mpEnd, count - size(), &value);
+        } else {
+            ((Vec12*)this)->erase((T12*)(mpBegin + count), (T12*)mpEnd);
+        }
+    }
     cSPVector3* FUN_00479330(cSPVector3* pos, int n, cSPVector3* val);   // 0x00479330 (insert/grow)
 };
 }
@@ -1857,62 +1865,36 @@ namespace SP {
 __declspec(noinline) void CityWalls::FUN_00bee200()
 {
     if (field_1ac.mpBegin != field_1ac.mpEnd) {
-        int n = (int)((char*)field_1ac.mpEnd - (char*)field_1ac.mpBegin) / 0xc;
-        ((V_00473810*)&field_1c0)->FUN_00473810(n);
-        n = (int)((char*)field_1ac.mpEnd - (char*)field_1ac.mpBegin) / 0xc;
-        if (n > 0) {
-            int off = 0;
-            do {
-                cSPVector3 tmp;
-                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1ac.mpBegin + off));
-                cSPVector3* dst = (cSPVector3*)((char*)field_1c0.mpBegin + off);
-                *dst = *r;
-                off += 0xc;
-                --n;
-            } while (n);
+        ((V_00473810*)&field_1c0)->FUN_00473810(field_1ac.size());
+        int n = field_1ac.size();
+        for (int i = 0; i < n; ++i) {
+            cSPVector3 tmp;
+            cSPVector3& dst = field_1c0.mpBegin[i];
+            dst = *FUN_00becb10(&tmp, &field_1ac.mpBegin[i]);
         }
-        ((City*)(field_264))->FUN_00be5280(&field_1c0);
+        ((City*)field_264)->FUN_00be5280(&field_1c0);
     }
 
     if (field_1fc.mpBegin != field_1fc.mpEnd) {
-        int n = (int)((char*)field_1fc.mpEnd - (char*)field_1fc.mpBegin) / 0xc;
-        ((V_00473810*)&field_210)->FUN_00473810(n);
-        n = (int)((char*)field_1fc.mpEnd - (char*)field_1fc.mpBegin) / 0xc;
-        if (n > 0) {
-            int off = 0;
-            do {
-                cSPVector3 tmp;
-                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1fc.mpBegin + off));
-                cSPVector3* dst = (cSPVector3*)((char*)field_210.mpBegin + off);
-                *dst = *r;
-                off += 0xc;
-                --n;
-            } while (n);
+        ((V_00473810*)&field_210)->FUN_00473810(field_1fc.size());
+        int n = field_1fc.size();
+        for (int i = 0; i < n; ++i) {
+            cSPVector3 tmp;
+            cSPVector3& dst = field_210.mpBegin[i];
+            dst = *FUN_00becb10(&tmp, &field_1fc.mpBegin[i]);
         }
-        ((City*)(field_264))->FUN_00bd9620(&field_210);
+        ((City*)field_264)->FUN_00bd9620(&field_210);
     }
 
     if (field_1d4.mpBegin != field_1d4.mpEnd) {
-        int srcN = (int)((char*)field_1e8.mpEnd - (char*)field_1e8.mpBegin) / 0xc;
-        int n    = (int)((char*)field_1d4.mpEnd - (char*)field_1d4.mpBegin) / 0xc;
-        if (srcN < n) {
+        field_1e8.resize(field_1d4.size());
+        int n = field_1d4.size();
+        for (int i = 0; i < n; ++i) {
             cSPVector3 tmp;
-            field_1e8.FUN_00479330(field_1e8.mpEnd, n - srcN, &tmp);
-        } else {
-            ((Vec12*)&field_1e8)->erase((T12*)((T12*)((cSPVector3*)((char*)field_1e8.mpBegin + n * 0xc))), (T12*)((T12*)field_1e8.mpEnd));
+            cSPVector3& dst = field_1e8.mpBegin[i];
+            dst = *FUN_00becb10(&tmp, &field_1d4.mpBegin[i]);
         }
-        n = (int)((char*)field_1d4.mpEnd - (char*)field_1d4.mpBegin) / 0xc;
-        if (n > 0) {
-            int off = 0;
-            do {
-                cSPVector3 tmp;
-                cSPVector3* r = FUN_00becb10(&tmp, (cSPVector3*)((char*)field_1d4.mpBegin + off));
-                *(cSPVector3*)((char*)field_1e8.mpBegin + off) = *r;
-                off += 0xc;
-                --n;
-            } while (n);
-        }
-        ((City*)(field_264))->FUN_00be5320(&field_1e8);
+        ((City*)field_264)->FUN_00be5320(&field_1e8);
     }
 }
 }  // namespace SP

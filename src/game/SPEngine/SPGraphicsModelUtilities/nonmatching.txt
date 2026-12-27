@@ -1,5 +1,5 @@
 # va  diff-bytes  reason
 00430e70  2499  /Od /Ob1 /arch:SSE sprite-bake function (6577 bytes original, 2951 ours); behavioural reconstruction with vcall macros, not matched; original inlines min/max/array-ctor loops with EH
 007559a0  668  FUN_007559a0: complete; texture gather + vtable dispatch (slot 0x44 / 0x20) + FUN_006b4b60; equiv: FAIL (fault: invalid read at eip 00755d49)
-00756a20 174 regalloc: CModelRegion::FUN_00756a20; with the slot in its own local and real smart pointers the size is exact; eax/ecx are swapped at the StartModelBakeTask call (6 lines left); swap and reg directives did not close it. Earlier note: CModelRegion::FUN_00756a20 lock/job-step; complete, not byte-exact (EH frame + mSlot in ebp vs local)  [equiv: PASS 269 valid, 67.0% cov] flags: /O2 /MD /Gy /EHsc /TP /GS-
+00756a20 34 regalloc: CModelRegion::FUN_00756a20; an RAII job lock with a cJobRef local gives the EH states and the exact size (284). Left: eax/ecx are swapped at the StartModelBakeTask call. swap and reg directives did not close it; flags: /O2 /MD /Gy /EHsc /TP /GS-
 007545b0  0  other: restored from match/slices/s00754310/s00754310.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2

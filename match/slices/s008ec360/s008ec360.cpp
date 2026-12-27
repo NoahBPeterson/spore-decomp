@@ -305,7 +305,6 @@ public:
     void* GetTextStyle(const Style::StyleState* s);                         // 0x008EC580
     void LoadImage(ImageRequester* pRequester, const wchar_t* pURL);        // 0x008EC5E0
     void SetViewportSize(float w, float h);                                 // 0x008EC8C0
-    int AddResourceSlot();                                                  // 0x008EC910
     void CreateLayoutItems(DOM::Element* pElement, RuleVec* pOut);          // 0x008EC970
     void FilterRuleList(DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut);  // 0x008ECC10
     char SetCurrentNode(DOM::Node* pNew);                                   // 0x008ECC90
@@ -656,28 +655,6 @@ void Page::SetViewportSize(float w, float h)
         if (mpRootItem)
             Layout();
     }
-}
-
-// ===========================================================================
-// 0x008EC910  EA::XHTML::Layout::Page::AddResourceSlot
-// ===========================================================================
-// @ 0x008ec910
-int Page::AddResourceSlot()
-{
-    void** pEnd = mResourceTable.mpEnd;
-    eastl::fixed_vector<void*, 127>* pv = &mResourceTable;
-    IRefCounted* pObj = 0;
-    int n = (int)(pv->mpEnd - pv->mpBegin);
-    if (pEnd < pv->mpCapacity) {
-        pv->mpEnd = pEnd + 1;
-        if (pEnd)
-            *pEnd = 0;
-    } else {
-        pv->Grow(pEnd, (void**)&pObj);
-        if (pObj)
-            pObj->vf04();
-    }
-    return n;
 }
 
 // ===========================================================================

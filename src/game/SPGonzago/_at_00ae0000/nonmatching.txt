@@ -5,7 +5,6 @@
 00ae2f70 644 Sim::Gating: per-frame gating reconstructed functionally but approximate; retail uses LTCG/systemic scheduling; equiv WEAK
 00ae43a0  migrate: byte-exact in slice s00ae3ed0; moved here with a marker and a readable stand-in
 00ae4520  0  other: moved from match/slices/s00ae3ed0/s00ae3ed0.cpp
-00ae5840  0  migrate: byte-exact in slice s00ae4fd0, not yet in src/game: SimSingleton::SetIsEnabled here builds 124 bytes vs retail 123 (one byte schedules differently); kept with a marker and a readable stand-in
 00ae6240 517 LTCG register ABI: cCitySimulator_Update is a thiscall member (this in ecx at entry); our free-function stand-in cannot reproduce the entry convention. difftest UNSUPPORTED (original reads ecx at entry). The five GDV() call sites, the cStreamSerializer temp and the message posts were all recovered; the 517-byte delta is the whole-function scheduling difference of a 3000-byte body.
 00ae6a70  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
 00ae6cc0  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
@@ -35,8 +34,6 @@
 00ae93f0  0  other: restored from match/slices/s00ae8390/s00ae8390.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ae3ed0 645 HandleSimulationUpdate:difftest FAIL (fault: invalid read at eip=30000113, bad stack/control flow under emulation); size 360 vs 688; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae4430  0  other: restored from match/slices/s00ae3ed0/s00ae3ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00ae4930  0  other: restored from match/slices/s00ae3ed0/s00ae3ed0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-00ae5740  0  other: restored from match/slices/s00ae4fd0/s00ae4fd0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00aea720  0  other: restored from match/slices/s00aea5d0/s00aea5d0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00aea8e0  0  other: restored from match/slices/s00aea5d0/s00aea5d0.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00aea9e0  0  other: restored from match/slices/s00aea5d0/s00aea5d0.cpp; flags: /O2 /MD /Gy /EHsc /TP

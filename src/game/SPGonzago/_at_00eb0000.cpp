@@ -5184,7 +5184,7 @@ extern "C" void __cdecl SetWindowImage_00807bb0(void* w, void* img, unsigned a);
 void  __fastcall FUN_007c4180_s00ebebc0(void* self, float* out, float* in); // 0x007c4180
 extern "C" void*   DAT_016c744c;                               // 0x016c744c
 extern "C" byte_eb DAT_016c7494;                               // 0x016c7494
-extern "C" byte_eb DAT_016c7488[];                             // 0x016c7488
+extern "C" byte_eb kScenarioEditIconLayout[];                             // 0x016c7488
 extern "C" float   DAT_01485720;                               // 0x01485720
 extern "C" float   DAT_01471064;                               // 0x01471064
 extern "C" float   DAT_013ebc5c;                               // 0x013ebc5c
@@ -5441,7 +5441,7 @@ void FUN_00ebf160()
         if (w != 0)
             CenterWindowInRect_s00ebebc0(w);
         windows[i] = w;
-        ((UiLayout_eb*)w)->Init(DAT_016c7488, true, 0x3469e7a3);
+        ((UiLayout_eb*)w)->Init(kScenarioEditIconLayout, true, 0x3469e7a3);
     }
     for (int i = 0x40; i != 0; --i)
     {

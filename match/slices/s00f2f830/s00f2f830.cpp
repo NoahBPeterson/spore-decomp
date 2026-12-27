@@ -302,16 +302,7 @@ struct PairBlock {
     PairRefStorage p1;
     cCollisionInfo payload;
     PairBlock(void* first, void* second, const cCollisionInfo& source);
-    void __thiscall dtor();
 };
-// @ 0x00f307e0
-void PairBlock::dtor(void)
-{
-    void* a = this->p1;
-    if (a) (*(void(__thiscall**)(void*))vfn(a, 4))(a);
-    void* b = this->p0;
-    if (b) (*(void(__thiscall**)(void*))vfn(b, 4))(b);
-}
 
 // --- helpers used by the 00f30290 / 00f305d0 touch-damage pair --------------
 void* __cdecl SP_normalized_safe(void* out, const float* a);   // 0x00449C20

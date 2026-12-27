@@ -115,21 +115,6 @@ extern "C" char __fastcall SerializeHelperProcessTokens2(void* self, int /*dummy
   (void)self; (void)data; (void)len;
   return 0;
 }
-// @ 0x0082C1D0
-extern "C" RLEHitMask* __fastcall RLEHitMaskDestroy(RLEHitMask* self, int /*dummy*/, int flag) {
-  int buf = self->m14;
-  if (buf != 0 && *(int*)(buf - 4) != 0)
-    FUN_00f47380((void*)buf);
-  if (flag & 1) {
-    self->mpVtbl04 = DATA_13ef094;
-    self->mpVtbl00 = DATA_13eb938;
-    FUN_00f47380(self);
-  } else {
-    self->mpVtbl04 = DATA_13ef094;
-    self->mpVtbl00 = DATA_13eb938;
-  }
-  return self;
-}
 // @ 0x0082C210
 void WriteHitmaskInline() {
 }

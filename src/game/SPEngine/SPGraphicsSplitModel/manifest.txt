@@ -15,6 +15,7 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_007992e0@@YAPAHPAH00@Z  007992e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_0079fef0@@YIXPAX@Z  0079fef0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_007a0410@@YAXPAX@Z  007a0410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?DoInsertValue@ElementVector@port_007a0600@@QAEXPAUElement@2@ABU32@@Z  007a0600  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Process@IModelSplitter@@QAEXHPAUV12@@@Z  007a0ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?FUN_00798ed0@@YAXHMPAI00@Z  00798ed0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?CompileSplitModels@@YAXPAX0@Z  007a0360  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -77,3 +78,5 @@
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?UninitializedCopyImpl_a800@@YA?AU?$Iter_a710@UVec_a8f0@@@@U?$Iter_a710@$$CBUVec_a8f0@@@@0U1@Ufalse_type_a9d0@@@Z  0079a800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?DoAllocateCopy@RefVec@@QAEPAURefElem@@IPAU2@0@Z  00799d60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsSplitModel.cpp  __unwindfunclet$?ConvertParts2@Builder@@QAEXPAUPartLists@@@Z$0  01213cd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?m_0079ff40@Tc@@QAEHPAX@Z  0079ff40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsSplitModel.cpp  ?Apply@ApplyHost@@QAEXPAUV12@@@Z  007a1000  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

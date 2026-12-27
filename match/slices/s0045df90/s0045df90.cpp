@@ -1,29 +1,6 @@
-// Slice s0045df90: string geometry buffer helpers plus a large mesh builder.
+// Slice s0045df90: geometry helpers plus a large mesh builder.
 // /Od /Ob1 /MD /Gy /TP.
 #include "types.h"
-
-struct DStr {
-    char* begin;
-    char* end;
-    char* cap;
-    void  trim(char* first, char* last);            // 0x45f080
-    void  append(unsigned int n, int value);        // 0x45efa0
-    void  resize(unsigned int n);                   // 0x45ebd0 (defined below)
-};
-
-// =====================================================================
-// @ 0x45ebd0  grow / shrink a byte buffer to `n` bytes
-// =====================================================================
-void DStr::resize(unsigned int n)
-{
-    unsigned int cur = (unsigned int)(end - begin);
-    if (n < cur) {
-        trim(begin + n, end);
-    } else if (n > cur) {
-        append(n - cur, 0);
-    }
-    return;
-}
 
 // =====================================================================
 // 0x45eac0  build a Matrix44 from four 16-byte rows of an object

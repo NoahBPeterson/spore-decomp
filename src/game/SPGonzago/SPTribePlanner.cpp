@@ -10,6 +10,7 @@
 #include "SP/cAgentOrder.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cPlanetModel.h"
+#include "SPGonzago/TribeToolCallees.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cTribe.h"
 #include "SP/cTribePlanData.h"
@@ -557,6 +558,7 @@ struct cTribe {
     Vec3List* GetPoints();                          // 0x00c97020
     int GetAdultPopulation();  // 0x00c8f370
     cTool* GetToolOfType(int);  // 0x00c8f6e0
+    void FUN_00c8f660(int food);  // 0x00c8f660
     int FUN_00c8f3a0();
 };
 struct cRelationshipManager {
@@ -3317,6 +3319,150 @@ bool __cdecl CheatMembersActivate(SP::cCheatArgs_s00ce_3a80* args, int a, int b,
 void __cdecl DeactivatePlanThunk1(void* plan, int a, int b, int c, int d, SP::PlanArgs* ctx)
 {
     DeactivatePlan((cTribePlannerContext_s00ce_2330*)plan, (uint32_t)ctx->mpPlan, (uint32_t)ctx->mpContext, 1);
+}
+
+// ---- supporting types for 0x00ce3b60 ----
+float __cdecl RandomRange(float a, float b);                                    // 0x00572a10
+extern float gTribeToolAngleRange;                                              // 0x0169b418
+typedef rw::math::fpu::QuaternionTemplate<float, 0> ToolOrientation_s00ce3b60;
+struct SpatialName_s00ce3b60 { uint32_t mData[3]; };
+struct Spatial_s00ce3b60 {                                  // cSpatialObject
+    VSLOTS_0_10
+    virtual const Vector3& GetPosition();                    // +0x2c
+    VSLOT(12) VSLOT(13)
+    virtual void SetPosition(const Vector3& position);       // +0x38
+    virtual void SetOrientation(const ToolOrientation_s00ce3b60& orientation);   // +0x3c
+    VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22)
+    virtual const void* GetModelKey(SpatialName_s00ce3b60* key);   // +0x5c
+};
+struct TribeTool_s00ce3b60 {                                // cTribeTool
+    VSLOTS_0_23 VSLOT(24)
+    virtual void SetOwner(struct Tribe_s00ce3b60* tribe);    // +0x64
+    uint32_t          mPad04[12];                            // +0x04 .. +0x33
+    Spatial_s00ce3b60 mSpatial;                              // +0x34
+};
+struct ToolData_s00ce3b60 {                                 // cTribeToolData
+    uint32_t mPad00[14];                                     // +0x00 .. +0x37
+    int32_t  mCost;                                          // +0x38
+};
+struct Archetype_s00ce3b60 {                                // cTribeData
+    uint32_t                 mPad00[45];                     // +0x00 .. +0xb3
+    const SP::cPropertyList* mpProperties;                   // +0xb4
+};
+struct Tribe_s00ce3b60 {                                    // cTribe
+    VSLOTS_0_23 VSLOTS_24_27 VSLOTS_28_31 VSLOTS_32_35 VSLOT(36) VSLOT(37) VSLOT(38) VSLOT(39) VSLOT(40)
+    virtual int GetFood();                                   // +0xa4
+    VSLOT(42) VSLOT(43) VSLOT(44)
+    virtual TribeTool_s00ce3b60* AddTool(int type);          // +0xb4
+    uint32_t          mPad004[71];                           // +0x004 .. +0x11f
+    Spatial_s00ce3b60 mSpatial;                              // +0x120
+    uint32_t          mPad124[58];                           // +0x124 .. +0x20b
+    uint32_t          mCommunity[209];                       // +0x20c .. +0x54f
+    uint32_t          mArchetype;                            // +0x550
+};
+struct ViewManager_s00ce3b60 {                              // cGameViewManager
+    VSLOTS_0_23
+    virtual void PlayEffect(uint32_t id, const Vector3& position, const void* key);   // +0x60
+};
+struct Planner_s00ce3b60 {                                  // cTribePlanner
+    uint32_t mPad00[11];                                     // +0x00 .. +0x2b
+    float*   mTimers;                                        // +0x2c
+    __forceinline cTribePlanData_s00ce_2330* GetPlanData(uint32_t order, uint32_t key)
+    {
+        return ((cTribePlanner_s00ce_2330*)this)->GetPlanData(order, key);
+    }
+};
+struct PlannerContext_s00ce3b60 {                           // cTribePlannerContext
+    Tribe_s00ce3b60*   mpTribe;                              // +0x00
+    Planner_s00ce3b60* mpTribePlanner;                       // +0x04
+    uint32_t           mToolsMask;                           // +0x08
+    uint32_t           mNumAdults;                           // +0x0c
+};
+struct BuildToolState_s00ce3b60 {
+    uint32_t mOrderType;                                     // +0x00
+    uint32_t mOrderId;                                       // +0x04
+    float    mTimer;                                         // +0x08
+};
+struct PlanetModel_s00ce3b60 {                              // cPlanetModel
+    void FUN_00b81a40(Vector3* out, const Vector3* center, float distance, float angle);    // 0x00b81a40
+};
+struct COrder { int FUN_00ac7ab0(float amount, COrder* order, int kind); };      // 0x00ac7ab0 (the bundle manager's AddFood)
+void* __cdecl TribeArchetypeData(unsigned int archetype);                       // 0x00c8ea70
+uint32_t __fastcall GetTribeDiet(Tribe* tribe);                                 // 0x00c8e990
+static __forceinline cTribePlanConfiguration_s00ce_2330* ConfigurationOf_s00ce3b60(cTribePlanData_s00ce_2330* plan)
+{
+    if (!plan->mpConfiguration)
+        plan->mpConfiguration = SP::GetTribePlanConfiguration(plan->mID);
+    return plan->mpConfiguration;
+}
+inline const float& MaxRef_s00ce3b60(const float& a, const float& b) { return a < b ? b : a; }
+// (by value on purpose: retail keeps the chosen rate in a temporary)
+inline float Max_s00ce3b60(const float& a, const float& b) { return MaxRef_s00ce3b60(a, b); }
+
+// @ 0x00ce3b60
+// Every two seconds: saves food for the next preferred tool, then buys it and puts it down near the tribe.
+bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int, BuildToolState_s00ce3b60* state, int,
+                          float deltaTime)
+{
+    Tribe_s00ce3b60* const tribe = context->mpTribe;
+    Planner_s00ce3b60* const planner = context->mpTribePlanner;
+    const uint32_t orderType = state->mOrderType;
+    cTribePlanData_s00ce_2330* const plan = planner->GetPlanData(orderType, state->mOrderId);
+    if (!plan)
+        return false;
+    state->mTimer -= deltaTime;
+    if (state->mTimer > 0.0f)
+        return true;
+    state->mTimer = 2.0f;
+
+    const int food = context->mpTribe->GetFood();
+    cTribePlanConfiguration_s00ce_2330* const config = ConfigurationOf_s00ce3b60(plan);
+    if (config->mDesiredFood + plan->mFoodRequired >= food) {
+        cTribePlanConfiguration_s00ce_2330* const rates = ConfigurationOf_s00ce3b60(plan);
+        Archetype_s00ce3b60* const archetype = (Archetype_s00ce3b60*)TribeArchetypeData(tribe->mArchetype);
+        const float minimumRate =
+            SP::GetPropertyFloat(archetype->mpProperties, kPropFoodRate, 0.1f);
+        const float& rate = Max_s00ce3b60(minimumRate, rates->mFoodRate);
+        plan->mFoodAccumulated += rate * context->mNumAdults * deltaTime;
+        if (plan->mFoodAccumulated > 1.0f) {
+            ((COrder*)SP::BundleManager())->FUN_00ac7ab0(plan->mFoodAccumulated, (COrder*)tribe->mCommunity,
+                                                         GetTribeDiet((Tribe*)tribe));
+            plan->mFoodAccumulated = 0.0f;
+        }
+    }
+
+    if (food > plan->mFoodRequired) {
+        int toolType = 0;
+        const bool canAfford = ((cTribe_s00c9_a080*)tribe)->GetNextPreferredTool((SP::eTribeToolType&)toolType);
+        if (toolType != 0) {
+            const ToolData_s00ce3b60* const tool = (const ToolData_s00ce3b60*)GetToolEntry(toolType);
+            plan->mFoodRequired = 0;
+            if (!canAfford) {
+                plan->mFoodRequired = tool->mCost;
+                return true;
+            }
+            PlanetModel_s00ce3b60* const planet = (PlanetModel_s00ce3b60*)SP::PlanetModel();
+            if (((cTribe*)tribe)->GetToolOfType(toolType))
+                return false;
+            Vector3 position;
+            planet->FUN_00b81a40(&position, &tribe->mSpatial.GetPosition(), RandomRange(4.0f, 10.0f),
+                                 RandomRange(0.0f, gTribeToolAngleRange));
+            ToolOrientation_s00ce3b60 orientation;
+            ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation(&orientation, (const Vec3*)&position);
+            ((cTribe*)tribe)->FUN_00c8f660(-tool->mCost);
+            TribeTool_s00ce3b60* const placed = tribe->AddTool(toolType);
+            placed->SetOwner(tribe);
+            placed->mSpatial.SetPosition(position);
+            placed->mSpatial.SetOrientation(orientation);
+            ((cTribe_s00c9_9140*)tribe)->ReserveToolsSlots(false);
+            SpatialName_s00ce3b60 key;
+            ((ViewManager_s00ce3b60*)SP::GameViewManager())
+                ->PlayEffect(0x014fc194, placed->mSpatial.GetPosition(), placed->mSpatial.GetModelKey(&key));
+        }
+        planner->mTimers[orderType] = config->mTimeBetweenExecution;
+        return false;
+    }
+    return true;
 }
 
 // @ 0x00ce3e20

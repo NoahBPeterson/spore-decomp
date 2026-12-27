@@ -1141,7 +1141,7 @@ float __cdecl SEE_STRANGER_PICK_UP_Decide(Creature* pActor)
 {
     Creature* self = pActor;
     if (((Simulator_cCreatureBase*)self)->CountValid() == 0
-        && ((SP::cSPCreatureBase*)self)->GetSpeciesProfile()->num_mouths > 0.0f) {
+        && ((SP::cSPCreatureBase*)self)->GetSpeciesProfile()->num_graspers > 0.0f) {
         NIter it;
         it.mpCur = self->mpBegin1124;
         it.mpEnd = self->mpEnd1128;

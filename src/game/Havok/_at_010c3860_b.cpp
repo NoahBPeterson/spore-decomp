@@ -65,15 +65,11 @@ public:
     uint32_t m_groupBits[32];           // +0x1c
 };
 
-// @ 0x010c3b80  hkGroupFilter helper: is there a direct group pair overlap?
-
-// @ 0x010c3b80  free helper: hkGroupFilterTestEnabled(out, self, c, d)
 class hkGroupFilterBase
 {
 public:
     char pad[0x1c];
     uint32_t m_groupBits[32];           // +0x1c
-    hkBool* testEnabled(hkBool* out, uint32_t c, uint32_t d) const;   // returns out (eax)
     void disableCollisionsBetween(uint32_t a, uint32_t b);   // 0x010c3c60
 };
 

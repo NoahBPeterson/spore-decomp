@@ -24,6 +24,8 @@
 ../src/game/Havok/_at_010c0000.cpp  ?addCdPoint@hkAllCdPointCollector_s010c19a0@@UAEXABUhkCdPoint_s010c19a0@@@Z  010c2310  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?sortPoints@hkAllCdPointCollector_s010c2570@@QAEXXZ  010c2570  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkSphereShape_s010c3770@@QAE@M@Z  010c3770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getNextKey@hkMeshShape_s010c8130@@UBEII@Z  010c8630  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?hkMeshShape_includeVertex@@YAXABVhkTransform_s010c8130@@PBMPBVhkVector4_s010c8130@@PAVhkAabb_s010c8130@@@Z  010c8860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?sortHits@HkAllRayHitCollector@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??1hkTypedBroadPhaseDispatcher_d0b0@@QAE@XZ  010cc3f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?addPairs@hkTypedBroadPhaseDispatcher_d0b0@@QBEXPAUhkBroadPhaseHandlePair_d0b0@@HPBVhkCollidableCollidableFilter_d0b0@@@Z  010cc410  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -174,3 +176,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkMultiRayConvexAgent_s010cfcf0@@UAEXABVhkCdBody_s010cfcf0@@0ABUhkProcessCollisionInput_s010cfcf0@@AAUhkProcessCollisionOutput_s010cfcf0@@@Z  010cf8d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkSphereShape_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c3880  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkTriangleShape@@UBEXABVhkTransform_s010c_3860@@MAAVhkAabb_s010c_3860@@@Z  010c4140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?isCollisionEnabled@hkGroupFilter_010c3df0@@QBE?AVhkBool_s010c_3860@@II@Z  010c3b80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

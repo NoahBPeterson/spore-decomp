@@ -2510,6 +2510,38 @@ class sp_vector_s005beaf0 {
       DoInsertValue(mpEnd, value);
   }
 };
+// 0x004e3e10: the caller below keeps both vectors in registers because this body is visible. This copy is not verified
+// against retail; the matched one is KeyVector::DoInsertValue in SPGonzago/SPStarManager.cpp.
+template <class T>
+__declspec(noinline) T* sp_vector_s005beaf0<T>::DoInsertValue(T* position, const T& value) {
+  if (mpEnd != mpCapacity) {
+    const T* pValue = &value;
+    if (pValue >= position && pValue < mpEnd)
+      ++pValue;
+    ::new (mpEnd) T(*(mpEnd - 1));
+    for (T *last = mpEnd - 1, *dest = mpEnd; last != position;)
+      *--dest = *--last;
+    *position = *pValue;
+    ++mpEnd;
+  } else {
+    const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
+    const uint32_t nNewSize = nPrevSize ? 2 * nPrevSize : 1;
+    T* const pNewData = (T*)operator new[](nNewSize * sizeof(T), "Editor", 0, 0, 0, 0);
+    T* pNewEnd = pNewData;
+    for (T* p = mpBegin; p != position; ++p, ++pNewEnd)
+      ::new (pNewEnd) T(*p);
+    ::new (pNewEnd) T(value);
+    ++pNewEnd;
+    for (T* p = position; p != mpEnd; ++p, ++pNewEnd)
+      ::new (pNewEnd) T(*p);
+    if (mpBegin && ((int*)mpBegin)[-1] != 0)
+      EASTL_allocator_deallocate(mpBegin);
+    mpBegin = pNewData;
+    mpEnd = pNewEnd;
+    mpCapacity = pNewData + nNewSize;
+  }
+  return position;
+}
 }  // namespace eastl
 
 namespace EA { namespace ResourceMan {
@@ -2549,8 +2581,7 @@ bool HasProperty(App::PropertyList_s005beaf0* list, uint32_t id, uint32_t value)
 struct ListNode_s005beaf0 {
   ListNode_s005beaf0* mpNext;
   ListNode_s005beaf0* mpPrev;
-  uint32_t mGroup;
-  uint32_t mInstance;
+  unsigned __int64 mItemID;   // low dword: group, high dword: instance
 };
 namespace Simulator {
 class cCollectableItems_s005beaf0 {
@@ -2574,15 +2605,14 @@ void SaveCollectableItems(App::PropertyList_s005beaf0* list, Simulator::cCollect
     eastl::sp_vector_s005beaf0<EA::ResourceMan::Key_s005beaf0> rare;
     ListNode_s005beaf0* head = items->GetItemList();
     for (ListNode_s005beaf0* n = head->mpNext; n != head; n = n->mpNext) {
-      uint32_t group = n->mGroup;
-      uint32_t instance = n->mInstance;
+      unsigned __int64 id = n->mItemID;
       EA::ResourceMan::Key_s005beaf0 itemKey;
       itemKey.mInstance = 0;
       itemKey.mType = 0;
       itemKey.mGroup = 0;
-      SP::SplitItemId(group | ((unsigned __int64)instance << 32), &itemKey.mGroup, &itemKey.mInstance);
+      SP::SplitItemId(id, &itemKey.mGroup, &itemKey.mInstance);
       itemKey.mType = 0xb1b104;
-      if (items->IsRare(group, instance))
+      if (items->IsRare((uint32_t)id, (uint32_t)(id >> 32)))
         rare.push_back(itemKey);
       else
         unlocked.push_back(itemKey);

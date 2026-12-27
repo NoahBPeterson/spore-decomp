@@ -6,6 +6,7 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?MoveTo@SnapBlock@@QAEXHUSnapPoint@mig5ac950@@0_N@Z  00436fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?ClearNodeState@SceneObject_s0043_7400@@QAEXXZ  00437890  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?SetNodeStateChecked@SceneObject_s0043_7400@@QAEXH_N@Z  00437a60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?GetSymmetrySign@cSPEditorBlock@SP@@QAEHXZ  0044f220  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0Pair16_12@@QAE@XZ  00453400  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??1Pair16_12@@QAE@XZ  00453460  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?Release@?$RefCountTemplate@H@EA@@QAEHXZ  00453540  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
@@ -277,3 +278,10 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049d550  0049d550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049dd20  0049dd20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049d390  0049d390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0AllCdPointCollector@@QAE@XZ  00495fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a3760@@YAXPBUcSPVector3@@PAM1@Z  004a3760  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PlaceAllFeetOnGround@cSPEditorLimbStructure@SP@@QAEX_N@Z  0048bae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?PlaceAllHandsAboveGround@cSPEditorLimbStructure@SP@@QAEX_N@Z  0048bbb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateLengths@cSPEditorLimbStructure@SP@@QAE_NPAVcSPEditorLimbJoint@2@_N@Z  0048be80  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateAllLengths@cSPEditorLimbStructure@SP@@QAEX_N@Z  0048bf40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?UpdateLengthsFrom@cSPEditorLimbStructure@SP@@QAE_NPAVcSPEditorLimbJoint@2@_N@Z  0048bf70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -843,10 +843,19 @@ struct cSerializedModelOpaque {
     cSerializedModelOpaque(const cSerializedModelOpaque&); // 0x0046a7c0
 };
 
-struct cResourceBaseCopy {
-    virtual void v0();
-    uint32_t mKey[3];                              // +0x04..+0x0f? wait: vptr +0, mRefCount +4, mKey +8
-    uint32_t mExtra[2];                            // matches B750 0x18 bytes
+// The reference count of the resource bases: a copy starts again at zero.
+struct ResourceRefCount_s0046a750 {
+    volatile long mValue;
+    ResourceRefCount_s0046a750(const ResourceRefCount_s0046a750&);
+};
+struct ResourceRoot_s0046a750 { virtual void v0(); };                     // vtable 0x013eb938
+struct ResourceLayer_s0046a750 : ResourceRoot_s0046a750 { virtual void l0(); };   // vtable 0x013f1ab0
+struct ResourceCounted_s0046a750 : ResourceLayer_s0046a750 {              // vtable 0x013ebcdc
+    ResourceRefCount_s0046a750 mRefCount;          // +0x04
+    uint32_t mKey[3];                              // +0x08: instance, type, group
+};
+struct cResourceBaseCopy : ResourceCounted_s0046a750 {                    // vtable 0x013ebcc8
+    uint32_t mExtra;                               // +0x14
     cResourceBaseCopy(const cResourceBaseCopy&);   // 0x0046a750
 };
 
@@ -1155,7 +1164,11 @@ struct cExportBuffers {
     PlainInitVec<int> v4;                          // +0x50
     PlainInitVec<int> v5;                          // +0x64
     PlainInitVec<int> v6;                          // +0x78
-    cExportBuffers* Init();                        // 0x00460f80
+};
+// The same 0x8c bytes under the name their owners construct and destroy them by.
+struct SubObject {
+    uint32_t mData[sizeof(cExportBuffers) / 4];
+    SubObject();                                   // 0x00460f80
 };
 
 struct cAtomicRefCounted {
@@ -2002,18 +2015,17 @@ void __cdecl LoadPropertyListJob(SP::cJob** a4, IObject* a8, cMeshGroupList* a12
 }
 
 // @ 0x00460f80
-cExportBuffers* cExportBuffers::Init()
+SubObject::SubObject()
 {
     char t2, t1, t0;
     ScratchSlots<1>();
-    v0.Init(*(const AllocTag*)&t2);
-    v1.Init(*(const AllocTag*)&t1);
-    v2.Init(*(const AllocTag*)&t0);
-    v3.Init();
-    v4.Init();
-    v5.Init();
-    v6.Init();
-    return this;
+    ((cExportBuffers*)this)->v0.Init(*(const AllocTag*)&t2);
+    ((cExportBuffers*)this)->v1.Init(*(const AllocTag*)&t1);
+    ((cExportBuffers*)this)->v2.Init(*(const AllocTag*)&t0);
+    ((cExportBuffers*)this)->v3.Init();
+    ((cExportBuffers*)this)->v4.Init();
+    ((cExportBuffers*)this)->v5.Init();
+    ((cExportBuffers*)this)->v6.Init();
 }
 
 // ---- 0x004610c0 / 0x004612e0: editor-resource object ctor / dtor ----
@@ -3048,8 +3060,73 @@ bool ExportToXMFAndBlocks(SP::cSPEditorModel* model, cRetailSkinPart* data, cons
 }
 }}
 
+// The constructors below run the members of the shared eastl headers, which declare none, through views.
+struct Elem24 { Elem24* Identity(int); };          // 0x00429360, the folded allocator constructor
+struct AllocSlot_s00464300 {
+    uint32_t mData[2];
+    void Construct() {}
+};
+typedef void (AllocSlot_s00464300::*SlotCtor_s00464300)(const AllocTag&);
+struct Vector_s00464300 {
+    void* mpBegin;
+    void* mpEnd;
+    void* mpCapacity;
+    AllocSlot_s00464300 mAllocator;
+    void Construct()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mAllocator.Construct();
+    }
+    void Construct(const AllocTag& tag)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        (mAllocator.*reinterpret_cast<SlotCtor_s00464300>(&Elem24::Identity))(tag);
+    }
+    // the vectors whose element destructor retail keeps out of line
+    void ConstructElements(const AllocTag& tag)
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        (mAllocator.*reinterpret_cast<SlotCtor_s00464300>(&Elem24::Identity))(tag);
+        unsigned int unused;
+    }
+};
+struct String16_s00464300 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    void Construct()
+    {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        mpBegin = &(*(wchar_t*)&gEmptyString16);
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + 1;
+    }
+};
+
 // @ 0x00464300
-void ExportHelper_CtorStub() {}
+nSPSkinner::cExportHelper::cExportHelper()
+{
+    ((String16_s00464300*)&mBasename)->Construct();
+    ((Vector_s00464300*)&mNodes)->ConstructElements(AllocTag());
+    ((Vector_s00464300*)&mBones)->Construct(AllocTag());
+    ((Vector_s00464300*)&parent_nidxs)->Construct();
+    ((Vector_s00464300*)&mExportJoints)->Construct();
+    export_mesh_FILE = 0;
+    export_ascii_mesh = false;
+    export_num_meshes = 0;
+    export_submesh_idx = 0;
+    ((Vector_s00464300*)&mKeyTimes)->Construct();
+    ((Vector_s00464300*)&mKeys)->Construct();
+    bool unused;                                   // retail kept a 1-byte local: the tags start at -2
+}
 
 // Byte-exact lift from match/slices/s00464480/s00464480.cpp.
 struct C_004237d0 { int FUN_004237d0(); };
@@ -3117,7 +3194,17 @@ void D_00464480::FUN_00464480()
 void ExportHelper_DtorStub() {}
 
 // @ 0x00464580
-void BlockGeomExporter_CtorStub() {}
+namespace {
+cBlockGeomExporter::cBlockGeomExporter()
+{
+    ((Vector_s00464300*)&mTriangleIndices)->ConstructElements(AllocTag());
+    ((Vector_s00464300*)&mPositions)->Construct();
+    ((Vector_s00464300*)&mNormals)->Construct();
+    ((Vector_s00464300*)&mTextureCoordinates)->Construct();
+    ((Vector_s00464300*)&mBoneWeights)->Construct();
+    ((Vector_s00464300*)&mBoneIndices)->Construct();
+}
+}
 
 // Byte-exact lift from match/slices/s00464680/s00464680.cpp.
 struct C_0045daf0_s00464680 { void dealloc(); };
@@ -4428,9 +4515,6 @@ SP::cMDPrimitive::cMDPrimitive(SP::tMDPrimType primType, int section, int start,
     mSubset = subset;
 }
 
-// @ 0x00469590
-void ExportBuffers_DtorStub() {}
-
 // @ 0x004696d0
 cExportBuffersAssign& cExportBuffersAssign::operator=(const cExportBuffersAssign& o)
 {
@@ -4444,19 +4528,81 @@ cExportBuffersAssign& cExportBuffersAssign::operator=(const cExportBuffersAssign
     return *this;
 }
 
-// @ 0x00469790
-void ExportResourceInitStub() {}
+// Finds the property list (instanceID, groupID); when there is none, makes one that inherits from the
+// default editor list, relaxing the group's type bits until a default is found.
+struct TypeIDBits_s00469920 {
+    uint32_t lo : 8;
+    uint32_t variant : 8;
+    uint32_t mid : 8;
+    uint32_t field5 : 5;
+    uint32_t rest : 3;
+};
+__forceinline uint32_t SetField5_s00469920(uint32_t t, uint32_t v)
+{
+    ((TypeIDBits_s00469920*)&t)->field5 = v;
+    return t;
+}
+__forceinline uint32_t SetVariantLow_s00469920(uint32_t t, uint32_t variant, uint32_t low)
+{
+    ((TypeIDBits_s00469920*)&t)->variant = variant;
+    ((TypeIDBits_s00469920*)&t)->lo = low;
+    return t;
+}
+struct PropListView_s00469920 {                   // AutoRefCount<cPropertyList>: operator& and Detach
+    SP::cPropertyList* mp;
+    SP::cPropertyList** OutParam() { return (SP::cPropertyList**)((OwnPtrV1*)this)->Reset(); }
+    SP::cPropertyList* Detach()
+    {
+        SP::cPropertyList* p = mp;
+        mp = 0;
+        return p;
+    }
+};
 
 // @ 0x00469920
-void LoadKeyDefaultStub() {}
+bool LoadKeyDefault(uint32_t instanceID, uint32_t groupID, SP::cPropertyList** out)
+{
+    EA::AutoRefCount<SP::cPropertyList> result;
+    bool t = false;
+    if (!SP::PropertyManager()->GetPropertyList(instanceID, groupID, ((PropListView_s00469920*)&result)->OutParam())) {
+        uint32_t key2 = 0x4529f96f;
+        uint32_t type2 = groupID;
+        {
+            EA::AutoRefCount<SP::cPropertyList> found;
+            SP::PropertyManager()->GetPropertyList(key2, type2, &found.AsOutParam());
+            if (!found) {
+                type2 = SetField5_s00469920(type2, 0);
+                SP::PropertyManager()->GetPropertyList(key2, type2, &found.AsOutParam());
+            }
+            if (!found) {
+                type2 = SetVariantLow_s00469920(type2, 0x62, 0);
+                SP::PropertyManager()->GetPropertyList(key2, type2, &found.AsOutParam());
+            }
+            result = new ("Editor", 0, 0, 0, 0) SP::cPropertyList();
+            t = true;
+            if (found) {
+                result->SetParent(found);
+                SP::PropertyManager()->AddPropertyList(result, instanceID, groupID);
+            }
+        }
+    }
+    if (out)
+        *out = ((PropListView_s00469920*)&result)->Detach();
+    return t;
+}
 
 struct cBuildErBase {
     virtual int AddRef();
     virtual int Release();
 };
+struct cBuildCount {                               // a copy starts again at zero
+    volatile long mValue;
+    cBuildCount(const cBuildCount&) { _InterlockedExchange(&mValue, 0); }
+    cBuildCount() {}
+};
 struct cBuildAbBase {
     virtual void a0();
-    uint32_t mCnt;
+    cBuildCount mCnt;
 };
 struct cBuildV14 {
     uint32_t mWords[5];
@@ -4723,7 +4869,7 @@ void BuildEditorCreature(cRetailSkinPart* ed, EA::ResourceMan::Key* key, int p3,
 }
 
 // @ 0x0046a510
-void BuildObjectAuxCtorStub() {}
+// cBuildCreatureObj's copy constructor is compiler-generated; BuildEditorCreature above emits it.
 
 // @ 0x0046a630
 cRetailRuntimeCreature::cRetailRuntimeCreature(const cRetailRuntimeCreature& o)
@@ -4735,7 +4881,15 @@ cRetailRuntimeCreature::cRetailRuntimeCreature(const cRetailRuntimeCreature& o)
 }
 
 // @ 0x0046a750
-void ResourceBaseCopyCtorStub() {}
+// The base constructors are inlined: each stores its vtable, the count restarts and the key is copied.
+inline ResourceRefCount_s0046a750::ResourceRefCount_s0046a750(const ResourceRefCount_s0046a750&)
+{
+    _InterlockedExchange(&mValue, 0);
+}
+cResourceBaseCopy::cResourceBaseCopy(const cResourceBaseCopy& o)
+    : ResourceCounted_s0046a750(o), mExtra(o.mExtra)
+{
+}
 
 // @ 0x0046a7c0
 #pragma auto_inline(off)
@@ -5026,7 +5180,7 @@ extern "C" void* IDGenerator_0067de60();           // 0x0067de60
 
 Vec3Copy __cdecl GetTranslationOffsetCall(cBBoxVec* boxes, SP::cEditorResource* model, cRetailRuntimeCreature* creature); // 0x0046c000
 extern "C" unsigned int __cdecl FUN_004bb860(void* assetView); // 0x004bb860
-void __cdecl LoadKeyDefaultCall(uint32_t a, uint32_t c, int z); // 0x00469920
+bool LoadKeyDefault(uint32_t instanceID, uint32_t groupID, SP::cPropertyList** out); // 0x00469920
 
 struct cEditorBlockPtrVec {
     cRetailEditorBlock** mpBegin;
@@ -5073,7 +5227,7 @@ void BuildRuntimeCreature(cRetailSkinPart* ed, void* out, bool baby, cThreadedRe
     }
     m3->mId = 0xd7be35f9;
     cPropListRefP m1; // list (-0x634)
-    LoadKeyDefaultCall(n.mInstance, n.mGroup, 0);
+    LoadKeyDefault(n.mInstance, n.mGroup, 0);
     SP::PropertyManager()->GetPropertyList(n.mInstance, n.mGroup, m1.Reset());
     BM::BuildModelResource(n.mInstance, n.mGroup, (BM::Creature *)ed->GetSkinData(), (BM::BuildObj *)m3.get(), 0, (BM::ThreadedObject *)s.get(), (const BM::Vector3 *)&q, 0, 0, 0, 0);
     m1->SetProperty(0x3704e55, cKeyVariant(true));
@@ -5556,8 +5710,31 @@ float* Matrix33ToQuaternion(float* out, const float* m)
     return out;
 }
 
+// Is the lowest point of the vertebra (flag 7) and flag-0x2d blocks more than 0.2 above that of the others?
+extern const float kPointTwo;                                             // 0x013ec480
 // @ 0x0046d6c0
-void ExportHelperStub0046d6c0() {}
+bool FUN_0046d6c0(cRetailEditorBlock** ppBlocks, int nBlocks)
+{
+    float tolerance = kPointTwo;
+    float limbBottom = kFloatMax;
+    float spineBottom = kFloatMax;
+    for (int i = 0; i < nBlocks; i++) {
+        cRetailEditorBlock* pBlock = ppBlocks[i];
+        cSPBoundingBox bbox = pBlock->GetBBox(0, true, false);
+        if (pBlock->mFlags.test(7) || pBlock->mFlags.test(0x2d)) {
+            if (spineBottom > bbox.mMin[2])
+                spineBottom = bbox.mMin[2];
+        } else {
+            if (limbBottom > bbox.mMin[2])
+                limbBottom = bbox.mMin[2];
+        }
+    }
+    if (spineBottom - limbBottom > tolerance) {
+        return true;
+    } else {
+        return false;
+    }
+}
 
 // ---- 0x0046d840: build a creature's skin blocks from a binary editor model ----
 // Stand-ins for the editor model and the skin object, as far as this function reaches them.

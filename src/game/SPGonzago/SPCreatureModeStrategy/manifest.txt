@@ -37,6 +37,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Rehash@cModeHash_s00d39c30@@QAEXI@Z  00d39c30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SiftDown@@YAXPAHHHHHHH@Z  00d39d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ResolveCreatureModeStrategy@@YGHHH@Z  00d3a710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?InsertN@Vec18Vec@@QAEXPAUVec18@@IPBU2@@Z  00d3fa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d46730@4  00d46730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d397c0@@YA_NHPAUCPtrRange@@@Z  00d397c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ScenarioDestroy@@YGXPAURefPair@@0@Z  00d3b320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -115,4 +116,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoInsertValue@?$HoleTree_s006b0670@UCreatureAnimTree@@@@QAE?AUHolePairIB_s006b0670@@ABUHoleValue_s006b0670@@Utrue_type_s006b0670@@@Z  00a09420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?DoInsertValue@?$HoleTree_s006b0670@UCreatureModeTree@@@@QAE?AUHolePairIB_s006b0670@@ABUHoleValue_s006b0670@@Utrue_type_s006b0670@@@Z  00d3bcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyWantToGoToEditor@cCreatureModeStrategy_s00d3_b920@@QAEX_N@Z  00d3c6a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateCreatureEvent@@YG_NIPAUcCreatureTelemetryEvent@@@Z  00d3a5a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Read@cCreatureModeStrategy_s00d39800@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00d463a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bfa0@cCreatureModeStrategy_s00d4_7630@@QAE_KAAUcItemMap_s00d4_7630@@_NHH@Z  00d3bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d38780  00d38780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

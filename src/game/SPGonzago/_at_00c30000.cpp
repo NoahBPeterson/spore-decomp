@@ -185,20 +185,26 @@ using SP::cVarListSerializer;
 
 // ---- items of slice s00c35810 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" uint32_t __cdecl FUN_00ac8730(void* p) throw(...);              // 0x00ac8730
-uint32_t __cdecl FUN_00baf630(uint32_t a);           // 0x00baf630
-namespace SP { uint32_t __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
+struct C_00baf630 { void FUN_00baf630(int, void*); };           // 0x00baf630
+extern "C" int __fastcall FUN_00bba790(char* self, int edx_unused);  // 0x00bba790
+// eastl::vector as the empire and star records hold it
+template <class T> struct RecordVector_s00c35810 {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    int size() const { return mpEnd - mpBegin; }
+    T& operator[](int i) const { return mpBegin[i]; }
+};
+
+namespace SP { bool __cdecl HasColony(void* obj, void* emp, uint32_t c); } // 0x00c70150
 class cEmpire {
 public:
     uint8_t  pad00[0x70];
-    uint32_t* mAlliesBegin;   // +0x70
-    uint32_t* mAlliesEnd;     // +0x74
-    uint8_t  pad78[0x84 - 0x78];
+    RecordVector_s00c35810<cEmpire*> mAllies;   // +0x70
+    uint8_t  pad7c[0x84 - 0x7c];
     uint32_t mEmpireId;       // +0x84
-    uint32_t* mStarsBegin;    // +0x88
-    uint32_t* mStarsEnd;      // +0x8c
-    uint8_t  pad90[0xb0 - 0x90];
-    uint32_t mFieldB0;        // +0xb0
-    uint32_t mCommContext;    // +0xb4
+    RecordVector_s00c35810<void*> mStars;    // +0x88
+    uint8_t  pad94[0xb0 - 0x94];
+    uint32_t mHomeStar;       // +0xb0
+    uint32_t mHomePlanet;     // +0xb4
 
     bool Remove(void* planet);       // 0x00c35810
     void SetHomePlanet(cRewardTierOwner* planet);        // 0x00c316c0
@@ -337,7 +343,6 @@ struct StarMgr {
     void* GetPlayerStar();                // 0x00885c90
 };
 struct C0B8DE30v { };        // 0x00b8de30 thiscall on planet
-struct C0BBA790v { uint32_t* Get(); };       // 0x00bba790 thiscall on star
 struct C0CE6950v { };    // 0x00ce6950 thiscall GetCommContext
 struct MsgSrv {
 virtual void v0();
@@ -754,62 +759,48 @@ bool cEmpire::Remove(void* planet)
     if (mEmpireId == SP::GetPlayerEmpireID())
         ((BgSimMgr*)DAT_016dda8c)->RemovePlayerColony(planet);
 
-    uint32_t star = ((cBioElemSort*)planet)->SortBanners();
-    uint32_t found = 0;
-    uint32_t* vec = ((C0BBA790v*)star)->Get();
-    int32_t n = (int32_t)(((int32_t)vec[1] - (int32_t)vec[0]) >> 2);
-    if (n > 0)
+    void* const star = (void*)((cBioElemSort*)planet)->SortBanners();
+    void* otherPlanet = 0;
+    const RecordVector_s00c35810<void*>& planets = *((RecordVector_s00c35810<void*>* (__thiscall*)(void*))FUN_00bba790)(star);
+    const int planetCount = planets.size();
+    for (int i = 0; i < planetCount; ++i)
     {
-        uint32_t* data = (uint32_t*)vec[0];
-        for (int32_t i = 0; i < n; i++)
+        void* const candidate = planets[i];
+        if (candidate != planet && candidate != 0 && SP::HasColony(candidate, this, 0))
         {
-            uint32_t c = data[i];
-            if (c != (uint32_t)planet && c != 0 &&
-                SP::HasColony((void*)(uint32_t)c, this, 0))
-            {
-                found = c;
-                break;
-            }
+            otherPlanet = candidate;
+            break;
         }
     }
 
-    uint32_t ctx = ((uint32_t)((::cStarRecordRef_s00ce_6950*)planet)->GetCommContext());
-    if (ctx == mCommContext)
+    if ((uint32_t)((::cStarRecordRef_s00ce_6950*)planet)->GetCommContext() == mHomePlanet)
     {
-        if (found == 0 &&
-            (uint32_t)(((char*)mStarsEnd - (char*)mStarsBegin)) == 4)
+        if (otherPlanet == 0 && mStars.size() == 1)
             ba5650::FUN_00ba5bc0((ba5650::cEmpire*)this, 6);
-        mCommContext = (uint32_t)-1;
-        mFieldB0 = (uint32_t)-1;
-        typedef uint32_t (__cdecl* FnSM)(uint32_t, uint32_t);
-        uint32_t sm = ((FnSM)SP::StarManager)(mEmpireId, 0);
-        FUN_00baf630(sm);
-        MsgSrv* ms = (MsgSrv*)SP::MessageServer();
-        ms->Emit4(0x43f2586, 0, 0, 0);
+        mHomePlanet = (uint32_t)-1;
+        mHomeStar = (uint32_t)-1;
+        ((C_00baf630*)SP::StarManager())->FUN_00baf630(mEmpireId, 0);
+        ((MsgSrv*)SP::MessageServer())->Emit4(0x43f2586, 0, 0, 0);
     }
 
-    uint32_t pid = SP::GetPlayerEmpireID();
-    int32_t an = (int32_t)(((int32_t)mAlliesEnd - (int32_t)mAlliesBegin) >> 2);
-    if (an > 0)
+    const uint32_t playerId = SP::GetPlayerEmpireID();
+    const int allyCount = mAllies.size();
+    for (int k = 0; k < allyCount; ++k)
     {
-        for (int32_t k = 0; k < an; k++)
+        if (mAllies[k]->mEmpireId == playerId)
         {
-            if (mAlliesBegin[k] == pid)
-            {
-                MsgSrv* ms = (MsgSrv*)SP::MessageServer();
-                ms->Emit4(0x43f2585, 0, 0, 0);
-                break;
-            }
+            ((MsgSrv*)SP::MessageServer())->Emit4(0x43f2585, 0, 0, 0);
+            break;
         }
     }
 
-    if (found != 0)
+    if (otherPlanet != 0)
     {
-        if (mCommContext == (uint32_t)-1)
-            SetHomePlanet((cRewardTierOwner*)(uint32_t)found);
+        if (mHomePlanet == (uint32_t)-1)
+            SetHomePlanet((cRewardTierOwner*)otherPlanet);
         return true;
     }
-    return RemoveStar((void*)found, true);
+    return RemoveStar(star, true);
 }
 
 void* __cdecl operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0

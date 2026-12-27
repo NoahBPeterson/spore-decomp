@@ -1,7 +1,6 @@
 // s0046d660 -- /arch:SSE region of SPBake/SPEditorExportUtilities.obj (editor model / skin export).
 //
 // 0x0046d660  quaternion-from-matrix wrapper around rw::math::fpu::QuaternionFromMatrix33<float,0>
-// 0x0046d6c0  min-z comparison between flagged and plain blocks of a block array
 // 0x0046d840  loads an editor model from a resource and updates the target skin object
 // 0x0046dad0  rebuilds the skin's creature material info and per-block material objects
 // 0x0046de70  fills the export buffers (positions/uvs/colors/weights) from the model's block list
@@ -65,8 +64,6 @@ struct cSPEditorBlock {
 
 // ---- small refcounted helpers --------------------------------------------
 
-extern const float kFltMax;                                              // 0x013eec70
-extern const float kSymmetryTolerance;                                   // 0x013ec480 (0.2f)
 extern const float kMaterialDepth;                                       // 0x013ebc4c (60.0f)
 extern const char kEditorAllocName[];                                    // 0x013eb430 "Editor"
 
@@ -87,30 +84,6 @@ float* FUN_0046d660(float* out, const float* m)
     out[2] = q[2];
     out[3] = q[3];
     return out;
-}
-
-// @ 0x0046d6c0
-bool F_0046d6c0(cSPEditorBlock** ppBlocks, int nBlocks)
-{
-    float t32 = kSymmetryTolerance;                                      // tolerance
-    float p32 = kFltMax;                                                 // min of the unflagged blocks
-    float n10 = kFltMax;                                                 // min of the flagged blocks
-    for (int n37 = 0; n37 < nBlocks; n37++) {
-        cSPEditorBlock* owner = ppBlocks[n37];
-        cSPBoundingBox n2 = owner->GetBBox(0, true, false);
-        if (owner->mFlags.test(7) || owner->mFlags.test(0x2d)) {
-            if (n10 > n2.mMin[2])
-                n10 = n2.mMin[2];
-        } else {
-            if (p32 > n2.mMin[2])
-                p32 = n2.mMin[2];
-        }
-    }
-    if (n10 - p32 > t32) {
-        return true;
-    } else {
-        return false;
-    }
 }
 
 // ---- refcounted objects ---------------------------------------------------

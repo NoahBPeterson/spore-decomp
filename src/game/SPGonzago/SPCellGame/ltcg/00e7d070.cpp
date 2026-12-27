@@ -1,5 +1,5 @@
 // Link-time stubs for 0x00e7d070 (tools/matching/ltcg.py). The original linked these functions together with /LTCG:
-// this one takes its handle in eax, 0x00e53460 takes its state in eax, and 0x00e77d50 (SP::sPoisonNova_Start) takes
+// this one takes its handle in eax, 0x00e53460 takes its state in eax, and 0x00e77d50 (SP::sPoisonNova_Start, static in SPCellGame.cpp) takes
 // its cell in esi. The bodies below only repeat those callees' register use: they are stubs, not decompilations.
 #pragma comment(linker, "/EXPORT:?FUN_00e7df40@@YAXHHHM@Z")
 
@@ -17,17 +17,6 @@ void keep_alive_00e53460(int* state)
 #pragma comment(linker, "/EXPORT:" __FUNCDNAME__)
     FUN_00e53460(*state);
 }
-namespace SP {
-__declspec(noinline) void sPoisonNova_Start(void* cell, float dt)
-{
-    void PoisonNovaPrep_00e77d50();
-    void PoisonNovaStep_00e77d50(void* cell, float dt);
-    PoisonNovaPrep_00e77d50();
-    PoisonNovaStep_00e77d50(cell, dt);
-    PoisonNovaStep_00e77d50(cell, dt);
-}
-}
-
 // Some functions of the original's link have 16-byte aligned locals. With one in the link the compiler passes no
 // argument in ebx.
 struct __declspec(align(16)) AlignedVector { float v[4]; };

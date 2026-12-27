@@ -9940,23 +9940,50 @@ __forceinline float SignedAngleTurnTowards(const Vector3_s00cb_02f0& from, const
 { return SP::AngleBetweenNormalizedVectors(*AsRwVector3(&from), *AsRwVector3(&to), *AsRwVector3(&axis)); }
 extern "C" Vector3_s00cb_02f0 RotateTowards_00b0fd00(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float t) throw(...);   // 0x00B0FD00
 
+static __forceinline Vector3_s00cb_02f0 Cross_s00cadf50(const Vector3_s00cb_02f0& a, const Vector3_s00cb_02f0& b)
+{
+    Vector3_s00cb_02f0 result;
+    result.x = a.y * b.z - a.z * b.y;
+    result.y = a.z * b.x - a.x * b.z;
+    result.z = a.x * b.y - a.y * b.x;
+    return result;
+}
+static __forceinline Vector3_s00cb_02f0& ScaleInPlace_s00cadf50(Vector3_s00cb_02f0& v, float s)
+{
+    v.x *= s;
+    v.y *= s;
+    v.z *= s;
+    return v;
+}
+static __forceinline Vector3_s00cb_02f0 Scale_s00cadf50(const Vector3_s00cb_02f0& v, float s)
+{
+    return ScaleInPlace_s00cadf50(Vector3_s00cb_02f0(v), s);
+}
+static __forceinline float WrapAngle_s00cadf50(float angle)
+{
+    const float wrapped = fmodf(angle, kTwoPI);
+    if (wrapped > kPI)
+        return wrapped - kTwoPI;
+    if (wrapped < -kPI)
+        return wrapped + kTwoPI;
+    return wrapped;
+}
+
 // @ 0x00cadf50
 extern "C" __declspec(noinline) Vector3_s00cb_02f0 TurnTowards(const Vector3_s00cb_02f0& from, const Vector3_s00cb_02f0& to, float turnRate, float dt) throw(...)
 {
-    Vector3_s00cb_02f0 result = to;
-    Vector3_s00cb_02f0 axis = from.Cross(to);
-    axis = axis.Normalized();
-    float angle = fmodf(SignedAngleTurnTowards(from, to, axis), kTwoPI);
-    if (angle > kPI)
-        angle -= kTwoPI;
-    else if (angle < -kPI)
-        angle += kTwoPI;
-    float mag = fabsf(angle);
-    float limit = turnRate * dt;
-    if (limit < mag) {
-        axis = RotateTowards_00b0fd00(from, to, limit / mag);
-        result = axis;
-    }
+    Vector3_s00cb_02f0 result(to);
+    const Vector3_s00cb_02f0 axis = Cross_s00cadf50(from, to);
+    const float x = axis.x, y = axis.y;
+    float inverse = 0.0f;
+    float square = axis.z * axis.z;
+    square += y * y;
+    square += x * x;
+    inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
+    const float angle = fabsf(WrapAngle_s00cadf50(SignedAngleTurnTowards(from, to, Scale_s00cadf50(axis, inverse))));
+    const float limit = turnRate * dt;
+    if (fabsf(angle) > limit)
+        result = RotateTowards_00b0fd00(from, to, limit / angle);
     return result;
 }
 

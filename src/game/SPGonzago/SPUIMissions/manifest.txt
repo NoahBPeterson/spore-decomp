@@ -117,3 +117,4 @@
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e1a5e0@PAUSortRef@@UMissionDistanceLess_s00e1a6b0@@@@YAXPAUSortRef@@0UMissionDistanceLess_s00e1a6b0@@@Z  00e1a780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$insertion_sort@USortRef@@UNounLess_s0100ed20@@@eastl@@YAXPAUSortRef@@0UNounLess_s0100ed20@@@Z  0100ed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIMissions.cpp  ??$InsertionSortSimple_s00e1a5e0@PAUSortRef@@UNounLess_s0100ed20@@@@YAXPAUSortRef@@0UNounLess_s0100ed20@@@Z  0100edf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIMissions.cpp  ?InitForSpace@cMissionTracker@@QAEXPAVcSPMission@SP@@@Z  00e17570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -250,14 +250,10 @@ struct creature_instance_data {
     float    root_167c;
     bool     flag_1680;                          // 0x1680
 
-    void FUN_009b8250(float param_2);            // 0x009b8250
-    void FUN_009b83b0(float param_2);            // 0x009b83b0
-    void FUN_009b8650(float param_2);            // 0x009b8650
     void FUN_009b7da0(float param_2);            // 0x009b7da0
     void FUN_009b7c00(float param_2, float* param_3, float param_4); // 0x009b7c00
 
     // this slice
-    void FUN_009b8720(float param_2);            // 0x009b8720
     void FUN_009b8760(float param_2);            // 0x009b8760
     void FUN_009b8d50(float param_2);            // 0x009b8d50
     void FUN_009b8e40(float param_2);            // 0x009b8e40
@@ -272,20 +268,6 @@ struct creature_instance_data {
 using nSPCreatureAnim::creature_instance_data;
 using nSPCreatureAnim::AniDyn;
 using nSPCreatureAnim::SpatialObject;
-
-// ===========================================================================
-// 0x009b8720  apply a new style weight: shrink first, then blend the limit
-// ===========================================================================
-// @ 0x009b8720
-void creature_instance_data::FUN_009b8720(float param_2)
-{
-    FUN_009b8250(param_2);
-    if (*(char*)(*(int*)this + 0x3f4) != 0) {
-        FUN_009b83b0(param_2);
-    } else {
-        FUN_009b8650(param_2);
-    }
-}
 
 // ===========================================================================
 // 0x009b8760  rebuild the walk goal (position + heading) for the current frame

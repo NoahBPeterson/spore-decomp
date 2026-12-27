@@ -1393,6 +1393,7 @@ struct VecU8 {
     u8* mpCap;                                                               // +0x08
 
     u32 size() const { return (u32)(mpEnd - mpBegin); }
+    u8* data() const { return mpBegin; }
 
     u8* erase(u8* first, u8* last) {
         MemcpyT(first, last, (u32)(mpEnd - last));
@@ -1430,6 +1431,7 @@ struct Hinter {
     char   Read(Entry* e, void* dst, int n);                                 // 0x87cf00
     void   Free(Entry* e);                                                   // 0x87cef0
 };
+struct SectionMark { u32 mSize; u32 mMagic; };                            // 8 bytes at each end of a section
 struct Coder_s0068_e670 {
     VecU8 mData;                                                             // +0x00
     u32 f0c;                                                                 // +0x0c
@@ -1467,6 +1469,7 @@ struct Coder_s0068_e670 {
 
     char ReadHeader(int* out);  // 0x0068e670 (Coder::ReadHeader)
     int  InitBitmap(int width, int height, int bits, u8 flag);  // 0x0068e8f0 (Coder::InitBitmap)
+    bool LoadSection(void* io);
     char ReadData(void* io);
     char OpenData(const char* path);  // 0x0068eb50 (Coder::OpenData)
     char WriteData(const u8* data, u32 n);  // 0x0068eca0 (Coder::WriteData)
@@ -4759,57 +4762,45 @@ int Coder_s0068_e670::InitBitmap(int width, int height, int bits, u8 flag)
     return (int)mData.mpBegin;
 }
 
-// @ 0x0068e9a0
-char Coder_s0068_e670::ReadData(void* io) {
-    mStream.clear();
-    if (!io) return 0;
+// Reads the section at the end of `io`: a mark, the crc, the length, the format tag and the payload.
+__forceinline bool Coder_s0068_e670::LoadSection(void* io) {
+    if (!io) return false;
     IReader_s0068_e9a0* r = (IReader_s0068_e9a0*)io;
-    u32 hdr[2];
+    SectionMark tail;
     u32 crcStored;
     u32 size;
     u32 magic;
-    if (!r->Seek(-0xc, 2)) return 0;
-    if (r->Read(hdr, 8) != 8) return 0;
-    if (hdr[1] != 0xe6adc7ce && hdr[1] != 0xe6f1a35c) return 0;
-    if (hdr[0] == 0) return 0;
-    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&crcStored, 1, 0)) return 0;
-    if (!r->Seek(-(int)(hdr[0] + 0x1c), 2)) return 0;
-    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&size, 1, 0)) return 0;
-    if (size != hdr[0] + 0x10) return 0;
-    if (r->Read(&magic, 4) != 4) return 0;
-    if (magic != gFmtTag_s0068_e9a0) return 0;
+    if (!r->Seek(-0xc, 2)) return false;
+    if (r->Read(&tail, 8) != 8) return false;
+    if (tail.mMagic != 0xe6adc7ce && tail.mMagic != 0xe6f1a35c) return false;
+    if (tail.mSize == 0) return false;
+    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&crcStored, 1, 0)) return false;
+    const int total = (int)(tail.mSize + 0x1c);
+    if (!r->Seek(-total, 2)) return false;
+    if (!EA::IO::ReadInt32((EA::IO::IStream*)r, (int*)&size, 1, 0)) return false;
+    if (size != tail.mSize + 0x10) return false;
+    if (r->Read(&magic, 4) != 4) return false;
+    if (magic != gFmtTag_s0068_e9a0) return false;
     mStream.resize(size);
-    if ((u32)r->Read(mStream.mpBegin, (int)size) != size) {
-        mStream.eraseAll();
-        return 0;
-    }
-    {
-        u32* p = (u32*)mStream.mpBegin;
-        u32* tail = (u32*)(mStream.mpEnd - 8);
-        if (p[0] != 0xe6adc7ce && p[0] != 0xe6f1a35c) {
-            mStream.eraseAll();
-            return 0;
-        }
-        if (p[1] != 0) {
-            mStream.eraseAll();
-            return 0;
-        }
-        if (tail[0] != hdr[0]) {
-            mStream.eraseAll();
-            return 0;
-        }
-        if (tail[1] != 0xe6adc7ce && tail[1] != 0xe6f1a35c) {
-            mStream.eraseAll();
-            return 0;
-        }
-        u32 crc = CRC32((const unsigned char*)&gFmtTag_s0068_e9a0, 4, 0xffffffff, 0);
-        crc = CRC32((const unsigned char*)mStream.mpBegin, (u32)(mStream.mpEnd - mStream.mpBegin), crc, 1);
-        if (crc != crcStored) {
-            mStream.eraseAll();
-            return 0;
+    if (r->Read(mStream.data(), (int)size) == (int)size) {
+        const u8* const begin = mStream.mpBegin;
+        const SectionMark* const head = (const SectionMark*)begin;
+        const SectionMark* const foot = (const SectionMark*)(begin + mStream.size() - 8);
+        if ((head->mSize == 0xe6adc7ce || head->mSize == 0xe6f1a35c) && head->mMagic == 0 &&
+            foot->mSize == tail.mSize && (foot->mMagic == 0xe6adc7ce || foot->mMagic == 0xe6f1a35c)) {
+            u32 crc = CRC32((const unsigned char*)&gFmtTag_s0068_e9a0, 4, 0xffffffff, 0);
+            crc = CRC32(mStream.data(), mStream.size(), crc, 1);
+            if (crc == crcStored) return true;
         }
     }
-    return 1;
+    mStream.eraseAll();
+    return false;
+}
+
+// @ 0x0068e9a0
+char Coder_s0068_e670::ReadData(void* io) {
+    mStream.clear();
+    return LoadSection(io);
 }
 
 // @ 0x0068eb50

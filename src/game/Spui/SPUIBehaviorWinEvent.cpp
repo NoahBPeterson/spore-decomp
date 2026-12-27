@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include "EA/UTFWin/SerItem.h"
 #include "EA/UTFWin/SerTypeInfo.h"
+#include "cSPUIWinEventBroadcaster.h"
 #include <cstddef>
 #include <math.h>
 struct VObj;
@@ -132,10 +133,7 @@ struct EventDispatchHandler {
   bool Dispatch(int msg, void *arg);           // 0x007fc880
 };
 
-struct IBehaviorBroadcastServer {
-  bool Add(void* a, void* b, char c); // 0x007fa390
-};
-extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer = 0; // 0x0164b1f8
+extern "C" cSPUIWinEventBroadcaster* kBehaviorBroadcastServer = 0; // 0x0164b1f8
 
 struct IBehaviorTargetObj {
   virtual void s0();
@@ -318,13 +316,19 @@ void BoolStateBehavior::Activate(bool on) {
   ((EventActivateSubobject*)this)->Activate(on);
 }
 
+extern "C" char g_14161c4[];  // 0x014161c4  vtables of the event and its subobjects
+extern "C" char g_14161ac[];  // 0x014161ac
+extern "C" char g_14162a4[];  // 0x014162a4
+extern "C" char g_141619c[];  // 0x0141619c
+extern "C" char g_1416140[];  // 0x01416140
+
 // @ 0x007fea90
 void* WinEvent::DeletingDtor(unsigned char flags) {
-  mVtbl0 = reinterpret_cast<void*>(0x14161c4);
-  mVtbl4 = reinterpret_cast<void*>(0x14161ac);
-  mVtbl8 = reinterpret_cast<void*>(0x14162a4);
-  *reinterpret_cast<void**>(&mDispatcher) = reinterpret_cast<void*>(0x141619c);
-  mpTarget = reinterpret_cast<IBehaviorMsg*>(0x1416140);
+  mVtbl0 = g_14161c4;
+  mVtbl4 = g_14161ac;
+  mVtbl8 = g_14162a4;
+  *reinterpret_cast<void**>(&mDispatcher) = g_141619c;
+  mpTarget = reinterpret_cast<IBehaviorMsg*>(g_1416140);
   BaseDtor();
   if (flags & 1) EA::UTFWin::MultiHeapObject::operator delete(this);
   return this;
@@ -505,7 +509,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
       local->mIsInitial = 1;
       SendBehavior(local->mpEventKey, local);
       if (Event()->mbBroadcastMode) {
-        kBehaviorBroadcastServer->Add(local->mpEventKey, local, 0);
+        kBehaviorBroadcastServer->BroadcastMessage((unsigned int)local->mpEventKey, local, false);
       }
     } else {
       Event()->mpWindow->SetFlag(1, 0);
@@ -526,7 +530,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
         local->mIsInitial = 0;
         SendBehavior(local->mpEventKey, local);
         if (Event()->mbBroadcastMode) {
-          kBehaviorBroadcastServer->Add(local->mpEventKey, local, 1);
+          kBehaviorBroadcastServer->BroadcastMessage((unsigned int)local->mpEventKey, local, true);
         }
       }
       if (local) local->vtbl.Release();

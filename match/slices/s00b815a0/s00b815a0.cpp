@@ -89,35 +89,6 @@ void cPlanetModel::DirectionToSurfacePosition(Vec3* out, const Vec3* dir)
 }
 
 // =======================================================================================
-// 00b816f0 -- pick one of the two transforms based on the f0 flag
-// =======================================================================================
-Vec3* cPlanetModel::FUN_00b816f0(Vec3* out, const Vec3* dir)
-{
-    if (f0)
-        FUN_00b81630(out, dir);
-    else
-        DirectionToSurfacePosition(out, dir);
-    return out;
-}
-
-// =======================================================================================
-// 00b81720 -- random direction scaled to the surface radius
-// =======================================================================================
-void cPlanetModel::FUN_00b81720(Vec3* out)
-{
-    Vec3 d;
-    RandomDirection3(&d);
-    float r = (float)GetRadiusAt((uint)&d);
-    Vec3 res;
-    res.x = d.x * r;
-    res.y = d.y * r;
-    res.z = d.z * r;
-    out->x = res.x;
-    out->y = res.y;
-    out->z = res.z;
-}
-
-// =======================================================================================
 // 00b81780 -- SP::cPlanetModel::MakeRandomWorldPosition
 // =======================================================================================
 void cPlanetModel::MakeRandomWorldPosition(Vec3* out, const Vec3* dir, float a, float b)
@@ -274,25 +245,6 @@ void cPlanetModel::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float
     out->x = (inv2 * rx) * rr2;
     out->y = (ry * inv2) * rr2;
     out->z = (rz * inv2) * rr2;
-}
-
-// =======================================================================================
-// 00b82060 -- surface position of a coordinate, fallback to the default direction
-// =======================================================================================
-Vec3* cPlanetModel::FUN_00b82060(Vec3* out, int a, int b)
-{
-    Vec3 local;
-    if (mpISphere != 0) {
-        ((void(__thiscall*)(void*, Vec3*, int, int))VTC(mpSphere, 0x108))(mpSphere, &local, a, b);
-        if (!(DAT_016881f0.x == local.x && DAT_016881f0.y == local.y && DAT_016881f0.z == local.z)) {
-            DirectionToSurfacePosition(out, &local);
-            return out;
-        }
-    }
-    out->x = DAT_016881f0.x;
-    out->y = DAT_016881f0.y;
-    out->z = DAT_016881f0.z;
-    return out;
 }
 
 // =======================================================================================

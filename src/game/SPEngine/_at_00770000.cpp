@@ -2125,21 +2125,19 @@ void cShaderPreviewB::Draw(int unused, int unused2, cViewer** ppViewer, uint32_t
     if (!g.b.flagA) return;
     void* tex = 0;
     if (!((SP::cViewer*)(*ppViewer))->BeginUpdate()) return;
-    uint32_t k0 = g.b.key[0], k1 = g.b.key[1];
-    SlotEntry** arr = slots.mpBegin;
-    uint32_t mode = g.b.mode;
-    SlotEntry* ent;
-    if ((k0 & k1) == 0xffffffff)
-        ent = arr[mode];
+    // The slots from 6 on are the textured variants; a key of all ones means no texture.
+    const ResKey& key = *(const ResKey*)g.b.key;
+    CompiledState* cs;
+    if ((key.a & key.b) != 0xffffffff)
+        cs = slots.mpBegin[g.b.mode + 6]->cs;
     else
-        ent = arr[mode + 6];
-    CompiledState* cs = ent->cs;
-    if ((k0 & k1) != 0xffffffff) {
-        if (k0 == 0x11330cf && k1 == 0) {
+        cs = slots.mpBegin[g.b.mode]->cs;
+    if ((g.b.key[0] & key.b) != 0xffffffff) {
+        if (key.a == 0x11330cf && key.b == 0) {
             tex = res17c->GetDefaultTexture();
         } else {
-            int* idx = hash.Find((ResKey*)g.b.key);
-            tex = texVec.mpBegin[*idx].p->tex;
+            const int slot = *hash.Find(&key);
+            tex = texVec.mpBegin[slot].p->tex;
             if (!tex) return;
         }
     }
@@ -3855,6 +3853,57 @@ Inline40_77e2c0::Inline40_77e2c0(char* first, char* last)
   begin = storage;
   cap = storage + sizeof(buf);
   ((Vec4Assign_77e2c0*)this)->FUN_0077d800(first, last, Inline40_RandomIterTag());
+}
+
+// The vector that SPGraphicsLightingManager.cpp's FixedVec400 builds (16-byte elements).
+struct InputIteratorTag {};
+struct FixedVecItem_s0077d800 {
+    __m128 mValue;
+    FixedVecItem_s0077d800(const FixedVecItem_s0077d800& x) : mValue(x.mValue) {}
+    FixedVecItem_s0077d800& operator=(const FixedVecItem_s0077d800& x) { mValue = x.mValue; return *this; }
+};
+static inline FixedVecItem_s0077d800* CopyItems_s0077d800(const FixedVecItem_s0077d800* first,
+    const FixedVecItem_s0077d800* last, FixedVecItem_s0077d800* dest)
+{
+    for (; first != last; ++first, ++dest)
+        *dest = *first;
+    return dest;
+}
+struct FixedVec400 {
+    FixedVecItem_s0077d800* mpBegin;       // +0x00
+    FixedVecItem_s0077d800* mpEnd;         // +0x04
+    FixedVecItem_s0077d800* mpCapacity;    // +0x08
+    int                     mAllocator;    // +0x0c
+    FixedVecItem_s0077d800* mpPoolBegin;   // +0x10
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    void DoAssignFromIterator(int first, int last, InputIteratorTag);
+};
+typedef FixedVecItem_s0077d800* (__thiscall* AllocateAndCopy_s0077d800)(FixedVec400* self, unsigned n,
+    const void* first, const void* last);
+
+// @ 0x0077d800
+void FixedVec400::DoAssignFromIterator(int firstItem, int lastItem, InputIteratorTag)
+{
+    const FixedVecItem_s0077d800* first = (const FixedVecItem_s0077d800*)firstItem;
+    const FixedVecItem_s0077d800* last = (const FixedVecItem_s0077d800*)lastItem;
+    const unsigned n = (unsigned)(last - first);
+    if (n > (unsigned)(mpCapacity - mpBegin)) {
+        FixedVecItem_s0077d800* const pNewBegin =
+            reinterpret_cast<AllocateAndCopy_s0077d800>(&FUN_0077d6c0)(this, n, first, last);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+        mpBegin = pNewBegin;
+        mpEnd = pNewBegin + n;
+        mpCapacity = mpEnd;
+    }
+    else if (n <= size()) {
+        mpEnd = CopyItems_s0077d800(first, last, mpBegin);
+    }
+    else {
+        const FixedVecItem_s0077d800* const position = first + size();
+        CopyItems_s0077d800(first, position, mpBegin);
+        mpEnd = (FixedVecItem_s0077d800*)UninitCopyVec4((__m128*)position, (__m128*)last, (__m128*)mpEnd);
+    }
 }
 
 // ---- items of slice s0077e320 ----

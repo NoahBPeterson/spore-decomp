@@ -25,6 +25,7 @@
 #include "eastl/string.h"
 #include "eastl/vector.h"
 #include "SP/Accessor.h"
+#include "sse_helpers.h"
 #include "SP/CreatureAbilityStandIns.h"
 extern "C" void* const kRefCountBaseVtbl[];
 extern const float g_zero;
@@ -1041,6 +1042,51 @@ void cSPSkinPaintParticlerestrictCommand::Execute(EA::ArgScript::cArguments& arg
         brush->mFlags |= 0x10;
 }
 
+// The userColor command of the particle block (name unrecovered).
+extern "C" __declspec(dllimport) int __cdecl _strnicmp(const char*, const char*, size_t);
+extern "C" __declspec(dllimport) int __cdecl isdigit(int);
+extern "C" __declspec(dllimport) long __cdecl atol(const char*);
+// The colour the parser returns and RGBtoHSV takes: the three floats with the copy shape retail uses.
+struct PaintColor_s00538b80 {
+    float x, y, z;
+    PaintColor_s00538b80() {}
+    PaintColor_s00538b80(const PaintColor_s00538b80& v) { x = v.x; y = v.y; z = v.z; }
+    PaintColor_s00538b80(const rw::math::fpu::Vector3Template<float, 0>& v) { x = v.x; y = v.y; z = v.z; }
+    float& operator[](int i) { return (&x)[i]; }
+    void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
+};
+extern "C" PaintColor_s00538b80 __cdecl RGBtoHSV(PaintColor_s00538b80 rgb); // 0x00529d30
+struct cSPSkinPaintParticleCommand_s00538b80
+    : public EA::ArgScript::cCommandStateT<cSPSkinPaintParticleEffectBlockCommand, ArgScriptCommandBase> {
+    void Execute(EA::ArgScript::cArguments& args);
+};
+
+// @ 0x00538b80
+void cSPSkinPaintParticleCommand_s00538b80::Execute(EA::ArgScript::cArguments& args)
+{
+    nSPSkinner::cPaintBrushDescription* brush = mState->mpDesc;
+    int count = 0;
+    const char* const* argv = args.MainArguments(&count, 1, 1);
+    if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
+        uint32_t index = atol(argv[0] + 5) - 1;
+        if (index >= 3) do { return; } while (0);
+        brush->mUserColorIndex = index;
+        ((PaintColor_s00538b80&)brush->mUserColorHSV).Set(0.0f, 0.0f, 1.0f);
+    } else if (_stricmp(argv[0], "identity") == 0) {
+        brush->mUserColorIndex = -2;
+        ((PaintColor_s00538b80&)brush->mUserColorHSV).Set(0.0f, 0.0f, 1.0f);
+    } else {
+        PaintColor_s00538b80 color = reinterpret_cast<EA::ArgScript::cIParser*>(mParser)->ParseRGB(argv[0]);
+        color[0] = SseClamp01(color[0]);
+        color[1] = SseClamp01(color[1]);
+        color[2] = SseClamp01(color[2]);
+        brush->mUserColorIndex = -1;
+        (PaintColor_s00538b80&)brush->mUserColorHSV = RGBtoHSV(color);
+    }
+    if (args.HasFlag("identity"))
+        brush->mFlags |= 0x80;
+}
+
 // @ 0x00539bf0
 void cSPSkinPaintParticlediffuseColorCommand::Execute(EA::ArgScript::cArguments& args)
 {
@@ -1695,7 +1741,7 @@ ParticleDescRef* ParticleDescRef::Assign(cSPSkinPaintParticleDescription* p)
 // @ 0x0053b1c0
 PaintCompatA* PaintCompatA::ConstructDouble()
 {
-    new (this) EA::ArgScript::cCommandBase();
+    ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();   // MSVC: run the constructor on this
     mpVtbl = &g_vtbl_PaintCompatCommand;
     mpVtbl = &g_vtbl_PaintCompatCommand;
     return this;
@@ -1704,7 +1750,7 @@ PaintCompatA* PaintCompatA::ConstructDouble()
 // @ 0x0053b1f0
 PaintCommandObject* PaintCommandObject::Construct()
 {
-    new (this) EA::ArgScript::cCommandBase();
+    ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();   // MSVC: run the constructor on this
     mpVtbl = &g_vtbl_PaintCompatCommand;
     return this;
 }

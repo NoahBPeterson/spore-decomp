@@ -10,6 +10,7 @@
 ../src/game/Swarm/DistributeEffect.cpp  ?StreamTextureParticles@cDistributeEffect@Swarm@EA@@UAEXPAVcITextureParticleRenderer@23@@Z  00a89a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?MapSample@cDistributeEffect@Swarm@EA@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00a89ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ??0cDistributeSample@Swarm@EA@@QAE@ABU012@@Z  00a89de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/DistributeEffect.cpp  ?CopyTransforms@port_00a89f70@@YAPAUcSPTransform_s00a8_9f70@1@PBU21@0PAU21@@Z  00a89f70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CopyDistributeSamples@Swarm@EA@@YAPAUcDistributeSample@12@PAU312@00@Z  00a8a0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?CopyBackwardDistributeSamples@Swarm@EA@@YAPAUcDistributeSample@12@PAU312@00@Z  00a8a0f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/DistributeEffect.cpp  ?Destroy@cSurfaceRecVector@Swarm@EA@@QAEXXZ  00a8c440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

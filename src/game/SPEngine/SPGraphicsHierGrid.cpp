@@ -1600,7 +1600,8 @@ SP::cHierGrid::cHierGrid()
 int SP::cHierGrid::Add(float radius, const cSPVector3& pos, void* extra)
 {
     SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
-    unsigned value[3] = { 0, 0, 0 };
+    unsigned value[3];
+    value[2] = 0;   // only the third word of the new slot is initialised
     unsigned id = slots->CreateSlot(value);
     mNumObjects += 1;
     Add(static_cast<int>(id), radius, pos, extra);

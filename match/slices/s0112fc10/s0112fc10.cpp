@@ -357,15 +357,6 @@ int AiffPlayer_setTableGain(void* fmt, int index, AiffPlayer* self)
     return 0;
 }
 
-// @ 0x01130270
-// Start playback from the beginning.
-int AiffPlayer_start(AiffPlayer* self)
-{
-    FUN_0113fba0(self->mStartHandle, 0);
-    self->mState = 1;
-    return 0;
-}
-
 // 0x011302a0: not byte-exact; the byte-exact version is the lifted one in match/slices/s011302a0/s011302a0.cpp
 // Set the start position (in samples).
 int AiffPlayer_setStart(void* fmt, AiffPlayer* self)

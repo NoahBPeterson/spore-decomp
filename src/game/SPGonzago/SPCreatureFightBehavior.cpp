@@ -720,7 +720,7 @@ struct FightGroup_s00d6_7140 {
     U32   mSlot1A4;         // +0x1a4
     U8    mByte1A8;         // +0x1a8
     U8    mPad1A9[3];
-    U32   mVec1AC[3];       // +0x1ac .. +0x1b4
+    SP::Vec3 mTargetPosition;   // +0x1ac
     U8    mPad1B8[0x1d8 - 0x1b8];
     U32   mField1D8;        // +0x1d8
 };
@@ -2810,38 +2810,39 @@ SlotPayload* FUN_00d67660()
     return result;
 }
 
+static inline void AddRefFightSlot(U32 token)
+{
+    SP::SlotBody* slot = SP::GetFightSlotBody(token);
+    if (slot)
+        ++slot->mRefCount;
+}
+
+// Puts the creature in the fight group around its target, creating the group when there is none.
 // @ 0x00d67700
 __declspec(noinline) void FindGroup(Creature* creature)
 {
     void* manager = GetOrderManager();
-    void* objA = ((SP::cSPCreatureBase*)creature)->GetTargetObject();
+    VT* target = (VT*)((SP::cSPCreatureBase*)creature)->GetTargetObject();
 
     FindKey key;
-    key.mpObject = objA;
+    key.mpObject = target;
     key.mpCreature = creature;
 
-    void* group = ((cOrderMgr_s00d6_7700*)manager)->FindNode(0x60995fc, (void*)&RingNodeMatches, &key);
-    if (group != 0) {
-        if (((FnBC9B50*)group)->f() == 0) {
-            return;
-        }
+    FightGroup_s00d6_7140* group = (FightGroup_s00d6_7140*)((cOrderMgr_s00d6_7700*)manager)->FindNode(0x60995fc, (void*)&RingNodeMatches, &key);
+    if (group == 0 || ((FnBC9B50*)group)->f()) {
+        group = (FightGroup_s00d6_7140*)((::VignetteList*)manager)->Insert((char const*)(0x60995fc), 0x20, 0xce9f6639, (int)("Fight"));
+
+        SlotPayload* slot = FUN_00d67660();
+        group->mSlot1A4 = slot->mToken;
+        group->mByte1A8 = 0;
+        group->mTargetPosition = *(const SP::Vec3*)((VT*)target->q02())->q11();
+        SP::ComputeFightSlot((SP::cTribeFightSlotInfo*)slot, (SP::cSPCreatureBase_s00d6_61a0*)target->q02(), creature->mSubSys.q29());
     }
 
-    group = ((::VignetteList*)manager)->Insert((char const*)(0x60995fc), 0x20, 0xce9f6639, (int)("Fight"));
-
-    SlotPayload* slot = FUN_00d67660();
-    ((FightGroup_s00d6_7140*)group)->mSlot1A4 = slot->mToken;
-    ((FightGroup_s00d6_7140*)group)->mByte1A8 = 0;
-
-    void* objB = ((VT*)objA)->q02();
-    U32* vec = (U32*)((VT*)objB)->q11();
-    ((FightGroup_s00d6_7140*)group)->mVec1AC[0] = vec[0];
-    ((FightGroup_s00d6_7140*)group)->mVec1AC[1] = vec[1];
-    ((FightGroup_s00d6_7140*)group)->mVec1AC[2] = vec[2];
-
-    float f = creature->mSubSys.q29();
-    void* r = ((VT*)objA)->q02();
-    SP::ComputeFightSlot((SP::cTribeFightSlotInfo*)slot, (SP::cSPCreatureBase_s00d6_61a0*)r, f);
+    AddRefFightSlot(group->mSlot1A4);
+    SP::cTribeFightSlotInfo* slot = (SP::cTribeFightSlotInfo*)SP::GetFightSlotBody(group->mSlot1A4);
+    if (creature->mSubSys.q29() > slot->mDistance)
+        SP::ComputeFightSlot(slot, (SP::cSPCreatureBase_s00d6_61a0*)target->q02(), creature->mSubSys.q29());
 
     ((cVarListEditor*)creature->mpB4C)->SetSelection((SelItem*)group, (int)creature, 0, 0);
 }

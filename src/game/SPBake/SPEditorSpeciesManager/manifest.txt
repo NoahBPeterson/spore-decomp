@@ -135,3 +135,8 @@
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FindMatchingCreatures@SP@@YAHAAUProfileVector@1@PAUcSpeciesArchetype_s004d_f2d0@1@HPBUcSpeciesProfile_s004d_f2d0@1@_NPAUConstraintVector@1@@Z  004d2200  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetReplacementKeyForArchetype@cSPEditorSpeciesManager_s004d_f2d0@SP@@QAE_NABVKey@ResourceMan@EA@@PAUcSpeciesArchetype_s004d_f2d0@2@AAV345@@Z  004df830  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorSpeciesManager.cpp  ??0cSpeciesProfile@@QAE@ABUResKey@@_N@Z  004d3dd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?GetField@SpeciesDBLayout_s004d47d0@@QAEHH@Z  004d47d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Update@SpeciesProfile@@QAEXPAX_N@Z  004d8c10  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?FillInProfileValues@cSpeciesProfile@SP@@QAE_NPBVcCreatureAbility@2@PAVcPropertyList@2@@Z  004d90a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ??1cSpeciesArchetype_s004e_01d0@SP@@QAE@XZ  004db1b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorSpeciesManager.cpp  ?Init@cSPEditorSpeciesManager@SP@@QAEXXZ  004db470  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

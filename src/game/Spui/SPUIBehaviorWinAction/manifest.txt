@@ -3,9 +3,11 @@
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetTimeFunction@Interp@@QAEXPAUIObj@@@Z  007fdb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetValueInterp@Interp@@QAEXPAUIObj@@@Z  007fdb90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetWindow@State@@QAEXPAUIObj@@@Z  007fe0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehaviorWinAction.cpp  ?Refresh@State@@QAEHXZ  007fe130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?DeletingDtor@Interp@@QAEPAXE@Z  007fe330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?init_1542c44@@YAXXZ  012f7570  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?DeletingDtor@State@@QAEPAXE@Z  007fe390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?SetAllocatorObj@State@@QAEXXZ  007fdfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?HandleMessage@Interp@@QAE_NHPAX@Z  007fdbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinAction.cpp  ?Activate@State@@QAE_NH@Z  007fe3f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehaviorWinAction.cpp  ?InitWith@State@@QAE_NH@Z  007fdfe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

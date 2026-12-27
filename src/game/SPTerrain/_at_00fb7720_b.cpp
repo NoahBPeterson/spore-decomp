@@ -11,16 +11,96 @@ struct TC1 { void QuadReset(int arg); void QuadSetSplit(float p);
              void SetVec2(int* p); void QuadSetHeight(float p);
              void QuadAddRibbonPolys(int* p); };
 
-// @ 0x00fb7920  
+// 0x00fb7920: SPTerrain/_at_00fb0000.cpp
+// A byte string as eastl lays it out; an element of the quad's table holds two of them.
+struct QuadString_s00fb7960
+{
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int   mAllocator;
+};
+struct QuadElem_s00fb7960                        // 0x2c bytes
+{
+    QuadString_s00fb7960 mFirst;                 // +0x00
+    QuadString_s00fb7960 mSecond;                // +0x10
+    int                  mRest[3];
+};
+void operator delete[](void* p);                 // 0x00f47380
 
 // @ 0x00fb7960  free each 0x2c-stride element in [first,last)
+void __stdcall FreeQuadRange(QuadElem_s00fb7960* first, QuadElem_s00fb7960* last)
+{
+    for (; first < last; ++first) {
+        char* second = first->mSecond.mpBegin;
+        if (first->mSecond.mpCapacity - second > 1 && second != 0)
+            operator delete[](second);
 
-// @ 0x00fb79b0  
+        char* head = first->mFirst.mpBegin;
+        if (first->mFirst.mpCapacity - head > 1 && head != 0)
+            operator delete[](head);
+    }
+}
+
+// 0x00fb79b0: match/slices/s00fb79b0
+struct IQuadObject_s00fb7a60
+{
+    virtual void v0();
+    virtual void Release();                      // +0x04
+    virtual void v2();
+    virtual void Shutdown();                     // +0x0c
+};
+struct QuadHolder_s00fb7a60
+{
+    IQuadObject_s00fb7a60* mpObject;             // +0x00
+    int                    mElements[1];         // +0x04 (freed by 0x00fb79b0)
+};
+void __fastcall FUN_00fb79b0(void* elements);    // 0x00fb79b0
+
 // @ 0x00fb7a60  release the quad element vector then free its storage
+void __fastcall QuadReleaseVec(QuadHolder_s00fb7a60* self)
+{
+    if (self->mpObject != 0) {
+        self->mpObject->Shutdown();
+        IQuadObject_s00fb7a60* object = self->mpObject;
+        if (object != 0) {
+            self->mpObject = 0;
+            object->Release();
+        }
+    }
+    FUN_00fb79b0(self->mElements);
+}
 
 // @ 0x00fb7a90  initialise the quad's scalar parameters and sub-buffers
 
-// @ 0x00fb7b30  
+// Vtable view of the object the quad points at (slot +0x48).
+struct IQuadOwner_s00fb7b30
+{
+    virtual void v0();  virtual void v1();  virtual void v2();  virtual void v3();
+    virtual void v4();  virtual void v5();  virtual void v6();  virtual void v7();
+    virtual void v8();  virtual void v9();  virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(int arg);
+};
+struct QuadSplit_s00fb7b30
+{
+    IQuadOwner_s00fb7b30* mpOwner;               // +0x000
+    char  mOther04[0x2c - 4];
+    float mSplit;                                // +0x02c
+    char  mOther30[0x624 - 0x30];
+    float mSplitBias;                            // +0x624
+};
+
+// @ 0x00fb7b30  set the quad's split parameter (thiscall, ret 4)
+void TC1::QuadSetSplit(float p)
+{
+    QuadSplit_s00fb7b30* self = (QuadSplit_s00fb7b30*)this;
+    float v = (1.0f - p) - self->mSplitBias;
+    if (0.001f < fabs(self->mSplit - v)) {
+        self->mSplit = v;
+        self->mpOwner->v18(2);
+    }
+}
 
 // @ 0x00fb7b90  return 1 - quad[0x2c]
 float __fastcall QuadOneMinusSplit(int self)

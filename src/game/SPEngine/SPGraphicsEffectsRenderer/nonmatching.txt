@@ -24,11 +24,7 @@
 006f1df0  0  other: moved from match/slices/s006f1770/s006f1770.cpp
 006f1e20  0  other: moved from match/slices/s006f1770/s006f1770.cpp
 006f1f20  0  other: moved from match/slices/s006f1770/s006f1770.cpp
-006ed1a0  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 006e9150  0  other: restored from match/slices/s006e8f90/s006e8f90.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 006ebea0  0  other: restored from match/slices/s006eae40/s006eae40.cpp; flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE
 006ecb40  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-006ed070  0  other: restored from match/slices/s006ec0c0/s006ec0c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-006ed6f0  0  other: restored from match/slices/s006ed2c0/s006ed2c0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
-006eeb60  0  other: restored from match/slices/s006ee1f0/s006ee1f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-
 006eed00  2302  complete (cube VB/IB/mesh/material/cEffectsModel); calls+consts identical, stack slot layout and eax/ecx/edx vs ebx/ebp register choice for the corner copies differ; flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

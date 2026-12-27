@@ -582,23 +582,8 @@ struct Session {
     void*    mpField18;         // +0x018
     uint32_t pad01c[303];       // +0x01c .. +0x4d7
     void*    mpField4d8;        // +0x4d8
-    char Shutdown();            // 0x006bbde0
     char CheckMount();          // 0x006bc0a0
-    char EnsureMounted();       // 0x006bc0f0
 };
-
-// @ 0x006bbde0  DatabasePackedFile shutdown
-char Session::Shutdown()
-{
-    if (mField0c) {
-        if (mField14)
-            (*(void(__thiscall**)(Session*))((char*)mpVtable + 0x1c))(this);
-        (*(void(__thiscall**)(Session*, void*))((char*)mpVtable + 0x80))(this, mpField4d8);
-        mpField4d8 = 0;
-        mField0c = 0;
-    }
-    return 1;
-}
 
 // @ 0x006bc0a0  drive-mount state query
 char Session::CheckMount()
@@ -614,17 +599,6 @@ char Session::CheckMount()
         return 0;
     }
     return 1;
-}
-
-// @ 0x006bc0f0  drive-mount helper
-char Session::EnsureMounted()
-{
-    if (!(*(char(__thiscall**)(Session*))((char*)mpVtable + 0x60))(this)) {
-        if (!mpField4d8)
-            mpField4d8 = (*(void*(__thiscall**)(Session*, int))((char*)mpVtable + 0x7c))(this, 3);
-        return 0;
-    }
-    return (*(char(__thiscall**)(Session*))((char*)mpVtable + 0x70))(this) != 0;
 }
 
 // ---------------------------------------------------------------------------

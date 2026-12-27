@@ -129,7 +129,6 @@ void hkGskBaseAgent::warpTime(float a, int b, hkCollisionInput&)
 // @ 0x010ed2a0  
 
 #pragma intrinsic(_ReadWriteBarrier)
-// @ 0x010ed380  (point/plane query: closest point in a's frame, radius pushed into w)
 
 // @ 0x010ed000  hkGskfAgent::processCollision
 

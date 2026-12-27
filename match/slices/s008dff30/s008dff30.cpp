@@ -183,15 +183,6 @@ struct CNode {
     void*  mpData;   // +0x08
 };
 
-// List header used by GetDatabaseList: an 8-byte (next/prev) anchor, the
-// allocator used to build the nodes, and the allocation name.
-struct AllocList {
-    void*  mpNext;       // +0x00
-    void*  mpPrev;       // +0x04
-    Alloc* mpAllocator;  // +0x08
-    const char* mpName;  // +0x0c
-};
-
 // ---------------------------------------------------------------------------
 // Database list
 // ---------------------------------------------------------------------------
@@ -330,7 +321,6 @@ class Manager { public:
     Thread::Mutex mAsyncMutex;          // +0x148
 
     int  Fn8dff30(CNode* pList, uint32 nKey);
-    int  GetDatabaseList(AllocList* pList, int nFilter);
     int  Fn8e0140(CNode* pList);
     void GetNameFromKey(Key* pKey, void* pOut);
     int  Fn8e08c0(U32Vec* pOut, uint32 nKey);
@@ -432,30 +422,6 @@ int Manager::Fn8dff30(CNode* pList, uint32 nKey)
                 if (pNew) pNew->mpData = pFac;
                 IntrPushBack(pList, pNew);
             }
-        }
-    }
-    return nCount;
-}
-
-// ===========================================================================
-// @ 0x008E00B0
-// ===========================================================================
-int Manager::GetDatabaseList(AllocList* pList, int nFilter)
-{
-    int nCount = 0;
-    for (DBNode* pNode = mDatabaseList->mpHead; pNode; pNode = pNode->mpNext) {
-        Factory* pDB = (Factory*)pNode->mpDatabase;
-        if (nFilter != 0) {
-            typedef char (__thiscall* FnVf34)(void*, int, int, int, int, int, int);
-            void** pVt = *(void***)pDB;
-            if (!((FnVf34)pVt[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0))
-                continue;
-        }
-        ++nCount;
-        if (pList != 0) {
-            CNode* pNew = (CNode*)pList->mpAllocator->Allocate(0xc, 0, pList->mpName);
-            ::new ((void*)&pNew->mpData) void*(pDB);
-            IntrPushBack((CNode*)pList, pNew);
         }
     }
     return nCount;

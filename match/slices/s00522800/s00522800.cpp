@@ -251,7 +251,6 @@ public:
     void FinishTick();                                    // 0x00523690
     void RebuildBones();                                  // 0x005241e0
     bool RunPaintRequest(cPaintRequest* pReq);            // 0x00522800
-    void CancelPaintRequest(cPaintRequest* pReq);         // 0x00522a40
     void SetOutputTextures(unsigned int, unsigned int, unsigned int, int, bool, bool, bool);
     void SetIdentityEnabled(bool);
     void QueueScript(unsigned int, unsigned int);
@@ -312,18 +311,6 @@ bool cPaintSystem::RunPaintRequest(cPaintRequest* pReq)
             QueueScript(pReq->mScripts[j], pReq->mSeeds[j]);
     }
     return true;
-}
-
-// @ 0x00522a40
-void cPaintSystem::CancelPaintRequest(cPaintRequest* pReq)
-{
-    pReq->mComplete = true;
-    cPaintRequest* pCurrent = mCurrentRequest.mpObject;
-    if (pCurrent == pReq) {
-        FinishTick();
-        SetCreatureSkin(0, 0);
-        mCurrentRequest = 0;
-    }
 }
 
 // @ 0x00522b40

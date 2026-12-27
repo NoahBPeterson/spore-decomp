@@ -1,6 +1,5 @@
 // Slice s00caded0: Simulator::cFlyingLocomotion flight helpers.
 //   0x00CADED0  Simulator::cFlyingLocomotion::cFlyingLocomotion
-//   0x00CADF50  TurnTowards              (steer `from` towards `to`, rate-limited by turnRate*dt)
 //   0x00CAE0E0  ProjectToFlightSurface   (drop `pos` onto the flight surface around a creature flyer)
 //
 // Flags region: /O2 /MD /Gy /TP /arch:SSE /fp:fast  (float math through x87: fsqrt / fmodf->_CIfmod).
@@ -37,12 +36,8 @@ inline Vector3 operator*(const Vector3& a, float s) { return Vector3(a.x * s, a.
 
 // ---- globals ----
 extern Vector3 kZeroVector;         // 0x0169A37C (0, 0, 0)
-extern float kPI;                   // 0x0157D2E8
-extern float kTwoPI;                // 0x0169A3F8
 
 // ---- callees ----
-float SignedAngle(const Vector3& from, const Vector3& to, const Vector3& axis);            // 0x006994A0
-Vector3 RotateTowards(const Vector3& from, const Vector3& to, float t);                     // 0x00B0FD00
 
 struct cLocomotiveObject {
     uint32_t pad00[0x34 / 4];
@@ -98,51 +93,6 @@ Simulator::cFlyingLocomotion::cFlyingLocomotion()
     , mbAligned(false)
     , mLift(0.0f)
 {
-}
-
-struct Vec3_s00ca_df50 {
-    float x, y, z;
-    Vec3_s00ca_df50() {}
-    Vec3_s00ca_df50(const Vec3_s00ca_df50& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3_s00ca_df50& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
-    Vec3_s00ca_df50 operator*(float s) const { return Vec3_s00ca_df50(*this) *= s; }
-};
-float SignedAngle_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, const Vec3_s00ca_df50& axis);        // 0x006994a0
-Vec3_s00ca_df50 RotateTowards_s00ca_df50(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float t);                // 0x00b0fd00
-static inline Vec3_s00ca_df50 Cross_s00ca_df50(const Vec3_s00ca_df50& a, const Vec3_s00ca_df50& b)
-{
-    Vec3_s00ca_df50 result;
-    result.x = a.y * b.z - a.z * b.y;
-    result.y = a.z * b.x - a.x * b.z;
-    result.z = a.x * b.y - a.y * b.x;
-    return result;
-}
-static inline float WrapAngle_s00ca_df50(float angle)
-{
-    const float wrapped = fmodf(angle, kTwoPI);
-    if (wrapped > kPI)
-        return wrapped - kTwoPI;
-    if (wrapped < -kPI)
-        return wrapped + kTwoPI;
-    return wrapped;
-}
-
-// @ 0x00cadf50
-Vec3_s00ca_df50 TurnTowards(const Vec3_s00ca_df50& from, const Vec3_s00ca_df50& to, float turnRate, float dt)
-{
-    Vec3_s00ca_df50 result(to);
-    const Vec3_s00ca_df50 axis = Cross_s00ca_df50(from, to);
-    const float x = axis.x, y = axis.y;
-    float inverse = 0.0f;
-    float square = axis.z * axis.z;
-    square += y * y;
-    square += x * x;
-    inverse = 1.0f / (float)sqrt(square + 1.0e-8f);
-    const float angle = fabsf(WrapAngle_s00ca_df50(SignedAngle_s00ca_df50(from, to, axis * inverse)));
-    const float limit = turnRate * dt;
-    if (fabsf(angle) > limit)
-        result = RotateTowards_s00ca_df50(from, to, limit / angle);
-    return result;
 }
 
 struct Vec3_s00ca_e0e0 {

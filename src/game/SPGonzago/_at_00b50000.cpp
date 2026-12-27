@@ -8026,52 +8026,34 @@ void cGonzagoMode::FUN_00b5d430(int mode)
     ((cTerrainCursor_b5d430*)SP_GetGameTerrainCursor())->sub.SetOrientation((Quat_b5d430*)((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation((Quaternion*)&orientation, (const Vec3*)&pos));
 }
 
+struct IModeAvailability_s00b5d540;                        // a mode strategy; slot 0x24 is the availability test
+typedef bool (__thiscall *AvailabilityFn_s00b5d540)(void*, int);
+struct ModeManager_s00b5d540 { char mPad00[0x20]; int mMode; };
+// The slot's address is taken before the manager is fetched.
+static __forceinline bool IsModeAvailable(IModeAvailability_s00b5d540* strategy)
+{
+    AvailabilityFn_s00b5d540* slot = (AvailabilityFn_s00b5d540*)(*(char**)strategy + 0x24);
+    ModeManager_s00b5d540* manager = (ModeManager_s00b5d540*)SP::GameModeManager();
+    return (*slot)(strategy, manager->mMode);
+}
+
 // @ 0x00b5d540
 bool cGonzagoMode::FUN_00b5d540()
 {
-    bool res = true;
+    bool available = true;
+    IModeAvailability_s00b5d540**& strategies = *(IModeAvailability_s00b5d540***)((char*)this + 0x5c);
+    unsigned int count = (unsigned int)(*(IModeAvailability_s00b5d540***)((char*)this + 0x60) - strategies);
+    for (unsigned int i = 0; i < count; ++i)
+        available = IsModeAvailable(strategies[i]) && available;
 
-    int n = (*(int*)((char*)this + 0x60) - *(int*)((char*)this + 0x5c)) >> 2;
-    for (int i = 0; i < n; ++i)
-    {
-        void* e = (*(void***)((char*)this + 0x5c))[i];
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        if (!((bool (__thiscall*)(void*, int))g_vfn(e, 0x24))(e, a))
-            res = false;
-    }
-
-    {   // SP::cCreatureModeStrategy::Instance() + 8
-        void* o = AdjustBase(SP::CreatureModeStrategy(), 8);
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
-        res = r && res;
-    }
-    {   // SP::cTribeModeStrategy::Instance() + 0xc
-        void* o = AdjustBase(SP::TribeModeStrategy(), 0xc);
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
-        res = r && res;
-    }
-    {   // SP::cCivModeStrategy::Get() + 4
-        void* o = AdjustBase(SP::CivModeStrategy(), 4);
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
-        res = r && res;
-    }
-    {   // AppModeSpace() + 8
-        void* o = AdjustBase(AppModeSpace(), 8);
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
-        res = r && res;
-    }
-    {   // GetEditSelection() + 8
-        void* o = AdjustBase(SP::GetEditMode(), 8);
-        int a = *(int*)((char*)SP::GameModeManager() + 0x20);
-        bool r = ((bool (__thiscall*)(void*, int))g_vfn(o, 0x24))(o, a);
-        res = r && res;
-    }
-    return res;
+    available = IsModeAvailable((IModeAvailability_s00b5d540*)AdjustBase(SP::CreatureModeStrategy(), 8)) && available;
+    available = IsModeAvailable((IModeAvailability_s00b5d540*)AdjustBase(SP::TribeModeStrategy(), 0xc)) && available;
+    available = IsModeAvailable((IModeAvailability_s00b5d540*)AdjustBase(SP::CivModeStrategy(), 4)) && available;
+    available = IsModeAvailable((IModeAvailability_s00b5d540*)AdjustBase(AppModeSpace(), 8)) && available;
+    available = IsModeAvailable((IModeAvailability_s00b5d540*)AdjustBase(SP::GetEditMode(), 8)) && available;
+    return available;
 }
+
 
 // @ 0x00b5dbb0
 void cGonzagoMode::FUN_00b5dbb0(unsigned a1, unsigned a2)

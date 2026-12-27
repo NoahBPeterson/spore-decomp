@@ -344,8 +344,9 @@ struct TriggerMgr_s00c02600 {
 struct cPosseSimulator { void OnEvent(int type, int arg); };  // 0x00d52e90, SPGonzago/SPPosseSimulator.cpp
 
 void*  f_00b3d320();                                 // 0xb3d320
-void __cdecl RGBToHSL(float, float, float, float*, float*, float*); // 0x67ff30
-float* __cdecl HSLToRGB(float*, float, float, float); // 0x67fe30
+#include "cSPColorRGB.h"
+void __cdecl RGBToHSL(cSPColorRGB, float*, float*, float*); // 0x67ff30
+cSPColorRGB __cdecl HSLToRGB(float, float, float); // 0x67fe30
 float __cdecl Clamp01(float);                        // 0x5a6e00
 void __fastcall FUN_00cee2c0(void*, void*, int, float, float, int); // 0xcee2c0
 int   __fastcall FUN_00bc9980(void*, float);             // 0xbc9980
@@ -789,6 +790,40 @@ void CreatureBase_s00c02600::UpdateHunger_00c02cb0(float f)
     }
 }
 
+extern float g_01687a00, g_01687a0c, g_01687a10;                  // motive thresholds
+bool __fastcall FUN_00c0bb90(Simulator::cCreatureBase* creature);   // 0x00c0bb90, SPGonzago/SPCreatureBase.cpp
+// The creature as 0x00c02df0 reads it. SP/cSPCreatureBase.h places the combatant base and mLastMotiveState elsewhere.
+struct cCreatureBase_s00c02df0 {
+    char pad000[0x5a8];
+    SP::cCombatant mCombatant;                                  // +0x5a8
+    char pad670[0xb61 - 0x5a8 - sizeof(SP::cCombatant)];
+    bool mbUpdateMotiveEffect;                                  // +0xb61
+    char padb62[0xcc0 - 0xb62];
+    int  mLastMotiveState;                                      // +0xcc0
+
+    bool IsStarving() { return FUN_00c0bb90((Simulator::cCreatureBase*)this); }
+    float GetHunger() { return ((SP::cSPCreatureBase*)this)->GetHunger(); }
+    void UpdateMotiveState();                                   // 0x00c02df0
+};
+
+// @ 0x00c02df0
+void cCreatureBase_s00c02df0::UpdateMotiveState()
+{
+    int state;
+    if (IsStarving() && GetHunger() < g_01687a10)
+        state = 3;
+    else if (IsStarving())
+        state = 5;
+    else if (mCombatant.GetHealthPointPercent() * g_01687a00 < g_01687a0c)
+        state = 4;
+    else
+        state = (g_01687a0c > GetHunger()) ? 2 : 1;
+    if (state != mLastMotiveState) {
+        mLastMotiveState = state;
+        mbUpdateMotiveEffect = true;
+    }
+}
+
 // @ 0x00c02e90
 bool CreatureBase_s00c02600::FUN_00c02e90()
 {
@@ -1013,46 +1048,37 @@ void CreatureBase::FUN_00c035b0(int)
     ((Owner_s00c035b0*)this)->mpSelf = (SP::cGameData*)((char*)this - 0x34);
 }
 
+extern "C" char g_157126c[];                           // 0x0157126c
+struct ToneProfile_s00c035f0 { char mPad000[0x4e0]; cSPColorRGB mTones[1]; };
+
 // @ 0x00c035f0
 void __cdecl FUN_00c035f0(void* pv)
 {
   char* p = (char*)pv;
-  if (p == 0)
-    return;
-  if (*(int*)(p + 0xb54) == 0)
-    return;
-  unsigned f = *(unsigned*)(p + 0xb58);
-  if (((f >> 9) & 1) != 0 || *(int*)(p + 0xb34) != 1 || (f & 1) == 0) {
-    (*(FnVoidP_s)(*(char**)p + 0xe4))(p, (void*)0x157126c);
-    ((CreatureBase*)p)->SetB65(0);
-    return;
+  if (p && *(int*)(p + 0xb54) != 0) {
+    unsigned int flags = *(unsigned int*)(p + 0xb58);
+    if (((unsigned char)(flags >> 9) & 1) == 0 && *(int*)(p + 0xb34) == 1 && (flags & 1) != 0) {
+      cSPColorRGB color((*(ToneProfile_s00c035f0**)(p + 0xb20))->mTones[g_1582f4c]);
+      float hue, saturation, lightness;
+      RGBToHSL(color, &hue, &saturation, &lightness);
+      hue = g_01583338 * 360.0f + hue;
+      if (hue > 360.0f)
+        hue -= 360.0f;
+      if (hue < 0.0f)
+        hue += 360.0f;
+      saturation = Clamp01(g_158333c * saturation);
+      lightness = Clamp01(g_1583340 * lightness);
+      color = HSLToRGB(hue, saturation, lightness);
+      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, &color);
+      ((CreatureBase*)p)->SetB65(1);
+      float scale = (*(FnFloatI_s)(*(char**)p + 0x80))(p, 0);
+      char* loco = p + 0xc0;
+      (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, scale);
+    } else {
+      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, g_157126c);
+      ((CreatureBase*)p)->SetB65(0);
+    }
   }
-  int idx = g_1582f4c * 3 + 0x138;
-  char* prof = *(char**)(p + 0xb20);
-  float r = *(float*)(prof + idx * 4);
-  char* base = prof + idx * 4;
-  float g = *(float*)(base + 4);
-  float b = *(float*)(base + 8);
-  float h, s, l;
-  RGBToHSL(r, g, b, &h, &s, &l);
-  float hue = g_01583338 * 360.0f + h;
-  if (hue > 360.0f)
-    hue -= 360.0f;
-  if (hue < 0.0f)
-    hue += 360.0f;
-  s = Clamp01(g_158333c * s);
-  l = Clamp01(g_1583340 * l);
-  float rgb[3];
-  float* rp = HSLToRGB(rgb, hue, s, l);
-  float res[3];
-  res[0] = rp[0];
-  res[1] = rp[1];
-  res[2] = rp[2];
-  (*(FnVoidP_s)(*(char**)p + 0xe4))(p, res);
-  ((CreatureBase*)p)->SetB65(1);
-  float v = (*(FnFloatI_s)(*(char**)p + 0x80))(p, 0);
-  char* loco = p + 0xc0;
-  (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, v);
 }
 
 // @ 0x00c037c0
@@ -2227,46 +2253,56 @@ void CB::func58h(float dt)
     *(float*)(self + 0xb80) = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
 }
 
+struct TransformMessage_s00c05a80 {
+    unsigned short mFlags;
+    unsigned short mSeq;
+    float mPosition[3];
+    float mScale;                                                  // +0x10
+    float mRotation[9];
+};
+struct NotifyTarget_s00c05a80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(TransformMessage_s00c05a80* message);       // +0x18
+    virtual void v1c();
+    virtual void GetTransform(TransformMessage_s00c05a80* message);       // +0x20
+};
+struct cAvatar_s00c0_c120 { bool IsDisplayMode(); };                                            // 0x00c0c120
+class cCreatureFactory { public: void* FUN_00c201a0(char, void*, void*); };                      // 0x00c201a0
+
 // @ 0x00c05a80
-void CB::func5a8h(int param_2)
+void CB::func5a8h(int)
 {
     char* self = (char*)this;
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    if (gm == SP::kCreatureMode) {
-        char* body = self + 0xc0;
-        typedef char (__thiscall *VtFn)(void*);
-        VtFn vt0 = (VtFn)((*(void***)body)[0x58 / 4]);
-        VtFn vt1 = (VtFn)((*(void***)body)[0x48 / 4]);
-        if (vt0(body) && *(int*)(self + 0xeac) >= 1) {
-            char f = vt1(body);
-            char v;
-            if (*(char*)(self + 0xfb8) != 0 && f != 0) v = 1; else v = 0;
-            ((Fn17cc0*)self)->f(v, 0, (int)0xe1a4bd93, (int)0xf20c24d8, 0);
-            ((Fn201a0*)self)->f((char)((Fnc120*)self)->f(), (int)0xe55dc391, (int)0x35052b7);
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    switch (mode) {
+    case SP::kCreatureMode: {
+        SP::cSpatialObject* body = (SP::cSpatialObject*)(self + 0xc0);
+        if (((bool (__thiscall*)(void*))(*(void***)body)[0x58 / 4])(body) && *(int*)(self + 0xeac) >= 1) {
+            bool active = ((bool (__thiscall*)(void*))(*(void***)body)[0x48 / 4])(body);
+            ((cSPCreatureBase_s00c1_7350*)self)->CreateBodyEffectChecked(*(bool*)(self + 0xfb8) && active, 0, 0xe1a4bd93, 0xf20c24d8, 0);
+            ((cCreatureFactory*)self)->FUN_00c201a0(((cAvatar_s00c0_c120*)self)->IsDisplayMode(), (void*)0xe55dc391, (void*)0x35052b7);
         }
-        char b;
-        if (*(char*)(self + 0xb5e) == 0 &&
-            ((cAgentOrderManager*)*(void**)(self + 0xb48))->FindSlot(1, 1, 0, 0) != (unsigned int)-1)
-            b = 1;
-        else
-            b = 0;
-        ((Fn1d5e0*)self)->f(b, (int)0xdc5ed5b9, (int)0xdc5ed5b9);
-        return;
+        ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0(*(char*)(self + 0xb5e) == 0
+            && (*(cAgentOrderManager**)(self + 0xb48))->FindSlot(1, 1, 0, 0) != (unsigned int)-1, 0xdc5ed5b9, 0xdc5ed5b9);
+        break;
     }
-    uint32_t m = (uint32_t)gm + 0xfe9ab3fc;
-    if (m > 1) return;
-    float f = *(float*)(self + 0x169c);
-    int e = f > gF_1485378;
-    char g = (char)((Fnc0e0*)self)->f(0x1f750af4);
-    int arg = g ? 0x1f750af4 : 0x1f750af4 - 0x9f7f1be0;
-    int* piVar5 = ((Fn1d5e0*)self)->f(e, arg, 0x1f750af4);
-    if (!piVar5) return;
-    XformMsg msg;
-    ((Fn434040*)&msg)->ctor();
-    (*(void(__thiscall**)(int*, void*))((*(void***)piVar5)[0x20 / 4]))(piVar5, &msg);
-    (*(float(__thiscall**)(void*))((*(void***)(self + 0xc0))[0x34 / 4]))(self + 0xc0);
-    *(uint16_t*)((char*)&msg + 2) += 1;
-    (*(void(__thiscall**)(int*, void*))((*(void***)piVar5)[0x18 / 4]))(piVar5, &msg);
+    case 0x1654c04:
+    case 0x1654c05: {
+        int active = *(float*)(self + 0x169c) > gF_1485378;
+        NotifyTarget_s00c05a80* effect = (NotifyTarget_s00c05a80*)((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0((char)active,
+            ((C_s00c0_bd70*)self)->Flag388() ? 0xbef426d4 : 0x1f750af4, 0x1f750af4);
+        if (effect) {
+            TransformMessage_s00c05a80 message;
+            ((Fn434040*)&message)->ctor();
+            effect->GetTransform(&message);
+            message.mScale = ((float (__thiscall*)(void*))(*(void***)(self + 0xc0))[0x34 / 4])(self + 0xc0);
+            ++message.mSeq;
+            effect->SetTransform(&message);
+        }
+        break;
+    }
+    }
 }
 
 // Retail scenario fields from the class-act and resource attribute tables.

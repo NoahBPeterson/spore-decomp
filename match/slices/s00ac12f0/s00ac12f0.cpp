@@ -25,12 +25,6 @@ class cPlanetModel {
 };
 cPlanetModel* __cdecl PlanetModel();  // 0xb3d350
 int __cdecl WrapCubeFace(int size, uint32_t* face, uint32_t* x, uint32_t* y, int a, int b);  // 0x684ca0
-struct cMessageServer {
-  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-  virtual void Register(void* handler, uint32_t id);  // vtable +0x20
-};
-cMessageServer* __cdecl MessageServer();  // 0x67dcc0
 }  // namespace SP
 
 struct SphereInfo {
@@ -129,14 +123,6 @@ int __cdecl FUN_00ac12f0(uint32_t cell, uint32_t* out) {
   return count;
 }
 
-// @ 0x00ac1490   fill n 16-byte blocks with one float (non-temporal stores)
-void __cdecl FUN_00ac1490(float* first, float value, int n) {
-  float* last = first + n;
-  __m128 v = _mm_set1_ps(value);
-  for (; first != last; first += 4) _mm_stream_ps(first, v);
-  _mm_sfence();
-}
-
 // @ 0x00ac14d0
 extern void* vtbl_01459e50[];
 struct VtblObj {
@@ -147,11 +133,6 @@ struct VtblObj {
 VtblObj::VtblObj() {
   vtbl = vtbl_01459e50;
   f04 = 0;
-}
-
-// @ 0x00ac14e0   register this-4 (the primary base) with the message server
-void __fastcall FUN_00ac14e0(char* self) {
-  SP::MessageServer()->Register(self - 4, 0x1a0219e);
 }
 
 // @ 0x00ac1500

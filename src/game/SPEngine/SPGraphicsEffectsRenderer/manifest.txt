@@ -50,8 +50,12 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?mec090@S7@@QAEXXZ  006ec090  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  _f6d0_006ec6d0  006ec6d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoDestroyValues@RendererEltVector@@QAEXPAUElt@@0@Z  006eca50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?FreeStream@StreamManager@port_006ed070@@QAEXH@Z  006ed070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?SetTextureParticleActive@EffectsRenderer@port_006ed1a0@@QAEXH_N@Z  006ed1a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@ElementVector@port_006ed6f0@@QAEXPAUElement@2@ABU32@@Z  006ed6f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?AddResourceRef@cEffectsModel@@QAEXPAUIRefCounted@@@Z  006edaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Update@cEffectsModel@@QAEDXZ  006ee140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?DoInsertValue@ElementVector@port_006eeb60@@QAEXPAUElement@2@ABU32@@Z  006eeb60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Release@@YAXPAUcEffectsModelR@@@Z  006ef990  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Init@cEffectsRendererSystem@SP@@QAE_NXZ  006ef9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Forward1840@@YGXHH@Z  006f1840  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -124,3 +128,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7110@Host3@@QAEXH@Z  006e7110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /GS-
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0ArrayLifetime_0120f230@@QAE@P6AXXZ@Z$0  0120f230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?LookupAndUse@cEffectsResources@@QAE_NIIPAPAUResSub@@I@Z$0  0120f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0Elt@@QAE@ABU0@@Z  006ecaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

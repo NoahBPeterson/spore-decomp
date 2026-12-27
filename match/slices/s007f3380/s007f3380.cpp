@@ -326,48 +326,6 @@ bool __fastcall IMECompositionInit(void* self, void* /*unused*/, int /*arg*/) {
   return true;
 }
 
-// @ 0x007F35D0  Sims3::UI::IMEComposition::Shutdown
-void __fastcall IMECompositionShutdown(void* self) {
-  if (*(unsigned char*)((char*)self + 0x660)) {
-    char* win = (char*)self + 4;
-    void* w = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
-    void* cl = *(void**)((char*)self + 0x688);
-    if (cl) {
-      if (w) {
-        void* t = ((void*(__thiscall*)(void*))VSLOT((char*)cl + 4, 0x14))((char*)cl + 4);
-        if (t) {
-          void* r = ((void*(__thiscall*)(void*, int))VSLOT(w, 0x48))(w, 0);
-          if (r == (void*)win ||
-              ((unsigned char(__thiscall*)(void*, void*))VSLOT(w, 0x80))(w, r)) {
-            void* arg = *(void**)((char*)self + 0x688);
-            arg = arg ? (void*)((char*)arg + 4) : 0;
-            ((void(__thiscall*)(void*, int, void*))VSLOT(w, 0x4c))(w, 0, arg);
-          }
-        }
-      }
-      if (*(void**)((char*)self + 0x688)) {
-        void* p = *(void**)((char*)self + 0x688);
-        *(void**)((char*)self + 0x688) = 0;
-        ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-      }
-    }
-    if (*(void**)((char*)self + 0x68c)) {
-      void* p = *(void**)((char*)self + 0x68c);
-      *(void**)((char*)self + 0x68c) = 0;
-      ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-    }
-    void* h = (char*)self + 0x658;
-    ((void(__thiscall*)(void*, void*, int, int))VSLOT(*(void**)((char*)self + 0x65c), 0x2c))(
-        *(void**)((char*)self + 0x65c), h, 0x2ac44c14, 0xffffd8f1);
-    ((void(__thiscall*)(void*, void*, int, int))VSLOT(*(void**)((char*)self + 0x65c), 0x2c))(
-        *(void**)((char*)self + 0x65c), h, 0x2ac44c1a, 0xffffd8f1);
-    ((void(__thiscall*)(void*, void*, int, int))VSLOT(*(void**)((char*)self + 0x65c), 0x2c))(
-        *(void**)((char*)self + 0x65c), h, 0x2ac44c1b, 0xffffd8f1);
-    *(unsigned char*)((char*)self + 0x660) = 0;
-  }
-  ((void(__thiscall*)(void*))WinTextEditShutdown)(self);
-}
-
 // @ 0x007F3750  IMEComposition text placement handler
 void __fastcall IMECompositionBig(void* self) {
   char* win = (char*)self + 4;
@@ -448,39 +406,6 @@ tail:
   ((void(__thiscall*)(void*))VSLOT(win, 0x90))(win);
 }
 
-// @ 0x007F3C10  Sims3::UI::IMECandidateList::IMECandidateList
-void* __fastcall IMECandidateListCtor(void* self) {
-  ((void(__thiscall*)(void*))WindowCtor)(self);
-  *(void* volatile*)((char*)self + 0x20c) = (void*)g_13eb394;
-  _ReadWriteBarrier();
-  *(unsigned char*)((char*)self + 0x214) = 0;
-  *(void**)((char*)self + 0x218) = 0;
-  *(void**)self = (void*)g_1414ce0;
-  *(void**)((char*)self + 4) = (void*)g_1414bc0;
-  *(void* volatile*)((char*)self + 0x20c) = (void*)g_1414bb4;
-  _ReadWriteBarrier();
-  *(void**)((char*)self + 0x234) = 0;
-  *(void**)((char*)self + 0x238) = 0;
-  *(void**)((char*)self + 0x23c) = 0;
-  *(void**)((char*)self + 0x240) = 0;
-  return self;
-}
-
-// @ 0x007F3CC0  Sims3::UI::IMECandidateList::~IMECandidateList
-void __fastcall IMECandidateListDtor(void* self) {
-  *(void**)self = (void*)g_1414ce0;
-  *(void**)((char*)self + 4) = (void*)g_1414bc0;
-  *(void* volatile*)((char*)self + 0x20c) = (void*)g_1414bb4;
-  void* p = *(void* volatile*)((char*)self + 0x240);
-  if (p) ((void(__thiscall*)(void*))VSLOT(p, 0xc))(p);
-  p = *(void* volatile*)((char*)self + 0x238);
-  if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-  p = *(void* volatile*)((char*)self + 0x234);
-  if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-  *(void* volatile*)((char*)self + 0x20c) = (void*)g_13eb394;
-  ((void(__thiscall*)(void*))WindowDtor)(self);
-}
-
 // @ 0x007F3D20  Sims3::UI::IMECandidateList::Init
 bool __fastcall IMECandidateListPaint(void* self, void* /*unused*/, int /*arg*/) {
   if (*(unsigned char*)((char*)self + 0x214)) return true;
@@ -556,53 +481,4 @@ bool __fastcall IMECandidateListPaint(void* self, void* /*unused*/, int /*arg*/)
   ((void(__thiscall*)(void*, void*, int))VSLOT(ms, 0x24))(ms, h, 0x2ac44ed8);
   ((void(__thiscall*)(void*, void*, int))VSLOT(ms, 0x24))(ms, h, 0x2ac44ef0);
   return true;
-}
-
-// @ 0x007F4090  Sims3::UI::IMECandidateList::Shutdown
-void __fastcall IMECandidateListShutdown(void* self) {
-  if (*(unsigned char*)((char*)self + 0x214)) {
-    char* win = (char*)self + 4;
-    void* w = ((void*(__thiscall*)(void*))VSLOT(win, 0x14))(win);
-    void* f = *(void**)((char*)self + 0x234);
-    if (f) {
-      if (w) {
-        void* t = ((void*(__thiscall*)(void*))VSLOT((char*)f + 4, 0x14))((char*)f + 4);
-        if (t) {
-          void* arg = *(void**)((char*)self + 0x234);
-          arg = arg ? (void*)((char*)arg + 4) : 0;
-          ((void(__thiscall*)(void*, int, void*))VSLOT(w, 0x4c))(w, 0, arg);
-        }
-      }
-      if (*(void**)((char*)self + 0x234)) {
-        void* p = *(void**)((char*)self + 0x234);
-        *(void**)((char*)self + 0x234) = 0;
-        ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-      }
-    }
-    win = (char*)self + 0x20c;
-    ((void(__thiscall*)(void*, void*, int, int))VSLOT(*(void**)((char*)self + 0x210), 0x2c))(
-        *(void**)((char*)self + 0x210), win, 0x2ac44ed8, 0xffffd8f1);
-    ((void(__thiscall*)(void*, void*, int, int))VSLOT(*(void**)((char*)self + 0x210), 0x2c))(
-        *(void**)((char*)self + 0x210), win, 0x2ac44ef0, 0xffffd8f1);
-    *(unsigned char*)((char*)self + 0x214) = 0;
-    _ReadWriteBarrier();
-    if (*(void**)((char*)self + 0x240)) {
-      void* p = *(void**)((char*)self + 0x240);
-      *(void**)((char*)self + 0x240) = 0;
-      ((void(__thiscall*)(void*))VSLOT(p, 0xc))(p);
-    }
-  }
-  ((void(__thiscall*)(void*))WindowShutdown)(self);
-}
-
-// @ 0x007F4200  IMECandidateList scalar deleting destructor
-void* __fastcall IMECandidateListScalarDtor(void* self, void* /*unused*/, unsigned flags) {
-  *(void* volatile*)self = (void*)g_1414ba4;
-  void* p = *(void* volatile*)((char*)self + 0x3c);
-  if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-  p = *(void* volatile*)((char*)self + 0x30);
-  if (p) ((void(__thiscall*)(void*))VSLOT(p, 4))(p);
-  *(void* volatile*)self = (void*)g_13eb394;
-  if (flags & 1) ((void(__cdecl*)(void*))OperatorDelete)(self);
-  return self;
 }

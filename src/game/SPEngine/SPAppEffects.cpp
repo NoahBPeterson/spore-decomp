@@ -25,7 +25,7 @@ uint32_t kGroundCoverFilterMask = 14; // 0x0153d634
 
 extern "C" float* FUN_00a816d0() throw(...);                                            // 0x00a816d0
 extern "C" float* FUN_00a817c0(float* out, float* params, float rad) throw(...);  // 0x00a817c0
-extern "C" double EvalGroundCoverHeight(float* v);                               // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float* range);                        // 0x007cdb90
 
 extern RandomLinearCongruential sRandom;   // 0x016778dc
 
@@ -197,11 +197,19 @@ float* cConfigManagerUnnamedBE0(float* param_1, void* param_2)
 }
 
 // @ 0x007cdb90
-extern "C" void cConfigManagerUnnamedB90(void*) throw(...)
-{}
+// a random number in [range[0], range[1]]
+extern "C" __declspec(noinline) double cConfigManagerUnnamedB90(float* range)
+{
+    double lo = range[0];
+    double hi = range[1];
+    double v = sRandom.RandomDoubleUniform() * (hi - lo) + lo;
+    if (v >= hi) return hi;
+    if (v < lo) return lo;
+    return v;
+}
 
 // @ 0x007cdcd0
-void UpdateFromGroundCoverConfig()
+__declspec(noinline) void UpdateFromGroundCoverConfig()
 {
     GroundCoverProperty* prop;
     GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
@@ -219,16 +227,52 @@ void UpdateFromGroundCoverConfig()
 }
 
 // @ 0x007cdd80
-void cConfigManagerUnnamedD80(void*)
-{}
+void ShutdownAppEffects()
+{
+    FUN_00aa7fa0(3, 0);
+    FUN_00aa7fa0(4, 0);
+    sGroundCoverConfig = 0;
+}
 
 // @ 0x007cddc0
-void cConfigManagerUnnamedDC0(void*)
-{}
+void UpdateAppEffects()
+{
+    GroundCoverConfig* cfg = sGroundCoverConfig.mpObject;
+    if (cfg) {
+        int parentCount = cfg->mpParent ? cfg->mpParent->GetModificationCount() : 0;
+        if (cfg->mBaseCount + parentCount != gGroundCoverConfigStamp)
+            UpdateFromGroundCoverConfig();
+    }
+}
+
+// a 16-byte property element: 64-bit key, reference-counted property list (count at +8)
+extern "C" long __cdecl _InterlockedIncrement(volatile long*);
+#pragma intrinsic(_InterlockedIncrement)
+struct PropRef_s007cde30 {
+    void* mpObject;
+};
+struct PropElem_s007cde30 {
+    unsigned mKeyLow, mKeyHigh;
+    PropRef_s007cde30 mRef;
+    unsigned mPad;
+};
 
 // @ 0x007cde30
-void cConfigManagerUnnamedE30(void*)
-{}
+extern "C" void* __cdecl FUN_007cde30(PropElem_s007cde30* first, PropElem_s007cde30* last, PropElem_s007cde30* dst)
+{
+    for (; first != last; ++first, ++dst) {
+        if (dst) {
+            dst->mKeyLow = first->mKeyLow;
+            dst->mKeyHigh = first->mKeyHigh;
+            const PropRef_s007cde30& srcRef = first->mRef;
+            PropRef_s007cde30& dstRef = dst->mRef;
+            dstRef.mpObject = srcRef.mpObject;
+            if (dstRef.mpObject)
+                _InterlockedIncrement((volatile long*)((char*)dstRef.mpObject + 8));
+        }
+    }
+    return dst;
+}
 
 typedef eastl::pair<unsigned __int64, EA::AutoRefCount<SP::cPropertyList> > PropPair;
 
@@ -384,7 +428,7 @@ int GroundCoverCirclePhysics(GroundCoverParticle* self, float dt, GroundCoverSys
             if (emitter->mHeightProvider->Contains(&a)) {
                 c = emitter->mHeightProvider->Get(&a);
                 float e = emitter->mHeightParam;
-                c = (float)(EvalGroundCoverHeight(&e) + (double)c);
+                c = (float)(cConfigManagerUnnamedB90(&e) + (double)c);
                 if (emitter->mHeightInWorldSpace == 0) ((GroundCoverTransform*)&emitter->mXformA)->TransformVectorByMatrix(&a); else emitter->mXformB.BackTransformPoint((Vector3&)a);
                 pos[0] = a; pos[1] = b; pos[2] = c;
             }

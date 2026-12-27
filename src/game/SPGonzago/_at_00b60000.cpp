@@ -7,6 +7,7 @@ extern "C" void* gpGlobalUI;   // 0x016c7aa4
 extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
+#include "EA/UTFWin/IWindow.h"
 #include "game/types.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
@@ -984,7 +985,7 @@ struct cCreatureInvuln {
 __forceinline void AnchorWindowToWindow(void* a, void* b, int c, int d) { AnchorWindowToWindow_00807340(a, b, c, (void*)d); }
 extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImage";   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
-extern "C" int __cdecl FindOrCreate_00b687d0(int* value) throw(...);   // 0x00b687d0
+static int FindOrCreate_00b687d0(int* value);   // 0x00b687d0
 extern float __cdecl FUN_00b685e0(Obj* value);         // 0x00b685e0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern const wchar_t kLayout_TribeTool[] = L"Rollover_TribeTool";               // L"Rollover_TribeTool"          0x01464b2c
@@ -1931,6 +1932,9 @@ struct wstr {
   }
   wstr& append(const wchar_t* p);                    // 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
+  void assign(const wstr& o) {
+    if (&o != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd);
+  }
 };
 struct ColorNode : rbtree_node_base {
   unsigned int key;  // +0x10
@@ -2044,7 +2048,7 @@ struct StrMap_s00b6_e3d0 {
   int mCompare;
   rbtree_node_base mAnchor;
   unsigned int mnSize;
-  StrIter_s00b6_e3d0 find(const unsigned int& key);  // @ 0xe5c780 (thiscall, result iterator through hidden pointer, ret 8)
+  StrIter_s00b6_e3d0* find(StrIter_s00b6_e3d0* pResult, const unsigned int* pKey);  // @ 0xe5c780 (returns pResult)
 };
 struct StringSetT {
   char pad[8];
@@ -5915,58 +5919,55 @@ int __cdecl FindWindow(unsigned char flags)
     return 0;
 }
 
+struct RefObject_s00b687d0 { virtual int AddRef(); virtual int Release(); };
+struct RefView_s00b687d0 { virtual int v00(); virtual int AddRef(); virtual int Release(); };
+struct Record_s00b687d0 {
+    int mHandle;                                          // +0x000
+    EA::AutoRefCount<RefObject_s00b687d0> mpOwner;        // +0x004
+    char pad08[0x1c - 0x08];
+    float m1c, m20, m24, m28, m2c, m30, m34, m38, m3c, m40, m44, m48, m4c;
+    EA::AutoRefCount<RefView_s00b687d0> mp50;             // +0x050
+    char pad54[0xb8 - 0x54];
+    EA::AutoRefCount<RefView_s00b687d0> mpb8;             // +0x0b8
+    char padbc[0x118 - 0xbc];
+    int m118;
+    float m11c;
+    EA::AutoRefCount<RefObject_s00b687d0> mp120;          // +0x120
+    int m124, m128;
+};
 // @ 0x00b687d0
-extern "C" __declspec(noinline) int __cdecl FindOrCreate_00b687d0(int* value) throw(...)
+static __declspec(noinline) int FindOrCreate_00b687d0(int* value)
 {
-    int key = gManager->GetPriority();
-    int* o;
+    int iterator = gManager->GetPriority();
+    Record_s00b687d0* existing;
     do {
-        o = (int*)((Obj_s00b6_8720*)((cObjectPool*)gManager)->Next((int*)key));
-    } while (o != 0 && (int*)o[1] != value);
-    if (o != 0)
-        return *o;
-    int handle = ((cObjectPool*)gManager)->Alloc();             // 0x00b72160
+        existing = (Record_s00b687d0*)((cObjectPool*)gManager)->Next(&iterator);
+    } while (existing && (int*)existing->mpOwner.get() != value);
+    if (existing)
+        return existing->mHandle;
+    const int handle = ((cObjectPool*)gManager)->Alloc();             // 0x00b72160
     if (handle == 0)
         return 0;
-    Obj_s00b6_8720* rec = (Obj_s00b6_8720*)((Obj_s00b6_8720*)((cObjectPool*)gManager)->At(handle));    // 0x00b72210
-    int* old = (int*)rec->mField4;
-    if (value != old) {
-        if (value != 0)
-            (*(void(__thiscall**)(int*))value[0])(value);            // slot 0
-        rec->mField4 = (int)value;
-        if (old != 0)
-            (*(void(__thiscall**)(int*))(old[0] + 4))(old);          // slot 1
-    }
-    rec->m1c = 0.0f;
-    rec->m30 = 0.0f;
-    rec->m28 = 0.0f;
-    rec->m24 = 0.0f;
-    rec->m2c = 0.0f;
-    rec->m38 = 0.0f;
-    rec->m3c = 0.0f;
-    rec->m40 = 0.0f;
-    rec->m44 = 0.0f;
-    rec->m48 = 0x7f7fffff;
-    rec->m4c = 0x7f7fffff;
-    int* p = (int*)rec->m50;
-    if (p != 0) {
-        rec->m50 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 8))(p);                  // slot 2
-    }
-    rec->m118 = 0x075f3ea8;
-    p = (int*)rec->mb8;
-    if (p != 0) {
-        rec->mb8 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 8))(p);                  // slot 2
-    }
-    rec->m11c = 0.0f;
-    p = (int*)rec->m120;
-    if (p != 0) {
-        rec->m120 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 4))(p);                  // slot 1
-    }
-    rec->m124 = 0;
-    rec->m128 = 0;
+    Record_s00b687d0* const record = (Record_s00b687d0*)((cObjectPool*)gManager)->At(handle);    // 0x00b72210
+    record->mpOwner = (RefObject_s00b687d0*)value;
+    record->m1c = 0.0f;
+    record->m30 = 0.0f;
+    record->m28 = 0.0f;
+    record->m24 = 0.0f;
+    record->m2c = 0.0f;
+    record->m38 = 0.0f;
+    record->m3c = 0.0f;
+    record->m40 = 0.0f;
+    record->m44 = 0.0f;
+    record->m48 = 3.402823466e+38f;
+    record->m4c = 3.402823466e+38f;
+    record->mp50.Reset();
+    record->m118 = 0x075f3ea8;
+    record->mpb8.Reset();
+    record->m11c = 0.0f;
+    record->mp120.Reset();
+    record->m124 = 0;
+    record->m128 = 0;
     return handle;
 }
 
@@ -6300,76 +6301,64 @@ void FUN_00b69460(void* pWindow, int mode)
 // @ 0x00b694a0
 static void FUN_00b694a0(Label_s00b6_94a0* e)
 {
+    using EA::UTFWin::IWindow;
+    EA::RectT<float> box;
+    float left = e->mX, top = e->mY;
+    IWindow* w = (IWindow*)e->mpWidget;
     int sel = e->mSel;
-    float bx0 = e->mX, by0 = e->mY, bx1 = e->mX, by1 = e->mY;
-    IV_s00b6_94a0* w = e->mpWidget;
-    if (!e->mFlag) { bx0 = by0 = bx1 = by1 = g_20000; }
-    float box[4];
-    box[0] = bx0 - g_half;
-    box[1] = by0 - g_half;
-    box[2] = bx1 + g_half;
-    box[3] = by1 + g_half;
+    float right = left, bottom = top;
+    if (!e->mFlag) { left = g_20000; top = left; right = left; bottom = left; }
+    box.mLeft = left - g_half;
+    box.mTop = top - g_half;
+    box.mRight = right + g_half;
+    box.mBottom = bottom + g_half;
 
-    IV_s00b6_94a0* wa = 0;
-    IV_s00b6_94a0* wb = 0;
+    IWindow* arrow = 0;
+    IWindow* frame = 0;
     for (int i = 0; i < 4; i++) {
-        IV_s00b6_94a0* a = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(w, 0xf0))(w, g_idsA[i], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(a, 0x7c))(a, 1, 0);
-        if (i == sel) wb = a;
-        IV_s00b6_94a0* b = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(w, 0xf0))(w, g_idsB[i], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(b, 0x7c))(b, 1, 0);
-        if (i == sel) wa = b;
+        IWindow* a = w->GetChild(g_idsA[i], true);
+        a->SetFlag(1, false);
+        if (i == sel) arrow = a;
+        IWindow* b = w->GetChild(g_idsB[i], true);
+        b->SetFlag(1, false);
+        if (i == sel) frame = b;
     }
-    ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0x7c))(wa, 1, 1);
-    ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0x7c))(wb, 1, 1);
-    IV_s00b6_94a0* last;
-    if (wa == wb) {
-        for (unsigned o = 0; o < 0x10; o += 4) {
-            IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, *(int*)((char*)g_widgetIds + o), 1);
-            ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        }
-        last = w;
+    frame->SetFlag(1, true);
+    arrow->SetFlag(1, true);
+    if (arrow == frame) {
+        for (unsigned i = 0; i < 4; i++)
+            arrow->GetChild(g_widgetIds[i], true)->SetFlag(1, true);
+        e->mpWidget2 = (IV_s00b6_94a0*)w->GetChild(0x7392bd8, false);
     } else {
-        int idx = 0;
-        for (int i = 0; i < 4; i++) {
-            IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[g_layout[i * 4]], 1);
-            IV_s00b6_94a0* t = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0xf0))(q, 0x7392bd8, 0);
-            ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(t, 0x7c))(t, 1, 0);
-            AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
+        int side = -1;
+        for (unsigned i = 0; i < 4; i++) {
+            IWindow* t = arrow->GetChild(g_widgetIds[g_layout[i * 4]], true)->GetChild(0x7392bd8, false);
+            t->SetFlag(1, false);
+            AnchorWindowToScreen(&box.mLeft, (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
-            Vector4 r1 = *(Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
-            IV_s00b6_94a0* par = (IV_s00b6_94a0*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x10))(w));
-            Vector4* r2 = (Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(par, 0x38))(par));
-            if (r1.x >= r2->x && r1.y >= r2->y && r1.x < r2->z && r1.y < r2->w &&
-                r1.z >= r2->x && r1.w >= r2->y && r1.z < r2->z && r1.w < r2->w) {
-                idx = i;
+            const EA::RectT<float> area = w->GetPhysicalArea();
+            const EA::RectT<float>& parent = w->GetParent()->GetPhysicalArea();
+            if (area.mLeft >= parent.mLeft && area.mTop >= parent.mTop && area.mLeft < parent.mRight && area.mTop < parent.mBottom &&
+                area.mRight >= parent.mLeft && area.mBottom >= parent.mTop && area.mRight < parent.mRight && area.mBottom < parent.mBottom) {
+                side = i;
                 break;
             }
         }
-        e->mSel2 = idx;
-        int* row = g_layout + idx * 4;
-        last = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[0]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0x7c))(last, 1, 1);
-        IV_s00b6_94a0* q;
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[1]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[2]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[3]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[0]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[1]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[2]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[3]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
+        if (side < 0) side = 0;
+        e->mSel2 = side;
+        const int* row = &g_layout[side * 4];
+        IWindow* last = arrow->GetChild(g_widgetIds[row[0]], true);
+        last->SetFlag(1, true);
+        arrow->GetChild(g_widgetIds[row[1]], true)->SetFlag(1, false);
+        arrow->GetChild(g_widgetIds[row[2]], true)->SetFlag(1, false);
+        arrow->GetChild(g_widgetIds[row[3]], true)->SetFlag(1, false);
+        frame->GetChild(g_widgetIds[row[0]], true)->SetFlag(1, false);
+        frame->GetChild(g_widgetIds[row[1]], true)->SetFlag(1, true);
+        frame->GetChild(g_widgetIds[row[2]], true)->SetFlag(1, true);
+        frame->GetChild(g_widgetIds[row[3]], true)->SetFlag(1, true);
+        e->mpWidget2 = (IV_s00b6_94a0*)last->GetChild(0x7392bd8, false);
     }
-    IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0xf0))(last, 0x7392bd8, 0);
-    e->mpWidget2 = win;
-    AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
+    AnchorWindowToScreen(&box.mLeft, (UIWindowInterface*)e->mpWidget2, 0x300, (UIWindowInterface*)w);
 }
 
 // @ 0x00b69890
@@ -8454,38 +8443,38 @@ void ShutdownColorManager()
 bool ColorTranslator::Translate(const wchar_t* token, wstr* out)
 {
   unsigned int key;
+  StrIter_s00b6_e3d0 it;
   bool ok = true;
   switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x24b3c25fu: out->append(mSetC->Get(1)); break;
     case 0x0e76b271u: out->append(mSetA->Get(0)); break;
     case 0x04603dc6u: out->append(mSetC->Get(0)); break;
-    case 0x2bcf1d11u: key = 5; out->append(mSetC->mMap.find(key).node->val); break;
-    case 0x35dae791u: key = 0xf; out->append(mSetA->mMap.find(key).node->val); break;
+    case 0x2bcf1d11u: key = 5; out->append(mSetC->mMap.find(&it, &key)->node->val); break;
     case 0x5d7860fau: out->append(mSetB->Get(1)); break;
+    case 0x35dae791u: key = 0xf; out->append(mSetA->mMap.find(&it, &key)->node->val); break;
     case 0x5f960254u: {
       key = 5;
-      const wchar_t* p = mSetB->mMap.find(key).node->val;
-      const wchar_t* e = p;
-      while (*e) e++;
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(p, e);
+      const wchar_t* text = mSetB->mMap.find(&it, &key)->node->val;
+      const wchar_t* end = text;
+      while (*end) ++end;
+      const int length = (int)(end - text);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(text, text + length);
       break;
     }
     case 0x9825819au: out->append(mSetC->Get(4)); break;
     case 0x94730909u: out->append(mSetA->Get(0x10)); break;
     case 0x7e5504edu: out->append(mSetB->Get(0)); break;
     case 0xa708d495u: out->append(mSetB->Get(4)); break;
-    case 0xa9813ec0u: out->append(mSetC->Get(3)); break;
     case 0xaf5632a7u: out->append(mSetA->Get(2)); break;
-    case 0xc4bee3d5u:
-      if (&mText1 != out) ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(mText1.mpBegin, mText1.mpEnd);
-      break;
+    case 0xa9813ec0u: out->append(mSetC->Get(3)); break;
+    case 0xc4bee3d5u: out->assign(mText1); break;
     case 0xdd67ded2u: out->append(mSetC->Get(2)); break;
     case 0xcd335100u: out->append(mSetA->Get(0x11)); break;
     case 0xccd6c165u: out->append(mSetB->Get(3)); break;
     case 0xdf44b8c0u: *out = mText0; break;
-    case 0xeaadf55bu: out->append(mSetA->Get(0xd)); break;
-    case 0xf174ab9eu: key = 2; out->append(mSetB->mMap.find(key).node->val); break;
-    default: ok = false;
+    default: ok = false; break;
+    case 0xf174ab9eu: out->append(mSetA->Get(0xd)); break;
+    case 0xeaadf55bu: key = 2; out->append(mSetB->mMap.find(&it, &key)->node->val); break;
   }
   return ok;
 }

@@ -241,6 +241,7 @@ struct ChannelColorMap {
   }
   ChannelColorNode* DoFindNodeM(ChannelColorNode* node, const char* const& key, uint32_t hash) const;  // 0x0096a620 (thiscall view, this unused)
   void DoFreeNodes(ChannelColorNode** buckets, uint32_t n) { reinterpret_cast<WideHashtable*>(this)->DoFreeNodes(reinterpret_cast<void**>(buckets), n); }   // 0x00693230
+  ChannelColorNode* end() const { return mpBuckets[mnBucketCount]; }
   struct ChannelColorIterV_96ab90 find(const char* const& key);              // 0x0096ab90
 
   void Destroy()
@@ -321,7 +322,7 @@ struct ConsoleWindow : public WindowLayout, public ConsoleWindowIWindow {
   void Clear();                                                            // 0x0096ab30
   void Destroy();                                                          // 0x0096ac10
   void SetRegion(int size);                                                // 0x0096acd0
-  int OnRebuild(EA::UTFWin::RenderContext* ctx);                           // 0x0096ad00
+  bool OnRebuild(EA::UTFWin::RenderContext* ctx);                          // 0x0096ad00
 };
 
 typedef char sizeof_check_ConsoleWindow[sizeof(ConsoleWindow) == 0x870 ? 1 : -1];
@@ -814,11 +815,72 @@ void ConsoleWindow::SetRegion(int size)
   mAllocator.Resize(size, 0);
 }
 
+struct RenderCtx { void End2D(); };  // 0x0095bb20, defined in UTFSpore_Win32/Render.cpp
+
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+
+// Draws the background and the frame, then the lines from the newest one at the bottom up to the top of the window.
 // @ 0x0096ad00
-int ConsoleWindow::OnRebuild(EA::UTFWin::RenderContext* ctx)
+bool ConsoleWindow::OnRebuild(EA::UTFWin::RenderContext* ctx)
 {
-  ctx->Begin2D(0);
-  return 1;
+  EA::UTFWin::Draw2D& draw = ctx->Begin2D(0);
+  const float& minY = mMargins.mTop;  // where the lines end
+  EA::RectT<float> area;
+  area.mLeft = 0.0f;
+  area.mTop = 0.0f;
+  area.mRight = RectWidth(mArea);
+  area.mBottom = RectHeight(mArea);
+  if (mbHasScrollbar)
+    area.mRight -= RectWidth(static_cast<IWindowInterface*>(mScrollbar.mpObject->AsIWindow())->GetArea()) + 3.0f;
+
+  draw.SetColor(((static_cast<uint32_t>(static_cast<uint8_t>(static_cast<int>(gComboAlpha * 169.0f + 86.0f))) << 24) | 0x3d517f) & mDefaultTextColor);
+  draw.Fill(0.0f, 0.0f, RectWidth(area), RectHeight(area));
+  draw.SetColor(((static_cast<uint32_t>(static_cast<uint8_t>(static_cast<int>(gComboAlpha * 145.0f + 110.0f))) << 24) | 0x8a9dc4) & mDefaultTextColor);
+  draw.DrawRectangle(0.0f, 0.0f, RectWidth(area), RectHeight(area), 2.0f);
+
+  area.mLeft += mMargins.mLeft;
+  area.mTop += mMargins.mTop;
+  area.mRight -= mMargins.mRight;
+  area.mBottom -= mMargins.mBottom;
+  draw.IntersectClip(area);
+
+  if (mbLayoutDirty) {
+    mbLayoutDirty = false;
+    LayoutLines();
+  }
+
+  EA::Text::StyleManager* const styles = EA::Text::GetStyleManager(true);
+  if (styles) {
+    EA::Text::TextStyle* const style = styles->GetStyle(0xefe945b2, 0);
+    const EA::RectT<float>& client = *reinterpret_cast<const EA::RectT<float>*>(mWindowPostArea);
+    float y = RectHeight(client) - mMargins.mBottom + mScrollPos;
+    ConsoleLine* const first = mLineList.front();
+    for (ConsoleLine* next = mLineList.anchor(); y > minY && next != first; next = next->mpPrev) {
+      ConsoleLine* const line = next->mpPrev;
+      y -= static_cast<uint32_t>(line->mnHeight);
+      if (!(y >= RectHeight(client) - mMargins.mBottom)) {
+        const char* const& channel = *reinterpret_cast<const char* const*>(&line->mColor);
+        if (channel == 0) {
+          draw.SetColor(0xffffffff);
+        } else {
+          ChannelColorNode* const node = mChannelColors.find(channel).mpNode;
+          if (node == mChannelColors.end())
+            draw.SetColor(0xffa7b8ff);
+          else
+            draw.SetColor(node->mColor);
+        }
+
+        mLineLayout.Clear(true);
+        const uint32_t count = mTypesetter.LayoutParagraph(line->mText, line->mnLength, area.mLeft, y, area.mRight,
+                                                           y + static_cast<uint32_t>(line->mnHeight), style, mLineLayout, 20);
+        draw.DrawTextGlyphs(mLineLayout.mGlyphArray.begin(), mLineLayout.mGlyphLayoutInfoArray.begin(), count);
+      }
+    }
+  }
+
+  reinterpret_cast<RenderCtx*>(ctx)->End2D();
+  return true;
 }
 
 // @ 0x0096b0b0

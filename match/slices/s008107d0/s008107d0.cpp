@@ -41,10 +41,6 @@ extern void  __cdecl RBTreeInsert(void*, void*, void*, int);         // 0x9216a0
 extern void  __cdecl SlotMessage_Destruct(void*);                    // 0x421cf0
 extern void* __cdecl SPUIHelpers_CreateWindow(void*);                // 0x806370
 extern void  __cdecl TokenIOContext_ClearStrings(void*);             // 0x902460
-extern void  __cdecl FUN_00921580(void*);                            // 0x921580 RBTreeIncrement
-extern void  __cdecl FUN_00921880(void*, void*);                     // 0x921880 RBTreeErase
-extern void* __cdecl FUN_008de1a0();                                 // 0x8de1a0 ObjectError
-extern void  __cdecl FUN_00957d30();                                 // 0x957d30 ProcessPendingTextures
 
 // external member-style entry points (this in ecx; relocation targets are masked)
 struct CallStubs {
@@ -55,7 +51,6 @@ struct CallStubs {
     void  __thiscall KeyMap(void*, void*, u32);    // 0x810c20
     void  __thiscall KeyAdd(void*, void*, u32);    // 0x810b90
     void  __thiscall VecPush(void**, void**);      // 0x82f170
-    void  __thiscall Nuke(void*);                  // 0x9a9600
     void* __thiscall TokenCtor(void*);             // 0x9030b0
     void* __thiscall CollCtor();                   // 0x8100d0
     u8    __thiscall CollInit(void*);              // 0x80fd60
@@ -65,7 +60,7 @@ struct CallStubs {
 
 extern char vtbl_UI_BehaviorMessage, vtbl_013eb844, vtbl_Editor_cPropertyList,
             vtbl_AddRef_014181e8, vtbl_UI_cSPUILayoutResource, DAT_013f6b3c,
-            DAT_013ebb38, vtbl_013eb90c, vtbl_014181a8,
+            DAT_013ebb38, vtbl_013eb90c,
             FUN_009030b0_sym, BgLoading_sym, MemoryStream_sym,
             FUN_008100d0_sym, FUN_0080fd60_sym, FUN_00811110_sym;
 extern u8 g_164cf58;
@@ -104,7 +99,6 @@ struct cSPUILayerManagerLike {
     void* __thiscall Method11110(u32 a, u32 b);           // 0x811110
     bool  __thiscall Method11330(u32 a);                  // 0x811330
     bool  __thiscall InitMessaging();                     // 0x8115a0
-    bool  __thiscall ShutdownMessaging();                 // 0x8116e0
 };
 
 // allocated SPUILayoutResource (0x24 bytes)
@@ -617,45 +611,3 @@ bool __thiscall cSPUILayerManagerLike::InitMessaging()
     return true;
 }
 
-// @ 0x008116e0
-bool __thiscall cSPUILayerManagerLike::ShutdownMessaging()
-{
-    u8* self = (u8*)this;
-    u8* sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, void*, u32, u32))VT(sv)[0xb])(sv, self, 0xf62ade, 0xffffd8f1);
-    sv = (u8*)EA_Messaging_GetServer();
-    ((void(__thiscall*)(void*, void*, u32, u32))VT(sv)[0xb])(sv, self, 0x22568e7, 0xffffd8f1);
-    if (*(u32*)(self + 0x3c) != 0) {
-        do {
-            u8* node = *(u8**)(self + 0x30);
-            void* ref = *(void**)(node + 0x10);
-            if (ref) ((void(__thiscall*)(void*))VT(ref)[1])(ref);
-            --*(u32*)(self + 0x3c);
-            FUN_00921580(node);
-            FUN_00921880(node, self + 0x2c);
-            void* held = *(void**)(node + 0x10);
-            if (held) ((void(__thiscall*)(void*))VT(held)[2])(held);
-            operator_delete__(node);
-            void* sub = (void*)((u8*)ref + 8);
-            ((void(__thiscall*)(void*))VT(sub)[2])(sub);
-            ((void(__thiscall*)(void*))VT(ref)[2])(ref);
-        } while (*(u32*)(self + 0x3c) != 0);
-    }
-    struct TmpVt { void* mpVtbl; } tmp;
-    tmp.mpVtbl = &vtbl_014181a8;
-    void* err = FUN_008de1a0();
-    ((void(__thiscall*)(void*, u32, void*))VT(err)[0x1c])(err, 0, &tmp);
-    FUN_00957d30();
-    void* root = *(void**)(self + 0x18);
-    self += 0xc;
-    ((CallStubs*)self)->Nuke(root);
-    *(void**)(self + 4) = self + 4;
-    *(void**)(self + 8) = self + 4;
-    *(u32*)(self + 0xc) = 0;
-    *(u8*)(self + 0x10) = 0;
-    *(u32*)(self + 0x14) = 0;
-    void* mgr = (u8*)EA_UTFWin_GetManager();
-    void* m2 = ((VF0)VT(mgr)[1])(mgr);
-    ((void(__thiscall*)(void*))VT(m2)[0x39])(m2);
-    return true;
-}

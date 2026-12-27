@@ -4017,7 +4017,7 @@ extern int  g_1440aec;                    // 0x01440aec (iterator bias, == -4)
 extern void** g_16c757c;                  // 0x016c757c
 extern void** g_16c759c;                  // 0x016c759c (free-list begin)
 extern void** g_16c75a0;                  // 0x016c75a0 (free-list end)
-extern void*  g_16c7590;                  // 0x016c7590 (pool object)
+extern void*  kScenarioEditBehaviorDialog_ClassPopupItemLayout;                  // 0x016c7590
 extern "C" void  __cdecl FUN_00805310(void*, int, void*);                 // 0x00805310
 __forceinline bool  __fastcall FUN_00f25730(void* self);                     // 0x00f25730
 struct UIObject_s00ec6e00 {
@@ -4065,7 +4065,7 @@ void FUN_00ec76e0(void** out)
         rel = *g_16c75a0;
     } else {
         void* holder = 0;
-        FUN_00805310(&g_16c7590, 0, &holder);
+        FUN_00805310(&kScenarioEditBehaviorDialog_ClassPopupItemLayout, 0, &holder);
         void* obj = holder ? ((UIObject_s00ec6e00*)holder)->Cast(0x4c058cf) : 0;
         *out = obj;
         ((void(__thiscall*)(void*))(*(void***)obj)[0x0 / 4])(obj);
@@ -4201,7 +4201,7 @@ void FUN_00ec8110(evec_s00ec7d00<Pair_s00ec7d00>* v)
     } while (i < 9);
 }
 
-// @ 0x00EC81B0
+// @ 0x00ec81b0
 void FUN_00ec81b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));
@@ -4212,7 +4212,7 @@ void FUN_00ec81b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
     }
 }
 
-// @ 0x00EC8270
+// @ 0x00ec8270
 void FUN_00ec8270(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));
@@ -4293,7 +4293,7 @@ struct ActionVector_s00ec_86b0 {
         }
     }
 };
-// @ 0x00EC86B0
+// @ 0x00ec86b0
 void FUN_00ec86b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     ActionVector_s00ec_86b0* const out = (ActionVector_s00ec_86b0*)v;
@@ -4304,7 +4304,7 @@ void FUN_00ec86b0(evec_s00ec7d00<Pair_s00ec7d00>* v)
     }
 }
 
-// @ 0x00EC8780
+// @ 0x00ec8780
 void FUN_00ec8780(evec_s00ec7d00<Pair_s00ec7d00>* v)
 {
     v->push_back(Pair_s00ec7d00(0, -1));
@@ -6560,7 +6560,7 @@ struct ObjectRef_s00ec_7a80 {
 void FUN_00ec7a80(void)
 {
     ObjectRef_s00ec_7a80 holder;
-    FUN_00805310(&g_16c7590, 0, (void**)&holder.mpObject);
+    FUN_00805310(&kScenarioEditBehaviorDialog_ClassPopupItemLayout, 0, (void**)&holder.mpObject);
     UnlockedCard* const card = holder.mpObject ? (UnlockedCard*)holder.mpObject->Cast(0x4c058cf) : 0;
     UIObject* const panel = (UIObject*)((char*)card + 4);
     UIObject* const win = (UIObject*)panel->FindChild(0xcdfb1002u, 1);
@@ -8956,7 +8956,7 @@ float g_16c74a8_s00ec30e0;   // 0x016c74a8
 unsigned char g_ScenarioFlags[8];   // 0x016c7574
 void** g_16c757c;   // 0x016c757c
 float g_16c7580;   // 0x016c7580
-void* g_16c7590;   // 0x016c7590
+void* kScenarioEditBehaviorDialog_ClassPopupItemLayout;   // 0x016c7590
 void** g_16c759c;   // 0x016c759c
 void** g_16c75a0;   // 0x016c75a0
 void** g_16c75a4;   // 0x016c75a4

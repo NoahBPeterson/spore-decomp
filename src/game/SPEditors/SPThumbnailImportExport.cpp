@@ -333,6 +333,7 @@ bool GetParentServerID(PollinatorAssetMetadata* m, unsigned long long* a, unsign
 }
 }
 struct Coder_s0068_e670 {  // the range coder
+  int InitBitmap(int, int, int, unsigned char);             // 0x0068e8f0
   char Begin(char external);                                // 0x0068eef0
   char WriteData(const unsigned char* data, unsigned size);  // 0x0068eca0 (ret 8)
   char Finalize(char flag);                                 // 0x0068ed70
@@ -837,6 +838,8 @@ namespace Thumbnail {
 __forceinline IMessageServerStub* GetMessageServer() { return (IMessageServerStub*)SP::MessageServer(); }  // 0x0067dcc0
 }
 }
+namespace rw { namespace graphics { class RasterReceiver; } }
+namespace ExportThumb { struct ImageRecord; struct ISaveDatabase; }
 namespace SP {
 namespace Thumbnail {
 class cImportExport_s005f_a8d0 {
@@ -862,7 +865,7 @@ class cImportExport_s005f_a8d0 {
   eastl::string16_s005f_a8d0 mExportCityMusicFolderPath;  // +0x14c
   bool mUseShipDir;                            // +0x15c
 
-  bool CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag);   // 0x005fa8d0 (ret 0x14)
+  bool CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed);   // 0x005fa8d0
   bool RemoveExportThumb(const Key_s005f_a8d0& key);                              // 0x005faec0
   bool ImportFromFolder(const Key_s005f_a8d0& key, void* pArg);                   // 0x005fafb0
   bool Shutdown();                                                     // 0x005fae40
@@ -3251,12 +3254,170 @@ bool SP::Thumbnail::cImportExport_s005f_9920::RestoreImportTable()
   return ok;
 }
 
+// ---- types of CreateExportThumb
+struct WideStr { void DeallocateSelf(); };                    // 0x00933960
+struct EditorObject { int GetField78(); };                    // 0x00414e10
+namespace rw { namespace graphics {
+class RasterReceiver {
+ public:
+  int      mFormat;                                           // +0x00
+  char     pad04[0x0c - 0x04];
+  uint16_t mWidth;                                            // +0x0c
+  uint16_t mHeight;                                           // +0x0e
+  uint8_t  mBitsPerPixel;                                     // +0x10
+  bool FillSpriteTexture(void* dst, unsigned int size, unsigned char level);  // 0x011f0440
+};
+} }
+namespace ExportThumb {
+struct ExportString {                                         // eastl::string16, constructor and destructor out of line
+  const wchar_t* mpBegin;
+  const wchar_t* mpEnd;
+  const wchar_t* mpCapacity;
+  int mAllocator;
+  ExportString() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+  ExportString(const ExportString& x) { ((WStr*)this)->WStr::WStr(*(const WStr*)&x); }
+  ~ExportString() { ((WideStr*)this)->DeallocateSelf(); }
+};
+struct ImageRecord {                                          // a resource with its key
+  void* mpVtbl;
+  int   mRefCount;
+  Key3  mKey;                                                 // +0x08
+};
+struct IResource {
+  virtual int AddRef();
+  virtual int Release();                                      // +0x04
+  virtual void v2();
+  virtual void* AsInterface(uint32_t type);                   // +0x0c
+};
+struct IRecordStream {
+  virtual int v0();
+  virtual int AddRef();
+  virtual int Release();                                      // +0x08
+  virtual void v3(); virtual void v4(); virtual void v5();
+  virtual void* GetStream();                                  // +0x18
+  virtual void v7(); virtual void v8();
+  virtual void Close();                                       // +0x24
+};
+struct IResourceManager {
+  virtual void v0(); virtual void v1(); virtual void v2();
+  virtual bool GetResource(const Key3& key, IResource** out, int, int, int, int);  // +0x0c
+};
+struct ISaveDatabase {
+  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+  virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+  virtual void v10(); virtual void v11(); virtual void v12();
+  virtual bool OpenRecord(const Key3& key, IRecordStream** out, int access, int creation, int, int);  // +0x34
+};
+template <class T> struct Ref {
+  T* mpObject;
+  Ref() : mpObject(0) {}
+  ~Ref() { if (mpObject) mpObject->Release(); }
+  T** AsPPTypeParam()
+  {
+    if (mpObject) {
+      T* const pTemp = mpObject;
+      mpObject = 0;
+      pTemp->Release();
+    }
+    return &mpObject;
+  }
+};
+struct NamePair {                                             // pair<string16, Key>
+  ExportString mName;
+  Key3 mKey;
+};
+struct NameValue {                                            // pair<const string16, Key>
+  int mData[7];
+  __forceinline NameValue(const NamePair& p) { ((ValueWK*)this)->ValueWK::ValueWK(*(const PairWK*)&p); }
+  __forceinline ~NameValue() { ((WideStr*)this)->DeallocateSelf(); }
+};
+struct KeyNameEntry {                                              // pair<Key, string16>
+  Key3 mKey;
+  ExportString mName;
+  ~KeyNameEntry();                                                 // 0x005f8d80
+};
+struct KeyValue {                                             // pair<const Key, string16>
+  int mData[7];
+  __forceinline KeyValue(const KeyNameEntry& p) { ((ValueKW*)this)->ValueKW::ValueKW(*(const PairKW*)&p); }
+  ~KeyValue();                                                // 0x005f8d80
+};
+struct KeyKeyPair {                                           // pair<Key, Key>
+  Key3 a, b;
+  KeyKeyPair(const Key3& x, const Key3& y);                   // 0x005f7940
+};
+struct TableIterator { void* mpNode; void* mpBucket; TableIterator(const TableIterator&); };  // what a multimap's insert returns
+struct InsertResult { void* mpNode; void* mpBucket; bool mbInserted; InsertResult(const InsertResult&); };
+struct NameToKeyMap { InsertResult insert(const NameValue& value); };   // 0x005fa0a0
+struct KeyToNameMap { TableIterator insert(const KeyValue& value); };    // 0x005fa0d0
+struct GuidToKeyMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8ed0
+struct KeyToGuidMap { InsertResult insert(const KeyKeyPair& value); };  // 0x005f8f00
+typedef NamePair (__cdecl* MakeNamePairFn)(ExportString, Key3);
+typedef KeyNameEntry (__cdecl* MakeKeyNameFn)(Key3, ExportString);
+}
+
 // @ 0x005fa8d0
-bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(void* pModel, void* pPixels, void* pSaveDb, int zero, bool flag)
+bool SP::Thumbnail::cImportExport_s005f_a8d0::CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster, ExportThumb::ISaveDatabase* pDatabase, int useNameAsIs, int embed)
 {
-  (void)pModel; (void)pPixels; (void)zero; (void)flag;
-  if (!pSaveDb) return false;
-  // Reconstructed (behavioural) form; the exact inner sprite/file pipeline is not reproduced.
+  using namespace ExportThumb;
+  cImportExportRetail* const self = (cImportExportRetail*)this;
+  if (!pRaster)
+    return false;
+
+  int format = pRaster->mFormat;
+  int width = pRaster->mWidth;
+  int height = pRaster->mHeight;
+  int bitsPerPixel = pRaster->mBitsPerPixel;
+  void* pixels = (void*)((Coder_s0068_e670*)self->Coder())->InitBitmap(width, height, bitsPerPixel, format == 0x15);
+  // Retail tests the whole of eax here, as for an int result.
+  typedef int (rw::graphics::RasterReceiver::*FillFn)(void*, unsigned int, unsigned char);
+  if (!(pRaster->*(FillFn)&rw::graphics::RasterReceiver::FillSpriteTexture)(pixels, bitsPerPixel * height * width / 8, 0))
+    return false;
+
+  const Key3 key = pImage->mKey;
+  Key3 imageKey(key.a, key.b, key.c);
+  *(Key3*)&self->mCurImage = key;
+  Key3 metadataKey = key;
+  metadataKey.b = 0x30bdee3;
+
+  Ref<IResource> metadataResource;
+  if (((IResourceManager*)SP::ResourceManager())->GetResource(metadataKey, metadataResource.AsPPTypeParam(), 0, 0, 0, 0)) {
+    cAssetMetadata_s005f_9920* metadata = metadataResource.mpObject ? (cAssetMetadata_s005f_9920*)metadataResource.mpObject->AsInterface(0x30bdee3) : 0;
+    if (self->WriteAssetDataToImage(metadata, pImage, embed)) {
+      Key3 recordKey = key;
+      recordKey.b = 0x2f7d0004;
+      Ref<IRecordStream> record;
+      pDatabase->OpenRecord(recordKey, &record.mpObject, 2, 6, 1, 0);
+      if (record.mpObject) {
+        self->Coder()->Serialize(record.mpObject->GetStream(), 0);
+        record.mpObject->Close();
+      }
+
+      ExportString path;
+      if (((eastl::StringProps*)this)->FUN_005f97c0((const wchar_t*)((EditorObject*)metadata)->GetField78(), pImage->mKey.b, (WStr_s005f_8fe0*)&path, useNameAsIs, 0)) {
+        EA::IO::FileStream file(path.mpBegin);
+        file.AddRef();
+        if (file.Open(3, 2, 1, 0)) {
+          self->Coder()->Serialize(&file, 0);
+          file.Close();
+
+          ExportString normalizedPath(path);
+          FixPath((WStr*)&normalizedPath);
+          ((NameToKeyMap*)&self->mNameToKeyMap)->insert(NameValue(((MakeNamePairFn)&FUN_005f9080)(normalizedPath, key)));
+          ((KeyToNameMap*)&self->mKeyToNameMap)->insert(KeyValue(((MakeKeyNameFn)&FUN_005f90c0)(key, normalizedPath)));
+          {
+            Key3 guid;
+            guid.a = self->mnMachineID;
+            guid.b = key.c;
+            guid.c = key.a;
+            ((GuidToKeyMap*)&self->mGuidToKeyMap)->insert(KeyKeyPair(guid, imageKey));
+            ((KeyToGuidMap*)&self->mKeyToGuidMap)->insert(KeyKeyPair(imageKey, guid));
+          }
+          Save();
+          return true;
+        }
+      }
+    }
+  }
   return false;
 }
 
@@ -4027,19 +4188,6 @@ bool cImportExportCtor::Init(unsigned char useFirst)
   SP::Thumbnail::GetMessageServer24()->AddListener(0x24ce123, this);
   if ((((char*)drive.mpCapacity - (char*)drive.mpBegin) & ~1) > 2 && drive.mpBegin)
     operator delete[](drive.mpBegin);
-  return true;
-}
-
-// @ 0x005fda40
-bool HandlerStub::Handler(uint32_t id, void* p)
-{
-  if (id == 0x24ce123 && p) {
-    VecHandle v;
-    VecHandle* pv = &v;
-    v.mpBegin = 0; v.a = 0; v.b = 0;
-    ImportAssets(p, pv);
-    if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
-  }
   return true;
 }
 

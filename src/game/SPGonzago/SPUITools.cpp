@@ -1160,14 +1160,30 @@ struct ListNode_s0107_afa0 {
     ListNode_s0107_afa0* mpPrev;   // +0x04
     uint32_t mnId;                 // +0x08
 };
+struct FeedCategoryRef_s0107_afa0 {        // one 12-byte entry of an element's list
+    uint32_t mnId;
+    uint32_t mn04;
+    uint32_t mn08;
+};
+struct cFeedWindow_s0107_afa0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void Refresh(uint32_t id);                         // +0x50
+};
 struct Elem_s0107_afa0 {
-    uint8_t mnPad00[0xa0];         // +0x000
-    void* mpVtA0;                  // +0x0a0
-    uint8_t mnPadA4[0xd8];         // +0x0a4
-    uint32_t mn17c;                // +0x17c
+    virtual int AddRef();
+    virtual int Release();
+    void GetEntries(int* pCount, FeedCategoryRef_s0107_afa0** ppEntries);  // 0x00666630
+    uint8_t mnPad04[0x9c];                     // +0x004
+    cFeedWindow_s0107_afa0* mpWindow;          // +0x0a0
+    uint8_t mnPadA4[0xd8];                     // +0x0a4
+    uint32_t mn17c;                            // +0x17c
 };
 struct S_00664600 { int Count() const; };                // defined in SPEditors/SmallFunctions.cpp
 struct CFeed { void Reserve(int, int); };
+__forceinline void Elem_s0107_afa0::GetEntries(int* pCount, FeedCategoryRef_s0107_afa0** ppEntries) { ((CFeed*)this)->Reserve((int)pCount, (int)ppEntries); }
 struct FeedListCategory_s0107_afa0;
 struct FeedList_s0107_afa0 {
     __forceinline FeedListCategory_s0107_afa0* FUN_00662a20(int index)  // 0x00662a20 (thiscall, ret 4)
@@ -1179,10 +1195,6 @@ struct FeedList_s0107_afa0 {
 struct FeedListCategory_s0107_afa0 {
     __forceinline uint32_t FUN_00664600() const { return ((const S_00664600*)this)->Count(); }  // 0x00664600
     Elem_s0107_afa0* FUN_00664610(uint32_t index);             // 0x00664610 (thiscall, ret 4)
-    __forceinline void FUN_00666630(int* pCount, void** ppArray)  // 0x00666630 Reserve (thiscall, ret 8)
-    {
-        ((CFeed*)this)->Reserve((int)pCount, (int)ppArray);
-    }
 };
 struct Widget_s0107_afa0 {
     uint8_t mnPad00[0x14];         // +0x000
@@ -1191,54 +1203,57 @@ struct Widget_s0107_afa0 {
     ListNode_s0107_afa0 mHead;     // +0x034 (list anchor; only next/prev are real, +0x3c belongs to the anchor's owner)
     uint8_t mnPad40[0x104];        // +0x040
     FeedList_s0107_afa0* mp144;    // +0x144
-    void* mp148;                   // +0x148
+    EA::AutoRefCount<Elem_s0107_afa0> mpCurrent;   // +0x148
+    // eastl::list iterator and eastl::find: the iterators go by value
+    struct iterator {
+        ListNode_s0107_afa0* mpNode;
+        explicit iterator(ListNode_s0107_afa0* node) : mpNode(node) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        uint32_t operator*() const { return mpNode->mnId; }
+        iterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    static iterator Find(iterator first, iterator last, const uint32_t& id)
+    {
+        while (first != last && *first != id)
+            ++first;
+        return first;
+    }
+    bool HasMission(uint32_t id) { return Find(iterator(mHead.mpNext), iterator(&mHead), id) != iterator(&mHead); }
     void FUN_0107afa0();
 };
 // @ 0x0107afa0
 void __thiscall Widget_s0107_afa0::FUN_0107afa0()
 {
-    FeedListCategory_s0107_afa0* src = mp144->FUN_00662a20(0);
-    if (src == 0)
+    FeedListCategory_s0107_afa0* const category = mp144->FUN_00662a20(0);
+    if (!category)
         return;
-    uint32_t n = src->FUN_00664600();
-    for (uint32_t i = 0; i < n; ++i) {
-        Elem_s0107_afa0* e = src->FUN_00664610(i);
-        int count = 0;
-        void* arr = 0;
+    const uint32_t elementCount = category->FUN_00664600();
+    for (uint32_t i = 0; i < elementCount; ++i) {
+        Elem_s0107_afa0* const element = category->FUN_00664610(i);
         bool changed = false;
-        src->FUN_00666630(&count, &arr);
+        int count = 0;
+        FeedCategoryRef_s0107_afa0* entries;
+        element->GetEntries(&count, &entries);
         for (int j = 0; j < count; ++j) {
-            int id = *((int*)((char*)arr + j * 12));
-            ListNode_s0107_afa0* head = &mHead;
-            ListNode_s0107_afa0* node = head->mpNext;
-            while (node != head) {
-                if (node->mnId == (uint32_t)id)
-                    break;
-                node = node->mpNext;
-            }
-            if (node != head) {
-                uint32_t v = e->mn17c;
+            const uint32_t id = entries[j].mnId;
+            if (HasMission(id)) {
+                const uint32_t feedId = element->mn17c;
                 changed = true;
-                cNounManager* mgr = (cNounManager*)SP::MissionUI();
-                mgr->mpSelection->FUN_00e30e20((uint32_t)id, v, 0xf45f7d78, 0, 0);
+                cNounManager* const missionUI = (cNounManager*)SP::MissionUI();
+                missionUI->mpSelection->FUN_00e30e20(id, feedId, 0xf45f7d78, 0, 0);
             }
         }
-        void* old = mp148;
-        if (mp148 == 0 && src != old) {
-            if (src != 0)
-                ((void (__thiscall*)(void*))(*(void***)src)[0 / 4])(src);
-            mp148 = src;
-            if (old != 0)
-                ((void (__thiscall*)(void*))(*(void***)old)[4 / 4])(old);
-        }
+        if (!mpCurrent)
+            mpCurrent = element;
         if (changed) {
-            ((void (__thiscall*)(void*, uint32_t))(*(void***)e->mpVtA0)[0x50 / 4])(e->mpVtA0, e->mn17c);
-            uint32_t v = e->mn17c;
-            cNounManager* mgr = (cNounManager*)SP::MissionUI();
-            mgr->mpSelection->FUN_00e30e20(v, mn14, 0x2c765c39, 0, 0);
+            element->mpWindow->Refresh(element->mn17c);
+            const uint32_t feedId = element->mn17c;
+            cNounManager* const missionUI = (cNounManager*)SP::MissionUI();
+            missionUI->mpSelection->FUN_00e30e20(feedId, mn14, 0x2c765c39, 0, 0);
         }
     }
-    mp144->FUN_00662c10(mp148);
+    mp144->FUN_00662c10(mpCurrent.get());
 }
 
 struct cSpaceInventory;
@@ -1511,23 +1526,110 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
     return false;
 }
 
+struct SpUIntVector { __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value); };   // 0x004558a0
+unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx);  // 0x00807cb0
+char SetWindowIconStyles(UIWindowInterface* w, int colors, int count);                             // 0x00806b20
+bool __fastcall FUN_00e0a870(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, uint32_t count, int* array);
+struct VecMgr_s00e0_9c90 { int At(int i); };                                                      // 0x00e09c90
+namespace SP {
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
+}
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const* list, unsigned int id, unsigned int& count, unsigned int*& values); }   // 0x006a0840
+extern const EA::ResourceMan::Key kToolRowLayout;                  // 0x015b9774
+extern const EA::ResourceMan::Key kEmptyToolIcon;                  // 0x015b975c
+extern unsigned int kDefaultToolColors[];                          // 0x015b9630
+extern unsigned int kForSaleToolColors[];                          // 0x015b962c
+namespace ToolPanel {
+enum { kFeedSeparator = 0x140b116f };                              // an entry that ends a row
+struct RowSizes {                                                 // eastl::vector<unsigned int, sp_vector_allocator>
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    uint32_t      mAllocator[2];
+    __forceinline RowSizes() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~RowSizes() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const unsigned int& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) unsigned int(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
+    }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct ToolGrid {                                                 // cToolWindow::mSub44
+    __forceinline bool Layout(const EA::ResourceMan::Key& key, uint32_t rows, unsigned int* sizes)
+    {
+        return ((bool (__thiscall*)(ToolGrid*, const EA::ResourceMan::Key*, uint32_t, int*))&FUN_00e0a870)(this, &key, rows, (int*)sizes);
+    }
+    __forceinline cSPUILayout* At(int index) { return (cSPUILayout*)((VecMgr_s00e0_9c90*)this)->At(index); }
+};
+}
+
 // @ 0x0107b760
+// Fills the panel on the right with the current category's tools, a row for each run between separators.
 void cSPUITools_s0107_b260::PopulateRight()
 {
-    cPropertyList* pProperty = 0;
-    uint32_t nTool = 0;
-    uint32_t nAvailability = 0;
-
-    SP::cIPropertyManager* pManager = SP::PropertyManager();
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
-    }
-    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
-    SP::GetToolAvailability(pProperty, &nTool, &nAvailability);
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
+    using namespace ToolPanel;
+    Elem_s0107_afa0* const category = ((Widget_s0107_afa0*)this)->mpCurrent.get();
+    if (category) {
+        int count = 0;
+        FeedCategoryRef_s0107_afa0* entries;
+        category->GetEntries(&count, &entries);
+        RowSizes rows;
+        int start = 0;
+        for (int i = 0; i < count; ++i) {
+            if (entries[i].mnId == kFeedSeparator) {
+                rows.push_back(i - start);
+                start = i + 1;
+            }
+        }
+        rows.push_back(count - start);
+        ToolGrid* const grid = (ToolGrid*)&mSub44;
+        if (grid->Layout(kToolRowLayout, rows.size(), rows.mpBegin)) {
+            for (int i = 0, slot = 0; i < count; ++i) {
+                if (entries[i].mnId != kFeedSeparator) {
+                    PropertyListRef tool;
+                    SP::PropertyManager()->GetPropertyList(entries[i].mnId, 0x30608f0b, tool.AsOut());
+                    uint32_t status = 0;
+                    int stock = -1;
+                    SP::GetToolAvailability(tool.mpObject, &status, (uint32_t*)&stock);
+                    EA::UTFWin::IWindow* const window = (EA::UTFWin::IWindow*)grid->At(slot++)->FindWindowByID(0x5f0be78, true);
+                    window->SetId(entries[i].mnId);
+                    window->SetCommandId(0x51aff90);
+                    int colorCount = 1;
+                    unsigned int* colors = kDefaultToolColors;
+                    if (status != 0) {
+                        EA::ResourceMan::Key icon(0, 0, 0);
+                        SP::GetPropertyAsKey_006a1250(tool.mpObject, 0x3068d95c, &icon);
+                        icon.mType = 0x2f7d0004;
+                        SetWindowIconFromResource((UIWindowInterface*)window, &icon, 0);
+                        SP::GetPropertyAsUint32Array(tool.mpObject, 0xadc0291e, (unsigned int&)colorCount, colors);
+                        window->SetFlag(2, true);
+                    } else {
+                        SetWindowIconFromResource((UIWindowInterface*)window, &kEmptyToolIcon, 0);
+                        window->SetFlag(2, false);
+                    }
+                    if (status == kStatusForSale) {
+                        colorCount = 1;
+                        colors = kForSaleToolColors;
+                    }
+                    SetWindowIconStyles((UIWindowInterface*)window, (int)colors, colorCount);
+                    window->GetChild(0x6565a88, false)->SetFlag(1, status == kStatusForSale);
+                    window->GetChild(0x6565a90, false)->SetFlag(1, status == kStatusUnavailable);
+                    EA::UTFWin::IWindow* const owned = window->GetChild(0x67388a8, false);
+                    owned->SetFlag(1, status == kStatusOwned && stock < 0);
+                    EA::UTFWin::IWindow* const number = window->GetChild(0x678aec0, false);
+                    number->SetFlag(1, status == kStatusOwned && stock >= 0);
+                    if (stock >= 0) {
+                        wchar_t text[8];
+                        EA::Locale::SetNumberString(stock, text, 8);
+                        number->SetText(text);
+                    }
+                }
+            }
+        }
     }
 }
 

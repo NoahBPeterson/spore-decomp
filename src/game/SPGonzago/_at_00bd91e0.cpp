@@ -293,7 +293,7 @@ struct cCity {
     void ShowTransitionWarning();                           // 0x00bd91e0
     bool HasTradePartner(uint32_t nEmpireID);               // 0x00bd9260
     cCity* FindNearestCity(int32_t nReason);                // 0x00bd92d0
-    void PrintBuildingCount(float fValue);                  // 0x00bd9440
+    float PrintBuildingCount(float fValue);                 // 0x00bd9440
     float GetCityRadius();                                  // 0x00bd9470
     Vector3* GetWallsCenter(Vector3* pOut);                 // 0x00bd9480
     void UpdateTurretLayout(void* pOwner);                  // 0x00bd94a0

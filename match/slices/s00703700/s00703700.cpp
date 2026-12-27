@@ -347,17 +347,6 @@ cHierGrid::cHierGrid()
     mDebug = 0;
 }
 
-// @ 0x00703d50
-unsigned __thiscall cHierGrid::CreateEntry(float c, const Vec3* b, unsigned a)
-{
-    unsigned value[3];
-    value[2] = 0;
-    unsigned id = ((SlotVectorStub*)((char*)this + 0x60))->create(value);
-    mNumObjects += 1;
-    Add(id, c, *b, a);
-    return id;
-}
-
 // @ 0x00703da0
 cGrid* __thiscall GridVec::erase(cGrid* first, cGrid* last)
 {

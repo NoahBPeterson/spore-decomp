@@ -19,7 +19,7 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_00657e20@@YAXPAXH@Z  00657e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SporepediaVecClear@@YAXXZ  0065aeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?UpdateVerbIcon@AssetView@@QAEXXZ  00657e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetView.cpp  ?SelectAsset@cSPUIAssetView@@QAEXHDHDD@Z  00657a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?SelectAsset@cSPUIAssetView@@QAEX_NDHDD@Z  00657a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SporepediaVecSetSize@@YAXH@Z  0065aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SetWindowArea@AssetView@@QAEXD@Z  00657ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?m57460@cSPUIAssetView@@QAEX_N@Z  00657460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -42,3 +42,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?IsAnimTargetDifferent@cSPUIAssetView@@QAEHXZ  006577a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?OnRollover@AssetView_fa20@@UAEXXZ  00658440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Toggle@WindowZoom_s0066f210@@QAEXPAVcSPUILayout@@I@Z  0066f210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?Destroy@AssetView_fa20@@QAEXXZ  006580b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

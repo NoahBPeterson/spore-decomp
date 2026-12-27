@@ -22,6 +22,7 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??0cModelAnimData@SP@@QAE@XZ  007400f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1cBindingContainer@@QAE@XZ  007402e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?SetArray@cModelInstanceRetail@SP@@QAEXPAUcDynArray@@@Z  00740370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertRange@PairVec@@QAEXPAUInsBE@@00UcIterTag@@@Z  00740cc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?push_back@cVecInt3Vector@@QAEXABUcVecInt3@@@Z  007411b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?StallUntilLoaded@cLoadQueue_s0074_3b20@@QAEXPAUSpUIntVector@@@Z  00741710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?DoInsertValue@cRefPairVector@@QAEXPAUcRefPair@@PBU2@@Z  007418f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -74,3 +75,6 @@
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?Reseat@cModelInstanceRetail@SP@@QAE_NH@Z  0073ba50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?ValidateB@@YI_NPAD@Z$0  012118a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelInstance.cpp  __unwindfunclet$?GetOrAdd@cRefPairMap@@QAEPAUcRefPtr@@PBH@Z$0  01211b10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ??1BindingSet_s740160@@UAE@XZ  00740160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?ConstructFromGameModelResource@cModelAnimData@SP@@QAEXPAD@Z  00742db0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelInstance.cpp  ?GetRegionMaterialInfo@cModelInstanceRetail@SP@@QAEPAXH@Z  00741150  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

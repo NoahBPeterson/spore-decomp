@@ -122,7 +122,6 @@ struct VecIns {                      // eastl::vector<tStackInstruction, sp_vect
   void* e;
   void* c;
   VecIns() : b(0), e(0), c(0) {}
-  void FUN_007f19e0(const VecIns& other);                                  // 0x007F19E0
 };
 struct VecLbl {                      // eastl::vector<tLabel, ...>  (8-byte elements)
   void* b;
@@ -190,7 +189,6 @@ struct cArithmeticaProgram : public Resource {
   cArithmeticaProgram();
   void* CompileToByteCode(void* out);
   void Destroy();
-  void Copy(const cArithmeticaProgram& other);
   void LookupRun(void* key);
 };
 
@@ -423,22 +421,6 @@ void cArithmeticaProgram::Destroy() {
   mTokens.FUN_006a4950(mTokens.b, mTokens.e);
   if (mTokens.b && *(int*)((char*)mTokens.b - 4) != 0) operator delete[](mTokens.b);
   *(void**)this = (void*)0x13eb938;
-}
-
-// ---------------------------------------------------------------------------
-// 0x007F21D0 - cArithmeticaProgram::Copy.
-// ---------------------------------------------------------------------------
-// @ 0x007F21D0
-void cArithmeticaProgram::Copy(const cArithmeticaProgram& other) {
-  pad54 = other.pad54;
-  mInstructions.FUN_007f19e0(other.mInstructions);
-  mLabels.assign(other.mLabels);
-  const StackMachine* src = &other.mStackMachine;
-  StackMachine* dst = &mStackMachine;
-  dst->mStack.FUN_0050d4e0(src->mStack);
-  dst->mGosubStack.FUN_0050d4e0(src->mGosubStack);
-  mTokens.assign(other.mTokens);
-  mVariables.FUN_0050d4e0(other.mVariables);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
 0094a7a0 462 URL::CanonicalizePath: complete (./, /../ and trailing /.. removal); compiler picked ebp/ebx opposite to original for the two live string pointers, so every reload differs
-0094b610 271 complete: URL::ConvertPathToEncodedForm (retail: optional self-alias copy into a temp 16-byte eastl string, clear out, per-char encode with iswctype(c,0x107) / strchr("$-_.+!*(),") / extra set, %XX hex). Not byte-exact: the local temporary-string frame layout (0x01667bac empty-string sentinel, capacity/dealloc check) and the push_back/encode loop register scheduling differ from cl's output. difftest PASS (266/400 valid inputs, 0 mismatches, 81.0% coverage). flags: /O2 /MD /Gy /TP /GS-
-0094b510  0  other: restored from match/slices/s0094abe0/s0094abe0.cpp; flags: /O2 /MD /Gy /TP /GS-

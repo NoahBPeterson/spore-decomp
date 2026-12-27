@@ -111,20 +111,6 @@ void Clear8(float* p)
     p[7] = 0.0f;
 }
 
-// ---------------------------------------------------------------- 0x01173130
-// @ 0x01173130
-void ResampleFir(float* c, int n, const float* in, float* out)
-{
-    const float* src = in;
-    float* dst = out;
-    int i;
-    for (i = 0; i < n; i++) {
-        dst[i] = (c[7] + src[i]) * c[8] + (c[0] + c[6]) * c[9] + (c[5] + c[1]) * c[10] + (c[4] + c[2]) * c[11] + c[3] * c[12];
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = src[i];
-    }
-}
-
 // ---------------------------------------------------------------- 0x01173460
 struct cSynthWindow {
     char pad000[0x20];

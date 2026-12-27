@@ -56,3 +56,10 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?remove_copy_if@port_0060e6e0@@YA?AUDequeIterator@1@U21@00UPredicate@1@@Z  0060dc70  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?remove_copy_if@port_0060e800@@YA?AUDequeIterator@1@U21@00UPredicate@1@@Z  0060dd60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ??1?$deque_s0060_d860@UQueuedPtr@@$0EA@@eastl@@QAE@XZ  0060e660  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?GetEmptyQueueSingleton@@YAPAUEmptyQueue@@XZ  0060eab0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?erase@ActiveTransactionMap@@QAE?AUActiveIter@@U2@@Z  0060f820  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?DoNukeSubtree@ActiveTransactionMap@@QAEXPAUActiveNode@@@Z  0060f8a0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?PostAddPending@Pollinator54@@QAEXPAX@Z  00610d40  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?Shutdown@cPollinator@SP@@QAE_NXZ  00610f30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?CancelTransactions@cPollinator@SP@@QAEXI@Z  00611170  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?erase@FeedDescriptionVector@SP@@QAEPAUFeedDescription_s0061_1860@Feed@2@PAU342@@Z  00611550  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

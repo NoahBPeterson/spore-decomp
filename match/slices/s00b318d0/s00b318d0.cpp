@@ -678,18 +678,3 @@ bool cTokenTranslator::Translate(const wchar_t* tok, WStr* out)
     return true;
 }
 
-// @ 0x00b32890  (static: cl passes v in eax, as the original does, because its callers are in this file)
-static int NextStateEnum(int v)
-{
-    switch (v) {
-    case 0x1654c00: return 0x1654c01;
-    case 0x1654c01: return 0x1654c02;
-    case 0x1654c02: return 0x1654c04;
-    case 0x1654c04: return 0x1654c05;
-    default:        return -1;
-    }
-}
-
-// Forces the out-of-line static NextStateEnum with its eax register argument (the real callers,
-// 0x00b3365b and 0x00b33a25, are outside this slice).
-void ForceNextStateEnum(int* p) { *p = NextStateEnum(*p); }

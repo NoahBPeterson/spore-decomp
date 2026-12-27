@@ -933,21 +933,6 @@ struct cIntArray {
     int* mpEnd;                                              // +0x04
 };
 }
-namespace eastl {
-struct cArrayCopySrc {
-    int      mKey;                                           // +0x00
-    cIntArray mValues;                                       // +0x04
-    uint32_t  mPad0c;                                        // +0x0c
-    cIntArray mAllocator;                                    // +0x10
-};
-}
-namespace eastl {
-struct cArrayCopyDst {
-    int      mKey;                                           // +0x00
-    cIntArray mValues;                                       // +0x04
-    cArrayCopyDst* assign(const cArrayCopySrc& src);
-};
-}
 // ---- items of slice s01012730 end
 
 // @ 0x00b8de30
@@ -3013,20 +2998,6 @@ __declspec(noinline) void cSimulatorUniverse::UpdateEmpireAlliancesAndWars(cEmpi
 
     *((FloatMap*)&mRelationshipMap_198)->Find(*(const unsigned int*)&relationshipKey) = value;
 }
-
-// @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
-namespace eastl {
-cArrayCopyDst* cArrayCopyDst::assign(const cArrayCopySrc& src)
-{
-    mKey = src.mKey;
-    int bytes = (int)((char*)src.mValues.mpEnd - (char*)src.mValues.mpBegin);
-    ((::V_00b93c60*)&mValues)->init(bytes >> 2, (int)(&src.mAllocator));
-    int* dst = mValues.mpBegin;
-    memcpy(dst, src.mValues.mpBegin, (size_t)bytes);
-    mValues.mpEnd = dst + (bytes >> 2);
-    return this;
-}
-}  // namespace eastl
 
 // @ 0x01013a70
 void SimUniverse::AdjustAwareness(u32 empireID, float adjustmentValue)

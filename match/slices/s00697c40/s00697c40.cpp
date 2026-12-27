@@ -361,30 +361,7 @@ void MatrixFromDirection(const Vector3* dir, Matrix3* out) {
   (void)*(volatile unsigned int*)&out->m[5];
 }
 
-// @ 0x006985b0
-void OrthogonalVector(Vector3* out, const Vector3* v) {
-  if (fabsf(v->x) < fabsf(v->y)) {
-    if (fabsf(v->x) < fabsf(v->z)) {
-      out->x = 0.0f;
-      out->y = v->z;
-      out->z = -v->y;
-      return;
-    }
-    out->x = v->y;
-    out->y = -v->x;
-    out->z = 0.0f;
-    return;
-  }
-  if (fabsf(v->y) < fabsf(v->z)) {
-    out->x = -v->z;
-    out->y = 0.0f;
-    out->z = v->x;
-    return;
-  }
-  out->x = v->y;
-  out->y = -v->x;
-  out->z = 0.0f;
-}
+void OrthogonalVector(Vector3* out, const Vector3* v);   // 0x006985b0, src/game/SPEngine/SPMathUtilities.cpp
 
 // @ 0x00698650 — orthonormalise a 3x3 (row1 = normal, row2 orthogonalised against row1).
 void MatrixFromQuaternion(Matrix3* m) {

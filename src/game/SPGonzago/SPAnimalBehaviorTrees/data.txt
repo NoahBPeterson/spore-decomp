@@ -4,3 +4,4 @@
 0169e294 SP::g_CreatureModeStrategy
 016decac g_attackRequestPlanets
 016dc798 gSimUniverse
+01590c44 gDropItemAnimEvent

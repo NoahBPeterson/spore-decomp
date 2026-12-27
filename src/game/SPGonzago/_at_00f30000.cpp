@@ -1,3 +1,4 @@
+#include "EA/UTFWin/IWindow.h"
 // Functions near 0x00f30000 moved here from match/slices.  Each slice's helper
 // types live in their own namespace so the different stand-ins do not collide.
 #include "types.h"
@@ -231,7 +232,18 @@ struct PairBlock {
 
     PairBlock* Assign(const PairBlock* s);
     PairBlock* Construct(const PairBlock* s);
+    void dtor();
 };
+
+// @ 0x00f307e0
+// Releases the two references, the second first (the payload needs no destruction).
+void PairBlock::dtor()
+{
+    if (CountedObject_s00f30800* second = p1)
+        second->Release();
+    if (CountedObject_s00f30800* first = p0)
+        first->Release();
+}
 
 // eastl::copy for impact-list entries: assigns [first, last) to dst, returns the end of the copy.
 PairBlock* __cdecl FUN_00f309d0(PairBlock* first, PairBlock* last, PairBlock* dst);  // 0x00f309d0
@@ -6320,7 +6332,17 @@ struct Msg {
     int      i14;       // +14
 };
 
+struct DayCycle {
+    char pad00[0xd4];
+    float dayFraction;
+};
+struct PanelApp {
+    char pad00[0x18];
+    DayCycle* game;
+};
 struct CPanel {
+    char pad00[0x0c];
+    ::EA::UTFWin::IWindow* root;
     void* m00f3a470();                              // 0x00f3a470
     void  m00f3a4e0(int id, int value);             // 0x00f3a4e0
     void  m00f3a540(int arg);                       // 0x00f3a540
@@ -6548,40 +6570,35 @@ char CPanel::m00f3a630(void* win)
 // @ 0x00f3aa30
 void CPanel::m00f3aa30()
 {
-    char* s = (char*)this;
-    char* game = *(char**)((char*)gpGlobalUI + 0x18);
-    float t = *(float*)(game + 0xd4);
-
-    void* mini = ((PF_P2ii)VTOF(*(void**)(s + 0xc))[0xf0 / 4])(*(void**)(s + 0xc), 0x7393e58, 1);
-    if (mini != 0) {
-        float v[4];
-        v[0] = 0.0f;
-        v[1] = 0.0f;
-        v[2] = 1.0f;
-        v[3] = g_15b02e0 - t * g_16c87b8;
-        f_00808230(mini, v);
-        ((PF_Void0)VTOF(mini)[0x90 / 4])(mini);
+    DayCycle* game = static_cast<PanelApp*>(gpGlobalUI)->game;
+    ::EA::UTFWin::IWindow* dial = root->GetChild(0x7393e58, true);
+    union { float rotation[4]; WString str; };
+    if (dial) {
+        rotation[0] = 0.0f;
+        rotation[1] = 0.0f;
+        rotation[2] = 1.0f;
+        rotation[3] = g_15b02e0 - game->dayFraction * g_16c87b8;
+        f_00808230(dial, rotation);
+        dial->Invalidate();
     }
 
-    void* clock = ((PF_P2ii)VTOF(*(void**)(s + 0xc))[0xf0 / 4])(*(void**)(s + 0xc), 0x7393f20, 1);
-    if (game == 0 || clock == 0)
+    ::EA::UTFWin::IWindow* clock = root->GetChild(0x7393f20, true);
+    if (!game || !clock)
         return;
-
-    float hours = t * g_13f1164;
-    if (hours < 0.0f) hours = 0.0f;
-    if (hours > g_148d25c) hours = g_148d25c;
-
-    void* w = ((PF_P2ii)VTOF(*(void**)(s + 0xc))[0xf0 / 4])(*(void**)(s + 0xc), 0x7393f20, 1);
-    if (w == 0)
+    float t = game->dayFraction;
+    float hours = SseClamp(t * 24.0f, 0.0f, 23.0f);
+    ::EA::UTFWin::IWindow* label = root->GetChild(0x7393f20, true);
+    if (!label)
         return;
-
-    WString str;
-    str.begin = (wchar_t*)&(*(const wchar_t*)::gEmptyString16);
-    str.end = (wchar_t*)&(*(const wchar_t*)::gEmptyString16);
+    str.begin = ::gEmptyString16;
+    str.end = ::gEmptyString16;
     str.cap = ::gEmptyString16 + 1;
-    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&str)->sprintf(&g_148d248, (int)hours, (int)fmod((double)(t * 1440.0f), 60.0));
-    ((PF_Void1p)VTOF(w)[0x80 / 4])(w, str.begin);
-    if ((((int)((char*)str.cap - (char*)str.begin) & ~1) > 2) && str.begin != 0)
+    unsigned minutes = (unsigned)fmod((double)(t * 1440.0f), 60.0);
+    unsigned wholeHours = (unsigned)hours;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&str)->sprintf(
+        &g_148d248, wholeHours, minutes);
+    label->SetText(str.begin);
+    if (str.cap - str.begin > 1 && str.begin)
         f_00f47380(str.begin);
 }
 

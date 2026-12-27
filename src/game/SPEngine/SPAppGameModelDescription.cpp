@@ -2028,11 +2028,16 @@ cGameModelDescription* cGameModelDescription::Assign(cGameModelDescription* src)
 // @ 0x007d3770 ?resize@?$ModelVec@UAnimCurve@@@@QAEXI@Z
 template <> void ModelVec<AnimCurve>::resize(unsigned n)
 {
-    unsigned have = (unsigned)size();
-    if (n > have) {
-        DoInsertValues(mpEnd, n - have, AnimCurve());
+    if (n > (unsigned)(mpEnd - mpBegin)) {
+        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), AnimCurve());
     } else {
-        FUN_007d2990(this, 0, mpBegin + n, mpEnd);
+        // retail's erase takes the vector in ecx
+        union {
+            AnimCurve* (__fastcall* mpFree)(ModelVec<AnimCurve>*, int, AnimCurve*, AnimCurve*);
+            void (ModelVec<AnimCurve>::*mpMember)(AnimCurve*, AnimCurve*);
+        } erase;
+        erase.mpFree = &FUN_007d2990;
+        (this->*erase.mpMember)(mpBegin + n, mpEnd);
     }
 }
 

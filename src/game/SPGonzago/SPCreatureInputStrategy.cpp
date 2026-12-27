@@ -1790,6 +1790,8 @@ namespace SP {
 const float kGoalBlend = 0.6f;
 }
 namespace SP {
+// How fast the avatar turns in a scenario: the slower it moves, the closer to the turn speed at rest.
+// @ 0x00d2f2a0
 static float GetScenarioTurnSpeed(cCreatureAnimal_s00d3_2330* avatar)
 {
   cLocomotiveObject_s00d3_2330* loco = &avatar->mLoco;
@@ -2963,6 +2965,22 @@ bool cCmp7::FUN_00d2f3c0(IObjRef* a, IObjRef* b)
     if (difference < 1.52587890625e-05f && difference > -1.52587890625e-05f)
         return a < b;
     return scoreA > scoreB;
+}
+
+// @ 0x00d2f710
+// eastl::insertion_sort_simple over the picked targets: the range before first already holds a smaller element.
+void __cdecl SP::InsertionSortRest(SortRef* first, SortRef* last, SortCompare compare)
+{
+    for (ObjPtr_d2f* current = (ObjPtr_d2f*)first; current != (ObjPtr_d2f*)last; ++current) {
+        ObjPtr_d2f* e = current;
+        IObjRef* temp = current->get();
+        if (temp) temp->v_bc();
+        ObjPtr_d2f* prev = current;
+        for (--prev; ((cCmp7*)&compare)->FUN_00d2f3c0(temp, prev->get()); --e, --prev)
+            *e = *prev;
+        *e = temp;
+        if (temp) temp->v_c0();
+    }
 }
 
 // @ 0x00d2f880

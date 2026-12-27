@@ -940,15 +940,6 @@ static inline void FreeCounted(void* p) {
         operator delete(p);
 }
 
-// @ 0x00455660
-void* VectorPushBack3(int* self, Vector3* value)
-{
-    if (self[1] == self[2]) {
-        // grow and append; outlined
-    }
-    return 0;
-}
-
 namespace {
 struct cScreenFilterTextureCommand : EA::ArgScript::cCommandBase {
     ScreenEffect* mEffect;

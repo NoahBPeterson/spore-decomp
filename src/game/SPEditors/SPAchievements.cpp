@@ -1086,15 +1086,16 @@ namespace mig_006783c0 {
 
 struct VObj { void** vt; };
 typedef void (__thiscall *FnV1)(void*);
-struct Thunk4 { Thunk4* Init(int a, int b, int c, int d); };  // 0x00679080
+}
+namespace mig_0067a590 {
+struct HintPosition { float x, y, z; };
+struct Elem134 { Elem134(HintPosition position, int d); };   // 0x00679080
 
 // @ 0x00679080
-__declspec(noinline) Thunk4* Thunk4::Init(int a, int b, int c, int d) {
+__declspec(noinline) Elem134::Elem134(HintPosition position, int d) {
     char* t = (char*)this;
-    *(int*)(t + 4) = a;
-    *(int*)(t + 8) = b;
+    *(HintPosition*)(t + 4) = position;
     float neg = kMinusOne;
-    *(int*)(t + 0xc) = c;
     *(int*)(t + 0x10) = d;
     char* base = t + 0x2c;
     char* slots = base - -0x80;
@@ -1116,8 +1117,9 @@ __declspec(noinline) Thunk4* Thunk4::Init(int a, int b, int c, int d) {
     *(unsigned short**)(t + 0xdc) = inl;
     *(unsigned short**)(t + 0xd8) = inl;
     *inl = 0;
-    return this;
 }
+}
+namespace mig_006783c0 {
 
 struct HudElem_00679120 { char b[0x134]; };
 struct HudIter_00679120 {

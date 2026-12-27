@@ -22,3 +22,4 @@
 ../src/game/SPGonzago/_at_00e20000.cpp  ?Init@cPropertyDoc_s00e2_82d0@@QAEPAU1@PAXPAI@Z  00e28a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?DeletingDtor@cPropertyDoc_s00e2_82d0@@QAEPAXE@Z  00e28ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e20000.cpp  ?RefreshKey@cPropertyBinding@@QAE_NPBVcPropertyList@SP@@@Z  00e28df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00e20000.cpp  ?OnMessage@Panel12@@QAE_NIPAX@Z  00e20210  /O2 /MD /Gy /TP /GS- /Isrc/game/include

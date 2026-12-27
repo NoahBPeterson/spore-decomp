@@ -12,6 +12,8 @@
 #include "SP/cString.h"
 #include "EA/Point2DT.h"
 #include "EA/RectT.h"
+#include "EA/ResourceMan/Key.h"
+#include "eTooltipBehavior.h"
 #include "EA/UTFWin/IDrawable.h"
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
@@ -1209,9 +1211,11 @@ extern const wchar_t g_13f95a0[];                        // 0x013f95a0
 extern const wchar_t g_13f95c8[];                        // 0x013f95c8
 extern const wchar_t g_13ec468[];                        // 0x013ec468, L""
 namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
-struct cSPUITooltipManager {                             // defined in Spui/SPUITooltip.cpp
-    uint32_t ShowTooltip(char bShow, void* pParent, float* pRect, int wndID, float* pOffset, const wchar_t* text,
-                         uint32_t data, uint32_t behavior, char bDetail);                                          // 0x008356e0
+class cSPUITooltipManager {                              // defined in Spui/SPUITooltip.cpp
+public:
+    void DisplayTooltip(bool bShow, EA::UTFWin::IWindow* pParent, const EA::ResourceMan::Key& layoutKey,
+                        unsigned int windowID, const EA::Point2DT<float>& offset, const wchar_t* pText,
+                        unsigned int shadeColor, eTooltipBehavior behavior, bool bDetailed);                      // 0x008356e0
 };
 void SpeciesDB_Op2(void* self);                          // 0x004d47d0, called as int (species, ability): the evolution points an ability adds
 struct RolloverText {                                    // eastl::basic_string<wchar_t>
@@ -1301,16 +1305,16 @@ void sRollover_SetFields(uint32_t buttonID)
                 SP::cString text;
                 if (text.Load(0xc0152a6d, textID, g_13ec468)) {
                     ((FormatterSource*)StatusDisplay())->GetFormatter()->Replace(&text, tokens, tokenCount);
-                    tooltips->ShowTooltip(bFound, window, (float*)&layout, 0x3754e6c, offset, text.c_str(), 0xffffffff, 0, 0);
+                    tooltips->DisplayTooltip(bFound, (EA::UTFWin::IWindow*)window, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, text.c_str(), 0xffffffff, eTooltipDefault, false);
                 }
             } else {
-                tooltips->ShowTooltip(bFound, window, (float*)&layout, 0x3754e6c, offset, ability->mName.c_str(), 0xffffffff, 0, 0);
+                tooltips->DisplayTooltip(bFound, (EA::UTFWin::IWindow*)window, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, ability->mName.c_str(), 0xffffffff, eTooltipDefault, false);
             }
         }
     }
 
     if (buttonID != g_169e438 && g_169e438 && GetCreatureGUIWindow(g_169e438))
-        tooltips->ShowTooltip(0, 0, (float*)&layout, 0x3754e6c, offset, 0, 0xffffffff, 0, 0);
+        tooltips->DisplayTooltip(false, 0, (const EA::ResourceMan::Key&)layout, 0x3754e6c, (const EA::Point2DT<float>&)offset, 0, 0xffffffff, eTooltipDefault, false);
     g_169e438 = buttonID;
 }
 

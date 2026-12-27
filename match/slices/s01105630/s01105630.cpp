@@ -4,7 +4,6 @@
 //  0x01105630  hkCollideTriangleUtil::calcBarycentricCoordinates
 //  0x01105940  hkCollideTriangleUtil::closestLineSegLineSeg
 //  0x01105c30  hkCollideTriangleUtil::closestPointLineSeg
-//  0x01105d80  hkCollideTriangleUtil::setupClosestPointTriangleCache
 //  0x01105e90  hkCollideTriangleUtil::setupPointTriangleDistanceCache
 //  0x01106010  hkCollideTriangleUtil::closestPointTriangle
 //
@@ -265,25 +264,6 @@ int hkCollideTriangleUtil::closestPointLineSeg(const hkVector4& point, const hkV
 	result.m_point = lineStart;
 	result.m_point.addMul4(u, dir);
 	return 0;
-}
-
-// --------------------------------------------------------------------------------------- 0x01105d80
-// @ 0x01105d80
-void hkCollideTriangleUtil::setupClosestPointTriangleCache(const hkVector4* triangle, ClosestPointTriangleCache& cache)
-{
-	hkVector4 e, f;
-	e.setSub4(triangle[0], triangle[1]);
-	f.setSub4(triangle[2], triangle[1]);
-	hkReal EE = e.lengthSquared3();
-	hkReal FF = f.lengthSquared3();
-	hkReal FE = f.dot3(e);
-	hkReal inv = 1.0f / (FF*EE - FE*FE);
-	cache.m_QQ = inv * EE;
-	cache.m_RR = inv * FF;
-	cache.m_QR = inv * FE;
-	hkVector4 cross;
-	cross.setCross(e, f);
-	cache.m_invTriNormal = 1.0f / cross.length3();
 }
 
 // --------------------------------------------------------------------------------------- 0x01105e90

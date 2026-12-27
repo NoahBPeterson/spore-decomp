@@ -722,55 +722,39 @@ void ProjectToSurface(const Vector3* pFrom, Vector3* pTo)
 bool FUN_00d99ff0(void* obj, uint flags)
 {
     void* p;
-    int   tag;
-    do {
-        if (obj == 0) break;
-        p = ((PFN_Find)(*(void***)obj)[0xb8 / 4])(obj, 0x17f243b);
-        if (p == 0) break;
-        tag = ((PFN_Tag)(*(void***)p)[0x20 / 4])(p);
-
-        if (tag > 0x2c9cc91) {
-            if (tag > 0x3ed8573) {
-                if (tag == 0x52aa6122) return true;
-                break;
-            }
-            if (tag == 0x3ed8573) return true;
-            if (tag == 0x2e72cae) return true;
-            if (tag != 0x3a2511e) break;
-            {
-                void* r = FUN_00ac80d0_00ac80d0((IObj*)p, tag);
-                if (*(int*)((char*)r + 0x108) == 0) break;
-            }
+    if (obj != 0 && (p = ((PFN_Find)(*(void***)obj)[0xb8 / 4])(obj, 0x17f243b)) != 0) {
+        int tag = ((PFN_Tag)(*(void***)p)[0x20 / 4])(p);
+        switch (tag) {
+        case 0x18c88e4: {
+            int state = *(int*)((char*)FUN_00ac80d0_00ac80d0((IObj*)p, 0x18c88e4) + 0x228);
+            if (state == 0x5b9a06e || state == 0x5d97f762)
+                return false;
             return true;
         }
-        if (tag == 0x2c9cc91) return true;
-        if (tag > 0x18c88e4) {
-            if (tag == 0x18eb45e || tag == 0x18eb4b7) {
-                if ((flags & 1) == 0) return true;
-                {
-                    char* c = (char*)FUN_00ae66f0((VObj*)obj);
-                    if (c[0x137] == 0) return true;
-                    if (c[0xb5e] != 0) return true;
-                    void* vt = (char*)c + 0xc0;
-                    char* r = (char*)((Spatial*)vt)->GetContext();
-                    if (*(int*)(r + 0x5c) == 0) return false;
-                    if (((PFN_Query)(*(void***)vt)[0xf8 / 4])(vt)) return true;
+        case 0x18eb45e:
+        case 0x18eb4b7:
+            if ((flags & 1) != 0) {
+                char* creature = (char*)FUN_00ae66f0((VObj*)obj);
+                if (creature[0x137] != 0 && creature[0xb5e] == 0) {
+                    void* loco = creature + 0xc0;
+                    if (*(int*)((char*)((Spatial*)loco)->GetContext() + 0x5c) == 0 || !((PFN_Query)(*(void***)loco)[0xf8 / 4])(loco))
+                        return false;
                 }
-                return false;
             }
+            return true;
+        case 0x3a2511e:
+            if (*(int*)((char*)FUN_00ac80d0_00ac80d0((IObj*)p, tag) + 0x108) != 0)
+                return true;
             break;
+        case 0x18c431c:
+        case 0x18c84a9:
+        case 0x2c9cc91:
+        case 0x2e72cae:
+        case 0x3ed8573:
+        case 0x52aa6122:
+            return true;
         }
-        if (tag == 0x18c88e4) {
-            void* r = FUN_00ac80d0_00ac80d0((IObj*)p, tag);
-            int v = *(int*)((char*)r + 0x228);
-            if (v == 0x5b9a06e) return false;
-            if (v != 0x5d97f762) return true;
-            return false;
-        }
-        if (tag == 0x18c431c) return true;
-        if (tag == 0x18c84a9) return true;
-        break;
-    } while (0);
+    }
     return *(uint8_t*)((char*)obj + 0x71) == 0;
 }
 

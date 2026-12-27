@@ -716,37 +716,6 @@ void ClsF5B0::Set(VObj* p) {
 }
 
 // =====================================================================
-// @ 0x0068f5d0  SP::JobCondition::Signal - drain the node list, posting each
-// =====================================================================
-extern "C" int SemaphorePost_922740(void* sem, int n);   // 0x0922740
-typedef int (__thiscall *FnSemPost)(void*, int);
-namespace SP {
-struct JobCondition {
-    void* mHead;                    // +0x00
-    void* mTail;                    // +0x04
-    void Signal();
-};
-}
-void SP::JobCondition::Signal() {
-    int* self = (int*)this;
-    int* n = (int*)self[1];
-    while (n != self) {
-        n = (int*)self[0];
-        int* pNext = (int*)n[1];
-        if (pNext != n) {
-            int* q = (int*)n[0];
-            *pNext = (int)q;
-            *(int**)((char*)q + 4) = pNext;
-            void* sem = (char*)n + 8;
-            *n = (int)n;
-            n[1] = (int)n;
-            ((FnSemPost)SemaphorePost_922740)(sem, 1);
-        }
-        n = (int*)self[1];
-    }
-}
-
-// =====================================================================
 // @ 0x0068f600  ctor of a semaphore-list container  (_FUN_68F600)
 // =====================================================================
 extern "C" void  Semaphore_ctor_922880(void* sem, int n);  // 0x0922880

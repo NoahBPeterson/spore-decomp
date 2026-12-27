@@ -25,6 +25,7 @@
 #include "SP/cStaticBuffer.h"
 #include "SP/cStaticBufferDraw.h"
 #include "SP/cTextRenderer.h"
+#include "EA/Text/TextStyle.h"
 #include "SP/cTextureInstance.h"
 #include "SP/cViewer.h"
 #include "rw/graphics/CompiledState.h"
@@ -1781,6 +1782,7 @@ struct cTextRenderer_s007a7d50 {
     char  pad01d[0x168 - 0x01d];
     char  mCriticalSection[24];                      // +0x168
 
+    cTextRenderer_s007a7d50* CtorBody();             // 0x007a8390
     void SetStyle(int style);                        // 0x007a82a0
     void SetStyleScale(float f);                     // 0x007a82d0
     __declspec(noinline) void EnsureBuffers();       // 0x007a8310
@@ -1792,6 +1794,21 @@ struct cTextRenderer_s007a7d50 {
     bool AllocDevice(void* obj);                     // 0x007a8660 (nonmatching)
     bool FreeDevice(void* obj);                      // 0x007a8700
     ~cTextRenderer_s007a7d50();                      // 0x007a8790
+};
+
+namespace EA { namespace Text {
+class FontServer;
+class Layout {
+public:
+    Layout();                                        // 0x00890f50
+    void SetLayoutFonts(const TextStyle*, Layout*, FontServer*);   // 0x0088ffa0
+    char pad000[0x37c];
+};
+} }
+struct TextRenderImpl_s007a8390 {                    // 0xa384 bytes
+    char pad000[0xa000];
+    EA::Text::Layout mLayout;                        // +0xa000
+    void* pad_a37c[2];
 };
 
 static __forceinline int Scale255_s007a7d50(float v) { return SseRoundToInt(v * 255.0f); }
@@ -1849,7 +1866,35 @@ void cTextRenderer_s007a7d50::Init()
     }
 }
 
-// @ 0x007a8390
+// @ 0x007a8390  SP::cTextRenderer::cTextRenderer
+cTextRenderer_s007a7d50* cTextRenderer_s007a7d50::CtorBody()
+{
+    cTextRenderer_s007a7d50* self = this;
+    self->mInitialized = false;
+    TextRenderImpl_s007a8390* impl = new ("Graphics", 0, 0, 0, 0) TextRenderImpl_s007a8390();
+    self->mRenderImpl = (TextRenderWare_s007a7d50*)impl;
+    EA::Text::Layout* layout = new ("Graphics", 0, 0, 0, 0) EA::Text::Layout();
+    self->mLayout = layout;
+    EA::Text::TextStyle* style = new ("Graphics", 0, 0, 0, 0) EA::Text::TextStyle();
+    self->mTextStyle = (TextStyleStub_s007a7d50*)style;
+    self->mStyleChanged = true;
+
+    const wchar_t* src = L"Arial";
+    wchar_t* dst = self->mTextStyle->mFontName;
+    while ((*dst++ = *src++) != 0) { }
+
+    self->mTextStyle->mFontSize = 12.0f;
+    self->mTextStyle->mField214 = 1;
+    self->mTextStyle->mColor = 0xffffffff;
+    self->mField08 = -1;
+    self->mBuffer0 = 0;
+    self->mBuffer1 = 0;
+    return self;
+}
+
+// @ 0x012133a0 __unwindfunclet$?CtorBody@cTextRenderer_s007a7d50@@QAEPAU1@XZ$0
+// (the unwind funclet the compiler emits for the function at 0x007a8390)
+
 // @ 0x007a8530
 void cTextRenderer_s007a7d50::Release()
 {
@@ -2355,7 +2400,6 @@ struct DrawGlyphsImpl_s007a8a50 {
 namespace EA { namespace Text {
 struct TextStyle;
 class FontServer;
-class Layout { public: void SetLayoutFonts(const TextStyle*, Layout*, FontServer*); };  // 0x0088ffa0
 }}
 
 struct FontRunner_s007a8a50 {

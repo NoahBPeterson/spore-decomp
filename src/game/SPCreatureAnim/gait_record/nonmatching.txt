@@ -20,4 +20,3 @@
 009dd780 1147 /O2 /MD /Gy /TP /arch:SSE equiv=WEAK(249 valid,5.7% coverage) Track2::Grids: the GAIT blob serialiser; my straight-line header/array copies expand to 1116 bytes vs retail's 1057 because cl does not merge the three per-group copy blocks the way the original loop did. flags: /O2 /MD /Gy /TP /arch:SSE
 009e0480  0  other: restored from match/slices/s009dfc40/s009dfc40.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 009e1990  0  other: restored from match/slices/s009e0d90/s009e0d90.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-009e4a00  0  other: restored from match/slices/s009e4450/s009e4450.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

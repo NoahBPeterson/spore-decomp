@@ -68,7 +68,9 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  _FUN_00acab70  00acab70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acb150@FourVecDtorStub@@QAEPAXE@Z  00acb150  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acb190@@YIXPAX@Z  00acb190  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acb930@VO@@QAEXHHH@Z  00acb930  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acbaf0@VO@@QAEPAXPAH@Z  00acbaf0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?InsertValues@ElementVector@port_00acbf30@@QAEXPAUElement@2@IABU32@@Z  00acbf30  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00acc2d0@@YAPAHPAH00@Z  00acc2d0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac9680@@YAXPAPAUNRef@@IPAPAPAU1@@Z  00ac9680  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?FUN_00ac9560@@YAXPADH0@Z  00ac9560  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -138,4 +140,5 @@
 ../src/game/SPGonzago/_at_00ac0000.cpp  ??1cAStarClient@SP@@UAE@XZ  00ac5430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ??_GcAStarClient@SP@@UAEPAXI@Z  00ac5490  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?SwapPointVecs@@YAXPAV?$fixed_vector@V?$Vector3Template@M$0A@@fpu@math@rw@@$0BAA@$00Vallocator@eastl@@@eastl@@0@Z  00ac54d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ac0000.cpp  ?LoadTuning@cCastingManager@@QAEXPBVcPropertyList@SP@@@Z  00ac98e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ac0000.cpp  ?DistanceUnderWater@@YAMUPlanetCellCode@@0@Z  00ac28c0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

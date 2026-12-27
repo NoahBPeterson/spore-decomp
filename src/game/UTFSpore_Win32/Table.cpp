@@ -1823,13 +1823,19 @@ void EA::XHTML::Layout::RenderingContext_s008e_ebb0::AddTextRun(const wchar_t* s
     mfSelectionStart = 0.0f;
 }
 
+// The typesetter call below (0x0089b250) takes four arguments here, not the none of its declaration.
+extern "C" int __fastcall FUN_0089b250(char* self, int edx_unused, int a4, int a8, int a12, int a16);  // 0x0089b250
+
 // @ 0x008efa90
 void EA::XHTML::Layout::StackingContext::AddLineBreak(Block* pItem, const EA::RectT<float>& rect, void* pStyle)
 {
-    (void)pItem;
-    (void)rect;
     mTypesetter.AddStyleChange(static_cast<const EA::Text::TextStyle*>(pStyle));
-    mTypesetter.AddLineBreak();
+    union {
+        int (__fastcall* mpFree)(char*, int, int, int, int, int);
+        void (EA::Text::Typesetter::*mpMember)(const void*, const void*, int, int);
+    } addObject;
+    addObject.mpFree = &FUN_0089b250;
+    (static_cast<EA::Text::Typesetter&>(mTypesetter).*addObject.mpMember)(pItem, &rect, 0, 0);
     mbAtLineBreak = 0;
     mPendingCollapse = 0.0f;
 }

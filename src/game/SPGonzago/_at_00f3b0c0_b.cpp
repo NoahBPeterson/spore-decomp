@@ -92,8 +92,6 @@ void*         FUN_00b3d300(int a, int b);
 
 double        FUN_00f3b590(float a, float b);
 
-// @ 0x00f3b2c0  (symbol $E366)
-
 // @ 0x00f3bd90
 void S_f3bd90::f(void* idx_, unsigned char val) {
     cSim* self = (cSim*)this;

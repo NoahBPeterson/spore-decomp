@@ -307,7 +307,7 @@ struct Mission {
     void  FUN_00c61e20(int msg, int arg);
     char  FUN_00c61e80(int msg, int out);
     void* FUN_00c61f20();
-    int   FUN_00c620c0(int tag);
+    bool  FUN_00c620c0(int tag);
     void  FUN_00c62100();
     void  FUN_00c62180(int* a, int* b);
     char  FUN_00c62200();
@@ -862,6 +862,7 @@ struct cSPVector3_s00c6_5940 {
 };
 struct cSPQuaternion_s00c6_5940 {
     float x, y, z, w;
+    bool operator!=(const cSPQuaternion_s00c6_5940& q) const { return x != q.x || y != q.y || z != q.z || w != q.w; }
     void Set(const float* q) { x = q[0]; y = q[1]; z = q[2]; w = q[3]; }
 };
 extern const float g_1693D74[3];
@@ -1518,7 +1519,7 @@ float __cdecl FUN_00b7f190(void* self, void* out, void* pos); // 0x00b7f190 Buil
 void* __cdecl FUN_00b81780(void* self, void* out, void* pos, void* , void* ); // 0x00b81780 MakeRandomWorldPosition
 float __cdecl FUN_00b82970(void* self, void* pos);  // 0x00b82970 cPlanetModel::SnapB
 void* PosseSim_Instance();  // 0x00d539d0 SP::cPosseSimulator::Instance
-int __fastcall F52df0(void* self);               // 0x00d52df0 posse max-eggs
+int __fastcall GetNumPosseMembers(void* self);               // 0x00d52df0 posse max-eggs
 float __cdecl FUN_007dcb00(float* out, float* a, float* b); // 0x007dcb00 mat3 mul
 typedef float (__cdecl* RotateFloatFn)(void*, void*, void*);
 class cSpaceInventoryItem {  // SPGonzago/SPSpaceInventory.cpp
@@ -1857,7 +1858,7 @@ void* Mission::FUN_00c61f20()
 }
 
 // @ 0x00c620c0
-int Mission::FUN_00c620c0(int tag)
+bool Mission::FUN_00c620c0(int tag)
 {
     int id = *(int*)((char*)this + 0x1f4);
     switch (id) {
@@ -1866,7 +1867,7 @@ int Mission::FUN_00c620c0(int tag)
     case 0x7ecbe6f5:
         return tag == 0x7ecbe6f5;
     }
-    return id & 0xffffff00;
+    return false;
 }
 
 // @ 0x00c62100
@@ -1917,51 +1918,41 @@ char Mission::FUN_00c62200()
 void Mission::FUN_00c62250(int msg, int arg)
 {
     if (msg == (int)0xf46092c1 && *(int*)((char*)this + 0x1bc) == 0) {
-        int v1 = *(int*)(arg + 8);
-        void* v2 = *(void**)(arg + 0x28);
-        void* v3 = *(void**)(arg + 0x10);
-        char ok = 1;
+        bool succeeded = *(int*)(arg + 8) != 0;
+        int planetID = *(int*)(arg + 0x28);
+        int targetType = *(int*)(arg + 0x10);
+        bool targetIsForeign = true;
         if (*(int*)((char*)this + 0x44) == (int)0xdec64aa7) {
-            void* p = ((Mission*)SP::StarManager())->FUN_00ba6dc0((int)v2);
-            if (p != 0) {
-                void* av = ((Mission*)p)->FUN_00b8de30();
-                av = ((SP::cGameNounManager*)av)->GetAvatar();
-                int pid = (int)SP::GetPlayerEmpireID();
-                ok = (av != (void*)pid);
+            void* planet = (void*)((BannerList*)SP::StarManager())->FUN_00ba6dc0(planetID);
+            if (planet != 0) {
+                targetIsForeign = ((SP::cGameNounManager*)((Mission*)planet)->FUN_00b8de30())->GetAvatar() != (void*)SP::GetPlayerEmpireID();
             }
         }
-        if (((Mission*)((char*)this - 0x34))->FUN_00c620c0((int)v3) && ok) {
-            if (v1 == 0)
-                *(uint8*)((char*)this + 0x1c9) = 1;
+        if (((Mission*)((char*)this - 0x34))->FUN_00c620c0(targetType) && targetIsForeign) {
+            if (succeeded)
+                *(bool*)((char*)this + 0x1c8) = true;
             else
-                *(uint8*)((char*)this + 0x1c8) = 1;
+                *(bool*)((char*)this + 0x1c9) = true;
         }
         bool doUpdate = false;
         switch (*(int*)((char*)this + 0x1c4)) {
         case 0x2a99c94f:
-            if (*(uint8*)((char*)this + 0x1c8))
-                doUpdate = true;
-            break;
-        case 0x8f063c70:
-            if (*(uint8*)((char*)this + 0x1c8) || *(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c8);
             break;
         case 0x31e0a061:
-            if (*(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c9);
+            break;
+        case 0x8f063c70:
+            doUpdate = *(bool*)((char*)this + 0x1c8) || *(bool*)((char*)this + 0x1c9);
             break;
         case 0x52f6f862:
-            if (*(uint8*)((char*)this + 0x1c8) && *(uint8*)((char*)this + 0x1c9))
-                doUpdate = true;
+            doUpdate = *(bool*)((char*)this + 0x1c8) && *(bool*)((char*)this + 0x1c9);
             break;
         }
-        if (doUpdate) {
+        if (doUpdate)
             ((Mission*)((char*)this - 0x34))->FUN_00c62100();
-            this->FUN_00c4a6b0(msg, arg);
-            return;
-        }
     }
-    this->FUN_00c4a6b0(msg, arg);
+    FUN_00c4a6b0(msg, arg);
 }
 
 // @ 0x00c62370
@@ -2501,32 +2492,29 @@ __declspec(noinline) void CmpObj64::Fn()
 // @ 0x00c64170
 void Kin::Fn64170()
 {
-    char* self = (char*)this;
-    void* d0 = *(void**)(self + 0xd0);
-    if (!d0)
+    char* self = data;
+    if (*(void**)(self + 0xd0) == 0)
         return;
-    float a = *(float*)(self + 0x1c4);
-    float b = *(float*)(self + 0x1c0) + *(float*)(self + 0x1b4);
-    float c = *(float*)(self + 0x1c8) * a;
-    float d = *(float*)(self + 0x1cc) * a;
-    if (c > b) {
-        a = (a / c) * b;
-        b = c;
-    } else if (d < b) {
-        a = (a / d) * b;
-        b = d;
+    float target = *(float*)(self + 0x1b4) + *(float*)(self + 0x1c0);
+    float speed = *(float*)(self + 0x1c4);
+    float upper = *(float*)(self + 0x1c8) * speed;
+    float lower = *(float*)(self + 0x1cc) * speed;
+    if (upper > target) {
+        speed = target * (speed / upper);
+        target = upper;
+    } else if (target > lower) {
+        speed = target * (speed / lower);
+        target = lower;
     }
-    ((VObj*)(self + 0x34))->v40(a);
-    float ratio = (c == d) ? 1.0f : (b - c) / (d - c);
-    float abc[3];
-    abc[0] = 0.0f;
-    abc[1] = ratio;
-    abc[2] = 0.0f;
-    CtxD4* ctx = (CtxD4*)*(void**)(self + 0xd4);
-    ctx->s80(d0, *(int*)(self + 0x1d0), &abc[2], abc, 0);
-    ctx->s74(d0, *(int*)(self + 0x1d0), (abc[0] - abc[2]) * abc[1] + abc[2], 0);
-    ctx->s10c(d0, 0);
+    ((VObj*)(self + 0x34))->v40(speed);
+    float ratio = lower != upper ? (target - upper) / (lower - upper) : 1.0f;
+    float first = 0.0f;
+    float second = 0.0f;
+    (*(CtxD4**)(self + 0xd4))->s80(*(void**)(self + 0xd0), *(int*)(self + 0x1d0), &first, &second, 0);
+    (*(CtxD4**)(self + 0xd4))->s74(*(void**)(self + 0xd0), *(int*)(self + 0x1d0), (second - first) * ratio + first, 0);
+    (*(CtxD4**)(self + 0xd4))->s10c(*(void**)(self + 0xd0), 0);
 }
+
 
 // @ 0x00c642e0
 void Kin::Fn642e0()
@@ -3352,48 +3340,41 @@ cSimpleRotationBall::cSimpleRotationBall()
 void cMorphHandle_s00c6_5940::OnView(void* view)
 {
     if (mViewRef != 0) {
-        if (view == 0) {
+        if (view != 0)
+            mViewRef->mFlags |= 1;
+        else
             mViewRef->mFlags &= ~1;
-            return;
-        }
-        mViewRef->mFlags |= 1;
     }
     if (view == 0)
         return;
 
     bool changed = false;
 
-    cSPVector3_s00c6_5940* pp = ((cSPVector3_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x2c / 4])(view);
-    cSPVector3_s00c6_5940 v;
-    v.x = pp->x;
-    v.y = pp->y;
-    v.z = pp->z;
-    if (mViewX != v.x || mViewY != v.y || mViewZ != v.z) {
-        mViewX = v.x;
-        mViewY = v.y;
-        mViewZ = v.z;
+    const cSPVector3_s00c6_5940* viewPosition = ((cSPVector3_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x2c / 4])(view);
+    cSPVector3_s00c6_5940 position;
+    position.x = viewPosition->x;
+    position.y = viewPosition->y;
+    position.z = viewPosition->z;
+    if (mView.x != position.x || mView.y != position.y || mView.z != position.z) {
+        mView = position;
         changed = true;
     }
 
-    cSPQuaternion_s00c6_5940* pq = ((cSPQuaternion_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x30 / 4])(view);
-    cSPQuaternion_s00c6_5940 q;
-    q.x = pq->x;
-    q.y = pq->y;
-    q.z = pq->z;
-    q.w = pq->w;
-    if (mQuat198.x != q.x || mQuat198.y != q.y ||
-        mQuat198.z != q.z || mQuat198.w != q.w) {
-        mQuat198.x = q.x;
-        mQuat198.y = q.y;
-        mQuat198.z = q.z;
-        mQuat198.w = q.w;
+    const cSPQuaternion_s00c6_5940* viewOrientation = ((cSPQuaternion_s00c6_5940*(__thiscall*)(void*))(*(void***)view)[0x30 / 4])(view);
+    cSPQuaternion_s00c6_5940 orientation;
+    orientation.x = viewOrientation->x;
+    orientation.y = viewOrientation->y;
+    orientation.z = viewOrientation->z;
+    orientation.w = viewOrientation->w;
+    if (mQuat198 != orientation) {
+        mQuat198 = orientation;
         changed = true;
         SetOrientation(&mQuat198);
     }
 
-    float s = ((float(__thiscall*)(void*))(*(void***)view)[0x70 / 4])(view);
-    if (mSpeed != s) {
-        mSpeed = s;
+    float scale = ((float(__thiscall*)(void*))(*(void***)view)[0x70 / 4])(view);
+    if (mSpeed != scale) {
+        mSpeed = scale;
         if (mActive != 0)
             RefreshScale();
         UpdateBallPos();
@@ -4799,7 +4780,7 @@ void __fastcall FUN_00c6ee40(void* self, void* /*edx*/, u8 visible, float* pos)
   }
   if (visible == 0) { ((SP::cHerd*)p)->SetupEggs(0); return; }
 
-  s32 adv = F52df0(PosseSim_Instance());
+  s32 adv = GetNumPosseMembers(PosseSim_Instance());
   s32 total = adv + 1;
   ((SP::cHerd*)p)->SetupEggs((u32)total);
 
