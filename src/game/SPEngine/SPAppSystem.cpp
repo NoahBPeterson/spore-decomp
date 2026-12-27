@@ -1870,26 +1870,36 @@ PropWatcher32Obj::PropWatcher32Obj(void* list, void* owner, uint32_t value)
     ((PropWatcher*)this)->Read(list);
 }
 
+extern "C" long (__cdecl* g_013cc4c8)(const char*);   // the import table entry for atol
+extern "C" char g_0153c326[];                          // the message ID, an address-like constant in retail
 // @ 0x007e72d0
 void QuitCheat::Execute(cArguments* args)
 {
-    if (args->HasFlag("crash"))
-        *(int*)0 = 0;
-    int count = 0;
-    const char* const* argv = args->MainArguments(&count, 0, 1);
-    long v = 0;
-    if (count > 0)
-        v = atol(argv[0]);
-    MsgObj* m = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
-    if (m) {
-        m->f30 = 0;
-        m->vt = &gVtbl_13eb90c;
-        m->ref = 0;
-        m->vt = &gVtbl_13eb844;
-        m->f38 = 0;
+    cArguments* arguments = args;
+    _ReadWriteBarrier();
+    if (arguments->HasFlag("crash")) {
+        int* bad = 0;
+        *bad = (int)bad;            // a deliberate crash
     }
-    m->val = (int)v;
-    SP_MessageServer()->SendMessage(0x153c326, (int)m, 0, 0);
+    long value = 0;
+    *(int*)&args = 0;
+    const char* const* argv = arguments->MainArguments((int*)&args, 0, 1);
+    if ((int)args > 0)
+        value = g_013cc4c8(argv[0]);
+    MsgObj* block = (MsgObj*)operator_new(0x40, &gAllocator_13ebc58, 0, 0, 0, 0);
+    MsgObj* m;
+    if (block) {
+        block->f30 = 0;
+        block->vt = &gVtbl_13eb90c;
+        _InterlockedExchange((long volatile*)&block->ref, 0);
+        block->vt = &gVtbl_13eb844;
+        block->f38 = 0;
+        m = block;
+    } else {
+        m = 0;
+    }
+    m->val = (int)value;
+    SP_MessageServer()->SendMessage((int)g_0153c326, (int)m, 0, 0);
 }
 
 extern "C" bool __cdecl TryGetUIntProperty(void* props, uint32_t id, int* out) throw(...);   // 0x00410370

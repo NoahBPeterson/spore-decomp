@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00c40ab0  0  other: moved from match/slices/s00c404c0/s00c404c0.cpp
 00c8e000 21 regalloc: (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast) complete SP::cTotemPole::SetModelWorld as an override in its second base, 788 of 784 bytes, 99% closeness. Left: only the owner's address (`this` as the noun): retail keeps it in ecx for the comparison, the test and AddRef, ours computes it again for AddRef.

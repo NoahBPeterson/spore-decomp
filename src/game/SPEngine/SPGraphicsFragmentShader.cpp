@@ -22,6 +22,7 @@ extern char  g_1619530;   // 0x1619530
 void operator delete[](void*);  // 0x00f47380
 
 // ---- items of slice s006fc540 begin (TODO(rewrite): local stubs, replace by canonical classes)
+struct IO;
 struct FragRec {
   uint8_t  pad0;
   uint8_t  m1;    // +1
@@ -33,7 +34,7 @@ struct FragRec {
   uint32_t m10;   // +0x10
   uint32_t m14;   // +0x14
   uint8_t  m18;   // +0x18
-  bool Write(EA::IO::IStream* io);                     // 0x006fceb0
+  bool Write(IO* io);                                   // 0x006fceb0
   bool Read(EA::IO::IStream* io, uint32_t version);    // 0x006fcdc0
 };
 struct ShaderSlot {          // 0x14 bytes
@@ -58,45 +59,64 @@ struct cFragmentShader {
   bool Write(EA::IO::IStream* io);          // 0x006fcf90
   int  Release();              // 0x006fd300
 };
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 // ---- items of slice s006fc540 end
 
 // @ 0x006fcf90
 bool cFragmentShader::Write(EA::IO::IStream* io)
 {
-  if (!((SP::cShaderBase*)this)->Write(io))
-    return false;
-
-  for (int i = 0; i < 0x10; ++i) {
-    FragRec* aB = mSlotsA[i].mpBegin;
-    FragRec* aE = mSlotsA[i].mpEnd;
-    FragRec* bB = mSlotsB[i].mpBegin;
-    FragRec* bE = mSlotsB[i].mpEnd;
-    if (aB == aE && bB == bE)
-      continue;
-
-    char idx = (char)i;
-    EA::IO::StreamWrite(io, &idx, 1);
-
-    uint32_t n1 = (uint32_t)(uintptr_t)((char*)aE - (char*)aB) / 0x1c;
-    EA::IO::WriteUint32(io, &n1, 1, 0);
-    for (uint32_t k = 0; k < n1; ++k) {
-      aB[k].Write(io);
-      char b = *(char*)&aB[k];
-      EA::IO::StreamWrite(io, &b, 1);
+    int t1015;
+    int v_l8;
+    int t1002 = (int)io;
+    bool t1005 = (bool)((SP::cShaderBase*)this)->Write((EA::IO::IStream *)t1002);
+    if (t1005 == 0) {
+        return (bool)((unsigned char)t1005);
     }
-
-    uint32_t n2 = (uint32_t)(uintptr_t)((char*)bE - (char*)bB) / 0x1c;
-    EA::IO::WriteUint32(io, &n2, 1, 0);
-    for (uint32_t k = 0; k < n2; ++k) {
-      bB[k].Write(io);
-      char b = *(char*)&bB[k];
-      EA::IO::StreamWrite(io, &b, 1);
-    }
-  }
-
-  char term = (char)0xff;
-  EA::IO::StreamWrite(io, &term, 1);
-  return true;
+    int t1092 = 0;
+    int t1012 = (int)this + 396;
+    do {
+        if (*(int*)((char*)t1012 - 324) != *(int*)((char*)t1012 - 320) || (t1015 = (int)(*(int*)((char*)t1012 - 4)), t1015 != *(int*)t1012)) {
+            *(unsigned char*)&(io) = (unsigned char)((unsigned char)t1092);
+            EA::IO::StreamWrite((EA::IO::IStream *)t1002, (void const *)((int)&io), 1);
+            *(int*)&(io) = ((*(int*)((char*)t1012 - 320) - *(int*)((char*)t1012 - 324)) / 28);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1002, (unsigned int const *)((unsigned int)&io), 1, 0);
+            int t1043 = (*(int*)((char*)t1012 - 320) - *(int*)((char*)t1012 - 324)) / 28;
+            if (t1043 > 0) {
+                int t1044 = 0;
+                v_l8 = t1043;
+                do {
+                    int t1046 = *(int*)((char*)t1012 - 324) + t1044;
+                    ((FragRec*)t1046)->Write((IO*)t1002);
+                    *(unsigned char*)&(io) = (unsigned char)(unsigned char)(*(unsigned char*)t1046);
+                    EA::IO::StreamWrite((EA::IO::IStream *)t1002, (void const *)((unsigned int)&io), 1);
+                    t1044 = t1044 + 28;
+                    v_l8 = (int)(v_l8 - 1);
+                } while (v_l8 != 0);
+            }
+            *(int*)&(io) = ((*(int*)t1012 - *(int*)((char*)t1012 - 4)) / 28);
+            EA::IO::WriteUint32((EA::IO::IStream *)t1002, (unsigned int const *)((unsigned int)&io), 1, 0);
+            int t1079 = (*(int*)t1012 - *(int*)((char*)t1012 - 4)) / 28;
+            if (t1079 > 0) {
+                int t1080 = 0;
+                v_l8 = t1079;
+                do {
+                    int t1082 = *(int*)((char*)t1012 - 4) + t1080;
+                    ((FragRec*)t1082)->Write((IO*)t1002);
+                    *(unsigned char*)&(io) = (unsigned char)(unsigned char)(*(unsigned char*)t1082);
+                    EA::IO::StreamWrite((EA::IO::IStream *)t1002, (void const *)((unsigned int)&io), 1);
+                    t1080 = t1080 + 28;
+                    v_l8 = (int)(v_l8 - 1);
+                } while (v_l8 != 0);
+            }
+        }
+        t1092 = t1092 + 1;
+        t1012 = t1012 + 20;
+    } while (t1092 < 16);
+    *(unsigned char*)&(io) = 255;
+    EA::IO::StreamWrite((EA::IO::IStream *)t1002, (void const *)(((int)((int)&io))), 1);
+    return true;
 }
 
 // @ 0x006fd1b0

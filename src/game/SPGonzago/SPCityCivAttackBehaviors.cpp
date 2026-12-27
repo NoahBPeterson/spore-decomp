@@ -206,6 +206,7 @@ struct cTurretStateTree {
     uint32_t mnUnk18;                                           // 0x18
 
     void NukeSubtree(cRBNodeBase* pNode);                       // 0x00d54ac0
+    __forceinline void Clear() { NukeSubtree(mAnchor.mpNodeParent); }
 };
 class cInteraction;
 struct AgentPredicate {
@@ -220,12 +221,19 @@ struct AgentFilterRange {
     AgentFilterRange(const AgentFilterRange& other)
         : mBegin(other.mBegin), mEnd(other.mEnd), mPredicate(other.mPredicate) {}
 };
+struct cInteractionAgent;
+struct cInteractionAgent_s00ab_f0b0;
+struct cInteraction_s00ab_f0b0 {
+    char mBase[0x70];
+    virtual ~cInteraction_s00ab_f0b0();                    // 0x00abf190
+    bool AddAgent(cInteractionAgent_s00ab_f0b0* pAgent);   // 0x00abf640
+};
 class cInteraction {
 public:
     void RemoveAgent(AgentFilterRange range);                    // 0x00abedb0
     void ForwardRemoveAgent(AgentFilterRange range);             // 0x00d7a020
     cInteraction();                                             // 0x00abf320
-    ~cInteraction();                                            // 0x00abf190
+    __forceinline ~cInteraction() { ((cInteraction_s00ab_f0b0*)this)->cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0(); }   // 0x00abf190
 
     void* mpVtable;                                             // 0x00 vtbl_Simulator::cBehaviorSpaceTurret
     void* mpRefCountVtable;                                     // 0x04
@@ -568,12 +576,6 @@ struct StateMap {
 struct Loco_s00d2_0610 { int* GetVelocity(); };
 struct cLocomotiveObject {
     cSPVector3* GetVelocity() { return (cSPVector3*)((Loco_s00d2_0610*)this)->GetVelocity(); }   // 0x00d20610
-};
-struct cInteractionAgent;
-struct cInteractionAgent_s00ab_f0b0;
-struct cInteraction_s00ab_f0b0 {
-    char mBase[0x74];
-    bool AddAgent(cInteractionAgent_s00ab_f0b0* pAgent);   // 0x00abf640
 };
 cSPVector3 g_169ebe4;                  // 0x0169ebe4 reference direction constant
 static __forceinline cSPVector3* GetObjectDirection(void* obj)
@@ -1393,8 +1395,8 @@ int cBehaviorSpaceTurret::CountAttackableTurrets()
 // @ 0x00d54e50
 cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
 {
-    mpVtable = (void*)0x147b900;
-    mpRefCountVtable = (void*)0x147b8ec;
+    mpVtable = &g_vtbl_147b900;
+    mpRefCountVtable = &g_vtbl_147b8ec;
     if (mbAirRaidDone == 0) {
         SP::sAirRaidTimer.Stop();
         void* pEffect = SP::spAirRaidEffect.mpObject;
@@ -1405,9 +1407,7 @@ cBehaviorSpaceTurret::~cBehaviorSpaceTurret()
     }
     mAirRaidTimer.Destruct();
     mLifeTimer.Destruct();
-    cRBNodeBase* pRoot = mStateTree.mAnchor.mpNodeParent;
-    cTurretStateTree* pTree = &mStateTree;
-    pTree->NukeSubtree(pRoot);
+    mStateTree.Clear();
 }
 
 // @ 0x00d54fa0

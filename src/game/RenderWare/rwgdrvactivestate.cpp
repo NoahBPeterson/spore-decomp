@@ -47,6 +47,8 @@ static void DeviceSetTexture(void* device, unsigned int stage, void* texture) {
   fn(device, stage, texture);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x011f0fc0
 void ActiveState::Reset() {
   for (unsigned int i = 0; i < 210; ++i) g_renderStateShadow[i] = 0xcdcdcdcd;
@@ -78,11 +80,32 @@ void ActiveState::FindLights() {
   for (unsigned int i = 0; i < 8; ++i) {
     unsigned int* light = (unsigned int*)g_light[i];
     if (light != 0) {
-      unsigned int type = light[0];
-      if (type <= 4) {
-        LightList& l = g_lightsArray[type];
-        l.item[l.count] = light;
-        ++l.count;
+      switch (light[0]) {
+        case 0:
+          g_lightsArray[0].item[g_lightsArray[0].count] = light;
+          _ReadWriteBarrier();
+          ++g_lightsArray[0].count;
+          break;
+        case 1:
+          g_lightsArray[1].item[g_lightsArray[1].count] = light;
+          _ReadWriteBarrier();
+          ++g_lightsArray[1].count;
+          break;
+        case 2:
+          g_lightsArray[2].item[g_lightsArray[2].count] = light;
+          _ReadWriteBarrier();
+          ++g_lightsArray[2].count;
+          break;
+        case 4:
+          g_lightsArray[4].item[g_lightsArray[4].count] = light;
+          _ReadWriteBarrier();
+          ++g_lightsArray[4].count;
+          break;
+        case 3:
+          g_lightsArray[3].item[g_lightsArray[3].count] = light;
+          _ReadWriteBarrier();
+          ++g_lightsArray[3].count;
+          break;
       }
       ++g_numLights;
     }

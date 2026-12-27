@@ -2063,25 +2063,35 @@ void cPropertyManagerOps::FUN_006a61c0(SP::cPropertyList* obj, unsigned a, unsig
     }
 }
 
+extern "C" unsigned char g_013cc4cc[];
+extern "C" unsigned char g_013cc4f8[];
+struct C_007e2ea0_s006a6240 { int FUN_007e2ea0(unsigned int, unsigned int); };
+extern "C" void __cdecl MakeCaseInsensitiveChars(char* p, int* s) throw(...);   // 0x00840cc0
 // @ 0x006a6240
 bool cPropertyManager::GetIDFromNameLocal(const char* name, unsigned int* out)
 {
-    EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
-    if (isdigit((unsigned char)*name)) {
-        *out = (uint32_t)strtoul(name, 0, 0);
+    int v_l8[2];
+    char* __restrict rp_a4 = (char*)name;
+    char* __restrict rp_a8 = (char*)out;
+    int t1006 = (int)this + 360;
+    MakeCaseInsensitiveChars((char*)name, (int*)t1006);
+    if ((int)((int (__cdecl*)(...))(*(int*)g_013cc4cc))(*(unsigned char*)rp_a4) != 0) {
+        *(int*)rp_a8 = (int)((int (__cdecl*)(...))(*(int*)g_013cc4f8))((int)name, 0, 0);
         return true;
     }
-    HIter it;
-    HMap* localMap = (HMap*)&mLocalPropertyNameToIDMap;
-    localMap->Find(&it, &mLCName);
-    if (it.node != localMap->mpBuckets[localMap->mnBucketCount]) {
-        *out = ((uint32_t*)it.node)[4];
+    int t1023 = (int)this + 296;
+    ((C_007e2ea0_s006a6240*)t1023)->FUN_007e2ea0((unsigned int)&v_l8, t1006);
+    int t1030 = (v_l8[0]);
+    if (t1030 != *(int*)((char*)*(int*)((char*)t1023 + 4) + *(int*)((char*)t1023 + 8)*4)) {
+        *(int*)rp_a8 = *(int*)((char*)t1030 + 16);
         return true;
     }
-    HMap* globalMap = (HMap*)&mPropertyNameToIDMap;
-    it = *globalMap->FindRet(&it, &mLCName);
-    if (it.node != globalMap->mpBuckets[globalMap->mnBucketCount]) {
-        *out = ((uint32_t*)it.node)[4];
+    int t1038 = (int)this + 148;
+    int t1040 = (int)((C_007e2ea0_s006a6240*)t1038)->FUN_007e2ea0((unsigned int)&v_l8, t1006);
+    int t1043 = *(int*)t1040;
+    (v_l8[1]) = *(int*)((char*)t1040 + 4);
+    if (t1043 != *(int*)((char*)*(int*)((char*)t1038 + 4) + *(int*)((char*)t1038 + 8)*4)) {
+        *(int*)rp_a8 = *(int*)((char*)t1043 + 16);
         return true;
     }
     return false;
@@ -3880,61 +3890,7 @@ struct CtorObj_006ab3d0 {
     char     pad1e9[3];
 };
 
-// @ 0x006ab3d0
-CtorObj_006ab3d0* __fastcall FUN_006ab3d0(CtorObj_006ab3d0* self)
-{
-    self->mpVtbl00 = (void*)0x01408ad8;
-    self->mpVtbl04 = (void*)0x013effa8;
-    _InterlockedExchange(&self->mAtomic08, 0);
-    self->mpVtbl04 = (void*)0x013eff74;
-    self->mpVtbl0c = (void*)0x013eb384;
-    self->mpFn10 = (void*)0x00ad77c2;
-    self->mpVtbl00 = (void*)0x014091e8;
-    self->mpVtbl04 = (void*)0x014091b0;
-    self->mpVtbl0c = (void*)0x014091a0;
-    self->mFlag14 = 0;
-    self->mFlag15 = 0;
-    self->mpField18 = 0;
-    self->mFlag1c = 0;
 
-    self->mpListPrev = 0;
-    self->mField2c = 0;
-    self->mField30 = 0;
-    self->mpListNext = &self->mpListNext;
-    self->mpListPrev = &self->mpListNext;
-    self->mField2c = 0;
-    *(volatile uint8_t*)&self->mField30 = 0;
-    self->mpField34 = 0;
-
-    ((cPropertyList_s006ab3d0*)(void*)self->mPropertyList)->Ctor();
-    InitPropBlock(self->mBlocks[0]);
-    InitPropBlock(self->mBlocks[1]);
-    InitPropBlock(self->mBlocks[2]);
-    InitPropBlock(self->mBlocks[3]);
-    InitPropBlock(self->mBlocks[4]);
-    self->mBlocks[4].mUnused1c = 0;
-    self->mZero118 = 0;
-    self->mZero11c = 0;
-    InitPropBlock(self->mBlock5);
-    InitPropBlockTail(self->mBlock6);
-
-    self->mStr168.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr168.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr168.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-    self->mZero178 = 0;
-    self->mZero17c = 0;
-    self->mStr180.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr180.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr180.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-
-    ((cArguments_s006ab3d0*)(void*)self->mArguments)->Ctor();
-    self->mpField1d4 = 0;
-    self->mStr1d8.mpBegin = (wchar_t*)VA_EMPTY16;
-    self->mStr1d8.mpEnd = (wchar_t*)VA_EMPTY16;
-    self->mStr1d8.mpCapacity = (wchar_t*)VA_EMPTY16_1;
-    self->mFlag1e8 = 0;
-    return self;
-}
 
 // @ 0x0120da20 __unwindfunclet$?PreloadPropertyLists@cPropertyManager@SP@@UAEXXZ$0
 // (the unwind funclet the compiler emits for the function at 0x006a7e40)
