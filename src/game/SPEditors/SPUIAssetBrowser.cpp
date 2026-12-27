@@ -92,6 +92,7 @@ struct cSPUIAssetGrid_s0065_35b0 {  // defined in SPEditors/SPUIAssetGrid.cpp
     int GridScanFwd();  // 0x00653b80
     int GridScanRev();  // 0x00653c40
     void GridShutdown();  // 0x00654650
+    void GridClear();  // 0x006543a0
 };
 namespace SP {
 struct cTextureInstance {  // defined in SPBake/SPEditorExportUtilities.cpp
@@ -1971,6 +1972,7 @@ struct cSPUIFeedListItem {
 
 };
 struct cSPUIFeedList {
+    void ReloadCallback(void*, int, int, void*);  // 0x00663860
     cSPUIFeedListItem* FindItem(uint32_t id);                    // 0x00662960
     cSPUIFeedListItem* FindItemByIndex(uint32_t id);             // 0x006629a0
     void FUN_006634d0();  // 0x006634d0
@@ -2682,9 +2684,295 @@ void Browser::SetCallToActionMessage(const wchar_t* msg)
     }
 }
 
+#include "EA/Variant.h"
+// ---- 0x00645620: the browser's configuration, from a property list
+struct FillBuf { FillBuf* Set(unsigned char b, int p); uint32_t mWords[8]; };  // 0x0066a5e0
+extern "C" int GetElem0066a800(int i) throw(...);            // 0x0066a800
+extern unsigned g_140041c;                                   // 0x0140041c
+extern unsigned g_Keys24[24];                                // 0x01400480
+namespace SP { extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...); }
+
+struct cConfigValue {
+    void*    mpData;                                         // +0x00
+    uint32_t mPad04[3];
+    uint16_t mFlags;                                         // +0x10  0x30: the value is behind mpData
+    uint16_t mTypeId;                                        // +0x12  1: a bool
+
+    bool* GetBool() { return ((EA::Variant*)this)->GetBool(); }
+    void* GetStorage() { return (mFlags & 0x30) ? mpData : this; }
+};
+class cConfigList {
+public:
+    virtual void v00();
+    virtual void Release();                                  // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual bool GetProperty(uint32_t id, cConfigValue** value);  // +0x24
+};
+class cPropertyListSource {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool GetPropertyList(uint32_t instance, uint32_t group, cConfigList** list);  // +0x2c
+};
+class cCallerData {
+public:
+    virtual void AddRef();                                   // +0x00
+    virtual void Release();                                  // +0x04
+};
+class cFeedCategory {
+public:
+    virtual void v00();
+    virtual void AddRef();                                   // +0x04
+    virtual void Release();                                  // +0x08
+};
+class cBrowserWindow {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78();
+    virtual void SetFlag(int flag, bool enable);             // +0x7c
+};
+template <class T> struct ConfigPtr {
+    T* mpObject;
+
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+    void Reset()
+    {
+        T* const old = mpObject;
+        if (old) {
+            mpObject = 0;
+            old->Release();
+        }
+    }
+    T** GetAddress() { Reset(); return &mpObject; }
+    ConfigPtr& operator=(T* object)
+    {
+        T* const old = mpObject;
+        if (object != old) {
+            if (object)
+                object->AddRef();
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct cConfiguredGrid {
+    char mPad000[0x1b9];
+    bool mbAnyAction;                                        // +0x1b9
+    bool mbThirdAction;                                      // +0x1ba
+
+    void FUN_0064e670(bool enable);                          // 0x0064e670
+    void FUN_0064f2d0(bool enable);                          // 0x0064f2d0
+    void FUN_0064f2f0(bool enable);                          // 0x0064f2f0
+};
+struct cBrowserFilter { uint8_t mFeeds[0x18]; uint32_t mType; bool mbTyped; };
+struct cLaunchOptions {                                      // retail's SP::cSPUIAssetBrowserLaunch
+    uint32_t     mConfigID;                                  // +0x00
+    uint32_t     mCallerID;                                  // +0x04
+    uint32_t     mPad08;
+    cCallerData* mpCallerData;                               // +0x0c
+    bool         mbActions[3];                               // +0x10
+    bool         mPad13;
+    bool         mbForGameplay;                              // +0x14
+};
+struct cConfiguredBrowser {
+    char                   mPad000[0x1f];
+    bool                   mb01f;                            // +0x01f
+    char                   mPad020[4];
+    bool                   mb024;                            // +0x024
+    bool                   mbEnableClose;                    // +0x025
+    bool                   mbNewFeedList;                    // +0x026
+    bool                   mbNewConfig;                      // +0x027
+    char                   mPad028;
+    bool                   mb029;                            // +0x029
+    char                   mPad02a[0x58 - 0x2a];
+    cSPUILayout*           mpLayout;                         // +0x058
+    char                   mPad05c[0x68 - 0x5c];
+    void*                  mpFeedParent;                     // +0x068
+    void*                  mpFeedWindow;                     // +0x06c
+    char                   mPad070[0xbc - 0x70];
+    cConfiguredGrid*       mpGrid;                           // +0x0bc
+    FeedList*              mpFeedList;                       // +0x0c0
+    char                   mPad0c4[0x194 - 0xc4];
+    ConfigPtr<cConfigList> mpConfig;                         // +0x194
+    uint32_t               mConfigID;                        // +0x198
+    uint32_t               m19c;                             // +0x19c
+    char                   mPad1a0[0x1b8 - 0x1a0];
+    uint32_t               mCallerID;                        // +0x1b8
+    ConfigPtr<cCallerData> mpCallerData;                     // +0x1bc
+    uint32_t               mFeedID;                          // +0x1c0
+    bool                   mbActions[3];                     // +0x1c4
+    bool                   mbForGameplay;                    // +0x1c7
+    bool                   mb1c8;                            // +0x1c8
+    uint32_t               m1cc;                             // +0x1cc
+    EA::ResourceMan::Key   mKey1d0;                          // +0x1d0
+    uint32_t               m1dc;                             // +0x1dc
+    uint32_t               mFeedListID;                      // +0x1e0
+    uint32_t               m1e4;                             // +0x1e4
+    uint32_t               m1e8;                             // +0x1e8
+    bool                   mb1ec;                            // +0x1ec
+    cBrowserFilter         mFilter;                          // +0x1f0
+    char                   mPad210[0x236 - 0x210];
+    bool                   mb236;                            // +0x236
+    uint32_t               m238;                             // +0x238
+    char                   mPad23c;
+    bool                   mb23d;                            // +0x23d
+    EA::ResourceMan::Key   mKey240;                          // +0x240
+
+    void EnableCloseButton(bool enable)
+    {
+        if (mpLayout) {
+            cBrowserWindow* const button = (cBrowserWindow*)mpLayout->FindWindowByID((unsigned)-14, true);
+            if (button)
+                button->SetFlag(1, enable);
+        }
+    }
+};
+static __forceinline void ReadBool(cConfigList* list, uint32_t id, bool& out)
+{
+    cConfigValue* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == 1)
+        out = *value->GetBool();
+}
+static __forceinline void ReadInstance(cConfigList* list, uint32_t id, uint32_t* out)
+{
+    SP::GetPropertyAsKeyInstance((SP::cPropertyList const*)list, id, out);
+}
+
+static __forceinline void ReadFeed(cConfigList* list, uint32_t id, uint8_t& out)
+{
+    cConfigValue* value;
+    if (list && list->GetProperty(id, &value) && value->mTypeId == 1)
+        out = *(const uint8_t*)value->GetStorage();
+}
+template <class T> struct FeedPtr {
+    T* mpObject;
+    FeedPtr(T* object) : mpObject(object) { if (mpObject) mpObject->AddRef(); }
+    ~FeedPtr() { if (mpObject) mpObject->Release(); }
+    operator T*() const { return mpObject; }
+    T* operator->() const { return mpObject; }
+};
+static __forceinline bool ReadKey(cConfigList* list, uint32_t id, EA::ResourceMan::Key& out)
+{
+    return SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)list, id, &out);
+}
 // @ 0x00645620
-void SP::cSPUIAssetBrowser::LoadConfigFile(SP::cSPUIAssetBrowserLaunch const & a1, bool & a2)
-{}
+// Reads the browser's configuration when the launch names another one, then takes over the launch options.
+void SP::cSPUIAssetBrowser::LoadConfigFile(SP::cSPUIAssetBrowserLaunch const & launchData, bool & startHidden)
+{
+    cConfiguredBrowser* const self = (cConfiguredBrowser*)this;
+    const cLaunchOptions& launch = (const cLaunchOptions&)launchData;
+    const uint32_t configID = launch.mConfigID;
+
+    self->mpConfig.Reset();
+    ((cPropertyListSource*)SP::PropertyManager())->GetPropertyList(configID, 0x9a74416b, self->mpConfig.GetAddress());
+    if (self->mpConfig) {
+        self->mbNewConfig = configID != self->mConfigID;
+        self->mConfigID = configID;
+
+        {
+            cConfigValue* unused;
+            self->mpConfig->GetProperty(0x943d7ed1, &unused);
+        }
+        ReadBool(self->mpConfig, 0x55d0bfe, self->mb024);
+
+        bool option236 = false;
+        ReadBool(self->mpConfig, 0xb4581c25, option236);
+        if (self->mb236 != option236) {
+            if (self->mpGrid) {
+                ((cSPUIAssetGrid_s0065_35b0*)self->mpGrid)->GridClear();
+                self->mpGrid->FUN_0064e670(option236);
+            }
+            self->mb236 = option236;
+        }
+
+        ReadBool(self->mpConfig, 0x55d0c01, self->mbEnableClose);
+        self->EnableCloseButton(self->mbEnableClose);
+        ReadBool(self->mpConfig, 0x563ec02, startHidden);
+
+        self->mFeedID = 0;
+        ReadInstance(self->mpConfig, 0x5653d86, &self->mFeedID);
+        self->m1dc = 0;
+        ReadInstance(self->mpConfig, 0x144d309a, &self->m1dc);
+        self->mb1ec = false;
+        ReadBool(self->mpConfig, 0x968adeb5, self->mb1ec);
+        self->m1cc = 0;
+        ReadInstance(self->mpConfig, 0xde08ba58, &self->m1cc);
+        self->mKey1d0 = EA::ResourceMan::Key(0, 0, 0);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)self->mpConfig.mpObject, 0xc6524042, &self->mKey1d0);
+        self->m238 = 0;
+        ReadInstance(self->mpConfig, 0xe3475119, &self->m238);
+        self->mb23d = false;
+        ReadBool(self->mpConfig, 0x86c7ff4f, self->mb23d);
+        self->mKey240 = EA::ResourceMan::Key(0, 0, 0);
+        SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)self->mpConfig.mpObject, 0x1b814928, &self->mKey240);
+        self->m1e4 = 0;
+        ReadInstance(self->mpConfig, 0x144d3099, &self->m1e4);
+        self->m1e8 = 0;
+        ReadInstance(self->mpConfig, 0x943d7ed0, &self->m1e8);
+
+        bool gridOption = false;
+        ReadBool(self->mpConfig, 0x943d7ed2, gridOption);
+        if (self->mpGrid)
+            self->mpGrid->FUN_0064f2d0(gridOption);
+        gridOption = true;
+        ReadBool(self->mpConfig, 0x588c721, gridOption);
+        if (self->mpGrid)
+            self->mpGrid->FUN_0064f2f0(gridOption);
+
+        // Which feeds to show: all of them unless the configuration says otherwise.
+        FillBuf filter;
+        self->mFilter = *(const cBrowserFilter*)filter.Set(1, 0);
+        for (int i = 0; i < 0x18; ++i) {
+const FeedPtr<cFeedCategory> category((cFeedCategory*)GetElem0066a800(i));
+if (category) ReadFeed(self->mpConfig, g_Keys24[i], self->mFilter.mFeeds[i]); else self->mFilter.mFeeds[i] = 0;
+}
+        EA::ResourceMan::Key type(0, 0, 0);
+        if (ReadKey(self->mpConfig, g_140041c, type)) {
+            self->mFilter.mType = type.mInstance;
+            self->mFilter.mbTyped = type.mType == 0x17f3adef;
+        }
+
+        cString message;
+        SP::GetPropertyAsText((SP::cPropertyList const*)self->mpConfig.mpObject, 0x344ec74e, &message);
+        ((Browser*)this)->SetCallToActionMessage(message.c_str());
+
+        const uint32_t oldFeedList = self->mFeedListID;
+        ReadInstance(self->mpConfig, 0x574d7f3, &self->mFeedListID);
+        self->mbNewFeedList = oldFeedList != self->mFeedListID;
+        if (self->mbNewFeedList) {
+            self->mpFeedList->FUN_006628d0();
+            ((::cSPUIFeedList*)self->mpFeedList)->ReloadCallback(self->mpFeedParent, self->mFeedListID, self->mb029, self->mpFeedWindow);
+        }
+        ReadInstance(self->mpConfig, 0x5db9092, &self->m19c);
+    }
+
+    self->mCallerID = launch.mCallerID;
+    self->mpCallerData = launch.mpCallerData;
+    self->mbActions[0] = launch.mbActions[0];
+    self->mbActions[1] = launch.mbActions[1];
+    self->mbActions[2] = launch.mbActions[2];
+    if (((AppPropertyList*)SP::sAppProperties)->mpState->mField118 != 0)
+        self->mbActions[0] = false;
+    self->mbForGameplay = launch.mbForGameplay;
+    if (self->mpGrid) {
+        const bool any = self->mbActions[0] || self->mbActions[1];
+        self->mpGrid->mbAnyAction = any;
+        self->mpGrid->mbThirdAction = self->mbActions[2];
+    }
+    self->mb1c8 = false;
+    self->mb01f = false;
+}
 
 // @ 0x00645bf0
 void cSPUIAssetBrowser::FUN_00645bf0()

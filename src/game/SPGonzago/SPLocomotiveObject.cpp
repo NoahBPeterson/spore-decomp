@@ -813,6 +813,7 @@ struct tNavigationGoalStub {
     float   noProgressTime;          // +0x6c
     int     movementFlags;           // +0x70
     tNavigationGoalStub& operator=(tNavigationGoalStub const&);  // 0x00c43de0
+    bool HasGoal() const { return movementMode != 0; }
     bool HasPath() const { return mpPathBegin != mpPathEnd; }
     const tNavigationWaypointStub& LastWaypoint() const { return *((const tNavigationWaypointStub*)mpPathEnd - 1); }
     // where the path ends
@@ -828,13 +829,42 @@ struct tForceDataStub {
     int     forcePriority;   // +0x04  tForceData::eForcePriority
     RwVector3 dir;             // +0x08
     float   magnitude;       // +0x14
-    u8      mPad18[0x2c - 0x18];
+    float   mShape[5];       // +0x18
+
+    tForceDataStub() : forcePriority(1) {}
+    void SetDirection(const RwVector3& v) { dir.x = v.x; dir.y = v.y; dir.z = v.z; }
+    void SetTarget(const cSPVector3& target) { dir.x = target.x; dir.y = target.y; dir.z = target.z; }
 };
+struct tForcePriority { int mValue; };
 struct ForceVectorStub {
     tForceDataStub* mpBegin;
     tForceDataStub* mpEnd;
     tForceDataStub* mpCap;
 
+    bool empty() const { return mpBegin == mpEnd; }
+    tForceDataStub& back() { return *(mpEnd - 1); }
+    int  size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline void clear() { ((RuleVector*)this)->erase((Rule*)mpBegin, (Rule*)mpEnd); }
+    __forceinline void push_back()
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) tForceDataStub();
+        else
+            ((::Vec44*)this)->DoInsertValue((Elem44*)mpEnd, (const Elem44&)tForceDataStub());
+    }
+    // takes out the first force of this priority; count if there is none
+    __forceinline int RemoveFirst(const tForcePriority& priority, int count)
+    {
+        int i = 0;
+        for (; i < count; ++i) {
+            if (mpBegin[i].forcePriority == priority.mValue) {
+                mpBegin[i] = *(mpEnd - 1);
+                --mpEnd;
+                break;
+            }
+        }
+        return i;
+    }
 };
 struct tSteeringDataStub {
     RwVector3            curPosition;  // +0x00
@@ -861,7 +891,7 @@ struct Simulator_cCreatureBase {
     RwVector3* GetGoalPosition();                      // 0x00c42de0 (CLocoObject's)
     bool IsWithinGoalRadius(float radius);           // 0x00c42210
     RwVector3 EvaluateForces(tSteeringDataStub& sd);   // 0x00c42710
-    RwVector3 ExecuteSteeringFunctions();
+    cSPVector3 ExecuteSteeringFunctions();
 };
 static inline RwVector3 const& RoadGetPosition(Simulator_cCreatureBase* self)
 {
@@ -2173,129 +2203,146 @@ void Vec::FUN_00c44040()
     mpEnd -= end - begin;
 }
 
+// The object being steered.
+class cSteeredObject {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const RwVector3& GetPosition();                 // +0x2c
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58();
+    virtual cSPVector3 GetSteeringDirection();              // +0x5c
+};
+#include "SP/cGonzagoPhysics.h"
+inline float DistanceSquared_c44080(const RwVector3& a, const RwVector3& b)
+{
+    const cSPVector3 delta(a.x - b.x, a.y - b.y, a.z - b.z);
+    return delta.x * delta.x + delta.y * delta.y + delta.z * delta.z;
+}
+inline void CopyVector_c44080(RwVector3& to, const RwVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+inline float Length_c44080(const RwVector3& v)
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+// the edge of a triangle nearest to a point
+static __forceinline void ClosestEdge_c44080(const RwVector3* triangle, const RwVector3& point, RwVector3* start, RwVector3* end)
+{
+    typedef void (__cdecl *Definition)(const Vec3_s00cb2770*, Vec3_s00cb2770, Vec3_s00cb2770*, Vec3_s00cb2770*);
+    typedef void (__cdecl *Fn)(const RwVector3*, cSPVector3, RwVector3*, RwVector3*);
+    ((Fn)(Definition)ChoosePair)(triangle, point, start, end);
+}
+inline cSPVector3 Scaled_c44080(const cSPVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+
 // @ 0x00c44080
-RwVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
+// Runs every steering function on this object's goal and turns the forces they leave into one direction.
+cSPVector3 Simulator_cCreatureBase::ExecuteSteeringFunctions()
 {
     static tSteeringDataStub sd;
 
-    sd.curPosition = RoadGetPosition(this);
+    sd.curPosition = ((cSteeredObject*)this)->GetPosition();
     sd.goal = mGoal;
     sd.pEntity = this;
-    ((RuleVector*)&sd.forces)->erase((Rule*)sd.forces.mpBegin, (Rule*)sd.forces.mpEnd);
+    sd.forces.clear();
 
-    if (mGoal.movementMode != 0) {
-        tNavigationWaypointStub const& wp = mGoal.nextWaypoint;
-        float dx = wp.position.x - sd.curPosition.x;
-        float dy = wp.position.y - sd.curPosition.y;
-        float dz = wp.position.z - sd.curPosition.z;
-        float distSq = dz * dz + dx * dx + dy * dy;
+    const bool hasGoal = mGoal.movementMode != 0;
+    if (hasGoal) {
+        const float distanceSquared = DistanceSquared_c44080(mGoal.nextWaypoint.position, sd.curPosition);
 
-        // Already standing at the stop point facing the right way: no steering needed.
-        if (mGoal.movementMode == 3 && distSq <= wp.radius * wp.radius)
+        // Already standing at the stop point: only the facing is left.
+        if (mGoal.movementMode == 3 && !(distanceSquared > mGoal.nextWaypoint.radius * mGoal.nextWaypoint.radius))
             return mGoal.facing;
 
-        tForceDataStub force;
+        sd.forces.push_back();
+        tForceDataStub& force = sd.forces.back();
         force.forcePriority = 1;
-        if (sd.forces.mpEnd < sd.forces.mpCap) {
-            tForceDataStub* p = sd.forces.mpEnd++;
-            if (p)
-                p->forcePriority = 1;
-        } else {
-            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
-        }
-        tForceDataStub* f = sd.forces.mpEnd - 1;
-        f->forcePriority = 1;
+        if (mGoal.nextWaypoint.flags != 0 && !(distanceSquared > 900.0f)) {
+            const cSPVector3 goalPosition(*GetGoalPosition());
+            RwVector3 triangle[3];
+            triangle[0] = mGoal.nextWaypoint.avoid0;
+            triangle[1] = mGoal.nextWaypoint.avoid1;
+            triangle[2] = mGoal.nextWaypoint.avoid2;
+            RwVector3 edgeStart, edgeEnd;
+            ClosestEdge_c44080(triangle, sd.curPosition, &edgeStart, &edgeEnd);
 
-        if (wp.flags != 0 && distSq <= kGoalPointRadiusSq) {
-            RwVector3 goalPos = *GetGoalPosition();
-            RwVector3 avoid[3];
-            avoid[0] = wp.avoid0;
-            avoid[1] = wp.avoid1;
-            avoid[2] = wp.avoid2;
-            RwVector3 out0;
-            RwVector3 out1;
-            ChoosePair(avoid, sd.curPosition, &out0, &out1);
-
-            // The next waypoint on the goal path wins over the goal destination itself.
-            RwVector3 dest;
-            if (mGoal.mpPathBegin == mGoal.mpPathEnd)
-                dest = goalPos;
+            // Walk through the near edge when the way to the goal crosses it.
+            const cSPVector3 from(sd.curPosition);
+            RwVector3 destination;
+            if (!mGoal.HasPath())
+                destination = goalPosition;
             else
-                dest = *(RwVector3*)((char*)mGoal.mpPathEnd - 0x3c);
+            {
+                const RwVector3* __restrict last = &mGoal.LastWaypoint().position;
+                destination = *last;
+            }
 
-            f->forceType = 4;
-            f->magnitude = kUnitMagnitude;
-            if (SegmentsNear(&goalPos, &out1, &out0, &sd.curPosition, &dest))
-                f->dir = dest;
+            RwVector3 crossing;
+            force.forceType = 4;
+            force.magnitude = -1.0f;
+            if (SegmentsNear(&destination, &from, &edgeStart, &edgeEnd, &crossing))
+                force.SetTarget(cSPVector3(destination));
             else
-                f->dir = goalPos;
+                force.SetTarget(goalPosition);
         } else {
-            f->forceType = 4;
-            f->dir = *GetGoalPosition();
-            f->magnitude = kUnitMagnitude;
+            force.forceType = 4;
+            CopyVector_c44080(force.dir, *GetGoalPosition());
+            force.magnitude = -1.0f;
         }
     }
 
     if (mGoal.movementMode != 3 || !IsWithinGoalRadius(mGoal.nextWaypoint.radius)) {
-        void** p = mpFnBegin;
-        void** end = mpFnEnd;
-        while (p != end) {
-            ((void (__cdecl*)(tSteeringDataStub&))*p)(sd);
-            ++p;
-        }
+        for (void** it = mpFnBegin, **end = mpFnEnd; it != end; ++it)
+            ((void (__cdecl*)(tSteeringDataStub&))*it)(sd);
     }
 
-    // Nothing produced a force: steer straight along the current heading.
-    if (sd.forces.mpBegin == sd.forces.mpEnd) {
-        tForceDataStub force;
-        force.forcePriority = 1;
-        if (sd.forces.mpEnd < sd.forces.mpCap) {
-            tForceDataStub* p = sd.forces.mpEnd++;
-            if (p)
-                p->forcePriority = 1;
-        } else {
-            ((::Vec44*)&sd.forces)->DoInsertValue((Elem44*)(sd.forces.mpEnd), (*(Elem44 const*)&(force)));
-        }
-        tForceDataStub* f = sd.forces.mpEnd - 1;
-        f->forceType = 2;
-        f->dir = RoadGetSteeringDirection(this);
+    // Nothing left a force: keep going the way this object faces.
+    if (sd.forces.empty()) {
+        sd.forces.push_back();
+        tForceDataStub& force = sd.forces.back();
+        force.forceType = 2;
+        force.SetDirection(((cSteeredObject*)this)->GetSteeringDirection());
     }
 
-    int retried = 0;
-    for (;;) {
-        RwVector3 result = EvaluateForces(sd);
-        if (*(int*)((char*)GetGameManager() + 0x20) == 0)
-            return result;
-        float length = sqrtf(result.x * result.x + result.z * result.z + result.y * result.y);
-        if (length >= kMinForceLength)
-            return result;
-
-        // Nothing left to prune: coast along the current heading at the minimum speed.
-        if (sd.forces.mpBegin == sd.forces.mpEnd) {
-            RwVector3 dir = RoadGetSteeringDirection(this);
-            RwVector3 scaled;
-            scaled.x = dir.x * kMinForceLength;
-            scaled.y = dir.y * kMinForceLength;
-            scaled.z = dir.z * kMinForceLength;
-            return scaled;
-        }
-
-        tForceDataStub* it = sd.forces.mpBegin;
-        int count = (int)(sd.forces.mpEnd - sd.forces.mpBegin);
-        int i = 0;
-        for (; i < count; ++i, ++it) {
-            if (it->forcePriority == retried)
+    // While the forces cancel out, drop them one by one, the least important first.
+    tForcePriority priority;
+    priority.mValue = 0;
+    RwVector3 total;
+    bool finished = false;
+    do {
+        int count, index;
+        do {
+            total = EvaluateForces(sd);
+            if (SP::GonzagoPhysics()->mPhysicsMode == 0 || !(0.1f > Length_c44080(total))) {
+                finished = true;
                 break;
+            }
+            if (sd.forces.empty()) {
+                const cSPVector3 slow(Scaled_c44080(((cSteeredObject*)this)->GetSteeringDirection(), 0.1f));
+                total.x = slow.x;
+                total.y = slow.y;
+                total.z = slow.z;
+                finished = true;
+                break;
+            }
+            count = sd.forces.size();
+            index = sd.forces.RemoveFirst(priority, count);
+        } while (index != count);
+        if (!finished) {
+            if (priority.mValue != 0)
+                return cSPVector3(total);
+            priority.mValue = 1;
         }
-        if (i != count) {
-            *it = *(sd.forces.mpEnd - 1);
-            --sd.forces.mpEnd;
-            continue;
-        }
-        if (retried != 0)
-            return result;
-        retried = 1;
-    }
+    } while (!finished);
+    return cSPVector3(total.x, total.y, total.z);
 }
 
 // @ 0x00c44610
