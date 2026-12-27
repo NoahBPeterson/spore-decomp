@@ -17,7 +17,7 @@
 //     +0x74 (nest mission), +0x78 (nest flag) and +0x7c (species mission).
 //
 //   * The anonymous helpers: the space-point progress query (00d386a0), its icon selector
-//     (00d38780), MarkEventAsOccurred (00d387c0), cCreatureLevelUpScenario::EvaluateEvent
+//     (00d38780, in src/game), MarkEventAsOccurred (00d387c0), cCreatureLevelUpScenario::EvaluateEvent
 //     (00d38800) and the small input-manager forwarding thunks.
 //
 // Every field below is named by the role its offset plays in this slice; the offsets come from
@@ -1033,20 +1033,6 @@ float FUN_00d386a0()
     if (t < -1.0f) t = -1.0f;
     if (t > 1.0f)  t = 1.0f;
     return t;
-}
-
-// ---------------------------------------------------------------------------------------------
-// 0x00d38780 -- pick a brain-upgrade icon id from the progress fraction.
-// ---------------------------------------------------------------------------------------------
-// @ 0x00d38780
-u32 FUN_00d38780()
-{
-    float f;
-    if ((f = FUN_00d386a0()) >= 0.33333334f)
-        return 0x17e5ef84;
-    if (f >= -0.33333334f)
-        return 0xb9de15f2;
-    return 0xfd159d91;
 }
 
 // ---------------------------------------------------------------------------------------------

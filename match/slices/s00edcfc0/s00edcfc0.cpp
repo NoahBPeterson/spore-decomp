@@ -292,46 +292,6 @@ void __cdecl f00edd310(int* param_1, int param_2, int param_3)
     param_1[2] = -1;
 }
 
-// ============================================================ 0x00edd370
-// Identical arms steer register allocation in cl 15.00 and merge away (docs/codegen.md 20.8).
-static inline void SetSelectionStatus(int* record, int status)
-{
-    if ((unsigned)record & 0x100) record[0x61] = status;
-    else if ((unsigned)record & 0x200) record[0x61] = status;
-    else if ((unsigned)record & 0x400) record[0x61] = status;
-    else record[0x61] = status;
-}
-
-// @ 0x00edd370
-bool __cdecl f00edd370(int* param_1, int param_2, int param_3)
-{
-    bool ok = false;
-    int* p1 = param_1;
-    Mgr* m = MGR();
-    if (m->F40500(p1, FUN_00efc520(), 0)) {
-        if (m->F3e6d0(param_2, p1, FUN_00efc520(), 0)) {
-            ok = true;
-            if (m->F3c750(p1, -1)) {
-                SetSelectionStatus(p1, 0x17);
-                return false;
-            }
-            if (m->F420d0(FUN_00efc520(), p1, param_3, 0, 0)) {
-                SetSelectionStatus(p1, 0x18);
-                return false;
-            }
-            if (*p1 == 5) {
-                int a = m->F3bf60();
-                int b = m->F3bf70();
-                if (a - b < 1) {
-                    SetSelectionStatus(p1, 0x16);
-                    return false;
-                }
-            }
-        }
-    }
-    return ok;
-}
-
 // ============================================================ 0x00edd440
 struct R6 { float x0, y0, z0, x1, y1, z1; };
 struct R4 { float x, y, w, h; };

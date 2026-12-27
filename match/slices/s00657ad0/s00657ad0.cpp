@@ -198,7 +198,6 @@ struct AssetView {
     char IsReady();                                 // 0x00657dd0
     void OnDetach();                                // 0x00657e00
     void UpdateVerbIcon();                          // 0x00657e60
-    void Destroy();                                 // 0x006580b0
     void SetRefs(void* p24, void* p90, char fc, char fd);  // 0x006582f0
     void Update();                                  // 0x00658440
     void SetFirstUpdate(int v);                     // 0x00657930
@@ -431,67 +430,6 @@ void AssetView::UpdateVerbIcon() {
     case 5:  FUN_00657e20(obj, 4); return;
     default: return;
     }
-}
-
-// @ 0x006580b0  SP::cSPUIAssetView teardown
-void AssetView::Destroy() {
-    *(void* volatile*)&mpVtable = (void*)&gVt13ffcd8;
-    *(void* volatile*)&mpVtable2 = (void*)&gVt13ffcc8;
-    _ReadWriteBarrier();
-    if (mpField9c) {
-        IntrusiveRefCounted* p = mpField9c;
-        p->Release();
-    }
-    if (mpField98) {
-        IntrusiveRefCounted* p = mpField98;
-        p->Release();
-    }
-    if (mAutoPtr94.mpObject) {
-        void* p = mAutoPtr94.mpObject;
-        (*(void(__thiscall**)(void*))((char*)*(void**)p + 8))(p);
-    }
-    if (mpField90) {
-        void* sub = (char*)mpField90 + 0x10;
-        (*(void(__thiscall**)(void*))((char*)*(void**)sub + 4))(sub);
-    }
-#define AV_RELEASE4(field)                                              \
-    do {                                                                \
-        void* p = (field);                                              \
-        if (p)                                                          \
-            (*(void(__thiscall**)(void*))((char*)*(void**)p + 4))(p);   \
-    } while (0)
-    AV_RELEASE4(mpField8c);
-    AV_RELEASE4(mpField88);
-    AV_RELEASE4(mpField84);
-    AV_RELEASE4(mpField80);
-    AV_RELEASE4(mpField7c);
-    AV_RELEASE4(mpField78);
-    AV_RELEASE4(mpField74);
-    AV_RELEASE4(mpField70);
-    AV_RELEASE4(mpField6c);
-    AV_RELEASE4(mpField68);
-    AV_RELEASE4(mpField64);
-    AV_RELEASE4(mpField60);
-    AV_RELEASE4(mpField5c);
-    AV_RELEASE4(mpField58);
-    AV_RELEASE4(mpField54);
-    AV_RELEASE4(mpField50);
-    AV_RELEASE4(mpField4c);
-    AV_RELEASE4(mpField48);
-    AV_RELEASE4(mpField44);
-    AV_RELEASE4(mpField40);
-    AV_RELEASE4(mpField3c);
-    AV_RELEASE4(mpField38);
-    AV_RELEASE4(mpField34);
-    AV_RELEASE4(mpField30);
-    AV_RELEASE4(mpAnimTarget2c);
-    AV_RELEASE4(mpWindow28);
-    AV_RELEASE4(mpAsset24);
-#undef AV_RELEASE4
-    if (mpLayout20)
-        (*(void(__thiscall**)(void*))((char*)*(void**)mpLayout20 + 8))(mpLayout20);
-    *(void* volatile*)&mpVtable = (void*)&gVt13eb938;
-    *(void* volatile*)&mpVtable2 = (void*)&gVt13ec458;
 }
 
 // @ 0x00658440  SP::cSPUIAssetView::Update

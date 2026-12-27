@@ -235,7 +235,6 @@ struct SPUISettingsStub {
   bool Shutdown();               // 0x00601e60
   SPUISettingsStub* Ctor();      // 0x00601790
   void Dtor();                   // 0x00601930
-  void CloseWindow();            // 0x00601f00
 };
 void* __cdecl Memmove_11e0744(void* dst, const void* src, uint32_t n);   // 0x011e0744 (static CRT)
 
@@ -388,63 +387,6 @@ void SPUISettingsStub::Dtor()
   *(void* volatile*)(p + 0x10) = &vt_13eb394;
   *(void* volatile*)(p + 8) = &vt_13ec458;
   *(void* volatile*)(p + 0x0) = &vt_13eb938;
-}
-
-// @ 0x00601f00
-void SPUISettingsStub::CloseWindow()
-{
-  if (this) ((IW*)this)->f0();
-  ((IW*)mpLayout->FindWindowByID(0x43c8b98, true))->f66(this);
-  ((IW*)mpLayout->FindWindowByID(0xaded51d5, true))->f66(this);
-  ((IW*)mpLayout->FindWindowByID(0x8bdd39ec, true))->f66(this);
-  ((IW*)mpLayout->FindWindowByID(0x3af239c4, true))->f66(this);
-  ((IW*)mpLayout->FindWindowByID(0x9a0474a, true))->f66(this);
-  ((IMsgSrv5*)SP::Thumbnail::GetMessageServer())->n5(0x4519b5f, 0, 0);
-  Shutdown();
-  ((IW*)this)->f1();
-}
-
-// ---- 006016c0: cGraphicsTab scalar deleting destructor --------------------------------
-struct cGraphicsTabD { void* ScalarDtor(uint8_t flags); };
-
-// @ 0x006016c0
-void* cGraphicsTabD::ScalarDtor(uint8_t flags)
-{
-  char* p = (char*)this;
-  *(void* volatile*)(p + 0) = &vt_13fa3ec;
-  {
-    void* m = *(void* volatile*)(p + 0x40);
-    if (m && ((int*)m)[-1]) operator delete(m);
-  }
-  {
-    void* m = *(void* volatile*)(p + 0x24);
-    if (m) operator delete(m);
-  }
-  *(void* volatile*)(p + 0) = &vt_13fa364;
-  ((cUILayoutS*)(p + 8))->Dtor();
-  if (flags & 1) operator delete(this);
-  return this;
-}
-
-// ---- 00601730: cOnlineTab destructor --------------------------------------------------
-
-// @ 0x00601730
-void cOnlineTabD::Dtor()
-{
-  char* p = (char*)this;
-  *(void* volatile*)(p + 0) = &vt_13fa434;
-  *(void* volatile*)(p + 0x24) = &vt_13fa42c;
-  {
-    char* s = *(char* volatile*)(p + 0x38);
-    if (*(char* volatile*)(p + 0x40) - s > 1 && s) operator delete(s);
-  }
-  {
-    char* s = *(char* volatile*)(p + 0x28);
-    if (*(char* volatile*)(p + 0x30) - s > 1 && s) operator delete(s);
-  }
-  *(void* volatile*)(p + 0x24) = &vt_13eb394;
-  *(void* volatile*)(p + 0) = &vt_13fa364;
-  ((cUILayoutS*)(p + 8))->Dtor();
 }
 
 // ---- 00600e80 / 006012e0: cCreditsTab ------------------------------------------------

@@ -19,6 +19,7 @@
 #include "cSPBoundingBox.h"
 #include "cSPVector3.h"
 #include "SP/cEditorResource.h"
+#include "SP/cSerializedEditorBlock.h"
 #include "SP/cPropertyList.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cSPEditorModelValidity.h"
@@ -1128,8 +1129,8 @@ struct cSPEditorModelValidity_s004f_3de0 {
 }
 bool TestMissingPacks(int unused, Flags128* flags);                                   // 0x004edeb0
 bool TestUnloadableBlocks(char* model, Flags128* flags);                              // 0x004ee3b0
-void TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity);                                             // 0x004ecec0
-void TestSymmetry(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity);                                       // 0x004ed7f0
+bool TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, Flags128* flags);     // 0x004ecec0
+bool TestSymmetry(SP::cEditorModel_s004f_3de0* model, Flags128* flags);               // 0x004ed7f0
 bool TestLimbs(Model* model, ValidityBits_s004e_e9b0* flags);                         // 0x004ee9b0
 bool TestScales(char* model, Flags128* flags);                                        // 0x004ee560
 extern "C" bool CheckBlockParts(cEditorModel* model, uint32_t key, ValidityBits_s004e_f880* validity) throw(...);     // 0x004ef880
@@ -2515,10 +2516,78 @@ void InitializeValidityData()
 }
 }  // namespace SP::EditorValidity
 
-// @ 0x004ecec0
-void TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity)
+// The model entry list as these two tests walk it.
+struct BlockVec_s004ecec0 {
+    SP::cSerializedEditorBlock* mpBegin;
+    SP::cSerializedEditorBlock* mpEnd;
+    SP::cSerializedEditorBlock& operator[](int idx) { return mpBegin[idx]; }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct Model_s004ecec0 {
+    char pad00[0x18];
+    uint32_t mModelType;                     // +0x18
+    char pad1c[0x98 - 0x1c];
+    BlockVec_s004ecec0 mBlocks;              // +0x98
+};
+struct AutoRefCount_s004ecec0 {
+    IRef* mp;
+    AutoRefCount_s004ecec0() : mp(0) {}
+    ~AutoRefCount_s004ecec0() { if (mp) mp->Release(); }
+    void AddRef() { if (mp) mp->AddRef(); }
+    IRef** AsPPTypeParam() { return (IRef**)((OwnPtrV1*)this)->Reset(); }  // 0x0041d870
+};
+static inline uint32_t MakePaintKey_s004ecec0(unsigned c, unsigned b)
 {
-    (void)model; (void)validity;
+    int base, prev, cur;            // (unused: reserve the helper's remaining frame slots)
+    FlagWord f = {0};
+    f.e = 1;
+    f.c = c;
+    f.b = b;
+    (void)base; (void)prev; (void)cur;
+    return *(uint32_t*)&f;
+}
+
+// @ 0x004ecec0
+// Every paint region of every block must have a paint that exists. Bit 3 of *flags records a failure.
+bool TestUnloadableTextures(SP::cEditorModel_s004f_3de0* model, Flags128* flags)
+{
+    bool p13 = false;                                            // skip
+    uint32_t p18 = ((Model_s004ecec0*)model)->mModelType;        // config
+    AutoRefCount_s004ecec0 p;                                    // propList
+    p.AddRef();
+    ((PropMgr*)SP::PropertyManager())->GetResource(SP::Editor::GetConfigFromModelType(p18), gEditorConfigGroup, p.AsPPTypeParam());
+    if (!p.mp) {
+        if (flags) flags->set(3, true);
+        return false;
+    }
+    if (p.mp) GetBoolProperty_s00dd_85c0((cPropertyList_s00dd_85c0*)p.mp, 0x300de90b, p13);
+    if (p13) {
+    } else {
+        int n34;                                                 // i
+        int p9;                                                  // size
+        BlockVec_s004ecec0* t18;                                 // pv
+        uint32_t n10;                                            // key
+        t18 = &((Model_s004ecec0*)model)->mBlocks;
+        n10 = MakePaintKey_s004ecec0(0x6a, 2);
+        n34 = 0;
+        p9 = t18->size();
+        for (; n34 < p9; n34++) {
+            int v36 = (*t18)[n34].mNumPaintRegions;               // numIds
+            for (int v14 = 0; v14 < v36; v14++) {                 // j
+                if ((*t18)[n34].mPaintIDs[v14] == 0) {
+                    if (flags) flags->set(3, true);
+                    return false;
+                } else {
+                    if (!((Manager*)GetSetting1())->Find((*t18)[n34].mPaintIDs[v14], n10)) {
+                        if (flags) flags->set(3, true);
+                        return false;
+                    }
+                }
+            }
+        }
+    }
+    if (flags) flags->set(3, false);
+    return true;
 }
 
 // @ 0x004ed320
@@ -2599,9 +2668,27 @@ bool TestParents(int a, Flags128* flags)
 }
 
 // @ 0x004ed7f0
-void TestSymmetry(SP::cEditorModel_s004f_3de0* model, ValidityBits_s004f_3de0* validity)
+// Symmetric blocks must point at each other. Bit 15 of *flags records a failure.
+bool TestSymmetry(SP::cEditorModel_s004f_3de0* model, Flags128* flags)
 {
-    (void)model; (void)validity;
+    BlockVec_s004ecec0* p = &((Model_s004ecec0*)model)->mBlocks;
+    int i = 0;
+    int n;
+    n = p->size();
+    for (; i < n; i++) {
+        uint32_t sym = (*p)[i].mSymmetricIndex;
+        if (sym < (uint32_t)p->size()) {
+            if ((*p)[sym].mSymmetricIndex != (uint32_t)i) {
+                if (flags) flags->set(15, true);
+                return false;
+            }
+        } else if (sym != 0xffffffff) {
+            if (flags) flags->set(15, true);
+            return false;
+        }
+    }
+    if (flags) flags->set(15, false);
+    return true;
 }
 
 // @ 0x004eda30
@@ -3748,12 +3835,12 @@ ValidityBits_s004f_3de0 SP::cSPEditorModelValidity_s004f_3de0::CalculateValidity
             return validity;
     }
     if (tests.test(kValidityUnloadableTextures)) {
-        TestUnloadableTextures(model, &validity);
+        TestUnloadableTextures(model, (Flags128*)&validity);
         if (validity.test(kValidityUnloadableTextures) && bStopOnFirstFailure)
             return validity;
     }
     if (tests.test(kValidityInvalidSymmetry)) {
-        TestSymmetry(model, &validity);
+        TestSymmetry(model, (Flags128*)&validity);
         if (validity.test(kValidityInvalidSymmetry) && bStopOnFirstFailure)
             return validity;
     }
@@ -4180,9 +4267,13 @@ extern "C" int FindLowestPriority(PriorityEntry* first, PriorityEntry* last, uin
 // @ 0x00f3b2c0
 int __stdcall _E366(int x)
 {
-    if (x < 2) return 0;
-    if (x < 4) return 0xb1d38c08;
-    if (x == 4) return 0xfa14571d;
+    switch (x) {
+    case 2:
+    case 3:
+        return 0xb1d38c08;
+    case 4:
+        return 0xfa14571d;
+    }
     return 0;
 }
 

@@ -1,6 +1,5 @@
 // Slice s00d20620: 0x00D20620..0x00D20F00.
 //  0x00d20620  float ramp / smoothstep interpolation       (216 B)
-//  0x00d20700  dual-band clamped interpolation              (372 B)
 //  0x00d20880  setter: two v3/v4 pairs + flag               (140 B)
 //  0x00d20910  store float into four fields                 ( 41 B)
 //  0x00d20950  clamped index store                          ( 18 B)
@@ -195,43 +194,3 @@ void FUN_00d20e70(void) {}
 
 // @ 0x00d20f00
 void FUN_00d20f00(void) {}
-
-// ---------------------------------------------------------------------------
-// 0x00d20700: the same code as 0x00d20700, for the type used here.
-// ---------------------------------------------------------------------------
-namespace port_00d20700 {
-#include "sse_helpers.h"
-extern float gfNearMin;             // 0x01582850
-extern float gfNearMax;             // 0x01582858
-extern float gfFarMin;              // 0x0158285c
-extern float gfFarMax;              // 0x01582864
-static __forceinline float Clamp(const float& x, const float& fMin, const float& fMax) { return SseClamp(x, fMin, fMax); }
-static __forceinline float Lerp(float a, float b, float t) { return (b - a) * t + a; }
-static __forceinline float SmoothStep(float fMin, float fMax, float f)
-{
-    const float t = (Clamp(f, fMin, fMax) - fMin) / (fMax - fMin);
-    return (3.0f - t * 2.0f) * t * t;
-}
-struct CreatureCamera {
-    char  mData0[0x210];
-    float mfNearSize;               // +0x210
-    float mfFarSize;                // +0x214
-    float LimitDistance(float fDistance, float fSize);
-};
-
-// @ 0x00d20700
-float CreatureCamera::LimitDistance(float fDistance, float fSize)
-{
-    if (mfNearSize >= fSize)
-        fDistance = Clamp(fDistance, gfNearMin, gfNearMax);
-    else if (fSize >= mfFarSize)
-        fDistance = Clamp(fDistance, gfFarMin, gfFarMax);
-    else {
-        const float f = SmoothStep(mfNearSize, mfFarSize, fSize);
-        const float fMin = Lerp(gfNearMin, gfFarMin, f);
-        const float fMax = Lerp(gfNearMax, gfFarMax, f);
-        fDistance = Clamp(fDistance, fMin, fMax);
-    }
-    return fDistance;
-}
-}  // namespace port_00d20700

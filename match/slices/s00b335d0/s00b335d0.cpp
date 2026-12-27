@@ -20,7 +20,6 @@ void* __cdecl   SP_ObjectTemplateDB();
 void* __cdecl   SP_PlanetModel();
 void* __cdecl   Fn436ce0(float* out, int x);
 void* __cdecl   Fn449c20(float* out, int x);          // SP::normalized_safe
-float __fastcall FUN_00c887c0(int value);
 
 struct TFn0  { void  f(); };                          // 0x00b28c20
 struct TFn1  { void  f(); };                          // 0x00bb8b20
@@ -76,63 +75,11 @@ struct StateObj {
     u8   FUN_00b33e10(unsigned id);
 };
 
-// @ 0x00b33d00
-void StateObj::FUN_00b33d00()
-{
-    if (mState != (void*)0x1654c00) {
-        mState = (void*)0x1654c08;
-        s05();
-    }
-}
-
 // @ 0x00b33d20
 void StateObj::FUN_00b33d20()
 {
     mState = (void*)0x1654c00;
     s06();
-}
-
-// @ 0x00b33d40
-void StateObj::FUN_00b33d40(void* state)
-{
-    RefObj* r = mRef;
-    if (r != 0) {
-        mRef = 0;
-        r->Release();
-    }
-    bool recognized;
-    switch ((int)state) {
-    case 0x1654c01:
-    case 0x1654c02:
-    case 0x1654c04:
-    case 0x1654c05:
-    case 0x1654c06:
-    case 0x1654c10:
-    case 0x2ccd1d2:
-        recognized = true;
-        break;
-    default:
-        recognized = false;
-        break;
-    }
-    if (recognized) s05();
-    else s06();
-    mState = state;
-}
-
-// @ 0x00b33dd0
-void StateObj::FUN_00b33dd0()
-{
-    RefObj* r = mRef;
-    if (r != 0) {
-        mRef = 0;
-        r->Release();
-    }
-    if (mState != (void*)-1) {
-        typedef void (__thiscall* Fn)(void*);
-        (*(Fn*)(*(char**)this + 0x18))(this);
-        mState = (void*)-1;
-    }
 }
 
 // @ 0x00b33e10
@@ -144,22 +91,6 @@ u8 StateObj::FUN_00b33e10(unsigned id)
     case 0x476a98c7: return m10f;
     default: return 0;
     }
-}
-
-// @ 0x00b33ea0
-void __cdecl FUN_00b33ea0(int* base, int start, int pos, int value)
-{
-    int parent = (pos - 1) >> 1;
-    if (pos > start) {
-        do {
-            if (!(FUN_00c887c0(base[parent]) < FUN_00c887c0(value)))
-                break;
-            base[pos] = base[parent];
-            pos = parent;
-            parent = (pos - 1) >> 1;
-        } while (pos > start);
-    }
-    base[pos] = value;
 }
 
 // ---------------------------------------------------------------------------

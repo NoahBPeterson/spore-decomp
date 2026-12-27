@@ -38,3 +38,4 @@
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?UpdateCamera_Free@cCreatureCamera@@QAEXXZ  00d21d90  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?UpdateDesiredLookAt@cCreatureCamera_s00d2_8900@@QAEXXZ  00d28900  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureCamera.cpp  ?OnMouseMove@cCreatureCamera_s00d2_5ac0@SP@@QAE_NMMH@Z  00d25ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureCamera.cpp  ?FUN_00d20700@tCamCtrl@@QAEOMM@Z  00d20700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

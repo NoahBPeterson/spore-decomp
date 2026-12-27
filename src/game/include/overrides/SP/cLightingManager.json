@@ -1,0 +1,9 @@
+{
+  "SP::cLightingManager": {
+    "remove": ["mDefaultWorld"],
+    "retype": [
+      {"name": "mDebugArrowEffect", "type": "arr:8:4:ptr:struct:EA::Swarm::cIVisualEffect", "size": 32}
+    ],
+    "evidence": "the matched destructor 0x00708900 destroys only a vector at +0x18 and a map at +0x2c (no reference before the vector and none after the map); Update 0x0070ae40 and RemoveLightingWorld 0x0070ae70 walk the map whose anchor is at +0x30, so retail has no mDefaultWorld at +0x18 and mDebugArrowEffect holds plain pointers"
+  }
+}

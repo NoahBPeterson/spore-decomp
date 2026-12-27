@@ -334,14 +334,6 @@ inline void eastl_DoFree(T* p, unsigned n) // VectorBase::DoFree
     if (p) eastl_sp_deallocate(p, n * sizeof(T));
 }
 
-struct SPVecFloat_s004553b0 {
-    float* mBegin;        // +0x00
-    float* mEnd;          // +0x04
-    float* mCapacity;     // +0x08
-    void*  mAllocator;    // +0x0c
-    void VectorPushBack3(float* position, const float& value);
-};
-
 struct SPVecU32_s004553b0 {
     unsigned* mBegin;     // +0x00
     unsigned* mEnd;       // +0x04
@@ -349,38 +341,6 @@ struct SPVecU32_s004553b0 {
     void*     mAllocator; // +0x0c
     void VectorInsertU32(unsigned* position, const unsigned& value);
 };
-
-// @ 0x00455660
-void SPVecFloat_s004553b0::VectorPushBack3(float* position, const float& value)
-{
-    if (mEnd != mCapacity) // If size < capacity ...
-    {
-        // We need to take into account the possibility that value may come from within the vector itself.
-        const float* pValue = &value;
-        if ((pValue >= position) && (pValue < mEnd)) // If value comes from within the range to be moved...
-            ++pValue;
-        ::new(mEnd) float(*(mEnd - 1));
-        eastl_copy_backward(position, mEnd - 1, mEnd); // We need copy_backward because of potential overlap issues.
-        *position = *pValue;
-        ++mEnd;
-    }
-    else // else (size == capacity)
-    {
-        const unsigned nPrevSize = (unsigned)(mEnd - mBegin);
-        const unsigned nNewSize  = eastl_GetNewCapacity(nPrevSize);
-        float* const   pNewData  = eastl_DoAllocate<float>(&mAllocator, nNewSize);
-
-        float* pNewEnd = eastl_uninitialized_copy_ptr(mBegin, position, pNewData);
-        ::new(pNewEnd) float(value);
-        pNewEnd = eastl_uninitialized_copy_ptr(position, mEnd, ++pNewEnd);
-
-        eastl_DoFree(mBegin, (unsigned)(mCapacity - mBegin));
-
-        mBegin    = pNewData;
-        mEnd      = pNewEnd;
-        mCapacity = pNewData + nNewSize;
-    }
-}
 
 // @ 0x004558a0
 void SPVecU32_s004553b0::VectorInsertU32(unsigned* position, const unsigned& value)

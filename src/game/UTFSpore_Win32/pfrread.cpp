@@ -1249,6 +1249,50 @@ extern "C" __declspec(noinline) int DecodeBitmapRuns(DecState_s008b1ed0* p)
     return 0;
 }
 
+// @ 0x008b1f50
+void FUN_008b1f50(DecState_s008b1ed0* p)
+{
+    int count1 = 0;
+    int count0 = 0;
+    uint8 mask = p->mask;
+    uint8 inv  = p->xorFlag;
+    int remaining = p->remaining;
+    if (remaining > 0) {
+        uint8 v = *p->cur ^ inv;
+        while ((mask & v) != 0) {
+            count0++;
+            remaining--;
+            if (remaining <= 0)
+                break;
+            mask >>= 1;
+            if (mask == 0) {
+                p->cur++;
+                mask = 0x80;
+                v = *p->cur ^ inv;
+            }
+        }
+        if (remaining > 0) {
+            v = *p->cur ^ (uint8)~inv;
+            while ((mask & v) != 0) {
+                remaining--;
+                count1++;
+                if (remaining <= 0)
+                    break;
+                mask >>= 1;
+                if (mask == 0) {
+                    p->cur++;
+                    mask = 0x80;
+                    v = *p->cur ^ (uint8)~inv;
+                }
+            }
+        }
+    }
+    p->remaining = remaining;
+    p->f10 = count1;
+    p->f0c = count0;
+    p->mask = mask;
+}
+
 // @ 0x008b1ff0
 void FUN_008b1ff0(DecState_s008b1ed0* p)
 {

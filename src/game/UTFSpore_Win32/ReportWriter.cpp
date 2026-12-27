@@ -704,6 +704,13 @@ bool EA::Debug::ReportWriter::WriteCallStack(void const * ctx)
     return true;
 }
 
+// @ 0x0091fe40
+EA::Debug::ReportWriter::~ReportWriter()
+{
+    if (mpFile != 0)
+        fclose((FILEP)mpFile);
+}
+
 // @ 0x0091fe60
 namespace {
     // Address range of the current thread's stack, read from the thread information block.

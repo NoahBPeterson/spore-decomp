@@ -1309,11 +1309,15 @@ void* FeedbackCmd::Get(int key)
 }
 
 // @ 0x006a3f00
-bool FUN_006a3f00(FeedbackCmd* self)
+bool FeedbackCmd::Test(int key)
 {
-    if (self->mActive)
-        return true;
-    return self->mOwner.s7(0);
+    if (mActive) {
+        void* it;
+        void** slot = ((FbMap*)mMap)->FindSlot(&it, &key);
+        return *slot != (void*)((char*)this + 0x24);
+    } else {
+        return mOwner.s7(key);
+    }
 }
 
 // @ 0x006a3f40
@@ -1337,7 +1341,11 @@ void* CopyVec12(void* dst, unsigned n, const void* src)
     if (n > 0) {
         do {
             if (dst) {
-                *(cSPVector3*)dst = *(const cSPVector3*)src;
+                cSPVector3* out = (cSPVector3*)dst;
+                const cSPVector3* in = (const cSPVector3*)src;
+                out->x = in->x;
+                out->y = in->y;
+                out->z = in->z;
             }
             --n;
             dst = (char*)dst + sizeof(cSPVector3);
@@ -1935,12 +1943,12 @@ Vec38b* Vec38b::Init(unsigned n, const void* volatile value)
 // @ 0x006a5f70
 bool cPropertyManager::GetIDFromName(const char* name, unsigned int* out)
 {
-    void* iter = 0;
+    HIter iter;
     EA::ArgScript::MakeCaseInsensitiveChars(name, &mLCName);
     HMap* map = (HMap*)&mPropertyNameToIDMap;
     map->Find(&iter, &mLCName);
-    if (iter != map->mpBuckets[map->mnBucketCount]) {
-        *out = ((uint32_t*)iter)[4];
+    if (iter.node != map->mpBuckets[map->mnBucketCount]) {
+        *out = ((uint32_t*)iter.node)[4];
         return true;
     }
     return false;

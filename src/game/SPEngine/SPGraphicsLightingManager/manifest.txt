@@ -99,3 +99,6 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z  0070c5e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  __unwindfunclet$?Create@LWLocalLightCells@@QAEIABULightCfgCopy@@@Z$0  0120fad0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?CreateLocalLightSample@cRetailLightingWorld@@QAEXPAUcLightingInfoInternal@SP@@@Z  0070c410  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?NotifyLightAdded@cRetailLightingWorld@@QAEXPAUcLocalLightInfo@SP@@@Z  00705f40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4cRetailLightingConfig@SP@@QAEAAV01@ABV01@@Z  007089a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??1cLightingManager@SP@@UAE@XZ  00708900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -20,3 +20,4 @@
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?SolarContextFinishActivate@cSPSimulatorSpaceGame@@QAEXMD@Z  01036c20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  ?FUN_01036af0@@YAXXZ  01036af0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceGfx.cpp  _FUN_01036e20  01036e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSpaceGfx.cpp  ?sCalcTiltAlpha@SP@@YAMXZ  01036610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

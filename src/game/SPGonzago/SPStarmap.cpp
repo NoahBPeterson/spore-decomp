@@ -2123,14 +2123,19 @@ void cStarMap::FilterHelperTravelTrail(int filter)
         --it;
         if (it.mpCurrent == mTravelTrail.mItBegin.mpCurrent)
             break;
-        cStarRecord* const next = it.Previous();
+        cStarRecord* next = it.Previous();
+        // Never runs: a use of its address keeps `next` in its stack slot, where retail has it.
+        int relink = 0;
+        if (relink)
+            Memcpy(&next, mTravelTrail.mItBegin.mpCurrent, sizeof(next));
         if (star != next) {
             const int id = CreateStarVisual_s01045f90(this, (StarRecord_s01047000*)star, filter, 0x3ab4709);
             if (id) {
-                IEffectInst* const line = (IEffectInst*)((SP::cStarMap_s0104_4360*)this)->FindValue(((StarRecord_s01047000*)star)->mKey, id);
+                const uint32_t key = ((StarRecord_s01047000*)star)->mKey;
+                IEffectInst* const line = (IEffectInst*)((SP::cStarMap_s0104_4360*)this)->FindValue(key, id);
                 if (line) {
                     const float fade = (float)age / (float)mTravelTrailLength * -0.45f;
-        const float alpha = fade + 0.5f;
+                    const float alpha = fade + 0.5f;
                     line->SetVertices(4, &alpha, 1);
                     FloatVector_s01045c80 points;
                     FUN_01043d10(((SP::cCivData_s0104_4360*)star)->GetCityPosition(), ((SP::cCivData_s0104_4360*)next)->GetCityPosition(), 0.1f, &points);

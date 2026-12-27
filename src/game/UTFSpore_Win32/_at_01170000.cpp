@@ -73,7 +73,7 @@ extern unsigned int g_bitMask[];   // 0x015c4b78 / 0x015c4b74
 extern float g_quantTab[];         // 0x015c4b98
 extern "C" void* (__cdecl* _imp__memcpy)(void*, const void*, unsigned int); // IAT 0x015c3848
 
-static void ReflectionToLpcLattice(const float* r, float* a);
+static void ReflectionToLpc(const float* r, float* a);
 static void LpcSynthesize(LpcVoice* v, int offset, int numBlocks);
 
 static __forceinline unsigned int LpcReadBits(LpcVoice* v, int n)
@@ -580,50 +580,13 @@ void cPolySynth::Window(int band, float* out, const float* in)
 // @ 0x01173130
 void ResampleFir(float* c, int n, const float* in, float* out)
 {
+    const float* src = in;
+    float* dst = out;
     int i;
-    for (i = 0; i + 4 <= n; i += 4) {
-        float r0 = (c[7] + in[i]) * c[8];
-        r0 = r0 + (c[5] + c[1]) * c[10];
-        r0 = r0 + (c[4] + c[2]) * c[11];
-        r0 = r0 + (c[0] + c[6]) * c[9];
-        r0 = r0 + c[3] * c[12];
-        out[i] = r0;
+    for (i = 0; i < n; i++) {
+        dst[i] = (c[7] + src[i]) * c[8] + (c[0] + c[6]) * c[9] + (c[5] + c[1]) * c[10] + (c[4] + c[2]) * c[11] + c[3] * c[12];
         c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i];
-        float r1 = (c[7] + in[i + 1]) * c[8];
-        r1 = r1 + (c[5] + c[1]) * c[10];
-        r1 = r1 + (c[4] + c[2]) * c[11];
-        r1 = r1 + (c[0] + c[6]) * c[9];
-        r1 = r1 + c[3] * c[12];
-        out[i + 1] = r1;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 1];
-        float r2 = (c[7] + in[i + 2]) * c[8];
-        r2 = r2 + (c[5] + c[1]) * c[10];
-        r2 = r2 + (c[4] + c[2]) * c[11];
-        r2 = r2 + (c[0] + c[6]) * c[9];
-        r2 = r2 + c[3] * c[12];
-        out[i + 2] = r2;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 2];
-        float r3 = (c[7] + in[i + 3]) * c[8];
-        r3 = r3 + (c[5] + c[1]) * c[10];
-        r3 = r3 + (c[4] + c[2]) * c[11];
-        r3 = r3 + (c[0] + c[6]) * c[9];
-        r3 = r3 + c[3] * c[12];
-        out[i + 3] = r3;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i + 3];
-    }
-    for (; i < n; i++) {
-        float r = (c[7] + in[i]) * c[8];
-        r = r + (c[5] + c[1]) * c[10];
-        r = r + (c[4] + c[2]) * c[11];
-        r = r + (c[0] + c[6]) * c[9];
-        r = r + c[3] * c[12];
-        out[i] = r;
-        c[7] = c[6]; c[6] = c[5]; c[5] = c[4]; c[4] = c[3];
-        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = in[i];
+        c[3] = c[2]; c[2] = c[1]; c[1] = c[0]; c[0] = src[i];
     }
 }
 
@@ -829,73 +792,10 @@ __declspec(noinline) void FUN_011741c0(BitReader* br, int flag, float* out, int 
 }
 
 // =============================================================== 0x01174420
-// @ 0x01174420
-void ReflectionToLpc(int param_1, float* out)
-{
-    float local_60[24];
-    float local_50;
-    float local_4c[19];
-
-    local_4c[6] = *(float*)(param_1 + 0x28);
-    local_4c[5] = *(float*)(param_1 + 0x24);
-    local_4c[4] = *(float*)(param_1 + 0x20);
-    local_4c[3] = *(float*)(param_1 + 0x1c);
-    local_4c[2] = *(float*)(param_1 + 0x18);
-    local_4c[1] = *(float*)(param_1 + 0x14);
-    local_4c[0] = *(float*)(param_1 + 0x10);
-    local_50 = *(float*)(param_1 + 0xc);
-
-    for (int i = 2; i >= 0; --i)
-        local_60[i + 1] = *(float*)(param_1 + i * 4);
-
-    int k = 0;
-    local_60[0] = 1.0f;
-    do {
-        local_60[0] = -(*(float*)(param_1 + 0x2c) * local_4c[6]) - *(float*)(param_1 + 0x28) * local_4c[5];
-        local_4c[6] = *(float*)(param_1 + 0x28) * local_60[0] + local_4c[5];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x24) * local_4c[4];
-        local_4c[5] = *(float*)(param_1 + 0x24) * local_60[0] + local_4c[4];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x20) * local_4c[3];
-        local_4c[4] = *(float*)(param_1 + 0x20) * local_60[0] + local_4c[3];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x1c) * local_4c[2];
-        local_4c[3] = *(float*)(param_1 + 0x1c) * local_60[0] + local_4c[2];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x18) * local_4c[1];
-        local_4c[2] = *(float*)(param_1 + 0x18) * local_60[0] + local_4c[1];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x14) * local_4c[0];
-        local_4c[1] = *(float*)(param_1 + 0x14) * local_60[0] + local_4c[0];
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0x10) * local_50;
-        local_4c[0] = *(float*)(param_1 + 0x10) * local_60[0] + local_50;
-        local_60[0] = local_60[0] - *(float*)(param_1 + 0xc) * local_60[3];
-        local_50 = *(float*)(param_1 + 0xc) * local_60[0] + local_60[3];
-
-        for (int i = 2; i >= 0; --i) {
-            float f = *(float*)(param_1 + i * 4);
-            local_60[0] = local_60[0] - f * local_60[i];
-            local_60[i + 1] = f * local_60[0] + local_60[i];
-        }
-        int i2 = 0;
-        float f7 = 0.0f;
-        float f6 = 0.0f;
-        local_60[k + 0xc] = local_60[0];
-        if (1 < k) {
-            float* p = local_60 + k + 10;
-            do {
-                f7 = f7 - out[i2] * p[1];
-                float f1 = *p;
-                i2 = i2 + 2;
-                p = p - 2;
-                f6 = f6 - out[i2 - 1] * f1;
-            } while (i2 < k - 1);
-        }
-        if (i2 < k)
-            local_60[0] = local_60[0] - local_60[(k - i2) + 0xb] * out[i2];
-        out[k] = (f6 + f7) + local_60[0];
-        k++;
-    } while (k < 0xc);
-}
-
-// lattice helper used by LpcSynthesize (0x011746c0)
-static void ReflectionToLpcLattice(const float* r, float* a)
+// @ 0x01174420 (refl in ECX, a in EDI)
+// Step-up recursion done by running the lattice: T holds the backward lattice state, U the
+// successive lattice outputs, a[] the resulting predictor coefficients.
+static void ReflectionToLpc(const float* r, float* a)
 {
     float T[12];
     float U[12];
@@ -918,7 +818,7 @@ static void LpcSynthesize(LpcVoice* v, int offset, int numBlocks)
 {
     float a[12];
     float* p = &v->out[offset];
-    ReflectionToLpcLattice(v->refl, a);
+    ReflectionToLpc(v->refl, a);
     for (int i = 0; i < numBlocks; i++) {
         LPC_STEP(0) LPC_STEP(1) LPC_STEP(2) LPC_STEP(3) LPC_STEP(4) LPC_STEP(5)
         LPC_STEP(6) LPC_STEP(7) LPC_STEP(8) LPC_STEP(9) LPC_STEP(10) LPC_STEP(11)

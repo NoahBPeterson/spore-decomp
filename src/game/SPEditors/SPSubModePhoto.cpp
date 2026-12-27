@@ -84,6 +84,7 @@ struct cSPPlayModePhotoBrowser_s0063_2780 {  // defined in SPEditors/SPPlayModeP
     bool ResetPhotoMap();  // 0x00632e40
     void Deactivate();  // 0x00632fe0
     void Shutdown();  // 0x00632f30
+    void SetToLastPage();  // 0x00633080
  public: bool SaveThumbnail(void* pKey);
 };
 struct cSPPlayModeUI_s0063_4490 {  // defined in SPEditors/SPPlayModeUI.cpp
@@ -1545,9 +1546,42 @@ void SP::cSPPlayModeSubModePhoto::WriteImageAsync()
     }
 }
 
+// The stopwatch restart that retail expands inline here (out of line: 0x00571e80).
+static __forceinline void RestartInline_s006411b0(EA::Stopwatch& sw)
+{
+    if (sw.mnUnits == 1) {
+        sw.mnStartTime = __rdtsc();
+    } else {
+        __int64 t;
+        QueryPerformanceCounter((int64_t*)&t);
+        sw.mnStartTime = t;
+    }
+    sw.mnTotalElapsedTime = 0;
+}
+
 // @ 0x006411b0
+// Photo capture finished: save the simple shot, reset the browser and UI groups,
+// restart the pose timer and run the post-capture job.
 void SP::cSPPlayModeSubModePhoto::CaptureImageDone()
-{}
+{
+    ((cSPPlayModeSubModePhoto_s0063_e880*)this)->SavePhotoSimple();
+    SP::cSPPlayModePhotoBrowser* browser = &mPhotoBrowser;
+    ((::cSPPlayModePhotoBrowser_s0063_2780*)browser)->SetToLastPage();
+    browser->UpdatePhotoCountText();
+    mUI->SetHighlight(0x445ea50, false);
+    mUI->SetUIGroupVisible(0x410cf00, false);
+    mUI->SetUIGroupVisible(0x41a30c0, false);
+    mUI->SetUIGroupVisible(0x4463e78, false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c040, false);
+    ((SP::cSPPlayModeUI_s0063_54c0*)mUI)->SetEditorUIGroupVisible(0x447c4e8, false);
+    mbPhotoWriting = true;
+    RestartInline_s006411b0(mWritingIconTimer);
+    if (!mUI->IsUIGroupEnabled(0x445ea18)) {
+        mbFlashPhotoIcon = true;
+        mFlashPhotoIconTimer.Restart();
+    }
+    WriteImageAsync();
+}
 
 // globals this file uses, with the values the game starts with
 char g_CalloutTakeFull[12] = { -26, -13, -92, -31, 4, -79, -79, 0, 69, 105, 15, 73 };  // 0x01524bd0

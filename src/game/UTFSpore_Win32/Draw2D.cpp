@@ -1716,19 +1716,34 @@ const float* Bounds::UnionBounds(const float* r)
     return r;
 }
 
-// @ 0x00952230
-void AddElement(float* self, float x0, float y0, float x1, float y1, float z)
-{
-    if (*(int*)((char*)self + 4) == 0) *(int*)((char*)self + 4) = (int)(self + 9);
-    float w = x1 - x0, h = y1 - y0;
-    float dw = (w <= z) ? w : z;
-    float dh = (h <= z) ? h : z;
-    if (dw > 0.0f && dh > 0.0f) {
-        ((void(__thiscall*)(void*, float, float, float, float))((void**)*(void**)self)[0x38 / 4])(self, x0, y0, x1 + dw, y1);
-        ((void(__thiscall*)(void*, float, float, float, float))((void**)*(void**)self)[0x38 / 4])(self, x1 - dw, y0, x1, y1);
-        ((void(__thiscall*)(void*, float, float, float, float))((void**)*(void**)self)[0x38 / 4])(self, x0, y0, x1, y0 + dh);
-        ((void(__thiscall*)(void*, float, float, float, float))((void**)*(void**)self)[0x38 / 4])(self, x0, y1 - dh, x1, y1);
+// A list of quads: the +0x04 buffer pointer starts at the inline storage (+0x24); slot 14 adds one quad.
+struct ElementList_s00952230 {
+    void* mVt;          // +0x00
+    int   mF4;          // +0x04
+    char  mPad[0x1c];   // +0x08..+0x23
+    char  mDefault[1];  // +0x24
+
+    void AddQuad(float x0, float y0, float x1, float y1) {
+        ((void(__thiscall*)(ElementList_s00952230*, float, float, float, float))((void**)*(void**)this)[0x38 / 4])
+            (this, x0, y0, x1, y1);
     }
+
+    void AddElementRound(float x0, float y0, float x1, float y1, float z);
+};
+
+// @ 0x00952230
+void ElementList_s00952230::AddElementRound(float x0, float y0, float x1, float y1, float z) {
+    if (mF4 == 0) mF4 = (int)(size_t)mDefault;
+    float w = x1 - x0;
+    float dw = *(w > z ? &z : &w);
+    float h = y1 - y0;
+    float dh = *(h > z ? &z : &h);
+    if (0.0f >= dw) return;
+    if (0.0f >= dh) return;
+    AddQuad(x0, y0, x1, y0 + dh);
+    AddQuad(x0, y1 - dh, x1, y1);
+    AddQuad(x0, y0 + dh, x0 + dw, y1 - dh);
+    AddQuad(x1 - dw, y0 + dh, x1, y1 - dh);
 }
 
 // @ 0x00952390

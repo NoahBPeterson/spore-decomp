@@ -28,6 +28,7 @@
 #include "EA/UTFWin/WindowMgr.h"
 #include "SP/cRenderer.h"
 #include "EA/Audio/IPrimitive.h"
+#include "EA/Allocator/GlobalOperators.h"
 #include "SP/cSPPaletteItemUIOneClickPaint.h"
 #include "SP/cStarManager.h"
 #include "SP/GonzagoSystems.h"
@@ -1323,7 +1324,8 @@ struct EUI {
     AppBase* app;                 // +0x5c
     char pad60[0x40];
     uint8_t ma0;                  // +0xa0
-    char pada1[0x13];
+    char pada1[7];
+    ResKeyFor579720 mDroppedKey;  // +0xa8
     char mb4[8];                  // +0xb4 callout target
     ResKeyFor579720 mkey;                   // +0xbc
     uint32_t mc8;                 // +0xc8
@@ -1343,6 +1345,7 @@ struct EUI {
     uint32_t mf8;                 // +0xf8
     uint32_t mfc;                 // +0xfc
 
+    void OnFileDrop(const EA::ResourceMan::Key& key);
     void DoFinalCommand(uint32_t a);
     void DoDialogEnd(uint32_t param);
     void FUN_005df470(uint32_t cmd, int b);
@@ -2966,9 +2969,62 @@ void EditorUI2::DoSaveAndExit()
     ((EUI*)this)->FUN_005df470(0x102, 1);
 }
 
+// The editor app and the drop message as EUI::OnFileDrop sees them (cAppModeEditorBase.h has a map at 0x1cc).
+namespace {
+struct cEditorState_s005dfbb0 {
+    char pad0[0x10];
+    ResKeyFor579720 mKey;               // +0x10
+    char pad1c[0x74];
+    uint32_t mType;                     // +0x90
+};
+struct cEditorApp_s005dfbb0 {
+    char pad0[0x1cc];
+    cEditorState_s005dfbb0* mState;     // +0x1cc
+};
+struct PropertyFlags_s005dfbb0 { char pad0[0x118]; int mFlag118; };
+struct AppProperties_s005dfbb0 { char pad0[0x3c]; PropertyFlags_s005dfbb0* mpFlags; };
+}
+extern "C" char vtbl_UI_BehaviorMessage[];   // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];          // 0x013eb844
+struct __declspec(novtable) DropMessageBase_s005dfbb0 {
+    virtual void v0();
+    virtual int AddRef();
+    virtual int Release();
+    long mRefCount;                     // +0x04
+    void* mpData;                       // +0x08
+    char pad0c[0x24];
+    uint32_t mId;                       // +0x30
+    uint32_t pad34;
+    __forceinline DropMessageBase_s005dfbb0() : mId(0) {
+        *(void**)this = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRefCount, 0);
+    }
+};
+struct __declspec(novtable) DropMessage_s005dfbb0 : DropMessageBase_s005dfbb0 {
+    uint32_t mFlags;                    // +0x38
+    uint32_t pad3c;
+    __forceinline DropMessage_s005dfbb0() : mFlags(0) { *(void**)this = vtbl_SlotMessage; }
+};
 // @ 0x005dfbb0
-void FUN_005dfbb0(void* self)
-{ (void)self; }
+void EUI::OnFileDrop(const EA::ResourceMan::Key& key)
+{
+    if (key.mInstance == 0) return;
+    AppProperties_s005dfbb0* props = (AppProperties_s005dfbb0*)SP::sAppProperties;
+    if (props->mpFlags->mFlag118 != 0 && ((cEditorApp_s005dfbb0*)app)->mState->mType == 0x517560a) {
+        DropMessage_s005dfbb0* msg = new ("Casual", 0, 0, 0, 0) DropMessage_s005dfbb0();
+        if (msg) msg->AddRef();
+        mDroppedKey = *(const ResKeyFor579720*)&key;
+        msg->mpData = &mDroppedKey;
+        SP::MessageServer()->MessagePost(0x4a34c11, (EA::Messaging::IMessageRC*)msg, 0, 0);
+        DropMessage_s005dfbb0* msg2 = new ("Casual", 0, 0, 0, 0) DropMessage_s005dfbb0();
+        ((cEditorApp_s005dfbb0*)app)->mState->mKey = mDroppedKey;
+        msg2->mpData = (void*)0x418a508;
+        SP::MessageServer()->MessagePost(0xe11332, (EA::Messaging::IMessageRC*)msg2, 0, 0);
+        msg->Release();
+        return;
+    }
+    FUN_005df8f0(*(const ResKeyFor579720*)&key);
+}
 
 #include "eastl/bitset.h"
 bool ShowSettingsWindow(int id);                                               // 0x006035d0

@@ -8,3 +8,4 @@
 ../src/game/SPEditors/SPEditorPalettePageUI.cpp  ?cPagePartBig@PagePartDef@@QAE?AV?$RectT@M@EA@@H@Z  005c8d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPalettePageUI.cpp  ?InsertAux@cPaletteItemVector@@QAEXPAX0@Z  005c90d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPalettePageUI.cpp  ??4?$AutoRefCount@VcRefObj@@@EA@@QAEAAV01@PAVcRefObj@@@Z  005c8c10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPalettePageUI.cpp  ?ScalarDeletingDestructor@cSPPalettePageUI_s005c_9070@SP@@QAEPAV12@I@Z  005c9070  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

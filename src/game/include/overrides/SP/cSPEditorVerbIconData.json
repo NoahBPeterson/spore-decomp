@@ -1,0 +1,23 @@
+{
+  "SP::cSPEditorVerbIconData": {
+    "remove": ["mButtonKey"],
+    "insert": [
+      {"after": "mShowZeroLevel", "name": "mRetailField10", "size": 1, "desc": "prim:bool"},
+      {"after": "mRetailField10", "name": "mRetailField11", "size": 1, "desc": "prim:bool"},
+      {"after": "mRetailField11", "name": "mRetailPad12", "size": 2, "desc": "prim:short"},
+      {"after": "mMaxLevel", "name": "mRetailField20", "size": 4, "desc": "prim:float"},
+      {"after": "mAnimation", "name": "mRetailColor2c", "size": 16, "desc": "arr:4:4:prim:float"},
+      {"after": "mRetailColor2c", "name": "mRetailField3c", "size": 4, "desc": "prim:uint"},
+      {"after": "mRetailField3c", "name": "mRetailKey40", "size": 12, "desc": "struct:EA::ResourceMan::Key"},
+      {"after": "mRetailKey40", "name": "mRetailField4c", "size": 1, "desc": "prim:bool"},
+      {"after": "mRetailField4c", "name": "mRetailField4d", "size": 1, "desc": "prim:bool"},
+      {"after": "mRetailField4d", "name": "mRetailPad4e", "size": 2, "desc": "prim:short"},
+      {"after": "mRetailPad4e", "name": "mRetailField50", "size": 4, "desc": "prim:uint"},
+      {"after": "mPreSpecifiedArrayIndex", "name": "mRetailField84", "size": 12, "desc": "arr:3:4:prim:uint"},
+      {"after": "mRetailField84", "name": "mRetailField90", "size": 4, "desc": "prim:uint"},
+      {"after": "mRetailField90", "name": "mRetailField94", "size": 4, "desc": "prim:uint"},
+      {"after": "mRetailField94", "name": "mRetailField98", "size": 4, "desc": "prim:uint"}
+    ],
+    "evidence": "the matched constructor 0x005e5a70 and Init 0x005e5470 (src/game/SPEditors/SPEditorVerbIconData.cpp) and destructor 0x0059efa0 (slice s0059e360): four bools at +0xc, two more at +0x10, mHotKeyProp at +0x14 (-2), mLevel at +0x18, mMaxLevel at +0x1c, a type hash at +0x24, a colour at +0x2c, a key at +0x40, bools at +0x4c and +0x4d, mName at +0x54, mHotKeyString at +0x68, mHotKeyID at +0x78 (0), two indices at +0x7c and +0x80 (-1), three instance ids at +0x90, keys at +0x9c (property 0x4a20fe7, the icon), +0xa8 and +0xb4, and the property list at +0xc0; the destructor destroys only the two strings and the list"
+  }
+}

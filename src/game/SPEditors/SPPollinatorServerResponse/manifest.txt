@@ -30,3 +30,4 @@
 ../src/game/SPEditors/SPPollinatorServerResponse.cpp  ?StartPollinatorResponse@cServerResponse_s0061_4f20@Pollen@SP@@QAEXXZ  00614930  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorServerResponse.cpp  ?EndPollinatorResponse@cServerResponse_s0061_4f20@Pollen@SP@@QAEXXZ  00614940  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPPollinatorServerResponse.cpp  ?DoInsertValue@StrMap@@QAE?AUStrInsertResult@@ABUStrPair@@UTrueTag@@@Z  00614f20  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPPollinatorServerResponse.cpp  ?vector_insert@HandlerMap@@QAEPAUHandlerPair@@PAU2@ABU2@@Z  00676370  /O2 /MD /Gy /TP /Isrc/game/include

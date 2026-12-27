@@ -17,3 +17,4 @@
 ../src/game/UTFSpore_Win32/URL.cpp  ?ParseURLHTTP@URL@@QAE_NAAUBasicString@@@Z  0094b2a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?ParseServerAndPort@URL@@QAE_NAAUBasicString@@@Z  0094b050  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?ConvertPathToEncodedForm@URL@@SA_NPBDAAUBasicString@@0@Z  0094b610  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/URL.cpp  ??0RetailURL@Internet@EA@@QAE@XZ  0094a4c0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

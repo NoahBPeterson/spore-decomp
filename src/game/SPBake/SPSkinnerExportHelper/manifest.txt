@@ -2,3 +2,4 @@
 ../src/game/SPBake/SPSkinnerExportHelper.cpp  ?ExportSubmesh@cExportHelper@@QAEXPAUcMeshData@@PAUcSkinWeights@@@Z  00500920  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerExportHelper.cpp  ?ExportMeshAdd@cExportHelper@@QAEXHHPAM00PAIIIHHH@Z  00500ef0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerExportHelper.cpp  ?ExportSkeleton@cExportHelper@@QAEXXZ  005002d0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPSkinnerExportHelper.cpp  ?ExportDummyStaticSkeleton@cExportHelper@nSPSkinner@@QAEXXZ  005001c0  /Od /Ob1 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

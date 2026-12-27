@@ -666,72 +666,8 @@ void hkWorldOperationUtil::splitSimulationIslands(hkWorld* world)
 
 class hkMotion;
 
-// hkSimulationIsland: the full member set used by this slice (used by removeAction).
-class hkSimulationIslandFull
-{
-public:
-	virtual void v0();                                                 // +0
-	virtual void v1();                                                 // +4
-	virtual void v2();                                                 // +8
-	virtual void v3();                                                 // +0xc
-	virtual void v4();                                                 // +0x10
-	virtual void addMotionInfo(int n);                                 // +0x14
-	hkInt16 m_memSizeAndFlags;                                         // +4
-	hkInt16 m_referenceCount;                                          // +6
-	int m_maxSizeOfJacobians;                                          // +8
-	int m_sizeOfJacobians;                                             // +0xc
-	int m_sizeOfSchemas;                                               // +0x10
-	int m_sumSizeOfMotions;                                            // +0x14
-	int m_numSolverResults;                                            // +0x18
-	hkWorld* m_world;                                                  // +0x1c
-	hkUint16 m_storageIndex;                                           // +0x20
-	hkUint16 m_dirtyListIndex;                                         // +0x22
-	hkUint8 m_highFrequencyCounter;                                    // +0x24
-	hkUint8 m_lowFrequencyCounter;                                     // +0x25
-	hkUint8 m_splitCheckRequested;                                     // +0x26
-	hkUint8 m_actionListCleanupNeeded;                                 // +0x27
-	char m_pad28[0x34 - 0x28];
-	float m_highFrequencyDeactivationTime;                             // +0x34
-	float m_lowFrequencyDeactivationTime;                              // +0x38
-	hkEntity** m_entitiesData;                                         // +0x3c
-	int m_entitiesSize;                                                // +0x40
-	int m_entitiesCapacityAndFlags;                                    // +0x44
-	hkEntity* m_entitiesInplace[1];                                    // +0x48
-	hkAgentNnTrack m_agentTrack;                                       // +0x4c
-	hkAction** m_actionsData;                                          // +0x64
-	int m_actionsSize;                                                 // +0x68
-	int m_actionsCapacityAndFlags;                                     // +0x6c
-	float m_timeOfDeactivation;                                        // +0x70
-
-	bool removeAction(hkAction* a);                                    // 0x010a20b0
-};
 
 // ===========================================================================================================================
-
-// @ 0x010a20b0
-bool hkSimulationIslandFull::removeAction(hkAction* a)
-{
-	int index = 0;
-	int size = m_actionsSize;
-	if (size > 0)
-	{
-		hkAction** p = m_actionsData;
-		do
-		{
-			if (*p == a)
-				goto found;
-			++index;
-			++p;
-		} while (index < size);
-	}
-	index = -1;
-found:
-	m_actionsData[index] = 0;
-	a->m_island = 0;
-	m_splitCheckRequested = 1;
-	m_actionListCleanupNeeded = 1;
-	return true;
-}
 
 // @ 0x010a1b30
 void hkWorldOperationUtil::setRigidBodyMotionType(hkRigidBody* body, hkMotion::MotionType newState,

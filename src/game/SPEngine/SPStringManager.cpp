@@ -403,9 +403,35 @@ int SP::cStringTableResourceFactory::GetSupportedTypes(uint32_t* pTypes, int cou
     return 0;
 }
 
+// Cursor over the string table's records: the caller owns the five-byte state blob (seeded flag + record pointer)
+// while the array bounds come from the table.
+struct TokenCursorTable_s006b65d0 {
+    bool GetNext(char* pState, int* ppText, int* pHash);
+    char pad00[0x18];
+    int  mTextBegin;     // +0x18
+    int  mTextEnd;       // +0x1c
+    char pad20[0xc];
+    int* mRecordBegin;   // +0x2c
+    int* mRecordEnd;     // +0x30
+};
+
 // @ 0x006b65d0
-void FUN_006b65d0()
-{}
+bool TokenCursorTable_s006b65d0::GetNext(char* pState, int* ppText, int* pHash)
+{
+    if (*pState == 0) {
+        *pState = 1;
+        *(int*)(pState + 1) = (int)mRecordBegin;
+    }
+    int* rec = *(int**)(pState + 1);
+    if (rec != mRecordEnd) {
+        *(int**)(pState + 1) = rec + 2;
+        *pHash = rec[0];
+        *ppText = mTextBegin + rec[1] * 2;
+        int len = (mTextEnd - mTextBegin) >> 1;
+        return (unsigned)rec[1] < (unsigned)len;
+    }
+    return 0;
+}
 
 extern const unsigned gByteStreamReadChunkSize; // 0x01400f2c (512 bytes)
 // @ 0x006b6620
@@ -444,9 +470,32 @@ void FUN_006b6740()
 void FUN_006b67b0()
 {}
 
+extern "C" char g_13eb938[];   // ??_7ITracerBase@Trace@EA@@6B@
+void __cdecl operator delete[](void*) throw();
+
+// The string table's scalar deleting destructor: frees the record array and the pooled text block.
+struct StringTableDtor_s006b68a0 {
+    void* mVtable;       // +0x00
+    char  pad04[0x14];
+    void* mpText;        // +0x18
+    char  pad1c[0x10];
+    void* mpRecords;     // +0x2c
+    void* ScalarDeletingDtor(unsigned deleteFlag);
+};
+
 // @ 0x006b68a0
-void FUN_006b68a0()
-{}
+void* StringTableDtor_s006b68a0::ScalarDeletingDtor(unsigned deleteFlag)
+{
+    if (mpRecords != 0)
+        operator delete[](mpRecords);
+    void* pool = mpText;
+    if (pool != 0 && ((int*)pool)[-1] != 0)
+        operator delete[](pool);
+    mVtable = g_13eb938;
+    if (deleteFlag & 1)
+        operator delete[](this);
+    return this;
+}
 
 // @ 0x006b6920
 SP::cStringManager::~cStringManager()

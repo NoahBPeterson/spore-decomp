@@ -300,7 +300,7 @@ struct Creature {
 virtual void s00();
 virtual void s01();
 virtual void s02();
-virtual void s03();
+    virtual Creature* AsCreature(uint id);
 virtual void s04();
 virtual void s05();
 virtual void s06();
@@ -465,14 +465,27 @@ struct SocialProposeBlock {
     char   pad8[0x34 - 0x8];
     int    mAux34;                                       // +0x34
     SocialWidget* mpWidget;                              // +0x38
+    char   pad3c[0x40 - 0x3c];
     bool   mbAddAsPosse;                                 // +0x40
-    char   pad44[0x58 - 0x44];
+    char   pad41[0x58 - 0x41];
     uint   mFlags58;                                     // +0x58
 
     int RewardPlayer(Creature* c, uint param);           // 0x00d9bc70 (ret 8)
 };
 extern "C" void*  GetSystemAT() throw(...);                            // 0x00a206f0
-void   FUN_00d39360(uint a, void* b);                     // 0x00d39360
+namespace SP { class cCreatureModeStrategy; extern cCreatureModeStrategy* g_CreatureModeStrategy; }
+struct cKillInfo {
+    void* mpVictim;
+    Creature* mpAttacker;
+    int mField08;
+};
+struct SocialEvent {
+    cKillInfo info;
+    unsigned reserved[3];  // Event occupies 24 bytes, only its prefix is read for this type.
+};
+struct cCreatureModeStrategy_s00d3_9360 {
+    void OnCreatureEvent(unsigned int eventID, cKillInfo* info);
+};
 extern "C" void*  GetCreatureMissionManager() throw(...);                                    // 0x00d37cb0
 float  FUN_00c03440(int a);                               // 0x00c03440
 // The goal resolver is the object FUN_00b3d4c0 returns (a global at 0x0167eb4c); the three values retail pushes before
@@ -2736,47 +2749,42 @@ __declspec(noinline) void SocialValues::Update(float dt, int player, Creature* c
 __declspec(noinline) int SocialProposeBlock::RewardPlayer(Creature* c, uint param)
 {
     int result = -1;
-    Creature* target;
-    if (c != 0) {
-        target = (Creature*)c->QueryObject(0xd0036e08, 0, 0);
-    } else {
-        target = 0;
-    }
-    TerrainSphere* sphere = ((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere();
-    ((SP::cPlayer_s00c7_7380*)sphere)->HasFlagOrInsert(0x34220e8e);
-    void* avatar = ((SP::cGameNounManager*)SP::NounManager())->GetAvatar();
-
-    void* group = (char*)c + 0xb28;
+    ((SP::cPlayer_s00c7_7380*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x34220e8e);
+    void* avatar = SP::NounManager()->GetAvatar();
+    Creature* target = c ? c->AsCreature(0xd0036e08) : 0;
+    void* group = c->mGroupData;
     int node = ((::Goal*)SP::SpeciesRelationshipManager())->Resolve((void const*)(group), (void*)(c), (void*)(param));
     int goal = ((::CCM_s00c0_ddb0*)c)->e6a0();
     if (goal != 0) {
-        int m;
+        int m = 0x738bf75b;
         switch (node) {
-            case 1:  m = 0xf37db906; break;
             case 2:
             case 5:  m = 0xd37db8f6; break;
+            case 1:  m = 0xf37db906; break;
             case 3:  m = 0x538bf747; break;
-            default: m = 0x738bf75b; break;
+            default: break;
         }
-        result = m;
         if (goal == 4) mFlags58 |= 0x10;
+        result = m;
         ((CModeObj*)SP::SpeciesRelationshipManager())->Method(3, (uint)group, c);
         if (goal != 4) {
+            float zero = 0.0f;
             float t = mpWidget->Get(1) - 0.5f;
-            float frac = (t >= 0.0f) ? t : 0.0f;
+            const float& frac = t < zero ? zero : t;
             int av = ((int)((SP::cSPCreatureBase*)c)->GetArchetype());
             float dist = FUN_00c03440(*(int*)(av + 0x330)) * *(float*)(av + 0x328) * frac;
-            float total = ((::CreatureBase_s00c0_45a0*)c)->func4140(1) + dist;
+            float total = ((::CreatureBase_s00c0_45a0*)target)->func4140(1) + dist;
             cCreatureModeStrategy::NotifyEvent(total);
             ((cPlayer*)((NounManager_s00da_3b90*)SP::NounManager())->GetCurrentTerrainSphere())->AddTraitProgress(total, 1);
-            int msg[4];
-            msg[0] = (int)avatar;
-            msg[1] = (int)target;
-            msg[2] = 0;
-            FUN_00d39360(0x60b4123, msg);
+            SocialEvent event;
+            cKillInfo& msg = event.info;
+            msg.mpVictim = avatar;
+            msg.mpAttacker = target;
+            msg.mField08 = 0;
+            ((cCreatureModeStrategy_s00d3_9360*)SP::g_CreatureModeStrategy)->OnCreatureEvent(0x60b4123, &msg);
         }
     }
-    *(uint*)((char*)c + 0xb58) |= 0x80;
+    c->mFlagsB58 |= 0x80;
     void* p = GetCreatureMissionManager();
     if (p) {
         int* ip = (int*)GetCreatureMissionManager();
@@ -2793,7 +2801,7 @@ __declspec(noinline) int SocialProposeBlock::RewardPlayer(Creature* c, uint para
         typedef void (__thiscall *AudioFn2)(int*, int, int);
         ((AudioFn2)(*(void***)audio)[0x40 / 4])(audio, 0x34753a7, 0x8da68d69);
         typedef void (__thiscall *AudioFn3)(int*, int, float);
-        ((AudioFn3)(*(void***)audio)[0x3c / 4])(audio, 0x34753aa, kOne);
+        ((AudioFn3)(*(void***)audio)[0x3c / 4])(audio, 0x34753aa, 1.0f);
         typedef void (__thiscall *AudioFn4)(int*);
         ((AudioFn4)(*(void***)audio)[0x58 / 4])(audio);
     }

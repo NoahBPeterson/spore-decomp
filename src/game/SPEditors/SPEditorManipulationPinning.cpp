@@ -774,9 +774,12 @@ class cSPEditorManipulationPinning_s005b_2d90 {
 }
 // ---- items of slice s005b2d90 end
 
+// Whether two quaternions (four floats) differ in any component.
 // @ 0x005b1c80
-extern "C" void Stub_005b1c80() throw(...)
-{}
+extern "C" int __cdecl Stub_005b1c80(const float* a, const float* b)
+{
+  return !(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3]);
+}
 
 // @ 0x005b1cd0
 __declspec(noinline) cSPQuaternion_s005b_1e30 __cdecl Lerp(const cSPQuaternion_s005b_1e30& a, const cSPQuaternion_s005b_1e30& b, float t)

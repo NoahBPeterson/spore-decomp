@@ -1208,7 +1208,8 @@ struct AppRoot_s01035900 { virtual void a00(); virtual void a04(); virtual void 
 struct WorldObj_s01035900 { virtual void w00(); virtual void w04(); virtual void w08(); virtual void w0c();
                             virtual void w10(); virtual void w14(); virtual void w18(); virtual void w1c();
                             virtual void w20(); virtual void w24(); virtual void w28(); virtual void w2c();
-                            virtual void* GetSub(); };                                 // +0x38
+                            virtual void* GetSub(); virtual void w34();                // +0x30
+                            virtual void* GetSubObject(); };                           // +0x38
 template <class T>
 struct AutoRefCount_s01035900 {
     T* mpObject;
@@ -1724,54 +1725,41 @@ void cSPSpaceGfx::FUN_01036590(void* arg)
     ((ActiveObj_s01035900*)mpSolarEffectsWorld)->SetActive(0);
 }
 
+// Reads the float property id into value.  False (value untouched) when it is missing or not a float.
+__forceinline bool ReadTiltFloat(Prop_s01035900* properties, uint32_t id, float& value)
+{
+    EA::Variant* property;
+    if (properties && properties->GetProp(id, &property) && property->mTypeId == 0xd) {
+        value = *property->GetFloat();
+        return true;
+    }
+    return false;
+}
 // @ 0x01036610
 __declspec(noinline) float SP::sCalcTiltAlpha()
 {
-    AppRoot_s01035900* app = ((AppRoot_s01035900 *)SP::App());
-    void* w = app->GetWorld();
-    void* sub = ((void*(*)()) ((void**)*(void**)w)[0x38 / 4])();
-    if (sub == 0)
-        return 1.0f;
-    int obj = ((int(*)(void*, int))((void**)*(void**)sub)[0xc / 4])(sub, 0x303154cc);
-    if (obj == 0)
-        return 1.0f;
+    void* const world = ((AppRoot_s01035900*)SP::App())->GetWorld();
+    void* const sub = ((WorldObj_s01035900*)world)->GetSubObject();
+    int const camera = sub ? ((int(__thiscall*)(void*, int))((void**)*(void**)sub)[0xc / 4])(sub, 0x303154cc) : 0;
+    if (camera == 0) return 1.0f;
 
-    Prop_s01035900* prop = 0;
-    SP::cIPropertyManager* pm = SP::PropertyManager();
-    if (prop != 0) {
-        prop = 0;
-        prop->Release();
+    EA::AutoRefCount<Prop_s01035900> properties;
+    SP::cIPropertyManager* const manager = SP::PropertyManager();
+    manager->GetPropertyList(0x521d0174, 0x2ae0c7e, (SP::cPropertyList**)properties.AsPPTypeParam());
+    if (properties != 0) {
+        // Retail leaves these unset when a property is missing: it reads their stack slots all the same.
+        float minTilt;
+        float maxTilt;
+        float maxAlpha;
+        ReadTiltFloat(properties, 0x195a040, minTilt);
+        ReadTiltFloat(properties, 0x195a041, maxTilt);
+        minTilt = (gHeight - minTilt) * s_fDegToRad;
+        maxTilt = (gHeight - maxTilt) * s_fDegToRad;
+        ReadTiltFloat(properties, 0x195a042, maxAlpha);
+        const float alpha = (*(float*)(camera + 0x70) - minTilt) * maxAlpha / (maxTilt - minTilt);
+        return SseClamp(alpha, 0.0f, maxAlpha);
     }
-    pm->GetPropertyList(0x521d0174, 0x2ae0c7e, (SP::cPropertyList **)((void**)&prop));
-    if (prop == 0)
-        return 1.0f;
-
-    float a = 0.0f, b = 0.0f, c = 1.0f;
-    void* out;
-    if (prop->GetProp(0x195a040, &out) && out != 0)
-        a = *((EA::Variant*)out)->GetFloat();
-
-    if (prop->GetProp(0x195a041, &out) && out != 0)
-        b = *((EA::Variant*)out)->GetFloat();
-
-    a = (gHeight - a) * s_fDegToRad;
-    b = (gHeight - b) * s_fDegToRad;
-
-    if (prop->GetProp(0x195a042, &out) && out != 0)
-        c = *((EA::Variant*)out)->GetFloat();
-
-    float t = (*(float*)(obj + 0x70) - a) * c;
-    t = t / (b - a);
-    float zero = 0.0f;
-    if (t < zero)
-        t = zero;
-    if (c < t)
-        t = c;
-
-    if (prop != 0)
-        prop->Release();
-
-    return t;
+    return 1.0f;
 }
 
 // @ 0x01036830

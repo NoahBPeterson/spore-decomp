@@ -377,22 +377,6 @@ bool OpenFile(const wchar_t* path) {
     return result > 0x20;
 }
 
-// @ 0x00935f80
-void OpenFile(const char* path) {
-    wchar_t buffer[260];
-    ConvertString8ToWide(buffer, 260, path, -1);
-    OpenFile((const wchar_t*)buffer);
-}
-
-// @ 0x00935fb0
-bool OpenBrowser(const wchar_t* url, int flag) {
-    bool result = false;
-    WString temp(L"url:");
-    temp.append(url);
-    if (ShellExecuteW(0, L"open", url, 0, 0, 1) > 0x20)
-        result = true;
-    return result;
-}
 }}
 
 // @ 0x00935450

@@ -5,6 +5,7 @@
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+#include "EA/Messaging/Server.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
 struct ISphereHost;
@@ -23,12 +24,7 @@ class cPlanetModel {
   float GetWaterHeight();         // 0xb7e390
 };
 cPlanetModel* __cdecl PlanetModel();  // 0xb3d350
-struct cMessageServer {
-  virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-  virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-  virtual void Register(void* handler, uint32_t id);  // vtable +0x20
-};
-cMessageServer* __cdecl MessageServer();  // 0x67dcc0
+EA::Messaging::Server* MessageServer();  // 0x0067dcc0
 }  // namespace SP
 int __cdecl SP_WrapCubeFace(int n, uint32_t* face, uint32_t* x, int* y, int* u, int* v);  // 0x00684ca0
 
@@ -137,6 +133,12 @@ int __cdecl FUN_00ac12f0(CellWord cell, uint32_t* out)
 }
 
 // @ 0x00ac1490   fill n 16-byte blocks with one float (non-temporal stores)
+void __cdecl FUN_00ac1490(float* first, float value, int n) {
+  float* last = first + n;
+  __m128 v = _mm_set1_ps(value);
+  for (; first != last; first += 4) _mm_stream_ps(first, v);
+  _mm_sfence();
+}
 
 // @ 0x00ac14d0
 extern void* vtbl_01459e50[];
@@ -151,7 +153,9 @@ VtblObj::VtblObj() {
 }
 
 // @ 0x00ac14e0   register this-4 (the primary base) with the message server
-void __fastcall FUN_00ac14e0(char* self);
+void __fastcall FUN_00ac14e0(char* self) {
+  SP::MessageServer()->AddHandler(reinterpret_cast<EA::Messaging::IHandlerRC*>(self - 4), 0x1a0219e);
+}
 
 // @ 0x00ac1510   unit direction on a cube face for cell (x, y): writes 3 floats
 #pragma optimize("", off)

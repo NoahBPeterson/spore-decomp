@@ -507,11 +507,33 @@ void __fastcall FUN_006ac470(int self)
         operator delete[]((void*)p);
 }
 
-// @ 0x006ac5d0
-void FUN_006ac5d0(void* self, void* buckets, uint32_t count)
+struct HashValue_s006ac5d0 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct HashNode_s006ac5d0 {
+    HashNode_s006ac5d0* mpFreeNext;    // +0x00 (free-list link while free)
+    uint32_t mKey;                     // +0x04
+    uint32_t mExtra;                   // +0x08
+    HashValue_s006ac5d0* mpValue;      // +0x0c
+    HashNode_s006ac5d0* mpNext;        // +0x10
+};
+
+// @ 0x006ac5d0  release every value and put the nodes of each bucket on the free list
+void RegTableOwner::FreeNodes(void** first, uint32_t n)
 {
-    // TODO(partial): free a bucket array of allocated nodes.
-    (void)self; (void)buckets; (void)count;
+    for (uint32_t i = 0; i < n; ++i) {
+        HashNode_s006ac5d0* p = (HashNode_s006ac5d0*)first[i];
+        while (p) {
+            HashNode_s006ac5d0* node = p;
+            p = node->mpNext;
+            if (node->mpValue)
+                node->mpValue->Release();
+            node->mpFreeNext = (HashNode_s006ac5d0*)freelist;
+            freelist = node;
+        }
+        first[i] = 0;
+    }
 }
 
 // @ 0x006ac630

@@ -36,6 +36,7 @@ extern int   g_1570840[256];                           // 0x1570840 tuning weigh
 #include "SP/cTerrainEditor.h"
 #include "SP/cPlanetModel.h"
 #include <float.h>
+#include <new>
 #include "SP/cCivilization.h"
 #include "SP/cCommunity.h"
 #include "SP/cGonzagoTimer.h"
@@ -116,7 +117,6 @@ struct Tri;
 void __fastcall FUN_00bf30b0(int self, int edx, int key, Tri* out);
 void __fastcall FUN_00bf3180(int* self);
 void __fastcall FUN_00bf3b50(int self, int edx, int noun);
-void* __fastcall FUN_00bf3cb0(int* map, int edx, int* key);
 struct NounMgrStub;
 struct CommMgrStub;
 NounMgrStub* __cdecl SP_NounManager();                        // 0x00b3d300
@@ -833,8 +833,6 @@ public:
     int mnSize;                     // 0x14
     int mCount;                     // 0x18
 
-    Vec3_s00bf_4170* FindOrInsert(const int* pKey);   // 0x00bf5050
-    Vec3_s00bf_4170* FUN_00bf3cb0(const int* pKey);   // 0x00bf3cb0
     void Reset();                                      // 0x00bf4a90
 };
 class cCommunityEditor : public cEditorObject {
@@ -865,7 +863,6 @@ public:
     int mMaxCityCount;               // 0x4d0
 
     __forceinline void RefreshCityStatistics(cCommunityEditor* pEditor) { int edx; FUN_00bf3b50((int)this, edx, (int)pEditor); }   // 0x00bf3b50
-    void InsertCityAt(int* pPosition, cCity_s00bf_4170* pCity, int nCount);   // 0x00bf4170
     void ReduceCitiesOnPlanet(cCity_s00bf_4170* pCity);                        // 0x00bf4370
     void DetachCity(cCity_s00bf_4170* pCity, int bRemoving);                   // 0x00bf45f0
     void NotifySubEditor(cCommunityEditor* pSub);                    // 0x00bf49e0
@@ -926,7 +923,6 @@ extern "C" void FUN_00b81470();   // 0x00b81470 cPlanetModel::DistanceBetweenPoi
 extern "C" void FUN_00bd9bf0();   // 0x00bd9bf0 cCity::GetCivilization
 extern "C" void FUN_00be5be0();   // 0x00be5be0 city event dispatch
 extern "C" void FUN_00bf0f90();   // 0x00bf0f90 UpdateCityMusicPosition
-extern "C" void FUN_00bf5050();   // 0x00bf5050 cVector3Map::FindOrInsert
 extern "C" void FUN_00c71040();   // 0x00c71040
 extern "C" void FUN_00c9eae0();   // 0x00c9eae0
 extern "C" void FUN_00ca6630();   // 0x00ca6630 cVehicle::Init
@@ -946,11 +942,19 @@ struct TimerVec
 
     // 0x00bf51d0 erase [first, last)
     GonzagoTimer* eraseRange(GonzagoTimer* first, GonzagoTimer* last);
-    // 0x00bf5220 inserts <count> copies of value at pos
-    void insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value);
     // 0x00bf5420 inserts one copy of value at pos
     void insertOne(GonzagoTimer* pos, const GonzagoTimer* value);
 };
+namespace port_00bf5220 {
+struct Element;
+// eastl::vector<SP::cGonzagoTimer>
+struct ElementVector {
+    Element* mpBegin;       // +0x00
+    Element* mpEnd;         // +0x04
+    Element* mpCapacity;    // +0x08
+    void InsertValues(Element* position, unsigned n, const Element& value);
+};
+}  // namespace port_00bf5220
 struct PtrVecAt
 {
     void** m_begin;                  // +0x00
@@ -1232,7 +1236,7 @@ u8_s00bf_6cb0    FUN_00ae2e20(void* self, u32 a);      // 0x00ae2e20  relationsh
 int   FUN_00d00a70(void* self, u32 a);         // 0x00d00a70  relationship level
 int   FUN_00bf4170(void* self, void* a, int n, void* val);   // 0x00bf4170
 void* FUN_00bf51d0(void* self, void* a, void* b);   // 0x00bf51d0
-__forceinline void FUN_00bf5220(void* self, void* a, int n, void* val) { ((TimerVec*)self)->insertN((GonzagoTimer*)a, n, (GonzagoTimer*)val); }  // 0x00bf5220
+__forceinline void FUN_00bf5220(void* self, void* a, int n, void* val) { ((port_00bf5220::ElementVector*)self)->InsertValues((port_00bf5220::Element*)a, n, *(const port_00bf5220::Element*)val); }  // 0x00bf5220
 void  FUN_00bf5420(void* self, void* val);  // 0x00bf5420
 void  FUN_00bf40d0(void* self, int n);      // 0x00bf40d0
 struct ThNounMgr {
@@ -1246,7 +1250,7 @@ struct ThSphere { __forceinline int FUN_00c75420() { return ((cTerrainSphere_s00
 struct ThObj { int FUN_00bf0f40(); };        // 0xbf0f40 terrain-editor mode
 struct ThVec2 {
   void* FUN_00bf51d0(void* a, void* b);           // 0xbf51d0
-  __forceinline void  FUN_00bf5220(void* a, int n, void* val) { ((TimerVec*)this)->insertN((GonzagoTimer*)a, n, (GonzagoTimer*)val); }  // 0xbf5220
+  __forceinline void  FUN_00bf5220(void* a, int n, void* val) { ((port_00bf5220::ElementVector*)this)->InsertValues((port_00bf5220::Element*)a, n, *(const port_00bf5220::Element*)val); }  // 0xbf5220
   void  FUN_00bf5420(void* val);                  // 0xbf5420
   void  FUN_00bf40d0(int n);                      // 0xbf40d0
 };
@@ -3448,38 +3452,51 @@ void __fastcall FUN_00bf3c50(int self, int dummy, int noun)
 		(*(T0*)(*(int*)noun + 4))((void*)noun);
 }
 
+namespace port_00bf3cb0 {
+// 0x00bf3cb0: eastl::map<int, RbValue>::operator[].
+// eastl rbtree (anchor at +4, root at +0xc)
+// eastl::map<int, RbValue>: node = {right, left, parent, color, key (+0x10), value (+0x14)}.
+struct RbValue { int a, b, c; RbValue() : a(0), b(0), c(0) {} };
+struct RbPair {                 // eastl::pair<const int, RbValue>
+  const int first;
+  RbValue second;
+  RbPair(const int& k, const RbValue& v) : first(k), second(v) {}
+};
+struct RbNode { RbNode* mpRight; RbNode* mpLeft; RbNode* mpParent; int mColor; int mKey; RbValue mValue; };
+struct RbIter {
+  RbNode* mpNode;
+  explicit RbIter(RbNode* p) : mpNode(p) {}
+  RbIter(const RbIter& x) : mpNode(x.mpNode) {}
+};
+struct RbTrueType {};
+struct RbTree {
+  char   pad0[4];
+  void*  mAnchor;     // +4
+  void*  mp8;         // +8
+  void*  mRoot;       // +0xc
+  void*  insert(const int* key);             // 0x00bf3cb0 (operator[])
+  RbIter DoInsertValue(RbIter position, const RbPair& value, RbTrueType);   // 0x00bf2da0
+  RbIter insert(RbIter position, const RbPair& value) { return DoInsertValue(position, value, RbTrueType()); }
+};
+
 // @ 0x00bf3cb0
-void* __fastcall FUN_00bf3cb0(int* map, int dummy, int* key)
-{
-	int* parent = map + 1;
-	int* node = (int*)map[3];
-	int* where = parent;
-
-	if (node != 0)
-	{
-		int k = *key;
-		while (node != 0)
-		{
-			if (node[4] < k)
-			{
-				node = (int*)*node;
-			}
-			else
-			{
-				where = node;
-				node = (int*)node[1];
-			}
-		}
-	}
-
-	if (where != parent && where[4] <= *key)
-		return (char*)where + 0x14;
-
-	int k[4] = { *key, 0, 0, 0 };
-	int inserted = 0;
-	((Eng*)map)->Bf2da0(&inserted, (void*)where, k, (int)key & 0xffffff00);
-	return (char*)inserted + 0x14;
+void* RbTree::insert(const int* key) {
+  // eastl::map::operator[]: inline lower_bound, then insert(it, value_type(key, T()))
+  RbNode* pLower = (RbNode*)&mAnchor;
+  RbNode* pNode = (RbNode*)mRoot;
+  while (pNode) {
+    if (!(pNode->mKey < *key)) {
+      pLower = pNode;
+      pNode = pNode->mpLeft;
+    } else
+      pNode = pNode->mpRight;
+  }
+  RbIter it(pLower);
+  if (it.mpNode == (RbNode*)&mAnchor || *key < it.mpNode->mKey)
+    it = insert(it, RbPair(*key, RbValue()));
+  return &it.mpNode->mValue;
 }
+}  // namespace port_00bf3cb0
 
 // @ 0x00bf3d40 ??$WriteTree@U?$Map@IU?$TypedValue@U?$ValueType@$$BY02I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
 namespace ContainerWriter {
@@ -3487,6 +3504,7 @@ template bool WriteTree<Map<unsigned, TypedValue<KeyType> > >(Writer*, const cha
 }  // namespace ContainerWriter
 
 #include "EA/AutoRefCount.h"
+#include "eastl/deque.h"
 namespace eastl { struct rbtree_node_base; rbtree_node_base* RBTreeDecrement(rbtree_node_base const*); }  // 0x009215c0
 struct NounRef_00bf3f80 { virtual int AddRef(); virtual int Release(); };   // the noun a key refers to
 typedef EA::AutoRefCount<NounRef_00bf3f80> NounPtr_00bf3f80;
@@ -3604,66 +3622,91 @@ void __cdecl FUN_00bf3f80(SP::cIObjectDatabaseIStream* stream, int* map)
     stream->IsGood();
 }
 
-// @ 0x00bf4170
-void cCommunityEditor::InsertCityAt(int* pPosition, cCity_s00bf_4170* pCity, int nCount)
+extern "C" void FUN_01022c60();   // 0x01022c60 eastl::uninitialized_copy_impl
+extern "C" void FUN_005c1dc0();   // 0x005c1dc0 eastl::copy_backward
+extern "C" void FUN_00657f20();   // 0x00657f20 eastl::fill
+extern "C" void uninitialized_fill_n_ref();   // 0x005769d0
+namespace port_00bf4170 {
+struct IAgentObject {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();
+};
+struct AgentRef {
+    IAgentObject* mpObject;
+    AgentRef(const AgentRef& o) : mpObject(o.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~AgentRef() { if (mpObject) mpObject->Release(); }
+};
+struct AgentIter { AgentRef* mpCurrent; AgentIter() : mpCurrent(0) {} };
+struct AgentTag {};
+static __forceinline AgentRef* AgentCopyTail(AgentRef* first, AgentRef* last, AgentRef* dest)
 {
-    uint32_t nCapacityLeft = (uint32_t)(mpCitiesCap - mpCitiesBegin);
-    if (nCapacityLeft < (uint32_t)nCount) {
-        uint32_t nSize = (uint32_t)(mpCitiesEnd - mpCitiesBegin);
-        uint32_t nGrow = nSize * 2;
-        if (nSize == 0)
-            nGrow = 1;
-        uint32_t nNewCap = nSize + (uint32_t)nCount;
-        if (nNewCap < nGrow)
-            nNewCap = nGrow;
-
-        cCity_s00bf_4170** pNew = nullptr;
-        if (nNewCap != 0)
-            pNew = (cCity_s00bf_4170**)new uint8_t[nNewCap * 4];
-
-        cCity_s00bf_4170** pSlot = pNew + ((cCity_s00bf_4170**)pPosition - mpCitiesBegin);
-        for (cCity_s00bf_4170** pCur = mpCitiesBegin; pCur != (cCity_s00bf_4170**)pPosition; ++pCur)
-            *pSlot++ = *pCur;
-
-        for (int i = 0; i < nCount; ++i)
-            *pSlot++ = pCity;
-
-        for (cCity_s00bf_4170** pCur = (cCity_s00bf_4170**)pPosition; pCur != mpCitiesEnd; ++pCur)
-            *pSlot++ = *pCur;
-
-        if (mpCitiesBegin != nullptr)
-            operator_delete__(mpCitiesBegin);
-
-        mpCitiesBegin = pNew;
-        mpCitiesEnd = pSlot;
-        mpCitiesCap = pNew + nNewCap;
-        return;
-    }
-
-    if (nCount == 0)
-        return;
-
-    CityAddRef(pCity);
-
-    uint32_t nTail = (uint32_t)(mpCitiesEnd - (cCity_s00bf_4170**)pPosition);
-    if ((uint32_t)nCount < nTail) {
-        cCity_s00bf_4170** pMove = mpCitiesEnd - nCount;
-        CityVectorShift(pMove, mpCitiesEnd, mpCitiesEnd);
-        mpCitiesEnd += nCount;
-        CityVectorCopyFill((cCity_s00bf_4170**)pPosition + nCount, (cCity_s00bf_4170**)pPosition, pMove);
-        CityVectorShiftDown((cCity_s00bf_4170**)pPosition, (cCity_s00bf_4170**)pPosition + nCount, pMove, (cCity_s00bf_4170**)pPosition);
-    } else {
-        for (int i = 0; i < nCount - (int)nTail; ++i)
-            mpCitiesEnd[i] = pCity;
-        mpCitiesEnd += nCount - nTail;
-        CityVectorShift((cCity_s00bf_4170**)pPosition, mpCitiesEnd, mpCitiesEnd);
-        mpCitiesEnd += nTail;
-        CityVectorCopyFill((cCity_s00bf_4170**)pPosition, (cCity_s00bf_4170**)pPosition + nCount, mpCitiesEnd);
-    }
-
-    if (pCity != nullptr)
-        CityRelease(pCity);
+    AgentTag tag;
+    const AgentIter i(((AgentIter (__cdecl*)(const AgentRef*, const AgentRef*, AgentRef*, AgentTag))FUN_01022c60)(first, last, dest, tag));
+    return i.mpCurrent;
 }
+static __forceinline void AgentFillTail(AgentRef* dest, unsigned n, const AgentRef* value)
+{
+    AgentTag tag;
+    ((void (__cdecl*)(AgentRef*, unsigned, const AgentRef*, AgentTag))uninitialized_fill_n_ref)(dest, n, value, tag);
+}
+static __forceinline AgentRef* AgentRelocate(AgentRef* first, AgentRef* last, AgentRef* dest)
+{
+    return (AgentRef*)::memcpy(dest, first, (unsigned)last - (unsigned)first) + (last - first);
+}
+struct AgentVector {
+    AgentRef *mpBegin, *mpEnd, *mpCapacity;
+    static AgentRef* DoAllocate(unsigned n)
+    {
+        return n ? (AgentRef*)::operator new[](n * sizeof(AgentRef), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+    }
+    static void DoFree(AgentRef* p) { if (p && ((int*)p)[-1] != 0) ::operator delete[](p); }
+    __forceinline void Insert(AgentRef* position, unsigned n, const AgentRef& value)
+    {
+        if (n <= (unsigned)(mpCapacity - mpEnd)) {
+            if (n > 0) {
+                const AgentRef temp(value);
+                const unsigned nExtra = (unsigned)(mpEnd - position);
+                AgentRef* const pEnd = mpEnd;
+                if (n < nExtra) {
+                    AgentCopyTail(pEnd - n, pEnd, pEnd);
+                    mpEnd += n;
+                    ((void (__cdecl*)(AgentRef*, AgentRef*, AgentRef*))FUN_005c1dc0)(position, pEnd - n, pEnd);
+                    ((void (__cdecl*)(AgentRef*, AgentRef*, const AgentRef*))FUN_00657f20)(position, position + n, &temp);
+                } else {
+                    AgentFillTail(pEnd, n - nExtra, &temp);
+                    mpEnd += n - nExtra;
+                    AgentCopyTail(position, pEnd, mpEnd);
+                    mpEnd += nExtra;
+                    ((void (__cdecl*)(AgentRef*, AgentRef*, const AgentRef*))FUN_00657f20)(position, pEnd, &temp);
+                }
+            }
+        } else {
+            const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned nGrowSize = nPrevSize > 0 ? 2 * nPrevSize : 1;
+            const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+            AgentRef* const pNewData = DoAllocate(nNewSize);
+            AgentRef* pNewEnd = AgentRelocate(mpBegin, position, pNewData);
+            AgentFillTail(pNewEnd, n, &value);
+            pNewEnd += n;
+            pNewEnd = AgentRelocate(position, mpEnd, pNewEnd);
+            DoFree(mpBegin);
+            mpBegin = pNewData;
+            mpEnd = pNewEnd;
+            mpCapacity = pNewData + nNewSize;
+        }
+    }
+};
+struct AgentPointerVector : AgentVector {
+    void InsertValues(AgentRef* position, unsigned n, const AgentRef& value);
+};
+
+// @ 0x00bf4170
+void AgentPointerVector::InsertValues(AgentRef* position, unsigned n, const AgentRef& value)
+{
+    Insert(position, n, value);
+}
+}  // namespace port_00bf4170
 
 // @ 0x00bf4350
 Map6C* Map6C::FUN_00bf4350(void* p)
@@ -3948,7 +3991,7 @@ extern "C" void __fastcall FUN_00bf49e0_lift(char* self, int edx_unused, int a4)
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue)
 {
     Vec3_s00bf_4170 value = *pValue;
-    Vec3_s00bf_4170* pSlot = ((cVector3Map*)pMap)->FUN_00bf3cb0((const int*)&pKey);
+    Vec3_s00bf_4170* pSlot = (Vec3_s00bf_4170*)((port_00bf3cb0::RbTree*)pMap)->insert((const int*)&pKey);
     *pSlot = value;
 }
 
@@ -3967,9 +4010,9 @@ void cVector3Map::Reset()
 
     const EA::ResourceMan::Key zero;
     for (int i = 0; i < 5; ++i)
-        *(EA::ResourceMan::Key*)FUN_00bf3cb0(&g_146923c[i]) = zero;
+        *(EA::ResourceMan::Key*)((port_00bf3cb0::RbTree*)this)->insert(&g_146923c[i]) = zero;
     for (int i = 0; i < 13; ++i)
-        *(EA::ResourceMan::Key*)FUN_00bf3cb0(&g_1469250[i]) = zero;
+        *(EA::ResourceMan::Key*)((port_00bf3cb0::RbTree*)this)->insert(&g_1469250[i]) = zero;
 }
 
 // @ 0x00bf4e50
@@ -4031,7 +4074,7 @@ __forceinline static void StoreVehicleModelKey(Vec3_s00bf_4170* pPosition, int n
     int x = *(int*)&pPosition->mX;
     int z = *(int*)&pPosition->mZ;
     Vec3_s00bf_4170* pSlot =
-        ((Vec3_s00bf_4170* (__thiscall*)(void*, int*))FUN_00bf3cb0)((cVector3Map*)gTemplateSlotTable, &key);
+        (Vec3_s00bf_4170*)((port_00bf3cb0::RbTree*)gTemplateSlotTable)->insert(&key);
     *(int*)&pSlot->mX = x;
     *(int*)&pSlot->mY = y;
     *(int*)&pSlot->mZ = z;
@@ -4059,36 +4102,139 @@ void cCommunityEditor::CreateVehicleFromTerrainSphere()
     StoreVehicleModelKey(pPosition, nModel);
 }
 
-// @ 0x00bf5050
-Vec3_s00bf_4170* cVector3Map::FindOrInsert(const int* pKey)
-{
-    int key = *pKey;
-    int* pHeader = (int*)&mpRoot;
-    int* pLower = pHeader;
-
-    if (mpHead != nullptr) {
-        int* pNode = mpHead;
-        do {
-            int* pNext;
-            if ((uint32_t)pNode[4] < (uint32_t)key) {
-                pNext = (int*)*pNode;
-            } else {
-                pNext = (int*)pNode[1];
-                pLower = pNode;
-            }
-            pNode = pNext;
-        } while (pNode != nullptr);
-    }
-
-    if (pLower == pHeader || (uint32_t)key < (uint32_t)pLower[4]) {
-        Vec3_s00bf_4170 value;
-        value.mX = 0.0f;
-        value.mY = 0.0f;
-        value.mZ = 0.0f;
-        MapInsertNode(pLower, (uint32_t)key, &value);
-    }
-    return (Vec3_s00bf_4170*)(pLower + 5);
+struct RBNode;
+RBNode* RBTreeIncrement(RBNode* pNode);                                                       // 0x00921580
+namespace eastl {
+struct rbtree_node_base;
+rbtree_node_base* RBTreeDecrement(const rbtree_node_base* pNode);                               // 0x009215c0
 }
+extern "C" void RBTreeInsert_009216a0(eastl::rbtree_node_base* pNode, eastl::rbtree_node_base* pNodeParent,
+                                      eastl::rbtree_node_base* pNodeAnchor, int insertionSide);   // 0x009216a0
+// 0x00bf5050: eastl::map<ObjectPtr, float>::operator[].
+namespace port_00bf5050 {
+extern const char kAllocatorName[];
+extern const char kAllocatorFile[];
+struct Object {
+    virtual int AddRef();
+    virtual int Release();
+};
+struct ObjectPtr {
+    Object* mpObject;
+    ObjectPtr(Object* p = 0) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    operator Object*() const { return mpObject; }
+    ObjectPtr(const ObjectPtr& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~ObjectPtr() { if (mpObject) mpObject->Release(); }
+};
+struct Pair {
+    ObjectPtr first;
+    float second;
+    Pair(const ObjectPtr& a, const float& b) : first(a), second(b) {}
+};
+struct Node {
+    Node* mpNodeRight;      // +0x00
+    Node* mpNodeLeft;       // +0x04
+    Node* mpNodeParent;     // +0x08
+    char  mColor;           // +0x0c
+};
+struct ValueNode : Node {
+    Pair mValue;            // +0x10
+};
+struct InsertTag { bool mbUnique; InsertTag(bool b) : mbUnique(b) {} };
+struct Iterator {
+    Node* mpNode;
+    Iterator(const Node* pNode) : mpNode((Node*)pNode) {}
+    Iterator(const Iterator& x) : mpNode(x.mpNode) {}
+    Pair* operator->() const { return &((ValueNode*)mpNode)->mValue; }
+};
+// eastl::map<ObjectPtr, float>
+struct Map {
+    int      mCompare;
+    Node     mAnchor;           // +0x04
+    unsigned mnSize;            // +0x14
+    int      mAllocator;
+    static bool IsLess(const ObjectPtr& a, const ObjectPtr& b) { return a < b; }
+    static const ObjectPtr& Key(const Node* pNode) { return ((const ValueNode*)pNode)->mValue.first; }
+    Iterator end() { return Iterator(&mAnchor); }
+    Iterator lower_bound(const ObjectPtr& key);
+    Iterator DoInsertValue(Iterator position, const Pair& value, InsertTag tag);    // 0x00bf3620
+    __forceinline Iterator insert(Iterator position, const Pair& value)
+    {
+        return DoInsertValue(position, value, InsertTag(false));
+    }
+    Node* DoInsertValue(const Pair& value);
+    Node* DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft);
+    float& operator[](const ObjectPtr& key);
+};
+__forceinline Iterator Map::lower_bound(const ObjectPtr& key)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pRangeEnd = &mAnchor;
+    while (pCurrent) {
+        if (!IsLess(Key(pCurrent), key)) {
+            pRangeEnd = pCurrent;
+            pCurrent = pCurrent->mpNodeLeft;
+        } else {
+            pCurrent = pCurrent->mpNodeRight;
+        }
+    }
+    return Iterator(pRangeEnd);
+}
+// The bodies of the insert functions are here, as in the original template: cl then knows what they do with the new value.
+__declspec(noinline) Node* Map::DoInsertValueImpl(Node* pNodeParent, const Pair& value, bool bForceToLeft)
+{
+    const int side = (bForceToLeft || pNodeParent == &mAnchor || IsLess(value.first, Key(pNodeParent))) ? 0 : 1;
+    ValueNode* const pNodeNew = (ValueNode*)::operator new[](sizeof(ValueNode), kAllocatorName, 0, 0, kAllocatorFile, 0xd1);
+    if (&pNodeNew->mValue)
+        new (&pNodeNew->mValue) Pair(value);
+    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNodeNew, (eastl::rbtree_node_base*)pNodeParent, (eastl::rbtree_node_base*)&mAnchor, side);
+    ++mnSize;
+    return pNodeNew;
+}
+__declspec(noinline) Node* Map::DoInsertValue(const Pair& value)
+{
+    Node* pCurrent = mAnchor.mpNodeParent;
+    Node* pLowerBound = &mAnchor;
+    bool  bValueLessThanNode = true;
+    while (pCurrent) {
+        bValueLessThanNode = IsLess(value.first, Key(pCurrent));
+        pLowerBound = pCurrent;
+        pCurrent = bValueLessThanNode ? pCurrent->mpNodeLeft : pCurrent->mpNodeRight;
+    }
+    Node* const pParent = pLowerBound;
+    if (bValueLessThanNode) {
+        if (pLowerBound == mAnchor.mpNodeLeft)
+            return DoInsertValueImpl(pLowerBound, value, false);
+        pLowerBound = (Node*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
+    }
+    if (IsLess(Key(pLowerBound), value.first))
+        return DoInsertValueImpl(pParent, value, false);
+    return pLowerBound;
+}
+__declspec(noinline) Iterator Map::DoInsertValue(Iterator position, const Pair& value, InsertTag)
+{
+    if (position.mpNode != mAnchor.mpNodeRight && position.mpNode != &mAnchor) {
+        Node* const pNext = (Node*)::RBTreeIncrement((RBNode*)position.mpNode);
+        if (IsLess(Key(position.mpNode), value.first) && IsLess(value.first, Key(pNext))) {
+            if (position.mpNode->mpNodeRight)
+                return Iterator(DoInsertValueImpl(pNext, value, true));
+            return Iterator(DoInsertValueImpl(position.mpNode, value, false));
+        }
+        return Iterator(DoInsertValue(value));
+    }
+    if (mnSize && IsLess(Key(mAnchor.mpNodeRight), value.first))
+        return Iterator(DoInsertValueImpl(mAnchor.mpNodeRight, value, false));
+    return Iterator(DoInsertValue(value));
+}
+
+// @ 0x00bf5050
+float& Map::operator[](const ObjectPtr& key)
+{
+    Iterator it(lower_bound(key));
+    if (it.mpNode == end().mpNode || IsLess(key, it->first))
+        it = insert(it, Pair(key, float()));
+    return it->second;
+}
+}  // namespace port_00bf5050
 
 // 0x00bf51d0: not byte-exact; the byte-exact version is the lifted one in match/slices/s00bf51d0/s00bf51d0_lifted.cpp
 GonzagoTimer* TimerVec::eraseRange(GonzagoTimer* first, GonzagoTimer* last)
@@ -4103,79 +4249,88 @@ GonzagoTimer* TimerVec::eraseRange(GonzagoTimer* first, GonzagoTimer* last)
     return first;
 }
 
-// @ 0x00bf5220
-void TimerVec::insertN(GonzagoTimer* pos, unsigned count, GonzagoTimer* value)
-{
-    unsigned freeSlots = (unsigned)((char*)m_cap - (char*)m_end) >> 5;
-
-    if (freeSlots < count) {
-        unsigned size    = (unsigned)((char*)m_end - (char*)m_begin) >> 5;
-        unsigned newCap  = size * 2;
-        if (size == 0)
-            newCap = 1;
-        unsigned need = size + count;
-        if (need < newCap)
-            need = newCap;
-
-        GonzagoTimer* block = 0;
-        if (need != 0)
-            block = (GonzagoTimer*)operator new[](need << 5, "Simulator",
-                                                0, 0, kAllocatorPath, 0xd1);
-
-        GonzagoTimer* oldBegin = m_begin;
-        GonzagoTimer* oldPos   = pos;
-        GonzagoTimer* newMid   = StarCopyCtorRange2(oldBegin, oldPos, block);
-        FUN_00befb80(oldBegin, oldPos, block);
-        StarFillN(newMid, count, value);
-
-        GonzagoTimer* afterInsert =
-            (GonzagoTimer*)((char*)newMid + (count << 5));
-        GonzagoTimer* oldEnd = m_end;
-        GonzagoTimer* newEnd = StarCopyCtorRange2(oldPos, oldEnd, afterInsert);
-        FUN_00befb80(oldPos, oldEnd, afterInsert);
-
-        if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-            operator delete[](m_begin);
-
-        m_end   = newEnd;
-        m_begin = block;
-        m_cap   = (GonzagoTimer*)((char*)block + (need << 5));
+namespace port_00bf5220 {
+// SP::cGonzagoTimer as this instantiation copies it (the header's copy constructor is not defined in the game).
+struct Element {
+    void* mpVTable;
+    int   mnRefCount;
+    int   m08;
+    int   m0c;
+    int   m10;
+    int   m14;
+    char  m18;
+    int   m1c;
+    Element(const Element& x) : mnRefCount(0), m08(x.m08), m0c(x.m0c), m10(x.m10), m14(x.m14), m18(x.m18), m1c(x.m1c)
+    {
+        mpVTable = g_1464450;
     }
-    else if (count != 0) {
-        GonzagoTimer local;
-        local.mElapsedTimeLo = value->mElapsedTimeLo;
-        local.mElapsedTimeHi = value->mElapsedTimeHi;
-        local.mBaseTimeLo    = value->mBaseTimeLo;
-        local.mBaseTimeHi    = value->mBaseTimeHi;
-        local.mRunning       = value->mRunning;
-        local.mTimeFn        = value->mTimeFn;
-        local.m_refCount     = 0;
-        local.m_vtable       = (void*)0x01464450;
-
-        GonzagoTimer* oldEnd = m_end;
-        unsigned tail = (unsigned)((char*)oldEnd - (char*)pos) >> 5;
-
-        if (tail <= count) {
-            unsigned extra = count - tail;
-            StarFillN(oldEnd, extra, &local);
-            m_end = (GonzagoTimer*)((char*)m_end + (extra << 5));
-            StarCopyCtorRange(&pos, pos, oldEnd, m_end);
-            m_end = (GonzagoTimer*)((char*)m_end + (tail << 5));
-            StarAssignForward(pos, oldEnd, &local);
-            ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
-            return;
+    ~Element() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }
+};
+struct ElementIterator {
+    Element* mpCurrent;
+    ElementIterator() : mpCurrent(0) {}
+};
+struct NotTrivial {};
+static __forceinline Element* UninitializedCopy(Element* first, Element* last, Element* dest)
+{
+    NotTrivial tag;
+    const ElementIterator it(((ElementIterator (*)(const Element*, const Element*, Element*, NotTrivial))StarCopyCtorRange)(first, last, dest, tag));
+    return it.mpCurrent;
+}
+static __forceinline void UninitializedFillN(Element* dest, unsigned n, const Element* value)
+{
+    NotTrivial tag;
+    ((void (*)(Element*, unsigned, const Element*, NotTrivial))StarFillN)(dest, n, value, tag);
+}
+static __forceinline Element* UninitializedMovePtr(Element* first, Element* last, Element* dest)
+{
+    Element* const pResult = (Element*)StarCopyCtorRange2((StarRecord*)first, (StarRecord*)last, (StarRecord*)dest);
+    FUN_00befb80((void*)first, (void*)last, (void*)dest);
+    return pResult;
+}
+template <class V, class T>
+static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const T& value)
+{
+    if (n <= (unsigned)(self->mpCapacity - self->mpEnd)) {
+        if (n > 0) {
+            const T temp = value;
+            const unsigned nExtra = (unsigned)(self->mpEnd - position);
+            T* const pEnd = self->mpEnd;
+            if (n < nExtra) {
+                UninitializedCopy(pEnd - n, pEnd, pEnd);
+                self->mpEnd += n;
+                ((void (*)(Element*, Element*, Element*))StarAssignBackward)(position, pEnd - n, pEnd);
+                ((void (*)(Element*, Element*, const Element*))StarAssignForward)(position, position + n, &temp);
+            } else {
+                UninitializedFillN(pEnd, n - nExtra, &temp);
+                self->mpEnd += n - nExtra;
+                UninitializedCopy(position, pEnd, self->mpEnd);
+                self->mpEnd += nExtra;
+                ((void (*)(Element*, Element*, const Element*))StarAssignForward)(position, pEnd, &temp);
+            }
         }
-
-        unsigned countBytes = count << 5;
-        GonzagoTimer* split = (GonzagoTimer*)((char*)oldEnd - countBytes);
-        StarCopyCtorRange(&value, split, oldEnd, oldEnd);
-        GonzagoTimer* oldPos = pos;
-        m_end = (GonzagoTimer*)((char*)m_end + countBytes);
-        StarAssignBackward(pos, split, oldEnd);
-        StarAssignForward(oldPos, oldPos + count, &local);
-        ((void (__thiscall*)(GonzagoTimer*))FUN_00b638b0)(&local);
+    } else {
+        const unsigned nPreviousSize = (unsigned)(self->mpEnd - self->mpBegin);
+        const unsigned nGrowSize = nPreviousSize > 0 ? nPreviousSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPreviousSize + n ? nGrowSize : nPreviousSize + n;
+        T* const pNewData = nNewSize ? (T*)::operator new[](nNewSize * sizeof(T), "Simulator", 0, 0, kAllocatorPath, 0xd1) : 0;
+        T* pNewEnd = UninitializedMovePtr(self->mpBegin, position, pNewData);
+        UninitializedFillN(pNewEnd, n, &value);
+        pNewEnd = UninitializedMovePtr(position, self->mpEnd, pNewEnd + n);
+        if (self->mpBegin && ((int*)self->mpBegin)[-1] != 0)
+            ::operator delete[](self->mpBegin);
+        self->mpBegin = pNewData;
+        self->mpEnd = pNewEnd;
+        self->mpCapacity = pNewData + nNewSize;
     }
 }
+
+// @ 0x00bf5220
+void ElementVector::InsertValues(Element* position, unsigned n, const Element& value)
+{
+    DoInsertValues(this, position, n, value);
+}
+}  // namespace port_00bf5220
 
 // @ 0x00bf5420
 void TimerVec::insertOne(GonzagoTimer* pos, const GonzagoTimer* value)
@@ -4493,8 +4648,7 @@ void CityThing::UpdateDistances()
 
             ((void (__thiscall*)(void*))_vt(city, 0))(city);
             void* key = city;
-            float* slot = ((float* (__thiscall*)(void*, void*))FUN_00bf5050)
-                              (&m_map, &key);
+            float* slot = &(*(port_00bf5050::Map*)&m_map)[*(const port_00bf5050::ObjectPtr*)&key];
             *slot = best;
             ((void (__thiscall*)(void*))_vt(city, 4))(city);
         }
@@ -4512,7 +4666,7 @@ float CityThing::GetDistance(void* key)
         void* local = key;
         if (key != 0)
             ((void (__thiscall*)(void*))_vt(key, 0))(key);
-        slot = (float*)((cVector3Map*)&m_map)->FindOrInsert((const int*)&local);
+        slot = &(*(port_00bf5050::Map*)&m_map)[*(const port_00bf5050::ObjectPtr*)&local];
     }
     float value = *slot;
 
@@ -7092,49 +7246,37 @@ Iter __cdecl FUN_00bfe7c0(Iter first, Iter last, int* key)
     }
     return first;
 }
-// @ 0x00bfe840
-void FUN_00bfe840(SeqIter* out, SeqIter* a, SeqIter* b)
+#include "EA/AutoRefCount.h"
+namespace port_00bfe840 {
+struct RefObject {
+    virtual void AddRef();
+    virtual void Release();
+};
+typedef EA::AutoRefCount<RefObject> ObjectPtr;
+// eastl::deque<ObjectPtr, allocator, 64>::iterator
+typedef eastl::DequeIterator<ObjectPtr, ObjectPtr*, ObjectPtr&, 64> ObjectIterator;
+__forceinline void Decrement(ObjectIterator& it)
 {
-  RefObj** ay = a->cur;
-  RefObj** by = b->cur;
-  if (ay == a->begin) goto result;
-  for (;;) {
-    if (ay == b->cur) {
-      RefObj*** bp = a->bucket - 1;
-      a->bucket = bp;
-      ay = *bp;
-      a->begin = ay;
-      a->end = ay + 0x40;
+    if (it.mpCurrent == it.mpBegin) {
+        --it.mpCurrentArrayPtr;
+        it.mpBegin = *it.mpCurrentArrayPtr;
+        it.mpEnd = it.mpBegin + 64;
+        it.mpCurrent = it.mpEnd;
     }
-    ay = ay - 1;
-    a->cur = ay;
-    if (by == b->begin) {
-      RefObj*** bp = b->bucket - 1;
-      b->bucket = bp;
-      by = *bp;
-      b->begin = by;
-      b->end = by + 0x40;
-    }
-    by = by - 1;
-    b->cur = by;
-    {
-      RefObj* nv = *ay;
-      RefObj* ov = *by;
-      if (nv != ov) {
-        if (nv) nv->AddRef();
-        *by = nv;
-        if (ov) ov->Release();
-      }
-    }
-    if (ay != a->end) continue;
-    break;
-  }
-result:
-  out->cur = by;
-  out->begin = a->begin;
-  out->end = a->end;
-  out->bucket = (RefObj***)by;
+    --it.mpCurrent;
 }
+
+// @ 0x00bfe840
+ObjectIterator CopyBackward(ObjectIterator first, ObjectIterator last, ObjectIterator resultEnd)
+{
+    while (last.mpCurrent != first.mpCurrent) {
+        Decrement(last);
+        Decrement(resultEnd);
+        *resultEnd.mpCurrent = *last.mpCurrent;
+    }
+    return resultEnd;
+}
+}  // namespace port_00bfe840
 
 // @ 0x00bfe900
 void cCommunity_s00bf_d9f0::SpawnAt(float* pos)

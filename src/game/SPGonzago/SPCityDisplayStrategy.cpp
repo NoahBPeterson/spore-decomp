@@ -1549,86 +1549,110 @@ extern "C" void __cdecl FUN_00ce8f70(void* obj, void* win) throw(...)
   }
 }
 
+// The posse bars as the layout below sees them.
+template <int N> struct PosseSlots : PosseSlots<N - 1> { virtual void Slot(PosseSlots<N>*); };
+template <> struct PosseSlots<0> {};
+struct PosseRect {
+    float mLeft, mTop, mRight, mBottom;
+    PosseRect() {}
+    PosseRect(const PosseRect& r) : mLeft(r.mLeft), mTop(r.mTop), mRight(r.mRight), mBottom(r.mBottom) {}
+    PosseRect& operator=(const PosseRect& r)
+    {
+        mLeft = r.mLeft;
+        mTop = r.mTop;
+        mRight = r.mRight;
+        mBottom = r.mBottom;
+        return *this;
+    }
+    float Width() const { return mRight - mLeft; }
+    float Height() const { return mBottom - mTop; }
+};
+struct PosseItems {                                  // eastl::vector of the items
+    cPosseItemEntry* mpBegin;
+    cPosseItemEntry* mpEnd;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+};
+struct PosseBar : PosseSlots<36> {
+    virtual void SetPosition(float x, float y, int nUnused1, int nUnused2);       // +0x90
+    virtual void SetItemsPerRow(int nItems);                                      // +0x94
+    virtual PosseRect GetLayoutArea(int nItems, int nItemsPerRow, float fScale);  // +0x98
+    virtual void Slot9c();
+    virtual void SlotA0();
+    virtual void SlotA4();
+    virtual void SlotA8();
+    virtual void SlotAc();
+    virtual void SlotB0();
+    virtual void SlotB4();
+    virtual void SlotB8();
+    virtual void SlotBc();
+    virtual void SetVisible(bool bVisible);                                       // +0xc0
+    char mPad004[0xa4 - 4];
+    PosseItems mItems;                               // +0xa4
+    const PosseItems& GetItems() const { return mItems; }
+};
+struct PosseRef {                                    // EA::AutoRefCount<cSPUIPosse>
+    PosseBar* mpObject;
+    operator PosseBar*() const { return mpObject; }
+    PosseBar* operator->() const { return mpObject; }
+};
+
+// Stacks the four posse bars below each other.  While they are higher than the main window, the bar with the most
+// items in a row gets its row halved (retail: SP::cCityDisplayStrategy::RefreshPosseLayout).
 // @ 0x00ce90c0
 void Simulator::cCityDisplayStrategy::GodModeUpdateReticles()
 {
     int counts[4];
-    int smooth[4];
-    float widths[4];
-    float fAcc = 0.0f;
-    float fMaxW = 0.0f;
-    float fSumW = 0.0f;
-    float fLimit;
-    int iter = 0;
-    int i;
-    int ci, cj, sel;
-
-    counts[0] = mPosses[0]->ItemCount();
-    counts[1] = mPosses[1]->ItemCount();
-    counts[2] = mPosses[2]->ItemCount();
-    counts[3] = mPosses[3]->ItemCount();
-    smooth[0] = counts[0];
-    smooth[1] = counts[1];
-    smooth[2] = counts[2];
-    smooth[3] = counts[3];
-
-    float area[4];
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)((Vec4*)area));
-    fLimit = (area[3] - area[2]) - 100.0f;
-
-    do {
-        fSumW = 0.0f;
-        ci = smooth[0];
-        cj = counts[0];
-        sel = 0;
-        if (!(ci > 0 || (ci == 0 && counts[0] <= 0x400))) {
-            ci = 0;
-            cj = 0x400;
-        }
-        if (ci < smooth[1] || (ci == smooth[1] && cj <= counts[1])) {
-            sel = 1;
-            ci = smooth[1];
-            cj = counts[1];
-        }
-        if (ci < smooth[2] || (ci == smooth[2] && cj <= counts[2])) {
-            sel = 2;
-            ci = smooth[2];
-            cj = counts[2];
-        }
-        if (ci < smooth[3] || (ci == smooth[3] && cj <= counts[3])) {
-            sel = 3;
-        }
-        if (iter > 0) {
-            smooth[sel] = (smooth[sel] + 1) >> 1;
-        }
-        for (i = 0; i < 4; i++) {
-            cSPUIPosse* p = mPosses[i];
-            Vec4* r = ((Vec4*(__thiscall*)(void*, Vec4*, int, int, float))
-                       (*(void**)(*(char**)p + 0x98)))(p, (Vec4*)0, counts[i], smooth[i], -1.0f);
-            widths[i] = r->w - r->z;
-            if (fAcc < r->y - r->x) fAcc = r->y - r->x;
-            fSumW += r->w - r->z;
-        }
-        iter++;
-    } while (fLimit <= fSumW);
-
-    fSumW = 100.0f;
-    for (i = 0; i < 4; i++) {
-        cSPUIPosse* p = mPosses[i];
-        ((void(__thiscall*)(void*, int, float, int, int))
-         (*(void**)(*(char**)p + 0x90)))(p, 0, fSumW, 0, 0);
-        ((void(__thiscall*)(void*, float))
-         (*(void**)(*(char**)p + 0x94)))(p, fMaxW);
-        fSumW += widths[i];
+    int perRow[4];
+    float heights[4];
+    for (unsigned int i = 0; i < 4; i++) {
+        heights[i] = 0.0f;
+        counts[i] = ((PosseRef&)mPosses[i])->GetItems().size();
+        perRow[i] = counts[i];
     }
 
-    if (mpGlobalCivUI != 0 && ((::GlobalUI*)mpGlobalCivUI)->IsVisible() != 0) {
-        for (i = 0; i < 4; i++) {
-            cSPUIPosse* p = mPosses[i];
-            if (p != 0) {
-                ((void(__thiscall*)(void*, int))
-                 (*(void**)(*(char**)p + 0xc0)))(p, p->ItemCount() != 0);
+    PosseRect area;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+    const float available = area.Height() - 100.0f;
+    float maxWidth = 0.0f;
+    float total;
+    int iteration = 0;
+    bool bTooHigh;
+    do {
+        total = 0.0f;
+        int longest = 0;
+        int most = 0;
+        int mostItems = 0x400;
+        for (unsigned int i = 0; i < 4; i++) {
+            if (perRow[i] > most || (perRow[i] == most && counts[i] <= mostItems)) {
+                longest = i;
+                most = perRow[i];
+                mostItems = counts[i];
             }
+        }
+        if (iteration > 0)
+            perRow[longest] = (perRow[longest] + 1) >> 1;
+        for (unsigned int i = 0; i < 4; i++) {
+            area = ((PosseRef&)mPosses[i])->GetLayoutArea(counts[i], perRow[i], -1.0f);
+            heights[i] = area.Height();
+            if (area.Width() > maxWidth)
+                maxWidth = area.Width();
+            total += heights[i];
+        }
+        bTooHigh = total >= available;
+        iteration++;
+    } while (bTooHigh);
+
+    total = 100.0f;
+    for (unsigned int i = 0; i < 4; i++) {
+        ((PosseRef&)mPosses[i])->SetPosition(0.0f, total, 0, 0);
+        ((PosseRef&)mPosses[i])->SetItemsPerRow(perRow[i]);
+        total += heights[i];
+    }
+
+    if (mpGlobalCivUI && ((::GlobalUI*)mpGlobalCivUI)->IsVisible()) {
+        for (unsigned int i = 0; i < 4; i++) {
+            if (((PosseRef&)mPosses[i]) != 0)
+                ((PosseRef&)mPosses[i])->SetVisible(((PosseRef&)mPosses[i])->mItems.size() > 0);
         }
     }
 }

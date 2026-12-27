@@ -31,7 +31,7 @@ struct LpcVoice {
     float out[1];                            // +0x684 excitation in / speech out, in place
 };
 
-// @ 0x01174420 (not in this slice; static helper, refl in ECX, a in EDI)
+// Body of 0x01174420 (src/game/UTFSpore_Win32/_at_01170000.cpp), inlined here for the call convention.
 // Step-up recursion done by running the lattice: T holds the backward lattice state, U the
 // successive lattice outputs, a[] the resulting predictor coefficients.
 static void ReflectionToLpc(const float* r, float* a)

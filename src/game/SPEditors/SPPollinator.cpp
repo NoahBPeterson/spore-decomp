@@ -40,6 +40,7 @@ extern "C" long __cdecl _InterlockedIncrement(long volatile*);
 #include "SP/Pollen/cITransaction.h"
 #include "EA/ResourceMan/Manager.h"
 #include "SP/Accessor.h"
+#include "SP/cICommandServer.h"
 #include "EA/AutoRefCount.h"
 using EA::AutoRefCount;
 namespace SP { struct KeyModePair; }
@@ -64,6 +65,7 @@ struct GuardedFlag {  // defined in SPEditors/_at_00610000.cpp
 }; } }
 struct HTTPClientImpl {  // defined in UTFSpore_Win32/HTTPClient.cpp
     bool CancelAllJobs(bool, unsigned int);  // 0x00943a30
+    bool CancelJob(unsigned int);            // 0x00943910
 };
 struct cFetchSampleVector {  // defined in SPGonzago/SPMissionFetch.cpp
     void clear();  // 0x00c53a90
@@ -74,6 +76,8 @@ struct FreeCtx {  // defined in SPBake/SPEditorStats.cpp
 struct Vec8 {  // defined in SPGonzago/_at_00470000.cpp
     void push_backB(unsigned int*);  // 0x00475800
 };
+namespace eastl { void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pNodeAnchor); }  // 0x00921880
+namespace EA { namespace Messaging { Server* GetServer(); } }  // 0x00883860
 namespace EA { namespace Hash { unsigned int FNV1_String8(char const*, unsigned int, int); } }  // 0x00932e80
 using SP::Pollen::cITransaction;
 
@@ -498,7 +502,9 @@ struct EmptyQueue {
     char* mpBegin;  // +0x0
     char* mpEnd;    // +0x4
     char* mpCap;    // +0x8
+    ~EmptyQueue();
 };
+extern "C" char g_1667bac[];  // shared empty string storage
 struct TransactionPtr {
     cITransaction* mpObject;
     TransactionPtr() : mpObject(0) {}
@@ -607,22 +613,6 @@ struct PollinateRequest {      // ResourceKey + two request flags, as NextIDRead
     bool mbA;
     bool mbB;
 };
-struct RbNode {
-    RbNode* mpRight;   // +0x0
-    RbNode* mpLeft;    // +0x4
-    RbNode* mpParent;  // +0x8
-    char mColor;       // +0xc
-    char pad0d[3];
-    uint32_t mKey;     // +0x10
-    char mVal[4];      // +0x14
-    RefCounted* mpShared;  // +0x18
-};
-struct RbTree {
-    char pad0[4];
-    RbNode mAnchor;         // +0x4
-    uint32_t mnSize;        // +0x14
-};
-void RBTreeErase();      // 0x00921880
 // ---- items of slice s0060ea40 end
 
 // ---- items of slice s0060f910 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -854,7 +844,6 @@ struct cPollinator_s0061_08a0 {
     char padf0;                                       // +0xf0
     char mEnabled;                                    // +0xf1
 
-    void CancelTransactions(int id);                  // 0x00611170
     void PostGetAssetFeedEx(void* a, void* b);        // 0x00610c20
     void PostTxn0x18(void* a, void* b, void* c);      // 0x00610cb0
     void PostTxn0xa8(void* a, void* b, void* c);      // 0x00611480
@@ -1321,6 +1310,7 @@ struct ActiveTransactionMap {
     void* DoInsertValue(void* pResult, const JobHolder& value, bool bUniqueKeys);  // 0x0060f260
     ActiveIter find(const uint32_t& key);                                           // 0x00e5c780
     ActiveIter erase(ActiveIter position);                                          // 0x0060f820
+    void DoNukeSubtree(ActiveNode* pNode);                                          // 0x0060f8a0
 };
 void* operator new(size_t, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 void operator delete(void*, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -1712,7 +1702,6 @@ struct cPollinator_s0061_1860 {
     void SetEnabledState(uint32_t state);                        // 0x0060cec0
     void HandleTransactionResult(cTransactionResultMessage* pResult);  // 0x006111c0
     void NextIDReady();                                          // 0x0060f010
-    void CancelTransactions(uint32_t id);                        // 0x00611170
     void HandlePollinateRequest(const EA::ResourceMan::Key& key, bool a, bool b);  // 0x0060ee90
     void ProcessTransactionQueue();                              // 0x00610140
     bool HandleMessage(uint32_t messageID, void* pMessage);  // 0x00611860 (SP::cPollinator::HandleMessage)
@@ -2542,7 +2531,7 @@ void* __stdcall MakeNode(const NodeValue* src)
 // @ 0x0060eab0
 EmptyQueue* GetEmptyQueueSingleton()
 {
-    static EmptyQueue s = {0, 0, 0};
+    static EmptyQueue s = {g_1667bac, g_1667bac, g_1667bac + 1};
     return &s;
 }
 
@@ -2836,43 +2825,6 @@ template <class T, int kSubarraySize> typename deque<T, kSubarraySize>::iterator
     return mItBegin + i;
 }
 
-// @ 0x0060f820
-RbNode* RbTreeEraseNode(RbTree* self, RbNode* node)
-{
-    --self->mnSize;
-    RbNode* const pNext = node->mpLeft;  // placeholder for RBTreeIncrement result
-    RBTreeErase();
-    RefCounted* const pShared = node->mpShared;
-    if (pShared) {
-        if (_InterlockedExchangeAdd((volatile long*)((char*)pShared + 4), -1) == 1) {
-            _InterlockedExchange((volatile long*)((char*)pShared + 4), 1);
-            pShared->Delete(1);
-        }
-    }
-    if (*(void**)node->mVal) ((IObj4*)node->mVal)->Release8();
-    operator delete[](node);
-    return pNext;
-}
-
-// @ 0x0060f8a0
-void RbTreeNukeSubtree(RbTree* self, RbNode* node)
-{
-    while (node) {
-        RbTreeNukeSubtree(self, node->mpRight);
-        RbNode* const pLeft = node->mpLeft;
-        RefCounted* const pShared = node->mpShared;
-        if (pShared) {
-            if (_InterlockedExchangeAdd((volatile long*)((char*)pShared + 4), -1) == 1) {
-                _InterlockedExchange((volatile long*)((char*)pShared + 4), 1);
-                pShared->Delete(1);
-            }
-        }
-        if (*(void**)node->mVal) ((IObj4*)node->mVal)->Release8();
-        operator delete[](node);
-        node = pLeft;
-    }
-}
-
 // @ 0x0060f910
 void cPollinatorInit(void* self)
 { (void)self; }
@@ -2937,6 +2889,30 @@ inline SP::cPollinator::cActiveTransaction::cActiveTransaction(cITransaction* pT
 inline SP::cPollinator::cActiveTransaction::cActiveTransaction(const cActiveTransaction& x)
     : mpTransaction(x.mpTransaction), mpRequest(x.mpRequest), mRetries(x.mRetries) {}
 inline SP::cPollinator::cActiveTransaction::~cActiveTransaction() {}
+
+// @ 0x0060f820
+ActiveIter ActiveTransactionMap::erase(ActiveIter position)
+{
+    const ActiveIter iErase(position);
+    --mnSize;
+    position.mpNode = (ActiveNode*)RBTreeIncrement((RBNode*)position.mpNode);
+    eastl::RBTreeErase((eastl::rbtree_node_base*)iErase.mpNode, (eastl::rbtree_node_base*)&mAnchor);
+    iErase.mpNode->mValue.~cActiveTransaction();
+    operator delete[](iErase.mpNode);
+    return position;
+}
+
+// @ 0x0060f8a0
+void ActiveTransactionMap::DoNukeSubtree(ActiveNode* pNode)
+{
+    while (pNode) {
+        DoNukeSubtree((ActiveNode*)pNode->mpRight);
+        ActiveNode* const pLeft = (ActiveNode*)pNode->mpLeft;
+        pNode->mValue.~cActiveTransaction();
+        operator delete[](pNode);
+        pNode = pLeft;
+    }
+}
 // the value type of cPollinator::mActiveTransactions, and the unique-key insert of its tree
 struct ActiveTransactionPair {
     const uint32_t first;
@@ -3229,9 +3205,26 @@ void cPollinator_s0061_08a0::PostTxn0x18(void* a, void* b, void* c)
 }
 }  // namespace SP
 
+struct cSmallB { cSmallB* Init(int lo, int hi); };  // 0x006162d0
+void* FUN_006159a0(size_t n);
+namespace SP { namespace Pollen { int GetAssetState(const EA::ResourceMan::Key& key); } }  // 0x00552300
+struct Pollinator54 : SP::cPollinator { void PostAddPending(void* p); };
+
 // @ 0x00610d40
-void FUN_00610d40(void* self, void* a, void* b)
-{ (void)self; (void)a; (void)b; }
+void Pollinator54::PostAddPending(void* p)
+{
+    const EA::ResourceMan::Key* const pKey = (const EA::ResourceMan::Key*)p;
+    if (!mbPollinationEnabled) return;
+    uint64_t id;
+    if (!((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->GetServerId(*pKey, &id, false)) return;
+    void* const mem = FUN_006159a0(0x10);
+    cITransaction* const t = mem ? (cITransaction*)((cSmallB*)mem)->Init((int)id, (int)(id >> 32)) : 0;
+    typedef void (deque<TransactionPtr>::*AddTransaction)(cITransaction*, bool);
+    (((deque<TransactionPtr>*)&mTransactionQueue)->*reinterpret_cast<AddTransaction>(&deque<TransactionPtr>::PushSlow))(t, true);
+    ProcessTransactionQueue();
+    if (SP::Pollen::GetAssetState(*pKey) != 1)
+        ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->AddPending2(id);
+}
 
 // @ 0x00610df0
 template <class T, int N>
@@ -3254,22 +3247,90 @@ void TxnDeque_00610e90::Clear()
     erase(first, mItEnd);
 }
 
+namespace SP { extern "C" void* GetCommandServer() throw(...); }  // 0x006895b0
+class IRefCounted;
+namespace UI { void SetInsertDiscHandle(IRefCounted* pHandle); }  // 0x0060b8b0
+namespace SP { namespace Pollen { class IUnknownCast; void SetAuthManager(IUnknownCast* pManager); } }  // 0x00607530
+namespace mig_00613240 { struct cListenerSet { void Shutdown(); }; }  // 0x00613a10
+extern "C" SP::cICommandServer::cGameCommandInfo g_151fafc[3];  // the pollinator's three cheat commands
+extern "C" const char* g_151fb20;
+extern "C" const char* g_151fb24;
+struct cICheatManager_s00610f30 {
+    PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6)
+    virtual void RemoveCheat(const char* pName);  // +0x1c
+};
+struct IAuthManager_s00610f30 {
+    PV(0) PV(1) PV(2) PV(3) PV(4)
+    virtual void Shutdown();  // +0x14
+};
+struct Deletable_s00610f30 { virtual ~Deletable_s00610f30(); };
+struct Layout_s00610f30 { char mBase[0x5c]; mig_00613240::cListenerSet* mpListenerSet; };
+
 // @ 0x00610f30
-void FUN_00610f30(void* self, void* a, void* b)
-{ (void)self; (void)a; (void)b; }
+bool SP::cPollinator::Shutdown()
+{
+    if (cICheatManager_s00610f30* const pCheats = (cICheatManager_s00610f30*)SP::CheatManager()) {
+        pCheats->RemoveCheat(g_151fb20);
+        pCheats->RemoveCheat(g_151fb24);
+    }
+    if (mpHTTPClient) {
+        mpHTTPClient->Shutdown();
+        mpHTTPClient = 0;
+    }
+    ActiveTransactionMap& active = (ActiveTransactionMap&)mActiveTransactions;
+    active.DoNukeSubtree((ActiveNode*)active.mAnchor.mpParent);
+    active.mAnchor.mpRight = &active.mAnchor;
+    active.mAnchor.mpLeft = &active.mAnchor;
+    active.mAnchor.mpParent = 0;
+    active.mAnchor.mColor = 0;
+    active.mnSize = 0;
+    if (EA::Messaging::Server* const pServer = EA::Messaging::GetServer()) {
+        pServer->RemoveHandler(this, 0x164d214, -9999);
+        pServer->RemoveHandler(this, 0x2ba2010, -9999);
+        pServer->RemoveHandler(this, 0x73e46f6, -9999);
+        pServer->RemoveHandler(this, 0x611a3f72, -9999);
+        pServer->RemoveHandler(this, 0x238de9c, -9999);
+        pServer->RemoveHandler(this, 0x457076f, -9999);
+        pServer->RemoveHandler(this, 0x46d05ee, -9999);
+        pServer->RemoveHandler(this, 0x55be439, -9999);
+        pServer->RemoveHandler(this, 0x55e8bc8, -9999);
+        pServer->RemoveHandler(this, 0x55e8be4, -9999);
+        pServer->RemoveHandler(this, 0x56cd8c4, -9999);
+        pServer->RemoveHandler(this, 0x49a3777, -9999);
+        pServer->RemoveHandler(this, 0x5d313c7, -9999);
+        pServer->RemoveHandler(this, 0x5fff3ff, -9999);
+        ((SP::cICommandServer*)SP::GetCommandServer())->UnregisterCommands(g_151fafc, 3);
+        for (int i = 0; i < 3; ++i)
+            EA::Messaging::GetServer()->RemoveHandler(this, g_151fafc[i].mnID, -9999);
+    }
+    UI::SetInsertDiscHandle(0);
+    ((IAuthManager_s00610f30*)SP::Pollen::AuthManager())->Shutdown();
+    SP::Pollen::SetAuthManager(0);
+    mig_00613240::cListenerSet*& pListenerSet = ((Layout_s00610f30*)this)->mpListenerSet;
+    if (pListenerSet) {
+        pListenerSet->Shutdown();
+        delete (Deletable_s00610f30*)pListenerSet;
+        pListenerSet = 0;
+    }
+    if (mpAsssetDirectory) {
+        ((SP::Pollen::PollinatorAssetDirectory*)mpAsssetDirectory)->Shutdown();
+        delete (Deletable_s00610f30*)mpAsssetDirectory;
+        mpAsssetDirectory = 0;
+    }
+    return true;
+}
 
 // @ 0x00611170
-namespace SP {
-__declspec(noinline) void cPollinator_s0061_08a0::CancelTransactions(int id)
+__declspec(noinline) void SP::cPollinator::CancelTransactions(unsigned int id)
 {
-    // Walk the active-transaction rbtree and remove entries whose transaction id matches.
-    for (RbNodeBase* p = mActiveAnchor.mpLeft; p != &mActiveAnchor; p = (RbNodeBase*)RBTreeIncrement((RBNode*)p)) {
-        (void)p;
-        (void)id;
+    ActiveTransactionMap& active = (ActiveTransactionMap&)mActiveTransactions;
+    for (ActiveNodeBase* p = active.mAnchor.mpLeft; p != &active.mAnchor; p = (ActiveNodeBase*)RBTreeIncrement((RBNode*)p)) {
+        ActiveNode* const pNode = (ActiveNode*)p;
+        if (pNode->mValue.mpTransaction.mpObject->TypeID() == id)
+            ((HTTPClientImpl*)mpHTTPClient.mpObject)->CancelJob(pNode->mKey);
     }
-    (void)id;
+    ((TransactionDeque_s0061_08a0*)&mTransactionQueue)->CancelId(id);
 }
-}  // namespace SP
 
 // @ 0x006111c0
 namespace SP {
@@ -3381,9 +3442,17 @@ void cPollinator::CancelAllTransactions()
 }
 }  // namespace SP
 
+extern "C" SP::Feed::FeedDescription* FUN_0060ee50(SP::Feed::FeedDescription* first, SP::Feed::FeedDescription* last, SP::Feed::FeedDescription* dest);  // 0x0060ee50
+
 // @ 0x00611550
-void* FUN_00611550(void* self, void* p)
-{ (void)self; return p; }
+SP::Feed::FeedDescription_s0061_1860* SP::FeedDescriptionVector::erase(SP::Feed::FeedDescription_s0061_1860* it)
+{
+    if (it + 1 < mpEnd)
+        FUN_0060ee50((SP::Feed::FeedDescription*)(it + 1), (SP::Feed::FeedDescription*)mpEnd, (SP::Feed::FeedDescription*)it);
+    --mpEnd;
+    ((SP::Feed::FeedDescription*)mpEnd)->~FeedDescription();
+    return it;
+}
 
 // cPollinator construction and teardown (retail layout: vtable +0x0, field +0x4, deque +0x8, rb-tree +0x34,
 // vectors at +0x68 / +0x7c / +0x98 / +0xb4 / +0xc8 / +0xdc / +0xf4, string at +0x110).
@@ -3395,9 +3464,6 @@ extern "C" void FUN_00547840();   // 0x00547840 ~PollinatorFeedDesc
 struct PollinatorFeedDesc_s0061_1580 { char mData[0x70]; ~PollinatorFeedDesc_s0061_1580() { ((void(__thiscall*)(void*))FUN_00547840)(this); } };  // 0x00547840
 struct IPollinatorField4_s0061_1580 { virtual void v0(); virtual void Release(); };
 struct PollinatorFeedVec7c_s0061_1580 {
-};
-struct PollinatorRbAnchor34_s0061_1580 {
-    void Release(void* node);    // 0x0060f8a0 (thiscall + pushed arg)
 };
 struct PollinatorDequeIt_s0061_1580 {
     void* mpCurrent; void* mpBegin; void* mpEnd; void** mpCurrentArrayPtr;
@@ -3509,7 +3575,7 @@ void PollinatorRaw_s0061_1580::Destroy()
     if (*(void**)(p + 0x68) && *(int*)(*(char**)(p + 0x68) - 4) != 0)
         operator delete[](*(void**)(p + 0x68));
     {
-        ((PollinatorRbAnchor34_s0061_1580*)(p + 0x34))->Release(*(void**)(p + 0x40));
+        ((ActiveTransactionMap*)(p + 0x34))->DoNukeSubtree(*(ActiveNode**)(p + 0x40));
     }
     ((PollinatorDeque8_s0061_1580*)(p + 8))->Dtor();
     {
@@ -3684,7 +3750,7 @@ bool cPollinator_s0061_1860::HandleMessage(uint32_t messageID, void* pMessage)
         break;
     }
     case 0x5d313c7:
-        CancelTransactions(*(uint32_t*)pMessage);
+        ((SP::cPollinator*)this)->CancelTransactions(*(uint32_t*)pMessage);
         break;
     case 0x5fff3ff:
         if (mbPollinationEnabled && pMessage) {

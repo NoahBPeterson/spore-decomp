@@ -68,3 +68,6 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?StartSetiAmbush@cSPSimulatorSpaceGame_s0100_8910@@QAEXXZ  010097f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_010066e0@@YIPAXPAX0@Z  010066e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromSolarToGalaxy@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  01008100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromPlanetToSolar@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  01007ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?OnBan@cStarRecord@@QAEXXZ  00bba2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SolarSystemSpawnNPC_UFOs@cSPSimulatorSpaceGame_s0100_9df0@SP@@QAEXM@Z  010091d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

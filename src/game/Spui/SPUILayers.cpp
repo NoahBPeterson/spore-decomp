@@ -427,7 +427,7 @@ struct LayeredObject;
 struct ObjectWinProc : IRefObject {
     uint32_t mProcHeader[2];                                                // +0x04..+0x0b
     LayeredObject* mpOwner;                                                 // +0x0c
-    uint32_t OnMessage(void* win, void* msg);                               // 0x0080f9d0
+    bool OnMessage(void* win, void* msg);                                   // 0x0080f9d0
 };
 
 // Retail cSPUILayeredObject layout (src/game/include/cSPUILayeredObject.h omits the pointer at
@@ -1644,17 +1644,15 @@ void cSPUILayerManager::DrawLayer(unsigned int a, unsigned int b, const cViewer*
 }
 
 // @ 0x0080f9d0
-uint32_t ObjectWinProc::OnMessage(void* win, void* msg)
+bool ObjectWinProc::OnMessage(void* win, void* msg)
 {
     WinMsgHeader* header = static_cast<WinMsgHeader*>(msg);
     if (header->mType == 0x12) {
         LayeredObject* obj = mpOwner;
-        if (obj && obj->mpWindow == win && obj->mbAttached) {
-            cSPUILayerManager* lm = Canvas_0067cad0();
-            lm->RemoveObject(obj);
-        }
+        if (obj->mpWindow == win && obj->mbAttached)
+            Canvas_0067cad0()->RemoveObject(obj);
     }
-    return 0;
+    return false;
 }
 
 // @ 0x0080fa00

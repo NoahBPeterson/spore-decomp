@@ -29,6 +29,11 @@ struct URL {  // defined in UTFSpore_Win32/URL.cpp: static member carrying 0x009
     int Fn94baa0();  // 0x0094baa0
     static bool IsURLRelative(const char* url);  // 0x0094ba30
 };
+namespace SP { namespace Pollen {
+struct cURLParts {  // defined in SPEditors/SPCookie.cpp
+    ~cURLParts();  // 0x0060a100
+};
+} }
 namespace SP {  // AtomicRef defined in SPEditors/SPPollinator.cpp: destructor carries 0x0060d210
 struct AtomicRef {
     void* mpObject;
@@ -45,6 +50,7 @@ unsigned int Sockets_ParseAddress(char*);  // 0x0094c130
 // Retail globals and external helpers (address in comment)
 extern "C" char g_1667bad[];                                // 0x01667bad
 extern "C" char gHTTPRequestVtbl[];                                 // 0x013fb19c (vtbl_UTFInternet::HTTPRequest)
+extern "C" char g_143f258[];                                        // 0x0143f258
 extern "C" char gHTTPResponseVtbl[];                                // 0x0143f238 (vtbl_UTFInternet::HTTPResponse)
 extern "C" char gHTTPClientExVtbl[];                                // 0x0143f240
 extern "C" char gHTTPClientExVtbl2[];                               // 0x0143f23c
@@ -517,11 +523,14 @@ struct RetailHTTPResponse {
 
     RetailHTTPResponse();                           // 0x00943de0
     ~RetailHTTPResponse();                          // 0x00943ea0
-    bool Clear();                                   // 0x00944bd0
+    void Clear();                                   // 0x00944bd0
 };
 
 namespace EA { namespace Internet {
-struct RetailURL { void SetURL(char const* url, bool force); };   // 0x0094a6a0, URL.cpp
+struct RetailURL {
+    RetailURL();                                    // 0x0094a4c0, URL.cpp
+    void SetURL(char const* url, bool force);       // 0x0094a6a0, URL.cpp
+};
 } }
 // Retail URL is 0x2c4 bytes (differs from dev URL.h's 0xb0-byte layout).
 struct RetailURL {
@@ -1981,7 +1990,7 @@ public:
     HTTPClientCtor_s00943f60* ctor();
 };
 
-// @ 0x00943f60  EA::Internet::HTTPClient ctor (slice spelling HTTPClientCtor::ctor)
+// 0x00943f60  EA::Internet::HTTPClient ctor, unmatched copy (the proven one is in match/slices/s00943f60; slice spelling HTTPClientCtor::ctor)
 HTTPClientCtor_s00943f60* HTTPClientCtor_s00943f60::ctor()
 {
     char* self = reinterpret_cast<char*>(this);
@@ -2193,10 +2202,6 @@ struct CookieWorker_s00944e10 {
     void* mp24;
 };
 
-// @ 0x009442e0
-
-// @ 0x00944380
-
 // Declarations shared by 0x00944660 and 0x00944a10.  The EASTL string is a local stand-in
 // (the generated eastl::basic_string has a different template signature); the rest are the
 // retail stand-ins this object uses.
@@ -2344,16 +2349,12 @@ struct UTFHTTPRequest {
     void reserve(u32 n);                        // 0x0047c600
     void Dtor();                                       // 0x00530670
 }; namespace EA { namespace Internet { using ::MapStr;
-// @ 0x00944850
-
 // @ 0x00944a10  UTFInternet::HTTPRequest::AddRequestParameterStr (thunk)
 bool UTFHTTPRequest::AddRequestParameterStr(const HeapString& name, const HeapString& value) {
     const char* v = value.mpBegin;
     const char* n = name.mpBegin;
     return AddRequestParameter(n, v);
 }
-
-// @ 0x00944a30
 
 struct HeaderMap {
     HeaderVec mHeaders;                                // +0x00
@@ -2365,6 +2366,80 @@ struct HeaderMap {
     bool AddHeaderEntryField(int field, const char** ppValue);      // 0x00944d50
     __declspec(noinline) bool AddHeaderEntryFieldV(int field, const char* pV2);  // 0x00944db0
 };
+// @ 0x00944850  eastl::vector<pair<string, string>>::erase
+HeaderPair* HeaderVec::erase(HeaderPair* pos) {
+    if (pos + 1 < mpEnd)
+        CopyHeaders(reinterpret_cast< ::Job*>(pos + 1), reinterpret_cast< ::Job*>(mpEnd), reinterpret_cast< ::Job*>(pos));
+    --mpEnd;
+    HeaderPair* last = mpEnd;
+    last->second.Destroy();
+    last->first.Destroy();
+    return pos;
+}
+
+// @ 0x00944a30  EA::Internet::HTTPHeaders::RemoveHeaderEntryWorker
+bool HeaderMap::RemoveHeaderEntryWorker(const char* pField, int nWhich) {
+    int count = 0;
+    if (pField != 0) {
+        if ((int)strlen(pField) != 0) {
+            HeaderPair* it = mHeaders.mpBegin;
+            if (it != mHeaders.mpEnd) {
+                do {
+                    const char* headerField = it->first.mpBegin;
+                    if (_stricmp(headerField, pField) == 0) {
+                        if (count == nWhich) {
+                            mHeaders.erase(it);
+                            return true;
+                        }
+                        ++count;
+                    }
+                    ++it;
+                } while (it != mHeaders.mpEnd);
+            }
+            return false;
+        }
+    }
+    return false;
+}
+
+// @ 0x00944cb0  EA::Internet::HTTPHeaders::AddHeaderEntry
+bool HeaderMap::AddHeaderEntry(const char* pValue, const char** ppValue) {
+    if (pValue == 0 || *pValue == 0)
+        return false;
+    mHeaders.push_back_empty();
+    mHeaders.mpEnd[-1].first.assign(pValue);
+    mHeaders.mpEnd[-1].second.assign(*ppValue);
+    return true;
+}
+
+// @ 0x00944d00  EA::Internet::HTTPHeaders::AddHeaderEntryV (nullable value)
+bool HeaderMap::AddHeaderEntryV(const char* pValue, const char* pV2) {
+    if (pValue == 0 || *pValue == 0)
+        return false;
+    mHeaders.push_back_empty();
+    mHeaders.mpEnd[-1].first.assign(pValue);
+    if (pV2 != 0)
+        mHeaders.mpEnd[-1].second.assign(pV2);
+    return true;
+}
+
+// @ 0x00944380  EA::Internet::HTTPRequest::~HTTPRequest
+void UTFHTTPRequest::Destroy() {
+    if (mpD90 != 0)
+        static_cast<EA::IO::IStream*>(mpD90)->Release();
+    if (mpD8c != 0)
+        static_cast<EA::IO::IStream*>(mpD8c)->Release();
+    HeaderVec* v = &mVec2f4;
+    reinterpret_cast<HeaderVector::RangeFn>(HeaderDestroyRange)(reinterpret_cast<HeaderVector*>(v),
+        reinterpret_cast< ::Job*>(v->mpBegin), reinterpret_cast< ::Job*>(v->mpEnd));
+    if (v->mpBegin != 0 && v->mpBegin != v->mpSelf)
+        operator delete[](v->mpBegin);
+    mStr0e0.Destroy();
+    reinterpret_cast<SP::Pollen::cURLParts*>(&mURL)->~cURLParts();
+    mMethod.Destroy();
+    mpVtbl = gHTTPRequestVtbl;
+}
+
 // @ 0x00944ac0  EA::Internet::HTTPHeaders::RemoveHeaderEntry (ret 8)
 bool HeaderMap::RemoveHeaderEntry(int field, int nWhich) {
     const char* name = (const char*)HeaderFieldToFieldString(field);
@@ -2378,12 +2453,6 @@ void HeaderVec::push_back_empty() {
     else
         insert(mpEnd, HeaderPair());
 }
-
-// @ 0x00944bd0
-
-// @ 0x00944cb0
-
-// @ 0x00944d00
 
 // @ 0x00944d50  EA::Internet::HTTPHeaders::AddHeaderEntryField (by field id, ret 8)
 bool HeaderMap::AddHeaderEntryField(int field, const char** ppValue) {
@@ -2415,6 +2484,66 @@ bool HeaderMap::AddHeaderEntryFieldV(int field, const char* pV2) {
 }}
 __forceinline void HeaderVector::AddHeaderStr(int field, const char* v) {
     reinterpret_cast<EA::Internet::HeaderMap*>(this)->AddHeaderEntryFieldV(field, v);
+}
+
+// @ 0x009442e0  EA::Internet::HTTPRequest::HTTPRequest
+void* RetailHTTPRequest::ctor() {
+    EA::Internet::UTFHTTPRequest* self = reinterpret_cast<EA::Internet::UTFHTTPRequest*>(this);
+    self->mpVtbl = gHTTPRequestVtbl;
+    _InterlockedExchange(reinterpret_cast<volatile long*>(&self->mnRefCount), 0);
+    self->mpVtbl = g_143f258;
+    self->mMethod.mpSelf = self->mMethod.mBuffer;
+    _ReadWriteBarrier();
+    self->mMethod.mpEnd = self->mMethod.mBuffer;
+    self->mMethod.mpBegin = self->mMethod.mBuffer;
+    self->mMethod.mpCapacity = self->mMethod.mpBegin + 0x10;
+    char* b = self->mMethod.mpBegin;
+    _ReadWriteBarrier();
+    b[0] = 0;
+    self->m2c = 0;
+    reinterpret_cast<EA::Internet::RetailURL*>(&self->mURL)->RetailURL::RetailURL();
+    self->mStr0e0.mpSelf = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpEnd = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpBegin = self->mStr0e0.mBuffer;
+    self->mStr0e0.mpCapacity = self->mStr0e0.mpBegin + 0x200;
+    self->mStr0e0.mpBegin[0] = 0;
+    self->mVec2f4.init();
+    self->mpD8c = 0;
+    self->mpD90 = 0;
+    self->mpD94 = 0;
+    return this;
+}
+
+// @ 0x00944bd0  EA::Internet::HTTPResponse::Clear
+void RetailHTTPResponse::Clear() {
+    if (msSource.mpBegin != msSource.mpEnd) {
+        *msSource.mpBegin = 0;
+        msSource.mpEnd = msSource.mpBegin;
+    }
+    if (msOriginalSource.mpBegin != msOriginalSource.mpEnd) {
+        *msOriginalSource.mpBegin = 0;
+        msOriginalSource.mpEnd = msOriginalSource.mpBegin;
+    }
+    mnRedirectionCount = 0;
+    mnMajorVersion = -1;
+    mnMinorVersion = -1;
+    mnStatusCode = 0;
+    _ReadWriteBarrier();
+    if (msStatusMessage.mpBegin != msStatusMessage.mpEnd) {
+        *msStatusMessage.mpBegin = 0;
+        msStatusMessage.mpEnd = msStatusMessage.mpBegin;
+    }
+    HeaderVector* v = &mResponseHeaders;
+    Job* b = v->mpBegin;
+    Job* e = v->mpEnd;
+    Job* res = CopyHeaders(e, e, b);
+    reinterpret_cast<HeaderVector::RangeFn>(HeaderDestroyRange)(v, res, v->mpEnd);
+    v->mpEnd -= (e - b);
+    if (mpResponseBodyStream != 0) {
+        EA::IO::IStream* p = mpResponseBodyStream;
+        mpResponseBodyStream = 0;
+        p->Release();
+    }
 }
 namespace EA { namespace Internet {
 // @ 0x00944e10  EA::Internet::HTTPClient::AddCookie (slice spelling HTTPClientEx::AddCookie)
@@ -2549,7 +2678,7 @@ bool HTTPClientImpl::WriteRequestHeaders(RetailWorkerThreadInfo* wti)
 
     if ((msProxyServerAddress.mpEnd - msProxyServerAddress.mpBegin) != 0) {
         const char* proxyId = HeaderFieldToFieldString(0xe);
-        hdr->SetHeaderId(proxyId, 0);
+        reinterpret_cast<EA::Internet::HeaderMap*>(hdr)->RemoveHeaderEntryWorker(proxyId, 0);
         s.append("http://", "http://" + 7);
         eastl::RawString8* part = req->mSource.GetPart(3);
         s.append(part->mpBegin, StrEnd(part->mpBegin));

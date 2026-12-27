@@ -29,36 +29,7 @@ float VectorLength(const Vector3& v);                       // @ 0x40ae50
 Vector3 operator*(const Vector3& v, const float& s);        // @ 0x41dca0
 Vector3 operator/(const Vector3& v, const float& s);        // @ 0x453880
 
-struct cSPTransform {                               // 0x38 bytes
-    uint16_t mFlags;                                // +0x00
-    uint16_t mModificationCount;                    // +0x02
-    Vector3 mTranslation;                           // +0x04
-    float mScale;                                   // +0x10
-    cSPMatrix3 mRotation;                           // +0x14
-    cSPTransform();                                 // @ 0x409930
-    void SetRotation(const cSPMatrix3& m) { mRotation = m; mFlags |= 2; mModificationCount++; }
-    void SetScale(float s) { mScale = s; mModificationCount++; }
-    void SetTranslation(const Vector3& v) { mTranslation = v; mFlags |= 4; mModificationCount++; }
-};
-struct cSPBoundingBox {                             // 0x18 bytes
-    cSPVector3 mMin, mMax;
-    void Transform(const cSPTransform& t);          // @ 0x409dd0
-};
-bool SegmentBoxIntersect(const Vector3& dir, const Vector3& origin,
-                         const cSPBoundingBox& box, float* t);   // @ 0x6989d0
 
-template<int N> struct bitset {                     // eastl::bitset<N>
-    uint32_t mWord[(N + 31) / 32];
-    __forceinline uint32_t& DoGetWord(uint32_t i) { return mWord[i >> 5]; }
-    __forceinline void set(uint32_t n, bool value) {
-        if (n < N) {
-            if (value)
-                DoGetWord(n) |= 1u << (n % 32);
-            else
-                DoGetWord(n) &= ~(1u << (n % 32));
-        }
-    }
-};
 
 template<class T> struct AutoRefCount {             // EA::AutoRefCount<T>: one pointer
     T* mpObject;
@@ -72,7 +43,6 @@ struct cIModelWorld;                                // only used as a pointer he
 struct cSPEditorBlock {
     char pad00[0x18];
     AutoRefCount<cIModelWorld> mModelWorld;         // +0x18
-    cSPBoundingBox GetBBox(int mode, bool a, bool b);   // @ 0x44ae00
 };
 
 #define PV(n) virtual void _v##n();
@@ -87,7 +57,7 @@ struct cMWModel {
     uint32_t mFlags;           // +0x04
     char pad08[0x38];
     int mRefCount;             // +0x40
-    bitset<64> mGroups;        // +0x44
+    uint32_t mGroups[2];       // +0x44
 };
 
 struct RotationBall {
@@ -109,8 +79,6 @@ struct RotationBall {
     void Destroy();
     void* AsInterface(uint32_t id);
     void UpdateOffset();
-    void CalculateBallOffset();
-    void Init(IModelManager* o, cSPEditorBlock* block, cSPVector3 offset, bool flag);
     Vector3* GetTuningOffset(Vector3* out);
 
     // base-class entry points (defined in other slices; masked relocations)
@@ -164,56 +132,6 @@ void RotationBall::UpdateOffset()
         *(uint16_t*)((char*)(cMWModel*)this->mModel + 8) |= 4;
         ++*(uint16_t*)((char*)(cMWModel*)this->mModel + 0xa);
     }
-}
-
-// @ 0x00483140
-void RotationBall::CalculateBallOffset()
-{
-    if (this->mBlock) {
-        cSPBoundingBox chunk = this->mBlock->GetBBox(2, false, false);
-        cSPTransform p15;
-        p15.SetRotation(kMatrix_15d53d8);
-        p15.SetTranslation(kZeroVec_15d5508);
-        p15.SetScale(1.0f);
-        chunk.Transform(p15);
-        ScratchSlots<40>();
-        float length = VectorLength(this->mOffset);
-        cSPVector3 v32 = this->mOffset / length;
-        float tmp = 100.0f;
-        cSPVector3 n25 = kZeroVec_15d5508;
-        cSPVector3 u = v32 * tmp;
-        float v4;
-        if (SegmentBoxIntersect(u, n25, chunk, &v4))
-            this->mDistanceFromBoundingBox = length - (1.0f - v4) * tmp;
-        else
-            this->mDistanceFromBoundingBox = 0.0f;
-    }
-}
-
-// @ 0x00483350
-void RotationBall::Init(IModelManager* o, cSPEditorBlock* block, cSPVector3 offset, bool flag)
-{
-    this->BaseInit(block, flag, 0, 0);
-    this->mOffset = offset;
-    this->CalculateBallOffset();
-    this->mExists = true;
-    this->mIsHidden = false;
-    cIModelWorld* worldConv = this->mBlock->mModelWorld;
-    cIModelWorld* world = worldConv;
-    (void)world;
-    if (flag) {
-        cMWModel* modelConv = this->mModel;
-        if (modelConv) {
-            cMWModel* mpModel = this->mModel;
-            uint32_t nID = o->GetGroupFlag(0x31390733, 0);
-            bitset<64>& groups = mpModel->mGroups;
-            groups.set(nID, true);
-        }
-    } else {
-        this->mExists = false;
-    }
-    if (!this->mExists)
-        ((void(__thiscall*)(RotationBall*))this->vptr[0x4c / 4])(this);
 }
 
 // @ 0x00483490

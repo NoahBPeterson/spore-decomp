@@ -50,3 +50,4 @@
 ../src/game/SPEngine/SPGameCommand.cpp  ?RegisterCommand@CommandServerImpl@@QAE_NIPB_WPAX@Z  0068bda0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  __unwindfunclet$?ConvertCommandToString@StringCmdGeneratorData@@QAE_NHPAUIParamSet@@PAUWString_s00849f70@@@Z$0  0120ca80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGameCommand.cpp  __unwindfunclet$?RegisterGenerator@CommandServer@port_0068abb0@@QAE_NPAUObject@2@@Z$0  012142b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGameCommand.cpp  ?DoNukeSubtree@VMap@@QAEXPAUVMapNode@@@Z  0068a0f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

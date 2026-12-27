@@ -80,3 +80,5 @@
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?DefaultProjectile_StartTool@@YG_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01056f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CanUseToolAtLocation@cSPPlaceColonyToolStrategy@@QAE_NPAUStrategy@@PBUcSPVector3@@H@Z  0105b6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPToolStrategies.cpp  ?CreatePanicBubbleForTool@SP@@YAXPAVcSPToolStrategy_s0105_93e0@1@UVector3_s0105_93e0@@@Z  01059170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?ArtilleryWeapon_StartTool@@YG_NPAUcStrategyTool@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@PAX@Z  01057d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPToolStrategies.cpp  ?DefaultProjectileWeaponDoToolAction_s0105b350@@YG_NPAUStrategy@@PBV?$Vector3Template@M$0A@@fpu@math@rw@@HPAVcGameData@SP@@@Z  0105b350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

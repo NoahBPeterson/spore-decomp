@@ -328,14 +328,13 @@ public:
     __declspec(noinline) void SetJobPriorityUnderLock(cJobData* job, int priority);  // 0x00690930
     __declspec(noinline) void CheckDependentPriority(cJobData* job, int priority);
     __declspec(noinline) void InsertWaitingThread(int priority);
-    __declspec(noinline) void FlushWaitingLists();
+    __declspec(noinline) void FlushWaitingLists();  // 0x006915c0
     void AddWaitingJob(int priority);
     void FlushWaiting();
     void RunJob(MutexScopedLock* lock, cJobThread* thread, cJobData* job);
     __declspec(noinline) bool RunUnderLock(MutexScopedLock* lock, cJobThread* thread, TimeBudget* budget, bool noWait);
     __declspec(noinline) void WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job);
     void SyncThreadTime(unsigned int t);  // 0x00691500
-    void WakeUp();  // 0x006915c0
     void FailNonRunnableJobsExt();  // 0x006910a0
     unsigned int GetMaxDependentPriorityThis(cJobData* job);  // 0x0068ffb0
     void WaitForJob_s006925c0(cJobData* job);  // 0x00692640
@@ -345,6 +344,7 @@ public:
 struct RetailThread {  // defined in UTFSpore_Win32/_at_00920000.cpp
     enum Status { kStatusNone };
     Status WaitForEnd(const unsigned int& timeout, int* status);  // 0x00922940
+    bool SetPriority(int priority);  // 0x00922ab0
 };
 
 struct cJobThreadExt : public cJobThread {
@@ -554,16 +554,16 @@ void ClsF5B0::Set(VObj* p)
 }
 
 // @ 0x0068f5d0
-void JobCondition::Broadcast()
+__declspec(noinline) void JobCondition::Broadcast()
 {
     intrusive_list_node* h = &mWaitList.mAnchor;
-    while (h->mpNext != h) {
+    while (h->mpPrev != h) {
         intrusive_list_node* n = h->mpNext;
-        intrusive_list_node* p = n->mpNext;
+        intrusive_list_node* p = n->mpPrev;
         if (p != n) {
-            intrusive_list_node* q = n->mpPrev;
-            p->mpPrev = q;
-            q->mpNext = p;
+            intrusive_list_node* q = n->mpNext;
+            p->mpNext = q;
+            q->mpPrev = p;
             n->mpNext = n;
             n->mpPrev = n;
             static_cast<JobWaitNode*>(n)->mSemaphore.Post(1);
@@ -1457,9 +1457,41 @@ void InsertWaitingThread_stub(cJobThread* t, int priority)
     (void)t; (void)priority;
 }
 
+// The two vectors of the waiting lists (begin/end/capacity and an 8-byte allocator).
+template <typename T>
+struct JobWaitingVec_s006915c0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator[2];
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t i) { return mpBegin[i]; }
+    void clear()
+    {
+        T* const first = mpBegin;
+        T* const last = mpEnd;
+        memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+    }
+};
+
+// Restores the thread priorities recorded by InsertWaitingThread once the last waiting job has been let through.
+// The header's two blob names are the other way round: the priorities are at +0x1a4, the threads at +0x1b8.
 // @ 0x006915c0
-void FlushWaitingLists_stub()
+void cJobManagerExt::FlushWaitingLists()
 {
+    if (mnActiveJobCount > 0) {
+        if (--mnActiveJobCount == 0) {
+            JobWaitingVec_s006915c0<unsigned int>& priorities =
+                *reinterpret_cast<JobWaitingVec_s006915c0<unsigned int>*>(mWaitingThreads);      // +0x1a4
+            JobWaitingVec_s006915c0<EA::Thread::Thread*>& threads =
+                *reinterpret_cast<JobWaitingVec_s006915c0<EA::Thread::Thread*>*>(mWaitingPriorities);   // +0x1b8
+            for (int i = (int)priorities.size() - 1; i >= 0; --i)
+                reinterpret_cast<RetailThread*>(threads[i])->SetPriority((int)priorities[i]);
+            priorities.clear();
+            threads.clear();
+        }
+    }
 }
 
 // @ 0x00691680
@@ -1669,7 +1701,7 @@ void cJobManagerExt::WaitForJobUnderLock(MutexScopedLock* lock, cJobData* job)
     }
     if (!thread)
         PushFront(&mFreeWaitNodes.mAnchor, node);
-    WakeUp();
+    FlushWaitingLists();
 }
 
 // @ 0x00692330

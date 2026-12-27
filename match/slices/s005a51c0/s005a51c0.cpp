@@ -329,7 +329,6 @@ public:
     __declspec(noinline) void MainColorSelected();  // 0x005a5960
     void SetFromSwatch(cSPColorSwatch* other);      // 0x005a5ae0
     bool DoMessage(IWindow* pWindow, const MessageU& msg);  // 0x005a5b70
-    void Cleanup();                                 // 0x005a5db0
     void SetArea(EA::RectT area, bool b);          // 0x005a4500
     void Init(cPropertyList* config, ColorPOD color,
               float l, float t, float rr, float bb,
@@ -686,24 +685,3 @@ bool cSPColorSwatch::DoMessage(IWindow* pWindow, const MessageU& msg) {
     }
 }
 
-// @ 0x005a5db0  SP::cSPColorSwatch::Cleanup
-void cSPColorSwatch::Cleanup() {
-    eastl::sp_vector<EA::AutoRefCount<cSPColorSwatch> >& swatches = mExpansionSwatches;
-    int n = (int)(swatches.mpEnd - swatches.mpBegin);
-    for (int i = 0; i < n; i++)
-        swatches.mpBegin[i]->Cleanup();
-    if (mWinRoot) {
-        mWinRoot->Detach();
-        if (mWinRoot->GetParent()) {
-            if (mWinExpansion)
-                mWinExpansion->GetParent()->RemoveWindow(mWinExpansion);
-            mWinRoot->GetParent()->RemoveWindow(mWinRoot);
-        }
-    }
-    mWinRoot = (IWindow*)0;
-    mWinShine = (IWindow*)0;
-    mWinFrame = (IWindow*)0;
-    mWinFrameGlow = (IWindow*)0;
-    mWinExpansion.Clear();
-    swatches.erase(swatches.begin(), swatches.end());
-}

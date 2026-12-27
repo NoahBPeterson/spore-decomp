@@ -790,6 +790,40 @@ void CreatureBase_s00c02600::UpdateHunger_00c02cb0(float f)
     }
 }
 
+extern float g_01687a00, g_01687a0c, g_01687a10;                  // motive thresholds
+bool __fastcall FUN_00c0bb90(Simulator::cCreatureBase* creature);   // 0x00c0bb90, SPGonzago/SPCreatureBase.cpp
+// The creature as 0x00c02df0 reads it. SP/cSPCreatureBase.h places the combatant base and mLastMotiveState elsewhere.
+struct cCreatureBase_s00c02df0 {
+    char pad000[0x5a8];
+    SP::cCombatant mCombatant;                                  // +0x5a8
+    char pad670[0xb61 - 0x5a8 - sizeof(SP::cCombatant)];
+    bool mbUpdateMotiveEffect;                                  // +0xb61
+    char padb62[0xcc0 - 0xb62];
+    int  mLastMotiveState;                                      // +0xcc0
+
+    bool IsStarving() { return FUN_00c0bb90((Simulator::cCreatureBase*)this); }
+    float GetHunger() { return ((SP::cSPCreatureBase*)this)->GetHunger(); }
+    void UpdateMotiveState();                                   // 0x00c02df0
+};
+
+// @ 0x00c02df0
+void cCreatureBase_s00c02df0::UpdateMotiveState()
+{
+    int state;
+    if (IsStarving() && GetHunger() < g_01687a10)
+        state = 3;
+    else if (IsStarving())
+        state = 5;
+    else if (mCombatant.GetHealthPointPercent() * g_01687a00 < g_01687a0c)
+        state = 4;
+    else
+        state = (g_01687a0c > GetHunger()) ? 2 : 1;
+    if (state != mLastMotiveState) {
+        mLastMotiveState = state;
+        mbUpdateMotiveEffect = true;
+    }
+}
+
 // @ 0x00c02e90
 bool CreatureBase_s00c02600::FUN_00c02e90()
 {

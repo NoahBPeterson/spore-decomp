@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValueImpl@Tree@port_006bf8f0@@QAE?AUIterator@2@PAUNode@2@AB_K_N@Z  006bf140  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?PartialSort_6bf5d0@@YAXPAI00UCmp_6bf5d0@@@Z  006bf240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?DoInsertValue@Tree@port_006bf8f0@@QAE?AUInsertResult@2@AB_KUEmptyTag@2@@Z  006bf2c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFileIndex_v2.cpp  ?WriteToMemory@PFIndexModifiable@ResourceMan@EA@@UAE_NAAPAXAAII_N@Z  006beb60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

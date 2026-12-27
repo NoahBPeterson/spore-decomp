@@ -45,7 +45,6 @@ struct ExtApi {
     char __thiscall c2(int v);                     // 0x00c0e0c0
     int  __thiscall i4();                          // 0x00c0f780
     int  __thiscall i5();                          // 0x00c7d070 vector accessor
-    int  __thiscall i6();                          // 0x00c7d080
     int  __thiscall i7(int a, int b);              // 0x00bc96a0 PlayIdleAnimation
     int  __thiscall i8(int a, int b, float c, int d); // 0x00bc97f0
     int  __thiscall i9(int a, int b);              // 0x00bc98f0 ClearAll
@@ -99,34 +98,6 @@ int FUN_00ebfdc0(int obj)
     case 5:  return 0x7c7b779;
     default: return 0x7c7bb42;
     }
-}
-
-// @ 0x00ec03c0 — first entry of the object-vector at obj+0x670 whose payload
-// exposes a 0x17f243b interface reporting one of two type tags.
-int FUN_00ec03c0(int obj)
-{
-    int base = obj + 0x670;
-    int beg;
-    int end;
-    int p;
-
-    beg = *(int*)EXT(base).i6();
-    end = *(int*)(EXT(base).i6() + 4);
-    if (beg != end) {
-        do {
-            int e = *(int*)beg;
-            if (e != 0) {
-                int s = (*(int (__thiscall**)(int, int))((*(int*)e) + 0xb8))(e, 0x17f243b);
-                if (s != 0) {
-                    int t = (*(int (__thiscall**)(int))((*(int*)s) + 0x20))(s);
-                    if (t == 0x18c6de8 || t == 0x18eb45e)
-                        return e;
-                }
-            }
-            beg += 4;
-        } while (beg != end);
-    }
-    return 0;
 }
 
 // @ 0x00ec0430 — pick an eligible victim for the "creature is tame / being

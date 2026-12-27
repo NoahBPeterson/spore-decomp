@@ -620,7 +620,6 @@ struct RefCounted {
 };
 typedef void (__fastcall* RefCountCall)(void*);
 inline void RefAddRef(RefCounted* p)    { ((RefCountCall)p->mpVtbl[0])(p); }
-inline void RefRelease(RefCounted* p)   { ((RefCountCall)p->mpVtbl[1])(p); }
 
 struct HashNode {
     union { uint32_t mHash; HashNode* mpFreeNext; };  // +0x00 (free-list link while free)
@@ -638,7 +637,6 @@ struct HashTable {
     FixedAlloc  mAlloc;         // +0x1c (free list at +0x2c)
     HashNode* AllocateNode(const HashNode* value);            // @ 0x006ac260
     void      Rehash(unsigned count);                         // @ 0x006ac2f0
-    void      FreeBuckets(HashNode** buckets, unsigned count); // @ 0x006ac5d0
 };
 
 struct NodeFactory {
@@ -721,19 +719,3 @@ void* NodeFactory::NewNode(void** value)
     return node;
 }
 
-// @ 0x006ac5d0
-void HashTable::FreeBuckets(HashNode** buckets, unsigned count)
-{
-    for (unsigned i = 0; i < count; ++i) {
-        HashNode* p = buckets[i];
-        while (p) {
-            HashNode* node = p;
-            p = node->mpNext;
-            if (node->mpValue)
-                RefRelease(node->mpValue);
-            node->mpFreeNext = (HashNode*)mAlloc.mpFreeList;
-            mAlloc.mpFreeList = node;
-        }
-        buckets[i] = 0;
-    }
-}

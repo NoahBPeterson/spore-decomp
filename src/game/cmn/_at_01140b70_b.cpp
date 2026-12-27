@@ -137,7 +137,34 @@ extern "C" void FUN_01141230(int* list, int* node)
 
 extern "C" void* FUN_01141270(uint32_t param_1);
 
-// @ 0x01141690  -- index-then-increment. The _ReadWriteBarrier keeps cl from caching the
+// Snd9 callback registry: count byte at 0x16e7c1e, table at 0x16e7c40. Table stores may alias the count.
+struct SndCbRegistry_s01141690 {
+    signed char count;       // +0x00  0x16e7c1e
+    char        pad[0x21];
+    CbFn        table[8];    // +0x22  0x16e7c40
+};
+extern unsigned char g_16e7c1c;   // 0x16e7c1c, callbacks-enabled flag
+extern unsigned char g_16e7c1e;   // 0x16e7c1e, defined in cmn/ssysinit.cpp
+static inline SndCbRegistry_s01141690& CbRegistry_s01141690() { return *(SndCbRegistry_s01141690*)&g_16e7c1e; }
 
-// @ 0x01141710  -- the enabled flag is a guard around the loop, not a gate the loop body must
+// @ 0x01141690  -- index-then-increment.
+extern "C" void FUN_01141690(int32_t p)
+{
+    CbRegistry_s01141690().table[CbRegistry_s01141690().count] = (CbFn)p;
+    ++CbRegistry_s01141690().count;
+}
+
+// @ 0x01141710  -- the enabled flag is a guard around the loop: retail re-reads the count on every pass.
+extern "C" void FUN_01141710(void)
+{
+    if (g_16e7c1c == 0)
+        return;
+    int i = 0;
+    if (CbRegistry_s01141690().count <= 0)
+        return;
+    do {
+        CbRegistry_s01141690().table[i]();
+        i++;
+    } while (i < CbRegistry_s01141690().count);
+}
 

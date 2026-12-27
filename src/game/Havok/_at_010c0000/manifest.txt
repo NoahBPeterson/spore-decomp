@@ -174,3 +174,4 @@
 ../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkMultiRayConvexAgent_s010cfcf0@@UAEXABVhkCdBody_s010cfcf0@@0ABUhkProcessCollisionInput_s010cfcf0@@AAUhkProcessCollisionOutput_s010cfcf0@@@Z  010cf8d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkSphereShape_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c3880  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkTriangleShape@@UBEXABVhkTransform_s010c_3860@@MAAVhkAabb_s010c_3860@@@Z  010c4140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?isCollisionEnabled@hkGroupFilter_010c3df0@@QBE?AVhkBool_s010c_3860@@II@Z  010c3b80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

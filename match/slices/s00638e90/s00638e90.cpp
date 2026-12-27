@@ -335,20 +335,6 @@ float SP::cSPPlayModeSubModeAction::SetIdleAnimation(cAnimatingCreature* creatur
 }
 
 // ---------------------------------------------------------------------------
-// 0x006392e0  SP::cSPPlayModeSubModeAction::StartBoredAnimation
-// ---------------------------------------------------------------------------
-// @ 0x006392E0
-void SP::cSPPlayModeSubModeAction::StartBoredAnimation(uint32 t)
-{
-    float r = ((T5f)VTSLOT(mAnim, 0xc))(mAnim, mCreatureID, t, 0, 1, 0);
-    mIdleAnimTimer = t;
-    SetIdleAnimation(mAnimCreature, mCreatureID, false, true);
-    mPlayMode->mIdleTime = mPlayMode->mSleepEffectObject + r + 7.0f;
-    mPlayMode->mSleepAnimChangeTime = 1;
-    mQueuedBoredAnimID = 0.0f;
-}
-
-// ---------------------------------------------------------------------------
 // 0x006398f0  SP::cSPPlayModeSubModeAction::MarkKeyInputKeyDown
 // ---------------------------------------------------------------------------
 // @ 0x006398F0
@@ -519,23 +505,4 @@ LAB_00639629:
         uVar14 = 1;
     }
     mAnimCreatureMgr->SetCreatureIsTurning(mCreatureID, uVar14);
-}
-
-// ---------------------------------------------------------------------------
-// 0x00639b70  ::cSPPlayModeSubModeAction::~cSPPlayModeSubModeAction (destructor)
-// ---------------------------------------------------------------------------
-// @ 0x00639B70
-void cSPPlayModeSubModeAction::FUN_00639b70()
-{
-    *(void**)this = (void*)g_13fec78;
-    _ReadWriteBarrier();
-    if (mObj10C != 0)
-        ((T0)VTSLOT(mObj10C, 4))(mObj10C);
-    if (mAlloc54 != 0 && ((int*)mAlloc54)[-1] != 0)
-        operator delete(mAlloc54);
-    if (mObj44 != 0)
-        ((T0)VTSLOT(mObj44, 4))(mObj44);
-    if (mObj38 != 0)
-        ((T0)VTSLOT(mObj38, 4))(mObj38);
-    *(void**)this = (void*)g_13fec40;
 }

@@ -13,9 +13,11 @@ extern "C" char g_1494498[];
 #include "EA/Allocator/GlobalOperators.h"
 #include "game/types.h"
 #include "EA/Variant.h"
+#include "EA/AutoRefCount.h"
 #include "EA/ArgScript/cArgumentSpec.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "SP/cGonzagoSimulator.h"
+#include "SPGonzago/SPGonzagoSimulatorBase.h"
 #include "SP/cPropertyList.h"
 #include "SP/cStarManager.h"
 #include "SP/cViewer.h"
@@ -109,6 +111,15 @@ struct RuleVector {
     uint32_t mAllocPad1;    // +0x14
     Rule mBuffer[18];       // +0x18 (0x318 bytes)
 
+    // The empty state: the rules live in the vector's own buffer.  The pool pointer is written through a reference, as
+    // the inlined constructor of eastl's fixed-pool allocator does.
+    void Init()
+    {
+        Rule*& pool = mpBuffer;
+        pool = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 18;
+    }
     Rule* erase(Rule* first, Rule* last);
     void insert(Rule* pos, uint32_t n, const Rule* value);
     void resize(uint32_t newSize);
@@ -189,37 +200,49 @@ template <class T> struct less {};
 template <class A, class B> struct pair { A first; B second; };
 template <class K, class C> struct vector_set { pair<K*, bool> insert(const K& value); };  // 0x00554020
 }
-struct D_00553be0 { void FUN_00553be0(int n); };  // defined in SPBake/SPPollinatorAssetDirectory.cpp
+struct D_00553be0 { __declspec(noalias) void FUN_00553be0(int n); };  // noalias: the caller's vector stays unexposed; defined in SPBake/SPPollinatorAssetDirectory.cpp
+namespace SP { class cTextureInstance; }
+template <class T> class RefPtr;
+template <class T> class EastlVector { public: void reserve(unsigned int n); };  // 0x004e0880, defined in SPEngine/SPGraphicsTextureUtilities.cpp
 struct Vec {
     void* mpBegin;       // +0x00
     void* mpEnd;         // +0x04
     void* mpCapacity;    // +0x08
     uint32_t mAlloc0;    // +0x0c
     uint32_t mAlloc1;    // +0x10
-    __forceinline void Reserve(uint32_t n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }  // 0x004cd3c0
+    Vec() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline void Erase(uint32_t* first, uint32_t* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd = (uint32_t*)mpEnd - (last - first);
+    }
+    __forceinline void Clear() { Erase((uint32_t*)mpBegin, (uint32_t*)mpEnd); }
+    __forceinline void PopBack() { mpEnd = (uint32_t*)mpEnd - 1; }
+    __forceinline bool Empty() const { return mpBegin == mpEnd; }
+    __forceinline uint32_t& Back() { return ((uint32_t*)mpEnd)[-1]; }
+    __forceinline void InsertRef(const uint32_t& value)
+    {
+        ((eastl_s00553_cc0::vector_set<unsigned int, eastl_s00553_cc0::less<unsigned int> >*)this)->insert(value);
+    }
+    __forceinline void Resize(uint32_t n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }  // 0x004cd3c0
+    __forceinline void Reserve(uint32_t n) { ((EastlVector<RefPtr<SP::cTextureInstance> >*)this)->reserve(n); }  // 0x004e0880
     __forceinline void Insert(unsigned int value)   // 0x00554020
     {
         ((eastl_s00553_cc0::vector_set<unsigned int, eastl_s00553_cc0::less<unsigned int> >*)this)->insert(value);
     }
 };
-class cGonzagoSimulator {
-public:
-    cGonzagoSimulator();   // 0x00b5b6c0
-    void* mpVtable0;       // +0x00
-    uint32_t mPad04;       // +0x04
-    void* mpVtable8;       // +0x08
-    uint32_t mPad0c;       // +0x0c
-};
 struct StringVector {
     void* mpBegin;       // +0x00
     void* mpEnd;         // +0x04
     void* mpCapacity;    // +0x08
+    uint32_t mAlloc0;    // +0x0c
+    uint32_t mAlloc1;    // +0x10
     __forceinline void StringVectorResize(int n) { ((D_00553be0*)this)->FUN_00553be0(n); }  // 0x00553be0
 };
-class cEmpireGrowthSim : public cGonzagoSimulator {
+class cEmpireGrowthSim : public SP::cGonzagoSimulator_s00b20000 {
 public:
     cEmpireGrowthSim();
-    void OnTick(uint32_t dtLo, uint32_t dtHi);
+    void OnTick(uint64_t dt);
     void TakeTurn(uint32_t empireID);                 // 0x00fe9580
     bool IsPlayerProtected();                         // 0x00fe8990
     uint8_t FillOutBehaviorRules(uint32_t mode, StringVector* list);
@@ -240,7 +263,7 @@ public:
     uint32_t mPad74;                  // +0x74
     Vec mEmpireIDs;                   // +0x78
     uint32_t mPad8c;                  // +0x8c
-    cPropertyList* mpPropList;        // +0x90
+    EA::AutoRefCount<cPropertyList> mpPropList; // +0x90
     int mPropListModCount;            // +0x94
     RuleVector mRuleSet[3];           // +0x98 (0x990 bytes)
 };
@@ -273,7 +296,7 @@ struct IParser {
     virtual void s08();                            // 0x08
     virtual void s0c();                            // 0x0c
     virtual void s10();                            // 0x10
-    virtual void s14(const char* name, BehaviorRule* rule, void* extra); // 0x14
+    virtual void s14(const char* name, BehaviorRule* rule); // 0x14
     virtual void s18();
     virtual void s1c();
     virtual void s20();
@@ -281,7 +304,7 @@ struct IParser {
     virtual void s28();
     virtual void s2c();
     virtual void s30();
-    virtual void s34(uint32_t flag);               // 0x34
+    virtual void s34(bool good);               // 0x34
     virtual void s38();
     virtual void s3c();
     virtual void s40();
@@ -1502,83 +1525,82 @@ void RuleVector::resize(uint32_t newSize)
 }
 
 // @ 0x00fea510
-void cEmpireGrowthSim::OnTick(uint32_t dtLo, uint32_t dtHi)
+void cEmpireGrowthSim::OnTick(uint64_t dt)
 {
     if (SP::GetCurrentGameMode() != SP::kSpaceMode)
         return;
     if (((GrowthState*)this)->ShouldGrow() && mForcedTurnCount == 0)
         return;
 
-    cPropertyList* pl = mpPropList;
-    int mod = (pl->mParent.mpObject == 0) ? 0 : pl->GetModificationCount();
-    int stamp = pl->mModificationCount + mod;
-    if (stamp != mPropListModCount) {
-        int mod2 = (pl->mParent.mpObject == 0) ? 0 : pl->GetModificationCount();
-        mPropListModCount = pl->mModificationCount + mod2;
-        TryGetUIntProperty((IPropertyMap*)pl, 0x429d68c, (unsigned int*)&mMinTimeMin);
-        TryGetUIntProperty((IPropertyMap*)mpPropList, 0x429d69c, (unsigned int*)&mMaxTimeMin);
+    const cPropertyList* const list = mpPropList;
+    if ((int)((list->mParent ? list->mParent->GetModificationCount() : 0) + list->mModificationCount) != mPropListModCount) {
+        mPropListModCount = (list->mParent ? list->mParent->GetModificationCount() : 0) + list->mModificationCount;
+        TryGetUIntProperty((IPropertyMap*)list, 0x429d68c, (unsigned int*)&mMinTimeMin);
+        TryGetUIntProperty((IPropertyMap*)mpPropList.mpObject, 0x429d69c, (unsigned int*)&mMaxTimeMin);
     }
 
-    Vec* volatile stack = &mEmpireStack;   // retail keeps this pointer in a stack slot
-    if (stack->mpBegin != stack->mpEnd) {
-        uint32_t empireID = ((uint32_t*)mEmpireStack.mpEnd)[-1];
-        mEmpireStack.mpEnd = (char*)mEmpireStack.mpEnd - 4;
+    Vec& stack = mEmpireStack;
+    if (!mEmpireStack.Empty()) {
+        uint32_t empireID = mEmpireStack.Back();
+        stack.PopBack();
         TakeTurn(empireID);
-        mEmpireIDs.Insert(empireID);
+        mEmpireIDs.InsertRef(empireID);
         return;
     }
 
-    if (mEmpireIDs.mpBegin != mEmpireIDs.mpEnd) {
+    Vec& ids = mEmpireIDs;
+    if (!ids.Empty()) {
         ((SP::cRelationshipManager_s00d0_3860*)SP::RelationshipManager())->FUN_00d04080((SP::tRelEntry*)&mEmpireIDs);
-        mEmpireIDs.mpEnd = mEmpireIDs.mpBegin;
+        ids.Clear();
     }
 
-    int ctx = GetUniverseContext();
-    uint32_t savedLo = 0;
-    uint32_t savedHi = 0;
+    const int context = GetUniverseContext();
+    uint64_t elapsed = 0;
     if (!((GrowthState*)this)->ShouldGrow()) {
-        if ((mLastContext == 2) == (ctx == 2)) {
-            mElapsedTimeSinceLastTick += ((uint64_t)dtHi << 32) | dtLo;
+        if ((mLastContext != 2 && context != 2) || (mLastContext == 2 && context == 2)) {
+            mElapsedTimeSinceLastTick += dt;
         } else {
-            savedLo = (uint32_t)mElapsedTimeSinceLastTick;
-            savedHi = (uint32_t)(mElapsedTimeSinceLastTick >> 32);
+            elapsed = mElapsedTimeSinceLastTick;
             mElapsedTimeSinceLastTick = 0;
-            mLastContext = ctx;
+            mLastContext = context;
         }
-        mElapsedTimeInContext += ((uint64_t)dtHi << 32) | dtLo;
+        mElapsedTimeInContext += dt;
     }
 
-    uint64_t saved = ((uint64_t)savedHi << 32) | savedLo;
-    if ((ctx == 2 && (double)mMinTimeMin * (double)g_TickRate <= (double)(int64_t)saved) ||
-        ((double)mMaxTimeMin * (double)g_TickRate <= (double)(int64_t)mElapsedTimeInContext) ||
-        (mForcedTurnCount != 0)) {
+    if ((context == 2 && (double)elapsed >= mMinTimeMin * g_TickRate) ||
+        (double)mElapsedTimeInContext >= mMaxTimeMin * g_TickRate || mForcedTurnCount != 0) {
         if (mForcedTurnCount != 0)
-            mForcedTurnCount -= 1;
-
+            --mForcedTurnCount;
         mElapsedTimeSinceLastTick = 0;
         mElapsedTimeInContext = 0;
 
-        PtrVec recs;
-        StarSearchCriteria crit = { 0x1fff, 0x20, 0, g_13eb1bc, g_14853bc, g_13eb1bc, 0 };
-        void* pos = (((cSpaceLocation_s00c8_b360*)SP::GetActiveStarID())->*((GetPositionPtr)&cSpaceLocation_s00c8_b360::GetPosition))();
-        ((StarMgr*)SP::StarManager())->GetStarRecords_00bb1080(pos, &crit, &recs);
+        // Queue every other, peaceful empire that owns a star near the active one.
+        StarSearchCriteria criteria;
+        criteria.mask = 0x1fff;
+        criteria.a = 0;
+        criteria.f3 = -1.0f;
+        criteria.f5 = -1.0f;
+        criteria.z = 0;
+        criteria.kind = 0x20;
+        criteria.f4 = 30.0f;
+        Vec stars;
+        ((StarMgr*)SP::StarManager())->GetStarRecords_00bb1080(
+            (((cSpaceLocation_s00c8_b360*)SP::GetActiveStarID())->*((GetPositionPtr)&cSpaceLocation_s00c8_b360::GetPosition))(),
+            &criteria, (PtrVec*)&stars);
 
-        int count = (int)(recs.e - recs.b);
+        const int count = (int)((StarRecord**)stars.mpEnd - (StarRecord**)stars.mpBegin);
         for (int i = 0; i < count; ++i) {
-            StarRecord* record = recs.b[i];
-            int avatar = ((int)((SP::cGameNounManager*)record)->GetAvatar());
-            n00fe9580::cEmpire* empire = n00fe9580::StarManager()->GetEmpireByID(avatar);
-            n00fe9580::cEmpire* playerEmpire = n00fe9580::cSPLivingUniverse::GetPlayerEmpire();
-            if (avatar != (int)playerEmpire->mEmpireID &&
-                (((Noun_s00c8_7040*)record)->GetItemInstanceID() & 0x100) == 0 &&
-                !empire->IsAggressive()) {
-                mEmpireIDs.Insert(avatar);
-            }
+            const uint32_t avatar = (uint32_t)((SP::cGameNounManager*)((StarRecord**)stars.mpBegin)[i])->GetAvatar();
+            uint32_t empireID = avatar;
+            n00fe9580::cEmpire* const empire = (n00fe9580::cEmpire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(avatar);
+            if (avatar != n00fe9580::cSPLivingUniverse::GetPlayerEmpire()->mEmpireID &&
+                (((Noun_s00c8_7040*)((StarRecord**)stars.mpBegin)[i])->GetItemInstanceID() & 0x100) == 0 && !empire->IsAggressive())
+                stack.InsertRef(empireID);
         }
 
-        if (stack->mpBegin != stack->mpEnd)
+        if (stack.mpBegin != stack.mpEnd)
             ((IMessageServer*)SP::MessageServer())->s14(0x609f3d9, 0, 0);
-        ((C_00ae6970*)&recs)->Run();
+        ((C_00ae6970*)&stars)->Run();
     }
 }
 
@@ -1594,7 +1616,7 @@ bool FUN_00fea840(cPropertyList* manager, uint32_t key, uint16_t type, Vec* dst)
                                                    : (uint32_t)(prop->mTypeId != 0);
             void* src = (prop->mFlags & 0x30) ? prop->mPointer.mpData
                                               : (prop->mTypeId != 0 ? (void*)prop : 0);
-            dst->Reserve(count);
+            dst->Resize(count);
             memcpy(dst->mpBegin, src, count * 4);
             return true;
         }
@@ -1688,84 +1710,142 @@ void BehaviorRule::Execute(void* args)
     ((EA::ArgScript::cArgumentSpec*)&mArgSpec)->Parse((EA::ArgScript::cArguments*)args, (EA::ArgScript::cIParser*)parser);
 }
 
+extern wchar_t gEmptyString16[];    // 0x01667bac
+struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
+    __declspec(noalias) BasicString* append(const char* first, const char* last);  // 0x00455d60
+};
+// The script text of one rule: eastl's `const char* + string` as retail inlines it.  The destructor is empty because
+// retail frees the buffer with a test of its own at the end of the loop body.
+class RuleText : public eastl::string8 {
+public:
+    struct CtorDoNotInitialize {};
+    inline RuleText(CtorDoNotInitialize, unsigned n)
+    {
+        AllocateSelf(n + 1);
+        *mpEnd = 0;
+    }
+    RuleText(const RuleText& x);
+    inline ~RuleText() {}
+private:
+    inline void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (char*)operator new[](n, "Simulator", 0, 0, kAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = (char*)gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+};
+inline RuleText operator+(const char* pPrefix, const eastl::string8& line)
+{
+    const unsigned nPrefix = strlen(pPrefix);
+    RuleText result(RuleText::CtorDoNotInitialize(), nPrefix + line.length());
+    ((BasicString&)result).append(pPrefix, pPrefix + nPrefix);
+    ((BasicString&)result).append(line.mpBegin, line.mpEnd);
+    return result;
+}
+
 // @ 0x00feab10
 uint8_t cEmpireGrowthSim::FillOutBehaviorRules(uint32_t mode, StringVector* list)
 {
-    IParser* parser = (IParser*)EA::ArgScript::CreateParser();
+    IParser* const parser = (IParser*)EA::ArgScript::CreateParser();
     if (parser)
         parser->Reset();
     parser->s08();
 
-    BehaviorRule* rule = (BehaviorRule*)FUN_006abeb0(0x10c);
-    if (rule) {
-        rule = new (rule) BehaviorRule();
+    void* const memory = FUN_006abeb0(sizeof(BehaviorRule));
+    BehaviorRule* const rule = memory ? new (memory) BehaviorRule() : 0;
+    if (rule)
         rule->v0c();
-    }
-    parser->s14("data", rule, 0);
+    parser->s14("data", rule);
     parser->s30();
 
     bool good = true;
-    uint32_t count = (uint32_t)(((char*)list->mpEnd - (char*)list->mpBegin) >> 4);
-    for (uint32_t i = 0; i < count; ++i) {
-        char* text = *(char**)((char*)list->mpBegin + i * 16);
-        if (good)
-            good = parser->s50(text);
+    for (uint32_t i = 0; i < (uint32_t)((eastl::string8*)list->mpEnd - (eastl::string8*)list->mpBegin); ++i) {
+        RuleText text("data " + ((eastl::string8*)list->mpBegin)[i]);
+        good = good && parser->s50(text.c_str());
         ((cEmpireGrowthSim_s00fe_8630*)this)->ExpandRules(mode, (char*)rule);
+        if (text.mpCapacity - text.mpBegin > 1 && text.mpBegin)
+            operator delete[](text.mpBegin);
     }
 
-    parser->s34(good ? 1 : 0);
+    parser->s34(good);
     parser->s0c();
     if (rule)
         rule->v10();
     parser->Destroy();
-    return (uint8_t)good;
+    return good;
 }
+
+// Reads the int32 property id of list into *result; result is untouched when the property is missing.
+__forceinline void ReadInt32Property(const cPropertyList* list, uint32_t id, int* result)
+{
+    const EA::Variant* prop;
+    if (list && list->GetProperty(id, &prop) && prop->mTypeId == EA::Variant::kTypeInt32)
+        *result = *prop->GetInt();
+}
+// The list of rule texts (eastl::vector<eastl::string8>).
+struct RuleTextVector : public StringVector {
+    RuleTextVector(uint32_t n)
+    {
+        eastl::string8* const pNew = (eastl::string8*)operator new[](n * sizeof(eastl::string8), "Simulator", 0, 0, kAllocFile, 0xd1);
+        FUN_00555bc0(0, 0, pNew);
+        FUN_007c81c0(0, 0, pNew);
+        mpBegin = pNew;
+        mpEnd = pNew;
+        mpCapacity = pNew + n;
+    }
+    __forceinline ~RuleTextVector()
+    {
+        for (eastl::string8* p = (eastl::string8*)mpBegin; p < (eastl::string8*)mpEnd; ++p)
+            FreeString(*p);
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+    void clear()
+    {
+        for (eastl::string8* p = (eastl::string8*)mpBegin; p < (eastl::string8*)mpEnd; ++p)
+            FreeString(*p);
+        mpEnd = (eastl::string8*)mpEnd - ((eastl::string8*)mpEnd - (eastl::string8*)mpBegin);
+    }
+    static void FreeString(eastl::string8& s)
+    {
+        if (s.mpCapacity - s.mpBegin > 1 && s.mpBegin)
+            operator delete[](s.mpBegin);
+    }
+};
 
 // @ 0x00feacd0
 cEmpireGrowthSim::cEmpireGrowthSim()
+    : mElapsedTimeSinceLastTick(0)
+    , mElapsedTimeInContext(0)
+    , mbPaused(false)
+    , mbTickPaused(false)
+    , mMinTimeMin(0)
+    , mMaxTimeMin(0)
+    , mInitForcedTurnCount(0)
+    , mForcedTurnCount(0)
+    , mLastContext(-1)
 {
-    mpVtable0 = (void*)0x01494498;
-    mpVtable8 = (void*)0x01494474;
+    // Counted by hand: as a constructor of RuleVector the loop over the three sets is unrolled.
+    RuleVector* pRules = mRuleSet;
+    int nSet = 2;
+    do {
+        pRules->Init();
+        ++pRules;
+    } while (--nSet >= 0);
 
-    mStarColorWeights = Vec();
-    mStarRelationshipModifier = Vec();
-    mElapsedTimeSinceLastTick = 0;
-    mElapsedTimeInContext = 0;
-    mbPaused = 0;
-    mbTickPaused = 0;
-    mMinTimeMin = 0;
-    mMaxTimeMin = 0;
-    mInitForcedTurnCount = 0;
-    mForcedTurnCount = 0;
-    mLastContext = -1;
-    mEmpireStack = Vec();
-    mEmpireIDs = Vec();
-    mpPropList = 0;
+    ((IPropertyManager*)SP::PropertyManager())->m2c(0x249e8357, 0x2ae0c7e, mpPropList.AsPPTypeParam());
+    const cPropertyList* const current = mpPropList;
+    mPropListModCount = (current->mParent ? current->mParent->GetModificationCount() : 0) + mpPropList->mModificationCount;
 
-    for (int i = 0; i < 3; ++i) {
-        RuleVector& r = mRuleSet[i];
-        r.mpBuffer = r.mBuffer;
-        r.mpBegin = r.mBuffer;
-        r.mpEnd = r.mBuffer;
-        r.mpCapacity = r.mBuffer + 18;
-    }
-
-    IPropertyManager* pm = (IPropertyManager*)SP::PropertyManager();
-    if (mpPropList) {
-        mpPropList = 0;
-    }
-    pm->m2c(0x249e8357, 0x2ae0c7e, &mpPropList);
-
-    int mod = (mpPropList->mParent.mpObject == 0) ? 0 : mpPropList->GetModificationCount();
-    mPropListModCount = mpPropList->mModificationCount + mod;
-
-    EA::Variant const* prop = 0;
-    if (mpPropList->GetProperty(0x429d68c, &prop) && prop->mTypeId == 9)
-        mMinTimeMin = *prop->GetInt();
-    if (mpPropList->GetProperty(0x429d69c, &prop) && prop->mTypeId == 9)
-        mMaxTimeMin = *prop->GetInt();
-    if (mpPropList->GetProperty(0x56e61e5, &prop) && prop->mTypeId == 9)
-        mInitForcedTurnCount = *prop->GetInt();
+    ReadInt32Property(mpPropList, 0x429d68c, &mMinTimeMin);
+    ReadInt32Property(mpPropList, 0x429d69c, &mMaxTimeMin);
+    ReadInt32Property(mpPropList, 0x56e61e5, &mInitForcedTurnCount);
 
     mStarColorWeights.Reserve(3);
     mStarRelationshipModifier.Reserve(9);
@@ -1773,26 +1853,18 @@ cEmpireGrowthSim::cEmpireGrowthSim()
     FUN_00fea840(mpPropList, 0x553cc32, 9, &mStarRelationshipModifier);
 
     for (int i = 0; i < 3; ++i)
-        mRuleSet[i].resize(0x12);
+        mRuleSet[i].resize(18);
 
-    void* buf = operator new[](0xa0, "Simulator", 0, 0, kAllocFile, 0xd1);
-    FUN_00555bc0(0, 0, buf);
-    FUN_007c81c0(0, 0, buf);
-
-    StringVector list = {};
-    list.mpBegin = buf;
-    list.mpEnd = buf;
-    list.mpCapacity = (char*)buf + 0xa0;
-
-    for (uint32_t i = 0; i < 3; ++i) {
-        FUN_00fea8d0(mpPropList, 0x56e61e1 + i, 0x12, &list);
-        FillOutBehaviorRules(i, &list);
-    }
-
-    if (buf)
-        operator delete[](buf);
+    RuleTextVector list(10);
+    FUN_00fea8d0(mpPropList, 0x56e61e1, 0x12, &list);
+    FillOutBehaviorRules(0, &list);
+    list.clear();
+    FUN_00fea8d0(mpPropList, 0x56e61e2, 0x12, &list);
+    FillOutBehaviorRules(1, &list);
+    list.clear();
+    FUN_00fea8d0(mpPropList, 0x56e61e3, 0x12, &list);
+    FillOutBehaviorRules(2, &list);
 }
-
 extern "C" char g_14947d8[] = "mbNoFirstContact";
 extern "C" char g_14947ec[] = "mbNoColony";
 extern "C" char g_14947f8[] = "mPrevContext";

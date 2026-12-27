@@ -124,7 +124,6 @@ struct string32 {
     string32* InitAllocator(FixedAllocTag* t);                       // 0x422cf0
     void assign(const char* first, const char* last);           // 0x45f430
     string32();
-    string32& operator=(const char* p);
 };
 extern char gEmptyStringStorage; // native zero-filled byte at 0x01667bac
 inline string32* string32::InitAllocator(FixedAllocTag* t)
@@ -149,24 +148,6 @@ string32::string32()
     mpBegin = mpEnd;
     mpCapacity = mpBegin + 0x20;
     *mpBegin = 0;
-}
-
-inline size_t CharStrlen(const char* p)
-{
-    const char* pCurrent = p;
-    const char* pStart = p + 1;
-    while (*pCurrent++)
-        ;
-    return (size_t)(pCurrent - pStart);
-}
-// @ 0x00453690 sym=??4string32@@QAEAAU0@PBD@Z
-string32& string32::operator=(const char* p)
-{
-    if (mpBegin != p) {
-        if (mpBegin != mpEnd) { *mpBegin = 0; mpEnd = mpBegin; }
-        assign(p, p + strlen(p));
-    }
-    return *this;
 }
 
 // ---------------------------------------------------------------- math

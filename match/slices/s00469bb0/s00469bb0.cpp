@@ -412,47 +412,6 @@ void BuildEditorCreature(EdCtx* ed, KeyArg* key, int p3, uint32_t p4, uint32_t p
 
 // ---- remaining functions ----------------------------------------------------
 
-// 0046a510 is the copy constructor of the 0xb0-byte editor-resource object whose
-// clear-state ctor/dtor are 0x4610c0/0x4612e0: two polymorphic bases (vptrs at
-// +0/+4, refcount at +8) followed by eight 0x14-byte containers and an int.
-struct ErBase { virtual void e0(); };
-struct AbBase { virtual void a0(); Cnt cnt; };   // vptr at +4, refcount at +8
-struct V0c { char pad[0x14]; V0c(const V0c&); };
-struct V20 { char pad[0x14]; V20(const V20&); };
-struct V34 { char pad[0x14]; V34(const V34&); };
-struct V48 { char pad[0x14]; V48(const V48&); };
-struct V5c { char pad[0x14]; V5c(const V5c&); };
-struct V70 { char pad[0x14]; V70(const V70&); };
-struct V84 { char pad[0x14]; V84(const V84&); };
-struct V98 { char pad[0x14]; V98(const V98&); };
-struct C4610c0 : ErBase, AbBase {
-    V0c v0c;                      // +0x0c
-    V20 v20;                      // +0x20
-    V34 v34;                      // +0x34
-    V48 v48;                      // +0x48
-    V5c v5c;                      // +0x5c
-    V70 v70;                      // +0x70
-    V84 v84;                      // +0x84
-    V98 v98;                      // +0x98
-    int mAC;                      // +0xac
-    C4610c0(const C4610c0&);
-};
-
-// @ 0x0046a510
-C4610c0::C4610c0(const C4610c0& o)
-    : ErBase(), AbBase(o), v0c(o.v0c), v20(o.v20), v34(o.v34), v48(o.v48),
-      v5c(o.v5c), v70(o.v70), v84(o.v84), v98(o.v98), mAC(o.mAC)
-{
-}
-
-// B750 copy constructor (the S630 base at +0): the inlined base copy ctors emit
-// the base-phase vtables, reset the refcount and copy the resource key.
-// @ 0x0046a750
-B750::B750(const B750& o)
-    : RefObj(o), m14(o.m14)
-{
-}
-
 // @ 0x0046a7c0
 void F_0046a7c0() {}
 

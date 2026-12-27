@@ -147,27 +147,7 @@ void  NextIDReady(void* self);                                       // 0x0060f0
 void  FUN_005648c0(void* p);                                         // 0x005648c0
 void* FUN_00564960(void* a, void* b);                                // 0x00564960
 void  FUN_00c53a90(void* p);                                         // 0x00c53a90
-// ---------------------------------------------------------------------------
-// FeedDescription records: an eastl::vector<FeedDescription> whose element is 0x70 bytes;
-// the erase helper (0x0060ee50) relocates the tail and the dtor (0x00547840) destroys the last.
 struct FeedDescription { char mData[0x70]; ~FeedDescription(); };  // dtor 0x00547840
-void FeedVecCopyRange(FeedDescription* first, FeedDescription* last, FeedDescription* dest); // 0x0060ee50
-struct FeedVec {
-    FeedDescription* mpBegin;   // +0
-    FeedDescription* mpEnd;     // +4
-    FeedDescription* mpCap;     // +8
-    FeedDescription* erase(FeedDescription* p);
-};
-
-// @ 0x611550
-FeedDescription* FeedVec::erase(FeedDescription* p) {
-    if (p + 1 < mpEnd)
-        FeedVecCopyRange(p + 1, mpEnd, p);
-    --mpEnd;
-    mpEnd->~FeedDescription();
-    return p;
-}
-
 void DequePopFrontHelper(void* self);      // 0x00610e90
 void DequeCancelIdHelper(void* self, int id); // 0x00610df0
 
@@ -235,17 +215,6 @@ class cPollinator { public:
     void ProcessTransactionQueue();                   // 0x00610140
 };
 
-// @ 0x611170
-void cPollinator::CancelTransactions(int id) {
-    RbNodeBase* const end = &mActiveAnchor;
-    for (RbNodeBase* p = mActiveAnchor.mpLeft; p != end; p = RBTreeIncrementNode(p)) {
-        cITransaction* txn = *(cITransaction**)((char*)p + 0x14);
-        if (txn->GetId() == id)
-            ((IFeedRemover*)mField4)->Remove(*(void**)((char*)p + 0x10));
-    }
-    mTransactionQueue.CancelId(id);
-}
-
 // @ 0x611540
 void cPollinator::CancelAllTransactions() { CancelTransactions(0x3c88992); }
 
@@ -287,19 +256,6 @@ void cPollinator::PostGetAssetFeedEx(void* a, void* b) {
         mTransactionQueue.push_front(ref);
     }
     ProcessTransactionQueue();
-}
-
-// @ 0x610d40
-void cPollinator::PostAddPending(void* key) {
-    if (mEnabled == 0) return;
-    unsigned long long id;
-    if (!((IAssetDir*)mField58)->GetServerId(key, &id, false)) return;
-    void* const mem = Alloc0x10(0x10);
-    cITransaction* t = mem ? ((TxnFab*)mem)->Make0x10(id) : 0;
-    mTransactionQueue.PushSlow(t, true);
-    ProcessTransactionQueue();
-    if (AssetDirCount(key) != 1)
-        ((IAssetDir*)mField58)->AddPending2(id);
 }
 
 // @ 0x6108a0  cPollinator::DownloadAsset(unsigned long long key)
@@ -472,39 +428,6 @@ struct Deque8 {
 // +0x4 field object: vtbl slot +4 is its Release (0x6116c0 calls [vtbl+4]).
 struct IField4Obj { virtual void v0(); virtual void Release(); };
 
-// --- 0x00610f30 (Shutdown) helpers -----------------------------------------
-void* Object67de20();          // 0x0067de20
-void* Object883860();          // 0x00883860
-void* Object6895b0();          // 0x006895b0
-void* Object607a60();          // 0x00607a60
-void Call60b8b0(void* a);      // 0x0060b8b0 (cdecl, 1 arg)
-void Call607530(void* a);      // 0x00607530 (cdecl, 1 arg)
-struct Field5c {
-    void Fn();                   // 0x00613a10 (thiscall)
-};
-struct Field58 {
-    void Fn();                   // 0x0054e020 (thiscall)
-};
-// Vtable shims: s5=+0x14, s7=+0x1c, s11=+0x2c, s1=+0x4, s0=+0x0.
-struct IVtA {
-    virtual void s0(int);
-    virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7(void*);
-    virtual void s8(); virtual void s9(); virtual void s10();
-    virtual void s11(void*, unsigned int, int);
-};
-struct IVtB {   // same layout; +0x2c takes two args at this call site
-    virtual void s0(int);
-    virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
-    virtual void s5();
-    virtual void s6();
-    virtual void s7(void*);
-    virtual void s8(); virtual void s9(); virtual void s10();
-    virtual void s11(void*, int);
-};
-
 // @ 0x611580
 void* cPollinator::Create() {
     char* const p = (char*)this;
@@ -582,82 +505,4 @@ void cPollinator::Destroy() {
     *(void**)p = (void*)0x13eb394;                  // reset vtable
 }
 
-// @ 0x610f30
-bool cPollinator::Shutdown() {
-    char* const p = (char*)this;
-    {
-        void* const o = Object67de20();
-        if (o) {
-            ((IVtA*)o)->s7(*(void**)((char*)&g_151fafc + 0x24));
-            ((IVtA*)o)->s7(*(void**)((char*)&g_151fafc + 0x28));
-        }
-    }
-    {   // two-step release of mField4
-        void* t = *(void**)(p + 4);
-        if (t) {
-            ((IVtA*)t)->s5();
-            t = *(void**)(p + 4);
-            if (t) {
-                *(void**)(p + 4) = 0;
-                ((IVtA*)t)->s1();
-            }
-        }
-    }
-    {   // reset the container header at +0x34
-        char* const q = p + 0x34;
-        ((RbAnchor34*)q)->Release(*(void**)(p + 0x40));
-        *(void**)(q + 4) = q + 4;
-        *(void**)(q + 8) = q + 4;
-        *(void**)(q + 0xc) = 0;
-        *(char*)(q + 0x10) = 0;
-        *(void**)(q + 0x14) = 0;
-    }
-    {
-        void* const o = Object883860();
-        if (o) {
-            IVtA* const r = (IVtA*)o;
-            r->s11(p, 0x164d214u, -9999);
-            r->s11(p, 0x2ba2010u, -9999);
-            r->s11(p, 0x73e46f6u, -9999);
-            r->s11(p, 0x611a3f72u, -9999);
-            r->s11(p, 0x238de9cu, -9999);
-            r->s11(p, 0x457076fu, -9999);
-            r->s11(p, 0x46d05eeu, -9999);
-            r->s11(p, 0x55be439u, -9999);
-            r->s11(p, 0x55e8bc8u, -9999);
-            r->s11(p, 0x55e8be4u, -9999);
-            r->s11(p, 0x56cd8c4u, -9999);
-            r->s11(p, 0x49a3777u, -9999);
-            r->s11(p, 0x5d313c7u, -9999);
-            r->s11(p, 0x5fff3ffu, -9999);
-            ((IVtB*)Object6895b0())->s11((void*)g_151fafc, 3);
-            for (int q = (int)g_151fafc; q < (int)((char*)&g_151fafc + 0x24); q += 0xc) {
-                void* const o3 = Object883860();
-                ((IVtA*)o3)->s11(p, *(unsigned int*)q, -9999);
-            }
-        }
-    }
-    Call60b8b0(0);
-    ((IVtA*)Object607a60())->s5();
-    Call607530(0);
-    {
-        void* t = *(void**)(p + 0x5c);
-        if (t) {
-            ((Field5c*)t)->Fn();
-            t = *(void**)(p + 0x5c);
-            if (t) ((IVtA*)t)->s0(1);
-            *(void**)(p + 0x5c) = 0;
-        }
-    }
-    {
-        void* t = *(void**)(p + 0x58);
-        if (t) {
-            ((Field58*)t)->Fn();
-            t = *(void**)(p + 0x58);
-            if (t) ((IVtA*)t)->s0(1);
-            *(void**)(p + 0x58) = 0;
-        }
-    }
-    return true;
-}
 }  // namespace SP

@@ -1,0 +1,35 @@
+{
+  "SP::cSpeciesArchetype": {
+    "remove": [
+      "debugName",
+      "type"
+    ],
+    "insert": [
+      {
+        "after": null,
+        "name": "debugName",
+        "size": 16,
+        "desc": "struct:eastl::basic_string<wchar_t,eastl::allocator>"
+      },
+      {
+        "after": "sprintCapRange",
+        "name": "senseCapRange",
+        "size": 24,
+        "desc": "arr:2:12:struct:cSPVector3"
+      },
+      {
+        "after": "evoPointsRewardedSocial",
+        "name": "evoPointsRewardedOther",
+        "size": 4,
+        "desc": "prim:float"
+      },
+      {
+        "after": "socialDrainRate",
+        "name": "mRetailField430",
+        "size": 4,
+        "desc": "prim:int"
+      }
+    ],
+    "evidence": "matched slices s004da440 (constructor and users: 78 shared members agree, names senseCapRange and evoPointsRewardedOther) and s004e1cb0 (implicit copy constructor 0x004e1cb0): a wide string at +0x0, archetypeID at +0x10, the ranges from +0x18 with one more pair of vectors at +0x2b8, modelType at +0x2d0 directly followed by slopeMin, a float at +0x328, bUseOrigin at +0x334, an int at +0x430 and the property list at +0x43c"
+  }
+}

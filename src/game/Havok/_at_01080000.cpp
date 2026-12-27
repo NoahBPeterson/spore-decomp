@@ -4250,6 +4250,7 @@ public:
 	hkBool_s0108_69e0 m_active;                            // +0x28
 	hkBool_s0108_69e0 m_isInActiveIslandsArray;            // +0x29
 	uint16_t m_pad2a;                           // +0x2a
+	void removeAction(class hkAction_s0108_69e0* action);  // 0x010a20b0
 	hkMultiThreadLock_s0108_69e0 m_multiThreadLock;        // +0x2c
 	float m_timeSinceLastHighFrequencyCheck;    // +0x34
 	float m_timeSinceLastLowFrequencyCheck;     // +0x38
@@ -4449,6 +4450,7 @@ class hkAction_s0108_69e0 : public hkReferencedObject_s0108_69e0
 {
 public:
 	hkWorld_s00ae_f610* m_world;                                   // +8
+	hkSimulationIsland_s0108_69e0* m_island;                       // +0xc
 	virtual void actionSlot2();
 	virtual void getReferencedEntities(void* entities);             // +0x0c (takes an hkArray of entities)
 };
@@ -4484,6 +4486,7 @@ struct hkWorldCallbackUtil {
     static void fireActionAdded(hkWorld_s00ae_f610* world, struct hkAction_s0109_e8e0* action);    // 0x0109eaa0
     static void firePhantomAdded(hkWorld_s00ae_f610* world, hkPhantom_s0109_e8e0* phantom);      // 0x0109ed70
     static void firePhantomRemoved(hkWorld_s00ae_f610* world, hkPhantom_s0109_e8e0* phantom);    // 0x0109ee00
+    static void fireActionRemoved(hkWorld_s00ae_f610* world, struct hkAction_s0109_e8e0* action);  // 0x0109eb30
 };
 struct hkWorldCallbackUtil_s0108_69e0
 {
@@ -10223,3 +10226,58 @@ void hkWorld_s00ae_f610::getPenetrations(const ::hkCollidable* collidable, const
     hkTimerSplit_s01085e60("lt");
 }
 
+// The entity's slot for an action, or -1.
+static __forceinline int hkFindAction_s01086030(const hkArray_s0108_69e0<void*>& actions, const void* action)
+{
+	for (int i = 0; i < actions.m_size; ++i)
+	{
+		if (actions.m_data[i] == action)
+			return i;
+	}
+	return -1;
+}
+
+// @ 0x01086030
+void hkWorld_s00ae_f610::removeActionImmediately(hkAction_s0108_69e0* action)
+{
+	action->addReference();
+	m_lockCount = m_lockCount + 1;
+	hkWorldCallbackUtil::fireActionRemoved(this, (hkAction_s0109_e8e0*)action);
+
+	void* storage[4];
+	hkArray_s0108_69e0<void*> entities;
+	entities.m_data = storage;
+	entities.m_size = 0;
+	entities.m_capacityAndFlags = 0x80000000 | 4;
+	action->getReferencedEntities(&entities);
+
+	for (int i = 0; i < entities.m_size; ++i)
+	{
+		hkEntity_s010a07c0* entity = (hkEntity_s010a07c0*)entities.m_data[i];
+		// -1 when absent: retail writes data[-1]
+		entity->m_actions.m_data[hkFindAction_s01086030(entity->m_actions, action)] = 0;
+	}
+
+	hkSimulationIsland_s0108_69e0* const island = action->m_island;
+	island->removeAction(action);
+	action->m_world = 0;
+	action->removeReference();
+
+	hkWorld_s00ae_f610* const world = island->m_world;
+	if (island->m_dirtyListIndex == 0xffff)
+	{
+		island->m_dirtyListIndex = (uint16_t)world->m_dirtySimulationIslands.m_size;
+		world->m_dirtySimulationIslands.pushBack(island);
+	}
+
+	if ((entities.m_capacityAndFlags & 0x80000000) == 0)
+	{
+		hkThreadMemory* const memory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+		memory->deallocateChunk(entities.m_data, (entities.m_capacityAndFlags & 0x3fffffff) * 4, 0x14);
+	}
+
+	m_lockCount = m_lockCount - 1;
+	if (m_lockCount == 0 && m_pendingOperationsCount != 0 && !m_blockExecutingPendingOperations)
+		executePendingOperations();
+	action->removeReference();
+}

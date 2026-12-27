@@ -45,3 +45,5 @@
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetAnimalDensity@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@ABUKey_s00c80ce0@@HPAUDensityList_s00c80ce0@@@Z  00c821b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SetPlantDensity@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@PBUKey_s00c80ce0@@HPAUDensityList_s00c80ce0@@@Z  00c81890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?FUN_00c81070@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUcPlanet_s00c80ce0@@HPAUSpeciesTable_s00c80ce0@@PBQAU3@PAUScratchState_s00c80ce0@@@Z  00c81070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?SeedCellPlants@cSimPlanetLowLOD_s00c80ce0@@QAEXPAUSpeciesTable_s00c80ce0@@@Z  00c81f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimPlanetLowLOD.cpp  ?UpdateFauna@cSimPlanetLowLOD_s00c80ce0@@QAEHHPAUSpeciesTable_s00c80ce0@@0000PAUScratchState_s00c80ce0@@@Z  00c80ce0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -244,8 +244,6 @@ void* __cdecl FUN_00c80110(void* p);                   // 0x00c80110
 void* __cdecl FUN_0103de50(void* p);                   // 0x0103de50
 void* __cdecl FUN_00b3d300();                          // 0x00b3d300 SP::NounManager
 EA::Random::RandomLinearCongruential gLowLODRandom[2];  // 0x01694c00: reseeded from the planet seed
-double __cdecl FUN_a68fd0(void* self);                 // 0x00a68fd0 RandomDoubleUniform
-void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg);
 // ---- items of slice s00c81ab0 end
 
 // ---- items of slice s00c829e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -425,6 +423,7 @@ struct CS {
     void      FUN_00c7e280(void* a);
     void      FUN_00c7e2f0(char b);
     void      FUN_00c7e5d0(int planet, int face, int x, int y, CubeCellFn fn, int userData);
+    int FUN_00c7e370(int, int* key, int, int, int, int, int);   // 0x00c7e370
     void      FUN_00c7e780(int planet, CubeCellFn fn, int userData);
     bool      FUN_00c7e8f0(SP::cIObjectDatabaseOStream* s);
     bool      FUN_00c7e950(SP::cIObjectDatabaseIStream* s);
@@ -928,7 +927,7 @@ void CS::FUN_00c7e2f0(char b)
 }
 
 // @ 0x00c7e370
-__declspec(noinline) int __stdcall FUN_00c7e370(int a1, int* key, int p3, int p4, int p5, int p6, int p7)
+int CS::FUN_00c7e370(int a1, int* key, int p3, int p4, int p5, int p6, int p7)
 {
     (void)a1;
     void* prof = ((SpeciesMgr*)SP::GetSpeciesManagerInstance())->GetProfile(key);
@@ -1823,6 +1822,11 @@ struct Key_s00c80ce0 {
 };
 struct SpeciesTable_s00c80ce0;
 struct DensityList_s00c80ce0;
+static __forceinline bool SameSpecies(const Key_s00c80ce0& a, const Key_s00c80ce0& b)
+{
+    return a.instance == b.instance && a.type == b.type && a.group == b.group;
+}
+
 #define EMPTY_KEY_CE0 (*(const Key_s00c80ce0*)0x01694bb8)
 static inline bool IsEmptyKeyCe0(const Key_s00c80ce0& k)
 {
@@ -2002,16 +2006,12 @@ struct TuningCe0 {
     float GetFloraChanceSpread();                                                 // 0x01049a60
     float GetAnimalChanceSpread();                                                // 0x01049ab0
 };
-static int& gDensityCapCe0 = *(int*)0x01694ba4;
+extern int g_FaunaCellCap;                                                       // 0x01694ba4
 
 struct SpeciesSlot_s00c80ce0 { Key_s00c80ce0 key; int count; };
 struct SpeciesTable_s00c80ce0 { int mCount; SpeciesSlot_s00c80ce0 slots[6]; };
 struct DensityEntryCe0 { char pad[0xc]; SpeciesTable_s00c80ce0* table; };
 struct DensityList_s00c80ce0 { DensityEntryCe0* begin; DensityEntryCe0* end; };
-__forceinline int FindSpeciesCe0(int count, const Key_s00c80ce0* k, SpeciesTable_s00c80ce0* t1,
-    SpeciesTable_s00c80ce0* t2, SpeciesTable_s00c80ce0* t3, SpeciesTable_s00c80ce0* t4,
-    SpeciesTable_s00c80ce0* t5)                                                  // 0x00c7e370
-{ return FUN_00c7e370(count, (int*)k, (int)t1, (int)t2, (int)t3, (int)t4, (int)t5); }
 #define CELL_CALLBACK_CE0 ((void (*)())0x00c81070)
 
 struct SpeciesRename_s00c80780 {           // species that change their key
@@ -2043,6 +2043,10 @@ struct cSimPlanetLowLOD_s00c80ce0 {
         callback.mParts.mAdjust = a;
         ((CS*)this)->FUN_00c7e780((int)planet, callback.mFn, (int)st);
     }
+    __forceinline int FindSpecies(int count, const Key_s00c80ce0* k, SpeciesTable_s00c80ce0* t1,
+        SpeciesTable_s00c80ce0* t2, SpeciesTable_s00c80ce0* t3, SpeciesTable_s00c80ce0* t4,
+        SpeciesTable_s00c80ce0* t5)                                                // 0x00c7e370
+    { return ((CS*)this)->FUN_00c7e370(count, (int*)k, (int)t1, (int)t2, (int)t3, (int)t4, (int)t5); }
     void SwapAnimals(SpeciesSwap_s00c80780* swap);                                 // 0x00c80780
     int UpdateFlora(int, SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
                     SpeciesTable_s00c80ce0*, SpeciesTable_s00c80ce0*,
@@ -2059,6 +2063,7 @@ struct cSimPlanetLowLOD_s00c80ce0 {
                          DensityList_s00c80ce0*);                                  // 0x00c81890
     void SetAnimalDensity(SpeciesTable_s00c80ce0*, const Key_s00c80ce0&, int,
                           DensityList_s00c80ce0*);                                 // 0x00c821b0
+    void SeedCellPlants(SpeciesTable_s00c80ce0* cell);                             // 0x00c81f40
 };
 int* __cdecl FUN_00ac0d80(int* first, int* last, int* key);                        // 0x00ac0d80
 __forceinline void FUN_00c821b0(void* self, void* /*edx*/, void* a, void* b, int c, void* d)
@@ -2140,90 +2145,78 @@ int cSimPlanetLowLOD_s00c80ce0::UpdateFlora(int, SpeciesTable_s00c80ce0* cell,
     return total;
 }
 
+struct EmptyKey_s00c80ce0 : Key_s00c80ce0 {
+    EmptyKey_s00c80ce0() { instance = 0; type = 0; group = 0; }
+    EmptyKey_s00c80ce0& operator=(const Key_s00c80ce0& key) { Key_s00c80ce0::operator=(key); return *this; }
+};
+// Thins out and spreads the two animal species of a cell, and counts the ones that are left.
 // @ 0x00c80ce0
-int cSimPlanetLowLOD_s00c80ce0::UpdateFauna(int unused, SpeciesTable_s00c80ce0* t1,
+int cSimPlanetLowLOD_s00c80ce0::UpdateFauna(int, SpeciesTable_s00c80ce0* cell,
     SpeciesTable_s00c80ce0* t2, SpeciesTable_s00c80ce0* t3,
     SpeciesTable_s00c80ce0* t4, SpeciesTable_s00c80ce0* t5,
     ScratchState_s00c80ce0* st)
 {
-    (void)unused;
     int total = 0;
-    int slot = 3;
-    int iters = 2;
-    do {
-        SpeciesSlot_s00c80ce0* s = &t1->slots[slot];
-        bool skipToNext = false;
-        if (!IsEmptyKeyCe0(s->key) && s->count >= 1) {
-            int r = FindSpeciesCe0(s->count, &s->key, t1, t2, t3, t4, t5);
-            s->count = r;
-            if (r == 0) {
-                SpeciesProfileCe0* pr = ((EditorSpeciesMgr_s00c80ce0*)SP::GetSpeciesManagerInstance())->GetProfile(&s->key);
-                if (pr != 0) {
-                    int* v = mExtinct.IndexExtinct(&s->key);
-                    *v = (pr->field608 == 0) ? 0x2aa03521 : 0x632082e2;
+    for (int i = 3; i < 5; ++i) {
+        Key_s00c80ce0& key = cell->slots[i].key;
+        int& count = cell->slots[i].count;
+        if (!SameSpecies(key, g_NoSpeciesKey) && count > 0) {
+            count = FindSpecies(count, &key, cell, t2, t3, t4, t5);
+            if (count == 0) {
+                const SpeciesProfileCe0* profile = ((EditorSpeciesMgr_s00c80ce0*)SP::GetSpeciesManagerInstance())->GetProfile(&key);
+                if (profile) {
+                    if ((uint32_t)profile->field608 > 0)
+                        *mExtinct.IndexExtinct(&key) = 0x632082e2;
+                    else
+                        *mExtinct.IndexExtinct(&key) = 0x2aa03521;
                 }
-            } else if (t1->mCount == 1) {
-                s->key.instance = 0; s->key.type = 0; s->key.group = 0;
-                s->count = 0;
-                *mExtinct.IndexExtinct(&s->key) = 0x31ffaf48;
-                skipToNext = true;
+            } else if (cell->mCount == 1) {
+                key = NoKey();
+                count = 0;
+                *mExtinct.IndexExtinct(&key) = 0x31ffaf48;
+                continue;
             }
         }
-        if (!skipToNext) {
-            for (;;) {
-                if (t1->mCount < 2) {
-                    if (s->count > 0) {
-                        ++*st->fauna.Index(&s->key);
-                        total += s->count;
-                        break;
-                    }
-                    s->key.instance = 0; s->key.type = 0; s->key.group = 0;
-                    break;
-                }
-                float roll = (float)SP::sMathRandom.RandomDoubleUniform();
-                float spread = ((TuningCe0*)SP::GetTerraformTuning())->GetAnimalChanceSpread();
-                if (spread < roll)
-                    continue;
-                Key_s00c80ce0 pick;
-                pick.instance = 0; pick.type = 0; pick.group = 0;
+        if (cell->mCount >= 2) {
+            const float roll = (float)SP::sMathRandom.RandomDoubleUniform();
+            if (((TuningCe0*)SP::GetTerraformTuning())->GetAnimalChanceSpread() >= roll) {
+                EmptyKey_s00c80ce0 pick;
                 int pickCount = 0;
-                uint32_t which = SP::sMathRandom.RandomUint32Uniform(4);
-                switch (which) {
-                case 0: pick = t2->slots[slot].key; pickCount = t3->slots[slot].count; break;
-                case 1: pick = t3->slots[slot].key; pickCount = t3->slots[slot].count; break;
-                case 2: pick = t4->slots[slot].key; pickCount = t4->slots[slot].count; break;
-                case 3: pick = t5->slots[slot].key; pickCount = t5->slots[slot].count; break;
+                switch (SP::sMathRandom.RandomUint32Uniform(4)) {
+                case 0: pick = t2->slots[i].key; pickCount = t2->slots[i].count; break;
+                case 1: pick = t3->slots[i].key; pickCount = t3->slots[i].count; break;
+                case 2: pick = t4->slots[i].key; pickCount = t4->slots[i].count; break;
+                case 3: pick = t5->slots[i].key; pickCount = t5->slots[i].count; break;
                 }
-                if (IsEmptyKeyCe0(pick) || pickCount < 1)
-                    continue;
-                int* v = mFauna.Index(&s->key);
-                if (*v >= gDensityCapCe0)
-                    continue;
-                bool wasEmpty = IsEmptyKeyCe0(s->key);
-                bool spawn = false;
-                if (!IsEmptyKeyCe0(s->key) && KeyNeCe0(&s->key, &pick)) {
-                    int* v2 = mFauna.Index(&s->key);
-                    if (*v2 > *v + 5) {
-                        --*v2;
-                        spawn = true;
+                if (!SameSpecies(pick, g_NoSpeciesKey) && pickCount > 0) {
+                    int& cells = *mFauna.Index(&key);
+                    if (cells < g_FaunaCellCap) {
+                        bool take = SameSpecies(key, g_NoSpeciesKey);
+                        if (!SameSpecies(key, g_NoSpeciesKey) && KeyNeCe0(&key, &pick)) {
+                            int& old = *mFauna.Index(&key);
+                            if (cells + 5 < old) {
+                                --old;
+                                take = true;
+                            }
+                        }
+                        if (take) {
+                            count = FindSpecies(0, &pick, cell, t2, t3, t4, t5);
+                            if (count > 0) {
+                                key = pick;
+                                ++cells;
+                            }
+                        }
                     }
                 }
-                if (!wasEmpty && !spawn)
-                    continue;
-                int r = FindSpeciesCe0(0, &pick, t1, t2, t3, t4, t5);
-                s->count = r;
-                if (r > 0) {
-                    s->key = pick;
-                    ++*v;
-                } else {
-                    s->key.instance = 0; s->key.type = 0; s->key.group = 0;
-                }
-                break;
             }
         }
-        ++slot;
-        --iters;
-    } while (iters != 0);
+        if (count > 0) {
+            ++*st->fauna.Index(&key);
+            total += count;
+        } else {
+            key = NoKey();
+        }
+    }
     return total;
 }
 
@@ -2535,11 +2528,6 @@ void __thiscall SP::cSimPlanetLowLOD_s00c8_29e0::UpdateBackgroundPlanet(SP::cPla
         ((cSimPlanetLowLOD_s00c80ce0*)this)->UpdateFloraAndFauna((cPlanet_s00c80ce0*)pPlanet, (ScratchState_s00c80ce0*)&results);
 }
 
-static __forceinline bool SameSpecies(const Key_s00c80ce0& a, const Key_s00c80ce0& b)
-{
-    return a.instance == b.instance && a.type == b.type && a.group == b.group;
-}
-
 // @ 0x00c81890
 void cSimPlanetLowLOD_s00c80ce0::SetPlantDensity(SpeciesTable_s00c80ce0* cell,
     const Key_s00c80ce0* species, int density, DensityList_s00c80ce0* neighbours)
@@ -2696,60 +2684,77 @@ u32 __fastcall FUN_00c81ab0(void* self, void* /*edx*/, void* arg1, float* pos, c
   return ret;
 }
 
+struct PlantRecord_s00c81f40 {             // the plants of a planet record
+    char pad0[0xbc];
+    Key_s00c80ce0* mpSpecies; Key_s00c80ce0* mpSpeciesEnd;                        // +0xbc
+    char padC4[0xf8 - 0xc4];
+    int* mpVariants; int* mpVariantsEnd;                                          // +0xf8
+    char pad100[0x10c - 0x100];
+    float mDensityScale;                                                          // +0x10c
+    float* mpDensities; float* mpDensitiesEnd;                                    // +0x110
+};
+// Picks one species of each plant kind for a cell. Where the record gives variants and densities they decide.
 // @ 0x00c81f40
-void __fastcall FUN_00c81f40(void* self, void* /*edx*/, void* arg)
+void cSimPlanetLowLOD_s00c80ce0::SeedCellPlants(SpeciesTable_s00c80ce0* cell)
 {
-  char* p = (char*)self;
-  int* key = (int*)arg;
-  if (key[0] == 1) return;
+    if (cell->mCount == 1)
+        return;
 
-  int* arr = *(int**)(*(int*)(p + 0x4c) + 0x13c);
-  int n = (*(int*)((char*)arr + 0xc0) - *(int*)((char*)arr + 0xbc)) / 12;
-  if (n == 0) return;
+    const PlantRecord_s00c81f40* record = (const PlantRecord_s00c81f40*)mpPlanet->mpRecord;
+    const int count = record->mpSpeciesEnd - record->mpSpecies;
+    if (count == 0)
+        return;
 
-  SP::PlantSpeciesManager();
-  u32 r6 = gLowLODRandom[0].RandomUint32Uniform(3);
-  u32 r7 = gLowLODRandom[0].RandomUint32Uniform(3);
-  u32 r8 = gLowLODRandom[0].RandomUint32Uniform(3);
+    PlantSpeciesMgr_s00c80ce0* manager = (PlantSpeciesMgr_s00c80ce0*)SP::PlantSpeciesManager();
+    const int largePick = gLowLODRandom[0].RandomUint32Uniform(3);
+    const int smallPick = gLowLODRandom[0].RandomUint32Uniform(3);
+    const int mediumPick = gLowLODRandom[0].RandomUint32Uniform(3);
 
-  int vecA = *(int*)((char*)arr + 0x114) - *(int*)((char*)arr + 0x110);
-  int vecB = *(int*)((char*)arr + 0xfc) - *(int*)((char*)arr + 0xf8);
-  if ((vecA >> 2) == n && (vecB >> 2) == n) {
-    double d15 = FUN_a68fd0((void*)0x01694c04);
-    double d16 = FUN_a68fd0((void*)0x01694c04);
-    double d17 = FUN_a68fd0((void*)0x01694c04);
-    for (int i = 0; i < n; ++i) {
-      char* cell = (char*)(*(int*)((char*)arr + 0xbc) + i * 12);
-      float fv = *(float*)(*(int*)((char*)arr + 0x110) + i * 4);
-      int  iv = *(int*)(*(int*)((char*)arr + 0xf8) + i * 4);
-      float sc = *(float*)((char*)arr + 0x10c);
-      FUN_00b90410(cell);
-      s32 k = FUN_00b8f860();
-      double dv = d16; u32 rv = r7;
-      if (k == 0x29c388a) { /* default */ }
-      else if (k == 0x3a8be428) { dv = d17; rv = r8; }
-      else if (k == 0x6d60a1cc) { dv = d15; rv = r6; }
-      else continue;
-      if (iv == (int)rv && (float)dv < fv * sc) {
-        FUN_00c821b0(p, 0, key, cell, 1, 0);
-      }
+    if (record->mpDensitiesEnd - record->mpDensities == count && record->mpVariantsEnd - record->mpVariants == count) {
+        const float largeRoll = (float)gLowLODRandom[1].RandomDoubleUniform();
+        const float smallRoll = (float)gLowLODRandom[1].RandomDoubleUniform();
+        const float mediumRoll = (float)gLowLODRandom[1].RandomDoubleUniform();
+        for (int i = 0; i < count; ++i) {
+            const Key_s00c80ce0* species = &record->mpSpecies[i];
+            const float density = record->mpDensities[i] * record->mDensityScale;
+            const int variant = record->mpVariants[i];
+            switch (manager->GetSpeciesFromID(species)->GetKind()) {
+            case 0x6d60a1cc:
+                if (variant == largePick && density > largeRoll)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            case 0x3a8be428:
+                if (variant == mediumPick && density > mediumRoll)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            case 0x029c388a:
+                if (variant == smallPick && density > smallRoll)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            }
+        }
+    } else {
+        int largeCount = 0;
+        int smallCount = 0;
+        int mediumCount = 0;
+        for (int i = 0; i < count; ++i) {
+            const Key_s00c80ce0* species = &record->mpSpecies[i];
+            switch (manager->GetSpeciesFromID(species)->GetKind()) {
+            case 0x6d60a1cc:
+                if (largeCount++ == largePick)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            case 0x3a8be428:
+                if (mediumCount++ == mediumPick)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            case 0x029c388a:
+                if (smallCount++ == smallPick)
+                    SetPlantDensity(cell, species, 1, 0);
+                break;
+            }
+        }
     }
-    return;
-  }
-
-  int la = 0, lb = 0, lc = 0;
-  for (int i = 0; i < n; ++i) {
-    char* cell = (char*)(*(int*)((char*)arr + 0xbc) + i * 12);
-    FUN_00b90410(cell);
-    s32 k = FUN_00b8f860();
-    int hit = 0;
-    if (k == 0x29c388a) { hit = (la == (int)r7); ++la; }
-    else if (k == 0x3a8be428) { hit = (lb == (int)r8); ++lb; }
-    else if (k == 0x6d60a1cc) { hit = (lc == (int)r6); ++lc; }
-    if (hit) {
-      FUN_00c821b0(p, 0, key, cell, 1, 0);
-    }
-  }
 }
 
 struct AnimalKeys_s00c821b0 {              // eastl::vector<EA::ResourceMan::Key>
@@ -2935,7 +2940,7 @@ void SP::cSimPlanetLowLOD_s00c8_30f0::FUN_00c82870()
   if (cell != 0) {
     int outer = 0, mid = 0, inner = 0;
     do {
-      ((void(__thiscall*)(void*, void*))FUN_00c81f40)(p, cell);
+      ((cSimPlanetLowLOD_s00c80ce0*)p)->SeedCellPlants((SpeciesTable_s00c80ce0*)cell);
       ++inner; cell += 0x54;
       if (inner > 3) {
         ++mid; inner = 0;

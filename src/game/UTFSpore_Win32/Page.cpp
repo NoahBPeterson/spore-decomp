@@ -1444,8 +1444,8 @@ void EA::XHTML::Layout::Page::SetViewportSize(float w, float h)
 // @ 0x008ec910
 unsigned int EA::XHTML::Layout::Page::AllocateResourceSlot()
 {
+    EA::AutoRefCount<EA::COM::IUnknown32>* pEnd = mResourceTable.mpEnd;
     ResourceTableOps* pv = PageResourceTable(this);
-    EA::AutoRefCount<EA::COM::IUnknown32>* pEnd = pv->mpEnd;
     EA::COM::IUnknown32* pObj = 0;
     unsigned int n = pv->size();
     if (pEnd < pv->mpCapacity) {

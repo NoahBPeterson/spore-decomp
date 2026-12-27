@@ -164,21 +164,6 @@ void* __stdcall MakeNode(const NodeValue* src) {
     return pNode;
 }
 
-// @ 0x60eab0 : static empty-string / empty-container initializer.
-// A function-local static 12-byte object {begin=empty, end=empty, capacity=empty+1} whose
-// non-trivial destructor makes cl emit the onexit/atexit registration for it.
-struct EmptyQueue {
-    char* mpBegin;  // +0x0
-    char* mpEnd;    // +0x4
-    char* mpCap;    // +0x8
-    ~EmptyQueue();
-};
-extern char gEmpty263[];  // 0x01667bac
-EmptyQueue* GetEmptyQueueSingleton() {
-    static EmptyQueue s = {gEmpty263, gEmpty263, gEmpty263 + 1};
-    return &s;
-}
-
 // ---------------------------------------------------------------------------
 // SP::Pollen::cITransaction: an intrusive-refcounted transaction (AddRef in vtable slot +4,
 // Release in slot +8), wrapped by AutoRefCount so that every copy AddRefs and every
@@ -571,83 +556,6 @@ void cPollinator::UpdateAssetVariant(uint32_t propID, const ResourceKey* pKey, u
     }
     if (pMetadata) pMetadata->Release();
 }
-
-// ---------------------------------------------------------------------------
-// The cPollinator transaction map: rbtree<unsigned, pair<const unsigned, cActiveTransaction>>.
-// The two members this slice covers are erase (0x0060f820) and DoNukeSubtree (0x0060f8a0).
-// The node adds the key at +0x10 and the 8-byte transaction value at +0x14 whose destructor
-// drops its two reference-counted members (+0x18 first, then +0x14).
-struct ActiveTransaction {
-    IObj4*      mpTransaction;  // +0x14  polymorphic, Release in vtable slot +8
-    RefCounted* mpRef;          // +0x18  interlocked refcount at +4
-    ~ActiveTransaction() {
-        if (mpRef) mpRef->Release();
-        if (mpTransaction) mpTransaction->Release8();
-    }
-};
-
-// rbtree_node_base: 16 bytes, the anchor only ever uses this prefix.
-struct RbNodeBase {
-    RbNodeBase* mpNodeRight;  // +0x0
-    RbNodeBase* mpNodeLeft;   // +0x4
-    RbNodeBase* mpNodeParent; // +0x8
-    char mColor;              // +0xc
-    char pad0d[3];
-};
-
-struct RbNode : RbNodeBase {
-    uint32_t mKey;              // +0x10
-    ActiveTransaction mValue;   // +0x14
-};
-
-RbNodeBase* RBTreeIncrement(const RbNodeBase* pNode);              // 0x00921580
-void RBTreeErase(RbNodeBase* pNode, RbNodeBase* pNodeAnchor);      // 0x00921880
-
-// A 4-byte iterator with a user-declared copy constructor, so the returned object is
-// built through the hidden return pointer (first argument), as in retail.
-struct RbIter {
-    RbNode* mpNode;
-    RbIter() : mpNode(0) {}
-    explicit RbIter(RbNode* pNode) : mpNode(pNode) {}
-    RbIter(const RbIter& x) : mpNode(x.mpNode) {}
-    RbIter& operator++() { mpNode = (RbNode*)RBTreeIncrement(mpNode); return *this; }
-};
-
-struct RbTree {
-    int mCompare;         // +0x0
-    RbNodeBase mAnchor;   // +0x4
-    uint32_t mnSize;      // +0x14
-
-    void DoFreeNode(RbNode* pNode) {
-        pNode->mValue.~ActiveTransaction();
-        EASTL_allocator_deallocate(pNode);
-    }
-
-// @ 0x60f820
-    RbIter erase(RbIter position) {
-        const RbIter iErase(position);
-        --mnSize;
-        ++position;
-        RBTreeErase(iErase.mpNode, &mAnchor);
-        DoFreeNode(iErase.mpNode);
-        return position;
-    }
-
-// @ 0x60f8a0
-    void DoNukeSubtree(RbNode* pNode) {
-        while (pNode) {
-            DoNukeSubtree((RbNode*)pNode->mpNodeRight);
-            RbNode* const pNodeLeft = (RbNode*)pNode->mpNodeLeft;
-            DoFreeNode(pNode);
-            pNode = pNodeLeft;
-        }
-    }
-};
-
-// Nothing else in this TU calls the two members; taking their addresses keeps the
-// out-of-line instantiations the slice targets alive.
-void (RbTree::*gRbTreeNukeSubtree)(RbNode*) = &RbTree::DoNukeSubtree;
-RbIter (RbTree::*gRbTreeErase)(RbIter) = &RbTree::erase;
 
 // ---------------------------------------------------------------------------
 // 0x0060eaf0: the same code as 0x0060eaf0, for the type used here.

@@ -2837,7 +2837,8 @@ int ManagerImpl::GetDatabaseList(AllocList_s008e00b0* pList, int nFilter)
          pNode; pNode = pNode->mpNext) {
         void* pDB = pNode->mpValue;
         if (nFilter != 0) {
-            if (!RM_VF(pDB, 0x34, FnVf34)(pDB, nFilter, 0, 1, 6, 1, 0))
+            void** pVt = *reinterpret_cast<void***>(pDB);
+            if (!reinterpret_cast<FnVf34>(pVt[0x34 / 4])(pDB, nFilter, 0, 1, 6, 1, 0))
                 continue;
         }
         ++nCount;

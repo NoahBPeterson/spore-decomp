@@ -97,10 +97,6 @@ public:
     static bool CanonicalizePath(const char* pszPath, string* pstr);
 };
 
-URL::URL()
-    : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
-}
-
 // @ 0x0094a6a0
 void URL::SetURL(const char* p, bool b) {
     if (b) mbParsed = false;

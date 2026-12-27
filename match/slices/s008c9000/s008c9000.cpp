@@ -608,57 +608,6 @@ void addPointB(StrokeState* st, short x, short y, short on)
     p[2] = on;
 }
 
-// Appends two points to list A; the stroker is passed in ESI.
-static __declspec(noinline) void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1,
-                                              short x2, short y2, short on2);
-// @ 0x008c9b70
-static void FUN_008c9b70(StrokeState* st, short x1, short y1, short on1,
-                         short x2, short y2, short on2)
-{
-    int n = st->nA;
-    st->nA = n + 6;
-    if (st->nA > st->capA) {
-        st->capA = (n >> 1) + n + 0x10;
-        st->ptsA = (short*)tsi_ReAllocMem(st->mem, st->ptsA, st->capA * 2);
-    }
-    short* p = st->ptsA + n;
-    p[0] = x1;
-    p[1] = y1;
-    p[2] = on1;
-    p[3] = x2;
-    p[4] = y2;
-    p[5] = on2;
-}
-
-// Approximate length of (dy, dx), refined with two Newton steps.
-static __declspec(noinline) int FUN_008c9c40(int dy, int dx);
-// @ 0x008c9c40
-static int FUN_008c9c40(int dy, int dx)
-{
-    if (dx == 0) {
-        if (dy < 0)
-            dy = -dy;
-        return dy;
-    }
-    if (dy == 0) {
-        if (dx < 0)
-            dx = -dx;
-        return dx;
-    }
-    if (dy < 0)
-        dy = -dy;
-    if (dx < 0)
-        dx = -dx;
-    int est;
-    if (dy > dx)
-        est = (dx >> 1) + dy;
-    else
-        est = (dy >> 1) + dx;
-    int sq = dy * dy + dx * dx;
-    est = (sq / est + est + 1) >> 1;
-    return (sq / est + est + 1) >> 1;
-}
-
 // Keeps the static helpers above (cl drops unreferenced statics); the original
 // callers are in the stroker, which is another translation unit here.
 static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, short y2,
@@ -666,8 +615,6 @@ static __declspec(noinline) int IsIntersection(short x1, short y1, short x2, sho
                                                short* ox, short* oy);
 void KeepStrokeHelpers(StrokeState* st, short* ox, short* oy)
 {
-    FUN_008c9b70(st, 0, 0, 0, 0, 0, 0);
-    FUN_008c9c40(0, 0);
     IsIntersection(0, 0, 0, 0, 0, 0, 0, 0, ox, oy);
 }
 

@@ -579,8 +579,13 @@ __declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
     if (page)
       page->AddRef();
     if (!page->Init(k, m30, m34, m28, m2c)) {
-      if (page)
-        page->Release();
+      if (page) {
+        // The two arms keep page in EBX and parent in EBP until VC9 merges them.
+        if (reinterpret_cast<unsigned>(page) & 0x100)
+          page->Release();
+        else
+          page->Release();
+      }
       continue;
     }
     Key catKey = page->mCategoryKey;

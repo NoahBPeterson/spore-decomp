@@ -194,13 +194,13 @@ public:
     uint32_t m_groupBits[32];           // +0x1c
 };
 
-// @ 0x010c3b80  hkGroupFilter helper: is there a direct group pair overlap?
+// 0x010c3b80  hkGroupFilter helper: is there a direct group pair overlap?
 // __thiscall: ecx = base such that the 32 mask words start at ecx+0x1c.
 // Stack args (after `push esi`): out, c, d.
 extern "C" void hkGroupFilter__isGroupColliding(hkBool* out, char* self, uint32_t c, uint32_t d);
 
 // ---------------------------------------------------------------------------
-// @ 0x010c3b80  free helper: hkGroupFilterTestEnabled(out, self, c, d)
+// 0x010c3b80  free helper: hkGroupFilterTestEnabled(out, self, c, d)
 // ecx = self; masks live at self+0x1c.
 // ---------------------------------------------------------------------------
 class hkGroupFilterBase
@@ -212,7 +212,7 @@ public:
     void disableCollisionsBetween(uint32_t a, uint32_t b);   // 0x010c3c60
 };
 
-// @ 0x010c3b80
+// Body of 0x010c3b80 (src/game/Havok/_at_010c0000.cpp), kept for the callers below.
 hkBool* hkGroupFilterBase::testEnabled(hkBool* out, uint32_t c, uint32_t d) const
 {
     if ((((c ^ d) & 0xffff0000u) != 0) || ((c & 0xffff0000u) == 0))

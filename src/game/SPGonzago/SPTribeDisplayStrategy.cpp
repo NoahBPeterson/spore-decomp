@@ -1015,7 +1015,6 @@ struct cTribeDisplayStrategy_s00cc_c190 {
 struct GlobalUI_s00cc_d050 { __forceinline void* FindWindowByID(u32 id) { return ((GlobalUI*)this)->FindWindowByID((void*)id); } };
 struct Svc28a80 { void Call(); };                    // 0x00e28a80
 struct SvcE31130{ void Call(); };                    // 0x00e31130
-struct Svc5f0a60{ void RemoveContent(); };           // 0x005f0a60
 struct RefObj {                                  // intrusive refcount object, slot 1 release
     virtual void Destroy(int flag);              // +0x00
     virtual void Unbind();                       // +0x04
@@ -4196,165 +4195,202 @@ cTribeDisplayStrategy_s00cc_c190::cTribeDisplayStrategy_s00cc_c190(u32 ownerId)
     }
 }
 
+namespace SP {
+class cSPSwatch_s005f_07e0;
+class cSPSwatchManager {                         // defined in SPEditors/_at_005f0000.cpp
+ public:
+    void ReleaseSwatch(cSPSwatch_s005f_07e0* swatch);   // 0x005f0a60
+};
+}  // namespace SP
+// What Deactivate needs of the members' own classes.
+struct DisplayWindow {                           // a window or layout object held by reference
+    virtual ~DisplayWindow();
+    virtual void Release();                      // +0x04
+    virtual void ReleaseLayout();                // +0x08
+    virtual void Shutdown();                     // +0x0c
+};
+struct DisplayCounted {                          // an object with its reference count behind the vtable
+    virtual ~DisplayCounted();
+    volatile int mnRefCount;                     // +0x04
+    __forceinline int Release()
+    {
+        const int count = --mnRefCount;
+        if (count == 0) {
+            mnRefCount = 1;
+            delete this;
+            return 0;
+        }
+        return count;
+    }
+};
+template <class T> struct DisplayRef {           // EA::AutoRefCount<T>
+    T* mpObject;
+    __forceinline T* get() const { return mpObject; }
+    __forceinline DisplayRef& operator=(T* object)
+    {
+        if (object != mpObject) {
+            T* const old = mpObject;
+            mpObject = object;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+struct DisplayTree : TribeDisplayTree {
+    void clear()
+    {
+        ((Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpNodeParent);
+        reset();
+    }
+};
+struct DisplayTransform : cSPTransform { ~DisplayTransform() {} };
+struct DisplayTransformVector {                  // eastl::vector<cSPTransform>
+    cSPTransform* mpBegin;
+    cSPTransform* mpEnd;
+    cSPTransform* mpCapacity;
+    static inline cSPTransform* Copy(cSPTransform* first, cSPTransform* last, cSPTransform* result)
+    {
+        for (; first != last; ++result, ++first)
+            *result = *first;
+        return result;
+    }
+    static inline void Destroy(cSPTransform* first, cSPTransform* last)
+    {
+        for (; first != last; ++first)
+            ((DisplayTransform*)first)->~DisplayTransform();
+    }
+    cSPTransform* erase(cSPTransform* first, cSPTransform* last)
+    {
+        cSPTransform* const position = Copy(last, mpEnd, first);
+        Destroy(position, mpEnd);
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct DisplayOrnamentMap {                      // the hash map of the ornaments
+    struct Iterator {
+        TreeNode* mpNode;
+        TreeNode** mpBucket;
+        Iterator(TreeNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        void NextBucket()
+        {
+            ++mpBucket;
+            while (*mpBucket == 0)
+                ++mpBucket;
+            mpNode = *mpBucket;
+        }
+        void Advance()
+        {
+            mpNode = mpNode->mpNext;
+            while (mpNode == 0)
+                mpNode = *++mpBucket;
+        }
+        bool operator!=(const Iterator& other) const { return mpNode != other.mpNode; }
+    };
+    u32 mFunctors;
+    TreeNode** mpBucketArray;
+    u32 mnBucketCount;
+    u32 mnElementCount;
+    Iterator begin()
+    {
+        Iterator first(mpBucketArray);
+        if (first.mpNode == 0)
+            first.NextBucket();
+        return first;
+    }
+    Iterator end() { return Iterator(mpBucketArray + mnBucketCount); }
+    void clear()
+    {
+        ((::PooledTableAllocator*)this)->FreeTable((int*)mpBucketArray, mnBucketCount);
+        mnElementCount = 0;
+    }
+};
+struct DisplayModeStrategy {                     // SP::cTribeModeStrategy: the marker nouns it owns
+    u8 mPad000[0x258];
+    DisplayRef<DisplayWindow> mMarkersA[20];     // +0x258
+    DisplayRef<DisplayWindow> mMarkersB[20];     // +0x2a8
+};
+struct DisplayModeBase { virtual void Slot0(); };
+struct DisplayModeWinProc { virtual void Slot0(); };
+struct OrnamentMode : DisplayModeBase, DisplayModeWinProc {};   // the window procedure is the second base
+
 // @ 0x00ccd050
 void cTribeDisplayStrategy_s00cc_d050::Deactivate()
 {
     if (m_server != 0) {
-        void* srv = m_server;
+        void* const server = m_server;
         m_server = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)srv, (EA::Messaging::IHandler*)m_handler, (unsigned int const*)m_idTable, m_idCount, m_p68);
+        EA::Messaging::RemoveHandler((EA::Messaging::Server*)server, (EA::Messaging::IHandler*)m_handler,
+                                     (unsigned int const*)m_idTable, m_idCount, m_p68);
     }
 
     if (m_ui != 0) {
-        UiWindow* w = (UiWindow*)((GlobalUI_s00cc_d050*)m_ui)->FindWindowByID(0x6454b47);
-        if (w != 0) {
-            void* inst = SP::TribeModeStrategy();
-            void* arg = inst ? (void*)((char*)inst + 4) : 0;
-            ((void(__thiscall*)(void*, void*))(*(void***)w)[0x108 / 4])(w, arg);
+        void* const window = ((GlobalUI*)m_ui)->FindWindowByID((void*)0x6454b47);
+        if (window != 0) {
+            OrnamentMode* const mode = (OrnamentMode*)SP::TribeModeStrategy();
+            ((void(__thiscall*)(void*, DisplayModeWinProc*))(*(void***)window)[0x108 / 4])(window, mode);
         }
-        ((void(__thiscall*)(void*))(*(void***)m_ui)[0x0c / 4])(m_ui);
-        if (m_ui != 0)
-            ((void(__thiscall*)(void*, int))(*(void***)m_ui)[0])(m_ui, 1);
+        ((DisplayWindow*)m_ui)->Shutdown();
+        delete (DisplayWindow*)m_ui;
         m_ui = 0;
-
-        if (m70 != 0) {
-            c70Obj* p = m70;
-            m70 = 0;
-            p->v004();
-        }
+        (DisplayRef<DisplayWindow>&)m70 = 0;
     }
-
     if (mb0 != 0) {
         ((Svc28a80*)mb0)->Call();
-        cProgressBar* p = mb0;
-        if (p != 0) {
-            mb0 = 0;
-            DecRef(p, 1);
-        }
+        (DisplayRef<DisplayCounted>&)mb0 = 0;
     }
-
     if (m74 != 0) {
-        ((cSPUILayout*)m74)->Shutdown(1);
-        c74Obj* p = m74;
-        if (p != 0) {
+        ((cSPUILayout*)m74)->Shutdown(true);
+        if (c74Obj* const layout = m74) {
             m74 = 0;
-            p->v008();
+            layout->v008();
         }
     }
-
     if (m78 != 0) {
         ((TribeStrategy*)m78)->Call();
-        c78Obj* p = m78;
-        if (p != 0) {
-            m78 = 0;
-            ((void(__thiscall*)(void*, int))(*(void***)p)[0])(p, 1);
-        }
-        ((Tree00eb6280*)&m_tree)->Erase((Node00eb6280*)m_tree.mpNode);
-        m_tree.mpAnchor = &m_tree.mpAnchor;
-        m_tree.mpEnd = &m_tree.mpAnchor;
-        m_tree.mpNode = 0;
-        m_tree.mB10 = 0;
-        m_tree.mFlags = 0;
+        (DisplayRef<DisplayCounted>&)m78 = 0;
+        ((DisplayTree&)m_tree).clear();
     }
 
     if (m50 != 0) {
         ((SvcE31130*)m50)->Call();
-        c50Obj* p = m50;
-        if (p != 0) {
-            m50 = 0;
-            p->v004();
-        }
+        (DisplayRef<DisplayWindow>&)m50 = 0;
     }
-
     if (m_swatch != 0) {
-        Swatch* p = m_swatch;
-        ((void(__thiscall*)(void*))(*(void***)p)[0x1c / 4])(p);
-        void* mgr = SP::SwatchManager();
-        ((Svc5f0a60*)mgr)->RemoveContent();
-        if (p != 0) {
-            m_swatch = 0;
-            p->Unbind();
-        }
-    }
-    if (m_swatchWin != 0) {
-        RefObj* p = m_swatchWin;
-        m_swatchWin = 0;
-        p->Unbind();
+        m_swatch->v01c();
+        SP::SwatchManager()->ReleaseSwatch((SP::cSPSwatch_s005f_07e0*)((DisplayRef<DisplayWindow>&)m_swatch).get());
+        (DisplayRef<DisplayWindow>&)m_swatch = 0;
+        (DisplayRef<DisplayWindow>&)m_swatchWin = 0;
     }
 
-    {
-        u8* inst = (u8*)SP::TribeModeStrategy();
-        void* nm = SP::NounManager();
-        RefObj** pp = (RefObj**)(inst + 0x258);
-        for (int n = 0x14; n != 0; --n, ++pp) {
-            RefObj* o = *pp;
-            if (o != 0) {
-                ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)o);
-                o = *pp;
-                if (o != 0) {
-                    *pp = 0;
-                    o->Unbind();
-                }
-            }
+    DisplayModeStrategy* const strategy = (DisplayModeStrategy*)SP::TribeModeStrategy();
+    SP::cGameNounManager* const nouns = SP::NounManager();
+    for (int i = 0; i < 20; i++) {
+        if (strategy->mMarkersA[i].get()) {
+            nouns->RemoveNoun((SP::cGameData*)strategy->mMarkersA[i].get());
+            strategy->mMarkersA[i] = 0;
         }
-        pp = (RefObj**)(inst + 0x2a8);
-        for (int n = 0x14; n != 0; --n, ++pp) {
-            RefObj* o = *pp;
-            if (o != 0) {
-                ((SP::cGameNounManager*)nm)->RemoveNoun((SP::cGameData*)o);
-                o = *pp;
-                if (o != 0) {
-                    *pp = 0;
-                    o->Unbind();
-                }
-            }
+    }
+    for (int i = 0; i < 20; i++) {
+        if (strategy->mMarkersB[i].get()) {
+            nouns->RemoveNoun((SP::cGameData*)strategy->mMarkersB[i].get());
+            strategy->mMarkersB[i] = 0;
         }
     }
 
-    {
-        u8* p = (u8*)&m_blocks[0];
-        for (int n = 2; n != 0; --n, p += 0x60)
-            ((port_006f2710::Owner33d0*)p)->ReleaseIf();
-    }
+    for (int i = 0; i < 2; i++)
+        ((port_006f2710::Owner33d0*)&m_blocks[i])->ReleaseIf();
+    for (int i = 0; i < 2; i++)
+        ((DisplayTransformVector&)m_blocks[i].mVec).clear();
 
-    {
-        XVec* v = (XVec*)(m_vecs + 4);
-        for (int n = 2; n != 0; --n, v += 0x60 / sizeof(XVec)) {
-            u8* b = v->mpBegin;
-            u8* e = v->mpEnd;
-            while (b != e) {
-                *(cSPTransform*)b = *(const cSPTransform*)e;
-                b += 0x38;
-                e += 0x38;
-            }
-            int cnt = (int)(e - b) / 0x38;
-            v->mpEnd = v->mpEnd + cnt * 0x38;
-        }
+    for (DisplayOrnamentMap::Iterator it = ((DisplayOrnamentMap&)m_pool).begin();
+         it != ((DisplayOrnamentMap&)m_pool).end(); it.Advance()) {
+        if (RefObj* const ornament = it.mpNode->mpValue)
+            ((void(__thiscall*)(void*, int))(*(void***)ornament)[0x0c / 4])(ornament, 1);
     }
-
-    {
-        Pool& p = m_pool;
-        TreeNode** bucket = p.mpBuckets;
-        TreeNode* n = *bucket;
-        if (n == 0) {
-            ++bucket;
-            while (*bucket == 0)
-                ++bucket;
-            n = *bucket;
-        }
-        TreeNode* end = p.mpBuckets[p.mBucketCount];
-        while (n != end) {
-            if (n->mpValue != 0)
-                ((void(__thiscall*)(void*, int))(*(void***)n->mpValue)[0x0c / 4])(n->mpValue, 1);
-            n = n->mpNext;
-            if (n == 0) {
-                ++bucket;
-                do { n = *bucket; } while (n == 0);
-            }
-        }
-        ((::PooledTableAllocator*)&p)->FreeTable((int*)p.mpBuckets, p.mBucketCount);
-        p.mSize = 0;
-    }
+    ((DisplayOrnamentMap&)m_pool).clear();
 
     ((Simulator::cSelectionEffectStreamer*)m_helperA)->DestroyEffect();
     ((Simulator::cSelectionEffectStreamer*)m_helperB)->DestroyEffect();
