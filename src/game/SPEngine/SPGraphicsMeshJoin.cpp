@@ -34,6 +34,7 @@
 #include "SP/tMDShort4.h"
 #include "SP/tMDUByte4.h"
 #include "assign_vector.h"
+#include "cSPBoundingBox.h"
 #include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -74,8 +75,7 @@ static __forceinline void* operator_new(uint32_t size, const char* name, int a, 
 }
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
 extern "C" float __cdecl sqrtf(float x);
-extern "C" void  __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
-extern "C" int   __cdecl ComparePairs(const void* a, const void* b);
+extern "C" __declspec(dllimport) void __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void* __cdecl memset(void*, int, size_t);
 
@@ -84,7 +84,6 @@ void* operator new[](unsigned int n, const char* pName, int flags, unsigned debu
 void operator delete[](void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
-extern float g_chartMinX, g_chartMinY;
 extern const char kEastlAllocFile[];  // 0x13ebb38 ".../EASTL/allocator.h"
 extern uint32_t gBitMask[];           // 0x140d0ac: per-format value masks
 extern uint32_t gTypeMask[];          // 0x0140d0ac
@@ -245,6 +244,13 @@ struct Rec18 {
     int f4;
     int f5;
 };
+struct EdgeRef : Pair16 { __forceinline EdgeRef(int polygon, int corner) { first = polygon; second = corner; } };
+// Optional test whether two reversed edges may be joined.
+struct EdgeFilter {
+    bool (__cdecl *mCb)(Rec18*, const Pair16&, const Pair16&, void*);
+    void* mCbArg;
+    __forceinline bool operator()(Rec18* records, const Pair16& a, const Pair16& b) const { return mCb(records, a, b, mCbArg); }
+};
 struct MeshAdj {
     Pair16* mPairs;
     char pad04[0x10];
@@ -253,8 +259,7 @@ struct MeshAdj {
     int mCount;
     int mCounter;
     char pad30[4];
-    bool (__cdecl *mCb)(Rec18*, int*, int*, void*);
-    void* mCbArg;
+    EdgeFilter mFilter;
     bool mFlag;
     void AddTri(int a, int n, int c, int* in, Pair16* out, int d);
     __declspec(noinline) void LinkRec(Pair16 p, int val);
@@ -991,72 +996,58 @@ __declspec(noinline) void Obj15_copyAssign(const Obj15* src, Obj15* dst)
     Obj15_Assign((void*)src, dst, 0);
 }
 
+// The corner after `corner` in a polygon; the last corner wraps to the first.
+static __forceinline int NextCorner(const Rec18& polygon, int corner)
+{
+    const int next = corner + 1;
+    if (next % polygon.f5 == 0)
+        return next - polygon.f5;
+    return next;
+}
+
 // @ 0x00720290
 void MeshAdj::AddTri(int a, int n, int c, int* in, Pair16* out, int d)
 {
-    Rec18* rec = &mRecords[a];
-    rec->f0 = in;
-    rec->f1 = out;
-    rec->f2 = 0;
-    rec->f3 = d;
-    rec->f4 = n;
-    rec->f5 = c;
+    Rec18* const& records = mRecords;
+    records[a].f0 = in;
+    records[a].f1 = out;
+    records[a].f2 = 0;
+    records[a].f3 = d;
+    records[a].f4 = n;
+    records[a].f5 = c;
 
-    int counter = 0;
-    int i6 = 0;
-    if (n > 0) {
-        do {
-            int mod = rec->f5;
-            i6 = counter + 1;
-            int i7 = i6;
-            if (i6 % mod == 0)
-                i7 = i6 - mod;
-
-            int idx = in[counter];
-            out->first = -1;
-            out->second = -1;
-
-            Pair16* p = &mPairs[idx];
-            int node = p->first;
-            int lnk = p->second;
-
-            bool inserted = false;
-            while (node >= 0) {
-                Rec18* q = &mRecords[node];
-                if (q->f0[lnk] == in[i7] && (mFlag || a == node)) {
-                    bool ok = true;
-                    if (mCb != 0) {
-                        int a2 = a;
-                        int i72 = i7;
-                        ok = mCb(mRecords, &node, &a2, mCbArg);
-                    }
-                    if (ok) {
-                        int p0 = q->f1[lnk].first;
-                        int p1 = q->f1[lnk].second;
-                        p->first  = p0;
-                        p->second = p1;
-                        out->first = node;
-                        out->second = lnk;
-                        q->f1[lnk].first  = a;
-                        q->f1[lnk].second = counter;
-                        inserted = true;
-                        break;
-                    }
+    for (int i = 0; i < n; ++i) {
+        Pair16& opposite = out[i];
+        bool linked = false;
+        const int next = NextCorner(mRecords[a], i);
+        const int vertex = in[i];
+        opposite.first = -1;
+        opposite.second = -1;
+        // Walk the open edges that start at this vertex and look for the reversed edge.
+        Pair16* link = &mPairs[vertex];
+        Pair16 edge = *link;
+        while (edge.first >= 0) {
+            Rec18* const other = mRecords + edge.first;
+            if (other->f0[edge.second] == mRecords[a].f0[next] && (mFlag || a == edge.first)) {
+                const EdgeFilter& filter = mFilter;
+                if (!filter.mCb || filter(mRecords, edge, EdgeRef(a, next))) {
+                    *link = other->f1[edge.second];
+                    opposite = edge;
+                    other->f1[edge.second].first = a;
+                    other->f1[edge.second].second = i;
+                    linked = true;
+                    break;
                 }
-                p = &q->f1[lnk];
-                node = p->first;
-                lnk  = p->second;
             }
-            if (!inserted) {
-                int idx2 = in[i7];
-                out->first  = mPairs[idx2].first;
-                out->second = mPairs[idx2].second;
-                mPairs[idx2].first  = a;
-                mPairs[idx2].second = counter;
-            }
-            out++;
-            counter = i6;
-        } while (i6 < c);
+            link = &other->f1[edge.second];
+            edge = *link;
+        }
+        if (!linked) {
+            const int head = in[next];
+            opposite = mPairs[head];
+            mPairs[head].first = a;
+            mPairs[head].second = i;
+        }
     }
 }
 
@@ -1513,44 +1504,28 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
     *plink = -1;
 }
 
+extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y), defined below
+struct Vec2f_s7211e0;
+int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b);   // orders two points around g_162aeec
+
 // @ 0x00721240
 __declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v)
 {
-    float* p = *(float**)v;
-    int n = (((int*)v)[1] - (int)p) >> 3;
-    int minIdx = 0;
-    float minv = *p;
-    if (1 < n) {
-        int i = 1;
-        if (3 < n - 1) {
-            float* q = p + 6;
-            do {
-                if (q[-4] < minv) { minIdx = i; minv = q[-4]; }
-                if (q[-2] < minv) { minIdx = i + 1; minv = q[-2]; }
-                if (*q < minv) { minIdx = i + 2; minv = *q; }
-                if (q[2] < minv) { minIdx = i + 3; minv = q[2]; }
-                i += 4;
-                q += 8;
-            } while (i < n - 3);
-        }
-        if (i < n) {
-            float* q = p + i * 2;
-            do {
-                if (*q < minv) { minIdx = i; minv = *q; }
-                i++;
-                q += 2;
-            } while (i < n);
+    int first = 0;
+    float low = (*v)[0].x;
+    for (int i = 1; i < (int)(v->mpEnd - v->mpBegin); ++i) {
+        if ((*v)[i].x < low) {
+            low = (*v)[i].x;
+            first = i;
         }
     }
-    float tmp0 = p[0];
-    float tmp1 = p[1];
-    p[0] = p[minIdx * 2];
-    p[1] = p[minIdx * 2 + 1];
-    p[minIdx * 2] = tmp0;
-    p[minIdx * 2 + 1] = tmp1;
-    g_chartMinX = (*(float**)v)[0];
-    g_chartMinY = (*(float**)v)[1];
-    qsort((char*)*(float**)v + 8, n - 1, 8, ComparePairs);
+    cSPVector2& a = (*v)[0];
+    cSPVector2& b = (*v)[first];
+    const cSPVector2 t = a;
+    a = b;
+    b = t;
+    *(cSPVector2*)g_162aeec = (*v)[0];
+    qsort(&(*v)[1], v->size() - 1, sizeof(cSPVector2), (int (__cdecl*)(const void*, const void*))FUN_007211e0);
 }
 
 // @ 0x00721340
@@ -6458,133 +6433,59 @@ bool FUN_00732360(int p)
     return t1009;
 }
 
-// @ 0x00732a30
-void FUN_00732a30(int param_1, float* param_2)
+// One element array of a mesh, held for the scope that reads it.
+struct ElementView {
+    const int mCount;
+    const unsigned char* const mData;
+    const uint16_t mStride;
+    const EA::AutoRefCount<EA::COM::IRefCount> mOwner;
+    __forceinline ElementView(const SP::cEltArrayRef& x)
+        : mCount(x.mNumElts), mData(x.mData), mStride(x.mEltStride), mOwner(x.mDataRC) {}
+};
+static __forceinline float LengthSquaredXY(const cSPVector3& v) { return v[0] * v[0] + v.y * v.y; }
+static __forceinline void AddPoint(cSPBoundingBox& box, const cSPVector3& p)
 {
-    int iVar4 = FUN_0071ddc0(param_1, 1, 0, 3, 0xe);
-    if (iVar4 < 0)
-        return;
-    int iVar2 = *(int*)(param_1 + 8);
-    iVar4 = iVar4 * 0x20;
-    int iVar6 = *(int*)(iVar4 + 0x10 + iVar2);
-    uint16_t uVar1 = *(uint16_t*)(iVar4 + 0x1a + iVar2);
-    iVar2 = iVar4 + 0x10 + iVar2;
-    RefCnt* piVar3 = *(RefCnt**)(iVar2 + 0xc);
-    int iVar4b = *(int*)(iVar2 + 4);
-    if (piVar3 != 0)
-        piVar3->AddRef();
+    typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+    if (box.mMin.x > box.mMax.x) {   // still empty
+        (Vector3&)box.mMin = (const Vector3&)p;
+        (Vector3&)box.mMax = (const Vector3&)p;
+    } else {
+        if (box.mMin.x > p.x)
+            box.mMin.x = p.x;
+        else if (p.x > box.mMax.x)
+            box.mMax.x = p.x;
+        if (box.mMin.y > p.y)
+            box.mMin.y = p.y;
+        else if (p.y > box.mMax.y)
+            box.mMax.y = p.y;
+        if (box.mMin.z > p.z)
+            box.mMin.z = p.z;
+        else if (p.z > box.mMax.z)
+            box.mMax.z = p.z;
+    }
+}
 
-    float fVar8 = 0.0f;
-    float local_10 = 0.0f;
-    if (iVar6 > 0)
-    {
-        float* pfVar5 = (float*)(iVar4b + 4);
-        do
-        {
-            float fVar7 = *pfVar5 * *pfVar5 + pfVar5[-1] * pfVar5[-1];
-            if (fVar8 < fVar7)
-                fVar8 = fVar7;
-            if (*param_2 <= param_2[3])
-            {
-                fVar7 = pfVar5[-1];
-                if (*param_2 <= fVar7)
-                {
-                    if (param_2[3] < fVar7)
-                        param_2[3] = fVar7;
-                }
-                else
-                {
-                    *param_2 = fVar7;
-                }
-                fVar7 = *pfVar5;
-                if (param_2[1] <= fVar7)
-                {
-                    if (param_2[4] <= fVar7 && fVar7 != param_2[4])
-                        param_2[4] = fVar7;
-                }
-                else
-                {
-                    param_2[1] = fVar7;
-                }
-                fVar7 = pfVar5[1];
-                if (param_2[2] <= fVar7)
-                {
-                    if (param_2[5] <= fVar7 && fVar7 != param_2[5])
-                        param_2[5] = fVar7;
-                }
-                else
-                {
-                    param_2[2] = fVar7;
-                }
-            }
-            else
-            {
-                *param_2 = pfVar5[-1];
-                param_2[1] = *pfVar5;
-                param_2[2] = pfVar5[1];
-                param_2[3] = pfVar5[-1];
-                param_2[4] = *pfVar5;
-                param_2[5] = pfVar5[1];
-            }
-            pfVar5 = (float*)((uint8_t*)pfVar5 + uVar1);
-            iVar6 = iVar6 - 1;
-            local_10 = fVar8;
-        } while (iVar6 != 0);
-    }
-    local_10 = sqrtf(local_10);
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
+// Grows bounds by every position of the mesh and by the radius that the mesh sweeps when it turns around z.
+// @ 0x00732a30
+void FUN_00732a30(const SP::cMeshData* mesh, cSPBoundingBox* bounds)
+{
+    const int index = SP::FindEltArrayIndex(mesh, (SP::tMDSemantic)1, 0, (SP::tMDDataType)3, (SP::tMDElementClass)0xe);
+    if (index >= 0) {
+        const ElementView positions(mesh->mEltArrays[index].mArray);
+        float radius = 0.0f;
+        for (int i = 0; i < positions.mCount; ++i) {
+            const cSPVector3& p = *(const cSPVector3*)(positions.mData + i * positions.mStride);
+            const float lengthSquared = LengthSquaredXY(p);
+            if (lengthSquared > radius)
+                radius = lengthSquared;
+            AddPoint(*bounds, p);
         }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
+        radius = sqrtf(radius);
+        const cSPVector3 right(radius, 0.0f, 0.0f);
+        AddPoint(*bounds, right);
+        const cSPVector3 left(-radius, 0.0f, 0.0f);
+        AddPoint(*bounds, left);
     }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    local_10 = -local_10;
-    if (*param_2 <= param_2[3])
-    {
-        if (*param_2 <= local_10)
-        {
-            if (param_2[3] < local_10)
-                param_2[3] = local_10;
-        }
-        else
-        {
-            *param_2 = local_10;
-        }
-        if (param_2[1] <= 0.0f) { if (param_2[4] <= 0.0f && param_2[4] != 0.0f) param_2[4] = 0.0f; }
-        else                    { param_2[1] = 0.0f; }
-        if (param_2[2] <= 0.0f) { if (param_2[5] <= 0.0f && param_2[5] != 0.0f) param_2[5] = 0.0f; }
-        else                    { param_2[2] = 0.0f; }
-    }
-    else
-    {
-        *param_2 = local_10;
-        param_2[3] = local_10;
-        param_2[1] = 0.0f;
-        param_2[4] = 0.0f;
-        param_2[2] = 0.0f;
-        param_2[5] = 0.0f;
-    }
-    if (piVar3 != 0)
-        piVar3->Release();
 }
 
 struct Vec4_732eb0
@@ -7741,39 +7642,70 @@ bool MeshDataLoad(void* stream, cMeshData_s0071f8f0** out)
 }
 }  // namespace s0071f8f0
 
-// @ 0x00732cb0
-void FUN_00732cb0(float* param_1, float* param_2, float* param_3, float* param_4, float* param_5,
-                  float* param_6, float* param_7)
+inline cSPVector2::cSPVector2(float px, float py) { x = px; y = py; }
+namespace triangle_frame {
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2;
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+static __forceinline Vector3 Difference(const Vector3& a, const Vector3& b)
 {
-    float fVar4 = *param_3 - *param_1;
-    float fVar5 = *param_2 - *param_1;
-    float fVar1 = param_3[2] - param_1[2];
-    float fVar6 = param_2[1] - param_1[1];
-    float fVar8 = param_3[1] - param_1[1];
-    float fVar7 = param_2[2] - param_1[2];
-    float fVar3 = param_5[1] - param_4[1];
-    float fVar2 = param_6[1] - param_4[1];
-    float local_24, local_20, local_1c;
-    local_1c = fVar2 * (*param_5 - *param_4) - fVar3 * (*param_6 - *param_4);
-    if ((double)local_1c <= 1e-06)
-    {
-        local_24 = 1.0f;
-        local_20 = 0.0f;
-        local_1c = 0.0f;
+    const float x = a[0] - b[0];
+    const float y = a[1] - b[1];
+    const float z = a[2] - b[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Edge(const Vector3& to, const Vector3& from)
+{
+    const float x = to.x - from.x;
+    const float y = to.y - from.y;
+    const float z = to.z - from.z;
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline cSPVector2 Difference(const Vector2& a, const Vector2& b) { return cSPVector2(a.x - b.x, a.y - b.y); }
+static __forceinline Vector3 Scale(const Vector3& v, float s)
+{
+    const float x = s * v[0];
+    const float y = s * v[1];
+    const float z = s * v[2];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline Vector3 Cross(const Vector3& a, const Vector3& b)
+{
+    const float x = a[1] * b[2] - a.z * b[1];
+    const float y = a.z * b[0] - a[0] * b.z;
+    const float z = a.x * b.y - a[1] * b[0];
+    const Vector3 r = { x, y, z };
+    return r;
+}
+static __forceinline float Cross(const Vector2& a, const Vector2& b) { return b.y * a.x - a.y * b.x; }
+}  // namespace triangle_frame
+
+// The tangent (row 0) and the normal (row 2) of a triangle, from its positions and texture coordinates. Row 1 is not written.
+// @ 0x00732cb0
+void FUN_00732cb0(const cSPVector3& p0, const cSPVector3& p1, const cSPVector3& p2,
+                  const cSPVector2& t0, const cSPVector2& t1, const cSPVector2& t2, cSPVector3* rows)
+{
+    using namespace triangle_frame;
+    const cSPVector3 e1 = Edge(p1, p0);
+    const cSPVector3 e2 = Edge(p2, p0);
+    const Vector2 d1 = Difference(t1, t0);
+    const Vector2 d2 = Difference(t2, t0);
+    const Vector3 along = Difference(Scale(e1, d2.y), Scale(e2, d1.y));
+    const float area = Cross(d1, d2);
+    cSPVector3 tangent;
+    if (area > 1e-6) {
+        const float inverse = 1.0f / area;
+        tangent.x = along.x * inverse;
+        tangent.y = along.y * inverse;
+        tangent.z = along.z * inverse;
+    } else {
+        tangent = cSPVector3(1.0f, 0.0f, 0.0f);
     }
-    else
-    {
-        local_1c = 1.0f / local_1c;
-        local_24 = (fVar2 * fVar5 - fVar3 * fVar4) * local_1c;
-        local_20 = (fVar2 * fVar6 - fVar3 * fVar8) * local_1c;
-        local_1c = (fVar2 * fVar7 - fVar3 * fVar1) * local_1c;
-    }
-    *param_7 = local_24;
-    param_7[1] = local_20;
-    param_7[6] = fVar1 * fVar6 - fVar8 * fVar7;
-    param_7[2] = local_1c;
-    param_7[7] = fVar7 * fVar4 - fVar1 * fVar5;
-    param_7[8] = fVar8 * fVar5 - fVar6 * fVar4;
+    const Vector3 normal = Cross(e1, e2);
+    (Vector3&)rows[0] = tangent;
+    (Vector3&)rows[2] = normal;
 }
 
 void UnpackColor(unsigned int packed, float* out);   // 0x006c2690

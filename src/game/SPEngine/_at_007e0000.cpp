@@ -10,6 +10,7 @@
 #include <math.h>
 #include <xmmintrin.h>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "cSPBoundingBox.h"
 #include "cSPTransform.h"
 #include "EA/Swarm/cTransform.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -39,6 +40,17 @@ struct cSPTransform_s007e_06b0 {
     float    mTranslation[3]; // +0x04
     float    mScale;        // +0x10
     Matrix33 mRotation;     // +0x14
+    cSPTransform_s007e_06b0() {}
+    __forceinline cSPTransform_s007e_06b0(const cSPTransform_s007e_06b0& o)
+    {
+        mFlags = o.mFlags;
+        mModCount = o.mModCount;
+        mTranslation[0] = o.mTranslation[0];
+        mTranslation[1] = o.mTranslation[1];
+        mTranslation[2] = o.mTranslation[2];
+        mScale = o.mScale;
+        mRotation.Assign(o.mRotation);
+    }
     cSPTransform_s007e_06b0& operator=(const cSPTransform_s007e_06b0& o);   // 0x00537dc0
 };
 struct SplitEffectBase1 {             // GmeRefCount-style base at +0x04
@@ -1291,49 +1303,90 @@ VolState::VolState(int a)
   vB.cap = 0;
 }
 
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
+struct VolumeSource {             // what VolState::m10 points at
+  char pad0[0x30];
+  SliceVertex mCorners[8];        // +0x30
+};
+struct VolumeRenderer {           // what VolState::m14 points at
+  virtual void v0();
+  virtual void v1();
+  virtual void v2();
+  virtual void v3();
+  virtual void v4();
+  virtual void v5();
+  virtual void v6();
+  virtual void v7();
+  virtual void SetBounds(int index, const cSPBoundingBox& bounds, float margin);   // +0x20
+};
+static __forceinline Vector3 MakeVector(float x, float y, float z) { const Vector3 r = { x, y, z }; return r; }
+static __forceinline Vector3 Rotate(const Vector3& v, const Matrix33& rotation)
+{
+  const float* const m = (const float*)&rotation;
+  const Vector3 r = { v.x * m[0] + v.y * m[3] + v.z * m[6], v.x * m[1] + v.y * m[4] + v.z * m[7], v.x * m[2] + v.y * m[5] + v.z * m[8] };
+  return r;
+}
+static __forceinline void ScaleBy(Vector3& v, const float& s)
+{
+  const float x = v[0] * s;
+  const float y = v[1] * s;
+  const float z = v.z * s;
+  v.x = x;
+  v.y = y;
+  v.z = z;
+}
+static __forceinline void MoveBy(Vector3& v, const Vector3& offset)
+{
+  const float x = v.x + offset.x;
+  const float y = v.y + offset.y;
+  const float z = v.z + offset.z;
+  v.x = x;
+  v.y = y;
+  v.z = z;
+}
+static __forceinline void TransformPosition(const cSPTransform& transform, Vector3& v)
+{
+  if (transform.mFlags & 2)   // kHasRotation
+    v = Rotate(v, transform.mRotation);
+  ScaleBy(v, transform.mScale);
+  MoveBy(v, transform.mTranslation);
+}
+static __forceinline void SetEmpty(cSPBoundingBox& box)
+{
+  (Vector3&)box.mMin = MakeVector(g_v15407b4, g_v15407b4, g_v15407b4);
+  (Vector3&)box.mMax = MakeVector(-g_v15407b4, -g_v15407b4, -g_v15407b4);
+}
+static __forceinline void Widen(float& low, float& high, const float& value)
+{
+  if (low > value)
+    low = value;
+  if (value > high)
+    high = value;
+}
+static __forceinline void AddPoint(cSPBoundingBox& box, const Vector3& point)
+{
+  Widen(box.mMin.x, box.mMax.x, point.x);
+  Widen(box.mMin.y, box.mMax.y, point.y);
+  Widen(box.mMin.z, box.mMax.z, point.z);
+}
+
 // @ 0x007ef730
 void VolState::UpdateFromFrame(int a, cSPTransform* frame)
 {
-  char loc[0x3c];
-  *(short*)(loc + 0x00) = *(short*)((char*)frame + 0);
-  *(short*)(loc + 0x02) = *(short*)((char*)frame + 2);
-  *(float*)(loc + 0x04) = *(float*)((char*)frame + 4);
-  *(float*)(loc + 0x08) = *(float*)((char*)frame + 8);
-  *(float*)(loc + 0x0c) = *(float*)((char*)frame + 0xc);
-  *(float*)(loc + 0x10) = *(float*)((char*)frame + 0x10);
-  ((Matrix33*)(loc + 0x14))->Assign(frame->mRotation);
-  ((EA::Swarm::cTransform*)loc)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
-  *(cSPTransform*)((char*)this + 0x34) = *(const cSPTransform*)loc;
+  cSPTransform_s007e_06b0 local(*(const cSPTransform_s007e_06b0*)frame);
+  ((EA::Swarm::cTransform*)&local)->PreTransformBy(*(const EA::Swarm::cTransform*)a);
+  cSPTransform& transform = *(cSPTransform*)&m34;
+  transform = *(const cSPTransform*)&local;
 
-  float* s = (float*)(char*)this;
-  float lo0 = g_v15407b4, lo1 = g_v15407b4, lo2 = g_v15407b4;
-  float hi0 = -g_v15407b4, hi1 = -g_v15407b4, hi2 = -g_v15407b4;
-  int base = *(int*)((char*)this + 0x10);
+  cSPBoundingBox bounds;
+  SetEmpty(bounds);
   for (int i = 0; i < 8; ++i) {
-    float* src = (float*)(base + 0x30 + i * 0x18);
-    float* dst = (float*)((char*)this + 0x6c + i * 0x18);
-    dst[0] = src[0]; dst[1] = src[1]; dst[2] = src[2];
-    dst[3] = src[3]; dst[4] = src[4]; dst[5] = src[5];
-    if (*(short*)((char*)this + 0x34) & 2) {
-      float x = dst[0], y = dst[1], z = dst[2];
-      dst[0] = s[0x54 / 4] * y + s[0x60 / 4] * z + x * s[0x48 / 4];
-      dst[1] = s[0x4c / 4] * x + s[0x58 / 4] * y + s[0x64 / 4] * z;
-      dst[2] = s[0x50 / 4] * x + s[0x5c / 4] * y + s[0x68 / 4] * z;
-    }
-    float k = s[0x44 / 4];
-    dst[0] = dst[0] * k + s[0x38 / 4];
-    dst[1] = dst[1] * k + s[0x3c / 4];
-    dst[2] = dst[2] * k + s[0x40 / 4];
-    if (dst[0] < lo0) lo0 = dst[0];
-    if (hi0 < dst[0]) hi0 = dst[0];
-    if (dst[1] < lo1) lo1 = dst[1];
-    if (hi1 < dst[1]) hi1 = dst[1];
-    if (dst[2] < lo2) lo2 = dst[2];
-    if (hi2 < dst[2]) hi2 = dst[2];
+    SliceVertex& corner = ((SliceVertex*)mSamples)[i];
+    corner = ((const VolumeSource*)m10)->mCorners[i];
+    TransformPosition(transform, *(Vector3*)&corner);
+    AddPoint(bounds, *(Vector3*)&corner);
   }
-  float box[6] = { lo0, lo1, lo2, hi0, hi1, hi2 };
-  void* iface = *(void**)((char*)this + 0x14);
-  ((void(__thiscall*)(void*, int, void*, int))VSLOT(iface, 0x20))(iface, *(int*)((char*)this + 0x1c), box, 0);
+  ((VolumeRenderer*)m14)->SetBounds(m1c, bounds, 0.0f);
 }
 
 extern "C" unsigned char g_013ebb38[];

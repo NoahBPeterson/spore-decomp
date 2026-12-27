@@ -217,10 +217,11 @@ struct AreaMap {
 
 struct CacheEvent {
     uint32_t op;    // +0x00
-    uint32_t lo;    // +0x04
-    uint32_t m08;   // +0x08
-    uint32_t hi;    // +0x0c
+    Key      key;   // +0x04
     uint32_t extra; // +0x10
+    CacheEvent() {}
+    CacheEvent(const Key& changed) : key(changed) {}
+    CacheEvent(uint32_t what, const Key& changed, uint32_t value) : op(what), key(changed), extra(value) {}
 };
 
 struct OwnerRef { virtual void AddRef(); virtual void Release(); };
@@ -231,7 +232,26 @@ struct AreaIterator {
     AreaListNode* mpNode;
     AreaIterator(AreaListNode* node) : mpNode(node) {}
     AreaIterator(const AreaIterator& other) : mpNode(other.mpNode) {}
+    AreaIterator() {}
+    AreaRec* operator*() const { return mpNode->mpValue; }
+    bool operator==(const AreaIterator& other) const { return mpNode == other.mpNode; }
+    bool operator!=(const AreaIterator& other) const { return mpNode != other.mpNode; }
 };
+
+// The save area of a resource: the area byte (bits 16-23) of a group whose top two bits are 01, else none.
+inline uint32_t AreaGroup(uint32_t group)
+{
+    if ((group & 0xc0000000u) == 0x40000000u)
+        return (group & 0xff0000u) | 0x40000000u;
+    return 0;
+}
+
+// Key of an area in the cache's map: the area group above the instance id
+inline uint64_t MakeAreaKey(const EA::ResourceMan::Key& key)
+{
+    uint64_t instance = key.mInstance;
+    return ((uint64_t)AreaGroup(key.mGroup) << 32) | instance;
+}
 
 struct ResourceCache {
     uint32_t vt0;         // +0x00
@@ -256,7 +276,19 @@ struct ResourceCache {
     void  A(Key* e, int v);                                 // 0x006b0ce0
     void  B(Key* e);                                        // 0x006b0d20
     void  C(Key* e);                                        // 0x006b0d60
-    __declspec(noinline) void** InsertKey(void** out, uint32_t lo, uint32_t hi); // 0x006b0da0
+    __declspec(noinline) AreaIterator* InsertKey(AreaIterator* out, uint64_t areaKey); // 0x006b0da0
+    AreaIterator end() { return &list; }
+    AreaIterator FindArea(uint64_t areaKey)
+    {
+        AreaMapNode* node;
+        ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&areaKey);
+        AreaIterator it;
+        if (node == map.End())
+            it = end();
+        else
+            it = (AreaListNode*)node->mpValue;
+        return it;
+    }
     __declspec(noinline) void ClearAreas();                 // 0x006b0e40
     __declspec(noinline) void Load();                       // 0x006b14f0
     void  Refresh();                                        // 0x006b15b0
@@ -1079,10 +1111,7 @@ void LockFreeQueue::Update(CacheEvent* change)
 // @ 0x006b0ce0
 void ResourceCache::A(Key* e, int v)
 {
-    CacheEvent t;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
+    CacheEvent t(*e);
     t.op = 1;
     t.extra = v;
     sub.Update(&t);
@@ -1091,24 +1120,14 @@ void ResourceCache::A(Key* e, int v)
 // @ 0x006b0d20
 void ResourceCache::B(Key* e)
 {
-    CacheEvent t;
-    t.op = 0;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
-    t.extra = 0;
+    CacheEvent t(0, *e, 0);
     sub.Update(&t);
 }
 
 // @ 0x006b0d60
 void ResourceCache::C(Key* e)
 {
-    CacheEvent t;
-    t.op = 2;
-    t.lo = e->mInstance;
-    t.m08 = e->mType;
-    t.hi = e->mGroup;
-    t.extra = 0;
+    CacheEvent t(2, *e, 0);
     sub.Update(&t);
 }
 
@@ -1359,35 +1378,29 @@ void ResourceCache::Shutdown()
 // @ 0x006b18c0
 void ResourceCache::Notify(CacheEvent* ev)
 {
-  uint32_t* p = (uint32_t*)ev + 1;
-  Key8 key;
-  key.lo = p[0];
-  key.hi = (p[2] & 0xc0000000u) == 0x40000000u ? (p[2] & 0xc0ff0000u) : 0;
-  AreaMapNode* node;
-  ((RBTreeHead*)&map)->FindLower((void**)&node, (unsigned int*)&key);
-  AreaListNode* it = &list;
-  if (node != (AreaMapNode*)&map.head) {
-    it = (AreaListNode*)node->mpValue;
-  }
-  if (ev->op == 0) {
-    if (it != &list) {
+  const Key& key = ev->key;
+  uint64_t areaKey = MakeAreaKey(key);
+  AreaIterator it = FindArea(areaKey);
+  switch (ev->op) {
+  case 0:
+    if (it != end())
       Touch(it);
-    }
-    return;
-  }
-  if (ev->op == 1) {
-    if (it == &list) {
-      AreaListNode* added;
-      it = *(AreaListNode**)InsertKey((void**)&added, key.lo, key.hi);
+    break;
+  case 1: {
+    if (it != end()) {
+      Touch(it);
     } else {
-      Touch(it);
+      AreaIterator added;
+      it = *InsertKey(&added, areaKey);
     }
-    AreaRec* area = it == &list ? 0 : it->mpValue;
-    m40 += area->AddFromEvent((int*)p, ev->extra);
-    return;
+    AreaRec* area = it != end() ? *it : 0;
+    m40 += area->AddFromEvent((int*)&key, ev->extra);
+    break;
   }
-  if (ev->op == 2 && it != &list) {
-    m40 += it->mpValue->AddFromStream((int*)p);
+  case 2:
+    if (it != end())
+      m40 += (*it)->AddFromStream((int*)&key);
+    break;
   }
 }
 
@@ -1549,9 +1562,6 @@ struct TraceScope {
 void ResourceCache::Update()
 {
   CacheEvent ev;
-  ev.lo = 0;
-  ev.m08 = 0;
-  ev.hi = 0;
   if (sub.Pop(&ev)) {
     do {
       Notify(&ev);

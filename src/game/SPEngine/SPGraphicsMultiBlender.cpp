@@ -438,46 +438,62 @@ void __cdecl SetIdentityNodes(void* dest, ControllerFormat* layout, unsigned cou
 namespace SP {
 
 // @ 0x0075aa30
+// Mixes the output pose of every node: first the blending animations by weight, then the additive ones on top.
 void cMultiBlender::BlendPoses() {
+    unsigned numNodes = m_numNodes;
     int first = mFirstBlend;
-    unsigned frames = m_numNodes;
-    float weight = 0.0f;
+    float startWeight = 0.0f;
 
-    if (first == mMaxAnims) {
-        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
-    } else if (mTotalWeight >= 1.0f) {
-        weight = mWeights[first];
-        memcpy((void*)m_outputPtr, Interpolator_GetNode(GetInterpolator(first), 0, 0), m_maxNodeSize * frames);
-        ++first;
+    if (first != mMaxAnims) {
+        if (mTotalWeight >= 1.0f) {
+            startWeight = mWeights[mFirstBlend];
+            memcpy((void*)m_outputPtr, ((::cMultiBlender*)GetInterpolator(mFirstBlend))->FrameAt(0), m_maxNodeSize * numNodes);
+            ++first;
+        } else {
+            startWeight = 1.0f - mTotalWeight;
+            memset(OutputBuf(), 0, m_maxNodeSize * numNodes);
+        }
     } else {
-        weight = 1.0f - mTotalWeight;
-        memset((void*)m_outputPtr, 0, m_maxNodeSize * frames);
+        memset(OutputBuf(), 0, m_maxNodeSize * numNodes);
     }
 
-    float* dst = (float*)m_outputPtr;
-    for (unsigned f = 0; f < frames; ++f) {
-        int count = mNumAnims;
-        float total = weight;
-        for (int i = first; i < count; ++i) {
+    float* out = (float*)OutputBuf();
+    for (unsigned node = 0; node < numNodes; ++node) {
+        float total = startWeight;
+        for (int i = first, count = mNumAnims; i < count; ++i) {
             if (mBlending[i]) {
-                float w = mWeights[i];
-                total += w;
-                if (w > 0.0f) {
-                    float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
-                    for (int c = 0; c < m_outputFormat.m_numReals; ++c)
-                        dst[c] = (src[c] - dst[c]) * (w / total) + dst[c];
+                float weight = mWeights[i];
+                total += weight;
+                if (weight > 0.0f) {
+                    int numReals = m_outputFormat.m_numReals;
+                    float* dst = out;
+                    const float* src = (const float*)InterpNode(i, node);
+                    if (numReals) {
+                        float t = weight / total;
+                        do {
+                            --numReals;
+                            *dst = (*src - *dst) * t + *dst;
+                            ++dst;
+                            ++src;
+                        } while (numReals);
+                    }
                 }
             }
         }
-        count = mNumAnims;
-        for (int i = mFirstAdd; i < count; ++i) {
+        for (int i = mFirstAdd, count = mNumAnims; i < count; ++i) {
             if (!mBlending[i]) {
-                float* src = (float*)Interpolator_GetNode(GetInterpolator(i), 0, (int)f);
-                for (int c = 0; c < m_outputFormat.m_numReals; ++c)
-                    dst[c] += src[c];
+                int numReals = m_outputFormat.m_numReals;
+                float* dst = out;
+                const float* src = (const float*)InterpNode(i, node);
+                while (numReals) {
+                    --numReals;
+                    *dst = *src + *dst;
+                    ++dst;
+                    ++src;
+                }
             }
         }
-        dst = (float*)((char*)dst + m_maxNodeSize);
+        out = (float*)((char*)out + m_maxNodeSize);
     }
 }
 

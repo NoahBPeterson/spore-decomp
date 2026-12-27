@@ -3,5 +3,16 @@
 007cab40 111 eastl::vector<AutoRefCount<cPropertyList>,fixed_vector_allocator<4,4,4,0,1>>::resize(size_type): complete; the T() temporary is placed in a different stack slot and cl uses ebx for size(), differing register/stack shape.
 007cbdc0 95 eastl::vector<vector_map,...>::insert(position,n,value): complete in-place path; the growth path uses uninitialized_copy instead of retail's uninitialized_move start/commit pair, so the function is ~50 bytes shorter and the EH/zero-fill scheduling differs. [equiv: UNSUPPORTED, unresolved refs to vector<pair> dtor and operator=; symbol lookup now fixed]
 007cf570  0  other: moved from slices/s007cf310/s007cf310.cpp
+<<<<<<< HEAD
 007cf8d0  206  MapZ::setSlot: complete slot setter with the grow path; retail keeps the searched slot index live in a different register (mine leaves ecx modified); equiv: FAIL 5/96 valid inputs (first: ecx untouched by the original)
+||||||| c53a0a978a
+007cf760  0  other: moved from slices/s007cf310/s007cf310.cpp
+007cf8d0  206  MapZ::setSlot: complete slot setter with the grow path; retail keeps the searched slot index live in a different register (mine leaves ecx modified); equiv: FAIL 5/96 valid inputs (first: ecx untouched by the original)
+007cf9b0  0  other: moved from slices/s007cf310/s007cf310.cpp
+007cfbb0  0  other: moved from slices/s007cf310/s007cf310.cpp
+=======
+007cf760  0  other: moved from slices/s007cf310/s007cf310.cpp
+007cf9b0  0  other: moved from slices/s007cf310/s007cf310.cpp
+007cfbb0  0  other: moved from slices/s007cf310/s007cf310.cpp
+>>>>>>> 626843ce6b7ac2c576e40b30e38b6b72ef061e80
 007cc7f0  0  other: restored from match/slices/s007cc5f0/s007cc5f0.cpp; flags: /O2 /MD /Gy /EHsc /TP /GS-

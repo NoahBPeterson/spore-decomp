@@ -12,8 +12,8 @@
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "EA/Allocator/ZoneObject.h"
 namespace EA { namespace Trace { extern "C" void ZoneObject_delete(void*) throw(...); } }  // 0x00926060
-struct DatabasePackedFile_s006b_d150 {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
-    bool FUN_006bd580(unsigned int, int, void**, unsigned int*, unsigned int);  // 0x006bd580
+struct DatabasePackedFile {  // defined in UTFSpore_Win32/DatabasePackedFile_v2.cpp
+    bool CompressIfSmaller(void* src, int size, void** ppMem, uint32_t* pSize, uint16_t* pFlags);  // 0x006bd580
 };
 namespace mig_00614f20 { struct cSubHolder { void ReleaseStream(); }; }  // 0x00615bb0, SPEditors/_at_00610000.cpp
 struct TemplateRef_af30_s007a_9610 { void Rel(); };  // 0x007a9610, SPEngine/SmallFunctions.cpp
@@ -71,9 +71,6 @@ struct SvcBase6 {
   virtual uint32_t Detach();   // 0x48
 };
 struct SvcA6 : SvcBase6 {
-  bool Check(void* key, uint32_t size) {   // 0x008d8570
-    return (unsigned char)(((EA::ResourceMan::DatabasePackedFile*)this)->ShouldRecordBeCompressed(*(EA::ResourceMan::Key*)key, size) != 0) != 0;
-  }
   bool Pack(void* data, uint32_t size, uint32_t* pOut, uint32_t* pLen, uint16_t* pFlag);   // 0x008d9850
   bool Unpack(void* key, uint32_t a, uint32_t b, uint32_t size, uint32_t flag);
 };
@@ -394,52 +391,52 @@ JobHolder6::JobHolder6()
 Job6B::~Job6B()
 {}
 
-// @ 0x006b4490
-bool Job6B::Prepare(JobCtx6* c)
+// Packs the record with the first database interface the provider offers; false when it has to be stored as it is.
+static __forceinline bool TryPack(Job6B& job, unsigned char* data)
 {
-  unsigned char* data = ((unsigned char*)((::EA::IO::MemoryStream*)&strm)->GetData());
-  m50 = strm.Size();
-  m54 = 0;
-  m48 = 0;
-  m4c = 0;
-  switch (m14) {
+  switch (job.m14) {
   case 0x2f7d0002:
   case 0x2f7d0004:
   case 0x2f7d0007:
-    break;
-  default: {
-    SvcBase6* svc = 0;
-    bool ok = false;
-    if (m1c.p) {
-      SvcA6* a = (SvcA6*)m1c.p->sec.Query(0x226a25b);
-      if (a) {
-        svc = a;
-        if (a->Check(&m10, m50))
-          ok = ((EA::ResourceMan::DatabasePackedFile*)a)->ShouldRecordBeCompressed(data, m50, (void*&)m48, m4c, m54) != 0;
-      }
-    }
-    if (!svc && m1c.p) {
-      SvcB6* b = (SvcB6*)m1c.p->sec.Query(0x6492c5f);
-      if (b) {
-        svc = b;
-        if (b->Check(&m10, m50))
-          ok = ((::DatabasePackedFile_s006b_d150*)b)->FUN_006bd580((unsigned int)(data), m50, (void**)(&m48), &m4c, (unsigned int)(&m54)) != 0;
-      }
-    }
-    if (svc) {
-      uint32_t d = svc->Detach();
-      if (ok) {
-        ((EA::IO::MemoryStreamOps*)&strm)->Attach(0, 0);
-        strm.SetData(m48, m4c, 1, 1, d);
-        c->Done(0);
-        return true;
-      }
-    }
+    return false;
   }
+  SvcBase6* svc;
+  SvcA6* a;
+  SvcB6* b;
+  bool ok;
+  if (job.m1c.p && (a = (SvcA6*)job.m1c.p->sec.Query(0x226a25b)) != 0) {
+    EA::ResourceMan::DatabasePackedFile* const file = (EA::ResourceMan::DatabasePackedFile*)a;
+    ok = (unsigned char)file->ShouldRecordBeCompressed(*(EA::ResourceMan::Key*)&job.m10, job.m50)
+        && file->ShouldRecordBeCompressed(data, job.m50, (void*&)job.m48, job.m4c, job.m54);
+    svc = a;
+  } else if (job.m1c.p && (b = (SvcB6*)job.m1c.p->sec.Query(0x6492c5f)) != 0) {
+    ok = b->Check(&job.m10, job.m50)
+        && ((::DatabasePackedFile*)b)->CompressIfSmaller(data, job.m50, (void**)&job.m48, &job.m4c, (uint16_t*)&job.m54);
+    svc = b;
+  } else {
+    return false;
   }
-  m48 = (uint32_t)data;
-  m4c = m50;
+  const uint32_t allocator = svc->Detach();
+  if (!ok)
+    return false;
+  ((EA::IO::MemoryStreamOps*)&job.strm)->Attach(0, 0);
+  job.strm.SetData(job.m48, job.m4c, 1, 1, allocator);
+  return true;
+}
+
+// @ 0x006b4490
+bool Job6B::Prepare(JobCtx6* c)
+{
+  unsigned char* const data = (unsigned char*)((::EA::IO::MemoryStream*)&strm)->GetData();
+  m50 = strm.Size();
+  m48 = 0;
+  m4c = 0;
   m54 = 0;
+  if (!TryPack(*this, data)) {
+    m48 = (uint32_t)data;
+    m4c = m50;
+    m54 = 0;
+  }
   c->Done(0);
   return true;
 }
