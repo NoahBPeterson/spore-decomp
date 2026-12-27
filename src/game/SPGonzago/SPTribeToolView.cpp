@@ -220,13 +220,60 @@ struct SP_ToolDesc {
 
 // ---- items of slice s00d0c010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #pragma warning(disable : 4100)
+#include "cSPQuaternion.h"
 namespace SP {
-struct cTribeToolView_s00d0_c010 {
-    uint8_t pad000[4];                                  // +0x000
+class cGameViewManager;
+cGameViewManager* GameViewManager();                                            // 0x00b3d240
+cSPQuaternion QuaternionFromDirections(const Vector3& from, const Vector3& to); // 0x00698180
 
-    bool UpdateRotationSound();  // 0x00d0c170 (SP::cTribe_s00c9_a080::UpdateRotationSound)
+// The view manager's cursor pick.
+class cCursorPicker {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual void GetCursorPosition(Vector3* position, void* ignored, cSPVector3 offset);  // +0x38
+};
+
+// The object a rotation tool turns.
+class cRotatedObject {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual void* Cast(uint32_t type);                      // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vector3* GetPosition();                   // +0x2c
+    virtual const Quat* GetOrientation();                   // +0x30
+    virtual void v34(); virtual void v38();
+    virtual void SetOrientation(const cSPQuaternion* orientation);  // +0x3c
+};
+
+struct cTribeToolView_s00d0_c010 {
+    uint8_t         pad000[0xbc];
+    cRotatedObject* mpRing;                                 // +0x0bc
+    uint8_t         pad0c0[4];
+    cRotatedObject* mpObject;                               // +0x0c4  the object being turned
+    uint8_t         pad0c8[4];
+    Vector3         mStartDirection;                        // +0x0cc  to the cursor, when the drag began
+    Quat            mStartOrientation;                      // +0x0d8
+    uint8_t         pad0e8[0x29c - 0xe8];
+    Quat            mLastOrientation;                       // +0x29c
+    Vector3         mLastPosition;                          // +0x2ac
+    uint32_t        mSoundId;                               // +0x2b8  the turning sound, 0 when silent
+
+    int UpdateRotationSound(int, int);  // 0x00d0c170
 };
 }
+extern Vector3 g_Vector3Zero;                               // 0x0169d58c
+extern "C" Vector3 g_169d5e4;                               // 0x0169d5e4  the axis an object turns around
+class Component;
+extern Component* gpHoveredComponent;                       // 0x0169dda0
+extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b) throw(...);  // 0x007dcb00
+extern "C" int __cdecl Stub_005b1c80(const float* a, const float* b);                   // 0x005b1c80
+int GetRecorderState();                                                                 // 0x00435e90
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t soundId, uint32_t objectId, float x, float y, float z) throw(...);
+void __cdecl PostSoundMessage(uint32_t objectId, uint32_t value);                       // 0x00572020
 // ---- items of slice s00d0c010 end
 
 // ---- items of slice s00e92ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -417,11 +464,87 @@ void SP::cTribe_s00c9_a080::UpdateModel(void)
     ((::cTribeTool*)pTool)->FUN_00c9dd50();
 }
 
-// @ 0x00d0c170
+inline cSPQuaternion::cSPQuaternion(const Quat& q) { x = q.x; y = q.y; z = q.z; w = q.w; }
+
 namespace SP {
-bool __thiscall cTribeToolView_s00d0_c010::UpdateRotationSound()
+inline Vector3 ToolDifference(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 ToolScaled(const Vector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+inline float ToolDot(const Vector3& a, const Vector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+inline float ToolLength(const Vector3& v)
 {
-    return false;
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+inline Vector3 ToolNormalized(const cSPVector3& v)
+{
+    cSPVector3 result(v);
+    const float inverse = 1.0f / ToolLength(v);
+    result.x *= inverse;
+    result.y *= inverse;
+    result.z *= inverse;
+    return result;
+}
+inline Quat ToolRotation(const Vector3& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const cSPVector3 vector = ToolScaled(axis, sinf(half));
+    Quat result;
+    result.x = vector.x;
+    result.y = vector.y;
+    result.z = vector.z;
+    result.w = cosf(half);
+    return result;
+}
+
+// @ 0x00d0c170
+// Turns the object towards the cursor and plays a sound for as long as it keeps turning.
+int cTribeToolView_s00d0_c010::UpdateRotationSound(int, int)
+{
+    if (mpObject) {
+        Vector3 cursor;
+        ((cCursorPicker*)GameViewManager())->GetCursorPosition(&cursor, 0, *(const cSPVector3*)&g_Vector3Zero);
+
+        const cSPVector3 direction = ToolNormalized(ToolDifference(cursor, *mpObject->GetPosition()));
+        if (ToolLength(ToolDifference(mStartDirection, direction)) > 0.01f) {
+            cSPQuaternion turn(QuaternionFromDirections(mStartDirection, direction));
+            float angle = acosf(turn.w);
+            angle += angle;
+
+            // The same turn around the object's own axis; the sign says which way.
+            const cSPVector3 axis(turn.x, turn.y, turn.z);
+            if (ToolDot(*mpObject->GetPosition(), axis) > 0.0f)
+                (Quat&)turn = ToolRotation(g_169d5e4, angle);
+            else
+                (Quat&)turn = ToolRotation(g_169d5e4, -angle);
+
+            {
+                Quat product;
+                cSPQuaternion orientation(*(Quat*)FUN_007dcb00(&product.x, &mStartOrientation.x, &turn.x));
+                mpObject->SetOrientation(&orientation);
+            }
+
+            const Vector3& position = *mpObject->GetPosition();
+            if (position.x == mLastPosition.x && position.y == mLastPosition.y && position.z == mLastPosition.z
+                && ((bool (__cdecl*)(const float*, const float*))Stub_005b1c80)(&mpObject->GetOrientation()->x, &mLastOrientation.x)) {
+                if (mSoundId == 0) {
+                    const Vector3& source = *mpObject->GetPosition();
+                    mSoundId = GetRecorderState();
+                    Start3dSoundByName_00571f80(0x729a551, mSoundId, source.x, source.y, source.z);
+                }
+            } else if (mSoundId != 0) {
+                PostSoundMessage(mSoundId, 0);
+                mSoundId = 0;
+            }
+
+            mLastOrientation = *mpObject->GetOrientation();
+            mLastPosition = *mpObject->GetPosition();
+        }
+        if (mpRing)
+            gpHoveredComponent = (Component*)mpRing->Cast(0x2ee8eeb);
+    }
+    return 0;
 }
 }  // namespace SP
 
