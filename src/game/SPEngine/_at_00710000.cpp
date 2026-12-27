@@ -1111,7 +1111,7 @@ struct Rend {
     virtual void v23() = 0;                         // +0x5C
     virtual void v24() = 0;                         // +0x60
     virtual void v25(int a, int b) = 0;             // +0x64
-    virtual void v26() = 0;                         // +0x68
+    virtual void v26(int a, const int* indices, int n) = 0; // +0x68
     virtual void v27() = 0;                         // +0x6C
     virtual void v28() = 0;                         // +0x70
     virtual void v29() = 0;                         // +0x74
@@ -3492,94 +3492,87 @@ extern "C" void __cdecl CreateDiscMesh(IVt* self, float radius, int segments) th
     ((Fn0)self->mpVtbl[4])(self);       // +0x10 end mesh
 }
 
+static __forceinline void AddPosition(Rend* mesh, const cSPVector3& position) { mesh->v6((Vector3*)&position); }
+static __forceinline void AddNormal(Rend* mesh, const Vector3& normal) { mesh->v7((Vector3*)&normal); }
+static __forceinline void AddTexCoord(Rend* mesh, float u, float v)
+{
+    rw::math::fpu::Vector2Template<float, 0> uv;
+    uv.x = u;
+    uv.y = v;
+    mesh->v8((Vector3*)&uv, 0);
+}
+static __forceinline cSPVector3 Negative(const Vector3& v) 
+{
+    const Vector3 negative = { -v.x, -v.y, -v.z };
+    return negative;
+}
+
+static __forceinline cSPVector3 Subtract(const Vector3& a, const Vector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+
 // @ 0x0071cc20
 extern "C" void __cdecl CreateQuadMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
-    Vector3 p;
-    p = vmin;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p = vmax;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
+    mesh->v6((Vector3*)&vmin);
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmin.z));
+    mesh->v6((Vector3*)&vmax);
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmax.z));
 
-    // Normal points along the axis of the thinner dimension.
-    float dz = vmax.z - vmin.z;
-    float dy = vmax.y - vmin.y;
-    if (dz < 0.0f) dz = -dz;
-    if (dy < 0.0f) dy = -dy;
-    const Vector3* n = (dz <= dy) ? &g_axisZ : &g_axisY;
-    ((FnPv)self->mpVtbl[7])(self, n);
+    // The normal points along the axis of the thinner dimension.
+    const cSPVector3 size = Subtract(vmax, vmin);
+    if (fabsf(size.y) < fabsf(size.z))
+        AddNormal(mesh, g_axisY);
+    else
+        AddNormal(mesh, g_axisZ);
 
-    Vector3 uv;
-    uv.z = 0.0f;
-    uv.x = 0.0f; uv.y = 1.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 1.0f; uv.y = 1.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 1.0f; uv.y = 0.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
-    uv.x = 0.0f; uv.y = 0.0f; ((FnPvi)self->mpVtbl[8])(self, &uv, 0);
+    AddTexCoord(mesh, 0.0f, 1.0f);
+    AddTexCoord(mesh, 1.0f, 1.0f);
+    AddTexCoord(mesh, 1.0f, 0.0f);
+    AddTexCoord(mesh, 0.0f, 0.0f);
 
-    ((Fn1)self->mpVtbl[0x13])(self, 0);         // +0x4c
-    ((Fn1)self->mpVtbl[0x14])(self, 9);         // +0x50
-    ((Fn1)self->mpVtbl[0x16])(self, 0);         // +0x58
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 0);      // +0x64
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 1);
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 2);
-    ((Fn2)self->mpVtbl[0x19])(self, 5, 3);
-    ((Fn0)self->mpVtbl[0x1f])(self);            // +0x7c
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v19(0);
+    mesh->v20(9);
+    mesh->v22(0);
+    mesh->v25(5, 0);
+    mesh->v25(5, 1);
+    mesh->v25(5, 2);
+    mesh->v25(5, 3);
+    mesh->v31();
+    mesh->v4();
 }
 
 // @ 0x0071cde0
 extern "C" void __cdecl CreateBoxMesh(IVt* self, const Vector3& vmin, const Vector3& vmax) throw(...)
 {
-    ((Fn0)self->mpVtbl[3])(self);
+    Rend* const mesh = (Rend*)self;
+    mesh->v3();
 
-    Vector3 p;
-    p.x = vmin.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmax.y; p.z = vmin.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmin.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmin.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmin.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
-    p.x = vmax.x; p.y = vmax.y; p.z = vmax.z;
-    ((FnPv)self->mpVtbl[6])(self, &p);
+    AddPosition(mesh, cSPVector3(vmin.x, vmin.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmax.y, vmin.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmin.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmin.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmin.x, vmax.y, vmax.z));
+    AddPosition(mesh, cSPVector3(vmax.x, vmax.y, vmax.z));
 
-    Vector3 n;
-    n.x = g_axisX.x; n.y = g_axisX.y; n.z = g_axisX.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisX.x; n.y = -g_axisX.y; n.z = -g_axisX.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = g_axisY.x; n.y = g_axisY.y; n.z = g_axisY.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisY.x; n.y = -g_axisY.y; n.z = -g_axisY.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = g_axisZ.x; n.y = g_axisZ.y; n.z = g_axisZ.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
-    n.x = -g_axisZ.x; n.y = -g_axisZ.y; n.z = -g_axisZ.z;
-    ((FnPv)self->mpVtbl[7])(self, &n);
+    AddNormal(mesh, g_axisX);
+    AddNormal(mesh, Negative(g_axisX));
+    AddNormal(mesh, g_axisY);
+    AddNormal(mesh, Negative(g_axisY));
+    AddNormal(mesh, g_axisZ);
+    AddNormal(mesh, Negative(g_axisZ));
 
-    ((Fn1)self->mpVtbl[0x13])(self, 0);         // +0x4c
-
-    for (int k = 0; k < 6; ++k) {
-        ((Fn1)self->mpVtbl[0x14])(self, 9);     // +0x50
-        ((Fn1)self->mpVtbl[0x16])(self, k);     // +0x58
-        ((FnVii)self->mpVtbl[0x1a])(self, 4, s_boxQuads[k], 0); // +0x68
-        ((Fn0)self->mpVtbl[0x1f])(self);        // +0x7c
+    mesh->v19(0);
+    for (int side = 0; side < 6; ++side) {
+        mesh->v20(9);
+        mesh->v22(side);
+        mesh->v26(4, s_boxQuads[side], 0);
+        mesh->v31();
     }
-
-    ((Fn0)self->mpVtbl[4])(self);               // +0x10
+    mesh->v4();
 }
 
 struct MeshVec3 : Vector3 {

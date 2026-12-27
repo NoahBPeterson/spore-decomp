@@ -10,3 +10,5 @@
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?CutBox@@YAHPBUWuData@@PAUWuBox@@1@Z  006e1a30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  _WU_read@16  006e1d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?MaximizeVariance@@YAMPBUWuData@@PBUWuBox@@HHHPAHHHHH@Z  006e1880  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?MomentPass@@YAXPAH000PAM@Z  006e1260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsCRAPI.cpp  ?CRAPI_getcolour@@YAHUCRAPIColor@@HPBEI@Z  006e22d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

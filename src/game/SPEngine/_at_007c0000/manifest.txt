@@ -37,3 +37,5 @@
 ../src/game/SPEngine/_at_007c0000.cpp  ?reset@Big2Ptr_s007cfa90@@QAEXXZ  007cfa90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?checkPtr@@YI_NPAPAUObjX2@@@Z  007cfac0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/_at_007c0000.cpp  ?clear@InnerCPtr_s007cfc60@@QAEXXZ  007cfc60  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?FindMatch@@YAEPBEGGGW4PacketKind@@@Z  007c5920  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_007c0000.cpp  ?NextPixelsRepeat@@YA?AW4PacketKind@@PBEGGG@Z  007c5820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

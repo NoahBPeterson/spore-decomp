@@ -47,6 +47,7 @@ extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 #include "eastl/memory.h"
 #include "SP/MeshDataFunctions.h"
 #include "EA/AutoRefCount.h"
+#include "EA/Swarm/cBoundingBox.h"
 using EA::AutoRefCount;
 void operator delete[](void*);  // 0x00f47380
 struct cStaticBuffer {  // defined in SPEngine/SPGraphicsStaticBufferDraw.cpp
@@ -485,7 +486,7 @@ struct CullTree {
     virtual void v10() = 0;            // +0x10
     virtual void v14() = 0;            // +0x14
     virtual void* Add(float r, float* center) = 0; // +0x18
-    virtual void v1c() = 0;            // +0x1c
+    virtual void Move(float r, float* center, void* node) = 0; // +0x1c
     virtual void Remove(void* node) = 0; // +0x20
 };
 struct ModelBBox {
@@ -495,12 +496,17 @@ struct ModelBBox {
 };
 struct TexSetEntry {
     char mReserved0[0x30];
-    float mMin[3];                     // +0x30
-    float mMax[3];                     // +0x3c
+    EA::Swarm::cBoundingBox mBounds;   // +0x30
     char mActive;                      // +0x48
     char mReserved49[0x68 - 0x49];
     void* mCullNode;                   // +0x68
-    char mReserved6c[0x70 - 0x6c];
+    void* mStaticBuffer;               // +0x6c, a counted reference
+};
+struct TexSetVector {
+    TexSetEntry* mpBegin;
+    TexSetEntry* mpEnd;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline TexSetEntry& operator[](int i) { return mpBegin[i]; }
 };
 struct ModelSetEntry {
     char mReserved0[0x2c];
@@ -594,6 +600,9 @@ struct CCreature {
     char m8f20(int a, int b, int c, int d, int e);
     // 0x006e8f60
     u64  m8f60(int a);
+    __forceinline TexSetVector& TexSets() { return *(TexSetVector*)&mTexBegin; }
+    // 0x006ea9e0
+    void m9e0(int index, const EA::Swarm::cBoundingBox& bounds, float width);
 };
 int f8f50();
 struct Vec3 { float x, y, z; };
@@ -612,7 +621,7 @@ struct EffectSink {
 extern void   f6e6ee0(void*, int, float, int);
 extern void   f6ddef0(int);
 extern void   f7a3e60(int, int);
-float g1533c74 = 3.402823466e+38f;
+static float g1533c74 = 3.402823466e+38f;
 extern float  g1471064;
 extern float  g_1470f1c;     // 0x01470f1c
 extern float  g1533c98;
@@ -645,8 +654,6 @@ struct S6 {
     void m030(int a, int b, int c);
     // 0x6ea470 render pass B
     void m470(int a, uint flags, int c, void* viewer);
-    // 0x6ea9e0 setter
-    void m9e0(int idx, float* box, float pad);
     // 0x6ead40 transform setter
     void mad40(int idx, void* xf);
 };
@@ -3019,28 +3026,21 @@ void BuildMatrix4x4(float* m, void* a2, int a3, void* a4)
     }
 }
 
-// Scaled-matrix writer: the 13 leading floats are a cSPTransform passed by value and the
-// last argument is the output matrix pointer (at +0x48 from the entry stack in retail).
-// @ 0x006e7020
-void WriteScaledMatrix(float f0, float f1, float f2, float f3, float f4, float f5,
-                       float f6, float f7, float f8, float f9, float f10, float f11,
-                       float f12, float f13, float* out)
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3Row;
+static __forceinline cSPVector3 ScaledRow(const RwVector3Row& row, float scale)
 {
-    (void)f0;
-    out[0]  = f5 * f4;
-    out[1]  = f6 * f4;
-    out[2]  = f7 * f4;
-    out[4]  = f8 * f4;
-    out[5]  = f9 * f4;
-    out[6]  = f10 * f4;
-    out[8]  = f11 * f4;
-    out[9]  = f12 * f4;
-    out[10] = f13 * f4;
-    out[12] = f1;
-    out[13] = f2;
-    out[14] = f3;
+    return cSPVector3(row.x * scale, row.y * scale, row.z * scale);
 }
 
+// Writes the transform as a 4x4 matrix of row vectors; the fourth column is left as it was.
+// @ 0x006e7020
+void WriteScaledMatrix(cSPTransform transform, rw::math::fpu::Matrix44Template<float, 0>* out)
+{
+    (RwVector3Row&)out->xAxis = ScaledRow(transform.mRotation.xAxis, transform.mScale);
+    (RwVector3Row&)out->yAxis = ScaledRow(transform.mRotation.yAxis, transform.mScale);
+    (RwVector3Row&)out->zAxis = ScaledRow(transform.mRotation.zAxis, transform.mScale);
+    (RwVector3Row&)out->wAxis = transform.mTranslation;
+}
 
 namespace SP { struct cMaterialInfo; }
 struct EffectsDispatchData {            // SP::cEffectsModel::tDispatchData
@@ -4048,9 +4048,9 @@ void CCreature::m8480(void* b)
             TexSetEntry* e = &mTexBegin[idx];
             if (e->mActive) {
                 float c[3];
-                c[0] = (e->mMin[0] + e->mMax[0]) * 0.5f;
-                c[1] = (e->mMax[1] + e->mMin[1]) * 0.5f;
-                c[2] = (e->mMax[2] + e->mMin[2]) * 0.5f;
+                c[0] = (e->mBounds.mMin[0] + e->mBounds.mMax[0]) * 0.5f;
+                c[1] = (e->mBounds.mMax[1] + e->mBounds.mMin[1]) * 0.5f;
+                c[2] = (e->mBounds.mMax[2] + e->mBounds.mMin[2]) * 0.5f;
                 e->mCullNode = mCullTree->Add(1.0f, c);
             }
         }
@@ -4929,55 +4929,76 @@ void S6::m470(int a, uint flags, int c, void* viewer)
 // @ 0x006ea920
 E70::~E70() {}
 
-// @ 0x006ea9e0
-void S6::m9e0(int idx, float* box, float pad)
+typedef rw::math::fpu::Vector3Template<float, 0> SwarmVector3;
+static __forceinline SwarmVector3 MakeSwarmVector(float x, float y, float z)
 {
-    char* self = (char*)this;
-    if (idx < 0)
+    SwarmVector3 v;
+    v.x = x;
+    v.y = y;
+    v.z = z;
+    return v;
+}
+static __forceinline SwarmVector3 Sum(const SwarmVector3& a, const SwarmVector3& b)
+{
+    SwarmVector3 v;
+    v.x = a.x + b.x;
+    v.y = a.y + b.y;
+    v.z = a.z + b.z;
+    return v;
+}
+static __forceinline bool IsUnbounded(const EA::Swarm::cBoundingBox& box)
+{
+    return box.mMin.x == g1533c74 || box.mMin.x == -g1533c74;
+}
+static __forceinline void operator-=(SwarmVector3& v, const float& s)
+{
+    v.x -= s;
+    v.y -= s;
+    v.z -= s;
+}
+static __forceinline void operator+=(SwarmVector3& v, const float& s)
+{
+    for (int i = 0; i < 3; ++i)
+        v[i] += s;
+}
+static __forceinline void Inflate(EA::Swarm::cBoundingBox& box, const float& amount)
+{
+    if (!IsUnbounded(box)) {
+        box.mMin -= amount;
+        box.mMax += amount;
+    }
+}
+static __forceinline SwarmVector3 CenterOf(const EA::Swarm::cBoundingBox& box)
+{
+    if (box.mMin.x != g1533c74) {
+        const SwarmVector3 sum = Sum(box.mMin, box.mMax);
+        return MakeSwarmVector(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+    }
+    return *(const SwarmVector3*)g1618de0;
+}
+static __forceinline void PlaceCullNode(CullTree* tree, void*& node, float radius, cSPVector3 center)
+{
+    if (!node)
+        node = tree->Add(radius, &center.x);
+    else
+        tree->Move(radius, &center.x, node);
+}
+
+// Stores the box of one texture particle set, widened by half the particle width, and moves its node in the cull tree.
+// @ 0x006ea9e0
+void CCreature::m9e0(int index, const EA::Swarm::cBoundingBox& bounds, float width)
+{
+    if (index < 0 || index >= TexSets().size())
         return;
-    if (idx >= (*(int*)(self + 0x4c) - *(int*)(self + 0x48)) / 0x70)
-        return;
-    int e = idx * 0x70 + *(int*)(self + 0x48);
-    *(float*)(e + 0x3c) = box[3];
-    *(float*)(e + 0x40) = box[4];
-    *(float*)(e + 0x44) = box[5];
-    *(float*)(e + 0x30) = box[0];
-    *(float*)(e + 0x34) = box[1];
-    *(float*)(e + 0x38) = box[2];
-    float f = *(float*)(e + 0x30);
-    pad = pad * 0.5f;
-    if (f != g1533c74 && f != -g1533c74) {
-        *(float*)(e + 0x30) = f - pad;
-        *(float*)(e + 0x34) = *(float*)(e + 0x34) - pad;
-        *(float*)(e + 0x38) = *(float*)(e + 0x38) - pad;
-        *(float*)(e + 0x3c) = pad + *(float*)(e + 0x3c);
-        *(float*)(e + 0x40) = pad + *(float*)(e + 0x40);
-        *(float*)(e + 0x44) = pad + *(float*)(e + 0x44);
+    TexSetEntry& entry = TexSets()[index];
+    entry.mBounds.mMax = bounds.mMax;
+    entry.mBounds.mMin = bounds.mMin;
+    Inflate(entry.mBounds, 0.5f * width);
+    if (mCullTree) {
+        const cSPVector3 center = CenterOf(bounds);
+        PlaceCullNode(mCullTree, entry.mCullNode, 1.0f, center);
     }
-    void* h = *(void**)(self + 0x1e0);
-    if (h) {
-        float c[3];
-        if (*box == g1533c74) {
-            c[0] = g1618de0[0];
-            c[1] = g1618de0[1];
-            c[2] = g1618de0[2];
-        } else {
-            c[0] = (*box + box[3]) * 0.5f;
-            c[1] = (box[4] + box[1]) * 0.5f;
-            c[2] = (box[5] + box[2]) * 0.5f;
-        }
-        if (*(int*)(e + 0x68) == 0)
-            *(int*)(e + 0x68) =
-                ((int(__thiscall*)(void*, float, float*))VFN(h, 0x18))(h, 1.0f, c);
-        else
-            ((void(__thiscall*)(void*, float, float*, int))VFN(h, 0x1c))(
-                h, 1.0f, c, *(int*)(e + 0x68));
-    }
-    void* vl = *(void**)(e + 0x6c);
-    if (vl) {
-        *(void**)(e + 0x6c) = 0;
-        ((void(__thiscall*)(void*))VFN(vl, 8))(vl);
-    }
+    *(EA::AutoRefCount<IWeakObj>*)&entry.mStaticBuffer = 0;
 }
 
 // @ 0x006eabc0

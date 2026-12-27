@@ -15,6 +15,7 @@
 #include "rw/graphics/EmbeddedState.h"
 #include "rw/graphics/CompiledState.h"
 #include "SP/cDirectPropertyList.h"
+#include <math.h>
 #include <string.h>
 struct GroupIn_s38e90;
 void NormalizeGroup(void *, void *, void *, GroupIn_s38e90 *);
@@ -916,54 +917,73 @@ void __cdecl FillElem50Range(Elem50* first, Elem50* last, Elem50* value)
   }
 }
 
-struct FloatVecRaw {
+// eastl::vector<float> as retail inlines it here; the out-of-line resize is IntVec's.
+struct WeightVector {
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+  __forceinline float& operator[](int i) { return mpBegin[i]; }
+  __forceinline float* erase(float* first, float* last)
+  {
+    memcpy(first, last, (char*)mpEnd - (char*)last);
+    const int count = last - first;
+    mpEnd -= count;
+    return first;
+  }
+  __forceinline void resize(unsigned n)
+  {
+    const unsigned count = size();
+    if (n > count) {
+      const float zero = 0.0f;
+      ((FloatVector*)this)->DoInsertValues(mpEnd, n - count, &zero);
+    } else {
+      erase(mpBegin + n, mpEnd);
+    }
+  }
 };
+struct MorphWeights {
+  int mCount;
+  float* mpValues;
+};
+// Copies the shader's morph weights into `current` when one of them moved by more than the epsilon or a
+// weight that is no longer supplied was not zero.
 // @ 0x00758fc0
-bool __cdecl UpdateMorphVector(unsigned* src, IntVec* dst, int a, int b)
+bool __cdecl UpdateMorphVector(const MorphWeights* source, WeightVector& current, void* models, GroupIn_s38e90* group)
 {
-  int n = src ? (int)src[0] : 0;
-  int* p = src ? (int*)src[1] : 0;
-  int have = (int)(dst->mEnd - dst->mBegin);
-  char flag = 0;
-  if (n > have) {
-    dst->resize(n);
-    flag = 1;
+  float* weights = 0;
+  int count = 0;
+  bool changed = false;
+  if (source) {
+    weights = source->mpValues;
+    count = source->mCount;
+  }
+  const int previous = (int)current.size();
+  if (count > previous) {
+    ((IntVec&)current).resize(count);
+    changed = true;
   } else {
-    for (int i = 0; i < n; ++i) {
-      float d = ((float*)dst->mBegin)[i] - ((float*)p)[i];
-      if (d < 0.0f)
-        d = -d;
-      if (d > g_morphWeightEpsilon) {
-        flag = 1;
+    for (int i = 0; i < count; ++i) {
+      if (fabsf(current[i] - weights[i]) > g_morphWeightEpsilon) {
+        changed = true;
         break;
       }
     }
-    if (n < have) {
-      int j = n;
-      float* q = (float*)dst->mBegin + n;
-      for (; j < have; ++j, ++q) {
-        if (*q != 0.0f) {
-          flag = 1;
+    if (count < previous) {
+      for (int i = count; i < previous; ++i) {
+        if (current[i] != 0) {
+          changed = true;
           break;
         }
       }
+      current.resize(count);
     }
-    // the inlined SpVector<float>::resize(n): grow with 0.0f, or erase the tail
-    if ((unsigned)n > (unsigned)have) {
-      float zero = 0.0f;
-      ((FloatVector*)dst)->DoInsertValues((float*)dst->mEnd, n - have, &zero);
-    } else {
-      volatile unsigned zero = 0;
-      memcpy(dst->mBegin + n, dst->mEnd, zero);
-      int bytes = (int)((char*)dst->mEnd - (char*)(dst->mBegin + n));
-      dst->mEnd = (int*)((char*)dst->mEnd - ((bytes >> 2) << 2));
-    }
-    if (!flag)
-      return false;
   }
-  NormalizeGroup((void *)n, p, (void *)a, (GroupIn_s38e90 *)b);
-  memcpy(dst->mBegin, p, n * 4);
-  return flag != 0;
+  if (changed) {
+    NormalizeGroup((void*)count, weights, models, group);
+    memcpy(&current[0], weights, count * 4);
+  }
+  return changed;
 }
 
 // the shader state a morph mesh's material points at
@@ -980,7 +1000,7 @@ void MorphWeightList::Iterate()
     Elem14* names = &mpNamesBegin[i];
     if (st->mWords[1] & 8)
       sd = (int *)(((rw::graphics::EmbeddedState*)st)->D3D9GetShaderData(0x200));
-    if (UpdateMorphVector((unsigned*)sd, (IntVec*)names, (int)a, (int)b)) {
+    if (UpdateMorphVector((const MorphWeights*)sd, *(WeightVector*)names, a, (GroupIn_s38e90*)b)) {
       Elem50* q = &mpCacheBegin[i];
       if (q->a.begin != q->a.end) {
         TeardownLightArrays((int)(q->a.end - q->a.begin), (void**)q->a.begin);
@@ -1579,7 +1599,7 @@ void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shade
     if (material && (material->mWords[1] & 8))
       weights = (int *)(((rw::graphics::EmbeddedState*)material)->D3D9GetShaderData(0x200));
     void* mesh = (void*)mBegin[i];
-    bool changed = UpdateMorphVector((unsigned*)weights, (IntVec*)&mpNamesBegin[i], (int)mpModelsBegin[i], (int)mesh);
+    bool changed = UpdateMorphVector((const MorphWeights*)weights, (WeightVector&)mpNamesBegin[i], mpModelsBegin[i], (GroupIn_s38e90*)mesh);
     if (!changed) {
       int* count = &mpFrameCounts[i];
       if (*count >= 10) {

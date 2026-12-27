@@ -146,3 +146,5 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0ArrayLifetime_0120f230@@QAE@P6AXXZ@Z$0  0120f230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?LookupAndUse@cEffectsResources@@QAE_NIIPAPAUResSub@@I@Z$0  0120f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0Elt@@QAE@ABU0@@Z  006ecaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?WriteScaledMatrix@@YAXUcSPTransform@@PAV?$Matrix44Template@M$0A@@fpu@math@rw@@@Z  006e7020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?m9e0@CCreature@@QAEXHABUcBoundingBox@Swarm@EA@@M@Z  006ea9e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

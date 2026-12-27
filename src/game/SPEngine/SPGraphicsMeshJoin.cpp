@@ -73,8 +73,7 @@ static __forceinline void* operator_new(uint32_t size, const char* name, int a, 
 }
 extern "C" void  __cdecl op_new_array(void* dst, int zero, uint32_t size);
 extern "C" float __cdecl sqrtf(float x);
-extern "C" void  __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
-extern "C" int   __cdecl ComparePairs(const void* a, const void* b);
+extern "C" __declspec(dllimport) void __cdecl qsort(void* base, uint32_t n, uint32_t sz, int (__cdecl* cmp)(const void*, const void*));
 extern "C" void* __cdecl memcpy(void*, const void*, size_t);
 extern "C" void* __cdecl memset(void*, int, size_t);
 
@@ -83,7 +82,6 @@ void* operator new[](unsigned int n, const char* pName, int flags, unsigned debu
 void operator delete[](void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 static __forceinline void operator_delete__(void* p) { ::operator delete[](p); }
 
-extern float g_chartMinX, g_chartMinY;
 extern const char kEastlAllocFile[];  // 0x13ebb38 ".../EASTL/allocator.h"
 extern uint32_t gBitMask[];           // 0x140d0ac: per-format value masks
 extern uint32_t gTypeMask[];          // 0x0140d0ac
@@ -244,6 +242,13 @@ struct Rec18 {
     int f4;
     int f5;
 };
+struct EdgeRef : Pair16 { __forceinline EdgeRef(int polygon, int corner) { first = polygon; second = corner; } };
+// Optional test whether two reversed edges may be joined.
+struct EdgeFilter {
+    bool (__cdecl *mCb)(Rec18*, const Pair16&, const Pair16&, void*);
+    void* mCbArg;
+    __forceinline bool operator()(Rec18* records, const Pair16& a, const Pair16& b) const { return mCb(records, a, b, mCbArg); }
+};
 struct MeshAdj {
     Pair16* mPairs;
     char pad04[0x10];
@@ -252,8 +257,7 @@ struct MeshAdj {
     int mCount;
     int mCounter;
     char pad30[4];
-    bool (__cdecl *mCb)(Rec18*, int*, int*, void*);
-    void* mCbArg;
+    EdgeFilter mFilter;
     bool mFlag;
     void AddTri(int a, int n, int c, int* in, Pair16* out, int d);
     __declspec(noinline) void LinkRec(Pair16 p, int val);
@@ -990,72 +994,57 @@ __declspec(noinline) void Obj15_copyAssign(const Obj15* src, Obj15* dst)
     Obj15_Assign((void*)src, dst, 0);
 }
 
+// The corner after `corner` in a polygon; the last corner wraps to the first.
+static __forceinline int NextCorner(const Rec18& polygon, int corner)
+{
+    const int next = corner + 1;
+    if (next % polygon.f5 == 0)
+        return next - polygon.f5;
+    return next;
+}
+
 // @ 0x00720290
 void MeshAdj::AddTri(int a, int n, int c, int* in, Pair16* out, int d)
 {
-    Rec18* rec = &mRecords[a];
-    rec->f0 = in;
-    rec->f1 = out;
-    rec->f2 = 0;
-    rec->f3 = d;
-    rec->f4 = n;
-    rec->f5 = c;
+    (*(mRecords + a)).f0 = in;
+    (*(mRecords + a)).f1 = out;
+    (*(mRecords + a)).f2 = 0;
+    (*(mRecords + a)).f3 = d;
+    (*(mRecords + a)).f4 = n;
+    (*(mRecords + a)).f5 = c;
 
-    int counter = 0;
-    int i6 = 0;
-    if (n > 0) {
-        do {
-            int mod = rec->f5;
-            i6 = counter + 1;
-            int i7 = i6;
-            if (i6 % mod == 0)
-                i7 = i6 - mod;
-
-            int idx = in[counter];
-            out->first = -1;
-            out->second = -1;
-
-            Pair16* p = &mPairs[idx];
-            int node = p->first;
-            int lnk = p->second;
-
-            bool inserted = false;
-            while (node >= 0) {
-                Rec18* q = &mRecords[node];
-                if (q->f0[lnk] == in[i7] && (mFlag || a == node)) {
-                    bool ok = true;
-                    if (mCb != 0) {
-                        int a2 = a;
-                        int i72 = i7;
-                        ok = mCb(mRecords, &node, &a2, mCbArg);
-                    }
-                    if (ok) {
-                        int p0 = q->f1[lnk].first;
-                        int p1 = q->f1[lnk].second;
-                        p->first  = p0;
-                        p->second = p1;
-                        out->first = node;
-                        out->second = lnk;
-                        q->f1[lnk].first  = a;
-                        q->f1[lnk].second = counter;
-                        inserted = true;
-                        break;
-                    }
+    for (int i = 0; i < n; ++i) {
+        Pair16& opposite = out[i];
+        bool linked = false;
+        const int next = NextCorner(*(mRecords + a), i);
+        const int vertex = in[i];
+        opposite.first = -1;
+        opposite.second = -1;
+        // Walk the open edges that start at this vertex and look for the reversed edge.
+        Pair16* link = &mPairs[vertex];
+        Pair16 edge = *link;
+        while (edge.first >= 0) {
+            Rec18* const other = mRecords + edge.first;
+            if (other->f0[edge.second] == (*(mRecords + a)).f0[next] && (mFlag || a == edge.first)) {
+                const EdgeFilter& filter = mFilter;
+                if (!filter.mCb || filter(mRecords, edge, EdgeRef(a, next))) {
+                    *link = other->f1[edge.second];
+                    opposite = edge;
+                    other->f1[edge.second].first = a;
+                    other->f1[edge.second].second = i;
+                    linked = true;
+                    break;
                 }
-                p = &q->f1[lnk];
-                node = p->first;
-                lnk  = p->second;
             }
-            if (!inserted) {
-                int idx2 = in[i7];
-                out->first  = mPairs[idx2].first;
-                out->second = mPairs[idx2].second;
-                mPairs[idx2].first  = a;
-                mPairs[idx2].second = counter;
-            }
-            out++;
-            counter = i6;
-        } while (i6 < c);
+            link = &other->f1[edge.second];
+            edge = *link;
+        }
+        if (!linked) {
+            const int head = in[next];
+            opposite = mPairs[head];
+            mPairs[head].first = a;
+            mPairs[head].second = i;
+        }
     }
 }
 
@@ -1513,44 +1502,28 @@ void cMeshClusterer::MergeEdgeLists(int param_2, int param_3)
     *plink = -1;
 }
 
+extern "C" float g_162aeec[2];   // 0x0162aeec reference point (x, y), defined below
+struct Vec2f_s7211e0;
+int __cdecl FUN_007211e0(const Vec2f_s7211e0* a, const Vec2f_s7211e0* b);   // orders two points around g_162aeec
+
 // @ 0x00721240
 __declspec(noinline) void __cdecl SP::RemoveDuplicatePoints(eastl::vector<cSPVector2, eastl::sp_vector_allocator>* v)
 {
-    float* p = *(float**)v;
-    int n = (((int*)v)[1] - (int)p) >> 3;
-    int minIdx = 0;
-    float minv = *p;
-    if (1 < n) {
-        int i = 1;
-        if (3 < n - 1) {
-            float* q = p + 6;
-            do {
-                if (q[-4] < minv) { minIdx = i; minv = q[-4]; }
-                if (q[-2] < minv) { minIdx = i + 1; minv = q[-2]; }
-                if (*q < minv) { minIdx = i + 2; minv = *q; }
-                if (q[2] < minv) { minIdx = i + 3; minv = q[2]; }
-                i += 4;
-                q += 8;
-            } while (i < n - 3);
-        }
-        if (i < n) {
-            float* q = p + i * 2;
-            do {
-                if (*q < minv) { minIdx = i; minv = *q; }
-                i++;
-                q += 2;
-            } while (i < n);
+    int first = 0;
+    float low = (*v)[0].x;
+    for (int i = 1; i < (int)(v->mpEnd - v->mpBegin); ++i) {
+        if ((*v)[i].x < low) {
+            low = (*v)[i].x;
+            first = i;
         }
     }
-    float tmp0 = p[0];
-    float tmp1 = p[1];
-    p[0] = p[minIdx * 2];
-    p[1] = p[minIdx * 2 + 1];
-    p[minIdx * 2] = tmp0;
-    p[minIdx * 2 + 1] = tmp1;
-    g_chartMinX = (*(float**)v)[0];
-    g_chartMinY = (*(float**)v)[1];
-    qsort((char*)*(float**)v + 8, n - 1, 8, ComparePairs);
+    cSPVector2& a = (*v)[0];
+    cSPVector2& b = (*v)[first];
+    const cSPVector2 t = a;
+    a = b;
+    b = t;
+    *(cSPVector2*)g_162aeec = (*v)[0];
+    qsort(&(*v)[1], v->size() - 1, sizeof(cSPVector2), (int (__cdecl*)(const void*, const void*))FUN_007211e0);
 }
 
 // @ 0x00721340

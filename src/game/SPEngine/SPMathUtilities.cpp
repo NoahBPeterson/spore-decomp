@@ -137,6 +137,7 @@ static __forceinline float DotZYXByValue(const cSPVector3 a, const cSPVector3 b)
   return sum;
 }
 static __forceinline float DotXFirst(const RwVector3& a, const RwVector3& b) { return a.x * b.x + (a.y * b.y + a.z * b.z); }
+static __forceinline float LengthSquaredXZY(const RwVector3& v) { return DotXZYByValue(v, v); }
 static __forceinline float LengthXZY(const RwVector3& v) { return (float)sqrt(DotXZYByValue(v, v)); }
 static __forceinline float LengthZYX(const RwVector3& v) { return (float)sqrt(DotZYXByValue(v, v)); }
 template <class T> static __forceinline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
@@ -470,20 +471,17 @@ __declspec(noinline) float AngleBetweenNormalizedVectors(const RwVector3& a, con
 namespace SP {
 RwVector3* MoveTowardsVectorByAmount(RwVector3* out, const RwVector3& from, const RwVector3& to, float amount)
 {
-  float dx = to.x - from.x;
-  float dy = to.y - from.y;
-  float dz = to.z - from.z;
-  if (dx * dx + dy * dy + dz * dz <= amount * amount) {
-    out->x = to.x;
-    out->y = to.y;
-    out->z = to.z;
+  if (LengthSquaredXZY(to - from) <= amount * amount) {
+    // The hidden return buffer never overlaps an argument.
+    RwVector3* __restrict result = out;
+    result->x = to.x;
+    result->y = to.y;
+    result->z = to.z;
     return out;
   }
-  float inv = 1.0f / sqrtf(dx * dx + (dy * dy + dz * dz));
-  out->x = from.x + (inv * dx) * amount;
-  out->y = from.y + (dy * inv) * amount;
-  out->z = from.z + (dz * inv) * amount;
-  return out;
+  const cSPVector3 direction = Normalize(to - from);
+  const cSPVector3 moved = from + direction * amount;
+  return ReturnVector(out, moved);
 }
 }  // namespace SP
 
