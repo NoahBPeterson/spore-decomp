@@ -102,81 +102,78 @@ int  util_ShortFracMul(int, unsigned short);                    // 0x008d1670
 // @ 0x008acce0
 void fnt_ISECT(TTExecCtx* c)
 {
-    int* p = c->mStack;
-    int b = p[-1];
-    int a = p[-2];
-    int d = p[-3];
-    int e = p[-4];
-    int contour = p[-5];
-    c->mStack = p - 5;
+    int* stack = c->mStack;
+    const int* bX = c->mZp0->mCurX;
+    const int* bY = c->mZp0->mCurY;
+    int b1 = *--stack;
+    int b0 = *--stack;
+    int by = bY[b0];
+    int dby = bY[b1] - by;
+    int bx = bX[b0];
+    int dbx = bX[b1] - bx;
+    int a1 = *--stack;
+    int a0 = *--stack;
+    const int* aX = c->mZp1->mCurX;
+    const int* aY = c->mZp1->mCurY;
+    int ay = aY[a0];
+    int day = aY[a1] - ay;
+    int ax = aX[a0];
+    int dax = aX[a1] - ax;
+    int point = *--stack;
+    c->mStack = stack;
+    c->mZp2->mFlags[point] |= 3;
+    int* outX = c->mZp2->mCurX;
+    int* outY = c->mZp2->mCurY;
 
-    TTZone* z0 = c->mZp0;
-    TTZone* z1 = c->mZp1;
-    TTZone* z2 = c->mZp2;
-
-    int x1 = z0->mCurX[a], y1 = z0->mCurY[a];
-    int x2 = z0->mCurX[b], y2 = z0->mCurY[b];
-    int x3 = z1->mCurX[d], y3 = z1->mCurY[d];
-    int x4 = z1->mCurX[e], y4 = z1->mCurY[e];
-    int dx1 = x2 - x1, dy1 = y2 - y1;
-    int dx2 = x3 - x4, dy2 = y3 - y4;
-
-    z2->mFlags[contour] |= 3;
-    int* outX = z2->mCurX;
-    int* outY = z2->mCurY;
-
-    int xx, yy;
-    if (dy1 == 0) {
-        if (dx2 == 0) {
-            outX[contour] = x3;
-            outY[contour] = y1;
+    int n, d;
+    if (dby == 0) {
+        if (dax == 0) {
+            outX[point] = ax;
+            outY[point] = by;
             return;
         }
-        xx = y4 - y1;
-        yy = -dy2;
-    } else if (dx1 == 0) {
-        if (dy2 == 0) {
-            outX[contour] = x1;
-            outY[contour] = y4;
+        n = ay - by;
+        d = -day;
+    }
+    else if (dbx == 0) {
+        if (day == 0) {
+            outX[point] = bx;
+            outY[point] = ay;
             return;
         }
-        xx = x4 - x1;
-        yy = -dx2;
-    } else {
-        int adx = dx1 < 0 ? -dx1 : dx1;
-        int ady = dy1 < 0 ? -dy1 : dy1;
-        if (ady < adx) {
-            int u = util_FixDiv(dy1, dx1);
-            xx = (y4 - y1) - util_FixMul(x4 - x1, u);
-            yy = util_FixMul(dx2, u) - dy2;
-        } else {
-            int u = util_FixDiv(dx1, dy1);
-            xx = util_FixMul(y4 - y1, u) + (x1 - x4);
-            yy = dx2 - util_FixMul(dy2, u);
-        }
+        n = ax - bx;
+        d = -dax;
+    }
+    else if ((dbx >= 0 ? dbx : -dbx) > (dby >= 0 ? dby : -dby)) {
+        int slope = util_FixDiv(dby, dbx);
+        n = (ay - by) - util_FixMul(ax - bx, slope);
+        d = util_FixMul(dax, slope) - day;
+    }
+    else {
+        int slope = util_FixDiv(dbx, dby);
+        n = util_FixMul(ay - by, slope) + (bx - ax);
+        d = dax - util_FixMul(day, slope);
     }
 
-    if (yy == 0) {
-        outX[contour] = ((dx1 >> 1) + ((x3 - x4) >> 1) + x4 + x1) >> 1;
-        outY[contour] = ((dy1 >> 1) + ((y3 - y4) >> 1) + y4 + y1) >> 1;
-        return;
-    }
-
-    int ax = xx < 0 ? -xx : xx;
-    int ay = yy < 0 ? -yy : yy;
-    if (ay <= ax) {
-        if (xx == 0) {
-            outX[contour] = x4;
-            outY[contour] = y4;
-            return;
+    if (d != 0) {
+        if ((n >= 0 ? n : -n) < (d >= 0 ? d : -d)) {
+            int s = util_FixDiv(n, d);
+            outX[point] = ax + util_FixMul(dax, s);
+            outY[point] = ay + util_FixMul(day, s);
         }
-        int u = util_FixDiv(yy, xx);
-        outX[contour] = util_FixDiv(dx2, u) + x4;
-        outY[contour] = util_FixDiv(dy2, u) + y4;
-    } else {
-        int u = util_FixDiv(xx, yy);
-        outX[contour] = util_FixMul(dx2, u) + x4;
-        outY[contour] = util_FixMul(dy2, u) + y4;
+        else if (n != 0) {
+            int s = util_FixDiv(d, n);
+            outX[point] = ax + util_FixDiv(dax, s);
+            outY[point] = ay + util_FixDiv(day, s);
+        }
+        else {
+            outX[point] = ax;
+            outY[point] = ay;
+        }
+    }
+    else {
+        outX[point] = (bx + (dbx >> 1) + ax + (dax >> 1)) >> 1;
+        outY[point] = (by + (dby >> 1) + ay + (day >> 1)) >> 1;
     }
 }
 
