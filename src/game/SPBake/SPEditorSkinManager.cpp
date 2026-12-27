@@ -1647,7 +1647,7 @@ struct AppProps {
 };
 extern AppProps* sAppProperties;                // @ 0x15fd918
 inline AppProps* AppProp() { return sAppProperties; }
-bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // @ 0x6a0840
+bool __cdecl GetPropertyAsUint32Array(IPropList* l, uint32_t id, uint32_t* count, uint32_t** arr);   // 0x006a0840
 template<class T> inline const T& MaxRef(const T& a, const T& b) { return (a < b) ? b : a; }
 
 // @ 0x004c5200

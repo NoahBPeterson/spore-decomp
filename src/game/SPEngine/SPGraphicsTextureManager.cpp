@@ -129,6 +129,7 @@ struct cAtomicRefObject;
 struct cAtomicRefPtr {
     cAtomicRefObject* mpObject;
     cAtomicRefPtr& operator=(cAtomicRefObject* p); // 0x00576650
+    ~cAtomicRefPtr();                              // 0x00576620
 };
 extern "C" void  TextureMapEraseNode(void* pMap, void* pNode);                              // 0x00b4f930
 extern "C" void  LoadQueueUpdate(void* pQueue);                                             // 0x007aba40
@@ -2830,29 +2831,215 @@ void TexMgr::Dtor()
     *(void* volatile*)((char*)this + 4) = &kRefCountBaseVtbl;
 }
 
+// EA::AutoRefCount, with its two assignments out of line like retail's
+struct UIRefCounted { virtual void AddRef(); virtual void Release(); };
+struct UIRef {
+    UIRefCounted* mpObject;
+    __forceinline UIRef() : mpObject(0) {}
+    __forceinline UIRef(UIRefCounted* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    __forceinline ~UIRef() { if (mpObject) mpObject->Release(); }
+    __declspec(noinline) UIRef& operator=(UIRefCounted* p)            // 0x00b5f950
+    {
+        UIRefCounted* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+    __declspec(noinline) UIRef& operator=(const UIRef& other)         // 0x00ac9480
+    {
+        UIRefCounted* const p = other.mpObject;
+        UIRefCounted* const old = mpObject;
+        if (p != old) {
+            if (p)
+                p->AddRef();
+            mpObject = p;
+            if (old)
+                old->Release();
+        }
+        return *this;
+    }
+};
+// eastl::hash_map from a key to an image or a drawable
+struct UIRefMap {
+    struct value_type { TextureKey first; UIRef second; };
+    struct Node { value_type mValue; Node* mpNext; };
+    struct InsertResult { HashIterator mWhere; bool mbInserted; };
+    struct UniqueTag { bool mbValue; };
+    uint32_t mPad00;
+    Node**   mpBuckets;                    // +0x04
+    uint32_t mnBucketCount;                // +0x08
+    __declspec(noalias) void find(HashIterator* result, const TextureKey& key);                         // 0x00833840
+    __declspec(noalias) void insert(InsertResult* result, const value_type& value, UniqueTag unique);   // 0x008338c0
+    __declspec(noinline) UIRef& FindOrInsert(const TextureKey& key);   // operator[]
+};
 // @ 0x00833af0
-void* FindOrInsertTextureEntry(void* self, void* key)
+UIRef& UIRefMap::FindOrInsert(const TextureKey& key)
 {
-    int it[3];
-    TextureMapFindEntry(it, key);
-    if (it[0] != *(int*)(*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4))
-        return (char*)it[0] + 0xc;
-    int keyCopy[3];
-    keyCopy[0] = *(int*)key;
-    keyCopy[1] = *(int*)((char*)key + 4);
-    keyCopy[2] = *(int*)((char*)key + 8);
-    int* extra = 0;
-    TextureMapInsertOrGet(it, keyCopy, (int*)((uint32_t)key & 0xffffff00));
-    if (extra)
-        Release(extra);
-    return (char*)it[0] + 0xc;
+    InsertResult it;
+    find(&it.mWhere, key);
+    if (it.mWhere.mpNode != mpBuckets[mnBucketCount])
+        return ((Node*)it.mWhere.mpNode)->mValue.second;
+    value_type value;
+    value.first = key;
+    UniqueTag unique;
+    unique.mbValue = false;
+    insert(&it, value, unique);
+    return ((Node*)it.mWhere.mpNode)->mValue.second;
 }
 
-// @ 0x00833ba0
-__declspec(noinline) bool TextureLoaderStub::UpdateCounterInt(void* a1, int a2, void* a3, int a4, int a5)
+// Where an image that was packed into an atlas is: the atlas, the part of it and the size it had.
+struct AtlasEntry {
+    TextureKey mAtlas;                     // +0x00
+    float      mLeft, mTop, mRight, mBottom;   // +0x0c
+    int        mWidth, mHeight;            // +0x1c
+};
+struct AtlasNode {
+    TextureKey mKey;                       // +0x00
+    AtlasEntry mEntry;                     // +0x0c
+    AtlasNode* mpNext;                     // +0x30
+};
+struct AtlasMap {
+    struct iterator { AtlasNode* mpNode; AtlasNode** mpBucket; iterator() {} };
+    uint32_t    mPad00;
+    AtlasNode** mpBuckets;
+    uint32_t    mnBucketCount;
+    __declspec(noalias) iterator* find(iterator* result, const TextureKey* key);          // 0x008339a0
+    __forceinline AtlasNode* end() const { return mpBuckets[mnBucketCount]; }
+};
+extern "C" AtlasMap* FUN_0080a460();                                  // 0x0080a460, the map from images to atlases
+struct UIObj { int* Ctor(int* image, int* size, float* area, int name); };   // 0x00957980
+struct TextureRef {                                                   // cAtomicRefPtr
+    void* mpObject;
+    __forceinline TextureRef(void* p) : mpObject(p) { if (p) _InterlockedIncrement((volatile long*)((char*)p + 8)); }
+    __forceinline ~TextureRef() { ((cAtomicRefPtr*)this)->~cAtomicRefPtr(); }
+};
+static __forceinline UIRefCounted* NewImage(void* texture)
 {
-    (void)a1; (void)a3; (void)a4; (void)a5;
-    g_TextureCounter += (uint32_t)a2;
+    UI_Image* const image = (UI_Image*)operator new[](0x14, "UI/Image", 0, 0, 0, 0);
+    return (UIRefCounted*)(image ? new (image) UI_Image(texture) : 0);
+}
+static __forceinline UIRefCounted* NewDrawable(UIRefCounted* image, int width, int height, float left, float top, float across, float down)
+{
+    UIImage* const drawable = (UIImage*)operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
+    return (UIRefCounted*)(drawable ? drawable->Image(image, width, height, left, top, across, down, 0) : 0);
+}
+static __forceinline UIRefCounted* NewEmptyDrawable()
+{
+    UIObj* const drawable = (UIObj*)operator new[](0x2c, "UI/Image", 0, 0, 0, 0);
+    UIRefCounted* made;
+    if (drawable) {
+        int size[2] = { 1, 1 };
+        float area[4] = { 0.0f, 0.0f, 1.0f, 1.0f };
+        made = (UIRefCounted*)drawable->Ctor(0, size, area, 0);
+    } else
+        made = 0;
+    return made;
+}
+struct ImageRequest {
+    const uint16_t* mpType;                // the file type the name asks for
+    UIRefCounted**  mpResult;
+};
+enum { kRequestDrawable = 0x3fd, kRequestImage = 0x3fe, kImageFileType = 0x13 };
+struct TextureSource {                     // SP::cITextureManager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void* GetTexture(uint32_t instance, uint32_t group, int flags);   // +0x20
+};
+
+// @ 0x00833ba0
+// Answers the UI library's request for an image or for its drawable, out of the two caches or made from the texture.
+bool TextureLoaderStub::UpdateCounterInt(void* a1, int message, void* a3, int width, int height)
+{
+    ImageRequest* const request = (ImageRequest*)a1;
+    const TextureKey* const name = (const TextureKey*)a3;
+    TextureKey key = *name;
+    const AtlasEntry* atlas = 0;
+    AtlasMap* const atlases = FUN_0080a460();
+    AtlasMap::iterator found;
+    atlases->find(&found, name);
+    if (found.mpNode != atlases->end()) {
+        atlas = &found.mpNode->mEntry;
+        key = atlas->mAtlas;
+    }
+    UIRef image;
+    UIRef drawable;
+    UIRef& cachedDrawable = ((UIRefMap&)g_ArenaHtA).FindOrInsert(*name);
+    UIRef& cachedImage = ((UIRefMap&)g_ArenaHtB).FindOrInsert(key);
+    if (UIRefCounted* const p = cachedImage.mpObject) {
+        p->AddRef();
+        image.mpObject = p;
+    }
+    if (UIRefCounted* const p = cachedDrawable.mpObject) {
+        p->AddRef();
+        drawable.mpObject = p;
+    }
+    if (message == kRequestDrawable) {
+        if (*request->mpType == kImageFileType) {
+            void* const instance = ((TextureSource*)SP::TextureManager())->GetTexture(key.mInstance, key.mGroup, 0);
+            TextureRef texture(instance);
+            if (instance) {
+                if (drawable.mpObject && image.mpObject) {
+                    *request->mpResult = drawable.mpObject;
+                    return true;
+                }
+                if (!image.mpObject) {
+                    image = NewImage(instance);
+                    cachedImage = image;
+                }
+                float left, top, across, down;
+                int w, h;
+                if (atlas) {
+                    left = atlas->mLeft;
+                    const int atlasWidth = atlas->mWidth;
+                    h = atlas->mHeight;
+                    top = atlas->mTop;
+                    _ReadWriteBarrier();                       // retail reads the edges again
+                    w = atlasWidth;
+                    across = atlas->mRight - atlas->mLeft;
+                    down = atlas->mBottom - atlas->mTop;
+                } else {
+                    w = width > 0 ? width : ((RefHolder*)image.mpObject)->GetC();
+                    h = height;
+                    if (h <= 0)
+                        h = ((RefHolder*)image.mpObject)->GetE();
+                    left = 0.0f;
+                    top = 0.0f;
+                    across = 1.0f;
+                    down = 1.0f;
+                }
+                if (!drawable.mpObject) {
+                    drawable = NewDrawable(image.mpObject, w, h, left, top, across, down);
+                    cachedDrawable = drawable;
+                }
+                *request->mpResult = drawable.mpObject;
+                return true;
+            }
+            if (!drawable.mpObject) {
+                drawable = NewEmptyDrawable();
+                cachedDrawable = drawable;
+            }
+            *request->mpResult = drawable.mpObject;
+        }
+    } else if (message == kRequestImage) {
+        if (*request->mpType == kImageFileType) {
+            void* const instance = ((TextureSource*)SP::TextureManager())->GetTexture(key.mInstance, key.mGroup, 0);
+            TextureRef texture(instance);
+            if (instance) {
+                if (!image.mpObject || instance != ((UI_Image*)image.mpObject)->mpImage) {
+                    image = NewImage(instance);
+                    cachedImage = image;
+                }
+                *request->mpResult = image.mpObject;
+                return true;
+            }
+            *request->mpResult = 0;
+        }
+    }
     return false;
 }
 
