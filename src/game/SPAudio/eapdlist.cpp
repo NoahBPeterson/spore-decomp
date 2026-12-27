@@ -334,6 +334,9 @@ void EA::Audio::Eapd::alist_anything(t_alist* self, t_symbol sel, int argc, t_at
     for (int i = 0; i < argc; ++i)
         dst[i] = argv[i];
 }
+namespace EA { namespace Audio { namespace Eapd { struct t_symbol; } } }
+struct ListAtom;
+void * list_new(void *, EA::Audio::Eapd::t_symbol, int, ListAtom *);
 
 // @ 0x00a5c980
 namespace EA { namespace Audio { namespace Eapd {
@@ -349,21 +352,27 @@ byte alist_setup()
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" unsigned char g_01675684[];
+extern "C" unsigned char g_01675690[];
+extern "C" unsigned char g_0167589c[];
+extern "C" unsigned char g_016758a0[];
+extern "C" unsigned char g_016758ac[];
+extern "C" unsigned char g_016758b0[];
 // @ 0x00a5c9e0
 namespace EA { namespace Audio { namespace Eapd {
 t_alist_obj* list_append_new(void* a, void* b, int argc, t_atom* argv)
 {
-    t_alist_obj* x = (t_alist_obj*)pd_new(list_append_class);
-    if (x != 0) {
-        t_alist* a = &x->a;
-        a->count = 0;
-        a->atoms = 0;
-        a->cls = spAlistClass;
-        alist_list(a, gListSymbol, argc, argv);
-        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object *)x, gListSymbol);
-        inlet_new(x, a, gEmptySymbol, gEmptySymbol);
+    int t1003 = (int)pd_new((t_class*)(*(int*)g_01675684));
+    if (t1003 != 0) {
+        int t1011 = t1003 + 40;
+        *(int*)t1011 = (int)(*(int*)g_01675690);
+        *(int*)((char*)t1011 + 4) = 0;
+        *(int*)((char*)t1011 + 8) = 0;
+        alist_list((t_alist*)t1011, gListSymbol, argc, argv);
+        EA::Audio::Eapd::outlet_new((EA::Audio::Eapd::t_object*)t1003, gListSymbol);
+        inlet_new((void*)t1003, (void*)t1011, gEmptySymbol, gEmptySymbol);
     }
-    return x;
+    return (t_alist_obj*)t1003;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -711,20 +720,24 @@ void* list_new(void*, t_symbol s, int argc, ListAtom* argv)
     return g_newestObject_16753f4;
 }
 
+extern "C" unsigned char g_016758ac[];
+extern "C" unsigned char g_016758b0[];
+namespace EA { namespace Audio { namespace Eapd { bool class_addcreator(void* fn, t_symbol sel, int t0, int t1); } } }  // 0x00a48e00
 // @ 0x00a5d5a0
 namespace EA {
 namespace Audio {
 namespace Eapd {
 bool x_list_setup()
 {
-    byte ok = alist_setup() & 1;
-    ok &= list_append_setup();
-    ok &= list_prepend_setup();
-    ok &= list_split_setup();
-    ok &= list_trim_setup();
-    ok &= list_message_setup();
-    return ::class_addcreator((void*)list_new, g_listSymbol_16758ac.s_name,
-                              g_listSymbol_16758ac.s_thing, 9, 0) & ok;
+    bool il2c_ok = true;
+    il2c_ok &= ((bool (__cdecl*)())&alist_setup)();
+    il2c_ok &= ((bool (__cdecl*)())&list_append_setup)();
+    il2c_ok &= ((bool (__cdecl*)())&list_prepend_setup)();
+    il2c_ok &= ((bool (__cdecl*)())&list_split_setup)();
+    il2c_ok &= ((bool (__cdecl*)())&list_trim_setup)();
+    il2c_ok &= ((bool (__cdecl*)())&::list_message_setup)();
+    il2c_ok &= class_addcreator((void*)&list_new, gListSymbol, 9, 0);
+    return il2c_ok;
 }
 }
 }

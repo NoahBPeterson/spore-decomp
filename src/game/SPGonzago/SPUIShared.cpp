@@ -610,20 +610,30 @@ void cRelationshipPanel::FUN_00e2f250()
 
 // SubObj_s00cf_9ba0 is the stand-in used by SPCityModeStrategy.cpp for this object.
 struct SubObj_s00cf_9ba0 {
-    int __thiscall Rel(int bSelected);     // 0x00e2f270
+    void __thiscall Rel(int bSelected);     // 0x00e2f270
 };
 
 // @ 0x00e2f270
-int SubObj_s00cf_9ba0::Rel(int bSelected)
+struct Widget_s00e2f270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void SetVisible(unsigned char visible);
+};
+void SubObj_s00cf_9ba0::Rel(int bSelected)
 {
-    cRelationsStrip* pThis = (cRelationsStrip*)this;
-    if (pThis->mp50 != 0)
-        pThis->mp50->mp10->v28(bSelected == false);
-    if (bSelected)
-        ++pThis->mn54;
-    else
-        --pThis->mn54;
-    return 0;
+    unsigned char selected = (unsigned char)bSelected;
+    int self = (int)this;
+    int entry = *(int*)((char*)self + 80);
+    if (entry != 0) {
+        int widget = *(int*)((char*)entry + 16);
+        unsigned char visible = (unsigned char)((int)selected == 0);
+        ((Widget_s00e2f270*)widget)->SetVisible(visible);
+    }
+    if (selected != 0) {
+        *(int*)((char*)self + 84) += 1;
+        return;
+    }
+    *(int*)((char*)self + 84) -= 1;
 }
 
 // The stand-in spelling used by SPTribeModeStrategy.cpp for this same object.

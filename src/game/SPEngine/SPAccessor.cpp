@@ -27,7 +27,7 @@ bool LanguageEquals(void const *, wchar_t const *);
 void CallHolder18();
 void DestroyVarList();
 namespace SP { void * TribeModeStrategy(); }
-void ShutdownBackgroundSimulator();
+int ShutdownBackgroundSimulator();
 void StartBackgroundSim();
 void operator delete[](void*);  // 0x00f47380
 namespace EA { namespace Locale { int SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
@@ -1660,24 +1660,11 @@ void ns00b328e0::FUN_00b33540()
     FruitManagerOps()->FUN_00b0c520(kMode10);
     GamePersistenceManagerOps()->FUN_00b267c0(0);
 }
-
-// @ 0x00b338f0
-void __cdecl FUN_00b338f0()
-{
-    void* a = ::SP::GamePersistenceManager();
-    ((s00b27ee0::GameModeSave*)a)->FUN_00b28c20();
-    StarManager_s00b335d0* sm = (StarManager_s00b335d0*)::SP::StarManager();
-    ((TFn1_s00b335d0*)sm)->f();
-    StarManager_s00b335d0* sm2 = (StarManager_s00b335d0*)::SP::StarManager();
-    int count = (int)(sm2->mpEnd - sm2->mpBegin);
-    for (int i = 0; i < count; i++) {
-        int* db = (int*)SP::ObjectTemplateDB();
-        int obj = sm2->mpBegin[i];
-        int v = ((TFn2_s00b335d0*)(void*)obj)->f();
-        typedef void (__thiscall* Fn)(void*, int);
-        (*(Fn)(*(char**)db + 0x60))(db, v);
-    }
-}
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGamePersistenceManager; }
+namespace SP { SP::cGamePersistenceManager * GamePersistenceManager(); }
+void __cdecl FUN_00b338f0();   // SPEngine/_at_00b338f0.cpp
 
 // @ 0x00b33970
 void __cdecl FUN_00b33970(void* from, void* to)

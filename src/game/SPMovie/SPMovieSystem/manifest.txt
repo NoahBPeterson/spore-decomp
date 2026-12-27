@@ -3,7 +3,6 @@
 ../src/game/SPMovie/SPMovieSystem.cpp  ?FUN_00fc7e90@StreamA@@QAEIXZ  00fc7e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?FUN_00fc7eb0@StreamA@@QAEIXZ  00fc7eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?FUN_00fc7ec0@StreamA@@QAEXPAUAudioSamples@@@Z  00fc7ec0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPMovie/SPMovieSystem.cpp  ??0StreamC@@QAE@XZ  00fc7f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?PauseMovie2@cMovieSystem@@QAEDXZ  00fd7610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?FUN_00fd7730@@YAXHPAUIWindowCtl@@@Z  00fd7730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?StopMovie@cMovieSystem@@QAE_NXZ  00fd79e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -21,3 +20,4 @@
 ../src/game/SPMovie/SPMovieSystem.cpp  ??0cMovieCheat@@QAE@PAX@Z  00fd8c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ??0cMovieSystem@@QAE@XZ  00fd7b30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPMovie/SPMovieSystem.cpp  ?DrawLayer@MovieLayer_00fd7260@@QAEXHHPAPAVcViewer@SP@@PAX@Z  00fd7260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPMovie/SPMovieSystem.cpp  ?Init@MovieSys@@QAE_NXZ  00fd90c0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

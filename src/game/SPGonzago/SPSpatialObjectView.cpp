@@ -957,7 +957,7 @@ void Simulator::cSpatialObject::DestroyEffect(int id, int transition)
 }
 
 // @ 0x00c8add0
-void Simulator::SpatialEffectVector::push_back_default()
+__declspec(noinline) void Simulator::SpatialEffectVector::push_back_default()
 {    if (pEnd < pCap) {
         tEffectInfo* slot = pEnd;
         pEnd = slot + 1;
@@ -976,98 +976,158 @@ void Simulator::SpatialEffectVector::push_back_default()
         e->e04();
 }
 
+extern "C" unsigned char g_01695244[];
+extern "C" unsigned char g_01695248[];
+extern "C" unsigned char g_016952d0[];
+extern "C" float g_016952f4;
+extern "C" float g_016952f8;
+extern "C" float g_016952fc;
+struct il2c_so3_s00c8ae20 { int m0; int m1; int m2; };
+struct il2c_vc1_s00c8ae20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00c8ae20 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc3_s00c8ae20 {
+    virtual void s0(); virtual void s1();
+};
+
+
+struct il2c_m1_00c8ae20 {
+    __forceinline void f() {
+        int t1034;
+        int t1040;
+        t1034 = (int)(*(int*)((char*)this));
+        if (t1034 != (int)0) {
+            ((il2c_vc2_s00c8ae20*)(t1034))->s3((int)((int)1));
+            t1040 = (int)(*(int*)((char*)this));
+            *(int*)((char*)this) = (int)((int)0);
+            if (t1040 != (int)0) {
+                ((il2c_vc3_s00c8ae20*)(t1040))->s1();
+            }
+        }
+    }
+};
+
+struct S1_00c8ae20 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10();
+    virtual int v11();
+    virtual int v12();
+    char pad_4[188];
+    int f_c0;
+    int f_c4;
+};
+struct S2_00c8ae20 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(int);
+};
 // @ 0x00c8ae20
 Simulator::SpatialEffect* Simulator::cSpatialObject::CreateEffectInternal(void* p2, int p3, void* p4, int p5)
 {
-    SpatialEffect* local = 0;
-    bool resolved = true;
-    if (*(u8*)0x1695244 == 0) {
-        EffectsMgr* mgr = (EffectsMgr*)SP::EffectsManager();
-        if (local) {
-            SpatialEffect* old = local;
-            local = 0;
-            old->e04();
-        }
-        resolved = mgr->Resolve(p2, p3, &local);
-    }
-
-    if (resolved) {
-        tEffectInfo* it = mEffects.pBegin;
-        tEffectInfo* end = mEffects.pEnd;
-        while (it != end && it->mId != (int)p4)
-            it = (tEffectInfo*)((char*)it + 0x3c);
-
-        if (it == end) {
-            mEffects.push_back_default();
-            it = (tEffectInfo*)((char*)mEffects.pEnd - 0x3c);
-        } else {
-            SpatialEffect* cur = (SpatialEffect*)it->mpEffect;
-            if (cur) {
-                cur->e0c(1);
-                it->mpEffect = 0;
-                cur->e04();
+    int arg1 = (int)p2;
+    int arg2 = p3;
+    int arg3 = (int)p4;
+    int arg4 = p5;
+    S1_00c8ae20* self = (S1_00c8ae20*)this;
+    S2_00c8ae20* obj1;
+    int buf1[9];
+    S2_00c8ae20* obj2 = 0;
+    int n1 = (int)obj2;
+    int il2c_f1d = 0;
+    do {
+        int buf2[14];
+        if (*g_01695244 == (unsigned char)(int)obj2) {
+            il2c_vc1_s00c8ae20* obj3 = (il2c_vc1_s00c8ae20*)SP::EffectsManager();
+            S2_00c8ae20* obj4 = (S2_00c8ae20*)*(volatile int*)&n1;
+            il2c_vc1_s00c8ae20* obj5 = obj3;
+            if (obj4 != obj2) {
+                n1 = (int)obj2;
+                obj4->v1();
+            }
+            if ((unsigned char)obj5->s11(arg1, arg2, (int)&n1) == 0) {
+                break;
             }
         }
-
-        it->mId    = (int)p4;
-        it->mOwner = (int)p2;
-
-        SpatialEffect* oldEffect = (SpatialEffect*)it->mpEffect;
-        if (local != oldEffect) {
-            if (local)
-                local->e00();
-            it->mpEffect = local;
-            if (oldEffect)
-                oldEffect->e04();
+        int n2 = self->f_c0;
+        int n3 = self->f_c4;
+                int il2c_f2e = 0;
+        if (n2 != n3) {
+            do {
+                if (*(int*)n2 == arg3) {
+                    il2c_f2e = 1;
+                    break;
+                }
+                n2 += 60;
+            } while (n2 != n3);
         }
-
-        it->mF0c    = *(float*)0x13f1160;
-        it->mFlag8  = 0;
-        it->mFlag9  = (u8)p5;
-        it->mFlagA  = 0;
-        it->mFlag10 = 0;
-        it->mF14    = *(float*)0x1485720;
-        it->mF18    = 0.0f;
-        it->mI1c    = *(int*)0x1695248;
-        it->mI20    = *(int*)0x169524c;
-        it->mI24    = *(int*)0x1695250;
-        it->mFlag28 = 0;
-
-        if (local) {
-            Simulator::XformMsg msg;
-            msg.mFlags = 0;
-            msg.mCount = 0;
-            msg.mPosX  = *(float*)0x16952f4;
-            msg.mPosY  = *(float*)0x16952f8;
-            msg.mPosZ  = *(float*)0x16952fc;
-            msg.mScale = *(float*)0x1485720;
-            ((rw::math::fpu::Matrix33Template<float, 0>*)&msg.mMatrix)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((const float*)0x16952d0)));
-
-            float* pos = ((ViewVirtuals*)this)->Transform();
-            msg.mPosX = pos[0];
-            msg.mPosY = pos[1];
-            msg.mPosZ = pos[2];
-            msg.mFlags |= 4;
-            msg.mCount++;
-
-            float* quat = ((ViewVirtuals*)this)->Rotation();
-            Matrix33_s00c8_aa60 mat;
-            ((float* (__cdecl*)(float*, const float*))SP::Matrix3FromQuaternion)(&mat.m0, quat);
-                msg.mMatrix.CopyFrom(mat);
-            msg.mFlags |= 2;
-            msg.mCount++;
-
-            local->e18(&msg);
-            if (it->mFlag28)
-                local->e44(5, &it->mI1c, 3);
-            local->e08(0);
+        if (il2c_f2e == 0) {
+            mEffects.push_back_default();
+            n2 = self->f_c4 - 60;
+        } else {
+            ((il2c_m1_00c8ae20*)(n2 + 56))->f();
         }
+        *(int*)n2 = arg3;
+        *(int*)((char*)n2 + 4) = arg1;
+        S2_00c8ae20* obj7 = (S2_00c8ae20*)n1;
+        S2_00c8ae20* obj8 = (S2_00c8ae20*)*(int*)((char*)n2 + 0x38);
+        S2_00c8ae20* obj9 = obj7;
+        if (obj7 != obj8) {
+            if (obj7 != 0) {
+                obj7->v0();
+            }
+            *(int*)((char*)n2 + 0x38) = (int)obj9;
+            if (obj8 != 0) {
+                obj8->v1();
+            }
+        }
+        float f1 = 256.0f;
+        float f2 = 0.0f;
+        *(float*)((char*)n2 + 0xc) = f1;
+        float f3 = 1.0f;
+        *(unsigned char*)((char*)n2 + 8) = 0;
+        *(unsigned char*)((char*)n2 + 9) = arg4;
+        *(unsigned char*)((char*)n2 + 0xa) = 0;
+        *(unsigned char*)((char*)n2 + 0x10) = 0;
+        *(float*)((char*)n2 + 0x14) = f3;
+        *(float*)((char*)n2 + 0x18) = f2;
+        *(il2c_so3_s00c8ae20*)((char*)n2 + 0x1c) = *(il2c_so3_s00c8ae20*)g_01695248;
+        *(unsigned char*)((char*)n2 + 0x28) = 0;
+        obj1 = (S2_00c8ae20*)n1;
+        if (obj1 == 0) {
+            il2c_f1d = 1;
+            break;
+        }
+        *(unsigned short*)&buf2[0] = 0;
+        *(unsigned short*)((char*)&buf2 + 2) = 0;
+        *(float*)&buf2[1] = g_016952f4;
+        *(float*)&buf2[2] = g_016952f8;
+        *(float*)&buf2[3] = g_016952fc;
+        *(float*)&buf2[4] = f3;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&buf2[5])->Assign(*(rw::math::fpu::Matrix33Template<float, 0> const*)g_016952d0);
+        *(il2c_so3_s00c8ae20*)((char*)&buf2 + 4) = *(il2c_so3_s00c8ae20*)self->v11();
+        *(unsigned short*)&buf2[0] = (unsigned short)*&buf2[0] | 4;
+        int n4 = 1;
+        *(unsigned short*)((char*)&buf2 + 2) = *(unsigned short*)((char*)&buf2 + 2) + (unsigned short)n4;
+        ((float* (__cdecl*)(...))SP::Matrix3FromQuaternion)(&buf1, self->v12());
+        memcpy((void*)&buf2[5], (void*)&buf1, (unsigned int)36);
+        S2_00c8ae20* obj10 = (S2_00c8ae20*)n1;
+        *(unsigned short*)&buf2[0] = (unsigned short)*&buf2[0] | 2;
+        *(unsigned short*)((char*)&buf2 + 2) = *(unsigned short*)((char*)&buf2 + 2) + (unsigned short)n4;
+        obj10->v6((int)&buf2);
+    } while (0);
+    if (il2c_f1d == 0) {
+        obj1 = (S2_00c8ae20*)n1;
     }
-
-    SpatialEffect* result = local;
-    if (local)
-        local->e04();
-    return result;
+    S2_00c8ae20* obj11 = obj1;
+    if (obj1 != 0) {
+        obj1->v1();
+    }
+    return (Simulator::SpatialEffect*)obj11;
 }
 
 // @ 0x00c8b040
@@ -1087,28 +1147,68 @@ void Simulator::cSpatialObject::CreateEffect1(void* a)
     CreateEffectInternal(a, 0, a, 1);
 }
 
+struct il2c_vc0_s00c8b0a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00c8b0a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual unsigned __int64 s24();
+};
+struct il2c_vc2_s00c8b0a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual unsigned __int64 s24();
+};
+struct il2c_vc3_s00c8b0a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_gm_s00c8b0a0 { int m(unsigned int, unsigned int); };
+typedef int (il2c_gm_s00c8b0a0::*il2c_gp_s00c8b0a0)(unsigned int, unsigned int);
 // @ 0x00c8b0a0
 void Simulator::cSpatialObject::DestroyAllEffects(int param)
 {
-    int force = param;
-    SpatialEffectVector* vec = &mEffects;
-    tEffectInfo* end = vec->pEnd;
-    tEffectInfo* it = vec->pBegin;
-    for (; it != end; it = (tEffectInfo*)((char*)it + 0x3c)) {
-        SpatialEffect* e = it->mpEffect;
-        if (!e) continue;
-        char c = ((char(__thiscall*)(void*))(*(void***)e)[0x10 / 4])(e);
-        if (!c && !it->mFlag8) continue;
-        unsigned long long id = ((unsigned long long(__thiscall*)(void*))(*(void***)it->mpEffect)[0x60 / 4])(it->mpEffect);
-        if (id == 0x2abf6155ULL) {
-            force = 1;
-        } else {
-            id = ((unsigned long long(__thiscall*)(void*))(*(void***)it->mpEffect)[0x60 / 4])(it->mpEffect);
-            if (id == 0x2241f9c6ULL) force = 1;
-        }
-        ((void(__thiscall*)(void*, int))(*(void***)it->mpEffect)[0xc / 4])(it->mpEffect, force);
+    unsigned __int64 t7;
+    unsigned __int64 t8;
+    unsigned __int64 t12;
+    unsigned __int64 t13;
+    int t1002 = *(int*)((char*)this + 196);
+    int t1004 = (int)this + 192;
+    int t1006 = *(int*)t1004;
+    if (t1006 != t1002) {
+        do {
+            if ((int)(*(int*)((char*)t1006 + 56)) != 0) {
+                int t1009 = *(int*)((char*)t1006 + 56);
+                int t1012 = (int)((il2c_vc0_s00c8b0a0*)t1009)->s4();
+                if ((unsigned char)t1012 != (unsigned char)0 || (unsigned char)*(unsigned char*)((char*)t1006 + 8) != (unsigned char)t1012) {
+                    t7 = (unsigned __int64)((il2c_vc1_s00c8b0a0*)(((int)(*(int*)((char*)t1006 + 56)))))->s24();
+                    t8 = (unsigned __int64)(t7 >> 32);
+                    do {
+                        if (t7 != 717185365 || t8 != 0) {
+                            t12 = (unsigned __int64)((il2c_vc2_s00c8b0a0*)(((int)(*(int*)((char*)t1006 + 56)))))->s24();
+                            t13 = (unsigned __int64)(t12 >> 32);
+                            if (t12 != 574749126 || t13 != 0) {
+                                break;
+                            }
+                        }
+                        param = 1;
+                    } while (0);
+                    ((il2c_vc3_s00c8b0a0*)(((int)(*(int*)((char*)t1006 + 56)))))->s3((int)param);
+                }
+            }
+            t1006 = t1006 + 60;
+        } while (t1006 != t1002);
     }
-    ((void(__thiscall*)(void*, tEffectInfo*, tEffectInfo*))EraseEffect)(vec, vec->pBegin, vec->pEnd);
+    void* erase = (void*)&EraseEffect;
+    (((il2c_gm_s00c8b0a0*)t1004)->**(il2c_gp_s00c8b0a0*)&erase)((unsigned int)(((int)(*(int*)t1004))), (unsigned int)(((int)(*(int*)((char*)t1004 + 4)))));
 }
 
 // @ 0x00c8b130
@@ -2255,3 +2355,65 @@ template ToolData* eastl::uninitialized_copy_ptr<ToolData>(ToolData*, ToolData*,
 
 // @ 0x00c88d50
 template Simulator::tEffectInfo* eastl::copy_backward_impl::do_copy<Simulator::tEffectInfo>(Simulator::tEffectInfo*, Simulator::tEffectInfo*, Simulator::tEffectInfo*);
+
+extern "C" void __cdecl FUN_00c88570(...);                                  // 0x00c88570
+struct DestroyOldBuffer_s00c8a910 {
+    __forceinline void f() {
+        int begin = *(int*)this;
+        if (begin != 0) {
+            if (*(int*)((char*)begin - 4) != 0) {
+                operator delete[]((void*)begin);
+            }
+        }
+    }
+};
+// @ 0x00c8a910  eastl::vector<tEffectInfo>::DoInsertValue
+void Simulator::SpatialEffectVector::DoInsertValue(tEffectInfo* pPos, const tEffectInfo& value)
+{
+    int self = (int)this;
+    int position = (int)pPos;
+    int end = *(int*)((char*)self + 4);
+    if (end != *(int*)((char*)self + 8)) {
+        int source = (int)&value;
+        if ((unsigned int)source >= (unsigned int)position) {
+            if ((unsigned int)source < (unsigned int)end) {
+                source += 60;
+            }
+        }
+        if (end != 0) {
+            ((ToolData*)end)->ToolData::ToolData(*(const ToolData*)(end - 60));
+        }
+        int last = *(int*)((char*)self + 4);
+        eastl::copy_backward_impl::do_copy<Simulator::tEffectInfo>((Simulator::tEffectInfo*)position, (Simulator::tEffectInfo*)(last - 60), (Simulator::tEffectInfo*)last);
+        *(Simulator::tEffectInfo*)position = *(const Simulator::tEffectInfo*)source;
+        *(int*)((char*)self + 4) += 60;
+        return;
+    }
+    int count = (end - *(int*)self) / 60;
+    int capacity;
+    if (count != 0) {
+        capacity = count + count;
+    } else {
+        capacity = 1;
+    }
+    int buffer;
+    if (capacity != 0) {
+        buffer = (int)operator new[](capacity * 60, "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    } else {
+        buffer = 0;
+    }
+    int begin = *(int*)self;
+    int middle = (int)eastl::uninitialized_copy_ptr<ToolData>((ToolData*)begin, (ToolData*)position, (ToolData*)buffer);
+    FUN_00c88570(begin, position, buffer);
+    if (middle != 0) {
+        ((ToolData*)middle)->ToolData::ToolData(*(const ToolData*)&value);
+    }
+    int after = middle + 60;
+    int oldEnd = *(int*)((char*)self + 4);
+    int newEnd = (int)eastl::uninitialized_copy_ptr<ToolData>((ToolData*)position, (ToolData*)oldEnd, (ToolData*)after);
+    FUN_00c88570(position, oldEnd, after);
+    ((DestroyOldBuffer_s00c8a910*)self)->f();
+    *(int*)self = buffer;
+    *(int*)((char*)self + 4) = newEnd;
+    *(int*)((char*)self + 8) = buffer + capacity * 60;
+}

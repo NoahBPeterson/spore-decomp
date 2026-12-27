@@ -37,4 +37,6 @@
 ../src/game/Swarm/_at_00a80000.cpp  _FUN_00a817c0  00a817c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ?Sample@Sim@@QAIXXZ  00a851d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  ??0cDistributeDescInit@@QAE@XZ  00a85c00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  ?SetSurface@cSurfaceDecalManager@Swarm@EA@@QAEXPAX0@Z  00a81310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a80000.cpp  _FUN_00a816d0  00a816d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a80000.cpp  _FUN_00a81580  00a81580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

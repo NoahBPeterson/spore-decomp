@@ -52,7 +52,7 @@ namespace s00f3fd90 { struct Noun; struct C { void FUN_00f3fd90(int* p); char FU
 struct Obj { bool fn25360(); bool fn25670(); bool fn25730(); };
 struct DataObj { char fn25ed0(); };
 void fn26230(void* self);
-void fn27d80(void* a);
+void __fastcall fn27d80(void* a);
 struct Ctx2c60_s2c470;
 struct SmallObj_s2c470;
 struct VObj;
@@ -372,6 +372,7 @@ float gRealOne;               // _HK_REAL_ONE, 0x01485720
 #include "SP/EditorBaseHelpers.h"
 #include "EA/Trace/ILogReporter.h"
 #include "eastl/vector.h"
+#include "SP/cLocalInputState.h"
 namespace SP { class cGonzagoPhysics; cGonzagoPhysics* GonzagoPhysics(); }  // 0x00b3d310
 struct IdObj;
 char * uninitCopy188(char *, char *, char *);
@@ -500,42 +501,7 @@ struct C {
 };
 uint32_t __stdcall ScenarioTutorials_GetActive();
 
-// @ 0x00f40090
-char C::FUN_00f40090(Noun* n)
-{
-    if (FUN_00f3ff70(n) == 0)
-        n->flags |= 2;
-    else
-        n->flags &= ~2u;
-    Noun* ent = (Noun*)m3d780(n);
-    if (ent != 0) {
-        Noun* o = (Noun*)FUN_00b18e00(ent);
-        if (o != 0) {
-            if (m3b9e0(n, o, 0) == 0)
-                n->flags |= 0x10;
-            else
-                n->flags &= ~0x10u;
-        }
-        uint32_t f = n->flags;
-        bool b = ((f >> 4) & 1) != 0 || ((f >> 1) & 1) != 0 || ((f >> 2) & 1) != 0;
-        Noun* q = (Noun*)FUN_00b18e00(ent);
-        q->b6e = b;
-        void* vt = *(void**)q;
-        void* rr = ((void*(__thiscall*)(void*))((void**)vt)[0xac / 4])(q);
-        if (rr != 0) {
-            if (!b) {
-                *(uint32_t*)((char*)rr + 4) &= ~8u;
-            } else {
-                *(uint32_t*)((char*)rr + 4) |= 8u;
-                *(uint8_t*)((char*)rr + 0x5c) = 1;
-            }
-        }
-    }
-    uint32_t f = n->flags;
-    if (((f >> 4) & 1) == 0 && ((f >> 1) & 1) == 0 && ((f >> 2) & 1) == 0)
-        return 1;
-    return 0;
-}
+
 
 // @ 0x00f401a0
 bool C::FUN_00f401a0()
@@ -4471,25 +4437,43 @@ void cGameCameraController::SetMatrix(float x, float y, float z)
     Set2_00f4f5a0(self->mArg1, self->mArg0);
 }
 
+extern "C" unsigned char g_015b0a74[];
 // @ 0x00f4f630
 char cGameCameraController::SetParams(int op, float a, float b, float c)
 {
-    if (op == 0x3e9) {
-        if (mChanB.mStart - mChanB.mCur > 0.0f) {
-            float v = mChanB.mArg0 * 0.3f * 0.5f + mChanB.mParamA;
-            if (v != mChanB.mTween) { mChanB.mPrev = mChanB.mParamA; mChanB.mTween = v; mChanB.mFlag = 1; }
-            mChanB.mParamB = mChanB.mTween; mChanB.mStart = 0.3f; mChanB.mArg1 = mChanB.mArg1 * 0.0f;
-            mChanB.mCur = 0.0f; mChanB.mFlag = 0;
+    char* __restrict rp_self = (char*)this;
+    if ((int)op == 1001) {
+        if (((float)(*(float*)(rp_self + 332) - *(float*)(rp_self + 328))) > (float)0) {
+            float t1011 = *(float*)(rp_self + 340);
+            float t1014 = (((float)(*(float*)(rp_self + 352) * *(float*)g_015b0a74)) * 0.5f) + t1011;
+            if (!(t1014 == *(float*)(rp_self + 348))) {
+                *(float*)(rp_self + 336) = t1011;
+                *(float*)(rp_self + 348) = t1014;
+                *(unsigned char*)(rp_self + 324) = true;
+            }
+            *(float*)(rp_self + 344) = *(float*)(rp_self + 348);
+            *(float*)(rp_self + 332) = *(float*)g_015b0a74;
+            *(float*)(rp_self + 356) = (*(float*)(rp_self + 356) * (float)0);
+            *(float*)(rp_self + 328) = (float)0;
+            *(unsigned char*)(rp_self + 324) = 0;
         }
-        if (mChanA.mStart - mChanA.mCur > 0.0f) {
-            float v = mChanA.mArg0 * 0.3f * 0.5f + mChanA.mParamA;
-            if (v != mChanA.mTween) { mChanA.mPrev = mChanA.mParamA; mChanA.mTween = v; mChanA.mFlag = 1; }
-            mChanA.mParamB = mChanA.mTween; mChanA.mStart = 0.3f; mChanA.mArg1 = mChanA.mArg1 * 0.0f;
-            mChanA.mCur = 0.0f; mChanA.mFlag = 0;
+        if (((float)(*(float*)(rp_self + 296) - *(float*)(rp_self + 292))) > (float)0) {
+            float t1021 = *(float*)(rp_self + 304);
+            float t1024 = (((float)(*(float*)(rp_self + 316) * *(float*)g_015b0a74)) * 0.5f) + t1021;
+            if (!(t1024 == *(float*)(rp_self + 312))) {
+                *(float*)(rp_self + 300) = t1021;
+                *(float*)(rp_self + 312) = t1024;
+                *(unsigned char*)(rp_self + 288) = true;
+            }
+            *(float*)(rp_self + 308) = *(float*)(rp_self + 312);
+            *(float*)(rp_self + 296) = *(float*)g_015b0a74;
+            *(float*)(rp_self + 320) = (*(float*)(rp_self + 320) * (float)0);
+            *(float*)(rp_self + 292) = (float)0;
+            *(unsigned char*)(rp_self + 288) = 0;
         }
     }
-    mCtx31c.Pointer(op, a, b, c);
-    return 0;
+    ((::SP::cLocalInputState*)((int)&*(int*)(rp_self + 796)))->OnMouseUp(op, a, b, (unsigned int)((int)((*(int*)&c))));
+    return false;
 }
 
 // @ 0x00f4f7a0
@@ -4966,91 +4950,7 @@ static int TutorialCount(void* manager)
     return (int)(mgr->mTutorialEnd - mgr->mTutorialBegin);
 }
 
-// @ 0x00f427c0
-bool ScenarioObj::Eval427c0()
-{
-    char result = 1;
-    int saved = FUN_00efc520();
-    int idx = 0;
-    int count = TutorialCount(mpManager);
 
-    if (count > 0) {
-        int off = 0;
-        do {
-            FUN_00efc8c0(idx);
-
-            Tutorial* tutorial = 0;
-            if (idx >= 0) {
-                ScenarioManager* mgr = (ScenarioManager*)mpManager;
-                int n = (int)(mgr->mTutorialEnd - mgr->mTutorialBegin);
-                if (idx < n)
-                    tutorial = (Tutorial*)((char*)mgr->mTutorialBegin + off);
-            }
-            if (tutorial == 0)
-                break;
-
-            int actionCount = (int)(tutorial->mActionEnd - tutorial->mActionBegin);
-            unsigned actionOffset = 0;
-            unsigned j = 0;
-            if (actionCount != 0) {
-                do {
-                    do {
-                        Action* a = (Action*)((char*)tutorial->mActionBegin + actionOffset);
-                        if (f_41dc0(a, idx, 0) == 0) {
-                            // set the flag below
-                        } else {
-                            bool matched = false;
-                            for (unsigned k = 0; k < j; ++k) {
-                                Action* prev = &tutorial->mActionBegin[k];
-                                if (a->mType != prev->mType)
-                                    continue;
-                                if (a->mParam1 == prev->mParam1) {
-                                    if ((a->mType != 9 && a->mType != 6 && a->mType != 10) ||
-                                        (a->mParam2 == prev->mParam2 && a->mParam2 != -1)) {
-                                        matched = true;
-                                        break;
-                                    }
-                                } else if ((a->mType == 9 || a->mType == 6 || a->mType == 10) &&
-                                           a->mParam1 == prev->mParam2 &&
-                                           a->mParam2 == prev->mParam1) {
-                                    matched = true;
-                                    break;
-                                }
-                            }
-                            if (matched) {
-                                a->mState = 0x17;
-                                // fall through to lab_set
-                            } else {
-                                a->mFlags &= ~1u;
-                                break;  // skip setting the flag
-                            }
-                        }
-                        // lab_set:
-                        a->mFlags |= 1;
-                        result = 0;
-                    } while (0);
-                    // lab_next:
-                    actionOffset += 0x188;
-                    ++j;
-                } while (j < (unsigned)actionCount);
-            }
-
-            if (f_420d0(idx, 0, -1, 0, 0) != 0)
-                result = 0;
-
-            off += 0x534;
-            ++idx;
-        } while (idx < TutorialCount(mpManager));
-    }
-
-    FUN_00efc8c0(saved);
-
-    ScenarioGlobals* globals = (ScenarioGlobals*)gpGlobalUI;
-    void* refreshed = globals->mpField14->FUN_006c0200();
-    ((ObjEE3020*)refreshed)->FUN_00ee3020();
-
-    return result;
-}
 
 } // namespace ns_f41dc0
 

@@ -4,6 +4,7 @@
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  _FUN_005f90c0  005f90c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?DoInsertValue@SetWStr_s005f_8fe0@@QAE?AU?$pair_s005f_8fe0@UIterW_s005f_8fe0@@_N@eastl@@ABUWStr_s005f_8fe0@3@Utrue_type@3@@Z  005f9100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?replace@?$basic_string_s005f_7da0@_W@eastl@@QAEAAV12@IIPB_W@Z  005f8f80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPThumbnailImportExport.cpp  ?SetupExportFolderPath@cImportExport@Thumbnail@SP@@QAE_NIPAXI@Z  005f9310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?append_sprintf@?$basic_string_s005f_8fe0@D@eastl@@QAAPAV12@PBDZZ  005f9450  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?erase@StrTable@@QAEIPBUWStr@@@Z  005fa100  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPThumbnailImportExport.cpp  ?ClearBucketsA@@YGXPAPAHI@Z  005fa1d0  /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,1 +1,0 @@
-00de3650 451 /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast difftest WEAK (236 valid inputs, 5.5% coverage; needs live visual-effect/UI objects); complete teardown (visual-effect slot 8 fetch, matrix/xform build and slots 0x18/8, modal notify, stopwatch restart, saved-string assign, refcount release), live vtable calls cap coverage (size 451 vs 601)

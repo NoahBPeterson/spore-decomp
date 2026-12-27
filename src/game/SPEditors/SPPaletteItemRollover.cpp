@@ -6,6 +6,9 @@
 #include "cSPUILayout.h"
 #include "cSPUILayoutManager.h"
 #include "cSPUIPropertyLayout.h"
+#include "EA/RectT.h"
+#include "EA/UTFWin/IWindow.h"
+#include "SP/cSPPaletteItemRollover.h"
 #include <new>
 class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 struct CPL {  // defined in Spui/_at_00820000.cpp
@@ -14,14 +17,6 @@ struct CPL {  // defined in Spui/_at_00820000.cpp
     void SetKey(wchar_t const*, int);  // 0x00827fc0
     void SetFlag(bool);  // 0x00828020
 };
-
-// Embedded layout object at +0x0c (vtable at +0).
-
-// Read a virtual-method pointer out of an object's vtable at byte offset n.
-template <typename Fn>
-static Fn vslot(void* object, unsigned int n) {
-  return (Fn)(*(void**)((char*)(*(void**)object) + n));
-}
 
 // 3-slot refcounted object (Release at vtable +0x08), as the slice's cRefObj3.
 class cRefObj3 {
@@ -37,42 +32,41 @@ extern "C" char g_13f9844[];   // 0x013f9844 second vtable
 
 // ---- items of slice s005ecf80 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace SP {
+// The retail layout: it has windows the generated SP::cSPPaletteItemRollover lacks, so its members sit further back.
 class cSPPaletteItemRollover_s005e_cf80 {
  public:
-  char pad00[0x0c];
-  char mLayout[0x78 - 0x0c];    // +0x0c  embedded cSPUILayout object
-  void* mWinPrice;              // +0x78
-  void* mWinVerbIcons;          // +0x7c
-  void* mWinAbilityLines;       // +0x80
-  void* mWinName;               // +0x84
-  void* mWinHeader;             // +0x88
+  char mBase[0x78];                              // cSPUIPropertyLayout
+  EA::UTFWin::IWindow* mWinRoot;                 // +0x78
+  EA::UTFWin::IWindow* mWinBackgroundStandard;   // +0x7c
+  EA::UTFWin::IWindow* mWinBackgroundNoFunds;    // +0x80
+  EA::UTFWin::IWindow* mWinBackgroundLocked;     // +0x84
+  EA::UTFWin::IWindow* mWinPrice;                // +0x88
   char  pad8c[4];
-  void* mInfo;                  // +0x90
-  void* mAbilities;             // +0x94
-  int   mInitFlags;             // +0x98  (three flag bytes packed)
-  void* mField9c;               // +0x9c
-  void* mIconImageGroup;        // +0xa0
-  int   mFieldA4;               // +0xa4
-  int   mFieldA8;               // +0xa8
-  int   mFieldAc;               // +0xac
-  int   mFieldB0;               // +0xb0
-  int   mFieldB4;               // +0xb4
-  bool  mFieldB8;               // +0xb8
-  bool  mFieldB9;               // +0xb9
-  char  padBa[2];
-  float mFieldBc;               // +0xbc
-  float mFieldC0;               // +0xc0
+  EA::UTFWin::IWindow* mWinAbilities;            // +0x90
+  EA::UTFWin::IWindow* mWinName;                 // +0x94
+  EA::UTFWin::IWindow* mWin98;                   // +0x98  id 0x0666b472
+  EA::UTFWin::IWindow* mWinHeader;               // +0x9c
+  EA::UTFWin::IWindow* mWinA0;                   // +0xa0  id 0x064a8a83
+  EA::UTFWin::IWindow* mWinA4;                   // +0xa4  id 0x064a7e23
+  EA::UTFWin::IWindow* mWinA8;                   // +0xa8  id 0x0685d26a
+  EA::UTFWin::IWindow* mWinAc;                   // +0xac  id 0x0440b6b8
+  cRefObj3* mInfo;                               // +0xb0
+  cRefObj3* mAbilities;                          // +0xb4
+  bool  mNeedToInit;                             // +0xb8
+  bool  mShowAbilities;                          // +0xb9
+  float mBottomGutter;                           // +0xbc
+  float mSideGutter;                             // +0xc0
 
   cSPPaletteItemRollover_s005e_cf80(bool flag);
   void* ScalarDeletingDtor(unsigned int flags);
   void AddBox(int arg);
   void GetAreaPair(int* out);
   void ResetRollover();
-  uint8_t Init();
+  bool Init();
   bool Shutdown();
   void Destroy();
-};  // namespace SP
-}
+};
+}  // namespace SP
 // ---- items of slice s005ecf80 end
 
 extern "C" unsigned char g_013f9810[];
@@ -114,64 +108,58 @@ cSPPaletteItemRollover_s005e_cf80::cSPPaletteItemRollover_s005e_cf80(bool flag)
 }
 }  // namespace SP
 
+// A window's area as a value: retail copies it one float at a time.
+struct WindowArea {
+  float mLeft;
+  float mTop;
+  float mRight;
+  float mBottom;
+  WindowArea(const EA::RectT<float>& x) : mLeft(x.mLeft), mTop(x.mTop), mRight(x.mRight), mBottom(x.mBottom) {}
+};
+
 // @ 0x005ed420
 namespace SP {
-uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
+bool cSPPaletteItemRollover_s005e_cf80::Init()
 {
-  if (!mFieldB8)
-    return 1;
-  const bool initResult = ((cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init();
-  if (!initResult)
-    return initResult;
-
-  cSPUILayout* layout = (cSPUILayout*)mLayout;   // embedded layout at +0x0c
-  mWinPrice = layout->FindWindowByID(0x5011ad2, 1);
-  if (mWinPrice != 0) {
-    vslot<void (__thiscall*)(void*, int)>(mWinPrice, 0x5c)(mWinPrice, -1);
-    ((CPL*)this)->SetFlag(0);
-
-    mWinVerbIcons = layout->FindWindowByID(0x125f2c4f, 1);
-    mWinAbilityLines = layout->FindWindowByID(0x325f2c75, 1);
-    mWinName = layout->FindWindowByID(0xb33c8204, 1);
-    mAbilities = layout->FindWindowByID(0x70524f6b, 1);
-    mWinHeader = layout->FindWindowByID(0x23288a3, 1);
-    mInitFlags = (int)layout->FindWindowByID(0x666b472, 1);
-    mField9c = layout->FindWindowByID(0x5c89991, 1);
-    mInfo = layout->FindWindowByID(0x4c01a78, 1);
-
-    if (mInfo != 0) {
-      float* price = (float*)vslot<void* (__thiscall*)(void*)>(mWinPrice, 0x38)(mWinPrice);
-      const float x0 = price[0];
-      const float y0 = price[1];
-      const float x1 = price[2];
-      const float y1 = price[3];
-      float* info = (float*)vslot<void* (__thiscall*)(void*)>(mInfo, 0x38)(mInfo);
-      const float ix0 = info[0];
-      const float iy1 = info[3];
-      const float ix1 = info[2];
-      mFieldBc = (y1 - y0) - iy1;
-      mFieldC0 = (x1 - x0) - (ix1 - ix0);
+  typedef cSPPaletteItemRollover Rollover;   // for the control ids
+  if (!mNeedToInit)
+    return true;
+  const bool result = ((cSPUIPropertyLayout*)this)->cSPUIPropertyLayout::Init();
+  if (result) {
+    cSPUILayout& layout = ((cSPUIPropertyLayout*)this)->mLayout;
+    mWinRoot = layout.FindWindowByID(Rollover::kWinRoot, true);
+    if (mWinRoot) {
+      mWinRoot->SetShadeColor(0xffffffff);
+      ((CPL*)this)->SetFlag(0);
+      mWinBackgroundStandard = layout.FindWindowByID(Rollover::kWinBackgroundStandard, true);
+      mWinBackgroundNoFunds = layout.FindWindowByID(Rollover::kWinBackgroundNoFunds, true);
+      mWinBackgroundLocked = layout.FindWindowByID(Rollover::kWinBackgroundLocked, true);
+      mWinName = layout.FindWindowByID(Rollover::kTxtName, true);
+      mWinPrice = layout.FindWindowByID(Rollover::kTxtPrice, true);
+      mWin98 = layout.FindWindowByID(0x666b472, true);
+      mWinHeader = layout.FindWindowByID(Rollover::kWinHeaderBackground, true);
+      mWinAbilities = layout.FindWindowByID(Rollover::kWinAbilities, true);
+      if (mWinAbilities) {
+        const WindowArea root = mWinRoot->GetPhysicalArea();
+        const WindowArea abilities = mWinAbilities->GetPhysicalArea();
+        mBottomGutter = root.mBottom - root.mTop - abilities.mBottom;
+        mSideGutter = root.mRight - root.mLeft - (abilities.mRight - abilities.mLeft);
+      }
+      mWinA0 = layout.FindWindowByID(0x64a8a83, true);
+      mWinA4 = layout.FindWindowByID(0x64a7e23, true);
+      mWinA8 = layout.FindWindowByID(0x685d26a, true);
+      mWinAc = layout.FindWindowByID(0x440b6b8, true);
+      if (!mWinRoot->GetParent())
+        SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f6)->ChildAdd(mWinRoot);
     }
-
-    mIconImageGroup = layout->FindWindowByID(0x64a8a83, 1);
-    mFieldA4 = (int)layout->FindWindowByID(0x64a7e23, 1);
-    mFieldA8 = (int)layout->FindWindowByID(0x685d26a, 1);
-    mFieldAc = (int)layout->FindWindowByID(0x440b6b8, 1);
-
-    if (vslot<int (__thiscall*)(void*)>(mWinPrice, 0x10)(mWinPrice) == 0) {
-      void* world = SPUIHelpers::GetLayoutManager()->GetWorldMainWindow(0x5b598f6);
-      vslot<void (__thiscall*)(void*, void*)>(world, 0xd8)(world, mWinPrice);
+    if (mAbilities) {
+      cRefObj3* const abilities = mAbilities;
+      mAbilities = 0;
+      abilities->Release();
     }
-
+    mNeedToInit = false;
   }
-
-  if (mFieldB4) {
-    int obj = mFieldB4;
-    mFieldB4 = 0;
-    vslot<void (__thiscall*)(void*)>((void*)obj, 8)((void*)obj);
-  }
-  mFieldB8 = false;
-  return initResult;
+  return result;
 }
 }  // namespace SP
 
@@ -179,17 +167,17 @@ uint8_t cSPPaletteItemRollover_s005e_cf80::Init()
 namespace SP {
 bool cSPPaletteItemRollover_s005e_cf80::Shutdown()
 {
-  if (mWinPrice != 0) {
-    if (((void* (__thiscall*)(void*))(*(void***)mWinPrice)[4])(mWinPrice) != 0) {
-      void* parent = ((void* (__thiscall*)(void*))(*(void***)mWinPrice)[4])(mWinPrice);
-      ((void (__thiscall*)(void*, void*))(*(void***)parent)[55])(parent, mWinPrice);
+  if (mWinRoot != 0) {
+    if (((void* (__thiscall*)(void*))(*(void***)mWinRoot)[4])(mWinRoot) != 0) {
+      void* parent = ((void* (__thiscall*)(void*))(*(void***)mWinRoot)[4])(mWinRoot);
+      ((void (__thiscall*)(void*, void*))(*(void***)parent)[55])(parent, mWinRoot);
     }
   }
-  mFieldB8 = true;
-  if (mFieldB4 != 0) {
-    void* previous = *(void* volatile*)&mFieldB4;
+  mNeedToInit = true;
+  if (mAbilities != 0) {
+    void* previous = *(void* volatile*)&mAbilities;
     if (previous != 0) {
-      mFieldB4 = 0;
+      mAbilities = 0;
       ((int (__thiscall*)(void*))(*(void***)previous)[2])(previous);
     }
   }
@@ -201,12 +189,12 @@ bool cSPPaletteItemRollover_s005e_cf80::Shutdown()
 namespace SP {
 void cSPPaletteItemRollover_s005e_cf80::ResetRollover()
 {
-  if (!mFieldB8)
+  if (!mNeedToInit)
     ((CPL*)this)->SetFlag(0);
-  if (mFieldB4) {
-    cRefObj3* pB4 = *(cRefObj3* volatile*)&mFieldB4;
+  if (mAbilities) {
+    cRefObj3* pB4 = *(cRefObj3* volatile*)&mAbilities;
     if (pB4) {
-      mFieldB4 = 0;
+      mAbilities = 0;
       pB4->Release();
     }
   }
@@ -217,10 +205,10 @@ void cSPPaletteItemRollover_s005e_cf80::ResetRollover()
 namespace SP {
 void* cSPPaletteItemRollover_s005e_cf80::ScalarDeletingDtor(unsigned int flags)
 {
-  cRefObj3* p4 = (cRefObj3*)mFieldB4;
+  cRefObj3* p4 = mAbilities;
   if (p4 != 0)
     p4->Release();
-  cRefObj3* p0 = (cRefObj3*)mFieldB0;
+  cRefObj3* p0 = mInfo;
   if (p0 != 0)
     p0->Release();
   ((CPL*)this)->~CPL();

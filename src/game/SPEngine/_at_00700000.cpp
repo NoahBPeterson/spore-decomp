@@ -442,7 +442,6 @@ void __fastcall PropDtor(void* self)
     *(void**)self = vtbl_cEditorResource;
 }
 
-// @ 0x00704400
 struct ImageData {
     char pad0[0x1c];
     int   mWidth;    // +0x1c
@@ -457,6 +456,7 @@ namespace EA { namespace IO { bool ReadInt32(IStream*, int*, unsigned int, int);
 void* operator new[](size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line); // 0x00f473a0
 inline void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* file, int line)
 { return operator new[](size, pName, flags, debugFlags, file, line); }
+// @ 0x00704400
 bool __cdecl Image_Read(void* stream, ImageData* d)
 {
     unsigned v;
@@ -473,7 +473,9 @@ bool __cdecl Image_Read(void* stream, ImageData* d)
     if (d->mData)
         operator delete(d->mData);
     d->mData = operator new(n, "Graphics/cImageData", 0, 0, 0, 0);
-    return ((char (__cdecl *)(void* stream, void* dst, int count))&EA::IO::ReadBytes)(stream, d->mData, n) != 0;
+    int ok = ((int (__cdecl *)(void* stream, void* dst, int count))&EA::IO::ReadBytes)(stream, d->mData, n);
+    bool result = (unsigned char)ok != 0;
+    return result;
 }
 
 // @ 0x00704500

@@ -45,6 +45,7 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SubSet@cGameCameraController@SP@ns_f4ef20@@QAEDHM@Z  00f4efe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?SampleCurveValue@cGameCameraController@SP@ns_f4ef20@@QAEMXZ  00f4f480  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?Advance@cChannel@SP@ns_f4ef20@@QAEXM@Z  00f4f530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?SetParams@cGameCameraController@SP@ns_f4ef20@@QAEDHMMM@Z  00f4f630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?ReadFromScript@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fa20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?GetBrushVector@cGameCameraController@SP@ns_f4ef20@@QAEPAMXZ  00f4faa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?UpdateBrushSize@cGameCameraController@SP@ns_f4ef20@@QAEXXZ  00f4fb00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

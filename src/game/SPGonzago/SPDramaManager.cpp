@@ -1287,7 +1287,7 @@ struct cMeteorStrikeEvent_s00d4_f2e0 : cDramaEventInstanceData_s00d4_f2e0 {
     float          m_fC4;               // +0xc4
     Meteors_s00d4_f2e0        m_meteors[2];        // +0xc8, +0x2e0
 
-    cMeteorStrikeEvent_s00d4_f2e0();                // 0x00d4fcf0
+    // constructor: 0x00d4fcf0, FUN_00d4fcf0 below
     int  ShouldDeactivate();             // 0x00d4fea0
     void PostLoad(u32 unused);           // 0x00d4fef0
     bool ShouldActivate();               // 0x00d4ff50
@@ -4010,44 +4010,61 @@ void cUFOAbductionEvent_s00d4_f2e0::TickEvent(float dt)
 }
 
 // @ 0x00d4fcf0
-SP::cMeteorStrikeEvent_s00d4_f2e0::cMeteorStrikeEvent_s00d4_f2e0()
+// The constructor of cMeteorStrikeEvent_s00d4_f2e0, written out: a constructor of the class also runs the members' own.
+extern "C" int __fastcall FUN_00d4fcf0(char* self, int edx_unused)
 {
-    u8* p = (u8*)this;
-    *(u32*)(p + 8)  = 0;
-    *(void**)(p + 4) = (void*)&kVtblContentVal0;
-    *(u8*)(p + 0xc) = 0;
-    *(u32*)(p + 0x14) = 0;
-    *(u32*)(p + 0x18) = 0;
-    *(u32*)(p + 0x1c) = 0;
-    *(float*)(p + 0x28) = 0.0f;
-    *(float*)(p + 0x2c) = 0.0f;
-    *(u8*)(p + 0x30) = 1;
-    *(u32*)(p + 0x34) = 0;
-    *(u32*)(p + 0x38) = 0;
-    *(u32*)(p + 0x3c) = 0;
-    *(u32*)(p + 0x40) = 0;
-    *(u32*)(p + 0x44) = 0;
-    *(u32*)(p + 0x48) = 0;
-    *(u32*)(p + 0x4c) = 0;
-    *(u32*)(p + 0x5c) = 0;
-    *(u32*)(p + 0x60) = 0;
-    *(u32*)(p + 0x64) = 0;
-    *(void**)(p)   = (void*)&kVtblMeteor0;
-    *(void**)(p + 4) = (void*)&kVtblMeteor4;
-    u8* ecx = p + 0xe0;
-    *(u32*)(p + 0xdc) = 0;
-    *(u32*)(p + 0x2f4) = 0;
-    *(u8**)(p + 0xc8) = ecx;
-    *(u8**)(p + 0xcc) = ecx;
-    u8* eax = p + 0x2f8;
-    ecx += 0x200;
-    *(u8**)(p + 0x2e0) = eax;
-    *(u8**)(p + 0x2e4) = eax;
-    *(u8**)(p + 0xd0) = ecx;
-    eax += 0x200;
-    *(u8**)(p + 0x2e8) = eax;
-
-    ((SP::cMeteorStrikeEvent_s00d4_e4a0*)this)->Clear();
+    float t1001;
+    int t1002;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1014;
+    t1001 = (float)((float)0);
+    t1002 = (int)((int)0);
+    t1005 = (int)((int)(self));
+    *(int*)((char*)(t1005) + 8) = (int)(t1002);
+    *(volatile int*)((char*)(t1005) + 4) = (int)((int)&kVtblContentVal0);
+    *(unsigned char*)((char*)(t1005) + 12) = (unsigned char)((unsigned char)(t1002));
+    *(int*)((char*)(t1005) + 20) = (int)(t1002);
+    *(int*)((char*)(t1005) + 24) = (int)(t1002);
+    *(int*)((char*)(t1005) + 28) = (int)(t1002);
+    *(float*)((char*)(t1005) + 40) = (float)(t1001);
+    *(float*)((char*)(t1005) + 44) = (float)(t1001);
+    *(unsigned char*)((char*)(t1005) + 48) = (unsigned char)((int)1);
+    *(int*)((char*)(t1005) + 52) = (int)(t1002);
+    *(int*)((char*)(t1005) + 56) = (int)(t1002);
+    *(int*)((char*)(t1005) + 60) = (int)(t1002);
+    *(int*)((char*)(t1005) + 64) = (int)(t1002);
+    *(int*)((char*)(t1005) + 68) = (int)(t1002);
+    *(int*)((char*)(t1005) + 72) = (int)(t1002);
+    *(int*)((char*)(t1005) + 76) = (int)(t1002);
+    *(int*)((char*)(t1005) + 92) = (int)(t1002);
+    *(int*)((char*)(t1005) + 96) = (int)(t1002);
+    *(int*)((char*)(t1005) + 100) = (int)(t1002);
+    *(int*)((char*)(t1005)) = (int)((int)&kVtblMeteor0);
+    *(int*)((char*)(t1005) + 4) = (int)((int)&kVtblMeteor4);
+    _ReadWriteBarrier();
+    t1006 = (int)(t1005 + (int)224);
+    *(int*)((char*)(t1005) + 220) = (int)(t1002);
+    *(int*)((char*)(t1005) + 756) = (int)(t1002);
+    *(int*)((char*)(t1005) + 200) = (int)(t1006);
+    *(int*)((char*)(t1005) + 204) = (int)(t1006);
+    _ReadWriteBarrier();
+    t1007 = (int)(t1005 + (int)760);
+    t1008 = (int)(t1006 + (int)512);
+    *(int*)((char*)(t1005) + 736) = (int)(t1007);
+    *(int*)((char*)(t1005) + 740) = (int)(t1007);
+    *(int*)((char*)(t1005) + 208) = (int)(t1008);
+    _ReadWriteBarrier();
+    t1009 = (int)(t1007 + (int)512);
+    t1010 = (int)(t1005);
+    *(int*)((char*)(t1005) + 744) = (int)(t1009);
+    ((SP::cMeteorStrikeEvent_s00d4_e4a0*)(t1010))->Clear();
+    t1014 = (int)(t1005);
+    return (int)(t1014);
 }
 
 // @ 0x00d4fea0
@@ -4650,15 +4667,22 @@ void SP::cMeteorStrikeEvent_s00d5_0380::TickEvent(float dt)
     FUN_00d505a0(avatar, dt);
 }
 
+extern "C" unsigned char g_01601760[];
 // @ 0x00d509f0
 void SP::cMeteorStrikeEvent_s00d5_0380::FUN_00d509f0(int flag)
 {
-    ((cDramaEventInstanceData *)this)->InitFromTuning(flag);
-    if (m_pPropList40 != 0 && (u8)flag == 0) {
-        int n = (int)m_thresh20.x;
-        u32 r = ((EA::Random::RandomLinearCongruential*)((RandomLCG_s00d5_0380*)&SP::sMathRandom))->RandomUint32Uniform(0);
-        u32 key = 0x5f10ce1;
-        *m_data44.Index(key) = r + (u32)n;
+    int hs_a4;
+    int t1012;
+    int t1005 = (int)(((cDramaEventInstanceData*)this)->*reinterpret_cast<int (cDramaEventInstanceData::*)(unsigned int)>(&cDramaEventInstanceData::InitFromTuning))(flag);
+    if ((int)m_pPropList40 != 0) {
+        if ((unsigned char)(int)flag == 0) {
+            int t1009 = *(float*)((char*)this + 32);
+            int t1010 = ((int)(*(float*)((char*)this + 32)));
+            *(int*)&(hs_a4) = 99683553;
+            int t1020 = ((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform((unsigned int)(((int)(t1010 - t1009))))) + t1009;
+            t1005 = (int)&(*(eastl::vector_map<u32, u32>*)((int)this + 68))[*(const u32*)&hs_a4];
+            *(int*)t1005 = t1020;
+        }
     }
 }
 

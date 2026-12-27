@@ -35,6 +35,7 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  _FUN_00505170  00505170  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  _FUN_005056d0  005056d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?cCreatureAbility_ctor@@YIPAUcCreatureAbility_s00505850@@PAU1@@Z  005062f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?cCreatureAbility_dtor@@YIXPAUcCreatureAbility_s00505850@@@Z  005064a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_00506590@D_00506590@@QAEXH@Z  00506590  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Set@TwoFloats@@QAEPAU1@MM@Z  00508780  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  _FUN_00509ec0  00509ec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
@@ -60,6 +61,7 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?BuildTangents@MeshPaintTarget@@QAEXXZ  005087b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FaceHelper@SlotTable_s0050a730_exact@@QAEHH@Z  0050a730  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Build@MPT_s00508fd0@@QAEXXZ  00508fd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?EnsureNormals@@YIHPAD@Z  0050c3b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?FUN_0050cec0@D_0050cec0@@QAEHH@Z  0050cec0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Sub2@@YAPAMPAM00@Z  0050cfb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Scale2@@YAPAMPAM0@Z  0050d020  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -79,3 +81,12 @@
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ??4Transform_s00501240@@QAEAAU0@ABU0@@Z  005039c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?SqrDistancePointTriangle@@YAMPBUVector3_s00505850@@000PAM1@Z  00505850  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Insert@Table@@QAEHHPAIH@Z  00509c80  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ??0Ed8_s00502ee0@@QAE@ABU0@@Z  00502f60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ??4Ed8@@QAEAAU0@ABU0@@Z  00503a50  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  @AbilityDataCtor_s00507380@4  00507380  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Equals@Key_s00509850@@QAE_NHH@Z  00509850  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Clear@BigContainer@@QAEXXZ  00508400  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?Rebuild@LookupTable@@QAEXXZ  005098a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?BBoxInterp@MeshBVH@@QAEPAMPAMH0PAIPAH@Z  0050c230  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?InterpA@MeshBVH@@QAEPAMPAMHMM@Z  0050c490  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/_at_00500000.cpp  ?InterpB@MeshBVH@@QAEPAMPAMHMM@Z  0050c5a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

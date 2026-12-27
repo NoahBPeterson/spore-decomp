@@ -341,11 +341,19 @@ public:
     __declspec(noinline) void WaitForJobUnderLock_s006925c0(MutexScopedLock_s006925c0* lock, cJobData* job);
 };
 
+struct ThreadParameters_s00922500;
 struct RetailThread {  // defined in UTFSpore_Win32/_at_00920000.cpp
     enum Status { kStatusNone };
     Status WaitForEnd(const unsigned int& timeout, int* status);  // 0x00922940
     bool SetPriority(int priority);  // 0x00922ab0
+    void* Start(void* fn, void* arg, const ThreadParameters_s00922500* params, void* wrapper);  // 0x00922f30
 };
+struct BasicString8;
+BasicString8* __cdecl StrSprintf(BasicString8* out, const char* format, ...);   // 0x00472fe0
+namespace eastl { template <class T> class basic_string_s005f_8fe0 { public: basic_string_s005f_8fe0* __cdecl append_sprintf(const T* format, ...); }; }   // 0x005f9450
+void* __fastcall FUN_00922a80(void** handle);          // 0x00922a80
+unsigned int __cdecl GetDefaultAffinity();             // 0x00922920
+namespace EA { namespace Thread { void* GetThreadId(); } }   // 0x00921cc0
 
 struct cJobThreadExt : public cJobThread {
     __declspec(noinline) void DestructExt();  // 0x0068f4e0
@@ -499,13 +507,29 @@ void ClsF4A0::Reset()
     h.Close();
 }
 
+void __fastcall FUN_00922e10(void** p);                  // 0x00922e10, the thread handle's destructor
+// The JobWaitNode part of a thread, destroyed after the thread handle.
+struct ThreadWaitPart_s0068f4e0 {
+    char mPad[4];
+    __forceinline ~ThreadWaitPart_s0068f4e0()
+    {
+        char* thread = (char*)this - 8;
+        EA::Thread::Semaphore* semaphore = (EA::Thread::Semaphore*)(thread + 16);
+        *(int*)(thread + 8) = 0;
+        *(int*)(thread + 12) = 0;
+        semaphore->~Semaphore();
+    }
+};
+struct ThreadTail_s0068f4e0 {
+    char mPad0[8];
+    ThreadWaitPart_s0068f4e0 mWait;
+    __forceinline ~ThreadTail_s0068f4e0() { FUN_00922e10((void**)((char*)this + 32)); }
+};
+
 // @ 0x0068f4e0
 __declspec(noinline) void cJobThreadExt::DestructExt()
 {
-    (void)mThread;
-    mSemaphore.~Semaphore();
-    JobWaitNode::mpNext = 0;
-    JobWaitNode::mpPrev = 0;
+    ((ThreadTail_s0068f4e0*)this)->~ThreadTail_s0068f4e0();
 }
 
 // @ 0x0068f540
@@ -576,11 +600,19 @@ struct JobThreadWaitView : JdNodeView {
     Semaphore sem;
     JobThreadWaitView() : sem(0) { mpNext = this; mpPrev = this; }
 };
+void f_47410(void* p, void* name);
 struct JobThreadInitView : JdNodeView {
     JobThreadWaitView wait;
     JobThreadVec vec;
     JobThreadInitView* last;
+    char mPad34[8];
     JobThreadInitView();
+    static __forceinline void* operator new(size_t n, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return ::operator new[](n, name, flags, debugFlags, file, line);
+    }
+    static void operator delete(void*);
+    static __forceinline void operator delete(void* p, const char* name, int, unsigned, const char*, int) { f_47410(p, (void*)name); }   // 0x00f47410
 };
 
 // @ 0x0068f600 ??0JobThreadInitView@@QAE@XZ
@@ -1236,11 +1268,75 @@ void cJob::Resume()
         static_cast<cJobData*>(this));
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int bucketCount, int elementCount, int insertCount); };  // 0x00921440
+
+struct ProfInsertNode_s006909e0 { int mKey; ProfInsertNode_s006909e0* mpNext; };
+struct ProfInsertTable_s006909e0 {
+    int mUnused;
+    ProfInsertNode_s006909e0** mpBuckets;
+    unsigned int mnBucketCount;
+    int mnElementCount;
+    char mRehashPolicy[12];
+    ProfInsertNode_s006909e0* mpFreeList;
+    char mPad20[12];
+    unsigned int mnNodeSize;
+};
+struct ProfInsertResult_s006909e0 { ProfInsertNode_s006909e0* mpNode; ProfInsertNode_s006909e0** mpBucket; bool mbInserted; };
+
 // @ 0x006909e0
-void* ProfTable_DoInsertValue(void* self, void* result, void* key)
+extern "C" ProfInsertResult_s006909e0* __fastcall ProfTable_DoInsertValue(ProfInsertTable_s006909e0* self, int edx_unused,
+    ProfInsertResult_s006909e0* result, const int* key, int)
 {
-    (void)self; (void)result; (void)key;
-    return 0;
+    int k = *key;
+    unsigned int bucket = (unsigned int)k % self->mnBucketCount;
+    ProfInsertNode_s006909e0** slot = self->mpBuckets + (int)bucket;
+    ProfInsertNode_s006909e0* node = *slot;
+    int found = 0;
+    if (node) {
+        do {
+            if (k == node->mKey) {
+                found = 1;
+                break;
+            }
+            node = node->mpNext;
+        } while (node);
+    }
+    if (!found) {
+        int rehash[2];
+        ((PoolRehashPolicy*)self->mRehashPolicy)->GetRehashRequired((unsigned char*)rehash, self->mnBucketCount, self->mnElementCount, 1);
+        node = self->mpFreeList;
+        if (node)
+            self->mpFreeList = *(ProfInsertNode_s006909e0**)node;
+        else {
+            unsigned int nodeSize = self->mnNodeSize;
+            node = (ProfInsertNode_s006909e0*)operator new[](nodeSize, (const char*)g_013ebc58, 0, 0u, (const char*)g_013ebb38, 209);
+        }
+        if (node)
+            node->mKey = *key;
+        node->mpNext = 0;
+        if ((unsigned char)rehash[0]) {
+            bucket = (unsigned int)k % (unsigned int)rehash[1];
+            ((ProfHashTable*)self)->DoRehash(rehash[1]);
+        }
+            int buckets = (int)self->mpBuckets;
+        int offset = (int)bucket * 4;
+        node->mpNext = *(ProfInsertNode_s006909e0**)(offset + buckets);
+        int buckets2 = (int)self->mpBuckets;
+        *(ProfInsertNode_s006909e0**)(offset + buckets2) = node;
+        self->mnElementCount += 1;
+        int buckets3 = (int)self->mpBuckets;
+        int bucketAddress = buckets3 + offset;
+        result->mpNode = node;
+        result->mpBucket = (ProfInsertNode_s006909e0**)bucketAddress;
+        result->mbInserted = true;
+        return result;
+    }
+    result->mpNode = node;
+    result->mpBucket = slot;
+    result->mbInserted = false;
+    return result;
 }
 
 // ---- byte-exact from match/slices/s00690b50/s00690b50.cpp ----
@@ -1278,10 +1374,59 @@ void cJobManagerExt::CheckDependentPriority(cJobData* job, int priority)
     }
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+
+struct OldArray_s00690b80 {
+    int* mpBegin;
+    __forceinline void Free()
+    {
+        int* p = mpBegin;
+        if (p && p[-1])
+            operator delete[](p);
+    }
+};
+
 // @ 0x00690b80
-extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...)
+extern "C" void __fastcall WaitingList1_Insert(int** vec, int edx_unused, int* position, const int* value) throw(...)
 {
-    (void)vec; (void)pos; (void)value;
+    int* end = vec[1];
+    if (end != vec[2]) {
+        const int* source = value;
+        if (value >= position && value < end)
+            source = value + 1;
+        if (end)
+            *end = end[-1];
+        int* last = vec[1];
+        int* beforeLast = last - 1;
+        size_t bytes = (char*)beforeLast - (char*)position;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))(last - (beforeLast - position), position, bytes);
+        *position = *source;
+        vec[1] += 1;
+        return;
+    }
+    int count = (int)(end - vec[0]);
+    int newCount;
+    if ((unsigned int)count > 0)
+        newCount = count + count;
+    else
+        newCount = 1;
+    int* newData;
+    if (newCount)
+        newData = (int*)operator new[](newCount * sizeof(int), (const char*)g_013ebc58, 0, 0u, (const char*)g_013ebb38, 209);
+    else
+        newData = 0;
+    int* begin = vec[0];
+    int* out = (int*)memcpy(newData, begin, (char*)position - (char*)begin) + (position - begin);
+    if (out)
+        *out = *value;
+    int* oldEnd = vec[1];
+    int* newEnd = (int*)memcpy(out + 1, position, (char*)oldEnd - (char*)position) + (oldEnd - position);
+    ((OldArray_s00690b80*)vec)->Free();
+    vec[0] = newData;
+    vec[1] = newEnd;
+    vec[2] = newData + newCount;
 }
 
 extern "C" unsigned char g_013cc480[];
@@ -1362,12 +1507,110 @@ void WaitingList::DoInsertValue(cJob** position, cJob* const& value)
     *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
+extern "C" unsigned char g_01403750[];
+extern "C" unsigned char g_01403840[];
+extern "C" unsigned char g_01403848[];
+extern "C" unsigned char g_01403858[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+
+// The thread name, an eastl::string built on the stack.
+struct ThreadName_s00690da0 {
+    char* mpBegin;
+    char* mpEnd;
+    char* mpCapacity;
+    int mAllocator;
+    __forceinline ThreadName_s00690da0()
+    {
+        mpBegin = (char*)g_01667bac;
+        mpEnd = (char*)g_01667bac;
+        mpCapacity = (char*)g_01667bad;
+    }
+    __forceinline ~ThreadName_s00690da0()
+    {
+        if ((mpCapacity - mpBegin) > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+struct ThreadListLock_s00690da0 {
+    int mMutex;
+    __forceinline ThreadListLock_s00690da0(int mutex)
+    {
+        mMutex = mutex;
+        union { int (Mutex::*mLock)(const unsigned int&); int (Mutex::*mByValue)(unsigned int); } lock;
+        lock.mLock = &Mutex::Lock;
+        (((Mutex*)mutex)->*lock.mByValue)((unsigned int)(int)g_01403750);
+    }
+    __forceinline ~ThreadListLock_s00690da0() { ((Mutex*)mMutex)->Unlock(); }
+};
+
 // @ 0x00690da0
 cJobThread* cJobManager::CreateJobThread(unsigned int affinity, bool a, int b)
 {
-    (void)affinity; (void)a; (void)b;
-    return 0;
+    int thread;
+    int value;
+    int anchor;
+    int work;
+    int count;
+    thread = (int)new ((const char*)g_01403858, 0, 0u, (const char*)0, 0) JobThreadInitView;
+    if (thread == 0)
+        return 0;
+    value = (int)this + 8;
+    *(int*)(thread + 40) = (int)this;
+    *(unsigned int*)(thread + 44) = affinity;
+    *(int*)(thread + 48) = (int)0x80000000;
+    *(int*)(thread + 52) = 0;
+    unsigned char* exitFlag = (unsigned char*)(thread + 56);
+    *exitFlag = 0;
+    {
+        ThreadListLock_s00690da0 lock(value);
+        value = *(int*)((int)this + 412);
+        anchor = (int)this + 408;
+        *(int*)(thread + 4) = value;
+        *(int*)thread = anchor;
+        *(int*)(anchor + 4) = thread;
+        value = *(int*)(thread + 4);
+        *(int*)value = thread;
+        if (a) {
+            value = thread + 32;
+            work = GetDefaultAffinity();
+            ((RetailThread*)value)->Start((void*)&SP::cJobManager::ThreadRun, (void*)thread, 0, (void*)work);
+            ThreadName_s00690da0 name;
+            work = anchor;
+            count = -1;
+            do {
+                work = *(int*)work;
+                count++;
+            } while (work != anchor);
+            work = count - 1;
+            StrSprintf((BasicString8*)&name, (const char*)g_01403848, work);
+            if (affinity != 0x80000000)
+                ((eastl::basic_string_s005f_8fe0<char>*)&name)->append_sprintf((const char*)g_01403840, b);
+            count = (int)name.mpBegin;
+            ((EA::Thread::Thread*)value)->SetName((const char*)count);
+            work = (int)FUN_00922a80((void**)value);
+            *(int*)(thread + 36) = work;
+        } else {
+            value = (int)EA::Thread::GetThreadId();
+            *(int*)(thread + 36) = value;
+        }
+        count = *(int*)anchor;
+        work = 0;
+        if (count != anchor) {
+            do {
+                if (*(int*)(count + 36))
+                    work |= *(int*)(count + 44);
+                count = *(int*)count;
+            } while (count != anchor);
+        }
+        *(int*)((int)this + 404) = work;
+    }
+    anchor = thread;
+    return (cJobThread*)anchor;
 }
+
+// @ 0x0120cea0 __unwindfunclet$?CreateJobThread@cJobManager@SP@@UAEPAVcJobThread@2@I_NH@Z$0
+// (the unwind funclet the compiler emits for the function at 0x00690da0)
 
 // @ 0x00690f60
 void cJobManager::FailJob(cJobData& job)

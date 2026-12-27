@@ -288,40 +288,62 @@ cTerrainResourceManager::~cTerrainResourceManager()
             break;
     }
 }
+namespace SP { void * TerrainEditor(); }
 
+struct il2c_S3_s00f93490 { int m[3]; };
+struct il2c_vc0_s00f93490 {
+    virtual void s0();
+    virtual int s1(int);
+};
+struct il2c_vc1_s00f93490 {
+    virtual void s0();
+};
+struct il2c_vc2_s00f93490 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc3_s00f93490 {
+    virtual void s0();
+};
+struct il2c_vc4_s00f93490 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00f93490 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00f93490
 bool cTerrainResourceManager::GetPlanet(void* out, bool a3, int a4, int a5, float a6)
 {
-    TE::cEditorObj* editor = (TE::cEditorObj*)SP::TerrainEditor();
-    if (!editor->QuadQueueEmpty()) {
-        editor = (TE::cEditorObj*)SP::TerrainEditor();
-        ((TE::cTerrainEditor*)editor)->ResetEditor();
+    int t1033;
+    if ((unsigned char)((int)((TE::cEditorObj*)(int)SP::TerrainEditor())->QuadQueueEmpty()) == (unsigned char)0) {
+        ((TE::cTerrainEditor*)(int)SP::TerrainEditor())->ResetEditor();
     }
-    editor = (TE::cEditorObj*)SP::TerrainEditor();
-    ((cEditorObj_s00f6_78a0*)editor)->Reset();
-
-    cSPVector3 key;
-    key.x = *(float*)((char*)out + 0);
-    key.y = *(float*)((char*)out + 4);
-    key.z = *(float*)((char*)out + 8);
-
-    void** vt = *(void***)this;
-    cPropertyList* props = ((cPropertyList*(__thiscall*)(void*, cSPVector3*))vt[1])(this, &key);
-    if (props != 0) {
-        props->AddRef();
-        const EA::Variant* varOut = (const EA::Variant*)&a5;
-        props->GetProperty(0x3ad556a, &varOut);
+    ((cEditorObj_s00f6_78a0*)(int)SP::TerrainEditor())->Reset();
+    int t1025 = (int)out;
+    il2c_vc0_s00f93490* __restrict rq1 = (il2c_vc0_s00f93490*)this;
+    {
+        int v_l12[3];
+        *(il2c_S3_s00f93490*)((int*)&v_l12 + 0) = *(il2c_S3_s00f93490*)t1025;
+        int t1032 = (int)this;
+        t1033 = (int)rq1->s1((int)(((int)((int)&v_l12))));
     }
-    void* res = Create(props, a3, a4, a6);
-    if (res != 0) {
-        *(void**)out = res;
-        ((cRefCountedObj*)res)->AddRef();
-        if (props != 0)
-            props->Release();
+    if (t1033 != 0) {
+        ((il2c_vc1_s00f93490*)t1033)->s0();
+        ((il2c_vc2_s00f93490*)t1033)->s9(61691242, ((int)&out));
+    }
+    int t1052 = (int)((cTerrainResourceManager*)this)->Create((cPropertyList*)t1033, *(bool*)&a4, a5, a6);
+    if (t1052 != 0) {
+        *(int*)((char*)(((int)((int)((*(int*)&a3)))))) = t1052;
+        ((il2c_vc3_s00f93490*)t1052)->s0();
+        if (t1033 != 0) {
+            ((il2c_vc4_s00f93490*)t1033)->s1();
+        }
         return true;
     }
-    if (props != 0)
-        props->Release();
+    if (t1033 != 0) {
+        ((il2c_vc5_s00f93490*)t1033)->s1();
+    }
     return false;
 }
 
@@ -485,28 +507,53 @@ extern "C" void __stdcall SP_RemovePlanetProperties(const Key* key)
     }
 }
 
+extern "C" unsigned char g_013eb394[];   // the key filter's base vtable
+extern "C" unsigned char g_01490124[];   // the planet key filter's vtable
+struct ResourceFiles_s00f938b0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual void GetFileList(int keys, int filter);
+};
+struct PropLists_s00f938b0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void Unload(int count, int keys);
+};
+struct SaveArea_s00f938b0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11();
+    virtual int GetFileList(int keys, int filter);
+};
+struct SaveAreaDelete_s00f938b0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void DeleteRecord(int key);
+};
 // @ 0x00f938b0
-extern "C" void SP_ClearSaveAreaPlanets(void* vec)
+extern "C" void SP_ClearSaveAreaPlanets()
 {
-    void* mgr = SP::ResourceManager();
-    unsigned int block[4];
-    block[0] = 0x1490124;
-    block[1] = 0;
-    block[2] = 0;
-    block[3] = 0;
-    ((VCallI2)(*(void***)mgr)[0x34 / 4])(mgr, (int)&block[1], (int)&block[0]);
-    void* pm = SP::PropertyManager();
-    int count = (int)((block[0] - (unsigned int)vec) / 0xc);
-    ((VCallI2)(*(void***)pm)[0x3c / 4])(pm, (int)vec, count);
-    void* sa = SP_GetSaveArea(0x31389b5);
-    int n = ((VCallI2)(*(void***)sa)[0x30 / 4])(sa, (int)&block[0], (int)&block[1]);
+    int filter;
+    int keys[5];    // eastl::vector of 12-byte keys: begin, end, capacity, allocator
+    ResourceFiles_s00f938b0* manager = (ResourceFiles_s00f938b0*)SP::ResourceManager();
+    keys[0] = 0;
+    keys[1] = 0;
+    keys[2] = 0;
+    filter = (int)g_01490124;
+    manager->GetFileList((int)&keys, (int)&filter);
+    PropLists_s00f938b0* props = (PropLists_s00f938b0*)SP::PropertyManager();
+    int end = keys[1];
+    int begin = keys[0];
+    props->Unload((end - begin) / 12, begin);
+    SaveArea_s00f938b0* area = (SaveArea_s00f938b0*)SP_GetSaveArea(0x31389b5);
+    int n = area->GetFileList((int)&keys, (int)&filter);
     if (n > 0) {
-        int base = (int)block[1];
-        for (int i = 0; i < n; ++i)
-            ((VCallI1)(*(void***)sa)[0x40 / 4])(sa, base + i);
+        int offset = 0;
+        int i = n;
+        do {
+            ((SaveAreaDelete_s00f938b0*)area)->DeleteRecord(offset + keys[0]);
+            offset += 12;
+        } while (--i != 0);
     }
-    if (block[0] && *(unsigned int*)(block[0] - 4))
-        operator delete[]((void*)block[0]);
+    int data = keys[0];
+    filter = (int)g_013eb394;
+    if (data != 0 && *(int*)(data - 4) != 0)
+        operator delete[]((void*)data);
 }
 
 // @ 0x00f939b0

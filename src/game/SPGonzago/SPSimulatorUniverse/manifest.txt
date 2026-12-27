@@ -97,3 +97,5 @@
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  _FUN_01013160  01013160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cRaidSpawn_s01012730@@QAEHHPAUcMissionList@@@Z  01012730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?ReadGrobShocks_s01014c70@@YAXPAUcInStream_s01014c70@@PAUShockVec@@@Z  01014c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cWarRaid@@QAEHHPAX@Z  01012450  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorUniverse.cpp  ?Start@cGrobWarRaid@@QAEHHH@Z  01012540  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

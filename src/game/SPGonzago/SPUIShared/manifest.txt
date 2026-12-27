@@ -18,3 +18,4 @@
 ../src/game/SPGonzago/SPUIShared.cpp  ?FUN_00e2ed70@cSPUIRelationshipStrip@@QAEXH@Z  00e2ed70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIShared.cpp  ?ReloadTuning@cSPUIAssetDiscoveryManager@@QAEXXZ  00e2f980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIShared.cpp  ?Init@cSPUIAssetDiscoveryCard@@QAEXPBVcTelemetryItem@SP@@@Z  00e2f6e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIShared.cpp  ?Rel@SubObj_s00cf_9ba0@@QAEXH@Z  00e2f270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -383,7 +383,7 @@ private:
     wchar_t mPath[0x204];
 };
 } }
-extern "C" int   __cdecl CopyDatabaseRecords(void* db, void* src, int a, int b);
+namespace EA { namespace ResourceMan { class KeyFilter; unsigned int CopyDatabaseRecords(Database* self, Database* other, KeyFilter* filter, bool flag); } }
 extern "C" char  __cdecl ReadRecordRaw(void* p0, void* p1, void* p2, void* p3);
 struct SortNode { char d[0xc]; unsigned key; };
 struct HashNode {
@@ -493,7 +493,7 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     uint32_t mpManager;                // +0x380
 
     // this slice
-    bool CompactDatabaseInternal();
+    unsigned char CompactDatabaseInternal();
     bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
@@ -585,6 +585,12 @@ struct HTIterator {
     }
     bool operator!=(const HTIterator& o) const { return mpNode != o.mpNode; }
 };   // 8-byte hashtable iterator
+struct HTInsertResult_s008db450 {
+    HTNode* mpNode;
+    HTNode** mpBucket;
+    bool mbInserted;
+    HTInsertResult_s008db450(HTNode* node, HTNode** bucket, bool inserted) : mpNode(node), mpBucket(bucket), mbInserted(inserted) {}
+};
 struct HT {                     // the hashtable object (embedded at PFIndexModifiable+0x28)
     char       d00[4];
     HTNode**   mpBucketArray;   // +0x04
@@ -606,7 +612,7 @@ struct HT {                     // the hashtable object (embedded at PFIndexModi
     HTIterator end() { return HTIterator(mpBucketArray + mnBucketCount); }
 
     void find(void* out, const void* key);                    // 0x8db3d0
-    void* InsertUnique(void* out, const void* val, unsigned flags); // 0x8db450
+    HTInsertResult_s008db450 InsertUnique(const void* val, unsigned flags); // 0x8db450
     void* GetFileInfoRef(const void* key);                    // 0x8dbb10
     HTIterator* erase(HTIterator* out, HTIterator it); // 0x88aa50
 };
@@ -2084,70 +2090,234 @@ DatabasePackedFile::DatabasePackedFile(const wchar_t* path, IAlloc* alloc)
         ((EA::ResourceMan::DatabasePackedFile*)this)->EA::ResourceMan::DatabasePackedFile::SetLocation(path);
 }
 
+struct il2c_vc0_s008da140 { virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc1_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7();
+    virtual void s8(int);
+};
+struct il2c_vc2_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35();
+    virtual void s36();
+};
+struct il2c_vc3_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9();
+};
+struct il2c_vc4_s008da140 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc5_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc6_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc7_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc8_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc9_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc10_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7();
+};
+struct il2c_vc11_s008da140 { virtual void s0(); virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc12_s008da140 {
+    virtual ~il2c_vc12_s008da140();
+};
+struct il2c_vc13_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc14_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc15_s008da140 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int);
+};
+
+extern "C" unsigned char g_01436844[];
+extern "C" unsigned char g_01436860[];
+
 // @ 0x008da140
-bool DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
+unsigned char DatabasePackedFile_s008d_a140::CompactDatabaseInternal()
 {
-    ((HoleSet_s008d_aff0*)&mActive.mHoles)->MergeFrom((HoleSet_s008d_aff0*)&mHoleB);
-    if ((mnAccessFlags & 2) == 0)
-        return false;
-    if (mMap.mnSize != 0)
-        return false;
-    if (((TFb0)(*(void***)mpIndex)[0x08 / 4])(mpIndex)) {
-        if (mnMemorySize == 0)
-            ((TFv0)(*(void***)mpMemoryLocation.p)[0x20 / 4])(mpMemoryLocation.p);
-        mHeaderBlock.f[8] = 0;
-        mHeaderBlock.f[7] = 0;
-        mHeaderBlock.f[9] = 0;
-        mbFlag330 = true;
-        ((TFv0)(*(void***)this)[0x90 / 4])(this);
-        ((TFv0)(*(void***)this)[0x24 / 4])(this);
-        return true;
+    char* self = (char*)this;
+    int t1002;
+    unsigned char t3;
+    bool t1008;
+    int t1011;
+    bool t1013;
+    int t1018;
+    int t1029;
+    int t1035;
+    bool t1040;
+    int t1043;
+    int v_l1040[260];
+    unsigned char v_l1565;
+    int t1047;
+    int t1051;
+    int t1052;
+    int v_l1560[130];
+    int t1056;
+    int t1062;
+    int t1066;
+    int t1067;
+    int t1070;
+    int t1073;
+    unsigned char t1074;
+    int t1075;
+    int t1080;
+    int t1081;
+    int t1087;
+    int t1088;
+    int t1094;
+    int t1097;
+    int t1100;
+    int t1105;
+    int t1106;
+    int t1110;
+    int t1116;
+    int t1120;
+    int t1125;
+    int t1131;
+    int t1137;
+    int t1141;
+    int t1144;
+    int t1145;
+    int t1146;
+    int t1147;
+    int t1148;
+    int t1151;
+    int t1153;
+    int t1158;
+    int t1159;
+    int t1166;
+    unsigned char t1175;
+    t1002 = (int)((int)(self));
+    ((HoleSet_s008d_aff0*)(((int)(t1002 + (int)828))))->MergeFrom((HoleSet_s008d_aff0*)(((int)(t1002 + (int)860))));
+    t3 = (unsigned char)((unsigned char)*(unsigned char*)((char*)(t1002) + 20) & (unsigned char)2);
+    if (t3 == (unsigned char)0) {
+        t1008 = false;
+        return (unsigned char)(t1008);
     }
-    char cResult = 0;
-    wchar_t szPath[256];
-    EA::IO::FilePath tempDir(mPath.mpBegin);
-    ((EA::IO::FilePath_s0093_0180*)&tempDir)->AppendDirectory();
-    if (CreateTempFile(szPath, ((const wchar_t*)((UintArray*)&tempDir)->Self()), L"TempDBPF_", 0) != 0) {
-        void* pNew = ZoneObject_operator_new(0x388, mpAllocator, "Resource/DatabasePackedFile");
-        void* pDb = 0;
-        if (pNew != 0)
-            pDb = new (pNew) ::DatabasePackedFile(0, (::IAlloc*)mpAllocator);
-        bool bOk = false;
-        if (pDb != 0 && ((TFb0)(*(void***)pDb)[0x04 / 4])(pDb)) {
-            ((TFv1p)(*(void***)pDb)[0x2c / 4])(pDb, szPath);
-            if (((TFb3i)(*(void***)pDb)[0x18 / 4])(pDb, 3, 6, 0)) {
-                *(int*)((char*)pDb + 0x334) = 2;
-                unsigned nIndexSize = ((TFu0)(*(void***)mpIndex)[0x14 / 4])(mpIndex);
-                ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 1);
-                long nPos;
-                if (reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->AllocateSpace(nPos, nIndexSize))
-                    reinterpret_cast<EA::ResourceMan::DatabasePackedFile*>(pDb)->FreeSpace(nPos, nIndexSize, true);
-                ((TFv1i)(*(void***)pDb)[0x14 / 4])(pDb, 0);
-                bOk = CopyDatabaseRecords(pDb, this, 0, 0) != -1;
-                ((TFv0)(*(void***)pDb)[0x1c / 4])(pDb);
-            }
-            ((TFv0)(*(void***)pDb)[0x08 / 4])(pDb);
+    t1011 = (int)((int)0);
+    if ((int)*(int*)((char*)(t1002) + 764) != t1011) {
+        t1013 = false;
+        return (unsigned char)(t1013);
+    }
+    t1018 = (int)((il2c_vc0_s008da140*)(((int)(*(int*)((char*)(t1002) + 720)))))->s2();
+    if ((unsigned char)(t1018) != (unsigned char)0) {
+        if ((int)*(int*)((char*)(t1002) + 612) == t1011) {
+            ((il2c_vc1_s008da140*)(((int)(*(int*)((char*)(t1002) + 608)))))->s8((int)((int)96));
         }
-        if (pDb != 0)
-            ((TFv1i)(*(void***)pDb)[0x00 / 4])(pDb, 1);
-        if (bOk) {
-            unsigned nExtent = (unsigned)mActive.mExtent;
-            int nAccess = mnAccessFlags;
-            mActive.mExtent = (int)(nExtent & 0xfffffffe);
-            if (((TFb0)(*(void***)this)[0x1c / 4])(this)) {
-                if (EA::IO::File::Move(szPath, mPath.mpBegin, 1) == 0) {
-                    ((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
-                    cResult = 0;
+        t1029 = (int)(t1002);
+        *(int*)((char*)(t1002) + 808) = (int)(t1011);
+        *(int*)((char*)(t1002) + 804) = (int)(t1011);
+        *(int*)((char*)(t1002) + 812) = (int)(t1011);
+        *(unsigned char*)((char*)(t1002) + 816) = (unsigned char)((int)1);
+        ((il2c_vc2_s008da140*)(t1029))->s36();
+        t1035 = (int)(t1002);
+        ((il2c_vc3_s008da140*)(t1035))->s9();
+        t1040 = true;
+        return (unsigned char)(t1040);
+    }
+    t1043 = (int)((int)&v_l1040);
+    v_l1565 = (unsigned char)((int)0);
+    ((EA::IO::FilePath_s0093_0180*)(t1043))->SetPath((const wchar_t*)(((int)(*(int*)((char*)(t1002) + 32)))));
+    t1047 = (int)((int)&v_l1040);
+    ((EA::IO::FilePath_s0093_0180*)(t1047))->AppendDirectory();
+    t1051 = (int)((int)&v_l1040);
+    t1056 = (int)CreateTempFileW((wchar_t*)(((int)((int)&v_l1560))), (const wchar_t*)((UintArray*)(t1051))->Self(), (const wchar_t*)g_01436860, (const wchar_t*)t1011);
+    if ((unsigned char)(t1056) != (unsigned char)0) {
+        t1062 = (int)ZoneObject_operator_new(904, (void*)(((int)(*(int*)((char*)(t1002) + 16)))), (const char*)g_01436844);
+        if (t1062 != t1011) {
+            t1066 = (int)(t1062);
+            t1067 = (int)::new ((void*)t1066) ::DatabasePackedFile((const wchar_t*)t1011, (::IAlloc*)(((int)(*(int*)((char*)(t1002) + 16)))));
+            t1070 = (int)(t1067);
+        } else {
+            t1070 = (int)((int)0);
+        }
+        t1073 = (int)(t1070);
+        t1074 = (unsigned char)((int)0);
+        t1075 = (int)((il2c_vc4_s008da140*)(t1073))->s1();
+        if ((unsigned char)(t1075) != (unsigned char)0) {
+            t1080 = (int)((int)&v_l1560);
+            t1081 = (int)(t1070);
+            ((il2c_vc5_s008da140*)(t1081))->s11((int)(t1080));
+            t1087 = (int)(t1070);
+            t1088 = (int)((il2c_vc6_s008da140*)(t1087))->s6((int)((int)3), (int)((int)6), (int)(t1011));
+            if ((unsigned char)(t1088) != (unsigned char)0) {
+                int v_l1564;
+                *(int*)((char*)(t1070) + 820) = (int)((int)2);
+                t1094 = (int)((il2c_vc7_s008da140*)(((int)(*(int*)((char*)(t1002) + 720)))))->s5();
+                t1097 = (int)(t1094);
+                t1100 = (int)(t1070);
+                ((il2c_vc8_s008da140*)(t1100))->s5((int)((int)1));
+                t1105 = (int)(t1070);
+                t1106 = (int)((EA::ResourceMan::DatabasePackedFile*)(t1105))->AllocateSpace(*(long*)(((int)((int)&v_l1564))), t1097);
+                if ((unsigned char)(t1106) != (unsigned char)0) {
+                    t1110 = (int)(t1070);
+                    ((EA::ResourceMan::DatabasePackedFile*)(t1110))->FreeSpace((((int)(v_l1564))), t1097, true);
+                }
+                t1116 = (int)(t1070);
+                ((il2c_vc9_s008da140*)(t1116))->s5((int)((int)0));
+                t1120 = (int)EA::ResourceMan::CopyDatabaseRecords((EA::ResourceMan::Database*)t1070, (EA::ResourceMan::Database*)t1002, 0, false);
+                if (t1120 != (int)(-1)) {
+                    t1074 = (unsigned char)((int)1);
+                }
+                t1125 = (int)(t1070);
+                ((il2c_vc10_s008da140*)(t1125))->s7();
+                t1011 = (int)((int)0);
+            }
+            t1131 = (int)(t1070);
+            ((il2c_vc11_s008da140*)(t1131))->s2();
+        }
+        t1137 = (int)(t1070);
+        delete (il2c_vc12_s008da140*)(t1137);
+        if (t1074 != (unsigned char)0) {
+            t1141 = (int)(*(int*)((char*)(t1002) + 820));
+            t1144 = (int)(*(int*)((char*)(t1002) + 20));
+            t1145 = (int)(t1141);
+            t1146 = (int)(t1145 & (int)(-2));
+            *(int*)((char*)(t1002) + 820) = (int)(t1146);
+            t1147 = (int)(t1002);
+            t1148 = (int)((il2c_vc13_s008da140*)(t1147))->s7();
+            if ((unsigned char)(t1148) != (unsigned char)0) {
+                t1151 = (int)(*(int*)((char*)(t1002) + 32));
+                t1153 = (int)EA::IO::File::Move((const wchar_t*)(((int)((int)&v_l1560))), (const wchar_t*)t1151, true);
+                t1158 = (int)(t1002);
+                if ((unsigned char)(t1153) != (unsigned char)0) {
+                    t1159 = (int)((il2c_vc14_s008da140*)(t1158))->s6((int)(t1144), (int)((int)6), (int)(t1011));
+                    v_l1565 = (unsigned char)((unsigned char)(t1159));
                 } else {
-                    cResult = (char)((TFb3i)(*(void***)this)[0x18 / 4])(this, nAccess, 6, 0);
+                    ((il2c_vc15_s008da140*)(t1158))->s6((int)(t1144), (int)((int)6), (int)(t1011));
+                    v_l1565 = (unsigned char)((int)0);
                 }
             }
-            mActive.mExtent = (int)nExtent;
+            *(int*)((char*)(t1002) + 820) = (int)(t1141);
         }
-        if (EA::IO::File::Exists(szPath))
-            EA::IO::File::Remove(szPath);
+        t1166 = (int)EA::IO::File::Exists((const wchar_t*)(((int)((int)&v_l1560))));
+        if ((unsigned char)(t1166) != (unsigned char)0) {
+            EA::IO::File::Remove((const wchar_t*)(((int)((int)&v_l1560))));
+        }
     }
-    return cResult != 0;
+    t1175 = (unsigned char)(v_l1565);
+    return (unsigned char)(t1175);
 }
 
 // @ 0x008da3d0
@@ -2654,44 +2824,41 @@ __declspec(noinline) void HoleSet_s008d_aff0::Reset(int extent)
 }
 
 // @ 0x008db450
-void* HT::InsertUnique(void* out, const void* val, unsigned flags)
+HTInsertResult_s008db450 HT::InsertUnique(const void* val, unsigned flags)
 {
     (void)flags;
     const unsigned* v = (const unsigned*)val;
-    unsigned hash = v[0] ^ v[2];
+    unsigned group = v[2];
+    unsigned instance = v[0];
+    unsigned hash = instance ^ group;
     unsigned bucket = hash % mnBucketCount;
     HTNode* node = mpBucketArray[bucket];
-    while (node != 0) {
-        if (v[0] == node->mInstance &&
-            v[1] == node->mType &&
-            v[2] == node->mGroup) {
-            *(void**)out = node;
-            *((char*)out + 8) = 0;
-            *(void**)((char*)out + 4) = &mpBucketArray[bucket];
-            return out;
-        }
-        node = node->mpNext;
+    unsigned savedHash = hash;
+    HTNode** slot = mpBucketArray + bucket;
+    if (node != 0) {
+        do {
+            if (instance == node->mInstance && v[1] == node->mType && group == node->mGroup)
+                return HTInsertResult_s008db450(node, slot, false);
+            node = node->mpNext;
+        } while (node != 0);
     }
-    unsigned rehashInfo[2];
-    reinterpret_cast<PoolRehashPolicy*>((char*)this + 0x10)->GetRehashRequired((unsigned char*)&rehashInfo[0], mnBucketCount, mnElementCount, 1);
+    int rehash[2];
+    reinterpret_cast<PoolRehashPolicy*>((char*)this + 0x10)->GetRehashRequired((unsigned char*)&rehash[0], mnBucketCount, mnElementCount, 1);
     HTNode* n = (HTNode*)((void* (__thiscall*)(void*, int, unsigned, unsigned))
                           (*(void***)mpCoreAllocator)[8 / 4])(mpCoreAllocator, 0x20, 0, mnFlags);
     if (n != 0) {
-        for (int k = 0; k < 7; ++k)
-            ((unsigned*)n)[k] = v[k];
+        memcpy(n, val, 28);
+        hash = savedHash;
     }
     n->mpNext = 0;
-    if (*(char*)&rehashInfo[0]) {
-        bucket = hash % rehashInfo[1];
-        reinterpret_cast<HashTable*>(this)->DoRehash3(rehashInfo[1]);
+    if (*(unsigned char*)&rehash[0]) {
+        bucket = hash % (unsigned)rehash[1];
+        reinterpret_cast<HashTable*>(this)->DoRehash3(rehash[1]);
     }
-    n->mpNext = mpBucketArray[bucket];
-    mpBucketArray[bucket] = n;
+    n->mpNext = mpBucketArray[(int)bucket];
+    mpBucketArray[(int)bucket] = n;
     ++mnElementCount;
-    *(void**)out = n;
-    *((char*)out + 8) = 1;
-    *(void**)((char*)out + 4) = &mpBucketArray[bucket];
-    return out;
+    return HTInsertResult_s008db450(n, mpBucketArray + (int)bucket, true);
 }
 
 // @ 0x008db560
@@ -2961,7 +3128,7 @@ bool PFIndexModifiable_s008d_aff0::Read(void* buf, unsigned a3, unsigned count, 
             val[5] = f3;
             val[6] = comp;
             void* out[3];
-            mItemsMap.InsertUnique(&out[0], &val[0], 0);
+            mItemsMap.InsertUnique(&val[0], 0);
 
             --count;
             if (count == 0)
@@ -3479,22 +3646,59 @@ EA::IO::SharedPointer * EA::ResourceMan::PFRecordRead::GetBuffer()
     return 0;
 }
 
+struct il2c_vc0_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
+struct il2c_vc1_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19(int, int, int, int);
+};
+struct il2c_vc2_s008dc600 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
 // @ 0x008dc600
 char PFRecordWrite::OpenTempFile()
 {
-    wchar_t name[20];
-    const wchar_t* fmt = L"Record_%08x_%08x";
-    memcpy_pf(name, fmt, sizeof(L"Record_%08x_%08x"));
-    Sprintf16(name, fmt, *(unsigned*)(raw + 0x10), *(unsigned*)(raw + 0xc));
-    wchar_t path[260];
-    if (!CreateTempFile(path, 0, name, 0))
-        return 0;
-    FileStream_s008d_c1a0* fs = (FileStream_s008d_c1a0*)(raw + 0x48);
-    fs->GetPath(path, 0x104);
-    if (!fs->Open(3, 4, 1, 0))
-        return 0;
-    fs->f08(0);
-    return 1;
+    int v_l1076[9];
+    int t1003, t1004, t1005, t1006, t1007, t1008, t1009, t1010, t1011, t1012, t1013, t1014, t1015, t1016, t1017, t1018, t1020, t1021;
+    int v_l1040[130];
+    int v_l520[130];
+    *(unsigned short*)&v_l1076[0] = (unsigned short)(82);
+    *(unsigned short*)((char*)&v_l1076 + 2) = (unsigned short)(101);
+    (*(unsigned short*)&v_l1076[1]) = (unsigned short)(99);
+    (*(unsigned short*)((char*)&v_l1076[0] + 6)) = (unsigned short)(111);
+    (*(unsigned short*)&v_l1076[2]) = (unsigned short)(114);
+    (*(unsigned short*)((char*)&v_l1076[0] + 10)) = (unsigned short)(100);
+    (*(unsigned short*)&v_l1076[3]) = (unsigned short)(95);
+    (*(unsigned short*)((char*)&v_l1076[0] + 14)) = (unsigned short)(37);
+    (*(unsigned short*)&v_l1076[4]) = (unsigned short)(48);
+    (*(unsigned short*)((char*)&v_l1076[0] + 18)) = (unsigned short)(56);
+    (*(unsigned short*)&v_l1076[5]) = (unsigned short)(120);
+    (*(unsigned short*)((char*)&v_l1076[0] + 22)) = (unsigned short)(95);
+    (*(unsigned short*)&v_l1076[6]) = (unsigned short)(37);
+    (*(unsigned short*)((char*)&v_l1076[0] + 26)) = (unsigned short)(48);
+    (*(unsigned short*)&v_l1076[7]) = (unsigned short)(56);
+    (*(unsigned short*)((char*)&v_l1076[0] + 30)) = (unsigned short)(120);
+    (*(unsigned short*)&v_l1076[8]) = (unsigned short)(95);
+    (*(unsigned short*)((char*)&v_l1076[0] + 34)) = (unsigned short)(0);
+    Sprintf16((wchar_t*)&v_l1040, (const wchar_t*)&v_l1076, (unsigned int)*(int*)((char*)this + 16), (unsigned int)*(int*)((char*)this + 12));
+    if ((unsigned char)(int)CreateTempFileW((wchar_t *)((unsigned int)&v_l520), (wchar_t const *)0, (wchar_t const *)((unsigned int)&v_l1040), (wchar_t const *)0) != 0) {
+        int t1035 = (int)this + 72;
+        ((il2c_vc0_s008dc600*)t1035)->s15(((int)&v_l520));
+        if ((unsigned char)((int)((il2c_vc1_s008dc600*)t1035)->s19(3, 4, 1, 0)) != (unsigned char)0) {
+            ((il2c_vc2_s008dc600*)t1035)->s8(0);
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x008dc740

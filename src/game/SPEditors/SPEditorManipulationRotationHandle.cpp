@@ -847,13 +847,7 @@ public:
         return *this;
     }
 };
-class cManipBase {
-public:
-    cManipBase();               // 0x005b0f80
-    virtual void m0() = 0;
-    bool mFlag4;
-    char pad8[0x14 - 8];
-};
+typedef SP::cSPEditorManipulationObject cManipBase;
 class cRC {
 public:
     cRC() : mnRefCount(0) {}
@@ -870,6 +864,8 @@ public:
     bool OnMouse(float x, float y, int unused);
 };
 class cManipTactile : public cManipBase, public cRC {
+public:
+    virtual int Release() = 0;   // the retail slot holds another function
 public:
     void* m1c;
     float f20, f24, f28;
@@ -1031,10 +1027,20 @@ void mig5a9d40::cSetter::Set(cObj** pp, int a, int b, int c)
     m28 = c;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x005aa420
 mig5a9d40::cManipTactile::cManipTactile()
-    : m1c(0), f20(0.0f), f24(0.0f), f28(0.0f), mVecBegin(0), mVecEnd(0), mVecCap(0) {
-    mFlag4 = false;
+{
+    m1c = 0;
+    mVecBegin = 0;
+    mVecEnd = 0;
+    mVecCap = 0;
+    f20 = 0.0f;
+    f24 = 0.0f;
+    f28 = 0.0f;
+    _ReadWriteBarrier();
+    mChangedObject = false;
 }
 
 // @ 0x005b4f20

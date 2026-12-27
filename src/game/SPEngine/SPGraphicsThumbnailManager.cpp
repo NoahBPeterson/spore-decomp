@@ -1535,21 +1535,23 @@ struct TerrainMgr {
 // ---- items of slice s007b97d0 end
 
 // ---- items of slice s007bb670 begin
-struct AmbOccFilterChain { void Shutdown(); };
-struct AmbOccModelObj {
-    virtual void slot_0();   // +0
-    virtual void Release();  // +4
-    char reserved[0x38];
-    int  mRefCount;          // +0x40
-};
 struct AmbOccThumb {
     char reserved[0xc];
     int  m0c;                // +0xc
     int  m10;                // +0x10
     char reserved2[0x94];
-    AmbOccModelObj* mModel;  // +0xa8
+    EA::AutoRefCount<SP::cIModelWorld> mModelWorld;  // +0xa8
     char reserved3[0x18];
-    unsigned char mActive;   // +0xc4
+    bool mActive;            // +0xc4
+    void Shutdown()
+    {
+        if (mActive) {
+            mModelWorld.Reset();
+            m0c = 0;
+            m10 = 0;
+            mActive = false;
+        }
+    }
 };
 struct AmbOccDoneMsg {
     void* vtbl;
@@ -1566,11 +1568,7 @@ struct AmbOccDoneMsg {
     int reserved2c;
     int mPropListID;         // +0x30
 };
-struct AmbOccBehaviorMessage {
-    virtual void slot_0();   // +0
-    virtual void AddRef();   // +4
-    virtual void Release();  // +8
-    int  mRefCount;          // +4
+struct AmbOccMessageData {      // the payload: constructed first, laid out after the interface
     int  mUserData;          // +8
     int  reserved0c;         // +0xc
     int  mGatherAllocID;     // +0x10
@@ -1580,6 +1578,14 @@ struct AmbOccBehaviorMessage {
     int  mPropListID;        // +0x20
     int  reserved24;
     int  mField28;           // +0x28
+    int  reserved2c;
+    AmbOccMessageData() { mField28 = 0; }
+    void SetInt(int index, int value) { (&mUserData)[2 * index] = value; }   // 8-byte data slots
+};
+struct AmbOccBehaviorMessage : AmbOccMessageData, MsgBase {
+    virtual int mv0();
+    virtual int AddRef();
+    virtual int Release();
 };
 struct AmbOccMessageServer {
     virtual void slot_0(); virtual void slot_1(); virtual void slot_2(); virtual void slot_3(); virtual void slot_4();
@@ -1587,10 +1593,10 @@ struct AmbOccMessageServer {
 };
 struct AmbOccThumbnailMgr {
     char reserved[0x10c8];
-    AmbOccModelObj*    mModel;        // +0x10c8
+    EA::AutoRefCount<SP::cMWModel> mSkinModel;  // +0x10c8
     char reserved2[0x10fc - 0x10cc];
-    AmbOccFilterChain* mFilterChain;  // +0x10fc
-    AmbOccThumb*       mThumbs[1024]; // +0x1100
+    EA::AutoRefCount<cFilterChainJob> mFilterChain;  // +0x10fc
+    EA::AutoRefCount<AmbOccThumb> mThumbs[1024];    // +0x1100
 
     void AmbOccDone(AmbOccDoneMsg* msg); // 0x007bbde0
 };
@@ -2607,7 +2613,7 @@ struct DoneMsg {
 extern const wchar_t g_thumbNameFmt[];                           // 0x013f5c04
 struct RectID_s007b_edb0 { int mPageID; int mAllocID; bool IsValid() const { return mAllocID != -1; } };
 struct cRTTManager_s007b_edb0;
-struct cFilterChainJob_s007b_edb0;
+struct cBESplatterJob_007bf720;
 struct cThumbEffect_s007b_edb0;
 struct Ref1;
 struct CSARequest;
@@ -2653,14 +2659,14 @@ struct cThumbnailManager_s007b_edb0 {
     char pad4c[0x10b4 - 0x4c];
     cRTTManager_s007b_edb0* mRTTMgr;                                      // +0x10b4
     char pad10b8[0x10e4 - 0x10b8];
-    cFilterChainJob_s007b_edb0* mPostFilter0;                             // +0x10e4
-    cFilterChainJob_s007b_edb0* mPostFilter1;                             // +0x10e8
-    cFilterChainJob_s007b_edb0* mPostFilter2;                             // +0x10ec
+    EA::AutoRefCount<cBESplatterJob_007bf720> mDiffuseSplatterJob;        // +0x10e4
+    EA::AutoRefCount<cBESplatterJob_007bf720> mBakeInfoSplatterJob;       // +0x10e8
+    EA::AutoRefCount<cBESplatterJob_007bf720> mNMapSpecSplatterJob;       // +0x10ec
 
     void ThumbnailDone(DoneMsg_s007b_edb0* msg);  // 0x007bf610 (cThumbnailManager::ThumbnailDone)
     void CaptureCSAPhotos(SP::cIModelWorld* world, SP::cIModelWorld* background, Ref0* extraLayer, CSAThumbnailInfo* req);   // 0x007bedb0
     void SetupCSARTTs(CSARequest* req);                        // 0x007bf300
-    void DispatchCaptureDone(CaptureDoneMsg* msg);             // 0x007bf720
+    void SplatterDone(CaptureDoneMsg* msg);                    // 0x007bf720
     void SetupThumbnailRTTs(int a, char b) { reinterpret_cast<cThumbnailManager_s007b_de20*>(this)->SetupThumbnailRTTs(a, b); }  // 0x007b26a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
                                Vec2f v, float f)              // 0x007ba350
@@ -2765,17 +2771,25 @@ struct Ref0 { virtual int AddRef(); virtual int Release(); };
 struct Ref1 { virtual void rDummy(); virtual int AddRef(); virtual int Release(); };
 struct Base2 { virtual void bDummy(); };    // secondary vptr at +4
 struct WString16 { void* begin; void* end; void* capEnd; };
-struct cFilterChainJob_s007b_edb0 : Ref1 {
+void __fastcall FUN_007bdde0(void* p);                    // SP::cThumbnailManager::cBESplatterJob::Shutdown
+struct cBESplatterJob_007bf720 : Ref1 {                   // the mesh splatter job
     char pad04[0x60 - 4];
-    cFilterChainJob_s007b_edb0* mChain;                      // +0x60
+    EA::AutoRefCount<cFilterChainJob> mPostProcessLayer;  // +0x60
     char pad64[0x78 - 0x64];
-    bool mInitialized;                            // +0x78
+    bool mInitialized;                                    // +0x78
     char pad79[0x90 - 0x79];
-    Ref1* mEffect;                                // +0x90
-    virtual void f3();                            // +0x0c
-    virtual void* BuildHandle(int zero, cThumbJobMsgEvent* ev);   // +0x10
-    void Shutdown();                              // 0x007b96d0
-    void Reset();                                 // 0x007bdde0
+    EA::AutoRefCount<AmbOccBehaviorMessage> mMessage;     // +0x90
+    virtual void f3();                                    // +0x0c
+    virtual int GetId();                                  // +0x10
+    void Shutdown()
+    {
+        if (mInitialized) {
+            if (mPostProcessLayer)
+                mPostProcessLayer->Shutdown();
+            mMessage.Reset();
+            mInitialized = false;
+        }
+    }
 };
 struct cThumbJob : Ref1 {
     int m04;                                      // +0x04
@@ -2839,15 +2853,6 @@ struct cMsg28 : Ref1 {
     int m1c, m20, m24;                            // +0x1c
     cMsg28() : mRef(0), m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(0), m20(0), m24(0) {}
 };
-struct cMsg30 : Ref1 {
-    volatile long mRef;                           // +0x04
-    int m08, m0c, m10, m14, m18, m1c, m20, m24, m28;   // +0x08..+0x28
-    cMsg30() : mRef(0), m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(0), m20(0), m24(0), m28(0) {}
-};
-struct cRefList {
-    void* Pop(void** out);
-};
-
 struct CSARequest {
     int m00, m04;
     unsigned m08;        // +0x08 (long dimension, clamped to 1024)
@@ -4353,9 +4358,119 @@ struct cThumbResB : ResBaseA_s007b2eb0, ResBaseB_s007b2eb0 {
 // @ 0x007b32e0
 cThumbResB::~cThumbResB() {}
 
+namespace SP { float const* DefaultColor(); }   // 0x006bb610, SPGonzago/SPLinkAccessors.cpp
+struct IProps_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void* GetProperty(int id);                                   // 0x28
+};
+struct IGraphics_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48();
+    virtual void GetTargetB(int* rectID);                                // 0xc4
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56();
+    virtual void GetTargetA(int* rectID);                                // 0xe4
+};
+struct IRtt_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5();
+    virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void GetRect(int a, int b, int* x, int* y, int* w, int* h);  // 0x24
+};
+struct IThumbs_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void Render(int viewer, int* srcRect, int* dstRect, int a, float alpha);   // 0x54
+};
+struct ICanvas_s007b3340 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Draw(int a, int b, int* rect, int c); };
+struct ITarget_s007b3340 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49();
+    virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59();
+    virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64(); virtual void v65(); virtual void v66(); virtual void v67(); virtual void v68(); virtual void v69();
+    virtual void v70(); virtual void v71(); virtual void v72(); virtual void v73(); virtual void v74(); virtual void v75(); virtual void v76(); virtual void v77(); virtual void v78();
+    virtual ICanvas_s007b3340* GetCanvas();                              // 0x13c
+};
+
 // @ 0x007b3340
-void partial_007b3340(void*)
-{}
+void __fastcall FUN_007b3340(char* self, int /*edx unused*/, int a4, int a8, int* rect, int a16)
+{
+    struct Frame {
+        int dstX;
+        int dstY;
+        int dstW;
+        int dstH;
+        int dstID[2];
+        int srcID[2];
+        int color[3];
+        float alpha;
+        int drawRect[4];
+    } f;
+    int columns = SP::sAppProperties->GetIntProperty(92880616);
+    int cellSize = SP::sAppProperties->GetIntProperty(92880596);
+    char* prop = (char*)((IProps_s007b3340*)SP::sAppProperties)->GetProperty(97699147);
+    float const* value;
+    int type = *(unsigned short*)(prop + 18);
+    do {
+        if ((unsigned short)type != 52) {
+            if ((unsigned short)type != 16) {
+                value = ((float const* (__thiscall*)(void*))&SP::DefaultColor)(prop);
+                break;
+            }
+        }
+        unsigned char flags = (unsigned char)(*(unsigned char*)(prop + 16) & 48);
+        if (flags != 0)
+            value = *(float const**)prop;
+        else
+            value = (float const*)(((int)(unsigned short)type != 0) ? (int)prop : 0);
+    } while (0);
+    *(float*)&f.color[0] = value[0];
+    *(float*)&f.color[1] = value[1];
+    *(float*)&f.color[2] = value[2];
+    int none = -1;
+    f.alpha = value[3];
+    f.srcID[0] = none;
+    f.srcID[1] = none;
+    ((IGraphics_s007b3340*)SP::GraphicsSystem())->GetTargetA(f.srcID);
+    (*(SP::cViewer**)(self + 20))->SetRenderTarget(*(RectID*)f.srcID, true);
+    (*(SP::cViewer**)(self + 20))->SetClearColor(*(cSPColorRGBA*)f.color);
+    (*(SP::cViewer**)(self + 20))->Clear(7);
+    int viewer = *(int*)(self + 20);
+    int r1 = rect[1];
+    f.drawRect[0] = viewer;
+    int r2 = rect[2];
+    int& r2Ref = r2;
+    int r3 = rect[3];
+    f.drawRect[1] = r1;
+    int target = *(int*)(self + 16);
+    f.drawRect[3] = r3;
+    f.drawRect[2] = r2Ref;
+    ((ITarget_s007b3340*)target)->GetCanvas()->Draw(a4, a8, f.drawRect, a16);
+    f.dstID[0] = none;
+    f.dstID[1] = none;
+    ((IGraphics_s007b3340*)SP::GraphicsSystem())->GetTargetB(f.dstID);
+    (*(SP::cViewer**)(self + 20))->SetRenderTarget(*(RectID*)f.dstID, true);
+    ((IRtt_s007b3340*)SP::GraphicsSystem_0067dda0())->GetRect(f.dstID[0], f.dstID[1], &f.dstX, &f.dstY, &f.dstW, &f.dstH);
+    unsigned int index = *(unsigned int*)(self + 24);
+    unsigned int row = index / (unsigned int)columns;
+    unsigned int column = index % (unsigned int)columns;
+    SP::cViewer* view = *(SP::cViewer**)(self + 20);
+    f.dstW = cellSize;
+    f.dstH = cellSize;
+    int y = (int)row * cellSize;
+    int x = (int)column * cellSize;
+    f.dstX = x;
+    f.dstY = y;
+    typedef void (SP::cViewer::*ViewportFn)(int, int, int, int);
+    void (SP::cViewer::*setViewport)(unsigned short, unsigned short, unsigned short, unsigned short) = &SP::cViewer::SetViewport;
+    (view->*reinterpret_cast<ViewportFn>(setViewport))(x, y, cellSize, cellSize);
+    ((IThumbs_s007b3340*)SP::ThumbnailManager())->Render(*(int*)(self + 20), f.srcID, f.dstID, a16, f.alpha);
+}
 
 struct JobCtx_s007b35a0 {
     int m0, m4;
@@ -5653,9 +5768,45 @@ void ThumbnailTargetOwner_007b7530::StartJob(const TimelineRequest_007b7530* req
     }
 }
 
+struct il2c_vc0_s007b77a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc1_s007b77a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5(int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" void* GraphicsSystem_0067dda0();
 // @ 0x007b77a0
-void cThumbnailManager_s007c_0780::FUN_007b77a0(void*)
-{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
+void cThumbnailManager_s007c_0780::FUN_007b77a0(void* a4)
+{
+    int t1003 = *(int*)((char*)a4 + 8);
+    if (*(unsigned char*)((char*)t1003 + 12) != 0) {
+        int t1006 = *(int*)((char*)t1003 + 16);
+        if (t1006 != 0) {
+            ((SP::cViewer*)t1006)->Shutdown();
+            int t1011 = *(int*)((char*)t1003 + 16);
+            if (t1011 != 0) {
+                ((SP::cViewer*)t1011)->SP::cViewer::~cViewer();
+                operator delete[]((void *)t1011);
+            }
+            *(int*)((char*)t1003 + 16) = 0;
+        }
+        int t1020 = *(int*)((char*)t1003 + 20);
+        if (t1020 != 0) {
+            RefHolder_Reset((RefHolder *)t1020);
+        }
+        *(unsigned char*)((char*)t1003 + 12) = 0;
+    }
+    int t1024 = (int)GraphicsSystem_0067dda0();
+    if (*(int*)((char*)this + 24) != (-1)) {
+        int t1027 = *(volatile int*)((char*)this + 24);
+        ((il2c_vc0_s007b77a0*)t1024)->s5(*(int*)((char*)this + 20), t1027);
+    }
+    int t1036 = *(int*)((char*)a4 + 16);
+    ((il2c_vc1_s007b77a0*)FUN_0067dcc0())->s5(t1036, 0, 0);
+}  // stub: the barrier keeps callers' calls
 
 // the frame job: a viewer and the model world it draws, with the render context at +0x30
 struct FrameRender_s007b7830 {
@@ -5918,13 +6069,39 @@ __declspec(noinline) SP::cThumbnailManager::cJobPostFilter::cJobPostFilter()
 // @ 0x007b8680 (scalar deleting destructor)
 __forceinline SP::cThumbnailManager::cJobPostFilter::~cJobPostFilter() {}
 
+// Two-vtable objects destroyed by the next two functions (class names not known).
+struct RefVec { ~RefVec(); char mStorage[4]; };   // 0x00a23920, SPAudio/AudioSystem.cpp
+struct IReleasedAt30_s007b8700 { virtual void v0(); virtual void v1(); virtual void Release(); };
+struct ThumbPrimary_s007b8700 { virtual void v0(); __forceinline ~ThumbPrimary_s007b8700() {} };
+struct ThumbSecondary_s007b8700 { virtual void v1(); char pad[4]; __forceinline ~ThumbSecondary_s007b8700() {} };
+struct ThumbObject_s007b8700 : public ThumbPrimary_s007b8700, public ThumbSecondary_s007b8700 {
+    virtual void v0();
+    virtual void v1();
+    RefVec mRefs;                                  // +0x0c
+    char mPad10[0x30 - 0x10];
+    IReleasedAt30_s007b8700* mpReleased;           // +0x30
+    ~ThumbObject_s007b8700();
+};
 // @ 0x007b8700
-void partial_007b8700(void)
-{}
+ThumbObject_s007b8700::~ThumbObject_s007b8700()
+{
+    if (mpReleased != 0)
+        mpReleased->Release();
+}
 
+struct ThumbPrimary_s007b8780 { virtual void v0(); __forceinline ~ThumbPrimary_s007b8780() {} };
+struct ThumbSecondary_s007b8780 { virtual void v1(); char pad[4]; __forceinline ~ThumbSecondary_s007b8780() {} };
+struct ThumbObject_s007b8780 : public ThumbPrimary_s007b8780, public ThumbSecondary_s007b8780 {
+    virtual void v0();
+    virtual void v1();
+    ReleaseRefVector mItems;                       // +0x0c
+    ~ThumbObject_s007b8780();
+};
 // @ 0x007b8780
-void partial_007b8780(void)
-{}
+ThumbObject_s007b8780::~ThumbObject_s007b8780()
+{
+    ((RefVec*)((char*)this + 0x20))->~RefVec();
+}
 
 // @ 0x007b87f0
 void __stdcall ComputeBoundingSphere(void* obj, float* outCenter, float* outRadius)
@@ -7010,51 +7187,28 @@ void __thiscall cThumbnailManager_s007b_b670::DilateSetup(int arg)
 // @ 0x007bbde0
 void AmbOccThumbnailMgr::AmbOccDone(AmbOccDoneMsg* msg)
 {
-    int passIndex = msg->mPassIndex;
-    int userData = msg->mUserData;
-    int passCount = msg->mPassCount;
-    int gatherAllocID = msg->mGatherAllocID;
-    int gatherPageID = msg->mGatherPageID;
-    int propListID = msg->mPropListID;
+    const int passIndex = msg->mPassIndex;
+    const int userData = msg->mUserData;
+    const unsigned int passCount = msg->mPassCount;
+    const int gatherAllocID = msg->mGatherAllocID;
+    const int gatherPageID = msg->mGatherPageID;
+    const int propListID = msg->mPropListID;
 
     if (passIndex == passCount - 1) {
-        if (passCount != 0) {
-            AmbOccThumb** p = mThumbs;
-            int n = passCount;
-            do {
-                AmbOccThumb* t = *p;
-                if (t->mActive) {
-                    AmbOccModelObj* o = t->mModel;
-                    if (o) { t->mModel = 0; o->Release(); }
-                    t->m0c = 0;
-                    t->m10 = 0;
-                    t->mActive = 0;
-                }
-                ++p;
-                --n;
-            } while (n);
-        }
+        for (unsigned int i = 0; i < passCount; ++i)
+            mThumbs[i]->Shutdown();
         mFilterChain->Shutdown();
-        AmbOccModelObj* m = mModel;
-        if (m) {
-            m->slot_0();
-            m = mModel;
-            if (m) {
-                mModel = 0;
-                if (m->mRefCount <= 1)
-                    m->Release();
-                else
-                    --m->mRefCount;
-            }
+        SP::cMWModel* const skin = mSkinModel;
+        if (skin) {
+            skin->mWorld->SetInWorld(skin, false);
+            mSkinModel = 0;
         }
-        AmbOccBehaviorMessage* bm = new ("Graphics", 0, 0, 0, 0) AmbOccBehaviorMessage();
-        if (bm) bm->AddRef();
-        bm->mUserData = userData;
-        bm->mGatherAllocID = gatherAllocID;
-        bm->mGatherPageID = gatherPageID;
-        bm->mPropListID = propListID;
-        ((AmbOccMessageServer*)::SP::MessageServer())->Send(0x21d7528, bm, 0);
-        if (bm) bm->Release();
+        SmartP<AmbOccBehaviorMessage> message(new ("Graphics", 0, 0, 0, 0) AmbOccBehaviorMessage());
+        message->SetInt(0, userData);
+        message->SetInt(1, gatherAllocID);
+        message->SetInt(2, gatherPageID);
+        message->SetInt(3, propListID);
+        ((AmbOccMessageServer*)::SP::MessageServer())->Send(0x21d7528, message.p, 0);
     }
 }
 
@@ -8056,82 +8210,52 @@ void cThumbnailManager_s007b_edb0::ThumbnailDone(DoneMsg_s007b_edb0* msg)
 }
 
 // @ 0x007bf720
-void cThumbnailManager_s007b_edb0::DispatchCaptureDone(CaptureDoneMsg* msg)
+void cThumbnailManager_s007b_edb0::SplatterDone(CaptureDoneMsg* msg)
 {
-    int status   = msg->m18;
-    int jobType  = msg->m20;
-    int notifyId = msg->m08;
+    const int notifyId = msg->m08;
+    const int stage = msg->m20;
+    const int mode = msg->m18;
 
-    cFilterChainJob_s007b_edb0* chain = 0;
-    if (jobType == 0)
-        chain = mPostFilter0;
-    else if (jobType == 1)
-        chain = mPostFilter1;
-    else if (jobType == 2)
-        mPostFilter2->Reset();
+    if (stage == 0)
+        mDiffuseSplatterJob->Shutdown();
+    else if (stage == 1)
+        mBakeInfoSplatterJob->Shutdown();
+    else if (stage == 2)
+        FUN_007bdde0(mNMapSpecSplatterJob);
 
-    if (chain && chain->mInitialized) {
-        if (chain->mChain)
-            chain->mChain->Shutdown();
-        Ref1* effect = chain->mEffect;
-        if (effect) {
-            chain->mEffect = 0;
-            effect->Release();
-        }
-        chain->mInitialized = false;
-    }
+    EA::AutoRefCount<AmbOccBehaviorMessage> message(new ("Graphics", 0, 0, 0, 0) AmbOccBehaviorMessage());
+    message->SetInt(0, notifyId);
+    message->SetInt(1, 0);
+    message->SetInt(2, mode);
 
-    cMsg30* out = new ("Graphics", 0, 0, 0, 0) cMsg30;
-    out->AddRef();
-    out->m08 = notifyId;
-    out->m10 = 0;
-    out->m18 = status;
-    out->m28 = 0;
+    MsgBuf mb;
+    mb.b = 0;
+    mb.flag = 1;
+    mb.d = 0;
+    mb.e = 0;
+    mb.tag = 0;
+    mb.msg = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
+    mb.a = 4;
 
-    cThumbJobMsgEvent ev;
-    ev.a = 4; ev.b = 0; ev.c = true; ev.d = 0; ev.e = 0;
-    ev.id = 0; ev.data = 0;
-    ev.f = ev.g = ev.h = ev.i = 0;
-
-    bool posted = false;
-    if (status == 1 && jobType == 0) {
-        out->m20 = 1;
-        chain = mPostFilter1;
-        Ref1* old = chain->mEffect;
-        if ((Ref1*)out != old) {
-            out->AddRef();
-            chain->mEffect = out;
-            if (old)
-                old->Release();
-        }
-        GetSporeManager2()->Dispatch(chain->BuildHandle(0, &ev));
-        posted = true;
-    } else if (status == 2) {
-        if (jobType == 0) {
-            out->m20 = 1;
-            chain = mPostFilter1;
-            Ref1* old = chain->mEffect;
-            if ((Ref1*)out != old) {
-                out->AddRef();
-                chain->mEffect = out;
-                if (old)
-                    old->Release();
-            }
-            GetSporeManager2()->Dispatch(chain->BuildHandle(0, &ev));
-            posted = true;
-        } else if (jobType == 1) {
-            out->m20 = 2;
-            cRefList* list = (cRefList*)((char*)mPostFilter2 + 0x90);
-            list->Pop((void**)&out);
-            GetSporeManager2()->Dispatch(mPostFilter2->BuildHandle(0, &ev));
-            posted = true;
-        }
-    }
-
-    if (!posted)
+    if (mode == 1 && stage == 0) {
+        message->SetInt(3, 1);
+        mBakeInfoSplatterJob->mMessage = message;
+        GetSink()->Post(mBakeInfoSplatterJob->GetId(), 0, &mb);
+    } else if (mode == 2 && stage == 0) {
+        message->SetInt(3, 1);
+        mBakeInfoSplatterJob->mMessage = message;
+        GetSink()->Post(mBakeInfoSplatterJob->GetId(), 0, &mb);
+    } else if (mode == 2 && stage == 1) {
+        message->SetInt(3, 2);
+        mNMapSpecSplatterJob->mMessage = message;   // retail calls the folded copy of the assignment at 0x005766e0 here
+        GetSink()->Post(mNMapSpecSplatterJob->GetId(), 0, &mb);
+    } else {
         SP::MessageServer()->MessagePost(notifyId, 0, 0, 0);
-
-    out->Release();
+    }
 }
 
 static __forceinline void AssignRef_007bf9c0(RefLike*& dst, RefLike* src)
@@ -8605,7 +8729,7 @@ bool IHandlerRC::HandleMessage(unsigned int msgId, void* arg)
 {
     switch (msgId) {
     case 0x1c913db: ((cThumbnailManager_s007b_edb0*)((char*)this - 4))->ThumbnailDone((DoneMsg_s007b_edb0*)arg); return true;
-    case 0x1c91270: ((cThumbnailManager_s007b_edb0*)((char*)this - 4))->DispatchCaptureDone((CaptureDoneMsg*)arg); return true;
+    case 0x1c91270: ((cThumbnailManager_s007b_edb0*)((char*)this - 4))->SplatterDone((CaptureDoneMsg*)arg); return true;
     case 0x212c1ee: ((AmbOccThumbnailMgr*)((char*)this - 4))->AmbOccDone((AmbOccDoneMsg*)arg); return true;
     case 0x21d7528: ((DilateThumbnailMgr*)((char*)this - 4))->DilateStart((DilateReq*)arg); return true;
     case 0x21d752f: ((cThumbnailManager_s007b_ced0*)((char*)this - 4))->DilateWithoutAODone((DilateMsg*)arg); return true;

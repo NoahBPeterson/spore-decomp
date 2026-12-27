@@ -712,7 +712,13 @@ SP::cString::cString(const cString& other)
 
 // @ 0x006b5770
 SP::cString::cString(unsigned int a1, unsigned int a2, wchar_t const * a3)
-{}
+: mpTableResource(0), mpLocalString(0), mpSourceCStr(sDefaultCStr),
+      mPlaceholderId(0), mbHasTokens(false), mField11(false)
+{
+    if (FUN_0067de50() != 0)
+        ((cStringManager*)FUN_0067de50())->AddString(this);
+    Load(a1, a2, a3);
+}
 
 inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"

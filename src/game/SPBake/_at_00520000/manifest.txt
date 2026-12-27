@@ -5,6 +5,8 @@
 ../src/game/SPBake/_at_00520000.cpp  ??1PoolPtr@@QAE@XZ  005266a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?erase@ParticleVector@@QAEPAUcPaintParticleElem@@PAU2@0@Z  005266f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?Free@FixedVec8@@QAEXXZ  00526a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ??4VectorElem1c@@QAEAAU0@ABU0@@Z  00526b30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  ??4VectorElem18@@QAEAAU0@ABU0@@Z  00526e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?DoPopFront@BrushHitDeque@@QAEXXZ  00527110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0VectorElem40@@QAE@ABU0@@Z  00527150  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ??0cPaintParticleElem@@QAE@ABU0@@Z  00527440  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -45,3 +47,4 @@
 ../src/game/SPBake/_at_00520000.cpp  _HSVtoRGB  0052a030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  ?LoadSkinnerMesh@@YA_NHH@Z  0052a700  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPBake/_at_00520000.cpp  _SkinPaintBuild  0052b340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPBake/_at_00520000.cpp  _RGBtoHSV  00529d30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

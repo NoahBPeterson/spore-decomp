@@ -272,7 +272,7 @@ struct Ctx {
     void     FUN_0113cb20();
     uint8_t* FUN_0113cbb0(uint8_t);
     uint8_t* FUN_0113cdd0(uint8_t);
-    void     FUN_0113ce00();
+    int      FUN_0113ce00();
     void     FUN_0113cf20();
     void     FUN_0113cf70();
     void     FUN_0113cff0(void*, int);
@@ -2930,21 +2930,24 @@ uint8_t* Ctx::FUN_0113cbb0(uint8_t param_2)
     return (uint8_t*)this;
 }
 
-// @ 0x0113ce00
-void Ctx::FUN_0113ce00()
+// @ 0x0113ce00  run one mixer pass with the system's current time and rate, then advance the clock
+int Ctx::FUN_0113ce00()
 {
+    int self = (int)this;
     ((MixerTimer*)g_16e7ba0)->Tick();
-    uint8_t* sys = (uint8_t*)P(this, 4);
-    g_16e7b80 = *(double*)(sys + 8);
-    g_16e7b88 = W(sys, 0x58);
-    g_16e7b8c = F(sys, 0xc0);
-    g_16e7b90 = W16(sys, 0xf0);
-    g_16e7b93 = (B(((uint8_t*)rw::audio::core::gSystem), 0xf9) != 0) ? 1 : 0;
-    ((Mixer*)W(this, 0x24))->Execute((MixerExecuteParams *)&g_16e7b80);
-    W((uint8_t*)P(this, 4), 0xcc) = W((uint8_t*)W(this, 0x24), 0x3001c);
-    uint8_t* s2 = (uint8_t*)P(this, 4);
-    *(double*)(s2 + 8) += (double)F(s2, 0xbc);
+    g_16e7b80 = *(double*)(*(int*)(self + 4) + 8);
+    g_16e7b88 = *(int*)(*(int*)(self + 4) + 88);
+    float rate = *(float*)(*(int*)(self + 4) + 192);
+    int system = (int)rw::audio::core::gSystem;
+    g_16e7b8c = rate;
+    g_16e7b90 = *(unsigned short*)(*(int*)(self + 4) + 240);
+    g_16e7b93 = (unsigned char)(*(unsigned char*)(system + 249) != 0);
+    int result = ((Mixer*)*(int*)(self + 36))->Execute((MixerExecuteParams*)&g_16e7b80);
+    *(int*)(*(int*)(self + 4) + 204) = *(int*)(*(int*)(self + 36) + 196636);
+    int sys = *(int*)(self + 4);
+    *(double*)(sys + 8) = (double)*(float*)(sys + 188) + *(double*)(sys + 8);
     g_16e7ba8 = 1;
+    return result;
 }
 
 // byte-exact source from slices/s0113cea0/s0113cea0_lift.cpp
@@ -2978,31 +2981,44 @@ void Ctx::FUN_0113cf20()
     }
 }
 
+extern "C" unsigned char g_013cc718[];
+extern "C" unsigned char g_016e6306[];
+extern "C" unsigned char g_016e633c[];
+struct View0068c1b0_s0113cf70 {};
+union Call0068c1b0_s0113cf70 { unsigned __int64 (__fastcall* fn)(unsigned __int64 volatile*, unsigned __int64); void (View0068c1b0_s0113cf70::*method)(unsigned int, unsigned int); };
+struct C_011547e0_s0113cf70 { void FUN_011547e0(); };
 // @ 0x0113cf70
 void Ctx::FUN_0113cf70()
 {
-    void* p = P(this, 0x50);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x50) = 0;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 80);
+    int t1005 = 0;
+    if (t1004 != t1005) {
+        int t1006 = *(int*)t1004;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1006 + 8)))((unsigned int)(t1004));
+        *(int*)((char*)t1003 + 80) = t1005;
     }
-    p = P(this, 0x4c);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x4c) = 0;
+    int t1011 = *(int*)((char*)t1003 + 76);
+    if (t1011 != t1005) {
+        int t1012 = *(int*)t1011;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1012 + 8)))((unsigned int)(t1011));
+        *(int*)((char*)t1003 + 76) = t1005;
     }
-    p = P(this, 0x48);
-    if (p != 0) {
-        Release(p);
-        W(this, 0x48) = 0;
+    int t1017 = *(int*)((char*)t1003 + 72);
+    if (t1017 != t1005) {
+        int t1018 = *(int*)t1017;
+        ((void (__stdcall*)(unsigned int))(*(int*)((char*)t1018 + 8)))((unsigned int)(t1017));
+        *(int*)((char*)t1003 + 72) = t1005;
     }
-    AtomicExchange64((unsigned __int64 volatile*)((char*)W(this, 0x40) + 8), 0);
-    ((Ctx*)W(this, 0x40))->M11547e0();
-    g_16e633c = 0;
-    g_16e6306 = 0;
-    *(double*)((char*)this + 0x90) = 0.0;
-    B(this, 0x9c) = 1;
-    W(this, 0x98) = timeGetTime();
+    Call0068c1b0_s0113cf70 exchange;
+    exchange.fn = &AtomicExchange64;
+    (((View0068c1b0_s0113cf70*)(*(int*)((char*)t1003 + 64) + 8))->*exchange.method)(t1005, t1005);
+    ((C_011547e0_s0113cf70*)*(int*)((char*)t1003 + 64))->FUN_011547e0();
+    *(unsigned char*)g_016e633c = (unsigned char)((unsigned char)t1005);
+    *(unsigned char*)g_016e6306 = (unsigned char)((unsigned char)t1005);
+    *(double*)((char*)t1003 + 144) = (double)((float)0);
+    *(unsigned char*)((char*)t1003 + 156) = 1;
+    *(int*)((char*)t1003 + 152) = (int)((int (__cdecl*)(...))(*(int*)g_013cc718))();
 }
 
 // @ 0x0113cff0

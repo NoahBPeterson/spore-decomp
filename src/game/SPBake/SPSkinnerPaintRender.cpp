@@ -2172,16 +2172,21 @@ void SkinPartBuilder::FUN_004cbf00(void* a2, void* a3, PartCtx* ctx)
     StateCacheClearCount();
     FUN_00777c10();}
 
+#pragma optimize("y", off)
+struct il2c_e28_s00515650 { char x[28]; };
+__forceinline int il2c_mv28_011e0744_s00515650(int& d, int& f, int& l) { return (int)((il2c_e28_s00515650*)memcpy((void*)d, (const void*)f, (unsigned int)(l - f)) + ((il2c_e28_s00515650*)l - (il2c_e28_s00515650*)f)); }
 // @ 0x00515650
 void** RangeInsertOut(void** out, void* first, int last, void* dst)
 {
-    void* d = dst;
-    int l = last;
-    void* f = first;
-    bool b = true;
-    *out = (char*)memcpy(d, f, (uint32_t)(l - (int)f)) + ((l - (int)f) / 0x1c) * 0x1c;
-    return out;
+    int v_l24_m = (int)dst;
+    int v_l20_j = last;
+    int v_l16 = (int)first;
+    unsigned char v_l9 = 1;
+    int v_l8 = (int)il2c_mv28_011e0744_s00515650(v_l24_m, v_l16, v_l20_j);
+    *(int*)(char*)out = v_l8;
+    return (void**)out;
 }
+#pragma optimize("", on)
 
 // @ 0x00516ac0
 void FastMemCopy(void* dst, const void* src, unsigned int n)

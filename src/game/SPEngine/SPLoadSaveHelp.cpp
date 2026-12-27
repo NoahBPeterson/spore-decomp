@@ -1166,18 +1166,44 @@ Obj* Obj::copyAssign(const Obj& src)
 // @ 0x00694210
 Elem* SortPartition(Elem* first, Elem* last, Elem value)
 {
-  for (;;) {
-    while (first->mId < value.mId)
-      ++first;
-    do { --last; } while (value.mId < last->mId);
-    if (first >= last)
-      break;
-    Elem tmp = *first;
-    *first = *last;
-    *last = tmp;
-    ++first;
-  }
-  return first;
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1006;
+    int t1008;
+    int t1012;
+    int t1014;
+    int t1019;
+    int t1020;
+    t1000 = (int)((int)last);
+    t1001 = (int)((int)first);
+    t1003 = (int)((int)value.mId);
+    for (;;) {
+        if ((unsigned int)*(int*)((char*)(t1001) + 4) < (unsigned int)(t1003)) {
+            t1001 = (int)(t1001 + (int)60);
+        } else {
+            t1000 = (int)(t1000 - (int)60);
+            if ((unsigned int)(t1003) < (unsigned int)*(int*)((char*)(t1000) + 4)) {
+                do {
+                    t1000 = (int)(t1000 - (int)60);
+                } while ((unsigned int)(t1003) < (unsigned int)*(int*)((char*)(t1000) + 4));
+            }
+            if ((unsigned int)(t1001) >= (unsigned int)(t1000)) {
+                break;
+            }
+            t1006 = (int)(t1001);
+            t1008 = (int)((int)&value);
+            memcpy((void*)(t1008), (const void*)(t1006), (unsigned int)((int)60));
+            t1012 = (int)(t1001);
+            t1014 = (int)(t1000);
+            memcpy((void*)(t1012), (const void*)(t1014), (unsigned int)((int)60));
+            t1019 = (int)((int)&value);
+            t1020 = (int)(t1000);
+            memcpy((void*)(t1020), (const void*)(t1019), (unsigned int)((int)60));
+            t1001 = (int)(t1001 + (int)60);
+        }
+    }
+    return (Elem*)t1001;
 }
 
 // @ 0x00694270

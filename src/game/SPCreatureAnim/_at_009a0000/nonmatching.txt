@@ -1,6 +1,5 @@
 009a0eb0  0  migrate: byte-exact row ?AddRecordCountedS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
 009a1770  0  migrate: byte-exact row ?resize@Vec8b@@QAEXI@Z lives in slices/s009a0d60/s009a0d60.cpp; moved as Vec8b_s009a1770 to avoid the DUPLICATE with SPGraphicsLightingManager.cpp, not re-verified
-009a17d0  0  other: moved from match/slices/s009a0d60/s009a0d60.cpp
 009a1a60  0  migrate: byte-exact row ?GenerateVariantsS@?A0x lives in slices/s009a0d60/s009a0d60.cpp; moved verbatim here, not re-verified
 009a3680  0  migrate: byte-exact row ?FUN_009a3680@@YA_NHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified
 009a36f0  0  migrate: byte-exact row ?FUN_009a36f0@@YAXPAHHHHHH@Z lives in slices/s009a2c90/s009a2c90.cpp; moved verbatim here, not re-verified

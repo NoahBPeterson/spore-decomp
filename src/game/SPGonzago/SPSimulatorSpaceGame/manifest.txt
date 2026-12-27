@@ -6,6 +6,7 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?Read@SimSpace@@QAE_NPAX@Z  01002cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01002ea0@@YAPAUPRec5@@PAU1@00@Z  01002ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01002ee0@@YAXXZ  01002ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01002f30@@YAXXZ  01002f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01003070@@YIXPAUSimGame_s0100_21a0@@@Z  01003070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  @FUN_010030c0@8  010030c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01003230@cSPSimulatorSpaceGame@SP@@QAEXXZ  01003230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -21,6 +22,7 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?InitMiniMap@cSPSimulatorSpaceGame@SP@@QAEXXZ  01005130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f5320@SimGame@@QAEXXZ  01005320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?f53a0@@YA_NXZ  010053a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01005800@@YIXPAX00@Z  01005800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  @SP_cSPSimulatorSpaceGame_ConfigUpdated@8  010060d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?FUN_01006280@@YAPAXPAUSpaceStringEntry@@00@Z  01006280  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  _FUN_010062d0  010062d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -74,3 +76,4 @@
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?OnBan@cStarRecord@@QAEXXZ  00bba2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SolarSystemSpawnNPC_UFOs@cSPSimulatorSpaceGame_s0100_9df0@SP@@QAEXM@Z  010091d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?SpawnNPC_UFOs@cSPSimulatorSpaceGame_s0100_8910@@QAEXM@Z  01008e60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorSpaceGame.cpp  ?ChaseFromGalaxyToSolar@cSPSimulatorSpaceGame_s0100_77e0@@QAEXXZ  010077e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

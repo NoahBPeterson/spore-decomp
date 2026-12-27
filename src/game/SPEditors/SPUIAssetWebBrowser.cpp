@@ -10,6 +10,7 @@
 #include <new>
 #include <intrin.h>
 #include "SP/cSPUIAssetWebBrowser.h"
+#include "SP/EditorBaseHelpers.h"
 #include "EA/Messaging/IHandler.h"
 #include "SP/Accessor.h"
 #include "SP/Pollen/PollinatorAssetDirectory.h"
@@ -1029,20 +1030,50 @@ bool cSPUIAssetWebBrowser::HandleMessage(int id, void* data)
   }
   return false;
 }
+struct WStr6 { int rfind(wchar_t, unsigned int); };
 
+extern "C" unsigned char g_0152658c[];
 // @ 0x0065be20
 extern "C" __declspec(noinline) bool ExtractFeedPath(const wchar_t* p, eastl::wstring* out) throw(...)
 {
-  eastl::wstring local(p);
-  if (local.find(g_user, 0) != 0xffffffffu) {
-    unsigned int pos = local.rfind(L'/', 0xffffffffu);
-    if (pos != 0xffffffffu && (pos + 1) < local.size()) {
-      eastl::wstring temp(local, pos + 1, 0xffffffffu);
-      *out = temp;
-      return true;
+    int v_l32[4];
+    int v_l16[4];
+    (v_l32[0]) = 0;
+    (v_l32[1]) = 0;
+    (v_l32[2]) = 0;
+    ((cWString*)&v_l32)->RangeInitialize(p);
+    int t1008 = (int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)&v_l32)->find((const wchar_t*)(*(int*)g_0152658c), 0);
+    int t1011 = (v_l32[0]);
+    if (t1008 != (-1)) {
+        int t1013 = (int)((WStr6*)&v_l32)->rfind((wchar_t)47, (unsigned int)(-1));
+        if (t1013 != (-1)) {
+            int t1018 = t1013 + 1;
+            if ((unsigned int)t1018 < (unsigned int)(((v_l32[1]) - t1011) >> 1)) {
+                int t1022 = (int)(int)&((eastl::wstring*)((int)&v_l16))->eastl::wstring::wstring(*(eastl::wstring const*)((int)&v_l32), (unsigned int)t1018, (unsigned int)(-1));
+                if (t1022 != (int)out) {
+                    ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((const wchar_t*)*(int*)t1022, (const wchar_t*)*(int*)((char*)t1022 + 4));
+                }
+                int t1032 = (v_l16[0]);
+                if ((((v_l16[2]) - t1032) & (-2)) > 2) {
+                    if (t1032 != 0) {
+                        operator delete[]((void *)t1032);
+                    }
+                }
+                if ((((v_l32[2]) - t1011) & (-2)) > 2) {
+                    if (t1011 != 0) {
+                        operator delete[]((void *)t1011);
+                    }
+                }
+                return true;
+            }
+        }
     }
-  }
-  return false;
+    if ((((v_l32[2]) - t1011) & (-2)) > 2) {
+        if (t1011 != 0) {
+            operator delete[]((void *)t1011);
+        }
+    }
+    return false;
 }
 
 // Retail callees, globals and helper shapes of the message handler below (addresses in names or comments).

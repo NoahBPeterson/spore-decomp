@@ -284,6 +284,7 @@ struct ShadowWorldEditor {
     unsigned char mFlag478;          // +0x478
 
     void FUN_0077f2c0(int index, void* arg2);   // 0x0077f2c0
+    void FUN_0077f380(int a4, int a8, int a12);  // 0x0077f380
 };
 
 // SP::cILayer as retail has it.
@@ -829,46 +830,147 @@ void ShadowWorldEditor::FUN_0077f2c0(int index, void* arg2)
     }
 }
 
+struct il2c_vc0_s0077f380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc1_s0077f380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
+struct il2c_vc2_s0077f380 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int);
+};
 // @ 0x0077f380
-void __fastcall FUN_0077f380(ShadowWorldEditor* self, int a, int b, int c)
+void ShadowWorldEditor::FUN_0077f380(int a4, int a8, int a12)
 {
-    int id = g_table1633e34[b + a * 2];
-    if (id == -1)
-        return;
-
-    void* mgr = F_67dd70();
-    void* tex = ((void* (__thiscall*)(void*, int))
-                     (*(void***)mgr)[0x28 / 4])(mgr, id);
-
-    ShadowWorld* w = self->mWorld;
-
-    self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-    ((SP::cViewer*)&self->mOwner)->Clear(7);
-    if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
-        F_777ae0(0x201, 0, 0);
-        DrawFullscreenQuad(tex, w->mShadowMaps[0], c);
-        ((SP::cViewer*)&self->mOwner)->EndUpdate();
-    }
-
-    if (self->mFlag46c) {
-        void* mgr2 = F_67dd70();
-        void* tex2 = ((void* (__thiscall*)(void*, int))
-                          (*(void***)mgr2)[0x28 / 4])(mgr2, 0x52d76551);
-        self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b + 2], 1);
-        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
-            DrawFullscreenQuad(tex2, w->mShadowBasisMaps[a][b], c);
-            ((SP::cViewer*)&self->mOwner)->EndUpdate();
+    void FUN_00777ae0(unsigned short index, void* value, char force);   // 0x00777ae0
+    int t1006;
+    int t1;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1014;
+    int t1016;
+    int t1020;
+    int t6;
+    int t1021;
+    int t1022;
+    int t7;
+    int t8;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1033;
+    int t1034;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1050;
+    int t1054;
+    int t1056;
+    int t1059;
+    int t26;
+    int t27;
+    int t1060;
+    int t1061;
+    int t1062;
+    int t1066;
+    int t1067;
+    int t1071;
+    int t1072;
+    int t1076;
+    int t1080;
+    int t1084;
+    int t1086;
+    int t1089;
+    int t39;
+    int t40;
+    int t1090;
+    int t1091;
+    int t1092;
+    int t1096;
+    int t1097;
+    int t1101;
+    int t1102;
+    int t1106;
+    t1006 = (int)this;
+    t1 = (int)((int)(a4) * (int)2);
+    t1007 = (int)((int)(a8) + t1);
+    t1008 = g_table1633e34[t1007];
+    if (t1008 != (int)(-1)) {
+        t1010 = (int)((SP::cIMaterialManager* (__thiscall*)(int))&SP::MaterialManager)(t1007);
+        t1014 = (int)(t1010);
+        t1016 = (int)((il2c_vc0_s0077f380*)(t1014))->s10((int)(t1008));
+        t1020 = (int)(*(int*)((char*)(t1006) + 756));
+        t6 = (int)((int)(a4) * (int)4);
+        t1021 = (int)((int)(a8) + t6);
+        t1022 = (int)(t1016);
+        t7 = (int)(t1021 * (int)8);
+        t8 = (int)(t1020 + t7);
+        t1023 = (int)(t8 + (int)300);
+        t1024 = (int)(t1006 + (int)760);
+        t1025 = (int)(t1024);
+        ((SP::cViewer*)(t1025))->SetRenderTarget(*(const SP::cRenderTargetRectID*)t1023, true);
+        t1029 = (int)(t1024);
+        ((SP::cViewer*)(t1029))->Clear(7);
+        t1033 = (int)(t1024);
+        t1034 = (int)((SP::cViewer*)(t1033))->BeginUpdate();
+        if ((unsigned char)(t1034) != (unsigned char)0) {
+            FUN_00777ae0(513, 0, 0);
+            t1041 = (int)(*(int*)((char*)(t1006) + 756));
+            t1042 = (int)(*(int*)((char*)(t1041) + 244));
+            DrawFullscreenQuad((void*)t1022, (void*)t1042, a12);
+            t1046 = (int)(t1024);
+            ((SP::cViewer*)(t1046))->EndUpdate();
         }
-
-        void* mgr3 = F_67dd70();
-        void* tex3 = ((void* (__thiscall*)(void*, int))
-                          (*(void***)mgr3)[0x28 / 4])(mgr3, 0x356a4c94);
-        self->mOwner.F_7c4be0(&w->mShadowBasisMapRectIDs[a][b], 1);
-        if (((SP::cViewer*)&self->mOwner)->BeginUpdate()) {
-            DrawFullscreenQuad(tex3, w->mShadowBasisMaps[a][b + 2], c);
-            ((SP::cViewer*)&self->mOwner)->EndUpdate();
+        if ((unsigned char)*(unsigned char*)((char*)(t1006) + 1132) != (unsigned char)0) {
+            t1050 = (int)SP::MaterialManager();
+            t1054 = (int)(t1050);
+            t1056 = (int)((il2c_vc1_s0077f380*)(t1054))->s10((int)((int)1389847889));
+            t1059 = (int)(*(int*)((char*)(t1006) + 756));
+            t26 = (int)(t1021 * (int)8);
+            t27 = (int)(t1059 + t26);
+            t1060 = (int)(t27 + (int)316);
+            t1061 = (int)(t1024);
+            t1062 = (int)(t1056);
+            ((SP::cViewer*)(t1061))->SetRenderTarget(*(const SP::cRenderTargetRectID*)t1060, true);
+            t1066 = (int)(t1024);
+            t1067 = (int)((SP::cViewer*)(t1066))->BeginUpdate();
+            if ((unsigned char)(t1067) != (unsigned char)0) {
+                t1071 = (int)(*(int*)((char*)(t1006) + 756));
+                t1072 = (int)(*(int*)((char*)(t1071) + (t1021)*4 + 268));
+                DrawFullscreenQuad((void*)t1062, (void*)t1072, a12);
+                t1076 = (int)(t1024);
+                ((SP::cViewer*)(t1076))->EndUpdate();
+            }
+            t1080 = (int)SP::MaterialManager();
+            t1084 = (int)(t1080);
+            t1086 = (int)((il2c_vc2_s0077f380*)(t1084))->s10((int)((int)896158868));
+            t1089 = (int)(*(int*)((char*)(t1006) + 756));
+            t39 = (int)(t1021 * (int)8);
+            t40 = (int)(t1089 + t39);
+            t1090 = (int)(t40 + (int)300);
+            t1091 = (int)(t1024);
+            t1092 = (int)(t1086);
+            ((SP::cViewer*)(t1091))->SetRenderTarget(*(const SP::cRenderTargetRectID*)t1090, true);
+            t1096 = (int)(t1024);
+            t1097 = (int)((SP::cViewer*)(t1096))->BeginUpdate();
+            if ((unsigned char)(t1097) != (unsigned char)0) {
+                t1101 = (int)(*(int*)((char*)(t1006) + 756));
+                t1102 = (int)(*(int*)((char*)(t1101) + (t1021)*4 + 276));
+                DrawFullscreenQuad((void*)t1092, (void*)t1102, a12);
+                t1106 = (int)(t1024);
+                ((SP::cViewer*)(t1106))->EndUpdate();
+            }
         }
     }
+    return;
 }
 
 // @ 0x0077f510
@@ -1263,7 +1365,7 @@ struct IShadowEffectsManager {
 };
 static __forceinline void BuildBasisMap(ShadowWorldEditor* editor, int light, int map, SP::cRenderStats* stats)
 {
-    ((void (__thiscall*)(ShadowWorldEditor*, int, int, SP::cRenderStats*))FUN_0077f380)(editor, light, map, stats);   // 0x0077f380
+    editor->FUN_0077f380(light, map, (int)stats);   // 0x0077f380
 }
 
 // @ 0x0077ff30

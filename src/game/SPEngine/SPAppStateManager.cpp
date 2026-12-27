@@ -44,7 +44,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     unsigned* mpBegin;
     unsigned* mpEnd;
     unsigned* mpCapacity;
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
     void push_back(const unsigned& value)
     {
         if (mpEnd < mpCapacity)
@@ -695,16 +695,24 @@ extern "C" RefEntryIt RefEntryUninitCopy(RefEntryIt first, RefEntryIt last, RefE
 }
 
 // @ 0x007e1830
+namespace {
+struct AutoRefCopy_007e1830 {   // AutoRef's copy constructor, built in place
+    RefObj* p;
+    int field4;
+    __forceinline AutoRefCopy_007e1830(const AutoRef* source) {
+        RefObj* object = source->p;
+        p = object;
+        if (object) object->r1();
+        field4 = source->field4;
+    }
+    __forceinline static void* operator new(unsigned int, void* where) throw() { return where; }
+    static void operator delete(void*, void*);
+};
+}
 AutoRef* FUN_007e1830(const AutoRef* first, const AutoRef* last, AutoRef* dst)
 {
-    for (; first != last; ++first) {
-        if (dst) {
-            dst->p = first->p;
-            AddRefObj(first->p);
-            dst->field4 = first->field4;
-        }
-        ++dst;
-    }
+    for (; first != last; ++first, ++dst)
+        new ((void*)dst) AutoRefCopy_007e1830(first);
     return dst;
 }
 
@@ -2295,34 +2303,53 @@ struct StrVecView {
     void destruct(eastl::string8* first, eastl::string8* last);       // 0x006a4950
 };
 
+namespace mig_s00553cc0 { namespace eastl {   // SPBake/SPPollinatorAssetDirectory.cpp
+    struct sp_vector_allocator_s00553cc0;
+    template <class T> struct basic_string;
+    template <class T, class A> class vector { public: void push_back(const T& value); };   // 0x00553cc0
+} }
 // @ 0x007e4e00
 void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 {
-    typedef eastl::hash_node<eastl::pair<eastl::basic_string<char,eastl::allocator> const,unsigned int> > StateNameNodeT;
-    StateNameNodeT** b = mStateNameMap.mpBucketArray;
-    StateNameNodeT* node = *b;
-    if (!node) {
-        ++b;
-        while (!*b)
-            ++b;
-        node = *b;
-    }
-    StateNameNodeT* end = mStateNameMap.mpBucketArray[mStateNameMap.mnBucketCount];
-    while (node != end) {
-        names->push_back(node->mValue.first);
-        ids->push_back(node->mValue.second);
-        node = node->mpNext;
-        if (!node) {
+    int t1001 = *(int*)((char*)this + 252);
+    int t1004 = *(int*)t1001;
+    if (t1004 == 0) {
+        t1001 = t1001 + 4;
+        if (*(int*)t1001 == t1004) {
             do {
-                ++b;
-                node = *b;
-            } while (!node);
+                t1001 = t1001 + 4;
+            } while (*(int*)t1001 == 0);
         }
+        t1004 = *(volatile int*)t1001;
+    }
+    int t1006 = t1001;
+    int t1007 = *(int*)((char*)this + 256);
+    int t1009 = *(int*)((char*)*(volatile int*)((char*)this + 252) + t1007*4);
+    if (t1004 != t1009) {
+        do {
+            ((mig_s00553cc0::eastl::vector<mig_s00553cc0::eastl::basic_string<char>, mig_s00553cc0::eastl::sp_vector_allocator_s00553cc0>*)names)->push_back(*(const mig_s00553cc0::eastl::basic_string<char>*)t1004);
+            int t1016 = *(int*)((char*)ids + 4);
+            int t1017 = t1004 + 16;
+            if ((unsigned int)t1016 < (unsigned int)*(int*)((char*)ids + 8)) {
+                *(int*)((char*)ids + 4) = (t1016 + 4);
+                if (t1016 != 0) {
+                    *(int*)t1016 = *(int*)t1017;
+                }
+            } else {
+                ((SpUIntVector*)ids)->DoInsertValue((unsigned int *)t1016, *(unsigned int const*)t1017);
+            }
+            t1004 = *(int*)((char*)t1004 + 20);
+            if (t1004 == 0) {
+                do {
+                    t1004 = *(int*)((char*)t1006 + 4);
+                    t1006 = t1006 + 4;
+                } while (t1004 == 0);
+            }
+        } while (t1004 != t1009);
     }
 }
 
 extern "C" void __cdecl Output(void* parser, const char* format, ...);    // 0x00841000 EA::ArgScript::Output
-static __forceinline unsigned FlagBitLocal(unsigned f, int n) { return (f >> n) & 1; }
 struct Raw16Local { int w[4]; };
 
 // @ 0x007e4e90
@@ -2356,6 +2383,7 @@ struct CheatNameVec_007e4f40 {
     CheatString_007e4f40* mpBegin;
     CheatString_007e4f40* mpEnd;
     CheatString_007e4f40* mpCapacity;
+    void* mAllocator[2];
     CheatNameVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void push_back(const CheatString_007e4f40& s);                             // 0x00553cc0
     void destruct(CheatString_007e4f40* first, CheatString_007e4f40* last);     // 0x006a4950
@@ -2363,19 +2391,26 @@ struct CheatNameVec_007e4f40 {
     ~CheatNameVec_007e4f40() {
         destruct(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CheatIdVec_007e4f40 {
     unsigned* mpBegin;
     unsigned* mpEnd;
     unsigned* mpCapacity;
+    void* mAllocator[2];
     CheatIdVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~CheatIdVec_007e4f40() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
+
+// Whether the command line that the spec parsed last had option `flag` in it.
+static inline bool HasOption(const EA::ArgScript::cArgumentSpec& spec, unsigned int flag)
+{
+    return ((spec.mFlags >> flag) & 1) != 0;
+}
 
 // @ 0x007e4f40
 void SP::cAppStateCheat::Execute(cArguments* args)
@@ -2385,28 +2420,30 @@ void SP::cAppStateCheat::Execute(cArguments* args)
 
     if (mName != 0) {
         if (isalpha((unsigned char)*mName)) {
-            int id = mOwner->StateIDFromName(mName);
-            if (id == -1)
-                throw cError("no such state");
-            mOwner->SwitchToState(id);
-            return;
+            const int id = mOwner->StateIDFromName(mName);
+            if (id != -1) {
+                mOwner->SwitchToState(id);
+                return;
+            }
+            throw cError("no such state");
         }
-
-        int id = ((cRetailArgScriptParser*)mParser)->ParseInt(mName);
-        if (!mOwner->SwitchToState(id))
+        SP::cAppStateManager* const owner = mOwner;
+        const bool stateExists = owner->SwitchToState(((cRetailArgScriptParser*)mParser)->ParseInt(mName));
+        if (!stateExists)
             throw cError("no such state");
     } else {
-        if ((mArgSpec.mFlags >> 3) & 1) {
-            if (mOwner->mFileParser.mpObject) {
-                ((CheatReloadView_s007e4f40*)mOwner->mFileParser.mpObject)->Call24();
+        if (HasOption(mArgSpec, kFlagReload)) {
+            CheatReloadView_s007e4f40* const fileParser = (CheatReloadView_s007e4f40*)mOwner->mFileParser.mpObject;
+            if (fileParser) {
+                fileParser->Call24();
                 return;
             }
         }
-        if ((mArgSpec.mFlags >> 1) & 1)
-            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132d, 0);
-        if ((mArgSpec.mFlags >> 2) & 1)
-            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132e, 0);
-        if (mArgSpec.mFlags & 1) {
+        if (HasOption(mArgSpec, kFlagNext))
+            mOwner->HandleMessage(0xe1132d, 0);
+        if (HasOption(mArgSpec, kFlagPrev))
+            mOwner->HandleMessage(0xe1132e, 0);
+        if (HasOption(mArgSpec, kFlagList)) {
             CheatNameVec_007e4f40 names;
             CheatIdVec_007e4f40 ids;
             ((cAppStateManagerOps*)mOwner)->GetStateNames((StrVecView*)&names, (UintVecView*)&ids);

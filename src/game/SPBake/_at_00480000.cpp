@@ -1859,19 +1859,92 @@ template<class T> void vector_s0048_c0f0<T>::eraseOne(T* it)
 
 struct D_0048c720 { int FUN_0048c720(int a4); };
 
-// @ 0x0048c8d0
+#pragma optimize("y", off)
+struct RefVc_s0048c8d0_0 {
+    enum { kEcxFirst = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct RefBox_s0048c8d0_0 { RefVc_s0048c8d0_0* p; __forceinline void c() { p->s1(); } };
+struct RefVc_s0048c8d0_1 {
+    enum { kEcxFirst = 1 };
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct RefBox_s0048c8d0_1 { RefVc_s0048c8d0_1* p; __forceinline void c() { p->s2(); } };
+struct RefVc_s0048c8d0_2 {
+    enum { kEcxFirst = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct RefBox_s0048c8d0_2 { RefVc_s0048c8d0_2* p; __forceinline void c() { p->s1(); } };
+struct RefVc_s0048c8d0_3 {
+    enum { kEcxFirst = 1 };
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct RefBox_s0048c8d0_3 { RefVc_s0048c8d0_3* p; __forceinline int c() { return p->s2(); } };
+
+namespace SP { struct cSPEditorBlock_s004541f0; }
+namespace eastl { struct BlockVector { void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value); }; }   // 0x004541f0
+template<class T> __forceinline bool NonZero_s0048c8d0(T v) { return v != 0; }
+template<class T> __forceinline T Keep_s0048c8d0(T v) { return v; }
+
 namespace SP {
+// @ 0x0048c8d0
 void GetSymmetricBlocks(cSPEditorBlock_s0048_c0f0* block, vector_s0048_c0f0<cSPEditorBlock_s0048_c0f0*>& out)
 {
-    for (int i = 0, n = block->mSymmetricBlocks.size(); i < n; i++) {
-        cSPEditorBlock_s0048_c0f0* sb = block->mSymmetricBlocks[i];
-        sb->AddRef();
-        out.push_back(sb);
-        sb->Release();
-        if (!sb->mFlags.test(0xb))
-            GetSymmetricBlocks(sb, out);
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l36;
+    char dead_0_c;
+    unsigned char v_l37;
+    int dead_3[4];
+    char dead_2_17;
+    char dead_1;
+    v_l12_40 = (int)block + 832;
+    v_l8 = (int)(int)((int)((int)*(int*)((char*)v_l12_40 + 4) - (int)*(int*)(char*)v_l12_40) >> 2);
+    v_l16_i = 0;
+    for (; v_l16_i < v_l8; v_l16_i = v_l16_i + 1) {
+        v_l32_p = (int)(int)((int)*(int*)(char*)v_l12_40 + (v_l16_i << 2));
+        v_l20_q = (int)(int)*(int*)(char*)v_l32_p;
+        if (Keep_s0048c8d0((unsigned int)11) < (unsigned int)60) {
+            v_l36 = (int)(int)*(int*)((char*)v_l20_q + (int)(Keep_s0048c8d0((unsigned int)11) >> 5) * 4 + 3528);
+            v_l37 = (unsigned char)(unsigned char)(unsigned char)NonZero_s0048c8d0((int)(int)((int)(1 << (int)(unsigned int)(Keep_s0048c8d0((unsigned int)11) % (unsigned int)32)) & v_l36));
+        } else {
+            v_l37 = (unsigned char)0;
+        }
+        if ((int)v_l37 == 0) {
+            v_l24 = v_l20_q;
+            if (v_l24 != 0) {
+                ((RefBox_s0048c8d0_0*)&v_l24)->c();
+            }
+            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v_l24);
+            if (v_l24 != 0) {
+                ((RefBox_s0048c8d0_1*)&v_l24)->c();
+            }
+            GetSymmetricBlocks((cSPEditorBlock_s0048_c0f0*)v_l20_q, out);
+        } else {
+            v_l28_g = v_l20_q;
+            if (v_l28_g != 0) {
+                ((RefBox_s0048c8d0_2*)&v_l28_g)->c();
+            }
+            ((eastl::BlockVector*)&out)->push_back(*(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)&v_l28_g);
+            if (v_l28_g != 0) {
+                ((RefBox_s0048c8d0_3*)&v_l28_g)->c();
+            }
+        }
     }
+    return;
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 // globals this file uses, with the values the game starts with

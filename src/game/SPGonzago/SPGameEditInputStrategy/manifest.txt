@@ -47,3 +47,4 @@
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?Init@cGameEditInputStrategy@SP@@UAEXXZ  00d18200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?SetButtonHighlight@cGameEditInputStrategy@SP@@QAEXV?$AutoRefCount@VIWindow@UTFWin@EA@@@EA@@@Z  00d18860  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?GetSaveFileName@cGameEditInputStrategy@SP@@QAE_NAAV?$basic_string@_WVallocator@eastl@@@eastl@@_N@Z  00d18b40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPGameEditInputStrategy.cpp  ?DestroyFields@cGameEditInputStrategyForConstruction@@QAEXXZ  00d1bcc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

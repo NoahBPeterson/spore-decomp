@@ -26,6 +26,8 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?SimQuickSortImpl_s00ff8260@@YAXPAH0H@Z  00ff8260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?AddToList@cSPSimPlanetHighLOD_s00ff_8460@@QAEXPBIPAURCObject@@@Z  00ff88c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?cSPSimPlanetHighLOD_ctor@@YIPAUcSPSimPlanetHighLOD_s00ff_8460@@PAU1@@Z  00ff8970  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9100@@YGPAXPAX0@Z  00ff9100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffa2c0@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXXZ  00ffa2c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffab60@SP@@YAXXZ  00ffab60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffb030@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXXZ  00ffb030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffb180@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -49,3 +51,5 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?StartCVG2SPG@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXIE@Z  00ff5ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?CheckForCityDestruction@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?OnTick@cSPSimPlanetHighLOD_s00ff_b180@@QAEX_K@Z  00ffbb20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ffabc0@cSPSimPlanetHighLOD_s00ff_a2c0@SP@@QAEXXZ  00ffabc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?StartUFOCelebration@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXPAVcCity@@@Z  00ff65f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

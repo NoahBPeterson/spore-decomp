@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e88e10.cpp  ?ConfigureBuildingView@cBuildingView_s00e8_8c30@@QAEXPAUcBuildingData@@@Z  00e88e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

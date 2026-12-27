@@ -1091,32 +1091,55 @@ namespace mig_0067a590 {
 struct HintPosition { float x, y, z; };
 struct Elem134 { Elem134(HintPosition position, int d); };   // 0x00679080
 
+struct il2c_m1_s00679080 {
+    __forceinline void f(int t1002) {
+        float t1010;
+        int t1013;
+        t1010 = (float)0;
+        *(float*)((char*)(t1002) + 196) = t1010;
+        char* op2 = (char*)(t1002) + 232;
+        *(int*)(op2) = (int)((int)this);
+        *(int*)((char*)(t1002) + 224) = (int)(((int)((int)this + (int)64)));
+        t1013 = (int)((int)0);
+        *(int*)((char*)(t1002) + 220) = (int)((int)this);
+        *(int*)((char*)(t1002) + 216) = (int)((int)this);
+        *(unsigned short*)((char*)((int)this)) = (unsigned short)((unsigned short)(t1013));
+    }
+};
+
 // @ 0x00679080
-__declspec(noinline) Elem134::Elem134(HintPosition position, int d) {
-    char* t = (char*)this;
-    *(HintPosition*)(t + 4) = position;
-    float neg = kMinusOne;
-    *(int*)(t + 0x10) = d;
-    char* base = t + 0x2c;
-    char* slots = base - -0x80;
-    unsigned short* inl;
-    inl = (unsigned short*)(t + 0xec);
-    *(char**)(t + 0x24) = base;
-    *(char**)(t + 0x18) = base;
-    *(char**)(t + 0x14) = base;
-    *(char**)(t + 0x1c) = slots;
-    *(int*)(t + 0xac) = 0;
-    *(int*)(t + 0xb0) = 0;
-    *(int*)(t + 0xb4) = 0;
-    *(int*)(t + 0xb8) = 0;
-    *(float*)(t + 0xbc) = neg;
-    *(float*)(t + 0xc0) = neg;
-    *(float*)(t + 0xc4) = 0.0f;
-    *(unsigned short**)(t + 0xe8) = inl;
-    *(unsigned short**)(t + 0xe0) = inl + 0x20;
-    *(unsigned short**)(t + 0xdc) = inl;
-    *(unsigned short**)(t + 0xd8) = inl;
-    *inl = 0;
+__declspec(noinline) Elem134::Elem134(HintPosition position, int d)
+{
+    int t1002;
+    float t1005;
+    int t1007;
+    int t1008;
+    int t1009;
+    t1002 = (int)((int)this);
+    char* il2c_mp1 = (char*)(t1002) + 4;
+    *(int*)(il2c_mp1) = (int)(*(int*)&position.x);
+    t1005 = -1.0f;
+    *(int*)(il2c_mp1 + 4) = (int)(*(int*)&position.y);
+    *(int*)(il2c_mp1 + 8) = (int)(*(int*)&position.z);
+    char* op1 = (char*)(t1002) + 16;
+    *(int*)(op1) = (int)(d);
+    t1007 = (int)(t1002 + (int)44);
+    *(int*)((char*)(t1002) + 36) = (int)(t1007);
+    char* il2c_mp2 = (char*)(t1002) + 20;
+    *(int*)(il2c_mp2 + 4) = (int)(t1007);
+    *(int*)(il2c_mp2) = (int)(t1007);
+    t1008 = (int)(t1007 - (int)(-128));
+    *(int*)(il2c_mp2 + 8) = (int)(t1008);
+    t1009 = (int)((int)0);
+    char* il2c_mp3 = (char*)(t1002) + 172;
+    *(int*)(il2c_mp3) = (int)(t1009);
+    *(int*)(il2c_mp3 + 4) = (int)(t1009);
+    *(int*)(il2c_mp3 + 8) = (int)(t1009);
+    *(int*)(il2c_mp3 + 12) = (int)(t1009);
+    *(float*)(il2c_mp3 + 16) = t1005;
+    *(float*)(il2c_mp3 + 20) = t1005;
+    il2c_m1_s00679080* mp1 = (il2c_m1_s00679080*)(t1002 + (int)236);
+    mp1->f(t1002);
 }
 }
 namespace mig_006783c0 {

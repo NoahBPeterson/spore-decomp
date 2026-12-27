@@ -12,6 +12,7 @@
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47180@SPUIPropertyLayout@@QAEPAXE@Z  00e47180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47300@SPUIPropertyLayout@@QAEXXZ  00e47300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47460@Timeline@@QAEXXZ  00e47460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00e40000.cpp  ?FUN_00e47520@PL@@QAEXHPAU1@@Z  00e47520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Setup@C@@QAEXXZ  00e48dc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?Load@C@@QAEXHHHH@Z  00e48eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00e40000.cpp  ?SetOwner@C@@QAEXHHHH@Z  00e48f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

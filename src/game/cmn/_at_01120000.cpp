@@ -476,43 +476,47 @@ void FUN_0112e9b0(int* s, int param_2, unsigned param_3, int param_4, u8 param_5
 }
 }}}  // namespace rw::audio::core
 
+extern "C" int __fastcall FUN_011e6b50(char* self, int edx_unused);  // RenderWare/rwstream.cpp
+struct C_011e7c70_s0112eab0 { void FUN_011e7c70(unsigned int); };
 // @ 0x0112eab0
 namespace rw { namespace audio { namespace core {
 void FUN_0112eab0(int p)
 {
-    if (*(int*)(p + 0xb0) == 0)
-    {
-        int i = 0;
-        int* q = (int*)(p + 0xd8);
-        do
-        {
-            if (q[4] == 0)
-            {
-                int chunk = Stream_GetChunk(*(void**)(p + 0x94));
-                if (chunk == 0) return;
-                FUN_0112e9b0((int*)p, *(int*)(chunk + 8), *(unsigned*)(chunk + 4), i, 1);
-                *q = chunk;
+    int t1013;
+    if (*(int*)((char*)p + 176) != 0) {
+        if (*(int*)((char*)p + 180) == 0) {
+            int t1005 = (int)((int (__fastcall*)(void*))&FUN_011e6b50)((void*)*(int*)((char*)p + 148));
+            *(int*)((char*)p + 180) = t1005;
+            ((C_011e7c70_s0112eab0*)*(int*)((char*)p + 148))->FUN_011e7c70(t1005);
+        }
+        t1013 = (int)((int (__fastcall*)(void*))&FUN_011e6b50)((void*)*(int*)((char*)p + 148));
+        if (t1013 == 0) {
+            return;
+        }
+        int t1019 = *(int*)((char*)t1013 + 8);
+        ((int(__cdecl*)(...))&FUN_0112e9b0)(p, t1019, (unsigned int)*(int*)((char*)t1013 + 4), 0, 0);
+        *(int*)((char*)p + 216) = t1013;
+        *(int*)((char*)p + 180) = 0;
+        *(int*)((char*)p + 176) = 0;
+        return;
+    }
+    int t1027 = 0;
+    int t1028 = (int)p + 216;
+    do {
+        if (*(int*)((char*)t1028 + 16) == 0) {
+            t1013 = (int)((int (__fastcall*)(void*))&FUN_011e6b50)((void*)*(int*)((char*)p + 148));
+            int t1032 = t1013;
+            if (t1032 == 0) {
+                return;
             }
-            ++i;
-            ++q;
-        } while (i < 4);
-    }
-    else
-    {
-        if (*(int*)(p + 0xb4) == 0)
-        {
-            *(int*)(p + 0xb4) = Stream_GetChunk(*(void**)(p + 0x94));
-            ((Stream*)*(void**)(p + 0x94))->ReleaseChunk(*(void**)(p + 0xb4));
+            int t1033 = *(int*)((char*)t1032 + 4);
+            int t1034 = *(int*)((char*)t1032 + 8);
+            t1013 = (int)((int(__cdecl*)(...))&FUN_0112e9b0)(p, t1034, t1033, t1027, 1);
+            *(int*)t1028 = t1032;
         }
-        int chunk = Stream_GetChunk(*(void**)(p + 0x94));
-        if (chunk != 0)
-        {
-            FUN_0112e9b0((int*)p, *(int*)(chunk + 8), *(unsigned*)(chunk + 4), 0, 0);
-            *(int*)(p + 0xd8) = chunk;
-            *(int*)(p + 0xb4) = 0;
-            *(int*)(p + 0xb0) = 0;
-        }
-    }
+        t1027 = t1027 + 1;
+        t1028 = t1028 + 4;
+    } while (t1027 < 4);
 }
 }}}  // namespace rw::audio::core
 

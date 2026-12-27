@@ -1,4 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?FUN_00b7d2e0@@YIXPAXHPAFHH@Z  00b7d2e0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?FUN_00ce8160@@YIXPAX0@Z  00ce8160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?ShowMenu@cCityInputStrategyView@@QAEHPAVcGameData@SP@@H@Z  00ce8ab0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?FUN_00ce87c0@@YIEPAX00@Z  00ce87c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityCivGameMenus.cpp  ?FUN_00ce8370@@YIEPAX00@Z  00ce8370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

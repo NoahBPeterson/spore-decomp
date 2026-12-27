@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00fc1780  0  other: moved from match/slices/s00fc10d0/s00fc10d0.cpp
 00fc1290 98 cTerrainLoadStep::Step: complete, the same size (556), all 16 states and the texture wait loop exact in shape; retail keeps the low half of the start time in edi and this keeps it on the stack, which rotates ecx/edx in the wait loop and the final cycle count. Tried: the start time as signed, const, a timer object and an inline reader; the count by reference, pointer, local end/elapsed; five loop forms; /Ob1, /Oa, no /arch:SSE. The prover does not take switch tables or rdtsc. flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

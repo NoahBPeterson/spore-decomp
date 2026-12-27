@@ -25,6 +25,7 @@
 #include "eastl/allocator.h"
 #include "SPGonzago/SPMissionTypes.h"
 #include "sse_helpers.h"
+#include "SPCreatureAnim/GaitRecord.h"
 #include "cSPTransform.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "EA/Random/RandomLinearCongruential.h"
@@ -7213,14 +7214,21 @@ void SimVec12::DtorB()
     mVtbl = (void*)kRefCountBaseVtbl;
 }
 
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01490038[];
+extern "C" int __cdecl FUN_00f47380(...);
 // @ 0x00f8fad0
 void GmeListV3::DtorE()
 {
-    *(int*)this = 0x1490038;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
-    if (mVec.mpBegin != 0)
-        operator delete[](mVec.mpBegin);
-    *(int*)this = 0x13ef094;
+    int t1003 = (int)this;
+    int t1004 = t1003 + 16;
+    *(int*)t1003 = (int)g_01490038;
+    ((GaitVec<GaitFoot>*)t1004)->erase((GaitFoot*)*(int*)t1004, (GaitFoot*)*(int*)((char*)t1004 + 4));
+    int t1011 = *(int*)t1004;
+    if (t1011 != 0) {
+        operator delete[]((void *)t1011);
+    }
+    *(int*)t1003 = (int)g_013ef094;
 }
 
 // @ 0x00f8fb10
@@ -7265,17 +7273,27 @@ void* SimVec12::DtorD(int freeFlag)
     return this;
 }
 
+struct R_s00f8fc30 {
+    static unsigned char g_013ef094[];
+    static unsigned char g_01490038[];
+    static void __cdecl FUN_00f47380(...);
+};
 // @ 0x00f8fc30
 void* GmeListV3::DtorJ(int freeFlag)
 {
-    *(int*)this = 0x1490038;
-    mVec.erase(mVec.mpBegin, mVec.mpEnd);
-    if (mVec.mpBegin != 0)
-        operator delete[](mVec.mpBegin);
-    *(int*)this = 0x13ef094;
-    if (freeFlag & 1)
-        operator delete[](this);
-    return this;
+    int t1003 = (int)this;
+    int t1004 = t1003 + 16;
+    *(int*)t1003 = (int)((int)R_s00f8fc30::g_01490038);
+    ((GaitVec<GaitFoot>*)t1004)->erase((GaitFoot*)*(int*)t1004, (GaitFoot*)*(int*)((char*)t1004 + 4));
+    int t1011 = *(int*)t1004;
+    if (t1011 != 0) {
+        operator delete[]((void *)t1011);
+    }
+    *(int*)t1003 = (int)((int)R_s00f8fc30::g_013ef094);
+    if ((unsigned char)((unsigned char)freeFlag & 1) != 0) {
+        operator delete[]((void *)t1003);
+    }
+    return (void*)t1003;
 }
 
 // @ 0x00f8fce0

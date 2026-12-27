@@ -1412,52 +1412,71 @@ namespace SP { class cPlanetRecord; }
 namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
 void * GetPlayerHomePlanet();
 
+struct R_s00febc90 {
+    static int __cdecl FUN_01002bd0(...);
+    static int __cdecl FUN_01021300(...);
+};
+struct C_00bfc5f0_s00febc90 { int FUN_00bfc5f0(); };
+struct il2c_vr_s00febc90 { __forceinline int d4_s00febc90() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00febc90() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00febc90
 u8 SP::cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
 {
-    i32 count = (i32)(mNPCMissionReqEnd - mNPCMissionReqBegin);
-    if (index >= count)
-        return 0;
-
-    SP::cMissionRequisite* req = mNPCMissionReqBegin + index;
-    i32 n = (i32)(req->mSpeciesIDsEnd - req->mSpeciesIDsBegin);
-    for (i32 i = 0; i < n; i++)
-    {
-        u32 id = req->mSpeciesIDsBegin[i];
-        u8 ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(id);
-        if (!ok)
-            return 0;
+    int t1002;
+    int t1018, t1039, t1042, t1043;
+    bool t1048;
+    if ((int)index >= ((((il2c_vr_s00febc90*)((char*)this + 52))->d4_s00febc90()) / 56)) {
+        return (u8)(false);
     }
-
-    if (empire != 0)
-    {
-        if (empire != SP::GetPlayerEmpire())
-        {
-            i32 lvl = MOPS(empire)->FUN_00c317a0();
-            if (lvl < req->mMinWeaponryLevel)
-                return 0;
-        }
+    int t1022 = (*(int*)&mNPCMissionReqBegin) + ((((int)index * 8) - (int)index) * 8);
+    int t1023 = (((il2c_vr_s00febc90*)((char*)t1022 + 8))->d4_s00febc90()) >> 2;
+    int t1024 = 0;
+    if (t1023 > 0) {
+        do {
+            int t1026 = *(int*)((char*)*(int*)((char*)t1022 + 8) + t1024*4);
+            int t1035 = (int)((SP::cSPBadgeManager*)((C_00bfc5f0_s00febc90*)((int)SpaceGameGet()))->FUN_00bfc5f0())->FUN_00fe4180(t1026);
+            if ((unsigned char)t1035 != (unsigned char)0) {
+                t1024 = t1024 + 1;
+            } else {
+                t1048 = false;
+                return (u8)((bool)t1048);
+            }
+        } while (t1024 < t1023);
     }
-    return 1;
+    if (((int)empire == 0 || (t1039 = (int)SP::GetPlayerEmpire(), (int)empire == t1039)) || (t1042 = (int)empire, t1043 = (int)cEmpireGetWeaponryLevel((void*)t1042), t1043 >= *(int*)((char*)t1022 + 4))) {
+        return (u8)(true);
+    }
+    t1048 = false;
+    return (u8)((bool)t1048);
 }
 
+struct R_s00febd30 {
+    static int __cdecl FUN_01002bd0(...);
+};
+struct C_00bfc5f0_s00febd30 { int FUN_00bfc5f0(); };
+struct il2c_vr_s00febd30 { __forceinline int d4_s00febd30() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s00febd30() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x00febd30
 u8 SP::cSPMissionManager::FUN_00febd30(i32 index)
 {
-    i32 count = (i32)(mColonyMissionReqEnd - mColonyMissionReqBegin);
-    if (index >= count)
-        return 0;
-
-    SP::cMissionRequisite* req = mColonyMissionReqBegin + index;
-    i32 n = (i32)(req->mSpeciesIDsEnd - req->mSpeciesIDsBegin);
-    for (i32 i = 0; i < n; i++)
-    {
-        u32 id = req->mSpeciesIDsBegin[i];
-        u8 ok = ((cGameData_s00fe_e3d0*)SpaceGameGet())->SetGameDataOwner2()->FUN_00fe4180(id);
-        if (!ok)
-            return 0;
+    int t1002;
+    int t1018;
+    if ((int)index >= ((((il2c_vr_s00febd30*)((char*)this + 72))->d4_s00febd30()) / 56)) {
+        return (u8)(false);
     }
-    return 1;
+    int t1021 = (*(int*)&mColonyMissionReqBegin) + ((((int)index * 8) - (int)index) * 8);
+    int t1023 = (((il2c_vr_s00febd30*)((char*)t1021 + 8))->d4_s00febd30()) >> 2;
+    int t1024 = 0;
+    if (t1023 > 0) {
+        do {
+            int t1026 = *(int*)((char*)*(int*)((char*)t1021 + 8) + t1024*4);
+            int t1035 = (int)((SP::cSPBadgeManager*)((C_00bfc5f0_s00febd30*)((int)SpaceGameGet()))->FUN_00bfc5f0())->FUN_00fe4180(t1026);
+            if ((unsigned char)t1035 != (unsigned char)0) {
+                t1024 = t1024 + 1;
+            } else {
+                return (u8)(false);
+            }
+        } while (t1024 < t1023);
+    }
+    return (u8)(true);
 }
 
 // @ 0x00febdc0
@@ -1691,79 +1710,176 @@ void SP::cSPMissionManager::FUN_00fec4e0()
     }
 }
 
+struct il2c_vc0_00fec590 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_00fec590 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc2_00fec590 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual int s30();
+};
+struct il2c_vc3_00fec590 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_00fec590 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00fec590
 cSPMission* C_00fec590_s01012910::CreateMissionFromID(uint32_t nMissionID, uint32_t nArg2, uint32_t nArg3, uint32_t nArg4)
 {
-    cGameNounManager* pMgr = (cGameNounManager*)SP::NounManager();
-    if (pMgr == 0)
-        return 0;
-
-    cProperty* pProp = 0;
-    cIPropertyManager* pPM = (cIPropertyManager*)SP::PropertyManager();
-    if (pProp != 0) {
-        cProperty* pOld = pProp;
-        pProp = 0;
-        pOld->Release();
-    }
-    pPM->v2c(nMissionID, 0x2ae1a8e, (void**)&pProp);
-    if (pProp == 0)
-        return 0;
-
-    tKey key;
-    key.mType = 0;
-    key.mInstance = 0;
-    key.mGroup = 0;
-    if (!GetPropertyAsKey_006a1250(pProp, 0x874b25b6, &key)) {
-        if (pProp != 0)
-            ((cRefObj*)pProp)->Release();
+    int n1;
+    int r1;
+    int r2 = (int)SP::NounManager();
+    int n2 = 0;
+    if (r2 == n2) {
         return 0;
     }
-
-    cSPMission* pMission = 0;
-    switch ((int32_t)key.mType) {
-        case (int32_t)0x9bdd8110: pMission = pMgr->CreateMissionFindAliens();      break;
-        case (int32_t)0x9bd15777: pMission = pMgr->FUN_00fec3a0();                 break;
-        case (int32_t)0x91531c40: pMission = pMgr->CreateMissionTradeRoute();      break;
-        case (int32_t)0xa1396bc8: pMission = pMgr->CreateMissionHappinessEvent();  break;
-        case (int32_t)0xa4b0a2df: pMission = pMgr->CreateRaidEvent();              break;
-        case (int32_t)0xa6b569f0: pMission = pMgr->CreateMissionMultiDelivery();   break;
-        case (int32_t)0xa7c92499: pMission = pMgr->CreateGenericPressureEvent();   break;
-        case (int32_t)0xd65fef61: pMission = pMgr->CreateMissionTrade();           break;
-        case (int32_t)0xb05a389f: pMission = pMgr->CreateMissionStory201();        break;
-        case (int32_t)0xc4956aa7: pMission = pMgr->CreateRaidPlunderEvent();       break;
-        case (int32_t)0xf8d26ebe: pMission = pMgr->CreateMissionMultiStep();       break;
-        case (int32_t)0x008ef6a62: pMission = pMgr->CreateMissionScan();           break;
-        case (int32_t)0x0138e7c32: pMission = pMgr->FUN_00fec360();                break;
-        case (int32_t)0x0426613e9: pMission = pMgr->CreateMissionWar();            break;
-        case (int32_t)0x02ee35d17: pMission = pMgr->FUN_00fec380();                break;
-        case (int32_t)0x018b48685: pMission = pMgr->CreateMissionMakeAlly();       break;
-        case (int32_t)0x0199219ff: pMission = pMgr->CreateMissionBalance();        break;
-        case (int32_t)0x0228ad516: pMission = pMgr->CreateMissionExplore();        break;
-        case (int32_t)0x0311cc10f: pMission = pMgr->CreateMissionBiosphere();      break;
-        case (int32_t)0x03f013663: pMission = pMgr->CreateMissionFetch();          break;
-        case (int32_t)0x053da5f60: pMission = pMgr->CreateMissionUseTool();        break;
-        case (int32_t)0x044fe5504: pMission = pMgr->CreateMissionColonize();       break;
-        case (int32_t)0x045c3d5e9: pMission = pMgr->CreateMissionEradicate();      break;
-        case (int32_t)0x060462563: pMission = pMgr->CreateMissionTerraform();      break;
-        case (int32_t)0x07b883cb5: pMission = pMgr->CreateMissionFlight101();      break;
-    }
-
-    if (pMission != 0) {
-        pMission->SetMissionID(nMissionID);
-        pMission->FUN_00c47140(nArg2);
-        pMission->FUN_00c45d30(nArg3);
-        pMission->FUN_00febb50(nArg4);
-        if (pMission->v78() == 0) {
-            pMgr->RemoveNoun(pMission);
-            if (pProp != 0)
-                ((cRefObj*)pProp)->Release();
-            return 0;
+    int n3 = n2;
+    il2c_vc1_00fec590* obj1 = (il2c_vc1_00fec590*)SP::PropertyManager();
+    int n4 = n3;
+    il2c_vc1_00fec590* obj2 = obj1;
+    if (n4 != n2) {
+        il2c_vc0_00fec590* r1015 = (il2c_vc0_00fec590*)n3;
+        n3 = n2;
+        if (r1015 != 0) {
+            r1015->s1();
         }
     }
-
-    if (pProp != 0)
-        ((cRefObj*)pProp)->Release();
-    return pMission;
+    obj2->s11(nMissionID, 44964494, (int)&n3);
+    int n5 = n3;
+    int il2c_f1c = 0;
+    int il2c_f2d = 0;
+    int il2c_f3e = 0;
+    if (n5 != n2) {
+        int buf1[3];
+        *&buf1[0] = n2;
+        *&buf1[1] = n2;
+        *&buf1[2] = n2;
+        if ((unsigned char)GetPropertyAsKey_006a1250((void*)n5, 0x874b25b6, &buf1) != 0) {
+            int n6 = *&buf1[0];
+            n1 = 0;
+            switch (n6) {
+              default:
+                il2c_f1c = 1;
+                break;
+              case -1679982320:
+                r1 = (int)((cGameNounManager*)r2)->CreateMissionFindAliens();
+                do {
+                    break;
+                  case -1680779401:
+                    r1 = (int)((cGameNounManager*)r2)->FUN_00fec3a0();
+                    break;
+                  case -1856824256:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionTradeRoute();
+                    break;
+                  case -1590072376:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionHappinessEvent();
+                    break;
+                  case -1498060304:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionMultiDelivery();
+                    break;
+                  case -1531927841:
+                    r1 = (int)((cGameNounManager*)r2)->CreateRaidEvent();
+                    break;
+                  case -1479990119:
+                    r1 = (int)((cGameNounManager*)r2)->CreateGenericPressureEvent();
+                    break;
+                  case -996840793:
+                    r1 = (int)((cGameNounManager*)r2)->CreateRaidPlunderEvent();
+                    break;
+                  case -1336264545:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionStory201();
+                    break;
+                  case -698355871:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionTrade();
+                    break;
+                  case 149908066:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionScan();
+                    break;
+                  case -120426818:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionMultiStep();
+                    break;
+                  case 328105010:
+                    r1 = (int)((cGameNounManager*)r2)->FUN_00fec360();
+                    break;
+                  case 579523862:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionExplore();
+                    break;
+                  case 429005311:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionBalance();
+                    break;
+                  case 414484101:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionMakeAlly();
+                    break;
+                  case 786652439:
+                    r1 = (int)((cGameNounManager*)r2)->FUN_00fec380();
+                    break;
+                  case 1057044067:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionFetch();
+                    break;
+                  case 823968015:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionBiosphere();
+                    break;
+                  case 1113986025:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionWar();
+                    break;
+                  case 1170462185:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionEradicate();
+                    break;
+                  case 1157518596:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionColonize();
+                    break;
+                  case 1406820192:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionUseTool();
+                    break;
+                  case 2072526005:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionFlight101();
+                    break;
+                  case 1615209827:
+                    r1 = (int)((cGameNounManager*)r2)->CreateMissionTerraform();
+                } while (0);
+                n1 = r1;
+                if (n1 == n2) {
+                    il2c_f2d = 1;
+                    break;
+                }
+                ((cSPMission*)n1)->SetMissionID(nMissionID);
+                ((cSPMission*)n1)->FUN_00c47140(nArg2);
+                ((cSPMission*)n1)->FUN_00c45d30(nArg3);
+                ((cSPMission*)n1)->FUN_00febb50(nArg4);
+                if ((unsigned char)((il2c_vc2_00fec590*)n1)->s30() != 0) {
+                    il2c_f3e = 1;
+                    break;
+                }
+                ((cGameNounManager*)r2)->RemoveNoun((cSPMission*)n1);
+            }
+        }
+        if (il2c_f3e == 0) {
+            if (il2c_f2d == 0) {
+                if (il2c_f1c == 0) {
+                    int n7 = n3;
+                    if (n7 != n2) {
+                        ((il2c_vc3_00fec590*)n7)->s1();
+                    }
+                }
+            }
+        }
+    }
+    if (il2c_f3e == 0) {
+        if (il2c_f2d == 0) {
+            if (il2c_f1c == 0) {
+                return 0;
+            }
+        }
+    }
+    int n8 = n3;
+    if (n8 != n2) {
+        ((il2c_vc4_00fec590*)n8)->s1();
+    }
+    return (cSPMission*)n1;
 }
 
 // @ 0x00fec8a0
@@ -2721,31 +2837,49 @@ void cSPMissionManager_s00fe_d430::PostLoad()
     }
 }
 
+extern "C" int __cdecl FUN_01021300(...);
 // @ 0x00fee3d0
 char cSPMissionManager_s00fe_e3d0::FUN_00fee3d0(void* empire, void* planet)
 {
-    cEmpire* player = (cEmpire*)SP::GetPlayerEmpire();
-    void* home = cEmpireGetHomePlanet(player);
-    unsigned count = GetNumNonEventMissions(0);
-    if (empire == player) {
-        if (planet != home) {
-            if (count >= mMaxMissions || !FUN_00fec900(planet)) {
-                return 0;
+    bool t1028;
+    int t1043;
+    bool t1057;
+    int t1006 = (int)SP::GetPlayerEmpire();
+    int t1015 = ((int)cEmpireGetHomePlanet((void*)t1006));
+    int t1016 = (int)((cSPMissionManager_s00fe_d430*)this)->GetNumNonEventMissions((char)0);
+    if ((int)empire == t1006) {
+        int t1020 = (int)(*(int*)&(*(float*)&planet));
+        if (t1020 == t1015) {
+            t1057 = true;
+            return (char)((bool)t1057);
+        }
+        if ((unsigned int)t1016 < mMaxMissions) {
+            if ((unsigned char)((int)((C_00fec590_s01012910*)(int)this)->FUN_00fec900((void *)t1020)) != (unsigned char)0) {
+                t1057 = true;
+                return (char)((bool)t1057);
             }
         }
-    } else {
-        if (count >= mMaxMissions || !FUN_00fec8a0(planet)) {
-            return 0;
-        }
-        unsigned playerID = ((cEmpire*)SP::GetPlayerEmpire())->mEmpireID;
-        unsigned empireID = ((cEmpire*)empire)->mEmpireID;
-        float damage = ((RelBook*)SP::RelationshipManager())->GetRel(empireID, playerID, 0);
-        float tuning = ((cSpaceRelationshipTuning_s0104_0860*)GetSpaceRelationshipTuning())->TuningGetThreshold();
-        if (tuning > damage) {
-            return 0;
-        }
+        t1028 = false;
+        return (char)((bool)t1028);
     }
-    return 1;
+    if ((unsigned int)t1016 >= mMaxMissions) {
+        t1028 = false;
+        return (char)((bool)t1028);
+    }
+    if ((unsigned char)((int)((C_00fec590_s01012910*)(int)this)->FUN_00fec8a0((void *)(*(int*)&(*(float*)&planet)))) == (unsigned char)0) {
+        t1028 = false;
+        return (char)((bool)t1028);
+    }
+    int t1038 = *(int*)((char*)(int)SP::GetPlayerEmpire() + 132);
+    int t1039 = *(int*)((char*)empire + 132);
+    float t19 = (float)((RelBook*)(((int)((int(__thiscall*)(void*))SP::RelationshipManager)((void*)t1039))))->GetRel((unsigned int)t1039, (unsigned int)t1038, 0);
+    *(float*)&((*(float*)&planet)) = (float)t19;
+    if (((float)((cSpaceRelationshipTuning_s0104_0860*)(int)GetSpaceRelationshipTuning())->TuningGetThreshold()) > (float)((*(float*)&planet))) {
+        t1028 = false;
+        return (char)((bool)t1028);
+    }
+    t1057 = true;
+    return (char)((bool)t1057);
 }
 
 // @ 0x00fee480

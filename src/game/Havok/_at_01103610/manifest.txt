@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/Havok/_at_01103610.cpp  ?construct@hkMoppSettings@@QAEPAU1@H@Z  01103610  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

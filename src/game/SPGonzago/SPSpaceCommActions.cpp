@@ -1874,38 +1874,51 @@ struct Vec3_s00bf_4170 { float mX, mY, mZ; };
 
 void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);
 
+extern "C" unsigned char g_015b7600[];
+struct View00bf4a60_s0102f5a0 {};
+union Call00bf4a60_s0102f5a0 { void (__fastcall* fn)(void*, int, int*, const Vec3_s00bf_4170*); void (View00bf4a60_s0102f5a0::*method)(unsigned int, unsigned int); };
 // @ 0x0102f5a0
 bool cSlotPool_s0102_f0d0::f0102f5a0(int arg)
 {
-    (void)arg;
-    bool found = false;
-    int slot = mNext5;
-    for (int i = 0; i < 3; ++i) {
-        if (mTaken5[slot] == 0) {
-            found = true;
-            break;
+    int t1005 = mNext5;
+    bool v_l1 = false;
+    int t1007 = 0;
+    for (;;) {
+        if (*(int*)((char*)this + t1005*4 + 288) != 0) {
+            t1005 = ((int)&*(int*)((char*)t1005 + 1)) % 3;
+            t1007 = t1007 + 1;
+            if (t1007 < 3) {
+                continue;
+            }
+        } else {
+            v_l1 = true;
         }
-        slot = (slot + 1) % 3;
+        break;
     }
-    Triple* e = &mEntries[slot * 7];
-    for (int j = 0; j < 0x1c; j += 4) {
-        SetModelTypeKey(nullptr, 0, (int*)&g_ProtoKeys[j / 4], (const Vec3_s00bf_4170*)e);
-        ++e;
+    int t1015 = (int)&*(int*)((char*)(((int)(t1005 * 84))) + (int)this + 36);
+    int t1016 = 0;
+    do {
+        Call00bf4a60_s0102f5a0 setKey;
+        setKey.fn = &SetModelTypeKey;
+        (((View00bf4a60_s0102f5a0*)arg)->*setKey.method)((unsigned int)(*(int*)((char*)t1016 + (int)g_015b7600)), t1015);
+        t1016 = t1016 + 4;
+        t1015 = t1015 + 12;
+    } while ((unsigned int)t1016 < 28);
+    *(int*)((char*)(((int)&mSlotMask))) &= ((int)(~((int)(1 << t1005))));
+    if (t1005 == mNext5) {
+        mNext5 = (int)(((int)(((int)(mNext5 + 1)) % 3)));
     }
-    mSlotMask &= ~(1 << slot);
-    int cur = mSlotMask;
-    if (slot == mNext5)
-        mNext5 = (mNext5 + 1) % 3;
-    while (cur != 7) {
-        f0102f340();
-        cur = mSlotMask;
+    if (mSlotMask != 7) {
+        do {
+            this->f0102f340();
+        } while ((int)mSlotMask != 7);
     }
-    int curB = mCacheMask;
-    while (curB != 7) {
-        f0102f4a0();
-        curB = mCacheMask;
+    if ((int)mCacheMask != 7) {
+        do {
+            this->f0102f4a0();
+        } while ((int)mCacheMask != 7);
     }
-    return found;
+    return v_l1;
 }
 
 // @ 0x0102f660

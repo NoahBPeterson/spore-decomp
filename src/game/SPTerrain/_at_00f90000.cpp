@@ -19,6 +19,7 @@
 #include "EA/ResourceMan/Key.h"
 #include "SP/cDirectPropertyList.h"
 #include "cSPColorRGBA.h"
+#include "rw/math/fpu/VectorTemplates.h"
 extern EA::Random::RandomLinearCongruential sRandom;   // 0x016778dc
 struct IDirect3DDevice9; extern IDirect3DDevice9* g_d3dDevice;   // 0x016f89d0
 extern float const g_f1470f1c;   // 0x01470f1c   2.0f
@@ -388,52 +389,74 @@ extern "C" bool __fastcall FUN_00f95230(char* self, int, int code, int* desc, in
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_01490304[];
+extern "C" unsigned char g_01490308[];
+extern "C" unsigned char g_016c9da4[];
+extern "C" unsigned char g_016c9da8[];
+extern "C" unsigned char g_016c9dac[];
+extern "C" unsigned char g_016c9db0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00f952b0 { virtual void f(); int m0; __forceinline il2c_bc0_s00f952b0(int q0) { m0 = q0; } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00f952b0 { virtual void f();  __forceinline il2c_bc1_s00f952b0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00f952b0 { virtual void f();  __forceinline il2c_bc2_s00f952b0() {  } };
+#pragma pack(pop)
 // @ 0x00f952b0
 extern "C" void* __fastcall FUN_00f952b0(char* self, int, int a2)
 {
-    *(void**)(self + 4) = (void*)0x13ef094;
-    *(uint32_t*)(self + 8) = 0;
-    *(int*)(self + 0xc) = a2;
-    *(uint32_t*)(self + 0x1c) = 0;
-    *(uint32_t*)(self + 0x24) = 0;
-    *(void**)(self + 0) = (void*)0x1490308;
-    *(void**)(self + 4) = (void*)0x1490304;
-    *(uint32_t*)(self + 0x10) = 0;
-    *(uint32_t*)(self + 0x14) = 0;
-    *(uint8_t*)(self + 0x18) = 0;
-    *(uint32_t*)(self + 0x20) = 0;
-    *(uint8_t*)(self + 0x19) = 1;
-    *(uint8_t*)(self + 0x28) = 1;
-    *(uint16_t*)(self + 0x2c) = 0;
-    *(uint16_t*)(self + 0x2e) = 0;
-    *(uint32_t*)(self + 0x30) = *(uint32_t*)0x16c9da4;
-    *(uint32_t*)(self + 0x34) = *(uint32_t*)0x16c9da8;
-    *(uint32_t*)(self + 0x38) = *(uint32_t*)0x16c9dac;
-    *(uint32_t*)(self + 0x3c) = *(uint32_t*)0x1485720;
-    ((Mat3Assign*)(self + 0x40))->Assign((void*)0x16c9db0);
-    *(uint16_t*)(self + 0x66) = 0;
-    *(uint16_t*)(self + 0x64) = 0;
-    *(uint32_t*)(self + 0x68) = *(uint32_t*)0x16c9da4;
-    *(uint32_t*)(self + 0x6c) = *(uint32_t*)0x16c9da8;
-    *(uint32_t*)(self + 0x70) = *(uint32_t*)0x16c9dac;
-    *(uint32_t*)(self + 0x74) = *(uint32_t*)0x1485720;
-    ((Mat3Assign*)(self + 0x78))->Assign((void*)0x16c9db0);
-    *(uint32_t*)(self + 0x9c) = 0;
-    *(uint32_t*)(self + 0xa0) = 0;
-    *(uint32_t*)(self + 0xa4) = 0;
-    *(uint32_t*)(self + 0xa8) = 0;
-    *(uint32_t*)(self + 0xac) = 0;
-    *(uint32_t*)(self + 0xb0) = 0;
-    *(uint32_t*)(self + 0xbc) = 0;
-    *(uint32_t*)(self + 0xc0) = 0;
-    *(uint32_t*)(self + 0xc4) = 0;
-    *(uint32_t*)(self + 0xc8) = 0;
-    *(uint32_t*)(self + 0xcc) = 0;
-    *(uint32_t*)(self + 0xd0) = 0;
-    *(uint32_t*)(self + 0xd4) = 0;
-    *(uint32_t*)(self + 0xd8) = 0;
-    *(uint32_t*)(self + 0xe0) = 0;
-    return self;
+    int t1004 = 0;
+    int t1007 = (int)self;
+    ((il2c_bc0_s00f952b0*)((char*)t1007 + 4))->il2c_bc0_s00f952b0::il2c_bc0_s00f952b0(t1004);
+    *(int*)((char*)t1007 + 12) = (int)a2;
+    *(float*)((char*)t1007 + 28) = (float)(float)0;
+    *(float*)((char*)t1007 + 36) = (float)(float)0;
+    ((il2c_bc1_s00f952b0*)((char*)t1007 + 0))->il2c_bc1_s00f952b0::il2c_bc1_s00f952b0();
+    ((il2c_bc2_s00f952b0*)((char*)t1007 + 4))->il2c_bc2_s00f952b0::il2c_bc2_s00f952b0();
+    *(int*)((char*)t1007 + 16) = t1004;
+    *(int*)((char*)t1007 + 20) = t1004;
+    *(unsigned char*)((char*)t1007 + 24) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1007 + 32) = t1004;
+    unsigned char t1008 = 1;
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)t1007 + 25) = (unsigned char)t1008;
+    *(unsigned char*)((char*)t1007 + 40) = (unsigned char)t1008;
+    _ReadWriteBarrier();
+    *(unsigned short*)((char*)t1007 + 44) = (unsigned short)(0);
+    *(unsigned short*)((char*)t1007 + 46) = (unsigned short)(0);
+    *(float*)((char*)t1007 + 48) = (float)(float)(*(float*)g_016c9da4);
+    *(float*)((char*)t1007 + 52) = (float)(float)(*(float*)g_016c9da8);
+    *(float*)((char*)t1007 + 56) = (float)(float)(*(float*)g_016c9dac);
+    *(float*)((char*)t1007 + 60) = (float)(float)(1.0f);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(t1007 + 64))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_016c9db0);
+    *(unsigned short*)((char*)t1007 + 100) = (unsigned short)(0);
+    *(unsigned short*)((char*)t1007 + 102) = (unsigned short)(0);
+    *(float*)((char*)t1007 + 104) = (float)(float)(*(float*)g_016c9da4);
+    *(float*)((char*)t1007 + 108) = (float)(float)(*(float*)g_016c9da8);
+    *(float*)((char*)t1007 + 112) = (float)(float)(*(float*)g_016c9dac);
+    *(float*)((char*)t1007 + 116) = (float)(float)(1.0f);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)(t1007 + 120))->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_016c9db0);
+    *(int*)((char*)t1007 + 156) = t1004;
+    *(int*)((char*)t1007 + 160) = t1004;
+    *(int*)((char*)t1007 + 164) = t1004;
+    *(int*)((char*)t1007 + 168) = t1004;
+    *(int*)((char*)t1007 + 172) = t1004;
+    *(int*)((char*)t1007 + 176) = t1004;
+    *(int*)((char*)t1007 + 188) = t1004;
+    *(int*)((char*)t1007 + 192) = t1004;
+    *(int*)((char*)t1007 + 196) = t1004;
+    *(int*)((char*)t1007 + 200) = t1004;
+    *(int*)((char*)t1007 + 204) = t1004;
+    *(int*)((char*)t1007 + 208) = t1004;
+    *(int*)((char*)t1007 + 212) = t1004;
+    *(int*)((char*)t1007 + 216) = t1004;
+    *(int*)((char*)t1007 + 224) = t1004;
+    return (void*)t1007;
 }
 
 // @ 0x00f95430

@@ -841,41 +841,6 @@ struct EditorState {
     EditorState();
 };
 
-// @ 0x004346B0
-EditorState::EditorState()
-{
-    vtbl0 = (void*)0x013EC448;
-    f04 = 0;
-    vtbl8 = (void*)0x013EC438;
-    f0c = 0;
-    f1c = 0; f20 = 0; f24 = 0; f28 = 0;
-    b2c = false;
-    f30 = kF378;
-    b34 = true;
-    b38 = 0; b39 = 0; f3c = 0;
-    b40 = 0; b41 = 0; f44 = 0;
-    f150 = 0xfffffffe;
-    for (int i = 3; --i >= 0; ) f154[i] = 0;
-    f160 = 0; f164 = 0; f168 = 0; f16c = kF378;
-    f188 = 0; f18c = 0; f190 = 0;
-    b1a0 = 0; f1a4 = 0; b1a8 = 0; b1a9 = 0;
-    f1b4 = -1; f1b8 = -1; f1bc = -1; f1c0 = -2;
-    f1c4 = 1; f1c8 = 1; f1cc = 3;
-    f1d0 = kF064; f1d4 = kF720; f1d8 = kF720; f1dc = kF720;
-    f1e0 = kF414; f1e4 = kF410;
-    f218 = kF41c; f21c = kF418; f220 = kF378; f224 = kF378;
-    f228 = kF434; f22c = kF064;
-    b230 = 1;
-    f248 = -1;
-    f378 = 0;
-    b3c9 = 0;
-    f3d8 = -1; f3dc = 0;
-    b3e8 = 0;
-    f430 = -1; f434 = 0; b438 = 0; f43c = 0;
-    f440 = kF378; f444 = kF378; f450 = kF378;
-    f458 = 0; f45c = 0;
-    for (int i = 0; i < 3; i++) { f138[i] = kF378; f144[i] = kF378; }
-}
 }  // namespace m004346b0
 
 // ===========================================================================

@@ -32,6 +32,9 @@ using SP::cString;
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
 #include <new>
+#define GAME_STANDIN_ANIMATOR_CLEAR
+#define GAME_STANDIN_ROLLOVER
+#include "SPGonzago/StandInCallees.h"
 #include <stddef.h>
 #include <intrin.h>
 #include "SP/cEmpire.h"
@@ -46,6 +49,7 @@ using SP::cString;
 #include "SP/cSpeciesProfile.h"
 #include "SP/cConfigManager.h"
 #include "SP/cSPPaletteItem.h"
+#include "cSPUIPropertyLayout.h"
 using SP::cPropertyList;
 using EA::Stopwatch;
 #include "rw/math/vpu/Vector4.h"
@@ -411,7 +415,7 @@ struct C { void Setup(); void Shutdown(); void SetOwner(int a, int b, int c, int
 struct EventTree { void Nuke(int* node); };                                   // 0x00f240d0
 struct SPUIPropertyLayout { void* FUN_00e471e0(); };                          // 0x00e471e0
 struct PtrVec;
-struct PL { void FUN_00e47700(PtrVec* src); };                                // 0x00e47700
+struct PL { void FUN_00e47700(PtrVec* src); void FUN_00e47520(int flag, PL* t); };   // 0x00e47700, 0x00e47520
 struct VisNode {
     void SetVisibleRecursive(char on);                      // 0x00e46020
 };
@@ -1131,7 +1135,7 @@ public:
     void HidePanels();
     void ShowPanels();
     bool LoadImage(cUIWindow* pWindow, void* pResource);
-    bool HandleMessage(void* pMessage);
+    void HandleMessage(int flag, int message, int unused);
     uint32_t GetSelectedPaletteId();
     void UpdateState();  // 0x00e3afb0 (cSPUITimeline::UpdateState)
 };
@@ -3696,71 +3700,145 @@ namespace EA { namespace ResourceMan { class Manager; } }
 namespace SP { EA::ResourceMan::Manager * ResourceManager(); }
 struct cSPUIHost_s00677220 { bool Setup(EA::UTFWin::IWindow *, bool, bool); };
 
+struct il2c_vc0_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int);
+};
+struct il2c_vc1_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00e38240 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc3_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+struct il2c_vc4_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual void s7(int, int, int, int);
+};
+struct il2c_vc5_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc6_s00e38240 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int);
+};
+extern "C" unsigned char g_01481de0[];
+extern "C" unsigned char g_01481e00[];
+extern "C" unsigned char g_015fd918[];
+extern "C" unsigned char g_016acc4c[];
+extern "C" unsigned char g_016acc50[];
+extern "C" unsigned char g_016acc54[];
+extern "C" unsigned char g_016acc58[];
+struct C_004df400_s00e38240 { int FUN_004df400(); };
+struct cTimelineSporepediaCardData {
+    virtual void D00();                          // +0x00
+    virtual void SetAsset(const void* assetId);  // +0x04
+    virtual void Reset();                        // +0x08
+    cTimelineSporepediaCardData() throw();        // 0x00642100
+    char mPad04[0x78 - 0x04];
+};
+struct AssetView_fa20 {                          // defined in SPEditors/SPUIAssetView.cpp
+    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
+    virtual void SetContent(IWindow_s00e3_7f90* window, cTimelineSporepediaCardData* data, int a, int b);   // +0x1c
+    virtual void Reset();                        // +0x20
+    virtual void V24();
+    virtual void SetVisible(bool visible);       // +0x28
+    virtual void V2c();
+    virtual void SetFlags(bool a, bool b);       // +0x30
+    AssetView_fa20() throw();        // 0x00657f70
+    char mPad04[0x108 - 0x04];
+};
+struct C_006428c0_s00e38240 { void FUN_006428c0(unsigned int); };
+struct C_00b5f950_s00e38240 { void FUN_00b5f950(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00e38240
 void TimelineCards::UpdateCard()
 {
-    if (((cPropertyList*)SP::sAppProperties)->GetDescription(0x6dd5a65c))
-        return;
-    if (m_nIndex >= m_nTrackCount)
-        return;
-    if (m_apTracks[m_nIndex] == nullptr)
-        return;
-
-    Key_s00e3_7f90 key;
-    key.m_nGroup = 0;
-    key.m_nType = 0;
-    key.m_nInstance = 0;
-    if (!GetSetting1())
-        return;
-
-    if (!gbCardInitialised) {
-        gbCardInitialised = true;
-        gKeyCardData.m_nGroup = 0;
-        gKeyCardData.m_nType = 0;
-        gKeyCardData.m_nInstance = 0;
+    int v_l28[3];
+    int v_l16[4];
+    int t1050;
+    int t1076;
+    int t1002 = (int)this;
+    if ((unsigned char)((int)((SP::cDirectPropertyList*)(int)(*(int*)g_015fd918))->BoolProp(1842718300)) == (unsigned char)0) {
+        int t1007 = *(int*)((char*)t1002 + 1168);
+        if ((unsigned int)t1007 < (unsigned int)*(int*)((char*)t1002 + 1160)) {
+            int t1009 = 0;
+            if (*(int*)((char*)t1002 + t1007*4 + 884) != t1009) {
+                (v_l28[0]) = t1009;
+                (v_l28[1]) = t1009;
+                (v_l28[2]) = t1009;
+                if ((unsigned char)((int)((il2c_vc0_s00e38240*)(int)GetSetting1())->s11(((int)&v_l28))) != (unsigned char)0) {
+                    if ((unsigned char)((unsigned char)(*(unsigned char*)g_016acc58) & (unsigned char)1) == (unsigned char)0) {
+                        *(int*)g_016acc58 = (int)((int)(*(int*)g_016acc58) | 1);
+                        *(int*)g_016acc4c = t1009;
+                        *(int*)g_016acc50 = t1009;
+                        *(int*)g_016acc54 = t1009;
+                    }
+                    if ((unsigned char)(int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)((unsigned int)&v_l28), *(EA::ResourceMan::Key const*)g_016acc4c) != 0) {
+                        if ((v_l28[1]) != 1198168263) {
+                            int t1031 = (int)&v_l28;
+                            int t1032 = (int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)t1031, *(EA::ResourceMan::Key const*)((int)((C_004df400_s00e38240*)(int)SP::GetSpeciesManagerInstance())->FUN_004df400()));
+                            if ((unsigned char)t1032 != (unsigned char)0) {
+                                int t1035 = (v_l28[1]);
+                                int t1036 = (v_l28[0]);
+                                int t1037 = (v_l28[2]);
+                                int t1039 = t1002 + 964;
+                                *(int*)g_016acc4c = t1036;
+                                *(int*)g_016acc50 = t1035;
+                                *(int*)g_016acc54 = t1037;
+                                (v_l16[1]) = t1035;
+                                int t1040 = *(int*)t1039;
+                                (v_l16[3]) = t1009;
+                                (v_l16[0]) = t1036;
+                                (v_l16[2]) = t1037;
+                                if (t1040 != t1009) {
+                                    ((il2c_vc1_s00e38240*)t1040)->s2();
+                                }
+                                if (*(int*)t1039 == t1009) {
+                                    int t1046 = (int)operator new[](120, (char const *)g_01481e00, (int)t1009, (unsigned int)t1009, (char const *)t1009, (int)t1009);
+                                    if (t1046 != t1009) {
+                                        t1050 = (int)new ((void*)t1046) cTimelineSporepediaCardData();
+                                    } else {
+                                        t1050 = 0;
+                                    }
+                                    ((C_006428c0_s00e38240*)t1039)->FUN_006428c0(t1050);
+                                }
+                                ((il2c_vc2_s00e38240*)*(int*)t1039)->s1(((int)&v_l16));
+                                int t1065 = *(int*)((char*)t1002 + *(int*)((char*)t1002 + 1168)*4 + 968);
+                                if (t1065 != t1009) {
+                                    ((il2c_vc3_s00e38240*)t1065)->s8();
+                                }
+                                if (*(int*)((char*)t1002 + *(int*)((char*)t1002 + 1168)*4 + 968) == t1009) {
+                                    int t1072 = (int)operator new[](264, (char const *)g_01481de0, (int)t1009, (unsigned int)t1009, (char const *)t1009, (int)t1009);
+                                    if (t1072 != t1009) {
+                                        t1076 = (int)new ((void*)t1072) AssetView_fa20();
+                                    } else {
+                                        t1076 = 0;
+                                    }
+                                    ((C_00b5f950_s00e38240*)((t1002 + (*(int*)((char*)t1002 + 1168) * 4)) + 968))->FUN_00b5f950(t1076);
+                                }
+                                int t1084 = *(int*)((char*)t1002 + 1168);
+                                ((il2c_vc4_s00e38240*)*(int*)((char*)t1002 + t1084*4 + 968))->s7(*(int*)((char*)t1002 + t1084*4 + 884), *(int*)t1039, t1009, t1009);
+                                ((il2c_vc5_s00e38240*)*(int*)((char*)t1002 + *(int*)((char*)t1002 + 1168)*4 + 968))->s12(t1009, t1009);
+                                ((il2c_vc6_s00e38240*)*(int*)((char*)t1002 + *(int*)((char*)t1002 + 1168)*4 + 968))->s10(1);
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
-
-    if (!(*(const EA::ResourceMan::Key*)&key != *(const EA::ResourceMan::Key*)&gKeyCardData))
-        return;
-    if (key.m_nType == 0x476a98c7)
-        return;
-
-    SP::GetSpeciesManagerInstance();
-    Key_s00e3_7f90 other = *(const Key_s00e3_7f90*)FUN_004df400();
-    if (!(*(const EA::ResourceMan::Key*)&key != *(const EA::ResourceMan::Key*)&other))
-        return;
-
-    gKeyCardData = key;
-
-    cSporepediaCardData* pData = (cSporepediaCardData*)m_cardData.m_pObject;
-    if (pData != nullptr)
-        pData->Release();
-    if (pData == nullptr) {
-        pData = (cSporepediaCardData*)operator_new(
-            0x78, "UI/TimelineSporepediaCardData", 0, 0, 0, 0);
-        if (pData != nullptr)
-            FUN_006428c0(pData->Construct());
-    }
-    pData = (cSporepediaCardData*)m_cardData.m_pObject;
-    uint32_t aInfo[2];
-    aInfo[0] = 0;
-    aInfo[1] = 0;
-    pData->Get(aInfo);
-
-    IWindow_s00e3_7f90* pTrack = m_apTracks[m_nIndex];
-    if (m_apCardViews[m_nIndex].m_pObject != nullptr)
-        ((IWindow_s00e3_7f90*)m_apCardViews[m_nIndex].m_pObject)->Reset20();
-    if (m_apCardViews[m_nIndex].m_pObject == nullptr) {
-        cSporepediaCardView* pView = (cSporepediaCardView*)operator_new(
-            0x108, "UI/TimelineSporepediaCardView", 0, 0, 0, 0);
-        if (pView != nullptr)
-            AssignCardView(&m_apCardViews[m_nIndex], pView->Construct());
-    }
-
-    IWindow_s00e3_7f90* pView = (IWindow_s00e3_7f90*)m_apCardViews[m_nIndex].m_pObject;
-    pView->SetContent1c(pTrack, m_cardData.m_pObject, 0, 0);
-    pView->SetFlag30(false, false);
-    pView->SetFlag28(true);
 }
 
 // @ 0x00e38450
@@ -5222,27 +5300,55 @@ void cSPUITimeline_s00e3_a990::RestorePlayback()
     mpAnimator->ClearAll();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00e3b1f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_gm1_s00e3b1f0 { void m(unsigned int); };
+typedef void (il2c_gm1_s00e3b1f0::*il2c_gp1_s00e3b1f0)(unsigned int);
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+struct C_008105b0_s00e3b1f0 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00e39300_s00e3b1f0 { void FUN_00e39300(unsigned int); };
+struct C_00e39350_s00e3b1f0 { void FUN_00e39350(unsigned int); };
 // @ 0x00e3b1f0
 void cSPUITimeline_s00e3_a990::HidePanels()
 {
-    SetRunning(0);
-    mpAnimator->ClearAll();
+    unsigned __int64 t13;
+    unsigned __int64 t14;
+    int v_l8[2];
+    ((C_00e39300_s00e3b1f0*)this)->FUN_00e39300(0);
+    ((cSPUIAnimator_s007f8c20*)(*(int*)&mpAnimator))->ClearAll();
     mnMode = 12;
-    cUIWindow* pWindow = mpLeftLayout->FindWindowByID(0x64d29c0, 1);
-    pWindow->SetVisible(1, 1);
-    InitGonzagoSubsystem(0);
-    mbExtraReset = false;
-    if (mnExtraMode == 1) {
-        mnExtraStartLow = 0;
-        mnExtraStartHigh = 0;
-        mnExtraEndLow = 0;
+    ((il2c_vc0_s00e3b1f0*)((int)((cSPUILayout*)((C_008105b0_s00e3b1f0*)(*(int*)&mpLeftLayout)))->FindWindowByID(105720256, true)))->s31(1, 1);
+    ((C_00e39350_s00e3b1f0*)this)->FUN_00e39350(0);
+    mbExtraReset = (unsigned char)(0);
+    _ReadWriteBarrier();
+    if ((int)mnExtraMode == 1) {
+        t13 = (unsigned __int64)__rdtsc();
+        t14 = (unsigned __int64)(t13 >> 32);
         mnExtraEndHigh = 0;
-    } else {
-        mnExtraStartLow = 0;
-        mnExtraStartHigh = 0;
         mnExtraEndLow = 0;
-        mnExtraEndHigh = 0;
+        mnExtraStartLow = (int)(unsigned int)t13;
+        mnExtraStartHigh = (int)(unsigned int)t14;
+        return;
     }
+    int t1030 = (int)&v_l8;
+    (((il2c_gm1_s00e3b1f0*)(t1030))->*(*(il2c_gp1_s00e3b1f0*)g_013cc2b8))((unsigned int)(t1030));
+    mnExtraEndHigh = 0;
+    int* hs_p1 = (int*)((char*)this + 1304);
+    *hs_p1 = 0;
+    mnExtraStartLow = (v_l8[0]);
+    mnExtraStartHigh = (v_l8[1]);
 }
 
 // The image of a timeline entry: an owned reference
@@ -5293,11 +5399,110 @@ bool cSPUITimeline_s00e3_a990::LoadImage(cUIWindow* pWindow, void* pResource)
     return SetWindowDrawableImage((UIWindowInterface*)pWindow, image.mpObject, -1) && loaded;
 }
 
+struct il2c_k3_s00e3b390 { int m0, m1, m2; };
+struct il2c_vc0_s00e3b390 { virtual void s0(); virtual void s1(); virtual int s2(); };
+struct il2c_vc1_s00e3b390 { virtual void s0(); virtual void s1(); };
+struct il2c_vc2_s00e3b390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc3_s00e3b390 { virtual void s0(); virtual int s1(); };
+struct TimelineView_s00e3b390 {
+    char pad_0[460];
+    int f_1cc;
+    int f_1d0;
+    int f_1d4;
+    int f_1d8;
+};
+struct InfoView_s00e3b390 { char pad_0[44]; int f_2c; };
+extern "C" unsigned char g_013f6b3c[];
+namespace SP {
+struct Ed1880Ext { bool Init_005c6810(const EA::ResourceMan::Key& key, int a, unsigned int b); };
+class cSPPaletteItem_s005e_e480;
+struct cSPPaletteInfo_s005e_e480;
+class cSPEditorVehicleAbilities { public: cSPEditorVehicleAbilities(::ResourceKey vehicleKey, uint32_t abilityListPropID, uint32_t typeInstance, uint32_t modelType, bool showStats); };
+namespace Pollen { struct IRefObject; struct RefObject { RefObject(IRefObject* object); }; }
+}
+struct SpaceInv { void SetItem(SP::cSPPaletteItem_s005e_e480* item, SP::cSPPaletteInfo_s005e_e480* info, SP::cSPEditorVehicleAbilities* content, bool show); };
 // @ 0x00e3b390
-bool cSPUITimeline_s00e3_a990::HandleMessage(void* pMessage)
+void cSPUITimeline_s00e3_a990::HandleMessage(int arg1, int arg2, int arg3)
 {
-    (void)pMessage;
-    return false;
+    TimelineView_s00e3b390* self = (TimelineView_s00e3b390*)this;
+    int buf1[3];
+    int r1;
+    int n1 = 0;
+    if (arg2 != n1) {
+        int n2 = *(int*)((char*)arg2 + 0x68);
+        if (n2 != n1) {
+            if (n2 == 1269310704 || n2 == -1373427258) {
+                if (self->f_1cc != n1) {
+                    if (self->f_1d0 != n1) {
+                        int n3 = self->f_1d4;
+                        if (n3 != n1) {
+                            if ((unsigned char)arg1 != 0) {
+                                int r2 = (int)((cCameraManager_s0098_f940*)arg2)->ActiveControllerIndex();
+                                if (r2 == n1) {
+                                    return;
+                                }
+                                int n4 = (int)&buf1;
+                                *&buf1[0] = n1;
+                                *&buf1[1] = n1;
+                                *&buf1[2] = n1;
+                                FUN_00e39420((void*)r2, 13, (Vector3*)n4);
+                                SP::Ed1880Ext* obj1 = (SP::Ed1880Ext*)self->f_1cc;
+                                unsigned char n5 = n2 == 1269310704;
+                                obj1->Init_005c6810(*(const EA::ResourceMan::Key*)&buf1, n1, n5 != 0 ? -1313803218 : 35855499);
+                                InfoView_s00e3b390* obj2 = (InfoView_s00e3b390*)self->f_1d0;
+                                int n6 = n5 != 0 ? -542269615 : -1633484006;
+                                int n7 = n5;
+                                obj2->f_2c = n6;
+                                *(int*)((char*)self->f_1d0 + 0x20) = n7 != 0 ? 1033349348 : 731352134;
+                                *(unsigned short*)((char*)self->f_1d0 + 0x18) = 9867;
+                                int r3 = (int)operator new[](100, (const char*)g_013f6b3c, n1, n1, (const char*)n1, n1);
+                                if (r3 != n1) {
+                                    int n8 = *(int*)((char*)self->f_1d0 + 0x2c);
+                                    r1 = (int)new ((void*)r3) SP::cSPEditorVehicleAbilities(*(::ResourceKey*)((char*)self->f_1cc + 0xc), n8, 344457560, n1, true);
+                                } else {
+                                    r1 = 0;
+                                }
+                                ((SP::Pollen::RefObject*)&arg1)->SP::Pollen::RefObject::RefObject((SP::Pollen::IRefObject*)r1);
+                                int n9 = arg1;
+                                ((SpaceInv*)self->f_1d4)->SetItem((SP::cSPPaletteItem_s005e_e480*)self->f_1cc, (SP::cSPPaletteInfo_s005e_e480*)self->f_1d0, (SP::cSPEditorVehicleAbilities*)n9, true);
+                                cSPUIPropertyLayout* obj3 = (cSPUIPropertyLayout*)self->f_1d4;
+                                int n10 = *(int*)((char*)arg2 + 0x20);
+                                PositionPopupWindow((UIWindowInterface*)n10, (UIWindowInterface*)obj3->GetRootWindow(), 1);
+                                if (n9 == n1) {
+                                    return;
+                                }
+                                ((il2c_vc0_s00e3b390*)n9)->s2();
+                                return;
+                            }
+                            ((SP::cSPPaletteItemRollover_s005e_cf80*)n3)->ResetRollover();
+                            return;
+                        }
+                    }
+                }
+            }
+            int n11 = n1;
+            il2c_vc2_s00e3b390* obj4 = (il2c_vc2_s00e3b390*)SP::PropertyManager();
+            int n12 = *(volatile int*)&n11;
+            il2c_vc2_s00e3b390* obj5 = obj4;
+            if (n12 != n1) {
+                n11 = n1;
+                ((il2c_vc1_s00e3b390*)n12)->s1();
+            }
+            if ((unsigned char)obj5->s11(n2, -505997745, (int)&n11) != 0) {
+                int n13 = self->f_1d8;
+                if (n13 != n1) {
+                    ((PL*)n13)->FUN_00e47520(arg1, (PL*)arg2);
+                }
+            }
+            int n14 = n11;
+            if (n14 != n1) {
+                int r6 = ((il2c_vc3_s00e3b390*)n14)->s1();
+            }
+        }
+    }
 }
 
 struct C_007eb100_s00e3b5d0 { int FUN_007eb100(unsigned int); };
@@ -5342,31 +5547,154 @@ bool IsPaletteIdPresent(uint32_t nId)
     return false;
 }
 
+struct RbNewNode_s00e3b670 { int mpNode; RbNewNode_s00e3b670(int node) : mpNode(node) {} };
+struct RbRefView_s00e3b670 { virtual void s0(); };
+extern "C" void RBTreeInsert_009216a0(void* node, void* anchor, void* header, int side);   // 0x009216a0
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct TrackRefMap_s00e3b670 { RbNewNode_s00e3b670 InsertTrackRef(int anchor, int value, int hint); };
 // @ 0x00e3b670
-void InsertTrackRef(void* pResult, void* pParent, const void* pValue, bool bLeft)
+RbNewNode_s00e3b670 TrackRefMap_s00e3b670::InsertTrackRef(int a8, int a12, int a16)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1024;
+    t1006 = (int)((int)(this));
+    do {
+        if ((unsigned char)(a16) == (unsigned char)0) {
+            t1008 = (int)(t1006 + (int)4);
+            if ((int)(a8) != t1008) {
+                t1009 = (int)(*(int*)((char*)((int)(a12))));
+                if (t1009 >= (int)*(int*)((char*)((int)(a8)) + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)operator new[](((int)24), (const char*)g_013f09b4, 0, 0, (const char*)g_013ebb38, 209);
+    t1014 = (int)(t1011);
+    t1015 = (int)(t1014 + (int)16);
+    if (t1015 != (int)0) {
+        t1016 = (int)(*(int*)((char*)((int)(a12))));
+        *(int*)((char*)(t1015)) = (int)(t1016);
+        t1017 = (int)(*(int*)((char*)((int)(a12)) + 4));
+        *(int*)((char*)(t1015) + 4) = (int)(t1017);
+        if (t1017 != (int)0) {
+            ((RbRefView_s00e3b670*)(t1017))->s0();
+        }
+    }
+    t1024 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((void*)t1014, (void*)(a8), (void*)t1024, t1010);
+    *(int*)((char*)(t1006) + 20) += (int)1;
+    return RbNewNode_s00e3b670(t1014);
 }
 
+struct TrackPointMap_s00e3b700 { int InsertTrackPoint(int out, int anchor, int value, int hint); };
 // @ 0x00e3b700
-void InsertTrackPoint(void* pResult, void* pParent, const void* pValue, bool bLeft)
+int TrackPointMap_s00e3b700::InsertTrackPoint(int a4, int a8, int a12, int a16)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    char* self = (char*)this;
+    int t1002;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1022;
+    char* __restrict rp_self = (char*)(self);
+    char* __restrict rp_a4 = (char*)(a4);
+    char* __restrict rp_a8 = (char*)(a8);
+    t1002 = (int)((int)(a8));
+    t1006 = (int)((int)(self));
+    do {
+        if ((unsigned char)(a16) == (unsigned char)0) {
+            t1007 = (int)(t1006 + (int)4);
+            if (t1002 != t1007) {
+                t1008 = (int)((int)(a12));
+                t1009 = (int)(*(int*)((char*)(t1008)));
+                if ((unsigned int)(t1009) >= (unsigned int)*(int*)(rp_a8 + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)operator new[](((int)28), (const char*)g_013f09b4, 0, 0, (const char*)g_013ebb38, 209);
+    t1014 = (int)(t1011);
+    t1015 = (int)(t1014 + (int)16);
+    if (t1015 != (int)0) {
+        t1016 = (int)((int)(a12));
+        t1017 = (int)(*(int*)((char*)(t1016)));
+        *(int*)((char*)(t1015)) = (int)(t1017);
+        *(float*)((char*)(t1015) + 4) = (float)(*(float*)((char*)(t1016) + 4));
+        *(float*)((char*)(t1015) + 8) = (float)(*(float*)((char*)(t1016) + 8));
+    }
+    t1018 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((void*)t1014, (void*)(a8), (void*)t1018, t1010);
+    t1022 = (int)((int)(a4));
+    *(int*)(rp_self + 20) += (int)1;
+    *(int*)(rp_a4) = (int)(t1014);
+    return (int)(t1022);
 }
 
+struct TrackRectMap_s00e3b790 { RbNewNode_s00e3b670 InsertTrackRect(int anchor, int value, int hint); };
 // @ 0x00e3b790
-void InsertTrackRect(void* pResult, void* pParent, const void* pValue, bool bLeft)
+RbNewNode_s00e3b670 TrackRectMap_s00e3b790::InsertTrackRect(int a8, int a12, int a16)
 {
-    (void)pResult;
-    (void)pParent;
-    (void)pValue;
-    (void)bLeft;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1018;
+    t1006 = (int)((int)(this));
+    do {
+        if ((unsigned char)(a16) == (unsigned char)0) {
+            t1008 = (int)(t1006 + (int)4);
+            if ((int)(a8) != t1008) {
+                t1009 = (int)(*(int*)((char*)((int)(a12))));
+                if ((unsigned int)(t1009) >= (unsigned int)*(int*)((char*)((int)(a8)) + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)operator new[](((int)36), (const char*)g_013f09b4, 0, 0, (const char*)g_013ebb38, 209);
+    t1014 = (int)(t1011);
+    t1015 = (int)(t1014 + (int)16);
+    if (t1015 != (int)0) {
+        t1016 = (int)(*(int*)((char*)((int)(a12))));
+        *(int*)((char*)(t1015)) = (int)(t1016);
+        *(float*)((char*)(t1015) + 4) = (float)(*(float*)((char*)((int)(a12)) + 4));
+        *(float*)((char*)(t1015) + 8) = (float)(*(float*)((char*)((int)(a12)) + 8));
+        *(float*)((char*)(t1015) + 12) = (float)(*(float*)((char*)((int)(a12)) + 12));
+        *(float*)((char*)(t1015) + 16) = (float)(*(float*)((char*)((int)(a12)) + 16));
+    }
+    t1018 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((void*)t1014, (void*)(a8), (void*)t1018, t1010);
+    *(int*)((char*)(t1006) + 20) += (int)1;
+    return RbNewNode_s00e3b670(t1014);
 }
 
 // @ 0x00e3b9e0
@@ -6255,75 +6583,162 @@ void cBigEditorObject_s00e3_dca0::Activate(char bOn, const void* pKey, char bFla
     ((SP::cSPUITimeline*)this)->FUN_00e37910();
 }
 
+struct il2c_S3_s00e3e7f0 { int m[3]; };
+struct il2c_vc0_s00e3e7f0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00e3e7f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int, int, int, int, int);
+};
+struct il2c_vc2_s00e3e7f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00e3e7f0 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc4_s00e3e7f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32(int);
+};
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+struct C_00414e10_s00e3e7f0 { int FUN_00414e10(); };
+struct C_0041df50_s00e3e7f0 { void FUN_0041df50(unsigned int, unsigned int); };
+struct C_005c3d90_s00e3e7f0 { void FUN_005c3d90(unsigned int); };
+struct C_005c65e0_s00e3e7f0 { int FUN_005c65e0(); };
+struct C_006b55c0_s00e3e7f0 { int FUN_006b55c0(); };
+struct C_008105b0_s00e3e7f0 { int FUN_008105b0(unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00b6ec50(...);
+extern "C" int __cdecl FUN_01021300(...);
 // @ 0x00e3e7f0
 void cBigEditorObject_s00e3_dca0::PrepareBuildingMenu()
 {
-    IWindow_s00e3_dca0* pWin = FindWindowByID_dca0((cSPUILayout*)r30, 0xd54aa976, 1);
-    if (!pWin)
-        return;
-    if (!v1dc)
-        return;
-
-    WStr name;
-    char16* empty = (char16*)gEmptyString16;
-    name.mpBegin = empty;
-    name.mpEnd   = empty;
-    name.mpCap   = empty + 1;
-
-    if ((uintptr_t)GetGameModeHash() == 0x2db6dad3u) {
-        void* pEmpire = SP::GetPlayerEmpire();
-        if (pEmpire) {
-            uint32_t* pCities = (uint32_t*)GetCities(pEmpire);
-            eastl_wstring_appendAssign(&name, (const char16*)*pCities);
-        }
-    } else {
-        IAssetKey ak;
-        ak.mInstance = v1dc;
-        ak.mType     = 0x30bdee3;
-        ak.mGroup    = v1e4;
-        void* hRes = 0;
-        IResourceManager* pMan = (IResourceManager*)SP::ResourceManager();
-        if (hRes) {
-            void* pOld = hRes;
-            hRes = 0;
-            ((IRefCounted*)pOld)->Release();
-        }
-        if (pMan->Find(&ak, &hRes, 0, 0, 0, 0)) {
-            CStr16 cstr;
-            ((SP::cString*)&cstr)->SP::cString::cString();
-            IAssetRecord* pRec = hRes
-                ? (IAssetRecord*)((IRefCounted*)hRes)->ObjC((void*)0x30bdee3) : 0;
-            uintptr_t mode = (uintptr_t)GetGameModeHash();
-            if (mode == 0xbeb528cbu) {                 // -0x414ad735
-                char16 nm[4];
-                const char16* pName = pRec->GetName();
-                WStr_Ctor(nm, pName);
-                QualifyNameWithGroup(&cstr, nm, 0xd, 0x53dbcf1, 0);
-                ((WideStr*)nm)->DeallocateSelf();
-                const char16* t = cString_GetText(&cstr);
-                eastl_wstring_appendAssign(&name, t);
-            } else if (mode == 0xa426730bu || mode == 0xad56080cu) {
-                eastl_wstring_appendAssign(&name, pRec->GetName());
-            } else if (mode == 0xf71fa311u) {          // 0xf71fa311 == -0x8e05cef
-                char16 nm[4];
-                const char16* pName = pRec->GetName();
-                WStr_Ctor(nm, pName);
-                QualifyNameWithGroup(&cstr, nm, 0xe, 0x53dbcf1, 0);
-                ((WideStr*)nm)->DeallocateSelf();
-                const char16* t = cString_GetText(&cstr);
-                eastl_wstring_appendAssign(&name, t);
+    int t1058;
+    int t1064;
+    char v_l85;
+    int t1068;
+    int t1069;
+    int t1072;
+    int v_l52[4];
+    int t1081;
+    int t1083;
+    int t1084;
+    int t1087;
+    int v_l36[4];
+    int t1125;
+    int t1005 = (int)((cSPUILayout*)((C_008105b0_s00e3e7f0*)(((int)(*(int*)((char*)this + 48))))))->FindWindowByID((unsigned int)(-716527242), true);
+    if ((int)t1005 != 0) {
+        if (*(int*)((char*)this + 476) != 0) {
+            int v_l68[4];
+            (v_l68[0]) = (int)g_01667bac;
+            (v_l68[1]) = (int)g_01667bac;
+            (v_l68[2]) = (int)g_01667bae;
+            if (((int)((int (__thiscall*)(void*))&GetGameModeHash)(this)) == 766958291) {
+                int t1014 = (int)FUN_01021300();
+                if (t1014 != 0) {
+                    int t1022 = (int)((int)&v_l68);
+                    ((C_005c3d90_s00e3e7f0*)t1022)->FUN_005c3d90((unsigned int)(((int)(*(int*)(char*)((int)((C_005c65e0_s00e3e7f0*)t1014)->FUN_005c65e0())))));
+                }
+            } else {
+                int v_l84;
+                int v_l80[3];
+                *(il2c_S3_s00e3e7f0*)((int*)&v_l80 + 0) = *(il2c_S3_s00e3e7f0*)((char*)this + 476);
+                (v_l80[1]) = 51109603;
+                v_l84 = 0;
+                int t1034 = (int)SP::ResourceManager();
+                if ((int)v_l84 != 0) {
+                    int t1033 = (int)v_l84;
+                    v_l84 = 0;
+                    ((il2c_vc0_s00e3e7f0*)t1033)->s1();
+                }
+                if ((unsigned char)((int)((il2c_vc1_s00e3e7f0*)(int)t1034)->s3((int)(((int)((int)&v_l80))), (int)((int)&v_l84), 0, 0, 0, 0)) != (unsigned char)0) {
+                    int v_l20[5];
+                    ((SP::cString*)(int)((int)&v_l20))->SP::cString::cString();
+                    if ((int)v_l84 != 0) {
+                        t1058 = (int)((int)((il2c_vc2_s00e3e7f0*)v_l84)->s3(51109603));
+                    } else {
+                        t1058 = 0;
+                    }
+                    switch (((int)((int (__thiscall*)(void*))&GetGameModeHash)(this))) {
+                      case -1540984053:
+                      case -1386870772:
+                        t1064 = (int)((C_00414e10_s00e3e7f0*)t1058)->FUN_00414e10();
+                        do {
+                            break;
+                          case -1095423797:
+                            t1068 = (int)t1058;
+                            t1072 = (int)((int)&v_l52);
+                            ((C_0041df50_s00e3e7f0*)t1072)->FUN_0041df50((unsigned int)(((C_00414e10_s00e3e7f0*)t1068)->FUN_00414e10()), (unsigned int)(((int)((int)&v_l85))));
+                            FUN_00b6ec50((unsigned int)(((int)((int)&v_l52))), 87932145, 13, (unsigned int)(((int)((int)&v_l20))));
+                            t1081 = (int)((int)&v_l52);
+                            do {
+                                break;
+                              case -148921583:
+                                t1083 = (int)t1058;
+                                t1087 = (int)((int)&v_l36);
+                                ((C_0041df50_s00e3e7f0*)t1087)->FUN_0041df50((unsigned int)(((C_00414e10_s00e3e7f0*)t1083)->FUN_00414e10()), (unsigned int)(((int)((int)&v_l85))));
+                                FUN_00b6ec50((unsigned int)(((int)((int)&v_l36))), 87932145, 14, (unsigned int)(((int)((int)&v_l20))));
+                                t1081 = (int)((int)&v_l36);
+                            } while (0);
+                            ((WideStr*)t1081)->DeallocateSelf();
+                            t1064 = (int)((C_006b55c0_s00e3e7f0*)(int)((int)&v_l20))->FUN_006b55c0();
+                        } while (0);
+                        ((C_005c3d90_s00e3e7f0*)(int)((int)&v_l68))->FUN_005c3d90(t1064);
+                    }
+                    ((SP::cString*)(int)((int)&v_l20))->SP::cString::~cString();
+                }
+                if ((int)v_l84 != 0) {
+                    ((il2c_vc3_s00e3e7f0*)v_l84)->s1();
+                }
             }
-            ((SP::cString*)&cstr)->~cString();
-        }
-        if (hRes) {
-            void* pOld = hRes;
-            ((IRefCounted*)pOld)->Release();
+            ((il2c_vc4_s00e3e7f0*)t1005)->s32((int)((v_l68[0])));
+            t1125 = (int)((v_l68[0]));
+            if ((int)((int)(((int)((v_l68[2]))) - t1125) & (-2)) > 2) {
+                if (t1125 != 0) {
+                    operator delete[]((void *)t1125);
+                }
+            }
         }
     }
-
-    pWin->SetText(name.mpBegin);
-    if ((int)(((const char*)name.mpEnd - (const char*)name.mpCap) & 0xfffffffeu) > 2 && name.mpCap)
-        operator delete[]((void*)name.mpCap);
 }
 
 // @ 0x00e3ea00
@@ -7221,24 +7636,6 @@ void EntryPanel_s00e4_00f0::UpdateRange() {
 }
 
 // ---- 0x00e40420: turn over the current timeline card and show a random creation on it
-struct cTimelineSporepediaCardData {
-    virtual void D00();                          // +0x00
-    virtual void SetAsset(const void* assetId);  // +0x04
-    virtual void Reset();                        // +0x08
-    cTimelineSporepediaCardData();                // 0x00642100
-    char mPad04[0x78 - 0x04];
-};
-struct AssetView_fa20 {                          // defined in SPEditors/SPUIAssetView.cpp
-    virtual void V00(); virtual void V04(); virtual void V08(); virtual void V0c(); virtual void V10(); virtual void V14(); virtual void V18();
-    virtual void SetContent(IWindow_s00e3_7f90* window, cTimelineSporepediaCardData* data, int a, int b);   // +0x1c
-    virtual void Reset();                        // +0x20
-    virtual void V24();
-    virtual void SetVisible(bool visible);       // +0x28
-    virtual void V2c();
-    virtual void SetFlags(bool a, bool b);       // +0x30
-    AssetView_fa20();                // 0x00657f70
-    char mPad04[0x108 - 0x04];
-};
 struct CardDataRef {
     cTimelineSporepediaCardData* mpObject;
     CardDataRef& operator=(cTimelineSporepediaCardData* object);      // 0x006428c0

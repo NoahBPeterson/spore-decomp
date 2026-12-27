@@ -2,7 +2,10 @@
 // Object file: SPEngine/SPResource.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
+#define STANDIN_FIXEDALLOCATOR_00926720
 #include "game/types.h"
+#include "EA/Allocator/ZoneObject.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/ResourceMan/Resource.h"
 
@@ -338,15 +341,25 @@ bool SetCachingType(int type, void* obj)
     return true;
 }
 
+struct IQueryable_s006ac0a0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int AsInterface(int id);
+};
 // @ 0x006ac0a0
 extern "C" bool FUN_006ac0a0(uint32_t type, CacheHolder* obj) throw(...)
 {
-    if (!obj)
+    int found = 0;
+    int view;
+    if (obj) {
+        view = ((IQueryable_s006ac0a0*)obj)->AsInterface(0x355d6f5);
+        if (view)
+            found = 1;
+    }
+    if (!found)
         return false;
-    int v = CacheHolder_Find(obj, 0x355d6f5);
-    if (!v)
-        return false;
-    return SetCachingType(type, (void*)v);
+    return SetCachingType(type, (void*)view);
 }
 
 struct il2c_vc0_s006ac0d0 {
@@ -382,11 +395,18 @@ int FUN_006ac0d0(CacheHolder* obj)
     return 0;
 }
 
+extern "C" void FUN_006abeb0(void* p) throw(...);   // SPGonzago/MemoryMan.cpp
+void f_47410(void* p, void* pContext);              // 0x00f47410, SPGonzago/MemoryMan.cpp
+struct PoolHolder_s006ac140 {
+    EA::Allocator::FixedAllocatorBase_s0092_6410 mPool;
+    PoolHolder_s006ac140(int unused);
+};
 // @ 0x006ac140
-void FUN_006ac140(void* self)
+PoolHolder_s006ac140::PoolHolder_s006ac140(int unused)
+    : mPool(0, 0, 128, 0, (unsigned int)-1, 0, 0, 0)
 {
-    // TODO(partial): FixedAllocatorBase::Init + vtable setup.
-    (void)self;
+    ((EA::Allocator::FixedAllocatorBase_s0092_6410*)this)->Init(20, 0, 512, 0, (unsigned int)-1,
+        (EA::Allocator::FixedAllocatorBase_s0092_6410::CoreAllocFn)&FUN_006abeb0, &f_47410, this);
 }
 
 // Resource hash table on a fixed-size node pool: hash_map<ResourceKey, intrusive_ptr<IResource>>.
@@ -1543,8 +1563,12 @@ void RegList::Resize(int size)
     entries.resize(size);
 }
 
+struct RegistryObject_s006adc90 {      // the 0x58-byte registry; built by _at_006adc90.cpp
+    int pad[22];
+    RegistryObject_s006adc90();
+};
 // @ 0x006adb40
-void FUN_006adb40()
+RegistryObject_s006adc90::RegistryObject_s006adc90()
 {}
 
 // Deleting destructor of the resource registry (0x006adbf0): the destructor clears the global registry pointer, the
@@ -1573,13 +1597,6 @@ void FUN_006adc60(int x, int a)
         ((RegList*)(g_caches + (x - 3) * 0x150))->Resize(a);
 }
 
-// @ 0x006adc90
-extern "C" void __fastcall FUN_006adc90(void* self, void* arg) throw(...)
-{
-    (void)self; (void)arg;
-    // partial: zone_new(0x58) -> FUN_006adb40, publish to sRegistry, notify,
-    // then FUN_006ada20(0x10/0x40/0x20) on three cache globals.
-}
 
 // Copy-construction view of the fixed vector built at 0x006add30: the vector base takes the inline pool (+0x18) and frees
 // on unwind; the elements are assigned through 0x006ad970 with an uninitialized iterator tag.

@@ -1209,7 +1209,6 @@ void SoundEffect::ApplyEffect(float dt, int, void* ctx)
     }
 }
 
-// @ 0x00a376f0
 struct Matrix3 { float f0,f1,f2,f3,f4,f5,f6,f7,f8; };
 struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     u16    w0;                                        // +0x00
@@ -1221,24 +1220,59 @@ struct cTransform_s00a3_76f0 {                        // 0x38 bytes
     Matrix3 mat;                                      // +0x14
 };
 
+// @ 0x00a376f0
 void SoundEffect::SetLocation(void* t, void* loc)
 {
-    u8* src = (u8*)loc;
-    cTransform_s00a3_76f0 m;
-    m.w0  = *(u16*)(src + 0);
-    m.x   = *(float*)(src + 4);
-    m.y   = *(float*)(src + 8);
-    m.z   = *(float*)(src + 0xc);
-    m.w10 = *(float*)(src + 0x10);
-    m.w2  = *(u16*)(src + 2);
-    ((rw::math::fpu::Matrix33Template<float, 0>*)&m.mat)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(src + 0x14));
-    ((EA::Swarm::cTransform*)&m)->PreTransformBy(*(const EA::Swarm::cTransform*)t);
-    if (m.x != m10 || m.y != m14 || m.z != m18)
-        b1d = true;
-    m10 = m.x;
-    m14 = m.y;
-    m18 = m.z;
-    b1c = true;
+    char* self = (char*)this;
+    int a4 = (int)t;
+    int a8 = (int)loc;
+    int v_l56[5];
+    float t1001;
+    unsigned short t1002;
+    float t1003;
+    float t1004;
+    int t1007;
+    unsigned short t1008;
+    float t1009;
+    int t1010;
+    int t1011;
+    int v_l36[9];
+    int t1016;
+    float t1020;
+    unsigned char t1022;
+    float t1023;
+    float t1025;
+    int t1028;
+    int t1029;
+    t1001 = (float)(*(float*)((char*)((int)(a8)) + 4));
+    t1002 = (unsigned short)(*(unsigned short*)((char*)((int)(a8)) + 2));
+    (*(float*)&v_l56[1]) = (float)(t1001);
+    t1003 = (float)(*(float*)((char*)((int)(a8)) + 8));
+    (*(float*)&v_l56[2]) = (float)(t1003);
+    t1004 = (float)(*(float*)((char*)((int)(a8)) + 12));
+    t1007 = (int)((int)(self));
+    t1008 = (unsigned short)(*(unsigned short*)((char*)((int)(a8))));
+    (*(float*)&v_l56[3]) = (float)(t1004);
+    t1009 = (float)(*(float*)((char*)((int)(a8)) + 16));
+    t1010 = (int)((int)(a8) + (int)20);
+    *(unsigned short*)&v_l56[0] = (unsigned short)(t1008);
+    t1011 = (int)((int)&v_l36);
+    *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(t1002);
+    (*(float*)&v_l56[4]) = (float)(t1009);
+    ((rw::math::fpu::Matrix33Template<float, 0>*)t1011)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)t1010);
+    t1016 = (int)((int)&v_l56);
+    ((EA::Swarm::cTransform*)t1016)->PreTransformBy(*(const EA::Swarm::cTransform*)a4);
+    t1022 = (unsigned char)((int)1);
+    if (((float)((*(float*)&v_l56[1]))) != (float)*(float*)((char*)(t1007) + 16) || (t1023 = (float)((*(float*)&v_l56[2])), !(!(t1023 != (float)*(float*)((char*)(t1007) + 20)) && (t1025 = (float)((*(float*)&v_l56[3])), t1025 == (float)*(float*)((char*)(t1007) + 24))))) {
+        *(unsigned char*)((char*)(t1007) + 29) = (unsigned char)(t1022);
+    }
+    t1028 = (int)((*(int*)&v_l56[2]));
+    *(int*)((char*)(t1007) + 16) = (int)(((int)((*(int*)&v_l56[1]))));
+    t1029 = (int)((*(int*)&v_l56[3]));
+    *(int*)((char*)(t1007) + 20) = (int)(t1028);
+    *(int*)((char*)(t1007) + 24) = (int)(t1029);
+    *(unsigned char*)((char*)(t1007) + 28) = (unsigned char)(t1022);
+    return;
 }
 
 // @ 0x00a37b10

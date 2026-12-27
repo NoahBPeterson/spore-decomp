@@ -1620,28 +1620,35 @@ void quick_sort_elem(CapName* first, CapName* last, int nDepth, CapCmp compare)
     }
 }
 
+extern "C" unsigned char g_01448854[];
+extern "C" unsigned char g_014f9174[];
+extern "C" unsigned char g_01550b84[];
+extern "C" unsigned char g_0166c074[];
+struct C_00e5c780_s009fdec0 { void FUN_00e5c780(unsigned int, unsigned int); };
+extern "C" void __stdcall FUN_011e0912(unsigned int, unsigned int);
 // @ 0x009fdec0
 void cRemapCommand::Execute(ArgArgs* args)
 {
-    if (g_ThresholdLimit >= target->thr)
-        return;
-    void* tree = g_CapabilityNameMap;
-    uint32* a = ((uint32*)((EA::ArgScript::cArguments*)args)->MainArguments(2));
-    void* iter;
-    uint32 hash;
-    hash = EA::Hash::FNV1_String8((const char*)a[1], 0x811c9dc5, 1);
-    ((TreeFind*)tree)->find(&iter, &hash);
-    Node16* node = (Node16*)iter;
-    if (iter == (void*)((char*)tree + 4)) {
-        cErr16 buf;
-        ErrorStringCtor((int*)&buf, "remap capability \"%s\" doesn't exist", a[1]);
-        _CxxThrowException(&buf, reinterpret_cast<_ThrowInfo*>(&g_TI_cError));
-            __assume(0);
+    if (!(*(float*)g_01550b84 >= *(float*)((char*)(*(int*)&target) + 28))) {
+        int x4;
+        int v_l20;
+        int t1006 = (int)(*(int*)g_0166c074);
+        int t1008 = (int)((EA::ArgScript::cArguments*)args)->MainArguments(2);
+        int t1012 = *(int*)((char*)t1008 + 4);
+        *(int*)&(x4) = (int)EA::Hash::FNV1_String8((char const *)t1012, (unsigned int)(-2128831035), 1);
+        ((C_00e5c780_s009fdec0*)t1006)->FUN_00e5c780((unsigned int)(((int)((int)&v_l20))), (unsigned int)(((int)((int)&x4))));
+        int t1022 = v_l20;
+        if (t1022 == ((int)(t1006 + 4))) {
+            int v_l16[4];
+            ErrorStringCtor((int*)&v_l16, (const char*)g_01448854, *(int*)((char*)t1008 + 4));
+            FUN_011e0912((unsigned int)(((int)((int)&v_l16))), (unsigned int)g_014f9174);
+        }
+        int t1033 = *(int*)t1008;
+        *(int*)&(x4) = (int)EA::Hash::FNV1_String8((char const *)t1033, (unsigned int)(-2128831035), 1);
+        int t1039 = (int)&(*(MapIndex::Map<uint32, UintPair>*)t1006)[*(const uint32*)&x4];
+        *(int*)t1039 = (int)(((int)(*(int*)((char*)t1022 + 20))));
+        *(int*)((char*)t1039 + 4) = (int)(((int)(*(int*)((char*)t1022 + 24))));
     }
-    hash = EA::Hash::FNV1_String8((const char*)a[0], 0x811c9dc5, 1);
-    uint32* v = (uint32*)&(*(MapIndex::Map<uint32, UintPair>*)tree)[hash];
-    v[0] = node->v0;
-    v[1] = node->v1;
 }
 
 // @ 0x009fdf80
@@ -2053,68 +2060,490 @@ bool ReadPartsCapsBinary(EA::IO::IStream* stream)
     return false;
 }
 
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb428[];
+extern "C" unsigned char g_01448770[];
+extern "C" unsigned char g_01448788[];
+extern "C" unsigned char g_014487a0[];
+extern "C" unsigned char g_014487b8[];
+extern "C" unsigned char g_014487d0[];
+extern "C" unsigned char g_01448888[];
+extern "C" unsigned char g_0144889c[];
+extern "C" unsigned char g_014488a8[];
+extern "C" unsigned char g_014488b4[];
+extern "C" unsigned char g_014488c0[];
+extern "C" unsigned char g_0155176c[];
+extern "C" unsigned char g_01551770[];
+extern "C" unsigned char g_01551778[];
+extern "C" unsigned char g_01551780[];
+extern "C" unsigned char g_01551784[];
+extern "C" unsigned char g_0166c070[];
+extern "C" unsigned char g_0166cbd0[];
+struct il2c_fr0_009feb30 {
+    int v_l68;
+    int v_l64;
+    int v_l60[2];
+    int v_l52[5];
+    int v_l32[5];
+    int v_l12;
+    char pad0[4];
+    float v_l4;
+};
+struct il2c_vc0_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual int s14(int, int, int);
+};
+struct il2c_vc1_009feb30 {
+    virtual void s0();
+};
+struct il2c_vc2_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc3_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc4_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc5_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc6_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc7_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc8_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc9_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc10_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual int s22(int);
+};
+struct il2c_vc11_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual int s13(int, int, int, int, int, int);
+};
+struct il2c_vc12_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc13_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc14_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc15_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+};
+struct il2c_vc16_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc17_009feb30 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+};
+struct il2c_vc18_009feb30 {
+    virtual void s0();
+    virtual void s1();
+};
+
+struct AppPropsFields { AppPropsFields(); };   // UTFSpore_Win32/instantiate.cpp, 0x0083cdd0
 // @ 0x009feb30
 bool __cdecl RegisterSPSkinPaintCommands(void)
 {
-    if (static_cast<ResList*>(g_CapabilitiesVec)->begin != static_cast<ResList*>(g_CapabilitiesVec)->end)
-        return true;
-
-    CapKeyFilter filter;
-    filter.typeID = 0x7c19aa7a;
-    filter.mpBegin = 0;
-    filter.mpEnd = 0;
-    filter.mpCap = 0;
-    bool found = ((ResMan*)SP::ResourceManager())->GetKeys(&filter.mpBegin, &filter, 0) > 0;
-    if (found) {
-        ParseOpts opts;
-        opts.id = 0x1ff0ee3;
-        opts.a = 0;
-        opts.b = 0;
-        opts.mpBegin = g_emptyStr;
-        opts.mpEnd = g_emptyStr;
-        opts.mpCapacity = g_emptyStr + 1;
-        Parser* parser = CreateParser();
-        if (parser)
-            parser->AddRef();
-        parser->Reset();
-        parser->SetOptions(&opts);
-        parser->SetMode(2, 4);
-
-        parser->AddCommand(g_cmdPriName, new PriCmd);
-        parser->AddCommand(g_cmdCapName, new CapCmd);
-        parser->AddCommand(g_cmdAggName, new AggCmd);
-        parser->AddCommand(g_cmdRmpName, new RmpCmd);
-        parser->AddCommand(g_cmdDefName, new DefSpcBlkCmd);
-
-        for (ResKey3* key = filter.mpBegin; key != filter.mpEnd; ++key) {
-            CapRecord* rec = ((ResMan*)SP::ResourceManager())->Lookup(key);
-            CapRecord* opened = 0;
-            if (rec) {
-                if (rec->Open(key, &opened, 1, 6, 1, 0)) {
-                    EA::IO::IStream* stream = opened->GetStream();
-                    int tag;
-                    EA::IO::ReadInt32(stream, &tag, 1, 0);
-                    if (tag == 0x70637470) {
-                        ReadPartsCapsBinary(stream);
-                    } else {
-                        stream->SetPosition(0, EA::IO::kPositionTypeBegin);
-                        opts.duration = 0.0f;
-                        parser->ParseStream(stream);
-                        if (opts.duration > g_maxAnimTime)
-                            g_maxAnimTime = opts.duration;
+    int t1000;
+    int t1001;
+    bool t1002;
+    int t1004;
+    int t1005;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    unsigned char t1016;
+    unsigned char v_l69;
+    int t1017;
+    int t1019;
+    int t1022;
+    int t1025;
+    int t1033;
+    int t1039;
+    int t1040;
+    int t1046;
+    int t1050;
+    int t1053;
+    int t1054;
+    int t1058;
+    int t1061;
+    int t1065;
+    int t1068;
+    int t1069;
+    int t1073;
+    int t1076;
+    int t1080;
+    int t1083;
+    int t1084;
+    int t1088;
+    int t1091;
+    int t1095;
+    int t1098;
+    int t1099;
+    int t1103;
+    int t1106;
+    int t1110;
+    int t1113;
+    int t1114;
+    int t1118;
+    int t1121;
+    int t1125;
+    int t1126;
+    int t1130;
+    int t1132;
+    int t1137;
+    int t1138;
+    int t1139;
+    int t1142;
+    int t1145;
+    int t1148;
+    int t1149;
+    int t1158;
+    float t1163;
+    int t1166;
+    float t1162;
+    int t1170;
+    int t1176;
+    int t1182;
+    int t1183;
+    int t1184;
+    int t1190;
+    int t1196;
+    int t1200;
+    int t1202;
+    int t1204;
+    int t1211;
+    int t1212;
+    int t1213;
+    int t1218;
+    unsigned char t1222;
+    il2c_fr0_009feb30 fr0;
+    t1000 = (int)((int)(*(int*)g_0166c070));
+    t1001 = (int)(*(int*)((char*)(t1000)));
+    if (t1001 != (int)*(int*)((char*)(t1000) + 4)) {
+        t1002 = true;
+        return (unsigned char)(t1002);
+    }
+    t1004 = (int)((int)0);
+    (*(int*)&fr0.v_l52[0]) = (int)(t1004);
+    (*(int*)&fr0.v_l52[1]) = (int)(t1004);
+    (*(int*)&fr0.v_l52[2]) = (int)(t1004);
+    (*(int*)&fr0.v_l60[0]) = (int)((int)g_013eb428);
+    (*(int*)&fr0.v_l60[1]) = (int)((int)2082056826);
+    t1005 = (int)SP::ResourceManager();
+    t1010 = (int)((int)&fr0.v_l60);
+    t1011 = (int)((int)&fr0.v_l52);
+    t1012 = (int)(t1005);
+    t1013 = (int)((il2c_vc0_009feb30*)(t1012))->s14((int)(t1011), (int)(t1010), (int)(t1004));
+    t1016 = (unsigned char)((unsigned int)(t1013) > (unsigned int)((int)0));
+    v_l69 = (unsigned char)(t1016);
+    if (t1016 != (unsigned char)(t1004)) {
+        t1017 = (int)((int)g_01667bac);
+        (*(int*)&fr0.v_l32[0]) = (int)((int)33492707);
+        (*(int*)&fr0.v_l32[1]) = (int)(t1004);
+        (*(int*)&fr0.v_l32[2]) = (int)(t1004);
+        (*(int*)&fr0.v_l32[3]) = (int)(t1017);
+        (*(int*)&fr0.v_l32[4]) = (int)(t1017);
+        fr0.v_l12 = (int)((int)g_01667bad);
+        t1019 = (int)CreateParser();
+        t1022 = (int)(t1019);
+        if (t1022 != t1004) {
+            t1025 = (int)(t1022);
+            ((il2c_vc1_009feb30*)(t1025))->s0();
+        }
+        t1033 = (int)(t1022);
+        ((il2c_vc2_009feb30*)(t1033))->s2();
+        t1039 = (int)((int)&fr0.v_l32);
+        t1040 = (int)(t1022);
+        ((il2c_vc3_009feb30*)(t1040))->s4((int)(t1039));
+        t1046 = (int)(t1022);
+        ((il2c_vc4_009feb30*)(t1046))->s10((int)((int)2), (int)((int)4));
+        t1050 = (int)operator new[](16, (const char*)g_014488c0, 0, 0, 0, 0);
+        t1053 = (int)(t1050);
+        if (t1053 != t1004) {
+            t1054 = (int)(t1053);
+            ((EA::ArgScript::cCommandBase*)t1054)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1053)) = (int)((int)g_01448770);
+        } else {
+            t1053 = (int)((int)0);
+        }
+        t1058 = (int)((int)(*(int*)g_01551780));
+        t1061 = (int)(t1022);
+        ((il2c_vc5_009feb30*)(t1061))->s5((int)(t1058), (int)(t1053));
+        t1065 = (int)operator new[](16, (const char*)g_014488b4, 0, 0, 0, 0);
+        t1068 = (int)(t1065);
+        if (t1068 != t1004) {
+            t1069 = (int)(t1068);
+            ((EA::ArgScript::cCommandBase*)t1069)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1068)) = (int)((int)g_01448788);
+        } else {
+            t1068 = (int)((int)0);
+        }
+        t1073 = (int)((int)(*(int*)g_01551770));
+        t1076 = (int)(t1022);
+        ((il2c_vc6_009feb30*)(t1076))->s5((int)(t1073), (int)(t1068));
+        t1080 = (int)operator new[](16, (const char*)g_014488a8, 0, 0, 0, 0);
+        t1083 = (int)(t1080);
+        if (t1083 != t1004) {
+            t1084 = (int)(t1083);
+            ((EA::ArgScript::cCommandBase*)t1084)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1083)) = (int)((int)g_014487a0);
+        } else {
+            t1083 = (int)((int)0);
+        }
+        t1088 = (int)((int)(*(int*)g_0155176c));
+        t1091 = (int)(t1022);
+        ((il2c_vc7_009feb30*)(t1091))->s5((int)(t1088), (int)(t1083));
+        t1095 = (int)operator new[](16, (const char*)g_0144889c, 0, 0, 0, 0);
+        t1098 = (int)(t1095);
+        if (t1098 != t1004) {
+            t1099 = (int)(t1098);
+            ((EA::ArgScript::cCommandBase*)t1099)->EA::ArgScript::cCommandBase::cCommandBase();
+            *(int*)((char*)(t1098)) = (int)((int)g_014487b8);
+        } else {
+            t1098 = (int)((int)0);
+        }
+        t1103 = (int)((int)(*(int*)g_01551784));
+        t1106 = (int)(t1022);
+        ((il2c_vc8_009feb30*)(t1106))->s5((int)(t1103), (int)(t1098));
+        t1110 = (int)operator new[](52, (const char*)g_01448888, 0, 0, 0, 0);
+        t1113 = (int)(t1110);
+        if (t1113 != t1004) {
+            t1114 = (int)(t1113);
+            ((AppPropsFields*)t1114)->AppPropsFields::AppPropsFields();
+            *(int*)((char*)(t1113)) = (int)((int)g_014487d0);
+        } else {
+            t1113 = (int)((int)0);
+        }
+        t1118 = (int)((int)(*(int*)g_01551778));
+        t1121 = (int)(t1022);
+        ((il2c_vc9_009feb30*)(t1121))->s5((int)(t1118), (int)(t1113));
+        t1125 = (int)((*(int*)&fr0.v_l52[0]));
+        if (t1125 != (*(int*)&fr0.v_l52[1])) {
+            do {
+                t1126 = (int)SP::ResourceManager();
+                t1130 = (int)(t1126);
+                t1132 = (int)((il2c_vc10_009feb30*)(t1130))->s22((int)(t1125));
+                fr0.v_l68 = (int)(t1004);
+                if (t1132 != t1004) {
+                    t1137 = (int)((int)&fr0.v_l68);
+                    t1138 = (int)(t1132);
+                    t1139 = (int)((il2c_vc11_009feb30*)(t1138))->s13((int)(t1125), (int)(t1137), (int)((int)1), (int)((int)6), (int)((int)1), (int)(t1004));
+                    if ((unsigned char)(t1139) != (unsigned char)0) {
+                        t1142 = (int)(fr0.v_l68);
+                        t1145 = (int)((il2c_vc12_009feb30*)(t1142))->s6();
+                        t1148 = (int)(t1145);
+                        t1149 = (int)((int)&fr0.v_l64);
+                        EA::IO::ReadInt32((EA::IO::IStream*)t1148, (int*)t1149, 1, t1004);
+                        if (fr0.v_l64 == (int)1885566064) {
+                            ReadPartsCapsBinary((EA::IO::IStream*)t1148);
+                        } else {
+                            t1158 = (int)(t1148);
+                            ((il2c_vc13_009feb30*)(t1158))->s10((int)(t1004), (int)(t1004));
+                            t1163 = (float)((float)0);
+                            fr0.v_l4 = (float)(t1163);
+                            t1166 = (int)(t1022);
+                            ((il2c_vc14_009feb30*)(t1166))->s19((int)(t1148));
+                            t1162 = (float)(fr0.v_l4);
+                            if (t1162 > (float)(*(float*)g_01550b84)) {
+                                *(float*)g_01550b84 = (float)(t1162);
+                            }
+                        }
+                        t1170 = (int)(fr0.v_l68);
+                        ((il2c_vc15_009feb30*)(t1170))->s9();
                     }
-                    opened->Close();
+                    t1176 = (int)(fr0.v_l68);
+                    if (t1176 != t1004) {
+                        ((il2c_vc16_009feb30*)(t1176))->s2();
+                    }
                 }
-                if (opened)
-                    ((CmdBase*)opened)->Execute();   // intrusive Release of the opened record
+                t1125 = (int)(t1125 + (int)12);
+            } while (t1125 != (*(int*)&fr0.v_l52[1]));
+        }
+        t1182 = (int)((int)(*(int*)g_0166c070));
+        t1183 = (int)(*(int*)((char*)(t1182) + 4));
+        t1184 = (int)(*(int*)((char*)(t1182)));
+        sort_elem((CapName*)t1184, (CapName*)t1183, (CapCmp)FUN_009fc080);
+        *(unsigned char*)g_0166cbd0 = (unsigned char)((int)1);
+        t1190 = (int)(t1022);
+        ((il2c_vc17_009feb30*)(t1190))->s3();
+        t1196 = (int)(t1022);
+        ((il2c_vc18_009feb30*)(t1196))->s1();
+        t1200 = (int)((*(int*)&fr0.v_l32[2]));
+        t1202 = (int)(t1200);
+        if (t1200 != t1004) {
+            t1204 = (int)(*(int*)((char*)(t1200)));
+            if (t1204 != t1004) {
+                if ((int)*(int*)((char*)(t1204) - 4) != t1004) {
+                    operator delete[]((void*)t1204);
+                }
+            }
+            operator delete[]((void*)t1202);
+        }
+        t1211 = (int)(fr0.v_l12);
+        t1212 = (int)((*(int*)&fr0.v_l32[3]));
+        t1213 = (int)(t1211 - t1212);
+        if (t1213 > (int)1) {
+            if (t1212 != t1004) {
+                operator delete[]((void*)t1212);
             }
         }
-        sort_elem((CapName*)static_cast<ResList*>(g_CapabilitiesVec)->begin, (CapName*)static_cast<ResList*>(g_CapabilitiesVec)->end, (CapCmp)FUN_009fc080);
-        g_registered = true;
-        parser->v3();
-        parser->v1();
-        if (opts.mpCapacity - opts.mpBegin > 1 && opts.mpBegin)
-            operator delete[](opts.mpBegin);
     }
-    return found;
+    t1218 = (int)((*(int*)&fr0.v_l52[0]));
+    (*(int*)&fr0.v_l60[0]) = (int)((int)g_013eb394);
+    if (t1218 != t1004) {
+        if ((int)*(int*)((char*)(t1218) - 4) != t1004) {
+            operator delete[]((void*)t1218);
+        }
+    }
+    t1222 = (unsigned char)(v_l69);
+    return *(bool*)&t1222;
 }

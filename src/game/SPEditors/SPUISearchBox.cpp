@@ -9,6 +9,7 @@ extern "C" char g_1400ea4[];
 #include "game/types.h"
 #include "SP/cSPUISearchBox.h"
 #include "cSPUILayout.h"
+struct UIWindowInterface;
 #include <new>
 #include "EA/ResourceMan/Key.h"
 #include "EA/UTFWin/IWindow.h"
@@ -123,6 +124,9 @@ void cSPUISearchBox::OnSearchChanged()
     ((FnV2ip)((VObj*)windowManager)->vt[kWinMgrInvalidate])(windowManager, 0, mWinSearchBox);   // windowMgr->Invalidate(0, window)
   }
 }
+void ReloadCallback_s0067_1840(void *, void *, char);
+void ReloadCallback_s0067_1840(void *, void *, char);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // cSPUILayout::SetReloadCallback (0x00810090) registers a
 // void (*)(void* self, cSPUILayout* layout, bool reload) and invokes it that way (0x00671E6F:
@@ -131,84 +135,214 @@ void cSPUISearchBox::OnSearchChanged()
 void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload);   // 0x00671ca0
 
 // The body: (search box, layout, reload) as cSPUILayout passes them.
+struct il2c_vc0_s00671ca0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65();
+    virtual int s66(int);
+};
+struct il2c_vc1_s00671ca0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s00671ca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00671ca0 {
+    virtual void s0();
+};
+struct il2c_vc4_s00671ca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00671ca0 {
+    virtual void s0();
+};
+struct il2c_vc6_s00671ca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00671ca0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual int s31(int, int);
+};
+struct il2c_vc8_s00671ca0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+extern "C" void SetWindowAreaToParent_00806bf0(UIWindowInterface* w) throw(...);   // 0x00806bf0
 // @ 0x00671ca0
 void __cdecl ReloadCallback_s0067_1840(void* selfArg, void* layout, char reload)
 {
-  (void)layout;                                        // the layout argument is unused here
-  cSPUISearchBox* self = (cSPUISearchBox*)selfArg;
-  if (!reload) {
-    if (self->mWinRoot) {
-      ((FnV1p)((VObj*)self->mWinRoot)->vt[0x108 / 4])(self->mWinRoot, self);   // IWindow::RemoveWinProc(self)
+    int t1005;
+    if (reload == 0) {
+        int t1002 = *(int*)((char*)selfArg + 60);
+        if (t1002 != 0) {
+            t1005 = (int)((il2c_vc0_s00671ca0*)t1002)->s66((int)selfArg);
+        }
+        int t1008 = *(int*)((char*)selfArg + 60);
+        if (t1008 != 0) {
+            *(int*)((char*)selfArg + 60) = 0;
+            t1005 = (int)((il2c_vc1_s00671ca0*)t1008)->s1();
+        }
+        int t1013 = *(int*)((char*)selfArg + 64);
+        if (t1013 == 0) {
+            return;
+        }
+        *(int*)((char*)selfArg + 64) = 0;
+        ((il2c_vc2_s00671ca0*)t1013)->s1();
+        return;
     }
-    if (self->mWinRoot) {
-      void* p = self->mWinRoot; self->mWinRoot = 0; ReleaseObj(p);
+    int t1020 = (int)((cSPUILayout*)*(int*)((char*)selfArg + 52))->FindWindowByID(345207236, true);
+    int t1023 = *(int*)((char*)selfArg + 60);
+    if (t1020 != t1023) {
+        if (t1020 != 0) {
+            ((il2c_vc3_s00671ca0*)t1020)->s0();
+        }
+        *(int*)((char*)selfArg + 60) = t1020;
+        if (t1023 != 0) {
+            ((il2c_vc4_s00671ca0*)t1023)->s1();
+        }
     }
-    if (self->mWinSearchBox) {
-      void* p = self->mWinSearchBox; self->mWinSearchBox = 0; ReleaseObj(p);
+    int t1038 = (int)((cSPUILayout*)*(int*)((char*)selfArg + 52))->FindWindowByID((unsigned int)(-728540529), true);
+    int t1041 = *(int*)((char*)selfArg + 64);
+    if (t1038 != t1041) {
+        if (t1038 != 0) {
+            ((il2c_vc5_s00671ca0*)t1038)->s0();
+        }
+        *(int*)((char*)selfArg + 64) = t1038;
+        if (t1041 != 0) {
+            ((il2c_vc6_s00671ca0*)t1041)->s1();
+        }
     }
-    return;
-  }
-  void* w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0x149371c4, 1);
-  if (w != self->mWinRoot) {
-    if (w) AddRefObj(w);
-    void* old = self->mWinRoot;
-    self->mWinRoot = w;
-    ReleaseObj(old);
-  }
-  w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0xd4935a8f, 1);
-  if (w != self->mWinSearchBox) {
-    if (w) AddRefObj(w);
-    void* old = self->mWinSearchBox;
-    self->mWinSearchBox = w;
-    ReleaseObj(old);
-  }
-  w = ((cSPUILayout*)self->mLayout)->FindWindowByID( 0xb4935a77, 1);
-  if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, 0);
-  if (self->mWinRoot) {
-    ((FnV1p)((VObj*)self->mWinRoot)->vt[0x104 / 4])(self->mWinRoot, self);   // IWindow::AddWinProc(self)
-    SetWindowAreaToParent_00806bf0((UIWindowInterface*)self->mWinRoot);
-  }
+    t1005 = (int)((cSPUILayout*)*(int*)((char*)selfArg + 52))->FindWindowByID((unsigned int)(-1265411465), true);
+    if (t1005 != 0) {
+        t1005 = (int)((il2c_vc7_s00671ca0*)t1005)->s31(1, 0);
+    }
+    int t1065 = *(int*)((char*)selfArg + 60);
+    if (t1065 != 0) {
+        ((il2c_vc8_s00671ca0*)t1065)->s65((int)selfArg);
+        SetWindowAreaToParent_00806bf0((UIWindowInterface*)*(int*)((char*)selfArg + 60));
+    }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00671da0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00671da0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00671da0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00671da0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned __int64 __rdtsc(void);
+#pragma intrinsic(__rdtsc)
+extern "C" unsigned char g_013cc2b8[];
+extern "C" unsigned char g_013fa29c[];
+extern "C" unsigned char g_01528cf0[];
 // @ 0x00671da0
 void cSPUISearchBox::SetParentWindow(void* w)
 {
-  void* old = this->mWinParent;
-  if (w != old) {
-    if (w) AddRefObj(w);
-    this->mWinParent = w;
-    ReleaseObj(old);
-  }
-  void* mem = operator new[](0x18, "Sporepedia", 0, 0, 0, 0);
-  void* obj;
-  if (mem) obj = new (mem) cSPUILayout;
-  else obj = 0;
-  void* oldL = this->mLayout;
-  if (obj != oldL) {
-    if (obj) ((FnV1)((VObj*)obj)->vt[1])(obj);
-    this->mLayout = obj;
-    if (oldL) ((FnV1)((VObj*)oldL)->vt[2])(oldL);
-  }
-  {
-    EA::ResourceMan::Key key;
-    key.mInstance = 0xdecdb609; key.mType = 0x510a95b; key.mGroup = g_1528cf0;
-    ((cSPUILayout*)this->mLayout)->Init(key, true, 0x5b598fa);
-  }
-  ((cSPUILayout*)this->mLayout)->SetParentWin((EA::UTFWin::IWindow*)this->mWinParent, true, 0x5b598fa);
-  ((cSPUILayout*)this->mLayout)->SetReloadCallback((void (__cdecl*)(void*, cSPUILayout*, bool))ReloadCallback_s0067_1840, this);
-  ReloadCallback_s0067_1840(this, this->mLayout, 1);   // retail: push 1; push layout; push self; call 0x00671CA0
-  if (*(int*)((char*)this + 0x28) == 1) {
-    unsigned long long t = __rdtsc();
-    *(int*)((char*)this + 0x20) = 0;
-    *(int*)((char*)this + 0x24) = 0;
-    *(unsigned long long*)((char*)this + 0x18) = t;
-  } else {
-    BigInt local;
-    QueryPerformanceCounter(&local);
-    *(int*)((char*)this + 0x20) = 0;
-    *(int*)((char*)this + 0x24) = 0;
-    *(long long*)((char*)this + 0x18) = *(long long*)&local;
-  }
+    int t1011, t1032;
+    int v_l12[3];
+    unsigned __int64 t34;
+    unsigned __int64 t35;
+    int t1007 = *(int*)&mWinParent;
+    int t1008 = 0;
+    if ((int)w != t1007) {
+        if ((int)w != t1008) {
+            t1011 = (int)w;
+            ((il2c_vc0_s00671da0*)t1011)->s0();
+        }
+        *(int*)&mWinParent = (int)w;
+        if (t1007 != t1008) {
+            t1011 = t1007;
+            ((il2c_vc1_s00671da0*)t1011)->s1();
+        }
+    }
+    t1007 = (int)operator new[](24, (char const *)g_013fa29c, (int)t1008, (unsigned int)t1008, (char const *)t1008, (int)t1008);
+    if (t1007 != t1008) {
+        t1011 = t1007;
+        t1007 = (int)(int)&((cSPUILayout*)t1011)->cSPUILayout::cSPUILayout();
+        t1011 = t1007;
+    } else {
+        t1011 = 0;
+    }
+    t1007 = *(int*)&mLayout;
+    if (t1011 != t1007) {
+        if (t1011 != t1008) {
+            t1032 = t1011;
+            ((il2c_vc2_s00671da0*)t1032)->s1();
+        }
+        *(int*)&mLayout = t1011;
+        if (t1007 != t1008) {
+            t1011 = t1007;
+            ((il2c_vc3_s00671da0*)t1011)->s2();
+        }
+    }
+    t1007 = (int)(*(int*)g_01528cf0);
+    t1032 = *(int*)&mLayout;
+    int& t1043_r = t1032;
+    t1011 = (int)&v_l12;
+    (v_l12[0]) = (int)((-556943863));
+    (v_l12[1]) = 84978011;
+    (v_l12[2]) = t1007;
+    ((cSPUILayout*)t1043_r)->Init(*(EA::ResourceMan::Key const*)t1011, true, 95787258);
+    t1007 = *(int*)&mWinParent;
+    _ReadWriteBarrier();
+    ((cSPUILayout*)mLayout)->SetParentWin((EA::UTFWin::IWindow *)t1007, true, 95787258);
+    ((cSPUILayout*)mLayout)->SetReloadCallback((void (__cdecl *)(void *, cSPUILayout *, bool))&ReloadCallback_s0067_1840, this);
+    t1032 = *(int*)&mLayout;
+    ReloadCallback_s0067_1840((void *)this, (void *)t1032, (char)1);
+    if (*(int*)((char*)this + 40) == 1) {
+        t34 = (unsigned __int64)__rdtsc();
+        t35 = (unsigned __int64)(t34 >> 32);
+        *(int*)&sw = (int)(unsigned int)t34;
+        *(int*)((char*)this + 28) = (int)(unsigned int)t35;
+        *(int*)((char*)this + 32) = t1008;
+        *(int*)((char*)this + 36) = t1008;
+        return;
+    }
+    t1011 = (int)&v_l12;
+    ((void (__stdcall*)(unsigned int))(*(int*)g_013cc2b8))((unsigned int)(t1011));
+    t1007 = (v_l12[0]);
+    t1032 = (v_l12[1]);
+    *(int*)&sw = t1007;
+    *(int*)((char*)this + 28) = t1032;
+    *(int*)((char*)this + 32) = t1008;
+    *(int*)((char*)this + 36) = t1008;
 }
 
 // @ 0x00671ec0
@@ -301,33 +435,34 @@ void cSPUISearchBox::EmptySearch()
   }
 }
 
+typedef void (__thiscall *ServerPost_s00672120)(void*, int, int, int);
 // @ 0x00672120
 bool cSPUISearchBox::DoMessage(int unused, int* msg)
 {
-  (void)unused;
-  if (!mLayout || !mWinSearchBox) return false;
-  if (msg[2] == 0x287259f6) {
-    if (msg[3] == (int)0xb4935a77) {
-      this->EmptySearch();
-      void* ms = SP::MessageServer();
-      ((FnV2ii)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0);
-    }
-    return true;
-  }
-  if (msg[2] == 0x18) {
-    if (msg[3] == (int)0xd4935a8f) {
-      ((EA::Stopwatch*)((char*)this + 0x18))->Restart();
-      mSearchMessageSent = false;
-      unsigned short* s = (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
-      char got = 0;
-      if (s) {
-        while (*s) ++s;
-        if (s != (unsigned short*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox)) got = 1;
+  if (mLayout && mWinSearchBox) {
+    int type = msg[2];
+    if (type != 0x18) {
+      if (type == 0x287259f6) {
+        if (msg[3] == (int)0xb4935a77) {
+          this->EmptySearch();
+          void* ms = SP::MessageServer();
+          ((ServerPost_s00672120)((VObj*)ms)->vt[0x14 / 4])(ms, (int)0xd4937186, 0, 0);
+        }
+        return true;
       }
-      void* w = ((cSPUILayout*)mLayout)->FindWindowByID( 0xb4935a77, 1);
-      if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, got);
+    } else {
+      if (msg[3] == (int)0xd4935a8f) {
+        ((EA::Stopwatch*)((char*)this + 0x18))->Restart();
+        mSearchMessageSent = false;
+        *(bool*)&msg = false;
+        const wchar_t* s = (const wchar_t*)((FnV0)((VObj*)mWinSearchBox)->vt[0x3c / 4])(mWinSearchBox);
+        if (s && wcslen(s) != 0)
+          *(bool*)&msg = true;
+        void* w = ((cSPUILayout*)mLayout)->FindWindowByID(0xb4935a77, true);
+        if (w) ((FnV2ii)((VObj*)w)->vt[0x7c / 4])(w, 1, *(int*)&msg);
+      }
+      return true;
     }
-    return true;
   }
   return false;
 }

@@ -42,7 +42,9 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?SkipToGame@@YAXXZ  00d3aea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?OnKeyDown@cCreatureModeStrategy_s00d3_a830@@QAE_NHH@Z  00d3aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?InsertNode@cMapBase@@QAEXPAPAXPAXPBUKey@@D@Z  00d3b880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3c610@@YAXXZ  00d3c610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?InsertN@Vec18Vec@@QAEXPAUVec18@@IPBU2@@Z  00d3fa90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?GetDesiredAvatarHerd@@YAHE@Z  00d40b40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d46730@4  00d46730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d397c0@@YA_NHPAUCPtrRange@@@Z  00d397c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?ScenarioDestroy@@YGXPAURefPair@@0@Z  00d3b320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -64,6 +66,7 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d46a90@@YAPAXPAX00@Z  00d46a90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CopyCtor@BigC@@QAEPAU1@PAU1@@Z  00d47320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d47380@@YIPAUBigC@@PAU1@PAX11@Z  00d47380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d47510@@YIHPAUHashMap2C@@PAX1@Z  00d47510  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d47850@cContentValidationSummarizer_s00d4_7630@@QAEXXZ  00d47850  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?EvaluateEvent@cCreatureTriggerSystem@@QAE_NIPAUcTriggerEvent@@@Z  00d478b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?GetCreatureGUIWindow@@YAPAXI@Z  00d48b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -130,3 +133,5 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?CRGFilterPickedObjectCallback@@YA_NPAUcPickedModelRay@@@Z  00d39070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?NotifyNounCreatureCollision@@YAXPAX00ABUVector3@@101M@Z  00d3a0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Evaluate@cCreatureLevelUpScenario@port_00d41560@@QAE_NH@Z  00d41560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bf30@@YI_NH@Z  00d3bf30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?RecomputeZoom@@YAHXZ  00d2e720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

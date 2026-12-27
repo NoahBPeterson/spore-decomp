@@ -97,6 +97,7 @@ namespace SP {
 class cSPEditorVerbIconData_s005e_4db0 : public EA::COM::IUnknown32_s005e_4db0, public EA::RefCountVTemplate_s005e_4db0<int> {
  public:
   cSPEditorVerbIconData_s005e_4db0();
+  cSPEditorVerbIconData_s005e_4db0* Construct();   // 0x005e5a70
   virtual ~cSPEditorVerbIconData_s005e_4db0();
   PV(2) PV(3) PV(4) PV(5)
   virtual void SetAbilityIndex(int index) = 0;   // +0x1c
@@ -401,65 +402,201 @@ void cSPCreatureVerbIconData::ReleaseData()
 }
 }  // namespace SP
 
+struct il2c_vc0_s005e5950 {
+    virtual void s0(int);
+};
+struct il2c_vc1_s005e5950 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc2_s005e5950 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc3_s005e5950 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int, int);
+};
 // @ 0x005e5950
 namespace SP {
-float g_13f9544 = 5.0f;   // 0x013f9544 default maximum level
 void cSPCreatureVerbIconData::Init(const CreatureStats* stats, cCreatureDataObj* data, int index)
 {
-  cSPEditorVerbIconData_s005e_4db0::Init(data->mpPropList);
-  cCreatureDataObj* old = mData;
-  if (data != old) {
-    data->mRefCount += 1;
-    mData = data;
-    if (old) {
-      if ((old->mRefCount += -1) == 0) {
-        old->mRefCount = 1;
-        old->Release(1);
-      }
+    int a4 = (int)stats;
+    int& a8 = *(int*)&data;
+    int a12 = index;
+    int t1002;
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1018;
+    int t1021;
+    float t15;
+    int t1029;
+    int t1032;
+    int t1035;
+    int t1036;
+    int t1040;
+    int t1043;
+    int t1044;
+    float t1047;
+    float t1048;
+    int t1049;
+    int t1050;
+    t1002 = (int)((int)(a8));
+    t1005 = (int)this;
+    ((cSPEditorVerbIconData_s005e_4db0*)this)->cSPEditorVerbIconData_s005e_4db0::Init((cPropertyList_s005e_5470*)*(int*)((char*)t1002 + 304));
+    t1009 = (int)(*(int*)((char*)(t1005) + 196));
+    if (t1002 != t1009) {
+        t1010 = (int)((int)1);
+        *(int*)((char*)(t1002) + 4) += t1010;
+        *(int*)((char*)(t1005) + 196) = (int)(t1002);
+        if (t1009 != (int)0) {
+            t1011 = (int)(*(int*)((char*)(t1009) + 4));
+            *(int*)((char*)(t1009) + 4) = (int)(t1011 + (int)(-1));
+            if (t1011 + (int)(-1) == (int)0) {
+                int* hs_p1 = (int*)((char*)(t1009) + 4);
+                *hs_p1 = (int)(t1010);
+                ((il2c_vc0_s005e5950*)(t1009))->s0((int)(t1010));
+            }
+        }
     }
-  }
-  if (mData && mConfig && !mConfig->HasProperty(0x4d7ff37))
-    mField28 = 0;
-  mLevel = GetLevelForType(stats, mTypeId);
-  float maxLevel;
-  if (mConfig->HasProperty(0x6678640)) {
-    int value = 5;
-    PropertyValue* prop;
-    if (mConfig && mConfig->GetProperty(0x6678640, prop) && prop->mType == 9)
-      value = *((EA::Variant*)prop)->GetInt();
-    maxLevel = (float)value;
-  } else {
-    maxLevel = g_13f9544;
-  }
-  mMaxLevel = maxLevel;
-  if (mCapLevelToMax && mLevel > maxLevel)
-    mLevel = maxLevel;
-  mFieldCC = mData->mLevel;
-  mFieldC8 = index;
+    if ((int)*(int*)((char*)(t1005) + 196) != (int)0) {
+        t1018 = (int)(*(int*)((char*)(t1005) + 192));
+        if (t1018 != (int)0) {
+            t1021 = (int)((il2c_vc1_s005e5950*)(t1018))->s7((int)((int)81264439));
+            if ((unsigned char)(t1021) == (unsigned char)0) {
+                *(int*)((char*)(t1005) + 40) = (int)((int)0);
+            }
+        }
+    }
+    t15 = GetLevelForType((const CreatureStats*)a4, *(int*)((char*)t1005 + 36));
+    *(float*)((char*)(t1005) + 24) = (float)(t15);
+    t1029 = (int)(*(int*)((char*)(t1005) + 192));
+    t1032 = (int)((il2c_vc2_s005e5950*)(t1029))->s7((int)((int)107447872));
+    if ((unsigned char)(t1032) != (unsigned char)0) {
+        t1035 = (int)(*(int*)((char*)(t1005) + 192));
+        t1036 = (int)((int)5);
+        if (t1035 != (int)0) {
+            t1040 = (int)((il2c_vc3_s005e5950*)(t1035))->s9((int)((int)107447872), (int)((int)((int)&a8)));
+            if ((unsigned char)(t1040) != (unsigned char)0) {
+                t1043 = (int)((int)(a8));
+                if ((unsigned short)*(unsigned short*)((char*)(t1043) + 18) == (unsigned short)9) {
+                    t1044 = (int)((EA::Variant*)t1043)->GetInt();
+                    t1036 = (int)(*(int*)((char*)(t1044)));
+                }
+            }
+        }
+        t1047 = (float)(t1036);
+    } else {
+        t1047 = (float)((float)(5.0f));
+    }
+    *(float*)((char*)(t1005) + 28) = (float)(t1047);
+    if ((unsigned char)*(unsigned char*)((char*)(t1005) + 77) != (unsigned char)0) {
+        t1048 = (float)(*(float*)((char*)(t1005) + 24));
+        if (t1048 > t1047) {
+            *(float*)((char*)(t1005) + 24) = (float)(t1047);
+        }
+    }
+    t1049 = (int)(*(int*)((char*)(t1005) + 196));
+    t1050 = (int)((int)(a12));
+    *(float*)((char*)(t1005) + 204) = (float)(*(float*)((char*)(t1049) + 156));
+    *(int*)((char*)(t1005) + 200) = (int)(t1050);
+    return;
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+extern "C" unsigned char g_013f68d8[];
+extern "C" unsigned char g_013f68e8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+#pragma pack(push, 1)
+struct il2c_bc0_s005e5a70 { virtual void f(); int m0; __forceinline il2c_bc0_s005e5a70(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x005e5a70
 namespace SP {
-cSPEditorVerbIconData_s005e_4db0::cSPEditorVerbIconData_s005e_4db0()
+cSPEditorVerbIconData_s005e_4db0* cSPEditorVerbIconData_s005e_4db0::Construct()
 {
-  mUseDescription = true;
-  mShowLevel = true;
-  mShowHotKey = true;
-  mShowZeroLevel = true;
-  mField10 = false;
-  mField11 = false;
-  mField14 = -2;
-  mLevel = 0.0f;
-  mMaxLevel = 5.0f;
-  mField28 = -1;
-  mField40 = 0;
-  mField44 = 0;
-  mField48 = 0;
-  mField4c = 0;
-  mHotKeyID = 0;
-  mField7c = -1;
-  mField80 = -1;
+    float t1001;
+    int t1003;
+    int t1006;
+    unsigned char t1007;
+    float t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    t1001 = (float)0;
+    t1003 = (int)((int)0);
+    t1006 = (int)this;
+    ((il2c_bc0_s005e5a70*)((char*)((t1006)) + 4))->il2c_bc0_s005e5a70::il2c_bc0_s005e5a70((int)((int)(t1003)));
+    t1007 = (unsigned char)((int)1);
+    *(float*)((char*)(t1006) + 24) = t1001;
+    t1008 = 5.0f;
+    *(int*)((char*)(t1006)) = (int)((int)g_013f68e8);
+    *(int*)((char*)(t1006) + 4) = (int)((int)g_013f68d8);
+    *(unsigned char*)((char*)(t1006) + 12) = (unsigned char)(t1007);
+    *(unsigned char*)((char*)(t1006) + 13) = (unsigned char)(t1007);
+    *(unsigned char*)((char*)(t1006) + 14) = (unsigned char)(t1007);
+    *(unsigned char*)((char*)(t1006) + 15) = (unsigned char)(t1007);
+    *(unsigned char*)((char*)(t1006) + 16) = (unsigned char)((unsigned char)(t1003));
+    *(unsigned char*)((char*)(t1006) + 17) = (unsigned char)((unsigned char)(t1003));
+    *(int*)((char*)(t1006) + 20) = (int)((int)(-2));
+    *(float*)((char*)(t1006) + 28) = t1008;
+    *(int*)((char*)(t1006) + 36) = (int)(t1003);
+    *(int*)((char*)(t1006) + 40) = (int)((int)(-1));
+    *(int*)((char*)(t1006) + 64) = (int)(t1003);
+    *(int*)((char*)(t1006) + 68) = (int)(t1003);
+    *(int*)((char*)(t1006) + 72) = (int)(t1003);
+    _ReadWriteBarrier();
+    t1009 = (int)(t1006 + (int)84); int& ax1 = t1009;
+    *(unsigned char*)((char*)(t1006) + 77) = (unsigned char)((unsigned char)(t1003));
+    ((SP::cString*)ax1)->SP::cString::cString();
+    *(int*)((char*)(t1006) + 112) = (int)((int)g_01667bae);
+    _ReadWriteBarrier();
+    t1013 = (int)((int)g_01667bac);
+    *(int*)((char*)(t1006) + 104) = (int)(t1013);
+    char* op1 = (char*)(t1006) + 108;
+    *(int*)(op1) = (int)(t1013);
+    *(int*)(op1 + 12) = (int)(t1003);
+    *(int*)(op1 + 16) = (int)((int)(-1));
+    *(int*)(op1 + 20) = (int)((int)(-1));
+    *(int*)((char*)(t1006) + 132) = (int)(t1003);
+    *(int*)((char*)(t1006) + 136) = (int)(t1003);
+    *(int*)((char*)(t1006) + 140) = (int)(t1003);
+    *(int*)((char*)(t1006) + 148) = (int)(t1003);
+    *(int*)((char*)(t1006) + 156) = (int)(t1003);
+    *(int*)((char*)(t1006) + 160) = (int)(t1003);
+    *(int*)((char*)(t1006) + 164) = (int)(t1003);
+    *(int*)((char*)(t1006) + 168) = (int)(t1003);
+    *(int*)((char*)(t1006) + 172) = (int)(t1003);
+    *(int*)((char*)(t1006) + 176) = (int)(t1003);
+    *(int*)((char*)(t1006) + 180) = (int)(t1003);
+    *(int*)((char*)(t1006) + 184) = (int)(t1003);
+    *(int*)((char*)(t1006) + 188) = (int)(t1003);
+    *(int*)((char*)(t1006) + 192) = (int)(t1003);
+    t1014 = (int)(t1006);
+    return (cSPEditorVerbIconData_s005e_4db0*)t1014;
 }
 }  // namespace SP
 

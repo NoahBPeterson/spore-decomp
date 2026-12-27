@@ -347,7 +347,7 @@ static __forceinline void PtrAssign(void*& slot, void* p)
     }
 }
 
-// @ 0x00dfa5c0
+// 0x00dfa5c0 (now in src/game)
 void UI::FUN_a5c0(int a)
 {
     *(int*)((char*)this + 0x34) = a;

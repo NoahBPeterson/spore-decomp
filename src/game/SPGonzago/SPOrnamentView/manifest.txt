@@ -1,6 +1,7 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/SPOrnamentView.cpp  ??1cOrnamentView@@UAE@XZ  00e8eaa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ??0cTotemPoleView@@QAE@XZ  00e8ead0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnamentView.cpp  ?UpdateAttractorEffect@cInteractableObjectView@@QAEXH@Z  00e8ef10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  _FUN_00e8f0b0@4  00e8f0b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cAnimalTrapView@@QAEPAU1@PAX@Z  00e8f3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cTribeFoodMatView@@QAEPAV1@PAX@Z  00e8f5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -3160,48 +3160,140 @@ void Timeline::FUN_00e47460()
     cs.Str()->~cString();
 }
 
+struct il2c_vc0_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual int s31(int, int);
+};
+struct il2c_vc1_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc2_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s00e47520 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
+struct C_006b5060_s00e47520 { void FUN_006b5060(); };
+struct C_006b5240_s00e47520 { int FUN_006b5240(); };
+extern "C" void __cdecl FUN_00808b20(...);
+struct C_00828740_s00e47520 { void FUN_00828740(); };
+struct C_00828c30_s00e47520 { void FUN_00828c30(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d410(...);
+struct C_00e3cf60_s00e47520 { void FUN_00e3cf60(unsigned int); };
 // @ 0x00e47520
 void PL::FUN_00e47520(int flag, PL* t)
 {
-    if (m78 == 0)
-        return;
-    ((CPL*)this)->SetFlag(*(bool*)&flag);
-    if (m7c != 0)
-        m7c->Slot7C(1, flag);
-    if ((char)flag == 0)
-        return;
-    if (t == 0)
-        return;
-
-    cString s;
-    char b = ((cSPUITimeline_s00e4_5760*)t)->FUN_00e46140(&s);
-    if ((t->mD4 > 1 && ((cSPUITimeline_s00e4_5760*)t)->FUN_00e46180(&s)) || b) {
-        ((PL*)::SP::Adjectives())->Fn3cf60(t);
-
-        WString_s00e4_7520 vec = { 0, 0, 0 };
-        ((cWString*)&vec)->RangeInitialize(s.c_str());
-
-        Variant var(vec);
-        Fn828c30((void*)0x60c6eb8, &var, 1, 0);
-        if (var.mFlags & 4)
-            ((EA::Variant*)&var)->Destruct(false);
-        if (((((int)vec.mCapacity - (int)vec.mBegin) & ~1) > 2) && vec.mBegin != 0)
-            operator delete[]((void*)vec.mBegin);
-
-        func20h();
-        if (m80 != 0) {
-            float* r1 = m80->Rect();
-            float a = r1[3] - r1[1];
-            AutoSizeWindowForText_00806e40(m80, 0, 1);
-            float* r2 = m80->Rect();
-            float b2 = (r2[3] - r2[1]) - a;
-            float* r3 = m78->Rect();
-            m78->Resize(r3[2] - r3[0], (r3[3] - r3[1]) + b2);
+    int v_l40[5];
+    int t1025;
+    int t1026;
+    int t1027;
+    int v_l56[4];
+    int v_l20[5];
+    int t1002 = (int)this;
+    if (*(int*)((char*)t1002 + 120) != 0) {
+        int t1004 = (int)flag;
+        (((CPL*)this)->*reinterpret_cast<void (CPL::*)(int)>(&CPL::SetFlag))(t1004);
+        int t1008 = *(int*)((char*)t1002 + 124);
+        if (t1008 != 0) {
+            ((il2c_vc0_s00e47520*)t1008)->s31(1, t1004);
         }
-    } else {
-        ((CPL*)this)->SetFlag(false);
+        if ((unsigned char)t1004 != (unsigned char)0) {
+            if ((int)t != 0) {
+                t1004 = (int)&v_l40;
+                ((SP::cString*)((C_006b5060_s00e47520*)t1004))->SP::cString::cString();
+                t1008 = (int)&v_l40;
+                t1004 = (int)t;
+                int t1021 = (int)((cSPUITimeline_s00e4_5760*)t1004)->FUN_00e46140((void *)t1008);
+                unsigned char t1024 = (unsigned char)((unsigned char)t1021);
+                if (!(*(int*)((char*)t + 212) <= 1 || (t1025 = (int)((int)&v_l40), t1026 = (int)t, t1027 = (int)((cSPUITimeline_s00e4_5760*)t1026)->FUN_00e46180((void *)t1025), (unsigned char)t1027 == (unsigned char)0)) || t1024 != (unsigned char)0) {
+                    ((C_00e3cf60_s00e47520*)((int)FUN_00b3d410()))->FUN_00e3cf60((unsigned int)t);
+                    t1008 = (int)&v_l40;
+                    t1004 = (int)((SP::cString*)t1008)->c_str();
+                    t1021 = (int)&v_l56;
+                    (v_l56[0]) = 0;
+                    (v_l56[1]) = 0;
+                    (v_l56[2]) = 0;
+                    ((cWString*)t1021)->RangeInitialize((const wchar_t*)t1004);
+                    t1008 = (int)&v_l56;
+                    t1004 = (int)&v_l20;
+                    ((PropVal_5a74d0*)t1004)->PropVal_5a74d0::PropVal_5a74d0(*(cWString const*)t1008);
+                    t1021 = (int)&v_l20;
+                    t1008 = t1002;
+                    ((C_00828c30_s00e47520*)t1008)->FUN_00828c30(101478072, t1021, 1, 0);
+                    if ((unsigned char)((*(unsigned char*)&v_l20[4]) & 4) != 0) {
+                        t1004 = (int)&v_l20;
+                        ((EA::Variant*)t1004)->Destruct(false);
+                    }
+                    t1021 = (v_l56[2]);
+                    t1008 = (v_l56[0]);
+                    t1004 = t1021 - t1008;
+                    t1021 = t1004 & (-2);
+                    if (t1021 > 2) {
+                        if (t1008 != 0) {
+                            operator delete[]((void *)t1008);
+                        }
+                    }
+                    t1008 = t1002;
+                    ((C_00828740_s00e47520*)t1008)->FUN_00828740();
+                    t1004 = *(int*)((char*)t1002 + 128);
+                    if (t1004 != 0) {
+                        t1021 = (int)((il2c_vc1_s00e47520*)t1004)->s14();
+                        t1008 = *(int*)((char*)t1002 + 128);
+                        float t1077 = *(float*)((char*)t1021 + 12);
+                        float t1078 = t1077 - *(float*)((char*)t1021 + 4);
+                        *(float*)&(flag) = (float)t1078;
+                        AutoSizeWindowForText_00806e40((void*)t1008, 0, 1);
+                        t1004 = *(int*)((char*)t1002 + 128);
+                        t1021 = (int)((il2c_vc2_s00e47520*)t1004)->s14();
+                        t1008 = *(int*)((char*)t1002 + 120);
+                        t1077 = *(float*)((char*)t1021 + 12);
+                        t1078 = t1077 - *(float*)((char*)t1021 + 4);
+                        t1077 = t1078 - (*(float*)&flag);
+                        *(float*)&(flag) = (float)t1077;
+                        t1004 = (int)((il2c_vc3_s00e47520*)t1008)->s14();
+                        t1078 = *(float*)((char*)t1004 + 12);
+                        t1077 = t1078 - *(float*)((char*)t1004 + 4);
+                        t1078 = t1077 + (*(float*)&flag);
+                        t1021 = *(int*)((char*)t1002 + 120);
+                        t1077 = *(float*)((char*)t1004 + 8);
+                        ((il2c_vc4_s00e47520*)t1021)->s29((float)(t1077 - *(float*)t1004), (float)t1078);
+                    }
+                } else {
+                    t1008 = t1002;
+                    ((CPL*)t1008)->SetFlag(false);
+                }
+                t1004 = *(int*)((char*)t1002 + 120);
+                t1002 = *(int*)((char*)t + 32);
+                FUN_00808b20(t1002, t1004, 1);
+                t1021 = (int)&v_l40;
+                ((SP::cString*)((C_006b5240_s00e47520*)t1021))->SP::cString::~cString();
+            }
+        }
     }
-    SPUIHelpers::AnchorTooltipToWindow(t->m20, m78, 1);
 }
 
 // @ 0x00e47700

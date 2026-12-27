@@ -72,6 +72,7 @@ ReservedPair* LowerBound(ReservedPair* first, ReservedPair* last, const u32* key
 
 // Backing store of a `spstl::fixed_vector_map<unsigned int, cReservedSpot, N, 1>`: an inline
 // array of pairs with a comparator flag. Map100 holds 100 entries, Map121 holds 121.
+void __fastcall Map100_DoAssignFromIterator(char* mapBytes, int, struct ReservedPair* first, struct ReservedPair* last, eastl::random_access_iterator_tag tag);   // 0x00cc7d20
 struct Map100 {
     ReservedPair* mpBegin; // +0x000
     ReservedPair* mpEnd;   // +0x004  one past the last live pair
@@ -95,7 +96,6 @@ struct Map100 {
     ReservedPair* find(const u32& key);
     ReservedPair* insert(ReservedPair* pos, const ReservedPair& value); // 0x00cc7c90
     void DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value); // 0x00cc7aa0
-    ReservedPair* DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag); // 0x00cc7d20
     ReservedPair* DoReallocateFromIterator(u32 n, ReservedPair* first, eastl::random_access_iterator_tag tag); // 0x00cc7bf0
     unsigned eraseKey(const u32& key);                                   // 0x00cc7e60
 
@@ -392,38 +392,89 @@ u32 cReservationGrid::GetClosestInRVector(const Map100& map, const cVector3& pos
     }
     return bestKey;
 }
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" int __cdecl FUN_00720200(...);
+struct il2c_m1_00cc7aa0 {
+    __forceinline void f_s00cc7aa0() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if (t1065 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void*)t1065);
+            }
+        }
+    }
+};
 // @ 0x00cc7aa0
 void Map100::DoInsertValueGrow(ReservedPair* pos, const ReservedPair& value)
 {
-    if (mpEnd != mpCapacity)
-    {
-        const ReservedPair* pValue = &value;
-        if (pValue >= pos && pValue < mpEnd)
-            pValue += 1;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(mpEnd - 1), (Vertex3D *)mpEnd);
-        *pos = *pValue;
-        mpEnd += 1;
+    int t1038, t1046;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 24;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            char* op1 = il2c_s1 + 20;
+            *(int*)((char*)t1004 + 20) = (int)(((int)(*(int*)op1)));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        CopyBackwardVertex3D((Vertex3D *)pos, (Vertex3D *)(t1014 + (-24)), (Vertex3D *)t1014);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)pos + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)pos + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)t1003 + 4) += 24;
         return;
     }
-
-    u32 n = (u32)(mpEnd - mpBegin);
-    u32 cap = n ? n * 2 : 1;
-    ReservedPair* newBuf = (ReservedPair*)operator new[](
-        cap * 24, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-    ReservedPair* pNew = (ReservedPair*)UninitCopy20200(mpBegin, pos, newBuf);
-    if (pNew)
-        *pNew = value;
-    pNew = (ReservedPair*)UninitCopy20200(pos, mpEnd, pNew + 1);
-    if (mpBegin && mpBegin != mpInline)
-        operator delete[](mpBegin);
-    mpBegin = newBuf;
-    mpEnd = pNew;
-    mpCapacity = newBuf + cap;
+    int t1037 = (t1004 - *(int*)t1003) / 24;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
+    }
+    if (t1038 != 0) {
+        int t1039 = t1038 + (t1038 * 2);
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)operator new[]((unsigned int)t1042, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1046 = 0;
+    }
+    int t1048 = *(int*)t1003;
+    int t1049 = (int)FUN_00720200(t1048, pos, t1046);
+    if (t1049 != 0) {
+        *(int*)t1049 = (int)(((int)(*(int*)((char*)&value))));
+        *(int*)((char*)t1049 + 4) = (int)(((int)(*(int*)((char*)&value + 4))));
+        *(int*)((char*)t1049 + 8) = (int)(((int)(*(int*)((char*)&value + 8))));
+        *(int*)((char*)t1049 + 12) = (int)(((int)(*(int*)((char*)&value + 12))));
+        *(int*)((char*)t1049 + 16) = (int)(((int)(*(int*)((char*)&value + 16))));
+        *(int*)((char*)t1049 + 20) = *(int*)((char*)&value + 20);
+    }
+    int t1059 = *(int*)((char*)t1003 + 4);
+    int t1064 = (int)FUN_00720200(pos, t1059, (unsigned int)(t1049 + 24));
+    ((il2c_m1_00cc7aa0*)t1003)->f_s00cc7aa0();
+    *(int*)t1003 = t1046;
+    *(int*)((char*)t1003 + 4) = t1064;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1046 + (((int)(t1038 + (t1038 * 2))) * 8))));
 }
 
 // @ 0x00cc7c50
@@ -454,31 +505,73 @@ ReservedPair* Map100::insert(ReservedPair* pos, const ReservedPair& value)
 }
 
 // @ 0x00cc7d20
-__declspec(noinline) ReservedPair* Map100::DoAssignFromIterator(ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
+__declspec(noinline) void __fastcall Map100_DoAssignFromIterator(char* mapBytes, int, ReservedPair* first, ReservedPair* last, eastl::random_access_iterator_tag tag)
 {
-    u32 n = (u32)(last - first);
-    if ((u32)(mpCapacity - mpBegin) < n)
-    {
-        ReservedPair* pNew = DoReallocateFromIterator(n, first, tag);
-        if (mpBegin && mpBegin != mpInline)
-            operator delete[](mpBegin);
-        ReservedPair* e = pNew + n;
-        mpBegin = pNew;
-        mpEnd = e;
-        mpCapacity = e;
-        return e;
+    typedef ReservedPair* (Map100::*ReallocateFn)(u32, ReservedPair*, ReservedPair*);
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1017;
+    int t1012;
+    int t1018;
+    int t1025;
+    int t1027;
+    int t1028;
+    int t1031;
+    int t9;
+    int t1036;
+    int t10;
+    int t1037;
+    int t1042;
+    int t1043;
+    int t1050;
+    int t1052;
+    int t15;
+    int t1059;
+    int t16;
+    int t1060;
+    int t1071;
+    char* __restrict rp_self = (char*)(mapBytes);
+    t1005 = (int)((int)(mapBytes));
+    t1006 = (int)((int)(last));
+    t1007 = (int)(*(int*)(rp_self));
+    t1008 = (int)(t1006 - (int)(first));
+    t1017 = (int)(t1008 / (int)24);
+    t1012 = (int)(*(int*)(rp_self + 8));
+    t1018 = (int)(t1012 - t1007);
+    t1025 = (int)(t1018 / (int)24);
+    if ((unsigned int)(t1017) > (unsigned int)(t1025)) {
+        t1027 = (int)(t1005);
+        t1028 = (int)(int)(((Map100*)t1027)->*reinterpret_cast<ReallocateFn>(&Map100::DoReallocateFromIterator))((u32)t1017, first, last);
+        t1031 = (int)(t1028);
+        { int old = *(int*)t1005; if (old != 0 && old != *(int*)(t1005 + 16)) operator delete[]((void*)old); }
+        t9 = (int)(t1017 * (int)2);
+        t1036 = (int)(t1017 + t9);
+        t10 = (int)(t1036 * (int)8);
+        t1037 = (int)(t1031 + t10);
+        *(int*)(rp_self) = (int)(t1031);
+        *(int*)(rp_self + 4) = (int)(t1037);
+        *(int*)(rp_self + 8) = (int)(t1037);
+        return;
     }
-
-    u32 cur = (u32)(mpEnd - mpBegin);
-    if (n <= cur)
-    {
-        mpEnd = (ReservedPair*)CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)mpBegin);
-        return mpEnd;
+    t1042 = (int)(*(int*)(rp_self + 4));
+    t1043 = (int)(t1042 - t1007);
+    t1050 = (int)(t1043 / (int)24);
+    if ((unsigned int)(t1017) <= (unsigned int)(t1050)) {
+        t1052 = (int)CopyVertex3D((Vertex3D*)first, (Vertex3D*)last, (Vertex3D*)t1007);
+        *(int*)(rp_self + 4) = (int)(t1052);
+        return;
     }
-    ReservedPair* mid = first + cur;
-    CopyVertex3D((Vertex3D*)first, (Vertex3D*)mid, (Vertex3D*)mpBegin);
-    UninitCopyDual18((SP::cDualEdge **)&mpEnd, (const SP::cDualEdge *)mid, (const SP::cDualEdge *)last, (SP::cDualEdge *)mpEnd);
-    return mpEnd;
+    t15 = (int)(t1050 * (int)2);
+    t1059 = (int)(t1050 + t15);
+    t16 = (int)(t1059 * (int)8);
+    t1060 = (int)((int)(first) + t16);
+    CopyVertex3D((Vertex3D*)first, (Vertex3D*)t1060, (Vertex3D*)t1007);
+    ((void (__cdecl*)(...))&UninitCopyDual18)((unsigned int)((int)((int)&last)), (unsigned int)(t1060), (unsigned int)((int)((int)*(volatile int*)&(last))), (unsigned int)((int)(*(int*)(rp_self + 4))), (unsigned int)((int)((int)(last))));
+    t1071 = (int)((int)(last));
+    *(int*)(rp_self + 4) = (int)(t1071);
+    return;
 }
 
 // @ 0x00cc7e10
@@ -690,7 +783,7 @@ void __stdcall RemoveReservedByID(Map100* map, u32 id)
             ReservedPair* last = map->mpEnd;
             CopyVertex3D((Vertex3D*)last, (Vertex3D*)last, (Vertex3D*)first);
             map->mpEnd -= last - first;
-            map->DoAssignFromIterator(temp.mpBegin, temp.mpEnd, eastl::random_access_iterator_tag());
+            ((void (__thiscall*)(void*, ReservedPair*, ReservedPair*, eastl::random_access_iterator_tag))&Map100_DoAssignFromIterator)(map, temp.mpBegin, temp.mpEnd, eastl::random_access_iterator_tag());
         }
         map->mCompare = temp.mCompare;
     }

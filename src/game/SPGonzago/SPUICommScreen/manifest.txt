@@ -28,3 +28,5 @@
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?GetResponseText@cSPUICommScreen_s00ae8390@@QAE_NPAXPAI@Z  00dd4950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?LayoutCommButtons@CommScreenView@@QAEXXZ  00dd32a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUICommScreen.cpp  ?UpdateSpaceInfo@cSPUICommScreen_s00dd_4b20@@QAEXII_N00000@Z  00dd4b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetCivilizationInfo@CommScreenView@@QAEXPAVcCity@@@Z  00dd35c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUICommScreen.cpp  ?SetResponseCount@cSPUICommScreen_s00ae8390@@QAEHH@Z  00dd3ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

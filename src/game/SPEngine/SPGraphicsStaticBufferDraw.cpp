@@ -426,62 +426,88 @@ void cStaticBufferDraw_s007a_41c0::Ctor(u32 param_1, u32 param_2, u32 param_3, u
     self->mpBuffer = new ("Graphics/StaticBufferDraw") cStaticBuffer(param_2, param_3);
     self->mpBuffer->AddRef();
 }
+struct Vertex3D;
+Vertex3D * CopyBackwardVertex3D(Vertex3D *, Vertex3D *, Vertex3D *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_007a44b0 {
+    __forceinline void f_s007a44b0() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                operator delete[]((void *)t1065);
+            }
+        }
+    }
+};
 // @ 0x007a44b0
 void MeshVector::grow(MeshElement* at, MeshElement* src)
 {
-  MeshElement* const end = mpEnd;
-  if (end != mpCapacity) {
-    if ((at <= src) && (src < end)) {
-      src = (MeshElement*)((char*)src + 0x18);
+    int t1038, t1046;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)src;
+        if ((unsigned int)pa8 >= (unsigned int)at) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 24);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 24;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+            char* op1 = il2c_s1 + 20;
+            *(int*)((char*)t1004 + 20) = (int)(((int)(*(int*)op1)));
+        }
+        int t1014 = *(int*)((char*)t1003 + 4);
+        CopyBackwardVertex3D((Vertex3D *)at, (Vertex3D *)(t1014 + (-24)), (Vertex3D *)t1014);
+        *(int*)(char*)at = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)at + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)at + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)at + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)at + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)at + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
     }
-    if (end != 0) {
-      end->v0 = end[-1].v0;
-      end->v1 = end[-1].v1;
-      end->v2 = end[-1].v2;
-      end->v3 = end[-1].v3;
-      end->v4 = end[-1].v4;
-      end->v5 = end[-1].v5;
+    int t1037 = (t1004 - *(int*)t1003) / 24;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
     }
-    EXT_cc8b50(at, (char*)mpEnd - 0x18, mpEnd);
-    at->v0 = src->v0;
-    at->v1 = src->v1;
-    at->v2 = src->v2;
-    at->v3 = src->v3;
-    at->v4 = src->v4;
-    at->v5 = src->v5;
-    mpEnd = (MeshElement*)((char*)mpEnd + 0x18);
-    return;
-  }
-
-  int count = (int)(end - mpBegin);
-  if (count == 0) {
-    count = 1;
-  } else {
-    count *= 2;
-    if (count == 0) {
-      return;
+    if (t1038 != 0) {
+        int t1039 = t1038 + (t1038 * 2);
+        int t1040 = t1039 + t1039;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)operator new[]((unsigned int)t1042, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1046 = 0;
     }
-  }
-  MeshElement* const fresh =
-      (MeshElement*)operator new[](count * 0x18, "Graphics", 0, 0,
-                               "EASTL/allocator.h", 0xd1);
-  MeshElement* ins = (MeshElement*)Obj15_20200(fresh, at, mpEnd);
-  if (ins != 0) {
-    ins->v0 = src->v0;
-    ins->v1 = src->v1;
-    ins->v2 = src->v2;
-    ins->v3 = src->v3;
-    ins->v4 = src->v4;
-    ins->v5 = src->v5;
-  }
-  MeshElement* const newEnd = (MeshElement*)Obj15_20200(at, mpEnd, ins + 6);
-  if (mpBegin != 0) {
-    operator delete[](mpBegin);
-  }
-  mpBegin = fresh;
-  mpEnd = newEnd;
-  mpCapacity = (MeshElement*)((char*)fresh + count * 0x18);
+    int t1048 = *(int*)t1003;
+    int t1049 = ((int(__cdecl*)(...))&Obj15_20200)(t1048, at, t1046);
+    if (t1049 != 0) {
+        *(int*)t1049 = (int)(((int)(*(int*)(char*)src)));
+        *(int*)((char*)t1049 + 4) = (int)(((int)(*(int*)((char*)src + 4))));
+        *(int*)((char*)t1049 + 8) = (int)(((int)(*(int*)((char*)src + 8))));
+        *(int*)((char*)t1049 + 12) = (int)(((int)(*(int*)((char*)src + 12))));
+        *(int*)((char*)t1049 + 16) = (int)(((int)(*(int*)((char*)src + 16))));
+        *(int*)((char*)t1049 + 20) = *(int*)((char*)src + 20);
+    }
+    int t1059 = *(int*)((char*)t1003 + 4);
+    int t1064 = ((int(__cdecl*)(...))&Obj15_20200)(at, t1059, (unsigned int)(t1049 + 24));
+    ((il2c_m1_007a44b0*)t1003)->f_s007a44b0();
+    *(int*)t1003 = t1046;
+    *(int*)((char*)t1003 + 4) = t1064;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1046 + (((int)(t1038 + (t1038 * 2))) * 8))));
 }
 
 // @ 0x007a4600

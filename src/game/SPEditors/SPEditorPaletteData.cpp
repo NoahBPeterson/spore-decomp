@@ -357,7 +357,7 @@ class cSPPalette_s005c_6340 : public EA::RefCountVTemplate_s005c_6340<int>, publ
 
   virtual int AddRef();
   virtual int Release();
-  bool Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
+  bool Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID,
             unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType);
   __forceinline void LoadDefinitionPart(const EA::ResourceMan::Key& key) {
     ((cSPPalette_s005c_53c0*)this)->LoadDefinitionPart((SP::Key*)&key);
@@ -663,7 +663,7 @@ __declspec(noinline) void cSPPalette_s005c_53c0::LoadDefinitionPart(Key* defKey)
 
 // @ 0x005c6340
 namespace SP {
-bool cSPPalette_s005c_6340::Init_005c6810(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
+bool cSPPalette_s005c_6340::Init(const EA::ResourceMan::Key& key, unsigned int param3c, unsigned int param34, unsigned int imageGroupID, unsigned int optionalImageGroupID, int startupCategory, eModelType_s005c_6340 modelType)
 {
   mParam3c = param3c;
   AutoRefCount_s005c_6340<cPropertyList> list;

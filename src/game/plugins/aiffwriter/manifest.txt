@@ -1,3 +1,5 @@
 # source  symbol  va  flags
 ../src/game/plugins/aiffwriter.cpp  _FUN_0113e7f0  0113e7f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/plugins/aiffwriter.cpp  @FUN_0113ebe0@16  0113ebe0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/plugins/aiffwriter.cpp  _FUN_0113e890  0113e890  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/plugins/aiffwriter.cpp  ?CreateInstance@AiffWriter@core@audio@rw@@SA_NPAU1234@@Z  0113e840  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

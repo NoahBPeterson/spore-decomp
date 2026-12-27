@@ -355,42 +355,77 @@ void* Obj_s0062_cdb0::FUN_0062cdb0(unsigned flag)
     operator delete[](this);
   return this;
 }
+void __fastcall ClearPathList(void *);
 
+struct il2c_vc0_s0062ce00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual void s22(int, int, int, int);
+};
+struct il2c_vc1_s0062ce00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s0062ce00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s0062ce00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct PathThunk_s0062ce00 {};
 // @ 0x0062ce00
 void PlayModeCreature::AddPathTarget(PathT* p, bool replace)
 {
-  if (replace) ClearPathList(this);
-  if (Empty(mPathList)) {
-    unsigned id;
-    void* vt = *(void**)mAnimCreature;
-    typedef void (__thiscall* PartIdFn)(void*, unsigned*, int, int, int);
-    ((PartIdFn)(*(void**)((char*)vt + 0x58)))(mAnimCreature, &id, 0, 0, 0);
-    if (id == kPathIdA || id == kPathIdB) {
-      FUN_0062cc20(this, 0, &p->mTarget, 0);
+    int t1021;
+    union { void (__fastcall* mFree)(void*, int, const Vec3*, int); void (PathThunk_s0062ce00::*mMember)(const Vec3*, int); } path;
+    path.mFree = &FUN_0062cc20;
+    if ((unsigned char)((*(int*)&replace)) != 0) {
+        ClearPathList((void *)this);
+    }
+    int t1011 = (int)this + 60;
+    if (((*(int*)((char*)this + 64) - *(int*)((char*)this + 60)) & (-4)) == 0) {
+        ((il2c_vc0_s0062ce00*)(*(int*)&mAnimCreature))->s22(((int)&(*(int*)&replace)), 0, 0, 0);
+        int t1020 = (int)((*(int*)&replace));
+        do {
+            if (t1020 != 72529460) {
+                if (t1020 != 72529482) {
+                    t1021 = (*(int*)&p) + 8;
+                    (((PathThunk_s0062ce00*)this)->*path.mMember)((const Vec3*)t1021, 0);
+                    ((PlayMode*)(*(int*)&mPlayMode))->FUN_00628960((cAnimatingCreature_s0063_7f80 *)(*(int*)&mAnimCreature), (unsigned int)mCreatureID);
+                    break;
+                }
+            }
+            t1021 = (*(int*)&p) + 8;
+            (((PathThunk_s0062ce00*)this)->*path.mMember)((const Vec3*)t1021, 0);
+        } while (0);
+        int t1036 = *(int*)&mData;
+        *(int*)t1021 = *(int*)((char*)t1036 + 44);
+        *(int*)((char*)t1021 + 4) = *(int*)((char*)t1036 + 48);
+        *(int*)((char*)t1021 + 8) = *(int*)((char*)t1036 + 52);
+    }
+    *(int*)&((*(int*)&replace)) = (int)((*(int*)&p));
+    if ((*(int*)&p) != 0) {
+        ((il2c_vc1_s0062ce00*)(*(int*)&p))->s1();
+    }
+    int t1047 = *(int*)((char*)t1011 + 4);
+    if ((unsigned int)t1047 < (unsigned int)*(int*)((char*)t1011 + 8)) {
+        *(int*)((char*)t1011 + 4) = (t1047 + 4);
+        if (t1047 != 0) {
+            *(int*)t1047 = (int)((*(int*)&p));
+            if ((*(int*)&p) == 0) {
+                return;
+            }
+            ((il2c_vc2_s0062ce00*)(*(int*)&p))->s1();
+        }
     } else {
-      FUN_0062cc20(this, 0, &p->mTarget, 0);
-      mPlayMode->FUN_00628960(mAnimCreature, mCreatureID);
+        ((SpHandlerVec*)t1011)->f((SpRefSlot *)t1047, *(SpRefSlot const*)((int)&(*(int*)&replace)));
+        (*(int*)&p) = (int)((int)((*(int*)&replace)));
     }
-    int* dst = (int*)&p->mTarget;
-    const int* src = (const int*)&mData->mTargetPosition;
-    dst[0] = src[0];
-    dst[1] = src[1];
-    dst[2] = src[2];
-  }
-  ARC<PathT> tmp;
-  tmp.p = p;
-  if (p != 0) p->AddRef();
-  if (mPathList.mpEnd < mPathList.mpCap) {
-    ARC<PathT>* slot = mPathList.mpEnd;
-    mPathList.mpEnd = slot + 1;
-    if (slot != 0) {
-      slot->p = p;
-      if (p != 0) p->AddRef();
+    if ((*(int*)&p) != 0) {
+        ((il2c_vc3_s0062ce00*)(*(int*)&p))->s2();
     }
-  } else {
-    ((::SpHandlerVec*)&mPathList)->f((SpRefSlot*)(mPathList.mpEnd), (*(SpRefSlot const*)(&tmp)));
-  }
-  if (tmp.p != 0) tmp.p->Release();
 }
 
 typedef void (__thiscall* UpdateTarget)(PlayModeCreature* self, const Vec3* target, int teleport);   // 0x0062cc20

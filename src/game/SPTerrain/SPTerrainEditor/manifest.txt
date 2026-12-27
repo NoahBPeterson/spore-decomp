@@ -31,6 +31,7 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?GetDepth@cTerrainEditorObj@@QAEMXZ  00f678d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?MergeRectA@cTerrainEditorObj@@QAEXHPAM@Z  00f67900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?MergeRectB@cTerrainEditorObj@@QAEXHPAM@Z  00f679b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?ClearSprites@cTerrainEditorObj@@QAEXXZ  00f67da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Enable@cTerrainEditor_s00fc1d0@SP@@QAEXH@Z  00f67ff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawUnitQuad@cTerrainEditor_s00fc1d0@SP@@QAE_NHII@Z  00f68650  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawRaster@cTerrainEditor_s00fc1d0@SP@@QAEXHIPAHI@Z  00f68c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -38,6 +39,7 @@
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?IsAllWorkDone@cEditor_s00f99680@TE@@QAE_NXZ  00f699b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawBrushLayer@cTerrainEditor_s00f6_9a30@@QAE_NI@Z  00f6a3a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?DrawBrush@cTerrainEditor_s00f6_9a30@@QAEXIIPAX0I@Z  00f6a6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainEditor.cpp  ?SetBrushShaderData@cTerrainEditor_s00f6_9a30@@QAEXPAUcBrushShaderParams@@PAUcBrushShaderState@@@Z  00f6a710  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?TextureMapQuadRTT@cTerrainEditor_s00f6_9a30@@QAEXIIHPAXI0I@Z  00f6a8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ?Draw@Compositor@@QAE_NPAUSource@@PBIHURect@@MMMHPAX@Z  00f6a960  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainEditor.cpp  ??0ImgDesc@@QAE@ABU0@@Z  00f6b000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

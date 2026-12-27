@@ -5,17 +5,30 @@
 #include "game/types.h"
 #include "EA/Swarm/cTransform.h"
 #include <new>
+extern wchar_t gEmptyString16[];  // 0x1667bac
+namespace eastl {
+// the name src/game defines the out-of-line string16 functions under (SPID.cpp)
+template <class T> class basic_string_s005f_7da0 {
+public:
+    basic_string_s005f_7da0() : mpBegin((T*)gEmptyString16), mpEnd((T*)gEmptyString16), mpCapacity((T*)gEmptyString16 + 1) {}
+    ~basic_string_s005f_7da0() { if (mpCapacity - mpBegin > 1 && mpBegin) ::operator delete[](mpBegin); }
+    const T* c_str() const { return mpBegin; }
+    __declspec(noalias) void insert(T* position, const T* first, const T* last);  // 0x005f7da0
+    void insert(unsigned int position, const T* p) { insert(mpBegin + position, p, p + CharStrlen(p)); }
+    static unsigned int CharStrlen(const T* p) { const T* last = p; while (*last) ++last; return (unsigned int)(last - p); }
+private:
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    int mAllocator;
+};
+}
 namespace EA { namespace IO { namespace Directory { bool Exists(wchar_t const*); } } }  // 0x009322b0
-
-// unnamed retail callees and globals (address in the comment)
-extern const wchar_t DAT_01409f64[];                                // 0x1409f64
 
 // ---- items of slice s006ba2f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int UINT;
 typedef void* HWND;
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
-extern const wchar_t DAT_01409f64[];                                // 0x1409f64
-extern wchar_t gEmptyString16[];
 struct EStrC {
     char* mpBegin;
     char* mpEnd;
@@ -26,51 +39,26 @@ struct EStrC {
 };
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
-struct EStrWInsert {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    void*    mpAllocator;
-    void insert(wchar_t* dst, const wchar_t* first, const wchar_t* last);   // 0x005f7da0
-    ~EStrWInsert() { if ((mpCapacity - mpBegin) > 1 && mpBegin) ::operator delete[](mpBegin); }
-};
 // ---- items of slice s006ba2f0 end
 
 // unnamed retail callees and globals that name local stubs (address in the comment)
 extern "C" __declspec(dllimport) int __stdcall MessageBoxA(HWND, const char*, const char*, UINT);
 
 // @ 0x006baec0
-extern "C" bool __cdecl FUN_006baec0(void* path) throw(...)
+// Puts "../" in front of a relative path until the directory exists; gives up when there is no directory left above.
+namespace SP {
+bool __cdecl FindDirectoryUp(eastl::basic_string_s005f_7da0<wchar_t>& path)
 {
-    EStrWInsert* str = (EStrWInsert*)path;
-    EStrWInsert local;
-    local.mpBegin = (wchar_t*)gEmptyString16;
-    local.mpEnd = (wchar_t*)gEmptyString16;
-    local.mpCapacity = (wchar_t*)gEmptyString16 + 1;
-
-    bool found;
-    if (EA::IO::Directory::Exists(str->mpBegin)) {
-        found = true;
-    } else {
-        for (;;) {
-            const wchar_t* first = DAT_01409f64;
-            const wchar_t* last = first;
-            while (*last != 0) ++last;
-            local.insert(local.mpBegin, first, last);
-
-            if (!EA::IO::Directory::Exists(local.mpBegin)) { found = false; break; }
-
-            first = DAT_01409f64;
-            last = first;
-            while (*last != 0) ++last;
-            str->insert(str->mpBegin, first, last);
-
-            if (EA::IO::Directory::Exists(str->mpBegin)) { found = true; break; }
-        }
+    eastl::basic_string_s005f_7da0<wchar_t> up;
+    while (!EA::IO::Directory::Exists(path.c_str())) {
+        up.insert(0u, L"../");
+        if (!EA::IO::Directory::Exists(up.c_str()))
+            return false;
+        path.insert(0u, L"../");
     }
-
-    return found;
+    return true;
 }
+}  // namespace SP
 
 // @ 0x006baff0
 namespace SP {

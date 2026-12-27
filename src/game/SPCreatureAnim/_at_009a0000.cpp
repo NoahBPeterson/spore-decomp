@@ -652,21 +652,53 @@ void VecP8::resize(uint n) {
 }
 #pragma inline_depth(0)
 
+template<class HsT> __forceinline HsT& hs_bind_s009a17d0(HsT& x) { HsT& r = x; return r; }
 // @ 0x009a17d0  slot copy-construct
-static inline int* CopyInts_009a17d0(const int* first, const int* last, int* result) {
-  int bytes = (int)((const char*)last - (const char*)first);
-  return (int*)memcpy(result, first, (uint)bytes) + (last - first);
-}
-SlotObj* SlotObj::CopyConstruct(const SlotObj* o) {
-  mState = o->mState;
-  mBlock = o->mBlock;
-  mCursor = o->mCursor;
-  mV0 = o->mV0; mV1 = o->mV1; mV2 = o->mV2; mV3 = o->mV3;
-  mV4 = o->mV4; mV5 = o->mV5; mV6 = o->mV6;
-  FVec* lst = &mList;
-  lst->Allocate((uint)(o->mList.mpEnd - o->mList.mpBegin), &o->mList.mAlloc);
-  lst->mpEnd = CopyInts_009a17d0(o->mList.mpBegin, o->mList.mpEnd, lst->mpBegin);
-  return this;
+SlotObj* SlotObj::CopyConstruct(const SlotObj* o)
+{
+    char* self = (char*)this;
+    int a4 = (int)o;
+    int t1001;
+    int t1002;
+    int t1005;
+    int t1009;
+    int t1017;
+    int t1018;
+    int t1019;
+    t1001 = (int)((int)(a4));
+    t1002 = (int)(*(int*)((char*)(hs_bind_s009a17d0(t1001))));
+    t1005 = (int)((int)(self));
+    *(int*)((char*)(t1005)) = (int)(t1002);
+    t1002 = (int)(t1001 + (int)4);
+    t1009 = (int)(t1005 + (int)4);
+    memcpy((void*)(t1009), (const void*)(t1002), (unsigned int)((int)440));
+    t1002 = (int)(*(int*)((char*)(t1001) + 444));
+    *(int*)((char*)(t1005) + 444) = (int)(t1002);
+    t1009 = (int)(t1001 + (int)488);
+    *(float*)((char*)(t1005) + 448) = (float)(*(float*)((char*)(t1001) + 448));
+    t1002 = (int)(t1005 + (int)476);
+    t1017 = (int)(t1002);
+    *(float*)((char*)(t1005) + 452) = (float)(*(float*)((char*)(t1001) + 452));
+    *(float*)((char*)(t1005) + 456) = (float)(*(float*)((char*)(t1001) + 456));
+    *(float*)((char*)(t1005) + 460) = (float)(*(float*)((char*)(t1001) + 460));
+    *(float*)((char*)(t1005) + 464) = (float)(*(float*)((char*)(t1001) + 464));
+    *(float*)((char*)(t1005) + 468) = (float)(*(float*)((char*)(t1001) + 468));
+    *(float*)((char*)(t1005) + 472) = (float)(*(float*)((char*)(t1001) + 472));
+    t1018 = (int)(*(int*)((char*)(t1001) + 480));
+    t1019 = (int)(t1018 - (int)*(int*)((char*)(t1001) + 476));
+    t1018 = (int)(t1019 >> (int)2);
+    ((FVec*)t1017)->Allocate((uint)t1018, (const ListAlloc*)t1009);
+    t1009 = (int)(*(int*)((char*)(t1001) + 480));
+    t1017 = (int)(*(int*)((char*)(t1001) + 476));
+    t1001 = (int)(*(int*)((char*)(t1002)));
+    t1019 = (int)(t1009 - t1017);
+    t1018 = (int)memcpy((void*)((unsigned int)(t1001)), (const void*)((unsigned int)(t1017)), (unsigned int)((unsigned int)(t1019)));
+    t1009 = (int)(t1019 >> (int)2);
+    t1017 = (int)(t1009 * (int)4);
+    t1001 = (int)(t1018 + t1017);
+    *(int*)((char*)(t1002) + 4) = (int)(t1001);
+    t1002 = (int)(t1005);
+    return (SlotObj*)t1002;
 }
 
 // @ 0x009a1a60  GenerateVariants  (this in ESI originally)

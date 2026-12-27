@@ -2,6 +2,8 @@
 #include "types.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include <math.h>
+#define STANDIN_ED8_VECTOR_005014e0
+#include "SPGonzago/StandInCallees.h"
 #include <xmmintrin.h>
 #include <emmintrin.h>
 #include "SP/StrWriter.h"
@@ -1002,25 +1004,38 @@ SphereFields* ForceGrid::GetField(const float* point)
     return 0;
 }
 
+#pragma optimize("y", off)
+__forceinline float il2c_idf_s004f9250(float v) { return v; }
+struct S3_s004f9250 { int m0; int m1; int m2; };
 // @ 0x004f9250
 bool ForceGrid::FUN_004f9250(const float* point, float* out)
 {
-    float cost = -mfCost;
-    Vector3 acc;
-    acc.x = 0.0f;
-    acc.y = 0.0f;
-    acc.z = 0.0f;
-    SphereFields* table = GetField(point);
-    if (table != 0) {
-        uint32_t n = *(uint32_t*)((char*)table - 8);
-        for (uint32_t i = 0; i < n; i++)
-            ((SphereFields*)((char*)table + (i << 7)))->Accumulate(point, &cost, &acc.x);
+    float v_l24;
+    float v_l20_q;
+    float v_l16_i;
+    int v_l28;
+    int dead_0_12[15];
+    int v_l32;
+    int dead_1[7];
+    int dead_2_13[12];
+    int v_l124;
+    float v_l12_40 = (float)-mfCost;
+    v_l24 = (float)(0.0f);
+    v_l20_q = (float)(0.0f);
+    v_l16_i = (float)(0.0f);
+    int v_l8 = (int)((ForceGrid*)this)->GetField((float const *)point);
+    if (v_l8 != 0) {
+        v_l124 = v_l8;
+        v_l28 = *(int*)((char*)v_l124 - 8);
+        v_l32 = 0;
+        for (; (unsigned int)v_l32 < (unsigned int)v_l28; v_l32 = v_l32 + 1) {
+            ((SphereFields*)((v_l32 << 7) + v_l8))->Accumulate((const float*)point, (float*)&v_l12_40, (float*)&v_l24);
+        }
     }
-    out[0] = acc.x;
-    out[1] = acc.y;
-    out[2] = acc.z;
-    return acc.x * acc.x + acc.y * acc.y + acc.z * acc.z > 1e-8f;
+    *(S3_s004f9250*)out = *(S3_s004f9250*)&v_l24;
+    return (bool)(unsigned char)(unsigned char)((float)(il2c_idf_s004f9250((float)((float)((float)v_l24 * v_l24) + (float)((float)v_l20_q * v_l20_q)) + (float)((float)v_l16_i * v_l16_i))) > (float)(1.0e-8f) ? 1 : 0);
 }
+#pragma optimize("", on)
 
 // Offset of a point from a sphere's centre.
 struct FieldOffset {
@@ -1612,40 +1627,75 @@ void SphereFields::Accumulate(const Vector3* pos, float* pScalar, Vector3* pVec,
     }
 }
 
+struct il2c_dv_s004fbcc0 { float x, y, z; float dot(const il2c_dv_s004fbcc0& o) const { return x * o.x + y * o.y + z * o.z; } };
+#pragma pack(push, 1)
+struct Fr0_004fbcc0 {
+    int dead0[11];
+    int v_l192;
+    float v_l188;
+    float v_l184;
+    int v_l180[9];
+    int v_l144;
+    float v_l140;
+    int v_l136;
+    float v_l132;
+    float v_l128;
+    int v_l124[9];
+    float v_l88;
+    int v_l84;
+    float v_l80;
+    int v_l76;
+    float v_l72;
+    float v_l68;
+    float v_l64;
+    float v_l60;
+    float v_l56;
+    int v_l52[9];
+    int v_l16;
+    float v_l12;
+    float v_l8;
+};
+struct Fr1_004fbcc0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S9_s004fbcc0 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; };
+
 // @ 0x004fbcc0
 bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, Matrix33* pOut)
 {
-    const float kEps = 1e-10f;
-    Vector3 cur;
-    const Vector3* pSrc = pStart ? pStart : pPoint;
-    cur.x = pSrc->x;
-    cur.y = pSrc->y;
-    cur.z = pSrc->z;
-    float step = radius;
-    float stepSq = radius * radius;
-    for (int iter = 0; iter < 0x28; ++iter) {
-        Vector3 delta;
-        float mat[9];
-        ((ForceGrid_s004fa6c0*)this)->BuildOBB(pPoint, &cur, mat, (float*)&delta, (float*)pOut);
-        if (delta.x * delta.x + delta.y * delta.y + delta.z * delta.z < kEps)
-            return true;
-        float d = Determinant(mat);
-        if (d == 0.0f)
-            return false;
-        if (!(AbsFloat(d) < 3.402823466e+38f))
-            return false;
-        Matrix33 inv;
-        InvertMatrix(&inv, mat);
-        Vector3 move;
-        MulMatVec(&move, (const float*)&inv, &delta.x);
-        float lenSq = move.x * move.x + move.y * move.y + move.z * move.z;
-        if (stepSq < lenSq) {
-            float scale = step / sqrt(lenSq);
-            ScaleInPlace(&move, &scale);
+    Fr0_004fbcc0 fb;
+    Fr1_004fbcc0 fa;
+    fb.v_l16 = 40;
+    fb.v_l12 = 1.0e-10f;
+    fb.v_l144 = (int)pStart != 0 ? (int)pStart : (int)pPoint;
+    fb.v_l64 = *(float*)fb.v_l144;
+    fb.v_l60 = *(float*)((char*)fb.v_l144 + 4);
+    fb.v_l56 = *(float*)((char*)fb.v_l144 + 8);
+    fb.v_l8 = radius;
+    fb.v_l80 = (float)((float)fb.v_l8 * fb.v_l8);
+    fb.v_l84 = 0;
+    for (; fb.v_l84 < 40; fb.v_l84 = fb.v_l84 + 1) {
+        ((ForceGrid_s004fa6c0*)this)->BuildOBB((const Vector3*)pPoint, (const Vector3*)&fb.v_l64, (float*)&fb.v_l52, (float*)&fb.v_l76, (float*)pOut);
+        if ((float)fb.v_l12 > ((il2c_dv_s004fbcc0*)&fb.v_l76)->dot(*(il2c_dv_s004fbcc0*)&fb.v_l76)) {
+            return (bool)(unsigned char)1;
         }
-        SubInPlace(pPoint, &move);
+        fb.v_l140 = Determinant((const float*)&fb.v_l52);
+        fb.v_l188 = (float)fb.v_l140;
+        if ((unsigned char)((*(int*)&fb.v_l188 & 2147483647) != 0 && (unsigned int)((*(int*)&fb.v_l188 - 8388608) & 2139095040) >= 2130706432 ? 0 : 1) == 0 || (float)fb.v_l140 == 0.0f) {
+            break;
+        }
+        fb.v_l192 = (int)InvertMatrix((Matrix33*)&fb.v_l180, (const float*)&fb.v_l52);
+        *(S9_s004fbcc0*)(int)&fb.v_l124 = *(S9_s004fbcc0*)fb.v_l192;
+        MulMatVec((Vector3*)&fb.v_l136, (const float*)&fb.v_l124, (const float*)&fb.v_l76);
+        fb.v_l88 = ((il2c_dv_s004fbcc0*)&fb.v_l136)->dot(*(il2c_dv_s004fbcc0*)&fb.v_l136);
+        if ((float)fb.v_l88 > fb.v_l80) {
+            fb.v_l184 = (float)(fb.v_l8 / (float)(double)sqrt((double)fb.v_l88));
+            ScaleInPlace((void*)&fb.v_l136, (const float*)&fb.v_l184);
+        }
+        SubInPlace((void*)pPoint, (const void*)&fb.v_l136);
     }
-    return false;
+    return (bool)(unsigned char)0;
 }
 
 #pragma optimize("y", off)
@@ -2441,47 +2491,73 @@ bool __cdecl RayTri(const Vector3_s00503c50* origin, const Vector3_s00503c50* di
 
 extern const float kRealZero;       // 0x01485378  _HK_REAL_ZERO
 
+extern "C" float __cdecl FUN_005056d0(int point, int lo, int hi);   // 0x005056d0, squared distance to a box
+struct Vector3_s00505850;
+float __cdecl SqrDistancePointTriangle(const Vector3_s00505850* point, const Vector3_s00505850* v0, const Vector3_s00505850* v1,
+                                       const Vector3_s00505850* v2, float* u, float* v);   // 0x00505850
+#pragma optimize("y", off)
+struct S2_s004fde90 { int m0; int m1; };
+template<class T> __forceinline T il2c_k_s004fde90(T v) { return v; }
+
+struct S1_004fde90 {
+    char pad_0[24];
+    int* f_18;
+    int f_1c;
+};
+struct D_004fde90 {
+    char pad_0[8];
+    int f_8;
+    int* f_c;
+    char pad_10[52];
+    float f_44;
+    int f_48;
+};
 // @ 0x004fde90
 void MeshBVH::SearchNearest(const BVHNode* node, const Vector3_s00503c50* point)
 {
-    if ((node->mLeafCount & 0xffffff00u) != 0) {
-        const BVHNode* child0 = node->mpChild0;
-        const BVHNode* child1 = node->mpChild1;
-        float dist0 = DistPointBoxSq(point, &child0->mMin, &child0->mMax);
-        float dist1 = DistPointBoxSq(point, &child1->mMin, &child1->mMax);
-        if (dist1 <= dist0) {
-            if (mBestDistSq > dist1) {
-                SearchNearest(child1, point);
-                if (mBestDistSq > dist0)
-                    SearchNearest(child0, point);
+    int v_l52_i;
+    int v_l48_i;
+    float v_l44;
+    int v_l40_w;
+    int v_l36[8];
+    if ((((S1_004fde90*)node)->f_1c & -256) != 0) {
+        *&v_l36[7] = (int)((S1_004fde90*)node)->f_18;
+        *&v_l36[5] = ((S1_004fde90*)node)->f_1c;
+        *(float*)&v_l36[4] = FUN_005056d0((int)point, *&v_l36[7], *&v_l36[7] + 12);
+        *(float*)&v_l36[6] = FUN_005056d0((int)point, *&v_l36[5], *&v_l36[5] + 12);
+        if (*(float*)&v_l36[6] > *(float*)&v_l36[4]) {
+            if (((D_004fde90*)this)->f_44 > *(float*)&v_l36[4]) {
+                SearchNearest((const BVHNode*)*&v_l36[7], point);
+                if (((D_004fde90*)this)->f_44 > *(float*)&v_l36[6]) {
+                    SearchNearest((const BVHNode*)*&v_l36[5], point);
+                }
             }
         } else {
-            if (mBestDistSq > dist0) {
-                SearchNearest(child0, point);
-                if (mBestDistSq > dist1)
-                    SearchNearest(child1, point);
+            if (((D_004fde90*)this)->f_44 > *(float*)&v_l36[6]) {
+                SearchNearest((const BVHNode*)*&v_l36[5], point);
+                if (((D_004fde90*)this)->f_44 > *(float*)&v_l36[4]) {
+                    SearchNearest((const BVHNode*)*&v_l36[7], point);
+                }
             }
         }
     } else {
-        uint32_t i = 0;
-        uint32_t count = node->mLeafCount;
-        for (; i < count; ++i) {
-            uint32_t triangle = node->mpLeafIndices[i];
-            float u;
-            float v;
-            float distance = SqrDistancePointTriangle(point,
-                &mpVertices[mpIndices[triangle]],
-                &mpVertices[mpIndices[triangle + 1]],
-                &mpVertices[mpIndices[triangle + 2]], &u, &v);
-            if (mBestDistSq > distance) {
-                mBestDistSq = distance;
-                mBestTri = triangle;
-                mBestU = u;
-                mBestV = v;
+        *&v_l36[2] = 0;
+        *&v_l36[3] = ((S1_004fde90*)node)->f_1c;
+        for (; (unsigned int)*&v_l36[2] < (unsigned int)*&v_l36[3]; *&v_l36[2] = *&v_l36[2] + 1) {
+            v_l40_w = ((S1_004fde90*)node)->f_18[*&v_l36[2]];
+            int n1 = *(int*)((char*)((D_004fde90*)this)->f_c + v_l40_w * 4 + 8) * 12 + ((D_004fde90*)this)->f_8;
+            v_l52_i = *(int*)((char*)((D_004fde90*)this)->f_c + v_l40_w * 4 + 4) * 12 + ((D_004fde90*)this)->f_8;
+            v_l48_i = ((D_004fde90*)this)->f_c[v_l40_w] * 12 + ((D_004fde90*)this)->f_8;
+            v_l44 = ((float (__cdecl*)(int, int, int, int, unsigned int, unsigned int))(float (__cdecl*)(const Vector3_s00505850*, const Vector3_s00505850*, const Vector3_s00505850*, const Vector3_s00505850*, float*, float*))&SqrDistancePointTriangle)((int)point, v_l48_i, v_l52_i, n1, (unsigned int)((int)&v_l36 + (il2c_k_s004fde90(0) << 2)), (unsigned int)((int)&v_l36 + (il2c_k_s004fde90(1) << 2)));
+            if (((D_004fde90*)this)->f_44 > v_l44) {
+                ((D_004fde90*)this)->f_44 = v_l44;
+                ((D_004fde90*)this)->f_48 = v_l40_w;
+                *(S2_s004fde90*)((char*)this + 0x4c) = *(S2_s004fde90*)&v_l36[0];
             }
         }
     }
 }
+#pragma optimize("", on)
 
 // @ 0x004fe070
 void MeshBVH::SearchRay(const BVHNode* node, const Vector3_s00503c50* origin, const Vector3_s00503c50* dir, char cull)
@@ -3082,117 +3158,264 @@ extern cSPMatrix3_s004ff750 gDefaultJointRotation;     // 0x015dc3c4
 
 cSPVector3_s004ff750 __cdecl VecTimesMatrix(const cSPVector3_s004ff750* v, const cSPMatrix3_s004ff750* m);     // 0x0041daf0
 
+struct IntVec { void PushByte(const uint32_t& v); };     // 0x00422380
+typedef rw::math::fpu::Vector3Value (__cdecl *Vec3SubFn_s004ff750)(const Vector3&, const Vector3&);
+#pragma pack(push, 1)
+struct Fr0_004ff750 {
+    int v_l604[3];
+    int v_l592;
+    int v_l588;
+    int v_l584;
+    int v_l580[9];
+    int v_l544;
+    int v_l540;
+    int dead0[2];
+    int v_l528;
+    int v_l524;
+    int v_l520;
+    int dead1[57];
+    int v_l288;
+    int v_l284;
+    int v_l280;
+    float v_l276;
+    float v_l272;
+    float v_l268;
+    int v_l264[9];
+    int v_l228[9];
+    int v_l192[3];
+    float v_l180;
+    float v_l176;
+    float v_l172;
+    int v_l168[9];
+    int v_l132[9];
+    int v_l96[9];
+    float v_l60;
+    float v_l56;
+    float v_l52;
+    float v_l48;
+    float v_l44;
+    float v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004ff750 {
+    int v_l608;
+};
+#pragma pack(pop)
+struct S3_s004ff750 { int m0; int m1; int m2; };
+struct S9_s004ff750 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; };
+
+struct D_004ff750 {
+    char pad_0[16];
+    int f_10;
+    char pad_14[36];
+    int f_38;
+    unsigned char f_3c;
+    char pad_3d[23];
+    int f_54;
+    char pad_58[16];
+    int f_68;
+};
 // @ 0x004ff750
 void cExportHelper_s004ff750::BuildExportJoints()
 {
-    mExportJoints.erase(mExportJoints.mpBegin, mExportJoints.mpEnd);
-    mExportJoints.reserve(mBones.size() * 2);
-    num_export_joints = mBones.size() + 1;
-
-    uint jidx = 0;
-    mExportJoints.resize(1);
-    export_joint_s004ff750* joint = &mExportJoints[0];
-    joint->parent_jidx = (uint)-1;
-    joint->nidx = root_nidx;
-    joint->bidx = (uint)-1;
-    joint->type = 0;
-    if (mMoveRootToOrigin) {
-        cSPVector3_s004ff750 zero(0.0f, 0.0f, 0.0f);
-        joint->abs_p = zero;
+    Fr0_004ff750 fb;
+    Fr1_004ff750 fa;
+    fb.v_l280 = (int)&((D_004ff750*)this)->f_54;
+    ((vector_s00501240<Ed8>*)fb.v_l280)->erase((Ed8*)*(int*)fb.v_l280, (Ed8*)*(int*)((char*)fb.v_l280 + 4));
+    fb.v_l284 = (int)this + 36;
+    ((vector_s00501240<Ed8>*)&((D_004ff750*)this)->f_54)->reserve(((*(int*)((char*)fb.v_l284 + 4) - *(int*)fb.v_l284) / 84) << 1);
+    fb.v_l288 = (int)this + 36;
+    ((D_004ff750*)this)->f_68 = (*(int*)((char*)fb.v_l288 + 4) - *(int*)fb.v_l288) / 84 + 1;
+    fb.v_l8 = 0;
+    ((vector_s00501240<Ed8>*)&((D_004ff750*)this)->f_54)->resize(1);
+    fb.v_l12 = (int)(fb.v_l8 * 216 + ((D_004ff750*)this)->f_54);
+    *(int*)fb.v_l12 = -1;
+    *(int*)((char*)fb.v_l12 + 4) = ((D_004ff750*)this)->f_38;
+    *(int*)((char*)fb.v_l12 + 8) = -1;
+    *(int*)((char*)fb.v_l12 + 0xc) = 0;
+    if (((D_004ff750*)this)->f_3c != 0) {
+        fb.v_l48 = 0.0f;
+        fb.v_l44 = 0.0f;
+        fb.v_l40 = 0.0f;
+        *(S3_s004ff750*)(fb.v_l12 + 72) = *(S3_s004ff750*)&fb.v_l48;
     } else {
-        joint->abs_p = mNodes[root_nidx].p;
+        *(S3_s004ff750*)(fb.v_l12 + 72) = *(S3_s004ff750*)(((D_004ff750*)this)->f_10 + ((D_004ff750*)this)->f_38 * 72);
     }
-    joint->abs_R = gDefaultJointRotation;
-    mNodes[root_nidx].jidx = jidx;
-
-    for (uint i = 0; i < mNodes[root_nidx].children.size(); ++i) {
-        uint child_nidx = mNodes[root_nidx].children[i];
-        uint child_jidx = BuildExportJointsRecursive(child_nidx, jidx);
-        mExportJoints[jidx].child_jidxs.push_back(child_jidx);
+    *(S9_s004ff750*)(fb.v_l12 + 84) = *(S9_s004ff750*)&gDefaultJointRotation;
+    *(int*)((char*)((D_004ff750*)this)->f_10 + ((D_004ff750*)this)->f_38 * 72 + 68) = fb.v_l8;
+    fb.v_l16 = 0;
+    for (; (fb.v_l520 = (int)(int)((int)((int)*(int*)((char*)(int)this + 56) * 72) + (int)*(int*)((char*)(int)this + 16)), fb.v_l524 = fb.v_l520 + 12, (unsigned int)fb.v_l16 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l524 + 4) - (int)*(int*)(char*)fb.v_l524) >> 2)); fb.v_l16 = fb.v_l16 + 1) {
+        fb.v_l528 = ((D_004ff750*)this)->f_38 * 72 + ((D_004ff750*)this)->f_10;
+        fb.v_l20 = *(int*)((char*)*(int*)((char*)fb.v_l528 + 0xc) + fb.v_l16 * 4);
+        fb.v_l24 = BuildExportJointsRecursive((unsigned int)fb.v_l20, (unsigned int)fb.v_l8);
+        ((IntVec*)((int)(((D_004ff750*)this)->f_54 + fb.v_l8 * 216) + 16))->PushByte(*(uint32_t*)&fb.v_l24);
     }
-
-    for (uint i = 0; i < mExportJoints.size(); ++i) {
-        export_joint_s004ff750* j = &mExportJoints[i];
-        if (j->parent_jidx == (uint)-1) {
-            j->rel_R = gDefaultJointRotation;
-            cSPVector3_s004ff750 zero(0.0f, 0.0f, 0.0f);
-            j->rel_p = zero;
+    fb.v_l28 = 0;
+    for (; (fb.v_l540 = (int)this + 84, (unsigned int)fb.v_l28 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l540 + 4) - (int)*(int*)(char*)fb.v_l540) / 216)); fb.v_l28 = fb.v_l28 + 1) {
+        fb.v_l32 = (int)(fb.v_l28 * 216 + ((D_004ff750*)this)->f_54);
+        if (*(int*)fb.v_l32 == -1) {
+            *(S9_s004ff750*)(fb.v_l32 + 132) = *(S9_s004ff750*)&gDefaultJointRotation;
+            fb.v_l60 = 0.0f;
+            fb.v_l56 = 0.0f;
+            fb.v_l52 = 0.0f;
+            *(S3_s004ff750*)(fb.v_l32 + 120) = *(S3_s004ff750*)&fb.v_l60;
         } else {
-            if (mMoveRootToOrigin)
-                SubInPlace(&j->abs_p, &mNodes[root_nidx]);
-            export_joint_s004ff750* parent = &mExportJoints[j->parent_jidx];
-            cSPMatrix3_s004ff750 inv_parent_R;
-            Matrix3_Transposed(&inv_parent_R, &parent->abs_R);
-            CopyRangeRet(&j->rel_R, &j->abs_R, &inv_parent_R);
-            cSPVector3_s004ff750 delta;
-            static_cast<Vector3&>(delta) = j->abs_p - parent->abs_p;
-            cSPMatrix3_s004ff750 inv_parent_R2;
-            Matrix3_Transposed(&inv_parent_R2, &parent->abs_R);
-            j->rel_p = VecTimesMatrix(&delta, &inv_parent_R2);
+            if (((D_004ff750*)this)->f_3c != 0) {
+                SubInPlace((void*)(fb.v_l32 + 72), (const void*)(((D_004ff750*)this)->f_38 * 72 + ((D_004ff750*)this)->f_10));
+            }
+            fb.v_l36 = *(int*)fb.v_l32 * 216 + ((D_004ff750*)this)->f_54;
+            fb.v_l544 = ((int (__cdecl*)(int, unsigned int))&Matrix3_Transposed)((int)&fb.v_l132, (unsigned int)(fb.v_l36 + 84));
+            *(S9_s004ff750*)(int)&fb.v_l96 = *(S9_s004ff750*)fb.v_l544;
+            fb.v_l584 = ((int (__cdecl*)(int, unsigned int, int))&CopyRangeRet)((int)&fb.v_l580, (unsigned int)(fb.v_l32 + 84), (int)&fb.v_l96);
+            *(S9_s004ff750*)(int)&fb.v_l168 = *(S9_s004ff750*)fb.v_l584;
+            *(S9_s004ff750*)(fb.v_l32 + 132) = *(S9_s004ff750*)(int)&fb.v_l168;
+            fb.v_l588 = ((int (__cdecl*)(int, unsigned int, unsigned int))(Vec3SubFn_s004ff750)&rw::math::fpu::operator-)((int)&fb.v_l192, (unsigned int)(fb.v_l32 + 72), (unsigned int)(fb.v_l36 + 72));
+            fb.v_l180 = *(float*)fb.v_l588;
+            fb.v_l176 = *(float*)((char*)fb.v_l588 + 4);
+            fb.v_l172 = *(float*)((char*)fb.v_l588 + 8);
+            fb.v_l592 = ((int (__cdecl*)(int, unsigned int))&Matrix3_Transposed)((int)&fb.v_l264, (unsigned int)(fb.v_l36 + 84));
+            *(S9_s004ff750*)(int)&fb.v_l228 = *(S9_s004ff750*)fb.v_l592;
+            fa.v_l608 = ((int (__cdecl*)(int, int, int))&VecTimesMatrix)((int)&fb.v_l604, (int)&fb.v_l180, (int)&fb.v_l228);
+            fb.v_l276 = *(float*)fa.v_l608;
+            fb.v_l272 = *(float*)((char*)fa.v_l608 + 4);
+            fb.v_l268 = *(float*)((char*)fa.v_l608 + 8);
+            *(S3_s004ff750*)(fb.v_l32 + 120) = *(S3_s004ff750*)&fb.v_l276;
         }
     }
 }
 
+#pragma pack(push, 1)
+struct Fr0_004ffc40 {
+    int dead0[1];
+    int v_l832;
+    int v_l828;
+    int v_l824;
+    int dead1[59];
+    int v_l584;
+    int v_l580;
+    int dead2[2];
+    int v_l568;
+    int v_l564;
+    int v_l560;
+    int dead3[59];
+    int v_l320;
+    int v_l316;
+    int v_l312;
+    int v_l308;
+    int v_l304;
+    int dead4[57];
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004ffc40 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S3_s004ffc40 { int m0; int m1; int m2; };
+struct S9_s004ffc40 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; };
+
+struct D_004ffc40 {
+    char pad_0[16];
+    int f_10;
+    char pad_14[16];
+    int f_24;
+    char pad_28[44];
+    int f_54;
+};
 // @ 0x004ffc40
 uint cExportHelper_s004ff750::BuildExportJointsRecursive(uint bidx, uint parent_jidx)
 {
-    uint nidx = mBones[bidx].parent_nidx;
-    uint node_nidx = mBones[bidx].nidx;
-    uint jidx = mExportJoints.size();
-    mExportJoints.resize(jidx + 1);
-    export_joint_s004ff750* joint = &mExportJoints[jidx];
-    joint->parent_jidx = parent_jidx;
-    joint->nidx = nidx;
-    joint->bidx = bidx;
-    joint->type = 1;
-    joint->abs_p = mNodes[nidx].p;
-    joint->abs_R = mBones[bidx].abs_R;
-    mBones[bidx].jidx = jidx;
-
-    int nchildren = (int)mNodes[node_nidx].children.size() - 1;
-    if (nchildren == 0) {
-        uint child_jidx = mExportJoints.size();
-        mExportJoints.resize(child_jidx + 1);
-        export_joint_s004ff750* child = &mExportJoints[child_jidx];
-        child->parent_jidx = jidx;
-        child->nidx = node_nidx;
-        child->bidx = (uint)-1;
-        child->type = 3;
-        child->abs_p = mNodes[node_nidx].p;
-        child->abs_R = mExportJoints[jidx].abs_R;
-        mExportJoints[jidx].child_jidxs.push_back(child_jidx);
-        mNodes[node_nidx].jidx = child_jidx;
-    } else if (nchildren == 1) {
-        nchildren = 1;
-        for (uint i = 0; i < mNodes[node_nidx].children.size(); ++i) {
-            uint child_bidx = mNodes[node_nidx].children[i];
-            if (mBones[child_bidx].parent_nidx == node_nidx) {
-                uint child_jidx = BuildExportJointsRecursive(child_bidx, jidx);
-                mExportJoints[jidx].child_jidxs.push_back(child_jidx);
-                mNodes[node_nidx].jidx = child_jidx;
+    Fr0_004ffc40 fb;
+    Fr1_004ffc40 fa;
+    fb.v_l20 = *(int*)((char*)((D_004ffc40*)this)->f_24 + (int)bidx * 84 + 72);
+    fb.v_l12 = *(int*)((char*)((D_004ffc40*)this)->f_24 + (int)bidx * 84 + 76);
+    fb.v_l68 = (int)&((D_004ffc40*)this)->f_54;
+    fb.v_l16 = (*(int*)((char*)fb.v_l68 + 4) - *(int*)fb.v_l68) / 216;
+    fb.v_l72 = (int)&((D_004ffc40*)this)->f_54;
+    ((vector_s00501240<Ed8>*)&((D_004ffc40*)this)->f_54)->resize((*(int*)((char*)fb.v_l72 + 4) - *(int*)fb.v_l72) / 216 + 1);
+    fb.v_l24 = (int)(fb.v_l16 * 216 + ((D_004ffc40*)this)->f_54);
+    *(int*)fb.v_l24 = (int)parent_jidx;
+    *(int*)((char*)fb.v_l24 + 4) = fb.v_l20;
+    *(int*)((char*)fb.v_l24 + 8) = (int)bidx;
+    *(int*)((char*)fb.v_l24 + 0xc) = 1;
+    *(S3_s004ffc40*)(fb.v_l24 + 72) = *(S3_s004ffc40*)(int)(((D_004ffc40*)this)->f_10 + fb.v_l20 * 72);
+    fb.v_l304 = (int)bidx * 84 + ((D_004ffc40*)this)->f_24;
+    *(S9_s004ffc40*)(fb.v_l24 + 84) = *(S9_s004ffc40*)(fb.v_l304 + 20);
+    *(int*)((char*)((D_004ffc40*)this)->f_24 + (int)bidx * 84 + 80) = fb.v_l16;
+    fb.v_l308 = (int)(fb.v_l12 * 72 + ((D_004ffc40*)this)->f_10);
+    fb.v_l312 = fb.v_l308 + 12;
+    if ((fb.v_l8 = ((*(int*)((char*)fb.v_l312 + 4) - *(int*)fb.v_l312) >> 2) - 1) == 0) {
+        fb.v_l316 = (int)&((D_004ffc40*)this)->f_54;
+        fb.v_l28 = (*(int*)((char*)fb.v_l316 + 4) - *(int*)fb.v_l316) / 216;
+        fb.v_l320 = (int)&((D_004ffc40*)this)->f_54;
+        ((vector_s00501240<Ed8>*)&((D_004ffc40*)this)->f_54)->resize((*(int*)((char*)fb.v_l320 + 4) - *(int*)fb.v_l320) / 216 + 1);
+        fb.v_l32 = (int)(fb.v_l28 * 216 + ((D_004ffc40*)this)->f_54);
+        *(int*)fb.v_l32 = fb.v_l16;
+        *(int*)((char*)fb.v_l32 + 4) = fb.v_l12;
+        *(int*)((char*)fb.v_l32 + 8) = -1;
+        *(int*)((char*)fb.v_l32 + 0xc) = 3;
+        *(S3_s004ffc40*)(fb.v_l32 + 72) = *(S3_s004ffc40*)(int)(((D_004ffc40*)this)->f_10 + fb.v_l12 * 72);
+        *(S9_s004ffc40*)(fb.v_l32 + 84) = *(S9_s004ffc40*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l16 * 216) + 84);
+        ((IntVec*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l16 * 216) + 16))->PushByte(*(uint32_t*)&fb.v_l28);
+        *(int*)((char*)((D_004ffc40*)this)->f_10 + fb.v_l12 * 72 + 68) = fb.v_l28;
+    } else if (fb.v_l8 == 1) {
+        fb.v_l36 = 0;
+        for (; (fb.v_l560 = (int)(int)(fb.v_l12 * 72 + (int)*(int*)((char*)(int)this + 16)), fb.v_l564 = fb.v_l560 + 12, (unsigned int)fb.v_l36 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l564 + 4) - (int)*(int*)(char*)fb.v_l564) >> 2)); fb.v_l36 = fb.v_l36 + 1) {
+            fb.v_l568 = (int)(fb.v_l12 * 72 + ((D_004ffc40*)this)->f_10);
+            fb.v_l40 = *(int*)((char*)*(int*)((char*)fb.v_l568 + 0xc) + fb.v_l36 * 4);
+            if (*(int*)((char*)((D_004ffc40*)this)->f_24 + fb.v_l40 * 84 + 72) == fb.v_l12) {
+                fb.v_l44 = BuildExportJointsRecursive((unsigned int)fb.v_l40, (unsigned int)fb.v_l16);
+                ((IntVec*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l16 * 216) + 16))->PushByte(*(uint32_t*)&fb.v_l44);
+                *(int*)((char*)((D_004ffc40*)this)->f_10 + fb.v_l12 * 72 + 68) = fb.v_l44;
             }
         }
     } else {
-        uint fan_jidx = mExportJoints.size();
-        mExportJoints.resize(fan_jidx + 1);
-        export_joint_s004ff750* fan = &mExportJoints[fan_jidx];
-        fan->parent_jidx = jidx;
-        fan->nidx = node_nidx;
-        fan->bidx = (uint)-1;
-        fan->type = 2;
-        fan->abs_p = mNodes[node_nidx].p;
-        fan->abs_R = mExportJoints[jidx].abs_R;
-        mExportJoints[jidx].child_jidxs.push_back(fan_jidx);
-        mNodes[node_nidx].jidx = fan_jidx;
-        for (uint i = 0; i < mNodes[node_nidx].children.size(); ++i) {
-            uint child_bidx = mNodes[node_nidx].children[i];
-            if (mBones[child_bidx].parent_nidx == node_nidx) {
-                uint child_jidx = BuildExportJointsRecursive(child_bidx, fan_jidx);
-                mExportJoints[fan_jidx].child_jidxs.push_back(child_jidx);
+        fb.v_l580 = (int)&((D_004ffc40*)this)->f_54;
+        fb.v_l48 = (*(int*)((char*)fb.v_l580 + 4) - *(int*)fb.v_l580) / 216;
+        fb.v_l584 = (int)&((D_004ffc40*)this)->f_54;
+        ((vector_s00501240<Ed8>*)&((D_004ffc40*)this)->f_54)->resize((*(int*)((char*)fb.v_l584 + 4) - *(int*)fb.v_l584) / 216 + 1);
+        fb.v_l52 = (int)(fb.v_l48 * 216 + ((D_004ffc40*)this)->f_54);
+        *(int*)fb.v_l52 = fb.v_l16;
+        *(int*)((char*)fb.v_l52 + 4) = fb.v_l12;
+        *(int*)((char*)fb.v_l52 + 8) = -1;
+        *(int*)((char*)fb.v_l52 + 0xc) = 2;
+        *(S3_s004ffc40*)(fb.v_l52 + 72) = *(S3_s004ffc40*)(int)(((D_004ffc40*)this)->f_10 + fb.v_l12 * 72);
+        *(S9_s004ffc40*)(fb.v_l52 + 84) = *(S9_s004ffc40*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l16 * 216) + 84);
+        ((IntVec*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l16 * 216) + 16))->PushByte(*(uint32_t*)&fb.v_l48);
+        *(int*)((char*)((D_004ffc40*)this)->f_10 + fb.v_l12 * 72 + 68) = fb.v_l48;
+        fb.v_l56 = 0;
+        for (; (fb.v_l824 = (int)(int)(fb.v_l12 * 72 + (int)*(int*)((char*)(int)this + 16)), fb.v_l828 = fb.v_l824 + 12, (unsigned int)fb.v_l56 < (unsigned int)(int)((int)((int)*(int*)((char*)fb.v_l828 + 4) - (int)*(int*)(char*)fb.v_l828) >> 2)); fb.v_l56 = fb.v_l56 + 1) {
+            fb.v_l832 = (int)(fb.v_l12 * 72 + ((D_004ffc40*)this)->f_10);
+            fb.v_l60 = *(int*)((char*)*(int*)((char*)fb.v_l832 + 0xc) + fb.v_l56 * 4);
+            if (*(int*)((char*)((D_004ffc40*)this)->f_24 + fb.v_l60 * 84 + 72) == fb.v_l12) {
+                fb.v_l64 = BuildExportJointsRecursive((unsigned int)fb.v_l60, (unsigned int)fb.v_l48);
+                ((IntVec*)((int)(((D_004ffc40*)this)->f_54 + fb.v_l48 * 216) + 16))->PushByte(*(uint32_t*)&fb.v_l64);
             }
         }
     }
-    return jidx;
+    return fb.v_l16;
 }
 
 #pragma pack(push, 1)

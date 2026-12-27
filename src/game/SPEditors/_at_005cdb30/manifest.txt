@@ -1,0 +1,1 @@
+../src/game/SPEditors/_at_005cdb30.cpp  ?MakeVertKey@cSpine@@QAEIMH@Z  005cdb30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

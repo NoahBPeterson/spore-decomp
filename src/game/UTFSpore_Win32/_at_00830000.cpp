@@ -1037,20 +1037,31 @@ namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 struct UIWindowInterface;
 bool Contains(UIWindowInterface *, UIWindowInterface *);
 
+extern "C" unsigned char g_0141a940[];
+extern "C" unsigned char g_0141a97c[];
+extern "C" unsigned char g_0141a998[];
+struct C_00980420_s00833210 { void FUN_00980420(); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00833210
 void* cSPUISwarmEffect::Dtor(unsigned flags)
 {
-    *(void* volatile*)((char*)this + 0x00) = &g_vtblSwarm0;
-    *(void* volatile*)((char*)this + 0x04) = &g_vtblSwarm4;
-    *(void* volatile*)((char*)this + 0x0c) = &g_vtblSwarmC;
-    wchar_t* e = *(wchar_t* volatile*)((char*)this + 0x68);
-    wchar_t* p = *(wchar_t* volatile*)((char*)this + 0x60);
-    if ((((int)((char*)e - (char*)p) & ~1) > 2) && p != 0)
-        ((void (__cdecl*)(void*))operator delete[])(p);
-    ((VFv)FUN_00980420)(this);
-    if (flags & 1)
-        ((void (__cdecl*)(void*))::operator delete)(this);
-    return this;
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0141a998;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0141a97c;
+    int* vp2 = (int*)((char*)t1002 + 12);
+    *vp2 = (int)g_0141a940;
+    int t1003 = *(int*)((char*)t1002 + 96);
+    if (((*(int*)((char*)t1002 + 104) - t1003) & (-2)) > 2) {
+        if (t1003 != 0) {
+            operator delete[]((void*)t1003);
+        }
+    }
+    ((C_00980420_s00833210*)t1002)->FUN_00980420();
+    if ((unsigned char)((unsigned char)flags & 1) != 0) {
+        EA::UTFWin::MultiHeapObject::operator delete((void *)t1002);
+    }
+    return (void*)t1002;
 }
 
 // @ 0x00833270
@@ -1489,52 +1500,124 @@ extern "C" bool __fastcall FUN_00834a00(char* self, int edx_unused, int a4)
     return (bool)false;
 }
 
+struct il2c_vc0_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc2_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc5_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc6_s00834c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+
+
+
 // @ 0x00834c60
 void TextZoomName_s00834a00::Deactivate(unsigned int param)
 {
-    TextZoomName_s00834a00* const self = this;
-    if (self->winA == 0 || self->winB == 0) {
-        return;
-    }
-    unsigned int* const aVt = *(unsigned int**)self->winA;
-    char* const a = (char*)((*(void* (__thiscall*)(void*))aVt[0x10 / 4])(self->winA));
-    unsigned int* const bVt = *(unsigned int**)self->winB;
-    char* const b = (char*)((*(void* (__thiscall*)(void*))bVt[0x10 / 4])(self->winB));
-
-    bool flag = true;
-    if (param == 0) {
-        float* const ar = (*(float* (__thiscall*)(void*))(*(unsigned int**)a + (0x38 / 4)))(a);
-        const float aw = ar[2] - ar[0];
-        float* const br = (*(float* (__thiscall*)(void*))(*(unsigned int**)b + (0x38 / 4)))(b);
-        if (br[2] - br[0] < aw) {
-            flag = false;
+    unsigned char t1036;
+    int v_l16[4];
+    float t1051;
+    float t1056;
+    float t1061;
+    float t1083;
+    int t1003 = *(int*)&winA;
+    if (t1003 != 0) {
+        if ((int)winB != 0) {
+            int t1009 = (int)((il2c_vc0_s00834c60*)t1003)->s4();
+            int t1016 = (int)((il2c_vc1_s00834c60*)winB)->s4();
+            do {
+                if ((unsigned char)param == (unsigned char)0) {
+                    int t1023 = (int)((il2c_vc2_s00834c60*)t1009)->s14();
+                    *(float*)&(param) = (float)(((float)(((float)(*(float*)((char*)t1023 + 8))) - *(float*)t1023)));
+                    int t1031 = (int)((il2c_vc3_s00834c60*)t1016)->s14();
+                    if (!(((float)(((float)(*(float*)((char*)t1031 + 8))) - *(float*)t1031)) >= (*(float*)&param))) {
+                        t1036 = 0;
+                        break;
+                    }
+                }
+                t1036 = 1;
+            } while (0);
+            SPUIHelpers_GetBoundingScreenRect_00808d20((float*)(((int)((int)&v_l16))), (UIWindowInterface*)t1016, (char)0);
+            int t1044 = (int)((il2c_vc4_s00834c60*)t1009)->s14();
+            height = (float)(((float)(((float)(*(float*)((char*)t1044 + 8))) - *(float*)t1044)));
+            width = (float)(((float)(((float)((*(float*)&v_l16[2]))) - (*(float*)&v_l16))));
+            if (t1036 != 0) {
+                t1051 = (float)0;
+            } else {
+                t1051 = (float)(0.15f);
+            }
+            *(float*)&(param) = (float)t1051;
+            (((port_00834730::ZoomText*)this)->*reinterpret_cast<int (port_00834730::ZoomText::*)(unsigned int, float, float, unsigned int)>(&port_00834730::ZoomText::StartFade))(t1016, (float)((*(float*)&param)), (float)((float)0), 255);
+            if (t1036 != 0) {
+                t1056 = (float)0;
+            } else {
+                t1056 = (float)(0.15f);
+            }
+            *(float*)&(param) = (float)t1056;
+            (((port_00834730::ZoomText*)this)->*reinterpret_cast<int (port_00834730::ZoomText::*)(unsigned int, float, float, unsigned int)>(&port_00834730::ZoomText::StartFade))(t1009, (float)((*(float*)&param)), (float)((float)0), 0);
+            if (t1036 != 0) {
+                t1061 = (float)0;
+            } else {
+                t1061 = (float)(0.15f);
+            }
+            *(float*)&(param) = (float)t1061;
+            ((TextZoomName*)this)->Anim2((int)t1009, (float)((*(float*)&param)), (float)((float)0));
+            ((il2c_vc5_s00834c60*)t1009)->s31(1, 0);
+            int t1073 = (int)((cSPUILayout*)(((int)((int)this + 48))))->FindWindowByID(103211960, false);
+            if (t1073 != 0) {
+                ((il2c_vc6_s00834c60*)t1073)->s31(1, 0);
+                if (t1036 != 0) {
+                    t1083 = (float)0;
+                } else {
+                    t1083 = (float)(0.15f);
+                }
+                *(float*)&(param) = (float)t1083;
+                t1073 = (int)(((port_00834730::ZoomText*)this)->*reinterpret_cast<int (port_00834730::ZoomText::*)(unsigned int, float, float, unsigned int)>(&port_00834730::ZoomText::StartFade))(t1073, (float)((*(float*)&param)), (float)((float)0), 0);
+            }
+            if (b60 != 0) {
+                int t1087 = (int)this + 16;
+                ((cSPUIAnimator*)t1087)->Update();
+                ((TextZoomName*)this)->SetActive((char)((int)(unsigned char)(int)((cSPUIAnimator*)t1087)->Empty() == 0));
+            }
         }
-    }
-
-    float rect[4];
-    ((void (__cdecl*)(float*, void*, int))&SPUIHelpers_GetBoundingScreenRect_00808d20)(rect, b, 0);
-    float* const ar2 = (*(float* (__thiscall*)(void*))(*(unsigned int**)a + (0x38 / 4)))(a);
-    self->height = ar2[2] - ar2[0];
-    self->width = rect[3] - rect[0];
-
-    float scale;
-    if (flag) {
-        scale = 0.0f;
-    } else {
-        scale = 0.15f;
-    }
-    ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)b, scale, 0.0f, 0xff);
-    ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)a, scale, 0.0f, 0);
-    ((TextZoomName*)self)->Anim2((int)a, scale, 0.0f);
-    (*(void (**)(char*, unsigned int, unsigned int))(*(unsigned int**)a + (0x7c / 4)))(a, 1, 0);
-    char* const sub = (char*)self->layout.FindWindowByID(0x626e3b8, 0);
-    if (sub != 0) {
-        (*(void (**)(char*, unsigned int, unsigned int))(*(unsigned int**)sub + (0x7c / 4)))(sub, 1, 0);
-        ((port_00834730::ZoomText*)self)->StartFade((EA::COM::IRefCount*)sub, scale, 0.0f, 0);
-    }
-    if (self->b60 != 0) {
-        ((cSPUIAnimator_s007f8c20*)((char*)self + 0x10))->ClearAll();
-        ((TextZoomName*)self)->SetActive(1);
     }
 }
 
@@ -1684,25 +1767,34 @@ void TextZoomName_s00834a00::Shutdown()
     }
 }
 
+struct il2c_vc0_s00834f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual int s5();
+};
+struct il2c_vc1_s00834f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual int s18(int);
+};
+
+struct C_00834c60_s00834f30 { void FUN_00834c60(unsigned int); };
 // @ 0x00834f30
 bool TextZoomProc::OnMessage(unsigned int sender, unsigned int msg)
 {
-    MsgSender*  const snd = (MsgSender*)sender;
-    int*        const msgAsInt = (int*)msg;
-    switch (msgAsInt[2]) {
-    case 0x1b:
-    case 0x1c:
-        if (msgAsInt[3] == 1) {
-            MsgSender2* const obj = (MsgSender2*)snd->GetObj();
-            const unsigned int id = obj->GetId(1);
-            if (Contains((UIWindowInterface*)this->winA, (UIWindowInterface*)id)) {
-                ((TextZoomName_s00834a00*)((char*)this - 0xc))->Deactivate((unsigned int)this->targetId);
-            } else {
-                _ReadWriteBarrier();
-                ((TextZoomName_s00834a00*)((char*)this - 0xc))->Deactivate(0);
+    int t1005;
+    int t1004 = *(int*)((char*)msg + 8);
+    if (t1004 >= 27 && t1004 <= 28) {
+        if (*(int*)((char*)msg + 12) == 1) {
+            int t1015 = (int)((il2c_vc1_s00834f30*)((int)((il2c_vc0_s00834f30*)sender)->s5()))->s18(1);
+            int t1018 = *(int*)&winA;
+            if ((unsigned char)(int)Contains((UIWindowInterface *)t1018, (UIWindowInterface *)t1015) != 0) {
+                ((void(__thiscall*)(void*, unsigned int))&FUN_00834a00)((void*)((int)this + (-12)), (unsigned int)(*(int*)&targetId));
+                return false;
             }
+            ((TextZoomName_s00834a00*)((C_00834c60_s00834f30*)((int)this + (-12))))->Deactivate(0);
         }
-        break;
     }
     return false;
 }
