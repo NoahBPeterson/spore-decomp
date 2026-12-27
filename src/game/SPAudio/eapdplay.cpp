@@ -758,6 +758,7 @@ void Play::StartVoice(void* a1, void* a2, float time)
     }
 }
 }}}  // namespace EA::Audio::Eapd
+namespace EA { namespace Audio { namespace Eapd { unsigned int random_uniform(unsigned int); } } }
 
 // @ 0x00a54020
 namespace EA { namespace Audio { namespace Eapd {
@@ -780,42 +781,56 @@ Play_s00a5_3f90::Play_s00a5_3f90(void* voiceManager, void* instance, PgSymbol na
 }
 }}}  // namespace EA::Audio::Eapd
 
+extern "C" unsigned char g_01675554[];
+extern "C" unsigned char g_01675558[];
+struct C_00a529c0_s00a540f0 { int FUN_00a529c0(unsigned int); };
+struct C_00a52bc0_s00a540f0 { int FUN_00a52bc0(unsigned int, unsigned int); };
+struct C_00a649d0_s00a540f0 { int FUN_00a649d0(unsigned int); };
 // @ 0x00a540f0
 namespace EA { namespace Audio { namespace Eapd {
 void Play_s00a5_3f90::Start(float time)
 {
-    void* group = ((EA::Audio::Eapd::Instance*)mInstance)->GetGroup(mName);
-    PgSymbol name;
-    uint32_t startHash;
-    const char* startName;
-    if (!group) {
-        Symbol* lp = (Symbol*)((ObjectHashMap*)mInstance)->RealizeDollar(&name);
-        Play::sPlayLocation = *lp;
-        startHash = mName.mHash;
-        startName = mName.mpName;
-    } else {
-        unsigned n = ((PgGroup*)group)->Size();
-        unsigned idx = 0;
-        if (n > 1) {
-            if (mnStepRule == STEP_RANDOM) {
-                idx = random_uniform(n);
-            } else if (mnStepRule == STEP_INORDER) {
-                idx = (mnLastGroupID + 1) % n;
-            } else if (mnStepRule == STEP_NOREPEAT) {
-                idx = random_uniform(n - 1);
-                if (idx == mnLastGroupID)
-                    idx = n - 1;
+    int t1023;
+    int v_l8[2];
+    int t1047;
+    int t1048;
+    int t1003 = (int)this;
+    int t1007 = (int)((EA::Audio::Eapd::Instance*)mInstance)->GetGroup(*(EA::Audio::Eapd::PgSymbol*)((char*)t1003 + 160));
+    if (t1007 != 0) {
+        int t1014 = 0;
+        int t1015 = (int)((EA::Audio::Eapd::PgGroup*)t1007)->Size();
+        if ((unsigned int)t1015 > 1) {
+            switch ((unsigned int)(((int)((int)mnStepRule - t1014)))) {
+              case 2:
+                t1023 = t1015 + (-1);
+                t1014 = (int)EA::Audio::Eapd::random_uniform((unsigned int)t1023);
+                if (t1014 != (int)mnLastGroupID) {
+                    break;
+                }
+                t1014 = t1023;
+                break;
+              case 1:
+                t1014 = (int)(((unsigned int)((unsigned int)(((int)((int)mnLastGroupID + 1))) % t1015)));
+                break;
+              case 0:
+                t1014 = (int)EA::Audio::Eapd::random_uniform((unsigned int)t1015);
             }
         }
-        Symbol loc;
-        Symbol* lp = (Symbol*)((PgGroup*)group)->Location(&loc);
-        Play::sPlayLocation = *lp;
-        PgSymbol* sample = (PgSymbol*)((PgGroup*)group)->Sample(&name, idx);
-        startHash = sample->mHash;
-        startName = sample->mpName;
-        mnLastGroupID = idx;
+        int t1037 = (int)((C_00a529c0_s00a540f0*)t1007)->FUN_00a529c0((unsigned int)(((int)((int)&v_l8))));
+        *(int*)g_01675554 = (int)(((int)(*(int*)t1037)));
+        *(int*)g_01675558 = (int)(((int)(*(int*)((char*)t1037 + 4))));
+        int t1044 = (int)((C_00a52bc0_s00a540f0*)t1007)->FUN_00a52bc0((unsigned int)&v_l8, t1014);
+        t1047 = *(int*)t1044;
+        t1048 = *(int*)((char*)t1044 + 4);
+        mnLastGroupID = t1014;
+    } else {
+        int t1053 = (int)((C_00a649d0_s00a540f0*)mInstance)->FUN_00a649d0((unsigned int)(((int)((int)&v_l8))));
+        *(int*)g_01675554 = (int)(((int)(*(int*)t1053)));
+        *(int*)g_01675558 = (int)(((int)(*(int*)((char*)t1053 + 4))));
+        t1047 = *(int*)((char*)t1003 + 160);
+        t1048 = *(int*)((char*)t1003 + 164);
     }
-    ((Play*)this)->StartVoice((void*)startHash, (void*)startName, time);
+    ((EA::Audio::Eapd::Play*)t1003)->StartVoice((void *)t1047, (void *)t1048, (float)((float)time));
 }
 }}}  // namespace EA::Audio::Eapd
 

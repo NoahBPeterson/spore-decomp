@@ -18,3 +18,4 @@
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?ElemMoveStart@@YAPAUElem@@PAU1@00@Z  008284f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?ElemDestroyRange@@YAPAUElem@@PAU1@00@Z  00828350  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIPropertyLayout.cpp  ?Set@cEntryMap@@QAE_NIPBUVariant_s0082_8c30@@IPAVIRef@@@Z  00828c30  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIPropertyLayout.cpp  ?insert@ElemVec@@QAEXPAUElem@@ABU2@@Z  00828a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

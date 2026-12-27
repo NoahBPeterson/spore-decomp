@@ -56,7 +56,7 @@ struct cSim {
     int   FUN_00f3bf00(int a, int b);
     int   FUN_00f3bf70();
     int   FUN_00f3bfa0(int idx);
-    int*  FUN_00f3bfc0(int a, int* b, char c, int d);
+    void  FUN_00f3bfc0(int a, int* b, char c, int d);
     void  FUN_00f3bce0(int idx, int* v);
     void  FUN_00f3bcc0(int v);
     void  FUN_00f3bc20(int param);

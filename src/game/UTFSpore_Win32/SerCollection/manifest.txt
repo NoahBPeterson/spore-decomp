@@ -6,3 +6,4 @@
 ../src/game/UTFSpore_Win32/SerCollection.cpp  ?SerCollection_RemoveAll@@YIXPAD@Z  00999000  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/SerCollection.cpp  ?Append@Misc34@@QAEXPAX@Z  00998fc0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/SerCollection.cpp  ?ResourceChanged@SerCollection@UTFWinTools@EA@@UAEXXZ  00998fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/SerCollection.cpp  ?Reload@SerCollection_s0099_9110@@QAE_NXZ  00999250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

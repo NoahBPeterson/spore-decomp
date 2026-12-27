@@ -691,34 +691,98 @@ void AmbienceTagVector::DoInsertValue(AmbienceTag** pos, AmbienceTag** value)
     *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
-// @ 0x00a35720
-void cAmbienceLayer::Destroy()
-{
-    mHandlerVptr = 0x014530ac;
-    mRefCountVptr = 0x014530a8;
-    if (mLayerKey.mpCapacity - mLayerKey.mpBegin > 1 && mLayerKey.mpBegin != 0)
-        operator delete[]((void*)mLayerKey.mpBegin);
-
-    mProperties.DoFreeNodes(mProperties.mpBuckets, mProperties.mnBucketCount);
-    void* buckets = mProperties.mpBuckets;
-    mProperties.mnElementCount = 0;
-    if (mProperties.mnBucketCount > 1 && buckets != mProperties.mpFixedBuckets) {
-        if (buckets < mProperties.mpPoolBegin || mProperties.mpPoolEnd <= buckets) {
-            operator delete[]((void*)buckets);
-        } else {
-            *(void**)buckets = mProperties.mpFreeList;
-            mProperties.mpFreeList = buckets;
+// @ 0x00a35720  cAmbienceLayer::Destroy: retail is the destructor itself (members unwound by the frame it builds)
+struct il2c_vc0_s00a35720 {
+    virtual void s0();
+    virtual void s1();
+};
+struct S0_s00a35720 { virtual void v0();  __forceinline ~S0_s00a35720() {} };
+struct S1_s00a35720 { virtual void v1(); char pad[4]; __forceinline ~S1_s00a35720() {} };
+struct il2c_m3_s00a35720 {
+    __forceinline void f() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            ((il2c_vc0_s00a35720*)(t1039))->s1();
         }
     }
-    mPrimitives.~AmbRefPairVec();
-    if (mTags.mpBegin != 0)
-        operator delete[]((void*)mTags.mpBegin);
-    if (mName.mpCapacity - mName.mpBegin > 1 && mName.mpBegin != 0)
-        operator delete[]((void*)mName.mpBegin);
-    if (mpConfig != 0)
-        mpConfig->Release();
-    mHandlerVptr = 0x013eb394;
-    mRefCountVptr = 0x013ef094;
+};
+struct S2_s00a35720 { char pad[4]; __forceinline ~S2_s00a35720() {
+        char* self = (char*)this - 12;
+        ((il2c_m3_s00a35720*)((int)((int)(self) + (int)12)))->f();
+    } };
+struct il2c_m4_s00a35720 {
+    __forceinline void f() {
+        int t1033;
+        t1033 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1033)) > (int)1) {
+            if (t1033 != (int)0) {
+                operator delete[]((void*)(t1033));
+            }
+        }
+    }
+};
+struct S3_s00a35720 { char pad[20]; __forceinline ~S3_s00a35720() {
+        char* self = (char*)this - 16;
+        ((il2c_m4_s00a35720*)((int)((int)(self) + (int)16)))->f();
+    } };
+struct il2c_m5_s00a35720 {
+    __forceinline void f() {
+        int t1028;
+        t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            operator delete[]((void*)(t1028));
+        }
+    }
+};
+struct S4_s00a35720 { char pad[4]; __forceinline ~S4_s00a35720() {
+        char* self = (char*)this - 36;
+        ((il2c_m5_s00a35720*)((int)((int)(self) + (int)36)))->f();
+    } };
+struct cAmbienceLayerDtor_s00a35720 : public S0_s00a35720, public S1_s00a35720 { virtual void v0(); virtual void v1(); S2_s00a35720 m2; S3_s00a35720 m3; S4_s00a35720 m4; ~cAmbienceLayerDtor_s00a35720(); };
+
+struct il2c_m1_s00a35720 {
+    __forceinline void f() {
+        int t1018;
+        int t1019;
+        ((HashBase*)this)->DoFreeNodes((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
+        t1018 = (int)(*(int*)((char*)((int)this) + 8));
+        t1019 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        do {
+            if ((unsigned int)(t1018) > (unsigned int)1) {
+                if (t1019 != (int)*(int*)((char*)((int)this) + 48)) {
+                    if ((unsigned int)(t1019) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
+                        if ((unsigned int)(t1019) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
+                            *(int*)((char*)(t1019)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
+                            *(int*)((char*)((int)this) + 28) = (int)(t1019);
+                            break;
+                        }
+                    }
+                    operator delete[]((void*)(t1019));
+                }
+            }
+        } while (0);
+    }
+};
+struct il2c_m2_s00a35720 {
+    __forceinline void f() {
+        int t1004;
+        t1004 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1004)) > (int)1) {
+            if (t1004 != (int)0) {
+                operator delete[]((void*)(t1004));
+            }
+        }
+    }
+};
+
+cAmbienceLayerDtor_s00a35720::~cAmbienceLayerDtor_s00a35720()
+{
+    char* self = (char*)this;
+    ((il2c_m2_s00a35720*)((int)((int)(self) + (int)620)))->f();
+    ((il2c_m1_s00a35720*)((int)((int)(self) + (int)140)))->f();
+    ((AmbRefPairVec*)(self + 116))->~AmbRefPairVec();
 }
 
 struct C_00645ed0_s00a35840 { void FUN_00645ed0(unsigned int, unsigned int); };

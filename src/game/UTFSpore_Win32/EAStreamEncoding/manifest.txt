@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/EAStreamEncoding.cpp  ?WriteEncoded@IO@EA@@YA_NPAVIStream_s0093_a9d0@12@PB_WIH@Z  0093b820  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

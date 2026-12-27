@@ -339,7 +339,7 @@ struct cSPMissionStory201 : cSPMission {
             ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
         }
     }
-    void OnArtifactScanned();                           // 0x00c60120
+    void OnArtifactScanned(void* pArtifact);            // 0x00c60120
 };
 static bool TagNameHelper(cPlanet* planet, wstring* out)
 {
@@ -1489,9 +1489,67 @@ void cSPMissionStory201::Update(int nMode)
     }
 }
 
+extern "C" int AppModeSpace();                           // 0x00fd9c60
+struct Triple;
+class cSlotPool_s0102_f0d0 { public: bool Take(Triple* out); };   // 0x0102f660
+void FUN_0102b4f0(int mode, void* data);                  // 0x0102b4f0
+struct cSpaceInventory;
+void __fastcall FUN_00ff3e80(cSpaceInventory* inventory); // 0x00ff3e80
+unsigned int FUN_01041c50(int name, void* id, int flag);  // 0x01041c50
+struct T5d20 { void f(); };                               // 0x01065d20
+void* FUN_010666a0();                                     // 0x010666a0
+extern "C" char g_0147006c[];
 // @ 0x00c60120
-void cSPMissionStory201::OnArtifactScanned()
-{}
+void cSPMissionStory201::OnArtifactScanned(void* pArtifact)
+{
+    Mission* mission = (Mission*)this;
+    switch (m1f0) {
+    case 3: {
+        if (pArtifact == 0)
+            break;
+        if (*(int*)((char*)pArtifact + 552) != 101818462)
+            break;
+        m1fc -= 1;
+        if ((int)m1fc > 0)
+            break;
+        mission->ReturnForRewards();
+        int planetKey[3];
+        planetKey[0] = 0;
+        planetKey[1] = 0;
+        planetKey[2] = 0;
+        int simulator = AppModeSpace();
+        Triple* key = (Triple*)planetKey;
+        (*(cSlotPool_s0102_f0d0**)(simulator + 352))->Take(key);
+        FUN_0102b4f0(3, planetKey);
+        int target[12];
+        void* spatial = FUN_00c5fe00();
+        ((CamInfo*)target)->initDefault(spatial);
+        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(406365173, (int)target, 0);
+        FUN_00ff3e80((cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
+        FUN_01041c50((int)kScannedRuinTrigger, (void*)76688929, 1);
+        ((CActTarget_s00ad_7ad0*)target)->Dtor();
+        return;
+    }
+    case 1:
+        if (pArtifact != 0) {
+            if (*(int*)((char*)pArtifact + 552) == 101818463) {
+                m1f8 -= 1;
+                if ((int)m1f8 <= 0) {
+                    int target[12];
+                    mission->FUN_00c5ed90(2);
+                    void* spatial = FUN_00c5fd90();
+                    ((CamInfo*)target)->initDefault(spatial);
+                    ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(406365173, (int)target, 0);
+                    FUN_00ff3e80((cSpaceInventory*)((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->GetPlayerInventory());
+                    FUN_01041c50((int)g_0147006c, (void*)76688927, 1);
+                    mission->FUN_00c5f2c0();
+                    ((T5d20*)FUN_010666a0())->f();
+                    ((CActTarget_s00ad_7ad0*)target)->Dtor();
+                }
+            }
+        }
+    }
+}
 
 // @ 0x00c602b0
 bool cSPMissionStory201_s00c6_02b0::HandleMessage(uint32_t msg, void* arg)
