@@ -3,6 +3,8 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?erase@GraphicsHandleMap@@QAEHPAI@Z  00762890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?DestroyVertexBufferEntry@@YAXPAX@Z  00762a00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _DestroyIndexBufferEntry  00762a30  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _FUN_00762b70  00762b70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  _FUN_00762c60  00762c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0EditorRes@@QAE@XZ  00763100  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??_GEditorRes@@UAEPAXI@Z  007631f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReleaseResourceDeferred@@YIHPAX@Z  00763250  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -45,6 +47,7 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?push_back@VPtr@@QAEXABI@Z  00766910  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadDecalBlock@DecalReader@@QAE_NH@Z  00766e10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Run@PaintJobRunner@@QAEXH@Z  00767270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Resize@VBig2@@QAEXI@Z  00767290  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?Release@AsyncUnionHolder@@QAEXXZ  00768200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ??0PreloadKeyVec@@QAE@PAX@Z  00768240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResource@FactoryWriteHelper@@QAE_NPAX000@Z  00769200  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -104,3 +107,6 @@
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  __unwindfunclet$?Start@AsyncReqArena@@QAE_NPAUJobRef@@@Z$0  01212e00  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?AllocateResource@cGraphicsResourceFactory@SP@@QAE_NPAPAVResource@ResourceMan@EA@@II@Z  007666a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?PreloadJob@GraphicsResourceAsyncRequest@@QAE_NAAVcJob@SP@@@Z  00766b30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourceRasterGimex_2_MainThread@cGraphicsResourceFactory@SP@@QAE_NAAVcRasterFromGimexLoadState@12@PAVIStream@IO@EA@@PAVResource@ResourceMan@6@@Z  00763770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?ReadResourcePCAWeights@cGraphicsResourceFactory@SP@@QAE_NPAVIStream@IO@EA@@PAVResource@ResourceMan@5@ABVKey@75@@Z  00763950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsResourceFactory.cpp  ?WriteResourceArena@cGraphicsResourceFactory@SP@@QAE_NPAVResource@ResourceMan@EA@@PAVIStream@IO@5@@Z  00763a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

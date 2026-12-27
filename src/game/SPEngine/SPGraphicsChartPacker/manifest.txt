@@ -1,6 +1,8 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyGT@@YAXPAH0@Z  006de3a0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?InsertionSortKeyLT@@YAXPAH0@Z  006de440  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AdjustHeapKeyGT@@YAXPAPAUSortKeyObj@@HHHPAU1@USortKeyGreater@@@Z  006de980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?AdjustHeapKeyLT@@YAXPAPAUSortKeyObj@@HHHPAU1@USortKeyLess@@@Z  006de9f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillElem16@@YAXPAUcEltArrayRef_s0047c400@@0PBU1@@Z  006defe0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyGT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@USortKeyGreater@@@Z  006df420  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?GetPartitionKeyLT@@YAPAPAUSortKeyObj@@PAPAU1@0PAU1@ABUSortKeyLess@@@Z  006df4e0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -34,3 +36,5 @@
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?BestFit2@ImagePacker@@QAE_NPAUCluster@@@Z  006de710  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?QuickSortImplByArea@@YAXPAUcClusterRect_s006d_eee0@SP@@0HUcRectAreaSort@@@Z  006dfb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsChartPacker.cpp  ??4Rec13@@QAEAAU0@ABU0@@Z  006de7f0  /O2 /MD /Gy /EHsc /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  ?FillVertices@ChartSet@@QAEXPAH@Z  006e0ea0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsChartPacker.cpp  _FUN_006de580  006de580  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

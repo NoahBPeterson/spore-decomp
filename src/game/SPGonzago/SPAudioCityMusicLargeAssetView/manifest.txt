@@ -6,3 +6,5 @@
 ../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?BindWindows@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1c10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?InitLayout@cCityMusicLargeAssetView_s00ea_1900@@QAEXXZ  00ea1ee0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Show@cCityMusicLargeAssetView_s00ea_1900@@QAE_NPAVIWindow@UTFWin@EA@@PAVcSPAssetData@@HHH@Z  00ea1f90  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?DoMessage@cCityMusicLargeAssetView@@QAE_NHPAUMessage@@@Z  00ea18c0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAudioCityMusicLargeAssetView.cpp  ?Construct@cCityMusicLargeAssetView_s00ea_1900@@QAEPAV1@XZ  00ea1900  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

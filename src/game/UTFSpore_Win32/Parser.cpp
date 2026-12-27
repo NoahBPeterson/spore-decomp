@@ -762,6 +762,7 @@ struct CmdIter {
     CommandNode* mpNode;
     CommandNode** mpBucketPtr;
     CmdIter() {}
+    CmdIter(CommandNode* pNode, CommandNode** pBucket) : mpNode(pNode), mpBucketPtr(pBucket) {}
     CmdIter(const CmdIter& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
     bool operator!=(const CmdIter& o) const { return mpNode != o.mpNode; }
     CmdIter& operator++()
@@ -836,6 +837,7 @@ struct CmdHashTable {
     StringNode* mpNode;
     StringNode** mpBucketPtr;
     StrIter() {}
+    StrIter(StringNode* pNode, StringNode** pBucket) : mpNode(pNode), mpBucketPtr(pBucket) {}
     StrIter(const StrIter& o) : mpNode(o.mpNode), mpBucketPtr(o.mpBucketPtr) {}
     bool operator!=(const StrIter& o) const { return mpNode != o.mpNode; }
 }; } namespace EA { namespace ArgScript { using ::StringMap::StrIter;
@@ -1091,7 +1093,7 @@ class cParser : public cRetailIParser, public cState {
     bool UnregisterCommand(const char* name);                   // 0x008460f0
     void SetVariableNoSubstitution(const char* name, const char* value); // 0x00846160
     void DefineMacro(const char* pName, const char* pBody);     // 0x00846280
-    const char* LookupMacroText(const char* pName);             // 0x00846420
+    void LookupMacroText(const char* pName);                    // 0x00846420
     void DefineMacroLine(const char* pName, const char* pLine); // 0x00846b00
     bool Shutdown();                                            // 0x00846db0
     void ParseBegin();                                          // 0x00846f10
@@ -1640,66 +1642,122 @@ EA::ArgScript::cMacroDefinitionBody::~cMacroDefinitionBody()
 }
 namespace EA { namespace Text { bool WildcardMatch(char const *, char const *, bool); } }
 
+struct il2c_vc0_s00842080 {
+    virtual void s0();
+    virtual int s1(int);
+};
+extern "C" unsigned char g_01401b2c[];
+extern "C" unsigned char g_01401b38[];
+extern "C" unsigned char g_01401b48[];
+extern "C" unsigned char g_01401b50[];
+extern "C" unsigned char g_01401b58[];
+extern "C" unsigned char g_0141c334[];
+extern "C" void __cdecl FUN_00841000(...);
 // @ 0x00842080
 void cHelpCommand::Execute(cArguments* pArgs)
 {
-    int numMain;
-    const char* const* pMain = pArgs->MainArguments(&numMain, 0, 1);
-    const char* pPattern = "*";
-    if (numMain > 0) pPattern = pMain[0];
-
-    CommandNode** pBucket = mState->mCommands.mpBucketArray;
-    CommandNode* pNode = *pBucket;
-    int numMatches = 0;
-    if (!pNode) {
-        ++pBucket;
-        while (!*pBucket) ++pBucket;
-        pNode = *pBucket;
+    int v_l4;
+    int t1006, t1008, t1042, t1012, t1013, t1014, t1015, t1019, t1020, t1023, t1025, t1024, t1026, t1027, t1049,
+    t1029, t1030, t1033, t1034, t1037, t1038, t1039, t1043, t1044, t1051, t1055, t1059, t1061, t1060, t1062;
+    t1006 = (int)(this);
+    t1008 = (int)((EA::ArgScript::cArguments*)((int)(((int)pArgs))))->MainArguments((int *)(((int)((int)&v_l4))), 0, 1);
+    t1042 = (int)g_01401b58;
+    if (v_l4 > 0) {
+        t1042 = *(int*)t1008;
     }
-    if (pNode != mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]) {
-        do {
-            if (EA::Text::WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) ++numMatches;
-            pNode = pNode->mpNext;
-            if (!pNode) {
-                do {
-                    ++pBucket;
-                    pNode = *pBucket;
-                } while (!pNode);
-            }
-        } while (pNode != mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]);
-
-        if (numMatches > 0) {
-            EA::ArgScript::tHelpType helpType = EA::ArgScript::kHelpBrief;
-            if (numMatches == 1) helpType = EA::ArgScript::kHelpFull;
-            if (pArgs->HasFlag("full")) helpType = EA::ArgScript::kHelpFull;
-            if (pArgs->HasFlag("html")) helpType = EA::ArgScript::kHelpHTML;
-
-            pBucket = mState->mCommands.mpBucketArray;
-            pNode = *pBucket;
-            if (!pNode) {
-                ++pBucket;
-                while (!*pBucket) ++pBucket;
-                pNode = *pBucket;
-            }
-            if (pNode == mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]) return;
+    t1012 = *(int*)&mState;
+    t1013 = *(int*)((char*)t1012 + 48);
+    t1014 = *(int*)t1013;
+    t1015 = 0;
+    if (t1014 == 0) {
+        t1013 = t1013 + 4;
+        if ((int)*(int*)t1013 == t1015) {
             do {
-                if (EA::Text::WildcardMatch(pNode->mKey.mpBegin, pPattern, false)) {
-                    const char* pDescription = pNode->mpObject->Description(helpType);
-                    if (!pDescription) pDescription = "no description";
-                    Output(mParser, "%-20s: %s\n", pNode->mKey.mpBegin, pDescription);
-                }
-                pNode = pNode->mpNext;
-                if (!pNode) {
+                t1013 = t1013 + 4;
+            } while ((int)*(int*)t1013 == t1015);
+        }
+        t1014 = *(volatile int*)t1013;
+    }
+    int* vq1892 = (int*)((char*)t1012 + 48);
+    if (t1014 != (int)*(int*)((char*)(((int)(*vq1892))) + (((int)(*(int*)((char*)t1012 + 52))))*4)) {
+        do {
+            t1019 = *(int*)t1014;
+            t1020 = (int)EA::Text::WildcardMatch((char const *)t1019, (char const *)t1042, false);
+            if ((unsigned char)(t1020) != (unsigned char)0) {
+                t1015 = t1015 + 1;
+            }
+            t1014 = *(int*)((char*)t1014 + 20);
+            if (t1014 == 0) {
+                do {
+                    t1014 = *(int*)((char*)t1013 + 4);
+                    t1013 = t1013 + 4;
+                } while (t1014 == 0);
+            }
+            t1023 = *(int*)&mState;
+            t1025 = t1023 + 44;
+            t1026 = *(int*)((char*)t1025 + 4);
+            t1024 = *(int*)((char*)t1025 + 8);
+        } while (t1014 != (int)*(int*)((char*)t1026 + t1024*4));
+        if (t1015 > 0) {
+            t1027 = 1;
+            t1049 = 0;
+            if (t1015 == t1027) {
+                t1049 = t1027;
+            }
+            t1029 = (int)(((int)pArgs));
+            t1030 = (int)((EA::ArgScript::cArguments*)(t1029))->HasFlag((char const *)g_01401b50);
+            if ((unsigned char)(t1030) != (unsigned char)0) {
+                t1049 = t1027;
+            }
+            t1033 = (int)(((int)pArgs));
+            t1034 = (int)((EA::ArgScript::cArguments*)(t1033))->HasFlag((char const *)g_01401b48);
+            if ((unsigned char)(t1034) != (unsigned char)0) {
+                t1049 = 2;
+            }
+            t1037 = *(int*)&mState;
+            t1038 = *(int*)((char*)t1037 + 48);
+            t1039 = *(int*)t1038;
+            if (t1039 == 0) {
+                t1038 = t1038 + 4;
+                if ((int)*(int*)t1038 == t1039) {
                     do {
-                        ++pBucket;
-                        pNode = *pBucket;
-                    } while (!pNode);
+                        t1038 = t1038 + 4;
+                    } while ((int)*(int*)t1038 == 0);
                 }
-            } while (pNode != mState->mCommands.mpBucketArray[mState->mCommands.mnBucketCount]);
+                t1039 = *(volatile int*)t1038;
+            }
+            int* vq4137 = (int*)((char*)t1037 + 48);
+            if (t1039 == (int)*(int*)((char*)(((int)(*vq4137))) + (((int)(*(int*)((char*)t1037 + 52))))*4)) {
+                return;
+            }
+            do {
+                t1043 = *(int*)t1039;
+                t1044 = (int)EA::Text::WildcardMatch((char const *)t1043, (char const *)t1042, false);
+                if ((unsigned char)(t1044) != (unsigned char)0) {
+                    t1051 = (int)((il2c_vc0_s00842080*)(((int)(*(int*)((char*)t1039 + 16)))))->s1(t1049);
+                    if (t1051 == 0) {
+                        t1051 = (int)g_01401b38;
+                    }
+                    t1055 = *(int*)t1039;
+                    FUN_00841000((unsigned int)(((int)(mParser))), (unsigned int)((int)g_01401b2c), (unsigned int)(t1055), (unsigned int)(t1051));
+                }
+                t1039 = *(int*)((char*)t1039 + 20);
+                if (t1039 == 0) {
+                    do {
+                        t1039 = *(int*)((char*)t1038 + 4);
+                        t1038 = t1038 + 4;
+                    } while (t1039 == 0);
+                }
+                t1059 = *(int*)&mState;
+                t1061 = t1059 + 44;
+                t1062 = *(int*)((char*)t1061 + 4);
+                t1060 = *(int*)((char*)t1061 + 8);
+            } while (t1039 != (int)*(int*)((char*)t1062 + t1060*4));
             return;
         }
     }
-    Output(mParser, "No matches! You may want to include wildcards. (*, ?, etc.)\n");
+    FUN_00841000((unsigned int)(((int)(mParser))), (unsigned int)((int)g_0141c334));
+    return;
 }
 
 // @ 0x00842230
@@ -1812,19 +1870,39 @@ void EA::ArgScript::cEndCommand::Execute(cArguments* pArgs)
     pBlock->OnEndBlock(false);
 }
 
+struct il2c_gm0_s00842980 { int m(unsigned int); };
+typedef int (il2c_gm0_s00842980::*il2c_gp0_s00842980)(unsigned int);
+extern "C" unsigned char g_0141c398[];
+extern "C" unsigned char g_014f9174[];
+struct C_011e0912_s00842980 { __declspec(noreturn) void FUN_011e0912(unsigned int, unsigned int); };
 // @ 0x00842980
 void cPurgeCommand::Execute(cArguments* pArgs)
 {
-    const char* pName = *pArgs->MainArguments(1);
-    const char* p = pName;
-    unsigned len = CharStrlenBase(p);
-    if (len > 1 && pName[len - 1] == ':') {
-        mParser->PurgeNamespace(pName);
-    } else {
-        char buf[16];
-        ErrorStringCtor(buf, "Bad scope '%s' specified", pName);
-        ThrowException(buf, &g_TI_cError);
+    int t1005, t1006, t1007, t1010, t1011, t1013, t1014, t1015, t1016, t1017, t1020, t1022, t1029;
+    int v_l16[4];
+    int t1033;
+    t1005 = (int)(this);
+    t1006 = (int)(((int)pArgs));
+    t1007 = (int)((EA::ArgScript::cArguments*)(t1006))->MainArguments(1);
+    t1010 = *(int*)t1007;
+    t1011 = t1010;
+    t1013 = (int)strlen((const char*)(t1011));
+    if ((unsigned int)(t1013) > (unsigned int)1) {
+        if ((unsigned char)*(unsigned char*)((char*)t1013 + t1010 - 1) == (unsigned char)58) {
+            t1014 = *(int*)&mParser;
+            t1015 = *(int*)t1014;
+            t1016 = (int)(((int)pArgs));
+            t1017 = (int)((EA::ArgScript::cArguments*)(t1016))->MainArguments(1);
+            t1020 = *(int*)t1017;
+            t1022 = *(int*)&mParser;
+            (((il2c_gm0_s00842980*)(t1022))->*(*(il2c_gp0_s00842980*)&(*(int*)((char*)t1015 + 132))))((unsigned int)(t1020));
+            return;
+        }
     }
+    t1029 = (int)&v_l16;
+    ErrorStringCtor((void*)t1029, (const char*)g_0141c398, t1010);
+    t1033 = (int)&v_l16;
+    ((C_011e0912_s00842980*)(t1033))->FUN_011e0912((unsigned int)(t1033), (unsigned int)((int)g_014f9174));
 }
 
 // @ 0x00842a00
@@ -3089,13 +3167,36 @@ void cParser::RegisterCommand(const char* name, cICommand* cmd)
 // @ 0x00846070
 bool cParser::UnregisterCommand(cICommand* cmd)
 {
-    CmdIter it = mCommands.begin();
-    while (it != mCommands.end()) {
-        if (it.mpNode->mpObject == cmd) {
-            it = mCommands.erase(it);
-            return true;
+    int v_l8[2];
+    int t1001 = *(int*)((char*)this + 48);
+    int t1002 = *(int*)t1001;
+    if (t1002 == 0) {
+        t1001 = t1001 + 4;
+        if (*(int*)t1001 == t1002) {
+            do {
+                t1001 = t1001 + 4;
+            } while (*(int*)t1001 == 0);
         }
-        ++it;
+        t1002 = *(volatile int*)t1001;
+    }
+    int t1007 = (int)this + 44;
+    int t1005 = *(int*)((char*)t1007 + 8);
+    int t1006 = *(volatile int*)((char*)t1007 + 4);
+    if (t1002 != *(int*)((char*)t1006 + t1005*4)) {
+        int t1008 = *(volatile int*)((char*)t1006 + t1005*4);
+        do {
+            if (*(int*)((char*)t1002 + 16) == (int)cmd) {
+                *(CmdIter*)(unsigned int)&v_l8 = ((EA::ArgScript::CmdHashTable*)t1007)->erase(EA::ArgScript::CmdIter((EA::ArgScript::CommandNode*)t1002, (EA::ArgScript::CommandNode**)t1001));
+                return true;
+            }
+            t1002 = *(int*)((char*)t1002 + 20);
+            if (t1002 == 0) {
+                do {
+                    t1002 = *(int*)((char*)t1001 + 4);
+                    t1001 = t1001 + 4;
+                } while (t1002 == 0);
+            }
+        } while (t1002 != t1008);
     }
     return false;
 }
@@ -3148,22 +3249,74 @@ void cParser::DefineMacro(const char* pName, const char* pBody)
 }
 
 // @ 0x00846420
-const char* cParser::LookupMacroText(const char* pName)
+void cParser::LookupMacroText(const char* pName)
 {
-    unsigned nName = CharStrlenBase(pName);
-    StringNode** ppBucket = mVariables.mpBucketArray;
-    StringNode* pNode = ppBucket ? ppBucket[0] : 0;
-    if (pNode == 0) {
-        while (ppBucket[1] == 0) ppBucket += 1;
-        pNode = ppBucket[1];
+    int length;
+    int nameLength;
+    int t1010;
+    int node;
+    int bucket;
+    int pVars;
+    int found;
+    int foundBucket;
+    int t1017;
+    int t1020;
+    int t1021;
+    unsigned char t1023;
+    unsigned char t1024;
+    unsigned char t1025;
+    int v_l8[2];
+    int il2c_f1;
+    length = (int)strlen((const char*)((int)(pName)));
+    nameLength = (int)(length);
+    t1010 = (int)(*(int*)((char*)((int)(this)) + 144));
+    node = (int)(*(int*)((char*)(t1010)));
+    bucket = (int)(t1010);
+    if (node == (int)0) {
+        bucket = (int)(t1010 + (int)4);
+        if ((int)*(int*)((char*)(t1010) + 4) == node) {
+            do {
+                bucket = (int)(bucket + (int)4);
+            } while ((int)*(int*)((char*)(bucket)) == (int)0);
+        }
+        node = (int)(*(int*)((char*)(bucket)));
     }
-    while (pNode != mVariables.mpBucketArray[mVariables.mnBucketCount]) {
-        unsigned keyLen = static_cast<unsigned>(pNode->mKey.mpEnd - pNode->mKey.mpBegin);
-        if (keyLen >= nName && memcmp(pNode->mKey.mpBegin, pName, nName) == 0)
-            return pNode->mValue.mpBegin;
-        pNode = pNode->mpNext;
+    pVars = (int)((int)(this) + (int)140);
+    int* vq1177 = (int*)((char*)(pVars) + 4);
+    if (node != (int)*(int*)((char*)(((int)(*vq1177))) + (((int)(*(int*)((char*)(pVars) + 8))))*4)) {
+        do {
+            found = (int)(node);
+            node = (int)(*(int*)((char*)(node) + 32));
+            foundBucket = (int)(bucket);
+            while (node == (int)0) {
+                bucket = (int)(bucket + (int)4);
+                node = (int)(*(int*)((char*)(bucket)));
+            }
+            if ((unsigned int)(((int)(((int)(*(int*)((char*)(found) + 4))) - ((int)(*(int*)((char*)(found))))))) >= (unsigned int)(nameLength)) {
+                t1017 = (int)(*(int*)((char*)(found)));
+                t1020 = (int)((int)(pName));
+                t1021 = (int)(nameLength);
+                il2c_f1 = 0;
+                if ((unsigned int)(nameLength) >= (unsigned int)4) {
+                    do {
+                        if (((int)(*(int*)((char*)(t1017)))) != (int)*(int*)((char*)(t1020))) {
+                            il2c_f1 = 1;
+                            break;
+                        }
+                        t1021 = (int)(t1021 - (int)4);
+                        t1020 = (int)(t1020 + (int)4);
+                        t1017 = (int)(t1017 + (int)4);
+                    } while ((unsigned int)(t1021) >= (unsigned int)4);
+                }
+                if (il2c_f1 == 0) {
+                    if (t1021 == (int)0 || (t1023 = (unsigned char)(*(unsigned char*)((char*)(t1020))), !(t1023 != (unsigned char)*(unsigned char*)((char*)(t1017)) || ((unsigned int)(t1021) > (unsigned int)1 && (t1024 = (unsigned char)(*(unsigned char*)((char*)(t1020) + 1)), (t1024 != (unsigned char)*(unsigned char*)((char*)(t1017) + 1) || ((unsigned int)(t1021) > (unsigned int)2 && (t1025 = (unsigned char)(*(unsigned char*)((char*)(t1020) + 2)), t1025 != (unsigned char)*(unsigned char*)((char*)(t1017) + 2))))))))) {
+                        *(StrIter*)v_l8 = ((StringMap*)pVars)->erase(StrIter((StringNode*)found, (StringNode**)foundBucket));
+                    }
+                }
+            }
+        } while (node != (int)*(int*)((char*)(((int)(*(int*)((char*)(pVars) + 4)))) + (((int)(*(int*)((char*)(pVars) + 8))))*4));
     }
-    return 0;
+    return;
 }
 
 // @ 0x00846530  eastl::hash_map insert

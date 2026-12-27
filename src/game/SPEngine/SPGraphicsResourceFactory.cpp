@@ -321,6 +321,7 @@ struct ArenaStream {
 };
 struct rwArena {
     static unsigned int FixupNext(ArenaStream* it); void Release();
+    unsigned int UnfixStart(ArenaStream* it, unsigned int offset);              // 0x011e3350
     static unsigned int UnfixNext(ArenaStream* it);                             // 0x011e34d0
     static unsigned int RefixStart(ArenaStream* it,
                                    void (*writeCB)(const void*, unsigned int, unsigned int));   // 0x011e3c50
@@ -1446,43 +1447,96 @@ extern "C" void __cdecl DestroyIndexBufferEntry(void* p) throw(...)
     FUN_011f4e90((unsigned int*)p);
     ((LightMemPool*)g_alloc)->Release((int)(p));
 }
+int * FUN_011f36d0(int *, int, int, unsigned int);
+unsigned int * FUN_011f5010(unsigned int *, int *, unsigned int, int, unsigned int, unsigned int);
+int * FUN_011f36d0(int *, int, int, unsigned int);
+unsigned int * FUN_011f5010(unsigned int *, int *, unsigned int, int, unsigned int, unsigned int);
 
+struct il2c_sc3_s00762b70 { int m0; int m1; int m2; };
+void __cdecl FUN_00c2e4e0(...);
+extern "C" unsigned char g_01538ff0[];
+extern "C" unsigned char g_016c8b44[];
+void __stdcall FUN_011e0b22(unsigned int, unsigned int, unsigned int, unsigned int);
+int __cdecl FUN_011f36d0(...);
+void __cdecl FUN_011f51d0(...);
+struct G0_00762b70 {
+    int v_l44[8];
+    __forceinline G0_00762b70(int a12, int a4, int a8) {
+        FUN_011f51d0((unsigned int)((int)((int)&v_l44)), (unsigned int)((int)(a4)), (unsigned int)((int)(a8)), (unsigned int)((int)(a12)));
+    }
+    __forceinline ~G0_00762b70() {
+        FUN_011e0b22((unsigned int)((int)((int)&v_l44)), (unsigned int)((int)8), (unsigned int)((int)4), (unsigned int)((int)&FUN_00c2e4e0));
+    }
+};
 // @ 0x00762b70
 extern "C" void* __cdecl FUN_00762b70(int a, int b, int c, void* out) throw(...)
 {
-    int desc[8];
-    FUN_011f51d0(desc, a, b, c);
-    int local[4];
-    local[0] = (int)((mig_00927be0::cSPMemPool_s00927be0*)g_pSPMemPool)->LockedAligned(desc[0], desc[4], 0, 0, 0, 0, 0, 0);
-    local[1] = 0; local[2] = 0; local[3] = 0;
-    void* r = FUN_011f36d0(local, a, b, c);
-    int zeroKey[3] = { 0, 0, 0 };
-    int* src = out ? (int*)out : zeroKey;
-    HashTableView* h = (HashTableView*)0x1538ff0;
-    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
-    slot[0] = src[0];
-    slot[1] = src[1];
-    slot[2] = src[2];
-    return r;
+    int v_l60[4];
+    int t1026;
+    int v_l72[3];
+    G0_00762b70 o0(c, a, b);
+    int t1017 = (int)(int)((mig_00927be0::cSPMemPool_s00927be0*)(*(int*)g_016c8b44))->LockedAligned((int)o0.v_l44[0], (int)o0.v_l44[1], 0, 0, 0, 0, 0, 0);
+    (v_l60[0]) = t1017;
+    (v_l60[1]) = 0;
+    (v_l60[2]) = 0;
+    (v_l60[3]) = 0;
+    int t1021 = (int)(int*)(int*)FUN_011f36d0((int *)((int *)((int)&v_l60)), (int)a, (int)b, (unsigned int)c);
+    if ((int)out != 0) {
+        t1026 = (int)out;
+    } else {
+        (v_l72[0]) = 0;
+        (v_l72[1]) = 0;
+        (v_l72[2]) = 0;
+        t1026 = (int)&v_l72;
+    }
+    *(int*)&(out) = t1021;
+    int t1029 = (int)((Hash262b00*)g_01538ff0)->findInsert((unsigned int *)(((int)((int)&out))));
+    *(il2c_sc3_s00762b70*)t1029 = *(il2c_sc3_s00762b70*)t1026;
+    return (void*)t1021;
 }
 
+struct il2c_sc3_s00762c60 { int m0; int m1; int m2; };
+void __cdecl FUN_00c2e4e0(...);
+extern "C" unsigned char g_01539010[];
+extern "C" unsigned char g_016c8b44[];
+struct C_00762b00_s00762c60 { int FUN_00762b00(unsigned int); };
+void __stdcall FUN_011e0b22(unsigned int, unsigned int, unsigned int, unsigned int);
+int __cdecl FUN_011f5010(...);
+void __cdecl FUN_011f51d0(...);
+struct G0_00762c60 {
+    int v_l44[8];
+    __forceinline G0_00762c60(int a12, int a16, int a20, int a4, int a8) {
+        FUN_011f51d0((unsigned int)((int)((int)&v_l44)), (unsigned int)((int)(a4)), (unsigned int)((int)(a8)), (unsigned int)((int)(a12)), (unsigned int)((int)(a16)), (unsigned int)((int)(a20)));
+    }
+    __forceinline ~G0_00762c60() {
+        FUN_011e0b22((unsigned int)((int)((int)&v_l44)), (unsigned int)((int)8), (unsigned int)((int)4), (unsigned int)((int)&FUN_00c2e4e0));
+    }
+};
 // @ 0x00762c60
 extern "C" void* __cdecl FUN_00762c60(int a, int b, int c, int d, int e, void* out) throw(...)
 {
-    int desc[8];
-    FUN_011f51d0(desc, a, b, c, d, e);
-    int local[4];
-    local[0] = (int)((mig_00927be0::cSPMemPool_s00927be0*)g_pSPMemPool)->LockedAligned(desc[0], desc[4], 0, 0, 0, 0, 0, 0);
-    local[1] = 0; local[2] = 0; local[3] = 0;
-    void* r = FUN_011f5010((unsigned int*)local, (int*)a, b, c, d, e);
-    int zeroKey[3] = { 0, 0, 0 };
-    int* src = out ? (int*)out : zeroKey;
-    HashTableView* h = (HashTableView*)0x1539010;
-    int* slot = (int*)((Hash262b00*)h)->findInsert((unsigned int*)&r);
-    slot[0] = src[0];
-    slot[1] = src[1];
-    slot[2] = src[2];
-    return r;
+    int v_l60[4];
+    int t1029;
+    int v_l72[3];
+    G0_00762c60 o0(c, d, e, a, b);
+    int t1018 = (int)(int)((mig_00927be0::cSPMemPool_s00927be0*)(*(int*)g_016c8b44))->LockedAligned((int)o0.v_l44[0], (int)o0.v_l44[1], 0, 0, 0, 0, 0, 0);
+    (v_l60[0]) = t1018;
+    (v_l60[1]) = 0;
+    (v_l60[2]) = 0;
+    (v_l60[3]) = 0;
+    int t1024 = (int)(unsigned int*)(unsigned int*)FUN_011f5010((unsigned int *)((unsigned int *)((int)&v_l60)), (int *)((int *)a), (unsigned int)b, (int)c, (unsigned int)d, (unsigned int)e);
+    if ((int)out != 0) {
+        t1029 = (int)out;
+    } else {
+        (v_l72[0]) = 0;
+        (v_l72[1]) = 0;
+        (v_l72[2]) = 0;
+        t1029 = (int)&v_l72;
+    }
+    *(int*)&(out) = t1024;
+    int t1032 = (int)((Hash262b00*)((C_00762b00_s00762c60*)g_01539010))->findInsert((unsigned int *)(((int)((int)&out))));
+    *(il2c_sc3_s00762c60*)t1032 = *(il2c_sc3_s00762c60*)t1029;
+    return (void*)t1024;
 }
 
 __declspec(noalias) void __fastcall FUN_011f3130(void* desc);
@@ -1873,17 +1927,24 @@ struct RasterMipView : Raster { void SetMipLevelData(unsigned char*, int); };
 // @ 0x00763770
 __declspec(noinline) bool cGraphicsResourceFactory::ReadResourceRasterGimex_2_MainThread(cRasterFromGimexLoadState& load, EA::IO::IStream*, EA::ResourceMan::Resource* resource)
 {
-    cRasterFromGimexLoadState* const s = &load;
-    OutRaster* const out = (OutRaster*)resource;
-    if (s->mBpp == 0x20 && s->mData != 0) {
-        void* r = SP_CreateRaster(s->mWidth, s->mHeight, 1, 8, 0x15);
-        ((rw::graphics::RasterReceiver*)r)->SetMipLevelData(s->mData, (unsigned char)(0));
-        operator delete[](s->mData);
-        s->mData = 0;
-        out->mData = r;
-        return true;
+    bool t1002;
+    int t1011;
+    int a4 = (int)&load;
+    int a12 = (int)resource;
+    if ((int)*(int*)((char*)((int)(a4)) + 12) != (int)32) {
+        t1002 = false;
+        return (bool)(t1002);
     }
-    return false;
+    if ((int)*(int*)((char*)((int)(a4)) + 24) == (int)0) {
+        t1002 = false;
+        return (bool)(t1002);
+    }
+    t1011 = (int)(((int)SP_CreateRaster(*(int*)((char*)(a4) + 4), *(int*)((char*)(a4) + 8), 1, 8, 21)));
+    ((rw::graphics::RasterReceiver*)t1011)->SetMipLevelData((const void*)*(int*)((char*)(a4) + 24), 0);
+    operator delete[]((void*)*(int*)((char*)(a4) + 24));
+    *(int*)((char*)((int)(a4)) + 24) = (int)((int)0);
+    *(int*)((char*)((int)(a12)) + 24) = (int)(t1011);
+    return (bool)((true));
 }
 
 struct LoadState_007637d0 {
@@ -1941,59 +2002,133 @@ struct PCAWeightsResource {
 };
 
 // @ 0x00763950
-bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream* stream, EA::ResourceMan::Resource* resource, EA::ResourceMan::Key const& key)
+bool SP::cGraphicsResourceFactory::ReadResourcePCAWeights(EA::IO::IStream* a4, EA::ResourceMan::Resource* a8, EA::ResourceMan::Key const& a12)
 {
-    (void)key;
-    PCAWeightsResource* res = (PCAWeightsResource*)resource;
-    int hdr[6];
-    int flag = 0;
-    int tag;
-    if (!EA::IO::ReadInt32(stream, &tag, 1, flag))
-        return false;
-    if (tag == (int)0xeeffeeff) flag = 1;
-    else if (tag == (int)0xffeeffee) flag = 0;
-    else return false;
-    if (!EA::IO::ReadInt32(stream, &hdr[1], 1, flag)) return false;
-    if (hdr[1] != 2) return false;
-    if (!EA::IO::ReadInt32(stream, &hdr[0], 1, flag)) return false;
-    if (hdr[0] > 4) return false;
-    if (!EA::IO::ReadInt32(stream, &res->mGroup, 1, flag)) return false;
-    uint32_t group = res->mGroup;
-    if (group > 0x3c) return false;
-    if (!EA::IO::ReadInt32(stream, &hdr[2], 1, flag)) return false;
-    if (hdr[2] != 0x10) return false;
-    if (!EA::IO::ReadInt32(stream, &hdr[3], 1, flag)) return false;
-    if (hdr[3] != 2) return false;
-    int count = (int)((group * 0x110) >> 2);
-    if (!EA::IO::ReadInt32(stream, res->mWeights, count, flag)) return false;
-    res->mScale = g_14853e0;
-    res->mLoaded = 1;
-    return true;
+    int t1001;
+    int t1004;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1018;
+    int t1019;
+    int v_l12;
+    int t1020;
+    int t1023;
+    int t1026;
+    int v_l8;
+    int t1027;
+    int t1030;
+    int v_l4;
+    int t1031;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1038;
+    float t1041;
+    bool t1044;
+    bool t1048;
+    t1001 = (int)((int)(a8));
+    t1004 = (int)((int)(a4));
+    t1005 = (int)((int)0);
+    t1006 = (int)((int)&a4);
+    t1007 = (int)(t1001 + (int)24);
+    t1009 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1006), (unsigned int)((int)1), (unsigned int)(t1005));
+    if ((unsigned char)(t1009) != (unsigned char)0) {
+        t1012 = (int)((int)(a4));
+        if (t1012 == (int)(-285217025)) {
+            t1005 = (int)((int)1);
+        } else if (t1012 != (int)(-1114130)) {
+            t1048 = false;
+            return (bool)(t1048);
+        }
+        t1013 = (int)((int)&a8);
+        t1014 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1013), (unsigned int)((int)1), (unsigned int)(t1005));
+        if ((unsigned char)(t1014) != (unsigned char)0) {
+            t1017 = (int)((int)(a8));
+            t1018 = (int)(t1017 + (int)(-2));
+            if (t1018 == (int)0) {
+                t1019 = (int)((int)&v_l12);
+                t1020 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1019), (unsigned int)((int)1), (unsigned int)(t1005));
+                if ((unsigned char)(t1020) != (unsigned char)0) {
+                    if (v_l12 <= (int)4) {
+                        t1023 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1007), (unsigned int)((int)1), (unsigned int)(t1005));
+                        if ((unsigned char)(t1023) != (unsigned char)0) {
+                            if ((int)*(int*)((char*)(t1007)) <= (int)60) {
+                                t1026 = (int)((int)&v_l8);
+                                t1027 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1026), (unsigned int)((int)1), (unsigned int)(t1005));
+                                if ((unsigned char)(t1027) != (unsigned char)0) {
+                                    if (v_l8 == (int)16) {
+                                        t1030 = (int)((int)&v_l4);
+                                        t1031 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1030), (unsigned int)((int)1), (unsigned int)(t1005));
+                                        if ((unsigned char)(t1031) != (unsigned char)0) {
+                                            if ((int)(a8) == (int)2) {
+                                                t1034 = (int)(*(int*)((char*)(t1007)));
+                                                t1035 = (int)(t1034 * (int)272);
+                                                t1036 = (int)((unsigned int)(t1035) >> (int)2);
+                                                t1037 = (int)(t1007 + (int)12);
+                                                t1038 = ((int(__cdecl*)(...))&EA::IO::ReadInt32)((unsigned int)(t1004), (unsigned int)(t1037), (unsigned int)(t1036), (unsigned int)(t1005));
+                                                if ((unsigned char)(t1038) != (unsigned char)0) {
+                                                    t1041 = (float)((float)(4.0f));
+                                                    *(float*)((char*)(t1007) + 4) = (float)(t1041);
+                                                    *(unsigned char*)((char*)(t1007) + 8) = (unsigned char)((int)1);
+                                                    t1044 = true;
+                                                    return (bool)(t1044);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1048 = false;
+    return (bool)(t1048);
 }
 
+struct ArenaScope_s00763a80 {
+    int v_l320[77];
+    __forceinline ArenaScope_s00763a80() { ((rw::core::arena::ArenaStream*)v_l320)->ArenaStream::ArenaStream(); }
+    __forceinline ~ArenaScope_s00763a80() { ((rw::core::arena::ArenaStream*)v_l320)->Detach(); }
+};
 // @ 0x00763a80
 __declspec(noinline) bool cGraphicsResourceFactory::WriteResourceArena(EA::ResourceMan::Resource* resource, EA::IO::IStream* out)
 {
-    int* const res = (int*)resource;
-    const int flags = (int)out;
-    void* stream = *(void**)((char*)res + 0x18);
-    rw::core::arena::ArenaStream scope;
-    void* arena = 0;
-    if (!F_11e3350(stream, &arena, 0)) {
-        scope.Detach();
-        return false;
+    int t1003;
+    int a4 = (int)resource;
+    int a8 = (int)out;
+    int t1010;
+    int t1021;
+    int t1026;
+    int t1030;
+    t1003 = (int)(*(int*)((char*)((int)(a4)) + 24));
+    ArenaScope_s00763a80 scope;
+    t1010 = (int)((rw::core::arena::rwArena*)t1003)->UnfixStart((rw::core::arena::ArenaStream*)scope.v_l320, 0);
+    if (t1010 == (int)0) {
+        return (bool)((unsigned char)(0));
     }
-    while (rw::core::arena::rwArena::UnfixNext(&scope)) {}
-    g_arena16303f0 = (EA::IO::IStream*)arena;
-    if (!rw::core::arena::rwArena::RefixStart(&scope, (void (*)(const void*, unsigned int, unsigned int))0x763490)) {
-        scope.Detach();
-        return false;
+    do {
+        t1021 = (int)rw::core::arena::rwArena::UnfixNext((rw::core::arena::ArenaStream*)scope.v_l320);
+    } while (t1021 != (int)0);
+    *(int*)&g_arena16303f0 = a8;
+    t1026 = (int)rw::core::arena::rwArena::RefixStart((rw::core::arena::ArenaStream*)scope.v_l320, (void (*)(const void*, unsigned int, unsigned int))&ArenaWrite);
+    if (t1026 == (int)0) {
+        return (bool)((unsigned char)(0));
     }
-    while (rw::core::arena::rwArena::RefixNext(&scope)) {}
-    g_arena16303f0 = 0;
-    scope.Detach();
-    (void)flags;
-    return true;
+    do {
+        t1030 = (int)rw::core::arena::rwArena::RefixNext((rw::core::arena::ArenaStream*)scope.v_l320);
+    } while (t1030 != (int)0);
+    *(int*)&g_arena16303f0 = t1030;
+    return (bool)((unsigned char)(1));
 }
 
 // @ 0x00763b80
@@ -3449,17 +3584,18 @@ void PaintJobRunner::Run(int)
 // @ 0x00767290
 void VBig2::Resize(uint32_t n)
 {
-    uint32_t size = (uint32_t)((e - b) / 0xa0);
-    if (size < n) {
-        char temp[0xa0];
-        ((ObjStateVector*)this)->DoInsertValues((ObjState_s00763e50*)e, n - size, *(const ObjState_s00763e50*)temp);
+    __declspec(align(16)) int il2c_al = 0;
+    int t1005 = *(int*)&b;
+    int t1007 = *(int*)&e;
+    int t1016 = (t1007 - t1005) / 160;
+    if ((unsigned int)n > t1016) {
+        int v_l164[40];
+        ((ObjStateVector*)this)->DoInsertValues((ObjState_s00763e50*)t1007, (unsigned int)((int)n - t1016), *(const ObjState_s00763e50*)v_l164);
         return;
     }
-    char* dst = b + n * 0xa0;
-    char* oldEnd = e;
-    FUN_00763f50(oldEnd, oldEnd, dst);
-    uint32_t count = (uint32_t)((oldEnd - dst) / 0xa0);
-    e = e - count * 0xa0;
+    int t1031 = ((int)n * 160) + t1005;
+    ((void(__cdecl*)(...))&FUN_00763f50)(t1007, t1007, t1031);
+    e += (((t1007 - t1031) / (-160)) * 160);
 }
 
 // one 0x7c-byte element of the vector

@@ -824,7 +824,6 @@ public:
     FixedHashtableAllocator mAlloc;       // +0x1c
 
     Hashtable* Construct(void* name);                                 // 0xa665f0
-    __declspec(noinline) void Destruct();                             // 0xa66550
     void      ClearBuckets(HashNode** arr, uint32_t n);               // 0xa660e0
     HashIter  erase(HashIter it);                                     // 0xa66cc0
     void      Rehash(uint32_t n);                                     // 0xa66b40
@@ -1972,23 +1971,30 @@ static inline InsertResult_00a66170 InsertB_00a66170(InstanceMap_00a66170& map, 
 static inline InsertResult2_00a66170 InsertC_00a66170(InstanceMap_00a66170& map, const Value_00a66170& value) { return ((InstanceMap2_00a66170&)map).DoInsertValue(value, FalseType_00a66170()); }
 
 // @ 0x00a66550
-void Hashtable::Destruct()
+// The destructor's view of Hashtable: the allocator member at +0x1c is destroyed on the way out.
+struct Hashtable_s00a66550 {
+    char mPad00[0x1c];
+    EA::Audio::Eapd::CollTableAllocator mAlloc;
+    __declspec(noinline) ~Hashtable_s00a66550();
+};
+Hashtable_s00a66550::~Hashtable_s00a66550()
 {
-    ClearBuckets(mpBucketArray, mnBucketCount);
-    HashNode* p = (HashNode*)mpBucketArray;
-    mnElementCount = 0;
-    if (mnBucketCount > 1 && p != (HashNode*)mAlloc.mpBucketBuffer) {
-        --mAlloc.mnCurrentSize;
-        if ((uint8_t*)p < (uint8_t*)mAlloc.mpPoolBegin ||
-            (uint8_t*)p >= (uint8_t*)mAlloc.mpPoolEnd) {
-            void* v = &mAlloc.mOverflowAllocator;
+    Hashtable* t = (Hashtable*)this;
+    t->ClearBuckets(t->mpBucketArray, t->mnBucketCount);
+    unsigned int count = t->mnBucketCount;
+    HashNode* p = (HashNode*)t->mpBucketArray;
+    t->mnElementCount = 0;
+    if (count > 1 && p != (HashNode*)t->mAlloc.mpBucketBuffer) {
+        --t->mAlloc.mnCurrentSize;
+        if ((uint8_t*)p < (uint8_t*)t->mAlloc.mpPoolBegin ||
+            (uint8_t*)p >= (uint8_t*)t->mAlloc.mpPoolEnd) {
+            void* v = &t->mAlloc.mOverflowAllocator;
             ((void (__thiscall*)(void*, void*))(*(void***)v)[3])(v, p);
         } else {
-            *(void**)p = mAlloc.mpHead;
-            mAlloc.mpHead = p;
+            *(void**)p = t->mAlloc.mpHead;
+            t->mAlloc.mpHead = p;
         }
     }
-    ((EA::Audio::Eapd::CollTableAllocator*)&mAlloc)->~CollTableAllocator();
 }
 
 // Destruction view of InstanceManager (0x00a66670): the object at +0 has no own vtable store on entry (novtable); the
@@ -1998,7 +2004,7 @@ namespace EA { namespace Audio { namespace Eapd {
 class FixedPool { public: char d[0x30]; ~FixedPool(); };                      // 0x00a531b0
 struct ParamTable { char d[0x54]; ~ParamTable(); };                           // InstanceMap, 0x00a538e0
 } } }
-struct IMSymbols_a66670 { char d[0x54]; ~IMSymbols_a66670() { ((Hashtable*)this)->Destruct(); } };     // PatchMap, 0xa66550
+struct IMSymbols_a66670 { char d[0x54]; ~IMSymbols_a66670() { ((Hashtable_s00a66550*)this)->~Hashtable_s00a66550(); } };     // PatchMap, 0xa66550
 struct IMObj_a66670 { virtual void o0(); };
 struct IMAlloc_a66670 { virtual void a0() = 0; EA::Audio::Eapd::FixedPool mPool; ~IMAlloc_a66670() { (void)this; } };
 struct __declspec(novtable) InstanceManagerView_a66670 : IMObj_a66670, IMAlloc_a66670 {
@@ -2088,7 +2094,7 @@ struct ObjE0 { void* vtable; BaseE0_s00a6_55e0 base; void __thiscall FUN_00a655e
 void FUN_00620230();
 
 // ---- slice s00a665e0 ----------------------------------------------------
-void FUN_00a66550();
+
 
 // ---- slice s00a674d0 ----------------------------------------------------
 extern void RW_0xa672e0();
@@ -2617,38 +2623,43 @@ struct HTNode_s00a6_9c80 {
     uint32_t mHashAndFlags; uint32_t mPad04; void* mKey;
     uint32_t mPad0c; uint32_t mPad10; HTNode_s00a6_9c80* mpNext;
 };
+struct HTPair_s00a6_9c80 { int m0; int m1; HTPair_s00a6_9c80(int a0, int a1) : m0(a0), m1(a1) {} };
+struct HTResult_s00a6_9c80 {
+    int mpNode; int mpBucket;
+    HTResult_s00a6_9c80(const HTPair_s00a6_9c80& o) : mpNode(o.m0), mpBucket(o.m1) {}
+};
 struct Hashtable_s00a6_9c80 {
     uint32_t mPad00; HTNode_s00a6_9c80** mpBuckets; uint32_t mnBucketCount;
-    void find_as(void** out, const char** keyp, int a2, int a3);
+    HTResult_s00a6_9c80 find_as(const char** keyp, int a2, int a3);
 };
-void Hashtable_s00a6_9c80::find_as(void** out, const char** keyp, int a2, int a3)
+HTResult_s00a6_9c80 Hashtable_s00a6_9c80::find_as(const char** keyp, int a2, int a3)
 {
     const char* s = *keyp;
-    unsigned h = 0x811c9dc5;
-    unsigned char c = (unsigned char)*s;
-    const char* p2 = s;
-    while (c != 0) {
-        ++p2;
-        h = h * 0x1000193 ^ c;
-        c = (unsigned char)*p2;
+    int c = *(unsigned char*)s;
+    const char* p = s;
+    int h = -2128831035;
+    if (c != 0) {
+        do {
+            int m = h * 16777619;
+            ++p;
+            h = m ^ c;
+            c = *(unsigned char*)p;
+        } while (c != 0);
     }
-    unsigned idx = h % mnBucketCount;
-    HTNode_s00a6_9c80** buckets = mpBuckets;
-    HTNode_s00a6_9c80* node = buckets[idx];
-    HTNode_s00a6_9c80** slot = &buckets[idx];
-    for (;;) {
-        if (node == 0) {
-            out[0] = (void*)buckets[mnBucketCount];
-            out[1] = (void*)&buckets[mnBucketCount];
-            return;
-        }
-        if (*(const eastl::basic_string<char, eastl::allocator>*)node == s) {
-            out[0] = (void*)node;
-            out[1] = (void*)slot;
-            return;
-        }
-        node = node->mpNext;
+    int count = mnBucketCount;
+    unsigned int idx = (unsigned int)h % (unsigned int)count;
+    int buckets = (int)mpBuckets;
+    int node = *(int*)(buckets + (int)idx * 4);
+    int off = (int)idx * 4;
+    int slot = buckets + off;
+    if (node != 0) {
+        do {
+            if (*(const eastl::basic_string<char, eastl::allocator>*)node == s)
+                break;
+            node = *(int*)(node + 20);
+        } while (node != 0);
     }
+    return HTResult_s00a6_9c80(node != 0 ? HTPair_s00a6_9c80(node, slot) : HTPair_s00a6_9c80(*(int*)(buckets + count * 4), buckets + count * 4));
 }
 
 // @ 0x00a69d60
@@ -3025,6 +3036,7 @@ template <class T> static __forceinline T* CopyWords(const T* first, const T* la
 struct IntVec {
     int* b; int* e; int* cap; void* mAlloc;
     void reserve(unsigned n, void** alloc);
+    __forceinline IntVec() {}
     __forceinline IntVec(const IntVec& o)
     {
         reserve((unsigned)(o.e - o.b), (void**)&o.mAlloc);
@@ -3536,11 +3548,62 @@ SlotVec* SlotVec::init(unsigned n, unsigned unused)
 }
 
 // @ 0x00a6b290
+struct il2c_m1_00a6b290 {
+    __forceinline void f(int a4, int t1007, int t1010) {
+        unsigned char t1013;
+        int t1014;
+        int t1015;
+        int t1016;
+        int t1020;
+        int t1021;
+        int t1022;
+        int t1028;
+        *(float*)((char*)(t1007) + 20) = *(float*)((char*)((int)(a4)) + 20);
+        t1013 = (unsigned char)(*(unsigned char*)((char*)((int)(a4)) + 24));
+        *(unsigned char*)((char*)(t1007) + 24) = (unsigned char)(t1013);
+        t1014 = (int)(*(int*)((char*)((int)(a4)) + 32));
+        t1015 = (int)(t1014 - (int)*(int*)((char*)((int)(a4)) + 28));
+        t1016 = (int)(t1015 >> (int)2);
+        ((IntVec*)this)->reserve((unsigned int)(t1016), (void**)(t1010));
+        t1020 = (int)(*(int*)((char*)((int)(a4)) + 28));
+        t1021 = (int)(*(int*)((char*)((int)(a4)) + 32));
+        t1022 = (int)(*(int*)((char*)((int)this)));
+        t1028 = (int)((int*)memcpy((void*)(t1022), (const void*)(t1020), (unsigned int)((char*)(t1021) - (char*)(t1020))) + ((int*)(t1021) - (int*)(t1020)));
+        *(int*)((char*)((int)this) + 4) = (int)(t1028);
+    }
+};
+
 BigRec::BigRec(const BigRec& o)
- : i0(o.i0), i4(o.i4), i8(o.i8), f0c(o.f0c), f10(o.f10), f14(o.f14), c18(o.c18), mV(o.mV),
-   f30(o.f30), f34(o.f34), f38(o.f38), f3c(o.f3c), i40(o.i40)
 {
-    mRecs.assign(o.mRecs);
+    int a4 = (int)&o;
+    char* self = (char*)this;
+    int t1004;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1030;
+    int t1031;
+    int t1035;
+    t1004 = (int)(*(int*)((char*)((int)(a4))));
+    t1007 = (int)((int)(self));
+    *(int*)((char*)(t1007)) = (int)(t1004);
+    t1008 = (int)(*(int*)((char*)((int)(a4)) + 4));
+    *(int*)((char*)(t1007) + 4) = (int)(t1008);
+    t1009 = (int)(*(int*)((char*)((int)(a4)) + 8));
+    *(int*)((char*)(t1007) + 8) = (int)(t1009);
+    *(float*)((char*)(t1007) + 12) = *(float*)((char*)((int)(a4)) + 12);
+    t1010 = (int)((int)(a4) + (int)40);
+    *(float*)((char*)(t1007) + 16) = *(float*)((char*)((int)(a4)) + 16);
+    ((il2c_m1_00a6b290*)((int)(t1007 + (int)28)))->f(a4, t1007, t1010);
+    *(float*)((char*)(t1007) + 48) = *(float*)((char*)((int)(a4)) + 48);
+    *(float*)((char*)(t1007) + 52) = *(float*)((char*)((int)(a4)) + 52);
+    t1030 = (int)(t1007 + (int)68);
+    *(float*)((char*)(t1007) + 56) = *(float*)((char*)(((int)((int)(a4) + (int)68))) - 12);
+    *(float*)((char*)(t1007) + 60) = *(float*)((char*)(((int)((int)(a4) + (int)68))) - 8);
+    t1031 = (int)(*(int*)((char*)(((int)((int)(a4) + (int)68))) - 4));
+    *(int*)((char*)(t1007) + 64) = (int)(t1031);
+    ((VecRec84*)(t1030))->assign(*(const VecRec84*)((int)(a4) + (int)68));
 }
 
 struct SlotRecord {                        // a vector of counted pointers
@@ -3811,47 +3874,89 @@ public:
     int m90;
 };
 
+struct il2c_fr0_s00a6b760 {
+    int v_l44;
+    char pad0[4];
+    int v_l36[6];
+    int v_l12;
+    char pad1[4];
+    int v_l4;
+};
+struct il2c_vc0_s00a6b760 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct C_00454cb0_s00a6b760 { void FUN_00454cb0(unsigned int, unsigned int); };
+struct C_00a6b150_s00a6b760 { void FUN_00a6b150(unsigned int, unsigned int); };
 // @ 0x00a6b760
 void EffectDb_s00a6_b650::FindByWildcard(Rec24Vec_s00a6_b650* pOut, const char* pattern)
 {
-    HTNode_s00a6_b650** bucket = mHt48.mpBuckets;
-    HTNode_s00a6_b650* node = *bucket;
-    while (node == 0) {
-        ++bucket;
-        node = *bucket;
+    int t1014;
+    il2c_fr0_s00a6b760 fr0;
+    int t1003 = *(int*)((char*)(((int)(*(int*)((char*)this + 76)))));
+    int t1005 = ((int)(*(int*)((char*)this + 76)));
+    if (t1003 == 0) {
+        t1005 = ((int)(*(int*)((char*)this + 76))) + 4;
+        if (*(int*)((char*)(((int)(*(int*)((char*)this + 76)))) + 4) == t1003) {
+            do {
+                t1005 = t1005 + 4;
+            } while (*(int*)t1005 == 0);
+        }
+        t1003 = *(int*)t1005;
     }
-    HTNode_s00a6_b650* end = mHt48.mpBuckets[mHt48.muBucketCount];
-    while (node != end) {
-        if (pattern == 0 || EA::Text::WildcardMatch(node->mKey.mpBegin, pattern, false)) {
-            Rec24_s00a6_b650 rec;
-            rec.mS1.mpBegin = EmptyChars();
-            rec.mS1.mpEnd   = EmptyChars();
-            rec.mS1.mpCap   = EmptyChars() + 1;
-            rec.mS2.mpBegin = EmptyChars();
-            rec.mS2.mpEnd   = EmptyChars();
-            rec.mS2.mpCap   = EmptyChars() + 1;
-            rec.mp          = 0;
-            rec.mS1.assign(node->mKey.mpBegin, node->mKey.mpEnd);
-            if (pOut->mpEnd < pOut->mpCap) {
-                Rec24_s00a6_b650* slot = pOut->mpEnd;
-                pOut->mpEnd = slot + 1;
-                if (slot != 0)
-                    slot->InitCopy(&rec);
-            } else {
-                pOut->Grow(pOut->mpEnd, &rec);
+    int t1008 = *(int*)((char*)(((int)(*(int*)((char*)this + 76)))) + (((int)(*(int*)((char*)this + 80))))*4);
+    fr0.v_l44 = t1008;
+    if (t1003 != t1008) {
+        do {
+            int t1013 = (int)pattern;
+            if (t1013 == 0 || (t1014 = (int)(*(int*)t1003), t1008 = (int)EA::Text::WildcardMatch((char const *)t1014, (char const *)t1013, false), (unsigned char)t1008 != (unsigned char)0)) {
+                int t1018 = (int)&fr0.v_l36;
+                (fr0.v_l36[0]) = (int)g_01667bac;
+                (fr0.v_l36[1]) = (int)g_01667bac;
+                (fr0.v_l36[2]) = (int)g_01667bad;
+                (fr0.v_l36[4]) = (int)g_01667bac;
+                (fr0.v_l36[5]) = (int)g_01667bac;
+                fr0.v_l12 = (int)g_01667bad;
+                fr0.v_l4 = 0;
+                if (t1003 != t1018) {
+                    ((C_00454cb0_s00a6b760*)t1018)->FUN_00454cb0((unsigned int)*(int*)t1003, (unsigned int)*(int*)((char*)t1003 + 4));
+                }
+                int t1025 = *(int*)((char*)pOut + 4);
+                if ((unsigned int)t1025 < (unsigned int)*(int*)((char*)pOut + 8)) {
+                    *(int*)((char*)pOut + 4) = (t1025 + 36);
+                    if (t1025 != 0) {
+                        ((StrRec*)t1025)->Ctor((const StrRec*)&fr0.v_l36);
+                    }
+                } else {
+                    ((C_00a6b150_s00a6b760*)pOut)->FUN_00a6b150(t1025, (unsigned int)((int)&fr0.v_l36));
+                }
+                int t1036 = fr0.v_l4;
+                if (t1036 != 0) {
+                    ((il2c_vc0_s00a6b760*)t1036)->s1();
+                }
+                int t1043 = (fr0.v_l36[4]);
+                if ((fr0.v_l12 - t1043) > 1) {
+                    if (t1043 != 0) {
+                        operator delete[]((void*)t1043);
+                    }
+                }
+                int t1049 = (fr0.v_l36[0]);
+                t1008 = (fr0.v_l36[2]) - t1049;
+                if (t1008 > 1) {
+                    if (t1049 != 0) {
+                        t1008 = (int)((int(__cdecl*)(void*))(void (__cdecl*)(void*))&operator delete[])((void*)t1049);
+                    }
+                }
             }
-            if (rec.mp != 0)
-                rec.mp->Release2();
-            if (rec.mS2.mpCap - rec.mS2.mpBegin > 1 && rec.mS2.mpBegin != 0)
-                operator delete[](rec.mS2.mpBegin);
-            if (rec.mS1.mpCap - rec.mS1.mpBegin > 1 && rec.mS1.mpBegin != 0)
-                operator delete[](rec.mS1.mpBegin);
-        }
-        node = node->mpNext;
-        while (node == 0) {
-            ++bucket;
-            node = *bucket;
-        }
+            t1003 = *(int*)((char*)t1003 + 20);
+            if (t1003 == 0) {
+                do {
+                    t1003 = *(int*)((char*)t1005 + 4);
+                    t1005 = t1005 + 4;
+                } while (t1003 == 0);
+            }
+        } while (t1003 != fr0.v_l44);
     }
 }
 
@@ -3912,21 +4017,28 @@ struct Calls_00a6b9a0 {
 // @ 0x00a6bc30
 void* __cdecl MoveBackward58(BigRec_s00a6_b650* first, BigRec_s00a6_b650* last, BigRec_s00a6_b650* dest)
 {
-    if (last != first) {
+    int t1026;
+    if ((*(int*)&last) != (int)first) {
         do {
-            --last;
-            --dest;
-            *(Word5_s00a6_b650*)&dest->m00 = *(const Word5_s00a6_b650*)&last->m00;
-            dest->m14 = last->m14;
-            dest->m18 = last->m18;
-            dest->mV1 = last->mV1;
-            *(Word3_s00a6_b650*)&dest->m30 = *(const Word3_s00a6_b650*)&last->m30;
-            dest->m3c = last->m3c;
-            dest->m40 = last->m40;
-            dest->mV2 = last->mV2;
-        } while (last != first);
+            (*(int*)&last) = (int)((*(int*)&last) - 88);
+            (*(int*)&dest) = (int)((*(int*)&dest) - 88);
+            *(int*)((char*)((*(int*)&dest))) = (int)(((int)(*(int*)((char*)((*(int*)&last))))));
+            *(int*)((char*)((*(int*)&dest)) + 4) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 4))));
+            *(int*)((char*)((*(int*)&dest)) + 8) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 8))));
+            *(int*)((char*)((*(int*)&dest)) + 12) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 12))));
+            *(int*)((char*)((*(int*)&dest)) + 16) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 16))));
+            *(float*)((char*)((*(int*)&dest)) + 20) = (float)(*(float*)((char*)((*(int*)&last)) + 20));
+            *(unsigned char*)((char*)((*(int*)&dest)) + 24) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)((*(int*)&last)) + 24))));
+            *(FloatVec*)((*(int*)&dest) + 28) = *(const FloatVec*)((*(int*)&last) + 28);
+            *(int*)((char*)((*(int*)&dest)) + 48) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 48))));
+            *(int*)((char*)((*(int*)&dest)) + 52) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 52))));
+            *(int*)((char*)((*(int*)&dest)) + 56) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 56))));
+            *(float*)((char*)((*(int*)&dest)) + 60) = (float)(*(float*)((char*)((*(int*)&last)) + 60));
+            *(int*)((char*)((*(int*)&dest)) + 64) = (int)(((int)(*(int*)((char*)((*(int*)&last)) + 64))));
+            *(Rec84Vec_s00a6_b650*)((*(int*)&dest) + 68) = *(const Rec84Vec_s00a6_b650*)((*(int*)&last) + 68);
+        } while ((*(int*)&last) != (int)first);
     }
-    return dest;
+    return (void*)((int)((*(int*)&dest)));
 }
 
 #include "eastl/memory.h"
@@ -4011,33 +4123,113 @@ static __forceinline void DoInsertValues(V* self, T* position, unsigned n, const
 
 }  // namespace port_00a6bd40
 
+struct C_006a85b0_s00a6bf30 { void FUN_006a85b0(unsigned int, unsigned int); };
+struct C_007611f0_s00a6bf30 { void FUN_007611f0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00a6a5d0(...);
+struct il2c_m1_00a6bf30 {
+    __forceinline int f_s00a6bf30() {
+        int t1006;
+        int t1007;
+        int t1013;
+        t1006 = (int)(*(int*)((char*)this + 8));
+        t1007 = (int)(*(int*)((char*)this + 4));
+        ((C_006a85b0_s00a6bf30*)((int)this))->FUN_006a85b0((unsigned int)(t1007), (unsigned int)(t1006));
+        t1013 = (int)((int)0);
+        *(int*)((char*)((int)this) + 12) = (int)(t1013);
+        return t1013;
+    }
+};
+struct il2c_m2_00a6bf30 {
+    __forceinline void f_s00a6bf30(int t1013) {
+        int t1014;
+        int t1015;
+        t1014 = (int)(*(int*)((char*)this + 8));
+        t1015 = (int)(*(int*)((char*)this + 4));
+        ((C_007611f0_s00a6bf30*)((int)this))->FUN_007611f0((unsigned int)(t1015), (unsigned int)(t1014));
+        *(int*)((char*)((int)this) + 12) = (int)(t1013);
+    }
+};
+struct il2c_m3_00a6bf30 {
+    __forceinline void f_s00a6bf30() {
+        int t1021;
+        int t1022;
+        int t1024;
+        int t1027;
+        int t1032;
+        int t1039;
+        int t1040;
+        t1021 = (int)(*(int*)((char*)this));
+        t1022 = (int)(*(int*)((char*)this + 4));
+        t1024 = (int)eastl::copy_impl::do_copy<BigRec_s00a6_b650>((BigRec_s00a6_b650*)t1022, (BigRec_s00a6_b650*)t1022, (BigRec_s00a6_b650*)t1021);
+        t1027 = (int)(*(int*)((char*)((int)this) + 4));
+        ((void (__thiscall*)(void*, unsigned, unsigned))&FreeRecs58Std)((void*)(int)this, (unsigned int)(t1024), (unsigned int)(t1027));
+        t1032 = (int)(t1022 - t1021);
+        t1039 = (int)(t1032 / (int)(-88));
+        t1040 = (int)(t1039 * (int)88);
+        *(int*)((char*)((int)this) + 4) += t1040;
+    }
+};
+struct il2c_m4_00a6bf30 {
+    __forceinline void f_s00a6bf30() {
+        int t1041;
+        int t1042;
+        int t1044;
+        int t1047;
+        int t1052;
+        int t1059;
+        int t1060;
+        int t1061;
+        int t1062;
+        int t19;
+        t1041 = (int)(*(int*)((char*)this));
+        t1042 = (int)(*(int*)((char*)this + 4));
+        t1044 = (int)FUN_00a6a5d0((unsigned int)(t1042), (unsigned int)(t1042), (unsigned int)(t1041));
+        t1047 = (int)(*(int*)((char*)((int)this) + 4));
+        ((void (__thiscall*)(void*, RefVecSlot*, RefVecSlot*))&DestroySlotRange2)((void*)(int)this, (RefVecSlot*)(t1044), (RefVecSlot*)(t1047));
+        t1052 = (int)(t1042 - t1041);
+        t1059 = (int)(t1052 / (int)(-20));
+        t19 = (int)(t1059 * (int)4);
+        t1060 = (int)(t1059 + t19);
+        t1061 = (int)(t1060 + t1060);
+        t1062 = (int)(t1061 + t1061);
+        *(int*)((char*)((int)this) + 4) += t1062;
+        ((SlotVec_s00a6_b650*)this)->Resize(64);
+    }
+};
+struct il2c_m5_00a6bf30 {
+    __forceinline void f_s00a6bf30() {
+        int t1067;
+        int t1069;
+        int t1070;
+        int t1073;
+        int t1078;
+        int t1085;
+        int t1086;
+        int t1087;
+        int t1088;
+        int t28;
+        t1067 = (int)(*(int*)((char*)this));
+        t1069 = (int)(*(int*)((char*)((int)this) + 4));
+        t1070 = (int)FUN_00a6a5d0((unsigned int)(t1069), (unsigned int)(t1069), (unsigned int)(t1067));
+        t1073 = (int)(*(int*)((char*)((int)this) + 4));
+        ((void (__thiscall*)(void*, RefVecSlot*, RefVecSlot*))&DestroySlotRange2)((void*)(int)this, (RefVecSlot*)(t1070), (RefVecSlot*)(t1073));
+        t1078 = (int)(t1069 - t1067);
+        t1085 = (int)(t1078 / (int)(-20));
+        t28 = (int)(t1085 * (int)4);
+        t1086 = (int)(t1085 + t28);
+        t1087 = (int)(t1086 + t1086);
+        t1088 = (int)(t1087 + t1087);
+        *(int*)((char*)((int)this) + 4) += t1088;
+        ((SlotVec_s00a6_b650*)this)->Resize(32);
+    }
+};
 // @ 0x00a6bf30
 void EffectDb_s00a6_b650::Clear()
 {
-    mHt48.DoFreeNodes(mHt48.mpBuckets, mHt48.muBucketCount);
-    mHt48.muSize = 0;
-    mHt68.DoFreeNodes(mHt68.mpBuckets, mHt68.muBucketCount);
-    mHt68.muSize = 0;
-    {
-        BigRec_s00a6_b650* first = mRecs.mpBegin;
-        BigRec_s00a6_b650* last  = mRecs.mpEnd;
-        mRecs.FreeRecs58Std(eastl::copy_impl::do_copy(last, last, first), last);
-        mRecs.mpEnd -= (last - first);
-    }
-    {
-        Slot20_s00a6_b650* first = mSlots0c.mpBegin;
-        Slot20_s00a6_b650* last  = mSlots0c.mpEnd;
-        mSlots0c.DestroySlots((Slot20_s00a6_b650*)MoveSlots20(last, last, first), last);
-        mSlots0c.mpEnd -= (last - first);
-        mSlots0c.Resize(0x40);
-    }
-    {
-        Slot20_s00a6_b650* first = mSlots20.mpBegin;
-        Slot20_s00a6_b650* last  = mSlots20.mpEnd;
-        mSlots20.DestroySlots((Slot20_s00a6_b650*)MoveSlots20(last, last, first), last);
-        mSlots20.mpEnd -= (last - first);
-        mSlots20.Resize(0x20);
-    }
+    ((il2c_m2_00a6bf30*)((int)((int)this + 104)))->f_s00a6bf30((((il2c_m1_00a6bf30*)((int)((int)this + 72)))->f_s00a6bf30()));
+    ((il2c_m3_00a6bf30*)((int)((int)this + 52)))->f_s00a6bf30();
+    ((il2c_m4_00a6bf30*)((int)((int)this + 12)))->f_s00a6bf30();
+    ((il2c_m5_00a6bf30*)((int)((int)this + 32)))->f_s00a6bf30();
 }
 
 // ---- slice s00a6c190: effects manager / global params --------------------

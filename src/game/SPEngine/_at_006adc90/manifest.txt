@@ -1,0 +1,1 @@
+../src/game/SPEngine/_at_006adc90.cpp  ?FUN_006adc90@@YAXPAUIRegistryUser_s006adc90@@@Z  006adc90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

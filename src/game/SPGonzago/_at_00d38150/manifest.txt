@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00d38150.cpp  ?OnTick@cSPCreatureMissionManager@@QAEXPAX0@Z  00d38150  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

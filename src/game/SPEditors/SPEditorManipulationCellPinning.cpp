@@ -14,7 +14,12 @@ static const float g_highInit = 1.1754944e-38f;   // 0x013f70ac (FLT_MIN)
 #include <math.h>
 #include "SP/cSPEditorBlock.h"
 #include "SP/cSPEditorManipulationObject.h"
+#define STANDIN_EDITORBLOCK_00449420
+#include "SPGonzago/StandInCallees.h"
+#include <intrin.h>
+#pragma intrinsic(_ReadWriteBarrier)
 #include "SP/cSPEditorSkinManager.h"
+#include "nSPSkinner/cMesh.h"
 #include "SP/cSPEditorAnimatedEventInfo.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "cSPVector3.h"
@@ -30,6 +35,7 @@ namespace SP {
 class cSPEditorModel {  // defined in SPBake/SPEditorManipulationUtilities.cpp
 public:
     SP::cSPEditorBlock* GetBlock(unsigned int);  // 0x004accb0
+    bool UsingSymmetry() const;  // 0x004adc40
 }; }
 void operator delete[](void*);  // 0x00f47380
 void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
@@ -164,12 +170,14 @@ class cPosObj { public: char pad[0x48]; Vector3 mPosition; };      // helper obj
 class cPosHolder {
 public:
 };
+// retail zeroes the skin reference in the constructor body, after mFlag44
+template <> __forceinline AutoRef<cSkinMgrIface>::AutoRef() {}
 class cCellPinning : public cManipBase, public cRC {
 public:
     void* m1c; void* m20; void* m24;      // 0x1c..0x24
     char pad28[0x30 - 0x28];
     AutoRef<cBlock> mBlockRef;            // +0x30
-    char pad34[0x38 - 0x34];
+    void* m34;
     Vector3 mOff;                         // +0x38
     bool mFlag44;                         // +0x44
     char pad45[0xe0 - 0x45];
@@ -1026,11 +1034,12 @@ cCellPinning::cCellPinning()
     m20 = 0;
     m24 = 0;
     mBlockRef.p = 0;
-    *(void**)&pad34 = 0;
+    m34 = 0;
     mOff.x = 0.0f;
     mOff.y = 0.0f;
     mOff.z = 0.0f;
     mFlag44 = true;
+    _ReadWriteBarrier();
     mSkinRef.p = 0;
     mE8 = 0; mEc = 0; mF0 = 0;
     mFc = 0; m100 = 0; m104 = 0;
@@ -1057,15 +1066,105 @@ eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> > SP::cSPEditor
 {  return eastl::sp_vector<EA::AutoRefCount<SP::cSPEditorBlock_s005a_ad00> >(mPileList, eastl::false_type_s005a_ad00());}
 
 // @ 0x005ab220
-void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
+__declspec(noinline) void SP::cSPEditorManipulationCellPinning::RecalculateMouseOffset(float, float)
 {
   ((cCellPinning*)this)->CalculateInflatedMesh();
 }
 
+namespace SP { struct cSPEditorBlock_s004541f0; }
+namespace eastl {
+class BlockVector {
+ public:
+  void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value);
+  ~BlockVector();
+  EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* erase(EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* first, EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>* last);   // 0x00454280
+};
+}
+struct cSPEditorBlock_s004a_7c30;
+struct RefObj_s004a_7c30;
+struct SocketUintVector;
+void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_7c30* block, unsigned int uiState, unsigned char p3);   // 0x004a7f30
+void ReleaseRefs(RefObj_s004a_7c30* block, SocketUintVector* list);                                          // 0x004a8860
+void __cdecl FUN_004961d0(int block, int list);                                                              // 0x004961d0
+namespace rw { namespace math { namespace fpu { } } }
+// passed by value: its copy is Matrix33Template::Assign (0x0041cb40)
+struct Orientation_s005ab5c0 : public rw::math::fpu::Matrix33Template<float, 0> { __forceinline Orientation_s005ab5c0(const Orientation_s005ab5c0& o) { Assign(o); } };
+struct cEditorBlock_s005ab5c0 {
+    void SetUserOrientation(Orientation_s005ab5c0 orientation);     // 0x0043ffa0
+};
+extern "C" char g_015e8950[];                                                                                // 0x015e8950
+extern "C" void __cdecl FUN_0048c790(int a4, int a8, int a12);                                               // 0x0048c790
+struct IRelease08_s005ab5c0 { virtual void v0(); virtual void v1(); virtual void Release(); };
+struct V1cMove_s005ab5c0 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void Move(float x, float y, int modifiers); };
 // @ 0x005ab5c0
-bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int, float, float, int)
+bool SP::cSPEditorManipulationCellPinning::DoOnMouseDown(int button, float x, float y, int modifiers)
 {
-  return true;
+    rw::math::fpu::Matrix33Template<float, 0> orientation;
+    char* block = *(char**)&mBlock;
+    unsigned char symmetric = *(unsigned char*)(block + 0xdcf) & 1;
+    SP::cSPEditorModel* model = *(SP::cSPEditorModel**)(block + 0x28);
+    char** blockRef = (char**)&mBlock;
+    if (symmetric != 0) {
+        orientation.Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)(block + 96));
+        ((cEditorBlock_s005ab5c0*)*blockRef)->SetUserOrientation(*(const Orientation_s005ab5c0*)g_015e8950);
+        ((cSPEditorBlock_s0044_8fa0*)*blockRef)->SetOrientationAndRefresh(*(const Matrix3_s0044_8fa0*)&orientation, false);
+    }
+    int end = ((int*)&mPileList)[1];
+    int begin = ((int*)&mPileList)[0];
+    eastl::BlockVector* pile = (eastl::BlockVector*)&mPileList;
+    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)begin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)end);
+    FUN_0048c790((int)*blockRef, (int)pile, 0);
+    int last = ((int*)&mPileList)[1];
+    int it = *(int*)pile;
+    bool notFound = false;
+    if (it != last) {
+        char* self = *blockRef;
+        while (*(int*)it != (int)self) {
+            it += 4;
+            if (it != last)
+                continue;
+            notFound = true;
+            break;
+        }
+        if (!notFound) {
+            if (it != last)
+                it = (int)SP::RemoveCopyBlocks((AutoRef<cBlock>*)(it + 4), (AutoRef<cBlock>*)last, (AutoRef<cBlock>*)it, (const AutoRef<cBlock>*)blockRef);
+        }
+    }
+    pile->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)it, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
+    FUN_004961d0((int)*blockRef, (int)pile);
+    if (!model->UsingSymmetry())
+        ReleaseRefs((RefObj_s004a_7c30*)*blockRef, (SocketUintVector*)pile);
+    SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)*blockRef, (unsigned int)pile, 0);
+    char* current = *blockRef;
+    mY = y;
+    mX = x;
+    int orientationAddress = (int)this + 188;
+    mHadParentOnMouseDown = *(int*)(current + 0x33c) != 0;
+    struct Words_s005ab5c0 { int v[3]; };
+    *(Words_s005ab5c0*)((char*)this + 0xb0) = *(Words_s005ab5c0*)(current + 0x48);
+    memcpy((void*)orientationAddress, (void*)((int)current + 96), 36);
+    SP::cSPEditorSkinManager* skin = *(SP::cSPEditorSkinManager**)&mSkin;
+    if (skin != 0) {
+        if (skin->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)0) != 0) {
+            int** mesh = (int**)((char*)(*(SP::cSPEditorSkinManager**)&mSkin)->GetSkinPart((SP::cSPEditorSkinManager::eSkinIdentifier)0) + 52);
+            int* source = *mesh;
+            if (source != 0) {
+                mInflatedMesh = (cMesh*)((nSPSkinner::cMesh*)source)->Clone();
+                if (mRecalculateMouseOffset)
+                    RecalculateMouseOffset(x, y);
+                else
+                    ((cCellPinning*)this)->CalculateInflatedMesh();
+                ((V1cMove_s005ab5c0*)this)->Move(x, y, modifiers);
+            }
+        }
+    }
+    IRelease08_s005ab5c0* bumped = *(IRelease08_s005ab5c0**)&mBumpedBlock;
+    if (bumped != 0) {
+        *(int*)&mBumpedBlock = 0;
+        bumped->Release();
+    }
+    return true;
 }
 
 // ---- slice s005ab7a0 begin: DoOnMouseMove (nonmatching; stand-ins suffixed _s005ab7a0) ----
@@ -1086,13 +1185,6 @@ class Blk_s0044_bcf0 { public: bool C4d0(int selection); };
 namespace mig_0044e980 { struct TransformSource { void SetSymmetrySign(int sign); }; }
 namespace mig_0044ede0 { struct Block_s005ab7a0 { void FUN_0044ede0(); }; }
 namespace mig_0044f240 { struct D_0044f240 { int FUN_0044f240(); }; }
-namespace eastl {
-class BlockVector {
- public:
-  void push_back(const EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>& value);
-  ~BlockVector();
-};
-}
 struct rwVec3;
 struct X982;
 bool FUN_4a1e10(Block2* block);
@@ -1779,12 +1871,15 @@ mig5ac950::PinSimple::PinSimple() {}
 
 // @ 0x005ac9f0
 mig5ac950::PinRot::PinRot() {
+  float one = 1.0f;
   m24 = 0;
   mOffset.x = 0.0f; mOffset.y = 0.0f; mOffset.z = 0.0f;
   mZ = 0;
   mChanged = false;
   mX = 0.0f; mY = 0.0f;
-  mMax = 1.0f; mMin = 0.0f;
+  mMax = one;
+  _ReadWriteBarrier();
+  mMin = 0.0f;
 }
 
 // @ 0x005aca70

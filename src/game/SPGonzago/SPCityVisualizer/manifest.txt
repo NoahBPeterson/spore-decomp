@@ -113,3 +113,14 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?setup@cCastingManager@@QAEXPAXH@Z  00ad1000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?findEntry@cCastingManager@@QAEPAXHH@Z  00ad20e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetCity@Viz_s00d6_0ce0@@QAEXPAUCity_s00d6_0ce0@@@Z  00d60f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?DoAssignValues@Vec12@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@ABV2345@@Z  00ac4720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd790@CCreature@@QAEXXZ  00acd790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00acd920@Vec3_s00ac_d4a0@@QAEXI@Z  00acd920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ace4e0@cCastingManager@@QAEXPAX@Z  00ace4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?f_23c0@cCastingManager@@QAEXPAXHH@Z  00ad23c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?DoInsertValue@Vec3Slots@@QAEXIPBV?$Vector3Template@M$0A@@fpu@math@rw@@@Z  00d5bc30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d5c720@cCityVisualizer@@QAEXXZ  00d5c720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?CopyElems16@@YAHHHH@Z  00d577b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00d595d0@VigVec@@QAEXPAUVigInfo@@0@Z  00d595d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?removeE@cCastingManager@@QAEXPAURegList@@H@Z  00ac8a80  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad2320@cCastingManager@@QAEPAXPAX@Z  00ad2320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

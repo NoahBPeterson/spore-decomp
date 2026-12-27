@@ -32,6 +32,10 @@ extern wchar_t gEmptyString16[];   // 0x01667bac
 #include "EA/AutoRefCount.h"
 namespace EA { namespace Trace { class ILogReporter; } template <class T> class AutoRefCount; }
 namespace eastl { struct sp_vector_allocator; }
+#define STANDIN_STAR_MANAGER_00ba9370
+#include "SPGonzago/StandInCallees.h"
+#include "SP/cSPSimulatorSpaceGame.h"
+#include "SP/cSPUIEventLog.h"
 #include "SP/cGonzagoTimer.h"
 #include "sse_helpers.h"
 #include "EA/Allocator/GlobalOperators.h"
@@ -733,14 +737,6 @@ int32_t cSPMissionMultiDelivery::GetCountB()
     return 0;
 }
 
-// @ 0x00c4bc00
-namespace SP {
-void __fastcall FUN_00c4bc00(cSPMissionBase_s00c4_bc00* this_, int unused, void* pParam)
-{
-    (void)this_;
-    (void)pParam;
-}
-}  // namespace SP
 
 struct MissionThing;
 float __stdcall GetFactor_c44d00(MissionThing* target, const bool* mode);
@@ -935,12 +931,6 @@ void* __fastcall FUN_00c4c450(cSPMissionBiosphere_s00c4_cb90* this_, int unused,
 }
 }  // namespace SP
 
-// @ 0x00c4c4b0
-namespace SP {
-void __thiscall cSPMissionBiosphere::UpdateEventLog()
-{
-}
-}  // namespace SP
 
 // @ 0x00c4c610
 void* FUN_010666a0();                                    // 0x010666a0
@@ -1251,42 +1241,81 @@ int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
     }
     return 3;
 }
+namespace SP { void * CastingManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
 
+struct C_00c17350_s00c4d050 { void FUN_00c17350(unsigned int, unsigned int); };
+struct il2c_m1_00c4d050 {
+    __forceinline void f_s00c4d050() {
+        int t1047;
+        int t1048;
+        t1047 = (int)(*(int*)((char*)this + 4));
+        t1048 = (int)(*(int*)((char*)this));
+        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)this)->erase((EA::AutoRefCount<EA::Trace::ILogReporter>*)t1048, (EA::AutoRefCount<EA::Trace::ILogReporter>*)t1047);
+    }
+};
+struct il2c_m2_00c4d050 {
+    __forceinline void f_s00c4d050(int t1026, int t1032) {
+        int t1019;
+        int t1020;
+        int t1022;
+        int t1023;
+        int t1024;
+        int t1025;
+        int t1028;
+        int t1029;
+        int t1033;
+        int t22;
+        t1019 = (int)(*(int*)((char*)((int)this) + 4));
+        t1020 = (int)(t1019 - (int)*(int*)((char*)((int)this)));
+        t1022 = (int)(t1020 >> (int)2);
+        t1023 = (int)((int)0);
+        if (t1022 > (int)0) {
+            do {
+                t1024 = (int)(*(int*)((char*)((int)this)));
+                t1025 = (int)(*(int*)((char*)(t1024) + (t1023)*4));
+                if (t1025 != (int)0) {
+                    t22 = (int)(*(int*)((char*)(t1026) + 36));
+                    t1028 = (int)(t1025);
+                    t1029 = (int)((cCreatureBase_s00c0_3180*)(t1028))->GetEmpireID();
+                    if (t1029 == t22) {
+                        t1033 = (int)(t1025);
+                        ((C_00c17350_s00c4d050*)(t1033))->FUN_00c17350((unsigned int)(t1032), (unsigned int)((int)1));
+                        ((GameCreature*)((int)SP::CastingManager()))->FUN_00aca360((void *)t1025);
+                    }
+                }
+                t1023 = (int)(t1023 + (int)1);
+            } while (t1023 < t1022);
+        }
+    }
+};
 // @ 0x00c4d050
 void cSPMissionBiosphere_s00c4_cb90::OnPlanetDeactivate()
 {
-    int key[3];
-    int eff;
+    int t1032;
     SP::NounManager();
-    if (!mpPropList_180) {
-        eff = -1;
+    int t1006 = *(int*)&mpPropList_180;
+    if (t1006 != 0) {
+        int v_l12[3];
+        (v_l12[0]) = 0;
+        (v_l12[1]) = 0;
+        (v_l12[2]) = 0;
+        GetPropertyAsKey_006a1250((void*)t1006, 2049815261, (void*)((unsigned int)&v_l12));
+        t1032 = (v_l12[0]);
     } else {
-        key[0] = 0;
-        key[1] = 0;
-        key[2] = 0;
-        GetPropertyAsKey_006a1250(mpPropList_180, 0x7a2db2dd, key);
-        eff = key[0];
+        t1032 = (-1);
     }
-    cHerd** it = mHerds_248.mpBegin;
-    cHerd** end = mHerds_248.mpEnd;
-    while (it != end) {
-        cHerd* herd = *it;
-        const cCreatureVector& members = herd->mMembers_40;
-        int n = members.size();
-        for (int j = 0; j < n; j++) {
-            cCreatureBase* a = members[j];
-            if (a) {
-                int pid = mPoliticalID_24;
-                if (((cCreatureBase_s00c0_3180*)a)->GetEmpireID() == pid) {
-                    FUN_00c17350(a, eff, 1);
-                    ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
-                }
-            }
-        }
-        it++;
+    int t25 = *(int*)((char*)this + 584);
+    int t21 = *(int*)((char*)this + 588);
+    if (t25 != t21) {
+        do {
+            ((il2c_m2_00c4d050*)((int)(*(int*)t25 + 64)))->f_s00c4d050((int)this, t1032);
+            t25 = t25 + 4;
+        } while (t25 != t21);
     }
-    mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
-    TriggerUIUpdate();
+    ((il2c_m1_00c4d050*)((int)((int)this + 584)))->f_s00c4d050();
+    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
 }
 
 // @ 0x00c4d150
@@ -1536,3 +1565,178 @@ void InitMissionBiosphereAttributes()
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_13f01bc[192] = { 37, 0, 100, 0, 0, 0, 0, 0, 98, 0, 108, 0, 111, 0, 99, 0, 107, 0, 115, 0, 0, 0, 0, 0, 122, 0, 99, 0, 111, 0, 114, 0, 112, 0, 115, 0, 99, 0, 111, 0, 114, 0, 101, 0, 0, 0, 0, 0, 112, 0, 114, 0, 111, 0, 112, 0, 101, 0, 114, 0, 116, 0, 105, 0, 101, 0, 115, 0, 0, 0, 0, 0, 102, 0, 111, 0, 114, 0, 109, 0, 97, 0, 116, 0, 118, 0, 101, 0, 114, 0, 115, 0, 105, 0, 111, 0, 110, 0, 0, 0, 115, 0, 112, 0, 111, 0, 114, 0, 101, 0, 109, 0, 111, 0, 100, 0, 101, 0, 108, 0, 0, 0, 0, 0, 48, 0, 0, 0, 116, 0, 114, 0, 117, 0, 101, 0, 0, 0, 0, 0, 105, 0, 110, 0, 102, 0, 0, 0, 45, 0, 105, 0, 110, 0, 102, 0, 0, 0, 0, 0, 110, 0, 97, 0, 110, 0, 0, 0, 45, 0, 110, 0, 97, 0, 110, 0, 0, 0, 0, 0, 102, 0, 97, 0, 108, 0, 115, 0, 101, 0, 0, 0 };  // 0x013f01bc
+
+struct SpUIntVector { void DoInsertValue(unsigned* position, const unsigned& value); };   // 0x004558a0 (SPEngine/_at_00710000.cpp)
+template <> eastl::basic_string<wchar_t, eastl::allocator>& eastl::basic_string<wchar_t, eastl::allocator>::assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" unsigned char g_016e0d08[];
+extern "C" int __cdecl FUN_00ffbe50(...);
+
+// @ 0x00c4c4b0
+void cSPMission_s00c4_cb90::UpdateEventLog(int a4, int a8)
+{
+    int t1002;
+    int v_l16[4];
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1011;
+    int t1012;
+    int v_l32[4];
+    int t1013;
+    int t1014;
+    int t1019;
+    int t1020;
+    int t1026;
+    unsigned char t1032;
+    int t13;
+    unsigned char t1034;
+    int t1040;
+    int t1044;
+    int t1066;
+    int t1067;
+    int t1068;
+    int t1075;
+    int t1076;
+    int t1077;
+    int t1078;
+    t1002 = (int)this;
+    (*(int*)&v_l16[0]) = (int)((int)1812965780);
+    (*(int*)&v_l16[1]) = (int)((int)1581317305);
+    (*(int*)&v_l16[2]) = (int)((int)(-2003818768));
+    (*(int*)&v_l16[3]) = (int)((int)(-871753669));
+    t1003 = (int)FUN_00ffbe50();
+    t1006 = (int)(t1003);
+    t1007 = (int)((SP::cSPSimulatorSpaceGame*)t1006)->GetPlayerInventory();
+    t1010 = (int)((int)(*(int*)g_016e0d08));
+    *(int*)((char*)(t1010) + 48) = (int)(t1007);
+    t1011 = (int)((int)g_01667bac);
+    t1012 = (int)((int)&v_l32);
+    (*(int*)&v_l32[0]) = (int)(t1011);
+    (*(int*)&v_l32[1]) = (int)(t1011);
+    t1013 = (int)((int)(a8));
+    t1014 = (int)(t1002);
+    (*(int*)&v_l32[2]) = (int)((int)g_01667bae);
+    ((const SP::cSPMission*)t1014)->GetText(t1013, (eastl::basic_string<wchar_t, eastl::allocator>*)t1012);
+    if ((int)(a4) == (int)2) {
+        t1019 = (int)(t1002 + (int)568);
+        t1020 = (int)((int)&v_l32);
+        if (t1020 != t1019) {
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)t1019)->assign((const wchar_t*)v_l32[0], (const wchar_t*)v_l32[1]);
+        }
+        t1026 = (int)(t1002);
+        ((cSPMission_s00c4_7a10*)t1026)->TriggerUIUpdate();
+    } else {
+        do {
+            if ((int)(a4) != (int)1) {
+                if ((int)(a4) != (int)3) {
+                    t1032 = (unsigned char)((int)0);
+                    break;
+                }
+            }
+            t1032 = (unsigned char)((int)1);
+        } while (0);
+        t13 = (int)((int)&v_l16);
+        t1034 = (unsigned char)((int)(t1032) == (int)((int)0));
+        t1040 = (int)(SP::EventLog()->*reinterpret_cast<uint32_t (SP::cSPUIEventLog::*)(int, int, int, int, unsigned char, int)>(&SP::cSPUIEventLog::PostFeedbackEvent))(*(int*)((char*)(t13) + (a4)*4), 320511828, 0, 0, t1034, 0);
+        t1044 = (int)(t1040);
+        SP::EventLog()->ModifyEventText(t1044, (const wchar_t*)v_l32[0]);
+        SP::EventLog()->EventDoNotAddToHistory(t1044, 1);
+        SP::EventLog()->SetEventDuration(t1044, -1.0f);
+        if (t1032 == (unsigned char)0) {
+            t1066 = (int)(*(int*)((char*)(t1002) + 312));
+            t1067 = (int)(t1002 + (int)308);
+            *(int*)&(a8) = (int)(t1044);
+            if ((unsigned int)(t1066) < (unsigned int)*(int*)((char*)(t1067) + 8)) {
+                t1068 = (int)(t1066 + (int)4);
+                *(int*)((char*)(t1067) + 4) = (int)(t1068);
+                if (t1066 != (int)0) {
+                    *(int*)((char*)(t1066)) = (int)(t1044);
+                }
+            } else {
+                ((SpUIntVector*)t1067)->DoInsertValue((unsigned*)t1066, *(const unsigned*)&a8);
+            }
+        }
+    }
+    t1075 = (int)((*(int*)&v_l32[2]));
+    t1076 = (int)((*(int*)&v_l32[0]));
+    t1077 = (int)(t1075 - t1076);
+    t1078 = (int)(t1077 & (int)(-2));
+    if (t1078 > (int)2) {
+        if (t1076 != (int)0) {
+            operator delete[]((void*)t1076);
+        }
+    }
+    return;
+}
+
+struct cRelationshipManager; struct cEmpire;
+unsigned char __fastcall FUN_00d01ff0(cRelationshipManager* self, void* dummy, cEmpire* a, cEmpire* b);   // 0x00d01ff0
+struct SimCivObject_c7_s00b8_dab0 { int GetRecordType(); };          // 0x00b8dab0
+namespace SP {
+class cStarManager; class cRelationshipManager; class cSPLivingUniverse;
+cStarManager* StarManager();                  // 0x00b3d2a0
+cRelationshipManager* RelationshipManager();  // 0x00b3d2c0
+cSPLivingUniverse* LivingUniverse();          // 0x00b3d460
+unsigned int GetPlayerEmpireID();             // 0x01021090
+}
+void* __cdecl GetPlayerHomePlanet();   // 0x01021370
+// @ 0x00c4bc00
+extern "C" bool __cdecl FUN_00c4bc00(int a4)
+{
+    int t1002;
+    int t1003;
+    int t1009;
+    int t1012;
+    int t6;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1028;
+    bool t1031;
+    int t1037;
+    int t1044;
+    bool t1047;
+    if ((int)*(int*)((char*)((int)(a4)) + 40) != (int)2) {
+        t1002 = (int)((int)(a4));
+        t1003 = (int)((SimCivObject_c7_s00b8_dab0*)t1002)->GetRecordType();
+        if (t1003 == (int)5) {
+            SP::LivingUniverse();
+            t1009 = (int)GetPlayerHomePlanet();
+            if ((int)(a4) != t1009) {
+                t1012 = (int)(*(int*)((char*)((int)(a4)) + 208));
+                if (t1012 != (int)*(int*)((char*)((int)(a4)) + 212)) {
+                    t6 = (int)((int)*(int*)((char*)((int)(a4)) + 44) & (int)2048);
+                    if (t6 == (int)0) {
+                        t1013 = (int)GetTerraformableLevel((void*)a4);
+                        if (t1013 > (int)0) {
+                            t1016 = (int)((int)(a4));
+                            t1017 = (int)((cBioElemSort*)t1016)->SortBanners();
+                            t1020 = (int)(t1017);
+                            t1021 = (int)((SP::cGameNounManager*)t1020)->GetAvatar();
+                            t1024 = (int)(t1021);
+                            SP::LivingUniverse();
+                            t1028 = (int)SP::GetPlayerEmpireID();
+                            if (t1024 == t1028) {
+                                t1031 = true;
+                                return (bool)(t1031);
+                            }
+                            t1037 = (int)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(t1024);
+                            if (t1037 != (int)0 && (t1044 = (int)((unsigned char (__thiscall*)(void*, int, int))&FUN_00d01ff0)((void*)SP::RelationshipManager(), t1037, 0), (unsigned char)(t1044) != (unsigned char)0)) {
+                                t1031 = true;
+                                return (bool)(t1031);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1047 = false;
+    return (bool)(t1047);
+}
