@@ -6102,7 +6102,7 @@ bool cSPUIAssetBrowser_s0064_dbd0::DoMessage(void* window, const cBrowserMessage
                     cSPUIAssetView* view = GetSelectedAssetView();
                     IBrowserAsset* asset = GetSelectedAssetData();
                     if (view && asset && asset->CanShowLargeCard())
-                        view->SelectAsset(1, 1, 0, 0, 0);
+                        view->SelectAsset(true, 1, 0, 0, 0);
                 }
                 return true;
             }
