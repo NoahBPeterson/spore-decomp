@@ -46,6 +46,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 #include "SP/SPIdentityColors.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
+#include "EA/Variant.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 void operator delete[](void*);  // 0x00f47380
 struct GoalVec {  // defined in SPGonzago/_at_00ba0000.cpp
@@ -2042,13 +2043,144 @@ static void* GetIOStream_s00c7_aef0(ISerializerReadStream_s00c7_aef0* pStream)
 }
 // ---- items of slice s00c7aef0 end
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00ba2af0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc3_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc5_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc6_s00ba2af0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc7_s00ba2af0 {
+    virtual void s0(); virtual void s1();
+};
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct PtrVec_s00cd0550 { void insert(void **, void **); };
+extern "C" unsigned char g_0156c188[];
+extern "C" unsigned char g_0156c18c[];
+extern "C" unsigned char g_0156c190[];
+extern "C" unsigned char g_0156c194[];
+extern "C" unsigned char g_0156c198[];
 // @ 0x00ba2af0
 void __cdecl FUN_00ba2af0()
 {
-  void* local = 0;
-  void* pm = SP::PropertyManager();
-  (*(bool(__thiscall*)(void*, int, int, void**))((*(void***)pm)[0x2c / 4]))(pm, 0x48f5d7cd, 0xad56080c, &local);
-  if (local) Release(local);
+    int v_l4;
+    int t1030;
+    int v_l8 = 0;
+    int t1006 = (int)SP::PropertyManager();
+    if (v_l8 != 0) {
+        il2c_vc0_s00ba2af0* __restrict rq1 = (il2c_vc0_s00ba2af0*)v_l8;
+        v_l8 = 0;
+        _ReadWriteBarrier();
+        rq1->s1();
+    }
+    if ((unsigned char)((int)((il2c_vc1_s00ba2af0*)t1006)->s11(1224071117, (int)((-1386870772)), ((int)&v_l8))) != (unsigned char)0) {
+        int t1019 = v_l8;
+        int il2c_f1 = 0;
+        do {
+            int il2c_f2 = 0;
+            int il2c_f3 = 0;
+            if (t1019 != 0) {
+                if ((unsigned char)((int)((il2c_vc2_s00ba2af0*)t1019)->s9((int)((-864509511)), ((int)&v_l4))) == (unsigned char)0) {
+                    il2c_f2 = 1;
+                }
+                if (il2c_f2 == 0) {
+                    if (*(unsigned short*)((char*)v_l4 + 18) != 10) {
+                        il2c_f3 = 1;
+                    }
+                    if (il2c_f3 == 0) {
+                        t1030 = *(int*)((int)((EA::Variant*)v_l4)->GetUint32());
+                        break;
+                    }
+                }
+            }
+            if (il2c_f3 == 0) {
+                if (il2c_f2 == 0) {
+                    t1030 = (int)(*(int*)g_0156c188);
+                    il2c_f1 = 1;
+                    break;
+                }
+            }
+            t1030 = (int)(*(int*)g_0156c188);
+        } while (0);
+        if (il2c_f1 == 0) {
+            t1019 = v_l8;
+        }
+        *(int*)g_0156c188 = (t1030 * 1000);
+        if (t1019 == 0) {
+            return;
+        }
+        if ((unsigned char)((int)((il2c_vc3_s00ba2af0*)t1019)->s9((int)((-1751825211)), ((int)&v_l4))) != (unsigned char)0) {
+            if (*(unsigned short*)((char*)v_l4 + 18) == 9) {
+                *(int*)g_0156c18c = *(int*)((int)((EA::Variant*)v_l4)->GetInt());
+            }
+        }
+        if (v_l8 == 0) {
+            return;
+        }
+        if ((unsigned char)((int)((il2c_vc4_s00ba2af0*)v_l8)->s9(776119442, ((int)&v_l4))) != (unsigned char)0) {
+            if (*(unsigned short*)((char*)v_l4 + 18) == 9) {
+                *(int*)g_0156c190 = *(int*)((int)((EA::Variant*)v_l4)->GetInt());
+            }
+        }
+        if (v_l8 == 0) {
+            return;
+        }
+        if ((unsigned char)((int)((il2c_vc5_s00ba2af0*)v_l8)->s9((int)((-1609154664)), ((int)&v_l4))) != (unsigned char)0) {
+            if (*(unsigned short*)((char*)v_l4 + 18) == 9) {
+                *(int*)g_0156c194 = *(int*)((int)((EA::Variant*)v_l4)->GetInt());
+            }
+        }
+        if (v_l8 == 0) {
+            return;
+        }
+        if ((unsigned char)((int)((il2c_vc6_s00ba2af0*)v_l8)->s9((int)((-42793877)), ((int)&v_l4))) != (unsigned char)0) {
+            if (*(unsigned short*)((char*)v_l4 + 18) == 9) {
+                *(int*)g_0156c198 = *(int*)((int)((EA::Variant*)v_l4)->GetInt());
+            }
+        }
+    }
+    if (v_l8 != 0) {
+        ((il2c_vc7_s00ba2af0*)v_l8)->s1();
+    }
 }
 
 // @ 0x00ba2c70
@@ -2493,21 +2625,66 @@ void __cdecl FUN_00c75b60(void* pDst, uint32_t n, void* pValue, void* pPos)
 
 // Stand-ins for the archive writer at 0x00c75ba0 (its stream/IO interfaces are cStream/cIOObj above).
 
+struct il2c_vc0_s00c75ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c75ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c75ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc3_s00c75ba0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+extern "C" unsigned char g_0179c807[];
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c75ba0
 cWriteStream_s00c7_5ba0& __cdecl operator<<(cWriteStream_s00c7_5ba0& stref, cItemList_s00c7_5ba0& list)
 {
-    cWriteStream_s00c7_5ba0* st = &stref;
-    uint32_t n = (uint32_t)(list.mpEnd - list.mpBegin);
-    void* w = ((cIOObj*)((cStream*)st)->v20())->v18();
-    IO_WriteUint32((EA_IO_Stream*)w, &n, 1, 0);
-    for (uint32_t i = 0; i < (uint32_t)(list.mpEnd - list.mpBegin); ++i) {
-        void* it = list.mpBegin[i];
-        void* pWritable = 0;
-        if (it)
-            pWritable = ((void*(__thiscall*)(void*, int))(*(void***)it)[0xb8 / 4])(it, 0x179c807);
-        ((void(__thiscall*)(void*, void*))(*(void***)st)[0x2c / 4])(st, pWritable);
+    int x8;
+    int t1033;
+    int t1006 = (int)((int)&list);
+    int t1010 = (*(int*)((char*)t1006 + 4) - *(int*)t1006) >> 2;
+    int t1011 = (int)((il2c_vc0_s00c75ba0*)(int)((int)&stref))->s8();
+    int t1015 = t1011;
+    il2c_vc1_s00c75ba0* __restrict rq1 = (il2c_vc1_s00c75ba0*)t1011;
+    *(int*)&(x8) = t1010;
+    int t1017 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1017, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1024 = *(int*)t1006;
+    int t1028 = 0;
+    if ((unsigned int)((*(int*)((char*)t1006 + 4) - t1024) >> 2) > 0) {
+        do {
+            int t1029 = *(int*)((char*)t1024 + t1028*4);
+            if (t1029 != 0) {
+                t1033 = (int)((il2c_vc2_s00c75ba0*)t1029)->s46((int)g_0179c807);
+            } else {
+                t1033 = 0;
+            }
+            ((il2c_vc3_s00c75ba0*)(int)((int)&stref))->s11(t1033);
+            t1024 = *(int*)t1006;
+            t1028 = t1028 + 1;
+        } while ((unsigned int)t1028 < (unsigned int)((*(int*)((char*)t1006 + 4) - t1024) >> 2));
     }
-    return stref;
+    return *(cWriteStream_s00c7_5ba0*)(int)((int)&stref);
 }
 
 // @ 0x00c75c30
@@ -2605,24 +2782,104 @@ void __cdecl WriteTimerSequence(ISerializer* pWriter, cVector<cTimerPair>& items
     pWriter->EndItem();
 }
 
+struct il2c_vc0_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc8_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc9_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc10_s00c75f10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" int __cdecl FUN_00921580(...);
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c75f10
 void __cdecl WriteEmbassyMap(ISerializer* pWriter, cEmbassyMap& map)
 {
-    U32 nCount = map.mnSize;
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
-    cEmbassyNode* pEnd = (cEmbassyNode*)&map.mAnchor;
-    for (cEmbassyNode* pNode = (cEmbassyNode*)map.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cEmbassyNode*)RBTreeIncrement(&pNode->mBase)) {
-        U32 nKey = pNode->mKey;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nKey, 1, 0);
-        pWriter->EndItem();
-        U32 nInt04 = pNode->mData.mInt04;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nInt04, 1, 0);
-        U32 nInt00 = pNode->mData.mInt00;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nInt00, 1, 0);
-        pWriter->EndItem();
+    int x8;
+    int t1001, t1007, t1009, t1013, t1015, t1022, t1027, t1032, t1034, t1050, t1055, t1057, t1067, t1072, t1074, t1083, t1087, t1093;
+    t1001 = (int)((int)&map);
+    t1007 = *(int*)((char*)t1001 + 20);
+    t1009 = (int)((il2c_vc0_s00c75f10*)(int)pWriter)->s8();
+    t1013 = t1009;
+    il2c_vc1_s00c75f10* __restrict rq1 = (il2c_vc1_s00c75f10*)t1009;
+    *(int*)&(x8) = t1007;
+    t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((int)&x8), 1, 0);
+    t1022 = *(int*)((char*)(((int)(t1001 + 4))) + 4);
+    if (t1022 != ((int)(t1001 + 4))) {
+        do {
+            t1027 = (int)((il2c_vc2_s00c75f10*)(int)pWriter)->s8();
+            il2c_vc3_s00c75f10* __restrict rq2 = (il2c_vc3_s00c75f10*)t1027;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 16);
+            t1032 = t1027;
+            t1034 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1034, (unsigned int const *)((int)&x8), 1, 0);
+            ((il2c_vc4_s00c75f10*)(int)pWriter)->s7();
+            t1050 = (int)((il2c_vc5_s00c75f10*)(int)pWriter)->s8();
+            il2c_vc6_s00c75f10* __restrict rq3 = (il2c_vc6_s00c75f10*)t1050;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 24);
+            t1055 = t1050;
+            t1057 = (int)rq3->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1057, (unsigned int const *)((int)&x8), 1, 0);
+            t1067 = (int)((il2c_vc7_s00c75f10*)(int)pWriter)->s8();
+            il2c_vc8_s00c75f10* __restrict rq4 = (il2c_vc8_s00c75f10*)t1067;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 20);
+            t1072 = t1067;
+            t1074 = (int)rq4->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1074, (unsigned int const *)((int)&x8), 1, 0);
+            t1083 = (int)pWriter;
+            ((il2c_vc9_s00c75f10*)t1083)->s7();
+            t1087 = (int)RBTreeIncrement((RBNode *)t1022);
+            t1022 = t1087;
+        } while (t1022 != ((int)(t1001 + 4)));
     }
-    pWriter->EndItem();
+    t1093 = (int)pWriter;
+    ((il2c_vc10_s00c75f10*)t1093)->s7();
+    return;
 }
 
 // @ 0x00c76010
@@ -2696,35 +2953,168 @@ void __cdecl WriteU32Vector(ISerializer* pWriter, cVector<U32>& items)
     pWriter->EndItem();
 }
 
+struct il2c_vc0_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc3_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc4_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc5_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc6_s00c76250 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" void __cdecl FUN_0093a9a0(...);
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c76250
 void __cdecl WriteElem16Vector(ISerializer* pWriter, cVector<CElem16>& items)
 {
-    U32 nCount = (U32)(items.mpEnd - items.mpBegin);
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
-    for (CElem16* pItem = items.mpBegin, *pEnd = items.mpEnd; pItem != pEnd; ++pItem) {
-        FUN_00ae2e40(pWriter, (unsigned int*)pItem);
-        pWriter->EndItem();
-        bool bValue = pItem->mb00c != 0;
-        IO_WriteBool8(pWriter->GetStreamHolder()->GetStream(), &bValue, 1);
-        pWriter->EndItem();
+    int x8;
+    int t1001, t1011, t1012, t1016, t1018, t1025, t1026, t1039;
+    unsigned char t1043;
+    int t1046, t1049;
+    unsigned char t1050;
+    int t1056, t1063;
+    t1001 = (int)((int)&items);
+    t1011 = (*(int*)((char*)t1001 + 4) - *(int*)t1001) >> 4;
+    t1012 = (int)((il2c_vc0_s00c76250*)(int)pWriter)->s8();
+    t1016 = t1012;
+    il2c_vc1_s00c76250* __restrict rq1 = (il2c_vc1_s00c76250*)t1012;
+    *(int*)&(x8) = t1011;
+    t1018 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1018, (unsigned int const *)((int)&x8), 1, 0);
+    t1025 = *(int*)t1001;
+    t1026 = *(int*)((char*)t1001 + 4);
+    if (t1025 != t1026) {
+        do {
+            ((void(__cdecl*)(...))&FUN_00ae2e40)((unsigned int)pWriter, (unsigned int)t1025);
+            ((il2c_vc2_s00c76250*)(int)pWriter)->s7();
+            t1039 = (int)((il2c_vc3_s00c76250*)(int)pWriter)->s8();
+            t1043 = (unsigned char)(*(unsigned char*)((char*)t1025 + 12));
+            t1046 = (int)((il2c_vc4_s00c76250*)t1039)->s6();
+            t1049 = (int)&x8;
+            t1050 = (unsigned char)((int)t1043 != 0);
+            *(unsigned char*)&(x8) = (unsigned char)t1050;
+            EA::IO::StreamWrite((EA::IO::IStream *)t1046, (void const *)t1049, 1);
+            t1056 = (int)pWriter;
+            ((il2c_vc5_s00c76250*)t1056)->s7();
+            t1025 = t1025 + 16;
+        } while (t1025 != t1026);
     }
-    pWriter->EndItem();
+    t1063 = (int)pWriter;
+    ((il2c_vc6_s00c76250*)t1063)->s7();
+    return;
 }
 
+struct il2c_vc0_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc6_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc7_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00c76300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" void __cdecl FUN_0093a9a0(...);
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c76300
 void __cdecl WriteElem8Vector(ISerializer* pWriter, cVector<CElem8>& items)
 {
-    U32 nCount = (U32)(items.mpEnd - items.mpBegin);
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
-    for (CElem8* pItem = items.mpBegin, *pEnd = items.mpEnd; pItem != pEnd; ++pItem) {
-        U32 nId = pItem->mId;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nId, 1, 0);
-        pWriter->EndItem();
-        bool bValue = pItem->mb004 != 0;
-        IO_WriteBool8(pWriter->GetStreamHolder()->GetStream(), &bValue, 1);
-        pWriter->EndItem();
+    int x8;
+    int t1001, t1011, t1012, t1016, t1018, t1025, t1026, t1030, t1035, t1037, t1053;
+    unsigned char t1057;
+    int t1058, t1060, t1063;
+    unsigned char t1064;
+    int t1070, t1077;
+    t1001 = (int)((int)&items);
+    t1011 = (*(int*)((char*)t1001 + 4) - *(int*)t1001) >> 3;
+    t1012 = (int)((il2c_vc0_s00c76300*)(int)pWriter)->s8();
+    t1016 = t1012;
+    il2c_vc1_s00c76300* __restrict rq1 = (il2c_vc1_s00c76300*)t1012;
+    *(int*)&(x8) = t1011;
+    t1018 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1018, (unsigned int const *)((int)&x8), 1, 0);
+    t1025 = *(int*)t1001;
+    t1026 = *(int*)((char*)t1001 + 4);
+    if (t1025 != t1026) {
+        do {
+            t1030 = (int)((il2c_vc2_s00c76300*)(int)pWriter)->s8();
+            il2c_vc3_s00c76300* __restrict rq2 = (il2c_vc3_s00c76300*)t1030;
+            *(int*)&(x8) = *(int*)t1025;
+            t1035 = t1030;
+            t1037 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1037, (unsigned int const *)((int)&x8), 1, 0);
+            ((il2c_vc4_s00c76300*)(int)pWriter)->s7();
+            t1053 = (int)((il2c_vc5_s00c76300*)(int)pWriter)->s8();
+            t1057 = (unsigned char)(*(unsigned char*)((char*)t1025 + 4));
+            t1058 = t1053;
+            t1060 = (int)((il2c_vc6_s00c76300*)t1058)->s6();
+            t1063 = (int)&x8;
+            t1064 = (unsigned char)((int)t1057 != 0);
+            *(unsigned char*)&(x8) = (unsigned char)t1064;
+            EA::IO::StreamWrite((EA::IO::IStream *)t1060, (void const *)t1063, 1);
+            t1070 = (int)pWriter;
+            ((il2c_vc7_s00c76300*)t1070)->s7();
+            t1025 = t1025 + 8;
+        } while (t1025 != t1026);
     }
-    pWriter->EndItem();
+    t1077 = (int)pWriter;
+    ((il2c_vc8_s00c76300*)t1077)->s7();
+    return;
 }
 
 // @ 0x00c76440
@@ -2880,50 +3270,132 @@ int __thiscall cHashTableB::Erase(const U32* pKey)
     return nOldCount - (int)mnElements;
 }
 
+struct il2c_vc0_s00c76c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c76c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c76c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc3_s00c76c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c76c70
 void __cdecl WriteHashMap(ISerializer* pWriter, cHashTableC& table)
 {
-    U32 nCount = table.mnElements;
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
-
-    cHashNodeC** pBucket = table.mpBuckets;
-    cHashNodeC* pNode = *pBucket;
-    if (pNode == 0) {
-        do {
-            ++pBucket;
-        } while (*pBucket == 0);
-        pNode = *pBucket;
-    }
-    cHashNodeC* pEnd = table.mpBuckets[table.mnBuckets];
-    while (pNode != pEnd) {
-        FUN_00ae2e40(pWriter, (unsigned int*)pNode);
-        pWriter->EndItem();
-        pNode = (cHashNodeC*)pNode->mpNext0c;
-        if (pNode == 0) {
+    int x8;
+    int t1005 = (int)((int)&table);
+    int t1007 = *(int*)((char*)t1005 + 12);
+    int t1010 = (int)((il2c_vc0_s00c76c70*)pWriter)->s8();
+    int t1014 = t1010;
+    il2c_vc1_s00c76c70* __restrict rq1 = (il2c_vc1_s00c76c70*)t1010;
+    *(int*)&(x8) = t1007;
+    int t1016 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1016, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1023 = *(int*)((char*)t1005 + 4);
+    int t1024 = *(int*)t1023;
+    int t1025 = t1023;
+    if (t1024 == 0) {
+        t1025 = t1023 + 4;
+        if (*(int*)((char*)t1023 + 4) == t1024) {
             do {
-                ++pBucket;
-                pNode = *pBucket;
-            } while (pNode == 0);
+                t1025 = t1025 + 4;
+            } while (*(int*)t1025 == 0);
         }
+        t1024 = *(int*)t1025;
     }
-    pWriter->EndItem();
+    int t1027 = *(int*)((char*)t1023 + *(int*)((char*)t1005 + 8)*4);
+    if (t1024 != t1027) {
+        do {
+            ((void(__cdecl*)(...))&FUN_00ae2e40)(pWriter, t1024);
+            ((il2c_vc2_s00c76c70*)pWriter)->s7();
+            t1024 = *(int*)((char*)t1024 + 12);
+            if (t1024 == 0) {
+                do {
+                    t1024 = *(int*)((char*)t1025 + 4);
+                    t1025 = t1025 + 4;
+                } while (t1024 == 0);
+            }
+        } while (t1024 != t1027);
+    }
+    ((il2c_vc3_s00c76c70*)pWriter)->s7();
 }
 
+struct il2c_vc0_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00c76d60 {
+    virtual void s0();
+    virtual void s1(int);
+};
+struct il2c_vc6_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc7_s00c76d60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" int __cdecl FUN_00921580(...);
+extern "C" void __cdecl FUN_0093aa70(...);
 // @ 0x00c76d60
 void __cdecl WriteU32Map(ISerializer* pWriter, cU32Map& map)
 {
-    U32 nCount = map.mnSize;
-    IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nCount, 1, 0);
-    cU32Node* pEnd = (cU32Node*)&map.mAnchor;
-    for (cU32Node* pNode = (cU32Node*)map.mAnchor.mpNodeLeft; pNode != pEnd;
-         pNode = (cU32Node*)RBTreeIncrement(&pNode->mBase)) {
-        U32 nKey = pNode->mKey;
-        IO_WriteUint32(pWriter->GetStreamHolder()->GetStream(), &nKey, 1, 0);
-        pWriter->EndItem();
-        pNode->mValue.Write(pWriter);
-        pWriter->EndItem();
+    int x8;
+    int t1001 = (int)((int)&map);
+    int t1007 = *(int*)((char*)t1001 + 20);
+    int t1009 = (int)((il2c_vc0_s00c76d60*)pWriter)->s8();
+    int t1013 = t1009;
+    il2c_vc1_s00c76d60* __restrict rq1 = (il2c_vc1_s00c76d60*)t1009;
+    *(int*)&(x8) = t1007;
+    int t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1022 = *(int*)((char*)(((int)(t1001 + 4))) + 4);
+    if (t1022 != ((int)(t1001 + 4))) {
+        do {
+            int t1027 = (int)((il2c_vc2_s00c76d60*)pWriter)->s8();
+            il2c_vc3_s00c76d60* __restrict rq2 = (il2c_vc3_s00c76d60*)t1027;
+            *(int*)&(x8) = *(int*)((char*)t1022 + 16);
+            int t1032 = t1027;
+            int t1034 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1034, (unsigned int const *)((unsigned int)&x8), 1, 0);
+            ((il2c_vc4_s00c76d60*)pWriter)->s7();
+            ((il2c_vc5_s00c76d60*)((t1022 + 24)))->s1((int)pWriter);
+            ((il2c_vc6_s00c76d60*)pWriter)->s7();
+            t1022 = (int)RBTreeIncrement((RBNode *)t1022);
+        } while (t1022 != ((int)(t1001 + 4)));
     }
-    pWriter->EndItem();
+    ((il2c_vc7_s00c76d60*)pWriter)->s7();
 }
 
 // @ 0x00c76e10
@@ -3133,39 +3605,59 @@ void __cdecl FUN_00c770d0(CSubList* pDst, U32 nCount, CSubList* pSrc)
         new ((void*)current) port_00ba98b0::ItemVector(value);
 }
 
+extern "C" unsigned char g_01464450[];
+extern "C" unsigned char g_01465d54[];
 // @ 0x00c77160
 CElemTimer* __cdecl FUN_00c77160(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst)
 {
-    if (pSrcBegin == pSrcEnd)
-        return pDst;
-    for (; pSrcBegin != pSrcEnd; ++pSrcBegin, ++pDst) {
-        if (pDst != 0) {
-            pDst->mId = pSrcBegin->mId;
-            pDst->mTimer.mdVtbl = (U32)&g_vtblTimerBase;
-            pDst->mTimer.mnRef = 0;
-            pDst->mTimer.mElapsed = pSrcBegin->mTimer.mElapsed;
-            pDst->mTimer.mBase = pSrcBegin->mTimer.mBase;
-            pDst->mTimer.mbRunning = pSrcBegin->mTimer.mbRunning;
-            pDst->mTimer.mpFn = pSrcBegin->mTimer.mpFn;
-            pDst->mTimer.mdVtbl = (U32)&g_vtblTimer;
-        }
+    if ((*(int*)&pSrcBegin) != (int)pSrcEnd) {
+        int t1007 = (*(int*)&pSrcBegin) + 24;
+        int t1008 = (*(int*)&pDst) + 16;
+        do {
+            if ((*(int*)&pDst) != 0) {
+                *(int*)((char*)((*(int*)&pDst))) = *(int*)((char*)((*(int*)&pSrcBegin)));
+                *(int*)((char*)t1008 - 8) = (int)g_01465d54;
+                *(int*)((char*)t1008 - 4) = 0;
+                *(int*)t1008 = *(int*)((char*)t1007 - 8);
+                *(int*)((char*)t1008 + 4) = *(int*)((char*)t1007 - 4);
+                *(int*)((char*)t1008 + 8) = *(int*)t1007;
+                *(int*)((char*)t1008 + 12) = *(int*)((char*)t1007 + 4);
+                *(unsigned char*)((char*)t1008 + 16) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1007 + 8));
+                *(int*)((char*)t1008 + 20) = *(int*)((char*)t1007 + 12);
+                *(int*)((char*)t1008 - 8) = (int)g_01464450;
+            }
+            (*(int*)&pSrcBegin) = (int)((*(int*)&pSrcBegin) + 40);
+            t1007 = t1007 + 40;
+            (*(int*)&pDst) = (int)((*(int*)&pDst) + 40);
+            t1008 = t1008 + 40;
+        } while ((*(int*)&pSrcBegin) != (int)pSrcEnd);
+        return (CElemTimer*)(*(int*)&pDst);
     }
-    return pDst;
+    return (CElemTimer*)((int)((*(int*)&pDst)));
 }
 
 // @ 0x00c771e0
 CElemTimer* __cdecl FUN_00c771e0(const CElemTimer* pSrcBegin, const CElemTimer* pSrcEnd, CElemTimer* pDst)
 {
-    if (pSrcBegin == pSrcEnd)
-        return pDst;
-    for (; pSrcBegin != pSrcEnd; ++pSrcBegin, ++pDst) {
-        pDst->mId = pSrcBegin->mId;
-        pDst->mTimer.mElapsed = pSrcBegin->mTimer.mElapsed;
-        pDst->mTimer.mBase = pSrcBegin->mTimer.mBase;
-        pDst->mTimer.mbRunning = pSrcBegin->mTimer.mbRunning;
-        pDst->mTimer.mpFn = pSrcBegin->mTimer.mpFn;
+    if ((*(int*)&pSrcBegin) != (int)pSrcEnd) {
+        int t1006 = (*(int*)&pDst) + 24;
+        int t1007 = (*(int*)&pSrcBegin) + 24;
+        do {
+            *(int*)((char*)((*(int*)&pDst))) = *(int*)((char*)((*(int*)&pSrcBegin)));
+            *(int*)((char*)t1006 - 8) = *(int*)((char*)t1007 - 8);
+            *(int*)((char*)t1006 - 4) = *(int*)((char*)t1007 - 4);
+            *(int*)t1006 = *(int*)t1007;
+            *(int*)((char*)t1006 + 4) = *(int*)((char*)t1007 + 4);
+            *(unsigned char*)((char*)t1006 + 8) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1007 + 8));
+            *(int*)((char*)t1006 + 12) = *(int*)((char*)t1007 + 12);
+            (*(int*)&pSrcBegin) = (int)((*(int*)&pSrcBegin) + 40);
+            (*(int*)&pDst) = (int)((*(int*)&pDst) + 40);
+            t1006 = t1006 + 40;
+            t1007 = t1007 + 40;
+        } while ((*(int*)&pSrcBegin) != (int)pSrcEnd);
+        return (CElemTimer*)(*(int*)&pDst);
     }
-    return pDst;
+    return (CElemTimer*)((int)((*(int*)&pDst)));
 }
 
 // @ 0x00c77250
@@ -3416,24 +3908,40 @@ bool __cdecl Write_00c77890(ISerializerStream_s00c7_7380* pStream, cVector_s00c7
     return false;
 }
 
+struct R_s00c77a00 {
+    static unsigned char g_013ebb38[];
+    static unsigned char g_013f09b4[];
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
 // @ 0x00c77a00
 template <> void cVector_s00c7_7380<cEntry20>::Reserve(uint32_t nCount)
 {
-    if (Capacity() >= nCount)
-        return;
-
-    cEntry20* pNew = 0;
-    if (nCount != 0)
-        pNew = (cEntry20*)operator_new(nCount * 20, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
-
-    memcpy(pNew, mpBegin, (uint32_t)((uint8_t*)mpEnd - (uint8_t*)mpBegin));
-    if (mpBegin != 0 && *((int32_t*)mpBegin - 1) != 0)
-        operator_delete(mpBegin);
-
-    int nUsed = (int)((uint8_t*)mpEnd - (uint8_t*)mpBegin) / 20;
-    mpBegin = pNew;
-    mpEnd = pNew + nUsed;
-    mpCap = pNew + nCount;
+    int t1021;
+    int t1004 = (int)this;
+    if ((unsigned int)nCount > (unsigned int)((*(int*)((char*)t1004 + 8) - *(int*)t1004) / 20)) {
+        if ((int)nCount != 0) {
+            int t1015 = (int)nCount + ((int)nCount * 4);
+            int t1016 = t1015 + t1015;
+            int t1017 = t1016 + t1016;
+            int t1018 = (int)operator new[]((unsigned int)t1017, (char const *)((int)R_s00c77a00::g_013f09b4), 0, 0, (char const *)((int)R_s00c77a00::g_013ebb38), 209);
+            t1021 = t1018;
+        } else {
+            t1021 = 0;
+        }
+        int t1022 = *(int*)t1004;
+        memcpy((void*)t1021, (const void*)t1022, (unsigned int)(*(int*)((char*)t1004 + 4) - t1022));
+        int t1028 = *(int*)t1004;
+        if (t1028 != 0) {
+            if (*(int*)((char*)t1028 - 4) != 0) {
+                R_s00c77a00::FUN_00f47380(t1028);
+            }
+        }
+        int t1040 = (*(int*)((char*)t1004 + 4) - *(int*)t1004) / 20;
+        *(int*)t1004 = t1021;
+        *(int*)((char*)t1004 + 4) = (t1021 + ((t1040 + (t1040 * 4)) * 4));
+        *(int*)((char*)t1004 + 8) = (t1021 + (((int)nCount + ((int)nCount * 4)) * 4));
+    }
 }
 
 // @ 0x00c77ab0
@@ -3499,29 +4007,48 @@ bool SP::cPlayer_s00c7_7380::HasEntryInSet(const uint32_t* pKey)
     return (cKey3Node*)aIter[0] != (cKey3Node*)pSet->mpBuckets[pSet->mnBucketCount];
 }
 
+struct R_s00c77c90 {
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_vc0_s00c77c90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int, int);
+};
+extern "C" unsigned char g_01472cd8[];
+extern "C" unsigned char g_01472d21[];
+extern "C" unsigned char g_01654c05[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct C_00454cb0_s00c77c90 { void FUN_00454cb0(unsigned int, unsigned int); };
+struct C_00fe5430_s00c77c90 { void FUN_00fe5430(unsigned int, unsigned int); };
 // @ 0x00c77c90
 void SP::cPlayer_s00c7_7380::LatchCheatDetected()
 {
-    if (SP::GetCurrentGameMode() != SP::kSpaceMode)
-        return;
-    if (mbCheatLatched != 0)
-        return;
-
-    void* pGame = SpaceGameGet();
-    if (pGame != 0) {
-        void* pTribe = GetPlayerTribe(pGame);
-        if (pTribe != 0) {
-            TribeCheatDisable(0x1d, 1);
-            (*(void(__thiscall**)(void*, uint32_t, uint32_t))(*(uint8_t**)pTribe + 0x10))(pTribe, 1, 0);
+    int v_l16[4];
+    int t1002 = (int)this;
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c05) {
+        if (mbCheatLatched == 0) {
+            int t1006 = (int)SpaceGameGet();
+            if (t1006 != 0) {
+                int t1011 = (int)((SP::cGameNounManager*)t1006)->GetPlayerTribe();
+                if (t1011 != 0) {
+                    ((C_00fe5430_s00c77c90*)t1011)->FUN_00fe5430(29, 1);
+                    ((il2c_vc0_s00c77c90*)t1011)->s4(1, 0);
+                }
+            }
+            mbCheatLatched = 1;
+            (v_l16[0]) = (int)g_01667bac;
+            (v_l16[1]) = (int)g_01667bac;
+            (v_l16[2]) = (int)g_01667bad;
+            ((C_00454cb0_s00c77c90*)&v_l16)->FUN_00454cb0((unsigned int)g_01472cd8, (unsigned int)g_01472d21);
+            int t1032 = (v_l16[0]);
+            if (((v_l16[2]) - t1032) > 1) {
+                if (t1032 != 0) {
+                    R_s00c77c90::FUN_00f47380(t1032);
+                }
+            }
         }
     }
-
-    mbCheatLatched = 1;
-    uint32_t nBanner = 0;
-    wchar_t* pText = g_wstrCheatWarning;
-    SetCheatWarningText(&nBanner, pText);
-    if ((int32_t)((uint8_t*)nBanner - (uint8_t*)gEmptyString16) > 1 && nBanner != 0)
-        operator_delete((void*)nBanner);
 }
 
 // @ 0x00c77d30
@@ -3746,40 +4273,73 @@ extern "C" int __stdcall FUN_00c781e0(int a4, int a8)
     return t1000;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00c78280 {
+    __forceinline void f_s00c78280() {
+        int t1043;
+        t1043 = (int)(*(int*)((char*)this));
+        if (t1043 != (int)0) {
+            FUN_00f47380((unsigned int)(t1043));
+        }
+    }
+};
 // @ 0x00c78280
 template <> void cVector_s00c7_7380<cEntry8>::Insert(cEntry8* pPos, const cEntry8* pValue)
 {
-    if (mpEnd != mpCap) {
-        const cEntry8* pSrc = pValue;
-        if (pPos <= pValue && pValue < mpEnd)
-            pSrc = pValue + 1;
-        if (mpEnd != 0)
-            *mpEnd = mpEnd[-1];
-        cEntry8* p = mpEnd;
-        for (cEntry8* q = mpEnd - 1; q != pPos; ) {
-            --p; --q;
-            *p = *q;
+    int t1023, t1028;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)pValue;
+        if ((unsigned int)pValue >= (unsigned int)pPos) {
+            if ((unsigned int)pValue < t1004) {
+                t1008 = (int)pValue + 8;
+            }
         }
-        *pPos = *pSrc;
-        ++mpEnd;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 8;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+        }
+        int t1011 = *(int*)((char*)t1003 + 4);
+        int t1012 = t1011 + (-8);
+        if (t1012 != (int)pPos) {
+            do {
+                t1012 = t1012 - 8;
+                t1011 = t1011 - 8;
+                *(int*)t1011 = *(int*)t1012;
+                *(int*)((char*)t1011 + 4) = *(int*)((char*)t1012 + 4);
+            } while (t1012 != (int)pPos);
+        }
+        *(int*)(char*)pPos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)pPos + 4) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+        *(int*)((char*)t1003 + 4) += 8;
         return;
     }
-
-    uint32_t nOld = (uint32_t)(mpEnd - mpBegin);
-    uint32_t nNew = (nOld != 0) ? nOld * 2 : 1;
-    cEntry8* pNew = 0;
-    if (nNew != 0)
-        pNew = (cEntry8*)operator_new(nNew * 8, g_simulatorName_13f09b4, 0, 0, g_szAllocatorH, 0xd1);
-
-    cEntry8* pSlot = (cEntry8*)eastlMoveRange(mpBegin, pPos, pNew);
-    if (pSlot != 0)
-        *pSlot = *pValue;
-    cEntry8* pNewEnd = (cEntry8*)eastlMoveRange(pPos, mpEnd, pSlot + 1);
-    if (mpBegin != 0)
-        operator_delete(mpBegin);
-    mpBegin = pNew;
-    mpEnd = pNewEnd;
-    mpCap = pNew + nNew;
+    int t1022 = (t1004 - *(int*)t1003) >> 3;
+    if ((unsigned int)t1022 > 0) {
+        t1023 = t1022 + t1022;
+    } else {
+        t1023 = 1;
+    }
+    if (t1023 != 0) {
+        int t1024 = (t1023 * 8);
+        t1028 = (int)operator new[]((unsigned int)t1024, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1028 = 0;
+    }
+    int t1031 = (int)((int(__cdecl*)(...))&FUN_0099efa0)((unsigned int)(((int)(*(int*)t1003))), pPos, t1028);
+    if (t1031 != 0) {
+        *(int*)t1031 = (int)(((int)(*(int*)(char*)pValue)));
+        *(int*)((char*)t1031 + 4) = (int)(((int)(*(int*)((char*)pValue + 4))));
+    }
+    int t1042 = (int)((int(__cdecl*)(...))&FUN_0099efa0)(pPos, (unsigned int)(((int)(*(int*)((char*)t1003 + 4)))), (unsigned int)(t1031 + 8));
+    ((il2c_m1_00c78280*)t1003)->f_s00c78280();
+    *(int*)t1003 = t1028;
+    *(int*)((char*)t1003 + 4) = t1042;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1028 + (t1023 * 8))));
 }
 
 // @ 0x00c78420
@@ -5094,81 +5654,142 @@ extern "C" void __fastcall FUN_00c7a1f0(char* self, int edx_unused, int a4)
 // @ 0x00c7a8f0 ??A?$Map@IUcAvatarEntry@@@MapIndex@@QAEAAUcAvatarEntry@@ABI@Z
 template cAvatarEntry& MapIndex::Map<uint32_t, cAvatarEntry>::operator[](const uint32_t&);
 
+struct il2c_vc0_s00c7a970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c7a970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00c7a970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00c7a970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00c7a970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct C_00c77b60_s00c7a970 { void FUN_00c77b60(unsigned int); };
 // @ 0x00c7a970
 void FUN_00c7a970(IStreamNode* stream, U32Vector* vec)
 {
-    vec->Clear();
-
-    uint32_t count = 0;
-    IStreamNode* node = stream->GetSubNode();
-    void* reader = node->GetReader();
-    ReadInt32(reader, (int*)&count, 1, 0);
-    vec->Reserve(count);
-
-    for (uint32_t i = 0; i < count; ++i) {
-        IStreamNode* itemNode = stream->GetSubNode();
-        void* itemReader = itemNode->GetReader();
-        uint32_t value;
-        ReadInt32(itemReader, (int*)&value, 1, 0);
-        vec->PushBack(value);
+    char* il2c_e0;
+    int x8;
+    il2c_e0 = (char*)vec + 0;
+    int t1004 = *(int*)(il2c_e0 + 4);
+    int t1005 = *(int*)il2c_e0;
+    memcpy((void*)t1005, (const void*)t1004, (unsigned int)(*(int*)((char*)vec + 4) - t1004));
+    int t1014 = -((t1004 - t1005) >> 2);
+    int t1015 = t1014 + t1014;
+    *(int*)((char*)vec + 4) += (t1015 + t1015);
+    int t1020 = (int)stream;
+    il2c_vc0_s00c7a970* __restrict rq1 = (il2c_vc0_s00c7a970*)stream;
+    *(int*)&(x8) = 0;
+    int t1027 = (int)((il2c_vc1_s00c7a970*)((int)rq1->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1027, (int *)(((int)((int)&x8))), 1, 0);
+    ((C_00c77b60_s00c7a970*)vec)->FUN_00c77b60(x8);
+    int t1039 = 0;
+    if ((unsigned int)x8 > t1039) {
+        do {
+            int x4;
+            int t1049 = (int)((il2c_vc3_s00c7a970*)((int)((il2c_vc2_s00c7a970*)stream)->s8()))->s6();
+            EA::IO::ReadInt32((EA::IO::IStream *)t1049, (int *)(((int)((int)&x4))), 1, 0);
+            int t1056 = *(int*)((char*)vec + 4);
+            if ((unsigned int)t1056 < (unsigned int)*(int*)((char*)vec + 8)) {
+                *(int*)((char*)vec + 4) = (int)(((int)(t1056 + 4)));
+                if (t1056 != 0) {
+                    *(int*)t1056 = (int)x4;
+                }
+            } else {
+                ((PtrVec_s00cd0550*)vec)->insert((void **)t1056, (void **)(((int)((int)&x4))));
+            }
+            t1039 = t1039 + 1;
+        } while ((unsigned int)t1039 < x8);
     }
-    stream->EndChunk();
+    ((il2c_vc4_s00c7a970*)stream)->s7();
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00c76f10_s00c7aa40 { void FUN_00c76f10(unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00c7aa40 {
+    __forceinline void f_s00c7aa40() {
+        int t1068;
+        t1068 = (int)(*(int*)((char*)this));
+        if (t1068 != (int)0) {
+            if ((int)*(int*)((char*)(t1068) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1068));
+            }
+        }
+    }
+};
 // @ 0x00c7aa40
 void cTimerVector::Insert(cTimerElem* position, const cTimerElem& value)
 {
-    if (mpEnd != mpCapacity) {
-        const cTimerElem* source = &value;
-        // Self-insertion fixup (EASTL adjusts a value that lives in the vector).
-        if ((const char*)source >= (const char*)position && source < mpEnd)
-            source = (const cTimerElem*)((const char*)source + 0x28);
-
-        if (mpEnd != 0)
-            mpEnd->Construct(mpEnd - 1);
-        TimerCopyBackward(position, mpEnd - 1, mpEnd);
-
-        position->mKey       = source->mKey;
-        position->mElapsedLo = source->mElapsedLo;
-        position->mElapsedHi = source->mElapsedHi;
-        position->mBaseLo    = source->mBaseLo;
-        position->mBaseHi    = source->mBaseHi;
-        position->mbRunning  = source->mbRunning;
-        position->mFn        = source->mFn;
-        mpEnd = mpEnd + 1;
+    int t1075, t1074;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 40);
+            }
+        }
+        if (t1004 != 0) {
+            ((C_00c76f10_s00c7aa40*)t1004)->FUN_00c76f10((unsigned int)(((int)(t1004 + (-40)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00c77250)(position, (unsigned int)(t1012 + (-40)), t1012);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)position + 20) = (int)(((int)(*(int*)((char*)pa8 + 20))));
+        *(int*)((char*)position + 24) = (int)(((int)(*(int*)((char*)pa8 + 24))));
+        *(int*)((char*)position + 28) = (int)(((int)(*(int*)((char*)pa8 + 28))));
+        *(unsigned char*)((char*)position + 32) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)pa8 + 32))));
+        *(int*)((char*)position + 36) = (int)(((int)(*(int*)((char*)pa8 + 36))));
+        *(int*)((char*)t1003 + 4) += 40;
         return;
     }
-
-    int count = (int)(mpEnd - mpBegin);
-    int newCapacity;
-    cTimerElem* buffer;
-    if (count == 0) {
-        newCapacity = 1;
+    int t1034 = (t1004 - *(int*)t1003) / 40;
+    if (t1034 != 0) {
+        t1075 = t1034 + t1034;
     } else {
-        newCapacity = count * 2;
-        if (newCapacity == 0) {
-            buffer = 0;
-            goto haveBuffer;
-        }
+        t1075 = 1;
     }
-    buffer = (cTimerElem*)operator new[](newCapacity * 0x28, "Simulator", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-        0xd1);
-haveBuffer:
-    cTimerElem* mid = TimerConstructRange(mpBegin, position, buffer);
-    DestroyTimerRange(mpBegin, position, buffer);
-    if (mid)
-        mid->Construct(&value);
-
-    cTimerElem* newEnd = TimerConstructRange(position, mpEnd, mid + 1);
-    DestroyTimerRange(position, mpEnd, mid + 1);
-
-    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
-        operator delete[](mpBegin);
-
-    mpEnd = newEnd;
-    mpBegin = buffer;
-    mpCapacity = (cTimerElem*)((char*)buffer + newCapacity * 0x28);
+    if (t1075 != 0) {
+        int t1036 = t1075 + (t1075 * 4);
+        int t1037 = t1036 + t1036;
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        t1074 = (int)operator new[]((unsigned int)t1039, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1074 = 0;
+    }
+    int t1046 = *(int*)t1003;
+    int t1047 = (int)((int(__cdecl*)(...))&FUN_00c77160)(t1046, position, t1074);
+    DestroyTimerRange((void*)t1046, (void*)position, (void*)t1074);
+    if (t1047 != 0) {
+        ((C_00c76f10_s00c7aa40*)t1047)->FUN_00c76f10((unsigned int)&value);
+    }
+    int t1061 = t1047 + 40;
+    int t1060 = *(int*)((char*)t1003 + 4);
+    int t1073 = (int)((int(__cdecl*)(...))&FUN_00c77160)(position, t1060, t1061);
+    DestroyTimerRange((void*)position, (void*)t1060, (void*)t1061);
+    ((il2c_m1_00c7aa40*)t1003)->f_s00c7aa40();
+    *(int*)t1003 = t1074;
+    *(int*)((char*)t1003 + 4) = t1073;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1074 + (((int)(t1075 + (t1075 * 4))) * 8))));
 }
 
 // @ 0x00c7ad00
