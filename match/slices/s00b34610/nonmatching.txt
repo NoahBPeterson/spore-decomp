@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b349b0   329  camera-ray water intersection: same `w`-slot/frame-size issue as 00b34790 (0x30 vs 0x34) plus the block order of the IntersectRaySphere tail differs, so every local offset and jump target is shifted (698 vs 676 B); equiv WEAK (400 valid inputs, 7.0% coverage)

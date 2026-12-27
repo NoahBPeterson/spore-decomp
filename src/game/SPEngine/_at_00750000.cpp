@@ -52,7 +52,7 @@ template <class T> struct Vec {
 };   // 0x0041f270
 namespace mig_s00424010 {
 struct Ref;
-struct RefVec { void DestroyRange(Ref* first, Ref* last); void DoInsertValue(Ref* pos, const Ref& value); };
+struct RefVec { void DestroyRange(Ref* first, Ref* last); __declspec(noalias) void DoInsertValue(Ref* pos, const Ref& value); };
 }
 class IFoo_755d40 {
  public:
@@ -674,7 +674,8 @@ struct RCObj {
     volatile long refcount;                    // +0x04
 };
 // one refcounted vector slot (this == &slot[0])
-struct RefPtr { RefPtr& AssignRefPtr(const RefPtr* x); };   // 0x006df280
+struct RefPtr { __declspec(noalias) RefPtr& AssignRefPtr(const RefPtr* x); };   // 0x006df280
+extern char g_vtbl_s00759c80_013eb8d0[];   // 0x013eb8d0, SP::cMeshData vtable
 // vector of intrusive pointers {begin,end,cap}
 struct RCArray {
     RCObj** mBegin;
@@ -766,50 +767,66 @@ C0755::~C0755() {}
 // @ 0x007571a0
 bool C0755::EnsureFront(void* arg) {
     (void)arg;
-    RCArray* v = &this->mVec;
+
+    // SP::cMeshData (0x58 bytes), built in place: RegionBaseB's vtable, the count, then its own vtable.
+    struct __declspec(novtable) MeshData : RegionBaseB
+    {
+        volatile long mRefCount;    // +0x04
+        void *m08, *m0c, *m10, *m14, *m18, *m1c, *m20, *m24, *m28, *m2c, *m30, *m34, *m38, *m3c, *m40, *m44, *m48, *m4c, *m50, *m54;
+        virtual void Slot0() {}
+        __forceinline MeshData()
+        {
+            volatile long* const count = &mRefCount;
+            _InterlockedExchange(count, 0);
+            *(void**)this = g_vtbl_s00759c80_013eb8d0;
+            m08 = 0; m0c = 0; m10 = 0;
+            m1c = 0; m20 = 0; m24 = 0;
+            m30 = 0; m34 = 0; m38 = 0;
+            m44 = 0; m48 = 0; m4c = 0;
+        }
+    };
+    struct Ref
+    {
+        Mesh_00756b50* mpObject;
+        __forceinline Ref(Mesh_00756b50* object) : mpObject(object) { if (object) object->AddRef(); }
+        __forceinline ~Ref() { if (mpObject) mpObject->Release(); }
+    };
+
+    RCArray* const v = &mVec;
     FUN_00756fc0(*(MeshVector_00756fc0*)v, *(MeshVector_00756fc0*)v);
-    bool empty = (v->mBegin == v->mEnd);
-    unsigned count = (unsigned)(v->mEnd - v->mBegin);
-    if (count > 1) {
-        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
-        if (p) {
-            p->vptr = ((int*)kRefCountBaseVtbl);
-            _InterlockedExchange(&p->refcount, 0);
-            p->vptr = kRefCountBaseVtbl;
-            p->p08 = 0;
-            p->p0c = 0;
-            p->p10 = 0;
-            p->p1c = 0;
-            p->p20 = 0;
-            p->p24 = 0;
-            p->p30 = 0;
-            p->p34 = 0;
-            p->p38 = 0;
-            p->p44 = 0;
-            p->p48 = 0;
-            p->p4c = 0;
-        }
-        AutoRefC hold(p);
-        FUN_007391f0(v, p);
+    const RCArray* __restrict range = v;
+    const bool empty = v->mBegin == v->mEnd;
+    if ((unsigned)(range->mEnd - range->mBegin) > 1)
+    {
+        Mesh_00756b50* const mesh = (Mesh_00756b50*)::new ("Graphics", 0, 0, 0, 0) MeshData;
+        Ref hold(mesh);
+        FUN_007391f0(v, mesh);
         ((RefVector*)v)->resize(1);
-        ((RefPtr*)v->mBegin)->AssignRefPtr((const RefPtr*)&hold.p);
-    } else if (empty) {
-        C0058* p = (C0058*)operator new[](0x58, "Graphics", 0, 0, 0, 0);
-        if (p) ((cMeshGroupObj*)p)->cMeshGroupObj::cMeshGroupObj();
-        AutoRefC hold(p);
-        if (v->mEnd < v->mCap) {
-            RCObj** slot = v->mEnd;
-            v->mEnd = slot + 1;
-            if (slot) {
-                *slot = (RCObj*)p;
-                if (p) _InterlockedIncrement(&p->refcount);
+        RefPtr* const front = (RefPtr*)v->mBegin;
+        front->AssignRefPtr((const RefPtr*)&hold);
+        __assume(hold.mpObject == mesh);   // the call reads hold through a const pointer
+    }
+    else if (empty)
+    {
+        void* const mem = operator new[](0x58, "Graphics", 0, 0, 0, 0);
+        Mesh_00756b50* const mesh = mem ? (Mesh_00756b50*)&((cMeshGroupObj*)mem)->cMeshGroupObj::cMeshGroupObj() : 0;
+        Ref hold(mesh);
+        if (v->mEnd < v->mCap)
+        {
+            RCObj** const slot = v->mEnd++;
+            if (slot)
+            {
+                *slot = (RCObj*)mesh;
+                if (mesh)
+                    mesh->AddRef();
             }
-        } else {
-            ((mig_s00424010::RefVec*)v)->DoInsertValue((mig_s00424010::Ref*)v->mEnd, *(const mig_s00424010::Ref*)&hold.p);
         }
+        else
+            ((mig_s00424010::RefVec*)v)->DoInsertValue((mig_s00424010::Ref*)v->mEnd, *(const mig_s00424010::Ref*)&hold);
     }
     FUN_007361e0(*(void**)v->mBegin);
-    if (!this->mbC5) FUN_00734970(*(void**)v->mBegin);
+    if (!mbC5)
+        FUN_00734970(*(void**)v->mBegin);
     return true;
 }
 

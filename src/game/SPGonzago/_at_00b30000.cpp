@@ -3032,47 +3032,54 @@ F3R __stdcall FUN_00b34790(int flag, Float3 delta)
 }
 
 // @ 0x00b349b0
-Float3* __stdcall FUN_00b349b0(Float3* out, int flag)
+F3R __stdcall FUN_00b349b0(int flag)
 {
+     struct Vec {
+         float x, y, z;
+         __forceinline Vec(float a, float b, float c) : x(a), y(b), z(c) {}
+         __forceinline Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+         __forceinline Vec& operator=(const Vec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+         __forceinline Vec operator-(const Vec& v) const { return Vec(x - v.x, y - v.y, z - v.z); }
+         __forceinline Vec operator+(const Vec& v) const { return Vec(x + v.x, y + v.y, z + v.z); }
+         __forceinline Vec operator*(float s) const { return Vec(x * s, y * s, z * s); }
+         __forceinline bool operator==(const Vec& v) const { return x == v.x && y == v.y && z == v.z; }
+         static __forceinline float DistanceSquared(const Vec& a, const Vec& b)
+         {
+             float dx = a.x - b.x;
+             float dy = a.y - b.y;
+             float dz = a.z - b.z;
+             return dx * dx + dy * dy + dz * dz;
+         }
+     };
      Float3 pos, dir;
-     if (SP::App() != 0 &&
-         ((SP::cViewer*)((IUnk*)((IUnk*)SP::App())->v50())->v1C())->GetWorldRayFromCursor((cSPVector3*)&pos, (cSPVector3*)&dir)) {
-         cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
-         Float3 tmp;
-         pm->FUN_00b82060(&tmp, &pos, &dir);
-         if (flag == 1 && tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) {
-             double d2 = (double)pos.x * (double)pos.x +
-                         ((double)pos.y * (double)pos.y + (double)pos.z * (double)pos.z);
-             float dist = (float)sqrt(d2) * 0.99f;
-             float w = ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e4d0() * 0.8f;
-             const float& m = (dist < w) ? dist : w;
-             Float3 hit;
-             tmp = *(Float3*)SP::TangentToSphere((Vector3*)&hit, *(const Vector3*)&g_kvec, m, *(const Vector3*)&pos, *(const Vector3*)&dir);
-             if (rw::math::fpu::operator!=(*(const Vector3*)&tmp, *(const Vector3*)&g_kvec)) {
-                 tmp = *pm->SnapB(&hit, &tmp, 0);
+     if (SP::App() != 0) {
+         SP::cViewer* viewer = (SP::cViewer*)((IUnk*)((IUnk*)SP::App())->v50())->v1C();
+         if (viewer->GetWorldRayFromCursor((cSPVector3*)&pos, (cSPVector3*)&dir)) {
+             cPlanetModel* pm = (cPlanetModel*)SP::PlanetModel();
+             Float3 tmp;
+             pm->FUN_00b82060(&tmp, &pos, &dir);
+             if (flag == 1 && tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) {
+                 float dist = (float)sqrt((double)pos.x * pos.x + ((double)pos.z * pos.z + (double)pos.y * pos.y)) * 0.99f;
+                 float w = ((cPlanetModel*)SP::PlanetModel())->FUN_00b7e4d0() * 0.8f;
+                 const float& m = (dist < w) ? dist : w;
+                 float mv = m;
+                 Float3 hit;
+                 tmp = *(Float3*)SP::TangentToSphere((Vector3*)&hit, *(const Vector3*)&g_kvec, mv, *(const Vector3*)&pos, *(const Vector3*)&dir);
+                 if (rw::math::fpu::operator!=(*(const Vector3*)&tmp, *(const Vector3*)&g_kvec))
+                     tmp = *pm->SnapB(&hit, &tmp, 0);
              }
-         }
-         float h = pm->GetWaterHeight();
-         float t;
-         if (IntersectRaySphere(&pos, &dir, &g_kvec, h, &t)) {
-             float dz = tmp.z - pos.z;
-             float dy = tmp.y - pos.y;
-             float dx = tmp.x - pos.x;
-             float d2 = dz * dz + dy * dy + dx * dx;
-             if ((tmp.x == g_kvec.x && tmp.y == g_kvec.y && tmp.z == g_kvec.z) || d2 > h * h) {
-                 tmp.x = dir.x * h + pos.x;
-                 tmp.y = dir.y * h + pos.y;
-                 tmp.z = dir.z * h + pos.z;
+             {
+                 float t;
+                 if (IntersectRaySphere(&pos, &dir, &g_kvec, pm->GetWaterHeight(), &t)) {
+                     if ((const Vec&)tmp == (const Vec&)g_kvec || t * t < Vec::DistanceSquared((const Vec&)tmp, (const Vec&)pos)) {
+                         (Vec&)tmp = (const Vec&)dir * t + (const Vec&)pos;
+                     }
+                 }
              }
+             return F3R(tmp);
          }
-         *out = tmp;
-         return out;
-     } else {
-         out->x = g_kvec.x;
-         out->y = g_kvec.y;
-         out->z = g_kvec.z;
-         return out;
      }
+     return F3R(g_kvec);
 }
 
 // @ 0x00b34c60
