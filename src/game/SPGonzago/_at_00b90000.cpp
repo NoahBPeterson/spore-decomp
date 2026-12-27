@@ -1129,7 +1129,7 @@ struct CharRange { char* mpBegin; char* mpEnd; };
 typedef void (*GameDataFn)();
 template<class T> struct PtrVec { T** mpBegin; T** mpEnd; };
 template<class T> struct VecOut { char mPad0[4]; PtrVec<T> mVec; };
-#define kTribeTypeTag ((const void*)0x018c6d19)
+extern "C" char g_18c6d19[];
 struct cPlanetModel_s00b9_bed0;
 struct cSpawner;
 struct cGameNounManager_s00b9_bed0 {
@@ -1144,7 +1144,7 @@ namespace SP {
 }
 struct cPlanetModel_s00b9_bed0 {
     float* PickPoint(float* out);              // 0x00b81720
-    __forceinline bool IsPointValid(const float* pos) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pos); }     // 0x00b7e3e0
+    __forceinline bool IsPointRejected(const float* pos) { return ((cPlanetModel_s00b7e3e0*)this)->FUN_00b7e3e0((float*)pos); }     // 0x00b7e3e0
     int    GetContinent(const float* pos);     // 0x00b88590
 };
 struct cArithmeticaProgram {
@@ -7727,8 +7727,9 @@ void __cdecl FUN_00b9bed0(void* arg)
     if (nouns == 0) return;
     VecOut<void>* data = nouns->GetGameDataVector(
         (GameDataFn)&CreateGameDataVector, &Fn_00d3d420, &FUN_00accbb0, &FUN_00b1e500,
-        kTribeTypeTag);                                              // 0xb21340
-    int nounCount = (int)(data->mVec.mpEnd - data->mVec.mpBegin);
+        g_18c6d19);                                               // 0xb21340
+    PtrVec<void>& tribes = data->mVec;
+    int nounCount = (int)(tribes.mpEnd - tribes.mpBegin);
     cPlanetModel_s00b9_bed0* model = (cPlanetModel_s00b9_bed0*)SP::PlanetModel();                          // 0xb3d350
     if (model == 0) return;
 
@@ -7748,27 +7749,18 @@ void __cdecl FUN_00b9bed0(void* arg)
         do {
             Vec3 v;
             v.x = g_starPos.x; v.y = g_starPos.y; v.z = g_starPos.z;
-            int index = (int)(it - list->mpBegin);
             bool found = false;
+            int index = (int)(it - list->mpBegin);
             for (int trial = 0; trial < 500; trial++) {
                 if (found) break;
                 float out[3];
                 float* p = model->PickPoint(out);                     // 0xb81720
-                v.x = p[0]; v.y = p[1]; v.z = p[2];
-                bool valid = model->IsPointValid(&v.x);               // 0xb7e3e0
+                v = *(const Vec3*)p;
+                bool valid = !model->IsPointRejected(&v.x);               // 0xb7e3e0
                 if (numTribes > (float)index) {
-                    if (!valid) { found = false; }
-                    else {
-                        found = FUN_00b94420(arg, &v.x, kFloatMax,
-                                             minDist, maxSlope) != 0;  // 0xb94420
-                    }
+                    found = valid && FUN_00b94420(arg, &v.x, kFloatMax, minDist, maxSlope);
                 } else {
-                    if (!valid) { found = false; }
-                    else {
-                        found = FUN_00b94670(arg, &v.x, kFloatMax,
-                                             kFloatMax, minDist, maxDist,
-                                             maxSlope);                // 0xb94670
-                    }
+                    found = valid && FUN_00b94670(arg, &v.x, kFloatMax, kFloatMax, minDist, maxDist, maxSlope);
                 }
             }
             if (found) {
@@ -7783,7 +7775,9 @@ void __cdecl FUN_00b9bed0(void* arg)
     int n = spawner->CountSpawns();                                   // 0xc71120
     if (n > 0) {
         do {
-            cGameData_s00b9_bed0* d = (cGameData_s00b9_bed0*)list->mpBegin[i];
+            void* const& item = list->mpBegin[i];
+            _ReadWriteBarrier();
+            cGameData_s00b9_bed0* d = (cGameData_s00b9_bed0*)item;
             float* p = ((::cGameData_s006e_64f0*)d)->GetPos();         // 0x6e64f0
             if (p[0] == g_starPos.x && p[1] == g_starPos.y &&
                 p[2] == g_starPos.z) {

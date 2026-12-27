@@ -80,6 +80,8 @@ using SP::cPropertyList;
 #include "SP/GonzagoSystems.h"
 #include "SP/cSPUIEventLog.h"
 #include "cSPVector3.h"
+#include "cSPQuaternion.h"
+#include "SPGonzago/CreatureBaseCallees.h"
 typedef rw::math::fpu::Vector3Template<float, 0> RwVector3;
 struct cVec3;
 struct DirtyStateKey;
@@ -1279,7 +1281,9 @@ extern f32 gF_0140d0cc;   // 0x0140d0cc  (-1/3)
 extern f32 gF_013eb1bc;   // 0x013eb1bc  (-1.0)
 extern "C" f32 DAT_01485720;   // 0x01485720  ( 1.0)
 struct Global169b41c {
-    u8    pad000[0x1c];
+    u8    pad000[0x14];
+    void* mpNewborn;      // 0x14  the tribe member born last
+    u8    pad018[0x1c - 0x18];
     void* mpObj;          // 0x1c
 };
 extern "C" Global169b41c* g_pSList;   // 0x0169b41c
@@ -7255,15 +7259,21 @@ struct cTribe_s00cd8070 {
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
-    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v60();
+    virtual const Vector3_s00cd8070& GetPosition();
+    virtual void v68(); virtual void v6c();
     virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
     virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
     virtual cCreatureVector_s00cd8070* GetMembers();
-    virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0();
+    virtual void v94();
+    virtual SP::cSPCreatureBase* AddMember(int);
+    virtual void v9c(); virtual void va0();
     virtual void va4(); virtual void va8();
     virtual char* GetHut();
     uint32_t pad04[(0x120 - 4) / 4];
     cPositional_s00cd8070 mPositional;
+    uint32_t pad124[(0x234 - 0x124) / 4];
+    uint32_t mIdentityID;
     void FUN_00c8e730(int);
     void FUN_00c8eb50(ResourceKey_s00cd8070*);
     void FUN_00c93000();
@@ -7416,6 +7426,9 @@ public:
     cTribePlanner_s00cd8070 mPlanner;
     uint32_t pad2fc[(0x394 - 0x2fc) / 4];
     cTribeMusic_s00cd8070* mpMusic;
+    uint32_t pad398[(0x3a0 - 0x398) / 4];
+    uint8_t pad3a0[3];
+    bool mbBabyBorn;
     bool HandleMessage(uint32_t, void*);
     void FUN_00cd5010(void* obj) { ((cTribeModeStrategy*)this)->NotifyDataCreated((CIdLookup*)obj); }
     void NotifyDataDestroyed(void* obj) { ((cTribeModeStrategy*)this)->NotifyDataDestroyed((CIdLookup*)obj); }
@@ -7423,7 +7436,7 @@ public:
     void SetTrackHut(bool enable) { ((cTribeModeStrategy*)this)->SetTrackHut(enable); }
     void FUN_00cd5b80();
     void FUN_00cd4b70(int v) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, v); }
-    void FUN_00cd7320(Vector3_s00cd8070);
+    void OnBabyBorn(Vector3_s00cd8070);
 };
 
 struct cTerrainCameraController_b12890 { void FUN_00b12dd0(float* position, int rotation, bool instant); };   // 0x00b12dd0
@@ -7574,7 +7587,7 @@ void cTribeModeStrategy::ShowTribeUI()
     if (!mb_3a3) {
         cTribe_s00cd8070* tribe = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetPlayerTribe();
         if (tribe)
-            ((cTribeModeStrategy_s00cd8070*)this)->FUN_00cd7320(((cPositional_s00cd8070*)(tribe->GetHut() + 0x34))->GetPosition());
+            ((cTribeModeStrategy_s00cd8070*)this)->OnBabyBorn(((cPositional_s00cd8070*)(tribe->GetHut() + 0x34))->GetPosition());
     }
     InitButtonTable();
     FUN_00d49450();
@@ -7593,6 +7606,61 @@ void cTribeModeStrategy::ShowTribeUI()
     if (!themes)
         AssignRef_00cd7770(themes, (cTribeStartObject*)new ("Simulator/cThemeMusicManager", 0, 0, 0, 0) ThemeMgr);
     message.Destruct();
+}
+
+struct CAN { void fb80(int position, int orientation); };
+struct CB;
+extern "C" char* __fastcall FUN_00c0bc00(CB* self) throw(...);
+struct IVec; IVec* FUN_00e398e0(unsigned, rw::math::fpu::Vector3Template<float,0>*, rw::math::fpu::Vector3Template<float,0>*, rw::math::fpu::Vector3Template<float,0>*, unsigned, unsigned, unsigned);  // 0x00e398e0
+void SetGlobalProperty(int, float);  // 0x005ca880
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector3f_s00cd8070;
+struct RwQuaternion;
+extern "C" RwQuaternion* QuaternionFromFacingAndUp_0069b600(RwQuaternion* out, const RwVector3& facing, const RwVector3& up) throw(...);
+static __forceinline Vector3_s00cd8070 operator-(const Vector3_s00cd8070& a, const Vector3_s00cd8070& b) { return Vector3_s00cd8070(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline float LengthSquared_s00cd8070(const Vector3_s00cd8070& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static __forceinline cSPVector3 Scaled_s00cd8070(const Vector3_s00cd8070& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline Vector3_s00cd8070 Normalized_s00cd8070(const Vector3_s00cd8070& v)
+{
+    return (const Vector3_s00cd8070&)Scaled_s00cd8070(v, 1.0f / sqrtf(LengthSquared_s00cd8070(v) + 1e-8f));
+}
+
+// @ 0x00cd7320
+// A baby hatched at `position`: adds it to the player's tribe there, facing the village, and announces it.
+void cTribeModeStrategy_s00cd8070::OnBabyBorn(Vector3_s00cd8070 position)
+{
+    cTribe_s00cd8070* tribe = (cTribe_s00cd8070*)SP::NounManager()->GetPlayerTribe();
+    SP::cSPCreatureBase* baby = tribe->AddMember(0);
+    if (baby) {
+        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+        {
+            Vector3_s00cd8070 facing = Normalized_s00cd8070(tribe->GetPosition() - position);
+            QuaternionFromFacingAndUp_0069b600((RwQuaternion*)&orientation, (const RwVector3&)facing, (const RwVector3&)position);
+        }
+        ((cSPCreatureBase_s00c1_2310*)baby)->InterruptAnimation(0x640358f, -1, 0);
+        SP::cSpatialObject* spatial = (SP::cSpatialObject*)((char*)baby + 0xc0);
+        spatial->SetPosition((const cSPVector3&)position);
+        spatial->SetOrientation((const cSPQuaternion&)orientation);
+        ((CAN*)baby)->fb80((int)&position, (int)&orientation);
+        ((cSPCreatureBase_s00c1_d640*)baby)->FUN_00c1d640("vcode_baby_born", 2, 0);
+        SP::cTelemetryItem* item = (SP::cTelemetryItem*)((void* (__thiscall*)(void*, void*, cSPVector3))::FUN_00cd52e0)(gpTribeModeObject, (void*)3, (const cSPVector3&)position);
+        if (item) {
+            item->SetDataSize(8);
+            ((uint32_t*)item->mData.mpBegin)[7] = 0;
+        }
+        if (g_pSList) {
+            g_pSList->mpNewborn = baby;
+            SP::EventLog()->PostFeedbackEvent(0x6a602ea9, 0x182cd6ce, (const float*)&tribe->mPositional.GetPosition(), false, 1, 0);
+        }
+        ((cTribeModeStrategy_s00cd6980*)gpTribeModeObject)->RaiseEvent(0x11ade9ce);
+        uint32_t identity = tribe->mIdentityID;
+        {
+            uint32_t none[3] = { 0, 0, 0 };
+            FUN_00e398e0(0x782e0768, (RwVector3f_s00cd8070*)::FUN_00c0bc00((CB*)baby), (RwVector3f_s00cd8070*)::FUN_00c0bc00((CB*)baby),
+                         (RwVector3f_s00cd8070*)none, identity, identity, 0);
+        }
+        SetGlobalProperty(0x70d32097, 1.0f);
+        mbBabyBorn = true;
+    }
 }
 
 // @ 0x00cd8070
@@ -7834,7 +7902,7 @@ bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgDa
         return false;
     case 0x63bbc42: {
         Vector3_s00cd8070 pos(*(Vector3_s00cd8070*)((char*)msg->m28 + 4));
-        FUN_00cd7320(pos);
+        OnBabyBorn(pos);
         return false;
     }
     case 0x6677221:

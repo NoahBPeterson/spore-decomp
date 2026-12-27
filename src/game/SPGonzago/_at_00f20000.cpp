@@ -5282,7 +5282,9 @@ struct S_005507a0 { void* f(); };
 struct AssetMeta_s2a490 { __forceinline unsigned __int64* GetAssetID() { return (unsigned __int64*)((S_005507a0*)this)->f(); } }; // 0x005507a0
 struct AutoRefCount { AutoRefCount* AsPPTypeParam(); };
 struct AutoRef_s2a490 { void* mpObject; __forceinline AutoRef_s2a490* AsPPTypeParam() { return (AutoRef_s2a490*)((AutoRefCount*)this)->AsPPTypeParam(); } }; // 0x00a16f40
-struct DeclareVec_s2a490 { void push_back(const DeclareParam_s2a490* value); }; // 0x004e19a0
+struct Triple_004e19a0;
+struct TripleVector_004e19a0 { void push_back(const Triple_004e19a0& value); }; // SPTribeTool.cpp
+struct DeclareVec_s2a490;
 extern "C" {
 extern "C" bool IsBakeableType(unsigned int, unsigned char) throw(...);
 static __forceinline bool FUN_004bbe20(int assetData, int unused) throw() { return IsBakeableType(assetData, (unsigned char)unused); }
@@ -5305,46 +5307,53 @@ static inline SP::Pollen::PollinatorAssetDirectory* Directory_s2a490() { return 
 typedef char (__thiscall* ResolveFn_s2a490)(void*, const ResKey_s2a490*, AutoRef_s2a490*, int, int, int, int);
 
 // @ 0x00f2ac30
-bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* param_1, int* param_2, DeclareVec_s2a490* param_3)
+bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* asset, int* outId, DeclareVec_s2a490* pending)
 {
     bool resolved = true;
-    unsigned __int64* const serverId = (unsigned __int64*)param_2;
-    if (param_1->mId != 0)
+    unsigned __int64* const serverId = (unsigned __int64*)outId;
+    if (asset->mId != 0)
         *serverId = (unsigned __int64)-1;
-    if (FUN_004bbe20(param_1->mAssetData, 0) && param_1->mId != 0) {
+    if (FUN_004bbe20(asset->mAssetData, 0) && asset->mId != 0) {
         SP::Pollen::PollinatorAssetDirectory* const directory = Directory_s2a490();
-        unsigned __int64 local;
-        if (directory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
-            param_1->mId = 0;
-            *serverId = local;
+        // The lookup frame holds the state, 64-bit id and resource key on 4-byte boundaries.
+#pragma pack(push, 4)
+        struct AssetLookup {
+            int mode;
+            unsigned __int64 serverId;
+            ResKey_s2a490 key;
+        } lookup;
+#pragma pack(pop)
+        if (directory->GetServerId(*(const EA::ResourceMan::Key*)asset, &lookup.serverId, 0)) {
+            asset->mId = 0;
+            *serverId = lookup.serverId;
         } else {
-            const int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
-            switch (mode) {
+            lookup.mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)asset);
+            switch (lookup.mode) {
             case 0:
                 break;
             case 1:
             case 2: {
-                ResKey_s2a490 key;
-                key.mId = param_1->mId;
-                key.mType = 0x30bdee3;
-                key.mSub = param_1->mSub;
                 ResourceRef_s2a490 ref;
+                ResKey_s2a490& key = lookup.key;
+                key.mId = asset->mId;
+                key.mType = 0x30bdee3;
+                key.mSub = asset->mSub;
                 bool found = false;
                 if (((ResourceManager_s2a490*)SP::ResourceManager())->GetResource(key, ref.AsPPTypeParam(), 0, 0, 0, 0)) {
                     AssetMeta_s2a490* const meta = (AssetMeta_s2a490*)QueryB((Unknown**)&ref);
                     if (meta && *meta->GetAssetID() != (unsigned __int64)-1) {
-                        param_1->mId = 0;
+                        asset->mId = 0;
                         *serverId = *meta->GetAssetID();
                         found = true;
                     }
                 }
                 if (found) {
                     resolved = true;
-                } else {
-                    if ((mode == 1 || mode == 2) && param_3)
-                        param_3->push_back(param_1);
-                    resolved = false;
+                    break;
                 }
+                if ((lookup.mode == 1 || lookup.mode == 2) && pending)
+                    ((TripleVector_004e19a0*)pending)->push_back(*(const Triple_004e19a0*)asset);
+                resolved = false;
                 break;
             }
             default:

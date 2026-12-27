@@ -15233,58 +15233,75 @@ __declspec(noinline) static void sPlayEffect(int bBackground, const uint32* pEff
         pEffect->Release();
 }
 
-KeyPair* FUN_005701b0(KeyPair* begin, KeyPair* end, const int* pKey, KeyPairCompare compare);   // 0x005701b0 lower_bound, unsigned keys
-
-// 0x00e77ac0: drop the cell's loot, push every piece away from a position and note it in the list
-__declspec(noinline) static void sDropPieces(void* cell, KeyMap4* list, int loot, const Vector3* pos, float t)
+// eastl::lower_bound over the map's pairs; the game links the copy at 0x005701b0
+__declspec(noinline) inline KeyPair* FUN_005701b0(KeyPair* begin, KeyPair* end, const int* pKey, KeyPairCompare compare)
 {
-    int level = I(cell, 0x358);
-    if (level == 0)
-        return;
-    --level;
-    int lo = 0, hi = 0x13;
-    const int* pLevel = level < 0 ? &lo : &level;
-    if (*pLevel > 0x13) pLevel = &hi;
-    int count = 0;
-    int pieces[0x200];
-    ::sDropLoot(I(cell, 0x108), (char*)cell + 0xfc, I(cell, 0x35c), &F(cell, 0x4c), F(cell, 0x58), *pLevel,
-              loot, *(int*)&t, pieces, &count);
-    float inv = 1.0f / t;
-    for (int i = 0; i < count; i++) {
-        cCellPool* pool = (cCellPool*)(gCellGame + 0x1c);
-        void* piece = pool->Get(pieces[i]);
-        float dx = F(piece, 0x4c) - pos->x;
-        float dy = F(piece, 0x50) - pos->y;
-        float dz = F(piece, 0x54) - pos->z;
-        float dist = (float)sqrt((double)(dy * dy + dz * dz + dx * dx));
-        float f = 1.0f / (dist * dist + gMinPos);
-        F(piece, 0x1c4) += f * dx * inv * 10.0f;
-        F(piece, 0x1c8) += f * dy * inv * 10.0f;
-        F(piece, 0x1cc) += f * dz * inv * 10.0f;
+    int count = end - begin;
+    while (count > 0) {
+        KeyPair* it = begin;
+        const int half = count >> 1;
+        it += half;
+        if ((uint32)it->mKey < (uint32)*pKey) {
+            begin = ++it;
+            count -= half + 1;
+        } else
+            count = half;
+    }
+    return begin;
+}
 
-        int key = pieces[i];
-        KeyPair* end = list->mpEnd;
-        KeyPair* it = FUN_005701b0(list->mpBegin, end, &key, list->mCompare);
+// KeyMap4's operator[], for keys that compare unsigned
+static __forceinline int& IndexUnsigned(KeyMap4* map, const int key)
+{
+    KeyPair* const end = map->mpEnd;
+    KeyPair* const begin = map->mpBegin;
+    KeyPair* it = FUN_005701b0(begin, end, &key, map->mCompare);
+    if (it == end || (uint32)key < (uint32)it->mKey) {
+        KeyPair value;
+        value.mKey = key;
+        value.mValue = 0;
+        if (it != end && (uint32)key < (uint32)it->mKey)
+            it = FUN_005701b0(begin, it, &value.mKey, map->mCompare);
+        else
+            it = FUN_005701b0(it, end, &value.mKey, map->mCompare);
         if (it == end || (uint32)key < (uint32)it->mKey) {
-            KeyPair value;
-            value.mKey = key;
-            value.mValue = 0;
-            if (it == end || (uint32)key >= (uint32)it->mKey)
-                it = FUN_005701b0(it, end, &value.mKey, list->mCompare);
-            else
-                it = FUN_005701b0(list->mpBegin, it, &value.mKey, list->mCompare);
-            if (it == end || (uint32)key < (uint32)it->mKey) {
-                int index = it - list->mpBegin;
-                if (it == end && end != list->mpCapacity) {
-                    list->mpEnd = end + 1;
-                    *end = value;
-                } else {
-                    list->insertAt(it, &value);
-                }
-                it = list->mpBegin + index;
+            const int index = it - begin;
+            if (it == end && end != map->mpCapacity) {
+                map->mpEnd = end + 1;
+                new (end) KeyPair(value);
+            } else {
+                map->insertAt(it, &value);
             }
+            it = map->mpBegin + index;
         }
-        it->mValue = pieces[i];
+    }
+    return it->mValue;
+}
+static __forceinline const int& MaxLevel(const int& a, const int& b) { return a < b ? b : a; }
+static __forceinline const int& MinLevel(const int& a, const int& b) { return b < a ? b : a; }
+static __forceinline float PushLength(const Vector3f& v) { const float s = v.y * v.y; return sqrtf(s + v.z * v.z + v.x * v.x); }
+
+// @ 0x00e77ac0
+// Drops the cell's loot, pushes every piece away from a position and notes it in the list.
+__declspec(noinline) static void sDropPieces(cCell* cell, KeyMap4* list, int loot, const Vector3f* pos, float t)
+{
+    if (cell->mSourceLevel == 0)
+        return;
+    int pieces[0x200];
+    const int level = cell->mSourceLevel - 1;
+    const int& drops = MinLevel(MaxLevel(level, 0), 0x13);
+    int count = 0;
+    ::sDropLoot(cell->mType, &cell->mKey, cell->mEffectGroup, &cell->mPosition.x, cell->mRadius,
+                drops, loot, t, pieces, &count);
+    for (int i = 0; i < count; i++) {
+        cCell* piece = (cCell*)gspCellGame->mCellPool.Get(pieces[i]);
+        Vector3f away; away.x = piece->mPosition.x - pos->x; away.y = piece->mPosition.y - pos->y; away.z = piece->mPosition.z - pos->z;
+        const float distance = PushLength(away);
+        const Vector3f push = away * (1.0f / (distance * distance + 1.5258789e-05f)) * (1.0f / t) * 10.0f;
+        piece->mGoalVelocity.x += push.x;
+        piece->mGoalVelocity.y += push.y;
+        piece->mGoalVelocity.z += push.z;
+        IndexUnsigned(list, pieces[i]) = pieces[i];
     }
 }
 }  // namespace SP
@@ -15348,12 +15365,12 @@ __declspec(noinline) static void FUN_00e7b7c0(void* list, void* x, void* pos, fl
         return;
     if (I(x, 0xfc) != 0) {
         int loot = FUN_00e4cce0(7);
-        SP::sDropPieces(x, (KeyMap4*)list, loot, (const Vector3*)pos, t);
+        SP::sDropPieces((cCell*)x, (KeyMap4*)list, loot, (const Vector3f*)pos, t);
     } else {
         void* ref;
         ConstructHandle(&ref);
         void* def = FUN_00e4cc40(I(x, 0x108), &ref);
-        SP::sDropPieces(x, (KeyMap4*)list, I(def, 0xd8), (const Vector3*)pos, t);
+        SP::sDropPieces((cCell*)x, (KeyMap4*)list, I(def, 0xd8), (const Vector3f*)pos, t);
         ReleaseHandle(&ref);
     }
     uint32 key = 0xf620401c;

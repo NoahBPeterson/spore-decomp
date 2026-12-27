@@ -4758,6 +4758,7 @@ RegList* ElemVec::get(int* key)
     return &it->list;
 }
 
+extern "C" SP::cDataSerializerGeneric g_1566000[];
 // @ 0x00ad0d90
 void __cdecl FUN_00ad0d90(void* stream, ElemVec* vec)
 {
@@ -4765,81 +4766,79 @@ void __cdecl FUN_00ad0d90(void* stream, ElemVec* vec)
     Elem20* ve = vec->end;
     void* cleared = FUN_00accec0((uchar*)ve, (uchar*)ve, (uchar*)vb);
     ((ThisCall*)vec)->FUN_00aca7b0((int*)cleared, (int*)vec->end);
-    vec->end = vec->begin;
+    vec->end -= ve - vb;
 
+    TribeStream_ad0710* reader = (TribeStream_ad0710*)stream;
     int count = 0;
-    void* obj = VTC(stream, 0x20, TC_p0)(stream);
-    void* io  = VTC(obj, 0x18, TC_p0)(obj);
+    void* io = reader->GetChild()->GetStream();
     EA::IO::ReadInt32((EA::IO::IStream*)io, &count, 1, 0);
 
-    for (int i = 0; i < count; ++i) {
-        Elem20 entry;
-        entry.list.vt = (void*)0x0145a164;
-        entry.list.b8 = 0;
-        entry.list.b9 = 0;
-        entry.list.vec.begin  = 0;
-        entry.list.vec.end    = 0;
-        entry.list.vec.cap    = 0;
-        entry.list.vec.alloc0 = 0;
-        entry.list.vec.alloc1 = 0;
+    for (unsigned i = 0; i < (unsigned)count; ++i) {
+        RegList list;
+        list.vt = g_145a164;
+        list.vec.begin = 0;
+        list.vec.end = 0;
+        list.vec.cap = 0;
+        int key;
 
-        void* o2 = VTC(stream, 0x20, TC_p0)(stream);
-        void* i2 = VTC(o2, 0x18, TC_p0)(o2);
-        EA::IO::ReadInt32((EA::IO::IStream*)i2, &entry.key, 1, 0);
-        VTC(stream, 0x1c, TC_v0)(stream);
+        void* i2 = reader->GetChild()->GetStream();
+        EA::IO::ReadInt32((EA::IO::IStream*)i2, &key, 1, 0);
+        reader->Finish();
 
-        CVarListSerializer ser;
-        ser.ctor(&entry, (void*)0x01566000, 0x1a80d26);
-        ser.Read(stream);
-        VTC(stream, 0x1c, TC_v0)(stream);
+        SP::cVarListSerializer ser(&list, g_1566000, SP::cVarListSerializer::kSignature);
+        ser.Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+        reader->Finish();
 
         Elem20 value;
-        value.key     = entry.key;
-        value.list.vt = (void*)0x0145a164;
-        value.list.b8 = entry.list.b8;
-        value.list.b9 = entry.list.b9;
-        value.list.vec.begin  = 0;
-        value.list.vec.end    = 0;
-        value.list.vec.cap    = 0;
-        value.list.vec.alloc0 = 0;
-        value.list.vec.alloc1 = 0;
-        FUN_00aca9d0(&value.list.vec, 0, &entry.list.vec);
-
+        value.key     = key;
+        value.list.vt = g_145a164;
+        value.list.b8 = list.b8;
+        value.list.b9 = list.b9;
+        value.list.vec.FUN_00aca9d0(&list.vec);
+        Elem20* first = vec->begin;
         Elem20* last = vec->end;
-        Elem20* it = (Elem20*)FUN_00aca1f0(vec->begin, last, &value.key, vec->less);
-        bool fresh;
-        Elem20* slot;
+        Elem20* it = (Elem20*)FUN_00aca1f0(first, last, &value.key, vec->less);
+        struct InsertResult { Elem20* slot; bool fresh; } result;
         if (it != last && value.key >= it->key) {
-            fresh = false;
-            slot  = it;
+            result.slot = it;
+            result.fresh = false;
         } else {
+            int index = (int)(it - vec->begin);
             if (it == last && last != vec->cap) {
-                Elem20* e = last;
+                Elem20* __restrict e = last;
                 vec->end = e + 1;
                 if (e) {
                     e->key     = value.key;
-                    e->list.vt = (void*)0x0145a164;
+                    e->list.vt = g_145a164;
                     e->list.b8 = value.list.b8;
                     e->list.b9 = value.list.b9;
-                    FUN_00aca9d0(&e->list.vec, 0, &value.list.vec);
+                    e->list.vec.FUN_00aca9d0(&value.list.vec);
                 }
             } else {
-                FUN_00ad0590(vec, 0, it, &value);
+                ((void (__thiscall*)(ElemVec*, Elem20*, Elem20*))FUN_00ad0590)(vec, it, &value);
             }
-            slot  = vec->begin + (int)(it - vec->begin);
-            fresh = true;
+            result.slot  = vec->begin + index;
+            result.fresh = true;
         }
 
-        destroyRegVec(&value.list.vec);
-        if (!fresh) {
-            slot->list.b8 = entry.list.b8;
-            slot->list.b9 = entry.list.b9;
-            ((VO*)&slot->list.vec)->FUN_00acbd90((int*)&entry.list.vec);
+        for (RegElem* pos = value.list.vec.begin; pos < value.list.vec.end; ++pos)
+            VTC(pos, 0, TC_v1)(pos, 0);
+        if (value.list.vec.begin && ((int*)value.list.vec.begin)[-1])
+            EASTL_allocator_deallocate(value.list.vec.begin);
+        if (!result.fresh) {
+            result.slot->list.b8 = list.b8;
+            result.slot->list.b9 = list.b9;
+            ((VO*)&result.slot->list.vec)->FUN_00acbd90((int*)&list.vec);
         }
-        destroyRegVec(&entry.list.vec);
+        RegElem* end = list.vec.end;
+        list.vt = g_145a164;
+        for (RegElem* pos = list.vec.begin; pos < end; ++pos)
+            VTC(pos, 0, TC_v1)(pos, 0);
+        if (list.vec.begin && ((int*)list.vec.begin)[-1])
+            EASTL_allocator_deallocate(list.vec.begin);
     }
 
-    VTC(stream, 0x1c, TC_v0)(stream);
+    reader->Finish();
 }
 
 // @ 0x00ad1000
