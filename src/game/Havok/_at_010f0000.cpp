@@ -2119,10 +2119,10 @@ ContinuousSim* ContinuousSim::init(int owner)
     mField06 = 1;
     mField0c = 1;
     mVtable = g_ContinuousSimVtable;
-    mField14 = 0;
     mArrayData = 0;
     mField1c = 0;
     mCapacityAndFlags = 0x80000000;
+    mField14 = 0;
     mOwner = owner;
     void* alloc = ((hkMemoryAllocator_s010f_19b0*)hkMemory::s_instance)->allocateChunk(0xc, 0x12);
     *(unsigned short*)((char*)alloc + 4) = 0xc;

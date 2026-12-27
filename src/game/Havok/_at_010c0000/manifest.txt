@@ -177,3 +177,7 @@
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkSphereShape_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c3880  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkTriangleShape@@UBEXABVhkTransform_s010c_3860@@MAAVhkAabb_s010c_3860@@@Z  010c4140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?isCollisionEnabled@hkGroupFilter_010c3df0@@QBE?AVhkBool_s010c_3860@@II@Z  010c3b80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?removeDuplicates@hkTypedBroadPhaseDispatcher_d0b0@@SAXAAV?$hkArray@UhkBroadPhaseHandlePair_s010cbaa0@@@@0@Z  010cc560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionSpheres@hkConvexTransformShape@@QAEHPAX@Z  010cae40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkTriangleShape_s010c_44d0@@UBE?AVhkBool_s010c_44d0@@ABUhkShapeRayCastInput_s010c_44d0@@AAUhkShapeRayCastOutput_s010c_44d0@@@Z  010c44d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkBoxShape_s010c0f80@@UBE?AVhkBool_s010c0f80@@ABUhkShapeRayCastInput_s010c0f80@@AAUhkShapeRayCastOutput_s010c0f80@@@Z  010c0af0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

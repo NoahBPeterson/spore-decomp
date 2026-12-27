@@ -75,11 +75,7 @@ class hkTransform_s010df100 { public:
     void setMul(const hkTransform_s010df100& a, const hkTransform_s010df100& b);
 };
 typedef hkTransform_s010df100 hkTransform_s010e0000;
-} class hkContactPoint_s010df100 { public:
-    hkVector4 m_position;
-    hkVector4 m_separatingNormal;
-    void setFlipped(const hkContactPoint_s010df100& other);
-}; namespace ns_010df100 { using ::hkContactPoint_s010df100;
+using ::hkContactPoint_s010df100;
 typedef hkContactPoint_s010df100 hkContactPoint_s010df100;
 struct hkProcessCdPoint { hkContactPoint_s010df100 m_contact; uint32_t m_extra[4]; };
 
@@ -1381,29 +1377,6 @@ void hkBvTreeAgent::calcStatistics(hkStatisticsCollector* c) const
 	}
 }
 
-// @ 0x010e21a0
-hkBvTreeAgent::hkBvTreeAgent(hkContactMgr* mgr)
-	: hkCollisionAgent(mgr)
-{
-	m_collisionPartners.m_capacityAndFlags = (int)0x80000000;
-	m_collisionPartners.m_data = 0;
-	m_collisionPartners.m_size = 0;
-	m_cachedAabb.m_max.x = hkRealMax();
-	m_cachedAabb.m_max.y = hkRealMax();
-	m_cachedAabb.m_max.z = hkRealMax();
-	m_cachedAabb.m_max.w = hkRealMax();
-	m_cachedAabb.m_min.x = hkRealMax();
-	m_cachedAabb.m_min.y = hkRealMax();
-	m_cachedAabb.m_min.z = hkRealMax();
-	m_cachedAabb.m_min.w = hkRealMax();
-}
-
-// @ 0x010e21f0
-hkCollisionAgent* hkBvTreeAgent::createShapeBvAgent(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010e0000& input, hkContactMgr* mgr)
-{
-	return new hkBvTreeAgent(mgr);
-}
-
 // ===================================================================================================================
 // slices s010e2270, s010e2be0, s010e3430, s010e4840, s010e5630, s010e6530
 // Shared stand-ins and helpers for the BV-tree traversal and multi-sphere agents.  The stand-ins keep an address
@@ -2538,7 +2511,7 @@ void hkBvTreeAgent::getPenetrations(const hkCdBody_s010e0000& bodyA, const hkCdB
 template void hkSymmetricAgent<hkMoppAgent>::getClosestPoints(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkCollisionInput_s010e0000&,
                                                               hkCdPointCollector_s010e0000&);
 
-// @ 0x010e53d0
+// @ 0x010e53d0 ?processCollision@?$hkSymmetricAgent@VhkMoppAgent@@@@UAEXABVhkCdBody_s010e0000@@0ABUhkProcessCollisionInput_s010e0000@@AAUhkProcessCollisionOutput@@@Z
 template void hkSymmetricAgent<hkMoppAgent>::processCollision(const hkCdBody_s010e0000&, const hkCdBody_s010e0000&, const hkProcessCollisionInput_s010e0000&,
                                                               hkProcessCollisionOutput&);
 
@@ -3823,17 +3796,22 @@ void hkConvexPieceShape::getFirstVertex(hkVector4& v) const
 	v.x = p->x; v.y = p->y; v.z = p->z; v.w = p->w;
 }
 
+// hkSphere::setRadius and hkSphere::setPositionAndRadius
+static __forceinline void hkSphereSetRadius(hkSphere_s010eb430& s, hkReal radius) { s.m_pos.w = radius; }
+static __forceinline void hkSphereSet(hkSphere_s010eb430& s, const hkVector4& pos, const hkReal& radius)
+{
+	s.m_pos.x = pos.x; s.m_pos.y = pos.y; s.m_pos.z = pos.z; s.m_pos.w = pos.w;
+	hkSphereSetRadius(s, radius);
+}
+
 // @ 0x010eb480
 const hkSphere_s010eb430* hkConvexPieceShape::getCollisionSpheres(hkSphere_s010eb430* buffer) const
 {
+	hkSphere_s010eb430* sphere = buffer;
 	for (int i = 0; i < m_numVertices; ++i)
 	{
-		const hkVector4& v = m_vertices[i];
-		buffer[i].m_pos.x = v.x;
-		buffer[i].m_pos.y = v.y;
-		buffer[i].m_pos.z = v.z;
-		buffer[i].m_pos.w = v.w;
-		buffer[i].m_pos.w = m_radius;
+		hkSphereSet(*sphere, m_vertices[i], m_radius);
+		sphere++;
 	}
 	return buffer;
 }
@@ -4039,16 +4017,22 @@ void hkAgent3Bridge_s010eb9b0::createZombie(hkAgentEntry_s010eb9b0* entry, void*
 	entry->m_agent->createZombie(id);
 }
 
+// hkCollisionDispatcher::getNewCollisionAgent
+static __forceinline hkCollisionAgent* hkGetNewCollisionAgent(const hkCollisionDispatcher_s010e0000* dispatcher, const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB,
+                                                              const hkCollisionInput_s010e0000& input, hkContactMgr* mgr)
+{
+	int typeA = bodyA.m_shape->getType();
+	int typeB = bodyB.m_shape->getType();
+	const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
+	int agentType = table[typeA][typeB];
+	hkAgentCreateFunc create = dispatcher->m_agent2Func[agentType].m_createFunc;
+	return create(bodyA, bodyB, input, mgr);
+}
+
 // @ 0x010ebab0
 void* hkAgent3Bridge_s010eb9b0::create(const hkAgent3Input_s010eb9b0& in, hkAgentEntry_s010eb9b0* entry, void* agentData)
 {
-	const hkCollisionInput_s010e0000* input = in.m_input;
-	hkCollisionDispatcher_s010e0000* dispatcher = (hkCollisionDispatcher_s010e0000*)input->m_dispatcher;
-	int typeA = in.m_bodyA->m_shape->getType();
-	int typeB = in.m_bodyB->m_shape->getType();
-	const uint8_t (*table)[32] = input->m_createPredictiveAgents ? dispatcher->m_agent2TypesPred : dispatcher->m_agent2Types;
-	uint8_t agentType = table[typeA][typeB];
-	hkCollisionAgent* agent = dispatcher->m_agent2Func[agentType].m_createFunc(*in.m_bodyA, *in.m_bodyB, *input, in.m_contactMgr);
+	hkCollisionAgent* agent = hkGetNewCollisionAgent((const hkCollisionDispatcher_s010e0000*)in.m_input->m_dispatcher, *in.m_bodyA, *in.m_bodyB, *in.m_input, in.m_contactMgr);
 	entry->m_agent = agent;
 	entry->m_streamCommand = HK_AGENT3_BRIDGE_COMMAND;
 	return agentData;

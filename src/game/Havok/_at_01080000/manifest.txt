@@ -124,7 +124,6 @@
 ../src/game/Havok/_at_01080000.cpp  ??0hkLimitedHingeConstraintData@@QAE@XZ  0108ae30  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?entityRemovedCallback@hkConstraintInstance_s0108_b2f0@@UAEXPAVhkEntity_s0108_b2f0@@@Z  0108bfd0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?setPositionAndRotation@hkRigidMotion_s0108_78b0@@QAEXABVhkVector4_s0108_78b0@@ABVhkQuaternionOps@@@Z  01088310  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_01080000.cpp  ?setDeactivationClass@hkRigidMotion_s0108_78b0@@QAEXG@Z  01088350  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?applyLinearImpulse@hkRigidMotion_s0108_78b0@@QAEXABVhkVector4_s0108_78b0@@@Z  010883c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??4hkSweptTransform_s0108_78b0@@QAEAAV0@ABV0@@Z  01088480  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?isOverlappingCollidableAdded@hkSimpleShapePhantom_c140@@QAE?AVhkBool_c140@@PAVhkCollidable_c140@@@Z  0108c550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -207,3 +206,8 @@
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseBeginCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@PAXAAVhkVector4_c140@@12@Z  0108cbe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?toiCollisionResponseEndCallback@hkMovingSurfaceConstraintData_c140@@QAEXABVhkContactPoint_c140@@MPAXAAVhkVector4_c140@@12@Z  0108ccc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?removeActionImmediately@hkWorld_s00ae_f610@@QAEXPAVhkAction_s0108_69e0@@@Z  01086030  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkMovingSurfaceConstraintData_c140@@QAEXPAX0@Z  0108cdb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?step@hkRigidMotionF420@@UAEXABUhkStepInfoF420@@@Z  01088570  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setDeactivationClass@hkRigidMotion_s0108_78b0@@QAEXH@Z  01088350  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ??0hkRigidBody_s0108_7b00@@QAE@ABVhkRigidBodyCinfo@@@Z  010878b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?CalcShapeExtentsAndObjectRadius@@YAXPBVhkShape_s0108_69e0@@PAUhkVector4_s00ae_f610@@PAVhkEntity_s010a07c0@@@Z  01087050  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

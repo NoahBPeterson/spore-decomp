@@ -292,6 +292,8 @@ class __declspec(align(16)) hkVector4_s00b6_5b10
 {
 public:
     hkReal x, y, z, w;
+    __forceinline hkReal& operator()(int i) { return (&x)[i]; }
+    __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
 
     void setRotatedDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);             // 0x010814a0
     void setTransformedPos(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& p);       // 0x01081360
@@ -572,9 +574,41 @@ extern void __cdecl hk4dGskCollidePointsWithPlane(const hk4dGskVertexCollidePoin
 extern void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s00b6_5b10* verticesA, const hkVector4_s00b6_5b10* verticesBinA,
                                                      int dimA, int dimB, const hkVector4_s00b6_5b10& direction,
                                                      hkVector4_s00b6_5b10& pointOut, hkVector4_s00b6_5b10& normalOut);     // 0x0110d1d0
-extern float __cdecl hkGsk_calcSeparatingVelocity(const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal,
-                                                  const hkVector4_s00b6_5b10& position, const hkMotionState* motionA,
-                                                  const hkMotionState* motionB, hkTime toi);
+static __forceinline float dot3_s0111(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+{
+    return a(0) * b(0) + a(1) * b(1) + a(2) * b(2);
+}
+static __forceinline void setCross_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+{
+    o(0) = a(1) * b(2) - a(2) * b(1); o(1) = a(2) * b(0) - a(0) * b(2);
+    o(2) = a(0) * b(1) - a(1) * b(0); o(3) = 0.0f;
+}
+static __forceinline void setInterpolate4_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, float t)
+{
+    const float s = 1.0f - t; o.x = s * a.x + t * b.x; o.y = s * a.y + t * b.y;
+    o.z = s * a.z + t * b.z; o.w = s * a.w + t * b.w;
+}
+static __forceinline void setSub_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+{
+    o(0) = a(0) - b(0); o(1) = a(1) - b(1); o(2) = a(2) - b(2); o(3) = a(3) - b(3);
+}
+static __forceinline void setNeg_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a)
+{
+    o(0) = -a(0); o(1) = -a(1); o(2) = -a(2); o(3) = -a(3);
+}
+static __forceinline float velAt_s0111(const hkVector4_s00b6_5b10& deltaAngle, const hkMotionState* motion, const hkVector4_s00b6_5b10& position, const hkVector4_s00b6_5b10& normal, float t)
+{
+    __declspec(align(16)) hkVector4_s00b6_5b10 arm;
+    {
+        __declspec(align(16)) hkVector4_s00b6_5b10 centre;
+        setInterpolate4_s0111(centre, motion->m_sweptTransform.m_centerOfMass0, motion->m_sweptTransform.m_centerOfMass1, (t - motion->m_sweptTransform.m_centerOfMass0.w) * motion->m_sweptTransform.m_centerOfMass1.w);
+        setSub_s0111(arm, position, centre);
+    }
+    __declspec(align(16)) hkVector4_s00b6_5b10 velocity;
+    setCross_s0111(velocity, deltaAngle, arm);
+    return dot3_s0111(velocity, normal);
+}
+static __declspec(noinline) float __cdecl hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position, float t);
 #define HK_TIMER_BEGIN_LIST(name, sub) do { \
     void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
@@ -762,6 +796,8 @@ struct hkBool_s0111_5400
 struct hkVector4_s0111_5400
 {
     float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
 
     hkVector4_s0111_5400 Sub(const hkVector4_s0111_5400& other) const;      // 011159c0
 };
@@ -805,36 +841,49 @@ struct hkMatrix3_s0111_5400
     void mul(const hkMatrix3_s0111_5400& other);
 };
 struct hkCdPointCollector_s0111_5400;
-struct hkAabbCastInput
-{
-    hkVector4_s0111_5400 m_aabb[2];      // 0x00 .. 0x1f
-    float     m_pad[6];       // 0x20 .. 0x37
-    void*     m_objA;         // 0x38
-    void*     m_shape;        // 0x3c
-};
-struct hkMoppAabbCastVirtualMachine_s0111_5400
-{
-    char      m_pad0[0x10];
-    void*     m_mopp;         // 0x10
-    float     m_invScale;     // 0x14
-    void*     m_param18;      // 0x18
-    float     m_f1c;          // 0x1c
-    float     m_f20;          // 0x20
-    void*     m_collector;    // 0x24
-    void*     m_collector2;   // 0x28
-    const hkAabbCastInput* m_input;   // 0x2c
-    void*     m_mopp_at_0x20; // mopp bytecode pointer
-
-    void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
-                  hkCdPointCollector_s0111_5400* collector2);
-
-};
 // a shape, of which only virtual slot 2 is used here
 struct hkShapeSlots_s0111
 {
     virtual void slot0();
     virtual void slot1();
-    virtual void* slot2();   // +0x08
+    virtual int slot2();   // +0x08
+};
+struct hkMoppCode_s0111_5400
+{
+    char      m_pad0[0x10];
+    hkVector4_s0111_5400 m_offset;   // 0x10, w is the scale
+    const unsigned char* m_data;     // 0x20
+};
+struct hkMoppShape_s0111_5400
+{
+    char      m_pad0[0x10];
+    const hkMoppCode_s0111_5400* m_code;   // 0x10
+};
+struct hkCastBody_s0111 { hkShapeSlots_s0111* m_shape; };
+struct hkMoppBody_s0111 { const hkMoppShape_s0111_5400* m_shape; };
+struct hkAabbCastInput
+{
+    hkVector4_s0111_5400 m_aabb[2];      // 0x00 .. 0x1f  from, to
+    hkVector4_s0111_5400 m_extents;      // 0x20
+    int       m_pad30;                   // 0x30
+    const hkCastBody_s0111* m_castBody;  // 0x34
+    const hkMoppBody_s0111* m_moppBody;  // 0x38
+};
+struct hkMoppAabbCastVirtualMachine_s0111_5400
+{
+    char      m_pad0[0x10];
+    const hkMoppCode_s0111_5400* m_mopp;   // 0x10
+    float     m_invScale;     // 0x14
+    int       m_castShapeType;      // 0x18
+    float     m_earlyOutFraction;   // 0x1c
+    float     m_bestFraction;       // 0x20
+    void*     m_collector;    // 0x24
+    void*     m_collector2;   // 0x28
+    const hkAabbCastInput* m_input;   // 0x2c
+
+    void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
+                  hkCdPointCollector_s0111_5400* collector2);
+
 };
 static uchar s_moppMemReady;                 // 0x016e5ac1
 extern uchar hkThreadMemoryInit(int requirement);
@@ -1490,6 +1539,7 @@ struct MoppCompiler
     float sat;                                    // +0x3c
     char  pad40[8];
     float minCell;                                // +0x48
+    int   pad4c;
     float scan[3];                                // +0x50
 
     void putByte(int b);                          // 0x0111eb70
@@ -1744,32 +1794,23 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
 }
 
 // @ 0x011120a0
-static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal t, const hkBytes48& point, const hkReal* pBasis, const hkBytes48& axis)
+static __declspec(noinline) float __cdecl hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position, float t)
 {
-    hkReal s = (t - pBody->m_start) * pBody->m_invRange;
-    hkReal inv = HK_REAL_ONE - s;
-
-    hkBytes48 centre;
-    centre.x = inv * pBody->m_p0[0] + s * pBody->m_p1[0];
-    centre.y = inv * pBody->m_p0[1] + s * pBody->m_p1[1];
-    centre.z = inv * pBody->m_p0[2] + s * pBody->m_p1[2];
-
-    hkBytes48 d;
-    d.x = point.x - centre.x;
-    d.y = point.y - centre.y;
-    d.z = point.z - centre.z;
-
-    hkBytes48 cross;
-    cross.x = d.y * pBasis[2] - d.z * pBasis[1];
-    cross.y = d.z * pBasis[0] - d.x * pBasis[2];
-    cross.z = d.x * pBasis[1] - d.y * pBasis[0];
-
-    hkReal v = cross.x * axis.x + cross.y * axis.y + cross.z * axis.z;
-    if (!(v < HK_REAL_ZERO))
-        v *= gGskPositiveScale;
+    hkVector4_s00b6_5b10 neg;
+    setNeg_s0111(neg, linearTimInfo);
+    float result = dot3_s0111(neg, normal);
+    float velA = velAt_s0111(deltaAngles[0], motionA, position, normal, t);
+    if (velA <= 0.0f)
+        velA *= 1.2f;
     else
-        v *= gGskNegativeScale;
-    return v;
+        velA *= 0.8333333f;
+    result += velA;
+    float velB = velAt_s0111(deltaAngles[1], motionB, position, normal, t);
+    if (velB >= 0.0f)
+        velB *= 1.2f;
+    else
+        velB *= 0.8333333f;
+    return result - velB;
 }
 
 // @ 0x01112230
@@ -2364,8 +2405,7 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
                     projVel = slope;
                 else
                 {
-                    projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
-                                                           mA, mB, toi);
+                    projVel = hkGsk_calcSeparatingVelocity(mA, mB, vin.m_deltaAngle, input.m_linearTimInfo, cp.m_separatingNormal, cp.m_position, toi);
                     if (0.0f < projVel)
                         projVel = 0.0f;
                 }
@@ -2943,135 +2983,141 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
     }
 }
 
+static __forceinline float min2_s0111(float a, float b) { return a < b ? a : b; }
+static __forceinline float max2_s0111(float a, float b) { return a > b ? a : b; }
+static __forceinline void setCols_s0111(hkMatrix3_s0111_5400& m, const float* a, const float* b, const float* c)
+{
+    m.m_row[0].x = a[0]; m.m_row[0].y = b[0]; m.m_row[0].z = c[0]; m.m_row[0].w = 0.0f;
+    m.m_row[1].x = a[1]; m.m_row[1].y = b[1]; m.m_row[1].z = c[1]; m.m_row[1].w = 0.0f;
+    m.m_row[2].x = a[2]; m.m_row[2].y = b[2]; m.m_row[2].z = c[2]; m.m_row[2].w = 0.0f;
+}
+static __forceinline void setDiag_s0111(hkMatrix3_s0111_5400& m, float x, float y, float z)
+{
+    m.m_row[0].x = 0.0f; m.m_row[0].y = 0.0f; m.m_row[0].z = 0.0f; m.m_row[0].w = 0.0f;
+    m.m_row[1].x = 0.0f; m.m_row[1].y = 0.0f; m.m_row[1].z = 0.0f; m.m_row[1].w = 0.0f;
+    m.m_row[2].x = 0.0f; m.m_row[2].y = 0.0f; m.m_row[2].z = 0.0f; m.m_row[2].w = 0.0f;
+    m.m_row[0].x = x; m.m_row[1].y = y; m.m_row[2].z = z;
+}
+static __forceinline void set4_s0111(hkVector4_s0111_5400& v, float x, float y, float z, float w) { v.x = x; v.y = y; v.z = z; v.w = w; }
+static __forceinline void add4_s0111(hkVector4_s0111_5400& v, const hkVector4_s0111_5400& a) { v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w; }
+static __forceinline void copy4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a) { o.x = a.x; o.y = a.y; o.z = a.z; o.w = a.w; }
+static __forceinline void setAdd4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b)
+{
+    o(0) = a(0) + b(0); o(1) = a(1) + b(1); o(2) = a(2) + b(2); o(3) = a(3) + b(3);
+}
+static __forceinline void setSub4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b)
+{
+    o(0) = a(0) - b(0); o(1) = a(1) - b(1); o(2) = a(2) - b(2); o(3) = a(3) - b(3);
+}
+static __forceinline void mul4_s0111(hkVector4_s0111_5400& o, const float& s) { o(0) *= s; o(1) *= s; o(2) *= s; o(3) *= s; }
+static __forceinline void setZero4_s0111(float* v) { v[3] = 0.0f; v[2] = 0.0f; v[1] = 0.0f; v[0] = 0.0f; }
+static __forceinline void setMul4_s0111(hkVector4_s0111_5400& o, const float& s, const hkVector4_s0111_5400& a)
+{
+    o.x = s * a.x; o.y = s * a.y; o.z = s * a.z; o.w = s * a.w;
+}
+static __forceinline int scaleToInt2_s0111(float s, const float& v) { return hkMath::hkFloatToInt(s * v); }
+static __forceinline uint32_t min2u_s0111(uint32_t a, uint32_t b) { return a < b ? a : b; }
+static __forceinline uint32_t max2u_s0111(uint32_t a, uint32_t b) { return a > b ? a : b; }
+
+
 // @ 0x01115400
 void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector, hkCdPointCollector_s0111_5400* collector2)
 {
-    if (s_moppMemReady == 0 &&
-        (s_moppMemReady = hkThreadMemoryInit(4), s_moppMemReady == 0))
+    if (s_moppMemReady == 0 && (s_moppMemReady = hkThreadMemoryInit(4)) == 0)
         return;
 
     m_input = &input;
-
-    void* shape = (void*)input.m_shape;
-    void* moppVt = *(void**)*(void**)((const char*)&input + 0x38);
-    m_mopp = *(void**)((const char*)moppVt + 0x10);
-
+    m_mopp = input.m_moppBody->m_shape->m_code;
     m_collector = &collector;
     m_collector2 = collector2;
+    m_castShapeType = input.m_castBody->m_shape->slot2();
+    m_earlyOutFraction = 1.0f;
+    m_bestFraction = 1.0f;
 
-    void* p1 = *(void**)((const char*)&input + 0x34);
-    void* shapeObj = *(void**)p1;
-    m_param18 = ((hkShapeSlots_s0111*)shapeObj)->slot2();
-
-    m_f1c = 1.0f;
-    m_f20 = 1.0f;
-
-    const char* m = (const char*)m_mopp;
-    m_mopp_at_0x20 = *(void**)(m + 0x20);
-    hkVector4_s0111_5400 offset;
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-    offset.z = 0.0f;
-    offset.w = 0.0f;
-
-    float w = *(float*)(m + 0x1c);
-    m_invScale = 1.0f / w;
-
-    float t = w * 1.5258789e-05f;
-    hkVector4_s0111_5400 tmp;
-    tmp.x = t * input.m_aabb[1].x;
-    tmp.y = t * input.m_aabb[1].y;
-    tmp.z = t * input.m_aabb[1].z;
-    tmp.w = t * input.m_aabb[1].w;
-
-    float sum = (input.m_aabb[1].z + input.m_aabb[1].y + input.m_aabb[1].x) * 3.0f;
-
-    hkVector4_s0111_5400 pts[2];
-    pts[0].x = (input.m_aabb[0].x - *(float*)(m + 0x10)) * t;
-    pts[0].y = (input.m_aabb[0].y - *(float*)(m + 0x14)) * t;
-    pts[0].z = (input.m_aabb[0].z - *(float*)(m + 0x18)) * t;
-    pts[0].w = (input.m_aabb[0].w - *(float*)(m + 0x1c)) * t;
-    pts[1].x = (input.m_aabb[1].x - *(float*)(m + 0x10)) * t;
-    pts[1].y = (input.m_aabb[1].y - *(float*)(m + 0x14)) * t;
-    pts[1].z = (input.m_aabb[1].z - *(float*)(m + 0x18)) * t;
-    pts[1].w = (input.m_aabb[1].w - *(float*)(m + 0x1c)) * t;
-
-    (void)shape;
-    (void)sum;
-    ((hkMoppAabbCastVirtualMachine*)this)->cast((hkMoppXform const*)&offset, (const uchar*)(const char*)m_mopp_at_0x20, (float*)pts);
+    __declspec(align(16)) hkMoppXform state;
+    __declspec(align(16)) hkVector4_s0111_5400 pts[2];
+    const unsigned char* data = m_mopp->m_data;
+    setZero4_s0111(state.o);
+    m_invScale = 1.0f / m_mopp->m_offset.w;
+    state.m_scale = m_mopp->m_offset.w * 1.5258789e-05f;
+    setMul4_s0111(*(hkVector4_s0111_5400*)state.f, state.m_scale, input.m_extents);
+    state.f[4] = (input.m_extents.z + input.m_extents.y + input.m_extents.x) * 3.0f;
+    setSub4_s0111(pts[0], input.m_aabb[0], m_mopp->m_offset);
+    setSub4_s0111(pts[1], input.m_aabb[1], m_mopp->m_offset);
+    mul4_s0111(pts[0], state.m_scale);
+    mul4_s0111(pts[1], state.m_scale);
+    state.m_primOffset = 0;
+    state.m_idx = 0;
+    state.m_prop[0] = 0;
+    ((hkMoppAabbCastVirtualMachine*)this)->cast(&state, data, &pts[0].x);
 }
 
 // @ 0x011155b0
 void quickSortVector4(hkVector4_s0111_5400* base, int lo, int hi, hkVector4Less less)
 {
-    int i;
-    int j;
     do
     {
-        hkVector4_s0111_5400 pivot = base[(lo + hi) >> 1];
-        i = lo;
-        j = hi;
+        int i = hi;
+        int j = lo;
+        __declspec(align(16)) hkVector4_s0111_5400 pivot; copy4_s0111(pivot, base[(lo + hi) >> 1]);
         do
         {
-            while (less(base[i], pivot))
-                ++i;
-            while (less(pivot, base[j]))
-                --j;
-            if (j < i)
+            while (less(base[j], pivot))
+                ++j;
+            while (less(pivot, base[i]))
+                --i;
+            if (i < j)
                 break;
-            if (j != i)
+            if (i != j)
             {
-                hkVector4_s0111_5400 t = base[j];
-                base[j] = base[i];
-                base[i] = t;
+                hkVector4_s0111_5400 swapped;
+                copy4_s0111(swapped, base[i]);
+                copy4_s0111(base[i], base[j]);
+                copy4_s0111(base[j], swapped);
             }
-            --j;
-            ++i;
-        } while (i <= j);
+            --i;
+            ++j;
+        } while (j <= i);
+        if (lo < i)
+            quickSortVector4(base, lo, i, less);
+        if (j >= hi)
+            return;
+        lo = j;
+    } while (true);
+}
 
-        if (lo < j)
-            quickSortVector4(base, lo, j, less);
-        lo = i;
-    } while (hi > i);
+static __forceinline hkBool_s0111_4370 differs_s0111(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
+{
+    if (a == b || a->m_vertex != b->m_vertex)
+        return true;
+    return TWIN(a) != TWIN(b);
+}
+static __forceinline hkBool_s0111_4370 notReversed_s0111(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
+{
+    if (TWIN(a) != b->m_vertex || TWIN(b) != a->m_vertex)
+        return true;
+    return &edges[a->m_twin] == b;
+}
+static __forceinline bool keeps_s0111(const hkGeomEdge* edges, const hkGeomEdge* a0, const hkGeomEdge* a1, const hkGeomEdge* b)
+{
+    if ((!differs_s0111(edges, a0, b) || differs_s0111(edges, a1, b)) && !notReversed_s0111(edges, a0, b))
+        return true;
+    return notReversed_s0111(edges, a1, b);
 }
 
 // @ 0x01115730
 hkBool_s0111_5400 sharesEdgePair(const hkGeomEdge* edges, const hkGeomEdge* a0, const hkGeomEdge* b0, const hkGeomEdge* a1, const hkGeomEdge* b1)
 {
-    bool e0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) != TWIN(b0);
-    bool e1 = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) != TWIN(b1);
-    if (!(e0 && e1))
-        return hkBool_s0111_5400(0);
-
-    // Block D: pairing (a0, b1) decides whether the two faces keep the edge.
-    bool aPairOk = a0 == b1 || a0->m_vertex != b1->m_vertex || TWIN(a0) == TWIN(b1);
-    // Block E: pairing (a1, b1).
-    bool ePairAlign = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) == TWIN(b1);
-
-    // Block F/G: fold the (a0, b1) and (a1, b1) twin pairings.
-    bool t0Matches = TWIN(a0) == b1->m_vertex && TWIN(b1) == a0->m_vertex;
-    bool p0AgainstB1 = &edges[a0->m_twin] == b1;
-    bool t1Matches = TWIN(a1) == b1->m_vertex && TWIN(b1) == a1->m_vertex;
-    bool p1AgainstB1 = &edges[a1->m_twin] == b1;
-    bool t1PairOk = t1Matches && p1AgainstB1;
-
-    bool reachedF = !aPairOk || ePairAlign == false;
-    bool z;
-    if (reachedF && t0Matches && !p0AgainstB1)
-        z = true;
-    else
-        z = !t1PairOk;
-
-    // Blocks I/J/K/M: fold the (a0, b0) and (a1, b0) pairings.
-    bool m0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) == TWIN(b0);
-    bool m1 = a1 != b0 && a1->m_vertex == b0->m_vertex && TWIN(a1) == TWIN(b0);
-    bool c0a = &edges[a0->m_twin] == b0 && edges[a0->m_twin].m_vertex == b0->m_vertex
-        && TWIN(b0) == a0->m_vertex;
-    bool t1AgainstB0 = &edges[a1->m_twin] == b0 && TWIN(a1) == b0->m_vertex
-        && TWIN(b0) == a1->m_vertex;
-    bool h = z ? (m0 || !m1 ? !c0a : false) : false;
-
-    return hkBool_s0111_5400(h ? 1 : 0);
+    const bool apart0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) != TWIN(b0);
+    const bool apart1 = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) != TWIN(b1);
+    const hkBool_s0111_4370 apart = apart0 && apart1;
+    if (!apart)
+        return apart;
+    const bool first = keeps_s0111(edges, a0, a1, b1);
+    const bool second = keeps_s0111(edges, a0, a1, b0);
+    if (first && second)
+        return true;
+    return false;
 }
 
 // @ 0x01115950
@@ -3179,145 +3225,61 @@ void quickSortWeightedNeighbour(WeightedNeighbour* base, int lo, int hi, Weighte
 // @ 0x01115d00
 void hkGeomConvexHullBuilder::getAabb(const hkArrayVector4& verts, hkAabb_s0111_5400& aabb)
 {
-    if (verts.m_size < 1)
+    if (verts.m_size <= 0)
         return;
 
-    const hkVector4_s0111_5400& first = verts.m_data[0];
-    aabb.m_min = first;
-    aabb.m_max = first;
+    copy4_s0111(aabb.m_min, verts.m_data[0]);
+    copy4_s0111(aabb.m_max, verts.m_data[0]);
 
     for (int i = 0; i < verts.m_size; ++i)
     {
-        const hkVector4_s0111_5400& v = verts.m_data[i];
-        if (v.x < aabb.m_min.x) aabb.m_min.x = v.x;
-        if (v.x > aabb.m_max.x) aabb.m_max.x = v.x;
-        if (v.y < aabb.m_min.y) aabb.m_min.y = v.y;
-        if (v.y > aabb.m_max.y) aabb.m_max.y = v.y;
-        if (v.z < aabb.m_min.z) aabb.m_min.z = v.z;
-        if (v.z > aabb.m_max.z) aabb.m_max.z = v.z;
+        aabb.m_min.x = min2_s0111(aabb.m_min.x, verts.m_data[i].x);
+        aabb.m_max.x = max2_s0111(aabb.m_max.x, verts.m_data[i].x);
+        aabb.m_min.y = min2_s0111(aabb.m_min.y, verts.m_data[i].y);
+        aabb.m_max.y = max2_s0111(aabb.m_max.y, verts.m_data[i].y);
+        aabb.m_min.z = min2_s0111(aabb.m_min.z, verts.m_data[i].z);
+        aabb.m_max.z = max2_s0111(aabb.m_max.z, verts.m_data[i].z);
     }
 }
 
 // @ 0x01115e20
 void recentreVertices(hkArrayVector4* verts, hkVector4_s0111_5400* extents, hkVector4_s0111_5400* center)
 {
-    hkAabb_s0111_5400 aabb;
-    hkGeomConvexHullBuilder::getAabb(*verts, aabb);
+    {
+        __declspec(align(16)) hkAabb_s0111_5400 aabb;
+        hkGeomConvexHullBuilder::getAabb(*verts, aabb);
+        setAdd4_s0111(*center, aabb.m_max, aabb.m_min);
+        mul4_s0111(*center, 0.5f);
+        setSub4_s0111(*extents, aabb.m_max, aabb.m_min);
+    }
 
-    center->x = aabb.m_min.x + aabb.m_max.x;
-    center->y = aabb.m_min.y + aabb.m_max.y;
-    center->z = aabb.m_min.z + aabb.m_max.z;
-    center->w = aabb.m_min.w + aabb.m_max.w;
-    center->x = center->x * 0.5f;
-    center->y = center->y * 0.5f;
-    center->z = center->z * 0.5f;
-    center->w = center->w * 0.5f;
-
-    extents->x = aabb.m_max.x - aabb.m_min.x;
-    extents->y = aabb.m_max.y - aabb.m_min.y;
-    extents->z = aabb.m_max.z - aabb.m_min.z;
-    extents->w = aabb.m_max.w - aabb.m_min.w;
-
-    hkMatrix3_s0111_5400 inv;
-    inv.m_row[0].x = 1.0f;
-    if (1.1920929e-07f < extents->z)
-        inv.m_row[2].z = 1.0f / extents->z;
-    else
-        inv.m_row[2].z = 1.0f;
-    if (1.1920929e-07f < extents->y)
-        inv.m_row[1].y = 1.0f / extents->y;
-    else
-        inv.m_row[1].y = 1.0f;
-    if (1.1920929e-07f < extents->x)
-        inv.m_row[0].x = 1.0f / extents->x;
-    else
-        inv.m_row[0].x = 1.0f;
-    inv.m_row[0].y = 0.0f;
-    inv.m_row[0].z = 0.0f;
-    inv.m_row[0].w = 0.0f;
-    inv.m_row[1].x = 0.0f;
-    inv.m_row[1].z = 0.0f;
-    inv.m_row[1].w = 0.0f;
-    inv.m_row[2].x = 0.0f;
-    inv.m_row[2].y = 0.0f;
-    inv.m_row[2].w = 0.0f;
+    __declspec(align(16)) hkMatrix3_s0111_5400 inv;
+    setDiag_s0111(inv, extents->x > 1.1920929e-07f ? 1.0f / extents->x : 1.0f, extents->y > 1.1920929e-07f ? 1.0f / extents->y : 1.0f, extents->z > 1.1920929e-07f ? 1.0f / extents->z : 1.0f);
 
     for (int i = 0; i < verts->m_size; ++i)
     {
-        hkVector4_s0111_5400& v = verts->m_data[i];
-        float ox = v.x - center->x;
-        float oy = v.y - center->y;
-        float oz = v.z - center->z;
-
-        hkMatrix3_s0111_5400 m;
-        m.m_row[0].x = ox;
-        m.m_row[0].y = g_vecZero[0];
-        m.m_row[0].z = g_vecZero[0];
-        m.m_row[0].w = 0.0f;
-        m.m_row[1].x = oy;
-        m.m_row[1].y = g_vecZero[1];
-        m.m_row[1].z = g_vecZero[1];
-        m.m_row[1].w = 0.0f;
-        m.m_row[2].x = oz;
-        m.m_row[2].y = g_vecZero[2];
-        m.m_row[2].z = g_vecZero[2];
-        m.m_row[2].w = 0.0f;
-
+        hkVector4_s0111_5400 v;
+        setSub4_s0111(v, verts->m_data[i], *center);
+        __declspec(align(16)) hkMatrix3_s0111_5400 m;
+        setCols_s0111(m, &v.x, g_vecZero, g_vecZero);
         m.mul(inv);
-
-        v.x = m.m_row[0].x;
-        v.y = m.m_row[1].x;
-        v.z = m.m_row[2].x;
-        v.w = 0.0f;
+        set4_s0111(verts->m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
     }
 }
 
 // @ 0x01116050
 void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVector4_s0111_5400& scale, hkVector4_s0111_5400& translation)
 {
-    hkMatrix3_s0111_5400 scaleM;
-    scaleM.m_row[0].x = scale.x;
-    scaleM.m_row[0].y = 0.0f;
-    scaleM.m_row[0].z = 0.0f;
-    scaleM.m_row[0].w = 0.0f;
-    scaleM.m_row[1].x = 0.0f;
-    scaleM.m_row[1].y = scale.y;
-    scaleM.m_row[1].z = 0.0f;
-    scaleM.m_row[1].w = 0.0f;
-    scaleM.m_row[2].x = 0.0f;
-    scaleM.m_row[2].y = 0.0f;
-    scaleM.m_row[2].z = scale.z;
-    scaleM.m_row[2].w = 0.0f;
+    __declspec(align(16)) hkMatrix3_s0111_5400 scaleM;
+    setDiag_s0111(scaleM, scale.x, scale.y, scale.z);
 
     for (int i = 0; i < verts.m_size; ++i)
     {
-        hkVector4_s0111_5400& v = verts.m_data[i];
-
-        hkMatrix3_s0111_5400 m;
-        m.m_row[0].x = v.x;
-        m.m_row[0].y = g_vecZero[0];
-        m.m_row[0].z = g_vecZero[0];
-        m.m_row[0].w = 0.0f;
-        m.m_row[1].x = v.y;
-        m.m_row[1].y = g_vecZero[1];
-        m.m_row[1].z = g_vecZero[1];
-        m.m_row[1].w = 0.0f;
-        m.m_row[2].x = v.z;
-        m.m_row[2].y = g_vecZero[2];
-        m.m_row[2].z = g_vecZero[2];
-        m.m_row[2].w = 0.0f;
-
+        __declspec(align(16)) hkMatrix3_s0111_5400 m;
+        setCols_s0111(m, &verts.m_data[i].x, g_vecZero, g_vecZero);
         m.mul(scaleM);
-
-        v.x = m.m_row[0].x;
-        v.y = m.m_row[1].x;
-        v.z = m.m_row[2].x;
-        v.w = 0.0f;
-
-        v.x = v.x + translation.x;
-        v.y = translation.y + v.y;
-        v.z = translation.z + v.z;
-        v.w = translation.w + v.w;
+        set4_s0111(verts.m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
+        add4_s0111(verts.m_data[i], translation);
     }
 }
 
@@ -6645,18 +6607,20 @@ int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 // @ 0x0111d7f0
 __declspec(noinline) void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    float* scan = this->scan;
-    int* out = src->bounds + 3;
-    for (int i = 0; i < 3; ++i) {
+    const float* scan = this->scan;
+    for (int i = 0; i < 3; ++i, ++scan)
+    {
         float width = src->span[i].floatHi - src->span[i].floatLo;
-        float minimum = this->minCell;
         float limit = (float)(1 << above->cellShift) / this->sat;
-        if (!(limit > minimum)) limit = minimum;
-        float value = scan[i];
-        if (width < value && !(limit < value)) limit = value;
-        int amount = hkMath::hkFloatToInt(this->sat * limit);
-        out[i] = above->span[i].hi + amount + 1;
-        out[i - 3] = above->span[i].lo - amount;
+        limit = max2_s0111(limit, this->minCell);
+        float value = *scan;
+        if (width < value)
+            limit = min2_s0111(limit, value);
+        int amount = scaleToInt2_s0111(this->sat, limit);
+        const int lo = above->span[i].lo - amount;
+        const int hi = above->span[i].hi + amount + 1;
+        src->bounds[i] = lo;
+        src->bounds[i + 3] = hi;
     }
 }
 
@@ -6710,37 +6674,45 @@ __declspec(noinline) void MoppCompiler::FUN_0111d8e0(int param_2, int param_3, i
 // @ 0x0111da50
 __declspec(noinline) int MoppAssembler::FUN_0111da50(float* n)
 {
-    float f0 = n[0];
-    if (f0 > g_01488874)
+    int r;
+    if (n[0] > g_01488874)
     {
-        float f2 = n[2];
-        int r = 0;
-        if (f2 <= g_01488874)
+        r = 0;
+        if (n[2] > g_01488874)
         {
-            if (g_013eb964 <= f2)
-            {
-                if (g_01488874 < n[1]) return 7;
-                if (n[1] < g_013eb964) return 8;
-            }
-            else
-            {
-                r = 6;
-                if (g_01488874 < n[1]) return 10;
-                if (n[1] < g_013eb964) return 0xc;
-            }
+            r = 5;
+            if (n[1] > g_01488874)
+                r = 9;
+            else if (n[1] < g_013eb964)
+                r = 11;
+        }
+        else if (n[2] < g_013eb964)
+        {
+            r = 6;
+            if (n[1] > g_01488874)
+                r = 10;
+            else if (n[1] < g_013eb964)
+                r = 12;
         }
         else
         {
-            r = 5;
-            if (g_01488874 < n[1]) return 9;
-            if (n[1] < g_013eb964) return 0xb;
+            if (n[1] > g_01488874)
+                r = 7;
+            else if (n[1] < g_013eb964)
+                r = 8;
         }
-        return r;
     }
-    if (n[1] <= g_01488874) return 2;
-    if (g_01488874 < n[2]) return 3;
-    if (n[2] < g_013eb964) return 4;
-    return 1;
+    else if (n[1] > g_01488874)
+    {
+        r = 1;
+        if (n[2] > g_01488874)
+            r = 3;
+        else if (n[2] < g_013eb964)
+            r = 4;
+    }
+    else
+        r = 2;
+    return r;
 }
 
 // @ 0x0111db80
@@ -7145,6 +7117,23 @@ struct MoppPriorityQueue
 	MoppChainNode_s0111_e2c0* m_out;       // +0xc
 	void insert(MoppChainNode_s0111_e2c0* elem);  // 0x0111f020
 	void popAbove(float threshold);               // 0x0111f150
+	__forceinline MoppChainNode_s0111_e2c0* at(int32_t i) { return i > m_count ? 0 : m_heap[i]; }
+	__forceinline void trim(int32_t limit)
+	{
+		for (int32_t k = m_count - 1; k > limit; --k)
+		{
+			m_out = m_heap[k];
+			m_heap[k] = 0;
+			--m_count;
+		}
+	}
+	__forceinline void clear()
+	{
+		for (int32_t k = m_count - 1; k > 0; --k)
+			m_heap[k] = 0;
+		m_out = 0;
+		m_count = 0;
+	}
 };
 
 // @ 0x0111eab0
@@ -7710,20 +7699,20 @@ struct MoppAxisBlock { int32_t m_w[8]; };
 struct MoppBucket
 {
 	int32_t      m_i00;
-	int32_t      m_p04;
-	MoppPrimRec* m_p08;
-	int32_t      m_i0c;
+	int32_t*     m_p04;
+	float        m_lo;                    // extent of the primitives along the plane
+	float        m_hi;
 	float        m_f10;
 	int32_t      m_i14;
 	int32_t      m_i18;
 	float        m_f1c;
 	float        m_f20;
 	float*       m_p24;
-	int32_t      m_i28;
-	int32_t      m_i2c;
+	uint32_t     m_u28;                   // lowest and highest primitive id
+	uint32_t     m_u2c;
 	int32_t      m_i30;
 	int32_t      m_i34;
-	MoppPrimRec* m_p38;
+	float        m_f38;
 };
 struct MoppBucketState
 {
@@ -7767,12 +7756,19 @@ struct MoppProbe
 	virtual void slot4();
 	virtual void notify(void* node, void* range);
 };
+struct MoppSearchLimits_s0111        // member names guessed from pickBestNode / processBuckets
+{
+	int32_t m_pad00[2];
+	int32_t m_maxQueued;       // +0x08
+	int32_t m_searchRange;     // +0x0c
+	int32_t m_limitSearch;     // +0x10
+};
 struct hkMoppCompiler_01103670
 {
 	uint32_t                      m_vtbl;
 	uint16_t                      m_memSizeAndFlags;
 	uint16_t                      m_refCount;
-	MoppCompiler_s0111_e2c0*      m_p08;
+	const MoppSearchLimits_s0111* m_limits;
 	MoppPriorityQueue* m_queue;
 	MoppChainNode_s0111_e2c0*     m_allocList;
 	int32_t                       m_nAlloc;
@@ -7841,7 +7837,7 @@ hkMoppCompiler_01103670* hkMoppCompiler_01103670::finalize()
 	m_nAlloc = 0;
 	m_freeList = 0;
 	m_nFree = 0;
-	m_p08 = 0;
+	m_limits = 0;
 	m_queue = 0;
 	return this;
 }
@@ -7988,102 +7984,88 @@ void hkMoppCompiler_01103670::collectBounds(MoppPrimArray* prims, MoppChainNode_
 // @ 0x0111f670
 void hkMoppCompiler_01103670::processBuckets(MoppBucketState* state, float* plane, MoppPrimArray* prims, float* range, int32_t extra)
 {
+	int32_t best = 0;
+	int32_t limit = prims->m_extra;
 	MoppBucket bucket;
 	bucket.m_i00 = extra;
-	bucket.m_p04 = (int32_t)m_p38;
-	bucket.m_p08 = prims->m_first;
-	bucket.m_i0c = prims->m_count;
+	bucket.m_p04 = m_p38;
+	bucket.m_lo = range[0];
+	bucket.m_hi = range[1];
 	bucket.m_i18 = prims->m_count;
 	bucket.m_f1c = 1.0f / (float)prims->m_count;
 	bucket.m_p24 = plane;
-	bucket.m_i28 = (int32_t)prims->m_first->m_u0;
-	bucket.m_i2c = (int32_t)prims->m_first->m_u0;
-	float span = range[1] - range[0];
-	bucket.m_f10 = 1.0f;
-	if (span >= 0.001f)
+	bucket.m_u28 = prims->m_first->m_u0;
+	bucket.m_u2c = prims->m_first->m_u0;
+	const float span = range[1] - range[0];
+	if (span < 0.001f)
+		bucket.m_f10 = 1.0f;
+	else
 		bucket.m_f10 = 1.0f / span;
 
-	int32_t limit = prims->m_extra;
-	if ((int32_t)m_p08->m_pad08 < limit)
-		limit = (int32_t)m_p08->m_pad08;
+	if (limit > m_limits->m_maxQueued)
+		limit = m_limits->m_maxQueued;
 
-	int32_t best = 0;
-	if (prims->m_count > 0)
+	for (int32_t i = 0; i < prims->m_count; i++)
 	{
-		for (int32_t i = 0; i < prims->m_count; i++)
-		{
-			MoppPrimRec* rec = prims->m_first + i;
-			bucket.m_i14 = 0;
-			bucket.m_f20 = rec->m_key;
-			if ((int32_t)rec->m_u0 < bucket.m_i28)
-				bucket.m_i28 = (int32_t)rec->m_u0;
-			if ((int32_t)rec->m_u0 > bucket.m_i2c)
-				bucket.m_i2c = (int32_t)rec->m_u0;
-			m_queue->popAbove(rec->m_key);
-			MoppPriorityQueue* q = m_queue;
-			for (int32_t k = q->m_count - 1; limit < k; k--)
-			{
-				q->m_heap[k - 1] = q->m_heap[k];
-				q->m_heap[k] = 0;
-				q->m_count--;
-			}
-			pickBestNode(i, state, &best, &bucket, prims);
-		}
+		const MoppPrimRec& prim = prims->m_first[i];
+		bucket.m_i14 = i;
+		bucket.m_f20 = prim.m_key;
+		bucket.m_u28 = min2u_s0111(bucket.m_u28, prim.m_u0);
+		bucket.m_u2c = max2u_s0111(bucket.m_u2c, prim.m_u0);
+		m_queue->popAbove(bucket.m_f20);
+		m_queue->trim(limit);
+		pickBestNode(i, state, &best, &bucket, prims);
 	}
-	MoppPriorityQueue* q = m_queue;
-	for (int32_t k = q->m_count - 1; 0 < k; k--)
-		q->m_heap[k] = 0;
-	q->m_out = 0;
-	q->m_count = 0;
+	m_queue->clear();
 }
 
 // @ 0x0111f260
 void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, int32_t* best, MoppBucket* bucket, MoppPrimArray* prims)
 {
 	MoppProbe* probe = m_probe;
-	int32_t half = (int32_t)m_p08->m_p0c >> 1;
-	float base = probe->probeLo(bucket);
-	MoppPriorityQueue* q = m_queue;
-	int32_t n = q->m_count;
+	const int32_t half = m_limits->m_searchRange >> 1;
+	const int32_t limited = m_limits->m_limitSearch;
+	const float base = probe->probeLo(bucket);
 	float bestKey = 1e7f;
 	int32_t lo = 0;
 	int32_t i = 0;
-	bool doInsert = false;
-
-	if (n == 0)
+	MoppPriorityQueue* q = m_queue;
+	bool single = false;
+	bool search = true;
+	if (q->m_count == 0)
 	{
-		MoppChainNode_s0111_e2c0* node = q->m_out;
-		if (node == 0)
-			doInsert = true;
+		if (q->m_out != 0)
+		{
+			bucket->m_f38 = q->m_out->m_key;
+			single = true;
+		}
 		else
-			bucket->m_p38 = *(MoppPrimRec**)&node->m_key;
+			search = false;
+	}
+	else if (base > state->m_fC4)
+		search = false;
+	else if (limited > 0)
+	{
+		i = *best + half;
+		if (i > q->m_count)
+			i = q->m_count;
+		lo = *best - half;
+		if (lo < 0)
+			lo = 0;
 	}
 	else
-	{
-		if (!(base <= state->m_fC4))
-			doInsert = true;
-		else if (half <= 0)
-		{
-			i = n;
-		}
-		else
-		{
-			i = *best + half;
-			if (i > n)
-				i = n;
-			lo = *best - half;
-			if (lo < 0)
-				lo = 0;
-		}
-	}
+		i = q->m_count;
 
-	if (!doInsert)
+	if (search)
 	{
-		for (;;)
+		while (single || --i >= lo)
 		{
+			if (!single)
+				bucket->m_f38 = m_queue->at(i)->m_key;
+			single = false;
 			bucket->m_i30 = i;
 			bucket->m_i34 = prims->m_count - idx + i;
-			float cost = probe->probeHi(bucket) + base;
+			const float cost = base + probe->probeHi(bucket);
 			if (cost < bestKey)
 			{
 				bestKey = cost;
@@ -8093,25 +8075,20 @@ void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, 
 					state->m_fC4 = cost;
 					state->m_pPlane = bucket->m_p24;
 					state->m_fBC = bucket->m_f20;
-					state->m_fC0 = *(const float*)&bucket->m_p38;
-					int32_t d = i - half;
-					if (d < lo)
+					state->m_fC0 = bucket->m_f38;
+					if (i - half < lo)
 					{
-						lo = d;
-						if (d < 0)
+						lo = i - half;
+						if (lo < 0)
 							lo = 0;
 					}
 					probe->notify(bucket, state->m_tail);
 				}
 			}
-			if (--i < lo)
-				break;
-			MoppChainNode_s0111_e2c0* node = (i > q->m_count) ? 0 : q->m_heap[i];
-			bucket->m_p38 = *(MoppPrimRec**)&node->m_key;
 		}
-		(*best)--;
+		--*best;
 	}
-	m_queue->insert((MoppChainNode_s0111_e2c0*)(prims->m_first + idx));
+	m_queue->insert((MoppChainNode_s0111_e2c0*)&prims->m_first[idx]);
 }
 
 // @ 0x0111f7e0
