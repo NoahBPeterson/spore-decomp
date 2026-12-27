@@ -841,6 +841,29 @@ bool HTTPMultipartRelatedPostBodyStream_s0094_5ed0::SetPosition(int pos, int ori
 }
 }}  // namespace EA::Internet
 
+// The url-encoded body as its constructor needs it: retail's interface vtable is all pure and its constructor is
+// inlined, which the generated IHTTPPostBodyStream header does not express.
+struct PostBodyInterface_s00946c50 { virtual int AddRef() = 0; };
+struct FormBody_s00946c50 : PostBodyInterface_s00946c50, EA::RefCountTemplate<EA::Thread::AtomicInt<int> > {
+    long mnPosition;                                        // +0xc
+    int mnState;                                            // +0x10
+    eastl::basic_string<char, eastl::allocator> msData;     // +0x14
+    bool mbFinal;                                           // +0x24
+    FormBody_s00946c50();
+};
+
+// @ 0x00946c50
+FormBody_s00946c50::FormBody_s00946c50()
+{
+    mnPosition = 0;
+    mnState = 0;
+    _ReadWriteBarrier();
+    msData.mpBegin = gEmptyString;
+    msData.mpEnd = gEmptyString;
+    msData.mpCapacity = gEmptyString + 1;
+    mbFinal = false;
+}
+
 // @ 0x00946cc0
 bool EA::Internet::HTTPFormURLEncodedPostBodyStream::Finalize()
 { mbFinal = true; return true; }

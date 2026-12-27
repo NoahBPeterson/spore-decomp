@@ -709,8 +709,10 @@ void WindowLayout::SetShadeColor(unsigned int color)
   if (mShadeColor != color) {
     mShadeColor = color;
     if (mpWinMgr != 0) {
-      Retail(mpWinMgr)->InvalidateWindowCachedShade(Retail(AsCanonicalWindow()));
-      Retail(mpWinMgr)->InvalidateWindowCachedRenderState(Retail(AsCanonicalWindow()));
+      // retail loads the manager once for both calls
+      RetailWindowMgr* const manager = Retail(mpWinMgr);
+      manager->InvalidateWindowCachedShade(Retail(AsCanonicalWindow()));
+      manager->InvalidateWindowCachedRenderState(Retail(AsCanonicalWindow()));
     }
   }
 }

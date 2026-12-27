@@ -15,6 +15,7 @@
 #include "EA/ResourceMan/PFRecordRead.h"
 #include "EA/ResourceMan/PFRecordWrite.h"
 #include <intrin.h>
+#include <new>
 #include "EA/IO/IStream.h"
 #include "EA/ResourceMan/PFRecordBase.h"
 #include "EA/Allocator/ZoneObject.h"
@@ -28,6 +29,10 @@ void operator delete[](void*);  // 0x00f47380
 namespace eastl { struct rbtree_node_base; }
 namespace eastl { eastl::rbtree_node_base* RBTreeDecrement(eastl::rbtree_node_base const*); }  // 0x009215c0
 struct RBNode;
+extern "C" void RBTreeInsert_009216a0(void* pNode, void* pNodeParent, void* pNodeAnchor, int side);  // 0x009216a0
+void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
+
+struct Cmp_6bf5d0 { };  // an empty comparator (pushed as a 4-byte slot)
 
 // ---- items of slice s006bde30 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int  uint32;
@@ -54,7 +59,6 @@ struct HT {
     uint32* eraseNode(uint32* out, uint32 node, uint32* buckets); // 0x6be820
     uint32* lowerBound(uint32* out, uint32* key);          // 0x6be890
     void   rehash(uint32 newBucketCount);                 // 0x6be8d0
-    void   heapSiftDown(int, int, int, int);              // 0x6be980
 };
 void   FUN_006be6e0(uint32* first, uint32* last);   // 0x6be6e0
 void* FUN_006be730(uint32** a, uint32** b, uint32** c); // 0x6be730
@@ -72,10 +76,7 @@ struct PFHoleTable {
     void    FUN_006bfda0(uint32 a, uint32 b, uint32 c, uint32 d); // 0x6bfda0
     PFHoleTable* FUN_006bf5a0();                          // 0x6bf5a0
 };
-void FUN_006bf140(void* a, void* b);                 // 0x6bf140
 void FUN_006bf1e0(void* a);                          // 0x6bf1e0
-void FUN_006bf240(void* a, void* b);                 // 0x6bf240
-void FUN_006bf2c0(void* a, void* b, void* c);        // 0x6bf2c0
 void FUN_006bf430(void* a);                          // 0x6bf430
 void FUN_006bf5d0(void* a, void* b, void* c, void* d); // 0x6bf5d0
 void* FUN_006bf7d0(void* a, void* b);                // 0x6bf7d0
@@ -337,12 +338,6 @@ void HT::rehash(uint32 newBucketCount)
     mpBucketArray = pNewBucketArray;
 }
 
-// @ 0x006be980
-void HT::heapSiftDown(int, int, int, int)
-{
-    // TODO(partial).
-}
-
 // @ 0x006bea90
 unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetFarthestFileExtent() const
 {
@@ -426,24 +421,108 @@ void EA::ResourceMan::PFIndexModifiable::SetIsSaved()
     }
 }
 
+// The index's record map, as the range validators see it (64-bit record positions).
+struct RangeRecordNode_s006bede0 {
+    uint32 mKey[4];                         // +0x00
+    uint64 mnPosition;                      // +0x10
+    uint32 mnSize;                          // +0x18
+    uint32 mPad[3];
+    RangeRecordNode_s006bede0* mpNext;      // +0x28
+};
+struct RangeRecordIter_s006bede0 {
+    RangeRecordNode_s006bede0*  mpNode;
+    RangeRecordNode_s006bede0** mpBucket;
+    RangeRecordIter_s006bede0(RangeRecordNode_s006bede0** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment_bucket() { ++mpBucket; while (!*mpBucket) ++mpBucket; mpNode = *mpBucket; }
+    void increment() { mpNode = mpNode->mpNext; while (!mpNode) mpNode = *++mpBucket; }
+    RangeRecordIter_s006bede0& operator++() { increment(); return *this; }
+};
+inline bool operator!=(const RangeRecordIter_s006bede0& a, const RangeRecordIter_s006bede0& b) { return a.mpNode != b.mpNode; }
+struct RangeRecordMap_s006bede0 {
+    void*      mHashCodeBase;               // +0x00
+    RangeRecordNode_s006bede0** mpBucketArray; // +0x04
+    uint32     mnBucketCount;               // +0x08
+    RangeRecordIter_s006bede0 begin() { RangeRecordIter_s006bede0 i(mpBucketArray); if (!i.mpNode) i.increment_bucket(); return i; }
+    RangeRecordIter_s006bede0 end() { return RangeRecordIter_s006bede0(mpBucketArray + mnBucketCount); }
+};
+// View of EA::ResourceMan::PFIndexModifiable: the retail validators take 64-bit
+// ranges, unlike the header's declarations.
+struct RangeCheck_s006bede0 {
+    void* vtbl;                             // +0x00
+    void* mpAllocator;                      // +0x04
+    char  mPool[0x20];                      // +0x08
+    RangeRecordMap_s006bede0 mItemsMap;     // +0x28
+    bool Validate(uint64 begin, uint64 end);
+    bool ValidateFreeSpace(uint64 begin, uint64 size);
+};
+
 // @ 0x006bede0
-bool EA::ResourceMan::PFIndexModifiable::Validate(unsigned int begin, unsigned int end) const
+bool RangeCheck_s006bede0::Validate(uint64 begin, uint64 end)
 {
-    // TODO(partial): iterate the record map testing each chunk range.
-    return false;
+    RangeRecordIter_s006bede0 it    = mItemsMap.begin();
+    RangeRecordIter_s006bede0 itEnd = mItemsMap.end();
+    while (it != itEnd) {
+        RangeRecordNode_s006bede0* const p = it.mpNode;
+        if (p->mnSize) {
+            const uint64 off = p->mnPosition;
+            if (off - begin >= end - begin)
+                return false;
+            if ((uint64)p->mnSize > end - off)
+                return false;
+        }
+        ++it;
+    }
+    return true;
 }
 
 // @ 0x006beeb0
-bool EA::ResourceMan::PFIndexModifiable::ValidateFreeSpace(unsigned int begin, unsigned int size) const
+bool RangeCheck_s006bede0::ValidateFreeSpace(uint64 begin, uint64 size)
 {
-    // TODO(partial): iterate the record map testing each chunk size.
-    return false;
+    if (size) {
+        const uint64 limit = begin + size;
+        RangeRecordIter_s006bede0 it    = mItemsMap.begin();
+        RangeRecordIter_s006bede0 itEnd = mItemsMap.end();
+        while (it != itEnd) {
+            RangeRecordNode_s006bede0* const p = it.mpNode;
+            if (p->mnSize) {
+                const uint64 off = p->mnPosition;
+                if (off < limit && begin < off + (uint64)p->mnSize)
+                    return false;
+            }
+            ++it;
+        }
+    }
+    return true;
 }
+
+// The hole table's extent followed by its eastl::rbtree.
+struct HoleSetTree_s006bef70 {
+    uint32 mCompare;                        // +0x00
+    void*  mpAnchorRight;                   // +0x04
+    void*  mpAnchorLeft;                    // +0x08
+    eastl::rbtree_node_base* mpAnchorParent; // +0x0c
+    uint8  mAnchorColor;                    // +0x10
+    uint32 mnSize;                          // +0x14
+};
+struct HoleSetView_s006bef70 {
+    uint32 mExtentLo;                       // +0x00
+    uint32 mExtentHi;                       // +0x04
+    HoleSetTree_s006bef70 mTree;            // +0x08
+};
 
 // @ 0x006bef70
 void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
 {
-    // TODO(partial): rbtree insert/erase of a hole record.
+    HoleSetView_s006bef70* const v = (HoleSetView_s006bef70*)this;
+    HoleSetTree_s006bef70* const t = &v->mTree;
+    ((WorldMapStorage*)t)->DoNukeSubtree(t->mpAnchorParent);
+    t->mpAnchorRight  = &t->mpAnchorRight;
+    t->mpAnchorLeft   = &t->mpAnchorRight;
+    t->mpAnchorParent = 0;
+    t->mAnchorColor   = 0;
+    t->mnSize         = 0;
+    v->mExtentLo = a;
+    v->mExtentHi = b;
 }
 
 // The index's hash map of records, as its insert functions see it.
@@ -537,20 +616,8 @@ IndexInsertResult IndexRecordMap::DoInsertValue(const IndexRecord& value, Unique
     return IndexInsertResult(IndexRecordIterator(found, mpBucketArray + bucket), false);
 }
 
-// @ 0x006bf140
-void FUN_006bf140(void*, void*)
-{}
-
 // @ 0x006bf1e0
 void FUN_006bf1e0(void*)
-{}
-
-// @ 0x006bf240
-void FUN_006bf240(void*, void*)
-{}
-
-// @ 0x006bf2c0
-void FUN_006bf2c0(void*, void*, void*)
 {}
 
 struct NodePool_006bf370 {
@@ -672,10 +739,32 @@ PFHoleTable* PFHoleTable::FUN_006bf5a0()
 
 void FUN_006bf5d0(void*, void*, void*, void*); // 0x006bf5d0, the old view for the callers
 typedef unsigned int Ref_6bf5d0;  // a 4-byte element
-struct Cmp_6bf5d0 { };  // an empty comparator (pushed as a 4-byte slot)
 const Ref_6bf5d0& Median_6bf5d0(const Ref_6bf5d0& a, const Ref_6bf5d0& b, const Ref_6bf5d0& c, Cmp_6bf5d0 compare);     // 0x006be730 eastl::median
 Ref_6bf5d0* GetPartition_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* last, Ref_6bf5d0 pivotValue, Cmp_6bf5d0 compare);       // 0x006bf1e0 eastl::get_partition
-void PartialSort_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* middle, Ref_6bf5d0* last, Cmp_6bf5d0 compare);              // 0x006bf240 eastl::partial_sort
+struct SortNode_s006bf240 {
+    uint32 mLinks[4];                       // +0x00
+    uint64 mnOffset;                        // +0x10
+};
+void FUN_006bea00(Ref_6bf5d0* first, Ref_6bf5d0* last, Cmp_6bf5d0 compare);    // 0x006bea00 eastl::make_heap
+void FUN_006bea40(Ref_6bf5d0* first, Ref_6bf5d0* last, Cmp_6bf5d0 compare);    // 0x006bea40 eastl::sort_heap
+extern "C" void FUN_006be980(Ref_6bf5d0* first, int top, int heapSize, int position,
+                             Ref_6bf5d0 value, Cmp_6bf5d0 compare);            // 0x006be980 eastl::adjust_heap
+
+// @ 0x006bf240
+__declspec(noinline) void PartialSort_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* middle, Ref_6bf5d0* last, Cmp_6bf5d0 compare)
+{
+    // eastl::partial_sort over node pointers ordered by their offset
+    FUN_006bea00(first, middle, compare);
+    for (Ref_6bf5d0* i = middle; i < last; ++i) {
+        if (((const SortNode_s006bf240*)*i)->mnOffset < ((const SortNode_s006bf240*)*first)->mnOffset) {
+            const Ref_6bf5d0 temp(*i);
+            *i = *first;
+            FUN_006be980(first, 0, (int)(middle - first), 0, temp, compare);
+        }
+    }
+    FUN_006bea40(first, middle, compare);
+}
+
 // @ 0x006bf5d0
 void QuickSortImpl_6bf5d0(Ref_6bf5d0* first, Ref_6bf5d0* last, int kRecursionCount, Cmp_6bf5d0 compare)
 {
@@ -759,6 +848,16 @@ struct Iterator {
 struct InsertResult {
     Iterator first;
     bool     second;
+    InsertResult(const Iterator& position, bool inserted) : first(position), second(inserted) {}
+};
+// a hole record: the 64-bit offset is the sort key
+struct HoleValue_s006bf140 {
+    MapKey   mOffset;       // +0x00
+    unsigned mSizeLo;       // +0x08
+    unsigned mSizeHi;       // +0x0c
+};
+struct HoleValueNode_s006bf140 : Node {
+    HoleValue_s006bf140 mValue;  // +0x10
 };
 // eastl::rbtree
 struct Tree {
@@ -769,6 +868,59 @@ struct Tree {
     InsertResult DoInsertValue(const MapKey& value, EmptyTag);                                  // 0x006bf2c0
     Iterator DoInsertValue(Iterator position, const MapKey& value, EmptyTag);
 };
+
+// @ 0x006bf140
+Iterator Tree::DoInsertValueImpl(Node* pNodeParent, const MapKey& value, bool bForceToLeft)
+{
+    int side;
+    if (bForceToLeft || (pNodeParent == &mAnchor) ||
+        (value < ((ValueNode*)pNodeParent)->mKey))
+        side = 0;
+    else
+        side = 1;
+    HoleValueNode_s006bf140* const pNodeNew = (HoleValueNode_s006bf140*)operator new[](sizeof(HoleValueNode_s006bf140), "EASTL", 0, 0,
+        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    ::new (&pNodeNew->mValue) HoleValue_s006bf140((const HoleValue_s006bf140&)value);
+    RBTreeInsert_009216a0(pNodeNew, pNodeParent, &mAnchor, side);
+    mnSize++;
+    return Iterator((ValueNode*)pNodeNew);
+}
+
+// @ 0x006bf2c0
+InsertResult Tree::DoInsertValue(const MapKey& value, EmptyTag)
+{
+    ValueNode* pCurrent    = (ValueNode*)mAnchor.mpNodeParent;
+    ValueNode* pLowerBound = (ValueNode*)&mAnchor;
+    ValueNode* pParent;
+    bool bValueLessThanNode = true;
+
+    while (pCurrent) {
+        bValueLessThanNode = (value < pCurrent->mKey);
+        pLowerBound = pCurrent;
+        if (bValueLessThanNode)
+            pCurrent = (ValueNode*)pCurrent->mpNodeLeft;
+        else
+            pCurrent = (ValueNode*)pCurrent->mpNodeRight;
+    }
+
+    pParent = pLowerBound;
+
+    if (bValueLessThanNode) {
+        if (pLowerBound != (ValueNode*)mAnchor.mpNodeLeft) {
+            pLowerBound = (ValueNode*)eastl::RBTreeDecrement((const eastl::rbtree_node_base*)pLowerBound);
+        } else {
+            const Iterator itResult(DoInsertValueImpl(pLowerBound, value, false));
+            return InsertResult(itResult, true);
+        }
+    }
+
+    if (pLowerBound->mKey < value) {
+        const Iterator itResult(DoInsertValueImpl(pParent, value, false));
+        return InsertResult(itResult, true);
+    }
+
+    return InsertResult(Iterator(pLowerBound), false);
+}
 
 // @ 0x006bf8f0
 Iterator Tree::DoInsertValue(Iterator position, const MapKey& value, EmptyTag)

@@ -3762,6 +3762,7 @@ public:
 	void setRotatedDir(const void* rot, const void* dir);   // 0x10814a0
 };
 
+// @ 0x010f0580
 void hkLs_updateManifold(hkAgentNnEntry* entry, hkProcessCollisionInput& input)
 {
 	hkAgentNnMachine_ProcessAgentContext context;
@@ -5132,6 +5133,7 @@ int hk3AxisSweep::getAabbCacheSize() const
 // ---- items of slice s010f43c0 end
 
 // ---- items of slice s010f5340 begin (migrated; local stand-ins renamed with _s010f5340) ----
+class hkStatisticsCollector;
 namespace mig_s010f5340 {
 
 extern "C" __declspec(dllimport) void* __stdcall TlsGetValue(unsigned long);
@@ -5402,6 +5404,7 @@ public:
 	virtual void removeObject(hkBroadPhaseHandle_s010f5340* object, hkArray<hkBroadPhaseHandlePair_d0b0>& pairsOut);
 	virtual void reQuerySingleObject(hkBroadPhaseHandle_s010f5340* object, hkArray<hkBroadPhaseHandlePair_d0b0>& pairsOut) const;
 	virtual void getAabb(hkBroadPhaseHandle_s010f5340* object, hkAabb_s010f5340& aabb) const;
+	void calcStatistics(::hkStatisticsCollector* collector) const;              // 0x010f6bb0
 	virtual void getAllAabbs(hkArray<hkAabb_s010f5340>& aabbsOut);
 
 	__forceinline hkUint16 getMarkerShift() const { return hkUint16(16 - m_ld2NumMarkers); }
@@ -5825,6 +5828,49 @@ void hk3AxisSweep::getAllAabbs(hkArray<hkAabb_s010f5340>& aabbsOut)
 void hk3AxisSweep::getAabb(hkBroadPhaseHandle_s010f5340* object, hkAabb_s010f5340& aabb) const
 {
 	getAabbFromNode(m_nodes[object->m_id], aabb);
+}
+
+// The collector's virtuals as calcStatistics calls them.
+class hkStatisticsCollector_s010f6bb0
+{
+public:
+	virtual void v00();                                                            // +0x00
+	virtual void addObject(const char* name, int size, const void* object);        // +0x04
+	virtual void addArray(const char* name, int elemSize, const void* data,
+	                      int sizeBytes, int capacityBytes);                       // +0x08
+	virtual void v0c();                                                            // +0x0c
+	virtual void v10();                                                            // +0x10
+	virtual void v14();                                                            // +0x14
+	virtual void end();                                                            // +0x18
+};
+
+// @ 0x010f6bb0
+void hk3AxisSweep::calcStatistics(::hkStatisticsCollector* collector_) const
+{
+	hkStatisticsCollector_s010f6bb0* const collector = (hkStatisticsCollector_s010f6bb0*)collector_;
+	collector->addObject("3AxisSweep", 4, this);
+	if (!(m_nodes.m_capacityAndFlags & (int)0x80000000))
+		collector->addArray("Nodes", 4, m_nodes.m_data, m_nodes.m_size * 16,
+		                    (m_nodes.m_capacityAndFlags & hkArray<hkBpNode>::CAPACITY_MASK) * 16);
+	if (!(m_axis[0].m_endPoints.m_capacityAndFlags & (int)0x80000000))
+		collector->addArray("Axis", 4, m_axis[0].m_endPoints.m_data, m_axis[0].m_endPoints.m_size * 4,
+		                    (m_axis[0].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
+	if (!(m_axis[1].m_endPoints.m_capacityAndFlags & (int)0x80000000))
+		collector->addArray("Axis", 4, m_axis[1].m_endPoints.m_data, m_axis[1].m_endPoints.m_size * 4,
+		                    (m_axis[1].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
+	if (!(m_axis[2].m_endPoints.m_capacityAndFlags & (int)0x80000000))
+		collector->addArray("Axis", 4, m_axis[2].m_endPoints.m_data, m_axis[2].m_endPoints.m_size * 4,
+		                    (m_axis[2].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
+	if (m_numMarkers != 0)
+		collector->addArray("Markers", 4, m_markers, m_numMarkers * 16, 0);
+	for (int i = 0; i < m_numMarkers; i++)
+	{
+		hkArray<BpInt>& arr = m_markers[i].m_overlappingObjects;
+		if (!(arr.m_capacityAndFlags & (int)0x80000000))
+			collector->addArray("Markers", 8, arr.m_data, arr.m_size * 2,
+			                    (arr.m_capacityAndFlags & hkArray<BpInt>::CAPACITY_MASK) * 2);
+	}
+	collector->end();
 }
 
 } // namespace mig_s010f5340

@@ -202,19 +202,6 @@ namespace hkAlgorithm
 }
 
 // ---- statistics collector --------------------------------------------------------------------------------------
-class hkStatisticsCollector
-{
-public:
-	virtual void v00();                                                            // +0x00
-	virtual void addObject(const char* name, int size, const void* object);        // +0x04
-	virtual void addArray(const char* name, int elemSize, const void* data,
-	                      int sizeBytes, int capacityBytes);                       // +0x08
-	virtual void v0c();                                                            // +0x0c
-	virtual void v10();                                                            // +0x10
-	virtual void v14();                                                            // +0x14
-	virtual void end();                                                            // +0x18
-};
-
 // ---- hk3AxisSweep -----------------------------------------------------------------------------------------------
 class hkBroadPhaseHandle;
 class hkBroadPhaseHandlePair
@@ -278,7 +265,6 @@ public:
 	};
 
 	virtual void querySingleAabb(const hkAabb& aabb, hkArray<hkBroadPhaseHandlePair>& pairsOut) const;
-	void calcStatistics(hkStatisticsCollector* collector) const;                 // 0x010f6bb0
 	void shiftAllObjects(const hkVector4& delta, hkVector4& newDelta,
 	                     hkArray<hkBroadPhaseHandle*>& changedHandles);           // 0x010f6ce0
 
@@ -440,35 +426,6 @@ void hk3AxisSweep::querySingleAabb(const hkAabb& aabb, hkArray<hkBroadPhaseHandl
 	}
 	}
 	hkTimerSplitList(hkMonitorListEndTag);
-}
-
-// ---- statistics ----------------------------------------------------------------------------------------------------
-// @ 0x010f6bb0
-void hk3AxisSweep::calcStatistics(hkStatisticsCollector* collector) const
-{
-	collector->addObject("3AxisSweep", 4, this);
-	if (!(m_nodes.m_capacityAndFlags & (int)0x80000000))
-		collector->addArray("Nodes", 4, m_nodes.m_data, m_nodes.m_size * 16,
-		                    (m_nodes.m_capacityAndFlags & hkArray<hkBpNode>::CAPACITY_MASK) * 16);
-	if (!(m_axis[0].m_endPoints.m_capacityAndFlags & (int)0x80000000))
-		collector->addArray("Axis", 4, m_axis[0].m_endPoints.m_data, m_axis[0].m_endPoints.m_size * 4,
-		                    (m_axis[0].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
-	if (!(m_axis[1].m_endPoints.m_capacityAndFlags & (int)0x80000000))
-		collector->addArray("Axis", 4, m_axis[1].m_endPoints.m_data, m_axis[1].m_endPoints.m_size * 4,
-		                    (m_axis[1].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
-	if (!(m_axis[2].m_endPoints.m_capacityAndFlags & (int)0x80000000))
-		collector->addArray("Axis", 4, m_axis[2].m_endPoints.m_data, m_axis[2].m_endPoints.m_size * 4,
-		                    (m_axis[2].m_endPoints.m_capacityAndFlags & hkArray<hkBpEndPoint>::CAPACITY_MASK) * 4);
-	if (m_numMarkers != 0)
-		collector->addArray("Markers", 4, m_markers, m_numMarkers * 16, 0);
-	for (int i = 0; i < m_numMarkers; i++)
-	{
-		hkArray<BpInt>& arr = m_markers[i].m_overlappingObjects;
-		if (!(arr.m_capacityAndFlags & (int)0x80000000))
-			collector->addArray("Markers", 8, arr.m_data, arr.m_size * 2,
-			                    (arr.m_capacityAndFlags & hkArray<BpInt>::CAPACITY_MASK) * 2);
-	}
-	collector->end();
 }
 
 // ---- shift all objects ---------------------------------------------------------------------------------------------

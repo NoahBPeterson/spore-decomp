@@ -329,24 +329,6 @@ void fnt_MIRP(fnt_Ctx* ctx)
     ctx->movePoint(ctx, zp2, point, d - along);
 }
 
-// @ 0x008af240
-void fnt_SHC(fnt_Ctx* ctx)
-{
-    fnt_State*   state = ctx->state;
-    fnt_FuncDef* fd    = state->zones;
-    int16 count = (int16)(state->numDefs - 1);
-    while (count >= 0) {
-        if (fd->funcId == (int8)ctx->opcode) goto found;
-        count = count - 1;
-        fd++;
-    }
-    // fnt_Error is __declspec(noreturn)
-    fd = fnt_Error(ctx);
-found:
-    int32 start = state->codeBase[fd->zone] + fd->offset;
-    ctx->moveZP(ctx, start, (int32)fd->length + start);
-}
-
 // Scale applied to CVT values along the projection vector.  A file-local copy: retail's compiler saw this
 // body and passes ctx to it in eax.
 // @ 0x008ac370

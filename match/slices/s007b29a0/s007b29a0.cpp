@@ -69,47 +69,6 @@ void W39d0::f()
 // ---------------------------------------------------------------------------
 // remaining entry points (best-effort / skeleton reconstruction)
 // ---------------------------------------------------------------------------
-struct RttRect { int mPageID; int mAllocID; };
-struct IRttManager {
-    virtual void r0(); virtual void r1(); virtual void r2(); virtual void r3(); virtual void r4();
-    virtual void ReleaseRect(RttRect id);           // +0x14
-};
-struct TimelineViewer {
-    void Shutdown();                                // 0x007C3BA0
-    ~TimelineViewer();                              // 0x007C4000
-};
-struct TimelineJob {
-    char pad0[0x34];
-    TimelineViewer* mViewer;                        // +0x34
-    char pad1[8];
-    bool mActive;                                   // +0x40
-};
-struct ThumbnailMgr29a0 {
-    char pad0[0x4c];
-    RttRect mTimelineRect[3];                       // +0x4c
-    char pad1[0x10b4 - 0x64];
-    IRttManager* mRTTMgr;                           // +0x10b4
-    char pad2[0x2100 - 0x10b8];
-    TimelineJob* mTimelineJobs[3];                  // +0x2100
-    void ReleaseTimelineJobs();
-};
-
-// @ 0x007b29a0
-void ThumbnailMgr29a0::ReleaseTimelineJobs()
-{
-    for (int i = 0; i < 3; i++) {
-        mRTTMgr->ReleaseRect(mTimelineRect[i]);
-        TimelineJob* job = mTimelineJobs[i];
-        if (job->mActive) {
-            if (job->mViewer) {
-                job->mViewer->Shutdown();
-                delete job->mViewer;
-                job->mViewer = 0;
-            }
-            job->mActive = false;
-        }
-    }
-}
 // ---------------------------------------------------------------------------
 // (types) submit the current timeline job's raster to the GPU.
 // ---------------------------------------------------------------------------
@@ -212,32 +171,6 @@ struct IDimSrc {
 extern "C" IDimSrc* FUN_0067dd50();                 // 0x0067DD50
 extern "C" void* FUN_006bb610();                    // 0x006BB610
 
-struct GpuHandle2e10 {
-    int Lock(int a, int b, void* out);              // 0x011EF750
-    void Unlock(void* p);                           // 0x011EF880
-};
-struct ThumbnailMgr2e10 {
-    char pad0[0x30];
-    char* m30;                                      // +0x30
-    void Submit();
-};
-
-// @ 0x007b2e10
-void ThumbnailMgr2e10::Submit()
-{
-    JobObj2e10* job = *(JobObj2e10**)(m30 + 0x1c);
-    if (!(job->mFlags & 1))
-        FUN_0067dd60()->v13(job);
-    GpuHandle2e10* h = (GpuHandle2e10*)job->mHandle;
-    int local[9];
-    if (h->Lock(2, 0, &local[2])) {
-        local[0] = -1;
-        local[1] = -1;
-        FUN_0067ddb0()->v6(&local[0]);
-        FUN_0067dda0()->v12(local[0], local[1], local[2]);
-        h->Unlock(&local[2]);
-    }
-}
 // ===========================================================================
 // refcounted job-argument types + AutoRef assign helpers
 // ===========================================================================
@@ -247,15 +180,6 @@ struct cThumbTgt {
     char pad[0x24]; bool m28;
 };
 
-static __forceinline void AssignA(cThumbRef*& slot, cThumbRef* p)
-{
-    cThumbRef* old = slot;
-    if (p != old) {
-        if (p) p->AddRef();
-        slot = p;
-        if (old) old->Release();
-    }
-}
 static __forceinline void AssignT(cThumbTgt*& slot, cThumbTgt* p)
 {
     cThumbTgt* old = slot;
@@ -264,161 +188,6 @@ static __forceinline void AssignT(cThumbTgt*& slot, cThumbTgt* p)
         slot = p;
         if (old) old->Release();
     }
-}
-
-// ---------------------------------------------------------------------------
-// cThumbJobA: job-run types
-// ---------------------------------------------------------------------------
-struct cThumbJobA {
-    char pad0[0xc];
-    bool m0c;                       // +0x0c
-    cThumbRef* m10;                 // +0x10
-    cViewer* m14;                   // +0x14
-    int m18, m1c;                   // +0x18, +0x1c
-    int m20, m24, m28;              // +0x20, +0x24, +0x28
-    void* m2c;                      // +0x2c
-    cThumbTgt* m30;                 // +0x30
-    void Run(cThumbRef* ctx, cViewer* world, cThumbTgt* tgt);
-};
-
-// @ 0x007b2ab0
-void cThumbJobA::Run(cThumbRef* ctx, cViewer* world, cThumbTgt* tgt)
-{
-    if (m0c)
-        return;
-    m14 = new ("Graphics", 0, 0, 0, 0) cViewer;
-    m14->Init(false);
-    m14->Copy(world, false, false);
-    AssignA(m10, ctx);
-    if (tgt->m28) {
-        FUN_0067dd40()->GetHandle58(&m18);
-        int* h = &m18;
-        int o0, o1;
-        FUN_0067dda0()->Measure(h[0], h[1], &o0, &o1, &m24, &m28);
-        unsigned char* info = (unsigned char*)FUN_0067dda0()->Info(h[0], h[1]);
-        int size = (info[0x10] >> 3) * m24 * m28;
-        m20 = size;
-        m2c = operator new(size, "Graphics", 0, 0, 0, 0);
-    }
-    AssignT(m30, tgt);
-    m0c = true;
-}
-
-// ---------------------------------------------------------------------------
-// cThumbJobB: job-run types
-// ---------------------------------------------------------------------------
-struct cThumbJobB {
-    char pad0[0xc];
-    bool m0c;                       // +0x0c
-    cThumbRef* m10;                 // +0x10
-    cViewer* m14;                   // +0x14
-    int m18, m1c;                   // +0x18, +0x1c
-    int m20, m24, m28;              // +0x20, +0x24, +0x28
-    void* m2c;                      // +0x2c
-    cThumbTgt* m30;                 // +0x30
-    void Run(cThumbRef* ctx, cViewer* world, cThumbTgt* tgt);
-};
-
-// @ 0x007b2ca0
-void cThumbJobB::Run(cThumbRef* ctx, cViewer* world, cThumbTgt* tgt)
-{
-    if (m0c)
-        return;
-    AssignA(m10, ctx);
-    m14 = new ("Graphics", 0, 0, 0, 0) cViewer;
-    m14->Init(false);
-    m14->Copy(world, false, false);
-    FUN_0067dd40()->GetHandle58(&m18);
-    int* h = &m18;
-    int o0, o1;
-    FUN_0067dda0()->Measure(h[0], h[1], &o0, &o1, &m24, &m28);
-    unsigned char* info = (unsigned char*)FUN_0067dda0()->Info(h[0], h[1]);
-    int size = (info[0x10] >> 3) * m24 * m28;
-    m20 = size;
-    m2c = operator new(size, "Graphics", 0, 0, 0, 0);
-    m0c = true;
-    AssignT(m30, tgt);
-}
-
-// ---------------------------------------------------------------------------
-// cThumbResA/cThumbResB: resource-holder destructors
-// ---------------------------------------------------------------------------
-struct ResBaseA { virtual ~ResBaseA() {} };
-struct ResBaseB { virtual ~ResBaseB() {} int mnRefCount; };
-template <class T> struct AutoRefC { T* p; ~AutoRefC() { if (p) p->Release(); } };
-
-struct cThumbResA : ResBaseA, ResBaseB {
-    int m0c;                        // +0x0c
-    AutoRefC<cThumbRef> m10;        // +0x10
-    AutoRefC<cThumbRef> m14;        // +0x14
-    int pad18, pad1c;
-    AutoRefC<cThumbTgt> m20;        // +0x20
-    virtual ~cThumbResA();
-};
-
-// @ 0x007b2eb0
-cThumbResA::~cThumbResA() {}
-
-struct cThumbResB : ResBaseA, ResBaseB {
-    int m0c;                        // +0x0c
-    AutoRefC<cThumbRef> m10;        // +0x10
-    virtual ~cThumbResB();
-};
-
-// @ 0x007b32e0
-cThumbResB::~cThumbResB() {}
-
-// ---------------------------------------------------------------------------
-// cThumbJobC: job-run types
-// ---------------------------------------------------------------------------
-struct cThumbJobC {
-    char pad0[0xc];
-    bool m0c;                       // +0x0c
-    cThumbRef* m10;                 // +0x10
-    cThumbRef* m14;                 // +0x14
-    cViewer* m18;                   // +0x18
-    cViewer* m1c;                   // +0x1c
-    cThumbTgt* m20;                 // +0x20
-    void Run(cThumbRef* a, cThumbRef* b, cThumbTgt* c);
-};
-
-// @ 0x007b2f40
-void cThumbJobC::Run(cThumbRef* a, cThumbRef* b, cThumbTgt* c)
-{
-    if (m0c)
-        return;
-    m18 = new ("Graphics", 0, 0, 0, 0) cViewer;
-    m18->Init(false);
-    AssignA(m10, a);
-    AssignA(m14, b);
-    m0c = true;
-    AssignT(m20, c);
-    m1c = new ("Graphics", 0, 0, 0, 0) cViewer;
-    m1c->Init(false);
-}
-
-// ---------------------------------------------------------------------------
-// cThumbJobD: job-run types
-// ---------------------------------------------------------------------------
-struct cThumbJobD {
-    char pad0[0xc];
-    bool m0c;                       // +0x0c
-    cThumbRef* m10;                 // +0x10
-    cViewer* m14;                   // +0x14
-    cThumbTgt* m18;                 // +0x18
-    void Run(cThumbRef* a, cThumbTgt* b);
-};
-
-// @ 0x007b31f0
-void cThumbJobD::Run(cThumbRef* a, cThumbTgt* b)
-{
-    if (m0c)
-        return;
-    m14 = new ("Graphics", 0, 0, 0, 0) cViewer;
-    m14->Init(false);
-    AssignA(m10, a);
-    m0c = true;
-    AssignT(m18, b);
 }
 
 // ---------------------------------------------------------------------------
@@ -545,85 +314,6 @@ void RtJob40::Doit(int a0, int a1, RtDesc* d, int a3)
     m14->SetViewportRectArgs(v0, v1, v2, v3);
     FUN_0067ddb0()->v21(m14, handle1, h2, a3, col[3]);
 }
-// ---------------------------------------------------------------------------
-// (types) timeline-context raster submit (0x7b35a0)
-// ---------------------------------------------------------------------------
-struct JobCtx35 {
-    int m0;                         // +0x00
-    int m4;                         // +0x04
-    JobObj2e10* mJob;               // +0x08
-};
-struct ThumbJobE {
-    char pad0[0x14];                // +0x00
-    JobCtx35* mCtx;                 // +0x14
-    void Submit();
-};
-
-// @ 0x007B35A0
-void ThumbJobE::Submit()
-{
-    JobObj2e10* job = mCtx->mJob;
-    if (!(job->mFlags & 1))
-        FUN_0067dd60()->v13(job);
-    GpuHandle2e10* h = (GpuHandle2e10*)job->mHandle;
-    int local[9];
-    if (h->Lock(2, 0, &local[2])) {
-        local[0] = -1;
-        local[1] = -1;
-        FUN_0067ddb0()->v6(&local[0]);
-        FUN_0067dda0()->v12(local[0], local[1], local[2]);
-        h->Unlock(&local[2]);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// (types) property-driven animated GSA/GIF capture (0x7b3630)
-// ---------------------------------------------------------------------------
-struct JobCtx36 {
-    char pad0[0x18];                // +0x00
-    void* m18;                      // +0x18
-};
-struct ThumbJobF {
-    char pad0[0x14];                // +0x00
-    JobCtx36* mCtx;                 // +0x14
-    void Capture(void* arg);
-};
-
-extern "C" float g_defaultColor;    // 0x015D1168
-extern "C" bool WriteAnimatedCSAGIF(void* bitmap, void* arg, void* ctx,
-                                    int a, int b, float color,
-                                    int c, int d);          // 0x007C3410
-
-// @ 0x007B3630
-void ThumbJobF::Capture(void* arg)
-{
-    int local[2] = {-1, -1};
-    FUN_0067dd40()->GetHandle49(&local[0]);
-    PropHandle* h = g_sAppProperties->v10(0x69710d4);
-    float* color;
-    if (h->type == 0xd || h->type == 0x10) {
-        if (h->flags & 0x30)
-            color = (float*)*(void**)h;
-        else
-            color = (float*)(h->type ? (void*)h : 0);
-    } else {
-        color = &g_defaultColor;
-    }
-    float col = *color;
-    IRenderDev2e10* dev = FUN_0067dda0();
-    void* ctx = mCtx->m18;
-    void* capArg = arg;
-    WriteAnimatedCSAGIF(
-        dev->Info(local[0], local[1]),
-        capArg,
-        ctx,
-        0,
-        0x24,
-        col,
-        0,
-        0);
-}
-
 // ---------------------------------------------------------------------------
 // (types) one-time viewer/target setup (0x7b3760)
 // ---------------------------------------------------------------------------

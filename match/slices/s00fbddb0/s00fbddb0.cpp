@@ -1,5 +1,4 @@
 // Slice s00fbddb0 -- SP::cTerrainStateMgr terraform state (retail layout).
-//   00fbddb0  cTerrainStateMgr::SetTerraformValues
 //   00fbdee0  cTerrainStateMgr::RefreshTerraformValues
 //   00fbe050  cTerrainStateMgr::StateParms::Reset       (sub-object at this+8)
 //   00fbe130  cTerrainStateMgr::cTerrainStateMgr
@@ -8,7 +7,6 @@
 //   00fbe4f0  cTerrainStateMgr::~cTerrainStateMgr
 // Flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast (no /EHsc).
 #include "types.h"
-#include "sse_helpers.h"
 #include <math.h>
 #include <string.h>
 
@@ -16,10 +14,6 @@ extern "C" long __cdecl _InterlockedExchangeAdd(volatile long*, long);
 extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedExchangeAdd, _InterlockedIncrement, _InterlockedDecrement)
-
-// ---- SSE clamp helper (the original's inline EA math, maxss/minss) ----------
-// Clamp01: the vetted SseClamp01 in sse_helpers.h
-
 
 // ---- callees ---------------------------------------------------------------
 float __cdecl FUN_00fc2040(float, float);              // 0xfc2040
@@ -195,25 +189,6 @@ struct cTerrainStateMgr {
     cTerrainStateMgr(cTerrainSphere* sphere);          // 0xfbe130
     ~cTerrainStateMgr();                               // 0xfbe4f0
 };
-
-// @ 0x00fbddb0
-void cTerrainStateMgr::SetTerraformValues(float a, float b, bool c)
-{
-    float ca = SseClamp01(a);
-    float cb = SseClamp01(b);
-    float v = (1.0f - ca) - m624;
-    if (fabsf(m02c - v) > 0.001f) {
-        m02c = v;
-        ((void(__thiscall*)(void*, int))(*(void***)mpTerrainSphere)[0x48 / 4])(mpTerrainSphere, 2);
-    }
-    SetTemperature(cb);
-    float r = FUN_00fc2040(ca, cb);
-    if (fabsf(m28 - r) > 0.001f)
-        m28 = r;
-    if (c)
-        SetTerraformAmount(FUN_00fc2300(ca, cb, m600));
-    m5ad = 1;
-}
 
 // @ 0x00fbdee0
 void cTerrainStateMgr::RefreshTerraformValues()

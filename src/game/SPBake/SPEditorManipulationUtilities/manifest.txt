@@ -277,3 +277,5 @@
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049d550  0049d550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049dd20  0049dd20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorManipulationUtilities.cpp  _FUN_0049d390  0049d390  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ??0AllCdPointCollector@@QAE@XZ  00495fe0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorManipulationUtilities.cpp  ?FUN_4a3760@@YAXPBUcSPVector3@@PAM1@Z  004a3760  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

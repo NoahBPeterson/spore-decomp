@@ -186,3 +186,15 @@
 ../src/game/SPGonzago/SPCity.cpp  ?F2ee0@Vec80X@ns00be2070@@QAEXPAUElem80X@2@I0@Z  00be2ee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7110@@YAXPAUCheatTarget_s00bd7110@@HH@Z  00bd7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?PrintBuildingCount@cCity_s00bd_91e0@@QAEMM@Z  00bd9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7640@@YAXHH@Z  00bd7640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd78e0@@YGXPAUBasicString@@@Z  00bd78e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7a80@@YIHH@Z  00bd7a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ab0@Object_s00bd7ab0@@UAEXXZ  00bd7ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7c60@Sim_s00bd70b0@@QAE_NH@Z  00bd7c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7c80@@YIXPAUCityState_s00bd7c60@@@Z  00bd7c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7d60@@YIHPAUCityState_s00bd7c60@@@Z  00bd7d60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7df0@@YIHPAUCityState_s00bd7c60@@@Z  00bd7df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7e20@@YIHPAUCityState_s00bd7c60@@@Z  00bd7e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ed0@@YIXPAUCityState_s00bd7c60@@@Z  00bd7ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ef0@@YGPAXH@Z  00bd7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?SetStage@City_s00be_5be0@S00be5740@@QAEXHH@Z  00be5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

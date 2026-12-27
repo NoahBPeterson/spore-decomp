@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_005fda40.cpp  ?Handler@HandlerStub@@QAE_NIPAX@Z  005fda40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

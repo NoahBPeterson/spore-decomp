@@ -750,8 +750,27 @@ struct hkRootCdPoint_s0049_56b0 {
 };
 struct hkCollisionInput_s0049_56b0;
 extern hkReal HK_REAL_EPSILON;                  // @ 0x13ef4f4
+extern hkReal HK_REAL_MAX;                      // @ 0x13ef4f8
+// A hit array with eight hits of 0x30 bytes built into the collector.
+struct hkInplaceHits_s00495fe0 {
+    void* m_data;                               // +0x00
+    int m_size;                                 // +0x04
+    int m_capAndFlags;                          // +0x08
+    char pad0c[4];
+    char m_storage[8 * 0x30];                   // +0x10
+    __forceinline void init(int n) {
+        m_data = m_storage;
+        m_size = 0;
+        m_capAndFlags = n | 0x80000000;
+        int i = n;
+        char* p = m_storage;
+        while (--i >= 0)
+            p += 0x30;
+    }
+};
 struct hkCdPointCollector_s0049_56b0 {
     hkReal m_earlyOutDistance;
+    hkCdPointCollector_s0049_56b0() { m_earlyOutDistance = HK_REAL_MAX; }
     virtual ~hkCdPointCollector_s0049_56b0() {}            // vtable 0x13ef534
     virtual void addCdPoint(const void* event) = 0;
     virtual void reset();
@@ -10683,20 +10702,11 @@ void* D95::Del(unsigned flags)
 }
 
 // @ 0x00495fe0
-void* D95fe0::Ctor()
+AllCdPointCollector::AllCdPointCollector()
 {
-    // reconstructed skeleton: vtable stores + inplace-buffer init
-    this->vptr = &g_vtbl_13ef55c;
-    *(int*)((char*)(int)this + 4) = 0x7f7fffee;
-    void** buf = (void**)((char*)(int)this + 0x10);
-    buf[0] = (void*)((char*)(int)this + 0x30);
-    buf[1] = 0;
-    buf[2] = (void*)0x80000008;
-    for (int i = 8; i > 0; --i) {
-    }
-    *(int*)((char*)(int)this + 0x14) = 0;
-    *(int*)((char*)(int)this + 4) = 0x7f7fffee;
-    return this;
+    ((hkInplaceHits_s00495fe0*)&m_data)->init(8);
+    m_size = 0;
+    m_earlyOutDistance = HK_REAL_MAX;
 }
 
 // @ 0x00496090
@@ -13881,9 +13891,20 @@ void SnapBlockToSocket(cSPEditorBlock_s0044_8380* block, int unused, cSPEditorBl
     }
 }
 
+struct WindowAreaVec4;
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* out);   // 0x00805ea0
+struct ScreenRect_s004a3760 { float x, y, z, w; };                    // the main window's area
+
 // @ 0x004a3760
-void FUN_4a3760(int param, float* a, float* b)
-{ (void)param; (void)a; (void)b; }
+void FUN_4a3760(const cSPVector3* in, float* px, float* py)
+{
+    App* obj = App_Get();
+    const cSPVector3 v = obj->GetViewer()->ProjectPoint(*in);
+    ScreenRect_s004a3760 res;
+    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&res);
+    *px = (1.0f + v[0]) * res.z * 0.5f;
+    *py = (1.0f - v[1]) * res.w * 0.5f;
+}
 
 // ---- items of slice s004a37f0 (lifted byte-exact) begin
 struct C_00454860_s004a37f0 { void FUN_00454860(unsigned int); };

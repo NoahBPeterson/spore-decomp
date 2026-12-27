@@ -400,7 +400,8 @@ struct Rec13
     Rec13& operator=(const Rec13& src);   // 0x006de7f0
 };
 
-Rec13& Rec13::operator=(const Rec13& src)   // @ 0x006de7f0
+// Body of 0x006de7f0 (moved to src/game), kept because the heap functions below inline it.
+Rec13& Rec13::operator=(const Rec13& src)
 {
     a = src.a;
     b = src.b;

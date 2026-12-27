@@ -65,73 +65,6 @@ struct HoleTree {
     void DoInsertValueHint(uint32* outIter, HoleNode* hintNode, const HoleValue* value, true_type); // 0x6bf8f0
 };
 
-// @ 0x006bef70
-void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
-{
-    HoleTree* t = (HoleTree*)((char*)this + 8);
-    t->DoNukeSubtree(t->mAnchor.mpNodeParent);
-    t->mAnchor.mpNodeLeft   = (HoleNodeBase*)&t->mAnchor;
-    t->mAnchor.mpNodeRight  = (HoleNodeBase*)&t->mAnchor;
-    t->mAnchor.mpNodeParent = 0;
-    t->mAnchor.mColor       = 0;
-    t->mnSize               = 0;
-    *(uint32*)((char*)this + 0) = a;
-    *(uint32*)((char*)this + 4) = b;
-}
-
-// @ 0x006bf140
-HoleIter HoleTree::DoInsertValueImpl(HoleNodeBase* pNodeParent, const HoleValue& value, bool bForceToLeft)
-{
-    int side;
-    if (bForceToLeft || (pNodeParent == &mAnchor) ||
-        (value.mOffset < ((HoleNode*)pNodeParent)->mValue.mOffset))
-        side = 0;
-    else
-        side = 1;
-    HoleNode* const pNodeNew = (HoleNode*)EastlNew(sizeof(HoleNode), "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    ::new (&pNodeNew->mValue) HoleValue(value);
-    RBTreeInsert(pNodeNew, pNodeParent, &mAnchor, side);
-    mnSize++;
-    return HoleIter(pNodeNew);
-}
-
-// @ 0x006bf2c0
-HolePairIB HoleTree::DoInsertValue(const HoleValue& value, true_type)
-{
-    HoleNode* pCurrent    = (HoleNode*)mAnchor.mpNodeParent;
-    HoleNode* pLowerBound = (HoleNode*)&mAnchor;
-    HoleNode* pParent;
-    bool bValueLessThanNode = true;
-
-    while (pCurrent) {
-        bValueLessThanNode = (value.mOffset < pCurrent->mValue.mOffset);
-        pLowerBound = pCurrent;
-        if (bValueLessThanNode)
-            pCurrent = (HoleNode*)pCurrent->mpNodeLeft;
-        else
-            pCurrent = (HoleNode*)pCurrent->mpNodeRight;
-    }
-
-    pParent = pLowerBound;
-
-    if (bValueLessThanNode) {
-        if (pLowerBound != (HoleNode*)mAnchor.mpNodeLeft) {
-            pLowerBound = (HoleNode*)RBTreeDecrement(pLowerBound);
-        } else {
-            const HoleIter itResult(DoInsertValueImpl(pLowerBound, value, false));
-            return HolePairIB(itResult, true);
-        }
-    }
-
-    if (pLowerBound->mValue.mOffset < value.mOffset) {
-        const HoleIter itResult(DoInsertValueImpl(pParent, value, false));
-        return HolePairIB(itResult, true);
-    }
-
-    return HolePairIB(HoleIter(pLowerBound), false);
-}
-
 // @ 0x006bf1e0
 template <typename It, typename T, typename Compare>
 __declspec(noinline) It get_partition(It first, It last, T pivotValue, Compare compare) {
@@ -152,7 +85,6 @@ __declspec(noinline) It get_partition(It first, It last, T pivotValue, Compare c
 template HoleNode** get_partition<HoleNode**, HoleNode*, HoleLess>
     (HoleNode**, HoleNode**, HoleNode*, HoleLess);
 
-// @ 0x006bf240
 void partial_sort(HoleNode** first, HoleNode** middle, HoleNode** last, HoleLess compare) {
     make_heap(first, middle, compare);
     for (HoleNode** i = middle; i < last; ++i) {
@@ -288,44 +220,6 @@ void PFIndex::Dtor()
     vtbl = (void*)0x13effb8;
 }
 
-// @ 0x006bede0
-bool PFIndex::Validate(uint64 begin, uint64 end)
-{
-    HashIter it    = mItemsMap.begin();
-    HashIter itEnd = mItemsMap.end();
-    while (it != itEnd) {
-        HashNode* const p = it.mpNode;
-        if (p->mValue.mInfo.mSize) {
-            const uint64 off = p->mValue.mInfo.mOffset;
-            if (off - begin >= end - begin)
-                return false;
-            if ((uint64)p->mValue.mInfo.mSize > end - off)
-                return false;
-        }
-        ++it;
-    }
-    return true;
-}
-
-// @ 0x006beeb0
-bool PFIndex::ValidateFreeSpace(uint64 begin, uint64 size)
-{
-    if (size) {
-        const uint64 limit = begin + size;
-        HashIter it    = mItemsMap.begin();
-        HashIter itEnd = mItemsMap.end();
-        while (it != itEnd) {
-            HashNode* const p = it.mpNode;
-            if (p->mValue.mInfo.mSize) {
-                const uint64 off = p->mValue.mInfo.mOffset;
-                if (off < limit && begin < off + (uint64)p->mValue.mInfo.mSize)
-                    return false;
-            }
-            ++it;
-        }
-    }
-    return true;
-}
 // ---------------------------------------------------------------------------
 // The item map reached from the index object (+0x28) — same layout as the
 // standalone PFItemsMap above.

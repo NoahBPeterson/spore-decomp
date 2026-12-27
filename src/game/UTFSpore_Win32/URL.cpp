@@ -182,7 +182,8 @@ inline RetailURL::RetailURL()
 }
 namespace EA {
 namespace Internet {
-inline RetailURL::RetailURL(const char* p)
+// @ 0x0094a560
+RetailURL::RetailURL(const char* p)
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
     if (p) msURL.assign(p, p + strlen(p));
 }
@@ -190,7 +191,8 @@ inline RetailURL::RetailURL(const char* p)
 }
 namespace EA {
 namespace Internet {
-inline RetailURL& RetailURL::operator=(const RetailURL& o) {
+// @ 0x0094a630
+RetailURL& RetailURL::operator=(const RetailURL& o) {
     if (&o != this) {
         mbStrictConformance = o.mbStrictConformance;
         mnMaxComponentLength = o.mnMaxComponentLength;

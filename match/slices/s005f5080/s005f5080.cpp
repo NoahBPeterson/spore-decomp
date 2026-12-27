@@ -976,14 +976,6 @@ void cSPSwatch::RotateModel() {
   }
 }
 
-// @ 0x005F5930
-void TransformVec::ShrinkTransformVector() {
-  cSPTransform_* first = mpBegin;
-  cSPTransform_* last = mpEnd;
-  copy_transforms(last, last, first);
-  mpEnd -= (int)(last - first);
-}
-
 // @ 0x005F5B40
 void cSPSwatch::LoadModel(Key& key) {
   if (key.mInstance == 0)

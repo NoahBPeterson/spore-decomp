@@ -308,7 +308,6 @@ struct cSPPlayModePhotoBrowser {
     void Shutdown();
     void Deactivate();
     void SetToLastPage();
-    bool LoadPhotoThumb(uint32_t idx);
     bool MarkPhotoTypeForGuid(uint32_t guid, int kind, ResourceKey key);
     bool LoadPhotoByKey(const ResourceKey* key);
     void CapturePixels(void* stream, int idx, uint32_t arg3);
@@ -596,32 +595,6 @@ void cSPPlayModePhotoBrowser::SetToLastPage()
     mCurrentFirstPhotoIndex = ((mPhotos.size() - 1) / 5) * 5;
     if (mCurrentFirstPhotoIndex != old)
         ClearLoadedPhotos();
-}
-
-// @ 0x006330b0
-bool cSPPlayModePhotoBrowser::LoadPhotoThumb(uint32_t idx)
-{
-    bool result = false;
-    if (idx < mPhotos.size()) {
-        cPlayModePhoto* ph = mPhotos.mpBegin[idx].mpObject;
-        if (ph) {
-            wstring16 dirName;
-            GetPhotoDir(ph->photo_guid, &dirName);
-            wstring16 fileName;
-            WStr_Format(&fileName, L"CRE_%s-%08x_sml.jpg", dirName.mpBegin, ph->photo_guid);
-            uint32_t outA = 0;
-            uint32_t outB = (uint32_t)-1;
-            wstring16 tmp;
-            bool ok = FUN_006312f0(fileName, &outA, &outB, &tmp);
-            GetSaveArea(0x11ac196);
-            if (ok && CheckGuidAndType(fileName, outA, outB, tmp))
-                ok = true;
-            else
-                ok = false;
-            result = ok;
-        }
-    }
-    return result;
 }
 
 // @ 0x00633230

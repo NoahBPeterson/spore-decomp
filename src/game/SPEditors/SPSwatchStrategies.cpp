@@ -3502,7 +3502,6 @@ struct ThisCallExterns {
   void FUN_005f40b0();                       // 0x005f40b0
   void FUN_005f3cf0();                       // 0x005f3cf0
   void FUN_005f5970();                       // 0x005f5970
-  void FUN_005f5930();                       // 0x005f5930
   int  FUN_005f2740();                       // 0x005f2740
   void FUN_005f58f0(const void* key);        // 0x005f58f0
   void FUN_005f3680(void* a, void* b);       // 0x005f3680
@@ -5493,10 +5492,24 @@ void cSPSwatch_s005f_5080::AddModelKey(const EA::ResourceMan::Key& key)
 }
 }  // namespace SP
 
-// @ 0x005f5930
+cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform* out);  // 0x00f339d0
+
 namespace SP {
-void ShrinkTransformVector()
-{ /* partial */ }
+struct TransformVec {  // eastl::vector<cSPTransform>
+  cSPTransform* mpBegin;
+  cSPTransform* mpEnd;
+  cSPTransform* mpCapacity;
+  void ShrinkTransformVector();
+};
+
+// @ 0x005f5930
+void TransformVec::ShrinkTransformVector()
+{
+  cSPTransform* first = mpBegin;
+  cSPTransform* last = mpEnd;
+  FUN_00f339d0(last, last, first);
+  mpEnd -= (int)(last - first);
+}
 }  // namespace SP
 
 // 0x005f5970: not byte-exact; the byte-exact version is the lifted one in match/slices/s005f5970/s005f5970.cpp
@@ -5757,7 +5770,7 @@ void cSPSwatch_s005f_5f20::InitStaticEffects()
     for (int i = 0; i < numEffects; i++)
       m3DView.RemoveModel(mStaticEffects[i]);
     ((ThisCallExterns*)&mStaticEffects)->FUN_005f5970();
-    ((ThisCallExterns*)&mStaticEffectsTransforms)->FUN_005f5930();
+    ((SP::TransformVec*)&mStaticEffectsTransforms)->ShrinkTransformVector();
 
     for (int i = 0; i < numTransforms; i++) {
       if (keys[i].mInstance != 0) {

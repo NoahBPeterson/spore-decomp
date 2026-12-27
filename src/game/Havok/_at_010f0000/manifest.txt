@@ -65,3 +65,5 @@
 ../src/game/Havok/_at_010f0000.cpp  ?mergeBatch@hkBpAxis@hk3AxisSweep@mig_s010f43c0@@QAEXPAUhkBpNode@3@HHHPAUhkBpEndPoint@3@@Z  010f4f50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?setBitsBasedOnXInterval@hk3AxisSweep@mig_s010f43c0@@QBEXHHABUhkBpNode@2@GPAI@Z  010f5150  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkLs_doSimpleCollisionResponse@@YAXPAVhkWorld_s010e_f580@@ABUhkToiEvent@@MAAUhkArrayEntity@@@Z  010f03d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_updateManifold@mig_s010f0580@@YAXPAUhkAgentNnEntry_s010f0580@1@AAUhkProcessCollisionInput_s010f0580@1@@Z  010f0580  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?calcStatistics@hk3AxisSweep@mig_s010f5340@@QBEXPAVhkStatisticsCollector@@@Z  010f6bb0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

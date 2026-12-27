@@ -105,6 +105,7 @@ struct ArithCodeVec {
   void insert(ArithCode* pos, unsigned n, const ArithCode* value); // 0x007f1bf0
   void resize(unsigned n);           // 0x007f1f60
   void sub_553be0(int n);            // resize (0x00553be0)
+  void FUN_007f19e0(const ArithCodeVec& other);   // 0x007f19e0, copy-assign
 };
 struct EString {
   char*  begin;  // +0
@@ -542,7 +543,15 @@ void cArithmeticaProgram::LookupRun(void* key)
 // @ 0x007f21d0
 void cArithmeticaProgram::Copy(const cArithmeticaProgram& other)
 {
-  (void)other;
+  pad54 = other.pad54;
+  mInstructions.FUN_007f19e0(other.mInstructions);
+  mLabels.assign(other.mLabels);
+  const VMContext* const src = &other.mVM;
+  VMContext* const dst = &mVM;
+  dst->fs.sub_50d4e0(src->fs);
+  dst->us.sub_50d4e0(src->us);
+  mTokens.assign(other.mTokens);
+  mVariables.sub_50d4e0(other.mVariables);
 }
 
 // @ 0x007f2240

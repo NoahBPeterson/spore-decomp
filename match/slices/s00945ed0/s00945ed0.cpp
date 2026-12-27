@@ -2,6 +2,8 @@
 // Module flags: /O2 /MD /Gy /EHsc /TP /GS-
 #include "types.h"
 #include <intrin.h>
+extern char gEmptyString[];  // 0x01667bac
+extern "C" char g_13fb644[], g_13fb618[], g_13fb610[], g_13fb688[];
 
 extern "C" {
 __declspec(dllimport) void* __cdecl memmove(void*, const void*, unsigned int);
@@ -202,13 +204,14 @@ bool HTTPFormURLEncodedPostBodyStream::Write(const char* name, const char* value
 
 bool HTTPFormURLEncodedPostBodyStream::Fn946cc0() { mbFinal = true; return true; }
 
+// The constructor (0x00946c50) lives in src/game; kept here so the vtable and deleting destructor are emitted.
 HTTPFormURLEncodedPostBodyStream::HTTPFormURLEncodedPostBodyStream() {
     mnPosition = 0;
     mnState = 0;
     _ReadWriteBarrier();
-    msData.mpBegin = (char*)0x1667bac;
-    msData.mpEnd = (char*)0x1667bac;
-    msData.mpCapacity = (char*)0x1667bad;
+    msData.mpBegin = gEmptyString;
+    msData.mpEnd = gEmptyString;
+    msData.mpCapacity = gEmptyString + 1;
     mbFinal = false;
 }
 
@@ -300,11 +303,11 @@ bool HTTPMultipartFormDataPostBodyStream::WriteField(const char* name, const cha
             mnTextStart = pos;
             mLastDataType = 0;
         }
-        WriteStr((const char*)0x13fb644, mpMemStream);
+        WriteStr(g_13fb644, mpMemStream);
         mpMemStream->Write(msBoundary.data(), msBoundary.size());
-        WriteStr((const char*)0x13fb618, mpMemStream);
+        WriteStr(g_13fb618, mpMemStream);
         WriteStr(name, mpMemStream);
-        WriteStr((const char*)0x13fb610, mpMemStream);
+        WriteStr(g_13fb610, mpMemStream);
         WriteStr(value, mpMemStream);
         if (mpMemStream->GetState() != 0)
             mnState = -1;
@@ -321,9 +324,9 @@ bool HTTPMultipartFormDataPostBodyStream::WriteEndBoundary() {
             mnTextStart = pos;
             mLastDataType = 0;
         }
-        WriteStr((const char*)0x13fb644, mpMemStream);
+        WriteStr(g_13fb644, mpMemStream);
         mpMemStream->Write(msBoundary.data(), msBoundary.size());
-        WriteStr((const char*)0x13fb688, mpMemStream);
+        WriteStr(g_13fb688, mpMemStream);
         if (mpMemStream->GetState() != 0)
             mnState = -1;
         else {
@@ -533,9 +536,9 @@ struct JobNode {
 
 struct EmptyStr : eastl::StrStub {
     EmptyStr() {
-        mpBegin = (char*)0x1667bac;
-        mpEnd = (char*)0x1667bac;
-        mpCapacity = (char*)0x1667bad;
+        mpBegin = gEmptyString;
+        mpEnd = gEmptyString;
+        mpCapacity = gEmptyString + 1;
     }
 };
 

@@ -98,8 +98,6 @@ Mat4* FUN_00bd7270(Mat4* m, const Quat4* q)
 }
 
 
-// @ 0x00bd78e0 — reset the "Cheat Object" scratch string.
-
 struct Sim {
     void  FUN_00bd75f0(IMessageNoun* pMessage);
     bool  FUN_00bd7760(int p2, int* p3);
@@ -137,17 +135,6 @@ void Sim::FUN_00bd75f0(IMessageNoun* pMessage)
     }
 }
 
-// @ 0x00bd7640 — cheat-message dispatch (position/state commands).
-void __cdecl FUN_00bd7640(int param_1, int param_2);
-
-
-// @ 0x00bd7a80 — this-adjusting thunk (returns this+0xc8, or 0).
-
-// @ 0x00bd7ab0 — this-adjusting virtual tail thunk.
-
-// @ 0x00bd7c60 
-
-// @ 0x00bd7c80 — advance a small counter (0 -> 0+1, else +5).
 
 // @ 0x00bd7d10 — set the two "hover/target" values and forward to the gadget.
 void Sim::FUN00bd7d10(int param_2, float param_3)
@@ -167,17 +154,6 @@ void Sim::FUN00bd7d10(int param_2, float param_3)
         ((ItemObj_s00ff_03c0*)self->mpGadget)->SetValue(self->mVal748);
     }
 }
-
-// @ 0x00bd7d60 — predicate: flag set and timer > 50.
-int __fastcall FUN_00bd7d60(char* this_);
-
-// @ 0x00bd7df0 — predicate: flag set and timer < 50.
-
-// @ 0x00bd7e20 — predicate: timer <= 50.
-
-// @ 0x00bd7ed0 — decrement a counter, clamped above 20.
-
-// @ 0x00bd7ef0 — string-key selector.
 
 // @ 0x00bd7f30 — forward (this) into trigger/audio.
 extern "C" void __fastcall FUN_00bd7f30_00bd7e20(int param_1) throw(...)

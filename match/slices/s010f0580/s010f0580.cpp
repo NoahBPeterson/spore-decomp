@@ -337,7 +337,7 @@ public:
 // ======================================================================
 // 0x10f0580   run the agent machine for one entry and flush its manifold
 // ======================================================================
-// @ 0x010f0580 hkLs_updateManifold
+// Body of 0x010f0580 (in src/game/Havok/_at_010f0000.cpp), kept because hkLs_updateEntityManifolds calls it.
 void hkLs_updateManifold(hkAgentNnEntry* entry, hkProcessCollisionInput& input)
 {
 	hkAgentNnMachine_ProcessAgentContext context;

@@ -358,7 +358,7 @@ struct LayoutFactoryHelper : public cSPUILayoutResourceFactory {
 
 struct LayoutManagerOps : public cSPUILayoutManager {
     bool __thiscall InitMessaging();                                   // 0x008115a0
-    void __thiscall ShutdownMessaging();                               // 0x008116e0
+    bool __thiscall ShutdownMessaging();                               // 0x008116e0
 };
 
 extern bool __stdcall HandleLayoutResourceChangedMsg(u32 msg, const LayoutMsgPayload *p); // 0x00810d30
@@ -1452,15 +1452,6 @@ bool __thiscall LayoutManagerOps::InitMessaging()
     return true;
 }
 
-// @ 0x008116e0
-void __thiscall LayoutManagerOps::ShutdownMessaging()
-{
-    EA::Messaging::Server *sv = EA::Messaging::GetServer();
-    sv->RemoveHandler(this, 0xf62ade, -10000 + 1);
-    sv = EA::Messaging::GetServer();
-    sv->RemoveHandler(this, 0x22568e7, -10000 + 1);
-}
-
 inline void CollMapStorage::erase(iterator position)
 {
     --mnSize;
@@ -1469,6 +1460,49 @@ inline void CollMapStorage::erase(iterator position)
     eastl::RBTreeErase(node, reinterpret_cast<eastl::rbtree_node_base *>(&mAnchor));
     node->mValue.first.~AutoRefCount();
     operator delete[](node);
+}
+
+void __cdecl ProcessPendingTextures();                                  // 0x00957d30
+
+// @ 0x008116e0
+bool __thiscall LayoutManagerOps::ShutdownMessaging()
+{
+    EA::Messaging::Server *sv = EA::Messaging::GetServer();
+    sv->RemoveHandler(this, 0xf62ade, -10000 + 1);
+    sv = EA::Messaging::GetServer();
+    sv->RemoveHandler(this, 0x22568e7, -10000 + 1);
+
+    LayoutManagerStorage *manager = reinterpret_cast<LayoutManagerStorage *>(this);
+    while (manager->mObjectCollections.mnSize != 0) {
+        CollMapStorage::iterator it = manager->mObjectCollections.begin();
+        cSPUILayoutObjectCollection *collection = it.mpNode->mValue.first.mpObject;
+        if (collection)
+            collection->AddRef();
+        manager->mObjectCollections.erase(it);
+        collection->Shutdown();
+        collection->Release();
+    }
+
+    // A key filter with no state: only its vtable is stored.
+    struct {
+        void *mpVtbl;
+    } filter;
+    extern char g_14181a8[];
+    filter.mpVtbl = g_14181a8;
+    EA::ResourceMan::GetManager()->FlushCache(0, reinterpret_cast<EA::ResourceMan::KeyFilter *>(&filter));
+    ProcessPendingTextures();
+
+    WorldMapStorage &worlds = manager->mWorlds;
+    worlds.DoNukeSubtree(reinterpret_cast<eastl::rbtree_node_base *>(worlds.mAnchor.mpNodeParent));
+    worlds.mAnchor.mpNodeRight = &worlds.mAnchor;
+    worlds.mAnchor.mpNodeLeft = &worlds.mAnchor;
+    worlds.mAnchor.mpNodeParent = 0;
+    worlds.mAnchor.mColor = 0;
+    worlds.mnSize = 0;
+
+    IWindow *window = reinterpret_cast<WindowMgrSlots *>(EA::UTFWin::GetManager())->GetMainWindow();
+    window->ChildDeleteAll();
+    return true;
 }
 
 // eastl::fixed_vector<EA::AutoRefCount<cSPUILayoutObjectCollection>, 64>

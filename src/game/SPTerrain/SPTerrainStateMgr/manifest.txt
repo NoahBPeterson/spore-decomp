@@ -38,3 +38,4 @@
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?ResetTerrainGlobals@@YAXXZ  00fc0fe0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?DoAssign@Vector2Array@@QAEXPAV?$Vector2Template@M$0A@@fpu@math@rw@@0UAssignTag@@@Z  00fbdf80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?CountHeights@PlanetColor_s00fbb1a0@@QAEXPAI@Z  00fbafa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainStateMgr.cpp  ?SetTerraformValues@cPlanetLike@@QAEXMM_N@Z  00fbddb0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

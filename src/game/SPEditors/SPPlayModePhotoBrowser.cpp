@@ -2090,20 +2090,17 @@ bool cSPPlayModePhotoBrowser_s0063_2780::LoadPhotoThumb(uint32_t idx)
             GetCreatureNameFromPhotoGUID(ph->photo_guid, &dirName);
             WStr6 fileName;
             ((eastl::basic_string<wchar_t>*)&fileName)->sprintf(L"CRE_%s-%08x_sml.jpg", dirName.mpBegin, ph->photo_guid);
-            uint32_t outA;
-            uint32_t outB;
-            uint32_t outC;
+            uint32_t outA = 0;
+            int outB = -1;
             WStr6 tmp;
-            bool ok = FUN_006312f0(&outA, &outB, &outC, tmp);
-            ((SaveArea*)SP_GetSaveArea(0x11ac196));
-            if (ok) {
-                if (CheckGuidAndType(tmp, outB, outC, fileName))
-                    ok = true;
-                else
-                    ok = false;
-            } else {
+            // Retail passes the name with the out-of-line copy constructor, not WStrByValue's inline one.
+            typedef bool (cSPPlayModePhotoBrowser_s0063_2780::*CheckName)(WStr6, uint32_t*, int*, WStr6*);
+            bool ok = (this->*reinterpret_cast<CheckName>(&cSPPlayModePhotoBrowser_s0063_2780::CheckFilenameFormat))(fileName, &outA, &outB, &tmp);
+            SP_GetSaveArea(0x11ac196);
+            if (ok && CheckGuidAndType(fileName, outA, outB, tmp))
+                ok = true;
+            else
                 ok = false;
-            }
             result = ok;
         }
     }

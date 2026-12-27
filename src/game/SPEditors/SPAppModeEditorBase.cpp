@@ -2558,7 +2558,6 @@ public:
     void SetSoundBlockRemoved(int);               // 0x5771f0
     void RemoveTorsoFromEffectsMask();            // 0x5772b0
     void PreloadResources(int key);               // 0x577310
-    void SetSomeBlock(int);                       // 0x5774f0
     void UpdateBlockState();                      // 0x577520
     void SetTorsoBlock(void*, char);              // 0x577580
     bool HasSkin();                               // 0x577620
@@ -7033,7 +7032,7 @@ public:
 namespace SP {
 class cSPEditorVerbIconTray_s0058_be50 {
 public:
-    uint32_t GetSoundKey();                                           // @ 0x1137690
+    uint32_t GetSoundKey();                                           // 0x1137690
     float GetTotal();                                                 // @ 0x885d10
 };
 }
@@ -10344,7 +10343,7 @@ __declspec(noinline) void __stdcall HandleRects(eastl::bitset<128> a, eastl::bit
 {
     int r = ClassifyRects(a, b);
     if (r != 0x1c)
-        ((cUIHints*)::SP::HintManager())->TriggerHint(FUN_004f3c40(r));
+        ((::cUIHints*)::SP::HintManager())->TriggerHint(FUN_004f3c40(r));
 }
 
 // @ 0x00572220
@@ -12215,11 +12214,11 @@ void SP::cAppModeEditorBase_s0057_7130::PreloadResources(int key)
 }
 
 // @ 0x005774f0
-void SP::cAppModeEditorBase_s0057_7130::SetSomeBlock(int param)
+void SP::cAppModeEditorBase::OnFocusChange(bool active)
 {
-    ((SP::cLocalInputState*)((char*)this + 0xf8))->OnFocusChange(param);
-    if ((unsigned char)param == 0)
-        DoSomeOther(0, -1);
+    ((SP::cLocalInputState*)((char*)this + 0xf8))->OnFocusChange(active);
+    if (!active)
+        ((SP::cAppModeEditorBase_s0057_3520*)this)->SetActiveBlock(0, -1);
 }
 
 struct C_0047e6c0 { int FUN_0047e6c0(); };
@@ -16258,8 +16257,13 @@ bool cAppModeEditorBase_s0058_2250::OnBlockWheel(cSPEditorBlock_s0049_c210* bloc
 }  // namespace SP
 
 // @ 0x00582d00
-void FUN_00582d00()
-{}
+void SP::cAppModeEditorBase::SetDefaultModelName()
+{
+    string16 name;
+    ((cAppModeEditorBase_s0058_02f0*)this)->GetDefaultModelName((string16_s0058_02f0*)&name);
+    mEditorSaveModel->SetName(name.c_str());
+    ((TokenTranslator_s005d_6090*)gEditorTokenTranslator)->SetOldModelName(name.c_str());
+}
 
 
 // @ 0x00582d70
@@ -16702,9 +16706,71 @@ void cIntVec::Resize(uint32_t n)
 // @ 0x005841b0 ??A?$Map@I_N@MapIndex@@QAEAA_NABI@Z
 template bool& MapIndex::Map<uint32_t, bool>::operator[](const uint32_t&);
 
+namespace mig_s00426430 { struct ByteVector { void DoInsertValue(char* position, const char* value); }; }   // 0x00426730
+
+// eastl::vector<uint8_t> with an sp_vector_allocator, as this function uses it.
+struct cByteVector_s00584230 {
+    uint8_t* mpBegin;
+    uint8_t* mpEnd;
+    uint8_t* mpCapacity;
+    char mAllocator[8];
+
+    uint8_t* erase(uint8_t* first, uint8_t* last)
+    {
+        memcpy(first, last, (uint32_t)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void reserve(uint32_t n) { ((SP::sp_byte_vector<char>*)this)->reserve(n); }          // 0x0057cc60
+    void push_back(const uint8_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint8_t(value);
+        else
+            ((mig_s00426430::ByteVector*)this)->DoInsertValue((char*)mpEnd, (const char*)&value);
+    }
+};
+struct cFrameReader_s00584230 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void* GetStream();                  // +0x20
+};
+struct cSaveStream_s00584230 {
+    virtual void s00();
+    virtual void s04();
+    virtual void s08();
+    virtual void s0c();
+    virtual void s10();
+    virtual void s14();
+    virtual EA::IO::IStream* GetIO();           // +0x18
+};
+
+// The save stream reader side: reads a frame count, reserves it in an argument vector, then reads
+// that many flags into it.
 // @ 0x00584230
-void FUN_00584230()
-{}
+void FUN_00584230(cFrameReader_s00584230* reader, cByteVector_s00584230* flags)
+{
+    flags->clear();
+
+    uint32_t count = 0;
+    EA::IO::IStream* io = ((cSaveStream_s00584230*)reader->GetStream())->GetIO();
+    EA::IO::ReadInt32(io, (int*)&count, 1, 0);
+    flags->reserve(count);
+
+    for (uint32_t i = 0; i < count; ++i) {
+        uint8_t flag;
+        EA::IO::ReadBool8(((cSaveStream_s00584230*)reader->GetStream())->GetIO(), (bool*)&flag);
+        flags->push_back(flag);
+    }
+    reader->v1c();
+}
 
 namespace SP {
 namespace EditorUtils {
@@ -17482,9 +17548,32 @@ void cEditorModeKeys_5855b0::SetModeModifiers()
     }
 }
 
+struct cPaintCategoriesView_s005857c0 {
+    char pad0[0x3c4];
+    PaletteUI* mpPaintCategoriesUI;       // +0x3c4
+};
+
 // @ 0x005857c0
-void FUN_005857c0()
-{}
+void SP::cAppModeEditorBase::SetEyeDropperMode(SP::cAppModeEditorBase::eEditorEyeDropperMode mode)
+{
+    cPaintCategoriesView_s005857c0* view = (cPaintCategoriesView_s005857c0*)this;
+    if (view->mpPaintCategoriesUI != 0 && view->mpPaintCategoriesUI->IsPaintByNumber()) {
+        if (mode != mEyeDropperModiferMode) {
+            mEyeDropperModiferMode = mode;
+            ((cAppModeEditorBase_5820a0*)this)->FUN_005820a0();
+        }
+        if (mDevUI) {
+            switch ((int)mode) {
+            case 0:
+                ((::cUIHints*)::SP::HintManager())->TriggerHint(0x52ae2253);
+                break;
+            case 1:
+                ((::cUIHints*)::SP::HintManager())->TriggerHint(0x33feea3);
+                break;
+            }
+        }
+    }
+}
 
 
 // @ 0x00585830
@@ -17656,8 +17745,10 @@ void cEditorCleanup_585c10::FUN_00585c10()
 }
 
 // @ 0x00585d10
-void FUN_00585d10()
-{}
+bool SP::cAppModeEditorBase::OnMouseWheel(int delta, float x, float y, unsigned int modifiers)
+{
+    return ((cSPEditorMouseListener_s005dbd20*)this)->OnMouseWheel(delta, x, y, modifiers, false);
+}
 
 namespace n586410 {
 struct cIntVec { void FUN_00584160(uint32_t n); };                           // 0x00584160
