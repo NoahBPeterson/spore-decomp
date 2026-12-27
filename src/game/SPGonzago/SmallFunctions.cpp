@@ -1,6 +1,8 @@
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include "EA/Allocator/GlobalOperators.h"
 #include <string.h>
+#include "SP/cPlanet.h"
+#include "SP/cSPTimer.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cVarListSerializer.h"
@@ -20,11 +22,6 @@ struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
 struct RBTree {  // defined in SPGonzago/_at_00af0000.cpp
     Node* Clone(Node*, void*);  // 0x00af09a0
 };
-namespace SP {
-struct cSPTimer {  // defined in SPGonzago/SPTimer.cpp
-    void Restart();  // 0x00bc3130
-    bool IsRunning() const;  // 0x00feba90
-}; }
 namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     void* GetSpeciesProfile();  // 0x00bef950
@@ -3221,10 +3218,17 @@ P_00c70110& P_00c70110::assign(O_00c70110* q) {
   return *this;
 }
 
+// The retail planet keeps the name provider at +0x13c.
+struct cPlanet_s00c5_8920 {
+    char pad[316];
+    AvatarNameObj_s00ec_dba0* mpModel;
+};
+
 // @ 0x00c707e0
-struct M_00c707e0_00ecdba0 { };
-struct cPlanet_s00c5_8920 { char pad[316]; M_00c707e0_00ecdba0* p; void GetName(); };
-void cPlanet_s00c5_8920::GetName() { ((::AvatarNameObj_s00ec_dba0*)p)->GetName(); }
+const eastl::basic_string<wchar_t, eastl::allocator>& SP::cPlanet::GetName() const {
+    const cPlanet_s00c5_8920* planet = reinterpret_cast<const cPlanet_s00c5_8920*>(this);
+    return *reinterpret_cast<const eastl::basic_string<wchar_t, eastl::allocator>*>(planet->mpModel->GetName());
+}
 
 // @ 0x00c70c00
 #pragma pack(push, 1)

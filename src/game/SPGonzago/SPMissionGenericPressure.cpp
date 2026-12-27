@@ -494,34 +494,37 @@ namespace SP {
 int32_t cSPGenericPressureEvent_s00c5_62b0::Update(uint32_t delta)
 {
     int32_t result = cSPMission_s00c5_62b0::Update(delta);
-    if (result == 3) {
-        int32_t required = mPressureTarget;
-        if (((cPlanetModel_s00b8_d190*)mpActivePlanet->mpStarRecord)->FUN_00b8e040(g_placeloyaltyBooster)) {
-            double scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
-            required = (int32_t)(int64_t)((double)(uint32_t)required * scale);
+    if (result != 3)
+        return result;
+
+    cStarRecordRef* star = mpActivePlanet->mpStarRecord;
+    uint32_t required = mPressureTarget;
+    if (((cPlanetModel_s00b8_d190*)star)->FUN_00b8e040(g_placeloyaltyBooster)) {
+        float scale = ((::cCivData_s00fd_9410*)FUN_0107bcb0())->GetWealth();
+        required = (uint32_t)(required * scale);
+    }
+
+    if (mPressureTarget >= 0 && mElapsedTime / 1000 > required) {
+        EventLog()->RemoveEvent(mEventID, 1);
+        mEventID = 0;
+
+        WString text;
+        GetText(0x40951cd1, &text);
+        uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
+        EventLog()->ModifyEventText(eventID, text.mpBegin);
+        ((O_00c48e50*)this)->push(eventID);
+        mEventID = (int32_t)eventID;
+
+        int32_t i = 0;
+        int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
+        for (; i < numGroups; ++i) {
+            tItemGroup* pGroup = (tItemGroup*)((cStarRecordRef*)mpActivePlanet)->GetItemGroup(i);
+            int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
+            for (int32_t j = 0; j < numObjects; ++j)
+                ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
         }
-
-        if (mPressureTarget >= 0 && mElapsedTime / 1000 > (uint32_t)required) {
-            EventLog()->RemoveEvent(mEventID, 1);
-            mEventID = 0;
-
-            WString text;
-            GetText(0x40951cd1, &text);
-            uint32_t eventID = EventLog()->PostFeedbackEvent(0x5e40fcb9, 0x131a9f54, 0, 0, 1, 0);
-            EventLog()->ModifyEventText(eventID, text.mpBegin);
-            ((O_00c48e50*)this)->push(eventID);
-            mEventID = (int32_t)eventID;
-
-            int32_t numGroups = ((::VPlanet*)mpActivePlanet)->FUN_00c710c0();
-            for (int32_t i = 0; i < numGroups; ++i) {
-                tItemGroup* pGroup = (tItemGroup*)((cStarRecordRef*)mpActivePlanet)->GetItemGroup(i);
-                int32_t numObjects = (int32_t)(pGroup->mpObjectsEnd - pGroup->mpObjects);
-                for (int32_t j = 0; j < numObjects; ++j)
-                    ((::cSimItem_s00ff_0370*)pGroup->mpObjects[j])->FUN_00ff0370(0.0f);
-            }
-            mPressureTarget = -1;
-            text.Release();
-        }
+        mPressureTarget = -1;
+        text.Release();
     }
 
     cPlanet_s00c5_62b0* pPlanet = mpActivePlanet;

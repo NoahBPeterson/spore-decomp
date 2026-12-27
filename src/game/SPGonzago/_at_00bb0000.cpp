@@ -4040,6 +4040,7 @@ __declspec(noinline) void vector_s5690<T, A>::DoInsertValue(T* position, const T
     }
 }
 } }
+void __stdcall FUN_00ba7100(float*, int*, int*);
 namespace n00bb5d80_b {
 // s00bb5d80 -- SP cStarManager / cAppModeEditorBase gameplay helpers.
 //
@@ -4243,11 +4244,17 @@ struct cStarManager {
     unsigned char mbUpdating;                                // +0x64
     unsigned char mPad65[0xa0 - 0x65];                       // +0x65
     StarVector mStarterWorlds;                               // +0xa0
-    unsigned char mPadb4[0xdc - 0xb4];                       // +0xb4
+    unsigned char mPadb4[0xc8 - 0xb4];
+    StarVector* mpGrid;
+    unsigned char mPadcc[0xdc - 0xcc];                       // +0xcc
     StarVector mActiveStars;                                 // +0xdc
     StarVector mItems;                                       // +0xf0
     StarVector mGenerated;                                   // +0x104
     StarVector mPending;                                     // +0x118
+    unsigned char mPad12c[0x1bc - 0x12c];
+    float mRadius;
+    int m1c0;
+    int mChancePercent;
     // thiscall helpers (ecx = this).
     void FUN_00ba7100(Vector3_s00bb5d80* pos, int* out1, int* out2);   // 0x00ba7100
     void FUN_00ba8830(cStarRecord* rec);                     // 0x00ba8830
@@ -4277,55 +4284,51 @@ bool __cdecl FUN_00bb5d80(uint unused, StarInput* p, int mode)
 {
     (void)unused;
     int count = p->count;
-    char* items = p->items;
-    if (count <= 0) { g_1689650 += count; return true; }
+    struct StarEntry { uint id; Vector3_s00bb5d80 position; uint data[15]; };
+    const StarEntry* entries = (const StarEntry*)p->items;
+    if (count > 0) {
+        cStarManager* sm = (cStarManager*)::SP::StarManager();
+        GetNameGenerator();
+        float rr = sm->mRadius * sm->mRadius;
+        char flag = FUN_00c8b520(mode);
+        float scale = (float)((cStarManager*)::SP::StarManager())->mChancePercent * g_13eb960;
 
-    cStarManager* sm = ((cStarManager* (__cdecl*)())0x00b3d2a0)();
-    GetNameGenerator();
-    float rr = *(float*)((char*)sm + 0x1bc) * *(float*)((char*)sm + 0x1bc);
-    char flag = FUN_00c8b520(mode);
-    float scale = (float)*(int*)((char*)sm + 0x1c4) * g_13eb960;
+        for (int i = 0; i < count; ++i) {
+            Vector3_s00bb5d80 pos;
+            const Vector3_s00bb5d80& input = entries[i].position;
+            pos.x = input.x;
+            pos.y = input.y;
+            pos.z = input.z;
+            int outA, outB;
+            sm->FUN_00ba7100(&pos, &outB, &outA);
+            StarVector* row = sm->mpGrid + (outA * 0x40 + outB);
 
-    char* ebx = items + 0xc;
-    int rem = count;
-    do {
-        Vector3_s00bb5d80 pos;
-        pos.x = *(float*)(ebx - 8);
-        pos.y = *(float*)(ebx - 4);
-        pos.z = *(float*)(ebx);
-        int outA, outB;
-        sm->FUN_00ba7100(&pos, &outB, &outA);
+            cStarRecord* rec = (cStarRecord*)EAAllocate(0xb0, "Simulator/cStarRecord", 0, 0, 0, 0);
+            rec = rec ? cStarRecord_ctor(rec) : 0;
 
-        cStarRecord* rec = (cStarRecord*)EAAllocate(0xb0, "Simulator/cStarRecord", 0, 0, 0, 0);
-        rec = rec ? cStarRecord_ctor(rec) : 0;
+            rec->FUN_00bb9ab0(&pos);
+            rec->SetRootWindowId((uint)mode);
 
-        rec->FUN_00bb9ab0(&pos);
-        rec->SetRootWindowId((uint)mode);
+            if (flag != 0) {
+                if (scale > (float)::SP::sMathRandom.RandomDoubleUniform()) rec->FUN_00bb9b00(0x1000, 1);
+            }
 
-        if (flag != 0) {
-            if (scale > ((EALCG*)0x1601760)->RandomDoubleUniform()) rec->FUN_00bb9b00(0x1000, 1);
+            if (mode == 2) {
+                StarRef local(rec);
+                sm->mGenerated.push_back(local);
+            } else if (flag != 0) {
+                rec->FUN_00bb9ad0(1);
+                float d2 = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
+                if (d2 > rr) rec->FUN_00bb9ad0((int)sm->FUN_00bb3800(1));
+            }
+
+            int cnt = row->size();
+            int oA2, oB2;
+            ((void (__thiscall*)(void*, Vector3_s00bb5d80*, int*, int*))&::FUN_00ba7100)(::SP::StarManager(), &pos, &oB2, &oA2);
+            rec->mID = ((uint)(oA2 * 0x40 + oB2) << 12) + (uint)cnt;
+            row->push_back(StarRef(rec));
         }
-
-        if (mode == 2) {
-            StarRef local(rec);
-            ((StarVector*)((char*)sm + 0x104))->push_back(local);
-        } else if (flag != 0) {
-            rec->FUN_00bb9ad0(1);
-            float d2 = pos.x * pos.x + pos.y * pos.y + pos.z * pos.z;
-            if (d2 > rr) rec->FUN_00bb9ad0((int)sm->FUN_00bb3800(1));
-        }
-
-        // append to the grid row (outA*0x40 + outB) and set the record id.
-        StarVector* row = (StarVector*)((char*)P(sm, 0xc8) + (outA * 0x40 + outB) * 0x14);
-        int cnt = (int)((char*)row->mpEnd - (char*)row->mpBegin) >> 2;
-        int oA2, oB2;
-        sm->FUN_00ba7100(&pos, &oB2, &oA2);
-        rec->mID = ((uint)(oA2 * 0x40 + oB2) << 12) + (uint)cnt;
-        row->push_back(StarRef(rec));
-
-        ebx += 0x4c;
-    } while (--rem);
-
+    }
     g_1689650 += (uint)count;
     return true;
 }
@@ -10011,3 +10014,7 @@ namespace n00bb59b0 {
 __forceinline cPlanet* cStarManager::FUN_00baf130(unsigned int id, cPlanetRecord_s00bb59b0* rec, cPlanet* parent) { return (cPlanet*)((::migrated_bae6f0::CreateTool_baf130*)this)->Create((::migrated_bae6f0::CreateItem_baf130*)id, (::migrated_bae6f0::CreateState_baf130*)rec, (::migrated_bae6f0::InvObj_baf130*)parent); }
 }
 __forceinline float* SurfaceObj::DirectionToSurfacePosition(void* out, float* dir) { return (float*)((const ::SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, (const cSPVector3*)dir); }
+
+namespace n00bb5d80_b {
+cStarRecord* cStarRecord_ctor(cStarRecord* self) { return (cStarRecord*)::new ((void*)self) n00bb9950::cStarRecord; }
+}

@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
 009a0df0  39  Reset: scheduling of float stores vs the clear() memcpy args
-009a1960  17  schedule: 4 diff lines left. The float stores go through a pointer to the tail that starts at +0x1d4, and the destructor part uses the element itself; retail does sub eax,edi / push eax (the memcpy size) before the first three float stores, ours after them. Inline clear()/erase() wrappers lose the tail pointer (32 lines)
 009a1b00  171  slot range destroy (__stdcall, ret 8): strength-reduced induction var in original; difftest WEAK after fixing calling convention (original is __stdcall, ours was cdecl)

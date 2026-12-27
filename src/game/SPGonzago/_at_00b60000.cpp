@@ -2234,9 +2234,9 @@ int* __fastcall FUN_00b60070(int* self)
     int z = 0;
     self[1] = z;
     self[0] = (int)g_1462d70;
-    _ReadWriteBarrier();
     self[4] = z;
     self[5] = z;
+    _ReadWriteBarrier();
     int d = (int)gEmptyString16;
     self[6] = d;
     self[7] = d;
@@ -2693,20 +2693,40 @@ void UnnamedCommandA70::FUN_00b60a70(EA::ArgScript::cArguments* args)
     }
 }
 
-struct HkObject_s00b60110 { void** vtbl; };
-struct RefCountedObject_s00b60110 { void** vtbl; unsigned int m04; unsigned int mRefCount; };
+#include "EA/AutoRefCount.h"
+struct HkObject_s00b60110 { virtual int AddRef(); virtual int Release(); };
+struct RefCountedObject_s00b60110 {
+    void** vtbl;
+    unsigned int m04;
+    long mRefCount;
+    void Release() {
+        _InterlockedDecrement(&mRefCount);
+        if (_InterlockedExchangeAdd(&mRefCount, 0) < 1)
+            _InterlockedExchangeAdd(&mRefCount, 1);
+        else
+            _InterlockedExchangeAdd(&mRefCount, 0);
+    }
+};
 struct SimulatorRecord_s00b60110 { int m00; int m04; int m08; };
 struct GonzagoSimulator_s00b60110 {
-    void**            vtbl;
+    virtual ~GonzagoSimulator_s00b60110();
+    virtual int AddRef();
+    virtual int Release();
     unsigned int      m04;
     float             m08;
     unsigned int      m0c;
-    HkObject_s00b60110*         m10;
-    RefCountedObject_s00b60110* m14;
+    EA::AutoRefCount<HkObject_s00b60110> m10;
+    EA::AutoRefCount<RefCountedObject_s00b60110> m14;
     EString8_s00b60110          m18;
     unsigned int      m24;
     unsigned int      m28;
 };
+
+#include "SP/cPlanetModel.h"
+inline void* operator new(size_t, void* p) throw();
+struct Poly2_s760c00 { Poly2_s760c00(); };
+struct RefCountedAt8_s760ea0;
+struct BObjFns { void SetLayer(RefCountedAt8_s760ea0*, unsigned, unsigned); };
 
 // @ 0x00b60110
 void SimulatorCommand_s00b60110::FUN_00b60110(EA::ArgScript::cArguments*)
@@ -2717,23 +2737,12 @@ void SimulatorCommand_s00b60110::FUN_00b60110(EA::ArgScript::cArguments*)
         return;
 
     GonzagoSimulator_s00b60110* sim = (GonzagoSimulator_s00b60110*)operator new[](0x2c, "Simulator", 0, 0, 0, 0);
-    if (sim) {
-        sim->m04 = 0;
-        sim->vtbl = (void**)0x01462d70;
-        sim->m10 = 0;
-        sim->m14 = 0;
-        sim->m18.begin = (char*)gEmptyString16;
-        sim->m18.end = (char*)gEmptyString16;
-        sim->m18.cap = (char*)gEmptyString16 + 1;
-        ((void(__thiscall*)(void*))sim->vtbl[1])(sim);
-    } else {
-        sim = 0;
-    }
+    EA::AutoRefCount<GonzagoSimulator_s00b60110> simulator(sim ? (GonzagoSimulator_s00b60110*)FUN_00b60070((int*)sim) : 0);
+    sim = simulator.get();
 
     void* mem = operator new[](0x20, "Simulator", 0, 0, 0, 0);
-    HkObject_s00b60110* thing = mem ? ((HkObject_s00b60110*(__thiscall*)(void*))0x00760c00)(mem) : 0;
-    if (thing)
-        ((void(__thiscall*)(void*))thing->vtbl[0])(thing);
+    HkObject_s00b60110* thing = mem ? (HkObject_s00b60110*)new (mem) Poly2_s760c00 : 0;
+    EA::AutoRefCount<HkObject_s00b60110> layers(thing);
 
     void* sing = Renderer_0067dd50();
     int count = ((int(__thiscall*)(void*))(((void***)sing)[0][0x68 / 4]))(sing);
@@ -2743,48 +2752,29 @@ void SimulatorCommand_s00b60110::FUN_00b60110(EA::ArgScript::cArguments*)
             (SimulatorRecord_s00b60110*)((void*(__thiscall*)(void*, int))(((void***)sing)[0][0x70 / 4]))(sing, i);
         int kind = rec->m04;
         if (kind == 7 || kind == 8 || kind == 10)
-            ((void(__thiscall*)(void*, int, int, int))0x00760fd0)(thing, rec->m00, rec->m04, rec->m08);
+            ((BObjFns*)thing)->SetLayer((RefCountedAt8_s760ea0*)rec->m00, rec->m04, rec->m08);
     }
 
-    void* planet = SP::GetActivePlanet();
-    WString16_s00b60110* planetName = ((WString16_s00b60110*(__thiscall*)(void*))0x00c707e0)(planet);
-
-    EString8_s00b60110 tmp;
-    EA::ConvertToString8((eastl::basic_string<char, eastl::allocator>*)&tmp, *(eastl::basic_string<wchar_t, eastl::allocator>*)planetName);
-    if (&tmp != &sim->m18)
-        ((void(__thiscall*)(EString8_s00b60110*, char*, char*))0x00454cb0)(&sim->m18, tmp.begin, tmp.end);
-    if ((int)(tmp.cap - tmp.begin) > 1 && tmp.begin)
-        operator delete[](tmp.begin);
+    SP::cPlanet* planet = (SP::cPlanet*)SP::GetActivePlanet();
+    eastl::basic_string<char, eastl::allocator> tmp;
+    eastl::basic_string<char, eastl::allocator>* name = EA::ConvertToString8(&tmp, planet->GetName());
+    if ((void*)name != &sim->m18)
+        ((eastl::basic_string<char, eastl::allocator>*)&sim->m18)->assign(name->mpBegin, name->mpEnd);
+    if ((int)(tmp.mpCapacity - tmp.mpBegin) > 1 && tmp.mpBegin)
+        operator delete[](tmp.mpBegin);
 
     void* model = FUN_00b3d350();
-    float value = ((float(__thiscall*)(void*))0x00b7e4d0)(model);
+    float value = ((SP::cPlanetModel*)model)->GetMinAltitude();
     sim->m08 = value;
     sim->m0c = 1;
     sim->m28 = 0;
 
-    RefCountedObject_s00b60110* ref = sim->m14;
-    if (ref) {
-        int prev = _InterlockedExchangeAdd((volatile long*)&ref->mRefCount, -1);
-        sim->m14 = 0;
-        if (prev - 1 < 1)
-            _InterlockedExchangeAdd((volatile long*)&ref->mRefCount, 1);
-    }
+    sim->m14.Reset();
 
-    HkObject_s00b60110* old = sim->m10;
-    if (thing != old) {
-        if (thing)
-            ((void(__thiscall*)(void*))thing->vtbl[0])(thing);
-        sim->m10 = thing;
-        if (old)
-            ((void(__thiscall*)(void*))old->vtbl[1])(old);
-    }
+    sim->m10 = layers;
 
     void* mgr = ((void*)SP::ThumbnailManager());
     ((void(__thiscall*)(void*, void*, int))(((void***)mgr)[0][0x34 / 4]))(mgr, sim, 0x80);
-
-    if (thing)
-        ((void(__thiscall*)(void*))thing->vtbl[1])(thing);
-    ((void(__thiscall*)(void*))sim->vtbl[2])(sim);
 }
 
 struct IntVectorNode_s00b60110 { char pad00[0x1c]; int m1c; };

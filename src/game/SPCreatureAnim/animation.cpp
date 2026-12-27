@@ -1039,7 +1039,11 @@ extern "C" __declspec(noinline) void FUN_0099cc70(float* out, float* a, float* b
     }
   };
   float sign = 1.0f;
-  float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+  const float ax = a[0], bx = b[0];
+  const float ay = a[1], by = b[1];
+  const float az = a[2], bz = b[2];
+  const float aw = a[3], bw = b[3];
+  float dot = ax * bx + ay * by + az * bz + aw * bw;
   float d = ((const Q*)b)->clamp(dot, -1.0f, 1.0f);
   if (d < 0.0f) {
     d = -d;
@@ -2904,11 +2908,13 @@ SlotObj* FUN_009a1960(SlotObj* first, SlotObj* last, SlotObj* dest) {
     first->mState = 0;
     SlotTail* t = (SlotTail*)&first->mV0;
     t->mV0 = 0.0f; t->mV1 = 0.0f; t->mV2 = 0.0f;
-    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
-    t->mV6 = g_one;
     int* lastp = t->mList.mpEnd;
     int* firstp = t->mList.mpBegin;
-    memcpy(firstp, lastp, (char*)t->mList.mpEnd - (char*)lastp);
+    const size_t bytes = (char*)t->mList.mpEnd - (char*)lastp;
+    _ReadWriteBarrier();
+    t->mV3 = 0.0f; t->mV4 = 0.0f; t->mV5 = 0.0f;
+    t->mV6 = g_one;
+    memcpy(firstp, lastp, bytes);
     t->mList.mpEnd -= (lastp - firstp);
     int* p = first->mList.mpBegin;
     if (p != 0 && p[-1] != 0) operator delete[](p);

@@ -858,14 +858,13 @@ void SndStream_parseChunk()
                         Stream_011328c0* const current = StreamSlot<Stream_011328c0>(i);
                         if (magic == 0x6c444353) {
                             SndStream_parseData((SndStreamState*)current, chunk);
-                            found = 1;
                         } else if (magic == 0x6c484353) {
                             SndStream_parseHeaderAndStart(i, chunk);
                             break;
                         } else {
                             current->mpStream->ReleaseChunk(chunk);
-                            found = 1;
                         }
+                        found = 1;
                     } else {
                         if (found == 0)
                             break;

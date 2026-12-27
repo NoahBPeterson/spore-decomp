@@ -1113,6 +1113,7 @@ struct FPWStr16 {
     unsigned short* mpEnd;
     unsigned short* mpCapacity;
     unsigned        mAllocator;
+    const unsigned short* c_str() const { return mpBegin; }
     ~FPWStr16()
     {
         if (mpCapacity - mpBegin > 1 && mpBegin)
@@ -1298,7 +1299,7 @@ void __fastcall FileParser_AddFilePath(int* self, int, char* path, int flags)
                 w.p->Setup();
                 ((::cResManager*)w.p)->SetCallback((int)((void*)&FileMessageCallback), (int)(fp));
                 FPStr8 tmp(dn);
-                ((FileWatcher*)w.p)->SetPath(FP_ConvertToString16(&tmp).mpBegin);
+                ((FileWatcher*)w.p)->SetPath(FP_ConvertToString16(&tmp).c_str());
                 ((FileWatcher*)w.p)->SetFlags(8);
                 ((FileWatcher*)w.p)->SetShareMode(5);
                 ((FileWatcher*)w.p)->Start();
