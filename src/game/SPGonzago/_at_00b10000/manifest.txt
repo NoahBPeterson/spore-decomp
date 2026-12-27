@@ -97,3 +97,4 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ?Index@IntStrMap_s00b1b980@@QAEPAUstring8_s00b1b980@@H@Z  00b1ba90  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?Index@IntVecMap_s00b1b980@@QAEPAUElem38Vector_s00b1b980@@H@Z  00b1c150  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?DirectionToSurfacePosition@cTerrainCameraController_b12890@@QAEPAUCameraDirection@@PAU2@@Z  00b11790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?SetupTransitions@cStateMachineHost@@QAEXH@Z  00b1c630  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

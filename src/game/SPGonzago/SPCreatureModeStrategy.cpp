@@ -2387,6 +2387,9 @@ struct cHerdObj {
     uint8_t  mPad1f4[0x218 - 0x1f4];// +0x1f4
     void*    mOwner;              // +0x218
 };
+struct cHerdObjHead_00d40e70 { uint8_t mPad000[0x34]; };
+struct cHerdObjPosition_00d40e70 { cVec3 mPosition; };                     // +0x034
+struct cHerdObjView_00d40e70 : cHerdObjHead_00d40e70, cHerdObjPosition_00d40e70 {};
 struct cAvatarHerd {
     uint8_t  mPad000[0x40];       // +0x000
     void**   mHerdBegin;          // +0x040
@@ -2422,13 +2425,6 @@ __forceinline void*  GetTriggerMgr_s00d4_0930() { return ::SP::TribeRelationship
 namespace SP { void LoadCreatureGameplayTuning(uint32_t id, uint32_t tag); }    // 0x00d3d870
 struct cAvatarPtrStub { __forceinline void* FUN_00c04590() { return ((::COps_s00c0_4590*)this)->FUN_00c04590(); } };               // 0x00c04590 (this in ecx, no arguments)
 int    GetDesiredAvatarHerd(uint8_t includeLoose);               // 0x00d40b40
-struct cSubTarget {
-    virtual bool IsEligible();                                   // slot +0x58
-};
-struct cSubObj {
-    uint8_t     mPad00[0xc0];                                    // +0x000
-    cSubTarget* mTarget;                                         // +0x0c0
-};
 struct cActionTarget {
     uint8_t mData[0x30];
     cActionTarget(const void* target);                           // 0x00ad7a30 (pops 4)
@@ -3078,10 +3074,7 @@ struct TutorialState {                                          // global at 0x1
 __forceinline TutorialState* GetTutorialState() { return (TutorialState*)GetCreatureMissionManager(); }  // 0x00d37cb0
 void MarkEventAsOccurred(uint32_t id);                          // 0x00d387c0 (anonymous namespace)
 struct Controller {                                             // Achievements::Controller
-    __forceinline uint32_t GetRequiredCount(uint32_t id) { return ((SP::cAchievementsController*)this)->FUN_006766E0(id); }
     bool     IsAwarded(uint32_t id);                            // 0x00675e80
-    __forceinline void AwardAchievement(uint32_t id) { ((SP::cAchievementsController*)this)->AwardAchievement(id); }
-    __forceinline void AutoTest(uint32_t id, int n) { ((SP::cAchievementsController*)this)->AutoTest(id, n); }
 };
 extern "C" Controller* GetController_00675250() throw(...);                           // 0x00675250
 struct IdVec { int* mpBegin; };
@@ -3124,7 +3117,7 @@ struct cGameNounManager_s00d3_c970 {
     __forceinline TerrainSphere* GetCurrentTerrainSphere() { return (TerrainSphere*)((::SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }                   // 0x00f67d90
 };
 __forceinline cGameNounManager_s00d3_c970* NounManager_s00d3_c970() { return (cGameNounManager_s00d3_c970*)::SP::NounManager(); }  // 0x00b3d300
-struct Msg { uint32_t a, b, c, d; };
+struct Msg { uint32_t a, b, c; };
 struct MessageServer { void Send(uint32_t id, Msg* m, void* cin); };   // 0x00adde90
 MessageServer* GetMessageServer();                              // 0x00b3d4d0
 struct InsRes { void* it; bool ok; };
@@ -3133,7 +3126,7 @@ struct Tree64 {
     void* mpRoot;
     uint32_t pad10;
     uint32_t mnSize;
-    uint32_t pool[(0x340 - 0x18) / 4];
+    uint32_t pool[(0x344 - 0x18) / 4];
     Tree64();                                                   // 0x00d3b760
     void Insert(InsRes* out, const uint64_t* key);              // 0x00d3ca60
     __forceinline void DoNuke(void* root) { ((RbtreeMap*)this)->DoNukeSubtree((RbtNode*)root); }  // 0x00d3b370
@@ -3168,6 +3161,10 @@ public:
 
 
     void SignalCreatureEvent(uint32_t eventId);                 // 0x00d3cdc0
+    __forceinline bool HasCreatureTutorialOccurred(uint32_t id) { return ((bool (__thiscall*)(void*, uint32_t))&::HasCreatureTutorialOccurred)(this, id); }   // 0x00d38980
+    __forceinline void StartTutorial(const char* name, uint32_t id) { ((void (__thiscall*)(void*, const char*, uint32_t))&::FUN_00d389d0)(this, name, id); }   // 0x00d389d0
+    __forceinline bool FUN_00d38900() { return ((bool (__thiscall*)(void*))&::FUN_00d38900)(this); }                                                          // 0x00d38900
+    __forceinline void FUN_00d38930(uint32_t id) { ((void (__thiscall*)(void*, uint32_t))&::FUN_00d38930)(this, id); }                                        // 0x00d38930
     char mPad00[0xdd];
     bool mbDD;                                                  // +0xdd
 };
@@ -7475,9 +7472,9 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         cSPCreatureBase_s00d3_c970* avatar = NounManager_s00d3_c970()->GetAvatar();
         if (avatar) {
             SpeciesProfile* prof = avatar->mpProfile;
-            int required = (int)GetController_00675250()->GetRequiredCount(0x58ab9d73);
+            int required = ((::SP::cAchievementsController*)GetController_00675250())->FUN_006766E0(0x58ab9d73);
             if (avatar->mpB54 && !GetController_00675250()->IsAwarded(0x58ab9d73)) {
-                if ((int)prof->mfCount >= required) {
+                if (SseTruncToInt(prof->mfCount) >= required) {
                     Tree64 tree;
                     IdVec* ids = avatar->mpProfile->GetIds(avatar->mpB54);
                     for (uint32_t i = 0; (float)i < prof->mfCount; i++) {
@@ -7487,7 +7484,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
                         tree.Insert(&r, &key);
                     }
                     if ((int)tree.mnSize >= required)
-                        GetController_00675250()->AwardAchievement(0x58ab9d73);
+                        ((::SP::cAchievementsController*)GetController_00675250())->AwardAchievement(0x58ab9d73);
                 }
             }
             int n = 0;
@@ -7505,8 +7502,8 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
             if (prof->m610 >= 5) n++;
             if (prof->m614 >= 5) n++;
             if (prof->m61c >= 5) n++;
-            if ((uint32_t)n >= GetController_00675250()->GetRequiredCount(0x7055b10b))
-                GetController_00675250()->AwardAchievement(0x7055b10b);
+            if ((uint32_t)n >= ((::SP::cAchievementsController*)GetController_00675250())->FUN_006766E0(0x7055b10b))
+                ((::SP::cAchievementsController*)GetController_00675250())->AwardAchievement(0x7055b10b);
         }
         return;
     }
@@ -7529,13 +7526,13 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         return;
     }
     case 0x533535d8: {
-        if (!::HasCreatureTutorialOccurred(0xea7666af)) {
+        if (!HasCreatureTutorialOccurred(0xea7666af)) {
             Msg msg;
+            msg.a = 0;
             msg.b = 0;
-            msg.c = 0;
-            msg.d = 0x9569a644;
-            float f0 = ((::cPlayer*)NounManager_s00d3_c970()->GetCurrentTerrainSphere())->GetTraitProgress(0);
-            float f1 = ((::cPlayer*)NounManager_s00d3_c970()->GetCurrentTerrainSphere())->GetTraitProgress(1);
+            msg.c = 0x9569a644;
+            float f0 = ((::cPlayer*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(0);
+            float f1 = ((::cPlayer*)((::SP::cTerrainEditor*)::SP::NounManager())->GetCurrentTerrainSphere())->GetTraitProgress(1);
             if (f0 == 0.0f && f1 == 0.0f)
                 msg.a = 0x4599f0e;
             else if (f0 > f1)
@@ -7548,10 +7545,10 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         }
         cSPCreatureBase_s00d3_c970* avatar = NounManager_s00d3_c970()->GetAvatar();
         float* pThresh = DAT_0169e35c;
-        if (pThresh != DAT_0169e360 && *pThresh <= ::GetTerrainHeight() && avatar->FUN_c0b770() &&
-            !avatar->mbB5e && !::HasCreatureTutorialOccurred(0x56b6c955))
+        if (pThresh != DAT_0169e360 && ::GetTerrainHeight() >= *pThresh && avatar->FUN_c0b770() &&
+            !avatar->mbB5e && !HasCreatureTutorialOccurred(0x56b6c955))
             state->SetStageB(0x85aca414);
-        if (::FUN_00d38900()) {
+        if (FUN_00d38900()) {
             state->SetStageB(0xf3e5f2c5);
             return;
         }
@@ -7569,7 +7566,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         cSPCreatureBase_s00d3_c970* target = avatar->FUN_c0ee90();
         if (target && target->GetSpeciesProfile() != avatar->GetSpeciesProfile()) {
             ((::cCreatureModeStrategy_s00d399b0*)this)->RunCinematicIfNotOccurred((int)"CRG_TargetedCreature", 0x135f531f, false);
-            ::FUN_00d38930(0xfeee0549);
+            FUN_00d38930(0xfeee0549);
             GetDramaManager()->mbFlag = false;
             state->SetStageC(0x861883b4);
             return;
@@ -7577,7 +7574,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         return;
     }
     case 0xd3353639:
-        GetController_00675250()->AutoTest(0xba577381, 1);
+        ((::SP::cAchievementsController*)GetController_00675250())->AutoTest(0xba577381, 1);
         GetDramaManager()->FUN_d4d5c0(8);
         return;
     case 0xd35dd8c3:
@@ -7585,7 +7582,7 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         state->SetStageC(0x22c77df1);
         state->SetStageC(0x8d61d137);
         state->SetStageC(0x4ad11866);
-        if (!::HasCreatureTutorialOccurred(0xfeee0549)) {
+        if (!HasCreatureTutorialOccurred(0xfeee0549)) {
             GetDramaManager()->mbFlag = true;
             state->SetStageB(0x861883b4);
             return;
@@ -7593,8 +7590,8 @@ void SP::cCreatureModeStrategy_s00d3_c970::SignalCreatureEvent(uint32_t eventId)
         return;
     case 0xd3e071da:
         if (!sTestSystem || sTestSystem->mpNext == (char*)sTestSystem + 0x70) {
-            if (::ConfigManager()->Query(0x4ea96cb) && !::HasCreatureTutorialOccurred(0x33e07240))
-                ::FUN_00d389d0((int)"CRG_SocialFailure", 0x33e07240);
+            if (::ConfigManager()->Query(0x4ea96cb) && !HasCreatureTutorialOccurred(0x33e07240))
+                StartTutorial("CRG_SocialFailure", 0x33e07240);
         }
         return;
     }
@@ -8596,52 +8593,43 @@ bool FUN_00d40cc0(SP::cNest* pNest)
     return false;
 }
 
+struct cOwnerEligibility {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44(); virtual void p48(); virtual void p4c();
+    virtual void p50(); virtual void p54();
+    virtual bool IsEligible();                                   // +0x58
+};
+struct cAnimalOwner {
+    uint8_t           mPad00[0xc0];                              // +0x000
+    cOwnerEligibility mEligibility;                              // +0x0c0
+};
+
 // @ 0x00d40e70
 void FUN_00d40e70(void)
 {
-    cTriggerMgr_s00d4_0930* tm = (cTriggerMgr_s00d4_0930*)GetTriggerMgr_s00d4_0930();
-    void* handle = tm->PostTrigger("CRG_SpeciesMigrate", 1, 1, 0, 0, 0);
+    ::cTriggerMgr* const triggers = (::cTriggerMgr*)::SP::TribeRelationshipManager();
+    const int handle = triggers->PostTrigger((int)"CRG_SpeciesMigrate", 1, 1, 0, 0, 0);
 
-    cGameNounManager_s00d4_0930* nm = (cGameNounManager_s00d4_0930*)NounManager_s00d4_0930();
-    void* avatar = nm->GetAvatar();
-    cAvatarHerd* herd = (cAvatarHerd*)((cAvatarPtrStub*)avatar)->FUN_00c04590();
-
-    void** end = herd->mAnimalEnd;
-    for (void** it = herd->mAnimalBegin; it != end; it++) {
-        cHerdObj* obj = (cHerdObj*)*it;
-        if (obj->mOwner == 0) {
-            continue;
+    void* const avatar = ((::SP::cGameNounManager*)::SP::NounManager())->GetAvatar();
+    cAvatarHerd* const herd = (cAvatarHerd*)((::COps_s00c0_4590*)avatar)->FUN_00c04590();
+    for (void **it = herd->mAnimalBegin, **end = herd->mAnimalEnd; it != end; ++it) {
+        cHerdObj* const animal = (cHerdObj*)*it;
+        if (animal->mOwner && ((cAnimalOwner*)animal->mOwner)->mEligibility.IsEligible() && animal->mKind == 5) {
+            animal->mField1F0 = 0x7fffffff;
+            if (animal->mOwner == avatar)
+                ((::Ns00ae08b0::cTriggerMgr*)triggers)->PostAction(0x28930a2c, (int)&cActionTarget((cHerdObjPosition_00d40e70*)(cHerdObjView_00d40e70*)animal), handle);
         }
-        cSubObj* sub = (cSubObj*)obj->mOwner;
-        if (!sub->mTarget->IsEligible()) {
-            continue;
-        }
-        if (obj->mKind != 5) {
-            continue;
-        }
-        obj->mField1F0 = 0x7fffffff;
-        if (obj->mOwner != avatar) {
-            continue;
-        }
-        cActionTarget target((const void*)((char*)obj + 0x34));
-        tm->PostAction(0x28930a2c, &target, handle);
     }
 
-    cHerdObj* best = (cHerdObj*)GetDesiredAvatarHerd(1);
+    cAvatarHerd* const desired = (cAvatarHerd*)GetDesiredAvatarHerd(1);
+    ((::Ns00ae08b0::cTriggerMgr*)triggers)->PostAction(0x6049a108, (int)&cActionTarget(herd->mNest ? (char*)herd->mNest + 0x34 : 0), handle);
+    ((::Ns00ae08b0::cTriggerMgr*)triggers)->PostAction(0x9667d819, (int)&cActionTarget(desired->mNest ? (char*)desired->mNest + 0x34 : 0), handle);
 
-    void* posA = herd->mNest ? (char*)herd->mNest + 0x34 : 0;
-    cActionTarget targetA(posA);
-    tm->PostAction(0x6049a108, &targetA, handle);
-
-    void* posB = best->mNest ? (char*)best->mNest + 0x34 : 0;
-    cActionTarget targetB(posB);
-    tm->PostAction(0x9667d819, &targetB, handle);
-
-    cDOMNode* node = (cDOMNode*)GetUIRoot();
-    void* parent = node->GetParent();
-    void* posC = parent ? (char*)parent + 0xc0 : 0;
-    cActionTarget targetC(posC);
-    ((cTriggerMgr_s00d4_0930*)GetTriggerMgr_s00d4_0930())->PostAction(0x927b68d9, &targetC, handle);
+    char* const parent = (char*)((cDOMNode*)DramaManagerInstance())->GetParent();
+    ((::Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x927b68d9, (int)&cActionTarget(parent ? parent + 0xc0 : 0), handle);
 }
 
 // ---- 0x00d40ff0 ----
