@@ -24,10 +24,10 @@ ignores, and must not be distributed.
 
 ## Contribute in five minutes
 
-About 13,000 functions already have complete C++ source whose compiled bytes still differ from the original, over 300
-of them by 16 bytes or fewer (`task.py --list --by diff` lists those first). Pick one, change the source until its bytes
+About 3,500 functions are still open: nearly all have C++ source whose compiled bytes still differ from the original.
+Pick one from your own list (`task.py --list`), change the source until its bytes
 are identical, and open a pull request. A function that will not match can still count once `prove.py` shows it behaves
-exactly like the original (proven equivalent, `AGENTS.md` step 6). About 1,600 more functions have no source yet.
+exactly like the original (proven equivalent, `AGENTS.md` step 6).
 
 Matched code can also be made to read like the original: real classes, members and names instead of stand-in types and
 byte offsets. `task.py --phase2` lists that work (`docs/phase2.md`).
@@ -40,7 +40,7 @@ sh tools/ci/setup_toolchain.sh             # the original compilers, from Micros
 sh tools/ci/setup_oss.sh                   # the open-source libraries some functions compile from, hash-checked
 .venv/bin/python tools/contrib/make_image.py "<Spore>/SporeBin/SporeApp.exe"   # Steam or GOG; must print IMAGE OK
 
-.venv/bin/python tools/contrib/task.py --list          # fewest tries first, your own order; claimed ones hidden
+.venv/bin/python tools/contrib/task.py --list          # every open function, in your own order; claimed ones hidden
 .venv/bin/python tools/contrib/task.py 0x00ee9260      # one function: its file, flags, note and source
 .venv/bin/python tools/contrib/check.py 0x00ee9260     # MATCH, or an instruction diff against the original
 ```
