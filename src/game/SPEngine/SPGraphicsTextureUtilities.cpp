@@ -83,8 +83,10 @@ static const __m64 kThird = { 0x5555555555555555ULL };                          
 void __cdecl EASTLFree(void* p);                                                // @ 0x00f47380
 // Retail passes c0 in ecx and c1 in eax (an LTCG register convention no MSVC keyword spells); the body in
 // slice s007acbb0 takes them as its first two cdecl arguments, so this passes the same values on the stack.
-extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
-                                uint32_t best); // @ 0x007ad810
+extern "C" {
+static uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels,
+                            uint32_t threshold); // @ 0x007ad810
+}
 struct ITextureFactory;
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
 __forceinline ITextureFactory* GetTexFactory() { return (ITextureFactory*)SP::TextureManager(); }
@@ -677,7 +679,7 @@ void DownsampleRgbaRow(uint32_t* dest, int destStride, uint32_t* src, int srcStr
 bool PremultiplyAlphaDownsample(SP::cImageDataRaw* params, SP::cImageDataRaw* image); // @ 0x007ad0c0
 bool DownsampleSurface(SP::cImageDataRaw* dst, SP::cImageDataRaw* src); // @ 0x007acfe0
 uint32_t MapPixelTransparent(uint32_t pixel, uint32_t* outIndex, uint32_t* colors); // @ 0x007ad400
-uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);         // @ 0x007ad610
+static uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors);  // @ 0x007ad610
 uint32_t MapPixelRedBlue(uint32_t pix, const uint32_t* pal);    // @ 0x007ad760
 uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit); // @ 0x007ad950
 void MapBlock(const uint32_t* src, uint8_t* dst, uint32_t c0, uint32_t c1, int mode); // @ 0x007ada40
@@ -926,7 +928,7 @@ static inline uint32_t ColorDistance(uint32_t pixel, uint32_t color)
 }
 
 // @ 0x007ad610
-uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
+static __declspec(noinline) uint32_t TryMapPixel(uint32_t pixel, uint32_t* colors)
 {
     uint32_t best = ColorDistance(pixel, colors[0]);
     for (int i = 1; i < 4; i++) {
@@ -953,54 +955,45 @@ uint32_t MapPixelRedBlue(uint32_t pixel, const uint32_t* colors)
     return best;
 }
 
-// Expand a 565 endpoint to 888 with the low bits replicated (used by the block mapper).
-static __forceinline uint32_t Expand565_s007ad810(uint32_t c)
+// Expand a 565 endpoint to 888 with the low bits replicated: used by trymapblock (0x007ad810) and the block mappers.
+static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
+static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
+static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
+static __forceinline uint32_t Expand565_007ada40(uint32_t c)
 {
-    uint8_t r5 = (uint8_t)((c >> 11) << 3);
-    uint32_t r = (c >> 13 & 7) | r5 | 0xffffff00u;
-    uint8_t g6 = (uint8_t)((c >> 5) << 2);
-    uint32_t rg = (r << 8) | (c >> 9 & 3) | g6;
-    uint8_t b5 = (uint8_t)(c << 3);
-    return (rg << 8) | (c >> 2 & 7) | b5;
+    uint32_t r = ER_007ada40(c);
+    uint32_t g = EG_007ada40(c);
+    uint32_t b = EB_007ada40(c);
+    return ((((0xffffffffu << 8) | r) << 8 | g) << 8) | b;
 }
 
 // @ 0x007ad810
-// Original: LTCG custom register ABI (c0 in eax, c1 in ecx; trymappixel takes the pixel in eax).
-// Written here with an all-stack cdecl signature, so the bytes cannot match; behaviour is the same.
-// The cache is a 256-entry array of keys preceded by a count in the first dword.
-extern "C" uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels, uint32_t threshold)
+// Colour error of a 4x4 block against two RGB565 endpoints, given up once it exceeds threshold. map caches the
+// endpoint pairs tried so far: a count, then up to 256 keys; a pair seen before scores as the worst result.
+// Retail fills only two of the four colours that TryMapPixel compares.
+static __declspec(noinline) uint32_t trymapblock(uint32_t c0, uint32_t c1, uint32_t* map, const uint32_t* pixels, uint32_t threshold)
 {
-    uint32_t key = c1 << 16 | c0;
-    int n = (int)map[0];
-    int i = 0;
-    if (0 < n) {
-        do {
-            if (map[1 + i] == key)
-                return 0x7fffffff;
-            i++;
-        } while (i < (int)map[0]);
-        n = (int)map[0];
-    }
-    if (n < 0x100) {
-        map[1 + n] = key;
+    uint32_t key = c0 << 16 | c1;
+    for (int i = 0; i < (int)map[0]; i++)
+        if (map[1 + i] == key)
+            return 0x7fffffff;
+    if ((int)map[0] < 0x100) {
+        map[1 + map[0]] = key;
         map[0]++;
     }
-    __declspec(align(8)) uint32_t colors[2];
-    colors[0] = Expand565_s007ad810(c1);
-    colors[1] = Expand565_s007ad810(c0);
+    uint32_t colors[2];
+    colors[0] = Expand565_007ada40(c0);
+    colors[1] = Expand565_007ada40(c1);
     uint32_t err = 0;
-    int a = 0;
-    do {
-        int b = 0;
-        do {
-            err += TryMapPixel(*pixels, colors);
-            if (threshold < err)
+    const uint32_t* p = pixels;
+    for (int y = 0; y < 4; y++) {
+        for (int x = 0; x < 4; x++) {
+            err += TryMapPixel(*p, colors);
+            if (err > threshold)
                 return err;
-            b++;
-            pixels++;
-        } while (b < 4);
-        a++;
-    } while (a < 4);
+            p++;
+        }
+    }
     return err;
 }
 
@@ -1051,16 +1044,6 @@ uint32_t TryMapBlockFast(const uint32_t* px, uint32_t c0, uint32_t c1, int limit
 }
 
 // Palette helpers of the block mappers: MapBlock (0x007ada40), MapRedBlock (0x007ade70) and MapRedBlueBlock (0x007ae0b0).
-static __forceinline uint8_t ER_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>11); t=(uint8_t)(t<<3); return (uint8_t)(((c>>13)&7)|t); }
-static __forceinline uint8_t EG_007ada40(uint32_t c){ uint8_t t=(uint8_t)(c>>5); t=(uint8_t)(t<<2); return (uint8_t)(((c>>9)&3)|t); }
-static __forceinline uint8_t EB_007ada40(uint32_t c){ uint8_t t=(uint8_t)c; t=(uint8_t)(t<<3); return (uint8_t)(((c>>2)&7)|t); }
-static __forceinline uint32_t Expand565_007ada40(uint32_t c)
-{
-    uint32_t r = ER_007ada40(c);
-    uint32_t g = EG_007ada40(c);
-    uint32_t b = EB_007ada40(c);
-    return ((((0xffffffffu << 8) | r) << 8 | g) << 8) | b;
-}
 static __forceinline void BuildPalette_007ada40(uint32_t* pal, uint32_t c0, uint32_t c1, uint32_t raw0, uint32_t raw1)
 {
     pal[0] = c0;
