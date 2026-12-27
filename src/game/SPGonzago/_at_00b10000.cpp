@@ -5831,10 +5831,21 @@ void __stdcall SetValue(int value, const char* pName)
 }
 }  // namespace port_00b1c580
 
+// The list as the function holds it: the vector with its allocator, 0x14 bytes in the frame.
+struct TransitionList_s00b1c630 : Elem38Vector_s00b1b980 {
+  int mAllocator;
+  int mPad10;
+};
+
+static __forceinline void AssignText_s00b1c630(string8_s00b1b980& s, const char* text)
+{
+  s.assign(text, text + strlen(text));
+}
+
 // @ 0x00b1c630
 void cStateMachineHost::SetupTransitions(int a) {
   Elem38_s00b1b980 t;
-  t.name.assign("transition", "");
+  AssignText_s00b1c630(t.name, "transition");
   t.state = a;
   t.field10 = 0;
   t.value20 = -1;
@@ -5844,7 +5855,7 @@ void cStateMachineHost::SetupTransitions(int a) {
   t.field34 = 0;
   t.value1c = 0;
 
-  Elem38Vector_s00b1b980 v;
+  TransitionList_s00b1c630 v;
   t.value18 = 6;
   t.value28 = 6;
   v.push_back(t);
@@ -5855,8 +5866,7 @@ void cStateMachineHost::SetupTransitions(int a) {
   t.value1c = -1;
   v.push_back(t);
 
-  int count = mConfigs.GetCount();
-  for (int i = 0; i < count; ++i) {
+  for (int i = 0, count = mConfigs.GetCount(); i < count; ++i) {
     int value = mConfigs.GetItem(i)->value;
     t.value18 = value;
     t.value1c = value;
@@ -5868,11 +5878,11 @@ void cStateMachineHost::SetupTransitions(int a) {
 
   mMaps.str.clear();
   mMaps.vec.clear();
-  mMaps.str.operator[](0)->assign("TriggerNeutral", "");
+  AssignText_s00b1c630(*mMaps.str.operator[](0), "TriggerNeutral");
   *(Elem38Vector*)mMaps.vec.operator[](0) = *(Elem38Vector*)&v;
 
   // ~vector<Elem38>: destroy each record's name buffer, then release the array block
-  for (Elem38_s00b1b980* p = v.mpBegin; p != v.mpEnd; ++p) {
+  for (Elem38_s00b1b980* p = v.mpBegin; p < v.mpEnd; ++p) {
     if ((p->name.mpCapacity - p->name.mpBegin) > 1 && p->name.mpBegin)
       delete[] p->name.mpBegin;
   }

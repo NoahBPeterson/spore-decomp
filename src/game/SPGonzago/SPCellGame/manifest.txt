@@ -169,6 +169,7 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e56300@@YANH@Z  00e56300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e58ef0@@YAHPAHPAM11@Z  00e58ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5a1a0@@YAXPAD@Z  00e5a1a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7e020@@YA_NPAUcCell@@0HH@Z  00e7e020  /O2 /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sDoEnd@@YAXPAUcCellInteraction@SP@@MDD@Z  00e7e130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7fc00@@YAXXZ  00e7fc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7df40@@YAXHHHM@Z  00e7df40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -498,3 +499,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sCinematicGoldy_Start@SP@@YAXXZ  00e79720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e794f0@@YAXHHMD@Z  00e794f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e727e0@@YA_NPAUcCell@@0H@Z  00e727e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7d880@@YAXPAH0H@Z  00e7d880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

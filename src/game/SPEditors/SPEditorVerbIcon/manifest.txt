@@ -37,3 +37,4 @@
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?Update@cVerbIconInterpolationValue_s005e_16c0@SP@@QAEXM@Z  005e1d00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?FUN_005e3920@cSPEditorVerbIcon_s005e_2470@SP@@QAEXXZ  005e3920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?UpdateRollover@cSPEditorVerbIcon_s005e_4190@SP@@QAEXPAVIWindow_s005e_4190@UTFWin@EA@@@Z  005e4560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorVerbIcon.cpp  ?InitTrays@cSPVerbTrayCollection_s005e_16c0@SP@@QAEXUKey_s005e_16c0@ResourceMan@EA@@PBXH@Z  005e16c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
