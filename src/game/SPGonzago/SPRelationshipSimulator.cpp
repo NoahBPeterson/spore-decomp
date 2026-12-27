@@ -397,12 +397,6 @@ struct cRel {
   u8  f8a;                                       // 0x8a
 };
 __forceinline void FUN_00d009a0(void** a, void** b) { NormalizePair((uint32_t*)a, (uint32_t*)b); }  // 0x00d009a0
-extern "C" float g_relNeg2 = -2.0f;
-extern "C" float g_relNeg1 = -1.0f;
-extern "C" float g_rel1    =  1.0f;
-extern "C" float g_rel2    =  2.0f;
-extern "C" float g_rel3    =  3.0f;
-extern "C" float g_rel4    =  4.0f;
 struct cWString {
   const wchar_t* mpBegin;                        // 0x00
   const wchar_t* mpEnd;                          // 0x04
@@ -1836,52 +1830,49 @@ float __fastcall FUN_00d02050(cRelationshipManager* self, void* dummy, cRel* p1,
   if (p1->f8a != 0) {
     void* a = p1->v4c();
     void* b = p2->v4c();
-    FUN_00d009a0(&a, &b);
-    float f = ((RelBook*)self)->FindRelFeedback(
-        (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e501);
-    if (!(f > 0.0f)) {
-      f = ((RelBook*)self)->FindRelFeedback(
-          (RelTree*)(self->FindTree((u32)a, (u32)b)), (u32)a, (u32)b, 0x526e504);
-      if (!(f > 0.0f))
-        return g_rel3;
-    }
+    NormalizePair((uint32_t*)&a, (uint32_t*)&b);
+    RelBook* book = (RelBook*)self;
+    if (book->FindRelFeedback(book->A1ab0((u32)a, (u32)b), (u32)a, (u32)b, 0x526e501) <= 0.0f &&
+        book->FindRelFeedback(book->A1ab0((u32)a, (u32)b), (u32)a, (u32)b, 0x526e504) <= 0.0f)
+      return 3.0f;
   }
-  if (p1->f8a != 0)
+  if (p1->f8a != 0 || p2->f8a != 0)
     return 0.0f;
-  if (p2->f8a != 0)
-    return 0.0f;
+
   float r = 0.0f;
   switch (((cCivilization*)p1)->FUN_00bf0f40()) {
   case 0:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_relNeg2; break;
-    case 1: r = g_rel1; break;
-    case 2: r = g_relNeg1; break;
+    case 0: r = -2.0f; break;
+    case 1: r = 1.0f; break;
+    case 2: r = -1.0f; break;
     }
     break;
   case 1:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_rel1; break;
-    case 1: r = g_rel4; break;
-    case 2: r = g_rel3; break;
+    case 0: r = 1.0f; break;
+    case 1: r = 4.0f; break;
+    case 2: r = 3.0f; break;
     }
     break;
   case 2:
     switch (((cCivilization*)p2)->FUN_00bf0f40()) {
-    case 0: r = g_relNeg1; break;
-    case 1: r = g_rel2; break;
+    case 0: r = -1.0f; break;
+    case 1: r = 2.0f; break;
     case 2: r = 0.0f; break;
     }
     break;
   }
   if (p2->f89 != 0) {
-    u32 t = ((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex();
-    if (t == 0) {
-      r += g_rel2;
-    } else if (t == 2) {
-      r -= g_rel1;
+    switch (((cTerrainSphere_s00c7_5420*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->GetIndex()) {
+    case 0:
+      r += 2.0f;
+      break;
+    case 2:
+      r -= 1.0f;
       if (((cCivilization*)p2)->FUN_00bf0f40() == 1)
-        return r - g_rel1;
+        r -= 1.0f;
+      break;
     }
   }
   return r;
