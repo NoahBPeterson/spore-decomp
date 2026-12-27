@@ -607,7 +607,7 @@ public:
 static __forceinline GridWindow* NewGridWindow()
 {
     void* const mem = AllocAligned(sizeof(GridWindow), 8, g_name_WinGrid, (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0());
-    return mem ? (GridWindow*)((WinGrid_s0097_6f90*)mem)->Ctor() : 0;
+    return (GridWindow*)new (mem) Grid_00977600;
 }
 // The window that lists the candidates for the text an IME is composing.
 class IMECandidateList : public EA::UTFWin::Window, public EA::Messaging::IHandler {

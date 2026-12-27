@@ -88,6 +88,7 @@ struct cSPUIAssetGrid_s0064_eb60 {  // defined in SPEditors/SPUIAssetGrid.cpp
     SP::cSPAssetGridEntry_s0064_eb60* GetEntry(int);  // 0x0064f2c0
 }; }
 struct cSPUIAssetGrid_s0065_35b0 {  // defined in SPEditors/SPUIAssetGrid.cpp
+    bool HandleMessage(int, unsigned int);  // 0x00654100
     int GridScanFwd();  // 0x00653b80
     int GridScanRev();  // 0x00653c40
     void GridShutdown();  // 0x00654650
@@ -2546,7 +2547,7 @@ void Browser::Fn_260()
 }
 
 // @ 0x006452c0
-uint32_t SP::cSPUIAssetBrowser::Get_c()
+__declspec(noinline) uint32_t SP::cSPUIAssetBrowser::Get_c()
 {
     VecEnt20& v = AT(VecEnt20, 0xcc);
     Ent20* begin = v.mpBegin;
@@ -5958,4 +5959,158 @@ bool cSPUIAssetBrowser_s0064_c8e0::HandleMessage(uint32_t messageID, void* pMess
     }
     }
     return true;
+}
+
+// ---- the browser's window procedure
+uint8_t GetFlag();                           // 0x006448e0
+#include "SP/cSPUIAssetBrowserRetail.h"
+__forceinline IBrowserAsset* cSPUIAssetBrowser_s0064_dbd0::GetSelectedAssetData() { return (IBrowserAsset*)Self()->Get_10(); }
+__forceinline cSPUIAssetView* cSPUIAssetBrowser_s0064_dbd0::GetSelectedAssetView() { return (cSPUIAssetView*)Self()->Get_c(); }
+__forceinline void cSPUIAssetBrowser_s0064_dbd0::LaunchEditor() { sub_64c0d0((cSPUIAssetBrowserLayout*)this); }
+__forceinline void cSPUIAssetBrowser_s0064_dbd0::Accept() { sub_64c6b0((cSPUIAssetBrowserLayout*)this); }
+__forceinline void cSPUIAssetBrowser_s0064_dbd0::DeleteSelection() { ((Browser*)this)->Fn_160(); }
+__forceinline void cSPUIAssetBrowser_s0064_dbd0::Hide() { ((cSPUIAssetBrowser_s0064_9f60*)this)->Update(); }
+__forceinline uint8_t cSPUIAssetBrowser_s0064_dbd0::GetFlagMember() { return ((uint8_t (__thiscall*)(void*))&::GetFlag)(this); }
+static __forceinline bool IsSelectedAssetRemote(SP::cSPUIAssetBrowser* browser)
+{
+    return !browser->Get_10() || !((IBrowserAsset*)browser->Get_10())->IsLocal();
+}
+static __forceinline cSPUIAssetBrowser_s0064_dbd0* GetBrowser() { return (cSPUIAssetBrowser_s0064_dbd0*)SP::AssetBrowser(); }
+static __forceinline cSPUIAssetBrowser_s0064_dbd0* GetSporeGuide() { return (cSPUIAssetBrowser_s0064_dbd0*)SP::SporeGuide(); }
+extern "C" char g_1525888[];                 // 0x01525888  the "asset is not local" dialog
+
+// SP::cSPUIAssetBrowser::DoMessage
+// @ 0x0064dbd0
+bool cSPUIAssetBrowser_s0064_dbd0::DoMessage(void* window, const cBrowserMessage& message)
+{
+    switch (message.mType) {
+    case 0x287259f6: {
+        if (mInputBlocked)
+            return true;
+        if (message.mID == 0x54acb9f1 && IsSelectedAssetRemote(Self())) {
+            FUN_00809db0(static_cast<IBrowserModal*>(this), g_1525888);
+            return true;
+        }
+        int id = message.mID;
+        if (id == mUserCallbackButtonID) {
+            Accept();
+            return true;
+        }
+        switch (id) {
+        case 0x54acb9e0:
+            RecordEvent2(0x24c89e7, GetRecorderState());
+            mBanType = 0;
+            DeleteSelection();
+            return true;
+        case 0x67a32d0:
+            RecordEvent2(0xbbc12fc8, GetRecorderState());
+            SP::MessageServer()->MessageSend(0xbf7280e2, 0, 0);
+            return true;
+        case 0x54acb9f1:
+            RecordEvent2(0xc9eadfa6, GetRecorderState());
+            LaunchEditor();
+            return true;
+        case 0x54acb9f6:
+            RecordEvent2(0xe8212b43, GetRecorderState());
+            mBanType = 1;
+            DeleteSelection();
+            return true;
+        case 0x54acb9f5:
+            RecordEvent2(0xed8ba68d, GetRecorderState());
+            ((::cSPUIAssetBrowser*)this)->FUN_00646260();
+            return true;
+        case 0x54acb9f2:
+            RecordEvent2(0xc9eadfa6, GetRecorderState());
+            mLaunchEditorForMakeNew = true;
+            LaunchEditor();
+            return true;
+        }
+        break;
+    }
+    case 0x17: {
+        if (mInputBlocked)
+            return true;
+        switch (message.mID) {
+        case 0x447060a:
+            FUN_0064aba0(mpSporeGuideConfig);
+            return true;
+        case -14:
+            if (mpLargeView && mpLargeView->IsVisible()) {
+                ((cSPUIAssetBrowser_s0064_70b0*)this)->SetLargeCardVisibililty(false, 0, false);
+                if (mHiddenBySporeGuide)
+                    return true;
+            }
+            Hide();
+            return true;
+        }
+        break;
+    }
+    case 1: {
+        int key = message.mKey;
+        int modifiers = message.mModifiers;
+        if (mInputBlocked) {
+            if (mBakeInProgress && key == 0x1b) {
+                tBrowserVector<AssetKey>& pending = mPendingBakes;
+                for (uint32_t i = 0; i < pending.size(); ++i)
+                    ((IBrowserAssetSaver*)FUN_00401010())->Cancel(pending[i]);
+                ((cSPUICursorManager*)FUN_0067cab0())->Hide();
+                Self()->Fn_e20(0);
+                ((Vec12*)&pending)->erase((T12*)pending.mpBegin, (T12*)pending.mpEnd);
+                mBakeInProgress = false;
+            }
+            return true;
+        }
+        if (message.mKey == 0x42) {
+            if (message.mModifiers == 0 && GetBrowser()->mIsVisible && GetBrowser()->mHiddenBySporeGuide && !GetSporeGuide()->mIsVisible) {
+                GetBrowser()->Hide();
+                return true;
+            }
+        } else if ((key == 0x48 && modifiers == 0) || (key == 0xbf && (modifiers == 0 || modifiers == 1))) {
+            if (GetBrowser()->mIsVisible && GetBrowser()->mHiddenBySporeGuide && !GetSporeGuide()->mIsVisible) {
+                if ((char)((Browser*)this)->CanSporepediaShowSporeGuide()) {
+                    FUN_0064aba0(GetBrowser()->mpSporeGuideConfig);
+                    return true;
+                }
+            } else if (GetSporeGuide()->mIsVisible) {
+                GetSporeGuide()->Hide();
+                return true;
+            }
+        }
+        if (modifiers == 0) {
+            if (key == 0x2e) {
+                if (!mSelection.empty()) {
+                    bool allDeletable = true;
+                    for (uint32_t i = 0; i < mSelection.size(); ++i) {
+                        if (!mSelection[i].mpAsset || !mSelection[i].mpAsset->CanBeDeleted())
+                            allDeletable = false;
+                    }
+                    if (allDeletable && !GetFlagMember()) {
+                        RecordEvent2(0xe8212b43, GetRecorderState());
+                        mBanType = 1;
+                        DeleteSelection();
+                    }
+                }
+                return true;
+            }
+            if (key == 0xd) {
+                if (!mSelection.empty() && (mMaxSelection < 0 || mSelection.size() <= (uint32_t)mMaxSelection))
+                    Accept();
+                return true;
+            }
+            if (key == 0x20) {
+                if (mSelection.size() == 1 && !mpLargeView) {
+                    cSPUIAssetView* view = GetSelectedAssetView();
+                    IBrowserAsset* asset = GetSelectedAssetData();
+                    if (view && asset && asset->CanShowLargeCard())
+                        view->SelectAsset(1, 1, 0, 0, 0);
+                }
+                return true;
+            }
+        }
+        if (mpAssetGrid && !(mpLargeView && mpLargeView->IsVisible()) && !(char)Self()->IsB())
+            return mpAssetGrid->HandleMessage(key, modifiers);
+        break;
+    }
+    }
+    return false;
 }
