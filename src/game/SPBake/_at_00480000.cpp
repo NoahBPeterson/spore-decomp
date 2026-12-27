@@ -597,7 +597,7 @@ class cSPEditorLimbJoint_s0048_6910 { public:
 // ---- items of slice s00486910 end
 
 // ---- items of slice s00487850 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct { float x, y, z; } gJointFallbackDirection;           // @ 0x15d5f68
+cSPVector3 gJointFallbackDirection;           // @ 0x15d5f68
 struct Matrix33T_s0048_7850 {
     cSPVector3 xAxis, yAxis, zAxis;
 };
@@ -617,7 +617,10 @@ template<class T> struct vector_s0048_7850 {
 template<int N> struct bitset_s0048_7850 {
     uint32_t mWord[(N + 31) / 32];
     bool test(uint32_t i) const {
-        if (i < N) return (mWord[i >> 5] & (1u << (i % 32))) != 0;
+        if (i < N) {
+            uint32_t word = mWord[i >> 5];
+            return (word & (1u << (i % 32))) != 0;
+        }
         return false;
     }
 };
@@ -641,6 +644,7 @@ class cSPEditorBlock_s0048_7850 { public:
     cSPEditorBlock_s0048_7850* mLink33c;                   // +0x33c
     char pad4[0xdc8 - 0x340];
     bitset_s0048_7850<60> mFlags;                          // +0xdc8
+    cSPEditorBlock_s0048_7850* GetLinkedBlock() const { return mLink33c; }
     bool F_44c030();                            // @ 0x44c030
     cSPVector3 F_43e080();                      // @ 0x43e080
 };
@@ -1644,21 +1648,26 @@ int D_004878e0::FUN_004878e0(int a4, int a8)
 namespace SP {
 cSPVector3 cSPEditorLimbJoint_s0048_7850::GetUpperDirection(int mode)
 {
-    if (mUpperJoint == 0) {
-        if (mJointBlock->mLink33c == 0) return mJointBlock->mPosition;
-        else return mJointBlock->mLink33c->mPosition;
+    if (mUpperJoint) {
+        if (mode == 1)
+            return mUpperJoint->mOriginalPosition;
+        else if (mode == 3)
+            return mUpperJoint->mPositionAtCreation;
+        else if (mode == 0)
+            return mUpperJoint->mTargetPosition;
+        else if (mode == 2) {
+            if (mUpperJoint->mJointBlock->mFlags.test(0x1f))
+                return mUpperJoint->mJointBlock->mPosition;
+            else
+                return mJointBlock->mPosition;
+        }
+    } else {
+        if (mJointBlock->GetLinkedBlock())
+            return mJointBlock->GetLinkedBlock()->mPosition;
+        else
+            return mJointBlock->mPosition;
     }
-    if (mode == 1) return mUpperJoint->mOriginalPosition;
-    if (mode == 3) return mUpperJoint->mPositionAtCreation;
-    if (mode == 0) return mUpperJoint->mTargetPosition;
-    if (mode == 2) {
-        if (mUpperJoint->mJointBlock->mFlags.test(0x1f))
-            return mUpperJoint->mJointBlock->mPosition;
-        else return mJointBlock->mPosition;
-    }
-    cSPVector3 d;
-    d.x = gJointFallbackDirection.x; d.y = gJointFallbackDirection.y; d.z = gJointFallbackDirection.z;
-    return d;
+    return gJointFallbackDirection;
 }
 }  // namespace SP
 
