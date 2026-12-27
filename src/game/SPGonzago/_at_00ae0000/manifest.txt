@@ -132,3 +132,4 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae8390@Host@Ns00ae8390@@QAEXXZ  00ae8390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?OnShutdown0@SpaceTool@Ns00ae9490@@QAEXXZ  00ae9f50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb3e0@SpaceTool@Ns00aeb3e0@@QAEHHHHHHHH_N@Z  00aeb3e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Update@cCitySimulator@Ns00ae6240@@QAEXHH@Z  00ae6240  /O2 /MD /Gy /TP /Isrc/game/include

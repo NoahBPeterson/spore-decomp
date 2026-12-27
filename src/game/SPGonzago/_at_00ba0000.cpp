@@ -170,7 +170,7 @@ namespace mig_006755c0 { struct UIntHashTable; struct SortedListOwner; void __fa
 extern "C" void __fastcall FUN_00675370(void*);
 extern "C" int __fastcall FUN_00b21340(char*, int, int, int, int, int, int);
 extern "C" void __fastcall FUN_00aea5d0(void*, int, void*, void*);
-namespace ba5650 { void __stdcall FUN_00ba6310(int, int, unsigned int); void __stdcall FUN_00ba64a0(int, int, int); }
+namespace ba5650 { void __stdcall FUN_00ba6310(int, int, unsigned int); struct cStarManager { void InitTerraforming(int obj, int star, int parent); }; }
 int FUN_00bef920(int);  // 0x00bef920
 using SP::cVarListSerializer;
 using EA::IO::IStream;
@@ -5442,7 +5442,7 @@ int __stdcall FUN_00ba6460(PlanetObj* obj)
 }
 
 // @ 0x00ba64a0
-void __stdcall FUN_00ba64a0(int obj, int star, int parent)
+void cStarManager::InitTerraforming(int obj, int star, int parent)
 {
     switch (*(int*)(obj + 0x28)) {
     case 0:
@@ -7080,7 +7080,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     // Body 1: kind 2/4/1.
     {
         void* obj = MakeStarBody(this, star, nameGen, 2, 4, 1, false);
-        ((void(__fastcall*)(void*, int, void*, void*, int))ba5650::FUN_00ba64a0)(this, 0, obj, star, 0);
+        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
         star->mnBodyIndex++;
         StarBody_Release(obj);
     }
@@ -7088,7 +7088,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     // Body 2: kind 3/0/1 plus the special satellite descriptor.
     {
         void* obj = MakeStarBody(this, star, nameGen, 3, 0, 1, false);
-        ((void(__fastcall*)(void*, int, void*, void*, int))ba5650::FUN_00ba64a0)(this, 0, obj, star, 0);
+        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
         ((void(__fastcall*)(void*, int, void*, int, int))ba5650::FUN_00ba6310)(this, 0, obj, 0x6334d0ad, 0xaf);
         star->mnBodyIndex++;
         StarBody_Release(obj);
@@ -7097,7 +7097,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     // Body 3: kind 2/0/1.
     {
         void* obj = MakeStarBody(this, star, nameGen, 2, 0, 1, false);
-        ((void(__fastcall*)(void*, int, void*, void*, int))ba5650::FUN_00ba64a0)(this, 0, obj, star, 0);
+        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
         star->mnBodyIndex++;
         StarBody_Release(obj);
     }
@@ -7105,7 +7105,7 @@ void cStarManager_s00ba_8830::GenerateStarField(void* starPtr)
     // Body 4: kind 1/2/0.
     {
         void* obj = MakeStarBody(this, star, nameGen, 1, 2, 0, false);
-        ((void(__fastcall*)(void*, int, void*, void*, int))ba5650::FUN_00ba64a0)(this, 0, obj, star, 0);
+        ((ba5650::cStarManager*)this)->InitTerraforming((int)obj, (int)star, 0);
         star->mnBodyIndex++;
         StarBody_Release(obj);
     }

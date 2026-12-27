@@ -113,10 +113,12 @@ struct Contact
 };
 // Methods src/game defines under these classes; the stand-ins below forward to them.
 struct cSPTransform_s00b3_ef30;
+struct cSPBoundingBox_s00b3_ef30;
 struct Matrix33;
 struct cSpatialProxy
 {
-	void Refresh();                                                   // 0x00b3dbb0
+	void GetBoundingBox(cSPBoundingBox_s00b3_ef30* out);
+    void Refresh();                                                   // 0x00b3dbb0
 	float GetInverseMass();                                           // 0x00b3dcd0
 	bool IsAvailable();                                               // 0x00b3dd40
 	void ApplyLinearImpulse(float* v);                                // 0x00b3dec0
@@ -1176,7 +1178,14 @@ template<class T> static inline const T& Min(const T& a, const T& b) { return (b
 struct Mat3 { float m[9]; };
 struct BBox { V3 mn, mx; };
 struct PropHolder;
-struct Part25c { uint32_t pad[0x25c / 4]; float f25c; };
+struct Part25c {
+    uint32_t pad[0x64 / 4];
+    int mField64;
+    uint32_t pad68[(0x88 - 0x68) / 4];
+    int mObjectClass;
+    uint32_t pad8c[(0x25c - 0x8c) / 4];
+    float f25c;
+};
 struct Obj_s00b4_7600 {
     uint32_t m0;
     uint32_t m4;                    // +4
@@ -2201,7 +2210,9 @@ struct Collider_s00b43d50 {
     int mType;                                // +0x04
     unsigned char pad1[0x08];
     float mScale;                             // +0x10
-    unsigned char pad2[0x2c];
+    unsigned char pad2[0x20];
+    unsigned char mFaceFlag;
+    unsigned char pad35[0xb];
     ColliderImpl_s00b43d50* mpImpl;           // +0x40
     unsigned char pad3[0xf0];
     float mRadius;                            // +0x134
@@ -3849,38 +3860,46 @@ void __cdecl FUN_00b43990(void* pShapeA, void* pShapeB, Contact* pContact, float
     }
 }
 
+struct Vector3_s00b3_fe40;
+struct cSPTransform_s00b3_fe40;
+struct ContactManifold;
+unsigned int SphereVsBoxContact(const Vector3_s00b3_fe40& center, float radius, const BoundingBox& box,
+                                const cSPTransform_s00b3_fe40& xform, bool allFaces, ContactManifold* out);
+
 // @ 0x00b43bc0
 void __cdecl FUN_00b43bc0(void* pShapeA, void* pShapeB, void* pContact, float)
 {
-    float g68[3], g5c[3];              // local_68, local_5c  (two query points)
-    float box[6];                      // local_50..local_3c  (min/max working box)
-    float sph[6];                      // local_38..local_28  (centre + radius)
-    Matrix33Pad mtx;                   // local_24  (Matrix33Template)
+    const Collider_s00b43d50* capsule = As<Collider_s00b43d50*>(pShapeA);
+    const Collider_s00b43d50* other = As<Collider_s00b43d50*>(pShapeB);
+    cSpatialProxy* proxy = As<cSpatialProxy*>(pShapeB);
+    struct CapsuleBoxQuery {
+        Vector3 first, second;
+        Box26 bounds;
+        SphLocal transform;
+        Matrix33 rotation;
+    } query;
+    As<CollisionShape*>(pShapeA)->GetWorldPoints(&query.first, &query.second);
+    const float radius = capsule->mRadius * capsule->mScale;
+    query.bounds.lo = cSPVector3(kBoxLowerCornerStart, kBoxLowerCornerStart, kBoxLowerCornerStart);
+    query.bounds.hi = cSPVector3(gNegFltMax, gNegFltMax, gNegFltMax);
+    proxy->GetBoundingBox(As<cSPBoundingBox_s00b3_ef30*>(&query.bounds));
 
-    FUN_00b42370(pShapeA, g68, g5c);
-    float f2 = *(float*)((char*)pShapeA + 0x134) * *(float*)((char*)pShapeA + 0x10);
+    query.transform.s0 = 0;
+    query.transform.s1 = 0;
+    query.transform.x = DAT_0167eb8c;
+    query.transform.y = g_167eb90;
+    query.transform.z = g_167eb94;
+    query.transform.r = g_1485720;
+    query.rotation.Assign(g_167ec08);
+    proxy->GetTransform(As<cSPTransform_s00b3_ef30*>(&query.transform));
 
-    unsigned fm = 0x7f7fffffu, fn = 0xff7fffffu;
-    box[0] = box[1] = box[2] = *(float*)&fm;
-    box[3] = box[4] = box[5] = *(float*)&fn;
-    FUN_00b3f420(box);
-
-    sph[0] = 0.0f; sph[1] = 0.0f;                  // local_38 / local_36
-    sph[2] = DAT_0167eb8c;
-    sph[3] = g_167eb90;
-    sph[4] = g_167eb94;
-    sph[5] = 1.0f;
-
-    mtx.Assign(g_167ec08);
-    FUN_00b3f6c0(sph);
-
-    FUN_00b3fe40(g68, f2, box, sph,
-                 *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
-
-    if (*(int*)((char*)pContact + 0x180) == 0) {
-        FUN_00b3fe40(g5c, f2, box, sph,
-                     *(char*)((char*)pShapeA + 0x34) == 0 || *(char*)((char*)pShapeB + 0x34) == 0, pContact);
-    }
+    SphereVsBoxContact(*As<Vector3_s00b3_fe40*>(&query.first), radius, *As<BoundingBox*>(&query.bounds),
+                       *As<cSPTransform_s00b3_fe40*>(&query.transform),
+                       !capsule->mFaceFlag || !other->mFaceFlag, As<ContactManifold*>(pContact));
+    if (As<Contact*>(pContact)->m_count == 0)
+        SphereVsBoxContact(*As<Vector3_s00b3_fe40*>(&query.second), radius, *As<BoundingBox*>(&query.bounds),
+                           *As<cSPTransform_s00b3_fe40*>(&query.transform),
+                           !capsule->mFaceFlag || !other->mFaceFlag, As<ContactManifold*>(pContact));
 }
 
 // @ 0x00b43d50
@@ -6296,62 +6315,71 @@ void __cdecl FUN_00b4b4a0()
     }
 }
 
+class cPtrVec {
+public:
+    void PushBack(void** value);
+};
+
 // @ 0x00b4b590
 void __fastcall FUN_00b4b590(void* self, int /*edx*/, void* obj)
 {
-    char* s = (char*)self;
-
-    if (*(int*)(s + 0x20) == 1 &&
-        ((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0) == 0x3ed8573u) {
+    cSim_s00b4_8110* sim = As<cSim_s00b4_8110*>(self);
+    cRegistrarObject* object = As<cRegistrarObject*>(obj);
+    if (sim->mMode == 1 && object->GetId() == 0x3ed8573u) {
         if (SP::GetCurrentGameMode() != SP::kSpaceMode) {
-            uint u = ((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0);
-            uint r = (uint)(-(int)(u != 0x3ed8573u)) & (uint)obj;
-            if (*(int*)(r + 0x64) >= 0) {
-                int e = 3, g = 7;
-                if (*(int*)(r + 0x88) < 3) { g = 6; e = 0; }
-                F_b47730((uint32_t)r, (Part25c*)r, 2, g, 0, e);
+            Part25c* part = object->GetId() == 0x3ed8573u ? As<Part25c*>(object) : 0;
+            if (part->mField64 >= 0) {
+                int variant = 3, kind = 7;
+                if (part->mObjectClass <= 2) {
+                    kind = 6;
+                    variant = 0;
+                }
+                F_b47730((uint32_t)part, part, 2, kind, 0, variant);
             }
         }
-    } else if (obj != 0) {
-        void* p1 = ((GetSubFn)VSLOT_s00b4_b590(obj, 0x0c))(obj, 0, 0x01186577u);
-        void* p2 = ((GetSubFn)VSLOT_s00b4_b590(obj, 0x0c))(obj, 0, 0x0116dd1bu);
-        if (p1 != 0) {
-            if (p2 != 0) {
-                void* ref = p2;
-                ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(p2, 0xbc))(p2, 0);
-                FUN_00afc470(&ref);
-                if (ref != 0)
-                    ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
+    } else if (object) {
+        cObj* spatial = As<cObj*>(object->GetByTag(0x01186577u));
+        void* loco = object->GetByTag(0x0116dd1bu);
+        if (!spatial) return;
+        if (loco) {
+            void* ref = loco;
+            As<V46*>(loco)->AddRef();
+            As<cPtrVec*>(&sim->mpObjBegin)->PushBack(&ref);
+            if (ref) As<V47*>(ref)->Release();
+        }
+        if ((sCollisionPhantomKeyGuard & 1) == 0) {
+            sCollisionPhantomKeyGuard |= 1;
+            sCollisionPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
+        }
+        void* key = reinterpret_cast<void*>(As<cPropertyRegistry*>(self)->GetMessageSource(object->GetId()));
+        void* node = reinterpret_cast<void*>(GetMessageValue(As<cCreatureBase*>(object), As<cMessageContext*>(key)));
+        if (!node) return;
+        if (!FUN_0064f350(node, 0xcf3b981du, 1) && !FUN_0064f350(node, sCollisionPhantomKey, 0)) return;
+        switch (sim->mMode) {
+        case 0:
+            FUN_00b56090(object, spatial, loco, key);
+            break;
+        case 1:
+            if (spatial->b75) {
+                cRecordMap& map = g_167eb70_s00b4_8110->mMap58;
+                uint id = (uint)spatial;
+                cIter_s00b4_8110 it;
+                map.find(&it, &id);
+                if (it.mpNode == map.mpBuckets[map.mCount])
+                    F_b47e00(loco, spatial, key);
             }
-            if ((sCollisionPhantomKeyGuard & 1) == 0) {
-                sCollisionPhantomKeyGuard |= 1;
-                sCollisionPhantomKey = EA::Hash::FNV1_String8("useGameplayPhantom", 0x811c9dc5u, 1);
-            }
-            void* key = FUN_00b532f0((void*)((GetTypeFn)VSLOT_s00b4_b590(obj, 0x20))(obj, 0));
-            void* node = FUN_00b41ee0(obj, key);
-            if (node != 0 &&
-                (FUN_0064f350(node, 0xcf3b981du, 1) ||
-                 FUN_0064f350(node, sCollisionPhantomKey, 0))) {
-                if (*(int*)(s + 0x20) == 0) {
-                    FUN_00b56090(obj, p1, p2, key);
-                } else if (*(int*)(s + 0x20) == 1 && *(char*)((char*)p1 + 0x75) != 0) {
-                    World70* w = g_167eb70_s00b4_b590;
-                    uint kk = (uint)key;
-                    uint ee = (uint)w->ht58.arr[w->ht58.count];
-                    Iter it;
-                    it.node = 0;
-                    it.bucket = 0;
-                    if ((uint)it.node == ee) { (void)kk; }
-                    F_b47e00(p2, (cObj*)p1, key);
-                }
-                if (p2 == 0) {
-                    void* ref = p1;
-                    ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(p1, 0xbc))(p1, 0);
-                    FUN_00b45b50(&ref, &ref, 0);
-                    if (ref != 0)
-                        ((void (__fastcall*)(void*, int))VSLOT_s00b4_b590(ref, 0xc0))(ref, 0);
-                }
-            }
+            break;
+        }
+        if (!loco) {
+            void* ref = spatial;
+            As<V46*>(spatial)->AddRef();
+            cIter_s00b4_8110 it;
+            struct FlagTag { bool mValue; };
+            FlagTag flag = { false };
+            // The callee ignores edx and takes the iterator, reference and flag on the stack.
+            typedef void (__thiscall* InsertFn)(cRecordMap*, cIter_s00b4_8110*, void**, FlagTag);
+            ((InsertFn)static_cast<int (__fastcall*)(char*, int, int, int, int)>(&FUN_00b45b50))(&sim->mRecords, &it, &ref, flag);
+            if (ref) As<V47*>(ref)->Release();
         }
     }
 }

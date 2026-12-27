@@ -490,7 +490,7 @@ void __stdcall Simulator_PlaceEffect(float* pos, float radius, int a, int b)
 namespace SP { class cPropertyList { public: cPropertyList(); void SetParent(cPropertyList*); }; }
 namespace SP { class cPlanetModel_s00b8_7dc0 { public: void ComputeContinents(); }; }
 struct A { void EnableFlag(char); };
-struct Obj { bool fn256a0(); char fn253f0(); bool fn254d0(); bool fn25670(); int fn25680(); };
+struct Obj { bool fn256a0(); char fn253e0(); char fn253f0(); bool fn254d0(); bool fn25670(); int fn25680(); };
 namespace SP { extern "C" void* PlanetGenerator() throw(...); }
 namespace s00f32880 {
 
@@ -2054,20 +2054,62 @@ extern "C" void __fastcall FUN_00f34560(char* self, int edx_unused)
 
 } // namespace s00f34560
 
+class cTerrainResourceManager { public: void ApplyScriptSets(unsigned int scriptId, SP::cPropertyList* definition); };   // 0x00f93dd0
+
 namespace s00f338c0 {
+
+// A key vector whose first N elements live in the object itself; a buffer that was allocated is freed.
+template <int N>
+struct FixedKeyVector {
+    typedef ::EA::ResourceMan::Key Key;
+    Key* mpBegin;                  // +0x00
+    Key* mpEnd;                    // +0x04
+    Key* mpCapacity;               // +0x08
+    uint32_t mAllocator;           // +0x0c
+    void* mpPoolBegin;             // +0x10
+    uint32_t mPad;                 // +0x14
+    uint32_t mBuffer[N * 3];       // +0x18
+    FixedKeyVector() : mpPoolBegin(mBuffer)
+    {
+        mpBegin = mpEnd = (Key*)mBuffer;
+        mpCapacity = mpBegin + N;
+    }
+    ~FixedKeyVector()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            ::operator delete[](mpBegin);
+    }
+    void DoInsertValue(Key* position, const Key& value);
+    void push_back(const Key& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new((void*)mpEnd++) Key(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+
+inline bool GetUint32Property(cPropertyList* props, uint32_t id, uint32_t& out)
+{
+    PropertyValue* prop;
+    if (props && props->GetProperty(id, &prop) && prop->mnType == ::EA::Variant::kTypeUint32) {
+        out = *prop->GetUInt();
+        return true;
+    }
+    return false;
+}
+
+inline void ApplyScriptSets(uint32_t scriptId, cPropertyList* props)
+{
+    ((::cTerrainResourceManager*)GetScriptManager())->ApplyScriptSets(scriptId, (::SP::cPropertyList*)props);
+}
 
 // @ 0x00f34660
 __declspec(noinline) void cTerrainSphere::SetPlayerColorIDs()
 {
     uint32_t colorId = 0;
-
-    if (mpProps) {
-        PropertyValue* prop = 0;
-        if (mpProps->GetProperty(0x2a907b7, &prop) && prop->mnType == 0xa) {
-            uint32_t* value = prop->GetUInt();
-            colorId = *value;
-        }
-    }
+    GetUint32Property(mpProps, 0x2a907b7, colorId);
 
     mpProps->Remove(0x3abb0af);
 
@@ -2076,38 +2118,18 @@ __declspec(noinline) void cTerrainSphere::SetPlayerColorIDs()
         SetPropertyVector3(mpProps, 0x40d6a39, 1, &mE0);
     }
 
-    cTerrainResourceManager* mgr = (cTerrainResourceManager*)GetScriptManager();
-    mgr->ApplyScriptSets(colorId, mpProps);
+    ApplyScriptSets(colorId, mpProps);
 
-    VariantKey keys[32];
-    VariantKey* begin = keys;
-    VariantKey* end = keys;
-
-    begin[0].mInstance = 0x57974ac6;
-    begin[0].mType = 0;
-    begin[0].mGroup = 0;
-    end = begin + 1;
-
-    if (m160 != 0) {
-        begin[1].mInstance = m160;
-        begin[1].mType = 0;
-        begin[1].mGroup = 0;
-        end = begin + 2;
-    }
+    FixedKeyVector<32> keys;
+    keys.push_back(::EA::ResourceMan::Key(0x57974ac6, 0, 0));
+    if (m160 != 0)
+        keys.push_back(::EA::ResourceMan::Key(m160, 0, 0));
 
     mpProps->Remove(0x3abb0af);
 
-    Variant_s00f338c0 var;
-    var.mData[0] = 0;
-    var.mData[1] = 0;
-    var.mData[2] = 0;
-    var.mData[3] = 0;
-    var.mnFlags = 0;
-    var.mnType = 0;
-    var.Wrap(0x20, 0x98, begin, 0xc, (uint32_t)(end - begin));
+    ::EA::Variant var;
+    var.Construct(::EA::Variant::kTypeAuxRangeBegin, 0x98, keys.mpBegin, sizeof(::EA::ResourceMan::Key), keys.size());   // 0x0093dd80
     mpProps->SetProperty(0x3abb0af, &var);
-    if (var.mnFlags & 4)
-        var.Destroy(false);
 }
 
 } // namespace s00f338c0
@@ -10336,6 +10358,37 @@ void cX::FUN_00f3ecb0(cEntity_s00f3de30* key, cGameData_s00b1_81d0* obj, uint32_
 
 // ------------------------------------------------------------------ s00f3fd90
 extern "C" bool TerrainFlagForType(int, int) throw(...);
+struct S_00dfb850; void __stdcall FUN_00dfb850(S_00dfb850* first, S_00dfb850* last);
+
+namespace s00adbca0 {
+// Hash table from a noun id to the noun's data; defined in _at_00ad0000.cpp.
+struct IdNode {
+    int   first;                     // +0x0
+    void* second;                    // +0x4
+    IdNode* mpNext;                  // +0x8
+};
+struct Iter {
+    IdNode*  mpNode;
+    IdNode** mpBucket;
+    Iter(IdNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    Iter(const Iter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    IdNode* operator->() const { return mpNode; }
+    bool operator!=(const Iter& x) const { return mpNode != x.mpNode; }
+};
+struct HTbl {
+    uint32_t f00;                    // +0x00
+    IdNode** mpBucketArray;          // +0x04
+    uint32_t mnBucketCount;          // +0x08
+    uint32_t pad0c[5];               // +0x0c
+    __declspec(noalias) Iter find(const int& key);          // 0x00645ed0
+    __declspec(noalias) Iter erase(Iter i);                 // 0x00adc970
+    Iter end() { return Iter(mpBucketArray + mnBucketCount); }
+};
+} // namespace s00adbca0
+
+struct HashNodeBase;
+struct HashTableEraser { int* eraseNode(int* out, HashNodeBase* self, HashNodeBase* root); };   // 0x01068380
+
 namespace s00f3fd90 {
 
 struct Noun;
@@ -10377,10 +10430,40 @@ struct Vec3p {
     void grow(void* a, void* b);            // push_back slow path
 };
 
-struct HTab {
+// Hash table whose key is the noun itself.
+struct NounTable {
+    typedef ::s00adbca0::Iter Iter;
     char pad[0x20];
-    void find(void* out, void* key);
-    void clear(void* key);
+    __declspec(noalias) Iter find(Noun* const& key);        // 0x00645ed0
+    typedef Iter (NounTable::*Erase)(Iter);                 // HashTableEraser::eraseNode, with the iterators as the structs they are
+};
+
+struct Vt20 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(int value);     // +0x20
+};
+
+inline void FreeArray(void* p)
+{
+    if (p && ((int*)p)[-1] != 0)
+        ::operator delete[](p);
+}
+
+// The object behind C::m8c: its two arrays are released before its memory.
+struct Held8c {
+    char     pad000[0x28];
+    Vec3p    v28;                    // +0x028
+    char     pad034[0x20c - 0x34];
+    void*    p20c;                   // +0x20c
+    __forceinline void Destroy()
+    {
+        FreeArray(p20c);
+        Vec3p* v = &v28;
+        ((void (__thiscall*)(void*, S_00dfb850*, S_00dfb850*))&::FUN_00dfb850)(v, (S_00dfb850*)v->begin, (S_00dfb850*)v->end);
+        void* p = v->begin;
+        FreeArray(p);
+    }
 };
 
 struct Entry38 {
@@ -10409,7 +10492,8 @@ struct Noun {
     __forceinline bool m25ee0() { return ((::DataObj*)this)->fn25ee0(); } __forceinline bool m25f20() { return ((::DataObj*)this)->fn25f20(); } bool m25670(); __forceinline bool m25680() { return (char)((::Obj*)this)->fn25680() != 0; }
     char  m25730(); char m25370(); char m25490(); char m254d0();
     char  m25530(); int  m25750(); char m253f0(); char m27730();
-    char  m25330(int x); char m25ed0(); char m253e0(); char m3b990();
+    char  m25330(int x); char m25ed0(); __forceinline char m253e0() { return ((::Obj*)this)->fn253e0(); }
+    __forceinline void m3b990() { ((void (__fastcall*)(void*))&::s00f3b990::FUN_00f3b990)(this); }
     void* m_b18530();   // 0x00b18530
 };
 
@@ -10425,12 +10509,6 @@ struct Hdr {
     uint32_t b31 : 1;
 };
 
-// 8-byte hashtable iterator/find output slot (two words).
-struct Node {
-    void* p0;                        // +0
-    void* p1;                        // +4
-};
-void __cdecl FUN_00adc970(Node* key, Node val);   // erase(key, node pair)
 struct Entry {
     Hdr      hdr;                    // +0x000
     Noun     node;                   // +0x004
@@ -10470,8 +10548,8 @@ struct C {
     World*  world;                   // +0x010
     char    pad014[0x8c - 0x14];
     Noun*   m8c;                     // +0x08c
-    HTab    h90;                     // +0x090
-    HTab    hB0;                     // +0x0b0
+    NounTable h90;                   // +0x090
+    ::s00adbca0::HTbl hB0;           // +0x0b0
 
     void* m3d780(Noun* n);
     char  m3b9e0(Noun* n, void* o, int x);
@@ -10503,63 +10581,36 @@ uint32_t __stdcall ScenarioTutorials_GetActive();
 // ---------------------------------------------------------------------------
 void C::FUN_00f3fd90(int* p)
 {
-    Node found;
     if (*p == -2) {
-        World* w = world;
-        int n = (int)((char*)w->v38.end - (char*)w->v38.begin) / 0x38;
-        if (n > 0) {
-            int off = 0;
-            do {
-                FUN_00f3b710((char*)w->v38.begin + off);
-                off += 0x38;
-                --n;
-            } while (n != 0);
-        }
-        Mgr* mgr = (Mgr*)NounManager();
-        void* avatar = mgr->GetAvatar();
-        if (*(int*)((char*)(*(int*)&gpGlobalUI) + 0xcc) == 1) {
-            if (FUN_00efe5a0() == avatar) {
-                void* g = *(void**)&DAT_015ad298;
-                ((void(__thiscall*)(void*, int))(*(void***)g)[8])(g, 0);
-            }
-        }
-        mgr = (Mgr*)NounManager();
-        mgr->RemoveNoun(avatar);
-        Noun* obj = m8c;
-        if (obj) {
-            void* q = *(void**)((char*)obj + 0x20c);
-            if (q && *(int*)((char*)q - 4) != 0)
-                ::operator delete[](q);
-            Vec3p* v = (Vec3p*)((char*)obj + 0x28);
-            v->dtor(v->begin, v->end);
-            void* r = v->begin;
-            if (r && *(int*)((char*)r - 4) != 0)
-                ::operator delete[](r);
-            ::operator delete[](obj);
+        int n = ((Entry38List*)&world->v38)->size();
+        for (int i = 0; i < n; ++i)
+            FUN_00f3b710(&((Entry38List*)&world->v38)->mpBegin[i]);
+
+        void* avatar = ((Mgr*)NounManager())->GetAvatar();
+        if (*(int*)((char*)*(void**)&gpGlobalUI + 0xcc) == 1 && FUN_00efe5a0() == avatar)
+            (*(Vt20**)&DAT_015ad298)->v20(0);
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)avatar);
+
+        Held8c* held = (Held8c*)m8c;
+        if (held) {
+            held->Destroy();
+            ::operator delete[](held);
         }
         m8c = 0;
         return;
     }
 
-    // non-destruction path: dequeue the node from the 0xb0 table and remove it.
-    hB0.find(&found, (char*)p + 0x228);
-    if (*(void**)((char*)this + 0xb4 + *(int*)((char*)this + 0xb8) * 4) != found.p0) {
-        Noun* n = (Noun*)found.p1;
-        if (*(int*)((char*)(*(int*)&gpGlobalUI) + 0xcc) == 1) {
-            if (FUN_00efe5a0() == n) {
-                void* g = *(void**)&DAT_015ad298;
-                ((void(__thiscall*)(void*, int))(*(void***)g)[8])(g, 0);
-            }
-        }
-        Noun* o2 = (Noun*)m_f3e8a0(*p);
-        if (o2->m253e0())
-            n->m3b990();
-        Mgr* mgr = (Mgr*)NounManager();
-        mgr->RemoveNoun(n);
-        FUN_00adc970(&found, found);
-        Node k2;
-        h90.find(&k2, &found);
-        h90.clear(&found);
+    // not the avatar: take the noun out of both tables and remove it
+    ::s00adbca0::Iter it = hB0.find(p[0x228 / 4]);
+    if (hB0.end() != it) {
+        Noun* noun = (Noun*)it->second;
+        if (*(int*)((char*)*(void**)&gpGlobalUI + 0xcc) == 1 && FUN_00efe5a0() == noun)
+            (*(Vt20**)&DAT_015ad298)->v20(0);
+        if (((Noun*)m_f3e8a0(*p))->m253e0())
+            noun->m3b990();
+        ::SP::NounManager()->RemoveNoun((::SP::cGameData*)noun);
+        hB0.erase(it);
+        (h90.*reinterpret_cast<NounTable::Erase>(&HashTableEraser::eraseNode))(h90.find(noun));
     }
 }
 

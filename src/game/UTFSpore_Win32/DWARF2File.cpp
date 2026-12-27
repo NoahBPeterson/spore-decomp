@@ -383,22 +383,14 @@ struct ScanHolder_s00918350 {
 // @ 0x00918350
 bool MemStream::ScanExtra(const void* holder, void* out)
 {
-    bool found = false;
-    unsigned dataSize;
-    unsigned version;
-
     if (!SetPosition(0, 0))
         return false;
 
-    for (;;) {
-        int pos = GetPosition(0);
-        int size = GetSize();
-        if (pos >= size) {
-            if (!found)
-                return false;
-            break;
-        }
+    bool found = false;
+    unsigned version = 0;
 
+    while (!found && GetPosition(0) < GetSize()) {
+        unsigned dataSize;
         unsigned short magic;
         unsigned char fmt;
         unsigned char sub;
@@ -415,35 +407,40 @@ bool MemStream::ScanExtra(const void* holder, void* out)
         if (Read(&sub, 1) != 1)
             return false;
 
-        unsigned stride = (unsigned)fmt * 2;
-        stride -= 0xc % stride;
-        if (!SetPosition((int)stride, 1))
+        // The records are aligned to their own size, counted from the start of the set.
+        unsigned stride = fmt * 2;
+        unsigned offset = stride - 0xc % stride;
+        if (!SetPosition((int)offset, 1))
             return false;
 
-        unsigned offset = stride + 0xc;
+        offset += 0xc;
         while (offset < dataSize + 4) {
-            unsigned lo;
-            unsigned hi;
-            if (fmt == 4) {
+            uint64_t start;
+            uint64_t length;
+            switch (fmt) {
+            case 4: {
+                unsigned lo;
+                unsigned hi;
                 if (Read(&lo, 4) != 4)
                     return false;
                 if (Read(&hi, 4) != 4)
                     return false;
-            } else if (fmt == 8) {
-                unsigned long long a;
-                unsigned long long b;
-                if (Read(&a, 8) != 8)
+                start = lo;
+                length = hi;
+                break;
+            }
+            case 8:
+                if (Read(&start, 8) != 8)
                     return false;
-                if (Read(&b, 8) != 8)
+                if (Read(&length, 8) != 8)
                     return false;
-                lo = (unsigned)a;
-                hi = (unsigned)b;
-            } else {
+                break;
+            default:
                 return false;
             }
 
-            if (lo <= (unsigned)holder &&
-                lo + hi > (unsigned)holder) {
+            if ((unsigned)start <= (unsigned)holder &&
+                (unsigned)start + (unsigned)length > (unsigned)holder) {
                 found = true;
                 break;
             }
@@ -452,31 +449,28 @@ bool MemStream::ScanExtra(const void* holder, void* out)
 
         if (!SetPosition((int)(dataSize + 4 - offset), 1))
             return false;
-        if (!found)
-            continue;
-        break;
     }
 
-    ScanHolder_s00918350* mh = (ScanHolder_s00918350*)((MemStreamBase30*)this)->mDoc;
-    IStream* hs = (IStream*)((char*)((MemStreamBase30*)this)->mDoc + 4);
-    int base = (int)mh->base28c + (int)version;
-    if (!hs->SetPosition(base, 0))
-        return false;
-    if (hs->Read(out, 4) != 4)
-        return false;
-    if (hs->Read((char*)out + 4, 2) != 2)
-        return false;
-    if (*(unsigned short*)((char*)out + 4) != 2)
-        return false;
-    unsigned x;
-    if (hs->Read(&x, 4) != 4)
-        return false;
-    if (hs->Read((char*)out + 6, 1) != 1)
-        return false;
+    if (found) {
+        MemStreamBase30* self = (MemStreamBase30*)this;
+        if (!self->mDoc->SetPosition((int)(self->mDoc->mInfoBegin + version), EA::IO::kPositionTypeBegin))
+            return false;
+        if (self->mDoc->Read(out, 4) != 4)
+            return false;
+        if (self->mDoc->Read((char*)out + 4, 2) != 2)
+            return false;
+        if (*(unsigned short*)((char*)out + 4) != 2)
+            return false;
+        unsigned x;
+        if (self->mDoc->Read(&x, 4) != 4)
+            return false;
+        if (self->mDoc->Read((char*)out + 6, 1) != 1)
+            return false;
 
-    *(int*)((char*)out + 8) = (int)mh->base28c + (int)version;
-    *(int*)((char*)out + 0xc) = (int)mh->base290 + (int)x;
-    return true;
+        *(unsigned*)((char*)out + 8) = self->mDoc->mInfoBegin + version;
+        *(unsigned*)((char*)out + 0xc) = self->mDoc->mAbbrevBegin + x;
+    }
+    return found;
 }
 
 // @ 0x00918620
@@ -727,65 +721,65 @@ bool Parser::LoadFrom(DWARF2File* holder, Parser* stream)
 // @ 0x00918cf0
 bool Parser::Scan(uint64_t id, Info* info)
 {
-    uint64_t      a, b, v1, v2;
-    unsigned char found = 0;
-
     if (!SetPosition(0, 0))
         return false;
+
+    bool found = false;
     while (GetPosition(0) < GetSize()) {
-        if (!ReadVarU64(&v1))
+        uint64_t code;
+        uint64_t tag;
+        uint64_t a;
+        uint64_t b;
+        if (!ReadVarU64(&code))
             return false;
-        if (v1 == 0)
+        if (code == 0)
             return false;
-        if (!ReadVarU64(&v2))
+        if (!ReadVarU64(&tag))
             return false;
         if (!SetPosition(1, 1))
             return false;
-        if (v1 == id) {
-            found = 1;
+
+        if (id == code) {
+            found = true;
             if (!ReadVarU64(&a))
                 return false;
             if (!ReadVarU64(&b))
                 return false;
-            if (a == 0)
-                return found;
-            for (;;) {
-                if (b == 0)
-                    return found;
+            while (a != 0 && b != 0) {
                 if (b == 0x16) {
                     if (!mSub->ReadVarU64(&b))
                         return false;
                 } else {
-                    switch ((int)a) {
-                    case 3:
-                        if (!mSub->ReadSpecial(b, (int64_t*)&info->f08))
-                            return false;
-                        info->flags |= 1;
-                        break;
+                    switch (a) {
                     case 0x10:
                         if (!mSub->ReadTyped(b, (int64_t*)&info->f20))
                             return false;
                         info->flags |= 8;
                         break;
-                    case 0x11:
-                        if (!mSub->ReadFixed((void*)b, &info->f18, 0))
-                            return false;
-                        info->flags |= 4;
-                        break;
                     case 0x12:
-                        if (!mSub->ReadFixed((void*)b, &info->f10, 0))
+                        if (!mSub->ReadFixed((void*)(uint32_t)b, (void*)(uint32_t)(b >> 32), &info->f10))
                             return false;
                         info->flags |= 2;
                         break;
-                    case 0x31:
-                        if (!mSub->ReadTypedAdd(b, (int64_t*)&info->f28))
+                    case 0x11:
+                        if (!mSub->ReadFixed((void*)(uint32_t)b, (void*)(uint32_t)(b >> 32), &info->f18))
                             return false;
-                        info->flags |= 0x10;
+                        info->flags |= 4;
+                        break;
+                    case 3:
+                        if (!mSub->ReadSpecial(b, (int64_t*)&info->f08))
+                            return false;
+                        info->flags |= 1;
                         break;
                     case 0x47:
                         if (!mSub->ReadTypedAdd(b, (int64_t*)&info->f30))
                             return false;
                         info->flags |= 0x20;
+                        break;
+                    case 0x31:
+                        if (!mSub->ReadTypedAdd(b, (int64_t*)&info->f28))
+                            return false;
+                        info->flags |= 0x10;
                         break;
                     default:
                         if (!mSub->Skip(b))
@@ -797,10 +791,10 @@ bool Parser::Scan(uint64_t id, Info* info)
                     if (!ReadVarU64(&b))
                         return false;
                 }
-                if (a == 0)
-                    return found;
             }
+            break;
         }
+
         do {
             if (!ReadVarU64(&a))
                 return false;

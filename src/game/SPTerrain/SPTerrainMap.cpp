@@ -1076,7 +1076,7 @@ void* CreateParticlesDescriptionCommand(void* flags);        // 0x00aa6bf0
 void* CreateParticlesEffectCommand(int flags);               // 0x00aa32b0
 
 // ---- emissions/update helpers (same object file) ----
-extern float kFXMaxFloat;               // 0x015B0EDC (FLT_MAX, bounding-box sentinel)
+static float kFXMaxFloat = 3.402823466e+38f;   // 0x015B0EDC (FLT_MAX, bounding-box sentinel; never written, but not const)
 extern float kFXRandThreshold;          // 0x015B0EE8 (0.5 random split)
 extern float kFXHeightCutoff;           // 0x01471064 (height test for the emit map)
 extern float kFXSampleEpsilon;          // 0x015B0EEC (radius epsilon of the sample jitter)
@@ -1154,6 +1154,12 @@ struct cTransform_s00f74fe0 {           // 0x38 bytes (== cSPTransform)
         v.x = scaledX; v.y = scaledY; v.z = scaledZ;
         const float movedX = mTranslation.x + v.x, movedY = mTranslation.y + v.y, movedZ = mTranslation.z + v.z;
         v.x = movedX; v.y = movedY; v.z = movedZ;
+    }
+    Vector3 RotateVector(const Vector3& v) const
+    {
+        return Vector3((mRotation[1][0] * v.y + mRotation[2][0] * v.z) + mRotation[0][0] * v.x,
+                       (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
+                       (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
     }
     Vector3 TransformPoint(const Vector3& v) const
     {
@@ -1280,21 +1286,11 @@ public:
 
     void SetTransforms(const void* pSource, const void* pRigid);
 };
-struct Vec3 {
-    float x;
-    float y;
-    float z;
-};
-struct AttachXform {
-    uint32_t mFlags;                                        // +0x00
-    Vec3     mPosition;                                     // +0x04
-    float    mScale;                                        // +0x10
-    float    mMatrix[9];                                    // +0x14
-    __forceinline void InverseTransformPoint(Vec3* point) { ((const EA::Swarm::cTransform*)this)->BackTransformPoint(*(rw::math::fpu::Vector3Template<float, 0>*)point); }
-};
 struct AttachConfig {                                       // pointed to by owner+0x24
     char     pad00[8];
     uint32_t mFlags;                                        // +0x08
+
+    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct AttachTarget {                                       // pointed to by owner+0x198
 virtual void t00();
@@ -1303,32 +1299,43 @@ virtual void t08();
 virtual void t0c();
 virtual void t10();
 virtual void t14();
-    virtual bool  Accept(Vec3* point);                      // +0x18
-    virtual void  t1cdummy();
-    virtual float GetRange(Vec3* point);                    // +0x20
+    virtual bool   Accept(const Vector3& point);            // +0x18
+    virtual void   t1cdummy();
+    virtual double GetRange(const Vector3& point);          // +0x20
 };
 struct RandomGlobal {
 };
 namespace SP {
 struct Vector2_s004d_f2d0 {
-    float mData[2];
+    float x, y;
+
+    Vector2_s004d_f2d0() {}
+    Vector2_s004d_f2d0(float a, float b) : x(a), y(b) {}
+    Vector2_s004d_f2d0(const Vector2_s004d_f2d0& v) : x(v.x), y(v.y) {}
+    Vector2_s004d_f2d0& operator=(const Vector2_s004d_f2d0& v) { x = v.x; y = v.y; return *this; }
 };
 }
 namespace SP {
-__forceinline float RandomInRange(const Vector2_s004d_f2d0& range) { return RandomInRange(reinterpret_cast<const TuningRange&>(range)); }
+// The caller goes on in full x87 precision, so the result is read as a double here.
+__forceinline double RandomInRange(const Vector2_s004d_f2d0& range)
+{
+    typedef float  (*FloatFn)(const TuningRange&);
+    typedef double (*DoubleFn)(const TuningRange&);
+    return reinterpret_cast<DoubleFn>(static_cast<FloatFn>(&RandomInRange))(reinterpret_cast<const TuningRange&>(range));
+}
 }
 struct AttachPoint {
     char pad00[0x10];
-    Vec3 mPosition;                                         // +0x10
+    Vector3 mPosition;                                      // +0x10
     char pad1c[0x48 - 0x1c];
-    Vec3 mField48;                                          // +0x48
+    Vector3 mField48;                                       // +0x48
 };
 struct AttachPointUpdater {
     char          pad00[0x24];
     AttachConfig* mpConfig;                                 // +0x24
     char          pad28[0xb0 - 0x28];
-    AttachXform   mXformA;                                  // +0xb0
-    AttachXform   mXformB;                                  // +0xe8
+    cTransform    mXformA;                                  // +0xb0
+    cTransform    mXformB;                                  // +0xe8
     char          pad120[0x16c - 0x120];
     float         mMinRange;                                // +0x16c
     float         mMaxRange;                                // +0x170
@@ -1341,6 +1348,19 @@ struct AttachPointUpdater {
     char          pad1b8[0x1c0 - 0x1b8];
     float         mField1c0;                                // +0x1c0
     bool UpdateAttachPoint(AttachPoint* io);                // 0x00f75c10
+
+    // name guessed: flag 6 limits the range, flag 7 makes it a chance
+    __forceinline bool IsRangeAccepted(float range) const
+    {
+        if (mpConfig->TestFlag(6)) {
+            if (range < mMinRange || range > mMaxRange)
+                return false;
+        } else if (mpConfig->TestFlag(7)) {
+            if (!(sRandom.RandomDoubleUniform() < range))
+                return false;
+        }
+        return true;
+    }
 };
 namespace EA { namespace Allocator { struct CoreBlock_s0092_6410; } }
 namespace EA {
@@ -2624,6 +2644,7 @@ void cDistributeEffectOld::SetTransforms(const void* pSource, const void* pRigid
     mRigidTransform.Assign(pRigid);
     mTransformDirty = 0;
 
+    mTransformDirty = 0;
     const Vector3 oldPosition = mPosition;
     mPosition = mSourceTransform.mTranslation;
     mRigidTransform.MovePoint(mPosition);
@@ -2636,73 +2657,46 @@ void cDistributeEffectOld::SetTransforms(const void* pSource, const void* pRigid
 // @ 0x00f75c10
 bool AttachPointUpdater::UpdateAttachPoint(AttachPoint* io)
 {
-    Vec3 pos;
+    Vector3 pos;
     pos.x = io->mPosition.x;
     pos.y = io->mPosition.y;
     pos.z = io->mPosition.z;
     if (mEnabled) {
-        if (mXformA.mFlags & 2) {
-            Vec3 transformed;
-            transformed.x = (mXformA.mMatrix[3] * pos.y + mXformA.mMatrix[6] * pos.z)
-                            + mXformA.mMatrix[0] * pos.x;
-            transformed.y = (mXformA.mMatrix[4] * pos.y + mXformA.mMatrix[7] * pos.z)
-                            + mXformA.mMatrix[1] * pos.x;
-            transformed.z = (mXformA.mMatrix[5] * pos.y + mXformA.mMatrix[8] * pos.z)
-                            + mXformA.mMatrix[2] * pos.x;
-            pos = transformed;
-        }
-        pos.x = mXformA.mScale * pos.x + mXformA.mPosition.x;
-        pos.y = mXformA.mPosition.y + mXformA.mScale * pos.y;
-        pos.z = mXformA.mPosition.z + mXformA.mScale * pos.z;
-        if (mXformB.mFlags & 2) {
-            Vec3 transformed;
-            transformed.x = (mXformB.mMatrix[3] * pos.y + mXformB.mMatrix[6] * pos.z)
-                            + mXformB.mMatrix[0] * pos.x;
-            transformed.y = (mXformB.mMatrix[4] * pos.y + mXformB.mMatrix[7] * pos.z)
-                            + mXformB.mMatrix[1] * pos.x;
-            transformed.z = (mXformB.mMatrix[5] * pos.y + mXformB.mMatrix[8] * pos.z)
-                            + mXformB.mMatrix[2] * pos.x;
-            pos = transformed;
-        }
-        pos.x = mXformB.mPosition.x + mXformB.mScale * pos.x;
-        pos.y = mXformB.mPosition.y + mXformB.mScale * pos.y;
-        pos.z = mXformB.mPosition.z + mXformB.mScale * pos.z;
+        if (mXformA.mFlags & cTransform::kHasRotation)
+            pos = mXformA.RotateVector(pos);
+        pos *= mXformA.mScale;
+        pos += mXformA.mTranslation;
+        if (mXformB.mFlags & cTransform::kHasRotation)
+            pos = mXformB.RotateVector(pos);
+        pos *= mXformB.mScale;
+        pos += mXformB.mTranslation;
     }
+
     AttachTarget* target = mpTarget;
     if (!target)
         return false;
-    if (!target->Accept(&pos))
+    if (!target->Accept(pos))
         return false;
-    float range = mpTarget->GetRange(&pos);
-    unsigned flags = mpConfig->mFlags;
-    bool bRangeCheck = ((flags >> 6) & 1) != 0;
-    bool bRandomCheck = ((flags >> 7) & 1) != 0;
-    if (bRangeCheck) {
-        if (range < mMinRange)
-            return false;
-        if (range > mMaxRange)
-            return false;
-    } else if (bRandomCheck) {
-        if (!(sRandom.RandomDoubleUniform() < range))
-            return false;
-    }
-    unsigned flags2 = mpConfig->mFlags;
-    bool bOffset = ((flags2 >> 5) & 1) != 0;
-    if (bOffset) {
+
+    float range = mpTarget->GetRange(pos);
+    if (!IsRangeAccepted(range))
+        return false;
+
+    if (mpConfig->TestFlag(5)) {
         pos.z = range;
         SP::Vector2_s004d_f2d0 offset;
-        offset.mData[0] = mField1b4;
-        offset.mData[1] = mField1c0;
-        pos.z = pos.z + SP::RandomInRange(offset);
+        offset = SP::Vector2_s004d_f2d0(mField1b4, mField1c0);
+        pos.z += SP::RandomInRange(offset);
     }
-    Vec3 zero;
+
+    Vector3 zero;
     zero.x = 0.0f;
     zero.y = 0.0f;
     zero.z = 0.0f;
     io->mField48 = zero;
     if (mEnabled) {
-        mXformB.InverseTransformPoint(&pos);
-        mXformA.InverseTransformPoint(&pos);
+        mXformB.InverseTransformPoint(pos);
+        mXformA.InverseTransformPoint(pos);
     }
     io->mPosition = pos;
     return true;
@@ -7588,12 +7582,18 @@ struct Vector3_s00f7_caf0
     Vector3_s00f7_caf0(const Vector3_s00f7_caf0& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3_s00f7_caf0 operator*(float s) const { return Vector3_s00f7_caf0(x * s, y * s, z * s); }
     Vector3_s00f7_caf0 operator+(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x + v.x, y + v.y, z + v.z); }
-    Vector3_s00f7_caf0 operator-(const Vector3_s00f7_caf0& v) const { return Vector3_s00f7_caf0(x - v.x, y - v.y, z - v.z); }
+    Vector3_s00f7_caf0 operator-(const Vector3_s00f7_caf0& v) const { Vector3_s00f7_caf0 r; r.x = x - v.x; r.y = y - v.y; r.z = z - v.z; return r; }
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
-    Vector3_s00f7_caf0& operator+=(const Vector3_s00f7_caf0& v) { Set(v.x + x, v.y + y, v.z + z); return *this; }
+    Vector3_s00f7_caf0& operator+=(const Vector3_s00f7_caf0& v) { Set(x + v.x, y + v.y, z + v.z); return *this; }
     Vector3_s00f7_caf0& operator*=(float s) { Set(x * s, y * s, z * s); return *this; }
-    float SquaredLength() const { return y * y + z * z + x * x; }
-    static Vector3_s00f7_caf0 Scaled(float s, const Vector3_s00f7_caf0& v) { return Vector3_s00f7_caf0(s * v.x, s * v.y, s * v.z); }
+    float SquaredLength() const
+    {
+        float sum = y * y;
+        sum += z * z;
+        sum += x * x;
+        return sum;
+    }
+    static Vector3_s00f7_caf0 Scaled(float s, const Vector3_s00f7_caf0& v) { Vector3_s00f7_caf0 r; r.Set(s * v.x, s * v.y, s * v.z); return r; }
 };
 }
 }
@@ -8252,15 +8252,22 @@ void BuildSurfaceRecs(cParamFactory* mgr, vector<cSurfaceParam>* params, cEffect
 }
 namespace EA {
 namespace Swarm {
+inline bool IsBitSet(uint32_t word, int bit) { return ((word >> bit) & 1) != 0; }
+
 __forceinline bool UpdatePhysicsSimple(cParticle_s00f7_caf0* p, float dt, cParticlesDescription_s00f7_caf0* desc, cParticlesEffect_s00f7_caf0* effect)
 {
     p->mAge += dt;
     if (p->mAge >= p->mLifeTime)
         return false;
-    Vector3_s00f7_caf0 oldVelocity = p->mVelocity;
-    p->mVelocity += effect->mDirectionalForcesSum * dt;
-    p->mVelocity *= 1.0f - desc->mDrag * dt;
-    p->mPosition += (p->mVelocity + oldVelocity) * (dt * 0.5f);
+    Vector3_s00f7_caf0& velocity = p->mVelocity;
+    Vector3_s00f7_caf0 oldVelocity;
+    oldVelocity.x = velocity.x;
+    oldVelocity.y = velocity.y;
+    oldVelocity.z = velocity.z;
+    velocity += effect->mDirectionalForcesSum * dt;
+    const float drag = 1.0f - desc->mDrag * dt;
+    velocity.Set(velocity.x * drag, velocity.y * drag, velocity.z * drag);
+    p->mPosition += (oldVelocity + velocity) * (dt * 0.5f);
     return true;
 }
 }
@@ -8314,7 +8321,10 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
             deltaTime = timeLeft;
     }
 
-    Vector3_s00f7_caf0 location = mSourceTransform.mTranslation;
+    Vector3_s00f7_caf0 location;
+    location.x = mSourceTransform.mTranslation.x;
+    location.y = mSourceTransform.mTranslation.y;
+    location.z = mSourceTransform.mTranslation.z;
     if ((location - mLastEmitLocation).SquaredLength() > 1.0f)
         mLastEmitLocation = location;
 
@@ -8333,10 +8343,12 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     if (mDesc->mFlags.test(kParticleFlagSizeScaleTransform))
         mCurrentEmitSizeScale *= mSourceTransform.mScale;
 
-    uint32_t lodFlags = mDesc->mFlags.mWord[0];
-    if (!((lodFlags & 1) || ((lodFlags >> 1) & 1))) {
-        mCurrentEmitSizeScale *= mGlobalParams->mParticleScale;
-        mCurrentEmitRateScale *= mGlobalParams->mParticleDensity;
+    const uint32_t lodFlags = mDesc->mFlags.mWord[0];
+    if (!(IsBitSet(lodFlags, kParticleFlagIgnoreLOD0) || IsBitSet(lodFlags, kParticleFlagIgnoreLOD1))) {
+        const float particleScale = mGlobalParams->mParticleScale;
+        mCurrentEmitSizeScale *= particleScale;
+        const float emitRateScale = mCurrentEmitRateScale;
+        mCurrentEmitRateScale = emitRateScale * mGlobalParams->mParticleDensity;
     }
 
     if (mDesc->mFlags.test(kParticleFlagAttractor)) {
@@ -8347,8 +8359,9 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
 
     mOverallTime += deltaTime;
 
-    mDirectionalForcesSum = Vector3_s00f7_caf0::Scaled(mDesc->mGravityStrength, mGlobalParams->mGravityDirection);
-    mDirectionalForcesSum += Vector3_s00f7_caf0::Scaled(mDesc->mWindStrength, mGlobalParams->mWindDirection);
+    const cGlobalParams_s00f7_caf0* params = mGlobalParams;
+    mDirectionalForcesSum = Vector3_s00f7_caf0::Scaled(mDesc->mGravityStrength, params->mGravityDirection);
+    mDirectionalForcesSum += Vector3_s00f7_caf0::Scaled(mDesc->mWindStrength, params->mWindDirection);
     ((EA::Swarm::cTransform*)&mRigidTransform)->BackTransformDirection((*(rw::math::fpu::Vector3Template<float, 0>*)&(mDirectionalForcesSum)));
     mDirectionalForcesSum += mDesc->mDirectionalForcesSum;
 
@@ -8389,7 +8402,8 @@ void cParticlesEffect_s00f7_caf0::ApplyEffect(float deltaTime, float lodFactor, 
     if (!mDelayedStopActive && !mSuppressEmission)
         GenerateNewParticles(deltaTime);
 
-    float maxSize = mRigidTransform.mScale * mMaxParticleSize * mCurrentSizeScale * mCurrentEmitSizeScale;
+    float maxSize = mRigidTransform.mScale * mMaxParticleSize * mCurrentSizeScale;
+    maxSize *= mCurrentEmitSizeScale;
     mBoundingBox.Transform(mRigidTransform);
     if (mTextureParticlesID >= 0)
         mWorld->GetRenderer()->UpdateTextureParticles(mTextureParticlesID, mBoundingBox, maxSize);

@@ -2283,7 +2283,11 @@ void Vec24_s004fcae0::insert(void* pos, const void* value)
 // Elem16 vector / BVH helpers, moved from
 // match/slices/s004fd9a0/s004fd9a0.cpp.
 // ---------------------------------------------------------------------------
-struct Vector3_s00503c50 { float x, y, z; };
+struct Vector3_s00503c50 {
+    float x, y, z;
+    Vector3_s00503c50() {}
+    Vector3_s00503c50(const Vector3_s00503c50& other) : x(other.x), y(other.y), z(other.z) {}
+};
 
 namespace ev_4fd9a0 {
 template <int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -2469,6 +2473,11 @@ struct BVHNode {
     };
 };
 
+struct BarycentricCoords {
+    float uv[2];
+    float& operator[](unsigned i) { return uv[i]; }
+};
+
 struct MeshBVH {
     uint8_t mPad00[8];      // +0x00
     Vector3_s00503c50* mpVertices;       // +0x08
@@ -2476,8 +2485,10 @@ struct MeshBVH {
     uint8_t mPad10[0x34];   // +0x10
     float mBestDistSq;      // +0x44
     uint32_t mBestTri;      // +0x48
-    float mBestU;           // +0x4c
-    float mBestV;           // +0x50
+    union {
+        struct { float mBestU, mBestV; };
+        BarycentricCoords mBestCoords;
+    };
     void SearchNearest(const BVHNode* node, const Vector3_s00503c50* point);
     void SearchRay(const BVHNode* node, const Vector3_s00503c50* origin, const Vector3_s00503c50* dir, char cull);
 };
@@ -2486,8 +2497,7 @@ float __cdecl DistPointBoxSq(const Vector3_s00503c50* point, const Vector3_s0050
 float __cdecl SqrDistancePointTriangle(const Vector3_s00503c50* point, const Vector3_s00503c50* v0, const Vector3_s00503c50* v1,
                                         const Vector3_s00503c50* v2, float* u, float* v);                  // 0x00505850
 bool __cdecl RayIntersectsBox(Vector3_s00503c50 origin, Vector3_s00503c50 direction, const BoundingBox* box);                  // 0x00503c50
-bool __cdecl RayTri(const Vector3_s00503c50* origin, const Vector3_s00503c50* direction, const Vector3_s00503c50* v0, const Vector3_s00503c50* v1,
-                    const Vector3_s00503c50* v2, float* t, float* u, float* v, char cull);                 // 0x00505170
+extern "C" bool __cdecl FUN_00505170(int origin, int dir, int v0, int v1, int v2, int t, int u, int v, int cull);  // 0x00505170
 
 extern const float kRealZero;       // 0x01485378  _HK_REAL_ZERO
 
@@ -2573,16 +2583,16 @@ void MeshBVH::SearchRay(const BVHNode* node, const Vector3_s00503c50* origin, co
         for (; i < count; ++i) {
             uint32_t triangle = node->mpLeafIndices[i];
             float t;
-            float u;
-            float v;
-            if (RayTri(origin, dir, &mpVertices[mpIndices[triangle]],
-                       &mpVertices[mpIndices[triangle + 1]],
-                       &mpVertices[mpIndices[triangle + 2]], &t, &u, &v, cull)
+            BarycentricCoords v;
+            if (FUN_00505170((int)origin, (int)dir,
+                             (int)&mpVertices[mpIndices[triangle]],
+                             (int)&mpVertices[mpIndices[triangle + 1]],
+                             (int)&mpVertices[mpIndices[triangle + 2]],
+                             (int)&t, (int)&v[0], (int)&v[1], (unsigned char)cull)
                 && t >= kRealZero && mBestDistSq > t) {
                 mBestDistSq = t;
                 mBestTri = triangle;
-                mBestU = u;
-                mBestV = v;
+                mBestCoords = v;
             }
         }
     }
