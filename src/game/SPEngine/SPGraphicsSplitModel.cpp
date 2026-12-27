@@ -126,7 +126,7 @@ struct SplitElem20Vector {
     void *mBegin;
     void *mEnd;
     void *mCapacityEnd;
-    void * __thiscall reserve(unsigned int count);
+    void __thiscall reserve(unsigned int count);
 };
 struct Pair8_a9d0 { int mA, mB; };
 struct PairIter_a9d0 {
@@ -264,11 +264,15 @@ struct RefElem {                                        // 8 bytes
             _InterlockedIncrement(&p->mnRefCount);
         x = o.x;
     }
-    RefElem& Assign(const RefElem& o);                  // 0x008dee30
+};
+struct AutoRefObj {                                     // UTFSpore_Win32/Manager.cpp
+    SplitRefObject* p;
+    int x;
+    AutoRefObj& operator=(const AutoRefObj& src);        // 0x008dee30
 };
 
 // 0x008dee30. The body is in view for the insert below: cl then knows that the insert keeps no pointer to its argument.
-__declspec(noinline) RefElem& RefElem::Assign(const RefElem& o)
+__declspec(noinline) inline AutoRefObj& AutoRefObj::operator=(const AutoRefObj& o)
 {
     SplitRefObject* const object = o.p;
     SplitRefObject* const old = p;
@@ -389,7 +393,7 @@ extern "C" void  UninitFillRecs(int a, int b, int c, int d) throw(...);
 void  FUN_0079b470(int a, int b, int c);
 void  FUN_0079f770(int a, int b, int c);
 void  FUN_0079fcc0(int a, int b, int c);
-void  FUN_0799dc0(int a, int b, int c);
+int   FUN_0799dc0(int a, int b, int c);
 void* FUN_011e0744(void* dst, const void* src, unsigned int n);       // 0x011e0744
 void __fastcall FUN_0079fef0(void* self);
 
@@ -3065,23 +3069,36 @@ __forceinline void Builder::Cb6(A* src, Prim* pr, Vec16* ivA, Vec16* ivB, C* ctx
 { ((Slicer*)this)->Run((Mesh*)src, (Job_s0079_e950*)pr, (UShortVec_s0079_e950*)ivA, (UShortVec_s0079_e950*)ivB, (Out_s0079_e950*)ctxA, (Out_s0079_e950*)ctxB); }
 
 // @ 0x0079a4f0
-__declspec(noinline) void *SplitElem20Vector::reserve(unsigned int count)
+__declspec(noinline) void SplitElem20Vector::reserve(unsigned int count)
 {
-    unsigned int capacity = (unsigned int)(((char *)mCapacityEnd - (char *)mBegin) / 20);
-    if (capacity >= count) {
-        return (void *)capacity;
+    int self = (int)this;
+    unsigned int capacity = (*(int*)((char*)self + 8) - *(int*)((char*)self)) / 20;
+    if (count > capacity) {
+        int fresh;
+        if (count != 0) {
+            fresh = (int)operator new[](count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
+        } else {
+            fresh = 0;
+        }
+        int begin = *(int*)((char*)self);
+        memcpy((void*)fresh, (const void*)begin, *(int*)((char*)self + 4) - begin);
+        int old = *(int*)((char*)self);
+        if (old != 0) {
+            if (*(int*)((char*)old - 4) != 0) {
+                operator delete[]((void*)old);
+            }
+        }
+        int used = (*(int*)((char*)self + 4) - *(int*)((char*)self)) / 20;
+        int usedTimes4 = used * 4;
+        int usedTimes5 = used + usedTimes4;
+        int newEnd = fresh + usedTimes5 * 4;
+        int countTimes4 = count * 4;
+        int countTimes5 = count + countTimes4;
+        int newCapacity = fresh + countTimes5 * 4;
+        *(int*)((char*)self) = fresh;
+        *(int*)((char*)self + 4) = newEnd;
+        *(int*)((char*)self + 8) = newCapacity;
     }
-    char *fresh = 0;
-    if (count != 0) {
-        fresh = (char *)::operator new(count * 20, "Graphics", 0, 0, ALLOC_PATH, 0xd1);
-    }
-    FUN_011e0744(fresh, mBegin, (int)((char *)mEnd - (char *)mBegin));
-    FreeDebugBlock(mBegin);
-    unsigned int used = (unsigned int)(((char *)mEnd - (char *)mBegin) / 20);
-    mBegin = fresh;
-    mEnd = fresh + used * 20;
-    mCapacityEnd = fresh + count * 20;
-    return mCapacityEnd;
 }
 
 // Declarations the functions below use (from _at_00790000.cpp).
@@ -3354,39 +3371,77 @@ UShortVec& UShortVec::CopyFrom(const UShortVec& other)
     return *this;
 }
 
+struct Release_s0079f4e0 {
+    __forceinline void Free() {
+        int old = *(int*)(char*)this;
+        if (old != 0) {
+            if (*(int*)((char*)old - 4) != 0) {
+                operator delete[]((void*)old);
+            }
+        }
+    }
+};
+
 // @ 0x0079f4e0
 void RefVec::DoInsertValue(RefElem* pos, const RefElem& val)
 {
-    if (mpEnd != mpCap) {
-        const RefElem* pv = &val;
-        if (pv >= pos && pv < mpEnd)
-            pv++;
-        RefElem* e = mpEnd;
-        if (e)
-            e->CopyFrom(e[-1]);
-        FUN_00799e00((SharedPair*)pos, (SharedPair*)(mpEnd - 1), (SharedPair*)mpEnd);
-        pos->Assign(*pv);
-        mpEnd++;
+    int self = (int)this;
+    int end = *(int*)((char*)self + 4);
+    if (end != *(int*)((char*)self + 8)) {
+        const RefElem* source = &val;
+        if ((unsigned int)source >= (unsigned int)pos) {
+            if ((unsigned int)source < (unsigned int)end) {
+                source = source + 1;
+            }
+        }
+        if (end != 0) {
+            char* previous = (char*)end - 8;
+            int object = *(int*)previous;
+            *(int*)end = object;
+            if (object != 0) {
+                _InterlockedIncrement((long volatile*)(object + 4));
+            }
+            *(int*)((char*)end + 4) = *(int*)(previous + 4);
+        }
+        int last = *(int*)((char*)self + 4);
+        FUN_00799e00((SharedPair*)pos, (SharedPair*)(last - 8), (SharedPair*)last);
+        *(AutoRefObj*)pos = *(const AutoRefObj*)source;
+        *(int*)((char*)self + 4) += 8;
         return;
     }
-    uint size = (uint)(mpEnd - mpBegin);
-    const uint newCap = (size ? (2 * size) : 1);
-    RefElem* mem = 0;
-    if (newCap)
-        mem = (RefElem*)::operator new(newCap * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    RefElem* b = mpBegin;
-    RefElem* ne = (RefElem*)FUN_007992e0((int*)b, (int*)pos, (int*)mem);
-    Fn8def80((AutoRefObj*)b, (AutoRefObj*)pos, (AutoRefObj*)mem);
-    if (ne)
-        ne->CopyFrom(val);
-    RefElem* e = mpEnd;
-    RefElem* ne2 = (RefElem*)FUN_007992e0((int*)pos, (int*)e, (int*)(ne + 1));
-    Fn8def80((AutoRefObj*)pos, (AutoRefObj*)e, (AutoRefObj*)(ne + 1));
-    if (mpBegin && ((int*)mpBegin)[-1])
-        operator delete[](mpBegin);
-    mpBegin = mem;
-    mpEnd = ne2;
-    mpCap = mem + newCap;
+    int size = (end - *(int*)((char*)self)) >> 3;
+    int newCap;
+    if ((unsigned int)size > 0) {
+        newCap = size + size;
+    } else {
+        newCap = 1;
+    }
+    int mem;
+    if (newCap != 0) {
+        mem = (int)operator new[](newCap * 8, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    } else {
+        mem = 0;
+    }
+    int begin = *(int*)((char*)self);
+    int ne = (int)FUN_007992e0((int*)begin, (int*)pos, (int*)mem);
+    Fn8def80((AutoRefObj*)begin, (AutoRefObj*)pos, (AutoRefObj*)mem);
+    if (ne != 0) {
+        int object = (int)val.p;
+        *(int*)ne = object;
+        if (object != 0) {
+            _InterlockedIncrement((long volatile*)(object + 4));
+        }
+        *(int*)((char*)ne + 4) = val.x;
+    }
+    int after = ne + 8;
+    int oldEnd = *(int*)((char*)self + 4);
+    int newEnd = (int)FUN_007992e0((int*)pos, (int*)oldEnd, (int*)after);
+    Fn8def80((AutoRefObj*)pos, (AutoRefObj*)oldEnd, (AutoRefObj*)after);
+    ((Release_s0079f4e0*)self)->Free();
+    *(int*)((char*)self) = mem;
+    int capacity = mem + newCap * 8;
+    *(int*)((char*)self + 4) = newEnd;
+    *(int*)((char*)self + 8) = capacity;
 }
 
 // @ 0x0079f640
@@ -3507,44 +3562,64 @@ __declspec(noinline) void ReleaseAndClear(RefVec* v)
     entries.clear();
 }
 
+struct CSplitCtor { int* copy(int* src); };   // SPEngine/SPAppSplitModelEffect.cpp, 0x00799450
+
 // @ 0x0079f8d0
 void Tc::m_0079f8d0(int firstArg, int lastArg)
 {
-    VecBase* v = (VecBase*)this;
-    SplitInstanceSlot* first = (SplitInstanceSlot*)firstArg;
-    SplitInstanceSlot* last = (SplitInstanceSlot*)lastArg;
-    SplitInstanceSlot* end = (SplitInstanceSlot*)v->mpEnd;
-    if (end == (SplitInstanceSlot*)v->mpCapacity) {
-        int units = (int)(end - (SplitInstanceSlot*)v->mpBegin);
-        int cap = (units == 0) ? 1 : (units * 2);
-        SplitInstanceSlot* nb = 0;
-        if (cap != 0)
-            nb = (SplitInstanceSlot*)::operator new(cap * sizeof(SplitInstanceSlot), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-        FUN_0799dc0((int)v->mpBegin, (int)first, (int)nb);
-        SplitInstanceSlot* dst = nb + (first - (SplitInstanceSlot*)v->mpBegin);
-        if (dst != 0) {
-            dst->mKey = last->mKey;
-            ((Tc*)(&dst->mBody))->m_0799450(&last->mBody);
+    int lastElement;
+    int self = (int)this;
+    int end = *(int*)((char*)self + 4);
+    if (end != *(int*)((char*)self + 8)) {
+        lastElement = lastArg;
+        if ((unsigned int)lastElement >= (unsigned int)firstArg) {
+            if ((unsigned int)lastElement < (unsigned int)end) {
+                lastElement = lastElement + 120;
+            }
         }
-        SplitInstanceSlot* moved = dst + 1;
-        FUN_0799dc0((int)first, (int)v->mpEnd, (int)moved);
-        if (spNeedsDelete(v->mpBegin)) operator delete[](v->mpBegin);
-        v->mpEnd = moved + ((SplitInstanceSlot*)v->mpEnd - first);
-        v->mpBegin = nb;
-        v->mpCapacity = nb + cap;
+        if (end != 0) {
+            *(int*)end = *(int*)((char*)end - 120);
+            ((CSplitCtor*)(end + 4))->copy((int*)(end - 116));
+        }
+        int last = *(int*)((char*)self + 4);
+        int previous = last - 120;
+        FUN_0079aaa0((Elem_0079aaa0*)firstArg, (Elem_0079aaa0*)previous, (Elem_0079aaa0*)last);
+        *(int*)firstArg = *(int*)lastElement;
+        *(unsigned char*)((char*)firstArg + 4) = *(unsigned char*)((char*)lastElement + 4);
+        *(cSPTransform*)(firstArg + 8) = *(const cSPTransform*)(lastElement + 8);
+        int source = lastElement + 64;
+        *(cSPTransform*)(firstArg + 64) = *(const cSPTransform*)source;
+        char* endSlot = (char*)self + 4;
+        *(int*)endSlot += 120;
         return;
     }
-    if (last >= first && last < end) ++last;
-    if (end != 0) {
-        end->mKey = (end - 1)->mKey;
-        ((Tc*)(&end->mBody))->m_0799450(&(end - 1)->mBody);
+    int bytes = end - *(int*)((char*)self);
+    int size = bytes / 120;
+    int newCap;
+    if (size != 0) {
+        newCap = size + size;
+    } else {
+        newCap = 1;
     }
-    FUN_0079aaa0((Elem_0079aaa0*)first, (Elem_0079aaa0*)(end - 1), (Elem_0079aaa0*)end);
-    first->mKey = last->mKey;
-    *(uint8_t*)&first->mBody.mFlags = *(uint8_t*)&last->mBody.mFlags;
-    ((Tc*)(first->mBody.mWords))->m_0537dc0(last->mBody.mWords);
-    ((Tc*)(first->mBody.mWords + 0x0e))->m_0537dc0(last->mBody.mWords + 0x0e);
-    v->mpEnd = end + 1;
+    int mem;
+    if (newCap != 0) {
+        mem = (int)operator new[](newCap * 120, "Graphics", 0, 0, kEastlAllocFile, 0xd1);
+    } else {
+        mem = 0;
+    }
+    int begin = *(int*)((char*)self);
+    int dst = FUN_0799dc0(begin, firstArg, mem);
+    if (dst != 0) {
+        int source = lastArg + 4;
+        *(int*)dst = *(int*)lastArg;
+        ((CSplitCtor*)(dst + 4))->copy((int*)source);
+    }
+    int after = dst + 120;
+    int newEnd = FUN_0799dc0(firstArg, *(int*)((char*)self + 4), after);
+    ((Release_s0079f4e0*)self)->Free();
+    *(int*)((char*)self) = mem;
+    *(int*)((char*)self + 4) = newEnd;
+    *(int*)((char*)self + 8) = mem + newCap * 120;
 }
 
 // Declarations the functions below use (from s0079f8d0.cpp).
@@ -3941,9 +4016,6 @@ void __fastcall FUN_0079fef0(void* self)
     PushBackSlowSlot78(v);
 }
 
-struct CSplitCtor {
-    int* copy(int* source);  // 0x00799450
-};
 
 // Room for a cSPTransform that the copy constructor below fills, so it has no default constructor of its own.
 struct SplitInstanceTransform {

@@ -1572,51 +1572,72 @@ CreatureEffect& CreatureEffect::operator=(const CreatureEffect& o)
 }
 }  // namespace nSPCreatureAnim
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
+struct HTable28 { void Rehash(unsigned int n); };   // 0x00a22220
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
 // @ 0x009cae00
 namespace nSPCreatureAnim {
 EffectHashIterator* EffectHashTable::insert(EffectHashIterator* out, const EffectPair* v, bool)
 {
-    RehashInfo pr;
-    policy.insert(&pr, mnBucketCount, mnElementCount, 1);
-    if (pr.doRehash)
-        Rehash(pr.newBucketCount);
-
-    unsigned long n = v->first % mnBucketCount;
-
-    EffectNode* node;
-    if (mpFreeList) {
-        node = mpFreeList;
-        mpFreeList = *(EffectNode**)mpFreeList;
+    int a8 = (int)v;
+    int v_l8[2];
+    int t1004;
+    int t1018;
+    unsigned int t1021;
+    int t1022;
+    int t1025;
+    int t17;
+    int t1032;
+    int t1033;
+    int t1034;
+    int t1036;
+    int t1040;
+    int il2c_f1_s009cae00;
+    t1004 = (int)this;
+    ((PoolRehashPolicy*)(t1004 + 16))->GetRehashRequired((unsigned char*)&v_l8, *(int*)((char*)t1004 + 8), *(int*)((char*)t1004 + 12), 1);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        ((HTable28*)t1004)->Rehash((unsigned int)v_l8[1]);
+    }
+    t1018 = (int)(*(int*)((char*)((int)(a8))));
+    ((unsigned int)(t1018) / (unsigned int)*(unsigned int*)((char*)(t1004) + 8));
+    t1021 = (unsigned int)((unsigned int)(t1018) % (unsigned int)*(unsigned int*)((char*)(t1004) + 8));
+    t1022 = (int)(*(int*)((char*)(t1004) + 28));
+    if (t1022 != (int)0) {
+        *(int*)((char*)(t1004) + 28) = (int)(((int)(*(int*)((char*)(t1022)))));
     } else {
-        node = (EffectNode*)operator new[](mnNodeSize, "EASTL", 0, 0, (char const*)((int)kEastlAllocatorFile), 0xd1);
+        t1025 = (int)(*(int*)((char*)(t1004) + 44));
+        t1022 = (int)operator new[]((size_t)t1025, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
     }
-    if (node) {
-        node->key = v->first;
-        node->value = v->second;
+    if (t1022 != (int)0) {
+        *(int*)((char*)(t1022)) = (int)(((int)(*(int*)((char*)((int)(a8))))));
+        *(int*)((char*)(t1022) + 4) = (int)(((int)(*(int*)((char*)((int)(a8)) + 4))));
     }
-    node->next = 0;
-
-    EffectNode* bucket = mpBucketArray[n];
-    bool linked = false;
-    if (bucket) {
-        EffectNode* p = bucket;
+    *(int*)((char*)(t1022) + 8) = (int)((int)0);
+    t17 = (int)(((int)((int)(t1021))) * (int)4);
+    t1032 = (int)(*(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))));
+    t1033 = (int)(*(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))));
+    il2c_f1_s009cae00 = 0;
+    if (t1033 != (int)0) {
+        t1034 = (int)(*(int*)((char*)((int)(a8))));
         do {
-            if (v->first == p->key) {
-                node->next = p->next;
-                p->next = node;
-                linked = true;
+            if (t1034 == (int)*(int*)((char*)(t1033))) {
+                il2c_f1_s009cae00 = 1;
                 break;
             }
-            p = p->next;
-        } while (p);
+            t1033 = (int)(*(int*)((char*)(t1033) + 8));
+        } while (t1033 != (int)0);
     }
-    if (!linked) {
-        node->next = bucket;
-        mpBucketArray[n] = node;
+    if (il2c_f1_s009cae00 == 0) {
+        *(int*)((char*)(t1022) + 8) = (int)(t1032);
+        *(int*)((char*)(((int)(t17))) + ((int)(*(int*)((char*)(t1004) + 4)))) = (int)(t1022);
+    } else {
+        t1036 = (int)(*(int*)((char*)(t1033) + 8));
+        *(int*)((char*)(t1022) + 8) = (int)(t1036);
+        *(int*)((char*)(t1033) + 8) = (int)(t1022);
     }
-    mnElementCount++;
-    out->mpNode = node;
-    out->mpBucket = &mpBucketArray[n];
+    *(int*)((char*)(t1004) + 12) += (int)1;
+    int* __restrict po = (int*)out; po[0] = t1022; po[1] = *(int*)((char*)t1004 + 4) + t17;
     return out;
 }
 }  // namespace nSPCreatureAnim
@@ -1747,6 +1768,8 @@ EffectHashIterator RetailCreatureInstanceData::EraseEffect(EffectHashIterator po
     return effects.erase(pos);
 }
 }  // namespace nSPCreatureAnim
+struct DecalCell;
+struct DecalCellVector { void DoInsertValue(DecalCell **, DecalCell **); };
 
 // @ 0x009cb460
 namespace nSPCreatureAnim {
@@ -1776,29 +1799,47 @@ void RetailCreatureInstanceData::DeleteEffect(CreatureEffect* p)
 }
 }  // namespace nSPCreatureAnim
 
+struct il2c_bi_ii_s009cb4f0 { int m0; int m1; __forceinline il2c_bi_ii_s009cb4f0(int p0, int p1) { m0 = p0; m1 = p1; } il2c_bi_ii_s009cb4f0(const il2c_bi_ii_s009cb4f0&); };
+extern "C" unsigned char g_0166c068[];
+
+struct NodeS; struct IterS; struct TblS { IterS* erase(IterS* out, NodeS* node, NodeS** bucket); };
 // @ 0x009cb4f0
 namespace nSPCreatureAnim {
 void RetailCreatureInstanceData::ClearAllEffects()
 {
-    EffectNode** buckets = effects.mpBucketArray;
-    EffectNode** bucket = buckets;
-    EffectNode* node = *bucket;
-    if (!node) {
-        do {
-            bucket++;
-        } while (*bucket == 0);
-        node = *bucket;
+    int v_l16[4];
+    int t1005 = *(int*)((char*)this + 6052);
+    int t1006 = *(int*)t1005;
+    if (t1006 == 0) {
+        t1005 = t1005 + 4;
+        if (*(int*)t1005 == t1006) {
+            do {
+                t1005 = t1005 + 4;
+            } while (*(int*)t1005 == 0);
+        }
+        t1006 = *(volatile int*)t1005;
     }
-    EffectNode* end = buckets[effects.mnBucketCount];
-    if (node != end) {
-        EffectHashIterator it;
+    int t1008 = (int)this + 6048;
+    int t1010 = *(int*)((char*)*(int*)((char*)t1008 + 4) + *(int*)((char*)this + 6056)*4);
+    (v_l16[2]) = t1010;
+    if (t1006 != t1010) {
         do {
-            g_EffectFreeList->push_back(node->value);
-            node->value->Clear(false);
-            it = effects.erase(EffectHashIterator(node, bucket));
-            node = it.mpNode;
-            bucket = it.mpBucket;
-        } while (node != end);
+            int t1011 = (int)(*(int*)g_0166c068);
+            int t1012 = *(int*)((char*)t1011 + 4);
+            int t1013 = t1006 + 4;
+            if ((unsigned int)t1012 < (unsigned int)*(int*)((char*)t1011 + 8)) {
+                *(int*)((char*)t1011 + 4) = (t1012 + 4);
+                if (t1012 != 0) {
+                    *(int*)t1012 = *(int*)t1013;
+                }
+            } else {
+                ((DecalCellVector*)t1011)->DoInsertValue((DecalCell **)t1012, (DecalCell **)t1013);
+            }
+            ((nSPCreatureAnim::CreatureEffect*)*(int*)t1013)->Clear(false);
+            (((TblS*)t1008)->*reinterpret_cast<void (TblS::*)(unsigned int, il2c_bi_ii_s009cb4f0)>(&TblS::erase))((unsigned int)&v_l16, il2c_bi_ii_s009cb4f0(t1006, t1005));
+            t1006 = (v_l16[0]);
+            t1005 = (v_l16[1]);
+        } while (t1006 != (v_l16[2]));
     }
 }
 }  // namespace nSPCreatureAnim
@@ -1876,37 +1917,65 @@ EffectHashIteratorAttach RetailCreatureInstanceData::AttachEffect(RetailCreature
 }
 }  // namespace nSPCreatureAnim
 
+struct il2c_bi_ii_s009cb760 { int m0; int m1; __forceinline il2c_bi_ii_s009cb760(int p0, int p1) { m0 = p0; m1 = p1; } il2c_bi_ii_s009cb760(const il2c_bi_ii_s009cb760&); };
+extern "C" unsigned char g_0166c068[];
+
+
+struct C_00a80dd0_s009cb760 { void FUN_00a80dd0(unsigned int, unsigned int); };
+
 // @ 0x009cb760
 namespace nSPCreatureAnim {
 void __cdecl UpdateAllEffects(RetailCreatureInstanceData* self)
 {
-    EffectHashTable& t = self->effects;
-    EffectNode** buckets = t.mpBucketArray;
-    EffectNode** bucket = buckets;
-    EffectNode* node = *bucket;
-    if (!node) {
-        bucket++;
-        node = *bucket;
-        while (!node) {
-            bucket++;
-            node = *bucket;
+    int t1007, t1008, t1012, t1017, t1018, t1022, t1027;
+    int v_l8[2];
+    char* __restrict rp_a4 = (char*)self;
+    int t1005 = *(int*)(rp_a4 + 6052);
+    int t1006 = *(int*)(char*)t1005;
+    if (t1006 == 0) {
+        t1005 = t1005 + 4;
+        if (*(int*)(char*)t1005 == t1006) {
+            do {
+                t1005 = t1005 + 4;
+            } while (*(int*)(char*)t1005 == 0);
         }
+        t1006 = *(volatile int*)t1005;
     }
-    if (node != buckets[t.mnBucketCount]) {
-        EffectHashIterator it;
+    int t1009 = (int)self + 6048;
+    if (t1006 != *(int*)((char*)(((int)(*(volatile int*)(rp_a4 + 6052)))) + (((int)(*(int*)(rp_a4 + 6056))))*4)) {
         do {
-            if (!node->value || !self->UpdateEffect(node->value)) {
-                g_EffectFreeList->push_back(node->value);
-                node->value->Clear(false);
-                it = t.erase(EffectHashIterator(node, bucket));
-                node = it.mpNode;
-                bucket = it.mpBucket;
-            } else {
-                node = node->next;
-                while (!node)
-                    node = *++bucket;
-            }
-        } while (node != buckets[t.mnBucketCount]);
+            int t1010 = *(int*)((char*)t1006 + 4);
+            int t1011 = t1006 + 4;
+            do {
+                if (t1010 != 0) {
+                    if ((unsigned char)(int)self->UpdateEffect((nSPCreatureAnim::CreatureEffect*)t1010) != 0) {
+                        t1006 = *(int*)((char*)t1006 + 8);
+                        if (t1006 != 0) {
+                            break;
+                        }
+                        do {
+                            t1006 = *(int*)((char*)t1005 + 4);
+                            t1005 = t1005 + 4;
+                        } while (t1006 == 0);
+                        break;
+                    }
+                }
+                int t1015 = *(int*)g_0166c068;
+                int t1016 = *(int*)((char*)t1015 + 4);
+                if ((unsigned int)t1016 < (unsigned int)*(int*)((char*)t1015 + 8)) {
+                    *(int*)((char*)t1015 + 4) = t1016 + 4;
+                    if (t1016 != 0) {
+                        *(int*)(char*)t1016 = *(int*)(char*)t1011;
+                    }
+                } else {
+                    ((DecalCellVector*)((C_00a80dd0_s009cb760*)t1015))->DoInsertValue((DecalCell **)t1016, (DecalCell **)t1011);
+                }
+                ((nSPCreatureAnim::CreatureEffect*)*(int*)(char*)t1011)->Clear(false);
+                (((TblS*)t1009)->*reinterpret_cast<void (TblS::*)(unsigned int, il2c_bi_ii_s009cb760)>(&TblS::erase))((unsigned int)&v_l8, il2c_bi_ii_s009cb760(t1006, t1005));
+                t1006 = v_l8[0];
+                t1005 = v_l8[1];
+            } while (0);
+        } while (t1006 != *(int*)((char*)*(int*)((char*)t1009 + 4) + *(int*)((char*)t1009 + 8) * 4));
     }
 }
 }  // namespace nSPCreatureAnim

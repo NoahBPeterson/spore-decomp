@@ -1243,6 +1243,14 @@ __declspec(noinline) void Elem14Vector_s007597d0::Resize(unsigned n)
   else
     erase(mpBegin + n, mpEnd);
 }
+struct Elem50;
+Elem50 * CopyElem50Range(Elem50 *, Elem50 *, Elem50 *);
+struct MaterialObj;
+MaterialObj * FindMorphMaterial(MaterialObj *);
+struct IntVec;
+bool UpdateMorphVector(unsigned int *, IntVec *, int, int);
+void TeardownLightArrays(int, void **);
+void pushShaderDataNull();
 
 struct Elem50_s00759540 { char m[0x50]; };   // stride 0x50
 struct Elem50Vec_s00759540 {
@@ -1255,13 +1263,20 @@ struct Elem50Vec_s00759540 {
 // @ 0x007598f0
 Elem50_s00759540* Elem50Vec_s00759540::EraseN(Elem50_s00759540* first, Elem50_s00759540* last)
 {
-  Elem50_s00759540* p = (Elem50_s00759540*)CopyElem50Range((Elem50 *)last, (Elem50 *)mEnd, (Elem50 *)first);
-  while (p < mEnd) {
-    ((MorphChannelsD_00759420*)p)->~MorphChannelsD_00759420();
-    p = (Elem50_s00759540*)((char*)p + 0x50);
-  }
-  mEnd = (Elem50_s00759540*)((char*)mEnd + ((char*)last - (char*)first));
-  return first;
+    int t1005 = (int)this;
+    int t1007 = *(int*)&mEnd;
+    int t1009 = (int)CopyElem50Range((Elem50 *)last, (Elem50 *)t1007, (Elem50 *)first);
+    int t1012 = *(int*)&mEnd;
+    int t1013 = t1009;
+    if ((unsigned int)t1009 < t1012) {
+        do {
+            ((MorphChannelsD_00759420*)t1013)->~MorphChannelsD_00759420();
+            t1013 = t1013 + 80;
+        } while ((unsigned int)t1013 < t1012);
+    }
+    int t1026 = ((int)last - (int)first) / (-80);
+    *(int*)&mEnd += ((t1026 + (t1026 * 4)) * 16);
+    return (Elem50_s00759540*)first;
 }
 
 struct InsertBuffer50_s00759540 {
@@ -1348,17 +1363,40 @@ void Elem50Vec_s00759540::InsertN(Elem50_s00759540* pos, unsigned n, Elem50_s007
   InsertValues50_s00759540((InsertVec50_s00759540*)this, (InsertBuffer50_s00759540*)pos, n, *(const InsertBuffer50_s00759540*)val);
 }
 
+struct G0_00759ba0 {
+    int v_l92[20];
+    __forceinline G0_00759ba0() {
+        (*(int*)&v_l92[0]) = (int)((int)(0));
+        (*(int*)&v_l92[1]) = (int)((int)(0));
+        (*(int*)&v_l92[2]) = (int)((int)(0));
+        (*(int*)&v_l92[5]) = (int)((int)(0));
+        (*(int*)&v_l92[6]) = (int)((int)(0));
+        (*(int*)&v_l92[7]) = (int)((int)(0));
+        (*(int*)&v_l92[10]) = (int)((int)(0));
+        (*(int*)&v_l92[11]) = (int)((int)(0));
+        (*(int*)&v_l92[12]) = (int)((int)(0));
+        (*(int*)&v_l92[15]) = (int)((int)(0));
+        (*(int*)&v_l92[16]) = (int)((int)(0));
+        (*(int*)&v_l92[17]) = (int)((int)(0));
+    }
+    __forceinline ~G0_00759ba0() {
+        ((MorphChannelsD_00759420*)v_l92)->~MorphChannelsD_00759420();
+    }
+};
 // @ 0x00759ba0
 void Elem50Vec_s00759540::ResizeN(unsigned n)
 {
-  unsigned have = (unsigned)((char*)mEnd - (char*)mBegin) / 0x50;
-  if (have < n) {
-    Elem50_s00759540 value = {};
-    InsertN(mEnd, n - have, &value);
-    ((MorphChannelsD_00759420*)&value)->~MorphChannelsD_00759420();
-  } else {
-    EraseN(mBegin + n, mEnd);
-  }
+    int t1003 = *(int*)&mBegin;
+    int t1007 = *(int*)&mEnd;
+    if ((unsigned int)n > (unsigned int)(((int)(((int)((int)mEnd - (int)mBegin)) / 80)))) {
+        G0_00759ba0 o0;
+        int t1026 = ((int)((int)mEnd - (int)mBegin)) / 80;
+        t1026 = (int)n - t1026;
+        InsertN(mEnd, (unsigned int)t1026, (Elem50_s00759540*)&o0.v_l92);
+        return;
+    }
+    t1003 = ((int)n * 80) + t1003;
+    EraseN((Elem50_s00759540*)t1003, (Elem50_s00759540*)t1007);
 }
 
 // the 0x70-byte mesh-cache object built by the 0x00759c80 constructor
@@ -1565,48 +1603,97 @@ void Elem50::Rebuild(void* source)
   }
 }
 
+extern "C" unsigned char g_015fd918[];
+extern "C" void __cdecl FUN_0072ace0(...);
 // @ 0x0075a260
 void MorphWeightList::Dispatch(MorphDrawParams* params, MorphShaderParams* shader, int stream)
 {
-  if (!SP::sAppProperties->BoolProp(0x26edb8f))
-    return;
-  pushShaderDataNull();
-  void* shaderData = shader->mpShaderData;
-  int n = (int)(mpModelsEnd - mpModelsBegin);
-  for (int i = 0; i < n; ++i) {
-    MaterialObj* material = FindMorphMaterial((MaterialObj*)mpModelsBegin[i]);
-    int* weights = 0;
-    if (material && (material->mWords[1] & 8))
-      weights = (int *)(((rw::graphics::EmbeddedState*)material)->D3D9GetShaderData(0x200));
-    void* mesh = (void*)mBegin[i];
-    bool changed = UpdateMorphVector((unsigned*)weights, (IntVec*)&mpNamesBegin[i], (int)mpModelsBegin[i], (int)mesh);
-    if (!changed) {
-      int* count = &mpFrameCounts[i];
-      if (*count >= 10) {
-        if (*count == 10) {
-          mpCacheBegin[i].Rebuild(mesh);
-          ++*count;
+    int t1040, t1052, t1089, t39, t41, t42;
+    int t1002 = (int)this;
+    int t1004 = (int)((SP::cDirectPropertyList*)(int)(*(int*)g_015fd918))->BoolProp(40819599);
+    if ((unsigned char)t1004 != (unsigned char)0) {
+        pushShaderDataNull();
+        int t1093 = *(int*)((char*)shader + 68);
+        int t57 = ((*(int*)&mpModelsEnd) - (int)mpModelsBegin) >> 2;
+        int t1018 = 0;
+        if (t57 > 0) {
+            int t58 = 0;
+            int t1016 = 0;
+            do {
+                int t1022 = (int)FindMorphMaterial((MaterialObj *)((unsigned int)*(int*)((char*)(*(int*)&mpModelsBegin) + t1018*4)));
+                int t1026 = 0;
+                if (t1022 != 0) {
+                    if ((unsigned char)(*(unsigned char*)((char*)t1022 + 8) & 8) != 0) {
+                        t1026 = (int)((rw::graphics::EmbeddedState*)t1022)->D3D9GetShaderData((unsigned short)512);
+                    }
+                }
+                int t1030 = *(int*)((char*)(*(int*)&mBegin) + t1018*4);
+                int t1032 = *(int*)((char*)(*(int*)&mpModelsBegin) + t1018*4);
+                int t1034 = (*(int*)&mpNamesBegin) + (t1018*20);
+                int il2c_f2 = 0;
+                int il2c_f3 = 0;
+                if ((unsigned char)(int)UpdateMorphVector((unsigned int *)t1026, (IntVec *)t1034, (int)t1032, (int)t1030) == 0) {
+                    int t1039 = *(int*)((char*)mpFrameCounts + t1018*4);
+                    t1040 = (int)mpFrameCounts + (t1018 * 4);
+                    if (t1039 < 10) {
+                        il2c_f2 = 1;
+                    }
+                    if (il2c_f2 == 0) {
+                        if (t1039 == 10) {
+                            ((Elem50*)((int)mpCacheBegin + t58))->Rebuild((void *)((unsigned int)*(int*)((char*)mBegin + t1018*4)));
+                            *(int*)((char*)mpFrameCounts + t1018*4) += 1;
+                        }
+                        if (((int)(*(int*)((char*)params + 68))) == *(int*)((char*)params + 72)) {
+                            t1052 = 0;
+                        } else {
+                            t1052 = (int)params + 88;
+                        }
+                        ((MeshCacheEntry*)((int)mpCacheBegin + t58))->Dispatch((MaterialMap *)t1052, (void *)t1093);
+                        il2c_f3 = 1;
+                    }
+                }
+                if (il2c_f3 == 0) {
+                    int il2c_f4 = 0;
+                    if (il2c_f2 == 0) {
+                        int t1060 = (*(int*)&mpCacheBegin) + t58;
+                        int t1061 = *(int*)t1060;
+                        int t1062 = *(int*)((char*)t1060 + 4);
+                        if (t1061 != t1062) {
+                            TeardownLightArrays((int)((t1062 - t1061) >> 2), (void **)t1061);
+                            ((ModelPtrVector*)t1060)->resize(0);
+                            ((ModelPtrVector*)(t1060 + 40))->resize(0);
+                            ((ModelPtrVector*)(t1060 + 20))->resize(0);
+                            ((eastl::vector_s004c_d1b0<void*>*)(t1060 + 60))->resize(0);
+                        }
+                        *(int*)((char*)(*(int*)&mpFrameCounts) + t1018*4) = 0;
+                        il2c_f4 = 1;
+                    }
+                    if (il2c_f4 == 0) {
+                        *(int*)t1040 += 1;
+                    }
+                    int il2c_f1 = 0;
+                    if (((*(int*)((char*)params + 72) - *(int*)((char*)params + 68)) & (-4)) != 0) {
+                        t1089 = *(int*)&mBegin;
+                        t39 = ((int)params + 88);
+                        t41 = (int)stream;
+                        t42 = *(int*)((char*)t1089 + t1018*4);
+                        FUN_0072ace0(t42, t41, t1093, t39, 0, 0);
+                        il2c_f1 = 1;
+                    }
+                    if (il2c_f1 == 0) {
+                        t1089 = (int)stream;
+                        t39 = 0;
+                        t41 = t1089;
+                        t42 = *(int*)((char*)(*(int*)&mBegin) + t1018*4);
+                        FUN_0072ace0(t42, t41, t1093, t39, 0, 0);
+                    }
+                }
+                t58 = t58 + 80;
+                t1018 = t1018 + 1;
+            } while (t1018 < t57);
         }
-        MaterialMap* materials = (params->mpMaterialsBegin == params->mpMaterialsEnd) ? 0 : &params->mMaterialMap;
-        ((MeshCacheEntry*)&mpCacheBegin[i])->Dispatch(materials, shaderData);
-        continue;
-      }
-      ++*count;
-    } else {
-      Elem50* entry = &mpCacheBegin[i];
-      if (entry->a.begin != entry->a.end) {
-        TeardownLightArrays((int)(entry->a.end - entry->a.begin), (void**)entry->a.begin);
-        ((ModelPtrVector*)&entry->a)->resize(0);
-        ((ModelPtrVector*)&entry->c)->resize(0);
-        ((ModelPtrVector*)&entry->b)->resize(0);
-        entry->d.Resize(0);
-      }
-      mpFrameCounts[i] = 0;
+        t1004 = (int)((int(__cdecl*)(...))&FUN_00777c10)();
     }
-    MaterialMap* materials = (((char*)params->mpMaterialsEnd - (char*)params->mpMaterialsBegin) & ~3) ? &params->mMaterialMap : 0;
-    StreamMeshToRw(mesh, stream, shaderData, materials, 0, 0);
-  }
-  FUN_00777c10();
 }
 
 struct MorphBoundsVector3 {

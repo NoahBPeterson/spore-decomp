@@ -1005,6 +1005,7 @@ struct cCityInputStrategy {
     void FUN_00cf0ed0();  // 0x00cf0ed0
     void FUN_00cf14d0();  // 0x00cf14d0
     void SetGlobalUIVisibility(unsigned int);  // 0x00cf1500
+    u32 FUN_00cf1540();                        // 0x00cf1540
 };
 Simulator::cCivModeStrategy* gCivModeStrategy;   // 0x0169d2c8 singleton pointer: read by the hint and message code
 namespace SP {
@@ -1895,36 +1896,101 @@ bool IsCivTriggerActive()
     return false;
 }
 
+extern "C" unsigned char g_01478884[];
+extern "C" unsigned char g_01478894[];
+extern "C" unsigned char g_015fd918[];
+struct C_00e2f270_s00cf7ad0 { void FUN_00e2f270(unsigned int); };
+struct C_00f67d90_s00cf7ad0 { int FUN_00f67d90(); };
 // @ 0x00cf7ad0
 void __fastcall FUN_00cf7ad0(void *self, void * /*edx*/)
 {
-    *(u8 *)((u8 *)self + 0x148) = 0;
-    if (SP::GameTimeManager()->GetPauseGateCount(0x64beb65) > 0) {
+    int t1021;
+    int v_l12[3];
+    int t48;
+    int t1141;
+    int t1001 = 0;
+    *(unsigned char*)((char*)self + 328) = (unsigned char)((unsigned char)t1001);
+    int t1007 = (int)((int(__cdecl*)(...))&FUN_00b3d380)();
+    if (((int)((SP::cGameTimeManager*)t1007)->GetPauseGateCount(105638757)) > 0) {
         do {
-            SP::GameTimeManager()->DecPauseGate(0x64beb65);
-        } while (SP::GameTimeManager()->GetPauseGateCount(0x64beb65) > 0);
+            int t1014 = (int)((int(__cdecl*)(...))&FUN_00b3d380)();
+            ((SP::cGameTimeManager*)t1014)->DecPauseGate(105638757);
+            t1021 = (int)((int(__cdecl*)(...))&FUN_00b3d380)();
+        } while (((int)((SP::cGameTimeManager*)t1021)->GetPauseGateCount(105638757)) > 0);
     }
-    while (*(u32 *)((u8 *)SP::VignetteManager() + 0x54) != 0) {
-        FUN_00e2f270(SP::VignetteManager(), 0, 0);
+    if (*(int*)((char*)(int)SP::VignetteManager() + 84) != t1001) {
+        do {
+            ((C_00e2f270_s00cf7ad0*)((int)SP::VignetteManager()))->FUN_00e2f270(t1001);
+        } while (*(int*)((char*)(int)SP::VignetteManager() + 84) != t1001);
     }
-    MarkCivEventId(0x64e6666);
-    MarkCivEventId(0x64e666f);
-    MarkCivEventId(0x64e6671);
-    MarkCivEventId(0x64e6673);
-    MarkCivEventId(0x64e6674);
-    MarkCivEventId(0x64e6676);
-    MarkCivEventId(0x64e6678);
-    MarkCivEventId(0x64e6679);
-    u32 h;
-    if (SP::sAppProperties->BoolProp(0x61b67b6)) {
-        h = EA::Hash::FNV1_String8("CVG-CamRotate-MAC", 0x811c9dc5, 1);
+    int t1038 = (-1432711465);
+    (v_l12[0]) = 105801318;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1043 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1043 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1043)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801327;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1055 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1055 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1055)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801329;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1067 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1067 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1067)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801331;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1079 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1079 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1079)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801332;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1091 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1091 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1091)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801334;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1103 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1103 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1103)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801336;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1115 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1115 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1115)->AddToSet((const u32*)&v_l12);
+    }
+    (v_l12[0]) = 105801337;
+    (v_l12[1]) = t1001;
+    (v_l12[2]) = t1038;
+    int t1127 = (int)((C_00f67d90_s00cf7ad0*)(int)((int(__cdecl*)(...))&FUN_00b3d300)())->FUN_00f67d90();
+    if (t1127 != t1001) {
+        ((SP::cPlayer_s00c7_7380*)t1127)->AddToSet((const u32*)&v_l12);
+    }
+    if ((unsigned char)((int)((SP::cDirectPropertyList*)(int)(*(int*)g_015fd918))->BoolProp(102459318)) != (unsigned char)0) {
+        t48 = (int)g_01478894;
+        t1141 = (int)EA::Hash::FNV1_String8((char const *)t48, (unsigned int)(-2128831035), 1);
     } else {
-        h = EA::Hash::FNV1_String8("CVG-CamRotate", 0x811c9dc5, 1);
+        t48 = (int)g_01478884;
+        t1141 = (int)EA::Hash::FNV1_String8((char const *)t48, (unsigned int)(-2128831035), 1);
     }
-    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(h, 1);
-    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0x5f011813, 1);
-    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0xdb5f195a, 1);
-    ((cUIHints*)(FUN_0067cac0()))->UnTriggerHint(0x90382acc, 1);
+    ((cUIHints*)((int)((int(__cdecl*)(...))&FUN_0067cac0)()))->UnTriggerHint((unsigned int)t1141, true);
+    ((cUIHints*)((int)((int(__cdecl*)(...))&FUN_0067cac0)()))->UnTriggerHint(1593907219, true);
+    ((cUIHints*)((int)((int(__cdecl*)(...))&FUN_0067cac0)()))->UnTriggerHint((unsigned int)(-614524582), true);
+    ((cUIHints*)((int)((int(__cdecl*)(...))&FUN_0067cac0)()))->UnTriggerHint((unsigned int)(-1875367220), true);
 }
 
 // @ 0x00cf7d40
@@ -2455,146 +2521,143 @@ cRangeOut __cdecl ForEachNode(cCivNode** first, cCivNode** last, cRangeOut actio
 }  // namespace SP
 
 // @ 0x00cf9ba0
+// The message built on the stack is 0x30 bytes here.
+struct ActionTarget_s00cf9ba0 : ActionTarget { __forceinline ActionTarget_s00cf9ba0(void* v) : ActionTarget(v) {} int pad8[10]; };
+namespace mig_0067a590 {
+struct HintPosition { float x, y, z; };
+struct HintObject;
+struct HMAdd { void add(HintPosition position, int d, HintObject* p6, float f7, float f8, float f9, int i10, HintObject* p11); };
+}
 void Strat::CheckEvents()
 {
-    if (SP::GetCurrentGameMode() != SP::kCivMode)
-        return;
-    HintObj* obj = (HintObj*)FUN_00d004b0();
-    if (obj == 0)
-        return;
-    if (((Cfg*)SP_ConfigManager())->GetFlag(0x4ea96cb) == 0)
-        return;
-    if (this->HasOccurred())
-        return;
-
-    if (!this->HasCivTutorialOccurred(0x64e666f)) {
-        if (!this->HasCivTutorialOccurred(0x64e6666)) {
-            this->mbFirstCivEvent_0x148 = 1;
-            this->MarkCivEventAsOccurred(0x64e6666);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
+    if (SP::GetCurrentGameMode() == SP::kCivMode) {
+        HintObj* obj = (HintObj*)FUN_00d004b0();
+        if (obj != 0) {
+            if (((Cfg*)SP_ConfigManager())->GetFlag(0x4ea96cb) != 0) {
+                if (!(unsigned char)this->HasOccurred()) {
+                    if (!this->HasCivTutorialOccurred(0x64e666f)) {
+                        if (!this->HasCivTutorialOccurred(0x64e6666)) {
+                            this->mbFirstCivEvent_0x148 = 1;
+                            this->MarkCivEventAsOccurred(0x64e6666);
+                            SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x64beb65);
+                        }
+                        ((cUIHints*)SP_0067cac0())->TriggerHint(FUN_00cf6e30());
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x64e6673)) {
+                        if (!this->HasCivTutorialOccurred(0x64e6671)) {
+                            this->MarkCivEventAsOccurred(0x64e6671);
+                            SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x64beb65);
+                        }
+                        ((cUIHints*)SP_0067cac0())->TriggerHint(0x5f011813);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x64e6676)) {
+                        if (!this->HasCivTutorialOccurred(0x64e6674)) {
+                            this->MarkCivEventAsOccurred(0x64e6674);
+                            SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x64beb65);
+                        }
+                        ((cUIHints*)SP_0067cac0())->TriggerHint(0xdb5f195a);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x64e6679)) {
+                        if (!this->HasCivTutorialOccurred(0x64e6678)) {
+                            this->MarkCivEventAsOccurred(0x64e6678);
+                            SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x64beb65);
+                        }
+                        ((cUIHints*)SP_0067cac0())->TriggerHint(0x90382acc);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x65cbcb4)) {
+                        this->MarkCivEventAsOccurred(0x65cbcb4);
+                        this->mbFirstCivEvent_0x148 = 0;
+                        void* marker = ((cCivModeStrategy*)this)->FindBuildableVehicle(0);
+                        if (marker == 0)
+                            return;
+                        ActionTarget_s00cf9ba0 target(FUN_00b18e00(marker));
+                        GetTriggerMgr_s00cf_9ba0()->PostAction(0x9e430ff6, &target, 0);
+                        ((cTriggerMgr*)GetTriggerMgr_s00cf_9ba0())->PostTrigger((int)"CVG_SendVehicleToCommodity", 1, 0, 0, 0, 0);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x308f4ce8)) {
+                        ((MissionMgr*)obj)->AddTutorialMission(0x308f4ce8);
+                        if (this->HasCivTutorialOccurred(0x6302c60))
+                            return;
+                        this->MarkCivEventAsOccurred(0x6302c60);
+                        SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x4bf38a7);
+                        ((mig_0067a590::HMAdd*)SP::CursorManager_0067caf0())->add(*(const mig_0067a590::HintPosition*)&DAT_01581b78, (int)&PTR_01581bd4, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x34646619)) {
+                        ((MissionMgr*)obj)->AddTutorialMission(0x34646619);
+                        if (!this->HasCivTutorialOccurred(0x654da12)) {
+                            this->MarkCivEventAsOccurred(0x654da12);
+                            ((Civ*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30())->DoThing(1);
+                        }
+                        if (this->HasCivTutorialOccurred(0x65509c9))
+                            return;
+                        this->MarkCivEventAsOccurred(0x65509c9);
+                        SP::cGameTimeManager* gtm = SP_GameTimeManager();
+                            gtm->IncPauseGate(0x4bf38a7);
+                        ((mig_0067a590::HMAdd*)SP::CursorManager_0067caf0())->add(*(const mig_0067a590::HintPosition*)&DAT_01581b54, (int)&PTR_01581bd0, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0xbb7368ed)) {
+                        ((MissionMgr*)obj)->AddTutorialMission(0xbb7368ed);
+                        return;
+                    }
+                    if (!this->HasCivTutorialOccurred(0x6d3814ed)) {
+                        if (((CStub*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf0260(1) > 0) {
+                            ((MissionMgr*)obj)->AddTutorialMission(0x6d3814ed);
+                            return;
+                        }
+                    }
+                    if (!this->HasCivTutorialOccurred(0xced8b9d4)) {
+                        if (((CStub*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf0260(2) > 0) {
+                            ((MissionMgr*)obj)->AddTutorialMission(0xced8b9d4);
+                            return;
+                        }
+                    }
+                    int n2 = FUN_00b26930()->miCountAC;
+                    n2 -= FUN_00b26930()->miCountB0;
+                    switch (((cCivilization*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf0f40()) {
+                      case 2:
+                        if (!this->HasCivTutorialOccurred(0x9a2cac7f)) {
+                            if (n2 <= 1) {
+                                break;
+                            }
+                            ((MissionMgr*)obj)->AddTutorialMission(0x9a2cac7f);
+                            return;
+                          case 1:
+                            if (!this->HasCivTutorialOccurred(0x92a23f21)) {
+                                if (n2 <= 1) {
+                                    break;
+                                }
+                                ((MissionMgr*)obj)->AddTutorialMission(0x92a23f21);
+                                return;
+                              case 0:
+                                if (!this->HasCivTutorialOccurred(0xe9b77b0b)) {
+                                    if (n2 <= 1) {
+                                        break;
+                                    }
+                                    ((MissionMgr*)obj)->AddTutorialMission(0xe9b77b0b);
+                                    return;
+                                }
+                            }
+                        }
+                        if (!this->HasCivTutorialOccurred(0x3120767d)) {
+                            ((MissionMgr*)obj)->AddTutorialMission(0x3120767d);
+                        }
+                    }
+                }
+            }
         }
-        ((cUIHints*)SP_0067cac0())->TriggerHint(FUN_00cf6e30());
-        return;
     }
-    if (!this->HasCivTutorialOccurred(0x64e6673)) {
-        if (!this->HasCivTutorialOccurred(0x64e6671)) {
-            this->MarkCivEventAsOccurred(0x64e6671);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
-        }
-        ((cUIHints*)SP_0067cac0())->TriggerHint(0x5f011813);
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x64e6676)) {
-        if (!this->HasCivTutorialOccurred(0x64e6674)) {
-            this->MarkCivEventAsOccurred(0x64e6674);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
-        }
-        ((cUIHints*)SP_0067cac0())->TriggerHint(0xdb5f195a);
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x64e6679)) {
-        if (!this->HasCivTutorialOccurred(0x64e6678)) {
-            this->MarkCivEventAsOccurred(0x64e6678);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x64beb65);
-        }
-        ((cUIHints*)SP_0067cac0())->TriggerHint(0x90382acc);
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x65cbcb4)) {
-        this->MarkCivEventAsOccurred(0x65cbcb4);
-        this->mbFirstCivEvent_0x148 = 0;
-        void* marker = ((cCivModeStrategy*)this)->FindBuildableVehicle(0);
-        if (marker == 0)
-            return;
-        {
-            ActionTarget target(FUN_00b18e00(marker));
-            GetTriggerMgr_s00cf_9ba0()->PostAction(0x9e430ff6, &target, 0);
-            GetTriggerMgr_s00cf_9ba0()->PostTrigger("CVG_SendVehicleToCommodity", 1, 0, 0, 0, 0);
-        }
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x308f4ce8)) {
-        ((MissionMgr*)obj)->AddTutorialMission(0x308f4ce8);
-        if (!this->HasCivTutorialOccurred(0x6302c60)) {
-            this->MarkCivEventAsOccurred(0x6302c60);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x4bf38a7);
-            V3 v = { *(float*)&DAT_01581b78, *(float*)&DAT_01581b7c, *(float*)&DAT_01581b80 };
-            ((UIHints*)CursorManager_0067caf0(v.x, v.y, v.z, &PTR_01581bd4, 0,
-                                   -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
-        }
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x34646619)) {
-        ((MissionMgr*)obj)->AddTutorialMission(0x34646619);
-        if (!this->HasCivTutorialOccurred(0x654da12)) {
-            this->MarkCivEventAsOccurred(0x654da12);
-            ((Civ*)SP::NounManager()->GetPlayerCivilization())->DoThing(1);
-        }
-        if (!this->HasCivTutorialOccurred(0x65509c9)) {
-            this->MarkCivEventAsOccurred(0x65509c9);
-            SP::cGameTimeManager* gtm = SP_GameTimeManager();
-            gtm->IncPauseGate(0x4bf38a7);
-            V3 v = { *(float*)&DAT_01581b54, *(float*)&DAT_01581b58, *(float*)&DAT_01581b5c };
-            ((UIHints*)CursorManager_0067caf0(v.x, v.y, v.z, &PTR_01581bd0, 0,
-                                   -1.0f, -1.0f, 0.0f, 0, 0))->Apply();
-        }
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0xbb7368ed)) {
-        ((MissionMgr*)obj)->AddTutorialMission(0xbb7368ed);
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x6d3814ed)) {
-        Civ* civ = (Civ*)SP::NounManager()->GetPlayerCivilization();
-        if (((CStub*)civ)->FUN_00bf0260(1) > 0) {
-            ((MissionMgr*)obj)->AddTutorialMission(0x6d3814ed);
-            return;
-        }
-    }
-    if (!this->HasCivTutorialOccurred(0xced8b9d4)) {
-        Civ* civ = (Civ*)SP::NounManager()->GetPlayerCivilization();
-        if (((CStub*)civ)->FUN_00bf0260(2) > 0) {
-            ((MissionMgr*)obj)->AddTutorialMission(0xced8b9d4);
-            return;
-        }
-    }
-    int diff = FUN_00b26930()->miCountAC - FUN_00b26930()->miCountB0;
-    int rank = ((cCivilization*)SP::NounManager()->GetPlayerCivilization())->FUN_00bf0f40();
-    switch (rank) {
-    case 0:
-        if (!this->HasCivTutorialOccurred(0xe9b77b0b)) {
-            if (diff < 2)
-                return;
-            ((MissionMgr*)obj)->AddTutorialMission(0xe9b77b0b);
-            return;
-        }
-        break;
-    case 1:
-        if (!this->HasCivTutorialOccurred(0x92a23f21)) {
-            if (diff < 2)
-                return;
-            ((MissionMgr*)obj)->AddTutorialMission(0x92a23f21);
-            return;
-        }
-        break;
-    case 2:
-        if (!this->HasCivTutorialOccurred(0x9a2cac7f)) {
-            if (diff < 2)
-                return;
-            ((MissionMgr*)obj)->AddTutorialMission(0x9a2cac7f);
-            return;
-        }
-        break;
-    default:
-        return;
-    }
-    if (!this->HasCivTutorialOccurred(0x3120767d))
-        ((MissionMgr*)obj)->AddTutorialMission(0x3120767d);
 }
 
 // @ 0x00cfa0c0
@@ -2974,8 +3037,200 @@ void Strat::SignalCivEvent(int a, float b, float c, int d)
 }
 
 // @ 0x00cfab90
-void FUN_00cfab90(void)
-{}
+struct IInput_s00cfab90 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16();
+    virtual int s17(int a, int b); virtual void s18(); virtual bool s19(int a, int b);
+};
+struct IRecipes_s00cfab90 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual int s6(int); };
+struct IConfig_s00cfab90 { virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual int s12(int); };
+extern "C" bool __fastcall FUN_00cfab90(char* self, int edx_unused, int a4, int a8)
+{
+    int t1004;
+    int t1005;
+    int t1011;
+    int t1013;
+    bool t1018;
+    int t1020;
+    int t1021;
+    int t1025;
+    int t1028;
+    int t1029;
+    int t1033;
+    int t1035;
+    int t1038;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t1044;
+    int t1047;
+    int t1048;
+    int t1053;
+    int t1054;
+    int t1059;
+    int t1060;
+    int t1065;
+    int t1066;
+    int t1071;
+    int t1072;
+    int t1075;
+    int t1078;
+    int t1079;
+    int t1082;
+    int t1088;
+    int t1092;
+    int t1095;
+    int t1099;
+    int t1103;
+    int t1107;
+    int t1108;
+    int t1111;
+    int t1112;
+    int t1117;
+    int t1118;
+    int t1123;
+    int t1124;
+    int t1127;
+    int t1131;
+    int t1132;
+    int t1135;
+    int t1136;
+    int t1141;
+    int t1142;
+    int t1147;
+    int t1148;
+    int t1151;
+    int t1154;
+    int t1155;
+    int t1158;
+    int t1164;
+    int t1168;
+    int t1171;
+    int t1175;
+    int t1179;
+    int t1183;
+    int t1187;
+    bool t1189;
+    t1004 = (int)((int)(self));
+    t1005 = (int)SP::GameInputManager();
+    t1011 = (int)(t1005);
+    t1013 = (int)((IInput_s00cfab90*)(t1011))->s17((int)((int)(a4)), (int)((int)(a8)));
+    if ((unsigned char)(t1013) != (unsigned char)0) {
+        t1018 = true;
+        return (bool)(t1018);
+    }
+    if ((int)(a4) == (int)192 || (int)(a4) == (int)80) {
+        t1020 = (int)(*(int*)((char*)(t1004) + 232));
+        if (t1020 != (int)0) {
+            t1021 = (int)((cCityInputStrategy*)(t1020))->FUN_00cf1540();
+            if ((unsigned char)(t1021) != (unsigned char)0) {
+                t1018 = true;
+                return (bool)(t1018);
+            }
+        }
+    }
+    t1025 = (int)SP::GameInputManager();
+    t1028 = (int)(t1025);
+    if (t1028 != (int)0) {
+        t1029 = (int)SP_ConfigManager();
+        t1033 = (int)(t1029);
+        t1035 = (int)((IConfig_s00cfab90*)(t1033))->s12((int)((int)82482891));
+        if (t1035 != (int)0) {
+            t1038 = (int)(*(int*)((char*)(t1004) + 232));
+            if (t1038 != (int)0) {
+                t1039 = (int)(*(int*)((char*)(t1038) + 128));
+                t1040 = (int)((CommunityEditor_s00d0_9660*)(t1039))->IsActive();
+                if ((unsigned char)(t1040) == (unsigned char)0) {
+                    t1043 = (int)(t1004);
+                    t1044 = (int)((Strat*)(t1043))->HasCivTutorialOccurred(105801329);
+                    if ((unsigned char)(t1044) != (unsigned char)0) {
+                        t1047 = (int)(t1004);
+                        t1048 = (int)((Strat*)(t1047))->HasCivTutorialOccurred(105801331);
+                        if ((unsigned char)(t1048) == (unsigned char)0) {
+                            t1053 = (int)(t1028);
+                            t1054 = (int)((IRecipes_s00cfab90*)(t1053))->s6((int)((int)1));
+                            if ((unsigned char)(t1054) != (unsigned char)0 || (t1059 = (int)(t1028), t1060 = (int)((IRecipes_s00cfab90*)(t1059))->s6((int)((int)2)), !((unsigned char)(t1060) == (unsigned char)0 && (t1065 = (int)(t1028), t1066 = (int)((IRecipes_s00cfab90*)(t1065))->s6((int)((int)3)), ((unsigned char)(t1066) == (unsigned char)0 && (t1071 = (int)(t1028), t1072 = (int)((IRecipes_s00cfab90*)(t1071))->s6((int)((int)4)), (unsigned char)(t1072) == (unsigned char)0)))))) {
+                                t1075 = (int)SP::GetCurrentGameMode();
+                                if (t1075 == (int)SP::kCivMode) {
+                                    t1078 = (int)(t1004);
+                                    t1079 = (int)((Strat*)(t1078))->HasCivTutorialOccurred(105801331);
+                                    if ((unsigned char)(t1079) == (unsigned char)0) {
+                                        t1082 = (int)FUN_00d004b0();
+                                        if (t1082 != (int)0) {
+                                            ((cUIHints*)SP_0067cac0())->UnTriggerHint(1593907219, 1);
+                                            t1092 = (int)SP_GameTimeManager();
+                                            t1095 = (int)(t1092);
+                                            ((SP::cGameTimeManager*)(t1095))->DecPauseGate(105638757);
+                                            t1099 = (int)(t1004);
+                                            ((Strat*)(t1099))->MarkCivEventAsOccurred(105801331);
+                                            t1103 = (int)(t1004);
+                                            ((Strat*)(t1103))->CheckEvents();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    t1107 = (int)(t1004);
+                    t1108 = (int)((Strat*)(t1107))->HasCivTutorialOccurred(105801318);
+                    if ((unsigned char)(t1108) != (unsigned char)0) {
+                        t1111 = (int)(t1004);
+                        t1112 = (int)((Strat*)(t1111))->HasCivTutorialOccurred(105801327);
+                        if ((unsigned char)(t1112) == (unsigned char)0) {
+                            t1117 = (int)(t1028);
+                            t1118 = (int)((IRecipes_s00cfab90*)(t1117))->s6((int)((int)17));
+                            if ((unsigned char)(t1118) != (unsigned char)0 || (t1123 = (int)(t1028), t1124 = (int)((IRecipes_s00cfab90*)(t1123))->s6((int)((int)18)), (unsigned char)(t1124) != (unsigned char)0)) {
+                                t1127 = (int)(t1004);
+                                ((Strat*)(t1127))->DoNext(105801327, 1);
+                            }
+                        }
+                    }
+                    t1131 = (int)(t1004);
+                    t1132 = (int)((Strat*)(t1131))->HasCivTutorialOccurred(105801332);
+                    if ((unsigned char)(t1132) != (unsigned char)0) {
+                        t1135 = (int)(t1004);
+                        t1136 = (int)((Strat*)(t1135))->HasCivTutorialOccurred(105801334);
+                        if ((unsigned char)(t1136) == (unsigned char)0) {
+                            t1141 = (int)(t1028);
+                            t1142 = (int)((IRecipes_s00cfab90*)(t1141))->s6((int)((int)9));
+                            if ((unsigned char)(t1142) == (unsigned char)0) {
+                                t1147 = (int)(t1028);
+                                t1148 = (int)((IRecipes_s00cfab90*)(t1147))->s6((int)((int)16));
+                                if ((unsigned char)(t1148) == (unsigned char)0) {
+                                    t1183 = (int)SP::GameInputManager();
+                                    t1187 = (int)(t1183);
+                                    t1189 = (bool)((IInput_s00cfab90*)(t1187))->s19((int)((int)(a4)), (int)((int)(a8)));
+                                    return (bool)((unsigned char)(t1189));
+                                }
+                            }
+                            t1151 = (int)SP::GetCurrentGameMode();
+                            if (t1151 == (int)SP::kCivMode) {
+                                t1154 = (int)(t1004);
+                                t1155 = (int)((Strat*)(t1154))->HasCivTutorialOccurred(105801334);
+                                if ((unsigned char)(t1155) == (unsigned char)0) {
+                                    t1158 = (int)FUN_00d004b0();
+                                    if (t1158 != (int)0) {
+                                        ((cUIHints*)SP_0067cac0())->UnTriggerHint((-614524582), 1);
+                                        t1168 = (int)SP_GameTimeManager();
+                                        t1171 = (int)(t1168);
+                                        ((SP::cGameTimeManager*)(t1171))->DecPauseGate(105638757);
+                                        t1175 = (int)(t1004);
+                                        ((Strat*)(t1175))->MarkCivEventAsOccurred(105801334);
+                                        t1179 = (int)(t1004);
+                                        ((Strat*)(t1179))->CheckEvents();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    t1183 = (int)SP::GameInputManager();
+    t1187 = (int)(t1183);
+    t1189 = (bool)((IInput_s00cfab90*)(t1187))->s19((int)((int)(a4)), (int)((int)(a8)));
+    return (bool)((unsigned char)(t1189));
+}
 
 extern wchar_t gEmptyString16[2];                          // 0x01667bac
 // ---- serializer profile tree: the hash_map<uint32_t, ProfileNode*> of every serialized object at 0x0152d69c

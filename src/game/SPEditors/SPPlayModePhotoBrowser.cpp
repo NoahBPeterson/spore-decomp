@@ -1038,27 +1038,59 @@ void* __fastcall FUN_00630750(void* self, short* /*unused edx arg*/, short* firs
   return self;
 }
 
+struct InsertedNode_s006307a0 { int m0; InsertedNode_s006307a0(int a0) : m0(a0) {} };
+struct RBInsert_s006307a0 { InsertedNode_s006307a0 DoInsertValue(int* pos, const unsigned* val, char flag); };
 // @ 0x006307a0
-void __fastcall FUN_006307a0(void* self, int, unsigned* val, int* pos, int* out, char flag)
+InsertedNode_s006307a0 RBInsert_s006307a0::DoInsertValue(int* pos, const unsigned* val, char flag)
 {
-  char* s = (char*)self;
-  char b;
-  if (flag == 0 && pos != (int*)(s + 4) && *val >= *(unsigned*)((char*)pos + 0x10))
-    b = 1;
-  else
-    b = 0;
-  char* node = (char*)operator new[](0x24, "Editor", 0, 0,
-                                  "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-  if (node + 0x10 != 0) {
-    *(unsigned*)(node + 0x10) = val[0];
-    *(unsigned*)(node + 0x14) = val[1];
-    *(unsigned*)(node + 0x18) = val[2];
-    *(unsigned*)(node + 0x1c) = val[3];
-    *(unsigned*)(node + 0x20) = val[4];
-  }
-  RBTreeInsert_009216a0(node, pos, s + 4, b);
-  ++*(int*)(s + 0x14);
-  *out = (int)node;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1022;
+    int a8 = (int)pos;
+    int a12 = (int)val;
+    t1006 = (int)((int)(this));
+    do {
+        if ((unsigned char)(flag) == (unsigned char)0) {
+            t1008 = (int)(t1006 + (int)4);
+            if ((int)(a8) != t1008) {
+                t1009 = (int)(*(int*)((char*)((int)(a12))));
+                if ((unsigned int)(t1009) >= (unsigned int)*(int*)((char*)((int)(a8)) + 16)) {
+                    t1010 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1010 = (int)((int)0);
+    } while (0);
+    t1011 = (int)operator new[](36, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 209);
+    t1014 = (int)(t1011);
+    t1015 = (int)(t1014 + (int)16);
+    if (t1015 != (int)0) {
+        t1016 = (int)(*(int*)((char*)((int)(a12))));
+        *(int*)((char*)(t1015)) = (int)(t1016);
+        t1017 = (int)(*(int*)((char*)((int)(a12)) + 4));
+        *(int*)((char*)(t1015) + 4) = (int)(t1017);
+        t1018 = (int)(*(int*)((char*)((int)(a12)) + 8));
+        *(int*)((char*)(t1015) + 8) = (int)(t1018);
+        t1019 = (int)(*(int*)((char*)((int)(a12)) + 12));
+        *(int*)((char*)(t1015) + 12) = (int)(t1019);
+        t1020 = (int)(*(int*)((char*)((int)(a12)) + 16));
+        *(int*)((char*)(t1015) + 16) = (int)(t1020);
+    }
+    t1022 = (int)(t1006 + (int)4);
+    ((void (__cdecl*)(int, int, int, int))&RBTreeInsert_009216a0)(t1014, a8, t1022, t1010);
+    *(int*)((char*)(t1006) + 20) += (int)1;
+    return InsertedNode_s006307a0(t1014);
 }
 
 // @ 0x006308d0 ??_GcPlayModePhoto@SP@@UAEPAXI@Z
@@ -1647,7 +1679,6 @@ void __fastcall FUN_00631dc0(void* self)
   s[1] += (int)beg - (int)end;
 }
 
-// @ 0x00631df0
 // 4-dword vector header; the grow helper at 0x5c8480 receives the +0x4 sub-object in ecx and
 // the old end plus the value slot on the stack (ret 8).
 struct PhotoVec {
@@ -1657,22 +1688,59 @@ struct PhotoVec {
   void* mCap;     // +0xc
 };
 
+struct RefA_s00631df0 { virtual void AddRef0(); virtual void s1(); };
+struct RefB_s00631df0 { virtual void s0(); virtual void s1(); virtual void s2(); };
+struct PushBack_s00631df0 {
+    __forceinline int f(int& x4, int t1001) {
+        int t1011;
+        int t1013;
+        int t1016;
+        int t1020;
+        int t1026;
+        t1011 = (int)(*(int*)((char*)this + 4));
+        do {
+            if ((unsigned int)(t1011) < (unsigned int)*(int*)((char*)this + 8)) {
+                t1013 = (int)(t1011 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1013);
+                if (t1011 != (int)0) {
+                    *(int*)((char*)(t1011)) = (int)(t1001);
+                    if (t1001 == (int)0) {
+                        break;
+                    }
+                    t1016 = (int)(t1001);
+                    ((RefA_s00631df0*)(t1016))->s1();
+                }
+            } else {
+                t1020 = (int)((int)&x4);
+                ((SpHandlerVec*)this)->f((SpRefSlot*)t1011, *(SpRefSlot const*)t1020);
+                t1001 = (int)((int)(x4));
+            }
+            if (t1001 != (int)0) {
+                t1026 = (int)(t1001);
+                ((RefB_s00631df0*)(t1026))->s2();
+            }
+        } while (0);
+        return t1001;
+    }
+};
+
+// @ 0x00631df0
 void __fastcall FUN_00631df0(void* self, void* /*edx_unused*/, void* p)
 {
-  PhotoVec* v = (PhotoVec*)self;
-  void* obj = p;
-  if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 4)))(obj);
-  if (v->mEnd < v->mCap) {
-    unsigned int* end = (unsigned int*)v->mEnd;
-    v->mEnd = end + 1;
-    if (end != 0) {
-      *end = (unsigned int)obj;
-      if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 4)))(obj);
+    int a4 = (int)p;
+    int x4;
+    int t1001;
+    int t1004;
+    int t1007;
+    t1001 = (int)((int)(a4));
+    t1004 = (int)((int)(self));
+    *(int*)&(x4) = (int)(t1001);
+    if (t1001 != (int)0) {
+        t1007 = (int)(t1001);
+        ((RefA_s00631df0*)(t1007))->s1();
     }
-  } else {
-    ((::SpHandlerVec*)&v->mBegin)->f((SpRefSlot*)(v->mEnd), (*(SpRefSlot const*)(&obj)));
-  }
-  if (obj != 0) ((TF0)(*(void**)(*(char**)obj + 8)))(obj);
+    t1001 = ((PushBack_s00631df0*)((int)(t1004 + (int)4)))->f(x4, t1001);
+    return;
 }
 
 // @ 0x00631e50
@@ -2441,35 +2509,56 @@ void cSPPlayModePhotoBrowser_s0063_2780::ResetPhotoCounts()
     }
 }
 
+struct il2c_vc0_s006339e0 {
+    virtual int s0();
+};
+struct il2c_vc1_s006339e0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_013ec594[];
+extern "C" unsigned char g_013f6a90[];
+extern "C" unsigned char g_013fe354[];
+extern "C" unsigned char g_013fe4c4[];
 // @ 0x006339e0
 void SP::cSPPlayModePhotoBrowser::Init(SP::cSPPlayModeUI* ui)
 {
-    cSPPlayModePhotoBrowser_s0063_2780* self = (cSPPlayModePhotoBrowser_s0063_2780*)this;
-    mUI = ui;
-    mCurrentSelectedPhotoIndex = 0xffffffff;
-    self->mLoadJobCount = 0;
+    int v_l8[2];
+    int t1024;
+    int t1006 = 0;
+    *(int*)&mUI = (int)ui;
+    mCurrentSelectedPhotoIndex = (int)((-1));
+    *(int*)((char*)this + 80) = t1006;
     ((cSPPlayModePhotoBrowser_s0063_2780*)this)->ResetPhotoCounts();
-    float tooltipPos[2];
-    tooltipPos[0] = gTooltipX_01486110;
-    tooltipPos[1] = gTooltipY_013f6ad8;
-    AutoRef_s0063_2780<IRefCount>* slot = self->mTooltip;
-    for (int i = 0; i < 5; ++i) {
-        void* mem = AllocAligned(0x68, 4, "UI/Tooltip", (EA::Allocator::ICoreAllocator*)(GetDefaultAllocator_009512c0()));
-        IRefCount* tip = 0;
-        if (mem)
-            tip = (IRefCount*)new (mem) cSPUITooltipWinProc_s0063_4490_b(L"Tooltips", 0x3754e6c, L"***PLACEHOLDER***", tooltipPos, 0, (const wchar_t*)&vtbl_013fe4c4, 0);
-        IRefCount* old = slot->mpObject;
-        if (tip != old) {
-            if (tip)
-                tip->AddRef();
-            slot->mpObject = tip;
-            if (old)
-                old->Release();
+    (*(float*)&v_l8[0]) = (float)(float)(5.0f);
+    (*(float*)&v_l8[1]) = (float)(float)(-15.0f);
+    int t1013 = (int)this + 3728;
+    int t21 = 5;
+    do {
+        int t1017 = (int)AllocAligned(104, 4, (char const *)g_013ec594, (EA::Allocator::ICoreAllocator *)((unsigned int)(int)GetDefaultAllocator_009512c0()));
+        if (t1017 != t1006) {
+            int t1020 = (int)&v_l8;
+            int t1021 = t1017;
+            t1017 = (int)new ((void*)t1021) ::cSPUITooltipWinProc_s0063_4490_b((const wchar_t*)g_013f6a90, 58019436, (const wchar_t*)g_013fe354, (float*)t1020, (unsigned int)t1006, (const wchar_t*)g_013fe4c4, (unsigned int)t1006);
+            t1024 = t1017;
+        } else {
+            t1024 = 0;
         }
-        ((uint32_t*)slot)[7] = 0;   // retail walks one pointer (+0x1c)
-        ++slot;
-    }
-    self->mDeactivateCount = 0;
+        int t1025 = *(int*)t1013;
+        if (t1024 != t1025) {
+            if (t1024 != t1006) {
+                t1017 = (int)((il2c_vc0_s006339e0*)t1024)->s0();
+            }
+            *(int*)t1013 = t1024;
+            if (t1025 != t1006) {
+                t1017 = (int)((il2c_vc1_s006339e0*)t1025)->s1();
+            }
+        }
+        *(int*)((char*)t1013 + 28) = t1006;
+        t1013 = t1013 + 4;
+        t21 = t21 - 1;
+    } while (t21 != 0);
+    *(int*)((char*)this + 3752) = t1006;
 }
 
 template <typename T>

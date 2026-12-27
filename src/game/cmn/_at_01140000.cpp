@@ -489,7 +489,7 @@ void* CombFilterApply(CombFilter* self, s32 count, s32 src, s32 /*channel*/, Tap
 namespace rw {
 namespace audio {
 namespace core {
-void* AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx); // 0x0114e1b0
+void AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx); // 0x0114e1b0
 }
 }
 }
@@ -1601,13 +1601,22 @@ struct HELPER_CEALayer3DecF_s01148050 {
 };
 void HELPER_CEALayer3DecF_s01148050::ResetDecoders()
 {
-    for (int i = 0; i < decoderInstanceCount; ++i) {
-        EaLayer3DecoderInstance_s01148050* p = (EaLayer3DecoderInstance_s01148050*)((char*)pDecoderInstanceArray + i * 500);
-        p->mLatency = 0x451;
-        *(int*)((char*)p + 0x1d4) = 0;
-        *(bool*)((char*)p + 0x1e0) = true;
+    int zero = 0;
+    int i = 0;
+    if (decoderInstanceCount > zero) {
+        int offset = 0;
+        do {
+            int instances = (int)pDecoderInstanceArray;
+            *(int*)(offset + instances + 476) = 1105;
+            int instances2 = (int)pDecoderInstanceArray;
+            *(int*)(offset + instances2 + 468) = zero;
+            int instances3 = (int)pDecoderInstanceArray;
+            *(unsigned char*)(offset + instances3 + 480) = 1;
+            i++;
+            offset += 500;
+        } while (i < decoderInstanceCount);
     }
-    mMaxSamples = 0;
+    mMaxSamples = zero;
 }
 
 #include <string.h>
@@ -3013,16 +3022,13 @@ void AllPassFilterFunc(s32 count, f32 g1, f32 g2, f32* base, f32* work, f32* fee
 
 // @ 0x0114e1b0
 namespace rw { namespace audio { namespace core {
-void* AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
+void AllPassFilterApply(AllPassFilter* self, s32 count, s32 src, s32 /*channel*/, TapContext* ctx)
 {
-    if (ctx->mpTap2)
-        return memset(ctx->mpOut, 0, (size_t)count * 4);
-    AllPassFilterFunc(count, self->mfGain1, self->mfGain2, ctx->mpBase, ctx->mpTap,
-                      ctx->mpLoadedEnd, ctx->mpOut, src);
-    // For count <= 0 the kernel never enters either loop, so it leaves eax holding whatever
-    // the caller had live there (the receiver). The positive cases leave the kernel's own eax.
-    if (count <= 0)
-        return self;
+    if (!ctx->mpTap2) {
+        AllPassFilterFunc(count, self->mfGain1, self->mfGain2, ctx->mpBase, ctx->mpTap, ctx->mpLoadedEnd, ctx->mpOut, src);
+        return;
+    }
+    memset(ctx->mpOut, 0, (size_t)count * 4);
 }
 }}}  // namespace rw::audio::core
 
@@ -3039,6 +3045,11 @@ AllPassFilter::AllPassFilter()
 }
 }}}  // namespace rw::audio::core
 
+struct SampleBuffer_s0115de20;
+struct FftStream_s0115de20 {
+    void Process(const SampleBuffer_s0115de20* in, SampleBuffer_s0115de20* out, int unused, unsigned* stamp);   // 0x0115de20
+};
+
 // @ 0x0114e260
 namespace rw { namespace audio { namespace core {
 int ReverbIR1::Process(ReverbIR1* self, AudioProcessContext* ctx)
@@ -3051,11 +3062,11 @@ int ReverbIR1::Process(ReverbIR1* self, AudioProcessContext* ctx)
             memset(src->mpSamples + src->muStride * ch, 0, 0x400);
         break;
     case 1:
-        self->mEngine.Filter(src, ctx->mpDstBuffer, self->miField04, self->miFieldE4);
+        ((FftStream_s0115de20*)&self->mEngine)->Process((const SampleBuffer_s0115de20*)src, (SampleBuffer_s0115de20*)ctx->mpDstBuffer, self->miField04, (unsigned*)self->miFieldE4);
         {
-            AudioChannelBuffer* a = ctx->mpSrcBuffer;
-            ctx->mpSrcBuffer = ctx->mpDstBuffer;
-            ctx->mpDstBuffer = a;
+            AudioChannelBuffer* a = ctx->mpDstBuffer;
+            ctx->mpDstBuffer = ctx->mpSrcBuffer;
+            ctx->mpSrcBuffer = a;
         }
         break;
     }
