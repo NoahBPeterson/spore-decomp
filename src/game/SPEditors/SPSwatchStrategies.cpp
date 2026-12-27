@@ -965,7 +965,7 @@ namespace SP {
 extern const wchar_t* const kSwatchParamsBlink;      // 0x0151c420
 }
 namespace SP {
-extern const wchar_t* const kSwatchParamsDefault;    // 0x0151c424
+static const wchar_t* kSwatchParamsDefault = L"ui_material_default";  // 0x0151c424
 }
 namespace SP {
 uint32_t kSwatchEffectDefault = 0xb37b55b2;                // 0x0151c40c
@@ -6147,86 +6147,6 @@ SP::cSwatch3DView_s005f_6b40::~cSwatch3DView_s005f_6b40()
     animWorld->Release();
 }
 
-// @ 0x005f6bd0
-SP::cSPSwatch::cSPSwatch()
-{
-  char* const s = (char*)this;
-  *(uint8_t*)(s + 0x10) = 0;
-  *(uint32_t*)(s + 0x14) = 0;
-  *(uint32_t*)(s + 0x18) = 0;
-  *(uint32_t*)(s + 0x1c) = 0;
-  *(uint32_t*)(s + 0x20) = 0;
-  *(uint32_t*)(s + 0x2c) = 0;
-  *(uint32_t*)(s + 0x30) = 0;
-  *(uint32_t*)(s + 0x34) = 0;
-  *(uint32_t*)(s + 0x38) = 0;
-  *(uint32_t*)(s + 0x3c) = 0;
-  *(uint32_t*)(s + 0x40) = 0;
-  *(uint32_t*)(s + 0x44) = 0;
-  *(uint32_t*)(s + 0x48) = 0;
-  *(uint32_t*)(s + 0x4c) = 0;
-  *(uint32_t*)(s + 0x50) = 0;
-  *(uint32_t*)(s + 0x54) = 0;
-  ((RealMat33*)(s + 0x98))->Assign(*(const RealMat33*)0x15f1e14);
-  *(float*)(s + 0x64) = 1.0f;
-  *(float*)(s + 0x68) = 0.0f;
-  *(float*)(s + 0x6c) = 0.0f;
-  *(float*)(s + 0x70) = 1.0f;
-  *(float*)(s + 0x94) = 1.0f;
-  const uint32_t def = *(const uint32_t*)0x151c424;
-  *(uint32_t*)(s + 0xd0) = def;
-  *(uint32_t*)(s + 0xd4) = def;
-  *(uint32_t*)(s + 0xe4) = def;
-  *(float*)(s + 0xc0) = 1.0f;
-  *(float*)(s + 0xc4) = 1.0f;
-  *(uint8_t*)(s + 0xbc) = 0;
-  *(float*)(s + 0xd8) = 0.0f;
-  *(float*)(s + 0xdc) = 0.0f;
-  *(uint8_t*)(s + 0xe9) = 0;
-  *(uint8_t*)(s + 0xeb) = 0;
-  *(uint8_t*)(s + 0xec) = 0;
-  *(uint32_t*)(s + 0xc8) = 0xffffffff;
-  *(uint32_t*)(s + 0xcc) = 0xffffffff;
-  *(uint32_t*)(s + 0xe0) = 0xffffffff;
-  *(uint8_t*)(s + 0xe8) = 1;
-  *(uint8_t*)(s + 0xea) = 1;
-  *(uint32_t*)(s + 0xf0) = 0;
-  *(uint32_t*)(s + 0xf4) = 2;
-  *(uint32_t*)(s + 0xf8) = 0;
-  *(uint8_t*)(s + 0xfc) = 1;
-  *(uint8_t*)(s + 0xfd) = 0;
-  *(uint32_t*)(s + 0x100) = 0x71fa7d3f;
-  *(uint32_t*)(s + 0x104) = 0;
-  *(uint32_t*)(s + 0x108) = 0;
-  *(uint32_t*)(s + 0x10c) = 0;
-  *(uint32_t*)(s + 0x118) = 0;
-  *(uint32_t*)(s + 0x11c) = 0;
-  *(uint32_t*)(s + 0x120) = 0;
-  *(uint32_t*)(s + 0x124) = 0;
-  *(uint32_t*)(s + 0x130) = 0;
-  *(uint32_t*)(s + 0x134) = 0;
-  *(uint32_t*)(s + 0x138) = 0;
-  *(uint32_t*)(s + 0x144) = 0;
-  *(uint32_t*)(s + 0x148) = 0;
-  *(uint32_t*)(s + 0x14c) = 0;
-  *(uint32_t*)(s + 0x150) = 0;
-  *(float*)(s + 0x15c) = 0.0f;
-  *(uint8_t*)(s + 0x160) = 0;
-  *(uint8_t*)(s + 0x165) = 1;
-  *(uint8_t*)(s + 0x166) = 1;
-  *(uint8_t*)(s + 0x16a) = 1;
-  *(uint8_t*)(s + 0x16b) = 1;
-  *(uint8_t*)(s + 0x161) = 0;
-  *(uint8_t*)(s + 0x162) = 0;
-  *(uint8_t*)(s + 0x163) = 0;
-  *(uint8_t*)(s + 0x164) = 0;
-  *(uint8_t*)(s + 0x167) = 0;
-  *(uint8_t*)(s + 0x169) = 0;
-  *(uint8_t*)(s + 0x16c) = 0;
-  *(uint32_t*)(s + 0x174) = 0;
-  *(uint32_t*)(s + 0x178) = 0;
-}
-
 // Stand-ins for the retail cSPSwatch tail (moved from match/slices/s005f6df0/s005f6df0.cpp).
 // The generated header's layout differs from retail's; these types carry the verified retail layout.
 #define PV10_s005f_6df0(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
@@ -6235,6 +6155,7 @@ namespace mig005f_6df0 {
 namespace EA_s005f_6df0 {
 namespace ResourceMan_s005f_6df0 {
 class Key_s005f_6df0 { public:
+  Key_s005f_6df0() : instanceID(0), typeID(0), groupID(0) {}
   uint32_t instanceID, typeID, groupID;
 };
 }  // namespace ResourceMan_s005f_6df0
@@ -6268,6 +6189,7 @@ class IWinProc_s005f_6df0 {
 template <typename T>
 class RefCountVTemplate_s005f_6df0 {
  public:
+  RefCountVTemplate_s005f_6df0() : mnRefCount(0) {}
   virtual ~RefCountVTemplate_s005f_6df0() {}
   virtual int AddRef() = 0;
   virtual int Release() = 0;
@@ -6307,6 +6229,7 @@ class vector_s005f_6df0 {
   T* mpEnd;
   T* mpCapacity;
   sp_vector_allocator_s005f_6df0 mAllocator;
+  vector_s005f_6df0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~vector_s005f_6df0() {
     DoDestroyValues(mpBegin, mpEnd);
     if (mpBegin) mAllocator.deallocate(mpBegin);
@@ -6320,6 +6243,7 @@ class pod_vector_s005f_6df0 {
   T* mpEnd;
   T* mpCapacity;
   sp_vector_allocator_s005f_6df0 mAllocator;
+  pod_vector_s005f_6df0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~pod_vector_s005f_6df0() { if (mpBegin) mAllocator.deallocate(mpBegin); }
 };
 }  // namespace eastl_s005f_6df0
@@ -6409,9 +6333,13 @@ void GetWindowArea(Rect* area, EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6
 }
 void SizeViewportToWindowAndRemainOnScreen(void* drawable, EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0* window,
                                             float scale, Point2D_s005f_6df0 center);  // 0x005f2390
-struct cSPMatrix3_s005f_6df0 { float m[9]; };
 struct Color_s005f_6df0 {
-  uint8_t b, g, r, a;
+  union {
+    struct { uint8_t b, g, r, a; };
+    uint32_t argb;
+  };
+  Color_s005f_6df0() {}
+  explicit Color_s005f_6df0(uint32_t color) : argb(color) {}
   float GetAlpha() const { return (float)a / 255.0f; }
 };
 class cSwatch3DView_s005f_6df0 {
@@ -6424,6 +6352,7 @@ class cSwatch3DView_s005f_6df0 {
   EA_s005f_6df0::AutoRefCount_s005f_6df0<EA_s005f_6df0::UTFWin_s005f_6df0::IWindow_s005f_6df0> mWindow;                // +0x24
   EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIRenderTarget_s005f_6df0> mRenderTarget;                                   // +0x28
   EA_s005f_6df0::AutoRefCount_s005f_6df0<cSPUIModelsAndEffectsRenderer_s005f_6df0> mRenderer;                           // +0x2c
+  cSwatch3DView_s005f_6df0() : mVisible(false) {}
   ~cSwatch3DView_s005f_6df0();  // 0x005f6b40
   void Update(int deltaTime);  // 0x005f3810
   __forceinline void Hide() {
@@ -6435,6 +6364,44 @@ class cSwatch3DView_s005f_6df0 {
     if (mLayeredObject) return mLayeredObject->GetDrawable();
     if (mRenderer) return mRenderer.mpObject->GetDrawable();
     return 0;
+  }
+};
+
+// The display state of a swatch: current and target alphas, shade colors and materials.
+struct cSwatchLook_s005f_6df0 {
+  bool mUnknownBC;                                                                                   // +0xbc
+  float mTargetWindowAlpha;                                                                          // +0xc0
+  float mCurrentWindowAlpha;                                                                         // +0xc4
+  Color_s005f_6df0 mCurrentShadeColor;                                                               // +0xc8
+  Color_s005f_6df0 mTargetShadeColor;                                                                // +0xcc
+  uint32_t mCurrentMaterial;                                                                         // +0xd0
+  uint32_t mTargetMaterial;                                                                          // +0xd4
+  float mTargetModelAlpha;                                                                           // +0xd8
+  float mCurrentModelAlpha;                                                                          // +0xdc
+  uint32_t mUnknownE0;                                                                               // +0xe0
+  uint32_t mUnknownE4;                                                                               // +0xe4
+  bool mLoadModelOnDemand;                                                                           // +0xe8
+  bool mNeverLoadModel;                                                                              // +0xe9
+  bool mDisplay3DModel;                                                                              // +0xea
+  bool mBakedAsset;                                                                                  // +0xeb
+  bool mMouseOverWindow;                                                                             // +0xec
+  cSwatchLook_s005f_6df0() {
+    mUnknownBC = false;
+    mTargetWindowAlpha = 1.0f;
+    mCurrentWindowAlpha = 1.0f;
+    mCurrentShadeColor.argb = 0xffffffff;
+    mTargetShadeColor.argb = 0xffffffff;
+    mCurrentMaterial = (uint32_t)SP::kSwatchParamsDefault;
+    mTargetMaterial = (uint32_t)SP::kSwatchParamsDefault;
+    mTargetModelAlpha = 0.0f;
+    mCurrentModelAlpha = 0.0f;
+    mUnknownE0 = 0xffffffff;
+    mUnknownE4 = (uint32_t)SP::kSwatchParamsDefault;
+    mLoadModelOnDemand = true;
+    mNeverLoadModel = false;
+    mDisplay3DModel = true;
+    mBakedAsset = false;
+    mMouseOverWindow = false;
   }
 };
 
@@ -6456,23 +6423,8 @@ class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s
   Point2D_s005f_6df0 mActualViewportCenter;                                                          // +0x84
   Point2D_s005f_6df0 mTargetViewportCenter;                                                          // +0x8c
   float mMaxViewportScaleFactor;                                                                     // +0x94
-  cSPMatrix3_s005f_6df0 mSwatchRotation;                                                             // +0x98
-  bool mUnknownBC;                                                                                   // +0xbc
-  float mTargetWindowAlpha;                                                                          // +0xc0
-  float mCurrentWindowAlpha;                                                                         // +0xc4
-  Color_s005f_6df0 mCurrentShadeColor;                                                               // +0xc8
-  Color_s005f_6df0 mTargetShadeColor;                                                                // +0xcc
-  uint32_t mCurrentMaterial;                                                                         // +0xd0
-  uint32_t mTargetMaterial;                                                                          // +0xd4
-  float mTargetModelAlpha;                                                                           // +0xd8
-  float mCurrentModelAlpha;                                                                          // +0xdc
-  uint32_t mUnknownE0;                                                                               // +0xe0
-  uint32_t mUnknownE4;                                                                               // +0xe4
-  bool mLoadModelOnDemand;                                                                           // +0xe8
-  bool mNeverLoadModel;                                                                              // +0xe9
-  bool mDisplay3DModel;                                                                              // +0xea
-  bool mBakedAsset;                                                                                  // +0xeb
-  bool mMouseOverWindow;                                                                             // +0xec
+  ::cSPMatrix3 mSwatchRotation;                                                                        // +0x98
+  cSwatchLook_s005f_6df0 mLook;                                                                       // +0xbc
   EA_s005f_6df0::AutoRefCount_s005f_6df0<cAnimatingCreature_s00a0_4d20> mAnimatingCreature;           // +0xf0
   int mLOD;                                                                                          // +0xf4
   uint32_t mAnimID;                                                                                  // +0xf8
@@ -6521,6 +6473,14 @@ class cSPSwatch_s005f_6df0 : public EA_s005f_6df0::UTFWin_s005f_6df0::IWinProc_s
   void FrameModel();                                                                  // 0x005f3cf0
 };
 
+// @ 0x005f6bd0
+cSPSwatch_s005f_6df0::cSPSwatch_s005f_6df0()
+    : mActualViewportScale(1.0f), mActualAngle(0.0f), mTargetAngle(0.0f), mTargetViewportScale(1.0f), mMaxViewportScaleFactor(1.0f),
+      mSwatchRotation(static_cast<const RealMat33&>(SP::kSPIdentity3)), mLOD(2), mAnimID(0), mAnimIsIdle(true), mIsPlayingAnimation(false), mTriggerBehavior(0x71fa7d3f),
+      mLifetime(0.0f), mHasBeenFramed(false), mModelLoaded(false), mModelLoadStarted(false), mIsModelBaked(false), mCreatedCreature(false),
+      mUseStaticEffects(true), mVisible(true), mForceRotation(false), mWantToRenderModel(false), mAllowRotation(true), mAllowTooltip(true),
+      mHideModelWindow(false), mCamera(0), mID(0) {}
+
 // @ 0x005f6df0 ??1cSPSwatch_s005f_6df0@SP_s005f_6df0@mig005f_6df0@@UAE@XZ
 cSPSwatch_s005f_6df0::~cSPSwatch_s005f_6df0() {
   if (mBaseWindow) ReleaseModelWindow();
@@ -6553,7 +6513,7 @@ void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
   if (fabsf(mActualViewportScale - mTargetViewportScale) < 0.01f) mActualViewportScale = mTargetViewportScale;
 
   const bool shown = IsShown();
-  if (shown && !mModelLoadStarted && !mModelLoaded && !mNeverLoadModel) {
+  if (shown && !mModelLoadStarted && !mModelLoaded && !mLook.mNeverLoadModel) {
     LoadModel(mModelKey);
     if (mModel && !mAnimatingCreature) mModel->mpWorld->UpdateModel(mModel);
   }
@@ -6567,7 +6527,7 @@ void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
     else
       OnHide();
   } else if (mModelWindow) {
-    const float alpha = mCurrentWindowAlpha;
+    const float alpha = mLook.mCurrentWindowAlpha;
     if (SPUIHelpers::GetWindowAlpha(mModelWindow) != *(const volatile float*)&alpha)
       SPUIHelpers::SetWindowAlpha(mModelWindow, alpha);
   }
@@ -6575,26 +6535,26 @@ void SP_s005f_6df0::cSPSwatch_s005f_6df0::Update(int deltaTime) {
 
   UpdateRotation();
 
-  if (mCurrentMaterial != mTargetMaterial) {
-    mCurrentMaterial = mTargetMaterial;
-    if (mModelWindow && !mHideModelWindow) SPUIHelpers::SetWindowSPMaterial(mModelWindow, mCurrentMaterial, 0);
+  if (mLook.mCurrentMaterial != mLook.mTargetMaterial) {
+    mLook.mCurrentMaterial = mLook.mTargetMaterial;
+    if (mModelWindow && !mHideModelWindow) SPUIHelpers::SetWindowSPMaterial(mModelWindow, mLook.mCurrentMaterial, 0);
   }
-  if (*(uint32_t*)&mCurrentShadeColor != *(uint32_t*)&mTargetShadeColor) {
-    *(uint32_t*)&mCurrentShadeColor = *(uint32_t*)&mTargetShadeColor;
-    if (mModelWindow && !mHideModelWindow) mModelWindow->SetShadeColor(*(uint32_t*)&mCurrentShadeColor);
+  if (*(uint32_t*)&mLook.mCurrentShadeColor != *(uint32_t*)&mLook.mTargetShadeColor) {
+    *(uint32_t*)&mLook.mCurrentShadeColor = *(uint32_t*)&mLook.mTargetShadeColor;
+    if (mModelWindow && !mHideModelWindow) mModelWindow->SetShadeColor(*(uint32_t*)&mLook.mCurrentShadeColor);
   }
-  if (mCurrentWindowAlpha != mTargetWindowAlpha) {
-    mCurrentWindowAlpha = mTargetWindowAlpha;
+  if (mLook.mCurrentWindowAlpha != mLook.mTargetWindowAlpha) {
+    mLook.mCurrentWindowAlpha = mLook.mTargetWindowAlpha;
     if (mModelWindow && !mHideModelWindow) {
-      const float alpha = mCurrentShadeColor.GetAlpha();
-      SPUIHelpers::SetWindowAlpha(mModelWindow, alpha * mCurrentWindowAlpha);
+      const float alpha = mLook.mCurrentShadeColor.GetAlpha();
+      SPUIHelpers::SetWindowAlpha(mModelWindow, alpha * mLook.mCurrentWindowAlpha);
     }
   }
-  if (mCurrentModelAlpha != mTargetModelAlpha) {
-    mCurrentModelAlpha = mTargetModelAlpha;
-    if (mTargetModelAlpha != 0.0f) return;
+  if (mLook.mCurrentModelAlpha != mLook.mTargetModelAlpha) {
+    mLook.mCurrentModelAlpha = mLook.mTargetModelAlpha;
+    if (mLook.mTargetModelAlpha != 0.0f) return;
   } else {
-    if (mCurrentModelAlpha != 0.0f) return;
+    if (mLook.mCurrentModelAlpha != 0.0f) return;
     if (!m3DView.mVisible) return;
   }
   m3DView.Hide();
@@ -6659,14 +6619,14 @@ void SP_s005f_6df0::cSPAnimatedSwatch_s005f_6df0::Update(int deltaTime) {
         SPUIHelpers::SetWindowAlpha(mFlashWindow, 1.0f - u);
       } else if (elapsed < 1.0f) {
         const float u = (elapsed - 0.5f) * 2.0f;
-        const float alpha = mCurrentShadeColor.GetAlpha();
+        const float alpha = mLook.mCurrentShadeColor.GetAlpha();
         SPUIHelpers::SetWindowAlpha(mBaseWindow, alpha * u);
         SPUIHelpers::SetWindowAlpha(mGlowWindow, (1.0f - u) * (1.0f - 0.65f) + 0.65f);
         SPUIHelpers::SetWindowScale(mGlowWindow, (1.0f - u * u) * (1.2f - 0.9f) + 0.9f);
         SPUIHelpers::SetWindowAlpha(mFlashWindow, 0.0f);
       } else {
         mbPlayingGlow = false;
-        SPUIHelpers::SetWindowAlpha(mBaseWindow, mCurrentShadeColor.GetAlpha());
+        SPUIHelpers::SetWindowAlpha(mBaseWindow, mLook.mCurrentShadeColor.GetAlpha());
         SPUIHelpers::SetWindowAlpha(mGlowWindow, 0.65f);
         SPUIHelpers::SetWindowScale(mGlowWindow, 0.9f);
         SPUIHelpers::SetWindowAlpha(mFlashWindow, 0.0f);

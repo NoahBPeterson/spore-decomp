@@ -77,6 +77,8 @@ class Vector3Template_s005b_1e30 {
 }  // namespace rw::math::fpu
 }
 }
+inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
 inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 struct QuaternionBase {
   float x, y, z, w;
@@ -257,8 +259,11 @@ class sp_vector {
   sp_vector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
   ~sp_vector();                      // 0x00453eb0
   T* erase(T* first, T* last);       // 0x00454280
-  void clear() { T* first = mpBegin; T* last = mpEnd; erase(first, last); }
+  void clear();
 };
+template <> inline void sp_vector<EA::AutoRefCount<RWXform> >::clear() {
+  ((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpBegin, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)mpEnd);
+}
 template <> inline sp_vector<EA::AutoRefCount<RWXform> >::~sp_vector() { ((BlockVector*)this)->~BlockVector(); }
 template <> inline EA::AutoRefCount<RWXform>* sp_vector<EA::AutoRefCount<RWXform> >::erase(EA::AutoRefCount<RWXform>* first, EA::AutoRefCount<RWXform>* last) {
   return (EA::AutoRefCount<RWXform>*)((BlockVector*)this)->erase((EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)first, (EA::AutoRefCount<SP::cSPEditorBlock_s004541f0>*)last);
@@ -358,12 +363,6 @@ struct cSPQuaternionW {
 uint32_t kPinningAlignOnFeedback = 0;     // 0x015e9a0c
 uint32_t kPinningAlignOffFeedback = 0;    // 0x015e99a4
 inline float PinLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
-inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) {
-  return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z);
-}
-inline cSPVector3 operator*(const cSPVector3& a, float s) {
-  return cSPVector3(a.x * s, a.y * s, a.z * s);
-}
 struct cSPMatrix3_s005b_2d90 {
   cSPVector3 xAxis, yAxis, zAxis;
   cSPMatrix3_s005b_2d90() {}

@@ -44,7 +44,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
     unsigned* mpBegin;
     unsigned* mpEnd;
     unsigned* mpCapacity;
-    void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
+    __declspec(noalias) void DoInsertValue(unsigned int*, unsigned int const&);  // 0x004558a0
     void push_back(const unsigned& value)
     {
         if (mpEnd < mpCapacity)
@@ -2322,7 +2322,6 @@ void cAppStateManagerOps::GetStateNames(StrVecView* names, UintVecView* ids)
 }
 
 extern "C" void __cdecl Output(void* parser, const char* format, ...);    // 0x00841000 EA::ArgScript::Output
-static __forceinline unsigned FlagBitLocal(unsigned f, int n) { return (f >> n) & 1; }
 struct Raw16Local { int w[4]; };
 
 // @ 0x007e4e90
@@ -2356,6 +2355,7 @@ struct CheatNameVec_007e4f40 {
     CheatString_007e4f40* mpBegin;
     CheatString_007e4f40* mpEnd;
     CheatString_007e4f40* mpCapacity;
+    void* mAllocator[2];
     CheatNameVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     void push_back(const CheatString_007e4f40& s);                             // 0x00553cc0
     void destruct(CheatString_007e4f40* first, CheatString_007e4f40* last);     // 0x006a4950
@@ -2363,19 +2363,26 @@ struct CheatNameVec_007e4f40 {
     ~CheatNameVec_007e4f40() {
         destruct(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
 struct CheatIdVec_007e4f40 {
     unsigned* mpBegin;
     unsigned* mpEnd;
     unsigned* mpCapacity;
+    void* mAllocator[2];
     CheatIdVec_007e4f40() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~CheatIdVec_007e4f40() {
         if (mpBegin && ((int*)mpBegin)[-1])
-            operator delete(mpBegin);
+            operator delete[](mpBegin);
     }
 };
+
+// Whether the command line that the spec parsed last had option `flag` in it.
+static inline bool HasOption(const EA::ArgScript::cArgumentSpec& spec, unsigned int flag)
+{
+    return ((spec.mFlags >> flag) & 1) != 0;
+}
 
 // @ 0x007e4f40
 void SP::cAppStateCheat::Execute(cArguments* args)
@@ -2385,28 +2392,30 @@ void SP::cAppStateCheat::Execute(cArguments* args)
 
     if (mName != 0) {
         if (isalpha((unsigned char)*mName)) {
-            int id = mOwner->StateIDFromName(mName);
-            if (id == -1)
-                throw cError("no such state");
-            mOwner->SwitchToState(id);
-            return;
+            const int id = mOwner->StateIDFromName(mName);
+            if (id != -1) {
+                mOwner->SwitchToState(id);
+                return;
+            }
+            throw cError("no such state");
         }
-
-        int id = ((cRetailArgScriptParser*)mParser)->ParseInt(mName);
-        if (!mOwner->SwitchToState(id))
+        SP::cAppStateManager* const owner = mOwner;
+        const bool stateExists = owner->SwitchToState(((cRetailArgScriptParser*)mParser)->ParseInt(mName));
+        if (!stateExists)
             throw cError("no such state");
     } else {
-        if ((mArgSpec.mFlags >> 3) & 1) {
-            if (mOwner->mFileParser.mpObject) {
-                ((CheatReloadView_s007e4f40*)mOwner->mFileParser.mpObject)->Call24();
+        if (HasOption(mArgSpec, kFlagReload)) {
+            CheatReloadView_s007e4f40* const fileParser = (CheatReloadView_s007e4f40*)mOwner->mFileParser.mpObject;
+            if (fileParser) {
+                fileParser->Call24();
                 return;
             }
         }
-        if ((mArgSpec.mFlags >> 1) & 1)
-            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132d, 0);
-        if ((mArgSpec.mFlags >> 2) & 1)
-            ((EA::Messaging::IHandlerRC*)mOwner)->HandleMessage(0xe1132e, 0);
-        if (mArgSpec.mFlags & 1) {
+        if (HasOption(mArgSpec, kFlagNext))
+            mOwner->HandleMessage(0xe1132d, 0);
+        if (HasOption(mArgSpec, kFlagPrev))
+            mOwner->HandleMessage(0xe1132e, 0);
+        if (HasOption(mArgSpec, kFlagList)) {
             CheatNameVec_007e4f40 names;
             CheatIdVec_007e4f40 ids;
             ((cAppStateManagerOps*)mOwner)->GetStateNames((StrVecView*)&names, (UintVecView*)&ids);
