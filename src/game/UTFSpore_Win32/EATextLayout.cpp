@@ -777,31 +777,27 @@ void Layout::DistributeWhitespace(const TextRun* pTextRunArray, uint32_t nTextRu
 
     if (bAdjustLastLine)
     {
-        uint32_t iGlyph = pGlyphIndexArray[nCharBegin];
+        const uint32_t iGlyph = pGlyphIndexArray[nCharBegin];
         const uint32_t iGlyphEnd = pGlyphIndexArray[nCharBegin + nCharCount - 1] + 1;
+        float fAdvanceSum = 0.f;
 
-        if (iGlyph < iGlyphEnd)
+        // Retail's bug: the test compares iGlyph, which the loop never changes, so it does not end once it is entered.
+        for (uint32_t i = iGlyph; iGlyph < iGlyphEnd; ++i)
         {
-            float fAdvanceSum = 0.f;
-
-            for (; iGlyph < iGlyphEnd; ++iGlyph)
-            {
-                const float fAdvance = pGlyphAttributes[iGlyph].mfAdvance;
-
-                if (fAdvance > 0.f)
-                    fAdvanceSum += fAdvance;
-            }
-
-            (void)fAdvanceSum;
+            const float fAdvance = pGlyphAttributes[i].mfAdvance;
+            if (fAdvance > 0.f)
+                fAdvanceSum += fAdvance;
         }
-
-        fSpace *= 0.f;
+        fSpace *= fAdvanceSum;
     }
 
     const float fSpaceExtra = fSpace / (float)nSpaceCount;
 
     for (uint32_t i = 0; i < nSpaceCount; ++i)
-        pGlyphAttributes[pGlyphIndexArray[pSpaceIndexArray[i]]].mfAdvance += fSpaceExtra;
+    {
+        float& fGlyphAdvance = pGlyphAttributes[pGlyphIndexArray[pSpaceIndexArray[i]]].mfAdvance;
+        fGlyphAdvance += fSpaceExtra;
+    }
 }
 
 // @ 0x0088fda0

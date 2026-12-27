@@ -2994,7 +2994,7 @@ bool  FUN_00e57460_s00e7_b0a0(void* a, void* b);                              //
 float FUN_00e6d200(struct cCell* a, int b, int c, int d);                  // 0x00e6d200
 namespace SP { void  sDamage_Start(void* a, void* b, void* dir, int c, int d, float t); } // 0x00e7a7c0
 void  FUN_00e7aee0(cCell* cell, cCell* other, float dt);           // 0x00e7aee0
-void  FUN_00e7a4a0(void* cell, int a, int b, int c, int d, float t); // 0x00e7a4a0
+bool FUN_00e7a4a0(cCell* cell, int killer, int cause, int playerKill, int, float time); // 0x00e7a4a0
 extern "C" int sCreateLeakAttachment(void* obj, float* pos, int a3, int a4, int a5) throw(...); // 0x00e76af0
 void  FUN_00e780a0(int handle, u8 flag, float a3, int a4);                 // 0x00e780a0
 void  FUN_00e51ee0(int a, float b, int c, int d, int e, int f, int g, int h,
@@ -14791,77 +14791,51 @@ void FUN_00e7a190(int* self, int* other, float dt)
 }
 
 // @ 0x00e7a4a0
-int FUN_00e7a4a0(int* cell, int p2, int p3, int p4, int p5, float p6)
+bool FUN_00e7a4a0(cCell* cell, int killer, int cause, int playerKill, int, float time)
 {
-    if (*(char*)((char*)cell + 0x112) != 0) return 0;
-    if (*(char*)((char*)cell + 0x113) != 0) return 0;
-
-    if (*(int*)(gCellGame + 0x411c) == *cell) {
-        if (*(char*)(gCellGame + 0x5169) != 0) return 0;
-        int v = *(int*)(gCellGame + 0x5158);
-        if (v == 5 || v == 3) return 0;
-        FUN_00e72060((cCell*)cell, p2, p3, p6);
-        return 1;
+    if (cell->mFlag112 || cell->mFlag113)
+        return false;
+    if (gspCellGame->mAvatarCellIndex == cell->mHandle) {
+        if (gspCellGame->mbLeaving || gspCellGame->mState == 5 || gspCellGame->mState == 3)
+            return false;
+        return FUN_00e72060(cell, killer, cause, time);
     }
 
-    *(char*)((char*)cell + 0x113) = 1;
-    int n = SP::sGetSizeRatioToScreen((int)cell);
-    if (n < 2) {
-        int h = EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5u, 1);
-        FUN_00e66840((int)cell, h);
+    cell->mFlag113 = 1;
+    if (SP::sGetSizeRatioToScreen(cell) <= 1) {
+        FUN_00e66840((int)cell, EA::Hash::FNV1_String8("cell_death_oneshot_small", 0x811c9dc5u, 1));
+    } else if (SP::sGetSizeRatioToScreen(cell) >= 3) {
+        FUN_00e66840((int)cell, SPIDFromName("cell_death_oneshot_large"));
     } else {
-        n = SP::sGetSizeRatioToScreen((int)cell);
-        const char* s = (n < 3) ? "cell_death_oneshot" : "cell_death_oneshot_large";
-        FUN_00e66840((int)cell, SPIDFromName(s));
+        FUN_00e66840((int)cell, SPIDFromName("cell_death_oneshot"));
     }
-    SP::sSetNearbyCellDied(cell, p2);
+    SP::sSetNearbyCellDied(cell, killer);
 
-    if (p4 != 0) {
-        FUN_00e514c0((cCell*)cell);
-        (*(int*)(*(int*)(gCellGame + 0x5190) + 0x6c))++;
+    if ((unsigned char)playerKill) {
+        FUN_00e514c0(cell);
+        ++gspCellGame->mpSerializableData->mCellsKilled;
     }
-
-    if (*(int*)((char*)cell + 0x358) != 0) {
-        char raw[0x10];
-        cLayerCtx* ctx = (cLayerCtx*)raw;
-        ctx->Begin();
-        const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(*(int*)((char*)cell + 0x108), raw));
-        int lvl = SP::sGetSourceLevel();
-        int v   = *(int*)((char*)cell + 0x358);
-        if (v > lvl - 1 && v < lvl + 2) {
-            int u = SP::sLevelAdd(v, -1, reinterpret_cast<int>(definition->keyLoot), p6, 0, 0);
-            SP::sDropLoot(*(int*)((char*)cell + 0x108), (int)((char*)cell + 0xfc),
-                          *(int*)((char*)cell + 0x35c), (float*)((char*)cell + 0x4c),
-                          *(float*)((char*)cell + 0x58), u, p5, p6, 0, 0);
+    if (cell->mSourceLevel != 0) {
+        int ref;
+        ConstructHandle(&ref);
+        const SP::cSPCellData* definition = static_cast<const SP::cSPCellData*>(FUN_00e4cc40(cell->mType, &ref));
+        int level = SP_sGetSourceLevel(0, gspCellGame->mpSerializableData->mLevel);
+        int sourceLevel = cell->mSourceLevel;
+        if (sourceLevel > level - 1 && sourceLevel < level + 2) {
+            typedef int (*LevelAdd)(int, int);
+            ::sDropLoot(cell->mType, &cell->mKey, cell->mEffectGroup, &cell->mPosition.x, cell->mRadius,
+                        ((LevelAdd)SP::sLevelAdd)(sourceLevel, -1), (int)definition->keyLoot, time, 0, 0);
         }
-        ctx->End();
+        ReleaseHandle(&ref);
     }
 
-    void* c1 = ((cCellPool*)(gCellGame + 0x1c))->Get(*cell);
-    FUN_00e6d200((cCell*)c1, 0, 10, *(int*)((char*)c1 + 0x1b0));
-    void* c2 = ((cCellPool*)(gCellGame + 0x1c))->Get(*cell);
-    float t  = FUN_00e6d200((cCell*)c2, 0, 7, *(int*)((char*)c2 + 0x1b0));
-
-    int slot = ((cCellPool*)(gCellGame + 0x54))->Alloc();
-    cCellCmd_s00e7_a190* cmd = (cCellCmd_s00e7_a190*)((cCellPool*)(gCellGame + 0x54))->Get(slot);
-    cmd->t1c = t; cmd->t20 = t;
-    cmd->kind24 = 6;
-    cmd->src28 = *cell;
-    cmd->arg2c = 0;
-    cmd->arg30 = -1; cmd->arg34 = -1;
-    cmd->arg38 = 0;  cmd->arg3c = 0;
-    cmd->f40 = 0.0f; cmd->f44 = 0.0f;
-    cmd->from48 = gFwd_16b3c28_s00e7_94f0; cmd->from4c = gFwd_16b3c2c_s00e7_94f0;
-    cmd->from50 = gFwd_16b3c30_s00e7_94f0;
-    cmd->to54   = gFwd_16b3c28_s00e7_94f0; cmd->to58   = gFwd_16b3c2c_s00e7_94f0;
-    cmd->to5c   = gFwd_16b3c30_s00e7_94f0;
-    cmd->dir60  = *(int*)&kQuatIdentity.v.x; cmd->dir64 = *(int*)&kQuatIdentity.v.y;
-    cmd->dir68  = *(int*)&kQuatIdentity.v.z; cmd->dir6c = *(int*)&kQuatIdentity.w;
-    cmd->flag70 = 0; cmd->flag74 = 0; cmd->flag78 = 0;
-    cmd->x04 = 0; cmd->x08 = 0;
-
-    FUN_00e59170(*cell, p6);
-    return 1;
+    cCell* source = (cCell*)gspCellGame->mCellPool.Get(cell->mHandle);
+    FUN_00e6d200(source, 0, 10, source->mState1);
+    source = (cCell*)gspCellGame->mCellPool.Get(cell->mHandle);
+    float duration = FUN_00e6d200(source, 0, 7, source->mState1);
+    QueueCommand_s00e72200(duration, 6, cell->mHandle);
+    FUN_00e59170(cell->mHandle, time);
+    return true;
 }
 
 // @ 0x00e7a770
@@ -14871,7 +14845,7 @@ void FUN_00e7a770(int handle, int a, int b, int c, int d, float f)
     char* cell = pool->GetSafe(handle);
     if (cell == 0) return;
     if (*(int*)(cell + 0x244) != 0) return;
-    FUN_00e7a4a0((int*)cell, a, b, c, d, f);
+    FUN_00e7a4a0((cCell*)cell, a, b, c, d, f);
 }
 
 // @ 0x00e7aa20
@@ -15096,7 +15070,7 @@ void FUN_00e7b240(int h, float t)
 {
     cCellPool* pool = &gspCellGame->mCellPool; void* c = pool->GetSafe(h);
     if (c != 0)
-        FUN_00e7a4a0(c, 0, 0, 1, 3, t);
+        FUN_00e7a4a0((cCell*)c, 0, 0, true, 3, t);
 }
 
 // @ 0x00e7b280

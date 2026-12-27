@@ -631,7 +631,7 @@ void* ParseVec3(void* out, const char* s) {
     ((float*)out)[2] = local[2];
     return out;
 }
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);
 // clamps its value to [-1, 1]; each early `return` leaves the inlined body through a jump
 struct ClampBox_s00455c50 {
     float d;
@@ -651,12 +651,12 @@ struct ClampBox_s00455c50 {
 // @ 0x00455c50
 float ClampDot(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     ClampBox_s00455c50 c;
-    c.d = Dot3_s00cb2770(a, b);
+    c.d = Dot3_s00455cc0(a, b);
     c.Clamp();
     return c.d;
 }
 // @ 0x00455cc0
-float Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
+float Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b) {
     return a->x * b->x + a->y * b->y + a->z * b->z;
 }
 

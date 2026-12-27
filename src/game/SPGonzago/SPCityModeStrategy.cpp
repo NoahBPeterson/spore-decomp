@@ -1980,70 +1980,78 @@ char Strat_s00cf_7dc0::Shutdown(int)
     return 1;
 }
 
+// What OnTechLevelUpgradeButtonPress reads of the species and the civilization.
+struct UpgradeSpecies {
+    uint32_t mPad0[0x504 / 4];
+    EA::ResourceMan::Key mKey;               // +0x504
+};
+struct UpgradeCivBase { uint32_t mPad0[0x3c / 4]; };
+struct UpgradeCivIdentity {                  // the identity's fields, behind its vtable
+    int mPad0;
+    int mColorID;                            // civilization +0x40
+    int GetColorID() const { return mColorID; }
+};
+struct UpgradeCiv : UpgradeCivBase, UpgradeCivIdentity {};
+static __forceinline Sphere_s00cf_7dc0* CurrentSphere() { return (Sphere_s00cf_7dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere(); }
+
+// The player's civilization goes to space: its civic object follows from the way it took most cities (military, religious
+// or economic), the species' creature gets that part, and the camera shows the city.
 // @ 0x00cf8160
 void Strat_s00cf_7dc0::OnTechLevelUpgradeButtonPress()
 {
-    Civ_s00cf_7dc0* civ = (Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization();
-    if (civ != 0) {
-        float f1 = civ->FUN_00bf1880(0xa35d0f5);
-        float f2 = civ->FUN_00bf1880(0x3360727f);
-        float f3 = civ->FUN_00bf1880(0x6aeb96a1);
-        V3 a, b;
-        if (f1 > f2 && f1 > f3) {
-            ((Sphere_s00cf_7dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->miField_1108 = 0xa35d0f5;
-            a.x = a.y = a.z = 0.0f;
-            b.x = b.y = b.z = 0.0f;
-            FUN_00e3c7c0(0x99f0d1da,
-                         (char*)((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950() + 0x504,
-                         &a, &b,
-                         ((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->miField_0x40, 0, 0);
-        } else if (f2 > f3 && f2 > f1) {
-            ((Sphere_s00cf_7dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->miField_1108 = 0x3360727f;
-            a.x = a.y = a.z = 0.0f;
-            b.x = b.y = b.z = 0.0f;
-            FUN_00e3c7c0(0xaaf6aaac,
-                         (char*)((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950() + 0x504,
-                         &a, &b,
-                         ((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->miField_0x40, 0, 0);
-        } else {
-            ((Sphere_s00cf_7dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->miField_1108 = 0x6aeb96a1;
-            a.x = a.y = a.z = 0.0f;
-            b.x = b.y = b.z = 0.0f;
-            FUN_00e3c7c0(0xdca976d0,
-                         (char*)((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->FUN_00bef950() + 0x504,
-                         &a, &b,
-                         ((Civ_s00cf_7dc0*)SP::NounManager()->GetPlayerCivilization())->miField_0x40, 0, 0);
+    typedef EA::ResourceMan::Key Key;
+#define PLAYER_CIVILIZATION() SP::NounManager()->GetPlayerCivilization()
+#define SPECIES_OF(civilization) ((UpgradeSpecies*)((SP::cCivilization_s00be_eb70*)(civilization))->GetSpeciesProfile())
+#define SHOW_UPGRADE_EVENT(id) \
+    FUN_00e3c7c0(id, &SPECIES_OF(PLAYER_CIVILIZATION())->mKey, &Key(), &Key(), ((UpgradeCiv*)PLAYER_CIVILIZATION())->GetColorID(), 0, 0)
+
+    Civ_s00cf_7dc0* const civ = (Civ_s00cf_7dc0*)PLAYER_CIVILIZATION();
+    if (civ) {
+        const float military = civ->FUN_00bf1880(0xa35d0f5);
+        const float religious = civ->FUN_00bf1880(0x3360727f);
+        const float economic = civ->FUN_00bf1880(0x6aeb96a1);
+        if (military > religious && military > economic) {
+            CurrentSphere()->miField_1108 = 0xa35d0f5;
+            SHOW_UPGRADE_EVENT(0x99f0d1da);
+        }
+        else if (religious > economic && religious > military) {
+            CurrentSphere()->miField_1108 = 0x3360727f;
+            SHOW_UPGRADE_EVENT(0xaaf6aaac);
+        }
+        else {
+            CurrentSphere()->miField_1108 = 0x6aeb96a1;
+            SHOW_UPGRADE_EVENT(0xdca976d0);
         }
 
-        V3 pos = *(V3*)((char*)civ->FUN_00bef950() + 0x504);
-        if (FUN_006419f0(&pos)) {
-            Sphere_s00cf_7dc0* sph = (Sphere_s00cf_7dc0*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-            if (sph->miField_1108 != 0)
-                FUN_00555f70(&pos, (void*)(uint32_t)sph->miField_1108);
-            ((MsgServerSrv*)SP_MessageServer())->Post(0x73e46f6, &pos, 0);
+        Key creature = SPECIES_OF(civ)->mKey;
+        if (FUN_006419f0(&creature)) {
+            const int part = CurrentSphere()->miField_1108;
+            if (part != 0)
+                FUN_00555f70(&creature, (void*)part);
+            ((MsgServerSrv*)SP_MessageServer())->Post(0x73e46f6, &creature, 0);
         }
         civ->FUN_00bf9790();
     }
+#undef SHOW_UPGRADE_EVENT
+#undef SPECIES_OF
+#undef PLAYER_CIVILIZATION
 
-    City_s00cf_7dc0* city = ((City_s00cf_7dc0*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30());
-    if (city != 0) {
-        void* hall = ((cCity_s00bd_9b40*)city)->GetCityHall();
-        CamTarget at(hall ? (void*)((char*)hall + 0x34) : 0);
-        GetTriggerMgr_s00cf_7dc0()->PostAction(0x115fa309, &at, 0);
+    City_s00cf_7dc0* const city = (City_s00cf_7dc0*)((cGameNounManager_s00b2_5c30*)SP::NounManager())->FUN_00b25c30();
+    if (city) {
+        void* const hall = ((cCity_s00bd_9b40*)city)->GetCityHall();
+        cCameraMessage target(hall ? (void*)((char*)hall + 0x34) : 0);
+        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0x115fa309, (int)&target, 0);
 
-        V3 vec;
-        float f;
-        city->FUN_00bd7f70(&vec, &f);
-        V3 dir;
-        PlanetModel2* pm = (PlanetModel2*)SP::PlanetModel();
-        V3* d = pm->DirectionToSurfacePosition(&dir, &vec);
-        dir = *d;
+        V3 position;
+        float distance;
+        city->FUN_00bd7f70(&position, &distance);
+        V3 surface;
+        position = *((PlanetModel2*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &position);
 
-        CamTarget cam;
-        cam.init(&dir, ((CamInfo*)&at)->getPtr());
-        cam.mfField_0x24 = f;
-        GetTriggerMgr_s00cf_7dc0()->PostAction(0xb3393b83, &cam, 0);
-        GetTriggerMgr_s00cf_7dc0()->PostTrigger("CVG_UnlockUFO", 1, 0, 0, 0, 0);
+        cCameraMessage locator((const Vector3&)position, ((CamInfo*)&target)->getPtr());
+        locator.mDistance = distance;
+        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xb3393b83, (int)&locator, 0);
+        ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"CVG_UnlockUFO", 1, 0, 0, 0, 0);
     }
 }
 

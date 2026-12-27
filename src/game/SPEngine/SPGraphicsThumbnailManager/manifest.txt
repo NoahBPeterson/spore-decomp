@@ -97,3 +97,4 @@
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??0cJobPostFilter@cThumbnailManager@SP@@QAE@XZ  007b8550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ??_GcJobPostFilter@cThumbnailManager@SP@@UAEPAXI@Z  007b8680  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  __unwindfunclet$?Run@cPostJob@@QAEXPAXHPAUcThumbJob@@@Z$0  01214780  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsThumbnailManager.cpp  ?RunFitCamera@FitJob@@QAEXPAUSphereVec@@PAVcViewer@SP@@HPBMMM@Z  007b7270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

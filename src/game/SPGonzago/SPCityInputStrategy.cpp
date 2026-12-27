@@ -160,6 +160,7 @@ struct cCity_s00bd_91e0 {  // defined in SPGonzago/SPCity.cpp
 };
 struct cSPPlanetNoun {  // defined in SPGonzago/SPCity.cpp
     void OnNoun(int);  // 0x00be1820
+    void PushVec340(void* r, int flag);  // 0x00be1ef0
 };
 struct cAgentAction {  // defined in SPGonzago/SPCity.cpp
     void DestroyAgent(cNoun*);  // 0x00be33e0
@@ -295,8 +296,6 @@ struct COps
     u8    FUN_00bf8a00(u32 a);                         // 0x00bf8a00
     void  FUN_00bf8a70(u32 a, void* b);                // 0x00bf8a70
     void  FUN_00b0f950(u32 a);                         // 0x00b0f950
-    void* FUN_00b815a0(void* out, const void* in);      // 0x00b815a0 DirectionToSurfacePosition
-    __forceinline void FUN_00b7f1f0(void* a, void* b, u32 c);  // 0x00b7f1f0
 };
 struct Vec3
 {
@@ -308,8 +307,6 @@ struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);  // 0x00b7f1f0
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);  // 0x00b7f190
 };
-__forceinline void COps::FUN_00b7f1f0(void* a, void* b, u32 c)
-{ ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2((rw::math::fpu::QuaternionTemplate<float, 0>*)a, (const Vec3*)b, (const Vec3*)c); }
 struct cCityGameTuning
 {
     u8  pad0[0x84];              // +0x0000
@@ -1560,29 +1557,94 @@ __declspec(noinline) void cCityInputStrategy::OnHover(void* pObject, u8 bReset)
     ((SP::cCivModeStrategy*)CivModeStrategy())->SetCameraTrackObject(0);
 }
 
+// Where a dragged object goes: the cursor's point moved by the offset the object had when the drag began.
+__forceinline Vec3C_cf1630 DragTarget(const Vec3C_cf1630& at, const Vec3C_cf1630& grabbed, const Vec3C_cf1630& start)
+{
+    Vec3C_cf1630 target;
+    target.x = at.x - grabbed.x;
+    target.y = at.y - grabbed.y;
+    target.z = at.z - grabbed.z;
+    target.x += start.x;
+    target.y += start.y;
+    target.z += start.z;
+    return Vec3C_cf1630(target);
+}
+typedef rw::math::fpu::QuaternionTemplate<float, 0> PlacementQuat;
+namespace SP { struct cPlanetModel_s00b8_15a0__match { cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* dir) const; }; }   // 0x00b815a0, in SPGonzago/SPPlanetModel.cpp
+struct cCursorView {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34();
+    virtual Vec3C_cf1630 PickPoint(u32 flags, Vec3C_cf1630 cursor);                         // +0x38
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50();
+    virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void PlayEffect(u32 id, const Vec3C_cf1630& at, const Vec3C_cf1630& up);        // +0x60
+};
+struct cMovedObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28();
+    virtual const Vec3C_cf1630& GetPosition();                                              // +0x2c
+    virtual const PlacementQuat& GetOrientation();                                          // +0x30
+    virtual void v34();
+    virtual void SetPosition(const Vec3C_cf1630& v);                                        // +0x38
+    virtual void SetOrientation(const PlacementQuat& q);                                    // +0x3c
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58();
+    virtual Vec3C_cf1630 GetUp();                                                           // +0x5c
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4();
+    virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4();
+    virtual void* AsInterface(u32 id);                                                      // +0xb8
+    u8 mPad04[0x72 - 4];
+    u8 mFlag72;                                                                             // +0x72
+};
+struct cPlacementCast { virtual void v00(); virtual void v04(); virtual void v08(); virtual void* Cast(u32 id); };
+struct cPlacedBuilding {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual cPlacementCast* GetOwner();                                               // +0x30
+    virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60();
+    virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78();
+    virtual bool CanStandAt(const Vec3C_cf1630& at);                                        // +0x7c
+    u8           mPad04[0x34 - 4];
+    cMovedObject mSpatial;                                                                  // +0x34
+};
 // @ 0x00cf18b0
-__declspec(noinline) u32 cCityInputStrategy::UpdateObjectPlacement(void*, void*)
+// The mouse button went up: puts the object being moved at the cursor and, if it is a building that may stand there,
+// hands it to its city.
+u32 cCityInputStrategy::UpdateObjectPlacement(void*, void*)
 {
     if (mpField104)
     {
-        void* pm = SP::GameViewManager();
-        Vec3 origin = { *(f32*)&gEditorCursor[0], *(f32*)&gEditorCursor[1], *(f32*)&gEditorCursor[2] };
-        Vec3 out;
-        ((void (__thiscall*)(void*, Vec3*, u32, Vec3))VT(pm)[0x38 / 4])(pm, &out, 0, origin);
-        if (out.x * out.x + out.y * out.y + out.z * out.z > 0.0f)
+        cCursorView* pView = (cCursorView*)SP::GameViewManager();
+        const Vec3C_cf1630 picked = pView->PickPoint(0, *(const Vec3C_cf1630*)gEditorCursor);
+        const f32 fLengthSq = picked.x * picked.x + picked.z * picked.z + picked.y * picked.y;
+        if (fLengthSq > 0.0f)
         {
-            Vec3 t;
-            t.x = out.x - *(f32*)&gTmpVecA[0] + *(f32*)&gTmpVecB[0];
-            t.y = out.y - *(f32*)&gTmpVecA[1] + *(f32*)&gTmpVecB[1];
-            t.z = out.z - *(f32*)&gTmpVecA[2] + *(f32*)&gTmpVecB[2];
-            Vec3 dir;
-            MOPS(SP::PlanetModel())->FUN_00b815a0(&dir, &t);
-            void* sel = mpField104;
-            ((void (__thiscall*)(void*, Vec3*))VT(sel)[0x38 / 4])(sel, &dir);
-            u32 r = ((u32 (__thiscall*)(void*))VT(sel)[0x30 / 4])(sel);
-            MOPS(SP::PlanetModel())->FUN_00b7f1f0(&t, &dir, r);
-            ((void (__thiscall*)(void*, u32))VT(sel)[0x3c / 4])(sel, r);
-            ((cCityInputStrategy*)mpField104)->mFlag72 = 0;
+            Vec3C_cf1630 surface;
+            ((const SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((cSPVector3*)&surface,
+                (const cSPVector3*)&DragTarget(picked, *(const Vec3C_cf1630*)gTmpVecA, *(const Vec3C_cf1630*)gTmpVecB));
+            cMovedObject* pMoved = (cMovedObject*)mpField104;
+            pMoved->SetPosition(surface);
+            {
+                PlacementQuat orientation;
+                ((cMovedObject*)mpField104)->SetOrientation(*((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(
+                    &orientation, (const Vec3*)&surface, (const Vec3*)&((cMovedObject*)mpField104)->GetOrientation()));
+            }
+            ((cMovedObject*)mpField104)->mFlag72 = 0;
+        }
+        cMovedObject* pPlaced = (cMovedObject*)mpField104;
+        cPlacedBuilding* pBuilding = pPlaced ? (cPlacedBuilding*)pPlaced->AsInterface(0xe9cb8ba) : 0;
+        const u32 kBuildingPlacedEffect = 0x14fc194;
+        if (pBuilding && pBuilding->CanStandAt(pBuilding->mSpatial.GetPosition()))
+        {
+            cPlacementCast* pOwner = pBuilding->GetOwner();
+            cSPPlanetNoun* pCity = pOwner ? (cSPPlanetNoun*)pOwner->Cast(0xee9b2232) : 0;
+            pCity->PushVec340(pBuilding, 0);
+            cMovedObject& spatial = pBuilding->mSpatial;
+            ((cCursorView*)SP::GameViewManager())->PlayEffect(kBuildingPlacedEffect, spatial.GetPosition(), spatial.GetUp());
         }
     }
     mpField104 = 0;

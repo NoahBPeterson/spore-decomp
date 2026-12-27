@@ -1830,39 +1830,55 @@ void __cdecl FreeChartThing(ChartHash* this_)
         EASTL_allocator_deallocate(this_->mBuckets);
 }
 
+inline const SP::cHeapEntry* SP::cHeap::Min() const { return mHeapEntries[0]; }
+
+inline SP::cHeapEntry* SP::cHeap::RemoveMin()
+{
+    if (mHeapEntries.size() == 0)
+        return 0;
+    SP::cHeapEntry* entry = mHeapEntries[0];
+    entry->mHeapIndex = -1;
+    mHeapEntries[0] = mHeapEntries.mpEnd[-1];
+    mHeapEntries[0]->mHeapIndex = 0;
+    mHeapEntries.mpEnd--;
+    HeapifyDown(0);
+    return entry;
+}
+
+static __forceinline void AddTo(cSPVector3& a, const cSPVector3& b)
+{
+    float x = a.x + b.x;
+    float y = a.y + b.y;
+    float z = a.z + b.z;
+    a.x = x;
+    a.y = y;
+    a.z = z;
+}
+
+inline void SP::cMeshClusterer::MergeClusters(int c0, int c1)
+{
+    cFaceCluster* clusters = mFaceClusters.mpBegin;
+    cFaceCluster& a = clusters[c0];
+    cFaceCluster& b = clusters[c1];
+    AddTo(a.mSumAreaNormal, b.mSumAreaNormal);
+    AddTo(a.mSumAreaPoint, b.mSumAreaPoint);
+    a.mArea += b.mArea;
+    MergeEdgeLists(c0, c1);
+    b.mParentCluster = c0;
+    mNumClusters--;
+}
+
 // @ 0x007221c0
 void cMeshClusterer::CollapseEdges()
 {
-    while (mEdgeHeap.mHeapEntries.mpEnd - mEdgeHeap.mHeapEntries.mpBegin > 0) {
-        float me = mMaxError;
-        cHeapEntry* top = mEdgeHeap.mHeapEntries.mpBegin ? mEdgeHeap.mHeapEntries.mpBegin[0] : 0;
-        if (!(me < 0.0f) && top && top->mCost <= me && me != top->mCost)
+    while ((int)mEdgeHeap.mHeapEntries.size() > 0) {
+        if (!(mMaxError < 0.0f || mEdgeHeap.Min()->mCost < mMaxError))
             break;
-        cDualEdge* e = 0;
-        if (mEdgeHeap.mHeapEntries.mpEnd != mEdgeHeap.mHeapEntries.mpBegin) {
-            e = (cDualEdge*)mEdgeHeap.mHeapEntries.mpBegin[0];
-            e->mHeapIndex = -1;
-            mEdgeHeap.mHeapEntries.mpBegin[0] = mEdgeHeap.mHeapEntries.mpEnd[-1];
-            mEdgeHeap.mHeapEntries.mpBegin[0]->mHeapIndex = 0;
-            mEdgeHeap.mHeapEntries.mpEnd--;
-            mEdgeHeap.HeapifyDown(0);
-        }
+        cDualEdge* e = static_cast<cDualEdge*>(mEdgeHeap.RemoveMin());
         int c0 = e->mClusters[0];
         int c1 = e->mClusters[1];
-        if (c0 != c1) {
-            cFaceCluster& a = mFaceClusters.mpBegin[c0];
-            cFaceCluster& b = mFaceClusters.mpBegin[c1];
-            a.mSumAreaNormal.x += b.mSumAreaNormal.x;
-            a.mSumAreaNormal.y += b.mSumAreaNormal.y;
-            a.mSumAreaNormal.z += b.mSumAreaNormal.z;
-            a.mSumAreaPoint.x += b.mSumAreaPoint.x;
-            a.mSumAreaPoint.y += b.mSumAreaPoint.y;
-            a.mSumAreaPoint.z += b.mSumAreaPoint.z;
-            a.mArea += b.mArea;
-            MergeEdgeLists(c0, c1);
-            b.mParentCluster = c0;
-            mNumClusters--;
-        }
+        if (c0 != c1)
+            MergeClusters(c0, c1);
     }
 }
 

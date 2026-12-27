@@ -2017,20 +2017,10 @@ static inline Vec3_s00e0_c490 NormalizeAxis(const Vec3_s00e0_c490& v) {
     return Vec3_s00e0_c490(scaled.x, scaled.y, scaled.z);
 }
 
-// 0x00e0c820 / 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
-struct il2c_vc0_s00e0_c820 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(); };
-extern "C" float g_015a4bfc;
-extern "C" int g_015a4cbc;
-extern "C" int g_016a2094 = 0;
-extern "C" int g_016a2098 = 0;
-extern "C" int g_016a209c = 0;
-extern "C" int g_016a20a0 = 0;
-extern "C" int g_016a20a4 = 0;
-struct C_00f48aa0_s00e0_c820 { int FUN_00f48aa0(); };      // 0x00f48aa0 (thiscall view)
-extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28);
-
+// 0x00e0cba0 / 0x00e0ea40: lifted interfaces and globals
 struct cSPVector3;
 void UpdateSpaceMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter);   // 0x00e0cba0
+void UpdateZoomedMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter, float fRange, bool bUpdateTable);   // 0x00e0c820
 
 struct il2c_vc0_s00e0_ea40 { virtual void s0(); };
 struct il2c_vc1_s00e0_ea40 { virtual void s0(); virtual void s1(); };
@@ -2225,58 +2215,40 @@ void __fastcall FUN_00e0ad00(cPaletteGrid* ecx_this, void* edx, u32 flags)
     ecx_this->m35C |= flags;
 }
 
-// @ 0x00e0ad10
-__declspec(noinline) void UpdatePallete(unsigned int * buf, int count, unsigned int colA, unsigned int colB, unsigned int colC, unsigned int divisor)
-{
-    u32 uVar8 = colC >> 16;
-    u32 uVar1 = colC & 0xff;
-    u32 uVar9 = colC >> 8;
-    u32 uVar2 = colA & 0xff;
-    int iVar3 = (int)(colB & 0xff) - (int)uVar2;
-    u32 uVar12 = (colA >> 16) & 0xff;
-    u32 uVar10 = (colA >> 8) & 0xff;
-    int iVar13 = (int)((colB >> 8) & 0xff) - (int)uVar10;
-    int iVar17 = (int)((colB >> 16) & 0xff) - (int)uVar12;
-    u32 uVar4 = (u32)(count << 4) / divisor;
-    int i = 0;
-    int iVar15 = 0xff - count;
-    int iVar5 = -count;
-    int local34 = -(iVar3 * count);
-    int iVar14 = -(iVar13 * count);
-    int accB = 0;
-    int accG = 0;
-    int accR = 0;
-    int iVar18 = -(iVar17 * count);
+static __forceinline int RedOf(u32 color) { return (color >> 16) & 0xff; }
+static __forceinline int GreenOf(u32 color) { return (color >> 8) & 0xff; }
+static __forceinline int BlueOf(u32 color) { return color & 0xff; }
+static __forceinline u32 PackArgb(int a, int r, int g, int b) { return (((a << 8 | r) << 8 | g) << 8) | b; }
 
-    do {
-        if (count < i || count == 0) {
-            if (iVar5 < 5) {
-                buf[i] = 0xffbe9f50;
-                buf[0x100 + i] = 0xffae8f40;
-            } else {
-                u32 rr = (u32)(iVar18 / iVar15 + (int)uVar12) & 0xff;
-                u32 gg = (u32)(iVar14 / iVar15 + (int)uVar10) & 0xff;
-                u32 bb = (u32)(local34 / iVar15 + (int)uVar2) & 0xff;
-                u32 v = (rr << 16) | (gg << 8) | bb;
-                buf[i] = v | 0xff000000;
-                u32 p = (((rr * divisor) & 0xfffffff0) << 12) | (((gg << 8) & 0xff0) * divisor);
-                p &= 0xffffff00;
-                buf[0x100 + i] = p | ((bb * divisor) >> 4) | 0xff000000;
-            }
+// Fills both 256-entry palettes at buf: black up to rampColor below index count, a five-entry edge line, then lowColor to
+// highColor. The second palette is the first with its brightness scaled by divisor / 16.
+// @ 0x00e0ad10
+__declspec(noinline) void UpdatePallete(unsigned int * buf, int count, unsigned int lowColor, unsigned int highColor, unsigned int rampColor, unsigned int divisor)
+{
+    const int kPaletteSize = 256;
+    const int rampR = RedOf(rampColor), rampG = GreenOf(rampColor), rampB = BlueOf(rampColor);
+    const int lowR = RedOf(lowColor), lowG = GreenOf(lowColor), lowB = BlueOf(lowColor);
+    const int deltaR = RedOf(highColor) - lowR, deltaG = GreenOf(highColor) - lowG, deltaB = BlueOf(highColor) - lowB;
+    const int scaledCount = (count << 4) / divisor;
+    const int rest = 255 - count;
+
+    for (int i = 0; i < kPaletteSize; ++i) {
+        if (i <= count && count != 0) {
+            buf[i] = PackArgb(0xff, i * rampR / count, i * rampG / count, i * rampB / count);
+            buf[i + kPaletteSize] = PackArgb(0xff, i * rampR / scaledCount, i * rampG / scaledCount, i * rampB / scaledCount);
+        } else if (i - count < 5) {
+            buf[i] = 0xffbe9f50;
+            buf[i + kPaletteSize] = 0xffae8f40;
         } else {
-            buf[i] = (((accR / count) | 0xff00) << 8 | (accG / count)) << 8 | (accB / count);
-            buf[0x100 + i] = (((accR / (int)uVar4) | 0xff00) << 8 | (accG / (int)uVar4)) << 8 |
-                             (accB / (int)uVar4);
+            const u32 r = (i - count) * deltaR / rest + lowR;
+            const u32 g = (i - count) * deltaG / rest + lowG;
+            const u32 b = (i - count) * deltaB / rest + lowB;
+            const u32 color = ((r & 0xff) << 16) | ((g & 0xff) << 8) | (b & 0xff);
+            buf[i] = color | 0xff000000;
+            buf[i + kPaletteSize] = PackArgb(0xff, (RedOf(color) * divisor) >> 4, (GreenOf(color) * divisor) >> 4,
+                                             (BlueOf(color) * divisor) >> 4);
         }
-        accR += (int)uVar8;
-        accB += (int)uVar1;
-        local34 += iVar3;
-        iVar18 += iVar17;
-        iVar14 += iVar13;
-        accG += (int)uVar9;
-        i++;
-        iVar5++;
-    } while (i < 0x100);
+    }
 }
 
 // @ 0x00e0af90
@@ -2965,301 +2937,6 @@ void* cTerrainRenderer::Destroy(u8 flags)
     return this;
 }
 
-// @ 0x00e0c820
-extern "C" int __cdecl FUN_00e0c820(int a4, int a8, float a12, float a16, int a20, float a24, int a28)
-{
-    int t46;
-    int t1000;
-    int t1001;
-    unsigned char t1;
-    int t1002;
-    unsigned char t3;
-    int t1006;
-    unsigned char t5;
-    int t1007;
-    int t1008;
-    float t1010;
-    float t1011;
-    float t1012;
-    float t1013;
-    double t9;
-    float t1014;
-    int t1015;
-    float v_l32;
-    int t1016;
-    double t15;
-    double t16;
-    float v_l36;
-    float t1017;
-    double t19;
-    double t20;
-    float t1018;
-    int t1019;
-    int t1020;
-    int t1021;
-    double t22;
-    double t23;
-    int t1023;
-    int t1027;
-    int t1029;
-    int t1032;
-    int t1033;
-    int t1034;
-    int t1035;
-    int t1036;
-    int t1037;
-    int t1038;
-    int t1090;
-    int v_l16;
-    int t1040;
-    double t31;
-    float t1042;
-    float v_l28;
-    float t1043;
-    float t1045;
-    int t1046;
-    float t1047;
-    int t1048;
-    float t1049;
-    float v_l4;
-    double t32;
-    int t1050;
-    int t1051;
-    int t1052;
-    float t1053;
-    float v_l12;
-    float v_l8;
-    double t35;
-    double t36;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float t1061;
-    float t1062;
-    int t1063;
-    float t1064;
-    float t1065;
-    float t1066;
-    float t1067;
-    float t1068;
-    float t1069;
-    float t1070;
-    float t1071;
-    float t1072;
-    float t1073;
-    float t1074;
-    float t1075;
-    float t1076;
-    float t1077;
-    float t1078;
-    float t1079;
-    float t1080;
-    float v_l24;
-    int t1081;
-    float t1082;
-    int t1083;
-    float v_l20;
-    int t1084;
-    int t1085;
-    int t1086;
-    int t1087;
-    int t1088;
-    unsigned char t1089;
-    t46 = a8;
-    t1000 = g_016a20a4;
-    t1001 = g_015a4cbc;
-    t1 = (unsigned char)((unsigned char)(t1000) & (unsigned char)1);
-    if (t1 == (unsigned char)0) {
-        t1000 = (int)(t1000 | (int)1);
-        t1002 = (int)(t1001 + (int)512);
-        g_016a20a4 = t1000;
-        g_016a20a0 = t1002;
-    } else {
-        t1002 = g_016a20a0;
-    }
-    t3 = (unsigned char)((unsigned char)(t1000) & (unsigned char)2);
-    if (t3 == (unsigned char)0) {
-        t1000 = (int)(t1000 | (int)2);
-        t1006 = (int)(t1002 + (int)512);
-        g_016a20a4 = t1000;
-        g_016a209c = t1006;
-    } else {
-        t1006 = g_016a209c;
-    }
-    t5 = (unsigned char)((unsigned char)(t1000) & (unsigned char)4);
-    if (t5 == (unsigned char)0) {
-        t1007 = (int)(t1000 | (int)4);
-        t1008 = (int)(t1006 + (int)1024);
-        g_016a20a4 = t1007;
-        g_016a2098 = t1008;
-    } else {
-        t1008 = g_016a2098;
-    }
-    if (g_016a2094 == (int)0 || (unsigned char)(a28) != (unsigned char)0) {
-        t1010 = (float)((float)(a24));
-        t1011 = (float)(t1010);
-        t1012 = (float)(t1010 * (float)(2.0f));
-        t1013 = (float)(t1011 * (float)(0.0078125f));
-        t9 = (double)atan2((double)(*(float*)((char*)(a20) + 4)), (double)(*(float*)((char*)(a20))));
-        t1014 = (float)(t1012 * (float)(0.00390625f));
-        g_016a2094 = (int)((int)1);
-        t1015 = (int)(t1001 - t1002);
-        v_l32 = (float)((((double)((float)(g_015a4bfc)) - t9) - (double)((float)(a24))));
-        t1016 = (int)((int)128);
-        t15 = (double)sqrt((double)((((float)*(float*)((char*)(a20) + 4) * (float)*(float*)((char*)(a20) + 4)) + ((float)*(float*)((char*)(a20)) * (float)*(float*)((char*)(a20))))));
-        t16 = (double)atan2((double)(*(float*)((char*)(a20) + 8)), (double)(t15));
-        v_l36 = (float)((t16 - (double)(((float)(a24) * (float)(0.5f)))));
-        t1017 = (float)(v_l36);
-        do {
-            t1002 = (int)(t1002 + (int)4);
-            t1016 = (int)(t1016 - (int)1);
-            t19 = (double)sin((double)(v_l36));
-            t1017 = (float)(t1017 + t1013);
-            v_l36 = (float)(t1017);
-            *(float*)((char*)(t1015) + t1002 - 4) = (float)(t19);
-            t20 = (double)cos((double)(v_l36));
-            *(float*)((char*)(t1002) - 4) = (float)(t20);
-        } while (t1016 != (int)0);
-        t1018 = (float)(v_l32);
-        t1019 = t1006;
-        v_l36 = (float)(t1018);
-        t1020 = t1008;
-        t1001 = (int)(t1019 - t1008);
-        t1021 = (int)((int)256);
-        do {
-            t1020 = (int)(t1020 + (int)4);
-            t1021 = (int)(t1021 - (int)1);
-            t22 = (double)sin((double)(v_l36));
-            t1018 = (float)(t1018 + t1014);
-            v_l36 = (float)(t1018);
-            *(float*)((char*)(t1001) + t1020 - 4) = (float)(t22);
-            t23 = (double)cos((double)(v_l36));
-            *(float*)((char*)(t1020) - 4) = (float)(t23);
-        } while (t1021 != (int)0);
-    }
-    t1023 = (int)((C_00f48aa0_s00e0_c820*)(t1001))->FUN_00f48aa0();
-    t1027 = t1023;
-    t1029 = (int)((il2c_vc0_s00e0_c820*)(t1027))->s3();
-    t1032 = (int)(*(int*)((char*)(t1029) + 8));
-    t1033 = (int)(*(int*)((char*)(t1032) + 16));
-    t1034 = (int)(*(int*)((char*)(t1032) + 8));
-    t1035 = (int)((int)127);
-    t1036 = (int)(t1035 - (int)(*(int*)&a12));
-    t1037 = t1036;
-    t1038 = (int)(t1037 - (int)(*(int*)&a16));
-    t1090 = t1036;
-    v_l16 = t1038;
-    if (t1036 > t1038) {
-        t1040 = t1034;
-        *(int*)&(a12) = t1040;
-        t31 = (double)(((int)(*(int*)&a12)));
-        if (t1040 < (int)0) {
-            t31 = (double)((((int)(*(int*)&a12)) + (double)((float)(4294967300.0f))));
-        }
-        t1042 = (float)((float)(0.5f));
-        v_l28 = (float)(t31);
-        t1043 = (float)((float)(1.0f));
-        t1045 = (float)((float)0);
-        do {
-            t1046 = g_015a4cbc;
-            t1047 = (float)(*(float*)((char*)(t1046) + (t1090)*4));
-            t1048 = g_016a20a0;
-            t1049 = (float)(*(float*)((char*)(t1048) + (t1090)*4));
-            v_l4 = (float)(t1047);
-            t32 = (double)fabs((double)(v_l4));
-            v_l32 = (float)(t1049);
-            *(float*)&(a12) = (float)(t32);
-            t1050 = (int)((int)1020);
-            do {
-                t1051 = g_016a209c;
-                t1052 = g_016a2098;
-                t1053 = (float)((float)(a12));
-                v_l12 = (float)(((float)*(float*)((char*)(t1050) + t1051) * v_l32));
-                v_l8 = (float)(((float)*(float*)((char*)(t1050) + t1052) * v_l32));
-                t35 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1051) * v_l32)));
-                *(float*)&(a16) = (float)(t35);
-                t36 = (double)fabs((double)(((float)*(float*)((char*)(t1050) + t1052) * v_l32)));
-                v_l36 = (float)(t36);
-                t1054 = (float)(v_l36);
-                do {
-                    if (t32 >= t35) {
-                        if (t1053 >= t1054) {
-                            t1055 = (float)(v_l12);
-                            t1056 = (float)(v_l8);
-                            t1057 = (float)(t1055 / t1047);
-                            t1058 = (float)(t1056 / t1053);
-                            t1059 = (float)(t1057 + t1043);
-                            t1060 = (float)(t1058 + t1043);
-                            t1061 = (float)(t1059 * t1042);
-                            t1062 = (float)(t1060 * t1042);
-                            if (t1047 >= t1045) {
-                                t1063 = (int)((int)0);
-                                break;
-                            }
-                            t1063 = (int)((int)1);
-                            break;
-                        }
-                    }
-                    if (t1054 >= (float)(a16)) {
-                        t1064 = (float)(v_l8);
-                        t1065 = (float)(v_l12);
-                        t1066 = (float)(t1047);
-                        t1067 = (float)(t1066 / t1064);
-                        t1068 = (float)(t1065 / t1054);
-                        t1069 = (float)(t1067 + t1043);
-                        t1070 = (float)(t1068 + t1043);
-                        t1061 = (float)(t1069 * t1042);
-                        t1062 = (float)(t1070 * t1042);
-                        if (t1064 >= t1045) {
-                            t1063 = (int)((int)4);
-                        } else {
-                            t1063 = (int)((int)5);
-                        }
-                    } else {
-                        t1071 = (float)(v_l12);
-                        t1072 = (float)(v_l8);
-                        t1073 = (float)(t1072 / t1071);
-                        t1074 = (float)(t1047);
-                        t1075 = (float)(t1074 / (float)(a16));
-                        t1076 = (float)(t1073 + t1043);
-                        t1077 = (float)(t1075 + t1043);
-                        t1061 = (float)(t1076 * t1042);
-                        t1062 = (float)(t1077 * t1042);
-                        t1063 = (int)((int)2);
-                        if (!(t1071 >= t1045)) {
-                            t1063 = (int)((int)3);
-                        }
-                    }
-                } while (0);
-                t1078 = (float)(v_l28);
-                t1079 = (float)(t1078);
-                t1080 = (float)(t1079 * t1061);
-                v_l24 = (float)(t1080);
-                t1081 = (int)(v_l24);
-                t1082 = (float)(t1078 * t1062);
-                t1083 = t1081;
-                v_l20 = (float)(t1082);
-                t1084 = (int)(v_l20);
-                t1085 = (int)(t1063 * t1034);
-                t1086 = (int)(t1085 + t1084);
-                t1087 = (int)(t1086 * t1034);
-                t1088 = (int)(t1087 + t1083);
-                t1089 = (unsigned char)(*(unsigned char*)((char*)(t1033) + (t1088)*2 + 1));
-                *(unsigned char*)((char*)(t46)) = (unsigned char)(t1089);
-                t46 = (int)(t46 + (int)1);
-                t1050 = (int)(t1050 - (int)4);
-            } while (t1050 >= (int)0);
-            t1036 = (int)(t1090 - (int)1);
-            t1090 = t1036;
-        } while (t1036 > v_l16);
-    }
-    return t1036;
-}
-
 // The planet's height map as the space minimap reads it: one 16 bit height per texel, face after face.
 struct cSpaceMapHeights : public SP::cTerrainMapBase {
     unsigned short* mpHeights;                                   // +0x10
@@ -3270,11 +2947,8 @@ float sSpaceMapSin[768];                                  // 0x016a2ca8
 float* spSpaceMapLonSin = sSpaceMapSin;                   // 0x015a4cc0
 float* spSpaceMapLatSin = sSpaceMapSin + 128;             // 0x015a4cc4: rows start half a turn on
 
-static __forceinline SP::cCubeMapCoord DirectionToCubeMap(const cSPVector3& v)
+static __forceinline SP::cCubeMapCoord AxesToCubeMap(const float& x, const float& y, const float& z)
 {
-    const float x = v.x;
-    const float y = v.y;
-    const float z = v.z;
     SP::cCubeMapCoord coord;
     const float ax = fabsf(x);
     const float ay = fabsf(y);
@@ -3293,6 +2967,74 @@ static __forceinline SP::cCubeMapCoord DirectionToCubeMap(const cSPVector3& v)
         coord.mFace = (x >= 0.0f) ? SP::kFace_PX : SP::kFace_NX;
     }
     return coord;
+}
+
+static __forceinline SP::cCubeMapCoord DirectionToCubeMap(const cSPVector3& v)
+{
+    const float x = v.x;
+    const float y = v.y;
+    const float z = v.z;
+    return AxesToCubeMap(x, y, z);
+}
+
+// The zoomed minimap's table: sines and cosines of the 128 latitudes, then of the 256 longitudes it shows.
+float sZoomedMapTable[768];                               // 0x016a20a8
+float* spZoomedMapTable = sZoomedMapTable;                // 0x015a4cbc
+
+// @ 0x00e0c820
+// Writes nRows rows of the 256 x 128 height texture of the zoomed minimap: fRange radians of latitude and twice that of
+// longitude around vCenter. bUpdateTable recomputes the angle table after the center or the range changed.
+void UpdateZoomedMiniMapTexture(SP::cTerrainMapSet* pMapSet, unsigned char* pTexels, int nFirstRow, int nRows, const cSPVector3& vCenter, float fRange, bool bUpdateTable)
+{
+    static float* spLatCos = spZoomedMapTable + 128;
+    static float* spLonSin = spLatCos + 128;
+    static float* spLonCos = spLonSin + 256;
+    static int sbTableReady = 0;
+    if (!sbTableReady || bUpdateTable) {
+        sbTableReady = 1;
+        const float fWidth = fRange * 2.0f;
+        const float fLatStep = fRange / 128.0f;
+        const float fLonStep = fWidth / 256.0f;
+        const float y = vCenter.y, x = vCenter.x, z = vCenter.z;
+        const float fLongitude = g_15a4bfc - atan2f(y, x) - fRange;
+        float fAngle = atan2f(z, sqrtf(x * x + y * y)) - fRange * 0.5f;
+        float* const pLatSin = spZoomedMapTable;
+        float* const pLatCos = spLatCos;
+        float* const pLonSin = spLonSin;
+        float* const pLonCos = spLonCos;
+        for (int i = 0; i < 128; ++i) {
+            pLatSin[i] = sinf(fAngle);
+            pLatCos[i] = cosf(fAngle);
+            fAngle += fLatStep;
+        }
+        fAngle = fLongitude;
+        for (int i = 0; i < 256; ++i) {
+            pLonSin[i] = sinf(fAngle);
+            pLonCos[i] = cosf(fAngle);
+            fAngle += fLonStep;
+        }
+    }
+
+    unsigned char* pTexel = pTexels;
+    const cSpaceMapHeights* const pMap = (const cSpaceMapHeights*)SP::ActiveTerrainSphere()->GetMapSet()->mMaps[0].mpObject;
+    const unsigned short* const pHeights = pMap->mpHeights;
+    const unsigned int nFaceSize = pMap->mFaceSize;
+
+    const int nTopRow = 127 - nFirstRow;
+    const int nEndRow = nTopRow - nRows;
+    for (int nRow = nTopRow; nRow > nEndRow; --nRow) {
+        const float fRadius = spLatCos[nRow];
+        cSPVector3 v;
+        v.z = spZoomedMapTable[nRow];
+        for (int nColumn = 255; nColumn >= 0; --nColumn) {
+            v.x = spLonSin[nColumn] * fRadius;
+            v.y = spLonCos[nColumn] * fRadius;
+            const SP::cCubeMapCoord coord = AxesToCubeMap(v.x, v.y, v.z);
+            const int nU = SseTruncToInt((float)nFaceSize * coord.mU);
+            const int nV = SseTruncToInt((float)nFaceSize * coord.mV);
+            *pTexel++ = ((const unsigned char*)&pHeights[(coord.mFace * nFaceSize + nV) * nFaceSize + nU])[1];
+        }
+    }
 }
 
 // @ 0x00e0cba0
@@ -3759,7 +3501,7 @@ void MinimapWin::Update()
             int mode = SP::GetCurrentGameMode();
             if (mode == 0x1654c01 || SP::GetCurrentGameMode() == SP::kTribeMode || SP::GetCurrentGameMode() == 0x1654c10) {
                 m358 = 0x10;
-                ((void (__cdecl*)(const float*, const void*, int, int, const float*, float, bool))FUN_00e0c820)((const float*)gs, g_16a40c8, 0, 0x80, m338, m350, (m35c & 3) != 0);
+                UpdateZoomedMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338, m350, (m35c & 3) != 0);
             } else {
                 m358 = 10;
                 UpdateSpaceMiniMapTexture((SP::cTerrainMapSet*)gs, (unsigned char*)g_16a40c8, 0, 0x80, *(const cSPVector3*)m338);

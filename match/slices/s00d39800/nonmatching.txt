@@ -1,2 +1,1 @@
 # bare-8hex-VA  diff-bytes  reason (one line each)
-00d3a0d0  768  NotifyNounCreatureCollision (/O2 /Ob2 /MD /Gy /TP /arch:SSE /GS-): equiv FAIL (execution fault inside HitBody on 1/35 inputs); best-effort port, cl keeps more values live across the two collision arms (size 902 vs 888)

@@ -120,6 +120,9 @@ struct HashIterator {
 struct CellIter {
     CellNode* mpNode;
     CellNode** mpBucket;
+    CellIter() {}
+    CellIter(CellNode* node, CellNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    CellIter(const CellIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
 };
 
 struct HashIterator_00a3b2c0 {
@@ -1147,96 +1150,93 @@ CellTable_00702a10::CellTable_00702a10(const CellTable_00702a10& other)
     }
 }
 
+// eastl::list<void*>::iterator, the type of cObjInfo::mLocation.
+struct ObjectIterator {
+    eastl::ListNodeBase* mpNode;
+    ObjectIterator(const ObjectIterator& x) : mpNode(x.mpNode) {}
+};
+static __forceinline ObjectIterator& ObjectLocation(SP::cObjInfo& info) { return *reinterpret_cast<ObjectIterator*>(info.mLocation); }
+
+// eastl::list<void*>::erase(iterator): steps to the next node, then unlinks and frees the one before it.
+static __forceinline ObjectIterator EraseObject(ObjectIterator position)
+{
+    position.mpNode = position.mpNode->mpNext;
+    eastl::ListNodeBase* const node = position.mpNode->mpPrev;
+    node->mpPrev->mpNext = node->mpNext;
+    node->mpNext->mpPrev = node->mpPrev;
+    operator delete(node);
+    return position;
+}
+
 // @ 0x00702af0
 void* SP::cHierGrid::Clear(int index)
 {
-    int result = 0;
-    SlotDeque* slots = AsSlotDeque(mObjInfoSlots);
-    SlotRecord* rec = &slots->mBlocks[static_cast<unsigned>(index) >> 7][index & 0x7f];
-
-    if (rec->mKey == 0xffffffffu) {
-        char* nodeRef = static_cast<char*>(rec->mPtr);
-        result = *reinterpret_cast<int*>(nodeRef + 8);
-        eastl::ListNodeBase* listNode = *reinterpret_cast<eastl::ListNodeBase**>(*reinterpret_cast<char**>(nodeRef) + 4);
-        listNode->mpNext->mpPrev = listNode->mpPrev;
-        listNode->mpPrev->mpNext = listNode->mpNext;
-        operator delete(listNode);
-        return reinterpret_cast<void*>(result);
+    void* object = 0;
+    SP::cObjInfo& info = (*AsSlotDeque(mObjInfoSlots))[index];
+    if (info.mCellID == 0xffffffffu) {
+        object = NodeValue(ObjectLocation(info).mpNode);
+        EraseObject(ObjectLocation(info));
+        return object;
     }
 
-    SP::cGrid* grid = mGrids.mpBegin + rec->mGridLevel;
-    HashIterator it;
-    AsCellMap(grid->mCells)->Find(&it, &rec->mKey);
-    if (it.mpNode == grid->mCells.mpBucketArray[grid->mCells.mnBucketCount])
-        return reinterpret_cast<void*>(result);
-
-    {
-        char* nodeRef = static_cast<char*>(rec->mPtr);
-        result = *reinterpret_cast<int*>(nodeRef + 8);
-        eastl::ListNodeBase* listNode = *reinterpret_cast<eastl::ListNodeBase**>(*reinterpret_cast<char**>(nodeRef) + 4);
-        listNode->mpNext->mpPrev = listNode->mpPrev;
-        listNode->mpPrev->mpNext = listNode->mpNext;
-        operator delete(listNode);
-    }
-
-    if (it.mpNode->mValue.second.mObjects.mNode.mpNext == &it.mpNode->mValue.second.mObjects.mNode) {
-        if (rec->mGridLevel > 0 && it.mpNode->mValue.second.mOctantFlags == 0) {
-            unsigned parent = 0;
-            unsigned child = 0;
-            GetParentChildInfo(rec->mKey, &parent, &child);
-            SP::cGrid* parentGrid = mGrids.mpBegin + (rec->mGridLevel - 1);
-            HashIterator it2;
-            AsCellMap(parentGrid->mCells)->Find(&it2, &parent);
-            if (it2.mpNode != parentGrid->mCells.mpBucketArray[parentGrid->mCells.mnBucketCount])
-                it2.mpNode->mValue.second.mOctantFlags &= static_cast<unsigned char>(~(1 << child));
-        }
-        if (grid->mMask != 0) {
-            unsigned h = CellMaskHash(rec->mKey);
-            int w = static_cast<int>(h >> 3);
-            unsigned char bit = static_cast<unsigned char>(1 << (h & 7));
-            grid->mMask[w] &= static_cast<unsigned char>(~bit);
-            int lvl = rec->mGridLevel;
-            while (lvl > 0 &&
-                   mGrids.mpBegin[lvl - 1].mMask != 0 &&
-                   mGrids.mpBegin[lvl].mMask[w] == 0 &&
-                   mGrids.mpBegin[lvl].mChildMask[w] == 0) {
-                lvl--;
-                unsigned char b = static_cast<unsigned char>(w);
-                w >>= 3;
-                unsigned char m = static_cast<unsigned char>(1 << (b & 7));
-                mGrids.mpBegin[lvl].mChildMask[w] &= static_cast<unsigned char>(~m);
+    SP::cGrid& grid = mGrids[info.mLevel];
+    CellMap& cells = *AsCellMap(grid.mCells);
+    HashIterator_00a3b2c0 it;
+    cells.Find_00a3b2c0(&it, &info.mCellID);
+    if (it.mpNode != cells.mpBucketArray[cells.mnBucketCount]) {
+        object = NodeValue(ObjectLocation(info).mpNode);
+        EraseObject(ObjectLocation(info));
+        if (it.mpNode->mValue.second.mObjects.mNode.mpNext == &it.mpNode->mValue.second.mObjects.mNode) {
+            if (info.mLevel > 0 && it.mpNode->mValue.second.mOctantFlags == 0) {
+                const int& parentLevel = info.mLevel - 1;
+                unsigned int parentID, childIndex;
+                GetParentChildInfo(info.mCellID, &parentID, &childIndex);
+                CellMap& parentCells = *AsCellMap(mGrids[parentLevel].mCells);
+                HashIterator_00a3b2c0 parent;
+                parentCells.Find_00a3b2c0(&parent, &parentID);
+                if (parent.mpNode != parentCells.mpBucketArray[parentCells.mnBucketCount])
+                    parent.mpNode->mValue.second.mOctantFlags &= ~(1 << childIndex);
             }
-        }
-        CellIter found = { it.mpNode, it.mpBucket };
-        AsCellMap(grid->mCells)->DoErase(found);
-        if (grid->mCells.mnElementCount == 0) {
-            int lvl = rec->mGridLevel;
-            int leaf = mLeafLevel;
-            if (lvl == mLeafLevel && lvl == mTopLevel) {
-                mLeafLevel = 0;
-                mTopLevel = 1000;
-                return reinterpret_cast<void*>(result);
-            }
-            if (lvl == leaf) {
-                mLeafLevel = leaf - 1;
-                while (mLeafLevel >= mTopLevel) {
-                    if (mGrids.mpBegin[mLeafLevel].mCells.mnElementCount != 0)
-                        return reinterpret_cast<void*>(result);
-                    mLeafLevel--;
+            if (grid.mMask != 0) {
+                unsigned int hash = CellMaskHash(info.mCellID);
+                int byteIndex = hash >> 3;
+                grid.mMask[byteIndex] &= ~(1 << (hash & 7));
+                int level = info.mLevel;
+                while (level > 0 && mGrids[level - 1].mMask != 0 && mGrids[level].mMask[byteIndex] == 0 && mGrids[level].mChildMask[byteIndex] == 0) {
+                    level--;
+                    const int childBit = 1 << (byteIndex & 7);
+                    byteIndex >>= 3;
+                    mGrids[level].mChildMask[byteIndex] &= ~childBit;
                 }
-                return reinterpret_cast<void*>(result);
             }
-            if (lvl == mTopLevel) {
-                mTopLevel++;
-                while (mTopLevel < mLeafLevel) {
-                    if (mGrids.mpBegin[mTopLevel].mCells.mnElementCount != 0)
-                        return reinterpret_cast<void*>(result);
-                    mTopLevel++;
+            CellIter found(it.mpNode, it.mpBucket);
+            cells.DoErase(found);
+            if (cells.mnElementCount == 0) {
+                const int level = info.mLevel;
+                if (level == mLeafLevel && level == mTopLevel) {
+                    mLeafLevel = 0;
+                    mTopLevel = 1000;
+                } else if (level == mLeafLevel) {
+                    for (;;) {
+                        mLeafLevel--;
+                        if (!(mLeafLevel >= mTopLevel))
+                            break;
+                        if (mGrids[mLeafLevel].mCells.mnElementCount != 0)
+                            break;
+                    }
+                } else if (level == mTopLevel) {
+                    for (;;) {
+                        mTopLevel++;
+                        if (!(mTopLevel < mLeafLevel))
+                            break;
+                        if (mGrids[mTopLevel].mCells.mnElementCount != 0)
+                            break;
+                    }
                 }
             }
         }
     }
-    return reinterpret_cast<void*>(result);
+    return object;
 }
 
 // @ 0x00702da0

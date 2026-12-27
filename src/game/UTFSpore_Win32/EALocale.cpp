@@ -973,46 +973,71 @@ __declspec(noinline) void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t**
 }
 }}  // namespace EA::Locale
 
+namespace EA { namespace Locale {
+// A parsed format field with the constructor and destructor of its eastl::fixed_string; FormatField, which
+// Locale_ParseFormat fills, is the same 0x4c bytes without them.
+struct FormatTextAllocator : eastl::fixed_vector_allocator {
+    FormatTextAllocator(void* pPool) { mpPoolBegin = pPool; }
+    FormatTextAllocator(const FormatTextAllocator& x) { mpPoolBegin = x.mpPoolBegin; }
+};
+struct FormatTextBase {
+    wchar_t*            mpBegin;
+    wchar_t*            mpEnd;
+    wchar_t*            mpCapacity;
+    FormatTextAllocator mAllocator;
+
+    FormatTextBase(const FormatTextAllocator& a) : mAllocator(a) {}
+};
+struct FormatText : FormatTextBase {
+    wchar_t mBuffer[16];
+
+    FormatText() : FormatTextBase(FormatTextAllocator(mBuffer))
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
+        *mpBegin = 0;
+    }
+    ~FormatText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin != 0)
+            mAllocator.deallocate(mpBegin);
+    }
+};
+struct ParsedFormatField {
+    FormatText text;   // 0x00
+    uint32_t   flags;  // 0x34
+    uint32_t   type;   // 0x38
+    uint32_t   width;  // 0x3c
+    uint32_t   prec;   // 0x40
+    wchar_t*   begin;  // 0x44
+    wchar_t*   end;    // 0x48
+};
+}}  // namespace EA::Locale
+
 // @ 0x0087f370
 namespace EA { namespace Locale {
+// Gives the fields of dst the width, precision and flags that the format string str has for the same field type.
 __declspec(noinline) char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wchar_t* str)
 {
-    if (str == 0)
-        return 1;
-    FormatField fields[16];
-    for (int i = 0; i < 16; ++i)
-        fields[i].text.Init();
-    int fieldCount = 16;
-    wchar_t* tail = 0;
-    if (!::Locale_ParseFormat((wchar_t*)str, fields, &fieldCount, &tail)) {
-        for (int i = 15; i >= 0; --i)
-            fields[i].text.Release();
-        return 0;
-    }
-    if (fieldCount > 0) {
-        FormatField* srcField = fields;
-        int remaining = fieldCount;
-        do {
-            if (count > 0) {
-                uint32_t type = srcField->type;
-                FormatField* dstField = dst;
-                int dstRemaining = count;
-                do {
-                    if (dstField->type == type) {
-                        dstField->width = srcField->width;
-                        dstField->prec  = srcField->prec;
-                        dstField->flags = (dstField->flags & 0x38) | srcField->flags;
+    if (str != 0) {
+        ParsedFormatField fields[16];
+        int fieldCount = 16;
+        wchar_t* tail;
+        if (::Locale_ParseFormat((wchar_t*)str, (FormatField*)fields, &fieldCount, &tail)) {
+            for (int i = 0; i < fieldCount; ++i) {
+                const ParsedFormatField& field = fields[i];
+                for (int j = 0; j < count; ++j) {
+                    if (dst[j].type == field.type) {
+                        dst[j].width = field.width;
+                        dst[j].prec = field.prec;
+                        dst[j].flags = (dst[j].flags & 0x38) | field.flags;
                     }
-                    ++dstField;
-                    --dstRemaining;
-                } while (dstRemaining != 0);
+                }
             }
-            ++srcField;
-            --remaining;
-        } while (remaining != 0);
+        } else {
+            return 0;
+        }
     }
-    for (int i = 15; i >= 0; --i)
-        fields[i].text.Release();
     return 1;
 }
 }}  // namespace EA::Locale

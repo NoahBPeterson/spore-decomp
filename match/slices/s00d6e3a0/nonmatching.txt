@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-00d6e3a0  562  SP::PLAY_FIGHT_Tick (743 vs 724): 8-arg creature tick; full behavioural reconstruction, but the frame size and the per-condition instruction scheduling (shift/test byte-extraction, spill placement) diverge; equiv FAIL (5/13 valid inputs mismatched, all only in the undefined upper byte of the byte return: original 0xff01 vs ours 0x0001, low byte equal)
 00d6e910  1245  SP::PERSONAL_SPACE_Tick (1437 vs 1430): large 7-arg mode switch over st->[4]; full structural reconstruction, but frame layout and basic-block ordering diverge; equiv FAIL (1/327 valid inputs mismatched, only in the undefined upper byte of the byte return: original 0xff01 vs ours 0x0001, low byte equal)

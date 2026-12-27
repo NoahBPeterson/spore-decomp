@@ -2900,148 +2900,127 @@ int FightAction::FUN_00d678d0(U8 param)
     return 1;
 }
 
+static __forceinline bool HasBit(U32 nFlags, int nBit) { return (nFlags >> nBit) & 1; }
+struct FightContext {                                        // what started the behavior
+    void*      mpField00;                                    // +0x00
+    Combatant* mpTarget;                                     // +0x04
+    VT*        mpSubject;                                    // +0x08
+};
+struct VTNoArg { virtual void q00(); virtual void q01(); virtual void q02(); virtual void* q03(); };   // +0x0c without an argument
+struct FightNeighbour { void* mpField00; void* mpField04; VT* mpCreature; };
+struct FightNeighbourFilter { FightNeighbourFilter() {} };
+struct FightNeighbours {                                     // the valid entries of a creature's neighbour list
+    FightNeighbour** mpCur;
+    FightNeighbour** mpEnd;
+    FightNeighbourFilter mFilter;
+    // 0x00b41a40; the body is visible here because the filter's stack slot depends on it not being written
+    __declspec(noinline) FightNeighbours(void* pList, const FightNeighbourFilter& filter)
+    {
+        mpCur = ((FightNeighbour***)pList)[0];
+        mpEnd = ((FightNeighbour***)pList)[1];
+        if (mpCur != mpEnd && !((bool(__thiscall*)(void*, void*))::SP_IsValidNeighbourEntry)(&mFilter, *mpCur))
+            FUN_00b3d850(this);
+    }
+    __forceinline bool empty() const { return mpCur == mpEnd; }
+    __forceinline FightNeighbour* operator*() const { return *mpCur; }
+    __forceinline void operator++()
+    {
+        do {
+            ++mpCur;
+            if (mpCur == mpEnd)
+                break;
+        } while (!((bool(__thiscall*)(void*, void*))::SP_IsValidNeighbourEntry)(&mFilter, *mpCur));
+    }
+};
 // @ 0x00d679e0
-char FIGHT_Activate(Creature* c, int a2, int a3, int a4, U32 bits, FightAction* fa, void* arg7)
+// Starts the fight behavior of a creature: finds what it fights (the subject of its attack stimulus, or else the target
+// in the activation context), calls or warns its neighbours, and picks a fight slot.  Returns false without a target.
+bool FIGHT_Activate(Creature* c, int, int, int, U32 bits, FightAction* fa, FightContext* pContext)
 {
-    (void)a2; (void)a3; (void)a4;
-
-    if (fa != 0) {
+    if (fa)
         ((SP::FightMem*)fa)->Init((SP::cSPCreatureBase_s00d6_61a0*)c);
-    }
-    if ((bits & 0x20) != 0) {
+    if (bits & 0x20)
         fa->mByte4F = 1;
-    }
 
-    void* combatant = 0;
-    void* foundCreature = 0;
-    int   haveFound = 0;
-
-    if (((c->mFlagsB58 >> 8) & 1) != 0) {
-        void* played = c->mpB4C->mStimuli.Find(0x10, 0);
-        if (played != 0) {
-            if (SP::GetCurrentGameMode() != 0x1654c10) {
-                void* animal = SP_GetAnimalFromStimulus(played);
-                if (animal != 0 && ((Creature*)animal)->mFlagB5E == 0) {
-                    combatant = (void*)&((Creature*)animal)->mCombatant;
-                    foundCreature = animal;
-                    haveFound = 1;
+    Combatant* pTarget = 0;
+    cSPCreatureBase* pTargetCreature = 0;
+    if (HasBit(c->mFlagsB58, 8)) {
+        void* pStimulus = c->mpB4C->mStimuli.Find(0x10, 0);
+        if (pStimulus) {
+            if (SP::GetCurrentGameMode() == 0x1654c10) {
+                Combatant* pCombatant = (Combatant*)GetStimulusCreature((cStimulusContext*)pStimulus);
+                if (pCombatant && FUN_008e7f80(pCombatant) != 2) {
+                    pTarget = pCombatant;
+                    pTargetCreature = (cSPCreatureBase*)SP_GetCreatureFromStimulus(pCombatant);
                 }
             } else {
-                void* y = GetStimulusCreature((cStimulusContext*)played);
-                if (y != 0 && FUN_008e7f80(y) != 2) {
-                    combatant = y;
-                    foundCreature = SP_GetCreatureFromStimulus(y);
-                    haveFound = 1;
+                Creature* pAnimal = (Creature*)SP_GetAnimalFromStimulus(pStimulus);
+                if (pAnimal && !pAnimal->mFlagB5E) {
+                    pTarget = &pAnimal->mCombatant;
+                    pTargetCreature = (cSPCreatureBase*)pAnimal;
                 }
             }
         }
     }
 
-    if (haveFound) {
-        if (foundCreature != 0 && ExtinguishTarget((cSPCreatureBase *)foundCreature) == 0) {
-            return 0;
+    if (!pTarget) {
+        VT* pNoun = 0;
+        if (pContext) {
+            pNoun = pContext->mpSubject;
+            pTarget = pContext->mpTarget;
+        } else
+            pTarget = 0;
+        VT* pSubject = pNoun ? (VT*)pNoun->q03(0x1186577) : 0;
+        VT* pOldSubject = (VT*)fa->mpField20;
+        if (pSubject != pOldSubject) {
+            if (pSubject)
+                pSubject->q47();
+            fa->mpField20 = pSubject;
+            if (pOldSubject)
+                pOldSubject->q48();
         }
-    } else {
-        void* esi = 0;
-        if (arg7 != 0) {
-            void* q = ((Arg7Object*)arg7)->mpField08;
-            combatant = ((Arg7Object*)arg7)->mpField04;
-            if (q != 0) {
-                esi = ((VT*)q)->q03(0x1186577);
-            }
-        } else {
-            combatant = 0;
-        }
-
-        void* old = fa->mpField20;
-        if (esi != old) {
-            if (esi != 0) {
-                ((VT*)esi)->q47();
-            }
-            fa->mpField20 = esi;
-            if (old != 0) {
-                ((VT*)old)->q48();
-            }
-        }
-
-        if (combatant == 0) {
-            return 0;
-        }
-        {
-            void* x = ((VT*)combatant)->q23(0xce9f6639);
-            if (x != 0 && ExtinguishTarget((cSPCreatureBase *)x) == 0) {
-                return 0;
-            }
-        }
+        if (pTarget)
+            pTargetCreature = (cSPCreatureBase*)pTarget->q23(0xce9f6639);
     }
+    if (!pTarget || (pTargetCreature && !ExtinguishTarget(pTargetCreature)))
+        return false;
 
-    c->q33(combatant, 1, 0);
+    c->q33(pTarget, 1, 0);
 
-    if (((bits >> 2) & 1) != 0 && ((bits >> 4) & 1) == 0) {
+    if (HasBit(bits, 2) && !HasBit(bits, 4)) {
         ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x2481df9, -1, 0);
-
-        U32 local[3];
-        local[0] = 0;
-        local[1] = 0;
-        local[2] = 0;
-        ((FnB41A40*)local)->f(c->mField1124, fa);
-
-        void** p = (void**)local[0];
-        void** e = (void**)local[1];
-        while (p != e) {
-            void* entry = *p;
-            void* obj = ((EntryWithPtr*)entry)->mpField08;
-            if (obj != 0 && ((VT*)obj)->q08() == (void*)0x18eb45e) {
-                void* sp1 = SP_GetSpeciesProfile(obj);
-                void* sp2 = SP_GetSpeciesProfile(c);
-                if (sp1 == sp2) {
-                    void* r = ((VT*)combatant)->q03(0);
-                    B4CObj* stim = ((HasB4C*)obj)->mpB4C;
-                    stim->mStimuli.Add(0x800000, 0, 10.0f, (StimulusTarget*)r);
-                }
-            }
-            do {
-                p++;
-            } while (p != e && !SP_IsValidNeighbourEntry(*p));
+        for (FightNeighbours neighbours(c->mField1124, FightNeighbourFilter()); !neighbours.empty(); ++neighbours) {
+            VT* pNeighbour = (*neighbours)->mpCreature;
+            if (pNeighbour && pNeighbour->q08() == (void*)0x18eb45e
+                && SP_GetSpeciesProfile(pNeighbour) == SP_GetSpeciesProfile(c))
+                ((HasB4C*)pNeighbour)->mpB4C->mStimuli.Add(0x800000, 0, 10.0f, (StimulusTarget*)((VTNoArg*)pTarget)->q03());
         }
+    } else if (!c->mSubSys.q62()) {
+        ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x39e477b, -1, 0);
     } else {
-        if (!c->mSubSys.q62()) {
-            ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x39e477b, -1, 0);
-        } else {
-            ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
-        }
+        ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
     }
 
-    U8 flag = 0;
-    if (c->mpB4C->mField1D8 != 0x2d852e6) {
-        void* played = c->mpB4C->mStimuli.Find(0x400, 0);
-        if (played != 0) {
-            if (!((C_s00c0_bd70*)c)->Flag388()) {
-                fa->mField38 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x35ee23c, -1, 0);
-            }
-            flag = 1;
-        }
+    bool bCalled = false;
+    if (c->mpB4C->mField1D8 != 0x2d852e6 && c->mpB4C->mStimuli.Find(0x400, 0)) {
+        if (!((C_s00c0_bd70*)c)->Flag388())
+            fa->mField38 = ((cSPCreatureBase_s00c1_2310*)c)->InterruptAnimation(0x35ee23c, -1, 0);
+        bCalled = true;
     }
 
     fa->mF58 = 0.0f;
-
-    U8 arg = (flag != 0 || ((c->mFlagsB58 >> 8) & 1) != 0) ? 1 : 0;
-    fa->FUN_00d678d0(arg);
-
+    fa->FUN_00d678d0(bCalled || HasBit(c->mFlagsB58, 8));
     fa->mByte44 = 1;
     c->mSubSys.q59();
     c->mFlagsB58 |= 0x2000;
     ((cSPCreatureBase_s00c1_8b40*)c)->FUN_00c19940(false);
 
-    if (combatant != 0) {
-        void* x = ((VT*)combatant)->q23(0x4f176642);
-        if (x != 0 && ((CStage_s00c2_32b0*)x)->hasA()) {
-            void* r = ((VT*)c)->q03(0xee3f516e);
-            B4CObj* stim = ((HasB4C*)x)->mpB4C;
-            stim->mStimuli.Add(0, 0x80, 10.0f, (StimulusTarget*)r);
-        }
+    if (pTarget) {
+        HasB4C* pCitizen = (HasB4C*)pTarget->q23(0x4f176642);
+        if (pCitizen && ((CStage_s00c2_32b0*)pCitizen)->hasA())
+            pCitizen->mpB4C->mStimuli.Add(0, 0x80, 0.25f, (StimulusTarget*)c->q03(0xee3f516e));
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d67d30

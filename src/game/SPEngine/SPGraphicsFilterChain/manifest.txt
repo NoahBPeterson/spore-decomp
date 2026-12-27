@@ -44,3 +44,4 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Notify3@cFilterChain@@QAEXHPAHG@Z  006f9e20  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Dispatch@cFilterChain@@QAEXPAUFilterTables@@PAUFilterOp@@HHHHH@Z  006f79a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?RemoveAt@cFilterChain@@QAEXH@Z  006f9020  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?GetCameraMotion@cFilterChain@@QAEMXZ  006f46f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -947,8 +947,8 @@ extern "C" cCreatureBase_s00c2_b170*  FUN_00f19200(cGameData* obj) throw(...);  
 extern "C" cBuilding*      FUN_00c0c340(cGameData* obj) throw(...);                      // 0x00c0c340
 inline Vector3 normalized_safe(const Vector3& v) { Vector3 r; SP::normalized_safe(&r, &v); return r; }  // 0x00449c20
 struct Vec3_s00cb2770;                                                     // defined in SPBake/_at_00450000.cpp
-float   Dot3_s00cb2770(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);  // 0x00455cc0
-inline float Dot3(const Vector3& a, const Vector3& b) { return Dot3_s00cb2770((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }
+float   Dot3_s00455cc0(const Vec3_s00cb2770* a, const Vec3_s00cb2770* b);  // 0x00455cc0
+inline float Dot3(const Vector3& a, const Vector3& b) { return Dot3_s00455cc0((const Vec3_s00cb2770*)&a, (const Vec3_s00cb2770*)&b); }
 float   TimeOfClosestApproach(const Vector3* posA, const Vector3* velA,
                               const Vector3* posB, const Vector3* velB); // 0x00c297d0
 float   DistanceAtTime(const Vector3* posA, const Vector3* velA,

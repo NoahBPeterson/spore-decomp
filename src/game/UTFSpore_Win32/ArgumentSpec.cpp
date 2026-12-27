@@ -1578,30 +1578,30 @@ tArgError cArgumentSpec::ParseArgument(const cArgInfo& ai, const char* str, cIPa
 // @ 0x0083b580
 tArgError cArgumentSpec::ParseOptionArgs(const ArgInfoVec& args, const char**& curArg, const char** endArg, cIParser* parser)
 {
-    int nArgs = (int)(args.mpEnd - args.mpBegin);
-    int nUsed = 0;
-    bool bVector = false;
+    const uint32_t nArgs = args.size();
+    uint32_t nUsed = 0;
+    bool bRepeated = false;
     while (curArg < endArg) {
         if (nUsed >= nArgs) break;
-        const char* s = *curArg;
-        if (s[0] == '-' && isalpha((unsigned char)s[1])) break;
-        tArgError r;
-        if (nUsed == nArgs - 1 && (args.mpBegin[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
-            bVector = true;
-            r = parser ? ParseVectorArgument(args.mpBegin[nUsed], s, parser)
-                       : ParseVectorArgument(args.mpBegin[nUsed], s);
+        if ((*curArg)[0] == '-' && isalpha((unsigned char)(*curArg)[1])) break;
+        tArgError error;
+        if (nUsed == nArgs - 1 && (args[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+            bRepeated = true;
+            error = parser ? ParseVectorArgument(args[nUsed], *curArg, parser)
+                           : ParseVectorArgument(args[nUsed], *curArg);
         } else {
-            r = parser ? ParseArgument(args.mpBegin[nUsed], s, parser)
-                       : ParseArgument(args.mpBegin[nUsed], s);
+            error = parser ? ParseArgument(args[nUsed], *curArg, parser) : ParseArgument(args[nUsed], *curArg);
             ++nUsed;
         }
-        if (r != EA::ArgScript::kArgNoError) return r;
+        if (error != EA::ArgScript::kArgNoError)
+            return error;
         ++curArg;
     }
-    if (!bVector && nUsed < nArgs && args.mpBegin[nUsed].mIsDependent) {
-        int i = nUsed;
-        while (i < nArgs && args.mpBegin[i].mIsDependent) ++i;
-        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", i - nUsed);
+    if (!bRepeated && nUsed < nArgs && args[nUsed].mIsDependent) {
+        const uint32_t nFirst = nUsed;
+        while (nUsed < nArgs && args[nUsed].mIsDependent)
+            ++nUsed;
+        Sprintf(&mErrorString, "Not enough arguments: expecting at least %d more", nUsed - nFirst);
         return EA::ArgScript::kArgErrorNotEnoughArgs;
     }
     return EA::ArgScript::kArgNoError;
@@ -1643,45 +1643,46 @@ tArgError cArgumentSpec::ParseOption(const char**& curArg, const char** endArg, 
 tArgError cArgumentSpec::Parse(int argc, const char** argv, cIParser* parser)
 {
     mErrorString.assign("no error", "");
-    const char* prog = argv[0];
     const char** end = argv + argc;
+    const char* name = *argv;
     mFlags = 0;
-    const char** cur = argv + 1;
-    int nDefaults = (int)(mDefaultArguments.mpEnd - mDefaultArguments.mpBegin);
-    int nUsed = 0;
-    while (cur < end) {
-        const char* s = *cur;
+    ++argv;
+    const uint32_t nDefaults = mDefaultArguments.size();
+    uint32_t nUsed = 0;
+    while (argv < end) {
+        const char* s = *argv;
         if (s[0] == '-' && isalpha((unsigned char)s[1])) {
-            tArgError r = ParseOption(cur, end, parser);
-            if (r != EA::ArgScript::kArgNoError) {
-                if (r == EA::ArgScript::kArgHelpRequested)
-                    CreateHelpString(prog, &mErrorString, EA::ArgScript::kHelpFull);
-                return r;
+            const tArgError error = ParseOption(argv, end, parser);
+            if (error != EA::ArgScript::kArgNoError) {
+                if (error == EA::ArgScript::kArgHelpRequested)
+                    CreateHelpString(name, &mErrorString, EA::ArgScript::kHelpFull);
+                return error;
             }
         } else {
             if (nUsed >= nDefaults) {
                 Sprintf(&mErrorString, "Too many default arguments (expecting at most %d)\n", nDefaults);
                 return EA::ArgScript::kArgErrorTooManyArgs;
             }
-            const cArgInfo& ai = mDefaultArguments.mpBegin[nUsed];
-            tArgError r;
-            if (nUsed == nDefaults - 1 && (ai.mType & EA::ArgScript::kTypeRepeatLastFlag)) {
-                r = parser ? ParseVectorArgument(ai, s, parser) : ParseVectorArgument(ai, s);
+            tArgError error;
+            if (nUsed + 1 == nDefaults && (mDefaultArguments[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+                error = parser ? ParseVectorArgument(mDefaultArguments[nUsed], *argv, parser)
+                               : ParseVectorArgument(mDefaultArguments[nUsed], *argv);
+            } else if (parser) {
+                error = ParseArgument(mDefaultArguments[nUsed], *argv, parser);
+                ++nUsed;
             } else {
-                r = parser ? ParseArgument(ai, s, parser) : ParseArgument(ai, s);
+                error = ParseArgument(mDefaultArguments[nUsed], *argv);
                 ++nUsed;
             }
-            if (r != EA::ArgScript::kArgNoError)
-                return r;
-            ++cur;
+            if (error != EA::ArgScript::kArgNoError)
+                return error;
+            ++argv;
         }
     }
-    if (nUsed < nDefaults) {
-        const cArgInfo& ai = mDefaultArguments.mpBegin[nUsed];
-        if (ai.mIsDependent && (ai.mType & EA::ArgScript::kTypeRepeatLastFlag) == 0) {
-            mErrorString.assign("Not enough arguments");
-            return EA::ArgScript::kArgErrorNotEnoughArgs;
-        }
+    if (nUsed < nDefaults && mDefaultArguments[nUsed].mIsDependent
+        && !(mDefaultArguments[nUsed].mType & EA::ArgScript::kTypeRepeatLastFlag)) {
+        mErrorString.assign("Not enough arguments");
+        return EA::ArgScript::kArgErrorNotEnoughArgs;
     }
     return EA::ArgScript::kArgNoError;
 }

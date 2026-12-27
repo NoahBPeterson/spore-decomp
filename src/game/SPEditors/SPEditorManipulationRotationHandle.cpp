@@ -754,7 +754,7 @@ struct cTransform {
 // ---- items of slice s005b5110 end
 
 // @ 0x005a9c40
-__declspec(noinline) bool IntersectRaySphere_s00b82470(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance)
+__declspec(noinline) bool IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance)
 {
     Vec3_s00b82470 d = origin - center;
     float a = direction.Dot(direction);
@@ -944,7 +944,7 @@ bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
         float dy = b->pos.y - cam->pos.y;
         float dz = b->pos.z - cam->pos.z;
         float r = sqrtf((dx * dx + dy * dy) + dz * dz);
-        if (IntersectRaySphere_s00b82470(*(const Vec3_s00b82470*)&org, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&b->pos, r, &t)) {
+        if (IntersectRaySphere(*(const Vec3_s00b82470*)&org, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&b->pos, r, &t)) {
             v.x = (org.x + dir.x * t) - b->pos.x;
             v.y = (org.y + dir.y * t) - b->pos.y;
             v.z = (org.z + dir.z * t) - b->pos.z;
@@ -987,7 +987,7 @@ bool mig5a9d40::cManipDrag::OnMouse(float x, float y, int)
                     dy = b->pos.y - cam->pos.y;
                     dz = b->pos.z - cam->pos.z;
                     r = sqrtf((dx * dx + dy * dy) + dz * dz);
-                    if (!IntersectRaySphere_s00b82470(*(const Vec3_s00b82470*)&q, *(const Vec3_s00b82470*)&wn, *(const Vec3_s00b82470*)&b->pos, r, &t))
+                    if (!IntersectRaySphere(*(const Vec3_s00b82470*)&q, *(const Vec3_s00b82470*)&wn, *(const Vec3_s00b82470*)&b->pos, r, &t))
                         skipped = true;
                     else {
                         Vec3 h;
@@ -1364,7 +1364,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
         } else {
             float t = 0.0f;
             float radius = Length(block->mPosition - mRotationHandle->GetPosition());
-            if (IntersectRaySphere_s00b82470(*(const Vec3_s00b82470*)&origin, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&block->mPosition, radius, &t)) {
+            if (IntersectRaySphere(*(const Vec3_s00b82470*)&origin, *(const Vec3_s00b82470*)&dir, *(const Vec3_s00b82470*)&block->mPosition, radius, &t)) {
                 delta = origin + dir * t - block->mPosition;
             } else {
                 Plane plane(dir, block->mPosition);
@@ -1376,7 +1376,7 @@ void cSPEditorManipulationRotationHandle::Reset(float deltaMs)
                 Vector3 toward = Normalize(block->mPosition - hit);
                 radius = Length(block->mPosition - mRotationHandle->GetPosition());
                 block = mBlock;
-                if (!IntersectRaySphere_s00b82470(*(const Vec3_s00b82470*)&rayOrigin, *(const Vec3_s00b82470*)&toward, *(const Vec3_s00b82470*)&block->mPosition, radius, &t))
+                if (!IntersectRaySphere(*(const Vec3_s00b82470*)&rayOrigin, *(const Vec3_s00b82470*)&toward, *(const Vec3_s00b82470*)&block->mPosition, radius, &t))
                     return;
                 delta = toward * t + hit - block->mPosition;
             }

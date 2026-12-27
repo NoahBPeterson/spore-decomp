@@ -19,3 +19,4 @@
 ../src/game/SPEngine/SPMathUtilities.cpp  ?ComputeConvexHull@SP@@YAHPAV?$Vector3Template@M$0A@@fpu@math@rw@@H0@Z  00699a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?Evaluate@HermiteTrack@@QAEMM@Z  0069a5f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPMathUtilities.cpp  ?FindOrthoVector@SP@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@ABV2345@@Z  006985b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPMathUtilities.cpp  ?Matrix3FromDirections@SP@@YAPAV?$Matrix33Template@M$0A@@fpu@math@rw@@PAV2345@ABV?$Vector3Template@M$0A@@345@1@Z  0069b1c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
