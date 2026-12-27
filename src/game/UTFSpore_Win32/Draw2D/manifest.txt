@@ -44,3 +44,4 @@
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillTriGrad@Draw2D_s0095_41d0@UTFWin@EA@@QAEXABUPoint2D_s0095_41d0@23@I0I0I@Z  009544f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?DrawTextGlyphs@Draw2D_s0095_59a0@UTFWin@EA@@QAEXPBGPBUGlyphLayoutInfo_s0095_59a0@Text@3@I@Z  00955e20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/Draw2D.cpp  ?Construct@Renderable2DMemoryManager@UTFWin@EA@@QAEPAU123@XZ  00953430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Draw2D.cpp  ?FillQuadGrad@Draw2D_s0095_4a00@UTFWin@EA@@QAEXABUPoint2D@23@I0I0I0I@Z  00954a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

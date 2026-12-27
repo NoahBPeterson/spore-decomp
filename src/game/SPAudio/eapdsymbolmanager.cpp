@@ -342,11 +342,11 @@ public:
     ~Hashtable();                                                     // 0xa672e0
     __declspec(noinline) void ClearBucketsRaw(HashNode** arr, uint32_t n); // 0xa66bf0
     HashIter  find(const uint32_t& key);                              // 0x645ed0
-    HashIter  erase(HashIter it);                                     // 0xa66cc0
+    HashIter* erase(HashIter* result, HashNode* node, HashNode** bucket);   // 0xa66cc0 (returns the next position through result)
     void*     DoAllocateBuckets(uint32_t n);                          // 0xa66ac0
     void      Rehash(uint32_t n);                                     // 0xa66b40
     bool      Init(uint32_t a, uint32_t b, uint32_t c);               // 0xa67440
-    HashIter* DoInsertValue(HashIter* sret, const KeyValue* value, const uint32_t* key); // 0xa67370
+    HashIter  DoInsertValue(const KeyValue* value, const uint32_t* key);                    // 0xa67370
 };
 
 class SymbolManager {
@@ -1233,40 +1233,75 @@ void SymbolManager::GetPeakUsage(uint32_t* a, uint32_t* b, uint32_t* c)
 }
 
 // @ 0x00a66cc0
-HashIter Hashtable::erase(HashIter it)
+HashIter* Hashtable::erase(HashIter* result, HashNode* node, HashNode** bucket)
 {
-    HashNode* node = it.mpNode;
-    HashNode* p = node;
-    HashNode** bucket = it.mpBucket;
-    HashIter out;
-    out.mpNode = node->mpNext;
-    out.mpBucket = bucket;
-    if (!out.mpNode) {
+    int t1000;
+    int t1001;
+    int t1003;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1019;
+    int t1029;
+    t1000 = (int)node;
+    t1001 = (int)(*(int*)((char*)(t1000) + 8));
+    t1003 = (int)bucket;
+    t1005 = (int)result;
+    t1008 = (int)this;
+    *(int*)((char*)(t1005) + 4) = (int)(t1003);
+    *(int*)((char*)(t1005)) = (int)(t1001);
+    if (t1001 == (int)0) {
+        t1009 = (int)((int)4);
         do {
-            ++out.mpBucket;
-            out.mpNode = *out.mpBucket;
-        } while (!out.mpNode);
+            *(int*)((char*)(t1005) + 4) += t1009;
+            int* lq1 = (int*)((char*)(t1005) + 4);
+            t1010 = (int)(*lq1);
+            t1011 = (int)(*(int*)((char*)(t1010)));
+            *(int*)((char*)(t1005)) = (int)(t1011);
+        } while (t1011 == (int)0);
     }
-    HashNode* head = *bucket;
-    if (head == node) {
-        *bucket = head->mpNext;
+    t1012 = (int)(*(int*)((char*)(t1003)));
+    if (t1012 == t1000) {
+        t1013 = (int)(*(int*)((char*)(t1012) + 8));
+        *(int*)((char*)(t1003)) = (int)(t1013);
     } else {
-        HashNode* prev = head;
-        while (prev->mpNext != node)
-            prev = prev->mpNext;
-        prev->mpNext = node->mpNext;
-    }
-    if (p != mAlloc.mpBucketBuffer) {
-        --mAlloc.mnCurrentSize;
-        if (p >= mAlloc.mpPoolBegin && p < mAlloc.mpPoolEnd) {
-            *reinterpret_cast<void**>(p) = mAlloc.mpHead;
-            mAlloc.mpHead = p;
-        } else {
-            mAlloc.mOverflowAllocator.Free(p);
+        t1014 = (int)(*(int*)((char*)(t1012) + 8));
+        if (t1014 != t1000) {
+            do {
+                t1012 = (int)(t1014);
+                t1014 = (int)(*(int*)((char*)(t1014) + 8));
+            } while (t1014 != t1000);
         }
+        t1015 = (int)(*(int*)((char*)(t1014) + 8));
+        *(int*)((char*)(t1012) + 8) = (int)(t1015);
     }
-    --mnElementCount;
-    return out;
+    t1016 = (int)((int)(-1));
+    if (t1000 != (int)*(int*)((char*)(t1008) + 80)) {
+        *(int*)((char*)(t1008) + 68) += t1016;
+        if ((unsigned int)(t1000) >= (unsigned int)*(int*)((char*)(t1008) + 56)) {
+            if ((unsigned int)(t1000) < (unsigned int)*(int*)((char*)(t1008) + 60)) {
+                t1017 = (int)(*(int*)((char*)(t1008) + 64));
+                *(int*)((char*)(t1000)) = (int)(t1017);
+                *(int*)((char*)(t1008) + 64) = (int)(t1000);
+                _ReadWriteBarrier();
+                *(int*)((char*)(t1008) + 12) += t1016;
+                t1019 = (int)(t1005);
+                return (HashIter*)t1019;
+            }
+        }
+        mAlloc.mOverflowAllocator.Free((void*)t1000);
+    }
+    *(int*)((char*)(t1008) + 12) += t1016;
+    t1029 = (int)(t1005);
+    return (HashIter*)t1029;
 }
 
 struct SymbolStore_00a66d60 {
@@ -1356,7 +1391,8 @@ struct Table_00a66e30 {
     }
     void erase(Iterator_00a66e30 position)
     {
-        reinterpret_cast<Hashtable*>(this)->erase(*reinterpret_cast<HashIter*>(&position));
+        typedef HashIter (Hashtable::*EraseByValue)(HashIter);    // the same convention, as a caller sees it
+        (reinterpret_cast<Hashtable*>(this)->*reinterpret_cast<EraseByValue>(&Hashtable::erase))(*reinterpret_cast<HashIter*>(&position));
     }
 };
 static inline uint32 GetHash_00a66e30(uint32 hash) { return hash; }
@@ -1396,26 +1432,41 @@ void* SymbolManager::BindX(EA::Audio::Eapd::t_symbol s)
     return r;
 }
 
+struct HashTable_s00a66f10 {};
+union EqualRange_s00a66f10 {
+    HashRange (EapdHashTable::*real)(const uint32&);
+    void (HashTable_s00a66f10::*method)(int*, int*);
+};
+struct il2c_fr0_s00a66f10 {
+    int v_l20;
+    int v_l16[4];
+};
 // @ 0x00a66f10
 EA::Audio::Eapd::t_pd* SymbolManager::FindByClass(uint32_t key, const char*, EA::Audio::Eapd::t_class* cls)
 {
-    Hashtable& h = mBindings;
-    HashRange t;
-    t = ((EapdHashTable*)&h)->equal_range(key);
-    HashNode*  node   = t.first.mpNode;
-    HashNode** bucket = t.first.mpBucket;
-    HashNode*  end    = t.second.mpNode;
-    EA::Audio::Eapd::t_pd* found = 0;
-    while (node != end) {
-        EA::Audio::Eapd::t_pd* val = static_cast<EA::Audio::Eapd::t_pd*>(node->mValue);
-        HashNode* next = node->mpNext;
-        if (*val == cls)
-            found = val;
-        node = next;
-        while (!node)
-            node = *++bucket;
+    EqualRange_s00a66f10 equalRange;
+    equalRange.real = &EapdHashTable::equal_range;
+    il2c_fr0_s00a66f10 fr0;
+    fr0.v_l20 = (int)key;
+    int t1007 = 0;
+    (((HashTable_s00a66f10*)((int)this - (-128)))->*equalRange.method)(fr0.v_l16, &fr0.v_l20);
+    int t1011 = (fr0.v_l16[0]);
+    int t1012 = (fr0.v_l16[2]);
+    int t1013 = (fr0.v_l16[1]);
+    if (t1011 != t1012) {
+        do {
+            int t1016 = *(int*)((char*)t1011 + 4);
+            t1011 = *(int*)((char*)t1011 + 8);
+            t1007 = ((int)(*(int*)t1016) == (int)cls) ? t1016 : t1007;
+            if (t1011 == 0) {
+                do {
+                    t1011 = *(int*)((char*)t1013 + 4);
+                    t1013 = t1013 + 4;
+                } while (t1011 == 0);
+            }
+        } while (t1011 != t1012);
     }
-    return found;
+    return (EA::Audio::Eapd::t_pd*)(t1007);
 }
 
 // @ 0x00a66f70
@@ -1466,47 +1517,59 @@ void SymbolManager::SendSymbol(EA::Audio::Eapd::t_symbol target, EA::Audio::Eapd
     }
 }
 
+struct il2c_fr0_s00a670b0 {
+    int v_l20;
+    int v_l16[4];
+};
 // @ 0x00a670b0
 void SymbolManager::BindingsListDispatch(uint32_t a, uint32_t, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 {
-    EA::Audio::Eapd::t_symbol s;
-    s.mHash = c;
-    s.mpName = reinterpret_cast<const char*>(d);
-    Hashtable* h = &mBindings;
-    HashRange r;
-    r = ((EapdHashTable*)h)->equal_range(a);
-    HashIter it = r.first;
-    HashNode* end = r.second.mpNode;
-    if (it.mpNode != end) {
+    EqualRange_s00a66f10 equalRange;
+    equalRange.real = &EapdHashTable::equal_range;
+    il2c_fr0_s00a670b0 fr0;
+    fr0.v_l20 = (int)a;
+    (((HashTable_s00a66f10*)((int)this - (-128)))->*equalRange.method)(fr0.v_l16, &fr0.v_l20);
+    int t1010 = (fr0.v_l16[0]);
+    int t1011 = (fr0.v_l16[1]);
+    if (t1010 != (fr0.v_l16[2])) {
         do {
-            pd_list(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
-                    reinterpret_cast<EA::Audio::Eapd::t_atom*>(f));
-            it.mpNode = it.mpNode->mpNext;
-            while (!it.mpNode)
-                it.mpNode = *++it.mpBucket;
-        } while (it.mpNode != end);
+            ((int(__cdecl*)(...))&pd_list)((unsigned int)*(int*)((char*)t1010 + 4), c, d, e, f);
+            t1010 = *(int*)((char*)t1010 + 8);
+            if (t1010 == 0) {
+                do {
+                    t1010 = *(int*)((char*)t1011 + 4);
+                    t1011 = t1011 + 4;
+                } while (t1010 == 0);
+            }
+        } while (t1010 != (fr0.v_l16[2]));
     }
 }
 
+struct il2c_fr0_s00a67130 {
+    int v_l20;
+    int v_l16[4];
+};
 // @ 0x00a67130
 void SymbolManager::BindingsTypedmessDispatch(uint32_t a, uint32_t, uint32_t c, uint32_t d, uint32_t e, uint32_t f)
 {
-    EA::Audio::Eapd::t_symbol s;
-    s.mHash = c;
-    s.mpName = reinterpret_cast<const char*>(d);
-    Hashtable* h = &mBindings;
-    HashRange r;
-    r = ((EapdHashTable*)h)->equal_range(a);
-    HashIter it = r.first;
-    HashNode* end = r.second.mpNode;
-    if (it.mpNode != end) {
+    EqualRange_s00a66f10 equalRange;
+    equalRange.real = &EapdHashTable::equal_range;
+    il2c_fr0_s00a67130 fr0;
+    fr0.v_l20 = (int)a;
+    (((HashTable_s00a66f10*)((int)this - (-128)))->*equalRange.method)(fr0.v_l16, &fr0.v_l20);
+    int t1010 = (fr0.v_l16[0]);
+    int t1011 = (fr0.v_l16[1]);
+    if (t1010 != (fr0.v_l16[2])) {
         do {
-            EA::Audio::Eapd::pd_typedmess(static_cast<EA::Audio::Eapd::t_pd*>(it.mpNode->mValue), s, e,
-                         reinterpret_cast<EA::Audio::Eapd::t_atom*>(f));
-            it.mpNode = it.mpNode->mpNext;
-            while (!it.mpNode)
-                it.mpNode = *++it.mpBucket;
-        } while (it.mpNode != end);
+            ((int(__cdecl*)(...))&EA::Audio::Eapd::pd_typedmess)((unsigned int)*(int*)((char*)t1010 + 4), c, d, e, f);
+            t1010 = *(int*)((char*)t1010 + 8);
+            if (t1010 == 0) {
+                do {
+                    t1010 = *(int*)((char*)t1011 + 4);
+                    t1011 = t1011 + 4;
+                } while (t1010 == 0);
+            }
+        } while (t1010 != (fr0.v_l16[2]));
     }
 }
 
@@ -1579,37 +1642,41 @@ Hashtable::~Hashtable()
     }
 }
 
+struct NodeAllocator_s00a67370 {            // NamedAllocator's interface: slot 2 allocates
+    virtual void v0();
+    virtual void v1();
+    virtual void* Alloc(uint32_t n);
+};
 // @ 0x00a67370
-HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const uint32_t* key)
+HashIter Hashtable::DoInsertValue(const KeyValue* value, const uint32_t* key)
 {
-    RehashResult rr = mRehashPolicy.NeedRehash(mnBucketCount, mnElementCount, 1);
+    RehashResult rr;
+    reinterpret_cast<PoolRehashPolicy*>(&mRehashPolicy)->GetRehashRequired(reinterpret_cast<unsigned char*>(&rr), mnBucketCount, mnElementCount, 1);
     if (rr.mNeed)
         Rehash(rr.mNewCount);
 
-    uint32_t h = *key;
-    uint32_t bc = mnBucketCount;
+    uint32_t idx = value->mKey % mnBucketCount;
     HashNode* node = static_cast<HashNode*>(mAlloc.mpHead);
     if (node)
         mAlloc.mpHead = *reinterpret_cast<void**>(node);
     else
-        node = static_cast<HashNode*>(mAlloc.mOverflowAllocator.Alloc(mAlloc.mnNodeSize));
+        node = static_cast<HashNode*>(reinterpret_cast<NodeAllocator_s00a67370*>(&mAlloc.mOverflowAllocator)->Alloc(mAlloc.mnNodeSize));
     if (node) {
         ++mAlloc.mnCurrentSize;
-        if (mAlloc.mnCurrentSize > mAlloc.mnPeakSize)
-            mAlloc.mnPeakSize = mAlloc.mnCurrentSize;
+        uint32_t size = *(volatile uint32_t*)&mAlloc.mnCurrentSize;
+        if (size > mAlloc.mnPeakSize)
+            mAlloc.mnPeakSize = size;
         node->mKey = value->mKey;
         node->mValue = value->mValue;
     }
     node->mpNext = 0;
-    uint32_t idx = h % bc;
     HashNode* head = mpBucketArray[idx];
+    HashNode* p = mpBucketArray[idx];
     bool inserted = false;
-    if (head) {
-        HashNode* p = head;
+    if (p) {
+        uint32_t nKey = value->mKey;
         do {
-            if (value->mKey == p->mKey) {
-                node->mpNext = p->mpNext;
-                p->mpNext = node;
+            if (nKey == p->mKey) {
                 inserted = true;
                 break;
             }
@@ -1619,11 +1686,12 @@ HashIter* Hashtable::DoInsertValue(HashIter* sret, const KeyValue* value, const 
     if (!inserted) {
         node->mpNext = head;
         mpBucketArray[idx] = node;
+    } else {
+        node->mpNext = p->mpNext;
+        p->mpNext = node;
     }
     ++mnElementCount;
-    sret->mpNode = node;
-    sret->mpBucket = &mpBucketArray[idx];
-    return sret;
+    return HashIter(node, &mpBucketArray[idx]);
 }
 
 // @ 0x00a67440
@@ -1726,8 +1794,7 @@ extern "C" bool pd_bind(void* x, EA::Audio::Eapd::t_symbol s) throw(...)
     _ReadWriteBarrier();
     *reinterpret_cast<uint8_t*>(&x) = 0;
     kv.mKey = h;
-    HashIter it;
-    mgr->mBindings.DoInsertValue(&it, &kv, static_cast<const uint32_t*>(x));
+    mgr->mBindings.DoInsertValue(&kv, static_cast<const uint32_t*>(x));
     return true;
 }
 

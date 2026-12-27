@@ -95,4 +95,9 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?ApplyImpulse@cSpatialProxy@@QAEXPAM0@Z  00b3dda0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?GetBoundingBox@cSpatialProxy@@QAEXPAUcSPBoundingBox_s00b3_ef30@@@Z  00b3f420  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3fc80@@YA_NPAX@Z  00b3fc80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e620@@YAXPAXHHHHH@Z  00b3e620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?Insert@MapInsert@@QAEPAPAXPAPAXPAXPBHD@Z  00b36440  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ?SetGameToEnter@cGalaxyGameEntryImpl@@QAE_NII@Z  00b36690  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  _RefPair_Sort  00b370f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  _FUN_00b38bf0  00b38bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b3e980@S_s00b3e980@@QAEXABUcSPVector3@@000PAU2@1@Z  00b3e980  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

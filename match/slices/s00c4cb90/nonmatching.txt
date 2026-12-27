@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /EHsc /TP)
-00c4d590  348  DispatchMessage: complete; residual is call/stack scheduling and register allocation.  equiv WEAK (398 valid, 28.8% coverage, no mismatch; the call trace now matches after forcing FUN_01021260 before GetTargetPlanet in the 0x5e37a53 branch).

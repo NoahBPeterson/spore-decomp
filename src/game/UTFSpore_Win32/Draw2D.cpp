@@ -164,6 +164,7 @@ struct Renderable2DPart_s0095_4a00 {
   Image_s0095_4a00* mpImage;
   int mPrimType;
   uint32_t mCount;
+  __forceinline bool Matches(int primType, Image_s0095_4a00* pImage) const { return mPrimType == primType && mpImage == pImage; }
 };
 }
 }
@@ -230,7 +231,7 @@ class Renderable2DBuilder_s0095_4a00 { public:
   void BeginPart(int primType, Image_s0095_4a00* pImage);        // 0x009531a0
 
   __forceinline void BeginPartInline(int primType, Image_s0095_4a00* pImage) {
-    if (mParts.empty() || mParts.back().mPrimType != primType || mParts.back().mpImage != pImage) {
+    if (mParts.empty() || !mParts.back().Matches(primType, pImage)) {
       if (pImage) pImage->AddRef();
       mParts.push_back();
       Renderable2DPart_s0095_4a00& part = mParts.back();
@@ -286,7 +287,11 @@ class Draw2D_s0095_4a00 : public IDrawContext {
     v.u = 0.0f;
     v.v = 0.0f;
   }
-  __forceinline void AddVert(const Point2D& p, uint32_t c) { mpRenderable->AddVertexInline(p, c); }
+  __forceinline void AddVert(const Point2D& p, uint32_t c) {
+    Drawing::Vertex2D_s0095_4a00 v;
+    SetVert(v, p, c);
+    mpRenderable->mVerts.push_back(v);
+  }
   __forceinline void AddClippedTri(const Drawing::Vertex2D_s0095_4a00* verts, Drawing::Vertex2D_s0095_4a00* clipped) {
     const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)verts, 3, (float *)clipped, 8);
     if (n) {
