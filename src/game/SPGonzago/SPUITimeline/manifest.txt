@@ -93,3 +93,4 @@
 ../src/game/SPGonzago/SPUITimeline.cpp  ?InsertTrackPoint@TrackPointMap_s00e3b700@@QAEHHHHH@Z  00e3b700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?InsertTrackRect@TrackRectMap_s00e3b790@@QAE?AURbNewNode_s00e3b670@@HHH@Z  00e3b790  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e39ab0@@YAPAUIntVector_s00e3_9ab0@@IPAXPAHPAIHI21@Z  00e39ab0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUITimeline.cpp  ?FUN_00e38ce0@@YIXPAUTimeline_s00e3_8ce0@@PAXI@Z  00e38ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

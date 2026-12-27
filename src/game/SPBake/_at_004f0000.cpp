@@ -2650,8 +2650,8 @@ struct Mat33_s004fe510 {
     Mat33_s004fe510() {}
     Mat33_s004fe510(const Mat33_s004fe510& other);                             // 0x0041cb40
 };
-Vector3_s00503c50 __cdecl operator*(const Vector3_s00503c50& v, const Mat33_s004fe510& m);                // 0x0041daf0
-extern "C" Mat33_s004fe510 __cdecl Matrix33FromAxisAngle(const Vector3_s00503c50* axis, float angle);   // 0x00453b20
+Vector3 __cdecl operator*(const Vector3& v, const Mat33_s004fe510& m);                // 0x0041daf0
+extern "C" Mat33_s004fe510 __cdecl Matrix33FromAxisAngle(const Vector3* axis, float angle);   // 0x00453b20
 
 struct TransformDesc_s004fe510 {
     uint32_t mId;               // +0x00
@@ -2679,26 +2679,26 @@ struct TransformDesc_s004fe510 {
     uint8_t  mPad55[3];         // +0x55
     float    mSecondaryAngle;   // +0x58
     float    mField5c;          // +0x5c
-    Vector3_s00503c50     mAxis60;           // +0x60
-    Vector3_s00503c50     mAxis6c;           // +0x6c
-    Vector3_s00503c50     mAxis78;           // +0x78
+    Vector3  mAxis60;           // +0x60
+    Vector3  mAxis6c;           // +0x6c
+    Vector3  mAxis78;           // +0x78
     float    mField84;          // +0x84
     uint8_t  mPad88;            // +0x88
     uint8_t  mFlag89;           // +0x89
     uint8_t  mPad8a[2];         // +0x8a
-    Vector3_s00503c50     mOrigin8c;         // +0x8c
+    Vector3  mOrigin8c;         // +0x8c
     float    mField98;          // +0x98
     uint32_t mField9c;          // +0x9c
     uint32_t mFielda0;          // +0xa0
     uint32_t mFielda4;          // +0xa4
 
-    void ComputeFrame(const Vector3_s00503c50* axis, const Vector3_s00503c50* refA, const Vector3_s00503c50* refB, int scaleMode,
-                      Vector3_s00503c50* outA, Vector3_s00503c50* outB, char applySecondary);
+    void ComputeFrame(const Vector3* axis, const Vector3* refA, const Vector3* refB, int scaleMode,
+                      Vector3* outA, Vector3* outB, char applySecondary);
 };
 
 // @ 0x004fe510
-void TransformDesc_s004fe510::ComputeFrame(const Vector3_s00503c50* axis, const Vector3_s00503c50* refA, const Vector3_s00503c50* refB, int scaleMode,
-                                           Vector3_s00503c50* outA, Vector3_s00503c50* outB, char applySecondary)
+void TransformDesc_s004fe510::ComputeFrame(const Vector3* axis, const Vector3* refA, const Vector3* refB, int scaleMode,
+                                           Vector3* outA, Vector3* outB, char applySecondary)
 {
     float angle = kRealZero;
     if (mUseAngle == 0)
@@ -2706,14 +2706,14 @@ void TransformDesc_s004fe510::ComputeFrame(const Vector3_s00503c50* axis, const 
     float radians = angle * kDegToRad;
     Mat33_s004fe510 generated = Matrix33FromAxisAngle(axis, radians);
     Mat33_s004fe510 rotation = generated;
-    Vector3_s00503c50 rotatedB = *refB * rotation;
+    Vector3 rotatedB = *refB * rotation;
     *outB = rotatedB;
-    Vector3_s00503c50 rotatedA = *refA * rotation;
+    Vector3 rotatedA = *refA * rotation;
     *outA = rotatedA;
     if (applySecondary != 0) {
         Mat33_s004fe510 secondaryGenerated = Matrix33FromAxisAngle(outA, mSecondaryAngle);
         Mat33_s004fe510 secondary = secondaryGenerated;
-        Vector3_s00503c50 twisted = *outB * secondary;
+        Vector3 twisted = *outB * secondary;
         *outB = twisted;
     }
     if (scaleMode == 1) {
