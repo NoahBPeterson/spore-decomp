@@ -5824,9 +5824,9 @@ struct hkWorld_s00b82470;
 struct SimMode_s00b82470 { char pad[0x20]; int mMode; };
 static __forceinline SimMode_s00b82470* GetSim_s00b82470() { return (SimMode_s00b82470*)SP::GonzagoPhysics(); }   // 0x00b3d310
 extern SimMode_s00b82470* g_sim_s00b82470;           // 0x0167eae8
-extern Vec3_s00b82470 kFallback_s00b82470;           // 0x016881f0
+extern Vec3_s00b82470 g_InvalidPosition;             // 0x016881f0
 extern hkWorld_s00b82470* gWorld_s00b82470;          // 0x0167ecd0
-extern float kProjRange_s00b82470;                   // 0x0145c12c
+extern const float g_0145c12c;                        // 0x0145c12c 2000.0f
 extern const float g_13ec4b8;                         // 0x013ec4b8
 extern float kPoolStep_s00b82470;                    // 0x013ec478
 extern float kDefaultHeight_s00b82470;               // 0x01465414
@@ -5889,7 +5889,28 @@ void __cdecl FUN_00b65b10_s00b82470(const RadialRay_s00b82470* ray, hkWorld_s00b
 struct C103;
 void FUN_00b672e0(unsigned int, unsigned int, unsigned int, C103*);   // 0x00b672e0
 static __forceinline void FUN_00b672e0_s00b82470(const ProjRay_s00b82470* ray, void* self, hkWorld_s00b82470* world, RayHitResult_s00b82470* out) { ((void (*)(const ProjRay_s00b82470*, void*, hkWorld_s00b82470*, RayHitResult_s00b82470*))FUN_00b672e0)(ray, self, world, out); }
-bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance);   // 0x005a9c40
+// 0x005a9c40: inline in the original's header, so cl knows that the call leaves the caller's vectors alone.
+inline bool __cdecl IntersectRaySphere(const Vec3_s00b82470& origin, const Vec3_s00b82470& direction, const Vec3_s00b82470& center, float radius, float* pDistance)
+{
+    const Vec3_s00b82470 d = { origin.x - center.x, origin.y - center.y, origin.z - center.z };
+    float a = direction.x * direction.x + direction.y * direction.y + direction.z * direction.z;
+    float b = direction.x * d.x + direction.y * d.y + direction.z * d.z;
+    float c = d.x * d.x + d.y * d.y + d.z * d.z - radius * radius;
+    float discriminant = b * b - c * a;
+    if (discriminant < 0.0f)
+        return false;
+    double s = sqrt(discriminant);
+    float t0 = (float)(-b - s);
+    if (s - b < 0.0)
+        return false;
+    if (pDistance) {
+        if (t0 <= 0.0f)
+            *pDistance = 0.0f;
+        else
+            *pDistance = t0 / a;
+    }
+    return true;
+}
 struct cPlanetModel_s00b82470 {
     char pad00[0x20];
     void* mpSphere;
@@ -5926,12 +5947,6 @@ __declspec(align(16)) struct SurfaceRay {
     SurfaceRay() : mLength(0.0f), mMaxT(0.0f) { mPos.w = 0.0f; }
 };
 
-static __forceinline float DistanceSquaredFrom(const Vec3_s00b82470& a, float x, const Vec3_s00b82470& b)
-{
-    const Vec3_s00b82470 d = { a.x - x, a.y - b.y, a.z - b.z };
-    return d.z * d.z + d.y * d.y + d.x * d.x;
-}
-
 // A ray and its length; retail aligns it to 16 bytes.
 struct RayVector_s00b82470 { float x, y, z, w; };
 __declspec(align(16)) struct SegmentRay_s00b82470 {
@@ -5953,7 +5968,7 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Ve
     if (GetSim_s00b82470()->mMode == 0) {
         Vec3_s00b82470 p;
         RayCast(&p, from, dir);
-        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
+        if (p.x != g_InvalidPosition.x || p.y != g_InvalidPosition.y || p.z != g_InvalidPosition.z) {
             Vec3_s00b82470 d;
             d.x = from->x - p.x;
             d.y = from->y - p.y;
@@ -6037,20 +6052,24 @@ float cPlanetModel_s00b82470::SampleTerrainHeight(const Vec3_s00b82470* dir)
     return kDefaultHeight_s00b82470;
 }
 
+static __forceinline float WaterRadius(const cTerrainMapSet_s00b82470* map) { return map->mWaterHeight * map->mMaxHeight + map->mRadius; }
+static __forceinline bool IsNoHit(const Vec3_s00b82470& p) { return p.x == g_InvalidPosition.x && p.y == g_InvalidPosition.y && p.z == g_InvalidPosition.z; }
+static __forceinline float DistanceSquared(const Vec3_s00b82470& a, const Vec3_s00b82470& b)
+{
+    const Vec3_s00b82470 d = { a.x - b.x, a.y - b.y, a.z - b.z };
+    return d.z * d.z + d.y * d.y + d.x * d.x;
+}
+
+// Casts a ray at the planet's surface and at objects, and takes the water's surface when that is nearer.
 // @ 0x00b82620
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, SnapOpt_s00b82470* opt)
 {
-    if (GetSim_s00b82470()->mMode == 0) {
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
         Vec3_s00b82470 p;
         RayCast(&p, from, dir);
-        float length = kProjRange_s00b82470;
-        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-            Vec3_s00b82470 d;
-            d.x = from->x - p.x;
-            d.y = from->y - p.y;
-            d.z = from->z - p.z;
-            length = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
-        }
+        float length = g_0145c12c;
+        if (!IsNoHit(p))
+            length = sqrtf(DistanceSquared(*from, p));
         const Vec3_s00b82470 direction = { dir->x, dir->y, dir->z };
         const Vec3_s00b82470 origin = { from->x, from->y, from->z };
         SegmentRay_s00b82470 ray(origin, direction, length);
@@ -6060,27 +6079,19 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Ve
         hit.distOut = 0;
         hit.userData = 0;
         hit.entity = 0;
-        FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+        FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, (hkWorld_s00b82470*)DAT_0167ecd0, &hit);
         if (hit.status != 0)
             p = hit.pos;
 
+        // The water's radius, then the distance to the water. Retail's registers need the write through a pointer.
         float water;
-        if (mpISphere != 0) {
-            cTerrainMapSet_s00b82470* const m = mpISphere->GetMapSet();
-            water = m->mWaterHeight * m->mMaxHeight + m->mRadius;
-        } else {
-            water = 0.0f;
-        }
-        const float x = from->x;
-        if (x * x + (from->y * from->y + from->z * from->z) >= water * water &&
-            IntersectRaySphere(*from, *dir, kFallback_s00b82470, water, &water)) {
+        float* const pWater = &water;
+        *pWater = mpISphere != 0 ? WaterRadius(mpISphere->GetMapSet()) : 0.0f;
+        if (from->x * from->x + (from->y * from->y + from->z * from->z) >= water * water &&
+            IntersectRaySphere(*from, *dir, g_InvalidPosition, water, &water)) {
             const Vec3_s00b82470 step = { dir->x * water, dir->y * water, dir->z * water };
-            Vec3_s00b82470 q;
-            q.z = from->z + step.z;
-            q.y = from->y + step.y;
-            q.x = x + step.x;
-            if ((p.x == kFallback_s00b82470.x && p.y == kFallback_s00b82470.y && p.z == kFallback_s00b82470.z) ||
-                DistanceSquaredFrom(q, x, *from) < DistanceSquaredFrom(p, x, *from)) {
+            const Vec3_s00b82470 q = { from->x + step.x, from->y + step.y, from->z + step.z };
+            if (IsNoHit(p) || DistanceSquared(q, *from) < DistanceSquared(p, *from)) {
                 out->x = q.x;
                 out->y = q.y;
                 out->z = q.z;
@@ -6093,50 +6104,6 @@ Vec3_s00b82470* cPlanetModel_s00b82470::ProjectOpt(Vec3_s00b82470* out, const Ve
         return out;
     }
     Project(out, from, dir);
-    return out;
-}
-
-// @ 0x00b82970
-Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
-{
-    if (GetSim_s00b82470()->mMode == 0) {
-        Vec3_s00b82470 local;
-        DirectionToSurfacePosition(&local, in);
-        SurfaceRay ray;
-        const float len2 = local.x * local.x + (local.z * local.z + local.y * local.y);
-        const float len = sqrtf(len2);
-        if (flag != 0) {
-            ray.mMaxT = len - sqrtf(in->x * in->x + (in->y * in->y + in->z * in->z));
-            const Vec3_s00b82470 start = { in->x, in->y, in->z };
-            ray.mPos.x = start.x;
-            ray.mPos.y = start.y;
-            ray.mPos.z = start.z;
-            ray.mLength = kPoolStep_s00b82470;
-        } else {
-            ray.mPos.x = local.x;
-            ray.mPos.y = local.y;
-            ray.mPos.z = local.z;
-            ray.mLength = GetRadiusX2() - len;
-            ray.mMaxT = 0.0f;
-        }
-        RayHitResult_s00b82470 hit;
-        hit.normalOut = 0;
-        hit.distOut = 0;
-        hit.userData = 0;
-        hit.entity = 0;
-        FUN_00b65b10_s00b82470((const RadialRay_s00b82470*)&ray, gWorld_s00b82470, 0, true, 6, &hit);
-        if (hit.status != 0 && len2 < hit.pos.x * hit.pos.x + (hit.pos.z * hit.pos.z + hit.pos.y * hit.pos.y)) {
-            out->x = hit.pos.x;
-            out->y = hit.pos.y;
-            out->z = hit.pos.z;
-            return out;
-        }
-        out->x = local.x;
-        out->y = local.y;
-        out->z = local.z;
-        return out;
-    }
-    DirectionToSurfacePosition(out, in);
     return out;
 }
 
@@ -6156,6 +6123,49 @@ static inline void SetSurfaceRay(SurfaceRay& ray, cSPVector3 position, float len
     ray.mMaxT = maxT;
 }
 static inline float PositionLengthSquared(const cSPVector3& v) { return v.x * v.x + (v.y * v.y + v.z * v.z); }
+
+// Snaps a position to the terrain, or to an object above it that a ray from the planet's centre hits.
+// @ 0x00b82970
+Vec3_s00b82470* cPlanetModel_s00b82470::SnapB(Vec3_s00b82470* out, const Vec3_s00b82470* in, char flag)
+{
+    const cSPVector3& position = *(const cSPVector3*)in;
+    if (((SimMode_s00b82470*)SP::GonzagoPhysics())->mMode == 0) {
+        cSPVector3 surface;
+        ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition(&surface, &position);
+        const float surfaceSquared = surface.x * surface.x + (surface.z * surface.z + surface.y * surface.y);
+        const float surfaceRadius = sqrtf(surfaceSquared);
+
+        SurfaceRay ray;
+        if (flag != 0) {
+            SetSurfaceRay(ray, position, kRotateStepAngle, surfaceRadius - sqrtf(PositionLengthSquared(position)));
+        } else {
+            SetRayPosition(ray, surface);
+            ray.mLength = ((cPlanetModel_s00c1_7de0*)this)->GetLookAtRange() - surfaceRadius;
+            ray.mMaxT = 0.0f;
+        }
+
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10((const RadialRay*)&ray, DAT_0167ecd0, 0, true, 6, &hit);
+        const cSPVector3& hitPosition = (const cSPVector3&)hit.pos;
+        if (hit.status != 0 && surfaceSquared < PositionLengthSquared(hitPosition)) {
+            out->x = hitPosition.x;
+            out->y = hitPosition.y;
+            out->z = hitPosition.z;
+            return out;
+        }
+        out->x = surface.x;
+        out->y = surface.y;
+        out->z = surface.z;
+        return out;
+    }
+    ((const SP::cPlanetModel_s00b8_15a0__match*)this)->DirectionToSurfacePosition((cSPVector3*)out, &position);
+    return out;
+}
+
 static inline const float& HigherOf(const float& a, const float& b) { return a > b ? a : b; }
 static inline cSPVector3 ScaledToRadius(const cSPVector3& v, float lengthSquared, float radius)
 {
