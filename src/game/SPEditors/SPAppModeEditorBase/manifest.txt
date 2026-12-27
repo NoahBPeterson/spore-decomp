@@ -73,6 +73,9 @@
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?TestCondition@cAppModeEditorBase_s0057_5270@SP@@QAE_NI@Z  00575810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetSomething1@cAppModeEditorBase_s0057_5270@SP@@QAEXH@Z  00575e20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?GetName@cAppModeEditorNameView_s00575e50@SP@@UBEPB_WXZ  00575e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SomeBool@cAppModeEditorBase_s0057_5270@SP@@QAE_ND@Z  00575eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?SetupCameraUI@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  00575f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ToggleCameraMode@cAppModeEditorBase_s0057_5270@SP@@QAEXXZ  00575f70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4cAtomicRefPtr@@QAEAAU0@PAUcAtomicRefObject@@@Z  00576650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ?ReadIntArray6@@YA_NPAVcSerializer@@PAH@Z  00576880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPAppModeEditorBase.cpp  ??4cEditorSnapshot@@QAEAAU0@ABU0@@Z  00576900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

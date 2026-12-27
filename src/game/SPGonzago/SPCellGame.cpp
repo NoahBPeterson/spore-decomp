@@ -41,14 +41,15 @@ extern "C" void  __cdecl FUN_00f47380(void* p);             // 0x00f47380  opera
 #include <string.h>
 #include "cSPVector3.h"
 #include "SP/cCellUI.h"
+#define STANDIN_CELLMISSION
 #include "SPGonzago/StandInCallees.h"
+#include "SP/cCollectableItems.h"
 #include "SP/eCellAnimation.h"
 #include "SP/cCellInteraction.h"
 #include "SP/cCollisionResult.h"
 // keep the canonical SP/cCellMode.h out of this TU: its SP::cCellMode would redefine the slice-local
 // `namespace SP { class cCellMode { char pad0[9]; char f9, fa; int Activate(); }; }` stub that the
-// landed 0x00e552f0 body (Activate) uses at +0x9/+0xa (C2011).  No landed body here names the
-// canonical class; entry 29's 0x00e7d660 stays in its slice for the same reason.
+// landed 0x00e552f0 body (Activate) uses at +0x9/+0xa (C2011).  0x00e7d660 (OnMouseWheel) is declared on that stub too.
 #define GAME_SP_CCELLMODE_H
 #include "SP/cSPFluidParticles.h"
 #include "SP/FluidIndex.h"
@@ -352,12 +353,20 @@ struct cCellSerializableData {
     int mLevel;                          // 0x1c
     int mField20, mField24, mField28;    // 0x20
     int mField2c;                        // 0x2c
-    char pad30[0x6c - 0x30];
+    char pad30[0x34 - 0x30];
+    int mSlotStates[13];                 // 0x34
+    bool mField68, mField69;             // 0x68
+    char pad6a[0x6c - 0x6a];
     int mCellsKilled;                    // 0x6c
     int mDeaths;                         // 0x70
     int mTime;                           // 0x74
     char pad78[0x7c - 0x78];
     int mMode;                           // 0x7c
+    char pad80[0x90 - 0x80];
+    int mProgressState;                  // 0x90, the level progress
+    int mProgressCount;                  // 0x94
+    int mProgressField98;                // 0x98
+    float mProgressTimer;                // 0x9c
 };
 struct cCellRecordBlock;
 struct CreatureDefinitionMap : MapIndex::Map<int, cCellRecordBlock> {
@@ -388,7 +397,7 @@ struct CellGame {
     int mState;                          // 0x5158
     int mbPaused;                        // 0x515c
     int mUpdateCount;                    // 0x5160
-    char pad5164[0x5168 - 0x5164];
+    char* mpCollectibles;                // 0x5164
     bool mbTutorial;                     // 0x5168
     bool mbLeaving;                      // 0x5169
     char pad516a[0x516c - 0x516a];
@@ -401,7 +410,10 @@ struct CellGame {
     int mPendingSlot;                    // 0x51b4  mission slot, -1 none
     float mPendingTimer;                 // 0x51b8
     float mEscapeDelay;                  // 0x51bc
-    char pad51c0[0x51d8 - 0x51c0];
+    char pad51c0[0x51cc - 0x51c0];
+    float mMissionTimer51cc;             // 0x51cc
+    float mMissionTimer51d0;             // 0x51d0
+    char pad51d4[0x51d8 - 0x51d4];
     bool mbReloadLevel;                  // 0x51d8
     bool mbHatchOnReload;                // 0x51d9
     char pad51da[0x51dc - 0x51da];
@@ -3472,6 +3484,51 @@ float EffectObj::FUN_00e4f040(int arg)
     return 1.0f;
 }
 
+// Starts the animation on every gfx slot and on the main effect that does not play it yet.
+// @ 0x00e4f100
+void EffectObj::FUN_00e4f100(int id, float v, int reverse, int p4)
+{
+    cGfxEntryGuard_s00e4f040 guard;
+    cGfxEntryList_s00e4f100* list = (cGfxEntryList_s00e4f100*)FUN_00e4cc40(mKey, &guard);
+    for (int i = 0; i < list->mCount; ++i) {
+        const cGfxEntry_s00e4f100& entry = list->mpEntries[i];
+        if (entry.kind == 3) {
+            cGfxEffect_s00e4f100* o = mSlots[i];
+            if (o && !((cAnimatingCreature_s00a0_27a0*)o)->QueryA(id)) {
+                int h = o->vAdd(id, 0);
+                o->vSetMode(h, 2);
+                o->vSetFloat14(h, 0.0f);
+                o->vSlot18(h);
+                o->vSetFloat34(h, v);
+                o->vSetFloat28(h, 0.0f);
+                o->vSetFloat2c(h, 0.0f);
+                o->vSetFloat30(h, 0.0f);
+                if ((char)reverse)
+                    o->vSetFloat24(h, -1.0f);
+                else
+                    o->vSetFloat24(h, 1.0f);
+                o->vSetFloat1c(h, 1000.0f);
+                o->vSlot3c(h, p4);
+            }
+        }
+    }
+    if (mpMain && !((cAnimatingCreature_s00a0_27a0*)mpMain)->QueryA(id)) {
+        int h = mpMain->vAdd(id, 0);
+        mpMain->vSetMode(h, 2);
+        mpMain->vSetFloat14(h, 0.0f);
+        mpMain->vSlot18(h);
+        mpMain->vSetFloat34(h, v);
+        mpMain->vSetFloat28(h, 0.0f);
+        mpMain->vSetFloat2c(h, 0.0f);
+        mpMain->vSetFloat30(h, 0.0f);
+        if ((char)reverse)
+            mpMain->vSetFloat24(h, -1.0f);
+        else
+            mpMain->vSetFloat24(h, 1.0f);
+        mpMain->vSetFloat1c(h, 1000.0f);
+    }
+}
+
 // @ 0x00e4f550
 __declspec(noinline) void FUN_00e4f550()
 {
@@ -4964,6 +5021,7 @@ class cCellMode { public:
     char f9, fa;
     bool Activate();
     void HandleSimulationUpdate(float, float);
+    bool OnMouseWheel(int delta, float x, float y, unsigned int modifiers);   // 0x00e7d660
 };
 bool cCellMode::Activate()
 {
@@ -12489,12 +12547,6 @@ static __declspec(noinline) void FUN_00e51580(int id)
     FUN_00e394f0(0x4ba824f0, gspCellGame->mpSerializableData->mCreatureKey, keys.mTarget, keys.mSource, keys.mMessage);
 }
 
-// Its caller (0x00e5d7b0) is not written yet; this keeps the static function (the id arrives in edi).
-extern "C" void __cdecl il2c_caller_00e51580(int id)
-{
-    FUN_00e51580(id);
-}
-
 // Tells telemetry and the tutorial which cell killed the player.
 // @ 0x00e5c8e0
 static __declspec(noinline) void FUN_00e5c8e0(int id)
@@ -13489,7 +13541,8 @@ struct CellCastSource_s00e75900 {
     virtual CellCastTarget_s00e75900* Cast(unsigned int id);   // +0x0c
 };
 struct cSPUITimeline_s00e4_4200 { void Show(int show); };              // 0x00e44200
-namespace SP { struct cUIMissionCardPanel { void SetCardsVisibility(bool bVisible); void RefreshCardLayouts(float f); }; }  // 0x00e14c10, 0x00e15e70
+struct PanelAreaKey { uint32_t mA, mB, mC; };
+namespace SP { struct cUIMissionCardPanel { void SetCardsVisibility(bool bVisible); void RefreshCardLayouts(float f); void SetPanelArea(::PanelAreaKey key); }; }  // 0x00e14c10, 0x00e15e70
 struct Offset_s00e76360 {
     float x, y, z;
     Offset_s00e76360(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
@@ -15848,6 +15901,31 @@ void FUN_00e7d370(int region, int* vec, char force)
             rd += 0x14;
         } while (idx < n);
     }
+}
+
+namespace SP { bool AlwaysTrue(); }   // 0x00b1fbf0
+// Zooms, or drops to the default food while the second modifier is held.
+// @ 0x00e7d660
+bool SP::cCellMode::OnMouseWheel(int delta, float x, float y, unsigned int modifiers)
+{
+    typedef void (SP::cLocalInputState_s00697b40::*WheelFn)(int delta, float x, float y, unsigned int modifiers);
+    (((SP::cLocalInputState_s00697b40*)gCellUI)->*reinterpret_cast<WheelFn>(&SP::cLocalInputState_s00697b40::AddScrollDelta))(delta, x, y, modifiers);
+    if ((modifiers & 1) != 0 && !SP::AlwaysTrue()) {
+        FUN_00e50f60(delta / 0x78);
+        return true;
+    }
+    if ((modifiers & 2) != 0 && !SP::AlwaysTrue()) {
+        void* cell = gspCellGame->mCellPool.GetSafe(gspCellGame->mAvatarCellIndex);
+        if (cell == 0)
+            return false;
+        if (delta >= 0)
+            return true;
+        int food = g_keyDefaultFood;
+        FUN_00e7d070(food, 3, 0.0f);
+        return true;
+    }
+    FUN_00e51060(delta);
+    return true;
 }
 
 // @ 0x00e7d720
@@ -18616,7 +18694,7 @@ static __forceinline EA::UTFWinControls::IWinButton* AsButton_s00e53580(IWindow*
     return w ? (EA::UTFWinControls::IWinButton*)w->AsInterface((EA::COM::InterfaceId)0x8ed27e7a) : 0;
 }
 struct AtmosphereObj_s00e2_8a00 { float GetAtmosphereDensity(); };  // 0x00e28a00
-class cPanel { public: void ShowMissionUI(void* arg); void FUN_00e19010(); };  // 0x00e190c0, 0x00e19010
+class cPanel { public: void FUN_00e19350(unsigned int key, int arg); void ShowMissionUI(void* arg); void FUN_00e19010(); };  // 0x00e190c0, 0x00e19010
 struct UIWindowInterface;
 void SetTooltipText(UIWindowInterface* w, const wchar_t* text, void* arg, char flag);  // 0x00806de0
 void FUN_00e3c6f0(char transition, unsigned int arg);   // 0x00e3c6f0
@@ -21559,4 +21637,120 @@ bool IsTutorialHintDue()
             return true;
     }
     return false;
+}
+
+// ---- cell missions: completing one, and setting up the collectable items for the new state ----
+extern char g_15a8434[];                                      // 0x015a8434
+void FUN_00e50450(int* key, void* value);                     // 0x00e50450
+namespace SP {
+    unsigned __int64 MakeItemId(unsigned int group, unsigned int instance);   // 0x00593980
+    class COps { public: void AddStaticItemInfo(int, int, int, int, int, int, int, int, int); };   // 0x00598db0
+    class cSpaceInventory { public: bool FUN_00599440(int a, int b, int c); };                     // 0x00599440
+    void* MissionUI();                                        // 0x00b3d3f0
+    struct cEditorWorld;
+    void FUN_00e83430(cEditorWorld* world);                   // 0x00e83430
+    void FUN_00e82d10(uint32_t achievementId);                // 0x00e82d10
+}
+
+// @ 0x00e4fac0  (self arrives in edi)
+static void FUN_00e4fac0(char* self, int* table)
+{
+    SP::cCollectableItems* items = (SP::cCollectableItems*)self;
+    ((SP::cCollectableItems_s00d0_e170*)items)->FUN_00597a20();
+    ((SP::cSpaceInventory*)items)->FUN_00599440(0, 0, (int)gVerbBaseA);
+    self[0xc] = 0;
+    int* p = (int*)&g_1483e9c;
+    do {
+        int kind = p[-1];
+        typedef void (SP::COps::*AddInfo)(int, int, int, int, int, int, int, float, int);
+        (((SP::COps*)items)->*reinterpret_cast<AddInfo>(&SP::COps::AddStaticItemInfo))(p[0], 0, 0, 0, 0, 0, 0, 0.0f, 0);
+        int v = table[kind];
+        if (v == 1) items->UnlockItem(SP::MakeItemId((unsigned int)gVerbBaseA, p[0]), 0);
+        else if (v == 0) items->ResetItem(SP::MakeItemId((unsigned int)gVerbBaseA, p[0]));
+        p += 2;
+    } while ((int)p < (int)&g_1483efc);
+    items->ClearNewFlags();
+    p = (int*)&g_1483e9c;
+    do {
+        if (table[p[-1]] == 2) items->UnlockItem(SP::MakeItemId((unsigned int)gVerbBaseA, p[0]), 0);
+        p += 2;
+    } while ((int)p < (int)&g_1483efc);
+}
+
+static inline const int& Smaller_s00e5d7b0(const int& a, const int& b) { return b < a ? b : a; }
+
+static inline int MissionKeyOfSlot(int slot)
+{
+    for (int i = 0; i < 12; ++i)
+        if (g_1483e98[i].mId == slot) return g_1483e98[i].mInstance;
+    return 0;
+}
+
+// A mission is complete: advance the level's progress, mark the slot and refresh the cards.
+// @ 0x00e5d7b0
+void FUN_00e5d7b0(int slot)
+{
+    if (!gspCellGame->mpSerializableData->mField69) {
+        gspCellGame->mMissionTimer51d0 = 16.0f;
+        gspCellGame->mMissionTimer51cc = 8.0f;
+        int tutorialMethod;
+        {
+            cHandleRef g;
+            tutorialMethod = static_cast<const SP::cCellGlobals*>(SP::GlobalsGet(&g))->tutorialMethod;
+        }
+        if (tutorialMethod == 1) {
+            FUN_00e53660(2, true);
+            gCellUI[0x938] = 1;
+            FUN_00e50450((int*)EA::Hash::FNV1_String8("Callout_CLG_Mate", 0x811c9dc5, 1), g_15a8434);
+        }
+    }
+
+    if (gspCellGame->mpSerializableData->mProgressState != 1) {
+        cCellSerializableData* data = gspCellGame->mpSerializableData;
+        data->mProgressState = 1;
+        data->mProgressCount = 0;
+        data->mProgressField98 = 0;
+        data->mProgressTimer = 0.0f;
+    }
+
+    if (gspCellGame->mpSerializableData->mProgressState == 1) {
+        int& count = gspCellGame->mpSerializableData->mProgressCount;
+        const int last = 6;
+        if (count != 6) {
+            ++count;
+            count = Smaller_s00e5d7b0(count, last);
+            if (count == 6) {
+                FUN_00e82690(0xc1fa4704, 1.0f);
+                FUN_00e82620((int)"ui_mission_complete", 0);
+                gspCellGame->mpSerializableData->mProgressState = 3;
+                gspCellGame->mpSerializableData->mProgressTimer = 5.0f;
+            }
+        }
+    }
+
+    gspCellGame->mpSerializableData->mField69 = true;
+    gspCellGame->mpSerializableData->mField68 = true;
+    gspCellGame->mpSerializableData->mSlotStates[slot] = 2;
+
+    int key = MissionKeyOfSlot(slot);
+    SP::FUN_00e83430((SP::cEditorWorld*)key);
+    PanelAreaKey area = { key, 0x00b1b104, (uint32_t)gVerbBaseA };
+    ((SP::cUIMissionCardPanel*)SP::Timeline())->SetPanelArea(area);
+    FUN_00e51580(slot);
+    if (FUN_00e530e0() <= 0)
+        SP::FUN_00e82d10(0x83932384);
+
+    FUN_00e4fac0(gspCellGame->mpCollectibles, gspCellGame->mpSerializableData->mSlotStates);
+    ((cPanel*)SP::MissionUI())->FUN_00e19350(-0xf, key);
+
+    if (SP::Timeline())
+        ((cUIMissionCardPanel_s00e1_7c10*)SP::Timeline())->Refresh();
+}
+
+// Sets the collectable items up again from the saved slot states and returns them.
+// @ 0x00e5c4f0
+int __stdcall FUN_00e5c4f0()
+{
+    FUN_00e4fac0(gspCellGame->mpCollectibles, gspCellGame->mpSerializableData->mSlotStates);
+    return (int)gspCellGame->mpCollectibles;
 }

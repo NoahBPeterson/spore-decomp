@@ -234,7 +234,8 @@ template cSPEditorVerbIconData* eastl::uninitialized_relocate_commit<cSPEditorVe
 // @ 0x0059eec0
 template eastl::vector<cSPEditorVerbIconData>::~vector();
 
-// @ 0x0059efa0
+// The destructor itself (0x0059efa0) is in src/game/SPEditors/SPEditorBlockAbilities.cpp; the body stays here for the
+// functions below that inline it.
 cSPEditorVerbIconData::~cSPEditorVerbIconData()
 {
 }

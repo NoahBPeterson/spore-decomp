@@ -85,3 +85,4 @@
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33c30@@YAXNHH@Z  00b33c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33c70@@YIXPAD@Z  00b33c70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b30000.cpp  ?FUN_00b33ca0@StateObj_s00b33ca0@@QAEXHHH@Z  00b33ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b30000.cpp  ??_GcGameTimeManager_s00b318d0@ns00b318d0@@UAEPAXI@Z  00b32140  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

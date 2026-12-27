@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_00482670.cpp  ?Update@cSPEditorHandleDeform@SP@@QAEXXZ  00482670  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -169,42 +169,12 @@ void cCreatureCameraDepends::OnKeyDown_SendMessage(int key, int unused)
     SendKeyMessage(key, 1);
 }
 
-// @ 0x006281c0
-cCreatureCameraDepends::cCreatureCameraDepends()
-{
-    cSPBoundingBox& ext = mAvatar.mLocalExtents;
-    ext.mMin = MakeVec(FLT_MAX, FLT_MAX, FLT_MAX);
-    ext.mMax = MakeVec(-FLT_MAX, -FLT_MAX, -FLT_MAX);
-    mAnimCreature = 0;
-}
-
 // @ 0x006280d0
 void cCreatureCameraDepends::SetTargetOffset(Vector3Copy v, bool snap)
 {
     mTargetCameraPositionOffset = (const cSPVector3&)v;
     if (snap)
         mActualCameraPositionOffset = (const cSPVector3&)v;
-}
-
-static inline cSPVector3 Scaled(const cSPVector3& v, float s) { return MakeVec(v.x * s, v.y * s, v.z * s); }
-static inline cSPVector3 Negated(const cSPVector3& v) { return MakeVec(-v.x, -v.y, -v.z); }
-// @ 0x00628100
-void cCreatureCameraDepends::SetLocalExtents()
-{
-    const float scale = mAnimCreature->mScale;
-    const cSPVector3& size = *(const cSPVector3*)((char*)**(int**)((char*)mAnimCreature + 0x17c) + 0x364);
-    const cSPVector3 extent = Scaled(size, scale);
-    const cSPVector3 half = Scaled(extent, -0.5f);
-    const cSPVector3 opposite = Negated(half);
-    cSPBoundingBox box;
-    box.mMin.x = half.x;
-    box.mMax.x = opposite.x;
-    box.mMin.y = half.y;
-    box.mMax.y = opposite.y;
-    box.mMin.z = 0.0f;
-    box.mMax.z = extent.z;
-    mAvatar.mLocalExtents.mMax = box.mMax;
-    mAvatar.mLocalExtents.mMin = box.mMin;
 }
 
 class cICameraController { public: virtual void c0(); virtual void c1(); virtual void c2(); virtual void c3(); };
@@ -526,20 +496,6 @@ unsigned cSPPlayMode::GetRandomEnvironmentReactionAnim()
     } while (mLastEnvAnim == anim);
     mLastEnvAnim = anim;
     return anim;
-}
-
-// @ 0x00628500
-int cSPPlayMode::FindFreeBabyAnimSlot()
-{
-    unsigned i = 0;
-    int* p = mBabyAnimIds;
-    do {
-        if (*p == 0)
-            return i;
-        ++i;
-        ++p;
-    } while (i < 3);
-    return -1;
 }
 
 // @ 0x00628720

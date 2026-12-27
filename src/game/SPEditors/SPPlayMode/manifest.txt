@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPPlayMode.cpp  ?FindFreeBabyAnimSlot@cSPPlayMode_s0062_7d50@SP@@QAEHXZ  00628500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?IsWalkTypeAnim@cSPPlayMode_s0062_7d50@SP@@SG_NI@Z  00628610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?GetRandomEnvironmentReactionAnim@cSPPlayMode_s0062_7d50@SP@@QAEIXZ  006286a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?FindBabyAnimSlot@cSPPlayMode_s0062_7d50@SP@@QAEHH@Z  00628720  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

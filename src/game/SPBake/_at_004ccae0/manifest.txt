@@ -1,0 +1,1 @@
+../src/game/SPBake/_at_004ccae0.cpp  ?Raycast@cSkinObject@SP@@QAE_NUcSPVector3@@0HHH_N@Z  004ccae0  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include

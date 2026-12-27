@@ -21,3 +21,4 @@
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??0cSpaceTradeRouteManager@SP@@QAE@XZ  01039070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?ReadTradeRouteMap@@YA_NPAVcStreamHandle@@PAUTradeRouteMap_s01038410@@@Z  010390d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ?WritePairMap@PairMapWriter@@YAXPAUDatabaseStream@1@PAUPairMap@1@@Z  01037fd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPSpaceTradeRouteManager.cpp  ??_GcSpaceTradeRouteManager@SP@@UAEPAXI@Z  010390a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GR- /Isrc/game/include

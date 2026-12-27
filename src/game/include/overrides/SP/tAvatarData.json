@@ -1,0 +1,20 @@
+{
+  "SP::tAvatarData": {
+    "retype": [
+      {
+        "name": "mOrientaion",
+        "type": "rw::math::fpu::QuaternionTemplate<float, 0>",
+        "size": 16,
+        "desc": "struct:rw::math::fpu::QuaternionTemplate<float, 0>"
+      }
+    ],
+    "decl_overrides": [
+      {
+        "decl": "tAvatarData()",
+        "replace": "tAvatarData() {}",
+        "evidence": "0x006281c0 (cCreatureCameraDepends constructor) constructs mAvatar inline with no call, for tAvatarData or for its quaternion"
+      }
+    ],
+    "evidence": "0x006281c0 builds its tAvatarData member without any call, so the constructor is inline and empty and mOrientaion has no out-of-line default constructor; the size stays 0x10"
+  }
+}

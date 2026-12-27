@@ -22,7 +22,7 @@ namespace SP {
 // evidence: view s005e8470 is the evidence: 3 of 5 shared members agree with the re-laid offsets, 1 byte-exact users, shifts [0, 2, 4], declared size 0x84
 // evidence: conflict: mShowZeroLevel re-laid 0xf, view has 0x11
 // evidence: conflict: mMaxLevel re-laid 0x1c, view has 0x20
-// evidence: override applied: the matched constructor 0x005e5a70 and Init 0x005e5470 (src/game/SPEditors/SPEditorVerbIconData.cpp) and destructor 0x0059efa0 (slice s0059e360): four bools at +0xc, two more at +0x10, mHotKeyProp at +0x14 (-2), mLevel at +0x18, mMaxLevel at +0x1c, a type hash at +0x24, a colour at +0x2c, a key at +0x40, bools at +0x4c and +0x4d, mName at +0x54, mHotKeyString at +0x68, mHotKeyID at +0x78 (0), two indices at +0x7c and +0x80 (-1), three instance ids at +0x90, keys at +0x9c (property 0x4a20fe7, the icon), +0xa8 and +0xb4, and the property list at +0xc0; the destructor destroys only the two strings and the list
+// evidence: override applied: the matched constructor 0x005e5a70 and Init 0x005e5470 (src/game/SPEditors/SPEditorVerbIconData.cpp) and destructor 0x0059efa0 (slice s0059e360): four bools at +0xc, two more at +0x10, mHotKeyProp at +0x14 (-2), mLevel at +0x18, mMaxLevel at +0x1c, a type hash at +0x24, a colour at +0x2c, a key at +0x40, bools at +0x4c and +0x4d, mName at +0x54, mHotKeyString at +0x68, mHotKeyID at +0x78 (0), two indices at +0x7c and +0x80 (-1), three instance ids at +0x90, keys at +0x9c (property 0x4a20fe7, the icon), +0xa8 and +0xb4, and the property list at +0xc0; the destructor destroys only the two strings and the list; mHotKeyString frees its buffer in line there (eastl::owned_string16, whose destructor is visible)
 #pragma pack(push, 8)
 class cSPEditorVerbIconData : public EA::COM::IUnknown32 /* +0x0 */, public EA::RefCountVTemplate<int> /* +0x4 */ {
  public:
@@ -70,7 +70,7 @@ class cSPEditorVerbIconData : public EA::COM::IUnknown32 /* +0x0 */, public EA::
   short mRetailPad4e;                                          // 0x04e relaid
   unsigned int mRetailField50;                                 // 0x050 relaid
   SP::cString mName;                                           // 0x054 relaid
-  eastl::basic_string<wchar_t,eastl::allocator> mHotKeyString; // 0x068 (dev 0x070) relaid
+  eastl::owned_string16 mHotKeyString;                         // 0x068 (dev 0x070) relaid
   unsigned int mHotKeyID;                                      // 0x078 (dev 0x080) relaid
   int mArrayIndex;                                             // 0x07c (dev 0x084) relaid
   int mPreSpecifiedArrayIndex;                                 // 0x080 (dev 0x088) exact:s005e8470

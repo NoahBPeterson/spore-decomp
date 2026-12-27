@@ -1493,6 +1493,12 @@ SP::cSpaceTradeRouteManager::cSpaceTradeRouteManager()
     mLastStarID = 0;
 }
 
+// @ 0x010390a0 is the compiler-written scalar deleting destructor (??_G), which inlines this body.
+SP::cSpaceTradeRouteManager::~cSpaceTradeRouteManager()
+{
+    ((TradeRouteMap_s01038410*)&mTradeRoutes)->~TradeRouteMap_s01038410();
+}
+
 // @ 0x010390d0
 bool __cdecl ReadTradeRouteMap(cStreamHandle* pStream, TradeRouteMap_s01038410* pMap)
 {

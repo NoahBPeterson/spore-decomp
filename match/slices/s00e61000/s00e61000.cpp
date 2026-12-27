@@ -22,8 +22,6 @@ extern float  g_14851ec;
 extern float  g_13eb8b0;
 extern char   g_15a7c40[];
 extern char   g_16b3dac[];
-extern char   g_1667bac[];
-extern char   g_1667bae[];
 extern int    g_16b4430;
 extern int    g_16b442c;
 
@@ -51,7 +49,6 @@ void  __cdecl f4fcd0(void*);                                              // 0x0
 void* __cdecl memset_stub(void*, int, unsigned);                          // 0x011e073e
 void* __cdecl f5cae0(void);                                               // 0x00e5cae0
 void* __cdecl f453b20(void*, const void*, float);                         // 0x00453b20
-void  __fastcall f697960(void*);                                          // 0x00697960
 void  __fastcall f6b5060(void*);                                          // 0x006b5060
 void  __fastcall f6b5240(void*);                                          // 0x006b5240
 void  __fastcall fC2e4e0(void*);                                          // 0x00c2e4e0
@@ -407,69 +404,6 @@ CellAbility* FUN_00e61630()
     }
     f82130(h + 4);
     return a;
-}
-
-// ================================================================ 0x00e61aa0 / 0x00e61b00
-struct Obj9c { void Init(); void Destroy(); };
-struct CStrObj { void Init(); void Destroy(); };
-
-struct BigMode {
-    char        pad0[0x90];
-    int         h90;        // +0x90
-    int         h94;        // +0x94
-    int         h98;        // +0x98
-    char        o9c[0x910 - 0x9c];
-    const void* s910;       // +0x910
-    const void* s914;       // +0x914
-    const void* s918;       // +0x918
-    int         pad91c;     // +0x91c
-    char        str920[0x1c];
-    BigMode();
-    ~BigMode();
-};
-
-// @ 0x00e61aa0
-BigMode::BigMode()
-{
-    f697960(this);
-    h90 = 0;
-    h94 = 0;
-    _ReadWriteBarrier();
-    h98 = 0;
-    ((Obj9c*)o9c)->Init();
-    s910 = g_1667bac;
-    s914 = g_1667bac;
-    s918 = g_1667bae;
-    ((CStrObj*)str920)->Init();
-}
-
-// @ 0x00e61b00
-BigMode::~BigMode()
-{
-    ((CStrObj*)str920)->Destroy();
-    int a = *(int*)((char*)this + 0x910);
-    unsigned int c = (*(int*)((char*)this + 0x918) - a) & 0xfffffffeu;
-    if ((int)c > 2 && a != 0)
-        EA_Free((void*)a);
-    ((Obj9c*)o9c)->Destroy();
-    IEffect* e98 = *(IEffect**)((char*)this + 0x98);
-    if (e98 != 0)
-        e98->Release();
-    {
-        char* rc = *(char**)((char*)this + 0x94);
-        if (rc != 0) {
-            int n = *(int*)(rc + 4);
-            *(int*)(rc + 4) = n - 1;
-            if (n - 1 == 0) {
-                *(int*)(rc + 4) = 1;
-                _ReadWriteBarrier();
-                (*(void(__thiscall**)(char*, int))(*(void***)rc))(rc, 1);
-            }
-        }
-    }
-    char* p90 = *(char**)((char*)this + 0x90);
-    if (p90 != 0)
-        ((void(__thiscall*)(char*))(*(void***)p90)[2])(p90);
 }
 
 // ================================================================ 0x00e61b90

@@ -45,6 +45,16 @@ class basic_string {
 typedef basic_string<char> string8;
 typedef basic_string<wchar_t> string16;
 
+// A string16 member whose destructor retail inlines in its owner's destructor (SP::cSPEditorVerbIconData::mHotKeyString,
+// 0x0059efa0): the buffer is freed when it holds more than the one terminator.  eastl/wide_string.h has the other bodies.
+class owned_string16 : public basic_string<wchar_t> {
+ public:
+  ~owned_string16() {
+    if (mpCapacity - mpBegin > 1 && mpBegin)
+      delete[] mpBegin;
+  }
+};
+
 }  // namespace eastl
 
 #endif

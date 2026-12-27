@@ -24,3 +24,4 @@
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteModuleList@ReportWriter@Debug@EA@@QAE_NXZ  0091f7c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ?WriteStackMemoryView@ReportWriter@Debug@EA@@QAE_NPBEI@Z  0091fe60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/ReportWriter.cpp  ??1ReportWriter@Debug@EA@@UAE@XZ  0091fe40  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/ReportWriter.cpp  ??_GReportWriter@Debug@EA@@UAEPAXI@Z  0091ff10  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

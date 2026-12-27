@@ -772,38 +772,6 @@ char CSSParser::Fn8f43a0(wchar16* str)
 }
 
 // ---------------------------------------------------------------------------
-// 0x008f3790  eastl::equal_range<StaticDefinition> -- fused lower/upper bound
-//             over 8-byte records; out[0]=lower, out[1]=upper.
-// ---------------------------------------------------------------------------
-// @ 0x008f3790
-void** Fn8f3790(void** out, char* first, char* last, void* key)
-{
-    int n = (int)(last - first) >> 3;
-    if (n > 0) {
-        do {
-            int mid = n >> 1;
-            char* elem = first + mid * 8;
-            if (Fn8f2e90(elem, *(void**)key)) {
-                first = elem + 8;
-                n = n + (-1 - mid);
-            } else if (Fn8f2e10(*(void**)key, elem)) {
-                n = mid;
-                last = elem;
-            } else {
-                wchar16** hiRes = Fn8f3530(elem + 8, last, key);
-                wchar16** loRes = Fn8f3580(first, elem, key);
-                out[1] = (void*)hiRes;
-                out[0] = (void*)loRes;
-                return out;
-            }
-        } while (n > 0);
-    }
-    out[0] = (void*)first;
-    out[1] = (void*)first;
-    return out;
-}
-
-// ---------------------------------------------------------------------------
 // 0x008f3c40  CharStream::MatchIdent -- ident: [A-Za-z_\xa1-\xff] plus escapes
 // ---------------------------------------------------------------------------
 // @ 0x008f3c40

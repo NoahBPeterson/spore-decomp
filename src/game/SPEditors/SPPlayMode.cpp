@@ -865,6 +865,22 @@ bool cSPPlayMode::OnKeyUp(unsigned int key, unsigned int modifiers)
 }
 }  // namespace SP
 
+// @ 0x00628500
+namespace SP {
+int cSPPlayMode_s0062_7d50::FindFreeBabyAnimSlot()
+{
+    unsigned i = 0;
+    int* p = mBabyAnimIds;
+    do {
+        if (*p == 0)
+            return i;
+        ++i;
+        ++p;
+    } while (i < 3);
+    return -1;
+}
+}  // namespace SP
+
 // @ 0x00628610
 namespace SP {
 bool __stdcall cSPPlayMode_s0062_7d50::IsWalkTypeAnim(unsigned id)
