@@ -57,3 +57,4 @@
 ../src/game/SPTerrain/_at_00f40000.cpp  ?FUN_00f40240@C@ns_f3fd90@@QAE_NPAUNoun@s00f3fd90@@PAI@Z  00f40240  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?fill4e0n@ns_f42a50@@YAPAUT4e0@1@PAU21@IABU21@@Z  00f42780  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPTerrain/_at_00f40000.cpp  ?f45b50@Scenario9@ns_f455e0@@QAE_NXZ  00f45b50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPTerrain/_at_00f40000.cpp  ?FindTerrainTemplate@ns_f42a50b@@YA_NPAUFmTriple@1@IH@Z  00f43200  /O2 /MD /Gy /TP /Isrc/game/include
