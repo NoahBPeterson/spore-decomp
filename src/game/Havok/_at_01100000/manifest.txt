@@ -30,3 +30,12 @@
 ../src/game/Havok/_at_01100000.cpp  ?hkGskManifold_removeUnusedVertices@@YIXPAUhkGskManifold@@@Z  0110fc50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  ?buildSelectedBit@@YAXHPAI@Z  011084f0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_01100000.cpp  _hkAgent1nMachine_DestroyWalker  01104760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?convertFeatureToClosestDistance@hkGsk_s0110_c160@@QAEXABUhkVector4_s0110_c160@@AAUhkGskOut_s0110_c160@@@Z  0110cde0  /O2 /MD /Gy /TP /vc71 /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?faceAVertexBValidationDataFromFeatureIndex@hkBoxBoxCollisionDetection_s0110_a0d0@@QBEXAAUhkFeaturePointCache_s0110_a0d0@@H@Z  0110a0d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?faceBVertexAValidationDataFromFeatureIndex@hkBoxBoxCollisionDetection_s0110_a0d0@@QBEXAAUhkFeaturePointCache_s0110_a0d0@@H@Z  0110a2b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?edgeEdgeValidationDataFromFeatureIndex@hkBoxBoxCollisionDetection_s0110_a0d0@@QBEXAAUhkFeaturePointCache_s0110_a0d0@@@Z  0110a4b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?addAdditionalEdgeHelper@hkBoxBoxCollisionDetection_s0110_a0d0@@QBEXAAUhkBoxBoxManifold_s0110_a0d0@@AAUhkFeatureContactPoint_s0110_a0d0@@M@Z  0110a9c0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?calculateClosestPoint@hkBoxBoxCollisionDetection@@QBE?AVhkBool_s010d_9470@@AAVhkContactPoint_s010d_9470@@@Z  0110b260  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  _hkCollideCapsuleManifoldCapsVsCapsTol  01106f80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?FUN_0110fa20@@YAHPAHPAEPAM2@Z  0110fa20  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01100000.cpp  ?FUN_0110ac90@hkBoxBoxCollisionDetection_s0110_a0d0@@QAEXAAUhkBoxBoxManifold_s0110_a0d0@@HHHHPBUhkVector4_s0110_8460@@1M@Z  0110ac90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -9,6 +9,8 @@
 #include <emmintrin.h>
 #include <stddef.h>
 #include <float.h>
+#include "hkFpuVector4.h"
+#include "sse_helpers.h"
 extern "C" void* const kRefCountBaseVtbl[];
 class hkConvexShape_s0110_e510;
 class hkTransform_s0110_e510;
@@ -135,7 +137,7 @@ struct hkTransform_s0110_1c00 {
     float     m_col2[4];      // 0x20
     hkVector4_s0110_1c00 m_translation;  // 0x30
 };
-struct hkMoppObbState {
+struct __declspec(align(16)) hkMoppObbState {
     int m_hi[3];       // 0x00  (m_hi >> 16) + 1 per axis
     int m_pad0c;       // 0x0c  unused
     int m_lo[3];       // 0x10  m_lo >> 16 per axis
@@ -143,11 +145,11 @@ struct hkMoppObbState {
     int m_org[3];      // 0x20  quantized origin, starts at 0
     int m_primOffset;  // 0x2c  starts at 0
     int m_shift;       // 0x30  starts at 0
-    int m_reg[4];      // 0x34  scratch (only m_reg[0] is initialized)
+    int m_reg[3];      // 0x34  scratch (only m_reg[0] is initialized)
 };
 static __forceinline int ToInt(float f)
 {
-    return _mm_cvtsd_si32(_mm_set_sd(f));
+    return (int)X87RoundToInt64(f);
 }
 struct hkMoppObbVirtualMachine {
     hkArray<hkMoppPrimitiveInfo>* m_primitives;  // 0x00  output array
@@ -571,6 +573,7 @@ typedef float hkReal;
 struct __declspec(align(16)) hkVector4_s0110_8460 {
     hkReal x, y, z, w;
     hkReal& operator()(int i) { return (&x)[i]; }
+    const hkReal& operator()(int i) const { return (&x)[i]; }
 };
 struct hkMatrix3_s0110_8460 {
     hkVector4_s0110_8460 c0, c1, c2;
@@ -631,7 +634,12 @@ namespace ns_010ec0a0 {
 class hkBoxBoxManifold_s010ec0a0 { public: void removePoint(int index); };       // 0x010ec4a0
 }
 class hkBool_s010d_9470 { public: char m_bool; hkBool_s010d_9470() {} hkBool_s010d_9470(bool b) : m_bool(b ? 1 : 0) {} operator bool() const { return m_bool != 0; } };
-class hkContactPoint_s010d_9470 { public: float m_data[8]; };
+class hkContactPoint_s010d_9470
+{
+public:
+    hkVector4_s0110_8460 m_position;           // +0x00
+    hkVector4_s0110_8460 m_separatingNormal;   // +0x10  w is the distance
+};
 
 class hkBoxBoxCollisionDetection {
 public:
@@ -790,27 +798,20 @@ struct hkFeatureContactPoint_s0110_a0d0          // 4-byte box-box feature pair
 };
 struct hkFeaturePointCache_s0110_a0d0           // 0x40 bytes, per-feature validation scratch
 {
-    float mPoint[4];     // 0x00
-    float mDir[4];       // 0x10
-    float mTan[4];       // 0x20
-    float mScale;        // 0x30
-    float mDist;         // 0x34
-    float mIndexA;       // 0x38
-    float mIndexB;       // 0x3c
+    hkVector4_s0110_8460 m_vA;       // 0x00
+    hkVector4_s0110_8460 m_vB;       // 0x10
+    hkVector4_s0110_8460 m_nA;       // 0x20
+    float m_normalIsFlipped;         // 0x30  1 or -1
+    float m_distance;                // 0x34
+    int   m_featureIndexA;           // 0x38
+    int   m_featureIndexB;           // 0x3c
 };
 struct hkProcessCdPoint_s0110_a0d0              // 0x30-byte manifold point slot
 {
-    float          mX;          // 0x00
-    float          mY;          // 0x04
-    float          mZ;          // 0x08
-    uint32_t       pad0c[1];    // 0x0c
-    float          mNX;         // 0x10
-    float          mNY;         // 0x14
-    float          mNZ;         // 0x18
-    uint32_t       pad1c[1];    // 0x1c
+    hkVector4_s0110_8460 mPosition;   // 0x00
+    hkVector4_s0110_8460 mNormal;     // 0x10  w is the distance
     unsigned short mIndex;      // 0x20
-    uint32_t       pad22[3];    // 0x22
-    unsigned short pad2e;       // 0x2e
+    unsigned short pad22[7];    // 0x22
 };
 struct hkPointRing                   // per-detection point ring with cursor
 {
@@ -849,7 +850,7 @@ struct TC_manifold
 {
     int FUN_010ec540(void* a, void* b, void* c);   // hkBoxBoxManifold_s010ec0a0::addPoint
 };
-void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel);    // 0x01108750 hkBoxBoxUtils::hkPackSigns2
+static void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel);    // 0x01108750 hkBoxBoxUtils::hkPackSigns2
 struct hkBoxBoxCollisionDetection_s0110_a0d0
 {
     void*        m00;         // 0x00
@@ -857,22 +858,24 @@ struct hkBoxBoxCollisionDetection_s0110_a0d0
     void*        m08;         // 0x08
     void*        mVtObj;      // 0x0c  object whose vtable slot 2 is queried
     hkPointRing* mRing;       // 0x10  manifold point ring
-    float*       mMatA;       // 0x14
-    float*       mMatB;       // 0x18
+    const hkVector4_s0110_8460* mMatA;   // 0x14  A's world transform (columns, translation)
+    const hkVector4_s0110_8460* mMatB;   // 0x18
     uint32_t     pad1c[1];    // 0x1c
-    float        mRow[6][4];  // 0x20 .. 0x7f
+    hkVector4_s0110_8460 m_aTb[4];   // 0x20  the rotation's columns and the translation
+    hkVector4_s0110_8460 m_radiusA;  // 0x60
+    hkVector4_s0110_8460 m_radiusB;  // 0x70
     uint32_t     pad80[12];   // 0x80 .. 0xaf
     float        mB0;         // 0xb0
     float        mB4;         // 0xb4
     uint32_t     padB8[2];    // 0xb8
-    float        mC[4];       // 0xc0
-    float        mD[4];       // 0xd0
+    hkVector4_s0110_8460 m_dinA;     // 0xc0
+    hkVector4_s0110_8460 m_dinB;     // 0xd0
 
-    void  faceAVertexBValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, float featureIndex) const;  // 0x0110a0d0
+    void  faceAVertexBValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, int featureIndex) const;  // 0x0110a0d0
     void  faceBVertexAValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, int featureIndex) const;    // 0x0110a2b0
     void  edgeEdgeValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c) const;                           // 0x0110a4b0
     void  addAdditionalEdgeHelper(hkBoxBoxManifold_s0110_a0d0& m, hkFeatureContactPoint_s0110_a0d0& p, float f) const;          // 0x0110a9c0
-    char* FUN_0110a600(char* outFlag, hkFeaturePointCache_s0110_a0d0& cache) const;                                  // 0x0110a600
+    hkBool_s010d_9470 FUN_0110a600(hkFeaturePointCache_s0110_a0d0& cache) const;                                  // 0x0110a600
     void  FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& m, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f); // 0x0110ac90
 };
 // ---- items of slice s0110a0d0 end
@@ -883,7 +886,7 @@ struct FeaturePairList {
   unsigned char mPairs[8][4];   // +0x00  {feature, signs, pad, pad}
   unsigned char mField20;       // +0x20
   unsigned char mCount;         // +0x21
-  char          mPad22[0x26];   // +0x22
+  char          mPad22[0x2e];   // +0x22
 
   void FUN_010ec500();          // 0x010ec500
 };
@@ -1761,48 +1764,64 @@ int __cdecl FUN_01100cf0(hkCollisionDispatcher_s010cca60* dispatcher, int typeA,
     return dispatcher->registerAgent3(funcs, typeA, typeB);
 }
 
+static __forceinline void hkSetMul_s0110(hkVector4_s0110_1c00& o, const float* a, float s) { o.x = s * a[0]; o.y = s * a[1]; o.z = s * a[2]; o.w = s * a[3]; }
+static __forceinline void hkSetAbs_s0110(hkVector4_s0110_1c00& o, const hkVector4_s0110_1c00& a) { o.x = fabsf(a.x); o.y = fabsf(a.y); o.z = fabsf(a.z); o.w = fabsf(a.w); }
 // @ 0x01101c00
 void hkMoppObbVirtualMachine::queryObb(const hkMoppCode_s0110_1c00* code, const hkTransform_s0110_1c00& transform, const hkVector4_s0110_1c00& extent, float radius, hkArray<hkMoppPrimitiveInfo>* primitives)
 {
     m_primitives = primitives;
     m_code = code;
 
-    float hx = extent.x;
-    float hy = extent.y;
-    float hz = extent.z;
-    float ex = ((fabsf(hy * transform.m_col1[0]) + fabsf(hx * transform.m_col0[0]))
-                + fabsf(hz * transform.m_col2[0])) + radius;
-    float ey = ((fabsf(hy * transform.m_col1[1]) + fabsf(hx * transform.m_col0[1]))
-                + fabsf(hz * transform.m_col2[1])) + radius;
-    float ez = ((fabsf(hy * transform.m_col1[2]) + fabsf(hx * transform.m_col0[2]))
-                + fabsf(hz * transform.m_col2[2])) + radius;
-
-    float tx = transform.m_translation.x;
-    float ty = transform.m_translation.y;
-    float tz = transform.m_translation.z;
-
-    m_lo[0] = ToInt(((tx - ex) - code->m_offsetX) * code->m_scale) - 1;
-    m_hi[0] = ToInt(((tx + ex) - code->m_offsetX) * code->m_scale) + 1;
-    m_lo[1] = ToInt(((ty - ey) - code->m_offsetY) * code->m_scale) - 1;
-    m_hi[1] = ToInt(((ty + ey) - code->m_offsetY) * code->m_scale) + 1;
-    m_lo[2] = ToInt(((tz - ez) - code->m_offsetZ) * code->m_scale) - 1;
-    m_hi[2] = ToInt(((tz + ez) - code->m_offsetZ) * code->m_scale) + 1;
+    __declspec(align(16)) hkVector4_s0110_1c00 minimum, maximum;
+    {
+        __declspec(align(16)) hkVector4_s0110_1c00 halfX, halfY, halfZ;
+        const float ex = extent.x, ey = extent.y, ez = extent.z;
+        hkSetMul_s0110(halfX, transform.m_col0, ex);
+        hkSetMul_s0110(halfY, transform.m_col1, ey);
+        hkSetMul_s0110(halfZ, transform.m_col2, ez);
+        hkSetAbs_s0110(halfX, halfX);
+        hkSetAbs_s0110(halfY, halfY);
+        hkSetAbs_s0110(halfZ, halfZ);
+        maximum.x = halfY.x + halfX.x;
+        maximum.y = halfY.y + halfX.y;
+        maximum.z = halfY.z + halfX.z;
+        maximum.x += halfZ.x;
+        maximum.y += halfZ.y;
+        maximum.z += halfZ.z;
+        maximum.x += radius;
+        maximum.y += radius;
+        maximum.z += radius;
+    }
+    minimum.x = -maximum.x;
+    minimum.y = -maximum.y;
+    minimum.z = -maximum.z;
+    maximum.x += transform.m_translation.x;
+    maximum.y += transform.m_translation.y;
+    maximum.z += transform.m_translation.z;
+    minimum.x += transform.m_translation.x;
+    minimum.y += transform.m_translation.y;
+    minimum.z += transform.m_translation.z;
+    m_lo[0] = ToInt((minimum.x - m_code->m_offsetX) * m_code->m_scale) - 1;
+    m_hi[0] = ToInt((maximum.x - m_code->m_offsetX) * m_code->m_scale) + 1;
+    m_lo[1] = ToInt((minimum.y - m_code->m_offsetY) * m_code->m_scale) - 1;
+    m_hi[1] = ToInt((maximum.y - m_code->m_offsetY) * m_code->m_scale) + 1;
+    m_lo[2] = ToInt((minimum.z - m_code->m_offsetZ) * m_code->m_scale) - 1;
+    m_hi[2] = ToInt((maximum.z - m_code->m_offsetZ) * m_code->m_scale) + 1;
 
     hkMoppObbState state;
-    state.m_hi[0] = (m_hi[0] >> 16) + 1;
-    state.m_hi[1] = (m_hi[1] >> 16) + 1;
-    state.m_hi[2] = (m_hi[2] >> 16) + 1;
     state.m_lo[0] = m_lo[0] >> 16;
+    state.m_hi[0] = (m_hi[0] >> 16) + 1;
     state.m_lo[1] = m_lo[1] >> 16;
+    state.m_hi[1] = (m_hi[1] >> 16) + 1;
     state.m_lo[2] = m_lo[2] >> 16;
+    state.m_hi[2] = (m_hi[2] >> 16) + 1;
     state.m_org[0] = 0;
     state.m_org[1] = 0;
     state.m_org[2] = 0;
     state.m_primOffset = 0;
     state.m_shift = 0;
     state.m_reg[0] = 0;
-
-    queryObbRecurse(&state, code->m_data);
+    queryObbRecurse(&state, m_code->m_data);
 }
 
 // @ 0x01101e90
@@ -1811,28 +1830,27 @@ void hkMoppObbVirtualMachine::queryAabb(const hkMoppCode_s0110_1c00* code, const
     m_primitives = primitives;
     m_code = code;
 
-    m_lo[0] = ToInt((aabb.m_min.x - code->m_offsetX) * code->m_scale) - 1;
-    m_hi[0] = ToInt((aabb.m_max.x - code->m_offsetX) * code->m_scale) + 1;
-    m_lo[1] = ToInt((aabb.m_min.y - code->m_offsetY) * code->m_scale) - 1;
-    m_hi[1] = ToInt((aabb.m_max.y - code->m_offsetY) * code->m_scale) + 1;
-    m_lo[2] = ToInt((aabb.m_min.z - code->m_offsetZ) * code->m_scale) - 1;
-    m_hi[2] = ToInt((aabb.m_max.z - code->m_offsetZ) * code->m_scale) + 1;
+    m_lo[0] = ToInt((aabb.m_min.x - m_code->m_offsetX) * m_code->m_scale) - 1;
+    m_hi[0] = ToInt((aabb.m_max.x - m_code->m_offsetX) * m_code->m_scale) + 1;
+    m_lo[1] = ToInt((aabb.m_min.y - m_code->m_offsetY) * m_code->m_scale) - 1;
+    m_hi[1] = ToInt((aabb.m_max.y - m_code->m_offsetY) * m_code->m_scale) + 1;
+    m_lo[2] = ToInt((aabb.m_min.z - m_code->m_offsetZ) * m_code->m_scale) - 1;
+    m_hi[2] = ToInt((aabb.m_max.z - m_code->m_offsetZ) * m_code->m_scale) + 1;
 
     hkMoppObbState state;
-    state.m_hi[0] = (m_hi[0] >> 16) + 1;
-    state.m_hi[1] = (m_hi[1] >> 16) + 1;
-    state.m_hi[2] = (m_hi[2] >> 16) + 1;
     state.m_lo[0] = m_lo[0] >> 16;
+    state.m_hi[0] = (m_hi[0] >> 16) + 1;
     state.m_lo[1] = m_lo[1] >> 16;
+    state.m_hi[1] = (m_hi[1] >> 16) + 1;
     state.m_lo[2] = m_lo[2] >> 16;
+    state.m_hi[2] = (m_hi[2] >> 16) + 1;
     state.m_org[0] = 0;
     state.m_org[1] = 0;
     state.m_org[2] = 0;
     state.m_primOffset = 0;
     state.m_shift = 0;
     state.m_reg[0] = 0;
-
-    queryObbRecurse(&state, code->m_data);
+    queryObbRecurse(&state, m_code->m_data);
 }
 
 // ---- declarations for functions migrated from slices s010c22c0 / s01102fc0 / s01103c40 / s0110c160 ----
@@ -2557,19 +2575,36 @@ extern "C" void hkCollideCapsuleUtilManifoldCapsVsCaps(const hkVector4_s0110_649
 }
 
 // @ 0x01106f80
+// hkVector4Util::calculatePerpendicularVector; hkFpu:: has it with fabs, which gives another schedule here
+static __forceinline void hkPerp_s0110(const hkVector4_s0110_6490& in, hkVector4_s0110_6490& out)
+{
+    int smallest = 0;
+    int ok1 = 1;
+    int ok2 = 2;
+    float a0 = fabsf((&in.x)[0]);
+    const float a1 = fabsf((&in.x)[1]);
+    const float a2 = fabsf((&in.x)[2]);
+    if (a1 < a0) { ok1 = 0; smallest = 1; a0 = a1; }
+    if (a2 < a0) { ok2 = smallest; smallest = 2; }
+    (&out.x)[smallest] = 0.0f;
+    (&out.x)[3] = 0.0f;
+    (&out.x)[ok1] = (&in.x)[ok2];
+    (&out.x)[ok2] = -(&in.x)[ok1];
+}
+static __forceinline float lengthSq_s0110(const hkVector4_s0110_6490& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+static __forceinline void setCross_s0110(hkVector4_s0110_6490& self, const hkVector4_s0110_6490& a, const hkVector4_s0110_6490& b)
+{
+    const float nx = a.y * b.z - a.z * b.y;
+    const float ny = a.z * b.x - a.x * b.z;
+    const float nz = a.x * b.y - a.y * b.x;
+    self.x = nx; self.y = ny; self.z = nz; self.w = 0.0f;
+}
 extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490* capsA, float capsARadius, const hkVector4_s0110_6490* capsB, float capsBRadius, float tolerance, hkContactPoint_s0110_6490* pointsOut)
 {
-    // 16-byte aligned locals: the original's frame is `and esp,~15; sub esp,0x68`
     hkVector4_s0110_6490 dA;
-    dA.x = capsA[1].x - capsA[0].x;
-    dA.y = capsA[1].y - capsA[0].y;
-    dA.z = capsA[1].z - capsA[0].z;
-    dA.w = capsA[1].w - capsA[0].w;
+    hkFpu::setSub4(dA, capsA[1], capsA[0]);
     hkVector4_s0110_6490 dB;
-    dB.x = capsB[1].x - capsB[0].x;
-    dB.y = capsB[1].y - capsB[0].y;
-    dB.z = capsB[1].z - capsB[0].z;
-    dB.w = capsB[1].w - capsB[0].w;
+    hkFpu::setSub4(dB, capsB[1], capsB[0]);
 
     struct Closest {
         hkVector4_s0110_6490 closestA;   // closest point on A
@@ -2577,88 +2612,50 @@ extern "C" int hkCollideCapsuleManifoldCapsVsCapsTol(const hkVector4_s0110_6490*
         float dist2;
     };
     Closest cl;
-    unsigned flags = hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
+    const int flags = hkCollideTriangleUtil_s0110_5630::closestLineSegLineSeg(
         *(const hkVector4*)&capsA[0], *(const hkVector4*)&dA,
         *(const hkVector4*)&capsB[0], *(const hkVector4*)&dB,
         *(hkCollideTriangleUtil_s0110_5630::ClosestLineSegLineSegResult*)&cl);
 
-    float radiusSum = tolerance + (capsARadius + capsBRadius);
-    if (radiusSum * radiusSum < cl.dist2)
+    const float radiusSum = capsARadius + capsBRadius;
+    const float maxDist = tolerance + radiusSum;
+    if (cl.dist2 > maxDist * maxDist)
         return 1;
 
-    float dist = sqrtf(cl.dist2);
-    hkVector4_s0110_6490& n0 = pointsOut[0].m_separatingNormal;
-
-    bool haveNormal = false;
-    if (flags != 0) {
-        if (cl.dist2 > 0.0f) {
-            n0 = cl.diff;
-            haveNormal = true;
-        }
-    } else {
-        float cx = dB.z * dA.y - dB.y * dA.z;
-        float cy = dA.z * dB.x - dB.z * dA.x;
-        float cz = dB.y * dA.x - dA.y * dB.x;
-        if (cx * cx + (cy * cy + cz * cz) > HK_REAL_EPSILON) {
-            if (cx * cl.diff.x + (cy * cl.diff.y + cz * cl.diff.z) < 0.0f) {
-                cx = -cx;
-                cy = -cy;
-                cz = -cz;
+    const float dist = sqrtf(cl.dist2);
+    do
+    {
+        if (flags != 0)
+        {
+            if (cl.dist2 > 0.0f)
+            {
+                hkFpu::copy4(pointsOut->m_separatingNormal, cl.diff);
+                break;
             }
-            n0.x = cx;
-            n0.y = cy;
-            n0.z = cz;
-            n0.w = 0.0f;
-            haveNormal = true;
         }
-    }
-    if (!haveNormal) {
-        // segments intersect: any normal perpendicular to A, built from the two axes that do not
-        // include A's smallest component
-        const float* dv = &dA.x;
-        float* nv = &n0.x;
-        float ax = fabsf(dA.x);
-        float ay = fabsf(dA.y);
-        float az = fabsf(dA.z);
-        bool b = ax <= ay;
-        float m = b ? ax : ay;
-        int i = !b;
-        int j = 2;
-        if (az < m) {
-            i = 2;
-            j = !b;
-        }
-        nv[i] = 0.0f;
-        float v = dv[j];
-        nv[3] = 0.0f;
-        nv[b] = v;
-        nv[j] = -dv[b];
-    }
-
-    {
-        // the squared length stays on the x87 stack: its exponent range covers the overflow a 32-bit
-        // store would turn into +inf (a 3.4e38 component squares to 1.2e77)
-        hkExtReal len2 = (hkExtReal)n0.z * n0.z + ((hkExtReal)n0.y * n0.y + (hkExtReal)n0.x * n0.x);
-        hkExtReal scale;
-        if (len2 == 0.0f)
-            scale = 0.0f;
         else
-            scale = 1.0f / sqrt(len2);
-        n0.x = scale * n0.x;
-        n0.y = scale * n0.y;
-        n0.z = scale * n0.z;
-        n0.w = scale * n0.w;
-    }
-    {
-        hkVector4_s0110_6490& p0 = pointsOut[0].m_position;
-        float s = capsBRadius - dist;
-        p0 = cl.closestA;
-        p0.x = s * n0.x + cl.closestA.x;
-        p0.y = s * n0.y + cl.closestA.y;
-        p0.z = s * n0.z + cl.closestA.z;
-        p0.w = s * n0.w + cl.closestA.w;
-        n0.w = dist - (capsARadius + capsBRadius);
-    }
+        {
+            hkVector4_s0110_6490 cross;
+            setCross_s0110(cross, dA, dB);
+            if (lengthSq_s0110(cross) > HK_REAL_EPSILON)
+            {
+                if (cl.diff.x * cross.x + cl.diff.y * cross.y + cl.diff.z * cross.z < 0.0f)
+                {
+                    cross.x = -cross.x; cross.y = -cross.y; cross.z = -cross.z;
+                }
+                hkFpu::copy4(pointsOut->m_separatingNormal, cross);
+                break;
+            }
+        }
+        // the segments intersect: any direction perpendicular to A
+        hkPerp_s0110(dA, pointsOut->m_separatingNormal);
+    } while (false);
+
+    hkFpu::normalize3(pointsOut->m_separatingNormal);
+    hkVector4_s0110_6490& position = pointsOut->m_position;
+    hkFpu::copy4(position, cl.closestA);
+    hkFpu::addMul4(position, capsBRadius - dist, pointsOut->m_separatingNormal);
+    pointsOut->m_separatingNormal.w = dist - radiusSum;
     return 0;
 }
 
@@ -3087,18 +3084,21 @@ void selectIfGT3(hkVector4_s0110_8460& v, const hkReal& limit, const hkVector4_s
 }
 
 // @ 0x01108750
-void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel)
+static __forceinline int compareLessThanZero4_s0110(const hkVector4_s0110_8460& a)
+{
+    const bool x = a.x < 0.0f, y = a.y < 0.0f, z = a.z < 0.0f, w = a.w < 0.0f;
+    return (x * -8) | (y * 4) | (z * 2) | (int)w;
+}
+static void hkPackSigns2(hkSignBytes* out, const hkVector4_s0110_8460& a, const hkVector4_s0110_8460& b, int loSel, int hiSel)
 {
     hkVector4_s0110_8460 av = a;
     hkVector4_s0110_8460 bv = b;
-    (&av.x)[loSel] = 1.0f;
-    (&bv.x)[hiSel] = 1.0f;
-    const unsigned int sa = ((av.x >= 0.0f) ? 8u : 0u) | ((av.y >= 0.0f) ? 4u : 0u)
-                          | ((av.z >= 0.0f) ? 2u : 0u) | ((av.w >= 0.0f) ? 1u : 0u);
-    const unsigned int sb = ((bv.x >= 0.0f) ? 8u : 0u) | ((bv.y >= 0.0f) ? 4u : 0u)
-                          | ((bv.z >= 0.0f) ? 2u : 0u) | ((bv.w >= 0.0f) ? 1u : 0u);
-    out->m_lo = (uint8_t)(((sa & 0xe) << 4) | (uint8_t)loSel);
-    out->m_hi = (uint8_t)((((~sb) & 0xe) << 4) + (uint8_t)hiSel);
+    av(loSel) = 1.0f;
+    bv(hiSel) = 1.0f;
+    const int maskA = compareLessThanZero4_s0110(av) & 0xe;
+    const int maskB = ~compareLessThanZero4_s0110(bv) & 0xe;
+    out->m_lo = (unsigned char)(((maskA | 1) << 4) | loSel);
+    out->m_hi = (unsigned char)((maskB << 4) + hiSel);
 }
 
 // @ 0x011088b0
@@ -3402,150 +3402,128 @@ __declspec(noinline) void SlotScatter::Place(SlotSet* set, int32_t key, uint32_t
     }
 }
 
-// @ 0x0110a0d0
-void hkBoxBoxCollisionDetection_s0110_a0d0::faceAVertexBValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, float featureIndex) const
+static __forceinline void setNeg4_s0110(hkVector4_s0110_8460& self, const hkVector4_s0110_8460& a) { self.x = -a.x; self.y = -a.y; self.z = -a.z; self.w = -a.w; }
+static __forceinline void setFlipSign4_s0110(hkVector4_s0110_8460& self, const hkVector4_s0110_8460& sign)
 {
-    int fi = (int)featureIndex;
+    *(unsigned*)&self.x ^= *(const unsigned*)&sign.x & 0x80000000;
+    *(unsigned*)&self.y ^= *(const unsigned*)&sign.y & 0x80000000;
+    *(unsigned*)&self.z ^= *(const unsigned*)&sign.z & 0x80000000;
+    *(unsigned*)&self.w ^= *(const unsigned*)&sign.w & 0x80000000;
+}
+static __forceinline void setSignEps_s0110(hkVector4_s0110_8460& o, const hkVector4_s0110_8460& d, float neg, float pos)
+{
+    o.x = neg; o.y = neg; o.z = neg; o.w = neg;
+    if (d.x > 0.0f) o.x = pos;
+    if (d.y > 0.0f) o.y = pos;
+    if (d.z > 0.0f) o.z = pos;
+}
+static __forceinline void setTransformedPos_s0110(hkVector4_s0110_8460& self, const hkVector4_s0110_8460* t, const hkVector4_s0110_8460& a)
+{
+    const float vx = a.x, vy = a.y, vz = a.z;
+    self.x = t[0].x * vx + t[1].x * vy + t[2].x * vz + t[3].x;
+    self.y = t[0].y * vx + t[1].y * vy + t[2].y * vz + t[3].y;
+    self.z = t[0].z * vx + t[1].z * vy + t[2].z * vz + t[3].z;
+    float& w = self.w;
+    w = 0.0f;
+}
+static __forceinline void setTransformedInversePos_s0110(hkVector4_s0110_8460& self, const hkVector4_s0110_8460* t, const hkVector4_s0110_8460& a)
+{
+    const float vx = a.x - t[3].x, vy = a.y - t[3].y, vz = a.z - t[3].z;
+    self.x = t[0].x * vx + t[0].y * vy + t[0].z * vz;
+    self.y = t[1].x * vx + t[1].y * vy + t[1].z * vz;
+    self.z = t[2].x * vx + t[2].y * vy + t[2].z * vz;
+    float& w = self.w;
+    w = 0.0f;
+}
+static __forceinline void setRotatedInverseDir_s0110(hkVector4_s0110_8460& self, const hkVector4_s0110_8460* t, const hkVector4_s0110_8460& a)
+{
+    const float vx = a.x, vy = a.y, vz = a.z;
+    self.x = t[0].x * vx + t[0].y * vy + t[0].z * vz;
+    self.y = t[1].x * vx + t[1].y * vy + t[1].z * vz;
+    self.z = t[2].x * vx + t[2].y * vy + t[2].z * vz;
+    self.w = 0.0f;
+}
 
-    c.mIndexA = featureIndex;
-    float fVar1 = mRow[0][fi];
-    float fVar2 = mRow[1][fi];
-    float fVar3 = mRow[2][fi];
-
-    if (0.0f <= mC[fi])
+// @ 0x0110a0d0
+void hkBoxBoxCollisionDetection_s0110_a0d0::faceAVertexBValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, int featureIndex) const
+{
+    c.m_featureIndexA = featureIndex;
+    hkVector4_s0110_8460 row;
+    row.x = m_aTb[0](featureIndex);
+    row.y = m_aTb[1](featureIndex);
+    row.z = m_aTb[2](featureIndex);
+    row.w = 0.0f;
+    if (m_dinA(featureIndex) < 0.0f)
     {
-        c.mScale = 1.0f;
-        c.mDir[0] = -mRow[5][0];
-        c.mDir[1] = -mRow[5][1];
-        c.mDir[2] = -mRow[5][2];
-        c.mDir[3] = -mRow[5][3];
+        c.m_normalIsFlipped = -1.0f;
+        hkFpu::copy4(c.m_vB, m_radiusB);
     }
     else
     {
-        c.mScale = -1.0f;
-        c.mDir[0] = mRow[5][0];
-        c.mDir[1] = mRow[5][1];
-        c.mDir[2] = mRow[5][2];
-        c.mDir[3] = mRow[5][3];
+        c.m_normalIsFlipped = 1.0f;
+        setNeg4_s0110(c.m_vB, m_radiusB);
     }
-
-    float local_20 = -1e-05f;
-    float local_1c = -1e-05f;
-    if (0.0f < mD[0])
-        local_20 = 1e-05f;
-    if (0.0f < mD[1])
-        local_1c = 1e-05f;
-    float fVar5 = -1e-05f;
-    if (0.0f < mD[2])
-        fVar5 = 1e-05f;
-
-    float fVar4 = c.mScale;
-    c.mDir[0] = xorSign(c.mDir[0], local_20 * fVar4 + fVar1);
-    c.mDir[1] = xorSign(c.mDir[1], local_1c * fVar4 + fVar2);
-    c.mDir[2] = xorSign(c.mDir[2], fVar5 * fVar4 + fVar3);
-    c.mDir[3] = xorSign(c.mDir[3], fVar4 * -1e-05f);
-
-    fVar1 = c.mDir[0];
-    fVar2 = c.mDir[1];
-    fVar3 = c.mDir[2];
-    c.mPoint[0] = (fVar1 * mRow[0][0] + (fVar2 * mRow[1][0] + fVar3 * mRow[2][0])) + mRow[3][0];
-    c.mPoint[1] = (fVar1 * mRow[0][1] + (fVar2 * mRow[1][1] + fVar3 * mRow[2][1])) + mRow[3][1];
-    c.mPoint[2] = (fVar1 * mRow[0][2] + (fVar2 * mRow[1][2] + fVar3 * mRow[2][2])) + mRow[3][2];
-    c.mPoint[3] = 0.0f;
+    hkVector4_s0110_8460 offset;
+    setSignEps_s0110(offset, m_dinB, -1e-05f, 1e-05f);
+    const float flip = c.m_normalIsFlipped;
+    hkFpu::mul4(offset, flip);
+    row.x += offset.x; row.y += offset.y; row.z += offset.z; row.w += offset.w;
+    setFlipSign4_s0110(c.m_vB, row);
+    setTransformedPos_s0110(c.m_vA, m_aTb, c.m_vB);
 }
 
 // @ 0x0110a2b0
 void hkBoxBoxCollisionDetection_s0110_a0d0::faceBVertexAValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c, int featureIndex) const
 {
-    c.mIndexA = (float)(featureIndex + 4);
-
-    const float* pf = &mRow[featureIndex + 2][0];
-    float fVar1 = pf[0];
-    float fVar2 = pf[1];
-    float fVar3 = pf[2];
-    float fVar4 = pf[3];
-
-    if (0.0f <= mD[featureIndex])
+    c.m_featureIndexA = featureIndex + 4;
+    hkVector4_s0110_8460 row = m_aTb[featureIndex];
+    if (m_dinB(featureIndex) < 0.0f)
     {
-        c.mScale = 1.0f;
-        c.mPoint[0] = mRow[4][0];
-        c.mPoint[1] = mRow[4][1];
-        c.mPoint[2] = mRow[4][2];
-        c.mPoint[3] = mRow[4][3];
+        c.m_normalIsFlipped = -1.0f;
+        setNeg4_s0110(c.m_vA, m_radiusA);
     }
     else
     {
-        c.mScale = -1.0f;
-        c.mPoint[0] = -mRow[4][0];
-        c.mPoint[1] = -mRow[4][1];
-        c.mPoint[2] = -mRow[4][2];
-        c.mPoint[3] = -mRow[4][3];
+        c.m_normalIsFlipped = 1.0f;
+        hkFpu::copy4(c.m_vA, m_radiusA);
     }
-
-    float local_20 = 1e-05f;
-    float local_1c = 1e-05f;
-    if (0.0f < mC[0])
-        local_20 = -1e-05f;
-    if (0.0f < mC[1])
-        local_1c = -1e-05f;
-    float fVar5 = 1e-05f;
-    if (0.0f < mC[2])
-        fVar5 = -1e-05f;
-
-    float fVar6 = -c.mScale;
-    c.mPoint[0] = xorSign(c.mPoint[0], fVar1 + local_20 * fVar6);
-    c.mPoint[1] = xorSign(c.mPoint[1], fVar2 + local_1c * fVar6);
-    c.mPoint[2] = xorSign(c.mPoint[2], fVar3 + fVar5 * fVar6);
-    c.mPoint[3] = xorSign(c.mPoint[3], fVar4 + fVar6 * 1e-05f);
-
-    fVar1 = c.mPoint[0] - mRow[3][0];
-    fVar3 = c.mPoint[1] - mRow[3][1];
-    fVar2 = c.mPoint[2] - mRow[3][2];
-    c.mDir[0] = fVar1 * mRow[0][0] + (fVar3 * mRow[0][1] + fVar2 * mRow[0][2]);
-    c.mDir[1] = fVar1 * mRow[1][0] + (fVar3 * mRow[1][1] + fVar2 * mRow[1][2]);
-    c.mDir[2] = fVar1 * mRow[2][0] + (fVar3 * mRow[2][1] + fVar2 * mRow[2][2]);
-    c.mDir[3] = 0.0f;
+    hkVector4_s0110_8460 offset;
+    setSignEps_s0110(offset, m_dinA, 1e-05f, -1e-05f);
+    const float flip = -c.m_normalIsFlipped;
+    hkFpu::mul4(offset, flip);
+    row.x += offset.x; row.y += offset.y; row.z += offset.z; row.w += offset.w;
+    setFlipSign4_s0110(c.m_vA, row);
+    setTransformedInversePos_s0110(c.m_vB, m_aTb, c.m_vA);
 }
 
 // @ 0x0110a4b0
 void hkBoxBoxCollisionDetection_s0110_a0d0::edgeEdgeValidationDataFromFeatureIndex(hkFeaturePointCache_s0110_a0d0& c) const
 {
-    const float* pf = &mRow[(int)c.mIndexB + 2][0];
-
-    float local_20[3];
-    local_20[2] = 0.0f;
-    local_20[1] = 0.0f;
-    local_20[0] = 0.0f;
-    local_20[(int)c.mIndexA] = 1.0f;
-
-    float fVar10 = pf[2] * local_20[1] - pf[1] * local_20[2];
-    float fVar11 = pf[0] * local_20[2] - pf[2] * local_20[0];
-    local_20[2] = pf[1] * local_20[0] - pf[0] * local_20[1];
-
-    if (fVar10 * mC[0] + (fVar11 * mC[1] + local_20[2] * mC[2]) < 0.0f)
-    {
-        fVar10 = -fVar10;
-        fVar11 = -fVar11;
-        local_20[2] = -local_20[2];
-    }
-
-    c.mPoint[2] = local_20[2];
-    c.mPoint[3] = 0.0f;
-    c.mPoint[0] = fVar10;
-    c.mPoint[1] = fVar11;
-    c.mDir[0] = fVar10 * mRow[0][0] + (fVar11 * mRow[0][1] + local_20[2] * mRow[0][2]);
-    c.mDir[1] = fVar10 * mRow[1][0] + (fVar11 * mRow[1][1] + local_20[2] * mRow[1][2]);
-    c.mDir[2] = fVar10 * mRow[2][0] + (fVar11 * mRow[2][1] + local_20[2] * mRow[2][2]);
-    c.mDir[3] = 0.0f;
+    const int b = c.m_featureIndexB;
+    hkVector4_s0110_8460 edgeA;
+    edgeA.z = 0.0f; edgeA.y = 0.0f; edgeA.x = 0.0f;
+    edgeA(c.m_featureIndexA) = 1.0f;
+    const hkVector4_s0110_8460 edgeB = m_aTb[b];
+    hkVector4_s0110_8460 n;
+    n.x = edgeA.y * edgeB.z - edgeA.z * edgeB.y;
+    n.y = edgeA.z * edgeB.x - edgeA.x * edgeB.z;
+    n.z = edgeA.x * edgeB.y - edgeA.y * edgeB.x;
+    n.w = 0.0f;
+    if (hkFpu::dot3(n, m_dinA) < 0.0f)
+        setNeg4_s0110(n, n);
+    hkVector4_s0110_8460 nB;
+    setRotatedInverseDir_s0110(nB, m_aTb, n);
+    hkFpu::copy4(c.m_vA, n);
+    hkFpu::copy4(c.m_vB, nB);
 }
 
 // @ 0x0110a600
-char* hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110a600(char* outFlag, hkFeaturePointCache_s0110_a0d0& cache) const
+hkBool_s010d_9470 hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110a600(hkFeaturePointCache_s0110_a0d0& cache) const
 {
-    unsigned uVar12 = ((unsigned)cache.mIndexB) & 0xf;
-    unsigned uVar10 = ((unsigned)cache.mIndexA) & 0xf;
-    unsigned uVar11 = (((unsigned char)cache.mIndexA) >> 1) & 0x70;
-    unsigned uVar8  = (((unsigned char)cache.mIndexB) >> 1) & 0x70;
+    unsigned uVar12 = ((unsigned)cache.m_featureIndexB) & 0xf;
+    unsigned uVar10 = ((unsigned)cache.m_featureIndexA) & 0xf;
+    unsigned uVar11 = (((unsigned char)cache.m_featureIndexA) >> 1) & 0x70;
+    unsigned uVar8  = (((unsigned char)cache.m_featureIndexB) >> 1) & 0x70;
 
     const float* tA = kSignTable[uVar11 >> 4];
     const float* tB = kSignTable[uVar8 >> 4];
@@ -3555,32 +3533,32 @@ char* hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110a600(char* outFlag, hkFeatu
     float local_30[4];
     float local_20[7];
 
-    local_40[0] = tA[0] * mRow[4][0];
-    local_40[1] = mRow[4][1] * tA[1];
-    local_40[2] = mRow[4][2] * tA[2];
-    local_40[3] = mRow[4][3] * tA[3];
+    local_40[0] = tA[0] * m_radiusA(0);
+    local_40[1] = m_radiusA(1) * tA[1];
+    local_40[2] = m_radiusA(2) * tA[2];
+    local_40[3] = m_radiusA(3) * tA[3];
 
-    float fVar2 = mRow[5][0] * tB[0];
-    float fVar3 = mRow[5][1] * tB[1];
-    local_20[2] = mRow[5][2] * tB[2];
+    float fVar2 = m_radiusB(0) * tB[0];
+    float fVar3 = m_radiusB(1) * tB[1];
+    local_20[2] = m_radiusB(2) * tB[2];
 
-    const float* pfVar9 = &mRow[uVar12 + 2][0];
-    float fVar1 = mRow[5][uVar12];
+    const float* pfVar9 = &m_aTb[uVar12 + 2].x;
+    float fVar1 = m_radiusB(uVar12);
     fVar1 = fVar1 + fVar1;
     local_50[0] = fVar1 * pfVar9[0];
     local_50[1] = fVar1 * pfVar9[1];
     local_50[2] = fVar1 * pfVar9[2];
     local_50[3] = fVar1 * pfVar9[3];
 
-    local_20[0] = (fVar2 * mRow[0][0] + (fVar3 * mRow[1][0] + local_20[2] * mRow[2][0])) + mRow[3][0];
+    local_20[0] = (fVar2 * m_aTb[0].x + (fVar3 * m_aTb[1].x + local_20[2] * m_aTb[2].x)) + m_aTb[3].x;
     local_30[0] = local_20[0] - local_40[0];
-    local_30[1] = ((fVar2 * mRow[0][1] + (fVar3 * mRow[1][1] + local_20[2] * mRow[2][1])) + mRow[3][1]) - local_40[1];
-    local_30[2] = ((fVar2 * mRow[0][2] + (fVar3 * mRow[1][2] + local_20[2] * mRow[2][2])) + mRow[3][2]) - local_40[2];
+    local_30[1] = ((fVar2 * m_aTb[0].y + (fVar3 * m_aTb[1].y + local_20[2] * m_aTb[2].y)) + m_aTb[3].y) - local_40[1];
+    local_30[2] = ((fVar2 * m_aTb[0].z + (fVar3 * m_aTb[1].z + local_20[2] * m_aTb[2].z)) + m_aTb[3].z) - local_40[2];
     local_30[3] = -local_40[3];
 
-    fVar2 = mRow[4][uVar10] * -2.0f;
+    fVar2 = m_radiusA(uVar10) * -2.0f;
     fVar3 = fVar2 * local_50[uVar10];
-    fVar1 = mRow[5][uVar12];
+    fVar1 = m_radiusB(uVar12);
     fVar1 = (fVar1 * fVar1) * 4.0f;
     float fVar4 = local_30[0] * local_50[0] + (local_30[1] * local_50[1] + local_30[2] * local_50[2]);
     float fVar5 = (float)fabsf((fVar2 * fVar2) * fVar1 - fVar3 * fVar3);
@@ -3622,189 +3600,109 @@ char* hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110a600(char* outFlag, hkFeatu
                 fVar1 = local_50[0] * local_30[0] + (local_50[1] * local_30[1] + local_50[2] * local_30[2]);
                 if (fVar1 <= mB0)
                 {
-                    cache.mPoint[0] = local_40[0];
-                    cache.mPoint[3] = local_40[3];
-                    cache.mPoint[1] = local_40[1];
-                    cache.mPoint[2] = local_40[2];
-                    cache.mTan[0] = -local_50[0];
-                    cache.mTan[1] = -local_50[1];
-                    cache.mTan[2] = -local_50[2];
-                    cache.mTan[3] = -local_50[3];
-                    cache.mDist = fVar1;
-                    *outFlag = 1;
-                    return outFlag;
+                    cache.m_vA.x = local_40[0];
+                    cache.m_vA.w = local_40[3];
+                    cache.m_vA.y = local_40[1];
+                    cache.m_vA.z = local_40[2];
+                    cache.m_nA.x = -local_50[0];
+                    cache.m_nA.y = -local_50[1];
+                    cache.m_nA.z = -local_50[2];
+                    cache.m_nA.w = -local_50[3];
+                    cache.m_distance = fVar1;
+                    return true;
                 }
             }
         }
     }
 
-    *outFlag = 0;
-    return outFlag;
+    return false;
 }
 
 // @ 0x0110a9c0
 void hkBoxBoxCollisionDetection_s0110_a0d0::addAdditionalEdgeHelper(hkBoxBoxManifold_s0110_a0d0& manifold, hkFeatureContactPoint_s0110_a0d0& feat, float f) const
 {
-    int iVar8 = (int)manifold.mCount21 - 1;
-    if (iVar8 >= 0)
+    for (int i = manifold.mCount21 - 1; i >= 0; i--)
     {
-        do
-        {
-            if (manifold.mEntries[iVar8].mA == feat.mA &&
-                manifold.mEntries[iVar8].mB == feat.mB)
-                return;
-            iVar8 = iVar8 - 1;
-        } while (iVar8 >= 0);
+        if (manifold.mEntries[i].mA == feat.mA && manifold.mEntries[i].mB == feat.mB)
+            return;
     }
-
-    unsigned local_18 = (unsigned)feat.mA;
-    unsigned local_14 = (unsigned)feat.mB;
-    (void)local_18;
-    (void)local_14;
-
-    char flag;
     hkFeaturePointCache_s0110_a0d0 cache;
-    FUN_0110a600(&flag, cache);
-    if (flag == 0)
+    cache.m_featureIndexA = feat.mA;
+    cache.m_featureIndexB = feat.mB;
+    if (!FUN_0110a600(cache))
         return;
-
-    if (!(f * 0.999f < cache.mDist))
+    if (!(f * 0.999f <= cache.m_distance))
         return;
-
-    float fVar2;
-    float fVar6;
-    float fVar3;
-    float d0;
-    float d1;
-    float d2;
-
-    if (feat.mA < 7)
+    if (feat.mA <= 6)
     {
-        if (feat.mA < 3)
-        {
-            const float* pfVar10 = mMatB;
-            d0 = cache.mDir[0];
-            d1 = cache.mDir[1];
-            d2 = cache.mDir[2];
-            fVar2 = (d0 * pfVar10[0] + (d1 * pfVar10[4] + d2 * pfVar10[8])) + pfVar10[0xc];
-            fVar6 = (d0 * pfVar10[1] + (d1 * pfVar10[5] + d2 * pfVar10[9])) + pfVar10[0xd];
-            fVar3 = d1 * pfVar10[6] + d2 * pfVar10[10];
-        }
+        hkVector4_s0110_8460 p;
+        if (feat.mA <= 2)
+            setTransformedPos_s0110(p, mMatB, cache.m_vB);
         else
+            setTransformedPos_s0110(p, mMatA, cache.m_vA);
+        for (int i = 0; i < manifold.mCount21; i++)
         {
-            const float* pfVar10 = mMatA;
-            d0 = cache.mPoint[0];
-            d1 = cache.mPoint[1];
-            d2 = cache.mPoint[2];
-            fVar2 = (d0 * pfVar10[0] + (d1 * pfVar10[4] + d2 * pfVar10[8])) + pfVar10[0xc];
-            fVar6 = (d0 * pfVar10[1] + (d1 * pfVar10[5] + d2 * pfVar10[9])) + pfVar10[0xd];
-            fVar3 = d1 * pfVar10[6] + d2 * pfVar10[10];
-        }
-
-        float local_58 = (d0 * mMatA[2] + fVar3) + mMatA[0xe];
-        (void)local_58;
-
-        if (manifold.mCount21 != 0)
-        {
-            int i = 0;
-            do
+            if (manifold.mEntries[i].mA <= 6)
             {
-                if (manifold.mEntries[i].mA < 7)
-                {
-                    float dx = fVar2 - mRing->mPoints[i].mX;
-                    float dy = fVar6 - mRing->mPoints[i].mY;
-                    float dz = local_58 - mRing->mPoints[i].mZ;
-                    if (dx * dx + (dy * dy + dz * dz) <= mB0 * mB0 + FLT_EPSILON)
-                        return;
-                }
-                i = i + 1;
-            } while (i < (int)manifold.mCount21);
+                hkVector4_s0110_8460 d;
+                const hkVector4_s0110_8460& other = mRing->mPoints[i].mPosition;
+                hkFpu::setSub4(d, p, other);
+                if (hkFpu::lengthSquared3(d) <= mB0 * mB0 + FLT_EPSILON)
+                    return;
+            }
         }
     }
-
     if (manifold.mCount21 >= 8)
         return;
-
-    int idx = ((hkBoxBoxManifold_s010ec0a0*)&manifold)->addPoint(
-        *(const hkCdBody*)m00, *(const hkCdBody*)m04,
-        *(hkFeatureContactPoint*)&cache);
-    if (idx < 0)
+    const int index = ((hkBoxBoxManifold_s010ec0a0*)&manifold)->addPoint(*(const hkCdBody*)m00, *(const hkCdBody*)m04, *(hkFeatureContactPoint*)&feat);
+    if (index < 0)
         return;
-
-    hkProcessCdPoint_s0110_a0d0* cur = mRing->mCursor;
-
-    if (feat.mA <= 2)
+    hkProcessCdPoint_s0110_a0d0* const cp = mRing->mCursor;
+    if (cache.m_featureIndexA <= 2)
         ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
-            *(hkProcessCdPoint*)cur, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
-    else if (feat.mA <= 6)
+            *(hkProcessCdPoint*)cp, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
+    else if (cache.m_featureIndexA <= 6)
         ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
-            *(hkProcessCdPoint*)cur, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
+            *(hkProcessCdPoint*)cp, *(const hkFeatureContactPoint*)&feat, *(const hkFeaturePointCache*)&cache);
     else
-        ((TC_contactPoint*)this)->FUN_01108c30(*cur, feat, cache);
-
+        ((TC_contactPoint*)this)->FUN_01108c30(*cp, feat, cache);
     if (manifold.mCount21 > 1)
     {
-        hkProcessCdPoint_s0110_a0d0* prev = mRing->mCursor - 1;
-        float dot = prev->mNX * cur->mNX + (prev->mNY * cur->mNY + prev->mNZ * cur->mNZ);
-        if (dot <= 0.0f)
+        if (hkFpu::dot3(mRing->mCursor[-1].mNormal, cp->mNormal) <= 0.0f)
         {
-            manifold.removePoint(idx);
+            manifold.removePoint(index);
             return;
         }
     }
-
+    manifold.mEntries[index].mIndex = ((hkSlots2_s0110*)mVtObj)->slot2((unsigned int)m00, (unsigned int)m04, (unsigned int)m08, cp);
+    if (manifold.mEntries[index].mIndex == 0xffff)
     {
-        short result = (short)((hkSlots2_s0110*)mVtObj)->slot2((unsigned int)m00, (unsigned int)m04, (unsigned int)m08, cur);
-        manifold.mEntries[idx].mIndex = (unsigned short)result;
-        if (result == -1)
-        {
-            manifold.removePoint(idx);
-            return;
-        }
-
-        mRing->mCursor = mRing->mCursor + 1;
-        feat.mIndex = manifold.mEntries[idx].mIndex;
-        cur->mIndex = manifold.mEntries[idx].mIndex;
-
-        if (feat.mA > 6)
-            return;
-        manifold.mCount20 = (unsigned char)(manifold.mCount20 + 1);
+        manifold.removePoint(index);
+        return;
     }
+    mRing->mCursor++;
+    feat.mIndex = manifold.mEntries[index].mIndex;
+    cp->mIndex = manifold.mEntries[index].mIndex;
+    if (feat.mA <= 6)
+        manifold.mCount20++;
 }
 
+static __forceinline int hkOtherAxis(int i) { return i == 0 ? 3 : (i == 1) + 1; }
 // @ 0x0110ac90
 __declspec(noinline) void hkBoxBoxCollisionDetection_s0110_a0d0::FUN_0110ac90(hkBoxBoxManifold_s0110_a0d0& manifold, int loSel, int hiSel, int p4, int p5, const hkVector4_s0110_8460* a6, const hkVector4_s0110_8460* a7, float f)
 {
     hkFeatureContactPoint_s0110_a0d0 feat;
-    feat.mA = 0;
-    feat.mB = 0;
     feat.mIndex = 0;
-
     hkPackSigns2((hkSignBytes*)&feat, *a6, *a7, loSel, hiSel);
-
     addAdditionalEdgeHelper(manifold, feat, f);
 
-    int cVar1;
-    if (p4 == 0)
-        cVar1 = 3;
-    else
-        cVar1 = (p4 == 1) + 1;
-
-    unsigned char bVar4 = (unsigned char)(1u << (cVar1 + 4));
-    feat.mA = (unsigned char)(feat.mA ^ bVar4);
+    const int bitA = 1 << (hkOtherAxis(p4) + 4);
+    const int nextB = hkOtherAxis(p5);
+    feat.mA ^= bitA;
     addAdditionalEdgeHelper(manifold, feat, f);
-
-    int cVar3;
-    if (p5 == 0)
-        cVar3 = 3;
-    else
-        cVar3 = (p5 == 1) + 1;
-
-    unsigned char bVar2 = (unsigned char)(feat.mB ^ (unsigned char)(1u << (cVar3 + 4)));
-    feat.mB = bVar2;
+    feat.mB ^= 1 << (nextB + 4);
     addAdditionalEdgeHelper(manifold, feat, f);
-
-    feat.mA = (unsigned char)(feat.mA ^ bVar4);
+    feat.mA ^= bitA;
     addAdditionalEdgeHelper(manifold, feat, f);
 }
 
@@ -3846,10 +3744,7 @@ __declspec(noinline) int BoxBoxDetector::findClosestPoint(FeaturePairList* list,
         if (list->mPairs[i][0] == *out && list->mPairs[i][1] == out[1])
           return 1;
       }
-      char res[4];
-      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
-          res, *(hkFeaturePointCache_s0110_a0d0*)d);
-      if (res[0] != 0)
+      if (((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(*(hkFeaturePointCache_s0110_a0d0*)d))
         return 2;
     } else if (id <= 2) {
       *out = (unsigned char)id;
@@ -3912,10 +3807,7 @@ __declspec(noinline) int BoxBoxDetector::findClosestPoint(FeaturePairList* list,
         if (list->mPairs[i][0] == *out && list->mPairs[i][1] == out[1])
           return 1;
       }
-      char res[4];
-      ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
-          res, *(hkFeaturePointCache_s0110_a0d0*)d);
-      if (res[0] != 0)
+      if (((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(*(hkFeaturePointCache_s0110_a0d0*)d))
         return 2;
     }
 
@@ -3927,59 +3819,40 @@ __declspec(noinline) int BoxBoxDetector::findClosestPoint(FeaturePairList* list,
 // @ 0x0110b260
 hkBool_s010d_9470 hkBoxBoxCollisionDetection::calculateClosestPoint(hkContactPoint_s010d_9470& point) const
 {
-  BoxBoxDetector* const self = (BoxBoxDetector*)this;
-  unsigned char ok = 0;
-  unsigned char* const out = &ok;
-  CdPoint* const result = (CdPoint*)&point;
-
-  FeaturePairList    list;
-  FeaturePointCache  data;
-  ProcessCdPoint     cp;
-  FeaturePair        pair;
-
-  ((hkBoxBoxManifold_s010ec0a0*)&list)->init();
-  pair.mPad = 0;
-  ((hkBoxBoxOriginCache*)this)->update();
-
-  if (self->FUN_01109460(&self->mInput) == 0) {
-    if (self->findClosestPoint(&list, pair.mFeature, &data) != 2) {
-      *out = 0;
-      return hkBool_s010d_9470(false);
+    hkBoxBoxCollisionDetection* const self = (hkBoxBoxCollisionDetection*)this;
+    BoxBoxDetector* const detector = (BoxBoxDetector*)this;
+    hkBool_s010d_9470 found(false);
+    FeaturePairList manifold;
+    FeaturePointCache cache;
+    hkProcessCdPoint cp;
+    hkFeatureContactPoint fcp;
+    ((hkBoxBoxManifold_s010ec0a0*)&manifold)->init();
+    fcp.m_axis = 0;
+    ((hkBoxBoxOriginCache*)this)->update();
+    if (detector->FUN_01109460(&detector->mInput) == 0)
+    {
+        if (detector->findClosestPoint(&manifold, &fcp.m_id, &cache) == 2)
+        {
+            found = true;
+            const hkFeaturePointCache& fpp = (const hkFeaturePointCache&)cache;
+            if (cache.mIndex <= 2)
+                self->faceAVertexBContactPointFromFeaturePointCache(cp, fcp, fpp);
+            else if (cache.mIndex <= 6)
+                self->faceBVertexAContactPointFromFeaturePointCache(cp, fcp, fpp);
+            else
+                self->edgeEdgeContactPointFromFeaturePointCache(cp, fcp, fpp);
+            if (fcp.m_id > 2)
+                hkFpu::addMul4(cp.m_position, -cp.m_normal.w, cp.m_normal);
+            hkFpu::copy4(point.m_separatingNormal, cp.m_normal);
+            hkFpu::copy4(point.m_position, cp.m_position);
+            point.m_separatingNormal.w = cp.m_normal.w;
+        }
+        else
+        {
+            found = false;
+        }
     }
-    ok = 1;
-    int id = data.mIndex;
-    if (id <= 2)
-      ((hkBoxBoxCollisionDetection*)this)->faceAVertexBContactPointFromFeaturePointCache(
-          *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&pair, *(const hkFeaturePointCache*)&data);
-    else if (id <= 6)
-      ((hkBoxBoxCollisionDetection*)this)->faceBVertexAContactPointFromFeaturePointCache(
-          *(hkProcessCdPoint*)&cp, *(const hkFeatureContactPoint*)&pair, *(const hkFeaturePointCache*)&data);
-    else
-      self->FUN_01108c30(&cp, &pair, &data);
-
-    float dist;
-    if (pair.mFeature[0] > 2) {
-      float depth = -cp.mPlane[3];
-      cp.mPoint[0] = cp.mPlane[0] * depth + cp.mPoint[0];
-      cp.mPoint[1] = cp.mPlane[1] * depth + cp.mPoint[1];
-      cp.mPoint[2] = cp.mPlane[2] * depth + cp.mPoint[2];
-      dist = depth * cp.mPlane[3] + cp.mDistance;
-    } else {
-      dist = cp.mDistance;
-    }
-
-    result->mPlane[0] = cp.mPlane[0];
-    result->mPlane[1] = cp.mPlane[1];
-    result->mPlane[2] = cp.mPlane[2];
-    result->mPlane[3] = cp.mPlane[3];
-    result->mDistance = dist;
-    result->mPoint[0] = cp.mPoint[0];
-    result->mPoint[1] = cp.mPoint[1];
-    result->mPoint[2] = cp.mPoint[2];
-    result->mPlane[3] = cp.mPlane[3];
-  }
-  *out = ok;
-  return hkBool_s010d_9470(ok != 0);
+    return found;
 }
 
 // @ 0x0110b3a0
@@ -4026,10 +3899,8 @@ void hkBoxBoxCollisionDetection_s0110_b3a0::calcManifold(hkBoxBoxManifold_s0110_
                     fpp.m_featureIndexA = featureA;
                     fpp.m_featureIndexB = fcp->m_featureIdB;
                     {
-                        char edgeFlag;
-                        ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(
-                            &edgeFlag, *(hkFeaturePointCache_s0110_a0d0*)&fpp);
-                        keep = *(hkBool_s0110_b3a0*)&edgeFlag;
+                        const hkBool_s010d_9470 hit = ((hkBoxBoxCollisionDetection_s0110_a0d0*)this)->FUN_0110a600(*(hkFeaturePointCache_s0110_a0d0*)&fpp);
+                        keep = (const hkBool_s0110_b3a0&)hit;
                     }
                     if (keep) {
                         hkProcessCdPoint_s0110_b3a0* cp = m_result->m_firstFreeContactPoint;
@@ -4654,38 +4525,24 @@ int hkGsk_s0110c330::subdivideTriangle(float* other, float* tri, int* pA, int* p
 void hkGsk_s0110_c160::convertFeatureToClosestDistance(const hkVector4_s0110_c160& in, hkGskOut_s0110_c160& out)
 {
     out.mInW_20 = in.w;
-    out.mVector_00.x = in.x;
-    out.mVector_00.y = in.y;
-    out.mVector_00.z = in.z;
-    out.mVector_00.w = in.w;
-
-    if (mCountA_00 == 1) {
-        out.mPlane_10.x = mPlaneA_20.x;
-        out.mPlane_10.y = mPlaneA_20.y;
-        out.mPlane_10.z = mPlaneA_20.z;
-        out.mPlane_10.w = mPlaneA_20.w;
+    hkFpu::copy4(out.mVector_00, in);
+    if (mCountA_00 == 1)
+    {
+        hkFpu::copy4(out.mPlane_10, mPlaneA_20);
         out.mFactor_24 = 1.0f;
-        return;
     }
-    int cntB = mCountB_04;
-    if (cntB == 1) {
-        float f = in.w;
-        out.mPlane_10.x = mPlaneB_a0.x;
-        out.mPlane_10.y = mPlaneB_a0.y;
-        out.mPlane_10.z = mPlaneB_a0.z;
-        out.mPlane_10.w = mPlaneB_a0.w;
-        out.mPlane_10.x = f * out.mVector_00.x + out.mPlane_10.x;
-        out.mPlane_10.y = f * out.mVector_00.y + out.mPlane_10.y;
-        out.mPlane_10.z = f * out.mVector_00.z + out.mPlane_10.z;
-        out.mPlane_10.w = f * out.mVector_00.w + out.mPlane_10.w;
+    else if (mCountB_04 == 1)
+    {
+        const float w = in.w;
+        hkFpu::copy4(out.mPlane_10, mPlaneB_a0);
+        hkFpu::addMul4(out.mPlane_10, w, out.mVector_00);
         out.mFactor_24 = 0.0f;
-        return;
     }
-    out.mPlane_10.x = mPlaneC_130.x;
-    out.mPlane_10.y = mPlaneC_130.y;
-    out.mPlane_10.z = mPlaneC_130.z;
-    out.mPlane_10.w = mPlaneC_130.w;
-    out.mFactor_24 = 0.5f;
+    else
+    {
+        hkFpu::copy4(out.mPlane_10, mPlaneC_130);
+        out.mFactor_24 = 0.5f;
+    }
 }
 
 // @ 0x0110d1d0
@@ -4824,77 +4681,91 @@ void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s0110_cec0* vertic
     }
 }
 
+struct hkGskCache_s0110_fa20 {
+    unsigned short m_vertices[4];    // +0x00  vertex ids, A's first
+    signed char m_dimA;              // +0x08
+    signed char m_dimB;              // +0x09
+    signed char m_maxDimA;           // +0x0a
+    signed char m_maxDimB;           // +0x0b
+};
+struct hkGskConvexShape_s0110_fa20 : hkSlots10_s0110 {
+    uint32_t m_pad04[2];
+    float m_radius;                  // +0x0c
+};
+struct hkGskFeatureInput_s0110_fa20 {
+    const hkTransform_s0110_e510* m_aTb;              // +0x00
+    const hkTransform_s0110_e510* m_transformA;       // +0x04
+    hkGskConvexShape_s0110_fa20* m_shapeA;            // +0x08
+    hkGskConvexShape_s0110_fa20* m_shapeB;            // +0x0c
+    float m_tolerance;                                // +0x10
+};
+static __forceinline void hkGskInit_s0110(hkGsk_s0110_e510& gsk, hkGskConvexShape_s0110_fa20* shapeA, hkGskConvexShape_s0110_fa20* shapeB, const hkGskCache_s0110_fa20& cache)
+{
+    gsk.m_doNotHandlePenetration = false;
+    gsk.m_dimA = cache.m_dimA;
+    gsk.m_dimB = cache.m_dimB;
+    gsk.m_maxDimA = cache.m_maxDimA;
+    gsk.m_maxDimB = cache.m_maxDimB;
+    gsk.m_featureChange = 0;
+    shapeA->slot10(cache.m_vertices, gsk.m_dimA, gsk.m_verticesA);
+    shapeB->slot10(&cache.m_vertices[gsk.m_dimA], gsk.m_dimB, gsk.m_verticesB);
+}
+static __forceinline void hkGskRotate_s0110(hkVector4_s0110_e510& out, const hkTransform_s0110_e510& t, const hkVector4_s0110_e510& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = t.m_col0.x * vx + t.m_col1.x * vy + t.m_col2.x * vz;
+    out.y = t.m_col0.y * vx + t.m_col1.y * vy + t.m_col2.y * vz;
+    out.z = t.m_col0.z * vx + t.m_col1.z * vy + t.m_col2.z * vz;
+    float& w = out.w;
+    w = 0.0f;
+}
+static __forceinline void hkGskTransform_s0110(hkVector4_s0110_e510& out, const hkTransform_s0110_e510& t, const hkVector4_s0110_e510& v)
+{
+    const float vx = v.x, vy = v.y, vz = v.z;
+    out.x = t.m_col0.x * vx + t.m_col1.x * vy + t.m_col2.x * vz + t.m_translation.x;
+    out.y = t.m_col0.y * vx + t.m_col1.y * vy + t.m_col2.y * vz + t.m_translation.y;
+    out.z = t.m_col0.z * vx + t.m_col1.z * vy + t.m_col2.z * vz + t.m_translation.z;
+    float& w = out.w;
+    w = 0.0f;
+}
+static __forceinline void hkGskAddMul_s0110(hkVector4_s0110_e510& out, const hkVector4_s0110_e510& a, const hkVector4_s0110_e510& b, float r) { out.x = a.x + r * b.x; out.y = a.y + r * b.y; out.z = a.z + r * b.z; out.w = a.w + r * b.w; }
 // @ 0x0110fa20
 int FUN_0110fa20(int* q, unsigned char* shape, float* outA, float* outB)
 {
-    float* matrix = (float*)q[1];
-    void* objA = (void*)q[2];
-    void* objB = (void*)q[3];
-    float threshold = ((float*)q)[4];
+    const hkGskFeatureInput_s0110_fa20& input = *(const hkGskFeatureInput_s0110_fa20*)q;
+    const hkGskCache_s0110_fa20& cache = *(const hkGskCache_s0110_fa20*)shape;
+    hkVector4_s0110_e510& separatingNormal = *(hkVector4_s0110_e510*)outA;
+    hkVector4_s0110_e510& closestPoint = *(hkVector4_s0110_e510*)outB;
 
-    signed char c8 = (signed char)shape[8];
-    signed char c9 = (signed char)shape[9];
-    signed char c10 = (signed char)shape[10];
-    signed char c11 = (signed char)shape[11];
+    hkGsk_s0110_e510 gsk;
+    hkGskInit_s0110(gsk, input.m_shapeA, input.m_shapeB, cache);
 
-    float matA[16];
-    float matB[16];
-    ((hkSlots10_s0110*)objA)->slot10(shape, (int)c8, matA);
-    ((hkSlots10_s0110*)objB)->slot10(shape + (unsigned int)c8 * 2, (int)c9, matB);
+    hkVector4_s0110_e510 normalInA;   // w is the distance
+    gsk.getClosestFeature((const hkConvexShape_s0110_e510*)input.m_shapeA, (const hkConvexShape_s0110_e510*)input.m_shapeB, *input.m_aTb, (hkVector4&)normalInA);
+    if (gsk.m_featureChange != 0)
+        ((hkTriangleUtil*)&gsk)->checkForChangesAndUpdateCache(shape);
 
-    GskFeatureQuery query;
-    query.idx0 = c8;
-    query.idx1 = c9;
-    query.idx2 = c10;
-    query.idx3 = c11;
-    query.pad4 = 0;
-    query.pad8 = 0;
-    query.padC = 0;
-    query.valid = 0;
-
-    float closest[4];
-    closest[0] = 0.0f;
-    closest[1] = 0.0f;
-    closest[2] = 0.0f;
-    closest[3] = 0.0f;
-    ((::hkGsk_s0110_e510*)&query)->getClosestFeature((hkConvexShape_s0110_e510 const*)(objA), (hkConvexShape_s0110_e510 const*)(objB), (*(hkTransform_s0110_e510 const*)((void*)q[0])), (*(hkVector4*)(closest)));
-
-    if (query.pad8 != 0)
-        ((hkTriangleUtil*)&query)->checkForChangesAndUpdateCache(shape);
-
-    float dist = closest[3] - *(float*)((char*)objA + 0xc) - *(float*)((char*)objB + 0xc);
-
-    outA[0] = closest[0] * matrix[0] + closest[1] * matrix[4] + closest[2] * matrix[8];
-    outA[1] = closest[0] * matrix[1] + closest[1] * matrix[5] + closest[2] * matrix[9];
-    outA[2] = closest[0] * matrix[2] + closest[1] * matrix[6] + closest[2] * matrix[10];
-    outA[3] = 0.0f;
-    outA[3] = dist;
-
-    if (dist < threshold) {
-        float v0, v1, v2;
-        if (c8 == 1) {
-            float delta = *(float*)((char*)objB + 0xc) - closest[3];
-            v0 = closest[0] * delta + matA[0];
-            v1 = closest[1] * delta + matA[4];
-            v2 = closest[2] * delta + matA[8];
-        } else if (c9 == 1) {
-            float delta = *(float*)((char*)objB + 0xc);
-            v0 = closest[0] * delta + matB[0];
-            v1 = closest[1] * delta + matB[4];
-            v2 = closest[2] * delta + matB[8];
-        } else {
-            float delta = *(float*)((char*)objB + 0xc) - closest[3];
-            v0 = closest[0] * delta + 0.0f;
-            v1 = closest[1] * delta + 0.0f;
-            v2 = closest[2] * delta + 0.0f;
+    const float distance = normalInA.w - input.m_shapeA->m_radius - input.m_shapeB->m_radius;
+    hkGskRotate_s0110(separatingNormal, *input.m_transformA, normalInA);
+    separatingNormal.w = distance;
+    if (distance < input.m_tolerance)
+    {
+        hkVector4_s0110_e510 pointInA;
+        if (gsk.m_dimA == 1)
+        {
+            hkGskAddMul_s0110(pointInA, gsk.m_verticesA[0], normalInA, input.m_shapeB->m_radius - normalInA.w);
         }
-        outB[0] = v0 * matrix[0] + v1 * matrix[4] + v2 * matrix[8] + matrix[0xc];
-        outB[1] = v0 * matrix[1] + v1 * matrix[5] + v2 * matrix[9] + matrix[0xd];
-        outB[2] = v0 * matrix[2] + v1 * matrix[6] + v2 * matrix[10] + matrix[0xe];
-        outB[3] = 0.0f;
+        else if (gsk.m_dimB == 1)
+        {
+            hkGskAddMul_s0110(pointInA, gsk.m_verticesBinA[0], normalInA, input.m_shapeB->m_radius);
+        }
+        else
+        {
+            hkGskAddMul_s0110(pointInA, gsk.m_lineResult.m_closestPointA, normalInA, input.m_shapeB->m_radius - normalInA.w);
+        }
+        hkGskTransform_s0110(closestPoint, *input.m_transformA, pointInA);
         return 0;
     }
-
     return 1;
 }
 
