@@ -2007,7 +2007,7 @@ extern "C" const signed char DAT_014cb344[];    // 0x014cb344
 extern "C" const signed char DAT_014cb354[];    // 0x014cb354
 extern "C" const unsigned char DAT_014cb368[];  // 0x014cb368
 struct MpegScalefacDecoder {
-    char pad00[0x184]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
+    char pad00[0x78]; uint8_t mModeExt; char pad79[0x184 - 0x79]; SideInfo_s01134af0* mSideInfo; GrInfo_s01134af0 mGrInfo[2][2];
     int16_t mScalefac[2][0x3e]; char pad2e0[0x2710 - 0x2e0]; BitReservoir mReservoir; int mUberBits;
     void ReadScalefactors(int ch, int gr);                 // 0x01135350
     void ReadScalefactorsInto(int ch, int gr, uint8_t* dst); // 0x011357f0
@@ -2194,44 +2194,72 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 // @ 0x011357f0
 void MpegScalefacDecoder::ReadScalefactorsInto(int ch, int gr, uint8_t* dst)
 {
-    int blockType = mGrInfo[ch][gr].block_type;
-    uint32_t compress = *(uint16_t*)((char*)&mGrInfo[ch][gr] + 4);
-    int sel = 0; uint32_t part[4] = {0, 0, 0, 0};
-    if (blockType == 2) gr = (mGrInfo[ch][gr].mixed_block_flag == 0) ? 1 : ((mGrInfo[ch][gr].mixed_block_flag != 1) - 1 & 2);
-    else gr = 0;
-    if (!((blockType == 1 || blockType == 3) && ch == 1)) {
+    unsigned int modeExt = mModeExt;
+    unsigned int widths[4] = {0};   // bit width of each of the four sections
+    int groupSet;
+    GrInfo_s01134af0* g = &mGrInfo[ch][gr];
+    unsigned int compress = g->scalefac_compress;
+    int layout = 0;
+    if (g->block_type == 2) {
+        if (g->mixed_block_flag == 0)
+            groupSet = 1;
+        else if (g->mixed_block_flag == 1)
+            groupSet = 2;
+        else
+            groupSet = 0;
+    } else {
+        groupSet = 0;
+    }
+    if ((modeExt != 1 && modeExt != 3) || ch != 1) {
         if (compress < 400) {
-            part[0] = (compress >> 4) / 5; part[1] = (compress >> 4) % 5;
-            mGrInfo[ch][gr].preflag = 0; part[2] = compress >> 2 & 3; part[3] = compress & 3; sel = 0;
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->preflag = 0;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
+            layout = 0;
         } else if (compress < 500) {
-            part[1] = (compress - 400) >> 2; part[0] = part[1] / 5; part[1] = part[1] % 5;
-            mGrInfo[ch][gr].preflag = 0; sel = 1; part[2] = compress & 3; part[3] = 0;
-        } else if (compress <= 0x1ff) {
-            part[0] = (compress - 500) / 3; part[1] = (compress - 500) % 3; part[2] = 0;
-            mGrInfo[ch][gr].preflag = 1; sel = 2; part[3] = 0;
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->preflag = 0;
+            layout = 1;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->preflag = 1; layout = 2; widths[3] = 0;
         }
     }
-    if ((blockType == 1 || blockType == 3) && ch == 1) {
-        compress >>= 1;
-        if (compress < 0xb4) {
-            part[0] = compress / 0x24; part[1] = (compress % 0x24) / 6;
-            part[2] = (compress % 0x24) % 6; sel = 3;
-        } else if (compress < 0xf4) {
-            part[0] = (compress + 0xc) >> 4 & 3; part[1] = (compress - 4) >> 2 & 3;
-            part[2] = compress & 3; sel = 4;
-        } else if (compress <= 0xfe) {
-            part[0] = (compress - 0xf4) / 3; part[1] = (compress - 0xf4) % 3; part[2] = 0; sel = 5;
+    // intensity stereo: the second channel has its own ranges
+    if ((modeExt == 1 || modeExt == 3) && ch == 1) {
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->preflag = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->preflag = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->preflag = 0; layout = 5;
         }
-        part[3] = 0; mGrInfo[ch][gr].preflag = 0;
     }
-    memset(dst, 0, (unsigned int)0x2d);
-    const uint8_t* bands = &DAT_014cb368[(gr + sel * 3) * 4];
-    int n = 0;
-    for (int i = 0; i < 4; i++) {
-        unsigned cnt = bands[i];
-        for (unsigned k = 0; k < cnt; k++) {
-            uint8_t v = 0; if (part[i] != 0) v = (uint8_t)mReservoir.GetBits(part[i]);
-            dst[n] = v; n++;
+    memset(dst, 0, 0x2d);
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])DAT_014cb368;
+    int pos = 0;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
+            if (v != 0)
+                v = mReservoir.GetBits((int)v);
+            dst[pos] = (uint8_t)v;
+            pos++;
         }
     }
 }
