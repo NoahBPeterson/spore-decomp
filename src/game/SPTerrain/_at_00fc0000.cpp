@@ -3,6 +3,7 @@
 #include "SP/cTextureManager.h"
 #include "SP/cTextureInstance.h"
 #include <intrin.h>
+#include "clock_helpers.h"
 #include "SP/cILightingManager.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -296,7 +297,7 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         return true;
 
     cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
-    unsigned __int64 start = __rdtsc();
+    unsigned __int64 start = ReadCpuCycles();
     bool advance = true;
 
     switch (mState) {
@@ -336,13 +337,18 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         editor->SyncTerrain(param);
         sphere->RebuildSurface();
         break;
-    case 10:
-        {
-            bool loaded = TexturesLoaded();
-            if (!loaded)
-                advance = loaded;
+    case 10: {
+        while (mNextTexture < mFootprintTextures.size()) {
+            cTerrainTexture_s00fc1290* texture = mFootprintTextures[mNextTexture];
+            if (!(texture->mFlags & 1))
+                break;
+            ++mNextTexture;
         }
+        bool loaded = mNextTexture == mFootprintTextures.size();
+        if (!loaded)
+            advance = loaded;
         break;
+    }
     case 11:
         ((cTerrainSphere_s00fa_5610*)sphere)->AddPaintDecalsFromModels(param);
         break;
@@ -361,8 +367,7 @@ bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
         break;
     }
 
-    const unsigned __int64 end = __rdtsc();
-    mCycles[mState] += end - start;
+    mCycles[mState] += ReadCpuCycles() - start;
     if (mDone)
         ++mCompletionCount;
     if (advance)
