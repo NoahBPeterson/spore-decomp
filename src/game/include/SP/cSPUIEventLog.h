@@ -8,7 +8,6 @@
 class cFeedbackEvent;
 class cSPUIAnimator_s00dd_5a30;   // TODO: the real cSPUIAnimator once the event log's animator calls use it
 struct IUnknown32;
-namespace EA { namespace UTFWin { class IWindow; class Message; } }
 
 #pragma pack(push, 4)
 struct cSPUIEventLogMap {
@@ -63,7 +62,6 @@ class cSPUIEventLog {
     void RemoveAllEventsOfSameType();                                      // 0x00dd7620
     void SetVisibility(int visible);                                       // 0x00dd8da0
     void SetPosition(float x, float y);                                    // 0x00dd5a10
-    bool HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);   // 0x00dd71e0
 };
 }
 #pragma pack(pop)

@@ -1530,12 +1530,15 @@ template <typename T> __forceinline bool IsButtonOf(T id, T first) {
     return true;
 }
 typedef bool (__cdecl* ClickCallback)(uint32_t instanceID, uint32_t data);
+class EventLogWindowProc : public SP::cSPUIEventLog {   // the event log as the window procedure of its windows
+public:
+    bool HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message);   // 0x00dd71e0
+};
 }
 
 // @ 0x00dd71e0
-bool SP::cSPUIEventLog::HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
+bool EventLogMessages::EventLogWindowProc::HandleUIMessage(EA::UTFWin::IWindow* window, const EA::UTFWin::Message& message)
 {
-    using namespace EventLogMessages;
     const LogMessage& msg = (const LogMessage&)message;
     if (msg.mType != 8 && msg.mType != 6 && msg.mType != 7 && msg.mType != 9) {
         if (msg.mType == 0x287259f6) {
