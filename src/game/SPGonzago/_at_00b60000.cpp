@@ -2726,6 +2726,8 @@ struct GonzagoSimulator_s00b60110 {
 inline void* operator new(size_t, void* p) throw();
 struct Poly2_s760c00 { Poly2_s760c00(); };
 struct RefCountedAt8_s760ea0;
+struct cWString;
+struct cPlanet_s00c5_8920 { cWString* GetName(); };
 struct BObjFns { void SetLayer(RefCountedAt8_s760ea0*, unsigned, unsigned); };
 
 // @ 0x00b60110
@@ -2755,9 +2757,9 @@ void SimulatorCommand_s00b60110::FUN_00b60110(EA::ArgScript::cArguments*)
             ((BObjFns*)thing)->SetLayer((RefCountedAt8_s760ea0*)rec->m00, rec->m04, rec->m08);
     }
 
-    SP::cPlanet* planet = (SP::cPlanet*)SP::GetActivePlanet();
+    cPlanet_s00c5_8920* planet = (cPlanet_s00c5_8920*)SP::GetActivePlanet();
     eastl::basic_string<char, eastl::allocator> tmp;
-    eastl::basic_string<char, eastl::allocator>* name = EA::ConvertToString8(&tmp, planet->GetName());
+    eastl::basic_string<char, eastl::allocator>* name = EA::ConvertToString8(&tmp, *reinterpret_cast<const eastl::basic_string<wchar_t, eastl::allocator>*>(planet->GetName()));
     if ((void*)name != &sim->m18)
         ((eastl::basic_string<char, eastl::allocator>*)&sim->m18)->assign(name->mpBegin, name->mpEnd);
     if ((int)(tmp.mpCapacity - tmp.mpBegin) > 1 && tmp.mpBegin)

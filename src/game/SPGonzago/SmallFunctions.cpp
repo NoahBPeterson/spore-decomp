@@ -3222,9 +3222,15 @@ P_00c70110& P_00c70110::assign(O_00c70110* q) {
 }
 
 // @ 0x00c707e0
-struct M_00c707e0_00ecdba0 { };
-struct cPlanet_s00c5_8920 { char pad[316]; M_00c707e0_00ecdba0* p; void GetName(); };
-void cPlanet_s00c5_8920::GetName() { ((::AvatarNameObj_s00ec_dba0*)p)->GetName(); }
+struct cWString;
+struct cPlanet_s00c5_8920 {
+    char pad[316];
+    AvatarNameObj_s00ec_dba0* mpModel;
+    cWString* GetName();
+};
+cWString* cPlanet_s00c5_8920::GetName() {
+    return reinterpret_cast<cWString*>(mpModel->GetName());
+}
 
 // @ 0x00c70c00
 #pragma pack(push, 1)
