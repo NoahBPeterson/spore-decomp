@@ -162,7 +162,7 @@ extern const rw::math::fpu::Matrix33Template<float, 0> g_16299ac; // 0x016299ac
 extern "C" char g_13ec458[];                      // 0x013ec458 RefCountVTemplate<int> vtable
 extern "C" char g_140c760[];                      // 0x0140c760 cLightingWorld vtable
 extern "C" char g_140c74c[];                      // 0x0140c74c cLightingWorld RefCount vtable
-extern const float g_13f11c8 = 1e-06f;                     // 0x013f11c8 1e-6f
+extern const float g_13f11c8;                              // 0x013f11c8 1e-6f, defined in SPGonzago/SPClassGetters.cpp
 extern const char s_0140c6ec[];               // 0x0140c6ec "effects-point"
 extern const float g_14853e0;                     // 0x014853e0 4.0f
 extern const float g_13ec478;                     // 0x013ec478 0.05f
