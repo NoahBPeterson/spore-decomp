@@ -2974,8 +2974,9 @@ bool cSPMissionMultiDelivery_s00c5_8920::ShowStarMapDestinationIndicator(bool fe
 {
     if (!((SP::cSPMission*)this)->IsTutorialMission())
         return false;
-    cStarRecord* const home = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
-    if (home == 0)
+    struct Route { cStarRecord* home; cVisualHandle handle; } route;
+    route.home = (cStarRecord*)((::cBioElemSort*)mpActivePlanet->mpModel)->SortBanners();
+    if (route.home == 0)
         return false;
 
     cHandleVector& handles = *(cHandleVector*)&mpHandleVecBegin;
@@ -2987,21 +2988,24 @@ bool cSPMissionMultiDelivery_s00c5_8920::ShowStarMapDestinationIndicator(bool fe
     }
     handles.erase(handles.mpBegin, handles.mpEnd);
 
-    const i32 buyerCount = (i32)(mBuyerVec.mpEnd - mBuyerVec.mpBegin);
+    const cBuyerVector& buyers = mBuyerVec;
+    const tBuyerInfo_s00c5_8920* const firstBuyer = buyers.mpBegin;
+    const tBuyerInfo_s00c5_8920* const lastBuyer = buyers.mpEnd;
+    const i32 buyerCount = (i32)(lastBuyer - firstBuyer);
     for (i32 i = 0; i < buyerCount; ++i) {
-        cVisualHandle handle;
         if (!fetched) {
-            handle = CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0xc5c19b3b);
-            handles.push_back(handle);
+            route.handle = CreateStarMapDestinationIndicator(route.home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)buyers.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0xc5c19b3b);
+            handles.push_back(route.handle);
         } else {
-            handle = CreateStarMapDestinationIndicator((cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mBuyerVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), home, 0xc5c19b3b);
-            handles.push_back(handle);
+            ::cBioElemSort* const buyer = (::cBioElemSort*)((cPlanet_s00c5_8920*)buyers.mpBegin[i].mpObject)->mpModel;
+            route.handle = CreateStarMapDestinationIndicator((cStarRecord*)buyer->SortBanners(), route.home, 0xc5c19b3b);
+            handles.push_back(route.handle);
         }
     }
     if (!fetched) {
         const i32 itemCount = (i32)(mItemVec.mpEnd - mItemVec.mpBegin);
         for (i32 i = 0; i < itemCount; ++i)
-            handles.push_back(CreateStarMapDestinationIndicator(home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0x49ca7b6));
+            handles.push_back(CreateStarMapDestinationIndicator(route.home, (cStarRecord*)((::cBioElemSort*)((cPlanet_s00c5_8920*)mItemVec.mpBegin[i].mpObject)->mpModel)->SortBanners(), 0x49ca7b6));
     }
     return true;
 }
