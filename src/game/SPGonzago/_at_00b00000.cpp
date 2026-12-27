@@ -809,15 +809,15 @@ struct SlotVector {
     u8 mData[0x3c];
 };
 
-struct IsAgentActive {
+struct IsAgentActive_s00ab_e110 {
     Agent* mpAgent;
     bool   mFlag;
 };
 
 struct AgentFilterRange {
     int v0, v1, v2, v3, v4, v5;
-    AgentFilterRange(SlotVector* slots, IsAgentActive* predicate);   // 0x00abf010
-    void advance();                                                  // 0x00abeb20
+    AgentFilterRange(SlotVector* slots, IsAgentActive_s00ab_e110* predicate);   // 0x00abf010
+    AgentFilterRange& advance();                                     // 0x00abeb20
 };
 
 struct BlockList {                              // blocks of 0x80 KeySlots
@@ -1239,7 +1239,7 @@ void cSkinner::ResetSlots()
         Agent* agent = (Agent*)p->mpObj;
         if (agent != 0) agent->AddRef();
         agent->v24();
-        IsAgentActive filter;
+        IsAgentActive_s00ab_e110 filter;
         filter.mpAgent = agent;
         filter.mFlag = false;
         AgentFilterRange range(&agent->mSlotVec, &filter);
