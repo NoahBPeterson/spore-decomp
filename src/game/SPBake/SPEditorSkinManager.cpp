@@ -1516,41 +1516,38 @@ public:
 namespace SP {
 bool cSPEditorSkinManager_s004c_4650::PickSkin(uint32_t which, cSPVector3 lod, cSPVector3 dir, cSPVector3* outPos, cSPVector3* outNormal, float* outDist, char flag)
 {
-    if (which == 0) {
+    switch (which) {
+    case 0:
         return mTorsoSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
-    }
-    if (which == 1) {
+        break;
+    case 1:
         return mCompleteSkin->PickSkinPart(lod, dir, outPos, outNormal, outDist, flag);
-    }
-    if (which == 2) {
-        char found = 0;
-        float bestDist = 0.0f;
-        cSPVector3 bestPos;
-        cSPVector3 bestNormal;
-        BlockVec* vec = &mBlockTransforms;
-        int n = vec->Size();
-        for (int i = 0; i < n; ++i) {
-            if (vec->mpBegin[i].block != 0) {
-                cSPVector3 pos;
-                cSPVector3 normal;
-                float dist;
-                if (vec->mpBegin[i].part->PickSkinPart(lod, dir, &pos, &normal, &dist, flag)) {
-                    if (found && bestDist <= dist) {
-                        continue;
+        break;
+    case 2: {
+        bool found = false;
+        cSPVector3 closestPoint, closestNormal;
+        float minDist;
+        float distance;
+        cSPVector3 contactPos, normal;
+        for (int i = 0, n = mBlockTransforms.Size(); i < n; ++i) {
+            if (mBlockTransforms.mpBegin[i].block != 0) {
+                if (mBlockTransforms[i].part->PickSkinPart(lod, dir, &contactPos, &normal, &distance, flag)) {
+                    if (!found || distance < minDist) {
+                        minDist = distance;
+                        closestPoint = contactPos;
+                        closestNormal = normal;
+                        found = true;
                     }
-                    bestDist = dist;
-                    bestPos = pos;
-                    bestNormal = normal;
-                    found = 1;
                 }
             }
         }
         if (found) {
-            *outPos = bestPos;
-            *outNormal = bestNormal;
-            *outDist = bestDist;
+            *outPos = closestPoint;
+            *outNormal = closestNormal;
+            *outDist = minDist;
             return true;
         }
+    }
     }
     return false;
 }
