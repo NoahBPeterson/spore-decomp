@@ -1842,6 +1842,21 @@ struct cSPTransformOps_s00f59370 {
     float mRotation[3][3];                  // 0x14, row vectors
     void Assign(const void* src) { *(::cSPTransform*)this = *(const ::cSPTransform*)src; }   // 0x00537dc0
     void InverseTransformPoint(Vec3* v) const { ((const ::EA::Swarm::cTransform*)this)->BackTransformPoint(*(::rw::math::fpu::Vector3Template<float, 0>*)v); }   // 0x007cda70
+    Vec3 RotateVector(const Vec3& v) const
+    {
+        return Vec3((mRotation[1][0] * v.y + mRotation[2][0] * v.z) + mRotation[0][0] * v.x,
+                    (mRotation[1][1] * v.y + mRotation[2][1] * v.z) + mRotation[0][1] * v.x,
+                    (mRotation[1][2] * v.y + mRotation[2][2] * v.z) + mRotation[0][2] * v.x);
+    }
+    __forceinline void TransformPoint(Vec3& v) const
+    {
+        if (mFlags & 2)
+            v = RotateVector(v);
+        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+        v.x = mTranslation.x + scaled.x;
+        v.y = mTranslation.y + scaled.y;
+        v.z = mTranslation.z + scaled.z;
+    }
     void InverseRotateVector(Vec3* v) const;                  // 0x00a7ca50
     void TransformDirection(Vec3* v) const { ((::GroundCoverTransform*)this)->TransformVectorByMatrix(&v->x); }   // 0x007cdee0
     void TransformPoint(Vec3& v) const
@@ -1941,6 +1956,7 @@ struct cParticlesDescription_s00f59370 {
     float mMapRepulseDistance;              // 0x1cc
     float mMapRepulseKillHeight;            // 0x1d0
     float mProbabilityDeath;                // 0x1d4
+    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
 };
 struct cParticle_s00f59370 {
     char mPad0[0x10];
@@ -2141,8 +2157,20 @@ bool cParticlesEffect_s00f59370::ApplyForceMap(cParticle_s00f59370* particle, fl
     return true;
 }
 
-struct Vector2_s00f59e40 { float x, y; };
-static __forceinline float RandomInRange(const Vector2_s00f59e40& range) { return ::SP::RandomInRange((const TuningRange&)range); }   // 0x004df2d0
+struct Vector2_s00f59e40 {
+    float x, y;
+    Vector2_s00f59e40() {}
+    Vector2_s00f59e40(float a, float b) : x(a), y(b) {}
+    Vector2_s00f59e40(const Vector2_s00f59e40& v) : x(v.x), y(v.y) {}
+    Vector2_s00f59e40& operator=(const Vector2_s00f59e40& v) { x = v.x; y = v.y; return *this; }
+};
+// The caller goes on in full x87 precision, so the result is read as a double here.
+static __forceinline double RandomInRange(const Vector2_s00f59e40& range)   // 0x004df2d0
+{
+    typedef float  (*FloatFn)(const TuningRange&);
+    typedef double (*DoubleFn)(const TuningRange&);
+    return reinterpret_cast<DoubleFn>(static_cast<FloatFn>(&::SP::RandomInRange))((const TuningRange&)range);
+}
 
 struct cParticlesForceEval_s00f59e40
 {
@@ -2163,79 +2191,55 @@ struct cParticlesForceEval_s00f59e40
     char mPad1d4[0x1dc - 0x1d4];                    // 0x1d4
     float mRangeMax;                                // 0x1dc
 
+    // name guessed: flag 6 limits the height, flag 7 makes it a chance
+    __forceinline bool IsHeightAccepted(float height) const
+    {
+        if (mDesc->TestFlag(6)) {
+            if (height < mMinHeight || height > mMaxHeight)
+                return false;
+        } else if (mDesc->TestFlag(7)) {
+            if (!(SP::sMathRandom.RandomDoubleUniform() < height))
+                return false;
+        }
+        return true;
+    }
     bool PlaceOnSurface(cParticle_s00f59370* particle);       // 0x00f59e40
 };
 
 // @ 0x00f59e40
 bool cParticlesForceEval_s00f59e40::PlaceOnSurface(cParticle_s00f59370* particle)
 {
-    Vec3 p(particle->mPosition.x, particle->mPosition.y, particle->mPosition.z);
-
-    if (mForceMapInWorldSpace)
-    {
-        if (mXformA.mFlags & 2)
-        {
-            float x = p.x;
-            float y = p.y;
-            float z = p.z;
-            const float (&R)[3][3] = mXformA.mRotation;
-            p.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-            p.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-            p.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-        }
-        float s = mXformA.mScale;
-        Vec3 q(mXformA.mTranslation.x + s * p.x,
-               mXformA.mTranslation.y + s * p.y,
-               mXformA.mTranslation.z + s * p.z);
-        if (mXformB.mFlags & 2)
-        {
-            float x = q.x;
-            float y = q.y;
-            float z = q.z;
-            const float (&R)[3][3] = mXformB.mRotation;
-            q.x = (R[1][0] * y + R[2][0] * z) + R[0][0] * x;
-            q.y = (R[0][1] * x + R[1][1] * y) + R[2][1] * z;
-            q.z = (R[0][2] * x + R[1][2] * y) + R[2][2] * z;
-        }
-        float s2 = mXformB.mScale;
-        p.x = mXformB.mTranslation.x + s2 * q.x;
-        p.y = mXformB.mTranslation.y + s2 * q.y;
-        p.z = mXformB.mTranslation.z + s2 * q.z;
+    Vec3 pos;
+    pos.x = particle->mPosition.x;
+    pos.y = particle->mPosition.y;
+    pos.z = particle->mPosition.z;
+    if (mForceMapInWorldSpace) {
+        mXformA.TransformPoint(pos);
+        mXformB.TransformPoint(pos);
     }
 
-    if (!mForceMap || !mForceMap->PointInMap(p))
+    IEffectMap_s00f59370* map = mForceMap;
+    if (!map)
+        return false;
+    if (!map->PointInMap(pos))
         return false;
 
-    float h = mForceMap->Height(p);
-    p.z = h;
-    unsigned int flags = mDesc->mFlags;
-    if ((flags >> 6) & 1)
-    {
-        if (mMinHeight > h)
-            return false;
-        if (h > mMaxHeight)
-            return false;
-    }
-    else if ((flags >> 7) & 1)
-    {
-        if (!(h > SP::sMathRandom.RandomDoubleUniform()))
-            return false;
-    }
-    if ((mDesc->mFlags >> 5) & 1)
-    {
+    const float height = mForceMap->Height(pos);
+    if (!IsHeightAccepted(height))
+        return false;
+
+    if (mDesc->TestFlag(5)) {
+        pos.z = height;
         Vector2_s00f59e40 range;
-        range.x = mRangeMin;
-        range.y = mRangeMax;
-        p.z = h + RandomInRange(range);
+        range = Vector2_s00f59e40(mRangeMin, mRangeMax);
+        pos.z += RandomInRange(range);
     }
-    if (mForceMapInWorldSpace)
-    {
-        mXformB.InverseTransformPoint(&p);
-        mXformA.InverseTransformPoint(&p);
+
+    if (mForceMapInWorldSpace) {
+        mXformB.InverseTransformPoint(&pos);
+        mXformA.InverseTransformPoint(&pos);
     }
-    particle->mPosition.x = p.x;
-    particle->mPosition.y = p.y;
-    particle->mPosition.z = p.z;
+    particle->mPosition = pos;
     return true;
 }
 

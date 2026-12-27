@@ -473,80 +473,74 @@ __forceinline void BitDecoder_s011577d0::Refill()
 // @ 0x01157de0  BitDecoder::FUN_01157de0 -- 45 coefficient bytes of one block -> byte buffer
 void BitDecoder_s011577d0::FUN_01157de0(int block, int sub, uint8_t* out)
 {
-    BlockEntry_s011577d0* e = &mEntries[sub + block * 2];
-    uint32_t type = e->type0;
-    int mode = 0;
-    int groupMode = 0;
-    uint32_t bits[4];
-
-    if (e->kind == 2) {
-        if (e->mode == 0)
-            groupMode = 1;
+    unsigned int modeExt = m44;
+    unsigned int widths[4];   // bit width of each of the four sections
+    int groupSet;
+    BlockEntry_s011577d0* g = &mEntries[sub + block * 2];
+    unsigned int compress = g->type;
+    int layout = 0;
+    if (g->kind == 2) {
+        if (g->mode == 0)
+            groupSet = 1;
+        else if (g->mode == 1)
+            groupSet = 2;
         else
-            groupMode = ((e->mode != 1) - 1) & 2;
+            groupSet = 0;
+    } else {
+        groupSet = 0;
     }
-    if (!((m44 == 1 || m44 == 3) && block == 1)) {
-        if (type < 400) {
-            uint32_t q = type >> 4;
-            bits[0] = q / 5;
-            bits[1] = q % 5;
-            e->b13 = 0;
-            bits[2] = (type >> 2) & 3;
-            bits[3] = type & 3;
-            mode = 0;
-        } else if (type < 500) {
-            uint32_t t = (type - 400) >> 2;
-            bits[0] = t / 5;
-            bits[1] = t % 5;
-            e->b13 = 0;
-            bits[2] = type & 3;
-            mode = 1;
-            bits[3] = 0;
-        } else if (type < 512) {
-            uint32_t t = type - 500;
-            bits[0] = t / 3;
-            bits[1] = t % 3;
-            bits[2] = 0;
-            e->b13 = 1;
-            mode = 2;
-            bits[3] = 0;
+    if ((modeExt != 1 && modeExt != 3) || block != 1) {
+        if (compress < 400) {
+            unsigned int n = compress >> 4;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            widths[2] = (compress >> 2) & 3; widths[3] = compress & 3;
+            layout = 0;
+        } else if (compress < 500) {
+            unsigned int n = (compress - 400) >> 2;
+            unsigned int d = 5;
+            widths[0] = n / d; widths[1] = n % d;
+            g->b13 = 0;
+            layout = 1;
+            widths[2] = compress & 3; widths[3] = 0;
+        } else if (compress < 0x200) {
+            unsigned int n = compress - 500;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; g->b13 = 1; layout = 2; widths[3] = 0;
         }
     }
-    if ((m44 == 1 || m44 == 3) && block == 1) {
-        uint32_t h = type >> 1;
-        if (h < 255) {
-            if (h < 180) {
-                bits[0] = h / 0x24;
-                uint32_t r = h % 0x24;
-                bits[1] = r / 6;
-                bits[2] = r % 6;
-                mode = 3;
-            } else if (h < 244) {
-                bits[0] = ((h + 0xc) >> 4) & 3;
-                bits[1] = ((h - 4) >> 2) & 3;
-                bits[2] = h & 3;
-                mode = 4;
-            } else {
-                bits[0] = (h - 0xf4) / 3;
-                bits[1] = (h - 0xf4) % 3;
-                bits[2] = 0;
-                mode = 5;
-            }
-            bits[3] = 0;
-            e->b13 = 0;
+    // intensity stereo: the second channel has its own ranges
+    if ((modeExt == 1 || modeExt == 3) && block == 1) {
+        unsigned int half = compress >> 1;
+        if (half < 180) {
+            unsigned int d = 6;
+            widths[0] = half / 36; widths[1] = (half % 36) / d; widths[2] = (half % 36) % d;
+            widths[3] = 0; g->b13 = 0; layout = 3;
+        } else if (half < 244) {
+            widths[0] = ((half + 0xc) >> 4) & 3;
+            widths[1] = ((half - 4) >> 2) & 3;
+            widths[2] = half & 3; widths[3] = 0; g->b13 = 0; layout = 4;
+        } else if (half < 255) {
+            unsigned int n = half - 244;
+            unsigned int d = 3;
+            widths[0] = n / d; widths[1] = n % d;
+            widths[2] = 0; widths[3] = 0; g->b13 = 0; layout = 5;
         }
     }
     memset(out, 0, 0x2d);
-    const uint8_t* cover = &gCover[(groupMode + mode * 3) * 4];
-    uint32_t n = 0;
-    for (uint32_t i = 0; i < 4; i++)
-        for (uint32_t k = 0; k < cover[i]; k++) {
-            uint32_t v = bits[i];
+    const uint8_t (*groups)[3][4] = (const uint8_t (*)[3][4])gCover;
+    int pos = 0;
+    for (unsigned int sec = 0; sec < 4; sec++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
+            unsigned int v = widths[sec];
             if (v != 0)
                 v = ReadBits((int)v);
-            out[n] = (uint8_t)v;
-            n++;
+            out[pos] = (uint8_t)v;
+            pos++;
         }
+    }
 }
 
 // @ 0x01158000  BitDecoder::FUN_01158000 -- spread the 45 bytes over one 0x7c-byte coefficient block

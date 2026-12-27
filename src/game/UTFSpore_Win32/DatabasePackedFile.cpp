@@ -497,7 +497,6 @@ struct DatabasePackedFile_s008d_a140 {            // 0x384
     bool CompactDatabase();
     bool ReadIndexRecord();
     bool OpenRecord(void* pKey, unsigned access, unsigned reqFlags, unsigned mode, void* arg5, void* pOutRecord);
-    char WriteRecordRaw(void* param2);
     bool Flush();
 
     // contiguous helpers
@@ -2463,32 +2462,89 @@ bool EA::ResourceMan::DatabasePackedFile::CompactDatabase()
     return bResult;
 }
 
-// @ 0x008da920
-char DatabasePackedFile_s008d_a140::WriteRecordRaw(void* param2)
+static __forceinline bool IsWritable(int accessFlags)
 {
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-    if ((mnAccessFlags & 2) == 0 || mnAccessFlags == 0) {
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
-        return 0;
+    return (accessFlags & 2) != 0 && accessFlags != 0;
+}
+
+static __forceinline bool AllocateHole(EA::ResourceMan::PFHoleTable& holes, int accessFlags, long& position, unsigned int size)
+{
+    if (accessFlags != 0 && (accessFlags & 2)) {
+        position = (long)reinterpret_cast<HoleSet_s008d_aff0*>(&holes)->AllocAt(size);
+        return true;
     }
-    void* pFound = ((TFp1p)(*(void***)mpIndex)[0x28 / 4])(mpIndex, param2);
-    if (pFound == 0) {
-        ((EA::Thread::Mutex*)&mMutex)->Unlock();
-        return 0;
+    return false;
+}
+
+// @ 0x008da920
+bool EA::ResourceMan::DatabasePackedFile::WriteRecordRaw(EA::ResourceMan::Key const & key, void const * pData, unsigned int size, unsigned int sizeDecompressed, unsigned short compressionType)
+{
+    struct FalseType { bool mbValue; };
+    typedef RbNode** (RecMap::*InsertFn)(RbNode**, const PFPair*, FalseType);
+
+    bool bResult = false;
+    long position = 0;
+    EA::Thread::Mutex& mutex = mMutex;
+
+    mutex.Lock(EA::Thread::kTimeoutNone);
+    if (!IsWritable(mnAccessFlags)) {
+        mutex.Unlock();
+        return false;
     }
-    char cResult = 0;
-    void* pRec = ((TFp1p)(*(void***)this)[0x60 / 4])(this, param2);
-    bool bAlloc = false;
-    if (pRec != 0)
-        bAlloc = true;
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    if (bAlloc) {
-        char cWritten = ReadRecordRaw(this, pRec, 0, 0);
-        (void)cWritten;
+
+    RecMap& openRecords = (RecMap&)mOpenRecordMultiMap;
+    {
+        RbNode* found;
+        if (*(RbNode**)((::RbTree_00a21dc0*)&openRecords)->Find((void**)&found, (void*)&key) != ((RecMap&)mOpenRecordMultiMap).Anchor()) {
+            mutex.Unlock();
+            return false;
+        }
     }
-    ((EA::Thread::Mutex*)&mMutex)->Lock((*(unsigned int const*)(kTimeoutNone)));
-    ((EA::Thread::Mutex*)&mMutex)->Unlock();
-    return cResult;
+
+    // Keep the record in the open map while its data is written, so that nobody else opens it.
+    PFRecordBase* const pRecord = CreateRecord(2, 0u, 0u, key);
+    pRecord->AddRef();
+    {
+        PFPair entry;
+        entry.key = (const ::Key&)key;
+        entry.value = (::Record*)pRecord;
+        FalseType unused;
+        unused.mbValue = false;
+        RbNode* inserted;
+        (openRecords.*(InsertFn)&RecMap::insert)(&inserted, &entry, unused);
+    }
+    MakeIndexModifiable();
+    bool bAllocated = size == 0 || AllocateHole(mActiveHoleTable, mnAccessFlags, position, size);
+    mutex.Unlock();
+
+    if (bAllocated)
+        bResult = size == 0 || WriteFileSpan(pData, position, size);
+
+    mutex.Lock(EA::Thread::kTimeoutNone);
+    {
+        RbNode* it;
+        ((::RbTree_00a21dc0*)&openRecords)->Find((void**)&it, (void*)&key);
+        --openRecords.mnSize;
+        RBTreeIncrement((RBNode*)it);
+        RBTreeErase(it, openRecords.Anchor());
+        openRecords.mAllocator.mpCoreAllocator->Free(it, 0x20);
+    }
+    pRecord->Release();
+
+    if (bResult) {
+        PFRecordInfo oldInfo(0, 0, 0, 0, false);
+        if (mpIndex->DeleteRecord(key, oldInfo))
+            FreeSpace(oldInfo.mnPosition, oldInfo.mnSize, oldInfo.mbCommitted == 0);
+        PFRecordInfo newInfo(position, size, sizeDecompressed, compressionType, false);
+        mpIndex->AddRecord(key, newInfo);
+        mbIndexHasChanged = true;
+        mutex.Unlock();
+    } else {
+        if (bAllocated && size != 0)
+            FreeSpace(position, size, true);
+        mutex.Unlock();
+    }
+    return bResult;
 }
 
 // @ 0x008daba0

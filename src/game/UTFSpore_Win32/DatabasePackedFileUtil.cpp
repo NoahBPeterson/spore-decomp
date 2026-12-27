@@ -34,9 +34,6 @@ struct CopyRecordInfo {
     unsigned int mnSizeDecompressed;
     unsigned int mnFlags;
 };
-#define STANDIN_DBPF_S008DA140
-#include "SPGonzago/StandInCallees.h"
-typedef int (DatabasePackedFile_s008d_a140::*WriteRawFn_s008dd250)(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int);
 extern "C" char __cdecl FUN_008ddb90(void* destination, int key, int data, int size, int flag); // 0x008ddb90
 
 struct IDb_s008dd250 {
@@ -76,7 +73,7 @@ bool CopyDatabaseRecord(Database * destination, Database * source, Key const & k
                 }
                 int data = (int)((cSPMemPool*)g_16c8b44)->LockedAlloc(*(int*)&info[1], 0, 0, 0, 0, 0);
                 if ((unsigned char)((DatabasePackedFile*)src)->ReadRecordRaw(*(Key const*)keyArg, (void*)data, *(int*)&info[1]) != 0) {
-                    if ((unsigned char)(((DatabasePackedFile_s008d_a140*)destination)->*reinterpret_cast<WriteRawFn_s008dd250>(&DatabasePackedFile_s008d_a140::WriteRecordRaw))(keyArg, data, *(int*)&info[1], *(int*)&info[2], *(int*)&info[3]) != 0) {
+                    if (((DatabasePackedFile*)destination)->WriteRecordRaw(*(Key const*)keyArg, (void const*)data, info[1], info[2], (unsigned short)info[3])) {
                         if ((unsigned char)*(int*)&deleteSource == 0) {
                             ((IDb_s008dd250*)src)->s16(keyArg);
                         }

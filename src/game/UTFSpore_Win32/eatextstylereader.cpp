@@ -7,6 +7,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "EA/Text/TextStyle.h"
+#include "fixed_hash_map.h"
 extern wchar_t gEmptyString16[];
 
 // ---- items of slice s008952f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -67,32 +68,6 @@ int NameStringMapDoFindNode(const int32_t* pNode, const int32_t* pKey)
     return 0;
 }
 
-// @ 0x008950f0  eastl::hashtable<fixed_string<char,12,1>,...>::DoRehash
-void NameStringMapDoRehash(void* pHashtable, uint32_t nNewBucketCount)
-{
-    uint8_t* p = (uint8_t*)pHashtable;
-    uint32_t newBuckets = 0;
-    (void)newBuckets;
-
-    uint32_t* oldBuckets = *(uint32_t**)(p + 4);
-    uint32_t  oldCount   = *(uint32_t*)(p + 8);
-    for (uint32_t i = 0; i < oldCount; ++i)
-    {
-        uint32_t* node = (uint32_t*)oldBuckets[i];
-        while (node)
-        {
-            const uint8_t* s = (const uint8_t*)*node;
-            uint32_t hash = 0x811c9dc5;
-            while (*s) hash = hash * 0x1000193 ^ *s++;
-            oldBuckets[i] = node[9];
-            node[9] = oldBuckets[hash % nNewBucketCount];
-            oldBuckets[hash % nNewBucketCount] = (uint32_t)node;
-            node = (uint32_t*)oldBuckets[i];
-        }
-    }
-    (void)nNewBucketCount;
-}
-
 // 0x00895370: eastl::fixed_string<char,12,1>::fixed_string(const char*), lifted from retail.
 namespace eastl { struct String8 { eastl::String8 &assignRange(char const *, char const *); }; } using ::eastl::String8;
 
@@ -126,6 +101,9 @@ extern "C" int __fastcall FUN_00895370(char* self, int edx_unused, int a4)
     t1017 = (int)(t1002_r);
     return (int)(t1017);
 }
+
+template <>
+void FixedHash::HashTable<15, 0x28>::Rehash(unsigned nNewBucketCount);   // 0x008950f0
 
 struct PoolRehashPolicy {   // UTFSpore_Win32/_at_00920000.cpp
     void GetRehashRequired(unsigned char* out, int a, int b, int c);   // 0x00921440
@@ -276,8 +254,7 @@ InsertResult_s00894440 NameStringMap_s00894440::DoInsertValue(int a8, int a12)
             t1041 = (unsigned int)((unsigned int)(t1039) % (unsigned int)(t1037));
             t1042 = (int)(t1005);
             t1017 = (int)((int)(t1041));
-            union { void (__cdecl* f)(void*, uint32_t); void (NameStringMap_s00894440::*m)(uint32_t); } u = { (void (__cdecl*)(void*, uint32_t))&NameStringMapDoRehash };
-            (((NameStringMap_s00894440*)t1042)->*u.m)((uint32_t)t1037);
+            ((FixedHash::HashTable<15, 0x28>*)t1042)->Rehash((unsigned)t1037);
         }
         t1046 = (int)(*(int*)((char*)(t1005) + 4));
         t20 = (int)(t1017 * (int)4);
@@ -1783,9 +1760,57 @@ TextStyleReader_s00895630* TextStyleReader_s00895630::Construct(uint32_t pManage
 }
 
 // eastl::fixed_hash_map with 15 nodes of 0x28 bytes and 16 buckets in the object (the style-name map).
-#include "fixed_hash_map.h"
-
 typedef FixedHash::FixedHashMap<15, 0x28, 16> NameStringMap;
+
+// A node of the style-name map.
+struct NameStringNode {
+    const char* mpKey;                                // +0x00, the string's begin
+    char mData[0x20];
+    NameStringNode* mpNext;                           // +0x24
+};
+
+static inline uint32_t HashNameString(const char* p)  // FNV-1, as eastl's string hash
+{
+    uint32_t c, result = 2166136261U;
+    while ((c = (uint8_t)*p++) != 0)
+        result = (result * 16777619) ^ c;
+    return result;
+}
+
+static inline void NodePoolDeallocate(FixedHash::NodePool& pool, void* p)
+{
+    if (p >= pool.mpBegin && p < pool.mpEnd) {
+        *(void**)p = pool.mpHead;
+        pool.mpHead = p;
+    } else
+        operator delete[](p);
+}
+
+static inline void FreeBuckets(NameStringMap::Nodes& allocator, void** pBucketArray, uint32_t nBucketCount)
+{
+    if (nBucketCount > 1 && pBucketArray != allocator.mpBucketBuffer)
+        NodePoolDeallocate(allocator.mPool, pBucketArray);
+}
+
+// @ 0x008950f0
+template <>
+void FixedHash::HashTable<15, 0x28>::Rehash(unsigned nNewBucketCount)
+{
+    NameStringNode** const pBucketArray = (NameStringNode**)DoAllocateBuckets(nNewBucketCount);
+    NameStringNode* pNode;
+
+    for (uint32_t i = 0; i < mnBucketCount; ++i) {
+        while ((pNode = (NameStringNode*)mpBucketArray[i]) != 0) {
+            const uint32_t nNewBucketIndex = HashNameString(pNode->mpKey) % nNewBucketCount;
+            mpBucketArray[i] = pNode->mpNext;
+            pNode->mpNext = pBucketArray[nNewBucketIndex];
+            pBucketArray[nNewBucketIndex] = pNode;
+        }
+    }
+    FreeBuckets(mAllocator, mpBucketArray, mnBucketCount);
+    mnBucketCount = nNewBucketCount;
+    mpBucketArray = (void**)pBucketArray;
+}
 
 // @ 0x00897460
 template NameStringMap::FixedHashMap(const FixedHash::KeyHash&, const FixedHash::KeyEqual&);
