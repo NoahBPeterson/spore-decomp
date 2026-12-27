@@ -778,15 +778,6 @@ static __declspec(noinline) uint8* CreateBitMap(tsiMemObject* mem, SbitGlyph* gl
     return buf;
 }
 
-// Callers (stand-ins for the sbit extractor at 0x008c6990) so the static stays out of line.
-uint8* ExtractBitMap(tsiMemObject* mem, SbitGlyph* g, int w, int d, int rst, int* rb, int lvl, InputStream* in, int h)
-{
-    uint8* r = CreateBitMap(mem, g, w, d, 1, rst, rb, lvl, in, h);
-    if (!r) r = CreateBitMap(mem, g, w, d, 0, rst, rb, lvl, in, h);
-    if (!r) r = CreateBitMap(mem, g, w, d, 0xff, rst, rb, lvl, in, h);
-    return r;
-}
-
 // @ 0x008c63a0
 static __declspec(noinline) void MergeBits(SbitGlyphInfo* dst, SbitGlyphInfo* src, uint8 bitPos, uint8 rowOffset, uint8 mode)
 {
@@ -989,6 +980,7 @@ void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* 
     int i;
     int count;
     SbitGlyphRecord_s008c6990* table;
+    bool composite = false;
 
     Seek_InputStream(in, gi->dataOffset + imgOffset);
     gi->smallMetricsUsed = 0;
@@ -1026,14 +1018,18 @@ void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* 
                                   0, &rowBytes, maxLevel, in, gi->bigM.height);
         break;
     case 8:
+        ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        gi->smallMetricsUsed = 1;
+        Seek_InputStream(in, in->pos + 1);
+        composite = true;
+        break;
     case 9:
-        if (gi->imageFormat == 8) {
-            ReadSmallMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
-            gi->smallMetricsUsed = 1;
-            Seek_InputStream(in, in->pos + 1);
-        } else {
-            ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
-        }
+        ReadBigMetrics((T2K_Stream*)in, (T2K_Metrics*)&gi->bigM);
+        composite = true;
+        break;
+    }
+
+    if (composite) {
         count = (uint16)ReadInt16(in);
         table = (SbitGlyphRecord_s008c6990*)tsi_AllocMem(font->mem, count * sizeof(SbitGlyphRecord_s008c6990));
         for (i = 0; i < count; i++) {
@@ -1068,7 +1064,6 @@ void ExtractBitMap(blocClass* font, EBSC* ebsc, SbitGlyphInfo* gi, InputStream* 
             }
             tsi_DeAllocMem(font->mem, table);
         }
-        break;
     }
 
     gi->rowBytes = rowBytes;
