@@ -15,6 +15,7 @@ extern "C" char g_13f05a8[];
 #include "SP/cRuntimeCreatureResource.h"
 #include "SP/cSkinObject.h"
 #include <intrin.h>
+#include "clock_helpers.h"
 #include "rw/graphics/EmbeddedState.h"
 #include "SP/cDirectPropertyList.h"
 #include "SPGonzago/VectorOperators.h"
@@ -1503,6 +1504,40 @@ int SP::cSPEditorSkinPart::Release()
         ->Resource_s0040_4660::ThreadedObject_s0040_4660::Release();
 }
 
+// EA::Stopwatch::Restart as retail inlines it here (the header declares it out of line).
+union LargeInteger_s004cc470 {
+    struct { uint32_t LowPart; int32_t HighPart; } u;
+    uint64_t QuadPart;
+};
+extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LargeInteger_s004cc470* lpCount);
+inline uint64_t StopwatchCycle_s004cc470() {
+    LargeInteger_s004cc470 li;
+    QueryPerformanceCounter(&li);
+    return li.QuadPart;
+}
+inline void RestartStopwatch_s004cc470(EA::Stopwatch& timer) {
+    if (timer.mnUnits == EA::Stopwatch::kUnitsCPUCycles) {
+        uint64_t nCycle;
+        READ_CPU_CYCLES(nCycle)  // high half first; __rdtsc() stores the low half first
+        timer.mnStartTime = nCycle;
+    } else
+        timer.mnStartTime = StopwatchCycle_s004cc470();
+    timer.mnTotalElapsedTime = 0;
+}
+void RegisterGameModelWithBox(void*, unsigned int, unsigned int);  // 0x007544e0
+
+// @ 0x004cc470
+void SP::cSPEditorSkinPart::Init(unsigned int instance, unsigned int group, bool allowHighQuality)
+{
+    mInstance = instance;
+    mGroup = group;
+    mAllowHighQualityPass = allowHighQuality;
+    mLastPassHighQuality = false;
+    RestartStopwatch_s004cc470(mQualityTimer);
+    if (instance)
+        RegisterGameModelWithBox(static_cast<SP::cDynamicDrawBase*>(this), instance, group);
+}
+
 // @ 0x004cc540
 void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBlock_s004cc190*>& blocks, bool forceHighQuality)
 {
@@ -1524,6 +1559,12 @@ void SP::SkinPartRetailTargets::Update(eastl::vector_s004cc190<SP::cSPEditorBloc
         Tessellate(mSkinResolutionHighQuality);
         mLastPassHighQuality = true;
     }
+}
+
+// @ 0x004cc6f0
+void SP::cSPEditorSkinPart::ResetHighQualityTimer()
+{
+    RestartStopwatch_s004cc470(mQualityTimer);
 }
 
 // @ 0x004cc760

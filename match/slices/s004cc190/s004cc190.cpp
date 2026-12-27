@@ -3,11 +3,6 @@
 // Flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /fp:fast (no /EHsc: member dtors have no EH frame).
 #include "types.h"
 
-union LARGE_INTEGER {
-    struct { uint32_t LowPart; int32_t HighPart; } u;
-    int64_t QuadPart;
-};
-extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(LARGE_INTEGER* lpCount);
 extern "C" long _InterlockedIncrement(long volatile* addend);
 #pragma intrinsic(_InterlockedIncrement)
 
@@ -27,13 +22,6 @@ struct Vector3 {
 // ---------------------------------------------------------------------------
 // EA::Stopwatch
 // ---------------------------------------------------------------------------
-#define EA_READ_CPU_CYCLE(t) __asm { rdtsc } __asm { mov dword ptr [t + 4], edx } __asm { mov dword ptr [t], eax }
-inline uint64_t GetStopwatchCycle() {
-    LARGE_INTEGER li;
-    QueryPerformanceCounter(&li);
-    return li.QuadPart;
-}
-
 namespace EA {
 class Stopwatch {
 public:
@@ -43,15 +31,6 @@ public:
     uint64_t GetElapsedTime() const;                 // 0x0093A3A0
     uint32_t GetElapsedTimeMs() const;               // 0x0093A5E0
     float GetElapsedTimeFloat() const { return (float)(int64_t)GetElapsedTime() * mfStopwatchCyclesToUnitsCoefficient; }
-    void Restart() {
-        if (mnUnits == kUnitsCPUCycles) {
-            uint64_t nCycle;
-            EA_READ_CPU_CYCLE(nCycle);
-            mnStartTime = nCycle;
-        } else
-            mnStartTime = GetStopwatchCycle();
-        mnTotalElapsedTime = 0;
-    }
 
     uint64_t mnStartTime;
     uint64_t mnTotalElapsedTime;
@@ -326,7 +305,6 @@ Vector3 GetBlockCenter(cSPEditorBlock* block);       // 0x004A5D10
 float GetBlockRadius(cSPEditorBlock* block);         // 0x004A5C40
 Vector3 operator-(const Vector3& a, const Vector3& b); // 0x0041DB10
 float VectorLength(const Vector3& v);                // 0x0040AE50
-void RegisterDynamicDraw(cDynamicDrawBase* draw, uint32_t instance, uint32_t group);   // 0x007544E0
 void UnregisterDynamicDraw(uint32_t instance, uint32_t group);                         // 0x00754620
 
 class cSPEditorSkinPart : public cSkinObject, public cDynamicDrawBase {
@@ -335,9 +313,7 @@ public:
     ~cSPEditorSkinPart();
     virtual int AddRef();
     virtual int Release();
-    void SetModel(uint32_t instance, uint32_t group, bool allowHighQuality);
     void Update(eastl::vector<cSPEditorBlock*>& blocks, bool forceHighQuality);
-    void RestartQualityTimer();
     bool IsHighQualityPending();
     void UpdateSceneObject(cIModelWorld* world);
     cSPEditorBlock* GetBlockAt(Vector3 pos);
@@ -375,18 +351,6 @@ cSPEditorSkinPart::~cSPEditorSkinPart()
 {
 }
 
-// @ 0x004CC470
-void cSPEditorSkinPart::SetModel(uint32_t instance, uint32_t group, bool allowHighQuality)
-{
-    mInstance = instance;
-    mGroup = group;
-    mAllowHighQualityPass = allowHighQuality;
-    mLastPassHighQuality = false;
-    mQualityTimer.Restart();
-    if (instance)
-        RegisterDynamicDraw(this, instance, group);
-}
-
 // @ 0x004CC540
 void cSPEditorSkinPart::Update(eastl::vector<cSPEditorBlock*>& blocks, bool forceHighQuality)
 {
@@ -408,12 +372,6 @@ void cSPEditorSkinPart::Update(eastl::vector<cSPEditorBlock*>& blocks, bool forc
         Tessellate(mSkinResolutionHighQuality);
         mLastPassHighQuality = true;
     }
-}
-
-// @ 0x004CC6F0
-void cSPEditorSkinPart::RestartQualityTimer()
-{
-    mQualityTimer.Restart();
 }
 
 // @ 0x004CC760
