@@ -108,7 +108,15 @@ struct BehaviorMsg {                             // retail's own vtables, stored
     void* vptr;                                  // +0x00
     long  rc;                                    // +0x04 refcount
     int   kind;                                  // +0x08 speech kind (0..4)
-    int   pad_to_id[9];                          // +0x0c .. +0x2f
+    int reserved0;
+    float radius;
+    int reserved1;
+    u32 camera;
+    int reserved2;
+    u32 firstActor;
+    int reserved3;
+    u32 secondActor;
+    int reserved4;
     unsigned id;                                 // +0x30 behavior id
     int   p;                                     // +0x34
     int   f38;                                   // +0x38
@@ -745,11 +753,12 @@ void Self::FUN_00ad9860(CArgs* ca)
                 actors[i] = HashName(names[i]);
         }
         if (cam || actors[0] != 0) {
-            msg->kind = (int)types;
-            *(float*)&msg->pad_to_id[1] = radius;
-            *(u32*)&msg->pad_to_id[3] = (unsigned char)cam;
-            *(u32*)&msg->pad_to_id[5] = actors[0];
-            *(u32*)&msg->pad_to_id[7] = actors[1];
+            volatile BehaviorMsg* payload = msg;
+            payload->kind = (int)types;
+            payload->radius = radius;
+            payload->camera = (unsigned char)cam;
+            payload->firstActor = actors[0];
+            payload->secondActor = actors[1];
             ((AppState*)*(void**)((char*)this + 0xc))->AddMessage(ca, msg, 0);
         }
     }
