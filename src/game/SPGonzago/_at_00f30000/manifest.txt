@@ -183,3 +183,4 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ??0PairBlock@s00f2f830@@QAE@PAX0ABUcCollisionInfo@1@@Z  00f30210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?DebugDraw3DTerraformBullseye@s00f30800@@YGXM@Z  00f316d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?Update@TerraformTool@s00f30800@@QAEX_K@Z  00f31810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?f38150@SPObj@s00f373a0@@QAEXPAX@Z  00f38150  /O2 /MD /Gy /TP /Isrc/game/include

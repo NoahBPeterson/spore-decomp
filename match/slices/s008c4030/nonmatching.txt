@@ -6,5 +6,3 @@
 # site.  Stock cl cannot reproduce that ABI, so nothing is byte-exact.  Diff counts are the byte
 # difference against the correctly resolved symbol (tools/matching/chk.py, default flags
 # /O2 /MD /Gy /EHsc /TP).  Equiv verdicts from tools/difftest/equiv.py default inputs.
-008c4030  1053  New_ebscClass: complete.  Reads the 0x20000|N tag, allocates the 0x14-byte header and the count*0x1c record table, and fills each record with 0xc+0xc+4 stream bytes.  Same algorithm; the original's argument lives in esi and the inlined ReadByte is arranged differently; size 1085 vs 1179.  Equiv WEAK (335 valid inputs, no mismatch, 5.1% coverage).
-008c4dc0   376  FindBitmapSizeTable: complete.  Bitmap-size lookup with the optional mask at +0xc, the substitute-table fallback, and the FintBestSubstitute fallback when +8 is set; size 391 vs 379. Equiv UNSUPPORTED (original reads eax at entry, the harness cannot feed the retail register ABI).

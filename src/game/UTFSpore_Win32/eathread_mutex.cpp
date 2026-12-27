@@ -296,24 +296,27 @@ int EA::Thread::Mutex::Lock(unsigned int const & timeout)
     if (mMutexData.mbIntraProcess) {
         if (timeout == 0xffffffffu) {
             EnterCriticalSection((CRITICAL_SECTION*)this);
-        } else if (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
-            for (;;) {
-                unsigned now = FUN_0094d340();
-                if (now >= timeout) return -2;
-                unsigned one = 1;
-                EA::Thread::ThreadSleep(*(const unsigned int*)&one);
-                if (TryEnterCriticalSection((CRITICAL_SECTION*)this)) break;
+        } else {
+            while (!TryEnterCriticalSection((CRITICAL_SECTION*)this)) {
+                if (FUN_0094d340() >= timeout)
+                    return -2;
+                unsigned int delay = 1;
+                EA::Thread::ThreadSleep(delay);
             }
         }
     } else {
-        unsigned t = timeout;
-        if (t != 0xffffffffu && t != 0) {
-            unsigned now = FUN_0094d340();
-            t = (now < timeout) ? (timeout - now) : 0;
+        DWORD relative;
+        if (timeout == INFINITE || timeout == 0) {
+            relative = timeout;
+        } else {
+            const unsigned int now = FUN_0094d340();
+            relative = (timeout > now) ? (timeout - now) : 0;
         }
-        DWORD r = WaitForSingleObject(*(HANDLE*)mMutexData.mData, t);
-        if (r == 0x102) return -2;
-        if (r != 0) return -1;
+        DWORD result = WaitForSingleObject(*(HANDLE*)mMutexData.mData, relative);
+        if (result == 0x102)
+            return -2;
+        if (result != 0)
+            return -1;
     }
     return ++mMutexData.mnLockCount;
 }

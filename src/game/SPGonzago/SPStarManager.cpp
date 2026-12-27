@@ -228,12 +228,6 @@ void Fill24(T24* first, T24* last, const T24& value)
 
 // ---- items of slice s005107d0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct T24_s0051_07d0 { cSPVector3 a, b; T24_s0051_07d0() {} T24_s0051_07d0(const T24_s0051_07d0& o); };
-inline bool Le(Keyed* a, Keyed* b, uint8_t desc)
-{
-    const float x = KeyOf(a);
-    const float y = KeyOf(b);
-    return desc ? (y > x) : (x > y);
-}
 struct P2 { int first; int second; };
 struct ForwardIteratorTag_s0051_07d0 {};   // eastl::forward_iterator_tag: an empty argument that still takes a stack slot
 void* Copy8Range(const void* first, const void* last, void* dest);   // @ 0x00476290
@@ -1555,6 +1549,26 @@ void* RelocateCommit(void* first, void* last, void* dest)
     return p;
 }
 
+// @ 0x00511900
+namespace eastl {
+template <typename RandomAccessIterator>
+inline void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last)
+{
+    eastl::make_heap<RandomAccessIterator>(first, middle);
+    for (RandomAccessIterator i = middle; i < last; ++i) {
+        if (*i < *first) {
+            ScratchSlots_s0051_1670<1>();
+            const unsigned int temp(*i);
+            *i = *first;
+            eastl::adjust_heap<RandomAccessIterator, int, unsigned int>(first, int(0), int(middle - first), int(0), temp);
+        }
+    }
+    eastl::sort_heap<RandomAccessIterator>(first, middle);
+}
+template void partial_sort<unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
+}  // namespace eastl
+
+// EASTL's quick_sort_impl and the three helpers it inlines, for uint32_t.
 static inline const uint32_t& MedianU32(const uint32_t& a, const uint32_t& b, const uint32_t& c)
 {
     if (a < b) {
@@ -1564,39 +1578,39 @@ static inline const uint32_t& MedianU32(const uint32_t& a, const uint32_t& b, co
             return c;
         else
             return a;
-    } else if (a < c) {
+    } else if (a < c)
         return a;
-    } else if (b < c) {
+    else if (b < c)
         return c;
-    }
     return b;
 }
-
-static inline uint32_t* PartitionU32(uint32_t* first, uint32_t* last, uint32_t value)
+static inline void IterSwapU32(uint32_t* a, uint32_t* b)
+{
+    const uint32_t temp(*a);
+    *a = *b;
+    *b = temp;
+}
+static inline uint32_t* GetPartitionU32(uint32_t* first, uint32_t* last, uint32_t pivotCopy)
 {
     for (;; ++first) {
-        while (*first < value)
+        while (*first < pivotCopy)
             ++first;
         --last;
-        while (value < *last)
+        while (pivotCopy < *last)
             --last;
         if (first >= last)
             return first;
-        uint32_t t = *first;
-        *first = *last;
-        *last = t;
+        IterSwapU32(first, last);
     }
 }
 
 // @ 0x005100c0
 void QuickSortU32(uint32_t* first, uint32_t* last, int n)
 {
-    while (last - first > 0x1c && n > 0) {
-        uint32_t* mid = PartitionU32(first, last, MedianU32(*first, first[(last - first) / 2], last[-1]));
-        ScratchSlots<3>();  // Three unused words in the /Od frame after inlining.
-        --n;
-        QuickSortU32(mid, last, n);
-        last = mid;
+    while (((last - first) > 0x1c) && (n > 0)) {
+        uint32_t* const position(GetPartitionU32(first, last, MedianU32(*first, *(first + (last - first) / 2), *(last - 1))));
+        QuickSortU32(position, last, --n);
+        last = position;
     }
     if (n == 0)
         eastl::partial_sort(first, last, last);
@@ -2107,35 +2121,39 @@ T24_s0051_07d0::T24_s0051_07d0(const T24_s0051_07d0& o)
 // @ 0x005111b0
 Keyed** MedianCmp(Keyed** a, Keyed** b, Keyed** c, uint8_t desc)
 {
-    if (Le(*a, *b, desc)) {
-        if (Le(*b, *c, desc))
+    if (KeyLess(*a, *b, desc)) {
+        if (KeyLess(*b, *c, desc))
             return b;
-        if (Le(*a, *c, desc))
+        else if (KeyLess(*a, *c, desc))
             return c;
+        else
+            return a;
+    } else if (KeyLess(*a, *c, desc))
         return a;
-    }
-    if (Le(*a, *c, desc))
-        return a;
-    if (Le(*b, *c, desc))
+    else if (KeyLess(*b, *c, desc))
         return c;
     return b;
+}
+
+static inline void IterSwapKeyed(Keyed** a, Keyed** b)
+{
+    Keyed* const temp = *a;
+    *a = *b;
+    *b = temp;
 }
 
 // @ 0x005114f0
 Keyed** GetPartitionCmp(Keyed** first, Keyed** last, Keyed* pivot, uint8_t desc)
 {
-    for (;;) {
-        while (Le(*first, pivot, desc))
+    for (;; ++first) {
+        while (KeyLess(*first, pivot, desc))
             ++first;
         --last;
-        while (Le(pivot, *last, desc))
+        while (KeyLess(pivot, *last, desc))
             --last;
         if (first >= last)
             return first;
-        Keyed* const t = *first;
-        *first = *last;
-        *last = t;
-        ++first;
+        IterSwapKeyed(first, last);
     }
 }
 
@@ -2186,25 +2204,6 @@ extern "C" int __cdecl FUN_00511810(int a4, int a8, int a12, int a16)
 // @ 0x00511880
 namespace eastl {
 template Elem* uninitialized_relocate_commit<Elem>(Elem*, Elem*, Elem*);
-}  // namespace eastl
-
-// @ 0x00511900
-namespace eastl {
-template <typename RandomAccessIterator>
-void partial_sort(RandomAccessIterator first, RandomAccessIterator middle, RandomAccessIterator last)
-{
-    eastl::make_heap<RandomAccessIterator>(first, middle);
-    for (RandomAccessIterator i = middle; i < last; ++i) {
-        if (*i < *first) {
-            ScratchSlots_s0051_1670<1>();
-            const unsigned int temp(*i);
-            *i = *first;
-            eastl::adjust_heap<RandomAccessIterator, int, unsigned int>(first, int(0), int(middle - first), int(0), temp);
-        }
-    }
-    eastl::sort_heap<RandomAccessIterator>(first, middle);
-}
-template void partial_sort<unsigned int*>(unsigned int*, unsigned int*, unsigned int*);
 }  // namespace eastl
 
 // @ 0x005119f0

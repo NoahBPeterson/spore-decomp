@@ -8,3 +8,4 @@
 ../src/game/UTFSpore_Win32/eathread_mutex.cpp  ?Lock@RWMutex@Thread@EA@@QAEHW4LockType@123@ABI@Z  009223a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/eathread_mutex.cpp  ?Unlock@RWMutex@Thread@EA@@QAEHXZ  00922480  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/eathread_mutex.cpp  ??0RWMutex@Thread@EA@@QAE@PBURWMutexParameters@12@_N@Z  00922500  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/eathread_mutex.cpp  ?Lock@Mutex@Thread@EA@@QAEHABI@Z  009221b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

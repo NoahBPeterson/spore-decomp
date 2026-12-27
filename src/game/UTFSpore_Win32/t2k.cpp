@@ -322,16 +322,16 @@ extern "C" void SetupGlobalHints(void* hint, int blueScale, int blueShift, int s
                                  int* stemSnapH, int numStemSnapV, int numStemSnapH);                          // 0x008abc50
 void ApplyHints_FFT1HintClass(FFT1HintClass* hint, short n, short four, GlyphClass* glyph);                    // 0x008a8880
 tsiScanConv* tsi_NewScanConv(tsiMemObject* mem, short contourCount, short* sp, short* ep, long* x, long* y, char* onCurve,
-                             char greyScaleLevel, char xDropOut, char yDropOut, char includeStubs, int parm12,
-                             char parm13, int parm14, int parm15);                                             // 0x008c8c30
+                             unsigned char greyScaleLevel, char curveType, char xDropOutControl, char yDropOutControl,
+                             int smartDropout, int includeStubs, int maxError, int forceXEdges);                                          // 0x008c8c30
 inline ScanConv* tsi_NewScanConv(tsiMemObject* mem, unsigned short numContours, unsigned short* sp, short* ep,
                                  int* xs, int* ys, unsigned char* onCurve, int greyScaleLevel, char curveType,
                                  int doDropX, int doDropY, int doDropCtrl, int hintFallback,
                                  int oneHalfFUnit, int scanMode)
 {
     return (ScanConv*)tsi_NewScanConv(mem, (short)numContours, (short*)sp, ep, (long*)xs, (long*)ys, (char*)onCurve,
-                                      (char)greyScaleLevel, curveType, (char)doDropX, (char)doDropY, doDropCtrl,
-                                      (char)hintFallback, oneHalfFUnit, scanMode);
+                                      (unsigned char)greyScaleLevel, curveType, (char)doDropX, (char)doDropY, doDropCtrl,
+                                      hintFallback, oneHalfFUnit, scanMode);
 }
 typedef unsigned char* (*FF_GetCacheMemoryPtr)(void* theCache, long size);
 void MakeBits(tsiScanConv* t, char xWeightIsOne, char omitBitMap, FF_GetCacheMemoryPtr funcptr, void* theCache,

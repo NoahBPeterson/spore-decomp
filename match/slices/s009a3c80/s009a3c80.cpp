@@ -12,6 +12,8 @@
 
 #include "types.h"
 #include <math.h>
+#include <string.h>
+#include <intrin.h>
 #include <new>
 
 // ---------------------------------------------------------------------------
@@ -718,13 +720,69 @@ unsigned nSPCreatureAnim::FUN_009a4020(int data, unsigned limit)
 
 namespace nSPCreatureAnim {
 
-// SP::SimpleVector<void*> used by the cache walk (begin/end/cap, 4-byte elements).
+typedef creature_static_data* CacheItem;
+
+// eastl::vector<creature_static_data*>, with the functor of the priority queue built on it
 struct CacheVec {
-    void* mpBegin;
-    void* mpEnd;
-    void* mpCap;
-    void FUN_009529d0(unsigned n);                       // 0x9529d0  reserve(n)
-    void FUN_00a80dd0(void** pos, void* const& value);   // 0xa80dd0  DoInsertValue(pos, value)
+    CacheItem* mpBegin;
+    CacheItem* mpEnd;
+    CacheItem* mpCapacity;
+    int        mAllocator;
+    int        mCompare;      // the priority queue's functor
+    CacheVec() { mpBegin = 0; mpCapacity = 0; mpEnd = 0; }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    CacheItem& back() { return *(mpEnd - 1); }
+    void pop_back() { --mpEnd; }
+    CacheItem pop() { return *--mpEnd; }
+    ~CacheVec() { Free(); }
+    static CacheItem* Allocate(unsigned n) { return n ? (CacheItem*)operator_new(n * sizeof(CacheItem), "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0; }
+    static CacheItem* Relocate(const CacheItem* first, const CacheItem* last, CacheItem* dest)
+    {
+        return (CacheItem*)memmove(dest, first, (unsigned)((const char*)last - (const char*)first)) + (last - first);
+    }
+    void Free() { if (mpBegin && ((int*)mpBegin)[-1]) operator_delete(mpBegin); }
+    __declspec(noinline) void reserve(unsigned n)             // 0x009529d0
+    {
+        if (n > (unsigned)(mpCapacity - mpBegin)) {
+            CacheItem* const newData = Allocate(n);
+            memcpy(newData, mpBegin, (unsigned)((const char*)mpEnd - (const char*)mpBegin));
+            Free();
+            const int size = (int)(mpEnd - mpBegin);
+            mpBegin = newData;
+            mpEnd = newData + size;
+            mpCapacity = newData + n;
+        }
+    }
+    __declspec(noinline) void DoInsertValue(CacheItem* position, const CacheItem& value)   // 0x00a80dd0
+    {
+        if (mpEnd != mpCapacity) {
+            const CacheItem* pValue = &value;
+            if (pValue >= position && pValue < mpEnd)
+                ++pValue;
+            ::new (mpEnd) CacheItem(*(mpEnd - 1));
+            memmove(mpEnd - ((mpEnd - 1) - position), position, (unsigned)((mpEnd - 1) - position) * 4);
+            *position = *pValue;
+            ++mpEnd;
+        } else {
+            const unsigned prevSize = (unsigned)(mpEnd - mpBegin);
+            const unsigned newSize = prevSize > 0 ? 2 * prevSize : 1;
+            CacheItem* const newData = Allocate(newSize);
+            CacheItem* newEnd = Relocate(mpBegin, position, newData);
+            ::new (newEnd) CacheItem(value);
+            newEnd = Relocate(position, mpEnd, ++newEnd);
+            Free();
+            mpBegin = newData;
+            mpEnd = newEnd;
+            mpCapacity = newData + newSize;
+        }
+    }
+    void push_back(const CacheItem& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) CacheItem(value);
+        else
+            DoInsertValue(mpEnd, value);
+    }
 };
 
 } // namespace nSPCreatureAnim
@@ -732,10 +790,33 @@ struct CacheVec {
 // Empty one-byte heap comparator; MSVC materialises the temporary in a byte slot and
 // pushes it as one dword, which is what the original call sites do.
 struct CacheLess { char mPad; CacheLess() : mPad(0) {} };
+// The heap is ordered by the word at +0x12c of the cached creature data.
+static inline unsigned SortKey(nSPCreatureAnim::CacheItem item) { return ((unsigned*)item)[0x4b]; }
+__declspec(noinline) void PromoteHeap(nSPCreatureAnim::CacheItem* first, int top, int position, nSPCreatureAnim::CacheItem value, CacheLess compare)   // 0x009a36a0
+{
+    for (int parent = (position - 1) >> 1; position > top && SortKey(first[parent]) > SortKey(value); parent = (position - 1) >> 1) {
+        first[position] = first[parent];
+        position = parent;
+    }
+    first[position] = value;
+}
+__declspec(noinline) void AdjustHeap(nSPCreatureAnim::CacheItem* first, int top, int size, int position, nSPCreatureAnim::CacheItem value, CacheLess compare)   // 0x009a36f0
+{
+    int child = 2 * position + 2;
+    for (; child < size; child = 2 * child + 2) {
+        if (SortKey(first[child]) > SortKey(first[child - 1]))
+            --child;
+        first[position] = first[child];
+        position = child;
+    }
+    if (child == size) {
+        first[position] = first[child - 1];
+        position = child - 1;
+    }
+    PromoteHeap(first, top, position, value, compare);
+}
 
 void* __cdecl FUN_00921580(void* node);                                     // 0x921580 eastl::RBTreeIncrement
-void __cdecl FUN_009a36a0(void* first, int a, int b, void* value, CacheLess c);  // 0x9a36a0 heap sift-up
-void __cdecl FUN_009a36f0(void* first, int a, int b, int hole, void* value, CacheLess c);  // 0x9a36f0 heap sift-down
 unsigned __cdecl FUN_009a4020_cdecl(int key, unsigned limit);               // 0x9a4020 tree erase-by-key (cdecl entry)
 
 // Walks the global anim-cache tree in key order, pushing each node payload (node+0x14)
@@ -745,48 +826,33 @@ unsigned __cdecl FUN_009a4020_cdecl(int key, unsigned limit);               // 0
 // @ 0x009a4190
 void nSPCreatureAnim::AnimTree::FUN_009a4190(int param)
 {
-    if (g_animByteCount <= g_animByteLimit)
-        return;
+    if (g_animByteCount > g_animByteLimit) {
+        CacheVec heap;
+        heap.reserve(g_animTreeA->mnSize);
 
-    char* cache = (char*)g_animTreeA;
-    nSPCreatureAnim::CacheVec v = { 0, 0, 0 };
-    v.FUN_009529d0(*(unsigned*)(cache + 0x14));
-
-    char* const anchor = cache + 4;
-    for (char* node = *(char**)(cache + 8); node != anchor; node = (char*)FUN_00921580(node)) {
-        void* item = *(void**)(node + 0x14);
-        if (item == 0)
-            continue;
-        void** slot = (void**)v.mpEnd;
-        if (slot < (void**)v.mpCap) {
-            v.mpEnd = slot + 1;
-            *slot = item;
-        } else {
-            void* tmp = item;
-            v.FUN_00a80dd0(slot, tmp);
+        char* node = *(char**)((char*)g_animTreeA + 8);
+        char* const end = (char*)&g_animTreeA->mAnchor;
+        for (; node != end; node = (char*)FUN_00921580(node)) {
+            if (*(CacheItem*)(node + 0x14) != 0) {
+                CacheItem item = *(CacheItem*)(node + 0x14);
+                heap.push_back(item);
+                PromoteHeap(heap.mpBegin, 0, (int)(heap.mpEnd - heap.mpBegin) - 1, *(heap.mpEnd - 1), CacheLess());
+            }
         }
-        FUN_009a36a0(v.mpBegin, 0, (int)(((char*)v.mpEnd - (char*)v.mpBegin) >> 2) - 1,
-                     *((void**)v.mpEnd - 1), CacheLess());
-    }
 
-    unsigned limit = (unsigned)(g_animByteLimit * 0.6);
-    void** first = (void**)v.mpBegin;
-    void** last = (void**)v.mpEnd;
-    while (g_animByteCount > limit) {
-        int count = (int)(last - first);
-        if (count <= 1)
-            break;
-        void* popped = last[-1];
-        last[-1] = first[0];
-        FUN_009a36f0(first, 0, count - 1, 0, popped, CacheLess());
-        void* top = last[-1];
-        v.mpEnd = --last;
-        if (top != (void*)param)
-            FUN_009a4020_cdecl((int)top, 0xffffffffu);
+        unsigned limit = (unsigned)(g_animByteLimit * 0.6);
+        while (g_animByteCount > limit) {
+            int size = (int)(heap.mpEnd - heap.mpBegin);
+            if ((unsigned)size <= 1)
+                break;
+            CacheItem bottom = heap.mpEnd[-1];
+            heap.mpEnd[-1] = heap.mpBegin[0];
+            AdjustHeap(heap.mpBegin, 0, size - 1, 0, bottom, CacheLess());
+            CacheItem& top = *--heap.mpEnd;
+            if (top != (CacheItem)param)
+                FUN_009a4020((int)top, 0xffffffffu);
+        }
     }
-
-    if (v.mpBegin != 0 && ((int*)v.mpBegin)[-1] != 0)
-        operator_delete(v.mpBegin);
 }
 
 // ---------------------------------------------------------------------------

@@ -80,7 +80,7 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_ClearPointFlags@@YAXPAUTTExecCtx@@@Z  008af360  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SetRp0@@YAXPAUTTExecCtx@@@Z  008af390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SetRp1@@YAXPAUTTExecCtx@@@Z  008af3b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
-../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DeltaEngine@@YAXPAUTTExecCtx@@P6APAE0PAUTTZone@@HH@ZFF@Z  008af3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DeltaEngine@@YAXPAUTTExecCtx@@P6AX0PAUTTZone@@HH@ZFF@Z  008af3d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DeltaP1@@YAXPAUTTExecCtx@@@Z  008af4a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DeltaP2@@YAXPAUTTExecCtx@@@Z  008af4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_DeltaP3@@YAXPAUTTExecCtx@@@Z  008af500  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -100,3 +100,12 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Init@@YAXPAUfnt_GlobalGraphicStateType@@@Z  008af5e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Round1@@YAXPAUTTExecCtx@@@Z  008af610  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Round0@@YAXPAUTTExecCtx@@@Z  008af640  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MovePoint@@YAXPAUTTExecCtx@@PAUTTZone@@HH@Z  008ac1a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_MDRP@@YAXPAUTTExecCtx@@@Z  008ae6f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SHE@@YAXPAUTTExecCtx@@@Z  008adac0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SDPVTL@@YAXPAUTTExecCtx@@@Z  008aca20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SPVTL@@YAXPAUTTExecCtx@@@Z  008ac970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SFVTL@@YAXPAUTTExecCtx@@@Z  008acb50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_AA@@YAXPAUTTExecCtx@@@Z  008ae100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SPVTCA@@YAXPAUTTExecCtx@@@Z  008ac880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Execute@@YAHPAUTTZone@@PAE1PAUTTGraphicsState@@P6AXPAUTTExecCtx@@@Z@Z  008ac600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

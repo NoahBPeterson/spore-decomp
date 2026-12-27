@@ -111,92 +111,59 @@ extern "C" void __cdecl FUN_011f8b00(void)
 }
 
 
+// Refresh rates of one display mode: the list and its range.
+static __forceinline uint MaxRate(uint a, uint b) { return a > b ? a : b; }
+static __forceinline uint MinRate(uint a, uint b) { return a < b ? a : b; }
+static __forceinline void AddRefreshRate(rw::graphics::DisplayMode* mode, uint rate)
+{
+    if (mode->numRefreshRates == 0) {
+        mode->maxRefreshRate = rate;
+        mode->minRefreshRate = rate;
+        mode->refreshRates[mode->numRefreshRates++] = rate;
+    } else if (mode->numRefreshRates < 16) {
+        mode->maxRefreshRate = MaxRate(mode->maxRefreshRate, rate);
+        mode->minRefreshRate = MinRate(mode->minRefreshRate, rate);
+        mode->refreshRates[mode->numRefreshRates++] = rate;
+    }
+}
+
 // @ 0x011f8bc0
 void f011f8bc0(int* param_1, uint param_2)
 {
-    extern uint8_t g_14f7d94[];
-    uint offset = 0;
+    D3D9Enum* d3d = (D3D9Enum*)param_1;
+    rw::graphics::DeviceInfo* info = (rw::graphics::DeviceInfo*)param_2;
     uint count = 0;
-    uint* dst;
-    uint elem[6];
-    int n, i, j;
-    uint used, lo, hi;
-    uint* scan;
-    uint* e;
-    uint fmt;
-    *(uint*)(param_2 + 0x40c) = 0;
-    do {
-        fmt = *(uint*)(g_14f7d94 + offset);
-        n = ((D3D9Enum*)param_1)->GetAdapterModeCount(*(uint*)(param_2 + 0x148), fmt);
-        i = 0;
-        dst = (uint*)(count * 0x5c + 0x428 + param_2);
-        if (0 < n) {
-            do {
-                int matched = 0;
-                ((D3D9Enum*)param_1)->EnumAdapterModes(*(uint*)(param_2 + 0x148), fmt, i, elem);
-                if (0xff < count) break;
-                j = 0;
-                if (0 < (int)count) {
-                    scan = (uint*)(param_2 + 0x414);
-                    do {
-                        if ((((scan[-1] == 1) && (*scan == elem[0])) && (scan[1] == elem[1])) &&
-                            (scan[4] == elem[5])) {
-                            e = (uint*)(j * 0x5c + 0x410 + param_2);
-                            used = e[6];
-                            if (used == 0) {
-                                e[3] = elem[3];
-                                e[4] = elem[3];
-                                e[7] = elem[3];
-                                e[6] = e[6] + 1;
-                            } else if (used < 0x10) {
-                                lo = e[3]; hi = e[4];
-                                if (lo <= elem[3]) lo = elem[3];
-                                e[3] = lo;
-                                if (elem[3] <= hi) hi = elem[3];
-                                e[4] = hi;
-                                e[7 + used] = elem[3];
-                                e[6] = e[6] + 1;
-                            }
-                            matched = 1;
-                            break;
-                        }
-                        j++;
-                        scan += 0x17;
-                    } while (j < (int)count);
+    info->numDisplayModes = 0;
+    for (uint f = 0; f < 6 * 4; f += 4) {
+        uint format = *(uint*)(g_14f7d94 + f);
+        int modes = d3d->GetAdapterModeCount(info->adapterNum, format);
+        for (int m = 0; m < modes; m++) {
+            _D3DDISPLAYMODE mode;
+            d3d->EnumAdapterModes(info->adapterNum, format, m, (uint*)&mode);
+            if (count >= 256)
+                break;
+            bool found = false;
+            int j;
+            for (j = 0; j < (int)count; j++) {
+                if (info->displayModes[j].valid == 1 && info->displayModes[j].width == mode.Width && info->displayModes[j].height == mode.Height
+                    && info->displayModes[j].d3dFmt == mode.Format) {
+                    found = true;
+                    break;
                 }
-                if (!matched) {
-                    uint rec;
-                    dst[-6] = 1;
-                    dst[-5] = elem[0];
-                    dst[-4] = elem[1];
-                    dst[-1] = elem[5];
-                    rec = *dst;
-                    if (rec == 0) {
-                        dst[-3] = elem[3];
-                        dst[-2] = elem[3];
-                        dst[rec + 1] = elem[3];
-                        *dst = *dst + 1;
-                    } else if (rec < 0x10) {
-                        lo = dst[-3]; hi = dst[-2];
-                        if (lo <= elem[3]) lo = elem[3];
-                        dst[-3] = lo;
-                        if (elem[3] <= hi) hi = elem[3];
-                        dst[-2] = hi;
-                        dst[rec + 1] = elem[3];
-                        *dst = *dst + 1;
-                    }
-                    count++;
-                    dst += 0x17;
-                }
-                i++;
-            } while (i < n);
+            }
+            if (found) {
+                AddRefreshRate(&info->displayModes[j], mode.RefreshRate);
+            } else {
+                info->displayModes[count].valid = 1;
+                info->displayModes[count].width = mode.Width;
+                info->displayModes[count].height = mode.Height;
+                info->displayModes[count].d3dFmt = mode.Format;
+                AddRefreshRate(&info->displayModes[count], mode.RefreshRate);
+                count++;
+            }
         }
-        offset += 4;
-        if (0x17 < offset) {
-            *(uint*)(param_2 + 0x40c) = count;
-            return;
-        }
-    } while (true);
+    }
+    info->numDisplayModes = count;
 }
 
 // ---------------------------------------------------------------- 0x011f8d60

@@ -23,4 +23,4 @@ void InitTimestepFlags()
 }
 
 // globals this file uses, with the values the game starts with
-extern "C" { char kTimestepFlags[4]; }  // 0x01679034
+extern "C" { char kTimestepFlags[8]; }  // 0x01679034

@@ -36,3 +36,6 @@
 ../src/game/UTFSpore_Win32/truetype.cpp  ?cmap2_char_index@s008cfd50@@YAGPAUCMap2@1@G@Z  008cfb70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?setT2KScaleFactors@s008cc770@@YAXHHPAE@Z  008cd1b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/truetype.cpp  ?FF_New_sfntClass@s008d0c10@@YAPAXHFHHHHPAH@Z  008d0c10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?FF_Delete_sfntClass@s008cef90@@YAXPAUsfntClass@1@PAH@Z  008cf8d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  _FF_SLOC_MapIndexToOffset  008cdec0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/truetype.cpp  ?New_cmapClass@s008cfd50@@YAPAUCMap2@1@PAUtsiMemObject@1@PAUInputStream@1@GG@Z  008cfd50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

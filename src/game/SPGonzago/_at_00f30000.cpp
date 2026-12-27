@@ -3973,7 +3973,34 @@ struct XForm {
     float rot[9];
 };
 struct Variant16 { u16_s00f373a0 a, b, c, d; u16_s00f373a0 flags; u16_s00f373a0 pad0; u8_s00f373a0 pad[8]; };
-struct NounRef { void* noun; int* unk4; int idx; };
+struct NounObject { virtual void AddRef(); virtual void Release(); };
+struct NounKind { char pad00[0x68]; bool mbSeparate; };   // +0x68
+struct NounRef {
+    NounObject* noun; NounKind* unk4; int idx; float unkC;
+    NounRef& operator=(const NounRef&);
+    ::SP::cGameData* GetNoun() const { return (::SP::cGameData*)noun; }
+    void Reset() { if (noun) { NounObject* const old = noun; noun = 0; old->Release(); } }
+    ~NounRef() { if (noun) noun->Release(); }
+};
+// eastl::vector as this object lays it out (0x14 bytes); erase copies the tail down
+static inline void CopyInts_s00f373a0(int* first, int* last, int* dest) { memcpy(dest, first, (char*)last - (char*)first); }
+template <typename T> struct NounVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity; int mAllocator[2];
+    bool empty() const { return mpBegin == mpEnd; }
+    T* begin() { return mpBegin; }
+    void Erase(T* position);
+};
+struct NounKey { int a, b, c; };
+struct NounBlock { int a, b, c, d; };
+template <> inline void NounVector<NounKey>::Erase(NounKey* p) { ((cPlanetModel_s00b8_d190*)this)->FUN_00eeee40(p); }
+template <> inline void NounVector<NounBlock>::Erase(NounBlock* p) { ((cPlanetModel_s00b8_d190*)this)->FUN_00553d60(p); }
+template <> inline void NounVector<cSPTransform>::Erase(cSPTransform* p) { if (p + 1 < mpEnd) ::FUN_00f339d0(p + 1, mpEnd, p); --mpEnd; }
+template <> inline void NounVector<int>::Erase(int* p) { if (p + 1 < mpEnd) CopyInts_s00f373a0(p + 1, mpEnd, p); --mpEnd; }
+template <> inline void NounVector<NounRef>::Erase(NounRef* p) { if (p + 1 < mpEnd) FUN_00f33a10(p + 1, mpEnd, p); --mpEnd; mpEnd->~NounRef(); }
+struct NounPointers : NounVector<int> { void EraseUnordered(int* p) { ((cPlanetModel_s00b8_d190*)this)->EraseAfter(p); } };
+static inline void RemoveNoun_s00f373a0(NounObject* noun) { ::SP::NounManager()->RemoveNoun((::SP::cGameData*)noun); }
+static inline void RemoveNoun_s00f373a0(const NounRef& ref) { ::SP::NounManager()->RemoveNoun((::SP::cGameData*)ref.noun); }
+
 
 // The planet's terrain sphere (vtable order as retail calls it) and what it hands out.
 struct TerrainHeights {
@@ -4024,6 +4051,22 @@ struct PropertyListRef {
 struct SPObj {
     union {
         u8_s00f373a0 raw[0x200];
+        struct {
+            char                     padLists0[0x14];
+            NounVector<NounKey>      mKeys;           // +0x14
+            NounVector<cSPTransform> mTransforms;     // +0x28
+            NounVector<int>          mList3c;         // +0x3c
+            NounVector<int>          mList50;         // +0x50
+            NounPointers             mList64;         // +0x64
+            NounVector<NounBlock>    mList78;         // +0x78
+            NounVector<int>          mList8c;         // +0x8c
+            NounVector<NounKey>      mSeparateKeys;       // +0xa0
+            NounVector<cSPTransform> mSeparateTransforms; // +0xb4
+            char                     padLists1[0x19c - 0xc8];
+            NounVector<NounRef>      mNouns;          // +0x19c
+            char                     padLists2[0x1ba - 0x1b0];
+            bool                     mbNounsChanged;  // +0x1ba
+        };
         struct {
             char             pad0[0xc];
             PropertyListRef* mpDefinition;      // +0x0c
@@ -4455,65 +4498,33 @@ void SPObj::f37f20(int arg) {
 }
 
 // @ 0x00f38150
-void SPObj::f38150(void* arg) {
-    NounRef* p = (NounRef*)FUN_00f32790(arg);
-    if (!p) return;
-    int idx = p->idx;
-    int off = ((int)p - *(int*)(raw + 0x19c)) >> 4;
-    if (*(u8_s00f373a0*)((char*)p->unk4 + 0x68) == 0) {
-        E((void*)(raw + 0x14))->FUN_00eeee40((void*)(*(int*)(raw + 0x14) + idx * 12));
-        int base = *(int*)(raw + 0x28) + idx * 0x38;
-        if ((u32_s00f373a0)(base + 0x38) < *(u32_s00f373a0*)(raw + 0x2c))
-            ::FUN_00f339d0((::cSPTransform*)((void*)(base + 0x38)), (::cSPTransform*)((void*)*(int*)(raw + 0x2c)), (::cSPTransform*)((void*)base));
-        *(int*)(raw + 0x2c) -= 0x38;
-        int j = idx * 4;
-        {
-            int* v50 = (int*)(raw + 0x50);
-            if ((u32_s00f373a0)(v50[0] + j + 4) < (u32_s00f373a0)v50[1])
-                ::FUN_00f339d0((::cSPTransform*)((void*)(v50[0] + j + 4)), (::cSPTransform*)((void*)v50[1]), (::cSPTransform*)((void*)(v50[0] + j)));
-            v50[1] -= 4;
-        }
-        if (*(int*)(raw + 0x64) != *(int*)(raw + 0x68))
-            E((void*)(raw + 0x64))->EraseAfter((void*)(*(int*)(raw + 0x64) + j));
-        {
-            int* v3c = (int*)(raw + 0x3c);
-            if ((u32_s00f373a0)(v3c[0] + j + 4) < (u32_s00f373a0)v3c[1])
-                ::FUN_00f339d0((::cSPTransform*)((void*)(v3c[0] + j + 4)), (::cSPTransform*)((void*)v3c[1]), (::cSPTransform*)((void*)(v3c[0] + j)));
-            v3c[1] -= 4;
-        }
-        if (*(int*)(raw + 0x78) != *(int*)(raw + 0x7c))
-            E((void*)(raw + 0x78))->FUN_00553d60((void*)(*(int*)(raw + 0x78) + idx * 16));
-        {
-            int* v8c = (int*)(raw + 0x8c);
-            if ((u32_s00f373a0)(v8c[0] + j + 4) < (u32_s00f373a0)v8c[1])
-                ::FUN_00f339d0((::cSPTransform*)((void*)(v8c[0] + j + 4)), (::cSPTransform*)((void*)v8c[1]), (::cSPTransform*)((void*)(v8c[0] + j)));
-            v8c[1] -= 4;
-        }
+void SPObj::f38150(void* arg)
+{
+    NounRef* const p = (NounRef*)FUN_00f32790(arg);
+    if (!p)
+        return;
+    const int index = p->idx;
+    const int position = p - mNouns.begin();
+    if (p->unk4->mbSeparate) {
+        mSeparateKeys.Erase(mSeparateKeys.begin() + index);
+        mSeparateTransforms.Erase(mSeparateTransforms.begin() + index);
     } else {
-        E((void*)(raw + 0xa0))->FUN_00eeee40((void*)(*(int*)(raw + 0xa0) + idx * 12));
-        int base = *(int*)(raw + 0xb4) + idx * 0x38;
-        if ((u32_s00f373a0)(base + 0x38) < *(u32_s00f373a0*)(raw + 0xb8))
-            ::FUN_00f339d0((::cSPTransform*)((void*)(base + 0x38)), (::cSPTransform*)((void*)*(int*)(raw + 0xb8)), (::cSPTransform*)((void*)base));
-        *(int*)(raw + 0xb8) -= 0x38;
+        mKeys.Erase(mKeys.begin() + index);
+        mTransforms.Erase(mTransforms.begin() + index);
+        mList50.Erase(mList50.begin() + index);
+        if (!mList64.empty())
+            mList64.EraseUnordered(mList64.begin() + index);
+        mList3c.Erase(mList3c.begin() + index);
+        if (!mList78.empty())
+            mList78.Erase(mList78.begin() + index);
+        mList8c.Erase(mList8c.begin() + index);
     }
-    void* noun = p->noun;
-    E(NounManager())->RemoveNoun(noun);
-    int* n2 = (int*)p->noun;
-    if (n2) {
-        p->noun = 0;
-        ((void(__thiscall*)(void*))VTP(n2)[1])(n2);
-    }
-    int base2 = *(int*)(raw + 0x19c) + off * 16;
-    if ((u32_s00f373a0)(base2 + 16) < *(u32_s00f373a0*)(raw + 0x1a0))
-        FUN_00f33a10((void*)(base2 + 16), (void*)*(int*)(raw + 0x1a0), (void*)base2);
-    *(int*)(raw + 0x1a0) -= 16;
-    int** tail = (int**)(*(int*)(raw + 0x1a0));
-    if (tail && *tail) {
-        ((void(__thiscall*)(void*))VTP(*tail)[1])(*tail);
-    }
+    ::SP::NounManager()->RemoveNoun(p->GetNoun());
+    p->Reset();
+    mNouns.Erase(mNouns.begin() + position);
     E(this)->FUN_00f35f70();
     E(this)->FUN_00f32d10();
-    *(u8_s00f373a0*)(raw + 0x1ba) = 1;
+    mbNounsChanged = true;
     f37b60();
 }
 

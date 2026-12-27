@@ -128,3 +128,4 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?FUN_00680b10@@YIXPAD@Z  00680b10  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?WriteMap2A10@SerCtx@@QAEXPAUMap3@@PAUIWrt@@@Z  00682ca0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?WriteObjectVector@SerCtx@@QAEXPAUVV12@@PAUIWrt@@@Z  006820c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  __unwindfunclet$?LoadObjects@ObjLoaderT@@QAEXPAXPAUIRd@@@Z$0  0120c330  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

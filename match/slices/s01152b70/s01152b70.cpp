@@ -35,6 +35,35 @@ static float X87F2(float q, float ang)
     return r;
 }
 
+// The mixer's sample buffer and the parts of the channel-map plug-in and its mixer this callback uses.
+struct SampleBuffer
+{
+    int            mUnk0;
+    float*         mpSamples;            // +0x04
+    char           mUnk8[6];
+    unsigned short mStride;              // +0x0e  samples per channel
+
+    float* GetChannel(uint32_t channel) const { return mpSamples + mStride * channel; }
+};
+struct ChannelMixer
+{
+    char          mUnk0[0x3000c];
+    SampleBuffer* mpSource;              // +0x3000c
+    SampleBuffer* mpDest;                // +0x30010
+    char          mUnk30014[0xc];
+    int           mNumSamples;           // +0x30020
+    char          mUnk30024[8];
+    uint8_t       mNumChannels;          // +0x3002c
+};
+struct ChannelMap
+{
+    char     mUnk0[0x20];
+    uint8_t  mInputChannels;             // +0x20
+    uint8_t  mOutputChannels;            // +0x21
+    char     mUnk22[2];
+    uint16_t mMapOffset;                 // +0x24
+};
+
 // thiscall callees that live elsewhere in the image (resolved by their FUN_<va> name)
 struct SubMixObj
 {
@@ -174,58 +203,46 @@ uint32_t __cdecl FUN_01152b70(int self, int ctx)
 // ---------------------------------------------------------------------------
 // @ 0x01153060
 // ---------------------------------------------------------------------------
-uint32_t __cdecl FUN_01153060(int self, int ctx)
+uint32_t __cdecl FUN_01153060(ChannelMap* self, ChannelMixer* mixer)
 {
-    uint8_t* tbl = (uint8_t*)(self + *(uint16_t*)(self + 0x24));
-    int count = *(int*)(ctx + 0x30020);
-    uint32_t chans = *(uint8_t*)(ctx + 0x3002c);
+    const int8_t* map = (const int8_t*)self + self->mMapOffset;
+    uint32_t numChannels = mixer->mNumChannels;
+    int numSamples = mixer->mNumSamples;
+    if (numSamples == 0)
+        self->mInputChannels = (uint8_t)numChannels;
 
-    if (count == 0)
-        *(uint8_t*)(self + 0x20) = *(uint8_t*)(ctx + 0x3002c);
-
-    uint32_t limit = *(uint8_t*)(self + 0x21);
-    uint32_t m = chans < limit ? chans : limit;
-
-    int identity = 1;
-    for (uint32_t i = 0; i < m; i++)
-    {
-        if ((int8_t)tbl[i] != (int)i)
-        {
-            identity = 0;
+    uint32_t limit = numChannels < self->mOutputChannels ? numChannels : self->mOutputChannels;
+    bool identity = true;
+    for (uint32_t i = 0; i < limit; i++) {
+        if (map[i] != (int)i) {
+            identity = false;
             break;
         }
     }
 
-    if (!identity)
-    {
-        if (count != 0)
-        {
-            int node0c = *(int*)(ctx + 0x3000c);
-            int node10 = *(int*)(ctx + 0x30010);
-            for (uint32_t ch = 0; ch < limit; ch++)
-            {
-                void* dst = (void*)(*(int*)(node10 + 4) + *(uint16_t*)(node10 + 0xe) * ch * 4);
-                uint32_t idx = (uint32_t)(int8_t)tbl[ch];
-                if (idx < chans)
-                    FUN_01134260(dst, (void*)(*(int*)(node0c + 4) +
-                                  *(uint16_t*)(node0c + 0xe) * idx * 4), 1.0f, count);
+    if (identity) {
+        for (uint32_t i = numChannels; i < self->mOutputChannels; i++)
+            operator_new_arr(mixer->mpSource->GetChannel(i), 0, numSamples * 4);
+    }
+    else {
+        if (numSamples != 0) {
+            SampleBuffer* source = mixer->mpSource;
+            SampleBuffer* dest = mixer->mpDest;
+            for (uint32_t i = 0; i < self->mOutputChannels; i++) {
+                float* out = dest->GetChannel(i);
+                uint32_t input = (uint32_t)map[i];
+                if (input < numChannels)
+                    FUN_01134260(out, source->GetChannel(input), 1.0f, numSamples);
                 else
-                    operator_new_arr(dst, 0, count * 4);
+                    operator_new_arr(out, 0, numSamples * 4);
             }
         }
-        int tmp = *(int*)(ctx + 0x30010);
-        *(int*)(ctx + 0x30010) = *(int*)(ctx + 0x3000c);
-        *(int*)(ctx + 0x3000c) = tmp;
-    }
-    else
-    {
-        int node0c = *(int*)(ctx + 0x3000c);
-        for (uint32_t ch = chans; ch < limit; ch++)
-            operator_new_arr((void*)(*(int*)(node0c + 4) +
-                              *(uint16_t*)(node0c + 0xe) * ch * 4), 0, count * 4);
+        SampleBuffer* previous = mixer->mpDest;
+        mixer->mpDest = mixer->mpSource;
+        mixer->mpSource = previous;
     }
 
-    *(uint8_t*)(ctx + 0x3002c) = *(uint8_t*)(self + 0x21);
+    mixer->mNumChannels = self->mOutputChannels;
     return 1;
 }
 
