@@ -300,57 +300,37 @@ void __fastcall FUN_00670200(void* self) {
 // @ 0x00670370
 char __fastcall FUN_00670370(void* self, void* edx, uint32_t lo, uint32_t hi, FeedRow* out) {
     (void)self; (void)edx;
-    uint32_t t = hi - (uint32_t)(lo == 0u);
-    int simple = (t == 0u && (lo - 1u) <= 0xfffffffdu);
-
-    if (simple) {
-        out->mIdLo  = lo;
-        out->mIdHi  = hi;
-        out->mKeyLo = 0xffffffffu;
-        out->mKeyHi = 0xffffffffu;
-        uint8_t cs[0x14];
-        ((CString*)cs)->FUN_006b5770(0x4dc2f94u, 1u, 0);
-        const wchar16* txt = ((CString*)cs)->FUN_006b55c0();
-        const wchar16* e = txt;
-        while (*e != 0) ++e;
-        ((eastl::string16*)&out->mText)->assign((const wchar_t*)txt, (const wchar_t*)e);
-        out->mFlag = 0;
-        ((SP::cString*)cs)->~cString();
-        return 1;
-    }
-
-    ResKey key;
-    key.mBase = 0; key.mMid = 0; key.mId = 0;
-    void* dir = ((void* (__cdecl*)())SP::Pollinator_0067cb30)();
-    dir = *(void**)((char*)dir + 0x58);
-    if (!((SP::Pollen::PollinatorAssetDirectory*)dir)->GetLocalKey(((unsigned __int64)hi << 32) | lo, (EA::ResourceMan::Key*)&key)) return 0;
-
-    ResKey desc;
-    desc.mBase = key.mBase;
-    desc.mMid  = 0x30bdee3u;
-    desc.mId   = key.mId;
-
-    void* res = 0;
-    void* mgr = ((void* (__cdecl*)())SP::ResourceManager)();
-    char found = ((Fn_c6)VS(mgr, 0x0c))(mgr, &desc, &res, 0, 0, 0, 0);
-
+    unsigned __int64 id = *(const unsigned __int64*)&lo;
     char ret = 0;
-    if (found) {
-        if (res == 0) return 0;
-        void* meta = ((Fn_pi)VS(res, 0x0c))(res, 0x30bdee3);
-        if (meta != 0) {
-            ret = 1;
-            const uint32_t* id = ((const uint32_t*)((::S_005507a0*)meta)->f());
-            out->mIdLo = id[0];
-            out->mIdHi = id[1];
-            unsigned __int64 k = (unsigned __int64)((SP::Pollen::PollinatorAssetMetadata*)meta)->GetAuthorServerID();
-            out->mKeyLo = (uint32_t)k;
-            out->mKeyHi = (uint32_t)(k >> 32);
-            const wchar16* txt = ((MetaT*)meta)->FUN_00550880();
-            out->mText.FUN_005c3d90(txt);
+
+    if (id - 1 <= 0xfffffffdu) {
+        ret = 1;
+        out->mId = id;
+        *(__int64*)&out->mKeyLo = -1;
+        SP::cString text(0x4dc2f94u, 1u, 0);
+        const wchar_t* txt = text.c_str();
+        const wchar_t* e = txt;
+        while (*e != 0) ++e;
+        ((eastl::string16*)&out->mText)->assign(txt, txt + (e - txt));
+        out->mFlag = 0;
+    } else {
+        EA::ResourceMan::Key key;
+        SP::Pollen::PollinatorAssetDirectory* dir =
+            *(SP::Pollen::PollinatorAssetDirectory**)((char*)SP::Pollinator_0067cb30() + 0x58);
+        if (dir->GetLocalKey(id, &key)) {
+            EA::ResourceMan::Key desc(key.mInstance, 0x30bdee3u, key.mGroup);
+            EA::AutoRefCount<EA::ResourceMan::Resource> res;
+            if (SP::ResourceManager()->GetResource(desc, res.AsPPTypeParam(), 0, 0, 0, 0)) {
+                void* meta = res ? ((Fn_pi)VS(res.mpObject, 0x0c))(res.mpObject, 0x30bdee3) : 0;
+                if (meta != 0) {
+                    ret = 1;
+                    out->mId = *(const unsigned __int64*)((::S_005507a0*)meta)->f();
+                    *(__int64*)&out->mKeyLo = ((SP::Pollen::PollinatorAssetMetadata*)meta)->GetAuthorServerID();
+                    out->mText.FUN_005c3d90(((MetaT*)meta)->FUN_00550880());
+                }
+            }
         }
     }
-    if (res != 0) ((Fn_v)VS(res, 0x04))(res);
     return ret;
 }
 

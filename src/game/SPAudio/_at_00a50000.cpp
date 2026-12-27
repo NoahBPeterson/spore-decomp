@@ -2553,21 +2553,24 @@ void makenote_tick(void* t)
 void makenote_float(void* x, float f)
 {
     using namespace EA::Audio::Eapd;
-    float velocity = *(float*)((char*)x + 0x28);
-    if (velocity != 0.0f)
+    if (*(float*)((char*)x + 0x28) != 0.0f)
     {
-        ::gOutletCount++;
-        if (::gOutletCount < 1000)
+        float velocity = *(float*)((char*)x + 0x28);
+        char* velOutlet = *(char**)((char*)x + 0x34);
+        if (++::gOutletCount < 1000)
         {
-            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x34) + 8); o != 0; o = o->mpNext)
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(velOutlet + 8); o != 0; o = o->mpNext)
                 outlet_float(o->mpOutlet, velocity);
         }
-        if (::gOutletCount < 1000)
+        --::gOutletCount;
+
+        char* pitchOutlet = *(char**)((char*)x + 0x30);
+        if (++::gOutletCount < 1000)
         {
-            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(*(int*)((char*)x + 0x30) + 8); o != 0; o = o->mpNext)
+            for (PdOutletNode_s52080* o = *(PdOutletNode_s52080**)(pitchOutlet + 8); o != 0; o = o->mpNext)
                 outlet_float(o->mpOutlet, f);
         }
-        ::gOutletCount--;
+        --::gOutletCount;
 
         void** tick = (void**)getbytes(0x10, "EAPd/t_hang");
         tick[1] = *(void**)((char*)x + 0x38);
@@ -2577,10 +2580,7 @@ void makenote_float(void* x, float f)
         tick[0] = clock_new(tick, (void*)makenote_tick);
 
         float delay = *(float*)((char*)x + 0x2c);
-        if (delay >= 0.0f)
-            clock_delay(static_cast<t_clock*>(tick[0]), delay);
-        else
-            clock_delay(static_cast<t_clock*>(tick[0]), 0.0f);
+        clock_delay(static_cast<t_clock*>(tick[0]), delay >= 0.0f ? delay : 0.0f);
     }
 }
 

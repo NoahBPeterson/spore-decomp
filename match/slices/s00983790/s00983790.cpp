@@ -288,8 +288,17 @@ template <class T> inline const T& smin(const T& a, const T& b) { return (b < a)
 
 // @ 0x9844c0
 void WinSlider::Refresh() {
-    void* iface = 0;
-    if (drawable) iface = drawable->QueryInterface(0x4f00a9eb);
+    struct Box {
+        float x0, y0, x1, y1;
+        float Width() const { return x1 - x0; }
+        float Height() const { return y1 - y0; }
+        void CenterX(const Box& outer, const float& size) { float start = (outer.Width() - size) * 0.5f; x0 = start; x1 = start + size; }
+        void CenterY(const Box& outer, const float& size) { float start = (outer.Height() - size) * 0.5f; y0 = start; y1 = start + size; }
+    };
+    struct Local {
+        static __forceinline void Center(float& lo, float& hi, float extent, const float& size) { float start = (extent - size) * 0.5f; lo = start; hi = start + size; }
+    };
+    void* iface = drawable ? drawable->QueryInterface(0x4f00a9eb) : 0;
     if (dirty && iface) {
         dirty = 0;
         if (cur > maxV) cur = maxV;
@@ -297,61 +306,53 @@ void WinSlider::Refresh() {
         float sz[3][2];
         for (uint32_t i = 0; i < 3; i++) {
             float s[2];
-            char ok = drawable->GetSize(s, (orient != 2) - 1 & 0x80, i);
-            if (!ok) {
+            int flags = (orient == 2) ? 0x80 : 0;
+            if (!drawable->GetSize(s, flags, i)) {
                 SliderIWin* iw = this;
                 float* r = iw->GetArea();
                 if (orient == 1) {
                     float a = (r[2] - r[0]) * 0.5f;
                     float b = r[3] - r[1];
-                    s[0] = smin(a, b);
+                    s[0] = smin(b, a);
                     s[1] = r[3] - r[1];
                 } else {
                     s[0] = r[2] - r[0];
                     float a = (r[3] - r[1]) * 0.5f;
                     float b = r[2] - r[0];
-                    s[1] = smin(a, b);
+                    s[1] = smin(b, a);
                 }
             }
             sz[i][0] = s[0];
             sz[i][1] = s[1];
         }
         if (orient == 1) {
-            rect[0][1] = ((area[3] - area[1]) - sz[0][1]) * 0.5f;
-            rect[0][3] = sz[0][1] + rect[0][1];
-            rect[1][1] = ((area[3] - area[1]) - sz[1][1]) * 0.5f;
-            rect[1][3] = rect[1][1] + sz[1][1];
-            rect[2][1] = ((area[3] - area[1]) - sz[2][1]) * 0.5f;
-            rect[2][3] = sz[2][1] + rect[2][1];
+            Local::Center(rect[0][1], rect[0][3], ((const Box*)area)->Height(), sz[0][1]);
+            ((Box*)rect)[1].CenterY(*(const Box*)area, sz[1][1]);
+            Local::Center(rect[2][1], rect[2][3], ((const Box*)area)->Height(), sz[2][1]);
         } else {
-            rect[0][0] = ((area[2] - area[0]) - sz[0][0]) * 0.5f;
-            rect[0][2] = sz[0][0] + rect[0][0];
-            rect[1][0] = ((area[2] - area[0]) - sz[1][0]) * 0.5f;
-            rect[1][2] = rect[1][0] + sz[1][0];
-            rect[2][0] = ((area[2] - area[0]) - sz[2][0]) * 0.5f;
-            rect[2][2] = sz[2][0] + rect[2][0];
+            Local::Center(rect[0][0], rect[0][2], ((const Box*)area)->Width(), sz[0][0]);
+            ((Box*)rect)[1].CenterX(*(const Box*)area, sz[1][0]);
+            Local::Center(rect[2][0], rect[2][2], ((const Box*)area)->Width(), sz[2][0]);
         }
-        int o = orient;
-        if (o == 1) {
+        if (orient == 1) {
             rect[2][0] = 0;
-            rect[2][2] = area[2] - area[0];
+            rect[2][2] = ((const Box*)area)->Width();
         } else {
             rect[2][1] = 0;
-            rect[2][3] = area[3] - area[1];
+            rect[2][3] = ((const Box*)area)->Height();
         }
         float len;
-        if (o == 1) len = (area[2] - area[0]) - sz[1][0];
-        else len = (area[3] - area[1]) - sz[1][1];
+        if (orient == 1) len = ((const Box*)area)->Width() - sz[1][0];
+        else len = ((const Box*)area)->Height() - sz[1][1];
         float frac = (float)(cur - minV) / (float)(maxV - minV);
-        float pos = frac * len;
-        if (o == 1) {
-            pos = pos + rect[2][0];
+        if (orient == 1) {
+            float pos = frac * len + rect[2][0];
             rect[1][0] = pos;
             rect[1][2] = pos + sz[1][0];
         } else {
-            pos = (len - pos) + rect[2][1];
-            rect[1][1] = pos;
-            rect[1][3] = pos + sz[1][1];
+            float start = len - frac * len + rect[2][1];
+            rect[1][1] = start;
+            rect[1][3] = start + sz[1][1];
         }
         SliderIWin* iw = this;
         iw->Invalidate();

@@ -1,1 +1,0 @@
-00847cc0 220 FUN_00847cc0: complete; resize-edge switch; original precomputes all four deltas in callee-saved regs, ours recomputes per case; difftest WEAK (355 valid, 8.9% coverage)

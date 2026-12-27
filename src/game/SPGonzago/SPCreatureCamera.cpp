@@ -2536,14 +2536,11 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
     mI1EC = mode;
 
     if (mode == 2) {
-        uint8_t b = g_1582786;
-        void* local[4];
-        cPlanetModel_s00d2_5ac0* planet;
-        g_169defc = b;
-        (uint8_t&)g_1582786 = 0;
-        planet = (cPlanetModel_s00d2_5ac0*)SP::PlanetModel();
-        planet->BuildSurfaceOrientation_2(local, &mV1C8, &mV1D4);
-        FUN_00d20880(&mV1C8, local);
+        Quaternion orientation;
+        g_169defc = g_1582786;
+        g_1582786 = false;
+        ((cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(&orientation, (const Vec3*)&mV1C8, (const Vec3*)&mV1D4);
+        FUN_00d20880(&mV1C8, &orientation);
     } else {
         ((CursorTable*)FUN_0067cab0())->SetFlag(true);
         UpdateCamera_Free();
@@ -2554,40 +2551,23 @@ void SP::cCreatureCamera_s00d2_5ac0::SetCameraMode(int mode)
         mF174    = zero;
         mFieldEC = zero;
 
-        mV48.x = mVa0.x - mVb8.x;
-        mV48.y = mVa0.y - mVb8.y;
-        mV48.z = mVa0.z - mVb8.z;
-
-        mV13C.x = mV48.x;
-        mV13C.y = mV48.y;
-        mV13C.z = mV48.z;
-
-        mReferenceHeading.x = mVb8.x;
-        mReferenceHeading.y = mVb8.y;
-        mReferenceHeading.z = mVb8.z;
-
-        mV60.x = mV1D4.x;
-        mV60.y = mV1D4.y;
-        mV60.z = mV1D4.z;
-        mV60.w = mV1D4.w;
-
-        mV154.x = mV1D4.x;
-        mV154.y = mV1D4.y;
-        mV154.z = mV1D4.z;
-        mV154.w = mV1D4.w;
+        mV13C = Assign_00d25ca0(mV48, Sub_00d25ca0(mVa0, mVb8));
+        mReferenceHeading = mVb8;
+        mV60 = mV1D4;
+        mV154 = mV1D4;
 
         mFieldFC = gStartCameraParams.x * kDeg2Rad;
-        mF178    = gStartCameraParams.x * kDeg2Rad;
+        mF178    = mFieldFC;
 
         mFieldF8 = gStartCameraParams.y * kDeg2Rad;
-        mF174    = gStartCameraParams.y * kDeg2Rad;
+        mF174    = mFieldF8;
 
         mField100 = gStartCameraParams.z;
         mF17C     = mField100;
     }
 
-    cCreatureModeStrategy_s00d2_5ac0* s = cCreatureModeStrategy_s00d2_5ac0::Instance();
-    cCreatureModeState* p = s->mpState;
+    cCreatureModeState*& state = cCreatureModeStrategy_s00d2_5ac0::Instance()->mpState;
+    cCreatureModeState* p = state;
     if (p != nullptr) {
         if (p->mb54 != 0)
             p->mbC0 = (uint8_t)(mI1EC != 2);
@@ -3430,52 +3410,44 @@ cCreatureCamera_s00d2_8900::~cCreatureCamera_s00d2_8900()
 // @ 0x00d29610
 bool CollectMessageHandlers(MsgSource* src, MsgMap* map)
 {
+    struct HandlerVec : AutoRefVec {
+        void* mAllocator[2];             // +0x0c; name inferred: retail reserves 0x14 bytes and never writes these
+        HandlerVec() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
+        ~HandlerVec()
+        {
+            void** end = mpEnd;
+            for (void** r = mpBegin; r < end; ++r) {
+                if (*r)
+                    (*(HandlerObj**)r)->ReleaseHandler();
+            }
+            if (mpBegin && ((SpVecAllocHeader*)mpBegin - 1)->mnCapacity != 0)
+                operator delete[](mpBegin);
+        }
+    };
+
     src->SetHandlers(0);
     HandlerProvider* provider = GetHandlerProvider();
-    AutoRefVec vec;
-    vec.mpBegin = 0;
-    vec.mpEnd = 0;
-    vec.mpCap = 0;
-    int offset = 0x60;
-    do {
-        bool got = provider->GetHandlers(src, src->mHandlerTable + offset, &vec, 4);
-        if (got && vec.mpBegin != vec.mpEnd) {
+    HandlerVec vec;
+    for (int offset = 0x60; offset >= 0; offset -= 0xc) {
+        void* handlers = src->mHandlerTable + offset;
+        if (provider->GetHandlers(src, handlers, &vec, 4)) {
             for (void** it = vec.mpBegin; it != vec.mpEnd; ++it) {
                 HandlerObj* h = (HandlerObj*)*it;
                 if (!IsLiveHandler(h))
                     continue;
-                if (map == 0) {
-                    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-                        if (*r)
-                            (*(HandlerObj**)r)->ReleaseHandler();
-                    }
-                    if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-                        operator delete[](vec.mpBegin);
+                if (map == 0)
                     return true;
-                }
                 void* key = h;
                 if (h)
                     h->AddRefHandler();
                 void* out[2];
-                RbTrueTag_s00d2_8900 tag;
-                map->Insert(out, &key, tag);
+                map->Insert(out, &key, RbTrueTag_s00d2_8900());
                 if (h)
                     h->ReleaseHandler();
             }
         }
-        offset -= 0xc;
-    } while (offset >= 0);
-
-    bool result = false;
-    if (map != 0)
-        result = map->mSize != 0;
-    for (void** r = vec.mpBegin; r < vec.mpEnd; ++r) {
-        if (*r)
-            (*(HandlerObj**)r)->ReleaseHandler();
     }
-    if (vec.mpBegin && ((SpVecAllocHeader*)vec.mpBegin - 1)->mnCapacity != 0)
-        operator delete[](vec.mpBegin);
-    return result;
+    return map != 0 ? map->mSize != 0 : false;
 }
 
 // Data defined here (retail .data / .bss); initial values are retail's.

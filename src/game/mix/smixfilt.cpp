@@ -116,47 +116,52 @@ extern "C" void FUN_01156c40(void* self, int a, u8* b, char* c, int* d)
     SNDMEMI_alloc(d, 0x1c);
     F_0113fca0(v);
 
-    int hdr[0x33];
-    hdr[0] = a + 8;
-    hdr[4] = 1;
-    hdr[8] = 0xbb80;
-    hdr[9] = 0;
-    hdr[0x30] = 10;
-    u8* packet = (u8*)hdr;
+    struct {
+        int cursor;
+        int tag;
+        int value;
+        int payload;
+        int size;
+    } hdr;
+    // Value and payload of every tag seen: common tags 0..0x2a, platform tags 0x80..0xad. Only values is read back.
+    int commonValues[0x2b];
+    int commonPayloads[0x2b];
+    int values[0x2e];
+    int payloads[0x2e];
+    hdr.cursor = a + 8;
+    values[2] = 1;
+    values[4] = 0xbb80;
+    values[5] = 0;
+    values[0x20] = 10;
 
-    if (FUN_01156bb0(hdr) != 0) {
-        int* q = (int*)(v + 0x54);
-        for (;;) {
-            int t = hdr[3];
-            if (t < 0x2b) {
-                if (t == 0x14) {
-                    q[-4] = hdr[5];
-                    q[0] = hdr[6];
-                    q += 1;
-                }
-            } else if ((u32)(t - 0x80) < 0x2e) {
-                hdr[4 + (t - 0x80)] = hdr[5];
+    int n = 0;
+    while (FUN_01156bb0(&hdr.cursor) != 0) {
+        const int t = hdr.tag;
+        if (t < 0x2b) {
+            commonValues[t] = hdr.value;
+            commonPayloads[t] = hdr.payload;
+            if (t == 0x14) {
+                ((int*)(v + 0x44))[n] = hdr.payload;
+                ((int*)(v + 0x54))[n] = hdr.size;
+                n++;
+            }
+        } else {
+            const u32 index = t - 0x80;
+            if (index <= 0x2d) {
+                values[index] = hdr.value;
+                payloads[index] = hdr.payload;
             } else if (t == 0xfe) {
                 break;
             }
-            if (FUN_01156bb0(hdr) == 0)
-                break;
         }
     }
-    b[2] = (u8)hdr[4];
-    b[3] = (u8)hdr[0x30];
-    *(u16*)b = (u16)hdr[8];
-    *d = hdr[9];
+    b[2] = (u8)values[2];
+    b[3] = (u8)values[0x20];
+    *(u16*)b = (u16)values[4];
+    *d = values[5];
     v[6] = 2;
-    if (b[2] != 0) {
-        u16* dst = (u16*)(v + 8);
-        int i = 0;
-        do {
-            *dst = g_bandTable[i + (u32)b[2] * 6];
-            i += 1;
-            dst += 1;
-        } while (i < (int)(u32)b[2]);
-    }
+    for (int i = 0; i < b[2]; i++)
+        ((u16*)(v + 8))[i] = g_bandTable[b[2] * 6 + i];
 }
 
 // Declarations the functions below use (from _at_01150000.cpp).

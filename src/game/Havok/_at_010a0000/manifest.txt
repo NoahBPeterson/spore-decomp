@@ -88,3 +88,4 @@
 ../src/game/Havok/_at_010a0000.cpp  ?ctor@hkJobQueue@@QAEPAU1@XZ  010a5a90  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?pushEntry@hkJobQueue@@QAEXPAXHH@Z  010a5ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkInitQueryOut@@YAXAAVhkConstraintQueryIn@@HHAAUhkConstraintQueryOut@@@Z  010a76d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?freeContactPoint@hkSimpleContactConstraintData@@QAEXG@Z  010a4420  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1655,9 +1655,9 @@ void FUN_00fcf770(int p, short* out, int gr)
 void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
 {
     int idx = *(int*)(p + 0x1ac) * pos + ch;
-    int found = 0;
-    int flag = 1;
-    int diffs = 0;
+    int nearest = 0;
+    int nextNearest = 0;
+    int type = 1;
     int i;
 
     for (i = 0; i < 0xc; i++) {
@@ -1665,36 +1665,37 @@ void FUN_00fcf9a0(int p, int pos, int ch, byte sel, int* out)
         if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
             if (t != 0) {
-                flag = 2;
-                found = t;
+                nearest = t;
+                type = 2;
                 break;
             }
         }
     }
 
+    int nearestIndex = i;
+
     for (i = i + 1; i < 0xc; i++) {
         int j = *(int*)(p + 0x2e8 + i * 4) + idx;
         if (kRefFrameForMode[*(char*)(*(int*)(p + 0x350) + j)] == (int)sel) {
             int t = *(int*)(*(int*)(p + 0x358) + j * 4);
-            if (t != found) {
-                if (t != 0) {
-                    flag = 0;
-                    break;
-                }
+            if (t != nearest && t != 0) {
+                nextNearest = t;
+                type = 0;
+                break;
             }
         }
     }
 
-    if (sel != 1) {
-        *(int*)(p + 0x5c) = i;
-        *(int*)(p + 0x54) = i;
-        *(int*)(p + 0x58) = diffs;
+    if (sel == 1) {
+        *out = type;
+        *(int*)(p + 0x50) = nearestIndex;
+        *(int*)(p + 0x48) = nearest;
+        *(int*)(p + 0x4c) = nextNearest;
     }
     else {
-        *out = flag;
-        *(int*)(p + 0x50) = i;
-        *(int*)(p + 0x48) = i;
-        *(int*)(p + 0x4c) = diffs;
+        *(int*)(p + 0x5c) = nearestIndex;
+        *(int*)(p + 0x54) = nearest;
+        *(int*)(p + 0x58) = nextNearest;
     }
 }
 

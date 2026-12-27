@@ -736,8 +736,9 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states
     if (g_lastFace == key && mFace == g_lastKey && flag == 0)
         return;
 
+    cTerrainSphereQuad* __restrict self = this;
     g_lastFace = key;
-    g_lastKey = mFace;
+    g_lastKey = self->mFace;
 
     int* table = CubemapState();
     int entry = *(int*)((char*)table + 0x5c + key * 4);
@@ -752,27 +753,31 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states
     switch (key)
     {
     case 0:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
         states[1].Assign(pState, 1, *base[3]);
         states[2].Assign(pState, 2, mSphere->GetKeyD(mFace));
         states[3].Assign(pState, 3, g_pTextureInstance->mFirst);
         break;
-    case 1:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
-        states[1].Assign(pState, 1, mSphere->GetQuadKeyA(mFace));
-        states[2].Assign(pState, 2, mSphere->GetKeyD(mFace));
-        break;
     case 2:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyA(mFace));
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
         states[1].Assign(pState, 1, *base[1]);
         states[2].Assign(pState, 2, *base[0]);
         states[3].Assign(pState, 3, *base[2]);
         states[4].Assign(pState, 4, g_pTextureInstance->mFirst);
         states[5].Assign(pState, 5, mSphere->GetKeyE());
         break;
+    case 4:
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+        states[1].Assign(pState, 1, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+        states[2].Assign(pState, 2, *base[4]);
+        states[3].Assign(pState, 3, *base[7]);
+        states[4].Assign(pState, 4, *base[9]);
+        states[5].Assign(pState, 5, *base[8]);
+        states[6].Assign(pState, 6, g_pTextureInstance->mFirst);
+        break;
     case 3:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
-        states[1].Assign(pState, 1, mSphere->GetQuadKeyA(mFace));
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+        states[1].Assign(pState, 1, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
         states[2].Assign(pState, 2, *base[6]);
         states[3].Assign(pState, 3, *base[4]);
         states[4].Assign(pState, 4, *base[1]);
@@ -780,14 +785,10 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states
         states[6].Assign(pState, 6, *base[2]);
         states[7].Assign(pState, 7, g_pTextureInstance->mFirst);
         break;
-    case 4:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
-        states[1].Assign(pState, 1, mSphere->GetQuadKeyA(mFace));
-        states[2].Assign(pState, 2, *base[4]);
-        states[3].Assign(pState, 3, *base[7]);
-        states[4].Assign(pState, 4, *base[9]);
-        states[5].Assign(pState, 5, *base[8]);
-        states[6].Assign(pState, 6, g_pTextureInstance->mFirst);
+    case 1:
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
+        states[1].Assign(pState, 1, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace));
+        states[2].Assign(pState, 2, mSphere->GetKeyD(mFace));
         break;
     case 5:
         states[0].Assign(pState, 0, g_pTextureInstance->mFirst);
@@ -797,7 +798,7 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states
     case 7:
     case 8:
     case 9:
-        states[0].Assign(pState, 0, mSphere->GetQuadKeyB(mFace));
+        states[0].Assign(pState, 0, ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace));
         states[1].Assign(pState, 1, flag);
         states[2].Assign(pState, 2, ((int)((SP::cTextureInstance*)g_pTextureInstance)->GetRasterForRender()));
         break;
@@ -805,9 +806,9 @@ void cTerrainSphereQuad::FUN_00faf4e0(int key, rw::graphics::RasterState* states
         {
             int arr[5];
             arr[0] = 0;
-            arr[1] = mSphere->GetQuadKeyA(mFace);
-            arr[2] = mSphere->GetQuadKeyB(mFace);
-            arr[3] = mSphere->GetQuadKeyC(mFace);
+            arr[1] = ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyA(mFace);
+            arr[2] = ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyB(mFace);
+            arr[3] = ((cTerrainSphere_s00f9_77c0*)mSphere)->GetQuadKeyC(mFace);
             arr[4] = mSphere->GetKeyD(mFace);
             int* t = CubemapState();
             states[0].Assign(pState, 0, arr[*(int*)((char*)t + 8)]);

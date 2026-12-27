@@ -843,9 +843,10 @@ public:
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
     void** mpCapacity;              // +0x08
+    uint32_t mnAllocator[2];        // +0x0c allocator
 
     tEntryVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
-    void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
+    __declspec(noalias) void DoInsertValue(void** pEnd, void* const& pValue);   // 0x00aea5d0
 };
 extern "C" int32_t __cdecl FUN_00c70420(cPlanet* pPlanet) throw(...);                    // 0x00c70420
 void*   __cdecl FUN_00829110(void** ppOut, void** pBegin, void** pEnd, void** pDst, int32_t nHint); // 0x00829110
@@ -1422,17 +1423,21 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
     for (int32_t i = 0; i < nPlanets; ++i)
     {
         cPlanet* pCur = (cPlanet*)pPlanets->mpBegin[i];
-        if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCur->mpCivBegin != pCur->mpCivEnd)
+        tPtrVector* pCivs = (tPtrVector*)&pCur->mpCivBegin;
+        if (((SimCivObject_c7_s00b8_dab0*)pCur)->GetRecordType() == 5 && pCivs->mpBegin != pCivs->mpEnd)
         {
             pRef = pCur;
             if (pCur != 0)
                 pCur->AddRef();
             if (vec.mpEnd < vec.mpCapacity)
             {
-                *vec.mpEnd = pCur;
-                ++vec.mpEnd;
-                if (pCur != 0)
-                    pCur->AddRef();
+                void** pSlot = vec.mpEnd++;
+                if (pSlot != 0)
+                {
+                    *pSlot = pCur;
+                    if (pCur != 0)
+                        pCur->AddRef();
+                }
             }
             else
             {
@@ -1454,27 +1459,26 @@ extern "C" void FUN_00c8ce40(cPlanet* pPlanet, float fRatio, int32_t nMin, float
     for (int32_t i = 0; i < nCount; ++i)
     {
         cPlanet* pCur = (cPlanet*)vec.mpBegin[i];
-        if ((pCur == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0) || nRemaining <= 0)
-        {
-            FUN_00c8cb20(pCur, fCityRatio, nCityMin, fCityRatio2, nCityMin2);
-        }
-        else
+        if ((pCur != ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() || GetUniverseContext() != 0) && nRemaining > 0)
         {
             FUN_00c8cb20(pCur, 0.0f, 0, 0.0f, 0);
             ((cEmpire*)pEmpire)->Remove(pCur);
             --nRemaining;
         }
+        else
+        {
+            FUN_00c8cb20(pCur, fCityRatio, nCityMin, fCityRatio2, nCityMin2);
+        }
     }
 
-    void** pSlot = vec.mpBegin;
-    while (pSlot < vec.mpEnd)
+    void** pFirst = vec.mpBegin;
+    for (void **pSlot = pFirst, **pLast = vec.mpEnd; pSlot < pLast; ++pSlot)
     {
         if (*pSlot != 0)
             ((tRefObject*)*pSlot)->Release();
-        ++pSlot;
     }
-    if (vec.mpBegin != 0 && ((int32_t*)vec.mpBegin)[-1] != 0)
-        operator delete[](vec.mpBegin);
+    if (pFirst != 0 && ((int32_t*)pFirst)[-1] != 0)
+        operator delete[](pFirst);
 }
 
 // @ 0x00c8d000

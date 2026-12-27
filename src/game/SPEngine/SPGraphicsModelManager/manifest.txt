@@ -165,3 +165,6 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??4E14@@QAEAAU0@ABU0@@Z  007456a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?F@MWGroupDtorStub@SP@@QAEXXZ  00751d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$?GetHull@cModelWorld@SP@@UAEXPAUcMWModel@2@PAUcMWHull@2@@Z$0  01211bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FilterModelFrustum@@YA_NPAUCullModel@@PAXPAUFrustumFilterArg@@@Z  007460b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SubA490@cModelWorld_s0074_a290_s0074_a290@SP@@QAEXPAX0@Z  0074a490  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?CollectModels@cModelWorld_s0074_d4b0@@QAE_NPAUPtrVec@@PBUcModelFilter@@@Z  0074d870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

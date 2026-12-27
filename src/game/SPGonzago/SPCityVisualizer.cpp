@@ -3137,20 +3137,24 @@ bool VO::FUN_00accf80(void* p)
 // @ 0x00acd210
 void VO::FUN_00acd210()
 {
-    int key = 0x18eb4b7;
-    MapNode* found = (MapNode*)FUN_00aca1f0(mpMapBegin, mpMapEnd, &key, mMapMode);
-    MapNode* node = mpMapEnd;
-    if (found != mpMapEnd && found->mKey <= key) node = found;
-    if (node == mpMapEnd) return;
+    // The stage held in a record's slot, seen through its 0x4f176642 interface.
+    struct StageInterface {
+        StagedObject_00accf80* const& mSlot;
+        __forceinline StageInterface(StagedObject_00accf80* const& slot) : mSlot(slot) {}
+        static __forceinline CStage* Find(StagedObject_00accf80* const& stage) { return stage ? (CStage*)stage->AsInterface(0x4f176642) : 0; }
+        __forceinline operator CStage*() const { return Find(mSlot); }
+    };
 
-    int n = (int)(node->mpRecordsEnd - node->mpRecordsBegin);
-    if (n <= 0) return;
+    MapNode* const node = FindStageNode(this, 0x18eb4b7);
+    if (node == mpMapEnd)
+        return;
 
-    StageRec* rec = node->mpRecordsBegin;
-    for (int i = 0; i < n; i++, rec++) {
-        void* stage = rec->mpStage;
-        void* q = stage ? objFind(stage, 0x4f176642) : 0;
-        if (((CStage*)q)->hasA())
+    const int count = (int)(node->mpRecordsEnd - node->mpRecordsBegin);
+    for (int i = 0; i < count; ++i) {
+        StagedObject_00accf80* const& slot = (StagedObject_00accf80* const&)node->mpRecordsBegin[i].mpStage;
+        StagedObject_00accf80* const stage = slot;
+        CStage* const interactive = StageInterface(slot);
+        if (interactive->hasA())
             FUN_00accf80(stage);
     }
 }
@@ -6936,43 +6940,38 @@ __declspec(noinline) void cCityVisualizer::SetupVignetteSpots(char flag)
 // @ 0x00d57e20
 __declspec(noinline) void cCityVisualizer::FUN_00d57e20(char flag)
 {
-  void* const self = this;
-  char* p = (char*)self;
-  *(u32*)(p + 0x9f0) = 0;
-  if (*(char*)(*(int*)(p + 0xaf0) + 0x2a0) != 0) return;
+  SP::cCityVisualizer* const self = (SP::cCityVisualizer*)this;
+  self->mCultureActorsNeeded = 0;
+  if (mCity->m2a0 != 0) return;
 
-  int teamIndex = 0;
-  char* pTeamBase = p + 0x390;
-  do {
-    char* e = (char*)((ThisCall*)*(void**)(p + 0xaf0))->FUN_00bd9e80(teamIndex);
-    if (*(int*)(e + 0x78) != 0) {
-      int channel = 0;
-      do {
-        if (*(char*)(e + 0x20) == 0) {
-          int primary = *(int*)(e + 8 + channel * 4);
-          int secondary = 0;
-          if (flag == 0) {
-            primary = *(int*)(e + 0x18 + channel * 4);
-            secondary = *(int*)(e + 0x10 + channel * 4);
-            if (primary > 0 && channel == 0) {
-              *(int*)(p + 0x9f0) += primary;
-            }
-          } else {
-            *(int*)(p + 0x9f0) += primary;
-            secondary = 0;
-          }
-          *(int*)(pTeamBase + 0x184 + channel * 4) += primary;
-          *(int*)(pTeamBase + 0x18c + channel * 4) += secondary;
+  for (int i = 0; i < 4; ++i) {
+    cCity* const city = mCity;
+    const SP::cCity::tCultureTargetInfo* const info = city->GetCultureTarget(i);
+    SP::cCityVisualizer::tCultureStage& stage = self->mCultureStage[i];
+    if (info->mCultureObject) {
+      for (int bucket = 0; bucket < 2; ++bucket) {
+        if (info->mClearEverything) {
+          stage.mDeltaIn[bucket] = 0;
+          stage.mDeltaOut[bucket] = 0;
         } else {
-          *(u32*)(pTeamBase + 0x184 + channel * 4) = 0;
-          *(u32*)(pTeamBase + 0x18c + channel * 4) = 0;
+          int in = info->mBucketPopulation[bucket];
+          int out;
+          if (flag == 0) {
+            in = info->mBucketImmigration[bucket];
+            out = info->mBucketEmigration[bucket];
+            if (in > 0 && bucket == 0)
+              self->mCultureActorsNeeded += in;
+          } else {
+            self->mCultureActorsNeeded += in;
+            out = 0;
+          }
+          int* const delta = &stage.mDeltaIn[bucket];
+          delta[0] += in;
+          delta[2] += out;  // mDeltaOut follows mDeltaIn
         }
-        ++channel;
-      } while (channel < 2);
+      }
     }
-    ++teamIndex;
-    pTeamBase += 0x198;
-  } while (teamIndex < 4);
+  }
 }
 
 // @ 0x00d57ef0
@@ -7176,22 +7175,16 @@ __declspec(noinline) void cCityVisualizer::UpdatePolice()
 // @ 0x00d58330
 void __fastcall FUN_00d58330(void* self, void* /*edx*/, s32 p2, u32 p3)
 {
-  char* p = (char*)self;
-  int n = (*(int*)(p + 8) - *(int*)(p + 4)) >> 2;
-  float dt = (float)((double)(s64)(((u64)p2 | ((u64)p3 << 32)) & 0x7fffffffffffffffULL) *
-                     0.001);
-  (void)dt;
-  float f = (float)((double)p3 * 0.001);
-  if (n <= 0) return;
+  char* const p = (char*)self;
+  const float dt = (float)*(const u64*)&p2 * 0.001f;
+  const int n = (*(int*)(p + 8) - *(int*)(p + 4)) >> 2;
   for (int i = 0; i < n; ++i) {
     char* c = *(char**)(*(int*)(p + 4) + i * 4);
-    if (*(char*)(c + 0xb63) == 0 && *(int*)(*(int*)(c + 0xb4c)) != 0) {
-      int* q = *(int**)(c + 0xb4c);
-      u32 r = (u32)((ThisCall*)((char*)q + 8))->FUN_00bc9980(f);
-      void* gt = SP::GameTimeManager();
-      u64 t = ((ThisCall*)gt)->FUN_00b316c0();
-      FUN_00d995f0(f, (double)t * 0.0010000000474974513, (u32)q[0], c, q + 0x74,
-                   (u32)(*(u32*)((char*)q + 0x5e8)), (u32)0, (u32)r);
+    if (*(char*)(c + 0xb63) == 0 && **(int**)(c + 0xb4c) != 0) {
+      const u32 r = (u32)((ThisCall*)(*(char**)(c + 0xb4c) + 8))->FUN_00bc9980(dt);
+      const float seconds = (float)((ThisCall*)SP::GameTimeManager())->FUN_00b316c0() * 0.001f;
+      char* const q = *(char**)(c + 0xb4c);
+      FUN_00d995f0(dt, seconds, *(u32*)q, c, q + 0x1d0, *(u32*)(q + 0x5e8), (u32)0, r);
     }
   }
 }

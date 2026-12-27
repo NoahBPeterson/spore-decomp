@@ -46,3 +46,4 @@
 ../src/game/RenderWare/rwarena.cpp  ?Add@DescriptorList@arena@core@rw@@QAEXPBUSizeAndAlignment_s011e2b30@234@@Z  011e23b0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?AddSizeOffset@ArenaStream@arena@core@rw@@QAEII@Z  011e2470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/RenderWare/rwarena.cpp  ?AddAlignOffset@ArenaStream@arena@core@rw@@QAEXI@Z  011e24b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/RenderWare/rwarena.cpp  ?rwArenaOpen@@YAXIII@Z  011e4130  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

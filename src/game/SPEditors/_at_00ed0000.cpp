@@ -5996,37 +5996,43 @@ struct BehaviorList {
 // @ 0x00ede110
 bool __cdecl FUN_00ede110(BehaviorList* list, BehaviorEntry* entry, int index)
 {
-    volatile bool changed = false;                 // the status byte stays in the frame across the notify calls
-    if (index < 0)
-        return false;
-    if (index >= 6)
-        return false;
-    int id = kBehaviorSlotIDs[index];
-    if (list->mIsList) {
-        for (int i = 0; i < list->mpEnd - list->mpBegin; i++) {
-            if (list->mpBegin[i].mBehaviorID != id || (list->mpBegin[i].mSelected == true && id != 0)) {
-                changed = true;
+    bool changed = false;
+    if (index >= 0 && (unsigned int)index < 6) {
+        int id = kBehaviorSlotIDs[index];
+        if (list->mIsList) {
+            int i = 0;
+            if (i < list->mpEnd - list->mpBegin) {
+                _ReadWriteBarrier();               // the entry count is read again on every pass
+                bool* selected = &list->mpBegin->mSelected;
+                do {
+                    BehaviorEntry* e = (BehaviorEntry*)(selected - offsetof(BehaviorEntry, mSelected));
+                    if (e->mBehaviorID != id || (*selected == true && id != 0)) {
+                        changed = true;
+                        FUN_00f45970(EditMgr());
+                        for (int j = 0; j < list->mpEnd - list->mpBegin; j++) {
+                            list->mpBegin[j].mSelected = (index == 5);
+                            list->mpBegin[j].mBehaviorID = id;
+                        }
+                        FUN_00f45a80(EditMgr());
+                        break;
+                    }
+                    _ReadWriteBarrier();
+                    i++;
+                    selected += sizeof(BehaviorEntry);
+                } while (i < list->mpEnd - list->mpBegin);
+            }
+        } else {
+            changed = entry->mBehaviorID != id || (entry->mSelected == true && id != 0);
+            if (changed) {
                 FUN_00f45970(EditMgr());
-                for (int j = 0; j < list->mpEnd - list->mpBegin; j++) {
-                    list->mpBegin[j].mSelected = (index == 5);
-                    list->mpBegin[j].mBehaviorID = id;
-                }
+                entry->mSelected = (index == 5);
+                entry->mBehaviorID = id;
                 FUN_00f45a80(EditMgr());
-                return changed;
             }
         }
         return changed;
     }
-    if (entry->mBehaviorID == id && (entry->mSelected != true || id == 0)) {
-        changed = false;
-        return changed;
-    }
-    changed = true;
-    FUN_00f45970(EditMgr());
-    entry->mSelected = (index == 5);
-    entry->mBehaviorID = id;
-    FUN_00f45a80(EditMgr());
-    return changed;
+    return false;
 }
 
 // ================================================================ creature-field setters

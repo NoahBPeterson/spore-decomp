@@ -2635,43 +2635,55 @@ void __cdecl ns00b318d0::RegisterSetTimeCommand()
 // @ 0x00b31cc0
 void ns00b318d0::cSetTimeCommand_s00b318d0::ParseLine(cArguments_s00b318d0* args)
 {
+    struct Vec2 {
+        float x, y;
+        Vec2() {}
+        Vec2(const Vec2& v) : x(v.x), y(v.y) {}
+    };
+    struct Vec3 { float x, y, z; };
     int n;
     const char* const* main = ((EA::ArgScript::cArguments*)args)->MainArguments(&n, 0, 1);
     TimeOfDay_Instance();
     if (n > 0) {
-        const char* str = *main;
-        float tv[3];
-        float* pt = VFN(mpOwner, 0xa4, float*(__thiscall*)(void*, float*, const char*))(mpOwner, tv, str);
-        float t = pt[1] * 0.00069444446f + pt[0] * 0.041666668f;
-        if (t <= 0.0f) t = 0.0f;
-        if (1.0f <= t) t = 1.0f;
-        float pos[3];
+        float t;
+        {
+            Vec2 result;
+            const Vec2 time(*VFN(mpOwner, 0xa4, const Vec2*(__thiscall*)(void*, Vec2*, const char*))(mpOwner, &result, *main));
+            t = time.x * 0.041666668f + time.y * 0.00069444446f;
+        }
+        t = SseClamp(t, 0.0f, 1.0f);
+        Vec3 pos;
         void* avatar = ((GameNounManager_s00b318d0*)SP_NounManager())->GetAvatar();
         if (avatar) {
             void* sub = (char*)avatar + 0xc0;
-            float* p = VFN(sub, 0x2c, float*(__thiscall*)(void*))(sub);
-            pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2];
+            pos = *VFN(sub, 0x2c, const Vec3*(__thiscall*)(void*))(sub);
         } else {
-            Xform_s00b318d0 xf;
+            struct Transform {
+                unsigned short mFlags, mModCount;
+                float x, y, z, mScale;
+                float mRot[9];
+                __forceinline Transform()
+                {
+                    mFlags = 0; mModCount = 0;
+                    x = g_167e8b0; y = g_167e8b4; z = g_167e8b8;
+                    mScale = 1.0f;
+                    ((rw::math::fpu::Matrix33Template<float, 0>*)mRot)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)gDefaultViewRotation);
+                }
+            } xf;
             void* app = SP::App();
-            Obj7c40f0_s00b318d0* r = VFN(app, 0x58, Obj7c40f0_s00b318d0*(__thiscall*)(void*))(app);
-            r->Apply(&xf);
-            pos[0] = xf.pos[0]; pos[1] = xf.pos[1]; pos[2] = xf.pos[2];
+            VFN(app, 0x58, Obj7c40f0_s00b318d0*(__thiscall*)(void*))(app)->Apply((Xform_s00b318d0*)&xf);
+            pos = *(const Vec3*)&xf.x;
         }
         if (!GetActivePlanet())
             return;
-        float f = t * TimeOfDay_Instance()->mfDayLength;
-        TimeOfDay_Instance()->SetTime(f, pos);
+        const float dayLength = TimeOfDay_Instance()->mfDayLength;
+        ((::cTimeOfDay*)TimeOfDay_Instance())->FUN_00bc2f00(t * dayLength, &pos);
     }
     const char** opt = args->OptionArguments_00838330("speed", 1);
     if (opt) {
+        static const float kMinSpeed = 1.52587890625e-05f;
         float v = VFN(mpOwner, 0x98, float(__thiscall*)(void*, const char*))(mpOwner, *opt);
-        const float lo = 1.52587890625e-05f;
-        const float* pf = &v;
-        if (!(v > lo))
-            pf = &lo;
-        float s = *pf;
-        TimeOfDay_Instance()->SetSpeed(s);
+        ((::cTimeOfDay*)TimeOfDay_Instance())->FUN_00bc28c0(*(v > kMinSpeed ? &v : &kMinSpeed));
     }
 }
 
@@ -5220,21 +5232,20 @@ void FUN_00b388a0(RefPair_s00b3_8190* first_, RefPair_s00b3_8190* last_, SortCmp
 // @ 0x00b389f0
 void FUN_00b389f0(RefPair_s00b3_8190* first, RefPair_s00b3_8190* last, SortCmp cmp)
 {
-    if (first == last) return;
-    RefPair_s00b3_8190 key;
-    for (RefPair_s00b3_8190* cur = first; cur != last; ++cur) {
-        key.mpHandle = cur->mpHandle;
-        if (key.mpHandle) ++key.mpHandle->mRefCount;
-        key.mValue = cur->mValue;
-        RefPair_s00b3_8190* h = cur;
-        while (h != first) {
-            RefPair_s00b3_8190* prev = h - 1;
-            if (!cmp.FUN_00b385d0(&key, prev)) break;
-            h->Assign(*prev);
-            --h;
-        }
-        h->Assign(key);
-        if (key.mpHandle) key.mpHandle->Decrement();
+    typedef SortEntry_00b388a0 T;
+    T* begin = (T*)first;
+    T* stop = (T*)last;
+    for (T* current = begin; current != stop; ++current) {
+        T* end = current;
+        T* prev = current;
+        RefPair_s00b3_8190 value;
+        value.mpHandle = current->mpHandle.mpObject;
+        if (value.mpHandle) ++value.mpHandle->mRefCount;
+        value.mValue = current->mValue;
+        for (--prev; cmp.FUN_00b385d0(&value, (RefPair_s00b3_8190*)prev); --end, --prev)
+            *end = *prev;
+        *end = *(const T*)&value;
+        if (value.mpHandle) value.mpHandle->Decrement();
     }
 }
 

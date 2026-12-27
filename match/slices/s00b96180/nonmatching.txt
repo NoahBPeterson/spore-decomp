@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00b96d40   314  FUN_00b96d40 (spawn colony/home cities): complete; deep inline glue + x87 + video-encoder fields differ

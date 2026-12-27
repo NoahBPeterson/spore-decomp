@@ -601,47 +601,36 @@ hkBool hkGeomConvexHullTester::findSameEdges(const PlaneAndPoints& pa, const Pla
 hkBool hkGeomConvexHullTester::checkPlaneEquations(hkArray<hkVector4>& a, hkArray<hkVector4>& b,
                                                    hkArray<hkVector4>& planes, hkReal tolerance)
 {
-	bool result = true;
-	int  i = 0;
-	do
+	struct Plane
 	{
-		if (planes.m_size <= i)
-			break;
-
-		int j = 0;
-		if (result)
+		// signed distance of a point from the plane (xyz dot plus the plane offset)
+		static __forceinline hkReal distance(const hkVector4& p, const hkVector4& v)
 		{
-			int n = a.m_size;
-			int k = 0;
-			while (j < n)
-			{
-				result = result && (dot3(a.m_data[k], planes.m_data[i]) + planes.m_data[i].w < tolerance);
-				++j;
-				++k;
-				if (!result)
-					break;
-			}
+			return dot3(p, v) + p.w;
 		}
+	};
 
-		j = 0;
-		if (result)
+	bool result = true;
+	const hkVector4* plane = 0;
+	for (int i = 0; result && i < planes.m_size; i++)
+	{
+		for (int j = 0; result && j < a.m_size; j++)
 		{
-			int n = b.m_size;
-			int k = 0;
-			while (j < n)
-			{
-				result = result && (dot3(b.m_data[k], planes.m_data[i]) + planes.m_data[i].w < tolerance);
-				++j;
-				++k;
-				if (!result)
-					break;
-			}
+			const hkVector4* vertex = &a.m_data[j];
+			plane = &planes.m_data[i];
+			bool inside = result && Plane::distance(*plane, *vertex) < tolerance;
+			result = inside;
 		}
+		for (int j = 0; result && j < b.m_size; j++)
+		{
+			bool inside = result && Plane::distance(planes.m_data[i], b.m_data[j]) < tolerance;
+			result = inside;
+		}
+	}
 
-		++i;
-	} while (result);
-
-	return result;
+	hkBool r;
+	r.m_bool = result;
+	return r;
 }
 
 // @ 0x01122680 hkGeomConvexHullTester::isValidNonPlanarHull

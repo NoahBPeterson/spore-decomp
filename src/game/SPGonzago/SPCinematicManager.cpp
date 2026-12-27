@@ -2368,28 +2368,20 @@ bool Cam::OnMouseWheel(float x, float y, int delta)
 // @ 0x005a2c00
 void Cam::Command(int cmd, float x, float y)
 {
+    struct Vec2 {
+        float x, y;
+        Vec2(float x_, float y_) : x(x_), y(y_) {}
+        __forceinline Vec2 operator*(float k) const { return Vec2(x * k, y * k); }
+    };
+
     switch (cmd) {
-    case 0:
-        if (*(char*)((char*)this + 0x90)) {
-            FUN_005a2b30(0);
-            return;
-        }
-        *(float*)((char*)this + 0x30) = x * k0_1_150f2c8 + *(float*)((char*)this + 0x30);
-        {
-            float v = *(float*)((char*)this + 0x34) - y * k0_1_150f2c8;
-            *(float*)((char*)this + 0x34) = v;
-            if (v < *(float*)((char*)this + 0x60))
-                *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x60);
-            if (*(float*)((char*)this + 0x64) < *(float*)((char*)this + 0x34))
-                *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x64);
-        }
+    case 1: {
+        *(float*)((char*)this + 0x3c) += x * 4.0f;
+        *(float*)((char*)this + 0x40) += y * 4.0f;
         break;
-    case 1:
-        *(float*)((char*)this + 0x3c) = x * g_014853e0 + *(float*)((char*)this + 0x3c);
-        *(float*)((char*)this + 0x40) = y * g_014853e0 + *(float*)((char*)this + 0x40);
-        break;
+    }
     case 2: {
-        float f = (x * g_014853e0 + kOne) * *(float*)((char*)this + 0x38);
+        float f = (x * 4.0f + 1.0f) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2398,7 +2390,7 @@ void Cam::Command(int cmd, float x, float y)
         break;
     }
     case 3: {
-        float f = (kOne - y * g_014853e0) * *(float*)((char*)this + 0x38);
+        float f = (1.0f - y * 4.0f) * *(float*)((char*)this + 0x38);
         float t = *(float*)((char*)this + 0x5c);
         *(float*)((char*)this + 0x38) = f;
         if (t < f || (t = *(float*)((char*)this + 0x58), f < t))
@@ -2407,10 +2399,25 @@ void Cam::Command(int cmd, float x, float y)
         break;
     }
     case 4:
-        if (Abs_s005a2600(x) < Abs_s005a2600(y))
-            x = y;
-        ZoomBy(x * g_13f6a28);
+        if (Abs_s005a2600(y) > Abs_s005a2600(x))
+            ZoomBy(y * -4.0f);
+        else
+            ZoomBy(x * -4.0f);
         break;
+    case 0: {
+        if (*(char*)((char*)this + 0x90)) {
+            FUN_005a2b30(0);
+            return;
+        }
+        Vec2 d = Vec2(x, y) * k0_1_150f2c8;
+        *(float*)((char*)this + 0x30) += d.x;
+        *(float*)((char*)this + 0x34) -= d.y;
+        if (*(float*)((char*)this + 0x34) < *(float*)((char*)this + 0x60))
+            *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x60);
+        if (*(float*)((char*)this + 0x34) > *(float*)((char*)this + 0x64))
+            *(float*)((char*)this + 0x34) = *(float*)((char*)this + 0x64);
+        break;
+    }
     default:
         break;
     }

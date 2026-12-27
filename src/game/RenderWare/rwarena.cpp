@@ -1634,13 +1634,43 @@ extern "C" void* __cdecl rw_FindTypeReg(int id)
 // @ 0x011e4130  rwArenaOpen
 void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned int pArenaList)
 {
-    ArenaMgrData()[1] = pArenaList;
-    unsigned int* pMgr = ArenaMgrData();
-    pMgr[0] = (unsigned int)rw_ArenaTypeRegistry_Open(param_1, param_2);
+    struct ArenaTypes
+    {
+        // The manager object's vtable is stored again when its scope ends (its destructor).
+        static __forceinline void RegisterBase(int id)
+        {
+            ArenaManagerRef mgr;
+            mgr.vftable = &g_arenaMgrVtbl;
+            ArenaTypeRegistryRef* pRegistry = (ArenaTypeRegistryRef*)(mgr.*g_arenaMgrData)()[0];
+            mgr.vftable = &g_arenaMgrVtbl;
+            unsigned int* pType = (unsigned int*)pRegistry->Find(id);
+            if (pType == 0)
+                pType = (unsigned int*)pRegistry->Add(id);
+            pType[3] = (unsigned int)FUN_012057f0;
+            pType[1] = (unsigned int)FUN_011eb0d0;
+            pType[2] = (unsigned int)FUN_011fb220;
+        }
+        static __forceinline unsigned int* Data()
+        {
+            ArenaManagerRef mgr;
+            mgr.vftable = &g_arenaMgrVtbl;
+            unsigned int* pData = (mgr.*g_arenaMgrData)();
+            mgr.vftable = &g_arenaMgrVtbl;
+            return pData;
+        }
+    };
+    struct Resources
+    {
+        unsigned int words[4];
+        Resources(unsigned int first) { words[1] = 0; words[2] = 0; words[3] = 0; words[0] = first; }
+    };
 
-    RegisterBaseType(0);
-    RegisterBaseType(0x10000);
-    RegisterBaseType(0x10002);
+    ArenaMgrData()[1] = pArenaList;
+    ArenaMgrData()[0] = (unsigned int)rw_ArenaTypeRegistry_Open(param_1, param_2);
+
+    ArenaTypes::RegisterBase(0);
+    ArenaTypes::RegisterBase(0x10000);
+    ArenaTypes::RegisterBase(0x10002);
 
     rw_RegisterBaseResourceTypes();
     rw_register_section_writers();
@@ -1648,57 +1678,29 @@ void __cdecl rwArenaOpen(unsigned int param_1, unsigned int param_2, unsigned in
     FUN_011eac80();
     FUN_011eb080();
 
-    unsigned int* pData = ArenaMgrData();
+    unsigned int* pNullArena = ArenaMgrData() + 2;
     if ((g_rwArenaOpenGuard & 1) == 0) {
         g_rwArenaOpenGuard = g_rwArenaOpenGuard | 1;
         ((Arena98*)&nullArena)->Arena98::Arena98();
         atexit(FUN_013cb3b0);
     }
-    pData[2] = (unsigned int)&nullArena;
+    *pNullArena = (unsigned int)&nullArena;
 
-    unsigned int nView[4];
-    nView[0] = (unsigned int)&DAT_016f4a3c;
-    nView[1] = 0;
-    nView[2] = 0;
-    nView[3] = 0;
-    FUN_011e50b0(nView);
-
-    unsigned int nSizes[8];
-    nSizes[0] = 0;
-    nSizes[1] = 1;
-    nSizes[2] = 0;
-    nSizes[3] = 1;
-    nSizes[4] = 0;
-    nSizes[5] = 1;
-    nSizes[6] = 0;
-    nSizes[7] = 1;
-
-    unsigned int nHeader[4];
-    nHeader[0] = (unsigned int)&nullArena;
-    nHeader[1] = 0;
-    nHeader[2] = 0;
-    nHeader[3] = 0;
-    unsigned int nBase = (unsigned int)ArenaMgrData() + 4;
-    rw_arena_Arena_Initialize(nHeader, 1, 0, 0xffb00000, (unsigned int)&DAT_016f4a3c,
-                              (int*)nSizes, (int*)nBase);
-
-    unsigned int nSource[8];
-    nSource[0] = 0;
-    nSource[1] = 1;
-    nSource[2] = 0;
-    nSource[3] = 1;
-    nSource[4] = 0;
-    nSource[5] = 1;
-    nSource[6] = 0;
-    nSource[7] = 1;
-    nSizes[0] = DAT_016f49d4 + DAT_016f49c8 * 0x18;
-    nSizes[2] = DAT_016f49d4 + DAT_016f49c4 * 0x18;
-    nSizes[1] = (unsigned int)&DAT_016f49c8;
-    nHeader[0] = 0;
-    nHeader[1] = 0;
-    nHeader[2] = 0;
-    nHeader[3] = 0;
-    AddResourceToArena(nHeader, nSource, 0, nSizes);
+    FUN_011e50b0(Resources((unsigned int)&DAT_016f4a3c).words);
+    {
+        ArenaDescriptor sizes(SizeAndAlignment_s011e2b30(0, 1));
+        rw_arena_Arena_Initialize(Resources((unsigned int)&nullArena).words, 1, 0, 0xffb00000,
+                                  (unsigned int)&DAT_016f4a3c, (int*)&sizes, (int*)(ArenaTypes::Data() + 1));
+    }
+    {
+        ArenaDescriptor source(SizeAndAlignment_s011e2b30(0, 1));
+        Resources header(0);
+        unsigned int nState[4];                    // an ArenaDictState: free entry, entry count, first used entry
+        nState[0] = DAT_016f49d4 + DAT_016f49c8 * 0x18;
+        nState[1] = (unsigned int)&DAT_016f49c8;
+        nState[2] = DAT_016f49d4 + DAT_016f49c4 * 0x18;
+        AddResourceToArena(header.words, (unsigned int*)&source, 0, nState);
+    }
 }
 
 // @ 0x011e43c0  rwArenaClose

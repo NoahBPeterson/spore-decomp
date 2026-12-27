@@ -1520,23 +1520,49 @@ int __thiscall CreatureBase_s00c0_45a0::GetAbilitiesCount()
 // @ 0x00c04670
 int __thiscall CreatureBase_s00c0_45a0::GetAbility(unsigned index)
 {
+  struct Ref { int mpObject; int get() const { return mpObject; } };
+  struct Archetypes {
+    Ref mAvatar[3];     // +0x00
+    Ref mDefault[2];    // +0x0c
+    Ref mCreature[2];   // +0x14
+  };
+  struct AbilityVector {
+    int* mpBegin;
+    int* mpEnd;
+    int  size() const { return (int)(mpEnd - mpBegin); }
+    int& operator[](unsigned i) { return mpBegin[i]; }
+  };
+  struct Profile { char pad000[0x6d4]; AbilityVector mAbilities; };
   if (index == 0xffffffff)
     return 0;
-  SpeciesProfile* sp = (SpeciesProfile*)mpSpeciesProfile;
-  int n = (int)((char*)sp->mAbilities.mEnd - (char*)sp->mAbilities.mBegin) >> 2;
-  if (index < (unsigned)n)
-    return sp->mAbilities.mBegin[index];
+  Profile* profile = (Profile*)mpSpeciesProfile;
+  unsigned n = profile->mAbilities.size();
+  if (index < n)
+    return profile->mAbilities[index];
+  // The arms below are identical on purpose: they steer register allocation and fold to one copy.
+  const unsigned flags = mFlags0b58;
+  unsigned bits;
+  if (index & 0x200)
+    bits = flags >> 9;
+  else if ((unsigned)profile & 0x100)
+    bits = flags >> 9;
+  else
+    bits = flags >> 9;
   unsigned k = index - n;
-  if (GetBit(mFlags0b58, 9)) {
-    if (k >= 3) return 0;
-    return *(int*)((char*)SP::SpeciesArchetypes() + k * 4);
+  if (bits & 1) {
+    if (k < 3)
+      return ((Archetypes*)SP::SpeciesArchetypes())->mAvatar[k].get();
+  } else if (SP::GetCurrentGameMode() == 0x1654c10) {
+    if (k < 2)
+      return ((Archetypes*)SP::SpeciesArchetypes())->mCreature[k].get();
+  } else if (mFlags0b58) {  // same body as the last arm: keeps `this` live across the call
+    if (k < 2)
+      return ((Archetypes*)SP::SpeciesArchetypes())->mDefault[k].get();
+  } else {
+    if (k < 2)
+      return ((Archetypes*)SP::SpeciesArchetypes())->mDefault[k].get();
   }
-  if (SP::GetCurrentGameMode() == 0x1654c10) {
-    if (k >= 2) return 0;
-    return *(int*)((char*)SP::SpeciesArchetypes() + 0x14 + k * 4);
-  }
-  if (k >= 2) return 0;
-  return *(int*)((char*)SP::SpeciesArchetypes() + 0xc + k * 4);
+  return 0;
 }
 
 // @ 0x00c04710

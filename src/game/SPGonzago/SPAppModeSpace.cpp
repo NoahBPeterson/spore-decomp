@@ -4461,39 +4461,40 @@ void cAppModeSpace_s00fd_ade0::FUN_00fdade0()
 // @ 0x00fdb0c0
 void FUN_00fdb0c0(Vector3* out)
 {
-    void* planet = FUN_01021260();
-    void* eradicator = 0;
+    struct H {
+        static __forceinline void*& At(cVector* l, int i) { return l->begin[i]; }
+        static __forceinline void* Cast(void* const& r, int id) { return r ? ((V0c*)r)->Query(id) : 0; }
+    };
+    void* planet = SP::GetActivePlanet();
     if (planet != 0) {
+        void* eradicator = 0;
         void* other = 0;
-        cVector* list = (cVector*)((cSelf*)SP::GetMissionManager())->FUN_00fedd50();
-        void** begin = list->begin;
-        int count = (int)(list->end - begin);
-        int index = 0;
-        if (count > 0) {
-            do {
-                if (eradicator != 0 || other != 0)
-                    break;
-                void* m = begin[index];
-                if (((SP::cSPMission*)m)->GetTargetPlanet() == planet) {
-                    if (m != 0)
-                        eradicator = ((V0c*)m)->Query(0x2f9998c);
-                    else
-                        eradicator = 0;
-                    if (m != 0)
-                        other = ((V0c*)m)->Query(0x437443d);
-                }
-                index++;
-            } while (index < count);
+        cVector* list = (cVector*)((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->GetMissionList();
+        for (int index = 0, count = (int)(list->end - list->begin); index < count; index++) {
+            if (eradicator != 0 || other != 0)
+                break;
+            void* mission = list->begin[index];
+            if (((SP::cSPMission*)mission)->GetTargetPlanet() == planet) {
+                eradicator = H::Cast(H::At(list, index), 0x2f9998c);
+                other = H::Cast(H::At(list, index), 0x437443d);
+            }
         }
 
-        void* inv = ((cSelf*)FUN_00ffbe50())->FUN_00a1ad60();
-        Vector3 v = DAT_016d9944;
+        void* inv = ((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
         void* targets = &((cPlayerInventory*)inv)->mDiseaseTargets;
-        if (eradicator != 0 || other != 0) {
-            if (eradicator != 0)
-                ((cSelf*)eradicator)->FUN_00c50300(targets, &v);
-            else
-                ((cSPMissionBiosphere_s00c4_cb90*)other)->FindClosestDiseasedAnimal(targets, (rw::math::fpu::Vector3Template<float, 0>*)(Vec3*)&v);
+        Vector3 v;
+        v.x = DAT_016d9944.x;
+        v.y = DAT_016d9944.y;
+        v.z = DAT_016d9944.z;
+        if (eradicator != 0) {
+            ((cSelf*)eradicator)->FUN_00c50300(targets, &v);
+            out->x = v.x;
+            out->y = v.y;
+            out->z = v.z;
+            return;
+        }
+        if (other != 0) {
+            ((cSPMissionBiosphere_s00c4_cb90*)other)->FindClosestDiseasedAnimal(targets, (rw::math::fpu::Vector3Template<float, 0>*)(Vec3*)&v);
             out->x = v.x;
             out->y = v.y;
             out->z = v.z;

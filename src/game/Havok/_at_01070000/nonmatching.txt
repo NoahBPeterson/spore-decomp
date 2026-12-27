@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-0107f0c0 341 havok-equivalent b68 lead: retail inlines the "(unknown)" copy as dword+dword+word stores and compares the symbol name with `mov ecx,8; repe cmpsb`; ours has a byte loop and `repe cmpsd`. Try `memcpy(sym.Name, "(unknown)", 10);` for the copy and `strcmp(sym.Name, "WinMain") == 0` for the test, drop the four `sym.Name[k] = 0` stores, and zero the sym and line fields in retail's order.
 0107ea10 113 havok-equivalent

@@ -255,3 +255,4 @@
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?StopAllSounds@System@Audio@EA@@UAEX_N@Z$0  01218980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?FUN_00a2d880@AudioSystem@@QAE_NIPAX@Z$0  01218a80  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/AudioSystem.cpp  __unwindfunclet$?BuildKeyToDatabaseMap@System@Audio@EA@@QAEXXZ$0  01218aa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/AudioSystem.cpp  ?Init@Submix_s00a2_af30@@QAE_NPAX@Z  00a2b7d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

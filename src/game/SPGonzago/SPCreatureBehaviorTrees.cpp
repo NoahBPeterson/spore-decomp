@@ -2806,41 +2806,40 @@ __declspec(noinline) int SocialProposeBlock::RewardPlayer(Creature* c, uint para
 // @ 0x00d9bee0
 u32 SOCIAL_RESPOND_memory_block::MoveToTarget(cSPCreatureBase* c, u32 idx, int* param3, int* param4)
 {
-    int entries = *param4;                                     // *param_4 : array of creature ptrs
-    int recs = *param3;                                        // *param_3 : array of 0x20-byte records
-    u32 off = idx << 5;
-    cSPCreatureBase* cur = *(cSPCreatureBase**)(entries + *(int*)(recs + off) * 4);
-
-    while (cur != 0) {
-        float fr = *(float*)(recs + off + 0x1c);
+    struct Cand { int kind; Vec3 dir; Vec3 pos; float dist2; };
+    struct CandVec { Cand* mpBegin; __forceinline Cand& operator[](u32 i) { return mpBegin[i]; } };
+    struct TargetVec {
+        AutoRefCount<cSPCreatureBase>* mpBegin;
+        __forceinline AutoRefCount<cSPCreatureBase>& operator[](u32 i) { return mpBegin[i]; }
+    };
+    CandVec& cands = *(CandVec*)param3;
+    TargetVec& targets = *(TargetVec*)param4;
+    // Skip a candidate while the creature holding it is no farther from its spot than recorded; give up after the third.
+    while (targets[cands[idx].kind] != 0) {
+        cSPCreatureBase* cur = targets[cands[idx].kind];
+        const Vec3& pos = cands[idx].pos;
+        float dist2 = cands[idx].dist2;
         const Vec3* p = cur->mLoco_c0.GetPosition();
-        float dz = p->z - *(float*)(recs + off + 0x18);
-        float dx = p->x - *(float*)(recs + off + 0x10);
-        float dy = p->y - *(float*)(recs + off + 0x14);
-        if (!((dz * dz + dx * dx) + dy * dy <= fr + g_13ec480))
+        float lim = dist2 + 0.2f;
+        float dx = p->x - pos.x;
+        float dy = p->y - pos.y;
+        float dz = p->z - pos.z;
+        if (lim < (dx * dx + dz * dz) + dy * dy)
             break;
-        idx = idx + 1;
-        off = off + 0x20;
-        if (idx > 2)
+        ++idx;
+        if (idx >= 3)
             return 0xffffffff;
-        recs = *param3;
-        entries = *param4;
-        cur = *(cSPCreatureBase**)(entries + *(int*)(recs + off) * 4);
     }
-
-    off = idx << 5;
-    int k = *(int*)(*param3 + off);
-    int tbl = *param4;
-    cSPCreatureBase* old = *(cSPCreatureBase**)(tbl + k * 4);
-    if (c != old) {
-        if (c != 0)
-            c->AddRef();
-        *(cSPCreatureBase**)(tbl + k * 4) = c;
-        if (old != 0)
-            old->Release();
-    }
-    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)((const Vec3*)(*param3 + off + 0x10)), 1.0f, g_1470f1c);
-    return *(u32*)(*param3 + off);
+    int kind = cands[idx].kind;
+    // volatile: retail keeps the record offset on the stack across the calls below.
+    const volatile u32 offset = idx * sizeof(Cand);
+    targets[kind] = c;
+    const float speed = g_1470f1c;
+    Cand* first = cands.mpBegin;
+    _ReadWriteBarrier();  // the vector is read before the offset
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)&((Cand*)((char*)first + offset))->pos, 1.0f, speed);
+    int result = ((Cand*)((char*)cands.mpBegin + offset))->kind;
+    return result;
 }
 
 // @ 0x00d9c020

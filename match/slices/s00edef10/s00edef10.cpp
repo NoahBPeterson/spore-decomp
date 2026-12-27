@@ -422,47 +422,73 @@ void Ed::FEF10()
 // @ 0x00edf090
 void Ed::F090(int arg)
 {
-    int* self = (int*)this;
-    char* t = (char*)self;
-    int o = MGR()->F3e8a0(*(int*)(t + 0x20));
+    // 0x00edcec0, one overload per field type: retail does not merge the four calls, so they were separate functions
+    // that the linker folded. The field types' real names are not known.
+    enum Type4a8 { };
+    enum Type4b0 { };
+    enum Type4b4 { };
+    enum Type4b8 { };
+    int IndexOf_00edcec0(const Type4a8& value, const Type4a8* table, const unsigned& count);
+    int IndexOf_00edcec0(const Type4b0& value, const Type4b0* table, const unsigned& count);
+    int IndexOf_00edcec0(const Type4b4& value, const Type4b4* table, const unsigned& count);
+    int IndexOf_00edcec0(const Type4b8& value, const Type4b8* table, const unsigned& count);
+    struct Act {
+        char pad000[0x4a8];
+        Type4a8 m4a8;             // +0x4a8
+        int m4ac;
+        Type4b0 m4b0;             // +0x4b0
+        Type4b4 m4b4;             // +0x4b4
+        Type4b8 m4b8;             // +0x4b8
+        char pad4bc[0x4e0 - 0x4bc];
+    };
+    struct Local {
+        static __forceinline void* Child(Ed* self, int id)
+        {
+            void* window = *(void**)((char*)self + 0x18);
+            if (window != 0)
+                return VCP2(window, 0xf0, id, 1);
+            return 0;
+        }
+        static __forceinline Act* GetAct(int scenario, int index)
+        {
+            return *(Act**)(scenario + 0x70) + index;
+        }
+    };
+    char* t = (char*)this;
+    Mgrs* m = MGR();
+    int o = m->F3e8a0(*(int*)(t + 0x20));
     if (o == 0)
         return;
-    int base = FUN_00efc520() * 0x4e0 + *(int*)(o + 0x70);
+    Act* act = Local::GetAct(o, FUN_00efc520());
     *(int*)(t + 0x24) = arg;
 
-    void* w = *(void**)(t + 0x18);
-    void* esi;
+    void* w = Local::Child(this, arg);
     if (w != 0) {
-        esi = VCP2(w, 0xf0, arg, 1);
-        if (esi != 0) {
-            void* p = VCP1(esi, 0xc, 0x8ed27e7a);
-            if (p != 0)
-                VC2(p, 0x28, 4, 1);
-        }
-    } else {
-        esi = 0;
+        void* p = VCP1(w, 0xc, 0x8ed27e7a);
+        if (p != 0)
+            VC2(p, 0x28, 4, 1);
     }
-    void* q = VCP2(esi, 0xf0, 0x742be58, 1);
+    void* q = VCP2(w, 0xf0, 0x742be58, 1);
     if (q != 0)
         VC2(q, 0x7c, 1, 1);
 
     int id = 0x742cbe0;
-    switch (arg) {
+    switch (*(int*)(t + 0x24)) {
     case 0x742bd98:
-        id = FUN_00edcec0((int*)(base + 0x4a8), DAT_0148a720, &DAT_0148a734) + 0x742cbe0;
+        id += IndexOf_00edcec0(act->m4a8, (const Type4a8*)DAT_0148a720, DAT_0148a734);
         break;
     case 0x742bdb0:
-        id = FUN_00edcec0((int*)(base + 0x4b0), DAT_0148a754, &DAT_0148a760) + 0x742cbe0;
+        id += IndexOf_00edcec0(act->m4b0, (const Type4b0*)DAT_0148a754, DAT_0148a760);
         break;
     case 0x742bdc0:
-        id = FUN_00edcec0((int*)(base + 0x4b4), DAT_0148a764, &DAT_0148a770) + 0x742cbe0;
+        id += IndexOf_00edcec0(act->m4b4, (const Type4b4*)DAT_0148a764, DAT_0148a770);
         break;
     case 0x742bdd0:
-        id = FUN_00edcec0((int*)(base + 0x4b8), DAT_0148a774, &DAT_0148a788) + 0x742cbe0;
+        id += IndexOf_00edcec0(act->m4b8, (const Type4b8*)DAT_0148a774, DAT_0148a788);
         break;
     }
 
-    void* r = VCP2(esi, 0xf0, id, 1);
+    void* r = VCP2(w, 0xf0, id, 1);
     if (r != 0) {
         void* p = VCP1(r, 0xc, 0x8ed27e7a);
         if (p != 0)

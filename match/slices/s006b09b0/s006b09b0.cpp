@@ -172,32 +172,45 @@ bool CacheList::Read(Stream* s, uint32_t* p, uint64_t* q) {
   *q = (uint64_t)total;
   uint32_t count;
   if (!FUN_0093a780(s, &count, 1, 0)) return false;
-  uint32_t need = count * 12;
-  uint32_t left = p[0];
-  if (left < need) return false;
-  p[0] = left - need;
-  uint64_t sum = 0;
-  vec.Reset();
-  vec.Prepare(count);
-  Entry tmp;
-  tmp.a = m00;
-  tmp.b = 0;
-  tmp.c = 0;
+  uint32_t need = count;
+  need *= sizeof(Key12);
+  if (p[0] < need) return false;
+  p[0] -= need;
+  int64_t sum = 0;
+  VectorBase& entries = vec;
+  entries.Reset();
+  entries.Prepare(count);
+  Key12 key;
+  key.b = 0;
+  key.c = 0;
+  key.a = m00;
   while (count != 0) {
     --count;
-    if (!FUN_0093a780(s, &tmp.c, 1, 0)) return false;
-    if (!FUN_0093a780(s, &tmp.b, 1, 0)) return false;
-    if (!FUN_0093a780(s, &tmp.score, 1, 0)) return false;
-    if (vec.end < vec.cap) {
-      Entry* pos = vec.end;
-      vec.end = pos + 1;
-      if (pos != 0) *pos = tmp;
+    uint32_t score;
+    if (!FUN_0093a780(s, &key.c, 1, 0)) return false;
+    if (!FUN_0093a780(s, &key.b, 1, 0)) return false;
+    if (!FUN_0093a780(s, &score, 1, 0)) return false;
+    Entry* pos = entries.end;
+    uint32_t a = key.a;
+    uint32_t b = key.b;
+    uint32_t c = key.c;
+    uint32_t entryScore = score;
+    _ReadWriteBarrier();
+    Entry entry = { a, b, c, entryScore };
+    if (pos < entries.cap) {
+      entries.end = pos + 1;
+      if (pos != 0) {
+        pos->a = a;
+        pos->b = b;
+        pos->c = c;
+        pos->score = entryScore;
+      }
     } else {
-      vec.DoInsertValue(vec.end, tmp);
+      entries.DoInsertValue(pos, entry);
     }
-    sum += tmp.score;
+    sum += score;
   }
-  if (total != (int64_t)sum) return false;
+  if (total != sum) return false;
   return true;
 }
 

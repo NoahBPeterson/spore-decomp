@@ -428,6 +428,7 @@ namespace Simulator { struct tGameDataVectorT; }
 Simulator::tGameDataVectorT* CreateGameDataVector() throw(...);   // 0x00cd7d10
 extern "C" void Fn_00d3d420() throw(...);                         // 0x00d3d420
 void FUN_00ace0f0(Owner* o, Src* s);                              // 0x00ace0f0
+extern "C" void FUN_00ae72d0(Owner* o, Src* s);                   // 0x00ae72d0
 extern "C" bool FUN_00b1e500(VObj* o, int id);                    // 0x00b1e500
 float __fastcall FUN_00c03250(void* creature);                    // 0x00c03250
 extern float g_13eb8a0;                                           // 0x013eb8a0
@@ -6146,38 +6147,43 @@ static float g_timeScale = 0.001f;
 void __stdcall FUN_00f39f50(uint32_t unused, int deltaMs)
 {
   (void)unused;
-  cGameNounManager_s00f392b0* noun = NounManager();
-  GameDataVector* vec = noun->GetGameDataVector(
-      (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ae72d0,
-      (void*)0x00b1e500, 0x018c6de8);
+  struct DataRange
+  {
+    cGameData** begin;
+    cGameData** end;
+  };
 
-  int count = (int)(vec->mpEnd - vec->mpBegin);
-  cGameData*** begin = &vec->mpBegin;
+  cGameNounManager_s00f392b0* noun = NounManager();
+  const DataRange& vehicles = *(const DataRange*)&noun->GetGameDataVector(
+      (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ae72d0,
+      (void*)FUN_00b1e500, 0x018c6de8)->mpBegin;
+
+  int count = (int)(vehicles.end - vehicles.begin);
 
   if ((*(cSim**)&gpGlobalUI)->mMode != 2)
   {
     for (int i = 0; i < count; ++i)
-      (*begin)[i]->FUN_00ca31f0();
+      vehicles.begin[i]->FUN_00ca31f0();
     return;
   }
 
+  GameTimeManager()->FUN_00b316c0();
   float time = (float)(uint32_t)deltaMs * g_timeScale;
 
   for (int i = 0; i < count; ++i)
   {
-    cGameData* data = (*begin)[i];
+    cGameData* data = vehicles.begin[i];
     data->FUN_00cac710();
     data->FUN_00c9f2d0(deltaMs);
     data->FUN_00ca96b0();
 
     if (data->mAt5d0.v20() == 0)
     {
-      StimuliHolder* holder = data->mpAtAf0;
-      if (holder->m00 != 0)
+      if (data->mpAtAf0->m00 != 0)
       {
-        void* upd = holder->m08.UpdateStimuli(time);
-        uint64_t now = GameTimeManager()->FUN_00b316c0();
-        double scaled = (double)now * g_timeScale;
+        void* upd = data->mpAtAf0->m08.UpdateStimuli(time);
+        double scaled = (double)GameTimeManager()->FUN_00b316c0() * g_timeScale;
+        StimuliHolder* holder = data->mpAtAf0;
         WalkTree(time, scaled, holder->m00, data, &holder->m1d0,
                  (void*)holder->m5e8, (void*)holder->m5fc, upd);
       }

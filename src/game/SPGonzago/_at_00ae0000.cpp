@@ -5407,27 +5407,32 @@ void Entry::dtor()
 // @ 0x00aea3d0
 bool SpaceTool::CheckEntry(void* e)
 {
-    u32 key = (u32)EI(e, 0x3c);
+    HashTable& h = mHash;
     struct { void* mpNode; void** mpBucket; } found;
-    mHash.FUN_00aea1b0(&found, &key);
-    void* it = found.mpNode;
-    if (it == mHash.mpBuckets[mHash.mEndIndex])
-        return false;
-    RelMgr* rel = SP_RelationshipManager();
-    int id = EI(e, 0x18);
-    int player = SP_GetPlayerEmpireID();
-    int n = (int)((*(int*)((char*)it + 8) - *(int*)((char*)it + 4)) >> 2);
-    int* vals = *(int**)((char*)it + 4);
-    for (int i = 0; i < n; ++i)
     {
-        int t = vals[i];
-        if (t == 0x0456d072) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 0) return true; }
-        else if (t == (int)0xcfe5a2a3) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 1) return true; }
-        else if (t == (int)0xf2bc5e44) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 2) return true; }
-        else if (t == 0x1a071e2b) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 3) return true; }
-        else if (t == (int)0xb371f27e) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 4) return true; }
-        else if (t == (int)0xe9484325) { if (*(u8*)((char*)this + 0x60) != 0) return true; }
-        else return false;
+        u32 key = (u32)EI(e, 0x3c);
+        h.FUN_00aea1b0(&found, &key);
+    }
+    if (found.mpNode != h.mpBuckets[h.mEndIndex])
+    {
+        void* it = found.mpNode;
+        RelMgr* rel = SP_RelationshipManager();
+        int id = EI(e, 0x18);
+        int player = SP_GetPlayerEmpireID();
+        int bytes = (*(int*)((char*)it + 8) - *(int*)((char*)found.mpNode + 4));
+        int i = 0;
+        int n = bytes >> 2;
+        for (; i < n; ++i)
+        {
+            int t = (*(int**)((char*)found.mpNode + 4))[i];
+            if (t == 0x0456d072) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 0) return true; }
+            else if (t == (int)0xcfe5a2a3) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 1) return true; }
+            else if (t == (int)0xf2bc5e44) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 2) return true; }
+            else if (t == 0x1a071e2b) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 3) return true; }
+            else if (t == (int)0xb371f27e) { if (((::RelBook*)rel)->GetRelLevel(id, player, 1) == 4) return true; }
+            else if (t == (int)0xe9484325) { if (*(u8*)((char*)this + 0x60) != 0) return true; }
+            else break;
+        }
     }
     return false;
 }

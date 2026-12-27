@@ -359,29 +359,37 @@ char cRotationBall::Write(void* stream)
 // @ 0x00d1d5c0
 void cRotationBall::GetWorldPos(float* out)
 {
-    if (!mpModel_108) {
-        out[0] = gDefVec_169dd88;
-        out[1] = gDefVec_169dd8c;
-        out[2] = gDefVec_169dd90;
+    struct Vec
+    {
+        float x, y, z;
+        Vec() {}
+        __forceinline Vec(const Vec& o) : x(o.x), y(o.y), z(o.z) {}
+        __forceinline Vec& operator=(const Vec& o) { x = o.x; y = o.y; z = o.z; return *this; }
+        __forceinline Vec& operator*=(const float& k) { x *= k; y *= k; z *= k; return *this; }
+        __forceinline Vec& operator+=(const Vec& o) { x += o.x; y += o.y; z += o.z; return *this; }
+    };
+    cGameModel* m = mpModel_108;
+    if (!m) {
+        Vec* dst = *(Vec* volatile*)&out;
+        dst->x = gDefVec_169dd88;
+        dst->y = gDefVec_169dd8c;
+        dst->z = gDefVec_169dd90;
         return;
     }
-    float* a = (float*)(*(VFnR)VSLOT(mpModel_108, 0x2c))(mpModel_108);
-    float ax = a[0], ay = a[1], az = a[2];
+    Vec pos = *(Vec*)(*(VFnR)VSLOT(m, 0x2c))(m);
     void* mtx = (*(VFnR)VSLOT(mpModel_108, 0x30))(mpModel_108);
-    float local[3];
-    float* b = (float*)((void*(__cdecl*)(float*, const float*, void*))&mig59acb0::port59aed0::Rotate)(local, &gDefUp_169dd94, mtx);
-    float bx = b[0], by = b[1], bz = b[2];
+    Vec local;
+    Vec up = *(Vec*)((void*(__cdecl*)(Vec*, const float*, void*))&mig59acb0::port59aed0::Rotate)(&local, &gDefUp_169dd94, mtx);
     void* r = (*(VFnR)VSLOT(mpModel_108, 0xac))(mpModel_108);
     if (r) {
-        double s = (*(VFnD)VSLOT(mpModel_108, 0x34))(mpModel_108) * *(float*)((char*)r + 0x84);
-        float fs = (float)s;
-        ax = bx * fs + ax;
-        ay = by * fs + ay;
-        az = bz * fs + az;
+        float scale = (float)((*(VFnD)VSLOT(mpModel_108, 0x34))(mpModel_108) * *(float*)((char*)r + 0x84));
+        Vec step(up);
+        step *= scale;
+        pos += step;
     }
-    out[0] = bx * g_c10_1473c70 + ax;
-    out[1] = by * g_c10_1473c70 + ay;
-    out[2] = bz * g_c10_1473c70 + az;
+    up *= 10.0f;
+    up += pos;
+    *(Vec*)out = up;
 }
 
 // @ 0x00d1d740

@@ -1,2 +1,1 @@
 00cacf40 1821 complete; call count 71/71, size 2181/2197; GetOwnerId call hoisted above the mEnd store, register allocation differs; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00cadd50  337 SimPathUpdate written (timer gate, ScaleNormalizedVec into mDir, mode/armed gate, mVel*k + mDir - GetPos through normalized_safe, flags set/clear); cl orders the stores before the compare and reuses ebx/ebp differently, 370 vs 376 bytes; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

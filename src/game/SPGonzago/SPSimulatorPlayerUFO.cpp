@@ -1773,44 +1773,39 @@ __declspec(noinline) float SP::cSPSimulatorPlayerUFO_s00ff_c230::ScaledTravelTim
 bool SP::cSPSimulatorPlayerUFO_s00ff_c230::CanReach(ICiv* civ)
 {
     if (((SP::cSPTimer*)SP::GetMissionManager())->IsRunning()) {
-        void*  planet  = (void*)FUN_01021240();
-        void*  pcities = ((ICiv*)planet)->GetCities();
+        void*  pcities = ((ICiv*)FUN_01021240())->GetCities();
         void*  ccities = civ->GetCities();
         float  f1      = ScaledTravelTime(pcities);
         float  f2      = ScaledTravelTime(ccities);
-        float  mx      = f1 > f2 ? f1 : f2;
+        float  mx      = *(f2 > f1 ? &f2 : &f1);
         float  sq      = mx * mx;
         float  d1      = FUN_010434c0((float*)ccities, (float*)pcities);
-        SpaceGame* g   = mpGame;
-        if (g->mode74c == 0) {
-            float d2 = FUN_010434c0((float*)civ->GetCities(), &g->posX);
-            if (sq < d1)
-                return false;
-            if (sq < d2)
-                return false;
-            return true;
+        struct UFOView {
+            char       pad000[0x718];
+            cSPVector3 mDestination;
+            char       pad724[0x74c - 0x724];
+            bool       mAtRest;
+            __forceinline bool IsAtRest() const { return mAtRest; }
+            __forceinline const cSPVector3& GetDestination() const { return mDestination; }
+        };
+        if (((const UFOView*)mpGame)->IsAtRest()) {
+            if (sq >= d1)
+                return true;
+        } else {
+            float d2 = FUN_010434c0((float*)civ->GetCities(), (float*)&((const UFOView*)mpGame)->GetDestination());
+            if (sq >= d1 && sq >= d2)
+                return true;
         }
-        if (sq < d1)
-            return false;
-        return true;
+        return false;
     }
 
-    void*  mission = ((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
-    void*  x;
-    if (mission == 0)
-        x = 0;
-    else
-        x = ((IMission*)mission)->Get(0x422227e);
+    void* mission = ((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->GetMissionByID(0x7bdbb97d);
+    void* x       = mission ? ((IMission*)mission)->Get(0x422227e) : 0;
 
     void* empire = ((SP::cEmpire*)(SP::GetPlayerEmpire()))->GetHomeStar();
-    if (civ == empire)
+    if (civ == empire ||
+        (x != 0 && civ == FUN_00b8de30((void*)((Mission*)x)->FUN_00c5f3d0())))
         return true;
-    if (x != 0) {
-        void* a = (void*)((Mission*)x)->FUN_00c5f3d0();
-        void* b = FUN_00b8de30(a);
-        if (civ == b)
-            return true;
-    }
     return false;
 }
 
@@ -2500,64 +2495,62 @@ void SP::cSPSimulatorPlayerUFO_s00ff_e130::FUN_00ffe3a0(int context)
 // @ 0x00ffe3d0
 void SP::cSPSimulatorPlayerUFO_s00ff_e130::FUN_00ffe3d0(f32 value, bool flag)
 {
-    void** field;
+    using EA::Swarm::cIVisualEffect;
+    typedef EA::AutoRefCount<cIVisualEffect> EffectRef;
+    struct TransformView : Transform {
+        __forceinline TransformView() { ((XformMsg*)this)->XformMsg::XformMsg(); }
+        __forceinline void SetOffset(const Vector3& v) { mOffset = v; mFlags |= 4; mChangeCount++; }
+        __forceinline void SetRotation(const Matrix3& m) { mRotation = m; mFlags |= 2; mChangeCount++; }
+    };
+    struct BeamView {
+        u8 pad00[0x40];
+        SP::cSPGameDataUFO* mpPlayerUFO;
+        u8 pad44[0xb0 - 0x44];
+        EffectRef mEffectB0;
+        EffectRef mEffectB4;
+
+        // Starts the effect if it is idle, passes on the value and moves it to the UFO.
+        __forceinline void UpdateEffect(EffectRef& effect, const f32& value)
+        {
+            if (!effect)
+                return;
+
+            if (!effect->IsRunning())
+                effect->Start(cIVisualEffect::kSoftTransition);
+            effect->SetFloatParams(cIVisualEffect::kParamTransparency, &value, 1);
+
+            Matrix3 scratch;
+            TransformView msg;
+            msg.SetOffset((const Vector3&)mpPlayerUFO->GetPosition());
+            msg.SetRotation(*Matrix3FromQuaternion(&scratch, (const Quaternion*)&mpPlayerUFO->GetOrientation()));
+            effect->SetSourceTransform(*(EA::Swarm::cTransform*)&msg);
+        }
+    };
+    BeamView* const self = (BeamView*)this;
 
     if (flag) {
-        STOP_EFFECT(this->mEffectB4);
-
+        if (self->mEffectB4)
+            self->mEffectB4->Stop(cIVisualEffect::kSoftTransition);
         if (value <= 0.0f) {
-            STOP_EFFECT(this->mEffectB0);
+            if (self->mEffectB0)
+                self->mEffectB0->Stop(cIVisualEffect::kSoftTransition);
             return;
         }
-
-        field = &this->mEffectB0;
-        if (!*field) {
-            void* mgr = SP::EffectsManager();
-            CLEAR_EFFECT(*field);
-            ((void(__thiscall*)(void*, u32, int, void**))VT(mgr)[0x2c / 4])(
-                mgr, 0x7a564da0, 0, field);
-        }
+        if (!self->mEffectB0)
+            ((EffectsManagerT*)SP::EffectsManager())->GetEffect(0x7a564da0, 0, (IVisualEffect**)self->mEffectB0.AsPPTypeParam());
+        self->UpdateEffect(self->mEffectB0, value);
     } else {
-        STOP_EFFECT(this->mEffectB0);
-
+        if (self->mEffectB0)
+            self->mEffectB0->Stop(cIVisualEffect::kSoftTransition);
         if (value <= 0.0f) {
-            STOP_EFFECT(this->mEffectB4);
+            if (self->mEffectB4)
+                self->mEffectB4->Stop(cIVisualEffect::kSoftTransition);
             return;
         }
-
-        field = &this->mEffectB4;
-        if (!*field) {
-            void* mgr = SP::EffectsManager();
-            CLEAR_EFFECT(*field);
-            ((void(__thiscall*)(void*, u32, int, void**))VT(mgr)[0x2c / 4])(
-                mgr, 0x2796d2d5, 0, field);
-        }
+        if (!self->mEffectB4)
+            ((EffectsManagerT*)SP::EffectsManager())->GetEffect(0x2796d2d5, 0, (IVisualEffect**)self->mEffectB4.AsPPTypeParam());
+        self->UpdateEffect(self->mEffectB4, value);
     }
-
-    if (!*field)
-        return;
-
-    if (!((bool(__thiscall*)(void*))VT(*field)[0x10 / 4])(*field))
-        ((void(__thiscall*)(void*, int))VT(*field)[8 / 4])(*field, 0);
-
-    ((void(__thiscall*)(void*, int, const f32*, int))VT(*field)[0x44 / 4])(
-        *field, 4, &value, 1);
-
-    Matrix3 scratch;
-    Transform msg;
-    ((XformMsg*)&msg)->XformMsg::XformMsg();
-
-    cSPGameDataUFO_s00ff_e130* ufo = this->mpPlayerUFO;
-    msg.mOffset = *ufo->mSpatial.GetPosition();
-    msg.mFlags |= 4;
-    msg.mChangeCount++;
-
-    Matrix3* mat = Matrix3FromQuaternion(&scratch, ufo->mSpatial.GetOrientation());
-    msg.mRotation = *mat;
-    msg.mFlags |= 2;
-    msg.mChangeCount++;
-
-    ((void(__thiscall*)(void*, Transform*))VT(*field)[0x18 / 4])(*field, &msg);
 }
 
 // @ 0x00ffe570
@@ -4545,77 +4538,94 @@ struct Entry_s01001700 {
 // @ 0x01001700
 void CReg_s01001700::FUN_01001700(u32_s01001700 key, u8_s01001700 flag)
 {
-    ListNode_s01001700* head = (ListNode_s01001700*)mp70;
+    struct NounRange_s01001700 { void** mpBegin; void** mpEnd; };
+    struct ScaledVec3 : Vec3_s01001700 {
+        __forceinline ScaledVec3() {}
+        __forceinline ScaledVec3(float vx, float vy, float vz) { x = vx; y = vy; z = vz; }
+        __forceinline ScaledVec3 operator*(float k) const { return ScaledVec3(k * x, k * y, k * z); }
+        __forceinline void operator=(const ScaledVec3& v) { x = v.x; y = v.y; z = v.z; }
+    };
+    struct OwnerView {
+        virtual void v00() = 0;
+        virtual void v04() = 0;
+        virtual void v08() = 0;
+        virtual void v0c() = 0;
+        virtual void v10() = 0;
+        virtual void v14() = 0;
+        virtual void v18() = 0;
+        virtual void v1c() = 0;
+        virtual void v20() = 0;
+        virtual void v24() = 0;
+        virtual void v28() = 0;
+        virtual void v2c() = 0;
+        virtual void v30() = 0;
+        virtual void v34() = 0;
+        virtual void v38() = 0;
+        virtual void v3c() = 0;
+        virtual void v40() = 0;
+        virtual void v44() = 0;
+        virtual void v48() = 0;
+        virtual u32_s01001700 GetOwnerID() = 0; // +0x4c
+    };
+    ListNode_s01001700* head = (ListNode_s01001700*)&mp70;
     ListNode_s01001700* e = head->pNext;
-    if (e == head)
-        return;
-
-    for (;;) {
+    while (e != head) {
         if (e->mKey == key) {
-            ListNode_s01001700* nx = e->pNext;
-            ListNode_s01001700* pv = e->pPrev;
-            pv->pNext = nx;
-            nx->pPrev = pv;
-            operator delete[](e);
+            e = e->pNext;
+            ListNode_s01001700* node = e->pPrev;
+            node->pPrev->pNext = node->pNext;
+            node->pNext->pPrev = node->pPrev;
+            operator delete[](node);
 
             if (key == SP::GetPlayerEmpireID()) {
-                CalleeSet_s01001700* terrace = SELF_s01001700(SELF_s01001700(SP::NounManager())->FUN_00f67d90());
-                if (terrace->FUN_00c75620()) {
-                    SELF_s01001700(SELF_s01001700(SP::NounManager())->FUN_00f67d90())->FUN_00c755f0(true);
-                }
+                if (SELF_s01001700(SELF_s01001700(SP::NounManager())->FUN_00f67d90())->FUN_00c75620())
+                    ((cDepthCounter*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Decrement(true);
             }
 
-            void* vec = SELF_s01001700(SP::NounManager())->FUN_00b21340(
-                (void*)0x00cd7d10, (void*)0x00d3d420, (void*)0x00ad48b0,
-                (void*)0x00b1e500, (void*)0x018ebadc);
-            void** pBeg = (void**)((u8_s01001700*)vec + 4);
-            int n = (int)(((u8_s01001700*)*(void**)((u8_s01001700*)vec + 8) - (u8_s01001700*)*pBeg) >> 2);
-            if (n <= 0)
-                return;
+            void* const nouns = SP::NounManager();
+            NounRange_s01001700& range = *(NounRange_s01001700*)((u8_s01001700*)SELF_s01001700(nouns)->FUN_00b21340(
+                (void*)CreateGameDataVector, (void*)Fn_00d3d420, (void*)FUN_00ad48b0,
+                (void*)FUN_00b1e500, (void*)0x018ebadc) + 4);
+            const int n = (int)(range.mpEnd - range.mpBegin);
             for (int i = 0; i < n; ++i) {
-                void* en = *(void**)((u8_s01001700*)(*pBeg) + i * 4);
-                if (*(u32_s01001700*)((u8_s01001700*)en + 0x714) != 3)
+                Entry_s01001700* ent = (Entry_s01001700*)range.mpBegin[i];
+                if (ent->mW714 != 3)
                     continue;
-                if ((u32_s01001700)(size_t)VRet0_s01001700(en, 0x4c) != key)
+                if (((OwnerView*)ent)->GetOwnerID() != key)
                     continue;
 
-                SELF_s01001700(FUN_010666a0())->FUN_010682a0(en);
+                ((cSPUISpace_s0106_78e0*)FUN_010666a0())->FUN_010682a0((unsigned int)ent);
 
-                void* esi = SELF_s01001700(StarMgrGet())->FUN_00ba9370((u32_s01001700)(size_t)VRet0_s01001700(en, 0x4c));
-                u32_s01001700 ebx = 0;
-                if (esi == 0)
-                    break;
-                if (flag != 0)
-                    break;
-                switch (*(u32_s01001700*)((u8_s01001700*)esi + 0x58)) {
-                case 0: ebx = 0xcb19e4c0; break;
-                case 1: ebx = 0xba635bd9; break;
-                case 2: ebx = 0x65e635e8; break;
-                case 3: ebx = 0x9f662d7f; break;
-                case 4: ebx = 0xe9456f91; break;
-                case 5: ebx = 0xe5113ad8; break;
-                case 6: ebx = 0x1354f721; break;
-                case 7: ebx = 0x6e53f191; break;
-                case 8: ebx = 0x76e772d8; break;
-                default:
-                    if (esi == (void*)(size_t)SP::GetPlayerEmpire())
-                        ebx = 0xa90fb3de;
-                    break;
-                }
+                void* empire = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(((OwnerView*)ent)->GetOwnerID());
+                if (empire != 0 && flag == 0) {
+                    u32_s01001700 nameID = 0;
+                    switch (*(u32_s01001700*)((u8_s01001700*)empire + 0x58)) {
+                    case 0: nameID = 0xcb19e4c0; break;
+                    case 1: nameID = 0xba635bd9; break;
+                    case 2: nameID = 0x65e635e8; break;
+                    case 3: nameID = 0x9f662d7f; break;
+                    case 4: nameID = 0xe9456f91; break;
+                    case 5: nameID = 0xe5113ad8; break;
+                    case 6: nameID = 0x1354f721; break;
+                    case 7: nameID = 0x6e53f191; break;
+                    case 8: nameID = 0x76e772d8; break;
+                    default:
+                        if (empire == (void*)SP::GetPlayerEmpire())
+                            nameID = 0xa90fb3de;
+                        break;
+                    }
 
-                void* a = GetSystemAT();
-                void* ebp = a ? VRet0_s01001700(a, 0x20) : 0;
-                {
+                    void* a = GetSystemAT();
+                    void* value = a ? VRet0_s01001700(a, 0x20) : 0;
                     void* s2 = GetSystemAT();
                     if (s2) {
                         VRet1_s01001700(s2, 0x38, (void*)0x03475365);
-                        VRet2_s01001700(s2, 0x40, (void*)0x03475381, (void*)ebx);
-                        VRet2_s01001700(s2, 0x40, (void*)0x03475385, ebp);
+                        VRet2_s01001700(s2, 0x40, (void*)0x03475381, (void*)nameID);
+                        VRet2_s01001700(s2, 0x40, (void*)0x03475385, value);
                         VRet0_s01001700(s2, 0x58);
                     }
                 }
 
-                Entry_s01001700* ent = (Entry_s01001700*)en;
                 u32_s01001700 c = ent->mW68c;
                 if (c) {
                     ent->mW68c = 0;
@@ -4623,28 +4633,25 @@ void CReg_s01001700::FUN_01001700(u32_s01001700 key, u8_s01001700 flag)
                 }
                 ent->mW714 = 6;
 
-                u32_s01001700 mm = (u32_s01001700)GetUniverseContext();
-                if (!mm) {
-                    SELF_s01001700(en)->FUN_00c37270();
-                    return;
+                switch (GetUniverseContext()) {
+                case 1:
+                case 2: {
+                    float loc[2];
+                    FUN_00ebbb40(loc);
+                    ScaledVec3 out;
+                    out = ScaledVec3(loc[0], loc[1], g_01485378) * g_015b6250;
+                    SELF_s01001700(ent)->FUN_00c3bfe0(&out);
+                    break;
                 }
-                if (mm - 1 > 1)
-                    return;
-                float loc[2];
-                FUN_00ebbb40(loc);
-                float k = g_015b6250;
-                Vec3_s01001700 out;
-                out.x = k * loc[0];
-                out.y = k * loc[1];
-                out.z = k * g_01485378;
-                SELF_s01001700(en)->FUN_00c3bfe0(&out);
+                case 0:
+                    SELF_s01001700(ent)->FUN_00c37270();
+                    break;
+                }
                 return;
             }
             return;
         }
         e = e->pNext;
-        if (e == head)
-            return;
     }
 }
 

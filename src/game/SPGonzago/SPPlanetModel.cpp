@@ -3423,50 +3423,58 @@ void ColorPanel_841a0::SetColor(int index, uint32_t value, int param4)
 // @ 0x00b84730
 void cPlanetModel_s00b8_4270__g8::FindSurfacePosition(RwVector3* out)
 {
+    // The arguments are (x, z, y): the evaluation order decides the operand order of the products.
+    struct Product {
+        float v[3];
+        __forceinline Product(float x, float z, float y) { v[0] = x; v[1] = y; v[2] = z; }
+        static __forceinline Product Scale(const RwVector3& d, float s) { return Product(d.x * s, d.z * s, d.y * s); }
+    };
+
     RwVector3 pos;
-    RwVector3 dir;
-    RandomDirection3(&dir);
-    volatile float radius = GetRadiusAt(dir);
-    pos.x = dir.x * radius;
-    pos.y = dir.y * radius;
-    pos.z = dir.z * radius;
+    {
+        RwVector3 dir;
+        RandomDirection3(&dir);
+        const Product start = Product::Scale(dir, GetRadiusAt(dir));
+        pos.x = start.v[0];
+        pos.y = start.v[1];
+        pos.z = start.v[2];
+    }
 
     int i = 0;
-    do {
-        int prev = i;
-        i = prev + 1;
+    while (i++ < 10000) {
         if (mpISphere == 0)
             break;
-        float height = mpISphere->GetMap()->GetHeightAt(pos);
+        float height = ((const ::SP::cTerrainMapSet*)mpISphere->GetMap())->GetHeightAt(*(const cSPVector3*)&pos);
         cTerrainMapSet_s00b8_4270__g8* terrain = mpISphere->GetMap();
-        float water = terrain->mWaterHeight * terrain->mMaxHeight + terrain->mRadius;
-        if (water <= height)
+        if (!(height < terrain->mWaterHeight * terrain->mMaxHeight + terrain->mRadius))
             break;
 
         RwVector3 ndir;
         RandomDirection3(&ndir);
         float r;
         if (mpSphere != 0) {
-            r = mpISphere->GetMap()->GetHeightAt(ndir);
+            r = ((const ::SP::cTerrainMapSet*)mpISphere->GetMap())->GetHeightAt(*(const cSPVector3*)&ndir);
         } else if (mpISphere != 0 && mpISphere->GetMap() != 0) {
             r = mpISphere->GetMap()->mRadius;
         } else {
             r = 500.0f;
         }
-        dir.x = ndir.x * r;
-        dir.y = ndir.y * r;
-        dir.z = ndir.z * r;
+        const Product next = Product::Scale(ndir, r);
+        RwVector3 dir;
+        dir.x = next.v[0];
+        dir.y = next.v[1];
+        dir.z = next.v[2];
         pos = dir;
-    } while (i < 10000);
+    }
 
-    if (i < 10000) {
-        out->x = pos.x;
-        out->y = pos.y;
-        out->z = pos.z;
-    } else {
+    if (i >= 10000) {
         out->x = gNoSurfacePosition.x;
         out->y = gNoSurfacePosition.y;
         out->z = gNoSurfacePosition.z;
+    } else {
+        out->x = pos.x;
+        out->y = pos.y;
+        out->z = pos.z;
     }
 }
 
@@ -6735,47 +6743,48 @@ void cGraphEditor_s00b86500::AddEdgeB(uint32_t a, uint32_t b)
 // @ 0x00b86790
 void cGraphEditor_s00b86500::RemoveEdge(uint32_t a, uint32_t b)
 {
-    uint32_t lo = a < b ? a : b;
-    uint32_t hi = a < b ? b : a;
+    if (b < a) {
+        uint32_t tmp = a;
+        a = b;
+        b = tmp;
+    }
 
     int countA = (int)(mEdgesA.mpEnd - mEdgesA.mpBegin);
+    GraphEdgeVector_s00b86500& edgesA = mEdgesA;
     for (int i = 0; i < countA; ++i) {
-        GraphEdge_s00b86500* e = mEdgesA.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphEdge_s00b86500* last = mEdgesA.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            --mEdgesA.mpEnd;
+        if (edgesA.mpBegin[i].mLow == a && edgesA.mpBegin[i].mHigh == b) {
+            edgesA.mpBegin[i] = edgesA.mpEnd[-1];
+            --edgesA.mpEnd;
             mDirtyA = 1;
             break;
         }
     }
 
     int countB = (int)(mEdgesB.mpEnd - mEdgesB.mpBegin);
+    GraphEdgeVector_s00b86500& edgesB = mEdgesB;
     for (int i = 0; i < countB; ++i) {
-        GraphEdge_s00b86500* e = mEdgesB.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphEdge_s00b86500* last = mEdgesB.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            --mEdgesB.mpEnd;
+        if (edgesB.mpBegin[i].mLow == a && edgesB.mpBegin[i].mHigh == b) {
+            edgesB.mpBegin[i] = edgesB.mpEnd[-1];
+            --edgesB.mpEnd;
             mDirtyB = 1;
             break;
         }
     }
 
+    int i = 0;
     int countE = (int)(mExtras.mpEnd - mExtras.mpBegin);
-    for (int i = 0; i < countE; ++i) {
-        GraphExtra_s00b86500* e = mExtras.mpBegin + i;
-        if (e->mLow == lo && e->mHigh == hi) {
-            GraphExtra_s00b86500* last = mExtras.mpEnd - 1;
-            e->mLow = last->mLow;
-            e->mHigh = last->mHigh;
-            ((PayloadVec_s00b86500*)&e->mpPayload)->AssignVector(*(const PayloadVec_s00b86500*)&last->mpPayload);
-            --mExtras.mpEnd;
-            if (mExtras.mpEnd->mpPayload &&
-                *((uint32_t*)mExtras.mpEnd->mpPayload - 1) != 0)
-                FreeAllocation(mExtras.mpEnd->mpPayload);
+    GraphExtraVector_s00b86500& extras = mExtras;
+    for (; i < countE; ++i) {
+        if (extras.mpBegin[i].mLow == a && extras.mpBegin[i].mHigh == b) {
+            const GraphExtra_s00b86500& last = extras.mpEnd[-1];
+            GraphExtra_s00b86500& e = extras.mpBegin[i];
+            e.mLow = last.mLow;
+            e.mHigh = last.mHigh;
+            ((PayloadVec_s00b86500*)&e.mpPayload)->AssignVector(*(const PayloadVec_s00b86500*)&last.mpPayload);
+            --extras.mpEnd;
+            if (extras.mpEnd->mpPayload &&
+                *((uint32_t*)extras.mpEnd->mpPayload - 1) != 0)
+                FreeAllocation(extras.mpEnd->mpPayload);
             mDirtyC = 1;
             break;
         }

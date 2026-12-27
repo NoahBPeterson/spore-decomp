@@ -1185,52 +1185,57 @@ void RegList::Reset()
 // @ 0x006ad410
 void RegList::Add(cResourceBase* obj)
 {
-    LockGuard g(&mMutex);
-    if (v.mpBegin == v.mpEnd) {
-        if (sRegistry)
-            sRegistry->Unregister(&obj->key[0], obj);
-    } else {
-        int n = (int)(v.mpEnd - v.mpBegin);
-        bool found = false;
-        for (int i = 0; i < n; i++) {
-            if (v.mpBegin[i].obj == obj) {
-                v.mpBegin[i].count++;
-                found = true;
-                break;
+    // the eastl::vector accessors retail inlines at each use
+    struct EntryVector {
+        RegEntry* mpBegin;
+        RegEntry* mpEnd;
+        bool empty() const { return mpBegin == mpEnd; }
+        int size() const { return (int)(mpEnd - mpBegin); }
+        RegEntry& operator[](int i) { return mpBegin[i]; }
+    };
+    AutoMutex_006ad350 lock(mMutex);
+    if (((EntryVector&)v).empty()) {
+        UnregisterResource_006ad350(obj);
+        return;
+    }
+    const int n = ((EntryVector&)v).size();
+    bool found = false;
+    for (int i = 0; i < n; i++) {
+        if (((EntryVector&)v)[i].obj == obj) {
+            ((EntryVector&)v)[i].count++;
+            found = true;
+            break;
+        }
+    }
+    int freeSlot = -1;
+    int best = 0;
+    int bestIdx = 0;
+    const int n2 = ((EntryVector&)v).size();
+    for (int i = 0; i < n2; i++) {
+        if (((EntryVector&)v)[i].obj) {
+            const RegEntry& entry = ((EntryVector&)v)[i];
+            if (GetReleasedCount_006ad350(entry.obj) > 0) {
+                (Entry_006ad350&)((EntryVector&)v)[i] = Entry_006ad350(0, 1000);
+                freeSlot = i;
+            } else {
+                ((EntryVector&)v)[i].count++;
             }
         }
-        int n2 = (int)(v.mpEnd - v.mpBegin);
-        int freeSlot = -1;
-        int best = 0;
-        int bestIdx = 0;
-        for (int i = 0; i < n2; i++) {
-            if (v.mpBegin[i].obj) {
-                int c = _InterlockedExchangeAdd((long*)&v.mpBegin[i].obj->mnRefCount, 0);
-                if ((c >> 1) - 1 > 0) {
-                    v.mpBegin[i].obj = 0;
-                    v.mpBegin[i].count = 1000;
-                    freeSlot = i;
-                } else {
-                    v.mpBegin[i].count++;
-                }
-            }
-            int cnt = v.mpBegin[i].count;
-            if (best < cnt) {
-                best = cnt;
-                bestIdx = i;
-            }
+        const int count = ((EntryVector&)v)[i].count;
+        if (best < count) {
+            best = count;
+            bestIdx = i;
         }
-        if (!found) {
-            int idx = freeSlot;
-            if (idx < 0)
-                idx = bestIdx;
-            RegEntry* e = &v.mpBegin[idx];
-            cResourceBase* prev = e->obj;
-            if (prev && sRegistry)
-                sRegistry->Unregister(&prev->key[0], prev);
-            e->obj = obj;
-            e->count = 0;
-        }
+    }
+    if (!found) {
+        int idx = freeSlot;
+        if (idx < 0)
+            idx = bestIdx;
+        RegEntry* const e = &((EntryVector&)v)[idx];
+        if (e->obj)
+            UnregisterResource_006ad350(e->obj);
+        e->obj = obj;
+        e->count = 0;
     }
 }
 

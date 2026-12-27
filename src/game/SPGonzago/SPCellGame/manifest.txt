@@ -447,3 +447,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?sBlockExtentFill@SP@@YAHHHHPAUcBlockRef@@@Z  00e5fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sBlockExtentFillAll@SP@@YAHHPAUcBlockRef@@@Z  00e5fa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sRandomExtents@@YA?AUcExtents_s00e5fb50@@ABU1@M@Z  00e5fb50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e58c90@@YA_NPAD@Z  00e58c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

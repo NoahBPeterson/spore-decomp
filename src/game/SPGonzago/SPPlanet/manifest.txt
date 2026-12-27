@@ -228,3 +228,5 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?PlaceTree@TreePlacer@@QAE_NPAUWorldTree@@PAUTreeSpecies@@ABUcSPTransform@@_N3PAIPAX@Z  00b07560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?GetSlotCount@cFruitObj2@@QAEIXZ  00b05980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?F05d50@EffectVec@@QAEPAUEffectRec@@PAU2@@Z  00b05d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?SetEffect@cFruitGroupOps_s00b0_1690@@QAEXIE@Z  00b01b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b09340@cBigList@@QAEXPAV?$Vector3Template@M$0A@@fpu@math@rw@@MPAUSPVec@@_N0@Z  00b09340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -137,3 +137,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?InsertRegionValue@cTribe_s00c9_7220@@QAEHIPAX@Z  00c97ca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?PromoteHeap@@YAXPAUVec3@@HHU1@1@Z  00c90f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?RefreshAreaEffect@cTribe_s00c9_0b40@@QAEXXZ  00c91700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?Frame@cTribe_s00c9_7220@@QAE_NIPAUcSPVector3@@0@Z  00c905c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

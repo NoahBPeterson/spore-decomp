@@ -6327,37 +6327,49 @@ void ElemCSortHeap(InsertElem0C* first, InsertElem0C* last, bool (*compare)(cons
 // @ 0x00ba8650
 float* RandomConeDirection(float* out, float spread)
 {
-    float r1 = DAT_01689c4c * (float)SP::sMathRandom.RandomDoubleUniform();
-    double a = SP::sMathRandom.RandomDoubleUniform() * spread;
-    a = a * g_fHalf;
-    float b = r1 * g_fHalf;
+    struct Vec {
+        float x, y, z;
+        Vec() {}
+        Vec(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
+        Vec(const Vec& v) : x(v.x), y(v.y), z(v.z) {}
+        Vec Cross(const Vec& b) const { return Vec(y * b.z - z * b.y, z * b.x - x * b.z, x * b.y - y * b.x); }
+        Vec operator+(const Vec& b) const { return Vec(x + b.x, y + b.y, z + b.z); }
+        Vec operator*(float s) const { return Vec(x * s, y * s, z * s); }
+    };
+    struct Quat {
+        float x, y, z, w;
+        Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+        Quat(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
+        Quat& operator=(const Quat& q) { x = q.x; y = q.y; z = q.z; w = q.w; return *this; }
+        static Quat AxisAngle(const float& ax, const float& ay, const float& az, float angle)
+        {
+            float h = angle * 0.5f;
+            float s = sinf(h);
+            float c = cosf(h);
+            return Quat(ax * s, ay * s, az * s, c);
+        }
+        Quat operator*(const Quat& b) const
+        {
+            const Vec& av = *(const Vec*)&x;
+            const Vec& bv = *(const Vec*)&b.x;
+            Vec v = bv * w + av * b.w + av.Cross(bv);
+            return Quat(v.x, v.y, v.z, w * b.w - ((z * b.z + y * b.y) + x * b.x));
+        }
+    };
 
-    float w = (float)(DAT_0156c52c * sin(a));
-    float u = (float)(DAT_0156c530 * sin(a));
-    float v = (float)(sin(a) * DAT_0156c534);
-    float cosA = (float)cos(a);
-    float sinB = (float)sin((double)b);
-    float cosB = (float)cos((double)b);
-
-    float x = DAT_0156c538 * sinB;
-    float y = DAT_0156c53c * sinB;
-    float z = DAT_0156c540 * sinB;
-
-    float c[3];
-    c[0] = z * u - y * v;
-    c[1] = x * v - z * w;
-    c[2] = y * w - x * u;
-
-    float q[4];
-    q[0] = (x * cosA + cosB * w) + c[0];
-    q[1] = (y * cosA + cosB * u) + c[1];
-    q[2] = (z * cosA + cosB * v) + c[2];
-    q[3] = cosB * cosA - ((z * v + y * u) + x * w);
-
-    float* rr = (float*)FUN_0059aed0(c, &DAT_0156c538, q);
-    out[0] = rr[0];
-    out[1] = rr[1];
-    out[2] = rr[2];
+    float r = (float)SP::sMathRandom.RandomDoubleUniform();
+    float turn = DAT_01689c4c * r;
+    float tilt = (float)(SP::sMathRandom.RandomDoubleUniform() * spread);
+    Quat q = Quat::AxisAngle(DAT_0156c52c, DAT_0156c530, DAT_0156c534, tilt);
+    Quat qTurn = Quat::AxisAngle(DAT_0156c538, DAT_0156c53c, DAT_0156c540, turn);
+    q = q * qTurn;
+    {
+        Vec dir;
+        float* rr = (float*)FUN_0059aed0(&dir, &DAT_0156c538, &q);
+        out[0] = rr[0];
+        out[1] = rr[1];
+        out[2] = rr[2];
+    }
     return out;
 }
 

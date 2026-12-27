@@ -384,6 +384,7 @@ class RefCountBase {
     virtual int Release();
     virtual int GetRefCount() const;
     int mRefCount;       // +0x04
+    RefCountBase() : mRefCount(0) {}
 };
 class IRefBase {
  public:
@@ -796,7 +797,53 @@ bool BytePropertyCache::Update(void* property)
 // @ 0x00dd5e90
 cFeedbackEvent::cFeedbackEvent()
 {
-    mFlags = 0;
+    // eastl::bitset<12>
+    struct EventFlags {
+        struct Reference {
+            uint32_t* mpWord;
+            uint32_t mBit;
+            __forceinline Reference(uint32_t* words, uint32_t i) : mpWord(words + (i >> 5)), mBit(i & 31) {}
+            __forceinline Reference& operator=(bool value)
+            {
+                if (value)
+                    *mpWord |= 1u << mBit;
+                else
+                    *mpWord &= ~(1u << mBit);
+                return *this;
+            }
+        };
+        uint32_t mWord[1];
+        __forceinline void reset() { mWord[0] = 0; }
+        __forceinline Reference operator[](uint32_t i) { return Reference(mWord, i); }
+    };
+    struct Point {
+        float x, y;
+        __forceinline Point(float x_, float y_) : x(x_), y(y_) {}
+        __forceinline Point operator-() const { return Point(-x, -y); }
+    };
+    struct Rect {
+        float x0, y0, x1, y1;
+        __forceinline Rect(const Rect& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+        __forceinline void Offset(float dx, float dy) { x0 += dx; y0 += dy; x1 += dx; y1 += dy; }
+    };
+    // A window's child list: each node sits at a fixed offset inside its window.
+    struct Node { Node* mpNext; };
+    struct ChildIterator {
+        Node* mpNode;
+        __forceinline ChildIterator() {}
+        __forceinline IWindow* Get(const int& offset) const { return (IWindow*)((char*)mpNode + offset); }
+        __forceinline ChildIterator operator++(int) { ChildIterator old(*this); mpNode = mpNode->mpNext; return old; }
+    };
+    extern const int g_01440aec;  // 0x01440aec  offset from a child-list node to its window
+
+    const uint32_t kSizeToText = 0;
+    const uint32_t kNeedsWinProcs = 3;
+    const uint32_t kNoItemWindow = 8;
+    const uint32_t kItemWindowID = 0x35ee914;
+    const uint32_t kIconsWindowID = 0x35f06c8;
+
+    EventFlags& flags = *(EventFlags*)&mFlags;
+    flags.reset();
     mScale = 1.0f;
     mCategory = 0;
     mScaleIndex = 0;
@@ -807,40 +854,50 @@ cFeedbackEvent::cFeedbackEvent()
     mTimeAnimStarted = 0.0f;
     mTimeToLive = g_0143c70;
     mRemoveTime = g_013eb1bc;
-    mInstanceID = ++gNextEventInstanceId;
+    const uint32_t instanceID = ++gNextEventInstanceId;
+    mInstanceID = instanceID;
     mTypeID = 0;
     mGroupID = 0;
     mpUserData = 0;
     mData3 = 0;
     m60 = 0;
     m64 = 0;
-    mEventString.mpBegin = gEmptyString16;
-    mEventString.mpEnd = gEmptyString16;
-    mEventString.mpCapacity = gEmptyString16 + 1;
+    wchar_t** text = &mEventString.mpBegin;
+    wchar_t* const empty = gEmptyString16;
+    text[0] = empty;
+    text[1] = empty;
+    text[2] = empty + 1;
     mpItemLayout = (cSPUILayout_s00dd_5a30*)GetEventLogItemLayout();
     mBackGroundId = 0;
-    m90 = g_01477fbc;
-    mFlags |= 9;
-    if (((IWindow*)((cSPUILayout*)mpItemLayout)->FindWindowByID(0x35ee914, 1)) == 0)
-        mFlags |= 0x100;
+    const float width = 200.0f;
+    m90 = width;
+    flags[kSizeToText] = true;
+    flags[kNeedsWinProcs] = true;
+
+    cSPUILayout* const itemLayout = (cSPUILayout*)mpItemLayout;
+    IWindow* const item = (IWindow*)itemLayout->FindWindowByID(kItemWindowID, 1);
+    if (item == 0)
+        flags[kNoItemWindow] = true;
     else
-        mFlags &= ~0x100u;
-    if ((mFlags >> 8) & 1)
+        flags[kNoItemWindow] = false;
+    if (test(kNoItemWindow))
         return;
-    IWindow* w = ((IWindow*)((cSPUILayout*)mpItemLayout)->FindWindowByID(0x35f06c8, 1));
-    const float* r = w->GetRealArea();
-    float rect[4];
-    rect[0] = 0.0f;
-    rect[1] = 0.0f;
-    rect[2] = r[2] - r[0];
-    rect[3] = r[3] - r[1];
-    void* it;
-    w->ChildrenBegin(&it);
-    void* cur = w->ChildrenNext(&it);
-    while (cur) {
-        Pollinator_00806d10((UIWindowInterface*)cur, rect);
-        ((IWindow*)cur)->SetShadeColor(0);
-        cur = w->ChildrenNext(&it);
+
+    // Center every icon in the icon window's area, taken relative to its own corner, and hide it.
+    cSPUILayout* const iconLayout = (cSPUILayout*)mpItemLayout;
+    IWindow* icons = (IWindow*)iconLayout->FindWindowByID(kIconsWindowID, 1);
+    const Rect& iconsArea = *(const Rect*)icons->GetRealArea();
+    Rect area(iconsArea);
+    const Point origin(area.x0, area.y0);
+    const Point offset(-origin);
+    area.Offset(offset.x, offset.y);
+    ChildIterator it, end;
+    icons->ChildrenBegin(&it);
+    while (it.mpNode != ((ChildIterator*)icons->ChildrenNext(&end))->mpNode) {
+        const ChildIterator current(it++);
+        IWindow* child = current.Get(g_01440aec);
+        Pollinator_00806d10((UIWindowInterface*)child, &area.x0);
+        child->SetShadeColor(0);
     }
 }
 

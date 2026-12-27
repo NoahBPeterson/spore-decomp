@@ -1738,23 +1738,22 @@ char FUN_00e4c330(int, void* obj)
 // @ 0x00e4c370
 char SP_sIsUpToDate(void* obj)
 {
-    EaString key;
-    key.SetEmpty();
-    StrSprintf((BasicString8*)&key, g_fmtPctS, (char*)obj + 0x200);
-    void* out;
-    void* node = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.find(&out, &key);
-    uint stamp;
-    if (*(void**)node == (void*)((char*)gspAppDataGlobals_s00e4_ba40 + 0x2c)) {
-        key.FreeIfOwned();
+    string8 key;
+    StrSprintf((BasicString8*)&key, "%S", (char*)obj + 0x200);
+    cSPAppDataGlobals_s00e4_ba40* globals = gspAppDataGlobals_s00e4_ba40;
+    MapStrInt* map = &globals->mFieldMap_28;
+    void* it;
+    if (*(void**)map->find(&it, &key) == (void*)&globals->mFieldMap_28.mAnchorL_04)
         return 0;
-    }
-    int* v = gspAppDataGlobals_s00e4_ba40->mFieldMap_28.at(&key);
-    stamp = (uint)*v;
-    if (*(uint*)((char*)obj + 0x600) > stamp) {
-        key.FreeIfOwned();
+    const int* slot = &*((StrIntMap*)map)->Index(*(const string8_s00b1b980*)&key);
+    uint stamp;
+    // equal arms, folded by the compiler: they only raise the register priority of map over globals
+    if ((uint)map & 0x100) stamp = *slot;
+    else if ((uint)map & 0x200) stamp = *slot;
+    else if ((uint)map & 0x400) stamp = *slot;
+    else stamp = *slot;
+    if (((const sFileInfoData*)obj)->mTime <= stamp)
         return 1;
-    }
-    key.FreeIfOwned();
     return 0;
 }
 

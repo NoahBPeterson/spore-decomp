@@ -1102,6 +1102,7 @@ struct RbTree {          // eastl::rbtree<u32, pair<u32, RecA*>>
     u32 mAnchor;         // +4: header/end node
     void Find(void** out, u32* key);   // 0x00e5c780 thiscall ret 8
 };
+struct RbTreeNoAlias { __declspec(noalias) void Find(void** out, u32* key); };   // 0x00e5c780 (RbTree::Find, writes only *out)
 struct TableMgr {
     u32 pad[0x17c / 4];
     TableEntry* tabBegin;   // +0x17c
@@ -3858,58 +3859,45 @@ __declspec(noinline) void* __fastcall GetTransform(int self)
 // @ 0x00b73f30
 void Simulator_cObstacle::FUN_00b73f30(float f, int arg)
 {
+    // both lookups are methods of the fruit manager; the file declares them without their arguments
+    typedef void* (__thiscall *FindFruitFn)(void* self, int speciesKind, void* owner, int index);
+    typedef void* (__thiscall *FindSpawnFn)(void* self, void* a, void* b, void* c);
+
     EffectRec* rec = (EffectRec*)this;
     rec->mAlpha = f;
-    if (arg == 0) {
-        if (rec->mpInstance != 0 && gForceAmbience == 0) {
-            rec->mpInstance->mAlpha = f;
-            rec->mpInstance->mFlags |= 2;
-        }
-    } else if (*(int*)(arg + 0x10) != 0) {
-        if (gForceAmbience == 0) {
-            (*(C_00c3e240**)(arg + 0x10))->SetZoomVelocity(f);
-        } else if (f == 1.0f) {
-            (*(C_00c3e240**)(arg + 0x10))->SetZoomVelocity(1.0f);
-        } else {
-            (*(C_00c3e240**)(arg + 0x10))->SetZoomVelocity(0.0f);
-        }
+    if (arg != 0) {
+        if (*(int*)(arg + 0x10) != 0)
+            (*(C_00c3e240**)(arg + 0x10))->SetZoomVelocity(gForceAmbience == 0 ? f : (f != 1.0f ? 0.0f : 1.0f));
+    } else if (rec->mpInstance != 0 && gForceAmbience == 0) {
+        rec->mpInstance->mAlpha = f;
+        rec->mpInstance->mFlags |= 2;
     }
     if ((*(unsigned char*)&rec->mFlags & 1) == 0 && rec->mpModel != 0)
         ((EA::Swarm::cDistributeEffect*)rec->mpModel)->SetSampleAlpha(rec->mModelIndex, 1.0f);
 
-    if (rec->mType != 3 && rec->mType != 4) {
-        void* p = FUN_00b3d420_p(rec->mSub7c);
-        void* sp = FUN_00b90410(p);
-        if (sp != 0) sp = (void*)((S*)sp)->FUN_00b8f860();
-        else sp = 0;
-        void* obj = FUN_00b3d440_3(sp, rec->mpOwner, (void*)rec->mModelIndex);
-        void* esi = FUN_00b03320(obj);
-        if (esi != 0) {
-            void* pa;
-            FUN_00b3d440_2(&pa, (char*)esi + 0x1c8);
-            FUN_00e5c780((char*)SP::FruitManager() + 0x8080);
-            if (pa != (void*)((char*)SP::FruitManager() + 0x8084)) {
-                void* ebx = FUN_00b04c20_3(*(void**)((char*)esi + 0x4c),
-                                           *(void**)((char*)esi + 0x50),
-                                           *(void**)((char*)esi + 0x54));
-                unsigned int i = 0;
-                unsigned int n = ((SimObj*)esi)->curEntryBits();
-                if ((char*)pa + 0x18 != 0) {
-                    for (; ebx != 0 && i < n; i++) {
-                        if (*(int*)((char*)pa + 0x18 + 0x14) != 0) {
-                            unsigned long long m = __allshl(1, 0, (int)i);
-                            if (((unsigned int)m & *(unsigned int*)((char*)ebx + 0x48)) ||
-                                ((unsigned int)(m >> 32) & *(unsigned int*)((char*)ebx + 0x4c))) {
-                                float v;
-                                if (gForceAmbience == 0) v = rec->mAlpha;
-                                else { v = 1.0f; if (rec->mAlpha != 1.0f) v = 0.0f; }
-                                ((EA::Swarm::cDistributeEffect*)*(void**)((char*)pa + 0x2c))->SetSampleAlpha(
-                                    *(int*)(*(int*)((char*)esi + 0x19c) + i * 4), v);
-                            }
-                        }
-                    }
-                }
-            }
+    if (rec->mType == 3 || rec->mType == 4)
+        return;
+
+    S* species = (S*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(rec->mSub7c);
+    int kind = species != 0 ? species->FUN_00b8f860() : 0;
+    char* plant = (char*)((FindFruitFn)&FUN_00b03320)(SP::FruitManager(), kind, rec->mpOwner, rec->mModelIndex);
+    if (plant == 0)
+        return;
+
+    char* node;
+    ((RbTreeNoAlias*)((char*)SP::FruitManager() + 0x8080))->Find((void**)&node, (u32*)(plant + 0x1c8));
+    if (node == (char*)SP::FruitManager() + 0x8084)   // the tree's end node
+        return;
+    char* entry = node + 0x18;
+    char* fruit = (char*)((FindSpawnFn)&FUN_00b04c20_3)(SP::FruitManager(), *(void**)(plant + 0x4c),
+                                                        *(void**)(plant + 0x50), *(void**)(plant + 0x54));
+    unsigned int i = 0;
+    unsigned int n = ((SimObj*)plant)->curEntryBits();
+    for (; entry != 0 && fruit != 0 && i < n; i++) {
+        if (*(int*)(entry + 0x14) != 0 && ((1ui64 << i) & *(unsigned __int64*)(fruit + 0x48)) != 0) {
+            (*(EA::Swarm::cDistributeEffect**)(entry + 0x14))->SetSampleAlpha(
+                (*(int**)(plant + 0x19c))[i],
+                gForceAmbience == 0 ? rec->mAlpha : (rec->mAlpha != 1.0f ? 0.0f : 1.0f));
         }
     }
 }

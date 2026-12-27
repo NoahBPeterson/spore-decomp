@@ -183,6 +183,8 @@ namespace mig_42ab80 { struct Deque_ab80 {
     void InitAlloc(ICoreAllocator* a);  // 0x005f9680
     void Destroy();                     // 0x005f96c0
 }; } using ::mig_42ab80::Deque_ab80;
+// mig_42ab80's DoInit name is bound to the copy at 0x0042ab80; this file's callers reach the one at 0x005f8840.
+struct Deque_005f8840 : Deque_ab80 { void DoInit(unsigned n); };   // 0x005f8840
 
 // @ 0x00931fa0
 namespace EA {
@@ -466,31 +468,69 @@ bool CreateTempFileW(wchar_t* path, const wchar_t* dir, const wchar_t* prefix, c
 // @ 0x009326b0
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len)
 {
-    EA::IO::DirectoryIterator it = {};
+    // A name view with the string's own size() and copy().
+    struct NameView : WString_s0093_23c0 {
+        static __forceinline const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+        __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+        __forceinline void copy(wchar_t* dst, uint32_t n) const
+        {
+            // Read again: retail loads both ends a second time here.
+            const wchar_t* first = *(wchar_t* const volatile*)&mpBegin;
+            const uint32_t length = (uint32_t)(*(wchar_t* const volatile*)&mpEnd - first);
+            memcpy(dst, first, Min(n, length) * 2);
+        }
+    };
+    struct Iterator : DequeIter {
+        __forceinline Iterator(const DequeIter& other)
+        {
+            mpCurrent = other.mpCurrent;
+            mpBegin = other.mpBegin;
+            mpEnd = other.mpEnd;
+            mpCurrentArrayPtr = other.mpCurrentArrayPtr;
+        }
+    };
+
+    EA::IO::DirectoryIterator it;
+    it.mnListSize = 0;
+    it.mnRecursionIndex = 0;
+    it.mpBaseDirectory = 0;
+    it.mBaseDirectoryLength = 0;
     ICoreAllocator* alloc = GetDefaultAllocatorX();
     Deque_ab80 list;
     list.mpPtrArray = 0;
     list.mnPtrArraySize = 0;
-    list.mItBegin = DequeIter();
-    list.mItEnd = DequeIter();
+    list.mItBegin.mpCurrent = 0;
+    list.mItBegin.mpBegin = 0;
+    list.mItBegin.mpEnd = 0;
+    list.mItBegin.mpCurrentArrayPtr = 0;
+    list.mItEnd.mpCurrent = 0;
+    list.mItEnd.mpBegin = 0;
+    list.mItEnd.mpEnd = 0;
+    list.mItEnd.mpCurrentArrayPtr = 0;
     list.mpAllocator = alloc;
     list.mpName = 0;
-    list.DoInit(0);
+    ((Deque_005f8840*)&list)->DoInit(0);
 
+    uint32_t dirLen = len;
     bool ok = true;
     if (it.Read(path, (Deque*)&list, 0, 3, 0x100000, 0)) {
-        if (len != 0 && !IsPathSeparator(path[len - 1]) && len < 0x103) {
-            path[len] = L'\\';
-            len++;
+        if (len != 0) {
+            wchar_t last = path[len - 1];
+            if (!IsPathSeparatorValue(last) && last != L':' && len < 0x103) {
+                path[len] = L'\\';
+                dirLen = len + 1;
+            }
         }
-        for (DequeIter i = list.mItBegin; i != list.mItEnd; ++i) {
+        for (Iterator i(list.mItBegin), end(list.mItEnd); i != end; ++i) {
             Entry& e = *i;
-            uint32_t n = (uint32_t)(e.mName.mpEnd - e.mName.mpBegin);
-            if (len + n < 0x104) {
-                memcpy(path + len, e.mName.mpBegin, n * 2);
-                path[len + n] = 0;
+            const NameView& name = (const NameView&)e.mName;
+            uint32_t n = name.size();
+            // The bound uses the caller's length, not dirLen, as retail does.
+            if (len + n <= 0x103) {
+                name.copy(path + dirLen, n);
+                path[dirLen + n] = 0;
                 if (e.mType == 1) {
-                    if (!DeleteDirectoryContents(path, len + n))
+                    if (!DeleteDirectoryContents(path, dirLen + n))
                         ok = false;
                 } else if (!DeleteFileW(path)) {
                     ok = false;

@@ -516,30 +516,56 @@ struct CS {
 // @ 0x00c73ff0
 void PlanetCls::FUN_00c73ff0()
 {
-    void* k;
-    k = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
-    PlanetCls* s = (PlanetCls*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
-    ScanNode* node = (ScanNode*)s->mScanned.find(&k);
-    EaMap* m = &node->mMaps[1];
+    struct Range {
+        char* first;
+        char* second;
+        Range(char* f, char* s) : first(f), second(s) {}
+    };
+    struct SpeciesMap : EaMap {
+        Range equal_range(void* key) __restrict {
+            char* it = (char*)eastl_lower_bound_00ba2e50(begin, end, key, mCmp14);
+            if (it == (char*)end || KeyLess(key, it))
+                return Range(it, it);
+            return Range(it, it + 0x10);
+        }
+        char* find(void* key) __restrict {
+            const Range range(equal_range(key));
+            return (range.first != range.second) ? range.first : (char*)end;
+        }
+    };
+    struct CivVec {
+        CivData** begin;
+        CivData** end;
+        int size() const { return (int)(end - begin); }
+        CivData*& operator[](unsigned n) { return *(begin + n); }
+    };
+    struct Building { char mPad00[0x38]; };
+    struct BuildingVec {
+        Building* begin;
+        Building* end;
+        int size() const { return (int)(end - begin); }
+        Building& operator[](unsigned n) { return *(begin + n); }
+    };
 
-    ComCtxRef* pd = mPData;
-    int nCiv = (int)((char*)pd->mCivVec.end - (char*)pd->mCivVec.begin) / 4;
-    for (int i = 0; i < nCiv; ++i) {
-        void* civ = ((void**)pd->mCivVec.begin)[i];
-        EaVec* cities = ((CivData*)civ)->GetCities();
-        int nCity = (int)((char*)cities->end - (char*)cities->begin) / 4;
-        for (int j = 0; j < nCity; ++j) {
-            char* city = ((char**)cities->begin)[j];
-            int nBuild = (*(int*)(city + 0x80) - *(int*)(city + 0x7c)) / 0x38;
+    ScanNode* node;
+    {
+        void* context = ((cStarRecordRef_s00ce_6950*)mPData)->GetCommContext();
+        PlanetCls* sphere = (PlanetCls*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+        node = (ScanNode*)sphere->mScanned.find(&context);
+    }
+    SpeciesMap* __restrict scanned = (SpeciesMap*)&node->mMaps[1];
+
+    CivVec& civs = (CivVec&)mPData->mCivVec;
+    for (int i = 0, nCiv = civs.size(); i < nCiv; ++i) {
+        EaVec* cities = civs[i]->GetCities();
+        for (int j = 0, nCity = (void**)cities->end - (void**)cities->begin; j < nCity; ++j) {
+            BuildingVec& buildings = *(BuildingVec*)(((char**)cities->begin)[j] + 0x7c);
+            const int nBuild = buildings.size();
             for (int p = 0; p < nBuild; ++p) {
-                void* key = ((SP::cSelf_fe0160*)civ)->GetResourceKey(
-                                (SP::cResourceNoun*)(*(int*)(city + 0x7c) + p * 0x38));
-                void* r = eastl_lower_bound_00ba2e50(m->begin, m->end, key, m->mCmp14);
-                if (r == m->end || KeyLess(key, r) || r == (void*)((char*)r + 0x10))
-                    r = m->end;
-                if (r == m->end)
+                void* key = ((SP::cSelf_fe0160*)civs[i])->GetResourceKey((SP::cResourceNoun*)&buildings[p]);
+                if (scanned->find(key) == (char*)scanned->end)
                     ((Notifier*)FUN_00b3d4f0(ba5650::FUN_00ba57f0((int*)key, 2)))->Notify();
-                *(char*)((VBlk*)m)->FindOrAdd2((WKey const*)key) = 1;
+                *(char*)((VBlk*)scanned)->FindOrAdd2((WKey const*)key) = 1;
             }
         }
     }

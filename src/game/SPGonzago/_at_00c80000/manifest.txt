@@ -12,3 +12,4 @@
 ../src/game/SPGonzago/_at_00c80000.cpp  _FUN_00c8d000  00c8d000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c80000.cpp  _FUN_00c8d060  00c8d060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c80000.cpp  ?Find@FloatMap@@QAEPAMABI@Z  00c8c550  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c80000.cpp  _FUN_00c8ce40  00c8ce40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

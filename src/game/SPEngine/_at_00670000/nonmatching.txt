@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 00670200  328   reset: complete behaviour; equiv WEAK (164 valid, 80.1% cov); the row-text eastl::assign call and the window/card release loop scheduling differ
-00670370  316   row resolve: complete behaviour; equiv WEAK (227 valid, 26.3% cov); guard lowered to x-1 <= 0xfffffffd (literal-id path only for id in [1, 0xfffffffe]); cString build + assign order and the lookup tail differ
 00670610  412   state reconcile: complete behaviour; equiv PASS (254 valid, 74.5% cov); our 422 bytes vs 388 - id compare chains, row resolve and SetID tail scheduling differ
 006708d0  1309  SP::cGalaxyGameEntryImpl::DeleteGame: complete behaviour (key scan, 0x118-record walk, 3-way state machine, ResourceMan resync); original keeps the layout cursor in ebx and builds the pollinator-debug temp inline, cl here keeps fewer values live and orders the vcall/copy sequence differently
 00671440  0  other: moved from match/slices/s006708d0/s006708d0.cpp

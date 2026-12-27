@@ -2667,48 +2667,49 @@ void D::Update(float dt, float t, float)
 }
 
 // @ 0x00abca30
-int Func_abca30(void* desc, uint* out, int limit)
+int Func_abca30(void* context, void* desc, uint* out, int limit)
 {
     char* d = (char*)desc;
     int count = 0;
     if (*(uint8*)(d + 8) == 0xa) {
-        int n = (int)((*(uint*)(d + 0x70) - *(uint*)(d + 0x6c)) / 0x28);
+        int n = (*(int*)(d + 0x70) - *(int*)(d + 0x6c)) / 0x28;
         for (int i = 0; i < n; ++i) {
-            char* e = *(char**)(d + 0x6c) + i * 0x28;
-            uint a = *(uint*)(e + 8);
-            uint b = *(uint*)(e + 0xc);
-            if (b <= 0 && a < 0x40)
-                continue;
-            if ((a & b) == 0xffffffff)
-                continue;
-            ++count;
-            if (limit > 0) {
-                out[0] = a; out[1] = b; out[2] = 0;
-                out += 4; --limit;
+            unsigned __int64 id = *(unsigned __int64*)(*(char**)(d + 0x6c) + i * 0x28 + 8);
+            if (id >= 0x40 && id != 0xffffffffffffffffui64) {
+                ++count;
+                if (limit > 0) {
+                    *(unsigned __int64*)out = id;
+                    out[2] = 0;
+                    out += 4;
+                    --limit;
+                }
             }
         }
-        int m = (int)((*(uint*)(d + 0xd4) - *(uint*)(d + 0xd0)) >> 3);
+        int m = (*(int*)(d + 0xd4) - *(int*)(d + 0xd0)) >> 3;
         for (int i = 0; i < m; ++i) {
-            uint* e = (uint*)(*(uint*)(d + 0xd0) + i * 8);
-            uint a = e[0], b = e[1];
-            if ((a & b) == 0xffffffff)
-                continue;
-            ++count;
-            if (limit > 0) {
-                out[0] = a; out[1] = b; out[2] = 0;
-                out += 4; --limit;
+            unsigned __int64 id = (*(unsigned __int64**)(d + 0xd0))[i];
+            if (id != 0xffffffffffffffffui64) {
+                ++count;
+                if (limit > 0) {
+                    *(unsigned __int64*)out = id;
+                    out[2] = 0;
+                    out += 4;
+                    --limit;
+                }
             }
         }
-        return count;
+    } else {
+        unsigned __int64 id = *(unsigned __int64*)(d + 0x60);
+        if (id != 0xffffffffffffffffui64) {
+            count = 1;
+            if (limit > 0) {
+                *(unsigned __int64*)out = id;
+                out[2] = 0;
+                _ReadWriteBarrier();
+            }
+        }
     }
-    uint a = *(uint*)(d + 0x60);
-    uint b = *(uint*)(d + 0x64);
-    if ((a & b) == 0xffffffff)
-        return count;
-    if (limit <= 0)
-        return 1;
-    out[0] = a; out[1] = b; out[2] = 0;
-    return 1;
+    return count;
 }
 
 // @ 0x00abcb60
