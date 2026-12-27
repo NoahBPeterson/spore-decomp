@@ -97,7 +97,9 @@ struct cList {  // defined in SPGonzago/SPAudioPlayerCityMusic.cpp
     void FUN_00eada10(const int*);  // 0x00eada10
 };
 struct Vec3;
-struct cEmpire {  // defined in SPGonzago/SPEmpire.cpp
+struct cEmpire {  // defined in SPGonzago/SPEmpire.cpp; the constructor in SPGonzago/SPUIRares.cpp
+    char mPad_000[0xd8];
+    cEmpire();  // 0x01064a30
     void FUN_00c30fa0(const Vec3*);  // 0x00c30fa0
 };
 struct ResourceKey {
@@ -373,9 +375,8 @@ struct KeyList {   // eastl::list<uint32_t> at cPanel+0x74
 };
 void  FUN_00c58360(void* key);                          // 0x00c58360
 void* __fastcall FUN_00e1f390(void* self);   // ctor of badges layout (0xe1f390)
-void* FUN_01064a30();   // ctor (0x1064a30)
-void* FUN_01063360();   // ctor (0x1063360)
-void* FUN_00e31050();   // cUIFlashWindowManager ctor (0xe31050)
+void* __fastcall FUN_01063360(void* self, void* edx);   // ctor (0x1063360)
+MgrCard* __fastcall FUN_00e31050(MgrCard* self);   // cUIFlashWindowManager ctor (0xe31050)
 // ---- items of slice s00e18d40 end
 
 // ---- items of slice s00e1d020 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1651,97 +1652,74 @@ void cPanel::FUN_00e19830(int a, int b)
     ((cPanel*)((char*)this - 4))->FUN_00e19780();
 }
 
+static __forceinline void* CreateBadgesLayout_s00e1_9850() { void* const o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0); return o ? FUN_00e1f390(o) : 0; }
+static __forceinline void* CreateMissionPanel_s00e1_9850() { void* const o = operator new(0x98, kAllocNameUI, 0, 0, 0, 0); return o ? ((cMissionPanelDerived*)o)->Construct() : 0; }
+static __forceinline void* CreateEmpire_s00e1_9850() { return new (kAllocNameUI, 0, 0, 0, 0) cEmpire(); }
+static __forceinline void* CreateToolWindow_s00e1_9850() { void* const o = operator new(0x150, kAllocNameUI, 0, 0, 0, 0); return o ? ((cToolWindow*)o)->FUN_0107ae70() : 0; }
+static __forceinline void* CreateBadgesPanel_s00e1_9850() { void* const o = operator new(0x1b0, kAllocNameUI, 0, 0, 0, 0); return o ? ((void*(__thiscall*)(void*))FUN_01063360)(o) : 0; }
+
 // @ 0x00e19850
 bool cPanel::FUN_00e19850(int mode)
 {
-    bool ok = true;
     FUN_00e19780();
     mMode = mode;
+    bool ok = true;
     switch (mode) {
-    case (int)0x1654c00:
+    case 0x1654c00:
         ((cUIMissionCardPanel*)this)->InitHints((void*)0x375e8335);
-        {
-            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
-            o = o ? FUN_00e1f390(o) : 0;
-            FUN_00e19590(-0xf, o);
-        }
+        FUN_00e19590(-0xf, CreateBadgesLayout_s00e1_9850());
         ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xf);
         break;
-    case (int)0x1654c01:
+    case 0x1654c01:
         ((cUIMissionCardPanel*)this)->InitHints((void*)0x2a843c80);
-        {
-            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
-            o = o ? FUN_00e1f390(o) : 0;
-            FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
-            o2 = o2 ? ((cMissionPanelDerived*)o2)->Construct() : 0;
-            FUN_00e19590(-0xe, o2);
-        }
+        FUN_00e19590(-0xf, CreateBadgesLayout_s00e1_9850());
+        FUN_00e19590(-0xe, CreateMissionPanel_s00e1_9850());
         ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
-    case (int)0x1654c02:
+    case 0x1654c02:
         ((cUIMissionCardPanel*)this)->InitHints((void*)0x71b4193f);
-        {
-            void* o = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
-            o = o ? FUN_00e1f390(o) : 0;
-            FUN_00e19590(-0xf, o);
-            void* o2 = operator new(0xe8, kAllocNameUI, 0, 0, 0, 0);
-            o2 = o2 ? FUN_00e1f390(o2) : 0;
-            FUN_00e19590(0x6722bd6, o2);
-            void* o3 = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
-            o3 = o3 ? ((cMissionPanelDerived*)o3)->Construct() : 0;
-            FUN_00e19590(-0xe, o3);
-        }
+        FUN_00e19590(-0xf, CreateBadgesLayout_s00e1_9850());
+        FUN_00e19590(0x6722bd6, CreateBadgesLayout_s00e1_9850());
+        FUN_00e19590(-0xe, CreateMissionPanel_s00e1_9850());
         ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
-    case (int)0x1654c04:
+    case 0x1654c04:
         ((cUIMissionCardPanel*)this)->InitHints((void*)0x5f7781f5);
-        {
-            void* o = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
-            o = o ? ((cMissionPanelDerived*)o)->Construct() : 0;
-            FUN_00e19590(-0xe, o);
-        }
+        FUN_00e19590(-0xe, CreateMissionPanel_s00e1_9850());
         ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
-    case (int)0x1654c05:
+    case 0x1654c05:
         ((cUIMissionCardPanel*)this)->InitHints((void*)0xd9b09d9d);
-        {
-            void* o = operator new(0x98, kAllocNameUI, 0, 0, 0, 0);
-            o = o ? ((cMissionPanelDerived*)o)->Construct() : 0;
-            FUN_00e19590(-0xe, o);
-            void* o2 = operator new(0xd8, kAllocNameUI, 0, 0, 0, 0);
-            o2 = o2 ? FUN_01064a30() : 0;
-            FUN_00e19590(-0xd, o2);
-            void* o3 = operator new(0x150, kAllocNameUI, 0, 0, 0, 0);
-            o3 = o3 ? ((cToolWindow*)o3)->FUN_0107ae70() : 0;
-            FUN_00e19590(-0xb, o3);
-            void* o4 = operator new(0x1b0, kAllocNameUI, 0, 0, 0, 0);
-            o4 = o4 ? FUN_01063360() : 0;
-            FUN_00e19590(-0xc, o4);
-        }
+        FUN_00e19590(-0xe, CreateMissionPanel_s00e1_9850());
+        FUN_00e19590(-0xd, CreateEmpire_s00e1_9850());
+        FUN_00e19590(-0xb, CreateToolWindow_s00e1_9850());
+        FUN_00e19590(-0xc, CreateBadgesPanel_s00e1_9850());
         ((cUIMissionCardPanel*)this)->SetSlotAndMission(-0xe);
         break;
     default:
-        return false;
+        ok = false;
+        break;
     }
-    if (SP::CheatManager()) {
-        void* cmd = operator new(0x10, kAllocNameUI, 0, 0, 0, 0);
-        if (cmd) {
-            new (cmd) EA::ArgScript::cCommandBase();
-            *(void**)cmd = vtbl_1480080;
+    if (ok) {
+        if (SP::CheatManager()) {
+            void* const command = operator new(0x10, kAllocNameUI, 0, 0, 0, 0);
+            if (command) {
+                new (command) EA::ArgScript::cCommandBase();
+                *(void**)command = vtbl_1480080;
+            }
         }
-    }
-    {
-        void* wm = operator new(0x58, "UI/cUIFlashWindowManager", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-        wm = wm ? FUN_00e31050() : 0;
-        void* old = mWinMgr;
-        if (wm != old) {
-            if (wm) (*(void(__thiscall**)(void*))((char*)Vt(wm) + 4))(wm);
-            mWinMgr = wm;
-            if (old) (*(void(__thiscall**)(void*))((char*)Vt(old) + 8))(old);
+        {
+            void* const place = operator new(0x58, "UI/cUIFlashWindowManager", 0, 0, 0, 0);
+            void* const manager = place ? FUN_00e31050((MgrCard*)place) : 0;
+            void* const old = mWinMgr;
+            if (manager != old) {
+                if (manager) (*(void(__thiscall**)(void*))((char*)Vt(manager) + 4))(manager);
+                mWinMgr = manager;
+                if (old) (*(void(__thiscall**)(void*))((char*)Vt(old) + 8))(old);
+            }
         }
+        ((cStripListener*)mWinMgr)->Init();
     }
-    ((cStripListener*)mWinMgr)->Init();
     return ok;
 }
 

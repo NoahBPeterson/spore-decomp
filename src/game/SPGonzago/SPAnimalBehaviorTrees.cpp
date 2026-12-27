@@ -2070,6 +2070,41 @@ inline float Clamp(float x, float lo, float hi)
 }
 }
 namespace SP {
+// Helpers of THROW_OBJECT_Tick.
+__forceinline Vec3 Sum_s00d7f790(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vec3 BoxCenter_s00d7f790(const Box& b)
+{
+    const Vec3 sum(Sum_s00d7f790(b.lo, b.hi));
+    return Vec3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
+__forceinline Vec3 Unit_s00d7f790(const Vec3& v)
+{
+    float z = v.z;
+    float y = v.y;
+    float x = v.x;
+    float inv = 1.0f / (float)sqrt(x * x + y * y + z * z + 1e-8f);
+    return Vec3(inv * x, inv * y, inv * z);
+}
+__forceinline Vec3 Scaled_s00d7f790(const Vec3& v, float s) { return Vec3(v.x * s, v.y * s, v.z * s); }
+__forceinline void Set_s00d7f790(Vec3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+__forceinline float Normalize_s00d7f790(Vec3& v)          // -> the old length
+{
+    float length = (float)sqrt(v.x * v.x + (v.y * v.y + v.z * v.z));
+    float f = 1.0f / (length + 1.5258789e-05f);
+    v.x *= f;
+    v.y *= f;
+    v.z *= f;
+    return length;
+}
+__forceinline bool Attackable_s00d7f790(AnimTarget* attack, SpatialObj* object)
+{
+    return attack && attack->mWeight > 0.0f && object != attack->GetTarget();
+}
 inline uint32_t ThrowAnimID(const ThrowState* st)
 {
     return (st->mbAlt ? 0x1485642 : 0) + 0x3ab8894;
@@ -3775,7 +3810,7 @@ class cAnimNode_s00d8_a2a0 {
 public:
     uint32_t pad00[3];                            // +0x00
     union { int mKind; float mf0c; };             // +0x0c
-    float    mf10;                                // +0x10
+    union { float mf10; int mi10; };              // +0x10
 };
 class cCreatureSettings_s00d8_a2a0 {
 public:
@@ -3937,6 +3972,13 @@ public:
 
     cArchetypeOwner*& GetOwner() { return mpOwner; }
 };
+
+static __forceinline cSPVector3 Difference_s00d8_a2a0(const Vec3Pod& a, const Vec3Pod& b)
+{
+    const ::SP::Vector3_s00d7_ff20 d(a.x - b.x, a.y - b.y, a.z - b.z);
+    return cSPVector3(d.x, d.y, d.z);
+}
+static __forceinline cSpotServer* AsSpotServer_s00d8af20(cRefObject* spot) { return spot != 0 ? (cSpotServer*)spot->Query(0x4f396a66) : 0; }
 
 struct StateReceiveItem {                          // 0xd8a2a0 / 0xd8a500
     int      m0;                                   // +0x00
@@ -11269,120 +11311,102 @@ bool __cdecl FUN_00d7f730(Creature_s00d7f730* pCreature, int, int, int, int, Sta
 namespace SP {
 bool THROW_OBJECT_Tick(cSPCreatureBase_s00d7_f790* c, int, int, int, int, ThrowState* st)
 {
-    AnimTarget* idle = c->mpAnimOwner->mgr.PlayIdleAnimation(0, 0x40000);
-    AutoRefCount<SpatialObj>* ref = &st->mTarget;
-    if (!ref->mpObject)
+    AnimTarget* idle = (AnimTarget*)((::Stimuli*)&c->mpAnimOwner->mgr)->Find(0, 0x40000);
+    AutoRefCount<SpatialObj>& target = st->mTarget;
+    if (!target.mpObject)
         return false;
 
-    SpatialObj* cast = 0;
+    SpatialObj* goal = 0;
     if (idle)
-        cast = (SpatialObj*)QueryStimulus((::cStimulusContext*)idle, 0x1186577);
-    Vec3 pos = g_defaultThrowPos;
+        goal = (SpatialObj*)QueryStimulus((::cStimulusContext*)idle, 0x1186577);
+    Vec3 pos(g_defaultThrowPos);
+    AnimTarget* context;
+    AnimTarget* attack;
 
-    if (cast && cast != ref->mpObject) {
-        Box tmp;
-        const Box* b = cast->GetBoundingBox(&tmp);
-        Vec3 center((b->lo.x + b->hi.x) * 0.5f, (b->hi.y + b->lo.y) * 0.5f, (b->hi.z + b->lo.z) * 0.5f);
-        pos = center;
+    if (goal && goal != target.mpObject) {
+        Box box;
+        pos = BoxCenter_s00d7f790(*goal->GetBoundingBox(&box));
+    }
+    else if (c->IsCreature()
+             && (context = (AnimTarget*)((::Stimuli*)&c->mpAnimOwner->mgr)->Find(0x400, 0)) != 0
+             && Attackable_s00d7f790(attack = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)context), target.mpObject)) {
+        pos = *attack->GetTarget()->GetPosition();
     }
     else {
-        bool found = false;
-        if (c->IsCreature()) {
-            AnimTarget* h2 = c->mpAnimOwner->mgr.PlayIdleAnimation(0x400, 0);
-            if (h2) {
-                AnimTarget* at = (AnimTarget*)::GetStimulusCreature((::cStimulusContext*)h2);
-                if (at && at->mWeight > 0.0f) {
-                    SpatialObj* cur = ref->mpObject;
-                    if (cur != at->GetTarget()) {
-                        const Vec3* p = at->GetTarget()->GetPosition();
-                        pos.x = p->x;
-                        pos.y = p->y;
-                        pos.z = p->z;
-                        found = true;
-                    }
-                }
-            }
-        }
-        if (!found) {
-            Loco* L = &c->mLoco;
-            float h = L->GetHeight() + 50.0f;
-            Vec3 ftmp;
-            const Vec3* f = L->GetForward(&ftmp);
-            float inv = 1.0f / sqrtf(f->x * f->x + f->y * f->y + f->z * f->z + 1e-8f);
-            Vec3 off((inv * f->x) * h, (inv * f->y) * h, (inv * f->z) * h);
-            const Vec3* lp = L->GetPosition();
-            pos = Vec3(lp->x + off.x, lp->y + off.y, lp->z + off.z);
-        }
+        Loco& loco = c->mLoco;
+        float distance = loco.GetHeight() + 50.0f;
+        Vec3 forward;
+        const Vec3 offset(Scaled_s00d7f790(Unit_s00d7f790(*loco.GetForward(&forward)), distance));
+        const Vec3& position = *loco.GetPosition();
+        const Vec3 sum(position.x + offset.x, position.y + offset.y, position.z + offset.z);
+        pos.x = sum.x;
+        pos.y = sum.y;
+        pos.z = sum.z;
     }
 
     switch (st->mState) {
     case 0:
         if (c->mbCanMove) {
-            const Vec3* lp = c->mLoco.GetPosition();
-            Vec3 cp(lp->x, lp->y, lp->z);
-            Vec3 surf;
-            ((cPlanetModel_s00d7_f790*)::SP::PlanetModel())->DirectionToSurfacePosition(&surf, &pos);
-            Vec3 d(surf.x - cp.x, surf.y - cp.y, surf.z - cp.z);
-            Vec3 n;
-            normalized_safe(&n, &d);
-            Vec3 p2(n.x + cp.x, n.y + cp.y, n.z + cp.z);
-            c->MoveToPointAndFacingAtSpeed(2, &p2, &n, 1.0f, 2.0f);
+            Vec3 point(*c->mLoco.GetPosition());
+            Vec3 surface;
+            ((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surface, (const ::cSPVector3*)&pos);
+            const Vec3 difference(surface.x - point.x, surface.y - point.y, surface.z - point.z);
+            const Vec3 d(difference);
+            Vec3 facing;
+            normalized_safe(&facing, &d);
+            Vec3 destination(facing.x + point.x, facing.y + point.y, facing.z + point.z);
+            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&destination, (::Vec3f*)&facing, 1.0f, 2.0f);
             st->mState = 1;
         }
         break;
     case 1:
         if (c->mLoco.IsNearGoal()) {
-            c->PlayAnimationWithTarget(ThrowAnimID(st), &pos, st->mArg);
+            ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(ThrowAnimID(st), (void*)&pos, st->mArg);
             st->mState = 2;
             return true;
         }
         break;
     case 2: {
         float evt;
-        bool released = c->WaitForAnimEventOrEnd(g_throwEvent, &evt, ThrowAnimID(st), 0, 1);
+        char released = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_throwEvent, (unsigned int*)&evt, ThrowAnimID(st), 0, 1);
         if (!st->mbDone && released) {
-            FUN_00f20ba0(::FUN_00ad2670(*(::VObj* const*)(ref)), c);
-            c->FUN_00c15d50(ref->mpObject, 0, 0);
-            cInteractableObject_s00d7_f790* io = (cInteractableObject_s00d7_f790*)::FUN_00d7cf90(*(::VObj* const*)ref);
+            FUN_00f20ba0(::FUN_00ad2670(*(::VObj* const*)&target), c);
+            ((::cSPCreatureBase_s00c1_5310*)c)->FUN_00c15d50((unsigned int)target.mpObject, 0, 0);
+            cInteractableObject_s00d7_f790* io = (cInteractableObject_s00d7_f790*)::FUN_00d7cf90(*(::VObj* const*)&target);
             if (io)
                 io->mSub.Notify(&c->mNoAttackTimer);
-            float radius = ((cPlanetModel_s00d7_f790*)::SP::PlanetModel())->GetRadius();
-            Loco* L = &c->mLoco;
-            float v = L->GetSpeed() * 0.05f;
-            v = max(v, 10.0f);
-            if (c->IsCreature()) {
-                v = min(v, 20.0f);
-            }
-            else if (((cImpulseSystem*)::SP::GonzagoPhysics())->mField20 == 0) {
-                v = Clamp(v, 10.0f, 30.0f);
-            }
-            Box tmp1;
-            const Box* b1 = ref->mpObject->GetBoundingBox(&tmp1);
-            Vec3 c1((b1->lo.x + b1->hi.x) * 0.5f, (b1->hi.y + b1->lo.y) * 0.5f, (b1->hi.z + b1->lo.z) * 0.5f);
-            Vec3 d(pos.x - c1.x, pos.y - c1.y, pos.z - c1.z);
-            float len = sqrtf(d.z * d.z + d.y * d.y + d.x * d.x);
-            float f = 1.0f / (len + 1.5258789e-05f);
-            Vec3 dir(d.x * f, d.y * f, d.z * f);
-            float speed = ::VectorLength((const ::cSPVector3*)L->GetVelocity()) + v;
-            float t = -(len / v * 0.5f * radius);
-            float h = min(t, v);
-            Box tmp2;
-            const Box* b2 = ref->mpObject->GetBoundingBox(&tmp2);
-            Vec3 c2((b2->lo.x + b2->hi.x) * 0.5f, (b2->hi.y + b2->lo.y) * 0.5f, (b2->hi.z + b2->lo.z) * 0.5f);
-            Vec3 n2;
-            const Vec3* nn = normalized_safe(&n2, &c2);
-            Vec3 impulse(dir.x * speed + nn->x * h, dir.y * speed + nn->y * h, dir.z * speed + nn->z * h);
-            ((cImpulseSystem*)::SP::GonzagoPhysics())->ApplyImpulse(ref->mpObject, &impulse, 1);
-            ((cImpulseSystem*)::SP::GonzagoPhysics())->Follow(L, ref->mpObject, 0.5f);
+            ::cPlanetModel* planet = (::cPlanetModel*)::SP::PlanetModel();
+            float radius = planet->GetScale();
+            float speed = c->mLoco.GetSpeed() * 0.05f;
+            speed = max(speed, 10.0f);
+            if (c->IsCreature())
+                speed = min(speed, 20.0f);
+            else if (((cImpulseSystem*)::SP::GonzagoPhysics())->mField20 == 0)
+                speed = SseClamp(speed, 10.0f, 30.0f);
+
+            Box box;
+            const Vec3 middle(BoxCenter_s00d7f790(*target.mpObject->GetBoundingBox(&box)));
+            Vec3 direction;
+            Set_s00d7f790(direction, pos.x - middle.x, pos.y - middle.y, pos.z - middle.z);
+            float length = Normalize_s00d7f790(direction);
+            float forward = ::VectorLength((const ::cSPVector3*)c->mLoco.GetVelocity()) + speed;
+            float up = -(radius * (0.5f * (length / speed)));
+            if (up > speed)
+                up = speed;
+
+            Box box2;
+            const Vec3 center(BoxCenter_s00d7f790(*target.mpObject->GetBoundingBox(&box2)));
+            Vec3 normal;
+            const Vec3 impulse(Sum_s00d7f790(Scaled_s00d7f790(direction, forward), Scaled_s00d7f790(*normalized_safe(&normal, &center), up)));
+            ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->ApplyImpulse((::SP::cSpatialObject*)target.mpObject, *(const ::cSPVector3*)&impulse, true);
+            SpatialObj* thrown = target.mpObject;
+            ((::SP::cGonzagoPhysics*)::SP::GonzagoPhysics())->IgnoreCollisions((::SP::cSpatialObject*)&c->mLoco, (::SP::cSpatialObject*)thrown, 0.5f);
             st->mbDone = true;
         }
-        else {
-            SpatialObj* t = ref->mpObject;
-            if (t) {
-                void* iface = t->QueryInterface(0x398420d);
-                if (iface)
-                    ManageInteractiveOrnamentEventSFX((int*)iface, (uint8_t*)c);
-            }
+        else if (target.mpObject) {
+            void* iface = target.mpObject->QueryInterface(0x398420d);
+            if (iface)
+                ManageInteractiveOrnamentEventSFX((int*)iface, (uint8_t*)c);
         }
         if (c->AnimationFinished(ThrowAnimID(st)))
             return false;
@@ -12617,6 +12641,40 @@ bool __cdecl POSSE_IDLE_Tick(cSPCreatureBase_s00d8_24a0* self, int, int, int, in
 }
 }  // namespace SP
 
+// Helpers of FindStuffTick.
+struct TickState_s00d83370 {
+    int   mField0;
+    float mField4;
+    float mField8;
+};
+__forceinline float DistanceSq_s00d83370(const Vector3& a, const Vector3& b)
+{
+    float x = a.x - b.x;
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    return x * x + y * y + z * z;
+}
+__forceinline bool Farther_s00d83370(const Vector3& a, const Vector3& b, float limit)
+{
+    return DistanceSq_s00d83370(a, b) > limit * limit;
+}
+__forceinline void PlaceOf_s00d83370(Creature_s00d8_3230* self, BehaviourNode* pNode, Vector3& place, bool& havePlace)
+{
+    place = *pNode->mSpatial120.GetPosition();
+    int* pEnd = pNode->mpHandlesEnd;
+    for (int* pIt = pNode->mpHandles; pIt != pEnd; ++pIt) {
+        int handle = *pIt;
+        if (self->AcceptTarget(handle)) {
+            place = *((BehaviourNode*)handle)->mSpatial34.GetPosition();
+            havePlace = true;
+            return;
+        }
+    }
+    Vector3 scratch;
+    place = *pNode->GetPoint(&scratch, 1);
+    havePlace = true;
+}
+
 // @ 0x00d83230
 bool AvatarIdleTick(Creature_s00d8_3230* self, int arg2, int arg3, int arg4, int arg5, IdleTimer* pTimer, int arg7, float deltaTime)
 {
@@ -12673,168 +12731,129 @@ bool FindStuffTick(Creature_s00d8_3230* self, int arg2, int arg3, unsigned int f
                    int* pState, int arg7, float deltaTime)
 {
     FindStuffState* pFind = self->mpAgentManager->mpFindStuff;
-    if (pFind == 0 || pFind->IsFinished())
-        return false;
+    if (pFind != 0 && !pFind->IsFinished()) {
+        TickState_s00d83370* pTick = (TickState_s00d83370*)pState;
+        unsigned int skipDistanceCheck = flags & 0x10000;
+        if (skipDistanceCheck)
+            self->SetStealthed(1, 1);
 
-    bool skipDistanceCheck = (flags & 0x10000) != 0;
-    if (skipDistanceCheck)
-        self->SetStealthed(1, 1);
+        Creature_s00d8_3230* pCurrent = pFind->CurrentId();
+        if (pCurrent != self) {
+            Vector3* pSelfPos = self->mSpatial.GetPosition();
+            Vector3* pDestination = &pFind->mDestination;
 
-    Creature_s00d8_3230* pCurrent = pFind->CurrentId();
-    if (pCurrent != self) {
-        Vector3* pSelfPos = self->mSpatial.GetPosition();
-        Vector3* pDestination = &pFind->mDestination;
-
-        PlayHandle* pHandle = pCurrent->mpAgentManager->mOrders.Play(0x80000000, 0);
-        if (pHandle != 0) {
-            Creature_s00d8_3230* pWatched = (Creature_s00d8_3230*)::WatchMemoryBlock((::cStimulusContext*)((::cStimulusContext*)pHandle));
-            if (pWatched != 0 && pWatched->mFieldB5e == 0)
-                self->mpAgentManager->mOrders.PlayEx(0x80000000, 0, pHandle->mSpeed,
-                                                     pHandle->mSoundId);
-        }
-
-        ContextInfo* pInfo = self->mSpatial.GetContext();
-        float radius = ((float*)pState)[2];
-        Vector3* pFrom = pSelfPos;
-        if (pInfo->mField5c != 0)
-            pFrom = pInfo->GetFallbackPoint();
-
-        float dx = pFrom->x - pDestination->x;
-        float dy = pFrom->y - pDestination->y;
-        float dz = pFrom->z - pDestination->z;
-        float distSq = dx * dx + dy * dy + dz * dz;
-        if (distSq <= radius * radius) {
-            if (self->mSpatial.IsNearGoal() && *pState == 2) {
-                self->PlayGesture(0x715be665, 0.5f, 0.0f);
-                *pState = 3;
+            PlayHandle* pHandle = (PlayHandle*)((::Stimuli*)&pCurrent->mpAgentManager->mOrders)->Find(0x80000000, 0);
+            if (pHandle != 0) {
+                Creature_s00d8_3230* pWatched = (Creature_s00d8_3230*)::WatchMemoryBlock((::cStimulusContext*)pHandle);
+                if (pWatched != 0 && pWatched->mFieldB5e == 0)
+                    ((::Stimuli*)&self->mpAgentManager->mOrders)->Add(0x80000000, 0, pHandle->mSpeed, (::StimulusTarget*)pHandle->mSoundId);
             }
-            return true;
-        }
 
-        int speedClass = pCurrent->SpeedClass();
-        if (speedClass == 0)
-            speedClass = 2;
-        Vector3 target;
-        const void* pPoint = ((PlanetModelResult*)::SP::PlanetModel())->GetPoint(&target, pDestination);
-        self->MoveToPointAtSpeed(speedClass, pPoint, radius, radius);
-        if (!self->mSpatial.CanStep())
-            self->UpdateLocomotion(0);
-        *pState = 2;
-        return true;
-    }
-
-    if (*pState > 1)
-        *pState = 0;
-
-    if (!self->mpAgentManager->IsSourceEmpty()) {
-        if (self->mpAgentManager->QueueOrder(self, pState, 0))
-            return true;
-    }
-
-    pState[1] -= deltaTime;
-    if (*pState != 0)
-        return true;
-
-    Vector3* pSelfPos = self->mSpatial.GetPosition();
-    float radius = (self->Get()->mField108 > gkFoodSearchMinRadius)
-                       ? self->Get()->mField108 : gkFoodSearchDefaultRadius;
-    float radiusSq = radius * radius;
-
-    bool nearGoal = self->mSpatial.IsNearGoal();
-    if (!nearGoal && (flags & 0x10) != 0)
-        self->SetStealthed(1, 0);
-
-    Vector3 vec;
-    bool haveVec = false;
-
-    PlayHandle* pIdle = self->mpAgentManager->mOrders.Play(0x80000000, 0);
-    if (pIdle != 0) {
-        Creature_s00d8_3230* pWatch = (Creature_s00d8_3230*)::WatchMemoryBlock((::cStimulusContext*)((::cStimulusContext*)pIdle));
-        if (pWatch != 0 && pWatch->mFieldB5e == 0) {
-            bool closeEnough = true;
-            if (!skipDistanceCheck) {
-                Vector3* pPos = pWatch->mSpatial.GetPosition();
-                float dx = pPos->x - pSelfPos->x;
-                float dy = pPos->y - pSelfPos->y;
-                float dz = pPos->z - pSelfPos->z;
-                closeEnough = dx * dx + dy * dy + dz * dz < radiusSq;
+            ContextInfo* pInfo = self->mSpatial.GetContext();
+            float radiusSq = pTick->mField8 * pTick->mField8;
+            const Vector3* pFrom = pInfo->mField5c != 0 ? pInfo->GetFallbackPoint() : pSelfPos;
+            float dx = pFrom->x - pDestination->x;
+            float dy = pFrom->y - pDestination->y;
+            float dz = pFrom->z - pDestination->z;
+            float distSq = dx * dx;
+            distSq += dy * dy;
+            distSq += dz * dz;
+            if (distSq > radiusSq) {
+                int current = ((::cSPCreatureBase_s00c0_b750*)pCurrent)->FUN_00c0b750();
+                int speedClass = current == 0 ? 2 : current;
+                Vector3 target;
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)speedClass,
+                    (::Vec3f*)((PlanetModelResult*)::SP::PlanetModel())->GetPoint(&target, pDestination), pTick->mField8, pTick->mField8);
+                if (!self->mSpatial.CanStep())
+                    ((::CreatureBase_s00c1_4350*)self)->UpdateLocomotion(0);
+                pTick->mField0 = 2;
             }
-            if (closeEnough) {
-                vec = *pWatch->mSpatial.GetPosition();
-                haveVec = true;
-                if (pWatch->CheckState())
-                    vec = *self->Get()->GetPosition();
+            else if (((::CLocoObject*)&self->mSpatial)->IsNearGoal() && pTick->mField0 == 2) {
+                ((::CreatureBase*)self)->PlayAnimationRange(0x715be665, 0.5f, 0.0f);
+                pTick->mField0 = 3;
             }
         }
-    }
+        else {
+            if (pTick->mField0 > 1)
+                pTick->mField0 = 0;
 
-    PlayHandle* pObj = self->mpAgentManager->mOrders.Play(0, 0x100);
-    if (pObj != 0) {
-        BehaviourNode* pNode = (BehaviourNode*)(void*)QueryStimulus((::cStimulusContext*)pObj, 0x4f396a66);
-        if (pNode != 0) {
-            vec = *pNode->mSpatial120.GetPosition();
-            bool accepted = false;
-            for (int* pIt = pNode->mpHandles; pIt != pNode->mpHandlesEnd; ++pIt) {
-                if (self->AcceptTarget(*pIt)) {
-                    vec = *((BehaviourNode*)*pIt)->mSpatial34.GetPosition();
-                    accepted = true;
-                    break;
+            if (!(char)((::cAgentOrderManager*)self->mpAgentManager)->IsSourceEmpty()
+                    && self->mpAgentManager->QueueOrder(self, pState, 0))
+                return true;
+
+            pTick->mField4 -= deltaTime;
+            if (pTick->mField0 != 0)
+                return true;
+
+            Vector3* pSelfPos = self->mSpatial.GetPosition();
+            float radius = self->Get()->mField108 > gkFoodSearchMinRadius ? self->Get()->mField108 : gkFoodSearchDefaultRadius;
+            float radiusSq = radius * radius;
+
+            bool haveVec = false;
+            bool nearGoal = ((::CLocoObject*)&self->mSpatial)->IsNearGoal();
+            if (!nearGoal && (flags & 0x10) != 0)
+                self->SetStealthed(1, 0);
+
+            Vector3 vec;
+            PlayHandle* pIdle = (PlayHandle*)((::Stimuli*)&self->mpAgentManager->mOrders)->Find(0x80000000, 0);
+            if (pIdle != 0) {
+                Creature_s00d8_3230* pWatch = (Creature_s00d8_3230*)::WatchMemoryBlock((::cStimulusContext*)pIdle);
+                if (pWatch != 0 && pWatch->mFieldB5e == 0
+                        && (skipDistanceCheck || DistanceSq_s00d83370(*pWatch->mSpatial.GetPosition(), *pSelfPos) < radiusSq)) {
+                    vec = *pWatch->mSpatial.GetPosition();
+                    haveVec = true;
+                    if (((const ::SP::cSPCreatureBase*)pWatch)->IsStealthed())
+                        vec = *(Vector3*)((::SP::cNearNoun*)self->Get())->GetPosition();
                 }
             }
-            if (!accepted) {
-                Vector3 scratch;
-                vec = *pNode->GetPoint(&scratch, 1);
-            }
-        } else {
-            AltNode* pAlt = (AltNode*)(void*)QueryStimulus((::cStimulusContext*)pObj, 0x4ffcdeda);
-            if (pAlt == 0 || pAlt->IsBlocked()) {
-                self->mpAgentManager->mOrders.ClearAll(0, 0x100);
-                return false;
-            }
-            vec = *pAlt->mSpatial34.GetPosition();
-        }
-        haveVec = true;
-    }
 
-    if (nearGoal) {
-        pState[1] = gkSearchTimeout;
-        if (!haveVec) {
-            bool found = FindForageDestination((cCreatureBase*)self, (cSPVector3_s00d7_c3e0*)&vec);
-            haveVec = found;
-            Vector3* pPos = self->mSpatial.GetPosition();
-            float dx = vec.x - pPos->x;
-            float dy = vec.y - pPos->y;
-            float dz = vec.z - pPos->z;
-            if (dx * dx + dy * dy + dz * dz < gkOne || !found)
-                vec = *self->Get()->GetPosition();
+            PlayHandle* pObj = (PlayHandle*)((::Stimuli*)&self->mpAgentManager->mOrders)->Find(0, 0x100);
+            if (pObj != 0) {
+                BehaviourNode* pNode = (BehaviourNode*)(void*)QueryStimulus((::cStimulusContext*)pObj, 0x4f396a66);
+                if (pNode != 0) {
+                    PlaceOf_s00d83370(self, pNode, vec, haveVec);
+                }
+                else {
+                    AltNode* pAlt = (AltNode*)(void*)QueryStimulus((::cStimulusContext*)pObj, 0x4ffcdeda);
+                    if (pAlt == 0 || pAlt->IsBlocked()) {
+                        ((::Stimuli*)&self->mpAgentManager->mOrders)->ClearAll(0, 0x100);
+                        return false;
+                    }
+                    vec = *pAlt->mSpatial34.GetPosition();
+                    haveVec = true;
+                }
+            }
+
+            if (nearGoal) {
+                pTick->mField4 = gkSearchTimeout;
+                if (!haveVec) {
+                    haveVec = FindForageDestination((cCreatureBase*)self, (cSPVector3_s00d7_c3e0*)&vec);
+                    if (DistanceSq_s00d83370(vec, *self->mSpatial.GetPosition()) < gkOne || !haveVec)
+                        vec = *(Vector3*)((::SP::cNearNoun*)self->Get())->GetPosition();
+                }
+            }
+            else if (!haveVec) {
+                return true;
+            }
+
+            pFind->mDestination = vec;
+
+            bool moved = nearGoal && DistanceSq_s00d83370(vec, *self->mSpatial.GetPosition()) > gkOne;
+            if (!nearGoal) {
+                if (!Farther_s00d83370(*(Vector3*)::GetApproachPoint((::cRoad*)&self->mSpatial), vec, pTick->mField8))
+                    return true;
+            }
+            else if (!moved) {
+                return true;
+            }
+
+            ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAtSpeed((void*)2, (::Vec3f*)&vec, 1.0f, 2.0f);
+            if (!self->mSpatial.CanStep())
+                ((::cSPCreatureBase_s00c1_2310*)self)->InterruptAnimation(0x2481de5, -1, 0);
         }
-    } else if (!haveVec) {
         return true;
     }
-
-    pFind->mDestination = vec;
-
-    if (nearGoal) {
-        Vector3* pPos = self->mSpatial.GetPosition();
-        float dx = vec.x - pPos->x;
-        float dy = vec.y - pPos->y;
-        float dz = vec.z - pPos->z;
-        if (!(dx * dx + dy * dy + dz * dz > gkOne))
-            return true;
-    } else {
-        float limit = pState[2];
-        Vector3* pApproach = self->mSpatial.GetApproachPoint();
-        float dx = pApproach->x - vec.x;
-        float dy = pApproach->y - vec.y;
-        float dz = pApproach->z - vec.z;
-        if (dx * dx + dy * dy + dz * dz <= limit * limit)
-            return true;
-    }
-
-    self->MoveToPointAtSpeed(2, &vec, 1.0f, 2.0f);
-    if (!self->mSpatial.CanStep())
-        self->InterruptAnimation(0x2481de5, -1, 0);
-    return true;
+    return false;
 }
 
 // @ 0x00d83a60
@@ -12986,15 +13005,14 @@ struct S1 { int state; int target; };
 struct Rec36 { unsigned v[9]; };
 
 // ---------------------------------------------------------------------------------------------------
-struct CRef { Creature* p; };
 struct S2 { int state; char done; char pad5[3]; void* handle; };
 
 // @ 0x00d83b40
-bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* st)
+bool __cdecl Tick_AnimEvent(Creature* creature, void* a2, void* a3, void* a4, void* a5, S2* st)
 {
+    Creature* c = creature;
     switch (st->state) {
     case 0: {
-        Creature* c = h.p;
         if (c->FUN_00c0f570() == 0 && (AT(unsigned, c, 0xb58) & 8) == 0) {
             st->state = 3;
             return false;
@@ -13004,9 +13022,9 @@ bool __cdecl Tick_AnimEvent(CRef h, void* a2, void* a3, void* a4, void* a5, S2* 
         return true;
     }
     case 1: {
-        Creature* c = h.p;
-        bool ev = c->WaitForAnimEventOrEnd(g_Handle1590c34, &h, 0x3a74a08, 0, 1);
-        if (st->done == 0 && ev) {
+        unsigned int event;
+        char ended = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(g_Handle1590c34, &event, 0x3a74a08, 0, 1);
+        if (st->done == 0 && ended) {
             if (st->handle != 0) {
                 c->FUN_00c15d50(st->handle, 0, 0);
             } else {
@@ -16292,11 +16310,11 @@ bool __cdecl FUN_00d8a2a0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         st->mp18 = 0;
         st->m1c.mp = 0;
     }
-    cAnimNode_s00d8_a2a0* node = (cAnimNode_s00d8_a2a0*)c->mpBehavior->mHead.Play(0, 0x40000);
+    cAnimNode_s00d8_a2a0* node = (cAnimNode_s00d8_a2a0*)((::Stimuli*)&c->mpBehavior->mHead)->Find(0, 0x40000);
     if (node == 0 || node->mKind != 7)
         return false;
 
-    unsigned index = (unsigned)node->mf10;
+    int index = node->mi10;
     cGroup* grp = (cGroup*)(cRefObject*)QueryStimulus((::cStimulusContext*)node, 0xd0036e08);
     cGroup* old = st->mp18;
     if (grp != old) {
@@ -16306,7 +16324,7 @@ bool __cdecl FUN_00d8a2a0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
         if (old != 0)
             old->Release();
     }
-    st->m1c.Assign((cAsset*)st->mp18->At(index));
+    ((::P_00c70110*)&st->m1c)->assign((::O_00c70110*)st->mp18->At(index));
 
     if (st->mp18 == 0 || st->m1c.mp == 0)
         return false;
@@ -16320,27 +16338,22 @@ bool __cdecl FUN_00d8a2a0(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
     if (st->mp18->IndexOf(st->m1c.mp) == -1)
         return false;
 
-    const Vec3Pod* pos = st->m1c.mp->GetPosition();
-    Vec3Pod tmp;
-    cPlanetModel_s00d8_a2a0* planet = ((cPlanetModel_s00d8_a2a0* (__cdecl*)(Vec3Pod*, const Vec3Pod*))::SP::PlanetModel)(&tmp, pos);
-    st->mTarget = *planet->DirectionToSurfacePosition(&tmp, pos);
+    {
+        cSPVector3 surface;
+        st->mTarget = *(const Vec3Pod*)((const ::SP::cPlanetModel_s00b8_15a0__match*)::SP::PlanetModel())->DirectionToSurfacePosition(&surface, (const cSPVector3*)st->m1c.mp->GetPosition());
+    }
 
-    float speed = c->mLoco.GetRadius() * kPointThree;
-    speed = c->mLoco.GetRadius() + speed;
-    speed = st->mp18->mLoco.GetRadius() + speed;
+    cSpatialObject_s00d8_a2a0& other = st->mp18->mLoco;
+    float speed = other.GetRadius() + (c->mLoco.GetRadius() + c->mLoco.GetRadius() * kPointThree);
 
-    Vec3Pod diff;
-    Vec3Pod facing;
-    const Vec3Pod* lp = c->mLoco.GetPosition();
-    diff.x = st->mTarget.x - lp->x;
-    diff.y = st->mTarget.y - lp->y;
-    diff.z = st->mTarget.z - lp->z;
-    c->MoveToPointAndFacingAtSpeed(2, &st->mTarget, (Vec3Pod*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)&facing, (const ::rw::math::fpu::Vector3Template<float, 0>*)&diff), speed, g_f1470f1c);
+    const Vec3Pod& position = *c->mLoco.GetPosition();
+    cSPVector3 facing;
+    ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAndFacingAtSpeed((void*)2, (::Vec3f*)&st->mTarget, (::Vec3f*)::SP::normalized_safe(&facing, &Difference_s00d8_a2a0(st->mTarget, position)), speed, g_f1470f1c);
     c->FUN_00c14750(1);
     c->vf84(0, 0, 0);
     st->mf10 = 0.0f;
     st->mb14 = 0;
-    st->mb20 = (c->mpEatenState->mf590 == 0.0f);
+    st->mb20 = c->mpEatenState->mf590 == 0.0f ? 1 : 0;
     st->m24 = 0;
     st->m0 = 0;
     return true;
@@ -16558,73 +16571,64 @@ void __cdecl FUN_00d8ac30(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, Sta
 // @ 0x00d8af20
 bool __cdecl FUN_00d8af20(Citizen_s00d8_a2a0* c, void*, void*, void*, void*, StateBundle* st, void*, float dt)
 {
-    cTargetObject* tgt = st->mp0;
-    if (tgt == 0 || tgt->IsFinished()) {
-        c->mpBehavior->mHead.ClearAll(0, 0x100);
-        return false;
-    }
-    cRefObject* container = ((cGameMgr*)::SP::BundleManager())->GetContainer();
-    if (st->mp0->mpSpot != container) {
-        cRefObject* spot0 = st->mp0->mpSpot;
-        if (spot0 == 0 || spot0->Query(0x4f396a66) == 0) {
-            c->mpBehavior->mHead.ClearAll(0, 0x100);
+    Citizen_s00d8_a2a0* creature = c;
+    if (st->mp0 != 0 && !st->mp0->IsFinished()) {
+        cRefObject* holder = st->mp0->mpSpot;
+        if (holder != ((cGameMgr*)::SP::BundleManager())->GetContainer() && AsSpotServer_s00d8af20(st->mp0->mpSpot) == 0) {
+            ((::Stimuli*)&creature->mpBehavior->mHead)->ClearAll(0, 0x100);
             return false;
         }
-    }
-    cSpotServer* spot = 0;
-    if (st->mp0->mpSpot != 0)
-        spot = (cSpotServer*)st->mp0->mpSpot->Query(0x4f396a66);
+        cSpotServer* spot = AsSpotServer_s00d8af20(st->mp0->mpSpot);
 
-    switch (st->m08) {
-    case 0:
-        if (c->mLoco.FUN_00c422c0() <= kFourHundred)
-            c->SetStealthed(1, 0);
-        if (c->mLoco.IsNearGoal())
-            st->m08 = 1;
-        break;
+        switch (st->m08) {
+        case 0:
+            if (creature->mLoco.FUN_00c422c0() <= kFourHundred)
+                creature->SetStealthed(1, 0);
+            if (creature->mLoco.IsNearGoal())
+                st->m08 = 1;
+            break;
 
-    case 1: {
-        c->SetStealthed(0, 0);
-        float ratio = st->mf0c / st->mf10;
-        EatFood(c, kEatFoodRate * ratio * dt, 0x133b8599, 0);
-        cTargetObject* node = st->mp0;
-        float before = node->mf134;
-        float delta = ratio * dt;
-        st->mf0c = st->mf0c - delta;
-        st->mf10 = st->mf10 - dt;
-        cGameMgr* mgr = ((cGameMgr*)::SP::BundleManager());
-        mgr->FUN_00ac7d10(delta, node->mpSpot, node);
-        if (before - delta <= 0.0f || st->mf0c <= 0.0f) {
-            st->m08 = 2;
-            return true;
+        case 1: {
+            creature->SetStealthed(0, 0);
+            float ratio = st->mf0c / st->mf10;
+            EatFood(creature, kEatFoodRate * ratio * dt, 0x133b8599, 0);
+            float delta = ratio * dt;
+            st->mf0c -= delta;
+            st->mf10 -= dt;
+            cTargetObject* node = st->mp0;
+            float before = node->mf134;
+            ((::COrder*)::SP::BundleManager())->FUN_00ac7d10(delta, (int)node->mpSpot, (int)node);
+            if (before - delta <= 0.0f || st->mf0c <= 0.0f)
+                st->m08 = 2;
+            else if (st->m04 == 0 || creature->AnimationFinished(st->m04))
+                st->m04 = ((::CreatureBase_s00c1_4350*)creature)->PlayAnimationWithTarget(spot != 0 ? 0x6568320 : 0x6568374, (void*)st->mp0->mBundle.GetPosition(), -1);
+            break;
         }
-        if (st->m04 != 0 && !c->AnimationFinished(st->m04))
-            return true;
-        unsigned id = (spot != 0) ? 0x6568320 : 0x6568374;
-        st->m04 = c->PlayAnimationWithTarget(id, node->mBundle.GetPosition(), -1);
-        break;
-    }
 
-    case 2:
-        if (st->mp0 != 0) {
-            if (spot != 0)
-                spot->FindSpot(0xd, st->m14);
-            st->m14 = -1;
-            cTargetObject* ref = st->mp0;
-            if (ref != 0) {
-                st->mp0 = 0;
-                ref->Release();
+        case 2:
+            if (st->mp0 != 0) {
+                if (spot != 0)
+                    spot->FindSpot(0xd, st->m14);
+                st->m14 = -1;
+                cTargetObject* ref = st->mp0;
+                if (ref != 0) {
+                    st->mp0 = 0;
+                    ref->Release();
+                }
             }
-        }
-        if (st->m04 != 0 && !c->AnimationFinished(st->m04))
-            return true;
-        c->mpBehavior->mHead.ClearAll(0, 0x100);
-        return false;
+            if (st->m04 == 0 || creature->AnimationFinished(st->m04)) {
+                ((::Stimuli*)&creature->mpBehavior->mHead)->ClearAll(0, 0x100);
+                return false;
+            }
+            break;
 
-    default:
-        break;
+        default:
+            break;
+        }
+        return true;
     }
-    return true;
+    ((::Stimuli*)&creature->mpBehavior->mHead)->ClearAll(0, 0x100);
+    return false;
 }
 
 // @ 0x00d8b1a0

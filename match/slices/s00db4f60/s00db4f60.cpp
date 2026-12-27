@@ -15,6 +15,7 @@
 // Flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast (same module as the other SP::*_Tick behaviors).
 #include "types.h"
 #include <math.h>
+#include "sse_helpers.h"
 
 namespace nSPBehaviorTree { struct behavior_memory_block { uint32_t Data[32]; }; }
 using nSPBehaviorTree::behavior_memory_block;
@@ -27,21 +28,14 @@ struct Vec3 {
     Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
     Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
 };
-inline Vec3 operator-(const Vec3& a, const Vec3& b) { return Vec3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline Vec3 operator+(const Vec3& a, const Vec3& b) { return Vec3(a.x + b.x, a.y + b.y, a.z + b.z); }
+// Result of the vector operators: converted back to Vec3 where it is stored.
+struct Vec3Result : Vec3 {
+    Vec3Result(float ax, float ay, float az) : Vec3(ax, ay, az) {}
+};
+__forceinline Vec3Result operator-(const Vec3& a, const Vec3& b) { return Vec3Result(a.x - b.x, a.y - b.y, a.z - b.z); }
+__forceinline Vec3Result operator+(const Vec3& a, const Vec3& b) { return Vec3Result(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline Vec3Result operator*(const Vec3& a, float s) { return Vec3Result(a.x * s, a.y * s, a.z * s); }
 struct Quat { float x, y, z, w; };
-
-// Clamp to [lo, hi]: the original uses the SSE maxss/minss helper.
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
 
 #define PV(n) virtual void pv##n();
 
@@ -55,7 +49,7 @@ struct Loco {
     PV(0c) PV(0d)
     virtual void SetPosition(const Vec3* p);                      // +0x38
     PV(0f) PV(10)
-    virtual void SetPositionAndOrientation(const Vec3* p, const Quat* q);   // +0x44
+    virtual void SetPositionAndOrientation(const Vec3& p, const Quat& q);   // +0x44
     virtual bool IsOnGround();                                    // +0x48 (name guessed)
     PV(13) PV(14) PV(15)
     virtual bool IsControlled();                                  // +0x58 (name guessed)
@@ -84,7 +78,7 @@ struct Community {                                                // object retu
         PV(00) PV(01) PV(02) PV(03) PV(04) PV(05) PV(06) PV(07) PV(08) PV(09) PV(0a)
         virtual const Vec3* GetPosition();                        // +0x2c
     } mAnchor;                                                    // +0x34
-    const Vec3* FUN_00c8ef20(Vec3* tmp);                          // 0xc8ef20
+    Vec3 FUN_00c8ef20();                                          // 0xc8ef20
 };
 
 class cTribe { public:
@@ -112,16 +106,22 @@ class cTribeModeStrategy { public:
     static cTribeModeStrategy* Instance();                        // 0xcd40b0
 };
 
+struct SpatialObjRef {                                            // AutoRefCount<cSpatialObject>, read only here
+    cSpatialObject* mpObject;
+    operator cSpatialObject*() const { return mpObject; }
+};
+
 struct SpatialObjVector {                                         // eastl::fixed_vector<AutoRefCount<cSpatialObject>, 8>
     cSpatialObject** mpBegin;
     cSpatialObject** mpEnd;
     cSpatialObject** mpCapacity;
     uint32_t pad0c[2];
-    volatile uint32_t mnFlags;                                    // +0x14
+    uint32_t mnFlags;                                             // +0x14
     cSpatialObject* mBuffer[8];                                   // +0x18
     SpatialObjVector() { mnFlags = 0; mpBegin = mBuffer; mpEnd = mBuffer; mpCapacity = mBuffer + 8; }
     ~SpatialObjVector();                                          // 0xad92d0
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    const SpatialObjRef& operator[](unsigned i) const { return ((const SpatialObjRef*)mpBegin)[i]; }
 };
 
 struct cSpatialQuery {
@@ -131,9 +131,9 @@ struct cSpatialQuery {
 };
 
 class cPlanetModel { public:
-    void DirectionToSurfacePosition(Vec3* out, const Vec3* in);                          // 0xb815a0
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos, const Vec3* dir);          // 0xb7f250
-    Quat* BuildSurfaceOrientation(Quat* out, const Vec3* pos);                           // 0xb7f190
+    Vec3 DirectionToSurfacePosition(const Vec3& in);                                     // 0xb815a0
+    Quat BuildSurfaceOrientation(const Vec3& pos, const Vec3& dir);                      // 0xb7f250
+    Quat BuildSurfaceOrientation(const Vec3& pos);                                       // 0xb7f190
 };
 
 struct GlobalObj {                                                // FUN_00b3d2b0() result
@@ -180,7 +180,7 @@ GlobalObj*     FUN_00b3d2b0();                                    // 0xb3d2b0
 cPlanetModel*  PlanetModel();                                     // 0xb3d350
 void*          GetCurrentGameMode();                              // 0xb5b800
 cSPCreatureCitizen* FUN_00ae66f0(cSpatialObject* o);              // 0xae66f0 (cdecl)
-Vec3* normalized_safe(Vec3* out, const Vec3* in);                 // 0x449c20 (cdecl)
+Vec3 normalized_safe(const Vec3& in);                             // 0x449c20 (cdecl)
 float GetPropertyT_float(PropertyList* list, uint32_t id, float def);   // 0x4e1c70 SP::GetPropertyT<float> (cdecl)
 extern PropertyList* g_DebugProps;                                // 0x1581288
 
@@ -197,6 +197,20 @@ struct TAKE_OUT_TOOL_memory_block {
 
 static const uint32_t kAnimTakeOut = 0x2c39200;
 
+// Moves the creature's animation weight towards `target` and returns the new weight.
+__forceinline float BlendAnimWeight(cSPCreatureCitizen* creature, float target, float time)
+{
+    float p = pow((double)0.1f, (double)time);
+    float kept = p * creature->mpAnim->mWeight;
+    return kept + (1.0f - p) * target;
+}
+
+__forceinline Vec3 DirectionTo(const Vec3& to, const Vec3& from)
+{
+    Vec3 delta = to - from;
+    return normalized_safe(delta);
+}
+
 // =====================================================================
 // @ 0x00db5300  SP::TRIBE_TAKE_OUT_TOOL_Tick
 // =====================================================================
@@ -212,7 +226,7 @@ bool TRIBE_TAKE_OUT_TOOL_Tick(void* pSelf, double, uint32_t flags, uint32_t, beh
         cTribeModeStrategy* strat = cTribeModeStrategy::Instance();
         if (strat && strat->GetUIController()) {
             float pct = ((mem->mDuration - tribe->mTimer) / mem->mDuration) * 100.0f;
-            pct = Clamp(pct, 0.0f, 100.0f);
+            pct = SseClamp(pct, 0.0f, 100.0f);
             strat->GetUIController()->FUN_00cca000(creature, pct);
         }
     }
@@ -230,14 +244,11 @@ bool TRIBE_TAKE_OUT_TOOL_Tick(void* pSelf, double, uint32_t flags, uint32_t, beh
                     return true;
                 }
                 float p = pow((double)0.1f, (double)dt);
-                AnimState* anim = creature->mpAnim;
-                anim->mWeight = (1.0f - p) * 0.01f + p * anim->mWeight;
+                creature->mpAnim->mWeight = (1.0f - p) * 0.01f + p * creature->mpAnim->mWeight;
             }
             return true;
         }
-        if (!creature->mbFlagB5e)
-            return false;
-        {
+        if (creature->mbFlagB5e) {
             uint32_t animId = 0x2481db4;
             if ((flags & 1) && tribe->GetAdultPopulation() < 2)
                 animId = 0x5f0eaa9;
@@ -249,51 +260,51 @@ bool TRIBE_TAKE_OUT_TOOL_Tick(void* pSelf, double, uint32_t flags, uint32_t, beh
                     FUN_00b3d2b0()->FUN_00ac7de0(o->FUN_00cee330(), FUN_00b3d2b0()->FUN_00ac79d0());
                 }
             }
-        }
-        mem->mPlayTimer = mem->mPlayTimer - dt;
-        if (mem->mPlayTimer <= 0.0f) {
-            if (!loco->IsOnGround()) {
-                creature->SetCurrentToolEffect(0, -1);
-                const Vec3* c = creature->GetTribe()->GetCommunity()->mAnchor.GetPosition();
-                Vec3 p = *c;
-                Quat q;
-                loco->SetPositionAndOrientation(&p, PlanetModel()->BuildSurfaceOrientation(&q, &p));
-                mem->mState = 1;
-                return true;
+            mem->mPlayTimer = mem->mPlayTimer - dt;
+            if (mem->mPlayTimer <= 0.0f) {
+                if (loco->IsOnGround()) {
+                    mem->mbReady = true;
+                } else {
+                    creature->SetCurrentToolEffect(0, -1);
+                    Vec3 p = *creature->GetTribe()->GetCommunity()->mAnchor.GetPosition();
+                    loco->SetPositionAndOrientation(p, PlanetModel()->BuildSurfaceOrientation(p));
+                    mem->mState = 1;
+                    return true;
+                }
             }
-            mem->mbReady = true;
-        }
-        if (GetCurrentGameMode() == (void*)0x1654c02 && loco->IsOnGround() && (flags & 0x1000) && creature->mpAnim) {
-            mem->mCrowdTimer = mem->mCrowdTimer - dt;
-            if (creature->mField50) {
-                mem->mBlend = 1.0f;
-            } else if (mem->mCrowdTimer < 0.0f) {
-                mem->mCrowdTimer = 1.0f;
-                mem->mBlend = 1.0f;
-                const Vec3* pos = loco->GetPosition();
-                float radius = loco->GetFootprintRadius();
-                SpatialObjVector v;
-                if (FUN_00b3d240()->QueryRadius(pos, radius + radius, &v, 0, 0, 0)) {
-                    unsigned n = v.size();
-                    for (unsigned i = 0; i < n; ++i) {
-                        cSPCreatureCitizen* other = FUN_00ae66f0(v.mpBegin[i]);
-                        if (other && other != creature && !other->mbFlagB5e) {
-                            const Vec3* op = other->mLoco.GetPosition();
-                            Vec3 d = *op - *pos;
-                            float r2 = other->mLoco.GetFootprintRadius() + radius;
-                            if (r2 * r2 > d.z * d.z + d.y * d.y + d.x * d.x) {
-                                mem->mBlend = GetPropertyT_float(g_DebugProps, 0xfd4fd8dc, 0.4f);
-                                break;
+            if (GetCurrentGameMode() == (void*)0x1654c02 && loco->IsOnGround() && (flags & 0x1000) && creature->mpAnim) {
+                mem->mCrowdTimer = mem->mCrowdTimer - dt;
+                if (creature->mField50) {
+                    mem->mBlend = 1.0f;
+                } else if (mem->mCrowdTimer < 0.0f) {
+                    mem->mCrowdTimer = 1.0f;
+                    mem->mBlend = 1.0f;
+                    const Vec3* pos = loco->GetPosition();
+                    float radius = loco->GetFootprintRadius();
+                    SpatialObjVector v;
+                    if (FUN_00b3d240()->QueryRadius(pos, radius + radius, &v, 0, 0, 0)) {
+                        unsigned n = v.size();
+                        for (unsigned i = 0; i < n; ++i) {
+                            cSPCreatureCitizen* other = FUN_00ae66f0(v[i]);
+                            if (other && other != creature && !other->mbFlagB5e) {
+                                const Vec3* op = other->mLoco.GetPosition();
+                                Vec3 d = *op - *pos;
+                                float r2 = other->mLoco.GetFootprintRadius() + radius;
+                                if (d.x * d.x + d.y * d.y + d.z * d.z < r2 * r2) {
+                                    mem->mBlend = GetPropertyT_float(g_DebugProps, 0xfd4fd8dc, 0.4f);
+                                    break;
+                                }
                             }
                         }
                     }
                 }
+                float p = pow((double)0.1f, (double)dt);
+                AnimState* anim = creature->mpAnim;
+                anim->mWeight = (1.0f - p) * mem->mBlend + p * anim->mWeight;
             }
-            float p = pow((double)0.1f, (double)dt);
-            AnimState* anim = creature->mpAnim;
-            anim->mWeight = (1.0f - p) * mem->mBlend + p * anim->mWeight;
+            return true;
         }
-        return true;
+        break;
     case 1:
         if (tribe->mbFlag556) {
             creature->vfc8(0);
@@ -309,21 +320,11 @@ bool TRIBE_TAKE_OUT_TOOL_Tick(void* pSelf, double, uint32_t flags, uint32_t, beh
             tribe->FUN_00c95cc0(creature);
             Community* comm = tribe->GetCommunity();
             const Vec3* home = comm->mAnchor.GetPosition();
-            Vec3 tmp;
-            const Vec3* from = comm->FUN_00c8ef20(&tmp);
-            Vec3 diff = *from - *home;
-            Vec3 dir;
-            normalized_safe(&dir, &diff);
-            float r = loco->GetFootprintRadius();
-            Vec3 off(dir.x * r, dir.y * r, dir.z * r);
-            Vec3 tmp2;
-            const Vec3* base = comm->FUN_00c8ef20(&tmp2);
-            Vec3 target = *base + off;
-            Vec3 surf;
-            PlanetModel()->DirectionToSurfacePosition(&surf, &target);
-            Quat orient;
-            PlanetModel()->BuildSurfaceOrientation(&orient, &surf, &dir);
-            loco->SetPositionAndOrientation(&surf, &orient);
+            Vec3 dir = DirectionTo(comm->FUN_00c8ef20(), *home);
+            Vec3 target = comm->FUN_00c8ef20() + dir * loco->GetFootprintRadius();
+            Vec3 surf = PlanetModel()->DirectionToSurfacePosition(target);
+            Quat orient = PlanetModel()->BuildSurfaceOrientation(surf, dir);
+            loco->SetPositionAndOrientation(surf, orient);
             creature->mpAnim->mWeight = 0.0f;
             creature->InterruptAnimation(kAnimTakeOut, -1, 0);
             if (loco->IsControlled()) {
@@ -344,11 +345,9 @@ bool TRIBE_TAKE_OUT_TOOL_Tick(void* pSelf, double, uint32_t flags, uint32_t, beh
                 creature->SetCurrentToolEffect(0x11, -1);
         }
         {
-            float w = pow((double)0.1f, (double)(dt * 0.33333334f));
-            AnimState* anim = creature->mpAnim;
-            float nw = w * anim->mWeight + (1.0f - w);
-            anim->mWeight = nw;
-            return !(0.95f < nw && creature->AnimationFinished(kAnimTakeOut));
+            float weight = BlendAnimWeight(creature, 1.0f, dt * 0.33333334f);
+            creature->mpAnim->mWeight = weight;
+            return 0.95f >= weight || !creature->AnimationFinished(kAnimTakeOut);
         }
     }
     return false;
@@ -366,10 +365,10 @@ struct DEATH_memory_block {
     bool  mbAnimStarted;   // +0x11
 };
 
-bool TRIBE_DEATH_Tick(cSPCreatureCitizen* creature, double, uint32_t flags,
+bool TRIBE_DEATH_Tick(cSPCreatureCitizen* pSelf, double, uint32_t flags,
                       unsigned char flags2, DEATH_memory_block* mem, void*, float dt)
 {
-    float radius;
+    cSPCreatureCitizen* creature = pSelf;
     if (mem->mbDying) {
         if (creature->mpAnim) {
             mem->mTimer1 = mem->mTimer1 - dt;
@@ -377,7 +376,7 @@ bool TRIBE_DEATH_Tick(cSPCreatureCitizen* creature, double, uint32_t flags,
                 creature->vfc8(0);
                 return true;
             }
-            float p = pow((double)0.1f, (double)(dt * 0.33333334f));
+            float p = pow(0.1f, dt * 0.33333334f);
             AnimState* anim = creature->mpAnim;
             anim->mWeight = p * anim->mWeight + (1.0f - p) * 0.01f;
         }
@@ -415,17 +414,20 @@ bool TRIBE_DEATH_Tick(cSPCreatureCitizen* creature, double, uint32_t flags,
             mem->mTimer2 = 1.0f;
             mem->mBlend = 1.0f;
             const Vec3* pos = creature->mLoco.GetPosition();
-            radius = creature->mLoco.GetFootprintRadius();
+            float radius = creature->mLoco.GetFootprintRadius();
             SpatialObjVector v;
             if (FUN_00b3d240()->QueryRadius(pos, radius + radius, &v, 0, 0, 0)) {
                 unsigned n = v.size();
                 for (unsigned i = 0; i < n; ++i) {
-                    cSPCreatureCitizen* other = FUN_00ae66f0(v.mpBegin[i]);
+                    cSPCreatureCitizen* other = FUN_00ae66f0(v[i]);
                     if (other && other != creature && !other->mbFlagB5e) {
                         const Vec3* op = other->mLoco.GetPosition();
-                        Vec3 d = *op - *pos;
+                        Vec3 d(op->x - pos->x, op->y - pos->y, op->z - pos->z);
                         float r = other->mLoco.GetFootprintRadius() + radius;
-                        if (d.z * d.z + d.y * d.y + d.x * d.x < r * r) {
+                        float x2 = d.x * d.x;
+                        float y2 = d.y * d.y;
+                        float z2 = d.z * d.z;
+                        if (x2 + y2 + z2 < r * r) {
                             mem->mBlend = GetPropertyT_float(g_DebugProps, 0xfd4fd8dc, 0.4f);
                             break;
                         }
@@ -434,8 +436,7 @@ bool TRIBE_DEATH_Tick(cSPCreatureCitizen* creature, double, uint32_t flags,
             }
         }
         float p = pow((double)0.1f, (double)dt);
-        AnimState* anim = creature->mpAnim;
-        anim->mWeight = p * anim->mWeight + (1.0f - p) * mem->mBlend;
+        creature->mpAnim->mWeight = p * creature->mpAnim->mWeight + (1.0f - p) * mem->mBlend;
     }
     return true;
     }
