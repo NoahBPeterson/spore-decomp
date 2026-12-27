@@ -1278,7 +1278,7 @@ struct VMap_s005d_36e0 : EntryMap {
   uint32_t cmp;
   VNodeBase anchor;  // +4 (this+0xd0 in the spine)
   uint32_t size, alloc;
-  inline VInfo* Index(const unsigned& key);
+  VInfo* Index(const unsigned& key);
   VInfo* subscript(cSPEditorBlock* const& key);  // @ 0x00632e90
 };
 void* RBTreeIncrement(void* n);  // @ 0x00921580
@@ -5123,7 +5123,7 @@ Value& Map::operator[](const unsigned& key)
     return it->second;
 }
 }  // namespace port_00632e90
-inline VInfo* VMap_s005d_36e0::Index(const unsigned& key)
+VInfo* VMap_s005d_36e0::Index(const unsigned& key)
 {
   return reinterpret_cast<VInfo*>(&(*reinterpret_cast<port_00632e90::Map*>(this))[key]);
 }

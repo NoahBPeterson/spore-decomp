@@ -2698,13 +2698,13 @@ struct HkObject_s00b60110 { virtual int AddRef(); virtual int Release(); };
 struct RefCountedObject_s00b60110 {
     void** vtbl;
     unsigned int m04;
-    unsigned int mRefCount;
+    long mRefCount;
     void Release() {
-        _InterlockedDecrement((volatile long*)&mRefCount);
-        if (_InterlockedExchangeAdd((volatile long*)&mRefCount, 0) < 1)
-            _InterlockedExchangeAdd((volatile long*)&mRefCount, 1);
+        _InterlockedDecrement(&mRefCount);
+        if (_InterlockedExchangeAdd(&mRefCount, 0) < 1)
+            _InterlockedExchangeAdd(&mRefCount, 1);
         else
-            _InterlockedExchangeAdd((volatile long*)&mRefCount, 0);
+            _InterlockedExchangeAdd(&mRefCount, 0);
     }
 };
 struct SimulatorRecord_s00b60110 { int m00; int m04; int m08; };

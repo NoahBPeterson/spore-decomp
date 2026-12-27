@@ -1,7 +1,8 @@
-#include "SP/cPlanet.h"
 // Small functions (accessors, forwarders) whose own source file is not known yet. They are here so that their callers link.
 #include "EA/Allocator/GlobalOperators.h"
 #include <string.h>
+#include "SP/cPlanet.h"
+#include "SP/cSPTimer.h"
 #include "SP/cSPUIEventLog.h"
 #include "SP/LoadSaveHelp.h"
 #include "SP/cVarListSerializer.h"
@@ -21,7 +22,6 @@ struct cStarRecord {  // defined in SPGonzago/SPClassGetters.cpp
 struct RBTree {  // defined in SPGonzago/_at_00af0000.cpp
     Node* Clone(Node*, void*);  // 0x00af09a0
 };
-#include "SP/cSPTimer.h"
 namespace SP {
 struct cCivilization_s00be_eb70 {  // defined in SPGonzago/SPCivilization.cpp
     void* GetSpeciesProfile();  // 0x00bef950
@@ -3217,7 +3217,6 @@ P_00c70110& P_00c70110::assign(O_00c70110* q) {
   }
   return *this;
 }
-
 
 // The retail planet keeps the name provider at +0x13c.
 struct cPlanet_s00c5_8920 {
