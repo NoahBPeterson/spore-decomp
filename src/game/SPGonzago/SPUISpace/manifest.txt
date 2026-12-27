@@ -176,3 +176,16 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateActivePlanetInfo@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01069aa0@cSPUISpace_s0106_91e0@SP@@QAEXXZ  01069aa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateTerraformingSlots@cSPUISpace_s0107_1a00@SP@@QAEXXZ  01071d70  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_00bbcf00@TObj@@QAEXPAXMMH@Z  00bbcf00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01067b60@cSPUISpace_s0106_78e0@@QAEEXZ  01067b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106b500@cSPUISpace_s0106_ada0@@QAEXPAX@Z  0106b500  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106edc0@cSPUISpace_s0106_ea40@@QAEII@Z  0106edc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?SelectToolFromProperties@SP@@YAIPBX@Z  010701e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01066720@@YAXPAH@Z  01066720  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068230@cSPUISpace_s0106_78e0@@QAEHXZ  01068230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01068d30@cSPUISpace_s0106_78e0@@QAEXHHPAUS2_01068d30@@HHH@Z  01068d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateStarRollover@cSPUISpace_s0106_91e0@SP@@QAEXXZ  010691e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_010697b0@cSPUISpace_s0106_91e0@SP@@QAEXPAVcCivData_s0106_91e0@2@@Z  010697b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?FUN_0106ef30@cSPUISpace_s0106_ea40@@QAEXXZ  0106ef30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?ShowSavedGames@cSPUISpace_s0107_0290@@QAEHXZ  01070890  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?Shutdown@cSPUISpace_s0107_0ba0@SP@@QAEXXZ  01071570  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
