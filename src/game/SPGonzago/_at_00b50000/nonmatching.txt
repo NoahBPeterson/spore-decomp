@@ -14,7 +14,6 @@
 00b57a50  234  complete; clears text-style hashtable, pointer vector, rbtree and phantom vector; simplified iterator/memcpy shape gives 338 vs 416 bytes. flags /O2 /arch:SSE /fp:fast; equiv WEAK (400 va
 00b57840 273 complete; entity-pair selection/refcount/handle-type check; local frame 343 vs 359 and register/ternary-branch allocation differ. flags /O2 /arch:SSE /fp:fast; equiv WEAK (190 valid, 45.8% coverage, no mismatch)
 00b5a750 2671 complete (84/84 calls; identical multiset of 68 direct targets and vtable slots 0/4/0xc/0x10/0x1c/0x24/0x2c/0xb0, only block order differs); 3554 vs 3553 B; register allocation, frame 0x1704 vs 0x1694, block layout flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00b5d540  309  mode-strategy availability check; per-layer v[0x24] probe then creature/tribe/civ/FUN_fd9c60/edit-selection strategies; complete. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest UNSUPPORTED (0/400 inputs valid: fault(read)).
 00b5dbb0  726  game-state message fan-out; effects v[0x48], message-server v[0x14], telemetry flush filter, FindLocal/Set, strategy v[0x18] notifications, mode-name eastl assign + avatar species; complete. flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast. difftest UNSUPPORTED (0/400 inputs valid: fault(read)).
 00b5d220  0  other: moved from match/slices/s00b5cfe0/s00b5cfe0.cpp
 00b5df90  0  other: moved from match/slices/s00b5cfe0/s00b5cfe0.cpp

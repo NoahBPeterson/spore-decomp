@@ -1489,7 +1489,7 @@ struct cPlanetModel_s00b7_ea80 {
 // ---- items of slice s00b815a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* DAT_0167ecd0;
 typedef unsigned int uint;
-struct RadialRay {
+__declspec(align(16)) struct RadialRay {
     float pos[4];                          // +0x00
     float h0, h1;                          // +0x10, +0x14
 };
@@ -3140,47 +3140,47 @@ void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3
 long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
 {
     int h = (int)SP::GonzagoPhysics();
-    if (*(int*)(h + 0x20) != 0)
-        return GetRadiusAt((uint)param);
-
-    Vec3 d;
-    DirectionToSurfacePosition(&d, (const Vec3*)param);
-    float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
-    float f2 = sqrtf(f1);
-    float f5;
-    if (mpISphere != 0) {
-        int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-        if (m != 0) {
-            int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-            f5 = *(float*)(m2 + 0x34);
+    if (*(int*)(h + 0x20) == 0) {
+        Vec3 d;
+        DirectionToSurfacePosition(&d, (const Vec3*)param);
+        float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
+        float f2 = sqrtf(f1);
+        float f5;
+        if (mpISphere != 0) {
+            int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+            if (m != 0) {
+                int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+                f5 = *(float*)(m2 + 0x34);
+            } else {
+                f5 = 500.0f;
+            }
         } else {
             f5 = 500.0f;
         }
-    } else {
-        f5 = 500.0f;
-    }
-    float height = f5 * 2.0f - f2;
+        float height = f5 * 2.0f - f2;
 
-    RadialRay ray;
-    ray.pos[0] = d.x;
-    ray.pos[1] = d.y;
-    ray.pos[2] = d.z;
-    ray.pos[3] = 0.0f;
-    ray.h0 = height;
-    ray.h1 = 0.0f;
+        RadialRay ray;
+        ray.pos[0] = d.x;
+        ray.pos[1] = d.y;
+        ray.pos[2] = d.z;
+        ray.pos[3] = 0.0f;
+        ray.h0 = height;
+        ray.h1 = 0.0f;
 
-    RayHitResult hit;
-    hit.normalOut = 0;
-    hit.distOut = 0;
-    hit.userData = 0;
-    hit.entity = 0;
-    FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        float v = (hit.pos[1] * hit.pos[1] + hit.pos[2] * hit.pos[2]) + hit.pos[0] * hit.pos[0];
-        if (f1 < v)
-            return (long double)sqrtf(v);
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
+        if (hit.status != 0) {
+            float v = hit.pos[0] * hit.pos[0] + hit.pos[2] * hit.pos[2] + hit.pos[1] * hit.pos[1];
+            if (f1 < v)
+                return (long double)sqrtf(v);
+        }
+        return (long double)f2;
     }
-    return (long double)f2;
+    return GetRadiusAt((uint)param);
 }
 
 static inline cSPVector3 AddVec3(const cSPVector3& a, const cSPVector3& b)
@@ -5680,41 +5680,51 @@ struct cPlanetModel_s00b82470 {
 
 template <class T> static inline const T& MinRef_s00b82470(const T& a, const T& b) { return (b < a) ? b : a; }
 
+// A ray and its length; retail aligns it to 16 bytes.
+struct RayVector_s00b82470 { float x, y, z, w; };
+__declspec(align(16)) struct SegmentRay_s00b82470 {
+    RayVector_s00b82470 mPos;
+    RayVector_s00b82470 mDir;
+    float mLength;
+    uint32_t mMaxT;                 // the bits of a float: retail copies it as an integer
+    SegmentRay_s00b82470(const Vec3_s00b82470& pos, const Vec3_s00b82470& dir, float length)
+    {
+        mPos.x = pos.x; mPos.y = pos.y; mPos.z = pos.z; mPos.w = 0.0f;
+        mDir.x = dir.x; mDir.y = dir.y; mDir.z = dir.z; mDir.w = 0.0f;
+        mLength = length;
+    }
+};
+
 // @ 0x00b82470
 Vec3_s00b82470* cPlanetModel_s00b82470::ProjectRay(Vec3_s00b82470* out, const Vec3_s00b82470* from, const Vec3_s00b82470* dir, float maxT)
 {
-    if (GetSim_s00b82470()->mMode != 0) {
-        RayCast(out, from, dir);
+    if (GetSim_s00b82470()->mMode == 0) {
+        Vec3_s00b82470 p;
+        RayCast(&p, from, dir);
+        if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
+            Vec3_s00b82470 d;
+            d.x = from->x - p.x;
+            d.y = from->y - p.y;
+            d.z = from->z - p.z;
+            const float dist = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+
+            SegmentRay_s00b82470 ray(*from, *dir, dist);
+            ray.mMaxT = *(const uint32_t*)&maxT;
+
+            RayHitResult_s00b82470 hit;
+            hit.normalOut = 0;
+            hit.distOut = 0;
+            hit.userData = 0;
+            hit.entity = 0;
+            FUN_00b672e0_s00b82470((ProjRay_s00b82470*)&ray, this, gWorld_s00b82470, &hit);
+            p = hit.pos;
+        }
+        out->x = p.x;
+        out->y = p.y;
+        out->z = p.z;
         return out;
     }
-    Vec3_s00b82470 p;
-    RayCast(&p, from, dir);
-    if (p.x != kFallback_s00b82470.x || p.y != kFallback_s00b82470.y || p.z != kFallback_s00b82470.z) {
-        Vec3_s00b82470 d;
-        d.x = from->x - p.x;
-        d.y = from->y - p.y;
-        d.z = from->z - p.z;
-        float dist = (float)sqrt((double)(d.z * d.z + d.x * d.x + d.y * d.y));
-
-        ProjRay_s00b82470 ray;
-        ray.pos.x = from->x;
-        ray.pos.y = from->y;
-        ray.pos.z = from->z;
-        ray.pad0 = 0.0f;
-        ray.dir.x = dir->x;
-        ray.dir.y = dir->y;
-        ray.dir.z = dir->z;
-        ray.pad1 = 0.0f;
-        ray.h0 = dist;
-        *(float*)&ray.tail = maxT;
-
-        RayHitResult_s00b82470 hit;
-        FUN_00b672e0_s00b82470(&ray, this, gWorld_s00b82470, &hit);
-        p = hit.pos;
-    }
-    out->x = p.x;
-    out->y = p.y;
-    out->z = p.z;
+    RayCast(out, from, dir);
     return out;
 }
 

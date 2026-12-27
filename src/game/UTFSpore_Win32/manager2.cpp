@@ -5,6 +5,7 @@
 #include "sse_helpers.h"
 #include <intrin.h>
 #include <math.h>
+#include <stddef.h>
 #include <string.h>
 #include <xmmintrin.h>
 #include "EA/Allocator/ICoreAllocator.h"
@@ -106,6 +107,8 @@ struct WindowMsg {
     IWindowIface* mDst;          // +0x04
     uint32_t mType;              // +0x08
     MsgArg mArgs[4];             // +0x0c
+    WindowMsg() {}
+    explicit WindowMsg(uint32_t t) : mType(t) {}
 };
 typedef char sizeof_check_WindowMsg[(sizeof(WindowMsg) == 0x1c) ? 1 : -1];
 
@@ -235,6 +238,8 @@ struct ChildListNode : public ListNode {};
 struct InvalidationListNode : public ListNode {};
 struct TickListNode : public ListNode {};
 struct RenderStateListNode : public ListNode {};
+// The four lists a window can be in; same layout as EA::UTFWin::WindowNode.
+struct WindowListNodes : public ChildListNode, public InvalidationListNode, public TickListNode, public RenderStateListNode {};
 
 struct WinProcNode : public ListNode {
     WinProcIface* mpProc;
@@ -284,10 +289,7 @@ struct TransformHelper : public EA::UTFWin::Transform {
 // Retail EA::UTFWin::Window layout (0x20c bytes; differs from dev PDB EA/UTFWin/Window.h at 0x1f8).
 class RetailWindow : public ISerializableIface,
                      public IWindowIface,
-                     public ChildListNode,
-                     public InvalidationListNode,
-                     public TickListNode,
-                     public RenderStateListNode {
+                     public WindowListNodes {
 public:
     using ISerializableIface::AddRef;
     using ISerializableIface::Release;
@@ -335,7 +337,7 @@ public:
         return static_cast<RetailWindow*>(static_cast<InvalidationListNode*>(n));
     }
     static inline RetailWindow* FromTick(ListNode* n) {
-        return static_cast<RetailWindow*>(static_cast<TickListNode*>(n));
+        return static_cast<RetailWindow*>((WindowListNodes*)((char*)n - offsetof(EA::UTFWin::WindowNode, mTickNode)));
     }
     static inline RetailWindow* FromRenderState(ListNode* n) {
         return static_cast<RetailWindow*>(static_cast<RenderStateListNode*>(n));
@@ -358,6 +360,19 @@ struct MsgListNode : public ListNode {
     WindowMsg mMsg;
 };
 typedef char sizeof_check_MsgListNode[(sizeof(MsgListNode) == 0x24) ? 1 : -1];
+
+// Moves [first, last) in front of pos, like eastl::ListNodeBase::splice.
+static void SpliceRange(ListNode* pos, ListNode* first, ListNode* last)
+{
+    ListNode* after = last->mpPrev;
+    after->mpNext = pos;
+    first->mpPrev->mpNext = last;
+    pos->mpPrev->mpNext = first;
+    ListNode* old = pos->mpPrev;
+    pos->mpPrev = last->mpPrev;
+    last->mpPrev = first->mpPrev;
+    first->mpPrev = old;
+}
 
 struct FalseTag_95a870 {};
 struct MsgIter_95a870 {   // eastl::ListIterator<WindowMsg>: user ctors, so built in place on the stack
@@ -390,8 +405,8 @@ struct MsgList {
         mAnchor.mpPrev = &mAnchor;
         InsertRange(&mAnchor, MakeIter(x.mAnchor.mpNext), MakeIter((ListNode*)&x.mAnchor), FalseTag_95a870());
     }
-    MsgList(const AllocWrapper& a)
-        : mAlloc(a.p), mAllocFlags(0) {
+    explicit MsgList(EA::Allocator::ICoreAllocator* pAllocator)
+        : mAnchor(), mAlloc(pAllocator), mAllocFlags(0) {
         mAnchor.mpNext = &mAnchor;
         mAnchor.mpPrev = &mAnchor;
     }
@@ -402,6 +417,35 @@ struct MsgList {
             p = p->mpNext;
             mAlloc->Free(n, sizeof(MsgListNode));
         }
+    }
+
+    bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    WindowMsg& back() { return static_cast<MsgListNode*>(mAnchor.mpPrev)->mMsg; }
+    void pop_back() {
+        ListNode* const n = mAnchor.mpPrev;
+        n->mpPrev->mpNext = n->mpNext;
+        n->mpNext->mpPrev = n->mpPrev;
+        mAlloc->Free(n, sizeof(MsgListNode));
+    }
+    void splice(ListNode* where, MsgList& x) {
+        if (!x.empty())
+            SpliceRange(where, x.mAnchor.mpNext, &x.mAnchor);
+    }
+    struct iterator {
+        ListNode* mpNode;
+        iterator(ListNode* n) : mpNode(n) {}
+        iterator(const iterator& x) : mpNode(x.mpNode) {}
+        iterator& operator++() { mpNode = mpNode->mpNext; return *this; }
+        iterator& operator--() { mpNode = mpNode->mpPrev; return *this; }
+        bool operator!=(const iterator& x) const { return mpNode != x.mpNode; }
+    };
+    iterator begin() { return iterator(mAnchor.mpNext); }
+    iterator end() { return iterator(&mAnchor); }
+    void splice(iterator where, MsgList&, iterator i) {
+        iterator iNext(i);
+        ++iNext;
+        if (where != i && where != iNext)
+            SpliceRange(where.mpNode, i.mpNode, iNext.mpNode);
     }
 
     ListIter __thiscall EraseRange(ListIter first, ListIter last);                              // 0x00958ca0
@@ -464,6 +508,20 @@ struct RefPtr {
     T* p;
     RefPtr(T* x) : p(x) {}
     ~RefPtr() { if (p) p->Release(); }
+    RefPtr& operator=(T* pObject)
+    {
+        if (pObject != p) {
+            T* const pTemp = p;
+            if (pObject)
+                pObject->AddRef();
+            p = pObject;
+            if (pTemp)
+                pTemp->Release();
+        }
+        return *this;
+    }
+    // Hands the reference over to the caller.
+    T* Detach() { T* const pTemp = p; p = 0; return pTemp; }
     T* operator->() const { return p; }
     operator T*() const { return p; }
 };
@@ -495,18 +553,6 @@ struct RebuildInfoPair {
     int mDepth;
     int mLowestDepth;
 };
-
-static void SpliceRange(ListNode* pos, ListNode* first, ListNode* last)
-{
-    ListNode* after = last->mpPrev;
-    after->mpNext = pos;
-    first->mpPrev->mpNext = last;
-    pos->mpPrev->mpNext = first;
-    ListNode* old = pos->mpPrev;
-    pos->mpPrev = last->mpPrev;
-    last->mpPrev = first->mpPrev;
-    first->mpPrev = old;
-}
 
 static inline void PopFront(ListNode* a)
 {
@@ -2334,80 +2380,68 @@ void RetailWindowMgr::PostMsg(IWindowIface* src, IWindowIface* dst, const Window
 // @ 0x0095aa80
 void RetailWindowMgr::ProcessMessages()
 {
-    AllocWrapper allocA(GetDefaultAllocator_009512c0());
-    AllocWrapper allocB(GetDefaultAllocator_009512c0());
-    MsgList active(allocA);
-    MsgList recycled(allocB);
+    MsgList current(GetDefaultAllocator_009512c0());   // the message being handled
+    MsgList recycled(GetDefaultAllocator_009512c0());  // handled nodes, for mMessageQueueFree
+    int nRecycled = 0;
 
     mMessageQueueLock.Lock(g_mutexTimeout);
-    if (mMessageQueue.mAnchor.mpNext != &mMessageQueue.mAnchor)
-        SpliceRange(&mMessageQueueActive.mAnchor, mMessageQueue.mAnchor.mpNext, &mMessageQueue.mAnchor);
-    uint32_t count = mMessageFreeCount;
+    mMessageQueueActive.splice(&mMessageQueueActive.mAnchor, mMessageQueue);
+    uint32_t nFreeCount = mMessageFreeCount;
     mMessageQueueLock.Unlock();
 
-    SendEventNode* saved = mpSendChain;
+    SendEventNode* const pSendChain = mpSendChain;
     mpSendChain = 0;
 
-    if (mMessageQueueActive.mAnchor.mpNext != &mMessageQueueActive.mAnchor) {
-        int deferred = 0;
-        while (mMessageQueueActive.mAnchor.mpNext != &mMessageQueueActive.mAnchor) {
-            ListNode* first = mMessageQueueActive.mAnchor.mpNext;
-            ListNode* second = first->mpNext;
-            if (&active.mAnchor != first && &active.mAnchor != second)
-                SpliceRange(&active.mAnchor, first, second);
-            MsgListNode* cur = static_cast<MsgListNode*>(active.mAnchor.mpPrev);
-            WindowMsg* msg = &cur->mMsg;
-            if (mpMessageHook)
-                mpMessageHook->Notify(1, 0, msg);
-            bool ok;
-            if (msg->mDst == 0) {
-                ok = ProcessSystemMsg(msg, 1);
-            } else {
-                ok = DispatchMsgToWindow(static_cast<RetailWindow*>(msg->mDst), msg, 0);
-            }
-            if (mpMessageHook)
-                mpMessageHook->Notify(ok ? 4 : 5, 0, msg);
-            if (count < 0x10) {
-                ListNode* c2 = active.mAnchor.mpPrev;
-                SpliceRange(&recycled.mAnchor, c2, c2->mpNext);
-                deferred++;
-                count++;
-            } else {
-                ListNode* c2 = active.mAnchor.mpPrev;
-                c2->mpPrev->mpNext = c2->mpNext;
-                c2->mpNext->mpPrev = c2->mpPrev;
-                active.mAlloc->Free(c2, sizeof(MsgListNode));
-            }
+    while (!mMessageQueueActive.empty()) {
+        current.splice(current.end(), mMessageQueueActive, mMessageQueueActive.begin());
+        WindowMsg& msg = current.back();
+        if (mpMessageHook)
+            mpMessageHook->Notify(1, 0, &msg);
+
+        char bHandled;
+        if (msg.mDst)
+            bHandled = DispatchMsgToWindow(static_cast<RetailWindow*>(msg.mDst), &msg, 0);
+        else
+            bHandled = ProcessSystemMsg(&msg, 1);
+
+        if (mpMessageHook)
+            mpMessageHook->Notify(bHandled ? 4 : 5, 0, &msg);
+
+        if (nFreeCount + nRecycled < 16) {
+            recycled.splice(recycled.begin(), current, --current.end());
+            ++nRecycled;
+        } else {
+            current.pop_back();
         }
-        if (recycled.mAnchor.mpNext != &recycled.mAnchor) {
-            mMessageQueueLock.Lock(g_mutexTimeout);
-            SpliceRange(mMessageQueueFree.mAnchor.mpNext, recycled.mAnchor.mpNext, &recycled.mAnchor);
-            mMessageFreeCount += deferred;
-            mMessageQueueLock.Unlock();
-        }
+    }
+
+    if (!recycled.empty()) {
+        mMessageQueueLock.Lock(g_mutexTimeout);
+        mMessageQueueFree.splice(mMessageQueueFree.mAnchor.mpNext, recycled);
+        mMessageFreeCount += nRecycled;
+        mMessageQueueLock.Unlock();
     }
 
     for (int i = 0; i < 10; i++) {
-        if (mContexts[i].mPendingMsg.mType != 0) {
-            WindowMsg pending = mContexts[i].mPendingMsg;
-            mContexts[i].mPendingMsg.mType = 0;
-            ProcessSystemMsg(&pending, 0);
+        InputContextEntry& context = mContexts[i];
+        if (context.mPendingMsg.mType != 0) {
+            WindowMsg msg = context.mPendingMsg;
+            context.mPendingMsg.mType = 0;
+            ProcessSystemMsg(&msg, 0);
         }
     }
 
-    {
-        mTickIter = mTickableWindows.mAnchor.mpNext;
-        while (mTickIter != &mTickableWindows.mAnchor) {
-            IWindowIface* iw = RetailWindow::FromTick(mTickIter);
-            WindowMsg m;
-            m.mType = 0xc;
-            SendMsgFull(0, iw, &m, false, false);
-            if (mTickWindowRemoved) mTickWindowRemoved = 0;
-            else mTickIter = mTickIter->mpNext;
-        }
+    mTickIter = mTickableWindows.mAnchor.mpNext;
+    while (mTickIter != &mTickableWindows.mAnchor) {
+        RetailWindow* const pWindow = RetailWindow::FromTick(mTickIter);
+        SendMsgFull(0, pWindow, &WindowMsg(0xc), false, false);  // the tick message; a named local is filled in too early
+        if (mTickWindowRemoved)
+            mTickWindowRemoved = 0;
+        else
+            mTickIter = mTickIter->mpNext;
     }
 
-    mpSendChain = saved;
+    mpSendChain = pSendChain;
 }
 
 // @ 0x0095add0
@@ -2510,52 +2544,45 @@ void MsgList::Swap(MsgList& other)
 // @ 0x0095b080
 bool RetailWindowMgr::SetMainWindow(IWindowIface* w, char release)
 {
-    RetailWindow* nw = static_cast<RetailWindow*>(w);
-    RetailWindow* old = mpMainWindow;
-    if (old == nw) return true;
+    bool bResult = true;
+    RetailWindow* const pWindow = static_cast<RetailWindow*>(w);
 
-    if (old != 0) {
-        for (int i = 0; i < 10; i++) {
-            mContexts[i].mpFocus = 0;
-            mContexts[i].mpHiddenFocus = 0;
-            mContexts[i].mpCaptureTarget = 0;
-            mContexts[i].mPendingMsg.mType = 0;
+    if (mpMainWindow.p != pWindow) {
+        if (mpMainWindow.p) {
+            for (int i = 0; i < 10; i++) {
+                InputContextEntry& context = mContexts[i];
+                context.mpFocus = 0;
+                context.mpHiddenFocus = 0;
+                context.mpCaptureTarget = 0;
+                context.mPendingMsg.mType = 0;
+            }
+            DetachWindow(mpMainWindow.p);
+
+            RefPtr<RetailWindow> pOldWindow(mpMainWindow.Detach());
+            if (release)
+                pOldWindow->Shutdown();
         }
-        DetachWindow(old);
-        old = mpMainWindow;
-        mpMainWindow.p = 0;
-        if (release)
-            old->Shutdown();
-        if (old)
-            old->ISerializableIface::Release();
-    }
 
-    RetailWindow* old2 = mpMainWindow;
-    if (nw != old2) {
-        if (nw)
-            nw->ISerializableIface::AddRef();
-        mpMainWindow.p = nw;
-        if (old2)
-            old2->ISerializableIface::Release();
-    }
+        mpMainWindow = pWindow;
 
-    if (nw != 0) {
-        AttachWindow(nw);
-        if (!nw->Init()) {
-            DetachWindow(nw);
-            return false;
+        if (pWindow) {
+            AttachWindow(pWindow);
+            if (pWindow->Init()) {
+                EA::RectT<float> area;
+                area.mLeft = 0.0f;
+                area.mTop = 0.0f;
+                area.mRight = mHalfViewportW * g_01470f1c;
+                area.mBottom = mHalfViewportH * g_01470f1c;
+                pWindow->SetArea(area);
+                for (int i = 0; i < 10; i++)
+                    SetFocusSlot(i, pWindow);
+            } else {
+                DetachWindow(pWindow);
+                bResult = false;
+            }
         }
-        IWindowIface* iw = nw;
-        EA::RectT<float> area;
-        area.mLeft = 0.0f;
-        area.mTop = 0.0f;
-        area.mRight = mHalfViewportW * g_01470f1c;
-        area.mBottom = mHalfViewportH * g_01470f1c;
-        iw->SetArea(area);
-        for (int i = 0; i < 10; i++)
-            SetFocusSlot(i, iw);
     }
-    return true;
+    return bResult;
 }
 
 // @ 0x0095b290

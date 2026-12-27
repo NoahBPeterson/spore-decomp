@@ -394,7 +394,7 @@ void __fastcall F52d80(void* self, int, int* stream)
 }
 
 // @ 0x00d52df0
-int __fastcall F52df0(void* self)
+int __fastcall GetNumPosseMembers(void* self)
 {
     void* m = SP::NounManager();
     int* v = (int*)((cGameNounManager_s00b1_f9c0*)m)->GetItemID();
@@ -402,7 +402,7 @@ int __fastcall F52df0(void* self)
 }
 
 // @ 0x00d52e10
-int __fastcall F52e10(void* self)
+int __fastcall GetMaxPosseMembers(void* self)
 {
     int result = 0;
     void* m = SP::NounManager();

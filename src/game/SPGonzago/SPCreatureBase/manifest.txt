@@ -226,6 +226,9 @@
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?DoHitGround@CreatureBase_s00c1_4350@@QAEXXZ  00c14cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?QueryCreatureBodyParts@@YAIPAUcSPCreatureBase_s00c1_7350@@HPAII@Z  00c17420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?e8d0@CCM_s00c0_ddb0@@QAEDHH@Z  00c0e8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?e6a0@CCM_s00c0_ddb0@@QAEHXZ  00c0e6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?MoveToPointAndFacingAtSpeed@cSPCreatureBase_s00c1_bad0@@QAEXPAXPAUVec3f@@1MM@Z  00c1c5c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCreatureBase.cpp  ?StartIndependentSound@cSPCreatureBase_s00c1_d640@@QAE_NPBDPBUVec3f@@PAUUIntVec@@@Z  00c1db40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?FUN_00c10f80@SP@@YA_NPAUSPThing@1@@Z  00c10f80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?AddSpeedBoost@SP@@YA_NPAUSPThing@1@@Z  00c10fc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureBase.cpp  ?RemoveSpeedBoost@SP@@YA_NPAUSPThing@1@@Z  00c11030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

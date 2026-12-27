@@ -93,8 +93,8 @@ void __cdecl CopyWithQualityAdjustment(ShadowDesc* dst, ShadowDesc* src, int qua
         dst->f18 = (float)iat_floor(src->f18 * 0.5f);
         if (src->f14 > 0.0f)
             RaiseTo_0096e3a0(dst->f14, 1.0f);
-        if (src->f18 > 0.0f)
-            RaiseTo_0096e3a0(dst->f18, 1.0f);
+        if (src->f18 > 0.0f && dst->f18 < 1.0f)
+            dst->f18 = 1.0f;
         break;
     }
 }

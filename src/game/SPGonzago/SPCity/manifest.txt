@@ -185,3 +185,4 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2c00@ns00be2070@@YAXPAUC2cObj@1@PAUTrioVec_s00be2c00@1@@Z  00be2c00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?F2ee0@Vec80X@ns00be2070@@QAEXPAUElem80X@2@I0@Z  00be2ee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7110@@YAXPAUCheatTarget_s00bd7110@@HH@Z  00bd7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?PrintBuildingCount@cCity_s00bd_91e0@@QAEMM@Z  00bd9440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

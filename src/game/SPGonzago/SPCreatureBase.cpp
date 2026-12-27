@@ -631,7 +631,7 @@ struct F_a04990 { char  __thiscall f(int); };         // 0x00a04990
 struct F_a049f0 { float __thiscall f(int); };         // 0x00a049f0
 struct F_c232c0 { char  __thiscall f(); };            // 0x00c232c0
 struct F_bfc5f0 { void* __thiscall f(); };            // 0x00bfc5f0
-struct F_d00a70 { int   __thiscall f(); };            // 0x00d00a70
+struct RelBook { int GetRelLevel(uint32_t politicalId, uint32_t otherPoliticalId, int flag); };   // 0x00d00a70
 struct F_c04750 { };      // 0x00c04750
 struct VQuery3 { virtual void pv0(); virtual void pv1(); virtual void pv2(); virtual void* Query(int); };
 struct F_d9b0   { };            // 0x00c0d9b0 (slice 117)
@@ -1294,9 +1294,7 @@ struct PartData {
     char  mPad000[0x10c];
     Vec3f mRestCenter;              // +0x10c
     char  mPad118[0x138 - 0x118];
-    float mRadiusX;                 // +0x138
-    float mRadiusY;                 // +0x13c
-    float mRadiusZ;                 // +0x140
+    Vec3f mRadius;                  // +0x138
     char  mPad144[0x428 - 0x144];
     void* mpSound;                  // +0x428 (0 when the part is silent)
 };
@@ -1340,6 +1338,13 @@ struct UIntVec {
     uint* mpEnd;                    // +0x04
     uint* mpCapacity;               // +0x08
     void DoInsertValue(uint* position, const uint& value);   // 0x004558A0
+    uint* erase(uint* first, uint* last)
+    {
+        memcpy(first, last, (char*)mpEnd - (char*)last);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
     void push_back(const uint& v)
     {
         if (mpEnd < mpCapacity) {
@@ -9391,26 +9396,6 @@ int __thiscall CCM_s00c0_ddb0::e680(int index)
     return *(int*)(*(int*)(b + 0x6d4) + index * 4);
 }
 
-// @ 0x00c0e6a0
-int __thiscall CCM_s00c0_ddb0::e6a0()
-{
-    int u = 0;
-    if (this == 0) return 0;
-    char* pi = (char*)(*(void*(__thiscall**)(void*, int))((*(void***)this)[0xc / 4]))(this, 0x4f176642);
-    if (pi == 0) return 0;
-    if (!((F_c232c0*)pi)->f()) return 0;
-    void* nm = SP::NounManager();
-    void* gd = ((F_bfc5f0*)nm)->f();
-    void* a = (*(void*(__thiscall**)(void*, int))(*(void**)((char*)gd + 0x4c)))(gd, 1);
-    void* b = (*(void*(__thiscall**)(void*, void*))(*(void**)((char*)pi + 0x4c)))(pi, a);
-    void* rm = SP::RelationshipManager();
-    int relationLevel = ((F_d00a70*)rm)->f();
-    char c1 = (*(char(__thiscall**)(void*))((*(void***)this)[0xd4 / 4]))(this);
-    if (relationLevel == 1) { if (c1 == 0) return 3; }
-    else if (relationLevel == 2) { if (c1 == 0) return 2; }
-    else if (relationLevel == 3 && c1 == 0) return 1;
-    return u;
-}
 
 static __forceinline bool HasGeneralFlag(const SP::cSPCreatureBase* creature, int bit)
 {
@@ -9420,6 +9405,77 @@ static __forceinline bool HasGeneralFlag(const SP::cSPCreatureBase* creature, in
 static __forceinline bool IsOfAvatarSpecies(SP::cSPCreatureBase* creature)
 {
     return ((bool(__thiscall*)(void*))(*(void***)creature)[52])(creature);
+}
+
+static __forceinline bool IsBabyCreature(SP::cSPCreatureBase* creature)
+{
+    return ((bool(__thiscall*)(void*))(*(void***)creature)[53])(creature);
+}
+
+int __fastcall GetNumPosseMembers(void* posse);   // 0x00d52df0
+int __fastcall GetMaxPosseMembers(void* posse);   // 0x00d52e10
+
+// @ 0x00c0e6a0
+// What the player's species or tribe wants from this creature: 0 none, 1 to 3 by the relationship, 4 to join the posse.
+int __thiscall CCM_s00c0_ddb0::e6a0()
+{
+    int goal = 0;
+    void* member = this ? ((VQuery3*)this)->Query(0x4f176642) : 0;
+    if (member && ((F_c232c0*)member)->f()) {
+        SP::cGameData* playerTribe = (SP::cGameData*)((F_bfc5f0*)SP::NounManager())->f();
+        int relationLevel = ((RelBook*)SP::RelationshipManager())->GetRelLevel(
+            ((SP::cGameData*)member)->GetPoliticalID(), playerTribe->GetPoliticalID(), 1);
+        bool isBaby = IsBabyCreature(this);
+        switch (relationLevel) {
+        case 1:
+            if (!isBaby)
+                goal = 3;
+            break;
+        case 2:
+            if (!isBaby)
+                goal = 2;
+            break;
+        case 3:
+            if (!isBaby)
+                goal = 1;
+            break;
+        }
+    } else {
+        int relation = ((F_ba3f90*)SP::SpeciesRelationshipManager())->f(&mSpeciesKey, (CB*)SP::NounManager()->GetAvatar(), (unsigned int)this);
+        bool isAvatarSpecies = IsOfAvatarSpecies(this);
+        bool isBaby = IsBabyCreature(this);
+        switch (relation) {
+        case 6:
+            if (SP::GetCurrentGameMode() == 0x1654c01 || SP::GetCurrentGameMode() == 0x1654c10) {
+                void* posse = PosseSim_Instance();
+                if (!HasGeneralFlag(this, 8) && GetNumPosseMembers(posse) != GetMaxPosseMembers(posse))
+                    goal = 4;
+            }
+            break;
+        case 4:
+            if (SP::GetCurrentGameMode() == 0x1654c10 || (!isAvatarSpecies && !isBaby))
+                goal = 1;
+            break;
+        case 3:
+            if (SP::GetCurrentGameMode() == 0x1654c10 || !isBaby)
+                goal = 2;
+            break;
+        case 1:
+        case 2:
+            if (SP::GetCurrentGameMode() == 0x1654c10)
+                goal = 0;
+            else if (!isBaby)
+                goal = 3;
+            break;
+        case 5:
+            if (SP::GetCurrentGameMode() == 0x1654c10)
+                goal = 0;
+            else if (((cAgentOrderManager*)*(void**)((char*)this + 0xb48))->FindSlot(2, 1, 0, 0) != -1)
+                goal = 3;
+            break;
+        }
+    }
+    return goal;
 }
 
 // @ 0x00c0e8d0
@@ -14451,6 +14507,14 @@ struct MoveGoal_s00c1_bad0 {
           mStopFacing(_DivOneFifty), mCachedDistanceToGoal(_BigFloat), mNoProgressTime(0.0f), mMovementFlags(0)
     {
     }
+    // for a goal that is reached facing a given way
+    MoveGoal_s00c1_bad0(const cSPVector3& destination, f32 stopDistance, const cSPVector3& facing, f32 acceptableStopDistance)
+        : mpPathBegin(0), mpPathEnd(0), mpPathCapacity(0), mDestination(destination), mStopDistance(stopDistance),
+          mWaypointType(0), mWaypointFlags(0), mFacing(facing),
+          mMovementMode(SP::tNavigationGoal::kStopOnArrivalAndFacing), mAcceptableStopDistance(acceptableStopDistance),
+          mStopFacing(_DivOneFifty), mCachedDistanceToGoal(_BigFloat), mNoProgressTime(0.0f), mMovementFlags(0)
+    {
+    }
     ~MoveGoal_s00c1_bad0()
     {
         if (mpPathBegin != 0 && ((int*)mpPathBegin)[-1] != 0)
@@ -14536,71 +14600,40 @@ void cSPCreatureBase_s00c1_bad0::MoveToPointAtSpeedPathPlan(void* speedState, Ve
     }
 }
 
+static __forceinline bool IsZeroVector(const Vec3f& v)
+{
+    return v.x == gCreatureZeroVector.x && v.y == gCreatureZeroVector.y && v.z == gCreatureZeroVector.z;
+}
+static __forceinline Vector3Ops UnitVector(const Vector3Ops& v) { return (1.0f / v.Length()) * v; }
+static __forceinline void CopyYZ(Vector3Ops& to, const Vector3Ops& from) { to.y = from.y; to.z = from.z; }
+// component copies; the order is the one the operand sort of the products below needs
+static __forceinline Vector3Ops ComponentsOf(const Vector3Ops& v) { Vector3Ops result; result.x = v.x; result.y = v.y; result.z = v.z; return result; }
+static __forceinline Vector3Ops ComponentsOfZFirst(const Vector3Ops& v) { Vector3Ops result; result.z = v.z; result.x = v.x; result.y = v.y; return result; }
+
 // @ 0x00c1c5c0
+// Walks to a point and turns to `pFacing` there. Off the planet's centre the facing is laid flat on the ground first.
 void cSPCreatureBase_s00c1_bad0::MoveToPointAndFacingAtSpeed(void* pOwner, Vec3f* pPos, Vec3f* pFacing, f32 f0, f32 f1)
 {
-    Vec3f facing = *pFacing;
-
-    Vec3f* pCur = (Vec3f*)VCall((u8*)this + 0xc0, 0x2c);
-
-    if (mp_2b0 == 0 &&
-        !(pCur->x == gCreatureZeroVector.x && pCur->y == gCreatureZeroVector.y &&
-          pCur->z == gCreatureZeroVector.z))
-    {
-        // Project the requested facing onto the plane orthogonal to pPos.
-        f32 inv = 1.0f / (f32)sqrt((double)((pPos->x * pPos->x + pPos->y * pPos->y)
-                                             + pPos->z * pPos->z));
-        f32 dot = (pFacing->y * (pPos->y * inv) + pFacing->x * (pPos->x * inv))
-                  + pFacing->z * (pPos->z * inv);
-        facing.x = pFacing->x - (pPos->x * inv) * dot;
-        facing.y = pFacing->y - (pPos->y * inv) * dot;
-        facing.z = pFacing->z - (pPos->z * inv) * dot;
-
-        if (facing.x != gCreatureZeroVector.x || facing.y != gCreatureZeroVector.y ||
-            facing.z != gCreatureZeroVector.z)
-        {
-            f32 len = (f32)sqrt((double)(facing.x * facing.x
-                                         + (facing.y * facing.y + facing.z * facing.z)));
-            f32 n = 1.0f / len;
-            facing.x *= n;
-            facing.y *= n;
-            facing.z *= n;
+    Vector3Ops facing(*(const Vector3Ops*)pFacing);
+    const Vec3f& current = *(const Vec3f*)lo2c();
+    if (mp_2b0 == 0 && !IsZeroVector(current)) {
+        const Vector3Ops up = ComponentsOfZFirst(UnitVector(*(const Vector3Ops*)pPos));
+        const float height = pFacing->x * up.x + pFacing->y * up.y + pFacing->z * up.z;
+        const Vector3Ops flat = *(const Vector3Ops*)pFacing - up * height;
+        facing.x = flat.x;
+        CopyYZ(facing, flat);
+        if (!IsZeroVector((const Vec3f&)flat)) {
+            const float inverse = 1.0f / flat.Length();
+            facing = ComponentsOf(inverse * flat);
         }
     }
 
-    tNavigationWaypoint goal;
-    goal.mPos  = *pPos;                    // +0x14
-    goal.mf50  = f0;                       // +0x50
-    goal.mf30  = facing.x;                 // (rotation slot used as facing)
-    goal.mPad34[0] = 0;
-    goal.mf54  = facing.y;
-    goal.mf58  = facing.z;
-    goal.mf60  = 0.0f;                     // +0x60
-    goal.mf64  = _SmallTolerance;          // +0x64
-    goal.mf68  = 0.0f;                     // +0x68
-    goal.mf6c  = 0.0f;                     // +0x6c
-    goal.mb5c  = 0;
-    goal.mb3c  = 3;
-    goal.mpNext  = 0;
-    goal.mpPathOwner = 0;
-
-    (*(void(__thiscall**)(void*, void*))((u8*)*(void**)((u8*)this + 0xc0) + 0xdc))
-        ((u8*)this + 0xc0, &goal);
-
-    if (goal.mpNext && *(int*)((u8*)goal.mpNext - 4) != 0)
-        operator delete[](goal.mpNext);
-
-    mp_f98 = pOwner;
-
-    f32 t;
-    if (mb_bb0 == 0)
-        t = ((CCB_s00c0_ce80*)this)->ce80(1, 0);
-    else
-        t = ((CCB_s00c0_ce80*)this)->ce80(2, 1) + g_SpeedBonus;
-    mf_2a0 = t;
+    MoveGoal_s00c1_bad0 goal(*(cSPVector3*)pPos, f0, (const cSPVector3&)facing, f1);
+    goal.mStopFacing = _SmallTolerance;
+    lodc(&goal);
+    ((CCB_s00c0_ce80*)this)->cff0((int)pOwner);
     mdw_330 = 0;
-
-    ((SpVec3c*)mCurve)->erase((T3c*)mpCurveBegin, (T3c*)mpCurveEnd);
+    ((CurvePointList_s00c1_bad0&)mCurve).clear();
 }
 
 
@@ -15087,9 +15120,9 @@ uint cSPCreatureBase_s00c1_d640::FUN_00c1d640(const char* name, int mode, uint i
         audio->s3c(0x3475398, pos.z);
 
         float scale = mpAnim->mpModel->mScale;
-        float rx = part->mpData->mRadiusX * scale;
-        float ry = part->mpData->mRadiusY * scale;
-        float rz = part->mpData->mRadiusZ * scale;
+        float rx = part->mpData->mRadius.x * scale;
+        float ry = part->mpData->mRadius.y * scale;
+        float rz = part->mpData->mRadius.z * scale;
         float radius = sqrtf(rx * rx + (rz * rz + ry * ry));
         audio->s3c(0x39f9e0f, radius + radius);
 
@@ -15103,58 +15136,69 @@ uint cSPCreatureBase_s00c1_d640::FUN_00c1d640(const char* name, int mode, uint i
     return id;
 }
 
+namespace independent_sound {
+inline bool IsEqual(const cVector3& a, const cVector3& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }
+// Starts one sound and adds its handle to `out`.
+inline uint Start(AudioSystem* audio, UIntVec* out)
+{
+    uint handle = audio->s20();
+    out->push_back(handle);
+    return handle;
+}
+}
+
 // @ 0x00c1db40
+// Starts the sound `name` at `pos` (the creature itself when that is zero) once for each body part that has a voice.
 bool cSPCreatureBase_s00c1_d640::StartIndependentSound(const char* name, const Vec3f* pos, UIntVec* out)
 {
-    AudioSystem* audio = GetSystemAT();
-    if (!audio)
-        return false;
+    AudioSystem* __restrict audio = GetSystemAT();
+    if (audio) {
+        int parts[255];
+        uint count = QueryCreatureBodyParts(this, 2, parts, 0xff);
+        out->clear();
 
-    int parts[255];
-    uint count = QueryCreatureBodyParts(this, 2, parts, 0xff);
+        for (uint i = 0; i < count; ++i) {
+            BodyPart_s00c1_d640* part = &mpAnim->mpModel->mpParts[parts[i]];
+            if (!part->mpData->mpSound)
+                continue;
 
-    // Clear the caller-supplied handle vector (the original emits a zero-length
-    // memcpy for the element destructor pass, then resets end to begin).
-    memcpy(out->mpBegin, out->mpEnd, 0);
-    out->mpEnd = out->mpBegin;
+            const uint handle = independent_sound::Start(audio, out);
 
-    for (uint i = 0; i < count; ++i) {
-        BodyPart_s00c1_d640* part = &mpAnim->mpModel->mpParts[parts[i]];
-        if (!part->mpData->mpSound)
-            continue;
+            audio->s38(0x3475365);
+            audio->s44(0x347537e, name, 0);
+            audio->s40(0x3475385, handle);
+            audio->s40(0x39f9e01, (uint)(uintptr_t)part->mpData->mpSound);
 
-        uint handle = audio->s20();
-        out->push_back(handle);
+            if (!independent_sound::IsEqual(*(const cVector3*)pos, gCreatureZeroVector)) {
+                audio->s40(0x3475389, 1);
+                audio->s3c(0x3475391, pos->x);
+                audio->s3c(0x3475395, pos->y);
+                audio->s3c(0x3475398, pos->z);
+            } else {
+                audio->s40(0x3475389, 0);
+            }
 
-        audio->s38(0x3475365);
-        audio->s44(0x347537e, name, 0);
-        audio->s40(0x3475385, handle);
-        audio->s40(0x39f9e01, (uint)(uintptr_t)part->mpData->mpSound);
+            const float scale = mpAnim->mpModel->mScale;
+            const cSPVector3& size = (const cSPVector3&)part->mpData->mRadius;
+            // y is copied before it is scaled: retail loads z while y is still in its register
+            cSPVector3 scaled;
+            scaled.x = size.x * scale;
+            scaled.y = size.y;
+            const float z = size.z * scale;
+            const float y = scaled.y * scale;
+            const float radius = sqrtf(scaled.x * scaled.x + y * y + z * z);
+            audio->s3c(0x39f9e0f, radius + radius);
 
-        if (pos->x == gCreatureZeroVector.x && pos->y == gCreatureZeroVector.y && pos->z == gCreatureZeroVector.z) {
-            audio->s40(0x3475389, 0);
-        } else {
-            audio->s40(0x3475389, 1);
-            audio->s3c(0x3475391, pos->x);
-            audio->s3c(0x3475395, pos->y);
-            audio->s3c(0x3475398, pos->z);
+            audio->s40(0x39f9e08, vsD8());
+            audio->s40(0x44d6399, 0);
+            audio->s40(0x44d63a2, 1);
+            audio->s40(0x48def6d, 0);
+            audio->s40(0x3475381, 0);
+            audio->s58();
         }
-
-        float scale = mpAnim->mpModel->mScale;
-        float rx = part->mpData->mRadiusX * scale;
-        float ry = part->mpData->mRadiusY * scale;
-        float rz = part->mpData->mRadiusZ * scale;
-        float radius = sqrtf(rx * rx + (rz * rz + ry * ry));
-        audio->s3c(0x39f9e0f, radius + radius);
-
-        audio->s40(0x39f9e08, CallVd8());
-        audio->s40(0x44d6399, 0);
-        audio->s40(0x44d63a2, 1);
-        audio->s40(0x48def6d, 0);
-        audio->s40(0x3475381, 0);
-        audio->s58();
+        return count != 0;
     }
-    return count != 0;
+    return false;
 }
 
 // @ 0x00c1de20
@@ -16007,7 +16051,7 @@ void cSPCreatureBase_s00c2_2010::FUN_00c21090()
         cCurvePoint& slot = mItemInventory.mpEnd[-1];
         slot.mIndex = (int)parts->mpBegin[i];
         const PartData* part = (const PartData*)InstanceOf((SP::cAnimatingCreature*)mp0xB54)->mBonesBegin[slot.mIndex].mpStatic;
-        slot.mByte18 = (part->mRadiusZ + part->mRadiusY + part->mRadiusX) * 0.15f >= part->mRestCenter.x ? 1 : 0;
+        slot.mByte18 = (part->mRadius.z + part->mRadius.y + part->mRadius.x) * 0.15f >= part->mRestCenter.x ? 1 : 0;
     }
 
     if (count > 1) {

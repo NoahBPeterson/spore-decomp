@@ -3705,8 +3705,8 @@ typedef void* (__thiscall *TC_pii)(void*, int, int);
 static inline void* GetCurrentGameMode() { return (void*)::SP::GetCurrentGameMode(); }
 static inline void* MessageServer() { return ::SP::MessageServer(); }
 using ::FUN_00685520;   // 0x00685520
-extern "C" void* __cdecl Matrix3_Transposed(void*, void*);      // 0x0041ded0
-static inline void* QuaternionFromMatrix33(void* out, void* m, float k) { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, k); }
+extern "C" void* __cdecl Matrix3_Transposed(void*, const void*);     // 0x0041ded0
+static inline void* QuaternionFromMatrix33(void* out, const void* m, float k) { return ::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw::math::fpu::Matrix33Template<float, 0>*)m, k); }
 
 // ------------------------------------------------------------------ literals / vtables
 extern "C" char S_stopCurrent[] = "stopCurrentCinematic";  // 0x0145b338
@@ -3829,6 +3829,30 @@ struct Screen {                        // screen object
     void    setX(int);                 // 0x00ad7e90
 };
 
+// the camera manager and the message payloads it takes (the vectors of the generated headers cannot
+// be included beside this file's own Vector3Template)
+struct CameraManager {
+    virtual void Slot00();
+    virtual void HandleMessage(uint id, void* data);
+};
+struct CameraPosition {
+    float x, y, z;
+    CameraPosition() {}
+    explicit CameraPosition(const ::rw::math::fpu::Vector3Template<float, 0>& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct CameraRotation {
+    float x, y, z, w;
+    CameraRotation() {}
+    CameraRotation(const CameraRotation& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct CameraMatrix { float m[9]; };
+struct CameraTransform {               // layout of EA::Swarm::cTransform
+    unsigned short mFlags, mModificationCount;
+    ::rw::math::fpu::Vector3Template<float, 0> mTranslation;  // +0x04
+    float mScale;                      // +0x10
+    CameraMatrix mRotation;            // +0x14
+};
+
 struct Sim {                           // the large simulator object
     void* vt0;                         // +0x00
     char  pad04[4];
@@ -3838,7 +3862,7 @@ struct Sim {                           // the large simulator object
     char  pad3e[0x6c - 0x3e];
     void* f6c;                         // +0x6c
     char  pad70[0x13c - 0x70];
-    void* f13c;                        // +0x13c
+    CameraManager* mpCameraManager;    // +0x13c
     void* f140;                        // +0x140
     char  pad144[0x150 - 0x144];
     int   f150;                        // +0x150
@@ -3853,7 +3877,7 @@ struct Sim {                           // the large simulator object
     __declspec(noinline) void stopCinematic();   // 0x00ad7d60
     void  goStop();                    // 0x00ad7dc0
     void  goExit();                    // 0x00ad7df0
-    void  sendXform(int*, uchar);      // 0x00ad89b0
+    void  sendXform(const CameraTransform& transform, uchar flags);      // 0x00ad89b0
     void* dtor(uchar);                 // 0x00ad8960
 };
 
@@ -4196,33 +4220,25 @@ void* Sim::dtor(uchar flags)
 
 // ================================================================================================
 // @ 0x00ad89b0
-void Sim::sendXform(int* p, uchar flags)
+void Sim::sendXform(const CameraTransform& transform, uchar flags)
 {
-    float pos[3];
-    pos[0] = *(float*)((char*)p + 4);
-    pos[1] = *(float*)((char*)p + 8);
-    pos[2] = *(float*)((char*)p + 0xc);
+    CameraPosition position;
+    position = CameraPosition(transform.mTranslation);
     if (flags & 2) {
-        float m1[9];
-        Matrix3_Transposed(m1, (char*)p + 0x14);
-        float m2[9];
-        memcpy(m2, m1, sizeof(m2));
-        float tmpq[4];
-        float* r = (float*)QuaternionFromMatrix33(tmpq, m2, 0.0f);
-        float quat[4];
-        quat[0] = r[0];
-        quat[1] = r[1];
-        quat[2] = r[2];
-        quat[3] = r[3];
+        CameraMatrix transposed;
+        const CameraMatrix basis = *(const CameraMatrix*)Matrix3_Transposed(&transposed, &transform.mRotation);
+        CameraRotation rotation;
+        CameraRotation orientation;
+        orientation = CameraRotation(*(const CameraRotation*)QuaternionFromMatrix33(&rotation, &basis, 0.0f));
         if (flags & 0x10)
-            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101d51f, quat);
+            mpCameraManager->HandleMessage(0x101d51f, &orientation);
         else
-            VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101d576, quat);
+            mpCameraManager->HandleMessage(0x101d576, &orientation);
     }
     if (flags & 0x10)
-        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101b537, pos);
+        mpCameraManager->HandleMessage(0x101b537, &position);
     else
-        VFN(this->f13c, 4, TC_v2)(this->f13c, (void*)0x101b534, pos);
+        mpCameraManager->HandleMessage(0x101b534, &position);
 }
 
 } // namespace s00ad79d0

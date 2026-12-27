@@ -678,7 +678,7 @@ public:
   string_s00b1c8d0& assign(const char* p) { return assign(p, p + strlen(p)); }
 
   string_s00b1c8d0& operator=(const string_s00b1c8d0& x) {
-    if (this != &x) assign(x.mpBegin, x.mpEnd);
+    if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
   }
   size_type length() const { return (size_type)(mpEnd - mpBegin); }
@@ -739,7 +739,7 @@ struct RBNodeBase_s00b1c8d0 {
 struct Transition {
   eastl::string_s00b1c8d0 mComment;    // +0x00
   int mToState;              // +0x10
-  int mObjectFlags;          // +0x14
+  int mMessageId;            // +0x14
   int mMessageParam;         // +0x18
   int mEventValue;           // +0x1c
   int mObject;               // +0x20
@@ -747,7 +747,7 @@ struct Transition {
   char mPad25[3];            // +0x25
   int mEventType;            // +0x28
   int mKeyMod;               // +0x2c
-  int mObjectFlagsCopy;      // +0x30 (the original stores the object flags twice)
+  int mObjectFlags;          // +0x30
   int mLongMouseMove;        // +0x34
 
   Transition() {}
@@ -759,6 +759,7 @@ struct TransitionVector {  // eastl::vector<Transition> (12 bytes)
   Transition* mpEnd;       // +0x04
   Transition* mpCapacity;  // +0x08
 
+  bool empty() const { return mpBegin == mpEnd; }
   void push_back(const Transition& v) {
     if (mpEnd < mpCapacity) {
       Transition* p = mpEnd;
@@ -783,7 +784,7 @@ struct TransitionMap {
   unsigned int mnSize;   // +0x14
   int mPad18;            // +0x18
 
-  TransitionMapNode* Begin() { return (TransitionMapNode*)mAnchor.mpNodeRight; }
+  TransitionMapNode* Begin() { return (TransitionMapNode*)mAnchor.mpNodeLeft; }
   TransitionMapNode* End() { return (TransitionMapNode*)&mAnchor; }
 
   void Find(void** pOut, const int* pKey);                  // 0x00e5c780
@@ -870,7 +871,7 @@ public:
   void DeclareState(int index, const char* name);    // 0x00b1c080
   void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags,
                      int messageId, int messageParam, int toState, int longMouseMove,
-                     const eastl::string_s00b1c8d0& comment, int stackOp);  // 0x00b1c8d0
+                     const eastl::string_s00b1c8d0& comment, bool stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);  // 0x00b1caa0
   void SetTransitions(const Transitions_s00b1c8d0* pTransitions, int a, int b);  // 0x00b1cc00
 
@@ -4825,27 +4826,56 @@ bool cInputHandler_s00b1af20::OnInputMessage_s00b1af20(unsigned msgID, IMessage_
   return true;
 }
 
+// Element of map<int, vector<Elem38>>, copied with the vector's own copy constructor in line.
+struct Elem38VectorInline_s00b1b6c0 {
+  Elem38* mpBegin;
+  Elem38* mpEnd;
+  Elem38* mpCapacity;
+  // eastl::generic_iterator and eastl::uninitialized_copy
+  struct Iterator {
+    Elem38* mIterator;
+    explicit Iterator(Elem38* p) : mIterator(p) {}
+    Elem38& operator*() const { return *mIterator; }
+    Iterator& operator++() {
+      ++mIterator;
+      return *this;
+    }
+    bool operator!=(const Iterator& other) const { return mIterator != other.mIterator; }
+  };
+  static __forceinline Iterator UninitializedCopyImpl(Iterator first, Iterator last, Iterator dest) {
+    Iterator currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+      ::new (&*currentDest) Elem38(*first);
+    return currentDest;
+  }
+  static __forceinline Elem38* UninitializedCopy(Elem38* first, Elem38* last, Elem38* dest) {
+    const Iterator result(UninitializedCopyImpl(Iterator(first), Iterator(last), Iterator(dest)));
+    return result.mIterator;
+  }
+  __forceinline void DoAllocate(unsigned n) {
+    mpBegin = n ? (Elem38*)SPORE_ALLOC(n * sizeof(Elem38)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  }
+  __forceinline Elem38VectorInline_s00b1b6c0(const Elem38VectorInline_s00b1b6c0& x) {
+    DoAllocate((unsigned)(x.mpEnd - x.mpBegin));
+    mpEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+  }
+};
+struct IntVecValue_s00b1b6c0 {
+  int first;
+  Elem38VectorInline_s00b1b6c0 second;
+  __forceinline IntVecValue_s00b1b6c0(const IntVecValue_s00b1b6c0& x) : first(x.first), second(x.second) {}
+};
 // @ 0x00b1b6c0
 IntVecNode* IntVecMap::IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* pNodeSource, IntVecNode* pNodeDest) {
-  IntVecNode* pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
+  IntVecNode* const pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
   if (pNodeSource->mpNodeRight)
     pNewNodeRoot->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNodeRoot);
-  pNodeDest = pNewNodeRoot;
-  pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
-  while (pNodeSource) {
-    IntVecNode* pNewNode = (IntVecNode*)SPORE_ALLOC(0x28);
-    if (&pNewNode->first) {
-      pNewNode->first = pNodeSource->first;
-      unsigned n = (unsigned)(pNodeSource->second.mpEnd - pNodeSource->second.mpBegin);
-      Elem38* data = n ? (Elem38*)SPORE_ALLOC(n * sizeof(Elem38)) : 0;
-      pNewNode->second.mpBegin = data;
-      pNewNode->second.mpEnd = data;
-      pNewNode->second.mpCapacity = data + n;
-      Elem38* dst = data;
-      for (Elem38* p = pNodeSource->second.mpBegin; p != pNodeSource->second.mpEnd; ++p, ++dst)
-        if (dst) new (dst) Elem38(*p);
-      pNewNode->second.mpEnd = dst;
-    }
+  for (pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft, pNodeDest = pNewNodeRoot; pNodeSource;
+       pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft) {
+    IntVecNode* const pNewNode = (IntVecNode*)SPORE_ALLOC(0x28);
+    ::new (&pNewNode->first) IntVecValue_s00b1b6c0(*(const IntVecValue_s00b1b6c0*)&pNodeSource->first);
     pNewNode->mpNodeRight = 0;
     pNewNode->mpNodeLeft = 0;
     pNewNode->mpNodeParent = pNodeDest;
@@ -4854,7 +4884,6 @@ IntVecNode* IntVecMap::IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* pNodeSour
     if (pNodeSource->mpNodeRight)
       pNewNode->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNode);
     pNodeDest = pNewNode;
-    pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
   }
   return pNewNodeRoot;
 }
@@ -5770,30 +5799,32 @@ void cStateMachineHost::SetupTransitions(int a) {
 // @ 0x00b1c8d0
 void cStateMachineHost_s00b1c8d0::AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object,
                                        int objectFlags, int messageId, int messageParam, int toState,
-                                       int longMouseMove, const eastl::string_s00b1c8d0& comment, int stackOp) {
+                                       int longMouseMove, const eastl::string_s00b1c8d0& comment, bool stackOp) {
   Transition t;
+  t.mMessageId = messageId;
   t.mComment = comment;
-  t.mObjectFlags = objectFlags;
   t.mMessageParam = messageParam;
   t.mEventType = eventType;
   t.mKeyMod = keyMod;
   t.mEventValue = eventValue;
   t.mObject = object;
   t.mToState = toState;
-  t.mObjectFlagsCopy = objectFlags;
+  t.mObjectFlags = objectFlags;
   t.mLongMouseMove = longMouseMove;
-  t.mStackOp = (char)stackOp;
+  t.mStackOp = stackOp;
 
   if (fromState == -1) {
     for (TransitionMapNode* pNode = mpInfo->mTransitions.Begin(); pNode != mpInfo->mTransitions.End();
          pNode = (TransitionMapNode*)RBTreeIncrement(pNode))
       pNode->mTransitions.push_back(t);
   } else {
-    TransitionMapNode* pNode = mpInfo->mTransitions.FindNode(fromState);
-    if (pNode == mpInfo->mTransitions.End() || pNode->mTransitions.mpBegin == pNode->mTransitions.mpEnd) {
-      TransitionMapNode* pAny = mpInfo->mTransitions.FindNode(-1);
-      if (pAny != mpInfo->mTransitions.End() && pAny->mTransitions.mpBegin != pAny->mTransitions.mpEnd)
-        mpInfo->mTransitions[fromState] = pAny->mTransitions;
+    // a state without transitions of its own starts with those of the wildcard state
+    TransitionMap& transitions = mpInfo->mTransitions;
+    TransitionMapNode* pNode = transitions.FindNode(fromState);
+    if (pNode == transitions.End() || pNode->mTransitions.empty()) {
+      TransitionMapNode* pAny = transitions.FindNode(-1);
+      if (pAny != transitions.End() && !pAny->mTransitions.empty())
+        *(Elem38Vector*)&transitions[fromState] = *(const Elem38Vector*)&pAny->mTransitions;
     }
   }
   mpInfo->mTransitions[fromState].push_back(t);

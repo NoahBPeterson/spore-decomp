@@ -329,3 +329,8 @@
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?ReadPropList@tNewGameFlow@SP@@QAEXI@Z  00df10d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnModeSelection@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXH@Z  00df2770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?PickRandomCreature@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXXZ  00df2bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00df64c0@cDownloadDialog@@QAEHMMM@Z  00df64c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?OnAssetBrowserSelection@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXPAUKey@@@Z  00df21d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FUN_00dee9a0@GalaxyUI@SP@@QAEXMM@Z  00dee9a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?FillStarterWorldCombo@cGalaxyGameEntryUIStateMachine_s00df_10d0@SP@@QAE_NPAVIWinComboBox_s00df_10d0@UTFWinControls@EA@@@Z  00df1ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPGalaxyGameEntry.cpp  ?GetRandomKey@cGalaxyGameEntryUIStateMachine_s00df_1e70@SP@@QAEXPAUKeyVec@@@Z  00df1e70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

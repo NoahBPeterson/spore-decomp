@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d8d300 167 frame: the nest is a two-base object (own vtable, spatial vtable at +0x34, valid byte at +0xa9), the parameters are (creature, double, uint, uint, memory block) with a bool result, and the transform message holds flags +0, count +2, rotation +0x14; the instructions agree, stack slots still differ: retail shares one parameter home between the neighbour filter and the effect pointer. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-, equiv UNSUPPORTED (2 unresolved references: cVisualEffect::Send / cVisualEffect::Release)

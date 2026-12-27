@@ -62,6 +62,7 @@ namespace SP { SP::cIModelWorld* GonzagoModelWorld(); }  // 0x00b3d520
 #include "SP/cMWPickData.h"
 #include "SP/cMWPickInfo.h"
 #include "SP/cSpatialObject.h"
+#include "EA/Messaging/Server.h"
 struct cSPVector3;
 struct RBNode;
 struct InsBE;
@@ -2056,6 +2057,45 @@ void S_s00b2f870::FUN_00b303e0() {
   ((TCV0)(VTO(this))[0x70 / 4])(this);
 }
 
+struct ObjectList_s00b307e0 {                    // eastl::vector
+  void** mpBegin;
+  void** mpEnd;
+  void** begin() { return mpBegin; }
+  void** end() { return mpEnd; }
+};
+template <class I, class T>
+__forceinline I FindT(I first, I last, const T& value) {
+  while (first != last && !(*first == value))
+    ++first;
+  return first;
+}
+struct ViewManager_s00b307e0 {
+  virtual void Slot0();
+  virtual void Slot1();
+  virtual void Slot2();
+  virtual void Slot3();
+  virtual void Slot4();
+  virtual void Slot5();
+  virtual void Slot6();
+  virtual void Slot7();
+  virtual void Slot8();
+  virtual void Slot9();
+  virtual void Slot10();
+  virtual void Slot11();
+  virtual void Slot12();
+  virtual void Slot13();
+  virtual void Slot14();
+  virtual void Slot15();
+  virtual void Slot16();
+  virtual void Slot17();
+  virtual void Slot18();
+  virtual void Slot19();
+  virtual void Slot20();
+  virtual void Slot21();
+  virtual void Slot22();
+  virtual void Slot23();
+  virtual void SetEffectPosition(unsigned id, const cSPVector3& position, const void* direction);
+};
 // @ 0x00b30550  funcC8h_
 void S_s00b2f870::FUN_00b30550() {
   void* obj = SP::GameViewManager();
@@ -2099,37 +2139,25 @@ void S_s00b2f870::FUN_00b30550() {
 
 // @ 0x00b307e0  func80h_
 void S_s00b2f870::FUN_00b307e0(void* param_2, char param_3) {
-  void** p = (void**)*(void***)param_2;
-  void** endp = (void**)((void***)param_2)[1];
-  char touched = 0;
-  if (p != endp) {
-    do {
-      void* obj = *p;
-      void** mp = (void**)*(void***)((char*)this + 0x164);
-      void** e = (void**)mp[1];
-      void** it = (void**)*mp;
-      while (it != e && *it != obj) ++it;
-      if (it != e) {
-        if (param_3 != 0) {
-          touched = 1;
-          ((TCV1)(VTO(obj))[0x54 / 4])(obj, !((TCB)(VTO(obj))[0x50 / 4])(obj));
-        } else {
-          bool vis = ((TCB)(VTO(obj))[0x50 / 4])(obj);
-          if (!touched) touched = !vis;
-          ((TCV1)(VTO(obj))[0x54 / 4])(obj, 1);
-        }
-        void* col = SP::GameViewManager();
-        Vector3_s00b2f870* gp = (Vector3_s00b2f870*)((TCP1)(VTO(obj))[0x2c / 4])(obj, (int)0x0167e89c);
-        ((TCV2)(VTO(*(void**)col))[0x60 / 4])(col, 0x903427bf, (int)gp);
+  ObjectList_s00b307e0& objects = *(ObjectList_s00b307e0*)param_2;
+  bool touched = false;
+  for (void** it = objects.mpBegin, **end = objects.mpEnd; it != end; ++it) {
+    SP::cSpatialObject* object = (SP::cSpatialObject*)*it;
+    ObjectList_s00b307e0* known = *(ObjectList_s00b307e0**)((char*)this + 0x164);
+    if (FindT(known->begin(), known->end(), *it) != known->end()) {
+      if (param_3) {
+        touched = true;
+        object->SetIsSelected(!object->GetIsSelected());
+      } else {
+        touched = touched || !object->GetIsSelected();
+        object->SetIsSelected(true);
       }
-      ++p;
-    } while (p != endp);
+      ((ViewManager_s00b307e0*)SP::GameViewManager())->SetEffectPosition(0x903427bf, object->GetPosition(), gCursorHoverMessage);
+    }
   }
   ((TCV0)(VTO(this))[0x74 / 4])(this);
-  if (touched) {
-    void* ms = SP::MessageServer();
-    ((TCV3)(VTO(ms))[0x14 / 4])(ms, 0x52f1544, 0, 0);
-  }
+  if (touched)
+    SP::MessageServer()->MessageSend(0x52f1544, 0, 0);
 }
 
 // @ 0x00b308f0  IsCursorPointInRect
@@ -4002,7 +4030,7 @@ struct Link_s00b37210 {
 };
 struct LayerObject_s00b37210 {
     virtual void v00(); virtual void v04(); virtual void v08();
-    virtual bool Match(uint id);          // +0x0c
+    virtual void* Match(uint id);         // +0x0c
     virtual void v10(); virtual void v14();
     virtual void Notify(bool on);         // +0x18
 };
@@ -4064,26 +4092,35 @@ struct LayerTree_s00b37210 {
     void insert(void* out, uint* key, int hint); // 0x00b37180
 };
 struct LayerTreeNuker_s00b37210 { void f(void* node); };  // 0x009a9600
-struct LayerTreeOut_s00b37210 { bool mCreated; };
+struct LayerTreeOut_s00b37210 { bool mCreated; void* mpNode; };
 
+struct LayerList_s00b37210 {
+    char mPad00[0x24];
+    Link_s00b37210 mLayers;               // +0x24
+};
 // @ 0x00b378d0
 void __thiscall cEditorLayer::gv08(uint id, bool on)
 {
     LayerTree_s00b37210* tree = (LayerTree_s00b37210*)((char*)this + 0xc8);
-
-    LayerTreeOut_s00b37210 result;
     if (on)
         tree->erase(&id);
     else {
+        LayerTreeOut_s00b37210 result;
         result.mCreated = false;
         tree->insert(&result, &id, *(int*)&result);
     }
 
-    Link_s00b37210* head = (Link_s00b37210*)((char*)this + 0x24);
-    LayerNode_s00b37210* node = NodeFromLink_s00b37210(head->mpNext);
-    LayerNode_s00b37210* end  = NodeFromLink_s00b37210(head);
-
-    if (id == (uint)-1) {
+    LayerList_s00b37210* self = (LayerList_s00b37210*)this;
+    LayerNode_s00b37210* node = NodeFromLink_s00b37210(self->mLayers.mpNext);
+    LayerNode_s00b37210* end  = NodeFromLink_s00b37210(&self->mLayers);
+    uint layerId = id;
+    if (id != (uint)-1) {
+        while (node != end) {
+            if (node->GetObject()->Match(layerId))
+                node->Notify(on);
+            node = NodeFromLink_s00b37210(node->mLink.mpNext);
+        }
+    } else {
         if (on) {
             ((LayerTreeNuker_s00b37210*)tree)->f(tree->mpRoot);
             void* self = (char*)tree + 4;
@@ -4094,19 +4131,10 @@ void __thiscall cEditorLayer::gv08(uint id, bool on)
             tree->mSize     = 0;
         }
         *(unsigned char*)((char*)this + 0xc1) = on;
-
         while (node != end) {
             node->Notify(on);
             node = NodeFromLink_s00b37210(node->mLink.mpNext);
         }
-        return;
-    }
-
-    while (node != end) {
-        LayerObject_s00b37210* obj = node->GetObject();
-        if (obj->Match(id))
-            node->Notify(on);
-        node = NodeFromLink_s00b37210(node->mLink.mpNext);
     }
 }
 

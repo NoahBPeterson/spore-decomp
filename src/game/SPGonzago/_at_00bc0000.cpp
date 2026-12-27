@@ -3267,6 +3267,33 @@ void TerraformingManager::Update(bool reset)
         CoverageOwner_s00bc0740()->Apply(0xf);
 }
 
+extern "C" char g_168a570[];                       // 0x0168a570 tool key
+struct StarRecords_s00bc0740 : RefVector_s00bc0740 {
+    int mAllocator[2];
+    ~StarRecords_s00bc0740() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct GameDataRefs_s00bc0740 : RefVector_s00bc0740 {
+    int mAllocator[2];
+    GameDataRefs_s00bc0740(void* source) { Append(source); }
+    ~GameDataRefs_s00bc0740() { Destroy(); }
+};
+struct SpaceToolRef_s00bc0740 {                    // EA::AutoRefCount
+    cSPSpaceToolData_s00bc0740* mpObject;
+    SpaceToolRef_s00bc0740() : mpObject(0) {}
+    ~SpaceToolRef_s00bc0740() { if (mpObject) mpObject->Release(); }
+};
+static __forceinline int CountStarRecords(cPlanet_s00bc0740* planet)
+{
+    StarRecords_s00bc0740 records;
+    return ((StarRecords_s00bc0740*)planet->GetStarRecords(&records))->size();
+}
+static __forceinline bool CanUse(cPlayer_s00bc0740* player, cPlanetRecord_s00bc0740* record) { return player->CanUseTool(record); }
+static __forceinline void SortCities(void** const& first, void** const& last)
+{
+    FUN_00e26de0(first, last, (RecordCompare_s00bc0740)CompareStarA);
+}
+
 // @ 0x00bc1450
 int TerraformingManager::UseTool(cPlanet_s00bc0740* planet)
 {
@@ -3278,74 +3305,53 @@ int TerraformingManager::UseTool(cPlanet_s00bc0740* planet)
     if (!record)
         record = SP::cSPLivingUniverse_s00bc0740::GetActivePlanetRecord();
 
-    if (TerraDistClass(record->mFieldB0, record->mFieldB4) == 3)
-        return 0;
-    if (planet->GetToolMode() != 5)
-        return 0;
-    if (SP::GetCurrentGameMode() != 0x1654c05)
+    if (TerraDistClass(record->mFieldB0, record->mFieldB4) == 3 || planet->GetToolMode() != 5
+        || SP::GetCurrentGameMode() != 0x1654c05)
         return 0;
 
-    RefVector_s00bc0740 vec;
-    RefVector_s00bc0740* starVec = planet->GetStarRecords(&vec);
-    int total = (int)(starVec->mpEnd - starVec->mpBegin);
-    if (starVec->mpBegin && starVec->mpBegin[-1] != 0)
-        operator delete[](starVec->mpBegin);
-
+    int total = CountStarRecords(planet);
     int explored = GetExploredCount(planet->mpRecord);
-    if (explored >= total)
-        return 0;
+    if (total > explored) {
+        SpaceToolRef_s00bc0740 tool;
+        ((cSPToolManager*)SP::ToolManager())->CreateToolFromToolID((const Key*)g_168a570, (cSPSpaceToolData_s0104_e060**)&tool.mpObject);
+        int cost = tool.mpObject->GetUseCost();
+        cPlayer_s00bc0740* player = (cPlayer_s00bc0740*)SP::GetPlayerEmpire();
+        bool canUse = CanUse(player, planet->mpRecord);
 
-    cSPSpaceToolData_s00bc0740* tool = 0;
-    cSPToolManager_s00bc0740* mgr = (cSPToolManager_s00bc0740 *)SP::ToolManager();
-    mgr->CreateToolFromToolID((const uint32_t*)0x0168a570, &tool);
-    int cost = tool->GetUseCost();
-    cPlayer_s00bc0740* player = (cPlayer_s00bc0740 *)SP::GetPlayerEmpire();
-    bool canUse = player->CanUseTool(planet->mpRecord);
-
-    if (planet == SP::cSPLivingUniverse_s00bc0740::GetActivePlanet() &&
-        GetUniverseContext() == 0)
-    {
-        cGameNounManager_s00bc0740* nouns = (cGameNounManager_s00bc0740*)SP::NounManager();
-        void* gameData = nouns->GetPlanetGameData();
-        vec.Append(gameData);
-        FUN_00e26de0(vec.mpBegin, vec.mpEnd, (RecordCompare_s00bc0740)CompareStarA);
-        for (void** it = vec.mpBegin; it != vec.mpEnd; ++it)
-        {
-            void* item = *it;
-            if (canUse)
-                player->Spend(cost);
-            cSpaceGame_s00bc0740* game = SpaceGameGet();
-            cAvatar_s00bc0740* avatar = (cAvatar_s00bc0740*)((SP::cGameNounManager*)game)->GetAvatar();
-            avatar->ApplyTool(item, -1);
-            ++count;
-            --total;
-            if (explored >= total)
-                break;
+        if (planet == SP::cSPLivingUniverse_s00bc0740::GetActivePlanet() && GetUniverseContext() == 0) {
+            GameDataRefs_s00bc0740 cities(((cGameNounManager_s00bc0740*)SP::NounManager())->GetPlanetGameData());
+            void** it = cities.mpBegin;
+            void** end = cities.mpEnd;
+            SortCities(it, end);
+            if (it != end) {
+                do {
+                    void* item = *it;
+                    if (canUse)
+                        player->Spend(cost);
+                    cAvatar_s00bc0740* avatar = (cAvatar_s00bc0740*)((SP::cGameNounManager*)SpaceGameGet())->GetAvatar();
+                    avatar->ApplyTool(item, -1);
+                    ++count;
+                    --total;
+                    if (total <= explored)
+                        break;
+                } while (++it != cities.mpEnd);
+            }
+        } else {
+            StarRecords_s00bc0740 stars;
+            planet->GetStarRecords(&stars);
+            Sort_bbf6c0((Elem_bbf6c0*)stars.mpBegin, (Elem_bbf6c0*)stars.mpEnd, (bool (*)(const Elem_bbf6c0&, const Elem_bbf6c0&))CityLessBuildings);
+            for (void** it = stars.mpBegin; it != stars.mpEnd; ++it) {
+                void* item = *it;
+                if (canUse)
+                    player->Spend(cost);
+                planet->UseItem(item);
+                ++count;
+                --total;
+                if (total <= explored)
+                    break;
+            }
         }
-        vec.Destroy();
     }
-    else
-    {
-        RefVector_s00bc0740 other;
-        planet->GetStarRecords(&other);
-        Sort_bbf6c0((Elem_bbf6c0*)other.mpBegin, (Elem_bbf6c0*)other.mpEnd, (bool (*)(const Elem_bbf6c0&, const Elem_bbf6c0&))CityLessBuildings);
-        for (void** it = other.mpBegin; it != other.mpEnd; ++it)
-        {
-            void* item = *it;
-            if (canUse)
-                player->Spend(cost);
-            planet->UseItem(item);
-            ++count;
-            --total;
-            if (explored >= total)
-                break;
-        }
-        if (other.mpBegin && other.mpBegin[-1] != 0)
-            operator delete[](other.mpBegin);
-    }
-
-    if (tool)
-        tool->Release();
     return count;
 }
 
@@ -7398,23 +7404,12 @@ void cAgentOrderManager::DeactivateSlot(int id)
 {
     unsigned idx = (unsigned)id >> 16;
     AgentSlot* slot = &mSlots[idx];
-    if ((short)slot->mHandle == (short)id && slot->mKey != -1) {
-        void (*cb)(void*) = slot->mpOnStop;
-        if (cb != 0) {
-            cb(slot);
-        }
+    if (slot->mHandle == (unsigned short)id && slot->mKey != -1) {
+        if (slot->mpOnStop != 0)
+            slot->mpOnStop(slot);
         slot->mKey = -1;
-
-        IRefCount_s00bc_a040* r1 = slot->mpRef1;
-        if (r1 != 0) {
-            slot->mpRef1 = 0;
-            r1->Release();
-        }
-        IRefCount_s00bc_a040* r2 = slot->mpRef2;
-        if (r2 != 0) {
-            slot->mpRef2 = 0;
-            r2->Release();
-        }
+        (AutoRefCount<AgentRef>&)slot->mpRef1 = 0;
+        (AutoRefCount<AgentRef>&)slot->mpRef2 = 0;
         mActiveMask &= ~(1u << idx);
     }
 }
