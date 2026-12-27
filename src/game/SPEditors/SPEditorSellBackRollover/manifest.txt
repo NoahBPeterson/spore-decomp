@@ -4,3 +4,4 @@
 ../src/game/SPEditors/SPEditorSellBackRollover.cpp  ?IsWinVisible@cSellBackRollover@@QAE_NXZ  005cc6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSellBackRollover.cpp  ?Shutdown@cSPEditorSellBackRollover@SP@@UAE_NXZ  005cc680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSellBackRollover.cpp  ?ScalarDeletingDestructor@cSellBackRollover@@QAEPAV1@I@Z  005cc730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSellBackRollover.cpp  ?Show@cSPEditorSellBackRollover@SP@@QAEXPB_WH_N@Z  005cc750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

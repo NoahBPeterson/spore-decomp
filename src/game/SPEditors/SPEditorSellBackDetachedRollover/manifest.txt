@@ -5,3 +5,4 @@
 ../src/game/SPEditors/SPEditorSellBackDetachedRollover.cpp  ?HideWin@cDetachedRollover@@QAEXXZ  005cc0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSellBackDetachedRollover.cpp  ?IsWinVisible@cDetachedRollover@@QAE_NXZ  005cc100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSellBackDetachedRollover.cpp  ??0cSPEditorSellBackRollover@SP@@QAE@XZ  005cc520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSellBackDetachedRollover.cpp  ?Show@cSPEditorSellBackDetachedRollover@SP@@QAEXPB_WH_N@Z  005cc120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
