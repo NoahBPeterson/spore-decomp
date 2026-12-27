@@ -344,27 +344,40 @@ int SP::GetEltCount(const SP::cMeshData* meshData, SP::tMDElementClass eltClass)
 }
 
 // @ 0x0071ddc0
+struct EltArraysView_s0071ddc0 { __forceinline int Bytes() { return *(int*)((char*)this + 4) - *(int*)this; } };
 int SP::FindEltArrayIndex(const SP::cMeshData* meshData, SP::tMDSemantic semantic, int number,
                           SP::tMDDataType type, SP::tMDElementClass eltClass)
 {
-    int n = meshData->mEltArrays.mpEnd - meshData->mEltArrays.mpBegin;
-    if (n > 0) {
-        const SP::cMDElementArray* e = meshData->mEltArrays.mpBegin;
-        int i = 0;
+    int base = (int)meshData;
+    int count = ((EltArraysView_s0071ddc0*)((char*)base + 8))->Bytes() >> 5;
+    int i = 0;
+    int foundAny = 0;
+    int foundClass = 0;
+    if (count > 0) {
         do {
-            if ((semantic == SP::kMDSemanticNA || e->mSemantic == semantic) &&
-                (number == -1 || e->mNumber == number) &&
-                (type == SP::kMDDataTypeNA || e->mType == type)) {
-                if (eltClass == SP::kMDElementClassNA)
-                    return i;
-                if (e->mClass == eltClass)
-                    return i;
+            if ((int)semantic == 0 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8)) == (int)semantic) {
+                if (number == -1 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 4) == number) {
+                    if ((int)type == 0 || *(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 8) == (int)type) {
+                        if ((int)eltClass == 14) {
+                            foundAny = 1;
+                            break;
+                        }
+                        int data = *(int*)((char*)base + 8);   // unused, but it sets the operand order of the compare
+                        if (*(int*)((char*)(i * 32) + *(int*)((char*)base + 8) + 12) == (int)eltClass) {
+                            foundClass = 1;
+                            break;
+                        }
+                    }
+                }
             }
-            ++i;
-            ++e;
-        } while (i < n);
+            i = i + 1;
+        } while (i < count);
     }
-    return -1;
+    if (foundClass == 0) {
+        if (foundAny == 0)
+            i = -1;
+    }
+    return i;
 }
 struct Rend;
 struct Stream;
@@ -751,10 +764,46 @@ void FillNInt(int* first, unsigned n, const int* value)
 }
 
 // @ 0x0071e7d0
-void CopyRec20(Rec20* first, Rec20* last, Rec20* dest)
+struct IRef_s0071e7d0 { virtual void AddRef(); virtual void Release(); };
+Rec20* CopyRec20(Rec20* first, Rec20* last, Rec20* dest)
 {
-    for (; first != last; ++first, ++dest)
-        *dest = *first;
+    int t1006;
+    int t1007;
+    int t8;
+    int t1017;
+    int t1020;
+    if (first != last) {
+        t1006 = (int)((char*)dest + 28);
+        t1007 = (int)((char*)first + 24);
+        do {
+            *(int*)((char*)(dest)) = (int)(((int)(*(int*)((char*)(first)))));
+            *(int*)((char*)(t1006) - 24) = (int)(((int)(*(int*)((char*)(t1007) - 20))));
+            *(int*)((char*)(t1006) - 20) = (int)(((int)(*(int*)((char*)(t1007) - 16))));
+            *(int*)((char*)(t1006) - 16) = (int)(((int)(*(int*)((char*)(t1007) - 12))));
+            *(int*)((char*)(t1006) - 12) = (int)(((int)(*(int*)((char*)(t1007) - 8))));
+            *(int*)((char*)(t1006) - 8) = (int)(((int)(*(int*)((char*)(t1007) - 4))));
+            *(unsigned short*)((char*)(t1006) - 4) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1007)))));
+            char* op1 = (char*)(t1006) - 2;
+            *(unsigned short*)(op1) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1007) + 2))));
+            t8 = (int)(*(int*)((char*)(t1006)));
+            t1017 = (int)(*(int*)((char*)(t1007) + 4));
+            if (t1017 != t8) {
+                if (t1017 != (int)0) {
+                    t1020 = (int)(t1017);
+                    ((IRef_s0071e7d0*)(t1020))->AddRef();
+                }
+                *(int*)((char*)(t1006)) = (int)(t1017);
+                if (t8 != (int)0) {
+                    ((IRef_s0071e7d0*)(t8))->Release();
+                }
+            }
+            ++dest;
+            ++first;
+            t1006 = (int)(t1006 + (int)32);
+            t1007 = (int)(t1007 + (int)32);
+        } while (first != last);
+    }
+    return dest;
 }
 
 static __forceinline int* UInitCopyI(int* first, int* last, int* dest)

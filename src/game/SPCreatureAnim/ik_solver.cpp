@@ -266,7 +266,7 @@ struct IkBonePair {
     uint8_t  pad0d8[0x108 - 0x0d8];
     unsigned m108;                                      // +0x108
 
-    void Construct(Body* aim, Body* target, float weight, unsigned mode);            // 0x009e68f0
+    IkBonePair* Construct(Body* aim, Body* target, float weight, unsigned mode);     // 0x009e68f0
     IkBonePair* ConstructEx(Body* aim, Vec3* aimSub, float aLen, Body* target,
                             Vec3* targetSub, float bLen, float weight, unsigned mode); // 0x009e6a20
     void BuildCoefficients(float a, float b, float c, float d);                      // 0x009e6b40
@@ -742,13 +742,21 @@ __declspec(noinline) void GoalState::MergeChild(unsigned childState, unsigned ch
 }
 
 // @ 0x009e68f0
-void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
+IkBonePair* IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
 {
-    mTarget = target;
-    mAim = aim;
-    mWeight = weight;
-    mTargetSub = &target->pos;
-    mAimSub = &aim->pos;
+    Body* aimBody = *(Body* volatile*)&aim;
+    _ReadWriteBarrier();
+    Body* targetBody = *(Body* volatile*)&target;
+    mTarget = targetBody;
+    _ReadWriteBarrier();
+    mAim = aimBody;
+    _ReadWriteBarrier();
+    float w = weight;
+    _ReadWriteBarrier();
+    mWeight = w;
+    Vec3** targetSubSlot = &mTargetSub;
+    *targetSubSlot = &targetBody->pos;
+    mAimSub = &aimBody->pos;
     mPosA[2] = 0.0f; mPosA[1] = 0.0f; mPosA[0] = 0.0f;
     mPosB[2] = 0.0f; mPosB[1] = 0.0f; mPosB[0] = 0.0f;
     mPosC[2] = 0.0f; mPosC[1] = 0.0f; mPosC[0] = 0.0f;
@@ -758,18 +766,23 @@ void IkBonePair::Construct(Body* aim, Body* target, float weight, unsigned mode)
     mPosG[2] = 0.0f; mPosG[1] = 0.0f; mPosG[0] = 0.0f;
     mPosH[2] = 0.0f; mPosH[1] = 0.0f; mPosH[0] = 0.0f;
     mPosI[2] = 0.0f; mPosI[1] = 0.0f; mPosI[0] = 0.0f;
-
-    mCachedALength = aim->boneRadius;
-    mCachedBLength = target->boneRadius;
-    mMode = mode;
-    mBoneALength = aim->boneRadius;
+    _ReadWriteBarrier();
+    Body* a = mAim;
+    Body* b = mTarget;
+    mCachedALength = a->boneRadius;
+    unsigned m = mode;
+    mCachedBLength = b->boneRadius;
+    mMode = m;
+    mBoneALength = mCachedALength;
     mCC = 0;
-    mBoneBLength = target->boneRadius;
     mD0 = 0;
     mD4 = 0;
+    mBoneBLength = mCachedBLength;
     m108 = 0;
-    aim->active = 1;
-    target->active = 1;
+    a->active = 1;
+    _ReadWriteBarrier();
+    mTarget->active = 1;
+    return this;
 }
 
 // @ 0x009e6a20
@@ -4840,6 +4853,12 @@ void __stdcall IKSolveParticles(IKContext* ctx, Body* root)
 #include <stdio.h>
 #include <string.h>
 struct IKVec { void Resize(unsigned int n); };   // 0x009c2ef0
+struct Copy108c { Copy108c& operator=(const Copy108c& o); };   // SPCreatureAnim/creature.cpp, 0x009be850
+struct Copy108 { Copy108& operator=(const Copy108& o); };     // SPCreatureAnim/creature.cpp, 0x009befa0
+struct S_009bf600;
+S_009bf600* FUN_009bf600(S_009bf600* first, S_009bf600* last, S_009bf600* dest);   // SPCreatureAnim/SmallFunctions3.cpp
+void* FUN_009bf500(void* first, void* last, void* dst);
+
 namespace mig_s009f3390 {
 // Slice s009f3390 -- nSPCreatureAnim IK solver iteration helpers (ik_solver.cpp).
 //
@@ -5412,44 +5431,90 @@ namespace nSPCreatureAnim {}
 __declspec(noinline) void eastl::vector_s009f_3390<nSPCreatureAnim::ik_constraint_s009f_3390, eastl::sp_vector_allocator_s009f_3390>::DoInsertValue(
     nSPCreatureAnim::ik_constraint_s009f_3390* position, const nSPCreatureAnim::ik_constraint_s009f_3390& value)
 {
-    if (mpEnd == mpCapacity)
-    {
-        unsigned int oldSize = (unsigned int)(mpEnd - mpBegin) / 0x10c;
-        unsigned int newSize = (oldSize == 0) ? 1u : oldSize * 2u;
-        nSPCreatureAnim::ik_constraint_s009f_3390* pNew = 0;
-        if (newSize != 0)
-        {
-            pNew = (nSPCreatureAnim::ik_constraint_s009f_3390*)operator new(
-                newSize * 0x10c, "EASTL", 0, 0,
-                "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\"
-                "EASTL\\include\\EASTL/allocator.h", 0xd1);
+    int t1003;
+    int t1004;
+    int t1008;
+    int t1009;
+    int t1013;
+    int t1014;
+    int t1018;
+    int t1025;
+    int t1032;
+    int t1034;
+    int t1035;
+    int t1037;
+    int t1040;
+    int t1042;
+    int t1043;
+    int t1046;
+    int t1048;
+    int t1052;
+    int t1054;
+    int t1055;
+    int t1058;
+    int t1063;
+    int t1064;
+    t1003 = (int)this;
+    int a4 = (int)position;
+    int a8 = (int)&value;
+    t1004 = (int)(*(int*)((char*)(t1003) + 4));
+    if (t1004 != (int)*(int*)((char*)(t1003) + 8)) {
+        t1008 = (int)((int)(a8));
+        if ((unsigned int)((int)(a8)) >= (unsigned int)((int)(a4))) {
+            if ((unsigned int)((int)(a8)) < (unsigned int)(t1004)) {
+                t1008 = (int)((int)(a8) + (int)268);
+            }
         }
-
-        nSPCreatureAnim::ik_constraint_s009f_3390* pMid =
-            (nSPCreatureAnim::ik_constraint_s009f_3390*)memmove(pNew, mpBegin, (char*)position - (char*)mpBegin);
-        if (pMid != 0)
-            ::new (pMid) nSPCreatureAnim::ik_constraint_s009f_3390(value);
-        nSPCreatureAnim::ik_constraint_s009f_3390* pAfter =
-            (nSPCreatureAnim::ik_constraint_s009f_3390*)memmove(pMid + 1, position,
-                                                     (char*)mpEnd - (char*)position);
-
-        if (mpBegin != 0 && *(int*)((char*)mpBegin - 4) != 0)
-            operator delete(mpBegin);
-
-        mpBegin    = pNew;
-        mpEnd      = pAfter;
-        mpCapacity = pNew + newSize;
+        if (t1004 != (int)0) {
+            t1009 = (int)(t1004 + (int)(-268));
+            (((::Copy108c*)t1004)->*reinterpret_cast<void (::Copy108c::*)(unsigned int)>(&::Copy108c::operator=))((unsigned int)(t1009));
+        }
+        t1013 = (int)(*(int*)((char*)(t1003) + 4));
+        t1014 = (int)(t1013 + (int)(-268));
+        ((void (__cdecl*)(...))&::FUN_009bf600)((unsigned int)((int)(a4)), (unsigned int)(t1014), (unsigned int)(t1013));
+        t1018 = (int)((int)(a4));
+        (((::Copy108*)t1018)->*reinterpret_cast<void (::Copy108::*)(unsigned int)>(&::Copy108::operator=))((unsigned int)(t1008));
+        *(int*)((char*)(t1003) + 4) += (int)268;
         return;
     }
-
-    nSPCreatureAnim::ik_constraint_s009f_3390* pInsert = position;
-    if (position >= mpBegin && position < mpEnd)
-        ++pInsert;
-
-    ::new (mpEnd) nSPCreatureAnim::ik_constraint_s009f_3390(value);
-    memmove(pInsert + 1, pInsert, (char*)mpEnd - (char*)pInsert);
-    *pInsert = value;
-    ++mpEnd;
+    t1025 = (int)(t1004 - (int)*(int*)((char*)(t1003)));
+    t1032 = (int)(t1025 / (int)268);
+    if (t1032 != (int)0) {
+        t1034 = (int)(t1032 + t1032);
+    } else {
+        t1034 = (int)((int)1);
+    }
+    if (t1034 != (int)0) {
+        t1035 = (int)(t1034);
+        t1037 = (int)operator new(t1035 * 268, "EASTL", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\"
+            "EASTL\\include\\EASTL/allocator.h", 0xd1);
+        t1040 = (int)(t1037);
+    } else {
+        t1040 = (int)((int)0);
+    }
+    t1042 = (int)(*(int*)((char*)(t1003)));
+    t1043 = ((int (__cdecl*)(...))&::FUN_009bf500)((unsigned int)(t1042), (unsigned int)((int)(a4)), (unsigned int)(t1040));
+    t1046 = (int)(t1043);
+    if (t1046 != (int)0) {
+        t1048 = (int)(t1046);
+        (((::Copy108c*)t1048)->*reinterpret_cast<void (::Copy108c::*)(unsigned int)>(&::Copy108c::operator=))((unsigned int)((int)(a8)));
+    }
+    t1052 = (int)(*(int*)((char*)(t1003) + 4));
+    t1054 = (int)(t1046 + (int)268);
+    t1055 = ((int (__cdecl*)(...))&::FUN_009bf500)((unsigned int)((int)(a4)), (unsigned int)(t1052), (unsigned int)(t1054));
+    t1058 = (int)(t1055);
+    int oldBegin = *(int*)t1003;
+    if (oldBegin != 0) {
+        if (*(int*)(oldBegin - 4) != 0)
+            operator delete[]((void*)oldBegin);
+    }
+    t1063 = (int)(t1034 * (int)268);
+    t1064 = (int)(t1063 + t1040);
+    *(int*)((char*)(t1003)) = (int)(t1040);
+    *(int*)((char*)(t1003) + 4) = (int)(t1058);
+    *(int*)((char*)(t1003) + 8) = (int)(t1064);
+    return;
 }
 
 } // namespace mig_s009f3390

@@ -8,6 +8,8 @@ extern "C" void* const kRefCountBaseVtbl[];
 #include "assign_vector_range.h"
 #include "fixed_hash_map.h"
 #include "game/types.h"
+#define STANDIN_POSSE_00e24c90
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cSPCreatureCitizen.h"
 #include "SP/cReservationGrid.h"
 #include "SP/cGameData.h"
@@ -2226,68 +2228,215 @@ u8* FUN_00cca1d0_impl(u8* first, u8* last, u8* dst)
     return dst;
 }
 
+struct il2c_vc0_s00cca230 {
+    virtual void s0();
+};
+struct il2c_vc1_s00cca230 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int, int);
+};
+struct il2c_gm3_s00cca230 { void m(unsigned int); };
+typedef void (il2c_gm3_s00cca230::*il2c_gp3_s00cca230)(unsigned int);
+struct il2c_vc4_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual void s46(int);
+};
+struct il2c_vc5_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual void s46(int);
+};
+struct il2c_vc6_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual void s46(int);
+};
+struct il2c_vc7_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual void s46(int);
+};
+struct il2c_vc8_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual void s46(int);
+};
+struct il2c_vc9_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(float);
+};
+struct il2c_vc10_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc11_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc12_s00cca230 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_013ec468[];
+extern "C" unsigned char g_01476a94[];
+extern "C" unsigned char g_01476aa4[];
+extern "C" unsigned char g_01476ab8[];
+struct C_006b55c0_s00cca230 { int FUN_006b55c0(); };
+struct C_008105b0_s00cca230 { int FUN_008105b0(unsigned int, unsigned int); };
 // @ 0x00cca230
 void cPosseSet::Init()
 {
-    u8* self = (u8*)this;
-    // the six AutoRefCount<cSPUIPosse> slots start at +8 and are walked
-    // downwards: slot index i -> +8 + i*4.
-    int stop = 5;
-    u8* slot = (u8*)self + 0x8 + 5 * 4;    // &mPosse[5]
-    for (;;) {
-        u8* raw = (u8*)AllocAligned(0x20c, 4, "UI/Posse", GetDefaultAllocator_009512c0());
-        u8* novo;
-        if (raw != 0) {
-            novo = (u8*)((cSPUIPosse*)raw)->PosseCtor();
+    int t1007, t1010, t1021;
+    int v_l20[5];
+    int t1037 = 5;
+    int t1006 = (int)this + 28;
+    do {
+        t1007 = (int)GetDefaultAllocator_009512c0();
+        t1010 = (int)AllocAligned(524, 4, (char const *)g_01476ab8, (EA::Allocator::ICoreAllocator *)t1007);
+        if (t1010 != 0) {
+            t1007 = t1010;
+            t1010 = (int)((cSPUIPosse*)t1007)->PosseCtor();
+            t1007 = t1010;
         } else {
-            novo = 0;
+            t1007 = 0;
         }
-        void* old = *(void**)slot;
-        if (novo != old) {
-            if (novo != 0) {
-                (*(void(__thiscall**)(void*))vtbl(novo))(novo);
+        t1010 = *(int*)t1006;
+        if (t1007 != t1010) {
+            if (t1007 != 0) {
+                t1021 = t1007;
+                ((il2c_vc0_s00cca230*)t1021)->s0();
             }
-            *(void**)slot = novo;
-            if (old != 0) {
-                (*(void(__thiscall**)(void*))((char*)vtbl(old) + 4))(old);
+            *(int*)t1006 = t1007;
+            if (t1010 != 0) {
+                t1007 = t1010;
+                ((il2c_vc1_s00cca230*)t1007)->s1();
             }
         }
-        void* cur = *(void**)slot;
-        (*(void(__thiscall**)(void*, uint32_t, const wchar_t*))((char*)vtbl(cur) + 0x80))(cur, 0x40464100u, L"PosseBar");
-        stop--;
-        slot -= 4;
-        if (stop < 0) {
-            break;
+        t1010 = *(int*)t1006;
+        ((il2c_vc2_s00cca230*)t1010)->s32((int)g_01476aa4, 1078345984);
+        t1037 = t1037 - 1;
+        t1006 = t1006 - 4;
+    } while (t1037 >= 0);
+    t1021 = (int)&v_l20;
+    ((SP::cString*)t1021)->SP::cString::cString((unsigned int)((-148921583)), (unsigned int)((-209967301)), (const wchar_t*)g_01476a94);
+    t1007 = *(int*)((char*)this + 8);
+    t1010 = *(int*)t1007;
+    t1021 = (int)this + 8;
+    int t1046 = (int)&v_l20;
+    int t1047 = t1010 + 184;
+    t1010 = (int)((C_006b55c0_s00cca230*)t1046)->FUN_006b55c0();
+    t1046 = t1007;
+    (((il2c_gm3_s00cca230*)(t1046))->*(*(il2c_gp3_s00cca230*)&(*(int*)t1047)))((unsigned int)(t1010));
+    t1007 = *(int*)&mpFreeList;
+    ((il2c_vc4_s00cca230*)t1007)->s46((int)g_013ec468);
+    t1047 = *(int*)((char*)this + 16);
+    ((il2c_vc5_s00cca230*)t1047)->s46((int)g_013ec468);
+    t1010 = *(int*)((char*)this + 12);
+    ((il2c_vc6_s00cca230*)t1010)->s46((int)g_013ec468);
+    t1046 = *(int*)((char*)this + 20);
+    ((il2c_vc7_s00cca230*)t1046)->s46((int)g_013ec468);
+    t1007 = *(int*)((char*)this + 24);
+    ((il2c_vc8_s00cca230*)t1007)->s46((int)g_013ec468);
+    t1047 = 0;
+    do {
+        t1010 = *(int*)t1021;
+        ((il2c_vc9_s00cca230*)t1010)->s49((float)((float)(0.56f)));
+        if (t1047 != 0) {
+            t1046 = *(int*)t1021;
+            t1007 = t1046 + 444;
+            t1010 = (int)((cSPUILayout*)((C_008105b0_s00cca230*)t1007))->FindWindowByID(64676882, true);
+            t1046 = t1010;
+            t1007 = t1046;
+            ((il2c_vc10_s00cca230*)t1007)->s31(16, 1);
+            t1010 = t1046;
+            ((il2c_vc11_s00cca230*)t1010)->s31(2, 0);
+            t1007 = t1046;
+            ((il2c_vc12_s00cca230*)t1007)->s31(1, 0);
         }
-    }
-
-    cString name;
-    ((S006b5770*)&name)->ctor(0xf71fa311, 0xf37c273b, L"~Tribe");
-    u8* posseAdults = (u8*)self + 0x8;
-    void* first = *(void**)posseAdults;
-    u8* cur = (u8*)first;
-    (*(void(__thiscall**)(void*, const wchar_t*))((char*)vtbl(cur) + 0xb8))(cur, ((S006b55c0*)&name)->GetText());
-    (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x1c)) + 0xb8))(*(void**)((char*)self + 0x1c), (u32*)0x13ec468);
-    (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x10)) + 0xb8))(*(void**)((char*)self + 0x10), (u32*)0x13ec468);
-    (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x0c)) + 0xb8))(*(void**)((char*)self + 0x0c), (u32*)0x13ec468);
-    (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x14)) + 0xb8))(*(void**)((char*)self + 0x14), (u32*)0x13ec468);
-    (*(void(__thiscall**)(void*, u32*))((char*)vtbl(*(void**)((char*)self + 0x18)) + 0xb8))(*(void**)((char*)self + 0x18), (u32*)0x13ec468);
-
-    u8* ptr = (u8*)posseAdults;
-    for (int i = 0; i < 6; i++) {
-        void* pose = *(void**)ptr;
-        float f = *(float*)0x1476a90;
-        (*(void(__thiscall**)(void*, float))((char*)vtbl(pose) + 0xc4))(pose, f);
-        if (i != 0) {
-            void* wnd = ((S00b46380*)((char*)pose + 0x1bc))->FUN_00b46380(0x3dae412, 1);
-            (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 0x10, 1);
-            (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 2, 0);
-            (*(void(__thiscall**)(void*, int, int))((char*)vtbl(wnd) + 0x7c))(wnd, 1, 0);
-        }
-        ptr += 4;
-    }
-    POSSE(self)->FUN_00cc8be0();
-    ((SP::cString*)&name)->cString::~cString();
+        t1047 = t1047 + 1;
+        t1021 = t1021 + 4;
+    } while (t1047 < 6);
+    t1021 = (int)this;
+    ((TribeStrategy_s00cc_8ed0*)t1021)->FUN_00cc8be0();
+    t1047 = (int)&v_l20;
+    ((SP::cString*)t1047)->SP::cString::~cString();
 }
 
 // @ 0x00cca3d0
@@ -2355,87 +2504,98 @@ u32 cTribeDisplayStrategy::FUN_00cca3d0(void* citizen)
     return 0;
 }
 
+struct S1_00cca5b0;
+struct PoseObj_s00cca5b0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38();
+    virtual int PlayPose(int pose, int arg, int b);   // +0x9c
+    virtual void v40();
+    virtual int Reset(int a);                         // +0xa4
+};
+struct KeyObj_s00cca5b0 { virtual void AddRef(); virtual int Release(); };
+struct Node_s00cca5b0 { char pad_0[20]; int mCitizen; char pad_18[4]; int mActivity; };
 // @ 0x00cca5b0
 void cTribeDisplayStrategy::SetPosseActivity(void* key, int activity)
 {
-    u8* p = (u8*)this;
-    if (ld32(p, 0x78) == 0) {
-        return;
-    }
-    u8* k = (u8*)key;
-    if (k != 0) {
-        (*(void(__thiscall**)(void*))vtbl(k))(k);
-    }
-    u8 nodeOut[4];
-    ((TreeFind*)((char*)p + 0x94))->find(nodeOut, &k);
-    if (k != 0) {
-        (*(void(__thiscall**)(void*))((char*)vtbl(k) + 4))(k);
-    }
-    u8* node = *(u8**)nodeOut;
-    if (node == p + 0x98) {
-        return;
-    }
-    if (ld32(node, 0x1c) == activity) {
-        return;
-    }
-    void* pose = (void*)((TribeStrategy_s00cc_8ed0*)POSSE(*(void**)((char*)p + 0x78)))->FUN_00cc90a0((EntityRef*)(ldu32(node, 0x14)));
-    if (pose == 0) {
-        return;
-    }
-    st32(node, 0x1c, activity);
-    switch (activity) {
-    case 1:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x74e57247, ldu32(p, 0x74), 0);
-        return;
-    case 2:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xe7032112, ldu32(p, 0x74), 0);
-        return;
-    case 3: {
-        void* tribe = SP::NounManager()->GetPlayerTribe();
-        if (FUN_00c8e870((Tribe*)tribe) == 0) {
-            (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xaf899239, ldu32(p, 0x74), 0);
-            return;
+    KeyObj_s00cca5b0* arg1 = (KeyObj_s00cca5b0*)key;
+    int arg2 = activity;
+    int x4;
+    S1_00cca5b0* obj1;
+    if (*(void**)((char*)this + 120) != 0) {
+        int n1;
+        *&x4 = (int)arg1;
+        if (arg1 != 0) {
+            arg1->AddRef();
         }
-        if (FUN_00c8e850((Tribe*)tribe) != 0) {
-            (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x1088670e, ldu32(p, 0x74), 0);
-        } else {
-            (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x9f9c8136, ldu32(p, 0x74), 0);
+        ((TreeFind*)((int)this + 148))->find((u8*)&n1, (u8**)&x4);
+        if (arg1 != 0) {
+            int r2 = arg1->Release();
         }
-        return;
-    }
-    case 4:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xbfffc8aa, ldu32(p, 0x74), 0);
-        return;
-    case 5:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x3ee93e5d, ldu32(p, 0x74), 0);
-        return;
-    case 6:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x2f96d59d, ldu32(p, 0x74), 0);
-        return;
-    case 7:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0xfb0e7c68, ldu32(p, 0x74), 0);
-        return;
-    case 8:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x76de3589, ldu32(p, 0x74), 0);
-        return;
-    case 9:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x5b47d20e, ldu32(p, 0x74), 0);
-        return;
-    case 10:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x2b5af9b8, ldu32(p, 0x74), 0);
-        return;
-    case 0xb:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x6c7ef657, ldu32(p, 0x74), 0);
-        return;
-    case 0xc:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x7e91c364, ldu32(p, 0x74), 0);
-        return;
-    case 0xd:
-        (*(void(__thiscall**)(void*, u32, u32, int))((char*)vtbl(pose) + 0x9c))(pose, 0x6f50def7, ldu32(p, 0x74), 0);
-        return;
-    default:
-        (*(void(__thiscall**)(void*, int))((char*)vtbl(pose) + 0xa4))(pose, 0);
-        return;
+        Node_s00cca5b0* obj2 = (Node_s00cca5b0*)*(volatile int*)&n1;
+        if ((int)obj2 != (int)this + 152) {
+            if (obj2->mActivity != arg2) {
+                PoseObj_s00cca5b0* obj3 = (PoseObj_s00cca5b0*)((TribeStrategy_s00cc_8ed0*)*(void**)((char*)this + 120))->FUN_00cc90a0((EntityRef*)obj2->mCitizen);
+                if (obj3 != 0) {
+                    int n2 = arg2 + -1;
+                    obj2->mActivity = arg2;
+                    switch ((unsigned int)n2) {
+                      case 0:
+                        obj3->PlayPose(1961194055, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 1:
+                        obj3->PlayPose(-419225326, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 2:
+                        obj1 = (S1_00cca5b0*)SP::NounManager()->GetPlayerTribe();
+                        if (FUN_00c8e870((Tribe*)obj1)) {
+                            int r3 = FUN_00c8e850((Tribe*)obj1);
+                            PoseObj_s00cca5b0* obj4 = obj3;
+                            if ((unsigned char)r3 != 0) {
+                                obj4->PlayPose(277374734, *(int*)((char*)this + 116), 0);
+                                return;
+                            }
+                            obj4->PlayPose(-1617133258, *(int*)((char*)this + 116), 0);
+                            return;
+                        }
+                        obj3->PlayPose(-1349938631, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 3:
+                        obj3->PlayPose(-1073755990, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 4:
+                        obj3->PlayPose(1055473245, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 5:
+                        obj3->PlayPose(798414237, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 6:
+                        obj3->PlayPose(-82936728, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 7:
+                        obj3->PlayPose(1994274185, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 9:
+                        obj3->PlayPose(1531433486, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 10:
+                        obj3->PlayPose(727382456, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 11:
+                        obj3->PlayPose(1820259927, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 12:
+                        obj3->PlayPose(2123481956, *(int*)((char*)this + 116), 0);
+                        return;
+                      case 13:
+                        obj3->PlayPose(1867570935, *(int*)((char*)this + 116), 0);
+                        return;
+                    }
+                    int r4 = obj3->Reset(0);
+                }
+            }
+        }
     }
 }
 
@@ -3793,181 +3953,397 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
         icon.mOwner.mPtr->pv1();
 }
 
+struct S20_00ccc640;
+struct S21_00ccc640;
+struct S4_00ccc640;
+struct S5_00ccc640;
+struct S6_00ccc640;
+struct S9_00ccc640;
+struct S18_00ccc640;
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_fr0_s00ccc640 {
+    int v_l28;
+    float v_l24;
+    int v_l20;
+    char pad0[4];
+    int v_l12[3];
+};
+struct il2c_gm0_s00ccc640 { void m(unsigned int, float, unsigned int, unsigned int); };
+typedef void (il2c_gm0_s00ccc640::*il2c_gp0_s00ccc640)(unsigned int, float, unsigned int, unsigned int);
+struct il2c_gm1_s00ccc640 { void m(unsigned int, float, unsigned int, unsigned int); };
+typedef void (il2c_gm1_s00ccc640::*il2c_gp1_s00ccc640)(unsigned int, float, unsigned int, unsigned int);
+struct il2c_vc2_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int, float, int, int);
+};
+struct il2c_vc3_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc6_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc8_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc9_s00ccc640 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc10_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual float s29();
+};
+struct il2c_vc11_s00ccc640 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc13_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc14_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual float s29();
+};
+struct il2c_vc15_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc16_s00ccc640 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual float s29();
+};
+
+extern "C" float g_0169b0f0;
+extern "C" float g_0169b0f4;
+extern "C" float g_0169b0f8;
+
+struct S1_00ccc640 {
+    S18_00ccc640* f_0;
+    int f_4;
+};
+struct S2_00ccc640 {
+    int f_0;
+    char pad_4[36];
+    int f_28;
+};
+struct S3_00ccc640 {
+    virtual void v0(); virtual void v1();
+    virtual int v2();
+    virtual int v3();
+};
+struct S4_00ccc640 {
+    char pad_0[192];
+    il2c_vc3_s00ccc640 f_c0;
+    char pad_c4[2696];
+    S21_00ccc640* f_b4c;
+    char pad_b50[14];
+    unsigned char f_b5e;
+};
+struct S5_00ccc640;
+struct S6_00ccc640 {
+    int f_0;
+};
+struct S7_00ccc640 {
+    virtual void v0();
+    virtual void v1();
+};
+struct S8_00ccc640 {
+    char pad_0[120];
+    S9_00ccc640* f_78;
+    char pad_7c[32];
+    int f_9c;
+    char pad_a0[548];
+    int f_2c4;
+};
+struct S9_00ccc640;
+struct S10_00ccc640 {
+    int f_0;
+    int f_4;
+    int f_8;
+};
+struct S11_00ccc640 {
+    char pad_0[36];
+    int f_24;
+};
+struct S12_00ccc640 {
+    char pad_0[472];
+    int f_1d8;
+    char pad_1dc[1060];
+    S20_00ccc640* f_600;
+};
+struct S13_00ccc640 {
+    char pad_0[36];
+    int f_24;
+    char pad_28[271];
+    unsigned char f_137;
+};
+struct S15_00ccc640 {
+    char pad_0[124];
+    int f_7c;
+};
+struct S18_00ccc640 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void v3(int);
+    int f_4;
+    int f_8;
+    unsigned char f_c;
+    char pad_d[3];
+    S18_00ccc640* f_10;
+};
+struct S19_00ccc640 {
+    char pad_0[4];
+    int* f_4;
+    int f_8;
+};
+struct S20_00ccc640 {
+    char pad_0[424];
+    int f_1a8;
+};
+struct S21_00ccc640;
+struct Creature_s00c0_b760;
+class cFeedbackEvent;
+class cFeedbackTimerMap { public: long double GetElapsedRatio(cFeedbackEvent* pEvent); };   // 0x00cc5100
+class cNpcTribeController { public: cNpcTribeController(); };                               // 0x00cc5a70
+struct BucketIt_s00ccc640 { int mpNode; int mpBucket; __forceinline BucketIt_s00ccc640(int node, int bucket) { mpNode = node; mpBucket = bucket; } BucketIt_s00ccc640(const BucketIt_s00ccc640&); };
+typedef int* (PooledHashTable::*UnlinkFn_s00ccc640)(int*, BucketIt_s00ccc640);
+typedef void (cTDS::*ShowFn_s00ccc640)(S4_00ccc640*, unsigned int, unsigned int, float, unsigned int, unsigned int);
 // @ 0x00ccc640
-__declspec(noinline) void cTribeDisplayStrategy_s00cc_c190::Update()
+void cTribeDisplayStrategy_s00cc_c190::Update()
 {
-    if (m_posse == 0)
-        return;
-
-    void* end  = m_tree.mEnd;
-    void* node = m_tree.mAnchor;
-    for (; node != end; node = RBTreeIncrement((RBNode*)node)) {
-        {
-            void* observer = *(void**)((char*)node + 0x10);
-            void* posseSet = m_posse;
-
-            u32 slot = 5;
-            if (((SP::cSPCreatureBase*)observer)->IsAdult() != 0)
-                slot = ((TribeStrategy*)posseSet)->FUN_00cc88e0(((SP::cSPCreatureCitizen*)observer)->GetSpecializedTool());
-
-            void* child = *(void**)((char*)posseSet + slot * 4 + 8);
-            void* item  = FindItem(child, observer);
-
-            if (observer != 0 && item != 0) {
-                // Refresh the selected item's parameter read-outs.
-                if (*(u8*)((char*)observer + 0xb5e) == 0) {
-                    void* state = *(void**)item;
-                    float v1 = ((SP::cSPCreatureBase*)observer)->GetHunger();
-                    ((Fn_void_i)VTSLOT(state, 0x80))(state, (i32)0x3d99184u);
-                    (void)v1;
-                    float v2 = ((SP::cCombatant*)At(observer, 0x5a8))->GetHealthPointPercent() * g_animScale;
-                    (void)v2;
-                    ((Fn_void_i)VTSLOT(state, 0x80))(state, (i32)0x3d99162u);
+    int r1;
+    int t1029;
+    int t1030;
+    int t1035;
+    int t1040;
+    int t1041;
+    int t1046;
+    int t1117;
+    int t1120;
+    int t1124;
+    int t1126;
+    S15_00ccc640* obj1;
+    int r2;
+    il2c_fr0_s00ccc640 fr0;
+    S8_00ccc640* obj2 = (S8_00ccc640*)this;
+    S8_00ccc640* obj3 = obj2;
+    if (obj2->f_78 != 0) {
+        int n1 = obj2->f_9c;
+        int n2 = (int)obj2 + 152;
+        int n3 = n1;
+        if (n1 != n2) {
+            do {
+                int n4 = n3;
+                S4_00ccc640* obj4 = (S4_00ccc640*)*(int*)((char*)n4 + 0x10);
+                S9_00ccc640* obj5 = obj2->f_78;
+                if (((SP::cSPCreatureBase*)*(int*)((char*)n4 + 0x10))->IsAdult()) {
+                    r1 = ((TribeStrategy*)obj5)->FUN_00cc88e0(((SP::cSPCreatureCitizen*)obj4)->GetSpecializedTool());
+                } else {
+                    r1 = 5;
                 }
-
-                // Make sure the Simulator singleton exists, then drive it.
-                if ((char)((Creature_s00c0_b760*)observer)->FUN_00c0b760() == 0) {
-                    if (g_pSimSingleton_0169b054 == 0) {
-                        void* mem = operator new[](0x100, g_simName, 0, 0, 0, 0);
-                        g_pSimSingleton_0169b054 = mem ? FUN_00cc5a70(mem) : 0;
+                S6_00ccc640* obj6 = (S6_00ccc640*)((cSPUIPosse_s00e2_4700*)*(int*)((char*)obj5 + r1 * 4 + 8))->FindItem((int)obj4);
+                if (obj4 != 0) {
+                    if (obj6 != 0) {
+                        if (obj4->f_b5e == 0) {
+                            int n5 = obj6->f_0;
+                            t1029 = (int)obj4;
+                            t1030 = n5 - -128;
+                            t1035 = (int)obj6;
+                            (((il2c_gm0_s00ccc640*)(t1035))->*(*(il2c_gp0_s00ccc640*)&(*(int*)((char*)(t1030)))))((unsigned int)((int)64590212), (float)((SP::cSPCreatureBase*)t1029)->GetHunger(), (unsigned int)((int)1), (unsigned int)((int)1));
+                            int n6 = obj6->f_0;
+                            t1040 = (int)obj4 + 1448;
+                            t1041 = n6 - -128;
+                            t1046 = (int)obj6;
+                            (((il2c_gm1_s00ccc640*)(t1046))->*(*(il2c_gp1_s00ccc640*)&(*(int*)((char*)(t1041)))))((unsigned int)((int)64590178), (float)((SP::cCombatant*)t1040)->GetHealthPointPercent() * 100.0f, (unsigned int)((int)1), (unsigned int)((int)1));
+                        }
+                        if (((Creature_s00c0_b760*)obj4)->FUN_00c0b760() == 0) {
+                            cNpcTribeController* obj7 = (cNpcTribeController*)g_pSimSingleton_0169b054;
+                            if (obj7 == 0) {
+                                obj7 = new ((void*)operator new[](256, g_simName, (int)obj7, (unsigned int)obj7, (const char*)obj7, (int)obj7)) cNpcTribeController;
+                                g_pSimSingleton_0169b054 = obj7;
+                            }
+                            float f1 = (float)((cFeedbackTimerMap*)obj7)->GetElapsedRatio((cFeedbackEvent*)obj4);
+                            ((il2c_vc2_s00ccc640*)obj6)->s32(64923632, f1 * 100.0f, 1, 1);
+                        }
+                        ((cTDS*)obj2)->MaintainSelectionState(obj4);
+                        if ((unsigned char)(*(unsigned char*)((char*)n3 + 0x18) & 2) != 0) {
+                            if (FUN_00b5ca60((int*)SP::GonzagoSystem())) {
+                                FUN_00b69990((IV_s00b6_94a0*)obj4);
+                            }
+                        }
+                        ((cTribeDisplayStrategy*)obj2)->SetPosseActivity(obj4, ((cTribeDisplayStrategy*)obj2)->FUN_00cca3d0(obj4));
                     }
-                    if (g_pSimSingleton_0169b054 != 0) {
-                        (void)FUN_00cc5100(g_pSimSingleton_0169b054, observer);
-                        void* state = *(void**)item;
-                        (void)state;
-                    }
-                }
-
-                ((cTDS*)this)->MaintainSelectionState(observer);
-
-                if ((*(u8*)((char*)node + 0x18) & 2) != 0) {
-                    void* nm = SP::GonzagoSystem();
-                    if (FUN_00b5ca60((int*)nm)!= 0)
-                        FUN_00b69990((IV_s00b6_94a0*)observer);
-                }
-
-                ((cTribeDisplayStrategy*)this)->SetPosseActivity(observer, ((cTribeDisplayStrategy*)this)->FUN_00cca3d0(observer));
-            }
-
-            // Only live, visible citizens are advanced.
-            if (((Fn_c_v)VTSLOT(At(observer, 0xc0), 0x50))(At(observer, 0xc0)) == 0)
-                continue;
-
-            bool wanted = false;
-            {
-                void* orderMgr = *(void**)At(observer, 0xb4c);
-                void* pending = ((cAgentOrderManager*)orderMgr)->FirstPending();
-                if (pending != 0) {
-                    u32 id = Ld32(pending, 0);
-                    if (id != 0) {
-                        if (id == 0x1a)
-                            wanted = true;
-                    } else if (Ld32(pending, 0x28) != 0) {
-                        wanted = true;
-                    }
-                }
-            }
-
-            void* target = ((SP::cSPCreatureBase*)observer)->GetTargetObject();
-            void* actor = 0;
-            if (target != 0) {
-                void* a = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                void* b = ((Fn_p_v)VTSLOT(target, 0x0c))(target);
-                if (a != 0 && Ld8(a, 0x75) != 0 && b != 0) {
-                    if (((Fn_c_v)VTSLOT(b, 0x2c))(b) != 0)
-                        actor = 0;
-                }
-            }
-            (void)actor;
-
-            if (!wanted)
-                continue;
-
-            // Swept-vocal marker: world position plus the actor's transform.
-            {
-                Vector3f pos;
-                pos.x = g_xfPosX;
-                pos.y = g_xfPosY;
-                pos.z = g_xfPosZ;
-
-                if (target != 0) {
-                    void* s = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    Vector3f* p = ((Fn_v3_v)VTSLOT(s, 0x2c))(s);
-                    pos = *p;
-                    void* s2 = ((Fn_p_v)VTSLOT(target, 0x08))(target);
-                    float radius = ((Fn_f_v)VTSLOT(s2, 0x74))(s2);
-                    u8 flag = *(u8*)((char*)s2 + 0x77);
-                    FUN_00ccbd10(this,
-                                 FUN_00c0c1b0(observer),
-                                 flag,
-                                 radius,
-                                 &pos,
-                                 ((Fn_p_v)VTSLOT(target, 0x0c))(target));
-                }
-            }
-
-            // Second pass: resolve the pending order's owner and mark its effects.
-            {
-                void* orderMgr = *(void**)At(observer, 0xb4c);
-                void* pending = ((cAgentOrderManager*)orderMgr)->FirstPending();
-                u32 id = Ld32(pending, 0);
-                if (id != 0) {
-                    if (id == 0x1a) {
-                        void* nbt = (void*)Ld32(observer, 0xb4c);
-                        if (Ld32(nbt, 0x1d8) == 0xb46e8803u) {
-                            void* tbl = (void*)Ld32(nbt, 0x600);
-                            void* obj = Fd9f530(Ld32(tbl, 0x1a8));
-                            if (obj != 0) {
-                                void** it = *(void***)((char*)obj + 0x78);
-                                void** en = *(void***)((char*)obj + 0x7c);
-                                if (it != en) {
-                                    do {
-                                        void* ent = (void*)*it;
-                                        void* self2 = *(void**)ent;
-                                        void* s = ((Fn_p_v)VTSLOT(At(self2, 0xc0), 0x2c))(At(self2, 0xc0));
-                                        (void)s;
-                                        ++it;
-                                    } while (it != en);
+                    if ((unsigned char)(&obj4->f_c0)->s20() != 0) {
+                        S4_00ccc640* obj9 = obj4;
+                        unsigned char n7 = 0;
+                        S3_00ccc640* obj10 = (S3_00ccc640*)((SP::cSPCreatureBase*)obj9)->GetTargetObject();
+                        S2_00ccc640* obj11 = (S2_00ccc640*)((cAgentOrderManager*)obj4->f_b4c)->FirstPending();
+                        if (obj11 != 0) {
+                            int n8 = obj11->f_0;
+                            do {
+                                if (n8 != 0) {
+                                    if (n8 != 26) {
+                                        continue;
+                                    }
+                                } else if (obj11->f_28 == 0) {
+                                    break;
+                                }
+                                n7 = 1;
+                            } while (0);
+                        }
+                        int il2c_f1h = 0;
+                        do {
+                            if (obj10 != 0) {
+                                t1117 = obj10->v2();
+                                t1120 = obj10->v3();
+                                if (t1117 != (int)0 && ((unsigned char)*(unsigned char*)((char*)(t1117) + 117) != (unsigned char)0 && (t1120 != (int)0 && (t1124 = (int)(t1120), t1126 = (int)((il2c_vc6_s00ccc640*)(t1124))->s11(), (unsigned char)(t1126) == (unsigned char)0)))) {
+                                    break;
+                                }
+                                obj10 = 0;
+                            }
+                            if (n7 == 0) {
+                                il2c_f1h = 1;
+                                break;
+                            }
+                        } while (0);
+                        if (il2c_f1h == 0) {
+                            *(float*)&fr0.v_l12[0] = g_0169b0f0;
+                            *(float*)&fr0.v_l12[1] = g_0169b0f4;
+                            *(float*)&fr0.v_l12[2] = g_0169b0f8;
+                            if (obj10 != 0) {
+                                S10_00ccc640* obj12 = (S10_00ccc640*)((il2c_vc8_s00ccc640*)obj10->v2())->s11();
+                                int n9 = obj12->f_0;
+                                il2c_vc9_s00ccc640* __restrict rq1 = (il2c_vc9_s00ccc640*)obj10;
+                                *(int*)&fr0.v_l12[0] = n9;
+                                *(int*)&fr0.v_l12[1] = obj12->f_4;
+                                *(int*)&fr0.v_l12[2] = obj12->f_8;
+                                S3_00ccc640* obj13 = obj10;
+                                float f2 = ((il2c_vc10_s00ccc640*)rq1->s2())->s29();
+                                il2c_vc11_s00ccc640* __restrict rq2 = (il2c_vc11_s00ccc640*)obj10;
+                                fr0.v_l24 = f2;
+                                S3_00ccc640* obj14 = obj10;
+                                *(unsigned char*)&fr0.v_l28 = *(unsigned char*)((char*)rq2->s2() + 0x77);
+                                int r3 = ((int (__thiscall*)(void*))&FUN_00c0c1b0)(obj4);
+                                S11_00ccc640* obj15 = (S11_00ccc640*)obj10->v3();
+                                (((cTDS*)obj2)->*reinterpret_cast<ShowFn_s00ccc640>(&cTDS::FUN_00ccbd10))(obj4, obj15->f_24, (int)&fr0.v_l12, (float)fr0.v_l24, r3, (int)fr0.v_l28);
+                            }
+                        }
+                        if (n7 != 0) {
+                            S2_00ccc640* obj16 = (S2_00ccc640*)((cAgentOrderManager*)obj4->f_b4c)->FirstPending();
+                            int n10 = obj16->f_0;
+                            if (n10 != 0) {
+                                if (n10 == 26) {
+                                    S12_00ccc640* obj17 = (S12_00ccc640*)obj4->f_b4c;
+                                    if (obj17->f_1d8 == -1267824637) {
+                                        int n11 = obj17->f_600->f_1a8;
+                                        int r4 = (int)Fd9f530(n11);
+                                        fr0.v_l20 = r4;
+                                        if (r4 != 0) {
+                                            int n12 = *(int*)((char*)r4 + 0x78);
+                                            if (n12 != *(int*)((char*)r4 + 0x7c)) {
+                                                do {
+                                                    S13_00ccc640* obj18 = (S13_00ccc640*)*(int*)n12;
+                                                    int n13 = obj18->f_24;
+                                                    int n14 = (int)obj18 + 192;
+                                                    il2c_vc13_s00ccc640* __restrict rq3 = (il2c_vc13_s00ccc640*)n14;
+                                                    *(int*)&fr0.v_l24 = n13;
+                                                    int n15 = n14;
+                                                    S10_00ccc640* obj19 = (S10_00ccc640*)rq3->s11();
+                                                    int n16 = obj19->f_0;
+                                                    il2c_vc14_s00ccc640* __restrict rq4 = (il2c_vc14_s00ccc640*)n14;
+                                                    *(int*)&fr0.v_l12[0] = n16;
+                                                    *(int*)&fr0.v_l12[1] = obj19->f_4;
+                                                    *(int*)&fr0.v_l12[2] = obj19->f_8;
+                                                    int n17 = n14;
+                                                    _ReadWriteBarrier();
+                                                    float f3 = rq4->s29();
+                                                    (((cTDS*)obj3)->*reinterpret_cast<ShowFn_s00ccc640>(&cTDS::FUN_00ccbd10))(obj4, *(int*)&fr0.v_l24, (int)&fr0.v_l12, f3, 2, obj18->f_137);
+                                                    obj1 = (S15_00ccc640*)fr0.v_l20;
+                                                    n12 += 4;
+                                                } while (n12 != obj1->f_7c);
+                                                obj2 = obj3;
+                                            }
+                                        }
+                                    }
+                                }
+                            } else {
+                                S6_00ccc640* obj20 = (S6_00ccc640*)&obj16->f_28;
+                                if (obj20->f_0 != 0) {
+                                    int r5 = (int)FUN_00b199a0(obj20);
+                                    int r6 = (int)FUN_00ad7360(obj20);
+                                    if (r5 != 0) {
+                                        if (r6 != 0) {
+                                            int n18 = *(int*)((char*)r5 + 0x24);
+                                            S10_00ccc640* obj21 = (S10_00ccc640*)((il2c_vc15_s00ccc640*)r6)->s11();
+                                            int n19 = obj21->f_0;
+                                            il2c_vc16_s00ccc640* __restrict rq5 = (il2c_vc16_s00ccc640*)r6;
+                                            *(int*)&fr0.v_l12[0] = n19;
+                                            *(int*)&fr0.v_l12[1] = obj21->f_4;
+                                            *(int*)&fr0.v_l12[2] = obj21->f_8;
+                                            int n20 = r6;
+                                            _ReadWriteBarrier();
+                                            float f4 = rq5->s29();
+                                            (((cTDS*)obj2)->*reinterpret_cast<ShowFn_s00ccc640>(&cTDS::FUN_00ccbd10))(obj4, n18, (int)&fr0.v_l12, f4, 0, *(unsigned char*)((char*)r6 + 0x77));
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                } else {
-                    void* slot = At(pending, 0x28);
-                    if (Ld32(pending, 0x28) != 0) {
-                        void* a = FUN_00b199a0(slot);
-                        void* b = FUN_00ad7360(slot);
-                        if (a != 0 && b != 0) {
-                            void* s = ((Fn_p_v)VTSLOT(b, 0x2c))(b);
-                            (void)s;
-                            (void)Ld32(a, 0x24);
+                }
+                r2 = (int)RBTreeIncrement((RBNode*)n3);
+                n3 = r2;
+            } while (r2 != (int)obj2 + 152);
+        }
+        int n21 = obj2->f_2c4;
+        S18_00ccc640* obj22 = (S18_00ccc640*)*(int*)n21;
+        if (obj22 == 0) {
+            n21 += 4;
+            if (*(int*)n21 == (int)obj22) {
+                do {
+                    n21 += 4;
+                } while (*(int*)n21 == 0);
+            }
+            obj22 = (S18_00ccc640*)*(volatile int*)n21;
+        }
+        S19_00ccc640* obj23 = (S19_00ccc640*)((int)obj2 + 704);
+        if ((int)obj22 != obj23->f_4[obj23->f_8]) {
+            do {
+                S18_00ccc640* obj24 = (S18_00ccc640*)obj22->f_8;
+                S18_00ccc640* obj25 = 0;
+                if (obj24 != obj25) {
+                    if (obj22->f_c == 0) {
+                        obj24->v3(1);
+                        if (obj22->f_8 != (int)obj25) {
+                            S7_00ccc640* r1270 = (S7_00ccc640*)obj22->f_8;
+                            obj22->f_8 = (int)obj25;
+                            if (r1270 != 0) {
+                                r1270->v1();
+                            }
                         }
+                        obj22->f_4 = (int)obj25;
                     }
                 }
-            }
+                obj22->f_c = 0;
+                if (obj22->f_8 == (int)obj25) {
+                    S1_00ccc640* obj26 = (S1_00ccc640*)(((PooledHashTable*)obj23)->*reinterpret_cast<UnlinkFn_s00ccc640>(&PooledHashTable::Unlink))((int*)&fr0.v_l20, BucketIt_s00ccc640((int)obj22, n21));
+                    obj22 = obj26->f_0;
+                    n21 = obj26->f_4;
+                } else {
+                    obj22 = obj22->f_10;
+                    if (obj22 == obj25) {
+                        do {
+                            obj22 = (S18_00ccc640*)*(int*)((char*)n21 + 4);
+                            n21 += 4;
+                        } while (obj22 == obj25);
+                    }
+                }
+            } while ((int)obj22 != obj23->f_4[obj23->f_8]);
         }
-
-    }
-
-    // Drop the ornaments nobody asked for this frame, and forget their objects.
-    OrnamentIterator it = m_pool.Begin();
-    while (it.mpNode != m_pool.mpBucketArray[m_pool.mBucketCount]) {
-        OrnamentNode* const node = it.mpNode;
-        if (node->mpObject != 0 && !node->mbUsed) {
-            ((Fn_void_i)VTSLOT(node->mpObject, 0x0c))(node->mpObject, 1);
-            void* const object = node->mpObject;
-            if (object != 0) {
-                node->mpObject = 0;
-                ((Fn_void_v)VTSLOT(object, 0x04))(object);
-            }
-            node->mpOwner = 0;
-        }
-        node->mbUsed = false;
-
-        if (node->mpObject == 0)
-            it = m_pool.Erase(it);
-        else
-            ++it;
     }
 }
 

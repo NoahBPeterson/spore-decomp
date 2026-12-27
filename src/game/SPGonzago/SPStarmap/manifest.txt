@@ -6,6 +6,9 @@
 ../src/game/SPGonzago/SPStarmap.cpp  ?Init@cStarMap_s0104_4360@SP@@QAEXXZ  01044c60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FindNode@cStarMap_s0104_4360@SP@@QAEPAIH@Z  01044d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?SyncEntryFlags@cStarMap_s0104_4360@SP@@QAEXD@Z  01044df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FindValue@cStarMap_s0104_4360@SP@@QAEIIH@Z  01045120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?FUN_010453f0@@YAXPAVSeqReader@@PAU?$Deque64@PAVcStarRecord@@@@@Z  010453f0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarmap.cpp  ?RemoveVisual@cStarMap@@QAEXIII_N@Z  01045ae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?Helper47300@CStarMap@@QAEXI@Z  01047300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?FUN_01048e00@cStarMap_s01048e00@@QAEXPAVcStarRecord@@@Z  01048e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarmap.cpp  ?Notify@cStarMap_s0104_4360@SP@@QAEXHD@Z  01044a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

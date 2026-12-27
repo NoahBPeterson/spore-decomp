@@ -154,6 +154,7 @@ struct LayoutMetrics {
 struct GlyphRunInfo {
     uint32_t mnCharBegin;   // +0x00
     uint32_t mnCharEnd;     // +0x04
+    uint32_t mUnknown08[2]; // +0x08 (retail steps 16 bytes per run)
 };
 
 class FontSelection {
@@ -480,32 +481,46 @@ TextRunIterator& TextRunIterator::Decrement()
 // @ 0x0088f4e0
 void Layout::GetLayoutMetrics(const GlyphAttributes* pGlyphAttributes, uint32_t nGlyphCount, LayoutMetrics* pLayoutMetrics)
 {
-    FontMetrics fontMetrics;
-    Font* pFontLast = 0;
-    const GlyphAttributes* const pGlyphAttributesEnd = pGlyphAttributes + nGlyphCount;
-
-    fontMetrics.mfSize = 0.0f;
-    pLayoutMetrics->mfBaseline = 0.f;
-    pLayoutMetrics->mfDescent  = 0.f;
-
-    while (pGlyphAttributes < pGlyphAttributesEnd)
-    {
-        Font* const pFont = pGlyphAttributes->mpFont;
-
-        if (pFontLast != pFont)
-        {
-            pFontLast = pFont;
-            pFont->GetFontMetrics(fontMetrics);
-        }
-
-        if (fontMetrics.mfBaseline > pLayoutMetrics->mfBaseline)
-            pLayoutMetrics->mfBaseline = fontMetrics.mfBaseline;
-
-        if (pLayoutMetrics->mfDescent > fontMetrics.mfDescent)
-            pLayoutMetrics->mfDescent = fontMetrics.mfDescent;
-
-        ++pGlyphAttributes;
+    int& a4 = *(int*)&pGlyphAttributes;
+    int a8 = (int)nGlyphCount;
+    int a12 = (int)pLayoutMetrics;
+    float t1002;
+    int t1010;
+    int t1011;
+    int v_l68[17];
+    float t1012;
+    float t1013;
+    int t1017;
+    int t1018;
+    float t1022;
+    t1002 = (float)0;
+    t1010 = (int)((int)0);
+    t1011 = (int)(a4 + ((int)(a8) * 40));
+    (*(int*)&v_l68[0]) = (int)(t1010);
+    *(float*)((char*)((int)(a12)) + 16) = t1002;
+    *(float*)((char*)((int)(a12)) + 20) = t1002;
+    if ((unsigned int)(a4) < (unsigned int)(t1011)) {
+        t1012 = (float)((*(float*)&v_l68[7]));
+        t1013 = (float)((*(float*)&v_l68[5]));
+        do {
+            if (t1010 != ((int)(*(int*)((char*)(a4))))) {
+                t1010 = (int)(((int)(*(int*)((char*)(a4)))));
+                t1017 = (int)((int)&v_l68);
+                t1018 = (int)(t1010);
+                ((Font*)t1018)->GetFontMetrics(*(FontMetrics*)t1017);
+                t1012 = (float)((*(float*)&v_l68[7]));
+                t1013 = (float)((*(float*)&v_l68[5]));
+            }
+            if (t1012 > (float)*(float*)((char*)((int)(a12)) + 16)) {
+                *(float*)((char*)((int)(a12)) + 16) = t1012;
+            }
+            if (*(float*)((char*)((int)(a12)) + 20) > t1013) {
+                *(float*)((char*)((int)(a12)) + 20) = t1013;
+            }
+            a4 = (int)(a4 + (int)40);
+        } while ((unsigned int)(a4) < (unsigned int)(t1011));
     }
+    return;
 }
 
 // @ 0x0088f570
@@ -572,45 +587,61 @@ uint32_t Layout::PlaceGlyphs(const GlyphRunInfo* pGlyphRuns, uint32_t nGlyphRunC
                                        uint32_t, float penX, float penY,
                                        GlyphAttributes* pGlyphAttributesOut)
 {
-    GlyphAttributes* pOut = pGlyphAttributesOut;
-    uint32_t nRuns = nGlyphRunCount;
-
-    if (nRuns)
-    {
-        float fPenX = penX;
-
-        do
-        {
-            const uint32_t nCharBegin = pGlyphRuns->mnCharBegin;
-            const uint32_t nCharLast = pGlyphRuns->mnCharEnd;
-
-            const GlyphAttributes* pGlyph = pGlyphAttributes + pGlyphIndexArray[nCharBegin];
-            const GlyphAttributes* const pGlyphEnd =
-                pGlyphAttributes + pGlyphIndexArray[nCharBegin + nCharLast];
-
-            while (pGlyph < pGlyphEnd)
-            {
-                pOut->mpFont    = pGlyph->mpFont;
-                pOut->mfPenX    = fPenX;
-                pOut->mfPenY    = penY;
-                pOut->mfX1      = pGlyph->mfX1 + fPenX;
-                pOut->mfY1      = pGlyph->mfY1 + penY;
-                pOut->mfX2      = pGlyph->mfX2 + fPenX;
-                pOut->mfY2      = pGlyph->mfY2 + penY;
-                pOut->mfAdvance = pGlyph->mfAdvance;
-                pOut->mGLA      = pGlyph->mGLA;
-                pOut->mGlyphId  = pGlyph->mGlyphId;
-
-                ++pOut;
-                fPenX = pGlyph->mfAdvance + fPenX;
-                ++pGlyph;
+    int& a4 = *(int*)&pGlyphRuns;
+    int a8 = (int)nGlyphRunCount;
+    int a32 = (int)pGlyphAttributesOut;
+    float a24 = penX;
+    float a28 = penY;
+    int t1001;
+    float t1002;
+    float t1003;
+    int t9;
+    int t1011;
+    int t1012;
+    int t1015;
+    int t1018;
+    int t1019;
+    float t1021;
+    float t1023;
+    float t1025;
+    float t1027;
+    t1001 = (int)((int)(a32));
+    t1002 = a24;
+    if ((unsigned int)((int)(a8)) > (unsigned int)0) {
+        t1003 = a28;
+        t9 = (int)((int)(a8));
+        do {
+            t1011 = (int)(*(int*)((char*)(a4)));
+            t1012 = (int)(*(int*)((char*)((int)((int)pGlyphIndexArray)) + (t1011)*4));
+            t1015 = (int)(*(int*)((char*)((int)((int)pGlyphIndexArray)) + (((int)(((int)(*(int*)((char*)(a4) + 4))) + t1011)))*4));
+            t1018 = (int)((int)((int)pGlyphAttributes) + ((int)(((int)(t1012 + ((int)(t1012 * (int)4)))) * (int)8)));
+            t1019 = (int)((int)((int)pGlyphAttributes) + ((int)(((int)(t1015 + ((int)(t1015 * (int)4)))) * (int)8)));
+            if ((unsigned int)(t1018) < (unsigned int)(t1019)) {
+                do {
+                    *(int*)((char*)(t1001)) = (int)(((int)(*(int*)((char*)(t1018)))));
+                    *(float*)((char*)(t1001) + 4) = t1002;
+                    *(float*)((char*)(t1001) + 8) = t1003;
+                    t1021 = *(float*)((char*)(t1018) + 12);
+                    *(float*)((char*)(t1001) + 12) = (t1021 + t1002);
+                    t1023 = *(float*)((char*)(t1018) + 16);
+                    *(float*)((char*)(t1001) + 16) = (t1023 + t1003);
+                    t1025 = *(float*)((char*)(t1018) + 20);
+                    *(float*)((char*)(t1001) + 20) = (t1025 + t1002);
+                    t1027 = *(float*)((char*)(t1018) + 24);
+                    *(float*)((char*)(t1001) + 24) = (t1027 + t1003);
+                    *(float*)((char*)(t1001) + 28) = *(float*)((char*)(t1018) + 28);
+                    *(int*)((char*)(t1001) + 32) = (int)(((int)(*(int*)((char*)(t1018) + 32))));
+                    *(unsigned short*)((char*)(t1001) + 36) = (unsigned short)(((unsigned short)(*(unsigned short*)((char*)(t1018) + 36))));
+                    t1001 = (int)(t1001 + (int)40);
+                    t1002 = ((*(float*)((char*)(t1018) + 28)) + t1002);
+                    t1018 = (int)(t1018 + (int)40);
+                } while ((unsigned int)(t1018) < (unsigned int)(t1019));
             }
-
-            ++pGlyphRuns;
-        } while (--nRuns);
+            a4 = (int)(a4 + (int)16);
+            t9 = (int)(t9 - (int)1);
+        } while (t9 != (int)0);
     }
-
-    return (uint32_t)(pOut - pGlyphAttributesOut);
+    return (int)(((int)(((int)(t1001 - (int)(a32))) / (int)40)));
 }
 
 // @ 0x0088f820

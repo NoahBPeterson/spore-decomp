@@ -2898,11 +2898,66 @@ void __thiscall cGameNounManager_s00b1_fd50::PostRemove(void* p)
     }
 }
 
+struct il2c_vc0_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc1_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc2_s00b20e40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int);
+};
+struct il2c_gm3_s00b20e40 { void m(); };
+typedef void (il2c_gm3_s00b20e40::*il2c_gp3_s00b20e40)();
+struct il2c_vc4_s00b20e40 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00b3d350(...);
+#define STANDIN_PLANETORIENT
+#include "SPGonzago/StandInCallees.h"
+struct C_00b815a0_s00b20e40 { int FUN_00b815a0(unsigned int, unsigned int); };
+struct C_00c2e4e0_s00b20e40 { void FUN_00c2e4e0(); };
 // @ 0x00b20e40
 void* __thiscall cGameNounManager_s00b1_fd50::CreateDebugNoun(unsigned a, void* b)
 {
-    (void)a; (void)b;
-    return 0;
+    int v_l28[3];
+    int t1015;
+    int t1016;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1030;
+    int v_l16[4];
+    int t1034;
+    int t1040;
+    int t1041;
+    int t1047;
+    int t1004 = (int)((SP::cGameNounManager*)this)->CreateNoun((EA::COM::ClassId)1386897698);
+    int t1010 = (int)&v_l28;
+    ((il2c_vc0_s00b20e40*)(t1004 + 52))->s14((int)((C_00b815a0_s00b20e40*)(int)SP::PlanetModel())->FUN_00b815a0(t1010, a));
+    ((cPlanetModel_s00b7_ea80*)FUN_00b3d350())->BuildSurfaceOrientation((rw::math::fpu::QuaternionTemplate<float, 0>*)&v_l16, (const Vec3*)((il2c_vc1_s00b20e40*)(t1004 + 52))->s11());
+    ((il2c_vc2_s00b20e40*)(t1004 + 52))->s15((int)&v_l16);
+    int t1045 = *(int*)((char*)t1004 + 296);
+    if ((int)b != t1045) {
+        if ((int)b != 0) {
+            (((il2c_gm3_s00b20e40*)b)->*(*(il2c_gp3_s00b20e40*)&(*(int*)((char*)(((int)(*(int*)(char*)b)))))))();
+        }
+        *(int*)((char*)t1004 + 296) = (int)b;
+        if (t1045 != 0) {
+            ((il2c_vc4_s00b20e40*)t1045)->s1();
+        }
+    }
+    ((C_00c2e4e0_s00b20e40*)t1004)->FUN_00c2e4e0();
+    return (void*)t1004;
 }
 
 // 0x00b211e0 counts the managed nouns by noun id: the live ones into pSetA, the pending ones into pSetB.
