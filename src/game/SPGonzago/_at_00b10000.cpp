@@ -678,7 +678,7 @@ public:
   string_s00b1c8d0& assign(const char* p) { return assign(p, p + strlen(p)); }
 
   string_s00b1c8d0& operator=(const string_s00b1c8d0& x) {
-    if (this != &x) assign(x.mpBegin, x.mpEnd);
+    if (&x != this) assign(x.mpBegin, x.mpEnd);
     return *this;
   }
   size_type length() const { return (size_type)(mpEnd - mpBegin); }
@@ -739,7 +739,7 @@ struct RBNodeBase_s00b1c8d0 {
 struct Transition {
   eastl::string_s00b1c8d0 mComment;    // +0x00
   int mToState;              // +0x10
-  int mObjectFlags;          // +0x14
+  int mMessageId;            // +0x14
   int mMessageParam;         // +0x18
   int mEventValue;           // +0x1c
   int mObject;               // +0x20
@@ -747,7 +747,7 @@ struct Transition {
   char mPad25[3];            // +0x25
   int mEventType;            // +0x28
   int mKeyMod;               // +0x2c
-  int mObjectFlagsCopy;      // +0x30 (the original stores the object flags twice)
+  int mObjectFlags;          // +0x30
   int mLongMouseMove;        // +0x34
 
   Transition() {}
@@ -759,6 +759,7 @@ struct TransitionVector {  // eastl::vector<Transition> (12 bytes)
   Transition* mpEnd;       // +0x04
   Transition* mpCapacity;  // +0x08
 
+  bool empty() const { return mpBegin == mpEnd; }
   void push_back(const Transition& v) {
     if (mpEnd < mpCapacity) {
       Transition* p = mpEnd;
@@ -783,7 +784,7 @@ struct TransitionMap {
   unsigned int mnSize;   // +0x14
   int mPad18;            // +0x18
 
-  TransitionMapNode* Begin() { return (TransitionMapNode*)mAnchor.mpNodeRight; }
+  TransitionMapNode* Begin() { return (TransitionMapNode*)mAnchor.mpNodeLeft; }
   TransitionMapNode* End() { return (TransitionMapNode*)&mAnchor; }
 
   void Find(void** pOut, const int* pKey);                  // 0x00e5c780
@@ -870,7 +871,7 @@ public:
   void DeclareState(int index, const char* name);    // 0x00b1c080
   void AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object, int objectFlags,
                      int messageId, int messageParam, int toState, int longMouseMove,
-                     const eastl::string_s00b1c8d0& comment, int stackOp);  // 0x00b1c8d0
+                     const eastl::string_s00b1c8d0& comment, bool stackOp);  // 0x00b1c8d0
   void ResetAndLoad(const char* name);  // 0x00b1caa0
   void SetTransitions(const Transitions_s00b1c8d0* pTransitions, int a, int b);  // 0x00b1cc00
 
@@ -5798,30 +5799,32 @@ void cStateMachineHost::SetupTransitions(int a) {
 // @ 0x00b1c8d0
 void cStateMachineHost_s00b1c8d0::AddTransition(int fromState, int eventType, int keyMod, int eventValue, int object,
                                        int objectFlags, int messageId, int messageParam, int toState,
-                                       int longMouseMove, const eastl::string_s00b1c8d0& comment, int stackOp) {
+                                       int longMouseMove, const eastl::string_s00b1c8d0& comment, bool stackOp) {
   Transition t;
+  t.mMessageId = messageId;
   t.mComment = comment;
-  t.mObjectFlags = objectFlags;
   t.mMessageParam = messageParam;
   t.mEventType = eventType;
   t.mKeyMod = keyMod;
   t.mEventValue = eventValue;
   t.mObject = object;
   t.mToState = toState;
-  t.mObjectFlagsCopy = objectFlags;
+  t.mObjectFlags = objectFlags;
   t.mLongMouseMove = longMouseMove;
-  t.mStackOp = (char)stackOp;
+  t.mStackOp = stackOp;
 
   if (fromState == -1) {
     for (TransitionMapNode* pNode = mpInfo->mTransitions.Begin(); pNode != mpInfo->mTransitions.End();
          pNode = (TransitionMapNode*)RBTreeIncrement(pNode))
       pNode->mTransitions.push_back(t);
   } else {
-    TransitionMapNode* pNode = mpInfo->mTransitions.FindNode(fromState);
-    if (pNode == mpInfo->mTransitions.End() || pNode->mTransitions.mpBegin == pNode->mTransitions.mpEnd) {
-      TransitionMapNode* pAny = mpInfo->mTransitions.FindNode(-1);
-      if (pAny != mpInfo->mTransitions.End() && pAny->mTransitions.mpBegin != pAny->mTransitions.mpEnd)
-        mpInfo->mTransitions[fromState] = pAny->mTransitions;
+    // a state without transitions of its own starts with those of the wildcard state
+    TransitionMap& transitions = mpInfo->mTransitions;
+    TransitionMapNode* pNode = transitions.FindNode(fromState);
+    if (pNode == transitions.End() || pNode->mTransitions.empty()) {
+      TransitionMapNode* pAny = transitions.FindNode(-1);
+      if (pAny != transitions.End() && !pAny->mTransitions.empty())
+        *(Elem38Vector*)&transitions[fromState] = *(const Elem38Vector*)&pAny->mTransitions;
     }
   }
   mpInfo->mTransitions[fromState].push_back(t);
