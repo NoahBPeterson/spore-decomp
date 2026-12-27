@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 005976d0  509  register allocation and erase/push_back inlining differ
-00597a20  110  container clear sequence scheduling differs
 00597f00  723  summary loop: duplicate find calls and 64-bit shifts schedule differently

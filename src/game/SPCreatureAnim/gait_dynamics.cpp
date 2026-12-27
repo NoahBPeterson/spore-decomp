@@ -6495,7 +6495,6 @@ struct GaitSorter {
 };
 static inline float PX(u32 p) { return *(float*)(p + 0x7c); }
 static inline float PZ(u32 p) { return *(float*)(p + 0x80); }
-static inline float Sq2(float dx, float dz) { return dz * dz + dx * dx; }
 static inline void SortA(u32* b, u32* e, EmptyPred pr) { SortRangeA(b, e, MakePred(pr)); }
 static inline void SortB(u32* b, u32* e, EmptyPred pr) { SortRangeB(b, e, MakePred(pr)); }
 struct Step;
@@ -6764,6 +6763,34 @@ void GaitSorter::Sort3(PtrVec* vec, float a, float b)
     }
 }
 
+struct FootCorner {
+    float x, z;
+
+    FootCorner(float x, float z) : x(x), z(z) {}
+
+    float DistanceSq(u32 foot) const
+    {
+        FootCorner delta(PX(foot), PZ(foot));
+        delta.x -= x;
+        delta.z -= z;
+        return delta.x * delta.x + delta.z * delta.z;
+    }
+};
+
+static inline void SwapFeet(u32& left, u32& right)
+{
+    u32 temp = left;
+    left = right;
+    right = temp;
+}
+
+static inline void SelectCloserFoot(PtrVec* feet, int first, int other, const FootCorner& corner)
+{
+    u32* slots = feet->b;
+    if (corner.DistanceSq(slots[first]) > corner.DistanceSq(slots[other]))
+        SwapFeet(slots[first], slots[other]);
+}
+
 // @ 0x009d81f0
 void GaitSorter::Sort4(PtrVec* vec, float a, float b, float c, float d, float e, float f)
 {
@@ -6775,42 +6802,18 @@ void GaitSorter::Sort4(PtrVec* vec, float a, float b, float c, float d, float e,
         SortB(vec->b, vec->e, EmptyPred());
         return;
     }
-    u32* p = vec->b;
-    if (Sq2(PX(p[0]) - d, PZ(p[0]) - f) > Sq2(PX(p[1]) - d, PZ(p[1]) - f)) {
-        u32 t = p[0];
-        p[0] = p[1];
-        p[1] = t;
-    }
-    p = vec->b;
-    if (Sq2(PX(p[0]) - d, PZ(p[0]) - f) > Sq2(PX(p[2]) - d, PZ(p[2]) - f)) {
-        u32 t = p[0];
-        p[0] = p[2];
-        p[2] = t;
-    }
-    p = vec->b;
-    if (Sq2(PX(p[0]) - d, PZ(p[0]) - f) > Sq2(PX(p[3]) - d, PZ(p[3]) - f)) {
-        u32 t = p[0];
-        p[0] = p[3];
-        p[3] = t;
-    }
-    p = vec->b;
-    if (Sq2(PX(p[1]) - c, PZ(p[1]) - f) > Sq2(PX(p[2]) - c, PZ(p[2]) - f)) {
-        u32 t = p[1];
-        p[1] = p[2];
-        p[2] = t;
-    }
-    p = vec->b;
-    if (Sq2(PX(p[1]) - c, PZ(p[1]) - f) > Sq2(PX(p[3]) - c, PZ(p[3]) - f)) {
-        u32 t = p[1];
-        p[1] = p[3];
-        p[3] = t;
-    }
-    p = vec->b;
-    if (Sq2(PX(p[2]) - d, PZ(p[2]) - e) > Sq2(PX(p[3]) - d, PZ(p[3]) - e)) {
-        u32 t = p[2];
-        p[2] = p[3];
-        p[3] = t;
-    }
+
+    const FootCorner first(d, f);
+    SelectCloserFoot(vec, 0, 1, first);
+    SelectCloserFoot(vec, 0, 2, first);
+    SelectCloserFoot(vec, 0, 3, first);
+
+    const FootCorner second(c, f);
+    SelectCloserFoot(vec, 1, 2, second);
+    SelectCloserFoot(vec, 1, 3, second);
+
+    const FootCorner third(d, e);
+    SelectCloserFoot(vec, 2, 3, third);
 }
 
 // @ 0x009d84f0

@@ -185,3 +185,4 @@
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec70a0@@YAXH@Z  00ec70a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  @FUN_00ec4980@4  00ec4980  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ec0000.cpp  ?FUN_00ec4f00@@YAXPAURec_s00ec40b0@@0@Z  00ec4f00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ec0000.cpp  ?Compare@CNode_s00ec30e0@@QAEIPAUHolder_s00ec30e0@@0_N@Z  00ec3ed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -125,3 +125,4 @@
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb3c70@StarMgr@n00bb3750@@QAEPAUcStarRecord@2@XZ  00bb3c70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bbf2b0@SimSelf@@QAEXPAUPlanetRecord@@@Z  00bbf2b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb21b0@SM@n00bb1bd0@@QAEDPAXM@Z  00bb21b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bb0000.cpp  ?FUN_00bb5d80@n00bb5d80_b@@YA_NIPAUStarInput@1@H@Z  00bb5d80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -7411,16 +7411,16 @@ void cUIMissionCardPanel_s00e1_d020::SetSlot(void* pMission)
 // @ 0x00e1d710
 void cMissionSlot::OnNotify(void* pSender, uint32_t nMessage)
 {
-    if (pSender != nullptr) {
-        IWindow_s00e1_d020* pWindow = (IWindow_s00e1_d020*)pSender;
+    IWindow_s00e1_d020* pWindow = (IWindow_s00e1_d020*)pSender;
+    if (pWindow != nullptr) {
         if (pWindow->GetOwner() != nullptr)
-            ((IWindow_s00e1_d020*)pWindow->GetOwner())->SetParent(pSender);
+            ((IWindow_s00e1_d020*)pWindow->GetOwner())->SetParent(pWindow);
     }
 
     if (mnMessage == (int32_t)0xbf7ce923 && (int32_t)nMessage == 0x5107b1a) {
         cUIMissionCardPanel_s00e1_d020* pPanel =
             (cUIMissionCardPanel_s00e1_d020*)((uint8_t*)this - 0x40);
-        int32_t nSel = mnSelected;
+        int32_t nSel = pPanel->mnSelected;
         if (nSel >= 0 &&
             nSel < (int32_t)(pPanel->mSlots.mpEnd - pPanel->mSlots.mpBegin)) {
             _ReadWriteBarrier();

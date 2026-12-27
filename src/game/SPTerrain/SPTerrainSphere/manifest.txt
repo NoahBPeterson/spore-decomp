@@ -172,3 +172,4 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderColorMap@cTS142@@QAEXPAUcRenderStats@SP@@I@Z  00f9fe70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ??1TerrainSphereRes@@UAE@XZ  00fa0780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f99ba0@cTerrainSphere@s00f99680@@QAEXH@Z  00f99ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?FUN_00f992e0@@YIXPAUTerrainSphere@@PAX@Z  00f992e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
