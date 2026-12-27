@@ -900,9 +900,9 @@ struct InsertRes { unsigned char flag; char pad[3]; unsigned size; };
 // ---- items of slice s00ba2590 end
 
 // ---- items of slice s00ba3860 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern void* g_vtbl_PPD1;   // 0x01465d64
-extern void* g_vtbl_TimerA; // 0x01465d54
-extern void* g_vtbl_TimerB; // 0x01464450
+extern void* g_vtbl_PPD1[];   // 0x01465d64
+extern void* g_vtbl_TimerA[]; // 0x01465d54
+extern void* g_vtbl_TimerB[]; // 0x01464450
 extern void* g_vtbl_GB1a;   // 0x013eb384
 extern void* g_vtbl_GB1b;   // 0x01465dc8
 extern void* g_vtbl_GB1c;   // 0x01465d78
@@ -955,6 +955,11 @@ struct Eh {
     void Insert2(HIter* it, const void* key, uint tag);     // 0x00ba3250
     void* GetOrAdd2(const void* key);                       // 0x00ba3a80
 };
+// The iterator that the uninitialized copies of a block take and return by value.
+struct BlockIterator {
+    char* current;
+    explicit BlockIterator(char* p) : current(p) {}
+};
 struct VBlk8 {
     char* begin; char* end; char* cap; char pad0c[8]; u8 flag; char pad15[3];
     VBlk8& Assign(const VBlk8& src);                    // 0x00ba3620
@@ -963,6 +968,8 @@ struct VBlk8 {
     static char* Copy(char* first, char* last, char* dest);                    // 0x00ac4440
     static VectorCopy::Iterator<char> UninitializedCopy(
         char* first, char* last, char* dest, VectorCopy::Tag);                  // 0x0076ffd0
+    static BlockIterator UninitializedCopy(
+        BlockIterator first, BlockIterator last, BlockIterator dest, VectorCopy::Tag);
     void* __thiscall Reserve(uint n, void* flags);          // 0x00ac20d0
 };
 struct WKey { uint k0, k1, k2; };
@@ -974,6 +981,8 @@ struct VBlk {
     static __forceinline char* Copy(char* first, char* last, char* dest) { return copy_705250(first, last, dest); }                    // 0x00705250
     static VectorCopy::Iterator<char> UninitializedCopy(
         char* first, char* last, char* dest, VectorCopy::Tag);                  // 0x007f1890
+    static BlockIterator UninitializedCopy(
+        BlockIterator first, BlockIterator last, BlockIterator dest, VectorCopy::Tag);
     void* __thiscall Reserve(uint n, void* flags);           // 0x00ba2ec0
     __declspec(noinline) void* __thiscall InsertAt(char* pos, const WKey* key);   // 0x00ba43b0
     void* __thiscall FindOrAdd2(const WKey* key);            // 0x00ba4520
@@ -1020,6 +1029,16 @@ static inline bool WKeyLess(const WKey* a, const WKey* b) {
     return a->k1 < b->k1;
 }
 __declspec(noinline) void* __cdecl LowerBound16(void* begin, void* end, const WKey* key, u8 flag); // 0x00ba2e50
+// The copy constructor of a block's vector, then the flag that follows it.
+template<class Block>
+static __forceinline void CopyConstructBlock(Block& dst, const Block& src)
+{
+    dst.Reserve((src.end - src.begin) >> Block::kElementShift, (void*)&src.pad0c);
+    const BlockIterator last(Block::UninitializedCopy(
+        BlockIterator(src.begin), BlockIterator(src.end), BlockIterator(dst.begin), VectorCopy::Tag()));
+    dst.end = last.current;
+    dst.flag = src.flag;
+}
 // ---- items of slice s00ba3860 end
 
 // ---- items of slice s00ba47b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -3588,37 +3607,25 @@ template bool WriteContents<Map<ResourceKey, Object<Record<20> > >, HashTable<Ma
 // @ 0x00ba3ca0
 PPD* PPD::CopyCtor(const PPD& src)
 {
-    PPD* s = this;
-    const PPD& o = src;
-    s->vftbl = g_vtbl_PPD1;
-    s->b0.Reserve((uint)((o.b0.end - o.b0.begin) >> 4), (void*)&o.b0.cap);
-    UninitCopy16(&o.b0.begin, o.b0.begin, o.b0.end, s->b0.begin, (void*)&o.b0.begin);
-    s->b0.end = o.b0.begin;
-    s->b0.flag = o.b0.flag;
-    s->b1.Reserve((uint)((o.b1.end - o.b1.begin) >> 4), (void*)&o.b1.cap);
-    UninitCopy16(&o.b1.begin, o.b1.begin, o.b1.end, s->b1.begin, (void*)&o.b1.begin);
-    s->b1.end = o.b1.begin;
-    s->b1.flag = o.b1.flag;
-    s->b2.Reserve((uint)((o.b2.end - o.b2.begin) >> 4), (void*)&o.b2.cap);
-    UninitCopy16(&o.b2.begin, o.b2.begin, o.b2.end, s->b2.begin, (void*)&o.b2.begin);
-    s->b2.end = o.b2.begin;
-    s->b2.flag = o.b2.flag;
-    s->b3.Reserve((uint)((o.b3.end - o.b3.begin) >> 4), (void*)&o.b3.cap);
-    UninitCopy16(&o.b3.begin, o.b3.begin, o.b3.end, s->b3.begin, (void*)&o.b3.begin);
-    s->b3.end = o.b3.begin;
-    s->b3.flag = o.b3.flag;
-    ((VBlk8*)&s->b4)->Reserve((uint)((o.b4.end - o.b4.begin) >> 3), (void*)&o.b4.cap);
-    Copy8(&o.b4.begin, o.b4.begin, o.b4.end, s->b4.begin, (void*)&o.b4.begin);
-    s->b4.end = o.b4.begin;
-    s->b4.flag = o.b4.flag;
-    *(void* volatile*)&s->timerVtbl = g_vtbl_TimerA;
-    s->f84 = 0;
-    s->f88 = o.f88; s->f8c = o.f8c; s->f90 = o.f90; s->f94 = o.f94;
-    s->f98 = o.f98;
-    s->f9c = o.f9c;
-    s->timerVtbl = g_vtbl_TimerB;
-    s->fa0 = o.fa0; s->fa1 = o.fa1; s->fa2 = o.fa2;
-    return s;
+    vftbl = g_vtbl_PPD1;
+    CopyConstructBlock(b0, src.b0);
+    CopyConstructBlock(b1, src.b1);
+    CopyConstructBlock(b2, src.b2);
+    CopyConstructBlock(b3, src.b3);
+    CopyConstructBlock(b4, src.b4);
+    timerVtbl = g_vtbl_TimerA;
+    f84 = 0;
+    f88 = src.f88;
+    f8c = src.f8c;
+    f90 = src.f90;
+    f94 = src.f94;
+    f98 = src.f98;
+    f9c = src.f9c;
+    timerVtbl = g_vtbl_TimerB;
+    fa0 = src.fa0;
+    fa1 = src.fa1;
+    fa2 = src.fa2;
+    return this;
 }
 
 // @ 0x00ba3ef0

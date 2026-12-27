@@ -3699,15 +3699,15 @@ struct ResourceBaseB : ResourceBase {   // one derived level that only re-stores
 };
 struct GenSteps0 {
     uint32_t mPad[0x44 / 4];
-    __forceinline void Init() { FUN_00fc17e0((CCloudTypeStep*)this); }    // 0x00fc17e0
+    __forceinline GenSteps0() { FUN_00fc17e0((CCloudTypeStep*)this); }    // 0x00fc17e0
 };
 struct GenSteps1 {
     uint32_t mPad[0x44 / 4];
-    __forceinline void Init() { FUN_00fc18c0((CCloudTypeStep*)this); }    // 0x00fc18c0
+    __forceinline GenSteps1() { FUN_00fc18c0((CCloudTypeStep*)this); }    // 0x00fc18c0
 };
 struct GenSteps2 {
     uint32_t mPad[0x44 / 4];
-    __forceinline void Init() { FUN_00fc16b0((CCloudTypeStep*)this); }    // 0x00fc16b0
+    __forceinline GenSteps2() { FUN_00fc16b0((CCloudTypeStep*)this); }    // 0x00fc16b0
 };
 struct AllocTag {
     AllocTag() {}
@@ -3718,6 +3718,7 @@ struct Matrix3_s00fa_1bc0 {
 };
 struct Obj7C4 {                         // 0x14 bytes, built by 0x006a5ea0 (thiscall, ret 8)
     uint32_t mPad[5];
+    Obj7C4() { Init(0, AllocTag()); }
     void Init(int zero, const AllocTag& tag);   // 0x006a5ea0
 };
 struct cTerrainSphere_s00fa_1bc0;
@@ -3749,6 +3750,7 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
     uint32_t* mEnd;                     // +4
     uint32_t* mCapacity;                // +8
     uint32_t  mPad[2];                  // +0xc
+    LayerVec() : mBegin(0), mEnd(0), mCapacity(0) {}
     void AppendKey4(uint32_t* pos, const uint32_t& v);      // 0x00b96600
     __forceinline void AppendValueI(uint32_t* pos, const uint32_t& v) { ((SpUIntVector*)this)->DoInsertValue((unsigned int*)pos, (const unsigned int&)v); }   // 0x004558a0
     uint32_t size() const { return (uint32_t)(mEnd - mBegin); }
@@ -3765,6 +3767,36 @@ struct LayerVec {                       // SPVector<uint> slot, 0x14-byte stride
             AppendKey4(mEnd, value);
     }
 };
+typedef EA::AutoRefCount<RefCounted> RefPtr_s00fa_1bc0;
+struct ModelVec_s00fa_1bc0 {
+    uint32_t* mBegin;
+    uint32_t* mEnd;
+    uint32_t* mCapacity;
+    uint32_t  mPad[2];
+    ModelVec_s00fa_1bc0() : mBegin(0) { mCapacity = 0; mEnd = 0; }
+};
+struct LightVec_s00fa_1bc0 {
+    uint32_t  mField0;
+    uint32_t* mBegin;
+    uint32_t* mEnd;
+    uint32_t* mCapacity;
+    uint32_t  mPad;
+    LightVec_s00fa_1bc0() : mField0(0), mBegin(0), mEnd(0) {}
+};
+struct Color_s00fa_1bc0 {
+    float r, g, b, a;
+    Color_s00fa_1bc0(const float* c) : r(c[0]), g(c[1]), b(c[2]), a(c[3]) {}
+};
+struct ShortPair_s00fa_1bc0 {
+    uint16_t mFirst, mSecond;
+    ShortPair_s00fa_1bc0() : mFirst(0), mSecond(0) {}
+};
+struct Box_s00fa_1bc0 : Vec4 {
+    Box_s00fa_1bc0() {}
+    Box_s00fa_1bc0(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+    Box_s00fa_1bc0(const Box_s00fa_1bc0& o) { x = o.x; y = o.y; z = o.z; w = o.w; }
+    Box_s00fa_1bc0& operator=(const Box_s00fa_1bc0& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+};
 struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refcount is read here
     virtual void Destroy(int flags);    // slot 0
     virtual void Release();             // slot 4
@@ -3775,7 +3807,7 @@ struct cTerrainSphereDecal_s00fa_1bc0 {            // 0x12c bytes; only the refc
     __forceinline void Unlink();                      // 0x00fadac0
 };
 struct cTerrainSphere_s00fa_1bc0 : IBase0, IBase1, IBase2, IBase3, ResourceBaseB {
-    uint32_t mF28, mF2C;
+    RefPtr_s00fa_1bc0 mF28, mF2C;
     GenSteps0 mSteps0;                  // +0x30
     GenSteps1 mSteps1;                  // +0x74
     GenSteps2 mSteps2;                  // +0xb8
@@ -3785,101 +3817,56 @@ struct cTerrainSphere_s00fa_1bc0 : IBase0, IBase1, IBase2, IBase3, ResourceBaseB
     bool mF110, mF111;
     uint32_t mF114;
     uint32_t mA118[12];                 // +0x118 .. +0x147
-    uint32_t mF148[21];                 // +0x148 .. +0x198
-    uint32_t mPad19C[2];
-    uint32_t mF1A4[3];
-    uint32_t mPad1B0[2];
-    uint32_t mF1B8;                     // +0x1b8
-    uint32_t* mListBegin;               // +0x1bc
-    uint32_t* mListEnd;                 // +0x1c0
-    uint32_t* mListCapacity;            // +0x1c4
-    uint32_t mPad1C8;                   // +0x1c8
+    RefPtr_s00fa_1bc0 mF148[3], mF154[3];       // +0x148
+    RefPtr_s00fa_1bc0 mF160[6];         // +0x160
+    RefPtr_s00fa_1bc0 mF178[6];         // +0x178
+    LayerVec mF190, mF1A4;              // +0x190, +0x1a4
+    LightVec_s00fa_1bc0 mList;          // +0x1b8
     uint32_t mF1CC, mF1D0;              // +0x1cc, +0x1d0
-    union { uint32_t d; uint8_t b; } mF1D4;     // +0x1d4 (dword init, byte dirty store)
+    uint32_t mF1D4;                     // +0x1d4 (dword init, byte dirty store)
     float mF1D8, mF1DC, mF1E0, mF1E4;
     bool mF1E8;
-    float mF1EC[8];                     // +0x1ec .. +0x208
-    union {
-        struct {                        // constructor view: individually zeroed vectors
-            uint32_t mF20C[6];
-            uint32_t mPad224[2];
-            uint32_t mF22C[3];
-            uint32_t mPad238[2];
-            uint32_t mF240[3];
-            uint32_t mPad24C[2];
-            uint32_t mF254[3];
-            uint32_t mPad260[2];
-            uint32_t mF268[3];
-            uint32_t mPad274[2];
-            uint32_t mF27C[3];
-            uint32_t mPad288[2];
-            uint32_t mF290[3];
-            uint32_t mPad29C[2];
-            uint32_t mF2A4[3];
-            uint32_t mPad2B0[2];
-        };
-        struct {                        // layer view used by the decal code
-            uint32_t mPad20C[3];        // +0x20c .. +0x217
-            LayerVec mDecalLayer[4];    // +0x218, stride 0x14
-            LayerVec mFreeLayer[4];     // +0x268, stride 0x14
-        };
-    };
-    uint32_t mF2B8[3];
-    uint32_t mPad2C4[2];
-    uint32_t mF2CC[3];
-    uint32_t mPad2D8[2];
-    uint32_t mF2E0[3];
-    uint32_t mPad2EC[2];
-    uint32_t mF2F4[3];
-    uint32_t mPad300[2];
-    uint32_t mF308;
-    float mF30C[12];                    // +0x30c .. +0x338
+    float mF1EC, mF1F0, mF1F4, mF1F8, mF1FC, mF200, mF204, mF208;    // +0x1ec
+    RefPtr_s00fa_1bc0 mF20C, mF210, mF214;      // +0x20c
+    LayerVec mDecalLayer[4];            // +0x218
+    LayerVec mFreeLayer[4];             // +0x268
+    LayerVec mF2B8, mF2CC, mF2E0, mF2F4;        // +0x2b8
+    RefPtr_s00fa_1bc0 mF308;
+    Color_s00fa_1bc0 mF30C, mF31C, mF32C;       // +0x30c
     bool mF33C, mF33D;
     uint32_t mF340, mF344;
     bool mF348;
-    float mF34C[5];                     // +0x34c .. +0x35c
+    float mF34C, mF350, mF354, mF358, mF35C;         // +0x34c .. +0x35c
     float mF360, mF364;
     bool mF368, mF369;
     uint32_t mF36C;
     bool mF370;
-    Vec4 mVec[18];                      // +0x374 .. +0x493
+    Box_s00fa_1bc0 mVec[18];            // +0x374 .. +0x493
     uint32_t mPad494[(0x4f4 - 0x494) / 4];
     bool mF4F4, mF4F5;
     uint32_t mPad4F6[(0x6d8 - 0x4f8) / 4];
     uint32_t mMemset6D8[0x80 / 4];      // +0x6d8
-    uint32_t mF758[3];
-    uint32_t mPad764[2];
+    LayerVec mF758;                     // +0x758
     bool mF76C;
-    uint32_t mF770[3];
-    uint32_t mPad77C[2];
-    uint32_t mF784[3];
-    uint32_t mPad790[2];
-    uint32_t mF798[3];
-    uint32_t mPad7A4[2];
-    uint32_t mF7AC, mF7B0, mF7B4, mF7B8;
-    uint32_t mPad7BC[2];
-    Obj7C4 mObj7C4;
-    uint32_t mF7D8[3];
-    uint32_t mPad7E4[2];
-    uint32_t mF7EC[3];
-    uint32_t mPad7F8[2];
-    uint32_t mF800[3];
-    uint32_t mPad80C[2];
-    uint32_t mF814[3];
+    LayerVec mF770, mF784, mF798;       // +0x770
+    uint32_t mF7AC;
+    ModelVec_s00fa_1bc0 mF7B0;          // +0x7b0
+    Obj7C4 mObj7C4;                     // +0x7c4
+    LayerVec mF7D8, mF7EC, mF800;       // +0x7d8
+    uint32_t mF814, mF818;
+    RefPtr_s00fa_1bc0 mF81C;            // +0x81c
     uint32_t mPad820[(0x880 - 0x820) / 4];
     bool mF880;
-    uint32_t mF884[5];
+    RefPtr_s00fa_1bc0 mF884, mF888, mF88C, mF890, mF894;    // +0x884
     int mF898, mF89C;
-    uint32_t mF8A0;
+    RefPtr_s00fa_1bc0 mF8A0;
     int mF8A4;
     uint32_t mF8A8;
     bool mF8AC;
-    uint32_t mF8B0[3];
-    uint32_t mPad8BC[2];
-    uint32_t mF8C4[3];
-    uint32_t mPad8D0[2];
-    uint32_t mF8D8[4];
-    uint16_t mF8E8, mF8EA;
+    LayerVec mF8B0, mF8C4;              // +0x8b0
+    RefPtr_s00fa_1bc0 mF8D8, mF8DC, mF8E0;      // +0x8d8
+    uint32_t mF8E4;
+    ShortPair_s00fa_1bc0 mF8E8;
     float mF8EC[3];
     float mF8F8;
     Matrix3_s00fa_1bc0 mMat8FC;
@@ -3888,7 +3875,7 @@ struct cTerrainSphere_s00fa_1bc0 : IBase0, IBase1, IBase2, IBase3, ResourceBaseB
     uint32_t mPad92C[(0xa1c - 0x92c) / 4];
     float mFA1C[7];
     float mFA38[4];
-    uint32_t mFA48, mFA4C;
+    uint32_t mFA48[2];
 
     cTerrainSphere_s00fa_1bc0();
     __forceinline void InitSubObjects() { FUN_00f97130(this); }              // 0x00f97130
@@ -4838,6 +4825,8 @@ __declspec(noinline) void cTerrainOverlay::ToggleFlag()
     mVal36c = 1 - mVal36c;
 }
 
+// one bit of a transform's flag word
+__forceinline bool HasFlag(unsigned flags, int bit) { return ((flags >> bit) & 1) != 0; }
 // @ 0x00f96390
 // The hashed key: the integer form of a terrain description, 0x34 bytes.
 struct TerrainDescKey {
@@ -4848,29 +4837,27 @@ struct TerrainDescKey {
 
 __declspec(noinline) unsigned HashTerrainDesc(void* desc, void* out)
 {
-    const char* d = (const char*)desc;
-    const float* f = (const float*)(d + 4);
-    TerrainDescKey k;
-    if ((d[0] >> 2) & 1) {
-        k.mPos[0] = (int)(f[0]);
-        k.mPos[1] = (int)(f[1]);
-        k.mPos[2] = (int)(f[2]);
+    const cSPTransform* xf = (const cSPTransform*)desc;
+    TerrainDescKey key;
+    if (HasFlag(xf->mFlags, 2)) {
+        key.mPos[0] = SseTruncToInt(xf->mTranslation.x);
+        key.mPos[1] = SseTruncToInt(xf->mTranslation.y);
+        key.mPos[2] = SseTruncToInt(xf->mTranslation.z);
     } else {
-        k.mPos[2] = k.mPos[1] = k.mPos[0] = 0;
+        key.mPos[0] = key.mPos[1] = key.mPos[2] = 0;
     }
-    if (f[3] != 1.0f)
-        k.mScale = (int)(f[3] * SP::K_1div3);
+    if (xf->mScale != 1.0f)
+        key.mScale = SseTruncToInt(xf->mScale * 100.0f);
     else
-        k.mScale = 0;
-    if ((d[0] >> 1) & 1) {
+        key.mScale = 0;
+    if (HasFlag(xf->mFlags, 1)) {
         for (int i = 0; i < 9; ++i)
-            k.mCoeffs[i] = (int)(f[4 + i] * SP::K_1div3);
+            key.mCoeffs[i] = SseTruncToInt((&xf->mRotation.xAxis)[i / 3][i % 3] * 100.0f);
     } else {
-        for (int i = 0; i < 9; ++i)
-            k.mCoeffs[i] = 0;
+        memset(key.mCoeffs, 0, sizeof(key.mCoeffs));
     }
-    unsigned h = SP::Sub_932e50(&k, sizeof(k), 0x811c9dc5);
-    return SP::Sub_932e50(out, 0x0c, h);
+    unsigned hash = SP::Sub_932e50(&key, sizeof(key), 0x811c9dc5);
+    return SP::Sub_932e50(out, 0x0c, hash);
 }
 
 // @ 0x00f964a0
@@ -9886,186 +9873,15 @@ void* __cdecl DestroyImpostorRange(ImpostorRecord110* first, ImpostorRecord110* 
 
 // @ 0x00fa1bc0
 cTerrainSphere_s00fa_1bc0::cTerrainSphere_s00fa_1bc0()
+    : mFC(0), mF100(0), mF104(0), mF108(true), mF10C(5.0f), mF110(false), mF111(false), mF114(0),
+      mF1CC(0), mF1D0(4), mF1D4(16), mF1D8(25.0f), mF1DC(100.0f), mF1E0(1.0f), mF1E4(1.0f), mF1E8(true),
+      mF1EC(1.0f), mF1F0(1.0f), mF1F4(1.0f), mF1F8(1.0f), mF1FC(1.0f), mF200(1.0f), mF204(1.0f), mF208(1.0f),
+      mF30C(g_Float016c9e98), mF31C(g_Float016c9e98), mF32C(g_Float016c9e98),
+      mF33C(false), mF33D(false), mF340(0), mF344(0), mF348(false),
+      mF34C(1.0f), mF350(1.0f), mF354(1.0f), mF358(1.0f), mF35C(1.0f), mF360(-1.0f), mF364(-1.0f),
+      mF36C(0), mF370(false), mF4F4(false), mF4F5(true), mF76C(false), mF7AC(0), mF814(0), mF818(0), mF880(false),
+      mF898(-1), mF89C(-1), mF8A4(-1), mF8A8(0), mF8AC(false), mF8E4(0)
 {
-    mF28 = 0;
-    mSteps0.Init();
-    mF2C = 0;
-    mSteps1.Init();
-    mSteps2.Init();
-    mF10C = 5.0f;
-    mFC = 0;
-    mF100 = 0;
-    mF104 = 0;
-    mF108 = true;
-    mF110 = false;
-    mF111 = false;
-    mF114 = 0;
-    mF148[0] = 0;
-    mF148[1] = 0;
-    mF148[2] = 0;
-    mF148[3] = 0;
-    mF148[4] = 0;
-    mF148[5] = 0;
-    mF148[6] = 0;
-    mF148[7] = 0;
-    mF148[8] = 0;
-    mF148[9] = 0;
-    mF148[10] = 0;
-    mF148[11] = 0;
-    mF148[12] = 0;
-    mF148[13] = 0;
-    mF148[14] = 0;
-    mF148[15] = 0;
-    mF148[16] = 0;
-    mF148[17] = 0;
-    mF148[18] = 0;
-    mF148[19] = 0;
-    mF148[20] = 0;
-    mF1A4[0] = 0;
-    mF1A4[1] = 0;
-    mF1A4[2] = 0;
-    mF1B8 = 0;
-    mListBegin = 0;
-    mListEnd = 0;
-    mF1CC = 0;
-    mF1D0 = 4;
-    mF1D4.d = 16;
-    mF1D8 = 25.0f;
-    mF1DC = 100.0f;
-    mF1E0 = 1.0f;
-    mF1E4 = 1.0f;
-    mF1E8 = true;
-    mF1EC[0] = 1.0f;
-    mF1EC[1] = 1.0f;
-    mF1EC[2] = 1.0f;
-    mF1EC[3] = 1.0f;
-    mF1EC[4] = 1.0f;
-    mF1EC[5] = 1.0f;
-    mF1EC[6] = 1.0f;
-    mF1EC[7] = 1.0f;
-    mF20C[0] = 0;
-    mF20C[1] = 0;
-    mF20C[2] = 0;
-    mF20C[3] = 0;
-    mF20C[4] = 0;
-    mF20C[5] = 0;
-    mF22C[0] = 0;
-    mF22C[1] = 0;
-    mF22C[2] = 0;
-    mF240[0] = 0;
-    mF240[1] = 0;
-    mF240[2] = 0;
-    mF254[0] = 0;
-    mF254[1] = 0;
-    mF254[2] = 0;
-    mF268[0] = 0;
-    mF268[1] = 0;
-    mF268[2] = 0;
-    mF27C[0] = 0;
-    mF27C[1] = 0;
-    mF27C[2] = 0;
-    mF290[0] = 0;
-    mF290[1] = 0;
-    mF290[2] = 0;
-    mF2A4[0] = 0;
-    mF2A4[1] = 0;
-    mF2A4[2] = 0;
-    mF2B8[0] = 0;
-    mF2B8[1] = 0;
-    mF2B8[2] = 0;
-    mF2CC[0] = 0;
-    mF2CC[1] = 0;
-    mF2CC[2] = 0;
-    mF2E0[0] = 0;
-    mF2E0[1] = 0;
-    mF2E0[2] = 0;
-    mF2F4[0] = 0;
-    mF2F4[1] = 0;
-    mF2F4[2] = 0;
-    mF308 = 0;
-    mF30C[0] = g_Float016c9e98[0];
-    mF30C[1] = g_Float016c9e98[1];
-    mF30C[2] = g_Float016c9e98[2];
-    mF30C[3] = g_Float016c9e98[3];
-    mF30C[4] = g_Float016c9e98[0];
-    mF30C[5] = g_Float016c9e98[1];
-    mF30C[6] = g_Float016c9e98[2];
-    mF30C[7] = g_Float016c9e98[3];
-    mF30C[8] = g_Float016c9e98[0];
-    mF30C[9] = g_Float016c9e98[1];
-    mF30C[10] = g_Float016c9e98[2];
-    mF30C[11] = g_Float016c9e98[3];
-    mF34C[0] = 1.0f;
-    mF34C[1] = 1.0f;
-    mF34C[2] = 1.0f;
-    mF34C[3] = 1.0f;
-    mF34C[4] = 1.0f;
-    mF33C = false;
-    mF33D = false;
-    mF340 = 0;
-    mF344 = 0;
-    mF348 = false;
-    mF360 = -1.0f;
-    mF364 = -1.0f;
-    mF36C = 0;
-    mF370 = false;
-    mF4F4 = false;
-    mF4F5 = true;
-    mF758[0] = 0;
-    mF758[1] = 0;
-    mF758[2] = 0;
-    mF76C = false;
-    mF770[0] = 0;
-    mF770[1] = 0;
-    mF770[2] = 0;
-    mF784[0] = 0;
-    mF784[1] = 0;
-    mF784[2] = 0;
-    mF798[0] = 0;
-    mF798[1] = 0;
-    mF798[2] = 0;
-    mF7AC = 0;
-    AllocTag tag;
-    mF7B0 = 0;
-    mF7B8 = 0;
-    mF7B4 = 0;
-    mObj7C4.Init(0, tag);
-    mF7D8[0] = 0;
-    mF7D8[1] = 0;
-    mF7D8[2] = 0;
-    mF7EC[0] = 0;
-    mF7EC[1] = 0;
-    mF7EC[2] = 0;
-    mF800[0] = 0;
-    mF800[1] = 0;
-    mF800[2] = 0;
-    mF814[0] = 0;
-    mF814[1] = 0;
-    mF814[2] = 0;
-    mF880 = false;
-    mF884[0] = 0;
-    mF884[1] = 0;
-    mF884[2] = 0;
-    mF884[3] = 0;
-    mF884[4] = 0;
-    mF898 = -1;
-    mF89C = -1;
-    mF8A0 = 0;
-    mF8A4 = -1;
-    mF8A8 = 0;
-    mF8AC = false;
-    mF8B0[0] = 0;
-    mF8B0[1] = 0;
-    mF8B0[2] = 0;
-    mF8C4[0] = 0;
-    mF8C4[1] = 0;
-    mF8C4[2] = 0;
-    mF8D8[0] = 0;
-    mF8D8[1] = 0;
-    mF8D8[2] = 0;
-    mF8D8[3] = 0;
-    mF8EA = 0;
-    mF8E8 = 0;
     mF8EC[0] = gTerrainZeroVec[0];
     mF8EC[1] = gTerrainZeroVec[1];
     mF8EC[2] = gTerrainZeroVec[2];
@@ -10074,28 +9890,26 @@ cTerrainSphere_s00fa_1bc0::cTerrainSphere_s00fa_1bc0()
     mF920 = -1;
     mF924 = 0;
     mF928 = 0;
+    for (int i = 0; i < 7; ++i)
+        mFA1C[i] = 0.0f;
     ++g_TerrainSphereCount;
-    mFA1C[0] = 0.0f;
-    mFA1C[1] = 0.0f;
-    mFA1C[2] = 0.0f;
-    mFA1C[3] = 0.0f;
-    mFA1C[4] = 0.0f;
-    mFA1C[5] = 0.0f;
-    mFA1C[6] = 0.0f;
     mFA38[0] = g_Float015b117c[0];
     mFA38[1] = g_Float015b117c[1];
     mFA38[2] = g_Float015b117c[2];
     mFA38[3] = g_Float015b117c[3];
-    mFA48 = 0;
-    mFA4C = 0;
+    for (int i = 0; i < 2; ++i)
+        mFA48[i] = 0;
     g_pTerrainSphere = this;
     FUN_011e073e(mMemset6D8, 0, 0x80);
     InitSubObjects();
     for (int i = 0; i < 6; ++i) {
-        mVec[i].x = 0.0f; mVec[i].y = 0.0f; mVec[i].z = 0.0f; mVec[i].w = 0.0f;
-        mVec[i + 6].x = 0.0f; mVec[i + 6].y = 0.0f; mVec[i + 6].z = 0.0f; mVec[i + 6].w = 0.0f;
+        mVec[i] = Box_s00fa_1bc0(0.0f, 0.0f, 0.0f, 0.0f);
+        mVec[i + 6].x = 0.0f;
+        mVec[i + 6].y = 0.0f;
+        mVec[i + 6].z = 0.0f;
         mA118[i] = 0;
         mA118[i + 6] = 0;
+        mVec[i + 6].w = 0.0f;
     }
     Clear(mVec[12]);
     Clear(mVec[13]);
@@ -10118,7 +9932,7 @@ void cTerrainSphere_s00fa_1bc0::RemoveListEntry(uint32_t value)
     int t1005 = 0;
     int t1006 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
     if (t1006 > 0) {
-        int t1010 = *(int*)&mListBegin;
+        int t1010 = *(int*)&mList.mBegin;
         int t1011 = t1010;
         while (*(int*)t1011 != (int)value) {
             t1005 = t1005 + 1;
@@ -10128,13 +9942,13 @@ void cTerrainSphere_s00fa_1bc0::RemoveListEntry(uint32_t value)
             }
             return;
         }
-        int t1015 = *(volatile int*)&mListEnd;
+        int t1015 = *(volatile int*)&mList.mEnd;
         int t1016 = t1010 + (t1005 * 4);
         int t1017 = t1016 + 4;
         if ((unsigned int)t1017 < t1015) {
             memcpy((void*)t1016, (const void*)t1017, (unsigned int)(t1015 - t1017));
         }
-        *(int*)&mListEnd += (-4);
+        *(int*)&mList.mEnd += (-4);
         *(unsigned char*)((char*)this + 468) = 1;
     }
 }

@@ -9,6 +9,5 @@
 00dcbe00  0  other: restored from match/slices/s00dcb8e0/s00dcb8e0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
 00dcc0a0 216 vehicle movement/wander state machine abbreviated; 245 vs 543 bytes flags: /O2 /MD /Gy /TP /arch:SSE
 00dcc350 106 feedback-event set/vector logic abbreviated; 113 vs 225 bytes flags: /O2 /MD /Gy /TP /arch:SSE
-00dce4d0  0  other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00dcf2e0 2004 complete; same size (2387), 50 direct/virtual calls in original order; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; register allocation, x/y/z SSE scheduling and stack-slot layout differ
 00dcfc90 979 cMilitaryAttackCityOrder::GetCurrentTarget: complete (city/vehicle-list/attacker validation, primary building/vehicle/hostile checks, secondary target validation, member scan with distance pick, city-hall fallback, CollectTargets best pick, opportunity/secondary fallback); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv UNSUPPORTED (0/400 valid: fake-arity=211, fault(read)=189); not byte-exact (size 1150 vs 1253; register allocation and local target-vector loop/layout differ)

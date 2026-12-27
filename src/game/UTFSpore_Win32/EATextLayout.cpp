@@ -648,9 +648,8 @@ extern "C" int __cdecl FUN_0088f820(int a4, int a8, int a12)
 // @ 0x0088f860
 uint32_t Layout::GetGlyphs(const Char* pText, uint32_t nTextLen, float penX, float penY, Font* pFont, GlyphAttributes* pGlyphAttributes)
 {
-    FontSelection& fontSelection = GetFontSelection(mLayoutSettings);
-    if (!pFont && fontSelection.mnSize)
-        pFont = fontSelection.mpNodeLeft->mpFont;
+    if (!pFont && GetFontSelection(mLayoutSettings).mnSize)
+        pFont = GetFontSelection(mLayoutSettings).mpNodeLeft->mpFont;
 
     if (mLayoutSettings.mbCellTopPosition)
     {

@@ -1308,7 +1308,7 @@ void* CMpegBase_s01148d60::FUN_01148d60(unsigned int flags)
 extern "C" void _ReadWriteBarrier(void);
 namespace rw { namespace audio { namespace core { class System; extern System* gSystem; } } }   // 0x016e61a8
 extern const short g_bitRateTable_s01148050[];          // 0x14ce430
-extern const unsigned short g_sampFreqTable_s01148050[];// 0x14ce43c
+extern const unsigned short g_sampFreqTable_014ce43c[];// 0x14ce43c
 extern float g_16e8280_s01148050[32];                   // 0x16e8280
 extern const float g_15c2f00_s01148050[512];            // 0x15c2f00
 extern const float g_synthWindow_s01148050[];           // 0x14cc1b0

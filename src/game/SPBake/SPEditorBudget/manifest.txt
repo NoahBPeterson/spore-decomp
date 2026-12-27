@@ -5,3 +5,4 @@
 ../src/game/SPBake/SPEditorBudget.cpp  ?Init@cSPEditorBudget@@QAEXPBXPAVcSPEditorEconomy@SP@@GPAUIWinX@@PB_W@Z  00457af0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?SetTooltip@cSPEditorBudget@@QAEXPAX@Z  00458b50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPBake/SPEditorBudget.cpp  ?ColorRGBToU32@@YAIPBM@Z  00458a40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Oy /GS- /Isrc/game/include
+../src/game/SPBake/SPEditorBudget.cpp  ?Update@Budget_s004582b0@@QAEXI@Z  004582b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

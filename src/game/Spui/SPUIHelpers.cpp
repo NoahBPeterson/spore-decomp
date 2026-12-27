@@ -170,6 +170,8 @@ extern void* kBtnRadioVtbl0;                                        // 0x014178b
 extern void* kBtnRadioVtbl1;                                        // 0x01417874
 extern void* kBtnRadioVtbl2;                                        // 0x0141785c
 extern void* kBtnStdVtbl0;                                          // 0x0141788c
+extern void* kBtnStdVtbl1;                                          // 0x01417874, same table as kBtnRadioVtbl1
+extern void* kBtnStdVtbl2;                                          // 0x0141785c, same table as kBtnRadioVtbl2
 ICoreAllocator* sBackingAllocator = 0;                           // 0x0164c4b8
 extern cUIAllocatorObject sUIAllocator;                             // 0x0164c598
 extern int   gWindowNodeOffset;                                     // 0x01440aec
@@ -3169,6 +3171,14 @@ void SetWindowOffset(UIWindowInterface* w, float a, float b)
     w->InvalidateTransform();
 }
 
+static __forceinline void OffsetRect(float* r, float dx, float dy)
+{
+    r[0] += dx;
+    r[1] += dy;
+    r[2] += dx;
+    r[3] += dy;
+}
+
 // @ 0x00808370
 float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
 {
@@ -3182,8 +3192,9 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
         w->GetChildrenBegin(&cur);
         if (cur != *w->GetChildrenEnd(&end)) {
             do {
-                UIWindowInterface* child = ChildNodeToWindow(cur);
+                ChildNode* node = cur;
                 cur = cur->mpNext;
+                UIWindowInterface* child = ChildNodeToWindow(node);
                 float r[4];
                 ComputeWindowBounds(r, child, onlyVisible);
                 if (r[0] != r[2] && r[1] != r[3]) {
@@ -3194,7 +3205,7 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
                         out[3] = r[3];
                     } else {
                         out[0] = out[0] < r[0] ? out[0] : r[0];
-                        out[1] = r[1] < out[1] ? r[1] : out[1];
+                        out[1] = out[1] < r[1] ? out[1] : r[1];
                         out[2] = out[2] > r[2] ? out[2] : r[2];
                         out[3] = out[3] > r[3] ? out[3] : r[3];
                     }
@@ -3202,14 +3213,11 @@ float* ComputeWindowBounds(float* out, UIWindowInterface* w, char onlyVisible)
             } while (cur != *w->GetChildrenEnd(&end));
         }
         WindowAreaVec4* p = w->GetArea();
-        float x0 = out[0] + p->x;
-        float x1 = out[1] + p->y;
-        float x2 = out[2] + p->x;
-        float x3 = out[3] + p->y;
-        out[0] = x0 < p->x ? x0 : p->x;
-        out[1] = x1 < p->y ? x1 : p->y;
-        out[2] = x2 < p->z ? x2 : p->z;
-        out[3] = x3 < p->w ? x3 : p->w;
+        OffsetRect(out, p->x, p->y);
+        out[0] = out[0] < p->x ? out[0] : p->x;
+        out[1] = out[1] < p->y ? out[1] : p->y;
+        out[2] = out[2] > p->z ? out[2] : p->z;
+        out[3] = out[3] > p->w ? out[3] : p->w;
     }
     return out;
 }
@@ -4931,36 +4939,35 @@ bool SFV::OnMessage(ObjT1* pSender, SpuiWindowMessage* pMsg)
   bool handled = false;
   switch (pMsg->mType) {
     case 0x1c:
-      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
-        pMsg->mArg4p->m66(this);
+      if (pSender == m10.mpObject) {
+        ObjT1* pOther = pMsg->mArg4p;
+        if (pOther != m10.mpObject)
+          pOther->m66(this);
       }
       break;
     case 9: {
       int step = pMsg->mArg4 / -120;
       ScrollBar* bar = m20.mpObject;
-      int inc = bar->m20();
-      int val = bar->m10();
-      bar->m9(val + inc * step * 2, 1);
+      int delta = bar->m20() * step * 2;
+      int val = bar->m10() + delta;
+      m20.mpObject->m9(val, 1);
       handled = true;
       break;
     }
     case 0x1b:
-      if (pSender == m10.mpObject && pMsg->mArg4p != m10.mpObject) {
-        pMsg->mArg4p->m65(this);
+      if (pSender == m10.mpObject) {
+        ObjT1* pOther = pMsg->mArg4p;
+        if (pOther != m10.mpObject)
+          pOther->m65(this);
       }
       break;
     case 0x8ef0c8dd:
       if (pSender == m10.mpObject && pMsg->mSrc == m1c.mpObject) {
-        UIRectangle* r = m18.mpObject->m14();
-        UIRectangle area;
-        area.left = r->left;
-        area.top = r->top;
-        area.right = r->right;
-        area.bottom = r->bottom;
-        float delta = -(float)pMsg->mArg3 - area.top;
-        area.top = area.top + delta;
-        area.bottom = area.bottom + delta;
-        m18.mpObject->m27(&area);
+        UIRectangleF area(*reinterpret_cast<const UIRectangleF*>(m18.mpObject->m14()));
+        const float delta = -(float)pMsg->mArg3 - area.t;
+        area.t += delta;
+        area.b += delta;
+        m18.mpObject->m27(reinterpret_cast<UIRectangle*>(&area));
       }
       break;
   }

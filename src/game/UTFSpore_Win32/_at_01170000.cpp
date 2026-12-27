@@ -669,21 +669,15 @@ void OnePole(float* state, int n, const float* in, float* out)
 void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
                  int stepLo, int stepHi)
 {
-    const unsigned step = ((unsigned)stepLo << 16) | ((unsigned)stepHi >> 16);
     *frac = *frac >> 16;
+    const unsigned step = ((unsigned)stepLo << 16) | ((unsigned)stepHi >> 16);
     for (int i = 0; i < n; i++) {
         const float t = (float)*frac * (1.0f / 65536.0f);
         const int idx = *pos;
-        const float a = in[idx];
-        const float b = in[idx + 1];
-        const float c = in[idx - 1];
-        const float d = in[idx + 2];
-        const float t2 = t * t;
-        const float t3 = t2 * t;
-        out[i] = ((a - b) * 3.0f - c + d) * 0.5f * t3
-               + ((c + b * 2.0f) - (a * 5.0f + d) * 0.5f) * t2
-               + (b - c) * 0.5f * t
-               + a;
+        const float c3 = ((in[idx] - in[idx + 1]) * 3.0f - in[idx - 1] + in[idx + 2]) * 0.5f;
+        const float c2 = in[idx - 1] + in[idx + 1] * 2.0f - (in[idx] * 5.0f + in[idx + 2]) * 0.5f;
+        const float c1 = (in[idx + 1] - in[idx - 1]) * 0.5f;
+        out[i] = c3 * (t * t * t) + c2 * (t * t) + c1 * t + in[idx];
         *frac += step;
         *pos += *frac >> 16;
         *(unsigned short*)((char*)frac + 2) = 0;
@@ -692,105 +686,69 @@ void Interpolate(int n, const float* in, float* out, int* pos, unsigned* frac,
 }
 
 // =============================================================== 0x011741c0
+// Drop nBits from the reader and take in the next byte when fewer than eight are left.
+static __forceinline void SkipBits(BitReader* br, int nBits)
+{
+    br->m_bits >>= nBits;
+    br->m_count -= nBits;
+    if (br->m_count < 8) {
+        br->m_bits |= *br->m_buf++ << br->m_count;
+        br->m_count += 8;
+    }
+}
+static __forceinline u32 GetBits(BitReader* br, int nBits)
+{
+    u32 value = br->m_bits & g_bitMasks[nBits];
+    SkipBits(br, nBits);
+    return value;
+}
 // @ 0x011741c0
 __declspec(noinline) void FUN_011741c0(BitReader* br, int flag, float* out, int stride)
 {
-    if (flag == 0) {
+    if (flag != 0) {
+        int row = 0;
+        int idx = 0;
+        do {
+            int sym = g_htab0[row * 0x100 + (br->m_bits & 0xff)];
+            row = g_htab1[sym].m_value;
+            SkipBits(br, g_htab1[sym].m_bits);
+            if (sym > 3) {
+                out[idx] = g_htab1[sym].m_fvalue;
+                idx += stride;
+            } else if (sym > 1) {
+                int n = GetBits(br, 6) + 7;
+                if (n * stride + idx > 0x6c)
+                    n = (0x6c - idx) / stride;
+                for (int i = 0; i < n; i++) {
+                    out[idx] = 0.0f;
+                    idx += stride;
+                }
+            } else {
+                int mag = 7;
+                while (GetBits(br, 1) == 1)
+                    mag++;
+                if (GetBits(br, 1) == 1)
+                    out[idx] = (float)mag;
+                else
+                    out[idx] = (float)-mag;
+                idx += stride;
+            }
+        } while (idx < 0x6c);
+    } else {
         int idx = 0;
         do {
             if ((br->m_bits & 3) == 1) {
                 out[idx] = -2.0f;
-                br->m_bits >>= 2;
-                br->m_count -= 2;
-            }
-            else if ((br->m_bits & 3) == 3) {
+                SkipBits(br, 2);
+            } else if ((br->m_bits & 3) == 3) {
                 out[idx] = 2.0f;
-                br->m_bits >>= 2;
-                br->m_count -= 2;
-            }
-            else {
+                SkipBits(br, 2);
+            } else {
                 out[idx] = 0.0f;
-                br->m_bits >>= 1;
-                br->m_count -= 1;
-            }
-            int c = br->m_count;
-            if (c < 8) {
-                u8 b = *br->m_buf++;
-                br->m_bits |= (u32)b << c;
-                br->m_count = c + 8;
+                SkipBits(br, 1);
             }
             idx += stride;
         } while (idx < 0x6c);
-        return;
-    }
-    int row = 0;
-    int idx = 0;
-    for (;;) {
-        u32 sym = g_htab0[row * 0x100 + (br->m_bits & 0xff)];
-        row = g_htab1[sym].m_value;
-        int nb = g_htab1[sym].m_bits;
-        br->m_bits >>= nb;
-        br->m_count -= nb;
-        int c = br->m_count;
-        if (c < 8) {
-            u8 b = *br->m_buf++;
-            br->m_bits |= (u32)b << c;
-            br->m_count = c + 8;
-        }
-        if (sym < 4) {
-            if (sym < 2) {
-                int mag = 7;
-                for (;;) {
-                    u32 bit = br->m_bits & g_bitMasks[1];
-                    br->m_count--;
-                    c = br->m_count;
-                    br->m_bits >>= 1;
-                    if (c < 8) {
-                        u8 b = *br->m_buf++;
-                        br->m_bits |= (u32)b << c;
-                        br->m_count = c + 8;
-                    }
-                    if (bit != 1) break;
-                    mag++;
-                }
-                u32 sign = br->m_bits & g_bitMasks[1];
-                br->m_count--;
-                c = br->m_count;
-                br->m_bits >>= 1;
-                if (c < 8) {
-                    u8 b = *br->m_buf++;
-                    br->m_bits |= (u32)b << c;
-                    br->m_count = c + 8;
-                }
-                out[idx] = (sign == 1) ? (float)mag : (float)-mag;
-                idx += stride;
-            }
-            else {
-                u32 run = br->m_bits & g_bitMasks[6];
-                br->m_count -= 6;
-                c = br->m_count;
-                br->m_bits >>= 6;
-                if (c < 8) {
-                    u8 b = *br->m_buf++;
-                    br->m_bits |= (u32)b << c;
-                    br->m_count = c + 8;
-                }
-                int n = run + 7;
-                if (0x6c < n * stride + idx) n = (0x6c - idx) / stride;
-                if (0 < n) {
-                    do {
-                        out[idx] = 0.0f;
-                        idx += stride;
-                        n--;
-                    } while (n != 0);
-                }
-            }
-        }
-        else {
-            out[idx] = g_htab1[sym].m_fvalue;
-            idx += stride;
-        }
-        if (0x6b < idx) return;
     }
 }
 
@@ -987,61 +945,60 @@ void VoiceStream::SetPositions(int* pState, int nFlags)
 }
 
 // =============================================================== 0x01175da0
+// Copy a big-endian 16-bit value into the bytes at q.
+static __forceinline void ReadBe16(unsigned char* q, const unsigned char* p)
+{
+    q[0] = p[1];
+    q[1] = p[0];
+}
 // @ 0x01175da0
 int VoiceStream::Read(int* ppOut, int nSamples)
 {
-    int left = mBytesLeft;
     int buffered = mBuffered;
-    if (left == 0)
+    if (mBytesLeft == 0)
         return 0;
     mpOut = (unsigned char*)*ppOut;
-    if (nSamples < left)
-        left = nSamples;
-    int done = left;
-    if (done > 0) {
-        for (;;) {
-            if (done < buffered)
-                buffered = done;
-            _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered * 4);
-            mBuffered -= buffered;
-            mpOut += buffered * 4;
-            done -= buffered;
-            if (done < 1)
-                break;
-            SpeechCodec::DecodeFrame((LpcVoice*)this);
-            buffered = 432;
-            mBuffered = buffered;
-            if (mStreaming != 1)
-                continue;
+    const int taken = nSamples < mBytesLeft ? nSamples : mBytesLeft;
+    nSamples = taken;
+    while (nSamples > 0) {
+        if (nSamples < buffered)
+            buffered = nSamples;
+        _imp__memcpy(mpOut, &mSamples[432 - mBuffered], buffered * 4);
+        mBuffered -= buffered;
+        mpOut += buffered * 4;
+        nSamples -= buffered;
+        if (nSamples <= 0)
+            break;
+        SpeechCodec::DecodeFrame((LpcVoice*)this);
+        buffered = 432;
+        mBuffered = buffered;
+        if (mStreaming == 1) {
             mpPacket = mpRead - 1;
             if (mSyncPending != 0) {
                 const unsigned char* p = mpPacket;
-                mPacketOffset.mBytes[0] = p[1];
-                mPacketOffset.mBytes[1] = p[0];
-                mPacketSamples.mBytes[0] = p[3];
-                mPacketSamples.mBytes[1] = p[2];
-                mpPacket += 4 + (short)mPacketSamples.mValue * 2;
-                mpRead = mpPacket + 1;
-                float* pSlot = &mSamples[(short)mPacketOffset.mValue];
-                const unsigned char* q = p + 4;
-                Be16 sample;
-                for (short i = 0; i < (short)mPacketSamples.mValue; i++) {
-                    sample.mBytes[0] = q[1];
-                    sample.mBytes[1] = q[0];
-                    *pSlot++ = (float)(short)sample.mValue;
-                    q += 2;
+                ReadBe16(mPacketOffset.mBytes, p);
+                p += 2;
+                ReadBe16(mPacketSamples.mBytes, p);
+                p += 2;
+                mpRead = mpPacket + mPacketSamples.mValue * 2 + 4;
+                mpPacket = mpRead++;
+                float* pSlot = &mSamples[mPacketOffset.mValue];
+                for (short i = 0; i < mPacketSamples.mValue; i++) {
+                    union { short mValue; unsigned char mBytes[8]; } sample;
+                    ReadBe16(sample.mBytes, p);
+                    *pSlot++ = (float)sample.mValue;
+                    p += 2;
                 }
                 mSyncPending = 0;
             }
             if (*mpPacket == 0xee)
                 mSyncPending = 1;
             mBitCnt = 8;
-            mBitBuf = *mpRead;
-            mpRead++;
+            mBitBuf = *mpRead++;
         }
     }
-    mBytesLeft -= left;
-    return left;
+    mBytesLeft -= taken;
+    return taken;
 }
 
 // =============================================================== 0x01175f50

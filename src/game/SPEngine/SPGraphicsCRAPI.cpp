@@ -267,21 +267,24 @@ float MaximizeVariance(const WuData* ctx, const WuBox* box, int axis, int lo, in
     int baseWt = PlaneMoments(box, (char)axis, ctx->wt);
     float best = 0.0f;
     *cut = -1;
-    for (; lo < hi; ++lo) {
-        int halfR = baseR + PlaneMoments2(box, (char)axis, lo, ctx->mr);
-        int halfG = baseG + PlaneMoments2(box, (char)axis, lo, ctx->mg);
-        int halfB = baseB + PlaneMoments2(box, (char)axis, lo, ctx->mb);
-        int halfWt = baseWt + PlaneMoments2(box, (char)axis, lo, ctx->wt);
-        if (halfWt != 0 && wholeWt - halfWt != 0) {
-            int remR = wholeR - halfR;
-            int remG = wholeG - halfG;
-            int remB = wholeB - halfB;
-            float var = ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt
-                      + ((float)remR * (float)remR + (float)remG * (float)remG + (float)remB * (float)remB) / (float)(wholeWt - halfWt);
-            if (best < var) {
-                *cut = lo;
-                best = var;
-            }
+    for (int i = lo; i < hi; ++i) {
+        int halfR = baseR + PlaneMoments2(box, (char)axis, i, ctx->mr);
+        int halfG = baseG + PlaneMoments2(box, (char)axis, i, ctx->mg);
+        int halfB = baseB + PlaneMoments2(box, (char)axis, i, ctx->mb);
+        int halfWt = baseWt + PlaneMoments2(box, (char)axis, i, ctx->wt);
+        if (halfWt == 0)
+            continue;
+        float var = ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt;
+        halfR = wholeR - halfR;
+        halfG = wholeG - halfG;
+        halfB = wholeB - halfB;
+        halfWt = wholeWt - halfWt;
+        if (halfWt == 0)
+            continue;
+        var += ((float)halfR * (float)halfR + (float)halfG * (float)halfG + (float)halfB * (float)halfB) / (float)halfWt;
+        if (var > best) {
+            best = var;
+            *cut = i;
         }
     }
     return best;

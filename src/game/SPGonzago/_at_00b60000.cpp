@@ -5549,27 +5549,52 @@ int FUN_00b67c70(Obj* o)
 	}
 }
 
+struct Vec4_00b67dc0 { float x, y, z, w; };
+struct Matrix_00b67dc0 { Vec4_00b67dc0 xAxis, yAxis, zAxis, wAxis; };
+struct Viewer_00b67dc0
+{
+	char pad[0x40];
+	Matrix_00b67dc0 mTransform;                       // 0x040
+};
+static __forceinline Vec3 MakeVec3_00b67dc0(float x, float y, float z)
+{
+	Vec3 r;
+	r.x = x;
+	r.y = y;
+	r.z = z;
+	return r;
+}
+static __forceinline void SetVec3_00b67dc0(Vec3& r, float x, float y, float z)
+{
+	r.x = x;
+	r.y = y;
+	r.z = z;
+}
+static __forceinline void TransformPoint_00b67dc0(Vec3& r, const Matrix_00b67dc0& m, const Vec3& v)
+{
+	const float x = v.x, y = v.y, z = v.z;
+	r.x = x * m.xAxis.x + y * m.yAxis.x + z * m.zAxis.x + m.wAxis.x;
+	r.y = x * m.xAxis.y + y * m.yAxis.y + z * m.zAxis.y + m.wAxis.y;
+	r.z = x * m.xAxis.z + y * m.yAxis.z + z * m.zAxis.z + m.wAxis.z;
+}
+
 // @ 0x00b67dc0
-bool FUN_00b67dc0(const Vec3* in, Vec2* out)
+static bool FUN_00b67dc0(const Vec3* in, Vec2* out)
 {
 	App_s00b6_77e0* app = (App_s00b6_77e0*)((void*)SP::App());
 	Camera* cam = (Camera*)app->vt->m58(app);
-	float* m = (float*)cam;
-	float x = in->x, y = in->y, z = in->z;
-
-	float w = DAT_01687948 * (m[0x68 / 4] * z + m[0x48 / 4] * x + m[0x58 / 4] * y + m[0x78 / 4])
-	        + DAT_01687940 * (m[0x60 / 4] * z + m[0x50 / 4] * y + m[0x40 / 4] * x + m[0x70 / 4])
-	        + DAT_01687944 * (m[0x64 / 4] * z + m[0x44 / 4] * x + m[0x54 / 4] * y + m[0x74 / 4]);
-
+	const Vec3 point = MakeVec3_00b67dc0(in->x, in->y, in->z);
+	Vec3 clip;
+	TransformPoint_00b67dc0(clip, ((const Viewer_00b67dc0*)cam)->mTransform, point);
+	const float w = clip.y * DAT_01687944 + clip.x * DAT_01687940 + clip.z * DAT_01687948;
 	if (w < 0.0f)
 		return false;
 
-	Vec2 p;
-	cam->Transform(&p, in);
-	*out = p;
-
-	return p.x <= DAT_01485720 && p.x >= DAT_013eb1bc &&
-	       p.y <= DAT_01485720 && p.y >= DAT_013eb1bc;
+	Vec3 p;
+	cam->Transform((Vec2*)&p, in);
+	out->x = p.x;
+	out->y = p.y;
+	return p.x <= 1.0f && p.x >= -1.0f && p.y <= 1.0f && p.y >= -1.0f;
 }
 
 // @ 0x00b67ef0
@@ -7231,26 +7256,24 @@ bool FUN_00b6a200(IV_s00b6_94a0* o, Vec2* out)
     char* s = (char*)c + 0x34;
     float h = *(float*)((char*)((void*(__thiscall*)(char*))VT(s, 0x68))(s) + 0x14) * g_09f;
     Vec3* d = (Vec3*)((void*(__thiscall*)(char*))VT(s, 0x2c))(s);
+    const Vec3 center = MakeVec3_00b67dc0(d->x, d->y, d->z);
+    const Vec3 offset = MakeVec3_00b67dc0(kDir.x * h, kDir.y * h, kDir.z * h);
     Vec3 pos;
-    pos.x = kDir.x * h + d->x;
-    pos.y = kDir.y * h + d->y;
-    pos.z = kDir.z * h + d->z;
+    SetVec3_00b67dc0(pos, offset.x + center.x, offset.y + center.y, offset.z + center.z);
     void* app = ((void*)SP::App());
     char* cam = (char*)((void*(__thiscall*)(void*))VT(app, 0x58))(app);
-    Vec2 q;
-    ((Camera*)cam)->Transform(&q, &pos);
-    float f0 = (((*(float*)(cam + 0x68) * pos.z + *(float*)(cam + 0x58) * pos.y) +
-                 *(float*)(cam + 0x48) * pos.x) + *(float*)(cam + 0x78)) * g_1687948;
-    float f1 = (((*(float*)(cam + 0x60) * pos.z + *(float*)(cam + 0x50) * pos.y) +
-                 *(float*)(cam + 0x40) * pos.x) + *(float*)(cam + 0x70)) * g_1687940;
-    float f2 = (((*(float*)(cam + 0x64) * pos.z + *(float*)(cam + 0x54) * pos.y) +
-                 *(float*)(cam + 0x44) * pos.x) + *(float*)(cam + 0x74)) * g_1687944;
-    float sum = f0 + f1 + f2;
-    if (sum < 0.0f) return false;
+    Vec3 q;
+    ((Camera*)cam)->Transform((Vec2*)&q, &pos);
+    Vec3 clip;
+    TransformPoint_00b67dc0(clip, ((const Viewer_00b67dc0*)cam)->mTransform, pos);
+    const float w = clip.y * g_1687944 + clip.x * g_1687940 + clip.z * g_1687948;
+    if (w < 0.0f) return false;
     Vector4 area;
     SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)(&area));
-    out->x = ((q.x + gkOne) * area.z) * g_half;
-    out->y = ((gkOne - q.y) * area.w) * g_half;
+    const float x = ((q.x + 1.0f) * area.z) * 0.5f;
+    const float y = ((1.0f - q.y) * area.w) * 0.5f;
+    out->x = x;
+    out->y = y;
     return true;
 }
 

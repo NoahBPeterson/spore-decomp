@@ -13,13 +13,15 @@
 #include "EA/Messaging/Server.h"
 struct MsgHolder_s00618150;
 namespace SP { namespace Pollen { void SetMessageString8(MsgHolder_s00618150 *, int, char const *); }}
-void operator delete[](void*);  // 0x00f47380
+void operator delete[](void*) throw();  // 0x00f47380
 struct Stream {  // defined in UTFSpore_Win32/_at_00870000.cpp
     char AttachB(void*);  // 0x0087cf60
     bool CloseB();  // 0x0087cff0
     char OpenByIdB(int, int);  // 0x0087d2a0
     bool ReadB(int, int, int);  // 0x0087d030
+    void DestroyB();  // 0x0087d260
 };
+Stream* __fastcall Stream_CtorB(Stream*);  // 0x0087cf40
 namespace SP {
 class cDirectPropertyList {  public:  // defined in SPEngine/SPPropertyList.cpp
     int GetIntProperty(unsigned int) const;  // 0x006a2660
@@ -58,6 +60,7 @@ static inline unsigned DXT_Expand565(unsigned c)
     return (((c & 0x7e0) * 0x20 + ((c & 0x7e0) >> 1)) & 0xff00) + (((t >> 2) + t * 8) & 0xff00ff);
 }
 void* __cdecl operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+void __cdecl operator delete(void* p, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);
 inline void* operator new(size_t, void* p) { return p; }
 struct IStream_ {                         // EA::IO::FileStream
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
@@ -70,24 +73,24 @@ struct IStream_ {                         // EA::IO::FileStream
 };
 struct FileStream_ : IStream_ { FileStream_(const char* path); char pad[0x22c - 4]; };  // 0x00931da0
 struct GifInfo {                          // 0x2a70 bytes
-    char pad0[0xc];
+    unsigned pad0[0xc / 4];
     unsigned frameIndex;                  // +0x0c
     unsigned width;                       // +0x10 (scaled)
     int height;                           // +0x14
     int bits1;                            // +0x18
     int bits2;                            // +0x1c
-    char pad1[4];
+    unsigned pad1;
     int numColors;                        // +0x24
-    char pad2[0x438 - 0x28];
+    unsigned pad2[(0x438 - 0x28) / 4];
     int flag;                             // +0x438
-    char pad3[0x2a60 - 0x43c];
+    unsigned pad3[(0x2a60 - 0x43c) / 4];
     float delay;                          // +0x2a60
-    char pad4[0x2a70 - 0x2a64];
+    unsigned pad4[(0x2a70 - 0x2a64) / 4];
 };
 struct GifWriter {                        // local object at +0x44
-    char pad[0x40];
-    GifWriter();                          // 0x0087cf40
-    ~GifWriter();                         // 0x0087d260
+    unsigned pad[0x14 / 4];
+    GifWriter() { Stream_CtorB((Stream*)this); }
+    ~GifWriter() { ((Stream*)this)->DestroyB(); }
 };
 namespace rw { namespace graphics {
 class RasterReceiver {
@@ -100,6 +103,8 @@ struct BitmapSrc {
     unsigned short width;                 // +0xc
     unsigned short height;                // +0xe
     unsigned char bpp;                    // +0x10
+    unsigned short GetWidth() const { return width; }
+    unsigned short GetHeight() const { return height; }
 };
 void ColorReduce(unsigned char* src, unsigned char* dst, ColorReduceDst* out, int width, unsigned height, int bytesPerPixel);   // 0x007c2790
 struct SaveArea { virtual void v0(); virtual void v1(); virtual void v2();
@@ -110,18 +115,31 @@ static const unsigned kSaveAreaId = 0x011ac198;      // save-area key (an id val
 struct BasicString8;
 BasicString8* __cdecl StrSprintf(BasicString8* self, const char* fmt, ...);   // 0x00472fe0
 struct StrBuf {                           // eastl::basic_string<char> in place
-    char* mpBegin; char* mpEnd; char* mpCapacity;
+    char* mpBegin; char* mpEnd; char* mpCapacity; int mAllocator;
+    StrBuf() : mpBegin(gEmptyStr), mpEnd(gEmptyStr), mpCapacity(gEmptyStr + 1) {}
     ~StrBuf() { if (mpCapacity - mpBegin > 1 && mpBegin) operator delete[](mpBegin); }
 };
-struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; short type; };
+struct Prop { int data; char pad[0xc]; unsigned char flags; char pad2; unsigned short type; };
 struct IPropList {
     virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
     virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
     virtual Prop* GetProperty(unsigned id);                    // +0x28
 };
 extern IPropList* sAppProperties;                              // 0x015fd918
+struct MsgRCBase {
+    const void* vftable; volatile long refCount;
+    MsgRCBase()
+    {
+        vftable = vtbl_UI_BehaviorMessage;
+        long* const count = (long*)&refCount;
+        const long none = 0;
+        _InterlockedExchange(count, none);
+    }
+};
 struct MsgRC {
-    void* vftable; volatile int refCount; char pad[0x28]; unsigned mId; char pad2[4]; unsigned mRCFlags;
+    unsigned mBase[2]; unsigned pad[0x28 / 4]; unsigned mId; unsigned pad2; unsigned mRCFlags; unsigned pad3;
+    MsgRC() : mId(0) { new (this) MsgRCBase(); *(const void**)this = vtbl_SlotMessage; mRCFlags = 0; }
+    ~MsgRC() { ((SlotMessage*)this)->Destruct(); }
 };
 // ---- items of slice s007c2ab0 end
 
@@ -192,15 +210,24 @@ void FUN_007c2540(uint8_t* pBuffer, int dstStride, int srcCenterOffset, int srcS
 // @ 0x007c2730
 void __stdcall expand_2_32(uint32_t* dst, int stride, uint32_t src, uint32_t* table)
 {
-    for (int i = 4; i != 0; --i) {
-        dst[0] = table[src & 3];
-        dst[1] = *(uint32_t*)((char*)table + (src & 0xc));
+    int i = 4;
+    do {
+        uint32_t a = src & 3;
+        uint32_t b = src & 0xc;
         src >>= 4;
-        dst[2] = table[src & 3];
-        dst[3] = *(uint32_t*)((char*)table + (src & 0xc));
+        a = table[a];
+        b = *(uint32_t*)((char*)table + b);
+        dst[0] = a;
+        dst[1] = b;
+        a = src & 3;
+        b = src & 0xc;
         src >>= 4;
+        a = table[a];
+        b = *(uint32_t*)((char*)table + b);
+        dst[2] = a;
+        dst[3] = b;
         dst = (uint32_t*)((char*)dst + stride);
-    }
+    } while (--i != 0);
 }
 
 // @ 0x007c2790
@@ -229,6 +256,11 @@ struct DXT1Block {
     uint16_t color0;
     uint16_t color1;
     uint32_t indices;
+};
+
+struct DXT3Block {
+    uint32_t alpha[2];
+    DXT1Block color;
 };
 
 template <class T>
@@ -304,57 +336,55 @@ void ConvertDXT3ToARGB8888(uint8_t* dst, int dstStride, const uint8_t* src, int 
 {
     int bw = (width + 3) >> 2;
     int bh = (height + 3) >> 2;
-    if (bw == 0 || bh == 0) return;
-    int rowBytes = bw * 16;
-    uint8_t* d = dst;
-    const uint8_t* s = src;
-    do {
-        int n = bw;
+    if (bw != 0 && bh != 0) {
+        const DXT3Block* pSrc = (const DXT3Block*)src;
+        uint32_t* pDst = (uint32_t*)dst;
+        int srcStep = srcStride - bw * sizeof(DXT3Block);
+        int dstStep = dstStride * 4 - bw * 16;
         do {
-            uint32_t col[4];
-            col[0] = DXT_Expand565(*(const uint16_t*)(s + 8));
-            col[1] = DXT_Expand565(*(const uint16_t*)(s + 10));
-            uint32_t a1 = (col[1] >> 8) & 0xff00ff;
-            uint32_t a0 = (col[0] >> 8) & 0xff00ff;
-            int t = a0 * 0xab + a1 * 0x55;
-            uint32_t idx = *(const uint32_t*)(s + 12);
-            col[2] = ((((col[0] & 0xff00ff) * 0xab + 0x800080 + (col[1] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-            t = a1 * 0xab + a0 * 0x55;
-            col[3] = ((((col[1] & 0xff00ff) * 0xab + 0x800080 + (col[0] & 0xff00ff) * 0x55) >> 8 ^ (t - 0x7fff80u)) & 0xff00ff) ^ (t + 0x800080u);
-
-            uint32_t lo = *(const uint32_t*)(s + 0) & 0x0f0f0f0f;
-            uint32_t hi = *(const uint32_t*)(s + 0) & 0xf0f0f0f0;
-            uint32_t lo2 = *(const uint32_t*)(s + 4) & 0x0f0f0f0f;
-            uint32_t hi2 = *(const uint32_t*)(s + 4) & 0xf0f0f0f0;
-            uint32_t A = lo * 0x11;
-            uint32_t B = hi + (hi >> 4);
-            uint32_t C = lo2 * 0x11;
-            uint32_t D = hi2 + (hi2 >> 4);
-            uint8_t* p0 = d;
-            uint8_t* p1 = d + dstStride;
-            uint8_t* p2 = d + dstStride * 2;
-            uint8_t* p3 = d + dstStride * 3;
-            ((uint32_t*)p0)[0] = A * 0x1000000 + col[idx & 3];
-            ((uint32_t*)p0)[1] = B * 0x1000000 + col[(idx >> 2) & 3];
-            ((uint32_t*)p0)[2] = (A & 0xffffff00) * 0x10000 + col[(idx >> 4) & 3];
-            ((uint32_t*)p0)[3] = (B & 0xffffff00) * 0x10000 + col[(idx >> 6) & 3];
-            ((uint32_t*)p1)[0] = (A & 0xffff0000) * 0x100 + col[(idx >> 8) & 3];
-            ((uint32_t*)p1)[1] = (B & 0xffff0000) * 0x100 + col[(idx >> 10) & 3];
-            ((uint32_t*)p1)[2] = (A & 0xff000000) + col[(idx >> 12) & 3];
-            ((uint32_t*)p1)[3] = (B & 0xff000000) + col[(idx >> 14) & 3];
-            ((uint32_t*)p2)[0] = C * 0x1000000 + col[(idx >> 16) & 3];
-            ((uint32_t*)p2)[1] = D * 0x1000000 + col[(idx >> 18) & 3];
-            ((uint32_t*)p2)[2] = (C & 0xffffff00) * 0x10000 + col[(idx >> 20) & 3];
-            ((uint32_t*)p2)[3] = (D & 0xffffff00) * 0x10000 + col[(idx >> 22) & 3];
-            ((uint32_t*)p3)[0] = (C & 0xffff0000) * 0x100 + col[(idx >> 24) & 3];
-            ((uint32_t*)p3)[1] = (D & 0xffff0000) * 0x100 + col[(idx >> 26) & 3];
-            ((uint32_t*)p3)[2] = (C & 0xff000000) + col[(idx >> 28) & 3];
-            ((uint32_t*)p3)[3] = (D & 0xff000000) + col[idx >> 30];
-            d += 16; s += 16;
-        } while (--n);
-        d += dstStride * 4 - rowBytes;
-        s += srcStride - rowBytes;
-    } while (--bh);
+            int x = bw;
+            do {
+                uint32_t cols[4];
+                uint32_t idx = pSrc->color.indices;
+                cols[0] = convert_565to888(pSrc->color.color0);
+                cols[1] = convert_565to888(pSrc->color.color1);
+                cols[2] = onethird_8888(cols[1], cols[0]);
+                cols[3] = onethird_8888(cols[0], cols[1]);
+                uint32_t a0 = pSrc->alpha[0] & 0x0f0f0f0f;
+                uint32_t a1 = pSrc->alpha[0] & 0xf0f0f0f0;
+                uint32_t a2 = pSrc->alpha[1] & 0x0f0f0f0f;
+                uint32_t a3 = pSrc->alpha[1] & 0xf0f0f0f0;
+                a0 += a0 << 4;
+                a1 += a1 >> 4;
+                a2 += a2 << 4;
+                a3 += a3 >> 4;
+                uint32_t* p = pDst;
+                p[0] = (a0 << 24) + cols[idx & 3];
+                p[1] = (a1 << 24) + cols[(idx >> 2) & 3];
+                p[2] = ((a0 << 16) & 0xff000000) + cols[(idx >> 4) & 3];
+                p[3] = ((a1 << 16) & 0xff000000) + cols[(idx >> 6) & 3];
+                StepPointer(p, dstStride);
+                p[0] = ((a0 << 8) & 0xff000000) + cols[(idx >> 8) & 3];
+                p[1] = ((a1 << 8) & 0xff000000) + cols[(idx >> 10) & 3];
+                p[2] = (a0 & 0xff000000) + cols[(idx >> 12) & 3];
+                p[3] = (a1 & 0xff000000) + cols[(idx >> 14) & 3];
+                StepPointer(p, dstStride);
+                p[0] = (a2 << 24) + cols[(idx >> 16) & 3];
+                p[1] = (a3 << 24) + cols[(idx >> 18) & 3];
+                p[2] = ((a2 << 16) & 0xff000000) + cols[(idx >> 20) & 3];
+                p[3] = ((a3 << 16) & 0xff000000) + cols[(idx >> 22) & 3];
+                StepPointer(p, dstStride);
+                p[0] = ((a2 << 8) & 0xff000000) + cols[(idx >> 24) & 3];
+                p[1] = ((a3 << 8) & 0xff000000) + cols[(idx >> 26) & 3];
+                p[2] = (a2 & 0xff000000) + cols[(idx >> 28) & 3];
+                p[3] = (a3 & 0xff000000) + cols[idx >> 30];
+                pDst += 4;
+                pSrc += 1;
+            } while (--x);
+            StepPointer(pSrc, srcStep);
+            StepPointer(pDst, dstStep);
+        } while (--bh);
+    }
 }
 
 // @ 0x007c2ee0
@@ -440,14 +470,12 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
         dir = sa->GetPath();
 
     StrBuf path;
-    path.mpBegin = gEmptyStr; path.mpEnd = gEmptyStr; path.mpCapacity = gEmptyStr + 1;
     StrSprintf((BasicString8*)&path, "%ls%s.gif", dir, name);
 
     if (bmp) {
         unsigned s = bmp->width / scale;
         unsigned s2 = s * s;
-        FileStream_* fs = (FileStream_*)operator new(0x22c, "Graphics/GIFUtils", 0, 0, 0, 0);
-        FileStream_* stream = fs ? new (fs) FileStream_(path.mpBegin) : 0;
+        FileStream_* stream = new ("Graphics/GIFUtils", 0, 0, 0, 0) FileStream_(path.mpBegin);
 
         GifWriter gif;
         GifInfo info;
@@ -463,7 +491,7 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             float* pf;
             if (p->type == 0xd || p->type == 0x10) {
                 if (p->flags & 0x30) pf = (float*)p->data;
-                else pf = (float*)(-(unsigned)(p->type != 0) & (unsigned)p);
+                else pf = p->type != 0 ? (float*)p : 0;
             } else {
                 pf = &kDefaultFloatValue;
             }
@@ -473,15 +501,14 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
         stream->SetAccessFlags(3, 2, 1, 0);
         ((Stream*)&gif)->AttachB(stream);
         if (((Stream*)&gif)->OpenByIdB(7, padEnd ? nFrames + 10 : nFrames)) {
-            int bits = bmp->bpp * bmp->height * bmp->width;
-            unsigned size = (bits + ((bits >> 31) & 7)) >> 3;
+            unsigned size = bmp->GetWidth() * (bmp->GetHeight() * bmp->bpp) / 8;
             void* full = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(full, 0, size);
             ((rw::graphics::RasterReceiver*)bmp)->FillSpriteTexture(full, size, 0);
             size >>= 2;
             void* reduced = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(reduced, 0, size);
-            ColorReduce((unsigned char*)full, (unsigned char*)reduced, (ColorReduceDst*)&info, bmp->width, bmp->height, info.bits1);
+            ColorReduce((unsigned char*)full, (unsigned char*)reduced, (ColorReduceDst*)&info, bmp->GetWidth(), bmp->GetHeight(), info.bits1);
             size /= s2;
             void* frameBuf = operator new(size, "Graphics/GIFTemp", 0, 0, 0, 0);
             memset(frameBuf, 0, size);
@@ -493,13 +520,14 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
                         if (order[k] == i) { j = k; break; }
                     }
                 }
-                unsigned stride = info.width * s2 / s;
-                char* src = (char*)reduced + ((j / s * info.height * s) + j % s) * info.width;
+                const unsigned rowBytes = info.width;
+                const unsigned stride = rowBytes * s2 / s;
                 char* dst = (char*)frameBuf;
+                const char* src = (char*)reduced + ((j / s * info.height * s) + j % s) * rowBytes;
                 for (int r = 0; r < info.height; ++r) {
-                    memcpy(dst, src, info.width);
+                    memcpy(dst, src, rowBytes);
                     src += stride;
-                    dst += info.width;
+                    dst += rowBytes;
                 }
                 info.frameIndex = j;
                 ((::Stream*)&gif)->ReadB((int)(&info), (int)(frameBuf), info.width);
@@ -515,15 +543,9 @@ bool WriteAnimatedCSAGIF(BitmapSrc* bmp, unsigned scale, const char* name, const
             stream->Close();
             if (sendMsg) {
                 MsgRC msg;
-                msg.mId = 0;
-                msg.vftable = (void**)vtbl_UI_BehaviorMessage;
-                msg.refCount = 0;
-                msg.vftable = vtbl_SlotMessage;
-                msg.mRCFlags = 0;
                 msg.mId = 0x58b8059;
                 SP::Pollen::SetMessageString8((MsgHolder_s00618150 *)&msg, 0, path.mpBegin);
                 SP::MessageServer()->MessageSend(msg.mId, &msg, 0);
-                ((SlotMessage*)&msg)->Destruct();
             }
         }
     }

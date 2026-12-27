@@ -1,1 +1,0 @@
-00e5fc90  524  lookat-position resolver: the 12-way switch (including the FUN_00e5eb20 / FUN_00e5aab0 / FUN_00e5aae0 branches and the GetSafe(avatar) case 0xb) was reconstructed, but the jump-table layout and block ordering differ from the original's /O2 codegen

@@ -24,7 +24,7 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?Fn_00b48920@cSim_s00b4_8110@@QAEXXZ  00b48920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?push_back@SteerVec@@QAEXXZ  00b48e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?Clear@WorldCleanup_s00b4_b7b0@@QAEXXZ  00b4b7b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4c6d0@@YGPAXPAX@Z  00b4c6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?DoAllocateNode@IndexTable_s00b4c9a0@port_00b4c9a0@@QAEPAUNode@2@ABUValue@2@@Z  00b4c6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4ca60@@YIXPAXHPAPAXI@Z  00b4ca60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?ce30@Sim_s00b4_c270@@QAEXPAX@Z  00b4ce30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?d140@Sim_s00b4_c270@@QAEXXZ  00b4d140  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -90,3 +90,7 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4b910@@YAXI@Z  00b4b910  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4fd80@@YAXPAUIVarHost@@@Z  00b4fd80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4cee0@@YIEPAXHIPAD@Z  00b4cee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?F_b47ee0@@YAXPAUcObj@@@Z  00b47ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4c850@@YAXPAX0@Z  00b4c850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?caf0@Sim_s00b4_c270@@QAEPAXPBX@Z  00b4caf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b43710@@YAXI@Z  00b43710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

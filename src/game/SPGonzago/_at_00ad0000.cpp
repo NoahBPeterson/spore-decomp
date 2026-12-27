@@ -5030,6 +5030,13 @@ struct Msg {
     }
     void AddRef() { VSlot(this, 1); }
     void Release() { VSlot(this, 2); }
+    void SetAction(void* action)
+    {
+        if ((flags & 1) && f08) VSlot((void*)f08, 1);
+        f08 = (int)action;
+        if (action) VSlot(action, 0);
+        flags |= 1;
+    }
 };
 
 struct cAppState {
@@ -5270,10 +5277,27 @@ extern const float k_1485720, k_1471064, k_140f7ac;
 
 struct Vec3 { float x, y, z; Vec3() {} Vec3(float a, float b, float c) { x = a; y = b; z = c; } };
 
-struct Res {
-    void*  f00;
-    int    f04;
-    void*  subVptr;
+// The reference-counted interface at +8 of the resource. _ReadWriteBarrier() emits no code: it keeps cl from dropping the
+// vtable and count that a base constructor stores before the derived one stores its own.
+struct ResSub {
+    const void* vptr;
+    ResSub() { vptr = vtbl_cEditorResource; _ReadWriteBarrier(); }
+    void AddRef() { VSlot(this, 0); }
+    void Release() { VSlot(this, 1); }
+};
+struct ResCounted {
+    const void* vptr;
+    int         f04;
+    ResCounted() : f04(0) { _ReadWriteBarrier(); }
+};
+struct ResBase : ResCounted, ResSub {
+    ResBase()
+    {
+        ResCounted::vptr = g_145b38c;
+        ResSub::vptr = g_145b380;
+    }
+};
+struct Res : ResBase {
     float  f0c;
     int    f10;
     Vec3   v14;
@@ -5292,50 +5316,50 @@ struct Res {
     int    f6c, f70, f74;
     int    f78, f7c;
     Vec3   v80;
+
+    Res() : f6c(0), f70(0), f74(0) {}
 };
 
 // @ 0x00ad9a30
 void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
 {
     args->MainArguments(0);
-    Res* r = new ("Simulator", 0, 0, 0, 0) Res;
-    void** psub = &r->subVptr;
-    if (r) {
-        r->f04 = 0;
-        *(void* volatile*)psub = (void*)vtbl_cEditorResource;
-        r->f00 = (void*)g_145b38c;
-        psub[0] = (void*)g_145b380;
-        r->f6c = 0;
-        r->f70 = 0;
-        r->f74 = 0;
-        VSlot(psub, 0);
-    }
+    Res* const pRes = new ("Simulator", 0, 0, 0, 0) Res;
+    if (pRes) pRes->ResSub::AddRef();
+    Res* __restrict r = pRes;      // nothing on the stack aliases the new resource
     r->v80 = Vec3(0, 0, 0);
-    r->v14 = Vec3(0, 0, 0);
-    r->v20 = Vec3(0, 0, 0);
-    r->f0c = 0;
-    r->f10 = 0;
     r->f58 = k_1485720;
+    r->v14 = Vec3(0, 0, 0);
     r->f60 = k_1471064;
-    r->f64 = k_140f7ac;
     r->f40 = 4;
     r->b44 = 0;
+    r->f10 = 0;
+    r->f0c = 0;
     r->b3c = 1;
-    r->b2c = 0; r->b2d = 0; r->b2e = 0; r->b2f = 0;
-    r->b30 = 0; r->b31 = 0;
+    r->b2c = 0;
+    r->b2d = 0;
+    r->b2e = 0;
+    r->b2f = 0;
+    r->b30 = 0;
+    r->b31 = 0;
     r->f34 = 0;
-    r->b3d = 0; r->b3e = 0;
-    r->f48 = 0; r->f4c = 0; r->f50 = 0; r->f54 = 0;
+    r->b3d = 0;
+    r->b3e = 0;
+    r->f64 = k_140f7ac;
+    r->f48 = 0;
+    r->f4c = 0;
+    r->f50 = 0;
     r->b5d = 0;
+    r->f54 = 0;
+    r->v20 = Vec3(0, 0, 0);
     r->f38 = 0;
 
+    ResSub* sub = 0;
     Msg* m = new ("Simulator", 0, 0, 0, 0) Msg();
     if (m) m->AddRef();
     m->tag = 0x04448b81;
-    if ((m->flags & 1) && m->f08) VSlot((void*)m->f08, 1);
-    m->f08 = (int)psub;
-    if (m->f08) VSlot((void*)m->f08, 0);
-    m->flags |= 1;
+    sub = r;
+    m->SetAction(sub);
 
     if (args->HasFlag("backToStart")) r->b44 = 1;
     const char** a;
@@ -5356,19 +5380,19 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
     if (args->HasFlag("snap")) r->b3d = 1;
     if (args->HasFlag("ease")) r->b3e = 1;
     {
-        float v[3];
+        Vec3 v;
         if ((a = args->OptionArguments("targetOffset", 1))) {
-            float* p = (float*)PARSER(self)->ParseV(v, a[0]);
+            float* p = (float*)PARSER(self)->ParseV(&v, a[0]);
             r->v14.x = p[0]; r->v14.y = p[1]; r->v14.z = p[2];
         }
         if ((a = args->OptionArguments("extraTargetOffset", 1))) {
-            float* p = (float*)PARSER(self)->ParseV(v, a[0]);
+            float* p = (float*)PARSER(self)->ParseV(&v, a[0]);
             r->v20.x = p[0]; r->v20.y = p[1]; r->v20.z = p[2];
         }
         if (args->HasFlag("targetTerrain")) r->f38 = 2;
         else if (args->HasFlag("targetHead")) r->f38 = 1;
         if ((a = args->OptionArguments("targetpos", 1))) {
-            float* p = (float*)PARSER(self)->ParseV(v, a[0]);
+            float* p = (float*)PARSER(self)->ParseV(&v, a[0]);
             r->v80.x = p[0]; r->v80.y = p[1]; r->v80.z = p[2];
         }
     }
@@ -5383,7 +5407,7 @@ void __fastcall FUN_00ad9a30(void* self, int, cArguments_s00ad9a30* args)
 
     ((::cAppStateManagerOps*)STATE(self))->AddMessageView((::EA::ArgScript::cArguments*)args, (::RefObj*)m, 0);
     m->Release();
-    VSlot(psub, 1);
+    sub->Release();
 }
 } // namespace s00ad9a30
 extern float const kOne;

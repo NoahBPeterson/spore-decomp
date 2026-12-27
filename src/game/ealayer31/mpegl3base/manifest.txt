@@ -8,3 +8,4 @@
 ../src/game/ealayer31/mpegl3base.cpp  ?InitHuffTables@MpegLayer3Base_s01135a30@core@audio@rw@@QAEXXZ  01146a90  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ?ReadHeader@CMpegBase_s01148050@@QAEHXZ  01148c00  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
 ../src/game/ealayer31/mpegl3base.cpp  ?PeekHeader@CMpegBase_s01148050@@QAEHXZ  01148c60  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
+../src/game/ealayer31/mpegl3base.cpp  ?ParseHeaderImpl@CMpegBase_s01148050@@QAEHI@Z  01148a40  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

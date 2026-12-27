@@ -42,13 +42,13 @@ extern const char hkMonitorEndTag[];                // 0x0149cc34
 struct hkMonitorCommand { const char* m_commandAndMonitor; hkUint32 m_time0; hkUint32 m_time1; };
 struct hkMonitorListCommand { const char* m_commandAndMonitor; hkUint32 m_time0; hkUint32 m_time1; const char* m_nameOfFirstSplit; };
 
-#define HK_TIMER_COMMAND(name) do { \
+#define HK_TIMER_COMMAND(name) { \
     void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
         hkMonitorCommand* c_ = (hkMonitorCommand*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
         c_->m_commandAndMonitor = name; \
         HK_TIMER_SET_TIME(c_->m_time0) \
-        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } }
 #define HK_TIMER_BEGIN_LIST(name, first) do { \
     void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
@@ -132,6 +132,7 @@ class hkCollidable { public:                                              // siz
     hkTypedBroadPhaseHandle m_broadPhaseHandle;                    // +0x14
     hkReal m_allowedPenetrationDepth;                              // +0x20
 };
+static __forceinline hkCollidable* hkGetCollidable(hkTypedBroadPhaseHandle* handle) { return (hkCollidable*)((char*)handle + handle->m_ownerOffset); }
 struct hkBroadPhaseHandlePair { hkTypedBroadPhaseHandle* m_a; hkTypedBroadPhaseHandle* m_b; };
 
 struct hkCollisionQualityInfo { hkUint8 pad00[0x10]; hkUint8 m_createPredictiveAgents; hkUint8 pad11[0x3c - 0x11]; };
@@ -288,6 +289,8 @@ public:
 
 #include <math.h>
 static __forceinline hkReal hkFabs(hkReal x) { return (hkReal)fabs(x); }
+static __forceinline hkReal hkMin2(hkReal x, hkReal y) { return x < y ? x : y; }
+template <class T> static __forceinline void hkSwap(T& a, T& b) { T t = a; a = b; b = t; }
 
 // @ 0x0109d9c0
 void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDeltaTime, hkReal physicsDeltaTime)
@@ -335,18 +338,14 @@ void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDel
                     int maxIndex = 0;
                     for (int i = 0; i < world->m_activeSimulationIslands.getSize(); i++)
                     {
-                        int v = world->m_activeSimulationIslands[i]->m_sumSizeOfJacobians;
-                        if (v > maxValue)
+                        hkSimulationIsland* island = world->m_activeSimulationIslands[i];
+                        if (island->m_sumSizeOfJacobians > maxValue)
                         {
-                            maxValue = v;
+                            maxValue = island->m_sumSizeOfJacobians;
                             maxIndex = i;
                         }
                     }
-                    hkSimulationIsland** islands = world->m_activeSimulationIslands.m_data;
-                    hkSimulationIsland* first = islands[0];
-                    hkSimulationIsland* largest = islands[maxIndex];
-                    islands[0] = largest;
-                    islands[maxIndex] = first;
+                    hkSwap(world->m_activeSimulationIslands[0], world->m_activeSimulationIslands[maxIndex]);
                     world->m_activeSimulationIslands[0]->m_storageIndex = 0;
                     world->m_activeSimulationIslands[maxIndex]->m_storageIndex = (hkUint16)maxIndex;
                 }
@@ -397,7 +396,7 @@ void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDel
         if (!m_morePsiSteps)
             m_jobQueue.m_criticalSection.leave();
 
-        if (m_removedPairs.getSize() + m_addedPairs.getSize() != 0)
+        if (m_addedPairs.m_size + m_removedPairs.m_size != 0)
         {
             HK_TIMER_BEGIN_LIST("InterIsland", "duplicates");
             hkTypedBroadPhaseDispatcher::removeDuplicates(m_addedPairs, m_removedPairs);
@@ -406,17 +405,14 @@ void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDel
             hkProcessCollisionOutput output;
             for (int i = 0; i < m_addedPairs.getSize(); i++)
             {
-                hkTypedBroadPhaseHandle* ha = m_addedPairs[i].m_a;
-                hkCollidable* collA = (hkCollidable*)((char*)ha + ha->m_ownerOffset);
-                hkTypedBroadPhaseHandle* hb = m_addedPairs[i].m_b;
-                hkCollidable* collB = (hkCollidable*)((char*)hb + hb->m_ownerOffset);
+                hkCollidable* collA = hkGetCollidable(m_addedPairs[i].m_a);
+                hkCollidable* collB = hkGetCollidable(m_addedPairs[i].m_b);
                 hkProcessCollisionInput* input = m_world->m_collisionInput;
-                hkCollisionDispatcher* dispatcher = input->m_dispatcher;
-                int quality = dispatcher->m_collisionQualityTable[collA->m_broadPhaseHandle.m_objectQualityType]
-                                                                 [collB->m_broadPhaseHandle.m_objectQualityType];
+                char quality = input->m_dispatcher->m_collisionQualityTable[collA->m_broadPhaseHandle.m_objectQualityType]
+                                                                           [collB->m_broadPhaseHandle.m_objectQualityType];
                 if (quality != 0)
                 {
-                    input->m_createPredictiveAgents = dispatcher->m_collisionQualityInfo[quality].m_createPredictiveAgents;
+                    input->m_createPredictiveAgents = input->m_dispatcher->m_collisionQualityInfo[quality].m_createPredictiveAgents;
                     hkAgentNnEntry* entry = hkWorldAgentUtil_addAgent(collA, collB, input);
                     if (entry)
                         processAgentEntry(entry, m_world->m_collisionInput, output, this);
@@ -427,10 +423,9 @@ void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDel
             HK_TIMER_SPLIT_LIST("removeAgt");
             for (int i = 0; i < m_removedPairs.getSize(); i++)
             {
-                hkTypedBroadPhaseHandle* ha = m_removedPairs[i].m_a;
-                hkTypedBroadPhaseHandle* hb = m_removedPairs[i].m_b;
-                hkAgentNnEntry* entry = hkAgentNnMachine_findAgent((hkCollidable*)((char*)ha + ha->m_ownerOffset),
-                                                                   (hkCollidable*)((char*)hb + hb->m_ownerOffset));
+                hkCollidable* collA = hkGetCollidable(m_removedPairs[i].m_a);
+                hkCollidable* collB = hkGetCollidable(m_removedPairs[i].m_b);
+                hkAgentNnEntry* entry = hkAgentNnMachine_findAgent(collA, collB);
                 if (entry)
                     hkWorldAgentUtil_removeAgent(entry);
             }
@@ -448,11 +443,7 @@ void hkMultiThreadedSimulation::masterThreadFunc(hkWorld* world, hkReal frameDel
 
         if (m_toiEvents.getSize() != 0)
         {
-            hkReal t = world->m_timeOfNextFrame;
-            hkReal psi = world->m_timeOfNextPsi;
-            if (psi < t)
-                t = psi;
-            handleAllToisTill(world, t);
+            handleAllToisTill(world, hkMin2(world->m_timeOfNextPsi, world->m_timeOfNextFrame));
         }
     } while (m_morePsiSteps);
 

@@ -8404,6 +8404,22 @@ class hkMeshShape_s010c8130 : public hkShape_s010c8130 { public:
     const hkMeshMaterial_s010c8130* getMeshMaterial(uint32_t key) const;
 };
 
+static __forceinline void SetVector4_s010c8130(hkVector4_s010c8130& out, float x, float y, float z)
+{
+    out.m_x = x;
+    out.m_y = y;
+    out.m_z = z;
+    out.m_w = 0.0f;
+}
+
+static __forceinline void CopyVector4_s010c8130(hkVector4_s010c8130& out, const hkVector4_s010c8130& v)
+{
+    out.m_x = v.m_x;
+    out.m_y = v.m_y;
+    out.m_z = v.m_z;
+    out.m_w = v.m_w;
+}
+
 // @ 0x010c8560
 uint32_t hkMeshShape_s010c8130::getFirstKey() const
 {
@@ -8459,49 +8475,35 @@ uint32_t hkMeshShape_s010c8130::getNextKey(uint32_t oldKey) const
 // @ 0x010c8700 (hkMeshShape_s010c8130::getChildShape, slot 10)
 const hkShape_s010c8130* hkMeshShape_s010c8130::getChildShape(uint32_t key, char (&buffer)[512]) const
 {
-    const hkMeshShape_s010c8130* self = this;
-    uint32_t bits = (uint32_t)self->m_numBitsForSubpartIndex;
-    const hkMeshShapeSubpart_s010c8130& sp = self->m_subparts.m_data[key >> ((0x20 - bits) & 0x1f)];
-    const uint8_t* idx = (const uint8_t*)sp.m_indexBase + sp.m_indexStriding * ((0xffffffffu >> (bits & 0x1f)) & key);
-    const uint8_t* vbase = (const uint8_t*)sp.m_vertexBase;
-    int32_t stride = sp.m_vertexStriding;
-
-    uint32_t i0, i1, i2;
-    if (sp.m_stridingType == 1) {
-        i0 = ((const uint16_t*)idx)[0];
-        i1 = ((const uint16_t*)idx)[1];
-        i2 = ((const uint16_t*)idx)[2];
+    const int triangleIndex = key & (~0U >> m_numBitsForSubpartIndex);
+    const hkMeshShapeSubpart_s010c8130& part = m_subparts.m_data[key >> (32 - m_numBitsForSubpartIndex)];
+    const float* vertex0;
+    const float* vertex1;
+    const float* vertex2;
+    if (part.m_stridingType == 1) {
+        const uint16_t* indices = (const uint16_t*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+        vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+        vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
     } else {
-        i0 = ((const uint32_t*)idx)[0];
-        i1 = ((const uint32_t*)idx)[1];
-        i2 = ((const uint32_t*)idx)[2];
+        const uint32_t* indices = (const uint32_t*)((const char*)part.m_indexBase + part.m_indexStriding * triangleIndex);
+        vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+        vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+        vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
     }
-    const float* v0 = (const float*)(vbase + i0 * stride);
-    const float* v1 = (const float*)(vbase + i1 * stride);
-    const float* v2 = (const float*)(vbase + i2 * stride);
-    float sx = self->m_scaling.m_x, sy = self->m_scaling.m_y, sz = self->m_scaling.m_z;
 
-    hkTriangleShape_s010c8130* tri = (hkTriangleShape_s010c8130*)buffer;
-    if (tri) {
-        // hkTriangleShape_s010c8130(radius): only the refcount, userdata, radius and vptr are written
-        new (tri) hkTriangleShape_s010c8130;
-        tri->m_referenceCount = 1;
-        tri->m_userData = 0;
-        tri->m_radius = self->m_radius;
-    }
-    tri->m_vertices[0].m_z = v0[2] * sz;
-    tri->m_vertices[0].m_x = v0[0] * sx;
-    tri->m_vertices[0].m_y = v0[1] * sy;
-    tri->m_vertices[0].m_w = 0.0f;
-    tri->m_vertices[1].m_x = sx * v1[0];
-    tri->m_vertices[1].m_y = v1[1] * sy;
-    tri->m_vertices[1].m_z = v1[2] * sz;
-    tri->m_vertices[1].m_w = 0.0f;
-    tri->m_vertices[2].m_x = sx * v2[0];
-    tri->m_vertices[2].m_y = v2[1] * sy;
-    tri->m_vertices[2].m_z = v2[2] * sz;
-    tri->m_vertices[2].m_w = 0.0f;
-    return tri;
+    __declspec(align(16)) hkVector4_s010c8130 a;
+    SetVector4_s010c8130(a, vertex0[0] * m_scaling.m_x, vertex0[1] * m_scaling.m_y, vertex0[2] * m_scaling.m_z);
+    __declspec(align(16)) hkVector4_s010c8130 b;
+    SetVector4_s010c8130(b, vertex1[0] * m_scaling.m_x, vertex1[1] * m_scaling.m_y, vertex1[2] * m_scaling.m_z);
+    __declspec(align(16)) hkVector4_s010c8130 c;
+    SetVector4_s010c8130(c, vertex2[0] * m_scaling.m_x, vertex2[1] * m_scaling.m_y, vertex2[2] * m_scaling.m_z);
+
+    hkTriangleShape_s010c8130* shape = new (buffer) hkTriangleShape_s010c8130(m_radius);
+    CopyVector4_s010c8130(shape->m_vertices[0], a);
+    CopyVector4_s010c8130(shape->m_vertices[1], b);
+    CopyVector4_s010c8130(shape->m_vertices[2], c);
+    return shape;
 }
 
 // @ 0x010c8840
@@ -8515,7 +8517,7 @@ uint32_t hkMeshShape_s010c8130::getCollisionFilterInfo(uint32_t key) const
 
 // Local helper compiled with a register convention (ecx = vertex, eax = scaling, esi = aabb).
 // @ 0x010c8860
-static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const float* vertex, const hkVector4_s010c8130* scaling, hkAabb_s010c8130* aabb)
+static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const float* vertex, hkAabb_s010c8130* aabb, const hkVector4_s010c8130* scaling)
 {
     __declspec(align(16)) hkVector4_s010c8130 scaled;
     scaled.m_x = vertex[0] * scaling->m_x;
@@ -8534,50 +8536,46 @@ static void hkMeshShape_includeVertex(const hkTransform_s010c8130& t, const floa
     aabb->m_max.m_w = (aabb->m_max.m_w > p.m_w) ? aabb->m_max.m_w : p.m_w;
 }
 
-union hkFloatBits_s010c8130 { uint32_t u; float f; };
-
 // @ 0x010c8980
 void hkMeshShape_s010c8130::getAabb(const hkTransform_s010c8130& localToWorld, float tolerance, hkAabb_s010c8130& out) const
 {
-    const hkMeshShape_s010c8130* self = this;
-    hkFloatBits_s010c8130 big, small_;
-    big.u = 0x7f7fffeeu;           // 3.40282e+38 (HK_REAL_MAX, not FLT_MAX)
-    small_.u = 0xff7fffeeu;        // -3.40282e+38
-    out.m_min.m_x = big.f; out.m_min.m_y = big.f; out.m_min.m_z = big.f; out.m_min.m_w = 0.0f;
-    out.m_max.m_x = small_.f; out.m_max.m_y = small_.f; out.m_max.m_z = small_.f; out.m_max.m_w = 0.0f;
+    // 3.40282e+38 is HK_REAL_MAX, not FLT_MAX
+    SetVector4_s010c8130(out.m_min, 3.40282e+38f, 3.40282e+38f, 3.40282e+38f);
+    SetVector4_s010c8130(out.m_max, -3.40282e+38f, -3.40282e+38f, -3.40282e+38f);
 
-    for (int s = 0; s < self->m_subparts.m_size; ++s) {
-        const hkMeshShapeSubpart_s010c8130* sp = (const hkMeshShapeSubpart_s010c8130*)((const uint8_t*)self->m_subparts.m_data + s * 0x30);
-        for (int t = 0; t < sp->m_numTriangles; ++t) {
-            const uint8_t* idx = (const uint8_t*)sp->m_indexBase + sp->m_indexStriding * t;
-            uint32_t i0, i1, i2;
-            if (sp->m_stridingType == 1) {
-                i0 = ((const uint16_t*)idx)[0];
-                i1 = ((const uint16_t*)idx)[1];
-                i2 = ((const uint16_t*)idx)[2];
+    for (int s = 0; s < m_subparts.m_size; ++s) {
+        const hkMeshShapeSubpart_s010c8130& part = m_subparts.m_data[s];
+        for (int t = 0; t < part.m_numTriangles; ++t) {
+            const float* vertex0;
+            const float* vertex1;
+            const float* vertex2;
+            if (part.m_stridingType == 1) {
+                const uint16_t* indices = (const uint16_t*)((const char*)part.m_indexBase + part.m_indexStriding * t);
+                vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+                vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+                vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
             } else {
-                i0 = ((const uint32_t*)idx)[0];
-                i1 = ((const uint32_t*)idx)[1];
-                i2 = ((const uint32_t*)idx)[2];
+                const uint32_t* indices = (const uint32_t*)((const char*)part.m_indexBase + part.m_indexStriding * t);
+                vertex0 = (const float*)((const char*)part.m_vertexBase + indices[0] * part.m_vertexStriding);
+                vertex1 = (const float*)((const char*)part.m_vertexBase + indices[1] * part.m_vertexStriding);
+                vertex2 = (const float*)((const char*)part.m_vertexBase + indices[2] * part.m_vertexStriding);
             }
-            const uint8_t* vb = (const uint8_t*)sp->m_vertexBase;
-            int32_t stride = sp->m_vertexStriding;
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i0 * stride), &self->m_scaling, &out);
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i1 * stride), &self->m_scaling, &out);
-            hkMeshShape_includeVertex(localToWorld, (const float*)(vb + i2 * stride), &self->m_scaling, &out);
+            hkMeshShape_includeVertex(localToWorld, vertex0, &out, &m_scaling);
+            hkMeshShape_includeVertex(localToWorld, vertex1, &out, &m_scaling);
+            hkMeshShape_includeVertex(localToWorld, vertex2, &out, &m_scaling);
         }
     }
 
-    // X87-PRECISION: t = tolerance + radius stays unrounded in st(0) for all eight updates.
-    double t = (double)tolerance + (double)self->m_radius;
-    out.m_min.m_x = (float)((double)out.m_min.m_x - t);
-    out.m_min.m_y = (float)((double)out.m_min.m_y - t);
-    out.m_min.m_z = (float)((double)out.m_min.m_z - t);
-    out.m_min.m_w = (float)((double)out.m_min.m_w - t);
-    out.m_max.m_x = (float)(t + (double)out.m_max.m_x);
-    out.m_max.m_y = (float)(t + (double)out.m_max.m_y);
-    out.m_max.m_z = (float)(t + (double)out.m_max.m_z);
-    out.m_max.m_w = (float)(t + (double)out.m_max.m_w);
+    __declspec(align(16)) hkVector4_s010c8130 margin;
+    margin.m_x = margin.m_y = margin.m_z = margin.m_w = tolerance + m_radius;
+    out.m_min.m_x -= margin.m_x;
+    out.m_min.m_y -= margin.m_y;
+    out.m_min.m_z -= margin.m_z;
+    out.m_min.m_w -= margin.m_w;
+    out.m_max.m_x += margin.m_x;
+    out.m_max.m_y += margin.m_y;
+    out.m_max.m_z += margin.m_z;
+    out.m_max.m_w += margin.m_w;
 }
 
 // @ 0x010c8b00
@@ -8756,17 +8754,14 @@ void hkCylinderShape_s010c8130::calcStatistics(hkStatisticsCollector_s010c8130* 
 // returns 1.0 if nothing rounded up before x reached 1.1.
 float hkFpuRoundingProbe()
 {
-    volatile float x = 0.0f;
-    for (;;) {
-        // fld x; fistp: rounds under the current FPU rounding mode, which is the point of the probe
-        if (X87RoundToInt64(x) != 0) return x;
-        // X87-PRECISION: fst stores the rounded float, but fcomp compares the unrounded
-        // extended sum x + 0.01f against 1.1f (consts @ 0x013eb960, 0x013ef54c).
-        float sum = x + 0.01f;
-        x = sum;
-        if (!(sum < 1.1f)) break;
-    }
-    return 1.0f;                                   // const @ 0x01485720
+    float x = 0.0f;
+    do {
+        // rounds under the current FPU rounding mode, which is the point of the probe (retail: fld; fistp dword)
+        if ((int)X87RoundToInt64(x) != 0)
+            return x;
+        x += 0.01f;
+    } while (x < 1.1f);
+    return 1.0f;
 }
 
 

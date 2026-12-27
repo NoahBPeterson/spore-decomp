@@ -25,3 +25,4 @@
 ../src/game/UTFSpore_Win32/jccolor.cpp  _jinit_marker_writer  00854290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?FUN_00854d10@@YAXPAUcTerrainExport@@@Z  00854d10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/jccolor.cpp  ?FUN_00854d40@@YAXPAUcTerrainExport@@@Z  00854d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/jccolor.cpp  ?emit_dht@@YAXPAUjpeg_compress_struct@@HH@Z  008535d0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
