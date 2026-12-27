@@ -1542,6 +1542,24 @@ namespace hkMatrixFpu
             setRotatedDir(vectorsOut[i], r, vectorsIn[i]);
     }
 
+    __forceinline void setRotatedInverseDir(hkVector4_s00b6_5b10& self, const Rotation& r, const hkVector4_s00b6_5b10& v)
+    {
+        const float v0 = v(0), v1 = v(1), v2 = v(2);
+        self(0) = r.m_col0(0) * v0 + r.m_col0(1) * v1 + r.m_col0(2) * v2;
+        self(1) = r.m_col1(0) * v0 + r.m_col1(1) * v1 + r.m_col1(2) * v2;
+        self(2) = r.m_col2(0) * v0 + r.m_col2(1) * v1 + r.m_col2(2) * v2;
+        self(3) = 0.0f;
+    }
+
+    // hkVector4Util::rotateInversePoints: works on a copy of the rotation, since the output may alias it
+    __forceinline void rotateInversePoints(const Rotation& rotation, const hkVector4_s00b6_5b10* vectorsIn, int numVectors, hkVector4_s00b6_5b10* vectorsOut)
+    {
+        Rotation r;
+        r = rotation;
+        for (int i = 0; i < numVectors; i++, vectorsIn++, vectorsOut++)
+            setRotatedInverseDir(*vectorsOut, r, *vectorsIn);
+    }
+
     __forceinline void rotateColumns(hkTransform_s00b6_5b10& self, const hkTransform_s00b6_5b10& a, const hkTransform_s00b6_5b10& b)
     {
         rotatePoints(reinterpret_cast<const Rotation&>(a), &b.m_col0, 4, &self.m_col0);
@@ -2309,36 +2327,11 @@ void hkTransform_s00b6_5b10::setMul(const hkTransform_s00b6_5b10& A, const hkTra
 // @ 0x010810f0
 void hkTransform_s00b6_5b10::setMulInverseMul(const hkTransform_s00b6_5b10& A, const hkTransform_s00b6_5b10& B)
 {
-    float a0 = A.m[0], a1 = A.m[1], a2 = A.m[2];
-    float a4 = A.m[4], a5 = A.m[5], a6 = A.m[6];
-    float a8 = A.m[8], a9 = A.m[9], a10 = A.m[10];
-    float b0, b1, b2;
+    hkMatrixFpu::rotateInversePoints(reinterpret_cast<const hkMatrixFpu::Rotation&>(A), &B.m_col0, 3, &m_col0);
 
-    b0 = B.m[0]; b1 = B.m[1]; b2 = B.m[2];
-    m[0] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[1] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[2] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[3] = 0.0f;
-
-    b0 = B.m[4]; b1 = B.m[5]; b2 = B.m[6];
-    m[4] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[5] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[6] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[7] = 0.0f;
-
-    b0 = B.m[8]; b1 = B.m[9]; b2 = B.m[10];
-    m[8] = (a2 * b2 + a1 * b1) + a0 * b0;
-    m[9] = (a6 * b2 + a5 * b1) + a4 * b0;
-    m[10] = (a10 * b2 + a9 * b1) + a8 * b0;
-    m[11] = 0.0f;
-
-    float d0 = B.m[12] - A.m[12];
-    float d1 = B.m[13] - A.m[13];
-    float d2 = B.m[14] - A.m[14];
-    m[12] = (d1 * A.m[1] + d2 * A.m[2]) + d0 * A.m[0];
-    m[13] = (d2 * A.m[6] + d1 * A.m[5]) + d0 * A.m[4];
-    m[14] = (d2 * A.m[10] + d1 * A.m[9]) + d0 * A.m[8];
-    m[15] = 0.0f;
+    hkMatrixFpu::Vector d;
+    hkFpu::setSub4<hkVector4_s00b6_5b10>(d, B.m_translation, A.m_translation);
+    hkMatrixFpu::setRotatedInverseDir(m_translation, reinterpret_cast<const hkMatrixFpu::Rotation&>(A), d);
 }
 
 // @ 0x010812b0
@@ -7467,7 +7460,29 @@ hkRigidMotion_s0108_78b0::hkRigidMotion_s0108_78b0(const hkVector4_s0108_78b0& p
 }
 
 // ---- migrated from slice s0108c140 -----------------------------------------------------------------------------
-class hkVector4_c140 { public: float x, y, z, w; };
+class hkVector4_c140 { public:
+    float x, y, z, w;
+    void copy(const hkVector4_c140& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
+    void setZero4() { x = 0.0f; y = 0.0f; z = 0.0f; w = 0.0f; }
+    void add4(const hkVector4_c140& a) { x += a.x; y += a.y; z += a.z; w += a.w; }
+    void setSub4(const hkVector4_c140& a, const hkVector4_c140& b) { x = a.x - b.x; y = a.y - b.y; z = a.z - b.z; w = a.w - b.w; }
+    __forceinline void setMin4(const hkVector4_c140& a, const hkVector4_c140& b)
+    {
+        x = a.x < b.x ? a.x : b.x;
+        y = a.y < b.y ? a.y : b.y;
+        z = a.z < b.z ? a.z : b.z;
+        w = a.w < b.w ? a.w : b.w;
+    }
+    __forceinline void setMax4(const hkVector4_c140& a, const hkVector4_c140& b)
+    {
+        x = a.x > b.x ? a.x : b.x;
+        y = a.y > b.y ? a.y : b.y;
+        z = a.z > b.z ? a.z : b.z;
+        w = a.w > b.w ? a.w : b.w;
+    }
+    double dot3(const hkVector4_c140& a) const { return (double)(x * a.x) + (double)(y * a.y) + (double)(z * a.z); }
+    float length3() const { return (float)sqrt(dot3(*this)); }
+};
 class hkAabb_c140 { public: hkVector4_c140 m_min, m_max; };
 class hkMatrix3_c140 { public: hkVector4_c140 m_col[3]; };
 class hkRotation_c140 : public hkMatrix3_c140 {};
@@ -7601,6 +7616,7 @@ struct hkLinearCastCollisionInput_c140 {
     float m_maxExtraPenetration;                 // +0x20
     float m_cachedPathLength;                    // +0x24
     const void* m_config;                        // +0x28
+    hkLinearCastCollisionInput_c140() : m_maxExtraPenetration(1.192092896e-07f) {}   // FLT_EPSILON
 };
 class hkCriticalSection_c140;
 class hkWorld_c140 { public:
@@ -7618,61 +7634,50 @@ extern "C" char g_149e3b8[];
 extern "C" void _ReadWriteBarrier();
 #pragma intrinsic(_ReadWriteBarrier)
 
-extern "C" void updateBroadPhase_0108e680(const hkAabb_c140& aabb);
-
 // @ 0x0108c140
 void hkSimpleShapePhantom_c140::setPositionAndLinearCast(const hkVector4_c140& position, const hkLinearCastInput_c140& input,
     hkCdPointCollector_c140& castCollector, hkCdPointCollector_c140* startCollector)
 {
-    m_motionState.m_transform.m_trans = position;
+    m_motionState.m_transform.m_trans.copy(position);
 
-    hkAabb_c140 aabb;
-    hkReal tolerance = (float)((hkX87Real)m_world->m_collisionInput->m_tolerance * 0.5f + input.m_startPointTolerance);
+    __declspec(align(16)) hkAabb_c140 aabb;
+    hkReal tolerance = m_world->m_collisionInput->m_tolerance * 0.5f;
+    tolerance += input.m_startPointTolerance;
     m_collidable.m_shape->getAabb(m_motionState.m_transform, tolerance, aabb);
 
-    hkVector4_c140 d;
-    d.x = input.m_to.x - position.x;
-    d.y = input.m_to.y - position.y;
-    d.z = input.m_to.z - position.z;
-    d.w = input.m_to.w - position.w;
-    float lox = (0.0f < d.x) ? 0.0f : d.x;
-    float loy = (0.0f < d.y) ? 0.0f : d.y;
-    float loz = (0.0f < d.z) ? 0.0f : d.z;
-    float low = (0.0f < d.w) ? 0.0f : d.w;
-    float hix = (0.0f > d.x) ? 0.0f : d.x;
-    float hiy = (0.0f > d.y) ? 0.0f : d.y;
-    float hiz = (0.0f > d.z) ? 0.0f : d.z;
-    float hiw = (0.0f > d.w) ? 0.0f : d.w;
-    aabb.m_min.x = lox + aabb.m_min.x;
-    aabb.m_min.y = aabb.m_min.y + loy;
-    aabb.m_min.z = aabb.m_min.z + loz;
-    aabb.m_min.w = aabb.m_min.w + low;
-    aabb.m_max.x = aabb.m_max.x + hix;
-    aabb.m_max.y = aabb.m_max.y + hiy;
-    aabb.m_max.z = aabb.m_max.z + hiz;
-    aabb.m_max.w = aabb.m_max.w + hiw;
-    updateBroadPhase_0108e680(aabb);
+    // grow the box by the cast path
+    __declspec(align(16)) hkVector4_c140 path;
+    path.setSub4(input.m_to, position);
+    __declspec(align(16)) hkVector4_c140 zero;
+    zero.setZero4();
+    __declspec(align(16)) hkVector4_c140 lo;
+    lo.setMin4(zero, path);
+    __declspec(align(16)) hkVector4_c140 hi;
+    hi.setMax4(zero, path);
+    aabb.m_min.add4(lo);
+    aabb.m_max.add4(hi);
+    updateBroadPhase(aabb);
 
-    hkLinearCastCollisionInput_c140 lci;
+    __declspec(align(16)) hkLinearCastCollisionInput_c140 lci;
     const hkProcessCollisionInput_c140* worldInput = m_world->m_collisionInput;
-    lci.m_dispatcher = worldInput->m_dispatcher;
-    lci.m_filter = worldInput->m_filter;
-    lci.m_tolerance = worldInput->m_tolerance;
-    lci.m_createPredictiveAgents = worldInput->m_createPredictiveAgents;
-    lci.m_tolerance = input.m_startPointTolerance;
-    lci.m_path = d;
-    lci.m_maxExtraPenetration = input.m_maxExtraPenetration;
-    lci.m_cachedPathLength = (float)sqrt(((hkX87Real)d.z * d.z + (hkX87Real)d.y * d.y) + (hkX87Real)d.x * d.x);
+    memcpy(&lci, worldInput, offsetof(hkLinearCastCollisionInput_c140, m_path));   // the members the two inputs share
     lci.m_config = worldInput->m_config;
+    lci.m_path.x = path.x;
+    lci.m_path.y = path.y;
+    lci.m_path.z = path.z;
+    lci.m_path.w = path.w;
+    lci.m_tolerance = input.m_startPointTolerance;
+    lci.m_maxExtraPenetration = input.m_maxExtraPenetration;
+    lci.m_cachedPathLength = path.length3();
     hkCollisionDispatcher_c140* dispatcher = m_world->m_collisionDispatcher;
 
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
     {
-        hkCollidable_c140* other = m_collisionDetails.m_data[i].m_collidable;
-        int typeOther = other->m_shape->getType();
+        hkCollisionDetail_c140& detail = m_collisionDetails.m_data[i];
+        int typeOther = detail.m_collidable->m_shape->getType();
         int typeThis = m_collidable.m_shape->getType();
         uint8_t agentType = dispatcher->m_agent2TypesDiscrete[typeThis][typeOther];
-        dispatcher->m_agent2Func[agentType].m_linearCastFunc(m_collidable, *other, lci, castCollector, startCollector);
+        dispatcher->m_agent2Func[agentType].m_linearCastFunc(m_collidable, *detail.m_collidable, lci, castCollector, startCollector);
     }
 }
 
@@ -9152,6 +9157,9 @@ class hkTypedBroadPhaseDispatcher_d0b0 { public:
     void addPairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs, const hkCollidableCollidableFilter_d0b0* filter) const;   // 0x010cc410
     void removePairs(hkBroadPhaseHandlePair_d0b0* pairs, int numPairs) const;                                          // 0x010cc480
     static void removeDuplicates(hkPairArray_d0b0& newPairs, hkPairArray_d0b0& lostPairs); };                          // 0x010cc560
+
+// Retail has one body behind both signatures: this one forwards to the definition of that body.
+__declspec(noinline) void hkPhantom_c140::updateBroadPhase(const hkAabb_c140& aabb) { ((HkRef*)this)->updateBroadPhase((const hkAabb_d0b0&)aabb); }
 
 // @ 0x0108e680
 void HkRef::updateBroadPhase(const hkAabb_d0b0& aabb)

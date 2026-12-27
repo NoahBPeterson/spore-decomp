@@ -593,6 +593,9 @@ namespace eastl { void RBTreeErase(rbtree_node_base* pNode, rbtree_node_base* pN
 
 extern "C" { unsigned int g_1689650; unsigned char g_1689648; }                 // 0x01689650, 0x01689648
 
+extern float g_1459c40;   // 0x01459c40, read as the int 63
+
+struct cInsertVec { __declspec(noalias) void Insert(void* pos, void* first, void* last, int); };   // 0x01012030, SPGonzago/SPSimulatorUniverse.cpp
 namespace n00bb0ca0 {
 // match/slices/s00bb0ca0/s00bb0ca0.cpp
 // Object file: SPStarManager/SPStarSearch.obj (VS2008 SP1).
@@ -609,7 +612,8 @@ typedef unsigned int   u32;
 // ---- globals (address in the comment) --------------------------------------
 extern "C" float g_1485378;   // 0x1485378 0.0f
 extern "C" float g_1470f1c;   // 0x1470f1c growth multiplier
-extern "C" { u8 g_1689e38; }   // 0x1689e38 static-init guard
+void FUN_013c2f50();   // 0x013c2f50, destroys the static star vector
+extern "C" { u32 g_1689e38; }   // 0x1689e38 static-init guard
 extern "C" { void* g_1689e24[3]; }   // 0x1689e24 static star vector: begin, end, capacity
 
 // ---- external callees ------------------------------------------------------
@@ -647,15 +651,30 @@ struct RefCounted_s00bb0ca0 {
   int   GetItemInstanceID();            // 0xc87040
 };
 
+struct NotTriviallyCopyable { NotTriviallyCopyable() {} };
+// EA::AutoRefCount of a star record.
+struct RecordRef {
+  IRef* mpObject;
+  RecordRef(IRef* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+  RecordRef(const RecordRef& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+  ~RecordRef() { if (mpObject) mpObject->Release(); }
+};
+
 // eastl vector of raw pointers (begin/end/cap).
 struct EAVec {
   void* mpBegin;   // +0x00
   void* mpEnd;     // +0x04
   void* mpCap;     // +0x08
-  void  Insert(void* mpEndPos, void* first, void* last, int arg);  // 0x1012030
+  __forceinline void Insert(void* pos, void* first, void* last, NotTriviallyCopyable tag) { (this->*(void (EAVec::*)(void*, void*, void*, NotTriviallyCopyable))&::cInsertVec::Insert)(pos, first, last, tag); }
   __forceinline void  Erase(void* first, void* last);                            // 0xe25bd0
   void  Grow(void* pos, int n, void* value);                       // 0xbabb70
   __declspec(noalias) void  DoInsertValue(void* pos, void** value);   // 0xaea5d0
+  void push_back(const RecordRef& value)
+  {
+    RecordRef*& end = (RecordRef*&)mpEnd;
+    if (mpEnd < mpCap) ::new ((void*)end++) RecordRef(value);
+    else DoInsertValue(mpEnd, (void**)&value);
+  }
   void  GrowPush(void* pos, void** value);                         // 0x554820
   void  GrowPushW(void* pos, void** value);                        // 0x547e90
 };
@@ -715,13 +734,22 @@ struct WNode {
   int   mValue;    // +0x20
 };
 
+// One grid cell: an eastl vector of star records.
+struct EACell {
+  void* mpBegin;   // +0x00
+  void* mpEnd;     // +0x04
+  void* mpCap;     // +0x08
+  char  pad00c[8];
+};
+
 // The star grid manager (`this` of the grid helpers).
 struct StarGrid {
   char  pad000[0xc8];
-  int*  mGrid;   // +0xc8  grid base (row stride 0x500 dwords)
+  EACell* mGrid;   // +0xc8  64 x 64 cells
   int   pad0cc[0x150 / 4 - 0xc8 / 4 - 1];
   StarTree mEmpires;   // +0x150
 
+  void FUN_00ba7100(float* pos, int* outx, int* outy);   // 0xba7100
   void FUN_00bb0ca0(float* pos, int range, char flag, EAVec* out);
   void FUN_00bb0d80(float* pos, float radius, EAVec* out);
   int  FUN_00bb0e90(float* pos, void* crit);
@@ -729,6 +757,21 @@ struct StarGrid {
   void FUN_00bb1200(float* pos, float radius, StarVec* out);
   void* FUN_00bb1340(void* nounMgr);
 };
+
+// 0x00ba7100: the body is here so that cl sees which registers it leaves alone; not verified against retail
+__declspec(noinline) void StarGrid::FUN_00ba7100(float* pos, int* outx, int* outy) {
+  float s = 64.0f / g_156c638;
+  int x = SseRoundToInt(pos[0] * s) + 0x20;
+  int y = SseRoundToInt(pos[1] * s) + 0x20;
+  {
+    int zero = 0;
+    int* px = (x < 0x3f) ? &x : (int*)&g_1459c40;
+    *outx = *(*px > 0 ? px : &zero);
+  }
+  int zero = 0;
+  int* py = (y < 0x3f) ? &y : (int*)&g_1459c40;
+  *outy = *(*py > 0 ? py : &zero);
+}
 
 // The criteria / query block used by the gather helpers.
 struct Criteria {
@@ -746,20 +789,18 @@ struct Criteria {
 void StarGrid::FUN_00bb0ca0(float* pos, int range, char flag, EAVec* out) {
   int cx, cy;
   FUN_00ba7100(pos, &cx, &cy);
-  int lo = -range;
-  for (int x = lo; x <= range; ++x) {
+  for (int x = -range; x <= range; ++x) {
     int gx = x + cx;
-    if ((u32)gx > 0x3f) continue;
-    int y = lo;
-    int gy = y + cy;
-    int idx = (gy * 0x40 + gx) * 0x14;
-    for (; y <= range; ++y, ++gy) {
-      if ((u32)gy <= 0x3f) {
-        if (!flag || x == lo || x == range || y == lo || y == range) {
-          out->Insert(out->mpEnd, &mGrid[idx], &mGrid[idx + 4], (int)flag);
+    if ((u32)gx <= 0x3f) {
+      for (int y = -range; y <= range; ++y) {
+        int gy = y + cy;
+        if ((u32)gy <= 0x3f) {
+          if (!flag || x == -range || x == range || y == -range || y == range) {
+            EACell& cell = mGrid[gy * 0x40 + gx];
+            out->Insert(out->mpEnd, cell.mpBegin, cell.mpEnd, NotTriviallyCopyable());
+          }
         }
       }
-      idx += 0x500;
     }
   }
 }
@@ -770,23 +811,20 @@ void StarGrid::FUN_00bb0ca0(float* pos, int range, char flag, EAVec* out) {
 // are mapped and every cell in between is appended.
 // ---------------------------------------------------------------------------
 void StarGrid::FUN_00bb0d80(float* pos, float radius, EAVec* out) {
-  float lo[2];
   int x0, y0, x1, y1;
-  lo[0] = pos[0] - radius;
-  lo[1] = pos[1] - radius;
-  FUN_00ba7100(lo, &x0, &y0);
-  float hi[2];
-  hi[0] = pos[0] + radius;
-  hi[1] = pos[1] + radius;
-  FUN_00ba7100(hi, &x1, &y1);
+  {
+    cSPVector3 lo(pos[0] - radius, pos[1] - radius, 0.0f);
+    FUN_00ba7100(&lo.x, &x0, &y0);
+  }
+  {
+    cSPVector3 hi(pos[0] + radius, pos[1] + radius, 0.0f);
+    FUN_00ba7100(&hi.x, &x1, &y1);
+  }
   for (int x = x0; x <= x1; ++x) {
-    if (y0 > y1) break;
-    int idx = (y0 * 0x40 + x) * 0x14;
-    int n = y1 - y0 + 1;
-    do {
-      out->Insert(out->mpEnd, &mGrid[idx], &mGrid[idx + 4], x);
-      idx += 0x500;
-    } while (--n);
+    for (int y = y0; y <= y1; ++y) {
+      EACell& cell = mGrid[y * 0x40 + x];
+      out->Insert(out->mpEnd, cell.mpBegin, cell.mpEnd, NotTriviallyCopyable());
+    }
   }
 }
 
@@ -846,8 +884,7 @@ int StarGrid::FUN_00bb0e90(float* pos, void* crit) {
 // ---------------------------------------------------------------------------
 void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
   Criteria* c = (Criteria*)crit;
-  float radius = c->m10;
-  if (!(radius > 0.0f)) radius = g_156c638 * g_13ef54c;
+  float radius = c->m10 > 0.0f ? c->m10 : g_156c638 * g_13ef54c;
   if (c->m14 > 0.0f) radius += c->m14;
 
   if ((g_1689e38 & 1) == 0) {
@@ -855,7 +892,7 @@ void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
     g_1689e24[0] = 0;
     g_1689e24[1] = 0;
     g_1689e24[2] = 0;
-    atexit((void (__cdecl*)(void))0x13c2f50);
+    atexit(FUN_013c2f50);
   }
   ((EAVec*)g_1689e24)->Erase(g_1689e24[0], g_1689e24[1]);
   FUN_00bb0d80(pos, radius, (EAVec*)g_1689e24);
@@ -864,23 +901,8 @@ void StarGrid::FUN_00bb1080(float* pos, void* crit, EAVec* out) {
   if (c->m14 > 0.0f) n = FUN_00ba6e80((int*)g_1689e24, pos, c->m14 * c->m14, c->m18);
 
   for (int i = 0; i < n; ++i) {
-    void* obj = ((void**)g_1689e24[0])[i];
-    if (FUN_00ba6bb0(pos, obj, crit, 0)) {
-      void* tmp = obj;
-      if (obj) ((IRef*)obj)->AddRef();
-      if (out->mpEnd < out->mpCap) {
-        void* slot = out->mpEnd;
-        out->mpEnd = (char*)out->mpEnd + 4;
-        if (slot) {
-          *(void**)slot = obj;
-          if (obj) ((IRef*)obj)->AddRef();
-        }
-      } else {
-        out->DoInsertValue(out->mpEnd, &tmp);
-        obj = tmp;
-      }
-      if (obj) ((IRef*)obj)->Release();
-    }
+    IRef* star = ((IRef**)g_1689e24[0])[i];
+    if (FUN_00ba6bb0(pos, star, crit, 0)) out->push_back(RecordRef(star));
   }
 }
 
@@ -5141,6 +5163,8 @@ void StarSystem::InitEffects()
 #undef CAT2
 
 // ---- migrated from slice s00bb7940 ----------------------------------------
+namespace EA { namespace ResourceMan { class Key; } }
+struct KeyVector { __declspec(noalias) void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value); };   // 0x004e3e10, SPGonzago/SPStarManager.cpp
 namespace n00bb7940 {
 extern "C" void EASTL_allocator_deallocate(void* p);
 namespace EA {
@@ -5190,10 +5214,9 @@ class sp_vector {
   }
   int size() const { return (int)(mpEnd - mpBegin); }
   T& operator[](int i) { return mpBegin[i]; }
-  T* DoInsertValue(T* position, const T& value);
   void push_back(const T& value) {
     if (mpEnd < mpCapacity) ::new (mpEnd++) T(value);
-    else DoInsertValue(mpEnd, value);
+    else ((::KeyVector*)this)->DoInsertValue((::EA::ResourceMan::Key*)mpEnd, *(const ::EA::ResourceMan::Key*)&value);
   }
 };
 }
@@ -5327,16 +5350,17 @@ bool __stdcall PickRandomAsset(uint32_t* pInstance, bool bRepeat)
 {
   if (*pInstance == 0 && !bRepeat) return false;
   bool bDone = false;
-  Key key;
-  do {
+  while (!bDone) {
     if (*pInstance != 0) {
       EA::AutoRefCount<EA::ResourceMan::IRecord> rec;
+      Key key;
       key.mInstance = *pInstance;
       key.mType = 0x366a930d;
       key.mGroup = gAssetGroup;
       EA::ResourceMan::IResourceManager* mgr = EA::ResourceMan::GetManager();
       mgr->GetResource(key, &rec.AsOutParam(), 0, 0, 0, 0);
-      if (rec && rec->QueryInterface(0xe742574a)) {
+      const int nInterface = rec ? rec->QueryInterface(0xe742574a) : 0;
+      if (nInterface != 0) {
         bDone = true;
       } else {
         SP::ObjectTemplateDB()->InvalidateTemplate(key, 0);
@@ -5351,9 +5375,9 @@ bool __stdcall PickRandomAsset(uint32_t* pInstance, bool bRepeat)
       constraints.push_back(Constraint_s00bb7940(0x3cc89b1, 0, 0x913b23be));
       eastl::sp_vector<Key> results;
       if (SP::ObjectTemplateDB()->FindTemplates(&results, &constraints)) {
-        eastl::sp_vector<Key> buckets[4];
         Key pick;
         pick.mInstance = 0; pick.mType = 0; pick.mGroup = 0;
+        eastl::sp_vector<Key> buckets[4];
         for (uint32_t i = 0; i < (uint32_t)results.size(); i++) {
           Key* pKey = &results[i];
           EA::AutoRefCount<PropList> list;
@@ -5385,8 +5409,7 @@ bool __stdcall PickRandomAsset(uint32_t* pInstance, bool bRepeat)
       }
       if (*pInstance == 0) break;
     }
-    if (bDone) break;
-  } while (true);
+  }
   return *pInstance != 0;
 }
 
@@ -7101,6 +7124,20 @@ struct StarGrid3 {
     StarGridEdge* mpEdges[3];       // +0x24
     int mnNewEdges;                 // +0x30
     StarGridEdge* mpNewEdges[3];    // +0x34
+
+    uint32_t AllocHandle()
+    {
+        if (mnHandles == mnHandlesUsed) {
+            const uint32_t handle = mnHandles;
+            ++mnHandlesUsed;
+            mnHandles = handle + 1;
+            return handle;
+        }
+        const uint32_t handle = mFreeHandle;
+        mFreeHandle = mpHandles[handle].mId;
+        ++mnHandles;
+        return handle;
+    }
 };
 
 uint32_t* StarGridAlloc3(uint32_t nHandles, uint32_t nPairs)
@@ -7476,45 +7513,33 @@ void StarGridInsertMeasure(const int* self, int index, const float* pa, const fl
 // @ 0x00bbbfe0
 int StarGridAllocRecord(int* self, int key, const float* pa, const float* pb, int key2)
 {
-    int* s = self;
-    int idx;
-    if (s[4] == s[6]) {
-        idx = s[4];
-        s[6] = s[6] + 1;
-        s[4] = idx + 1;
-    } else {
-        idx = s[7];
-        s[7] = *(int*)(s[5] + idx * 0x14);
-        s[4] = s[4] + 1;
+    using n00bbaa80::StarGrid3; using n00bbaa80::StarGridEdge; using n00bbaa80::StarGridHandle3;
+    StarGrid3* grid = (StarGrid3*)self;
+    const uint32_t handle = grid->AllocHandle();
+
+    StarGridHandle3* pHandle = &grid->mpHandles[handle];
+    pHandle->mId = key;
+    pHandle->mField4 = key2;
+
+    const uint32_t lower = grid->mnEdges;
+    const uint32_t upper = lower + 1;
+    for (int axis = 0; axis < 3; ++axis) {
+        StarGridEdge* pEdges = grid->mpEdges[axis];
+        pEdges[lower].mTag = 0;
+        pEdges[lower].mHandle = (int16_t)handle;
+        pEdges[lower].mPos = pa[axis];
+        pEdges[upper].mTag = 1;
+        pEdges[upper].mHandle = (int16_t)handle;
+        pEdges[upper].mPos = pb[axis];
+        pHandle->mMin[axis] = (int16_t)lower;
+        pHandle->mMax[axis] = (int16_t)upper;
+        const char last = axis == 2;
+        StarGridSiftList(self, axis, handle, last);
+        StarGridCreatePass(self, axis, handle, last);
     }
 
-    int* rec = (int*)(s[5] + idx * 0x14);
-    rec[1] = key2;
-    rec[0] = key;
-
-    int j = s[8] + 0;
-    int j1 = s[8] + 1;
-
-    for (int k = 0; k < 3; ++k) {
-        float* m = (float*)s[9 + k];
-        *(short*)((char*)m + j * 8 + 0) = 0;
-        *(short*)((char*)m + j * 8 + 2) = (short)idx;
-        m[j * 2 + 1] = pa[k];
-
-        *(short*)((char*)m + j1 * 8 + 2) = (short)idx;
-        *(short*)((char*)m + j1 * 8 + 0) = 1;
-        m[j1 * 2 + 1] = pb[k];
-
-        *(short*)((char*)rec + 0x0c + k * 2) = (short)(j1 | 0x8000);
-        *(short*)((char*)rec + 0x08 + k * 2) = (short)(j | 0x8000);
-
-        char last = (k == 2) ? 1 : 0;
-        StarGridSiftList(self, k, idx, last);
-        StarGridCreatePass(self, k, idx, last);
-    }
-
-    s[8] = s[8] + 2;
-    return idx;
+    grid->mnEdges += 2;
+    return handle;
 }
 
 struct Box_00bbc0f0 {                 // 20 bytes

@@ -1514,6 +1514,13 @@ void __fastcall FUN_00e20e80(SwModelPair* self)
   }
 }
 
+static inline rw::math::fpu::Vector3Template<float, 0> UnitVector(const cSPVector3& v)
+{
+  float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+  rw::math::fpu::Vector3Template<float, 0> r;
+  r.x = v.x * inv; r.y = v.y * inv; r.z = v.z * inv;
+  return r;
+}
 // @ 0x00e20f10
 void __cdecl FUN_00e20f10(void* model, float* dir)
 {
@@ -1524,9 +1531,7 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   void** inner = *(void***)((char*)ob + 8);
   void* basis = *(void**)((char*)*inner + 8);
 
-  float x = dir[0], y = dir[1], z = dir[2];
-  float inv = 1.0f / (float)sqrt((double)(x * x + y * y + z * z));
-
+  cSPVector3 n(UnitVector(*(const cSPVector3*)dir));
   cSPTransform_s00e2_0860 xf;
   xf.mFlags = 0;
   xf.mModCount = 0;
@@ -1536,14 +1541,8 @@ void __cdecl FUN_00e20f10(void* model, float* dir)
   xf.mScale = 1.0f;
   xf.mRot.Assign(DAT_016ac214);                    // Matrix3::Assign
 
-  float n[3];
-  n[0] = x * inv;
-  n[1] = y * inv;
-  n[2] = z * inv;
-
-  float pos[3];
-  pos[0] = 0.0f; pos[1] = 0.0f; pos[2] = 1.0f;
-  ((XForm2*)&xf)->SetB((int)n, (int)pos);
+  cSPVector3 pos(0.0f, 0.0f, 1.0f);
+  ((XForm2*)&xf)->SetB((int)&n, (int)&pos);
   ((BasisM*)&xf)->Build((float*)basis);
 }
 

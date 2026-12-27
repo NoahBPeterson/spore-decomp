@@ -34,7 +34,6 @@
 #                offsets, and it keeps the sentinel address in edx instead of ecx.  No source shape
 #                tried (the body re-uses the loaded head value, which forces the load form) reproduces
 #                the original's split load.  equiv PASS: 214/400 inputs valid, 93.5% coverage.
-00c3c870  814  cSPGameDataUFO::cSPGameDataUFO(): runs the four base/sub-object constructors
 #                (cGameData, cLocomotiveObject @0x34, cCombatant @0x508, cInteractionTarget @0x5d0),
 #                installs the eight vtable pointers, initialises every scalar/float/byte field
 #                (0x5ec..0x814), constructs the six cGonzagoTimers, sets the empty list sentinel and

@@ -709,7 +709,7 @@ struct Evt {
     virtual void* v50();
     virtual void  v54(int v);
     virtual void  v58();
-    virtual void  v5c(unsigned int id);
+    virtual void* v5c(unsigned int id);
     virtual void  v60();
     virtual void  v64();
     virtual void  v68();
@@ -1070,7 +1070,6 @@ extern "C" float        DAT_01470f1c;      // 0x01470f1c (2.0f)
 struct ResourceKey;
 bool __cdecl PropertyPairRead(const ResourceKey*, float*, float*);
 static __forceinline void FUN_00eed0b0(unsigned int a, void* b, void* c) throw() { PropertyPairRead((const ResourceKey*)a, (float*)b, (float*)c); }
-extern "C" void   FUN_00bab900(void*, void*);                          // 0x00bab900
 void FUN_00f24200(void);
 static __forceinline void sub_f24200() throw() { FUN_00f24200(); }
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);  // 0x00f473a0
@@ -3427,63 +3426,57 @@ void FUN_00f243c0(int* ev, float dt)
 
 void FUN_00f24700(int* a, int* b, int c, float d, float e, float f);  // 0x00f24700
 
+struct IP_00bab900;
+struct V_00bab900 { __declspec(noalias) void f(IP_00bab900*, IP_00bab900 const&); };  // 0x00bab900, defined in SPGonzago/MoreSmallFunctions.cpp
+// The spatial objects around a point, each held by a reference.
+struct SpatialRefVector_00f24700 {
+    typedef EA::AutoRefCount<SP::cSpatialObject> Ref;
+    Ref* mpBegin;
+    Ref* mpEnd;
+    Ref* mpCapacity;
+    int  mAllocator[2];
+    SpatialRefVector_00f24700() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~SpatialRefVector_00f24700()
+    {
+        for (Ref *it = mpBegin, *last = mpEnd; it < last; ++it) it->~Ref();
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    Ref& operator[](int i) { return mpBegin[i]; }
+    void push_back(const Ref& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) Ref(value);
+        else
+            ((V_00bab900*)this)->f((IP_00bab900*)mpEnd, (const IP_00bab900&)value);
+    }
+};
 // @ 0x00f24700
-void FUN_00f24700(int* a, int* ev, int b, float c, float d, float e)
+void FUN_00f24700(int* a, Evt* ev, float c, float d, float e)
 {
-    if (e == 0.0f) {
-        int r = 0;
-        if (ev != 0)
-            r = (int)((int(__thiscall*)(void*, int))*(void**)(*ev + 0x5c))(ev, 0x1186577);
-        ((void(__cdecl*)(void*, void*, void*, float))&FUN_00f20620)(a, (void*)(uintptr_t)r,
-                                                                     (void*)(uintptr_t)b, d);
+    if (d == 0.0f) {
+        FUN_00f20620((SpatialObj*)a, ev ? (SpatialObj*)ev->v5c(0x1186577) : 0, c, e);
         return;
     }
 
-    int* piVar2 = (int*)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev);
-    int* piVar3 = (int*)SP::GameViewManager();
-    void* vec[3] = { 0, 0, 0 };
-    unsigned int uVar4 = (unsigned int)((int(__thiscall*)(void*, float, void**, int))*(void**)(*piVar2 + 0x2c))
-                             (piVar2, c, vec, 0);
-    ((void(__thiscall*)(void*, unsigned int))*(void**)(*piVar3 + 0x48))(piVar3, uVar4);
+    SpatialRefVector_00f24700 vec;
+    SP::cSpatialObject* center = (SP::cSpatialObject*)ev->v08();
+    Evt* w = (Evt*)SP::GameViewManager();
+    w->v48((void*)&center->GetPosition(), d, &vec, 0, 0, 0);
 
-    int n = (int)((char*)vec[1] - (char*)vec[0]) >> 2;
-    int* end = (int*)vec[1];
     bool found = false;
+    int n = vec.size();
     for (int i = 0; i < n; ++i) {
-        if ((int)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev) == ((int*)vec[0])[i]) {
+        SP::cSpatialObject* object = vec[i];
+        if ((SP::cSpatialObject*)ev->v08() == object) {
             found = true;
             break;
         }
     }
-    if (!found) {
-        int* p = (int*)((int(__thiscall*)(void*))*(void**)(*ev + 8))(ev);
-        void* cur = p;
-        if (p != 0)
-            ((void(__thiscall*)(void*))*(void**)(*p + 0xbc))(p);
-        if (vec[1] < vec[2]) {
-            void** slot = (void**)vec[1];
-            vec[1] = (char*)vec[1] + 4;
-            if (slot != 0) {
-                *slot = p;
-                if (p != 0)
-                    ((void(__thiscall*)(void*))*(void**)(*p + 0xbc))(p);
-            }
-        } else {
-            FUN_00bab900(vec[1], &cur);
-            p = (int*)cur;
-        }
-        end = (int*)vec[1];
-        if (p != 0)
-            ((void(__thiscall*)(void*))*(void**)(*p + 0xc0))(p);
-    }
+    if (!found)
+        vec.push_back((SP::cSpatialObject*)ev->v08());
 
-    FUN_00f21080((V0c*)a, vec, (void*)(uintptr_t)b, d, e);
-    for (int* it = (int*)vec[0]; it < end; ++it) {
-        if (*it != 0)
-            ((void(__thiscall*)(void*))*(void**)(*(int*)*it + 0xc0))((void*)*it);
-    }
-    if (vec[0] != 0 && ((int*)vec[0])[-1] != 0)
-        ::operator delete(vec[0]);
+    call_f21080(a, &vec, c, d, e);
 }
 
 // @ 0x00f248b0
@@ -6059,12 +6052,26 @@ struct KeyMap_s2b3d0 {
 struct IAssetBrowser_s2b3d0 { bool Resolve(T12 key, T12* out, int mode, bool flag); }; // @ 0x646370
 struct NamespaceHolder_s2b3d0 { char pad[0x44]; unsigned int f44; };
 __forceinline NamespaceHolder_s2b3d0* GetNamespace_s2b3d0() { return (NamespaceHolder_s2b3d0*)GetImportExport(); }
-KeyPair_s2b3d0* __cdecl LowerBound_s2b3d0(KeyPair_s2b3d0* first, KeyPair_s2b3d0* last, const T12* k, bool flag); // @ 0xf27fc0
 inline bool KeyLess_s2b3d0(const T12& x, const T12& y)
 {
     if (x.a != y.a) return x.a < y.a;
     if (x.c != y.c) return x.c < y.c;
     return x.b < y.b;
+}
+// The body is repeated here because the callers rely on what it leaves unchanged.
+__declspec(noinline) inline KeyPair_s2b3d0* __cdecl LowerBound_s2b3d0(KeyPair_s2b3d0* first, KeyPair_s2b3d0* last, const T12* k, bool flag) // @ 0xf27fc0
+{
+    int n = (int)(last - first);
+    while (n > 0) {
+        const int half = n >> 1;
+        KeyPair_s2b3d0* const mid = first + half;
+        if (KeyLess_s2b3d0(mid->first, *k)) {
+            first = mid + 1;
+            n = n + (-1 - half);
+        } else
+            n = half;
+    }
+    return first;
 }
 
 // @ 0x00f2b9f0
@@ -6174,48 +6181,48 @@ bool PropBaseA22::FUN_00f2c070(KeyVec_s2b3d0* in, KeyVec_s2b3d0* out)
     KeyMap_s2b3d0 map; map.b = 0; map.e = 0; map.c = 0;
     map.Reserve((unsigned int)(in->e - in->b));
     for (unsigned int i = 0; i < (unsigned int)(in->e - in->b); i++) {
-        T12* kp = &in->b[i];
-        T12 res; res.a = 0; res.b = 0; res.c = 0;
-        if (((IAssetBrowser_s2b3d0*)::SP::AssetBrowser())->Resolve(*kp, &res, -1, true)) {
-            *map.Lookup(*kp) = res;
-            if (out) out->push_back(res);
+        const T12& key = in->b[i];
+        T12 res = { 0, 0, 0 };
+        if (((IAssetBrowser_s2b3d0*)::SP::AssetBrowser())->Resolve(key, &res, -1, true)) {
+            *map.Lookup(key) = res;
+            if (out != 0)
+                out->push_back(res);
         }
     }
     if (map.b == map.e) {
-        if (map.b) ::operator delete[](map.b);
+        if (map.b)
+            ::operator delete[](map.b);
         return false;
     }
-    PtrVec_s2b3d0 v;
-    Collect(&v, 0x30f0f, 0);
-    unsigned int n = (unsigned int)(v.e - v.b);
-    for (unsigned int i = 0; i < n; i++) {
-        Ref_s2b3d0* r = v.b[i];
-        T12 k = r->key;
-        unsigned int lo = r->idLo, hi = r->idHi;
-        unsigned int f = r->f0c;
-        if (f != 0) ResolveInPlace_s2b3d0((Ref_s2b3d0*)&k, &f);
-        bool have = true;
-        if ((lo & hi) != 0xffffffff) {
-            T12 t; t.a = 0; t.b = 0; t.c = 0;
-            if (ResolveId_s2b3d0(lo, hi, &t)) k = t; else have = false;
-        }
-        if (have && k.a != 0) {
-            KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, map.e, &k, map.flag);
-            if (it != map.e) {
-                bool lt = k.a < it->first.a;
-                if (k.a == it->first.a) {
-                    lt = k.c < it->first.c;
-                    if (k.c == it->first.c) lt = k.b < it->first.b;
-                }
-                if (!lt && it != it + 1) {
-                    r->key = it->second;
-                    r->f0c = GetNamespace_s2b3d0()->f44;
-                    r->idLo = 0xffffffff; r->idHi = 0xffffffff;
+    {
+        PtrVec_s2b3d0 refs;
+        Collect(&refs, 0x30f0f, 0);
+        for (unsigned int i = 0, count = refs.size(); i < count; i++) {
+            Ref_s2b3d0* const ref = refs.b[i];
+            unsigned int remapID = ref->f0c;
+            T12 key = ref->key;
+            const unsigned __int64 id = ref->id;
+            if (remapID != 0)
+                fn25a40((AssetKey3*)&key, &remapID);
+            if (id != (unsigned __int64)-1) {
+                T12 resolved = { 0, 0, 0 };
+                if (!ResolveId_s2b3d0(id, &resolved))
+                    continue;
+                key = resolved;
+            }
+            if (key.a != 0) {
+                KeyPair_s2b3d0* const end = map.e;
+                KeyPair_s2b3d0* it = LowerBound_s2b3d0(map.b, end, &key, map.flag);
+                if (it != end && !KeyLess_s2b3d0(key, it->first) && it != it + 1) {
+                    ref->key = it->second;
+                    ref->f0c = GetNamespace_s2b3d0()->f44;
+                    ref->id = (unsigned __int64)-1;
                 }
             }
         }
     }
-    if (map.b) ::operator delete[](map.b);
+    if (map.b)
+        ::operator delete[](map.b);
     return true;
 }
 

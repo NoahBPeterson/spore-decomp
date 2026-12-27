@@ -9,18 +9,14 @@
 00ae6cc0  0  other: moved from match/slices/s00ae6240/s00ae6240.cpp
 00ae9590  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
 00ae9930  0  other: moved from match/slices/s00ae9490/s00ae9490.cpp
-00ae9f50 386  SpaceTool::OnShutdown0: complete (kept noinline).  Equiv WEAK 7.1% coverage
 00aea3d0 267  SpaceTool::CheckEntry: complete.  Equiv FAIL for the same harness reason:
-00ae8390  333  complete comm-screen host teardown (releases both display slots' renderers, creatures, sprites and models); scheduling and the refcounted-release register traffic differ; difftest WEAK (272 valid, 8.1% cov) — harness cannot drive the fuzzed object deep enough flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae8510  666  complete per-frame update of both display slots (clamped dt, sprite fades, model/effect refresh, per-slot renderer flush); the original's inlined EASTL/refcount and stack frames are larger than this reconstruction (607 vs 774 bytes); difftest FAIL execution (5/5) — our code faults on the fuzzed object where the original's early-out path returns flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00ae8970  770  complete per-slot layout/scale computation (space vs planet height sourcing, ground-ray probe, matrix from facing+up); heavy inline EASTL/rw-math and the multi-branch stack layout are reproduced approximately (657 vs 907 bytes); difftest FAIL execution (5/5) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ae8ea0  0  other: moved from match/slices/s00ae8390/s00ae8390.cpp
-00aeb3e0 410 equivalence UNSUPPORTED (only 0/170 inputs valid)
 00aeb7b0  0  other: moved from match/slices/s00aeb3e0/s00aeb3e0.cpp
 00aeba50  0  other: moved from match/slices/s00aeb3e0/s00aeb3e0.cpp
 00aebcd0 230 equivalence WEAK
 00ae73e0 1900 complete combat manager update; x87/SSE scalar choice, stop-block layout and register allocation differ; flags /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast; source stays in the slice (goto lift), not duplicated here
-00ae8070  570  Gonzago::InitCommScreen (one-shot setup gated on +0x92: two LightingManager lookups 0x4a4de35/0x4a4de36 with Slot30(0x212564ed), two FUN_0080ed50 renderer assignments into +0x1c/+0x20 with AddRef(+0)/Release(+4), two FUN_0080fa00 registrations, two FUN_0080d5c0(1) enables, CommScreen-0 into +0x24 and CommScreen-1 into +0x28 via FUN_0080db90/Slot18, FUN_0080db70/Slot1c and FUN_0080d5a0(0xe)+FUN_0080f360, nulling +0x2c/+0x30 (cAnimatingCreature::Release), +0x7c/+0x7d/+0x90/+0x91/+0x88/+0x8c, +0x80/+0x84 (vcall +4), +0x34/+0x38 (refcount/vtbl+0x170) and +0x3c/+0x40/+0x44/+0x48); complete, size 744 vs 791; register allocation / spill shape only. /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
 00aeb090  0  other: moved from match/slices/s00aea5d0/s00aea5d0.cpp
 00aeae90  401  migrate: byte-exact in slice match/slices/s00aea5d0/s00aea5d0.cpp (Vec12::DoInsertValue via the E12DoInsertValue template), not byte-exact here (size / register shape differs under this file's context and /Isrc/game/include); kept in src/game with a marker and readable stand-in
 00aebe90  928  CommDialogHost::ShowDialog: complete (all paths/calls); size 3409 vs 4337, register allocation/inlining/ordering differ; unnamed callee arg counts inferred from push/pop simulation

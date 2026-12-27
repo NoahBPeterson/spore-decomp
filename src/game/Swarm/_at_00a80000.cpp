@@ -168,8 +168,14 @@ virtual void v11();
 extern void  __cdecl FUN_00a84d40(void* s, void* d);                        // 0x00a84d40
 static inline bool Bit(uint32_t v, int n) { return (v >> n) & 1; }
 struct Mat3  { };                  // 0x0041cb40
-struct Xf    { void __thiscall PreRotateX(float);
- };                           // 0x7d1ac0/0x5a2d90/0x6b9050
+#include "EA/Swarm/cTransformViews.h"
+struct MatX { void Rotate(float angle); };           // 0x006b9050
+struct CurveView {                                   // eastl::vector<float>, begin and end
+    float* mpBegin;
+    float* mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
 struct Cfg
 {
     void*    vt;         // 0x00
@@ -178,38 +184,31 @@ struct Cfg
     uint16_t w0c;        // 0x0c
     uint16_t p0e;        // 0x0e
     float    f10;        // 0x10
-    void*    arr14;      // 0x14
-    void*    e14;        // 0x18
+    CurveView mCurve14;  // 0x14
     uint32_t p1c;        // 0x1c
     uint32_t p20;        // 0x20
     uint32_t p24;        // 0x24
-    void*    arr28;      // 0x28
-    void*    e28;        // 0x2c
+    CurveView mCurve28;  // 0x28
     uint32_t p30;        // 0x30
     uint32_t p34;        // 0x34
     uint32_t p38;        // 0x38
-    void*    arr3c;      // 0x3c
-    void*    e3c;        // 0x40
+    CurveView mCurve3c;  // 0x3c
     uint32_t p44;        // 0x44
     uint32_t p48;        // 0x48
     uint32_t p4c;        // 0x4c
-    void*    arr50;      // 0x50
-    void*    e50;        // 0x54
+    CurveView mCurve50;  // 0x50
     uint32_t p58;        // 0x58
     uint32_t p5c;        // 0x5c
     uint32_t p60;        // 0x60
-    void*    arr64;      // 0x64
-    void*    e64;        // 0x68
+    CurveView mCurve64;  // 0x64
     uint32_t p6c;        // 0x6c
     uint32_t p70;        // 0x70
     uint32_t p74;        // 0x74
-    void*    arr78;      // 0x78
-    void*    e78;        // 0x7c
+    CurveView mCurve78;  // 0x78
     uint32_t p80;        // 0x80
     uint32_t p84;        // 0x84
     uint32_t p88;        // 0x88
-    void*    arr8c;      // 0x8c
-    void*    e8c;        // 0x90
+    CurveView mCurve8c;  // 0x8c
     uint32_t p94;        // 0x94
     uint32_t p98;        // 0x98
     uint32_t p9c;        // 0x9c
@@ -257,18 +256,21 @@ struct Sim
 };
 typedef void* (__thiscall *VF1)(void*);
 typedef int   (__thiscall *VFI)(void*);
-static float Curve(void* begin, void* end, float t)
+#include "sse_helpers.h"
+extern const float DAT_01677e14;                     // factor from a curve's value to an angle
+static __forceinline float Between(const float& a, const float& b, float t) { return (b - a) * t + a; }
+// The curve's value at t in 0..1, linear between two keys.
+static __forceinline float SampleCurve(const CurveView& curve, float t)
 {
-    int n = (int)(((char*)end - (char*)begin) >> 2) - 1;
-    if (n == 0)
-        return *(float*)begin;
-    float f = (float)(uint32_t)n * t;
-    int i = (int)f;
-    float frac = f - (float)i;
-    float* base = (float*)begin;
-    if (frac > 0.0f)
-        return base[i] + (base[i + 1] - base[i]) * frac;
-    return base[i];
+    const uint32_t last = curve.size() - 1;
+    if (last == 0)
+        return *curve.mpBegin;
+    t *= (float)last;
+    const int index = SseTruncToInt(t);
+    const float fraction = t - (float)index;
+    if (fraction > 0.0f)
+        return Between(curve.mpBegin[index], curve.mpBegin[index + 1], fraction);
+    return curve.mpBegin[index];
 }
 struct Head14 { uint16_t w0, w2; float f4, f8, fC, f10; };
 struct Buf30  { Head14 h; uint32_t m00, m04, m08, m0c, m10, m14, m18, m1c, m20; };
@@ -443,7 +445,6 @@ extern const float DAT_01485378;          // 0.0f
 extern const float g_13ebca0;    // 0.0001f, the smallest size Initialize divides by 0x013ebca0
 extern const float DAT_01564f38;
 extern "C" void ReadVec3Vec(void* s, void* dst) throw(...);                          // embed-reader
-extern const float DAT_01486110;
 typedef uint32_t uint32;
 typedef uint16_t uint16;
 typedef uint8_t  uint8;
@@ -558,13 +559,44 @@ extern RandomLCG_s00a8_5c00 sRandom_Swarm;           // 0x016778dc
 extern "C" void FUN_00a85b00_s00a8_5c00(void* s, void* dst);                          // float-curve reader 2
 struct IdRange; struct IdEntry;
 void EmitRanges(const IdRange* ranges, bool flag, int* outCount, IdEntry** outEntries, int* outLimit);   // 0x00a6c7a0
-struct cDistributeDescInit {
-    volatile uint32 mVtbl00;              // +0x000
-    volatile uint32 mVtbl04;              // +0x004
+inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
+extern "C" char g_14580ec[];   // 0x014580ec cDistributeDescInit vtable
+static inline float* AllocFloats(int count) {
+    float* p = (float*)operator new[](count * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
+    return p;
+}
+static __forceinline void UninitializedFill(float* p, uint32 n, const float& value)
+{
+    const float x = value;
+    for (; n > 0; --n, ++p)
+        *p = x;
+}
+static __forceinline void UninitializedFill(cSPVector3* p, uint32 n, const cSPVector3& value)
+{
+    for (; n > 0; --n, ++p)
+        new ((void*)p) cSPVector3(value);
+}
+// eastl::vector<T>(n, value) on the storage of a FloatCurve
+template <typename T> struct FilledCurve : FloatCurve {
+    __forceinline FilledCurve(uint32 n, const T& value)
+    {
+        mpBegin = AllocFloats(n * (sizeof(T) / sizeof(float)));
+        mpEnd = mpBegin;
+        mpCapacity = (float*)((T*)mpBegin + n);
+        UninitializedFill((T*)mpBegin, n, value);
+        mpEnd = (float*)((T*)mpBegin + n);
+    }
+};
+struct cDistributeDescHead {
+    const void* mVtbl00;                  // +0x000
+    uint32 mVtbl04;                       // +0x004 (reference count)
+    cDistributeDescHead() { mVtbl04 = 0; mVtbl00 = g_14580ec; }
+};
+struct cDistributeDescMask {
     uint32 mMask;                         // +0x008 (bitset; bit0 mode, bit1 map)
-    uint8  mParam0c;                      // +0x00c
-    uint8  mParam0d;                      // +0x00d
-    uint16 mParam0e;                      // +0x00e
+    cDistributeDescMask() : mMask(0) {}
+};
+struct cDistributeDescPart10 {
     uint32 mParam10;                      // +0x010
     uint32 mParam14;                      // +0x014
     uint8  mParam18;                      // +0x018
@@ -577,28 +609,40 @@ struct cDistributeDescInit {
     uint32 pad24[(0x28 - 0x24) / 4];
     uint32 mParam28;                      // +0x028
     uint32 mParam2c;                      // +0x02c
+
+    cDistributeDescPart10()
+        : mParam10(0xffffffff), mParam14(0xffffffff), mParam18(0), mParam19(0), mParam1a(0), mParam1b(0), mParam1c(0),
+          mParam20(0.0f), mParam28(0xffffffff), mParam2c(0xffffffff)
+    {
+    }
+};
+struct cDistributeDescPartA8 {
+    float  mParamA8;                      // +0x0a8
+    float  mParamAC;                      // +0x0ac
+
+    cDistributeDescPartA8() : mParamA8(0.0f), mParamAC(0.0f) {}
+};
+struct cDistributeDescInit : cDistributeDescHead, cDistributeDescMask {
+    uint8  mParam0c;                      // +0x00c
+    uint8  mParam0d;                      // +0x00d
+    uint16 mParam0e;                      // +0x00e
+    cDistributeDescPart10 mPart10;        // +0x010
     float  mParam30;                      // +0x030
-    FloatCurve mCurve34;                  // +0x034
-    FloatCurve mCurve48;                  // +0x048
-    FloatCurve mCurve5c;                  // +0x05c
-    FloatCurve mCurve70;                  // +0x070
-    FloatCurve mCurve84;                  // +0x084
+    FilledCurve<float> mCurve34;          // +0x034
+    FilledCurve<float> mCurve48;          // +0x048
+    FilledCurve<float> mCurve5c;          // +0x05c
+    FilledCurve<cSPVector3> mCurve70;     // +0x070
+    FilledCurve<float> mCurve84;          // +0x084
     float  mParam98;                      // +0x098
     float  mParam9c;                      // +0x09c
     float  mParamA0;                      // +0x0a0
     float  mParamA4;                      // +0x0a4
-    float  mParamA8;                      // +0x0a8
-    float  mParamAC;                      // +0x0ac
+    cDistributeDescPartA8 mPartA8;        // +0x0a8
     uint32 mParamB0;                      // +0x0b0
     uint32 mParamB4;                      // +0x0b4
 
     cDistributeDescInit();
 };
-extern "C" char g_14580ec[];   // 0x014580ec cDistributeDescInit vtable
-static inline float* AllocFloats(int count) {
-    float* p = (float*)operator new[](count * 4, "EASTL", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    return p;
-}
 struct cDescIO {
     uint32 pad00[2];
     uint32 mMask;                         // +0x08 (low 3 bits kept)
@@ -742,21 +786,29 @@ extern "C" void FUN_00a816d0(float* out, float* box) throw(...)
     out[2] = ((box[5] - box[2]) * z + (box[2] + box[5])) * 0.5f;
 }
 
+static inline float UniformRandom() { return (float)((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform(); }
+// Picks a random point in the ring that fills the box; the ring is hollow up to `radius` of the way out.
 // @ 0x00a817c0
-extern "C" void FUN_00a817c0(float* out, float* box, float radius) throw(...)
+extern "C" cSPVector3 FUN_00a817c0(const float* box, float radius) throw(...)
 {
-    float x, y, z, len, t;
-    do {
-        x = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-        y = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-        z = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-        len = sqrtf(x * x + y * y);
-        t = len - 0.5f;
-    } while (0.25f - t * t < z * z);
-    float s = radius + (1.0f - radius) / sqrtf(x * x + y * y);
-    out[0] = ((box[3] - box[0]) * (x * s) + (box[0] + box[3])) * 0.5f;
-    out[1] = ((box[4] - box[1]) * (y * s) + (box[1] + box[4])) * 0.5f;
-    out[2] = ((box[5] - box[2]) * (z * radius) + (box[2] + box[5])) * 0.5f;
+    cSPVector3 p;
+    float square;
+    for (;;) {
+        p[0] = UniformRandom() * 2.0f - 1.0f;
+        p[1] = UniformRandom() * 2.0f - 1.0f;
+        p[2] = UniformRandom() * 2.0f - 1.0f;
+        square = p[0] * p[0] + p[1] * p[1];
+        float t = sqrtf(square) - 0.5f;
+        if (p[2] * p[2] <= 0.25f - t * t)
+            break;
+    }
+    float scale = radius + (1.0f - radius) / sqrtf(square);
+    p[0] *= scale;
+    p[1] *= scale;
+    p[2] *= radius;
+    return cSPVector3(((box[3] - box[0]) * p[0] + (box[0] + box[3])) * 0.5f,
+                      ((box[4] - box[1]) * p[1] + (box[1] + box[4])) * 0.5f,
+                      ((box[5] - box[2]) * p[2] + (box[2] + box[5])) * 0.5f);
 }
 
 // real caller (SPTerrain/_at_00f70000.cpp) spells this BuildBasisMode3(const cSPVector3*, Matrix3*)
@@ -1050,20 +1102,20 @@ extern "C" void FUN_00a84da0(EA::IO::IStream* s, void* unused, int32_t* d)
 // @ 0x00a84e50
 void __fastcall Cfg::Release()
 {
-    if (this->arr8c != 0 && *(int32_t*)((char*)this->arr8c - 4) != 0)
-        operator delete[](this->arr8c);
-    if (this->arr78 != 0 && *(int32_t*)((char*)this->arr78 - 4) != 0)
-        operator delete[](this->arr78);
-    if (this->arr64 != 0 && *(int32_t*)((char*)this->arr64 - 4) != 0)
-        operator delete[](this->arr64);
-    if (this->arr50 != 0 && *(int32_t*)((char*)this->arr50 - 4) != 0)
-        operator delete[](this->arr50);
-    if (this->arr3c != 0 && *(int32_t*)((char*)this->arr3c - 4) != 0)
-        operator delete[](this->arr3c);
-    if (this->arr28 != 0 && *(int32_t*)((char*)this->arr28 - 4) != 0)
-        operator delete[](this->arr28);
-    if (this->arr14 != 0 && *(int32_t*)((char*)this->arr14 - 4) != 0)
-        operator delete[](this->arr14);
+    if (this->mCurve8c.mpBegin != 0 && *(int32_t*)((char*)this->mCurve8c.mpBegin - 4) != 0)
+        operator delete[](this->mCurve8c.mpBegin);
+    if (this->mCurve78.mpBegin != 0 && *(int32_t*)((char*)this->mCurve78.mpBegin - 4) != 0)
+        operator delete[](this->mCurve78.mpBegin);
+    if (this->mCurve64.mpBegin != 0 && *(int32_t*)((char*)this->mCurve64.mpBegin - 4) != 0)
+        operator delete[](this->mCurve64.mpBegin);
+    if (this->mCurve50.mpBegin != 0 && *(int32_t*)((char*)this->mCurve50.mpBegin - 4) != 0)
+        operator delete[](this->mCurve50.mpBegin);
+    if (this->mCurve3c.mpBegin != 0 && *(int32_t*)((char*)this->mCurve3c.mpBegin - 4) != 0)
+        operator delete[](this->mCurve3c.mpBegin);
+    if (this->mCurve28.mpBegin != 0 && *(int32_t*)((char*)this->mCurve28.mpBegin - 4) != 0)
+        operator delete[](this->mCurve28.mpBegin);
+    if (this->mCurve14.mpBegin != 0 && *(int32_t*)((char*)this->mCurve14.mpBegin - 4) != 0)
+        operator delete[](this->mCurve14.mpBegin);
     *(void**)this = (void*)((char*)kRefCountBaseVtbl);
 }
 
@@ -1190,14 +1242,14 @@ void __thiscall Sim::Activate(bool)
 void __fastcall Sim::Sample()
 {
     Cfg* c = this->cfg;
-    if (c->arr64 != c->e64)
-        this->f5c = Curve(c->arr64, c->e64, this->f1c);
+    if (!c->mCurve64.empty())
+        this->f5c = SampleCurve(c->mCurve64, this->f1c);
     c = this->cfg;
-    if (c->arr78 != c->e78)
-        this->f60 = Curve(c->arr78, c->e78, this->f1c);
+    if (!c->mCurve78.empty())
+        this->f60 = SampleCurve(c->mCurve78, this->f1c);
     c = this->cfg;
-    if (c->arr8c != c->e8c)
-        this->f64 = Curve(c->arr8c, c->e8c, this->f1c);
+    if (!c->mCurve8c.empty())
+        this->f64 = SampleCurve(c->mCurve8c, this->f1c);
     Cfg* cc = this->cfg;
     void* h = this->h10;
     (*(void (__thiscall**)(void*, float, float, float, uint32_t))(*(uint32_t**)h + 0x08 / 4))
@@ -1265,30 +1317,31 @@ Sim_00a853b0::Sim_00a853b0(void* cfg)
 // @ 0x00a85460
 void __thiscall Sim::Build()
 {
-    Xf local;
-    *(float*)((char*)&local + 0x10) = this->f28;
-    *(float*)((char*)&local + 0x14) = this->f2c;
-    *(float*)((char*)&local + 0x18) = this->f30;
-    *(float*)((char*)&local + 0x1c) = this->f34;
-    *(uint16_t*)((char*)&local + 0x00) = this->w24;
-    *(uint16_t*)((char*)&local + 0x02) = this->w26;
-    ((rw::math::fpu::Matrix33Template<float, 0>*)((char*)&local + 0x14))->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)((char*)this + 0x38)));
+    Transform_00a853b0 local(*(const Transform_00a853b0*)&this->w24);
 
     Cfg* c = this->cfg;
-    if (c->arr14 != c->e14)
-        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr14, c->e14, this->f1c) * *(float*)0x1677e14);
+    if (!c->mCurve14.empty()) {
+        const float value = SampleCurve(c->mCurve14, this->f1c);
+        ((SP::cTransform*)&local)->RotateZ(value * DAT_01677e14);
+    }
 
     c = this->cfg;
-    if (c->arr28 != c->e28)
-        local.PreRotateX(Curve(c->arr28, c->e28, this->f1c) * *(float*)0x1677e14);
+    if (!c->mCurve28.empty()) {
+        const float value = SampleCurve(c->mCurve28, this->f1c);
+        ((EA::Swarm::cTransform_s005a2600*)&local)->PreRotateX(value * DAT_01677e14);
+    }
 
     c = this->cfg;
-    if (c->arr3c != c->e3c)
-        ((SP::cTransform*)&local)->RotateZ(Curve(c->arr3c, c->e3c, this->f1c) * *(float*)0x1677e14);
+    if (!c->mCurve3c.empty()) {
+        const float value = SampleCurve(c->mCurve3c, this->f1c);
+        ((MatX*)&local)->Rotate(value * DAT_01677e14);
+    }
 
     c = this->cfg;
-    if (c->arr50 != c->e50)
-        *(float*)((char*)&local + 0x0c) = Curve(c->arr50, c->e50, this->f1c) * *(float*)0x1677e14;
+    if (!c->mCurve50.empty()) {
+        local.mScale = SampleCurve(c->mCurve50, this->f1c);
+        ++local.mModCount;
+    }
 
     Cfg* cc = this->cfg;
     void* h = this->h10;
@@ -1350,7 +1403,6 @@ void __thiscall Sim::Apply(void* src, void* x)
     *reinterpret_cast<cSPTransform*>((char*)this + 0x24) = *reinterpret_cast<const cSPTransform*>(&buf);
 }
 
-#include "sse_helpers.h"
 
 // @ 0x00a858c0
 void __thiscall Sim::Tick(float dt, void* a, void* b)
@@ -1435,63 +1487,10 @@ void __fastcall Heap5::Release()
 
 // @ 0x00a85c00
 cDistributeDescInit::cDistributeDescInit()
+    : mParam0c(0), mParam0d(0), mParam0e(0), mParam30(5.0f), mCurve34(1, 0.0f), mCurve48(1, 1.0f), mCurve5c(1, 1.0f),
+      mCurve70(1, cSPVector3(1.0f, 1.0f, 1.0f)), mCurve84(1, 1.0f), mParam98(0.0f), mParam9c(0.0f), mParamA0(0.0f), mParamA4(1.0f),
+      mParamB0(0xffffffff), mParamB4(0xffffffff)
 {
-    mVtbl04 = 0;
-    mVtbl00 = (uint32)(size_t)g_14580ec;
-    mMask = 0;
-    mParam0c = 0;
-    mParam0d = 0;
-    mParam0e = 0;
-    mParam10 = 0xffffffff;
-    mParam14 = 0xffffffff;
-    mParam18 = 0;
-    mParam19 = 0;
-    mParam1a = 0;
-    mParam1b = 0;
-    mParam1c = 0;
-    mParam20 = 0.0f;
-    mParam28 = 0xffffffff;
-    mParam2c = 0xffffffff;
-    mParam30 = DAT_01486110;
-
-    mCurve34.mpBegin = AllocFloats(1);
-    mCurve34.mpCapacity = mCurve34.mpBegin + 1;
-    mCurve34.mpBegin[0] = 0.0f;
-    mCurve34.mpEnd = mCurve34.mpBegin + 1;
-
-    mCurve48.mpBegin = AllocFloats(1);
-    mCurve48.mpCapacity = mCurve48.mpBegin + 1;
-    mCurve48.mpBegin[0] = DAT_01485720;
-    mCurve48.mpEnd = mCurve48.mpBegin + 1;
-
-    mCurve5c.mpBegin = AllocFloats(1);
-    mCurve5c.mpCapacity = mCurve5c.mpBegin + 1;
-    mCurve5c.mpBegin[0] = DAT_01485720;
-    mCurve5c.mpEnd = mCurve5c.mpBegin + 1;
-
-    mCurve70.mpBegin = AllocFloats(3);
-    mCurve70.mpEnd = mCurve70.mpBegin;
-    mCurve70.mpCapacity = mCurve70.mpBegin + 3;
-    if (mCurve70.mpBegin != 0) {
-        mCurve70.mpBegin[0] = DAT_01485720;
-        mCurve70.mpBegin[1] = DAT_01485720;
-        mCurve70.mpBegin[2] = DAT_01485720;
-    }
-    mCurve70.mpEnd = mCurve70.mpBegin + 3;
-
-    mCurve84.mpBegin = AllocFloats(1);
-    mCurve84.mpCapacity = mCurve84.mpBegin + 1;
-    mCurve84.mpBegin[0] = DAT_01485720;
-    mCurve84.mpEnd = mCurve84.mpBegin + 1;
-
-    mParam98 = 0;
-    mParam9c = 0;
-    mParamA0 = 0;
-    mParamA4 = DAT_01485720;
-    mParamA8 = 0;
-    mParamAC = 0;
-    mParamB0 = 0xffffffff;
-    mParamB4 = 0xffffffff;
 }
 
 // @ 0x00a85dd0
@@ -1782,7 +1781,6 @@ void cDistributeSimulator::Initialize(int a, cSimulatorWorld* world, int c)
 float gf_one = 1.0f;  // 0x01485720
 char g_default_matrix[40];  // 0x01678188
 
-inline void* operator new(unsigned int, void* p) { return p; }   // placement new, as <new> has it
 #include "eastl/memory.h"
 
 // Globals this file owns

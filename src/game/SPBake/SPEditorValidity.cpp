@@ -51,6 +51,7 @@ struct T12;
 struct Triple_004e19a0;
 struct TripleVector_004e19a0 {  // defined in SPGonzago/SPTribeTool.cpp
     void push_back(Triple_004e19a0 const&);  // 0x004e19a0
+    void F();  // 0x00540520, defined in SPBake/SmallFunctions.cpp
 };
 struct EditorObject {  // defined in SPBake/SPEditorBaker.cpp
     int GetField78();  // 0x00414e10
@@ -2152,17 +2153,46 @@ void FUN_004ea920(int modelType, int instance, int param3)
 }
 
 // ---- supporting declarations for SP::EditorValidity::ReadKeysFromFile (0x004eb270)
-struct KeyVec_s004eb270 {
-    DeclareParam* mpBegin; DeclareParam* mpEnd; DeclareParam* mpCap; uint32_t alloc;
-    KeyVec_s004eb270(const Alloc&);                            // 0x00540470
-    ~KeyVec_s004eb270();                                       // 0x00540520
+struct RecordKeyVector_s004eb270 {                             // eastl::vector<ResourceKey, sp_vector_allocator>
+    DeclareParam* mpBegin; DeclareParam* mpEnd; DeclareParam* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t mPadding;
+    RecordKeyVector_s004eb270(const Alloc& a = Alloc());       // 0x00540470
+    ~RecordKeyVector_s004eb270();                              // 0x00540520
+    uint32_t size() const { return mpEnd - mpBegin; }
+    DeclareParam& operator[](uint32_t i) { return mpBegin[i]; }
 };
-struct VecBase16_s004eb270 { Elem16* mpBegin; Elem16* mpEnd; Elem16* mpCap; uint32_t alloc; ~VecBase16_s004eb270(); };  // 0x00554b10
-struct Elem16Vec_s004eb270 : VecBase16_s004eb270 {            // eastl::vector<Elem16, sp_vector_allocator>
-    Elem16Vec_s004eb270(const Alloc&);                         // 0x00540470 (same code as KeyVec's)
-    ~Elem16Vec_s004eb270() { for (Elem16* p = mpBegin; p < mpEnd; ++p) { } }
-    void reserve(uint32_t n);                                  // 0x004f6630
-    void push_back(const Elem16& v);                           // 0x004fd5e0
+// Retail has one body behind both signatures: this one forwards to the definition of that body.
+RecordKeyVector_s004eb270::~RecordKeyVector_s004eb270() { ((TripleVector_004e19a0*)this)->F(); }
+inline void destruct(Elem16* first, Elem16* last)
+{
+    ScratchSlots<2>();
+    for (; first < last; ++first) {}
+}
+struct VecBase16_s004eb270 {
+    Elem16* mpBegin; Elem16* mpEnd; Elem16* mpCapacity;
+    uint32_t mAllocator;
+    uint32_t mPadding;
+    ~VecBase16_s004eb270();                                // 0x00554b10
+};
+struct Vec16_s004fcae0 { void push_back(const void* val); };   // 0x004fd5e0 SPBake/_at_004f0000.cpp
+struct KeyVector : VecBase16_s004eb270 {                   // eastl::vector<Elem16, sp_vector_allocator>
+    KeyVector(const Alloc& a = Alloc());                       // 0x00540470 (same code as RecordKeyVector_s004eb270's)
+    ~KeyVector() { destruct(mpBegin, mpEnd); }
+    Elem16* begin() { return mpBegin; }
+    Elem16* end() { return mpEnd; }
+    uint32_t size() const { return mpEnd - mpBegin; }
+    Elem16& operator[](uint32_t i) { return mpBegin[i]; }
+    void reserve(uint32_t n) { ((Elem16Vector*)this)->reserve(n); }
+};
+inline Elem16* find(Elem16* first, Elem16* last, const Elem16& value)
+{
+    while ((first != last) && !(*first == value))
+        ++first;
+    return first;
+}
+struct KeyEntry_s004eb270 : Elem16 {                           // eastl::pair<ResourceKey, int>
+    KeyEntry_s004eb270(const DeclareParam& x, const int& y) { k = x; extra = y; ScratchSlots<2>(); }
 };
 
 extern "C" char g_13eb394[];                                   // 0x013eb394 base key-filter vtable
@@ -2184,13 +2214,13 @@ struct IResMgr_s004eb270 {                                     // slot 0x38 = Ge
     virtual void s04(); virtual void s05(); virtual void s06(); virtual void s07();
     virtual void s08(); virtual void s09(); virtual void s0a(); virtual void s0b();
     virtual void s0c(); virtual void s0d();
-    virtual uint32_t GetRecordKeyList(KeyVec_s004eb270& dst, void* filter, void* pDbs);
+    virtual uint32_t GetRecordKeyList(RecordKeyVector_s004eb270& dst, void* filter, void* pDbs);
 };
 
 struct Property_s004eb270 {
     void* mpData; uint32_t pad4; int mnItemCount; uint32_t padc; unsigned short mnFlags; unsigned short mnType;
-    int GetItemCount() { if (mnFlags & 0x30) return mnItemCount; if (mnType) return 1; return 0; }
-    void* GetValue() { if (mnFlags & 0x30) return mpData; if (mnType) return this; return 0; }
+    uint32_t GetItemCount() { if (mnFlags & 0x30) return mnItemCount; else if (mnType) return 1; return 0; }
+    void* GetValue() { if (mnFlags & 0x30) return mpData; else if (mnType) return this; return 0; }
     int* GetValueInt32();                                      // 0x004e41c0
 };
 
@@ -2203,6 +2233,9 @@ struct PropList_s004eb270 {                                    // IRefCount + Pr
 };
 struct PropListPtr_s004eb270 {
     PropList_s004eb270* mp;
+    PropListPtr_s004eb270() : mp(0) {}
+    ~PropListPtr_s004eb270() { if (mp) mp->Release(); }
+    PropList_s004eb270* get() const { return mp; }
     PropList_s004eb270* operator->() const { return mp; }
     void** AsPPVoidParam() { return (void**)((OwnPtrV1*)this)->Reset(); }  // 0x0041d870
 };
@@ -2229,81 +2262,64 @@ static inline uint32_t MakeGroup_s004eb270(uint32_t c2, uint32_t c1, uint32_t c0
     return g.v;
 }
 
-static inline int GetIntProp_s004eb270(PropList_s004eb270* pl, int dflt)
+static inline int GetIntProp_s004eb270(PropList_s004eb270* pl, uint32_t id, uint32_t dflt)
 {
     Property_s004eb270* prop;
-    int r;
-    if (pl && pl->GetProperty(0x1b8716d6, prop))
-        r = *prop->GetValueInt32();
-    else
-        r = dflt;
-    return r;
+    if (pl && pl->GetProperty(id, prop))
+        return *prop->GetValueInt32();
+    return dflt;
 }
 
 // @ 0x004eb270
 namespace SP { namespace EditorValidity {
 void ReadKeysFromFile(uint32_t id, KeyVector& dst)
 {
-    Elem16Vec_s004eb270* out = (Elem16Vec_s004eb270*)&dst;
     uint32_t len = MakeGroup_s004eb270(0x6b, 0x7b, id);
 
-    KeyVec_s004eb270 v33((Alloc()));
+    RecordKeyVector_s004eb270 v33;
     StandardFileFilter_s004eb270 n40(0xffffffff, len, 0xb1b104, 0xffffffff);
     ((IResMgr_s004eb270*)SP::ResourceManager())->GetRecordKeyList(v33, &n40, 0);
 
-    for (uint32_t i = 0; i < (uint32_t)(v33.mpEnd - v33.mpBegin); ++i) {
-        PropListPtr_s004eb270 pl;
-        pl.mp = 0;
-        DeclareParam* k = &v33.mpBegin[i];
-        ((IPropMgr_s004eb270*)SP::PropertyManager())->GetPropertyList(k->key, k->b, pl.AsPPVoidParam());
-        if (pl.mp) {
+    for (uint32_t i = 0; i < v33.size(); ++i) {
+        // The single-letter names are neutral on purpose: at /Od they decide the order of the stack slots.
+        PropListPtr_s004eb270 propList;
+        const DeclareParam& k = v33[i];
+        ((IPropMgr_s004eb270*)SP::PropertyManager())->GetPropertyList(k.key, k.b, propList.AsPPVoidParam());
+        if (propList.mp) {
             const uint32_t kKeysA = 0x53878d0;
             const uint32_t kKeysB = 0x769eeee;
             const uint32_t kExtraId = 0x1b8716d6;
-            (void)kExtraId;
-            int* pDef = (int *)(((PtrVec*)PackageManager())->At(0));
-            int extra = pDef ? *pDef : 1;
-            extra = GetIntProp_s004eb270(pl.mp, extra);
+            int* pDefault = (int *)(((PtrVec*)PackageManager())->At(0));
+            int extra = pDefault ? *pDefault : 1;
+            extra = GetIntProp_s004eb270(propList.get(), kExtraId, extra);
 
-            if (pl->HasProperty(kKeysA)) {
+            if (propList->HasProperty(kKeysA)) {
                 Property_s004eb270* prop = 0;
-                pl->GetPropertyAlt(kKeysA, prop);
-                ((Elem16Vector*)out)->reserve(prop->GetItemCount());
-                int n = prop->GetItemCount();
-                for (int j = 0; j < n; ++j) {
-                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
-                    Elem16 tmp;
-                    tmp.k.key = e->key; tmp.k.a = e->a; tmp.k.b = e->b;
-                    tmp.extra = extra;
-                    out->push_back(tmp);
+                propList->GetPropertyAlt(kKeysA, prop);
+                dst.reserve(prop->GetItemCount());
+                for (int h = 0, n = prop->GetItemCount(); h < n; ++h) {
+                    const DeclareParam& e = ((DeclareParam*)prop->GetValue())[h];
+                    ((Vec16_s004fcae0&)dst).push_back(&(const Elem16&)KeyEntry_s004eb270(e, extra));
                 }
             }
-            if (pl->HasProperty(kKeysB)) {
+            if (propList->HasProperty(kKeysB)) {
                 Property_s004eb270* prop = 0;
-                pl->GetPropertyAlt(kKeysB, prop);
-                ((Elem16Vector*)out)->reserve(prop->GetItemCount());
-                int n = prop->GetItemCount();
-                for (int j = 0; j < n; ++j) {
-                    DeclareParam* e = (DeclareParam*)prop->GetValue() + j;
-                    uint32_t sub = e->b & 0xff;
-                    Elem16Vec_s004eb270 more((Alloc()));
-                    ReadKeysFromFile(sub, *(KeyVector*)&more);
-                    for (uint32_t m = 0; m < (uint32_t)(more.mpEnd - more.mpBegin); ++m) {
-                        const Elem16& cand = more.mpBegin[m];
-                        Elem16* it = out->mpBegin;
-                        Elem16* last = out->mpEnd;
-                        for (; it != last; ++it)
-                            if (*it == cand)
-                                break;
-                        Elem16* found = it;
-                        if (found == out->mpEnd)
-                            out->push_back(more.mpBegin[m]);
+                propList->GetPropertyAlt(kKeysB, prop);
+                dst.reserve(prop->GetItemCount());
+                for (int h = 0, n = prop->GetItemCount(); h < n; ++h) {
+                    const DeclareParam& z = ((DeclareParam*)prop->GetValue())[h];
+                    uint32_t sub = z.b & 0xff;
+                    KeyVector more;
+                    Elem16* r;
+                    ReadKeysFromFile(sub, more);
+                    for (uint32_t m = 0; m < more.size(); ++m) {
+                        r = find(dst.begin(), dst.end(), more[m]);
+                        if (r == dst.end())
+                            ((Vec16_s004fcae0&)dst).push_back(&more[m]);
                     }
                 }
             }
         }
-        if (pl.mp)
-            pl.mp->Release();
     }
 }
 } }

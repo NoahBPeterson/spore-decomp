@@ -895,9 +895,7 @@ public:
     uint32_t pad00[0x34 / 4];
     cBodyF   mBody;                                // +0x34
     uint32_t pad38[(0x694 - 0x38) / 4];
-    float    mPose694;                             // +0x694
-    float    mPose698;                             // +0x698
-    float    mPose69c;                             // +0x69c
+    Vector3  mPose694;                             // +0x694
     uint32_t pad6a0[(0x6b0 - 0x6a0) / 4];
     uint32_t mB6b0;                                // +0x6b0
     uint32_t pad6b4[(0x7b0 - 0x6b4) / 4];
@@ -3206,12 +3204,13 @@ struct KeyNode {
     ResourceKey_s00fe_0570 mValue;
 };
 struct KeyMap {
-    uint32_t mAllocator;     // +0x00
+    uint32_t mCompare;       // +0x00
     KeyNode* mpAnchorRight;  // +0x04
     KeyNode* mpAnchorLeft;   // +0x08
     KeyNode* mpRoot;         // +0x0c
     uint8_t mColor;          // +0x10
     uint32_t mnSize;         // +0x14
+    uint32_t mAllocator;     // +0x18
 
     KeyMap();                                               // 0x00bf2c60
     void Set(uint32_t key, const ResourceKey_s00fe_0570& value);       // 0x00bf4a60  map[key] = value
@@ -3246,9 +3245,9 @@ struct cModelEntity {
 };
 struct cPlanetRecord_s00fe_0570 {
     uint32_t pad00[0x15c / 4];
-    cModelEntity** mpEntitiesBegin;                           // +0x15c
-    cModelEntity** mpEntitiesEnd;                             // +0x160
+    eastl::vector<cModelEntity*> mEntities;                      // +0x15c
     uint32_t GetCommContext();                                // 0x00ce6950
+    const eastl::vector<cModelEntity*>& GetEntities() const { return mEntities; }
     cModelEntity* GetEntity(int index) { return (cModelEntity*)((cPlanetModel_s00b8_d190*)this)->getItems(index); }                       // 0x00b8dec0
 };
 cPlanetRecord_s00fe_0570* GetPlayerHomePlanet_s00fe_0570();                         // 0x01021370
@@ -3265,6 +3264,7 @@ struct BakeParam {
     uint32_t mContext;
     uint16_t mA;
     uint16_t mB;
+    BakeParam(uint16_t a, uint16_t b, uint32_t context) { mA = a; mB = b; mContext = context; }
 };
 struct cPropertyList_s00fe_0570 {
 };
@@ -4397,14 +4397,14 @@ void __thiscall cAppModeSpace::FUN_00fdabf0()
 // @ 0x00fdade0
 void cAppModeSpace_s00fd_ade0::FUN_00fdade0()
 {
-    ((cSelf*)SP::GetMissionManager())->FUN_00fee0a0(3);
+    ((cSPMissionManager_s00fe_d430*)SP::GetMissionManager())->ForEachActiveSetTargetPlanet((void*)3);
 
     void* nounMgr = FUN_01021240();
     bool isFive = (((cSelf*)nounMgr)->FUN_00bb9ae0() == 5);
     if (((cSelf*)nounMgr)->FUN_00bb9fb0() && !isFive) {
         int r = FUN_01041c50(DAT_01493f48, 0x5b1a673, 1);
         if (r == 0) {
-            ((cSelf*)SP::EventLog())->FUN_00dd8640(0x1dbea1b6, 0x131a9f54, 0, 0, 1, 0);
+            SP::EventLog()->PostFeedbackEvent(0x1dbea1b6, 0x131a9f54, 0, false, 1, 0);
         }
         ((cSelf*)SpaceGameGet())->FUN_010097f0();
         ((cSelf*)nounMgr)->FUN_00bb9b30();
@@ -4413,10 +4413,8 @@ void cAppModeSpace_s00fd_ade0::FUN_00fdade0()
     if (((cSelf*)nounMgr)->FUN_00bb9ae0() == 5) {
         void* avatar = ((SP::cGameNounManager*)nounMgr)->GetAvatar();
         if (avatar != (void*)(uintptr_t)SP::GetPlayerEmpireID()) {
-            void* a1 = ((cSelf*)SP::NounManager())->FUN_00f67d90();
-            if (!((cHashTableD*)a1)->Contains(0xdab99813)) {
-                void* a2 = ((cSelf*)SP::NounManager())->FUN_00f67d90();
-                ((cSelf*)a2)->FUN_00c77bf0(0x5f1f0bc);
+            if (!((cHashTableD*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->Contains(0xdab99813)) {
+                ((SP::cPlayer_s00c7_7380*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x5f1f0bc);
                 mpObj188->flag49 = 0;
 
                 void* nm2 = FUN_01021240();
@@ -4427,31 +4425,28 @@ void cAppModeSpace_s00fd_ade0::FUN_00fdade0()
                 float scale = DAT_01493e38;
                 ufo->mB7b0 = (uint32_t)(uintptr_t)nm2;
                 ufo->mB6b0 = 0;
-                ufo->mPose694 = DAT_015b4028;
-                ufo->mPose698 = DAT_015b402c;
-                ufo->mPose69c = DAT_015b4030;
+                ufo->mPose694 = *(const Vector3*)&DAT_015b4028;
                 ufo->mBody.SetPose(scale);
 
                 ((SP::cSPSimulatorSpaceGame*)SpaceGameGet())->AddNPC_UFO((SP::cSPGameDataUFO*)ufo);
 
                 void* modeMgr = ((V1c*)((V50*)SP::App())->GetModeManager())->Current();
 
-                Vector3 loc;
+                cSPVector3 loc;
                 ((SP::cViewer*)modeMgr)->GetCameraLocationInfo(0, (cSPVector3*)&loc, 0, 0);
 
-                Vector3* pos = (Vector3*)((V2cp*)FUN_01021260())->GetPosition();
-                float s = DAT_015b41fc;
-                Vector3 dest;
-                dest.x = (s * loc.x) + pos->x;
-                dest.y = (s * loc.y) + pos->y;
-                dest.z = (s * loc.z) + pos->z;
+                V2cp* planet = (V2cp*)FUN_01021260();
+                const cSPVector3 offset(loc.x * DAT_015b41fc, loc.y * DAT_015b41fc, loc.z * DAT_015b41fc);
+                const Vector3* pos = (const Vector3*)planet->GetPosition();
+                const cSPVector3 sum(pos->x + offset.x, pos->y + offset.y, pos->z + offset.z);
+                const cSPVector3 dest(sum.x, sum.y, sum.z);
                 ((cSelf*)ufo)->FUN_00c3bfe0(&dest);
                 ((cSelf*)ufo)->FUN_00c37e60();
 
                 void* r = ((cSelf*)FUN_00ffbe50())->FUN_01001b60();
-                uint8_t str[0x24];
+                uint32_t str[0x30 / 4];
                 ((CamInfo*)str)->initDefault(r ? (void*)&((cEmbd34*)r)->sub34 : 0);
-                ((cSelf*)SP::TribeRelationshipManager())->FUN_00ae09b0(0xfbd1dba, str, 0);
+                ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())->PostAction(0xfbd1dba, (int)str, 0);
                 FUN_01041c50(DAT_01493f2c, 0xdab99813, 1);
                 ((CActTarget_s00ad_7ad0*)str)->Dtor();
             }
@@ -4463,7 +4458,7 @@ void cAppModeSpace_s00fd_ade0::FUN_00fdade0()
         void* empire = (void*)(uintptr_t)SP::GetPlayerEmpireID();
         if (avatar != empire) {
             if (!((cSelf*)SP::RelationshipManager())->FUN_00d01fb0(avatar, empire)) {
-                float f = ((cSelf*)SP::RelationshipManager())->FUN_00d00a10(avatar, empire, 0);
+                float f = ((RelBook*)SP::RelationshipManager())->GetRel((uint32_t)avatar, (uint32_t)empire, 0);
                 if (((cSpaceTuning*)GetSpaceRelationshipTuning())->FUN_01040820(f) >= 1.0f)
                     FUN_01041c50(DAT_0146f110, 0xf317692a, 1);
             }
@@ -7114,18 +7109,15 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
     keys.Set(0x1a4e0708, ZeroKey());
     keys.Set(0x449c040f, ZeroKey());
 
-    if (home && home->mpEntitiesBegin != home->mpEntitiesEnd) {
-        int n = (int)(home->mpEntitiesEnd - home->mpEntitiesBegin);
+    if (home && !home->GetEntities().empty()) {
+        int n = home->GetEntities().size();
         for (int i = 0; i < n; i++) {
             cModelEntity* entity = home->GetEntity(i);
             entity->StoreModelKeys(&keys);
         }
     }
 
-    BakeParam param;
-    param.mA = 0;
-    param.mB = 2;
-    param.mContext = context;
+    BakeParam param(0, 2, context);
     AddBakeKey(&param, keys.Get(0x99e92f05));
     AddBakeKey(&param, keys.Get(0x4e3f7777));
     AddBakeKey(&param, keys.Get(0x47c10953));
@@ -7155,11 +7147,10 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
 
     int startMode = SP::sAppProperties->GetIntProperty(0x1c29572);
     cPlayerUFO* ufo = SpaceGame()->GetPlayerUFO();
+    Vector3 pos;
     switch (startMode) {
     case 0: {
         ((cAppModeSpace_s00fd_bd60*)this)->LoadNewGamePlanet();
-        Vector3 pos;
-        SlotMessage msg;
         ((IMessageServer_s00fe_0570*)SP::MessageServer())->Post(0x279a5da, 0, 0);
         ((SP::cSPSimulatorSpaceGame*)mpSimulatorSpaceGame)->FUN_01003690();
         cSPSimulatorPlayerUFO_s00fe_0570* game = SpaceGame();
@@ -7172,6 +7163,7 @@ void cAppModeSpace_s00fe_0570::InitSpaceMode()
         game->GetPlayerUFO()->PopToDestination();
         ((SP::cAppModeSpace*)this)->SetPlanetTimeOnFirstEntry();
         ((SP::cAppModeSpace_s00fd_f9f0*)this)->FUN_00fdf9f0();
+        SlotMessage msg;
         msg.mTarget = (uint32_t)GetActivePlanet_s00fe_0570();
         ((IMessageServer_s00fe_0570*)SP::MessageServer())->Post(0x248975f, &msg, 0);
         break;

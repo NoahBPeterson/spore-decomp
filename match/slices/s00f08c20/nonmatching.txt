@@ -13,4 +13,3 @@
 # stack) plus a different register allocation / basic-block layout.  Per-row difftest verdicts
 # below come from tools/difftest/equiv.py on the 17 non-byte-exact VAs (one gate run; 00f09c90
 # originally FAILed on a real bug - the third insert argument - and was fixed and re-checked).
-00f08ef0  259  complete; size 420 vs 415; reg alloc + the sret Init overload handling differ; difftest UNSUPPORTED (2 unresolved refs: Layout::Init / Layout::SetVisibility)
