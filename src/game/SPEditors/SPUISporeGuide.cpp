@@ -55,7 +55,7 @@ namespace App {   // SPEngine/SPStringDetokenizer.cpp
 struct SPCString;
 struct TokenEntry;
 struct ITokenTranslator {
-    virtual ~ITokenTranslator() {}
+    virtual void* DeletingDestructor(unsigned) { return 0; }
     virtual int AddRef() { return 1; }
     virtual int Release() { return 0; }
     virtual void* Cast(uint32_t) { return 0; }
@@ -144,7 +144,6 @@ struct WString {                       // eastl::basic_string<wchar_t, eastl::al
     int      mAlloc;
     void append(const wchar_t* p);                    // 0x005c3d90
     void assign_n(unsigned n, wchar_t c);             // 0x00674230 (fill assign)
-    void SetCapacity(unsigned int n);                 // 0x0042f360
     WString& append(unsigned int n, unsigned short c);             // 0x0042d2e0
 };
 struct TWStrLocal : WString {
@@ -797,7 +796,6 @@ template <int ES, int N, int ALIGN, int OFF, bool OV> class fixed_vector_allocat
     }
 FIXED_ALLOC_3870(88, 8);
 FIXED_ALLOC_3870(84, 8);
-FIXED_ALLOC_3870(1596, 16);
 #undef FIXED_ALLOC_3870
 
 class allocator_s0067_3870 {
@@ -996,10 +994,6 @@ public:
 
 __forceinline void DestroyValuesOf(void* self, cVar::cAction* first, cVar::cAction* last) {
     ((::cActionVector_s0067_3570*)self)->DoDestroyValues((::cAction_s0067_3570*)first, (::cAction_s0067_3570*)last);
-}
-inline void DestroyValuesOf(void*, cVar* first, cVar* last) {
-    for (; first < last; ++first)
-        first->~cVar();
 }
 __forceinline void DestroyValuesOf(void* self, fixed_string<wchar_t, 32, true>* first, fixed_string<wchar_t, 32, true>* last) {
     ((::DetokStringVector_s0067_31e0*)self)->DoDestroyValues((::DetokString_s0067_31e0*)first, (::DetokString_s0067_31e0*)last);
@@ -1541,14 +1535,20 @@ struct cGuideDocument {                                                        /
 typedef detok_s0067_3870::cVar cDetokenizerVar;
 typedef detok_s0067_3870::cVar::cAction cDetokenizerAction;
 template <class T> inline const T& GuideMax(const T& a, const T& b) { return a < b ? b : a; }
-struct cGuideText : cGuideString {
+struct WString_s0042_f160 { void SetCapacity(uint32_t n); };                    // 0x0042f360, defined in SPGonzago/SPCinematicManager.cpp
+struct cGuideText {                                                            // a cGuideString that its owner frees
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int      mAllocator;
+    cGuideText() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
     bool empty() const { return mpBegin == mpEnd; }
     unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void reserve(unsigned n)
     {
         n = GuideMax(n, size());
         if (n + 1 > (unsigned)(mpCapacity - mpBegin))
-            ((WString*)this)->SetCapacity(n + 1);
+            ((WString_s0042_f160*)this)->SetCapacity(n + 1);
     }
 };
 template <class T> struct cGuideVector {                                       // eastl::vector<T, sp_vector_allocator>
@@ -1578,7 +1578,23 @@ struct cArgumentsEH {                                                          /
     cArgumentsEH(int text);                                                    // 0x008386d0
     __forceinline ~cArgumentsEH() { ((cArguments*)this)->cArguments::~cArguments(); }
 };
-typedef detok_s0067_3870::fixed_vector<cDetokenizerVar, 16, true> cDetokenizerVars;
+struct cDetokenizerVars {                                                      // eastl::fixed_vector<cVar, 16>, which its owner frees
+    cDetokenizerVar* mpBegin;
+    cDetokenizerVar* mpEnd;
+    cDetokenizerVar* mpCapacity;
+    int              mOverflowAllocator;
+    void*            mpPoolBegin;
+    int              mPad14;
+    int              mBuffer[16 * sizeof(cDetokenizerVar) / sizeof(int)];
+    cDetokenizerVars()
+    {
+        cDetokenizerVar* const pool = (cDetokenizerVar*)mBuffer;
+        mpPoolBegin = pool;
+        mpEnd = pool;
+        mpBegin = pool;
+        mpCapacity = pool + 16;
+    }
+};
 typedef detok_s0067_3870::fixed_vector<cDetokenizerAction, 8, true> cDetokenizerActions;
 extern "C" void __fastcall FUN_00673410(char* self, int edx_unused, int position, int value);   // 0x00673410, the actions' DoInsertValue
 inline void PushBack(cDetokenizerVars& vars, const cDetokenizerVar& value)
@@ -1634,7 +1650,6 @@ struct cGuideDetokenizer : App::cStringDetokenizer {
     cDetokenizerVars    mDefinitions;                                          // +0x6478
 
     cGuideDetokenizer(cGuideProperties* properties);                           // 0x00673c50
-    __forceinline ~cGuideDetokenizer() { FUN_00673710(); }
     void FUN_00673710();                                                       // 0x00673710, the destructor
     virtual bool TranslateToken(unsigned short const* token, eastl::string16_s006b_5770& out)
     { return ((Detokenizer_s0067_4640*)this)->TranslateToken((const wchar_t*)token, (WString&)out); }
@@ -1642,6 +1657,10 @@ struct cGuideDetokenizer : App::cStringDetokenizer {
     { ((Detok2*)this)->Detokenize(text, &out); return true; }
 };
 typedef char cGuideDetokenizerSizeCheck[sizeof(cGuideDetokenizer) == 0xc850 ? 1 : -1];
+struct __declspec(novtable) cLocalGuideDetokenizer : cGuideDetokenizer {       // one on the stack, destroyed with its scope
+    __forceinline cLocalGuideDetokenizer(cGuideProperties* properties) : cGuideDetokenizer(properties) {}
+    __forceinline ~cLocalGuideDetokenizer() { FUN_00673710(); }
+};
 
 // @ 0x00674dc0
 // Build the guide's page: the header from the properties, each text of the string table with its tokens replaced, and the footer.
@@ -1658,7 +1677,7 @@ bool sBuildXHTMLDocument(unsigned instance, cGuideDocument* document)
     if (!table)
         return false;
 
-    cGuideDetokenizer detokenizer((cGuideProperties*)properties.mpObject);
+    cLocalGuideDetokenizer detokenizer((cGuideProperties*)properties.mpObject);
     cGuideString text;
     cGuideString header;
     SP::GetPropertyAsString16((const SP::cPropertyList*)properties.mpObject, 0x14d9cf40, (eastl::basic_string<wchar_t, eastl::allocator>*)&header);
