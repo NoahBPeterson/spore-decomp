@@ -2391,6 +2391,15 @@ struct cString_s00f1_bcf0 {
     const wchar_t* GetText() const;                                        // 0x006b55c0
     bool Load(uint32_t tableID, uint32_t instanceID, int flag);            // 0x006b54b0
 };
+// An eastl::vector as the scenario code indexes it. size() has to be this member: written out, cl folds its load of
+// mpBegin into the loop's.
+template <class T> struct ScenarioVector {
+    T* mpBegin;
+    T* mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    T& operator[](uint32_t n) { return *(mpBegin + n); }
+    const T& operator[](uint32_t n) const { return *(mpBegin + n); }
+};
 struct Rec1ac {
     uint8_t mFlag;      // +0x00
     uint8_t mPad01[0x24 - 1];
@@ -2412,6 +2421,7 @@ struct G74 {
     void* Lookup(int arg);                    // 0x00f3e8a0 thiscall 1
     bool  Test(void* p);                      // 0x00f25670 thiscall 0
     bool  Query3(void* a, int b, void* c);    // 0x00f41dc0 thiscall 3
+    __forceinline bool CheckGoal(Rec1ac* goal, int act) { return Query3(&goal->mType, act, goal); }
     bool  Cmp2(void* a, void* b);             // 0x00f3b3b0 thiscall 2
     bool  Find(int a, int b, int c, void* d, void* e);  // 0x00f420d0 thiscall 5
 };
@@ -2429,8 +2439,7 @@ struct Simulator_cCreatureBase { public: unsigned int FindNextValid(int); class 
 struct cSPEditorVerbTray {
     uint8_t mPad00[0x54];
     WString_s00f1_bcf0 mText54;        // +0x54
-    Rec1ac* mBegin64;       // +0x64
-    Rec1ac* mEnd68;         // +0x68
+    ScenarioVector<Rec1ac> mGoals;     // +0x64
     uint8_t mPad6c[0x90 - 0x6c];
     int     mField90;       // +0x90
     uint8_t mPad94[0xb0 - 0x94];
@@ -2966,15 +2975,6 @@ virtual void v08();
     virtual void* Cast(uint32_t typeID);              // +0x0c
     char pad[0x18];
     int  mClassID;                                    // +0x1c
-};
-// An eastl::vector as the scenario code indexes it. size() has to be this member: written out, cl folds its load of
-// mpBegin into the loop's.
-template <class T> struct ScenarioVector {
-    T* mpBegin;
-    T* mpEnd;
-    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
-    T& operator[](uint32_t n) { return *(mpBegin + n); }
-    const T& operator[](uint32_t n) const { return *(mpBegin + n); }
 };
 struct cScenarioActEntry                             // 0x188 bytes
 {
@@ -9181,7 +9181,7 @@ void cSPEditorVerbTray::Refresh(void* pSel, void* target)
     int sel = *(int*)((char*)pSel + 0x1c);
     if (sel == -1)
         return;
-    for (Rec1ac *p = mBegin64, *e = mEnd68; p != e; ++p) {
+    for (Rec1ac *p = mGoals.mpBegin, *e = mGoals.mpEnd; p != e; ++p) {
         if (p->mFlag == 0) {
             switch (p->mType) {
             case 1:
@@ -9209,7 +9209,7 @@ void cSPEditorVerbTray::Refresh(void* pSel, void* target)
                 } else {
                     void* reg = *(void**)((char*)gpGlobalUI + 0x7c);
                     if (reg)
-                        *(int*)((char*)reg + 0xc) = p - mBegin64;
+                        *(int*)((char*)reg + 0xc) = p - mGoals.mpBegin;
                     cString_s00f1_bcf0 cs;
                     if (p->mType == 10)
                         cs.Load(0x21851ebe, 0x796cfe1, 0);
@@ -9383,62 +9383,44 @@ __declspec(noinline) void cSPEditorVerbTray::Toggle()
 // @ 0x00f1c4b0
 __declspec(noinline) bool cSPEditorVerbTray::Step()
 {
-    void* g = gpGlobalUI;
-    G74* g74 = (G74*)*(void**)((char*)g + 0x74);
-
-    uint32_t n = (uint32_t)(((char*)mEnd68 - (char*)mBegin64) / 0x1ac);
-    char found = 1;
-    uint32_t count = 0;
-    if (n != 0) {
-        uint32_t off = 0;
-        do {
-            if (!found)
-                return 0;
-            Rec1ac* p = (Rec1ac*)((char*)mBegin64 + off);
-            bool handled = false;
-            if (p->mFlag == 0) {
-                if (!g74->Query3((char*)p + 0x24, mFieldB8, p)) {
-                    int type = p->mType;
-                    int t = 3;
-                    if (type == 10 || type == 0xb)
-                        t = 2;
-                    Sub1b730((int)count, p, t);
-                    found = 0;
-                    handled = true;
-                }
-            }
-            if (!handled && count != 0) {
-                for (uint32_t j = 0; j < count; ++j) {
-                    if (g74->Cmp2((char*)p + 0x24, (char*)((char*)mBegin64 + j * 0x1ac) + 0x24)) {
-                        mFieldB0 = 4;
-                        cString_s00f1_bcf0 cs;
-                        cs.Load(0x21851ebe, 0x7c50b5f, 0);
-                        const wchar_t* t = cs.GetText();
-                        mText54.assign(t, wend(t));
-                        Sub1aae0(6);
-                        found = 0;
-                        break;
+    G74* const g74 = *(G74**)((char*)gpGlobalUI + 0x74);
+    bool valid = true;
+    uint32_t i = 0;
+    uint32_t n = mGoals.size();
+    for (; i < n && valid; ++i) {
+        Rec1ac* const goal = &mGoals[i];
+        if (goal->mFlag == 0 && !g74->CheckGoal(goal, mFieldB8)) {
+            int state = 3;
+            if (goal->mType == 10 || goal->mType == 0xb)
+                state = 2;
+            Sub1b730((int)i, goal, state);
+            valid = false;
+        } else {
+            for (uint32_t j = 0; j < i; ++j) {
+                if (g74->Cmp2(&goal->mType, &mGoals[j].mType)) {
+                    mFieldB0 = 4;
+                    {
+                        cString_s00f1_bcf0 text;
+                        text.Load(0x21851ebe, 0x7c50b5f, 0);
+                        const wchar_t* const p = text.GetText();
+                        mText54.assign(p, p + (wend(p) - p));
                     }
+                    Sub1aae0(6);
+                    valid = false;
+                    break;
                 }
             }
-            off += 0x1ac;
-            ++count;
-        } while (count < n);
-        if (!found)
-            return 0;
+        }
     }
-
-    if (g74->Find(mFieldB8, 0, -1, &n, &mBegin64)) {
-        int idx = (int)n;
-        Rec1ac* p = (Rec1ac*)((char*)mBegin64 + idx * 0x1ac);
-        int type = p->mType;
-        int t = 3;
-        if (type == 10 || type == 0xb)
-            t = 2;
-        Sub1b730(idx, p, t);
-        return 0;
+    if (valid && g74->Find(mFieldB8, 0, -1, &n, &mGoals)) {
+        Rec1ac* const goal = &mGoals[n];
+        int state = 3;
+        if (goal->mType == 10 || goal->mType == 0xb)
+            state = 2;
+        Sub1b730((int)n, goal, state);
+        valid = false;
     }
-    return found;
+    return valid;
 }
 
 // @ 0x00f1c690
@@ -11732,7 +11714,8 @@ __forceinline void StepBody::destroy() { ((CStr*)this)->~CStr(); }
 __forceinline void ObjName::FinalizeString(void* a0) { ((::BigObj*)this)->FinalizeString((WStr*)a0); }
 __forceinline void ActStep::ctor() { ((Container188*)this)->Container188::Container188(); }
 __forceinline void CardLayout::FUN_00f347e0() { ((::s00f347e0::CLayoutObj*)this)->Refresh(); }
-__forceinline bool G74::Cmp2(void* a0, void* a1) { return s00f3b0c0::FUN_00f3b3b0((int*)a0, (int*)a1); }
+// The caller passes this in ecx, which the function (written as a free one where it is defined) never reads.
+__forceinline bool G74::Cmp2(void* a0, void* a1) { return ((bool (__thiscall*)(G74*, int*, int*))&s00f3b0c0::FUN_00f3b3b0)(this, (int*)a0, (int*)a1); }
 __forceinline int CardLayout::FUN_00f3be30() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }
 __forceinline int DB::GetActCount() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }
 __forceinline uint cScenarioData_s00f1_c690::GetActCount() { return ((::s00f3b0c0::CardLayout*)this)->FUN_00f3be30(); }
