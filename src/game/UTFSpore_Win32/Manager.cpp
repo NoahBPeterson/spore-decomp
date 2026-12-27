@@ -589,32 +589,52 @@ struct ManagerVtableView {
 }  // namespace EA
 
 struct ManagerCacheEntryObj {
-    virtual void* Del(unsigned flags);
+    virtual ~ManagerCacheEntryObj();
     virtual void OnAdded();
     virtual void OnRemoved();
     volatile long mRef;                             // +0x04
-};
 
-inline void AddRefManagerCacheEntry(ManagerCacheEntryObj* p)
-{
-    if (p)
-        _InterlockedExchangeAdd(&p->mRef, 1);
-}
-
-inline void ReleaseManagerCacheEntry(ManagerCacheEntryObj* p)
-{
-    if (p) {
-        if (_InterlockedExchangeAdd(&p->mRef, -1) - 1 == 0) {
-            _InterlockedExchange(&p->mRef, 1);
-            p->Del(1);
+    int AddRef() { return _InterlockedIncrement(&mRef); }
+    void Release()
+    {
+        long n = _InterlockedDecrement(&mRef);
+        if (n == 0) {
+            _InterlockedExchange(&mRef, 1);
+            delete this;
         }
     }
-}
+};
+
+struct ManagerCacheEntryRef {
+    ManagerCacheEntryObj* mpObj;
+
+    ManagerCacheEntryRef(ManagerCacheEntryObj* p) : mpObj(p) { if (mpObj) mpObj->AddRef(); }
+    ~ManagerCacheEntryRef() { if (mpObj) mpObj->Release(); }
+};
 
 struct ManagerCacheEntry {
     ManagerCacheEntryObj* mp;
     int            mPriority;
+
+    ManagerCacheEntry(ManagerCacheEntryObj* p, int prio) : mp(p)
+    {
+        if (mp)
+            mp->AddRef();
+        mPriority = prio;
+    }
+    ManagerCacheEntry(const ManagerCacheEntryRef& p, int prio) : mp(p.mpObj)
+    {
+        if (mp)
+            mp->AddRef();
+        mPriority = prio;
+    }
+    ~ManagerCacheEntry()
+    {
+        if (mp)
+            mp->Release();
+    }
 };
+
 
 struct ManagerCacheEntryVec {
     ManagerCacheEntry*                    mpBegin;     // +0x00
@@ -639,6 +659,20 @@ struct ManagerCacheEntryVec {
     __forceinline void insert(ManagerCacheEntry* pos, const ManagerCacheEntry& v)  // 0x8e1690
     {
         reinterpret_cast<AutoRefVec*>(this)->pushBack(reinterpret_cast<AutoRefObj*>(pos), reinterpret_cast<const AutoRefObj*>(&v));
+    }
+    __forceinline void append(ManagerCacheEntryObj* p, int prio, const ManagerCacheEntry& v)
+    {
+        if (mpEnd < mpCap)
+            ::new (mpEnd++) ManagerCacheEntry(p, prio);
+        else
+            DoInsertValue(mpEnd, v);
+    }
+    __forceinline void erase(ManagerCacheEntry* pos)
+    {
+        if (pos + 1 < mpEnd)
+            Fn8defe0(reinterpret_cast<AutoRefObj*>(pos + 1), reinterpret_cast<AutoRefObj*>(mpEnd), reinterpret_cast<AutoRefObj*>(pos));
+        --mpEnd;
+        mpEnd->~ManagerCacheEntry();
     }
     void DoInsertValue(ManagerCacheEntry* where, const ManagerCacheEntry& v); // 0x8e12c0
     void DestroyRange(ManagerCacheEntry* first, ManagerCacheEntry* last);     // 0x8dede0
@@ -725,7 +759,7 @@ struct ManagerImpl : ZBase1 {
     int  Fn8e08c0(IntVecF* pOut, uint32 nKey);                    // 0x008e08c0
     int  Fn8e0950(KeyVec_s008e08c0* pOut, uint32 nKey);                    // 0x008e0950
     int  Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30* pFactories); // 0x008e0a30
-    int  Fn8e0c10(void* pUnused, KeyVec_s008e08c0* pOut, uint32 nKey);     // 0x008e0c10
+    int  Fn8e0c10(KeyVec_s008e08c0* pOut, uint32 nKey, bool bFromFactories); // 0x008e0c10
     char RegisterDatabase(char bAdd, void* pDatabase, int a3);             // 0x008e0d30
 };
 
@@ -3422,6 +3456,9 @@ struct KeySink_s008e0950 : KeyVec_s008e08c0 {
             DoInsertValue(mpEnd, &key);
     }
 };
+
+
+
 // @ 0x008e0950
 int ManagerImpl::Fn8e0950(KeyVec_s008e08c0* pOut, uint32 nKey)
 {
@@ -3510,60 +3547,24 @@ int ManagerImpl::Fn8e0a30(KeyVec_s008e08c0* pKeys, void* pArg, PtrVec_s008e0a30*
 }
 
 // @ 0x008e0c10
-int ManagerImpl::Fn8e0c10(void* pUnused, KeyVec_s008e08c0* pOut, uint32 nKey)
+int ManagerImpl::Fn8e0c10(KeyVec_s008e08c0* pOut, uint32 nKey, bool bFromFactories)
 {
-    (void)pUnused;
+    typedef void (__thiscall* FnVf24)(void*, ResourceList_s008e0950*, uint32);
+    typedef int (__thiscall* FnVf30)(void*, KeyVec_s008e08c0*, uint32);
     int nCount = 0;
-    if (static_cast<char>(nKey) == 0) {
-        for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.mpNext;
-             pNode; pNode = pNode->mpNext) {
-            void* pDB = pNode->mpValue;
-            typedef int (__thiscall* FnVf30)(void*, KeyVec_s008e08c0*, void*);
-            nCount += reinterpret_cast<FnVf30>((*reinterpret_cast<void***>(pDB))[0x30 / 4])(
-                pDB, pOut, reinterpret_cast<void*>(nKey));
+    if (bFromFactories) {
+        ResourceList_s008e0950 resources;
+        for (ManagerCacheEntry *pEntry = mFactories.mpBegin, *pEnd = mFactories.mpEnd; pEntry != pEnd; ++pEntry) {
+            ManagerCacheEntryObj* pFactory = pEntry->mp;
+            reinterpret_cast<FnVf24>((*reinterpret_cast<void***>(pFactory))[0x24 / 4])(pFactory, &resources, nKey);
         }
-        return nCount;
-    }
-
-    CNode_s008e00b0 anchor;
-    anchor.mpNext = &anchor;
-    anchor.mpPrev = &anchor;
-
-    for (uint32* pIt = reinterpret_cast<uint32*>(mFactories.mpBegin);
-         pIt != reinterpret_cast<uint32*>(mFactories.mpEnd); pIt += 2) {
-        void* pObj = reinterpret_cast<void*>(*pIt);
-        typedef void (__thiscall* FnVf24)(void*, CNode_s008e00b0*, void*);
-        reinterpret_cast<FnVf24>((*reinterpret_cast<void***>(pObj))[0x24 / 4])(
-            pObj, &anchor, reinterpret_cast<void*>(nKey));
-    }
-
-    for (CNode_s008e00b0* pNode = anchor.mpNext; pNode != &anchor; pNode = pNode->mpNext) {
-        EA::ResourceMan::Key* pKey = reinterpret_cast<EA::ResourceMan::Key*>(
-            reinterpret_cast<char*>(pNode->mpData) + 8);
-        EA::ResourceMan::Key* pEnd = pOut->mpEnd;
-        if (pEnd < pOut->mpCap) {
-            pOut->mpEnd = pEnd + 1;
-            if (pEnd) {
-                pEnd->mInstance = pKey->mInstance;
-                pEnd->mType    = pKey->mType;
-                pEnd->mGroup   = pKey->mGroup;
-            }
-        } else {
-            pOut->DoInsertValue(pEnd, pKey);
+        for (CNode_s008e00b0* pNode = resources.begin(); pNode != resources.end(); pNode = pNode->mpNext) {
+            static_cast<KeySink_s008e0950*>(pOut)->push_back(*reinterpret_cast<EA::ResourceMan::Key*>(static_cast<char*>(pNode->mpData) + 8));
+            ++nCount;
         }
-        ++nCount;
-    }
-
-    CNode_s008e00b0* pNode = anchor.mpNext;
-    while (pNode != &anchor) {
-        CNode_s008e00b0* pNext = pNode->mpNext;
-        if (pNode->mpData) {
-            void* pObj = pNode->mpData;
-            void** pVt = *reinterpret_cast<void***>(pObj);
-            reinterpret_cast<void (__thiscall*)(void*)>(pVt[1])(pObj);
-        }
-        operator delete(pNode);
-        pNode = pNext;
+    } else {
+        for (EA::ResourceMan::DatabaseListImpl::DbListNode* pNode = mpDatabaseList->mAnchor.Next(); pNode; pNode = pNode->Next())
+            nCount += reinterpret_cast<FnVf30>((*reinterpret_cast<void***>(pNode->mpValue))[0x30 / 4])(pNode->mpValue, pOut, nKey);
     }
     return nCount;
 }
@@ -4012,58 +4013,40 @@ int EA::ResourceMan::Manager_s008e_0eb0::RegisterFactory(char bAdd, Factory_s008
 // @ 0x008e1d50
 bool ManagerImpl::RegisterFactory(bool bAdd, ManagerCacheEntryObj* f, int prio)
 {
-    if (!bAdd) {
-        ManagerCacheEntry* it = mFactories.mpBegin;
-        ManagerCacheEntry* end = mFactories.mpEnd;
-        for (; it != end; ++it) {
+    bool bResult;
+    if (bAdd) {
+        ManagerCacheEntry entry(ManagerCacheEntryRef(f), prio);
+        bResult = true;
+        bool bInserted = false;
+        for (ManagerCacheEntry *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
             if (it->mp == f) {
-                if (_InterlockedExchangeAdd(&it->mp->mRef, 0) == 1)
-                    it->mp->OnRemoved();
-                if (it + 1 < mFactories.mpEnd)
-                    Fn8defe0((AutoRefObj*)(it + 1), (AutoRefObj*)mFactories.mpEnd, (AutoRefObj*)it);
-                --mFactories.mpEnd;
-                ReleaseManagerCacheEntry(mFactories.mpEnd->mp);
-                return true;
+                bResult = false;
+                break;
+            }
+            if (prio > it->mPriority) {
+                mFactories.insert(it, entry);
+                bInserted = true;
+                break;
             }
         }
-        return false;
-    }
-    AddRefManagerCacheEntry(f);
-    ManagerCacheEntry local;
-    local.mp = f;
-    AddRefManagerCacheEntry(f);
-    local.mPriority = prio;
-    ReleaseManagerCacheEntry(f);
-    bool r = true;
-    bool inserted = false;
-    for (ManagerCacheEntry* it = mFactories.mpBegin; it != mFactories.mpEnd; ++it) {
-        if (it->mp == f) {
-            r = false;
-            break;
-        }
-        if (it->mPriority < prio) {
-            mFactories.insert(it, local);
-            inserted = true;
-            break;
-        }
-    }
-    if (r && !inserted) {
-        ManagerCacheEntry* e = mFactories.mpEnd;
-        if (e < mFactories.mpCap) {
-            mFactories.mpEnd = e + 1;
-            if (e) {
-                e->mp = f;
-                AddRefManagerCacheEntry(f);
-                e->mPriority = prio;
+        if (bResult && !bInserted)
+            mFactories.append(f, prio, entry);
+        if (bResult)
+            f->OnAdded();
+    } else {
+        bResult = false;
+        for (ManagerCacheEntry *it = mFactories.mpBegin, *end = mFactories.mpEnd; it != end; ++it) {
+            ManagerCacheEntryObj* p = it->mp;
+            if (p == f) {
+                if (_InterlockedExchangeAdd(&p->mRef, 0) == 1)
+                    p->OnRemoved();
+                mFactories.erase(it);
+                bResult = true;
+                break;
             }
-        } else {
-            mFactories.DoInsertValue(e, local);
         }
     }
-    if (r)
-        f->OnAdded();
-    ReleaseManagerCacheEntry(local.mp);
-    return r;
+    return bResult;
 }
 
 // @ 0x008e1f10

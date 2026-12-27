@@ -966,49 +966,49 @@ static __declspec(noinline) PFRKernData_s008b14b0* New_pfrkernSubTable0Data(tsiM
     uint16 itemSize = size;
     uint16 type;
     do {
-        uint16 n = *p;
+        numPairs += *p;
         p += (int16)itemSize;
-        numPairs += n;
         itemSize = *p++;
         type = *p++;
     } while (type == 4);
 
     p = item;
     t->mem = mem;
-    t->numPairs = numPairs;
     t->pairs = (PFRKernPair_s008b14b0*)tsi_AllocMem(mem, numPairs * sizeof(PFRKernPair_s008b14b0));
+    t->numPairs = numPairs;
     itemSize = size;
     do {
-        uint16 n = *p++;
+        numPairs = *p++;
         t->f06 = 0;
         t->f08 = 0;
         t->f0a = 0;
-        uint16 base = (uint16)(p[0] * 256 + p[1]);
         p += 2;
+        uint16 base = p[-2] * 256 + p[-1];
         uint8 flags = *p++;
-        for (int i = start; i < start + n; i++) {
+        for (int i = start; i < start + numPairs; i++) {
             uint16 left, right;
             if (flags & 1) {
-                left = (uint16)(p[0] * 256 + p[1]);
                 p += 2;
-                right = (uint16)(p[0] * 256 + p[1]);
+                left = p[-2] * 256 + p[-1];
                 p += 2;
+                right = p[-2] * 256 + p[-1];
+                t->pairs[i].leftRight = ((uint32)left << 16) | right;
             } else {
                 left = *p++;
                 right = *p++;
+                t->pairs[i].leftRight = ((uint32)left << 16) | right;
             }
-            t->pairs[i].leftRight = ((uint32)left << 16) | right;
-            uint16 value;
             if (flags & 2) {
-                value = (uint16)(p[0] * 256 + p[1]);
                 p += 2;
+                uint16 value = p[-2] * 256 + p[-1];
+                t->pairs[i].value = value + base;
             } else {
-                value = *p++;
+                uint16 value = *p++;
+                t->pairs[i].value = value + base;
             }
-            t->pairs[i].value = value + base;
         }
         p = item + (int16)itemSize;
-        start += n;
+        start += numPairs;
         itemSize = *p++;
         type = *p++;
         item = p;
@@ -1601,46 +1601,32 @@ extern "C" __declspec(noinline) void PFR_ExtractStrokes(PFRClass* font, uint8** 
     *ppCursor = p;
 }
 
+static inline uint8_t ReadByte_s008b2b30(cNibbleReader* r)
+{
+    if (r->mHalf == 0)
+        return *r->mpCursor++;
+    uint8_t b = (uint8_t)(*r->mpCursor++ << 4);
+    b += (uint8_t)(*r->mpCursor >> 4);
+    return b;
+}
+
+static inline uint8_t ReadNibble_s008b2b30(cNibbleReader* r)
+{
+    if (r->mHalf == 0) {
+        r->mHalf = 1;
+        return (uint8_t)(*r->mpCursor >> 4);
+    }
+    r->mHalf = 0;
+    return (uint8_t)(*r->mpCursor++ & 0xf);
+}
+
 // @ 0x008b2b30
 uint16_t cNibbleReader::ReadPacked()
 {
-    const uint8_t* p;
-    uint8_t b;
-    if (mHalf == 0) {
-        p = mpCursor;
-        uint8_t a = *p;
-        p = p + 1;
-        mpCursor = p;
-        b = a;
-    } else {
-        p = mpCursor;
-        uint8_t a = *p;
-        p = p + 1;
-        mpCursor = p;
-        b = (uint8_t)((a << 4) + (p[0] >> 4));
-    }
-    int32_t hi = (int8_t)b;
-    if (mHalf == 0) {
-        mHalf = 1;
-        hi = (int16_t)((uint16_t)(int16_t)hi << 4) + (int16_t)(p[0] >> 4);
-    } else {
-        mHalf = 0;
-        hi = (int16_t)((uint16_t)(int16_t)hi << 4) + (int16_t)(p[0] & 0xf);
-        p = p + 1;
-        mpCursor = p;
-    }
-    const uint16_t v = (uint16_t)hi;
-    if ((uint16_t)(v + 0x80) <= 0xff) {
-        if (mHalf == 0) {
-            int16_t lo = (int8_t)*mpCursor;
-            mpCursor = mpCursor + 1;
-            return (uint16_t)((uint16_t)(v << 8) + (uint16_t)lo);
-        }
-        uint8_t a = mpCursor[0];
-        mpCursor = mpCursor + 1;
-        int16_t lo = (int8_t)((a << 4) + (mpCursor[0] >> 4));
-        return (uint16_t)((uint16_t)(v << 8) + (uint16_t)lo);
-    }
+    uint16_t v = (int8_t)ReadByte_s008b2b30(this);
+    v = v * 16 + ReadNibble_s008b2b30(this);
+    if ((int16_t)v >= -128 && (int16_t)v <= 127)
+        v = v * 256 + (int8_t)ReadByte_s008b2b30(this);
     return v;
 }
 
