@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPCreatureTokenTranslator.cpp  ?TranslateToken@cCreatureTokenTranslator@@UAE_NPB_WPAUWString@@@Z  00d48750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
