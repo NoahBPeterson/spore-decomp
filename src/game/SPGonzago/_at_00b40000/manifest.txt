@@ -98,3 +98,4 @@
 ../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b4dd70@ns00b4d220@@YAXPAD0@Z  00b4dd70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?erase@Table90@@QAE?AUIt90@@PAUNode90@@PAUBucket90@@@Z  00b4f8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b40000.cpp  ?erase@Table10@@QAE?AUIt10@@PAUNode10@@PAUBucket10@@@Z  00b4f930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b40000.cpp  ?FUN_00b43bc0@@YAXPAX00M@Z  00b43bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
