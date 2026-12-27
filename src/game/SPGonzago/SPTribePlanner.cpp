@@ -32,6 +32,7 @@
 #include "eastl/string.h"
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "nSPBehaviorTree/Stimuli.h"
+#include "SPGonzago/ActionCircleStandIns.h"
 #include "eastl/vector.h"
 #include "cSPVector2.h"
 #include "EA/AutoRefCount.h"
@@ -3909,9 +3910,6 @@ struct IRaidVictim {
     virtual void* AsGameData();                     // +0x0c
 };
 struct cActionMapOwner { int FindOrAddKey(int toolType); };        // 0x00c27db0 the tribe's action circle of that tool
-namespace SP {
-class cActionCircle_s00af_9aa0 { public: class tSlot; tSlot* FindFreeSlot(); };   // 0x00af9f30
-}
 static __forceinline SP::cCombatant* ToolCombatant(void* tool) { return (SP::cCombatant*)((char*)tool + 0x120); }
 
 // @ 0x00ce5190

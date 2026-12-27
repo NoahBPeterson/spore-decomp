@@ -1357,11 +1357,17 @@ public:
     cSPVector3_s00cd_ab10* mpCap;    // 0x08
     void FUN_00cdb6a0(cSPVector3_s00cd_ab10*, u32, cSPVector3_s00cd_ab10*); // 0x00cdb6a0
 };
+struct GoalHistory {
+    Rec16* mpBegin;       // 0x00
+    Rec16* mpEnd;         // 0x04
+    bool empty() const { return mpBegin == mpEnd; }
+    u32 size() const { return mpEnd - mpBegin; }
+    Rec16& back() { return *(mpEnd - 1); }
+};
 class cTribeModeStrategy_s00cd_ab10 {
 public:
     u8     mPad000[0x40];
-    Rec16* mpHistBegin;   // 0x40
-    Rec16* mpHistEnd;     // 0x44
+    GoalHistory mGoals;   // 0x40
     u8     mPad048[0x10];
     SP::cSPTimer mTimer;  // 0x58  goal timer
 public:
@@ -3248,6 +3254,7 @@ struct CPanel {
 namespace SP { class cAchievementsController {  // defined in SPEditors/SPAchievements.cpp
 public:
     void SetFlags(unsigned int id, unsigned int flags, char notify);  // 0x00676ed0
+    void AutoTest(unsigned int id, int value);                        // 0x00676e90
     int FUN_006766E0(unsigned int id);                                // 0x006766e0, the achievement's threshold
     char AwardAchievement(unsigned int id);                           // 0x00676710
 }; }
@@ -3355,7 +3362,7 @@ public:
     uint32_t mPosseInfos[0x74/4];                               // 0x0e8..0x15c
     uint32_t pad_15c[0x1490/4 - 0x15c/4];                       // 0x15c..0x1490
 
-    void UpgradePlayerTribe();                                  // 0x00CDA370
+    int UpgradePlayerTribe();                                   // 0x00CDA370, the "TRG_Upgrade" trigger it posted
 };
 void FUN_00cd9da0();                                            // 0x00CD9DA0
 static void  VC1(void* p, int slot, int a)                { ((void (__thiscall*)(void*, int))(((void**)*(void**)p)[slot/4]))(p, a); }
@@ -8628,11 +8635,12 @@ void FUN_00cd9da0()
 }
 
 // @ 0x00cda370
-void cTribeModeStrategy_s00cd_9da0::UpgradePlayerTribe()
+int cTribeModeStrategy_s00cd_9da0::UpgradePlayerTribe()
 {
     void* sphere = GetCurrentTerrainSphere();
     void* gd = SetGameDataOwner2();
     int tier = 0;
+    int trigger = 0;
     if (gd != 0) {
         FUN_00a1ad10(gd);
         uint32_t arr = 0, n = 0;
@@ -8648,112 +8656,191 @@ void cTribeModeStrategy_s00cd_9da0::UpgradePlayerTribe()
             }
         }
         FUN_00ff03b0(gd, tier);
+        trigger = ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"TRG_Upgrade", 1, 1, 0, 0, 0);
     }
 
     if (sphere != 0) {
         if (gd == 0)
-            return;
+            return 0;
         ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(0x575E6E1, 1);
         ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(0x575E6E2, 1);
         ((cTerrainSphere_s00cd8070*)sphere)->FUN_00c79f00(0x575E6E3, 1);
     }
+    return trigger;
 }
 
+class cGameObject;
+struct cSim_s00b4_8110 { void Fn_00b48770(cGameObject*, bool); };       // 0x00b48770
+namespace SP { bool GetPropertyAsUint32Array(const cPropertyList* list, unsigned int id, unsigned int& count, unsigned int*& values); }  // 0x006a0840
+
+extern const cSPColorRGB kConqueredColor;        // 0x0157ef60, red
+extern const cSPColorRGB kAlliedColor;           // 0x0157ef6c, blue
+
+enum { kGoalConquered = 1, kGoalAllied = 2 };        // how a goal was reached; picks the totem segment and the texts
+
+// The tribe as the goal code sees it, and the tools it owns.  The tools are told apart by the same slot.
+struct GoalTool;
+struct GoalToolList { GoalTool** mpBegin; GoalTool** mpEnd; };
+struct GoalIdentity { void* mpVtbl; uint32_t mPoliticalID; };
+struct GoalNoun {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48();
+    virtual uint32_t GetPoliticalID();                                        // +0x4c
+    virtual void v50(); virtual void v54();
+    virtual int GetToolType();                                                // +0x58
+    virtual void v5c(); virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c(); virtual void v80();
+    virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94();
+    virtual void v98(); virtual void v9c(); virtual void va0(); virtual void va4(); virtual void va8();
+    virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8();
+    virtual GoalToolList* GetTools();                                         // +0xbc
+};
+struct GoalTribe : GoalNoun {
+    u8 mPad004[0x230 - 0x4];
+    GoalIdentity mIdentity;                                                   // +0x230
+};
+struct GoalTool : GoalNoun {
+    u8 mPad004[0x34 - 0x4];
+    char mSpatial[0x120 - 0x34];                                              // +0x034 SP::cSpatialObject
+    char mCombatant[4];                                                       // +0x120 SP::cCombatant
+    SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatial; }
+    SP::cCombatant* AsCombatant() { return (SP::cCombatant*)mCombatant; }
+};
+
+// The player's totem pole: one segment, with its model part, for every goal reached.
+struct TotemPart { u8 mPad00[4]; uint32_t mFlags; };
+struct TotemSegments {
+    void** mpBegin;
+    void** mpEnd;
+    bool empty() const { return mpBegin == mpEnd; }
+    int size() const { return mpEnd - mpBegin; }
+};
+struct TotemNoun { u8 mPad000[0x34]; };
+struct TotemSpatial { u8 mPad000[0x108 - 0x34]; };
+struct GoalTotem : TotemNoun, TotemSpatial {
+    TotemPart** mpParts;                                                      // +0x108
+    u8 mPad10c[0x11c - 0x10c];
+    TotemSegments mSegments;                                                  // +0x11c
+};
+
+struct GoalText {                                                             // a string id with its table
+    uint32_t mID;
+    uint32_t mUnused;
+    uint32_t mTable;
+    GoalText(uint32_t table) : mID(0), mUnused(0), mTable(table) {}
+};
+struct StoryPosition { uint32_t x, y, z; StoryPosition() { x = 0; y = 0; z = 0; } };   // the origin
+struct GoalMessageServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void MessagePost(uint32_t id, uint32_t data, int flags);          // +0x14
+};
+
+static __forceinline uint32_t PoliticalIDOf(const GoalIdentity* identity) { return identity->mPoliticalID; }
+static __forceinline cSPVector3 Opposite(const cSPVector3& v)
+{
+    cSPVector3 copy(v.x, v.y, v.z);
+    return cSPVector3(-copy.x, -copy.y, -copy.z);
+}
+
+// The planet's level went past one of the tribe levels: upgrades the player's tribe.  Otherwise shows the totem pole.
+// Returns the trigger it posted.
+static __forceinline int PostGoalTrigger(cTribeModeStrategy_s00cd_ab10* strategy, uint32_t& count, uint32_t*& levels)
+{
+    cTerrainSphere_s00cd8070* const sphere =
+        (cTerrainSphere_s00cd8070*)((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    count = 0;
+    levels = 0;
+    if (SP::GetPropertyAsUint32Array((const SP::cPropertyList*)gPropertyList, 0x16d19c8a, count, levels)) {
+        int previous = 0;
+        ((SP::cPlayer_s00c7_7380*)sphere)->GetFlagValue(0x566cdf0, &previous);
+        const uint32_t current = SseRoundToInt(sphere->m10f0);
+        for (int i = 0; i < (int)count; ++i) {
+            const uint32_t level = levels[i];
+            if (level > (uint32_t)previous && level <= current) {
+                sphere->FUN_00c79f00(0x566cdf0, level);
+                return ((cTribeModeStrategy_s00cd_9da0*)strategy)->UpgradePlayerTribe();
+            }
+        }
+    }
+    return ((cTriggerMgr*)SP::TribeRelationshipManager())->PostTrigger((int)"TRG_TotemPole", 1, 1, 0, 0, 0);
+}
+
+#define PLAYER_TRIBE() ((GoalTribe*)((SP::cGameNounManager*)SP::NounManager())->GetPlayerTribe())
+#define SPECIES_NAME(tribe) ((RwVector3*)((char*)((S_00c8e820*)(tribe))->get(0) + 0x504))
+
 // @ 0x00cdab10
+// Marks the current goal as reached: adds a segment to the player's totem pole, tells the achievements and the
+// history, and shows the totem pole or the tribe's upgrade.
 void cTribeModeStrategy_s00cd_ab10::FUN_00cdab10()
 {
     mTimer.Stop();
-
-    void* noun = SP::NounManager();
-    void* tribe = MOPS(noun)->FUN_00bfc5f0();
-    if (tribe == 0)
+    GoalTribe* player = PLAYER_TRIBE();
+    if (!player || mGoals.empty())
         return;
-
-    Rec16* end = mpHistEnd;
-    if (mpHistBegin == end)
+    Rec16* goal = &mGoals.back();
+    if (goal->mB_0c)
         return;
-    Rec16* last = end - 1;
-    if (last->mB_0c != 0)
-        return;
-    last->mB_0c = 1;
+    goal->mB_0c = true;
+    SP::FUN_00cd98e0(mGoals.size());
+    F_cd3f20(mGoals.size());
 
-    u32 n = (u32)((u8*)end - (u8*)mpHistBegin) >> 4;
-    SP::FUN_00cd98e0(n);
-    F_cd3f20(n);
-
-    u32 goalId = (u32)last->mU_04;
-    void* tribeObj = last->mpObj;
-    GameData* gd = (GameData*)MOPS(tribe)->FUN_00c90460();
-    if (gd == 0)
-        return;
-
-    g_pSList->mpObj = (tribeObj != 0) ? tribeObj : tribe;
-
-    u32 segCount = (u32)((u8*)gd->mpEnd - (u8*)gd->mpBegin) >> 2;
-
-    if (goalId == 1) {
-        void* seg = (tribeObj != 0) ? FUN_00b6f0c0(((u32*)tribeObj)[0x8d]) : (void*)0x0157ef60;
-        ((TotemPole*)gd)->AddSegment(0, *(const RwVector3*)seg);
-        void* ctrl = ((void*(__cdecl*)(u32, u32))SP::Achievements::GetController_00675250)(0x8aa440ab, 1);
-        MOPS(ctrl)->FUN_00676e90(0x8aa440ab, 1);
-        if (tribeObj != 0) {
-            void* msg = (void*)SP::MessageServer();
-            ((void (__thiscall*)(void*, u32, u32, u32))VT(msg)[0x14 / 4])(msg, 0x6579712, 0x2ab05c28, 0);
-            void* g = MOPS(SP::NounManager())->FUN_00bfc5f0();
-            void* slot = MOPS(tribeObj)->FUN_00c8e820();
-            FUN_00e398e0(0x2a4cbb17, (u8*)slot + 0x504);
-            void* list = ((void* (__thiscall*)(void*))VT(tribeObj)[0xbc / 4])(tribeObj);
-            u32* lb = *(u32**)list;
-            u32* le = *(u32**)((u8*)list + 4);
-            for (u32* it = lb; it != le; it++) {
-                void* ent = (void*)*it;
-                u32 ds = ((u32 (__thiscall*)(void*))VT(ent)[0x58 / 4])(ent);
-                if (ds != 10) {
-                    u32 dmg = ((u32 (__thiscall*)(void*))VT(ent)[0x48 / 4])(ent);
-                    if (dmg != 2) {
-                        // feed the combatant position back into the goal record
-                        (void)segCount;
+    const int kind = (int)goal->mU_04;
+    GoalTribe* other = (GoalTribe*)goal->mpObj;
+    GoalTotem* totem = (GoalTotem*)((cFoodMatState_s00c9_0460*)player)->IsEmpty();
+    if (totem) {
+        GoalText text(0x934dcce7);
+        g_pSList->mpObj = other ? other : player;
+        switch (kind) {
+        case kGoalConquered:
+            text.mID = totem->mSegments.size() + 0x300;
+            ((TotemPole*)totem)->AddSegment(0, *(const RwVector3*)(other ? &SP::cSPIdentity::GetIDColor(other->mIdentity.mPoliticalID) : &kConqueredColor));
+            ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0x8aa440ab, 1);
+            if (other) {
+                FUN_00e398e0(0xf9f6f3dd, SPECIES_NAME(PLAYER_TRIBE()), SPECIES_NAME(other), (RwVector3*)&StoryPosition(),
+                             PoliticalIDOf(&PLAYER_TRIBE()->mIdentity), PoliticalIDOf(&other->mIdentity), 0);
+                ((GoalMessageServer*)SP::MessageServer())->MessagePost(0x6579712, 0x2ab05c28, 0);
+                GoalToolList* tools = other->GetTools();
+                for (GoalTool** it = tools->mpBegin; it != tools->mpEnd; ++it) {
+                    GoalTool* tool = *it;
+                    if (tool->GetToolType() != 10) {
+                        SP::cCombatant* combatant = tool->AsCombatant();
+                        if (combatant->GetDamageState() != 2)
+                            combatant->TakeHit(g_fltmax, player->GetPoliticalID(), (SP::cCombatant::eDamageType)2,
+                                               Opposite(tool->AsSpatial()->GetFacing()), 0);
                     }
                 }
             }
+            break;
+        case kGoalAllied:
+            text.mID = totem->mSegments.size() + 0x400;
+            ((TotemPole*)totem)->AddSegment(1, *(const RwVector3*)(other ? &SP::cSPIdentity::GetIDColor(other->mIdentity.mPoliticalID) : &kAlliedColor));
+            ((SP::cAchievementsController*)SP::Achievements::GetController_00675250())->AutoTest(0x7859c5da, 1);
+            if (other) {
+                ((GoalMessageServer*)SP::MessageServer())->MessagePost(0x6579712, 0x2ab05c28, 0);
+                FUN_00e398e0(0x2a4cbb17, SPECIES_NAME(PLAYER_TRIBE()), SPECIES_NAME(other), (RwVector3*)&StoryPosition(),
+                             PoliticalIDOf(&PLAYER_TRIBE()->mIdentity), PoliticalIDOf(&other->mIdentity), 0);
+            }
+            break;
         }
-    } else if (goalId == 2) {
-        void* seg = (tribeObj != 0) ? FUN_00b6f0c0(((u32*)tribeObj)[0x8d]) : (void*)0x0157ef6c;
-        ((TotemPole*)gd)->AddSegment(1, *(const RwVector3*)seg);
-        void* ctrl = ((void*(__cdecl*)(u32, u32))SP::Achievements::GetController_00675250)(0x7859c5da, 1);
-        MOPS(ctrl)->FUN_00676e90(0x7859c5da, 1);
-        if (tribeObj != 0) {
-            void* msg = (void*)SP::MessageServer();
-            ((void (__thiscall*)(void*, u32, u32, u32))VT(msg)[0x14 / 4])(msg, 0x6579712, 0x2ab05c28, 0);
-            void* g = MOPS(SP::NounManager())->FUN_00bfc5f0();
-            void* slot = MOPS(tribeObj)->FUN_00c8e820();
-            FUN_00e398e0(0xf9f6f3dd, (u8*)slot + 0x504);
-        }
+
+        uint32_t count;
+        uint32_t* levels;
+        const int trigger = PostGoalTrigger(this, count, levels);
+        CActTarget target;
+        ((Ns00ae08b0::cTriggerMgr*)SP::TribeRelationshipManager())
+            ->PostAction(0xa69cf7a6, (int)((CamInfo*)&target)->initDefault((TotemSpatial*)totem), trigger);
+        target.Dtor();
+        ((CTrig*)SP::TribeRelationshipManager())->ObjectMessage(0x3468d1e3, &text, (void*)trigger);
+        if (!totem->mSegments.empty())
+            totem->mpParts[totem->mSegments.size() - 1]->mFlags &= ~1;
+        ((cSim_s00b4_8110*)SP::GonzagoPhysics())->Fn_00b48770((cGameObject*)totem, true);
     }
-
-    // post the totem-pole trigger / action pair
-    void* trig = FUN_00b3d4d0_s00cd_ab10();
-    void* handle = MOPS(trig)->FUN_00ae0930(0x14777e4, 1, 1, 0, 0, 0);
-    u8 action[0x20];
-    MOPS(&action)->FUN_00ad7a30((u8*)tribe + 0x34, handle);
-    void* trig2 = FUN_00b3d4d0_s00cd_ab10();
-    MOPS(trig2)->FUN_00ae09b0(0xa69cf7a6, &action);
-    MOPS(&action)->FUN_00ad7ad0();
-    u8 ctx[0x20];
-    void* trig3 = FUN_00b3d4d0_s00cd_ab10();
-    MOPS(trig3)->FUN_00adde90(0x3468d1e3, &ctx, handle);
-
-    TribeData_s00cd_ab10* td = (TribeData_s00cd_ab10*)tribe;
-    if (td->mpBegin != td->mpEnd) {
-        u32 cnt = (u32)(td->mpEnd - td->mpBegin);
-        u32* item = (u32*)td->mpIndexArray[cnt - 1];
-        item[1] &= 0xfffffffe;
-    }
-
-    void* t2 = FUN_00b3d310(tribe, 1);
-    MOPS(t2)->FUN_00b48770(1);
-    FUN_00cd9660(tribeObj);
+    SP::FUN_00cd9660((SP::SeenOwner*)other);
 }
+#undef PLAYER_TRIBE
+#undef SPECIES_NAME
 
 // @ 0x00cdafb0
 void cVec16::FUN_00cdafb0(Rec16* src)

@@ -15787,47 +15787,109 @@ u8 __cdecl FUN_00d88f50(void* p1)
     return 1;
 }
 
-// @ 0x00d89030
-u8 __cdecl FUN_00d89030(void* p1, u32 a2, u32 a3, u32 a4, u32 a5, void* node)
+// Vector maths of POSSE_FIND_FOOD_Tick.
+static __forceinline cSPVector3 VectorDifference(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline rw::math::fpu::Vector3Value VectorTotal(const RwVector3& a, const RwVector3& b) { return rw::math::fpu::Vector3Value(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline cSPVector3 ScaledCopy(const cSPVector3& v, float scale)
 {
-    u32 anim = MOPS_s00d8_85a0((u8*)((Creature_s00d8_85a0*)p1)->mpStimuliMgr + 8)->Find(0x20000000, 0);
-    if (anim == 0)
-        return 0;
-    if (!MOPS_s00d8_85a0((u8*)p1 + 0xc0)->FUN_00c42e20())
-        return 1;
-
-    Vec3Pod surf;
-    for (u32 i = 0; i < 8; i++) {
-        void* mgr = ((void*)::SP::NounManager());
-        void* avatar = MOPS_s00d8_85a0(mgr)->FUN_00b1fdb0();
-        Vec3Pod* av = ((Vec3Pod* (__thiscall*)(void*))VT((u8*)avatar + 0xc0)[0x2c / 4])((u8*)avatar + 0xc0);
-        Vec3Pod* me = ((Vec3Pod* (__thiscall*)(void*))VT((u8*)p1 + 0xc0)[0x2c / 4])((u8*)p1 + 0xc0);
-        f32 dx = me->x - av->x, dy = me->y - av->y, dz = me->z - av->z;
-        f32 inv = 1.0f / sqrtf(dx * dx + dy * dy + dz * dz + kVectorEpsilon);
-        dx *= inv;
-        dy *= inv;
-        dz *= inv;
-        f32 r = MOPS_s00d8_85a0(0x1601760)->FUN_009360d0();
-        f32 d = (r + 1.0f) * 10.0f;
-        if (d < 10.0f)
-            d = 10.0f;
-        if (d > 20.0f)
-            d = 20.0f;
-        Vec3Pod p;
-        p.x = me->x + dx * d;
-        p.y = me->y + dy * d;
-        p.z = me->z + dz * d;
-        void* pm = ((void* (__cdecl*)(Vec3Pod*, Vec3Pod*))::SP::PlanetModel)(&surf, &p);
-        MOPS_s00d8_85a0(pm)->DirectionToSurfacePosition(&surf, &p);
-        if (!FUN_00b7e3e0(&surf))
-            break;
+    cSPVector3 scaled(v);
+    scaled.x *= scale;
+    scaled.y *= scale;
+    scaled.z *= scale;
+    return scaled;
+}
+static __forceinline cSPVector3 ScaledVector(const RwVector3& v, float scale) { return cSPVector3(v.x * scale, v.y * scale, v.z * scale); }
+static __forceinline cSPVector3 DirectionOf(const RwVector3& v)
+{
+    const float square = v.x * v.x + v.y * v.y + v.z * v.z;
+    const float scale = 1.0f / sqrtf(square + 1e-08f);
+    cSPVector3 direction(v);
+    direction.x *= scale;
+    direction.y *= scale;
+    direction.z *= scale;
+    return direction;
+}
+static __forceinline cSPVector3 UpDirectionAt(const RwVector3& position)
+{
+    const float square = position.x * position.x + position.y * position.y + position.z * position.z;
+    const float scale = 1.0f / sqrtf(square + 1e-08f);
+    cSPVector3 up;
+    up.x = scale * position.x;
+    up.y = scale * position.y;
+    up.z = scale * position.z;
+    return up;
+}
+// The rotation by an angle in radians about a unit axis.
+struct AxisAngleRotation : Quaternion {
+    void SetImaginary(const RwVector3& v) { x = v.x; y = v.y; z = v.z; }
+    AxisAngleRotation(const RwVector3& axis, float angle)
+    {
+        angle *= 0.5f;
+        SetImaginary(ScaledCopy(axis, sinf(angle)));
+        w = cosf(angle);
     }
-    MOPS_s00d8_85a0(p1)->FUN_00c1c1d0(2, &surf, 1.0f, 20.0f);
-    return 1;
+};
+static inline cSPVector3 VectorRotated(const cSPVector3& v, const Quaternion& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.y * q.x;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    return cSPVector3(2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (yy + zz)) * v.x,
+                      2.0f * ((wz + xy) * v.x + (yz - wx) * v.z) + (1.0f - 2.0f * (zz + xx)) * v.y,
+                      2.0f * ((xz - wy) * v.x + (wx + yz) * v.y) + (1.0f - 2.0f * (yy + xx)) * v.z);
+}
+
+extern float gPosseFoodSearchAngle;                              // 0x01590bd8, 45 degrees in radians
+static __forceinline double ClampStopDistance(double x, double lo, double hi) { return x >= hi ? hi : (lo > x ? lo : x); }
+
+// A creature of the avatar's posse, with the stimuli its behavior tree collects.
+struct PosseTreeData { u32 mPad00[2]; Stimuli mStimuli; };
+struct PosseCreature {
+    char mPad000[0xc0];
+    SP::Loco_s00d8_24a0 mLoco;                                   // +0x0c0
+    char mPad0c4[0xb4c - 0xc4];
+    PosseTreeData* mpBehaviorTreeData;                           // +0xb4c
+    SP::Loco_s00d8_24a0* GetLoco() { return &mLoco; }
+};
+
+// @ 0x00d89030
+// POSSE_FIND_FOOD: once the creature is where it was going, it wanders to a dry point 10 to 20 units from the
+// avatar, an eighth of a turn round from where it stands now.  Eight tries for a point that is not under water.
+bool POSSE_FIND_FOOD_Tick(PosseCreature* creature, double, unsigned int, unsigned int, void*, void*)
+{
+    if (!creature->mpBehaviorTreeData->mStimuli.Find(0x20000000, 0))
+        return false;
+    SP::Loco_s00d8_24a0* const body = &creature->mLoco;
+    if (body->IsNearGoal()) {
+        unsigned int tries = 0;
+        bool found = false;
+        while (!found && tries < 8) {
+            ++tries;
+            PosseCreature* const avatar = (PosseCreature*)SP::NounManager()->GetAvatar();
+            const cSPVector3 away = DirectionOf(VectorDifference(*(const cSPVector3*)body->GetPosition(), *(const cSPVector3*)avatar->GetLoco()->GetPosition()));
+            const cSPVector3& avatarPosition = *(const cSPVector3*)avatar->GetLoco()->GetPosition();
+            const cSPVector3 up = UpDirectionAt(avatarPosition);
+            const RwVector3 direction = VectorRotated(away, AxisAngleRotation(up, gPosseFoodSearchAngle));
+            const float distance = (float)ClampStopDistance((SP::sMathRandom.RandomDoubleUniform() + 1.0) * 10.0, 10.0, 20.0);
+            const cSPVector3 target = VectorTotal(ScaledVector(direction, distance), *(const cSPVector3*)avatar->GetLoco()->GetPosition());
+            cSPVector3 surface;
+            const Vec3Pod destination = *(const Vec3Pod*)((const SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target);
+            if (!((cPlanetModel_s00b7e3e0*)SP::PlanetModel())->FUN_00b7e3e0((float*)&destination)) {
+                ((cSPCreatureBase_s00c1_bad0*)creature)->MoveToPointAtSpeed((void*)2, (Vec3f*)&destination, 1.0f, 20.0f);
+                found = true;
+            }
+        }
+    }
+    return true;
 }
 
 static __forceinline const uint32_t& MaxCount(const uint32_t& a, const uint32_t& b) { return a > b ? a : b; }
-static __forceinline double ClampStopDistance(double x, double lo, double hi) { return x >= hi ? hi : (lo > x ? lo : x); }
 
 // @ 0x00d89430
 namespace SP {
