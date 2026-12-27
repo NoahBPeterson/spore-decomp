@@ -4825,27 +4825,56 @@ bool cInputHandler_s00b1af20::OnInputMessage_s00b1af20(unsigned msgID, IMessage_
   return true;
 }
 
+// Element of map<int, vector<Elem38>>, copied with the vector's own copy constructor in line.
+struct Elem38VectorInline_s00b1b6c0 {
+  Elem38* mpBegin;
+  Elem38* mpEnd;
+  Elem38* mpCapacity;
+  // eastl::generic_iterator and eastl::uninitialized_copy
+  struct Iterator {
+    Elem38* mIterator;
+    explicit Iterator(Elem38* p) : mIterator(p) {}
+    Elem38& operator*() const { return *mIterator; }
+    Iterator& operator++() {
+      ++mIterator;
+      return *this;
+    }
+    bool operator!=(const Iterator& other) const { return mIterator != other.mIterator; }
+  };
+  static __forceinline Iterator UninitializedCopyImpl(Iterator first, Iterator last, Iterator dest) {
+    Iterator currentDest(dest);
+    for (; first != last; ++first, ++currentDest)
+      ::new (&*currentDest) Elem38(*first);
+    return currentDest;
+  }
+  static __forceinline Elem38* UninitializedCopy(Elem38* first, Elem38* last, Elem38* dest) {
+    const Iterator result(UninitializedCopyImpl(Iterator(first), Iterator(last), Iterator(dest)));
+    return result.mIterator;
+  }
+  __forceinline void DoAllocate(unsigned n) {
+    mpBegin = n ? (Elem38*)SPORE_ALLOC(n * sizeof(Elem38)) : 0;
+    mpEnd = mpBegin;
+    mpCapacity = mpBegin + n;
+  }
+  __forceinline Elem38VectorInline_s00b1b6c0(const Elem38VectorInline_s00b1b6c0& x) {
+    DoAllocate((unsigned)(x.mpEnd - x.mpBegin));
+    mpEnd = UninitializedCopy(x.mpBegin, x.mpEnd, mpBegin);
+  }
+};
+struct IntVecValue_s00b1b6c0 {
+  int first;
+  Elem38VectorInline_s00b1b6c0 second;
+  __forceinline IntVecValue_s00b1b6c0(const IntVecValue_s00b1b6c0& x) : first(x.first), second(x.second) {}
+};
 // @ 0x00b1b6c0
 IntVecNode* IntVecMap::IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* pNodeSource, IntVecNode* pNodeDest) {
-  IntVecNode* pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
+  IntVecNode* const pNewNodeRoot = DoCreateNodeCopy(pNodeSource, pNodeDest);
   if (pNodeSource->mpNodeRight)
     pNewNodeRoot->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNodeRoot);
-  pNodeDest = pNewNodeRoot;
-  pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
-  while (pNodeSource) {
-    IntVecNode* pNewNode = (IntVecNode*)SPORE_ALLOC(0x28);
-    if (&pNewNode->first) {
-      pNewNode->first = pNodeSource->first;
-      unsigned n = (unsigned)(pNodeSource->second.mpEnd - pNodeSource->second.mpBegin);
-      Elem38* data = n ? (Elem38*)SPORE_ALLOC(n * sizeof(Elem38)) : 0;
-      pNewNode->second.mpBegin = data;
-      pNewNode->second.mpEnd = data;
-      pNewNode->second.mpCapacity = data + n;
-      Elem38* dst = data;
-      for (Elem38* p = pNodeSource->second.mpBegin; p != pNodeSource->second.mpEnd; ++p, ++dst)
-        if (dst) new (dst) Elem38(*p);
-      pNewNode->second.mpEnd = dst;
-    }
+  for (pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft, pNodeDest = pNewNodeRoot; pNodeSource;
+       pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft) {
+    IntVecNode* const pNewNode = (IntVecNode*)SPORE_ALLOC(0x28);
+    ::new (&pNewNode->first) IntVecValue_s00b1b6c0(*(const IntVecValue_s00b1b6c0*)&pNodeSource->first);
     pNewNode->mpNodeRight = 0;
     pNewNode->mpNodeLeft = 0;
     pNewNode->mpNodeParent = pNodeDest;
@@ -4854,7 +4883,6 @@ IntVecNode* IntVecMap::IntVecDoCopySubtree_s00b1b6c0(const IntVecNode* pNodeSour
     if (pNodeSource->mpNodeRight)
       pNewNode->mpNodeRight = IntVecDoCopySubtree_s00b1b6c0((const IntVecNode*)pNodeSource->mpNodeRight, pNewNode);
     pNodeDest = pNewNode;
-    pNodeSource = (const IntVecNode*)pNodeSource->mpNodeLeft;
   }
   return pNewNodeRoot;
 }
