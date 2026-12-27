@@ -1,11 +1,7 @@
 # va  diff-bytes  reason
-00897e00 387 /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include: regalloc: EA::Text::LineLayout::GetTextPositionFromDisplayPosition is complete; moved from match/slices/s00897e00/s00897e00.cpp
 00898230 141 /O2 /MD /Gy /EHsc /TP: regalloc: Typesetter::GetScheduleLocationFromCharIndex complete; moved from match/slices/s00898230/s00898230.cpp
 0089b520 657 Typesetter shaping driver (FUN_0089b520): complete; run-splitting loops and RunInfo push_back schedule differ
-0089b7e0 208 Typesetter::AdjustWhitespaceEmbedding: complete; register allocation differs (esi/ebp vs edi/ebx); difftest FAIL was a checker artifact (ours passed its own copy of the byte-identical L" \r\n\t" literal); source now references the image constant 0x0142ef80, difftest PASS
 0089bdb0 22 vector<GlyphLayoutInfo>::resize: complete; zero-init temp register choice (eax vs edx); difftest PASS (body moved into force-inlined ResizableVec::DoResize so this wrapper carries it)
-0089c110 309 LineLayout::GetGlyphSelection: complete; fixed_list<Span,16> inlined parts and loop shape differ
-0089c2d0 536 LineLayout::GetGlyphDecoration: complete; switch jump table / min-max by-reference shapes differ; difftest FAIL was a checker artifact (the original passes pointers into its own dead a/b parameter slots as the glyph-range outputs, not normalised like frame pointers); source now writes the range into those parameters like the original, difftest WEAK (29.8% coverage)
 0089d3b0 431 ReorderBidiRunInfoArray: complete (UBA run reorder via index list); register alloc / fixed_vector inlining differ; difftest WEAK (30.6% coverage, reorder loops unreached) after fixing out->clear (original inlines erase(begin,end): mpEnd -= (end-begin)/16 elements; ours set mpEnd = mpBegin)
 0089d610 559 OrderGlyphs: complete; frame size and xmm register use differ (original keeps pen in xmm7/xmm6)
 00899420  0  other: restored from match/slices/s00899420/s00899420.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /GS-

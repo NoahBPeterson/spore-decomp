@@ -195,8 +195,38 @@ struct CastObj_ec0340 {
 
 bool FUN_00ec0340(CastObj_ec0340* obj);
 
-// @ 0x00ec03c0 — first entry of the object-vector at obj+0x670 whose payload
-int FUN_00ec03c0(int obj);
+struct H_00c7d080 { void* __thiscall Beg(); };   // 0x00c7d080 (the noun vector at creature+0x670)
+
+// First entry of the creature's object vector whose payload exposes a 0x17f243b interface reporting one of two
+// type tags.
+namespace SP {
+class cSPCreatureBase;
+// @ 0x00ec03c0
+void* FUN_00ec03c0(cSPCreatureBase* c)
+{
+    H_00c7d080* inventory = (H_00c7d080*)((char*)c + 0x670);
+    int beg;
+    int end;
+
+    beg = *(int*)inventory->Beg();
+    end = *(int*)((char*)inventory->Beg() + 4);
+    if (beg != end) {
+        do {
+            int e = *(int*)beg;
+            if (e != 0) {
+                int s = (*(int (__thiscall**)(int, int))((*(int*)e) + 0xb8))(e, 0x17f243b);
+                if (s != 0) {
+                    int t = (*(int (__thiscall**)(int))((*(int*)s) + 0x20))(s);
+                    if (t == 0x18c6de8 || t == 0x18eb45e)
+                        return (void*)e;
+                }
+            }
+            beg += 4;
+        } while (beg != end);
+    }
+    return 0;
+}
+}
 
 // @ 0x00ec0430 — pick an eligible victim for the "creature is tame / being
 float FUN_00ec0430(int obj, int a, int b, int d);

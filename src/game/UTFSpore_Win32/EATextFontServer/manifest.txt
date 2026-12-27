@@ -41,3 +41,4 @@
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?RemoveFace@FontServer@Text@EA@@UAEIPB_W@Z  0088ec60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?AddFace@FontServer@Text@EA@@UAEIPAVIStream@IO@3@W4FontType@23@@Z  0088c850  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?CreateNewFont@FontServer_s0088d2a0@RT@@UAEPAVFont@2@PAUFaceSource@2@ABUTextStyle_s0088d2a0@2@_N@Z  0088daf0  /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextFontServer.cpp  ?AddSubstitution@FontServer_s0088d2a0@RT@@UAE_NPB_W0@Z  0088e0e0  /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /fp:fast /Isrc/game/include

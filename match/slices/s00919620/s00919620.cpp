@@ -52,20 +52,6 @@ struct Ctx : StrPair {
     uint64_t f238;
 };
 
-// 0x009199c0: assign(first,last) on the fixed string
-StrBase& StrBase::assign(const char* first, const char* last)
-{
-    const unsigned n = last - first;
-    if (n <= (unsigned)(mpEnd - mpBegin)) {
-        memcpy_thunk(mpBegin, first, n);
-        erase(mpBegin + n, mpEnd);
-    } else {
-        memcpy_thunk(mpBegin, first, mpEnd - mpBegin);
-        append(first + (mpEnd - mpBegin), last);
-    }
-    return *this;
-}
-
 // @ 0x00919a60
 FixedString::FixedString()
 {
@@ -95,11 +81,6 @@ void FixedString::swap(FixedString& o)
 
 // @ 0x00919b20
 StrPair::StrPair()
-{
-}
-
-// 0x00919b70
-StrPair::~StrPair()
 {
 }
 
@@ -312,44 +293,6 @@ bool Parser::F919750(void* a1, Seg* out)
             return false;
     }
 }
-// 0x00919bc0 .. see above
-
-
-// 0x00919bc0
-bool Holder::F919bc0(StrPair* p, FixedString* out)
-{
-    out->assign(p->b.mpBegin, p->b.mpEnd);
-    out->append("/", "/" + 1);
-    out->append(p->a.mpBegin, p->a.mpEnd);
-    return true;
-}
-
-// 0x00919c10
-StrBase* StrBase::AppendRet(uint32_t c)
-{
-    append(c);
-    return this;
-}
-
-// 0x00919c30
-bool Holder::F919c30(Info* p, FixedString* out)
-{
-    if (!(p->flags & 1))
-        return false;
-    IStream* st = &sub4;
-    if (!st->SetPosition(p->f8, 0))
-        return false;
-    uint32_t c;
-    do {
-        if (st->Read(&c, 1) != 1)
-            return false;
-        if ((uint8_t)c == 0)
-            break;
-        out->append(c);
-    } while ((uint8_t)c != 0);
-    return true;
-}
-
 // @ 0x00919ca0
 bool Parser::F919ca0(void* a1, Ctx* ctx)
 {

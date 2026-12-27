@@ -7,4 +7,3 @@ slices/s00a37dd0/s00a37dd0.cpp  ?SetProperty@cEmitterModelSound@Audio@SP@@QAE_NH
 slices/s00a37dd0/s00a37dd0.cpp  ?SetData@cEmitterModelSound@Audio@SP@@QAE_NIII@Z  00a383b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a37dd0/s00a37dd0.cpp  ?ReadTuningValues@cEmitterModelSound@Audio@SP@@QAEXXZ  00a383f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a37dd0/s00a37dd0.cpp  ??0cEmitterSndPlayer@Audio@SP@@QAE@XZ  00a38d90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-slices/s00a37dd0/s00a37dd0.cpp  ?Create@cEmitterSndPlayer@Audio@SP@@QAE_NXZ  00a38dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

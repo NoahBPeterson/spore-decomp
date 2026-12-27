@@ -16,6 +16,14 @@ namespace core {
 // @ 0x01133ad0  (source in src/game/cmn/collection.cpp)
 
 // @ 0x01133b60  get first used node
+rw::audio::core::ListDNode* __fastcall FUN_01133b60(rw::audio::core::Collection* c)
+{
+    // Retail reads the head twice; the volatile first read keeps the separate compare.
+    rw::audio::core::ListDNode* head = *(rw::audio::core::ListDNode* volatile*)&c->mUsed.phead;
+    if (head != 0)
+        return c->mUsed.phead;
+    return 0;
+}
 
 
 
@@ -181,6 +189,19 @@ void rw::audio::core::Collection::Clear()
 // @ 0x01133f00  
 
 // @ 0x01133f40  destructor-like: notify, free storage, free self
+struct Decoder_s01133f40 {
+    unsigned char pad00[0xc];
+    void (*mpReleaseEvent)(Decoder_s01133f40*);   // +0x0c
+    void* mpBlockStorage;                         // +0x10
+};
+void __fastcall FUN_01133f40(Decoder_s01133f40* decoder)
+{
+    if (decoder->mpReleaseEvent != 0)
+        decoder->mpReleaseEvent(decoder);
+    if (decoder->mpBlockStorage != 0)
+        ((rw::audio::core::System*)((void*)rw::audio::core::gSystem))->Free(decoder->mpBlockStorage, 0);
+    ((rw::audio::core::System*)((void*)rw::audio::core::gSystem))->Free(decoder, 0);
+}
 
 // @ 0x01133f80  allocate a 0x10-byte object owned by sys
 extern "C" void* __cdecl FUN_01133f80_01133f80(rw::audio::core::System* sys) throw(...)

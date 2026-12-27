@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 0088d2a0 1246 FontServer::GetFont (retail RT layout): complete, not byte-exact (stack slot/register assignment differs); flags /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /fp:fast
-0088e0e0 217 FontServer::AddSubstitution: complete, 303/303 bytes; mutex pointer stays in EDI (retail spills it) so the two Str16 begin pointers are reloaded at scope exit instead of held in EBP/EDI; flags /O2 /MD /Gy /TP /GS- /GR- /arch:SSE /fp:fast

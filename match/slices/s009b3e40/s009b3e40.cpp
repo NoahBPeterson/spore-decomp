@@ -138,46 +138,6 @@ void NormalizeVec3(float* out, const float* v, float* lenOut);   // 0x009a49d0
 
 // ---- definitions -----------------------------------------------------------
 
-// @ 0x009B3E40
-creature_body_static_data& creature_body_static_data::operator=(const creature_body_static_data& o)
-{
-    memcpy(name, o.name, 0x104);
-    instance_id = o.instance_id;
-    group_id = o.group_id;
-    f10c[0] = o.f10c[0]; f10c[1] = o.f10c[1]; f10c[2] = o.f10c[2]; f10c[3] = o.f10c[3];
-    f10c[4] = o.f10c[4]; f10c[5] = o.f10c[5]; f10c[6] = o.f10c[6]; f10c[7] = o.f10c[7];
-    f10c[8] = o.f10c[8]; f10c[9] = o.f10c[9]; f10c[10] = o.f10c[10]; f10c[11] = o.f10c[11];
-    f10c[12] = o.f10c[12]; f10c[13] = o.f10c[13]; f10c[14] = o.f10c[14]; f10c[15] = o.f10c[15];
-    f10c[16] = o.f10c[16];
-    memcpy(w150, o.w150, 0x2a * 4);
-    w1f8[0] = o.w1f8[0]; w1f8[1] = o.w1f8[1]; w1f8[2] = o.w1f8[2]; w1f8[3] = o.w1f8[3];
-    w1f8[4] = o.w1f8[4]; w1f8[5] = o.w1f8[5]; w1f8[6] = o.w1f8[6]; w1f8[7] = o.w1f8[7];
-    w1f8[8] = o.w1f8[8]; w1f8[9] = o.w1f8[9];
-    memcpy(w220, o.w220, 0x41 * 4);
-    f324[0] = o.f324[0]; f324[1] = o.f324[1]; f324[2] = o.f324[2];
-    f324[3] = o.f324[3]; f324[4] = o.f324[4]; f324[5] = o.f324[5];
-    u33c = o.u33c;
-    b340 = o.b340;
-    f344[0] = o.f344[0]; f344[1] = o.f344[1]; f344[2] = o.f344[2]; f344[3] = o.f344[3];
-    f344[4] = o.f344[4]; f344[5] = o.f344[5]; f344[6] = o.f344[6]; f344[7] = o.f344[7];
-    f344[8] = o.f344[8]; f344[9] = o.f344[9]; f344[10] = o.f344[10];
-    b370 = o.b370;
-    b371 = o.b371;
-    f374[0] = o.f374[0]; f374[1] = o.f374[1]; f374[2] = o.f374[2];
-    memcpy(w380, o.w380, 0x29 * 4);
-    u424 = o.u424;
-    u428 = o.u428;
-    b42c = o.b42c;
-    u430 = o.u430;
-    f434[0] = o.f434[0]; f434[1] = o.f434[1]; f434[2] = o.f434[2];
-    u440 = o.u440;
-    u444 = o.u444;
-    f448[0] = o.f448[0]; f448[1] = o.f448[1]; f448[2] = o.f448[2]; f448[3] = o.f448[3];
-    f448[4] = o.f448[4]; f448[5] = o.f448[5]; f448[6] = o.f448[6];
-    b464 = o.b464;
-    return *this;
-}
-
 // @ 0x009B41E0
 xform12& xform12::operator=(const xform12& o)
 {
@@ -187,17 +147,6 @@ xform12& xform12::operator=(const xform12& o)
     v[0] = o.v[0];
     v[1] = o.v[1];
     v[2] = o.v[2];
-    return *this;
-}
-
-// @ 0x009B4230
-wiggle_instance_data& wiggle_instance_data::operator=(const wiggle_instance_data& o)
-{
-    wiggle = o.wiggle;
-    flag4 = o.flag4;
-    flag5 = o.flag5;
-    f[0] = o.f[0]; f[1] = o.f[1]; f[2] = o.f[2]; f[3] = o.f[3]; f[4] = o.f[4];
-    f[5] = o.f[5]; f[6] = o.f[6]; f[7] = o.f[7]; f[8] = o.f[8];
     return *this;
 }
 

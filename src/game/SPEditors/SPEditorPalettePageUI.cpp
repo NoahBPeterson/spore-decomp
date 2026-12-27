@@ -171,30 +171,21 @@ class cSPPalettePageUI_s005c_9230 {
 };
 // ---- items of slice s005c9230 end
 
-// ---- items of slice s005c9070 begin (TODO(rewrite): local stubs, replace by canonical classes)
+// ---- view of SP::cSPPalettePageUI for its scalar deleting destructor: the explicit vptr fields let the flags
+// argument and the returned this be written in C++
 extern const void* const cSPPalettePageUI_IWinProc_vtable[];
 extern const void* const cSPPalettePageUI_RefCount_vtable[];
 extern const void* const cRC_vtable[];
 extern const void* const ITracerBase_vtable[];
 
-class cRefVector_s005c_9070 {
-public:
+struct cVectorBase { void DtorSharedLibVec(); };   // 0x005c7f10 (SPEditors/SmallFunctions.cpp)
+struct SharedLibVec_s005c9070 {                    // mOldItemUIs: its destructor is the folded one at 0x005c7f10
     void* mpBegin;
     void* mpEnd;
     void* mpCapacity;
     int mAllocator[2];
-    ~cRefVector_s005c_9070(); // 0x005c8fd0
+    ~SharedLibVec_s005c9070() { ((cVectorBase*)this)->DtorSharedLibVec(); }
 };
-namespace eastl {
-template<class T> class sp_vector_s005c_9070 {
-public:
-    T* mpBegin;
-    T* mpEnd;
-    T* mpCapacity;
-    int mAllocator[2];
-    ~sp_vector_s005c_9070(); // 0x005c7f10
-};
-}
 namespace SP {
 class cSPPalettePageUI_s005c_9070 {
 public:
@@ -206,13 +197,12 @@ public:
     cSPUILayout* mData;
     float mScaleX;
     float mScaleY;
-    eastl::sp_vector_s005c_9070<void*> mOldItemUIs;
-    cRefVector_s005c_9070 mItemUIs;
+    SharedLibVec_s005c9070 mOldItemUIs;
+    cRefVector mItemUIs;
 
     cSPPalettePageUI_s005c_9070* ScalarDeletingDestructor(unsigned int flags);
 };
 }
-// ---- items of slice s005c9070 end
 
 // @ 0x005c8bf0
 void cSPPalettePageUI::SetSwatchFlag(int value)
@@ -363,8 +353,8 @@ cSPPalettePageUI_s005c_9070* cSPPalettePageUI_s005c_9070::ScalarDeletingDestruct
 {
     mWinProcVtable = cSPPalettePageUI_IWinProc_vtable;
     mRefCountVtable = cSPPalettePageUI_RefCount_vtable;
-    mItemUIs.~cRefVector_s005c_9070();
-    mOldItemUIs.~sp_vector_s005c_9070();
+    mItemUIs.~cRefVector();
+    mOldItemUIs.~SharedLibVec_s005c9070();
     if (mData)
         mData->Release();
     if (mLayout)

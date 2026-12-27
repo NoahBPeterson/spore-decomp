@@ -1,29 +1,9 @@
 // Slice s004ff750: nSPSkinner::cExportHelper export-joint construction and the dummy XSF writer.
 //   004ff750  BuildExportJoints            (walk nodes/bones into the export-joint array)
 //   004ffc40  BuildExportJointsRecursive   (emit the joints for one bone subtree)
-//   005001c0  ExportDummyStaticSkeleton    (write a one-bone .xsf)
 #include "types.h"
-#include <stdio.h>
 
 typedef unsigned int uint;
-
-namespace eastl {
-struct allocator {};
-}
-
-// eastl::basic_string<char> with its (empty) allocator member: 0x10 bytes.
-template <typename T, typename A = eastl::allocator>
-struct basic_string {
-    T* mpBegin;                                        // +0x00
-    T* mpEnd;                                          // +0x04
-    T* mpCapacity;                                     // +0x08
-    A mAllocator;                                      // +0x0c
-    struct CtorSprintf {};
-    basic_string(CtorSprintf tag, const T* pFormat, ...);  // 0x00472f50
-    ~basic_string();                                   // 0x00530670
-    const T* c_str() const { return mpBegin; }
-};
-typedef basic_string<char> string8;
 
 // Three-pointer vector header (the containers in this object are eastl fixed_vectors whose
 // pointer pair sits at +0/+4 and whose inline storage follows).
@@ -96,8 +76,6 @@ class cExportHelper {
 public:
     void BuildExportJoints();                          // 0x004ff750
     uint BuildExportJointsRecursive(uint bidx, uint parent_jidx);  // 0x004ffc40
-    void ExportDummyStaticSkeleton();                  // 0x005001c0
-    const wchar_t* GetName() const { return mpName; }
 
     const wchar_t* mpName;                             // +0x00
     char pad_04[0x10 - 0x04];
@@ -232,22 +210,4 @@ uint cExportHelper::BuildExportJointsRecursive(uint bidx, uint parent_jidx)
         }
     }
     return jidx;
-}
-
-// @ 0x005001c0
-void cExportHelper::ExportDummyStaticSkeleton()
-{
-    string8 path(string8::CtorSprintf(), "%ls.xsf", GetName());
-    FILE* f = fopen(path.c_str(), "w");
-    fprintf(f, "<SKELETON VERSION=\"1000\" NUMBONES=\"1\">\n");
-    fprintf(f, "\t<BONE ID=\"0\" NAME=\"root\" NUMCHILDS=\"0\">\n");
-    fprintf(f, "\t\t<TRANSLATION>0.000000 0.000000 0.000000</TRANSLATION>\n");
-    fprintf(f, "\t\t<ROTATION>0.000000 0.000000 0.000000 1.000000</ROTATION>\n");
-    fprintf(f, "\t\t<LOCALTRANSLATION>0.000000 0.000000 0.000000</LOCALTRANSLATION>\n");
-    fprintf(f, "\t\t<LOCALROTATION>0.000000 0.000000 0.000000 1.000000</LOCALROTATION>\n");
-    fprintf(f, "\t\t<PARENTID>-1</PARENTID>\n");
-    fprintf(f, "\t</BONE>\n");
-    fprintf(f, "</SKELETON>\n");
-    fclose(f);
-    ScratchSlots<3>();
 }

@@ -7,6 +7,8 @@ extern "C" long __cdecl _InterlockedIncrement(volatile long*);
 void __cdecl EASTL_allocator_deallocate(void* p);                                  // 0x00f47380
 inline void* operator new(unsigned int, void* p) { return p; }
 
+void* EASTL_Allocate(void*, unsigned int, unsigned int, unsigned int);         // 0x0042dee0
+
 struct Alloc { int unused; };
 
 struct Elem24 {
@@ -49,7 +51,42 @@ inline void dealloc24(Elem24* p, unsigned n)
 }
 inline void free24(Elem24* p, unsigned n) { if (p) dealloc24(p, n); }
 
-// @ 0x0041e770  
+// @ 0x0041e770
+void FixedVec1536::reserve(unsigned n)
+{    if (n > (unsigned)(mpCap - mpBegin)) {
+        struct Helper {
+            static __forceinline Elem24* uninitMove(Elem24* first, Elem24* last, Elem24* dest) {
+                bool b = false;
+                return UninitMove24(first, last, dest);
+            }
+            static __forceinline void pad2() {
+                int u0, u1;
+            }
+            static __forceinline void destructLoop(Elem24* first, Elem24* last, Elem24* dest) {
+                Elem24* f;
+                Elem24* d;
+                d = dest;
+                f = first;
+                for (; f != last; ++f, ++d) {}
+            }
+            static __forceinline void destruct(Elem24* first, Elem24* last, Elem24* dest) {
+                bool b2 = false;
+                destructLoop(first, last, dest);
+            }
+            static __forceinline void MoveAndDestroy(Elem24* first, Elem24* last, Elem24* dest) {
+                Elem24* r = uninitMove(first, last, dest);
+                pad2();
+                destruct(first, last, dest);
+            }
+        };
+        Elem24* pNewData = n ? (Elem24*)EASTL_Allocate(&alloc, n * 0x18, 4, 0) : 0;
+        Helper::MoveAndDestroy(mpBegin, mpEnd, pNewData);
+        free24(mpBegin, mpCap - mpBegin);
+        unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewData + nPrevSize;
+        mpCap = mpBegin + n;
+    }}
 
 // @ 0x0041e8b0
 void FixedVec1536::push_back(const Elem24& v)

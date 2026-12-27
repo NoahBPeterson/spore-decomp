@@ -40,7 +40,9 @@ struct CanvasEvent {
 struct AppCanvas {
     virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
     virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v08(); virtual void v09();
+    virtual void v10(int);                                // vftable +0x28
+    virtual void v11();
     virtual void v12(); virtual void v13(); virtual void v14();
     virtual CanvasEventData* v15(CanvasEventData* out);   // vftable +0x3c
     virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
@@ -74,6 +76,7 @@ struct AppCanvas {
 
 
     AppCanvas();                              // @ 0x00849a40
+    bool Init();                              // @ 0x00849b10
     void OnInput(int, int, int);           // @ 0x008491a0
     void SetStyle(int style);              // @ 0x00849d20
     AppCanvas* ScalarDtor(unsigned flags);    // @ 0x00849da0
@@ -1376,9 +1379,93 @@ AppCanvas::AppCanvas()
     m8c = 0; m90 = 0; m94 = 0;
 }
 
+struct WNDCLASSEXA;
+struct WNDCLASSEXW {
+    UINT      cbSize;
+    UINT      style;
+    void*     lpfnWndProc;
+    int       cbClsExtra;
+    int       cbWndExtra;
+    void*     hInstance;
+    void*     hIcon;
+    void*     hCursor;
+    void*     hbrBackground;
+    const wchar_t* lpszMenuName;
+    const wchar_t* lpszClassName;
+    void*     hIconSm;
+};
+int __stdcall FUN_00847950(void*, void*, const char*, WNDCLASSEXA*);   // 0x00847950: installs the canvas resource names
+extern "C" __declspec(dllimport) void* __stdcall GetKeyboardLayout(DWORD);
+extern "C" __declspec(dllimport) void* __stdcall CreateSolidBrush(DWORD);
+extern "C" __declspec(dllimport) void* __stdcall LoadCursorA(void*, const char*);
+extern "C" __declspec(dllimport) int __stdcall EnumResourceNamesA(
+    void*, const char*, int (__stdcall*)(void*, void*, const char*, WNDCLASSEXA*), long);
+extern "C" __declspec(dllimport) unsigned short __stdcall RegisterClassExW(const WNDCLASSEXW*);
+extern "C" __declspec(dllimport) void* __stdcall CreateWindowExW(DWORD, const wchar_t*, const wchar_t*, DWORD,
+                                                                int, int, int, int, void*, void*, void*, void*);
+extern "C" __declspec(dllimport) long __stdcall SetWindowLongW(void*, int, long);
+extern "C" __declspec(dllimport) unsigned __stdcall SetTimer(void*, unsigned, UINT, void*);
+
 // @ 0x00849b10
-void __cdecl FUN_00849b10()
-{}
+bool AppCanvas::Init()
+{
+    if (mhWndParent)
+        return true;
+
+    void* hkl = GetKeyboardLayout(0);
+    m54 = (unsigned short)(unsigned)hkl;                 // system LCID
+    WCHAR locale[128];
+    GetLocaleInfoW(m54, 0x1004, locale, 0x80);
+    m58 = wcstoul(locale, 0, 10);                        // system code page
+    m80 = (int)CreateSolidBrush(0x41235f);               // background brush
+
+    WNDCLASSEXW wc;
+    wc.cbSize = sizeof(wc);
+    wc.style = 8;
+    wc.lpfnWndProc = (void*)FUN_00849230;                // the canvas window procedure
+    wc.cbClsExtra = 0;
+    wc.cbWndExtra = 0;
+    wc.hInstance = GetModuleHandleA(0);
+    wc.hIcon = 0;
+    wc.hCursor = LoadCursorA(0, (const char*)0x7f00);
+    wc.hbrBackground = 0;
+    wc.lpszMenuName = 0;
+    wc.lpszClassName = L"Canvas";
+    wc.hIconSm = 0;
+    EnumResourceNamesA(GetModuleHandleA(0), (const char*)0xe, FUN_00847950, (long)&wc);
+    w70 = RegisterClassExW(&wc);                         // class atom
+
+    mhWndParent = CreateWindowExW(mWin32Style, (const wchar_t*)(unsigned)w70, 0, mWin32StyleEx,
+                                  (int)0x80000000, (int)0x80000000, (int)0x80000000, (int)0x80000000,
+                                  (void*)m78, 0, GetModuleHandleA(0), 0);
+    m7c = (int)LoadCursorA(0, (const char*)0x7f00);      // cursor
+    SetWindowLongW(mhWndParent, -0x15, (long)this);
+    ShowWindow(mhWndParent, 0);
+    UpdateWindow(mhWndParent);
+
+    CanvasEventData rc;
+    CanvasEventData* p = v15(&rc);
+    m3c = p->v[0];                                       // desired rectangle
+    m40 = p->v[1];
+    m44 = p->v[2];
+    m48 = p->v[3];
+
+    _ReadWriteBarrier();   // pin the mhWndParent load below the rect stores
+    *(void**)(g_01650388 + 0x10) = mhWndParent;
+    SetTimer(mhWndParent, 0, m50, 0);
+    v10(0x2a);
+
+    b4d = SystemParametersInfoA(0x101a, 0, &m8c, 0) != 0;    // cursor shadow
+    b4e = SystemParametersInfoA(0x5e, 0, &m90, 0) != 0;      // mouse trails
+    b4f = SystemParametersInfoA(0x101c, 0, &m94, 0) != 0;    // mouse sonar
+
+    CanvasEvent ev;
+    ev.mCommand = 0x1ee1004;
+    ev.mpSender = this;
+    ev.mpData = 0;
+    ((Canvas_s0084_7200*)this)->SendCanvasEvent((CanvasEvent_s0084_7200*)&ev);
+    return true;
+}
 
 // @ 0x00849d20
 void AppCanvas::SetStyle(int style)

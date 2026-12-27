@@ -9521,88 +9521,73 @@ int CStub::FUN_00bdb590(int* key, int* out)
 {
     int best = 0;
     int bestScore = 0;
-    int slotIdx = 0;
-    int flag = 0;
-    for (;;) {
+    for (int slotIdx = 0; (u32)slotIdx < 14; ++slotIdx) {
         void* slot = m3ec.FUN_00af9ff0((u32)slotIdx);
         bool skipSlot = false;
         if (slot != 0) {
-            void* prop = ((SlotObjStub*)slot)->FUN_00fcc210();
-            if (prop != 0) {
-                void* sub = (**(void*(__thiscall**)(void*, int))(vpt(prop) + 0xc))(prop, 0xe9cb8ba);
-                if (sub != 0 && ((DamageStub*)((char*)sub + 0x120))->GetDamageState() != 2)
+            void* object = ((SlotObjStub*)slot)->FUN_00fcc210();
+            if (object != 0) {
+                Host* building = ((Object*)object)->QueryInterface(0xe9cb8ba);
+                if (building != 0 && building->cmb.GetDamageState() != 2)
                     skipSlot = true;
             }
             if (!skipSlot && FUN_00bda000(slotIdx)) {
                 int score = 0;
-                for (u32 j = 0; j < 0xe; ++j) {
-                    int cur = score;
-                    if ((u32)slotIdx != j) {
-                        int base = (**(int(__thiscall**)(CStub*))(vpt(this) + 0x6c))(this);
-                        if (((u8*)(flag + base + 0x274))[j] != 0) {
-                            void* s2 = m3ec.FUN_00af9ff0(j);
-                            if (s2 != 0) {
-                                void* p2 = ((SlotObjStub*)s2)->FUN_00fcc210();
-                                if (p2 != 0) {
-                                    void* sub2 = (**(void*(__thiscall**)(void*, int))(vpt(p2) + 0xc))(p2, 0xe9cb8ba);
-                                    if (sub2 != 0) {
-                                        int mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                        if (key == (int*)0x18ea2cc) {
-                                            if (mt == 0x18eb106 || (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea1eb) {
-                                                if (FUN_00bd8b80())
-                                                    cur = score + 50;
-                                                else
-                                                    cur = score + 80;
-                                            } else if ((**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x1a56aba) {
-                                                cur = score - 10;
-                                            }
-                                        } else if (key == (int*)0x1a56aba) {
-                                            if (mt == 0x18eb106 || (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea1eb) {
-                                                cur = score + (0x5a - (int)m304);
+                for (u32 neighborIndex = 0; neighborIndex < 14; ++neighborIndex) {
+                    if ((u32)slotIdx != neighborIndex) {
+                        SP::cCityWalls_s00be_9d60* walls = (SP::cCityWalls_s00be_9d60*)((cCommunity_s00bda200*)this)->GetWalls();
+                        if (walls->mBuildingLinks[slotIdx][neighborIndex]) {
+                            void* neighborSlot = m3ec.FUN_00af9ff0(neighborIndex);
+                            if (neighborSlot != 0) {
+                                void* neighborObject = ((SlotObjStub*)neighborSlot)->FUN_00fcc210();
+                                Host* neighbor = neighborObject ? ((Object*)neighborObject)->QueryInterface(0xe9cb8ba) : 0;
+                                if (neighbor) {
+                                    if (key == (int*)0x18ea2cc) {
+                                        if (neighbor->GetType() == 0x18eb106 || neighbor->GetType() == 0x18ea1eb) {
+                                            score += 50;
+                                            if (!FUN_00bd8b80())
+                                                score += 30;
+                                        } else if (neighbor->GetType() == 0x1a56aba) {
+                                            score -= 10;
+                                        }
+                                    } else if (key == (int*)0x1a56aba) {
+                                        if (neighbor->GetType() == 0x18eb106 || neighbor->GetType() == 0x18ea1eb) {
+                                            score += 90 - SseTruncToInt(m304);
+                                            if (FUN_00bd7e20())
+                                                score += 20;
+                                        } else if (neighbor->GetType() == 0x18ea2cc) {
+                                            score -= 10;
+                                        }
+                                    } else if (key == (int*)0x18eb106) {
+                                        if (neighbor->GetType() == 0x18ea2cc) {
+                                            score += 50;
+                                            if (!FUN_00bd8b80())
+                                                score += 30;
+                                        } else {
+                                            if (neighbor->GetType() == 0x1a56aba) {
+                                                score += 90 - SseTruncToInt(m304);
                                                 if (FUN_00bd7e20())
-                                                    cur += 0x14;
-                                            } else if ((**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2) == 0x18ea2cc) {
-                                                cur = score - 10;
-                                            }
-                                        } else if (key == (int*)0x18eb106) {
-                                            if (mt == 0x18ea2cc) {
-                                                if (FUN_00bd8b80())
-                                                    cur = score + 50;
-                                                else
-                                                    cur = score + 80;
-                                            } else {
-                                                mt = (**(int(__thiscall**)(void*))(vpt(sub2) + 0x20))(sub2);
-                                                if (mt == 0x1a56aba) {
-                                                    cur = score + (0x5a - (int)m304);
-                                                    if (FUN_00bd7e20())
-                                                        cur += 0x14;
-                                                }
+                                                    score += 20;
                                             }
                                         }
                                     }
-                                    if (key == (int*)0x18eb106)
-                                        cur = score + 10;
+                                } else if (key == (int*)0x18eb106) {
+                                    score += 10;
                                 }
                             }
                         }
                     }
-                    score = cur;
                 }
-                if (bestScore < score) {
-                    bestScore = score;
+                if (score > bestScore) {
                     best = (int)slot;
+                    bestScore = score;
                 }
             }
         }
-    nextSlot:
-        flag += 0xe;
-        ++slotIdx;
-        if ((u32)flag >= 0xc4) {
-            if (out)
-                *out = bestScore;
-            return best;
-        }
     }
+    if (out)
+        *out = bestScore;
+    return best;
 }
 
 // @ 0x00bdb7f0

@@ -554,41 +554,6 @@ bool Voice::RemoveFromActive()
     return false;
 }
 
-// @ 0x0112e600 -- Voice::Release (disconnect plug-ins and free).
-void Voice::Release(char param_2)
-{
-    int v = (int)this;
-    int i = 0;
-    if ((int)*(u8*)(v + 0x44) > 0)
-    {
-        int* pp = (int*)(v + 0x4c);
-        do
-        {
-            if (*pp != 0)
-            {
-                VOICE_COMPILER_FENCE();
-                (*(PlugIn**)pp)->ReleaseEvent();
-                (*(PlugIn**)pp)->~PlugIn();
-            }
-            ++i;
-            ++pp;
-        } while (i < (int)*(u8*)(v + 0x44));
-    }
-    if (param_2 == 0 && !RemoveFromActive())
-    {
-        int s = *(int*)(v + 0x10);
-        ListDNode** head = (ListDNode**)(s + 0x10);
-        ListDNode* first = *head;
-        ListDNode* node = (ListDNode*)(v + 0x1c);
-        if (node == first)
-            *head = first->pnext;
-        if (node->pprev != 0)
-            node->pprev->pnext = node->pnext;
-        if (node->pnext != 0)
-            node->pnext->pprev = node->pprev;
-    }
-    (*(System**)(v + 0x10))->Free((void*)v, 0);
-}
 
 // @ 0x0112e690 -- Voice::Stop: mark stopped and expel from the active list.
 void Voice::Stop(u8 param_2)
@@ -620,12 +585,8 @@ void Voice::Stop(u8 param_2)
     }
 }
 
-// @ 0x0112e700 -- Voice release command (queued): release `*(param+4)` and return 8.
-int FUN_0112e700(int param)
-{
-    ((Voice*)*(int*)(param + 4))->Release(0);
-    return 8;
-}
+// 0x0112e700 (in src/game/plugins): the queued Voice release command.
+int FUN_0112e700(int param);
 
 extern float g_014a7d0c;   // 0x014a7d0c  100.0f
 extern float g_014a7d10;   // 0x014a7d10  1.0f

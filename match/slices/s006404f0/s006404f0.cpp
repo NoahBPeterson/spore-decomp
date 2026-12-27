@@ -140,18 +140,6 @@ struct Stopwatch {
     int mnUnits;                  // +0x10
     float mfCoeff;                // +0x14
     void Restart();               // 0x00571E80
-    // Start() inlined for both unit kinds, then the elapsed total is cleared.
-    void RestartInline()
-    {
-        if (mnUnits == 1)
-            mnStartTime = __rdtsc();
-        else {
-            __int64 t;
-            QueryPerformanceCounter(&t);
-            mnStartTime = t;
-        }
-        mnTotalElapsedTime = 0;
-    }
 };
 }
 
@@ -278,12 +266,10 @@ public:
     void CloseSendPhotoWindow();                // 0x0063EC10
     void FUN_0063f060();                        // 0x0063F060
     void SavePhoto(uint32_t a);                 // 0x0063F420
-    void SavePhotoSimple();                     // 0x0063F5C0
     void WritePhotoWithComment(void* pWriteJobInfo, int type, uint32_t a);   // 0x0063F740
     void SendPhoto();                           // 0x0063FD20
     bool FUN_00640ee0(void* arg);
     void FUN_00640fa0();
-    void CaptureImageDone();
 };
 
 } // namespace SP
@@ -728,30 +714,6 @@ void cSPPlayModeSubModePhoto::FUN_00640fa0()
         mUI->SetEnabled(0x3a8ede4, false);
     if (job) job->Release();
     layer->Release();
-}
-
-// @ 0x006411B0
-// Photo capture finished: save the simple shot, reset the browser and UI groups,
-// restart the pose timer and run the post-capture job.
-void cSPPlayModeSubModePhoto::CaptureImageDone()
-{
-    SavePhotoSimple();
-    cSPPlayModePhotoBrowser* browser = &mPhotoBrowser;
-    browser->SetToLastPage();
-    browser->UpdatePhotoCountText();
-    mUI->SetHighlight(0x445ea50, false);
-    mUI->SetUIGroupVisible(0x410cf00, false);
-    mUI->SetUIGroupVisible(0x41a30c0, false);
-    mUI->SetUIGroupVisible(0x4463e78, false);
-    mUI->SetEditorUIGroupVisible(0x447c040, false);
-    mUI->SetEditorUIGroupVisible(0x447c4e8, false);
-    mbF30 = true;
-    mTimerA.RestartInline();
-    if (!mUI->IsUIGroupEnabled(0x445ea18)) {
-        mbF58 = true;
-        mTimerC.Restart();
-    }
-    FUN_00640fa0();
 }
 
 } // namespace SP

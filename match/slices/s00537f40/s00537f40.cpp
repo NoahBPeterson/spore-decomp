@@ -165,18 +165,6 @@ struct cSPVector3 : Vector3T {
     cSPVector3(const Vector3T& v) { x = v.x; y = v.y; z = v.z; }
     void Set(float x_, float y_, float z_) { x = x_; y = y_; z = z_; }
 };
-cSPVector3 RGBToHSV(cSPVector3 rgb);            // @ 0x529d30
-// SSE clamp to [0, hi] (maxss/minss against memory params), the original's inline helper.
-inline float Clamp(float v, float hi)
-{
-    __asm {
-        xorps xmm0, xmm0
-        maxss xmm0, v
-        minss xmm0, hi
-        movss v, xmm0
-    }
-    return v;
-}
 uint32_t FNV1_String8(const char* s, uint32_t basis, int flag);   // 0x00932e80
 
 namespace EA { namespace ArgScript {
@@ -264,38 +252,3 @@ struct cSPSkinPaintParticleEffectBlockCommand : cBlockCommandStateT, EA::ArgScri
     AutoRefCount<Description538> mpDesc;                // +0x48
 };
 
-namespace {
-struct cSPSkinPaintParticlediffuseColorCommand : PaintCompat {
-    cSPSkinPaintParticlediffuseColorCommand() {}
-    virtual void ParseLine(cArguments& args);
-};
-}  // namespace
-
-#define BRUSH538(p) \
-    BrushDesc538* p = *(DescVal538*)&mState->mpDesc;
-
-// @ 0x00538b80
-void cSPSkinPaintParticlediffuseColorCommand::ParseLine(cArguments& args)
-{
-    BRUSH538(brush);
-    size_t count = 0;
-    const char** argv = args.MainArguments(&count, 1, 1);
-    if (_strnicmp(argv[0], "color", 5) == 0 && isdigit((unsigned char)argv[0][5])) {
-        uint32_t index = atol(argv[0] + 5) - 1;
-        if (index >= 3) do { return; } while (0);
-        brush->mUserColorIndex = index;
-        brush->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
-    } else if (_stricmp(argv[0], "identity") == 0) {
-        brush->mUserColorIndex = -2;
-        brush->mUserColorHSV.Set(0.0f, 0.0f, 1.0f);
-    } else {
-        cSPVector3 color = mParser->GetVector(argv[0]);
-        color[0] = Clamp(color[0], 1.0f);
-        color[1] = Clamp(color[1], 1.0f);
-        color[2] = Clamp(color[2], 1.0f);
-        brush->mUserColorIndex = -1;
-        brush->mUserColorHSV = RGBToHSV(color);
-    }
-    if (args.HasFlag("identity"))
-        brush->mFlags |= 0x80;
-}

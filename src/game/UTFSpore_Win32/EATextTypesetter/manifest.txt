@@ -10,7 +10,7 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?UShortVec_assign@@YIAAU?$cvec@G@Text@EA@@PAU123@HABU123@@Z  0089bc80  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Validate@FloatRange_s008975c0@@QAEMXZ  008975c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?SetGlyphLayoutInfo@Typesetter@Text@EA@@QAEXAAUGlyphLayoutInfo@23@MABUGlyphMetrics@23@@Z  00897830  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/EATextTypesetter.cpp  @FUN_00897ae0@24  00897ae0  /O2 /MD /Gy /EHsc /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphRangeFromCharRange@LineLayout@Text@EA@@QBEXIIAAI0@Z  00897ae0  /O2 /MD /Gy /EHsc /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?OffsetSegment@LineLayout@Text@EA@@QAEXMMII@Z  00897b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Sample@Wrapper_s00898090@@QAEMHHH@Z  00898090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  _FUN_00898580  00898580  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -76,3 +76,7 @@
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?Reset@Typesetter@Text@EA@@QAEX_N@Z  0089cdf0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?insert@SpanList@@SAXPAUSpan@Text@EA@@PAU1@@Z  0089aed0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AdjustPositioning@Typesetter@Text@EA@@QAEXXZ  0089c950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?AdjustWhitespaceEmbedding@Typesetter@Text@EA@@QAEXXZ  0089b7e0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetTextPositionFromDisplayPosition@LineLayout@Text@EA@@QBEIMM_NW4PickType@23@AAW4GlyphSide@23@W4Direction@23@@Z  00897e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphSelection@LineLayoutExt@Text@EA@@QAEIIIPAURectSet@23@@Z  0089c110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextTypesetter.cpp  ?GetGlyphDecoration@LineLayoutExt@Text@EA@@QAEIHIIPAURectSet@23@@Z  0089c2d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

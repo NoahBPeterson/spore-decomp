@@ -77,24 +77,6 @@ static __forceinline uint8_t* BeginChunk(UnpackState* st)
     return st->mData;
 }
 
-// @ 0x01143d10
-int Unpack16(UnpackState* st, DstBuffer* buf, int n)
-{
-    const int16_t* src = (const int16_t*)BeginChunk(st);
-    const uint32_t channels = st->mChannels;
-    for (uint32_t ch = 0; ch < channels; ch++) {
-        const int16_t* s = src + ch;
-        float* const out = buf->mData + buf->mStride * ch;
-        for (int i = 0; i < n; i++) {
-            out[i] = (float)*s * 3.0518509447574615e-05f;
-            s += channels;
-        }
-    }
-    st->mData += channels * n * sizeof(int16_t);
-    st->mRemain -= n;
-    return n;
-}
-
 // ---------------------------------------------------------------------------
 // x^(4/3) approximation, 9 cubic segments indexed by the leading-bit position.
 // Table 0x014cb3d0: 9 * 4 floats (c0, c1, c2, c3).
@@ -205,60 +187,6 @@ public:
 
     void Dequantize(int gr, int ch, float* xr); // 0x01144020
 };
-
-// @ 0x01144020
-void CMpegLayer3Base::Dequantize(int gr, int ch, float* xr)
-{
-    GranuleInfo* gi = &mGranuleInfo[gr][ch];
-    Layer3ScaleFactors* scf = &mScaleFactors[gr];
-    const int16_t* bands = &g_sfbBandIndex[sfreq * 30];
-    const float* gainTable = mpLoadedTwoToNegativeQuarterPower + 45;
-
-    int n;
-    if (!gi->windowSwitchingFlag || gi->blockType != 2)
-        n = 0x16;
-    else if (gi->mixedBlockFlag)
-        n = (sfreq < 3) ? 6 : 8;
-    else
-        n = 0;
-
-    int i;
-    for (i = 0; i < n; i++) {
-        int width = bands[i + 1] - bands[i];
-        int gain = scf->longBlock[i];
-        if (gi->preFlag)
-            gain += g_pretab[i];
-        float value = gainTable[(gain << gi->scaleFacScale) * 2];
-        if (value != 1.0f)
-            ScaleSamples(xr + bands[i], value, width);
-    }
-
-    if (n == 0x16)
-        n = 0xd;
-    else if (n != 0)
-        n = 3;
-    int band = n;
-    for (; band < 0xd; band++) {
-        const uint8_t* sb = (const uint8_t*)bands + 0x2e + band;
-        int start = sb[0];
-        int off = start * 3;
-        int width = sb[1] - start;
-        float v;
-
-        v = gainTable[((scf->shortBlock[0][band] << gi->scaleFacScale) + gi->subBlockGain[0] * 4) * 2];
-        if (v != 1.0f)
-            ScaleSamples(xr + off, v, width);
-        off += width;
-
-        v = gainTable[((scf->shortBlock[1][band] << gi->scaleFacScale) + gi->subBlockGain[1] * 4) * 2];
-        if (v != 1.0f)
-            ScaleSamples(xr + off, v, width);
-
-        v = gainTable[((scf->shortBlock[2][band] << gi->scaleFacScale) + gi->subBlockGain[2] * 4) * 2];
-        if (v != 1.0f)
-            ScaleSamples(xr + (width + off), v, width);
-    }
-}
 
 // ---------------------------------------------------------------------------
 // (a+b)*1/sqrt2 , (a-b)*1/sqrt2 over the two 576-float halves (MS stereo).

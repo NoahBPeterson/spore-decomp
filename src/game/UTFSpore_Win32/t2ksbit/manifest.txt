@@ -12,3 +12,5 @@
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?FindBitmapSizeTable@@YAPAUbitmapSizeTable@@PAUblocClass@@PAUEBSC@@GGPAUSbitGlyphInfo@@@Z  008c4dc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?GetFontWideSbitMetrics@@YAXPAUblocClass@@PAUEBSC@@GGPAUFontWideMetrics@@2@Z  008c4f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/t2ksbit.cpp  ?FindGlyph_blocClass@@YAHPAUblocClass@@PAUEBSC@@PAXGGGPAUSbitGlyphInfo@@@Z  008c5320  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksbit.cpp  ?New_blocClass@@YAPAUblocClass@@PAUtsiMemObject@@HPAUInputStream@@@Z  008c75f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/t2ksbit.cpp  ?ReadBitmapSizeTable@@YAHPAUtsiMemObject@@PAUInputStream@@PAUbitmapSizeTable@@HPAUindexSubTableArray@@PAEPAH@Z  008c6e80  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

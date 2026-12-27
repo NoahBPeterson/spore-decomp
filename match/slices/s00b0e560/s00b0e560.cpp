@@ -8,7 +8,6 @@
 // complete but not byte-exact (the spstl container templates are not reproduced).
 
 #include "s00b0e560.h"
-#include "sse_helpers.h"
 #include "types.h"
 #include <math.h>
 
@@ -60,24 +59,6 @@ template<class R, class A1, class A2> static inline R vcall2(void* p, int off, A
 { return ((R(__thiscall*)(void*, A1, A2))g_vfn(p, off))(p, a1, a2); }
 template<class R, class A1, class A2, class A3> static inline R vcall3(void* p, int off, A1 a1, A2 a2, A3 a3)
 { return ((R(__thiscall*)(void*, A1, A2, A3))g_vfn(p, off))(p, a1, a2, a3); }
-
-// ===========================================================================
-// Math helpers
-// ===========================================================================
-
-// @ 0x00b0f060
-// Hermite smoothstep: clamp x into [lo,hi], normalise, then t*t*(3 - 2t).
-// The Clamp step is the module's SSE __asm helper (maxss/minss), as used by the
-// /arch:SSE math code in this binary.
-// ClampSSE: the vetted SseClamp in sse_helpers.h
-
-
-float FUN_00b0f060(float lo, float hi, float x)
-{
-    float v = SseClamp(x, lo, hi);
-    float t = (v - lo) / (hi - lo);
-    return t * t * (3.0f - 2.0f * t);
-}
 
 // ===========================================================================
 // Serialization / render-queue manager

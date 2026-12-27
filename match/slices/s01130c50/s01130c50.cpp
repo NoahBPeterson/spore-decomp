@@ -253,26 +253,6 @@ void Mp3Player_processFrame(void* data, Mp3Player* self)
     self->mState = 3;
 }
 
-// @ 0x011312f0
-// Link the player into the global shutdown list and install its on-free callback.
-// Returns the list node (self+0xf4) in eax: the original's `add eax, 0xf4` result is the
-// function's return value, read by LTCG callers. The node is pushed at the head of the
-// list: next = old head, then next = 0, then old head->prev = node; on a non-empty list
-// the old head's prev therefore ends up holding the node (the original stores both there).
-// The head is read twice (before and inside the test), so cl reloads it in place of one.
-void* Mp3Player_link(Mp3Player* self)
-{
-    self->mpOnFree = &Mp3Player_tick;
-    self->mpSelf = self;
-    int* node = &self->mListNode0;
-    *node = g_016e6268;
-    node[1] = 0;
-    if (g_016e6268 != 0)
-        *(int*)(g_016e6268 + 4) = (int)node;
-    g_016e6268 = (int)node;
-    return node;
-}
-
 // 0x011313b0: not byte-exact; the byte-exact version is the lifted one in match/slices/s011313b0/s011313b0.cpp
 int Mp3Player_setTableGain(void* fmt, int index, Mp3Player* self)
 {

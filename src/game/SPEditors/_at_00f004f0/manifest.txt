@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPEditors/_at_00f004f0.cpp  ?Query@cTutorialQuery@@QAEXXZ  00f004f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -1438,11 +1438,11 @@ class cSPEditorVerbIcon_s005e_16c0
      : public EA::Trace::ITracerBase, public Simulator::cContentValidationSummarizer {
   public:
      // ---- virtuals (slot 9 == +0x24, slot 18 == +0x48) ----
-     virtual void LayoutInit(EA::ResourceMan::Key_s005e_16c0 key, int a, int b);      // +0x24 0x005e2470
+     virtual void LayoutInit(EA::ResourceMan::Key_s005e_16c0 key, int a, int b) = 0;  // +0x24, 0x005e2470 is its implementation
      virtual void Slot10();                                                // +0x28
      virtual void Slot11();
      virtual void Slot12();
-     virtual void SetLevel(float level);                                   // +0x34 0x005e2ec0
+     virtual void SetLevel(float level) = 0;                               // +0x34, 0x005e2ec0 is its implementation
      virtual void Slot14();
      virtual void Slot15();
      virtual void Slot16();
@@ -2027,8 +2027,31 @@ void SP::cVerbIconInterpolationValue_s005e_16c0::Update(float dt)
 }
 
 // @ 0x005e1e90
-void FUN_005e1e90(void* self)
-{ (void)self; }
+// Holds the middle value between mMiddleStart and mMiddleEnd of the duration, easing in before and out after.
+void SP::cSPEditorVerbIcon::cVerbIconMiddleInterpolationValue::Update(float dt)
+{
+    if (mCurrentValue == mEndValue && mElapsedTime >= mDuration)
+        return;
+    float elapsed = mElapsedTime + dt;
+    float duration = mDuration;
+    mElapsedTime = elapsed;
+    if (duration <= elapsed) {
+        mCurrentValue = mEndValue;
+        mElapsedTime = duration;
+        return;
+    }
+    float t = elapsed / duration;
+    if (t < mMiddleStart) {
+        mCurrentValue = (mMiddleValue - mInitialValue) * (t / mMiddleStart) + mInitialValue;
+        return;
+    }
+    if (t > mMiddleEnd) {
+        mCurrentValue = ((t - mMiddleEnd) / (1.0f - mMiddleEnd)) * (mEndValue - mMiddleValue)
+                        + mMiddleValue;
+        return;
+    }
+    mCurrentValue = mMiddleValue;
+}
 
 // @ 0x005e1fa0
 void SP::cSPEditorVerbIcon_s005e_16c0::SetFlag(char b)
@@ -2136,12 +2159,30 @@ cSPEditorVerbIcon_s005e_2470::cSPEditorVerbIcon_s005e_2470()
 }  // namespace SP
 
 // @ 0x005e2280
-void FUN_005e2280(void* self)
-{ (void)self; }
+SP::cSPEditorVerbIcon_s005e_16c0::~cSPEditorVerbIcon_s005e_16c0()
+{
+}
 
 // @ 0x005e23b0
-void FUN_005e23b0(void* self)
-{ (void)self; }
+void SP::cSPEditorVerbIcon_s005e_16c0::Reset(int verbId, char b, char c)
+{
+    mWinRoot = 0;
+    mWinIcon = 0;
+    mWinHighlight = 0;
+    mWinShortcutText = 0;
+    mWin24 = 0;
+    mWinChargeDial = 0;
+    mB69 = 0;
+    mB6d = 0;
+    mB6e = 0;
+    mB72 = 0;
+    mB73 = 0;
+    mB68 = c;
+    mB6c = b;
+    for (int i = 0; i < 5; ++i)
+        mWinLevelPips[i] = 0;
+    SetVerbID((unsigned int)verbId);
+}
 
 // @ 0x005e2470
 namespace SP {

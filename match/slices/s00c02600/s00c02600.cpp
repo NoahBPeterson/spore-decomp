@@ -194,7 +194,6 @@ struct CreatureBase {
 
     int  FUN_00c029b0();
     void FUN_00c02c20(int arg);
-    void UpdateMotiveState_00c02df0();
     bool FUN_00c02eb0(CreatureBase* other);
     uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
 
@@ -296,31 +295,6 @@ void CreatureBase::FUN_00c02c20(int arg)
         mField1678 = arg;
     } else {
         mField1678 = arg;
-    }
-}
-
-// @ 0x00c02df0
-void CreatureBase::UpdateMotiveState_00c02df0()
-{
-    int state;
-    if (f_00c0bb90()) {
-        if (f_00c0b9c0() < g_01687a10) {
-            state = 3;
-            goto done;
-        }
-    }
-    if (f_00c0bb90()) {
-        state = 5;
-    } else {
-        if (mCombatant.f_00bfc490() * g_01687a00 < g_01687a0c) {            state = 4;
-        } else {
-            state = (g_01687a0c > f_00c0b9c0()) ? 2 : 1;
-        }
-    }
-done:
-    if (state != mLastMotiveState) {
-        mLastMotiveState = state;
-        mFieldB61 = 1;
     }
 }
 

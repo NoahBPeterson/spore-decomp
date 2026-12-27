@@ -1,3 +1,4 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_0041e730_b.cpp  ??1FixedVec1536@@QAE@XZ  0041e730  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_0041e730_b.cpp  ?reserve@FixedVec1536@@QAEXI@Z  0041e770  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_0041e730_b.cpp  ?push_back@FixedVec1536@@QAEXABUElem24@@@Z  0041e8b0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

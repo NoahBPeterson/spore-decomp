@@ -124,3 +124,4 @@
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ?Method7110@Host3@@QAEXH@Z  006e7110  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include /GS-
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$??0ArrayLifetime_0120f230@@QAE@P6AXXZ@Z$0  0120f230  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  __unwindfunclet$?LookupAndUse@cEffectsResources@@QAE_NIIPAPAUResSub@@I@Z$0  0120f400  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsEffectsRenderer.cpp  ??0Elt@@QAE@ABU0@@Z  006ecaa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

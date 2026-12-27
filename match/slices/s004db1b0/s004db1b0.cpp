@@ -91,28 +91,10 @@ const char* SpeciesCheat::Description(int param)
 }
 
 // ---------------------------------------------------------------------------
-// addresses used by the three larger neighbours
+// addresses used by the constructor
 // ---------------------------------------------------------------------------
 extern char        g_013eb394[];      // 0x013eb394 base vtable (PainSystem/IHandler, folded)
 extern char        g_013f08ec[];      // 0x013f08ec SP::cSPEditorSpeciesManager vtable
-extern char        g_013eb824[];      // 0x013eb824 EA::ArgScript::cCommandBase vtable
-extern char        g_013f099c[];      // 0x013f099c SP::cSpeciesCheat vtable
-extern char        g_013ec458[];      // 0x013ec458 Simulator content-validation base vtable
-extern char        g_013f0958[];      // 0x013f0958 intermediate summarizer vtable
-extern char        g_013f0934[];      // 0x013f0934 SP::cSpeciesSummarizer vtable
-extern char        g_013f08f4[];      // 0x013f08f4 SP::cPlantSummarizer vtable
-extern const char  aSimulator_013f09b4[];   // 0x013f09b4 "Simulator"
-extern const char  aSimSpecies_013f097c[];  // 0x013f097c "Simulator/cSpeciesSummarizer"
-extern const char  aSimPlant_013f0918[];    // 0x013f0918 "Simulator/cPlantSummarizer"
-extern uint32_t    DAT_013f09c0[];          // 0x013f09c0 two message ids
-extern uint8_t     DAT_015d9c64;            // 0x015d9c64 one-shot initialisation guard
-
-extern "C" void  __cdecl FUN_004d34f0(void);   // 0x004d34f0 static initialiser
-extern "C" void* __cdecl FUN_0067cb40(void);   // 0x0067cb40 SP::ObjectTemplateDB
-extern "C" void* __cdecl FUN_0067de20(void);   // 0x0067de20 SP::CheatManager
-extern "C" void* __cdecl FUN_00883860(void);   // 0x00883860 EA::Messaging::GetServer
-void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
-                   const char* file, int line);   // 0x00f473a0 named allocator
 
 // ---------------------------------------------------------------------------
 // 0x004DB2C0 SP::cSPEditorSpeciesManager::cSPEditorSpeciesManager
@@ -139,9 +121,7 @@ struct cSPEditorSpeciesManager {
     ResourceKey    mAvatarSpeciesKey;        // +0x0a4
     HashContainer  mArchetypes;              // +0x0b0
     Connector      mMessageRegistration;     // +0x0d0
-    void __thiscall FUN_004dd060();          // 0x004dd060 ReloadTuning
     cSPEditorSpeciesManager();
-    void Init();
 };
 
 // @ 0x004DB2C0
@@ -163,88 +143,4 @@ cSPEditorSpeciesManager::cSPEditorSpeciesManager()
     ScratchSlots<2>();
     mArchetypes.FUN_005640f0(&tag4);
     mMessageRegistration.Reset();
-}
-
-// ---------------------------------------------------------------------------
-// 0x004DB470 SP::cSPEditorSpeciesManager::Init
-// ---------------------------------------------------------------------------
-struct CmdBaseIface {       // EA::ArgScript::cCommandBase
-    void __thiscall FUN_0083c800();        // 0x0083c800 EA::ArgScript::cCommandBase::cCommandBase
-};
-
-struct SpeciesCheatObj {    // SP::cSpeciesCheat, 0x10 bytes
-    uint8_t m00[0x10];
-    SpeciesCheatObj()
-    {
-        ((CmdBaseIface*)this)->FUN_0083c800();
-        *(void**)this = (void*)g_013eb824;
-        *(void**)this = (void*)g_013f099c;
-    }
-};
-
-struct SpeciesSummarizerObj {   // SP::cSpeciesSummarizer, 0x0c bytes
-    void* mVtable;          // +0x00
-    int   m04;              // +0x04
-    void* mpOwner;          // +0x08
-    SpeciesSummarizerObj(void* pOwner)
-    {
-        *(void**)this = (void*)g_013ec458;
-        m04 = 0;
-        *(void**)this = (void*)g_013f0958;
-        *(void**)this = (void*)g_013f0934;
-        mpOwner = pOwner;
-    }
-};
-
-struct PlantSummarizerObj {     // SP::cPlantSummarizer, 0x0c bytes
-    void* mVtable;          // +0x00
-    int   m04;              // +0x04
-    void* mpOwner;          // +0x08
-    PlantSummarizerObj(void* pOwner)
-    {
-        *(void**)this = (void*)g_013ec458;
-        m04 = 0;
-        *(void**)this = (void*)g_013f0958;
-        *(void**)this = (void*)g_013f08f4;
-        mpOwner = pOwner;
-    }
-};
-
-struct ObjectTemplateDBFace {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(void* p);
-};
-
-// @ 0x004DB470
-void cSPEditorSpeciesManager::Init()
-{
-    void* mgr;
-    void* server;
-
-    ScratchSlots<1>();
-    FUN_004d34f0();
-    FUN_004dd060();
-    server = FUN_00883860();
-    mMessageRegistration.Init(server, (int)this, (int)DAT_013f09c0, 2);
-
-    mgr = FUN_0067de20();
-    if (mgr != 0) {
-        new (aSimulator_013f09b4, 0, 0, 0, 0) SpeciesCheatObj();
-    }
-
-    if (DAT_015d9c64 == 0) {
-        DAT_015d9c64 = 1;
-        if (FUN_0067cb40() != 0) {
-            ((ObjectTemplateDBFace*)FUN_0067cb40())->v31(
-                new (aSimSpecies_013f097c, 0, 0, 0, 0) SpeciesSummarizerObj(this));
-            ((ObjectTemplateDBFace*)FUN_0067cb40())->v31(
-                new (aSimPlant_013f0918, 0, 0, 0, 0) PlantSummarizerObj(this));
-        }
-    }
 }

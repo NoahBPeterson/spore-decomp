@@ -661,7 +661,7 @@ void* SList_s00fc_c260::Dtor(unsigned flags)
 namespace rw {
 SList_s00fc_c260::SList_s00fc_c260()
 {
-    vftable = (void*)0x1491ef8;
+    vftable = (void*)g_1491ef8;
     mHead = 0;
     mTail = 0;
     mLength = 0;

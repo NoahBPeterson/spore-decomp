@@ -79,10 +79,12 @@ struct S_00c8e820 {  // defined in SPGonzago/SmallFunctions.cpp
 struct cSList_s00fc_c200 {  // defined in SPMovie/SmallFunctions.cpp
     void SetField18(int);  // 0x00fcc200
 };
+namespace EA { namespace ResourceMan { class Key; } }
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
     int GetMatchingCreatureKeys(SP::ProfileVector&, SP::cSpeciesArchetype_s004d_f2d0*, int, int, bool);  // 0x004dfff0
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
+    SP::cSpeciesProfile_s004d_f2d0* GetProfile(EA::ResourceMan::Key const&);  // 0x004df550
     SP::cSpeciesArchetype_s004d_f2d0* GetSpeciesArchetype(unsigned int, unsigned int);  // 0x004e0050
 }; }
 struct SimHashOwner {  // defined in SPGonzago/_at_00bb0000.cpp
@@ -587,6 +589,7 @@ public:
     void Reset();                                         // 0x00cc5b50
     void CollectResourceKeys(cSPVectorKeys* pOut);        // 0x00cc5bc0
     const wchar_t* GetStatString(int type);              // 0x00cc6f50
+    void RebuildResourceObjects(int unused);             // 0x00cc6fc0
 
     cGonzagoTimer        mGrowthUpdateTimer;   // +0x10
     cGonzagoTimer        mGrowthEventTimer;    // +0x30
@@ -2186,4 +2189,57 @@ const wchar_t* cNpcTribeController::GetStatString(int type)
         ((eastl::basic_string<wchar_t, eastl::allocator>*)&((TribeStatus_s00cc6f50*)this)->mpBegin)->sprintf(L"Num Tribes: %d", tribes.size());
     }
     return ((TribeStatus_s00cc6f50*)this)->mpBegin;
+}
+
+extern "C" void* __cdecl memmove(void* dst, const void* src, unsigned int n);   // 0x011e0744
+// defined in SPGonzago/_at_00b90000.cpp
+struct S96600 { void fn(unsigned int* position, unsigned int* value); };   // 0x00b96600
+
+// The vectors as this function uses them, at their retail offsets (the class above places them lower).
+template <class T>
+struct SpVec_s00cc6fc0 {
+    T* mpBegin;       // +0x00
+    T* mpEnd;         // +0x04
+    T* mpCapacity;    // +0x08
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    T& operator[](unsigned int i) { return mpBegin[i]; }
+    T* erase(T* first, T* last)
+    {
+        memmove(first, last, (unsigned int)((char*)mpEnd - (char*)last));
+        mpEnd -= (last - first);
+        return first;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity) {
+            T* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((S96600*)this)->fn((unsigned int*)mpEnd, (unsigned int*)&value);
+        }
+    }
+};
+struct HerdPoint_s00cc6fc0 { unsigned int mData[3]; };      // a species resource key
+struct TribeVectors_s00cc6fc0 {
+    char                                 mPad00[0x7c];
+    SpVec_s00cc6fc0<HerdPoint_s00cc6fc0> mHerdPoints;        // +0x7c
+    char                                 mPad88[0x48];
+    SpVec_s00cc6fc0<unsigned int>        mResourceObjects;   // +0xd0
+};
+
+// @ 0x00cc6fc0
+// Refills the resource objects with the species profile of every herd point's key.
+void cNpcTribeController::RebuildResourceObjects(int)
+{
+    SP::cSPEditorSpeciesManager_s004d_f2d0* pManager =
+        (SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance();
+    TribeVectors_s00cc6fc0* self = (TribeVectors_s00cc6fc0*)this;
+    self->mResourceObjects.clear();
+    const unsigned int n = self->mHerdPoints.size();
+    for (unsigned int i = 0; i < n; ++i)
+        self->mResourceObjects.push_back(
+            (unsigned int)pManager->GetProfile(*(const EA::ResourceMan::Key*)&self->mHerdPoints[i]));
+    ValidateAllTribes();
 }

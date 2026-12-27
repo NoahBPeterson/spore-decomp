@@ -387,10 +387,92 @@ unsigned __int64 EA::ResourceMan::PFIndexModifiable::GetAllocatedBytes() const
     return sum;
 }
 
-// @ 0x006beb60
-bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& a1, unsigned int & a2, unsigned int a3, bool a4)
+// The index's hash map of records, as its insert functions see it.
+struct IndexRecordInfo {
+    uint64         mnPosition;              // +0x00
+    uint32         mnSize;                  // +0x08
+    uint32         mnMemorySize;            // +0x0c
+    unsigned short mnCompressionType;       // +0x10
+    bool           mbSaved;                 // +0x12
+};
+
+// The map's end, its last bucket read through a pointer as retail does.
+static __forceinline RecordIterator EndOf(const RecordMap& map)
 {
-    // TODO(partial): index serialization (hashtable walk + DBPF record formatting).
+    _ReadWriteBarrier();
+    RecordNode** const bucket = map.mpBucketArray + map.mnBucketCount;
+    return RecordIterator(*(RecordNode* volatile*)bucket, bucket);
+}
+
+// Writes the index as ReadFromMemory reads it: a header word that says which key parts all records share, those
+// parts, then each record without them.
+// @ 0x006beb60
+bool EA::ResourceMan::PFIndexModifiable::WriteToMemory(void *& data, unsigned int & size, unsigned int count, bool allSaved)
+{
+    RecordMap& records = (RecordMap&)mIndex;
+    bool constantType = true;
+    bool constantGroup = true;
+    bool constantInstanceHigh = true;
+    uint32 type = 0;
+    uint32 group = 0;
+
+    RecordIterator it = records.begin();
+    if (mIndex.mnElementCount != 0) {
+        type = it->mKey[1];
+        group = it->mKey[2];
+        ++it;
+    } else {
+        constantType = false;
+        constantGroup = false;
+    }
+    for (const RecordIterator end = EndOf(records); it != end; ++it) {
+        constantType = constantType && it->mKey[1] == type;
+        constantGroup = constantGroup && it->mKey[2] == group;
+    }
+
+    uint32 recordSize = 9 * sizeof(uint32);
+    size = sizeof(uint32);
+    if (constantType) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
+    }
+    if (constantGroup) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
+    }
+    if (constantInstanceHigh) {
+        size += sizeof(uint32);
+        recordSize -= sizeof(uint32);
+    }
+    size += recordSize * count;
+
+    data = mpAllocator->Alloc(size, "Resource/PFIndex", 0);
+    if (data) {
+        uint32* words = (uint32*)data;
+        uint32 index = 0;
+        words[index++] = (constantType ? 1 : 0) | (constantGroup ? 2 : 0) | (constantInstanceHigh ? 4 : 0);
+        if (constantType)
+            words[index++] = type;
+        if (constantGroup)
+            words[index++] = group;
+        words[index++] = 0;                 // the instances' high half
+
+        for (RecordConstIterator record = records.begin(), end = EndOf(records); record != end; ++record) {
+            if (!constantType)
+                words[index++] = record->mKey[1];
+            if (!constantGroup)
+                words[index++] = record->mKey[2];
+            words[index++] = record->mKey[0];
+            const uint64 offset = record->mInfo.mOffset;
+            words[index++] = (uint32)offset;
+            words[index++] = (uint32)(offset >> 32);
+            words[index++] = record->mInfo.mSize;
+            words[index++] = record->mInfo.mnMemorySize;
+            const IndexRecordInfo& info = (const IndexRecordInfo&)record->mInfo;
+            words[index++] = info.mnCompressionType | ((info.mbSaved || allSaved) ? 0x10000 : 0);
+        }
+        return true;
+    }
     return false;
 }
 
@@ -525,14 +607,6 @@ void PFHoleTable::FUN_006bef70(uint32 a, uint32 b)
     v->mExtentHi = b;
 }
 
-// The index's hash map of records, as its insert functions see it.
-struct IndexRecordInfo {
-    uint64         mnPosition;              // +0x00
-    uint32         mnSize;                  // +0x08
-    uint32         mnMemorySize;            // +0x0c
-    unsigned short mnCompressionType;       // +0x10
-    bool           mbSaved;                 // +0x12
-};
 struct IndexRecord {
     EA::ResourceMan::Key mKey;              // +0x00
     IndexRecordInfo      mInfo;             // +0x10

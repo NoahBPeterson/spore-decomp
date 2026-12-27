@@ -4,6 +4,7 @@
 
 #include "game/types.h"
 #include "EA/ArgScript/cCommandBase.h"
+#include "EA/Text/Font.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/IO/StreamAdapter.h"
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
@@ -139,7 +140,9 @@ struct cVolumeDescLite {
 };
 struct cBlockCommandBase {
   virtual ~cBlockCommandBase() throw();   // 0x0083cd90
-  char pad[0x34];
+  char pad[0x2c];
+  char* mpOwner;                          // +0x30, the object whose cState part is at +0xc
+  int m34;
 };
 struct cVolumeStateLite {
   char pad[8];
@@ -151,6 +154,7 @@ struct cVolumeEffectCommand : cBlockCommandBase {
   cVolumeStateLite mVolumeState;  // +0x38
   EString mDescName;              // +0x130
   virtual void Execute(void* args);
+  void OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state);
 };
 struct ArgErrBuf { void* m[4]; };
 #define ARG_THROW(msg) do { ArgErrBuf _eb; ErrorStringCtor(&_eb, (msg)); _CxxThrowException(&_eb, (_ThrowInfo*)&g_TI_cError); } while (0)
@@ -329,20 +333,50 @@ SP::cVolumeDescription::cVolumeDescription(const cVolumeDescription& source)
                       copy.mpAddress);
 }
 
-// @ 0x007eea90
-extern "C" void VolumeEffectOnRegister(char* font, void* arg, int param3)
-{
-  int v = (param3 == 0) ? 0 : param3 - 0xc;
-  *(int*)(font + 4) = v;
-  extern void FUN_0083c780(void*, int);
-  FUN_0083c780(arg, param3);
-  const char* names[] = {"alpha", "color", "slicespacing", "material", "volumeset"};
-  for (int i = 0; i < 5; ++i) {
-    void* cmd = operator new(0x10, "ArgScript/Volume", 0, 0, 0, 0);
-    CommandBaseCtor((CommandBase*)cmd);
-    typedef void(__thiscall * F0)(void*, const char*, void*);
-    ((F0)VSLOT(font, 0x18))(font, names[i], cmd);
+namespace EA { namespace ArgScript {
+class cIParser;
+struct cBlockCommandBase { void OnRegister(cIParser* parser, cState* state); };   // 0x0083c780
+} }
+
+// The five commands the "volume" block registers: each is a cCommandBase with its own vtable.
+extern char VtblVolumeAlpha;         // 0x01414768
+extern char VtblVolumeColor;         // 0x01414780
+extern char VtblVolumeSliceSpacing;  // 0x01414798
+extern char VtblVolumeMaterial;      // 0x014147b0
+extern char VtblVolumeSet;           // 0x014147c8
+extern const char* g_VolumeCommandNames[5];  // 0x01540390
+#define VOLUME_SUBCOMMAND(type, vtbl) \
+  struct __declspec(novtable) type : EA::ArgScript::cCommandBase { \
+    int m0c; \
+    type() { *(void**)this = &vtbl; } \
   }
+VOLUME_SUBCOMMAND(VolumeAlphaCommand, VtblVolumeAlpha);
+VOLUME_SUBCOMMAND(VolumeColorCommand, VtblVolumeColor);
+VOLUME_SUBCOMMAND(VolumeSliceSpacingCommand, VtblVolumeSliceSpacing);
+VOLUME_SUBCOMMAND(VolumeMaterialCommand, VtblVolumeMaterial);
+VOLUME_SUBCOMMAND(VolumeSetCommandObject, VtblVolumeSet);
+
+// @ 0x01217240 __unwindfunclet$?OnRegister@cVolumeEffectCommand@@QAEXPAVcIParser@ArgScript@EA@@PAUcState@34@@Z$0
+
+// register the block's five sub-commands
+// @ 0x007eea90
+void cVolumeEffectCommand::OnRegister(EA::ArgScript::cIParser* parser, EA::ArgScript::cState* state)
+{
+  mpOwner = state ? (char*)state - 0xc : 0;
+  ((EA::ArgScript::cBlockCommandBase*)this)->OnRegister(parser, state);
+  // SetUserData shares its code with the block command's SetChildState (0x00fd9450)
+  ((EA::Text::Font*)this)->EA::Text::Font::SetUserData(&mVolumeState);
+  typedef void(__thiscall * AddCommandFn)(void*, const char*, void*);
+  VolumeAlphaCommand* alpha = new ("ArgScript/VolumeAlpha", 0, 0, 0, 0) VolumeAlphaCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[0], alpha);
+  VolumeColorCommand* color = new ("ArgScript/VolumeColor", 0, 0, 0, 0) VolumeColorCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[1], color);
+  VolumeSliceSpacingCommand* slice = new ("ArgScript/VolumeSliceSpacing", 0, 0, 0, 0) VolumeSliceSpacingCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[2], slice);
+  VolumeMaterialCommand* material = new ("ArgScript/VolumeMaterial", 0, 0, 0, 0) VolumeMaterialCommand;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[3], material);
+  VolumeSetCommandObject* set = new ("ArgScript/VolumeSet", 0, 0, 0, 0) VolumeSetCommandObject;
+  ((AddCommandFn)VSLOT(this, 0x18))(this, g_VolumeCommandNames[4], set);
 }
 
 // @ 0x007eec80

@@ -3065,17 +3065,20 @@ __declspec(noinline) void ScriptVariantTable::FreeNodes(void** buckets, unsigned
 // @ 0x00711380
 __declspec(noinline) void FixedClear::clear()
 {
-    if (mFlag1c == 0) {
+    if (mFlag1c != 0) {
+        mFlag1c = 0;
+    } else {
         for (int i = 0; i < (int)mCount; ++i) {
             ReleaseObject(mItems[i]);
             mItems[i] = 0;
         }
-    } else {
-        mFlag1c = 0;
     }
-    void* pNewEnd = AssignCopyRef(mpEnd, mpEnd, mpBegin);
-    DestroyRange(pNewEnd, mpEnd);
-    mpEnd = (char*)mpEnd - ((char*)mpEnd - (char*)mpBegin);
+    VecBase* tail = (VecBase*)&mpBegin;
+    void** first = (void**)tail->mpBegin;
+    void** last = (void**)tail->mpEnd;
+    void* pNewEnd = AssignCopyRef(last, last, first);
+    tail->DestroyRange((void**)pNewEnd, (void**)tail->mpEnd);
+    tail->mpEnd -= (int32_t)(last - first);
     mCount = 0;
 }
 
@@ -3457,6 +3460,41 @@ bool MaterialManagerCore::Shutdown()
     for (int i = 1; i < 0x100; ++i)
         SP::ClearPSFragment(i);
     return true;}
+
+// EA::AutoRefCount<cMaterialInternal> as far as resize uses it: the fill value is an empty one.
+struct MaterialRef_s00712280 {
+    IFileParserW* mpObject;
+    MaterialRef_s00712280() : mpObject(0) {}
+    ~MaterialRef_s00712280() { if (mpObject) mpObject->Release(); }
+};
+
+// @ 0x0120ff90
+// (the unwind funclet of resize below)
+// @ 0x00712280
+// eastl::vector<AutoRefCount<cMaterialInternal>>::resize(n)
+void MatRefVec::resize(uint32_t n)
+{
+    SP::cMaterialInternal** pEnd = mpEnd;
+    uint32_t nSize = (uint32_t)(pEnd - mpBegin);
+    if (n > nSize) {
+        {
+            const MaterialRef_s00712280 zero;
+            ((VecIns*)this)->DoInsertValues(pEnd, n - nSize, &zero);
+            __assume(zero.mpObject == 0);
+        }
+        return;
+    }
+    SP::cMaterialInternal** first = mpBegin + n;
+    void** pos = AssignWeak14((void**)pEnd, (void**)pEnd, (void**)first);
+    // __stdcall, but retail passes the vector in ecx as if it were a member.
+    union {
+        void (__stdcall* mpFree)(RC14**, RC14**);
+        void (MatRefVec::*mpMember)(RC14**, RC14**);
+    } release;
+    release.mpFree = &RangeWeakRelease;
+    (this->*release.mpMember)((RC14**)pos, (RC14**)mpEnd);
+    mpEnd -= (pEnd - first);
+}
 
 // @ 0x00712450
 void MaterialManagerCore::Update()

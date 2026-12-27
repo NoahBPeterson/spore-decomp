@@ -1648,8 +1648,18 @@ void FUN_00629de0(cSPPlayMode_s0062_9c50* m)
 { (void)m; }
 
 // @ 0x0062a1a0
-void StopWalk(cSPPlayMode_s0062_9c50* m, void* a, int b)
-{ (void)m; (void)a; (void)b; }
+void SP::cSPPlayMode::StopWalk(SP::cAnimatingCreature* creature, unsigned int id)
+{
+  mActionMode.SetIdleAnimation(creature, id, false, false);
+  mAnimation.StartNewAnimation(id, 0x4330667, true, 0, 0);
+  cAppModeEditorBasePhoto* ed = RetailEditor(mEditorBaseMode);
+  if (id != ed->momId) {
+    uint32_t index = reinterpret_cast< ::cSPPlayMode*>(this)->GetAnimatedBabyIndex(id);
+    uint32_t count = (uint32_t)(ed->babies.mpEnd - ed->babies.mpBegin);
+    if (index < count)
+      ed->babies.mpBegin[index].b18 = 0;
+  }
+}
 
 static inline bool IsSameTargetPos(const SP::cSPPlayMode_Creature* creature, const cSPVector3& targetPos)
 {
@@ -1820,32 +1830,26 @@ void SP::cSPPlayMode::PostSnapShotSetup()
 }
 
 // @ 0x0062a760
-static __forceinline void WakeupCreatureInl(cSPPlayMode_s0062_9c50* m)
+__declspec(noinline) void SP::cSPPlayMode::WakeupCreature()
 {
-  if (*(char*)((char*)m + 0x1f0) != 0) {
-    void* ui = *(void**)((char*)m + 0x1f8);
-    if (ui != 0) {
-      ((void(__thiscall*)(void*))Vt(ui)[3])(ui);
-      ui = *(void**)((char*)m + 0x1f8);
-      if (ui != 0) {
-        *(void**)((char*)m + 0x1f8) = 0;
-        ((void(__thiscall*)(void*))Vt(ui)[1])(ui);
-      }
+  if (mSleeping) {
+    if (mSleepEffect) {
+      mSleepEffect->Stop(::EA::Swarm::cIVisualEffect::tTransitionType(0));
+      mSleepEffect.Reset();
     }
   }
-  uint8_t b = *(uint8_t*)((char*)m + 0x1f1);
-  *(void**)((char*)m + 0x200) = 0;
-  *(float*)((char*)m + 0x1f4) = 0.0f;
-  *(uint8_t*)((char*)m + 0x1f0) = 0;
-  if (b > 1) {
-    if (b == 3) { /* effect trigger; see partial.txt */ }
-    *(uint8_t*)((char*)m + 0x1f1) = 0;
-    *(int*)((char*)m + 0x1fc) = 0;
-    reinterpret_cast< ::cSPPlayMode*>(m)->SetAllBabySitUp();
+  unsigned char mode = mSitting;
+  mIdleTime = 0.0f;
+  mSleepAnimChangeTime = 0.0f;
+  mSleeping = false;
+  if (mode >= 2) {
+    if (mode == 3)
+      mAnimation.StartNewAnimation(RetailEditor(mEditorBaseMode)->momId, 0x4079859, false, 1, 0);
+    mSitting = 0;
+    mSitAnimChangeTime = 0.0f;
+    reinterpret_cast< ::cSPPlayMode*>(this)->SetAllBabySitUp();
   }
 }
-
-__declspec(noinline) void SP::cSPPlayMode::WakeupCreature() { WakeupCreatureInl(reinterpret_cast<cSPPlayMode_s0062_9c50*>(this)); }
 
 struct ISubMode_0062a7f0 {
   PV4 PV2

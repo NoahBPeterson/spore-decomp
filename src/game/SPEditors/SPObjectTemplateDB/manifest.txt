@@ -16,6 +16,8 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetSupportedTypes@cParameterResourceFactory@SP@@QAEIPAII@Z  00558e70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@cParameterResourceFactory@SP@@QAE_NII@Z  00558eb0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CreateResource@cParameterResourceFactory@SP@@QAE_NPAUIPFRecord@@AAPAUResourceObject@2@HI@Z  00558ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?sub@c5590c0@W1G2_58@Editor@@QAEDPAX0HH@Z  005590c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0c5594e0@W1G2_58@Editor@@QAE@XZ  005594e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?Init@cSPObjectTemplateDB_s0055_98b0@SP@@QAE_NXZ  005598b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamId@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a550  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetParamType@cCityMusicSummarizer@Audio@SP@@QAEII@Z  0055a9d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -54,6 +56,8 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RemovePriorityConstraint@cSPObjectTemplateDB_s0056_1970@SP@@QAEXI@Z  00562710  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SetExcludedParameter@cSPObjectTemplateDB_s0056_1970@SP@@QAEXH@Z  00562790  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?ClearExcludedParameter@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  005628b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562d50@LookupDB@SP@@QAEXPAX0@Z  00562d50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562e90@LookupDB@SP@@QAE_NPAX00@Z  00562e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FindAssetIndex@LookupDB@SP@@QAEHABUResourceKey@@@Z  005631e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetFeatureVector@cSPObjectTemplateDB_s0056_34e0@SP@@UAE_NIAAVcFeatureVector_s0056_34e0@Traits@2@@Z  00563910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FindSummaryByID@cSPObjectTemplateDB_s0056_34e0@SP@@UAEPAXABI@Z  005639a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

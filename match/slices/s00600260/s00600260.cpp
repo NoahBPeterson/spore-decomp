@@ -177,7 +177,6 @@ class cSPUISettings : public cSettingsTab {
  public:
   virtual bool DoMessage(uint32_t message, UIMsg* pMsg);   // 0x006002d0 (ret 8)
   virtual bool OnModalWindowEnd(uint32_t message);          // 0x006008c0
-  void ShowWindow();                                        // 0x00600ab0
   cSPUILayoutHead mLayout;                                  // +0x08
   cSPUILayout* mpSettingsLayout;                            // +0x14
   uint32_t mPad18[3];                                       // +0x18..0x23
@@ -205,21 +204,6 @@ struct MessageServerStub {
 };
 MessageServerStub* MessageServer();    // 0x0067dcc0
 
-// Effects manager: +0x2c creates or fetches an effect window.
-struct EffectsManagerStub {
-  PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-  virtual bool AcquireEffect(uint32_t id, int arg, IWindow** out);   // +0x2c
-};
-EffectsManagerStub* EffectsManager();  // 0x0067ddd0
-
-// Layout-manager singleton, used to hide every world while the modal page is up.
-class cSPUILayoutManager {
- public:
-  void SetAllWorldsVisibility(bool visible);   // 0x008106a0
-  void SetWorldFlag(uint32_t id, bool on);     // 0x00810660
-};
-cSPUILayoutManager* LayoutManager();   // 0x0080fee0
-
 struct cPropertySubList {
   uint32_t mPad00[0x46];       // +0x00..0x117
   uint32_t mModalActive;       // +0x118
@@ -233,8 +217,6 @@ extern cDirectPropertyList* sAppProperties;  // 0x015fd918
 
 IWindow* FUN_00807600(const wchar_t* name, IWindow** out, void* unused);  // 0x00807600
 IWinText* FUN_005ff680(IWindow* p);                                       // 0x005ff680
-void FUN_00809910(IWindow* p);                                            // 0x00809910
-void SPUIHelpers_BeginModal(IWindow* p, int a, int b);                    // 0x008099a0
 
 namespace SP {
 // Localized-text holder (0x14 bytes).
@@ -274,31 +256,6 @@ cGraphicsTab::~cGraphicsTab() {
   for (GraphicsTabEntry* p = mEntries.mpBegin; p < mEntries.mpEnd; ++p) p->~GraphicsTabEntry();
   if (mEntries.mpBegin && ((AllocHeader*)mEntries.mpBegin)[-1].mAllocSize != 0)
     operator delete(mEntries.mpBegin);
-}
-
-// @ 0x00600ab0
-void cSPUISettings::ShowWindow() {
-  IWindow* pPage = mpSettingsLayout->FindWindowByID(0x43c8b98, 1);
-  if (sAppProperties->mpModalSub->mModalActive) FUN_00809910(pPage);
-  pPage->HandleMessage((IWindow*)this);
-  mpSettingsLayout->FindWindowByID(0xaded51d5, 1)->HandleMessage((IWindow*)this);
-  mpSettingsLayout->FindWindowByID(0x8bdd39ec, 1)->HandleMessage((IWindow*)this);
-  mpSettingsLayout->FindWindowByID(0x3af239c4, 1)->HandleMessage((IWindow*)this);
-  mpSettingsLayout->FindWindowByID(0x9a0474a, 1)->HandleMessage((IWindow*)this);
-
-  EffectsManagerStub* pEffects = EffectsManager();
-  if (pEffects) {
-    mEffectWindow = (IWindow*)0;
-    if (pEffects->AcquireEffect(0x4c4ba0a9, 0, &mEffectWindow.mpObject))
-      mEffectWindow.mpObject->Activate(false);
-  }
-
-  cSPUILayoutManager* pLayouts = LayoutManager();
-  pLayouts->SetAllWorldsVisibility(false);
-  pLayouts->SetWorldFlag(0x5b598f7, true);
-  pLayouts->SetWorldFlag(0x5b598f6, true);
-  MessageServer()->Post(0x6203fdc, 0, 0);
-  SPUIHelpers_BeginModal(pPage, 0, 1);
 }
 
 // @ 0x00600c00

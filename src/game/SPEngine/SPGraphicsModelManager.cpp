@@ -5210,15 +5210,25 @@ void SP::cModelWorld::ShutdownModel(SP::cMWModelInternal& model)
         (*it)->OnDestroy(&model);
 }
 
+// rbtree<uint32_t, ...>::find (0x00e5c780), under the names SPCreatureAnimManager.cpp defines it with: the iterator is
+// returned through a hidden pointer because it has a copy constructor.
+struct EntryIter {
+    RbNodeU* p;
+    EntryIter(const EntryIter& o) : p(o.p) {}
+};
+struct EntryMap { EntryIter Find(const unsigned int& key); };   // 0x00e5c780
+struct FeedbackEventOwner_s00746cc0 {
+    char mPad0[0xc];
+    CompactMapUU mEvents;                                       // +0x0c (anchor at +0x10)
+    cFeedbackEvent* FUN_00746cc0(unsigned int key);
+};
+
 // @ 0x00746cc0
-int FUN_00746cc0(int self, int key)
+cFeedbackEvent* FeedbackEventOwner_s00746cc0::FUN_00746cc0(unsigned int key)
 {
-    int it;
-    // find(key) yields node or anchor; return value at +0x14 when found.
-    (void)key;
-    it = 0;
-    if (it != self + 0x10)
-        return *(int*)(it + 0x14);
+    EntryIter it = reinterpret_cast<EntryMap*>(&mEvents)->Find(key);
+    if (it.p != &mEvents.mAnchor)
+        return it.p->mValue;
     return 0;
 }
 

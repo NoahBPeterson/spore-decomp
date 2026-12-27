@@ -26,7 +26,7 @@ struct cArrayCopyDst {
     cArrayCopyDst* Assign(const cArrayCopySrc& src);
 };
 
-// @ 0x01012f30  (source in match/slices/s01012f30/s01012f30.cpp)
+// 0x01012f30, defined in src/game/SPGonzago/_at_01012f30.cpp
 cArrayCopyDst* cArrayCopyDst::Assign(const cArrayCopySrc& src)
 {
     mKey = src.mKey;

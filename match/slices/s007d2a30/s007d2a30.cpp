@@ -149,7 +149,6 @@ struct AnimVec {                       // eastl::vector<cAnimationCurve, ...>: 0
     uint32_t         mAlloc2;          // +0x10
     void  DoInsertValue(cAnimationCurve* position, unsigned n, const cAnimationCurve& value);  // 0x007d2a30
     void  Insert(cAnimationCurve* position, const cAnimationCurve& value);                     // 0x007d3210
-    void  Resize(unsigned n);                                                                  // 0x007d3770
     cAnimationCurve* Erase(cAnimationCurve* first, cAnimationCurve* last);                     // 0x007d2990
     void  DestroyRange(cAnimationCurve* first, cAnimationCurve* last);                         // 0x007d08e0
     cAnimationCurve* Allocate(unsigned n, cAnimationCurve* first, cAnimationCurve* last);      // 0x007d2610
@@ -280,15 +279,6 @@ void SplitVec::Insert(cSplitController* position, const cSplitController& value)
     mpBegin    = buf;
     mpEnd      = end;
     mpCapacity = buf + newCap;
-}
-
-// @ 0x007d3770
-void AnimVec::Resize(unsigned n) {
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        DoInsertValue(mpEnd, n - (unsigned)(mpEnd - mpBegin), cAnimationCurve());
-    } else {
-        Erase(mpBegin + n, mpEnd);
-    }
 }
 
 // @ 0x007d3860

@@ -101,7 +101,6 @@ struct AutoRefSlot {
 };
 
 #include "EA/UTFWin/MultiHeapObject.h"
-void SList_SetAllocator(void* p, void* a);
 extern "C" void* __cdecl FUN_005ca960(void* o) throw(...);           // 0x005ca960 interface_cast
 
 struct SListObj { }; // 0x00985db0
@@ -410,15 +409,13 @@ void State::SetAllocatorObj()
 bool State::InitWith(int v)
 {
     ((::ActionBaseObj*)this)->SetEvent((void*)(v));
-    void* w = mpValueInterp;
-    if (w) {
-        void* s = VCallR(w, 0xc);
-        if (s) {
-            void* src = mpOwnerWin;
-            if (src)
-                SList_SetAllocator(s, VCallR(src, 0x1c));
+    if (CastObj* w = (CastObj*)mpValueInterp) {
+        if (SListObj* list = w->Cast(0x254a4bb)) {
+            SListObj_s0098_5db0* const s = (SListObj_s0098_5db0*)list;
+            if (mpOwnerWin)
+                s->SetAllocator((int)((AllocSrc*)mpOwnerWin)->GetAllocator());
             else
-                SList_SetAllocator(s, 0);
+                s->SetAllocator(0);
         }
     }
     return true;

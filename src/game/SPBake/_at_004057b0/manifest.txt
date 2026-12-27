@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_004057b0.cpp  ?Update@StreamingSystem@@QAEXXZ  004057b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include

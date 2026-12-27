@@ -3653,6 +3653,28 @@ static __forceinline cCellUIView_s00e50f60* CellUIView_s00e50f60() { return (cCe
 
 extern const float g_13ec4d0;                               // 0x013ec4d0
 
+static __forceinline bool Contains_s00e50590(const int* ids, int n, int id)
+{
+    for (int j = 0; j < n; ++j) {
+        if (id == ids[j])
+            return true;
+    }
+    return false;
+}
+
+// @ 0x00e50590
+// Removes from list every entry that is not one of ids, filling each hole with the last entry.
+void FUN_00e50590(int* list, uint32_t* count, int* ids, int n)
+{
+    for (int i = 0; i < (int)*count; ++i) {
+        if (!Contains_s00e50590(ids, n, list[i])) {
+            list[i] = list[*count - 1];
+            --*count;
+            --i;
+        }
+    }
+}
+
 // @ 0x00e50f60
 __declspec(noinline) void FUN_00e50f60(int n)
 {
@@ -19379,6 +19401,24 @@ void FUN_00e5ae80(CellObj_s00e5ae80* obj, float distance)
     }
 }
 
+// @ 0x00e5af30
+// Starts the second animation on every scored object that still has a model, then empties the list.
+void FUN_00e5af30()
+{
+    for (int i = 0; i < g_16b3c18; ++i) {
+        const int id = g_16b39e0[i].mId;
+        cObjectPool& cells = *(cObjectPool*)((SP::cCellGame*)gCellGame)->mCells;
+        CellObj_s00e5ae80* obj = (CellObj_s00e5ae80*)cells.Get(id);
+        if (obj != 0 && obj->mModelId != 0 && obj->mReady != 0) {
+            cObjectPool* models = (cObjectPool*)(gspCellGfx + 0x168);
+            cAnimatedEntry_s00e5ae80* entry = ((cModelRecord_s00e5ae80*)models->At(obj->mModelId))->mpEntry;
+            if (entry != 0)
+                entry->mpPlayer->Play(entry, 2, 1);
+        }
+    }
+    g_16b3c18 = 0;
+}
+
 // ---- cell camera / steering helpers (from slice s00e5b2e0)
 #include "EA/UTFWinControls/IWinButton.h"
 // The bytes disagree with SP::cCellGame / SP::cCellUI's generated offsets, so these are views.
@@ -21463,4 +21503,43 @@ bool sCellIsBehind(cCell* cell, const float* point)
         return true;
     return false;
 }
+}
+
+#include "SP/cIConfigManager.h"
+// The tutorial-hint fields of the cell game, which SP::cCellGame does not declare where retail reads them.
+struct cHintLevel_s00e52cd0 {
+    char pad00[0x1c];
+    int  mnLevel;                        // +0x1c: level the hint sequence has grown to
+    char pad20[0x30 - 0x20];
+    int  mnLevelEnd;                     // +0x30
+    char pad34[0x69 - 0x34];
+    bool mbActive;                       // +0x69
+};
+struct cCellGameHints_s00e52cd0 {
+    char pad0000[0x5190];
+    cHintLevel_s00e52cd0* mpHints;       // +0x5190
+    char pad5194[0x51cc - 0x5194];
+    float mfHintElapsed;                 // +0x51cc: time since the last hint
+    float mfHintDelay;                   // +0x51d0
+    int   mnHintId;                      // +0x51d4: pool handle of the pending hint
+};
+bool FUN_00e52c70();                     // 0x00e52c70: has the level-grown hint sequence run out?
+extern const float g_1485378;            // 0x01485378: seconds a hint may stay pending
+
+// @ 0x00e52cd0
+bool IsTutorialHintDue()
+{
+    cCellGameHints_s00e52cd0* const game = (cCellGameHints_s00e52cd0*)gCellGame;
+    if (!(game->mpHints->mnLevel == 1000 ||
+        SP::ConfigManager()->GetOption(0x04ea96cb) <= 0 ||
+        ((cCellGameHints_s00e52cd0*)gCellGame)->mfHintElapsed > g_1485378 ||
+        !((cCellGameHints_s00e52cd0*)gCellGame)->mpHints->mbActive ||
+        FUN_00e51430(((cCellGameHints_s00e52cd0*)gCellGame)->mpHints->mnLevel) - ((cCellGameHints_s00e52cd0*)gCellGame)->mpHints->mnLevelEnd < 15 ||
+        FUN_00e52c70() ||
+        ((SP::cCellUI*)gCellUI)->mbRetail938)) {
+        cObjectPool& cells = *(cObjectPool*)((SP::cCellGame*)gCellGame)->mCells;
+        if (cells.Get(((cCellGameHints_s00e52cd0*)gCellGame)->mnHintId) == 0)
+            return true;
+    }
+    return false;
 }

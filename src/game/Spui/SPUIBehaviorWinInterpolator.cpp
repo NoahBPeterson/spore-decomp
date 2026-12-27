@@ -32,6 +32,7 @@ struct ShadeColor {
     void CopyFromWindow();                      // @ 0x007ff600
     void Apply(float t, int a);                 // @ 0x007ff570
 };
+struct Mat4 { void Scale(const float* v); };     // 0x0095ea30
 struct Scale {
     char pad0[0xc];
     char mbFrom;      // +0xc
@@ -45,7 +46,7 @@ struct Scale {
     void Set(float from, float to);   // @ 0x007ff690
     void Set2(float v);               // @ 0x007ff6b0
     void SetDefault();                // @ 0x007ff6d0
-    void Apply(float t, int a);       // @ 0x007ff7c0
+    void Apply(float t, Mat4* a);     // @ 0x007ff7c0
 };
 // ---- items of slice s007fed20 end
 
@@ -79,14 +80,34 @@ void ShadeColor::CopyFromWindow()
     mColorFrom = (unsigned)(intptr_t)VCallR(w, 0x30);
 }
 
+extern "C" char g_141642c[];   // cSPUIBehaviorWinInterpolatorScale vtable
+extern "C" char g_14163e8[];   // its ref-count base vtable
+struct ValueInterpolatorObj { void* Base2Init(); };   // 0x007fba00
+class cSPUIBehaviorWinInterpolatorScale {
+public:
+    cSPUIBehaviorWinInterpolatorScale();
+    void* mpVtable;           // +0x00
+    void* mpRefCountVtable;   // +0x04
+    char pad8[4];
+    char mbFrom;              // +0x0c
+    char mbUseWin;            // +0x0d
+    char padE[0x18 - 0xe];
+    float mScaleTo;           // +0x18
+    float mScaleFrom;         // +0x1c
+    bool mbInit;              // +0x20
+};
+
 // @ 0x007ff620
-void ScaleCtor(void* self)
+cSPUIBehaviorWinInterpolatorScale::cSPUIBehaviorWinInterpolatorScale()
 {
-    *(char*)((char*)self + 0xc) = 0;
-    *(char*)((char*)self + 0x20) = 0;
-    *(char*)((char*)self + 0xd) = 1;
-    *(float*)((char*)self + 0x18) = 1.0f;
-    *(float*)((char*)self + 0x1c) = 1.0f;
+    ((ValueInterpolatorObj*)this)->Base2Init();
+    mbFrom = 0;
+    mbInit = 0;
+    mbUseWin = 1;
+    mpVtable = g_141642c;
+    mpRefCountVtable = g_14163e8;
+    mScaleTo = 1.0f;
+    mScaleFrom = 1.0f;
 }
 
 // @ 0x007ff690
@@ -111,22 +132,27 @@ void Scale::SetDefault()
 }
 
 // @ 0x007ff7c0
-void Scale::Apply(float t, int a)
+void Scale::Apply(float t, Mat4* a)
 {
-    void* w = *(void**)((char*)this + 0x10);
-    if (!w) return;
-    if (a == 0) {
-        mbInit = true;
-        if (mbUseWin && !mbFrom) {
-            VCallV(this, 0x28);
-            mbFrom = 1;
+    if (!mpWindow) return;
+    if (a != 0) {
+        if (mbInit) {
+            float tmp[3];
+            tmp[0] = mScale;
+            tmp[1] = mScale;
+            tmp[2] = 1.0f;
+            a->Scale(tmp);
         }
-        VCallV(w, 0x98);
-        float v = (1.0f - t) * mScaleFrom + mScaleTo * t;
-        mScale = v;
-        if (fabsf(v) < 0.03f) { mScale = 0.03f; return; }
-        if (fabsf(1.0f - v) < 0.03f) mScale = 1.0f;
-    } else if (mbInit) {
-        mScale = mScale;
+        return;
     }
+    mbInit = true;
+    if (mbUseWin && !mbFrom) {
+        VCallV(this, 0x28);
+        mbFrom = 1;
+    }
+    VCallV(mpWindow, 0x98);
+    float v = (1.0f - t) * mScaleFrom + mScaleTo * t;
+    mScale = v;
+    if (fabsf(v) < 0.03f) { mScale = 0.03f; return; }
+    if (fabsf(1.0f - v) < 0.03f) mScale = 1.0f;
 }

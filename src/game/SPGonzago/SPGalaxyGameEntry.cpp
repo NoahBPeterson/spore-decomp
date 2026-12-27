@@ -16777,11 +16777,11 @@ void SP::cGalaxyGameEntryUIStateMachine_s00df_1e70::UpdateSummaryCreatureName()
             pProfile->GetUiName((eastl::basic_string<wchar_t, eastl::allocator>&)name);
             SetStateSummaryText(8, 0x5b08744, (uint16_t*)name.mpBegin);
 
-            const bool bJump = pProfile->jump_level > 0;
             const bool bHerb = pProfile->herbivore_level > 0;
-            if (bJump && !bHerb)
+            const bool bCarn = pProfile->carnivore_level > 0;
+            if (bHerb && !bCarn)
                 nValue = 2;
-            else if (!bJump)
+            else if (!bHerb)
                 nValue = 1;
         }
     }

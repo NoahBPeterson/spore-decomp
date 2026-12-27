@@ -166,20 +166,6 @@ bool Collection::FUN_01133ad0(int add)
 }
 
 // ---------------------------------------------------------------------------
-// @ 0x01133b60  get first used node
-// ---------------------------------------------------------------------------
-int __fastcall FUN_01133b60(int p)
-{
-	// The field is read twice (original: `cmp [mem],0` then a reload for the return).
-	// A plain read is folded to `mov eax,[mem]; ret` by cl 13.10 and cl 15; the volatile
-	// first read keeps the separate compare.
-	int v = *(volatile int*)(p + 0x10);
-	if (v != 0)
-		return *(int*)(p + 0x10);
-	return 0;
-}
-
-// ---------------------------------------------------------------------------
 // @ 0x01133b70  free every node block
 // ---------------------------------------------------------------------------
 void Collection::FreeBlocks()
@@ -438,19 +424,6 @@ int* HeadList::FUN_01133f00(int* entry)
 	list[2] = list[2] + 1;
 	*list = (int)slot;
 	return entry;
-}
-
-// ---------------------------------------------------------------------------
-// @ 0x01133f40  destructor-like: notify, free storage, free self
-// ---------------------------------------------------------------------------
-void __fastcall FUN_01133f40(int p)
-{
-	void (*notify)(int) = *(void (**)(int))(p + 0xc);
-	if (notify != 0)
-		notify(p);
-	if (*(int*)(p + 0x10) != 0)
-		((System*)g_sys)->Free(*(void**)(p + 0x10), 0);
-	((System*)g_sys)->Free((void*)p, 0);
 }
 
 // ---------------------------------------------------------------------------

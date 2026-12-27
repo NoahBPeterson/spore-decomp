@@ -2,3 +2,5 @@
 ../src/game/cmn/_at_01133a80_b.cpp  _FUN_01133f80_01133f80  01133f80  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01133a80_b.cpp  ?GetBitsB@BitReader@@QAEIH@Z  01134a60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01133a80_b.cpp  ?Clear@Collection@core@audio@rw@@QAEXXZ  01133e30  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01133a80_b.cpp  ?FUN_01133b60@@YIPAVListDNode@core@audio@rw@@PAVCollection@234@@Z  01133b60  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01133a80_b.cpp  ?FUN_01133f40@@YIXPAUDecoder_s01133f40@@@Z  01133f40  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

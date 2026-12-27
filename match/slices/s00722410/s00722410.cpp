@@ -37,7 +37,6 @@ extern "C" void* __cdecl F_952790(void* a, void* b, void* c);                   
 struct ChartRec {
     char m[0x50];
     int* vecBegin; int* vecEnd; int* vecCap;
-    void* CopyFrom(const void* src);        // 0x007229f0
     void  SwapVecIfOwned(ChartRec* b);      // 0x00722ba0
 };
 // helper object used by FindOrInsertF / BuildTextureChart (3-dword vector at +4/+8)
@@ -128,36 +127,8 @@ void* __stdcall AllocConstruct38(int n, const void* a, const void* b)
     return p;
 }
 
-// @ 0x007229f0  (copy a chart record: 0x50-byte prefix + inner vector copy-ctor; thiscall, ret 4)
 struct IVec { int* b; int* e; int* c; void Fn473b00(const IVec* src); }; // 0x00473b00 vector copy-ctor (thiscall)
 
-void* ChartRec::CopyFrom(const void* src)
-{
-    const unsigned char* s = (const unsigned char*)src;
-    unsigned char* d = (unsigned char*)this;
-    *(int*)(d + 0x00) = *(const int*)(s + 0x00);
-    *(int*)(d + 0x04) = *(const int*)(s + 0x04);
-    *(int*)(d + 0x08) = *(const int*)(s + 0x08);
-    *(int*)(d + 0x0c) = *(const int*)(s + 0x0c);
-    *(int*)(d + 0x10) = *(const int*)(s + 0x10);
-    *(int*)(d + 0x14) = *(const int*)(s + 0x14);
-    *(int*)(d + 0x18) = *(const int*)(s + 0x18);
-    *(float*)(d + 0x1c) = *(const float*)(s + 0x1c);
-    *(float*)(d + 0x20) = *(const float*)(s + 0x20);
-    *(float*)(d + 0x24) = *(const float*)(s + 0x24);
-    *(int*)(d + 0x28) = *(const int*)(s + 0x28);
-    *(int*)(d + 0x2c) = *(const int*)(s + 0x2c);
-    *(int*)(d + 0x30) = *(const int*)(s + 0x30);
-    *(int*)(d + 0x34) = *(const int*)(s + 0x34);
-    *(int*)(d + 0x38) = *(const int*)(s + 0x38);
-    *(int*)(d + 0x3c) = *(const int*)(s + 0x3c);
-    *(int*)(d + 0x40) = *(const int*)(s + 0x40);
-    *(int*)(d + 0x44) = *(const int*)(s + 0x44);
-    *(int*)(d + 0x48) = *(const int*)(s + 0x48);
-    *(int*)(d + 0x4c) = *(const int*)(s + 0x4c);
-    ((IVec*)(d + 0x50))->Fn473b00((const IVec*)(s + 0x50));
-    return this;
-}
 
 // @ 0x00722b20  (map×::find-or-insert; thiscall, ret 4)
 struct FMap {

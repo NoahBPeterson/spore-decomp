@@ -115,19 +115,50 @@ bool OpenFile(wchar_t const * url)
 }
 }  // namespace EA::Process
 
+namespace EA { namespace Text { extern "C" unsigned int GetCharacterAsUTF16(wchar_t*, unsigned int, char const*, int); } }  // 0x0093cf60
+
 // @ 0x00935f80
-void Process_OpenFileA(const char* path)
+bool Process_OpenFileA(const char* path)
 {
-    (void)path;
+    wchar_t buffer[260];
+    EA::Text::GetCharacterAsUTF16(buffer, 260, path, -1);
+    return EA::Process::OpenFile((const wchar_t*)buffer);
 }
+
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*) throw();  // 0x00429580
+};
+struct BrowserString_s00935fb0 : cWString {
+    BrowserString_s00935fb0(const wchar_t* text) {
+        mpBegin = 0;
+        mpEnd = 0;
+        mpCapacity = 0;
+        RangeInitialize(text);
+    }
+    ~BrowserString_s00935fb0() {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+    void append(const wchar_t* text) {
+        const wchar_t* textEnd = text;
+        while (*textEnd)
+            ++textEnd;
+        ((WStr_s0042_92a0*)this)->Append((const unsigned short*)text, (const unsigned short*)(text + (textEnd - text)));
+    }
+};
+extern "C" __declspec(dllimport) unsigned int __stdcall ShellExecuteW(void*, const wchar_t*, const wchar_t*, const wchar_t*, const wchar_t*, int);
 
 // @ 0x00935fb0
 namespace EA {
 namespace Process {
-bool OpenBrowser(wchar_t const * url, bool a2)
+bool OpenBrowser(wchar_t const * url, bool newWindow)
 {
-    (void)url;
-    return false;
+    bool result = false;
+    BrowserString_s00935fb0 command(L"url:");
+    command.append(url);
+    if (ShellExecuteW(0, L"open", url, 0, 0, 1) > 0x20)
+        result = true;
+    return result;
 }
 }
 }  // namespace EA::Process

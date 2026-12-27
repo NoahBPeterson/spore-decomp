@@ -191,7 +191,6 @@ class RenderingContext { public:
     void BeginContent();                             // 0x008ef550
     void Reset();                                    // 0x008ef6d0
     void AddTextRun(const wchar_t* s, unsigned n, int style);      // 0x008efa50
-    void AddLineBreak(const wchar_t* s, unsigned n, int style);    // 0x008efa90
 };
 }}}
 
@@ -512,15 +511,6 @@ void RenderingContext::AddTextRun(const wchar_t* s, unsigned n, int style)
 {
     mTypesetter.SetRunStyle(style);
     mTypesetter.AddTextRun(s, n);
-    mFlag574 = 0;
-    mfSelectionStart = 0.0f;
-}
-
-// @ 0x008efa90
-void RenderingContext::AddLineBreak(const wchar_t* s, unsigned n, int style)
-{
-    mTypesetter.SetRunStyle(style);
-    mTypesetter.AddLineBreak(s, n, 0, 0);
     mFlag574 = 0;
     mfSelectionStart = 0.0f;
 }

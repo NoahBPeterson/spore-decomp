@@ -12,6 +12,7 @@ extern "C" char g_14a1c08[];
 #include <math.h>
 #include <new>
 #include <intrin.h>
+#include "clock_helpers.h"
 #include <stddef.h>
 #include <string.h>
 #include "hkThreadMemory.h"
@@ -615,6 +616,8 @@ virtual void v2c();
                                          class hkWorld_s00ae_f610* world, const struct hkStepInfo_s0109a200& stepInfo);   // 0x0109a800
     virtual void processAgentResetCollisionInformation(void* entry, const void* input,
                                                        void* output);              // 0x01099670
+    virtual unsigned int recoverFromStepFailure(class hkWorld* world, int failure);                          // 0x0109aca0
+    virtual unsigned int stepDeltaTime(class hkWorld* world, float frameDeltaTime, float physicsDeltaTime);  // 0x0109a8d0
 };
 void _hkAgentNnMachine_processAgent(void* entry, const void* input, void* output);  // 0x010fc180
 struct hkProcessCollisionOutput
@@ -848,6 +851,7 @@ struct hkWorldCallbackUtil {
     static void fireConstraintRemoved(hkWorld_s00ae_f610* w, hkConstraintInstance_s0109_e8e0* c);
     static void fireIslandActivated(hkWorld_s00ae_f610* w, hkSimulationIsland_s0109_e8e0* i);
     static void firePostCollideCallback(hkWorld_s00ae_f610* w, const hkStepInfo_s010f43c0& s);
+    static void firePostSimulationCallback(hkWorld_s00ae_f610* w, const hkStepInfo_s010f43c0& s);   // 0x0109f5a0
     static void fireIslandPostCollideCallback(hkWorld_s00ae_f610* w, hkSimulationIsland_s0109_e8e0* i, const hkStepInfo_s010f43c0& s);
 };
 static inline void hkWorldOperationUtil_pushIsland_s0109f870(hkArray_s0109_f870<hkSimulationIsland_s0109_f870*>& a, hkSimulationIsland_s0109_f870* island)
@@ -1185,11 +1189,13 @@ class hkWorld_s00ae_f610 {
 public:
     char m_pad00[0x0c]; float m_currentTime; float m_timeOfNextFrame; float m_timeOfLastPsi; float m_timeOfNextPsi;   // +0x0c..+0x18
     char m_pad1c[0x38 - 0x1c]; void* m_islands; int m_numIslands;      // +0x38, +0x3c
-    char m_pad40[0x78 - 0x40]; void* m_simPtr;                  // +0x78
+    char m_pad40[0x5c - 0x40]; struct hkWorldSolver_s0109bed0* m_solver;   // +0x5c
+    char m_pad60[0x78 - 0x60]; void* m_simPtr;                  // +0x78
     char m_pad7c[0x88 - 0x7c]; int m_field88; int m_field8c;    // +0x88, +0x8c
     char m_pad90[4];                                            // +0x90..+0x93
     char m_field94;                                             // +0x94
     void executePendingOperations();                            // 0x01082BF0
+    int calcMaxIslandSizeEstimate() const;                      // 0x01082ca0
     hkRigidBody_s00ae_f610* addEntity(hkRigidBody_s00ae_f610* entity, hkEntityActivation initialActivationState);   // 0x01082ee0
     hkPhantom_s0108_2350* addPhantom(hkPhantom_s0108_2350* phantom);                         // 0x01083320
     void updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnWorldMode_s0108_69e0 updateMode, hkUpdateCollectionFilterMode_s0108_69e0 updateShapeCollections);   // 0x010869e0
@@ -4251,9 +4257,13 @@ public:
     virtual void v1();
     virtual int executeStep(hkWorld* world, int mode, void* arg);          // slot 2 (+0x8)
     virtual int recoverFromStepFailure(hkWorld* world, int result);        // 0x0109be00
-    virtual int stepDeltaTime(hkWorld* world, float deltaTime, float maxDeltaTime);   // 0x0109bed0 (match/slices/s0109b490)
+    virtual int stepDeltaTime(hkWorld* world, float deltaTime, float maxDeltaTime);   // 0x0109bed0 
     int m_refCounts;                                  // +0x4
-    void* m_arg8;                                     // +0x8   payload handed to executeStep
+    union {
+        void* m_arg8;                                 // +0x8   payload handed to executeStep
+        float m_maxDeltaTime;                         // +0x8   in stepDeltaTime
+    };
+    unsigned char m_processToPsi;                     // +0xc   snap the clock to a PSI step that is very close
 };
 
 struct hkTime_s0109be00
@@ -4280,6 +4290,30 @@ static inline void stepCollide_s0109be00(hkAsynchronousSimulation* self, hkWorld
     (((Probe*)self)->*u.m)(world, time);
 }
 
+// ---- support for hkDiscreteSimulation / hkAsynchronousSimulation stepping -----------------------
+// The solver at hkWorld +0x5c: integrates the world.
+struct hkWorldSolver_s0109bed0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual void step(hkWorld* world, const hkTime_s0109be00* time);                     // +0xc
+};
+// The thread memory's stack block (+0x20), read through a reference as retail does.
+struct hkThreadStack_s0109bed0 { char* m_current; void* m_prev; char* m_base; char* m_end; };
+// The simulation as recoverFromStepFailure sees it: stepDeltaTime at vtable +0x8, the frame step at +0x8.
+struct hkSimulationView_s0109a8d0 {
+    virtual void v0();
+    virtual void v1();
+    virtual unsigned int stepDeltaTime(hkWorld* world, float frameDeltaTime, float physicsDeltaTime);
+    int m_refCounts;
+    float m_frameDelta;
+};
+#define HK_TIMER_CMD_S0109BED0(name) do { \
+    void* hkEnd_ = TlsGetValue(g_hkMonitorStreamEndTls); \
+    if (TlsGetValue(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
+        hkMonitorEnd_s0109a200* c_ = (hkMonitorEnd_s0109a200*)TlsGetValue(g_hkMonitorStreamCurrentTls); \
+        c_->m_command = (name); \
+        READ_CPU_TICKS32(c_->m_time0) \
+        TlsSetValue(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
+
 // @ 0x0109be00
 int hkAsynchronousSimulation::recoverFromStepFailure(hkWorld* world, int result)
 {
@@ -4296,6 +4330,162 @@ int hkAsynchronousSimulation::recoverFromStepFailure(hkWorld* world, int result)
     if (hkMemory::s_instance->m_outOfMemory == 1)
         return 2;
     return executeStep(world, 0, m_arg8);
+}
+
+// @ 0x0109a8d0
+unsigned int hkDiscreteSimulation::stepDeltaTime(hkWorld* world, float frameDeltaTime, float physicsDeltaTime)
+{
+    (void)frameDeltaTime;
+    hkWorld_s00ae_f610* w = (hkWorld_s00ae_f610*)world;
+
+    HK_TIMER_CMD_S0109BED0("TtSimulate");
+
+    ((hkSimulationView_s0109a8d0*)this)->m_frameDelta = physicsDeltaTime;
+
+    int maxIsland = ((const hkWorld_s00ae_f610*)world)->calcMaxIslandSizeEstimate();
+
+    hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+    const hkThreadStack_s0109bed0& stack = *(const hkThreadStack_s0109bed0*)&threadMemory->mStackBase;
+    if (maxIsland > (int)(stack.m_end - stack.m_current) - 0x10) {
+        int total = hkMemory::s_instance->m_peakUsed + hkMemory::s_instance->m_used;
+        int available = (hkMemory::s_instance->m_capacity <= total)
+                    ? 0 : (hkMemory::s_instance->m_capacity - total);
+        if (maxIsland > available) {
+            hkMemory::s_instance->m_outOfMemory = 1;
+            HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+            return 1;
+        }
+    }
+
+    float endTime = w->m_timeOfNextPsi + physicsDeltaTime;
+    w->m_timeOfLastPsi = w->m_timeOfNextPsi;
+    w->m_timeOfNextPsi = endTime;
+    w->m_timeOfNextFrame = endTime;
+
+    hkTime_s0109be00 info(w->m_timeOfLastPsi, endTime);
+    (void)info;
+
+    w->m_solver->step(world, &info);
+
+    HK_TIMER_CMD_S0109BED0("TtIntegrate");
+    this->hkDiscreteSimulation::stepIntegrate((hkWorld_s0109_8e50*)world, *(const hkStepInfo_s0109_8e50*)&info);
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+
+    w->m_currentTime = w->m_timeOfNextFrame;
+
+    HK_TIMER_CMD_S0109BED0("TtCollide");
+    stepCollide_s0109be00((hkAsynchronousSimulation*)this, w, &info);
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+
+    if (hkMemory::s_instance->m_outOfMemory == 1) {
+        HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+        return 2;
+    }
+
+    HK_TIMER_CMD_S0109BED0("TtPostSimulateCb");
+    hkWorldCallbackUtil::firePostSimulationCallback((hkWorld_s00ae_f610*)world, *(const hkStepInfo_s010f43c0*)&info);
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+    return 0;
+}
+
+// @ 0x0109aca0
+unsigned int hkDiscreteSimulation::recoverFromStepFailure(hkWorld* world, int failure)
+{
+    if (failure == 1)
+        {
+        hkSimulationView_s0109a8d0* self = (hkSimulationView_s0109a8d0*)this;
+        return self->stepDeltaTime(world, 0, self->m_frameDelta);
+    }
+
+    hkWorld_s00ae_f610* w = (hkWorld_s00ae_f610*)world;
+    float end   = w->m_timeOfNextPsi;
+    float start = w->m_timeOfLastPsi;
+    hkTime_s0109be00 info(start, end);
+    (void)info;
+
+    ((hkWorld_s00ae_f610*)world)->updateCollisionFilterOnWorld(hkUpdateWorldMode_0, (hkUpdateCollectionFilterMode_s0108_69e0)1);
+
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+
+    stepCollide_s0109be00((hkAsynchronousSimulation*)this, w, &info);
+
+    if (hkMemory::s_instance->m_outOfMemory == 1)
+        return 2;
+
+    HK_TIMER_CMD_S0109BED0("TtPostSimulateCb");
+    hkWorldCallbackUtil::firePostSimulationCallback((hkWorld_s00ae_f610*)world, *(const hkStepInfo_s010f43c0*)&info);
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+
+    return 0;
+}
+
+// @ 0x0109bed0
+int hkAsynchronousSimulation::stepDeltaTime(hkWorld* world, float deltaTime, float maxDeltaTime)
+{
+    hkWorld_s00ae_f610* w = (hkWorld_s00ae_f610*)world;
+    HK_TIMER_CMD_S0109BED0("TtSimulate");
+
+    m_maxDeltaTime = maxDeltaTime;
+    float newTime = deltaTime + w->m_timeOfNextFrame;
+    w->m_timeOfNextFrame = newTime;
+    if (w->m_timeOfNextPsi < newTime)
+    {
+        do
+        {
+            if (m_processToPsi != 0 &&
+                fabsf(w->m_timeOfNextFrame - w->m_timeOfNextPsi) < maxDeltaTime * 0.01f &&
+                deltaTime / maxDeltaTime > 0.1f)
+            {
+                w->m_timeOfNextFrame = w->m_timeOfNextPsi;
+            }
+
+            int estimate = ((const ::hkWorld_s00ae_f610*)w)->calcMaxIslandSizeEstimate();
+            hkThreadMemory* threadMemory = (hkThreadMemory*)TlsGetValue(g_hkThreadMemoryTlsIndex);
+            const hkThreadStack_s0109bed0& stack = *(const hkThreadStack_s0109bed0*)&threadMemory->mStackBase;
+            if (estimate > (int)(stack.m_end - stack.m_current) - 0x10)
+            {
+                int total = hkMemory::s_instance->m_peakUsed + hkMemory::s_instance->m_used;
+                int available = (hkMemory::s_instance->m_capacity <= total)
+                              ? 0 : hkMemory::s_instance->m_capacity - total;
+                if (estimate > available)
+                {
+                    hkMemory::s_instance->m_outOfMemory = 1;
+                    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+                    return 1;
+                }
+            }
+
+            w->m_timeOfLastPsi = w->m_timeOfNextPsi;
+            w->m_timeOfNextPsi = maxDeltaTime + w->m_timeOfNextPsi;
+
+            const hkTime_s0109be00& time = hkTime_s0109be00(w->m_timeOfLastPsi, w->m_timeOfNextPsi);
+
+            w->m_solver->step(world, &time);
+            w->m_currentTime = w->m_timeOfLastPsi;
+            ((hkDiscreteSimulation*)this)->hkDiscreteSimulation::stepIntegrate(
+                (hkWorld_s0109_8e50*)world, *(const hkStepInfo_s0109_8e50*)&time);
+            stepCollide_s0109be00(this, w, &time);
+
+            if (hkMemory::s_instance->m_outOfMemory == 1)
+            {
+                HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+                return 2;
+            }
+        } while (w->m_timeOfNextPsi < w->m_timeOfNextFrame);
+    }
+
+    w->m_currentTime = w->m_timeOfNextFrame;
+    HK_TIMER_CMD_S0109BED0("TtPostSimulateCb");
+    {
+        hkStepInfo_s0109_8e50 stepInfo(w->m_timeOfNextFrame - deltaTime, w->m_timeOfNextFrame);
+        hkWorldCallbackUtil::firePostSimulationCallback(w, *(const hkStepInfo_s010f43c0*)&stepInfo);
+    }
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+    HK_TIMER_CMD_S0109BED0(hkTimerEndTag);
+    return 0;
 }
 
 // @ 0x0109c3b0

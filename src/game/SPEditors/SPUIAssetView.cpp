@@ -455,6 +455,7 @@ struct AssetView_fa20 : EA::UTFWin::IWinProc, EA::RefCountVTemplate<int> {
     void  InitVerbCollection(EA::ResourceMan::Key baseVerbKey, EA::ResourceMan::Key typeSpecificVerbKey, EA::UTFWin::IWindow* verbWindow,
                              SporepediaVerbTray** pVerbTray, void* assetType);  // 0x00657640
     bool  LoadThumbnails();                                       // 0x00659270
+    void  Destroy();                                              // 0x006580b0
 };
 struct SpVec {
     void* begin;
@@ -1010,9 +1011,61 @@ AssetView_fa20::AssetView_fa20()
 {
 }
 
+extern "C" void _ReadWriteBarrier();
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" char g_13ffcd8[];   // cSPUIAssetView vtables
+extern "C" char g_13ffcc8[];
+extern "C" char g_13eb938[];   // IWinProc / ref-count base vtables
+extern "C" char g_13ec458[];
+struct Releasable_s006580b0 { virtual void v0(); virtual void Release(); };                   // Release at +4
+struct ComReleasable_s006580b0 { virtual void v0(); virtual void v1(); virtual void Release(); };   // Release at +8
+static __forceinline void ReleaseIfSet_s006580b0(void* p)
+{
+    if (p) ((Releasable_s006580b0*)p)->Release();
+}
+
+// The teardown of the asset view: its destructor, members released in reverse order.
 // @ 0x006580b0
-void FUN_006580b0(void* self)
-{ (void)self; }
+void AssetView_fa20::Destroy()
+{
+    *(void* volatile*)static_cast<EA::UTFWin::IWinProc*>(this) = g_13ffcd8;
+    *(void* volatile*)static_cast<EA::RefCountVTemplate<int>*>(this) = g_13ffcc8;
+    _ReadWriteBarrier();
+    if (mpField9c.mpObject) mpField9c.mpObject->Release();
+    if (mpField98.mpObject) mpField98.mpObject->Release();
+    if (mP94.mpObject) ((ComReleasable_s006580b0*)mP94.mpObject)->Release();
+    if (mP90.mpObject) ((Releasable_s006580b0*)((char*)mP90.mpObject + 0x10))->Release();
+    ReleaseIfSet_s006580b0(mP8c);
+    ReleaseIfSet_s006580b0(mP88);
+    ReleaseIfSet_s006580b0(mP84);
+    ReleaseIfSet_s006580b0(mP80);
+    ReleaseIfSet_s006580b0(mP7c);
+    ReleaseIfSet_s006580b0(mP78);
+    ReleaseIfSet_s006580b0(mP74);
+    ReleaseIfSet_s006580b0(mP70);
+    ReleaseIfSet_s006580b0(mP6c);
+    ReleaseIfSet_s006580b0(mAssetData);
+    ReleaseIfSet_s006580b0(mVerbCollection);
+    ReleaseIfSet_s006580b0(mWinStatsContainer);
+    ReleaseIfSet_s006580b0(mWinRelationship);
+    ReleaseIfSet_s006580b0(mWinIdentityColor);
+    ReleaseIfSet_s006580b0(mWinGameplayName);
+    ReleaseIfSet_s006580b0(mWinGameplayContainer);
+    ReleaseIfSet_s006580b0(mWinLocked);
+    ReleaseIfSet_s006580b0(mWinPublished);
+    ReleaseIfSet_s006580b0(mWinLoading);
+    ReleaseIfSet_s006580b0(mWinTimestamp);
+    ReleaseIfSet_s006580b0(mWinAuthor);
+    ReleaseIfSet_s006580b0(mWinName);
+    ReleaseIfSet_s006580b0(mWinThumbnailBackdrop);
+    ReleaseIfSet_s006580b0(mWinThumbnail);
+    ReleaseIfSet_s006580b0(mWinSelection);
+    ReleaseIfSet_s006580b0(mWinShine);
+    ReleaseIfSet_s006580b0(mWinRoot);
+    if (mLayout.mpObject) ((ComReleasable_s006580b0*)mLayout.mpObject)->Release();
+    *(void* volatile*)static_cast<EA::UTFWin::IWinProc*>(this) = g_13eb938;
+    *(void* volatile*)static_cast<EA::RefCountVTemplate<int>*>(this) = g_13ec458;
+}
 
 // @ 0x006582f0
 void AssetView_fa20::Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAssetData* pAssetData, bool fc, bool fd)

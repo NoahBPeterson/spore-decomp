@@ -987,12 +987,6 @@ __declspec(noinline) bool RendererImpl::InitArenaSystem()
     return true; // partial placeholder
 }
 
-// @ 0x0075e620
-bool RenderStageReady(int a)
-{
-    (void)a; return true; // partial placeholder
-}
-
 // @ 0x0075e6d0
 int RenderStageStep(int a)
 {
@@ -1096,12 +1090,6 @@ void InitShaderGlobals()
     // partial placeholder
 }
 
-// @ 0x0075ed50
-void* CopyRenderNode(void* dst, void* src)
-{
-    (void)src; return dst; // partial placeholder
-}
-
 struct RenderNode {
     SP::RefObj* mpObject;
     int mData[3];
@@ -1156,7 +1144,41 @@ struct cFloatPropertyInfo {
     int mModCount;                         // +0x0c
     cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value);
     void Attach(cFloatPropListTarget* pList);   // 0x0075e6d0
+    bool FUN_0075e620();                        // re-reads the value when the list has changed
 };
+
+struct Property_004e4230 {                      // SPBake/_at_004e4230.cpp
+    float* Get();                               // 0x004e4230
+};
+
+// @ 0x0075e620
+bool cFloatPropertyInfo::FUN_0075e620()
+{
+    SP::cPropertyList* const list = (SP::cPropertyList*)mpList.mpObject;
+    if (list != 0) {
+        int parentCount = list->mParent ? list->mParent->GetModificationCount() : 0;
+        if (mModCount != list->mModificationCount + parentCount) {
+            int parentCount2 = list->mParent ? list->mParent->GetModificationCount() : 0;
+            mModCount = list->mModificationCount + parentCount2;
+            const EA::Variant* value;
+            if (list->GetProperty(mPropertyID, &value)) {
+                float* p = ((Property_004e4230*)value)->Get();
+                float f = *p;
+                if (mValue != f) {
+                    mValue = f;
+                    return true;
+                }
+            }
+        }
+    }
+    return false;
+}
+
+// SPTerrain/SPTerrainSystem.cpp calls 0x0075e620 by this name.
+bool RenderStageReady(int self)
+{
+    return ((cFloatPropertyInfo*)self)->FUN_0075e620();
+}
 
 // @ 0x0075ee10
 cFloatPropertyInfo::cFloatPropertyInfo(cFloatPropListTarget* pList, uint32_t propertyID, float value)
@@ -1560,6 +1582,7 @@ bool RendererImpl::Shutdown()
 }
 #pragma function(memset)
 
+// @ 0x0075ed50
 SP::cLayerInfo& SP::cLayerInfo::operator=(const SP::cLayerInfo& o)
 {
     SP::cILayer* old = mLayer.mpObject;

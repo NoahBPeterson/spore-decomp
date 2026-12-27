@@ -106,6 +106,7 @@ struct FileReportWriter {
     char pad[0x100];
     FILE* mFile;   // +0x104
 };
+// 0x0091fe40 now lives in src/game/UTFSpore_Win32/ReportWriter.cpp; kept for the scalar deleting destructor.
 FileReportWriter::~FileReportWriter()
 {
     if (mFile) fclose(mFile);

@@ -1673,16 +1673,6 @@ void __stdcall DestroyChartRange(Chart68* first, Chart68* last)
     }
 }
 
-// @ 0x00721980
-void* __cdecl DeleteTwoVtbl(TwoVtbl* this_, uint32_t flags)
-{
-    if (this_->p0c != 0 && ((int*)this_->p0c)[-1] != 0)
-        EASTL_allocator_deallocate(this_->p0c);
-    if (flags & 1)
-        EASTL_allocator_deallocate(this_);
-    return this_;
-}
-
 // @ 0x007219f0
 ChartIterF ChartHash::FindF(const float* key)
 {
@@ -1956,16 +1946,6 @@ Xform56* Vec56::AllocateAndCopy(uint32_t count, const Xform56* first, const Xfor
     NontrivialXformCopyTag tag;
     UninitializedCopyXforms(first, last, destination, tag);
     return destination;
-}
-
-// @ 0x007229f0
-void* __cdecl CopyChartRecord(void* dst, void* src)
-{
-    unsigned char* d = (unsigned char*)dst;
-    unsigned char* s = (unsigned char*)src;
-    for (int i = 0; i < 0x50; i += 4)
-        *(int*)(d + i) = *(int*)(s + i);
-    return dst;
 }
 
 // @ 0x00722b20
@@ -10384,4 +10364,58 @@ extern "C" bool __cdecl FUN_007321a0(int a4, int a8, int a12)
         } while (t1021 < t1007);
     }
     return (bool)((true));
+}
+
+extern "C" char vtbl_cEditorResource[];       // 0x013eb938
+extern "C" void* const kRefCountBaseVtbl[];   // 0x013ef094
+
+// At the end of the file: declarations ahead of MeshBuild::Build renumber the temporaries its c2force directives name.
+struct TwoVtbl_s00721980 : TwoVtbl {
+    void* DeleteObject(uint32_t flags);
+};
+
+// @ 0x00721980
+void* TwoVtbl_s00721980::DeleteObject(uint32_t flags)
+{
+    if (p0c != 0 && ((int*)p0c)[-1] != 0)
+        EASTL_allocator_deallocate(p0c);
+    vt1 = (void*)kRefCountBaseVtbl;
+    vt0 = vtbl_cEditorResource;
+    if (flags & 1)
+        EASTL_allocator_deallocate(this);
+    return this;
+}
+
+// A chart record as this copy sees it: 0x50 bytes followed by a vector.
+struct ChartRecord_s007229f0 {
+    void* CopyFrom(const void* src);
+};
+
+// @ 0x007229f0
+void* ChartRecord_s007229f0::CopyFrom(const void* src)
+{
+    const unsigned char* s = (const unsigned char*)src;
+    unsigned char* d = (unsigned char*)this;
+    *(int*)(d + 0x00) = *(const int*)(s + 0x00);
+    *(int*)(d + 0x04) = *(const int*)(s + 0x04);
+    *(int*)(d + 0x08) = *(const int*)(s + 0x08);
+    *(int*)(d + 0x0c) = *(const int*)(s + 0x0c);
+    *(int*)(d + 0x10) = *(const int*)(s + 0x10);
+    *(int*)(d + 0x14) = *(const int*)(s + 0x14);
+    *(int*)(d + 0x18) = *(const int*)(s + 0x18);
+    *(float*)(d + 0x1c) = *(const float*)(s + 0x1c);
+    *(float*)(d + 0x20) = *(const float*)(s + 0x20);
+    *(float*)(d + 0x24) = *(const float*)(s + 0x24);
+    *(int*)(d + 0x28) = *(const int*)(s + 0x28);
+    *(int*)(d + 0x2c) = *(const int*)(s + 0x2c);
+    *(int*)(d + 0x30) = *(const int*)(s + 0x30);
+    *(int*)(d + 0x34) = *(const int*)(s + 0x34);
+    *(int*)(d + 0x38) = *(const int*)(s + 0x38);
+    *(int*)(d + 0x3c) = *(const int*)(s + 0x3c);
+    *(int*)(d + 0x40) = *(const int*)(s + 0x40);
+    *(int*)(d + 0x44) = *(const int*)(s + 0x44);
+    *(int*)(d + 0x48) = *(const int*)(s + 0x48);
+    *(int*)(d + 0x4c) = *(const int*)(s + 0x4c);
+    ((Vec8Buf*)(d + 0x50))->assign(*(const Vec8Buf*)(s + 0x50));
+    return this;
 }

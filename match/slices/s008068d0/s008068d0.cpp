@@ -254,20 +254,6 @@ void SetTooltipText(W* w, void* text) {
     }
 }
 
-// @ 0x00806e40 SPUIHelpers::AutoSizeWindowForText
-void AutoSizeWindowForText(W* w, int param2, int param3) {
-    if (w == 0) return;
-    float* a = (float*)w->v38();
-    float wd = a[2] - a[0];
-    W* p = (W*)w->m0c(0x8ed27e7a);
-    if (p == 0) p = (W*)w->m0c(0x0f15f4bd);
-    if (p != 0) p->m14(param3);
-    if ((char)param2 != 0) {
-        float* b = (float*)w->v38();
-        w->m70((b[0] + wd) - (b[2] - b[0]), b[1]);
-    }
-}
-
 // @ 0x00806ee0
 void FUN_00806ee0(W* w, float delta) {
     if (w == 0) return;

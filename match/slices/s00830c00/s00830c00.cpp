@@ -43,12 +43,9 @@ struct Drawable {
     float    f15c;       // +0x15c
 
     __declspec(noinline) void *GetImageInfo(int index);   // 0x00830c00
-    int   GetField14(int index);                    // 0x00830c80
     float *GetPair28(float *out, int index);        // 0x00830c90
     float *GetPair30(float *out, int index);        // 0x00830cc0
     int   GetField10(int index);                    // 0x00830cf0
-    int   GetField18(int index);                    // 0x00830d10
-    int   GetField20(int index);                    // 0x00830d20
     float *GetPair38(float *out, int index);        // 0x00830d30
     float *GetPair40(float *out, int index);        // 0x00830d60
     void  SetImageColor(int index, int color);        // 0x00831170
@@ -57,8 +54,6 @@ struct Drawable {
     void  SetPair38At(int index, float *v);           // 0x008312f0
     void  SetPair40At(int index, float *v);           // 0x00831380
     void *PickImageInfo(int flags, void *dst);        // 0x00831410
-    bool  GetNaturalSize(float *out, int index, int unused);  // 0x00831530
-    bool  HitTest(int a, int b, int unused);                  // 0x008315c0
     __declspec(noinline) void EnsureImageInfo0();      // 0x00831650
     void  SetImageIcon(int index, void *img);         // 0x00831760
     void  DrawWithImageInfo(void *canvas, void *rect, void *info,
@@ -90,9 +85,6 @@ struct ImageInfo2 {
 };
 
 // ---------------------------------------------------------------- image draw helpers
-struct StdDrawableBase {
-    bool HitTest(float *rect, int a, int *b);      // 0x009880e0
-};
 float *__cdecl FUN_008306e0(float *out, void *a, float *b, float *c); // 0x008306e0
 void __cdecl BltEdgeStretch(void *canvas, float *src, float *dst, void *image,
                             float *uv, float a, float b);              // 0x0095d000
@@ -142,13 +134,6 @@ int DSub::GetFieldC(int index)
     return *(int *)((char *)((Drawable *)((char *)this - 0xc))->GetImageInfo(index) + 0xc);
 }
 
-// @ 0x00830c80
-int Drawable::GetField14(int index)
-{
-    ImageInfo2 *p = (ImageInfo2 *)GetImageInfo(index);
-    return p->mField14;
-}
-
 // @ 0x00830c90
 float *Drawable::GetPair28(float *out, int index)
 {
@@ -172,20 +157,6 @@ int Drawable::GetField10(int index)
 {
     ImageInfo2 *p = (ImageInfo2 *)GetImageInfo(index);
     return (int)(size_t)p->mpIcon;
-}
-
-// @ 0x00830d10
-int Drawable::GetField18(int index)
-{
-    ImageInfo2 *p = (ImageInfo2 *)GetImageInfo(index);
-    return p->mField18;
-}
-
-// @ 0x00830d20
-int Drawable::GetField20(int index)
-{
-    ImageInfo2 *p = (ImageInfo2 *)GetImageInfo(index);
-    return p->mField20;
 }
 
 // @ 0x00830d30
@@ -510,47 +481,5 @@ void Drawable::DrawWithImageInfo(void *canvas, void *rectParam, void *infoPtr,
         }
         Vv3p(canvas, 0x58, rect, icon, src);
     }
-}
-
-// ---------------------------------------------------------------- 0x00831530
-// @ 0x00831530
-bool Drawable::GetNaturalSize(float *out, int index, int /*unused*/)
-{
-    ImageInfo2 info;
-    info.Construct();
-    PickImageInfo(index, &info);
-
-    void *img = *(void * volatile *)&info.mpImage;
-    void *icon = *(void * volatile *)&info.mpIcon;
-    if (img) {
-        out[0] = (float)*(int *)((char *)img + 0x1c);
-        out[1] = (float)*(int *)((char *)img + 0x20);
-        if (icon)
-            ((void (__thiscall *)(void *))(*(void ***)icon)[1])(icon);
-        ((void (__thiscall *)(void *))(*(void ***)img)[1])(img);
-        return true;
-    }
-    if (icon)
-        ((void (__thiscall *)(void *))(*(void ***)icon)[1])(icon);
-    return false;
-}
-
-// ---------------------------------------------------------------- 0x008315c0
-// @ 0x008315c0
-bool Drawable::HitTest(int a, int b, int /*unused*/)
-{
-    ImageInfo2 info;
-    info.Construct();
-    PickImageInfo(mIndex138, &info);
-
-    float rect[4];
-    FUN_008306e0(rect, (void *)a, &info.mPair28.x, &info.mPair30.x);
-    bool hit = ((StdDrawableBase *)this)->HitTest(rect, b, &mIndex138);
-
-    if (info.mpIcon)
-        ((void (__thiscall *)(void *))(*(void ***)info.mpIcon)[1])(info.mpIcon);
-    if (info.mpImage)
-        ((void (__thiscall *)(void *))(*(void ***)info.mpImage)[1])(info.mpImage);
-    return hit;
 }
 

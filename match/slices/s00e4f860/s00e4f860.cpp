@@ -118,21 +118,6 @@ void FUN_00e4fbb0(int* table) {
   } while ((int)p < 0x1483f00);
 }
 
-// @ 0x00e50590
-void FUN_00e50590(int* list1, int* count, int* list2, int n2) {
-  for (int i = 0; i < *count; ++i) {
-    for (int j = 0; j < n2; ++j) {
-      if (list1[i] == list2[j])
-        goto next;
-    }
-    list1[i] = list1[*count - 1];
-    --*count;
-    --i;
-next:
-    ;
-  }
-}
-
 // @ 0x00e50620  remove first entry matching key from 0xc-stride table (+0x8c,+0x14c)
 bool FUN_00e50620(char* self, int key, int* out) {
   int n = *(int*)(self + 0x14c);

@@ -31,9 +31,6 @@ struct cHierGrid_s0070_3700 {                                  // hierarchical g
     bool Shutdown();                                          // 0x00704060
     bool Init(const Vec3& bounds, float size, int a, int b);  // 0x00704260 (ret 0x10)
 };
-struct RBTree_e5c780 {                                         // eastl::rbtree<unsigned,...>
-    void* find(int* out, const unsigned& key);                 // 0x00e5c780
-};
 struct PickCtx_7c4510 {                                        // cModelManager pick context
     int pick(float a, float b, void* v1, void* v2);            // 0x007c4510
 };
@@ -190,17 +187,6 @@ void cModelWorld_ShutdownModel(CModelWorld* self, int model)
     unsigned char* e = *(unsigned char**)(b + 0x50);
     for (; l != e; l += 4)
         (*(void(__thiscall**)(void*, void*))((char*)(**(void***)l) + 4))(*(void**)l, (void*)(model + 8));
-}
-
-// @ 0x00746cc0 : rbtree<unsigned, AutoRefCount<cFeedbackEvent>>::find passthrough
-int __fastcall FUN_00746cc0(void* self, void* dummy, unsigned key)
-{
-    unsigned char* b = (unsigned char*)self;
-    int it;
-    ((RBTree_e5c780*)(b + 0xc))->find(&it, key);
-    if (it != (int)(b + 0x10))
-        return *(int*)(it + 0x14);
-    return 0;
 }
 
 // @ 0x00746cf0 : SP::cModelManager::DebugPick (PDB candidate)

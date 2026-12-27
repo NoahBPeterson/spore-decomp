@@ -855,6 +855,15 @@ void SP::cSPUIPropertyEditor::Shutdown()
   }
 }
 
+// The handler bases add no code of their own; the header declares their constructors without bodies.
+inline EA::Messaging::IHandler::IHandler() {}
+inline EA::Messaging::IHandlerRC::IHandlerRC() {}
+
+// @ 0x0081e2b0
+SP::cSPUIPropertyEditor::cSPUIPropertyEditor() : EA::RefCountVTemplate<int>(0), mInitialized(false)
+{
+}
+
 // @ 0x0081ddd0
 PropertyVariant* PropertyVariant::InitVector4(const cSPVector4* value)
 {
