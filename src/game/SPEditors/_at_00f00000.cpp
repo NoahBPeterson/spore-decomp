@@ -4695,7 +4695,6 @@ struct UIState_s00f08c20 {
     float   cursorY;              // +0x7c
     void*   tool;                 // +0x80
 };
-extern UIState_s00f08c20* g_16c7d94_s08c20;        // 0x16c7d94
 extern UIState_s00f08c20* g_16c7d98_s08c20;        // 0x16c7d98
 extern UIState_s00f08c20* g_16c7d88_s08c20;        // 0x16c7d88
 struct Global7aa4_s00f08c20 { char pad[0x14]; void* ui14; char pad2[0x60]; void* day78; };
@@ -4720,7 +4719,6 @@ extern "C" void  FUN_00f07c10_s08c20(int* base, void* ctx, int idx, void* a5, vo
 extern "C" void* FUN_00f07ae0_s08c20(int* a, int* b, int* c, void* d);
 extern "C" void  FUN_00f090e0(int* a, int* b, void* c);
 extern "C" void  FUN_00f09120(int* a, int* b, void* c);
-extern "C" void* __fastcall cConnectionDialog_ctor(void* mem);              // 0x00810000, this in ecx
 extern char     g_15ad578;           // 0x15ad578
 static int TaskRank_s00f08c20(int kind)
 {
@@ -4845,53 +4843,33 @@ void SetupTaskPanels(UIState_s00f08c20* st, volatile int owner)
         list->AddRef();
 }
 
+// A marker text panel: UIState_s00f08c20 with its layout held by a counted pointer.
+struct TextPanels_s00f08ef0 {
+    AutoRefCount<cSPUILayout> layout;           // +0x00
+    char pad04[0x84];
+};
+// What the global UI's +0x14 holds, down to the layout the entry panel shares.
+struct UILayoutOwner_s00f08ef0 { char pad00[0x10]; cSPUILayout* layout; };
+struct UIViews_s00f08ef0 { char pad00[0x18]; UILayoutOwner_s00f08ef0* owner; };
+struct UIRoot_s00f08ef0 { char pad00[0x18]; UIViews_s00f08ef0* views; };
+void* operator new(size_t size, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);  // 0x00f473a0
+static TextPanels_s00f08ef0* g_16c7d94_s00f08ef0;  // 0x16c7d94: set and used by this file only
+
 // @ 0x00f08ef0
 void CreateMarkerTextDialogs()
 {
-    UIState_s00f08c20* a = (UIState_s00f08c20*)operator new[](0x88, "UI/marker_text_dialog", 0, 0, (const char*)(0), 0);
-    if (a)
-        a->layout = 0;
-    else
-        a = 0;
-    void* p = *(void**)((char*)reinterpret_cast<Global7aa4_s00f08c20*&>(gpGlobalUI)->ui14 + 0x18);
-    IWin_s00f08c20* nu = *(IWin_s00f08c20**)((char*)p + 0x10);
-    IWin_s00f08c20* old = (IWin_s00f08c20*)a->layout;
-    g_16c7d94_s08c20 = a;
-    if (nu != old) {
-        if (nu)
-            nu->AddRef();
-        a->layout = (Layout_s00f08c20*)nu;
-        if (old)
-            old->Release();
-    }
-    struct { uint h; uint k1; uint k2; } key;
-    key.h  = EA::Hash::FNV1_String8("ScenarioChatterEntry", 0x811c9dc5, 1);
-    key.k1 = 0x510a95b;
-    key.k2 = 0x40464100;
-    SetupTaskPanels(g_16c7d94_s08c20, (int)&key);
-    if ((g_16c7d98_s08c20 = (UIState_s00f08c20*)operator new[](0x88, "UI/marker_text_dialog", 0, 0, (const char*)(0), 0)) != 0)
-        g_16c7d98_s08c20->layout = 0;
-    void* mem = (void*)operator new[](0x18, "Simulator/marker_text_dialog/UI", 0, 0, (const char*)(0), 0);
-    IWin_s00f08c20* dlg = mem ? (IWin_s00f08c20*)cConnectionDialog_ctor(mem) : 0;
-    IWin_s00f08c20* oldB = (IWin_s00f08c20*)g_16c7d98_s08c20->layout;
-    if (dlg != oldB) {
-        if (dlg)
-            dlg->AddRef();
-        g_16c7d98_s08c20->layout = (Layout_s00f08c20*)dlg;
-        if (oldB)
-            oldB->Release();
-    }
-    struct { uint h; uint k1; uint k2; } key2;
-    key2.h  = EA::Hash::FNV1_String8("ScenarioEditModeTextDialog3", 0x811c9dc5, 1);
-    key2.k1 = 0x510a95b;
-    key2.k2 = 0x40464100;
-    g_16c7d98_s08c20->layout->Init(&key2, 1, 0x8c509d6c);
-    g_16c7d98_s08c20->layout->SetVisibility(0);
-    struct { uint h; uint k1; uint k2; } key3;
-    key3.h  = EA::Hash::FNV1_String8("ScenarioTalkGoalEntry", 0x811c9dc5, 1);
-    key3.k1 = 0x510a95b;
-    key3.k2 = 0x40464100;
-    SetupTaskPanels(g_16c7d98_s08c20, (int)&key3);
+    g_16c7d94_s00f08ef0 = new("UI/marker_text_dialog", 0, 0, 0, 0) TextPanels_s00f08ef0;
+    g_16c7d94_s00f08ef0->layout = static_cast<UIRoot_s00f08ef0*>(reinterpret_cast<Global7aa4_s00f08c20*&>(gpGlobalUI)->ui14)->views->owner->layout;
+    EA::ResourceMan::Key entryKey(EA::Hash::FNV1_String8("ScenarioChatterEntry", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    SetupTaskPanels(reinterpret_cast<UIState_s00f08c20*>(g_16c7d94_s00f08ef0), (int)&entryKey);
+
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20) = new("UI/marker_text_dialog", 0, 0, 0, 0) TextPanels_s00f08ef0;
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout = new("Simulator/marker_text_dialog/UI", 0, 0, 0, 0) cSPUILayout;
+    EA::ResourceMan::Key dialogKey(EA::Hash::FNV1_String8("ScenarioEditModeTextDialog3", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout->Init(dialogKey, true, 0x8c509d6c);
+    reinterpret_cast<TextPanels_s00f08ef0*&>(g_16c7d98_s08c20)->layout->SetVisibility(false);
+    EA::ResourceMan::Key goalKey(EA::Hash::FNV1_String8("ScenarioTalkGoalEntry", 0x811c9dc5, 1), 0x510a95b, 0x40464100);
+    SetupTaskPanels(g_16c7d98_s08c20, (int)&goalKey);
 }
 
 // @ 0x00f09090

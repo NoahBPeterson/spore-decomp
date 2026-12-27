@@ -72,3 +72,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValue@DictionaryWords@@QAEXPAUDictionaryWord@@ABU2@@Z  00889610  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?GetDatabaseList@ManagerImpl@@QAEHPAUAllocList_s008e00b0@@H@Z  008e00b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?find@FactoryMap@@QAE?AUFactoryMapIterator@@ABI@Z  00aea1b0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e0c10@ManagerImpl@@QAEHPAUKeyVec_s008e08c0@@I_N@Z  008e0c10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

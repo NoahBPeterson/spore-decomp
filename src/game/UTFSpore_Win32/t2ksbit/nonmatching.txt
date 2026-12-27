@@ -1,3 +1,2 @@
 # va  diff-bytes  reason  (complete behaviourally-equivalent source, not byte-exact)
 008c54d0  3378  regalloc: CreateBitMap: complete (all mode/depth branches; 38 calls and the same constant multiset as the original); register allocation and block layout differ (size 3748 vs 3784). equiv.py: UNSUPPORTED for the register ABI, WEAK with --ignore-abi (2.4% coverage). flags: /O2 /MD /Gy /TP
-008c6990  306  regalloc: complete; everything outside the CreateBitMap (0x008c54d0) call sites agrees.  Retail passes CreateBitMap's mem in ecx besides height in eax and in in esi; the register parameters cl picks for that static function follow from its body, so this one waits for 0x008c54d0.

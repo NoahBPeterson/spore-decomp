@@ -1,1 +1,0 @@
-009a5650 516 complete nSPCreatureAnim::ComputeEventLocationData; switch on event flags&0xf producing target loc/vec; equiv PASS 392/392

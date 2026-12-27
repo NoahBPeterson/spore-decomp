@@ -527,6 +527,39 @@ namespace SP {
 float  FUN_00d38a30(int which, cSPCreatureBase_s00d6_61a0* c);
 }
 namespace SP {
+// The value of a property of the given type: the shared default when the type does not match.
+template <class T, int kTypeId>
+static __forceinline const T* VariantValue_s00d66e70(const PropValue* property, const T* defaultValue)
+{
+    if (property->mType != kTypeId && property->mType != 0x10)
+        return defaultValue;
+    if (property->mFlags & 0x30)
+        return (const T*)property->mPayload.p;
+    return property->mType ? (const T*)property : 0;
+}
+// The property of a tuning list, or defaultValue when the list is null or lacks it.
+static __forceinline float GetTuning_s00d66e70(const cPropertyList* list, uint32_t propertyID, const float& defaultValue)
+{
+    const PropValue* property;
+    if (list && ((cPropertyList*)list)->GetProperty(propertyID, (const EA::Variant**)&property))
+        return *VariantValue_s00d66e70<float, 0xd>(property, &DAT_015d9c6c);
+    return defaultValue;
+}
+static __forceinline void InitMap_s00d66e70(CooldownMap& map)
+{
+    memset(&map.mAnchor, 0, sizeof(map.mAnchor));
+    map.mAnchor.mpLeft = &map.mAnchor;
+    map.mAnchor.mpRight = &map.mAnchor;
+    map.mAnchor.mpParent = 0;
+    map.mAnchor.mColor = 0;
+    map.mSize = 0;
+}
+struct FlagBits_s00d66e70 {
+    uint32_t mBits;
+    bool IsSet(int bit) const { return ((mBits >> bit) & 1) != 0; }
+};
+}
+namespace SP {
 cSPCreatureBase_s00d6_61a0* FUN_00d99500(void* obj);
 }
 namespace SP {
@@ -2529,12 +2562,7 @@ namespace SP {
 __declspec(noinline) FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
 {
     m20 = 0;
-    mCooldowns.mAnchor.mpRight = 0;
-    mCooldowns.mAnchor.mpParent = 0;
-    mCooldowns.mAnchor.mColor = 0;
-    mCooldowns.mAnchor.mpLeft = &mCooldowns.mAnchor;
-    mCooldowns.mAnchor.mpRight = &mCooldowns.mAnchor;
-    mCooldowns.mSize = 0;
+    InitMap_s00d66e70(mCooldowns);
     mStandardAttackCounter = 0;
     m5c = 0.0f;
     m60 = -1;
@@ -2543,11 +2571,11 @@ __declspec(noinline) FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     mEvalTimer = 0.0f;
     mMoveTimer = 0.0f;
     mNoActivityTimer = 0.0f;
-    mMaxRange = DAT_0147bc0c;
+    mMaxRange = 3.402823466e+38f;
     mState = 0;
     mDistance = 0.0f;
     mpCreature = c;
-    m2c = c->mStateFlags.mFlag8 ? 0x20 : DAT_01582ee8;
+    m2c = ((FlagBits_s00d66e70*)&c->mStateFlags)->IsSet(8) ? 0x20 : DAT_01582ee8;
     mAttackAnim = 0;
     m34 = 0;
     mFrustrationAnim = 0;
@@ -2563,45 +2591,13 @@ __declspec(noinline) FightMem* FightMem::Init(cSPCreatureBase_s00d6_61a0* c)
     if (((C_s00c0_bd70*)c)->Flag388())
         m4e = true;
 
-    mAbilityTimer = SP::GetPropertyFloat(g_CreatureModeStrategy->mpProps,
-                                      0x6848e35e + (((C_s00c0_bd70*)c)->Flag388() ? 0xe365473b : 0),
-                                      DAT_01473c70);
+    const cPropertyList* list = g_CreatureModeStrategy->mpProps;
+    mAbilityTimer = SP::GetPropertyFloat(list, ((C_s00c0_bd70*)c)->Flag388() ? 0x4bae2a99 : 0x6848e35e, 10.0f);
 
-    PropValue* pv;
-    float propA;
-    if (!g_CreatureModeStrategy->mpProps ||
-        !g_CreatureModeStrategy->mpProps->GetProperty(0x9224aa67, (const EA::Variant **)&pv))
-        propA = DAT_01470f1c;
-    else {
-        const float* p;
-        if (pv->mType == 0xd || pv->mType == 0x10) {
-            if (pv->mFlags & 0x30)
-                p = (const float*)pv->mPayload.p;
-            else
-                p = pv->mType ? (const float*)pv : 0;
-        } else
-            p = &DAT_015d9c6c;
-        propA = *p;
-    }
-
-    float propB;
-    if (!g_CreatureModeStrategy->mpProps ||
-        !g_CreatureModeStrategy->mpProps->GetProperty(0x8fc666ce, (const EA::Variant **)&pv))
-        propB = DAT_01470f1c;
-    else {
-        const float* p;
-        if (pv->mType == 0xd || pv->mType == 0x10) {
-            if (pv->mFlags & 0x30)
-                p = (const float*)pv->mPayload.p;
-            else
-                p = pv->mType ? (const float*)pv : 0;
-        } else
-            p = &DAT_015d9c6c;
-        propB = *p;
-    }
-
-    m50 = MaxRef_s00d6_61a0(FUN_00d38a30(1, c), propB);
-    m54 = MaxRef_s00d6_61a0(FUN_00d38a30(2, c), propA);
+    const float maximumRange = GetTuning_s00d66e70(g_CreatureModeStrategy->mpProps, 0x9224aa67, DAT_01470f1c);
+    const float minimumRange = GetTuning_s00d66e70(g_CreatureModeStrategy->mpProps, 0x8fc666ce, DAT_01470f1c);
+    m50 = MaxRef_s00d6_61a0(FUN_00d38a30(1, c), minimumRange);
+    m54 = MaxRef_s00d6_61a0(FUN_00d38a30(2, c), maximumRange);
     mbAttackOnSight = false;
     return this;
 }

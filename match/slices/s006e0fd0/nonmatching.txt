@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (complete, not byte-exact)
 006e1260  624  3D cumulative-moment pass; all five scratch arrays, the 0x40x0x40 inner accumulation and writeback translated, local layout/schedule differs
 006e1650  289  plane moment sum with fixed coordinate; all three axis branches reproduced, codegen differs
-006e1880  372  maximise variance along an axis; plane-moment calls + variance formula + argmax loop translated; volatile best keeps the loop-carried variance accumulator out of xmm6/xmm7 so the original's untouched xmm6/7 stay untouched; equiv: WEAK

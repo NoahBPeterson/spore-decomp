@@ -178,3 +178,5 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PickAgainstModel@cModelWorld@SP@@UAE_NABUcSPVector3@@0PAUcMWModel@2@PAMABUcMWPickInfo@2@@Z  00749bd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SphereAgainstModel@cModelWorld@SP@@UAE_NABUcSPVector3@@MPAUcMWModel@2@ABUcMWPickInfo@2@@Z  00749e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateWithLODMeshes@cModelWorld@SP@@QAEXPAVcPropertyList@2@AAUcMWModelInternal@2@I@Z  0074a920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?TransformTwo@@YAXPBV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUcSPTransform_s0074_3b20@@HH@Z  00744050  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?TransformTwoOffset@@YA_NPBV?$Vector3Template@M$0A@@fpu@math@rw@@0PBUcSPTransform_s0074_3b20@@V1234@2HM@Z  007442c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

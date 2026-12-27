@@ -1231,7 +1231,6 @@ struct cModeTuning {
 #define TCV_s00b335d0(fn)    ((void (__thiscall*)(void*))(fn))
 #define TCVp_s00b335d0(fn)    ((void (__thiscall*)(void*, void*))(fn))
 void __cdecl FUN_00e15b60();
-extern "C" int __cdecl FUN_00b32890(int);                  // 0x00b32890
 extern void* g_015e4ef0;                                   // 0x015e4ef0
 static bool IsFrontState_s00b335d0(int v)
 {
@@ -1247,9 +1246,17 @@ static bool IsFrontState_s00b335d0(int v)
         return false;
     }
 }
-static volatile int g_stateArg_s00b335d0;
-static volatile int g_stateNext_s00b335d0;
-
+// The state after v. Static as in SPGonzago/_at_00b318d0_b.cpp (0x00b32890): cl passes v in eax.
+static int NextStateEnum(int v)
+{
+    switch (v) {
+    case 0x1654c00: return 0x1654c01;
+    case 0x1654c01: return 0x1654c02;
+    case 0x1654c02: return 0x1654c04;
+    case 0x1654c04: return 0x1654c05;
+    default:        return -1;
+    }
+}
 // Declarations the functions below use (from _at_00b30000.cpp).
 namespace ns00b328e0 {
 } void FUN_00e4bc70(); namespace ns00b328e0 { using ::FUN_00e4bc70;
@@ -1677,36 +1684,27 @@ void __cdecl FUN_00b33970(void* from, void* to)
 {
     int fromv = (int)from;
     int tov = (int)to;
-    u8 dl = IsFrontState_s00b335d0(fromv);
-    u8 cl = IsFrontState_s00b335d0(tov);
-
-    u8 f1c = (dl && tov == 0xdbdba1);
-    u8 f20 = (cl && fromv == 0xdbdba1);
-    u8 f0f = (fromv == 0x2ccd1d2 && tov == 0xdbdba1);
-    u8 f10 = (fromv == 0xdbdba1 && tov == 0x2ccd1d2);
-    u8 f16 = (tov == 0x1654c08);
-    u8 f17 = (fromv == 0x1654c08);
-
-    u8 f12 = 0;
-    if (dl && cl) {
-        // The original calls FUN_00b32890 with its argument in eax; the
-        // plain C++ call is equivalent here (this function is nonmatching).
-        g_stateArg_s00b335d0 = fromv;
-        g_stateNext_s00b335d0 = FUN_00b32890(g_stateArg_s00b335d0);
-        f12 = (tov == g_stateNext_s00b335d0);
-    }
-    u8 f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl)
-             || (fromv == 0x1654c11 && tov == 0x1654c00);
-    u8 f14 = (dl && tov == 0x2ccd1d2);
-    u8 f15 = (dl && tov == -1);
-    u8 f11 = (fromv == 0x1654c05 && tov == 0x1654c10);
+    bool dl = IsFrontState_s00b335d0(fromv);
+    bool cl = IsFrontState_s00b335d0(tov);
+    bool f1c = dl && tov == 0xdbdba1;
+    bool f20 = cl && fromv == 0xdbdba1;
+    bool f0f = fromv == 0x2ccd1d2 && tov == 0xdbdba1;
+    bool f10 = fromv == 0xdbdba1 && tov == 0x2ccd1d2;
+    bool f16 = tov == 0x1654c08;
+    bool f17 = fromv == 0x1654c08;
+    bool f12 = dl && cl && tov == NextStateEnum(fromv);
+    bool f13 = ((fromv == 0x2ccd1d2 || fromv == -1) && cl) || (fromv == 0x1654c11 && tov == 0x1654c00);
+    bool f14 = dl && tov == 0x2ccd1d2;
+    bool f15 = dl && tov == -1;
+    bool fbl = fromv == -1;
+    bool f11 = fromv == 0x1654c05 && tov == 0x1654c10;
 
     ns00b328e0::FUN_00b32a10(fromv, tov);
     ns00b328e0::FUN_00b328e0(tov);
     ((cModeTuning*)::SP::Adjectives())->FUN_00e44200(0);
     ((cModeTuning*)::SP::ObstacleManager())->UpdateFromGameMode(to);
     TCV_s00b335d0(CallHolder18)(SP::GameInputManager());
-    if (fromv == -1)
+    if (fbl)
         FUN_00b338f0();
     if (f1c) {
         if (fromv != 0x1654c00) {
@@ -1736,7 +1734,7 @@ void __cdecl FUN_00b33970(void* from, void* to)
     if (f13)
         ns00b328e0::FUN_00b32dd0(tov);
     if (f14)
-        ns00b328e0::FUN_00b32aa0();
+        ((void (__cdecl*)(int))ns00b328e0::FUN_00b32aa0)(fromv);  // takes the state but ignores it
     if (f15)
         ns00b328e0::FUN_00b32c60(fromv);
 }

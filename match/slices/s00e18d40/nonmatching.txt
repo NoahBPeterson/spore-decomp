@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (all compiled with /O2 /MD /Gy /EHsc /TP)
-00e19850  661  game-mode setup switch (many heap objects + cUIFlashWindowManager); switch tail duplication not reproduced. difftest: UNSUPPORTED (0/400 valid: fault read + fake-arity)

@@ -462,6 +462,10 @@ struct Budget_s004582b0 {
 
 // @ 0x004582b0
 void Budget_s004582b0::Update(unsigned int dt) {
+    struct H {
+        static __forceinline void Pad11() { unsigned int slots[11]; (void)slots; }
+        static __forceinline void Pad12() { unsigned int slots[12]; (void)slots; }
+    };
     for (int i = 4; i > 0; --i) {
         mWealths[i] = mWealths[i - 1];
     }
@@ -476,13 +480,11 @@ void Budget_s004582b0::Update(unsigned int dt) {
         mTargetColor = V3_s004582b0(1.0f, 0.4f, 0.4f);
         mActualColor = mTargetColor;
     } else {
-        mTargetColor.x = kBudgetColor[0];
-        mTargetColor.y = kBudgetColor[1];
-        mTargetColor.z = kBudgetColor[2];
+        mTargetColor = (const V3_s004582b0&)kBudgetColor;
     }
-    float blend = SseSaturate((float)dt * 0.0015f, 1.0f);
-    Vector3_Add((Vector3_s0041ddb0*)&mActualColor, (const Vector3_s0041ddb0*)&((mTargetColor - mActualColor) * blend));
+    Vector3_Add((Vector3_s0041ddb0*)&mActualColor, (const Vector3_s0041ddb0*)&((mTargetColor - mActualColor) * SseSaturate((float)dt * 0.0015f, 1.0f)));
     mWindows[0]->SetFillColor(ColorRGBToU32(&mActualColor.x));
+    H::Pad12();
     for (int j = 0; j < 5; ++j) {
         if (mWindows[j]) {
             wchar_t cur[2];
@@ -506,10 +508,12 @@ void Budget_s004582b0::Update(unsigned int dt) {
         float col[4];
         col[0] = kBudgetColor[0]; col[1] = kBudgetColor[1]; col[2] = kBudgetColor[2]; col[3] = fade;
         mWindows[0]->SetFillColor(ColorRGBAToU32(col));
+        H::Pad11();
         mFlashTime += dt;
         if (mFlashTime > g_0150c498) {
             if (!mFlashing || mActualWealth != mWealths[0]) {
                 mWindows[0]->SetFillColor(ColorRGBToU32(kBudgetColor));
+                H::Pad11();
                 mFlashActive = false;
             } else {
                 mFlashTime = mFlashTime % g_0150c498;

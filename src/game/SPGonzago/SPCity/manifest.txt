@@ -220,3 +220,10 @@
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7ef0@@YGPAXH@Z  00bd7ef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?SetStage@City_s00be_5be0@S00be5740@@QAEXHH@Z  00be5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?FUN_00bdb590@CStub@@QAEHPAH0@Z  00bdb590  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd6eb0@@YAXPAHHH@Z  00bd6eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?UpdateCursorAttachment@cCity@SP@@QAEXPAVcSPUIRolloverCivCityHall@@@Z  00bdde70  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?SpawnAgent@cAgentAction@@QAE_NPAUcNoun@@_N@Z  00be3500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be4000@S@@QAEDPAHD@Z  00be4000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ??0cCity_s00be_6310@@QAE@XZ  00be6310  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be6d90@cCity_s00be_6310@@QAEMXZ  00be6d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?Setup@cCity_s00be_7bf0@@QAEXABUcSPVector3@@MHH_NHHHPBUcSPQuaternion@@1@Z  00be8680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

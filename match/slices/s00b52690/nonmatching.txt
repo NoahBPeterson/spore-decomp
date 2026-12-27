@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 # difftest verdicts: PASS = equivalence harness verified it; WEAK = no mismatch seen but coverage
 # below threshold; UNSUPPORTED = harness could not run it (unresolved externals / no valid inputs).
-00b52e00 558 SweepShapeOnSurface (gold7): builds a convex shape from half extents + convex radius, sweeps a simple-shape phantom between two radial points and marks every position whose contact id matches the physics object's id; complete, not byte-exact (same 731-byte shape and call sequence, scheduling and register allocation differ; 711 vs 731 bytes); difftest UNSUPPORTED (0/40 valid, original faults on write).
 00b530e0 293 UnregisterCell (gold7): removes a key from four global tables, clearing the cell's flag and releasing the phantom/object value per table kind; complete, not byte-exact (original hoists the identical find-argument setup above the kind branch and uses a different table/register schedule; 434 vs 455 bytes); difftest UNSUPPORTED (0/40 valid, original faults).
 00b52690 1521 complete PlaceObjectOnSurface (32/32 calls, same vtable slots); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; frame 0x164 vs 0x154, scheduling and register allocation differ

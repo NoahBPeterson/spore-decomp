@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
 006f6910  125  complete RemoveCameraTextures; erase() inline schedule differs (loop operand order)
-006f6f40  416  complete wrapper (uint64 flags + fixed_vector<8>); needs /GS- /EHsc; element copy and arg load order differ

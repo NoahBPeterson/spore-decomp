@@ -7,7 +7,6 @@
 00927a50  0  other: moved from match/slices/s009272c0/s009272c0.cpp
 00927be0  1684  complete pool malloc core (PPMalloc GeneralAllocator::MallocInternal); register allocation / block layout differ
 009282e0  1289  complete pool aligned-alloc core (dlmalloc memalign with offset/flags: unsorted+bin scan, SplitChunk, top-tail split, leading-remainder split/free, tail coalesce); 1289 of 1098 bytes differ due to register allocation/inlining choices; flags /O2 /MD /Gy /EHsc /TP /GS-; equiv WEAK (184 valid, 50% cov)
-00928730  552  complete pool realloc core (dlmalloc realloc: in-place shrink/grow, top grow, next-chunk coalesce, unrolled small copy, mmapped re-alloc/copy); 552 of 676 bytes differ due to register allocation; flags /O2 /MD /Gy /EHsc /TP /GS-; equiv WEAK (181 valid, 74% cov)
 00928a30  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
 00928a80  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
 00928ad0  0  migrate: byte-exact in match/slices/s00927be0/s00927be0.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
@@ -23,8 +22,6 @@
 00929220  0  migrate: byte-exact in match/slices/s00928b00/s00928b00.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
 00929310  0  other: moved from match/slices/s00928b00/s00928b00.cpp
 00929450  0  migrate: byte-exact in match/slices/s00928b00/s00928b00.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
-009297a0 329  big-file seek(lo,hi): complete; 64-bit want/wantOff ((x+0x3fffffff)>>30), shrink via FUN_00929000, grow via 0x20/0x38 vcalls + FUN_00929310, final 0x20 seek; difftest WEAK (312 valid, 35.3% cov)
-00929900 -  big-file seek(lo,hi,whence): complete, goto-free; whence 0=arg, 2=base+arg, 1=curpos+arg (zero-extended 32-bit segment index); want/wantOff from (target-1); grow via 0x28/0x38 + FUN_00929310; final 0x28 seek
 0092b1b0  0  other: moved from match/slices/s0092abb0/s0092abb0.cpp
 0092fcc0  0  migrate: byte-exact in match/slices/s0092f220/s0092f220.cpp, not byte-exact in src/game (local stand-ins and renamed symbols)
  Tried for the lea: `(pad + (uint32)p)`, `((char*)p + pad)`, `(unsigned char*)p + pad`, `(char*)p + (int)pad`, a `uint8*`/`int*` base local, `p = (char*)p + pad; q = p`, a conditional, `if (pad != 0) q = ...`, and dummy locals / dead separate reads of `mMmapList.bk` to shift the id order (that moved which store cl materialised instead). Also fixed the FreePool layout the earlier edits had drifted (mPageSize read as +0x4e4, mNoCommit +0x4a8, mMapBytes +0x49c): back to `mUnsorted` at +0x30 and `pad40` to +0x430.

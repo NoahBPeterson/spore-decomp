@@ -1081,7 +1081,7 @@ struct string16 {
     }
     string16& operator=(const string16& x)
     {
-        if (this != &x)
+        if (&x != this)
             ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(x.mpBegin, x.mpEnd);
         return *this;
     }
@@ -2799,21 +2799,18 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
     cEmpire* player = RenCastPtr<cEmpire*>(SP::GetPlayerEmpire());
     IWindow_s00dd_4b20* wIcon = mpLayout->FindWindowByID(0x4a4504f, true);
     IWindow_s00dd_4b20* wPlanet = mpLayout->FindWindowByID(0x49382d8, true);
-    IWindow_s00dd_4b20* wUnused = mpLayout->FindWindowByID(0x49382e8, true);
+    IWindow_s00dd_4b20* wK = mpLayout->FindWindowByID(0x49382e8, true);
     IWindow_s00dd_4b20* wEmpireImg = mpLayout->FindWindowByID(0x5edff88, true);
     IWindow_s00dd_4b20* wTint = mpLayout->FindWindowByID(0x6243260, true);
     void* star = ((void*)((::BannerList*)SP::StarManager())->FUN_00ba6dc0(a2));
     cPlanet* planet = GetActivePlanet();
-    (void)wUnused;
 
-    bool flag;
     if (planet && !planet->IsNotOwnable()) {
         FUN_00e2e6e0(a1, (tIWindow*)wIcon);
-        flag = true;
+        wIcon->SetFlag(1, true);
     } else {
-        flag = false;
+        wIcon->SetFlag(1, false);
     }
-    wIcon->SetFlag(1, flag);
 
     if (planet) {
         void* recordA = planet->mpRecord;
@@ -2858,7 +2855,7 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
                 SetImageFromKey(wM, GetEmpireImageKey(player, false));
             if (wL) {
                 ColorRGB c;
-                wL->SetColor(ColorRGBToU32(player->GetColor(&c)));
+                wL->SetColor(::ColorRGBToU32((const float*)player->GetColor(&c)));
             }
         }
     }
@@ -2900,14 +2897,14 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
     if (ok2) {
         int amount = 0;
         if (emp)
-            amount = SpaceEconomyTuning()->GetAmountA(emp, 0);
-        if (emp && amount) {
+            amount = ((cTuning*)SP::GetSpaceEconomyTuning())->GetAmountA(emp, 0);
+        if (amount == 0) {
+            wI->SetCaption(((const SP::cString*)&mDefaultText)->c_str());
+        } else {
             wchar_t buf[16];
             SetMoneyString((double)amount, buf, 16, gMoneyFormat, gMoneySymbol);
             buf[15] = 0;
             wI->SetCaption(buf);
-        } else {
-            wI->SetCaption(mDefaultText.GetText());
         }
     }
 
@@ -2916,30 +2913,27 @@ void cSPUICommScreen_s00dd_4b20::UpdateSpaceInfo(uint32_t a1, uint32_t a2, bool 
     if (ok3) {
         int amount = 0;
         if (emp)
-            amount = SpaceEconomyTuning()->GetAmountB(emp, 0);
-        if (emp && amount) {
+            amount = ((cTuning*)SP::GetSpaceEconomyTuning())->GetAmountB(emp, 0);
+        if (amount == 0) {
+            wJ->SetCaption(((const SP::cString*)&mDefaultText)->c_str());
+        } else {
             wchar_t buf[16];
             SetMoneyString((double)amount, buf, 16, gMoneyFormat, gMoneySymbol);
             buf[15] = 0;
             wJ->SetCaption(buf);
-        } else {
-            wJ->SetCaption(mDefaultText.GetText());
         }
     }
 
     g_16e0d08->mpStar = star;
 
-    const wchar_t* name;
     if (emp) {
-        name = emp->GetEmpireName()->mpBegin;
+        const string16* name = emp->GetEmpireName();
+        wK->SetCaption(name->mpBegin);
     } else {
-        if (mTitle == L"") {
-            string16 tmp = ((INameLocale*)SP::NameGenerator())->GetText(0x51aa76bb);
-            mTitle = tmp;
-        }
-        name = mTitle.mpBegin;
+        if (mTitle == L"")
+            mTitle = ((INameLocale*)SP::NameGenerator())->GetText(0x51aa76bb);
+        wK->SetCaption(mTitle.mpBegin);
     }
-    wUnused->SetCaption(name);
 }
 
 // @ 0x00dd5160

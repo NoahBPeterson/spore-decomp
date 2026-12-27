@@ -25,3 +25,4 @@
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FindGroup@@YAXPAUCreature@@@Z  00d67700  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FIGHT_Activate@@YA_NPAUCreature@@HHHIPAUFightAction@@PAUFightContext@@@Z  00d679e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?FIGHT_Tick@SP@@YA_NPAUFightMem_s00d6_7d30@1@PAVcSPCreatureBase_s00d6_7d30@1@PAUTargetObj_s00d6_7d30@1@@Z  00d65c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureFightBehavior.cpp  ?Init@FightMem@SP@@QAEPAU12@PAVcSPCreatureBase_s00d6_61a0@2@@Z  00d66e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

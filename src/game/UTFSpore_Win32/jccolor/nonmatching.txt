@@ -9,4 +9,3 @@
 008524f0 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in encode_one_block (full source present).
 00852640 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: /TC-to-/TP codegen differs in emit_restart (full source present).
 00852700 0 migrate: byte-exact in s00851910/s00851910.cpp, not yet in src/game: encode_mcu_huff compiles to 352 bytes vs retail 351 under /TP (full source present).
-008535d0 191 regalloc: complete DHT table emitter (per table: pick the DC/AC slot, bail with 0x31 when absent, emit the class/length header byte, count the 16 code-length buckets and store them as one 0x11-byte block, then clear table+0x114); the original takes cinfo in eax and keeps the table pointer in ebx (we get it in a stack argument and use ebp), which rotates every callee-saved register through the body and drops the `mov edi,edi` edge padding flags: /O2 /MD /Gy /TP /GS-

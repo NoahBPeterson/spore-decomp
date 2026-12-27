@@ -163,3 +163,8 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc8200@@YIXPAPAUWE@@@Z  00bc8200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?DeactivateSlot@cAgentOrderManager@@QAEXH@Z  00bca040  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?bcc230@cTribeTool@@QAEXH@Z  00bcc230  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc0000@@YAXPAX@Z  00bc0000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?UseTool@TerraformingManager@@QAEHPAUcPlanet_s00bc0740@@@Z  00bc1450  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?NewEntry@cHierGrid_s00bc_8400@@QAEIIPAIIMPAVIRefCount@COM@EA@@1@Z  00bc8400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?WalkTree@@YA_NMNPAUNode_s00bc_8ff0@@HPAUCursor@@HHH@Z  00bc8ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?Activate@cAgentOrderManager@@QAEIHHPAUIRefCount_s00bc_a040@@MPAX0@Z  00bca810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

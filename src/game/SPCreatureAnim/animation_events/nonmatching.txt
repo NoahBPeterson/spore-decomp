@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-009a5650 406 complete nSPCreatureAnim::ComputeEventLocationData; switch on event flags&0xf producing target loc/vec; equiv PASS 392/392
 009a59e0 3525 complete ComputeEventLocationState; layouts via AT() offsets, callee conventions guessed, codegen not iterated; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

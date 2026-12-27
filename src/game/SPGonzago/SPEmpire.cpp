@@ -253,7 +253,7 @@ struct cRelationshipManager;
 unsigned char __fastcall FUN_00d01f50(cRelationshipManager*, void*, cEmpire*, cEmpire*);
 struct cPaletteGrid;
 bool __fastcall FUN_00e0a780(cPaletteGrid*, void*, const EA::ResourceMan::Key*, unsigned int);
-namespace Ns00aeb3e0 { int __stdcall FUN_00aeb3e0(int, int, int, int, int, int, int, char); }
+namespace Ns00aeb3e0 { struct SpaceTool { int FUN_00aeb3e0(int, int, int, int, int, int, int, bool); }; }
 namespace Ns00aea5d0 { struct SpaceTool { void RemoveByKey(int); }; }
 namespace SP { class cSPBadgeManager { public: void FUN_00fe5430(unsigned int, int); }; }
 struct BgSimMgr { void RemovePlayerColony(void*); };
@@ -1455,7 +1455,7 @@ void __fastcall cEmpireWarnPlayer(cEmpire* self)
     cCivData* city = cEmpireFindNearestCity(self, *cCivData_GetCities((cCivData*)FUN_01021240()));
     cRewardTierOwner* sr = (cRewardTierOwner*)((cRewardTierOwner*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)(int)city));
     int id = (int)self->mEmpireID;
-    ((void(__thiscall*)(void*, int, int, int, int, int, int, int, int))Ns00aeb3e0::FUN_00aeb3e0)(::SP::GetCommManager(), id, (int)city, (int)((cRewardTierOwner*)((cStarRecordRef_s00ce_6950*)sr)->GetCommContext()),
+    ((Ns00aeb3e0::SpaceTool*)::SP::GetCommManager())->FUN_00aeb3e0(id, (int)city, (int)((cRewardTierOwner*)((cStarRecordRef_s00ce_6950*)sr)->GetCommContext()),
                                 0x95bbbbfc, 0xde4b97ed, 1, 0, 0);
 }
 
@@ -1476,7 +1476,7 @@ void __fastcall cEmpireWelcomePlayer(cEmpire* self)
     cCivData* city = cEmpireFindNearestCity(self, *c);
     void* sr = ((cRewardTierOwner*)((n00bb4f30::cStarManager*)SP::StarManager())->GetMatchingItem((n00bb4f30::cStarItem*)(int)city));
     void* ctx = ((cRewardTierOwner*)((cStarRecordRef_s00ce_6950*)sr)->GetCommContext());
-    ((void(__thiscall*)(void*, int, int, int, int, int, int, int, int))Ns00aeb3e0::FUN_00aeb3e0)(::SP::GetCommManager(), (int)self->mEmpireID, (int)city, (int)ctx,
+    ((Ns00aeb3e0::SpaceTool*)::SP::GetCommManager())->FUN_00aeb3e0((int)self->mEmpireID, (int)city, (int)ctx,
                                 0x95bbbbfc, 0xaf301a2c, 1, 0, 0);
 }
 

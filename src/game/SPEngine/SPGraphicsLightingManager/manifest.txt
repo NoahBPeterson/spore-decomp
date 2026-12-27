@@ -106,3 +106,5 @@
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??4cRetailLightingConfig@SP@@QAEAAV01@ABV01@@Z  007089a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ??1cLightingManager@SP@@UAE@XZ  00708900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?AddLight@cRetailLightingWorld@@UAEIABUcSPVector3@@ABUcSPColorRGB@@MM@Z  0070d850  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?SplitChunk@FreePool@Allocator@EA@@QAEPAUFreeChunk@23@PAU423@HIIID@Z  00926af0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsLightingManager.cpp  ?LazyInit@LightMemPool@@QAE_NHHHHHH@Z  009274d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

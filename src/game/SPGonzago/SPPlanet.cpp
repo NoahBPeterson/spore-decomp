@@ -902,7 +902,6 @@ struct GridEntryOps {
 };
 struct PairTreeOps {
     void* Find(void* out, const u32* key);
-    __forceinline u32* FindNode(u32* out, const u32* key) { return (u32*)((RBTreeHead*)this)->FindRaw((void**)out, (unsigned int*)key); }  // 0x00a057f0
 };
 struct TreeApplyOps {
     void Apply(void* key, u32 id, u32 arg);
@@ -2621,7 +2620,7 @@ struct EffectVec {
     EffectRec* allocateCopy(unsigned n, EffectRec* first, EffectRec* last);  // 0xb044c0
     void destroyRange(EffectRec* first, EffectRec* last);  // 0xb006f0
     EffectVec* F05c60(EffectVec* other);                                     // 0x00b05c60
-    EffectRec* F05d50(EffectRec* pos);                                       // 0x00b05d50
+    EffectRec* FUN_00b05d50(EffectRec* pos);                                       // 0x00b05d50
     void       F06190(EffectRec* pos, EffectRec* value);                     // 0x00b06190
 };
 struct XformObj {
@@ -2702,14 +2701,14 @@ struct EffectRecordVec {        // eastl::vector<EffectRecord>
 struct EffectOwner {
     char            mPad00[0x160e8];
     EffectRecordVec mEffects;   // +0x160e8
-    bool F06810(uint32_t key);
+    bool FUN_00b06810(uint32_t key);
 };
 struct RangeScan;
 struct TearDown {
     void** RemoveItem(void** slot, int flag);
 };
 struct ModelList {
-    void F06cd0();
+    void FUN_00b06cd0();
 };
 struct cFruitObj2 { uint32_t GetSlotCount(); };   // the bucket-node view used by SPAnimalBehaviorTrees.cpp
 // ---- items of slice s00b05980 end
@@ -2953,7 +2952,7 @@ void __cdecl FUN_00b057b0(int* b);                // 0xb057b0
 struct PlantEffectVec {                              // the effect-record vector at Mgr+0x160e8
     EffectRec_s00b0_7980* mBegin;                               // +0x00
     EffectRec_s00b0_7980* mEnd;                                 // +0x04
-    void F05d50(EffectRec_s00b0_7980* rec);                     // 0x00b05d50 (ret 4)
+    void FUN_00b05d50(EffectRec_s00b0_7980* rec);                     // 0x00b05d50 (ret 4)
 };
 struct SimEvent {                                    // the record handed to the handlers
     uint32_t mKey;                                   // +0x00  key / slot limit
@@ -2999,8 +2998,8 @@ struct Mgr_s00b0_7980
     bool     FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Group* p6);
     bool     FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Group* group);
     bool     FUN_00b08260(uint32_t eventId, SimEvent* ev);
-    __forceinline void F06810(void* vfx) { ((EffectOwner*)this)->F06810((uint32_t)vfx); }  // 0x00b06810 (ret 4)
-    void     F068c0(Group* group, void* key, uint32_t kind);                         // 0x00b068c0 (ret 0xc)
+    __forceinline void FUN_00b06810(void* vfx) { ((EffectOwner*)this)->FUN_00b06810((uint32_t)vfx); }  // 0x00b06810 (ret 4)
+    void     FUN_00b068c0(Group* group, void* key, uint32_t kind);                         // 0x00b068c0 (ret 0xc)
     void     fillSlot(SimEvent* ev);                                                 // 0x00b04aa0 (ret 4)
     SlotBits* slotAt(void* key, uint32_t a, uint32_t b);  // 0x00b04c20 (ret 0xc)
 
@@ -3447,7 +3446,7 @@ struct Light;
 struct SrcObj;
 #define VPAD10(p) virtual void p##0(); virtual void p##1(); virtual void p##2(); virtual void p##3(); \
     virtual void p##4(); virtual void p##5(); virtual void p##6(); virtual void p##7(); \
-virtual void p##8();
+virtual void p##8(); virtual void p##9();
 struct LightOwner {
     VPAD10(a) VPAD10(b) VPAD10(c) VPAD10(d) VPAD10(e) VPAD10(f) VPAD10(g) VPAD10(h) VPAD10(i)
     virtual void pad90();
@@ -3592,12 +3591,13 @@ struct RefTarget {
 struct RefElem {
     RefTarget* mpObject;      // +0x00
     RefElem() : mpObject(0) {}
-    RefElem(RefTarget* p) : mpObject(p) { if (p) p->AddRef(); }
+    RefElem(RefTarget* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    RefElem(const RefElem& other) : mpObject(other.mpObject) { if (mpObject) mpObject->AddRef(); }
     ~RefElem() { if (mpObject) mpObject->Release(); }
     RefElem& operator=(RefTarget* p) {
-        if (p != mpObject) {
+        RefTarget* const old = mpObject;
+        if (p != old) {
             if (p) p->AddRef();
-            RefTarget* old = mpObject;
             mpObject = p;
             if (old) old->Release();
         }
@@ -3609,11 +3609,10 @@ struct RefVec_s00b0_a590 {
     RefElem* mpEnd;     // +0x04
     RefElem* mpCap;     // +0x08
     void   ResizeRefs(uint32_t n);                              // 0x00b06d90
-    void   insertSlow(RefElem* pos, const RefElem* value);  // 0x00aea5d0
+    __declspec(noalias) void insertSlow(RefElem* pos, const RefElem* value);  // 0x00aea5d0
     void   push_back(const RefElem& value) {
         if (mpEnd < mpCap) {
-            new ((void*)mpEnd) RefElem(value);
-            ++mpEnd;
+            new ((void*)mpEnd++) RefElem(value);
         } else {
             insertSlow(mpEnd, &value);
         }
@@ -3666,6 +3665,12 @@ virtual void n19();
 virtual void n20();
     virtual void Init();      // +0x54
 };
+struct PlanetObj;
+struct PlanetModelRef_s00b0_b150 {
+    char pad_00[0x24];
+    PlanetObj* mpPlanet;      // +0x24
+    PlanetObj* GetPlanet() { return mpPlanet; }
+};
 struct PlanetObj {
 virtual void p00();
 virtual void p01();
@@ -3705,6 +3710,12 @@ __forceinline PoolElem_s00b0_a590* destroy_range(PoolElem_s00b0_a590* first, Poo
 __forceinline void* __cdecl PlanetModel_s00b0_a590() { return ::SP::PlanetModel(); }                                       // 0x00b3d350
 __forceinline void GetPropertyAsKey(uint32_t id, uint32_t key, uint32_t* out) { ((void(__cdecl*)(uint32_t, uint32_t, uint32_t*))&::GetPropertyAsKey_006a1250)(id, key, out); }  // 0x006a1250
 __forceinline void GetPropertyAsKeyInstance(uint32_t id, uint32_t key, uint32_t* out) { ((void(__cdecl*)(uint32_t, uint32_t, uint32_t*))&::SP::GetPropertyAsKeyInstance)(id, key, out); }  // 0x006a12a0
+struct BeamFlags {
+    uint32_t mWord[1];
+    uint32_t test(uint32_t i) const { return mWord[0] & (1u << i); }
+    bool isSet(uint32_t i) const { uint32_t shifted = mWord[0] >> i; return (shifted & 1) != 0; }
+    void set(uint32_t i, bool value) { if (value) mWord[0] |= (1u << i); else mWord[0] &= ~(1u << i); }
+};
 struct BeamMgr2 {
     uint32_t pad0[0x16504 / 4];
     Light** lightBegin;       // +0x16504
@@ -3721,7 +3732,7 @@ struct BeamMgr2 {
     uint32_t pad5[(0x1b9174 - 0x1b9068) / 4];
     RefVec_s00b0_a590 nouns;             // +0x1b9174
     uint32_t pad6[(0x1ba18c - 0x1b9180) / 4];
-    uint32_t mode;            // +0x1ba18c
+    union { uint32_t mode; BeamFlags flags; };           // +0x1ba18c
     void Gather(const Vector3* pos, PtrVec_s00b0_a590* out, uint32_t mask, float radius, char flag, Vector3* extra, char flag2); // 0x00b0a0c0
     void UpdateBeams();       // 0x00b0a6f0
     void UpdateState();       // 0x00b0a590
@@ -3730,7 +3741,6 @@ struct BeamMgr2 {
     __forceinline void FUN_00b02120() { ((GridOwner*)this)->Rebuild(); }  // 0x00b02120
     void FUN_00b06cd0();      // 0x00b06cd0
     void FUN_00b091d0();      // 0x00b091d0
-    ItemObj* CreateItem();    // 0x00b00220
 };
 void BeamMgr2::UpdateBeams()
 {
@@ -5824,6 +5834,32 @@ void TreeApplyOps::Apply(void* key, u32 id, u32 arg)
     ((TreeApplyTarget*)*(u32*)(node + 0x2c))->SetKey(idv, *(float*)&arg);
 }
 
+// eastl::rbtree::lower_bound of the trees with a 64-bit key. Its body is visible here because Find's callers rely on
+// the key staying unchanged.
+struct KeyTree_s00b0_2430 {
+    u32 mCompare;                       // +0x00
+    u8* mpAnchorRight;                  // +0x04, the anchor
+    u8* mpAnchorLeft;                   // +0x08
+    u8* mpAnchorParent;                 // +0x0c
+    __declspec(noinline) void* LowerBound(u8** out, const u64* key)   // 0x00a057f0
+    {
+        u8* position = (u8*)&mpAnchorRight;
+        u8* node = mpAnchorParent;
+        if (node != 0) {
+            const u64 k = *key;
+            do {
+                if (!(*(const u64*)(node + 0x10) < k)) {
+                    position = node;
+                    node = *(u8**)(node + 4);
+                } else {
+                    node = *(u8**)node;
+                }
+            } while (node != 0);
+        }
+        *out = position;
+        return out;
+    }
+};
 // @ 0x00b02430
 void* PairTreeOps::Find(void* out, const u32* key)
 {    u8* self = (u8*)this;
@@ -5840,9 +5876,11 @@ void* PairTreeOps::Find(void* out, const u32* key)
             }
         } while (node != 0);
     }
-    *(u32*)out = *FindNode((u32*)&key, key);
-    _ReadWriteBarrier();
-    *(u8**)((u8*)out + 4) = first;
+    u8*& lower = ((u8**)out)[0];
+    u8*& upper = ((u8**)out)[1];
+    u8* position;
+    lower = *(u8**)((KeyTree_s00b0_2430*)this)->LowerBound(&position, (const u64*)key);
+    upper = first;
     return out;
 }
 
@@ -7995,7 +8033,7 @@ bool Interactable::F06740(void* a, void* b, void* c)
 }
 
 // @ 0x00b06810
-bool EffectOwner::F06810(uint32_t key)
+bool EffectOwner::FUN_00b06810(uint32_t key)
 {
     bool bFound = false;
     for (EffectRecord* it = mEffects.begin(); it != mEffects.end(); ++it) {
@@ -8101,11 +8139,11 @@ struct FruitPoolList : RefVec {
 struct RangeScan {
     char pad000[0x1b9174];
     FruitPoolList mFruitPool;                        // +0x1b9174
-    void F068c0(void* range, uint64_t key);
+    void FUN_00b068c0(void* range, uint64_t key);
 };
 
 // @ 0x00b068c0
-void RangeScan::F068c0(void* range, uint64_t key)
+void RangeScan::FUN_00b068c0(void* range, uint64_t key)
 {
     FruitTree& tree = *(FruitTree*)range;
     if (tree.mnSize == 0)
@@ -8352,7 +8390,7 @@ void PaintMgr::GatherItemsInRadius(const cSPVector3* center, float radius, Paint
 }
 
 // @ 0x00b06cd0
-void ModelList::F06cd0()
+void ModelList::FUN_00b06cd0()
 {
     void* it  = *(void**)((char*)this + 0x16504);
     void* end = *(void**)((char*)this + 0x16508);
@@ -8488,28 +8526,48 @@ cSPTransform* FUN_00f339d0(cSPTransform* first, cSPTransform* last, cSPTransform
 __forceinline Xf56_s00b0_7310* FUN_00f339d0(Xf56_s00b0_7310* first, Xf56_s00b0_7310* last, Xf56_s00b0_7310* dest) { return (Xf56_s00b0_7310*)FUN_00f339d0((cSPTransform*)first, (cSPTransform*)last, (cSPTransform*)dest); }
 extern "C" const float g_1485548;                       // 0x01485548 (kAvoidRadiusScale = 1.5f)
 
+struct EffectTransform_s00b0_7310;
+struct EffectVisual_s00b0_7310 {
+    virtual void Slot0();
+    virtual void Slot1();
+    virtual void Start(int hardStart);               // +0x08
+    virtual void Stop(int hardStop);                 // +0x0c
+    virtual void Slot4();
+    virtual void Slot5();
+    virtual void SetTransform(const EffectTransform_s00b0_7310& transform);   // +0x18
+};
+struct EffectTransform_s00b0_7310 : XformMsg {
+    f32& Scale() const { return (f32&)pad[0]; }
+    Simulator::Matrix3& Rotation() const { return (Simulator::Matrix3&)pad[1]; }
+    void SetOffset(const Vector3& offset) { pos = offset; flags |= 4; ++counter; }
+    void SetRotation(const Simulator::Matrix3& rotation) { Rotation() = rotation; flags |= 2; ++counter; }
+    void SetScale(f32 scale) { Scale() = scale; ++counter; }
+};
 // @ 0x00b07310
 void __fastcall cFruitGroup_Reset(cFruitGroup* self)
 {
     float one = kOne;
-    self->m4c = -1;
-    self->m54 = 0;
+    int& slot = (int&)self->m4c;
+    slot = -1;
+    uint32& index = (uint32&)self->m54;
+    index = 0;
     *(Simulator::Matrix3*)self->mRot = Simulator::kDefaultRotation;
     self->f68 = one;
     *(Vector3*)&self->f5c = ZeroVector3();
-    self->m58 = 0;
+    *(uint16*)&self->m58 = 0;
     *(uint16*)((char*)self + 0x5a) = 0;
     self->m90 = 0;
     self->m50 = 0x3a8be428;
     if (self->m1cc != 0) {
         self->m1cc = 0;
-        void* eff = self->m1d0;
-        if (eff != 0)
-            ((void(__thiscall*)(void*, int))*(void**)(*(int*)eff + 0xc))(eff, 1);
-        void* old = self->m1d0;
-        if (old != 0) {
-            self->m1d0 = 0;
-            ((void(__thiscall*)(void*))*(void**)(*(int*)old + 4))(old);
+        void* old;
+        if (self->m1d0 != 0) {
+            ((EffectVisual_s00b0_7310*)self->m1d0)->Stop(1);
+            old = self->m1d0;
+            if (old != 0) {
+                self->m1d0 = 0;
+                ((void(__thiscall*)(void*))*(void**)(*(int*)old + 4))(old);
+            }
         }
         switch (self->m1cc) {
         case 1: {
@@ -8536,20 +8594,13 @@ void __fastcall cFruitGroup_Reset(cFruitGroup* self)
         }
         }
         if (self->m1d0 != 0) {
-            u8 msg[0x38];
-            ((XformMsg*)msg)->XformMsg::XformMsg();
-            *(Vector3*)(msg + 4) = *(const Vector3*)((char*)self + 0x5c);
-            *(u16*)(msg + 0) |= 4;
-            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
-            *(Simulator::Matrix3*)(msg + 0x14) = *(const Simulator::Matrix3*)((char*)self + 0x6c);
-            *(u16*)(msg + 0) |= 2;
-            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
-            *(f32*)(msg + 0x10) = *(f32*)((char*)self + 0x68) * g_1485548;
-            *(u16*)(msg + 2) = *(u16*)(msg + 2) + 1;
-            void* target = (void*)self->m1d0;
-            (*(void(__thiscall**)(void*, u8*))((char*)vtbl(target) + 0x18))(target, msg);
-            void* t2 = (void*)self->m1d0;
-            (*(void(__thiscall**)(void*, int))((char*)vtbl(t2) + 8))(t2, 0);
+            EffectTransform_s00b0_7310 transform;
+            const EffectTransform_s00b0_7310& own = *(const EffectTransform_s00b0_7310*)&self->m58;
+            transform.SetOffset(own.pos);
+            transform.SetRotation(own.Rotation());
+            transform.SetScale(own.Scale() * g_1485548);
+            ((EffectVisual_s00b0_7310*)self->m1d0)->SetTransform(transform);
+            ((EffectVisual_s00b0_7310*)self->m1d0)->Start(0);
         }
     }
     {
@@ -8561,16 +8612,17 @@ void __fastcall cFruitGroup_Reset(cFruitGroup* self)
     }
     {
         Xf56_s00b0_7310* first = (Xf56_s00b0_7310*)self->ma4;
-        Xf56_s00b0_7310* last = (Xf56_s00b0_7310*)self->ma8;
+        Xf56_s00b0_7310*& end = (Xf56_s00b0_7310*&)self->ma8;
+        Xf56_s00b0_7310* last = end;
         FUN_00f339d0(last, last, first);
-        self->ma8 = (void*)((char*)self->ma8 - ((char*)last - (char*)first));
+        end -= last - first;
     }
-    _ReadWriteBarrier();
     {
+        int*& end = (int*&)self->m1a0;
         int* first = (int*)self->m19c;
-        int* last = (int*)self->m1a0;
-        memcpy(first, last, (u32)((char*)self->m1a0 - (char*)last));
-        self->m1a0 = (void*)((char*)self->m1a0 - ((char*)last - (char*)first));
+        int* last = end;
+        memcpy(first, last, (u32)((char*)end - (char*)last));
+        end -= last - first;
     }
     {
         void* p = At<void*>(self, 0x2c);
@@ -8673,25 +8725,13 @@ struct TreePlacer {
 template <class T> __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
 
 // ---- supporting types for 0x00b06e10 ----
-// The rotation as three rows: retail builds the identity in a temporary first and then copies it row by row.
-struct RotationRow_s00b06e10 { float x, y, z; };
-struct RotationValue_s00b06e10 {
-    RotationRow_s00b06e10 mRows[3];
-    RotationValue_s00b06e10() {}
-    __forceinline explicit RotationValue_s00b06e10(const float (&m)[3][3])
-    {
-        mRows[0].x = m[0][0]; mRows[0].y = m[0][1]; mRows[0].z = m[0][2];
-        mRows[1].x = m[1][0]; mRows[1].y = m[1][1]; mRows[1].z = m[1][2];
-        mRows[2].x = m[2][0]; mRows[2].y = m[2][1]; mRows[2].z = m[2][2];
-    }
-    RotationValue_s00b06e10& operator=(const RotationValue_s00b06e10& other)
-    {
-        mRows[0] = other.mRows[0];
-        mRows[1] = other.mRows[1];
-        mRows[2] = other.mRows[2];
-        return *this;
-    }
+// The rotation as three rows: retail builds each row of the identity in a temporary first and then copies it.
+struct RotationRow_s00b06e10 {
+    float x, y, z;
+    RotationRow_s00b06e10() {}
+    __forceinline explicit RotationRow_s00b06e10(const float (&row)[3]) { x = row[0]; y = row[1]; z = row[2]; }
 };
+struct RotationValue_s00b06e10 { RotationRow_s00b06e10 mRows[3]; };
 struct SavedTransform_s00b06e10 {
     uint16_t                mFlags;                          // +0x00
     uint16_t                mModificationCount;              // +0x02
@@ -8701,7 +8741,9 @@ struct SavedTransform_s00b06e10 {
 
     __forceinline SavedTransform_s00b06e10() : mFlags(0), mModificationCount(0), mTranslation(Simulator::kDefaultOffset), mScale(kOne)
     {
-        mRotation = RotationValue_s00b06e10(Simulator::kDefaultRotation.m);
+        mRotation.mRows[0] = RotationRow_s00b06e10(Simulator::kDefaultRotation.m[0]);
+        mRotation.mRows[1] = RotationRow_s00b06e10(Simulator::kDefaultRotation.m[1]);
+        mRotation.mRows[2] = RotationRow_s00b06e10(Simulator::kDefaultRotation.m[2]);
     }
     SavedTransform_s00b06e10(const SavedTransform_s00b06e10& other)
         : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation), mScale(other.mScale)
@@ -9008,6 +9050,37 @@ bool Mgr_s00b0_7980::FUN_00b07980(Req* req, bool flag, Group* g4, Group* p5, Gro
     return result;
 }
 
+// eastl::multimap<uint64_t, AutoRefCount<cFruit>>: iterator, range, and the calls this function makes
+struct PlantTreeIterator_s00b0_7fa0 {
+    RefMultimapNode* mpNode;
+    PlantTreeIterator_s00b0_7fa0() {}
+    PlantTreeIterator_s00b0_7fa0(const PlantTreeIterator_s00b0_7fa0& other) : mpNode(other.mpNode) {}
+    PlantTreeIterator_s00b0_7fa0& operator++() { mpNode = (RefMultimapNode*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    RefMultimapValue* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const PlantTreeIterator_s00b0_7fa0& other) const { return mpNode != other.mpNode; }
+};
+struct PlantTree_s00b0_7fa0 {
+    PlantTreeIterator_s00b0_7fa0 erase(PlantTreeIterator_s00b0_7fa0 first, PlantTreeIterator_s00b0_7fa0 last);     // 0x00b04ed0
+};
+struct PlantSlotVector_s00b0_7fa0 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    uint32_t& operator[](int i) { return mpBegin[i]; }
+};
+struct PlantTreeRange_s00b0_7fa0 {
+    PlantTreeIterator_s00b0_7fa0 first;
+    PlantTreeIterator_s00b0_7fa0 second;
+};
+__forceinline uint32_t PlantTreeDistance(PlantTreeIterator_s00b0_7fa0 first, PlantTreeIterator_s00b0_7fa0 last)
+{
+    uint32_t count = 0;
+    while (first != last) {
+        ++first;
+        ++count;
+    }
+    return count;
+}
 // @ 0x00b07fa0
 bool Mgr_s00b0_7980::FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Group* group)
 {
@@ -9016,222 +9089,268 @@ bool Mgr_s00b0_7980::FUN_00b07fa0(SimEvent* ev, bool flag, PlantRange* range, Gr
         return false;
 
     Req* req = (Req*)ev;
-    void* key = req->key;
-    uint32_t count = req->field30;
+    const uint32_t model = (uint32_t)req->key;
+    const uint32_t flags = req->field30;
+    const uint32_t id = ((IdLookup*)::SP::GamePlantManager())->Lookup(req);
+    if (id) {
+        Species* species = ((SpeciesMgr*)::SP::PlantSpeciesManager())->GetSpeciesFromID(id);
+        if (species) {
+            const uint32_t kind = ((S*)species)->FUN_00b8f860();
+            const uint64_t key = ((uint64_t)kind << 32) | model;
+            int index = -1;
+            PlantTreeRange_s00b0_7fa0 found;
+            ((PairTreeOps*)range)->Find(&found, (const u32*)&key);
+            const uint32_t count = PlantTreeDistance(found.first, found.second);
+            if (count > 0) {
+                result = true;
+                for (PlantTreeIterator_s00b0_7fa0 it = found.first; it != found.second; ++it) {
+                    AutoRefCount<IRefCounted> object(it->second);
+                    PlantObject* plant = (PlantObject*)(IRefCounted*)object;
+                    if (flag)
+                        ((EffectOwner*)this)->FUN_00b06810((uint32_t)plant->mpVfx);
+                    if (plant->mpVfx) {
+                        plant->mpVfx->Slot3(1);
+                        VfxOwner* effect = plant->mpVfx;
+                        if (effect) {
+                            plant->mpVfx = 0;
+                            effect->Release();
+                        }
+                    }
+                    plant->mIndex54 = ++index;
+                    plant->mField1c8 = 0;
+                    PlantSlotVector_s00b0_7fa0& slotIds = *(PlantSlotVector_s00b0_7fa0*)&plant->mpSlotIds;
+                    const int slots = slotIds.size();
+                    for (int i = 0; i < slots; ++i)
+                        slotIds[i] = 0xffffffff;
+                    if (!(flags & 1))
+                        ((RefMultimap*)group)->insert(RefMultimapValue(key, object));
+                }
 
-    uint32_t id = GetIdLookup()->Lookup(req);
-    if (!id)
-        return result;
-    Species* species = GetSpeciesMgr()->GetSpeciesFromID(id);
-    if (!species)
-        return result;
-
-    uint32_t kind = species->GetKind();
-    Range found = { 0, 0 };
-    int idx = -1;
-    uint32_t out[2];
-    range->FindRange(&found, &key);
-
-    uint32_t n = 0;
-    for (RBNode* it = found.begin; it != found.end; it = RBTreeIncrement(it))
-        ++n;
-    if (n == 0)
-        return result;
-
-    uint32_t skip = count & 1;
-    result = true;
-    for (RBNode* it = found.begin; it != found.end; it = RBTreeIncrement(it)) {
-        PlantObject* o = (PlantObject*)it->value;
-        if (o)
-            o->AddRef();
-        if (flag)
-            F06810(o->mpVfx);
-        if (o->mpVfx) {
-            o->mpVfx->Slot3(1);
-            if (o->mpVfx) {
-                VfxOwner* old = o->mpVfx;
-                o->mpVfx = 0;
-                old->Release();
+                if (!(flags & 1)) {
+                    ((PlantTree_s00b0_7fa0*)range)->erase(found.first, found.second);
+                } else {
+                    // the request carries pit objects: drop the slot shadows and the queued effects
+                    ((RangeScan*)this)->FUN_00b068c0(range, key);
+                    for (void** p = mVec16504.mBegin; p != mVec16504.mEnd; ++p) {
+                        VfxOwner*& shadow = ((HolderObject*)*p)->mpField64;
+                        VfxOwner* old = shadow;
+                        if (old) {
+                            shadow = 0;
+                            old->Release();
+                        }
+                    }
+                    Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot(model, ((S*)species)->FUN_00b8f860());
+                    if (bucket) {
+                        for (BucketObject** p = (BucketObject**)bucket->first; p != (BucketObject**)bucket->second; ++p) {
+                            BucketObject* item = *p;
+                            EffectBook* grid = item ? mpBook : 0;
+                            if (grid) {
+                                if (grid->f24 == grid->f28)
+                                    ((GridOwner*)this)->Rebuild();
+                                const int slot = item->mSlot78;
+                                if (slot >= 0) {
+                                    EffectBook* book = mpBook;
+                                    if (book->f24 != book->f28)
+                                        book->Remove(slot);
+                                    item->mSlot78 = -1;
+                                }
+                            }
+                        }
+                        FUN_00b057b0((int*)bucket);
+                    }
+                }
             }
         }
-        o->mIndex54 = ++idx;
-        o->mField1c8 = 0;
-        int slots = (int)(o->mpSlotIdsEnd - o->mpSlotIds);
-        for (int j = 0; j < slots; ++j)
-            o->mpSlotIds[j] = 0xffffffff;
-        if (skip == 0) {
-            Triple t = { key, kind, (Plant*)o };
-            o->AddRef();
-            group->Add(out, &t, false);
-            o->Release();
-        }
-        o->Release();
-    }
-    if (skip == 0) {
-        ((RBTree*)range)->eraseRange((int*)out, found.begin, found.end);
-        return result;
-    }
-
-    // the request carries pit objects: drop the slot shadows and the queued effects
-    F068c0(group, key, kind);
-    for (void** p = mVec16504.mBegin; p != mVec16504.mEnd; ++p) {
-        HolderObject* h = (HolderObject*)*p;
-        VfxOwner* ref = h->mpField64;
-        if (ref) {
-            h->mpField64 = 0;
-            ref->Release();
-        }
-    }
-    Bucket_s00b0_7980* bucket = (Bucket_s00b0_7980*)((SimObj*)this)->findSlot((uint)key, species->GetKind());
-    if (bucket) {
-        for (BucketObject** p = (BucketObject**)bucket->first; p != (BucketObject**)bucket->second; ++p) {
-            BucketObject* item = *p;
-            if (!item)
-                continue;
-            EffectBook* book = mpBook;
-            if (!book)
-                continue;
-            if (book->f24 == book->f28)
-                InitBook();
-            if (item->mSlot78 < 0)
-                continue;
-            book = mpBook;
-            if (book->f24 != book->f28)
-                book->Remove(item->mSlot78);
-            item->mSlot78 = -1;
-        }
-        FUN_00b057b0((int*)bucket);
     }
     return result;
 }
 
+struct RBNodeBase_s00b0_8260 {
+    RBNodeBase_s00b0_8260* mpRight;
+    RBNodeBase_s00b0_8260* mpLeft;
+    RBNodeBase_s00b0_8260* mpParent;
+    char mColor;
+};
+struct NoInit_s00b0_8260 {};
+struct PlantEffect_s00b0_8260 {                      // the record in Mgr+0x160e8 and in the map at Mgr+0x8080
+    uint32_t mCount;                                 // +0x00
+    uint64_t mKey;                                   // +0x08
+    VfxOwner* mpEffect;                              // +0x10
+    void*    mpTarget;                               // +0x14
+    void*    mpTransforms;                           // +0x18
+    PlantEffect_s00b0_8260() : mCount(0), mKey(0), mpEffect(0), mpTarget(0), mpTransforms(0) {}
+    explicit PlantEffect_s00b0_8260(NoInit_s00b0_8260) {}
+    ~PlantEffect_s00b0_8260();                                               // 0x00b00150
+    PlantEffect_s00b0_8260& operator=(const PlantEffect_s00b0_8260& other);  // 0x00b01d30
+};
+struct PlantEffectPair_s00b0_8260 {
+    uint32_t first;                                  // +0x00
+    PlantEffect_s00b0_8260 second;                   // +0x08
+    PlantEffectPair_s00b0_8260(const uint32_t& key, const PlantEffect_s00b0_8260& effect);   // 0x00b02480
+};
+struct PlantEffectNode_s00b0_8260 : RBNodeBase_s00b0_8260 {
+    PlantEffectPair_s00b0_8260 mValue;               // +0x10
+};
+struct PlantEffectIterator_s00b0_8260 {
+    PlantEffectNode_s00b0_8260* mpNode;
+    PlantEffectIterator_s00b0_8260() {}
+    explicit PlantEffectIterator_s00b0_8260(PlantEffectNode_s00b0_8260* node) : mpNode(node) {}
+    PlantEffectIterator_s00b0_8260(const PlantEffectIterator_s00b0_8260& other) : mpNode(other.mpNode) {}
+    PlantEffectPair_s00b0_8260* operator->() const { return &mpNode->mValue; }
+    bool operator!=(const PlantEffectIterator_s00b0_8260& other) const { return mpNode != other.mpNode; }
+};
+struct PlantEffectInsert_s00b0_8260 {
+    PlantEffectIterator_s00b0_8260 first;
+    bool second;
+};
+struct PlantEffectMap_s00b0_8260 {
+    uint32_t mCompare;                               // +0x00
+    RBNodeBase_s00b0_8260 mAnchor;                   // +0x04
+    PlantEffectIterator_s00b0_8260 end() { return PlantEffectIterator_s00b0_8260((PlantEffectNode_s00b0_8260*)&mAnchor); }
+    PlantEffectIterator_s00b0_8260 find(const uint32_t& key);                                 // 0x00e5c780
+    PlantEffectInsert_s00b0_8260 insert(const PlantEffectPair_s00b0_8260& value);          // 0x00b05c30
+    PlantEffectIterator_s00b0_8260 erase(PlantEffectIterator_s00b0_8260 position);         // 0x00b043b0
+};
+struct PlantSlotIds_s00b0_8260 {
+    uint32_t* mpBegin;
+    uint32_t& operator[](uint32_t i) { return mpBegin[i]; }
+};
+struct PlantFeature_s00b0_8260 {
+    char     pad00[0x38];
+    void*    mpOwner;                                // +0x38
+    char     pad3c[0x5c - 0x3c];
+};
+struct PlantFeatureVector_s00b0_8260 {
+    PlantFeature_s00b0_8260* mpBegin;
+    uint32_t size() { return ((FeatureVec*)this)->Size(); }
+};
 // @ 0x00b08260
 bool Mgr_s00b0_7980::FUN_00b08260(uint32_t eventId, SimEvent* ev)
 {
     bool result = false;
-    MapNode* node;
-    RecordBuilder built;
-    RefCollector collector;
-
+    bool isNew = false;
     switch (eventId) {
     case 0x2f3fc35: {
-        uint32_t key0 = ev->mKey;
-        void*    transforms = ev->mpTransforms;
-        void*    target = ev->mpTarget;
-        uint32_t targetId = (uint32_t)target;
-        if (transforms == 0) {
-            // the object went away: drop its map entry
-            void* key = target;
-            mMap8080.find(&node, &key);
-            if (node != mMap8080.end()) {
-                if (node->mpValue)
-                    node->mpValue->Slot3(1);
-                ((PoolOwner*)&mMap8080)->erase_tree_node((void**)&node, node);
-            }
-            return true;
-        }
-        if ((mMode & 1) == 0)
-            return true;
-        if ((mMode >> 1 & 1) == 0)
-            return true;
-
-        bool matched = false;
-        for (int i = 0; i < 6; ++i)
-            collector.mpData[i] = 0;
-        built.mField00 = 0;
-        void* mapKey = target;
-        mMap8080.find(&node, &mapKey);
-        if (node != mMap8080.end()) {
-            matched = true;
-            if (node->mpKey == (void*)key0)
-                node->mpField30 = transforms;
-            collector.Add(&node->mpKey);
-        }
-        for (EffectRec_s00b0_7980* rec = mEffects.mBegin; rec != mEffects.mEnd; ++rec) {
-            if (matched)
-                break;
-            VfxOwner* fx = (VfxOwner*)rec->vfx.p;
-            if (!fx)
-                continue;
-            FeatureVec* vec = (FeatureVec*)((char*)fx + 0x144);
-            uint32_t count = vec->Size();
-            FeatureLookup* f = vec->mBegin;
-            for (uint32_t i = 0; i < count; ++i, f = (FeatureLookup*)((char*)f + 0x5c)) {
-                if (f->mSlotId38 != targetId)
-                    continue;
-                matched = true;
-                ((FxPtr*)&rec->z14)->Assign((O_007d4590*)target);
-                if (key0 == rec->total)
-                    rec->z18 = (uint32_t)transforms;
-                collector.Add(rec);
-                void* bkey = target;
-                void* value = built.Build(&bkey, &collector);
-                mMap8080.F05c30(&collector, (int)value);
-                built.Reset();
-                mEffects.F05d50(rec);
-                break;
-            }
-        }
-        if (matched) {
-            if (key0 == built.mField00) {
-                // re-seat the objects of the range on the transforms of the event
-                Range found = { 0, 0 };
-                void* rkey = target;
-                mRange34.FindRange(&found, &rkey);
-                for (RBNode* it = found.begin; it != found.end; it = RBTreeIncrement(it)) {
-                    PlantObject* o = (PlantObject*)it->value;
-                    if (!o)
-                        continue;
-                    o->mField1c8 = targetId;
-                    SlotBits* bits = slotAt(o->mpKey, o->mField50, o->mIndex54);
-                    uint32_t slots = o->CurEntryBits();
-                    for (uint32_t i = 0; i < slots; ++i) {
-                        uint32_t slot = o->mpSlotIds[i];
-                        if (slot >= key0)
-                            continue;
-                        Xform tmp;
-                        translateTransform(&tmp, (char*)o->mpMatrixA4 + i * 0x38, &o->mXform58);
-                        ((XformOps*)((char*)transforms + slot * 0x4c))->Assign(&tmp);
-                        if (bits) {
-                            uint64_t mask = __allshl(1, i);
-                            if ((bits->mMaskLo & (uint32_t)mask) == 0 &&
-                                (bits->mMaskHi & (uint32_t)(mask >> 32)) == 0)
-                                ((SlotOwner*)this)->SetShadow(slot, 0.0f);
+        void* target = ev->mpTarget;
+        void* transforms = ev->mpTransforms;
+        if (transforms) {
+            if (((BeamFlags*)&mMode)->isSet(0) && ((BeamFlags*)&mMode)->isSet(1)) {
+                const uint32_t count = ev->mKey;
+                bool matched = false;
+                PlantEffect_s00b0_8260 effect;
+                {
+                    uint32_t key = (uint32_t)target;
+                    PlantEffectIterator_s00b0_8260 found = ((PlantEffectMap_s00b0_8260&)mMap8080).find(key);
+                    if (found != ((PlantEffectMap_s00b0_8260&)mMap8080).end()) {
+                        matched = true;
+                        PlantEffect_s00b0_8260& known = found->second;
+                        if (known.mCount == count)
+                            known.mpTransforms = transforms;
+                        effect = known;
+                    }
+                }
+                for (PlantEffect_s00b0_8260* queued = (PlantEffect_s00b0_8260*)mEffects.mBegin; queued != (PlantEffect_s00b0_8260*)mEffects.mEnd; ++queued) {
+                    if (matched)
+                        break;
+                    VfxOwner* visual = queued->mpEffect;
+                    if (visual) {
+                        PlantFeatureVector_s00b0_8260& features = *(PlantFeatureVector_s00b0_8260*)((char*)visual + 0x144);
+                        for (uint32_t i = 0, featureCount = features.size(); i < featureCount; ++i) {
+                            if (features.mpBegin[i].mpOwner == target) {
+                                matched = true;
+                                ((FxPtr*)&queued->mpTarget)->Assign((O_007d4590*)target);
+                                if (count == queued->mCount)
+                                    queued->mpTransforms = transforms;
+                                effect = *queued;
+                                uint32_t key = (uint32_t)target;
+                                PlantEffectInsert_s00b0_8260 inserted = ((PlantEffectMap_s00b0_8260&)mMap8080).insert(PlantEffectPair_s00b0_8260(key, effect));
+                                ((EffectVec*)&mEffects)->FUN_00b05d50((EffectRec*)queued);
+                                break;
+                            }
                         }
                     }
                 }
+                if (matched) {
+                    if (count == effect.mCount) {
+                        // put the plants of this effect on the transforms of the event
+                        Range plants;
+                        ((PairTreeOps*)&mRange34)->Find(&plants, (const u32*)&effect.mKey);
+                        RBNode* it = plants.begin;
+                        while (it != plants.end) {
+                            PlantObject* plant = (PlantObject*)it->value;
+                            if (plant) {
+                                plant->mField1c8 = (uint32_t)target;
+                                SlotBits* bits = slotAt(plant->mpKey, plant->mField50, plant->mIndex54);
+                                for (uint32_t i = 0, slots = ((SimObj*)plant)->curEntryBits(); i < slots; ++i) {
+                                    const uint32_t slot = plant->mpSlotIds[i];
+                                    if (slot < count) {
+                                        char placed[sizeof(cSPTransform)];
+                                        translateTransform(placed, &((cSPTransform*)plant->mpMatrixA4)[i], &plant->mXform58);
+                                        *(cSPTransform*)&((cTreeSlot*)transforms)[slot] = *(const cSPTransform*)placed;
+                                        if (bits && (*(uint64_t*)&bits->mMaskLo & (1ULL << i)) == 0)
+                                            ((SlotOwner*)target)->SetShadow((*(PlantSlotIds_s00b0_8260*)&plant->mpSlotIds)[i], 0.0f);
+                                    }
+                                }
+                                it = RBTreeIncrement(it);   // only past a plant, as in retail
+                            }
+                        }
+                    } else {
+                        ((SimTarget*)target)->mRangeKey = effect.mCount;
+                    }
+                }
             }
-            else {
-                ((SimTarget*)target)->mRangeKey = built.mField00;
+        } else {
+            // the object went away: drop its map entry
+            PlantEffectNode_s00b0_8260* node;
+            {
+                uint32_t key = (uint32_t)target;
+                PlantEffectIterator_s00b0_8260 found = ((PlantEffectMap_s00b0_8260&)mMap8080).find(key);
+                node = found.mpNode;
+            }
+            if (node != ((PlantEffectMap_s00b0_8260&)mMap8080).end().mpNode) {
+                VfxOwner* visual = node->mValue.second.mpEffect;
+                if (visual)
+                    visual->Slot3(1);
+                PlantEffectIterator_s00b0_8260 next = ((PlantEffectMap_s00b0_8260&)mMap8080).erase(PlantEffectIterator_s00b0_8260(node));
             }
         }
-        built.Reset();
-        return true;
+        result = true;
+        break;
     }
     case 0x25630b7:
-        result = true;
-        break;
-    case 0x2e9977e:
-        break;
     case 0x477c00d:
+        isNew = true;
+        // fall through
+    case 0x2e9977e: {
+        void* transforms = ev->mpTransforms;
+        ((SimObj*)this)->fillSlot((SimEnt*)ev);
+        if (transforms)
+            FUN_00b07980((Req*)ev, isNew, (Group*)&mRange34, &mGroup165a0, mField1ba190 > 0 ? (Group*)&mRange34 : 0);
+        else
+            FUN_00b07fa0(ev, isNew, &mRange34, &mGroup165a0);
         result = true;
         break;
-    default:
-        return false;
     }
+    }
+    return result;
+}
 
-    // place / update the objects of the request
-    void* id08 = ev->mpTransforms;
-    Req* req = (Req*)ev;
-    ((SimObj*)this)->fillSlot((SimEnt*)ev);
-    if (id08 != 0) {
-        Group* p5 = (mField1ba190 > 0) ? (Group*)&mRange34 : 0;
-        FUN_00b07980(req, result, (Group*)&mRange34, &mGroup165a0, p5);
-    }
-    else {
-        FUN_00b07fa0(ev, result, &mRange34, &mGroup165a0);
-    }
-    return true;
+// Retail has one body behind each of these: it forwards to the definition of that body.
+__declspec(noinline) PlantEffect_s00b0_8260::~PlantEffect_s00b0_8260() { ((EffectRecord*)this)->~EffectRecord(); }
+__declspec(noinline) PlantEffectPair_s00b0_8260::PlantEffectPair_s00b0_8260(const uint32_t& key, const PlantEffect_s00b0_8260& effect)
+    : second(NoInit_s00b0_8260())
+{
+    ((WrapperOps*)this)->Wrap((u32*)&key, (void*)&effect);
+}
+__declspec(noinline) PlantEffectInsert_s00b0_8260 PlantEffectMap_s00b0_8260::insert(const PlantEffectPair_s00b0_8260& value)
+{
+    PlantEffectInsert_s00b0_8260 result;
+    ((KeyMap*)this)->F05c30(&result, (int)&value);
+    return result;
+}
+__declspec(noinline) PlantEffectIterator_s00b0_8260 PlantEffectMap_s00b0_8260::erase(PlantEffectIterator_s00b0_8260 position)
+{
+    return PlantEffectIterator_s00b0_8260((PlantEffectNode_s00b0_8260*)((PoolOwner*)this)->Erase(PoolIterator((PoolElem*)position.mpNode)).mpNode);
 }
 
 // @ 0x00b08e90
@@ -9344,7 +9463,7 @@ void cQueryMgr::FUN_00b09070(uint32_t a1, float a2, SPVec* out, int a4)
 void cCreatureHitBoxes::FUN_00b091d0()
 {
     if ((uint32_t)(mList.mpEnd - mList.mpBegin) > 0)
-        ((ModelList*)this)->F06cd0();
+        ((ModelList*)this)->FUN_00b06cd0();
 
     ModelMgr* mm = (ModelMgr*)::SP::ModelManager();
     ResObj* model = (ResObj*)mm->v1c(0xeb9968);
@@ -9581,36 +9700,13 @@ extern "C" int __fastcall FUN_00b09570(char* self, int edx_unused, int a4)
 }
 
 // ---- F09740 / Place from slice s00b09570 (landed by hand: the module spells the callees differently)
-__forceinline Mgr* FUN_00b3d440_p9() { return (Mgr*)::SP::FruitManager(); }
-struct PtrVecOps {
-    void* mpBegin;
-    void** mpEnd;
-    void** mpCap;
-    void DoInsertValue(void *pPos, void *const *ppValue);  // 0x00aea5d0 (ret 8, this in ecx)
-};
-struct HavokSysOps {
-    void FUN_00b5a260(void *a, void *b);  // 0x00b5a260 (ret 8, this in ecx)
-};
 struct ModelStateOps {
     void SetModelState(int nState, bool bFlag);  // 0x00c3f8b0 (ret 8, this in ecx)
 };
-__forceinline void* FUN_00b3d310_p9() { return ::SP::GonzagoPhysics(); }
 struct RefVec;
 void FUN_00b065c0(RefVec* pDst, RefVec* pSrc);
-extern "C" void *EA__Audio__GetSystemAT_p9();
-extern "C" void  Start3dSoundByName_p9(u32 id, void *pSys, float x, float y, float z);
 
 extern "C" char g_1567428[];
-extern "C" void *rw__math__fpu__QuaternionFromMatrix33_p9(void *pOut, void *pIn, int n);
-extern "C" void *translateTransform_p9(void *pOut, const char *pIn, const float *pVec);
-extern "C" int   FUN_00b53940_p9(void *pThis);
-__forceinline void FUN_00b54200_p9(void* pThis) { FUN_00b54200(pThis); }
-__forceinline void FUN_00b54230_p9(void* pThis, int a) { FUN_00b54230(pThis, (CObj*)a); }
-typedef void  (__thiscall *F1i_p9)(void *, int);
-typedef void  (__thiscall *F1u_p9)(void *, u32);
-static inline void *vc_p_p9(void *o, int off) { return ((F0p_s00b0_9570)VS_s00b0_9570(o, off))(o); }
-static inline void  vc_v_p9(void *o, int off) { ((F0v_s00b0_9570)VS_s00b0_9570(o, off))(o); }
-static inline void  vc_vu_p9(void *o, int off, u32 a) { ((F1u_p9)VS_s00b0_9570(o, off))(o, a); }
 
 // @ 0x00b09740
 char Scatter::F09740(u32 pStream)
@@ -9636,106 +9732,182 @@ char Scatter::F09740(u32 pStream)
     return 0;
 }
 
-extern "C" void  FUN_00b07140_p9(void *pVec, void *pBegin, void *pEnd);
-extern "C" void  FUN_00b023d0_p9(void *pThis, void *a, u32 b, u32 c);
-extern "C" void *cSPTransformOps__Assign_p9(void *pThis, const void *pSrc);
-extern "C" void  FUN_00aea5d0_p9(void *pPos, void **ppSrc);
-extern "C" void  FUN_00c3f8b0_p9(int a, int b);
 struct HavokSystem { void FUN_00b5a260(void* p2, void* p3); };   // SPGonzago/_at_00b50000.cpp
+#include "SP/MathHelpers.h"
+struct FruitIdVector_s00b0_9830 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCap;
+    uint32_t& operator[](uint32_t i) { return *(mpBegin + i); }
+};
+struct FruitTransform_s00b0_9830 {
+    int mFlags;             // +0x00
+    Vector3 mPosition;      // +0x04
+    float mScale;           // +0x10
+    float mRotation[9];     // +0x14
+};
+struct FruitOrientation_s00b0_9830 {
+    float x, y, z, w;
+    FruitOrientation_s00b0_9830(const rw::math::fpu::QuaternionTemplate<float, 0>& other) : x(other.x), y(other.y), z(other.z), w(other.w) {}
+};
+struct FruitModel_s00b0_9830 {
+    LightOwner* mpWorld;                      // +0x00
+    uint32_t mFlags;                          // +0x04
+    ::cSPTransform mTransform;                // +0x08
+};
+struct FruitSpatial_s00b0_9830 {
+    VPAD10(a)
+    virtual void b0(); virtual void b1(); virtual void b2(); virtual void b3();
+    virtual void SetPosition(const Vector3* position);                          // +0x38
+    virtual void SetOrientation(const FruitOrientation_s00b0_9830* rotation);   // +0x3c
+    VPAD10(c) VPAD10(d)
+    virtual void e0();
+    virtual void SetModelKey(const ResourceKey* key);                           // +0x94
+    virtual const ResourceKey* GetModelKey();                                   // +0x98
+    virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
+    virtual FruitModel_s00b0_9830* GetModel();                                  // +0xac
+};
+struct Fruit_s00b0_9830 : RefTarget {
+    VPAD10(a) VPAD10(b)
+    virtual void c0();
+    virtual void Reset();                     // +0x5c
+    char pad004[0x34 - 4];
+    FruitSpatial_s00b0_9830 mSpatial;         // +0x034
+    char pad038[0xa3 - 0x38];
+    bool mFlagA3;                             // +0x0a3
+    bool mFlagA4;                             // +0x0a4
+    char pad0a5[0xa9 - 0xa5];
+    bool mFlagA9;                             // +0x0a9
+    bool mFlagAA;                             // +0x0aa
+    bool mFlagAB;                             // +0x0ab
+    char pad0ac[0x150 - 0xac];
+    int m150;                                 // +0x150
+    int pad154;                               // +0x154
+    uint32_t m158;                            // +0x158
+    int m15c;                                 // +0x15c
+    int m160;                                 // +0x160
+    char pad164[0x16c - 0x164];
+    int mState;                               // +0x16c
+    __forceinline void SetState(int state) { if (mState != state) mState = state; }
+};
+struct FruitRef_s00b0_9830 : RefElem {
+    Fruit_s00b0_9830* operator->() const { return (Fruit_s00b0_9830*)mpObject; }
+    operator Fruit_s00b0_9830*() const { return (Fruit_s00b0_9830*)mpObject; }
+    void operator=(Fruit_s00b0_9830* fruit) { RefElem::operator=(fruit); }
+};
+struct FruitVector_s00b0_9830 {
+    RefElem* mpBegin;
+    RefElem* mpEnd;
+    RefElem* mpCap;
+    __declspec(noalias) void insertSlow(RefElem* pos, const RefElem* value);    // 0x00aea5d0
+    void push_back(const RefElem& value)
+    {
+        if (mpEnd < mpCap)
+            new ((void*)mpEnd++) RefElem(value);
+        else
+            insertSlow(mpEnd, &value);
+    }
+};
+struct FruitManager_s00b0_9830 : ItemManager {
+    FruitVector_s00b0_9830& GetActiveFruit() { return (FruitVector_s00b0_9830&)mActiveItems; }
+};
+struct FruitGroup_s00b0_9830 {
+    char pad000[0x4c];
+    uint32_t m4c;                             // +0x04c
+    int m50;                                  // +0x050
+    uint32_t m54;                             // +0x054
+    FruitTransform_s00b0_9830 mTransform;     // +0x058
+    char pad090[0xa4 - 0x90];
+    FruitTransform_s00b0_9830* mpTransforms;  // +0x0a4
+    char pad0a8[0x19c - 0xa8];
+    FruitIdVector_s00b0_9830 mFruitIds;       // +0x19c
+    char pad1a8[0x1c8 - 0x1a8];
+    void* mpTree;                             // +0x1c8
+};
+struct FruitTreeEntry_s00b0_9830 {
+    char pad00[0x48];
+    uint64_t mUsedSlots;                      // +0x48
+};
+struct FruitTreeVector_s00b0_9830 {
+    FruitTreeEntry_s00b0_9830** mpBegin;
+    FruitTreeEntry_s00b0_9830** mpEnd;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct AudioSystem_s00b0_9830 {
+    virtual void a0(); virtual void a1(); virtual void a2(); virtual void a3();
+    virtual void a4(); virtual void a5(); virtual void a6(); virtual void a7();
+    virtual unsigned int GetListener();       // +0x20
+};
+void* translateTransform(void*, void*, void*);                                                         // 0x006271a0
+extern "C" void* GetSystemAT() throw(...);                                                             // 0x00a206f0
+extern "C" void __cdecl Start3dSoundByName_00571f80(unsigned int, unsigned int, float, float, float) throw(...);   // 0x00571f80
+typedef void (TreeApplyOps::*ApplyScale_s00b0_9830)(void* key, u32 id, float scale);
 // @ 0x00b09830
 Scatter *Mgr::Place(u32 index, int *pOut)
 {
-    Scatter *pEntry = 0;
-    Mgr *pMan = this;
-    if (*(char *)&pOut != 0) {
-        pMan = FUN_00b3d440_p9();
-        Scatter *pNew = (Scatter *)((ItemManager*)pMan)->AcquireItem();
-        if (pNew != 0) {
-            vc_v_p9(pNew, 0);
-            pOut = (int *)pNew;
-            pMan = FUN_00b3d440_p9();
-            u32 *pEnd = pMan->mpTreesBegin;
-            if (pEnd < pMan->mpTreesEnd) {
-                pMan->mpTreesBegin = pEnd + 1;
-                pEntry = pNew;
-                if (pEnd != 0) {
-                    *pEnd = (u32)pNew;
-                    vc_v_p9(pNew, 0);
-                }
-            } else {
-                FUN_00aea5d0_p9(pEnd, (void **)&pOut);
-                pEntry = (Scatter *)pOut;
+    FruitGroup_s00b0_9830* const group = (FruitGroup_s00b0_9830*)this;
+    FruitRef_s00b0_9830 fruit;
+    if ((bool&)pOut) {   // the second argument is a flag: place a new fruit
+        Fruit_s00b0_9830* item = (Fruit_s00b0_9830*)((ItemManager*)SP::FruitManager())->AcquireItem();
+        if (item) {
+            fruit = item;
+            ((FruitManager_s00b0_9830*)SP::FruitManager())->GetActiveFruit().push_back(fruit);
+            fruit->Reset();
+            fruit->SetState(1);
+
+            FruitTransform_s00b0_9830 transform;
+            translateTransform(&transform, &group->mpTransforms[index], &group->mTransform);
+            FruitSpatial_s00b0_9830* const spatial = &fruit->mSpatial;
+            spatial->SetPosition(&transform.mPosition);
+            rw::math::fpu::QuaternionTemplate<float, 0> rotation;
+            FruitOrientation_s00b0_9830 orientation(*rw::math::fpu::QuaternionFromMatrix33(
+                &rotation, (const rw::math::fpu::Matrix33Template<float, 0>*)transform.mRotation, 0.0f));
+            spatial->SetOrientation(&orientation);
+            fruit->mFlagA9 = true;
+            fruit->mFlagAB = false;
+            fruit->mFlagA4 = true;
+            fruit->mFlagA3 = true;
+            if (!FUN_00b53940((cSpatialObject*)spatial))
+                ((HavokSystem*)SP::GonzagoPhysics())->FUN_00b5a260(spatial, 0);
+            FUN_00b54200(spatial);
+            FUN_00b54230(spatial, 0);
+
+            const ResourceKey& defaultKey = (const ResourceKey&)g_156741c;
+            const ResourceKey* key = spatial->GetModelKey();
+            if (key->instanceID != defaultKey.instanceID || key->typeID != defaultKey.typeID || key->groupID != defaultKey.groupID)
+                spatial->SetModelKey(&defaultKey);
+            FruitModel_s00b0_9830* model = spatial->GetModel();
+            if (model) {
+                uint32_t& flags = model->mFlags;
+                flags |= 1;
+                model->mpWorld->Update((Light*)model, 1);
+                model->mTransform = (const ::cSPTransform&)transform;
+                ((ModelStateOps*)(Fruit_s00b0_9830*)fruit)->SetModelState(1, false);
             }
-            vc_v_p9(pEntry, 0x5c);
-            if (*(int *)((char *)pEntry + 0x16c) != 1)
-                *(int *)((char *)pEntry + 0x16c) = 1;
-            {
-                float mat[3];
-                translateTransform_p9(mat, (const char *)(pMan->mpSpots + index * 0xe),
-                                   &this->mSpawnX);
-                char *pTr = (char *)pEntry + 0x34;
-                ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x38))(pTr, &mat[1]);
-                float q[4];
-                rw__math__fpu__QuaternionFromMatrix33_p9(q, mat, 0);
-                ((F1p_s00b0_9570)VS_s00b0_9570(pTr, 0x3c))(pTr, q);
-                ((char *)pEntry)[0xa9] = 1;
-                ((char *)pEntry)[0xab] = 0;
-                ((char *)pEntry)[0xa4] = 1;
-                ((char *)pEntry)[0xa3] = 1;
-                FUN_00b53940_p9(pTr);
-                ((HavokSystem*)FUN_00b3d310_p9())->FUN_00b5a260(pTr, 0);
-                FUN_00b54200_p9(pTr);
-                FUN_00b54230_p9(pTr, 0);
-                int *pQ = (int *)vc_p_p9(pTr, 0x98);
-                if (pQ[0] != (int)0x4f15bfb5 || pQ[1] != (int)0x00b1b104 || pQ[2] != 0)
-                    vc_vu_p9(pTr, 0x94, 0x0156741c);
-                u32 *pF = (u32 *)vc_p_p9(pTr, 0xac);
-                if (pF != 0) {
-                    pF[1] |= 1;
-                    ((F1i_p9)VS_s00b0_9570(pF, 0x16c))(pF, 1);
-                    cSPTransformOps__Assign_p9(pF + 2, mat);
-                    FUN_00c3f8b0_p9(1, 0);
-                    *(int *)((char *)pEntry + 0x158) = (int)this->mSelB;
-                    *(int *)((char *)pEntry + 0x15c) = (int)this->mSelA;
-                    *(int *)((char *)pEntry + 0x160) = (int)this->mSelC;
-                    *(int *)((char *)pEntry + 0x150) = -1;
-                }
-            }
+            fruit->m158 = group->m50;
+            fruit->m15c = group->m4c;
+            fruit->m160 = group->m54;
+            fruit->m150 = -1;
         }
     }
+
     {
-        u32 selA = this->mSelA;
-        u32 selC = this->mSelC;
-        u32 selB = this->mSelB;
-        pMan = FUN_00b3d440_p9();
-        int *pVec = (int *)((SimObj*)pMan)->findSlot(selA, selB);
-        if (pVec != 0 && selC < (u32)((pVec[1] - *pVec) >> 2)) {
-            int pObj = *(int *)(*pVec + selC * 4);
-            if (pObj != 0) {
-                u64 mask = 1ULL << index;
-                *(u32 *)(pObj + 0x48) &= ~(u32)mask;
-                *(u32 *)(pObj + 0x4c) &= ~(u32)(mask >> 32);
-            }
+        const uint32_t tree = group->m54;
+        const int type = group->m50;
+        const uint32_t id = group->m4c;
+        SimObj* manager = (SimObj*)SP::FruitManager();
+        FruitTreeVector_s00b0_9830* trees = (FruitTreeVector_s00b0_9830*)manager->findSlot(id, type);
+        if (trees && tree < trees->size()) {
+            FruitTreeEntry_s00b0_9830* entry = trees->mpBegin[tree];
+            if (entry)
+                entry->mUsedSlots &= ~(1ULL << index);
         }
     }
-    {
-        u32 spot = this->mpIndexA[index];
-        u32 arg = this->mpIndexB ? this->mpIndexB[0] : 0;
-        pMan = FUN_00b3d440_p9();
-        ((TreeApplyOps*)pMan)->Apply((void*)spot, arg, 0);
-    }
-    {
-        void *pSys = EA__Audio__GetSystemAT_p9();
-        void *pSnd;
-        if (pSys == 0)
-            pSnd = 0;
-        else
-            pSnd = vc_p_p9(pSys, 0x20);
-        Start3dSoundByName_p9(0xbd19551a, pSnd, this->mSoundX, this->mSoundY, this->mSoundZ);
-    }
-    if (pEntry != 0)
-        vc_v_p9(pEntry, 4);
-    return pEntry;
+
+    (((TreeApplyOps*)SP::FruitManager())->*(ApplyScale_s00b0_9830)&TreeApplyOps::Apply)(group->mpTree, group->mFruitIds[index], 0.0f);
+    AudioSystem_s00b0_9830* audio = (AudioSystem_s00b0_9830*)GetSystemAT();
+    Start3dSoundByName_00571f80(0xbd19551a, audio ? audio->GetListener() : 0, group->mTransform.mPosition.x, group->mTransform.mPosition.y, group->mTransform.mPosition.z);
+    return (Scatter*)(Fruit_s00b0_9830*)fruit;
 }
 
 struct il2c_vc0_s00b09b00 {
@@ -9767,7 +9939,7 @@ void Mgr::RemoveAllNouns()
     }
     *(int*)((char*)this + 1810828) &= (-17);
     *(int*)&mPad165a0 = 0;
-    ((ModelList*)((C_00b06cd0_s00b09b00*)this))->F06cd0();
+    ((ModelList*)((C_00b06cd0_s00b09b00*)this))->FUN_00b06cd0();
 }
 
 struct C_00b03320_s00b09b80 { int FUN_00b03320(unsigned int, unsigned int, unsigned int); };
@@ -9955,7 +10127,7 @@ char Mgr::SerializeMgr(u32 pStream)
         ((cCreatureHitBoxes*)t1005)->FUN_00b091d0();
         return t1015;
     }
-    ((ModelList*)((C_00b06cd0_s00b0a040*)t1005))->F06cd0();
+    ((ModelList*)((C_00b06cd0_s00b0a040*)t1005))->FUN_00b06cd0();
     return t1015;
 }
 
@@ -10180,39 +10352,35 @@ ScatterE *CopyBackwardScatterE(const ScatterE *pFirst, ScatterE *pLast, ScatterE
 // @ 0x00b0a590
 void BeamMgr2::UpdateState()
 {
-    uint32_t i = 0;
     if (state != 0 && state != 1)
         state = 0;
     ((Mgr*)this)->RemoveAllNouns();
     if (state == 0) {
         ((RefVec*)&items)->ResizeRefs(gBeamItemReserve);
-        uint32_t n = items.size();
-        for (; i < n; ++i) {
+        for (uint32_t i = 0, n = items.size(); i < n; ++i) {
             if (items[i].mpObject == 0) {
-                RefElem& slot = items[i];
-                slot = (ItemObj*)CreateFruit();
+                items[i] = ((ItemObj*(__thiscall*)(BeamMgr2*))&::CreateFruit)(this);
+                SpatialC* p = &((ItemObj*)items[i].mpObject)->spatial;
                 Key3 key;
                 key.a = 0xb5bc5ab6;
                 key.b = 0x00e6bce5;
                 key.c = 0;
-                ((ItemObj*)items[i].mpObject)->spatial.SetKey(&key);
-                ((ItemObj*)items[i].mpObject)->spatial.flags |= 0x80;
+                p->SetKey(&key);
+                p = &((ItemObj*)items[i].mpObject)->spatial;
+                p->flags |= 0x80;
             }
         }
     }
     if (state == 1) {
-        if (mode & 0x10) {
-            mode &= ~0x10u;
+        if (flags.test(4)) {
+            flags.set(4, false);
             objMask = 0;
-            ((ModelList*)this)->F06cd0();
+            ((ModelList*)this)->FUN_00b06cd0();
         }
-        if (mode & 1)
-            mode |= 0x10;
-        else
-            mode &= ~0x10u;
-        if (mode & 0x10) {
+        flags.set(4, flags.test(0));
+        if (flags.test(4)) {
             objMask = 6;
-            return ((cCreatureHitBoxes*)this)->FUN_00b091d0();
+            ((cCreatureHitBoxes*)this)->FUN_00b091d0();
         }
     }
 }
@@ -10274,10 +10442,9 @@ void BeamMgr2::Init()
 {
     if (!(mode & 1))
         return;
-    if (!(mode & 2)) {
+    if (!flags.isSet(1)) {
         FUN_00b02120();
-        void* pm = PlanetModel_s00b0_a590();
-        PlanetObj* p = pm ? *(PlanetObj**)((char*)pm + 0x24) : 0;
+        PlanetObj* p = ::SP::PlanetModel() ? ((PlanetModelRef_s00b0_b150*)::SP::PlanetModel())->GetPlanet() : 0;
         if (p && p->GetId()) {
             uint32_t id = p->GetId();
             GetPropertyAsKey(id, 0x463cda3, &g_156741c);
@@ -10287,22 +10454,16 @@ void BeamMgr2::Init()
             gPlanetBeamEffectKey.instanceId = tmp;
             gPlanetBeamEffectKey.groupId = 0;
         }
-        uint32_t n = items2.size();
-        while (n < gMinPlanetItemCount) {
-            ItemObj* it = (ItemObj*)CreateFruit();
-            RefElem ref(it);
-            items2.push_back(ref);
-            ++n;
+        for (uint32_t i = items2.size(); i < gMinPlanetItemCount; ++i) {
+            items2.push_back(RefElem(((ItemObj*(__thiscall*)(BeamMgr2*))&::CreateFruit)(this)));
         }
-        uint32_t m = nouns.size();
-        while (m < g_15673b8) {
-            NounObj* nw = GetNounManager_s00b0_a590()->CreateNoun(0x2e96892);
-            RefElem ref(nw);
+        for (uint32_t i = nouns.size(); i < g_15673b8; ++i) {
+            RefElem ref((NounObj*)::SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2e96892));
+            NounObj* nw = (NounObj*)ref.mpObject;
             nw->Init();
             nouns.push_back(ref);
-            ++m;
         }
-        if (bitvec.size() < 0x40) {
+        if ((uint32_t)(bitvec.mpCap - bitvec.mpBegin) < 0x40) {
             uint32_t* nb = (uint32_t*)operator new[](0x100, "Simulator", 0, 0,
                 "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
             memcpy(nb, bitvec.mpBegin, (char*)bitvec.mpEnd - (char*)bitvec.mpBegin);
@@ -10314,10 +10475,10 @@ void BeamMgr2::Init()
             bitvec.mpCap = nb + 0x40;
         }
     }
-    if ((mode & 4) || !(mode & 2))
+    if (flags.isSet(2) || !flags.isSet(1))
         UpdateState();
-    mode |= 2;
-    mode &= ~4u;
+    flags.set(1, true);
+    flags.set(2, false);
 }
 
 // @ 0x00b0bb50
@@ -10726,10 +10887,10 @@ struct PropHolder_s00c709d0 { __forceinline void FUN_00c7e280(void* self) { ((CS
 struct RefSlot_s00c709d0 { void* p; __forceinline void FUN_00c70110(void* v) { ((P_00c70110*)this)->assign((O_00c70110*)v); } };
 struct AutoRef_s00c709d0 { void* p; void FUN_00b5f950(void* v); };
 struct Wrapper { void Func(); };
-struct NounObj_s00c709d0 {
+struct NounObj_s00c709d0 : RefObj_s00c709d0 {
     void FUN_00c3f160(void* a, float b); __forceinline void FUN_00c3f1b0(float a, float b) { ((HitSphere_s00ca6630*)this)->SetRange(a, b); }
     __forceinline void FUN_00c3f2d0(void* p) { ((IObj_s00c3_f2d0*)this)->DoF3d2((RefObj3*)p); }
-    char pad_00[0x240];
+    char pad_04[0x240 - 4];
     float mField240;
 };
 struct StarRef_s00c709d0 {
@@ -10737,11 +10898,15 @@ struct StarRef_s00c709d0 {
     char pad_08[0x44 - 4];
     float mPosX, mPosY, mPosZ;
 };
-struct Node0AC_s00c709d0 {
+struct BitWord_s00c709d0 {
+    uint32_t mWord[1];
+    void Set(uint32_t mask) { mWord[0] |= mask; }
+};
+struct NodeHead_s00c709d0 {
     virtual void n00(); virtual void n04(); virtual void n08(); virtual void n0c();
     virtual void n10(); virtual void n14(); virtual void n18(); virtual void n1c();
     virtual void n20(); virtual void n24(); virtual void n28(); virtual void n2c();
-    virtual void n30(); virtual void n34(); virtual void n38(); virtual void n3c();
+    virtual void n30(); virtual void n34(); virtual void n38(int a); virtual void n3c();
     virtual void n40(); virtual void n44(); virtual void n48(); virtual void n4c();
     virtual void n50(); virtual void n54(); virtual void n58(); virtual void n5c();
     virtual void n60(); virtual void n64(); virtual void n68(); virtual void n6c();
@@ -10750,8 +10915,21 @@ struct Node0AC_s00c709d0 {
     virtual void n90(); virtual void n94(); virtual void n98(); virtual void n9c();
     virtual void na0(); virtual void na4(); virtual void na8();
     virtual void* naC();
+    virtual void nb0(); virtual void nb4(); virtual void nb8(); virtual void nbc();
+    virtual void nc0();
+    char pad_04[0xd4 - 4];
 };
-struct VPlanet {
+struct NodeData_s00c709d0 { char pad_d4[0x108 - 0xd4]; };                          // the cGameData part
+struct NodeSlot_s00c709d0 { void* mpObject; void Set(void* p) { ((P_00c70110*)this)->assign((O_00c70110*)p); } };  // 0x00c70110
+struct Node0AC_s00c709d0 : NodeHead_s00c709d0, NodeData_s00c709d0, NodeSlot_s00c709d0 {};
+template <class T> struct RefMember_s00c709d0 {
+    T* mpObject;
+    T* operator->() const { return mpObject; }
+    operator T*() const { return mpObject; }
+};
+typedef RefMember_s00c709d0<NounObj_s00c709d0> NounRef_s00c709d0;
+typedef RefMember_s00c709d0<Node0AC_s00c709d0> NodeRef_s00c709d0;
+struct VPlanetHead_s00c709d0 {
     virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
@@ -10765,12 +10943,16 @@ struct VPlanet {
     char pad_6c[0xa6 - 0x6c];
     uint8_t mFieldA6;
     char pad_a7[0xd4 - 0xa7];
+};
+struct VPlanetData_s00c709d0 {                 // +0xd4, the cGameData part
     void* mpGD_vptr;
     char pad_d8[0x100 - 0xd8];
     void* mp100;
     char pad_104[0x108 - 0x104];
     void* mpCommon;
     char pad_10c[0x13c - 0x10c];
+};
+struct VPlanet : VPlanetHead_s00c709d0, VPlanetData_s00c709d0 {
     PlanetData_s00c709d0* mpPlanet;
     uint32_t mField140;
     char pad_144[0x154 - 0x144];
@@ -10778,9 +10960,9 @@ struct VPlanet {
     uint32_t mField158;
     char pad_15c[0x184 - 0x15c];
     float mField184;
-    void* mp188; void* mp18c;
+    NounRef_s00c709d0 mp188; NodeRef_s00c709d0 mp18c;
     char pad_190[0x1bc - 0x190];
-    uint32_t mField1BC;
+    union { uint32_t mField1BC; BitWord_s00c709d0 mFlags1BC; };
     char pad_1c0[0x1c4 - 0x1c0];
     uint32_t mField1C4;
     float FUN_00c709d0();
@@ -13620,56 +13802,40 @@ extern uint32_t sDefault_0167bb20;
 
 // Guarded 12-byte function-local defaults: three zeroed ResourceKeys and one Vector3 copy.
 struct Triple { uint32_t a, b, c; };
-uint8_t  sFlag_0167bb4c; Triple sVec3_0167bb40;
-uint8_t  sFlag_0167bb14; Triple sKey_0167bb08;
-uint8_t  sFlag_0167bb24; Triple sKey_0167bb18;
-uint8_t  sFlag_0167bb34; Triple sKey_0167bb28;
+// The default of each guarded attribute is a function-local static of a class with an empty constructor.
+template <class Attr> __forceinline ResourceKeyValue& DefaultKeyOf() { static ResourceKeyValue key; return key; }
+template <class Attr> __forceinline Vector3& DefaultVectorOf() { static Vector3 value; return value; }
+struct Tag_mPosition; struct Tag_mLargeSpecies; struct Tag_mMediumSpecies; struct Tag_mSmallSpecies;
+template <class Attr> struct StoreDefaultKey { const ResourceKeyValue& v; StoreDefaultKey(const ResourceKeyValue& x) : v(x) {} void operator()() const { DefaultKeyOf<Attr>() = v; } };
+template <class Attr> struct StoreDefaultVector { const Vector3& v; StoreDefaultVector(const Vector3& x) : v(x) {} void operator()() const { DefaultVectorOf<Attr>() = v; } };
 
-#define VEC3_ATTR_T3  ::Simulator::ReadInt32x3, ::Simulator::WriteInt32x3, CB_ParseVector3, CB_FormatVector3, Validate_00b1fbf0, ::Simulator::ToXmlInt32x3
-#define FLOAT_ATTR_T3 ::Simulator::ReadInt32, CB_FUN_00ac88f0, CB_ParseFloat, CB_FormatFloat, Validate_00b1fbf0, ::Simulator::ToXmlFloat
-#define UINT_ATTR_T3  ::Simulator::ReadInt32, CB_WriteUint32Value, CB_ParseULong, CB_FormatInt32, Validate_00b1fbf0, ::Simulator::ToXmlUint32
-#define INT_ATTR_T3   ::Simulator::ReadInt32, CB_WriteUint32Value, CB_ParseLong, CB_FormatUInt32, Validate_00b1fbf0, ::Simulator::ToXmlInt32
-#define KEY_ATTR_T3   ((Simulator::ReadFunction_t)::ReadKey_00ae3430), ::Simulator::WriteKey, CB_ParseColorRGB, CB_FormatColorRGB, Validate_00b1fbf0, ::Simulator::ToXmlResourceKey
+#define VEC3_ATTR_T3  ::Simulator::ReadInt32x3, ::Simulator::WriteInt32x3, CB_ParseVector3, CB_FormatVector3, AlwaysValid<Vector3>, ::Simulator::ToXmlInt32x3
+#define FLOAT_ATTR_T3 Read4<float>, CB_FUN_00ac88f0, CB_ParseFloat, CB_FormatFloat, AlwaysValid<float>, ::Simulator::ToXmlFloat
+#define UINT_ATTR_T3  Read4<uint32_t>, Write4<uint32_t>, CB_ParseULong, CB_FormatInt32, AlwaysValid<Tag_mSeq>, ::Simulator::ToXmlUint32
+#define INT_ATTR_T3   ::Simulator::ReadInt32, CB_WriteUint32Value, CB_ParseLong, CB_FormatUInt32, ::SP::AlwaysTrue, ::Simulator::ToXmlInt32
+#define KEY_ATTR_T3   ((Simulator::ReadFunction_t)::ReadKey_00ae3430), ::Simulator::WriteKey, CB_ParseColorRGB, CB_FormatColorRGB, AlwaysValid<Tag_mKey>, ::Simulator::ToXmlResourceKey
 #define TREES_ATTR_T3 Read_00b04d20, ((Simulator::WriteFunction_t)::FUN_00aca730), ((Simulator::ReadTextFunction_t)::NoOp), CB_ClearBuffer, ((Simulator::ValidateFunction_t)::Simulator::Valid_00b6f860), ((Simulator::ToXmlFunction_t)::FUN_00c6c390)
 #define DEPR_ATTR_T3  ((Simulator::ReadFunction_t)&::Stream::ReadTreeRefVector), ((Simulator::WriteFunction_t)::WriteItemList), ((Simulator::ReadTextFunction_t)::NoOp), CB_ClearBuffer, ((Simulator::ValidateFunction_t)::ReadItemList), ((Simulator::ToXmlFunction_t)&::ContainerWriter::WriteVector< ::ContainerWriter::List< ::ContainerWriter::Object< ::ContainerWriter::Record<128> > > >)
 
 #define ADD3(IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&cTreeSpawner_sAttributes[IDX] = a; }
 
+// Retail has one body behind this template: it forwards to the definition of that body.
+template<typename T> bool Read4(ISerializerReadStream* pStream, void* pData) { return ::Simulator::ReadInt32(pStream, pData); }
+
 // @ 0x01317d30
 void InitTreeSpawnerAttributes()
 {
-    if (!(sFlag_0167bb4c & 1)) sFlag_0167bb4c |= 1;
-    const Triple& zero = (const Triple&)Simulator::kDefaultOffset;
-    sVec3_0167bb40.a = zero.a;
-    sVec3_0167bb40.b = zero.b;
-    sVec3_0167bb40.c = zero.c;
-    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value5))
-    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00)
-    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20)
-    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40)
-    sDefault_0167baec = 0.0f;
-    sDefault_0167baf0 = 0;
-    sDefault_0167baf4 = 0;
-    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60)
-    sDefault_0167baf8 = 0;
-    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80)
-    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0)
-    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0)
-    if (!(sFlag_0167bb14 & 1)) sFlag_0167bb14 |= 1;
-    sDefault_0167bafc = 0;
-    sDefault_0167bb00 = -1.0f;
-    sDefault_0167bb04 = -1.0f;
-    sKey_0167bb08.a = 0; sKey_0167bb08.b = 0;
-    ADD3(8,  "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value2))
-    sKey_0167bb08.c = 0;
-    if (!(sFlag_0167bb24 & 1)) sFlag_0167bb24 |= 1;
-    sKey_0167bb18.a = 0; sKey_0167bb18.b = 0;
-    ADD3(9,  "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value3))
-    sKey_0167bb18.c = 0;
-    if (!(sFlag_0167bb34 & 1)) sFlag_0167bb34 |= 1;
-    sKey_0167bb28.a = 0; sKey_0167bb28.b = 0;
-    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value4))
-    sKey_0167bb28.c = 0;
+    ADD3(0,  "mPosition", 0x056690e8, 0x0, VEC3_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value5), StoreDefaultVector<Tag_mPosition>(Simulator::kDefaultOffset))
+    ADD3(1,  "mRadius", 0x056690e9, 0xc, FLOAT_ATTR_T3, SetDefault_00affa00, StoreFloat(&sDefault_0167baec, 0.0f))
+    ADD3(2,  "mSeqId", 0x056690ea, 0x10, UINT_ATTR_T3, SetDefault_00affa20, StoreU32(&sDefault_0167baf0, 0))
+    ADD3(3,  "mMaxLargeTreeFruit", 0x05669d6b, 0x14, INT_ATTR_T3, SetDefault_00affa40, StoreU32(&sDefault_0167baf4, 0))
+    ADD3(4,  "mMaxMediumTreeFruit", 0x05669d6c, 0x18, INT_ATTR_T3, SetDefault_00affa60, StoreU32(&sDefault_0167baf8, 0))
+    ADD3(5,  "mMaxSmallTreeFruit", 0x05669d6d, 0x1c, INT_ATTR_T3, SetDefault_00affa80, StoreU32(&sDefault_0167bafc, 0))
+    ADD3(6,  "mDropRate", 0x06288473, 0x14c, FLOAT_ATTR_T3, SetDefault_00affaa0, StoreFloat(&sDefault_0167bb00, -1.0f))
+    ADD3(7,  "mRegrowRate", 0x06288a5e, 0x150, FLOAT_ATTR_T3, SetDefault_00affac0, StoreFloat(&sDefault_0167bb04, -1.0f))
+    ADD3(8, "mLargeSpecies", 0x062d70cf, 0x20, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value2), StoreDefaultKey<Tag_mLargeSpecies>(ResourceKeyValue()))
+    ADD3(9, "mMediumSpecies", 0x062d832b, 0x2c, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value3), StoreDefaultKey<Tag_mMediumSpecies>(ResourceKeyValue()))
+    ADD3(10, "mSmallSpecies", 0x062d70d8, 0x38, KEY_ATTR_T3, ((Simulator::SetDefaultFunction_t)::WriteVector3Value4), StoreDefaultKey<Tag_mSmallSpecies>(ResourceKeyValue()))
     ADD3(11, "mLargeTrees", 0x06abf140, 0x44, TREES_ATTR_T3)
     ADD3(12, "mMediumTrees", 0x06abf141, 0x9c, TREES_ATTR_T3)
     ADD3(13, "mSmallTrees", 0x06abf142, 0xf4, TREES_ATTR_T3)
@@ -13813,7 +13979,7 @@ uint32_t cFruitObj2::GetSlotCount()
 
 // @ 0x00b05d50
 // erase one 0x20-byte effect record
-EffectRec* EffectVec::F05d50(EffectRec* pos)
+EffectRec* EffectVec::FUN_00b05d50(EffectRec* pos)
 {
     if (pos + 1 < end) {
         FUN_00b027f0((S_00b027f0*)(pos + 1), (S_00b027f0*)end, (S_00b027f0*)pos);

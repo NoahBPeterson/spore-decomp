@@ -850,7 +850,7 @@ struct Sound2 : IRetailSoundTickable, IRetailAudioMixable, RetailRefCountBase, I
     bool AttachToParent();                             // 0x00a1c290
     bool CreateEmitter();                              // 0x00a1c2f0
     bool ConfigurePrimitivesImpl();                    // 0x00a1c460
-    int TickInternalImpl(int unused, float dt, bool force); // 0x00a1c710
+    void TickInternalImpl(int unused, float dt, bool force); // 0x00a1c710
     void UpdatePropertiesFromPrimitivesImpl(bool all); // 0x00a1cf60
     void CommitAllPropertiesImpl();                    // 0x00a1d080
     void SetDataImpl(uint32_t id, void* arg, uint32_t size); // 0x00a1d310
@@ -1188,6 +1188,7 @@ static __forceinline void StartEnvelope(Envelope& e)
 }
 
 static __forceinline void SetFlags(uint32_t& nFlags, uint32_t nMask) { nFlags |= nMask; }
+static __forceinline void ClearFlags(uint32_t& nFlags, uint32_t nMask) { nFlags &= ~nMask; }
 
 // @ 0x00a1b480
 bool Sound2::StartEmitter(float dt)
@@ -1921,8 +1922,13 @@ bool Sound2::ConfigurePrimitivesImpl()
     return true;
 }
 
+static inline SoundVec3 operator-(const AudioVec3& a, const AudioVec3& b)
+{
+    return SoundVec3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+
 // @ 0x00a1c710
-int Sound2::TickInternalImpl(int unused, float dt, bool force)
+void Sound2::TickInternalImpl(int unused, float dt, bool force)
 {
     (void)unused;
     if (!mpEmitter->GetProperty(0x893f8476, &mSamplePosition))
@@ -1952,7 +1958,7 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
         mPauseFader.mCurrent = step * sign + mPauseFader.mCurrent;
     }
     if ((mFlags & 0x800) && mPauseFader.mCurrent == 0.0f && mpEmitter) {
-        mFlags &= ~0x800u;
+        ClearFlags(mFlags, 0x800);
         mpEmitter->SetPaused(1);
     }
     float pauseFade = mPauseFader.mCurrent;
@@ -1985,7 +1991,8 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
         mPauseGain = finalGain;
         if (mbDistanceDirty && mPositionFlags == 0xf) {
             static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0x8c37ecc7, mDistanceToListener, 1);
-            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, GetSystemAT()->GetSpeed(&mPosition), 1);
+            float listenerSpeed = GetSystemAT()->GetSpeed(&mPosition);
+            static_cast<IRetailAudioMixable*>(this)->MixSetProperty(0xdb495023, listenerSpeed, 1);
             if (mbDirect) {
                 mpEmitter->SetProperty(0x50c5d67, mDirectPosition.x, 1);
                 mpEmitter->SetProperty(0x50c5d66, mDirectPosition.y, 1);
@@ -2008,16 +2015,10 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
                 lp = FloatMax(mLowPassCutoff, o3);
                 if (mFlags & 0x4000) {
                     AudioVec3* listenerPos = GetSystemAT()->GetListenerPosition(mPosHandle);
-                    AudioVec3 delta;
-                    delta.x = listenerPos->x - mPosition.x;
-                    delta.y = listenerPos->y - mPosition.y;
-                    delta.z = listenerPos->z - mPosition.z;
-                    AudioVec3 vel;
-                    vel.x = delta.x - mLastDopplerDelta.x;
-                    vel.y = delta.y - mLastDopplerDelta.y;
-                    vel.z = delta.z - mLastDopplerDelta.z;
+                    SoundVec3 delta = *listenerPos - mPosition;
+                    SoundVec3 vel = delta - mLastDopplerDelta;
                     mLastDopplerDelta = delta;
-                    float speed = (float)sqrt(vel.x * vel.x + vel.z * vel.z + vel.y * vel.y) / dt * 0.1f;
+                    float speed = (float)sqrt(vel.y * vel.y + vel.z * vel.z + vel.x * vel.x) / dt * 0.1f;
                     mLastPitch = mLastPitch * 0.9f + speed;
                     float sign = (0.0f > mLastPitch) ? -1.0f : 1.0f;
                     mRandomPitch = mDopplerResponse.GetOutputValue((float)fabs(mLastPitch)) * sign + 1.0f;
@@ -2033,7 +2034,6 @@ int Sound2::TickInternalImpl(int unused, float dt, bool force)
             mLastSentPitch = pitch;
         }
     }
-    return 0;
 }
 
 // @ 0x00a1cf10
