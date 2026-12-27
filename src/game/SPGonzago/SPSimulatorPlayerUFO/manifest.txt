@@ -40,3 +40,4 @@
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ??1cSPSimulatorPlayerUFO_s01000bb0@@QAE@XZ  01000bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?OnTick@cPlayerUFOTick@@QAEX_K@Z  01001cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?InitForPlanet@cSPSimulatorPlayerUFO_s00ff_d220@@QAEXXZ  00ffd390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlayerUFO.cpp  ?AddPosseMember@PlayerUFO@@QAEPAXHD@Z  010027b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
