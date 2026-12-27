@@ -400,9 +400,11 @@ struct ResourceKey {
     unsigned int mInstanceID;   // +0
     unsigned int mTypeID;       // +4
     unsigned int mGroupID;      // +8
+    ResourceKey() {}
+    ResourceKey(unsigned int instance, unsigned int type, unsigned int group) : mInstanceID(instance), mTypeID(type), mGroupID(group) {}
 };
 struct cSPUILayout_s0065_0630 {
-    char pad[0x18];
+    char pad[0x14];
     cSPUILayout_s0065_0630();                                          // 0x00810000
     virtual void vf0();
     virtual void AddRef();
@@ -451,14 +453,14 @@ struct cSPUIFeedFilter {
     bool AllHaveAssets(unsigned int mode);                              // 0x00661b10
     virtual void AddRef();
     virtual void Release();
-    char pad[0x108];
+    char pad[0x10c];
     cSPUIFeedFilter();                                      // 0x00661020
     void SetVisible(bool b);                                 // 0x0065fa80
 };
 struct cSPUISearchBox {
     virtual void AddRef();
     virtual void Release();
-    char pad[0x60];
+    char pad[0x64];
     cSPUISearchBox();                                        // 0x00671ec0
     void Init(IWindow* win);                                 // 0x00671da0
     void SetVisible(bool b);                                 // 0x00671c80
@@ -469,9 +471,7 @@ struct GridRow {            // row returned by GetElem0066a800 (0x0066a800)
     char pad[8];
     unsigned int mDefaultID;    // +0x08
     char pad2[0x1c];
-    unsigned int mInstance;     // +0x28
-    unsigned int mUseGroup;     // +0x2c
-    unsigned int mGroup;        // +0x30
+    ResourceKey mKey;           // +0x28 (instance, type, group)
 };
 extern "C" GridRow* GetElem0066a800(int index) throw(...);                       // 0x0066a800 (cdecl)
 IPropertyManager* PropertyManager();                 // 0x0067de30
@@ -518,7 +518,7 @@ static inline bool PropBool(IProperty* p) {
     char* data = (char*)p;
     if (p->flags & 0x30)
         data = *(char**)p;
-    return *data != 0;
+    return *(bool*)data;
 }
 struct IRefCountBase {
     virtual void AddRef();
@@ -3777,9 +3777,17 @@ __declspec(noinline) GridEntry* Grid::Find(uint32_t id)
     return 0;
 }
 
+static __forceinline IWindowControl* ControlOf(AutoRefCount<IWindow>& w, unsigned int id) { return w.mpObject ? w.mpObject->GetControl(id) : 0; }
+struct WindowArea_00650630 {
+    float left, top, right, bottom;
+    WindowArea_00650630(const WindowArea_00650630& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+    float Width() const { return right - left; }
+};
+static __forceinline IWindow* GridWindow(void* layout, int i) { return (IWindow*)((::cSPUILayout*)layout)->FindWindowByID(g_GridWinIDs[i], true); }
 // @ 0x00650630
-void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
+void ReloadCallback(cSPUIAssetGrid* context, void* unused, bool bLoad)
 {
+    cSPUIAssetGrid* self = context;
     if (!bLoad) {
         if (self->mWin48.mpObject && self->mWinRoot.mpObject && self->mWinParent.mpObject) {
             self->mWinRoot.mpObject->RemoveWindow(self->mWin48.mpObject);
@@ -3831,32 +3839,28 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
     self->mWin70 = ((IWindow*)((::cSPUILayout*)self->mLayout)->FindWindowByID(0x2218130a, true));
 
     for (int i = 0; i < 24; ++i) {
-        self->mWinArr[i] = ((IWindow*)((::cSPUILayout*)self->mLayout)->FindWindowByID(g_GridWinIDs[i], true));
+        self->mWinArr[i] = GridWindow(self->mLayout, i);
         if (!self->mWinArr[i].mpObject) {
             GridRow* row = GetElem0066a800(i);
             if (row) {
-                unsigned int instance = row->mInstance;
-                unsigned int useGroup = row->mUseGroup;
-                unsigned int group = row->mGroup;
-                if (instance) {
+                const ResourceKey rowKey(row->mKey);
+                if (rowKey.mInstanceID) {
                     cSPUILayout_s0065_0630* dlg = new ("Sporepedia", 0, 0, 0, 0) cSPUILayout_s0065_0630();
                     if (dlg)
                         dlg->AddRef();
-                    ResourceKey key;
-                    key.mInstanceID = instance;
-                    key.mGroupID = group;
-                    key.mTypeID = 0x0510a95b;
+                    ResourceKey key(rowKey.mInstanceID, 0x0510a95b, rowKey.mGroupID);
                     ((::cSPUILayout*)dlg)->Init((*(EA::ResourceMan::Key const*)(&key)), true, 0x05b598fa);
                     unsigned int id = row->mDefaultID;
-                    if (useGroup)
-                        id = group;
+                    if (rowKey.mTypeID)
+                        id = rowKey.mTypeID;
                     IWindow* win = ((IWindow*)((::cSPUILayout*)dlg)->FindWindowByID(id, true));
+                    IWindow* held = win;
                     if (win) {
                         win->AddRef();
                         if (self->mWin70.mpObject) {
                             win->GetParent()->RemoveWindow(win);
                             self->mWin70.mpObject->AddWindow(win);
-                            self->mWinArr[i].AssignFromPtr(&win);
+                            self->mWinArr[i].AssignFromPtr(&held);
                         }
                         win->Release();
                     }
@@ -3885,19 +3889,14 @@ void ReloadCallback(cSPUIAssetGrid* self, void* unused, bool bLoad)
     }
 
     if (self->mWin6c.mpObject && self->mWin70.mpObject) {
-        IWindow* w = self->mWin6c.mpObject;
-        if (w) {
-            IWindowControl* ctl = w->GetControl(0x0f15f4bd);
+        {
+            IWindowControl* ctl = ControlOf(self->mWin6c, 0x0f15f4bd);
             if (ctl) {
-                float* r1 = self->mWin6c.mpObject->GetRealArea();
-                float left1 = r1[0];
-                float right1 = r1[2];
+                const WindowArea_00650630 before = *(const WindowArea_00650630*)self->mWin6c.mpObject->GetRealArea();
                 ctl->vf5(0);
-                float* r2 = self->mWin6c.mpObject->GetRealArea();
-                float left2 = r2[0];
-                float right2 = r2[2];
+                const WindowArea_00650630 after = *(const WindowArea_00650630*)self->mWin6c.mpObject->GetRealArea();
                 float* r3 = self->mWin70.mpObject->GetRealArea();
-                float dx = (right2 - left2) - (right1 - left1);
+                float dx = after.Width() - before.Width();
                 self->mWin70.mpObject->SetPosition(dx + r3[0], r3[1]);
             }
         }
