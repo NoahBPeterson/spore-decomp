@@ -4,6 +4,7 @@
 #include <intrin.h>
 #include <string.h>
 #include "types.h"
+#include "rw/core/arena/ArenaIterator.h"
 
 extern "C" {
 int   FUN_011e22c0(int id);                                 // 0x011e22c0  rw::core::arena::ArenaTypeRegGetType
@@ -261,73 +262,56 @@ Totals_s011eb790 FUN_011eb790(const Section_s011eb790* cur, const Section_s011eb
 // 011eb830: arena allocation driver -- for each of the four slots walks the
 // resource chain, sizes the block and calls the allocator callback.
 // ---------------------------------------------------------------------------------------------------------
-// @ 0x11eb830
+__forceinline unsigned int AlignOffset(unsigned int nOffset, unsigned int nAlign)
+{
+	if (nAlign <= 1)
+		return nOffset;
+	--nAlign;
+	return (nAlign + nOffset) & ~nAlign;
+}
+
+// Writes each main resource slot, then pads the output up to the alignment that the next used slot asks for.
+// @ 0x011eb830
 void rw_iter_manifest_b(rw::core::arena::rwArena* pArena, rw::core::arena::ArenaStream* pIterator)
 {
-	int* const param_1 = (int*)pArena;
-	const int param_2 = (int)pIterator;
-	int  iVar2 = param_2;
-	int* pSrc  = (param_2 == 0) ? 0 : (int*)(param_2 + 0x0c);
-	unsigned int uVar8 = 0;
-	int  iVar6 = 0;
-
-	for (;;)
+	ArenaResourceStream* const stream = (ArenaResourceStream*)pIterator;
+	rw::core::arena::RefixContextImpl* const refix = (rw::core::arena::ArenaIterator*)pIterator;
+	const rw::BaseResourceDescriptor* const required = refix->m_alignmentRequirements.m_baseResourceDescriptors;
+	unsigned int nUsed = 0;
+	for (unsigned int i = 0; i < 4; ++i)
 	{
-		if (uVar8 != 2 && uVar8 != 3)
+		if (!IsMainSlot(i))
+			continue;
+
+		unsigned int nWritten;
+		if (i == 0)
+			nWritten = stream->offset;
+		else
 		{
-			int iVar3;
-			if (uVar8 == 0)
-			{
-				iVar3 = *(int*)(iVar2 + 0x7c);
-			}
-			else
-			{
-				iVar3 = *(int*)(iVar2 + 0x7c);
-				FUN_011eb710(param_1, (int*)iVar2, (int)uVar8);
-				iVar3 = *(int*)(iVar2 + 0x7c) - iVar3;
-			}
-			unsigned int uVar7 = (unsigned int)(iVar6 + iVar3);
+			const unsigned int nStart = stream->offset;
+			FUN_011eb710((int*)pArena, (int*)pIterator, i);
+			nWritten = stream->offset - nStart;
+		}
+		nUsed += nWritten;
 
-			unsigned int local[7];
-			local[0] = 1; local[1] = 0;
-			local[2] = 1; local[3] = 0;
-			local[4] = 1; local[5] = 0;
-			local[6] = 1;
-
-			unsigned int uVar1 = uVar8;
-			unsigned int uVar5 = uVar7;
-			for (;;)
+		ArenaDescriptor none(ArenaSizeAlign(0, 1));
+		unsigned int nAlign = 1;
+		for (unsigned int k = i + 1; k < 4; ++k)
+		{
+			if (IsMainSlot(k) && required[k].m_size > 0)
 			{
-				uVar1 = uVar1 + 1;
-				if (uVar1 >= 4)
-					break;
-				if (uVar1 == 2 || uVar1 == 3 || pSrc[uVar1 * 2] == 0)
-					continue;
-				unsigned int uVar4 = (unsigned int)pSrc[uVar1 * 2 + 1];
-				if (uVar4 <= local[uVar1 * 2])
-					uVar4 = local[uVar1 * 2];
-				if (uVar4 > 1)
-					uVar5 = ((uVar4 - 1) + uVar7) & ~(uVar4 - 1);
+				nAlign = Larger(required[k].m_alignment, none.mSlots[k].mnAlign);
 				break;
 			}
-
-			int iDiff = (int)(uVar5 - uVar7);
-			if (*(void**)(iVar2 + 0x2c) == 0)
-			{
-				((void (__cdecl*)(int, int, int, unsigned int))*(void**)(iVar2 + 0x30))(
-					0, 0, iDiff, *(unsigned int*)(iVar2 + 0x34));
-			}
-			else
-			{
-				((void (__cdecl*)(int, int, int))*(void**)(iVar2 + 0x2c))(0, 0, iDiff);
-			}
-			*(int*)(iVar2 + 0x7c) += iDiff;
-			iVar6 = (int)(uVar7 + (unsigned int)iDiff);
 		}
 
-		uVar8 = uVar8 + 1;
-		if (uVar8 >= 4)
-			return;
+		const unsigned int nPad = AlignOffset(nUsed, nAlign) - nUsed;
+		if (stream->fields.fixup)
+			stream->fields.fixup(0, 0, nPad);
+		else
+			stream->fields.allocate(0, 0, nPad, stream->fields.context);
+		stream->offset += nPad;
+		nUsed += nPad;
 	}
 }
 

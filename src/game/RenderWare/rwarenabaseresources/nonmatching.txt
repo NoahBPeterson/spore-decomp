@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-011eb830  242  regalloc: (2026-12-19) closest has 30 diff lines. Prover UNKNOWN. Earlier: complete arena allocation driver (per-slot chain walk, alignment sizing, allocator callback at +0x2c or +0x30/+0x34) [equiv PASS: 5/7 valid, 100% of reachable path; the two discards are fake-arity on the emulated indirect call]
