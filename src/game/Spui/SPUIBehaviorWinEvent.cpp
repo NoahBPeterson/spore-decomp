@@ -2,6 +2,7 @@
 // Object file: Spui/SPUIBehaviorWinEvent.obj.
 
 #include "game/types.h"
+#include "EA/AutoRefCount.h"
 #include "EA/UTFWin/SerItem.h"
 #include "EA/UTFWin/SerTypeInfo.h"
 #include "cSPUIWinEventBroadcaster.h"
@@ -65,7 +66,7 @@ struct IBehaviorWindow {
   virtual void Slot28();
   virtual void Slot29();
   virtual void Slot30();
-  virtual void SetFlag(int flag, int val); // +0x7c
+  virtual void SetFlag(int flag, bool val); // +0x7c
 };
 
 struct IBehaviorMsg {
@@ -84,7 +85,7 @@ struct IBehaviorMsg {
   virtual void Slot12();
   virtual void Slot13();
   virtual void Slot14();
-  virtual void SetStateFlag(int val);    // +0x3c
+  virtual void SetStateFlag(bool val);   // +0x3c
   virtual void Slot16();
   virtual void Slot17();
   virtual void SetActive(int val);       // +0x48
@@ -159,6 +160,16 @@ struct BehaviorMsg;
 void CreateBehaviorMsg(BehaviorMsg** out, unsigned int msgId);  // 0x007fcc40
 struct D_007fc200 { void FUN_007fc200(); };  // defined in Spui/SPUIBehavior.cpp
 
+// The interfaces at the front of an event object, so that the messaging server gets its dispatcher as a base class.
+struct WinEventInterfaces {
+  virtual void Slot00();
+  void* mVtbl4;                          // +0x04
+  void* mVtbl8;                          // +0x08
+  int pad0c;                             // +0x0c
+};
+struct WinEventObject : WinEventInterfaces, EventDispatchHandler {
+};
+
 struct WinEvent {
   void* mVtbl0;                          // +0x00
   void* mVtbl4;                          // +0x04
@@ -189,6 +200,22 @@ struct WinEvent {
   void SetMessageWinId(unsigned id);     // 0x007fec90
   bool CreateBehaviorMessage(void** out, unsigned kind, BehaviorEventArgs* args); // 0x007fed20
   char Pred(char a, char b);             // 0x007fe7d0
+
+  EventDispatchHandler* Handler() { return static_cast<EventDispatchHandler*>(reinterpret_cast<WinEventObject*>(this)); }
+  __forceinline void RegisterMessage(unsigned type) {
+    IMsgServer* server = reinterpret_cast<IMsgServer*>(GetServer());
+    if (server && !mbMessageTargetRegistered && mpWindow && !IsWinState(mpWindow->GetId())) {
+      server->RegisterTarget(Handler(), type);
+      mbMessageTargetRegistered = true;
+    }
+  }
+  __forceinline void UnregisterMessage(unsigned type) {
+    IMsgServer* server = reinterpret_cast<IMsgServer*>(GetServer());
+    if (server && mbMessageTargetRegistered) {
+      server->UnregisterTarget(Handler(), type, -9999);
+      mbMessageTargetRegistered = false;
+    }
+  }
 };
 
 struct WinBoolStateEvent : WinEvent {
@@ -500,16 +527,12 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
   Dispatch(msg, arg);
   if (msg >= 0x1d) return false;
   BehaviorEventArgs* savedArgs = reinterpret_cast<BehaviorEventArgs*>(arg->mSourceWinId);
-  if (msg == 0x11) {
-    unsigned type = Event()->mMessageType;
-    IMsgServer* srv = reinterpret_cast<IMsgServer*>(GetServer());
-    if (srv && !Event()->mbMessageTargetRegistered && Event()->mpWindow) {
-      unsigned winId = Event()->mpWindow->GetId();
-      if (!Event()->IsWinState(winId)) {
-        srv->RegisterTarget(this, type);
-        Event()->mbMessageTargetRegistered = true;
-      }
-    }
+  switch (msg) {
+  case 0x12:
+    Event()->UnregisterMessage(Event()->mMessageType);
+    break;
+  case 0x11: {
+    Event()->RegisterMessage(Event()->mMessageType);
     Event()->mbOrigialVisibility = static_cast<char>(Event()->mpWindow->GetFlags() & 1);
     BehaviorMsgData* local = 0;
     unsigned winId = Event()->mpWindow->GetId();
@@ -524,17 +547,12 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
       Event()->mpWindow->SetFlag(1, 0);
     }
     if (local) local->vtbl.Release();
-  } else if (msg == 0x12) {
-    IMsgServer* srv = reinterpret_cast<IMsgServer*>(GetServer());
-    if (srv && Event()->mbMessageTargetRegistered) {
-      srv->UnregisterTarget(this, Event()->mMessageType, -0x270f);
-      Event()->mbMessageTargetRegistered = false;
-    }
+    break;
+  }
   }
   if (Event()->mpWindow) {
     BehaviorMsgData* local = 0;
-    unsigned winId = Event()->mpWindow->GetId();
-    if (Event()->IsWinState(winId)) {
+    if (Event()->IsWinState(Event()->mpWindow->GetId())) {
       if (Event()->CreateBehaviorMessage(reinterpret_cast<void**>(&local), Event()->mMessageType, savedArgs)) {
         local->mIsInitial = 0;
         SendBehavior(local->mpEventKey, local);
@@ -548,11 +566,8 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
   return false;
 }
 
-// @ 0x007ff290
-bool WinEventListener::BoolHandleMessage(unsigned msg, BehaviorMsgData* arg) {
-  HandleMessage(msg, arg);
-  if (msg != Event()->mMessageType) return false;
-  switch (msg) {
+static __forceinline bool IsWinMessage(unsigned type) {
+  switch (type) {
     case 0x25a5f95:
     case 0x25a5f84:
     case 0x249f699:
@@ -561,46 +576,42 @@ bool WinEventListener::BoolHandleMessage(unsigned msg, BehaviorMsgData* arg) {
     case 0x25a5f9a:
     case 0x25a61c5:
     case 0x25c8cb3:
-      break;
-    default:
-      return false;
+      return true;
   }
-  char isInitial = (arg->mIsInitial != 0);
-  unsigned sourceWinId = arg->mSourceWinId;
-  unsigned targetWinId = Event()->mMessageWinId;
-  IBehaviorMsg* node = 0;
-  bool clearNode = false;
-  bool matchesTarget;
-  if (targetWinId == 0x7fffffff) {
-    matchesTarget = (Event()->mpWindow != 0 && Event()->mpWindow->GetId() == sourceWinId);
-  } else {
-    matchesTarget = (targetWinId == sourceWinId);
+  return false;
+}
+
+struct BehaviorSource {
+  virtual int AddRef();
+  virtual int Release();
+};
+static __forceinline BehaviorSource* AsSource(EA::COM::IRefCount* object) {
+  return object ? static_cast<BehaviorSource*>(reinterpret_cast<IBehaviorMsg*>(object)->AsInterface(0xeeee8218)) : 0;
+}
+static __forceinline bool IsForWindow(WinEvent* event, unsigned winId) {
+  if (event->mMessageWinId == 0x7fffffff) {
+    IBehaviorWindow* window = event->mpWindow;
+    return window && window->GetId() == winId;
   }
-  if (matchesTarget) {
-    if (isInitial || (node = static_cast<IBehaviorMsg*>(((void*)((BehaviorMsg*)&arg->vtbl)->GetUnknown(0)))) == 0) {
-      clearNode = true;
-    } else {
-      node = static_cast<IBehaviorMsg*>(node->AsInterface(0xeeee8218));
+  return event->mMessageWinId == winId ? 1 : 0;
+}
+
+typedef bool (WinEvent::*BoolPredicate_s007f_f290)(bool, bool);
+
+// @ 0x007ff290
+bool WinEventListener::BoolHandleMessage(unsigned msg, BehaviorMsgData* arg) {
+  HandleMessage(msg, arg);
+  if (msg != Event()->mMessageType || !IsWinMessage(msg)) return false;
+  bool isInitial = arg->mIsInitial != 0;
+  if (IsForWindow(Event(), arg->mSourceWinId) || isInitial) {
+    reinterpret_cast<EA::AutoRefCount<BehaviorSource>&>(Event()->mpBehaviorMsg) = isInitial ? 0 : AsSource(((BehaviorMsg*)&arg->vtbl)->GetUnknown(0));
+    if (isInitial) {
+      char visible = Event()->mbOrigialVisibility;
+      if (visible != ((Event()->mpWindow->GetFlags() & 1) != 0))
+        Event()->mpWindow->SetFlag(1, visible);
     }
-  } else {
-    if (!isInitial) return false;
-  }
-  if (clearNode) node = 0;
-  IBehaviorMsg* old = Event()->mpBehaviorMsg;
-  if (node != old) {
-    if (node) node->AddRef();
-    Event()->mpBehaviorMsg = node;
-    if (old) old->Slot01();
-  }
-  if (isInitial) {
-    char vis = Event()->mbOrigialVisibility;
-    if (vis != static_cast<char>(Event()->mpWindow->GetFlags() & 1)) {
-      Event()->mpWindow->SetFlag(1, vis);
-    }
-  }
-  char pred = Event()->Pred((arg->mStateValue != 0), isInitial);
-  if (pred) {
-    reinterpret_cast<IBehaviorMsg*>(&Event()->mpTarget)->SetStateFlag(pred);
+    bool on = (Event()->*reinterpret_cast<BoolPredicate_s007f_f290>(&WinEvent::Pred))(arg->mStateValue != 0, isInitial);
+    if (on) reinterpret_cast<IBehaviorMsg*>(&Event()->mpTarget)->SetStateFlag(on);
   }
   return false;
 }

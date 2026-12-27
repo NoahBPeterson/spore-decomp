@@ -9,3 +9,4 @@
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?SetWinMessageType@WinEvent@@QAEXI@Z  007fec00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?SetMessageWinId@WinEvent@@QAEXI@Z  007fec90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?SerUpdateWin@WinEvent@@QAEXXZ  007feb70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIBehaviorWinEvent.cpp  ?HandleMessage@WinEventListener@@QAE_NIPAUBehaviorMsgData@@@Z  007ff0d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
