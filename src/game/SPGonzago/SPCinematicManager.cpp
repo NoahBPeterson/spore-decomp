@@ -374,7 +374,6 @@ struct DStr_s0045_df90 {
     char* begin;
     char* end;
     char* cap;
-    __forceinline void trim(char* first, char* last) { ((BasicString*)this)->erase(first, last); }
     void  append(unsigned int n, int value);        // 0x45efa0
     void  resize(unsigned int n);                   // 0x45ebd0 (defined below)
 };
@@ -1306,7 +1305,7 @@ void DStr_s0045_df90::resize(unsigned int n)
 {
     unsigned int cur = (unsigned int)(end - begin);
     if (n < cur) {
-        trim(begin + n, end);
+        ((BasicString*)this)->erase(begin + n, end);
     } else if (n > cur) {
         append(n - cur, 0);
     }

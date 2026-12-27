@@ -1338,9 +1338,156 @@ template WStringIntTree::iterator WStringIntTree::DoInsertValue(iterator, const 
 template void eastl::vector_s005e_9440<eastl::wstring>::DoInsertFromIterator(eastl::wstring*, const eastl::wstring*, const eastl::wstring*, eastl::iterator_tag)
 ;
 
-// SP::cEditorRigblockDB is declared in src/game/SPEditors/SPEditorSystem.cpp (0x005EAEF0 / 0x005EA3D0).
+// The name generator's object as SPEditorSystem.cpp calls it (SP::cEditorRigblockDB, returned by
+// SP::NameGenerator()).  Retail's object is 0x40c bytes and each name-generation record is 0x28; the
+// SP/cSPNameGenerator.h layout has 0x24-byte records (0x3ec), so the destructor, constructor and clear
+// use this file-local view.  Member names are that header's.
+struct WString_s005ea3d0 {                            // eastl::wstring
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    uint32_t mFlags;
+    ~WString_s005ea3d0() {
+        if ((int32_t)(((uint32_t)mpCapacity - (uint32_t)mpBegin) & 0xfffffffeu) > 2 && mpBegin)
+            ::operator delete[](mpBegin);
+    }
+};
+struct MapAnchor_s005ea3d0 {
+    MapAnchor_s005ea3d0* mpNodeRight;
+    MapAnchor_s005ea3d0* mpNodeLeft;
+    MapAnchor_s005ea3d0* mpNodeParent;
+    uint8_t mColor;
+};
+struct Empty_s005ea3d0 {};
+class Map_s005ea3d0 {                                 // eastl::map / set, 0x1c bytes
+public:
+    Empty_s005ea3d0 mCompare;
+    MapAnchor_s005ea3d0 mAnchor;                      // +0x04
+    uint32_t mnSize;                                  // +0x14
+    Empty_s005ea3d0 mAllocator;                       // +0x18
+    Map_s005ea3d0() : mAnchor(), mnSize(0) { reset(); }
+    ~Map_s005ea3d0() { DoNuke(mAnchor.mpNodeParent); }
+    void reset() {
+        mAnchor.mpNodeRight  = &mAnchor;
+        mAnchor.mpNodeLeft   = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor       = 0;
+        mnSize               = 0;
+    }
+    void clear() {
+        DoNuke(mAnchor.mpNodeParent);
+        reset();
+    }
+    __forceinline void DoNuke(MapAnchor_s005ea3d0* pNode) {   // 0x005e9fb0
+        reinterpret_cast<BufferTree*>(this)->DoNuke((BufferTree::node_type*)pNode);
+    }
+};
+class WStringVector_s005ea3d0 {                       // eastl::vector<wstring>, 0x14 bytes
+public:
+    WString_s005ea3d0* mpBegin;
+    WString_s005ea3d0* mpEnd;
+    WString_s005ea3d0* mpCapacity;
+    uint32_t mAlloc[2];
+    WStringVector_s005ea3d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~WStringVector_s005ea3d0() {
+        DoDestroyValues(mpBegin, mpEnd);
+        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
+    __forceinline void DoDestroyValues(WString_s005ea3d0* first, WString_s005ea3d0* last) {   // 0x0084aad0
+        Retail(this)->DestroyValues(RetailElem(first), RetailElem(last));
+    }
+    void clear() {
+        WString_s005ea3d0* first = mpBegin;
+        WString_s005ea3d0* last = mpEnd;
+        WString_s005ea3d0* p = (WString_s005ea3d0*)CopyWStrings(Real(last), Real(last), Real(first));
+        DoDestroyValues(p, mpEnd);
+        mpEnd -= last - first;
+    }
+};
+// Same storage, but the element-destruction loop is inlined (the member arrays).
+__forceinline void DestroyWStrings_s005ea3d0(WString_s005ea3d0* first, WString_s005ea3d0* last) {
+    for (; first < last; ++first)
+        first->~WString_s005ea3d0();
+}
+class WStringVectorInline_s005ea3d0 {
+public:
+    WString_s005ea3d0* mpBegin;
+    WString_s005ea3d0* mpEnd;
+    WString_s005ea3d0* mpCapacity;
+    uint32_t mAlloc[2];
+    WStringVectorInline_s005ea3d0() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~WStringVectorInline_s005ea3d0() {
+        DestroyWStrings_s005ea3d0(mpBegin, mpEnd);
+        if (mpBegin && ((int32_t*)mpBegin)[-1] != 0)
+            ::operator delete[](mpBegin);
+    }
+};
+struct NameDataFirst_s005ea3d0 {                      // +0x00 left uninitialised (mCreateRandomNames)
+    uint32_t mCreateRandomNames;
+    int32_t  minNameLength;
+    int32_t  maxNameLength;
+    Map_s005ea3d0 chains;
+    NameDataFirst_s005ea3d0() : minNameLength(5), maxNameLength(10) {}
+};
+struct NameData_s005ea3d0 {                           // +0x00 zeroed
+    uint32_t mField0;
+    int32_t  minNameLength;
+    int32_t  maxNameLength;
+    Map_s005ea3d0 chains;
+    NameData_s005ea3d0() : mField0(0), minNameLength(5), maxNameLength(10) {}
+};
+struct NameDataLate_s005ea3d0 {                       // same layout
+    volatile uint32_t mField0;
+    volatile int32_t  minNameLength;
+    volatile int32_t  maxNameLength;
+    Map_s005ea3d0 chains;
+    NameDataLate_s005ea3d0() : mField0(0), minNameLength(5), maxNameLength(10) {}
+};
+
 namespace SP {
-struct cEditorRigblockDB { void Shutdown(); ~cEditorRigblockDB(); };
+struct cEditorRigblockDB {
+    WStringVector_s005ea3d0 mPlanetNames;             // +0x000
+    WStringVector_s005ea3d0 mStarNames;               // +0x014
+    WStringVector_s005ea3d0 mBlackHoleNames;          // +0x028
+    WStringVector_s005ea3d0 mCreatureNames;           // +0x03c
+    WStringVector_s005ea3d0 mTribeNames;              // +0x050
+    WStringVector_s005ea3d0 mCityNames;               // +0x064
+    WStringVector_s005ea3d0 mVehicleNames;            // +0x078
+    WStringVector_s005ea3d0 mBuildingNames;           // +0x08c
+    WStringVectorInline_s005ea3d0 mPlanetNameCompounds[3];    // +0x0a0
+    WStringVectorInline_s005ea3d0 mStarNameCompounds[3];      // +0x0dc
+    WStringVectorInline_s005ea3d0 mTribeNameCompounds[3];     // +0x118
+    WStringVectorInline_s005ea3d0 mCityNameCompounds[3];      // +0x154
+    WStringVectorInline_s005ea3d0 mCreatureNameCompounds[3];  // +0x190
+    WStringVectorInline_s005ea3d0 mVehicleNameCompounds[3];   // +0x1cc
+    WStringVectorInline_s005ea3d0 mBuildingNameCompounds[3];  // +0x208
+    NameDataFirst_s005ea3d0 mStarNameGenerationData;          // +0x244
+    NameData_s005ea3d0 mPlanetNameGenerationData;             // +0x26c
+    NameData_s005ea3d0 mBlackHoleNameGenerationData;          // +0x294
+    NameData_s005ea3d0 mCreatureNameGenerationData;           // +0x2bc
+    NameData_s005ea3d0 mTribeNameGenerationData;              // +0x2e4
+    NameData_s005ea3d0 mCityNameGenerationData;               // +0x30c
+    NameDataLate_s005ea3d0 mVehicleNameGenerationData;        // +0x334
+    NameDataLate_s005ea3d0 mBuildingNameGenerationData;       // +0x35c
+    uint32_t mField384;                               // +0x384
+    Map_s005ea3d0 mExcludedStrings;                   // +0x388
+    WStringVector_s005ea3d0 mExcludedSubStrings;      // +0x3a4
+    bool mUsingBasicPlanetNames;                      // +0x3b8
+    bool mUsingBasicStarNames;
+    bool mUsingBasicBlackHoleNames;
+    bool mUsingBasicCreatureNames;
+    bool mUsingBasicTribeNames;
+    bool mUsingBasicCityNames;
+    bool mUsingBasicVehicleNames;
+    bool mUsingBasicBuildingNames;
+    Map_s005ea3d0 mNamesUsed;                         // +0x3c0
+    Map_s005ea3d0 mExactlyOneOf;                      // +0x3dc
+    WStringVector_s005ea3d0 mDuplicateSuffixes;       // +0x3f8
+    cEditorRigblockDB();
+    ~cEditorRigblockDB();
+    void Shutdown();
+};
 }
 
 // @ 0x005ea3d0
@@ -1376,8 +1523,10 @@ ChainRowCopy_005ea8f0::ChainRowCopy_005ea8f0(const ChainRowCopy_005ea8f0& x) : m
 }
 
 // @ 0x005ea970
-void FUN_005ea970()
-{}
+SP::cEditorRigblockDB::cEditorRigblockDB()
+    : mUsingBasicPlanetNames(false), mUsingBasicStarNames(false), mUsingBasicBlackHoleNames(false),
+      mUsingBasicCreatureNames(false), mUsingBasicTribeNames(false), mUsingBasicCityNames(false),
+      mUsingBasicVehicleNames(false), mUsingBasicBuildingNames(false), mField384(0) {}
 
 // @ 0x005eae50
 int* WStrMapT::subscript(const WStr_s0042_92a0& k)
@@ -1392,7 +1541,23 @@ int* WStrMapT::subscript(const WStr_s0042_92a0& k)
 
 // @ 0x005eaef0
 void SP::cEditorRigblockDB::Shutdown()
-{}
+{
+    mPlanetNames.clear();
+    mStarNames.clear();
+    mBlackHoleNames.clear();
+    mCreatureNames.clear();
+    mTribeNames.clear();
+    mCityNames.clear();
+    mExcludedStrings.clear();
+    mExcludedSubStrings.clear();
+    mNamesUsed.clear();
+    mStarNameGenerationData.chains.clear();
+    mPlanetNameGenerationData.chains.clear();
+    mBlackHoleNameGenerationData.chains.clear();
+    mCreatureNameGenerationData.chains.clear();
+    mTribeNameGenerationData.chains.clear();
+    mCityNameGenerationData.chains.clear();
+}
 
 // @ 0x005eb160
 void cSPNameGenerator::LoadStringList(const ResKey* keyIn, WStrVec* out, bool lower)

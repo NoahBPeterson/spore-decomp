@@ -2529,8 +2529,8 @@ void cPlanetLike::UpdateEffects()
 // @ 0x00fbddb0
 void cPlanetLike::SetTerraformValues(float a, float b, bool c)
 {
-    float ca = (a > 1.0f) ? 1.0f : ((a < 0.0f) ? 0.0f : a);
-    float cb = (b > 1.0f) ? 1.0f : ((b < 0.0f) ? 0.0f : b);
+    float ca = SseClamp01(a);
+    float cb = SseClamp01(b);
     float v = (1.0f - ca) - m624;
     if (fabsf(mStateParms.mPlanetaryParms.mTimeOfDay - v) > 0.001f) {
         mStateParms.mPlanetaryParms.mTimeOfDay = v;

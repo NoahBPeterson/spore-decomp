@@ -46,13 +46,27 @@ char * PSProfileFromVersion(unsigned int version)
 }
 }  // namespace SP
 
+// The D3D9 shader object as these two forwarders call it: slot 4 is GetFunction(data, pSizeOfData).
+struct ShaderVtbl_s00777720 {
+    void* m_pad[4];
+    void (__stdcall* m_GetFunction)(void* self, void* data, int* pSize);   // +0x10
+};
+struct ShaderObject_s00777720 {
+    ShaderVtbl_s00777720* m_vtbl;
+};
+
 // @ 0x00777720
 extern "C" void FUN_00777720(int* a, int b, int c) throw(...)
-{ (void)a; (void)b; (void)c; }
+{
+    ((ShaderObject_s00777720*)a)->m_vtbl->m_GetFunction(a, (void*)c, &b);
+}
 
 // @ 0x00777740
 extern "C" int FUN_00777740(int* a) throw(...)
-{ (void)a; return 0; }
+{
+    ((ShaderObject_s00777720*)a)->m_vtbl->m_GetFunction(a, 0, (int*)&a);
+    return (int)a;
+}
 
 static __forceinline bool WriteValue(EA::IO::IStream* io, uint32_t value) { return EA::IO::WriteUint32(io, &value, 1, 0); }
 

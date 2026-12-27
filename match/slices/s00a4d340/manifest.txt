@@ -1,5 +1,4 @@
 slices/s00a4d340/s00a4d340.cpp  ?glist_retext@Eapd@Audio@EA@@  00a4d3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
-slices/s00a4d340/s00a4d340.cpp  ?glist_getcanvas@Eapd@Audio@EA@@  00a4d410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4d340/s00a4d340.cpp  ?canvas_rminlet@Eapd@Audio@EA@@  00a4d440  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4d340/s00a4d340.cpp  ?canvas_rmoutlet@Eapd@Audio@EA@@  00a4d610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast
 slices/s00a4d340/s00a4d340.cpp  ?glist_xtopixels@Eapd@Audio@EA@@  00a4d7e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

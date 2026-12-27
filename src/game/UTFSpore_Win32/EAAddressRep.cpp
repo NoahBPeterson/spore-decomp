@@ -104,6 +104,8 @@ struct IAddressRepLookup {
     virtual bool v04(const void* pDatabase, int bFlag);       // +0x04
     virtual void v08();                                     // +0x08
     virtual void v0C(void* pArg1, void* pArg2);             // +0x0c
+    virtual unsigned int GetAddressRep(unsigned int nFlags, const void* pAddress,
+                                       cAddressRepEntry* pEntry, int* pLine);   // +0x10
 };
 struct cAddressRepLookupSet {
     bool mbEnableAutoDatabaseFind;      // +0x00
@@ -122,7 +124,7 @@ struct cAddressRepLookupSet {
                                   cAddressRepEntry* pEntry, int* pLine); // 0x0091a490
     uint32_t GetAddressRep(uint32_t nFlags, const void* pAddress,
                            cAddressRepEntry* pEntry, int* pLine);        // 0x0091ae20
-    void Shutdown();                                                    // 0x0091a430
+    bool Shutdown();                                                    // 0x0091a430
 };
 struct cAddressRepCache {
     uint32_t mField00;                  // +0x00
@@ -176,6 +178,86 @@ struct FixedString2048 {
     }
 };
 // ---- items of slice s0091a680 end
+
+extern "C" __declspec(dllimport) int __cdecl _wcsicmp(const wchar_t*, const wchar_t*);
+extern "C" __declspec(dllimport) char* __cdecl strstr(const char*, const char*);
+void SplitPathPtrs(unsigned short* path, void** pFile, void** pExt, void** pEnd);  // 0x00930070
+
+// @ 0x0091a200
+int __cdecl GetSymbolInfoTypeFromDatabase(const void* pDatabase)
+{
+    const wchar_t* path = (const wchar_t*)pDatabase;
+    EA::IO::FileStream fs(path);
+    if (fs.Open(1, 6, 1, 0)) {
+        char buf[256];
+        memset(buf, 0, 0x100);
+        if (fs.Read(buf, 0xff) != (unsigned)-1) {
+            const wchar_t* dir;
+            const wchar_t* name;
+            const wchar_t* ext = 0;
+            SplitPathPtrs((unsigned short*)path, (void**)&dir, (void**)&name, (void**)&ext);
+            const wchar_t* e = ext;
+            if (_wcsicmp(e, L".map") == 0) {
+                if (strstr(buf, "Timestamp is"))
+                    return 1;
+                return 2;
+            }
+            if (_wcsicmp(e, L".pdb") == 0) {
+                if (strstr(buf, "Microsoft C/C++ MSF 7.00") == buf)
+                    return 3;
+                if (strstr(buf, "Microsoft C/C++ MSF 8.00") == buf)
+                    return 4;
+            }
+        }
+    }
+    return 0;
+}
+
+// @ 0x0091a430
+bool cAddressRepLookupSet::Shutdown()
+{
+    cLookupNode* end = &mListHead;
+    for (cLookupNode* n = mListHead.mpNext; n != end; n = n->mpNext) {
+        IAddressRepLookup* p = (IAddressRepLookup*)n->mpValue;
+        p->v08();
+        if (p) p->v00(1);
+    }
+    cLookupNode* nn = end->mpNext;
+    while (nn != end) {
+        cLookupNode* cur = nn;
+        nn = nn->mpNext;
+        operator delete[](cur);
+    }
+    end->mpNext = end;
+    end->mpPrev = end;
+    mnSourceCodeFailureCount = 0;
+    return true;
+}
+
+// @ 0x0091a490
+uint32_t cAddressRepLookupSet::GetAddressRepFromSet(uint32_t nFlags, const void* pAddress, cAddressRepEntry* pEntry, int* pLine)
+{
+    unsigned int result = 0;
+    nFlags &= 0xfffffff3;
+    for (cLookupNode* n = mListHead.mpNext; nFlags != 0 && n != &mListHead; n = n->mpNext) {
+        unsigned int r = ((IAddressRepLookup*)n->mpValue)->GetAddressRep(nFlags, pAddress, pEntry, pLine);
+        result |= r;
+        nFlags &= ~result;
+    }
+    return result;
+}
+
+// @ 0x0091a4f0: destroy the entry's four strings in reverse
+void __fastcall FUN_0091a4f0(cAddressRepEntry* pEntry)
+{
+    cWString* p = &pEntry->mBlocks[4];
+    int i = 3;
+    do {
+        --p;
+        if (((char*)p->mpCapacity - (char*)p->mpBegin) > 1 && p->mpBegin)
+            operator delete[](p->mpBegin);
+    } while (--i >= 0);
+}
 
 // @ 0x0091a530
 VString* VString::AppendVSprintf(const char* fmt, void* args)

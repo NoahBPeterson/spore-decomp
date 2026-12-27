@@ -284,8 +284,6 @@ public:
 	int m_28;                              // +0x28
 };
 
-// @ 0x010f0580 hkLs_updateManifold
-
 // @ 0x010f0610 hkLs_sortSchemasOfFixedEntitiesFirst
 
 // @ 0x010f06d0 hkLs_sortSchemasOfFrozenEntitiesFirst

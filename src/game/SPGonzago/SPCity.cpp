@@ -6880,6 +6880,59 @@ static __declspec(noinline) void FUN_00bd7400(SP::cSpatialObject* target)
     }
 }
 
+// @ 0x00bd7640
+// Cheat-menu command dispatch on the selected cheat object.
+void NoOp();                                                    // 0x00c2e4e0
+extern bool gShowDebugVehicleEffect;                            // 0x0168bcf4
+extern int DAT_0168bcf8;
+extern int DAT_0168bcfc;
+void __cdecl FUN_00bd7640(int object, int command)
+{
+    int factory = 0;
+    int other = 0;
+    DAT_0168bcf8 = command;
+    if (object != 0) {
+        ComponentMap_s00bd7110* components = ((CheatTarget_s00bd7110*)object)->mpComponents;
+        if (components != 0) factory = (int)components->Find(0x4f396a66);
+        else factory = 0;
+        components = ((CheatTarget_s00bd7110*)object)->mpComponents;
+        if (components != 0) other = (int)components->Find(0xee9b2232);
+        else other = 0;
+    }
+    switch (command) {
+    case 8000:
+        if (factory != 0) FUN_00bd69d0((cCheatObject*)object);
+        if (other != 0) FUN_00bd6940((cCheatObject*)object);
+        break;
+    case 0x1f46:
+    case 0x1f47:
+    case 0x1f48:
+    case 0x1f49:
+    case 0x1f4a:
+    case 0x1f4b:
+        DAT_0168bcfc = command;
+        FUN_00bd68c0((cCheatObject*)object);
+        return;
+    case 0x1f41:
+    case 0x1f42:
+    case 0x1f43:
+        FUN_00bd7110((CheatTarget_s00bd7110*)object, DAT_0168bcfc, command);
+        return;
+    case 0x1f44:
+        if (other != 0) {
+            ((void (__cdecl*)(int, int))&NoOp)(other, 0);
+            return;
+        }
+        break;
+    case 0x1f4c:
+        gShowDebugVehicleEffect = (gShowDebugVehicleEffect == 0);
+        return;
+    case 0x1f4d:
+        FUN_00bd7160();
+        return;
+    }
+}
+
 // @ 0x00bd7760
 bool Sim_s00bd70b0::FUN_00bd7760(int param_2, int* param_3)
 {
@@ -6928,6 +6981,14 @@ bool Sim_s00bd70b0::FUN_00bd7760(int param_2, int* param_3)
     return true;
 }
 
+// @ 0x00bd78e0
+// Resets the "Cheat Object" scratch string.
+struct BasicString { BasicString* assign(char const*, char const*); };  // 0x00454cb0
+void __stdcall FUN_00bd78e0(BasicString* name)
+{
+    name->assign("Cheat Object", "");
+}
+
 // @ 0x00bd7900
 // Attaches a cheat object to every city and every tribe.
 void __fastcall FUN_00bd7900(int* param_1)
@@ -6972,6 +7033,36 @@ void* Sim_s00bd70b0::FUN_00bd7a10(int param_2)
         r = this;
     }
     return r;
+}
+
+// @ 0x00bd7a80
+// Adjusts from the subobject at +0x38 to the one at +0x100.
+int __fastcall FUN_00bd7a80(int subobject)
+{
+    if (subobject - 0x38) return subobject + 200;
+    return 0;
+}
+
+struct Target_s00bd7ab0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18();
+    virtual void Notify();                                  // +0x4c
+};
+struct Primary_s00bd7ab0 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual Target_s00bd7ab0* GetTarget();                  // +0x30
+    char mPad004[0x38 - 4];
+};
+struct Secondary_s00bd7ab0 { virtual void FUN_00bd7ab0(); };
+struct Object_s00bd7ab0 : Primary_s00bd7ab0, Secondary_s00bd7ab0 { virtual void FUN_00bd7ab0(); };
+
+// @ 0x00bd7ab0
+void Object_s00bd7ab0::FUN_00bd7ab0()
+{
+    GetTarget()->Notify();
 }
 
 extern "C" unsigned char g_0156e2a0[];
@@ -7090,6 +7181,35 @@ extern "C" bool __fastcall FUN_00bd7b90(char* self, int edx_unused, int a4)
 }
 // ---- items of slice s00bd7b90 end
 
+// The fields of the city object that the small accessors below read.
+struct CityState_s00bd7c60 {
+    char mPad000[0x1dc];
+    int mUnknown1dc;
+    char mPad1e0[0x214 - 0x1e0];
+    int mAnger;
+    char mPad218[0x304 - 0x218];
+    float mMeter304;
+    char mPad308[0x64c - 0x308];
+    int mCounter64c;
+    char mPad650[0x698 - 0x650];
+    bool mFlag698;
+    char mPad699[0x6c0 - 0x699];
+    bool mRiotOn;
+};
+
+// @ 0x00bd7c60
+bool Sim_s00bd70b0::FUN_00bd7c60(int id)
+{
+    return ((CityState_s00bd7c60*)this)->mUnknown1dc == id;
+}
+
+// @ 0x00bd7c80
+void __fastcall FUN_00bd7c80(CityState_s00bd7c60* self)
+{
+    int v = self->mAnger;
+    self->mAnger = (v == 0 ? 5 : 1) + v;
+}
+
 // @ 0x00bd7ca0
 int Sim_s00bd70b0::FUN_00bd7ca0(int param_2)
 {
@@ -7107,6 +7227,13 @@ int Sim_s00bd70b0::FUN_00bd7ca0(int param_2)
     return r;
 }
 
+// @ 0x00bd7d60
+int __fastcall FUN_00bd7d60(CityState_s00bd7c60* self)
+{
+    if (self->mFlag698 && self->mMeter304 > 50.0f) return 1;
+    return 0;
+}
+
 // @ 0x00bd7d90
 void __fastcall FUN_00bd7d90(char* this_)
 {
@@ -7118,6 +7245,20 @@ void __fastcall FUN_00bd7d90(char* this_)
     }
     *(char*)(this_ + 0x698) = 1;
     ((cSPTimer_s00bd70b0*)(this_ + 0x6a0))->m00bc3130();
+}
+
+// @ 0x00bd7df0
+int __fastcall FUN_00bd7df0(CityState_s00bd7c60* self)
+{
+    if (self->mRiotOn && 50.0f > self->mMeter304) return 1;
+    return 0;
+}
+
+// @ 0x00bd7e20
+int __fastcall FUN_00bd7e20(CityState_s00bd7c60* self)
+{
+    if (self->mMeter304 <= 50.0f) return 1;
+    return 0;
 }
 
 // @ 0x00bd7e40
@@ -7147,6 +7288,25 @@ void __fastcall FUN_00bd7ea0(char* this_)
     ((cCastingManager*)SP::CastingManager())->FUN_00ac8d00((int)this_, (int)civ);
 
     _ReadWriteBarrier();
+}
+
+// @ 0x00bd7ed0
+void __fastcall FUN_00bd7ed0(CityState_s00bd7c60* self)
+{
+    if (self->mCounter64c > 20) self->mCounter64c = self->mCounter64c - 1;
+}
+
+// @ 0x00bd7ef0
+// Picks a key from the id passed in.
+extern char DAT_018ea2cc;                                       // 0x018ea2cc
+extern char DAT_018eb106;                                       // 0x018eb106
+void* __stdcall FUN_00bd7ef0(int id)
+{
+    switch (id) {
+    case 0x1a55e4d: return (char*)0x01a56aba;
+    case 0xecade42: return &DAT_018ea2cc;
+    default:        return &DAT_018eb106;
+    }
 }
 
 // @ 0x00bd8000
@@ -14631,7 +14791,6 @@ struct cRaidBeh {
   __forceinline void FUN_00be4400() { ((::S*)this)->FUN_00be4400(); }
 
   void FUN_00be5740();
-  void FUN_00be5be0(s32 stage, u32 arg);
   void FUN_00be5dd0();
 };
 
@@ -14845,71 +15004,118 @@ void cRaidBeh::FUN_00be5740()
   }
 }
 
-// @ 0x00be5be0
-void cRaidBeh::FUN_00be5be0(s32 stage, u32 arg)
+struct Vec3_s00be_5be0 {
+    float x, y, z;
+    Vec3_s00be_5be0() {}
+    Vec3_s00be_5be0(const Vec3_s00be_5be0& o)
+    {
+        const float ox = o.x, oy = o.y, oz = o.z;
+        x = ox;
+        y = oy;
+        z = oz;
+    }
+};
+static inline Vec3_s00be_5be0 Normalize_s00be_5be0(Vec3_s00be_5be0 v)
 {
-  bool bFraming = true;
-  switch (stage) {
-  case 0: case 1: case 3: case 4: case 6: case 7: case 9: case 10: case 11:
-    FUN_00bdc1a0((u32)stage, arg);
-    bFraming = false;
-    break;
-  default:
-    bFraming = false;
-    break;
-  case 2:
-    FUN_00be41b0();
-    break;
-  case 5:
-    FUN_00bdc350();
-    break;
-  case 8:
-    FUN_00be4400();
-    break;
-  }
-
-  if (bFraming) {
-    cNoun_s00be5740* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
-
-    Vec3 dir;
-    dir.x = p[0] - v51c.x;
-    dir.y = p[1] - v51c.y;
-    dir.z = p[2] - v51c.z;
-
-    float inv = 1.0f / sqrtf(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z +
-                              kVectorEpsilon);
-    Vec3 unit;
-    unit.x = dir.x * inv;
-    unit.y = dir.y * inv;
-    unit.z = dir.z * inv;
-
-    void* basis[4];
-    void* planet = FUN_00b3d350_planet(&unit, &v51c, &dir);
-    FUN_00b7f250(planet, basis, &unit);
-
-    FUN_00b12dd0(FUN_00b3d280_camera(&v51c, basis, 1), basis, 1);
-
-    float pitch = kCityPi * (float)kCameraPitchScale;
-    FUN_00b10760(FUN_00b3d280_camera(0, 0, 0), pitch, g_13f1160);
-  }
-
-  if (gSoundByStage[stage] != 0) {
-    cNoun_s00be5740* builder = p320;
-    cSub34* sub = (cSub34*)((u8*)builder + 0x34);
-    void* (__thiscall* getter)(cSub34*) =
-        *(void* (__thiscall**)(cSub34*))(((u8*)*(void**)sub) + 0x2c);
-    float* p = (float*)getter(sub);
-
-    u32 ctx = 0;
-    void* at = AudioGetSystemAT();
-    if (at != 0)
-      ctx = (u32)((cNoun_s00be5740*)at)->v0c(0);
-    Start3dSoundByName((void*)gSoundByStage[stage], (void*)ctx, p[0], p[1], p[2]);
-  }
+    const float inverse = 1.0f / (float)sqrt(v.y * v.y + v.z * v.z + v.x * v.x + 1.0e-8f);
+    float scaled[3];
+    scaled[0] = v.x * inverse;
+    scaled[1] = v.y * inverse;
+    scaled[2] = v.z * inverse;
+    Vec3_s00be_5be0 result;
+    result.x = scaled[0];
+    result.y = scaled[1];
+    result.z = scaled[2];
+    return result;
+}
+// camera steering, by the names SPTerrain's definitions use
+struct cTerrainCameraController_b12890 { void FUN_00b12dd0(float* pos, int orientation, bool instant); };   // 0x00b12dd0
+struct cTerrainCameraController_s00b1_0200 { void FUN_00b10760(float heading, float pitch, float distance); }; // 0x00b10760
+struct SpatialObject_s00be_5be0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual void Slot20();
+    virtual void Slot24();
+    virtual void Slot28();
+    virtual const Vec3_s00be_5be0& GetPosition();                            // +0x2c
+};
+struct Building_s00be_5be0 {
+    char pad00[0x34];
+    SpatialObject_s00be_5be0 mSpatial;                                  // +0x34
+};
+struct AudioSystem_s00be_5be0 {
+    virtual void Slot00();
+    virtual void Slot04();
+    virtual void Slot08();
+    virtual void Slot0c();
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual int GetListener();                                  // +0x20
+};
+extern "C" void __cdecl Start3dSoundByName_00571f80(uint32_t sound, uint32_t listener, float x, float y, float z) throw(...); // 0x00571f80
+extern const int g_14688ac[];                                   // 0x014688ac, a sound per stage
+struct City_s00be_5be0 {
+    char pad000[0x320];
+    Building_s00be_5be0* mpHall;                                        // +0x320
+    char pad324[0x51c - 0x324];
+    Vec3_s00be_5be0 mStageCenter;                                            // +0x51c
+    void SetStage(int stage, int argument);
+};
+static inline Vec3_s00be_5be0 Direction_s00be_5be0(const Vec3_s00be_5be0& a, const Vec3_s00be_5be0& b)
+{
+    Vec3_s00be_5be0 result;
+    result.x = a.x - b.x;
+    result.y = a.y - b.y;
+    result.z = a.z - b.z;
+    return result;
+}
+// @ 0x00be5be0
+void City_s00be_5be0::SetStage(int stage, int argument)
+{
+    switch (stage) {
+        case 0:
+        case 1:
+        case 3:
+        case 4:
+        case 6:
+        case 7:
+        case 9:
+        case 10:
+        case 11:
+        ((::CStub*)this)->FUN_00bdc1a0(stage, *(const cSPVector3*)argument);
+        break;
+        case 2:
+        ((::S*)this)->FUN_00be41b0();
+        break;
+        case 5:
+        ::FUN_00bdc350((::SelfB*)this);
+        break;
+        case 8:
+        ((::S*)this)->FUN_00be4400();
+        break;
+    }
+    if (stage == 2 || stage == 5 || stage == 8) {
+        const Vec3_s00be_5be0 delta = Direction_s00be_5be0(mpHall->mSpatial.GetPosition(), mStageCenter);
+        const Vec3_s00be_5be0 direction = Normalize_s00be_5be0(delta);
+        rw::math::fpu::QuaternionTemplate<float, 0> orientation;
+        ((cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->BuildSurfaceOrientation2(&orientation, (const ::Vec3*)&mStageCenter, (const ::Vec3*)&direction);
+        ((cTerrainCameraController_b12890*)::SP::ActiveGameCamera())->FUN_00b12dd0((float*)&mStageCenter, (int)&orientation, true);
+        ((cTerrainCameraController_s00b1_0200*)::SP::ActiveGameCamera())->FUN_00b10760(0.0f, (float)(kCityPi * 0.35), 256.0f);
+    }
+    if (g_14688ac[stage]) {
+        const Vec3_s00be_5be0 position = mpHall->mSpatial.GetPosition();
+        AudioSystem_s00be_5be0* pAudio = (AudioSystem_s00be_5be0*)::EA::Audio::GetSystemAT();
+        const int listener = pAudio ? pAudio->GetListener() : 0;
+        Start3dSoundByName_00571f80(g_14688ac[stage], listener, position.x, position.y, position.z);
+    }
 }
 
 // @ 0x00be5dd0

@@ -577,8 +577,10 @@ float SP::cTerrainCameraController::InterpByAngle()
 // @ 0x00b0f930
 void __stdcall SetEdgeDistance(float* p)
 {
-  g_edgeX = p[0];
-  g_edgeY = p[1];
+  // retail copies the two floats as integer words
+  const unsigned int* q = (const unsigned int*)p;
+  *(unsigned int*)&g_edgeX = q[0];
+  *(unsigned int*)&g_edgeY = q[1];
 }
 
 // ---- declarations for the lifted FUN_00b0f950 (slice s00b0f950.cpp) ----

@@ -25,10 +25,6 @@ struct ISkinManager {
     void* GetSkin(int);                           // 0x4c49e0
 };
 
-struct ObjF8 {
-    void SomeMethod(int);                         // 0x697a10
-};
-
 struct ObjE4 {
     void* SomeCall();                             // 0x47e6c0
 };
@@ -222,7 +218,6 @@ public:
     void SetSoundBlockRemoved(cSPEditorBlock*);   // 0x5771f0
     void RemoveTorsoFromEffectsMask();            // 0x5772b0
     void PreloadResources(int key);               // 0x577310
-    void SetSomeBlock(int);                       // 0x5774f0
     void UpdateBlockState();                      // 0x577520
     void SetTorsoBlock(void*, char);              // 0x577580
     bool HasSkin();                               // 0x577620
@@ -304,14 +299,6 @@ void cAppModeEditorBase::RemoveTorsoFromEffectsMask()
             ((void(__stdcall*)(void*, int))vt2[92])(p, b);
         }
     }
-}
-
-// @ 0x005774f0
-void cAppModeEditorBase::SetSomeBlock(int param)
-{
-    ((ObjF8*)((char*)this + 0xf8))->SomeMethod(param);
-    if ((unsigned char)param == 0)
-        DoSomeOther(0, -1);
 }
 
 // 0x00577520: not byte-exact; the byte-exact version is the lifted one in match/slices/s00577520/s00577520.cpp

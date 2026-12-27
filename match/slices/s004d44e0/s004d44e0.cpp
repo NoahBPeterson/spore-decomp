@@ -232,7 +232,6 @@ struct SpeciesDBLayout {
     SimpleVecT<E4, 0x58> mVec9b0;                 // +0x9b0
 
     ~SpeciesDBLayout();
-    int GetField(int index);
     void PickRandomFields();
     bool Update(void* obj);                       // 0x004d5020
     bool Apply(const ResKey* key);
@@ -247,48 +246,6 @@ __forceinline void ReleaseObject(void* obj)
 }// @ 0x004D44E0 SpeciesDBLayout::~SpeciesDBLayout
 SpeciesDBLayout::~SpeciesDBLayout()
 {
-}
-
-// @ 0x004D47D0
-int SpeciesDBLayout::GetField(int index)
-{
-    switch (index) {
-    case 0x1e: return mField5d4;
-    case 0x1f: return mField5d8;
-    case 0x20: return mField5dc;
-    case 0x21: return mField5e0;
-    case 0x22: return mField5e8;
-    case 0x23: return mField5f0;
-    case 0x24: return mField5ec;
-    case 0x25: return mField5e4;
-    case 0x3d: return mField64c;
-    case 0x3e: return mField650;
-    case 0x40: return mField654;
-    case 0x41: return mField658;
-    case 0x42: return mField65c;
-    case 0x43: return mField660;
-    case 0x44: return mField664;
-    case 0x45: return mField668;
-    case 0x46: return (uint32_t)mField66c;
-    case 0x47: return mField670;
-    case 0x48: return mField674;
-    case 0x49: return mField678;
-    case 0x4a: return mField67c;
-    case 0x4b: return mField680;
-    case 0x4c: return mField684;
-    case 0x4d: return mField688;
-    case 0x4e: return mField68c;
-    case 0x4f: return mField690;
-    case 0x50: return mField614;
-    case 0x51: return mField698;
-    case 0x52: return mField69c;
-    case 0x53: return mField6a0;
-    case 0x54: return mField6a4;
-    case 0x55: return mField6a8;
-    case 0x56: return mField6ac;
-    case 0x57: return (uint32_t)mField644;
-    default:   return 0;
-    }
 }
 
 // 0x004d4ad0: not byte-exact; the byte-exact version is the lifted one in match/slices/s004d4ad0/s004d4ad0.cpp

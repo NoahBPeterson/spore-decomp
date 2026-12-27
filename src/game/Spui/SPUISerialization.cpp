@@ -932,9 +932,26 @@ RLEHitMask::RLEHitMask()
   m1c = 0;
 }
 
+extern "C" char DATA_13eb938[];  // 0x013eb938
+
 // @ 0x0082c1d0
-void RLEHitMaskDestroy(RLEHitMask* p)
-{ (void)p; }
+// The deleting destructor, as a free function: drops the run buffer, restores
+// the base vtables and frees the mask when the flag's low bit is set.
+extern "C" RLEHitMask* __fastcall RLEHitMaskDestroy(RLEHitMask* self, int /*dummy*/, int flag)
+{
+    int buf = self->m14;
+    if (buf != 0 && *(int*)(buf - 4) != 0)
+        operator delete[]((void*)buf);
+    if (flag & 1) {
+        self->mpVtbl04 = (char*)kRefCountBaseVtbl;
+        self->mpVtbl00 = DATA_13eb938;
+        operator delete[](self);
+    } else {
+        self->mpVtbl04 = (char*)kRefCountBaseVtbl;
+        self->mpVtbl00 = DATA_13eb938;
+    }
+    return self;
+}
 
 inline EA::Allocator::ZoneObject::~ZoneObject() {}
 inline EA::ResourceMan::Factory::~Factory() {}

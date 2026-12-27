@@ -69,3 +69,4 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?SetObjectSpecificData@cCommunityEditor_s00d0_91c0@@QAEXXZ  00d09ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetObjectCost@cCommunityEditor_s00d0_a160@@QAEHPAUIWindow@@EI@Z  00d0abd0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?StartSnapAttractorEffects@CE@@QAEXXZ  00d0db30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?PlaceVehicle@cCommunityEditor_s00d1_30d0@SP@@QAEHPAVcVehicle_s00d1_30d0@2@@Z  00d0d570  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

@@ -298,13 +298,6 @@ void Spring3f::Set(float* v, bool force) {
   }
 }
 
-// @ 0x00b0f930  (free, __stdcall)
-void __stdcall SetEdgeDistance(float* p) {
-  u32* q = (u32*)p;
-  g_edgeX = q[0];
-  g_edgeY = q[1];
-}
-
 // @ 0x00b0fc40  (free)
 float BezierEval(float* a, float* b, float* c, float* d, float p5, float p6) {
   float f1 = ((*a * 2.0f - *c * 2.0f) + (*d + *b) * p5) / (p5 * p5 * p5);

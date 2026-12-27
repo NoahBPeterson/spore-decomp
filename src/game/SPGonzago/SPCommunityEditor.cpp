@@ -2603,7 +2603,7 @@ struct CalleeSet {
     void  FUN_00d08ad0();                             // 0x00d08ad0
     __forceinline void FUN_00d08a70(void* a, void* b) { ((Obj8A70*)this)->Do((u32)a, (u32)b); } // 0x00d08a70
     void  FUN_00d08aa0();                             // 0x00d08aa0
-    void  FUN_00d0d570(void* a);                      // 0x00d0d570
+    __forceinline void FUN_00d0d570(void* a);         // 0x00d0d570
     __forceinline void FUN_005ca980(void* a) { ((SP::XPaletteUI*)this)->UpdateCategories((int)a); } // 0x005ca980
     __forceinline void FUN_005cb240(void* a) { ((SP::XPaletteUI*)this)->SetCurrentCategoryIndex((int)a); } // 0x005cb240
     void  FUN_004582b0(void* a);                      // 0x004582b0
@@ -3361,6 +3361,77 @@ struct tPaletteItemMessage {
     EA::AutoRefCount_s00d1_30d0<RefObject> mItem; // +0x20
 };
 }
+struct PlacementPosition_s00d0d570 {
+    float x, y, z;
+    PlacementPosition_s00d0d570() {}
+    PlacementPosition_s00d0d570(const PlacementPosition_s00d0d570& v) : x(v.x), y(v.y), z(v.z) {}
+};
+struct PlacementEffect_s00d0d570 {
+    virtual void AddRef();
+    virtual void Release();
+};
+struct PlacementEffectPtr_s00d0d570 {
+    PlacementEffect_s00d0d570* mpObject;
+    PlacementEffectPtr_s00d0d570() : mpObject(0) {}
+    PlacementEffectPtr_s00d0d570(const PlacementEffectPtr_s00d0d570& x) : mpObject(x.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~PlacementEffectPtr_s00d0d570() throw() { if (mpObject) mpObject->Release(); }
+};
+namespace EA { namespace Swarm { class cIVisualEffect; } template <class T> class AutoRefCount; }
+class EffectRefVector {  // defined in Swarm/_at_00a70000.cpp
+public:
+    void DoInsertValue(EA::AutoRefCount<EA::Swarm::cIVisualEffect>* position,
+                       const EA::AutoRefCount<EA::Swarm::cIVisualEffect>& value);   // 0x00a0a360
+};
+struct PlacementEffects_s00d0d570 {
+    PlacementEffectPtr_s00d0d570* mpBegin;
+    PlacementEffectPtr_s00d0d570* mpEnd;
+    PlacementEffectPtr_s00d0d570* mpCapacity;
+    __forceinline void push_back(const PlacementEffectPtr_s00d0d570& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++, 0) PlacementEffectPtr_s00d0d570(value);
+        else
+            reinterpret_cast<EffectRefVector*>(this)->DoInsertValue(
+                reinterpret_cast<EA::AutoRefCount<EA::Swarm::cIVisualEffect>*>(mpEnd),
+                reinterpret_cast<const EA::AutoRefCount<EA::Swarm::cIVisualEffect>&>(value));
+    }
+};
+struct PlacementSpatial_s00d0d570 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void v0c();
+    virtual void v10();
+    virtual void v14();
+    virtual void v18();
+    virtual void v1c();
+    virtual void v20();
+    virtual void v24();
+    virtual void v28();
+    virtual const PlacementPosition_s00d0d570& GetPosition();   // +0x2c
+    virtual void v30();
+    virtual void v34();
+    virtual void v38();
+    virtual void v3c();
+    virtual void v40();
+    virtual void v44();
+    virtual void v48();
+    virtual void v4c();
+    virtual void v50();
+    virtual void v54();
+    virtual bool IsSelectable();                                // +0x58
+};
+struct PlacementTargetBase_s00d0d570 {
+    virtual void t00();
+    int mData4[12];
+};
+struct PlacementTarget_s00d0d570 : PlacementTargetBase_s00d0d570, PlacementSpatial_s00d0d570 {};
+struct PlacementObject_s00d0d570 {
+    virtual void v00();
+    virtual void v04();
+    virtual void v08();
+    virtual void* AsInterface(unsigned int id);                 // +0x0c
+};
 namespace SP {
 class cCommunityEditor_s00d1_30d0 {
 public:
@@ -3392,10 +3463,15 @@ public:
     Vector3_s00d1_30d0 mCursorScreenPos;                // +0xe8
     uint32_t padf4;
     int mSnapIndices[4];                     // +0xf8
-    uint32_t pad108[(0x1f0 - 0x108) / 4];
+    PlacementPosition_s00d0d570 mPlacementPosition;     // +0x108
+    uint32_t pad114[(0x1f0 - 0x114) / 4];
     eastl::vector_s00d1_30d0<EA::AutoRefCount_s00d1_30d0<cVehicle_s00d1_30d0> > mPlacedVehicles; // +0x1f0
     uint32_t pad200[2];
     bool mbIsShutDown;                       // +0x208
+    uint32_t pad20c[(0x260 - 0x20c) / 4];
+    PlacementEffects_s00d0d570 mPlacementEffects;       // +0x260
+    uint32_t pad26c[4];
+    uint32_t mPlacementEffectID;             // +0x27c
 
     bool HandleMessage(uint32_t messageID, void* pMessage);  // 0x00d130d0 (SP::cCommunityEditor::HandleMessage)
     bool HandlePaletteMessage(uint32_t messageID, void* pMessage);          // 0x00d12910
@@ -3412,7 +3488,7 @@ public:
     void SetObjectSpecificData();                                           // 0x00d09ad0
     void UpdateVehicleList();                                               // 0x00d0c010
     int GetObjectCost(cSpatialObject_s00d1_30d0* pObject, int arg, int modelType);     // 0x00d0abd0
-    void PlaceVehicle(cVehicle_s00d1_30d0* pVehicle);                                  // 0x00d0d570
+    int PlaceVehicle(cVehicle_s00d1_30d0* pVehicle);                                   // 0x00d0d570
     void UpdateSnapping() { ((::CE*)this)->StartSnapAttractorEffects(); }   // 0x00d0db30
     void UpdatePlacementEffects() { ((::cCommunityEditor_s00d0_a160*)this)->ShowPlacementCursor(); }   // 0x00d0a540
 
@@ -6304,6 +6380,43 @@ template <class T> static __forceinline T* CastTo(SP::cSpatialObject* object)
     return object ? (T*)object->AsInterface((EA::COM::InterfaceId)T::kInterface) : 0;
 }
 
+__forceinline void CalleeSet::FUN_00d0d570(void* a)
+{
+    ((SP::cCommunityEditor_s00d1_30d0*)this)->PlaceVehicle((SP::cVehicle_s00d1_30d0*)a);
+}
+
+// @ 0x00d0d570
+int SP::cCommunityEditor_s00d1_30d0::PlaceVehicle(cVehicle_s00d1_30d0* pVehicle)
+{
+    PlacementObject_s00d0d570* const pObject = (PlacementObject_s00d0d570*)pVehicle;
+    if (pObject) {
+        PlacementTarget_s00d0d570* const pTarget = (PlacementTarget_s00d0d570*)pObject->AsInterface(0x137e8e0);
+        if (pTarget) {
+            PlacementSpatial_s00d0d570& spatial = *pTarget;
+            if (spatial.IsSelectable()) {
+                uint32_t noun = mRotationAnchorNoun;
+                mRotationAnchorFlags = 0;
+                if (noun) {
+                    SP::NounManager()->RemoveNoun((SP::cGameData*)noun);
+                    mRotationAnchorNoun = 0;
+                }
+                SetManipulatedObject((cSpatialObject_s00d1_30d0*)&spatial);
+                mPlacementPosition = spatial.GetPosition();
+                mPlacementEffectID = 0x9fdf8751;
+                {
+                    PlacementEffectPtr_s00d0d570 effect;
+                    typedef void (cCommunityEditor_s00d0_b090::*CreateEffect)(PlacementPosition_s00d0d570, PlacementEffectPtr_s00d0d570&);
+                    (((cCommunityEditor_s00d0_b090*)this)->*reinterpret_cast<CreateEffect>(&cCommunityEditor_s00d0_b090::FUN_00d0bbd0))(mPlacementPosition, effect);
+                    mPlacementEffects.push_back(effect);
+                    UpdatePlacementEffects();
+                }
+                return 0;
+            }
+        }
+    }
+    return 2;
+}
+
 // @ 0x00d0db30
 // Shows the attractor effect on every snap point where the object being moved can be put down.
 void CE::StartSnapAttractorEffects()
@@ -8352,7 +8465,11 @@ bool cCommunityEditor_s00d1_30d0::HandleMessage(uint32_t messageID, void* pMessa
                 cSPPaletteItem_s00d1_30d0* pItem =
                     interface_cast_PaletteItem(&((tPaletteItemMessage*)pMessage)->mItem);
                 if (pItem) {
-                    ClearRotationAnchor();
+                    mRotationAnchorFlags = 0;
+                if (mRotationAnchorNoun) {
+                    NounManager_s00d1_30d0()->RemoveNoun(mRotationAnchorNoun);
+                    mRotationAnchorNoun = 0;
+                }
                     uint32_t modelType = GetModelType(pItem);
                     mShoppingModelType = modelType;
                     SetupShoppingUI(modelType, *GetKeyForModelType(modelType), 0);

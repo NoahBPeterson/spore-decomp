@@ -67,3 +67,4 @@
 014686cc kSpawnBlockDistanceSq
 0156e15c kCityPi
 014688e0 kCameraPitchScale
+0168bcf4 gShowDebugVehicleEffect

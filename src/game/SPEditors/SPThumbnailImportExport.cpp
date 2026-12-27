@@ -4030,19 +4030,6 @@ bool cImportExportCtor::Init(unsigned char useFirst)
   return true;
 }
 
-// @ 0x005fda40
-bool HandlerStub::Handler(uint32_t id, void* p)
-{
-  if (id == 0x24ce123 && p) {
-    VecHandle v;
-    VecHandle* pv = &v;
-    v.mpBegin = 0; v.a = 0; v.b = 0;
-    ImportAssets(p, pv);
-    if (v.mpBegin && ((int*)v.mpBegin)[-1]) operator delete(v.mpBegin);
-  }
-  return true;
-}
-
 // @ 0x005fd260
 __declspec(noinline) void HandlerStub::ImportAssets(void* a, VecHandle* out)
 {

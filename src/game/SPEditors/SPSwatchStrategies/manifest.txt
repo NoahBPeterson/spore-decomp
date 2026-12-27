@@ -115,3 +115,4 @@
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitInternal@cSPSwatch_s005f_36d0@SP@@QAEXPAVIWindow_s005f_36d0@UTFWin@EA@@0H_N1IDD@Z  005f3b20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitAdditionalModels@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPSwatchStrategies.cpp  ?InitStaticEffects@cSPSwatch_s005f_5f20@SP@@QAEXXZ  005f6260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPSwatchStrategies.cpp  ?ShrinkTransformVector@TransformVec@SP@@QAEXXZ  005f5930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

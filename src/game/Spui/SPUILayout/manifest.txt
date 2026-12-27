@@ -57,3 +57,4 @@
 ../src/game/Spui/SPUILayout.cpp  ?CloseLayout@cSPUILayoutManager@@QAE_NPAVcSPUILayoutObjectCollection@@_N@Z  008117f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?Reload@cSPUILayoutObjectCollection@@UAE_NXZ  00811c20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUILayout.cpp  ?Execute@cSPUILayoutCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  008124a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUILayout.cpp  ?ShutdownMessaging@LayoutManagerOps@@QAE_NXZ  008116e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include

@@ -101,24 +101,6 @@ URL::URL()
     : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
 }
 
-URL::URL(const char* p)
-    : mbStrictConformance(true), mnMaxComponentLength(0x80), mbParsed(false), mURLType(0) {
-    if (p) msURL.assign(p, p + strlen(p));
-}
-
-URL& URL::operator=(const URL& o) {
-    if (&o != this) {
-        mbStrictConformance = o.mbStrictConformance;
-        mnMaxComponentLength = o.mnMaxComponentLength;
-        mbParsed = o.mbParsed;
-        mURLType = o.mURLType;
-        msURL = o.msURL;
-        for (int i = 0; i < 9; ++i)
-            msComponent[i] = o.msComponent[i];
-    }
-    return *this;
-}
-
 // @ 0x0094a6a0
 void URL::SetURL(const char* p, bool b) {
     if (b) mbParsed = false;
