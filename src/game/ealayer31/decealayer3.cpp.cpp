@@ -12,45 +12,76 @@ namespace rw { namespace audio { namespace core {
 class EALayer3Core {
 public:
     EALayer3Core(int n);
+    char mData[0x2dc];
+    System* mpSystem;                           // +0x2dc
 };
 } } }
 #pragma function(memset)
 
-static rw::audio::core::System* sys_of(int p) { return (rw::audio::core::System*)*(int*)(p + 4); }
+// rw::audio::core::EaLayer3DecBase, the fields used here (the decoder part ends at +0x34).
+struct EaLayer3DecBase {
+    void*         vftable;                      // +0x00
+    rw::audio::core::System* mpSystem;          // +0x04
+    char          mPad08[0x26];
+    unsigned char mNumChannels;                 // +0x2e
+    char          mPad2f[5];
+    void*         mpLoadedEALayer3Core;         // +0x34
+    void*         mpEncodedSample;              // +0x38
+    int*          mppEaLayer3Core;              // +0x3c  EALayer3Core pointers, kept as ints
+    int           mRemainingSamples;            // +0x40
+    int           mTotalChannels;               // +0x44
+    int           mNumEaLayer3CoreInstances;    // +0x48
+    int           mLatency;                     // +0x4c
+    int           mSkipSamples;                 // +0x50
+    unsigned char mVersion;                     // +0x54
+    bool          mNewFeed;                     // +0x55
+    char          mPad56[2];
+    int           mCoreStorage[1];              // +0x58
+};
+
+static inline void AddCoreSize(int* pTotal, unsigned int size)
+{
+    *pTotal = (*pTotal + 0xf) & ~0xf;
+    *pTotal += size;
+}
+
+static inline void TakeCoreMemory(void** ppMemory, char** ppCursor, unsigned int size)
+{
+    *ppMemory = (void*)(((uint32_t)*ppCursor + 0xf) & ~0xf);
+    *ppCursor = (char*)*ppMemory + size;
+}
 
 // @ 0x01136cc0  rw::audio::core::EaLayer3DecBase::CreateInstance
 bool __cdecl FUN_01136cc0(int param_1, uint8_t param_2)
 {
-    *(uint8_t*)(param_1 + 0x54) = param_2;
-    *(uint32_t*)(param_1 + 0x44) = (uint32_t)*(uint8_t*)(param_1 + 0x2e);
-    *(uint32_t*)(param_1 + 0x48) = (*(uint8_t*)(param_1 + 0x2e) + 1) / 2;
-    *(int*)(param_1 + 0x40) = 0;
-    *(int*)(param_1 + 0x38) = 0;
-    *(int*)(param_1 + 0x3c) = param_1 + 0x58;
+    using namespace rw::audio::core;
+    EaLayer3DecBase* self = (EaLayer3DecBase*)param_1;
+    self->mVersion = param_2;
+    self->mTotalChannels = self->mNumChannels;
+    self->mRemainingSamples = 0;
+    self->mNumEaLayer3CoreInstances = (self->mTotalChannels + 1) / 2;
+    self->mpEncodedSample = 0;
+    void** ppCoreStorage = (void**)&self->mppEaLayer3Core;
+    *ppCoreStorage = self->mCoreStorage;
+
     int total = 0;
-    for (int i = 0; i < *(int*)(param_1 + 0x48); i++)
+    for (int i = 0; i < self->mNumEaLayer3CoreInstances; i++)
+        AddCoreSize(&total, sizeof(EALayer3Core));
+
+    char* cursor = (char*)self->mpSystem->Alloc(total, "EALayer3Core Instances", 0x10, 0);
+    for (int i = 0; i < self->mNumEaLayer3CoreInstances; i++)
     {
-        total = (total + 0xf) & ~0xf;
-        total += 0x2e0;
+        // An odd channel count leaves one channel for the last core.
+        const int channels = (i != self->mTotalChannels / 2) + 1;
+        TakeCoreMemory((void**)&self->mppEaLayer3Core[i], &cursor, sizeof(EALayer3Core));
+        memset((void*)self->mppEaLayer3Core[i], 0, sizeof(EALayer3Core));
+        self->mppEaLayer3Core[i] = (int)new ((void*)self->mppEaLayer3Core[i]) EALayer3Core(channels);
+        ((EALayer3Core*)self->mppEaLayer3Core[i])->mpSystem = self->mpSystem;
     }
-    int base = (int)sys_of(param_1)->Alloc(total, "EALayer3Core Instances", 0x10, 0);
-    for (int i = 0; i < *(int*)(param_1 + 0x48); i++)
-    {
-        int half = (i != *(int*)(param_1 + 0x44) / 2);
-        int slot = *(int*)(param_1 + 0x3c) + i * 4;
-        uint32_t p = (uint32_t)(base + 0xf) & ~0xf;
-        *(uint32_t*)slot = p;
-        base = p + 0x2e0;
-        memset((void*)p, 0, 0x2e0);
-        void* core = (void*)*(int*)slot;
-        void* r = core ? new (core) rw::audio::core::EALayer3Core(half + 1) : 0;
-        *(int*)slot = (int)r;
-        *(int*)(*(int*)slot + 0x2dc) = *(int*)(param_1 + 4);
-    }
-    *(int*)(param_1 + 0x50) = 0;
-    *(uint8_t*)(param_1 + 0x55) = 0;
-    *(int*)(param_1 + 0x4c) = 0x451;
-    return 1;
+    self->mSkipSamples = 0;
+    self->mNewFeed = false;
+    self->mLatency = 0x451;
+    return true;
 }
 
 // @ 0x01136de0

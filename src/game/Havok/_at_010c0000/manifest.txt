@@ -28,7 +28,7 @@
 ../src/game/Havok/_at_010c0000.cpp  ??1hkStorageMeshSubpartStorage_s010c54b0@@QAE@XZ  010c5de0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?calcStatistics@hkSimpleMeshShape_s010c6490@@QBEXPAVhkStatisticsCollector_s010c6490@@@Z  010c67d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getNextKey@hkMeshShape_s010c8130@@UBEII@Z  010c8630  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/Havok/_at_010c0000.cpp  ?hkMeshShape_includeVertex@@YAXABVhkTransform_s010c8130@@PBMPBVhkVector4_s010c8130@@PAVhkAabb_s010c8130@@@Z  010c8860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?hkMeshShape_includeVertex@@YAXABVhkTransform_s010c8130@@PBMPAVhkAabb_s010c8130@@PBVhkVector4_s010c8130@@@Z  010c8860  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkMeshShape_s010c8130@@QAE@VhkFinishLoadedObjectFlag_s010c8130@@@Z  010c8bc0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?sortHits@HkAllRayHitCollector@@QAEXXZ  010cc160  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??1hkTypedBroadPhaseDispatcher_d0b0@@QAE@XZ  010cc3f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -193,3 +193,5 @@
 ../src/game/Havok/_at_010c0000.cpp  ?addBroadPhaseHandle@hkWorldRayCaster_s010cbaa0@@UAEMPBVhkBroadPhaseHandle_s010cbaa0@@H@Z  010cc190  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ??0hkMoppFitToleranceRequirements_s00b63eb0@@QAE@XZ  010cbf00  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getMaximumProjection@hkTransformShape_s010c54b0@@UBEMABVhkVector4_s010c54b0@@@Z  010c5560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkMeshShape_s010c8130@@UBEPBVhkShape_s010c8130@@IAAY0CAA@D@Z  010c8700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkMeshShape_s010c8130@@UBEXABVhkTransform_s010c8130@@MAAVhkAabb_s010c8130@@@Z  010c8980  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

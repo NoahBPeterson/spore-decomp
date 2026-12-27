@@ -91,3 +91,5 @@
 ../src/game/Havok/_at_010a0000.cpp  ?pushEntry@hkJobQueue@@QAEXPAXHH@Z  010a5ba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkInitQueryOut@@YAXAAVhkConstraintQueryIn@@HHAAUhkConstraintQueryOut@@@Z  010a76d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?removeAction@hkSimulationIslandX_s010a07c0@@QAE_NPAVhkAction_s010a07c0@@@Z  010a20b0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?replaceMotionObject@hkWorldOperationUtil@@SAXPAVhkRigidBody_s0109_f870@@HVhkBool_s0109_f870@@1PAVhkWorld_s0109_f870@@@Z  010a0190  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?hkScalarChainBuildBlocks@@YAXPBVhk1Lin2AngJacobian_s010a_bb90@@PAUhkScalarChainBlock_s010a_c550@@HMPBHPBDH@Z  010ac550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -136,20 +136,18 @@ int CMpegBase::ProcessHeader(u32 h)
 {
     if ((h & 0xffe00000) != 0xffe00000)
         return -1;
-    u8 layer = (u8)(4 - ((h >> 0x11) & 3));
-    u8 pad = (u8)((h >> 9) & 1);
-    this->mPadding = pad;
-    u8 mode = (u8)((h >> 6) & 3);
-    this->mMode = mode;
+    this->mVersion = (u8)((h >> 19) & 1);
+    this->mLayer = (u8)(4 - ((h >> 17) & 3));
+    this->mErrorProt = (u8)((h >> 16) & 1);
+    this->mBitRateIdx = (u8)((h >> 12) & 0xf);
+    this->mPadding = (u8)((h >> 9) & 1);
+    this->mMode = (u8)((h >> 6) & 3);
     this->mModeExt = (u8)((h >> 4) & 3);
-    this->mLayer = layer;
     this->mCopyright = (u8)((h >> 3) & 1);
-    this->mErrorProt = (u8)((h >> 0x10) & 1);
     this->mOriginal = (u8)((h >> 2) & 1);
-    u8 brIdx = (u8)((h >> 0xc) & 0xf);
-    this->mVersion = (u8)((h >> 0x13) & 1);
-    this->mBitRateIdx = brIdx;
-    if (layer == 4 || brIdx == 0xf)
+    if (this->mLayer == 4)
+        return -1;
+    if (this->mBitRateIdx == 0xf)
         return -1;
     if ((h & 0x100000) != 0) {
         this->mLSF = (this->mVersion == 0);
@@ -158,38 +156,35 @@ int CMpegBase::ProcessHeader(u32 h)
         this->mLSF = 1;
         this->mMPEG25 = 1;
     }
-    u8 sfIdx = (u8)((h >> 10) & 3);
-    if (this->mMPEG25 == 0) {
-        this->mSampFreqIdx = (u8)(this->mLSF * 3 + sfIdx);
-        this->sfreq = (u8)(((this->mLSF != 0 ? 0 : 0xffffffffu) & 3) + sfIdx);
+    if (this->mMPEG25 != 0) {
+        this->mSampFreqIdx = (u8)(((h >> 10) & 3) + 6);
     } else {
-        this->mSampFreqIdx = (u8)(sfIdx + 6);
+        this->mSampFreqIdx = (u8)(this->mLSF * 3 + ((h >> 10) & 3));
+        this->sfreq = (u8)((this->mLSF != 0 ? 0 : 3) + ((h >> 10) & 3));
     }
-    this->mChannels = (u8)((mode != 3) + 1);
-    u16 sr = *(u16*)((char*)&g_t_014dab04 + (u32)this->mSampFreqIdx * 2);
-    this->mSampFreq = (u32)sr;
-    this->mRealSampFreq = (u32)sr;
-    if (((h >> 0xc) & 0xf) == 0)
+    this->mChannels = (u8)((this->mMode != 3) + 1);
+    this->mSampFreq = this->mRealSampFreq = ((u16*)&g_t_014dab04)[this->mSampFreqIdx];
+    if (this->mBitRateIdx == 0)
         return -1;
-    int br = (int)*(s16*)((char*)&g_t_014daaf8
-             + (((u32)this->mLSF * 3 + (u32)layer) * 0x10 + (u32)brIdx) * 2);
+    u8 lsf = this->mLSF;
+    int br = ((s16*)&g_t_014daaf8)[(lsf * 3 + this->mLayer) * 16 + this->mBitRateIdx];
     this->mBitRate = br;
-    if (layer == 1) {
-        this->cFrameSize = ((br * 12000) / this->mRealSampFreq + (u32)pad) * 4;
-        this->cFrameSize += -4;
-        return 0x180;
+    int samples;
+    if (this->mLayer == 1) {
+        samples = 384;
+        this->cFrameSize = (br * 12000 / this->mSampFreq + this->mPadding) * 4;
+    } else {
+        samples = 1152;
+        this->cFrameSize = br * 144000 / this->mSampFreq;
+        if (this->mLayer == 3 && lsf != 0) {
+            this->cFrameSize >>= 1;
+            samples = 576;
+        }
+        if (this->mPadding != 0)
+            this->cFrameSize++;
     }
-    int fs = (br * 0x23280) / this->mRealSampFreq;
-    int ret = 0x480;
-    this->cFrameSize = fs;
-    if (layer == 3 && this->mLSF != 0) {
-        this->cFrameSize = fs >> 1;
-        ret = 0x240;
-    }
-    if (pad != 0)
-        this->cFrameSize += 1;
-    this->cFrameSize += -4;
-    return ret;
+    this->cFrameSize -= 4;
+    return samples;
 }
 
 // @ 0x01170480

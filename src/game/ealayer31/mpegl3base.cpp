@@ -273,9 +273,9 @@ void* MpegLayer3Base_s01135a30::ScalarDeletingDtor(unsigned int flags)
 }}}  // namespace rw::audio::core
 
 // Declarations the functions below use (from _at_01140000.cpp).
-extern const short g_bitRateTable_s01148050[];
+extern "C" const short g_bitRateTable_014ce430[];
 
-extern const unsigned short g_sampFreqTable_s01148050[];
+extern "C" const unsigned short g_sampFreqTable_014ce43c[];
 
 struct CMpegBase_s01148050 {
     void** mpVtbl;              // +0x00
@@ -328,48 +328,60 @@ struct CMpegBase_s01148050 {
 // @ 0x01148a40
 int CMpegBase_s01148050::ParseHeaderImpl(unsigned int header)
 {
-    if ((header & 0xffe00000) != 0xffe00000) return -1;
-    unsigned char layer = (unsigned char)(4 - ((header >> 17) & 3));
-    unsigned char unk09 = (unsigned char)((header >> 9) & 1);
-    unsigned char mode6 = (unsigned char)((header >> 6) & 3);
-    mMode = (unsigned char)((header >> 6) & 3);
-    mModeExt = (unsigned char)((header >> 4) & 3);
-    mLayer = layer;
-    mCopyright = (unsigned char)((header >> 3) & 1);
-    mErrorProt = (unsigned char)((header >> 16) & 1);
-    mOriginal = (unsigned char)((header >> 2) & 1);
-    mVersion = (unsigned char)((header >> 19) & 1);
-    unsigned char bandIdx = (unsigned char)((header >> 12) & 0xf);
-    mPadding = unk09; mBitRateIdx = bandIdx;
-    if (layer == 4 || bandIdx == 0xf) return -1;
-    if ((header & 0x100000) == 0) { mLSF = 1; mMPEG25 = 1; }
-    else { mLSF = (unsigned char)(((header >> 19) & 1) == 0); mMPEG25 = 0; }
-    unsigned char bVar2 = (unsigned char)((header >> 10) & 3);
-    if (mMPEG25 == 0) {
-        mSampFreqIdx = (unsigned char)(mLSF * 3 + bVar2);
-        sfreq = (unsigned char)((((mLSF != 0) ? 0 : 3) & 3) + bVar2);
+    if ((header & 0xffe00000) != 0xffe00000)
+        return -1;
+
+    mVersion = (header >> 19) & 1;
+    mLayer = 4 - ((header >> 17) & 3);
+    mErrorProt = (header >> 16) & 1;
+    mBitRateIdx = (header >> 12) & 0xf;
+    mPadding = (header >> 9) & 1;
+    mMode = (header >> 6) & 3;
+    mModeExt = (header >> 4) & 3;
+    mCopyright = (header >> 3) & 1;
+    mOriginal = (header >> 2) & 1;
+
+    if (mLayer == 4)
+        return -1;
+    if (mBitRateIdx == 0xf)
+        return -1;
+
+    if (header & 0x100000) {
+        mLSF = mVersion == 0;
+        mMPEG25 = 0;
     } else {
-        mSampFreqIdx = (unsigned char)((bVar2 & 3) + 6);
+        mLSF = 1;
+        mMPEG25 = 1;
     }
-    mChannels = (unsigned char)(((header >> 6) & 3) != 3) + 1;
-    unsigned short uVar1 = g_sampFreqTable_s01148050[mSampFreqIdx];
-    mSampFreq = uVar1; Real_mSampFreq = uVar1;
-    if (((header >> 12) & 0xf) == 0) return -1;
-    int bitrate = g_bitRateTable_s01148050[((int)mLSF * 3 + layer) * 0x10 + bandIdx];
-    mBitRate = bitrate;
-    if (layer == 1) {
-        cFrameSize = (bitrate * 12000 / Real_mSampFreq + unk09) * 4;
-        cFrameSize += -4;
-        return 0x180;
+
+    if (mMPEG25) {
+        mSampFreqIdx = ((header >> 10) & 3) + 6;
+    } else {
+        mSampFreqIdx = mLSF * 3 + ((header >> 10) & 3);
+        sfreq = (mLSF ? 0 : 3) + ((header >> 10) & 3);
     }
-    int r = bitrate * 0x23280 / Real_mSampFreq;
-    int ret = 0x480;
-    cFrameSize = r;
-    (void)mode6;
-    if (layer == 3 && mLSF != 0) { cFrameSize = r >> 1; ret = 0x240; }
-    if (unk09 != 0) cFrameSize += 1;
-    cFrameSize += -4;
-    return ret;
+    mChannels = (mMode != 3) + 1;
+    Real_mSampFreq = mSampFreq = g_sampFreqTable_014ce43c[mSampFreqIdx];
+    if (mBitRateIdx == 0)
+        return -1;
+
+    mBitRate = g_bitRateTable_014ce430[(mLSF * 3 + mLayer) * 16 + mBitRateIdx];
+    int samples;
+    if (mLayer == 1) {
+        samples = 0x180;
+        cFrameSize = (mBitRate * 12000 / Real_mSampFreq + mPadding) * 4;
+    } else {
+        samples = 0x480;
+        cFrameSize = mBitRate * 144000 / Real_mSampFreq;
+        if (mLayer == 3 && mLSF) {
+            cFrameSize >>= 1;
+            samples = 0x240;
+        }
+        if (mPadding)
+            cFrameSize++;
+    }
+    cFrameSize -= 4;
+    return samples;
 }
 
 // @ 0x01148c00

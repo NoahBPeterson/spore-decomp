@@ -26,7 +26,7 @@ extern "C" const unsigned char g_14cbcd0[32] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 // count1 tables A and B as {quadruple, code length} lookups.
 extern "C" const unsigned char g_14cbc30[128] = { 11, 6, 15, 6, 13, 6, 14, 6, 7, 6, 5, 6, 9, 5, 9, 5, 6, 5, 6, 5, 3, 5, 3, 5, 10, 5, 10, 5, 12, 5, 12, 5, 2, 4, 2, 4, 2, 4, 2, 4, 1, 4, 1, 4, 1, 4, 1, 4, 4, 4, 4, 4, 4, 4, 4, 4, 8, 4, 8, 4, 8, 4, 8, 4, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1 };  // 0x014cbc30
 extern "C" const unsigned char g_14cbcb0[32] = { 15, 4, 14, 4, 13, 4, 12, 4, 11, 4, 10, 4, 9, 4, 8, 4, 7, 4, 6, 4, 5, 4, 4, 4, 3, 4, 2, 4, 1, 4, 0, 4 };  // 0x014cbcb0
-extern "C" const unsigned short g_sampFreqTable_s01148050[9] = { 44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000 };  // 0x014ce43c
+extern "C" const unsigned short g_sampFreqTable_014ce43c[9] = { 44100, 48000, 32000, 22050, 24000, 16000, 11025, 12000, 8000 };  // 0x014ce43c
 struct SfBandIndex { short l[23]; unsigned char s[14]; };  // long and short band boundaries
 extern "C" const SfBandIndex g_14cb4e0[6] = {  // 0x014cb4e0
     { { 0, 6, 12, 18, 24, 30, 36, 44, 54, 66, 80, 96, 116, 140, 168, 200, 238, 284, 336, 396, 464, 522, 576 }, { 0, 4, 8, 12, 18, 24, 32, 42, 56, 74, 100, 132, 174, 192 } },
