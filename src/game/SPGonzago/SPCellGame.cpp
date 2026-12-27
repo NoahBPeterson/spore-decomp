@@ -13712,8 +13712,8 @@ void FUN_00e750c0(const cSPVector3* pos, float scale)
     CellUI_s00e750c0_()->mCameraLookatPosition = *pos;
     CellUI_s00e750c0_()->posFollow1 = *pos;
     CellUI_s00e750c0_()->posFollow2 = *pos;
-    CellUI_s00e750c0_()->mProgressFull = 0;
-    CellUI_s00e750c0_()->mCameraBox = 1.0f;
+    CellUI_s00e750c0_()->mTransitionCameraTarget = 0;
+    CellUI_s00e750c0_()->mRetailTransitionBlend = 1.0f;
     CellUI_s00e750c0_()->mCameraOffsetZoomMethod = (SP::eZoomMethod)2;
 
     typedef int (__cdecl* CreateCellFn)(int, const cSPVector3*, float, int, int, float, float, int, const Quat*, int);
