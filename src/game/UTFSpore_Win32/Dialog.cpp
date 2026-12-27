@@ -67,8 +67,16 @@ struct RectF {
     RectF() {}
     RectF(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
     RectF(const RectF& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+    RectF& operator=(const RectF& r) { x1 = r.x1; y1 = r.y1; x2 = r.x2; y2 = r.y2; return *this; }
     float Width() const  { return x2 - x1; }
     float Height() const { return y2 - y1; }
+    void  Union(const RectF& r)
+    {
+        if (x1 > r.x1) x1 = r.x1;
+        if (y1 > r.y1) y1 = r.y1;
+        if (r.x2 > x2) x2 = r.x2;
+        if (r.y2 > y2) y2 = r.y2;
+    }
 };
 
 struct Point2F {
@@ -138,10 +146,15 @@ struct IDialogWindowMgrCursor {
     virtual Point2F GetCursorLocation();              // +0x3c
 };
 
+extern const int kWindowNodeOffset;  // 0x01440aec, from a child list's node to its window
+
 struct WindowIterator {
+    WindowIterator(const WindowIterator& other) : mpNode(other.mpNode) {}
+    IDialogWindow* operator*() const { return (IDialogWindow*)((char*)mpNode + kWindowNodeOffset); }
+    WindowIterator& operator++() { mpNode = *(void**)mpNode; return *this; }
+    bool operator!=(const WindowIterator& other) const { return mpNode != other.mpNode; }
+
     void* mpNode;  // +0x00
-    void* mpNode2; // +0x04
-    void* mpNode3; // +0x08
 };
 
 // Local IWindow vtable view: EA/UTFWin/IWindow.h only declares IUnknown32 (4 slots).
@@ -1415,59 +1428,55 @@ void DialogDrawable::CreateRenderables(DialogRenderContext* rc, const EA::RectF*
 void IWinDialog::AutoSize()
 {
     WinDialog* const self = (WinDialog*)((char*)this - 0x20c);
-    IDialogWindow* const win = static_cast<IDialogWindow*>(self);
 
     self->Refresh();
+    IDialogWindow* const win = (IDialogWindow*)((char*)this - 0x208);
 
-    EA::RectF box(0.0f, 0.0f, 0.0f, 0.0f);
-    WindowIterator it = win->ChildBegin();
-    WindowIterator end = win->ChildEnd();
-    for (; it.mpNode != end.mpNode; it.mpNode = *(void**)it.mpNode) {
-        IDialogWindow* const child = (IDialogWindow*)((char*)it.mpNode - 4);
-        if (child->GetId() == 0x4f0dd487u)
-            continue;
-        if (child->GetId() == 0xef3d61c5u)
-            continue;
-        const EA::RectF& a = child->GetRealArea();
-        if (box.x2 - box.x1 == 0.0f && box.y2 - box.y1 == 0.0f) {
-            box = a;
-        } else {
-            if (a.x1 < box.x1) box.x1 = a.x1;
-            if (a.y1 < box.y1) box.y1 = a.y1;
-            if (box.x2 < a.x2) box.x2 = a.x2;
-            if (box.y2 < a.y2) box.y2 = a.y2;
+    // The area the children cover, without the title text and the close button.
+    EA::RectF area(0.0f, 0.0f, 0.0f, 0.0f);
+    for (WindowIterator it = win->ChildBegin(); it != win->ChildEnd(); ++it) {
+        IDialogWindow* const child = *it;
+        if (child->GetId() != 0x4f0dd487u && child->GetId() != 0xef3d61c5u) {
+            if (area.Width() == 0.0f && area.Height() == 0.0f)
+                area = child->GetRealArea();
+            else
+                area.Union(child->GetRealArea());
         }
-        end = win->ChildEnd();
     }
 
-    float w = box.Width()  + self->mfClientAreaBorder.x2 + self->mfClientAreaBorder.x1;
-    float h = box.Height() + self->mfClientAreaBorder.y2 + self->mfClientAreaBorder.y1;
-    const uint32_t flags = self->mnDialogFlags;
-    if (flags & kDialogComponents) {
-        w += (self->mrComponentArea[kComponentLeft].x2 - self->mrComponentArea[kComponentLeft].x1)
-           + (self->mrComponentArea[kComponentRight].x2 - self->mrComponentArea[kComponentRight].x1);
-        h += (self->mrComponentArea[kComponentTop].y2 - self->mrComponentArea[kComponentTop].y1)
-           + (self->mrComponentArea[kComponentBottom].y2 - self->mrComponentArea[kComponentBottom].y1);
+    float width  = area.Width() + mfClientAreaBorder.x2 + mfClientAreaBorder.x1;
+    float height = area.Height() + mfClientAreaBorder.y2 + mfClientAreaBorder.y1;
+    if (mnDialogFlags & kDialogComponents) {
+        width  += mrComponentArea[kComponentLeft].Width() + mrComponentArea[kComponentRight].Width();
+        height += mrComponentArea[kComponentTop].Height() + mrComponentArea[kComponentBottom].Height();
     }
-    if (flags & kDialogTitleBar)
-        h += self->mrComponentArea[kComponentTitle].y2 - self->mrComponentArea[kComponentTitle].y1;
+    if (mnDialogFlags & kDialogTitleBar)
+        height += mrComponentArea[kComponentTitle].Height();
 
-    const float cx = w - box.x1;
-    const float cy = h - box.y1;
+    float left = mfClientAreaBorder.x1;
+    float top  = mfClientAreaBorder.y1;
+    if (mnDialogFlags & kDialogComponents) {
+        left += mrComponentArea[kComponentLeft].Width();
+        top  += mrComponentArea[kComponentTop].Height();
+    }
+    if (mnDialogFlags & kDialogTitleBar)
+        top += mrComponentArea[kComponentTitle].Height();
+    left -= area.x1;
+    top  -= area.y1;
 
-    for (it = win->ChildBegin(), end = win->ChildEnd(); it.mpNode != end.mpNode;
-         it.mpNode = *(void**)it.mpNode) {
-        IDialogWindow* const child = (IDialogWindow*)((char*)it.mpNode - 4);
-        if (child->GetId() == 0x4f0dd487u)
-            continue;
-        const EA::RectF& a = child->GetRealArea();
-        EA::RectF dst(a.Width() + cx, a.Height() + cy,
-                      (a.x2 - a.x1) + (a.Width() + cx), (a.y2 - a.y1) + (a.Height() + cy));
-        child->SetArea(dst);
-        end = win->ChildEnd();
+    for (WindowIterator it = win->ChildBegin(); it != win->ChildEnd(); ++it) {
+        IDialogWindow* const child = *it;
+        if (child->GetId() != 0x4f0dd487u) {
+            const EA::RectF& childArea = child->GetRealArea();
+            area.x1 = childArea.x1 + left;
+            area.x2 = childArea.Width() + area.x1;
+            area.y1 = childArea.y1 + top;
+            area.y2 = childArea.Height() + area.y1;
+            child->SetArea(area);
+        }
     }
 
-    win->SetSize(w, h);
+    win->SetSize(width, height);
 }
 
 // @ 0x0096e000

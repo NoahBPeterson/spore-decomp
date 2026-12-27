@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00e02580  643  cUIBanningContent::StartBanMode (/O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-): complete reconstruction of the ban-mode startup (message pump, world/game-mode gate, pause-gate, per-world visibility and the window-flag/vtable tails plus all four FindWindowByID windows); differs in register allocation and branch scheduling -- 13 bytes over size, the base-pointer/FindWindowByID materialisation and the v0x7c/v0x104/v0x108 dispatch ordering. equiv UNSUPPORTED (0/400 valid, fault(read))

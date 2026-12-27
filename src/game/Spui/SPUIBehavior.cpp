@@ -22,6 +22,7 @@
 #include "cSPUIBehaviorPredicateBase.h"
 #include "cSPUIBehaviorTimeFunction.h"
 #include "cSPUIBehaviorValueInterpolator.h"
+#include "cSPUIWinEventBroadcaster.h"
 #include "cSPUIWinProc.h"
 #include "SPUIBehavior/cMessage.h"
 #include "SP/SlotMessage.h"
@@ -203,21 +204,6 @@ struct BehaviorEventIface {
   virtual void slot13();
   virtual void slot14();
   virtual void SetActive(int active);  // +0x3c (slot 15)
-};
-
-// Message dispatch helper interface (slot 5 = +0x14, slot 6 = +0x18)
-struct IMsgServerDispatch {
-  virtual void slot0();
-  virtual void slot1();
-  virtual void slot2();
-  virtual void slot3();
-  virtual void slot4();
-  virtual void SendImmediate(uint32_t msg, void* data, int a);        // +0x14 (slot 5)
-  virtual void PostDeferred(uint32_t msg, void* data, int a, int b);  // +0x18 (slot 6)
-};
-
-struct IBehaviorBroadcastServer {
-  bool Add(void* msgKey, void* data, char flag);   // 0x007fa390
 };
 
 namespace SP { unsigned int PropValF(int); }  // 0x00e4a9c0
@@ -1464,32 +1450,31 @@ void EventBaseObj::ClearGlobal()
 }
 
 // @ 0x007fa390
-bool IBehaviorBroadcastServer::Add(void* msgKey, void* data, char flag)
+bool cSPUIWinEventBroadcaster::BroadcastMessage(unsigned int messageId, void* message, bool immediate)
 {
-  uint32_t msg = (uint32_t)msgKey;
-  if (msg < 0x1d) {
-    IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
-    if (flag == '\0')
-      srv->PostDeferred(msg, data, 0, 0);
+  if (messageId < 0x1d) {
+    if (immediate)
+      EA::Messaging::GetServer()->MessageSend(messageId, message, 0);
     else
-      srv->SendImmediate(msg, data, 0);
+      EA::Messaging::GetServer()->MessagePost(messageId, (EA::Messaging::IMessageRC*)message, 0, 0);
   }
-  bool special = (msg == 0x25a5f95);
-  if (msg >= 0x25a5f96) {
-    special = (msg == 0x25a5f9a || msg == 0x25a61c5 || msg == 0x25c8cb3);
-  } else if (msg < 0x25a5f85) {
-    special = (msg == 0x25a5f84 || msg == 0x249f699 || msg == 0x25a5f5a);
-  } else {
-    special = (msg == 0x25a5f8e);
+  switch (messageId) {
+    case 0x249f699:
+    case 0x25a5f5a:
+    case 0x25a5f84:
+    case 0x25a5f8e:
+    case 0x25a5f95:
+    case 0x25a5f9a:
+    case 0x25a61c5:
+    case 0x25c8cb3: {
+      unsigned int messageValue = SP::PropValF((int)message);
+      if (immediate)
+        EA::Messaging::GetServer()->MessageSend(messageId, message, 0);
+      else
+        EA::Messaging::GetServer()->MessagePost(messageId, (EA::Messaging::IMessageRC*)message, 0, 0);
+      break;
+    }
   }
-  if (!special)
-    return true;
-  SP::PropValF((int)data);
-  IMsgServerDispatch* srv = reinterpret_cast<IMsgServerDispatch*>(EA::Messaging::GetServer());
-  if (flag == '\0')
-    srv->PostDeferred(msg, data, 0, 0);
-  else
-    srv->SendImmediate(msg, data, 0);
   return true;
 }
 

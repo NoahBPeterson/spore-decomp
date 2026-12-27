@@ -4,6 +4,7 @@
 #include "game/types.h"
 #include "EA/UTFWin/SerItem.h"
 #include "EA/UTFWin/SerTypeInfo.h"
+#include "cSPUIWinEventBroadcaster.h"
 #include <cstddef>
 #include <math.h>
 struct VObj;
@@ -132,10 +133,7 @@ struct EventDispatchHandler {
   bool Dispatch(int msg, void *arg);           // 0x007fc880
 };
 
-struct IBehaviorBroadcastServer {
-  bool Add(void* a, void* b, char c); // 0x007fa390
-};
-extern "C" IBehaviorBroadcastServer* kBehaviorBroadcastServer = 0; // 0x0164b1f8
+extern "C" cSPUIWinEventBroadcaster* kBehaviorBroadcastServer = 0; // 0x0164b1f8
 
 struct IBehaviorTargetObj {
   virtual void s0();
@@ -505,7 +503,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
       local->mIsInitial = 1;
       SendBehavior(local->mpEventKey, local);
       if (Event()->mbBroadcastMode) {
-        kBehaviorBroadcastServer->Add(local->mpEventKey, local, 0);
+        kBehaviorBroadcastServer->BroadcastMessage((unsigned int)local->mpEventKey, local, false);
       }
     } else {
       Event()->mpWindow->SetFlag(1, 0);
@@ -526,7 +524,7 @@ bool WinEventListener::HandleMessage(unsigned msg, BehaviorMsgData* arg) {
         local->mIsInitial = 0;
         SendBehavior(local->mpEventKey, local);
         if (Event()->mbBroadcastMode) {
-          kBehaviorBroadcastServer->Add(local->mpEventKey, local, 1);
+          kBehaviorBroadcastServer->BroadcastMessage((unsigned int)local->mpEventKey, local, true);
         }
       }
       if (local) local->vtbl.Release();

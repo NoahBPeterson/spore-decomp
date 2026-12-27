@@ -13,13 +13,12 @@
 #include "SP/cTribe.h"
 
 // unnamed retail callees and globals (address in the comment)
-extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kVectorEpsilon; // 0x013ec4b8  1e-8f
 extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
-extern const float kFearScaleF;    // 0x01581340
-extern const float kSinHalfF;      // 0x01584190
-extern const float kRotConstF;     // 0x01471064
+extern const float kFearRunDistance; // 0x01581340  0
+extern const float kFearTurnAngle; // 0x01584190  pi/4
+#include <float.h>
 #include <math.h>
 #include <string.h>
 #include "rw/math/fpu/VectorTemplates.h"
@@ -253,20 +252,11 @@ public:
     void* mpOrderManager;   // +0xb4c
 };
 }
-namespace SP {
-struct SteerParams {
-    char  pad00[0x40];
-    void* mpVec;            // +0x40  (a heap vector, released by the caller)
-    char  pad44[0x24];
-};
-}
-extern const float kOneF;          // 0x01470f1c  1.0f
 extern const float kVectorEpsilon; // 0x013ec4b8  1e-8f
 extern "C" float gGroupMaxSpeed;               // 0x0157206c
 extern float kZeroB;               // 0x01572070
-extern const float kFearScaleF;    // 0x01581340
-extern const float kSinHalfF;      // 0x01584190
-extern const float kRotConstF;     // 0x01471064
+extern const float kFearRunDistance; // 0x01581340  0
+extern const float kFearTurnAngle; // 0x01584190  pi/4
 // ---- items of slice s00d71f80 end
 
 // ---- items of slice s00d70fe0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -530,52 +520,132 @@ bool SP_FOOD_CRY_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int,
     return true;
 }
 
+// Inlined in retail; the headers only declare them.
+template <> inline eastl::vector<SP::tNavigationWaypoint, eastl::sp_vector_allocator>::~vector()
+{
+    if (mpBegin != 0 && ((int*)mpBegin)[-1] != 0)
+        operator delete[](mpBegin);
+}
+inline SP::tNavigationWaypoint::tNavigationWaypoint(const ::cSPVector3& position, float distance)
+    : destination(position), stopDistance(distance), type(kCircle), flags(0)
+{
+}
+// The header's vector has no constructor of its own, so the goal empties its path before it fills in the next waypoint.
+inline void ClearPath(eastl::vector<SP::tNavigationWaypoint, eastl::sp_vector_allocator>& path)
+{
+    path.mpBegin = 0;
+    path.mpEnd = 0;
+    path.mpCapacity = 0;
+}
+extern ::cSPVector3 gGoalOrigin;                                  // 0x0169eea4  (0, 0, 0)
+inline SP::tNavigationGoal::tNavigationGoal()
+    : nextWaypoint((ClearPath(path), gGoalOrigin), 1.0f), facing(0.0f, 0.0f, 0.0f), movementMode(kNoGoal),
+      acceptableStopDistance(2.0f), stopFacing(0.9f), cachedDistanceToGoal(FLT_MAX), noProgressTime(0.0f), movementFlags(0)
+{
+}
+inline SP::tNavigationGoal::~tNavigationGoal() {}
+
+struct LocomotiveView : SP::cSpatialObject {                     // the locomotive part as far as its goal slot goes
+    virtual void vc4(); virtual void vc8(); virtual void vcc(); virtual void vd0(); virtual void vd4(); virtual void vd8();
+    virtual void SetGoal(const SP::tNavigationGoal& goal);       // +0xdc
+};
+struct TribeSpatialView {                                        // SP::cTribe up to its cSpatialObject part
+    char           mPad000[0x120];
+    LocomotiveView mSpatial;                                     // +0x120
+};
+struct StimuliManagerView {
+    char               mPad000[0x1c8];
+    unsigned long long mStimulusFlags;                           // +0x1c8
+};
+struct AttackerKey {
+    SP::cCombatant*  mpCombatant;
+    cSPCreatureBase* mpCreature;
+};
+struct AxisAngleQuaternion {
+    float x, y, z, w;
+    AxisAngleQuaternion(const ::cSPVector3& axis, const float& angle);
+};
+static inline Vector3 Difference(const Vector3& a, const Vector3& b)
+{
+    const float x = a.x - b.x;
+    const float y = a.y - b.y;
+    const float z = a.z - b.z;
+    Vector3 result;
+    result.x = x;
+    result.y = y;
+    result.z = z;
+    return result;
+}
+static inline ::cSPVector3 Scaled(const ::cSPVector3& v, float scale)
+{
+    ::cSPVector3 result = v;
+    result.x *= scale;
+    result.y *= scale;
+    result.z *= scale;
+    return result;
+}
+static inline ::cSPVector3 Product(const ::cSPVector3& v, float scale)
+{
+    float x = v.x;
+    float y = v.y;
+    float z = v.z;
+    const float factor = scale;
+    x *= factor;
+    y *= factor;
+    z *= factor;
+    return ::cSPVector3(x, y, z);
+}
+static inline void Normalize(::cSPVector3* out, const ::cSPVector3& v) { SP::normalized_safe(out, &v); }
+inline AxisAngleQuaternion::AxisAngleQuaternion(const ::cSPVector3& axis, const float& angle)
+{
+    ::cSPVector3 v = Product(axis, (float)sin(angle * 0.5f));
+    x = v.x;
+    y = v.y;
+    z = v.z;
+    w = (float)cos(angle * 0.5f);
+}
+typedef ::cSPVector3 (*NormalizeFn)(const ::cSPVector3& v);       // SP::normalized_safe, the result returned by value
+typedef ::cSPVector3 (*RotateFn)(const ::cSPVector3& v, const AxisAngleQuaternion& rotation);
+
 // @ 0x00d72100
-bool SP_FEAR_Tick(SP::cSPCreatureCitizen_s00d7_1f80* citizen, int, int, int, int, uint32_t*)
+// A frightened child stands still while an agent order names it; otherwise it keeps moving to a point turned around the
+// tribe's centre.
+bool SP_FEAR_Tick(cSPCreatureBase* citizen, int, int, int, int, uint32_t*)
 {
     if (((SP::cSPCreatureBase*)citizen)->IsAdult())
         return false;
 
-    void* p = 0;
-    if (citizen != 0)
-        p = (char*)citizen + 0x5a8;
-    cAgentOrder* order = ((cAgentOrderManager*)GetOrderManager())->FindNode(0x060995fc, (bool (*)(void*, void*))RingNodeMatches, &p);
-    if (order != 0) {
-        SP::SteerParams s;
-        for (unsigned i = 0; i < sizeof(s); ++i)
-            ((char*)&s)[i] = 0;
-        ((SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0))->GetSteerParams(&s);
-        if (s.mpVec != 0 && *(int*)((char*)s.mpVec - 4) != 0)
-            operator delete[](s.mpVec);
+    AttackerKey key;
+    key.mpCombatant = citizen ? (SP::cCombatant*)&citizen->mObj5a8 : 0;
+    key.mpCreature = citizen;
+    if (((cAgentOrderManager*)GetOrderManager())->FindNode(0x060995fc, (bool (*)(void*, void*))RingNodeMatches, &key) != 0) {
+        ((LocomotiveView*)((char*)citizen + 0xc0))->SetGoal(SP::tNavigationGoal());
         ((CCB_s00c0_ce80*)citizen)->cff0(0);
         if (!((CCM*)citizen)->e0c0(0x2fc3667))
             ((CreatureBase*)citizen)->PlayAnimation(0x2fc3667, true, -1);
         return true;
     }
 
-    if ((*(uint32_t*)((char*)citizen->mpOrderManager + 0x1cc) & 0x100) != 0) {
-        SP::cLocomotiveObject_s00d7_1f80* loco = (SP::cLocomotiveObject_s00d7_1f80*)((char*)citizen + 0xc0);
-        if (((CLocoObject*)loco)->IsNearGoal() || ((*(byte*)((char*)citizen + 0x330) & 1) != 0)) {
-            SP::cTribe_s00d7_1f80* tribe = (SP::cTribe_s00d7_1f80*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
-            float scale = kFearScaleF;
-            SP::cSPVector3* tpos = tribe->mpLeader_120->GetPosition();
-            SP::cSPVector3* cpos = loco->GetPosition();
-            SP::cSPVector3 diff(cpos->x - tpos->x, cpos->y - tpos->y, cpos->z - tpos->z);
-            SP::cSPVector3 n1, n2;
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n1, (rw::math::fpu::Vector3Template<float, 0> const*)&diff);
-            SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&n2, (rw::math::fpu::Vector3Template<float, 0> const*)((SP::cSPVector3*)tpos));
-            float sh = sinf(kSinHalfF * kRotConstF);
-            float ch = cosf(kSinHalfF * kRotConstF);
-            SP::cSPVector3 quat(n2.x * sh, n2.y * sh, n2.z * sh);
-            (void)ch;
-            cVec3 rot = mig59acb0::port59aed0::Rotate(*(cVec3*)&n1, *(cQuat*)&quat);
-            SP::cSPVector3* tpos2 = tribe->mpLeader_120->GetPosition();
-            SP::cSPVector3 pt(rot.x * scale + tpos2->x,
-                              rot.y * scale + tpos2->y,
-                              rot.z * scale + tpos2->z);
-            SP::cSPVector3 surf;
-            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition((::cSPVector3*)&surf, (::cSPVector3*)&pt);
-            ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)(3), (Vec3f*)(&surf), kOneF, kOneF);
+    if ((((StimuliManagerView*)citizen->mpStimuliMgr)->mStimulusFlags & 0x10000000000ull) != 0) {
+        LocomotiveView* loco = (LocomotiveView*)((char*)citizen + 0xc0);
+        if (((CLocoObject*)loco)->IsNearGoal() || (*(byte*)((char*)citizen + 0x330) & 1) != 0) {
+            TribeSpatialView* tribe = (TribeSpatialView*)((SP::cSPCreatureCitizen*)citizen)->GetTribe();
+            float distance = kFearRunDistance;
+            const ::cSPVector3& center = tribe->mSpatial.GetPosition();
+            ::cSPVector3 target;
+            Normalize(&target, Difference(loco->GetPosition(), center));
+            ::cSPVector3 offset = Scaled(((RotateFn)mig59acb0::port59aed0::Rotate)(
+                target, AxisAngleQuaternion(((NormalizeFn)SP::normalized_safe)(center), kFearTurnAngle)), distance);
+            const ::cSPVector3& home = tribe->mSpatial.GetPosition();
+            offset.x += home.x;
+            offset.y += home.y;
+            offset.z += home.z;
+            target.x = offset.x;
+            target.y = offset.y;
+            target.z = offset.z;
+            ::cSPVector3 surface;
+            ((SP::cPlanetModel_s00b8_15a0__match*)SP::PlanetModel())->DirectionToSurfacePosition(&surface, &target);
+            ((::cSPCreatureBase_s00c1_bad0*)citizen)->MoveToPointAtSpeed((void*)3, (Vec3f*)&surface, 1.0f, 2.0f);
         }
         if (!((CCM*)citizen)->e0c0(0x2c38d92))
             ((CreatureBase*)citizen)->PlayAnimation(0x2c38d92, true, -1);
@@ -776,3 +846,4 @@ bool EAT_EGG_Tick(cSPCreatureBase* self, int, int, int, int, EggCtx* ctx, int, f
 
 // globals this file uses, with the values the game starts with
 Vector3 g_v0169ee40;  // 0x0169ee40
+::cSPVector3 gGoalOrigin;  // 0x0169eea4

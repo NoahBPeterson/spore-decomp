@@ -11,6 +11,8 @@
 #include "SP/cViewer.h"
 #include "SP/cSPAssetData.h"
 #include "SP/cSPUIAssetView.h"
+#include "SP/sAssetData.h"
+#include "SP/cTelemetryItem.h"
 #include <intrin.h>
 #include <new>
 #include "SP/GameMode.h"
@@ -228,54 +230,53 @@ public:
 
 // ---- items of slice s00e2f6e0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef unsigned int uint;
-typedef int intptr_t;
-#define nullptr 0
-struct Rect {
-    float mX;
-    float mY;
-    float mWidth;
-    float mHeight;
-};
-class IRefCounted {
-public:
-    virtual void AddRef();                      // 0x00
-    virtual void Release();                     // 0x04
-    virtual void v08();
-    virtual void* Query(const void* pType);     // 0x0c
-    virtual void v10();
-};
-class IWindow : public IRefCounted {
-public:
-    virtual void v14();
-    virtual void v18();
-    virtual void SetVisible(bool bVisible);
-    virtual void v20();
-    virtual void v24();
-    virtual void v28(int a);
-    virtual void v2c();
-    virtual Rect* GetArea();
-    virtual void SetPosition(float fX, float fY);
-    virtual void SetScale(float fScale);
-};
-class cSPUILayout_s00e2_f6e0 {
-public:
-};
 class cSPUIAnimator_s00e2_f6e0 {
 public:
     void AddAnimation(void* pAnimation, void* pTarget, int nKind);  // 0x007f8d10 (cSPUIAnimator::AddAnimation)
     void RemoveAnimation(void* pTarget, int nIndex);  // 0x007f6210 (cSPUIAnimator::RemoveAnimation)
     void Update();  // 0x007f63b0 (cSPUIAnimator::Update)
 };
-class cSPAssetData : public IRefCounted {
+class IRefCounted {
 public:
-    virtual void v14();
-    virtual void v18();
-    bool IsDiscovered();
-    uint8_t mPad18[0x08];
+    virtual void AddRef();                      // 0x00
+    virtual void Release();                     // 0x04
 };
-class cSPUIAssetView : public IWindow {
+// The data behind a card, as the card uses it; the two classes that build it are in SPGonzago/_at_00dd0000.cpp.
+class cDiscoveryAssetData {
 public:
-    void Bind(IWindow* pParent, cSPAssetData* pData, int a, int b);
+    virtual void v00();
+    virtual void Init(const SP::sAssetData& asset);                  // +0x04
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34();
+    virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c(); virtual void v60(); virtual void v64();
+    virtual bool IsDiscovered();                                      // +0x68
+    void AddRef() { mRefCounted.AddRef(); }
+    void Release() { mRefCounted.Release(); }
+
+    uint8_t mPad04[0x0c];
+    IRefCounted mRefCounted;            // 0x10
+};
+class AssetDiscovery_Data {
+public:
+    void* ConstructPlain();             // 0x00dd0da0
+    uint8_t mData[0x9c];
+};
+class AssetDiscovery_DataCStr {
+public:
+    void* ConstructString();            // 0x00dd0ca0
+    uint8_t mData[0xb0];
+};
+struct AssetView_fa20 {                 // SP::cSPUIAssetView, defined in SPEditors/SPUIAssetView.cpp
+    AssetView_fa20();                   // 0x00657f70
+    virtual int AddRef();
+    virtual int Release();
+    virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18();
+    virtual void Init(EA::UTFWin::IWindow* pWinParent, SP::cSPAssetData* pAssetData, bool fc, bool fd);  // +0x1c
+    virtual void v20(); virtual void v24();
+    virtual void SetFirstUpdate(bool firstUpdate);                    // +0x28
+    bool LoadThumbnails();              // 0x00659270
+    uint8_t mData[0x104];
 };
 class cMessageTarget {
 public:
@@ -284,16 +285,16 @@ public:
 };
 class cSPUIAssetDiscoveryCard : public IRefCounted {
 public:
-    void Init();
+    void Init(const SP::cTelemetryItem* pItem);
     void ApplyFrame(int* pData);
     cSPUIAssetDiscoveryCard* Clone();
 
-    cSPUILayout_s00e2_f6e0* mpLayout;              // 0x00
-    IWindow* mpParentWin;               // 0x04
-    uint8_t mPad08[0x08];               // 0x08
-    IWindow* mpTextWindow;              // 0x10
-    cSPAssetData* mpAssetData;          // 0x14
-    cSPUIAssetView* mpAssetView;        // 0x18
+    int mnRefCount;                                     // 0x04
+    EA::AutoRefCount<cSPUILayout> mLayout;              // 0x08
+    EA::AutoRefCount<cDiscoveryAssetData> mAssetData;   // 0x0c
+    EA::AutoRefCount<AssetView_fa20> mAssetView;        // 0x10
+    EA::AutoRefCount<EA::UTFWin::IWindow> mParentWin;   // 0x14
+    EA::AutoRefCount<EA::UTFWin::IWindow> mTextWindow;  // 0x18
 };
 class cSPUIAssetDiscoveryManager : public cMessageTarget {
 public:
@@ -334,13 +335,10 @@ public:
 };
 struct WindowAreaVec4;
 WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pOut);   // 0x00805ea0
-void* CreateAssetData(int nKind);
-void* CreateAssetView();
 namespace SP {
 struct cAchievementsController { char AwardAchievement(unsigned int nAchievement); };   // 0x00676710
 namespace Achievements { void* GetController(); }                                       // 0x00675250
 }
-void ResetCardState();
 // ---- items of slice s00e2f6e0 end
 
 // ---- items of slice s00ec5e80 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -785,100 +783,76 @@ extern "C" void __cdecl SetImageFromKey(tIWindow* pWindow, uint32_t* pImageKey) 
         pImage->v04();
 }
 
-// @ 0x00e2f6e0
-void cSPUIAssetDiscoveryCard::Init()
+// What a card shows: the asset's key and the discovery it comes from (SP::sAssetData, filled in line).
+struct DiscoveredAsset {
+    EA::ResourceMan::Key mKey;
+    const SP::cTelemetryItem* mTelemetryItem;
+    DiscoveredAsset(const SP::cTelemetryItem* pItem) : mTelemetryItem(pItem) {}
+};
+static __forceinline cDiscoveryAssetData* NewPlainData()
 {
-    if (mpLayout == nullptr) {
-        cSPUILayout_s00e2_f6e0* pLayout = nullptr;
-        void* pMemory = (void*)(intptr_t)operator new[](0x18, "UI/AssetDiscovery_Layout", 0, 0, 0, 0);
-        if (pMemory != nullptr) {
-            pLayout = (cSPUILayout_s00e2_f6e0*)new (pMemory) cSPUILayout();
+    AssetDiscovery_Data* const pData = (AssetDiscovery_Data*)operator new[](sizeof(AssetDiscovery_Data), "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+    return pData ? (cDiscoveryAssetData*)pData->ConstructPlain() : 0;
+}
+static __forceinline cDiscoveryAssetData* NewNamedData()
+{
+    AssetDiscovery_DataCStr* const pData = (AssetDiscovery_DataCStr*)operator new[](sizeof(AssetDiscovery_DataCStr), "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+    return pData ? (cDiscoveryAssetData*)pData->ConstructString() : 0;
+}
+
+// @ 0x00e2f6e0
+// Shows the discovered asset on the card, over the whole main window.
+void cSPUIAssetDiscoveryCard::Init(const SP::cTelemetryItem* pItem)
+{
+    if (!mLayout) {
+        void* const pMemory = operator new[](sizeof(cSPUILayout), "UI/AssetDiscovery_Layout", 0, 0, 0, 0);
+        mLayout = pMemory ? new (pMemory) cSPUILayout() : 0;
+        mLayout->Init(L"AssetDiscovery", 0x40464100u, true, 0x2edd95cau);
+    }
+    mParentWin = mLayout->FindWindowByID(0xb4ae091du, true);
+    mTextWindow = mLayout->FindWindowByID(0xd4e16e94u, true);
+
+    EA::RectT<float> area;
+    mParentWin->SetPhysicalArea(*(const EA::RectT<float>*)SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area));
+
+    DiscoveredAsset asset(pItem);
+    asset.mKey.mInstance = pItem->mData.mpBegin[2].mUint;
+    asset.mKey.mGroup = pItem->mData.mpBegin[3].mUint;
+    asset.mKey.mType = pItem->mData.mpBegin[1].mUint;
+
+    if (!mAssetData) {
+        bool bNamed = true;
+        switch (pItem->mData.mpBegin[6].mUint) {
+        case 0:
+            bNamed = false;
+            break;
+        case 1:
+            switch (SP::GetCurrentGameMode()) {
+            case SP::kCivMode:
+            case SP::kSpaceMode:
+                bNamed = false;
+                break;
+            }
+            break;
         }
-
-        cSPUILayout_s00e2_f6e0* pOldLayout = mpLayout;
-        if (pLayout != pOldLayout) {
-            if (pLayout != nullptr)
-                ((IRefCounted*)pLayout)->AddRef();
-            mpLayout = pLayout;
-            if (pOldLayout != nullptr)
-                ((IWindow*)((cSPUILayout*)pOldLayout)->FindWindowByID(0, 0));
-        }
-        ((cSPUILayout*)mpLayout)->Init(L"AssetDiscovery", 0x40464100u, 1, 0x2edd95cau);
-    }
-
-    IWindow* pWindow = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0xb4ae091du, 1));
-    IWindow* pOldParent = mpParentWin;
-    if (pWindow != pOldParent) {
-        if (pWindow != nullptr)
-            pWindow->AddRef();
-        mpParentWin = pWindow;
-        if (pOldParent != nullptr)
-            pOldParent->Release();
-    }
-
-    IWindow* pText = ((IWindow*)((cSPUILayout*)mpLayout)->FindWindowByID(0xd4e16e94u, 1));
-    IWindow* pOldText = mpTextWindow;
-    if (pText != pOldText) {
-        if (pText != nullptr)
-            pText->AddRef();
-        mpTextWindow = pText;
-        if (pOldText != nullptr)
-            pOldText->Release();
-    }
-
-    Rect area;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    mpParentWin->v28(0);
-
-    if (mpAssetData == nullptr) {
-        cSPAssetData* pData = nullptr;
-        uint32_t nMode = SP::GetCurrentGameMode();
-        void* pMemory = nullptr;
-        if (nMode == 0 || (nMode + 0xfe9ab3fcu) < 2)
-            pMemory = (void*)(intptr_t)operator new[](0x9c, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
+        cDiscoveryAssetData* pData;
+        if (bNamed)
+            pData = NewNamedData();
         else
-            pMemory = (void*)(intptr_t)operator new[](0xb0, "UI/AssetDiscovery_Data", 0, 0, 0, 0);
-
-        if (pMemory != nullptr)
-            pData = (cSPAssetData*)CreateAssetData(0);
-
-        cSPAssetData* pOldData = mpAssetData;
-        if (pData != pOldData) {
-            if (pData != nullptr)
-                pData->AddRef();
-            mpAssetData = pData;
-            if (pOldData != nullptr)
-                pOldData->Release();
-        }
+            pData = NewPlainData();
+        mAssetData = pData;
     }
+    mAssetData->Init((const SP::sAssetData&)asset);
+    if (mAssetData->IsDiscovered() && SP::GetCurrentGameMode() != SP::kCivMode)
+        ((SP::cAchievementsController*)SP::Achievements::GetController())->AwardAchievement(0xbde3bf2fu);
 
-    mpAssetData->v14();
-    if (mpAssetData->IsDiscovered()) {
-        uint32_t nMode = SP::GetCurrentGameMode();
-        if (nMode != 0x01654c04u) {
-            ((SP::cAchievementsController*)SP::Achievements::GetController())->AwardAchievement(0xbde3bf2fu);
-        }
+    if (!mAssetView) {
+        void* const pMemory = operator new[](sizeof(AssetView_fa20), "UI/AssetDiscovery_View", 0, 0, 0, 0);
+        mAssetView = pMemory ? new (pMemory) AssetView_fa20 : 0;
     }
-
-    if (mpAssetView == nullptr) {
-        cSPUIAssetView* pView = nullptr;
-        void* pMemory = (void*)(intptr_t)operator new[](0x108, "UI/AssetDiscovery_View", 0, 0, 0, 0);
-        if (pMemory != nullptr)
-            pView = (cSPUIAssetView*)CreateAssetView();
-
-        cSPUIAssetView* pOldView = mpAssetView;
-        if (pView != pOldView) {
-            if (pView != nullptr)
-                pView->AddRef();
-            mpAssetView = pView;
-            if (pOldView != nullptr)
-                pOldView->Release();
-        }
-    }
-
-    mpAssetView->Bind(mpParentWin, mpAssetData, 0, 0);
-    ResetCardState();
-    mpAssetView->v28(0);
+    mAssetView->Init(mParentWin, (SP::cSPAssetData*)mAssetData.get(), false, false);
+    mAssetView->LoadThumbnails();
+    mAssetView->SetFirstUpdate(false);
 }
 
 // Reads a float property; fOut keeps its value when the list does not have it.

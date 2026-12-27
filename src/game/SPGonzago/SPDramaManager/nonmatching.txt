@@ -1,8 +1,4 @@
 # va  diff-bytes  reason
-00d4f8f0 463 other: moved from match/slices/s00d4f2e0/s00d4f2e0.cpp; cUFOAbductionEvent::TriggerEvent, complete body, mode-gated position resolution + property reads + UFO spawn, scheduling/register differences remain.
 00d4d5c0 201 ConsumeDramaEvents(uint): walks the drama-event multimap for the requested event mask,
-00d4e070 609 Init(): mode-gated rebuild of the drama-event multimap from the mode's tuning property
-00d4e350 282 Shutdown(): ConsumeAllDramaEvents, then walk the map deactivating and destroying each
 00d50c30 424 schedule: complete; the +0x44 map walk, the +0x24 seen-set, the vtable slot 0x4c compare and the tutorial-tool-price default 3 are all present, but the structured counting/vtable-compare body compiles to a different schedule and register assignment (492 vs 523). c2force derived no directive.
 00d51c30 1030 regalloc: only two bytes apart (1668 vs 1670). Retail does `sub esp,0x28`, spills `this` to [esp+0x10] and keeps the resolved value in ebx; cl keeps `this` in edi, spills the value to a `_species$` slot at [esp+0x2c], uses `sub esp,0x30` and adds `mov ecx,eax` before the AsInterface call (retail loads `ecx` from [eax+4] directly). Tried restructurings of the resolved value as a member/local/parameter; cl still spills it. c2force forced build 1653 bytes, retail 1670.
-00d4d6c0  0  other: restored from match/slices/s00d4d5c0/s00d4d5c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

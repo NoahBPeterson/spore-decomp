@@ -246,3 +246,9 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b5f0@@YA_NPAUcCreatureBase_s00d8_b220@@HHIPAXPAUcChargeState@@@Z  00d8b5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StimulusProbe_Neighbour@@YAMPAVcCreature_s00d8_cbb0@@HHIPAVcBehaviorStimuli_s00d8_cbb0@@PAE@Z  00d8cbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StimulusProbe_ClosestNeighbour@@YAMPAVcCreature_s00d8_cbb0@@HHIPAVcBehaviorStimuli_s00d8_cbb0@@PAE@Z  00d8d110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7c3e0@@YA_NPAVcCreatureBase@@HHHHPAVcStateBlock@@HM@Z  00d7c3e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7b7a0@@YA_NPAVcSPCreatureBase@@IIIIPAVtConfusedCtx@@@Z  00d7b7a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d86a30@@YA_NPAUcCreature@@IIIIPAUcNodeState@@@Z  00d86a30  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d885a0@@YA_NPAXIIIIPAUPosseNode@@IM@Z  00d885a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?CLAIM_NEST_Tick@@YA_NPAXIIIIPAUClaimState@@IM@Z  00d8d300  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?SP_ALLY_IN_NEED_FIGHT_Decide@@YAMPAXIIIPAUAllyResult@@PAE@Z  00d8f250  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

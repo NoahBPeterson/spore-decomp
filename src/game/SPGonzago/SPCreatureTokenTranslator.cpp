@@ -10,8 +10,6 @@ namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const*, unsig
 namespace EA { namespace Locale { int EA::Locale::SetNumberString(double, wchar_t*, int, wchar_t const*); } }  // 0x00881ea0
 
 // unnamed retail callees and globals (address in the comment)
-extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
-extern const wchar_t kEmptyString16[];
 
 // ---- items of slice s00d48010 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct WString
@@ -53,13 +51,16 @@ public:
 
     bool TranslateToken(const wchar_t* token, WString* out);         // 0x00d48750
 };
-extern const wchar_t kTokenError[];      // 0x0147ae78 L"*TOKEN ERROR*"
-static inline void AssignWideLiteral(WString* out, const wchar_t* s)
+static inline uint32_t WideStringLength(const wchar_t* text)
 {
-    const wchar_t* end = s;
-    while (*end != 0)
+    const wchar_t* end = text;
+    while (*end)
         ++end;
-    ((eastl::basic_string<wchar_t>*)out)->assign(s, end);
+    return (uint32_t)(end - text);
+}
+static inline void AssignWideLiteral(WString* out, const wchar_t* text)
+{
+    ((eastl::basic_string<wchar_t>*)out)->assign(text, text + WideStringLength(text));
 }
 // ---- items of slice s00d48010 end
 
@@ -70,56 +71,56 @@ bool cCreatureTokenTranslator::TranslateToken(const wchar_t* token, WString* out
     switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1))
     {
     case 0x7142102a:                        // species profile name
-        AssignWideLiteral(out, kTokenError);
+        AssignWideLiteral(out, L"*TOKEN ERROR*");
         if (mpProfile == 0)
             return true;
         mpProfile->GetUiName(*(eastl::basic_string<wchar_t>*)out);
         return true;
 
     case 0x4276d4e:                         // signed count
-        out->assign(kTokenError);
+        out->assign(L"*TOKEN ERROR*");
         EA::Locale::SetNumberString((int64_t)mValue20, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0x171f9d3:                         // unsigned count
-        out->assign(kTokenError);
+        out->assign(L"*TOKEN ERROR*");
         EA::Locale::SetNumberString((int64_t)(uint32_t)mValue18, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0x5edec022:                        // unsigned count
-        out->assign(kTokenError);
+        out->assign(L"*TOKEN ERROR*");
         EA::Locale::SetNumberString((int64_t)(uint32_t)mValueC, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0x801ac859:                        // unsigned count
-        out->assign(kEmptyString16);
+        out->assign(L"");
         EA::Locale::SetNumberString((int64_t)mValue24, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0xe976268a:                        // float value
-        out->assign(kEmptyString16);
+        out->assign(L"");
         EA::Locale::SetNumberString((double)mValue2c, buf, 0x40, 0);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0x548c1df2:                        // unsigned count
-        out->assign(kTokenError);
+        out->assign(L"*TOKEN ERROR*");
         EA::Locale::SetNumberString((int64_t)(uint32_t)mValue10, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);
         return true;
 
     case 0xe37cf60f:                        // unsigned count
-        out->assign(kTokenError);
+        out->assign(L"*TOKEN ERROR*");
         EA::Locale::SetNumberString((int64_t)(uint32_t)mValue14, buf, 0x40);
         buf[0x3f] = 0;
         out->assign(buf);

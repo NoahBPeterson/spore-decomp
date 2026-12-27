@@ -14,3 +14,5 @@
 ../src/game/Spui/SPUITooltip.cpp  ?SetTooltipText@cSPUITooltipManager@@QAEXPB_WI@Z  008354a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?MakeFullyVisibleInMainWindow@cSPUITooltipManager@@QAEXPAM@Z  00835520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUITooltip.cpp  ?LoadTooltipProps@TooltipManager@@QAE_NXZ  00835610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?DoMessage@cSPUITooltipWinProc_s0063_4490_b@@QAE_NPAVIWindow@UTFWin@EA@@ABVMessage@34@@Z  00835a50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUITooltip.cpp  ?DisplayTooltip@cSPUITooltipManager@@QAEX_NPAVIWindow@UTFWin@EA@@ABVKey@ResourceMan@4@IABU?$Point2DT@M@4@PB_WIW4eTooltipBehavior@@0@Z  008356e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

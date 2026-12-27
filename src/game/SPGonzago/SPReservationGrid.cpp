@@ -20,7 +20,6 @@ struct Vertex3D;
 Vertex3D* CopyVertex3D(Vertex3D*, Vertex3D*, Vertex3D*);  // 0x00720250
 void* UninitCopy20200(void* first, void* last, void* dst); // 0x00720200
 void __cdecl operator delete(void* p);
-struct C_00b815a0 { void FUN_00b815a0(unsigned int, unsigned int); };
 
 typedef unsigned int u32;
 typedef unsigned char u8;
@@ -192,6 +191,7 @@ struct cReservationGrid {
     cVector3* PosFromRCoord(cVector3& out, u32 rcoord);       // 0x00cc78f0
     u32 GetClosestInRVector(const Map100& map, const cVector3& pos); // 0x00cc79d0
     void GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radius); // 0x00cc81f0
+    void ReserveSpotsInside(Map100* map, const cVector3& pos, float radius, u32 id); // 0x00cc8350
     void GetRCluster(void* position, Map121* cluster, u32 face); // 0x00cc8670
     cReservationGrid();                                      // 0x00cc7e10
     ~cReservationGrid();                                     // 0x00cc7c50
@@ -584,292 +584,81 @@ void cReservationGrid::GetRClusterByCoord(u32 rcoord, Map121* cluster, u32 radiu
     }
 }
 
-// @ 0x00cc8350
-extern "C" int __fastcall FUN_00cc8350(char* self, int edx_unused, int a4, int a8, float a12, int a16)
+// The direction through the centre of a grid cell (PosFromRCoord's arithmetic, on an unpacked cell).
+static __forceinline void DirectionFromCell(cVector3& out, u32 res, const cReservedCell& cell)
 {
-    int v_l4;
-    int v_l36;
-    int t1006;
-    int v_l72;
-    int t1007;
-    int t1010;
-    int t1011;
-    int t1012;
-    int v_l88;
-    int t1013;
-    int t1015;
-    int t1016;
-    int t1017;
-    int v_l24;
-    int t1018;
-    int t1021;
-    float t1022;
-    int t1023;
-    int t1024;
-    int t1026;
-    int t40;
-    int t1028;
-    float t1029;
-    float v_l76;
-    int v_l124;
-    int v_l68;
-    int t1030;
-    int t1031;
-    unsigned char v_l125;
-    int v_l92;
-    int t1032;
-    int t39;
-    int t1033;
-    int v_l120;
-    int t1034;
-    int t1035;
-    int t1036;
-    int v_l104;
-    int v_l100;
-    int t1037;
-    int t1038;
-    int t1039;
-    int t1040;
-    int v_l108;
-    int t1041;
-    float t1045;
-    int t1046;
-    float t1047;
-    float t1048;
-    int t1049;
-    float t1050;
-    float t1051;
-    float t1052;
-    float t1053;
-    float t1054;
-    float t1055;
-    float t1056;
-    float t1057;
-    float t1058;
-    float t1059;
-    float t1060;
-    float v_l84;
-    float t1061;
-    float t17;
-    float t1062;
-    float v_l80;
-    int t1063;
-    int t1064;
-    int t1065;
-    int t1066;
-    int t20;
-    int t1067;
-    double t22;
-    float v_l96;
-    float t1068;
-    float t1069;
-    unsigned char t24;
-    int t1070;
-    int t1071;
-    float t1072;
-    float t1073;
-    int t26;
-    int v_l64[2];
-    int t1074;
-    float t1075;
-    int t27;
-    int t1076;
-    int t1077;
-    int v_l52[4];
-    int t28;
-    int t1081;
-    float t1086;
-    float t1087;
-    float t1088;
-    float t1089;
-    float t1090;
-    float t1091;
-    float t1092;
-    float t1093;
-    float t1094;
-    float t1095;
-    float t1096;
-    float t1097;
-    float t1098;
-    float t1099;
-    float t1100;
-    int t1101;
-    int t1102;
-    int v_l12;
-    int t1103;
-    int t1104;
-    int t1105;
-    int t1106;
-    int t1107;
-    int t1108;
-    int t1110;
-    int t1113;
-    int t1115;
-    t1006 = (int)((int)(self));
-    v_l72 = (int)(t1006);
-    t1007 = (int)((cReservationGrid*)(self))->RCoordFromPos(*(const cVector3*)(a8));
-    t1010 = (int)(t1007);
-    t1011 = (int)(t1007);
-    t1012 = (int)((int)&v_l88);
-    v_l88 = (int)(t1007);
-    t1013 = (int)((unsigned int)(t1007) >> (int)29);
-    t1015 = (int)(t1010 & (int)65535);
-    t1016 = (int)((unsigned int)(t1011) >> (int)16);
-    t1017 = (int)(t1016 & (int)8191);
-    v_l24 = (int)(t1013);
-    *(unsigned char*)&(v_l36) = (unsigned char)((int)0);
-    *(unsigned char*)((char*)&v_l36 + 1) = (unsigned char)((int)0);
-    (*(int*)&v_l52[1]) = (int)(t1015);
-    t1018 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1012));
-    t1021 = (int)(v_l24);
-    t1022 = (float)((float)(a12));
-    *(int*)((char*)(t1018)) = (int)(t1017);
-    t1023 = (int)(t1015);
-    *(int*)((char*)(t1018) + 4) = (int)(t1023);
-    t1024 = (int)(v_l36);
-    *(int*)((char*)(t1018) + 8) = (int)(t1021);
-    *(int*)((char*)(t1018) + 12) = (int)((int)(a16));
-    *(int*)((char*)(t1018) + 16) = (int)(t1024);
-    t1026 = (int)(t1017 + (int)2);
-    t40 = (int)(t1017 + (int)(-1));
-    t1028 = (int)(t1015 - t1017);
-    t1029 = (float)(t1022 * t1022);
-    v_l76 = (float)(t1029);
-    v_l124 = (int)(t1026);
-    v_l68 = (int)(t1028);
+    float inv = 1.0f / (float)(int)res;
+    float v = ((float)cell.mX + 0.5f) * inv * 2.0f - 1.0f;
+    float u = ((float)cell.mY + 0.5f) * inv * 2.0f - 1.0f;
+    float s = 1.0f / sqrtf(u * u + v * v + 1.0f);
+    const u8* axis = kFaceAxis + (cell.mZ >> 1) * 4;
+    float negs = (cell.mZ & 1) ? -s : s;
+    out[axis[0]] = negs * v;
+    out[axis[1]] = s * u;
+    out[axis[2]] = negs;
+}
+static inline u32 RCoordFromCell(const cReservedCell& cell)
+{
+    return (((cell.mZ << 13) + (cell.mX & 0x1fff)) << 16) + (cell.mY & 0xffff);
+}
+
+// @ 0x00cc8350
+// Reserve the cell under `pos` and every cell within `radius` of it for `id`: walk square rings of cells around the
+// centre, until a ring has none inside the radius.
+void cReservationGrid::ReserveSpotsInside(Map100* map, const cVector3& pos, float radius, u32 id)
+{
+    cReservedCell center;
+    {
+        const u32 rcoord = RCoordFromPos(pos);
+        center.mY = rcoord & 0xffff;
+        center.mX = (rcoord >> 16) & 0x1fff;
+        center.mZ = rcoord >> 29;
+        cReservedSpot spot;
+        (cReservedCell&)spot = center;
+        spot.mID = id;
+        map->Get(rcoord) = spot;
+    }
+
+    const float radiusSquared = radius * radius;
+    int ring = 1;
+    bool added;
     do {
-        t1030 = (int)(t1028 + t1026);
-        t1031 = (int)(t1028 + t40);
-        v_l125 = (unsigned char)((int)0);
-        v_l92 = (int)(t1030);
-        v_l88 = (int)(t1031);
-        t1032 = (int)(t40);
-        t39 = (int)(t40);
-        if (t40 < t1026) {
-            do {
-                t1033 = (int)(t1031);
-                v_l120 = (int)(t1031);
-                if (t1031 < t1030) {
-                    do {
-                        if (t1032 == t40 || (t1034 = (int)(v_l124), t1035 = (int)(t1034 - (int)1), !(t1032 != t1035 && (t1033 != t1031 && (t1036 = (int)(t1030 + (int)(-1)), t1033 != t1036))))) {
-                            v_l104 = (int)(t1032);
-                            v_l100 = (int)(t1033);
-                            t1037 = (int)(v_l24);
-                            t1038 = (int)((int)&v_l100);
-                            t1039 = (int)(*(int*)((char*)(t1006)));
-                            t1040 = (int)((int)&v_l104);
-                            v_l108 = (int)(t1037);
-                            t1041 = (int)((int)&v_l108);
-                            SP_WrapCubeFace((unsigned int)(t1039), (unsigned int *)((unsigned int)(t1041)), (unsigned int *)((unsigned int)(t1040)), (int *)((unsigned int)(t1038)), (unsigned int)((int)0), (unsigned int)((int)0));
-                            t1045 = (float)((float)(1.0f));
-                            t1046 = (int)(v_l100);
-                            t1047 = (float)(*(int*)((char*)(t1006)));
-                            t1048 = (float)((float)(0.5f));
-                            t1049 = (int)(v_l104);
-                            t1050 = (float)((float)(2.0f));
-                            t1051 = (float)(t1045);
-                            t1052 = (float)(t1051 / t1047);
-                            t1053 = (float)(t1046);
-                            t1054 = (float)(t1053 + t1048);
-                            t1055 = (float)(t1054 * t1052);
-                            t1056 = (float)(t1049);
-                            t1057 = (float)(t1056 + t1048);
-                            t1058 = (float)(t1057 * t1052);
-                            t1059 = (float)(t1055 * t1050);
-                            t1060 = (float)(t1059 - t1045);
-                            v_l84 = (float)(t1060);
-                            t1061 = (float)(t1058 * t1050);
-                            t17 = (float)(v_l84 * v_l84);
-                            t1062 = (float)(t1061 - t1045);
-                            v_l80 = (float)(t1062);
-                            t1063 = (int)(v_l108);
-                            t1064 = (int)(t1063);
-                            t1065 = (int)(t1064 >> (int)1);
-                            t1066 = (int)(t1063);
-                            t20 = (int)(t1065 * (int)4);
-                            t1067 = (int)(t20 + (int)kFaceAxis);
-                            t22 = (double)sqrt((double)(((t17 + (v_l80 * v_l80)) + (float)1)));
-                            v_l96 = (float)(((double)1 / t22));
-                            t1068 = (float)(v_l96);
-                            t1069 = (float)(t1068);
-                            t24 = (unsigned char)((unsigned char)(t1063) & (unsigned char)1);
-                            if (t24 != (unsigned char)0) {
-                                t1069 = (float)(-t1069);
-                            }
-                            t1070 = (int)(*(unsigned char*)((char*)(t1067)));
-                            t1071 = (int)(*(unsigned char*)((char*)(t1067) + 1));
-                            t1072 = (float)(t1069);
-                            t1073 = (float)(t1072 * t1062);
-                            t26 = (int)((int)&v_l64);
-                            *(float*)((char*)(t26) + (t1070)*4) = (float)(t1073);
-                            t1074 = (int)(*(unsigned char*)((char*)(t1067) + 2));
-                            t1075 = (float)(t1068 * t1060);
-                            t27 = (int)((int)&v_l64);
-                            *(float*)((char*)(t27) + (t1071)*4) = (float)(t1075);
-                            t1076 = (int)((int)&v_l64);
-                            t1077 = (int)((int)&v_l52);
-                            t28 = (int)((int)&v_l64);
-                            *(float*)((char*)(t28) + (t1074)*4) = (float)(t1069);
-                            ((C_00b815a0*)((int)SP::PlanetModel()))->FUN_00b815a0((unsigned int)(t1077), (unsigned int)(t1076));
-                            t1086 = (float)(*(float*)((char*)((int)(a8)) + 8));
-                            t1087 = (float)(t1086 - (*(float*)&v_l52[2]));
-                            t1088 = (float)(*(float*)((char*)((int)(a8)) + 4));
-                            t1089 = (float)(t1088 - (*(float*)&v_l52[1]));
-                            t1090 = (float)(*(float*)((char*)((int)(a8))));
-                            t1091 = (float)(t1090 - (*(float*)&v_l52));
-                            t1092 = (float)(t1087);
-                            t1093 = (float)(t1092 * t1087);
-                            t1094 = (float)(t1089);
-                            t1095 = (float)(t1094 * t1089);
-                            t1096 = (float)(t1091);
-                            t1097 = (float)(t1096 * t1091);
-                            t1098 = (float)(v_l76);
-                            t1099 = (float)(t1093 + t1095);
-                            t1100 = (float)(t1099 + t1097);
-                            if (t1098 > t1100) {
-                                t1101 = (int)(t1049);
-                                t1102 = (int)(t1049 & (int)8191);
-                                v_l12 = (int)(t1066);
-                                t1103 = (int)(t1066 << (int)13);
-                                t1104 = (int)(t1102 + t1103);
-                                t1105 = (int)((unsigned short)(t1046));
-                                t1106 = (int)(t1104 << (int)16);
-                                t1107 = (int)((int)&v_l96);
-                                t1108 = (int)(t1106 + t1105);
-                                v_l125 = (unsigned char)((int)1);
-                                *(unsigned char*)&(v_l4) = (unsigned char)((int)0);
-                                *(unsigned char*)((char*)&v_l4 + 1) = (unsigned char)((int)0);
-                                *(int*)&(v_l96) = (int)(t1108);
-                                t1110 = (int)&((Map100*)(a4))->Get(*(const u32*)(t1107));
-                                t1113 = (int)(v_l12);
-                                *(int*)((char*)(t1110)) = (int)(t1101);
-                                t1006 = (int)(v_l72);
-                                *(int*)((char*)(t1110) + 4) = (int)(t1046);
-                                *(int*)((char*)(t1110) + 8) = (int)(t1113);
-                                t1115 = (int)(v_l4);
-                                *(int*)((char*)(t1110) + 12) = (int)((int)(a16));
-                                *(int*)((char*)(t1110) + 16) = (int)(t1115);
-                            }
-                            t1030 = (int)(v_l92);
-                            t1032 = (int)(t39);
-                            t1033 = (int)(v_l120);
-                        }
-                        t1031 = (int)(v_l88);
-                        t1033 = (int)(t1033 + (int)1);
-                        v_l120 = (int)(t1033);
-                    } while (t1033 < t1030);
-                    t1028 = (int)(v_l68);
+        added = false;
+        const int rowBegin = center.mX - ring;
+        const int rowEnd = center.mX + ring + 1;
+        const int colEnd = center.mY + ring + 1;
+        const int colBegin = center.mY - ring;
+        for (int row = rowBegin; row < rowEnd; ++row) {
+            for (int col = colBegin; col < colEnd; ++col) {
+                if (row == rowBegin || row == rowEnd - 1 || col == colBegin || col == colEnd - 1) {
+                    int wrappedRow = row;
+                    int wrappedCol = col;
+                    int face = center.mZ;
+                    SP_WrapCubeFace(mGridRes, (u32*)&face, (u32*)&wrappedRow, &wrappedCol, 0, 0);
+                    cReservedCell cell;
+                    cell.mZ = face;
+                    cell.mX = wrappedRow;
+                    cell.mY = wrappedCol;
+
+                    cVector3 direction;
+                    DirectionFromCell(direction, mGridRes, cell);
+                    cSPVector3 surface = SP::PlanetModel()->DirectionToSurfacePosition((const cSPVector3&)direction);
+                    float dx = pos.x - surface.x;
+                    float dy = pos.y - surface.y;
+                    float dz = pos.z - surface.z;
+                    if (radiusSquared > (dz * dz + dy * dy) + dx * dx) {
+                        added = true;
+                        cReservedSpot spot;
+                        (cReservedCell&)spot = cell;
+                        spot.mID = id;
+                        const u32 key = RCoordFromCell(cell);
+                        map->Get(key) = spot;
+                    }
                 }
-                t1032 = (int)(t1032 + (int)1);
-                t39 = (int)(t1032);
-            } while (t1032 < v_l124);
-            t1026 = (int)(v_l124);
+            }
         }
-        t1026 = (int)(t1026 + (int)1);
-        t40 = (int)(t40 - (int)1);
-        v_l124 = (int)(t1026);
-    } while (v_l125 != (unsigned char)0);
-    return (int)(t1026);
+        ++ring;
+    } while (added);
 }
 
 // @ 0x00cc8670

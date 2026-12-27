@@ -105,3 +105,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?SetNestUpgradeLevel@cSPDramaManager@@QAEXM@Z  00d4b860  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ShouldActivate@cSeaMonsterEvent@SP@@QAE_NXZ  00d4c650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Method1950@G7@@YAXXZ  00d51950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Shutdown@DramaMgr@@QAEXXZ  00d4e350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?ConsumeAllDramaEvents@DramaMgr@@QAEXXZ  00d4d6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?Init@DramaMgr@@QAEXXZ  00d4e070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cUFOAbductionEvent_s00d4_f8f0@@QAEXXZ  00d4f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
