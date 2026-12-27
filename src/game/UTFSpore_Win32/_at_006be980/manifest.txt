@@ -1,0 +1,1 @@
+../src/game/UTFSpore_Win32/_at_006be980.cpp  _FUN_006be980  006be980  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

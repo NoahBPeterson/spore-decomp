@@ -27,4 +27,5 @@
 ../src/game/SPEngine/SPAppMode.cpp  ?SetAppModeByName@cApp@SP@@QAE_NPBD@Z  007d8360  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ??0cAppModeInfoC@@QAE@ABU0@@Z  007d8740  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?Execute@cAppModeCheat@SP@@UAEXPAVcArguments@ArgScript@EA@@@Z  007d8ab0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppMode.cpp  ?Shutdown@cApp@SP@@QAE_NXZ  007d9120  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppMode.cpp  ?AddAppMode@cApp@SP@@QAEXPAUIAppMode@@IPBD@Z  007d9260  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

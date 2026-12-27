@@ -1236,27 +1236,32 @@ struct il2c_vc2_s00bec790 {
     virtual void s37(int);
 };
 extern "C" unsigned char g_018c88e4[];
-struct C_00b20c60_s00bec790 { int FUN_00b20c60(unsigned int); };
 extern "C" int __cdecl FUN_00b3d300(...);
 struct C_00c6f770_s00bec790 { int FUN_00c6f770(unsigned int, unsigned int, unsigned int); };
 // @ 0x00bec790
 void cCityWalls::UpdateGatePosition(int idx)
 {
-    uint8_t* self = (uint8_t*)this;
-    if (field_10c == 0) {
-        void* n = SP::NounManager()->CreateNoun((EA::COM::ClassId)0x018c88e4);
-        void* old = *(void**)(self + 0x10c);
-        if (n != old) {
-            if (n) ((IObj*)n)->AddRef();
-            *(void**)(self + 0x10c) = n;
-            if (old) ((IObj*)old)->Release();
+    if ((int)field_10c == 0) {
+        int t1009 = (int)((SP::cGameNounManager*)SP::NounManager())->CreateNoun((EA::COM::ClassId)(unsigned int)g_018c88e4);
+        int t1012 = field_10c;
+        if (t1009 != t1012) {
+            if (t1009 != 0) {
+                ((il2c_vc0_s00bec790*)t1009)->s0();
+            }
+            field_10c = t1009;
+            if (t1012 != 0) {
+                ((il2c_vc1_s00bec790*)t1012)->s1();
+            }
         }
     }
-    void* noun = *(void**)(self + 0x10c);
-    Vector3* slot = field_124.mpBegin + idx;
-    (*(void (__thiscall*)(void*, Vector3*))*(void**)(*(uint32_t*)((uint32_t)noun + 0x70) + 0x94))(
-        (void*)((uint32_t)noun + 0x70), slot);
-    FUN_00c6f770(0x065658d2, -1, *(uint32_t*)slot);
+    int t1027 = *(volatile int*)&field_10c;
+    int t1029 = t1027 + 112;
+    int t1031 = (int)idx + ((int)idx * 2);
+    int t1034 = t1031 + t1031;
+    int t1035 = t1034 + t1034;
+    ((il2c_vc2_s00bec790*)t1029)->s37((*(int*)((char*)this + 292) + t1035));
+    int t1042 = field_10c;
+    ((C_00c6f770_s00bec790*)t1042)->FUN_00c6f770(106322130, (unsigned int)((-1)), (unsigned int)*(int*)((char*)*(int*)((char*)this + 292) + t1035));
 }
 
 // @ 0x00bec860

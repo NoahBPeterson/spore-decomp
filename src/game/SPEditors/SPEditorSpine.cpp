@@ -2074,14 +2074,7 @@ void cSPEditorSpine_s005c_cc90::RemoveVertebraFromWorld(int* info)
 }
 }  // namespace SP
 
-// @ 0x005cdb30
-__declspec(noinline) unsigned int cSpine::MakeVertKey(float a, int b)
-{
-  unsigned int key = SP::AddTwo(b);
-  float radius = SP::EditorUtils::GetExactSkinRadiusFromVertebra(a);
-  int scaled = (int)((radius * -0.5f) / ((mFloat11c * 2.0f) * 0.25f + mFloat11c));
-  return (mInt74 - scaled) * 0x400 | ((mInt34 << 0xb) | key) << 5 | 2;
-}
+// cSpine::MakeVertKey (0x005cdb30) is in _at_005cdb30.cpp: retail compiles it to SSE only on its own.
 
 // @ 0x005cdbb0
 void cRefCounted::IncRef(int unused)
@@ -3375,6 +3368,7 @@ Elem24* RelocateElem24Backward(Elem24* first, Elem24* last, Elem24* dest)
   return dest;
 }
 }  // namespace SP
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x005d14a0
 namespace SP {
@@ -3397,35 +3391,54 @@ __declspec(noinline) void cSpine76::DisableBody()
 }
 }  // namespace SP
 
+extern "C" unsigned char g_013eb430[];
+struct C_005d14a0_s005d1530 { void FUN_005d14a0(); };
+struct C_00630b30_s005d1530 { void FUN_00630b30(unsigned int, unsigned int); };
 // @ 0x005d1530
 namespace SP {
 void cSpine76::EnableBody()
 {
-  DisableBody();
-  int i = 0;
-  LimbVec limbs;
-  limbs.mpBegin = 0;
-  limbs.mpEnd = 0;
-  limbs.mpCapacity = 0;
-  ::GetAllLimbs((cSPEditorBlock_s0049_fbd0*)mFirstVertebra, (::LimbVec<cSPEditorBlock_s0049_fbd0*>*)&limbs, false);
-  int count = (int)(limbs.mpEnd - limbs.mpBegin);
-  for (i = 0; i < count; ++i) {
-    LimbVec* lv = &mLimbs;
-    void* memory = operator new[](0x54, kEditorAllocName, 0, 0, 0, 0);
-    cSPEditorLimbStructure_s0048_8600* limb = memory ? new (memory) cSPEditorLimbStructure_s0048_8600 : 0;
-    void* growVal = limb;
-    limb->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)limbs.mpBegin[i], 0, false);
-    if (lv->mpEnd < lv->mpCapacity) {
-      void** slot = lv->mpEnd;
-      lv->mpEnd = slot + 1;
-      if (slot)
-        *slot = limb;
-    } else {
-      lv->Grow(lv->mpEnd, &growVal);
+    int v_l20[5];
+    int t1027;
+    ((C_005d14a0_s005d1530*)this)->FUN_005d14a0();
+    int t1009 = 0;
+    (v_l20[0]) = t1009;
+    (v_l20[1]) = t1009;
+    (v_l20[2]) = t1009;
+    ::GetAllLimbs((::cSPEditorBlock_s0049_fbd0*)(*(int*)&mFirstVertebra), (::LimbVec< ::cSPEditorBlock_s0049_fbd0*>*)&v_l20, t1009 != 0);
+    int t1015 = (v_l20[0]);
+    int t1017 = ((v_l20[1]) - t1015) >> 2;
+    if (t1017 > t1009) {
+        int t1019 = (int)this + 264;
+        do {
+            int t1020 = (int)operator new[](84, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+            if (t1020 != 0) {
+                t1027 = ((int)(int)&((SP::cSPEditorLimbStructure_s0048_8600*)t1020)->SP::cSPEditorLimbStructure_s0048_8600::cSPEditorLimbStructure_s0048_8600());
+            } else {
+                t1027 = 0;
+            }
+            int t1029 = *(int*)((char*)(v_l20[0]) + t1009*4);
+            int v_l24 = t1027;
+            ((SP::cSPEditorLimbStructure_s0048_8600*)t1027)->BuildLimb((SP::cSPEditorBlock_s0048_8600 *)t1029, false, false);
+            int t1034 = *(int*)((char*)t1019 + 4);
+            if ((unsigned int)t1034 < (unsigned int)*(int*)((char*)t1019 + 8)) {
+                *(int*)((char*)t1019 + 4) = (t1034 + 4);
+                if (t1034 != 0) {
+                    *(int*)t1034 = t1027;
+                }
+            } else {
+                ((C_00630b30_s005d1530*)t1019)->FUN_00630b30(t1034, (unsigned int)&v_l24);
+            }
+            t1009 = t1009 + 1;
+        } while (t1009 < t1017);
+        t1015 = (v_l20[0]);
+        t1009 = 0;
     }
-  }
-  if (limbs.mpBegin && ((int*)limbs.mpBegin)[-1])
-    operator delete[](limbs.mpBegin);
+    if (t1015 != t1009) {
+        if (*(int*)((char*)t1015 - 4) != t1009) {
+            operator delete[]((void *)t1015);
+        }
+    }
 }
 }  // namespace SP
 

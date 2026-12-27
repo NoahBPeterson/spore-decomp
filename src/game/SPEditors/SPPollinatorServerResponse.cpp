@@ -603,13 +603,24 @@ void SP::Pollen::cServerResponse_s0061_4f20::CharacterData(SP::Pollen::cServerRe
 // @ 0x00614dc0
 __declspec(noinline) StrMapIter StrMap::DoInsertValueImpl(RBNode* pNodeParent, const StrPair& value, bool bForceToLeft)
 {
-    less16 mCompare;
     int side;
-    if (bForceToLeft || pNodeParent == &mAnchor ||
-        mCompare(value.first, ((StrNode*)pNodeParent)->mValue.first))
+    do {
+        if (!bForceToLeft) {
+            if (pNodeParent != &mAnchor) {
+                const char* __restrict parent = (const char*)pNodeParent;
+                const char* __restrict pValue = (const char*)&value;
+                int nodeEnd = *(const int*)(parent + 20);
+                int nodeBegin = *(const int*)(parent + 16);
+                int valueEnd = *(const int*)(pValue + 4);
+                int valueBegin = *(const int*)pValue;
+                if (StringOps::compare((const wchar_t*)valueBegin, (const wchar_t*)valueEnd, (const wchar_t*)nodeBegin, (const wchar_t*)nodeEnd) >= 0) {
+                    side = 1;
+                    break;
+                }
+            }
+        }
         side = 0;
-    else
-        side = 1;
+    } while (0);
     StrNode* n = (StrNode*)operator new[](0x30, "Editor", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
     if (&n->mValue) new (&n->mValue) StrPair(value);
     RBTreeInsert_009216a0(n, pNodeParent, &mAnchor, side);

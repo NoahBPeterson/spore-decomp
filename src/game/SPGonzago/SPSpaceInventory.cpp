@@ -810,29 +810,6 @@ bool WriteItemList(void* pStream, RawPtrVec* pItems)
     return true;
 }
 
-// @ 0x00c87660
-__declspec(noinline)
-cSpaceInventoryItem::cSpaceInventoryItem()
-: mItemCount(1),
-      mItemType(kItemTool),
-      mItemCost(0),
-      mbIsUnique(false),
-      mPoliticalId(0xffffffff),
-      mItemPosition(0xffffffff),
-      mbIsActive(false),
-      mpCargoSlot(0),
-      mpPropList(0),
-      mItemID(kDefaultItemID)
-{
-    mAutoHandler.mpServer = reinterpret_cast<EA::Messaging::Server*>(SP::MessageServer());
-    mAutoHandler.mpHandler = static_cast<ItemHandler*>(this);
-    mAutoHandler.mpIdArray = kItemMessageIDs;
-    mAutoHandler.mnIdArrayCount = 1;
-    mAutoHandler.mnPriority = 0;
-    if (mAutoHandler.mpServer != 0 && mAutoHandler.mpHandler != 0)
-        reinterpret_cast<cMessageServer*>(mAutoHandler.mpServer)->AddHandler(mAutoHandler.mpHandler, 0xf62def);
-}
-
 // @ 0x00c87770
 cSpaceInventoryItem::~cSpaceInventoryItem()
 {
@@ -998,8 +975,10 @@ struct cEntryList_s00c87c00 { cHolderEntry_s00c87c00** mpBegin; cHolderEntry_s00
 void* __cdecl WriteEntryList(cWriteStream_s00c87c00& stref, cEntryList_s00c87c00& list)
 {
     cWriteStream_s00c87c00* st = &stref;
-    u32 n = (u32)(list.mpEnd - list.mpBegin);
-    void* w = STREAM_IO_00c87c00(st);
+    int count = (int)(list.mpEnd - list.mpBegin);
+    cArchive_s00c87c00* __restrict archive = (cArchive_s00c87c00*)st->GetArchive();
+    u32 n = (u32)count;
+    void* w = (void*)archive->GetStream();
     EA::IO::WriteUint32((EA::IO::IStream*)w, &n, 1, 0);
     cHolderEntry_s00c87c00** it = list.mpBegin;
     cHolderEntry_s00c87c00** end = list.mpEnd;

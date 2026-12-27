@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPBake/_at_004e1780.cpp  ??1ConstraintVector@SP@@QAE@XZ  004e1780  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

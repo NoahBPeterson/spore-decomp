@@ -18,6 +18,7 @@ extern "C" char g_146c56c[];
 extern "C" char g_013f94d4[];            // 0x013f94d4
 
 #include "SP/GameNounManagerHelpers.h"
+#include "EA/Variant.h"
 #include "game/types.h"
 #include "SP/cIModelWorld.h"
 #include "sse_helpers.h"
@@ -370,7 +371,7 @@ struct cInteractiveOrnament_s00c4_04c0 : cInteractableObject_s00c4_04c0 {
     void  Attach_00c40800(void* effect);
     void  SetLifetime_00c40830(f32 seconds, u8 keepModel);
     void  Update_00c408f0(i32 dt);
-    u32   InitFromDefinition_00c40ab0(void* def, i32 a, u32 b);
+    bool  InitFromDefinition_00c40ab0(void* def, i32 a, u32 b);
     void* Cast_00c40cd0(i32 typeID);
 };
 // ---- items of slice s00c404c0 end
@@ -1186,24 +1187,22 @@ struct D_004548d0 {                                          // eastl vector of 
         ((KeyVector*)this)->DoInsertValue(pos, v);
     }
 };
+namespace SP { void FUN_006a0ae0(void* pProps, unsigned int hash, void* pCount, void* pData); }  // 0x006a0ae0
+extern "C" char g_015d1160[];
 struct PropList_s00c40ab0 {
-    bool  Has(i32 hash);
-    void* Find(i32 hash);
-    void  Reserve(i32 hash, i32* count, void** data);
-};
-struct Prop_s00c40ab0 {
-    i32 GetInt();
-    u8  GetBool();
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6();
+    virtual bool  Has(i32 hash);        // +0x1c
+    virtual void v8(); virtual void v9();
+    virtual void* Find(i32 hash);       // +0x28
 };
 
 // @ 0x00c40ab0
-u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 a, u32 b)
+bool cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 a, u32 b)
 {
-    if (!cInteractableObject_s00c4_04c0::InitFromDefinition(def, a, b))
-        return 0;
+    if (cInteractableObject_s00c4_04c0::InitFromDefinition(def, 0, 0)) {
     PropList_s00c40ab0* props = *(PropList_s00c40ab0**)((u8*)def + 0xc);
-    if (!props->Has(0x3a39c47))
-        return 0;
+    if (props->Has(0x3a39c47)) {
     void* propObj = props->Find(0x3a39c47);
     uint16_t kind = *(uint16_t*)((u8*)propObj + 0x12);
     void* keyObj;
@@ -1213,7 +1212,7 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
         else
             keyObj = (kind != 0) ? propObj : 0;
     } else {
-        keyObj = (void*)0x15d1160;
+        keyObj = g_015d1160;
     }
     FUN_00c3f9a0(*(void**)keyObj);
 
@@ -1231,31 +1230,32 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
     }
 
     if (props->Has(0x3cc94df)) {
-        i32 v = ((Prop_s00c40ab0*)props->Find(0x3cc94df))->GetInt();
+        i32 v = *((EA::Variant*)props->Find(0x3cc94df))->GetInt();
         mLifetime_240 = v * 1000;
-        if (mLifetime_240 <= 0)
-            mFlags_238 &= 0xfffffffd;
-        else
+        if (mLifetime_240 > 0)
             mFlags_238 |= 2;
+        else
+            mFlags_238 &= 0xfffffffd;
     }
     if (props->Has(0x3cc9447)) {
-        u8 v = ((Prop_s00c40ab0*)props->Find(0x3cc9447))->GetBool();
+        u8 v = *((EA::Variant*)props->Find(0x3cc9447))->GetBool();
         if (v == 0)
             mFlags_84 |= 0x200;
         else
             mFlags_84 &= 0xfffffdff;
     }
     if (props->Has(0x553ecca)) {
-        mByte_a3 = ((Prop_s00c40ab0*)props->Find(0x553ecca))->GetBool();
+        mByte_a3 = *((EA::Variant*)props->Find(0x553ecca))->GetBool();
     }
     if (props->Has((i32)0xe0361a31)) {
         i32 count = 0;
         void* data = 0;
-        props->Reserve((i32)0xe0361a31, &count, &data);
-        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
+        SP::FUN_006a0ae0(props, 0xe0361a31, &count, &data);
         i32 i = 0;
+        if (count > 0) {
+        D_004548d0* vec = (D_004548d0*)&mKeys_24c;
         i32 off = 0;
-        while (i < count) {
+        do {
             Key_s00c40ab0* src = (Key_s00c40ab0*)(off + (u8*)data);
             Key_s00c40ab0* end = vec->mEnd;
             if (end < vec->mCap) {
@@ -1270,9 +1270,13 @@ u32 cInteractiveOrnament_s00c4_04c0::InitFromDefinition_00c40ab0(void* def, i32 
             }
             i++;
             off += 0xc;
+        } while (i < count);
         }
     }
-    return 1;
+    return true;
+    }
+    }
+    return false;
 }
 
 // @ 0x00c68e30

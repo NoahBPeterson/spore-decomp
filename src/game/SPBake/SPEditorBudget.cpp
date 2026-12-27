@@ -254,19 +254,13 @@ void D_00457840::FUN_00457840()
 // @ 0x00457950
 void * SP::cSPEditorBudget::AsInterface(EA::COM::InterfaceId id)
 {
-    unsigned int iid = id;
-    void* result;
-    if (iid == 0xee3f516e) {
-        if (this == 0)
-            result = 0;
-        else
-            result = static_cast<EA::COM::IUnknown32 *>(this);
-    } else if (iid == 0x726ecf35) {
-        result = this;
-    } else {
-        result = 0;
+    switch ((int)id) {
+    case 0x726ecf35:
+        return this;
+    case 0xee3f516e:
+        return static_cast<EA::COM::IUnknown32 *>(this);
     }
-    return result;
+    return 0;
 }
 
 // @ 0x004579a0

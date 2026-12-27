@@ -1654,100 +1654,7 @@ void SP::cSPMissionFetch::ValidateSpecies(const EA::ResourceMan::Key* pLostSpeci
     ((cSPMission_s00c4_7a10*)this)->FUN_00c48470((int*)pLostSpecies);
 }
 
-// @ 0x00c54380
-bool FetchMission::Init()
-{
-    int i = 0;
-    if (!InitBase())
-        return false;
 
-    ((VFn0)(*(void***)this)[0x16c / 4])(this);
-
-    int prop[3] = { 0, 0, 0 };
-    if (SP::GetPropertyAsKey_006a1250((SP::cPropertyList const*)mpPropTable, 0xac10e58a, (EA::ResourceMan::Key*)prop))
-        mType = prop[0];
-
-    ((cSPMissionFetch*)this)->ReadDropOffFields();
-    uint32_t t = ((SP::cSPMission*)this)->ReadTargetPlanetType();
-    char one = 1;
-    if (t == 0x2ca33bdb) {
-        if (mSubtype == 0x809ab04a) {
-            PickParams pp;
-            ((HashTableCtl*)&pp)->Reset();
-            pp.mType = 0x38;
-            pp.mCost = 2;
-            void* pl = PickPlanet(&pp);
-            if (pl) {
-                ((Trading34*)SP::SpaceTrading())->addRareCommodity(pl);
-            }
-            ((TwoArrayOwner*)&pp)->Free();
-        }
-    } else {
-        void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
-        if (rec)
-            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
-        if (mSubtype == 0xbb448992) {
-            uint32_t sp = ((SP::cSPMission*)this)->ReadTargetAnimalSpeciesType();
-            ((SP::cSPMission*)this)->GetAnimalSpeciesFromType(sp, (*(EA::ResourceMan::Key*)(&mKeyB)));
-        }
-        if (GetTargetPlanet() == 0) {
-            PickParams pp;
-            ((HashTableCtl*)&pp)->Reset();
-            pp.mType = 0x38;
-            uint32_t ft = mType;
-            if ((int)ft > 0x2dc69129) {
-                if ((int)ft > 0x736c417f) {
-                    if (ft == 0x7ecbe6f5)
-                        pp.mType = 0x3c;
-                } else {
-                    switch (ft) {
-                    case 0x736c417f: pp.mB0e = one; pp.mB0d = one; break;
-                    case 0x3e994b2b: pp.mCost = 0x10; pp.mCost2 = 0x10; break;
-                    case 0x69412983: pp.mCost = 0x20; pp.mCost2 = 0x20; break;
-                    default: break;
-                    }
-                }
-            } else if (ft == 0x2dc69129) {
-                pp.mB0e = one;
-            } else if ((int)ft > 0x6d5c48c) {
-                if (ft == 0x19ec2c8b)
-                    pp.mType = 0x3c;
-                else if (ft == 0x23da98ff) {
-                    pp.mB0e = one; pp.mB0d = one;
-                }
-            } else if (ft == 0x6d5c48c) {
-                pp.mB0e = one; pp.mB0d = one;
-            } else if (ft == 0xbfb44ccc) {
-                pp.mCost = 0x20; pp.mCost2 = 0x20;
-            } else if (ft == 0xfb3b1635) {
-                pp.mCost = 4; pp.mCost2 = 4;
-            }
-
-            void* pl = PickPlanet(&pp);
-            if (!pl) {
-                ((TwoArrayOwner*)&pp)->Free();
-                return false;
-            }
-            ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(pl));
-            void* tp = GetTargetPlanet();
-            FUN_00bc1b10((TerraMgr*)FUN_00b3d3d0(tp), tp, 0, 0);
-            ((TwoArrayOwner*)&pp)->Free();
-        }
-    }
-
-    if (!((::cSPMissionFetch*)this)->HasPickedFetchItem() && !((SP::cSPMissionFetch*)this)->PickFetchItem())
-        return false;
-    ((VFn0)(*(void***)this)[0x188 / 4])(this);
-    if (!((VFnB)(*(void***)this)[0x128 / 4])(this))
-        return false;
-    if (mType == 0x69412983) {
-        void* tp = GetTargetPlanet();
-        ((cSPMission*)this)->SetEmpire((cEmpire*)(FUN_00c71e30(tp)));
-    }
-    ((SP::cSPMission*)this)->PickRewards();
-    ((VFn0)(*(void***)this)[0x170 / 4])(this);
-    return true;
-}
 
 namespace EA { namespace ResourceMan { bool operator!=(const Key& a, const Key& b); } }   // 0x005f78f0
 __forceinline bool KeyNe(const Key_s00c5_4110* a, const EA::ResourceMan::Key& b)
@@ -1959,51 +1866,7 @@ void FetchHandler::HandleMessage(uint32_t msg, Msg* m)
     BaseHandleMessage(msg, m);
 }
 
-// declarations needed by FindNearestNoun (moved from _at_00c50000.cpp)
-struct NounManager {
-    void* GetDataVector(void* a, void* b, void* c, void* d, uint32_t e);  // 0x00b21340
-};
-struct NearNoun {
-};
-struct UFOPlayer {
-};
-namespace SP { struct Vec3; }
-namespace SP { struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
-    SP::Vec3 const* GetPosition();  // 0x00c6acc0
-}; }
-
-// @ 0x00c54e50
-bool FindNearestNoun(Key_s00c5_4110* pKey, void* out)
-{
-    void* v = ((NounManager* (__cdecl *)())&SP::NounManager)()->GetDataVector((void*)0x00cd7d10, (void*)0x00d3d420,
-                           (void*)0x00accc30, (void*)0x00b1e500, 0x1be418e);
-    float* const pMax = (float*)0x0146e760;          // FLT_MAX
-    float best = *pMax;
-    char* const vb = (char*)v;
-    int* const pBegin = *(int**)(vb + 4);
-    int count = (*(int*)(vb + 8) - *pBegin) >> 2;
-    void* inv = ((SP::cSPSimulatorSpaceGame*)((UFOPlayer* (__cdecl *)())&(cSPSimulatorSpaceGame* (__cdecl *)())&SP::GetUFOSimulator)())->GetPlayerInventory();
-    const float* invPos = (const float*)((char*)inv + 0x718);
-    for (int i = 0; i < count; ++i) {
-        NearNoun* noun = *(NearNoun**)(pBegin + i);
-        Key_s00c5_4110* k = (Key_s00c5_4110*)(*(int*)((char*)noun + 0xa4) + 0x504);
-        if (k->a != pKey->a || k->b != pKey->b || k->c != pKey->c)
-            continue;
-        float* p = (float*)((SP::cNearNoun*)noun)->GetPosition();
-        float dy = p[1] - invPos[1];
-        float dx = p[0] - invPos[0];
-        float dz = p[2] - invPos[2];
-        float d2 = dz * dz + dy * dy + dx * dx;
-        if (best > d2) {
-            best = d2;
-            NearNoun* noun2 = *(NearNoun**)(pBegin + i);
-            float* p2 = (float*)((SP::cNearNoun*)noun2)->GetPosition();
-            *(Vec3*)out = *(Vec3*)p2;
-        }
-    }
-    return best != *pMax;
-}
-
+int FindNearestNoun(Key_s00c5_4110* pKey, void* out);   // 0x00c54e50, SPGonzago/_at_00c54e50.cpp
 // City and tribe targets expose their spatial interface at the same offset.
 struct FetchTarget {
     virtual void AddRef();
