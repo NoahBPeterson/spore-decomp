@@ -12,3 +12,9 @@
 015212c0 gTypeHidden
 015212c4 gValText
 013fdd3c kXHTMLWinAllocName
+015f6144 SP::Pollen::gHoverOffsetRight
+015f6154 gHoverTimeout
+015f6164 SP::Pollen::gHoverOffsetTop
+015f6184 SP::Pollen::gHoverOffsetBottom
+015f6194 SP::Pollen::gHoverOffsetLeft
+015f627c gHoverTime

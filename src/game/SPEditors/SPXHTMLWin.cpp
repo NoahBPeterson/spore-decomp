@@ -686,7 +686,7 @@ extern "C" void HelpWFun(float* pX, float* pY) throw(...);  // 0x00804ed0
 }
 namespace SP {
 namespace Pollen {
-extern const float gPadX, gPadFlipX, gPadY, gPadFlipY;  // 0x015f6144, 0x015f6194, 0x015f6184, 0x015f6164
+extern const float gHoverOffsetRight, gHoverOffsetLeft, gHoverOffsetBottom, gHoverOffsetTop;  // 0x015f6144, 0x015f6194, 0x015f6184, 0x015f6164
 }
 }
 namespace SP {
@@ -730,8 +730,8 @@ extern const wchar_t* gValButton;      // 0x15212b4  L"button"
 extern const wchar_t* gValReset;       // 0x15212bc  L"reset"
 extern const wchar_t* gValText;        // 0x15212c4  L"text"
 static const float gTextMarginUnit = 4.0f;    // 0x14853e0
-extern const float kDelayShort; // 0x15f6154
-extern const float kDelayLong;  // 0x15f627c
+extern const float gHoverTimeout; // 0x15f6154
+extern const float gHoverTime;  // 0x15f627c
 static inline Vector3 operator*(const Vector3& v, float s) { return Vector3(v.x * s, v.y * s, v.z * s); }
 struct WString { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity;   // eastl::basic_string<wchar_t>
 };
@@ -1357,14 +1357,14 @@ void cSPHoverTitle::Layout()
   mpParent.mpObject->ToLocalCoordinates2(pos, &pos);
   const float* prc = mpParent.mpObject->GetRealArea();
   const float* rc = mpTitleWin.mpObject->GetArea();
-  if (((rc[2] - rc[0]) + gPadX) + pos.x > prc[2])
-    pos.x = pos.x - ((rc[2] - rc[0]) + gPadFlipX);
+  if (((rc[2] - rc[0]) + gHoverOffsetRight) + pos.x > prc[2])
+    pos.x = pos.x - ((rc[2] - rc[0]) + gHoverOffsetLeft);
   else
-    pos.x = gPadX + pos.x;
-  if (((rc[3] - rc[1]) + gPadY) + pos.y > prc[3])
-    pos.y = pos.y - ((rc[3] - rc[1]) + gPadFlipY);
+    pos.x = gHoverOffsetRight + pos.x;
+  if (((rc[3] - rc[1]) + gHoverOffsetBottom) + pos.y > prc[3])
+    pos.y = pos.y - ((rc[3] - rc[1]) + gHoverOffsetTop);
   else
-    pos.y = gPadY + pos.y;
+    pos.y = gHoverOffsetBottom + pos.y;
   mpTitleWin.mpObject->SetPosition(pos.x, pos.y);
   mpTitleWin.mpObject->SetFlag(1, true);
   mpTitleWin.mpObject->Invalidate();
@@ -1551,7 +1551,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 mNextTime = FLT_MAX;
             } else {
                 ((SP::Pollen::cSPHoverTitle*)this)->Layout();
-                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayShort;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + gHoverTimeout;
             }
         }
         return false;
@@ -1564,7 +1564,7 @@ bool cPopupTimer::OnMessage(void* unused, SMessage* m)
                 if (mpWin->IsShown() & 1)
                     mpWin->SetFlag(1, 0);
                 mText = m->mpData;
-                mNextTime = SPUIHelpers::GetElapsedSeconds() + kDelayLong;
+                mNextTime = SPUIHelpers::GetElapsedSeconds() + gHoverTime;
             }
         } else if (mpWin) {
             mpWin->SetFlag(1, 0);

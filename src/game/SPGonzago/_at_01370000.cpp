@@ -176,71 +176,71 @@ extern "C" unsigned char g_0148234c[];
 extern "C" unsigned char g_016accd4[];
 extern "C" unsigned char g_016accd8[];
 extern "C" unsigned char g_016accdc[];
-extern "C" unsigned char g_016acce0[];
+extern int gDateDigitUpdateTimeMS;
 extern "C" unsigned char g_016acce4[];
 extern "C" unsigned char g_016acce8[];
 extern "C" unsigned char g_016accec[];
-extern "C" unsigned char g_016accf0[];
+extern int gDateCellGameMultiplier;
 extern "C" unsigned char g_016accf4[];
 extern "C" unsigned char g_016accf8[];
 extern "C" unsigned char g_016accfc[];
-extern "C" unsigned char g_016acd00[];
+extern int gDateCreatureGameMultiplier;
 extern "C" unsigned char g_016acd04[];
 extern "C" unsigned char g_016acd08[];
 extern "C" unsigned char g_016acd0c[];
-extern "C" unsigned char g_016acd10[];
+extern int gDateTribeGameMultiplier;
 extern "C" unsigned char g_016acd14[];
 extern "C" unsigned char g_016acd18[];
 extern "C" unsigned char g_016acd1c[];
-extern "C" unsigned char g_016acd20[];
+extern int gDateCivGameMultiplier;
 extern "C" unsigned char g_016acd24[];
 extern "C" unsigned char g_016acd28[];
 extern "C" unsigned char g_016acd2c[];
-extern "C" unsigned char g_016acd30[];
+extern int gDateSpaceGameMultiplier;
 extern "C" unsigned char g_016acd34[];
 extern "C" unsigned char g_016acd38[];
 extern "C" unsigned char g_016acd3c[];
-extern "C" unsigned char g_016acd40[];
+extern int gDateCreatureGameStartTime;
 extern "C" unsigned char g_016acd44[];
 extern "C" unsigned char g_016acd48[];
 extern "C" unsigned char g_016acd4c[];
-extern "C" unsigned char g_016acd50[];
+extern int gDateTribeGameStartTime;
 extern "C" unsigned char g_016acd54[];
 extern "C" unsigned char g_016acd58[];
 extern "C" unsigned char g_016acd5c[];
-extern "C" unsigned char g_016acd60[];
+extern int gDateCivGameStartTime;
 extern "C" unsigned char g_016acd64[];
 extern "C" unsigned char g_016acd68[];
 extern "C" unsigned char g_016acd6c[];
-extern "C" unsigned char g_016acd70[];
+extern int gDateSpaceGameStartTime;
 extern "C" unsigned char g_016acd84[];
 extern "C" unsigned char g_016acd88[];
 extern "C" unsigned char g_016acd8c[];
-extern "C" unsigned char g_016acd90[];
+extern unsigned int gCinematicStatePauseTimeMS;
 extern "C" unsigned char g_016acd94[];
 extern "C" unsigned char g_016acd98[];
 extern "C" unsigned char g_016acd9c[];
-extern "C" unsigned char g_016acda0[];
+extern unsigned int gCinematicStateScrollTimeMS;
 extern "C" unsigned char g_016acda4[];
 extern "C" unsigned char g_016acda8[];
 extern "C" unsigned char g_016acdac[];
-extern "C" unsigned char g_016acdb0[];
+extern unsigned int gCinematicStatePauseAfterScrollTimeMS;
 extern "C" unsigned char g_016acdb4[];
 extern "C" unsigned char g_016acdb8[];
 extern "C" unsigned char g_016acdbc[];
-extern "C" unsigned char g_016acdc0[];
+extern unsigned int gCinematicStateShowEarnedTraitTimeMS;
 extern "C" unsigned char g_016acdc4[];
 extern "C" unsigned char g_016acdc8[];
 extern "C" unsigned char g_016acdcc[];
-extern "C" unsigned char g_016acdd0[];
+extern unsigned int gCinematicStateShowSpaceTraitTimeMS;
 extern "C" unsigned char g_016acf20[];
 extern "C" unsigned char g_016acf24[];
 extern "C" unsigned char g_016acf28[];
-extern "C" unsigned char g_016acf2c[];
+extern int gLineIntroTimeMS;
 extern "C" unsigned char g_016acf40[];
 extern "C" unsigned char g_016acf44[];
 extern "C" unsigned char g_016acf48[];
-extern "C" unsigned char g_016acf4c[];
+extern int gEventLoadIntervalMS;
 
 // @ 0x01370490
 void init_15a51bc()
@@ -327,7 +327,7 @@ extern "C" void __cdecl FUN_013728e0(void)
     *(int*)g_016accdc = (int)(t1004);
     gpColorList = (cColorEntry*)g_016accd4;
     *(int*)g_016accd4 = (int)((int)g_01481da0);
-    *(int*)g_016acce0 = (int)((int)250);
+    gDateDigitUpdateTimeMS = 250;
     atexit(g_013c7920);
     return;
 }
@@ -343,7 +343,7 @@ extern "C" void __cdecl FUN_01372930(void)
     *(int*)g_016accec = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acce4;
     *(int*)g_016acce4 = (int)((int)g_01481da0);
-    *(int*)g_016accf0 = (int)((int)10000);
+    gDateCellGameMultiplier = 10000;
     atexit(g_013c7930);
     return;
 }
@@ -359,7 +359,7 @@ extern "C" void __cdecl FUN_01372980(void)
     *(int*)g_016accfc = (int)(t1004);
     gpColorList = (cColorEntry*)g_016accf4;
     *(int*)g_016accf4 = (int)((int)g_01481da0);
-    *(int*)g_016acd00 = (int)((int)1000);
+    gDateCreatureGameMultiplier = 1000;
     atexit(g_013c7940);
     return;
 }
@@ -375,7 +375,7 @@ extern "C" void __cdecl FUN_013729d0(void)
     *(int*)g_016acd0c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd04;
     *(int*)g_016acd04 = (int)((int)g_01481da0);
-    *(int*)g_016acd10 = (int)((int)100);
+    gDateTribeGameMultiplier = 100;
     atexit(g_013c7950);
     return;
 }
@@ -391,7 +391,7 @@ extern "C" void __cdecl FUN_01372a20(void)
     *(int*)g_016acd1c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd14;
     *(int*)g_016acd14 = (int)((int)g_01481da0);
-    *(int*)g_016acd20 = (int)((int)10);
+    gDateCivGameMultiplier = 10;
     atexit(g_013c7960);
     return;
 }
@@ -407,7 +407,7 @@ extern "C" void __cdecl FUN_01372a70(void)
     *(int*)g_016acd2c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd24;
     *(int*)g_016acd24 = (int)((int)g_01481da0);
-    *(int*)g_016acd30 = (int)((int)1);
+    gDateSpaceGameMultiplier = 1;
     atexit(g_013c7970);
     return;
 }
@@ -423,7 +423,7 @@ extern "C" void __cdecl FUN_01372ac0(void)
     *(int*)g_016acd3c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd34;
     *(int*)g_016acd34 = (int)((int)g_01481da0);
-    *(int*)g_016acd40 = (int)((int)1000);
+    gDateCreatureGameStartTime = 1000;
     atexit(g_013c7980);
     return;
 }
@@ -439,7 +439,7 @@ extern "C" void __cdecl FUN_01372b10(void)
     *(int*)g_016acd4c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd44;
     *(int*)g_016acd44 = (int)((int)g_01481da0);
-    *(int*)g_016acd50 = (int)((int)2000);
+    gDateTribeGameStartTime = 2000;
     atexit(g_013c7990);
     return;
 }
@@ -455,7 +455,7 @@ extern "C" void __cdecl FUN_01372b60(void)
     *(int*)g_016acd5c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd54;
     *(int*)g_016acd54 = (int)((int)g_01481da0);
-    *(int*)g_016acd60 = (int)((int)3000);
+    gDateCivGameStartTime = 3000;
     atexit(g_013c79a0);
     return;
 }
@@ -471,7 +471,7 @@ extern "C" void __cdecl FUN_01372bb0(void)
     *(int*)g_016acd6c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd64;
     *(int*)g_016acd64 = (int)((int)g_01481da0);
-    *(int*)g_016acd70 = (int)((int)4000);
+    gDateSpaceGameStartTime = 4000;
     atexit(g_013c79b0);
     return;
 }
@@ -487,7 +487,7 @@ extern "C" void __cdecl FUN_01372c50(void)
     *(int*)g_016acd8c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd84;
     *(int*)g_016acd84 = (int)((int)g_01481da0);
-    *(int*)g_016acd90 = (int)((int)1500);
+    gCinematicStatePauseTimeMS = 1500;
     atexit(g_013c79d0);
     return;
 }
@@ -503,7 +503,7 @@ extern "C" void __cdecl FUN_01372ca0(void)
     *(int*)g_016acd9c = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acd94;
     *(int*)g_016acd94 = (int)((int)g_01481da0);
-    *(int*)g_016acda0 = (int)((int)1500);
+    gCinematicStateScrollTimeMS = 1500;
     atexit(g_013c79e0);
     return;
 }
@@ -519,7 +519,7 @@ extern "C" void __cdecl FUN_01372cf0(void)
     *(int*)g_016acdac = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acda4;
     *(int*)g_016acda4 = (int)((int)g_01481da0);
-    *(int*)g_016acdb0 = (int)((int)1500);
+    gCinematicStatePauseAfterScrollTimeMS = 1500;
     atexit(g_013c79f0);
     return;
 }
@@ -535,7 +535,7 @@ extern "C" void __cdecl FUN_01372d40(void)
     *(int*)g_016acdbc = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acdb4;
     *(int*)g_016acdb4 = (int)((int)g_01481da0);
-    *(int*)g_016acdc0 = (int)((int)1500);
+    gCinematicStateShowEarnedTraitTimeMS = 1500;
     atexit(g_013c7a00);
     return;
 }
@@ -551,7 +551,7 @@ extern "C" void __cdecl FUN_01372d90(void)
     *(int*)g_016acdcc = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acdc4;
     *(int*)g_016acdc4 = (int)((int)g_01481da0);
-    *(int*)g_016acdd0 = (int)((int)1500);
+    gCinematicStateShowSpaceTraitTimeMS = 1500;
     atexit(g_013c7a10);
     return;
 }
@@ -567,7 +567,7 @@ extern "C" void __cdecl FUN_013734e0(void)
     *(int*)g_016acf28 = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acf20;
     *(int*)g_016acf20 = (int)((int)g_01481da0);
-    *(int*)g_016acf2c = (int)((int)1000);
+    gLineIntroTimeMS = 1000;
     atexit(g_013c7b30);
     return;
 }
@@ -583,7 +583,7 @@ extern "C" void __cdecl FUN_01373590(void)
     *(int*)g_016acf48 = (int)(t1004);
     gpColorList = (cColorEntry*)g_016acf40;
     *(int*)g_016acf40 = (int)((int)g_01481da0);
-    *(int*)g_016acf4c = (int)((int)30);
+    gEventLoadIntervalMS = 30;
     atexit(g_013c7b50);
     return;
 }
@@ -803,43 +803,43 @@ unsigned int g_016b454c;   // 0x016b454c
 extern "C" unsigned char g_016accd4[4] = {0};   // 0x016accd4
 extern "C" unsigned char g_016accd8[4] = {0};   // 0x016accd8
 extern "C" unsigned char g_016accdc[4] = {0};   // 0x016accdc
-extern "C" unsigned char g_016acce0[4] = {0};   // 0x016acce0
+int gDateDigitUpdateTimeMS;   // 0x016acce0
 extern "C" unsigned char g_016acce4[4] = {0};   // 0x016acce4
 extern "C" unsigned char g_016acce8[4] = {0};   // 0x016acce8
 extern "C" unsigned char g_016accec[4] = {0};   // 0x016accec
-extern "C" unsigned char g_016accf0[4] = {0};   // 0x016accf0
+int gDateCellGameMultiplier;   // 0x016accf0
 extern "C" unsigned char g_016accf4[4] = {0};   // 0x016accf4
 extern "C" unsigned char g_016accf8[4] = {0};   // 0x016accf8
 extern "C" unsigned char g_016accfc[4] = {0};   // 0x016accfc
-extern "C" unsigned char g_016acd00[4] = {0};   // 0x016acd00
+int gDateCreatureGameMultiplier;   // 0x016acd00
 extern "C" unsigned char g_016acd04[4] = {0};   // 0x016acd04
 extern "C" unsigned char g_016acd08[4] = {0};   // 0x016acd08
 extern "C" unsigned char g_016acd0c[4] = {0};   // 0x016acd0c
-extern "C" unsigned char g_016acd10[4] = {0};   // 0x016acd10
+int gDateTribeGameMultiplier;   // 0x016acd10
 extern "C" unsigned char g_016acd14[4] = {0};   // 0x016acd14
 extern "C" unsigned char g_016acd18[4] = {0};   // 0x016acd18
 extern "C" unsigned char g_016acd1c[4] = {0};   // 0x016acd1c
-extern "C" unsigned char g_016acd20[4] = {0};   // 0x016acd20
+int gDateCivGameMultiplier;   // 0x016acd20
 extern "C" unsigned char g_016acd24[4] = {0};   // 0x016acd24
 extern "C" unsigned char g_016acd28[4] = {0};   // 0x016acd28
 extern "C" unsigned char g_016acd2c[4] = {0};   // 0x016acd2c
-extern "C" unsigned char g_016acd30[4] = {0};   // 0x016acd30
+int gDateSpaceGameMultiplier;   // 0x016acd30
 extern "C" unsigned char g_016acd34[4] = {0};   // 0x016acd34
 extern "C" unsigned char g_016acd38[4] = {0};   // 0x016acd38
 extern "C" unsigned char g_016acd3c[4] = {0};   // 0x016acd3c
-extern "C" unsigned char g_016acd40[4] = {0};   // 0x016acd40
+int gDateCreatureGameStartTime;   // 0x016acd40
 extern "C" unsigned char g_016acd44[4] = {0};   // 0x016acd44
 extern "C" unsigned char g_016acd48[4] = {0};   // 0x016acd48
 extern "C" unsigned char g_016acd4c[4] = {0};   // 0x016acd4c
-extern "C" unsigned char g_016acd50[4] = {0};   // 0x016acd50
+int gDateTribeGameStartTime;   // 0x016acd50
 extern "C" unsigned char g_016acd54[4] = {0};   // 0x016acd54
 extern "C" unsigned char g_016acd58[4] = {0};   // 0x016acd58
 extern "C" unsigned char g_016acd5c[4] = {0};   // 0x016acd5c
-extern "C" unsigned char g_016acd60[4] = {0};   // 0x016acd60
+int gDateCivGameStartTime;   // 0x016acd60
 extern "C" unsigned char g_016acd64[4] = {0};   // 0x016acd64
 extern "C" unsigned char g_016acd68[4] = {0};   // 0x016acd68
 extern "C" unsigned char g_016acd6c[4] = {0};   // 0x016acd6c
-extern "C" unsigned char g_016acd70[4] = {0};   // 0x016acd70
+int gDateSpaceGameStartTime;   // 0x016acd70
 extern "C" unsigned char g_016acd84[4] = {0};   // 0x016acd84
 extern "C" unsigned char g_016acd88[4] = {0};   // 0x016acd88
 extern "C" unsigned char g_016acd8c[4] = {0};   // 0x016acd8c
@@ -861,10 +861,10 @@ extern "C" unsigned char g_016acf28[4] = {0};   // 0x016acf28
 extern "C" unsigned char g_016acf40[4] = {0};   // 0x016acf40
 extern "C" unsigned char g_016acf44[4] = {0};   // 0x016acf44
 extern "C" unsigned char g_016acf48[4] = {0};   // 0x016acf48
-extern "C" unsigned char g_016acf4c[4] = {0};   // 0x016acf4c
-extern "C" unsigned char g_016acd90[4] = {0};   // 0x016acd90
-extern "C" unsigned char g_016acda0[4] = {0};   // 0x016acda0
-extern "C" unsigned char g_016acdb0[4] = {0};   // 0x016acdb0
-extern "C" unsigned char g_016acdc0[4] = {0};   // 0x016acdc0
-extern "C" unsigned char g_016acdd0[4] = {0};   // 0x016acdd0
-extern "C" unsigned char g_016acf2c[4] = {0};   // 0x016acf2c
+int gEventLoadIntervalMS;   // 0x016acf4c
+unsigned int gCinematicStatePauseTimeMS;   // 0x016acd90
+unsigned int gCinematicStateScrollTimeMS;   // 0x016acda0
+unsigned int gCinematicStatePauseAfterScrollTimeMS;   // 0x016acdb0
+unsigned int gCinematicStateShowEarnedTraitTimeMS;   // 0x016acdc0
+unsigned int gCinematicStateShowSpaceTraitTimeMS;   // 0x016acdd0
+int gLineIntroTimeMS;   // 0x016acf2c

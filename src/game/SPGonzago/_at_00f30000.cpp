@@ -8413,7 +8413,7 @@ struct cSec3 {
     void  FUN_00f3d900();
     void  FUN_00f3da90(char* p, void* q);
     void* FUN_00f3dc70(int p);
-    float FUN_00f3dce0(int* v);
+    float ComplexityFromCounts(int* v);
     void  FUN_00f3bbd0(void* h, int flag);
 };
 
@@ -8437,7 +8437,7 @@ __forceinline void f00eed720(void* p, void* o, void* o2) { ::f00eed720((::cNoun*
 void FUN_00eabf30x(void* p);
 extern "C" void* gpGlobalUI;
 extern void (*g_DefaultCreateNameFromKey)(ResKey*, void*, void*, void*, int);   // [0x154c468], cdecl
-extern float g_016c8884, g_016c8894, g_016c88a4, g_016c88b4, g_016c88c4, g_016c88d4, g_016c88e4, g_016c88f4, g_016c8904, g_016c8914, g_016c8924, g_016c8934, g_016c8944;
+extern float gBuildingInstanceWeight, gVehicleInstanceWeight, gCreatureInstanceWeight, gFixedObjectInstanceWeight, gPlaceableSoundInstanceWeight, gPlaceableEffectInstanceWeight, gUniqueBuildingsWeight, gUniqueVehiclesWeight, gUniqueCreaturesWeight, gUniqueFixedObjectsWeight, gUniquePlaceableSoundsWeight, gUniquePlaceableEffectsWeight, gMaxComplexity;
 
 // 0x760fd0 (thiscall on the 0x20-byte object), 0xf03ff0 / 0xf04060 (thiscall on the object at g_16c7aa4+0xd8),
 // and the helpers called by the hashtable walk.
@@ -8913,9 +8913,9 @@ void* cSec3::FUN_00f3dc70(int p) {
 }
 
 // @ 0x00f3dce0  (weighted average of 12 ints, clamped against an element count scaled by 1/1024)
-float cSec3::FUN_00f3dce0(int* v)
+float cSec3::ComplexityFromCounts(int* v)
 {
-    const float average = (((float)v[0] * g_016c8884 + (float)v[1] * g_016c8894 + (float)v[2] * g_016c88a4 + (float)v[3] * g_016c88b4 + (float)v[4] * g_016c88c4 + (float)v[5] * g_016c88d4) + ((float)v[6] * g_016c88e4 + (float)v[7] * g_016c88f4 + (float)v[8] * g_016c8904 + (float)v[9] * g_016c8914 + (float)v[10] * g_016c8924 + (float)v[11] * g_016c8934)) / g_016c8944;
+    const float average = (((float)v[0] * gBuildingInstanceWeight + (float)v[1] * gVehicleInstanceWeight + (float)v[2] * gCreatureInstanceWeight + (float)v[3] * gFixedObjectInstanceWeight + (float)v[4] * gPlaceableSoundInstanceWeight + (float)v[5] * gPlaceableEffectInstanceWeight) + ((float)v[6] * gUniqueBuildingsWeight + (float)v[7] * gUniqueVehiclesWeight + (float)v[8] * gUniqueCreaturesWeight + (float)v[9] * gUniqueFixedObjectsWeight + (float)v[10] * gUniquePlaceableSoundsWeight + (float)v[11] * gUniquePlaceableEffectsWeight)) / gMaxComplexity;
     const NodeTable& table = *(NodeTable*)((char*)PI(this, 0x10) + 0x2c10);
     SlotIteratorTag tag;
     const float used = (float)(FUN_00ef1990((char*)table.begin(), (char*)table.end(), tag) + 1) * 0.0009765625f;
@@ -9498,7 +9498,7 @@ struct SparseEl { uint32_t flags; cEntity_s00f3de30 ent; };                     
     virtual void s35();
     virtual void s36();
     virtual void s37();
-    virtual const float* GetPosition(); // slot 38 (+0x98)
+    virtual const float* GetModelKey(); // slot 38 (+0x98)
     virtual void s39();
     virtual void s40();
     virtual void s41();
@@ -9613,10 +9613,10 @@ struct HT_Id {                                 // hashtable<uint, pair<uint, T*>
         if (mnBuckets > 1) operator delete[](mpBuckets);
     }
 };
-struct HT3 {                                   // position set (0x20 bytes)
+struct HT3 {                                   // set of resource keys (0x20 bytes)
     uint32_t pad0; void** mpBuckets; uint32_t mnBuckets; uint32_t mnElements; uint32_t pad1[4];
     void DoFreeNodes(void** b, uint32_t n);    // 0x93dc70
-    void Insert(char* out, const float* pos, bool v);   // 0x8dfcd0
+    void Insert(char* out, const float* key, bool v);   // 0x8dfcd0
     void Clear() { DoFreeNodes(mpBuckets, mnBuckets); mnElements = 0; }
     ~HT3() {
         Clear();
@@ -9733,16 +9733,16 @@ struct cX : cB0, cB1, cB2 {
     bool  FUN_00f3e6d0(cGameData_s00b1_81d0* obj, uint32_t* info, int idx, cTrack* ent);
     void  FUN_00f3e810(int idx);
     __declspec(noinline) void* FUN_00f3e8a0(int key);
-    __declspec(noinline) float FUN_00f3e910();
+    __declspec(noinline) float GetComplexity();
     void  FUN_00f3ecb0(cEntity_s00f3de30* key, cGameData_s00b1_81d0* obj, uint32_t* out);
     void  F3E6B0(void* p);
     void* FUN_00f3e900(int* p);
-    int   HasSetting(int arg);
+    int   HasComplexityLeft(int arg);
 
     void  FUN_00f3b800(cEntity_s00f3de30* key, cGameData_s00b1_81d0* res, int flag);
     __forceinline void  FUN_00f3da90(void* key, void* arg) { ((::s00f3cf10::cSec3*)this)->FUN_00f3da90((char*)key, arg); }
     __forceinline cTrack* FUN_00f3dc70(cGameData_s00b1_81d0* obj) { return (cTrack*)((::s00f3cf10::cSec3*)this)->FUN_00f3dc70((int)obj); }
-    __forceinline float FUN_00f3dce0(uint32_t* stats) { return ((::s00f3cf10::cSec3*)this)->FUN_00f3dce0((int*)stats); }
+    __forceinline float ComplexityFromCounts(uint32_t* stats) { return ((::s00f3cf10::cSec3*)this)->ComplexityFromCounts((int*)stats); }
 };
 
 inline SparseEl* TableStart(cOwner* o) {
@@ -10036,9 +10036,11 @@ void* cX::FUN_00f3e900(int* p) {
 }
 
 // ---------------------------------------------------------------------------
+// The fill of the adventure creator's build mode complexity meter, 0 to 1: counts the placed objects of each kind, and the
+// different creations (resource keys) among them. (Function name descriptive; the weights' names are the game's own.)
 // @ 0x00f3e910
 // ---------------------------------------------------------------------------
-float cX::FUN_00f3e910() {
+float cX::GetComplexity() {
     if (g_disabledFlag) return 0.0f;
     h13c.Clear();
     h15c.Clear();
@@ -10059,9 +10061,9 @@ float cX::FUN_00f3e910() {
     while (node != endNode) {
         cGameData_s00b1_81d0* o = node->value;
         if (o) {
-            float pos[3];
-            const float* src = SpatialObjectCast(o)->GetPosition();
-            pos[0] = src[0]; pos[1] = src[1]; pos[2] = src[2];
+            float key[3];      // resource key of the creation: instance, type, group
+            const float* src = SpatialObjectCast(o)->GetModelKey();
+            key[0] = src[0]; key[1] = src[1]; key[2] = src[2];
             uint32_t type = o->GetType();
             char tmp[12];
             HT3* tbl;
@@ -10073,12 +10075,12 @@ float cX::FUN_00f3e910() {
                 if (type == 0x74e0069) {
                     ++g_stats[4];
                     const float* r = o->QueryInterface(0x74e0069)->FUN_00f0d3e0();
-                    pos[0] = r[0]; pos[1] = r[1]; pos[2] = r[2];
+                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
                     tbl = &h1bc;
                 } else if (type == 0x7b38ba7) {
                     ++g_stats[5];
                     const float* r = o->QueryInterface(0x7b38ba7)->FUN_00f0d3e0();
-                    pos[0] = r[0]; pos[1] = r[1]; pos[2] = r[2];
+                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
                     tbl = &h1dc;
                 } else {
                     isOther = true;
@@ -10088,13 +10090,13 @@ float cX::FUN_00f3e910() {
                 cGameData_s00b1_81d0* q = o->QueryInterface(0xb033b403);
                 if (q) {
                     const float* r = (const float*)((char*)q + 0x780);
-                    pos[0] = r[0]; pos[1] = r[1]; pos[2] = r[2];
+                    key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
                 }
                 tbl = &h15c;
             } else if (type == 0x18eb45e) {
                 ++g_stats[2];
                 const float* r = o->QueryInterface(0xce9f6639)->FUN_00c0bc00();
-                pos[0] = r[0]; pos[1] = r[1]; pos[2] = r[2];
+                key[0] = r[0]; key[1] = r[1]; key[2] = r[2];
                 tbl = &h17c;
             } else {
                 isOther = true;
@@ -10103,7 +10105,7 @@ float cX::FUN_00f3e910() {
                 ++g_stats[3];
                 tbl = &h19c;
             }
-            tbl->Insert(tmp, pos, false);
+            tbl->Insert(tmp, key, false);
         }
         node = node->next;
         while (node == 0) {
@@ -10117,15 +10119,15 @@ float cX::FUN_00f3e910() {
     g_stats[9]  = h19c.mnElements;
     g_stats[10] = h1bc.mnElements;
     g_stats[11] = h1dc.mnElements;
-    return FUN_00f3dce0(g_stats);
+    return ComplexityFromCounts(g_stats);
 }
 
 // ---------------------------------------------------------------------------
 // @ 0x00f3ec90 (byte-exact with /arch:SSE, manifest override)
 // ---------------------------------------------------------------------------
-int cX::HasSetting(int arg) {
+int cX::HasComplexityLeft(int arg) {
     (void)arg;
-    if (1.0f > FUN_00f3e910()) return 1;
+    if (1.0f > GetComplexity()) return 1;
     return 0;
 }
 
@@ -10622,19 +10624,20 @@ namespace s00f373a0 {
 Vec4 DAT_016c851c;   // 0x016c851c
 }
 namespace s00f3cf10 {
-float g_016c8884;   // 0x016c8884
-float g_016c8894;   // 0x016c8894
-float g_016c88a4;   // 0x016c88a4
-float g_016c88b4;   // 0x016c88b4
-float g_016c88c4;   // 0x016c88c4
-float g_016c88d4;   // 0x016c88d4
-float g_016c88e4;   // 0x016c88e4
-float g_016c88f4;   // 0x016c88f4
-float g_016c8904;   // 0x016c8904
-float g_016c8914;   // 0x016c8914
-float g_016c8924;   // 0x016c8924
-float g_016c8934;   // 0x016c8934
-float g_016c8944;   // 0x016c8944
+// Settings the game registers under these names (0x0138dfb0 on).
+float gBuildingInstanceWeight;   // 0x016c8884
+float gVehicleInstanceWeight;   // 0x016c8894
+float gCreatureInstanceWeight;   // 0x016c88a4
+float gFixedObjectInstanceWeight;   // 0x016c88b4
+float gPlaceableSoundInstanceWeight;   // 0x016c88c4
+float gPlaceableEffectInstanceWeight;   // 0x016c88d4
+float gUniqueBuildingsWeight;   // 0x016c88e4
+float gUniqueVehiclesWeight;   // 0x016c88f4
+float gUniqueCreaturesWeight;   // 0x016c8904
+float gUniqueFixedObjectsWeight;   // 0x016c8914
+float gUniquePlaceableSoundsWeight;   // 0x016c8924
+float gUniquePlaceableEffectsWeight;   // 0x016c8934
+float gMaxComplexity;   // 0x016c8944
 }
 
 // ------------------------------------------------------------------ s00f318e0
@@ -10983,12 +10986,13 @@ struct SlotLists_s00f325b0 {
     char pad1c[0xa0 - 0x1c];
     char* mA0;                                                      // +0x0a0
     char* mA4;                                                      // +0x0a4
-    float weight();                                                 // 0x00f325b0
-    int below(int dummy);                                           // 0x00f326d0
+    float GetTerraformComplexity();                                                 // 0x00f325b0
+    int HasTerraformComplexityLeft(int dummy);                                           // 0x00f326d0
 };
 
+// The fill of the terraform mode complexity meter, 0 to 1. (Descriptive name.)
 // @ 0x00f325b0
-__declspec(noinline) float SlotLists_s00f325b0::weight()
+__declspec(noinline) float SlotLists_s00f325b0::GetTerraformComplexity()
 {
     float sum = 0.0f;
     int n = (int)((m18 - m14) / 12);
@@ -11009,9 +11013,9 @@ __declspec(noinline) float SlotLists_s00f325b0::weight()
 }
 
 // @ 0x00f326d0
-int SlotLists_s00f325b0::below(int dummy)
+int SlotLists_s00f325b0::HasTerraformComplexityLeft(int dummy)
 {
-    float r = weight();
+    float r = GetTerraformComplexity();
     if (r < 1.0f) return 1;
     return 0;
 }

@@ -13,3 +13,7 @@
 016c77ec gScenarioEditModeBehaviorChatterId
 016c6ab4 gEditorSymSnapId
 016c6ab8 gEditorSymUnsnapId
+016c7a38 gDefaultOfflineSporePoints
+016c8954 gMinNumEyesShortAwareness
+016c8964 gMinNumEyesMediumAwareness
+016c8974 gMinNumEyesLongAwareness

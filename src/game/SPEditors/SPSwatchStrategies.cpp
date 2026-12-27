@@ -7653,8 +7653,8 @@ struct VerbDescription_s00ecfb40 {
 };
 struct cSelectionServer_s00ecfb40 {
     void* mUnk00;
-    unsigned char HasSetting(int);                          // 0x00f3ec90
-    unsigned char HasSettingSmall(int);                     // 0x00f326d0
+    unsigned char HasComplexityLeft(int);                          // 0x00f3ec90
+    unsigned char HasTerraformComplexityLeft(int);                     // 0x00f326d0
     void* Lookup(int);                                      // 0x00f3e8a0
     void GetPairA(void**, void**);                          // 0x00f25110
     void GetPairB(void**, void**);                          // 0x00f25190
