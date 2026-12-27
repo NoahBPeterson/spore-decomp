@@ -1153,11 +1153,14 @@ struct ImageHeader {
     int  mHeight;                           // +0x14
     int  mBitsPerPixel;                     // +0x18
 };
+extern "C" void FUN_0087cef0() throw(...);   // 0x0087cef0
+struct ImageFile;
+typedef void (__thiscall* FreeHeaderFn)(ImageFile*, ImageHeader*);
 struct ImageFile {
     Stream mStream;
     __forceinline ImageFile() { Stream_CtorA(&mStream); }
     __forceinline ~ImageFile() { mStream.DestroyA(); }
-    void FreeHeader(ImageHeader* header);   // 0x0087cef0
+    __forceinline void FreeHeader(ImageHeader* header) { ((FreeHeaderFn)&FUN_0087cef0)(this, header); }
 };
 struct ImageStream {
     virtual ~ImageStream();
@@ -1216,7 +1219,7 @@ struct GlyphPlaceConstIterator {
     }
 };
 struct GlyphPlaceMap : HashMapRT {
-    GlyphPlaceIterator begin();             // 0x00594410
+    __declspec(noinline) GlyphPlaceIterator begin();   // retail merged it with the same code at 0x00594410
     __forceinline GlyphPlaceIterator end()
     {
         GlyphPlaceNode** const bucket = (GlyphPlaceNode**)mpBucketArray + mnBucketCount;
@@ -1277,6 +1280,19 @@ bool BmpFontRT::LoadTexture(ImageStream* stream, unsigned index)
         }
     }
     return result;
+}
+
+GlyphPlaceIterator GlyphPlaceMap::begin()
+{
+    GlyphPlaceNode** const buckets = (GlyphPlaceNode**)mpBucketArray;
+    GlyphPlaceIterator it(*buckets, buckets);
+    if (!it.mpNode) {
+        ++it.mpBucket;
+        while (*it.mpBucket == 0)
+            ++it.mpBucket;
+        it.mpNode = *it.mpBucket;
+    }
+    return it;
 }
 
 // @ 0x00887510

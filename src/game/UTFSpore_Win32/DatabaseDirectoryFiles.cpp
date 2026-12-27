@@ -379,7 +379,7 @@ public:
     bool DeleteRecord(const Key& key);                                                               // 0x008d7350
     void DoCreateNode(const Key* pKey, const wchar_t* pName, uint32_t nHighTime, uint32_t nLowTime, ListAnchor* pList); // 0x008d7610
     int  AddFileRecord(const wchar_t* pFileName, int64_t nWriteTime, KeyVector_008d7a70* pKeys);      // 0x008d77a0
-    int  UpdateAllRecordData(KeyVector_008d7a70* pKeys);                                             // 0x008d7960
+    int  UpdateAllRecordData(int pKeys);                                             // 0x008d7960
     int  UpdateRecordData(const wchar_t* pFileName, KeyVector_008d7a70* pKeys, int nFlags);          // 0x008d7a70
     bool OpenRecord(const Key& key, int nArg2, uint32_t nArg3, int nArg4, void** ppFileRef, int nArg6); // 0x008d7cb0
 
@@ -1724,7 +1724,7 @@ struct DirIterator_008d7960 {
 };
 }  // namespace
 
-int DatabaseDirectoryFiles::UpdateAllRecordData(KeyVector_008d7a70* pKeys)
+int DatabaseDirectoryFiles::UpdateAllRecordData(int pKeys)
 {
     int nUpdated = 0;
 
@@ -1741,7 +1741,7 @@ int DatabaseDirectoryFiles::UpdateAllRecordData(KeyVector_008d7a70* pKeys)
             iter.Read(msDirectory.mpBegin, &entries, 0, 2, 0x100000, true);
 
         for (DirDequeIter_008d7960 it = entries.begin(), itEnd = entries.end(); it != itEnd; ++it)
-            nUpdated += AddFileRecord((*it).mName.c_str(), (*it).mTimes[1], pKeys);
+            nUpdated += AddFileRecord((*it).mName.c_str(), (*it).mTimes[1], (KeyVector_008d7a70*)pKeys);
     }
 
     return nUpdated;

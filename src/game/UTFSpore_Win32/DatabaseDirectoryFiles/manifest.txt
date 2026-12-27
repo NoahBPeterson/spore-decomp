@@ -18,5 +18,5 @@
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?FUN_008d6be0@C_008d6be0@@QAEXI@Z  008d6be0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?RemoveRecord@DatabaseDirectoryFiles@ResourceMan@EA@@QAE_NPAVDDFRecord@23@@Z  008d66a0  /O2 /MD /Gy /EHsc /TP /GS- /GR- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ??0DatabaseDirectoryFiles@ResourceMan@EA@@QAE@PB_WPAVICoreAllocator@Allocator@2@@Z  008d7400  /O2 /MD /Gy /TP /GS- /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?UpdateAllRecordData@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHPAUKeyVector_008d7a70@23@@Z  008d7960  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?UpdateAllRecordData@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHH@Z  008d7960  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabaseDirectoryFiles.cpp  ?AddFileRecord@DatabaseDirectoryFiles@ResourceMan@EA@@QAEHPB_W_JPAUKeyVector_008d7a70@23@@Z  008d77a0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
