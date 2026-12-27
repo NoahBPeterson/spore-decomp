@@ -641,26 +641,51 @@ void PaintSystemInit()
         ((IPaintDevice*)g_d3dDevice)->GetResource(8, &g_DeviceGlobal);
     ((IMessageServer*)SP::MessageServer())->Post(0x44edd9c, 0, 0);
 }
+void * FUN_011ffa40(void *);
+void RegisterArenaReadCallbacks();
+void RegFF0000C();
+void RegFF0000();
+void RegFF0001C();
+void RegFF0001();
+void RegFF0002C();
+namespace rw { namespace core { namespace arena { void * ArenaTypeRegGetType(int); } } }
+namespace rw { namespace core { namespace arena { struct AtomTableRoot; } } }
+rw::core::arena::AtomTableRoot * AtomTableSingleton();
+void rwArenaOpen(unsigned int, unsigned int, unsigned int);
+void RegisterMeshCompiledStateLinkArenaRead();
+int RegisterState(void *);
+void * FUN_011ffa40(void *);
+namespace rw { namespace graphics { struct IndexDescriptor { static void RegisterArenaReadCallbacks(); }; } }
 
+struct il2c_fr0_s0075d9e0 {
+    int v_l72;
+    char pad0[36];
+    int v_l32[8];
+};
+extern "C" unsigned char g_013cc054[];
+extern "C" unsigned char g_013cc058[];
+extern "C" unsigned char g_013cc05c[];
+extern "C" unsigned char g_013cc6a4[];
+extern "C" unsigned char g_016f89c8[];
 // @ 0x0075d9e0
 float ScreenAspectRatio(float fallbackAspect)
 {
-    MONITORINFO mi;
-    float result = fallbackAspect;
-    mi.cbSize = 0;
-    void* vt = *(void**)g_D3D9DeviceB;
-    void* mon = ((void*(__thiscall*)(void*, float))((void**)vt)[0x3c / 4])(vt, fallbackAspect);
-    mi.cbSize = 0x48;
-    GetMonitorInfoA(mon, &mi);
-    char buf[40];
-    void* dc = CreateDCA(buf, buf, 0, 0);
-    if (dc != 0) {
-        int x = GetDeviceCaps(dc, 4);
-        int y = GetDeviceCaps(dc, 6);
-        result = (float)x / (float)y;
-        DeleteDC(dc);
+    il2c_fr0_s0075d9e0 fr0;
+    int t1000 = (int)(*(int*)g_016f89c8);
+    float v_l80 = (float)0;
+    int t1007 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)((char*)(((int)(*(int*)t1000))) + 60)))(t1000, (unsigned int)((int)((*(int*)&fallbackAspect))));
+    fr0.v_l72 = 72;
+    ((void (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc6a4))(t1007, (unsigned int)((int)&fr0.v_l72));
+    int t1014 = (int)&fr0.v_l32;
+    int t1016 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc05c))(t1014, t1014, 0, 0);
+    int t1019 = t1016;
+    if (t1019 != 0) {
+        int t1021 = (int)(*(int*)g_013cc058);
+        int t1022 = (int)((int (__stdcall*)(unsigned int, unsigned int))(t1021))(t1019, 4);
+        v_l80 = (float)t1022 / (float)(int)((int (__stdcall*)(unsigned int, unsigned int))(t1021))(t1019, 6);
+        t1016 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc054))((unsigned int)(t1019));
     }
-    return result;
+    return v_l80;
 }
 
 // @ 0x0075da90
@@ -838,37 +863,62 @@ bool MergeLocalLights(int adapterIdx, int width, int height, int refreshRate)
     return found;
 }
 
+struct il2c_vc0_s0075de80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1_s0075de80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+extern "C" unsigned char g_015fd918[];
+struct C_0041e920_s0075de80 { int FUN_0041e920(); };
+extern "C" float __cdecl FUN_0075d9e0(...);
 // @ 0x0075de80
 void RendererImpl::RenderSettings(char useProps)
 {
-    int* props = (int*)SP::sAppProperties;
-    if (useProps) {
-        bool hasAspect = false;
-        if (props != 0) {
-            EA::Variant* prop;
-            bool ok = ((bool(__thiscall*)(void*, int, EA::Variant**))(*(void***)props)[0x24 / 4])(props, 0xc3b4b152, &prop);
-            if (ok && *(short*)((char*)prop + 0x12) == 0xd) {
-                float f = *prop->GetFloat();
-                if (f > 0.0f) {
-                    mAspectRatio = f;
-                    hasAspect = true;
+    int t1013;
+    int t1001 = (int)(*(int*)g_015fd918);
+    int t1004 = (int)this;
+    if ((unsigned char)((*(int*)&useProps)) != 0) {
+        do {
+            if (t1001 != 0) {
+                if ((unsigned char)((int)((il2c_vc0_s0075de80*)t1001)->s9((int)((-1011568302)), (int)((int)((int)&(*(int*)&useProps))))) != (unsigned char)0) {
+                    int t1012 = (int)((*(int*)&useProps));
+                    if (*(unsigned short*)((char*)t1012 + 18) == 13) {
+                        t1013 = (int)((EA::Variant*)t1012)->GetFloat();
+                        float t1016 = *(float*)t1013;
+                        if (t1016 > (float)(0.0f)) {
+                            mAspectRatio = (float)t1016;
+                            break;
+                        }
+                    }
+                }
+            }
+            mAspectRatio = (float)(float)FUN_0075d9e0(mScreenId);
+        } while (0);
+    }
+    if (t1001 != 0) {
+        t1013 = (int)((il2c_vc1_s0075de80*)t1001)->s9(88972227, (int)((int)((int)&(*(int*)&useProps))));
+        if ((unsigned char)t1013 != (unsigned char)0) {
+            int t1026 = (int)((*(int*)&useProps));
+            if (*(unsigned short*)((char*)t1026 + 18) == 1) {
+                t1013 = (int)((C_0041e920_s0075de80*)t1026)->FUN_0041e920();
+                if (*(unsigned char*)t1013 != 0) {
+                    if (mHasCanvas != 0) {
+                        if (mAspectRatio > (float)(0.0f)) {
+                            float t1031 = mScreenH;
+                            mPixelAspectRatio = (float)(mAspectRatio / (mScreenW / t1031));
+                            return;
+                        }
+                    }
                 }
             }
         }
-        if (!hasAspect)
-            mAspectRatio = ScreenAspectRatio(mScreenId);
     }
-    if (props != 0) {
-        void* prop;
-        bool ok = ((bool(__thiscall*)(void*, int, void**))(*(void***)props)[0x24 / 4])(props, 0x54d9bc3, &prop);
-        if (ok && *(short*)((char*)prop + 0x12) == 1) {
-            if (Property_GetBool() && mHasCanvas && mAspectRatio > 0.0f) {
-                mPixelAspectRatio = mAspectRatio / ((float)mScreenW / (float)mScreenH);
-                return;
-            }
-        }
-    }
-    mPixelAspectRatio = 1.0f;
+    mPixelAspectRatio = (float)(float)(1.0f);
 }
 
 // @ 0x0075df60

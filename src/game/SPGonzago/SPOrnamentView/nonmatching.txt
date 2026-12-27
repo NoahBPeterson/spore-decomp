@@ -1,4 +1,2 @@
 # va  diff-bytes  reason
-00e8fc20 0 other: moved from match/slices/s00e8f0b0/s00e8f0b0.cpp
-00e8fd60 0 other: moved from match/slices/s00e8f0b0/s00e8f0b0.cpp
 00e8ffa0 1646 complete; HandleSimulationUpdate, register allocation/ordering differs (orig keeps this in ebp); flags /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast

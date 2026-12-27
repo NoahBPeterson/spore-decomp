@@ -5,6 +5,8 @@
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cAnimalTrapView@@QAEPAU1@PAX@Z  00e8f3c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cTribeFoodMatView@@QAEPAV1@PAX@Z  00e8f5e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cOrnamentView_s00e8_f0b0@@QAEPAV1@PAX@Z  00e8fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cHitSphereView@@QAEPAU1@PAX@Z  00e8fc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cSolarHitSphereView@@QAEPAU1@PAX@Z  00e8fd60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ?MakeView@cInteractableObjectView@@QAEPAV1@PAX@Z  00e8fe80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ??0cMineralView@@QAE@XZ  00e8efd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPOrnamentView.cpp  ??1cMineralView@@UAE@XZ  00e8f000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

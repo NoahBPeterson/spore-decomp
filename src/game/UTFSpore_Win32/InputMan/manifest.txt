@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/UTFSpore_Win32/InputMan.cpp  ?EnumDevices@InputMan@Input@EA@@QAEIPAXI@Z  008d21a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/InputMan.cpp  ?GetControllerDeviceInfo@InputMan_s008d_1b30@Input@EA@@QAEXIPAUDeviceInfo@@@Z  008d2330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?GetDeviceInfo@Controller@Input@EA@@QAEXPAUDeviceInfo@@@Z  008d2b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?GetControlValue@Controller@Input@EA@@QAEMI_N@Z  008d2b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/InputMan.cpp  ?GetControlButton@Controller@Input@EA@@QAE_NI_N@Z  008d2c20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

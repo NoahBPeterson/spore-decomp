@@ -19,6 +19,7 @@
 #include "EA/UTFWin/IWindow.h"
 #include "SP/cGameData.h"
 #include "SP/cMWModel.h"
+#include "Simulator/cSpatialObjectView.h"
 class cSPUILayoutManager; namespace SPUIHelpers { cSPUILayoutManager* GetLayoutManager(); }
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
 namespace SP { class cPlanetModel; }
@@ -259,48 +260,153 @@ public:
 SP::cGameTerrainCursorView::cGameTerrainCursorView()
 {
 }
+class cSPUILayoutManager;
+namespace SPUIHelpers { cSPUILayoutManager * GetLayoutManager(); }
+namespace SP { class cIModelWorld; }
+namespace SP { SP::cIModelWorld * GonzagoModelWorld(); }
 
+struct il2c_vc0_s00e8d790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc1_s00e8d790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc2_s00e8d790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55();
+    virtual void s56(int);
+};
+struct il2c_vc3_s00e8d790 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e8d790 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00e8d790 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc6_s00e8d790 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_0148664c[];
 // @ 0x00e8d790
 cGameTerrainCursorView::~cGameTerrainCursorView()
 {
-    Frame* pFrame = mpFrame;
-    mpVtbl = vtbl_gameTerrainCursorView;
-    if (pFrame != nullptr) {
-        ((cDispatchObjectCDecl*)pFrame)->Call(0x16c, (void*)0);
-        pFrame = mpFrame;
-        if (pFrame != nullptr) {
-            mpFrame = nullptr;
-            if (pFrame->mnRefCount < 2) {
-                ((cDispatchObjectCDecl*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
+    int t1027;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 56);
+    *(int*)t1003 = (int)g_0148664c;
+    if (t1004 != 0) {
+        ((il2c_vc0_s00e8d790*)*(int*)t1004)->s91(t1004, 0);
+        int t1011 = *(int*)((char*)t1003 + 56);
+        if (t1011 != 0) {
+            *(int*)((char*)t1003 + 56) = 0;
+            int t1012 = *(int*)((char*)t1011 + 64);
+            if (t1012 > 1) {
+                *(int*)((char*)t1011 + 64) = (t1012 - 1);
             } else {
-                pFrame->mnRefCount = pFrame->mnRefCount - 1;
+                unsigned char t1018 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1011 + 4) >> 31) & (unsigned char)1);
+                ((il2c_vc1_s00e8d790*)*(int*)t1011)->s92(t1011, (unsigned char)t1018);
             }
         }
     }
-
-    if (mpFrame != nullptr) {
-        cSPUILayoutManager* pLayout = (cSPUILayoutManager*)SPUIHelpers::GetLayoutManager();
-        void* pWindow = pLayout->GetWorldMainWindow(0x5b598fa);
-        if (pWindow != nullptr)
-            ((cDispatchObjectCDecl*)pWindow)->Call(0xe0, (uint32_t)(intptr_t)mpFrame);
-        if (mpFrame != nullptr) {
-            Frame* pOld = mpFrame;
-            mpFrame = nullptr;
-            ((cDispatchObjectCDecl*)pOld)->Call(0x04);
+    if (*(int*)((char*)t1003 + 60) != 0) {
+        int t1028 = (int)((cSPUILayoutManager*)(((int)SPUIHelpers::GetLayoutManager())))->GetWorldMainWindow(95787258);
+        if (t1028 != 0) {
+            ((il2c_vc2_s00e8d790*)t1028)->s56(*(int*)((char*)t1003 + 60));
+        }
+        int t1038 = *(int*)((char*)t1003 + 60);
+        if (t1038 != 0) {
+            *(int*)((char*)t1003 + 60) = 0;
+            ((il2c_vc3_s00e8d790*)t1038)->s1();
         }
     }
-    if (mpFrame != nullptr)
-        ((cDispatchObjectCDecl*)mpFrame)->Call(0x04);
-
-    pFrame = mpFrame;
-    if (pFrame != nullptr) {
-        if (pFrame->mnRefCount < 2)
-            ((cDispatchObjectCDecl*)pFrame)->Call(0x170, (uint32_t)(pFrame->mFlags >> 31));
-        else
-            pFrame->mnRefCount = pFrame->mnRefCount - 1;
+    int t1044 = *(int*)((char*)t1003 + 60);
+    if (t1044 != 0) {
+        ((il2c_vc4_s00e8d790*)t1044)->s1();
     }
-    if (mpAnimated != nullptr)
-        ((cDispatchObjectCDecl*)mpAnimated)->Call(0x04);
+    int t1050 = *(int*)((char*)t1003 + 56);
+    if (t1050 != 0) {
+        int t1051 = *(int*)((char*)t1050 + 64);
+        if (t1051 > 1) {
+            *(int*)((char*)t1050 + 64) = (t1051 - 1);
+        } else {
+            unsigned char t1057 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1050 + 4) >> 31) & (unsigned char)1);
+            ((il2c_vc5_s00e8d790*)*(int*)t1050)->s92(t1050, (unsigned char)t1057);
+        }
+    }
+    int t1063 = *(int*)((char*)t1003 + 52);
+    if (t1063 != 0) {
+        ((il2c_vc6_s00e8d790*)t1063)->s1();
+    }
+    ((Simulator::cSpatialObjectView*)t1003)->Simulator::cSpatialObjectView::~cSpatialObjectView();
 }
 
 // @ 0x00e8d880
@@ -412,22 +518,33 @@ void cGameTerrainCursorView::HandleSimulationUpdate(float dt, float dtGame)
     }
 }
 
+struct il2c_fs3_s00e8dd90 { float f0; float f1; float f2; };
+struct il2c_vc0_s00e8dd90 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int, int);
+};
+struct il2c_vc1_s00e8dd90 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e8dd90
 void* loadModel()
 {
-    void* pWorld = SP::GonzagoModelWorld();
-    void* pModel = ((cDispatchObject*)pWorld)->Call(0x0c, (void*)(intptr_t)0x7f70e30b,
-                                                    (uint32_t)0x5c4fce4c, (uint32_t)0);
-    *(uint32_t*)((uint8_t*)pModel + 4) |= 2;
-    Vec3 v = { 1.0f, 1.0f, 1.0f };
-    *(Vec3*)((uint8_t*)pModel + 0x4c) = v;
-    *(float*)((uint8_t*)pModel + 0x58) = 1.0f;
-    void* pOld = *(void**)((uint8_t*)pModel + 0x64);
-    if (pOld != nullptr) {
-        *(void**)((uint8_t*)pModel + 0x64) = nullptr;
-        ((cDispatchObject*)pOld)->Call(0x04);
+    il2c_fs3_s00e8dd90 v_g12;
+    int t1008 = (int)((il2c_vc0_s00e8dd90*)(int)SP::GonzagoModelWorld())->s3(2138104587, 1548734028, 0);
+    float t1011 = (float)(1.0f);
+    *(int*)((char*)t1008 + 4) |= 2;
+    v_g12.f0 = (float)t1011;
+    v_g12.f1 = (float)t1011;
+    v_g12.f2 = (float)t1011;
+    *(il2c_fs3_s00e8dd90*)((char*)t1008 + 76) = v_g12;
+    *(float*)((char*)t1008 + 88) = (float)t1011;
+    int* lq1 = (int*)((char*)t1008 + 100);
+    int t1016 = *lq1;
+    if (t1016 != 0) {
+        *(int*)((char*)t1008 + 100) = 0;
+        ((il2c_vc1_s00e8dd90*)t1016)->s1();
     }
-    return pModel;
+    return (void*)t1008;
 }
 
 // @ 0x00e8de10

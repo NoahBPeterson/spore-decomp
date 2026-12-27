@@ -26,6 +26,8 @@
 ../src/game/SPGonzago/_at_00b10000.cpp  ??0PaintSystemHost@@QAE@XZ  00b1d870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ??1PaintSystemHost@@QAE@XZ  00b1d970  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?ClearTransition@PaintSystemHost@@QAEXXZ  00b1da20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Fn1@Host@@QAEXXZ  00b1db60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00b10000.cpp  ?Fn2@Host@@QAEXXZ  00b1dbd0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?SetTransitionData@PaintSystemHost@@QAEXPAUIEditorData@@@Z  00b1dee0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?IsAvailableInCurrentPlanet@cSpaceInventoryItem@Simulator@@QAE_NXZ  00b1e4d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b10000.cpp  ?CheckId@@YA_NPAUVObj@@H@Z  00b1e520  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

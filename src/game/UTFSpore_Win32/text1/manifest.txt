@@ -2,6 +2,7 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?FUN_008323d0@@YIXPADH@Z  008323d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?Clear@Subtitles@@QAEXXZ  00832790  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?CustomWindowDoMessage@SubtitlesMsg@@QAE_NHPAX@Z  008328b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ??0Subtitles@@QAE@XZ  00832900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ??0cSPUITextWin@@QAE@XZ  00834020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?DoMessage@WinText@@UAEXPBVMessage@UTFWin@EA@@@Z  009886d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetText@WinText@@UAEXPB_W@Z  00988760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -13,6 +14,7 @@
 ../src/game/UTFSpore_Win32/text1.cpp  ?EmbeddedCalcSize@WinText@@UAEXI@Z  00988c90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?OnAutoSize@WinText@@UAEDIPAM@Z  00988f60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?Destroy@WinText@@QAEXXZ  00988f90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/text1.cpp  ?Construct@WinText@@QAEPAV1@XZ  00989000  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?ScalarDeletingDtor@WinText@@QAEPAV1@E@Z  009890d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?CreateDefault@WinText@@SAPAVIWinTextBase@@HI@Z  00989130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/text1.cpp  ?SetTextSize@WinText@@UAEXM@Z  009887b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

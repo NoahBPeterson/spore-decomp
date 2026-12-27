@@ -3,6 +3,8 @@
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?SetContextRect@PickingContext@Layout@XHTML@EA@@QAEXPBM@Z  008ede40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?PlaceFloat@PickingContext@Layout@XHTML@EA@@QAEXPAUFloatEntry@234@@Z  008edf60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?lower_bound@PickingContext@Layout@XHTML@EA@@SAPAUTranslationEntry@234@PAU5234@0PBH@Z  008edfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/PickingContext.cpp  ??0PickingContext@Layout@XHTML@EA@@QAE@PBUVec2@123@@Z  008ee240  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/PickingContext.cpp  ??0PickingContext@Layout@XHTML@EA@@QAE@ABV0123@@Z  008ee2f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?PickTextItem@PickingContext@Layout@XHTML@EA@@QAEXPAXH@Z  008ee400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?Flush@PickingContext@Layout@XHTML@EA@@QAEDPAX@Z  008ee010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/PickingContext.cpp  ?SetContextRectRelative@PickingContext@Layout@XHTML@EA@@QAEXUFloatRectArg@234@@Z  008edeb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

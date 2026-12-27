@@ -541,7 +541,8 @@ struct cRoundedQueue {
     void Append(float value);
 };
 }
-struct TimerOwner { TimerOwner* Ctor(); };                   // SPGonzago/_at_00af0000.cpp, 0x00af14b0
+struct TimerOwner { TimerOwner* Ctor();     void Dtor();
+};                   // SPGonzago/_at_00af0000.cpp, 0x00af14b0
 
 namespace SP {
 struct cListHolder_00e33a00 {
@@ -1314,41 +1315,98 @@ void cTimerBarHost_s00d2ba60::Terminate()
         pRef->Release();
 }
 
+struct il2c_vc0_s00d2bac0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc3_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int);
+};
+struct il2c_vc4_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc5_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc6_s00d2bac0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+extern "C" unsigned char g_013f09b4[];
+extern "C" unsigned char g_0147a470[];
 // @ 0x00d2bac0
 void cTimerBarFull_s00d2bac0::Init()
 {
-    if (mpLayout)
-        return;
-
-    void* pMem = operator new[](0x18, "Simulator", 0, 0, 0, 0);
-    ::cSPUILayout* pNew = pMem ? new (pMem) ::cSPUILayout() : 0;
-    ::cSPUILayout* pOld = mpLayout;
-    if (pNew != pOld)
-    {
-        if (pNew)
-            pNew->AddRef();
-        mpLayout = pNew;
-        if (pOld)
-            pOld->Release();
+    int t1012;
+    int v_l16[4];
+    int v_l32[4];
+    int t1002 = (int)this;
+    if ((int)mpLayout == 0) {
+        int t1005 = (int)operator new[](24, (char const *)g_013f09b4, 0, 0, (char const *)0, 0);
+        if (t1005 != 0) {
+            t1012 = ((int)(int)&((cSPUILayout*)t1005)->cSPUILayout::cSPUILayout());
+        } else {
+            t1012 = 0;
+        }
+        int t1013 = *(int*)&mpLayout;
+        if (t1012 != t1013) {
+            if (t1012 != 0) {
+                ((il2c_vc0_s00d2bac0*)t1012)->s1();
+            }
+            *(int*)&mpLayout = t1012;
+            if (t1013 != 0) {
+                ((il2c_vc1_s00d2bac0*)t1013)->s2();
+            }
+        }
+        ((cSPUILayout*)(*(int*)&mpLayout))->Init((wchar_t const *)g_0147a470, 1078345984, true, 95787258);
+        int t1031 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(866196871, true);
+        int t1038 = (int)((il2c_vc2_s00d2bac0*)t1031)->s13();
+        float v_l36 = (float)(*(float*)((char*)t1038 + 8) - *(float*)t1038);
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4 *)((unsigned int)&v_l16));
+        float t1048 = (float)(0.5f);
+        float t1055 = (((*(float*)&v_l16[2]) - (*(float*)&v_l16)) * t1048) - (v_l36 * t1048);
+        (*(float*)&v_l32[0]) = (float)t1055;
+        (*(float*)&v_l32[1]) = *(float*)((char*)t1038 + 4);
+        (*(float*)&v_l32[2]) = (float)(t1055 + v_l36);
+        (*(float*)&v_l32[3]) = *(float*)((char*)t1038 + 12);
+        ((il2c_vc3_s00d2bac0*)t1031)->s24(((int)&v_l32));
+        int t1073 = (int)((il2c_vc4_s00d2bac0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-1819281711), true)))->s13();
+        *(float*)((char*)t1002 + 8) = (float)(*(float*)t1073);
+        *(float*)((char*)t1002 + 12) = (float)(*(float*)((char*)t1073 + 4));
+        *(float*)((char*)t1002 + 16) = (float)(*(float*)((char*)t1073 + 8));
+        *(float*)((char*)t1002 + 20) = (float)(*(float*)((char*)t1073 + 12));
+        int t1083 = (int)((il2c_vc5_s00d2bac0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-1819281710), true)))->s13();
+        *(float*)((char*)t1002 + 24) = (float)(*(float*)t1083);
+        *(float*)((char*)t1002 + 28) = (float)(*(float*)((char*)t1083 + 4));
+        *(float*)((char*)t1002 + 32) = (float)(*(float*)((char*)t1083 + 8));
+        *(float*)((char*)t1002 + 36) = (float)(*(float*)((char*)t1083 + 12));
+        int t1093 = (int)((il2c_vc6_s00d2bac0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID((unsigned int)(-1819281709), true)))->s13();
+        *(float*)((char*)t1002 + 40) = (float)(*(float*)t1093);
+        *(float*)((char*)t1002 + 44) = (float)(*(float*)((char*)t1093 + 4));
+        *(float*)((char*)t1002 + 48) = (float)(*(float*)((char*)t1093 + 8));
+        *(float*)((char*)t1002 + 52) = (float)(*(float*)((char*)t1093 + 12));
     }
-
-    mpLayout->Init(L"CreatureTimerBar", 0x40464100, true, 0x5b598fau);
-
-    cUIWindow_s00d2aec0* pWin = (cUIWindow_s00d2aec0*)mpLayout->FindWindowByID(0x33a11d87u, true);
-    Vec4_s00d2aec0* pRect = pWin->GetRect();
-    float height = pRect->z - pRect->x;
-    Vec4_s00d2aec0 placement;
-    placement.x = height;
-    Vec4_s00d2aec0 area;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    placement.y = (area.z - area.x) * g_fHalf - height * g_fHalf;
-    placement.z = pRect->y;
-    placement.w = placement.y + height;
-    pWin->SetRect(&placement);
-
-    CopyRect_s00d2bac0(mRectA, ((cUIWindow_s00d2aec0*)mpLayout->FindWindowByID(0x938ff6d1u, true))->GetRect());
-    CopyRect_s00d2bac0(mRectB, ((cUIWindow_s00d2aec0*)mpLayout->FindWindowByID(0x938ff6d2u, true))->GetRect());
-    CopyRect_s00d2bac0(mRectC, ((cUIWindow_s00d2aec0*)mpLayout->FindWindowByID(0x938ff6d3u, true))->GetRect());
 }
 
 // @ 0x00d2b950
@@ -2030,56 +2088,113 @@ SP::cFixedTable* SP::cFixedTable::Construct(const void* hash, const void* equal)
   return this;
 }
 
+struct il2c_vc0_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00d2d3d0 {
+    virtual ~il2c_vc2_s00d2d3d0();
+};
+struct il2c_vc3_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00d2d3d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc6_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00d2d3d0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013eb938[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147a4cc[];
+extern "C" unsigned char g_0147a4dc[];
+extern "C" unsigned char g_0147a4ec[];
+extern "C" unsigned char g_0147a508[];
+struct C_00d2c940_s00d2d3d0 { void FUN_00d2c940(); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00d2d3d0
 namespace SP {
 void cCreatureDisplayStrategy_s00d2_cea0::Destroy()
 {
-    mpVtable = (void*)0x0147a508;
-    mPad38 = 0x0147a4ec;
-    mpVtableB = (void*)0x0147a4dc;
-    mMessenger = (void*)0x0147a4cc;
-
-    ((PHTable*)&mTable)->FreeBuckets((PHNode**)((void**)mTable.mpBuckets), mTable.mBucketCount);
-    mTable.mEntryCount = 0;
-    if (mTable.mBucketCount > 1 && mTable.mpBuckets != mTable.mpSentinel) {
-        if ((uint8_t*)mTable.mpBuckets < (uint8_t*)mTable.mpPoolBegin
-            || (uint8_t*)mTable.mpBuckets >= (uint8_t*)mTable.mpPoolEnd) {
-            operator delete[](mTable.mpBuckets);
-        } else {
-            *(void**)mTable.mpBuckets = mTable.mpFreeList;
-            mTable.mpFreeList = mTable.mpBuckets;
+    int t1002 = (int)this;
+    int t1004 = t1002 + 400;
+    *(int*)t1002 = (int)g_0147a508;
+    *(int*)((char*)t1002 + 56) = (int)g_0147a4ec;
+    *(int*)((char*)t1002 + 60) = (int)g_0147a4dc;
+    *(int*)((char*)t1002 + 64) = (int)g_0147a4cc;
+    ((PHTable*)t1004)->FreeBuckets((PHNode **)((unsigned int)*(int*)((char*)t1004 + 4)), (unsigned int)((unsigned int)*(int*)((char*)t1004 + 8)));
+    int t1011 = *(int*)((char*)t1004 + 4);
+    *(int*)((char*)t1004 + 12) = 0;
+    if ((unsigned int)*(int*)((char*)t1004 + 8) > 1) {
+        if (t1011 != *(int*)((char*)t1004 + 48)) {
+            do {
+                if ((unsigned int)t1011 >= (unsigned int)*(int*)((char*)t1004 + 36)) {
+                    if ((unsigned int)t1011 < (unsigned int)*(int*)((char*)t1004 + 40)) {
+                        *(int*)t1011 = *(int*)((char*)t1004 + 28);
+                        *(int*)((char*)t1004 + 28) = t1011;
+                        break;
+                    }
+                }
+                operator delete[]((void *)t1011);
+            } while (0);
         }
     }
-
-    if (mp18c)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mp18c)[0x04 / 4])(mp18c);
-    if (mp188)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mp188)[0x04 / 4])(mp188);
-
-    mTimer158.~cGonzagoTimer();
-    mSub12c[0] = 0;
-    if (mpRef124) {
-        cRefCounted_s00d2_cea0* ref = mpRef124;
-        if (--ref->mRefCount == 0) {
-            ref->mRefCount = 1;
-            (*(void (__thiscall**)(cRefCounted_s00d2_cea0*, int))((void**)ref->mpVtable)[0])(ref, 1);
+    int t1016 = *(int*)((char*)t1002 + 396);
+    if (t1016 != 0) {
+        ((il2c_vc0_s00d2d3d0*)t1016)->s1();
+    }
+    int t1022 = *(int*)((char*)t1002 + 392);
+    if (t1022 != 0) {
+        ((il2c_vc1_s00d2d3d0*)t1022)->s1();
+    }
+    ((SP::cGonzagoTimer*)(t1002 + 344))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((C_00d2c940_s00d2d3d0*)(t1002 + 300))->FUN_00d2c940();
+    int t1036 = *(int*)((char*)t1002 + 292);
+    if (t1036 != 0) {
+        int t1037 = *(int*)((char*)t1036 + 4);
+        *(int*)((char*)t1036 + 4) = (int)(t1037 + (-1));
+        if (t1037 + (-1) == 0) {
+            *(int*)((char*)t1036 + 4) = 1;
+            delete (il2c_vc2_s00d2d3d0*)t1036;
         }
     }
-    if (mPad120)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mPad120)[0x04 / 4])((void*)mPad120);
-
-    mTimer4.~cGonzagoTimer();
-    mTimer3.~cGonzagoTimer();
-    if (mpAllocator)
-        ((::cSPUILayout*)mpAllocator)->Release();
-    mTimer2.~cGonzagoTimer();
-    mTimer1.~cGonzagoTimer();
-    if (mpList)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mpList)[0x04 / 4])(mpList);
-    if (mp4c)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mp4c)[0x04 / 4])(mp4c);
-    if (mp48)
-        (*(void (__thiscall**)(void*))((void**)*(void**)mp48)[0x04 / 4])(mp48);
+    int t1044 = *(int*)((char*)t1002 + 288);
+    if (t1044 != 0) {
+        ((il2c_vc3_s00d2d3d0*)t1044)->s1();
+    }
+    ((SP::cGonzagoTimer*)(t1002 + 256))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)(t1002 + 224))->SP::cGonzagoTimer::~cGonzagoTimer();
+    int t1058 = *(int*)((char*)t1002 + 172);
+    if (t1058 != 0) {
+        ((il2c_vc4_s00d2d3d0*)t1058)->s2();
+    }
+    ((SP::cGonzagoTimer*)(t1002 + 136))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)(t1002 + 104))->SP::cGonzagoTimer::~cGonzagoTimer();
+    int t1072 = *(int*)((char*)t1002 + 96);
+    if (t1072 != 0) {
+        ((il2c_vc5_s00d2d3d0*)t1072)->s1();
+    }
+    int t1078 = *(int*)((char*)t1002 + 76);
+    if (t1078 != 0) {
+        ((il2c_vc6_s00d2d3d0*)t1078)->s1();
+    }
+    int t1084 = *(int*)((char*)t1002 + 72);
+    if (t1084 != 0) {
+        ((il2c_vc7_s00d2d3d0*)t1084)->s1();
+    }
+    *(int*)((char*)t1002 + 64) = (int)g_013ec458;
+    *(int*)((char*)t1002 + 60) = (int)g_013eb394;
+    *(int*)((char*)t1002 + 56) = (int)g_013eb938;
+    ((TimerOwner*)t1002)->Dtor();
 }
 }  // namespace SP
 

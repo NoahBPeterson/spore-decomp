@@ -7688,6 +7688,10 @@ bool DBMethods::FUN_00560470()
     return ok;
 }
 }  // namespace SP
+struct JobRef;
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct JobRef { JobRef * Reset(); };
+struct Wrapper_00567680 { Wrapper_00567680(int); };
 
 // @ 0x00560880
 namespace SP {
@@ -7703,18 +7707,33 @@ bool EcxStubFc::FUN_00560880(void* key, unsigned* out)
 }
 }  // namespace SP
 
+struct C_004769b0_s005608d0 { void FUN_004769b0(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_005608d0 {
+    int v_l36;
+    int v_l32;
+    int dead0[4];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
 // @ 0x005608d0
 namespace SP {
 bool cSPObjectTemplateDB_s0056_1970::IsKeyMatching(const ResourceKey_s0056_1970& key, const Constraint_s0056_1970& c)
 {
-    FUN_004769b0(&mResultSet, 0, mResultSet.begin(), mResultSet.end());
-    FindMatching(&mResultSet, c);
-    for (uint32_t* it = mResultSet.begin(); it != mResultSet.end(); ++it) {
-        const ResourceKey_s0056_1970& k = mAssetList[*it].mKey;
-        if (k.mInstanceID == key.mInstanceID && k.mTypeID == key.mTypeID && k.mGroupID == key.mGroupID)
-            return true;
+    Fr0_005608d0 fb;
+    fb.v_l32 = (int)this + 324;
+    ((C_004769b0_s005608d0*)fb.v_l32)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l32, (unsigned int)*(int*)((char*)fb.v_l32 + 4));
+    ((SP::cSPObjectTemplateDB_s0056_1970*)this)->FindMatching((eastl::vector_set_s0056_1970<unsigned int, eastl::less_s0056_1970<unsigned int>, eastl::sp_vector_allocator_s0056_1970> *)((int)this + 324), *(SP::FunctionalMatch::Constraint_s0056_1970 const*)((unsigned int)&c));
+    fb.v_l8 = *(int*)((char*)this + 324);
+    fb.v_l12 = *(int*)((char*)this + 328);
+    for (; fb.v_l8 != fb.v_l12; fb.v_l8 = fb.v_l8 + 4) {
+        fb.v_l36 = (int)((int)(*(int*)(char*)fb.v_l8 * 80) + *(int*)((char*)this + 20));
+        if ((int)(unsigned char)((*(int*)(char*)fb.v_l36 == *(int*)(char*)&key && (*(int*)((char*)fb.v_l36 + 4) == *(int*)((char*)&key + 4) && *(int*)((char*)fb.v_l36 + 8) == *(int*)((char*)&key + 8))) ? 1 : 0) != 0) {
+            return (bool)(1);
+        }
     }
-    return false;
+    return (bool)(0);
 }
 }  // namespace SP
 
@@ -8824,18 +8843,31 @@ bool FUN_00562c00(void* this_, void* out, ConstraintArg_s0056_2c00 constraint)
 }
 }  // namespace SP
 
+#pragma optimize("y", off)
+struct C_004769b0_s00562ca0 { void FUN_004769b0(unsigned int, unsigned int); };
+struct C_0055c2e0_s00562ca0 { int FUN_0055c2e0(unsigned int, unsigned int); };
+struct C_00565500_s00562ca0 { void FUN_00565500(unsigned int, unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct Fr0_00562ca0 {
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead0[4];
+};
+#pragma pack(pop)
 // @ 0x00562ca0
 namespace SP {
 bool CandidateDBStub::TryFilterCandidates(void* a, void* b, void* pRange)
 {
-    U32Vec* list = (U32Vec*)((char*)this + 0x12c);
-    list->erase(list->mpBegin, list->mpEnd);
-    int* r = (int*)pRange;
-    FUN_00565500(list, (void*)*r, (r[1] - *r) / 0x24);
-    if (!FUN_00562510(list, a))
-        return false;
-    return FUN_0055c2e0(a, (int)b);
+    Fr0_00562ca0 fb;
+    fb.v_l24 = (int)this + 300;
+    ((C_004769b0_s00562ca0*)fb.v_l24)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l24, (unsigned int)*(int*)((char*)fb.v_l24 + 4));
+    fb.v_l28 = (int)((int)(*(int*)((char*)pRange + 4) - *(int*)(char*)pRange) / 36);
+    fb.v_l32 = *(int*)(char*)pRange;
+    ((C_00565500_s00562ca0*)this)->FUN_00565500((unsigned int)((int)this + 300), (unsigned int)fb.v_l32, (unsigned int)fb.v_l28);
+    return (bool)(unsigned char)(unsigned char)(((int)(unsigned char)(int)((SP::cSPObjectTemplateDB_s0056_1970*)this)->GetAssetKeys(*(eastl::vector_s0056_1970<unsigned int, eastl::allocator_s0056_1970>*)((int)this + 300), *(eastl::vector_s0056_1970<ResourceKey_s0056_1970, eastl::allocator_s0056_1970>*)a) != 0 && (int)(unsigned char)((C_0055c2e0_s00562ca0*)this)->FUN_0055c2e0((unsigned int)a, (unsigned int)b) != 0) ? 1 : 0);
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 struct ConstraintVec_s00562d50 {                                       // eastl::vector<FunctionalMatch::Constraint>

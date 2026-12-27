@@ -1631,19 +1631,27 @@ void *cCivModeStrategy::AsInterface(u32 iid)
     }
     return 0;
 }
+namespace SP { void * TribeRelationshipManager(); }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+namespace SP { void * VignetteManager(); }
 
+struct il2c_k3_s00cf7520 { int m0, m1, m2; };
+extern "C" unsigned char g_01581bb4[];
+extern "C" unsigned char g_01581bb8[];
+extern "C" unsigned char g_01581bbc[];
+extern "C" unsigned char g_01581bc0[];
+extern "C" unsigned char g_01581bc4[];
+extern "C" unsigned char g_01581bc8[];
+extern "C" unsigned char g_01581bcc[];
+extern "C" unsigned char g_01581bd0[];
+struct C_0067aaf0_s00cf7520 { int FUN_0067aaf0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, float, float, float, unsigned int, unsigned int); int FUN_0067aaf0(il2c_k3_s00cf7520, unsigned int, unsigned int, float, float, float, unsigned int, unsigned int); };
 // @ 0x00cf7520
 void FUN_00cf7520()
 {
-    SP::GameTimeManager()->IncPauseGate(0x4bf38a7);
-    typedef void (__thiscall *StepFn)(void *self);
-    V3 f = { -1.0f, -1.0f, 0.0f };
-    U3 g1 = { g_1581bb4, g_1581bb8, g_1581bbc };
-    ((StepFn)FUN_0067aaf0)(((void *(__cdecl *)(U3, void *, int, V3, int, int))FUN_0067caf0)(
-        g1, &g_1581bcc, 0, f, 0, 0));
-    U3 g2 = { g_1581bc0, g_1581bc4, g_1581bc8 };
-    ((StepFn)FUN_0067aaf0)(((void *(__cdecl *)(U3, void *, int, V3, int, int))FUN_0067caf0)(
-        g2, &g_1581bd0, 0, f, 0, 0));
+    int t1004 = (int)((int(__cdecl*)(...))&FUN_00b3d380)();
+    ((SP::cGameTimeManager*)t1004)->IncPauseGate(79640743);
+    ((C_0067aaf0_s00cf7520*)((int)((int(__cdecl*)(...))&FUN_0067caf0)()))->FUN_0067aaf0(*(il2c_k3_s00cf7520*)g_01581bb4, (unsigned int)g_01581bcc, 0, -1.0f, -1.0f, (float)0, 0, 0);
+    ((C_0067aaf0_s00cf7520*)((int)((int(__cdecl*)(...))&FUN_0067caf0)()))->FUN_0067aaf0(*(il2c_k3_s00cf7520*)g_01581bc0, (unsigned int)g_01581bd0, 0, -1.0f, -1.0f, (float)0, 0, 0);
 }
 
 // @ 0x00cf75d0
@@ -1866,16 +1874,25 @@ float GetTerrainEditModeHeight()
 // @ 0x00cf7a90
 bool IsCivTriggerActive()
 {
-    i32 kind = *(i32 *)((u8 *)SP::TribeRelationshipManager() + 0x2c);
-    if (kind != 1 && kind != 2) {
-        return false;
-    }
-    if (*(u32 *)((u8 *)SP::TribeRelationshipManager() + 0x148) != 0x5fdca7a2) {
-        if (*(u32 *)((u8 *)SP::TribeRelationshipManager() + 0x148) != 0xb1ea776a) {
-            return false;
+    int t1004 = *(int*)((char*)(int)SP::TribeRelationshipManager() + 44);
+    int il2c_f1 = 0;
+    if (t1004 != 1) {
+        if (t1004 != 2) {
+            il2c_f1 = 1;
         }
     }
-    return true;
+    int il2c_f2 = 0;
+    if (il2c_f1 == 0) {
+        if (*(int*)((char*)(int)SP::TribeRelationshipManager() + 328) != 1608296354) {
+            if (*(int*)((char*)(int)SP::TribeRelationshipManager() + 328) != (-1310034070)) {
+                il2c_f2 = 1;
+            }
+        }
+        if (il2c_f2 == 0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00cf7ad0

@@ -456,32 +456,53 @@ extern "C" int __fastcall FUN_00aa0a90(char* self, int edx_unused)
     *(int*)((char*)(t1004) + 4) = t1004;
     return t1016;
 }
+namespace EA { namespace Swarm { class cIVisualEffect; } }
+struct IdRange;
+struct IdEntry;
+void EmitRanges(IdRange const *, bool, int *, IdEntry **, int *);
+struct PtrVec { EA::Swarm::cIVisualEffect ** erase(EA::Swarm::cIVisualEffect **, EA::Swarm::cIVisualEffect **); };
 
+struct il2c_vc0_s00aa0b00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00aa0b00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc2_s00aa0b00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct C_00aa0a90_s00aa0b00 { void FUN_00aa0a90(); };
 // @ 0x00aa0b00
 void GObj::set_target(int t)
 {
-    if (at<uchar>(this, 0x20) != 0) {
-        void* c = at<void*>(this, 0x248);
-        if (c != 0 && at<int>(this, 0x2c) == 0)
-            ((VFnI)((void**)*(void**)c)[0xc / 4])(c, t);
-        uchar zero = (uchar)(t == 0);
-        at<int>(this, 0x128) = t;
-        at<uchar>(this, 0x21) = zero;
-        if (!zero) {
-            at<uchar>(this, 0x20) = zero;
-            clear_list();
-            unsigned i = 0;
-            if (((at<int>(this, 0x254) - at<int>(this, 0x250)) >> 2) != 0) {
-                do {
-                    void* e = ((void**)at<int>(this, 0x250))[i];
-                    if (((uchar (__thiscall*)(void*))((void**)*(void**)e)[0x10 / 4])(e)) {
-                        void* e2 = ((void**)at<int>(this, 0x250))[i];
-                        ((VFnI)((void**)*(void**)e2)[0xc / 4])(e2, t);
-                    }
-                    i++;
-                } while (i < (unsigned)((at<int>(this, 0x254) - at<int>(this, 0x250)) >> 2));
+    if (*(unsigned char*)((char*)this + 32) != 0) {
+        int t1003 = *(int*)((char*)this + 584);
+        if (t1003 != 0) {
+            if (*(int*)((char*)this + 44) == 0) {
+                ((il2c_vc0_s00aa0b00*)t1003)->s3((int)t);
             }
-            ((Vec250*)op(this, 0x250))->erase((void*)at<int>(this, 0x250), (void*)at<int>(this, 0x254));
+        }
+        unsigned char t1011 = (unsigned char)((int)t == 0);
+        *(int*)((char*)this + 296) = (int)t;
+        *(unsigned char*)((char*)this + 33) = (unsigned char)t1011;
+        if (t1011 == 0) {
+            *(unsigned char*)((char*)this + 32) = (unsigned char)t1011;
+            ((C_00aa0a90_s00aa0b00*)this)->FUN_00aa0a90();
+            int t1019 = (int)this + 592;
+            int t1021 = 0;
+            if ((unsigned int)(((int)(((int)(((int)(*(int*)((char*)t1019 + 4))) - *(int*)t1019)) >> 2))) > 0) {
+                do {
+                    int t1026 = (int)((il2c_vc1_s00aa0b00*)(((int)(*(int*)((char*)(((int)(*(volatile int*)t1019))) + t1021*4)))))->s4();
+                    if ((unsigned char)t1026 != (unsigned char)0) {
+                        ((il2c_vc2_s00aa0b00*)(((int)(*(int*)((char*)(((int)(*(int*)t1019))) + t1021*4)))))->s3((int)t);
+                    }
+                    t1021 = t1021 + 1;
+                } while ((unsigned int)t1021 < (unsigned int)(((int)(((int)(((int)(*(int*)((char*)t1019 + 4))) - *(int*)t1019)) >> 2))));
+            }
+            ((PtrVec*)t1019)->erase((EA::Swarm::cIVisualEffect **)(((int)(*(int*)t1019))), (EA::Swarm::cIVisualEffect **)(((int)(*(int*)((char*)t1019 + 4)))));
         }
     }
 }
@@ -2097,64 +2118,103 @@ void SwarmPath_s00aa83b0::FUN_00aa89d0(float* param_2)
 // @ 0x00aa8d30
 int __cdecl FUN_00aa8d30(int param_1, int param_2, uint32_t* param_3, int param_4)
 {
-    int iVar3;
-    int iStack_4 = 0;
-    EmitRanges(reinterpret_cast<const IdRange*>(param_2 + 0x110), ((*(uint32_t*)(param_2 + 8) >> 0x15) & 1) != 0, &iStack_4,
-               (IdEntry**)&param_3, &param_4);
-    (void)param_1;
-    iVar3 = (*(int*)(param_2 + 0x1b0) - *(int*)(param_2 + 0x1ac)) / 0x58;
-    for (int off = 0; iVar3 > 0; iVar3--, off += 0x58) {
-        uint32_t uVar1 = *(uint32_t*)(off + 8 + *(int*)(param_2 + 0x1ac));
-        uint32_t uVar2 = *(uint32_t*)(off + 0xc + *(int*)(param_2 + 0x1ac));
-        if ((uVar1 & uVar2) != 0xffffffff) {
-            iStack_4++;
-            if (param_4 > 0) {
-                *param_3 = uVar1;
-                param_3[1] = uVar2;
-                param_3[2] = 7;
-                param_3 += 4;
-                param_4--;
+    int v_l4;
+    int t1029;
+    int t1030;
+    int t1032;
+    int t1037;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1053;
+    int t1005 = (int)&param_4;
+    int t1006 = *(int*)((char*)param_2 + 8);
+    int t1007 = (unsigned int)t1006 >> 21;
+    t1006 = (int)&param_3;
+    unsigned char t1009 = (unsigned char)((unsigned char)t1007 & 1);
+    t1007 = (int)&v_l4;
+    int t1012 = (int)param_2 + 272;
+    v_l4 = 0;
+    EmitRanges((IdRange const *)t1012, (bool)((unsigned char)t1009), (int *)t1007, (IdEntry **)t1006, (int *)t1005);
+    t1005 = *(int*)((char*)param_2 + 432);
+    t1006 = t1005 - *(int*)((char*)param_2 + 428);
+    t1007 = t1006 / 88;
+    t1012 = 0;
+    if (t1007 > 0) {
+        t1005 = t1012 + 7;
+        for (int i_0 = 0; i_0 < t1007; ++i_0) {
+            t1006 = *(int*)((char*)param_2 + 428);
+            t1030 = 0; t1029 = (int)(*(int*)((char*)t1012 + t1006 + 8));
+            t1030 = *(int*)((char*)t1012 + t1006 + 12);
+            t1006 = t1029;
+            t1032 = t1006 & t1030;
+            if (t1032 != (-1)) {
+                v_l4 = (int)(v_l4 + 1);
+                if ((int)param_4 > 0) {
+                    t1006 = (int)param_3;
+                    *(int*)t1006 = t1029;
+                    t1032 = (int)param_3;
+                    *(int*)((char*)t1032 + 4) = t1030;
+                    t1030 = (int)param_3;
+                    *(int*)((char*)t1030 + 8) = t1005;
+                    *(int*)&(param_3) = (int)((int)param_3 + 16);
+                    *(int*)&(param_4) = (int)((int)param_4 - 1);
+                }
             }
+            t1012 = t1012 + 88;
         }
     }
-    {
-        uint32_t uVar1 = *(uint32_t*)(param_2 + 0x1ec);
-        if ((*(uint32_t*)(param_2 + 0x1e8) & uVar1) != 0xffffffff) {
-            iStack_4++;
-            if (param_4 > 0) {
-                *param_3 = *(uint32_t*)(param_2 + 0x1e8);
-                param_3[1] = uVar1;
-                param_3[2] = 5;
-                param_3 += 4;
-                param_4--;
-            }
+    t1007 = 0; t1037 = (int)(*(int*)((char*)param_2 + 488));
+    t1007 = *(int*)((char*)param_2 + 492);
+    t1012 = t1037;
+    t1005 = t1012 & t1007;
+    if (t1005 != (-1)) {
+        v_l4 = (int)(v_l4 + 1);
+        if ((int)param_4 > 0) {
+            t1006 = (int)param_3;
+            *(int*)t1006 = t1037;
+            t1032 = (int)param_3;
+            *(int*)((char*)t1032 + 4) = t1007;
+            t1030 = (int)param_3;
+            *(int*)((char*)t1030 + 8) = 5;
+            *(int*)&(param_3) = (int)((int)param_3 + 16);
+            *(int*)&(param_4) = (int)((int)param_4 - 1);
         }
     }
-    {
-        uint32_t uVar1 = *(uint32_t*)(param_2 + 0x1f4);
-        if ((*(uint32_t*)(param_2 + 0x1f0) & uVar1) != 0xffffffff) {
-            iStack_4++;
-            if (param_4 > 0) {
-                *param_3 = *(uint32_t*)(param_2 + 0x1f0);
-                param_3[1] = uVar1;
-                param_3[2] = 5;
-                param_3 += 4;
-                param_4--;
-            }
+    t1007 = 0; t1046 = (int)(*(int*)((char*)param_2 + 496));
+    t1007 = *(int*)((char*)param_2 + 500);
+    t1012 = t1046;
+    t1005 = t1012 & t1007;
+    if (t1005 != (-1)) {
+        v_l4 = (int)(v_l4 + 1);
+        if ((int)param_4 > 0) {
+            t1006 = (int)param_3;
+            *(int*)t1006 = t1046;
+            t1032 = (int)param_3;
+            *(int*)((char*)t1032 + 4) = t1007;
+            t1030 = (int)param_3;
+            *(int*)((char*)t1030 + 8) = 5;
+            *(int*)&(param_3) = (int)((int)param_3 + 16);
+            *(int*)&(param_4) = (int)((int)param_4 - 1);
         }
     }
-    {
-        uint32_t uVar1 = *(uint32_t*)(param_2 + 0x1fc);
-        if ((*(uint32_t*)(param_2 + 0x1f8) & uVar1) != 0xffffffff) {
-            iStack_4++;
-            if (param_4 > 0) {
-                *param_3 = *(uint32_t*)(param_2 + 0x1f8);
-                param_3[1] = uVar1;
-                param_3[2] = 5;
-            }
+    t1007 = 0; t1053 = (int)(*(int*)((char*)param_2 + 504));
+    t1007 = *(int*)((char*)param_2 + 508);
+    t1012 = t1053;
+    t1005 = t1012 & t1007;
+    if (t1005 != (-1)) {
+        v_l4 = (int)(v_l4 + 1);
+        if ((int)param_4 > 0) {
+            t1006 = (int)param_3;
+            *(int*)t1006 = t1053;
+            t1032 = (int)param_3;
+            *(int*)((char*)t1032 + 4) = t1007;
+            t1030 = (int)param_3;
+            *(int*)((char*)t1030 + 8) = 5;
         }
     }
-    return iStack_4;
+    t1007 = v_l4;
+    return t1007;
 }
 
 struct SwarmPosition_s00aa83b0 : Vector3 {

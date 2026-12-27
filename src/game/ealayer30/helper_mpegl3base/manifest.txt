@@ -22,6 +22,8 @@
 ../src/game/ealayer30/helper_mpegl3base.cpp  ??_GcHeightCodec@@UAEPAXI@Z  01168420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116b6a0@@YAXPAUReader@@@Z  0116b6a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116b7a0@@YAXPAUReader@@@Z  0116b7a0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Pull_116b880@@YAHPAUReader@@HHPAH@Z  0116b880  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116b920@@YAXPAUReader@@PAUPatch@@@Z  0116b920  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Close_116bb00@@YAXPAUReader@@@Z  0116bb00  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116bb20@@YAXPAUReader@@PAUPatch@@@Z  0116bb20  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/ealayer30/helper_mpegl3base.cpp  ?Reader_Init_116bdb0@@YAXPAUReader@@PAUPatch@@@Z  0116bdb0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

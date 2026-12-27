@@ -18,6 +18,8 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?LightEffectSub_Read@@YAXPAXHPAULightEffectSub@@@Z  00a99040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?LightEffectSub_CreateAndRead@@YAPAULightEffectSub@@PAXH@Z  00a990d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _Elem1C_copy_range  00a99190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?resize@SwarmRecVec@@QAEXI@Z  00a99a10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?Insert@cElemVec@@QAEXPAUcElem@@PBU2@@Z  00a9a630  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Advance@cTimedState@@QAEXM@Z  00a9ae00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  _FUN_00a9af40  00a9af40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Destroy@cField@@QAEXXZ  00a9b1d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

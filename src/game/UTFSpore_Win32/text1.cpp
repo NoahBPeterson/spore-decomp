@@ -846,29 +846,45 @@ bool SubtitlesMsg::CustomWindowDoMessage(int msgId, void* msg)
     return true;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_0141a884[];
+extern "C" unsigned char g_0141a894[];
+struct C_007f83e0_s00832900 { void FUN_007f83e0(); };
+struct C_0093a560_s00832900 { void FUN_0093a560(unsigned int, unsigned int); };
+#pragma pack(push, 1)
+struct il2c_bc0_s00832900 { virtual void f();  __forceinline il2c_bc0_s00832900() {  } };
+#pragma pack(pop)
 // @ 0x00832900
 Subtitles::Subtitles()
 {
-    rc = 0;
-    vptr1 = &g_vtblSubTmp;
-    vptr0 = &g_vtblSub0;
-    vptr1 = &g_vtblSub1;
-    ((void (__thiscall*)(void*, int, int))FUN_0093a560)((char*)this + 0x10, 5, 0);
-    f28 = 1.0f;
-    f2c = 0.0f;
-    f30 = 1.0f;
-    f34 = 1.0f;
-    b38 = 0;
-    b39 = 0;
-    f3c = 0;
-    ((VFv)FUN_007f83e0)((char*)this + 0x40);
-    mpTextWin = 0;
-    mpWindow = 0;
-    s98 = (uint32_t)((char*)this + 0x9c);
-    s8c = (uint32_t)((char*)this + 0x9c);
-    s88 = (uint32_t)((char*)this + 0x9c);
-    s90 = (uint32_t)((char*)this + 0x29c);
-    *(uint16_t*)((char*)this + 0x9c) = 0;
+    int t1003 = (int)this;
+    *(int*)((char*)t1003 + 4) = 0;
+    ((il2c_bc0_s00832900*)((char*)t1003 + 8))->il2c_bc0_s00832900::il2c_bc0_s00832900();
+    *(int*)t1003 = (int)g_0141a894;
+    *(int*)((char*)t1003 + 8) = (int)g_0141a884;
+    ((C_0093a560_s00832900*)(t1003 + 16))->FUN_0093a560(5, 0);
+    float t1009 = (float)(1.0f);
+    *(float*)((char*)t1003 + 40) = (float)t1009;
+    *(float*)((char*)t1003 + 44) = (float)(float)0;
+    *(float*)((char*)t1003 + 48) = (float)t1009;
+    *(float*)((char*)t1003 + 52) = (float)t1009;
+    *(unsigned char*)((char*)t1003 + 56) = (unsigned char)(0);
+    *(unsigned char*)((char*)t1003 + 57) = (unsigned char)(0);
+    *(int*)((char*)t1003 + 60) = 0;
+    ((C_007f83e0_s00832900*)(t1003 + 64))->FUN_007f83e0();
+    *(int*)((char*)t1003 + 96) = 0;
+    _ReadWriteBarrier();
+    int t1016 = t1003 + 156;
+    *(int*)((char*)t1003 + 100) = 0;
+    *(int*)((char*)t1003 + 152) = t1016;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1003 + 140) = t1016;
+    *(int*)((char*)t1003 + 136) = t1016;
+    *(int*)((char*)t1003 + 144) = (t1016 + 512);
+    *(unsigned short*)t1016 = (unsigned short)(0);
+    int t1019 = t1003;
 }
 extern "C" const char kAllocNameUI[];
 
@@ -1205,33 +1221,46 @@ void WinText::Destroy()
     DestroyWindow();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_014085f0[];
+extern "C" unsigned char g_014453d0[];
+extern "C" unsigned char g_01445410[];
+extern "C" unsigned char g_01445530[];
+struct C_00830150_s00989000 { void FUN_00830150(unsigned int); };
+struct C_00898bd0_s00989000 { void FUN_00898bd0(unsigned int); };
+struct C_0089d820_s00989000 { void FUN_0089d820(unsigned int); };
+struct C_00962a10_s00989000 { void FUN_00962a10(); };
 // @ 0x00989000
 WinText* WinText::Construct()
 {
-    ConstructWindow();
-    uint32_t* slots = reinterpret_cast<uint32_t*>(this);
-    slots[0] = 0x1445530;
-    slots[1] = 0x1445410;
-    slots[0x20c / 4] = 0x14453d0;
-    mTextColor = 0xffffffff;
-    mTextSize = 0.0f;
-    mTextBorder.mLeft = 0.0f;
-    mTextBorder.mTop = 0.0f;
-    mTextBorder.mRight = 0.0f;
-    mTextBorder.mBottom = 0.0f;
-    mTypesetter.EA::Text::Typesetter::Typesetter(0);
-    mLineLayout.EA::Text::LineLayout::LineLayout(0);
-    mLayoutCacheValid = 0;
-    mDropShadow.mSize = 0;
-    mDropShadow.mStrength = 2;
-    mDropShadow.mQuality = 3;
-    mDropShadow.mSizeX = 0.0f;
-    mDropShadow.mSizeY = 0.0f;
-    mDropShadow.mOffsetX = 0.0f;
-    mDropShadow.mOffsetY = 0.0f;
-    mDropShadow.mColor = 0;
-    mDropShadow.SetStrength(2);
-    return this;
+    int t1002 = (int)this;
+    ((C_00962a10_s00989000*)this)->FUN_00962a10();
+    *(volatile int*)((char*)t1002 + 524) = (int)g_014085f0;
+    *(int*)t1002 = (int)g_01445530;
+    *(int*)((char*)t1002 + 4) = (int)g_01445410;
+    *(int*)((char*)t1002 + 524) = (int)g_014453d0;
+    *(int*)((char*)t1002 + 528) = (int)((-1));
+    *(float*)((char*)t1002 + 532) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 536) = (float)(float)0;
+    *(float*)((char*)t1002 + 540) = (float)(float)0;
+    *(float*)((char*)t1002 + 544) = (float)(float)0;
+    *(float*)((char*)t1002 + 548) = (float)(float)0;
+    ((C_0089d820_s00989000*)(t1002 + 552))->FUN_0089d820(0);
+    ((C_00898bd0_s00989000*)(t1002 + 1880))->FUN_00898bd0(0);
+    int t1017 = t1002 + 2060;
+    *(int*)((char*)t1002 + 2056) = 0;
+    *(int*)t1017 = 0;
+    *(int*)((char*)t1017 + 4) = 2;
+    *(int*)((char*)t1017 + 8) = 3;
+    *(float*)((char*)t1017 + 20) = (float)(float)0;
+    *(float*)((char*)t1017 + 24) = (float)(float)0;
+    *(float*)((char*)t1017 + 12) = (float)(float)0;
+    *(float*)((char*)t1017 + 16) = (float)(float)0;
+    *(int*)((char*)t1017 + 36) = 0;
+    ((C_00830150_s00989000*)t1017)->FUN_00830150(2);
+    return (WinText*)t1002;
 }
 
 // @ 0x009890d0
