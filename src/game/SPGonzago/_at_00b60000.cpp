@@ -7,6 +7,7 @@ extern "C" void* gpGlobalUI;   // 0x016c7aa4
 extern "C" char g_146494c[];
 extern "C" char g_14613b8[];
 
+#include "EA/UTFWin/IWindow.h"
 #include "game/types.h"
 #include "SP/cSPTimer.h"
 #include "SP/cGonzagoTimer.h"
@@ -6300,76 +6301,64 @@ void FUN_00b69460(void* pWindow, int mode)
 // @ 0x00b694a0
 static void FUN_00b694a0(Label_s00b6_94a0* e)
 {
+    using EA::UTFWin::IWindow;
+    EA::RectT<float> box;
+    float left = e->mX, top = e->mY;
+    IWindow* w = (IWindow*)e->mpWidget;
     int sel = e->mSel;
-    float bx0 = e->mX, by0 = e->mY, bx1 = e->mX, by1 = e->mY;
-    IV_s00b6_94a0* w = e->mpWidget;
-    if (!e->mFlag) { bx0 = by0 = bx1 = by1 = g_20000; }
-    float box[4];
-    box[0] = bx0 - g_half;
-    box[1] = by0 - g_half;
-    box[2] = bx1 + g_half;
-    box[3] = by1 + g_half;
+    float right = left, bottom = top;
+    if (!e->mFlag) { left = g_20000; top = left; right = left; bottom = left; }
+    box.mLeft = left - g_half;
+    box.mTop = top - g_half;
+    box.mRight = right + g_half;
+    box.mBottom = bottom + g_half;
 
-    IV_s00b6_94a0* wa = 0;
-    IV_s00b6_94a0* wb = 0;
+    IWindow* arrow = 0;
+    IWindow* frame = 0;
     for (int i = 0; i < 4; i++) {
-        IV_s00b6_94a0* a = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(w, 0xf0))(w, g_idsA[i], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(a, 0x7c))(a, 1, 0);
-        if (i == sel) wb = a;
-        IV_s00b6_94a0* b = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(w, 0xf0))(w, g_idsB[i], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(b, 0x7c))(b, 1, 0);
-        if (i == sel) wa = b;
+        IWindow* a = w->GetChild(g_idsA[i], true);
+        a->SetFlag(1, false);
+        if (i == sel) arrow = a;
+        IWindow* b = w->GetChild(g_idsB[i], true);
+        b->SetFlag(1, false);
+        if (i == sel) frame = b;
     }
-    ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0x7c))(wa, 1, 1);
-    ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0x7c))(wb, 1, 1);
-    IV_s00b6_94a0* last;
-    if (wa == wb) {
-        for (unsigned o = 0; o < 0x10; o += 4) {
-            IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, *(int*)((char*)g_widgetIds + o), 1);
-            ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        }
-        last = w;
+    frame->SetFlag(1, true);
+    arrow->SetFlag(1, true);
+    if (arrow == frame) {
+        for (unsigned i = 0; i < 4; i++)
+            arrow->GetChild(g_widgetIds[i], true)->SetFlag(1, true);
+        e->mpWidget2 = (IV_s00b6_94a0*)w->GetChild(0x7392bd8, false);
     } else {
-        int idx = 0;
-        for (int i = 0; i < 4; i++) {
-            IV_s00b6_94a0* q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[g_layout[i * 4]], 1);
-            IV_s00b6_94a0* t = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0xf0))(q, 0x7392bd8, 0);
-            ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(t, 0x7c))(t, 1, 0);
-            AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
+        int side = -1;
+        for (unsigned i = 0; i < 4; i++) {
+            IWindow* t = arrow->GetChild(g_widgetIds[g_layout[i * 4]], true)->GetChild(0x7392bd8, false);
+            t->SetFlag(1, false);
+            AnchorWindowToScreen(&box.mLeft, (UIWindowInterface*)t, 0x300, (UIWindowInterface*)w);
 
-            Vector4 r1 = *(Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x38))(w));
-            IV_s00b6_94a0* par = (IV_s00b6_94a0*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(w, 0x10))(w));
-            Vector4* r2 = (Vector4*)(((void*(__thiscall*)(IV_s00b6_94a0*))VT(par, 0x38))(par));
-            if (r1.x >= r2->x && r1.y >= r2->y && r1.x < r2->z && r1.y < r2->w &&
-                r1.z >= r2->x && r1.w >= r2->y && r1.z < r2->z && r1.w < r2->w) {
-                idx = i;
+            const EA::RectT<float> area = w->GetPhysicalArea();
+            const EA::RectT<float>& parent = w->GetParent()->GetPhysicalArea();
+            if (area.mLeft >= parent.mLeft && area.mTop >= parent.mTop && area.mLeft < parent.mRight && area.mTop < parent.mBottom &&
+                area.mRight >= parent.mLeft && area.mBottom >= parent.mTop && area.mRight < parent.mRight && area.mBottom < parent.mBottom) {
+                side = i;
                 break;
             }
         }
-        e->mSel2 = idx;
-        int* row = g_layout + idx * 4;
-        last = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[0]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0x7c))(last, 1, 1);
-        IV_s00b6_94a0* q;
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[1]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[2]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wa, 0xf0))(wa, g_widgetIds[row[3]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 0);
-
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[0]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[1]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[2]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
-        q = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(wb, 0xf0))(wb, g_widgetIds[row[3]], 1);
-        ((void(__thiscall*)(IV_s00b6_94a0*, int, int))VT(q, 0x7c))(q, 1, 1);
+        if (side < 0) side = 0;
+        e->mSel2 = side;
+        const int* row = &g_layout[side * 4];
+        IWindow* last = arrow->GetChild(g_widgetIds[row[0]], true);
+        last->SetFlag(1, true);
+        arrow->GetChild(g_widgetIds[row[1]], true)->SetFlag(1, false);
+        arrow->GetChild(g_widgetIds[row[2]], true)->SetFlag(1, false);
+        arrow->GetChild(g_widgetIds[row[3]], true)->SetFlag(1, false);
+        frame->GetChild(g_widgetIds[row[0]], true)->SetFlag(1, false);
+        frame->GetChild(g_widgetIds[row[1]], true)->SetFlag(1, true);
+        frame->GetChild(g_widgetIds[row[2]], true)->SetFlag(1, true);
+        frame->GetChild(g_widgetIds[row[3]], true)->SetFlag(1, true);
+        e->mpWidget2 = (IV_s00b6_94a0*)last->GetChild(0x7392bd8, false);
     }
-    IV_s00b6_94a0* win = (IV_s00b6_94a0*)((void*(__thiscall*)(IV_s00b6_94a0*, int, int))VT(last, 0xf0))(last, 0x7392bd8, 0);
-    e->mpWidget2 = win;
-    AnchorWindowToScreen((float*)((Vector4*)box), (UIWindowInterface*)win, 0x300, (UIWindowInterface*)w);
+    AnchorWindowToScreen(&box.mLeft, (UIWindowInterface*)e->mpWidget2, 0x300, (UIWindowInterface*)w);
 }
 
 // @ 0x00b69890
