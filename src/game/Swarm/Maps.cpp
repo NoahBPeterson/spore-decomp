@@ -789,6 +789,13 @@ extern float g_HalfPi;
 
 namespace EA {
 namespace Swarm {
+// The map is one 32-bit pixel per texel, alpha in the top byte.
+struct MapPixel { uint8_t b, g, r, a; };
+static inline float GetMapAlpha(const cMapInfo_s00a7_5dd0& map, int x, int y)
+{
+    return ((const MapPixel*)map.mpPixels40)[(int)map.m20 * y + x].a;
+}
+
 // @ 0x00a76110
 float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
 {
@@ -796,19 +803,9 @@ float cMapInfo_s00a7_5dd0::SampleAlpha(const float* p)
     float fx, fy;
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
-    int stride = (int)m20;
-    const uint8_t* q = (const uint8_t*)mpPixels40;
-    int i0 = stride * cx + cy;
-    int i1 = stride * (cx + 1) + cy;
-
-    float A = (float)q[i0 * 4 + 3];
-    float B = (float)q[i1 * 4 + 3];
-    float C = (float)q[i0 * 4 + 7];
-    float D = (float)q[i1 * 4 + 7];
-
-    float R = (B - A) * fx + A;
-    float S = (D - C) * fx + C;
-    return ((R - S) * fy + R) * (1.0f / 255.0f);
+    float top = Lerp_a75960(GetMapAlpha(*this, cx, cy), GetMapAlpha(*this, cx, cy + 1), fx);
+    float bot = Lerp_a75960(GetMapAlpha(*this, cx + 1, cy), GetMapAlpha(*this, cx + 1, cy + 1), fx);
+    return Lerp_a75960(top, bot, fy) * (1.0f / 255.0f);
 }
 }}
 
