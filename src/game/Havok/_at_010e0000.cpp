@@ -738,46 +738,58 @@ void hkShapeCollectionAgent::staticGetPenetrations(const hkCdBody_s010e0000& bod
 	HK_TIMER_END();
 }
 
+template <class T> static __forceinline T& expandOne(hkArray<T>& a)
+{
+	if (a.m_size == a.getCapacity())
+		hkArrayUtil::_reserveMore(&a, sizeof(T));
+	T* e = a.m_data + a.m_size;
+	a.m_size++;
+	return *e;
+}
+template <class T> static __forceinline void removeAt(hkArray<T>& a, int i) { a.m_size--; a.m_data[i] = a.m_data[a.m_size]; }
+// the position of a shape key in a child array, or -1
+static __forceinline int indexOfKey(const hkShapeCollectionAgent::Child* children, int numChildren, hkShapeKey key)
+{
+	for (int i = 0; i < numChildren; i++)
+	{
+		if (children[i].m_key == key)
+			return i;
+	}
+	return -1;
+}
+static __forceinline hkCollisionAgent* createAgentFor(const hkCdBody_s010e0000& a, const hkCdBody_s010e0000& b, const hkCollisionInput_s010e0000& input, hkContactMgr* mgr)
+{
+	hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
+	const int typeA = a.m_shape->getType();
+	const int typeB = b.m_shape->getType();
+	const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
+	const hkAgentCreateFunc create = dispatcher->m_agent2Func[table[typeA][typeB]].m_createFunc;
+	return create(a, b, input, mgr);
+}
+
 // @ 0x010e0ec0  hkShapeCollectionAgent::updateShapeCollectionFilter
 void hkShapeCollectionAgent::updateShapeCollectionFilter(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkCollisionInput_s010e0000& input)
 {
+	hkCdBody_s010e0000 childBody;
+	childBody.m_parent = &bodyA;
+	childBody.m_motion = bodyA.m_motion;
 	const hkShapeCollection* collection = (const hkShapeCollection*)bodyA.m_shape;
-	int numChild = collection->getNumChildShapes();
-	if (numChild <= 0)
-		return;
-	hkShapeBuffer buffer;
+	const int numChild = collection->getNumChildShapes();
 	hkShapeKey key = collection->getFirstKey();
-	int remaining = numChild;
-	do
+	for (int i = 0; i < numChild; i++)
 	{
-		int found = -1;
-		for (int j = 0; j < m_children.m_size; j++)
-		{
-			if (m_children.m_data[j].m_key == key)
-			{
-				found = j;
-				break;
-			}
-		}
+		hkShapeBuffer buffer;
+		const int found = indexOfKey(m_children.m_data, m_children.m_size, key);
 		if (input.m_filter->isCollisionEnabled(input, bodyB, bodyA, *collection, key))
 		{
-			const hkShape_s010e0000* child = collection->getChildShape(key, buffer);
-			hkCdBody_s010e0000 childBody;
-			childBody.m_shape = child;
+			childBody.m_shape = collection->getChildShape(key, buffer);
 			childBody.m_shapeKey = key;
-			childBody.m_motion = bodyA.m_motion;
-			childBody.m_parent = &bodyA;
 			if (found == -1)
 			{
-				if (m_children.m_size == m_children.getCapacity())
-					hkArrayUtil::_reserveMore(&m_children, 8);
-				Child& entry = m_children.m_data[m_children.m_size];
-				m_children.m_size = m_children.m_size + 1;
+				// not yet handled: add the child with a new agent
+				Child& entry = expandOne(m_children);
 				entry.m_key = key;
-				hkCollisionDispatcher_s010e0000* dispatcher = input.m_dispatcher;
-				const uint8_t (*table)[32] = input.m_createPredictiveAgents ? dispatcher->m_agent2TypesPredictive : dispatcher->m_agent2Types;
-				uint8_t agentType = table[child->getType()][bodyB.m_shape->getType()];
-				entry.m_agent = dispatcher->m_agent2Func[agentType].m_createFunc(childBody, bodyB, input, m_contactMgr);
+				entry.m_agent = createAgentFor(childBody, bodyB, input, m_contactMgr);
 			}
 			else
 			{
@@ -787,11 +799,10 @@ void hkShapeCollectionAgent::updateShapeCollectionFilter(const hkCdBody_s010e000
 		else if (found != -1)
 		{
 			m_children.m_data[found].m_agent->cleanup();
-			m_children.m_size = m_children.m_size - 1;
-			m_children.m_data[found] = m_children.m_data[m_children.m_size];
+			removeAt(m_children, found);
 		}
 		key = collection->getNextKey(key);
-	} while (--remaining != 0);
+	}
 }
 
 // @ 0x010e1220  hkSymmetricAgent<hkShapeCollectionAgent>::getPenetrations
@@ -1042,10 +1053,14 @@ class hkBvTreeStreamAgent_s010c_eb50
 };
 enum { HK_SHAPE_ANY = -1, HK_SHAPE_CONVEX_TYPE = 1, HK_SHAPE_BV_TREE_TYPE = 0x18 };
 
+// the registration functions keep a local with one more word than the table entry
+struct hkAgentFuncsLocal { hkAgentFuncs m_funcs; unsigned int m_reserved; };
+
 // @ 0x010e1720  (the predictive-agent set: factories of the BV-tree stream agent, static functions of hkBvTreeAgent)
 void hkBvTreeAgent::registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dispatcher)
 {
-	hkAgentFuncs funcs;
+	hkAgentFuncsLocal local;
+	hkAgentFuncs& funcs = local.m_funcs;
 	funcs.m_createFunc = (hkAgentCreateFunc)hkBvTreeStreamAgent_createBvTreeShapeAgent;
 	funcs.m_getPenetrationsFunc = hkBvTreeAgent_flippedStaticGetPenetrations;
 	funcs.m_getClosestPointFunc = hkBvTreeAgent_flippedStaticGetClosestPoints;
@@ -1071,6 +1086,13 @@ void hkBvTreeAgent::registerPredictiveAgent(hkCollisionDispatcher_s010e0000* dis
 	dispatcher->registerCollisionAgent(funcs, HK_SHAPE_BV_TREE_TYPE, HK_SHAPE_BV_TREE_TYPE);
 }
 
+// componentwise vector helpers (hkVector4::setAdd4, setSub4, mul4)
+template <class V> static __forceinline void hkSetAdd4(V& self, const V& a, const V& b) { self.x = a.x + b.x; self.y = a.y + b.y; self.z = a.z + b.z; self.w = a.w + b.w; }
+template <class V> static __forceinline void hkSetSub4(V& self, const V& a, const V& b) { self.x = a.x - b.x; self.y = a.y - b.y; self.z = a.z - b.z; self.w = a.w - b.w; }
+template <class V> static __forceinline void hkMul4(V& self, const float& s) { self.x *= s; self.y *= s; self.z *= s; self.w *= s; }
+template <class V> static __forceinline void hkAddScalar4(V& self, float s) { self.x += s; self.y += s; self.z += s; self.w += s; }
+template <class V> static __forceinline void hkSetMid4(V& self, const V& a, const V& b) { self.x = (a.x + b.x) * 0.5f; self.y = (a.y + b.y) * 0.5f; self.z = (a.z + b.z) * 0.5f; self.w = (a.w + b.w) * 0.5f; }
+
 // @ 0x010e17e0
 void hkMoppAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input,
                                    hkCdPointCollector_s010e0000& castCollector, hkCdPointCollector_s010e0000* startCollector)
@@ -1083,36 +1105,15 @@ void hkMoppAgent::staticLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBo
 	bodyA.m_shape->getAabb(bTa, input.m_tolerance, aabb);
 	hkVector4 pathB;
 	pathB.setRotatedInverseDir(*(const hkRotation_s010e0000*)bodyB.m_motion, input.m_path);
-	float tolerance = input.m_tolerance;
-
 	hkMoppAabbCastInput cast;
-	// X87-PRECISION: every (a + b) feeds fmul 0.5 on the stack before the store; the extent differences of x and y stay on
-	// the stack, z and w are stored first.
-	cast.m_from.x = (float)(((hkX87Real)aabb.m_min.x + aabb.m_max.x) * 0.5f);
-	cast.m_input = &input;
+	hkSetMid4(cast.m_from, aabb.m_max, aabb.m_min);
+	hkSetAdd4(cast.m_to, cast.m_from, pathB);
+	hkSetSub4(cast.m_extents, aabb.m_max, aabb.m_min);
 	cast.m_bodyA = &bodyA;
+	hkMul4(cast.m_extents, 0.5f);
+	hkAddScalar4(cast.m_extents, input.m_tolerance);
 	cast.m_bodyB = &bodyB;
-	cast.m_from.y = (float)(((hkX87Real)aabb.m_max.y + aabb.m_min.y) * 0.5f);
-	cast.m_from.z = (float)(((hkX87Real)aabb.m_max.z + aabb.m_min.z) * 0.5f);
-	cast.m_from.w = (float)(((hkX87Real)aabb.m_max.w + aabb.m_min.w) * 0.5f);
-	cast.m_to.x = pathB.x + cast.m_from.x;
-	cast.m_to.y = pathB.y + cast.m_from.y;
-	cast.m_to.z = pathB.z + cast.m_from.z;
-	cast.m_to.w = pathB.w + cast.m_from.w;
-
-	hkX87Real extentX = (hkX87Real)aabb.m_max.x - aabb.m_min.x;
-	hkX87Real extentY = (hkX87Real)aabb.m_max.y - aabb.m_min.y;
-	float extentZ = (float)((hkX87Real)aabb.m_max.z - aabb.m_min.z);
-	float extentW = (float)((hkX87Real)aabb.m_max.w - aabb.m_min.w);
-	float halfX = (float)(extentX * 0.5f);
-	hkX87Real halfY = extentY * 0.5f;
-	hkX87Real halfZ = (hkX87Real)extentZ * 0.5f;
-	float halfW = (float)((hkX87Real)extentW * 0.5f);
-	cast.m_extents.x = (float)((hkX87Real)halfX + tolerance);
-	cast.m_extents.y = (float)(halfY + tolerance);
-	cast.m_extents.z = (float)(halfZ + tolerance);
-	cast.m_extents.w = (float)((hkX87Real)halfW + tolerance);
-
+	cast.m_input = &input;
 	hkMoppAabbCastVirtualMachine machine;
 	machine.aabbCast(cast, castCollector, startCollector);
 	HK_TIMER_END();
@@ -1213,7 +1214,8 @@ hkCollisionAgent* hkMoppAgent::createBvBvAgent(const hkCdBody_s010e0000& a, cons
 // @ 0x010e1c70
 void hkBvTreeAgent::registerAgent(hkCollisionDispatcher_s010e0000* dispatcher)
 {
-	hkAgentFuncs funcs;
+	hkAgentFuncsLocal local;
+	hkAgentFuncs& funcs = local.m_funcs;
 	funcs.m_createFunc = hkBvTreeAgent::createBvTreeShapeAgent;
 	funcs.m_getPenetrationsFunc = hkBvTreeAgent_flippedStaticGetPenetrations;
 	funcs.m_getClosestPointFunc = hkBvTreeAgent_flippedStaticGetClosestPoints;
@@ -1325,6 +1327,23 @@ void hkBvTreeAgent::updateShapeCollectionFilter(const hkCdBody_s010e0000& bodyA,
 	}
 }
 
+// the componentwise minimum / maximum of two vectors, and this += a
+template <class V> static __forceinline void hkSetMin4(V& self, const V& a, const V& b)
+{
+	self.x = a.x < b.x ? a.x : b.x;
+	self.y = a.y < b.y ? a.y : b.y;
+	self.z = a.z < b.z ? a.z : b.z;
+	self.w = a.w < b.w ? a.w : b.w;
+}
+template <class V> static __forceinline void hkSetMax4(V& self, const V& a, const V& b)
+{
+	self.x = a.x > b.x ? a.x : b.x;
+	self.y = a.y > b.y ? a.y : b.y;
+	self.z = a.z > b.z ? a.z : b.z;
+	self.w = a.w > b.w ? a.w : b.w;
+}
+template <class V> static __forceinline void hkAdd4(V& self, const V& a) { self.x += a.x; self.y += a.y; self.z += a.z; self.w += a.w; }
+
 // @ 0x010e1f90
 void hkBvTreeAgent::calcAabbLinearCast(const hkCdBody_s010e0000& bodyA, const hkCdBody_s010e0000& bodyB, const hkLinearCastCollisionInput& input, hkAabb_s010e0000& aabbOut)
 {
@@ -1335,23 +1354,11 @@ void hkBvTreeAgent::calcAabbLinearCast(const hkCdBody_s010e0000& bodyA, const hk
 	hkVector4 pathB;
 	pathB.setRotatedInverseDir(*(const hkRotation_s010e0000*)bodyB.m_motion, input.m_path);
 
-	float minX = (0.0f < pathB.x) ? 0.0f : pathB.x;
-	float minY = (0.0f < pathB.y) ? 0.0f : pathB.y;
-	float minZ = (0.0f < pathB.z) ? 0.0f : pathB.z;
-	float minW = (0.0f < pathB.w) ? 0.0f : pathB.w;
-	float maxX = (0.0f > pathB.x) ? 0.0f : pathB.x;
-	float maxY = (0.0f > pathB.y) ? 0.0f : pathB.y;
-	float maxZ = (0.0f > pathB.z) ? 0.0f : pathB.z;
-	float maxW = (0.0f > pathB.w) ? 0.0f : pathB.w;
-
-	aabbOut.m_min.x = minX + aabbOut.m_min.x;
-	aabbOut.m_min.y = minY + aabbOut.m_min.y;
-	aabbOut.m_min.z = minZ + aabbOut.m_min.z;
-	aabbOut.m_min.w = minW + aabbOut.m_min.w;
-	aabbOut.m_max.x = maxX + aabbOut.m_max.x;
-	aabbOut.m_max.y = maxY + aabbOut.m_max.y;
-	aabbOut.m_max.z = maxZ + aabbOut.m_max.z;
-	aabbOut.m_max.w = maxW + aabbOut.m_max.w;
+	hkVector4 zero; zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
+	hkVector4 minPath; hkSetMin4(minPath, zero, pathB);
+	hkVector4 maxPath; hkSetMax4(maxPath, zero, pathB);
+	hkAdd4(aabbOut.m_min, minPath);
+	hkAdd4(aabbOut.m_max, maxPath);
 }
 
 static inline const hkBvAgentEntryInfo* BvEnd_10e2110(const hkArray<hkBvAgentEntryInfo>& a) { return a.m_data + a.m_size; }
@@ -2285,7 +2292,6 @@ void hkBvTreeAgent::processCollision(const hkCdBody_s010e0000& bodyA, const hkCd
 // ===================================================================================================================
 
 enum { HK_SHAPE_ALL_TYPE_010e4840 = -1, HK_SHAPE_BV_TYPE_010e4840 = 3 };
-struct hkAgentFuncsLocal { hkAgentFuncs m_funcs; unsigned int m_reserved; };
 
 // The shared hkShapeCollection declares slot 9 as getNextKey(unsigned int); the BV-tree traversal needs the
 // slice's two-argument (aabb, keys) spelling at the same vtable slot (+0x24).  Call it through the slot directly

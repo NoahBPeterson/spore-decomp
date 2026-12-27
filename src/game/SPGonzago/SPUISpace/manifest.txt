@@ -157,3 +157,7 @@
 ../src/game/SPGonzago/SPUISpace.cpp  ?FUN_01065f00@@YA?AVKey@ResourceMan@EA@@PAX@Z  01065f00  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?ManageSeti@cSPUISpace_s0106_ada0@@QAEXPBVcCivData@SP@@M@Z  0106b310  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUISpace.cpp  ?UpdateCommButtons@cSPUISpace_s0106_a0a0@@QAEXPAX0@Z  0106a7b0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?ToggleToolUI@cSPUISpace_s0106_da70@@QAEXI@Z  0106e3e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?AddCursors@cSPUISpace_s0106_da70@@QAEXXZ  0106e020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateMissionRollover@cSPUISpace_s0106_a0a0@@QAEPAVIWindow@UTFWin@EA@@IPAXMM@Z  0106a0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUISpace.cpp  ?UpdateActivePlanetInfo@cSPUISpace_s0106_a0a0@@QAEXXZ  0106a4e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

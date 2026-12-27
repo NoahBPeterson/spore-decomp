@@ -58,3 +58,10 @@
 ../src/game/Havok/_at_010f0000.cpp  ?removeObject@hk3AxisSweep@mig_s010f5340@@UAEXPAVhkBroadPhaseHandle_s010f5340@2@AAV?$hkArray@VhkBroadPhaseHandlePair_d0b0@mig_s010f5340@@@2@@Z  010f5e80  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?hkGsk_cacheInit@mig_s010ff6d0@@YAPAXABUhkAgent3Input@1@PAUhkAgentEntry_s010ff6d0@1@PAX@Z  010ff820  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010f0000.cpp  ?recoverFromStepFailure@hkContinuousSimulation@mig_s010f43c0@@UAE?AW4hkStepResult@2@PAVhkWorld_s010f43c0@2@W432@@Z  010f4850  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkRecordBlockArrayRemove@mig_s010fadd0@@YAXPAUhkRecordBlockArray@1@PAUhkPairRecord@1@@Z  010fbc50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  __hkAgentNnMachine_AppendTrack  010fc090  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?updateNodesAfterInsert@hk3AxisSweep@mig_s010f43c0@@IAEXPAUhkBpNode@2@HAAU32@@Z  010f4ab0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?updateNodesAfterDelete@hk3AxisSweep@mig_s010f43c0@@IAEXPAUhkBpNode@2@HAAU32@@Z  010f4c60  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?mergeBatch@hkBpAxis@hk3AxisSweep@mig_s010f43c0@@QAEXPAUhkBpNode@3@HHHPAUhkBpEndPoint@3@@Z  010f4f50  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?setBitsBasedOnXInterval@hk3AxisSweep@mig_s010f43c0@@QBEXHHABUhkBpNode@2@GPAI@Z  010f5150  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010f0000.cpp  ?hkLs_doSimpleCollisionResponse@@YAXPAVhkWorld_s010e_f580@@ABUhkToiEvent@@MAAUhkArrayEntity@@@Z  010f03d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -151,4 +151,12 @@
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateScatterTexture@cTerrainSphere7@@QAEXPAUcScatterViewer@@PAURaster_s00f9_df20@@PBXI@Z  00f9df20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?UpdateLightingRegions@cTerrainSphere@SP@@QAEXPAUcRenderStats@2@@Z  00fa6870  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?GenerateImpostor@cTerrainSphere@@QAEXI@Z  00fa1650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddPaintDecalsFromModels@cTerrainSphere_s00fa_5610@@QAEXPAX@Z  00fa6130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddModelsAndEffects@cTerrainSphere_s00fa_6480@@QAEXXZ  00fa7010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?CreateDecal@cTerrainSphere_s00fa_6480@@QAEPAXHPAX0M@Z  00fa6a50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?AddModelFootprint@cTerrainSphere_s00fa_6480@@QAEIPBXPAX@Z  00fa6c60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?QuadDetailTest@cTerrainSphere_s00f9_77c0@@QAE_NPBUViewFrame@@PBMPAM@Z  00f97960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientationV@cTS143@@QAE?AUcSurfaceOrientation@@ABUcSPVector3@@ABU2@@Z  00f9c960  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientation@cTS143@@QAE?AUcSurfaceOrientation@@ABUcSPVector3@@0@Z  00f9c660  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPTerrain/SPTerrainSphere.cpp  ?BuildSurfaceOrientationFromDir@TerrainSphereQ@@QBE?AUcSurfaceOrientation@@ABUVec3@@@Z  00fa0130  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPTerrain/SPTerrainSphere.cpp  ?RenderColorMap@cTS142@@QAEXPAUcRenderStats@SP@@I@Z  00f9fe70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

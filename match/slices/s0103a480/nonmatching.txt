@@ -1,5 +1,4 @@
 # <va> <diff-bytes> <reason>
-0103a7d0  22  regalloc: message test is a switch on an unsigned value. Left: retail keeps the loop index and the held noun in memory, probably an inlined vector erase with a smart pointer; flags: /O2 /MD /Gy /TP /arch:SSE
 0103aa00  33  other: wall: retail converts the amount with an inlined fnstcw / or 0xc00 / fistp qword chain between the argument stores, which this compiler only does through a call to _ftol2 (docs/codegen.md 9.7). The rest follows retail; flags: /O2 /MD /Gy /TP /arch:SSE
 
 

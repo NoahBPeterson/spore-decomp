@@ -1,2 +1,1 @@
 # va  diff-bytes  reason   (all compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-0103b950 589  cSPSpaceTrading::ModifyTrade (/O2 /MD /Gy /TP /arch:SSE /fp:fast): buy/proposal/apply branches, money+balance vs GetItemValue, cargo-count clamp, AdjustTradeValue/GetTradeBalance/FindStoreItem, item id switches and the property-key 0xb978c47a/0x34f1a4a scaffolding; not byte-exact: register roles and the many stack temporaries differ throughout

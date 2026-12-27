@@ -1,0 +1,3 @@
+# source  symbol  va  flags
+../src/game/Havok/hkHingeJacobians.cpp  ?buildJacobian@hkHingeLimitsData_s0109_60e0@@UAEXABVhkConstraintQueryIn_s0109_60e0@@AAVhkConstraintQueryOut_s0109_60e0@@@Z  01096640  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/hkHingeJacobians.cpp  ?buildJacobian@hkHingeConstraintData_s0109_60e0@@UAEXABVhkConstraintQueryIn_s0109_60e0@@AAVhkConstraintQueryOut_s0109_60e0@@@Z  01096c70  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

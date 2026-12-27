@@ -281,7 +281,7 @@ struct cItemVec {                       // sp_ref_vector<T>
     cInvItem** mBegin;                  // +0x00
     cInvItem** mEnd;                    // +0x04
     cInvItem** mCap;                    // +0x08
-    void FUN_00f14270(cInvItem** end, cInvItem** val);      // 0x00f14270
+    __declspec(noalias) void FUN_00f14270(cInvItem** end, cInvItem** val);      // 0x00f14270
     void FUN_005c2170(cInvItem** first, cInvItem** last);   // 0x005c2170
 };
 struct cFillEntry {                     // 12-byte FillEntry
@@ -1075,72 +1075,79 @@ void cSPPlayerInventory::FUN_00ff4b10(cInvItem* item)
     }
     if (item != 0) item->v08();}
 
+// A counted reference to an inventory item.
+struct tInvItemRef {
+    cInvItem* mpObject;
+    tInvItemRef() : mpObject(0) {}
+    tInvItemRef(cInvItem* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    tInvItemRef(const tInvItemRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~tInvItemRef() { if (mpObject) mpObject->Release(); }
+    __forceinline void** AsOutParam()
+    {
+        if (mpObject) {
+            cInvItem* const pOld = mpObject;
+            mpObject = 0;
+            pOld->Release();
+        }
+        return (void**)&mpObject;
+    }
+};
+struct tPropertyListRef {
+    PropertyValue* mpObject;
+    tPropertyListRef() : mpObject(0) {}
+    ~tPropertyListRef() { if (mpObject) mpObject->p04(); }
+    __forceinline void** AsOutParam()
+    {
+        if (mpObject) {
+            PropertyValue* const pOld = mpObject;
+            mpObject = 0;
+            pOld->p04();
+        }
+        return (void**)&mpObject;
+    }
+};
+struct tToolManagerRef {
+    cToolMgr* mpObject;
+    tToolManagerRef(cToolMgr* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    ~tToolManagerRef() { if (mpObject) mpObject->Release(); }
+};
+static __forceinline void PushItem(cItemVec& items, const tInvItemRef& item)
+{
+    if (items.mEnd < items.mCap)
+        ::new ((void*)items.mEnd++) tInvItemRef(item);
+    else
+        items.FUN_00f14270(items.mEnd, (cInvItem**)&item);
+}
+static __forceinline int GetEntryCount(const cSSO& value) { return (value.mFlags & 0x30) != 0 ? value.mSize : value.mSSOCount != 0; }
+static __forceinline const cFillEntry* GetEntries(const cSSO& value)
+{
+    return (const cFillEntry*)((value.mFlags & 0x30) != 0 ? value.mpHeapBegin : (value.mSSOCount != 0 ? &value : 0));
+}
 // @ 0x00ff4b90
 void cSPPlayerInventory::UseToolSet(u32 set)
 {
-    PropertyValue* prop = 0;
-    void* pm = SP::PropertyManager();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
-    }
-    ((cPropMgr*)pm)->q2c(0x59252ee9, 0x30608f0b, (void**)&prop);
-    if (prop == 0) return;
-    if (prop->p1c(set) == 0) return;
-    mInventoryItems.FUN_005c2170(mInventoryItems.mBegin, mInventoryItems.mEnd);
-    ((cSpaceInvBase*)this)->w94(10);
-    void* tm = SP::ToolManager();
-    if (tm != 0) ((cToolMgr*)tm)->r00();
-    cSSO* vec = (cSSO*)prop->p28_(set);
-    u16 f = vec->mFlags;
-    cFillEntry* data;
-    int count;
-    if ((f & 0x30) != 0) {
-        data = (cFillEntry*)vec->mpHeapBegin;
-        count = vec->mSize;
-    } else {
-        data = vec->mSSOCount ? (cFillEntry*)vec : 0;
-        count = vec->mSSOCount ? 1 : 0;
-    }
-    void* out = 0;
-    if (count > 0) {
-        do {
-            cFillEntry entry;
-            entry.m0 = *(void**)data;
-            entry.m4 = 0;
-            entry.m8 = 0;
-            if (out != 0) {
-                cInvItem* old = (cInvItem*)out;
-                out = 0;
-                old->v08();
-            }
-            ((cToolMgr*)tm)->CreateToolFromToolID(&entry, &out);
-            if (out != 0) {
-                cInvItem* made = (cInvItem*)out;
-                made->v04();
-                if (mToolSet.mEnd < mToolSet.mCap) {
-                    cInvItem** slot = mToolSet.mEnd;
-                    mToolSet.mEnd = slot + 1;
-                    if (slot != 0) {
-                        *slot = made;
-                        made->v04();
-                    }
-                } else {
-                    mToolSet.FUN_00f14270(mToolSet.mEnd, &made);
-                }
-                if (made != 0) made->v08();
-            }
-            data = data + 1;
-            count = count - 1;
-        } while (count != 0);
-    }
-    if (out != 0) ((cInvItem*)out)->v08();
-    if (tm != 0) ((cToolMgr*)tm)->r04();
-    if (prop != 0) {
-        PropertyValue* old = prop;
-        prop = 0;
-        old->p04();
+    tPropertyListRef list;
+    cPropMgr* const pPropertyManager = (cPropMgr*)SP::PropertyManager();
+    pPropertyManager->q2c(0x59252ee9, 0x30608f0b, list.AsOutParam());
+    if (list.mpObject != 0 && list.mpObject->p1c(set)) {
+        cItemVec& items = mInventoryItems;
+        items.FUN_005c2170(items.mBegin, items.mEnd);
+        w94(10);
+        tToolManagerRef manager((cToolMgr*)SP::ToolManager());
+        tInvItemRef tool;
+        const cSSO& tools = *(const cSSO*)list.mpObject->p28_(set);
+        const int nCount = GetEntryCount(tools);
+        ((V_00d01790*)&items)->f(nCount);
+        const cFillEntry* const pTools = GetEntries(tools);
+        for (int i = 0; i < nCount; ++i) {
+            cFillEntry key;
+            key.m0 = pTools[i].m0;
+            key.m4 = 0;
+            key.m8 = 0;
+            manager.mpObject->CreateToolFromToolID(&key, tool.AsOutParam());
+            if (tool.mpObject != 0)
+                PushItem(items, tInvItemRef(tool.mpObject));
+        }
     }
 }
 

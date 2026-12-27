@@ -1,2 +1,1 @@
 010acbf0 992 complete hkStabilizedBallSocketConstraintBuildJacobian (/vc71 /O2 /MD /Gy /TP): source complete (3 basis rows, tau clamp, inertia/cfm); x87 row-loop schedule and basis-pointer strength reduction differ; equiv FAIL (same trap-on-soup class as 010ac8f0)
-010ad140 46 complete hkMatrix6 copy ctor (/vc71 /O2 /MD /Gy /TP): identical 12-dword x4 register scheme; only the compiler-chosen pointer base offsets differ (orig src+0x18/dst+0x1c vs ours src+8/dst+0xc); equiv PASS

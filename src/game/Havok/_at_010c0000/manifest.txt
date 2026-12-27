@@ -167,3 +167,10 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkConvexTransformShape@@QBEXABVhkTransform_s010c_aa30@@MAAVhkAabb_s010c_aa30@@@Z  010ca630  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?castRay@hkConvexTransformShape@@QBE?AVhkBool_s010c_aa30@@ABUhkShapeRayCastInput_s010ca580@@AAUhkShapeRayCastOutput_s010ca580@@@Z  010ca760  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getSupportingVertex@hkConvexTransformShape@@QBEXABUhkVector4_s010ca580@@AAUhkCdVertex_s010ca580@@@Z  010ca940  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?convertVertexIdsToVertices@hkConvexVerticesShape_s010c0f80@@UBEXPBGHPAVhkCdVertex_s010c0f80@@@Z  010c1520  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?calcAabb@hkAabbUtil_s010c0f80@@SAXABVhkTransform_s010c0f80@@ABVhkVector4_s010c0f80@@1MAAUhkAabb_s010c0f80@@@Z  010c16b0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getClosestPoints@hkMultiRayConvexAgentBase_s010cfcf0@@QAEXABVhkCdBody_s010cfcf0@@0ABUhkCollisionInput_s010cfcf0@@PAX@Z  010cf0d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?staticGetClosestPoints@hkMultiRayConvexAgentBase_s010cfcf0@@SAXABVhkCdBody_s010cfcf0@@0ABUhkCollisionInput_s010cfcf0@@PAX@Z  010cf470  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?processCollision@hkMultiRayConvexAgent_s010cfcf0@@UAEXABVhkCdBody_s010cfcf0@@0ABUhkProcessCollisionInput_s010cfcf0@@AAUhkProcessCollisionOutput_s010cfcf0@@@Z  010cf8d0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkSphereShape_s010c_3860@@UBE?AVhkBool_s010c_3860@@ABUhkShapeRayCastInput_s010c_3860@@AAUhkShapeRayCastOutput_s010c_3860@@@Z  010c3880  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkTriangleShape@@UBEXABVhkTransform_s010c_3860@@MAAVhkAabb_s010c_3860@@@Z  010c4140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

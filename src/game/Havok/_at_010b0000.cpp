@@ -5,10 +5,7 @@
 #include "game/types.h"
 #include "hkVector4.h"
 #include <math.h>
-void _hkPoweredChain_RestoreVelocityValue(int, int, unsigned char const*, float*);  // 0x010aed40
-class hkVector8;
-struct hkPoweredChainSolverInfo;
-void _hkPoweredChain_AccumulateConstraintVelocities(hkPoweredChainSolverInfo*, hkVector8*);  // 0x010aef10
+#include "hkPoweredChain.h"
 
 // ---- items of slice s010b0b50 begin (TODO(rewrite): local stubs, replace by canonical classes)
 #define HK_FORCE_INLINE __forceinline
@@ -1156,7 +1153,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
     while (constraintIndex >= 0) {
         hkPoweredChain_UpdateLuDecomposition(constraintIndex, info.m_numConstraints, info.m_motorInfo,
                                              info.m_matrices);
-        _hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, (unsigned char const*)&info, (float*)info.m_rhs);
+        _hkPoweredChain_RestoreVelocityValue(constraintIndex, motorIndex, &info, info.m_rhs);
         _hkPoweredChain_AccumulateConstraintVelocities(&info, info.m_velocities);
         constraintIndex = -1;
         motorIndex = -1;

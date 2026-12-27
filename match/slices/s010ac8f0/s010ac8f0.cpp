@@ -7,7 +7,7 @@
 //  010acbf0  hkStabilizedBallSocketConstraint::buildJacobian (3 rows, identity basis)
 //  010ad020  hkConstraintBuildJacobian::buildJacobianAndSetData<T, N>  (N=4 layout, sizeof(hkMatrix6)=0xa0)
 //  010ad0b0  hkConstraintBuildJacobian::buildJacobianAndSetData<T, N>  (N=3 layout, sizeof=0x10*n)
-//  010ad140  hkMatrix6::hkMatrix6(const hkMatrix6&)
+//  010ad140  hkMatrix6 copy constructor: src/game/Havok/_at_010ac8f0.cpp
 //  010ad1c0  hkPoweredChain_ApplyMotorStatesToRows
 //  010ad2d0  hkPoweredChain_DisableMotorInMatrixRow_NextConstraint
 //  010ad360  hkPoweredChain_OverwriteVelocityWithExplicitImpulse
@@ -376,33 +376,6 @@ extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkReal* dirA
     } while (--remaining != 0);
 
     // (the do/while above runs exactly 3 times; see the count handling)
-}
-
-// =========================================================================================================
-// 010ad140 -- hkMatrix6::hkMatrix6(const hkMatrix6&)
-// =========================================================================================================
-// @ 0x010ad140
-hkMatrix6::hkMatrix6(const hkMatrix6& o)
-{
-    hkReal* dst = &m_m[0][0].m_col0.x;
-    const hkReal* src = &o.m_m[0][0].m_col0.x;
-    int n = 4;
-    do {
-        dst[0]  = src[0];
-        dst[1]  = src[1];
-        dst[2]  = src[2];
-        dst[3]  = src[3];
-        dst[4]  = src[4];
-        dst[5]  = src[5];
-        dst[6]  = src[6];
-        dst[7]  = src[7];
-        dst[8]  = src[8];
-        dst[9]  = src[9];
-        dst[10] = src[10];
-        dst[11] = src[11];
-        dst += 0xc;
-        src += 0xc;
-    } while (--n);
 }
 
 // =========================================================================================================
