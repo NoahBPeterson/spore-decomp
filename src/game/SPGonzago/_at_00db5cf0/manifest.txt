@@ -1,0 +1,2 @@
+# source (relative to match/)   symbol   original VA   [cl flags override]
+../src/game/SPGonzago/_at_00db5cf0.cpp  ??AMemberMap@@QAEAAUMemberInfo@@ABQAUObject_s00db_86a0@@@Z  00db5cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

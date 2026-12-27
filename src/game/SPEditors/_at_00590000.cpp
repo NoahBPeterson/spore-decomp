@@ -1795,7 +1795,7 @@ bool RefPair59d300::Equals(const RefPair59d300& o) const
 // @ 0x00597650
 // @ 0x005976d0
 // @ 0x00597910
-// @ 0x00597a20
+// 0x00597a20
 // @ 0x00597b80
 // @ 0x00597e00
 

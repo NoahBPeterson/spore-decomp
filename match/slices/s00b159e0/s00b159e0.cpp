@@ -21,19 +21,6 @@ template<class R, class A1, class A2, class A3, class A4, class A5>
 static inline R vcall5(void* p, int off, A1 a1, A2 a2, A3 a3, A4 a4, A5 a5)
 { return ((R(__thiscall*)(void*, A1, A2, A3, A4, A5))g_vfn(p, off))(p, a1, a2, a3, a4, a5); }
 
-// @ 0x00b15a80
-bool cTerrainCameraController::FUN_00b15a80(int delta, float x, float y, int flag)
-{
-    mInput.OnMouseWheel(delta, x, y, flag);
-    if (flag == 0)
-    {
-        FUN_00b148c0(0.0f, 0.0f, (float)delta * m2a0, 0.0f);
-        m294 = mCameraDistance.target;
-        m13 = true;
-    }
-    return false;
-}
-
 // Rebuilds the four Hermite splines (distance, pitch, anchor direction, orientation) the
 // terrain camera follows while a target is being approached. The mid knots of the distance and
 // pitch splines are bent towards mTiltDistance / the maximum pitch by a smoothstep of the

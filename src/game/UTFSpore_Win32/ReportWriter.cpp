@@ -766,3 +766,5 @@ bool EA::Debug::ReportWriter::WriteStackMemoryView(unsigned char const * lo, uns
 
 // Globals this file owns
 DWORD g_pageSize;   // 0x01667b80
+
+// @ 0x0091ff10 is the compiler-written scalar deleting destructor (??_G) of ReportWriter.

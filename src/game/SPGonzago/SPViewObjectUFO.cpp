@@ -640,7 +640,7 @@ struct cSPSimulatorPlayerUFO {
 };
 extern "C" void*   FUN_01021240() throw(...);                                           // @0x1021240
 namespace SP { struct cStarMap_s0104_4360 { bool IsSlotSet(int slot); }; }   // @0x10449e0
-SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // @0x1046fc0 (cStarMap::Instance)
+SP::cStarMap_s0104_4360* SP_FUN_1046fc0();                         // 0x1046fc0 (cStarMap::Instance)
 struct cSPUFOGfx_s00e9_98d0 {
     u8      pad00[0x0c];                 // +0x000
     cSpatialObject* mpNoun;              // +0x00c the UFO shown

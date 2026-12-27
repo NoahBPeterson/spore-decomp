@@ -22,48 +22,14 @@ struct VObj {                       // object at cAppModeEditorBase+0x8c
     virtual void slot0(int);
     virtual int  slot1();
 };
-struct VCheck {                     // object at cAppModeEditorBase+0x7c
-    char pad0[0x8c + 0x8c];         // enough that the direct callee is externally visible
-    bool SomeCheck();               // 0x628930
-};
-
-struct IWindowManager {             // WindowManager() 0x67caa0
-    PV16 PV4 PV2
-    virtual void SetVisible(int, void*);          // +0x58
-};
-
-struct IPaletteInner {              // *[self+0x78]+0x8c
-    PV16 PV8 PV4 PV2 PV
-    virtual void SetMode(int, int);               // +0x7c
-};
-
-struct IMovieSystem {               // MovieSystem() 0x67cb10
-    PV8 PV4
-    virtual bool IsSomething();                   // +0x30
-};
-
-struct IAppSystem {                 // AppSystem() 0x67dd00
-    PV8 PV4 PV
-    virtual bool IsSomething();                   // +0x34
-};
-
-struct IAssetBrowser {              // AssetBrowser() 0x401030
-    char pad0[0x1c];
-    bool mbActive;                                // +0x1c
-};
 
 struct IPlayerUI {                  // *[self+0x74]+0xc
     PV8 PV4 PV2
     virtual bool IsUIGroupEnabled(uint32_t);      // +0x38
 };
 
-IWindowManager* __cdecl WindowManager();
-IMovieSystem*   __cdecl MovieSystem();
-IAppSystem*     __cdecl AppSystem();
-IAssetBrowser*  __cdecl AssetBrowser();
 void*           __cdecl EditorTuning();
 void*           __cdecl FXManager();
-bool  __cdecl SomeModeCheck();                    // 0x628930
 
 // --- TestCondition (0x575810) helpers ---
 struct IConfigManager {             // ConfigManager() 0x67dd30
@@ -168,28 +134,6 @@ int cAppModeEditorBase::GetSomething2()
     return v;
 }
 
-// @ 0x00575eb0
-bool cAppModeEditorBase::SomeBool(char param)
-{
-    if (param == 0) {
-        if (AssetBrowser()->mbActive == 0) {
-            if (!MovieSystem()->IsSomething()) {
-                if (Value<char>(Field<void>(this, 0x7c), 0x3709) == 0) {
-                    if (!AppSystem()->IsSomething()) {
-                        if (Ref<int>(this, 0x31c) == 2) {
-                            if (Field<VCheck>(this, 0x7c)->SomeCheck())
-                                return true;
-                        } else {
-                            return true;
-                        }
-                    }
-                }
-            }
-        }
-    }
-    return false;
-}
-
 // @ 0x005757b0
 void cAppModeEditorBase::StopSomething()
 {
@@ -207,15 +151,6 @@ void cAppModeEditorBase::StopSomething()
         }
         ByteRef(this, 0x4d4) = 0;
     }
-}
-
-// @ 0x00575f20
-void cAppModeEditorBase::SetupCameraUI()
-{
-    IWindowManager* wm = WindowManager();
-    Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c)->SetMode(1, 1);
-    wm->SetVisible(1, Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c));
-    wm->SetVisible(0, Field<IPaletteInner>(Field<void>(this, 0x78), 0x8c));
 }
 
 // ---------------------------------------------------------------------------
@@ -376,105 +311,6 @@ void cAppModeEditorBase::UpdateSpineVertebra(uint32_t ms)
         Field<cSpineHelper>(this, 0x14c)->SetEnabled(1);
     else
         Field<cSpineHelper>(this, 0x14c)->SetEnabled(0);
-}
-
-// ---------------------------------------------------------------------------
-// Camera mode toggle (0x575f70)
-// ---------------------------------------------------------------------------
-struct IModeHost {                               // object at *[self+0x20]
-    PV16 PV4
-    virtual void* GetCameraHost();               // +0x50
-};
-struct ICameraHostA {                            // result of GetCameraHost()
-    PV8 PV4 PV2
-    virtual void* GetActiveCamera();             // +0x38
-};
-namespace SP { class cEditorCameraController; }
-struct ICameraHostB {                            // result of GetActiveCamera()
-    PV2 PV
-    virtual SP::cEditorCameraController* QueryCamera(uint32_t id);   // +0x0c
-};
-struct IMessageManager {                         // singleton returned by MessageManager() 0x401050
-    int  HasPending(uint32_t id);                // 0x45b210
-    void Flush(uint32_t id);                     // 0x45b150
-    void Deactivate(uint32_t id, int flag);      // 0x45ae10
-};
-IMessageManager* __cdecl MessageManager();       // 0x401050
-
-namespace SP {
-class cEditorCameraController {                  // camera object returned by QueryCamera()
-public:
-    void SetCenterCameraOffset();                // 0x5a2370
-    void SetPartModeCameraOffset();              // 0x5a2400
-    void SetPaintModeCameraOffset();             // 0x5a24c0
-};
-}
-
-struct cCameraHandle {                           // object at *[self+0xa0/0xa4/0xa8]
-    char     pad0[4];
-    uint32_t mFlags;                             // +0x04
-};
-struct cAppModeEditorLayout {                    // named view of the SP editor object
-    char           pad00[0x20];
-    IModeHost*     mpModeHost;                   // +0x20
-    char           pad24[0x50];
-    unsigned char  mCameraMode;                  // +0x74
-    char           pad75[0x2b];
-    cCameraHandle* mpCameraA;                    // +0xa0
-    cCameraHandle* mpCameraB;                    // +0xa4
-    cCameraHandle* mpCameraC;                    // +0xa8
-    char           padAC[0x1d0];
-    uint32_t       mMsgId1;                      // +0x27c
-    uint32_t       mMsgId2;                      // +0x280
-    char           pad284[0x2c];
-    unsigned char  mCameraModeActive;            // +0x2b0
-    char           pad2b1[0x6b];
-    int            mCameraTargetMode;            // +0x31c
-};
-
-// @ 0x00575f70
-void cAppModeEditorBase::ToggleCameraMode()
-{
-    cAppModeEditorLayout* s = (cAppModeEditorLayout*)this;
-    if (s->mCameraModeActive == 0)
-        return;
-    ICameraHostA* a = (ICameraHostA*)s->mpModeHost->GetCameraHost();
-    ICameraHostB* b = (ICameraHostB*)a->GetActiveCamera();
-    if (b == 0)
-        return;
-    SP::cEditorCameraController* cam = b->QueryCamera(0x29da727);
-    if (cam == 0)
-        return;
-    int mode = s->mCameraTargetMode;
-    if (mode != 1 && mode != 0)
-        return;
-    if (s->mCameraMode != 0) {
-        cam->SetCenterCameraOffset();
-        if (s->mpCameraA) s->mpCameraA->mFlags &= ~1u;
-        if (s->mpCameraC) s->mpCameraC->mFlags &= ~1u;
-        if (s->mpCameraB) s->mpCameraB->mFlags &= ~1u;
-        if (MessageManager()->HasPending(s->mMsgId1))
-            MessageManager()->Flush(s->mMsgId1);
-        if (MessageManager()->HasPending(s->mMsgId2))
-            MessageManager()->Flush(s->mMsgId2);
-    } else {
-        if (mode == 0)
-            cam->SetPartModeCameraOffset();
-        else if (mode == 1)
-            cam->SetPaintModeCameraOffset();
-        if (s->mpCameraA) s->mpCameraA->mFlags |= 1u;
-        if (s->mpCameraC) s->mpCameraC->mFlags |= 1u;
-        if (s->mpCameraB) s->mpCameraB->mFlags |= 1u;
-        if (MessageManager()->HasPending(s->mMsgId1))
-            MessageManager()->Flush(s->mMsgId1);
-        if (MessageManager()->HasPending(s->mMsgId2))
-            MessageManager()->Flush(s->mMsgId2);
-        if (s->mMsgId1)
-            MessageManager()->Deactivate(s->mMsgId1, 1);
-        if (s->mMsgId2)
-            MessageManager()->Deactivate(s->mMsgId2, 1);
-    }
-    s->mCameraMode = (s->mCameraMode == 0);
 }
 
 // @ 0x00575810

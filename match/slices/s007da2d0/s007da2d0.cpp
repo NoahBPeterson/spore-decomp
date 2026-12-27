@@ -428,45 +428,6 @@ void SP::cMouseCameraController::Update(int a, void* ed)
 }
 
 // ===========================================================================
-// 0x007dad80  create/obtain an offline effect object
-// ===========================================================================
-struct IOfflineHost;
-struct IOfflineEffect {
-    virtual void v00(); virtual void v01(); virtual void v02();
-    virtual void v03(int);
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
-    virtual void v12();
-    virtual void v13();
-    virtual void v14(); virtual void v15();
-    virtual void v16();
-};
-struct IOfflineHost {
-    virtual IOfflineEffect* v00(int);
-    virtual void v01(); virtual void v02();
-    virtual void v03(); virtual void v04(); virtual void v05();
-    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
-    virtual void v10(); virtual void v11(); virtual void v12();
-    virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18();
-    virtual IOfflineEffect* v19(int, const char*);
-    virtual void v20();
-    virtual IOfflineEffect* v21(int);
-};
-
-IOfflineEffect* FUN_007dad80(IOfflineHost* host)
-{
-    IOfflineEffect* e = host->v21(0x264fc2b);
-    if (!e) {
-        e = host->v19(0x264fc2b, "OfflineEffects");
-        e->v03(4);
-    }
-    e->v13();
-    e->v16();
-    return e;
-}
-
-// ===========================================================================
 // 0x007dade0  SP::SetEffectSeed
 // ===========================================================================
 void SP_SetEffectSeed(int seed)

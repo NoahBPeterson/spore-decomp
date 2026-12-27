@@ -11,6 +11,7 @@ class hkMemory { public: static hkMemory* s_instance; };   // 0x016E4178
 #include "hkThreadMemory.h"
 #include "EA/Thread/Mutex.h"
 #include "rw/audio/core/Collection.h"
+#include "rw/audio/core/TimerManager.h"
 struct hkArrayUtil_s0107
 {
     static void _reserveExactly(void* array, int newCapacity, int elemSize);   // 0x0107F4A0
@@ -7638,7 +7639,6 @@ class TimerManager_s0112ce20
     int miCurrentCollection;
     Collection_s0112ce20::Node* mpDeferredRemoveNode;
 
-    TimerManager_s0112ce20();
     bool AddTimer(TimerHandle_s0112ce20* handle, void* callback, void* context, const char* name,
                   int collectionIndex, unsigned char visibility);
     void RemoveTimer(TimerHandle_s0112ce20* handle);
@@ -7695,25 +7695,19 @@ void TimerManager_s0112ce20::ExecuteTimers(int collectionIndex)
     }
 }
 
-// @ 0x0112da90
-TimerManager_s0112ce20::TimerManager_s0112ce20()
-{
-    for (int i = 0; i < 2; ++i)
-    {
-        Collection_s0112ce20& c = maCollections[i];
-        c.mpBlockHead = 0;
-        c.mpBlockTail = 0;
-        c.miBlockCount = 0;
-        c.mpFreeHead = 0;
-        c.mpUsedHead = 0;
-        c.mSize = 0;
-        c.mCapacity = 0;
-    }
-    mfCallbackTime = -1.0f;
-    mpDeferredRemoveNode = 0;
-}
-
 } // namespace s0112ce20
+
+// rw::audio::core::TimerManager's constructor, with the member constructors it inlines.
+__forceinline rw::audio::core::ListQueue::ListQueue() : phead(0), ptail(0), entries(0) {}
+__forceinline rw::audio::core::ListDStack::ListDStack() : phead(0) {}
+__forceinline rw::audio::core::Collection::Collection() : mSize(0), mCapacity(0) {}
+
+// @ 0x0112da90
+rw::audio::core::TimerManager::TimerManager()
+{
+    mTimerPeriod = -1.0f;
+    mpDeferredRemovalNode = 0;
+}
 
 // Globals this file owns
 namespace s0112be40 {

@@ -6,7 +6,6 @@ slices/s005ef440/s005ef440.cpp  ?isCollisionEnabled@SPSpineCollisionFilter@SP@@U
 slices/s005ef440/s005ef440.cpp  ?enableCollisionsBetween@SPSpineCollisionFilter@SP@@QAEXHH@Z  005eff70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005ef440/s005ef440.cpp  ?disableCollisionsUsingBitfield@SPSpineCollisionFilter@SP@@QAEXII@Z  005effa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005ef440/s005ef440.cpp  ??0SPSpineCollisionFilter@SP@@QAE@XZ  005effe0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005ef440/s005ef440.cpp  ??_GhkCollisionFilter@@UAEPAXI@Z  005f00f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005ef440/s005ef440.cpp  ?DoInsertValueImpl@?$rbtree@IV?$AutoRefCount@VcSPSwatch@SP@@@EA@@@eastl@@QAE?AU?$rbtree_iterator@IV?$AutoRefCount@VcSPSwatch@SP@@@EA@@@2@PAUrbtree_node_base@2@ABU?$pair@IV?$AutoRefCount@VcSPSwatch@SP@@@EA@@@2@_N@Z  005f0390  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005ef440/s005ef440.cpp  ?DoInsertValueImpl@?$rbtree@V?$AutoRefCount@VcSPSwatch@SP@@@EA@@M@eastl@@QAE?AU?$rbtree_iterator@V?$AutoRefCount@VcSPSwatch@SP@@@EA@@M@2@PAUrbtree_node_base@2@ABU?$pair@V?$AutoRefCount@VcSPSwatch@SP@@@EA@@M@2@_N@Z  005f0420  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s005ef440/s005ef440.cpp  ?erase@?$rbtree@V?$AutoRefCount@VcSPSwatch@SP@@@EA@@M@eastl@@QAEIABV?$AutoRefCount@VcSPSwatch@SP@@@EA@@@Z  005f05e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast

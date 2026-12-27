@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??1?$vector_s0059_e360__b@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@QAE@XZ  0059eec0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??1cSPEditorVerbIconData@SP@@UAE@XZ  0059efa0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??$uninitialized_relocate_commit@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@YAPAVcSPEditorVerbIconData_s0059_e360__b@SP@@PAV12@00@Z  0059ed20  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??0cSPEditorVerbIconData_s0059_e360__b@SP@@QAE@ABV01@@Z  0059f2a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorBlockAbilities.cpp  ??$uninitialized_copy_ptr@VcSPEditorVerbIconData_s0059_e360__b@SP@@@eastl@@YAPAVcSPEditorVerbIconData_s0059_e360__b@SP@@PAV12@00@Z  0059f700  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

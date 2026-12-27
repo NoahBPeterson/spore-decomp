@@ -1,0 +1,15 @@
+{
+  "SP::cCollectableItems": {
+    "extra_methods": [
+      {
+        "decl": "bool UnlockItem(unsigned __int64, int)",
+        "evidence": "0x00596da0 unlocks one item for a cost; 0x00e4fac0 calls it on cCellGame::mpCollectibles"
+      },
+      {
+        "decl": "bool ResetItem(unsigned __int64)",
+        "evidence": "0x00596e10 clears an item's state bits; 0x00e4fac0 calls it on cCellGame::mpCollectibles"
+      }
+    ],
+    "evidence": "0x00596da0 and 0x00596e10 (byte-exact, SPEditors/_at_005962e0.cpp) are members of this class"
+  }
+}
