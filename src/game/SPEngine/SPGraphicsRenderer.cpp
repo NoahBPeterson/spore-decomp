@@ -406,7 +406,7 @@ struct Elem3 {
     void* b;
 };
 
-void   __cdecl destroy_range(Elem3* first, Elem3* last);                                 // @ 0x00760b10
+void   __cdecl destroy_range(Elem3* first, Elem3* last);                                 // 0x00760b10
 
 struct PtrVec {
     RefCountedAt8** mpBegin;
@@ -562,6 +562,8 @@ struct RendererImpl : public RendererBase0, public RendererBase1, public Rendere
     bool  RemovePreRenderJob(unsigned int id);                       // @ 0x0075f900
     bool  ClearLayer(unsigned int layerNumber);                      // @ 0x0075ff50
     bool  InitArenaSystem();                                         // @ 0x0075e4f0
+    void  InitShaderGlobals(int unused);                             // @ 0x0075eca0
+    bool  RegisterRenderProperties(int width, int height, int fullScreen, int unused); // @ 0x0075f030
     bool  InitGraphics();                                            // retail inlines it
     void  ShutdownArenaSystem();                                     // retail inlines it
     bool  Init();                                                    // @ 0x0075e830
@@ -1039,17 +1041,88 @@ int RenderLayerInfo(int a, int b)
     return a + b; // partial placeholder
 }
 
+struct KeyInfo;
+struct KeyFlags;
+void __cdecl InterpolateKeyframes(float* out, char** keys, int timeOffset, float t, KeyInfo* info, KeyFlags* flags);   // SPEngine/SPGraphicsMultiBlender.cpp
+void FUN_012056a0(int a, int b);   // RenderWare/_at_01200000.cpp
+extern "C" void __cdecl FUN_012056f0(...);
+int FUN_01205740(int a, int b);
+extern "C" unsigned char g_015d09ac[];
+extern "C" unsigned char g_015d09c4[];
+extern "C" unsigned char g_016c8b44[];
+struct C_00928a30_s0075e4f0 { int FUN_00928a30(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_011ed9e0(...);
+extern "C" void __cdecl FUN_011f0820(...);
+extern "C" void __cdecl FUN_011f3480(...);
+extern "C" void __cdecl FUN_011f38c0(...);
+extern "C" void __cdecl FUN_011f4250(...);
+extern "C" void __cdecl FUN_011f51b0(...);
+extern "C" void __cdecl FUN_011f9540(...);
+extern "C" void __cdecl FUN_011fa210(...);
+extern "C" void __cdecl FUN_011fa2a0(...);
+extern "C" void __cdecl FUN_011fd950(...);
+extern "C" void __cdecl FUN_011fd970(...);
+extern "C" void __cdecl FUN_011fe710(...);
+extern "C" int __cdecl FUN_011ffa40(...);
+extern "C" void __cdecl FUN_01200900(...);
+extern "C" void __cdecl FUN_01200920(...);
+extern "C" void __cdecl FUN_01200a70(...);
+extern "C" void __cdecl FUN_01200a90(...);
+extern "C" void __cdecl FUN_01200f60(...);
+extern "C" void __cdecl FUN_01201010(...);
+extern "C" void __cdecl FUN_01201030(...);
+extern "C" void __cdecl FUN_012010a0(...);
+extern "C" void __cdecl FUN_012010c0(...);
+extern "C" void __cdecl FUN_01205800(...);
 // @ 0x0075e4f0
 __declspec(noinline) bool RendererImpl::InitArenaSystem()
 {
-    return true; // partial placeholder
+    int t1002 = (int)this;
+    int t1003 = (int)(*(int*)g_016c8b44);
+    int t1004 = (int)((C_00928a30_s0075e4f0*)t1003)->FUN_00928a30(1024, 16, 0, 0, 0, 0, 0, 0);
+    *(int*)&mArenaMem = t1004;
+    rwArenaOpen((unsigned int)(*(int*)&mArenaMem), 1024, (unsigned int)((unsigned int)(int)AtomTableSingleton()));
+    FUN_011f0820();
+    FUN_011ed9e0();
+    FUN_011fa2a0();
+    FUN_011f4250();
+    RegisterArenaReadCallbacks();
+    RegisterMeshCompiledStateLinkArenaRead();
+    FUN_011f3480();
+    FUN_011f38c0();
+    rw::graphics::IndexDescriptor::RegisterArenaReadCallbacks();
+    FUN_011f51b0();
+    FUN_011f9540();
+    FUN_011fa210();
+    FUN_01205800();
+    FUN_01205800();
+    *(int*)((char*)(int)rw::core::arena::ArenaTypeRegGetType(524291) + 12) = (int)((int)&FUN_01205740);
+    FUN_01200900();
+    FUN_012010a0();
+    FUN_011fd950();
+    FUN_01201010();
+    FUN_01200f60();
+    FUN_01200a70();
+    FUN_011fe710();
+    RegisterState((void *)g_015d09c4);
+    RegisterState((void *)g_015d09ac);
+    *(int*)((char*)(int)FUN_011ffa40((void *)((void *)1)) + 4) = (int)((int)&InterpolateKeyframes);
+    RegFF0000C();
+    RegFF0001C();
+    RegFF0002C();
+    FUN_01200920();
+    FUN_012010c0();
+    FUN_011fd970();
+    FUN_01200a90();
+    RegFF0000();
+    RegFF0001();
+    FUN_01201030();
+    int t1119 = (int)rw::core::arena::ArenaTypeRegGetType(524291);
+    *(int*)((char*)t1119 + 4) = (int)((int)&FUN_012056a0);
+    *(int*)((char*)t1119 + 8) = (int)((int)&FUN_012056f0);
+    return true;
 }
 
-// @ 0x0075e6d0
-int RenderStageStep(int a)
-{
-    return a; // partial placeholder
-}
 
 // a list node of 0x40 bytes; its value starts with a counted reference and is copy-constructed in place
 struct IRenderRef_0075e750 { virtual void AddRef(); virtual void Release(); };
@@ -1259,11 +1332,6 @@ void RendererImpl::SetDisplayMode(bool fullScreen, int width, int height, int ad
     }
 }
 
-// @ 0x0075eca0
-void InitShaderGlobals()
-{
-    // partial placeholder
-}
 
 struct RenderNode {
     SP::RefObj* mpObject;
@@ -1349,6 +1417,311 @@ bool cFloatPropertyInfo::FUN_0075e620()
     return false;
 }
 
+extern "C" unsigned char g_015d9c6c[];
+// @ 0x0075e6d0
+void cFloatPropertyInfo::Attach(cFloatPropListTarget* pList)
+{
+    if (((SP::cPropertyList*)pList)->GetProperty(mPropertyID, (const EA::Variant**)&pList)) {
+        EA::Variant* value = (EA::Variant*)pList;
+        unsigned short type = value->mTypeId;
+        const float* p;
+        do {
+            if (type == 13 || type == 16) {
+                if (value->mFlags & 0x30) {
+                    p = *(const float**)value;
+                    break;
+                }
+                p = (const float*)(type ? (int)value : 0);
+                break;
+            }
+            p = (const float*)g_015d9c6c;
+        } while (0);
+        mValue = *p;
+    }
+    SP::cPropertyList* list = (SP::cPropertyList*)mpList.mpObject;
+    int parentCount = list->mParent ? list->mParent->GetModificationCount() : 0;
+    mModCount = list->mModificationCount + parentCount;
+}
+
+extern "C" unsigned char g_textureCaps;          // 0x016fa3bd
+extern unsigned int g_16f9530[17];
+extern "C" char g_016f9574[];
+extern "C" char g_016f9ff0[];
+extern "C" char g_16fa38c[20];
+extern "C" char g_016f9248[];
+struct ShaderGlobalsOwner_0075eca0 {   // RendererImpl's primary vtable, slot 14
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void Refresh();
+};
+// @ 0x0075eca0
+void RendererImpl::InitShaderGlobals(int unused)
+{
+    int params[15];
+    memcpy(params, g_params, sizeof(params));
+    int width = params[2];
+    int height = params[3];
+    *(int*)((char*)this + 92) = width;
+    *(int*)((char*)this + 96) = height;
+    ((ShaderGlobalsOwner_0075eca0*)this)->Refresh();
+    cFloatPropertyInfo* gamma = (cFloatPropertyInfo*)((char*)this + 1592);
+    if (gamma->FUN_0075e620())
+        ((void (__thiscall*)(void*, float))&BuildPaletteTable)(this, gamma->mValue);
+    unsigned char caps = (unsigned char)SP::sAppProperties->BoolProp(0x5c9621f);
+    int count = caps ? 8 : 1;
+    g_textureCaps = caps;
+    unsigned* slot = (unsigned*)g_016f9ff0;
+    int* dirty = (int*)g_16f9530;
+    do {
+        *dirty |= 512;
+        *slot = count;
+        dirty++;
+        slot += 14;
+    } while ((int)dirty < (int)g_016f9574);
+    *(int*)g_16fa38c |= 524288;
+    *(int*)g_016f9248 = 0;
+}
+
+struct PropertiesView_0075f030 {   // SP::cDirectPropertyList's vtable
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void SetProperty(int id, int value); virtual void s6(); virtual int HasProperty(int id);
+};
+struct CanvasView_0075f030 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36();
+    virtual int s37();
+};
+namespace SP { class ICanvas; ICanvas* Canvas(); }   // 0x0067dcf0
+struct VariantAccess_0075f030 : EA::Variant { using EA::Variant::Destruct; };
+template <> EA::Variant& EA::Variant::operator=<bool>(const bool& v);   // 0x00422e20
+extern "C" void __fastcall FUN_011f8340(char* self, int edx_unused, int a4);
+void __cdecl FUN_011f8110(...);
+void __cdecl FUN_011f8240(...);
+void __cdecl FUN_011f8250(...);
+void __cdecl FUN_011f8260(...);
+extern "C" unsigned char g_015d07c0[];
+extern "C" unsigned char g_015d07c4[];
+void __cdecl FUN_00d77e97(...);
+void __cdecl FUN_00d77e98(...);
+void __cdecl FUN_00d77e99(...);
+void __cdecl FUN_00d77e9a(...);
+void __cdecl FUN_00d77e9b(...);
+void __cdecl FUN_00d77e9c(...);
+void __cdecl FUN_00d77e9d(...);
+void __cdecl FUN_00d77e9e(...);
+void il2c_release_0075f030();
+struct EhState_0075f030 { __forceinline ~EhState_0075f030() { int x = 0; if (x) il2c_release_0075f030(); } };
+// @ 0x0075f030
+bool RendererImpl::RegisterRenderProperties(int width, int height, int fullScreen, int unused)
+{
+    int t1004;
+    unsigned char v_l165;
+    unsigned char v_l164;
+    unsigned char v_l163;
+    unsigned char v_l162;
+    int v_l156;
+    int t1012;
+    int v_l160;
+    int t1013;
+    int t1017;
+    int t1023;
+    int t1027;
+    int t1033;
+    int t1037;
+    int t1043;
+    int t1047;
+    int t1053;
+    int t1057;
+    unsigned char t1060;
+    int t1062;
+    int t1064;
+    int v_l152[5];
+    int t1070;
+    unsigned char t31;
+    int t1075;
+    int t1082;
+    int t1086;
+    int t1090;
+    int t1094;
+    unsigned char t44;
+    int t1098;
+    int t1102;
+    int t1106;
+    unsigned char t1110;
+    int t1111;
+    unsigned char v_l161;
+    int t1115;
+    int t1118;
+    int t1124;
+    int t1130;
+    int v_l132[15];
+    int t1135;
+    unsigned char t1138;
+    int t1140;
+    int t1141;
+    unsigned char t1142;
+    int t1145;
+    unsigned char t1147;
+    unsigned char t1149;
+    int t1159;
+    int t1163;
+    int t1165;
+    int t1170;
+    unsigned char t1173;
+    bool t1180;
+    int t1183;
+    int v_l72[15];
+    unsigned char t1187;
+    int t1188;
+    int t1189;
+    int t1194;
+    float t1199;
+    int t1210;
+    t1004 = (int)((int)(*(int*)g_015fd918));
+    v_l165 = (unsigned char)((int)1);
+    v_l164 = (unsigned char)((int)1);
+    v_l163 = (unsigned char)((int)1);
+    v_l162 = (unsigned char)((int)0);
+    v_l156 = (int)((int)(0));
+    t1012 = (int)((int)(0) + (int)60);
+    v_l160 = (int)((int)1);
+    t1013 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)(-927316566)));
+    if ((unsigned char)(t1013) != (unsigned char)0) {
+        t1017 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)(-927316566)));
+        *(int*)g_015d07c0 = (int)(t1017);
+    }
+    t1023 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)(-1756097751)));
+    if ((unsigned char)(t1023) != (unsigned char)0) {
+        t1027 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)(-1756097751)));
+        *(int*)g_015d07c4 = (int)(t1027);
+    }
+    t1033 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)491306895));
+    if ((unsigned char)(t1033) != (unsigned char)0) {
+        t1037 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)491306895));
+        *(int*)g_015d07c0 = (int)(t1037);
+    }
+    t1043 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)1405226800));
+    if ((unsigned char)(t1043) != (unsigned char)0) {
+        t1047 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)1405226800));
+        *(int*)g_015d07c4 = (int)(t1047);
+    }
+    t1053 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)&FUN_00d77e97));
+    if ((unsigned char)(t1053) != (unsigned char)0) {
+        t1057 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e97));
+        v_l165 = (unsigned char)((unsigned char)(t1057));
+    } else {
+        t1060 = (unsigned char)((unsigned char)(fullScreen));
+        v_l165 = (unsigned char)(t1060);
+        t1062 = (int)((int)&v_l165);
+        (*(unsigned short*)&v_l152[4]) = (unsigned short)((unsigned short)((int)(0)));
+        t1064 = (int)((int)&v_l152);
+        (*(unsigned short*)((char*)&v_l152[0] + 18)) = (unsigned short)((unsigned short)((int)(0)));
+        ((EA::Variant*)t1064)->operator=<bool>(*(const bool*)t1062);
+        {
+            EhState_0075f030 e0_0;
+            t1070 = (int)((int)&v_l152);
+            ((PropertiesView_0075f030*)(t1004))->SetProperty((int)((int)&FUN_00d77e97), (int)(t1070));
+        }
+        t31 = (unsigned char)((unsigned char)((*(unsigned short*)&v_l152[4])) & (unsigned char)4);
+        if (t31 != (unsigned char)0) {
+            t1075 = (int)((int)&v_l152);
+            ((VariantAccess_0075f030*)t1075)->Destruct(false);
+        }
+    }
+    t1082 = (int)((PropertiesView_0075f030*)(t1004))->HasProperty((int)((int)&FUN_00d77e99));
+    if ((unsigned char)(t1082) != (unsigned char)0) {
+        t1086 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)&FUN_00d77e98));
+        t1012 = (int)(t1086);
+        t1090 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)&FUN_00d77e99));
+        v_l156 = (int)(t1090);
+        t1094 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e9a));
+        t44 = (unsigned char)((int)((unsigned char)(t1094)) == (int)((int)0));
+        v_l164 = (unsigned char)(t44);
+        t1098 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e9b));
+        v_l163 = (unsigned char)((unsigned char)(t1098));
+        t1102 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e9c));
+        v_l162 = (unsigned char)((unsigned char)(t1102));
+        t1106 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e9d));
+        t1110 = (unsigned char)((unsigned char)(t1106));
+        t1111 = (int)((SP::cDirectPropertyList*)(t1004))->BoolProp((unsigned int)((int)&FUN_00d77e9e));
+        v_l161 = (unsigned char)((unsigned char)(t1111));
+        t1115 = (int)((SP::cDirectPropertyList*)(t1004))->GetIntProperty((unsigned int)((int)97088584));
+        v_l160 = (int)(t1115);
+        if (t1110 != (unsigned char)0 || v_l161 != t1110) {
+            v_l163 = (unsigned char)((int)0);
+            if (v_l161 != (unsigned char)0) {
+                v_l164 = (unsigned char)((int)0);
+            }
+        }
+    }
+    t1118 = (int)SP::Canvas();
+    t1124 = (int)((CanvasView_0075f030*)(t1118))->s37();
+    FUN_011f8110((unsigned int)(t1124));
+    t1130 = (int)((int)&v_l132);
+    ((void (__thiscall*)(int, int))&FUN_011f8340)(t1130, 2);
+    t1135 = (int)(v_l156);
+    (*(int*)&v_l132[2]) = (int)((int)(width));
+    (*(int*)&v_l132[3]) = (int)((int)(height));
+    (*(int*)&v_l132[0]) = (int)(t1135);
+    t1138 = (unsigned char)((int)(v_l164) == (int)((unsigned char)((int)(0))));
+    t1140 = (int)((unsigned char)(fullScreen));
+    (*(int*)&v_l132[4]) = (int)(t1012);
+    t1141 = (int)((int)(t1138) + (int)1);
+    (*(int*)&v_l132[1]) = (int)(t1141);
+    t1142 = (unsigned char)((int)(v_l165) != (int)((unsigned char)((int)(0))));
+    (*(int*)&v_l132[5]) = (int)((int)22);
+    (*(int*)&v_l132[6]) = (int)((int)21);
+    (*(int*)&v_l132[7]) = (int)((int)75);
+    (*(int*)&v_l132[9]) = (int)(t1140);
+    switch ((unsigned int)((int)(t1142))) {
+      case 1:
+        (*(int*)&v_l132[8]) = (int)((int)1);
+        break;
+      case 0:
+        (*(int*)&v_l132[8]) = (int)((int)0);
+    }
+    t1145 = (int)(v_l160);
+    t1147 = (unsigned char)((int)(v_l162) == (int)((unsigned char)((int)(0))));
+    (*(int*)&v_l132[14]) = (int)(t1145);
+    t1149 = (unsigned char)((int)(v_l163) == (int)((unsigned char)((int)(0))));
+    (*(int*)&v_l132[12]) = (int)((int)(t1147));
+    (*(int*)&v_l132[11]) = (int)((int)(t1149));
+    FUN_011f8240((unsigned int)((int)&DeviceLost));
+    FUN_011f8250((unsigned int)((int)&DeviceRelease));
+    FUN_011f8260((unsigned int)((int)&PaintSystemInit));
+    t1159 = (int)FUN_00689590();
+    t1163 = (int)((int)&v_l132);
+    t1165 = (int)((int)&v_l132);
+    memcpy((void*)g_params, (const void*)(t1165), (unsigned int)((int)60));
+    t1170 = (int)FUN_011f8680((int*)t1163);
+    t1173 = (unsigned char)((int)(t1170) != (int)((int)0));
+    *(unsigned char*)((char*)((int)this) + 13) = (unsigned char)(t1173);
+    FUN_00689560((unsigned int)(t1159));
+    if ((unsigned char)*(unsigned char*)((char*)((int)this) + 13) == (unsigned char)0) {
+        ::FUN_011f7fa0();
+        t1180 = false;
+    } else {
+        t1183 = (int)((int)&v_l72);
+        memcpy((void*)(t1183), (const void*)g_params, (unsigned int)((int)60));
+        t1187 = (unsigned char)((unsigned char)(fullScreen));
+        t1188 = (int)((*(int*)&v_l72[2]));
+        t1189 = (int)((*(int*)&v_l72[3]));
+        *(int*)((char*)((int)this) + 92) = (int)(t1188);
+        *(int*)((char*)((int)this) + 96) = (int)(t1189);
+        *(unsigned char*)((char*)((int)this) + 108) = (unsigned char)(t1187);
+        RenderSettings(1);
+        t1194 = (int)((int)this + (int)1592);
+        ((cFloatPropertyInfo*)t1194)->FUN_0075e620();
+        t1199 = (float)(*(float*)((char*)(t1194)));
+        if (!(t1199 == (float)(1.0f))) {
+            ((cFloatPropertyInfo*)t1194)->FUN_0075e620();
+            ((void (__thiscall*)(void*, float))&BuildPaletteTable)(this, (float)(*(float*)((char*)(t1194))));
+        }
+        t1210 = (int)((int (__thiscall*)(void*))&cRenderer_InitShaders)(this);
+        t1180 = ((int)((unsigned char)(t1210)) != (int)((int)0));
+    }
+    return t1180;
+}
+
 // SPTerrain/SPTerrainSystem.cpp calls 0x0075e620 by this name.
 bool RenderStageReady(int self)
 {
@@ -1378,12 +1751,6 @@ Elem* Elem::Copy(Elem* src)
     return dst;
 }
 
-// @ 0x0075eed0
-void* CopyElemRange(void* dst, void* first, void* last)
-{
-    (void)first; (void)last; return dst; // partial placeholder
-}
-
 // uninitialized_copy over 20-byte elements that start with a counted reference
 struct RefElement_0075ef80 {
     void* mObj; int mA; int mB; int mC; float mD;
@@ -1400,6 +1767,14 @@ struct RefElement_0075ef80 {
     static void* operator new(unsigned, void* p) { return p; }
     static void operator delete(void*, void*) {}
 };
+
+// @ 0x0075eed0
+RefElement_0075ef80* CopyElemRange(RefElement_0075ef80* first, RefElement_0075ef80* last, RefElement_0075ef80* dst)
+{
+    for (; first != last; ++first, ++dst)
+        ::new ((void*)dst) RefElement_0075ef80(*first);
+    return dst;
+}
 template <class T> struct RefElementIter_0075ef80 {
     T* mIterator;
     __forceinline RefElementIter_0075ef80(const RefElementIter_0075ef80& x) : mIterator(x.mIterator) {}
@@ -1433,11 +1808,6 @@ void FUN_0075f020()
     FUN_0075eda0();
 }
 
-// @ 0x0075f030
-bool RegisterRenderProperties()
-{
-    return true; // partial placeholder
-}
 
 // @ 0x0075f430
 Elem* CopyBackward(Elem* first, Elem* last, Elem* dest)

@@ -144,3 +144,9 @@
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?SetupFrom@Layout@@QAEXPAUSrc@@@Z  009d2160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?Sort4@GaitSorter@@QAEXPAUPtrVec@@MMMMMM@Z  009d81f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_dynamics.cpp  ?accumulate@nSPCreatureAnimDynamics@@QAEXMPBUAnimPhaseData@@@Z  009d15e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?CalcDeltaRootRotation@RetailDynamicsFoot@nSPCreatureAnim@@QAEPAMPAMPAPAURootAxisHolder@2@MMM@Z  009ce370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?PopHeapIdx@@YAXPAUS_s009d_9620@@0H@Z  009da430  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?PopHeapWord@@YAXPAUS_s009d_9620@@0H@Z  009da4f0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?A330@Anim_s009d_a640@@QAEPAUElem@@XZ  009db330  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?insert@VectorStep@@QAEXPAUStep@@ABU2@@Z  009d8e80  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPCreatureAnim/gait_dynamics.cpp  ?resetBoneFields@nSPCreatureAnimDynamics@@QAEXPBUAnimPhaseData@@@Z  009d13a0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

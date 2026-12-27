@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPCreatureAnim/_at_009d84f0.cpp  ?GaitSorter_SortAll@@YIXPAUGaitSorter@@@Z  009d84f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
