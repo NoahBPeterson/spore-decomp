@@ -545,10 +545,10 @@ void CRAPI_diffuseerror(unsigned char* src, const unsigned char* pal, int x, int
     int xOffset = map->xOffset;
     int mapW = map->width;
     int mapH = map->height;
-    int divisor = map->divisor;
-    const int* weights = map->weights;
     x += xOffset;
+    int divisor = map->divisor;
     unsigned char* line = src + xOffset * 4;
+    const int* weights = map->weights;
     for (int row = 0; row < mapH; ++row) {
         if (y + row >= h)
             break;
