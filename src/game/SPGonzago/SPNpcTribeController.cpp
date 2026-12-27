@@ -6,6 +6,7 @@
 extern "C" char gSig2[];  // 0x0156ad88
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cTerrainSphere.h"
 #include "SP/cTribeTool.h"
@@ -24,6 +25,7 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/GonzagoAccessor.h"
 #include "SP/cSPTimer.h"
 #include "EA/AutoRefCount.h"
+#include "SP/cGonzagoTimer.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; struct ProfileVector; }
 namespace eastl {
@@ -1246,19 +1248,41 @@ static __forceinline void FUN_00cc5340(cTimerMap* map, void* node)
 void  SpVectorErase(void* begin, void* end);            // 0x0050f740
 // ---- items of slice s00cc5fe0 end
 
+struct il2c_vc0_s00cc4fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+void cWorldMapReset();
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
 // @ 0x00cc4fa0
 void __declspec(noinline) cFeedbackTimerList::Broadcast()
 {
-    uint32_t nCount = (uint32_t)(mppEnd - mppObjects);
-    for (uint32_t i = 0; i < nCount; ++i)
-    {
-        void* pObject = mppObjects[i];
-        if (pObject)
-        {
-            cResourceManager* pManager = GetResourceManager();
-            cResourceKey8 key(0x609b763);
-            pManager->RegisterObject((char*)pObject + 0x504, key);
-        }
+    int v_l8[2];
+    int t1004 = (int)this;
+    int t1007 = 0;
+    int t1008 = ((*(int*)&mppEnd) - (int)mppObjects) >> 2;
+    if ((unsigned int)t1008 > 0) {
+        do {
+            int t1011 = *(int*)((char*)(*(int*)&mppObjects) + t1007*4);
+            if (t1011 != 0) {
+                int t1012 = (int)((int(__cdecl*)(...))&FUN_00401010)();
+                (*(unsigned short*)&v_l8[1]) = (unsigned short)(0);
+                (*(unsigned short*)((char*)&v_l8[0] + 6)) = (unsigned short)(4);
+                (v_l8[0]) = 101300067;
+                ((il2c_vc0_s00cc4fa0*)t1012)->s19((t1011 + 1284), ((int)&v_l8));
+            }
+            t1007 = t1007 + 1;
+        } while ((unsigned int)t1007 < t1008);
     }
 }
 
@@ -1397,26 +1421,68 @@ cEventTimerValue::cEventTimerValue(cIRefCounted** ppKey, const cGonzagoTimer& ti
 {
 }
 
+struct il2c_vc0_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc4_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc6_s00cc54f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" unsigned char g_0179c807[];
 // @ 0x00cc54f0
 void __declspec(noinline) SerializeTimerMap(cSerializer* pSerializer, cTimerMap* pMap)
 {
-    EA::IO::IStream* pStream = pSerializer->GetOwner()->GetStream();
-    uint32_t nSize = (uint32_t)pMap->mnSize;
-    EA::IO::WriteUint32(pStream, &nSize, 1, 0);
-
-    for (cTimerNode* pNode = pMap->begin(); pNode != pMap->end();
-         pNode = (cTimerNode*)RBTreeIncrement((RBNode*)pNode))
+    int t1015, t1018;
+    int t1007 = *(int*)((char*)pMap + 20);
+    int t1013 = ((int)((il2c_vc0_s00cc54f0*)pSerializer)->s8());
     {
-        uint32_t nID = 0;
-        cFeedbackEvent* pEvent = pNode->mValue.Event();
-        if (pEvent)
-            nID = pEvent->GetResourceID(0x179c807);
-        pSerializer->WriteValue(nID);
-        pSerializer->BeginEntry();
-        ((SP::cGonzagoTimer*)&pNode->mValue.mTimer)->Write((*(SP::cIObjectDatabaseOStream*)(pSerializer)));
-        pSerializer->BeginEntry();
+        int x8;
+        *(int*)&(x8) = t1007;
+        t1015 = (int)((il2c_vc1_s00cc54f0*)t1013)->s6();
+        t1018 = (int)&x8;
     }
-    pSerializer->BeginEntry();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)t1018, 1, 0);
+    int t1022 = *(int*)((char*)(((int)((int)pMap + 4))) + 4);
+    if (t1022 != ((int)((int)pMap + 4))) {
+        do {
+            int t1024 = *(int*)((char*)t1022 + 16);
+            int t1025 = 0;
+            if (t1024 != 0) {
+                t1025 = (int)((il2c_vc2_s00cc54f0*)t1024)->s3((int)g_0179c807);
+            }
+            ((il2c_vc3_s00cc54f0*)pSerializer)->s11(t1025);
+            ((il2c_vc4_s00cc54f0*)pSerializer)->s7();
+            ((SP::cGonzagoTimer*)(t1022 + 24))->Write(*(SP::cIObjectDatabaseOStream*)pSerializer);
+            ((il2c_vc5_s00cc54f0*)pSerializer)->s7();
+            t1022 = (int)RBTreeIncrement((RBNode *)t1022);
+        } while (t1022 != ((int)((int)pMap + 4)));
+    }
+    ((il2c_vc6_s00cc54f0*)pSerializer)->s7();
 }
 
 // @ 0x00cc5610
@@ -1567,14 +1633,46 @@ cNpcTribeController::cNpcTribeController()
     mFieldFC = 0;
 }
 
+struct C_0050f740_s00cc5b50 { void FUN_0050f740(unsigned int, unsigned int); };
+struct il2c_m1_00cc5b50 {
+    __forceinline void f_s00cc5b50() {
+        int t1005;
+        int t1011;
+        int t1012;
+        t1005 = (int)(*(int*)((char*)this + 12));
+        ((cTimerMap*)((int)this))->NukeSubtree((cTimerNode *)t1005);
+        t1011 = (int)((int)this + (int)4);
+        *(int*)((char*)(t1011)) = (int)(t1011);
+        *(int*)((char*)((int)this) + 8) = (int)(t1011);
+        t1012 = (int)((int)0);
+        *(int*)((char*)((int)this) + 12) = (int)(t1012);
+        *(unsigned char*)((char*)((int)this) + 16) = (unsigned char)((unsigned char)(t1012));
+        *(int*)((char*)((int)this) + 20) = (int)(t1012);
+    }
+};
+struct il2c_m2_00cc5b50 {
+    __forceinline void f_s00cc5b50() {
+        int t1016;
+        int t1017;
+        t1016 = (int)(*(int*)((char*)this + 4));
+        t1017 = (int)(*(int*)((char*)this));
+        ((C_0050f740_s00cc5b50*)((int)this))->FUN_0050f740((unsigned int)(t1017), (unsigned int)(t1016));
+    }
+};
 // @ 0x00cc5b50
 void __declspec(noinline) cNpcTribeController::Reset()
 {
-    mBabyGrowthTimers.NukeSubtree((cTimerNode*)mBabyGrowthTimers.mpNodeParent);
-    mBabyGrowthTimers.reset();
+    char* il2c_e0;
+    ((il2c_m1_00cc5b50*)((int)((int)this + 96)))->f_s00cc5b50();
     cWorldMapReset();
-    mHerdPoints.mpEnd = mHerdPoints.mpBegin;
-    mResourceObjects.clear();
+    ((il2c_m2_00cc5b50*)((int)((int)this + 124)))->f_s00cc5b50();
+    il2c_e0 = (char*)this + 208;
+    int t1022 = *(int*)(il2c_e0 + 4);
+    int t1023 = *(int*)il2c_e0;
+    memcpy((void*)t1023, (const void*)t1022, (unsigned int)(*(int*)((char*)this + 212) - t1022));
+    int t1031 = -((t1022 - t1023) >> 2);
+    int t1032 = t1031 + t1031;
+    *(int*)((char*)this + 212) += (t1032 + t1032);
 }
 
 // @ 0x00cc5bc0
@@ -1646,36 +1744,44 @@ void __declspec(noinline) __cdecl cCreatureTimerMap::Read(cSerializer* pSerializ
     pSerializer->BeginEntry();
 }
 
+struct il2c_bi_i_s00cc5ee0 { int m0; __forceinline il2c_bi_i_s00cc5ee0(int p0) { m0 = p0; } il2c_bi_i_s00cc5ee0(const il2c_bi_i_s00cc5ee0&); };
+struct il2c_vc1_s00cc5ee0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00b638b0_s00cc5ee0 { void FUN_00b638b0(); };
+struct C_00cc5c70_s00cc5ee0 { void FUN_00cc5c70(unsigned int, il2c_bi_i_s00cc5ee0, unsigned int, unsigned int); };
 // @ 0x00cc5ee0
 __declspec(noinline) cGonzagoTimer& cCreatureTimerMap::operator[](cIRefCounted** ppKey)
 {
-    cTreeNode* pAnchor = (cTreeNode*)&mpNodeLeft;
-    cTreeNode* pNode = mpNodeParent;
-    cTreeNode* pParent = pAnchor;
-    while (pNode)
-    {
-        cTimerNode* pTimerNode = (cTimerNode*)pNode;
-        if ((uint32_t)pTimerNode->mValue.mKey.mpObject < (uint32_t)*ppKey)
-        {
-            pNode = pNode->mpNodeRight;
-        }
-        else
-        {
-            pParent = pNode;
-            pNode = pNode->mpNodeLeft;
-        }
+    int v_l72[18];
+    int t1010;
+    int t1006 = *(int*)((char*)this + 12);
+    int t1008 = ((int)((int)this + 4));
+    if (t1006 != 0) {
+        do {
+            if ((unsigned int)*(int*)((char*)t1006 + 16) >= (unsigned int)*(int*)ppKey) {
+                t1008 = t1006;
+                t1006 = *(int*)((char*)t1006 + 4);
+            } else {
+                t1006 = *(int*)t1006;
+            }
+        } while (t1006 != 0);
     }
-
-    if (pParent == pAnchor
-        || (uint32_t)*ppKey < (uint32_t)((cTimerNode*)pParent)->mValue.mKey.mpObject)
-    {
-        cGonzagoTimer timer;
-        cEventTimerValue value(ppKey, timer);
-        cTreeNode* pResult = 0;
-        InsertNode(&pResult, 0, &value, 0);
-        pParent = pResult;
+    if (t1008 == ((int)((int)this + 4)) || (t1010 = (int)(*(int*)ppKey), (unsigned int)t1010 < (unsigned int)*(int*)((char*)t1008 + 16))) {
+        int x4;
+        int t1015 = (int)&v_l72[8];
+        int t1016 = (int)(int)&((cEventTimerValue*)t1015)->cEventTimerValue::cEventTimerValue((cIRefCounted **)ppKey, *(cGonzagoTimer const*)((int)(int)&((SP::cGonzagoTimer*)((int)&v_l72))->SP::cGonzagoTimer::cGonzagoTimer()));
+        *(unsigned char*)&(x4) = 0;
+        ((C_00cc5c70_s00cc5ee0*)this)->FUN_00cc5c70((unsigned int)(((int)((int)&x4))), (il2c_bi_i_s00cc5ee0(t1008)), t1016, x4);
+        t1008 = (int)x4;
+        ((C_00b638b0_s00cc5ee0*)((int)&v_l72[10]))->FUN_00b638b0();
+        if ((int)((v_l72[8])) != 0) {
+            ((il2c_vc1_s00cc5ee0*)(v_l72[8]))->s1();
+        }
+        ((C_00b638b0_s00cc5ee0*)&v_l72)->FUN_00b638b0();
     }
-    return *(cGonzagoTimer*)((char*)pParent + 0x18);
+    t1008 = t1008 + 24;
+    return *(cGonzagoTimer*)t1008;
 }
 
 // @ 0x00cc5f80

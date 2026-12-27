@@ -1778,72 +1778,109 @@ extern "C" void __fastcall FUN_00d4b0f0(char* self, int edx_unused, int a4)
     ((SP::cVarListSerializer*)(t1038))->Serialize(*(SP::cIObjectDatabaseOStream*)(a4));
     return;
 }
+namespace SP { void * TribeRelationshipManager(); }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+struct ObjVec_s00ad_92d0 { void Destroy(); };
 
+struct il2c_vc0_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc2_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc3_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc5_s00d4af80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
 // @ 0x00d4af80
 void cDramaEventInstanceData::InitFromTuning(int unused)
 {
-    typedef bool (__thiscall *FindFn)(void *self, u32 hash, void **ppOut);
-    void *found;
-    u32 bits;
-
-    if (m_propList40 != 0) {
-        found = 0;
-        if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0xc55c98bb, &found)
-            && *(u16 *)((u8 *)found + 0x12) == 10) {
-            u32 *p = ((GetUIntP)(*(void ***)found)[0])(found);
-            bits = (*p != 0) ? (1u << *p) : 0u;
-        } else {
-            bits = 0;
+    int v_l4;
+    int t1016;
+    int t1017;
+    int t1003 = *(int*)&m_propList40;
+    if (t1003 != 0) {
+        int il2c_f1 = 0;
+        do {
+            if ((unsigned char)((int)((il2c_vc0_s00d4af80*)t1003)->s9((int)((-983787333)), ((int)&v_l4))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)v_l4 + 18) == 10) {
+                    t1016 = *(int*)((int)((EA::Variant*)v_l4)->GetUint32());
+                    if (t1016 != 0) {
+                        break;
+                    }
+                }
+            }
+            t1017 = 0;
+            il2c_f1 = 1;
+            break;
+        } while (0);
+        if (il2c_f1 == 0) {
+            t1017 = 1 << (unsigned char)t1016;
         }
-        m_bits10 = bits;
-
-        if (m_propList40 != 0) {
-            found = 0;
-            if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0x06bfe2ed, &found)
-                && *(u16 *)((u8 *)found + 0x12) == 10) {
-                u32 *p = ((GetUIntP)(*(void ***)found)[0])(found);
-                *(u32 *)((u8 *)this + 0x1c) = *p;
+        int t1019 = *(int*)&m_propList40;
+        m_bits10 = t1017;
+        if (t1019 != 0) {
+            if ((unsigned char)((int)((il2c_vc1_s00d4af80*)t1019)->s9(113238765, ((int)&v_l4))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)v_l4 + 18) == 10) {
+                    m_field1c = *(int*)((int)((EA::Variant*)v_l4)->GetUint32());
+                }
             }
         }
-    }
-
-    GetPropertyAsVector2(m_propList40, 0xd2e804ee, (u8 *)this + 0x20);
-
-    if (m_propList40 != 0) {
-        found = 0;
-        if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0x346dbe16, &found)
-            && *(u16 *)((u8 *)found + 0x12) == 1) {
-            u8 *p = ((GetBoolP)(*(void ***)found)[0])(found);
-            *(u8 *)((u8 *)this + 0x30) = *p;
+        GetPropertyAsVector2((void *)(*(int*)&m_propList40), (u32)(-756546322), (void *)((int)this + 32));
+        int t1036 = *(int*)&m_propList40;
+        if (t1036 != 0) {
+            if ((unsigned char)((int)((il2c_vc2_s00d4af80*)t1036)->s9(879607318, ((int)&v_l4))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)v_l4 + 18) == 1) {
+                    m_flag30 = (unsigned char)(unsigned char)(*(unsigned char*)((int)((EA::Variant*)v_l4)->GetBool()));
+                }
+            }
         }
-    }
-
-    if (unused != 0) return;
-
-    if (m_propList40 != 0) {
-        found = 0;
-        if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0x332c289d, &found)
-            && *(u16 *)((u8 *)found + 0x12) == 10) {
-            u32 *p = ((GetUIntP)(*(void ***)found)[0])(found);
-            *(u32 *)((u8 *)this + 0x18) = *p;
-        }
-    }
-
-    if (m_propList40 != 0) {
-        found = 0;
-        if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0x920a2318, &found)
-            && *(u16 *)((u8 *)found + 0x12) == 13) {
-            float *p = ((GetFloatP)(*(void ***)found)[0])(found);
-            *(float *)((u8 *)this + 0x28) = *p;
-        }
-    }
-
-    if (m_propList40 != 0) {
-        found = 0;
-        if (((FindFn)(*(void ***)m_propList40)[0x24 / 4])(m_propList40, 0xb1f42539, &found)
-            && *(u16 *)((u8 *)found + 0x12) == 13) {
-            float *p = ((GetFloatP)(*(void ***)found)[0])(found);
-            *(float *)((u8 *)this + 0x2c) = *p;
+        if ((unsigned char)unused == (unsigned char)0) {
+            int t1048 = *(int*)&m_propList40;
+            if (t1048 != 0) {
+                if ((unsigned char)((int)((il2c_vc3_s00d4af80*)t1048)->s9(858531997, ((int)&unused))) != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)unused + 18) == 10) {
+                        m_field18 = *(int*)((int)((EA::Variant*)unused)->GetUint32());
+                    }
+                }
+            }
+            int t1060 = *(int*)&m_propList40;
+            if (t1060 != 0) {
+                if ((unsigned char)((int)((il2c_vc4_s00d4af80*)t1060)->s9((int)((-1844829416)), ((int)&unused))) != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)unused + 18) == 13) {
+                        m_field28 = (float)(*(float*)((int)((EA::Variant*)unused)->GetFloat()));
+                    }
+                }
+            }
+            int t1072 = *(int*)&m_propList40;
+            if (t1072 != 0) {
+                if ((unsigned char)((int)((il2c_vc5_s00d4af80*)t1072)->s9((int)((-1309399751)), ((int)&unused))) != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)unused + 18) == 13) {
+                        m_field2c = (float)(*(float*)((int)((EA::Variant*)unused)->GetFloat()));
+                    }
+                }
+            }
         }
     }
 }
@@ -2369,35 +2406,44 @@ void cSPDramaManager::SetNestUpgradeLevel(float dt)
     }
 }
 
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0147b108[];
+extern "C" unsigned char g_0147b278[];
+extern "C" unsigned char g_0169e440[];
+extern "C" unsigned char g_0169e444[];
+extern "C" unsigned char g_0169e448[];
 // @ 0x00d4ba40
 cDramaEventInstanceData* cDramaEventInstanceData::Construct()
 {
-    cDramaEventInstanceData *p = this;
-    *(void *volatile *)((u8 *)p + 0x04) = (void *)&kVtblB;
-    *(u32 *)((u8 *)p + 0x08) = 0;
-    *(u8  *)((u8 *)p + 0x0c) = 0;
-    *(u32 *)((u8 *)p + 0x14) = 0;
-    *(u32 *)((u8 *)p + 0x18) = 0;
-    *(u32 *)((u8 *)p + 0x1c) = 0;
-    *(float *)((u8 *)p + 0x28) = 0.0f;
-    *(float *)((u8 *)p + 0x2c) = 0.0f;
-    *(u8  *)((u8 *)p + 0x30) = 1;
-    *(u32 *)((u8 *)p + 0x34) = 0;
-    *(u32 *)((u8 *)p + 0x38) = 0;
-    *(u32 *)((u8 *)p + 0x3c) = 0;
-    *(u32 *)((u8 *)p + 0x40) = 0;
-    *(u32 *)((u8 *)p + 0x44) = 0;
-    *(u32 *)((u8 *)p + 0x48) = 0;
-    *(u32 *)((u8 *)p + 0x4c) = 0;
-    *(u32 *)((u8 *)p + 0x5c) = 0;
-    *(u32 *)((u8 *)p + 0x60) = 0;
-    *(u32 *)((u8 *)p + 0x64) = 0;
-    *(void **)((u8 *)p + 0x00) = (void *)&kVtblA;
-    *(void **)((u8 *)p + 0x04) = (void *)&kVtblC;
-    *(float *)((u8 *)p + 0x74) = gVec0169e440[0];
-    *(float *)((u8 *)p + 0x78) = gVec0169e440[1];
-    *(float *)((u8 *)p + 0x7c) = gVec0169e440[2];
-    return p;
+    int t1003 = (int)this;
+    int* vp1 = (int*)((char*)t1003 + 4);
+    *vp1 = (int)g_013ec458;
+    int t1004 = 0;
+    *(int*)((char*)t1003 + 8) = t1004;
+    *(unsigned char*)((char*)t1003 + 12) = (unsigned char)((unsigned char)t1004);
+    *(int*)((char*)t1003 + 20) = t1004;
+    *(int*)((char*)t1003 + 24) = t1004;
+    *(int*)((char*)t1003 + 28) = t1004;
+    *(float*)((char*)t1003 + 40) = (float)(float)0;
+    *(float*)((char*)t1003 + 44) = (float)(float)0;
+    *(unsigned char*)((char*)t1003 + 48) = 1;
+    *(int*)((char*)t1003 + 52) = t1004;
+    *(int*)((char*)t1003 + 56) = t1004;
+    *(int*)((char*)t1003 + 60) = t1004;
+    *(int*)((char*)t1003 + 64) = t1004;
+    *(int*)((char*)t1003 + 68) = t1004;
+    *(int*)((char*)t1003 + 72) = t1004;
+    *(int*)((char*)t1003 + 76) = t1004;
+    *(int*)((char*)t1003 + 92) = t1004;
+    *(int*)((char*)t1003 + 96) = t1004;
+    *(int*)((char*)t1003 + 100) = t1004;
+    *(int*)t1003 = (int)g_0147b108;
+    int* vp2 = (int*)((char*)t1003 + 4);
+    *vp2 = (int)g_0147b278;
+    *(float*)((char*)t1003 + 116) = (float)(float)(*(float*)g_0169e440);
+    *(float*)((char*)t1003 + 120) = (float)(float)(*(float*)g_0169e444);
+    *(float*)((char*)t1003 + 124) = (float)(float)(*(float*)g_0169e448);
+    return (cDramaEventInstanceData*)t1003;
 }
 
 // @ 0x00d4bbb0
@@ -2633,54 +2679,176 @@ void* SP::cSPDramaManager_s00d4_bc60::GetActiveEventTuning(u32 type)
     return 0;
 }
 
+struct R_s00d4cb70 {
+    static unsigned char g_0169e440[];
+};
+struct il2c_vc0_s00d4cb70 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00d4cb70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, float, int, int, int, int);
+};
+struct il2c_vc2_s00d4cb70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc3_s00d4cb70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(float, int, int, int, int);
+};
+struct il2c_vc4_s00d4cb70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+    virtual void s37(float);
+};
+extern "C" int __cdecl FUN_00b3d240(...);
 // @ 0x00d4cb70
 void SP::cSPDramaManager_s00d4_bc60::HandleMeteorImpact(void* impact)
 {
-    if (impact == 0) return;
-    cDramaEventInstanceData_s00d4_bc60* e = GetActiveEvent(3, true);
-    if (e == 0) return;
-    void* gd = ((IInterface*)e)->AsInterface(0x5599ef6);
-    if (gd == 0) return;
-    if (*((u8*)gd + 0x74) == 0) return;
-
-    void* tm = SP::TribeRelationshipManager();
-    if (*(u32*)((u8*)tm + 0x2c) == 1) return;
-    if (*(u32*)((u8*)tm + 0x2c) == 2) return;
-
-    Vec3 pos = *(Vec3*)((u8*)(*(void**)((u8*)impact + 0x28)) + 4);
-    float radius = *(float*)((u8*)gd + 0xbc);
-    float f0c4 = *(float*)((u8*)gd + 0xc4);
-    Vec3 zero; zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f;
-
-    void* gather = SP::GameViewManager();
-    void* resBegin = 0;
-    void* resEnd = 0;
-    ((void (__thiscall*)(void*, Vec3*, float, Vec3*, u32, u32, u32))
-        (*(void***)gather)[0x48 / 4])(gather, &pos, radius, &zero, 0, 0, 0);
-    (void)resBegin; (void)resEnd;
-
-    i32 count = (i32)(((u8*)resEnd - (u8*)resBegin) >> 2);
-    (void)count; (void)f0c4;
+    int v_l32[3];
+    int v_l20[5];
+    int& t1001_r = (int)(*(int*)&(*(float*)&impact));
+    if (t1001_r != 0) {
+        int t1003 = (int)((SP::cSPDramaManager_s00d4_bc60*)this)->GetActiveEvent(3, true);
+        if (t1003 != 0) {
+            int t1010 = (int)((il2c_vc0_s00d4cb70*)t1003)->s3(89759478);
+            if (t1010 != 0) {
+                if (*(unsigned char*)((char*)t1010 + 116) != 0) {
+                    int t1017 = *(int*)((char*)(int)SP::TribeRelationshipManager() + 44);
+                    if (t1017 != 1) {
+                        if (t1017 != 2) {
+                            int t1020 = *(int*)((char*)t1001_r + 40) + 4;
+                            *(float*)&((*(float*)&impact)) = (float)(*(float*)((char*)t1010 + 188));
+                            (*(float*)&v_l32[0]) = *(float*)t1020;
+                            (*(float*)&v_l32[1]) = *(float*)((char*)t1020 + 4);
+                            (*(float*)&v_l32[2]) = *(float*)((char*)t1020 + 8);
+                            float v_l36 = *(float*)((char*)t1010 + 196);
+                            float v_l40 = *(float*)((char*)t1010 + 192);
+                            (v_l20[0]) = 0;
+                            (v_l20[1]) = 0;
+                            (v_l20[2]) = 0;
+                            ((il2c_vc1_s00d4cb70*)FUN_00b3d240())->s18(((int)&v_l32), (float)((float)((*(float*)&impact))), ((int)&v_l20), 0, 0, 0);
+                            int t1039 = 0;
+                            int t1040 = ((v_l20[1]) - (v_l20[0])) >> 2;
+                            if ((unsigned int)t1040 > 0) {
+                                do {
+                                    int t1042 = *(int*)((char*)(v_l20[0]) + t1039*4);
+                                    if (t1042 != 0) {
+                                        int t1045 = (int)((il2c_vc2_s00d4cb70*)t1042)->s46((int)((-805081592)));
+                                        if (t1045 != 0) {
+                                            ((il2c_vc3_s00d4cb70*)((t1045 + 1448)))->s6((float)v_l40, 0, 2, (int)((int)R_s00d4cb70::g_0169e440), 0);
+                                            ((il2c_vc4_s00d4cb70*)t1045)->s37((float)v_l36);
+                                        }
+                                    }
+                                    t1039 = t1039 + 1;
+                                } while ((unsigned int)t1039 < t1040);
+                            }
+                            ((ObjVec_s00ad_92d0*)&v_l20)->Destroy();
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
+struct il2c_vc0_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc4_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc5_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc6_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc7_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc8_s00d4cce0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+extern "C" unsigned char g_0179c807[];
 // @ 0x00d4cce0
 extern "C" void WriteSTLMapT_00d4cce0(ISerializer* pIO, VecMapGD* pMap) throw(...)
 {
-    int n = (int)(pMap->mpEnd - pMap->mpBegin);
-    void* stream = pIO->v20()->v18();
-    EA::IO::WriteUint32((EA::IO::IStream*)stream, (const u32*)&n, 1, 0);
-
-    for (PairUR* it = pMap->mpBegin; it != pMap->mpEnd; ++it) {
-        void* s = pIO->v20()->v18();
-        u32 key = it->first;
-        EA::IO::WriteUint32((EA::IO::IStream*)s, &key, 1, 0);
-        pIO->v1c();
-        void* v = 0;
-        if (it->second != 0) v = ((IInterface*)it->second)->AsInterface(0x179c807);
-        pIO->v2c(v);
-        pIO->v1c();
+    int x8;
+    int t1010 = (*(int*)((char*)pMap + 4) - *(int*)pMap) >> 3;
+    int t1011 = (int)((il2c_vc0_s00d4cce0*)pIO)->s8();
+    int t1015 = t1011;
+    il2c_vc1_s00d4cce0* __restrict rq1 = (il2c_vc1_s00d4cce0*)t1011;
+    *(int*)&(x8) = t1010;
+    int t1017 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1017, (unsigned int const *)((unsigned int)&x8), 1, 0);
+    int t1024 = *(int*)pMap;
+    int t1025 = *(int*)((char*)pMap + 4);
+    if (t1024 != t1025) {
+        do {
+            int t1029 = (int)((il2c_vc2_s00d4cce0*)pIO)->s8();
+            il2c_vc3_s00d4cce0* __restrict rq2 = (il2c_vc3_s00d4cce0*)t1029;
+            *(int*)&(x8) = *(int*)t1024;
+            int t1034 = t1029;
+            int t1036 = (int)rq2->s6();
+            EA::IO::WriteUint32((EA::IO::IStream *)t1036, (unsigned int const *)((unsigned int)&x8), 1, 0);
+            ((il2c_vc4_s00d4cce0*)pIO)->s7();
+            int t1049 = *(int*)((char*)t1024 + 4);
+            int t1050 = 0;
+            if (t1049 != 0) {
+                t1050 = (int)((il2c_vc5_s00d4cce0*)t1049)->s3((int)g_0179c807);
+            }
+            ((il2c_vc6_s00d4cce0*)pIO)->s11(t1050);
+            ((il2c_vc7_s00d4cce0*)pIO)->s7();
+            t1024 = t1024 + 8;
+        } while (t1024 != t1025);
     }
-    pIO->v1c();
+    ((il2c_vc8_s00d4cce0*)pIO)->s7();
 }
 
 // @ 0x00d4cda0

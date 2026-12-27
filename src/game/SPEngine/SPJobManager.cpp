@@ -866,30 +866,35 @@ void cJobManager::InsertJobByPriority(intrusive_list<cJobData>& list, cJobData& 
     }
     InsertBefore(node, pJob);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_01403814[];
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00690050
 cJobLink* cJobManagerExt::GetFreeLink()
 {
-    cJobLink* link = 0;
-    intrusive_list_node* pAnchor = &mFreeLinks.mAnchor;
-    if (IsListEmpty(pAnchor)) {
-        link = (cJobLink*)operator new[](sizeof(cJobLink), "App/cJobManager/cJobLink", 0, 0, 0, 0);
-        if (link == 0)
-            return link;
-    } else {
-        intrusive_list_node* pNode = pAnchor->mpNext;
-        intrusive_list_node* pPrev = pNode->mpPrev;
-        pPrev->mpNext = pAnchor;
-        pAnchor->mpPrev = pPrev;
-        pNode->mpPrev = 0;
-        pNode->mpNext = 0;
-        return static_cast<cJobLink*>(static_cast<JobDependencyNode*>(pNode));
+    int t1001 = (int)this + 464;
+    if (*(int*)((char*)t1001 + 4) == t1001) {
+        int t1004 = (int)operator new[](28, (char const *)g_01403814, 0, 0, (char const *)0, 0);
+        if (t1004 != 0) {
+            *(int*)((char*)t1004 + 4) = 0;
+            *(int*)t1004 = 0;
+            *(int*)((char*)t1004 + 12) = 0;
+            *(int*)((char*)t1004 + 8) = 0;
+            return (cJobLink*)t1004;
+        }
+        return (cJobLink*)0;
     }
-    static_cast<JobDependencyNode*>(link)->mpPrev = 0;
-    static_cast<JobDependencyNode*>(link)->mpNext = 0;
-    static_cast<JobDependentNode*>(link)->mpPrev = 0;
-    static_cast<JobDependentNode*>(link)->mpNext = 0;
-    return link;
+    int t1010 = *(int*)((char*)this + 468);
+    int t1011 = *(volatile int*)((char*)t1001 + 4);
+    int t1012 = *(int*)((char*)t1011 + 4);
+    *(int*)t1012 = t1001;
+    *(int*)((char*)t1001 + 4) = *(int*)((char*)*(int*)((char*)t1001 + 4) + 4);
+    if (t1011 != t1001) {
+        *(int*)((char*)t1011 + 4) = 0;
+        *(int*)t1011 = 0;
+    }
+    return (cJobLink*)t1010;
 }
 
 // @ 0x006900b0
@@ -1123,20 +1128,34 @@ void cJobManagerExt::QueueJobUnderLock(cJobData* job)
 // @ 0x006908a0
 void cJobManager::PromoteJobPriorityUnderLock(cJobData& job, int priority)
 {
-    if (job.mStatus == SP::kJobStatusReady) {
-        intrusive_list_node* pNode = static_cast<intrusive_list_node*>(&job);
-        UnlinkNode(pNode);
-        job.mStatus = SP::kJobStatusWaiting;
-        AppendTail(&mJobs[SP::kJobStatusWaiting].mAnchor, pNode);
-        ScheduleJob(job);
+    *(int*)((char*)((int)((int)&job)) + 72) = (int)priority;
+    if (*(int*)((char*)((int)((int)&job)) + 28) == 3) {
+        int t1008 = *(int*)((char*)((int)((int)&job)) + 4);
+        int t1009 = *(int*)((char*)((int)((int)&job)));
+        *(int*)t1008 = t1009;
+        *(int*)((char*)t1009 + 4) = t1008;
+        *(int*)((char*)((int)((int)&job)) + 4) = 0;
+        *(int*)((char*)((int)((int)&job))) = 0;
+        int t1011 = (int)this + 92;
+        *(int*)((char*)((int)((int)&job)) + 4) = *(int*)((char*)this + 96);
+        *(int*)((char*)((int)((int)&job))) = t1011;
+        *(int*)((char*)t1011 + 4) = (int)((int)((int)&job));
+        int t1012 = *(int*)((char*)((int)((int)&job)) + 4);
+        *(int*)t1012 = (int)((int)((int)&job));
+        *(int*)((char*)((int)((int)&job)) + 28) = 2;
+        ((SP::cJobManager*)(int)this)->ScheduleJob(*(SP::cJobData*)((int)&job));
     }
-    job.mRealPriority = priority;
-    intrusive_list_node* pAnchor = &job.mDependents.mAnchor;
-    for (intrusive_list_node* it = pAnchor->mpNext; it != pAnchor; it = it->mpNext) {
-        cJobLink* link = static_cast<cJobLink*>(static_cast<JobDependentNode*>(it));
-        cJobData* dep = link->mpDependent;
-        if (dep->mRealPriority < job.mRealPriority)
-            PromoteJobPriorityUnderLock(*dep, job.mRealPriority);
+    int t1017 = *(int*)((char*)((int)((int)&job)) + 56);
+    int t1018 = (int)((int)&job) + 56;
+    if (t1017 != t1018) {
+        do {
+            int t1019 = *(int*)((char*)t1017 + 16);
+            int t1020 = *(int*)((char*)((int)((int)&job)) + 72);
+            if (*(int*)((char*)t1019 + 72) < t1020) {
+                ((SP::cJobManager*)this)->PromoteJobPriorityUnderLock(*(SP::cJobData*)t1019, (int)t1020);
+            }
+            t1017 = *(int*)t1017;
+        } while (t1017 != t1018);
     }
 }
 
@@ -1265,32 +1284,82 @@ extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...
     (void)vec; (void)pos; (void)value;
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013ebc58[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00690c90 {
+    __forceinline void f_s00690c90() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if (t1054 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00690c90
 void WaitingList::DoInsertValue(cJob** position, cJob* const& value)
 {
-    if (mpEnd != mpCapacity) {
-        cJob* const* pValue = &value;
-        if ((pValue >= position) && (pValue < mpEnd))
-            ++pValue;
-        ::new (mpEnd) cJob*(*(mpEnd - 1));
-        cJob** const pSrc = mpEnd - 1;
-        cJob** const pDst = position;
-        memmove(pDst, pSrc, (size_t)((pSrc - pDst) * sizeof(cJob*)));
-        *position = *pValue;
-        ++mpEnd;
-    } else {
-        const size_t nPrevSize = (size_t)(mpEnd - mpBegin);
-        const size_t nNewSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        cJob** const pNewData = DoAllocate(nNewSize);
-        cJob** pNewEnd = (cJob**)memcpy(pNewData, mpBegin, (size_t)((char*)position - (char*)mpBegin)) + (position - mpBegin);
-        ::new (pNewEnd) cJob*(value);
-        ++pNewEnd;
-        pNewEnd = (cJob**)memcpy(pNewEnd, position, (size_t)((char*)mpEnd - (char*)position)) + (mpEnd - position);
-        DoFree(mpBegin);
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&value));
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)position) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)((int)&value) + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)position)), (int)position, (int)((char*)il2c_l - (char*)position));
+        *(int*)(char*)position = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
     }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013ebc58, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)position - (char*)t1035)) + ((int*)position - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&value))))));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)position, (unsigned int)((char*)t1046 - (char*)position)) + ((int*)t1046 - (int*)position));
+    ((il2c_m1_00690c90*)t1003)->f_s00690c90();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 // @ 0x00690da0
@@ -1395,39 +1464,68 @@ void cJobManager::FailNonRunnableJobs()
         FailJob(*static_cast<cJobData*>(failed.mpNext));
 }
 
+extern "C" unsigned char g_01403750[];
+struct C_006908a0_s00691260 { void FUN_006908a0(unsigned int, unsigned int); };
+struct G0_00691260 {
+    int v_l16;
+    __forceinline G0_00691260(int t1006) {
+        v_l16 = (int)(t1006);
+        ((EA::Thread::Mutex*)(t1006))->Lock(*(unsigned int const*)g_01403750);
+    }
+    __forceinline ~G0_00691260() {
+        ((EA::Thread::Mutex*)((v_l16)))->Unlock();
+    }
+};
 // @ 0x00691260
 void cJobManager::AddJobDependency(cJobData& dependent, cJobData& dependency, bool weak)
 {
-    mMutex.Lock(g_MutexFlags);
-    switch (dependent.mStatus) {
-    case SP::kJobStatusSuspended:
-    case SP::kJobStatusWaiting:
-    case SP::kJobStatusRunning:
-    case SP::kJobStatusContinuation:
-        if (dependency.mStatus == SP::kJobStatusFailed) {
-            if (!weak)
-                FailJob(dependent);
-        } else if (dependency.mStatus != SP::kJobStatusFinished) {
-            cJobLink* link = static_cast<cJobManagerExt*>(this)->GetFreeLink();
-            if (link == 0) {
-                FailJob(dependent);
-            } else {
-                link->isWeak = weak;
-                link->mpDependency = &dependency;
-                link->mpDependent = &dependent;
-                AppendTail(&dependent.mDependencies.mAnchor, static_cast<JobDependencyNode*>(link));
-                AppendTail(&dependency.mDependents.mAnchor, static_cast<JobDependentNode*>(link));
-                if (dependency.mRealPriority < dependent.mRealPriority)
-                    PromoteJobPriorityUnderLock(dependency, dependent.mRealPriority);
+    int t1016;
+    G0_00691260 o0(((int)((int)this + 8)));
+    switch ((unsigned int)(((int)(((int)(*(int*)((char*)((int)((int)&dependent)) + 28))) - 1)))) {
+      case 2:
+        return;
+      case 0:
+      case 1:
+      case 3:
+      case 4:
+        t1016 = *(int*)((char*)((int)((int)&dependency)) + 28);
+        if (t1016 == 8) {
+            if (weak == 0) {
+                ((SP::cJobManager*)(int)this)->FailJob(*(SP::cJobData*)((int)&dependent));
+            }
+        } else {
+            if (t1016 != 7) {
+                int t1022 = (int)((cJobManagerExt*)this)->GetFreeLink();
+                if (t1022 != 0) {
+                    *(unsigned char*)((char*)t1022 + 24) = (unsigned char)(((unsigned char)((unsigned char)weak)));
+                    *(int*)((char*)t1022 + 16) = (int)((int)((int)&dependency));
+                    *(int*)((char*)t1022 + 20) = (int)((int)((int)&dependent));
+                    *(int*)((char*)t1022 + 4) = (int)(((int)(*(int*)((char*)((int)((int)&dependent)) + 60))));
+                    int t1027 = (int)((int)&dependent) + 56;
+                    *(int*)t1022 = t1027;
+                    *(int*)((char*)t1027 + 4) = t1022;
+                    *(int*)((char*)(((int)(*(int*)((char*)t1022 + 4))))) = t1022;
+                    int t1030 = t1022 + 8;
+                    int t1031 = (int)((int)&dependency) + 64;
+                    *(int*)((char*)t1030 + 4) = (int)(((int)(*(int*)((char*)((int)((int)&dependency)) + 68))));
+                    *(int*)t1030 = t1031;
+                    *(int*)((char*)t1031 + 4) = t1030;
+                    *(int*)((char*)(((int)(*(int*)((char*)t1030 + 4))))) = t1030;
+                    int t1033 = *(int*)((char*)((int)((int)&dependent)) + 72);
+                    if (*(int*)((char*)((int)((int)&dependency)) + 72) < t1033) {
+                        ((SP::cJobManager*)((C_006908a0_s00691260*)(int)this))->PromoteJobPriorityUnderLock(*(SP::cJobData*)((int)&dependency), (int)t1033);
+                    }
+                } else {
+                    ((SP::cJobManager*)(int)this)->FailJob(*(SP::cJobData*)((int)&dependent));
+                }
+            }
+            if (*(int*)((char*)((int)((int)&dependent)) + 28) == 4) {
+                *(int*)((char*)((int)((int)&dependent)) + 28) = 5;
             }
         }
-        if (dependent.mStatus == SP::kJobStatusRunning)
-            dependent.mStatus = SP::kJobStatusContinuation;
-        break;
-    default:
-        break;
+      default:
+        return;
     }
-    mMutex.Unlock();
 }
 
 // @ 0x00691380

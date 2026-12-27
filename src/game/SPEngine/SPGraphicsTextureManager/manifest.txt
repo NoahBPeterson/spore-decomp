@@ -9,11 +9,15 @@
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?SetTextureModifiedFlag@@YGXHD@Z  007a95b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAEXHH@Z  007a95e0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?DequeCopyForward@@YA?AUDequeIterator@@U1@00@Z  007a9680  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  @TextureManagerInit@8  007a9f30  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@JobSlots@@QAEXXZ  007aa320  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Transfer@JobSlots@@QAEDH@Z  007aa3a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?UnregisterArena@TextureManagerImpl@@QAEXPAX@Z  007aaf90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ClearEntries@cLoadQueue@@QAEXXZ  007ab090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?ReloadTexture@TextureManagerImpl@@QAE_NUTextureKey@@@Z  007ab6c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetC@RefHolder@@QAEIXZ  008332a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?GetE@RefHolder@@QAEIXZ  008332d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Dtor@UI_Image@@QAEXXZ  00833400  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?CreateNode@TextureHashTable@@QAEPAUTextureNodeRecord@@PBX@Z  008337d0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Clear@TextureHashTable@@QAEXPAPAUTextureNodeRecord@@I@Z  00833a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsTextureManager.cpp  ?Dtor@TexMgr@@QAEXXZ  00833a80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

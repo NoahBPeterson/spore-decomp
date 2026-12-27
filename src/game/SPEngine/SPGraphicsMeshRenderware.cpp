@@ -1723,60 +1723,103 @@ EAArray* EAArray::Init(int n, int reserved)
     mpEnd = (char*)mpBegin + n * 0x30;
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_0072aaf0 {
+    __forceinline void f_s0072aaf0() {
+        int t1039;
+        t1039 = (int)(*(int*)((char*)this));
+        if (t1039 != (int)0) {
+            if (t1039 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1039);
+            }
+        }
+    }
+};
 // @ 0x0072aaf0
 void Vec4::DoInsertValue(int* pos, const int* value)
 {
-    if (mpEnd != mpCap) {
-        int* insertAt = pos;
-        if (pos >= value && value < mpEnd)
-            insertAt = pos + 1;
-        if (mpEnd)
-            *mpEnd = mpEnd[-1];
-        int* src = mpEnd;
-        int* dst = src;
-        while (dst - 1 != insertAt) {
-            --dst;
-            *dst = src[-2];
-            --src;
+    int t28, t1026;
+    int t1004 = (int)this;
+    int t1005 = *(int*)((char*)t1004 + 4);
+    if (t1005 != *(int*)((char*)t1004 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1005) {
+                t1008 = (int)value + 4;
+            }
         }
-        *insertAt = *value;
-        mpEnd = mpEnd + 1;
+        if (t1005 != 0) {
+            *(int*)t1005 = (int)(((int)(*(int*)((char*)t1005 - 4))));
+        }
+        int t1010 = *(int*)((char*)t1004 + 4);
+        int t1011 = t1010 + (-4);
+        if (t1011 != (int)pos) {
+            do {
+                t1011 = t1011 - 4;
+                t1010 = t1010 - 4;
+                *(int*)t1010 = *(int*)t1011;
+            } while (t1011 != (int)pos);
+        }
+        *(int*)(char*)pos = (int)(((int)(*(int*)t1008)));
+        *(int*)((char*)t1004 + 4) += 4;
         return;
     }
-
-    int count = (int)(mpEnd - mpBegin);
-    int newCap = count ? count * 2 : 1;
-    int* buf = newCap ? (int*)operator new[]((unsigned int)((unsigned)(newCap * 4)), "Graphics", 0, (unsigned int)0, kEastlAllocatorFile, 0xd1) : 0;
-
-    int* out = buf;
-    for (int* p = mpBegin; p != pos; ++p) {
-        if (out) *out = *p;
-        ++out;
+    int t1020 = (t1005 - *(int*)t1004) >> 2;
+    if ((unsigned int)t1020 > 0) {
+        t28 = t1020 + t1020;
+    } else {
+        t28 = 1;
     }
-    if (out) *out = *value;
-    int* srcEnd = mpEnd;
-    int* writePos = out + 1;
-    for (int* rd = pos; rd != srcEnd; ++rd, ++writePos) {
-        if (writePos) *writePos = *rd;
+    if (t28 != 0) {
+        t1026 = (int)operator new[]((unsigned int)(t28 * 4), (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1026 = 0;
     }
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpBegin = buf;
-    mpEnd = writePos;
-    mpCap = buf + newCap;
+    int t1027 = *(int*)t1004;
+    int t1029 = t1026;
+    if (t1027 != (int)pos) {
+        do {
+            if (t1029 != 0) {
+                *(int*)t1029 = *(int*)t1027;
+            }
+            t1027 = t1027 + 4;
+            t1029 = t1029 + 4;
+        } while (t1027 != (int)pos);
+    }
+    if (t1029 != 0) {
+        *(int*)t1029 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1033 = *(int*)((char*)t1004 + 4);
+    int t1034 = t1029 + 4;
+    if ((int)pos != t1033) {
+        int t1037 = ((int)pos + (t1034 - t1029)) + (-4);
+        do {
+            if (t1034 != 0) {
+                *(int*)t1034 = (int)(((int)(*(int*)t1037)));
+            }
+            t1037 = t1037 + 4;
+            t1034 = t1034 + 4;
+        } while (t1037 != t1033);
+    }
+    ((il2c_m1_0072aaf0*)t1004)->f_s0072aaf0();
+    *(int*)t1004 = t1026;
+    *(int*)((char*)t1004 + 4) = t1034;
+    *(int*)((char*)t1004 + 8) = (int)(((int)(t1026 + (t28 * 4))));
 }
 
 // @ 0x0072ac10
 SpanHolder* SpanHolder::Init(const int* sp)
 {
-    const IntSpan* span = (const IntSpan*)sp;
-    SpanAlloc* alloc = (SpanAlloc*)this;
-    alloc->Init((int)(span->mpEnd - span->mpBegin), span->mpPool);
-    int nbytes = (int)((char*)span->mpEnd - (char*)span->mpBegin);
-    memcpy(mpBegin, span->mpBegin, (size_t)nbytes);
-    mpEnd = (int*)((char*)mpBegin + (nbytes & ~3));
-    return this;
+    ((SpanAlloc*)this)->Init((int)((((int)(*(int*)((char*)sp + 4))) - *(int*)(char*)sp) >> 2), (int *)((int)sp + 12));
+    int t1014 = *(int*)((char*)sp + 4);
+    int t1015 = *(int*)(char*)sp;
+    int t1016 = *(int*)&mpBegin;
+    int t1022 = ((int)memcpy((void*)t1016, (const void*)t1015, (unsigned int)((unsigned int)(((int)(t1014 - t1015)))))) + ((int)(((int)(((int)(t1014 - t1015)) >> 2)) * 4));
+    *(int*)&mpEnd = t1022;
+    return (SpanHolder*)this;
 }
 
 // @ 0x0072ac60

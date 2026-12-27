@@ -30,6 +30,8 @@ inline void* operator new(size_t, void* p) throw() { return p; }
 #include "SP/cSpatialObject.h"
 #include "SP/cSpeciesProfile.h"
 #include "EA/Messaging/Server.h"
+#include "EA/Stopwatch.h"
+#include "SP/cBaseCOMFactory.h"
 extern bool sRebuildBuildingBodies;                            // 0x0167ece0
 float* Matrix33ToQuaternion(float* out, const float* m);       // 0x0046d660
 namespace port_00799320 { float* FUN_00799320(float* out, float* in); }  // 0x00799320: out = in normalised
@@ -490,6 +492,28 @@ cISerializableObject_s00b20000* __stdcall FUN_00b26f40(int a, int b)
 }
 
 }  // namespace s00b25c30
+bool RemoveDirectoryRecursive(wchar_t const *, char);
+struct T_00affd00;
+T_00affd00 * FUN_00affd00(T_00affd00 *, T_00affd00 *, T_00affd00 *);
+namespace s00b29820 { struct SgElement24; }
+namespace s00b29820 { s00b29820::SgElement24 * FUN_00b2a400(s00b29820::SgElement24 *, s00b29820::SgElement24 *, s00b29820::SgElement24 *); }
+namespace s00b2a8d0 { struct cDistributeTile_s00b2a8d0; }
+namespace s00b2a8d0 { s00b2a8d0::cDistributeTile_s00b2a8d0 * ConstructTiles(s00b2a8d0::cDistributeTile_s00b2a8d0 const *, s00b2a8d0::cDistributeTile_s00b2a8d0 const *, s00b2a8d0::cDistributeTile_s00b2a8d0 *); }
+namespace s00b2a8d0 { struct cAbilityRecord_s00b2a8d0; }
+namespace s00b2a8d0 { s00b2a8d0::cAbilityRecord_s00b2a8d0 * AssignFill(s00b2a8d0::cAbilityRecord_s00b2a8d0 *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *); }
+namespace s00b2a8d0 { s00b2a8d0::cAbilityRecord_s00b2a8d0 * CopyConstructRange(s00b2a8d0::cAbilityRecord_s00b2a8d0 const *, s00b2a8d0::cAbilityRecord_s00b2a8d0 const *, s00b2a8d0::cAbilityRecord_s00b2a8d0 *); }
+namespace s00b2a8d0 { struct DistributionRecord_s00b2b8a0; }
+namespace s00b2a8d0 { s00b2a8d0::DistributionRecord_s00b2b8a0 * CopyDistributionRecordsBackward_s00b2ba70(s00b2a8d0::DistributionRecord_s00b2b8a0 *, s00b2a8d0::DistributionRecord_s00b2b8a0 *, s00b2a8d0::DistributionRecord_s00b2b8a0 *); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+struct cSerializerLazy { bool Initialize(); };
 
 namespace s00b26fb0 {
 
@@ -2318,28 +2342,63 @@ __declspec(noinline) void CopyAddRef(AutoRef_s00b2a8d0* pDest, uint32_t count, c
         new (current) AutoRef_s00b2a8d0(*pSrc);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00b2acd0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00b2acd0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00b2acd0
 cAbilityRecord_s00b2a8d0* AssignFill(cAbilityRecord_s00b2a8d0* pBegin, cAbilityRecord_s00b2a8d0* pEnd, cAbilityRecord_s00b2a8d0* pOut)
 {
-    if (pBegin == pEnd)
-        return pOut;
-    do {
-        pBegin->Reset();
-        ++pBegin;
-        ++pOut;
-    } while (pBegin != pEnd);
-    return pOut;
+    if ((*(int*)&pBegin) != (int)pEnd) {
+        do {
+            *(int*)((char*)((*(int*)&pBegin))) = (int)((-1));
+            *(int*)((char*)((*(int*)&pBegin)) + 8) = 0;
+            *(int*)((char*)((*(int*)&pBegin)) + 12) = 0;
+            _ReadWriteBarrier();
+            int t1008 = *(int*)((char*)((*(int*)&pBegin)) + 16);
+            if (t1008 != 0) {
+                *(int*)((char*)((*(int*)&pBegin)) + 16) = 0;
+                ((il2c_vc0_s00b2acd0*)t1008)->s1();
+            }
+            int t1014 = *(int*)((char*)((*(int*)&pBegin)) + 16);
+            if (t1014 != 0) {
+                ((il2c_vc1_s00b2acd0*)t1014)->s1();
+            }
+            (*(int*)&pBegin) = (int)((*(int*)&pBegin) + 24);
+            (*(int*)&pOut) = (int)((*(int*)&pOut) + 24);
+        } while ((*(int*)&pBegin) != (int)pEnd);
+        return (cAbilityRecord_s00b2a8d0*)(*(int*)&pOut);
+    }
+    return (cAbilityRecord_s00b2a8d0*)((int)((*(int*)&pOut)));
 }
 
+extern "C" unsigned char g_0145fd88[];
 // @ 0x00b2ad40
 cDistributeTile_s00b2a8d0* ConstructTiles(const cDistributeTile_s00b2a8d0* pSrcBegin, const cDistributeTile_s00b2a8d0* pSrcEnd, cDistributeTile_s00b2a8d0* pDest)
 {
-    for (; pSrcBegin != pSrcEnd; ++pSrcBegin) {
-        if (pDest)
-            new (pDest) cDistributeTile_s00b2a8d0(*pSrcBegin);
-        ++pDest;
+    if ((*(int*)&pSrcBegin) != (int)pSrcEnd) {
+        do {
+            if ((*(int*)&pDest) != 0) {
+                *(int*)((char*)((*(int*)&pDest))) = (int)g_0145fd88;
+                *(volatile int*)((char*)((*(int*)&pDest)) + 32) = 0;
+                *(int*)((char*)((*(int*)&pDest)) + 4) = *(int*)((char*)((*(int*)&pSrcBegin)) + 4);
+                *(int*)((char*)((*(int*)&pDest)) + 8) = *(int*)((char*)((*(int*)&pSrcBegin)) + 8);
+                *(int*)((char*)((*(int*)&pDest)) + 12) = *(int*)((char*)((*(int*)&pSrcBegin)) + 12);
+                *(float*)((char*)((*(int*)&pDest)) + 16) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 16));
+                *(float*)((char*)((*(int*)&pDest)) + 20) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 20));
+                *(float*)((char*)((*(int*)&pDest)) + 24) = (float)(*(float*)((char*)((*(int*)&pSrcBegin)) + 24));
+                *(int*)((char*)((*(int*)&pDest)) + 28) = *(int*)((char*)((*(int*)&pSrcBegin)) + 28);
+                *(int*)((char*)((*(int*)&pDest)) + 32) = *(int*)((char*)((*(int*)&pSrcBegin)) + 32);
+            }
+            (*(int*)&pSrcBegin) = (int)((*(int*)&pSrcBegin) + 36);
+            (*(int*)&pDest) = (int)((*(int*)&pDest) + 36);
+        } while ((*(int*)&pSrcBegin) != (int)pSrcEnd);
     }
-    return pDest;
+    return (cDistributeTile_s00b2a8d0*)((int)((*(int*)&pDest)));
 }
 
 // @ 0x00b2ada0
@@ -3096,23 +3155,24 @@ void cPlanetUpdater_s00ff9800::FUN_00b2bfe0(void* pos, unsigned n, void* val)
     ((PoolVector_s00b2b8a0*)this)->Insert((PoolRef_s00b2b8a0*)pos, n, *(const PoolRef_s00b2b8a0*)val);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00b2c230
 __declspec(noinline)
 void* cPlanetUpdater_s00ff9800::FUN_00b2c230()
 {
-  int zero = 0;
-  char* buf = (char*)this + 0x20;
-  *(volatile int*)&f0 = zero;
-  *(volatile int*)&f4 = zero;
-  *(volatile int*)&f8 = zero;
-  _ReadWriteBarrier();
-  *(void** volatile*)&vecEnd = (void**)buf;
-  *(void** volatile*)&vecBegin = (void**)buf;
-  _ReadWriteBarrier();
-  *(void** volatile*)&vecCap = (void**)(buf + 0x100);
-  *(volatile int*)&f120 = zero;
-  *(volatile int*)&f124 = zero;
-  return this;
+    int t1001 = (int)this;
+    int t1003 = t1001 + 32;
+    *(int*)t1001 = 0;
+    *(int*)((char*)t1001 + 4) = 0;
+    *(int*)((char*)t1001 + 8) = 0;
+    *(int*)((char*)t1001 + 16) = t1003;
+    *(int*)((char*)t1001 + 12) = t1003;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 20) = (t1003 + 256);
+    *(int*)((char*)t1001 + 288) = 0;
+    *(int*)((char*)t1001 + 292) = 0;
+    return (void*)t1001;
 }
 
 // @ 0x00b2c2a0
@@ -3685,40 +3745,76 @@ void* SpaceTool::FUN_00b2d160(void* param) {
   return param;
 }
 
+struct R_s00b2d250 {
+    static void __cdecl FUN_00b2ba70(...);
+    static void __cdecl FUN_00f47380(...);
+    static int __cdecl FUN_00f473a0(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct C_00b2aff0_s00b2d250 { void FUN_00b2aff0(unsigned int); };
+struct C_00b2b040_s00b2d250 { void FUN_00b2b040(unsigned int); };
+struct il2c_m1_00b2d250 {
+    __forceinline void f_s00b2d250() {
+        int t1066;
+        t1066 = (int)(*(int*)((char*)this));
+        if (t1066 != (int)0) {
+            if ((int)*(int*)((char*)(t1066) - 4) != (int)0) {
+                R_s00b2d250::FUN_00f47380((unsigned int)(t1066));
+            }
+        }
+    }
+};
 // @ 0x00b2d250 — vector::insert(pos, value) (0x18-byte elements)
 void SpaceTool::FUN_00b2d250(char* pos, char* value) {
-  char* base = (char*)this;
-  char* end = *(char**)(base + 4);
-  char* cap = *(char**)(base + 8);
-  if (end != cap) {
-    char* v = value;
-    if (pos <= value && value < end) v = value + 0x18;
-    if (end) ((PropertyValue*)end)->aff0(end - 0x18);
-    FUN_00b2ba70(pos, end - 0x18, end);
-    ((PropertyValue*)pos)->b040(v);
-    *(char**)(base + 4) += 0x18;
-    return;
-  }
-  char* begin = *(char**)(base + 0);
-  int n = (int)((end - begin) / 0x18);
-  int newcap;
-  char* buf = 0;
-  if (n == 0)
-    newcap = 1;
-  else
-    newcap = n * 2;
-  if (newcap != 0)
-    buf = (char*)EastlNew(newcap * 0x18, "Simulator", 0, 0, ALLOC_H, 0xd1);
-  char* p1 = (char*)s00b2a8d0::CopyConstructRange((const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)begin, (const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)buf);
-  s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)begin, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)buf);
-  if (p1) ((PropertyValue*)p1)->aff0(value);
-  char* endp = *(char**)(base + 4);
-  char* p2 = (char*)s00b2a8d0::CopyConstructRange((const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (const s00b2a8d0::cAbilityRecord_s00b2a8d0 *)endp, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)(p1 + 0x18));
-  s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)endp, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)(p1 + 0x18));
-  if (begin && *(int*)(begin - 4) != 0) EastlDelete(begin);
-  *(char**)(base + 4) = p2;
-  *(char**)(base + 0) = buf;
-  *(char**)(base + 8) = buf + newcap * 0x18;
+    int t1072, t1073, t1044, t1045, t1058, t1059, t1071;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 24;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_00b2aff0_s00b2d250*)t1004)->FUN_00b2aff0((unsigned int)(t1004 + (-24)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        s00b2a8d0::CopyDistributionRecordsBackward_s00b2ba70((s00b2a8d0::DistributionRecord_s00b2b8a0 *)pos, (s00b2a8d0::DistributionRecord_s00b2b8a0 *)(t1013 + (-24)), (s00b2a8d0::DistributionRecord_s00b2b8a0 *)t1013);
+        ((C_00b2b040_s00b2d250*)pos)->FUN_00b2b040(t1008);
+        *(int*)((char*)t1003 + 4) += 24;
+        return;
+    }
+    int t1032 = (t1004 - *(int*)t1003) / 24;
+    if (t1032 != 0) {
+        t1072 = t1032 + t1032;
+    } else {
+        t1072 = 1;
+    }
+    if (t1072 != 0) {
+        int t1034 = t1072 + (t1072 * 2);
+        int t1035 = t1034 + t1034;
+        int t1036 = t1035 + t1035;
+        int t1037 = t1036 + t1036;
+        t1073 = (int)R_s00b2d250::FUN_00f473a0(t1037, g_013f09b4, 0, 0, g_013ebb38, 209);
+    } else {
+        t1073 = 0;
+    }
+    t1044 = *(int*)t1003;
+    t1045 = (int)s00b2a8d0::CopyConstructRange((s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)t1044, (s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1073);
+    s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1044, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1073);
+    if (t1045 != 0) {
+        ((C_00b2aff0_s00b2d250*)t1045)->FUN_00b2aff0((unsigned int)value);
+    }
+    t1059 = t1045 + 24;
+    t1058 = *(int*)((char*)t1003 + 4);
+    t1071 = (int)s00b2a8d0::CopyConstructRange((s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 const *)t1058, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1059);
+    s00b2a8d0::AssignFill((s00b2a8d0::cAbilityRecord_s00b2a8d0 *)pos, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1058, (s00b2a8d0::cAbilityRecord_s00b2a8d0 *)t1059);
+    ((il2c_m1_00b2d250*)t1003)->f_s00b2d250();
+    *(int*)t1003 = t1073;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1073 + ((t1072 + (t1072 * 2)) * 8))));
 }
 
 // @ 0x00b2d480 — big object constructor

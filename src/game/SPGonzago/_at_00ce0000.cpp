@@ -497,18 +497,23 @@ SP::cGameBundle* SP::cGameBundleContainer::GetBundle() const
         return mBundleList[0];
     return 0;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cRelationshipManager; }
+namespace SP { SP::cRelationshipManager * RelationshipManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
 
+extern "C" unsigned char g_01601760[];
 // @ 0x00cee340
 void *__fastcall FUN_00cee340(VecObj_s00cee340 *v, void *edx)
 {
-    u32 i;
-    (void)edx;
-
-    if (v->mpBegin != v->mpEnd) {
-        i = ((EA::Random::RandomLinearCongruential*)(&SP::sMathRandom))->RandomUint32Uniform((u32)(((u8 *)v->mpEnd - (u8 *)v->mpBegin) >> 2));
-        return v->mpBegin[i];
+    int t1002 = (int)v;
+    if ((*(int*)&v->mpBegin) != (int)v->mpEnd) {
+        int t1007 = (((int)(*(volatile int*)&v->mpEnd)) - (int)v->mpBegin) >> 2;
+        return (void *)*(int*)((char*)(((int)(v->mpBegin))) + ((int)((EA::Random::RandomLinearCongruential*)g_01601760)->RandomUint32Uniform((unsigned int)t1007))*4);
     }
-    return 0;
+    return (void *)0;
 }
 
 // @ 0x00cee380
@@ -522,47 +527,61 @@ float SP::EngSub34::GetTotalAmount() const
     return total;
 }
 
+extern "C" void __cdecl FUN_0135b1e8(...);
+struct il2c_vc0_s00cee3d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00cee3d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_015816b8[];
 // @ 0x00cee3d0
 void __fastcall FUN_00cee3d0(void *self, void *edx, void *stream)
 {
-    void *a;
-    void *b;
-    u32 signature;
-    (void)edx;
-
-    a = ((void *(__thiscall *)(void *))(*(void ***)stream)[0x20 / 4])(stream);
-    signature = 0x135b1e8;
-    b = ((void *(__thiscall *)(void *))(*(void ***)a)[0x18 / 4])(a);
-    ((char(__cdecl *)(void *, u32 *, u32, u32))EA::IO::WriteUint32)(b, &signature, 1, 0);
-    SP::cVarListSerializer ser(self, (SP::cDataSerializerGeneric*)&g_p15816b8, 0x1a80d26);
-    ser.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+    int v_l2580[645];
+    int t1008 = (int)((il2c_vc0_s00cee3d0*)stream)->s8();
+    int t1012 = t1008;
+    il2c_vc1_s00cee3d0* __restrict rq1 = (il2c_vc1_s00cee3d0*)t1008;
+    int v_l2584 = (int)((int)&FUN_0135b1e8);
+    int t1014 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1014, (unsigned int const *)((unsigned int)&v_l2584), 1, 0);
+    ((SP::cVarListSerializer*)&v_l2580)->SP::cVarListSerializer::cVarListSerializer((void const *)self, (SP::cDataSerializerGeneric *)g_015816b8, 27790630);
+    ((SP::cVarListSerializer*)&v_l2580)->Serialize(*(SP::cIObjectDatabaseOStream*)stream);
 }
 
+struct il2c_vc0_s00cee4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
 // @ 0x00cee4a0
 void *__fastcall FUN_00cee4a0(VecObj_s00cee340 *v, void *edx, float *p)
 {
-    void *best = 0;
-    float bestDist = 3.402823466e+38f;
-    void **it;
-    void **end;
-    (void)edx;
-
-    it = v->mpBegin;
-    end = v->mpEnd;
-    while (it != end) {
-        void *obj = *it;
-        float *pos = ((float *(__thiscall *)(void *))(*(void ***)((u8 *)obj + 0x34))[0x2c / 4])
-                        ((u8 *)obj + 0x34);
-        float d = ((p[0] - pos[0]) * (p[0] - pos[0]) +
-                   (p[1] - pos[1]) * (p[1] - pos[1])) +
-                  (p[2] - pos[2]) * (p[2] - pos[2]);
-        if (!best || d < bestDist) {
-            best = obj;
-            bestDist = d;
-        }
-        ++it;
+    float t1029;
+    int t1003 = *(int*)&v->mpBegin;
+    int t1005 = 0;
+    float v_l8 = (float)(float)(3.402823466e38f);
+    if (t1003 != (int)v->mpEnd) {
+        do {
+            int t1009 = *(int*)t1003;
+            int t1013 = (int)((il2c_vc0_s00cee4a0*)((t1009 + 52)))->s11();
+            float t1017 = *(float*)((char*)p + 4) - *(float*)((char*)t1013 + 4);
+            float t1019 = *(float*)(char*)p - *(float*)t1013;
+            float t1021 = *(float*)((char*)p + 8) - *(float*)((char*)t1013 + 8);
+            float t1028 = ((t1019 * t1019) + (t1017 * t1017)) + (t1021 * t1021);
+            if (t1005 == 0 || (t1029 = (float)v_l8, t1029 > t1028)) {
+                t1005 = t1009;
+                v_l8 = (float)t1028;
+            }
+            t1003 = t1003 + 4;
+        } while (t1003 != *(int*)((char*)v + 8));
     }
-    return best;
+    return (void *)t1005;
 }
 
 // @ 0x00cee540
@@ -645,32 +664,61 @@ void __fastcall FUN_00cee7e0(VecObj18_s00cee7e0 *o, void *edx)
     o->m_vec.FUN_00e25bd0(o->m_vec.mpBegin, o->m_vec.mpEnd);
 }
 
+struct il2c_vc0_s00cee820 {
+    virtual void s0();
+};
+struct il2c_vc1_s00cee820 {
+    virtual void s0();
+};
+struct il2c_vc2_s00cee820 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00aea5d0_s00cee820 { void FUN_00aea5d0(unsigned int, unsigned int); };
+struct C_00c36230_s00cee820 { void FUN_00c36230(unsigned int); };
+struct il2c_m1_00cee820 {
+    __forceinline int f_s00cee820(int& x4, int t1001) {
+        int t1015;
+        int t1017;
+        int t1020;
+        int t1024;
+        int t1030;
+        t1015 = (int)(*(int*)((char*)this + 4));
+        do {
+            if ((unsigned int)(t1015) < (unsigned int)*(int*)((char*)this + 8)) {
+                t1017 = (int)(t1015 + (int)4);
+                *(int*)((char*)((int)this) + 4) = (int)(t1017);
+                if (t1015 != (int)0) {
+                    *(int*)((char*)(t1015)) = (int)(t1001);
+                    if (t1001 == (int)0) {
+                        break;
+                    }
+                    t1020 = (int)(t1001);
+                    ((il2c_vc1_s00cee820*)(t1020))->s0();
+                }
+            } else {
+                t1024 = (int)((int)&x4);
+                ((C_00aea5d0_s00cee820*)((int)this))->FUN_00aea5d0((unsigned int)(t1015), (unsigned int)(t1024));
+                t1001 = (int)((int)(x4));
+            }
+            if (t1001 != (int)0) {
+                t1030 = (int)(t1001);
+                ((il2c_vc2_s00cee820*)(t1030))->s1();
+            }
+        } while (0);
+        return t1001;
+    }
+};
 // @ 0x00cee820
 void __fastcall FUN_00cee820(VecObj18_s00cee7e0 *o, void *edx, void *value)
 {
-    void *v;
-    void **end;
-    (void)edx;
-
-    ((RefT_s00cee820*)value)->FUN_00c36230(o);
-    v = value;
-    if (v)
-        ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
-
-    end = o->m_vec.mpEnd;
-    if (end < o->m_vec.mpCap) {
-        o->m_vec.mpEnd = end + 1;
-        if (end) {
-            *end = v;
-            if (v)
-                ((void(__thiscall *)(void *))(*(void ***)v)[0])(v);
-        }
-    } else {
-        o->m_vec.FUN_00aea5d0(end, &v);
+    int x4;
+    int t1001 = (int)value;
+    ((C_00c36230_s00cee820*)t1001)->FUN_00c36230((unsigned int)o);
+    *(int*)&(x4) = t1001;
+    if (t1001 != 0) {
+        ((il2c_vc0_s00cee820*)t1001)->s0();
     }
-
-    if (v)
-        ((void(__thiscall *)(void *))(*(void ***)v)[1])(v);
+    t1001 = ((il2c_m1_00cee820*)((int)((int)o + 4)))->f_s00cee820(x4, t1001);
 }
 
 // @ 0x00cee8e0

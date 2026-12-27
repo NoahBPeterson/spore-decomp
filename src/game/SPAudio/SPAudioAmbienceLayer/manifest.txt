@@ -1,5 +1,9 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?HandleMessage@cAmbienceLayer@Audio@SP@@QAE_NIPAUAmbienceMessage@@@Z  00a34fa0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?DoInsertValue@AmbienceTagVector@@QAEXPAPAUAmbienceTag@@0@Z  00a35610  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?SetProperty@cAmbienceLayer@Audio@SP@@QAEXIM@Z  00a35840  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?Shutdown@cAmbienceLayer@Audio@SP@@QAE_NXZ  00a35f70  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?Init@cAmbienceLayer@Audio@SP@@QAE_NXZ  00a36570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?AllocPrimitiveAggregate@@YAPAXH@Z  00a366e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ?UninitCopyAmbRefPairs@@YAPAUAmbRefPair@@PAU1@00@Z  00a34fd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/SPAudioAmbienceLayer.cpp  ??1AmbRefPairVec@@QAE@XZ  00a35570  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
