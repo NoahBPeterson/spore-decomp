@@ -1,7 +1,6 @@
 # va  diff-bytes  reason
 00f40090  0  other: moved from match/slices/s00f3fd90/s00f3fd90.cpp (no status in slice)
 00f401a0  0  other: moved from match/slices/s00f3fd90/s00f3fd90.cpp (no status in slice)
-00f40240  246  regalloc: (2026-12-19) typed node table and iterator, 21 diff lines left: ours sets al to 1 before the null test of the joined value, retail tests first. Prover UNKNOWN (angr and DDEC time out). Earlier: per-node propagate/clear: complete; the inlined 0x238 scan and the m3f110 argument schedule diverge
 00f40500  915  1184-byte 11-way node-state machine: all switch arms and noun-manager calls reconstructed; residual is register allocation (this spilled vs ebx) plus shared-tail inlining/branch layout making ours ~436 bytes shorter
 00f40ae0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
 00f40bb0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
