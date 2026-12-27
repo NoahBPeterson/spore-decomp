@@ -3,8 +3,8 @@
 #ifndef GAME_EA_UTFWINCONTROLS_WINGRIDSTANDIN_H
 #define GAME_EA_UTFWINCONTROLS_WINGRIDSTANDIN_H
 
-struct WinGrid_s0097_6f90 {
-    WinGrid_s0097_6f90* Ctor();          // 0x009770e0
+struct Grid_00977600 {
+    Grid_00977600() throw();             // 0x009770e0
 };
 
 #endif
