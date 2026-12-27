@@ -2889,8 +2889,7 @@ struct cChecklist {
     uint8_t mPad00[0x30];               // +0x000
     int     mCategory30;                // +0x030  category / checklist page
     int     mField34;                   // +0x034  checklist step
-    uint16_t mField38;                  // +0x038
-    uint8_t mField3a;                   // +0x03a
+    uint8_t mCurrentBits[3];            // +0x038
     uint8_t mField3b;                   // +0x03b
     uint8_t mbField3c;                  // +0x03c
     uint8_t mPad3d;                     // +0x03d
@@ -9497,8 +9496,8 @@ void cChecklist::f_ef8a10(int key)   // ret 4
                 mbField40 = 1;
             break;
         case 0x27:
-            *(uint8_t*)&mField38 = 1;
-            mField3a = 1;
+            mCurrentBits[0] = 1;
+            mCurrentBits[2] = 1;
             break;
         case 0x71:
         case 0x72:
@@ -10227,15 +10226,13 @@ void cChecklist::f_efbc90(int param_2, int param_3)
 // @ 0x00efbce0
 void cChecklist::f_efbce0()
 {
-    void* cm = ::SP::ConfigManager();
-    if (((FN1_ir)((*(void***)cm)[0xc]))(cm, 0x4ea96cb) != 0 &&
+    if (((SP::cIConfigManager*)::SP::ConfigManager())->GetOption(0x4ea96cb) &&
         mCategory30 != -1 && mField34 != -1) {
         if (!f_ef76f0()) {
             mField3e = 1;
             return;
         }
-        mField38 = 0;
-        mField3a = 0;
+        memset(mCurrentBits, 0, sizeof(mCurrentBits));
         if (mField3b != 0) {
             FUN_00efcae0();
             float a, c2;

@@ -206,3 +206,4 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f@CatUpdate@@QAEXH@Z  00ef7ec0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?ObjPlaneVec@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAUObj@@PAV1234@@Z  00efd8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?DoInsertValue@StepSet@@QAEPAUStepInsertResult@@PAU2@ABHUtrue_type@eastl@@@Z  00ef8cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbce0@cChecklist@@QAEXXZ  00efbce0  /O2 /MD /Gy /TP /Isrc/game/include
