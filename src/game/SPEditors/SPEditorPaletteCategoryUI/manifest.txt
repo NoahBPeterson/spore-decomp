@@ -41,3 +41,5 @@
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SelectPalette@cSPPaletteCategoryUI_s005c_4500@SP@@QAE_NH@Z  005c50b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?UpdatePreviewSwatch@cSPPaletteCategoryUI_0059_1690@SP@@QAEXXZ  005c31c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?SetCategory@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXPAVcSPPaletteCategory_s005c_4500@2@H@Z  005c51e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?Shutdown@cSPPaletteCategoryUI_s005c_4500@SP@@QAEXXZ  005c4e40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorPaletteCategoryUI.cpp  ?Init@cSPPaletteCategoryUI_s005c_53c0@SP@@QAEXPAVcSPPaletteCategory_s005c_53c0@2@PAVIWindow@UTFWin@EA@@I@Z  005c53c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

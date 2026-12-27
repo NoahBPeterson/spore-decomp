@@ -59,6 +59,7 @@ struct RetailWindowMgr {  // defined in UTFSpore_Win32/manager2.cpp
   void InvalidateWindowVisual(RetailWindow* w);  // 0x00958820
   void InvalidateWindowCachedShade(RetailWindow* w);  // 0x00958860
   void InvalidateWindowCachedTransforms(RetailWindow* w);  // 0x009588c0
+  void InvalidateWindowLayout(RetailWindow* w);  // 0x00959fe0
   void DetachWindow(RetailWindow* w);  // 0x00959e00
   void AttachWindow(RetailWindow* w);  // 0x0095add0
   void LinkTickable(RetailWindow* w);  // 0x009592a0
@@ -1522,9 +1523,64 @@ void WindowView_009608c0::SetPhysicalArea(const Area_009608c0& area)
     SetArea(adjusted);
 }
 
+struct il2c_vc0_s009609b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36();
+    virtual void s37();
+};
+struct il2c_rect_s009609b0 { float x, y, z, w; };
 // @ 0x009609b0
 void EA::UTFWin::Window::InvalidateLayout()
 {
+    int self = (int)this + 4;
+    int mgr = *(int*)((char*)self + 48);
+    if (mgr != 0) {
+        il2c_rect_s009609b0 old;
+        old.x = *(float*)((char*)self + 132);
+        old.y = *(float*)((char*)self + 136);
+        old.z = *(float*)((char*)self + 140);
+        float bottom = *(float*)((char*)self + 144);
+        RetailWindow* window = (RetailWindow*)(self - 4);
+        old.w = bottom;
+        ((RetailWindowMgr*)mgr)->InvalidateWindowLayout(window);
+        ((RetailWindowMgr*)mgr)->InvalidateWindowCachedTransforms(window);
+        ((RetailWindowMgr*)mgr)->InvalidateWindowCachedRenderState(window);
+        float right = old.z;
+        float newRight = *(float*)((char*)self + 140);
+        float oldWidth = right - old.x;
+        float newWidth = newRight - *(float*)((char*)self + 132);
+        if (!(oldWidth != newWidth)) {
+            float oldBottom = old.w;
+            float newBottom = *(float*)((char*)self + 144);
+            float oldHeight = oldBottom - old.y;
+            float newHeight = newBottom - *(float*)((char*)self + 136);
+            if (oldHeight == newHeight) {
+                return;
+            }
+        }
+        ((RetailWindowMgr*)mgr)->InvalidateWindowVisual(window);
+        int list = self + 56;
+        int node = *(int*)list;
+        if (node != list) {
+            unsigned char mask = 2;
+            do {
+                int child;
+                if (node != 0) {
+                    child = node - 8;
+                } else {
+                    child = 0;
+                }
+                if ((*(int*)((char*)child + 44) & 2048) != 0 || (*(unsigned char*)((char*)child + 49) & mask) != 0) {
+                    ((il2c_vc0_s009609b0*)(child + 4))->s37();
+                }
+                node = *(int*)node;
+            } while (node != list);
+        }
+        return;
+    }
+    *(float*)((char*)self + 132) = *(float*)((char*)self + 148);
+    *(float*)((char*)self + 136) = *(float*)((char*)self + 152);
+    *(float*)((char*)self + 140) = *(float*)((char*)self + 156);
+    *(float*)((char*)self + 144) = *(float*)((char*)self + 160);
 }
 
 // @ 0x00960ae0
@@ -2477,17 +2533,31 @@ void WindowLayout::AddProc(EA::UTFWin::IWinProc* proc)
   }
 }
 
+struct il2c_vc0_s00962100 { virtual void s0(); virtual void s1(); };
 // @ 0x00962100
 EA::COM::IUnknown32** UserDataMap::GetOrInsert(const unsigned int* key)
 {
-  UserDataNode* found = 0;
-  FindNode(&found, key);
-  if (found != mpBucketArray[mnBucketCount])
-    return &found->mpValue;
-  unsigned int k = *key;
-  UserDataNode* inserted[3];
-  InsertKey(inserted, &k, 0);
-  return &inserted[0]->mpValue;
+    UserDataNode* found[2];
+    UserDataNode* inserted[3];
+    int k = (int)key;
+    int self = (int)this;
+    this->FindNode(&found[0], (const unsigned int*)k);
+    int node = (int)found[0];
+    if (node != *(int*)((char*)*(int*)((char*)self + 4) + *(int*)((char*)self + 8) * 4)) {
+        return (EA::COM::IUnknown32**)(node + 4);
+    }
+    int value = *(int*)k;
+    *(unsigned char*)&key = 0;
+    found[0] = (UserDataNode*)value;
+    found[1] = 0;
+    ((UserDataMap*)self)->InsertKey(&inserted[0], (const unsigned int*)&found[0], (int)key);
+    int object = (int)inserted[0];
+    int old = (int)found[1];
+    int result = object + 4;
+    if (old != 0) {
+        ((il2c_vc0_s00962100*)old)->s1();
+    }
+    return (EA::COM::IUnknown32**)result;
 }
 
 // @ 0x00962180

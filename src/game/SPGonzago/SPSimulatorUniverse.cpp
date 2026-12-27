@@ -901,7 +901,7 @@ namespace SP {
 class cUniversePairVector {
 public:
     tUniversePair* Insert(tUniversePair* pPosition, const tUniversePair& value);
-    __declspec(noalias) tUniversePair* DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
+    __declspec(noalias) void DoInsertValue(tUniversePair* pPosition, const tUniversePair& value); // 0x1015250
 
     tUniversePair* mpBegin;                              // +0x00
     tUniversePair* mpEnd;                                // +0x04
@@ -3926,18 +3926,7 @@ void __thiscall cSimulatorUniverse_s0101_46c0::StartGrobShock(cStarRecordRef* pR
 }
 }  // namespace SP
 
-// @ 0x01015250
-__declspec(noinline)
-SP::tUniversePair* __thiscall SP::cUniversePairVector::DoInsertValue(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
-{
-    // Placeholder body: the real slow path (322 bytes, reallocation + shift) is not
-    // reconstructed yet. The volatile store keeps Insert's out-of-line call.
-    volatile uint32_t placeholder = 0;
-    (void)pPosition;
-    (void)value;
-    (void)placeholder;
-    return 0;
-}
+
 
 // @ 0x010153a0
 SP::tUniversePair* __thiscall SP::cUniversePairVector::Insert(SP::tUniversePair* pPosition, const SP::tUniversePair& value)
@@ -4393,74 +4382,189 @@ struct cThunk_s01011530 {
 // @ 0x01012450
 int cWarRaid::Start(int arg1, void* arg2)
 {
-    int enemy = ((cEmpire_s01011530*)SP::GetPlayerEmpire())->GetRandomEnemy(1);
-    if (enemy == 0)
-        return 0;
-    cMissionMgrT* mm = (cMissionMgrT*)SP::GetMissionManager();
-    if (arg1 == 0)
-        return 0;
-
-    void* avatar = (void*)((cBioElemSort*)arg1)->SortBanners();
-    void* av2    = ((SP::cGameNounManager*)avatar)->GetAvatar();
-    void* civ    = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)av2);
-
-    void* mission = mm->CreateMissionFromID(0x77184bae, arg1, (unsigned int)civ, 0);
-    if (mission == 0)
-        return 0;
-
-    void* raid = ((cMission_s01011530*)mission)->GetEvent(0x3960c0a);
-    if (raid == 0)
-        return 0;
-
-    int count = ((cRaidEvent*)raid)->GenerateBomberCount();
-    ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire *)enemy);
-    ((cRaidEvent*)raid)->FUN_c47180(arg1);
-    ((cRaidEvent*)raid)->FUN_c5b390(count);
-    ((cRaidEvent*)raid)->Accept();
-
-    void* tmp = mission;
-    ((cMission_s01011530*)mission)->v0();
-    ((W00e1c7f0*)arg2)->FUN_00e1c7f0(*(const P*)&tmp);
-    if (tmp)
-        ((cMission_s01011530*)tmp)->v1();
-    return 1;
+    int a4 = arg1;
+    int a8 = (int)arg2;
+    int t1001;
+    int t1004;
+    int t1050;
+    int t1012;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1021;
+    int t1022;
+    int t1029;
+    int t1032;
+    int t1033;
+    int t1036;
+    int t1039;
+    int t1040;
+    int t1043;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t1051;
+    int t1055;
+    int t1059;
+    int t1063;
+    int t1069;
+    int t1074;
+    int t1078;
+    int t1087;
+    int t1092;
+    t1001 = (int)SP::GetPlayerEmpire();
+    t1004 = (int)(t1001);
+    t1050 = ((cEmpire_s01011530*)t1004)->GetRandomEnemy(1);
+    if (t1050 == (int)0) {
+        return (int)(t1050);
+    }
+    t1012 = (int)SP::GetMissionManager();
+    t1015 = (int)((int)(a4));
+    t1016 = (int)(t1012);
+    if (t1015 != (int)0) {
+        t1017 = (int)(t1015);
+        t1018 = (int)((cBioElemSort*)t1017)->SortBanners();
+        t1021 = (int)(t1018);
+        t1022 = (int)((SP::cGameNounManager*)t1021)->GetAvatar();
+        t1029 = (int)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID((unsigned int)t1022);
+        t1032 = (int)(t1016);
+        t1033 = (int)((cMissionMgrT*)t1032)->CreateMissionFromID(0x77184bae, t1015, (unsigned int)t1029, 0);
+        t1036 = (int)(t1033);
+        if (t1036 != (int)0) {
+            t1039 = (int)(t1036);
+            t1040 = (int)((cMission_s01011530*)t1039)->GetEvent(0x3960c0a);
+            t1043 = (int)(t1040);
+            if (t1043 != (int)0) {
+                int x4;
+                t1045 = (int)(t1043);
+                t1046 = (int)((cRaidEvent*)t1045)->GenerateBomberCount();
+                t1049 = (int)(t1046);
+                t1051 = (int)(t1043);
+                ((cRaidEvent*)t1051)->SetTargetEmpire((SP::cEmpire*)t1050);
+                t1055 = (int)(t1043);
+                ((cRaidEvent*)t1055)->FUN_c47180(t1015);
+                t1059 = (int)(t1043);
+                ((cRaidEvent*)t1059)->FUN_c5b390(t1049);
+                t1063 = (int)(t1043);
+                ((cRaidEvent*)t1063)->Accept();
+                t1069 = (int)(t1036);
+                *(int*)&(x4) = (int)(t1036);
+                ((cMission_s01011530*)t1069)->v0();
+                t1074 = (int)((int)(a8));
+                ((W00e1c7f0*)t1074)->FUN_00e1c7f0(*(const P*)&x4);
+                if ((int)((int)(x4)) != (int)0) {
+                    t1078 = (int)((int)(x4));
+                    ((cMission_s01011530*)t1078)->v1();
+                }
+                t1087 = (int)((int)1);
+                return (int)(t1087);
+            }
+        }
+    }
+    t1092 = (int)((int)0);
+    return (int)(t1092);
 }
 
 // @ 0x01012540
 int cGrobWarRaid::Start(int arg1, int arg2)
 {
-    if (arg1 == 0)
-        return 0;
-    void* empire = SP::GetPlayerEmpire();
-    void* x      = ((cStarManager_s00ba_8830*)SP::StarManager())->GetByFieldID();
-    void* mm = SP::GetMissionManager();
-    if (mm == 0)
-        return 0;
-
-    void* mission = ((cMissionMgrT*)mm)->CreateMissionFromID(0x25089345, arg1, (unsigned int)empire, 0);
-    if (mission == 0)
-        return 0;
-
-    void* raid = ((cMission_s01011530*)mission)->GetEvent(0x3960c0a);
-    if (raid == 0)
-        return 0;
-
-    ((cRaidEvent*)raid)->SetTargetEmpire((SP::cEmpire *)((int)x));
-    ((cRaidEvent*)raid)->FUN_c47180(arg1);
-    int count = ((cRaidEvent*)raid)->GenerateBomberCount();
-    ((cRaidEvent*)raid)->FUN_c5b390(count);
-    ((cRaidEvent*)raid)->Accept();
-
-    void* a = ((cMission_s01011530*)mission)->vA4();
-    void* b = ((cStarRecordRef_s00ce_6950*)arg1)->GetCommContext();
-    ((cThunk_s01011530*)SP::GetCommManager())->FUN_aeb7a0(*(void**)((char*)empire + 0x84), b, a, 0x8b756f4b, mission, 0, 0);
-
-    void* tmp = mission;
-    ((cMission_s01011530*)mission)->v0();
-    ((W00e1c7f0*)arg2)->FUN_00e1c7f0(*(const P*)&tmp);
-    if (tmp)
-        ((cMission_s01011530*)tmp)->v1();
-    return 1;
+    int a4 = arg1;
+    int a8 = (int)arg2;
+    int x4;
+    int t1001;
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1014;
+    int t1017;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1031;
+    int t1032;
+    int t1035;
+    int t1039;
+    int t1041;
+    int t1042;
+    int t1046;
+    int t1050;
+    int t1051;
+    int t1054;
+    int t1058;
+    int t1064;
+    int t1065;
+    int t1066;
+    int t1069;
+    int t1070;
+    int t1076;
+    int t1082;
+    int t1086;
+    int t1087;
+    int t1091;
+    int t1100;
+    int il2c_f1;
+    t1001 = (int)((int)(a4));
+    if (t1001 == (int)0) {
+        t1002 = (int)((int)0);
+        return (int)(t1002);
+    }
+    t1006 = (int)SP::GetPlayerEmpire();
+    t1009 = (int)(t1006);
+    t1010 = (int)SP::StarManager();
+    t1013 = (int)(t1010);
+    t1014 = (int)((cStarManager_s00ba_8830*)t1013)->GetByFieldID();
+    *(int*)&(x4) = (int)(t1014);
+    t1017 = (int)SP::GetMissionManager();
+    if (t1017 == (int)0) {
+        return (int)(t1017);
+    }
+    t1024 = (int)(t1017);
+    t1025 = (int)((cMissionMgrT*)t1024)->CreateMissionFromID(0x25089345, t1001, (unsigned int)t1009, 0);
+    t1028 = (int)(t1025);
+    il2c_f1 = 0;
+    if (t1028 != (int)0) {
+        t1031 = (int)(t1028);
+        t1032 = (int)((cMission_s01011530*)t1031)->GetEvent(0x3960c0a);
+        t1035 = (int)(t1032);
+        if (t1035 != (int)0) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        t1039 = (int)((int)0);
+        return (int)(t1039);
+    }
+    t1041 = (int)((int)(x4));
+    t1042 = (int)(t1035);
+    ((cRaidEvent*)t1042)->SetTargetEmpire((SP::cEmpire*)t1041);
+    t1046 = (int)(t1035);
+    ((cRaidEvent*)t1046)->FUN_c47180(t1001);
+    t1050 = (int)(t1035);
+    t1051 = (int)((cRaidEvent*)t1050)->GenerateBomberCount();
+    t1054 = (int)(t1035);
+    ((cRaidEvent*)t1054)->FUN_c5b390(t1051);
+    t1058 = (int)(t1035);
+    ((cRaidEvent*)t1058)->Accept();
+    t1064 = (int)(*(int*)((char*)(t1009) + 132));
+    t1065 = (int)(t1028);
+    t1069 = (int)(t1001);
+    ((void*(__thiscall*)(void*, void*, void*, void*, int, void*, int, int))FUN_00aeb7a0)(SP::GetCommManager(), (void*)t1064, ((cStarRecordRef_s00ce_6950*)t1069)->GetCommContext(), ((cMission_s01011530*)t1065)->vA4(), 0x8b756f4b, (void*)t1028, 0, 0);
+    t1082 = (int)(t1028);
+    cMission_s01011530* __restrict rq1 = (cMission_s01011530*)t1028;
+    *(int*)&(x4) = (int)(t1028);
+    rq1->v0();
+    t1086 = (int)((int)&x4);
+    t1087 = (int)((int)(a8));
+    ((W00e1c7f0*)t1087)->FUN_00e1c7f0(*(const P*)t1086);
+    t1091 = (int)((int)(x4));
+    if (t1091 != (int)0) {
+        ((cMission_s01011530*)t1091)->v1();
+    }
+    t1100 = (int)((int)1);
+    return (int)(t1100);
 }
 
 // ---- 0x01012820 helpers

@@ -1244,45 +1244,68 @@ void cDistributeWorldExt_00a92d90::GetActiveEffectInfo(EffectInfoVector* out, co
     name.Destroy();
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00a717d0 {
+    __forceinline void f_s00a717d0() {
+        int t1064;
+        t1064 = (int)(*(int*)((char*)this));
+        if (t1064 != (int)0) {
+            if ((int)*(int*)((char*)(t1064) - 4) != (int)0) {
+                operator delete[]((void *)t1064);
+            }
+        }
+    }
+};
 // @ 0x00a717d0
 void ComponentRecVectorOps::Insert(cVisualEffect::cComponentRec* pos, const cVisualEffect::cComponentRec* value)
 {
-    if (mpEnd != mpCapacity) {
-        if (pos <= value && value < mpEnd)
-            ++value;
-        if (mpEnd)
-            ::new(mpEnd) cVisualEffect::cComponentRec(*(mpEnd - 1));
-        CopyTransformBackward(pos, mpEnd - 1, mpEnd);
-        *pos = *value;
-        ++mpEnd;
+    int t1069, t1070;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 92;
+            }
+        }
+        if (t1004 != 0) {
+            ((cVisualEffect::cComponentRec*)t1004)->cVisualEffect::cComponentRec::cComponentRec(*(const cVisualEffect::cComponentRec*)(t1004 + (-92)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        CopyTransformBackward((EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)(t1013 + (-92)), (EA::Swarm::cVisualEffect::cComponentRec *)t1013);
+        *pos = *(const cVisualEffect::cComponentRec*)t1008;
+        *(int*)((char*)t1003 + 4) += 92;
         return;
     }
-
-    int n = mpEnd - mpBegin;
-    cVisualEffect::cComponentRec* mem = 0;
-    if (n == 0) {
-        n = 1;
+    int t1033 = (t1004 - *(int*)t1003) / 92;
+    if (t1033 != 0) {
+        t1069 = t1033 + t1033;
     } else {
-        n *= 2;
+        t1069 = 1;
     }
-    if (n != 0) {
-        mem = static_cast<cVisualEffect::cComponentRec*>(
-            ::operator new(n * sizeof(cVisualEffect::cComponentRec), "EASTL", 0, 0,
-                           "EASTL/allocator.h", 0xd1));
+    if (t1069 != 0) {
+        int t1035 = t1069 * 92;
+        t1070 = (int)operator new[]((unsigned int)t1035, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1070 = 0;
     }
-    cVisualEffect::cComponentRec* const oldBegin = mpBegin;
-    cVisualEffect::cComponentRec* const first = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(oldBegin, pos, mem);
-    CopyRange(oldBegin, pos, mem);
-    if (first)
-        ::new(first) cVisualEffect::cComponentRec(*value);
-    cVisualEffect::cComponentRec* const oldEnd = mpEnd;
-    cVisualEffect::cComponentRec* const newEnd = eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>(pos, oldEnd, first + 1);
-    CopyRange(pos, oldEnd, first + 1);
-    if (oldBegin && *(reinterpret_cast<int*>(oldBegin) - 1) != 0)
-        ::operator delete(oldBegin);
-    mpBegin = mem;
-    mpEnd = newEnd;
-    mpCapacity = mem + n;
+    int t1042 = *(int*)t1003;
+    int t1043 = ((int(__cdecl*)(...))&eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>)(t1042, pos, t1070);
+    CopyRange((EA::Swarm::cVisualEffect::cComponentRec *)t1042, (EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)t1070);
+    if (t1043 != 0) {
+        ((cVisualEffect::cComponentRec*)t1043)->cVisualEffect::cComponentRec::cComponentRec(*value);
+    }
+    int t1057 = t1043 + 92;
+    int t1056 = *(int*)((char*)t1003 + 4);
+    int t1072 = ((int(__cdecl*)(...))&eastl::uninitialized_copy_ptr<cVisualEffect::cComponentRec>)(pos, t1056, t1057);
+    CopyRange((EA::Swarm::cVisualEffect::cComponentRec *)pos, (EA::Swarm::cVisualEffect::cComponentRec *)t1056, (EA::Swarm::cVisualEffect::cComponentRec *)t1057);
+    ((il2c_m1_00a717d0*)t1003)->f_s00a717d0();
+    *(int*)t1003 = t1070;
+    *(int*)((char*)t1003 + 4) = t1072;
+    *(int*)((char*)t1003 + 8) = ((t1069 * 92) + t1070);
 }
 
 // @ 0x00a71910
@@ -1291,8 +1314,10 @@ void cDistributeWorldExt_00a92d90::ReleaseEffectInfo(cVisualEffect* effect)
     ComponentRecVectorOps* const vec = static_cast<ComponentRecVectorOps*>(&effect->mComponentRecs);
     int count = vec->mpEnd - vec->mpBegin;
     if (count != 0) {
-        cVisualEffect::cComponentRec* t = vec->mpBegin;
+        int offset = 0;
+        int left = count;
         do {
+            cVisualEffect::cComponentRec* const t = (cVisualEffect::cComponentRec*)((int)vec->mpBegin + offset);
             t->mComponent->Stop(cIVisualEffect::kHardTransition);
             t->mComponent->Shutdown();
             if (t->mComponent) {
@@ -1300,13 +1325,13 @@ void cDistributeWorldExt_00a92d90::ReleaseEffectInfo(cVisualEffect* effect)
                 t->mComponent.mpObject = 0;
                 old->Release();
             }
-            ++t;
-        } while (--count != 0);
+            offset += sizeof(cVisualEffect::cComponentRec);
+        } while (--left != 0);
     }
     cVisualEffect::cComponentRec* const begin = vec->mpBegin;
     cVisualEffect::cComponentRec* const end = vec->mpEnd;
     cVisualEffect::cComponentRec* const dst = CopyTransformRange(end, end, begin);
-    vec->DestroyRange(dst, end);
+    vec->DestroyRange(dst, vec->mpEnd);
     vec->mpEnd -= (end - begin);
 }
 

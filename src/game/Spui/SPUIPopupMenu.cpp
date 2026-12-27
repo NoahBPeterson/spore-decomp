@@ -700,24 +700,45 @@ struct PopupWinCtor : cSPUIPopupMenuWin {
   PopupWinCtor* Ctor();          // 0x0081b000
 };
 
+extern "C" unsigned char g_01419518[];
+extern "C" unsigned char g_01419588[];
+extern "C" unsigned char g_014196a8[];
+#pragma pack(push, 1)
+struct il2c_bc0_s0081b000 { virtual void f();  __forceinline il2c_bc0_s0081b000() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s0081b000 { virtual void f();  __forceinline il2c_bc1_s0081b000() {  } };
+#pragma pack(pop)
 // @ 0x0081b000
 PopupWinCtor* PopupWinCtor::Ctor() {
-  reinterpret_cast<WinButton*>(this)->Construct();
-  float zero = 0.0f;
-  vtblWindow = reinterpret_cast<void*>(&Mark1);
-  iWindow = reinterpret_cast<IWindowOps*>(&Mark2);
-  *reinterpret_cast<void**>(&btnSub) = reinterpret_cast<void*>(&Mark3);
-  for (int i = 0; i < 12; i++) mStateWords[i] = 0;
-  mbF0 = false;
-  mbF1 = false;
-  mbF2 = false;
-  mbF3 = false;
-  mbWidthDirty = false;
-  mbAutoSizeWidth = false;
-  mExtraField = 0;
-  mMaxItemHeight = zero;
-  mMaxItemWidth = zero;
-  return this;
+    int t1002 = (int)this;
+    ((WinButton*)this)->Construct();
+    int t1008 = 0;
+    *(int*)t1002 = (int)g_014196a8;
+    ((il2c_bc0_s0081b000*)((char*)t1002 + 4))->il2c_bc0_s0081b000::il2c_bc0_s0081b000();
+    ((il2c_bc1_s0081b000*)((char*)t1002 + 524))->il2c_bc1_s0081b000::il2c_bc1_s0081b000();
+    *(int*)((char*)t1002 + 2184) = t1008;
+    *(int*)((char*)t1002 + 2188) = t1008;
+    *(int*)((char*)t1002 + 2192) = t1008;
+    *(int*)((char*)t1002 + 2196) = t1008;
+    *(int*)((char*)t1002 + 2200) = t1008;
+    *(int*)((char*)t1002 + 2204) = t1008;
+    *(int*)((char*)t1002 + 2208) = t1008;
+    *(int*)((char*)t1002 + 2212) = t1008;
+    *(int*)((char*)t1002 + 2216) = t1008;
+    *(int*)((char*)t1002 + 2220) = t1008;
+    *(int*)((char*)t1002 + 2224) = t1008;
+    *(int*)((char*)t1002 + 2228) = t1008;
+    *(unsigned char*)((char*)t1002 + 2240) = (unsigned char)((unsigned char)t1008);
+    *(unsigned char*)((char*)t1002 + 2241) = (unsigned char)((unsigned char)t1008);
+    *(unsigned char*)((char*)t1002 + 2242) = (unsigned char)((unsigned char)t1008);
+    *(unsigned char*)((char*)t1002 + 2243) = (unsigned char)((unsigned char)t1008);
+    *(unsigned char*)((char*)t1002 + 2244) = (unsigned char)((unsigned char)t1008);
+    *(unsigned char*)((char*)t1002 + 2245) = (unsigned char)((unsigned char)t1008);
+    *(int*)((char*)t1002 + 2248) = t1008;
+    *(float*)((char*)t1002 + 2232) = (float)(float)0;
+    *(float*)((char*)t1002 + 2236) = (float)(float)0;
+    return (PopupWinCtor*)t1002;
 }
 
 // @ 0x0081b100
@@ -954,31 +975,51 @@ void cSPUIPopupMenuWin::AddMenuItem2(cSPUIPopupMenuItemWin* item, bool attach) {
   if (attach) item->OnAttach();
 }
 
+struct il2c_vc0_s0081b6a0 {
+    virtual void s0();
+};
+struct il2c_vc1_s0081b6a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2_s0081b6a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc3_s0081b6a0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x0081b6a0
 void* cSPUIPopupMenuWin::AddMenuItem3(const EA::ResourceMan::Key& key, int styleId, int parent, bool attach) {
-  char layoutStorage[sizeof(cSPUILayout)];
-  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
-  layoutView.base = new (layoutStorage) cSPUILayout;
-  void* result = 0;
-  if (layoutView.base->Init(key, false, 0x5b598fa)) {
-    EA::UTFWin::IWindow* w = layoutView.base->FindWindowByID(styleId, true);
-    if (w) w->AddRef();
-    layoutView.base->Shutdown(true);
-    if (w) {
-      cSPUIPopupMenuItemWin* item = static_cast<cSPUIPopupMenuItemWin*>(
-          w->AsInterface(static_cast<EA::COM::InterfaceId>(0x4c058cf)));
-      result = item;
-      if (item) {
-        if (parent) {
-          reinterpret_cast<IWindowOps*>(&item->iWindow)->SetText(reinterpret_cast<void*>(parent));
+    int v_l24[6];
+    int t1005 = 0;
+    ((cSPUILayout*)&v_l24)->cSPUILayout::cSPUILayout();
+    int t1011 = (int)((cSPUILayout*)((int)&v_l24))->Init(*(EA::ResourceMan::Key const*)((int)&key), (bool)t1005, 95787258);
+    if ((unsigned char)t1011 != (unsigned char)0) {
+        int t1017 = (int)((cSPUILayout*)&v_l24)->FindWindowByID((unsigned int)styleId, true);
+        if (t1017 != 0) {
+            ((il2c_vc0_s0081b6a0*)t1017)->s0();
         }
-        AddMenuItem2(item, attach);
-      }
-      w->Release();
+        ((cSPUILayout*)&v_l24)->Shutdown(true);
+        if (t1017 != 0) {
+            t1005 = ((int)((il2c_vc1_s0081b6a0*)t1017)->s3(79714511));
+            if (t1005 != 0) {
+                if ((int)parent != 0) {
+                    ((il2c_vc2_s0081b6a0*)((t1005 + 4)))->s32((int)parent);
+                }
+                (((cSPUIPopupMenuWin*)this)->*(void (cSPUIPopupMenuWin::*)(int, int))&cSPUIPopupMenuWin::AddMenuItem2)(t1005, *(int*)&attach);
+            }
+            ((il2c_vc3_s0081b6a0*)t1017)->s1();
+        }
     }
-  }
-  layoutView.helper->DestroyLayout();
-  return result;
+    ((LayoutHelper*)&v_l24)->DestroyLayout();
+    return (void*)t1005;
 }
 
 // @ 0x0081b750
