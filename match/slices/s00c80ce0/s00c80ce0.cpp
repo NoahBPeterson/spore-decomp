@@ -435,10 +435,10 @@ struct cSPFilterResults : ScratchState {
     ~cSPFilterResults();                                         // 0x00c7ff00
 };
 
+extern "C" HNode* g_154df28[];
+
 cSPFilterResults::cSPFilterResults()
 {
-    flora.mpBuckets = (HNode**)0x0154df28;
-    fauna.mpBuckets = (HNode**)0x0154df28;
     flags[0] = 0;
     flags[1] = 0;
     flags[2] = 0;
@@ -446,11 +446,13 @@ cSPFilterResults::cSPFilterResults()
     flora.mRehash.maxLoad = 1.0f;
     flora.mRehash.growth = 2.0f;
     flora.mnBuckets = 1;
+    flora.mpBuckets = g_154df28;
     flora.mnElements = 0;
     flora.mRehash.nextResize = 0;
     fauna.mRehash.maxLoad = 1.0f;
     fauna.mRehash.growth = 2.0f;
     fauna.mnBuckets = 1;
+    fauna.mpBuckets = g_154df28;
     fauna.mnElements = 0;
     fauna.mRehash.nextResize = 0;
 }
