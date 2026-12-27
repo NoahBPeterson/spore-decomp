@@ -1321,8 +1321,6 @@ virtual void v11c();
     uint8_t pad12c[0x170 - 0x12c];
     uint32_t mLastErrorID;                     // +0x170
 };
-class cSpaceToolData_s0105_93e0; struct Vector3_s0105_93e0;
-namespace SP { bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0*, const Vector3_s0105_93e0*, int, int); }  // 0x0105a050
 class cSPToolStrategy_s0105_a110 {
 public:
     virtual bool DoToolAction(cSpaceToolData* pTool, const Vector3& position, int a3, int a4);
@@ -2527,6 +2525,7 @@ __forceinline char cSPToolStrategy_s0105_b960::OnHit(cSpaceToolData_s0105_b960* 
 namespace SP {
 class cSPDefaultBeamTool_s0105_93e0 {
 public:
+    bool DoToolAction(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int);
 virtual void v00();
 virtual void v04();
 virtual void v08();
@@ -2563,9 +2562,6 @@ class cSPDefaultAoETool_s0105_93e0 : public cSPToolStrategy_s0105_93e0 {
 public:
     bool DoToolAction(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int);  // 0x0105a100 (SP::cSPDefaultAoETool::DoToolAction)
 };
-}
-namespace SP {
-bool __stdcall OnHitTool(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int);  // 0x010593e0
 }
 namespace SP {
 __forceinline bool IsWithinToolRadius(cSpaceToolData_s0105_93e0* pTool, cLocatable_s0105_93e0& target, const Vector3_s0105_93e0& position) {
@@ -6324,9 +6320,9 @@ __declspec(noinline) bool cSPDefaultBeamTool_s0105_93e0::StartTool(cSPToolStrate
 
 // @ 0x0105a050
 namespace SP {
-__declspec(noinline) bool __stdcall DefaultAoEOnHit(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0* position, int hitType, int)
+bool cSPDefaultBeamTool_s0105_93e0::DoToolAction(cSpaceToolData_s0105_93e0* pTool, const Vector3_s0105_93e0& position, int hitType, int)
 {
-    if (OnHitTool(pTool, *position, hitType, 0)) {
+    if (((cSPToolStrategy_s0105_93e0*)this)->OnHit(pTool, position, hitType, 0)) {
         if (pTool->Get02() > 0.0f) {
             if (pTool->mpBeamProjectile
                 && (pTool->mpBeamProjectile->IsHittingCombatant()
@@ -7335,7 +7331,7 @@ Simulator::tGameDataVectorT* __cdecl CreateGameDataVector();    // 0x00cd7d10
 bool cSPMindEraseToolStrategy::DoToolAction(cSpaceToolData_s0105_b960* pTool, float positionSlot, int a3, int a4)
 {
     int positionBits = *(int*)&positionSlot;
-    if (SP::DefaultAoEOnHit((cSpaceToolData_s0105_93e0*)pTool, (const Vector3_s0105_93e0*)positionBits, a3, 0)) {
+    if (((SP::cSPDefaultBeamTool_s0105_93e0*)this)->DoToolAction((cSpaceToolData_s0105_93e0*)pTool, *(const Vector3_s0105_93e0*)positionBits, a3, 0)) {
         if (pTool->mpOwnerObject) {
             positionSlot = pTool->Get02();
             SP::cGameNounManager* manager = SP::NounManager();
