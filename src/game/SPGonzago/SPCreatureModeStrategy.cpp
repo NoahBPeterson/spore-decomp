@@ -51,6 +51,7 @@ extern int g_ResourceNodesDirty;                      // 0x16881ec
 #include "eastl/allocator.h"
 #include "SP/cAnimState.h"
 #include "SP/cHerd.h"
+#include "SP/cMWModel.h"
 #include "SP/cNest.h"
 #include "EA/Random/RandomLinearCongruential.h"
 #include "SP/cTexturePreload.h"
@@ -5746,15 +5747,45 @@ struct cNoun_s00d3a0d0 {
     virtual void v1c();
     virtual uint32_t GetType(); // +0x20
 };
-struct cCreature_s00d3a0d0 {
-    uint8_t  mPad000[0xb4c];
-    void*    mpObjB4c;      // +0xb4c
-    uint8_t  mPadB50[4];
-    void*    mpObjB54;      // +0xb54
-    uint32_t mnFlagsB58;    // +0xb58
-    uint8_t  mPadB5c[2];
-    uint8_t  mbFlagB5e;     // +0xb5e
+enum { kOrnamentNoun = 0x2a8fb3f, kFoodNoun = 0x2c9cc91, kInteractiveOrnamentNoun = 0x3a2511e };
+struct cCollidingLocomotion {                       // the cLocomotiveObject base, retail's slots
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool IsPhysical();                      // +0x48
 };
+#pragma pack(push, 4)
+// SP::cSPCreatureBase with the bases this file calls through at their retail offsets, which the header does not have yet.
+struct cCollidingCreature {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74();
+    virtual void v78(); virtual void v7c(); virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90();
+    virtual void Stun(float fSeconds);              // +0x94
+    uint8_t              mPad004[0xc0 - 4];
+    cCollidingLocomotion mLocomotion;               // +0x0c0
+    uint8_t              mPad0c4[0x5a8 - 0xc4];
+    SP::cCombatant       mCombatant;                // +0x5a8
+};
+#pragma pack(pop)
+struct cCreatureMind {                              // SP::cBehaviorTreeData
+    uint32_t mField00[2];
+    Stimuli  mStimuli;                              // +0x008, its two mask words are +0x1c8 and +0x1cc
+    uint32_t mField1d0[2];
+    uint32_t mState;                                // +0x1d8
+    uint64_t ActiveStimuli() const { return *(const uint64_t*)&mStimuli.mMask0; }
+};
+struct cModeProperties {                            // SP::cCreatureModeStrategy
+    uint8_t mPad00[0xb4];
+    void*   mpProperties;                           // +0xb4
+};
+static __forceinline bool HasGeneralFlag(uint32_t nFlags, int nBit) { return (nFlags >> nBit) & 1; }
+static __forceinline const float& LargerOf(const float& a, const float& b) { return a > b ? a : b; }
+static __forceinline void CopyComponents(Vector3& to, const Vector3& from) { to.x = from.x; to.y = from.y; to.z = from.z; }
+static __forceinline void ScaleComponents(Vector3& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
 struct cCollisionEvent_s00d3a0d0 {
     int32_t mnMode;                                 // +0x00
     float   mfA;                                    // +0x04
@@ -5779,15 +5810,13 @@ extern float g_hitBodyScale; // 0x01550ac4
 __forceinline void* FUN_00ac80d0(void* a, uint32_t type) { return ::FUN_00ac80d0_00ac80d0(a, type); }  // 0x00ac80d0
 extern "C" uint32_t __cdecl FUN_00b18e00(void* pA);  // 0x00b18e00
 __forceinline float GetPropertyTFloat(void* pSet, uint32_t nKey, float fDefault) { return ::SP::GetPropertyFloat((const SP::cPropertyList*)pSet, nKey, fDefault); }
-void   __cdecl RayCastParts(const float* pA, const float* pB, void* pBody, uint32_t* pOut,
-                            int32_t a, int32_t b, int32_t c, int32_t d);       // 0x009b6450
-struct cOrderQueue_s00d3a0d0 {
-    __forceinline void* PlayIdleAnimation(int32_t nA, int32_t nB) { return ((::Stimuli*)this)->Find(nA, nB); }              // 0x00bc96a0
-    __forceinline void  FUN_00bc97f0(int32_t a, int32_t b, float f, int32_t d) { ((::Stimuli*)this)->Add((unsigned int)a, (unsigned int)b, f, (::StimulusTarget*)d); } // 0x00bc97f0
+namespace RC { struct Owner; }
+bool RayCastParts(const float* org, const float* dir, RC::Owner* obj, unsigned* pIndex, float* pT, float* pHit, float* pNormal, int);  // 0x009b6450
+struct cPickedCreatureAnim {          // cSPCreatureBase::mAnimCreature
+    uint8_t    mPad000[0x17c];
+    RC::Owner* mpInstance;            // +0x17c
 };
-struct cCreatureLookup_s00d3a0d0 {
-    __forceinline int32_t FUN_00c0f8f0(uint32_t nKey) { return (int32_t)((::Simulator_cCreatureBase*)this)->FindByCombatant((int)nKey); }  // 0x00c0f8f0
-};
+static __forceinline cPickedCreatureAnim* CreatureAnim(SP::cSPCreatureBase* pCreature) { return (cPickedCreatureAnim*)pCreature->mAnimCreature.get(); }
 struct cCreatureBody_s00d3a0d0 {
     void HitBody(uint32_t nId, const float* pVec, int32_t a, int32_t b, float f); // 0x009bb680
 };
@@ -5795,96 +5824,74 @@ struct cCreatureBody_s00d3a0d0 {
 static uint32_t NounType_s00d3a0d0(void* p) { return ((cNoun_s00d3a0d0*)p)->GetType(); }
 
 // @ 0x00d3a0d0
-void __cdecl NotifyNounCreatureCollision(void* pA, void* pB, void* p3, const float* pDir,
-                                         const float* pPos, void* p6, const float* pVel, float f8)
+// Something (pNoun) hit a creature: heavy blows from an ornament hurt it, lighter ones stun or startle it, and a creature
+// whose body is under physics control is pushed at the part that was hit.
+void __cdecl NotifyNounCreatureCollision(void* pNoun, void* pCreatureNoun, void*, const Vector3& normal,
+                                         const Vector3& contact, void*, const Vector3& velocity, float fMass)
 {
-    float fSq = pVel[0] * pVel[0] + pVel[1] * pVel[1] + pVel[2] * pVel[2];
-    if (fSq <= gCollisionRadiusSq)
+    float fSpeed = velocity.x * velocity.x + velocity.y * velocity.y + velocity.z * velocity.z;
+    if (!(fSpeed > gCollisionRadiusSq))
         return;
-    float fDot = pDir[2] * pVel[2] + pDir[1] * pVel[1] + pDir[0] * pVel[0];
-    if (fDot <= 0.0f)
+    if (!(normal.x * velocity.x + normal.y * velocity.y + normal.z * velocity.z > 0.0f))
         return;
 
-    cCreature_s00d3a0d0* pCreature = (cCreature_s00d3a0d0*)pB;
-    if (pCreature->mbFlagB5e == 0) {
-        uint32_t nType = NounType_s00d3a0d0(pA);
-        bool bPlay = true;
-        if (nType == 0x2a8fb3f) {
-            if (g_01582f40 < f8) {
-                if (g_01582f44 < fSq) {
-                    float aNorm[3];
-                    ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)aNorm, (const rw::math::fpu::Vector3Template<float, 0>*)pDir);
-                    ((void(__thiscall*)(void*, float, int32_t, int32_t, void*))
-                        (*(void***)pCreature->mpObjB4c)[0x18 / 4])(pCreature->mpObjB4c,
-                        sqrtf(fSq) * g_01582f48, 0, 6, aNorm);
+    SP::cSPCreatureBase* pCreature = (SP::cSPCreatureBase*)pCreatureNoun;
+    if (!pCreature->mbDead) {
+        const uint32_t nType = NounType_s00d3a0d0(pNoun);
+        bool bReact = false;
+        if (nType == kOrnamentNoun) {
+            if (fMass > g_01582f40) {
+                if (fSpeed > g_01582f44) {
+                    SP::cCombatant* __restrict pCombatant = &((cCollidingCreature*)pCreature)->mCombatant;
+                    Vector3 unit;
+                    pCombatant->TakeHit(sqrtf(fSpeed) * g_01582f48, 0, SP::cCombatant::kCrushing,
+                                        *(const cSPVector3*)::SP::normalized_safe((RwVector3*)&unit, (const RwVector3*)&normal), 0);
                 }
-                bPlay = false;
-            }
-        } else if (nType != 0x2c9cc91 && nType != 0x3a2511e) {
-            bPlay = false;
-        }
-        if (bPlay) {
-            void* pAnim = ((cOrderQueue_s00d3a0d0*)((char*)pCreature->mpObjB4c + 8))->PlayIdleAnimation(0, 0x40000);
-            if (pAnim == 0 || *(int32_t*)((char*)pAnim + 0xc) != 3) {
-                bool bSpecial = false;
-                if (nType == 0x2a8fb3f) {
-                    bSpecial = true;
-                } else if (nType == 0x3a2511e) {
-                    void* pRes = FUN_00ac80d0(pA, 0x3a2511e);
-                    if (pRes != 0)
-                        bSpecial = *(int32_t*)((char*)pRes + 0x110) == 6;
+            } else
+                bReact = true;
+        } else if (nType == kFoodNoun || nType == kInteractiveOrnamentNoun)
+            bReact = true;
+        if (bReact) {
+            const Stimulus* pStimulus = (const Stimulus*)((cCreatureMind*)pCreature->mpBehaviorTreeData)->mStimuli.Find(0, 0x40000);
+            bool bAlreadyHit = false;
+            if (pStimulus != 0)
+                bAlreadyHit = pStimulus->pad0c[0] == 3;
+            if (!bAlreadyHit) {
+                bool bStun = false;
+                if (nType == kOrnamentNoun)
+                    bStun = true;
+                else if (nType == kInteractiveOrnamentNoun) {
+                    void* pOrnament = FUN_00ac80d0(pNoun, nType);
+                    if (pOrnament != 0)
+                        bStun = *(int32_t*)((char*)pOrnament + 0x110) == 6;
                 }
-                bool bSkip = (pCreature->mnFlagsB58 >> 9 & 1) != 0;
-                if (!bSkip) {
-                    uint32_t nKey = FUN_00b18e00(pA);
-                    bSkip = ((cCreatureLookup_s00d3a0d0*)pCreature)->FUN_00c0f8f0(nKey) != -1;
-                }
-                if (!bSkip) {
-                    uint32_t nMaskA, nMaskB;
-                    if (bSpecial) {
-                        nMaskA = 0x1000;
-                        nMaskB = 0;
-                    } else {
-                        nMaskA = 0;
-                        nMaskB = 0x800;
-                    }
-                    void* pCb = pCreature->mpObjB4c;
-                    bSkip = (*(uint32_t*)((char*)pCb + 0x1c8) & nMaskA) != 0 ||
-                            (*(uint32_t*)((char*)pCb + 0x1cc) & nMaskB) != 0 ||
-                            *(int32_t*)((char*)pCb + 0x1d8) == 0x3697fb7;
-                }
-                if (!bSkip) {
-                    if (bSpecial) {
-                        float fV = GetPropertyTFloat(*(void**)((char*)g_pModeInstance + 0xb4),
-                                                     0x3ac3fddb, 5.0f);
-                        ((void(__thiscall*)(void*, float))(*(void***)pB)[0x94 / 4])(pB, fV);
-                    } else {
-                        ((cOrderQueue_s00d3a0d0*)((char*)pCreature->mpObjB4c + 8))->FUN_00bc97f0(0, 0x800, 5.0f, 0);
+                if (!HasGeneralFlag(pCreature->mGeneralFlags, 9) &&
+                    ((::Simulator_cCreatureBase*)pCreature)->FindByCombatant(FUN_00b18e00(pNoun)) == -1) {
+                    const uint64_t nMask = bStun ? 0x1000ui64 : 0x80000000000ui64;
+                    const cCreatureMind* pMind = ((cCreatureMind*)pCreature->mpBehaviorTreeData);
+                    if ((pMind->ActiveStimuli() & nMask) == 0 && pMind->mState != 0x3697fb7) {
+                        if (bStun)
+                            ((cCollidingCreature*)pCreature)->Stun(GetPropertyTFloat(((cModeProperties*)g_pModeInstance)->mpProperties, 0x3ac3fddb, 6.0f));
+                        else
+                            ((cCreatureMind*)pCreature->mpBehaviorTreeData)->mStimuli.Add(0, 0x800, 5.0f, 0);
                     }
                 }
             }
         }
     }
 
-    {
-        bool bOk = ((bool(__thiscall*)(void*))((*(void***)((char*)pB + 0xc0))[0x48 / 4]))
-                       ((char*)pB + 0xc0);
-        if (bOk && pCreature->mpObjB54 != 0) {
-            void* pBody = *(void**)((char*)pCreature->mpObjB54 + 0x17c);
-            if (pBody != 0 && NounType_s00d3a0d0(pA) != 0x3a2511e) {
-                float aPos[3] = { pPos[0], pPos[1], pPos[2] };
-                uint32_t nOut = 0;
-                float aNorm[3];
-                ::SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)aNorm, (const rw::math::fpu::Vector3Template<float, 0>*)pDir);
-                float aScaled[3] = { aNorm[0], aNorm[1], aNorm[2] };
-                RayCastParts(aPos, aScaled, pBody, &nOut, 0, 0, 0, 0);
-                float fLen = sqrtf(fSq);
-                float fScale = (g_01582f3c <= fLen) ? fLen : g_01582f3c;
-                aScaled[0] *= fScale;
-                aScaled[1] *= fScale;
-                aScaled[2] *= fScale;
-                ((cCreatureBody_s00d3a0d0*)pBody)->HitBody(nOut, aScaled, 0, 0, g_hitBodyScale);
-            }
+    if (((cCollidingCreature*)pCreature)->mLocomotion.IsPhysical()) {
+        if (CreatureAnim(pCreature) != 0 && CreatureAnim(pCreature)->mpInstance != 0 && NounType_s00d3a0d0(pNoun) != kInteractiveOrnamentNoun) {
+            uint32_t nPart = 0;
+            Vector3 position = contact;
+            Vector3 impulse;
+            Vector3 unit;
+            CopyComponents(impulse, *(const Vector3*)::SP::normalized_safe((RwVector3*)&unit, (const RwVector3*)&normal));
+            RayCastParts(&position.x, &impulse.x, CreatureAnim(pCreature)->mpInstance, &nPart, 0, 0, 0, 0);
+            fSpeed = sqrtf(fSpeed);
+            const float& fScale = LargerOf(g_01582f3c, fSpeed);
+            ScaleComponents(impulse, fScale);
+            ((cCreatureBody_s00d3a0d0*)CreatureAnim(pCreature)->mpInstance)->HitBody(nPart, &impulse.x, 0, 0, g_hitBodyScale);
         }
     }
 }
@@ -5910,14 +5917,14 @@ void __cdecl CreatureModeCollisionCallback(cCollisionEvent_s00d3a0d0* pEvent)
             void* pA = pEvent->mpA;
             if (pA == 0 || NounType_s00d3a0d0(pA) != 0x18eb45e)
                 pA = 0;
-            NotifyNounCreatureCollision(pEvent->mpB, pA, pEvent->mVec50, (const float*)pEvent->mVec20,
-                                        (const float*)pEvent->mVec08, pEvent->mVec5c, (const float*)pEvent->mVec44, pEvent->mf74);
+            NotifyNounCreatureCollision(pEvent->mpB, pA, pEvent->mVec50, *(const Vector3*)pEvent->mVec20,
+                                        *(const Vector3*)pEvent->mVec08, pEvent->mVec5c, *(const Vector3*)pEvent->mVec44, pEvent->mf74);
         } else if (nTypeB == 0x18eb45e) {
             void* pB = pEvent->mpB;
             if (pB == 0 || NounType_s00d3a0d0(pB) != 0x18eb45e)
                 pB = 0;
-            NotifyNounCreatureCollision(pEvent->mpA, pB, pEvent->mVec5c, (const float*)pEvent->mVec2c,
-                                        (const float*)pEvent->mVec08, pEvent->mVec50, (const float*)pEvent->mVec38, pEvent->mf70);
+            NotifyNounCreatureCollision(pEvent->mpA, pB, pEvent->mVec5c, *(const Vector3*)pEvent->mVec2c,
+                                        *(const Vector3*)pEvent->mVec08, pEvent->mVec50, *(const Vector3*)pEvent->mVec38, pEvent->mf70);
         } else {
             NotifyNounToNounCollision(pEvent->mpA, pEvent->mpB, pEvent->mVec5c, pEvent->mVec2c,
                                       pEvent->mVec08, pEvent->mVec50, pEvent->mVec38, pEvent->mf70);
@@ -6088,9 +6095,57 @@ int32_t __stdcall ResolveCreatureModeStrategy(int32_t nA, int32_t nB)
     return nRet;
 }
 
+enum { kHitSphereNoun = 0x2e72cae, kUFONoun = 0x18ebadc };
+struct cPickedModelRay {              // what the model world hands a pick filter
+    SP::cMWModel* mpModel;            // +0x00
+    int32_t       mnField4;           // +0x04
+    Vector3       mStart;             // +0x08
+    Vector3       mEnd;               // +0x14
+};
+struct cPickedHitSphere {
+    uint8_t mPad000[0x24c];
+    void*   mpOwner;                  // +0x24c
+};
+// The stores go through a volatile view: retail finishes them before it reads the creature's instance again.
+static __forceinline void StoreDirection(volatile Vector3& to, const Vector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
+// @ 0x00d39070
+// Keeps a picked model unless it is a creature whose animated parts the ray misses, or the hit sphere of a UFO.
+bool __cdecl CRGFilterPickedObjectCallback(cPickedModelRay* pPick)
+{
+    EA::COM::IUnknown32* pAttachment = pPick->mpModel->mAttachment;
+    if (pAttachment != 0) {
+        void* pNoun = pAttachment->AsInterface((EA::COM::InterfaceId)0x17f243b);
+        if (pNoun != 0) {
+            if (NounType_s00d3a0d0(pNoun) == kCreatureAnimalNoun && pPick->mpModel->mID != kHitSphereNoun) {
+                cPickedCreatureAnim* pAnim = CreatureAnim((SP::cSPCreatureBase*)pNoun);
+                if (pAnim != 0 && pAnim->mpInstance != 0) {
+                    uint32_t nPart = 0;
+                    Vector3 start = pPick->mStart;
+                    Vector3 dir = Vector3(pPick->mEnd - pPick->mStart);
+                    Vector3 unit;
+                    StoreDirection(dir, *(const Vector3*)::SP::normalized_safe((RwVector3*)&unit, (const RwVector3*)&dir));
+                    RC::Owner* pInstance = *(RC::Owner* volatile*)&pAnim->mpInstance;
+                    return RayCastParts(&start.x, &dir.x, pInstance, &nPart, 0, 0, 0, 0);
+                }
+            }
+            if (NounType_s00d3a0d0(pNoun) == kHitSphereNoun) {
+                void* pOwner = ((cPickedHitSphere*)pNoun)->mpOwner;
+                if (pOwner != 0 && NounType_s00d3a0d0(pOwner) == kUFONoun)
+                    return false;
+            }
+        }
+    }
+    return true;
+}
+
 // @ 0x00d3a7f0
 namespace port_00d39010 { struct Window_s00d39010; void SetWindowEnabled(Window_s00d39010*, bool); }                     // 0x00d39010
-extern "C" void FUN_00d39070();                     // 0x00d39070
 void* __stdcall FUN_00b3d240(int a);                // 0x00b3d240 (RegisterThing)
 void  __fastcall FUN_00b33ce0(void* pObj);          // 0x00b33ce0 (SetThingA)
 void  __fastcall FUN_00b33cf0(void* pObj);          // 0x00b33cf0 (SetThingB)
@@ -6100,7 +6155,7 @@ __forceinline void FUN_00b72880(void* pObj) { ((::cFlagObject*)pObj)->ClearFlag2
 bool __cdecl RegisterCreatureModeModule()
 {
     ((::SScenario_s00b3_3ce0*)::SP::GameViewManager())->B33CE0((int)(void*)::port_00d39010::SetWindowEnabled);
-    ((::SScenario_s00b3_3cf0*)::SP::GameViewManager())->B33CF0((int)(void*)FUN_00d39070);
+    ((::SScenario_s00b3_3cf0*)::SP::GameViewManager())->B33CF0((int)(void*)::CRGFilterPickedObjectCallback);
     FUN_00b72880(FUN_00b3d3c0());
     return true;
 }

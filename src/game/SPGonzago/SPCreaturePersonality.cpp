@@ -692,75 +692,76 @@ float __cdecl PLAY_FIGHT_Decide(Creature_s00d6_e2e0* self, int a1, int a2, int a
     return 0.0f;
 }
 
-// @ 0x00d6e3a0
-uint8_t __cdecl PLAY_FIGHT_Tick(Creature* self, int a1, int a2, int a3, int a4, int a5, int a6, float dt)
+enum { kPlayFightWait, kPlayFightApproach, kPlayFightAnimate };   // State::mMode of a play fight
+struct cPlayFighterHead { char pad000[0x5a8]; };
+struct cPlayTarget { int m00; };                             // the part of a creature that an action is aimed at
+struct cPlayFighter : cPlayFighterHead, cPlayTarget {};      // +0x5a8
+struct cHeading : Vector3 {
+    __forceinline cHeading(float fX, float fY, float fZ) { x = fX; y = fY; z = fZ; }
+    __forceinline cHeading(const cHeading& other) { x = other.x; y = other.y; z = other.z; }
+};
+static __forceinline cHeading HeadingTo(const Vector3& from, const Vector3& to)
 {
-    (void)a1; (void)a2; (void)a3; (void)a4; (void)a5; (void)a6;
-    State* st = self->mpB4C->mpState;
-    if (st->mMode != 0 && st->mField10 == 1)
-        return 0;
-    Creature* partner = (Creature*)st->mpPartner;
-    if (self == partner)
-        return 1;
+    const cHeading heading(to.x - from.x, to.y - from.y, to.z - from.z);
+    return cHeading(heading);
+}
+// @ 0x00d6e3a0
+// Two creatures play at fighting: they wait, walk to two points beside each other, turn to face one another and play a
+// fight animation each.  Returns false when the behavior is over.
+bool __cdecl PLAY_FIGHT_Tick(Creature* self, int, int, int, int, int, int, float dt)
+{
+    State* const pState = self->mpB4C->mpState;
+    if (pState->mMode != kPlayFightWait && pState->mField10 == 1)
+        return false;
 
-    cSpatialObject* goal = (cSpatialObject*)((ThisStub*)((void*)self))->FUN_00c04590();
+    Creature* const pPartner = (Creature*)pState->mpPartner;
+    if (self == pPartner)
+        return true;
 
-    int mode = st->mMode;
-    if (mode == 0) {
-        float acc = st->mAccum - dt;
-        st->mAccum = acc;
-        if (acc < 0.0f)
-            return 0;
-        if (!((ThisStub*)((void*)st))->FUN_00bc9b50())
-            return 1;
-        st->mMode = 1;
-        Vector3 vA; Vector3 vB;
-        void* p1 = ((void*)((SP::cNearNoun*)((void*)goal))->GetPosition());
-        ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&vA, p1, 5.0f, 10.0f);
-        ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&vB, &vA, 5.0f, 5.0f);
+    SP::cNearNoun* const pHome = (SP::cNearNoun*)((ThisStub*)self)->FUN_00c04590();
+    switch (pState->mMode) {
+    case kPlayFightWait:
+        pState->mAccum -= dt;
+        if (pState->mAccum < 0.0f)
+            return false;
+        if (((ThisStub*)pState)->FUN_00bc9b50()) {
+            pState->mMode = kPlayFightApproach;
+            Vector3 position, partnerPosition;
+            ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&position, (void*)pHome->GetPosition(), 5.0f, 10.0f);
+            ((PlanetModelStub*)SP::PlanetModel())->FUN_00b81780(&partnerPosition, &position, 5.0f, 5.0f);
+            Vector3 facing, partnerFacing;
+            {
+                const cHeading heading = HeadingTo(position, partnerPosition);
+                ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&position,
+                    (Vec3f*)SP::normalized_safe(&facing, &heading), g_13ec480, 1.0f);
+            }
+            {
+                const cHeading heading = HeadingTo(partnerPosition, position);
+                ((::cSPCreatureBase_s00c1_bad0*)pPartner)->MoveToPointAndFacingAtSpeed((void*)2, (Vec3f*)&partnerPosition,
+                    (Vec3f*)SP::normalized_safe(&partnerFacing, &heading), g_13ec480, 1.0f);
+            }
+        }
+        break;
 
-        Vector3 d1;
-        d1.x = vB.x - vA.x;
-        d1.y = vB.y - vA.y;
-        d1.z = vB.z - vA.z;
-        Vector3 n1;
-        SP::normalized_safe(&n1, &d1);
-        ((::cSPCreatureBase_s00c1_bad0*)self)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&vA), (Vec3f*)(&n1), g_13ec480, 1.0f);
+    case kPlayFightApproach:
+        if (((ThisStub*)&self->mLoco)->FUN_00c42e20() && ((ThisStub*)&pPartner->mLoco)->FUN_00c42e20()) {
+            pState->mMode = kPlayFightAnimate;
+            ((SP::cBehaviorActor*)self)->PushTargetAction((cPlayTarget*)(cPlayFighter*)pPartner, 1, 0);
+            ((SP::cBehaviorActor*)pPartner)->PushTargetAction((cPlayTarget*)(cPlayFighter*)self, 1, 0);
+            const uint32_t nRoll = SP::sMathRandom.RandomUint32Uniform(2);
+            pState->mAnim0 = ((ThisStub*)self)->FUN_00c149c0(nRoll ? 0x530282b : 0x530282c, &pPartner->mLoco, -1, -1);
+            const uint32_t nPartnerRoll = SP::sMathRandom.RandomUint32Uniform(2);
+            pState->mAnim1 = ((ThisStub*)pPartner)->FUN_00c149c0(nPartnerRoll ? 0x530282d : 0x530282e, &self->mLoco, -1, -1);
+        }
+        break;
 
-        Vector3 d2;
-        d2.x = vA.x - vB.x;
-        d2.y = vA.y - vB.y;
-        d2.z = vA.z - vB.z;
-        Vector3 n2;
-        SP::normalized_safe(&n2, &d2);
-        ((::cSPCreatureBase_s00c1_bad0*)partner)->MoveToPointAndFacingAtSpeed((void*)(2), (Vec3f*)(&vB), (Vec3f*)(&n2), g_13ec480, 1.0f);
-        return 1;
+    case kPlayFightAnimate:
+        if (TCS(bool, (void*, int), (bool (__cdecl*)(void*, int))&FUN_00c12400)(self, pState->mAnim0)
+            && TCS(bool, (void*, int), (bool (__cdecl*)(void*, int))&FUN_00c12400)(pPartner, pState->mAnim1))
+            return false;
+        break;
     }
-    if (mode == 1) {
-        if (!((ThisStub*)((void*)&self->mLoco))->FUN_00c42e20())
-            return 1;
-        if (!((ThisStub*)((void*)&partner->mLoco))->FUN_00c42e20())
-            return 1;
-        st->mMode = 2;
-        void* pa = partner ? (void*)&partner->mSub5a8 : 0;
-        ((void(__thiscall*)(void*, void*, int, int)) (*(void***)self)[0x84 / 4])
-            ((void*)self, pa, 1, 0);
-        ((void(__thiscall*)(void*, void*, int, int)) (*(void***)partner)[0x84 / 4])
-            ((void*)partner, (void*)&self->mSub5a8, 1, 0);
-        uint32_t r = (&SP::sMathRandom)->RandomUint32Uniform(2);
-        int animA = 0x530282c - (uint32_t)(r != 0);
-        st->mAnim0 = ((ThisStub*)((void*)self))->FUN_00c149c0(animA, (void*)&partner->mLoco, -1, -1);
-        uint32_t r2 = (&SP::sMathRandom)->RandomUint32Uniform(2);
-        int animB = 0x530282e - (uint32_t)(r2 != 0);
-        st->mAnim1 = ((ThisStub*)((void*)partner))->FUN_00c149c0(animB, (void*)&self->mLoco, -1, -1);
-        return 1;
-    }
-    if (mode == 2) {
-        if (TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)self, st->mAnim0)
-            && TCS(char, (void*, int), (char (__cdecl*)(void*, int))&FUN_00c12400)((void*)partner, st->mAnim1))
-            return 0;
-    }
-    return 1;
+    return true;
 }
 
 __forceinline float LengthSquared(const Vector3& v)

@@ -8684,7 +8684,7 @@ virtual void v64();
     __declspec(noinline) void ResetGames();                                     // 0x00df95d0
     int  LoadGameRange(cGameInfo_s00df_8730* first, int count);        // 0x00df7ce0, returns how many it filled in
     int  LoadSavedGames(cGameInfo_s00df_8730* first, int count);       // 0x00df7f60
-    void SetupRolloverStarEffects();                        // 0x00df8330
+    bool SetupRolloverStarEffects();                        // 0x00df8330
 
     sp_vector_s00df_8730<cGameInfo_s00df_8730> mGames;                           // +0x08
     uint32_t pad18[2];
@@ -19205,9 +19205,95 @@ void __fastcall FUN_00df82d0(Dtor_s00df_82d0* self)
     ((LayoutHelper*)self)->DestroyLayout();
 }
 
+class EffectRefVector { public: void DoInsertValue(EA::AutoRefCount<EA::Swarm::cIVisualEffect>* pos, const EA::AutoRefCount<EA::Swarm::cIVisualEffect>& value); };   // 0x00a0a360, in Swarm/_at_00a70000.cpp
+struct cStarEffects {                                        // the UI's vector of star effects
+    EffectRef* mpBegin;
+    EffectRef* mpEnd;
+    EffectRef* mpCapacity;
+    void clear() { ((PtrVec*)this)->erase((EA::Swarm::cIVisualEffect**)mpBegin, (EA::Swarm::cIVisualEffect**)mpEnd); }
+    void push_back(const EffectRef& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new(mpEnd++) EffectRef(value);
+        else
+            ((EffectRefVector*)this)->DoInsertValue((EA::AutoRefCount<EA::Swarm::cIVisualEffect>*)mpEnd, (const EA::AutoRefCount<EA::Swarm::cIVisualEffect>&)value);
+    }
+};
+struct cStarEffect {                                         // the later slots of cIVisualEffect_s00df_8730
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool SetIntParams(int type, const int* pValues, int nCount);   // +0x48
+};
+struct cGameIdString { wchar_t* mpBegin; wchar_t* mpEnd; };  // the part of a wide string that a comparison reads
+struct cStarEffectsUI {
+    uint32_t pad0[0x34];
+    cGameIdString mLastGameId;                               // +0xd0
+};
+struct cStarOffset { float x, y, z; };
+struct cStarTransform {                                      // Transform, its offset copied as a whole
+    uint16_t mFlags;
+    uint16_t mRefCount;
+    cStarOffset mOffset;
+    float mfScale;
+    Matrix3_s00df_8730 mRotation;
+};
+static __forceinline bool SameGameId(const cGameIdString& a, const cGameIdString& b) { return ((bool (__cdecl*)(const cGameIdString&, const cGameIdString&))eastl::Locale_MakeLocaleAvailable)(a, b); }   // 0x0087d9a0
 // @ 0x00df8330
-void __cdecl SetupRolloverStarEffects()
+// Shows a visual effect at the star of every game that is visible in the galaxy: one kind for the save the player last
+// used, one for the other saves, and one for the stars where a new game can begin.
+bool cGalaxyGameEntryScreen_s00df_8730::SetupRolloverStarEffects()
 {
+    const uint32_t kLastSavedGameEffect = 0x2283c798, kSavedGameEffect = 0xf0eb627c, kNewGameEffect = 0xcc1d3eeb;
+    const int kNoFlags = 0, kIdentifierParam = 8;
+    const uint16_t kHasTranslation = 4;
+    const float kUnscaled = 1.0f;
+    ((cStarEffects&)g_pGalaxyGameEntryUI->mWindows).clear();
+    for (uint32_t i = 0; i < mGames.size(); ++i) {
+        cGameInfo_s00df_8730& game = mGames[i];
+        cGameUIData_s00df_8730* pUIData = game.mpUIData;
+        if (game.mbVisibleInGalaxy) {
+            EffectRef effect;
+            if (game.mbSaved) {
+                cStarEffectsUI* pUI = (cStarEffectsUI*)g_pGalaxyGameEntryUI;
+                const cGameIdString& gameId = *(const cGameIdString*)&game;
+                const cGameIdString& lastGameId = pUI->mLastGameId;
+                const bool bIsLastSaved = SameGameId(gameId, lastGameId);
+                if (bIsLastSaved)
+                    ((cGalaxyGameEntryUI*)pUI)->mpEffectsWorld->CreateVisualEffect(kLastSavedGameEffect, kNoFlags, effect);
+                else
+                    ((cGalaxyGameEntryUI*)pUI)->mpEffectsWorld->CreateVisualEffect(kSavedGameEffect, kNoFlags, effect);
+            } else {
+                cIEffectsWorld_s00df_8730* pEffectsWorld = g_pGalaxyGameEntryUI->mpEffectsWorld;
+                pEffectsWorld->CreateVisualEffect(kNewGameEffect, kNoFlags, effect);
+            }
+            if (effect) {
+                cIVisualEffect_s00df_8730* const pEffect = effect;
+                const cIVisualEffect_s00df_8730* pIdentifier = pEffect;
+                ((cStarEffect*)effect.mpObject)->SetIntParams(kIdentifierParam, (const int*)&pIdentifier, 1);
+                const Vector3_s00df_8730& offset = g_galaxyOffset;
+                cStarTransform transform;
+                transform.mFlags = 0;
+                transform.mRefCount = 0;
+                transform.mRotation = g_galaxyRotation;
+                transform.mfScale = kUnscaled;
+                transform.mOffset = (const cStarOffset&)offset;
+                const Vector3_s00df_8730 rotated(
+                    game.mStarLocationAbsolute.z * g_galaxyRotation.m[2][0] + game.mStarLocationAbsolute.y * g_galaxyRotation.m[1][0] + game.mStarLocationAbsolute.x * g_galaxyRotation.m[0][0],
+                    game.mStarLocationAbsolute.z * g_galaxyRotation.m[2][1] + game.mStarLocationAbsolute.y * g_galaxyRotation.m[1][1] + game.mStarLocationAbsolute.x * g_galaxyRotation.m[0][1],
+                    game.mStarLocationAbsolute.z * g_galaxyRotation.m[2][2] + game.mStarLocationAbsolute.y * g_galaxyRotation.m[1][2] + game.mStarLocationAbsolute.x * g_galaxyRotation.m[0][2]);
+                transform.mOffset.x = offset.x + rotated.x;
+                transform.mOffset.y += rotated.y;
+                transform.mOffset.z += rotated.z;
+                transform.mFlags |= kHasTranslation;
+                ++transform.mRefCount;
+                effect->SetTransform((const Transform&)transform);
+                ((WinA*)pUIData)->FUN_00df6850((RefVt*)effect.mpObject);
+                ((cStarEffects&)g_pGalaxyGameEntryUI->mWindows).push_back(effect);
+            }
+        }
+    }
+    return false;
 }
 
 static __forceinline void DestroyEffects(EffectRef* first, EffectRef* last)
