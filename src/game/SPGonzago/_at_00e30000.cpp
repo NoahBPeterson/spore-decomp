@@ -20,6 +20,9 @@ extern "C" char const kEastlAllocFile[];
 #include "EA/UTFWin/Message.h"
 #include "EA/UTFWin/RenderContext.h"
 #include "SP/cSPSwatch.h"
+#include "SP/EditorAccessors.h"
+#include "EA/AutoRefCount.h"
+#include "SPGonzago/SwatchViewCallees.h"
 #include "EA/Stopwatch.h"
 #include "SP/cStarManager.h"
 #include "SP/cTerrainSphere.h"
@@ -911,8 +914,12 @@ struct cSPSwatchModel {
 };
 extern "C" float DAT_016ac5ec[3];                           // 0x016ac5ec
 void __cdecl FUN_00e20f10(void* pModel, float* pDir);       // 0x00e20f10
+void __cdecl FUN_00e210b0(void* effect);                    // 0x00e210b0
 struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
-    char         mPad10[0x108];                             // +0x10 .. +0x117
+    char         mPad10[0xf4];                              // +0x10 .. +0x103
+    struct cSPSwatchModel** mpModelsBegin;                  // +0x104
+    struct cSPSwatchModel** mpModelsEnd;                    // +0x108
+    char         mPad10c[0x0c];                             // +0x10c .. +0x117
     void*        mpCreature;                                // +0x118
     char         mPad1c[0x60];                              // +0x11c .. +0x17b
     uint32_t     m17c;                                      // +0x17c (asset id triple)
@@ -925,7 +932,7 @@ struct cSPSwatchView : ITracerBase, CVSBase, PaintBase {
     ~cSPSwatchView();                                       // 0x00e34290
     void Update(uint32_t delta);                            // 0x00e34310
     void InitSwatch(const ViewRecord& key, const ViewRecord& outer,
-                    uint32_t a, uint32_t b, uint32_t c);    // 0x00e34540
+                    uint32_t window, uint32_t effectID, uint32_t effectGroup);    // 0x00e34540
 };
 struct cAssetSwatchWidget {
     char              mPad00[0x10];
@@ -2439,6 +2446,7 @@ cSPSwatchView::~cSPSwatchView()
 
 float gImpostorModelRotationRate;                                            // 0x016ac604
 float gRingEffectRotationRate;                                            // 0x016ac614
+uint32_t gRingEffectID;                                     // 0x016ac624
 float g_16ac660;                                            // 0x016ac660
 cSPVector3 g_16ac654;                                       // 0x016ac654
 rw::math::fpu::Matrix33Template<float, 0> g_16ac630;        // 0x016ac630
@@ -2502,21 +2510,64 @@ void cAssetSwatchWidget::InitLayout()
     ((cUISporepediaPlanetLargeAssetView*)this)->LoadLayout();
 }
 
-// @ 0x00e34540
-void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, uint32_t a, uint32_t b, uint32_t c)
+// cSPTransform::PostTranslateBy, inline here
+static __forceinline void TranslateBy(cSPTransform& transform, const cSPVector3& offset)
 {
-    m17c = outer.m00;
-    m180 = outer.m04;
-    m184 = outer.m08;
-    CVSBase::Update(0);
-    (void)a;
-    (void)b;
-    (void)c;
-    (void)key;
-    if (mpCreature) {
-        cSPSwatchModel* pModel = (cSPSwatchModel*)mpCreature;
-        FUN_00e20f10(pModel, DAT_016ac5ec);
-        ((cSPTransform*)&pModel->mTransform)->PreRotateY(0.0f);
+    cSPVector3& translation = transform.mTranslation;
+    const float x = translation.x + offset.x;
+    const float y = translation.y + offset.y;
+    const float z = translation.z + offset.z;
+    translation.x = x;
+    translation.y = y;
+    translation.z = z;
+    transform.mFlags |= cSPTransform::kHasTranslation;
+    transform.mModificationCount++;
+}
+typedef void (Cam::*SetTargetFn_00e34540)(cSPVector3, bool);
+typedef void (__thiscall* SwatchInitFn_00e34540)(void* self, int key, int window, int parent, int a, int b, int lod, int c);
+typedef EA::AutoRefCount<SwatchEffect_00e34540> SwatchEffectRef;
+
+// @ 0x00e34540
+void cSPSwatchView::InitSwatch(const ViewRecord& key, const ViewRecord& outer, uint32_t window, uint32_t effectID, uint32_t effectGroup)
+{
+    (ViewRecord&)m17c = outer;
+    ((cSPSwatch_s005f_2260*)this)->SetShowName(false);
+    ((SwatchInitFn_00e34540)&FUN_005f4f80)(this, (int)&key, window, 0, 0, 1, 1, -1);
+    const cSPVector3& offset = (const cSPVector3&)DAT_016ac5ec;
+    if (cSPSwatchModel* const pModel = (cSPSwatchModel*)mpCreature) {
+        TranslateBy((cSPTransform&)pModel->mTransform, offset);
+        FUN_00e210b0(pModel);
+    }
+    ((SP::cSPSwatch*)this)->SetEditorCameraController(true);
+    if (SwatchObject_00e34540* const pCamera = ((SwatchManager_00e34540*)SP::SwatchManager())->GetCameraManager()->GetActiveCamera()) {
+        if (Cam* const pController = (Cam*)pCamera->AsInterface(0x29da727))
+            (pController->*reinterpret_cast<SetTargetFn_00e34540>(&Cam::SetSomething))(offset, true);
+    }
+    *(RefPtr*)&mpSwatchRef = (Counted_s0047_8930*)mpModelsEnd[-1];
+    if (mpSwatchRef)
+        FUN_00e210b0(mpSwatchRef);
+    for (uint32_t i = 0, count = mpModelsEnd - mpModelsBegin; i < count; ++i)
+        TranslateBy((cSPTransform&)mpModelsBegin[i]->mTransform, offset);
+
+    SwatchEffectWorld_00e34540* const pEffects = ((SwatchView3D_00e34540*)mPad10)->GetEffectWorld();
+    if (pEffects && (effectID | effectGroup) != 0) {
+        SwatchEffectRef& effect = (SwatchEffectRef&)mpTarget;
+        if (pEffects->CreateVisualEffect(effectID, effectGroup, effect.AsPPTypeParam())) {
+            SwatchTransform_00e34310 transform;
+            ((cSPTransform&)transform).SetTranslation(offset);
+            effect->SetSourceTransform(&transform);
+            effect->Start(0);
+        }
+    }
+    const uint32_t ringEffectID = gRingEffectID;
+    if (pEffects && ringEffectID != 0) {
+        SwatchEffectRef& ring = (SwatchEffectRef&)mpExtra;
+        if (pEffects->CreateVisualEffect(ringEffectID, 0, ring.AsPPTypeParam())) {
+            SwatchTransform_00e34310 transform;
+            ((cSPTransform&)transform).SetTranslation(offset);
+            ring->SetSourceTransform(&transform);
+            ring->Start(0);
+        }
     }
 }
 
