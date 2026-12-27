@@ -683,49 +683,109 @@ struct cCurveKeyIO {
 };
 // ---- items of slice s00a85c00 end
 
+extern "C" float g_0167776c;
+extern "C" float g_01677770;
+extern "C" float g_01677774;
+extern "C" unsigned char g_01677818[];
+struct S1_00a81310 {
+    virtual int v0();
+    virtual int v1();
+};
+struct S2_00a81310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void v9(int);
+};
+struct S3_00a81310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual int v7();
+};
+struct S4_00a81310 {
+    void FUN_004c0410(unsigned int);
+    int f_0;
+};
+struct S5_00a81310 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual int v8(int, int, int, int);
+};
+struct B1_00a81310 {
+    int m[9];
+};
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream *, unsigned short const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream *, unsigned __int64 const *, unsigned int, int); } }
 // @ 0x00a81310
 void EA::Swarm::cSurfaceDecalManager::SetSurface(void* surface, void* transform)
 {
-    char* self = (char*)this;
-
-    if (*(void**)(self + 0x10) != 0) {
-        void* cur = *(void**)(self + 0x10);
-        void** vt = *(void***)cur;
-        ((void(__thiscall*)(void*, u32))vt[9])(cur, *(u32*)(self + 0x70));  // slot 0x24
-        // clear the 0x70 vector: memmove(begin, end, 0) then end = begin
-        *(void**)(self + 0x74) = *(void**)(self + 0x70);
+    int buf1[14];
+    int buf2[5];
+    B1_00a81310 n1;
+    int n2 = (int)this;
+    S2_00a81310* obj1 = (S2_00a81310*)*(int*)((char*)n2 + 0x10);
+    if (obj1 != 0) {
+        obj1->v9(*(int*)((char*)n2 + 0x70));
+        int n3 = *(int*)((char*)n2 + 0x74);
+        int n4 = *(int*)((char*)n2 + 0x70);
+        memcpy((void*)n4, (void*)n3, (unsigned int)(*(int*)((char*)n2 + 0x74) - n3));
+        *(int*)((char*)n2 + 0x74) += n4 - n3;
     }
-
-    void* old = *(void**)(self + 0x10);
-    if (surface != old) {
-        if (surface) ((void(__thiscall*)(void*))(*(void***)surface)[1])(surface);  // AddRef
-        *(void**)(self + 0x10) = surface;
-        if (old) ((void(__thiscall*)(void*))(*(void***)old)[0])(old);              // Release
+    S1_00a81310* obj2 = (S1_00a81310*)*(int*)((char*)n2 + 0x10);
+    if (((S1_00a81310*)surface) != obj2) {
+        if (((S1_00a81310*)surface) != 0) {
+            ((S1_00a81310*)surface)->v1();
+        }
+        *(int*)((char*)n2 + 0x10) = (int)((S1_00a81310*)surface);
+        if (obj2 != 0) {
+            obj2->v0();
+        }
     }
-
-    void* s = *(void**)(self + 0x10);
-    if (s == 0) return;
-
-    int count = ((int(__thiscall*)(void*))(*(void***)s)[7])(s);                   // slot 0x1c
-    char* vec = self + 0x70;
-    ((D_004c0410*)vec)->FUN_004c0410(count);
-
-    float* data = *(float**)(self + 0x70);
-    void** vt = *(void***)s;
-    if (transform != 0) {
-        Matrix3 m1, m2;
-        float v[3];
-        v[0] = DAT_0167776c; v[1] = DAT_01677770; v[2] = DAT_01677774;
-        m1 = *(Matrix3*)DAT_01677818;
-        m2 = *(Matrix3*)DAT_01677818;
-        ((void(__thiscall*)(void*, void*, Matrix3*, Matrix3*, float*))vt[8])(
-            s, transform, &m1, &m2, data);
-    } else {
-        Matrix3 m1, m2;
-        m1 = *(Matrix3*)DAT_01677818;
-        m2 = *(Matrix3*)DAT_01677818;
-        ((void(__thiscall*)(void*, void*, Matrix3*, Matrix3*, float*))vt[8])(
-            s, self + 0x18, &m1, &m2, data);
+    S3_00a81310* obj3 = (S3_00a81310*)*(int*)((char*)n2 + 0x10);
+    if (obj3 != 0) {
+        int r1 = obj3->v7();
+        S4_00a81310* obj4 = (S4_00a81310*)(n2 + 112);
+        ((D_004c0410*)((D_004c0410*)obj4))->FUN_004c0410((int)r1);
+        int n5 = obj4->f_0;
+        float f1 = g_0167776c;
+        int n6 = 0;
+        if ((int)transform != 0) {
+            *(unsigned short*)&buf2[0] = n6;
+            *(unsigned short*)((char*)&buf2 + 2) = 0;
+            *(float*)&buf2[1] = f1;
+            *(float*)&buf2[2] = g_01677770;
+            *(float*)&buf2[3] = g_01677774;
+            *(float*)&buf2[4] = 1.0f;
+            S5_00a81310* obj5 = (S5_00a81310*)*(int*)((char*)n2 + 0x10);
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&n1)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01677818);
+            *(unsigned short*)&buf1[0] = 0;
+            *(unsigned short*)((char*)&buf1 + 2) = 0;
+            *(float*)&buf1[1] = g_0167776c;
+            *(float*)&buf1[2] = g_01677770;
+            *(float*)&buf1[3] = g_01677774;
+            *(float*)&buf1[4] = 1.0f;
+            ((rw::math::fpu::Matrix33Template<float, 0>*)&buf1[5])->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01677818);
+            obj5->v8((int)transform, (int)&buf1, (int)&buf2, n5);
+            return;
+        }
+        *(unsigned short*)&buf1[0] = 0;
+        *(unsigned short*)((char*)&buf1 + 2) = n6;
+        *(float*)&buf1[1] = f1;
+        *(float*)&buf1[2] = g_01677770;
+        *(float*)&buf1[3] = g_01677774;
+        *(float*)&buf1[4] = 1.0f;
+        S5_00a81310* obj6 = (S5_00a81310*)*(int*)((char*)n2 + 0x10);
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&buf1[5])->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01677818);
+        *(unsigned short*)&buf2[0] = 0;
+        *(unsigned short*)((char*)&buf2 + 2) = 0;
+        *(float*)&buf2[1] = g_0167776c;
+        *(float*)&buf2[2] = g_01677770;
+        *(float*)&buf2[3] = g_01677774;
+        *(float*)&buf2[4] = 1.0f;
+        ((rw::math::fpu::Matrix33Template<float, 0>*)&n1)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_01677818);
+        int n7 = (int)&buf1;
+        int n8 = (int)&buf2;
+        n2 += 24;
+        obj6->v8(n2, n8, n7, n5);
     }
 }
 
@@ -772,18 +832,31 @@ extern "C" float* FUN_00a81580(float* p, float* box) throw(...)
     }
 }
 
+struct RandomFloat_s00a816d0 {};
+struct Point_s00a816d0 { float x, y, z; Point_s00a816d0(float a, float b, float c) : x(a), y(b), z(c) {} };
+
 // @ 0x00a816d0
-extern "C" void FUN_00a816d0(float* out, float* box) throw(...)
+extern "C" Point_s00a816d0 FUN_00a816d0(float* box) throw(...)
 {
+    union { double (EA::Random::RandomLinearCongruential::*mReal)(); float (RandomFloat_s00a816d0::*mCall)(); }
+        uniform = { &EA::Random::RandomLinearCongruential::RandomDoubleUniform };   // the result is used as a float
     float x, y, z;
     do {
-        x = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-        y = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-        z = (float)(((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform() * 2.0 - 1.0);
-    } while (x * x + y * y + z * z > 1.0f);
-    out[0] = ((box[3] - box[0]) * x + (box[0] + box[3])) * 0.5f;
-    out[1] = ((box[4] - box[1]) * y + (box[1] + box[4])) * 0.5f;
-    out[2] = ((box[5] - box[2]) * z + (box[2] + box[5])) * 0.5f;
+        RandomFloat_s00a816d0* r1 = (RandomFloat_s00a816d0*)&g_sRandom;
+        float t1 = (r1->*uniform.mCall)();
+        RandomFloat_s00a816d0* r2 = (RandomFloat_s00a816d0*)&g_sRandom;
+        x = t1 + t1 - 1.0f;
+        float t2 = (r2->*uniform.mCall)();
+        RandomFloat_s00a816d0* r3 = (RandomFloat_s00a816d0*)&g_sRandom;
+        y = t2 + t2 - 1.0f;
+        float t3 = (r3->*uniform.mCall)();
+        float t4 = t3 + t3 - (float)1;
+        z = t4;
+    } while (!((float)1 >= z * z + y * y + x * x));
+    float half = 0.5f;
+    return Point_s00a816d0(((box[3] - box[0]) * x + (box[0] + box[3])) * half,
+                           ((box[4] - box[1]) * y + (box[1] + box[4])) * half,
+                           ((box[5] - box[2]) * z + (box[2] + box[5])) * half);
 }
 
 static inline float UniformRandom() { return (float)((EA::Random::RandomLinearCongruential*)&g_sRandom)->RandomDoubleUniform(); }

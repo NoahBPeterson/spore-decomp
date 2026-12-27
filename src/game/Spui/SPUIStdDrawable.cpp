@@ -1118,42 +1118,66 @@ struct PropOut { uint32_t pad0; uint32_t *mpSlot; };
 struct StrVal  { uint32_t mInstance; uint32_t pad4; uint32_t mTable; };
 
 // ---------------------------------------------------------------- 0x00831ef0
+struct il2c_vc0_s00831ef0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00831ef0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00831ef0 {
+    virtual void s0();
+};
+struct il2c_vc3_s00831ef0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00830150_s00831ef0 { void FUN_00830150(unsigned int); };
 // @ 0x00831ef0
 void DebugConsole::ResetImages()
 {
-    reinterpret_cast<StdDrawable *>(this)->FUN_00987900();
-    for (int i = 0; i < 8; ++i) {
-        void *p = mImageInfos[i];
-        if (p == 0) {
-            void *def = (char *)this + 0x7c;
-            void *old = mImageInfos[i];
-            if (def != old) {
-                if (def)
-                    ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
-                mImageInfos[i] = def;
-                if (old)
-                    ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+    ((StdDrawable*)this)->FUN_00987900();
+    int t1009 = (int)this + 276;
+    int t1063 = t1009;
+    int t25 = 8;
+    do {
+        int t1010 = *(int*)t1009;
+        if (t1010 == 0) {
+            int t1011 = *(volatile int*)t1009;
+            int t1012 = (int)this + 124;
+            if (t1012 != t1011) {
+                if (t1012 != 0) {
+                    ((il2c_vc0_s00831ef0*)t1012)->s0();
+                }
+                *(int*)t1009 = t1012;
+                if (t1011 != 0) {
+                    ((il2c_vc1_s00831ef0*)t1011)->s1();
+                }
             }
         } else {
-            ((cDropShadowDescriptor *)((char *)p + 0x70))->SetSize(*(int *)((char *)p + 0x70));
-            ((ShadowDesc *)((char *)p + 0x70))->SetMode2(*(int *)((char *)p + 0x74));
-            ((cDropShadowDescriptor *)((char *)p + 0x48))->SetSize(*(int *)((char *)p + 0x48));
-            ((ShadowDesc *)((char *)p + 0x48))->SetMode2(*(int *)((char *)p + 0x4c));
+            int t1026 = t1010 + 112;
+            ((EA::UTFWin::cDropShadowDescriptor*)t1026)->SetSize((unsigned int)((unsigned int)*(int*)((char*)t1010 + 112)));
+            ((C_00830150_s00831ef0*)t1026)->FUN_00830150((unsigned int)*(int*)((char*)t1010 + 116));
+            int t1037 = t1010 + 72;
+            ((EA::UTFWin::cDropShadowDescriptor*)t1037)->SetSize((unsigned int)((unsigned int)*(int*)((char*)t1010 + 72)));
+            ((C_00830150_s00831ef0*)t1037)->FUN_00830150((unsigned int)*(int*)((char*)t1010 + 76));
         }
-    }
+        t1009 = t1009 + 4;
+        t25 = t25 - 1;
+    } while (t25 != 0);
     mbHasUserDefaults = 0;
-    void *def = (char *)this + 0x7c;
-    if (mImageInfos[0] == 0) {
-        void *old = mImageInfos[0];
-        if (def != old) {
-            if (def)
-                ((void (__thiscall *)(void *))(*(void ***)def)[0])(def);
-            mImageInfos[0] = def;
-            if (old)
-                ((void (__thiscall *)(void *))(*(void ***)old)[1])(old);
+    int t1048 = (int)this + 124;
+    if (*(int*)t1063 == 0) {
+        int t1049 = *(volatile int*)t1063;
+        if (t1048 != t1049) {
+            if (t1048 != 0) {
+                ((il2c_vc2_s00831ef0*)t1048)->s0();
+            }
+            *(int*)t1063 = t1048;
+            if (t1049 != 0) {
+                ((il2c_vc3_s00831ef0*)t1049)->s1();
+            }
         }
     }
-    ((StdDrawableImageInfo *)def)->CopyFrom((const StdDrawableImageInfo *)mImageInfos[0]);
+    ((StdDrawableImageInfo*)t1048)->CopyFrom((StdDrawableImageInfo const *)((unsigned int)*(int*)t1063));
 }
 
 // @ 0x012fdfe0

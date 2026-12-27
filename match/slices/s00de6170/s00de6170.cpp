@@ -763,7 +763,7 @@ struct CHeapCookie {
     unsigned int mCookie;   // +0x00 (immediately before the payload)
 };
 
-// @ 0x00de6170 -- FUN_00de6170 (__fastcall: this in ecx)
+// 0x00de6170 (now in src/game) -- FUN_00de6170 (__fastcall: this in ecx)
 // Destructor of the GGE user-data container: reinstalls the base vtables,
 // tears down the tree and pointer members in reverse construction order, frees
 // the two heap blocks, the path string and the messaging handler, and finally

@@ -452,18 +452,40 @@ CCloudTypeStep* __fastcall FUN_00fc16b0(CCloudTypeStep* step) {
     return step;
 }
 
+extern "C" unsigned char g_01490b80[];
+struct il2c_m1_00fc1780 {
+    __forceinline int f_s00fc1780() {
+        int t1007;
+        int t1008;
+        int t1015;
+        t1007 = (int)(*(int*)((char*)this + 4));
+        t1008 = (int)(*(int*)((char*)this));
+        ((VecBase*)((int)this))->DestroyRange((void **)t1008, (void **)t1007);
+        t1015 = (int)(*(int*)((char*)((int)this)));
+        return t1015;
+    }
+};
 // @ 0x00fc1780
 int __fastcall FUN_00fc1780(int p, int dummy, char del) {
-    FixedVectorHolder* h = (FixedVectorHolder*)p;
-    (void)dummy;
-    h->mVtable0 = (int)g_1490b80;
-    int v = h->mVec2Begin;
-    if (v && *(int*)(v - 4)) operator delete[]((void*)v);
-    ((VecBase*)&h->mVecBegin)->DestroyRange((void**)h->mVecBegin, (void**)h->mVecEnd);
-    v = h->mVecBegin;
-    if (v && *(int*)(v - 4)) operator delete[]((void*)v);
-    if (del & 1) operator delete[]((void*)p);
-    return p;
+    int t1002 = (int)p;
+    *(int*)t1002 = (int)g_01490b80;
+    int* lq1 = (int*)((char*)t1002 + 44);
+    int t1003 = *lq1;
+    if (t1003 != 0) {
+        if (*(int*)((char*)t1003 - 4) != 0) {
+            operator delete[]((void*)t1003);
+        }
+    }
+    int t1015 = ((il2c_m1_00fc1780*)((int)(t1002 + 24)))->f_s00fc1780();
+    if (t1015 != 0) {
+        if (*(int*)((char*)t1015 - 4) != 0) {
+            operator delete[]((void*)t1015);
+        }
+    }
+    if ((unsigned char)((unsigned char)del & 1) != 0) {
+        operator delete[]((void*)t1002);
+    }
+    return t1002;
 }
 
 // @ 0x00fc17e0

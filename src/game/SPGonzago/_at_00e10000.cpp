@@ -36,6 +36,7 @@ extern "C" char g_14803ac[];
 #include "EA/Messaging/Server.h"
 #include "SP/EditorPropertyListTypes.h"
 #include "Spui/SPUIHelpers.h"
+#define STANDIN_PALETTE_005C6340
 #include "SPGonzago/StandInCallees.h"
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
@@ -2194,87 +2195,130 @@ void __cdecl pairSwap(Pair* a, Pair* b) // 0x00e1e450
     eb = temp;
 }
 
+struct il2c_vc0_s00e1e500 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00e1e500 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00e1e500 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00e1e500 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00e1e500 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc5_s00e1e500 {
+    virtual ~il2c_vc5_s00e1e500();
+};
+struct il2c_vc6_s00e1e500 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00e1e500 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc8_s00e1e500 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013f6b3c[];
+extern "C" unsigned char g_01654c02[];
+struct C_00c8e9f0_s00e1e500 { int FUN_00c8e9f0(); };
 // @ 0x00e1e500
 void SearchDlg::setupPalette(void* key, uint32_t a, uint32_t b, uint32_t c, uint32_t d)
 {
-    if (!key)
-        return;
-
-    RefObj* pal = 0;
-    void* mem = operator new[](0x40, (const char*)0x013f6b3c, 0, 0, 0, 0);
-    if (mem)
-        pal = (RefObj*)new (mem) SP::cSPPalette_s005c_53c0();
-    if (pal != (RefObj*)mpPalette) {
-        if (pal)
-            pal->AddRef();
-        Palette* old = mpPalette;
-        mpPalette = (Palette*)pal;
-        if (old)
-            (*(void (__thiscall**)(void*))((*(void***)old)[2]))(old);
-    }
-    if (!mpPalette->Init(key, c, 0, 0, 0, 0, 0)) {
-        Palette* p = mpPalette;
-        if (p) {
-            mpPalette = 0;
-            (*(void (__thiscall**)(void*))((*(void***)p)[2]))(p);
-        }
+    int t1011, t1032, t1052;
+    int t1002 = (int)this;
+    if ((int)key == 0) {
         return;
     }
-
-    PaletteCat* cat = ((PaletteCat*)((::cSPPalette_s005c_5de0*)mpPalette)->GetCategoryUI(0));
-    if (cat) {
-        cat->AddRef();
-        mE0 = cat->mE0;
-    }
-
-    RefObj* model = 0;
-    void* mem2 = operator new[](0x34, (const char*)0x013f6b3c, 0, 0, 0, 0);
-    if (mem2)
-        model = (RefObj*)new (mem2) SP::cPaletteFilter();
-    if (model != (RefObj*)mpModel) {
-        if (model)
-            model->AddRef();
-        void* old = mpModel;
-        mpModel = model;
-        if (old)
-            (*(void (__thiscall**)(void*))((*(void***)old)[2]))(old);
-    }
-
-    void* tribe = 0;
-    if (mId10 == 0x1654c02 && mId14 == 0x6722bd6) {
-        SP::cGameNounManager* nm = SP::NounManager();
-        tribe = nm->GetPlayerTribe();
-    }
-    if (tribe) {
-        void* m = mpModel;
-        SP::cGameNounManager* nm2 = SP::NounManager();
-        void* tribe2 = nm2->GetPlayerTribe();
-        *(uint16_t*)((char*)m + 0x18) = TribeNameId((Tribe *)tribe2);
+    int t1004 = (int)operator new[](64, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+    if (t1004 != 0) {
+        t1011 = ((int)(int)&((SP::cSPPalette_s005c_53c0*)t1004)->SP::cSPPalette_s005c_53c0::cSPPalette_s005c_53c0());
     } else {
-        *(uint16_t*)((char*)mpModel + 0x18) = mE4;
+        t1011 = 0;
     }
-
-    {
-        uint8_t* m = (uint8_t*)mpModel;
-        RefObj* r = *(RefObj**)(m + 8);
-        if (r) {
-            *(void**)(m + 8) = 0;
-            if (--*(int*)((char*)r + 4) == 0) {
-                *(int*)((char*)r + 4) = 1;
-                (*(void (__thiscall**)(void*, int))**(void***)r)(r, 1);
+    int t1013 = *(int*)&mpPalette;
+    if (t1011 != t1013) {
+        if (t1011 != 0) {
+            ((il2c_vc0_s00e1e500*)t1011)->s1();
+        }
+        *(int*)&mpPalette = t1011;
+        if (t1013 != 0) {
+            ((il2c_vc1_s00e1e500*)t1013)->s2();
+        }
+    }
+    int t1026 = (int)c;
+    int t1027 = *(int*)&mpPalette;
+    int t1028 = (int)&key;
+    if (((SP::cSPPalette_s005c_6340*)t1027)->Init_005c6810(*(const EA::ResourceMan::Key*)t1028, t1026, 0, 0, 0, 0, (SP::eModelType_s005c_6340)0)) {
+        t1032 = *(int*)&mpPalette;
+        int t1034 = (int)((cSPPalette_s005c_5de0*)t1032)->GetCategoryUI(0);
+        if (t1034 != 0) {
+            ((il2c_vc2_s00e1e500*)t1034)->s1();
+            mE0 = *(int*)((char*)t1034 + 116);
+        }
+        int t1045 = (int)operator new[](52, (char const *)g_013f6b3c, 0, 0, (char const *)0, 0);
+        if (t1045 != 0) {
+            t1052 = ((int)(int)&((SP::cPaletteFilter*)t1045)->SP::cPaletteFilter::cPaletteFilter());
+        } else {
+            t1052 = 0;
+        }
+        int t1053 = *(int*)&mpModel;
+        if (t1052 != t1053) {
+            if (t1052 != 0) {
+                ((il2c_vc3_s00e1e500*)t1052)->s1();
+            }
+            *(int*)&mpModel = t1052;
+            if (t1053 != 0) {
+                ((il2c_vc4_s00e1e500*)t1053)->s2();
             }
         }
-        RefObj* q = *(RefObj**)(m + 0xc);
-        if (q) {
-            *(void**)(m + 0xc) = 0;
-            q->Release();
+        do {
+            if ((int)mId10 == (int)g_01654c02) {
+                if ((int)mId14 == 108145622) {
+                    if (((int)((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerTribe()) != 0) {
+                        int t1073 = *(int*)&mpModel;
+                        int t1082 = (int)((C_00c8e9f0_s00e1e500*)((int)((SP::cGameNounManager*)(int)SP::NounManager())->GetPlayerTribe()))->FUN_00c8e9f0();
+                        *(unsigned short*)((char*)t1073 + 24) = (unsigned short)((unsigned short)t1082);
+                        break;
+                    }
+                }
+            }
+            *(unsigned short*)((char*)(*(int*)&mpModel) + 24) = (unsigned short)(unsigned short)mE4;
+        } while (0);
+        int t1089 = (*(int*)&mpModel) + 8;
+        int t1088 = *(int*)t1089;
+        if (t1088 != 0) {
+            *(int*)t1089 = 0;
+            int t1090 = *(int*)((char*)t1088 + 4);
+            *(int*)((char*)t1088 + 4) = (int)(t1090 + (-1));
+            if (t1090 + (-1) == 0) {
+                *(int*)((char*)t1088 + 4) = 1;
+                delete (il2c_vc5_s00e1e500*)t1088;
+            }
         }
-        *(uint32_t*)(m + 0x2c) = c;
-        *(uint32_t*)(m + 0x1c) = 0;
-        *(uint32_t*)(m + 0x20) = d;
+        int t1099 = (*(int*)&mpModel) + 12;
+        int t1098 = *(int*)t1099;
+        if (t1098 != 0) {
+            *(int*)t1099 = 0;
+            ((il2c_vc6_s00e1e500*)t1098)->s1();
+        }
+        *(int*)((char*)(*(int*)&mpModel) + 44) = (int)c;
+        *(int*)((char*)(*(int*)&mpModel) + 28) = 0;
+        *(int*)((char*)(*(int*)&mpModel) + 32) = (int)d;
+        if (t1034 != 0) {
+            ((il2c_vc7_s00e1e500*)t1034)->s2();
+        }
+        return;
     }
-    if (cat)
-        cat->Release();
+    t1032 = *(int*)&mpPalette;
+    if (t1032 == 0) {
+        return;
+    }
+    mpPalette = 0;
+    ((il2c_vc8_s00e1e500*)t1032)->s2();
 }
 
 // @ 0x00e1e6d0
@@ -2725,25 +2769,32 @@ void __fastcall FUN_00e1f420(void* self)
     ((cUIMissionCardPanel*)self)->DestroyMembers();
 }
 
+struct il2c_vc0_s00e1f4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00e1f4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
 // @ 0x00e1f4a0
 u8 __fastcall FUN_00e1f4a0(void* self, int, void* arg1, void* msg)
 {
-    int* p = (int*)msg;
-    (void)arg1;
-    u32 r;
-    if (p[2] == 0x1b) {
-        r = (*(u32 (__thiscall**)(int))(*(int*)*p + 0x20))(*p);
-        if (r == 0x66651c3)
-            FUN_00e1ef90((char*)self - 8, 0, (void*)*p, 1);
-    } else {
-        r = (u32)p[2] - 0x1c;
-        if (r == 0) {
-            r = (*(u32 (__thiscall**)(int))(*(int*)*p + 0x20))(*p);
-            if (r == 0x66651c3)
-                FUN_00e1ef90((char*)self - 8, 0, (void*)*p, 0);
+    switch ((unsigned int)(*(int*)((char*)msg + 8))) {
+      case 28:
+        if (((int)((il2c_vc0_s00e1f4a0*)*(int*)(char*)msg)->s8()) != 107368899) {
+            break;
+        }
+        ((void (__thiscall*)(void*, void*, int))&FUN_00e1ef90)((void*)((int)self - 8), *(void**)msg, 0);
+        return (u8)(false);
+      case 27:
+        if (((int)((il2c_vc1_s00e1f4a0*)*(int*)(char*)msg)->s8()) == 107368899) {
+            ((void (__thiscall*)(void*, void*, int))&FUN_00e1ef90)((void*)((int)self - 8), *(void**)msg, 1);
         }
     }
-    return (u8)(r & 0xffffff00);
+    return (u8)(false);
 }
 
 struct E1fPair {

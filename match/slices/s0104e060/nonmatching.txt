@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0104ea80  989  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) charge effect driver; the effect info queries, the space ui charge bar and the three effect factories are unresolved so the three charge stages collapse; equiv UNSUPPORTED (unresolved effect services)

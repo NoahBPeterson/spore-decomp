@@ -992,9 +992,47 @@ bool SP::cViewer::GetWorldRayFromCursor(cSPVector3* origin, cSPVector3* directio
                                        static_cast<float>(screen.mCursorY), origin, direction);
 }
 
+struct il2c_s12_s007c4940 { int d[3]; };
+namespace rw { namespace math { namespace fpu { template <class T, int N> class Matrix44Template_s0045_df90; Matrix44Template_s0045_df90<float, 0> Inverse(const Matrix44Template_s0045_df90<float, 0>& m, float& det); }}}   // 0x0045df90
+struct RowMatrix_s0045eac0;
+RowMatrix_s0045eac0 BuildMatrix(const RowMatrix_s0045eac0& m, void* arg);   // 0x0045eac0
 // @ 0x007c4940
 __declspec(noinline) void SP::cViewer::UpdateTransformsInternal()
-{ g_UpdateTransforms_body(); }
+{
+    int v_l64[16];
+    int v_l80[4];
+    int t1039;
+    int t1006 = (int)this;
+    int& il2c_rs = t1006;
+    {
+        int v_l84;
+        ((int (__cdecl*)(...))&rw::math::fpu::Inverse)((unsigned int)(((int)((int)&v_l64))), il2c_rs, (unsigned int)(((int)((int)&v_l84))));
+    }
+    int t1011 = il2c_rs + 64;
+    memcpy((void*)t1011, (const void*)(((int)((int)&v_l64))), 64);
+    int t1018 = il2c_rs + 128;
+    ((SP::cViewer*)il2c_rs)->BuildProjectionMatrix(*(cSPMatrix4*)t1018);
+    (*(float*)&v_l80[0]) = *(float*)((char*)il2c_rs + 144);
+    (*(float*)&v_l80[1]) = *(float*)((char*)il2c_rs + 148);
+    (*(float*)&v_l80[2]) = *(float*)((char*)il2c_rs + 152);
+    float t1027 = *(float*)((char*)il2c_rs + 156);
+    *(int*)((char*)il2c_rs + 144) = *(int*)((char*)il2c_rs + 160);
+    *(il2c_s12_s007c4940*)((char*)il2c_rs + 148) = *(il2c_s12_s007c4940*)((char*)il2c_rs + 164);
+    *(int*)((char*)il2c_rs + 160) = (*(int*)&v_l80);
+    *(int*)((char*)il2c_rs + 164) = (*(int*)&v_l80[1]);
+    (*(float*)&v_l80[3]) = t1027;
+    *(int*)((char*)il2c_rs + 168) = (*(int*)&v_l80[2]);
+    *(int*)((char*)il2c_rs + 172) = (*(int*)&v_l80[3]);
+    ((void (__cdecl*)(...))&BuildMatrix)((unsigned int)&v_l64, t1011, t1018);
+    {
+        int v_l84;
+        t1039 = (int)&v_l84;
+    }
+    int t1040 = il2c_rs + 192;
+    memcpy((void*)t1040, (const void*)(((int)((int)&v_l64))), 64);
+    ((int (__cdecl*)(...))&rw::math::fpu::Inverse)((unsigned int)&v_l64, t1040, t1039);
+    memcpy((void*)(((int)(il2c_rs + 256))), (const void*)(((int)((int)&v_l64))), 64);
+}
 
 static inline void Camera_SetViewport_7c4a60(Camera* c, unsigned short x, unsigned short y,
                                              unsigned short w, unsigned short h)

@@ -32,6 +32,7 @@ extern const float   kOne;              // 0x01485720  1.0f
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SP/EditorAccessors.h"
 #include "SP/MathUtilities.h"
+#include "SP/cEmpireViews.h"
 int GetUniverseContext();                           // 0x01021080
 using SP::cSPSimulatorSpaceGame;
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -453,41 +454,83 @@ __declspec(noinline) unsigned int ColorRGBAToU32(const float* c)
     unsigned char a = SseSaturate255ToByteInPlace(c[3]);
     return (r << kRedShift) | (g << kGreenShift) | (b << kBlueShift) | (a << kAlphaShift);
 }
+unsigned int ColorRGBAToU32(float const *);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
 
+struct il2c_vc0_s01042080 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s01042080 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s01042080 {
+    virtual void s0();
+};
+struct il2c_vc3_s01042080 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s01042080 {
+    virtual void s0();
+    virtual int s1();
+};
 // @ 0x01042080
 extern "C" void __cdecl CreateMinimapIcon(MinimapSource* src, MinimapWin* win) throw(...)
 {
-    if (src == 0 || win == 0)
-        return;
-
-    MinimapIconData data;
-    data.mColor = 0;
-    data.mPos.x = 0.0f;
-    data.mPos.y = 0.0f;
-    data.mPos.z = g_minusOne;
-    data.mpRef = 0;
-    data.mF18 = 0.0f;
-    data.mField1C = 0;
-    data.mField20 = 0;
-    data.mType = 0x10;
-
-    data.mPos = *GetSpatialPosition(&src->mSpatial34);
-
-    Empire* empire = (Empire*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(GetCivilizationID((Civilization*)src));
-    if (empire != 0) {
-        Color4f color;
-        color = empire->GetColor();
-        color.a = DAT_01485720;
-        data.mColor = ColorRGBAToU32(&color.r);
-    } else {
-        data.mColor = 0xffcecece;
+    int v_l36[9];
+    int t1021;
+    int t1027;
+    int v_l52[4];
+    int t1003 = 0;
+    if ((int)src != t1003) {
+        if ((int)win != t1003) {
+            (v_l36[0]) = t1003;
+            (*(float*)&v_l36[1]) = (float)(float)0;
+            (*(float*)&v_l36[2]) = (float)(float)0;
+            (*(float*)&v_l36[3]) = (float)(float)(-1.0f);
+            (v_l36[5]) = t1003;
+            (*(float*)&v_l36[6]) = (float)(float)0;
+            (v_l36[7]) = t1003;
+            (v_l36[8]) = t1003;
+            (v_l36[4]) = 16;
+            int t1012 = (int)((il2c_vc0_s01042080*)(((int)src + 52)))->s11();
+            v_l36[1] = *(int*)t1012;
+            v_l36[2] = *(int*)((char*)t1012 + 4);
+            v_l36[3] = *(int*)((char*)t1012 + 8);
+            int t1028 = (int)((cStarManager_s00ba_8830*)(((int)SP::StarManager())))->GetEmpireByID((unsigned int)(((il2c_vc1_s01042080*)src)->s19()));
+            if (t1028 != t1003) {
+                int t1033 = (int)&((SP::cEmpire_s00c3_2980*)t1028)->GetColor();
+                (*(float*)&v_l52[0]) = *(float*)t1033;
+                (*(float*)&v_l52[1]) = *(float*)((char*)t1033 + 4);
+                (*(float*)&v_l52[2]) = *(float*)((char*)t1033 + 8);
+                (*(float*)&v_l52[3]) = (float)(float)(1.0f);
+                (v_l36[0]) = (int)ColorRGBAToU32((float const *)((unsigned int)&v_l52));
+            } else {
+                (v_l36[0]) = (int)((-3223858));
+            }
+            int t1045 = (v_l36[5]);
+            if ((int)src != t1045) {
+                ((il2c_vc2_s01042080*)src)->s0();
+                (v_l36[5]) = (int)src;
+                if (t1045 != t1003) {
+                    ((il2c_vc3_s01042080*)t1045)->s1();
+                }
+            }
+            ((cSPUIMinimapWin_s00e0_f050*)win)->RemoveIcon((unsigned int)src, 1, (int)t1003);
+            ((cSPUIMinimapWin_s00e1_00e0*)win)->AddIcon((unsigned int)src, (cIconInfo const *)((unsigned int)&v_l36), (int)t1003, (bool)t1003);
+            int t1067 = (v_l36[5]);
+            if (t1067 != t1003) {
+                ((il2c_vc4_s01042080*)t1067)->s1();
+            }
+        }
     }
-
-    AssignIconRef(data, src);
-    win->RemoveIcon(src, 1, 0);
-    win->AddIcon(src, &data, 0, 0);
-    if (data.mpRef != 0)
-        RefRelease(data.mpRef);
 }
 
 struct MinimapRef_10421c0 {

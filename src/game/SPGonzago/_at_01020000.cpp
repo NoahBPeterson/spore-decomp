@@ -16,6 +16,7 @@ using SP::cStar;
 #include "SP/cSPSimulatorSpaceGame.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "sse_helpers.h"
+#include "SP/SPUILayoutHelpers.h"
 int GetSetting1();
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 using SP::cSPSimulatorSpaceGame;
@@ -33,7 +34,7 @@ namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
     bool BoolProp(unsigned int) const;  // 0x006a25a0
 }; }
-extern "C" void ApplyFilterConstraints(void*, char) throw(...);  // 0x0102c7f0
+extern "C" __declspec(noinline) void ApplyFilterConstraints(void*, char) throw(...);  // 0x0102c7f0
 namespace SP { class cRelationshipManager; }
 namespace SP { SP::cRelationshipManager* RelationshipManager(); }  // 0x00b3d2c0
 namespace EA { namespace Messaging { class IHandler; } }
@@ -343,6 +344,12 @@ void AdvanceBackgroundSim(int32_t nDelta)
     float fCharge = (float)(uint32_t)nDelta * g_fBackgroundTickScale;
     ((cSolarSystem_s00c8_5a30*)pSystem)->UpdateBodies(fCharge);
 }
+struct StarTree { StarTree(); };
+namespace mig_s004e2f20 { namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } } }
+namespace SP { namespace FunctionalMatch { struct ConstraintNode; } }
+int GetSetting1();
+namespace mig_s004e2f20 { namespace eastl { struct CVec { void DoDestroyValues(mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 *, mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 *); void DoInsertValue(mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 *, mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 const &); }; } }
+namespace SP { namespace FunctionalMatch { struct ConstraintNode { ConstraintNode(SP::FunctionalMatch::ConstraintNode const &); }; } }
 
 // @ 0x0102c7f0
 extern "C" void ApplyFilterConstraints(void* pUnused, char bSecond) throw(...)
@@ -403,72 +410,136 @@ public:
     int32_t mNext;                                  // +0x164
 };
 
+struct il2c_vc0_s0102f340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int);
+};
+struct il2c_vc1_s0102f340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15(int);
+};
+struct il2c_vc2_s0102f340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+extern "C" unsigned int __cdecl _rotl(unsigned int, int);
+#pragma intrinsic(_rotl)
+extern "C" unsigned char g_015b7600[];
+extern "C" unsigned char g_015fd918[];
+extern "C" int __cdecl FUN_00401010(...);
+struct C_00bf9700_s0102f340 { int FUN_00bf9700(unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x0102f340
 void cSlotPool_s0102_f0d0::f0102f340()
 {
-    bool desc = SP::sAppProperties->BoolProp(0x60476f2);
-    KeyMap set;
-    uint want = ((uint)mSlotMask + 1) & ~(uint)mSlotMask & 7;
-    if (want != 0) {
-        union { float f; uint u; } cv;
-        cv.f = (float)want;
-        uint idx = (cv.u >> 23) - 0x7f;               // exponent of the single set bit
-        mTaken5[idx] = 0;
-        Triple* e = &mEntries[idx * 7];
-        uint bit = 1;
-        for (int i = 0; i < 0x1c; i += 4) {
-            Triple* t = set.Get(g_ProtoKeys[i / 4]);
-            e->a = t->a; e->b = t->b; e->c = t->c;
-            if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
-                mTaken5[idx] |= (int)bit;
-                if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
-                    struct { uint id; unsigned short a, b; } tag;
-                    tag.id = 0x12375893;
-                    tag.a = 0;
-                    tag.b = 7;
-                    ((VtableCfg*)GetSetting1())->c4c(e, &tag);
+    int v_l28[7];
+    int v_l36[2];
+    int t1075;
+    int t1005 = (int)(*(int*)g_015fd918);
+    unsigned char v_l45 = (unsigned char)((unsigned char)((int)((SP::cDirectPropertyList*)t1005)->BoolProp(100955890)));
+    ((StarTree*)&v_l28)->StarTree::StarTree();
+    int t1017 = ((mSlotMask + 1) & ~mSlotMask) & 7;
+    if (t1017 != 0) {
+        int v_l44 = t1017;
+        *(float*)&(v_l44) = (float)(unsigned int)v_l44;
+        int t1019 = 0;
+        int t1022 = ((unsigned int)v_l44 >> 23) - 127;
+        *(int*)((char*)this + t1022*4 + 288) = t1019;
+        v_l44 = 1;
+        int t1025 = ((t1022 * 84) + (int)this) + 36;
+        do {
+            int t1028 = (int)((C_00bf9700_s0102f340*)((int)&v_l28))->FUN_00bf9700((unsigned int)((int)(*(int*)((char*)t1019 + (int)g_015b7600))));
+            *(int*)t1025 = *(int*)t1028;
+            *(int*)((char*)t1025 + 4) = *(int*)((char*)t1028 + 4);
+            *(int*)((char*)t1025 + 8) = *(int*)((char*)t1028 + 8);
+            int t1040 = (int)((il2c_vc0_s0102f340*)GetSetting1())->s7(t1025, 0);
+            if ((unsigned char)t1040 == (unsigned char)0) {
+                *(int*)((char*)this + t1022*4 + 288) |= v_l44;
+                if (v_l45 != (unsigned char)t1040) {
+                    if ((unsigned char)((int)((il2c_vc1_s0102f340*)(int)GetSetting1())->s15(t1025)) == (unsigned char)0) {
+                        int t1053 = (int)GetSetting1();
+                        (*(unsigned short*)&v_l36[1]) = (unsigned short)(0);
+                        (*(unsigned short*)((char*)&v_l36[0] + 6)) = (unsigned short)(7);
+                        (v_l36[0]) = 305617043;
+                        ((il2c_vc2_s0102f340*)t1053)->s19(t1025, ((int)&v_l36));
+                    }
                 }
             }
-            ++e;
-            bit = (bit << 1) | (bit >> 31);
-        }
-        mSlotMask |= (int)want;
+            t1019 = t1019 + 4;
+            t1025 = t1025 + 12;
+            v_l44 = (int)_rotl(v_l44, 1);
+        } while ((unsigned int)t1019 < 28);
+        mSlotMask |= t1017;
     }
-    KeyNode* n = set.mpRoot;
-    while (n) {
-        set.DoNukeSubtree(n->mpRight);
-        KeyNode* next = n->mpLeft;
-        operator delete[](n);
-        n = next;
+    int t1069 = (v_l28[3]);
+    if (t1069 != 0) {
+        do {
+            ((WorldMapStorage*)((int)&v_l28))->DoNukeSubtree((eastl::rbtree_node_base*)(unsigned int)((int)(*(int*)t1069)));
+            t1075 = *(int*)((char*)t1069 + 4);
+            operator delete[]((void *)t1069);
+            t1069 = t1075;
+        } while (t1075 != 0);
     }
 }
 
+struct il2c_vc0_s0102f4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int);
+};
+struct il2c_vc1_s0102f4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15(int);
+};
+struct il2c_vc2_s0102f4a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+extern "C" unsigned char g_015fd918[];
+extern "C" int __cdecl FUN_00401010(...);
+struct C_00bf2c60_s0102f4a0 { void FUN_00bf2c60(); };
 // @ 0x0102f4a0
 void cSlotPool_s0102_f0d0::f0102f4a0()
 {
-    bool desc = SP::sAppProperties->BoolProp(0x60476f2);
-    KeyMap set;
-    uint want = ((uint)mCacheMask + 1) & ~(uint)mCacheMask & 7;
-    if (want != 0) {
-        union { float f; uint u; } cv;
-        cv.f = (float)want;
-        uint idx = (cv.u >> 23) - 0x7f;               // exponent of the single set bit
-        Triple* e = &mSlots[idx];
-        mTaken[idx] = 0;
-        ApplyFilterConstraints(e, 0);
-        if (!((VtableCfg*)GetSetting1())->c1c(e, 0)) {
-            mTaken[idx] = 1;
-            if (desc && !((VtableCfg*)GetSetting1())->c3c(e)) {
-                struct { uint id; unsigned short a, b; } tag;
-                tag.id = 0x12375893;
-                tag.a = 0;
-                tag.b = 6;
-                ((VtableCfg*)GetSetting1())->c4c(e, &tag);
+    int v_l28[7];
+    unsigned char v_l37 = (unsigned char)((unsigned char)((int)((SP::cDirectPropertyList*)(((int)((int)(*(int*)g_015fd918)))))->BoolProp(100955890)));
+    ((StarTree*)((C_00bf2c60_s0102f4a0*)&v_l28))->StarTree::StarTree();
+    int t1016 = ((mCacheMask + 1) & ~mCacheMask) & 7;
+    if (t1016 != 0) {
+        int v_l36[2];
+        (v_l36[0]) = t1016;
+        *(float*)&v_l36[0] = (float)(((unsigned int)((v_l36[0]))));
+        int t1022 = ((unsigned int)(v_l36[0]) >> 23) - 127;
+        int t1024 = (int)this + (((int)((t1022 * 3) + 75)) * 4);
+        *(int*)((char*)this + t1022*4 + 336) = 0;
+        ApplyFilterConstraints((void*)t1024, (char)0);
+        int t1034 = (int)((il2c_vc0_s0102f4a0*)GetSetting1())->s7(t1024, 0);
+        if ((unsigned char)t1034 == (unsigned char)0) {
+            *(int*)((char*)this + t1022*4 + 336) = 1;
+            if (v_l37 != (unsigned char)t1034) {
+                if ((unsigned char)((int)((il2c_vc1_s0102f4a0*)(int)GetSetting1())->s15(t1024)) == (unsigned char)0) {
+                    int t1046 = (int)GetSetting1();
+                    (*(unsigned short*)&v_l36[1]) = (unsigned short)(0);
+                    (*(unsigned short*)((char*)&v_l36[0] + 6)) = (unsigned short)(6);
+                    (v_l36[0]) = 305617043;
+                    ((il2c_vc2_s0102f4a0*)t1046)->s19(t1024, (int)(((int)((int)&v_l36))));
+                }
             }
         }
-        mCacheMask |= (int)want;
+        mCacheMask |= t1016;
     }
-    set.DoNukeSubtree(set.mpRoot);
+    ((WorldMapStorage*)&v_l28)->DoNukeSubtree((eastl::rbtree_node_base*)(unsigned int)(((int)((v_l28[3])))));
 }
 
 // @ 0x0102f820

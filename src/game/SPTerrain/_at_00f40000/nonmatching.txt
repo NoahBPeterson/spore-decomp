@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00f40090  0  other: moved from match/slices/s00f3fd90/s00f3fd90.cpp (no status in slice)
 00f401a0  0  other: moved from match/slices/s00f3fd90/s00f3fd90.cpp (no status in slice)
 00f40500  915  1184-byte 11-way node-state machine: all switch arms and noun-manager calls reconstructed; residual is register allocation (this spilled vs ebx) plus shared-tail inlining/branch layout making ours ~436 bytes shorter
 00f40ae0  0  migrate: byte-equivalent in match/slices/s00f3fd90/s00f3fd90.cpp, not yet in src/game
@@ -14,7 +13,6 @@
 00f45c30  777  scenario action-table update: complete; callee 0xf3fa20 is usercall (this in eax), register allocation differs; difftest WEAK (16% cov; usercall callee 0xf3fa20 path unreached) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00f46020  851  scenario action-table compare/sync: complete; usercall callee, branch layout differs; difftest WEAK after fix (return type was int returning 0, original returns void; 7% cov)
 00f46450  180  other: (2026-12-22) confirmed against retail: the callee 0x00f42a50 takes eax and esi (link-time register arguments), there is a dead add eax,0x2bf4, and the return value is preloaded in esi. Needs a link-time build with a stub for the callee; not attempted in this batch. Earlier: other: W4 12-16: retail calls FUN_00f42a50 with LTCG register args (eax=param, esi=&b), which plain cl cannot emit. That also shapes the regs: b's address stays in esi, and the fail path returns esi=-1 set before the size test. The size checks are inline vector size() calls (dead add eax,0x2bf4 / add eax,0x23c), worth redoing if LTCG calls become expressible
-00f4f630  0  other: moved from match/slices/s00f4ef20/s00f4ef20.cpp
 00f4f7a0  133  cTerrainTool::OnPointer: complete; clamp/branch shape and the fabs gu.rd differ from the original's temp form
 00f445c0  0  migrate: byte-exact in match/slices/s00f43a10/s00f43a10.cpp, not yet in src/game (PickAction body moved but byte-exact layout of the panel/map helpers differs)
 00f41dc0  692  complete three-probe action state evaluator (771 bytes): jump table maps types 6/9/10 to the mParam2 probe, types 1..11 to the mParam1 probe, out-of-range types return before probing; fixed missing `mState = -1` reset and the missing out-of-range early return; difftest default WEAK 192 valid/44.0% cov (200 inputs); residual is cl inlining/scheduling of the two mask-helper probes and the type-5 manager/pass count, plus bool-return register choice; flags: /O2 /MD /Gy /EHsc /TP

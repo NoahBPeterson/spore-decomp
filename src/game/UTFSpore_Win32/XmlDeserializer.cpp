@@ -1088,84 +1088,202 @@ LazyReference* XmlReaderState_s0099_afe0::CreateLazyReference(SerItem* base, Pro
 }
 
 // @ 0x0099b1f0
+struct Binder_s0099b1f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int);
+};
+
+struct S8_0099b1f0 {
+    S8_0099b1f0* f_0;
+    int f_4;
+};
+struct S9_0099b1f0 {
+    S9_0099b1f0* f_0;
+    int f_4;
+};
+struct S10_0099b1f0 {
+    S10_0099b1f0* f_0;
+    int f_4;
+};
+struct S11_0099b1f0 {
+    int f_0;
+    int f_4;
+};
+struct S12_0099b1f0 {
+    char pad_0[4];
+    int f_4;
+};
+struct B1_0099b1f0 { int m[3]; };
 bool XmlReaderState_s0099_afe0::ReadProperty(SerItem* base, LazyReference** outRef)
 {
-  const wchar_t* propid = mReader->GetAttribute(L"propid");
-  const wchar_t* typeStr = mReader->GetAttribute(L"type");
-  const wchar_t* valueStr = mReader->GetAttribute(L"value");
-  const wchar_t* countStr = mReader->GetAttribute(L"count");
-  const wchar_t* keyStr = mReader->GetAttribute(L"key");
-  if (propid == 0) { Report(0x2fc50003); return false; }
-  int typeCode = 0;
-  if (typeStr == 0 || (typeCode = EA::UTFWinTools::UTFWinToolsInternal::FUN_0099a380(typeStr)) == 0) { Report(0x2fc50004); return false; }
-  SerItem prop;
-  PropInfo* info = base->FindProp(&prop, wcstoul(propid, 0, 0), (int*)this);
-  if (info) {
-    if (!FUN_0099a3f0(typeCode, info->flags & 0xfff)) {
-      Report(0x2fc50005);
-    } else {
-      uint32_t count = countStr ? wcstoul(countStr, 0, 0) : 1;
-      if (!((info->flags >> 15) & 1) && count != info->count) {
-        Report(0x2fc50007);
-      } else {
-        SerItem val;
-        if (!info->Build(&val, &prop, count, (int*)this, 0)) {
-          Report(3);
-          return false;
-        }
-        if (typeCode == 0x13) {
-          LazyReference* lr = CreateLazyReference(&prop, info, &val, count);
-          *outRef = lr;
-          if (!ReadObjectArray(lr))
-            return false;
-        } else if (typeCode == 0x14) {
-          IList_s0099_afe0 list;
-          if (!ReadStructArray(&val, &list))
-            return false;
-          if (list.anchor.prev == &list.anchor) {
-            if (!info->Commit(&prop, (unsigned int*)&val, (int*)this)) {
-              Report(0x2fc5000a);
-              mReader->EndElement();
-              return true;
-            }
-          } else {
-            LazyReference* lr = CreateLazyReference(base, info, &val, 0);
-            *outRef = lr;
-            ((EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)&list)->Splice(&lr->children);
-          }
-          mReader->EndElement();
-          return true;
-        } else {
-        if (countStr != 0) {
-          if (!ReadPropertyValueArray(&val))
-            return false;
-        } else if (keyStr != 0) {
-          EA::ResourceMan::Key key;
-          if (EA::ResourceMan::ReadKey(keyStr, key)) {
-            IDataBinder** it = mBinders->begin;
-            for (; it != mBinders->end; ++it) {
-              if ((*it)->BindKey(&val, typeCode, (ResKey*)&key))
-                break;
-            }
-            if (it == mBinders->end)
-              Report(0x2fc50009);
-          }
-        } else if (valueStr != 0) {
-          if (!ParsePropertyValue(val.w[1], typeCode, valueStr))
-            return false;
-        }
-        if (!info->Commit(&prop, (unsigned int*)&val, (int*)this))
-          Report(0x2fc5000a);
-        }
-      }
+    B1_0099b1f0 n1;
+    int buf1[3];
+    int r1;
+    int buf2[3];
+    S8_0099b1f0* obj1;
+    S8_0099b1f0* obj2;
+    S9_0099b1f0* obj3;
+    S9_0099b1f0* obj4;
+    S10_0099b1f0* obj5;
+    S10_0099b1f0* obj6;
+    S12_0099b1f0* obj7;
+    __declspec(align(8)) int il2c_al = 0;
+    int r2 = (int)mReader->GetAttribute(L"propid");
+    XmlReader* obj8 = mReader;
+    int n2 = r2;
+    int r3 = (int)obj8->GetAttribute(L"type");
+    XmlReader* obj9 = mReader;
+    int n3 = r3;
+    int r4 = (int)obj9->GetAttribute(L"value");
+    XmlReader* obj10 = mReader;
+    *&n1.m[0] = r4;
+    int r5 = (int)obj10->GetAttribute(L"count");
+    int r6 = (int)mReader->GetAttribute(L"key");
+    if (n2 == 0) {
+        Report(801439747);
+        return false;
     }
-  }
-  mReader->EndElement();
-  return true;
+    if (n3 == 0) {
+        Report(801439748);
+        return false;
+    }
+    int r7 = EA::UTFWinTools::UTFWinToolsInternal::FUN_0099a380((const wchar_t*)n3);
+    if (r7 == 0) {
+        Report(801439748);
+        return false;
+    }
+    int r8 = wcstoul((const wchar_t*)n2, 0, 0);
+    PropInfo* obj11 = base->FindProp((SerItem*)&buf1, r8, (int*)this);
+    if (obj11 != 0) {
+        if ((unsigned char)(int)::FUN_0099a3f0((unsigned int)r7, obj11->flags & 4095) == 0) {
+            Report(801439749);
+        } else {
+            if (r5 != 0) {
+                r1 = wcstoul((const wchar_t*)r5, 0, 0);
+            } else {
+                r1 = 1;
+            }
+            if ((unsigned char)((unsigned char)(obj11->flags >> 15) & 1) == 0 && r1 != *(int*)((char*)obj11 + 20)) {
+                Report(801439751);
+            } else {
+                if (!obj11->Build((SerItem*)&buf2, (SerItem*)&buf1, r1, (int*)this, 0)) {
+                    Report(3);
+                    return false;
+                }
+                if (r7 == 19) {
+                    int r9 = (int)CreateLazyReference((SerItem*)&buf1, obj11, (SerItem*)&buf2, r1);
+                    *outRef = (LazyReference*)r9;
+                    bool ok1 = ReadObjectArray((LazyReference*)r9);
+                    if ((unsigned char)ok1 == 0) {
+                        return (bool)(unsigned char)ok1;
+                    }
+                } else {
+                    if (r7 == 20) {
+                        int n4 = (int)&n1.m;
+                        int n5 = n4;
+                        int n6 = n4;
+                        *&n1.m[1] = n4;
+                        int n7 = (int)&buf2;
+                        *&n1.m[0] = n6;
+                        if (!ReadStructArray((SerItem*)n7, (IList_s0099_afe0*)n5)) {
+                            S8_0099b1f0* obj12 = (S8_0099b1f0*)*&n1.m[0];
+                            if ((int)obj12 != (int)&n1.m) {
+                                do {
+                                    obj1 = obj12->f_0;
+                                    obj2 = (S8_0099b1f0*)&n1.m;
+                                    obj12->f_4 = 0;
+                                    obj12->f_0 = 0;
+                                    obj12 = obj1;
+                                } while (obj1 != obj2);
+                            }
+                            return false;
+                        }
+                        if (*&n1.m[1] != (int)&n1.m) {
+                            int r10 = (int)CreateLazyReference(base, obj11, (SerItem*)&buf2, 0);
+                            *outRef = (LazyReference*)r10;
+                            ((EA::UTFWinTools::UTFWinToolsInternal::XmlReaderState*)&n1)->Splice((void*)(r10 + 8));
+                        } else {
+                            if (!obj11->Commit((SerItem*)&buf1, (unsigned int*)&buf2, (int*)this)) {
+                                Report(801439754);
+                                mReader->EndElement();
+                                S10_0099b1f0* obj13 = (S10_0099b1f0*)*&n1.m[0];
+                                if ((int)obj13 == (int)&n1.m) {
+                                    return true;
+                                }
+                                do {
+                                    obj5 = obj13->f_0;
+                                    obj6 = (S10_0099b1f0*)&n1.m;
+                                    obj13->f_4 = 0;
+                                    obj13->f_0 = 0;
+                                    obj13 = obj5;
+                                } while (obj5 != obj6);
+                                return true;
+                            }
+                        }
+                        mReader->EndElement();
+                        S9_0099b1f0* obj14 = (S9_0099b1f0*)*&n1.m[0];
+                        if ((int)obj14 == (int)&n1.m) {
+                            return true;
+                        }
+                        int n8 = 0;
+                        do {
+                            obj3 = obj14->f_0;
+                            obj4 = (S9_0099b1f0*)&n1.m;
+                            obj14->f_4 = n8;
+                            obj14->f_0 = (S9_0099b1f0*)n8;
+                            obj14 = obj3;
+                        } while (obj3 != obj4);
+                        return true;
+                    }
+                    int n9 = 0;
+                    int il2c_f1l = 0;
+                    if (r5 != n9) {
+                        bool ok2 = ReadPropertyValueArray((SerItem*)&buf2);
+                        if ((unsigned char)ok2 == 0) {
+                            return (bool)(unsigned char)ok2;
+                        }
+                    } else if (r6 != n9) {
+                        *&n1.m[0] = n9;
+                        *&n1.m[1] = n9;
+                        *&n1.m[2] = n9;
+                        if ((unsigned char)EA::ResourceMan::ReadKey((const wchar_t*)r6, *(EA::ResourceMan::Key*)&n1.m) != 0) {
+                            S11_0099b1f0* obj15 = (S11_0099b1f0*)*(int*)&mBinders;
+                            int n10 = obj15->f_0;
+                            if (n10 != obj15->f_4) {
+                                do {
+                                    if ((unsigned char)((Binder_s0099b1f0*)*(int*)n10)->s4((int)&buf2, r7, (int)&n1.m) != 0) {
+                                        il2c_f1l = 1;
+                                        break;
+                                    }
+                                    obj7 = (S12_0099b1f0*)*(int*)&mBinders;
+                                    n10 += 4;
+                                } while (n10 != obj7->f_4);
+                            }
+                            if (il2c_f1l == 0) {
+                                Report(801439753);
+                            }
+                        }
+                    } else {
+                        int n11 = *&n1.m[0];
+                        if (n11 != n9) {
+                            if (!ParsePropertyValue(*&buf2[1], r7, (const wchar_t*)n11)) {
+                                return false;
+                            }
+                        }
+                    }
+                    if (!obj11->Commit((SerItem*)&buf1, (unsigned int*)&buf2, (int*)this)) {
+                        Report(801439754);
+                    }
+                }
+            }
+        }
+    }
+    mReader->EndElement();
+    return true;
 }
 
 // @ 0x0099b5a0
-void CollMapAssign::Assign(uint32_t key, IUnknown32_s0099_afe0* obj)
+__declspec(noinline) void CollMapAssign::Assign(uint32_t key, IUnknown32_s0099_afe0* obj)
 {
   IUnknown32_s0099_afe0** slot = (IUnknown32_s0099_afe0**)((UserDataMap*)this)->GetOrInsert(&key);
   IUnknown32_s0099_afe0* old = *slot;
@@ -1249,44 +1367,79 @@ bool XmlReaderState_s0099_afe0::ReadPropertyList(SerItem* base, IList_s0099_afe0
   }
 }
 
+struct il2c_vc0_s0099b8a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int, int);
+};
+struct il2c_vc1_s0099b8a0 {
+    virtual void s0();
+};
+struct il2c_vc2_s0099b8a0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s0099b8a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+extern "C" unsigned char g_013cc4a8[];
+extern "C" unsigned char g_013f3858[];
+extern "C" unsigned char g_0141a3cc[];
+extern "C" int __cdecl FUN_00920090(...);
+struct C_00975d40_s0099b8a0 { int FUN_00975d40(unsigned int); };
+struct C_0099a470_s0099b8a0 { void FUN_0099a470(unsigned int); };
 // @ 0x0099b8a0
 IUnknown32_s0099_afe0* XmlReaderState_s0099_afe0::ReadObject(uint32_t* outId)
 {
-  const wchar_t* idStr = mReader->GetAttribute(L"id");
-  const wchar_t* clsidStr = mReader->GetAttribute(L"clsid");
-  if (clsidStr == 0) {
-    Report(0x2fc50002);
-    return 0;
-  }
-  uint32_t clsid = wcstoul(clsidStr, 0, 0);
-  IUnknown32_s0099_afe0* obj = GetFactoryMgr()->Create(clsid, 0xee3f516e, 0, 0);
-  if (obj == 0) {
-    Report(0x2fc50002);
-    return 0;
-  }
-  if (idStr != 0) {
-    *outId = wcstoul(idStr, 0, 0);
-    if (*outId != 0 && *outId + 0x10000 > 0x7fff && ((SerCollection_s0099_8fb0*)mCollection)->Check(2))
-      ((CollMapAssign*)((char*)mCollection + 0x3c))->Assign(*outId, obj);
-  } else {
-    *outId = mNextTempID;
-    mNextTempID++;
-  }
-  if (*outId != 0)
-    *((HMapOps*)((char*)this + 0x64))->op(outId) = obj;
-  obj->AddRef();
-  {
-    IUnknown32_s0099_afe0* iface = obj->QueryInterface(0xeec58382);
-    if (iface) {
-      InfoOut io;
-      iface->GetInfo(&io);
-      if (!ReadPropertyList((SerItem*)&io, &mLazyReferences)) {
-        Report(0x2fc50002);
-        return 0;
-      }
+    int t1044, t1051, t1052;
+    int v_l16[4];
+    int t1005 = (int)((XmlReader*)(*(int*)&mReader))->GetAttribute((wchar_t const *)g_013f3858);
+    int t1008 = *(int*)&mReader;
+    int t1010 = (int)((XmlReader*)t1008)->GetAttribute((wchar_t const *)g_0141a3cc);
+    if (t1010 == 0) {
+        ((C_0099a470_s0099b8a0*)this)->FUN_0099a470(801439746);
+        return (IUnknown32_s0099_afe0*)0;
     }
-  }
-  return obj;
+    int t1021 = (int)(*(int*)g_013cc4a8);
+    int t1026 = (int)((int (__cdecl*)(int, int, int))(t1021))(t1010, 0, 0);
+    int t1033 = (int)((il2c_vc0_s0099b8a0*)FUN_00920090())->s8(t1026, (int)((-297840274)), 0, 0);
+    if (t1033 == 0) {
+        ((C_0099a470_s0099b8a0*)this)->FUN_0099a470(801439746);
+        t1044 = 0;
+        return (IUnknown32_s0099_afe0*)t1044;
+    }
+    do {
+        if (t1005 != 0) {
+            int t1046 = (int)((int (__cdecl*)(int, int, int))(t1021))(t1005, 0, 0);
+            *(int*)(char*)outId = t1046;
+            if (t1046 == 0) {
+                break;
+            }
+            int t1050 = t1046 + 65536;
+            if (!((unsigned int)t1050 <= (unsigned int)32767 || (t1051 = (int)mCollection, t1052 = (int)((SerCollection_s0099_8fb0*)t1051)->Check(2), (unsigned char)t1052 == (unsigned char)0))) {
+                ((CollMapAssign*)((*(int*)&mCollection) + 60))->Assign((unsigned int)*(int*)(char*)outId, (IUnknown32_s0099_afe0*)t1033);
+            }
+        } else {
+            *(int*)(char*)outId = mNextTempID;
+            mNextTempID += 1;
+        }
+        if (*(int*)(char*)outId != 0) {
+            int t1063 = (int)((C_00975d40_s0099b8a0*)((int)this + 100))->FUN_00975d40((unsigned int)outId);
+            *(int*)t1063 = t1033;
+        }
+    } while (0);
+    ((il2c_vc1_s0099b8a0*)t1033)->s0();
+    int t1075 = (int)((il2c_vc2_s0099b8a0*)t1033)->s3((int)((-289045630)));
+    if (t1075 != 0) {
+        ((il2c_vc3_s0099b8a0*)t1075)->s4(((int)&v_l16));
+        int t1088 = (int)((XmlReaderState_s0099_afe0*)this)->ReadPropertyList((SerItem *)((unsigned int)&v_l16), (IList_s0099_afe0 *)((int)this + 92));
+        if ((unsigned char)t1088 == (unsigned char)0) {
+            t1044 = 0;
+            return (IUnknown32_s0099_afe0*)t1044;
+        }
+    }
+    return (IUnknown32_s0099_afe0*)t1033;
 }
 
 // @ 0x0099b9e0
@@ -1342,81 +1495,205 @@ bool XmlReaderState_s0099_afe0::ReadGraph()
 }
 
 // @ 0x0099bc00
+#pragma intrinsic(wcscmp)
+struct il2c_vc1_s0099bc00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc2_s0099bc00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+};
+struct il2c_vc3_s0099bc00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc4_s0099bc00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc5_s0099bc00 {
+    virtual void s0(); virtual void s1();
+};
+
+struct il2c_m1_0099bc00 {
+    __forceinline void f() {
+        int t1067;
+        int t1069;
+        t1067 = (int)(*(int*)((char*)this));
+        if (t1067 != (int)this) {
+            do {
+                t1069 = (int)(*(int*)((char*)(t1067)));
+                *(int*)((char*)(t1067) + 4) = (int)((int)0);
+                *(int*)((char*)(t1067)) = (int)((int)0);
+                t1067 = (int)(t1069);
+            } while (t1069 != (int)this);
+        }
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+        *(int*)((char*)((int)this)) = (int)((int)this);
+    }
+};
+struct il2c_m2_0099bc00 {
+    __forceinline int f(int t1002, int (&v_l16)[4], int& v_l24) {
+        int t1079;
+        int t1080;
+        int t1081;
+        int t1082;
+        int t1083;
+        int t1087;
+        int t1088;
+        int t1091;
+        int t1096;
+        int t1097;
+        int t1101;
+        int t1102;
+        int t1103;
+        int t1107;
+        int t1113;
+        int t1114;
+        int t1119;
+        t1079 = (int)(*(int*)((char*)this + 4));
+        t1080 = (int)(*(int*)((char*)this + 8));
+        t1081 = (int)(*(int*)((char*)(t1079) + (t1080)*4));
+        t1082 = (int)(*(volatile int*)((char*)this + 4));
+        t1083 = (int)(*(int*)((char*)(t1082)));
+        v_l24 = (int)(t1081);
+        if (t1083 == (int)0) {
+            t1082 = (int)(t1082 + (int)4);
+            if ((int)*(int*)((char*)(t1082)) == t1083) {
+                do {
+                    t1082 = (int)(t1082 + (int)4);
+                } while ((int)*(int*)((char*)(t1082)) == (int)0);
+            }
+            t1083 = (int)(*(volatile int*)((char*)(t1082)));
+        }
+        t1087 = (int)(t1082);
+        if (t1083 != t1081) {
+            do {
+                t1088 = (int)(*(int*)((char*)(t1083) + 4));
+                if (t1088 != (int)0) {
+                    t1091 = (int)((il2c_vc3_s0099bc00*)(t1088))->s3((int)((int)(-289045630)));
+                    if (t1091 != (int)0) {
+                        t1096 = (int)((int)&v_l16);
+                        t1097 = (int)(t1091);
+                        ((il2c_vc4_s0099bc00*)(t1097))->s4((int)(t1096));
+                        t1101 = (int)((*(int*)&v_l16[0]));
+                        t1102 = (int)(*(int*)((char*)(t1101) + 28));
+                        if (t1102 != (int)0) {
+                            t1103 = (int)((*(int*)&v_l16[1]));
+                            ((void (__cdecl*)(int))(t1102))((int)(t1103));
+                        }
+                    }
+                }
+                t1107 = (int)(*(int*)((char*)(t1083) + 4));
+                ((il2c_vc5_s0099bc00*)(t1107))->s1();
+                t1083 = (int)(*(int*)((char*)(t1083) + 8));
+                if (t1083 == (int)0) {
+                    do {
+                        t1083 = (int)(*(int*)((char*)(t1087) + 4));
+                        t1087 = (int)(t1087 + (int)4);
+                    } while (t1083 == (int)0);
+                }
+            } while (t1083 != v_l24);
+        }
+        t1113 = (int)(*(int*)((char*)((int)this) + 8));
+        t1114 = (int)(*(int*)((char*)((int)this) + 4));
+        ((WideHashtable*)((int)this))->DoFreeNodes((void**)(t1114), (unsigned int)(t1113));
+        t1119 = (int)(t1002 + (int)4);
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+        return t1119;
+    }
+};
+
+struct S4_0099bc00 {
+    int f_0;
+    int f_4;
+};
+struct S5_0099bc00 {
+    char pad_0[4];
+    int f_4;
+};
 uint32_t XmlReaderState_s0099_afe0::Read()
 {
-  bool ok = true;
-  SerCollection_RemoveAll((char*)mCollection);
-  bool more = mReader->Next();
-  while (more) {
-    if (mReader->GetTokenType() == 1)
-      break;
-    more = mReader->Next();
-  }
-  if (!more) {
-    Report(((cEapdMessage*)mReader)->GetType());
-    ok = false;
-  } else {
-    do {
-      if (wcscmp(mReader->Name(), L"graph") == 0) {
-        if (!ReadGraph()) {
-          ok = false;
-          break;
-        }
-      } else {
-        if (wcscmp(mReader->Name(), L"object") != 0) {
-          Report(0x2fc50001);
-          return 0;
-        }
-        uint32_t id = 0;
-        IUnknown32_s0099_afe0* obj = ReadObject(&id);
-        if (!obj) {
-          ok = false;
-          break;
-        }
-        ((Misc34*)mCollection)->Append(obj);
-      }
-      Fixup(&mLazyReferences);
-    } while (0);
-  }
-  {
-    INode* anchor = &mLazyReferences.anchor;
-    INode* n = anchor->next;
-    while (n != anchor) { INode* nx = n->next; n->prev = 0; n->next = 0; n = nx; }
-    anchor->prev = anchor;
-    anchor->next = anchor;
-  }
-  for (IDataBinder** it = mBinders->begin; it != mBinders->end; ++it)
-    (*it)->Done();
-  {
-    HNode* end = mObjectMap.buckets[mObjectMap.nbuckets];
-    HNode** b = mObjectMap.buckets;
-    HNode* n = *b;
-    if (!n) {
-      ++b;
-      while (!(n = *b)) ++b;
+    int t1018;
+    int r1;
+    int t1032;
+    int t1038;
+    int t1044;
+    int t1045;
+    int t1051;
+    int buf1[2];
+    S5_0099bc00* obj1;
+    int buf2[4];
+    char* obj2 = (char*)mCollection;
+    unsigned char n1 = 1;
+    SerCollection_RemoveAll(obj2);
+    int r2 = ((il2c_vc1_s0099bc00*)mReader)->s3();
+    int il2c_f1b = 0;
+    if ((unsigned char)r2 != 0) {
+        do {
+            int r3 = mReader->GetTokenType();
+            t1018 = (int)mReader;
+            if (r3 == 1) {
+                il2c_f1b = 1;
+                break;
+            }
+            r1 = ((il2c_vc1_s0099bc00*)t1018)->s3();
+        } while ((unsigned char)r1 != 0);
     }
-    HNode** bucket = b;
-    while (n != end) {
-      IUnknown32_s0099_afe0* u = (IUnknown32_s0099_afe0*)n->value;
-      if (u) {
-        IUnknown32_s0099_afe0* iface = u->QueryInterface(0xeec58382);
-        if (iface) {
-          InfoOut io;
-          iface->GetInfo(&io);
-          if (io.info->onLoaded)
-            io.info->onLoaded(io.ctx);
-        }
-      }
-      ((IUnknown32_s0099_afe0*)n->value)->Release();
-      n = n->next;
-      while (!n) { ++bucket; n = *bucket; }
+    int il2c_f2c = 0;
+    if (il2c_f1b == 0) {
+        cEapdMessage* obj3 = (cEapdMessage*)mReader;
+        Report(obj3->GetType());
+        n1 = 0;
+    } else {
+        t1032 = (int)L"graph";
+        t1038 = (int)wcscmp((const wchar_t*)((int)((XmlReader*)(t1018))->Name()), (const wchar_t*)(t1032));
+        do {
+            if (t1038 == 0) {
+                bool r4 = ReadGraph();
+                if (!r4) {
+                    n1 = r4;
+                    break;
+                }
+            } else {
+                t1044 = (int)mReader;
+                t1045 = (int)L"object";
+                t1051 = (int)wcscmp((const wchar_t*)((int)((XmlReader*)(t1044))->Name()), (const wchar_t*)(t1045));
+                if (t1051 != 0) {
+                    il2c_f2c = 1;
+                    break;
+                }
+                buf1[0] = t1051;
+                int r5 = (int)ReadObject((uint32_t*)&buf1);
+                if (r5 == 0) {
+                    n1 = r5;
+                    break;
+                }
+                ((Misc34*)mCollection)->Append((void*)r5);
+            }
+            Fixup((IList_s0099_afe0*)((int)this + 92));
+        } while (0);
     }
-  }
-  ((WideHashtable*)&mObjectMap)->DoFreeNodes((void**)mObjectMap.buckets, mObjectMap.nbuckets);
-  mObjectMap.count = 0;
-  EA::Allocator::Reset((EA::Allocator::LinearAllocator*)Pool());
-  EA::Allocator::Reset((EA::Allocator::LinearAllocator*)Temp());
-  return ok ? 0 : mResult;
+    if (il2c_f2c == 0) {
+        ((il2c_m1_0099bc00*)((int)this + 92))->f();
+        S4_0099bc00* obj4 = (S4_0099bc00*)mBinders;
+        int n2 = obj4->f_0;
+        if (n2 != obj4->f_4) {
+            do {
+                ((il2c_vc2_s0099bc00*)*(int*)n2)->s5();
+                obj1 = (S5_0099bc00*)mBinders;
+                n2 += 4;
+            } while (n2 != obj1->f_4);
+        }
+        EA::Allocator::Reset((EA::Allocator::LinearAllocator*)((il2c_m2_0099bc00*)((int)this + 100))->f((int)this, buf2, buf1[0]));
+        EA::Allocator::Reset((EA::Allocator::LinearAllocator*)((int)this + 40));
+        if (n1 == 0) {
+            return mResult;
+        }
+    } else {
+        Report(801439745);
+    }
+    return 0;
 }
 
 // @ 0x0099be60

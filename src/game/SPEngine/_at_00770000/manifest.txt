@@ -76,5 +76,10 @@
 ../src/game/SPEngine/_at_00770000.cpp  ?LoadTexture@cShaderBase@@QAE_NUResKey@@@Z  00777290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
 ../src/game/SPEngine/_at_00770000.cpp  ?Draw@cShaderPreviewB@@QAEXHHPAPAVcViewer@SP@@I@Z  00776e60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?DoAssignFromIterator@FixedVec400@@QAEXHHUInputIteratorTag@@@Z  0077d800  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?setBoneA@cRuntimeModelBuilder@@QAEXHPBMMH@Z  007764c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?SetSlot@cShaderPreviewB@@QAE_NHIIPAH@Z  007775a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?RWShader_SetShConst_projector@graphics@rw@@YAXIIH@Z  007799f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?assign@Vec14Fixed@@QAEXPBUElt14@@00@Z  00774a60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00770000.cpp  ?setBoneB@cRuntimeModelBuilder@@QAEXHPBMMH@Z  00776520  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?DirectionBasis@@YAXIIH@Z  00779f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_00770000.cpp  ?TransformBasis@@YAXIIH@Z  0077d200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

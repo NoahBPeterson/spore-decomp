@@ -974,6 +974,15 @@ bool cSPUIFeedListCategory::HandleMessage(uint32_t id, void* msg)
     if (Local::find(Local::begin(this), Local::end(this), target) != Local::end(this))
         Expand(true);
     return false;}
+struct CFull;
+void ReloadCallback(CFull *, void *, char);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+struct CFull;
+void ReloadCallback(CFull *, void *, char);
+namespace SP { class cIConfigManager; }
+namespace SP { SP::cIConfigManager * ConfigManager(); }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
 extern "C" char g_13ec458[];
 extern "C" void* g_13eb394[];
 extern "C" char vtbl_IHandlerRC[];
@@ -1574,45 +1583,155 @@ void ReloadCallback(CFull* self, void* layout, char reload)
   ((cSPUIFeedListCategory_s0066_4c90*)self)->Populate();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s006661d0 {
+    virtual void s0();
+};
+struct il2c_vc1_s006661d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s006661d0 {
+    virtual void s0();
+};
+struct il2c_vc3_s006661d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s006661d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s006661d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc6_s006661d0 {
+    virtual void s0();
+};
+struct il2c_vc7_s006661d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc8_s006661d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int);
+};
+struct il2c_vc9_s006661d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc10_s006661d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc11_s006661d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc12_s006661d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013fa29c[];
+extern "C" unsigned char g_01400244[];
+extern "C" unsigned char g_01527554[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x006661d0
 bool CCat::Init(void* a, void* b, int c, void* d)
 {
-  SetRefSlot(&m68, a);
-  SetRefSlot(&m6c, b);
-  void* pm = SP::PropertyManager();
-  if (mb8) {
-    IRef2* old = (IRef2*)mb8;
-    mb8 = 0;
-    old->Release();
-  }
-  ((FnVb2i)((VObj*)pm)->vt[11])(pm, c, 0x6b38241, &mb8);
-  mb4 = (void*)c;
-  SetRefSlot(&m60, d);
-  m14 = true;
-  m15 = true;
-  int r = (int)((FnV0i)((VObj*)SP::ConfigManager())->vt[12])(SP::ConfigManager(), 0x5de7b4a);
-  if (r == 1 && mb8) {
-    void* tmp = 0;
-    bool chk = ((FnVb1i)((VObj*)mb8)->vt[9])(mb8, 0x6397993, &tmp);
-    if (chk && *(short*)((char*)tmp + 0x12) == 1) {
-      if (*((PropertyValue*)tmp)->GetBool() == 0) return false;
+    int t1100;
+    int v_l12[3];
+    int t1001 = (int)a;
+    int t1007 = *(int*)&m68;
+    if (t1001 != t1007) {
+        _ReadWriteBarrier();
+        if (t1001 != 0) {
+            ((il2c_vc0_s006661d0*)t1001)->s0();
+        }
+        *(int*)&m68 = t1001;
+        if (t1007 != 0) {
+            ((il2c_vc1_s006661d0*)t1007)->s1();
+        }
     }
-  }
-  ::cSPUILayout* dlg = new("Sporepedia", 0, 0, 0, 0) ::cSPUILayout();
-  SetLayoutSlot(&m64, dlg);
-  int arr[3];
-  arr[0] = 0x5a71fb79; arr[1] = 0x510a95b; arr[2] = g_1527554;
-  ((::cSPUILayout*)m64)->Init((*(EA::ResourceMan::Key const*)(arr)), true, 0x5b598fa);
-  ((cSPUILayout*)m64)->SetParentWin((EA::UTFWin::IWindow*)m68, true, 0x5b598fa);
-  ((cSPUILayout*)m64)->SetReloadCallback((void (__cdecl*)(void*, ::cSPUILayout*, bool))&ReloadCallback, this);
-  ReloadCallback((CFull*)this, m64, 1);
-  void* ms = SP::MessageServer();
-  mbc = (int)ms;
-  mc0 = (int)this;
-  mc4 = 0x1400244;
-  mc8 = 1;
-  mcc = 0;
-  if (ms) ((FnV2i)((VObj*)ms)->vt[9])(ms, (int)this, 0xb3d53f95);
-  return true;
+    int t1020 = *(int*)&m6c;
+    if ((int)b != t1020) {
+        if ((int)b != 0) {
+            ((il2c_vc2_s006661d0*)b)->s0();
+        }
+        *(int*)&m6c = (int)b;
+        if (t1020 != 0) {
+            ((il2c_vc3_s006661d0*)t1020)->s1();
+        }
+    }
+    int t1034 = (int)SP::PropertyManager();
+    int t1037 = *(int*)&mb8;
+    int t1038 = (int)this + 184;
+    if (t1037 != 0) {
+        *(int*)t1038 = 0;
+        ((il2c_vc4_s006661d0*)t1037)->s1();
+    }
+    ((il2c_vc5_s006661d0*)t1034)->s11((int)c, 112427585, t1038);
+    *(int*)&mb4 = (int)c;
+    int* lq1 = (int*)((char*)this + 96);
+    int t1052 = *lq1;
+    if ((int)d != t1052) {
+        if ((int)d != 0) {
+            ((il2c_vc6_s006661d0*)d)->s0();
+        }
+        *(int*)&m60 = (int)d;
+        if (t1052 != 0) {
+            ((il2c_vc7_s006661d0*)t1052)->s1();
+        }
+    }
+    *(unsigned char*)((char*)this + 20) = (unsigned char)(1);
+    *(unsigned char*)((char*)this + 21) = (unsigned char)(1);
+    if (((int)((il2c_vc8_s006661d0*)(int)SP::ConfigManager())->s12(98466634)) == 1) {
+        int t1076 = *(int*)t1038;
+        if (t1076 != 0) {
+            if ((unsigned char)((int)((il2c_vc9_s006661d0*)t1076)->s9(104429971, ((int)&a))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)a + 18) == 1) {
+                    if (*(unsigned char*)((int)((EA::Variant*)a)->GetBool()) == 0) {
+                        return (bool)((unsigned char)false);
+                    }
+                }
+            }
+        }
+    }
+    int t1093 = (int)operator new[](24, (char const *)g_013fa29c, 0, 0, (char const *)0, 0);
+    if (t1093 != 0) {
+        t1100 = ((int)(int)&((cSPUILayout*)t1093)->cSPUILayout::cSPUILayout());
+    } else {
+        t1100 = 0;
+    }
+    int t1101 = *(int*)&m64;
+    if (t1100 != t1101) {
+        if (t1100 != 0) {
+            ((il2c_vc10_s006661d0*)t1100)->s1();
+        }
+        *(int*)&m64 = t1100;
+        if (t1101 != 0) {
+            ((il2c_vc11_s006661d0*)t1101)->s2();
+        }
+    }
+    (v_l12[0]) = 1517419385;
+    (v_l12[1]) = 84978011;
+    (v_l12[2]) = (int)(*(int*)g_01527554);
+    ((cSPUILayout*)(*(int*)&m64))->Init(*(EA::ResourceMan::Key const*)((unsigned int)&v_l12), true, 95787258);
+    ((cSPUILayout*)(*(int*)&m64))->SetParentWin((EA::UTFWin::IWindow *)(*(int*)&m68), true, 95787258);
+    ((cSPUILayout*)(*(int*)&m64))->SetReloadCallback((void (__cdecl *)(void *, cSPUILayout *, bool))&ReloadCallback, this);
+    ReloadCallback((CFull *)this, (void *)(*(int*)&m64), (char)1);
+    int t1133 = (int)FUN_0067dcc0();
+    mbc = t1133;
+    mc0 = (int)this;
+    mc4 = (int)g_01400244;
+    mc8 = 1;
+    mcc = 0;
+    if (t1133 != 0) {
+        ((il2c_vc12_s006661d0*)t1133)->s9((int)this, (int)((-1277870187)));
+    }
+    return (bool)((unsigned char)(unsigned char)(1));
 }
 

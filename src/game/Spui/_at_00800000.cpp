@@ -35,7 +35,7 @@ cSPUIShaderProxy * GetShaderProxy();
 unsigned char ShaderBind(void *, void *);
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
 void operator delete[](void*);  // 0x00f47380
-unsigned int __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
+bool __stdcall FUN_0080b170(void*, char, float, float, float);  // 0x0080b170
 
 // ---- items of slice s007ffc70 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" EA::Allocator::ICoreAllocator* GetDefaultAllocator_009512c0() throw(...);
@@ -1359,33 +1359,90 @@ namespace EA { namespace Allocator { class ICoreAllocator; } }
 void * AllocAligned(unsigned int, unsigned int, char const *, EA::Allocator::ICoreAllocator *);
 void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s0080a390 {
+    virtual void s0(int);
+};
+struct il2c_vc1_s0080a390 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s0080a390 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc4_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct il2c_vc5_s0080a390 {
+    virtual void s0();
+};
+struct il2c_vc6_s0080a390 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s0080a390 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual int s65(int);
+};
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_013fa750[];
+extern "C" unsigned char g_01417bc0[];
+extern "C" unsigned char g_01417c40[];
 // @ 0x0080a390
 void ModalBind::Fn(IWin* w)
 {
-    if (m4) m4->Fn0(w);
-    WM* mgr = (WM*)GetManager_00957f30();
-    if (mgr->w1())
-        mgr->w19(0, mgr->w1());
-    mgr->w19(0, w);
-    EA::Allocator::ICoreAllocator* alloc = GetDefaultAllocator_009512c0();
-    int* raw = (int*)AllocAligned(0xc, 4, "cDoModalWinProc", alloc);
-    int* obj;
-    if (raw) {
-        *(void* volatile*)&raw[1] = (void*)kWinProcBaseVtbl;
-        raw[2] = 0;
-        raw[0] = (int)g_1417bc0;
-        raw[1] = (int)g_13fa750;
-        obj = raw;
+    int t1046;
+    if ((int)m4 != 0) {
+        ((il2c_vc0_s0080a390*)(*(volatile int*)&m4))->s0((int)w);
+    }
+    int t1016 = (int)GetManager_00957f30();
+    if (((int)((il2c_vc1_s0080a390*)t1016)->s1()) != 0) {
+        ((il2c_vc3_s0080a390*)t1016)->s19(0, (int)(((int)((il2c_vc2_s0080a390*)t1016)->s1())));
+    }
+    ((il2c_vc4_s0080a390*)t1016)->s19(0, (int)w);
+    int t1043 = (int)AllocAligned(12, 4, (char const *)g_01417c40, (EA::Allocator::ICoreAllocator *)(((int)GetDefaultAllocator_009512c0())));
+    if (t1043 != 0) {
+        *(volatile int*)((char*)t1043 + 4) = (int)g_013fa72c;
+        *(int*)((char*)t1043 + 8) = 0;
+        *(int*)t1043 = (int)g_01417bc0;
+        *(int*)((char*)t1043 + 4) = (int)g_013fa750;
+        t1046 = t1043;
     } else {
-        obj = 0;
+        t1046 = 0;
     }
-    IWin* old = mC.p;
-    if ((IWin*)obj != old) {
-        if (obj) ((IObj0*)obj)->f0();
-        mC.p = (IWin*)obj;
-        if (old) ((IObj4*)old)->f4();
+    int t1047 = *(int*)((char*)this + 12);
+    if (t1046 != t1047) {
+        if (t1046 != 0) {
+            ((il2c_vc5_s0080a390*)t1046)->s0();
+        }
+        *(int*)((char*)this + 12) = t1046;
+        if (t1047 != 0) {
+            ((il2c_vc6_s0080a390*)t1047)->s1();
+        }
     }
-    vcall1(w, 0x104, mC.p);
+    ((il2c_vc7_s0080a390*)w)->s65(*(int*)((char*)this + 12));
 }
 
 // @ 0x0080aa20
@@ -1425,20 +1482,31 @@ void FUN_0080b000()
 { /* not reconstructed */ }
 
 // @ 0x0080b170
-unsigned int __stdcall FUN_0080b170(void* actor, char mode, float a, float b, float c)
+bool __stdcall FUN_0080b170(void* actor, char mode, float a, float b, float c)
 {
-    char* sub1 = 0;
-    if (actor != 0) {
-        char* w = (char*)((ActorFind*)actor)->Find(0xf15f4bd);
-        if (w != 0)
-            sub1 = w - 0x20c;           // subobject header sits 0x20c before the window
-    }
-    char* sub2 = 0;
-    if (actor != 0) {
-        char* w = (char*)((ActorFind*)actor)->Find(0x8ed27e7a);
-        if (w != 0)
-            sub2 = w - 0x20c;
-    }
+    // the subobject header sits 0x20c before each window
+    char* sub1;
+    do {
+        if (actor != 0) {
+            int window = (int)((ActorFind*)actor)->Find(0xf15f4bd);
+            if (window != 0) {
+                sub1 = (char*)(window - 0x20c);
+                break;
+            }
+        }
+        sub1 = 0;
+    } while (0);
+    char* sub2;
+    do {
+        if (actor != 0) {
+            int window = (int)((ActorFind*)actor)->Find(0x8ed27e7a);
+            if (window != 0) {
+                sub2 = (char*)(window - 0x20c);
+                break;
+            }
+        }
+        sub2 = 0;
+    } while (0);
     if (mode == 0) {
         if (sub1 != 0)
             return FUN_0080aa20(sub1);
@@ -1729,38 +1797,70 @@ VecRec* RecVec::AllocCopyRange(int count, const VecRec* first, const VecRec* las
     return mem;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+struct C_0080af90_s0080baa0 { void FUN_0080af90(unsigned int); };
+struct C_0080b240_s0080baa0 { void FUN_0080b240(unsigned int); };
+extern "C" int __cdecl FUN_0080b290(...);
+struct il2c_m1_0080baa0 {
+    __forceinline void f_s0080baa0() {
+        int t1063;
+        t1063 = (int)(*(int*)((char*)this));
+        if (t1063 != (int)0) {
+            if (t1063 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1063);
+            }
+        }
+    }
+};
 // @ 0x0080baa0
 void RecVec::Insert(VecRec* pos, const VecRec* value)
 {
-    if (end != cap) {
-        const VecRec* v = value;
-        if (v >= pos && v < end)
-            ++v;
-        if (end != 0)
-            end->CopyFrom(end - 1);
-        copyBack((RecC*)pos, (RecC*)(end - 1), (RecC*)end);
-        pos->CopyAssign(v);
-        ++end;
+    int t1068, t1069;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)value + 52;
+            }
+        }
+        if (t1004 != 0) {
+            ((C_0080af90_s0080baa0*)t1004)->FUN_0080af90((unsigned int)(t1004 + (-52)));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        copyBack((RecC*)pos, (RecC*)(t1013 + (-52)), (RecC*)t1013);
+        ((C_0080b240_s0080baa0*)pos)->FUN_0080b240(t1008);
+        *(int*)((char*)t1003 + 4) += 52;
         return;
     }
-    int n = (int)(end - begin);
-    unsigned int newCap = n != 0 ? (unsigned int)n * 2 : 1;
-    VecRec* mem = 0;
-    if (newCap != 0)
-        mem = (VecRec*)operator new[](newCap * 0x34, (const char*)0x13f6b3c, 0, 0,
-                                 (const char*)0x13ebb38, 0xd1);
-    VecRec* mid = UninitCopy(begin, pos, mem);
-    FUN_0080aea0(begin, pos, mem);
-    if (mid != 0)
-        mid->CopyFrom(value);
-    VecRec* e = end;
-    VecRec* p2 = UninitCopy(pos, e, mid + 1);
-    FUN_0080aea0(pos, e, mid + 1);
-    if (begin != 0 && begin != inlineBuf)
-        operator delete[](begin);
-    begin = mem;
-    end = p2;
-    cap = mem + newCap;
+    int t1032 = (t1004 - *(int*)t1003) / 52;
+    if (t1032 != 0) {
+        t1068 = t1032 + t1032;
+    } else {
+        t1068 = 1;
+    }
+    if (t1068 != 0) {
+        int t1034 = t1068 * 52;
+        t1069 = (int)operator new[]((unsigned int)t1034, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1069 = 0;
+    }
+    int t1041 = *(int*)t1003;
+    int t1042 = (int)FUN_0080b290(t1041, pos, t1069);
+    ((void(__cdecl*)(...))&FUN_0080aea0)(t1041, pos, t1069);
+    if (t1042 != 0) {
+        ((C_0080af90_s0080baa0*)t1042)->FUN_0080af90((unsigned int)value);
+    }
+    int t1056 = t1042 + 52;
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1071 = (int)FUN_0080b290(pos, t1055, t1056);
+    ((void(__cdecl*)(...))&FUN_0080aea0)(pos, t1055, t1056);
+    ((il2c_m1_0080baa0*)t1003)->f_s0080baa0();
+    *(int*)t1003 = t1069;
+    *(int*)((char*)t1003 + 4) = t1071;
+    *(int*)((char*)t1003 + 8) = ((t1068 * 52) + t1069);
 }
 
 // @ 0x0080bbe0

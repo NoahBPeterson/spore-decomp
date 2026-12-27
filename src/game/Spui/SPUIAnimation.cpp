@@ -1046,30 +1046,59 @@ extern "C" int __fastcall FUN_007f6df0(char* self, int edx_unused, int a4)
     return t1002;
 }
 
+struct il2c_vc0_s007f6ee0 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0();
+};
+struct il2c_vc1_s007f6ee0 {
+    virtual void s0();
+};
+
+
 // @ 0x007f6ee0
-void UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
-                                    const AnimationInfoStorage* last,
-                                    AnimationInfoStorage* dst)
+AnimationInfoStorage* UninitializedCopyAnimationInfo(const AnimationInfoStorage* first,
+                                                     const AnimationInfoStorage* last,
+                                                     AnimationInfoStorage* dst)
 {
-    while (first != last) {
-        if (dst != 0) {
-            EA::COM::IRefCount* obj = first->mpObject;
-            dst->mpObject = obj;
-            if (obj)
-                obj->AddRef();
-            dst->mType = first->mType;
-            dst->mAnimation.vptr = &g_cAnimationVtable;
-            dst->mAnimation.mActionFunc = first->mAnimation.mActionFunc;
-            dst->mAnimation.mTimer.vptr = &g_cAnimationTimerVtable;
-            cISPUIBehaviorTimeFunction* timer = first->mAnimation.mTimer.mpTimeFunction;
-            dst->mAnimation.mTimer.mpTimeFunction = timer;
-            if (timer)
-                timer->AddRef();
-            memcpy(dst->mAnimation.mData, first->mAnimation.mData, sizeof(dst->mAnimation.mData));
-        }
-        ++first;
-        ++dst;
+    int& a4 = *(int*)&first;
+    int& a8 = *(int*)&last;
+    int& a12 = *(int*)&dst;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1016;
+    int t1022;
+    int t1023;
+    if (a4 != (int)(a8)) {
+        t1006 = (int)(a4 + (int)20);
+        t1007 = (int)(a12 + (int)12);
+        do {
+            if (a12 != (int)0) {
+                t1008 = (int)(*(int*)((char*)(a4)));
+                *(int*)((char*)(a12)) = (int)(t1008);
+                if (t1008 != (int)0) {
+                    ((il2c_vc0_s007f6ee0*)(t1008))->s0();
+                }
+                *(int*)((char*)(t1007) - 8) = (int)(((int)(*(int*)((char*)(t1006) - 16))));
+                *(int*)((char*)(t1007) - 4) = (int)((int)&g_cAnimationVtable);
+                *(int*)((char*)(t1007)) = (int)(((int)(*(int*)((char*)(t1006) - 8))));
+                *(int*)((char*)(t1007) + 4) = (int)((int)&g_cAnimationTimerVtable);
+                t1016 = (int)(*(int*)((char*)(t1006)));
+                *(int*)((char*)(t1007) + 8) = (int)(t1016);
+                if (t1016 != (int)0) {
+                    ((il2c_vc1_s007f6ee0*)(t1016))->s0();
+                }
+                t1022 = (int)(t1006 + (int)4);
+                t1023 = (int)(t1007 + (int)12);
+                memcpy((void*)(t1023), (const void*)(t1022), (unsigned int)((int)112));
+            }
+            a4 = (int)(a4 + (int)136);
+            a12 = (int)(a12 + (int)136);
+            t1006 = (int)(t1006 + (int)136);
+            t1007 = (int)(t1007 + (int)136);
+        } while (a4 != (int)(a8));
     }
+    return (AnimationInfoStorage*)a12;
 }
 
 template <class T>
@@ -1199,26 +1228,81 @@ bool WindowRotationUpdate(AnimationInstance<WindowRotationAnimData>* anim,
     return anim->mData.mpWin != 0;
 }
 
+struct il2c_sc4_s007f7290 { int m0; int m1; int m2; int m3; };
+struct il2c_vc0_s007f7290 {
+    virtual void s0();
+};
+struct il2c_vc1_s007f7290 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc2_s007f7290 {
+    virtual void s0();
+};
+struct il2c_vc3_s007f7290 {
+    virtual void s0();
+    virtual void s1();
+};
+
+
+#pragma pack(push, 1)
+struct il2c_bc0_s007f7290 { virtual void f();  __forceinline il2c_bc0_s007f7290() {  } };
+#pragma pack(pop)
 // @ 0x007f7290
 AnimationInstance<WindowRotationAnimData>* __cdecl SPUICreateWindowAnimationRotation(
     AnimationInstance<WindowRotationAnimData>* out, IWindowMethods* target,
     cSPVector4 rotation, AnimationTimerStorage* timer)
 {
-    cISPUIBehaviorTimeFunction* tf = timer->mpTimeFunction;
-    out->vptr = &g_cAnimationVtable;
-    out->mTimer.vptr = &g_cAnimationTimerVtable;
-    out->mTimer.mpTimeFunction = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mTimer.mpTimeFunction, tf);
-    out->mData.mpWin = 0;
-    _ReadWriteBarrier();
-    RefAssign(out->mData.mpWin, target);
-    out->mData.mTargetRotation.x = rotation.x;
-    out->mData.mTargetRotation.y = rotation.y;
-    out->mData.mTargetRotation.z = rotation.z;
-    out->mData.mTargetRotation.w = rotation.w;
-    out->mActionFunc = &WindowRotationUpdate;
-    return out;
+    int a4 = (int)out;
+    int a8 = (int)target;
+    int a28 = (int)timer;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t1016;
+    int t1020;
+    int t1021;
+    int t1025;
+    int t1031;
+    int t1039;
+    *(int*)((char*)((int)(a4))) = (int)((int)&g_cAnimationVtable);
+    ((il2c_bc0_s007f7290*)((char*)(((int)(a4))) + 8))->il2c_bc0_s007f7290::il2c_bc0_s007f7290();
+    *(int*)((char*)((int)(a4)) + 12) = (int)((int)0);
+    t1006 = (int)(*(int*)((char*)((int)(a28)) + 4));
+    t1007 = (int)(*(volatile int*)((char*)((int)(a4)) + 12));
+    if (t1006 != t1007) {
+        if (t1006 != (int)0) {
+            t1010 = (int)(t1006);
+            ((il2c_vc0_s007f7290*)(t1010))->s0();
+        }
+        *(int*)((char*)((int)(a4)) + 12) = (int)(t1006);
+        if (t1007 != (int)0) {
+            t1016 = (int)(t1007);
+            ((il2c_vc1_s007f7290*)(t1016))->s1();
+        }
+    }
+    t1020 = (int)((int)(a4) + (int)16);
+    if (t1020 != (int)0) {
+        *(int*)((char*)(t1020)) = (int)((int)0);
+    } else {
+        t1020 = (int)((int)0);
+    }
+    t1021 = (int)(*(int*)((char*)(t1020)));
+    if ((int)(a8) != t1021) {
+        if ((int)(a8) != (int)0) {
+            t1025 = (int)((int)(a8));
+            ((il2c_vc2_s007f7290*)(t1025))->s0();
+        }
+        *(int*)((char*)(t1020)) = (int)((int)(a8));
+        if (t1021 != (int)0) {
+            t1031 = (int)(t1021);
+            ((il2c_vc3_s007f7290*)(t1031))->s1();
+        }
+    }
+    *(il2c_sc4_s007f7290*)((char*)(t1020) + 4) = *(il2c_sc4_s007f7290*)((char*)&rotation);
+    *(int*)((char*)((int)(a4)) + 4) = (int)&WindowRotationUpdate;
+    t1039 = (int)((int)(a4));
+    return (AnimationInstance<WindowRotationAnimData>*)t1039;
 }
 
 struct WindowScaleAnimDataInit : WindowScaleAnimData {

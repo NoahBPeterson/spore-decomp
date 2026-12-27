@@ -28,3 +28,8 @@
 ../src/game/Spui/SPUISerialization.cpp  ?ProcessStream@cSPUIDeserializeHelper@@QAE_NXZ  0082cd30  /O2 /MD /Gy /TP /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  ?AllocateNewBlock@StackAllocator@Allocator@EA@@QAEXI@Z  0082b0d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
 ../src/game/Spui/SPUISerialization.cpp  @RLEHitMaskDestroy@12  0082c1d0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?Insert@RBTree@@QAE?AURBTreeInsertResult@@PAXPBH_N@Z  0082c000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?SerializeHelperNuke@@YIXPAVcSPUIDeserializeHelper@@@Z  0082c550  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?SerializeHelperNuke2@@YIXPAVcSPUISerializeHelper@@@Z  0082c5a0  /O2 /MD /Gy /TP /fp:fast /arch:SSE2 /GS- /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?SerializeHelperWrite3@@YIPAVcSPUIDeserializeHelper@@PAV1@HPAVIStream@IO@EA@@PAVSerCollection@UTFWinTools@4@@Z  0082c770  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUISerialization.cpp  ?FindAttr@cSPUISerializeHelper@@QAEPB_WPAUToken@XML@EA@@PB_W@Z  0082ab40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

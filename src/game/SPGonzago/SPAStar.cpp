@@ -226,39 +226,75 @@ bool WriteTypedValue<Uint32Type>(Writer* writer, const char* name, const Uint32T
 }
 }  // namespace ContainerWriter
 
+extern "C" unsigned char g_013eb430[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_00675b90 {
+    __forceinline void f_s00675b90() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            operator delete[]((void*)t1050);
+        }
+    }
+};
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 // @ 0x00675b90
 void Elem16Vec::DoInsertValue(Elem16* pPos, const Elem16* pValue)
 {
-    if (mpEnd != mpCap) {
-        Elem16*       pLast = mpEnd;
-        const Elem16* pSrc  = pValue;
-        if ((unsigned)pSrc >= (unsigned)pPos && (unsigned)pSrc < (unsigned)mpEnd)
-            ++pSrc;
-        if (pLast != 0)
-            *pLast = *(mpEnd - 1);
-        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(mpEnd - 1), (EA::Text::Typesetter::RunInfo*)mpEnd);
-        *pPos = *pSrc;
-        ++mpEnd;
+    int t1026, t1032;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)pValue;
+        if ((unsigned int)pa8 >= (unsigned int)pPos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 16);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 16;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            char* op1 = il2c_s1 + 12;
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)op1)));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        do_copy_00edba80((EA::Text::Typesetter::RunInfo*)pPos, (EA::Text::Typesetter::RunInfo*)(t1012 + (-16)), (EA::Text::Typesetter::RunInfo*)t1012);
+        *(int*)(char*)pPos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pPos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pPos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pPos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)t1003 + 4) += 16;
         return;
     }
-
-    unsigned nSize = (unsigned)(mpEnd - mpBegin);
-    unsigned nNewSize = (nSize != 0) ? nSize * 2 : 1;
-    Elem16*  pNewBegin = 0;
-    if (nNewSize != 0)
-        pNewBegin = (Elem16*)operator new[](nNewSize * 0x10, kEditorAllocName, 0, 0,
-                                        kEastlAllocFile, 0xd1);
-
-    Elem16* pMid = (Elem16*)FUN_00c7ea30((int*)mpBegin, (int*)pPos, (int*)pNewBegin);
-    if (pMid != 0)
-        *pMid = *pValue;
-    Elem16* pNewEnd = (Elem16*)FUN_00c7ea30((int*)pPos, (int*)mpEnd, (int*)(pMid + 1));
-
-    if (mpBegin != 0)
-        operator delete[](mpBegin);
-    mpEnd   = pNewEnd;
-    mpCap   = pNewBegin + nNewSize;
-    mpBegin = pNewBegin;
+    int t1025 = (t1004 - *(int*)t1003) >> 4;
+    if ((unsigned int)t1025 > 0) {
+        t1026 = t1025 + t1025;
+    } else {
+        t1026 = 1;
+    }
+    if (t1026 != 0) {
+        int t1027 = t1026;
+        int t1029 = (int)operator new[]((unsigned int)(t1027 * 16), (char const *)g_013eb430, 0, 0, (char const *)g_013ebb38, 209);
+        t1032 = t1029;
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = *(int*)t1003;
+    int t1036 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(t1033, pPos, t1032);
+    if (t1036 != 0) {
+        *(int*)t1036 = (int)(((int)(*(int*)(char*)pValue)));
+        *(int*)((char*)t1036 + 4) = (int)(((int)(*(int*)((char*)pValue + 4))));
+        *(int*)((char*)t1036 + 8) = (int)(((int)(*(int*)((char*)pValue + 8))));
+        *(int*)((char*)t1036 + 12) = *(int*)((char*)pValue + 12);
+    }
+    int t1044 = *(int*)((char*)t1003 + 4);
+    int t1049 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(pPos, t1044, (unsigned int)(t1036 + 16));
+    ((il2c_m1_00675b90*)t1003)->f_s00675b90();
+    *(int*)((char*)t1003 + 4) = t1049;
+    *(int*)((char*)t1003 + 8) = ((t1026 * 16) + t1032);
+    *(int*)t1003 = t1032;
 }
 
 // globals this file uses, with the values the game starts with

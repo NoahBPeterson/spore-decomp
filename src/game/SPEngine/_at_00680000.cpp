@@ -2365,6 +2365,34 @@ __declspec(noinline) Values_00681a10::Values_00681a10(const Values_00681a10& oth
 }
 __forceinline ObjA_s0068_1f10::ObjA_s0068_1f10(const ObjA_s0068_1f10& x) { ((Values_00681a10*)this)->Values_00681a10::Values_00681a10(*(const Values_00681a10*)&x); }
 
+// @ 0x006823f0
+void SerCtx::WriteVecA(VV12* v, IWrt* w)
+{
+    int n = (int)((v->mpEnd - v->mpBegin) / 0x60);
+    ((IWrt14*)w)->Write(&n, 4);
+    const char* p = v->mpBegin;
+    const char* last = v->mpEnd;
+    for (; p != last; p += 0x60) {
+        Values_00681a10 tmp(*(const Values_00681a10*)p);
+        ((IWrt14*)w)->Write(&tmp.m00, 4);
+        ((IWrt14*)w)->Write(&tmp.m08, 4);
+        ((IWrt14*)w)->Write(&tmp.m0C, 4);
+        int count = (int)(tmp.mFirst.mpEnd - tmp.mFirst.mpBegin);
+        ((IWrt14*)w)->Write(&count, 4);
+        for (unsigned int i = 0; i < (unsigned int)count; ++i) {
+            int e = tmp.mFirst.mpBegin[i];
+            ((IWrt14*)w)->Write(&e, 4);
+        }
+        int count2 = (int)(tmp.mThird.mpEnd - tmp.mThird.mpBegin);
+        ((IWrt14*)w)->Write(&count2, 4);
+        for (unsigned int i2 = 0; i2 < (unsigned int)count2; ++i2) {
+            int e = tmp.mThird.mpBegin[i2];
+            ((IWrt14*)w)->Write(&e, 4);
+        }
+    }
+}
+
+
 // @ 0x00681b50
 __declspec(noinline) ObjB50& ObjB50::operator=(const ObjB50& x)
 {
@@ -2510,21 +2538,6 @@ void SerCtx::WriteObjectVector(VV12* v, IWrt* w)
     }
 }
 
-// @ 0x006823f0
-void SerCtx::WriteVecA(VV12* v, IWrt* w)
-{
-    int n = (int)((v->mpEnd - v->mpBegin) / 0x60);
-    w->Write(&n, 4);
-    ObjA_s0068_1f10* last = (ObjA_s0068_1f10*)v->mpEnd;
-    for (ObjA_s0068_1f10* p = (ObjA_s0068_1f10*)v->mpBegin; p != last; p = (ObjA_s0068_1f10*)((char*)p + 0x60)) {
-        ObjA_s0068_1f10 tmp(*p);
-        w->Write(&tmp.mW0, 4);
-        w->Write(&tmp.mW8, 4);
-        w->Write(&tmp.mWc, 4);
-        WriteVecU32(w, &tmp.mF0);
-        WriteVecU32(w, &tmp.mF2);
-    }
-}
 
 // @ 0x006825c0
 void __fastcall FUN_006825c0(Holder4* p, int)
@@ -4016,9 +4029,11 @@ BigPair* __stdcall CloneBigPair(const PairUW& o) {
 }
 
 // @ 0x00688cd0
-const wchar_t* GetDir4a214a() {
+namespace SP {
+const wchar_t* GetExecutableDir() {
   unsigned key = 0xa0214a;
   return g_dirMap.OpBr(&key)->mpBegin;
+}
 }
 
 // @ 0x00688cf0
@@ -4300,6 +4315,7 @@ struct RBInsResult_y {
     u8 found;
     u8 pad[3];
 };
+struct Call_s0068dd10 {};
 struct CitizenSetTree {
     void DoInsertValue(RBInsResult_y* r, const RBKeyPair_y* pair, u8 flag);   // 0x0068dc00
 };
@@ -4310,24 +4326,44 @@ inline void CitizenLookup(void* self, RBInsResult_y* r, const RBKeyPair_y* pair)
 }
 void Citizen::Init(void* param_2, void* param_3, u32 param_4)
 {
-    u32* out = (u32*)param_2;
-    RBInsResult_y mInsertResult;   // +8 in retail's frame
-    out[1] = (u32)param_3;
-    if ((param_4 & 0xc0000000) == 0x40000000)
-        out[2] = param_4;
-    else
-        out[2] = 0x40010000;
-    RBKeyPair_y pair = { (param_4 >> 0x10) & 0xff, ((int*)this)[1] };
-    CitizenLookup((char*)this + 8, &mInsertResult, &pair);
-    SetNode* node = (SetNode*)mInsertResult.node;
-    if (!mInsertResult.found)
-        node->mVal += 1;
-    *out = node->mVal;
-    void* mgr = SP::ResourceManager();
-    if (mgr != 0) {
-        while (FUN_006b22f0(out) != 0) {
-            node->mVal += 1;
-            *out = node->mVal;
+    union { void (CitizenSetTree::*mReal)(RBInsResult_y*, const RBKeyPair_y*, u8); void (Call_s0068dd10::*mCall)(int, int, int); } insert = { &CitizenSetTree::DoInsertValue };
+    int flag;
+    int out = (int)param_2;
+    *(int*)((char*)out + 4) = (int)param_3;
+    int flags = (int)param_4;
+    int kind = flags & -1073741824;
+    if (kind == 1073741824) {
+        *(int*)((char*)out + 8) = (int)param_4;
+    } else {
+        *(int*)((char*)out + 8) = 1073807360;
+    }
+    int tree = *(int*)((char*)this + 4);
+    int high = (unsigned int)param_4 >> 16;
+    int key = high & 255;
+    _ReadWriteBarrier();
+    int pair[2];
+    pair[0] = key;
+    *(unsigned char*)&flag = 0;
+    pair[1] = tree;
+    int result[2];
+    (((Call_s0068dd10*)((int)this + 8))->*insert.mCall)((int)&result, (int)&pair, flag);
+    int node = result[0];
+    if (*(unsigned char*)&result[1] == 0) {
+        *(int*)((char*)node + 20) += 1;
+    }
+    int value = *(int*)((char*)node + 20);
+    *(int*)out = value;
+    int manager = (int)SP::ResourceManager();
+    if (manager != 0) {
+        manager = (int)FUN_006b22f0((void*)out);
+        if (manager != 0) {
+            do {
+                *(int*)((char*)node + 20) += 1;
+                int next = *(volatile int*)((char*)node + 20);
+                _ReadWriteBarrier();
+                *(int*)out = next;
+                manager = (int)FUN_006b22f0((void*)out);
+            } while (manager != 0);
         }
     }
 }

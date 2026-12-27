@@ -1214,16 +1214,70 @@ extern "C" void __cdecl FUN_006bae50(void) throw(...)
     p->SetFloatProperty(0x1d, 3.0f);
 }
 
+extern "C" unsigned char g_013cc6d8[];
+extern "C" unsigned char g_01409f7c[];
+extern "C" unsigned char g_01409f88[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+void __cdecl FUN_00f47380(...) throw();
+struct G1_006bb0b0 {
+    int v_l32[5];
+    __forceinline G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::cString();
+    }
+    __forceinline ~G1_006bb0b0() {
+        ((SP::cString*)((int)((int)&v_l32)))->SP::cString::~cString();
+    }
+};
+struct G0_006bb0b0 {
+    int v_l48[4];
+    __forceinline G0_006bb0b0() {
+        (*(int*)&v_l48[0]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[1]) = (int)((int)g_01667bac);
+        (*(int*)&v_l48[2]) = (int)((int)g_01667bae);
+    }
+    __forceinline ~G0_006bb0b0() {
+        int t1036;
+        int t1037;
+        int t1038;
+        int t1039;
+        t1036 = (int)((*(int*)&v_l48[2]));
+        t1037 = (int)((*(int*)&v_l48[0]));
+        t1038 = (int)(t1036 - t1037);
+        t1039 = (int)(t1038 & (int)(-2));
+        if (t1039 > (int)2) {
+            if (t1037 != (int)0) {
+                operator delete[]((void *)t1037);
+            }
+        }
+    }
+};
 // @ 0x006bb0b0
 void __cdecl FUN_006bb0b0(const wchar_t* msg, int line, int type)
 {
-    UINT uType = 0x52000;
-    if (type == 0) uType = 0x52040;
-    else if (type == 1) uType = 0x52030;
-    else if (type == 2) uType = 0x52010;
-    EStrW str;
-    EStrW_format(&str, L"%ls [%d]", msg, line);
-    MessageBoxW(0, str.mpBegin, L"Alert", uType);
+    int t1005 = 335872;
+    switch ((unsigned int)((int)(type))) {
+      case 2:
+        t1005 = 335888;
+        break;
+      case 1:
+        t1005 = 335920;
+        break;
+      case 0:
+        t1005 = 335936;
+    }
+    G0_006bb0b0 o0;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&o0.v_l48)->sprintf((const wchar_t*)g_01409f88, msg, line);
+    int t1016 = (int)g_01409f7c;
+    {
+        G1_006bb0b0 o1;
+        bool t1021 = ((SP::cString*)&o1.v_l32)->Load((unsigned int)((-1932232315)), 131195930, 0);
+        if (t1021) {
+            t1016 = ((int)((SP::cString*)((int)((int)&o1.v_l32)))->c_str());
+        }
+        int t1028 = (o0.v_l48[0]);
+        ((void (__stdcall*)(unsigned int, unsigned int, unsigned int, unsigned int))(*(int*)g_013cc6d8))(0, t1028, t1016, t1005);
+    }
 }
 
 // @ 0x006bb1c0

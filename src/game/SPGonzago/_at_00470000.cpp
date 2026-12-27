@@ -697,6 +697,10 @@ int cStreamVec::size() const
 // @ 0x00475410
 int cSectionVec::size()
 { return (mpEnd - mpBegin) / 0x8c; }
+struct Handle;
+struct Handle { Handle * Assign(Handle const *); };
+namespace mig_s004248c0 { struct Elem32; }
+namespace mig_s004248c0 { struct Elem32 { mig_s004248c0::Elem32 & operator=(mig_s004248c0::Elem32 const &); }; }
 
 #pragma optimize("y", off)
 struct C_0041f940_s00475430 { int FUN_0041f940(); };
@@ -1322,32 +1326,85 @@ I4_s00476dd0* CopyDestruct4(I4_s00476dd0* first, I4_s00476dd0* last, I4_s00476dd
     return result;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004772a0 {
+    enum { il2c_ecxfirst_s004772a0 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+__forceinline void il2c_d_FUN_00f47380_s004772a0(int p, int fl) { if (fl & 1) operator delete[]((void *)p); }
 // @ 0x004772a0
 V16_s00476dd0* Vec16_s00476dd0::EraseV16(V16_s00476dd0* first, V16_s00476dd0* last)
 {
-    V16_s00476dd0* newEnd = first;
-    for (V16_s00476dd0* q = last; q != mpEnd; ++q, ++newEnd)
-        newEnd->Assign(*q);
-    for (V16_s00476dd0* r = newEnd; r < mpEnd; ++r)
-        if (r->mpRef) r->mpRef->Release();
-    mpEnd -= (last - first);
-    return first;
+    unsigned char v_l11_a;
+    int dead_1_33[3];
+    char dead_0;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int v_l36_i = (int)mpEnd;
+    unsigned char v_l10_r = 0;
+    unsigned char v_l9_f = 0;
+    v_l11_a = 0;
+    int v_l32 = (int)first;
+    int v_l28 = (int)last;
+    for (; v_l28 != v_l36_i; v_l32 = v_l32 + 16, v_l28 = v_l28 + 16) {
+        ((Handle*)v_l32)->Assign((Handle const *)v_l28);
+    }
+    int v_l8 = v_l32;
+    v_l48_y = (int)mpEnd;
+    v_l44_e = v_l8;
+    for (; (unsigned int)v_l44_e < (unsigned int)v_l48_y; v_l44_e = v_l44_e + 16) {
+        v_l40 = v_l44_e + 12;
+        if (*(int*)(char*)v_l40 != 0) {
+            ((il2c_vc0_s004772a0*)*(int*)(char*)v_l40)->s1();
+        }
+        il2c_d_FUN_00f47380_s004772a0(v_l44_e, 0);
+    }
+    *(int*)&mpEnd = (int)(*(int*)&mpEnd - ((int)last - (int)first >> 4 << 4));
+    return (V16_s00476dd0*)first;
 }
+#pragma optimize("", on)
 
+#pragma optimize("y", off)
+struct il2c_vc0_s00477380 {
+    enum { il2c_ecxfirst_s00477380 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+__forceinline void il2c_d_FUN_00f47380_s00477380(int p, int fl) { if (fl & 1) operator delete[]((void *)p); }
 // @ 0x00477380
 V32_s00476dd0* Vec32_s00476dd0::EraseV32(V32_s00476dd0* first, V32_s00476dd0* last)
 {
-    V32_s00476dd0* newEnd = first;
-    for (V32_s00476dd0* q = last; q != mpEnd; ++q, ++newEnd)
-        newEnd->Assign(*q);
-    for (V32_s00476dd0* r = newEnd; r < mpEnd; ++r) {
-        Counted_s00476dd0* ref = r->m1.mpRef;
-        if (ref)
-            ref->mpVtbl->mpRelease(ref);
+    unsigned char v_l11_a;
+    int dead_1_33[3];
+    char dead_0;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int v_l36_i = (int)mpEnd;
+    unsigned char v_l10_r = 0;
+    unsigned char v_l9_f = 0;
+    v_l11_a = 0;
+    int v_l32 = (int)first;
+    int v_l28 = (int)last;
+    for (; v_l28 != v_l36_i; v_l32 = v_l32 + 32, v_l28 = v_l28 + 32) {
+        ((mig_s004248c0::Elem32*)v_l32)->operator=(*(mig_s004248c0::Elem32 const*)v_l28);
     }
-    mpEnd -= (last - first);
-    return first;
+    int v_l8 = v_l32;
+    v_l48_y = (int)mpEnd;
+    v_l44_e = v_l8;
+    for (; (unsigned int)v_l44_e < (unsigned int)v_l48_y; v_l44_e = v_l44_e + 32) {
+        v_l40 = v_l44_e + 28;
+        if (*(int*)(char*)v_l40 != 0) {
+            ((il2c_vc0_s00477380*)*(int*)(char*)v_l40)->s1();
+        }
+        il2c_d_FUN_00f47380_s00477380(v_l44_e, 0);
+    }
+    *(int*)&mpEnd = (int)(*(int*)&mpEnd - ((int)last - (int)first >> 5 << 5));
+    return (V32_s00476dd0*)first;
 }
+#pragma optimize("", on)
 
 // ---- 0x00477460: 0x8c vector DoInsertValue ----
 namespace b8c_477460 {
@@ -1421,23 +1478,58 @@ void VecBig8c_s00476dd0::InsertValue(Big8c_s00476dd0* position_, const Big8c_s00
 #undef mpEnd
 #undef mpCapacity
 
+#pragma optimize("y", off)
+struct C_00424f70_s00477700 { void FUN_00424f70(unsigned int); };
+namespace mig_s0042cbf0 {  // defined in SPEngine/SPGraphicsModelUtilities.cpp
+struct fwd_tag {};
+struct IdHandle;
+struct HandleEntry;
+struct FixedIdVector6 { void DoAssign(const IdHandle* first, const IdHandle* last, fwd_tag); };
+struct FixedEntryVector3 { void DoAssign(const HandleEntry* first, const HandleEntry* last, fwd_tag); };
+}
+struct RangeAssign_s00477700 {
+    typedef void (RangeAssign_s00477700::*Fn)(unsigned int, unsigned int, unsigned int);
+    typedef void (RangeAssign_s00477700::*Erase)(unsigned int, unsigned int);
+};
 // @ 0x00477700
 Big8c_s00476dd0* Big8c_s00476dd0::Assign(const Big8c_s00476dd0& src)
 {
-    m0.Assign(src.m0);
-    m10 = src.m10;
-    FwdTag_s00476dd0 tag;
-    tag.mKind = 0xcc;
-    if (&vec14 != &src.vec14) {
-        ((eastl::vector_s004c_d1b0<eastl::Word32>*)&vec14)->erase((eastl::Word32*)vec14.mpBegin, (eastl::Word32*)vec14.mpEnd);
-        vec14.Assign(src.vec14.mpBegin, src.vec14.mpEnd, tag);
+    int dead_0[7];
+    char dead_1_c;
+    int v_l40_w;
+    int v_l36;
+    char dead_2;
+    int v_l48_b;
+    unsigned char v_l43;
+    int v_l96_g;
+    int v_l92_f;
+    unsigned char v_l87_50;
+    char dead_5_16;
+    char dead_4_35;
+    int v_l84_n;
+    int v_l80_a;
+    int dead_3[6];
+    ((Handle*)((C_00424f70_s00477700*)this))->Assign((Handle const *)((unsigned int)&src));
+    m10 = *(int*)((char*)&src + 16);
+    int v_l52 = (int)&src + 20;
+    v_l48_b = (int)this + 20;
+    if (v_l48_b != v_l52) {
+        (((RangeAssign_s00477700*)v_l48_b)->*reinterpret_cast<RangeAssign_s00477700::Erase>(&eastl::vector_s004c_d1b0<eastl::Word32>::erase))((unsigned int)*(int*)(char*)v_l48_b, (unsigned int)*(int*)((char*)v_l48_b + 4));
+        v_l36 = *(int*)((char*)v_l52 + 4);
+        v_l40_w = *(int*)(char*)v_l52;
+        (((RangeAssign_s00477700*)v_l48_b)->*reinterpret_cast<RangeAssign_s00477700::Fn>(&mig_s0042cbf0::FixedIdVector6::DoAssign))(v_l40_w, v_l36, v_l43);
     }
-    if (&vec44 != &src.vec44) {
-        vec44.EraseV16(vec44.mpBegin, vec44.mpEnd);
-        vec44.Assign(src.vec44.mpBegin, src.vec44.mpEnd, tag);
+    v_l96_g = (int)&src + 68;
+    v_l92_f = (int)this + 68;
+    if (v_l92_f != v_l96_g) {
+        (((RangeAssign_s00477700*)v_l92_f)->*reinterpret_cast<RangeAssign_s00477700::Erase>(&Vec16_s00476dd0::EraseV16))((unsigned int)*(int*)(char*)v_l92_f, (unsigned int)*(int*)((char*)v_l92_f + 4));
+        v_l80_a = *(int*)((char*)v_l96_g + 4);
+        v_l84_n = *(int*)(char*)v_l96_g;
+        (((RangeAssign_s00477700*)v_l92_f)->*reinterpret_cast<RangeAssign_s00477700::Fn>(&mig_s0042cbf0::FixedEntryVector3::DoAssign))(v_l84_n, v_l80_a, v_l87_50);
     }
-    return this;
+    return (Big8c_s00476dd0*)this;
 }
+#pragma optimize("", on)
 
 // ---- 0x004786e0: fixed Id vector DoInsertValue ----
 extern "C" __declspec(dllimport) void* __cdecl memmove(void* dst, const void* src, uint32_t n);   // 0x013cc480
@@ -1671,14 +1763,39 @@ inline ModelRecord* uninitialized_relocate_commit_impl(ModelRecord* first, Model
 ModelRecord* uninitialized_relocate_commit(ModelRecord* first, ModelRecord* last, ModelRecord* dest);  // moved to InteractionAgent.cpp
 cEltArrayRef_s0047c400* uninitialized_relocate_commit(cEltArrayRef_s0047c400* first, cEltArrayRef_s0047c400* last, cEltArrayRef_s0047c400* dest);  // moved to InteractionAgent.cpp
 
+#pragma optimize("y", off)
+__forceinline void il2c_d_FUN_00f47380_s00475da0(int p, int fl) { if (fl & 1) operator delete[]((void*)p); }
 // @ 0x00475da0
 Elem29c_s00475da0* Vec29_s00475da0::erase(Elem29c_s00475da0* first, Elem29c_s00475da0* last)
 {
-    Elem29c_s00475da0* newEnd = first;
-    for (Elem29c_s00475da0* q = last; q != mpEnd; ++q, ++newEnd)
-        ((ModelRecord*)newEnd)->operator=(*(const ModelRecord*)q);
-    for (Elem29c_s00475da0* r = newEnd; r < mpEnd; ++r)
-        r->~Elem29c_s00475da0();
-    mpEnd -= (last - first);
-    return first;
+    unsigned char v_l11_a;
+    unsigned char v_l10_r;
+    int v_l32_k;
+    int dead_1_33[4];
+    char dead_0;
+    int v_l56_s;
+    int v_l52_l;
+    int dead_2[2];
+    int v_l40_w = (int)mpEnd;
+    v_l10_r = 0;
+    unsigned char v_l9_f = 0;
+    v_l11_a = 0;
+    int v_l36 = (int)first;
+    v_l32_k = (int)last;
+    for (; v_l32_k != v_l40_w; v_l36 = v_l36 + 668, v_l32_k = v_l32_k + 668) {
+        *(ModelRecord*)v_l36 = *(const ModelRecord*)v_l32_k;
+    }
+    int v_l8 = v_l36;
+    int v_l60 = (int)mpEnd;
+    v_l56_s = v_l8;
+    for (; (unsigned int)v_l56_s < (unsigned int)v_l60; v_l56_s = v_l56_s + 668) {
+        v_l52_l = v_l56_s + 664;
+        if (*(int*)(char*)v_l52_l != 0) {
+            ((Counted*)*(int*)(char*)v_l52_l)->Release();
+        }
+        il2c_d_FUN_00f47380_s00475da0(v_l56_s, 0);
+    }
+    *(int*)&mpEnd = (int)(*(int*)&mpEnd - ((int)last - (int)first) / 668 * 668);
+    return (Elem29c_s00475da0*)first;
 }
+#pragma optimize("", on)

@@ -120,18 +120,59 @@ void cUniverseSimulatorTuning::UpdateTuning()
             mBuildingsForTargetingHomePlanet = *pValue->GetInt();
     }
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
 
 cUniverseSimulatorTuning::~cUniverseSimulatorTuning()
 {
 }
 
+struct il2c_vc0_s0107be40 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_0149c6b8[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_0107be40 {
+    __forceinline void f_s0107be40() {
+        int t1003;
+        int t1004;
+        int t1005;
+        int t1006;
+        int t1007;
+        t1003 = (int)(*(int*)((char*)this));
+        if (t1003 != (int)0) {
+            t1004 = (int)(*(int*)((char*)this + 16));
+            t1005 = (int)(*(int*)((char*)this + 12));
+            t1006 = (int)(*(int*)((char*)this + 8));
+            t1007 = (int)(*(int*)((char*)this + 4));
+            *(int*)((char*)this) = (int)((int)0);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1003, (EA::Messaging::IHandler *)t1007, (unsigned int const *)t1006, (unsigned int)t1005, (int)t1004);
+        }
+    }
+};
+struct il2c_m2_0107be40 {
+    __forceinline void f_s0107be40() {
+        int t1011;
+        t1011 = (int)(*(int*)((char*)this));
+        if (t1011 != (int)0) {
+            ((il2c_vc0_s0107be40*)(t1011))->s1();
+        }
+    }
+};
 // @ 0x0107be40
 cUniverseSimulatorTuning* cUniverseSimulatorTuning::DeletingDtor(uint32_t nFlags)
 {
-    this->cUniverseSimulatorTuning::~cUniverseSimulatorTuning();
-    if (nFlags & 1)
-        operator delete[](this);
-    return this;
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_0149c6b8;
+    ((il2c_m1_0107be40*)((int)(t1002 + 8)))->f_s0107be40();
+    ((il2c_m2_0107be40*)((int)(t1002 + 4)))->f_s0107be40();
+    *(int*)t1002 = (int)g_013eb394;
+    if ((unsigned char)((unsigned char)nFlags & 1) != 0) {
+        operator delete[]((void*)t1002);
+    }
+    return (cUniverseSimulatorTuning*)t1002;
 }
 
 // @ 0x0107bea0

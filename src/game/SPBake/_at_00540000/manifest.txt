@@ -75,3 +75,4 @@
 ../src/game/SPBake/_at_00540000.cpp  ?ParseSporeAssetIDFromURI@Feed@SP@s00542980@@YA_KPBD@Z  005418c0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_00540340@Obj@@QAEIH@Z  00540340  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPBake/_at_00540000.cpp  ?FUN_00540820@Obj@@QAEIH@Z  00540820  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPBake/_at_00540000.cpp  ?FUN_00546c20@Obj42_s00546160@s00546160@@QAEPAHXZ  00546c20  /Od /Ob1 /MD /Gy /TP /Isrc/game/include

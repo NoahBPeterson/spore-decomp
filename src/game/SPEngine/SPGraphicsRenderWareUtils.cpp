@@ -370,20 +370,29 @@ struct LightMemPool {  // defined in SPEngine/SPGraphicsLightingManager.cpp
 // Declarations the functions below use (from _at_00760000.cpp).
 struct Pair2 { unsigned int x; unsigned int y; };
 
+extern "C" unsigned char g_016c8b44[];
 // @ 0x00761c50
 unsigned int* __stdcall FUN_00761c50(unsigned int* out, Pair2* arr, int unused)
 {
-    out[0] = 0; out[1] = 0; out[2] = 0; out[3] = 0;
-    out[0] = 0;
-    unsigned int i = 0;
-    Pair2* p = arr;
+    int t1001 = (int)out;
+    int t1004 = (int)arr;
+    *(volatile int*)t1001 = 0;
+    *(int*)((char*)t1001 + 4) = 0;
+    *(int*)((char*)t1001 + 8) = 0;
+    *(int*)((char*)t1001 + 12) = 0;
+    *(int*)t1001 = 0;
+    int t1005 = 0;
     do {
-        if (p->x != 0)
-            out[i] = (unsigned int)g_pSPMemPool->LockedAligned((int)p->x, (int)p->y, 0, 0, 0, 0, 0, 0);
-        i++;
-        p++;
-    } while (i < 4);
-    return out;
+        int t1006 = *(int*)t1004;
+        int t1007 = *(int*)((char*)t1004 + 4);
+        if ((unsigned int)t1006 > 0) {
+            int t1009 = (int)((mig_00927be0::cSPMemPool_s00927be0*)(*(int*)g_016c8b44))->LockedAligned(t1006, t1007, 0, 0, 0, 0, 0, 0);
+            *(int*)((char*)t1001 + t1005*4) = t1009;
+        }
+        t1005 = t1005 + 1;
+        t1004 = t1004 + 8;
+    } while ((unsigned int)t1005 < 4);
+    return (unsigned int*)t1001;
 }
 
 // @ 0x00761cc0

@@ -615,7 +615,7 @@ bool LogEvent_4e79d7d1()
 }
 
 // @ 0x006573e0
-extern "C" int GetGlobal_15f9f40() throw(...)
+extern "C" int GetViewCount_006573e0() throw(...)
 { return g_15f9f40; }
 
 // @ 0x006573f0
@@ -1385,8 +1385,31 @@ bool AssetView_fa20::LoadThumbnails()
 }
 
 // @ 0x00659340
-void FUN_00659340(void* self)
-{ (void)self; }
+void __fastcall FUN_00659340(void* self)
+{
+    int first = *(int*)((char*)self + 152);
+    if (first != 0) {
+        int count = first + 8;
+        *(int*)((char*)self + 152) = 0;
+        _InterlockedDecrement((long volatile*)count);
+        if ((int)_InterlockedExchangeAdd((long volatile*)count, 0) < 1) {
+            _InterlockedIncrement((long volatile*)count);
+        } else {
+            _InterlockedExchangeAdd((long volatile*)count, 0);
+        }
+    }
+    int second = *(int*)((char*)self + 156);
+    if (second != 0) {
+        *(int*)((char*)self + 156) = 0;
+        int count = second + 8;
+        _InterlockedDecrement((long volatile*)count);
+        if ((int)_InterlockedExchangeAdd((long volatile*)count, 0) < 1) {
+            _InterlockedIncrement((long volatile*)count);
+            return;
+        }
+        _InterlockedExchangeAdd((long volatile*)count, 0);
+    }
+}
 
 // The retail address 0x00659340 is called through several stand-in class member names.
 struct GridHelper { void Collect0x659340(); };

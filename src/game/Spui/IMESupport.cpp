@@ -19,6 +19,7 @@
 #include "EA/Text/FontServer.h"
 #include <new>
 #include <intrin.h>
+#include "EA/Text/TextStyle.h"
 struct IMEServerWin32Ctor_s0084_a340 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
     void SetCanvas(int);  // 0x0084a340
 };
@@ -333,9 +334,225 @@ bool IMEProxyS::Init(void* server, int)
     return true;
 }
 
+struct ImeView_s007f31e0_0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual int s18(int);
+};
+struct ImeView_s007f31e0_1 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct ImeView_s007f31e0_2 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct ImeView_s007f31e0_3 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual int s5();
+};
+struct ImeView_s007f31e0_4 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33(int);
+};
+struct ImeView_s007f31e0_5 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33(int);
+};
+
+extern "C" unsigned char g_01541f8c[];
+extern "C" int __cdecl FUN_00885bd0(...);
+extern "C" int __fastcall FUN_00894280(char* self, int edx_unused, int a4);      // EATextStyle.cpp
+namespace EA { namespace Text {
+class TextStyleManager {
+public:
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;       // 0x00894670
+    uint32_t AddStyle(uint32_t nStyleId, const TextStyle* pStyle);               // 0x00894970
+};
+} }
+namespace EA { namespace UTFWin { extern "C" IWindowMgr* GetManager_00957f30(); } }  // manager2.cpp
 // @ 0x007f31e0
-void IMEProxy_SetupDefaultFonts()
-{}
+void __fastcall IMEProxy_SetupDefaultFonts(char* self, int edx_unused)
+{
+    int t1004;
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1014;
+    int t1015;
+    int v_l632[158];
+    int t1016;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t1032;
+    int t1034;
+    int t1038;
+    int t1040;
+    int t1043;
+    int t1049;
+    int t1051;
+    int t1054;
+    int t1055;
+    int t1058;
+    int t1061;
+    int v_l1264[158];
+    float t1066;
+    int t1067;
+    int t1068;
+    int t1072;
+    int t1076;
+    int t1080;
+    int t1084;
+    int t1085;
+    t1004 = (int)((int)(self));
+    t1005 = (int)FUN_00885bd0((unsigned int)((int)1));
+    t1008 = (int)(t1005);
+    t1009 = (int)((int)(*(int*)g_01541f8c));
+    t1010 = (int)(t1008);
+    t1011 = (int)((EA::Text::TextStyleManager*)t1010)->GetStyle(t1009, 0);
+    t1014 = (int)(t1011);
+    if (t1014 == (int)0) {
+        t1015 = (int)((int)&v_l632);
+        t1016 = (int)new ((void*)t1015) EA::Text::TextStyle();
+        t1019 = (int)((int)(*(int*)g_01541f8c));
+        t1020 = (int)(t1008);
+        t1021 = (int)((EA::Text::TextStyleManager*)t1020)->AddStyle(t1019, (const EA::Text::TextStyle*)t1016);
+        t1024 = (int)(t1008);
+        *(int*)g_01541f8c = (int)(t1021);
+        t1025 = (int)((EA::Text::TextStyleManager*)t1024)->GetStyle(t1021, (EA::Text::TextStyle*)t1014);
+        t1014 = (int)(t1025);
+    }
+    t1028 = (int)EA::UTFWin::GetManager_00957f30();
+    t1032 = (int)(t1028);
+    t1034 = (int)((ImeView_s007f31e0_0*)(t1032))->s18((int)((int)0));
+    if (!(t1034 == (int)0 || (t1038 = (int)(t1034), t1040 = (int)((ImeView_s007f31e0_1*)(t1038))->s3((int)((int)(-817723759))), t1040 == (int)0)) || (t1043 = (int)(*(int*)((char*)(t1004) + 48)), !(t1043 == (int)0 || (t1040 = (int)((ImeView_s007f31e0_2*)(t1043))->s3((int)((int)(-817723759))), t1040 == (int)0)))) {
+        t1049 = (int)(t1040);
+        t1051 = (int)((ImeView_s007f31e0_3*)(t1049))->s5();
+    } else {
+        t1051 = (int)((int)(-562001342));
+    }
+    t1054 = (int)(t1008);
+    t1055 = (int)((EA::Text::TextStyleManager*)t1054)->GetStyle(t1051, 0);
+    if (t1055 == (int)0) {
+        t1058 = (int)(t1008);
+        t1055 = (int)((EA::Text::TextStyleManager*)t1058)->GetStyle((unsigned int)(-562001342), (EA::Text::TextStyle*)t1055);
+    }
+    t1061 = (int)((int)&v_l1264);
+    ((EA::Text::TextStyle*)t1061)->EA::Text::TextStyle::TextStyle(*(const EA::Text::TextStyle*)t1055);
+    t1066 = (float)((float)0);
+    t1067 = (int)((int)&v_l1264);
+    t1068 = (int)(t1014);
+    (*(int*)&v_l1264[145]) = (int)((int)0);
+    (*(int*)&v_l1264[146]) = (int)((int)1);
+    (*(float*)&v_l1264[157]) = (float)(t1066);
+    ((void(__thiscall*)(void*, int))&FUN_00894280)((void*)t1068, t1067);
+    t1072 = (int)(*(int*)((char*)(t1004) + 48));
+    if (t1072 != (int)0) {
+        t1076 = (int)((int)(*(int*)g_01541f8c));
+        ((ImeView_s007f31e0_4*)((t1072 + (int)(4))))->s33((int)(t1076));
+    }
+    t1080 = (int)(*(int*)((char*)(t1004) + 60));
+    if (t1080 != (int)0) {
+        t1084 = (int)((int)(*(int*)g_01541f8c));
+        t1085 = (int)(t1080 + (int)4);
+        ((ImeView_s007f31e0_5*)(t1085))->s33((int)(t1084));
+    }
+    return;
+}
 
 // @ 0x007f3320
 void IMEProxyS::Shutdown()

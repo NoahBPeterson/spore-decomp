@@ -7,6 +7,7 @@
 
 extern "C" void* const kRefCountBaseVtbl[];  // 0x013ef094
 
+#include "SPCreatureAnim/GaitRecord.h"
 #include "cSPBoundingBox.h"
 #include "SP/Accessor.h"
 #include "SP/cIMaterialManager.h"
@@ -2097,7 +2098,7 @@ struct S8 {
     void m260();                                            // placeholder
     void m4a0(int* pos, int* pValue);                       // 0x6ec4a0 int vector DoInsertValue
     __declspec(noinline) S8*  m730();                                            // 0x006ec730
-    void m840(int a, int b);                                // 0x6ec840
+    int m840(int first, int last);                          // 0x6ec840
     void m8a0(RefIface** pos, RefIface** pValue);           // 0x6ec8a0 ref-pointer vector DoInsertValue
     void mb40(ushort* pos, unsigned n, const ushort* pValue); // 0x6ecb40 ushort vector DoInsertValues(n copies)
     void mdd0(int a, int b);                                // 0x6ecdd0
@@ -6031,15 +6032,30 @@ S8* S8::m730()
     return (S8*)t1003;
 }
 
+struct IRefCounted;
+extern "C" IRefCounted** CopyPtrs_0042f530(IRefCounted** first, IRefCounted** last, IRefCounted** result) throw(...);   // 0x0042f530
+
 // @ 0x006ec840
-void S8::m840(int a, int b)
+int S8::m840(int first, int last)
 {
-    char* self = (char*)this;
-    // eastl::vector<AutoRefCount<...>>::erase + release tail; approximate
-    int* end = *(int**)(self + 4);
-    int* it = end;
-    for (; it < end; it++) { }
-    (void)a; (void)b;
+    int self = (int)this;
+    int end = *(int*)((char*)self + 4);
+    int newEnd = (int)CopyPtrs_0042f530((IRefCounted**)last, (IRefCounted**)end, (IRefCounted**)first);
+    int oldEnd = *(int*)((char*)self + 4);
+    int it = newEnd;
+    if ((unsigned int)newEnd < (unsigned int)oldEnd) {
+        do {
+            int object = *(int*)((char*)it);
+            if (object != 0) {
+                ((RefIface*)object)->Release();
+            }
+            it = it + 4;
+        } while ((unsigned int)it < (unsigned int)oldEnd);
+    }
+    int count = (last - first) >> 2;
+    int removed = -count;
+    *(int*)((char*)self + 4) += (removed + removed) + (removed + removed);
+    return first;
 }
 
 struct IRefCounted;
@@ -6844,17 +6860,58 @@ void cEffectsModel::AddResourceRef(IRefCounted* p)
     mResourceRefs.push_back(ref);
 }
 
+struct il2c_fs3_s006edb10 { float f0; float f1; float f2; };
+struct il2c_vc0_s006edb10 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_01533c74[];
+struct il2c_m1_006edb10 {
+    __forceinline void f_s006edb10() {
+        int t1018;
+        int t1019;
+        t1018 = (int)(*(int*)((char*)this + 4));
+        t1019 = (int)(*(int*)((char*)this));
+        ((GaitVec<GaitFoot>*)this)->erase((GaitFoot*)t1019, (GaitFoot*)t1018);
+    }
+};
+struct il2c_m2_006edb10 {
+    __forceinline void f_s006edb10() {
+        int t1024;
+        int t1025;
+        t1024 = (int)(*(int*)((char*)this + 4));
+        t1025 = (int)(*(int*)((char*)this));
+        ((S8*)this)->m840(t1025, t1024);
+    }
+};
+struct il2c_m3_006edb10 {
+    __forceinline void f_s006edb10() {
+        int t1012;
+        t1012 = (int)(*(int*)((char*)this));
+        if (t1012 != (int)0) {
+            *(int*)((char*)this) = (int)((int)0);
+            ((il2c_vc0_s006edb10*)(t1012))->s1();
+        }
+    }
+};
 // @ 0x006edb10
 __declspec(noinline) void cEffectsModel::Reset()
 {
-    const float f = g1533c74;
-    Vector3 v(f, f, f);
-    mBoxMin = v;
-    mBoxMax = -v;
-    mBoundingRadius = 0.0f;
-    mAsyncRequest.Reset();
-    mDispatchData.erase(mDispatchData.mpBegin, mDispatchData.mpEnd);
-    mResourceRefs.erase(mResourceRefs.mpBegin, mResourceRefs.mpEnd);
+    il2c_fs3_s006edb10 v_g12;
+    float t1000 = (float)(*(float*)g_01533c74);
+    v_g12.f0 = (float)t1000;
+    v_g12.f1 = (float)t1000;
+    v_g12.f2 = (float)t1000;
+    *(il2c_fs3_s006edb10*)((char*)this + 80) = v_g12;
+    float t1007 = -t1000;
+    v_g12.f0 = (float)t1007;
+    v_g12.f1 = (float)t1007;
+    v_g12.f2 = (float)t1007;
+    *(il2c_fs3_s006edb10*)((char*)this + 92) = v_g12;
+    float* hs_p1 = (float*)((char*)this + 104);
+    *hs_p1 = (float)(float)0;
+    ((il2c_m3_006edb10*)((int)((int)this + 108)))->f_s006edb10();
+    ((il2c_m1_006edb10*)((int)((int)this + 8)))->f_s006edb10();
+    ((il2c_m2_006edb10*)((int)((int)this + 112)))->f_s006edb10();
 }
 
 // @ 0x006edbc0
@@ -7373,9 +7430,89 @@ bool cEffectsRendererSystem::Init() {
     return true;
 }
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s006efa90 {
+    virtual ~il2c_vc0_s006efa90();
+};
+#pragma intrinsic(_InterlockedExchangeAdd)
+void f_47410(void* p, void* pContext);   // 0x00f47410
+struct il2c_m1_006efa90 {
+    __forceinline void f_s006efa90() {
+        int t1003;
+        t1003 = (int)(*(int*)((char*)this));
+        if (t1003 != (int)0) {
+            ((void (__cdecl*)(void*))&f_47410)((void*)t1003);
+        }
+    }
+};
+struct il2c_m2_006efa90 {
+    __forceinline void f_s006efa90() {
+        int t1007;
+        t1007 = (int)(*(int*)((char*)this));
+        if (t1007 != (int)0) {
+            DestroyVertexBufferEntry((void *)t1007);
+        }
+    }
+};
 // @ 0x006efa90
 bool cEffectsRendererSystem::Shutdown() {
-    return true;
+    int t1042, t1044, t1047, t1049;
+    bool t1063;
+    char* il2c_e1;
+    char* il2c_e0;
+    int t1002 = (int)this;
+    ((il2c_m1_006efa90*)((int)(t1002 + 200060)))->f_s006efa90();
+    ((il2c_m2_006efa90*)((int)(t1002 + 200064)))->f_s006efa90();
+    il2c_e0 = (char*)t1002 + 200020;
+    int t1012 = *(int*)il2c_e0;
+    int t1014 = *(int*)(il2c_e0 + 4);
+    memcpy((void*)t1012, (const void*)t1014, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1002 + 200024) - t1014)))));
+    int t1022 = -((int)(((int)(t1014 - t1012)) >> 2));
+    int t1023 = t1022 + t1022;
+    *(int*)((char*)t1002 + 200024) += ((int)(t1023 + t1023));
+    il2c_e1 = (char*)t1002 + 200040;
+    int t1025 = *(int*)(il2c_e1 + 4);
+    int t1026 = *(int*)il2c_e1;
+    memcpy((void*)t1026, (const void*)t1025, (unsigned int)((unsigned int)(((int)(*(int*)((char*)t1002 + 200044) - t1025)))));
+    int t1034 = -((int)(((int)(t1025 - t1026)) >> 2));
+    int t1035 = t1034 + t1034;
+    char* op1 = (char*)t1002 + 200044;
+    *(int*)op1 += ((int)(t1035 + t1035));
+    int t1037 = *(int*)t1002;
+    if (t1037 != 0) {
+        int t1040 = t1037 + 8;
+        *(int*)t1002 = 0;
+        _InterlockedDecrement((long volatile*)(t1040));
+        if (((int)_InterlockedExchangeAdd((long volatile*)(t1040), 0)) < 1) {
+            _InterlockedIncrement((long volatile*)(t1040));
+        } else {
+            _InterlockedExchangeAdd((long volatile*)(t1040), 0);
+        }
+    }
+    int t1051 = *(int*)((char*)t1002 + 4);
+    if (t1051 == 0) {
+        t1063 = true;
+        return t1063;
+    }
+    Release((cEffectsModelR *)t1051);
+    if ((int)(*(int*)((char*)t1002 + 4)) == 0) {
+        t1063 = true;
+        return t1063;
+    }
+    int t1055 = *(int*)((char*)t1002 + 4);
+    *(int*)((char*)t1002 + 4) = 0;
+    int t1056 = *(int*)((char*)t1055 + 4);
+    char* op2 = (char*)t1055 + 4;
+    *(int*)op2 = (int)(t1056 + (-1));
+    if (!(t1056 + (-1) == 0)) {
+        t1063 = true;
+        return t1063;
+    }
+    *(int*)((char*)t1055 + 4) = 1;
+    delete (il2c_vc0_s006efa90*)t1055;
+    t1063 = true;
+    return t1063;
 }
 
 extern "C" unsigned char g_0140b2e4[];

@@ -277,41 +277,299 @@ void* __fastcall FUN_01063360(void* self, void* /*edx*/)
 }
 
 // @ 0x010634b0
-void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int /*unused*/)
+struct il2c_vc0_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51(int);
+};
+struct il2c_vc1_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52(int);
+};
+struct il2c_vc2_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc4_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc5_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc6_s010634b0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+
+extern "C" void __cdecl FUN_0106f146(...);
+void __fastcall FUN_010634b0(void* self, void* /*edx*/, void* w, int key, int unused)
 {
-  (void)self;
-  void* tribe = SpaceGameGet()->GetPlayerTribe();
-  int first = (int)((SP::cSPBadgeManager*)tribe)->FUN_00fe45f0(key, false);
-  u32 n = ((u32 (__thiscall*)(void*, int))FUN_00fe4660)(tribe, key);
-  u32 half = n < 5 ? (5 - n) >> 1 : 0;
-  u32 total = n + half;
-  void* win = w;
-  int* pcur = &key;
-  void** pend = &w;
-  (*(void (__thiscall**)(void*, int*))((char*)*(void**)win + 0xcc))(win, pcur);
-  (*(void (__thiscall**)(void*, void**))((char*)*(void**)win + 0xd0))(win, pend);
-  u32 i = 0;
-  int cur = key;
-  while (cur != (int)w) {
-    u8* node = g_1440aec + cur;
-    if (node) {
-      void* item = (*(void* (__thiscall**)(void*, int))((char*)*(void**)node + 0xc))(
-          node, 0x106f146);
-      if (item) {
-        void* sub = (char*)item + 4;
-        if (i < half || total <= i) {
-          (*(void (__thiscall**)(void*, int, int))((char*)*(void**)sub + 0x7c))(sub, 1, 0);
-        } else {
-          (*(void (__thiscall**)(void*, int, int))((char*)*(void**)sub + 0x7c))(sub, 1, 1);
-          void* sub2 = (char*)item + 0x20c;
-          (*(void (__thiscall**)(void*, int))((char*)*(void**)sub2 + 0x14))(
-              sub2, i < half + (u32)first ? 3 : 1);
-        }
-        i++;
-      }
+    int a4 = (int)w;
+    int a8 = key;
+
+    int t1005;
+    int t1008;
+    int t1009;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t31;
+    int t1031;
+    int t1032;
+    int t1033;
+    int t1039;
+    int t1040;
+    int t1044;
+    int t1046;
+    int t1049;
+    int t1052;
+    int t1061;
+    t1005 = (int)SpaceGameGet();
+    t1008 = (int)(t1005);
+    t1009 = (int)((SP::cGameNounManager*)(t1008))->GetPlayerTribe();
+    t1012 = (int)((int)(a8));
+    t1013 = (int)(t1009);
+    t1014 = (int)(t1013);
+    t1015 = (int)((SP::cSPBadgeManager*)(t1014))->FUN_00fe45f0((unsigned int)(t1012), false);
+    t1018 = (int)(t1013);
+    t1019 = (int)(t1015);
+    t1020 = (int)((u32 (__thiscall*)(void*, int))FUN_00fe4660)((void*)t1018, t1012);
+    if ((unsigned int)(t1020) < (unsigned int)5) {
+        t1023 = (int)((int)5);
+        t1024 = (int)(t1023 - t1020);
+        t1025 = (int)((unsigned int)(t1024) >> (int)1);
+    } else {
+        t1025 = (int)((int)0);
     }
-    cur = *(int*)cur;
-  }
+    t1026 = (int)((int)(a4));
+    t31 = (int)(t1020 + t1025);
+    t1031 = (int)(t1025 + t1019);
+    t1032 = (int)(t1026);
+    t1033 = (int)((int)0);
+    {
+        int x8;
+        int x4;
+        ((il2c_vc0_s010634b0*)(t1032))->s51((int)(((int)((int)&x8))));
+        t1039 = (int)((int)&x4);
+        t1040 = (int)(t1026);
+        ((il2c_vc1_s010634b0*)(t1040))->s52((int)(t1039));
+        t1044 = (int)((int)(x8));
+        if (t1044 != (int)(x4)) {
+            do {
+                t1046 = (int)(((int)((int)(*(int*)&g_1440aec))) + t1044);
+                if (t1046 != (int)0) {
+                    t1049 = (int)((il2c_vc2_s010634b0*)(t1046))->s3((int)((int)&FUN_0106f146));
+                    t1052 = (int)(t1049);
+                    if (t1052 != (int)0) {
+                        do {
+                            if ((unsigned int)(t1033) >= (unsigned int)(t1025)) {
+                                if ((unsigned int)(t31) > (unsigned int)(t1033)) {
+                                    ((il2c_vc3_s010634b0*)((t1052 + (int)(4))))->s31((int)((int)1), (int)((int)1));
+                                    t1061 = (int)(t1052 + (int)524);
+                                    if ((unsigned int)(t1033) < (unsigned int)(t1031)) {
+                                        ((il2c_vc4_s010634b0*)((t1052 + (int)(524))))->s5((int)((int)3));
+                                        break;
+                                    }
+                                    ((il2c_vc5_s010634b0*)(t1061))->s5((int)((int)1));
+                                    break;
+                                }
+                            }
+                            ((il2c_vc6_s010634b0*)((t1052 + (int)(4))))->s31((int)((int)1), (int)((int)0));
+                        } while (0);
+                        t1033 = (int)(t1033 + (int)1);
+                    }
+                    t1044 = (int)((int)(x8));
+                }
+                t1044 = (int)(*(int*)((char*)(t1044)));
+                *(int*)&(x8) = (int)(t1044);
+            } while (t1044 != (int)(x4));
+        }
+    }
+    return;
 }
 
 // @ 0x010635d0
@@ -626,31 +884,34 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 };
 extern "C" void* __cdecl FUN_00f14120(void* self, void* fmt, ...) throw(...); // 0x00f14120
 
+struct il2c_vc0_s01064000 {
+    virtual void s0();
+};
+struct il2c_vc1_s01064000 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x01064000
 u8 __fastcall FUN_01064000(void* self, void* /*edx*/, s32 tag, void* arg2)
 {
-  char* p = (char*)self;
-  if (tag == (s32)0xb3d53f95) {
-    char* p19c = *(char**)(p + 0x19c);
-    void* noun = *(void**)(p19c + 0x17c);
-    char* mgr = (char*)SP::MissionUI();
-    ((VecHolder*)*(void**)(mgr + 0x5c))->remove_head((unsigned int)(noun));
-    char* nd = *(char**)((char*)arg2 + 0x10);
-    char* old = *(char**)(p + 0x19c);
-    if (nd != old) {
-      if (nd != 0) {
-        (*(void(__thiscall**)(char*))(*(void***)nd + 0))(nd);
-      }
-      *(char**)(p + 0x19c) = nd;
-      if (old != 0) {
-        (*(void(__thiscall**)(char*))(*(void***)old + 1))(old);
-      }
+    if ((int)tag == (-1277870187)) {
+        int t1007 = *(int*)((char*)*(int*)((char*)self + 412) + 380);
+        int t1008 = ((int(__fastcall*)(void*))&SP::MissionUI)(self);
+        ((VecHolder*)*(int*)((char*)t1008 + 92))->remove_head((unsigned int)t1007);
+        int t1016 = *(int*)((char*)arg2 + 16);
+        int t1017 = *(int*)((char*)self + 412);
+        if (t1016 != t1017) {
+            if (t1016 != 0) {
+                ((il2c_vc0_s01064000*)t1016)->s0();
+            }
+            *(int*)((char*)self + 412) = t1016;
+            if (t1017 != 0) {
+                ((il2c_vc1_s01064000*)t1017)->s1();
+            }
+        }
+        ((void(__fastcall*)(void*))&FUN_01063f70)((void*)((int)self + (-12)));
+        return (u8)(true);
     }
-    typedef void (__thiscall* Fn_cdecl0)(void*);
-    ((Fn_cdecl0)FUN_01063f70)(p - 0xc);
-    return 1;
-  }
-  return (u8)((cPanelMsg0c*)p)->OnMessage(tag, arg2);
+    return (u8)((cPanelMsg0c*)self)->OnMessage((unsigned int)tag, arg2);
 }
 
 // @ 0x01064080

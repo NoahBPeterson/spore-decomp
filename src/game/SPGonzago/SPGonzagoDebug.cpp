@@ -79,7 +79,7 @@ struct Vec3Vec {
   Vec3* mpBegin;  // +0x0
   Vec3* mpEnd;    // +0x4
 };
-struct SwarmEffect {
+struct __declspec(novtable) SwarmEffect {
   virtual ~SwarmEffect();
   int f04;  // reference count
   uint32_t f08;
@@ -172,19 +172,34 @@ extern "C" void* WriteVec3Vec(void* writer, Vec3Vec* v)
   return writer;
 }
 
+template<class T> __forceinline T& hs_bind_s007ec5e0(T& x) { T& r = x; return r; }
 // @ 0x007ec5e0
 SwarmEffect::SwarmEffect()
-: f04(0), f08(0),
-      f0c((uint32_t)(size_t)&gEmptyString16),
-      f10((uint32_t)(size_t)&gEmptyString16),
-      f14((uint32_t)(size_t)&g_1667bae),
-      f20(0xffffffff), f24(0xffffffff), f28(12.0f),
-      f30(0xffffffff), f34(0xffffffff),
-      f38(g_1639970), f3c(g_1639974), f40(0.0f),
-      f44(0), f48(0), f4c(0), f58(0), f5c(0),
-      f60(0), f6c(0), f70(0), f74(0)
 {
-  *(void**)this = g_1414388;   // retail's vtable
+  float duration = 12.0f;
+  SwarmEffect* self = this;
+  *(void**)hs_bind_s007ec5e0(self) = g_1414388;   // retail's vtable
+  int zero = 0;
+  self->f04 = zero;
+  self->f08 = zero;
+  int* capacity = (int*)&self->f14;
+  *capacity = (int)&g_1667bae;
+  int empty = (int)&gEmptyString16;
+  self->f0c = empty;
+  self->f10 = empty;
+  float* pDuration = &self->f28;
+  *pDuration = duration;
+  int none = -1;
+  self->f20 = none;
+  self->f24 = none;
+  self->f30 = none;
+  self->f34 = none;
+  self->f38 = g_1639970;
+  self->f3c = g_1639974;
+  self->f40 = 0.0f;
+  self->f44 = zero; self->f48 = zero; self->f4c = zero;
+  self->f58 = zero; self->f5c = zero; self->f60 = zero;
+  self->f6c = zero; self->f70 = zero; self->f74 = zero;
 }
 
 // unnamed retail callee and global used by 0x007ec660 (address in the name)

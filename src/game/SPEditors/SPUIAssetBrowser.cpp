@@ -13,6 +13,7 @@ extern "C" char g_13ff800[];
 #include "EA/Stopwatch.h"
 #include "SP/cSPUIAssetBrowser.h"
 #include "SP/cString.h"
+#include "SP/cPropertyList.h"
 using SP::cString;
 #include "SP/cAppModeEditorBase.h"
 #include "SP/cSPEditorNaming.h"
@@ -456,8 +457,8 @@ struct cSPUIAssetBrowser {
     void FUN_00646260();                                  // 0x00646260
     AssetView_fa20* CreateAssetView(AssetData* pAsset);   // 0x006462B0
     void FUN_00645620();
-    void FUN_00645bf0();
-    void FUN_00645cc0_();
+    int FUN_00645bf0();
+    int FUN_00645cc0_();
 };
 // ---- items of slice s00645620 end
 
@@ -527,7 +528,7 @@ struct MapFindSelf {
     uint32_t mField10;  // +0x10
     uint8_t  mFlag14;   // +0x14
 
-    void Find(OutPair* out, const OutPair* key);
+    OutPair* Find(OutPair* out, const OutPair* key);
 };
 extern "C" Elem20* __cdecl lower_bound20(Elem20* first, Elem20* last, const OutPair* key, uint8_t flag); // 0x00646030
 struct MapFindInsert {
@@ -3099,13 +3100,69 @@ if (category) ReadFeed(self->mpConfig, g_Keys24[i], self->mFilter.mFeeds[i]); el
     self->mb01f = false;
 }
 
+struct cConfigSource_s00645bf0 {   // the property manager's slot 11
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void v3();
+    virtual void v4();
+    virtual void v5();
+    virtual void v6();
+    virtual void v7();
+    virtual void v8();
+    virtual void v9();
+    virtual void v10();
+    virtual bool GetPropertyList(unsigned int instance, unsigned int group, SP::cPropertyList** list);
+};
+
 // @ 0x00645bf0
-void cSPUIAssetBrowser::FUN_00645bf0()
-{}
+int cSPUIAssetBrowser::FUN_00645bf0()
+{
+    if (*(uint8_t*)((char*)this + 492) != 0) {
+        char* browser = *(char**)((char*)this + 188);
+        if (browser != 0) {
+            if (*(void**)(browser + 224) != 0) {
+                char** feed = (char**)(browser + 224);
+                unsigned int instance = *(unsigned int*)(*feed + 24);
+                EA::AutoRefCount<SP::cPropertyList> list;
+                SP::cIPropertyManager* manager = SP::PropertyManager();
+                ((cConfigSource_s00645bf0*)manager)->GetPropertyList(instance, 0xcc489c6f, list.AsPPTypeParam());
+                if (list != 0) {
+                    unsigned int value = 0;
+                    SP::GetPropertyAsKeyInstance(list, 0x968ae1b1, &value);
+                    if (value != 0)
+                        return value;
+                }
+            }
+        }
+        return 0;
+    }
+    return *(int*)((char*)this + 568);
+}
 
 // @ 0x00645cc0
-void cSPUIAssetBrowser::FUN_00645cc0_()
-{}
+int cSPUIAssetBrowser::FUN_00645cc0_()
+{
+    if (*(uint8_t*)((char*)this + 492) != 0) {
+        char* browser = *(char**)((char*)this + 188);
+        if (browser != 0) {
+            if (*(void**)(browser + 224) != 0) {
+                char** feed = (char**)(browser + 224);
+                unsigned int instance = *(unsigned int*)(*feed + 24);
+                EA::AutoRefCount<SP::cPropertyList> list;
+                SP::cIPropertyManager* manager = SP::PropertyManager();
+                ((cConfigSource_s00645bf0*)manager)->GetPropertyList(instance, 0xcc489c6f, list.AsPPTypeParam());
+                if (list != 0) {
+                    unsigned int value = 0;
+                    SP::GetPropertyAsKeyInstance(list, 0x968ae1b0, &value);
+                    if (value != 0)
+                        return value;
+                }
+            }
+        }
+    }
+    return *(int*)((char*)this + 476);
+}
 
 // @ 0x00645d90
 int cSPUIAssetBrowser::FUN_00645d90()
@@ -3433,28 +3490,40 @@ void __fastcall sub_646ae0(void*)
 {
 }
 
+struct Entry14;
+struct Key12;
+extern "C" __declspec(noinline) Entry14* __cdecl FUN_00646030(Entry14* first, Entry14* last, const Key12* key, uint8_t flag);
+
 // @ 0x00646d10
-void MapFindSelf::Find(OutPair* out, const OutPair* key)
+OutPair* MapFindSelf::Find(OutPair* out, const OutPair* key)
 {
-    Elem20* const last = mEnd;
-    Elem20* p = lower_bound20(mBegin, last, key, mFlag14);
-    if (p != last) {
-        const uint32_t* k = (const uint32_t*)key;
-        bool less;
-        if (k[0] != p->f00)
-            less = k[0] < p->f00;
-        else if (k[2] != p->f08)
-            less = k[2] < p->f08;
-        else
-            less = k[1] < p->f04;
-        if (!less) {
-            out->first = p;
-            out->second = p + 1;
-            return;
+    int end = (int)mEnd;
+    int found = (int)FUN_00646030((Entry14*)mBegin, (Entry14*)end, (const Key12*)key, mFlag14);
+    if (found != end) {
+        unsigned char less;
+        int k = *(int*)key;
+        int f = *(int*)found;
+        if (k != f) {
+            less = (unsigned int)k < (unsigned int)f;
+        } else {
+            k = ((int*)key)[2];
+            int f8 = ((int*)found)[2];
+            if (k != f8) {
+                less = (unsigned int)k < (unsigned int)f8;
+            } else {
+                int k4 = ((int*)key)[1];
+                less = (unsigned int)k4 < (unsigned int)((int*)found)[1];
+            }
+        }
+        if (less == 0) {
+            ((int*)out)[0] = found;
+            ((int*)out)[1] = found + 20;
+            return out;
         }
     }
-    out->first = p;
-    out->second = p;
+    ((int*)out)[0] = found;
+    ((int*)out)[1] = found;
+    return out;
 }
 
 // @ 0x00646d70

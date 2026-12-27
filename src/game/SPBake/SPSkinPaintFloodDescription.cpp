@@ -1085,6 +1085,7 @@ T16& T16::operator=(const T16& x)
     f = x.f;
     return *this;
 }
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // ---- helpers of slice s00536d40 used by Vec16::DoInsert
 struct Elem16Raw { uint32_t w[4]; };
@@ -1095,59 +1096,164 @@ void UninitCopyFwd16(void** out, Elem16* first, Elem16* last, Elem16* dest, uint
 Elem16* MoveByCopy16(Elem16* dst, Elem16* src, Elem16* fill);                 // 0x005371a0
 void Elem16Vec3Copy(Elem16* dst, const Elem16* src);                          // 0x004098a0
 
+#pragma optimize("y", off)
+struct C_004098a0_s005375d0 { void FUN_004098a0(unsigned int); };
+extern "C" void __cdecl FUN_005371a0(...);
+extern "C" void __cdecl FUN_00537a40(...);
+extern "C" int __cdecl FUN_00537ac0(...);
+extern "C" void __cdecl FUN_00537b60(...);
+extern "C" int __cdecl FUN_00537bc0(...);
+#pragma pack(push, 1)
+struct Fr0_005375d0 {
+    int v_l244;
+    int v_l240;
+    int v_l236;
+    int v_l232;
+    int v_l228;
+    int v_l224;
+    char dead0;
+    char dead1;
+    char dead2;
+    unsigned char v_l217;
+    int dead3[1];
+    char dead4;
+    char dead5;
+    char dead6;
+    unsigned char v_l209;
+    int v_l208;
+    int v_l204;
+    int v_l200;
+    char dead7;
+    char dead8;
+    unsigned char v_l194;
+    int dead9[8];
+    char dead10;
+    int v_l160;
+    int dead11[12];
+    int v_l108;
+    int v_l104;
+    char dead12;
+    char dead13;
+    unsigned char v_l98;
+    char dead14;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    char dead15;
+    unsigned char v_l83;
+    unsigned char v_l82;
+    unsigned char v_l81;
+    int v_l80;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    char dead16;
+    char dead17;
+    unsigned char v_l54;
+    char dead18;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int dead19[2];
+    unsigned char v_l12;
+    unsigned char v_l11;
+    unsigned short v_l10;
+    int v_l8;
+};
+struct Fr1_005375d0 {
+    int v_l248;
+};
+#pragma pack(pop)
+struct S4_s005375d0 { int m0; int m1; int m2; int m3; };
 // @ 0x005375d0
 void Vec16::DoInsert(Elem16* position, uint32_t n, const Elem16& v)
 {
-    if (n > (uint32_t)(mpCapacity - mpEnd)) {
-        uint32_t oldN = (uint32_t)(mpEnd - mpBegin);
-        uint32_t cap = oldN > 0 ? oldN << 1 : 1;
-        uint32_t want = cap > oldN + n ? cap : oldN + n;
-        Elem16* buf = want == 0 ? 0 : (Elem16*)EASTL_Allocate(mAlloc, want << 4, 4, 0);
-        Elem16* mid = UninitCopy16(mpBegin, position, buf);
-        UninitFill16(mid, n, &v, 0);
-        Elem16* end = UninitCopyRev16(position, mpEnd, mid + n);
-        Elem16* old = mpBegin;
-        if (old != 0 && *(int*)((char*)old - 4) != 0)
-            operator delete(old);
-        mpBegin = buf;
-        mpEnd = end;
-        mpCapacity = buf + want;
-    } else if (n != 0) {
-        Elem16 vv;
-        Elem16Vec3Copy(&vv, &v);
-        vv.d[3] = v.d[3];
-        uint32_t fill = (uint32_t)(mpEnd - position);
-        Elem16* last = mpEnd;
-        if (n < fill) {
-            Elem16* dest;
-            UninitCopyFwd16((void**)&dest, last - n, last, last, 0);
-            mpEnd = mpEnd + n;
-            Elem16* a = last;
-            Elem16* b = last - n;
-            while (b != position) {
-                b = b - 1;
-                a = a - 1;
-                *(Elem16Raw*)a = *(Elem16Raw*)b;
-            }
-            Elem16* p = position;
-            Elem16* stop = position + n;
-            while (p != stop) {
-                *(Elem16Raw*)p = *(Elem16Raw*)&vv;
-                p = p + 1;
-            }
-        } else {
-            UninitFill16(mpEnd, n - fill, &vv, 0);
-            mpEnd = mpEnd + (n - fill);
-            MoveByCopy16(position, last, mpEnd);
-            mpEnd = mpEnd + fill;
-            Elem16* p = position;
-            while (p != last) {
-                *(Elem16Raw*)p = *(Elem16Raw*)&vv;
-                p = p + 1;
+    Fr0_005375d0 fb;
+    Fr1_005375d0 fa;
+    if ((unsigned int)n <= (unsigned int)((int)((int)mpCapacity - (int)mpEnd) >> 4)) {
+        if ((unsigned int)n > 0) {
+            ((C_004098a0_s005375d0*)(int)&fb.v_l24)->FUN_004098a0((unsigned int)&v);
+            fb.v_l12 = *(unsigned char*)((char*)&v + 12);
+            fb.v_l11 = *(unsigned char*)((char*)&v + 13);
+            fb.v_l10 = *(unsigned short*)((char*)&v + 14);
+            fb.v_l28 = (int)((int)((int)mpEnd - (int)position) >> 4);
+            fb.v_l8 = (int)mpEnd;
+            if ((unsigned int)n < (unsigned int)fb.v_l28) {
+                fb.v_l80 = (int)mpEnd;
+                fb.v_l76 = (int)mpEnd;
+                fb.v_l72 = (int)((int)mpEnd - (n << 4));
+                fb.v_l60 = fb.v_l80;
+                fb.v_l64 = fb.v_l76;
+                fb.v_l68 = fb.v_l72;
+                FUN_00537a40((unsigned int)&fb.v_l52, (unsigned int)fb.v_l68, (unsigned int)fb.v_l64, (unsigned int)fb.v_l60, (unsigned int)fb.v_l54);
+                *(int*)&mpEnd = (int)((n << 4) + *(int*)&mpEnd);
+                fb.v_l82 = 0;
+                fb.v_l81 = 0;
+                fb.v_l83 = 0;
+                fb.v_l92 = fb.v_l8;
+                fb.v_l88 = fb.v_l8 - (n << 4);
+                while (fb.v_l88 != (int)position) {
+                    fb.v_l88 = fb.v_l88 - 16;
+                    fb.v_l92 = fb.v_l92 - 16;
+                    *(S4_s005375d0*)fb.v_l92 = *(S4_s005375d0*)fb.v_l88;
+                }
+                fb.v_l96 = (int)position;
+                for (; fb.v_l96 != (n << 4) + (int)position; fb.v_l96 = fb.v_l96 + 16) {
+                    *(S4_s005375d0*)fb.v_l96 = *(S4_s005375d0*)&fb.v_l24;
+                }
+            } else {
+                fb.v_l108 = (int)mpEnd;
+                fb.v_l104 = fb.v_l108;
+                FUN_00537b60((unsigned int)fb.v_l104, (unsigned int)(n - fb.v_l28), (unsigned int)&fb.v_l24, (unsigned int)fb.v_l98);
+                *(int*)&mpEnd = (int)((n - fb.v_l28 << 4) + *(int*)&mpEnd);
+                FUN_005371a0(position, (unsigned int)fb.v_l8, mpEnd);
+                *(int*)&mpEnd = (int)((fb.v_l28 << 4) + *(int*)&mpEnd);
+                fb.v_l160 = (int)position;
+                for (; fb.v_l160 != fb.v_l8; fb.v_l160 = fb.v_l160 + 16) {
+                    *(S4_s005375d0*)fb.v_l160 = *(S4_s005375d0*)&fb.v_l24;
+                }
             }
         }
+    } else {
+        fb.v_l40 = (int)((int)((int)mpEnd - *(int*)(char*)this) >> 4);
+        fb.v_l48 = (int)((unsigned int)fb.v_l40 > 0 ? fb.v_l40 << 1 : 1);
+        fb.v_l32 = (int)((unsigned int)fb.v_l48 > (unsigned int)(fb.v_l40 + n) ? fb.v_l48 : fb.v_l40 + n);
+        fb.v_l44 = (int)(fb.v_l32 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(fb.v_l32 << 4), 4, 0) : 0);
+        fb.v_l36 = (int)FUN_00537ac0((unsigned int)*(int*)(char*)this, position, (unsigned int)fb.v_l44);
+        fb.v_l204 = fb.v_l36;
+        fb.v_l200 = fb.v_l204;
+        FUN_00537b60((unsigned int)fb.v_l200, n, (unsigned int)&v, (unsigned int)fb.v_l194);
+        fb.v_l236 = (n << 4) + fb.v_l36;
+        fb.v_l232 = (int)mpEnd;
+        fb.v_l209 = 0;
+        fb.v_l208 = (int)FUN_00537bc0(position, (unsigned int)fb.v_l232, (unsigned int)fb.v_l236);
+        fb.v_l217 = 0;
+        fb.v_l228 = fb.v_l236;
+        fb.v_l224 = (int)position;
+        for (; fb.v_l224 != fb.v_l232; fb.v_l224 = fb.v_l224 + 16, fb.v_l228 = fb.v_l228 + 16) {
+        }
+        fb.v_l36 = fb.v_l208;
+        fa.v_l248 = (int)((int)((int)mpCapacity - *(int*)(char*)this) >> 4);
+        fb.v_l244 = *(int*)(char*)this;
+        if (fb.v_l244 != 0) {
+            if (*(int*)((char*)fb.v_l244 - 4) != 0) {
+                fb.v_l240 = fb.v_l244;
+                operator delete[]((void*)fb.v_l240);
+            }
+        }
+        *(int*)(char*)this = fb.v_l44;
+        *(int*)&mpEnd = fb.v_l36;
+        *(int*)&mpCapacity = (fb.v_l32 << 4) + fb.v_l44;
     }
 }
+#pragma optimize("", on)
 
 // Globals this file owns
 namespace ns535d00 {

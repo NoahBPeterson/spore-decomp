@@ -276,6 +276,12 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7eab0@@YA_NPAVcSPCreatureBase@@IIIIPAUtCocoonCtx_s00d7eab0@@IM@Z  00d7eab0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StayBetween@SP@@YAXPAUcCreatureBase_s00d7_d370@1@MPAVcSpatialObject@@1@Z  00d7d540  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?JoinGroup@LOUNGE_memory_block@@QAE_NPAUcSPCreatureBase_s00d8_d820@@PAULoungeGroup@@@Z  00d8d820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?POSSE_FIND_FOOD_Tick@@YA_NPAUPosseCreature@@NIIPAX1@Z  00d89030  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?Tick_AnimEvent@s00d83a60@@YA_NPAUCreature@1@PAX111PAUS2@1@@Z  00d83b40  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8a2a0@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUStateReceiveItem@@@Z  00d8a2a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8af20@@YA_NPAUCitizen_s00d8_a2a0@@PAX111PAUStateBundle@@1M@Z  00d8af20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d7b1a0@SP@@YAMPAUCB@@@Z  00d7b1a0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?EatFood@SP@@YAXPAVCitizen@@MI_N@Z  00d85ad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d88e50@@YAEPAXIIIIPAUAvatarNode@@@Z  00d88e50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?GetBehaviorFlags@@YGXHHPAE000@Z  00aeee50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b790@@YAMPAUcCreatureBase_s00d8_b220@@HHIPAXPAH@Z  00d8b790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

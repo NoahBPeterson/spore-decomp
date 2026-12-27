@@ -1748,43 +1748,54 @@ void Vec1c::Resize(unsigned n)
     }
 }
 
+struct C_00777840_s006fd5d0 { bool FUN_00777840(unsigned int, unsigned int, unsigned int); };
 // @ 0x006fd5d0
 bool StreamCtx::ReadDecls(EA::IO::IStream* stream, unsigned flag, void* arg)
 {
-    if (!((::cShaderBase_s0077_76f0*)this)->Read((EAIOStream*)(stream), (void*)(flag), (unsigned int)(arg)))
-        return false;
-    EA::IO::ReadBytes(stream, &flag, 1);
-    while ((unsigned char)flag != 0xff) {
-        int32_t count;
-        EA::IO::ReadInt32(stream, &count, 1, 0);
-        Vec1c* v0 = (Vec1c*)((char*)this + 0x48 + (flag & 0xff) * 0x14);
-        v0->Resize(count);
-        if ((int)count > 0) {
-            char* base = v0->begin;
-            Elem1c* e = (Elem1c*)base;
-            unsigned n = count;
-            do {
-                e->WriteBinary(stream, arg);
-                EA::IO::ReadBytes(stream, e, 1);
-                ++e;
-            } while (--n != 0);
-        }
-        EA::IO::ReadInt32(stream, &count, 1, 0);
-        Vec1c* v1 = (Vec1c*)((char*)this + 0x188 + (flag & 0xff) * 0x14);
-        v1->Resize(count);
-        if ((int)count > 0) {
-            char* base = v1->begin;
-            Elem1c* e = (Elem1c*)base;
-            unsigned n = count;
-            do {
-                e->WriteBinary(stream, arg);
-                EA::IO::ReadBytes(stream, e, 1);
-                ++e;
-            } while (--n != 0);
-        }
-        EA::IO::ReadBytes(stream, &flag, 1);
+    int v_l4;
+    int t1004 = (int)stream;
+    int t1005 = (int)this;
+    bool t1008 = (bool)((C_00777840_s006fd5d0*)t1005)->FUN_00777840((unsigned int)t1004, (unsigned int)flag, (unsigned int)arg);
+    if (t1008 == 0) {
+        return (bool)((unsigned char)t1008);
     }
-    FUN_006fd990(this);
+    EA::IO::ReadBytes((EA::IO::IStream *)t1004, (void *)(((int)((int)&flag))), 1);
+    if ((unsigned char)flag != (unsigned char)255) {
+        do {
+            EA::IO::ReadInt32((EA::IO::IStream *)t1004, (int *)(((int)((int)&stream))), 1, 0);
+            int t1024 = (unsigned char)flag;
+            ((Vec1c*)(((int)(((int)(t1005 + ((int)(((int)(t1024 + ((int)(t1024 << 2)))) << 2)))) + 72))))->Resize((unsigned int)stream);
+            if ((int)stream > 0) {
+                int t1032 = 0;
+                v_l4 = (int)stream;
+                do {
+                    int t1033 = (unsigned char)flag;
+                    int t1037 = ((int)(*(int*)((char*)t1005 + (((int)(t1033 + ((int)(t1033 << 2)))))*4 + 72))) + t1032;
+                    ((FragRec*)t1037)->Read((IO *)t1004, (unsigned int)arg);
+                    EA::IO::ReadBytes((EA::IO::IStream *)t1004, (void *)t1037, 1);
+                    t1032 = t1032 + 28;
+                    v_l4 = (int)(v_l4 - 1);
+                } while (v_l4 != 0);
+            }
+            EA::IO::ReadInt32((EA::IO::IStream *)t1004, (int *)(((int)((int)&stream))), 1, 0);
+            int t1050 = (unsigned char)flag;
+            ((Vec1c*)(((int)(((int)(t1005 + ((int)(((int)(t1050 + ((int)(t1050 << 2)))) << 2)))) + 392))))->Resize((unsigned int)stream);
+            if ((int)stream > 0) {
+                int t1057 = 0;
+                v_l4 = (int)stream;
+                do {
+                    int t1058 = (unsigned char)flag;
+                    int t1062 = ((int)(*(int*)((char*)t1005 + (((int)(t1058 + ((int)(t1058 << 2)))))*4 + 392))) + t1057;
+                    ((FragRec*)t1062)->Read((IO *)t1004, (unsigned int)arg);
+                    EA::IO::ReadBytes((EA::IO::IStream *)t1004, (void *)t1062, 1);
+                    t1057 = t1057 + 28;
+                    v_l4 = (int)(v_l4 - 1);
+                } while (v_l4 != 0);
+            }
+            EA::IO::ReadBytes((EA::IO::IStream *)t1004, (void *)(((int)((int)&flag))), 1);
+        } while ((unsigned char)flag != (unsigned char)255);
+    }
+    ((void(__cdecl*)(...))&FUN_006fd990)((unsigned int)(t1005));
     return true;
 }
 

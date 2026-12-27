@@ -46,3 +46,8 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?MovieToggle@SPUIMainWin@@QAEXXZ  008145d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Dtor@UITextStyleReader@@QAEXXZ  00815b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?BuildMouseMsg@SPUIMainWin@@QAE_NPBURawInputMessage@@PAUUIInputMessage@@@Z  00812db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?sTextStyleCallback@@YAXHPAX0@Z  00814b80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?MainWin_Ctor@@YIPAUSPUIMainWin@@PAU1@@Z  008141b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?StringConstruct@@YIPAXPAX00I@Z  008149c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?SPUIMainWin_Shutdown@@YI_NPAX@Z  00815420  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?Init@SPUIMainWin@@QAE_NXZ  00815dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

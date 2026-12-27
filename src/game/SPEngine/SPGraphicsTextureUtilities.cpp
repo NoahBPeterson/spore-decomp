@@ -1230,36 +1230,86 @@ uint32_t MapRedBlueBlock(const uint32_t* src, uint32_t raw0, uint32_t raw1)
 }
 
 // @ 0x007ae2a0
-static __declspec(noinline) uint32_t RefineMinMaxColors(const uint32_t* px, uint32_t* out)
+static void RefineMinMaxColors(const uint32_t* px, uint32_t* out)
 {
-    uint32_t q[5];
-    static const int kSample[5] = { 0, 2, 5, 11, 13 };
-    for (int i = 0; i < 5; i++) {
-        uint32_t v = px[kSample[i]];
-        uint32_t c565 = ((((v >> 3) & 0x1f0000) | (v & 0xfc00)) >> 2 | (v & 0xf8)) >> 3;
-        uint32_t base = ((((c565 >> 11) << 3) & 0xff) << 8 | (((c565 >> 5) << 2) & 0xff)) << 8 | ((c565 << 3) & 0xff);
-        base &= 0xffffff;
-        uint32_t rep = (((((c565 >> 13) & 7) << 8) | ((c565 >> 9) & 3)) << 8) | ((c565 >> 2) & 7);
-        q[i] = base | rep;
-    }
-    uint32_t best = TryMapBlockFast(px, out[0] & 0xffffff, out[1] & 0xffffff, 0x7fffffff);
-    if (best > 8) {
-        for (int i = 0; i < 5; i++) {
-            for (int j = 0; j < 5; j++) {
-                uint32_t c0 = q[i], c1 = q[j];
-                if (c0 < c1) {
-                    uint32_t e = TryMapBlockFast(px, c0, c1, best);
-                    if (e < best) {
-                        best = e;
-                        out[0] = c0;
-                        out[1] = c1;
-                        if (best <= 8) return best;
+    int buf1[5];
+    int t1246;
+    int t19;
+    int n1 = *(int*)(int)px;
+    int n2 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)n1 >> 3) & 2031616) | (n1 & 64512)) >> 2) | (n1 & 248)) >> 3;
+    int n3 = (unsigned int)n2 >> 11;
+    unsigned char n4 = (unsigned char)n3 + (unsigned char)n3;
+    unsigned char n5 = n4 + n4;
+    int n6 = (unsigned int)n2 >> 5;
+    unsigned char n7 = (unsigned char)n6 + (unsigned char)n6;
+    unsigned char n8 = n2;
+    unsigned char n9 = n8 + n8;
+    unsigned char n10 = n9 + n9;
+    *&buf1[0] = ((((((unsigned char)(n5 + n5) << 8) | (unsigned char)(n7 + n7)) << 8) | (unsigned char)(n10 + n10)) & 16777215) | (((((int)((unsigned int)n2 >> 13) & 7) << 8) | ((int)((unsigned int)n2 >> 9) & 3)) << 8) | ((int)((unsigned int)n2 >> 2) & 7);
+    int n11 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 8) >> 3) & 2031616) | (*(int*)((char*)(int)px + 8) & 64512)) >> 2) | (*(int*)((char*)(int)px + 8) & 248)) >> 3;
+    int n12 = (unsigned int)n11 >> 11;
+    unsigned char n13 = (unsigned char)n12 + (unsigned char)n12;
+    unsigned char n14 = n13 + n13;
+    int n15 = (unsigned int)n11 >> 5;
+    unsigned char n16 = (unsigned char)n15 + (unsigned char)n15;
+    unsigned char n17 = n11;
+    unsigned char n18 = n17 + n17;
+    unsigned char n19 = n18 + n18;
+    *&buf1[1] = ((((((unsigned char)(n14 + n14) << 8) | (unsigned char)(n16 + n16)) << 8) | (unsigned char)(n19 + n19)) & 16777215) | (((((int)((unsigned int)n11 >> 13) & 7) << 8) | ((int)((unsigned int)n11 >> 9) & 3)) << 8) | ((int)((unsigned int)n11 >> 2) & 7);
+    int n20 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x14) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x14) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x14) & 248)) >> 3;
+    int n21 = (unsigned int)n20 >> 11;
+    unsigned char n22 = (unsigned char)n21 + (unsigned char)n21;
+    unsigned char n23 = n22 + n22;
+    int n24 = (unsigned int)n20 >> 5;
+    unsigned char n25 = (unsigned char)n24 + (unsigned char)n24;
+    unsigned char n26 = n20;
+    unsigned char n27 = n26 + n26;
+    unsigned char n28 = n27 + n27;
+    *&buf1[2] = ((((((unsigned char)(n23 + n23) << 8) | (unsigned char)(n25 + n25)) << 8) | (unsigned char)(n28 + n28)) & 16777215) | (((((int)((unsigned int)n20 >> 13) & 7) << 8) | ((int)((unsigned int)n20 >> 9) & 3)) << 8) | ((int)((unsigned int)n20 >> 2) & 7);
+    int n29 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x2c) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x2c) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x2c) & 248)) >> 3;
+    int n30 = (unsigned int)n29 >> 11;
+    unsigned char n31 = (unsigned char)n30 + (unsigned char)n30;
+    unsigned char n32 = n31 + n31;
+    int n33 = (unsigned int)n29 >> 5;
+    unsigned char n34 = (unsigned char)n33 + (unsigned char)n33;
+    unsigned char n35 = n29;
+    unsigned char n36 = n35 + n35;
+    unsigned char n37 = n36 + n36;
+    *&buf1[3] = ((((((unsigned char)(n32 + n32) << 8) | (unsigned char)(n34 + n34)) << 8) | (unsigned char)(n37 + n37)) & 16777215) | (((((int)((unsigned int)n29 >> 13) & 7) << 8) | ((int)((unsigned int)n29 >> 9) & 3)) << 8) | ((int)((unsigned int)n29 >> 2) & 7);
+    int n38 = (unsigned int)((int)((unsigned int)(((int)((unsigned int)*(int*)((char*)(int)px + 0x34) >> 3) & 2031616) | (*(int*)((char*)(int)px + 0x34) & 64512)) >> 2) | (*(int*)((char*)(int)px + 0x34) & 248)) >> 3;
+    int n39 = (unsigned int)n38 >> 11;
+    unsigned char n40 = (unsigned char)n39 + (unsigned char)n39;
+    unsigned char n41 = n40 + n40;
+    int n42 = (unsigned int)n38 >> 5;
+    unsigned char n43 = (unsigned char)n42 + (unsigned char)n42;
+    unsigned char n44 = n38;
+    unsigned char n45 = n44 + n44;
+    unsigned char n46 = n45 + n45;
+    *&buf1[4] = ((((((unsigned char)(n41 + n41) << 8) | (unsigned char)(n43 + n43)) << 8) | (unsigned char)(n46 + n46)) & 16777215) | (((((int)((unsigned int)n38 >> 13) & 7) << 8) | ((int)((unsigned int)n38 >> 9) & 3)) << 8) | ((int)((unsigned int)n38 >> 2) & 7);
+    int r1 = TryMapBlockFast((const uint32_t*)px, *(int*)out & 16777215, *(int*)((char*)out + 4) & 16777215, 2147483647);
+    if ((unsigned int)r1 > 8) {
+        t1246 = 0;
+        do {
+            t19 = 0;
+            int n47 = *(int*)((char*)&buf1 + t1246 * 4);
+            do {
+                int n48 = *(int*)((char*)&buf1 + t19 * 4);
+                if ((unsigned int)n47 < (unsigned int)n48) {
+                    int r2 = TryMapBlockFast((const uint32_t*)px, n47, n48, r1);
+                    if ((unsigned int)r2 < (unsigned int)r1) {
+                        r1 = r2;
+                        *(int*)out = n47;
+                        *(int*)((char*)out + 4) = n48;
+                        if ((unsigned int)r2 <= 8) {
+                            return;
+                        }
                     }
                 }
-            }
-        }
+                ++t19;
+            } while (t19 < 5);
+            ++t1246;
+        } while (t1246 < 5);
     }
-    return best;
 }
 
 // @ 0x007ae5b0
@@ -1906,37 +1956,55 @@ C0160::~C0160()
         static_cast<IRefCounted*>(static_cast<DObj*>(mObj))->Release();
 }
 
+extern "C" void __cdecl FUN_007ae910(...);
+extern "C" void __cdecl FUN_007b03d0(...);
+struct il2c_vc0_s007b01d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int, int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
 // @ 0x007b01d0
 bool cRowJobData::StepUp(CJob* job)
 {
-    Elem** v = mP->begin;
-    int slot = job->mSlot;
-    Elem** cur = v + slot;
-    DownsampleSurface((SP::cImageDataRaw*)cur[-1], (SP::cImageDataRaw*)cur[0]);
-    if (++slot >= (int)(mP->end - mP->begin)) {
-        if (mFlag18) {
-            unsigned char* p = mP->begin[slot - 1]->data;
-            int AllocRect = 0xff - p[3];
-            int t;
-            t = p[0] * AllocRect + 0x80; p[0] = (unsigned char)((((t >> 8) + t) >> 8) + p[0]);
-            t = p[1] * AllocRect + 0x80; p[1] = (unsigned char)((((t >> 8) + t) >> 8) + p[1]);
-            t = p[2] * AllocRect + 0x80; p[2] = (unsigned char)((((t >> 8) + t) >> 8) + p[2]);
-            return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&FinishRowJobCallback, this);
+    char* il2c_v0;
+    char* il2c_mp1 = (char*)job + 28;
+    int t1008 = *(int*)il2c_mp1;
+    int t1010 = *(int*)((char*)mP + 12) + (t1008 * 4);
+    DownsampleSurface((SP::cImageDataRaw *)((unsigned int)*(int*)((char*)t1010 - 4)), (SP::cImageDataRaw *)(((int)(*(int*)t1010))));
+    il2c_v0 = (char*)mP + 12;
+    t1008 = t1008 + 1;
+    if (t1008 >= ((*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2)) {
+        if (mFlag18 != 0) {
+            int t1022 = *(int*)((char*)(((int)(*(int*)((char*)(((int)(*(int*)((char*)mP + 12)))) + t1008*4 - 4)))) + 40);
+            int t1026 = 255 - ((int)(*(unsigned char*)((char*)t1022 + 3)));
+            int t1028 = (unsigned char)(*(unsigned char*)t1022) * t1026;
+            t1028 = t1028 - (-128);
+            int t1038 = (unsigned char)(*(unsigned char*)((char*)t1022 + 1)) * t1026;
+            *(unsigned char*)t1022 = (unsigned char)(unsigned char)((unsigned char)(((t1028 >> 8) + t1028) >> 8) + (unsigned char)(*(unsigned char*)t1022));
+            t1038 = t1038 - (-128);
+            unsigned char t1044 = (unsigned char)((unsigned char)(((t1038 >> 8) + t1038) >> 8) + (unsigned char)(*(unsigned char*)((char*)t1022 + 1)));
+            int t1047 = (unsigned char)(*(unsigned char*)((char*)t1022 + 2)) * t1026;
+            *(unsigned char*)((char*)t1022 + 1) = (unsigned char)t1044;
+            t1047 = t1047 - (-128);
+            unsigned char t1053 = (unsigned char)((unsigned char)(((t1047 >> 8) + t1047) >> 8) + (unsigned char)(*(unsigned char*)((char*)t1022 + 2)));
+            *(unsigned char*)((char*)t1022 + 2) = (unsigned char)t1053;
+            return (bool)((unsigned char)((bool)((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))&FUN_007ae910, this)));
         }
-        void* oldCln = job->mpCleanup;
-        void* oldRet = job->mpReturn;
-        job->mpReturn = mP;
-        job->mpCleanup = 0;
-        if (oldCln)
-            ((void (__cdecl*)(void*))oldCln)(oldRet);
-        if (mMsgId) {
-            IMsg* s = (IMsg*)SP::MessageServer();
-            s->v6((void*)mMsgId, (void*)mMsgArg, 0, 0);
+        int t1062 = *(int*)(il2c_mp1 + 8);
+        int t1063 = *(int*)(il2c_mp1 + 4);
+        *(int*)(il2c_mp1 + 4) = (int)mP;
+        *(int*)(il2c_mp1 + 8) = 0;
+        if (t1062 != 0) {
+            ((void (__cdecl*)(int))(t1062))(t1063);
+        }
+        if ((int)mMsgId != 0) {
+            ((il2c_vc0_s007b01d0*)FUN_0067dcc0())->s6((int)mMsgId, (int)mMsgArg, 0, 0);
         }
         return true;
     }
-    job->mSlot = slot;
-    return RealJob(job)->Continuation((bool (__cdecl *)(SP::cJob &, void *))&StepMipmapCallback, this);
+    *(int*)il2c_mp1 = t1008;
+    return (bool)((unsigned char)((bool)((SP::cJob*)job)->Continuation((bool (__cdecl*)(SP::cJob&, void*))&FUN_007b03d0, this)));
 }
 
 // Material/vector vtables and the reference-release helper used by the lifted destructor.

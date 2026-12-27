@@ -94,7 +94,7 @@ int __fastcall   FUN_00bd7f40(void* p);                       // 0x00BD7F40
 int __fastcall   FUN_00bd7f50(void* p);                       // 0x00BD7F50
 int __fastcall   FUN_00bd7f60(void* p);                       // 0x00BD7F60
 
-// @ 0x00d0def0
+// 0x00d0def0
 void SP::cCommunityEditor::HandleSwatchRolloverOff(SP::cSPSwatchPlanner* pSwatch)
 {
     if (pSwatch == 0)

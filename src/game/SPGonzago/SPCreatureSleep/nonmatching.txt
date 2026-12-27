@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-)
-00d705f0 697 complete SP::SLEEP_Tick; size 940 vs 1210; same calls/slots, switch layout / stack frame / float materialization differ substantially; equiv WEAK (no mismatch)

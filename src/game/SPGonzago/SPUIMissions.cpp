@@ -20,6 +20,9 @@ extern "C" char g_147ffc8[];
 #include "SP/Accessor.h"
 #include "EA/ResourceMan/Key.h"
 #include "game/types.h"
+#define STANDIN_RECTT_00572600
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cGameData.h"
 #include "EA/Messaging/HandlerHelpers.h"
 #include "SP/cGameNounManager.h"
@@ -2289,7 +2292,7 @@ public:
     __forceinline float FUN_00c2f650();   // 0x00c2f650
 };
 __forceinline float IMissionValue::FUN_00c2f650() { return ::FUN_00c2f650((int*)this); }
-struct MissionStub { char FUN_00c2e4f0(int param); };
+struct MissionStub { char FUN_00c2e4f0(int param); void FUN_00c2e780(); };
 __forceinline bool IMission::GetProgressIconLayout(ResourceKey* out) { return ((MissionStub*)this)->FUN_00c2e4f0((int)out) != 0; }
 class cSPUILayout_s00e1_5c00 {
 public:
@@ -3603,65 +3606,125 @@ uint32_t CardLayout::GetCardColor()
     return (c->IsFailed() ? 0x3e2e7 : 0) + 0xffbbadbf;
 }
 
+struct il2c_so3_s00e14360 { int m0; int m1; int m2; };
+struct il2c_gm0_s00e14360 { void m(); };
+typedef void (il2c_gm0_s00e14360::*il2c_gp0_s00e14360)();
+struct il2c_vc1_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc4_s00e14360 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+};
+extern "C" unsigned char g_01654c02[];
+extern "C" unsigned char g_01654c04[];
+extern "C" unsigned char g_01654c05[];
+struct S1_00e14360 {
+};
+struct S2_00e14360 {
+    char pad_0[8];
+    int f_8;
+    int f_c;
+    char pad_10[8];
+    int f_18;
+};
+struct S3_00e14360 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int v3(int);
+};
+struct S4_00e14360 {
+    void FUN_00c44ed0(unsigned int);
+};
+struct S6_00e14360 {
+};
+struct InitBlock { InitBlock* Init(); };   // 0x00644b10, SPEditors/SPUIAssetBrowser.cpp
+struct TwoRef { void Release2(); };       // 0x00644b60
+struct B1_00e14360 {
+    int m[18];
+};
 // @ 0x00e14360
 bool CardLayout::HandleEvent(void* sender, CardEvent* ev)
 {
-    if (ev->mType == 0xc)
-        ((CardVtblView*)this)->v09();
-
-    if (ev->mType == 0xa && ev->mId == 1) {
-        IWindow_s00e1_3b50* w = (IWindow_s00e1_3b50*)sender;
-        if (w->GetID() == 0x54bf5692 || w->GetID() == 0x5397388) {
-            if (mpMission) {
-                IMissionBase* m = mpMission->Cast(0x2aa5ada);
-                if (m)
-                    ((SP::cSPMission_s00c4_6ab0*)m)->SetVisibleInStarmap(w == (IWindow_s00e1_3b50*)ev->mpSender);
-            }
-        }
+    int t1020, t1021, t1051, t1057, t1060, t1061, t1067, t1070, t1071;
+    if (((S2_00e14360*)ev)->f_8 == 12) {
+        (((il2c_gm0_s00e14360*)this)->*(*(il2c_gp0_s00e14360*)&(*(int*)((char*)mpVtbl0 + 36))))();
     }
-
-    switch (ev->mId) {
-    case 0x5235aa8:
-        if (ev->mType == 0x287259f6)
-            ((CardVtblView*)this)->v08();
-        return true;
-    case 0x5235138:
-        if (ev->mType == 0x287259f6) {
-            if (SP::GetCurrentGameMode() == SP::kCivMode && CivModeStrategy()->mFlag148)
-                return true;
-            if (SP::GetCurrentGameMode() == SP::kTribeMode && ((TM*)TribeModeStrategy())->F_cd44a0())
-                return true;
-            if (SP::GetCurrentGameMode() == SP::kSpaceMode && ((T5d20*)FUN_010666a0())->isStateSpecial())
-                return true;
-            ((cPanel*)SP::MissionUI())->FUN_00e18dd0((void*)-14, (int)mpMission);
-        }
-        return true;
-    case 0xf4e6882f:
-        if (ev->mType == 0x287259f6 && mpMission) {
-            CMissionTarget* q = (CMissionTarget*)mpMission->Cast(0x7406a570);
-            if (q) {
-                EventCtx ctx;
-                ctx.Init();
-                switch (SP::GetCurrentGameMode() - 0x1654c00) {
-                case 0: ctx.mColor = 0x817d7b6d; break;
-                case 1: ctx.mColor = 0x710c185a; break;
-                case 2: ctx.mColor = 0x8799ddcb; break;
-                case 4: ctx.mColor = 0x5126162d; break;
-                case 5: ctx.mColor = 0xfeb98c35; break;
-                default: break;
+    if (((S2_00e14360*)ev)->f_8 == 10) {
+        if (((S2_00e14360*)ev)->f_c == 1) {
+            int t1015 = ((il2c_vc1_s00e14360*)sender)->s7();
+            if (t1015 == 1421825682 || (t1020 = (int)sender, t1021 = (int)((il2c_vc2_s00e14360*)t1020)->s7(), t1021 == 87651208)) {
+                S3_00e14360* obj1 = (S3_00e14360*)*(int*)((char*)this + 0x9c);
+                if (obj1 != 0) {
+                    S4_00e14360* obj2 = (S4_00e14360*)obj1->v3(44718810);
+                    if (obj2 != 0) {
+                        if ((int)sender == ((S2_00e14360*)ev)->f_18) {
+                            ((SP::cSPMission_s00c4_6ab0*)obj2)->SetVisibleInStarmap(true);
+                        } else {
+                            ((SP::cSPMission_s00c4_6ab0*)obj2)->SetVisibleInStarmap(false);
+                        }
+                    }
                 }
-                ctx.mFlag13 = 0;
-                ctx.mFlag24 = 1;
-                Vector3* p = &q->GetView()->mPoint;
-                ctx.mPos = *p;
-                FUN_0064a990((cSPUIAssetBrowserLaunch*)&ctx);
-                ctx.Destroy();
             }
         }
-        return true;
-    default:
-        return false;
     }
+    int n1 = ((S2_00e14360*)ev)->f_c;
+    if (n1 != -186218449) {
+        if (n1 != 86200632) {
+            if (n1 != 86203048) {
+                return false;
+            }
+            if (((S2_00e14360*)ev)->f_8 == 678582774) {
+                ((il2c_vc4_s00e14360*)this)->s8();
+            }
+        } else if (((S2_00e14360*)ev)->f_8 == 678582774) {
+            if ((int)SP::GetCurrentGameMode() != (int)g_01654c04 || (t1051 = (int)CivModeStrategy(), *(unsigned char*)((char*)t1051 + 328) == 0)) {
+                int t1054 = (int)SP::GetCurrentGameMode();
+                if (t1054 != (int)g_01654c02 || (t1057 = (int)SP::TribeModeStrategy(), t1060 = t1057, t1061 = (int)((TM*)t1060)->F_cd44a0(), (unsigned char)t1061 == (unsigned char)0)) {
+                    int t1064 = (int)SP::GetCurrentGameMode();
+                    if (t1064 != (int)g_01654c05 || (t1067 = (int)((int(__cdecl*)(...))&FUN_010666a0)(), t1070 = t1067, t1071 = (int)((T5d20*)t1070)->isStateSpecial(), (unsigned char)t1071 == (unsigned char)0)) {
+                        int n2 = *(int*)((char*)this + 0x9c);
+                        ((cPanel*)(int)SP::MissionUI())->FUN_00e18dd0((void *)(-14), (int)n2);
+                    }
+                }
+            }
+        }
+    } else if (((S2_00e14360*)ev)->f_8 == 678582774) {
+        S3_00e14360* obj3 = (S3_00e14360*)*(int*)((char*)this + 0x9c);
+        if (obj3 != 0) {
+            S6_00e14360* obj4 = (S6_00e14360*)obj3->v3(1946592624);
+            if (obj4 != 0) {
+                B1_00e14360 n3;
+                ((InitBlock*)&n3)->Init();
+                switch ((unsigned int)((int)SP::GetCurrentGameMode() + -23415808)) {
+                  case 0:
+                    *&n3.m[0] = -2122482835;
+                    break;
+                  case 1:
+                    *&n3.m[0] = 1896618074;
+                    break;
+                  case 2:
+                    *&n3.m[0] = -2019959349;
+                    break;
+                  case 4:
+                    *&n3.m[0] = 1361450541;
+                    break;
+                  case 5:
+                    *&n3.m[0] = -21394379;
+                }
+                S6_00e14360* obj5 = obj4;
+                *(unsigned char*)((char*)&n3.m[0] + 0x13) = 0;
+                *(unsigned char*)&n3.m[9] = 1;
+                *(il2c_so3_s00e14360*)((char*)&n3.m + 0x18) = *(il2c_so3_s00e14360*)((char*)(((MissionStub*)obj5)->*reinterpret_cast<S1_00e14360* (MissionStub::*)()>(&MissionStub::FUN_00c2e780))() + 0x504);
+                ((void(__cdecl*)(...))&FUN_0064a990)(&n3.m);
+                ((TwoRef*)&n3)->Release2();
+            }
+        }
+    }
+    return true;
 }
 
 // @ 0x00e14590
@@ -4125,146 +4188,105 @@ void PromoteHeap_e14fb0(SortRef* first, int topPosition, int position, SortRef v
     *(first + position) = value;
 }
 
+struct il2c_vc31_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc65_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59(); virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc28_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void s28(float, float);
+};
+struct il2c_vc60_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34(); virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39(); virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44(); virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49(); virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54(); virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc14_s00e15060 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_ro_s00e15060 { virtual void s0() throw(); virtual void s1() throw(); virtual void s2() throw(); };
+struct il2c_rp0_s00e15060 {
+    int p;
+    __forceinline il2c_rp0_s00e15060& operator=(int q) { if (q != p) { int old = p; if (q) ((il2c_ro_s00e15060*)q)->s0(); p = q; if (old) ((il2c_ro_s00e15060*)old)->s1(); } return *this; }
+};
+struct il2c_rp1_s00e15060 {
+    int p;
+    __forceinline il2c_rp1_s00e15060& operator=(int q) { if (q != p) { int old = p; if (q) ((il2c_ro_s00e15060*)q)->s1(); p = q; if (old) ((il2c_ro_s00e15060*)old)->s2(); } return *this; }
+};
 // @ 0x00e15060
 __declspec(noinline) bool cUICard::Init(bool bVisible)
 {
-    cSPUILayout* pOldLayout = mLayout.mpObject;
-    cSPUILayout* pNewLayout = new ("Simulator", 0, 0, 0, 0) cSPUILayout();
-    if (pNewLayout != pOldLayout) {
-        if (pNewLayout != nullptr)
-            pNewLayout->AddRef();
-        mLayout.mpObject = pNewLayout;
-        if (pOldLayout != nullptr)
-            pOldLayout->Release();
-    }
-    if (mLayout.mpObject == nullptr)
+    char* self = (char*)this;
+    cSPUILayout* pLayout = new ("UI", 0, 0, 0, 0) cSPUILayout();
+    *(il2c_rp1_s00e15060*)(self + 28) = (int)pLayout;
+    if (*(int*)(self + 28) == 0) {
         return false;
-
-    const wchar_t* pLayoutName = nullptr;
-    uint32_t gameMode = SP::GetCurrentGameMode();
-    switch (gameMode) {
-    case eGameModeClg:
-        pLayoutName = L"ClgMissionCard";
+    }
+    switch ((unsigned int)(SP::GetCurrentGameMode() - eGameModeClg)) {
+    case 0:
+        (*(cSPUILayout**)(self + 28))->Init(L"ClgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeCrg:
-        pLayoutName = L"CrgMissionCard";
+    case 1:
+        (*(cSPUILayout**)(self + 28))->Init(L"CrgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeTrg:
-        pLayoutName = L"TrgMissionCard";
+    case 2:
+        (*(cSPUILayout**)(self + 28))->Init(L"TrgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeCvg:
-        pLayoutName = L"CvgMissionCard";
+    case 4:
+        (*(cSPUILayout**)(self + 28))->Init(L"CvgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeSpg:
-        pLayoutName = L"SpgMissionCard";
+    case 5:
+        (*(cSPUILayout**)(self + 28))->Init(L"SpgMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
-    case eGameModeScenario:
-        pLayoutName = L"ScenarioMissionCard";
-        break;
-    default:
+    case 16:
+        (*(cSPUILayout**)(self + 28))->Init(L"ScenarioMissionCard", 0x40464100, true, 0xec2fd2c3);
         break;
     }
-    if (pLayoutName != nullptr)
-        mLayout.mpObject->Init(pLayoutName, 1, true, 0xec2fd2c3);
-
-    IWindow* pOldMain = mpMainWin.mpObject;
-    IWindow* pNewMain = ((IWindow*)((cSPUILayout*)mLayout.mpObject)->FindWindowByID(0x55ebc68, true));
-    if (pNewMain != pOldMain) {
-        if (pNewMain != nullptr)
-            pNewMain->AddRef();
-        mpMainWin.mpObject = pNewMain;
-        if (pOldMain != nullptr)
-            pOldMain->Release();
-    }
-    if (mpMainWin.mpObject == nullptr)
+    *(il2c_rp0_s00e15060*)(self + 36) = (int)(*(cSPUILayout**)(self + 28))->FindWindowByID(0x55ebc68, true);
+    if (*(int*)(self + 36) == 0) {
         return false;
-
-    mLayout.mpObject->SetVisibility(bVisible);
-    mpMainWin.mpObject->Show(1, bVisible ? 1 : 0);
-
-    if (mpAnimator == nullptr)
-        mpAnimator = new ("UI/MissionCardAnimator", 0, 0, 0, 0) MissionCardAnimator();
-
-    mpMainWin.mpObject->SetWinProc(this);
-    mpMainWin.mpObject->SetPosition(mOffsetY, mOffsetX);
-    mbExpanded = true;
-
-    IWindow* pDesc = mpMainWin.mpObject->FindWindowByID(0x65b94b7, 1);
-    if (pDesc != mpDescriptionWin.mpObject) {
-        if (pDesc != nullptr)
-            pDesc->AddRef();
-        IWindow* pOld = mpDescriptionWin.mpObject;
-        mpDescriptionWin.mpObject = pDesc;
-        if (pOld != nullptr)
-            pOld->Release();
     }
-
-    IWindow* pBg = mpMainWin.mpObject->FindWindowByID(0x5235140, 1);
-    if (pBg != mpBackgroundWin.mpObject) {
-        if (pBg != nullptr)
-            pBg->AddRef();
-        IWindow* pOld = mpBackgroundWin.mpObject;
-        mpBackgroundWin.mpObject = pBg;
-        if (pOld != nullptr)
-            pOld->Release();
+    (*(cSPUILayout**)(self + 28))->SetVisibility(bVisible);
+    (*(il2c_vc31_s00e15060**)(self + 36))->s31(1, *(int*)&bVisible);
+    if (*(int*)(self + 40) == 0) {
+        cSPUIAnimator* pAnimator = new ("UI/MissionCardAnimator", 0, 0, 0, 0) cSPUIAnimator();
+        *(cSPUIAnimator**)(self + 40) = pAnimator;
     }
-
-    IWindow* pClip = mpMainWin.mpObject->FindWindowByID(0x74cb0c14, 1);
-    if (pClip != mpClipFrameWin.mpObject) {
-        if (pClip != nullptr)
-            pClip->AddRef();
-        IWindow* pOld = mpClipFrameWin.mpObject;
-        mpClipFrameWin.mpObject = pClip;
-        if (pOld != nullptr)
-            pOld->Release();
+    (*(il2c_vc65_s00e15060**)(self + 36))->s65((int)this);
+    (*(il2c_vc28_s00e15060**)(self + 36))->s28(*(float*)(self + 20), *(float*)(self + 24));
+    il2c_vc60_s00e15060* main = *(il2c_vc60_s00e15060**)(self + 36);
+    *(unsigned char*)(self + 17) = 1;
+    *(il2c_rp0_s00e15060*)(self + 44) = main->s60(106665143, 1);
+    *(il2c_rp0_s00e15060*)(self + 48) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(86200640, 1);
+    *(il2c_rp0_s00e15060*)(self + 52) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1959463956, 1);
+    *(il2c_rp0_s00e15060*)(self + 56) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1421825682, 1);
+    *(il2c_rp0_s00e15060*)(self + 60) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(1958696622, 1);
+    *(il2c_rp0_s00e15060*)(self + 68) = (*(il2c_vc60_s00e15060**)(self + 36))->s60(-710720928, 1);
+    il2c_vc14_s00e15060* back = *(il2c_vc14_s00e15060**)(self + 48);
+    if (back != 0) {
+        if (*(int*)(self + 56) != 0) {
+            if (*(int*)(self + 60) != 0) {
+                if (*(int*)(self + 68) != 0) {
+                    *(EA::RectT_s0057_2580<float>*)(self + 88) = *(const EA::RectT_s0057_2580<float>*)back->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 104) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 56))->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 120) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 60))->s14();
+                    *(EA::RectT_s0057_2580<float>*)(self + 136) = *(const EA::RectT_s0057_2580<float>*)(*(il2c_vc14_s00e15060**)(self + 68))->s14();
+                }
+            }
+        }
     }
-
-    IWindow* pCompleted = mpMainWin.mpObject->FindWindowByID(0x54bf5692, 1);
-    if (pCompleted != mpCompletedBackgroundWin.mpObject) {
-        if (pCompleted != nullptr)
-            pCompleted->AddRef();
-        IWindow* pOld = mpCompletedBackgroundWin.mpObject;
-        mpCompletedBackgroundWin.mpObject = pCompleted;
-        if (pOld != nullptr)
-            pOld->Release();
+    il2c_vc14_s00e15060* desc = *(il2c_vc14_s00e15060**)(self + 44);
+    if (desc != 0) {
+        float* area = (float*)desc->s14();
+        *(float*)(self + 72) = area[0];
+        *(float*)(self + 76) = area[1];
+        *(float*)(self + 80) = area[2];
+        *(float*)(self + 84) = area[3];
     }
-
-    IWindow* pIcon = mpMainWin.mpObject->FindWindowByID(0x74bf56ae, 1);
-    if (pIcon != mpMissionIconWin.mpObject) {
-        if (pIcon != nullptr)
-            pIcon->AddRef();
-        IWindow* pOld = mpMissionIconWin.mpObject;
-        mpMissionIconWin.mpObject = pIcon;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-
-    IWindow* pJournal = mpMainWin.mpObject->FindWindowByID(0xd5a34260, 1);
-    if (pJournal != mpJournalIconWin.mpObject) {
-        if (pJournal != nullptr)
-            pJournal->AddRef();
-        IWindow* pOld = mpJournalIconWin.mpObject;
-        mpJournalIconWin.mpObject = pJournal;
-        if (pOld != nullptr)
-            pOld->Release();
-    }
-
-    if (mpBackgroundWin.mpObject != nullptr && mpCompletedBackgroundWin.mpObject != nullptr &&
-        mpMissionIconWin.mpObject != nullptr && mpJournalIconWin.mpObject != nullptr) {
-        mBackgroundInitialArea = *mpBackgroundWin.mpObject->GetArea();
-        mClipFrameInitialArea = *mpCompletedBackgroundWin.mpObject->GetArea();
-        mCompletedBackgroundInitialArea = *mpMissionIconWin.mpObject->GetArea();
-        mDescriptionInitialArea = *mpJournalIconWin.mpObject->GetArea();
-    }
-
-    if (mpDescriptionWin.mpObject != nullptr) {
-        EA::RectT_s00e1_4a30<float>* pRect = mpDescriptionWin.mpObject->GetArea();
-        mIconArea.mLeft = pRect->mLeft;
-        mIconArea.mTop = pRect->mTop;
-        mIconArea.mRight = pRect->mRight;
-        mIconArea.mBottom = pRect->mBottom;
-    }
-
     return true;
 }
 

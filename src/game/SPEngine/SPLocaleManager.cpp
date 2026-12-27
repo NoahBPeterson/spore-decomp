@@ -19,9 +19,6 @@ struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
     WideFixedBuf& append(wchar_t const*, wchar_t const*);  // 0x0042f9d0
 };
 void operator delete[](void*);  // 0x00f47380
-struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
-};
 struct Deque;
 namespace EA { namespace IO {
 class DirectoryIterator { public:  // defined in UTFSpore_Win32/EAFileDirectory.cpp
@@ -75,9 +72,7 @@ struct FixedStringBase {
         }
     }
     void DeallocateSelf() {
-        ptrdiff_t byteSpan = (static_cast<const char*>(static_cast<const void*>(mpCapacity)) -
-                              static_cast<const char*>(static_cast<const void*>(mpBegin))) & ~1;
-        if (byteSpan > 2 && mpBegin != 0 && mpBegin != mpPoolBegin) {
+        if (mpCapacity - mpBegin > 1 && mpBegin != 0 && mpBegin != mpPoolBegin) {
             mOverflowAllocator.deallocate(mpBegin);
         }
     }
@@ -313,7 +308,7 @@ public:
     virtual ILocaleEventSink* GetEventSink();                      // +0x20
 
     bool Init(void* pCommandLine, void* pUnknown);                 // 0x006964c0
-    bool GetDefaultLanguage(const FixedString16& locale);          // 0x00696a60
+    bool HasLocaleResources(const FixedString16& locale);          // 0x00696a60
     bool Load(const LocaleLoad::WStrBuf* locale, bool bFlag);      // 0x00696c80
     void BroadcastLocaleChange(unsigned int arg);                  // 0x00697650
     bool SetLocale(const FixedString16& locale);                   // 0x00697710
@@ -915,34 +910,60 @@ const wchar_t* cLocaleManager::FindMatchingLocale()
     return 0;
 }
 
-// @ 0x00696a60
-bool cLocaleManager::GetDefaultLanguage(const FixedString16& locale)
-{
-    bool matched;
+}  // namespace SP
+
+// noalias: the call does not keep the string's address, so its members stay in registers over later calls
+namespace eastl {
+template <> __declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+}
+struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
+    __declspec(noalias) WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+};
+
+namespace SP {
+
+// eastl::wstring
+struct LocalString16 {
+    wchar_t* mpBegin;
+    wchar_t* mpEnd;
+    wchar_t* mpCapacity;
+    int mAllocator;
+
+    LocalString16() : mpBegin(gEmptyString16), mpEnd(gEmptyString16), mpCapacity(gEmptyString16 + 1) {}
+    ~LocalString16()
     {
-        FixedString16 tmp(L"en-us");
-        matched = EA::Locale::CompareLocaleIds(const_cast<int*>(reinterpret_cast<const int*>(&locale)), reinterpret_cast<int*>(&tmp), 1);
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
     }
-    if (matched) return true;
+    void assign(const wchar_t* p) { ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(p, p + eastl::CharStrlenW(p)); }
+    void append(const wchar_t* first, const wchar_t* last) { ((WStr_s0042_92a0*)this)->Append((const unsigned short*)first, (const unsigned short*)last); }
+    void append(const wchar_t* p) { append(p, p + eastl::CharStrlenW(p)); }
+    void append(const LocalString16& x) { append(x.mpBegin, x.mpEnd); }
+};
 
-    eastl::WStr path;
-    path.mpBegin = path.mpEnd = gEmptyString16;
-    path.mpCapacity = gEmptyString16 + 1;
-    if (!GetDirString(0x6cbed3a, &path, 0)) {
-        if (!GetDirString(0x45962cc, &path, 0)) return false;
+// @ 0x00696a60
+bool cLocaleManager::HasLocaleResources(const FixedString16& locale)
+{
+    bool isDefault;
+    {
+        FixedString16 defaultLocale(L"en-us");
+        isDefault = EA::Locale::CompareLocaleIds(const_cast<int*>(reinterpret_cast<const int*>(&locale)), reinterpret_cast<int*>(&defaultLocale), 1);
     }
+    if (isDefault) return true;
 
-    eastl::WStr lang;
-    lang.mpBegin = lang.mpEnd = gEmptyString16;
-    lang.mpCapacity = gEmptyString16 + 1;
+    LocalString16 path;
+    if (!GetDirString(0x6cbed3a, &path, 0) && !GetDirString(0x45962cc, &path, 0))
+        return false;
 
-    wchar_t buf[0x80];
-    if (EA::Locale::GetLocaleInfoString(2, 0, buf, 0x80, &locale) <= 0) return false;
-
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)&lang)->assign(buf, buf + eastl::CharStrlenW(buf));
-    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)lang.mpBegin, (unsigned short const*)lang.mpEnd);
-    ((WStr_s0042_92a0*)&path)->Append((unsigned short const*)gPathSep, (unsigned short const*)(gPathSep + eastl::CharStrlenW(gPathSep)));
-    return EA::IO::Directory::Exists(path.mpBegin);
+    LocalString16 language;
+    wchar_t buffer[0x80];
+    if (EA::Locale::GetLocaleInfoString(2, 0, buffer, 0x80, &locale) > 0) {
+        language.assign(buffer);
+        path.append(language);
+        path.append(gPathSep);
+        return EA::IO::Directory::Exists(path.mpBegin);
+    }
+    return false;
 }
 
 }  // namespace SP
@@ -1006,7 +1027,7 @@ bool SP::cLocaleManager::SetLocale(const FixedString16& locale)
 {
     if (!EA::Locale::IsLocaleAvailable((const wchar_t**)&locale))
         return false;
-    GetDefaultLanguage(locale);
+    HasLocaleResources(locale);
     if (!EA::Locale::CompareLocaleIds((int*)&locale, (int*)&mLocaleId, 1)) {
         if (!SetLocale_s00882b30(locale, false, false))
             return false;

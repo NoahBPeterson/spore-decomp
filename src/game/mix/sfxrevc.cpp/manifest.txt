@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/mix/sfxrevc.cpp.cpp  ?MIX_createFxglobals@@YAXXZ  011566f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

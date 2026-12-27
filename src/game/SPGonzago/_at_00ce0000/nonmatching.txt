@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00ceedb0 0 other: moved from slices/s00cedff0/s00cedff0.cpp

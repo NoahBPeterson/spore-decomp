@@ -349,7 +349,7 @@ struct City_s00bd_7d00 { float FUN_00bd7d00(); };
 
 struct RelBook {
     int GetRelLevel(unsigned int a, unsigned int b, int c);
-    double GetRel(u32 a, u32 b, u32 c);
+    float GetRel(u32 a, u32 b, int flag);
 };
 struct cCivilization_s00be_eb70 { bool IsTimer108Elapsed(); };
 
@@ -855,85 +855,157 @@ void __fastcall FUN_00ceed50(void *self, void *edx, void *a, int *out)
         *out = 0;
 }
 
+extern "C" unsigned char g_01601760[];
+extern "C" unsigned char g_0169cc30[];
 // @ 0x00ceedb0
 void __stdcall FUN_00ceedb0(float a, int *out)
 {
-    float v;
-
-    if (a > 0.0f)
-        v = g_169cc30 + a;
-    else
-        v = (a + 1.0f) * g_169cc30;
-
-    if (v > 0.0f) {
-        v = (float)(g_1488874 + (double)v);
-        double r = SP::sMathRandom.RandomDoubleUniform();
-        if (r < (double)v) {
-            *out = 1;
+    float t1004;
+    if ((float)a > (float)0) {
+        t1004 = (float)(*(float*)g_0169cc30) + (float)a;
+    } else {
+        t1004 = (((float)a + (float)(1.0f)) * (float)(*(float*)g_0169cc30));
+    }
+    *(float*)&(a) = (float)t1004;
+    if (t1004 > (float)0) {
+        *(float*)&(a) = (float)(((float)a + (float)(0.1f)));
+        if ((float)a > ((float)(((EA::Random::RandomLinearCongruential*)g_01601760)->*reinterpret_cast<float (EA::Random::RandomLinearCongruential::*)()>(static_cast<double (EA::Random::RandomLinearCongruential::*)()>(&EA::Random::RandomLinearCongruential::RandomDoubleUniform)))())) {
+            *(int*)(char*)out = 1;
             return;
         }
     }
-    *out = 0;
+    *(int*)(char*)out = 0;
 }
 
+struct il2c_vc0_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc1_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_gm2_s00ceee30 { int m(); };
+typedef int (il2c_gm2_s00ceee30::*il2c_gp2_s00ceee30)();
+struct il2c_vc3_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc4_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc5_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc6_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc7_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc8_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc9_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc10_s00ceee30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
 // @ 0x00ceee30
 double __stdcall FUN_00ceee30(void *city, void *b)
 {
-    if (*(u8 *)((u8 *)b + 0x89) == 0) {
-        u32 u4 = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
-        u32 u5 = ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b);
-        void *rm = SP::RelationshipManager();
-        int r = ((RelBook*)rm)->GetRelLevel(u5, u4, 1);
-        if (r <= 1)
-            return 0.0;
-    }
-
-    {
-        u8 *sub = (u8 *)city + 0x120;
-        char c = ((char(__thiscall *)(void *))(*(void ***)sub)[0x58 / 4])(sub);
-        if (c != 0) {
-            if (!((cCivilization_s00be_eb70*)b)->IsTimer108Elapsed())
-                return 0.0;
-            return 1.0;
+    if (*(unsigned char*)((char*)b + 137) == 0) {
+        int t1010 = (int)((il2c_vc0_s00ceee30*)city)->s19();
+        int t1017 = (int)((il2c_vc1_s00ceee30*)b)->s19();
+        int t1021 = (int)SP::RelationshipManager();
+        if (((int)((RelBook*)t1021)->GetRelLevel((unsigned int)t1017, (unsigned int)t1010, 1)) <= 1) {
+            return (double)((float)0);
         }
     }
-
-    {
-        int r = ((RelBook*)(SP::RelationshipManager()))->GetRelLevel(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
-        if (r >= 3)
-            return 1.0;
-        if (*(u8 *)((u8 *)b + 0x89) == 0 || r != 2)
-            return 0.0;
-
-        {
-            void *civ = ((SP::cCity*)city)->GetCivilization();
-            if (*(u8 *)((u8 *)civ + 0x8a) != 0)
-                return 0.0;
+    int t1036 = (int)(((il2c_gm2_s00ceee30*)(((int)((int)city + 288))))->*(*(il2c_gp2_s00ceee30*)&(*(int*)((char*)(((int)(*(int*)((char*)city + 288)))) + 88))))();
+    int t1039 = (int)b;
+    if ((unsigned char)t1036 == (unsigned char)0) {
+        int t1055 = (int)((RelBook*)((int)SP::RelationshipManager()))->GetRelLevel((unsigned int)(((il2c_vc4_s00ceee30*)city)->s19()), (unsigned int)(((il2c_vc3_s00ceee30*)t1039)->s19()), 1);
+        if (t1055 >= 3) {
+            return (double)((float)1);
         }
-
-        {
-            float f = ((RelBook*)(SP::RelationshipManager()))->GetRel(((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
-
-            void *nm = SP::NounManager();
-            void **list = (void **)((void *(__thiscall *)(void *))FUN_00b25ca0)(nm);
-            void **begin = (void **)list[0];
-            void **end = (void **)list[1];
-            int count = (int)(end - begin);
-            int i;
-
-            for (i = 0; i < count; ++i) {
-                void *pi = begin[i];
-                u32 a = ((u32(__thiscall *)(void *))(*(void ***)city)[0x4c / 4])(city);
-                u32 bb = ((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi);
-                if (bb != a && pi != b && *(u8 *)((u8 *)pi + 0x8a) == 0) {
-                    double f2 = ((RelBook*)(SP::RelationshipManager()))->GetRel(((u32(__thiscall *)(void *))(*(void ***)pi)[0x4c / 4])(pi), ((u32(__thiscall *)(void *))(*(void ***)b)[0x4c / 4])(b), 1);
-                    if ((double)f < f2)
-                        return 0.0;
+        if (*(unsigned char*)((char*)b + 137) == 0) {
+            return (double)((float)0);
+        }
+        if (t1055 != 2) {
+            return (double)((float)0);
+        }
+        int t1059 = (int)((SP::cCity*)city)->GetCivilization();
+        if (*(unsigned char*)((char*)t1059 + 138) != 0) {
+            return (double)((float)0);
+        }
+        float t28 = (float)((RelBook*)((int)SP::RelationshipManager()))->GetRel((unsigned int)(((il2c_vc6_s00ceee30*)city)->s19()), (unsigned int)(((il2c_vc5_s00ceee30*)b)->s19()), (int)1);
+        float t48 = t28;
+        int t1125 = (int)((int (__fastcall*)(void*))&FUN_00b25ca0)((void*)(((int)(((int)SP::NounManager())))));
+        int t1088 = *(int*)t1125;
+        int t1127 = 0;
+        if (((int)(((int)(((int)(*(int*)((char*)t1125 + 4))) - t1088)) & (-4))) <= 0) {
+            return (double)((float)1);
+        }
+        do {
+            int t1092 = *(int*)((char*)t1088 + t1127*4);
+            if ((int)((il2c_vc8_s00ceee30*)t1092)->s19() != (int)((il2c_vc7_s00ceee30*)city)->s19()) {
+                if (t1092 != (int)b) {
+                    if (*(unsigned char*)((char*)t1092 + 138) == 0) {
+                        float t43 = (float)((RelBook*)((int)SP::RelationshipManager()))->GetRel((unsigned int)(((il2c_vc10_s00ceee30*)t1092)->s19()), (unsigned int)(((il2c_vc9_s00ceee30*)b)->s19()), (int)1);
+                        if (t43 > t48) {
+                            return (double)((float)0);
+                        }
+                    }
                 }
             }
-        }
-        return 1.0;
+            t1088 = *(int*)t1125;
+            t1127 = t1127 + 1;
+        } while (t1127 < ((int)(((int)(((int)(*(int*)((char*)t1125 + 4))) - t1088)) >> 2)));
+        return (double)((float)1);
     }
+    if ((unsigned char)((int)((cCivilization_s00be_eb70*)t1039)->IsTimer108Elapsed()) == (unsigned char)0) {
+        return (double)((float)0);
+    }
+    return (double)((float)1);
 }
 
 // @ 0x00ceefd0

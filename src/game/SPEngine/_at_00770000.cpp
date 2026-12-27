@@ -493,7 +493,7 @@ struct Vec14FixedBase {
 };
 struct Vec14Fixed : Vec14FixedBase {
     Elt14 mBuffer[16];          // +0x18
-    Vec14Fixed* assign(const Elt14* first, const Elt14* last, const Elt14* endHint);
+    void assign(const Elt14* first, const Elt14* last, const Elt14* endHint);
     void DoAssignFromIterator(const Elt14* first, const Elt14* last, IterTag_774f10);
     Vec14Fixed(const Elt14* first, const Elt14* last);
 };
@@ -512,28 +512,48 @@ struct cRuntimeModelBuilder {
     char setFlagA(int key, int unused);
     // @ 0x00776470
     char setFlagB(int key, int unused);
-    // @ 0x007764c0
-    int setBoneA(int unused, const float* v, float w, int unused2);
+    // 0x007764c0
+    void setBoneA(int unused, const float* v, float w, int unused2);
     // @ 0x00776520
-    int setBoneB(int unused, const float* v, float w, int unused2);
+    void setBoneB(int unused, const float* v, float w, int unused2);
 };
-int cRuntimeModelBuilder::setBoneA(int unused, const float* v, float w, int unused2) {
-    (void)unused;
-    (void)unused2;
-    *(float*)((char*)this + 0x120) = v[0];
-    *(float*)((char*)this + 0x124) = v[1];
-    *(float*)((char*)this + 0x128) = v[2];
-    *(float*)((char*)this + 0x12c) = w;
-    return *(const int*)(v + 2);   // original leaves v[2] in eax (copied via a stack temp)
+struct il2c_fs4 { float f0; float f1; float f2; float f3; };
+// @ 0x007764c0
+void cRuntimeModelBuilder::setBoneA(int unused, const float* v, float w, int unused2)
+{
+    char* self = (char*)this;
+    int a8 = (int)v;
+    float a12 = w;
+    il2c_fs4 v_g16;
+    float t1001;
+    float t1002;
+    float t1003;
+    float t1007;
+    t1001 = (float)(*(float*)((char*)((int)(a8))));
+    v_g16.f0 = (float)(t1001);
+    t1002 = (float)(*(float*)((char*)((int)(a8)) + 4));
+    v_g16.f1 = (float)(t1002);
+    t1003 = (float)(*(float*)((char*)((int)(a8)) + 8));
+    v_g16.f2 = (float)(t1003);
+    t1007 = (float)((float)(a12));
+    v_g16.f3 = (float)(t1007);
+    *(il2c_fs4*)((char*)((int)(self)) + 288) = v_g16;
+    return;
 }
-int cRuntimeModelBuilder::setBoneB(int unused, const float* v, float w, int unused2) {
-    (void)unused;
-    (void)unused2;
-    *(float*)((char*)this + 0x12c) = v[0];
-    *(float*)((char*)this + 0x130) = v[1];
-    *(float*)((char*)this + 0x134) = v[2];
-    *(float*)((char*)this + 0x138) = w;
-    return *(const int*)(v + 2);   // original leaves v[2] in eax (copied via a stack temp)
+// @ 0x00776520
+void cRuntimeModelBuilder::setBoneB(int unused, const float* v, float w, int unused2)
+{
+    struct Float4 { float x, y, z, w; };
+    Float4 value;
+    float x = v[0];
+    value.x = x;
+    float y = v[1];
+    value.y = y;
+    float z = v[2];
+    value.z = z;
+    float weight = w;
+    value.w = weight;
+    *(Float4*)((char*)this + 0x12c) = value;
 }
 struct RCObj { void** vptr; volatile long rc; };
 inline void RC_AddRef(RCObj* o) { _InterlockedExchangeAdd(&o->rc, 1); }
@@ -1903,33 +1923,39 @@ extern "C" void sort_range(SortElem* first, SortElem* last, SortCompare compare)
     }
 }
 
+namespace EA { namespace XHTML { namespace Layout {
+struct TableColumn;
+struct FalseType;
+template <class T> struct GenericIterator;
+GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first, GenericIterator<const TableColumn> last,
+                                              GenericIterator<TableColumn> dst, FalseType);   // UTFSpore_Win32/Table.cpp
+}}}
 // @ 0x00774a60
-Vec14Fixed* Vec14Fixed::assign(const Elt14* first, const Elt14* last, const Elt14* endHint)
+void Vec14Fixed::assign(const Elt14* first, const Elt14* last, const Elt14* endHint)
 {
     (void)endHint;
+    Vec14Fixed* __restrict self = this;
     unsigned n = (unsigned)(last - first);
-    if (n > (unsigned)(mpCapacity - mpBegin)) {
-        Elt14* p = Alloc14Range(n, first, last);
-        if (mpBegin && mpBegin != mpFixed)
-            operator delete[](mpBegin);
-        mpBegin = p;
-        mpEnd = p + n;
-        mpCapacity = p + n;
-    } else {
-        unsigned size = (unsigned)(mpEnd - mpBegin);
-        if (n > size) {
-            // Copy the existing tail, then construct the remaining elements
-            // in the spare capacity.
-            Elt14* mid = const_cast<Elt14*>(first) + size;
-            copy_Rec20((Rec20 const*)first, (Rec20 const*)mid, (Rec20*)mpBegin);
-            for (unsigned i = size; i < n; ++i)
-                mpBegin[i] = first[i];
-            mpEnd = mpBegin + n;
-        } else {
-            mpEnd = (Elt14*)copy_Rec20((Rec20 const*)first, (Rec20 const*)last, (Rec20*)mpBegin);
-        }
+    if (n > (unsigned)(self->mpCapacity - self->mpBegin)) {
+        Elt14* p = self->Alloc14Range(n, first, last);
+        if (self->mpBegin && self->mpBegin != self->mpFixed)
+            operator delete[](self->mpBegin);
+        Elt14* const newEnd = p + n;
+        self->mpBegin = p;
+        self->mpEnd = newEnd;
+        self->mpCapacity = newEnd;
+        return;
     }
-    return this;
+    unsigned size = (unsigned)(self->mpEnd - self->mpBegin);
+    if (n <= size) {
+        self->mpEnd = (Elt14*)copy_Rec20((Rec20 const*)first, (Rec20 const*)last, (Rec20*)self->mpBegin);
+        return;
+    }
+    const Elt14* mid = first + size;
+    copy_Rec20((Rec20 const*)first, (Rec20 const*)mid, (Rec20*)self->mpBegin);
+    ((void (__cdecl*)(...))&EA::XHTML::Layout::CopyTableColumns)(
+        (int)&last, (int)mid, *(volatile int*)&last, (int)self->mpEnd, (int)last);
+    self->mpEnd = (Elt14*)last;
 }
 
 // @ 0x00774b50
@@ -2405,47 +2431,70 @@ bool cShaderPreviewA::SetSlot(int mode, uint32_t k0, uint32_t k1, int* pNext)
     return false;
 }
 
+struct il2c_vc0_s007775a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual int s15();
+};
 // @ 0x007775a0
 bool cShaderPreviewB::SetSlot(int mode, uint32_t k0, uint32_t k1, int* pNext)
 {
-    *pNext = mode + 1;
-    switch (mode) {
-    case 0: case 1: case 2: case 3:
-        g.b.mode = (uint16_t)mode;
-        g.b.flagA = 1;
-        flag174 = 0;
+    bool t1027;
+    bool t1036;
+    int t1006 = (int)this;
+    *(int*)(char*)pNext = (int)(((int)((int)mode + 1)));
+    int il2c_f1 = 0;
+    int il2c_f2 = 0;
+    switch ((unsigned int)((int)(mode))) {
+      case 0:
+      case 1:
+      case 2:
+      case 3:
+        *(unsigned short*)((char*)t1006 + 296) = (unsigned short)((unsigned short)mode);
+        *(unsigned char*)((char*)t1006 + 316) = 1;
+        flag174 = (unsigned char)(0);
+        il2c_f1 = 1;
         break;
-    default:
-        g.b.mode = 1;
-        g.b.flagA = 1;
-        flag174 = 0;
-        break;
-    case 6: case 7: case 8: case 9:
-        g.b.mode = (uint16_t)(mode - 6);
-        g.b.flagA = 1;
+      case 6:
+      case 7:
+      case 8:
+      case 9:
+        *(unsigned short*)((char*)t1006 + 296) = (unsigned short)((unsigned short)((int)mode + (-6)));
+        *(unsigned char*)((char*)t1006 + 316) = 1;
         flag174 = 1;
+        il2c_f2 = 1;
         break;
     }
-    if ((k0 & k1) == 0xffffffff) {
-        g.b.key[0] = 0xffffffff; g.b.key[1] = 0xffffffff;
-        return true;
-    }
-    if (k0 == 0x11330cf && k1 == 0) {
-        g.b.key[0] = k0;
-        g.b.key[1] = 0;
-        if (res17c->IsReady()) {
-            g.b.flagA = 0;
-            g.b.flagB = 1;
+    if (il2c_f2 == 0) {
+        if (il2c_f1 == 0) {
+            *(unsigned short*)((char*)t1006 + 296) = (unsigned short)(1);
+            *(unsigned char*)((char*)t1006 + 316) = (unsigned char)(1);
+            flag174 = (unsigned char)(0);
         }
-        return true;
     }
-    ResKey key; key.a = k0; key.b = k1;
-    if (LoadTexture(key)) {
-        g.b.key[0] = k0;
-        g.b.key[1] = k1;
-        return true;
+    int t1017 = (-1);
+    if (((int)k0 & (int)k1) != t1017) {
+        if ((int)k0 == 18034895 && (int)k1 == 0) {
+            *(int*)((char*)t1006 + 288) = (int)k0;
+            *(int*)((char*)t1006 + 292) = 0;
+            if ((unsigned char)((int)((il2c_vc0_s007775a0*)(*(int*)&res17c))->s15()) != (unsigned char)0) {
+                *(unsigned char*)((char*)t1006 + 316) = (unsigned char)(0);
+                *(unsigned char*)((char*)t1006 + 317) = 1;
+            }
+        } else {
+            if ((unsigned char)((int)(((cShaderBase*)t1006)->*reinterpret_cast<int (cShaderBase::*)(uint32_t, uint32_t)>(&cShaderBase::LoadTexture))(k0, k1)) != (unsigned char)0) {
+                *(int*)((char*)t1006 + 288) = (int)k0;
+                *(int*)((char*)t1006 + 292) = (int)k1;
+            } else {
+                return false;
+            }
+        }
+    } else {
+        *(int*)((char*)t1006 + 288) = t1017;
+        *(int*)((char*)t1006 + 292) = t1017;
     }
-    return false;
+    return true;
 }
 
 // @ 0x00777840
@@ -3211,29 +3260,45 @@ void rw::graphics::RWShader_SetShConst_projector(unsigned reg, unsigned count, i
     float v[12];
     int obj = (int)FUN_011f1120();
     if (obj != 0) {
-        v[0] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xc);
-        v[1] = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xe);
-        v[2] = 1.0f / v[0];
-        v[3] = 1.0f / v[1];
+        float one = 1.0f;
+        float w = (float)*(unsigned short*)(*(int*)(obj + 0x40) + 0xc);
+        v[0] = w;
+        float h = (float)*(unsigned short*)(*(volatile int*)(obj + 0x40) + 0xe);
+        v[1] = h;
+        v[2] = one / w;
+        v[3] = one / h;
         if (count > 1) {
-            float pw = (float)*(unsigned short*)(obj + 0x80);
-            float ph = (float)*(unsigned short*)(obj + 0x84);
-            float angle = (float)atan2(*(float*)(obj + 0x5c), 1.0f);
-            v[4] = pw;
-            v[5] = ph;
-            v[6] = 1.0f / pw;
-            v[7] = 1.0f / ph;
+            int ph = *(unsigned short*)(obj + 0x84);
+            int pw = *(unsigned short*)(obj + 0x80);
+            double angle = atan2((double)*(float*)(obj + 0x5c), (double)1.0f);
+            float fw = (float)pw;
+            v[4] = fw;
+            float fh = (float)(unsigned short)ph;
+            v[5] = fh;
+            v[6] = one / fw;
+            v[7] = one / fh;
             v[8] = *(float*)(obj + 0x70);
             v[9] = *(float*)(obj + 0x74);
-            v[10] = (360.0f / gPi) * angle;
+            v[11] = one;
+            v[10] = (float)(angle * (double)(360.0f / gPi));
         }
-        v[11] = 1.0f;
     } else {
-        v[1] = gFallbackShaderVec4[0];  v[2] = gFallbackShaderVec4[1];  v[3] = gFallbackShaderVec4[2];
-        v[4] = gFallbackShaderVec4[3];
-        v[5] = gFallbackShaderVec4[0];  v[6] = gFallbackShaderVec4[1];  v[7] = gFallbackShaderVec4[2];
-        v[8] = gFallbackShaderVec4[3];
-        v[9] = gFallbackShaderVec4[0];  v[10] = gFallbackShaderVec4[1]; v[11] = gFallbackShaderVec4[2];
+        int c0 = *(int*)&gFallbackShaderVec4[0];
+        int c1 = *(int*)&gFallbackShaderVec4[1];
+        int c2 = *(int*)&gFallbackShaderVec4[2];
+        int c3 = *(int*)&gFallbackShaderVec4[3];
+        *(int*)&v[3] = c3;
+        *(int*)&v[7] = c3;
+        *(int*)&v[11] = c3;
+        *(int*)&v[0] = c0;
+        *(int*)&v[1] = c1;
+        *(int*)&v[2] = c2;
+        *(int*)&v[4] = c0;
+        *(int*)&v[5] = c1;
+        *(int*)&v[6] = c2;
+        *(int*)&v[8] = c0;
+        *(int*)&v[9] = c1;
+        *(int*)&v[10] = c2;
     }
     if (isVS)
         SETVS(g_d3dDevice, reg, v, count);

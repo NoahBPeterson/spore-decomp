@@ -1,4 +1,5 @@
 #include "game/types.h"
+#include <string.h>
 #include "EA/Variant.h"
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
@@ -683,26 +684,67 @@ EA::Variant& EA::Variant::operator=<unsigned int>(const unsigned int& v)
     return *this;
 }
 
+#pragma optimize("y", off)
+#pragma intrinsic(wcscmp)
+extern "C" unsigned char g_013cc4e0[];
+extern "C" unsigned char g_013f01bc[];
+extern "C" unsigned char g_013f3aa8[];
+extern "C" unsigned char g_013f3ab0[];
+extern "C" unsigned char g_013f3abc[];
+#include "SPGonzago/StandInCallees.h"
+#pragma pack(push, 1)
+struct Fr0_00542980 {
+    int dead0[13];
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    int v_l36;
+    int v_l32[4];
+    unsigned short v_l16;
+    unsigned short v_l14;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_00542980 {
+    int dead0[1];
+};
+#pragma pack(pop)
+namespace s00546160 { namespace s00546880 { struct D_00546880 { int FUN_00546880(int); }; } }
 // @ 0x00542980
 namespace SP { namespace Feed {
 void AtomParser_s0054_2980::EndLink()
 {
-    if (mpCurLink) {
-        ((EA::Variant*)&mpCurLink->mValue)->operator=(*(const EA::Variant*)&EA::VariantE());
-        if (wcscmp(mpCurLink->mType.c_str(), L"int") == 0) {
-            int value;
-            if (swscanf(mCharacterData.c_str(), L"%d", &value) == 1)
-                *(EA::Variant*)&mpCurLink->mValue = value;
-        } else if (wcscmp(mpCurLink->mType.c_str(), L"float") == 0) {
-            float value;
-            if (swscanf(mCharacterData.c_str(), L"%f", &value) == 1)
-                *(EA::Variant*)&mpCurLink->mValue = value;
+    Fr0_00542980 fb;
+    Fr1_00542980 fa;
+    if ((int)mpCurLink != 0) {
+        fb.v_l16 = 0;
+        fb.v_l14 = 0;
+        ((EA::Variant*)(int)((int)mpCurLink + 32))->operator=(*(EA::Variant const*)((unsigned int)&fb.v_l32));
+        if ((int)((int)fb.v_l16 & 4) != 0) {
+            ((EA::Variant*)(int)&fb.v_l32)->Destruct(false);
         }
-        if (mpCurLink->mValue.mTypeId == 0)
-            mpCurEntry->mLinkList.erase(mpCurLink);
+        fb.v_l36 = *(int*)((char*)mpCurLink + 16);
+        if (((int)((int)wcscmp((const wchar_t*)(fb.v_l36), (const wchar_t*)(int)g_013f3abc))) == 0) {
+            fb.v_l40 = *(int*)((char*)this + 16);
+            if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((fb.v_l40), (int)g_013f01bc, ((int)&fb.v_l8))) == 1) {
+                ((EA::Variant*)(int)((int)mpCurLink + 32))->operator=<int>(*(const int*)&fb.v_l8);
+            }
+        } else {
+            fb.v_l44 = *(int*)((char*)mpCurLink + 16);
+            if (((int)((int)wcscmp((const wchar_t*)(fb.v_l44), (const wchar_t*)(int)g_013f3ab0))) == 0) {
+                fb.v_l48 = *(int*)((char*)this + 16);
+                if ((((int (__cdecl*)(...))(*(int*)g_013cc4e0))((fb.v_l48), (int)g_013f3aa8, ((int)&fb.v_l12))) == 1) {
+                    ((::Variant_s00430e70*)(int)((int)mpCurLink + 32))->SetFloat((const float*)&fb.v_l12);
+                }
+            }
+        }
+        if ((int)*(unsigned short*)((char*)mpCurLink + 50) == 0) {
+            ((s00546160::s00546880::D_00546880*)(int)((int)mpCurEntry + 120))->FUN_00546880((int)mpCurLink);
+        }
         mpCurLink = 0;
     }
 }
+#pragma optimize("", on)
 }}  // namespace SP::Feed
 
 // @ 0x00542b80

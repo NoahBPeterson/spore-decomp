@@ -65,7 +65,7 @@ struct Group {
     void Pause(bool pause);                        // 0x00a13650
     bool GetProperty(u32 id, float& out);          // 0x00a137b0
     bool HasProperty(u32 id);                      // 0x00a13800
-    bool DisconnectPrimitive(u32 id, void* prim);  // 0x00a13840
+    void DisconnectPrimitive(u32 id, void* prim);  // 0x00a13840
     bool Subscribe(void* m);                       // 0x00a138f0
     bool Unsubscribe(void* m);                     // 0x00a13b40
     bool Empty(u32 id, void* m);                   // 0x00a13c40
@@ -553,33 +553,123 @@ struct PHTableC_s00a13b40 {
     HashIter* EraseC(HashIter* out, HashIterC_s00a13b40 it);   // 0x00d2c9f0
 };
 
+struct il2c_vc0_s00a13840 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc1_s00a13840 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00a13840 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11(int);
+};
+struct il2c_vc3_s00a13840 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7(int, int);
+};
 // @ 0x00a13840
-bool Group::DisconnectPrimitive(u32 id, void* prim)
+void Group::DisconnectPrimitive(u32 a4, void* prim)
 {
-    PHTable* t = &mAggregates;
-    HashIter it = t->find(id);
-    if (it.node == t->mpBuckets[t->mnBucketCount])
-        return false;
-
-    void* reg = it.node->value;
-    void** sub = (void**)((char*)reg + 4);
-    ((void (__thiscall*)(void*, void*))(*(void***)sub)[5])(sub, prim);
-    if (((int (__thiscall*)(void*))(*(void***)sub)[6])(sub) == 0) {
-        ((void (__thiscall*)(void*, int))(*(void***)reg)[11])(reg, 0);
-
-        PHTable* mt = &mMixees;
-        it = mt->begin();
-        PHNode* n = it.node;
-        PHNode** bucket = it.bucket;
-        PHNode* end = mt->mpBuckets[mt->mnBucketCount];
-        while (n != end) {
-            void* v = n->value;
-            ((void (__thiscall*)(void*, void*, void*))(*(void***)v)[7])(v, prim, reg);
-            n = n->next;
-            if (!n) { do { n = *++bucket; } while (!n); }
+    int a8 = (int)prim;
+    int t1003;
+    int t1004;
+    int t1005;
+    int v_l8[2];
+    int t1006;
+    int t1007;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1017;
+    int t1019;
+    int t1020;
+    int t1026;
+    int t1027;
+    int t1033;
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1047;
+    int t1048;
+    int t1050;
+    t1003 = (int)this;
+    t1004 = (int)((int)&a4);
+    t1005 = (int)((int)&v_l8);
+    t1006 = (int)(t1003 + (int)5180);
+    t1007 = (int)(t1006);
+    (((PHTable*)t1007)->*reinterpret_cast<void (PHTable::*)(void*, void*) const>(&PHTable::find))((void*)t1005, (void*)t1004);
+    t1011 = (int)(*(int*)((char*)(t1006) + 8));
+    t1012 = (int)(*(int*)((char*)(t1006) + 4));
+    t1013 = (int)((*(int*)&v_l8[0]));
+    if (t1013 != (int)*(int*)((char*)(t1012) + (t1011)*4)) {
+        t1015 = (int)(*(int*)((char*)(t1013) + 4));
+        t1017 = (int)((int)(a8));
+        t1019 = (int)(t1015 + (int)4);
+        t1020 = (int)(t1019);
+        ((il2c_vc0_s00a13840*)(t1020))->s5((int)(t1017));
+        t1026 = (int)(t1019);
+        t1027 = (int)((il2c_vc1_s00a13840*)(t1026))->s6();
+        if (t1027 == (int)0) {
+            t1033 = (int)(t1015);
+            ((il2c_vc2_s00a13840*)(t1033))->s11((int)((int)0));
+            t1037 = (int)((int)&v_l8);
+            t1038 = (int)(t1003 + (int)20);
+            t1039 = (int)(t1038);
+            (((PHTable*)t1039)->*reinterpret_cast<void (PHTable::*)(void*) const>(&PHTable::begin))((void*)t1037);
+            t1043 = (int)(*(int*)((char*)(t1038) + 8));
+            t1044 = (int)(*(int*)((char*)(t1038) + 4));
+            t1045 = (int)(*(int*)((char*)(t1044) + (t1043)*4));
+            t1046 = (int)((*(int*)&v_l8[0]));
+            if (t1046 != t1045) {
+                t1047 = (int)((*(int*)&v_l8[1]));
+                do {
+                    t1048 = (int)(*(int*)((char*)(t1046) + 4));
+                    t1050 = (int)((int)(a4));
+                    ((il2c_vc3_s00a13840*)(t1048))->s7((int)(t1050), (int)(t1015));
+                    t1046 = (int)(*(int*)((char*)(t1046) + 8));
+                    if (t1046 == (int)0) {
+                        do {
+                            t1046 = (int)(*(int*)((char*)(t1047) + 4));
+                            t1047 = (int)(t1047 + (int)4);
+                        } while (t1046 == (int)0);
+                    }
+                } while (t1046 != t1045);
+            }
         }
     }
-    return true;
+    return;
 }
 
 // @ 0x00a138f0

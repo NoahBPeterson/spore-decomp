@@ -640,6 +640,7 @@ class cISPUICursorAttachment;
 struct cSPUICursorManager {  // defined in Spui/SPUICursorManager.cpp
     bool SetCursorAttachment(cISPUICursorAttachment*);
     bool SetLocalCursor(unsigned int);  // 0x00801bb0
+    bool SetCursorVisibility(unsigned char visible);  // 0x008013d0
 };
 struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
     void DeallocateSelf();  // 0x00933960
@@ -3707,7 +3708,7 @@ struct cSharedPayload {
     void Destroy() {}
     int Release()
     {
-        mRefCount.Decrement();
+        _InterlockedDecrement(&mRefCount.mValue);
         if (mRefCount.GetValue() < 1) {
             mRefCount.Increment();
             Destroy();
@@ -3836,6 +3837,7 @@ struct cSPEditorBlock {
     virtual void Dtor();
     virtual int AddRef();
     virtual int Release();
+    void RecursiveFlagC();                 // 0x0044efb0
     char pad4[0x10 - 4];
     cMWModel* mModel;                   // +0x10
     char pad14[0x48 - 0x14];
@@ -15770,26 +15772,46 @@ void SP::cAppModeEditorBase_s0058_5d40::CaptureGIF(EmptyStr_s0058_5d40* name)
     StrSprintf((BasicString8*)name, "%s", name8);
 }
 
+struct il2c_vc0_s00580c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_vc1_s00580c10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12();
+};
+extern "C" unsigned char g_013cc4f0[];
+extern "C" unsigned char g_013f5c24[];
+extern "C" unsigned char g_013f5c44[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" void __cdecl FUN_00931250(...);
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00580c10
 void FUN_00580c10(wchar_t* out)
 {
-    IAuth* auth = (IAuth*)SP::Pollen::AuthManager();
-    if (auth->Slot24()) {
-        wcsncpy(out, L"EditorOfflineUser", 0x100);
+    int v_l16[4];
+    int t1002 = (int)SP::Pollen::AuthManager();
+    if ((unsigned char)((int)((il2c_vc0_s00580c10*)t1002)->s9()) != (unsigned char)0) {
+        ((void (__cdecl*)(...))(*(int*)g_013cc4f0))((int)out, (int)g_013f5c44, 256);
         return;
     }
-    void* vtbl = *(void**)auth;
-    string16_s0058_02f0 name;
-    name.mpBegin = gEmptyString16;
-    name.mpEnd = gEmptyString16;
-    typedef void* (__thiscall *GetNameFn)(void*);
-    void* getFn = *(void**)((char*)vtbl + 0x30);
-    name.mpCapacity = gEmptyString16 + 1;
-    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&name)->sprintf(L"EditorUser_%hs", *(int*)((GetNameFn)getFn)(auth));
-    EA_IO_MakeFileNameValid(name.mpBegin, out, 4);
-    int bytes = (int)((char*)name.mpCapacity - (char*)name.mpBegin);
-    if ((bytes & ~1) > 2 && name.mpBegin)
-        operator delete[](name.mpBegin);
+    il2c_vc1_s00580c10* __restrict rq1 = (il2c_vc1_s00580c10*)t1002;
+    (v_l16[0]) = (int)g_01667bac;
+    (v_l16[1]) = (int)g_01667bac;
+    int t1020 = t1002;
+    (v_l16[2]) = (int)g_01667bae;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)&v_l16)->sprintf((const wchar_t*)g_013f5c24, (unsigned int)*(int*)((int)rq1->s12()));
+    FUN_00931250((unsigned int)(v_l16[0]), out, 4);
+    int t1035 = (v_l16[0]);
+    if ((((v_l16[2]) - t1035) & (-2)) > 2) {
+        if (t1035 != 0) {
+            operator delete[]((void *)t1035);
+        }
+    }
 }
 
 namespace eastl {
@@ -19544,9 +19566,6 @@ void SP::cAppModeEditorBase_s0058_9ce0::Redo()
 bool SP::cAppModeEditorBase::OnKeyDown(unsigned int a, unsigned int b)
 { (void)a; (void)b; return 0; }
 
-// @ 0x0058b650
-bool SP::cAppModeEditorBase::OnMouseUp(unsigned int x, float y, float button, unsigned int flags)
-{ (void)x; (void)y; (void)button; (void)flags; return 0; }
 
 namespace SP { struct cSkinOwner; namespace EditorUtils {
 void RefreshLimbSkins(cSPEditorBlock_s004a_5970*, bool);           // 0x004a6660
@@ -23834,4 +23853,349 @@ void GO_005724e0::Serialize_005724e0(void* stream)
 {
     SP::cVarListSerializer s(this, (SP::cDataSerializerGeneric*)DAT_0150d100, SP::cVarListSerializer::kSignature);
     s.Serialize(*(SP::cIObjectDatabaseOStream*)stream);
+}
+
+// Declarations OnMouseUp uses.
+struct cSPEditorModel_s004a_0b70;
+void FUN_0048fde0(::cSPEditorBlock* block);                        // 0x0048fde0
+void FUN_4a1020(cSPEditorModel_s004a_0b70* model);               // 0x004a1020
+namespace SP {
+struct cSPEditorBlock_s004a_5970;
+namespace EditorUtils { cSPEditorBlock_s004a_5970* GetSymmetryRoot(cSPEditorBlock_s004a_5970*); }   // 0x004a6310
+class IMessageManager { public: void RefreshLinked(IMessageManager* block); };   // 0x00438a40
+}
+struct CursorTable;
+CursorTable* GetCursorTable();                                   // 0x0067cab0
+struct il2c_vc0_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, float, float, int);
+};
+struct il2c_vc1_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc2_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4(int, float, float, int);
+};
+struct il2c_vc3_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc4_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+};
+struct il2c_vc5_0058b650 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc6_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc7_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc8_0058b650 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+
+// @ 0x0058b650
+bool SP::cAppModeEditorBase::OnMouseUp(unsigned int nButton, float x, float y, unsigned int nFlags)
+{
+    SP::cSPEditorBlock*& selectedBlock = this->mSelectedBlock.mpObject;
+    int t1004;
+    bool t1006;
+    int t1008;
+    int t1010;
+    int t1011;
+    bool t1022;
+    int t1062;
+    int t1084;
+    int t1085;
+    int t1086;
+    unsigned char t48;
+    unsigned char t50;
+    unsigned char t1093;
+    unsigned char t57;
+    unsigned char t63;
+    int t1144;
+    unsigned char t109;
+    unsigned char t1208;
+    bool t1229;
+    t1004 = (int)((char*)this);
+    if ((int)(nButton) != (int)*(int*)((char*)(t1004) + 52)) {
+        t1006 = false;
+        return (t1006);
+    }
+    t1008 = (int)(*(int*)((char*)(t1004) + 796));
+    t1010 = (int)((int)0);
+    t1011 = (int)(t1008 - t1010);
+    *(int*)((char*)(t1004) + 52) = (int)(t1010);
+    switch ((unsigned int)(t1011)) {
+      case 2:
+        t1008 = (int)(*(int*)((char*)(t1004) + 124));
+        ((il2c_vc0_0058b650*)(t1008))->s5((int)((int)(nButton)), x, y, (int)(nFlags));
+        t1022 = false;
+        return (t1022);
+      case 0:
+        t1011 = (int)SP::MessageServer();
+        t1008 = (int)(t1011);
+        ((il2c_vc1_0058b650*)(t1008))->s5((int)((int)76437778), (int)(t1010), (int)(t1010));
+        if ((int)(nButton) != (int)1001) {
+            if ((int)(nButton) != (int)1000 || (int)*(int*)((char*)(t1004) + 328) != t1010) {
+                t1011 = (int)((int)(nButton));
+                switch ((unsigned int)(t1011)) {
+                  default:
+                    t1229 = false;
+                    return (t1229);
+                  case 1000:
+                  case 1002:
+                    if ((int)*(int*)((char*)(t1004) + 328) == t1010) {
+                        t1229 = false;
+                        return (t1229);
+                    }
+                    t1008 = (int)selectedBlock;
+                    if (t1008 != t1010) {
+                        if ((int)*(int*)((char*)(t1008) + 1004) != t1010) {
+                            SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970*)t1008);
+                        }
+                    }
+                    t1011 = (int)(*(int*)((char*)(t1004) + 152));
+                    t1008 = (int)((SP::cSPEditorModel*)(t1011))->GetBlockCount();
+                    t1011 = (int)(t1008);
+                    if (t1011 > (int)0) {
+                        do {
+                            ((mig_0044e980::TransformSource*)((SP::cSPEditorModel*)((int)(*(int*)((char*)(t1004) + 152))))->GetBlock((unsigned int)(t1010)))->SetSymmetrySign(-2);
+                            t1010 = (int)(t1010 + (int)1);
+                        } while (t1010 < t1011);
+                    }
+                    t1008 = (int)selectedBlock;
+                    if (t1008 != (int)0) {
+                        SetSymmetricBlocksUIState((cSPEditorBlock_s004a_7c30*)t1008, 0, 0);
+                    }
+                    t1011 = (int)((int)(nFlags));
+                    t1008 = (int)(*(int*)((char*)(t1004) + 328));
+                    t1062 = (int)((il2c_vc2_0058b650*)(t1008))->s4((int)((int)(nButton)), x, y, (int)(t1011));
+                    t1011 = (int)(*(int*)((char*)(t1004) + 328));
+                    *(unsigned char*)&(nFlags) = (unsigned char)((unsigned char)(t1062));
+                    t1008 = (int)((il2c_vc3_0058b650*)(t1011))->s13();
+                    if ((unsigned char)(t1008) != (unsigned char)0) {
+                        if (selectedBlock != 0) {
+                            KillSeti(1002294474);
+                        }
+                    }
+                    t1062 = (int)(*(int*)((char*)(t1004) + 152));
+                    FUN_4a1020((cSPEditorModel_s004a_0b70*)t1062);
+                    if ((unsigned char)*(unsigned char*)((char*)(t1004) + 224) != (unsigned char)0) {
+                        t1011 = (int)(t1004);
+                        ((cAppModeEditorBase_s0057_d710*)(t1011))->SetTorsoIsSelected(true);
+                    } else {
+                        t1008 = (int)(*(int*)((char*)(t1004) + 220));
+                        t1062 = (int)selectedBlock;
+                        if (t1062 == t1008) {
+                            do {
+                                if (t1062 != (int)0) {
+                                    t1084 = (int)(*(int*)((char*)(t1062) + 3528));
+                                    t1085 = (int)(t1084);
+                                    t1086 = (int)((unsigned int)(t1085) >> (int)2);
+                                    t48 = (unsigned char)((unsigned char)(t1086) & (unsigned char)1);
+                                    if (t48 == (unsigned char)0) {
+                                        t1085 = (int)((unsigned int)(t1084) >> (int)1);
+                                        t50 = (unsigned char)((unsigned char)(t1085) & (unsigned char)1);
+                                        if (t50 == (unsigned char)0) {
+                                            t1011 = (int)(t1062);
+                                            t1084 = (int)(t1004);
+                                            ((cEditorBase*)(t1084))->SetSelectedBlock((::EditorBlock*)t1011, 1);
+                                            break;
+                                        }
+                                    }
+                                }
+                                t1011 = (int)((int)0);
+                                t1086 = (int)(t1004);
+                                ((cEditorBase*)(t1086))->SetSelectedBlock((::EditorBlock*)t1011, 1);
+                            } while (0);
+                        } else {
+                            t1011 = (int)(t1008);
+                            t1008 = (int)(t1004);
+                            ((cEditorBase*)(t1008))->SetSelectedBlock((::EditorBlock*)t1011, 1);
+                        }
+                    }
+                    t1062 = (int)selectedBlock;
+                    t1093 = (unsigned char)((int)0);
+                    if (t1062 != (int)0) {
+                        t1011 = (int)(*(int*)((char*)(t1062) + 3528));
+                        t1085 = (int)((unsigned int)(t1011) >> (int)2);
+                        t57 = (unsigned char)((unsigned char)(t1085) & (unsigned char)1);
+                        if (t57 != (unsigned char)0) {
+                            t1084 = (int)(*(int*)((char*)(t1062) + 828));
+                            if (t1084 != (int)0) {
+                                ((SP::IMessageManager*)(t1084))->RefreshLinked((SP::IMessageManager*)t1062);
+                            }
+                            t1093 = (unsigned char)((int)1);
+                        } else if (selectedBlock != 0) {
+                            t1086 = (int)(*(volatile int*)((char*)(t1062) + 3528));
+                            t1008 = (int)((unsigned int)(t1086) >> (int)1);
+                            t63 = (unsigned char)((unsigned char)(t1008) & (unsigned char)1);
+                            if (t63 == (unsigned char)0) {
+                                t1011 = (int)(t1062);
+                                ((::cSPEditorBlock*)(t1011))->RecursiveFlagC();
+                                t1062 = (int)selectedBlock;
+                                do {
+                                    if (t1062 != (int)0) {
+                                        t1085 = (int)SP::EditorUtils::IsLimbConnected((SP::cSPEditorBlock_s004a_5970*)t1062);
+                                        if ((unsigned char)(t1085) != (unsigned char)0) {
+                                            if ((unsigned char)*(unsigned char*)((char*)(t1004) + 689) == (unsigned char)0) {
+                                                SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970*)t1062);
+                                                break;
+                                            }
+                                        }
+                                    }
+                                    SP::EditorUtils::GetSymmetryRoot((SP::cSPEditorBlock_s004a_5970*)t1062);
+                                } while (0);
+                                t1084 = (int)selectedBlock;
+                                if ((int)*(int*)((char*)(t1084) + 1004) != (int)0) {
+                                    t1084 = (int)SP::EditorUtils::GetLimbRoot((SP::cSPEditorBlock_s004a_5970*)t1084);
+                                }
+                                FUN_0048fde0((::cSPEditorBlock*)t1084);
+                            }
+                        }
+                    }
+                    t1086 = (int)(*(int*)((char*)(t1004) + 328));
+                    ((il2c_vc4_0058b650*)(t1086))->s12();
+                    t1008 = (int)(*(int*)((char*)(t1004) + 328));
+                    if (t1008 != (int)0) {
+                        *(int*)((char*)(t1004) + 328) = (int)((int)0);
+                        ((il2c_vc5_0058b650*)(t1008))->s1();
+                    }
+                    t1011 = (int)(t1004);
+                    ((void(__thiscall*)(void*))FUN_00577520)((void*)t1011);
+                    
+                    t1085 = (int)(t1004);
+                    EditorPickResult pick = ((SP::cAppModeEditorBase_s0057_af00*)(t1085))->Pick(x, y, false);
+                    t1084 = (int)((((int*)&pick)[1]));
+                    do {
+                        if (t1084 != (int)0 && (t1144 = (int)(t1084 + (int)100), (int)*(int*)((char*)(t1144)) != (int)0)) {
+                            t1086 = (int)GetBoneForHandle((IObjV**)t1144);
+                            t1008 = (int)(t1086);
+                            t1011 = (int)(t1008);
+                            t1062 = (int)((n58ba60::cHandle*)(t1011))->GetEditorBlock();
+                            t1085 = (int)(t1062);
+                            if (t1008 != (int)0) {
+                                t1086 = (int)(t1008);
+                                t1011 = (int)((il2c_vc6_0058b650*)(t1086))->s4();
+                                if (t1011 == (int)84839971) {
+                                    t1062 = (int)(*(int*)((char*)(t1004) + 336));
+                                    t1086 = (int)(t1008);
+                                    SP::EditorUtils::RebuildLimbSkins((SP::cSPEditorBlock_s004a_5970*)((n58ba60::cHandle*)(t1086))->GetEditorBlock(), (SP::cSkinOwner*)t1062);
+                                }
+                                t1011 = (int)(t1008);
+                                t1062 = (int)((il2c_vc7_0058b650*)(t1011))->s4();
+                                if (t1062 == (int)84580668) {
+                                    *(unsigned char*)((char*)(t1004) + 320) = (unsigned char)((int)0);
+                                }
+                                t1086 = (int)(t1004);
+                                ((SP::cAppModeEditorBase_s0057_3520*)(t1086))->SetRolloverHandle((SP::cSPEditorHandle_s0057_3520*)t1008, 1);
+                                break;
+                            }
+                        } else {
+                            t1085 = (int)((((int*)&pick)[0]));
+                        }
+                        if (t1085 != (int)0) {
+                            t1008 = (int)SP::EditorUtils::IsLimbConnected((SP::cSPEditorBlock_s004a_5970*)t1085);
+                            if ((unsigned char)(t1008) != (unsigned char)0) {
+                                t1011 = (int)(*(int*)((char*)(t1004) + 336));
+                                SP::EditorUtils::RebuildLimbSkins((SP::cSPEditorBlock_s004a_5970*)t1085, (SP::cSkinOwner*)t1011);
+                            }
+                        }
+                        t1062 = (int)(t1004);
+                        ((SP::cAppModeEditorBase_s0057_3520*)(t1062))->SetActiveBlock((SP::cEditorBlock*)t1085, -1);
+                    } while (0);
+                    t1085 = (int)(*(int*)((char*)(t1004) + 152));
+                    if ((unsigned char)*(unsigned char*)((char*)(t1085) + 81) != (unsigned char)0) {
+                        do {
+                            if ((unsigned char)*(unsigned char*)((char*)(t1004) + 689) != (unsigned char)0) {
+                                t1086 = (int)selectedBlock;
+                                t1008 = (int)(*(int*)((char*)(t1086) + 3528));
+                                t1011 = (int)((unsigned int)(t1008) >> (int)1);
+                                t109 = (unsigned char)((unsigned char)(t1011) & (unsigned char)1);
+                                if (t109 != (unsigned char)0) {
+                                    break;
+                                }
+                            }
+                            t1062 = (int)(t1004);
+                            ((SP::cAppModeEditorBase_s0058_5d40*)(t1062))->AddModelToUndoList(true, (SP::cStateRef_s0058_5d40*)0);
+                        } while (0);
+                    }
+                    t1085 = (int)selectedBlock;
+                    if (t1085 != (int)0) {
+                        selectedBlock = 0;
+                        ((il2c_vc8_0058b650*)(t1085))->s2();
+                    }
+                    if (t1093 != (unsigned char)0) {
+                        t1086 = (int)(t1004);
+                        ((SP::cAppModeEditorBase_s0058_9ce0*)(t1086))->Undo(0, 0);
+                    }
+                    return *(bool*)&nFlags;
+                }
+            }
+        }
+        ((::cSPUICursorManager*)GetCursorTable())->SetCursorVisibility(1);
+        *(unsigned char*)((char*)(t1004) + 691) = (unsigned char)((int)1);
+        if ((unsigned char)*(unsigned char*)((char*)(t1004) + 692) != (unsigned char)0) {
+            if ((unsigned char)*(unsigned char*)((char*)(t1004) + 233) != (unsigned char)0) {
+                t1084 = (int)(t1004);
+                ((SP::cAppModeEditorBase*)(t1084))->RemoveTorsoFromEffectsMask();
+                *(unsigned char*)((char*)(t1004) + 233) = (unsigned char)((int)0);
+            }
+            t1008 = (int)(t1004);
+            ((cEditorBase*)(t1008))->SetSelectedBlock((::EditorBlock*)t1010, 1);
+        }
+    }
+    t1229 = false;
+    return (t1229);
 }

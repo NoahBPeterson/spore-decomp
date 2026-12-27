@@ -329,11 +329,13 @@ struct IPxSource : IRefObj {
     virtual void v28();
     virtual IValue* Fetch(uint32_t a, uint32_t b);   // slot 0x2c
 };
-struct SwarmRef : IRefObj {
+// The constructor stores both vtables and clears the count itself, in its own order.
+struct __declspec(novtable) SwarmRef {
+    virtual void AddRef();
+    virtual void Release();
     int      mRefCount;     // +0x04
-    SwarmRef() { mRefCount = 0; }
 };
-struct MapInfo : SwarmRef {
+struct __declspec(novtable) MapInfo : SwarmRef {
     uint32_t m08;                       // +0x08
     uint32_t m0c;                       // +0x0c
     uint32_t m10;                       // +0x10  nesting counter (AddRef/Release)
@@ -1122,7 +1124,6 @@ float* cMapInfo_s00a7_5dd0::SampleVec3(float* out, uint32_t a)
 }
 }}
 
-// @ 0x00a76cf0
 extern "C" char g_1457620[];    // 0x01457620 Swarm::MapInfo vtable
 extern "C" char g_145761c[];    // 0x0145761c Swarm::MapInfo second vtable pointer
 
@@ -1154,15 +1155,16 @@ float cMapInfo_s00a7_5dd0::SampleByteOriented(const float* p)
 }
 }}
 
+// @ 0x00a76cf0
 __declspec(noinline) MapInfo::MapInfo()
 {
     *(void* volatile*)((char*)this + 4) = ((char*)kRefCountBaseVtbl);   // GmeRefCount base subobject
-    m08 = 0;
+    *(volatile uint32_t*)&m08 = 0;
     *(void* volatile*)this = g_1457620;
     *(void* volatile*)((char*)this + 4) = g_145761c;
     m0c = 0;
     m10 = 0;
-    m14 = 1;
+    *(volatile uint32_t*)&m14 = 1;
     m28 = 0xffffffff;
     m2c = 0xffffffff;
     m30 = 0xffffffff;
@@ -1180,11 +1182,13 @@ __declspec(noinline) MapInfo::MapInfo()
     m60 = g_1676da0;
     m64 = g_1676da4;
     m68 = g_1676da8;
-    m6c = g_1676dac;
+    float last = g_1676dac;
     mp70 = 0;
     mp74 = 0;
     mp78 = 0;
-    mp7c = 0;}
+    m6c = last;
+    mp7c = 0;
+}
 
 // Declarations the functions below use (from _at_00a70000.cpp).
 namespace EA {
@@ -1804,7 +1808,7 @@ void Add(MapDescription* d, IContext* ctx)
         }
         if (!o) return;
         o->AddRef();
-        result.p = o;
+        result.p = reinterpret_cast<IRefObj*>(o);
         break; }
     case 7: {
         MapInfoD4* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD4();

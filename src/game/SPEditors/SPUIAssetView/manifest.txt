@@ -5,7 +5,7 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  _LogEvent_673a567  006572f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?AsInterface@cSPUIAssetView@SP@@UAEPAXW4InterfaceId@COM@EA@@@Z  00657340  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?LogEvent_4e79d7d1@@YA_NXZ  00657370  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPUIAssetView.cpp  _GetGlobal_15f9f40  006573e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  _GetViewCount_006573e0  006573e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?GetResourceKey@AssetView_fa20@@UAE?AVKey@ResourceMan@EA@@XZ  006573f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?SetEnabled@@YAXPAUVObj@@H_N@Z  00657420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?CastSub@@YAPAXPAPAUOuter@@@Z  00657440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -44,3 +44,4 @@
 ../src/game/SPEditors/SPUIAssetView.cpp  ?OnRollover@AssetView_fa20@@UAEXXZ  00658440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Toggle@WindowZoom_s0066f210@@QAEXPAVcSPUILayout@@I@Z  0066f210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPUIAssetView.cpp  ?Destroy@AssetView_fa20@@QAEXXZ  006580b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPUIAssetView.cpp  ?FUN_00659340@@YIXPAX@Z  00659340  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

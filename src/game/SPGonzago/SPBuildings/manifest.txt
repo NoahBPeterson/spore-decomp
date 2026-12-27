@@ -95,3 +95,4 @@
 ../src/game/SPGonzago/SPBuildings.cpp  ??0cBuildingBase@@QAE@XZ  00bd1820  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bcf530@cBuilding_s00bcf530@port_00bcf530@@QAEXPAX@Z  00bcf530  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPBuildings.cpp  ?RefreshModelKeys@cOwnerT@@QAEXXZ  00bcda90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPBuildings.cpp  ?FUN_00bd5ea0@@YIEPAVcCheatObject@SP@@@Z  00bd5ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

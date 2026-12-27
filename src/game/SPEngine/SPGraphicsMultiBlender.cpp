@@ -34,24 +34,7 @@ extern "C" void Interpolator_BlendDefault();                         // 0x011ff0
 extern int g_cMultiBlenderVTable[];                                  // 0x0153813c
 extern const float kSlerpAngle = 0.08726647f;                                      // 0x01538360 (5 degrees in radians)
 
-namespace {
-
-struct Pose {
-    float q[4];
-    float p[3];
-};
-
-struct PoseS {
-    float q[4];
-    float p[3];
-    float s[3];
-};
-
-struct InterpInit {
-    Interpolator* mpInterp;
-    int mUnused[3];
-};
-
+// not in the anonymous namespace: InterpolateKeyframes, which takes them, is called from another file
 struct KeyInfo {
     int compressed;
     int vecStride;
@@ -68,6 +51,24 @@ struct KeyFlags {
     float offX, scaleX;
     float offY, scaleY;
     float offZ, scaleZ;
+};
+
+namespace {
+
+struct Pose {
+    float q[4];
+    float p[3];
+};
+
+struct PoseS {
+    float q[4];
+    float p[3];
+    float s[3];
+};
+
+struct InterpInit {
+    Interpolator* mpInterp;
+    int mUnused[3];
 };
 
 union FormatWord {

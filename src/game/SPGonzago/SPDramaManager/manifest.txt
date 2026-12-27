@@ -55,6 +55,7 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Trigger@DramaMgr@@QAEXII@Z  00d4d790  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d4dae0@8  00d4dae0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d50380@12  00d50380  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  ?FUN_00d509f0@cMeteorStrikeEvent_s00d5_0380@SP@@QAEXH@Z  00d509f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@SeaMonsterEvent@G7@@QAEXI@Z  00d512f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?SetVal@DramaManager@G7@@QAEXI@Z  00d516d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Attach@DramaManager@G7@@QAEXI@Z  00d51700  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -113,3 +114,4 @@
 ../src/game/SPGonzago/SPDramaManager.cpp  ?ConsumeAllDramaEvents@DramaMgr@@QAEXXZ  00d4d6c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?Init@DramaMgr@@QAEXXZ  00d4e070  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPDramaManager.cpp  ?TriggerEvent@cUFOAbductionEvent_s00d4_f8f0@@QAEXXZ  00d4f8f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPDramaManager.cpp  @FUN_00d4fcf0@8  00d4fcf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

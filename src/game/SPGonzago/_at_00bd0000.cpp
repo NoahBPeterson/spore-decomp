@@ -673,52 +673,101 @@ static void FreeArray_bd0dd0(void* p)
         operator delete[](p);
 }
 
+struct il2c_vc0_s00bd0dd0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00bd0dd0 {
+    virtual void s0(); virtual void s1();
+};
+namespace SP { class cGameBehaviorManager; }
+namespace SP { SP::cGameBehaviorManager * BehaviorManager(); }
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+extern "C" unsigned char g_01466c14[];
+extern "C" unsigned char g_01466f30[];
+extern "C" unsigned char g_01466f58[];
+extern "C" unsigned char g_01466fc0[];
+extern "C" unsigned char g_01466fe0[];
+extern "C" unsigned char g_014670a4[];
+extern "C" unsigned char g_014670b8[];
+struct C_004aa120_s00bd0dd0 { void FUN_004aa120(); };
+struct C_00ac0520_s00bd0dd0 { void FUN_00ac0520(); };
 // @ 0x00bd0dd0
 // Simulator::cBuilding::~cBuilding (blanket destructor body).
 __declspec(noinline) void cBuilding::Dtor()
 {
-    cBuilding* self = this;
-    self->mpVtbl0 = (void*)&cBuilding_vtable0;
-    self->mpVtbl1 = (void*)&cBuilding_vtable1;
-    self->mpVtblSpatial = (void*)&cBuilding_vtable2;
-    self->mpVtblInteraction = (void*)&cBuilding_vtable3;
-    self->mpVtblCombatant = (void*)&cBuilding_vtable4;
-    self->mpVtblPlaceable = (void*)&cBuilding_vtable5;
-
-    self->mTimer3.cGonzagoTimer::~cGonzagoTimer();
-
-    FreeArray_bd0dd0((void*)self->mF308);
-    FreeArray_bd0dd0((void*)self->mF2f4);
-    FreeArray_bd0dd0((void*)self->mF2dc);
-    FreeArray_bd0dd0((void*)self->mF2c8);
-    FreeArray_bd0dd0((void*)self->mF2b4);
-    FreeArray_bd0dd0((void*)self->mF2a0);
-
-    {
-        wchar_t* pBegin = self->mName.mpBegin;
-        int nBytes = (int)((char*)self->mName.mpCapacity - (char*)pBegin);
-        if ((nBytes & ~1) > 2 && pBegin != 0)
-            operator delete[](pBegin);
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)g_014670b8;
+    *(int*)((char*)t1004 + 4) = (int)g_014670a4;
+    *(int*)((char*)(((int)(t1004 + 52)))) = (int)g_01466fe0;
+    *(int*)((char*)(((int)(t1004 + 264)))) = (int)g_01466fc0;
+    *(int*)((char*)(((int)(t1004 + 288)))) = (int)g_01466f58;
+    *(int*)((char*)t1004 + 488) = (int)g_01466f30;
+    ((SP::cGonzagoTimer*)(((int)(t1004 + 800))))->SP::cGonzagoTimer::~cGonzagoTimer();
+    int t1013 = *(int*)((char*)t1004 + 776);
+    if (t1013 != 0) {
+        if (*(int*)((char*)t1013 - 4) != 0) {
+            operator delete[]((void*)t1013);
+        }
     }
-
-    self->mTimer2.cGonzagoTimer::~cGonzagoTimer();
-    self->mTimer1.cGonzagoTimer::~cGonzagoTimer();
-    Func_004aa120(&self->mCoords);
-
-    if (self->mF1f0 != 0) {
-        void* p = (void*)self->mF1f0;
-        (*(void (__thiscall**)(void*))(*(void***)p)[1])(p);
+    int t1017 = *(int*)((char*)t1004 + 756);
+    if (t1017 != 0) {
+        if (*(int*)((char*)t1017 - 4) != 0) {
+            operator delete[]((void*)t1017);
+        }
     }
-    if (self->mF1ec != 0) {
-        void* p = (void*)self->mF1ec;
-        (*(void (__thiscall**)(void*))(*(void***)p)[1])(p);
+    int t1021 = *(int*)((char*)t1004 + 732);
+    if (t1021 != 0) {
+        if (*(int*)((char*)t1021 - 4) != 0) {
+            operator delete[]((void*)t1021);
+        }
     }
-
-    self->mpVtblPlaceable = (void*)&cPlaceableStructure_baseVtable;
-    ((cCombatant*)&self->mpVtblCombatant)->~cCombatant();
-    FUN_00ac0520(&self->mpVtblInteraction);
-    FUN_00c8a420(&self->mpVtblSpatial);
-    ((SP::cGameData_s00b1_81d0*)self)->DtorBody();
+    int t1025 = *(int*)((char*)t1004 + 712);
+    if (t1025 != 0) {
+        if (*(int*)((char*)t1025 - 4) != 0) {
+            operator delete[]((void*)t1025);
+        }
+    }
+    int t1029 = *(int*)((char*)t1004 + 692);
+    if (t1029 != 0) {
+        if (*(int*)((char*)t1029 - 4) != 0) {
+            operator delete[]((void*)t1029);
+        }
+    }
+    int t1033 = *(int*)((char*)t1004 + 672);
+    if (t1033 != 0) {
+        if (*(int*)((char*)t1033 - 4) != 0) {
+            operator delete[]((void*)t1033);
+        }
+    }
+    int t1037 = *(int*)((char*)t1004 + 632);
+    if (((*(int*)((char*)t1004 + 640) - t1037) & (-2)) > 2) {
+        if (t1037 != 0) {
+            operator delete[]((void*)t1037);
+        }
+    }
+    ((SP::cGonzagoTimer*)(((int)(t1004 + 600))))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((SP::cGonzagoTimer*)(((int)(t1004 + 568))))->SP::cGonzagoTimer::~cGonzagoTimer();
+    ((C_004aa120_s00bd0dd0*)(((int)(t1004 + 504))))->FUN_004aa120();
+    int t1056 = *(int*)((char*)t1004 + 496);
+    if (t1056 != 0) {
+        ((il2c_vc0_s00bd0dd0*)t1056)->s1();
+    }
+    int t1062 = *(int*)((char*)t1004 + 492);
+    if (t1062 != 0) {
+        ((il2c_vc1_s00bd0dd0*)t1062)->s1();
+    }
+    *(int*)((char*)t1004 + 488) = (int)g_01466c14;
+    ((cCombatant*)((int)(t1004 + 288)))->cCombatant::~cCombatant();
+    ((C_00ac0520_s00bd0dd0*)((int)(t1004 + 264)))->FUN_00ac0520();
+    FUN_00c8a420((void*)(((int)(t1004 + 52))));
+    ((SP::cGameData_s00b1_81d0*)t1004)->DtorBody();
 }
 
 // @ 0x00bd1450

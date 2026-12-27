@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e819b0.cpp  ?FUN_00e819b0@@YAXE@Z  00e819b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

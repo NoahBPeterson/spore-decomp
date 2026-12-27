@@ -15,3 +15,5 @@
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?MakeDefaultBeamProjectileView@@YGPAVcSpatialObjectView@@PAX@Z  00cc2d70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?FUN_00cc3c30@cSpatialObjectView_s00cc_3220@@QAEXII@Z  00cc3c30  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPWeaponsView.cpp  ?insert@cc4160_vec@@QAEXPAMPBM@Z  00cc4160  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeaponsView.cpp  ??1cSpaceDefenseMissileView@@QAE@XZ  00cc2cb0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPWeaponsView.cpp  ?MakeView@cArtilleryProjectileView@@QAEPAXPAUcSpatialObject@@@Z  00cc3730  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

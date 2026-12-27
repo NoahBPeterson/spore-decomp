@@ -36,5 +36,6 @@
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?RTTCheatInit@cRTTManager@@QAE_NXZ  0076f050  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  __unwindfunclet$?RTTCheatInit@cRTTManager@@QAE_NXZ$0  01213630  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetTextureHandle@cRTTManager@@QAEPAXHH@Z  0076db40  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRTTManager.cpp  _UninitCopyPageRecords  0076de20  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?GetScaledRect@cRTTManager@@QAE_NHHPAM0@Z  0076e040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRTTManager.cpp  ?Execute@cRTTCheat@@UAEXPAVcArguments@ArgScript@EA@@@Z  0076eb00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

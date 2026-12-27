@@ -390,46 +390,73 @@ struct DetokenizerActionIterator {
 };
 // ---- items of slice s00672f00 end
 
+struct il2c_vc0_s00672480 {
+    virtual void s0();
+};
+struct il2c_vc1_s00672480 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00672480 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00672480 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct EStr;
+EStr * MoveAssignBackward(EStr *, EStr *, EStr *);
+EStr * UninitCopy(EStr *, EStr *, EStr *);
+EStr * DestroyValues(EStr *, EStr *, EStr *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+extern "C" unsigned char g_01528cfc[];
+extern "C" unsigned char g_01529058[];
 // @ 0x00672480
 bool SporeGuidePage::Init(void* a)
 {
-  if (!a) return false;
-  FrameSet* frames = (FrameSet*)((char*)this + 8);
-  ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
-  if (!((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->Attach((WindowOps*)a, 0x58c80f8)) return false;
-  void* fr = ((EA::UTFWinExtras::cXHTMLFrameSet*)frames)->GetFrame((wchar_t const*)g_1528cfc);
-  void* old = mFrame;
-  if (fr != old) {
-    if (fr) ((FnV1)((VObj*)fr)->vt[0])(fr);
-    mFrame = fr;
-    if (old) ((FnV1)((VObj*)old)->vt[1])(old);
-  }
-  char layoutStorage[sizeof(cSPUILayout)];
-  union { cSPUILayout* base; LayoutHelper* helper; } layoutView;
-  layoutView.base = new (layoutStorage) cSPUILayout;
-  cSPUILayout* layout = layoutView.base;
-  if (!mFrame) {
-    layoutView.helper->DestroyLayout();
-    return false;
-  }
-  if (!layout->Init(g_1529058, false, 0x5b598fa)) {
-    layoutView.helper->DestroyLayout();
-    return false;
-  }
-  void* w = layout->FindWindowByID(0x4ab5e70, true);
-  if (w) {
-    void* p2 = (void*)((FnV0i)((VObj*)w)->vt[3])(w, 0x2ef0c885);
-    if (p2) {
-      void* d = (void*)((FnV0)((VObj*)p2)->vt[0x60 / 4])(p2);
-      EA::UTFWinControls::IScrollbarDrawable* dr = (EA::UTFWinControls::IScrollbarDrawable*)FUN_006723e0((VObj*)d);
-      if (dr) {
-        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetScrollbarDrawable(EA::UTFWinExtras::WinXHTML::kScrollbarVertical, dr);
-        ((EA::UTFWinExtras::WinXHTML*)mFrame)->SetXHTMLFlag(1, false);
-      }
+    int v_l24[6];
+    if ((int)a != 0) {
+        int t1006 = (int)this + 8;
+        ((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->SetCursors(4098, 4102, 4099, 4132);
+        if ((unsigned char)((int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->Attach((WindowOps *)a, 93094136)) != (unsigned char)0) {
+            int t1017 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)t1006)->GetFrame((wchar_t const *)(*(int*)g_01528cfc));
+            int t1020 = *(int*)&mFrame;
+            if (t1017 != t1020) {
+                if (t1017 != 0) {
+                    ((il2c_vc0_s00672480*)t1017)->s0();
+                }
+                *(int*)&mFrame = t1017;
+                if (t1020 != 0) {
+                    ((il2c_vc1_s00672480*)t1020)->s1();
+                }
+            }
+            ((cSPUILayout*)&v_l24)->cSPUILayout::cSPUILayout();
+            if ((int)mFrame != 0) {
+                int t1039 = (int)((cSPUILayout*)&v_l24)->Init(*(EA::ResourceMan::Key const*)g_01529058, false, 95787258);
+                if ((unsigned char)t1039 != (unsigned char)0) {
+                    int t1043 = (int)((cSPUILayout*)&v_l24)->FindWindowByID(78339696, true);
+                    if (t1043 != 0) {
+                        int t1049 = (int)((il2c_vc2_s00672480*)t1043)->s3(787531909);
+                        if (t1049 != 0) {
+                            int t1058 = (int)((int(__cdecl*)(...))&FUN_006723e0)((unsigned int)(((int)((il2c_vc3_s00672480*)t1049)->s24())));
+                            if (t1058 != 0) {
+                                ((EA::UTFWinExtras::WinXHTML*)(*(int*)&mFrame))->SetScrollbarDrawable((EA::UTFWinExtras::WinXHTML::tScrollbar)1, (EA::UTFWinControls::IScrollbarDrawable *)t1058);
+                                ((EA::UTFWinExtras::WinXHTML*)(*(int*)&mFrame))->SetXHTMLFlag(1, false);
+                            }
+                        }
+                    }
+                    ((LayoutHelper*)&v_l24)->DestroyLayout();
+                    return true;
+                }
+            }
+            ((LayoutHelper*)&v_l24)->DestroyLayout();
+        }
     }
-  }
-  layoutView.helper->DestroyLayout();
-  return true;
+    return false;
 }
 
 // @ 0x006725a0
@@ -482,20 +509,27 @@ struct CDetok_s0067_2960 {
     void  Destroy();
 };
 
+extern "C" unsigned char g_01400f40[];
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00672960
 void CDetok_s0067_2960::Destroy()
 {
-    *(void**)this = (void*)0x1400f40;
-    char* p = (char*)this + 0x5c;
-    for (int i = 3; i >= 0; --i) {
-        char* beg = *(char**)(p - 0x10);
-        char* cap = *(char**)(p - 8);
-        p -= 0x10;
-        if ((int)((cap - beg) & 0xfffffffe) > 2 && beg)
-            operator delete[](beg);
-    }
-    ((cVectorBase*)((char*)this + 8))->DtorSharedLibVec();
-    ((Sub24*)this)->BaseDtor();
+    int t1004 = (int)this;
+    *(int*)t1004 = (int)g_01400f40;
+    int t1005 = t1004 + 92;
+    int t1006 = 3;
+    do {
+        t1005 = t1005 - 16;
+        int t1007 = *(int*)t1005;
+        if (((((int)(*(int*)((char*)t1005 + 8))) - t1007) & (-2)) > 2) {
+            if (t1007 != 0) {
+                operator delete[]((void *)t1007);
+            }
+        }
+        t1006 = t1006 - 1;
+    } while (t1006 >= 0);
+    ((cVectorBase*)(t1004 + 8))->DtorSharedLibVec();
+    ((Sub24*)t1004)->f();
 }
 
 // @ 0x006729d0

@@ -1331,16 +1331,20 @@ struct MapNode_s00e4_b280 {
     KeyString_s00e4_b280 mKey;           // +0x10
     uint32_t mPad24;          // +0x24
 };
+struct MapIterator_s00e4_b280 {
+    MapNode_s00e4_b280* mpNode;
+    MapIterator_s00e4_b280(MapNode_s00e4_b280* pNode) : mpNode(pNode) {}
+};
 struct MapTree_s00e4_b280 {
     uint32_t mUnk0;           // +0x00
     cMapNode mAnchor;         // +0x04
     int32_t mnSize;           // +0x14
     uint32_t mAllocator;      // +0x18
-    MapNode_s00e4_b280** Insert(MapNode_s00e4_b280** ppOut, MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot);  // 0x00e4b280
+    MapIterator_s00e4_b280 Insert(MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot);  // 0x00e4b280
 };
 
 // @ 0x00e4b280
-MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot)
+MapIterator_s00e4_b280 MapTree_s00e4_b280::Insert(MapNode_s00e4_b280* pParent, const void* pKey, bool bRoot)
 {
     int32_t side;
     if (!bRoot && pParent != (MapNode_s00e4_b280*)&mAnchor && *(const int32_t*)pKey >= *(int32_t*)((char*)pParent + 0x10))
@@ -1348,11 +1352,11 @@ MapNode_s00e4_b280** MapTree_s00e4_b280::Insert(MapNode_s00e4_b280** ppOut, MapN
     else
         side = 0;
     MapNode_s00e4_b280* pNew = (MapNode_s00e4_b280*)operator new[](0x24, g_allocEASTL, 0, 0, kEastlAllocFile, 0xd1);
-    new (&pNew->mKey) KeyString_s00e4_b280(pKey);
+    if (&pNew->mKey != 0)
+        pNew->mKey.KeyString_s00e4_b280::KeyString_s00e4_b280(pKey);
     RBTreeInsert(pNew, pParent, (MapNode_s00e4_b280*)&mAnchor, side);
     ++mnSize;
-    *ppOut = pNew;
-    return ppOut;
+    return MapIterator_s00e4_b280(pNew);
 }
 
 // @ 0x00e4b390
@@ -1450,36 +1454,45 @@ struct cAsset_s00e4_b730 {
 };
 
 struct cAssetArray_s00e4_b730 {
-    uint32_t mUnk[0x80];
+    uint32_t mUnk[0x20];
     uint32_t mCount;          // +0x80
 };
 
+extern "C" char g_14824ec[];                                 // 0x014824ec: the asset's vtable
+struct PropertyList_s00e4_b730 { PropertyList_s00e4_b730* ctor(); };    // 0x008ddff0
+struct IAssetRef_s00e4_b730 { virtual void AddRef(); };
 // @ 0x00e4b730
-void* SP_sAssetCreate(const wchar_t* pName, uint32_t p2, uint32_t p3, uint32_t p4, AssetKey_s00e4_b730* pKey, cAssetArray_s00e4_b730* pArray)
+void* SP_sAssetCreate(const wchar_t* pName, AssetKey_s00e4_b730* pKey, cAssetArray_s00e4_b730* pArray)
 {
-    uint32_t hash = EA::Hash::FNV1_String8((const char*)pName, 0x811c9dc5, 1);
-    (void)p2;
-    (void)p3;
-    (void)p4;
-    AssetKey_s00e4_b730 key;
-    key.mHash = 0;
-    key.mType = hash;
-    key.mGroup = pKey->mHash;
+    struct AssetIds { uint32_t instance, type, group; } key;
+    key.instance = 0;
+    key.type = 0;
+    key.group = 0;
+    key.instance = EA::Hash::FNV1_String8((const char*)pName, 0x811c9dc5, 1);
+    uint32_t format = pKey->mHash;
+    key.type = pKey->mGroup;
+    key.group = 0;
     string16 name;
-    ((eastl::basic_string<wchar_t>*)&name)->sprintf(L"%S.%S", pName, (const wchar_t*)pKey->mGroup);
+    ((eastl::basic_string<wchar_t>*)&name)->sprintf(L"%S.%S", pName, format);
     void* pManager = SP::ResourceManager();
-    ((void(__thiscall*)(void*, AssetKey_s00e4_b730*, const wchar_t*))((*(void***)pManager)[0x80 / 4]))(pManager, &key, name.c_str());
-    cAsset_s00e4_b730* pAsset = 0;
-    void* pMem = operator new[](0x20, g_13f09b4, 0, 0, 0, 0);
-    if (pMem) {
-        pAsset = new (pMem) cAsset_s00e4_b730;
+    ((void(__thiscall*)(void*, uint32_t*, const wchar_t*))((*(void***)pManager)[0x80 / 4]))(pManager, (uint32_t*)&key, name.c_str());
+    cAsset_s00e4_b730* pAsset = (cAsset_s00e4_b730*)operator new[](0x20, g_13f09b4, 0, 0, 0, 0);
+    if (pAsset != 0) {
+        ((PropertyList_s00e4_b730*)pAsset)->ctor();
+        pAsset->mpVtbl = (uint32_t)g_14824ec;
+        pAsset->mpKey = 0;
+    } else {
+        pAsset = 0;
     }
-    pAsset->mUnk08 = key.mType;
-    pAsset->mUnk0c = key.mGroup;
-    pAsset->mUnk10 = key.mHash;
-    pAsset->mSize = pKey->mSize;
-    pAsset->mpData = ((cLightCtx*)g_lightCtx)->LockedAlloc((int)pKey->mSize, 0, 0, 0, 0, 0);
+    ((IAssetRef_s00e4_b730*)pAsset)->AddRef();
+    *(AssetIds*)&pAsset->mUnk08 = key;
+    uint32_t size = pKey->mSize;
+    pAsset->mSize = size;
+    void* data = ((cLightCtx*)g_lightCtx)->LockedAlloc(size, 0, 0, 0, 0, 0);
+    uint32_t bytes = pAsset->mSize;
+    pAsset->mpData = data;
     pAsset->mpKey = pKey;
+    memset(data, 0, bytes);
     pArray->mUnk[pArray->mCount] = (uint32_t)(uintptr_t)pAsset;
     ++pArray->mCount;
     return pAsset->mpData;
