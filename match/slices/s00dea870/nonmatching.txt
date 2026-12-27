@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00deb0b0  678  complete (flags /O2 /MD /Gy /TP): cGalaxyGameEntryImpl helper (this in ecx) with the wide-string (iswctype) formatting/append path and the /GS cookie. Not exact: cl uses a smaller frame and different register allocation (890 vs 1003 B). difftest UNSUPPORTED (0/400 valid: import:iswctype 194, fault(read/write) 195).

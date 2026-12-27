@@ -13,6 +13,7 @@ extern "C" char g_14a1c08[];
 #include <new>
 #include <intrin.h>
 #include "clock_helpers.h"
+#include <float.h>
 #include <stddef.h>
 #include <string.h>
 #include "hkThreadMemory.h"
@@ -780,14 +781,19 @@ public:
 class Dummy;
 template <class K> class hkPointerMapBase { public: void insert(K key, K value); Dummy* findKey(K key) const; };
 struct hkPointerMapStub_s0109_9be0 {
-    char mData[12];
+    unsigned long* mTable;              // +0x00
+    int mCount;                         // +0x04
+    int mMask;                          // +0x08
     void Init();                        // 0x0107de00 (thiscall)
     void Destroy();                     // 0x0107de50 (thiscall)
     void Reserve(int size);             // 0x0107e5b0 (thiscall)
     __forceinline void Insert(void* key, void* value) { reinterpret_cast<hkPointerMapBase<unsigned long>*>(this)->insert(reinterpret_cast<unsigned long>(key), reinterpret_cast<unsigned long>(value)); }
     __forceinline int Find(void* key) { return reinterpret_cast<int>(reinterpret_cast<hkPointerMapBase<unsigned long>*>(this)->findKey(reinterpret_cast<unsigned long>(key))); }
+    __forceinline bool IsValid(int it) const { return it <= mMask; }
 };
-struct hkProcessCollisionOutput_s0109_9be0 {
+struct hkCollisionEntry_s0109_9be0 { void* m_agentEntry; void* m_partner; };
+struct hkCollisionEntryArray_s0109_9be0 { hkCollisionEntry_s0109_9be0* m_data; int m_size; };    // hkLinkedCollidable::m_collisionEntries
+struct __declspec(align(16)) hkProcessCollisionOutput_s0109_9be0 {
     void*   m_contactMgr;
     char    m_pad04[0x30 - 0x04];
     char    m_scratch[0x3034 - 0x30];
@@ -3570,6 +3576,7 @@ struct hkProcessCollisionInput_s0109_7170 : public hkCollisionInput_s0109_7170 {
 };
 struct hkLinearCastCollisionInput_s0109_7170 : public hkCollisionInput_s0109_7170 {
     hkVector4_s0109_7170 m_path; float m_maxExtraPenetration, m_cachedPathLength; hkCollisionAgentConfig_s0109_7170* m_config;
+    __forceinline hkLinearCastCollisionInput_s0109_7170() : m_maxExtraPenetration(FLT_EPSILON) {}
 };
 struct hkLinearCastInput_s0109_7170 { hkVector4_s0109_7170 m_to; float m_maxExtraPenetration, m_startPointTolerance; };
 class hkCollisionAgent_s0109_7170 { public:
@@ -3819,6 +3826,25 @@ struct hkBreakableConstraintRuntime_s0109_7170       // 0x34 bytes
     float m_angularVelocityB[3];          // +0x28
 };
 void hkConstraintUtil_addNopSchema_s0109_7170(const hkConstraintQueryIn_s0109_7170& in, hkConstraintQueryOut_s0109_7170& out, int a, int b);   // 0x010AA080
+static __forceinline void hkSetMin4_s0109_7170(hkVector4_s0109_7170& self, const hkVector4_s0109_7170& a, const hkVector4_s0109_7170& b)
+{
+    self.x = a.x < b.x ? a.x : b.x; self.y = a.y < b.y ? a.y : b.y; self.z = a.z < b.z ? a.z : b.z; self.w = a.w < b.w ? a.w : b.w;
+}
+static __forceinline void hkSetMax4_s0109_7170(hkVector4_s0109_7170& self, const hkVector4_s0109_7170& a, const hkVector4_s0109_7170& b)
+{
+    self.x = a.x > b.x ? a.x : b.x; self.y = a.y > b.y ? a.y : b.y; self.z = a.z > b.z ? a.z : b.z; self.w = a.w > b.w ? a.w : b.w;
+}
+static __forceinline void hkAdd4_s0109_7170(hkVector4_s0109_7170& self, const hkVector4_s0109_7170& a)
+{
+    self.x += a.x; self.y += a.y; self.z += a.z; self.w += a.w;
+}
+static __forceinline float hkLength3_s0109_7170(const hkVector4_s0109_7170& v)
+{
+    float xx = v.x * v.x;
+    float yy = v.y * v.y;
+    float zz = v.z * v.z;
+    return (float)sqrt(xx + yy + zz);
+}
 // ---- end items of slice s01097170 ----
 
 // @ 0x01097170
@@ -4927,28 +4953,24 @@ void hkWorldOperationUtil_removeIsland(hkWorld_s0109_fd50* world, hkSimulationIs
 // @ 0x01099be0
 void __fastcall FUN_01099be0(void* self, void* unusedEdx, void* entities, int numEntities, void* collideInput, hkCollideFunc_s0109_9be0 collideFunc)
 {
+    union { hkCollideFunc_s0109_9be0 func; void (hkDiscreteSimulation::*member)(void* entry, void* input, void* output); } collide;
+    collide.func = collideFunc;
     hkPointerMapStub_s0109_9be0 map;
-    hkProcessCollisionOutput_s0109_9be0 output;
-
     map.Init();
     map.Reserve(numEntities);
-
+    hkProcessCollisionOutput_s0109_9be0 output;
     output.m_earlyOutDistanceOrMax = 0x7f7fffee;
-
-    bool done = false;
-    for (int i = 0; i < numEntities && !done; ++i) {
-        char* entity = *(char**)((char*)entities + i * 4);
-        entity += 0x1c;
-
-        map.Insert(entity, 0);
-
-        for (int k = 0; k < *(int*)(entity + 0x28); ++k) {
-            char* pair = entity + k * 8;
-            if (map.Find(*(void**)(pair + 4)) > 0) {
-                collideFunc(self, 0, *(void**)pair, collideInput, output.m_scratch);
+    for (int i = 0; i < numEntities; i++) {
+        hkLinkedCollidable_s0109_7170* collidable = (hkLinkedCollidable_s0109_7170*)(((char**)entities)[i] + 0x1c);
+        hkCollisionEntryArray_s0109_9be0& entries = (hkCollisionEntryArray_s0109_9be0&)collidable->m_collisionEntries;
+        map.Insert(collidable, 0);
+        for (int k = 0; k < entries.m_size; k++) {
+            hkCollisionEntry_s0109_9be0& entry = entries.m_data[k];
+            if (!map.IsValid(map.Find(entry.m_partner))) {
+                (((hkDiscreteSimulation*)self)->*collide.member)(entry.m_agentEntry, collideInput, &output);
                 if (hkMemory::s_instance->m_outOfMemory == 1) {
-                    done = true;
-                    break;
+                    map.Destroy();
+                    return;
                 }
             }
         }

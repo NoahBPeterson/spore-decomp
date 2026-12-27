@@ -219,3 +219,4 @@
 ../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkBallSocketChainData@@UAEXABVhkConstraintQueryIn_s0108_b2f0@@AAVhkConstraintQueryOut_s0108_b2f0@@@Z  0108bba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkStiffSpringChainDataFb10@@QAEXABUhkConstraintQueryInF950@@AAUhkConstraintQueryOutF950@@@Z  0108fba0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ?buildJacobian@hkLimitedHingeConstraintData_b2f0n@@QAEXABVhkConstraintQueryIn_s0108_b2f0@@AAVhkConstraintQueryOut_s0108_b2f0@@@Z  0108b2f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setPositionAndLinearCast@hkSimpleShapePhantom_c140@@QAEXABVhkVector4_c140@@ABUhkLinearCastInput_c140@@AAUhkCdPointCollector_c140@@PAU4@@Z  0108c140  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
