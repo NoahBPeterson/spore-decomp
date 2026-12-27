@@ -3711,7 +3711,7 @@ namespace SP {
 static __forceinline ISimTicker* SimTicker_s00cd_bb10() { return (ISimTicker*)SP::SimTicker(); }                                                     // 0x00b3d330
 }
 namespace SP {
-bool IsNonEmptyNPCTribe(cTribe_s00cd_bb10* tribe);                                      // 0x00cd40c0
+int IsNonEmptyNPCTribe(cTribe_s00cd_bb10* tribe);                                       // 0x00cd40c0
 }
 using SP::cTribeModeStrategy_s00cd_bb10;
 static __forceinline int GetAudioState()
@@ -5232,6 +5232,16 @@ TM* TM::F_cd4070(int id)
     case 0x116d389: return this;
     case (int)0xee3f516e: return this ? (TM*)((char*)this + 4) : 0;
     case 0x2f009dd0: return this ? (TM*)((char*)this + 4) : 0;
+    }
+    return 0;
+}
+
+// @ 0x00cd40c0
+int SP::IsNonEmptyNPCTribe(cTribe_s00cd_bb10* tribe)
+{
+    if ((void*)((cGameNounManager*)SP::NounManager())->GetPlayerTribe() != tribe) {
+        if (((cTribe*)tribe)->GetAdultPopulation() > 0)
+            return 1;
     }
     return 0;
 }
@@ -8908,7 +8918,7 @@ cHut* SP::cTribeModeStrategy_s00cd_bb10::FindClosestNPCHut(uint32_t param)
     cGameNounManager_s00cd_bb10* nm = NounManager_s00cd_bb10();
     NounManagerData* data = nm->GetGameDataVector(
         (int)&FUN_00cd7d10, (int)&Fn_00d3d420, (int)&FUN_00accbb0, (int)&FUN_00b1e500, 0x18c6d19);
-    cTribe_s00cd_bb10* tribe = FindClosestNPC(&data->mVector, param, SP::IsNonEmptyNPCTribe);
+    cTribe_s00cd_bb10* tribe = FindClosestNPC(&data->mVector, param, (bool(*)(cTribe_s00cd_bb10*))SP::IsNonEmptyNPCTribe);
     if (tribe)
         return tribe->GetTribeHut();
     return 0;

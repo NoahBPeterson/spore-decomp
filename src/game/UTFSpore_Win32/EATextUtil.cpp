@@ -142,6 +142,7 @@ bool SplitTokenDelimited(const wchar_t* pSource, unsigned int nSourceLength, wch
 }}  // namespace EA::Text
 
 // @ 0x0093d3a0
+// @ 0x0093d410
 namespace EA { namespace Text {
 // Recursive glob match supporting '*' and '?'; the template is instantiated for
 // char and wchar_t.

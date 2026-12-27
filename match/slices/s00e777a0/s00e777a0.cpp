@@ -228,89 +228,6 @@ bool FUN_00e778b0(int* p)
     return true;
 }
 
-// A command in the command pool.
-struct cCellRotation { float x, y, z, w; };
-struct cCellVector { float x, y, z; };
-struct cCellCommand
-{
-    int           m_00;
-    bool        (*mpOnDone)(int*);   // +0x04
-    char          mDone;             // +0x08
-    char          pad09[0x13];
-    float         mTime;             // +0x1c
-    float         mDuration;         // +0x20
-    int           mKind;             // +0x24
-    int           mSource;           // +0x28
-    int           mTarget;           // +0x2c
-    int           m_30;
-    int           m_34;
-    int           m_38;
-    int           m_3c;
-    float         m_40;
-    float         m_44;
-    cCellVector   mFrom;             // +0x48
-    cCellVector   mTo;               // +0x54
-    cCellRotation mRotation;         // +0x60
-    int           m_70;
-    char          m_74;
-    int           m_78;
-};
-
-struct cTriggerMgr { void SetModal(int modal); };   // 0x00ad7e40
-cTriggerMgr* GetTriggerMgr();                        // 0x00b3d4d0
-float FUN_00e6d200(void* cell, int a2, int a3, int a4);   // 0x00e6d200
-bool  FUN_00e598e0(int id, float time);              // 0x00e598e0
-
-static __forceinline ObjectPool& CellPool() { return gspCellGame->mCells; }
-static __forceinline cSpawnCell* CellFromId(int id) { return (cSpawnCell*)CellPool().Get(id); }
-static __forceinline ObjectPool& CommandPool() { return *(ObjectPool*)((char*)gspCellGame + 0x54); }
-
-// Fills in a command that has no target; returns its handle.
-static __forceinline int QueueCommand(float duration, int kind, int source)
-{
-    const int handle = CommandPool().Alloc();
-    cCellCommand* const command = (cCellCommand*)CommandPool().Get(handle);
-    command->mTime = duration;
-    command->mDuration = duration;
-    command->mKind = kind;
-    command->mSource = source;
-    command->mTarget = 0;
-    command->m_30 = -1;
-    command->m_34 = -1;
-    command->m_38 = 0;
-    command->m_3c = 0;
-    command->m_40 = 0.0f;
-    command->m_44 = 0.0f;
-    command->mFrom = (const cCellVector&)gCellWorldCenter;
-    command->mTo = (const cCellVector&)gCellWorldCenter;
-    command->mRotation = (const cCellRotation&)gDefaultCellRotation;
-    command->m_70 = 0;
-    command->m_74 = 0;
-    command->m_78 = 0;
-    command->mpOnDone = 0;
-    command->mDone = 0;
-    return handle;
-}
-
-// @ 0x00e77930
-void FUN_00e77930(void* self)
-{
-    char* const cell = (char*)self;
-    if (cell[0x180] == 1 || cell[0x113] != 0 || cell[0x112] != 0)
-        return;
-
-    GetTriggerMgr()->SetModal(1);
-    gspCellState->mField936 = 1;
-
-    cSpawnCell* const source = CellFromId(*(int*)cell);
-    const float time = FUN_00e6d200((void*)source, 0, 0x29, source->mField1b0);
-    const int handle = QueueCommand(time + 1.0f, 0x1e, *(int*)cell);
-    ((cCellCommand*)CommandPool().Get(handle))->mpOnDone = FUN_00e778b0;
-    gspCellGame->mField5194 = handle;
-    cell[4] = 1;
-    FUN_00e598e0(*(int*)cell, time);
-}
-
 // @ 0x00e77ac0
 void SP_sDropPieces(cSpawnCell* cell, float* param_2, float param_3)
 {
@@ -446,40 +363,6 @@ int FUN_00e78230(int a1, int a2, int a3, int count)
         }
     }
     return cell;
-}
-
-// @ 0x00e786b0
-namespace SP {
-int sCreatePlant_Type3(int a1, int a2, int a3, int count)
-{
-    int uv2 = FUN_00e4cce0(0x10);
-    int uv3 = FUN_00e4cce0(0x11);
-    int uv4 = FUN_00e4cce0(0x12);
-    int lvl0 = GetStageLevel(gspCellGame->mpLevelInfo->mStage);
-    int cell = FUN_00e74a20(a1, a2, 0.0f, uv2, count, 1.0f, 0.0f, 1, &gDefaultCellRotation, -1);
-    cSpawnCell* cp;
-    { ObjectPool& cells = gspCellGame->mCells; cp = (cSpawnCell*)cells.Get(cell); }
-    if (count < lvl0)
-        return cell;
-    {
-        for (int i = 0; i < 5; i++) {
-            const int ring = i + 1;
-            Vector3 local_18;
-            FUN_00e61370(&local_18, (void*)((char*)cp + 0x48), (float)ring * 0.2f);
-            int att = sCreateCellAttachment(cp, 1, &local_18, count - 1, uv3, cell);
-            cSpawnCell* ap;
-            { ObjectPool& cells = gspCellGame->mCells; ap = (cSpawnCell*)cells.Get(att); }
-            if (count > lvl0) {
-                for (int j = 3; j < 8; j++) {
-                    Vector3 local_c;
-                    FUN_00e61370(&local_c, (void*)((char*)ap + 0x48), (float)j * 0.1f);
-                    sCreateCellAttachment(ap, 1, &local_c, count - 2, uv4, cell);
-                }
-            }
-        }
-    }
-    return cell;
-}
 }
 
 // @ 0x00e783d0

@@ -1260,6 +1260,7 @@ class deque_s0060_d860 { public:
 };
 }
 namespace eastl {
+// @ 0x0060e660
 template <class T, int N>
 deque_s0060_d860<T, N>::~deque_s0060_d860() {
     for (iterator itCurrent(mItBegin); itCurrent != mItEnd; ++itCurrent) itCurrent.mpCurrent->~T();
@@ -2150,6 +2151,20 @@ extern "C" int __fastcall FUN_0060d9f0(char* self, int edx_unused, int a4, int a
     return (int)(t1003);
 }
 
+// @ 0x0060da40
+template <class T, int kSubarraySize>
+__declspec(noinline) DequeIterator_s0060_ea40<T, kSubarraySize> DequeIterator_s0060_ea40<T, kSubarraySize>::Plus(int n) const
+{
+    return DequeIterator_s0060_ea40(*this).operator+=(n);
+}
+
+// @ 0x0060da90
+template <class T, int kSubarraySize>
+__declspec(noinline) DequeIterator_s0060_ea40<T, kSubarraySize> DequeIterator_s0060_ea40<T, kSubarraySize>::Minus(int n) const
+{
+    return DequeIterator_s0060_ea40(*this).operator+=(-n);
+}
+
 // @ 0x0060dae0
 namespace eastl {
 template <class T, int N> void deque_s0060_d860<T, N>::pop_back()
@@ -2386,16 +2401,25 @@ void cPollinator::UpdatePropertyInt(uint32_t id, const EA::ResourceMan::Key* key
 }  // namespace SP
 
 namespace port_0060e6e0 {
+// True for the transaction with the given id, which it tells that it leaves the queue.
 struct Predicate {
-    int mnData00;
-    int mnData04;
+    uint32_t mId;
+    uint32_t mArg;
+    bool operator()(IQueued* pObject) const
+    {
+        if (pObject->GetId() == mId) {
+            pObject->Notify(8, 0, mArg);
+            return true;
+        }
+        return false;
+    }
 };
-// eastl::DequeIterator<int, 64>
+// eastl::DequeIterator<QueuedPtr, 64>
 struct DequeIterator {
-    int*  mpCurrent;
-    int*  mpBegin;
-    int*  mpEnd;
-    int** mpCurrentArrayPtr;
+    QueuedPtr*  mpCurrent;
+    QueuedPtr*  mpBegin;
+    QueuedPtr*  mpEnd;
+    QueuedPtr** mpCurrentArrayPtr;
     DequeIterator(const DequeIterator& x)
         : mpCurrent(x.mpCurrent), mpBegin(x.mpBegin), mpEnd(x.mpEnd), mpCurrentArrayPtr(x.mpCurrentArrayPtr) {}
     DequeIterator& operator++()
@@ -2410,7 +2434,19 @@ struct DequeIterator {
     bool operator!=(const DequeIterator& x) const { return mpCurrent != x.mpCurrent; }
 };
 DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d000
-DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate);  // 0x0060dc70
+
+// @ 0x0060dc70
+// eastl::remove_copy_if<DequeIterator>
+__declspec(noinline) DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate)
+{
+    for (; first != last; ++first) {
+        if (!predicate(*first.mpCurrent)) {
+            *result.mpCurrent = *first.mpCurrent;
+            ++result;
+        }
+    }
+    return result;
+}
 
 // @ 0x0060e6e0
 // eastl::remove_if<DequeIterator>
@@ -2468,7 +2504,8 @@ struct DequeIterator {
 };
 DequeIterator __cdecl find_if(DequeIterator first, DequeIterator last, Predicate predicate);  // 0x0060d0a0
 
-// eastl::remove_copy_if<DequeIterator> (0x0060dd60)
+// @ 0x0060dd60
+// eastl::remove_copy_if<DequeIterator>
 __declspec(noinline) DequeIterator __cdecl remove_copy_if(DequeIterator first, DequeIterator last, DequeIterator result, Predicate predicate)
 {
     for (; first != last; ++first) {

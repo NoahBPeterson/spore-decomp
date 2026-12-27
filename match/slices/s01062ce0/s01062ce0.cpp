@@ -48,22 +48,6 @@ struct Layout {
     void* FindWindowByID(unsigned id, bool flag);               // 0x008105b0
 };
 
-struct Config {
-    int f01067dd30(int id);                                     // vtable +0x30
-};
-
-struct TerrainEditor {
-    void* GetCurrentTerrainSphere();                            // 0x00f67d90
-};
-
-struct Sphere {
-    char f010c772c0(int id);                                    // 0x00c772c0
-};
-
-struct Panel {
-    void f010e18dd0(int, int);                                  // 0x00e18dd0
-};
-
 struct V3i { int a, b, c; };
 struct Vec3 { float x, y, z; };
 struct Rect { float x, y, z, w; };
@@ -233,9 +217,7 @@ struct UB {
     Feed*   feed;       // +0x1a4
     void*   f1a8;       // +0x1a8
 
-    void f01062f80();
     void f01062ff0(int, int, int, int);
-    void f010632b0();
     void f01063330(void*);
     UB*  f01063360();
     void f01063400();
@@ -247,9 +229,7 @@ struct UB {
     void f0106628d0();              // 0x006628d0
     void f010e18bb0();
     void f010e186d0(int, int, int, int);
-    void f010e18810();
     void f010e18980();
-    void f010e18a30();
     void f01010829f0(void*);
 };
 
@@ -329,38 +309,7 @@ UFCmd* UFCmd::f01062ee0()
     return this;
 }
 
-// ---------------------------------------------------------------- free helper
-// @ 0x01062f30
-void f01062f30()
-{
-    void* te = NounManager();
-    void* sphere = ((TerrainEditor*)te)->GetCurrentTerrainSphere();
-    Config* cfg = (Config*)ConfigManager();
-    if ((*(int (__thiscall**)(void*, int))((char*)*(void**)cfg + 0x30))(cfg, 0x4ea96cb) && sphere) {
-        if (!((Sphere*)sphere)->f010c772c0(0x65e611d)) {
-            ((Panel*)GetPanelMgr())->f010e18dd0(-11, 0);
-        }
-    }
-}
-
 // ---------------------------------------------------------------- UB bodies
-// @ 0x01062f80
-void UB::f01062f80()
-{
-    if (active) {
-        void* h = handler;
-        if (h) {
-            handler = 0;
-            EA_Messaging_RemoveHandler(h, h194, h198, h19c, h1a0);
-        }
-        feed->f010662920(false);
-        f44.f010e0a640();
-        fB4.f010e0a640();
-        active = 0;
-        f010e18a30();
-    }
-}
-
 // @ 0x01062ff0
 void UB::f01062ff0(int a1, int a2, int a3, int a4)
 {
@@ -418,31 +367,6 @@ void UB::f01062ff0(int a1, int a2, int a3, int a4)
     feed->f010663350(0);
     feed->f010662920(false);
     if (win) (*(void (__thiscall**)(void*))((char*)*(void**)win + 4))(win);
-}
-
-// @ 0x010632b0
-void UB::f010632b0()
-{
-    if (feed) {
-        feed->f0106628d0();
-        if (feed) {
-            Feed* p = feed;
-            feed = 0;
-            (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-        }
-    }
-    f44.f010e0a5c0();
-    fB4.f010e0a5c0();
-    f128.f010e36500();
-    if (sfv) {
-        sfv->Shutdown();
-        if (sfv) {
-            SFV* p = sfv;
-            sfv = 0;
-            (*(void (__thiscall**)(void*))((char*)*(void**)p + 4))(p);
-        }
-    }
-    f010e18810();
 }
 
 // @ 0x01063330

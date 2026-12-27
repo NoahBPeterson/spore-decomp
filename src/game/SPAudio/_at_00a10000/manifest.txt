@@ -74,3 +74,4 @@
 ../src/game/SPAudio/_at_00a10000.cpp  ?GetDirty@Primitive_s00a16fd0@@QAE_NH@Z  00a17000  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?ClearDirty@Primitive_s00a16fd0@@QAEXH@Z  00a17010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPAudio/_at_00a10000.cpp  ?Release@Primitive_s00a16fd0@@QAEHXZ  00a17070  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPAudio/_at_00a10000.cpp  ??2cEmitterEAPD@@SAPAXI@Z  00a37a70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

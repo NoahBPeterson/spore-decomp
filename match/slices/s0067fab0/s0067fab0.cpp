@@ -58,8 +58,6 @@ struct Vec48 : Vec48Base {
   ~Vec48();
 };
 
-__forceinline void __fastcall FUN_00680730(Vec48* value) { value->~Vec48(); }
-
 struct Vec60 {
   char* mpBegin;    // +0
   char* mpEnd;      // +4
@@ -221,33 +219,12 @@ void __stdcall FUN_006803f0(char* first, char* last) {
   for (; first < last; first += 0x48) ((cString14*)(first + 0x28))->c_str();
 }
 
-// @ 0x006804a0
-void __fastcall FUN_006804a0(char* p) {
-  FreeOwned(*(void**)(p + 0x4c));
-  FreeOwned(*(void**)(p + 0x38));
-  FreeOwned(*(void**)(p + 0x24));
-  FreeOwned(*(void**)(p + 0x10));
-}
-
 // @ 0x00680730
 Vec48::~Vec48() {
   Rec48* last = mpEnd;
   Rec48* first = mpBegin;
   for (; first < last; ++first)
     reinterpret_cast<SP::cString*>(&first->str)->~cString();
-}
-
-// @ 0x00680800
-char* FUN_00680800(char* first, char* last, char* out) {
-  while (first != last) {
-    FreeOwned(*(void**)(first + 0x4c));
-    FreeOwned(*(void**)(first + 0x38));
-    FreeOwned(*(void**)(first + 0x24));
-    FreeOwned(*(void**)(first + 0x10));
-    first += 0x60;
-    out += 0x60;
-  }
-  return out;
 }
 
 // @ 0x00680b70
@@ -258,23 +235,6 @@ void __stdcall FUN_00680b70(char* first, char* last) {
     FreeOwned(*(void**)(first + 0x24));
     FreeOwned(*(void**)(first + 0x10));
   }
-}
-
-// @ 0x00680930
-void __fastcall FUN_00680930(char* p) {
-  FreeOwned(*(void**)(p + 0xb0));
-  FreeOwned(*(void**)(p + 0x9c));
-  FreeOwned(*(void**)(p + 0x88));
-  FreeOwned(*(void**)(p + 0x74));
-  FUN_00680730((Vec48*)(p + 0x60));
-}
-
-// @ 0x006809a0
-void __fastcall FUN_006809a0(char* p) {
-  FreeOwned(*(void**)(p + 0x24));
-  FreeOwned(*(void**)(p + 0x10));
-  void* q = *(void**)p;
-  if ((int)(*(int*)(p + 8) - (int)q) > 1 && q != 0) EAFree(q);
 }
 
 struct CheatNameStorage {
@@ -296,29 +256,6 @@ struct CheatRecordList {
 
 // @ 0x006809f0
 CheatRecordList::~CheatRecordList() {
-}
-
-// @ 0x00680b10
-void __fastcall FUN_00680b10(char* p) {
-  FreeOwned(*(void**)(p + 0x28));
-  FreeOwned(*(void**)(p + 0x14));
-  void* q = *(void**)(p + 4);
-  if ((int)(*(int*)(p + 0xc) - (int)q) > 1 && q != 0) EAFree(q);
-}
-
-// @ 0x00680890  (zero-initialise a large aggregate)
-char* __fastcall FUN_00680890(char* p) {
-#define Z4(o) (*(unsigned*)(p + (o)) = 0)
-  Z4(0x00); Z4(0x04); Z4(0x08); Z4(0x0c); Z4(0x10); Z4(0x14); Z4(0x18);
-  Z4(0x1c); Z4(0x20); Z4(0x24); Z4(0x28); Z4(0x2c); Z4(0x30); Z4(0x34);
-  Z4(0x38); Z4(0x3c); Z4(0x40); Z4(0x44); Z4(0x48); Z4(0x4c);
-  Z4(0x54); Z4(0x58); Z4(0x5c); Z4(0x60); Z4(0x64); Z4(0x68);
-  Z4(0x74); Z4(0x78); Z4(0x7c);
-  Z4(0x88); Z4(0x8c); Z4(0x90);
-  Z4(0x9c); Z4(0xa0); Z4(0xa4);
-  Z4(0xb0); Z4(0xb4); Z4(0xb8);
-#undef Z4
-  return p;
 }
 
 // ================================================================ bitset serializers

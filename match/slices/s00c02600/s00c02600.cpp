@@ -218,12 +218,7 @@ struct CreatureBase {
     void UpdateMotiveState_00c02df0();
     bool FUN_00c02e90();
     bool FUN_00c02eb0(CreatureBase* other);
-    char FUN_00c03010();
-    void FUN_00c03120(char b);
     uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
-    void SetIdentityColor_00c03210(Vec3* c);
-    Vec3v* FUN_00c03570(Vec3v* out, char* obj);
-    void FUN_00c035b0(int arg);
 
     void* f_00c0b670(int type);
     void  f_00c0d0c0(int a, int b);
@@ -526,39 +521,6 @@ bool CreatureBase::FUN_00c02eb0(CreatureBase* other)
     return mpSpeciesProfile != other->mpSpeciesProfile;
 }
 
-// @ 0x00c03010
-char CreatureBase::FUN_00c03010()
-{
-    uint32_t* key = mKey0B28;
-    if (key[0] != 0 && GetSetting9_00401090()->GetProfile_004df550(key) == 0) {
-        void* p = mpFieldE84;
-        uint32_t loc[3];
-        loc[0] = 0; loc[1] = 0; loc[2] = 0;
-        char r;
-        if (p == 0) r = GetSetting9_00401090()->f_004df7d0(key, 0xdada0591, loc);
-        else        r = GetSetting9_00401090()->f_004df830(key, p, loc);
-        if (r != 0) {
-            f_00ba5df0(key, loc);
-            struct Key12 { uint32_t a, b, c; };
-            *(Key12*)key = *(Key12*)loc;
-        }
-        return r;
-    }
-    return 1;
-}
-
-// @ 0x00c03120
-void CreatureBase::FUN_00c03120(char b)
-{
-    mFieldB63 = (b == 0);
-    if (b != 0) {
-        if (mFieldB67 != 0) {
-            if (f_00b3d480()->f_00acd410(this)) return;
-        }
-        NounManager_00b3d300()->RemoveNoun_00b225d0(this);
-    }
-}
-
 // @ 0x00c03190
 uint32_t CreatureBase::FUN_00c03190(int a, int b, float c, int d, int e, int f, int g)
 {
@@ -569,17 +531,6 @@ uint32_t CreatureBase::FUN_00c03190(int a, int b, float c, int d, int e, int f, 
     return r;
 }
 
-// @ 0x00c03210
-void CreatureBase::SetIdentityColor_00c03210(Vec3* c)
-{
-    f_00c0d970(c);
-    int* d = (int*)&mIdentityColor;
-    int* s = (int*)c;
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-}
-
 // @ 0x00c032c0
 int* __cdecl FUN_00c032c0(int* first, int* last, int* out, char (__cdecl* pred)(int))
 {
@@ -588,36 +539,6 @@ int* __cdecl FUN_00c032c0(int* first, int* last, int* out, char (__cdecl* pred)(
         ++first;
     }
     return out;
-}
-
-// @ 0x00c03300   eastl::insertion_sort on pointers-to-float (compare dereferences)
-void __cdecl FUN_00c03300(float** first, float** last)
-{
-    if (first != last) {
-        float** iSorted = first;
-        for (++iSorted; iSorted != last; ++iSorted) {
-            float* temp = *iSorted;
-            float** iNext = iSorted;
-            float** iCurrent = iSorted;
-            for (--iCurrent; (iNext != first) && (*temp < **iCurrent); --iNext, --iCurrent)
-                *iNext = *iCurrent;
-            *iNext = temp;
-        }
-    }
-}
-
-// @ 0x00c03350   same insertion loop without the lower bound test
-void __cdecl FUN_00c03350(float** first, float** last)
-{
-    for (float** iSorted = first; iSorted != last; ++iSorted) {
-        float* value = *iSorted;
-        float** end = iSorted;
-        float** prev = iSorted;
-        int cont = 1;
-        for (--prev; cont && (*value < **prev); --end, --prev)
-            *end = *prev;
-        *end = value;
-    }
 }
 
 // @ 0x00c033d0
@@ -684,31 +605,4 @@ int __stdcall FUN_00c03520(ObjB* obj)
         || (((uint8_t*)t)[0x50] & 0x10))
         return 0;
     return 1;
-}
-
-// @ 0x00c03570
-Vec3v* CreatureBase::FUN_00c03570(Vec3v* out, char* obj)
-{
-    char* p;
-    if (obj != 0) p = obj + 0x34;
-    else p = (char*)this + 0x8c;
-    void* r = ((void* (__thiscall*)(void*)) (*(void***)p)[0x2c / 4])(p);
-    *out = *(Vec3v*)r;
-    return out;
-}
-
-// @ 0x00c035b0
-void CreatureBase::FUN_00c035b0(int)
-{
-    char* cur = *(char**)((char*)this + 0x18);
-    char* node = (char*)this - 0x34;
-    if (node != cur) {
-        if (node != 0) {
-            ((void (__thiscall*)(void*)) (*(void***)node)[0])(node);
-        }
-        *(char**)((char*)this + 0x18) = node;
-        if (cur != 0) {
-            ((void (__thiscall*)(void*)) (*(void***)cur)[1])(cur);
-        }
-    }
 }

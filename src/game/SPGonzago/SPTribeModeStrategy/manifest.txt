@@ -104,3 +104,4 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?Serialize_00cd3ea0@GO_00cd3ea0@@QAEXPAX@Z  00cd3ea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?Serialize_00cd3ee0@GO_00cd3ee0@@QAEXPAX@Z  00cd3ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?PostGameModeTransition@cModeSub@@QAEXHH@Z  00cdec80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?IsNonEmptyNPCTribe@SP@@YAHPAUcTribe_s00cd_bb10@@@Z  00cd40c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

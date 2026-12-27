@@ -45,3 +45,10 @@
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func74h@CB@@QAEXABULookAtTarget@@@Z  00c053b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c02ba0@CreatureBase@@QAEXXZ  00c02ba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00c00000.cpp  ?func5bf0@CB@@QAEMXZ  00c05bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03010@CreatureBase@@QAE_NXZ  00c03010  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03120@CreatureBase@@QAEXD@Z  00c03120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?SetIdentityColor_00c03210@CreatureBase@@QAEXPBI@Z  00c03210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03300@@YAXPAPAM0@Z  00c03300  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03350@@YAXPAPAM0@Z  00c03350  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c03570@CreatureBase@@QAEPAXPAUVec3_s00c03570@@PAD@Z  00c03570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00c00000.cpp  ?FUN_00c035b0@CreatureBase@@QAEXH@Z  00c035b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

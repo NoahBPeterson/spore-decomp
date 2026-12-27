@@ -29,3 +29,5 @@
 016f65b8 g_drawState
 016f8910 g_lightsArray
 016f9120 g_inverseTransform
+0171e268 g_stateTable_171e268
+0171e2a8 g_stateCount_171e2a8

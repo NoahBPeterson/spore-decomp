@@ -11,6 +11,10 @@
 #include "SP/cPlayerViews.h"
 #include "SP/cSPMissionManager.h"
 #include "EA/Allocator/GlobalOperators.h"
+#include "SP/Accessor.h"
+#include "SP/cIConfigManager.h"
+#include "EA/COM/IRefCount.h"
+#include "EA/Messaging/HandlerHelpers.h"
 struct VObj;
 extern "C" void* FUN_005ca960(VObj*) throw(...);  // 0x005ca960
 namespace SP { void* GetMissionManager(); }  // 0x00feb9f0
@@ -43,6 +47,7 @@ struct cPanelMsg0c {  // defined in SPGonzago/SPUITools.cpp
 };
 struct cUIMissionCardPanel {  // defined in SPGonzago/_at_00e10000.cpp
     void* Construct();  // 0x00e18bb0
+    void ShutdownA();  // 0x00e18a30
 };
 struct cUIMissionCardPanel_s00e1_d020 {  // defined in SPGonzago/SmallFunctions.cpp
     void SetTitle(int);  // 0x00e18890
@@ -51,6 +56,7 @@ namespace SP {
 class cUIMissionCardPanel {  // defined in SPGonzago/SPUITools.cpp
 public:
     void SetVisibleSlot(int);  // 0x00e18860
+    void ShutdownCard();  // 0x00e18810
 };
 class cSPBadgeManager {  // defined in SPGonzago/SPBadgeManager.cpp
 public:
@@ -71,6 +77,7 @@ public:
 }
 class FeedList {  // defined in SPEditors/SPUIFeedList.cpp
 public:
+    void FUN_006628d0();          // 0x006628d0
     void FUN_00662920(bool);      // 0x00662920
     int FUN_00662960(void*);      // 0x00662960
     void FUN_00662c10(void*);     // 0x00662c10
@@ -93,6 +100,7 @@ struct MgrCard {  // defined in SPGonzago/_at_00e30000.cpp
 class cUITimedTooltip {  // defined in SPGonzago/_at_00e30000.cpp
 public:
     cUITimedTooltip();                          // 0x00e36480
+    void Shutdown();                            // 0x00e36500
     void UpdateTimeoutB(UIWindowInterface*);    // 0x00e365a0
     void Hide();                                // 0x00e36620
     void* FindWindow(unsigned int, bool);       // 0x00e36650
@@ -156,6 +164,94 @@ struct BadgeStr16 {
 };
 
 static const float& BadgeMaxRef(const float& a, const float& b) { return (a < b) ? b : a; }
+
+// ---- badge card functions moved from slice s01062ce0
+extern "C" void __fastcall FUN_00e0a5c0(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a5c0
+extern "C" void __fastcall FUN_00e0a640(cPaletteGrid* grid, void* edx) throw(...);  // 0x00e0a640
+extern "C" void __fastcall FUN_0082a450(char* self, int edx);                        // 0x0082a450
+class cPanel {  // defined in SPGonzago/_at_00e10000.cpp
+public:
+    void FUN_00e18dd0(void*, int);  // 0x00e18dd0
+};
+
+// @ 0x01062f30
+void FUN_01062f30()
+{
+    SP::cTerrainSphere* sphere = ((SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    if (SP::ConfigManager()->GetOption(0x4ea96cb) && sphere) {
+        if (!((cHashTableD*)sphere)->Contains(0x65e611d)) {
+            ((cPanel*)SP::MissionUI())->FUN_00e18dd0((void*)-11, 0);
+        }
+    }
+}
+
+// View of the badge card (vtable 0x0149c070); no header describes this class.
+struct cUIBadgeCard_s01062f80 {
+    void* mpVtbl0;                          // +0x00
+    char pad04[4];
+    void* mpVtbl8;                          // +0x08
+    void* mpVtblC;                          // +0x0c
+    char pad10[0x40 - 0x10];
+    u8 mbActive;                            // +0x40
+    char pad41[3];
+    char mGrid44[0x70];                     // +0x44
+    char mGridB4[0x74];                     // +0xb4
+    char mTooltip[0x60];                    // +0x128
+    float mfWidth;                          // +0x188
+    EA::COM::IRefCount* mpScrollFrame;      // +0x18c
+    EA::Messaging::Server* mpServer;        // +0x190
+    EA::Messaging::IHandler* mpHandler;     // +0x194
+    unsigned int* mpMessageIDs;             // +0x198
+    unsigned int mnMessageIDs;              // +0x19c
+    int mnPriority;                         // +0x1a0
+    EA::COM::IRefCount* mpFeed;             // +0x1a4
+    EA::COM::IRefCount* mpObject1a8;        // +0x1a8
+
+    void FUN_01062f80();
+    void FUN_010632b0();
+};
+
+// @ 0x01062f80
+void cUIBadgeCard_s01062f80::FUN_01062f80()
+{
+    if (mbActive) {
+        EA::Messaging::Server* server = mpServer;
+        if (server) {
+            mpServer = 0;
+            EA::Messaging::RemoveHandler(server, mpHandler, mpMessageIDs, mnMessageIDs, mnPriority);
+        }
+        ((FeedList*)mpFeed)->FUN_00662920(false);
+        ((void (__thiscall*)(void*))FUN_00e0a640)(mGrid44);
+        ((void (__thiscall*)(void*))FUN_00e0a640)(mGridB4);
+        mbActive = 0;
+        ((cUIMissionCardPanel*)this)->ShutdownA();
+    }
+}
+
+// @ 0x010632b0
+void cUIBadgeCard_s01062f80::FUN_010632b0()
+{
+    if (mpFeed) {
+        ((FeedList*)mpFeed)->FUN_006628d0();
+        if (mpFeed) {
+            EA::COM::IRefCount* feed = mpFeed;
+            mpFeed = 0;
+            feed->Release();
+        }
+    }
+    ((void (__thiscall*)(void*))FUN_00e0a5c0)(mGrid44);
+    ((void (__thiscall*)(void*))FUN_00e0a5c0)(mGridB4);
+    ((cUITimedTooltip*)mTooltip)->Shutdown();
+    if (mpScrollFrame) {
+        ((void (__thiscall*)(void*))FUN_0082a450)(mpScrollFrame);
+        if (mpScrollFrame) {
+            EA::COM::IRefCount* frame = mpScrollFrame;
+            mpScrollFrame = 0;
+            frame->Release();
+        }
+    }
+    ((SP::cUIMissionCardPanel*)this)->ShutdownCard();
+}
 
 // @ 0x01063360
 void* __fastcall FUN_01063360(void* self, void* /*edx*/)

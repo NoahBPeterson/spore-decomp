@@ -140,3 +140,4 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  _FUN_0055de60  0055de60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadPaintIds@@YAXAAUPaintIds_s0055dce0@@@Z  0055dce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@IdFilter_s0055eb70@@QAE_NABUResourceKey@@@Z  0055eb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055ec10@PaintStub@@QAEPAXI@Z  0055ec10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

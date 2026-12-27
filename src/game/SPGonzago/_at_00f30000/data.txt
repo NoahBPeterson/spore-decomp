@@ -9,3 +9,4 @@
 01601760 SP::sMathRandom
 0154df28 eastl::gpEmptyBucketArray
 016065f8 g_bEditorMode
+0168d824 gEditorSimSingleton

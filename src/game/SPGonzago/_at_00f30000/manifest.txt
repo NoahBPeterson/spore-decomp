@@ -2,6 +2,16 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f301a0@@YGPBDH@Z  00f301a0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?AreaRect@@YAMMM@Z  00f301e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?CopyFrom@Payload_s00f30800@@QAEPAU1@PBU1@@Z  00f30800  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?DestroyRange@ImpactList@@QAEXPAUPairBlock@@0@Z  00f308d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Assign@PairBlock@@QAEPAU1@PBU1@@Z  00f30910  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?RangeDestroyTo@@YAPAUPairBlock@@PAU1@00@Z  00f30980  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?RangeMoveDestroy@@YAPAUPairBlock@@PAU1@00@Z  00f30a10  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Construct@PairBlock@@QAEPAU1@PBU1@@Z  00f30b20  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?RangeConstruct@@YAPAUPairBlock@@PAU1@00@Z  00f30b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?SimSingleton_ctor@@YIPAXPAX@Z  00f30bc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?SimSingleton_dtor@@YIXPAX@Z  00f30c40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?ImpactList_Clear@@YAXXZ  00f311c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Simulator_PlaceEffect@@YGXPAMMHH@Z  00f315a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?OnPlanetEvent@cSphere@s00f32880@@QAEXPAUcPlanetInfo@2@@Z  00f32880  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?CopyChildElems@s00f32880@@YAPAUcChildElem@1@PBU21@0PAU21@@Z  00f32ac0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FreeResources@cSphere@s00f32880@@QAEXXZ  00f32b90  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

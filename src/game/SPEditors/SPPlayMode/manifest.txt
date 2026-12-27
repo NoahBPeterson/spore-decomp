@@ -66,3 +66,7 @@
 ../src/game/SPEditors/SPPlayMode.cpp  ?Start@cSPPlayMode@SP@@QAEXI@Z  0062bf10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?SetMomToFaceBaby@cSPPlayMode@@QAEXI@Z  00628f10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPPlayMode.cpp  ?OnKeyDown@cSPPlayMode_s0062_7d50@SP@@QAEEHH@Z  00628af0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseUp@cSPPlayMode@SP@@UAE_NIMMI@Z  00628520  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?OnMouseMove@cSPPlayMode@SP@@UAE_NMMI@Z  00628570  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?OnKeyUp@cSPPlayMode@SP@@UAE_NII@Z  006285c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPPlayMode.cpp  ?ToggleBaby@cSPPlayMode@SP@@QAEXH@Z  0062c990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

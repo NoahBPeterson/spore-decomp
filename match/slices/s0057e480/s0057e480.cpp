@@ -73,7 +73,6 @@ public:
     basic_string& erase(size_t pos, size_t n);          // 0x004228e0
     void rtrim();                                       // 0x005541e0
 
-    // @ 0x0057eda0
     void trim()
     {
         {

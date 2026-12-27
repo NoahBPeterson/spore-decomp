@@ -51,7 +51,6 @@ struct Simplex5
 {
     SimplexVertex m_v[5];          // 0x30 apart; v[4] is the newest point
 
-    // @ 0x011114b0
     int SelectVertexToDrop();
 };
 struct hkSimplexKey
@@ -111,6 +110,95 @@ struct hkGskSolveBody
 extern const hkReal gGskPositiveScale;
 extern const hkReal gGskNegativeScale;
 // ---- items of slice s01111330 end
+
+// squared distance between two simplex points
+static inline hkReal distSqPts_s011114b0(const hkBytes48& a, const hkBytes48& b)
+{
+    hkBytes48 d;
+    d.setSub4(a, b);
+    return d.lengthSquared3();
+}
+
+// @ 0x011114b0
+int Simplex5::SelectVertexToDrop()
+{
+    bool done[5] = { false, false, false, false, false };
+    hkReal minD = 3.40282e+38f;
+    hkReal maxD = 0.0f;
+    int maxIdx = 0;
+    int minIdx = 0;
+    hkReal dist[4];
+
+    for (int i = 0; i < 4; i++)
+    {
+        dist[i] = distSqPts_s011114b0(m_v[4].m_position, m_v[i].m_position);
+        if (dist[i] > maxD) { maxD = dist[i]; maxIdx = i; }
+        if (dist[i] < minD) { minD = dist[i]; minIdx = i; }
+    }
+
+    hkReal dw = m_v[4].m_extra - m_v[minIdx].m_extra;
+    done[maxIdx] = true;
+    maxD = maxD * 1.05f;
+    int farIdx = 4;
+    const hkBytes48& p = m_v[maxIdx].m_position;
+    for (int i = 0; i < 5; i++)
+    {
+        if (!done[i])
+        {
+            hkReal l = distSqPts_s011114b0(p, m_v[i].m_position);
+            if (l > maxD) { maxD = l; farIdx = i; }
+        }
+    }
+    int crossIdx = 0;
+    hkBytes48 e;
+    e.setSub4(p, m_v[farIdx].m_position);
+    done[farIdx] = true;
+    hkReal maxC = 0.0f;
+    for (int i = 0; i < 5; i++)
+    {
+        if (!done[i])
+        {
+            hkBytes48 d;
+            d.setSub4(m_v[i].m_position, p);
+            hkBytes48 c;
+            c.setCross(d, e);
+            hkReal l = c.lengthSquared3();
+            if (l > maxC) { maxC = l; crossIdx = i; }
+        }
+    }
+    done[crossIdx] = true;
+
+    int lastIdx = 0;
+    const hkBytes48& q = m_v[crossIdx].m_position;
+    hkReal maxL = 0.0f;
+    for (int i = 0; i < 5; i++)
+    {
+        if (!done[i])
+        {
+            hkReal l = distSqPts_s011114b0(q, m_v[i].m_position);
+            if (l > maxL) { maxL = l; lastIdx = i; }
+        }
+    }
+    done[lastIdx] = true;
+
+    if (!done[4] && dw < 0.0f && minD < dw * dw * 526.0f)
+    {
+        int idx = 4;
+        hkReal w4 = m_v[4].m_extra;
+        hkReal ratio = 0.030461743f;
+        for (int i = 0; i < 4; i++)
+        {
+            hkReal t = m_v[i].m_extra - w4;
+            hkReal t2 = t * t + 1e-09f;
+            if (t2 > dist[i] * ratio) { idx = i; ratio = t2 / (dist[i] + 1e-09f); }
+        }
+        return idx;
+    }
+    for (int i = 0; i < 5; i++)
+        if (!done[i])
+            return i;
+    return 0;
+}
 
 // ---- byte-exact migration of 0x01111330 (hkSimplexTable_FindRow) ----
 // The packed simplex-row table that sits in front of Simplex5::SelectVertexToDrop.  hkSimplexKey

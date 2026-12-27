@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/RenderWare/_at_011f5fa0.cpp  ?FUN_011f5fa0@@YAHIHPAPAXI@Z  011f5fa0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

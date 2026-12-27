@@ -28,46 +28,8 @@ typedef unsigned char uint8;
 
 #include <xmmintrin.h>
 
-// rw::ResourceDescriptor: four {size, alignment} pairs (layout of rw/BaseResourceTemplates.h, which is outside
-// this slice's include path).
-struct BaseResourceDescriptor {
-    unsigned int m_size;
-    unsigned int m_alignment;
-    BaseResourceDescriptor() : m_size(0), m_alignment(1) {}
-    ~BaseResourceDescriptor() {}
-    BaseResourceDescriptor(unsigned int size, unsigned int alignment) : m_size(size), m_alignment(alignment) {}
-};
-struct ResourceDescriptor {
-    BaseResourceDescriptor m_baseResourceDescriptors[4];
-    ResourceDescriptor(unsigned int size, unsigned int alignment)
-    {
-        m_baseResourceDescriptors[0] = BaseResourceDescriptor(size, alignment);
-    }
-};
-// Places one block behind another: pads the size to the second block's alignment, then adds its size.
-static inline unsigned int AlignUp(unsigned int size, unsigned int alignment)
-{
-    return (size + alignment - 1) & ~(alignment - 1);
-}
-static inline void Append(BaseResourceDescriptor& d, const BaseResourceDescriptor& o)
-{
-    d.m_size = AlignUp(d.m_size, o.m_alignment);
-    d.m_size += o.m_size;
-}
-
 // ------------------------------------------------------------------ callees
 extern "C" {
-unsigned int DAT_01485720;                  // 0x01485720  float 1.0f
-unsigned int DAT_013eb1bc;                  // 0x013eb1bc  float constant
-unsigned int DAT_0171e598;                  // 0x0171e598  volume vtable slot
-unsigned int DAT_0171e59c;                  // 0x0171e59c
-unsigned int DAT_0171e5a0;                  // 0x0171e5a0
-unsigned int DAT_0171e5a4;                  // 0x0171e5a4
-unsigned int DAT_0171e5a8;                  // 0x0171e5a8
-unsigned int DAT_0171e5ac;                  // 0x0171e5ac
-unsigned int DAT_015d0a7c;                  // 0x015d0a7c  vtable anchor
-unsigned int DAT_015d0abc, DAT_015d0a98, DAT_015d0a58, DAT_015d0b04, DAT_015d0ae0;
-
 unsigned int FUN_01204380(uint* out);                 // 0x01204380  next vertex index
 int          FUN_01201a20(void* v, void* a, void* b, void* c, void* d, void* e);  // 0x01201a20
 int          FUN_01202260(void* a, void* b, void* c, void* d);   // 0x01202260
@@ -78,16 +40,8 @@ int          FUN_012045a0(uint* out);                 // 0x012045a0
 void*        FUN_01204780(void* a, void* b);          // 0x01204780
 int          FUN_01204620(void* a, void* b);          // 0x01204620
 void         FUN_01203fc0(void* a, void* b, void* c, unsigned int d, int e);   // 0x01203fc0
-void*        FUN_012016f0(void* a, void* b);          // 0x012016f0  SP::Segment::Segment
-void         FUN_012070e0(void* a, void* b);          // 0x012070e0  rwcVolumeInstanceInitialize
-void         FUN_012070a0(void* a, void* b);          // 0x012070a0  rwcVolumeRelocateReturnSecond
-void         FUN_012070c0(void* a, void* b, void* c); // 0x012070c0  thunk_FUN_011fb220
-void         FUN_01207110(void* a, void* b, void* c); // 0x01207110  rwcVolumeRelocateFixupNoOp
-int          FUN_012070d0(void* a, void* b);          // 0x012070d0  thunk_FUN_012057f0
-void         FUN_01207140(void* a, void* b);          // 0x01207140  rwcVolumeRelocateFixupReturnOne
 int          FUN_01205a30(float* a, float* b, float* c, float* d, float* e,
                           float f, float g, int h, int i);   // 0x01205a30
-ResourceDescriptor FUN_012055f0(int w, int h, int depth, int self, int a2, int a5);   // 0x012055f0
 }
 
 // ------------------------------------------------------------------ helpers
@@ -413,112 +367,6 @@ int SweepCtx2::GeneratePre(int workArg, float* xf)
     return 0;
 }
 
-// ================================================================== 0x012055f0
-// Sizes the vertex pool: returns its rw::ResourceDescriptor by value (w, h, depth; the other three are unused).
-// @ 0x012055f0
-__declspec(noinline) ResourceDescriptor FUN_012055f0(int w, int h, int depth, int self, int a2, int a5)
-{
-    BaseResourceDescriptor d(((((unsigned int)(h + 7) >> 3) + 0x14 + (w + h) * 4) * 4), 16);
-    BaseResourceDescriptor tree;   // a 0x30-byte header and `depth` 0x20-byte entries
-    tree = BaseResourceDescriptor(depth * 0x20 + 0x30, 16);
-    Append(d, tree);
-    return ResourceDescriptor(d.m_size, d.m_alignment);
-}
-
-// ================================================================== 0x01205670
-// int __thiscall FUN_01205670(void* self)
-// @ 0x01205670
-struct VolPoolSizer {
-    unsigned int Size();        // 0x01205670  ecx = this
-};
-unsigned int VolPoolSizer::Size()
-{
-    char* s = (char*)this;
-    int depth = *(int*)(*(int*)(s + 0x3c) + 4);
-    return FUN_012055f0(*(int*)(s + 0x30), *(int*)(s + 0x28), depth, (int)this, *(int*)(s + 0x20), 0x50).m_baseResourceDescriptors[0].m_size;
-}
-
-// ================================================================== 0x012056a0
-// void FUN_012056a0(void* a, void* b)
-// @ 0x012056a0
-void FUN_012056a0(int a, int b)
-{    FUN_012070e0(*(void**)(a + 0x3c), (void*)b);
-    // Slide the four instance fields down by (a - *(b + 0x20)).
-    int d = *(int*)(b + 0x20);
-    int delta = a;
-    delta -= d;
-    int v34 = *(int*)(a + 0x34) - delta;
-    int v38 = *(int*)(a + 0x38) - delta;
-    int v3c = *(int*)(a + 0x3c) - delta;
-    int v40 = *(int*)(a + 0x40) - delta;
-    *(int*)(a + 0x34) = v34;
-    *(int*)(a + 0x38) = v38;
-    *(int*)(a + 0x3c) = v3c;
-    *(int*)(a + 0x40) = v40;
-    FUN_012070a0((void*)a, (void*)b);
-}
-
-// ================================================================== 0x012056f0
-// void FUN_012056f0(int a, int b, int c)
-// @ 0x012056f0
-void FUN_012056f0(int a, int b, int c)
-{
-    FUN_012070c0((void*)a, (void*)b, (void*)c);
-    int delta = a - b;
-    *(int*)(a + 0x34) = *(int*)(a + 0x34) + delta;
-    *(int*)(a + 0x38) = *(int*)(a + 0x38) + delta;
-    int e = *(int*)(a + 0x3c) + delta;
-    *(int*)(a + 0x3c) = e;
-    *(int*)(a + 0x40) = *(int*)(a + 0x40) + delta;
-    FUN_01207110((void*)e, (void*)b, (void*)c);
-}
-
-// ================================================================== 0x01205740
-// int FUN_01205740(int a, int b)
-// @ 0x01205740
-int FUN_01205740(int a, int b)
-{
-    if (FUN_012070d0((void*)a, (void*)b) == 0)
-        return 0;
-    int delta = a - *(int*)(b + 0x7c);
-    *(int*)(a + 0x34) += delta;
-    *(int*)(a + 0x38) += delta;
-    *(int*)(a + 0x3c) += delta;
-    *(int*)(a + 0x40) += delta;
-    int e = *(int*)(a + 0x3c);
-    FUN_01207140((void*)e, (void*)b);
-    *(unsigned int*)(a + 0x20) = (unsigned int)&DAT_015d0a7c;
-    return 1;
-}
-
-// ================================================================== 0x012057a0
-// int FUN_012057a0(void)
-// @ 0x012057a0
-int FUN_012057a0(void)
-{
-    DAT_0171e598 = 0;
-    DAT_0171e59c = (unsigned int)&DAT_015d0abc;
-    DAT_0171e5a0 = (unsigned int)&DAT_015d0a98;
-    DAT_0171e5a4 = (unsigned int)&DAT_015d0a58;
-    DAT_0171e5a8 = (unsigned int)&DAT_015d0b04;
-    DAT_0171e5ac = (unsigned int)&DAT_015d0ae0;
-    return 1;
-}
-
-// ================================================================== 0x01205820
-// void FUN_01205820(float* a, float* b, float* out)
-//   Shared / axis-scaled interval for the slab test.
-// @ 0x01205820
-void FUN_01205820(float* a, float* b, float* out)
-{
-    float d = vdot(a, b);
-    out[1] = d;
-    *out = d;
-    float e = a[0x1c] * fabsf_(vdot(b, a + 0x10));
-    *out = d - e;
-    out[1] = d + e;
-}
-
 // ================================================================== 0x012058e0
 // void FUN_012058e0(float* a, int b, int count, float* out)
 // @ 0x012058e0
@@ -539,49 +387,6 @@ void FUN_012058e0(float* a, int b, int count, float* out)
             count = count - 1;
         } while (count != 0);
     }
-}
-
-// ================================================================== 0x012059b0
-// Stores the box's centre line, as a segment, in the feature record `out`.
-struct Segment {
-    __m128 pos;
-    __m128 dir;
-    __m128 unused;
-    float  length;
-    Segment(const __m128& a, const __m128& b);    // 0x012016f0
-    void operator=(const Segment& s)
-    {
-        pos = s.pos;
-        dir = s.dir;
-        unused = s.unused;
-        length = s.length;
-    }
-};
-struct FeatureOut {
-    int      result;        // +0x00
-    uint32_t pad04[3];
-    Segment  segment;       // +0x10
-    uint32_t pad50[56];
-    int      type;          // +0x130  1 = segment
-};
-struct OrientedBox {
-    __m128 row0;            // +0x00
-    __m128 axis;            // +0x10
-    __m128 row2;            // +0x20
-    __m128 center;          // +0x30
-    float  field40;         // +0x40
-    float  halfLength;      // +0x44
-    int BuildSegment(int a, int b, FeatureOut* out);
-};
-// @ 0x012059b0
-int OrientedBox::BuildSegment(int, int, FeatureOut* out)
-{
-    __m128 extent = _mm_mul_ps(axis, _mm_load_ps1(&halfLength));
-    __m128 lo = _mm_sub_ps(center, extent);
-    __m128 hi = _mm_add_ps(center, extent);
-    out->segment = Segment(hi, lo);
-    out->type = 1;
-    return 1;
 }
 
 // ================================================================== 0x01205a30

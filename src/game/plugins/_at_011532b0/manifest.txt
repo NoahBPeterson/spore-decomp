@@ -1,0 +1,2 @@
+../src/game/plugins/_at_011532b0.cpp  ?FUN_011532b0@@YAIHH@Z  011532b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/plugins/_at_011532b0.cpp  ?FUN_01153500@@YAIHH@Z  01153500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

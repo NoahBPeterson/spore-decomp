@@ -6118,7 +6118,8 @@ struct PoolEntry {
     char   pad08[4];             // stride 0xc
 };
 struct PoolNode {
-    char   pad00[0x18];
+    int    mUseCount;            // +0x00
+    char   pad04[0x18 - 0x04];
     int    miCount;              // +0x18
     char   pad1c[0x28 - 0x1c];
     void*  mp28;                 // +0x28
@@ -12566,6 +12567,35 @@ void __cdecl FUN_00db09c0(Citizen_s00db_09c0* c, int, int, int, int, EatState* s
     IRef_s00db_09c0* pOwner = st->mpOwner;
     if (pOwner != 0)
         pOwner->Release();
+}
+
+// The "TribeEat" task state as the post-tick reads it.
+struct EatState_s00db0cb0 {
+    int     mPhase;                        // +0x00
+    char    pad04[0x0c - 0x04];
+    IRef_s00db_09c0*   mpHolderC;          // +0x0c
+    int     mSpot;                         // +0x10
+};
+
+// @ 0x00db0cb0
+void __cdecl FUN_00db0cb0(Citizen_s00db_09c0* c, int, int, int, int, EatState_s00db0cb0* state)
+{
+    ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+    ((cSPCreatureCitizen_s00c2_5a50*)c)->FUN_00c25f80();
+
+    ((SP::cTribe_s00c9_82a0*)((SP::cSPCreatureCitizen*)c)->GetTribe())->FindSpot(0xd, state->mSpot);
+    if (state->mPhase != -1)
+        ((cTribe_s00c9_7220*)((SP::cSPCreatureCitizen*)c)->GetTribe())->UpdateRegionSlot(0xd, (unsigned int*)c);
+
+    c->vf84(0, 0, 0);
+
+    AnimPool* pool = c->mpAnim->mpPool;
+    pool->mNode.mUseCount--;
+    ((cVarListEditor*)c->mpAnim)->ClearSelection();
+
+    IRef_s00db_09c0* h = state->mpHolderC;
+    if (h != 0)
+        h->Release();
 }
 
 // @ 0x00db0d40

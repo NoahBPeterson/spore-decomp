@@ -51,8 +51,6 @@ extern void*  gCellGame_16b3c04;
 extern float  gHalf_15a7c24;    // 180.0f (half period)
 extern float  gPeriod_16b3dd0;  // 360.0f
 extern float  gK_13f46c8b;
-extern float  gTable_1483e7c[];
-extern int    gTable_1483c14[];
 extern float  gOne_1485720, gNegOne_13eb1bc, gK_13eecd8, gK_14007f4, gK_1457e0c;
 extern float  gK_1471064, gK_139935c, gK_13ec4d0, gK_13ec5b4, gK_13eb95c;
 extern float  gK_1470f1c, gK_13eb8c8, gK_15a7c24b;
@@ -88,20 +86,6 @@ class cTelemetry { public: cTelemetryItem* AddStat(unsigned int a, unsigned int 
 extern "C" void   __cdecl FUN_00e394f0(uint32_t, void*, void*, void*, void*); // 0xe394f0
 extern "C" float  __cdecl FUN_01041cd0(float, float, float); // 0x1041cd0
 extern "C" void*  __cdecl EA_IO_WriteUint32(void*, void*, int, int); // 0x93aa70
-static __declspec(noinline) int __fastcall SP_sGetSourceLevel(int, int level)
-{
-  if (level == 1000) return gTable_1483c14[147];
-  int i = 0;
-  if (level >= 0) {
-    int* threshold = gTable_1483c14 + 8;
-    do {
-      threshold += 7;
-      ++i;
-    } while (level >= *threshold);
-  }
-  return gTable_1483c14[i * 7];
-}           // 0xe4ee60
-extern "C" int    __fastcall SP_sGetSourceLevelReg(void* self, int level); // 0xe4ee60
 struct cVarListSerializer {
   char storage[0xa14];
   void Ctor(int a, void* b, uint32_t c);   // 0x692f90
@@ -451,25 +435,6 @@ float FUN_00e513d0(float a, float b, float c, float lo, float hi) {
   return (hi - lo) * t + lo;
 }
 
-// Cell level table as ints: 7-dword rows from 0x01483c14 ([1] = level threshold, [2] = value); row 21 is level 1000.
-extern int gCellLevelTable_1483c14[22 * 7];
-
-// @ 0x00e51430
-int __fastcall FUN_00e51430(int level) {
-  const int* row;
-  if (level == 1000) row = &gCellLevelTable_1483c14[21 * 7];
-  else {
-    int i = 0;
-    if (level >= 0) {
-      const int* p = &gCellLevelTable_1483c14[1 * 7 + 1];
-      do { p += 7; ++i; } while (level >= *p);
-    }
-    row = &gCellLevelTable_1483c14[i * 7];
-  }
-  if (level == row[1]) return row[2];
-  return SseRoundToInt(FUN_00e513d0((float)row[1], (float)row[8], (float)level, (float)row[2], (float)row[9]));
-}
-
 // @ 0x00e514c0
 void FUN_00e514c0(void* self) {
   char* cg = (char*)gCellGame_16b3c04;
@@ -521,72 +486,6 @@ void FUN_00e51650() {
   *(uint32_t*)dst = *(uint32_t*)(*(int*)(cg + 0x5190) + 0x74);
 }
 
-// @ 0x00e51690
-int FUN_00e51690(int obj) {
-  int v = *(int*)(obj + 0x358);
-  if (v == -1) {
-    void* cg = gCellGame_16b3c04;
-    int level = *(int*)(*(int*)((char*)cg + 0x5190) + 0x1c);
-    return SP_sGetSourceLevelReg(cg, level);
-  }
-  return v;
-}
-
-// @ 0x00e516c0
-int FUN_00e516c0(int obj) {
-  int level = *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
-  int* row;
-  if (level == 1000) row = gTable_1483c14 + 147;
-  else {
-    int i = 0;
-    if (level >= 0) {
-      int* p = gTable_1483c14 + 8;
-      do { p += 7; ++i; } while (level >= *p);
-    }
-    row = gTable_1483c14 + i * 7;
-  }
-  int base = static_cast<volatile int*>(row)[0];
-  int sl = *(int*)(static_cast<volatile int&>(obj) + 0x358);
-  if (sl == -1) sl = SP_sGetSourceLevel(0, level);
-  return (sl - base) + 2;
-}
-
-// Level table: 7-dword rows from 0x01483c14, threshold at +4, scale at +0x18; row 21 is level 1000.
-struct CellLevelRow { float f0; int threshold; float f08, f0c, f10, f14; float scale; };
-extern CellLevelRow gCellLevelRows_1483c14[22];
-
-// @ 0x00e51720
-float FUN_00e51720(int idx) {
-  float scale = gTable_1483e7c[idx];
-  int level = *(int*)(*(int*)((char*)gCellGame_16b3c04 + 0x5190) + 0x1c);
-  const CellLevelRow* row;
-  if (level == 1000) row = &gCellLevelRows_1483c14[21];
-  else {
-    int i = 0;
-    if (level >= 0) {
-      const int* p = &gCellLevelRows_1483c14[1].threshold;
-      do { p += 7; ++i; } while (level >= *p);
-    }
-    row = &gCellLevelRows_1483c14[i];
-  }
-  return SseClamp(row->scale * scale, 0.0f, 1.0f);
-}
-
-// @ 0x00e517d0
-int __fastcall FUN_00e517d0(char* p) {
-  return (*(int*)(p + 4))++;
-}
-
-// @ 0x00e517e0
-void __stdcall FUN_00e517e0(float* out) {
-  uint32_t* o = (uint32_t*)out;
-  o[0] = *(uint32_t*)&gBox_16b3c88;
-  o[1] = *(uint32_t*)&gBox_16b3c8c;
-  o[2] = *(uint32_t*)&gBox_16b3c90;
-  o[3] = *(uint32_t*)&gBox_16b3c94;
-  o[4] = *(uint32_t*)&gBox_16b3c98;
-  o[5] = *(uint32_t*)&gBox_16b3c9c;
-}
 // --- equivalence checker address annotations
 
 // --- equivalence checker address annotations (dummy declarations) ---

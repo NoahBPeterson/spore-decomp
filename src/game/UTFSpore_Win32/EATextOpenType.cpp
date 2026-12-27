@@ -353,9 +353,6 @@ struct OTFTableDirectoryEntry
     uint32_t  mLength;     // +0x0c
 };
 
-// Bump-allocates a counted array of 6-byte range records.
-OTFCoverageElt* FUN_0089f120(EA::Allocator::StackAllocator* pAllocator, uint32_t nCount);   // 0x0089f120
-
 // The OpenType table reader.
 class OTF
 {
@@ -667,6 +664,17 @@ EA::Text::OTFLangSys* EA::Text::OTFScriptList::GetLangSys(uint32_t* pScriptTag, 
 // @ 0x0089f0d0
 template EA::Text::OTFLangSysRecord* EA::Allocator::create_array<EA::Text::OTFLangSysRecord>(EA::Allocator::StackAllocator*, uint32_t);
 
+// @ 0x0089f120
+template EA::Text::OTFCoverageElt* EA::Allocator::create_array<EA::Text::OTFCoverageElt>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f170
+template EA::Text::OTFScript* EA::Allocator::create_array<EA::Text::OTFScript>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f1d0
+template EA::Text::OTFSequence* EA::Allocator::create_array<EA::Text::OTFSequence>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f220
+template EA::Text::OTFClassRule* EA::Allocator::create_array<EA::Text::OTFClassRule>(EA::Allocator::StackAllocator*, uint32_t);
+// @ 0x0089f270
+template EA::Text::OTFChainClassRule* EA::Allocator::create_array<EA::Text::OTFChainClassRule>(EA::Allocator::StackAllocator*, uint32_t);
+
 bool EA::Text::OTF::ReadUint16(uint16_t& value)
 {
     return EA::IO::ReadUint16(mpStream, &value, 1, EA::IO::kEndianBig);
@@ -686,7 +694,7 @@ bool EA::Text::OTF::ReadClassDef(OTFClassDef& classDef, uint32_t fileOffset)
     }
     else if (classDef.mClassFormat == 2) {
         EA::IO::ReadUint16(mpStream, &classDef.mRangeCount, 1, EA::IO::kEndianBig);
-        classDef.mpRangeArray = FUN_0089f120(&mStackAllocator, classDef.mRangeCount);
+        classDef.mpRangeArray = EA::Allocator::create_array<OTFCoverageElt>(&mStackAllocator, classDef.mRangeCount);
         for (uint32_t i = 0; i < classDef.mRangeCount; ++i) {
             EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
             EA::IO::ReadUint16(mpStream, &classDef.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);
@@ -708,7 +716,7 @@ bool EA::Text::OTF::ReadCoverage(OTFCoverage& coverage, uint32_t fileOffset)
         EA::IO::ReadUint16(mpStream, coverage.mpGlyphIdArray, coverage.mCount, EA::IO::kEndianBig);
     }
     else if (coverage.mCoverageFormat == 2) {
-        coverage.mpRangeArray = FUN_0089f120(&mStackAllocator, coverage.mCount);
+        coverage.mpRangeArray = EA::Allocator::create_array<OTFCoverageElt>(&mStackAllocator, coverage.mCount);
         for (uint32_t i = 0; i < coverage.mCount; ++i) {
             EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mStart, 1, EA::IO::kEndianBig);
             EA::IO::ReadUint16(mpStream, &coverage.mpRangeArray[i].mEnd, 1, EA::IO::kEndianBig);

@@ -177,7 +177,7 @@ class cPlanetModel_s00b8_15a0__match { public: ::cSPVector3* DirectionToSurfaceP
 struct SimCivObject_c7;
 int SimCivObject_Func705c0(SimCivObject_c7* self, int amount);                  // 0x00c705c0
 struct cSPMission_s00fe_e3d0;
-struct cSPMissionManager_s00fe_e3d0 { cSPMission_s00fe_e3d0* GetActiveMissionForEmpireAndPlanet(void* empire, void* planet); char IsPlanetARaidTarget(void* planet, unsigned int* out); int HasMissionConversationWithEmpireAndPlanet(void* empire, void* planet); char FUN_00fee730(void* empire, void* planet); char FUN_00fee820(); char FUN_00feebb0(); char FUN_00feec30(); char FUN_00feecb0(); };
+struct cSPMissionManager_s00fe_e3d0 { cSPMission_s00fe_e3d0* GetActiveMissionForEmpireAndPlanet(void* empire, void* planet); char IsPlanetARaidTarget(void* planet, unsigned int* out); int HasMissionConversationWithEmpireAndPlanet(void* empire, void* planet); char FUN_00fee730(void* empire, void* planet); char FUN_00fee820(); char FUN_00feebb0(); char FUN_00feec30(); char FUN_00feecb0(); char FUN_00fee930(int badge); };
 struct cRelationshipManager; struct cEmpire; struct CCreature; struct cStarRecordRef; struct cRoad;
 unsigned char __fastcall FUN_00d01f50(cRelationshipManager*, void*, cEmpire*, cEmpire*);
 unsigned char __fastcall FUN_00d01ff0(cRelationshipManager*, void*, cEmpire*, cEmpire*);
@@ -5200,10 +5200,77 @@ virtual bool v9();
                                                   void* second, cString* text, CStringVec* names, Dword4Vec* datas,
                                                   ByteVec* flags, void* context);
 };
+// 160 flag bits and the parts of a tool's requirements 0x00aed580 reads.
+struct Bits_s00aed580 {
+    unsigned mWord[5];
+    Bits_s00aed580& operator&=(const Bits_s00aed580& x)
+    {
+        for (unsigned i = 0; i < 5; i++)
+            mWord[i] &= x.mWord[i];
+        return *this;
+    }
+    Bits_s00aed580& operator^=(const Bits_s00aed580& x)
+    {
+        for (unsigned i = 0; i < 5; i++)
+            mWord[i] ^= x.mWord[i];
+        return *this;
+    }
+    bool any() const
+    {
+        for (unsigned i = 0; i < 5; i++) {
+            if (mWord[i])
+                return true;
+        }
+        return false;
+    }
+};
+inline Bits_s00aed580 operator&(const Bits_s00aed580& a, const Bits_s00aed580& b) { return Bits_s00aed580(a).operator&=(b); }
+inline Bits_s00aed580 operator^(const Bits_s00aed580& a, const Bits_s00aed580& b) { return Bits_s00aed580(a).operator^=(b); }
+struct Ids_s00aed580 {
+    unsigned* mpBegin;
+    unsigned* mpEnd;
+    unsigned* mpCapacity;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    unsigned operator[](int n) const { return mpBegin[n]; }
+};
+struct ToolRequirements_s00aed580 {
+    Bits_s00aed580 mRequired;           // +0x00
+    Bits_s00aed580 mForbidden;          // +0x14
+    char mPad28[0x74 - 0x28];
+    Ids_s00aed580 mTechs;               // +0x74
+    char mPad80[0x9c - 0x80];
+    Ids_s00aed580 mBadges;              // +0x9c
+    char mPada8[0xb0 - 0xa8];
+    Ids_s00aed580 mForbiddenBadges;     // +0xb0
+};
+namespace SP {
+class cSPBadgeManager { public: bool FUN_00fe4180(uint32_t badge) const; };   // 0x00fe4180
+extern "C" void* SpaceGameGet() throw(...);                                   // 0x01002bd0
+}
+// @ 0x00aed580  can the tool be used with these flags?
 bool RelationBuilder::FUN_00aed580(OuterEntry* entry, uint* mask)
 {
-    (void)entry;
-    (void)mask;
+    const ToolRequirements_s00aed580* pReq = (const ToolRequirements_s00aed580*)entry;
+    const Bits_s00aed580& flags = *(const Bits_s00aed580*)mask;
+    if ((flags & pReq->mForbidden).any())
+        return false;
+    if (((flags & pReq->mRequired) ^ pReq->mRequired).any())
+        return false;
+    const int nTechs = pReq->mTechs.size();
+    for (int i = 0; i < nTechs; ++i) {
+        if (!((SP::cSPBadgeManager*)((const SP::cGameNounManager*)SP::SpaceGameGet())->GetPlayerTribe())->FUN_00fe4180(pReq->mTechs[i]))
+            return false;
+    }
+    const int nBadges = pReq->mBadges.size();
+    for (int i = 0; i < nBadges; ++i) {
+        if (!((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->FUN_00fee930(pReq->mBadges[i]))
+            return false;
+    }
+    const int nForbidden = pReq->mForbiddenBadges.size();
+    for (int i = 0; i < nForbidden; ++i) {
+        if (((cSPMissionManager_s00fe_e3d0*)SP::GetMissionManager())->FUN_00fee930(pReq->mForbiddenBadges[i]))
+            return false;
+    }
     return true;
 }
 // ---- items of slice s00aed700 end

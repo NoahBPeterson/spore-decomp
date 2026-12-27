@@ -58,7 +58,9 @@ extern "C" signed short g_bandTable[];                                  // 0x016
 // ---------------------------------------------------------------------------
 struct IirSlot
 {
-	void Iir2Filter(void* a, int b, void* c);
+	float mHistory[4];
+	void Clear();                                                            // 0x0114f4f0
+	void Iir2Filter(float* dst, const float* src, const float* coef);        // 0x0114f100
 };
 
 struct cLightFilter
@@ -1969,6 +1971,154 @@ void ResonanceCore::SetCoefficients(float freq, float bandwidth)
 }
 #pragma function(sin, cos, sqrt)
 
+// ---------------------------------------------------------------------------
+// Pan3D plug-in azimuth updates (slice s011559a0)
+// ---------------------------------------------------------------------------
+class Fir64Obj {
+public:
+    void FUN_01160540(void);                                                 // 0x01160540
+};
+class ButterworthObj {
+public:
+    void FUN_01160790(void* ctx, void* coeffs);                             // 0x01160790
+};
+
+struct SampleBuffer_s011559a0 {
+    int            pad00;
+    float*         mData;            // +0x04
+    char           pad08[6];
+    unsigned short mStride;          // +0x0e
+};
+struct MixerFormat_s011559a0 {
+    char  pad00[0x0c];
+    float mSampleRate;               // +0x0c
+};
+struct Mixer_s011559a0 {
+    char                    pad00[0x3000c];
+    SampleBuffer_s011559a0* mInput;          // +0x3000c
+    SampleBuffer_s011559a0* mOutput;         // +0x30010
+    int                     pad30014;
+    MixerFormat_s011559a0*  mFormat;         // +0x30018
+};
+
+struct Pan3dIir_s011559a0 {
+    char          pad00[0x21];
+    unsigned char mChannels;         // +0x21
+    char          pad22[6];
+    float         mCenter;           // +0x28
+    int           pad2c;
+    float         mWidth;            // +0x30
+    char          pad34[4];
+    IirSlot       mSlots[6];         // +0x38
+    float         mCoefs[5];         // +0x98
+    float         mPrevCenter;       // +0xac
+    float         mPrevWidth;        // +0xb0
+};
+
+struct Pan3dFir_s01155bb0 {
+    char           pad00[0x28];
+    float          mCenter;          // +0x28
+    int            pad2c;
+    float          mWidth;           // +0x30
+    char           pad34[0x0c];
+    float          mFilt[0x20];      // +0x40
+    float          mSpan;            // +0xc0
+    float          mPrevCenter;      // +0xc4
+    float          mPrevWidth;       // +0xc8
+    unsigned short mSubOff;          // +0xcc
+    void FUN_01155bb0(float center, float width);
+};
+
+// @ 0x011559a0
+int FUN_011559a0(Pan3dIir_s011559a0* self, Mixer_s011559a0* ctx)
+{
+    const float inv = 1.0f / ctx->mFormat->mSampleRate;
+    float a = self->mCenter * inv * 6.2831855f;
+    float b = self->mWidth * inv * 6.2831855f;
+    if (a < 0.003141593f)
+        a = 0.003141593f;
+    else if (a > 3.138451f)
+        a = 3.138451f;
+    if (b < 0.003141593f)
+        b = 0.003141593f;
+
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((self->mPrevCenter <= 1.5707964f && self->mPrevWidth > (3.1415927f - self->mPrevCenter) * 2.0f) ||
+              (self->mPrevCenter > 1.5707964f && self->mPrevWidth > self->mPrevCenter * 2.0f))) {
+            for (unsigned int ch = 0; ch < self->mChannels; ch++)
+                self->mSlots[ch].Clear();
+        }
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+        return 1;
+    }
+    if (a != self->mPrevCenter || b != self->mPrevWidth) {
+        ((ResonanceCore*)self)->SetCoefficients(a, b);
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+    }
+    SampleBuffer_s011559a0* const input = ctx->mInput;
+    SampleBuffer_s011559a0* const output = ctx->mOutput;
+    for (unsigned int ch = 0; ch < self->mChannels; ch++)
+        self->mSlots[ch].Iir2Filter(output->mData + output->mStride * ch, input->mData + input->mStride * ch,
+                                    self->mCoefs);
+    SampleBuffer_s011559a0* const swapped = ctx->mOutput;
+    ctx->mOutput = ctx->mInput;
+    ctx->mInput = swapped;
+    return 1;
+}
+
+// @ 0x01155bb0
+#pragma intrinsic(sin)
+void Pan3dFir_s01155bb0::FUN_01155bb0(float center, float width)
+{
+    BiquadObj* const convolver = (BiquadObj*)((char*)this + mSubOff);
+    float lower = center - width * 0.5f;
+    if (lower < 0.0f) lower = 0.0f;
+    float upper = width * 0.5f + center;
+    if (upper > 3.1415927f) upper = 3.1415927f;
+
+    for (int i = 0; i < 0x20; i++) {
+        const int t = i - 0x20;
+        mFilt[i] = (float)((sin((double)(t * upper)) - sin((double)(t * lower))) / (t * 3.1415927f));
+    }
+    mSpan = (upper - lower) * 0.31830987f;
+    convolver->SetCoefficients(mFilt, 0x40);
+}
+#pragma function(sin)
+
+// @ 0x01155c80
+int FUN_01155c80(Pan3dFir_s01155bb0* self, void* ctx)
+{
+    char* const sub = (char*)self + self->mSubOff;
+    const float inv = 1.0f / ((Mixer_s011559a0*)ctx)->mFormat->mSampleRate;
+    float a = self->mCenter * inv * 6.2831855f;
+    float b = self->mWidth * inv * 6.2831855f;
+
+    if (a < 0.0f)
+        a = 0.0f;
+    else if (a > 3.1415927f)
+        a = 3.1415927f;
+    if (b < 0.0f)
+        b = 0.0f;
+
+    if ((a <= 1.5707964f && b > (3.1415927f - a) * 2.0f) || (a > 1.5707964f && b > a * 2.0f)) {
+        if (!((self->mPrevCenter <= 1.5707964f && self->mPrevWidth > (3.1415927f - self->mPrevCenter) * 2.0f) ||
+              (self->mPrevCenter > 1.5707964f && self->mPrevWidth > self->mPrevCenter * 2.0f)))
+            ((Fir64Obj*)sub)->FUN_01160540();
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+        return 1;
+    }
+    if (a != self->mPrevCenter || b != self->mPrevWidth) {
+        self->FUN_01155bb0(a, b);
+        self->mPrevCenter = a;
+        self->mPrevWidth = b;
+    }
+    ((ButterworthObj*)sub)->FUN_01160790(ctx, self->mFilt);
+    return 1;
+}
+
 extern "C" int FUN_01156bb0(int* s);  // moved to smixfilt.cpp
 
 struct BandEntry_s01156960 {
@@ -2653,7 +2803,7 @@ void Reader_Init_116bdb0(Reader* reader, Patch* patch);
 void Reader_Init_116bb20(Reader* reader, Patch* patch);
 void Reader_Init_116c0c0(Reader* reader, Patch* patch);
 void Reader_Init_116c010(Reader* reader, Patch* patch);
-extern "C" void Reader_Init_116c170();
+void Reader_Init_116c170(Reader* reader, Patch* patch);
 
 // @ 0x01159710
 void MpegList_Unlink(void** head, MpegListNode_s01159630* node)
@@ -2703,7 +2853,7 @@ void ReaderTable_Init2()
 // @ 0x01159810
 void ReaderTable_Init3()
 {
-    *(ReaderInitFn*)g_16e8088 = (ReaderInitFn)&Reader_Init_116c170;
+    *(ReaderInitFn*)g_16e8088 = &Reader_Init_116c170;
     *(unsigned*)g_16e80d0 = 0x28;
     *(ReaderInitFn*)g_16e808c = &Reader_Init_116c0c0;
     *(unsigned*)g_16e80d4 = 0x2c;

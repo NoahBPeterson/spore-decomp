@@ -110,37 +110,6 @@ int FUN_00e57340(char* cell) {
   return Clamp::Min(Clamp::Max(0, v), 4);
 }
 
-// @ 0x00e57460
-bool FUN_00e57460(char* a, char* b) {
-  if (*(int*)(a + 0x108) == *(int*)(b + 0x108)) return true;
-  if (*(char*)(a + 0x112) == 1) return false;
-  if (*(char*)(b + 0x112) == 1) return false;
-  Ref t; t.Init();
-  char* oa = (char*)thunk_FUN_00e823a0(*(int*)(a + 0x108), &t);
-  if (*(char*)(oa + 0x301) == 1 && *(int*)b == *(int*)(G + 0x411c)) {
-    if (FUN_00e57340(a) == 1) {
-      t.Release();
-      return true;
-    }
-  }
-  if (*(char*)(oa + 0x300) == 1 && *(int*)b == *(int*)(G + 0x411c)) {
-    t.Release();
-    return true;
-  }
-  if (*(int*)(oa + 0x2fc) != 0) {
-    Ref t2; t2.Init();
-    char* ob = (char*)thunk_FUN_00e823a0(*(int*)(b + 0x108), &t2);
-    if (*(int*)(ob + 0x2fc) != 0 && *(int*)(oa + 0x2fc) == *(int*)(ob + 0x2fc)) {
-      t2.Release();
-      t.Release();
-      return true;
-    }
-    t2.Release();
-  }
-  t.Release();
-  return false;
-}
-
 void FUN_00e575f0(char* p, int v);   // 0x00e575f0
 
 // @ 0x00e576f0  (this in ESI by the original)

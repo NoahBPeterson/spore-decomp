@@ -1066,6 +1066,7 @@ struct cVec8
     void  FUN_00e23870(void* a, void* b);              // 0x00e23870
     void  push_back(cRefPair* src);                    // 0x00e280e0
     void  resize(u32 n);                               // 0x00e28250
+    cVec8& FUN_00e28660(const cVec8& src); // 0x00e28660
 };
 struct AnimOut
 {
@@ -5307,6 +5308,22 @@ void cVec8::resize(u32 n)
     void* r = FUN_00e24290(end, end, target);
     FUN_00e23870(r, mpEnd);
     mpEnd -= end - target;
+}
+
+// @ 0x00e28660
+cVec8& cVec8::FUN_00e28660(const cVec8& src)
+{
+    typedef void (EaVec8::*InsertRange)(EaPair*, EaPair*, Tag_00e27170);
+    if (this != &src) {
+        Tag_00e27170 tag;
+        cRefPair* begin = mpBegin;
+        cRefPair* end = mpEnd;
+        void* r = FUN_00e24290(end, end, begin);
+        FUN_00e23870(r, mpEnd);
+        mpEnd -= end - begin;
+        (((EaVec8*)this)->*reinterpret_cast<InsertRange>(&EaVec8::insertRange))((EaPair*)src.mpBegin, (EaPair*)src.mpEnd, tag);
+    }
+    return *this;
 }
 
 // @ 0x00fc7f80

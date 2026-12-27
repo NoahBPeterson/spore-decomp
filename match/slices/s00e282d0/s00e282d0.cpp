@@ -117,7 +117,6 @@ struct Variant {
 
 // Vtables (address-only references).
 extern void* g_vtbl_cPropertyDoc_14811f8;   // 0x014811f8
-extern void* g_vtbl_IEventModifier_13ef094; // 0x013ef094
 
 // ---------------------------------------------------------------------------
 // The reference-counted UI object built by 0x00e28a10 (a 5-dword payload plus
@@ -135,32 +134,8 @@ struct cPropertyDoc {
     u32   mField30;                  // +0x30
     int   mField34;                  // +0x34
 
-    cPropertyDoc* Init(void* a0, u32* a1);   // 0x00e28a10
     void          DtorBody();                // 0x00e28a80
-    void*         DeletingDtor(u8 flags);    // 0x00e28ad0
 };
-
-// @ 0x00e28a10
-cPropertyDoc* cPropertyDoc::Init(void* a0, u32* a1)
-{
-    mField4 = 0;
-    mVtbl = &g_vtbl_cPropertyDoc_14811f8;
-    mRef8 = a0;
-    if (a0 != 0)
-        VC0(void, a0, 4);
-    mRefc = 0;
-    mRef10 = 0;
-    mField2c = 0;
-    mField30 = 0;
-    mFloat28 = 0.0f;
-    mField34 = -1;
-    mData[0] = a1[0];
-    mData[1] = a1[1];
-    mData[2] = a1[2];
-    mData[3] = a1[3];
-    mData[4] = a1[4];
-    return this;
-}
 
 // @ 0x00e28a80
 void cPropertyDoc::DtorBody()
@@ -181,21 +156,6 @@ void cPropertyDoc::DtorBody()
         mRefc = 0;
         VC0(void, q, 4);
     }
-}
-
-// @ 0x00e28ad0
-void* cPropertyDoc::DeletingDtor(u8 flags)
-{
-    *(void* volatile*)this = &g_vtbl_cPropertyDoc_14811f8;
-    void* q = *(void* volatile*)&mRefc;
-    if (q != 0)
-        VC0(void, q, 4);
-    if (mRef8 != 0)
-        VC0(void, mRef8, 8);
-    mVtbl = &g_vtbl_IEventModifier_13ef094;
-    if (flags & 1)
-        operator_delete_array(this);
-    return this;
 }
 
 // ---------------------------------------------------------------------------
@@ -233,7 +193,6 @@ struct Vec3 { float x, y, z; };
 extern int   g_variantDefaultInt_15d1164;     // 0x015d1164
 extern float g_variantDefaultFloat_15d1168;   // 0x015d1168
 
-extern "C" void* FUN_006bb640();                       // 0x006bb640
 extern "C" void* FUN_006bb600();                       // 0x006bb600
 extern "C" u32   ColorRGBToU32(Vec3* v);               // 0x00458a40
 extern "C" u32   __cdecl Color_Lerp(u32 a, u32 b, float t);   // 0x007f5eb0
@@ -400,49 +359,8 @@ void FUN_00e28d60(void* param_1, Variant* param_2, Variant* param_3)
 }
 
 // ---------------------------------------------------------------------------
-// cPropertyBinding (0x00e28df0): refreshes a cached int triple from a variant slot, reporting whether it changed.
-// ---------------------------------------------------------------------------
-struct Triple { int x, y, z; };
-
-struct cPropertyBinding {
-    void*  mVtbl;                        // +0x00
-    u32    mField4;                      // +0x04
-    u32    mField8;                      // +0x08
-    union { int i[3]; float f[3]; Triple t; } mState;   // +0x0c
-
-    bool RefreshInt(Variant* param_2);        // 0x00e28df0
-};
-
-// @ 0x00e28df0
-bool cPropertyBinding::RefreshInt(Variant* param_2)
-{
-    if (VC2(char, param_2, 0x24, u32, mField4, void**, (void**)&param_2)) {
-        int* p;
-        u16 k = param_2->mKind;
-        if (k == 0x20 || k == 0x10) {
-            if ((param_2->mFlags & 0x30) != 0)
-                p = *(int**)param_2;
-            else
-                p = (int*)((k != 0) ? (u32)param_2 : 0);
-        } else {
-            p = (int*)FUN_006bb640();
-        }
-
-        int a = p[0], b = p[1], c = p[2];
-        if (mState.i[0] != a || mState.i[1] != b || mState.i[2] != c) {
-            *(volatile int*)&mState.i[0] = a;
-            *(volatile int*)&mState.i[1] = b;
-            *(volatile int*)&mState.i[2] = c;
-            return true;
-        }
-    }
-    return false;
-}
-
-// ---------------------------------------------------------------------------
-// Fixed-stride (8 byte element) vector: insert the element block of another
-// vector at the end of this one.  The element payload is copied by the helper
-// calls, so the 8-byte element is undone by subtracting count*8 from end.
+// Fixed-stride (8 byte element) vector used below; its assignment (0x00e28660)
+// lives in src/game/SPGonzago/SPUIPosse.cpp.
 // ---------------------------------------------------------------------------
 struct cSizedVec8Tag { cSizedVec8Tag() {} };
 struct cSizedVec8 {
@@ -453,22 +371,6 @@ struct cSizedVec8 {
     void  FUN_00e27170(int a, int b, cSizedVec8Tag c);   // 0x00e27170
     void* FUN_00e28660(void* param_2);           // 0x00e28660
 };
-
-extern "C" void* FUN_00e24290(int a, int b, int c);   // 0x00e24290
-
-// @ 0x00e28660
-void* cSizedVec8::FUN_00e28660(void* param_2)
-{
-    if (this != (cSizedVec8*)param_2) {
-        int iVar1 = mBegin;
-        int iVar2 = mEnd;
-        void* u = FUN_00e24290(iVar2, iVar2, iVar1);
-        FUN_00e23870(u, mEnd);
-        mEnd = mEnd + ((iVar2 - iVar1) >> 3) * -8;
-        FUN_00e27170(*(int*)param_2, *((int*)param_2 + 1), cSizedVec8Tag());
-    }
-    return this;
-}
 
 // ---------------------------------------------------------------------------
 // cSPUIPosse::AddItem / RemoveItem and the three-float enqueue routine.
