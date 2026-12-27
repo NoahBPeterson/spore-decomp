@@ -6,3 +6,4 @@
 00644b10  0  other: moved from match/slices/s00643b50/s00643b50.cpp
 0064acd0  1519  LaunchEditorEnd: complete; register allocation / frame layout diffs (largest function); flags: /O2 /MD /Gy /TP
 0064ab20  0  proven equivalent (prove.py, angr layer L1): one instruction differs, the second test of the +0xbc pointer branches with ja where retail has jne; the third SetVisibility argument is a bool built with if / else; flags /O2 /MD /Gy /TP
+0064dbd0 regalloc: cSPUIAssetBrowser::DoMessage, complete and c2force-equivalent: retail keeps the key code in ebp, ours in ebx (equal priority, ebx comes first in the order); nothing else differs
