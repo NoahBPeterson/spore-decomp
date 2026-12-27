@@ -1806,7 +1806,7 @@ struct IMaterialMgr {
     virtual void* GetMaterial(u32 id);                           // +0x28
 };
 struct IRefObj {
-    virtual void v0();
+    virtual void AddRef();
     virtual void Release();                                      // +4
 };
 struct IPropData {               // property value
@@ -1844,7 +1844,8 @@ struct PtrVec {
     u32** mBegin;
     u32** mEnd;
     u32** mCap;
-    void DoInsertValue(u32** pos, u32* const& v);   // 0x4558a0
+    // noalias: retail knew this body, and that it keeps no pointer to the value
+    __declspec(noalias) void DoInsertValue(u32** pos, u32* const& v);   // 0x4558a0
     void push_back(u32* const& v) {
         if (mEnd < mCap) { u32** p = mEnd++; if (p) *p = v; }
         else DoInsertValue(mEnd, v);
@@ -1853,6 +1854,7 @@ struct PtrVec {
 struct AnimRefHolder {           // object at [mgr+0x84], vector at +8
     u8 pad[8];
     PtrVec mVec;
+    __forceinline void Add(u32* v) { mVec.push_back(v); }
 };
 struct RefA {
     RefA();                                            // 0x77d1d0
@@ -1877,6 +1879,7 @@ struct CmdBase {
 };
 struct BlocksModeCmd : CmdBase {
     AnimMgr* mMgr;
+    BlocksModeCmd(AnimMgr* pMgr) : mMgr(pMgr) {}
     virtual void Run() {}
 };
 struct AutoHandlerRec {
@@ -1895,9 +1898,30 @@ int           FUN_009a37a0(int key);
 struct RefSlot {
     void Assign(void* p);                              // 0x41d8b0
 };
+// EA::AutoRefCount<PropertyList>; releasing the held list is an assignment of 0.
+struct PropListRef {
+    IPropList* mpObject;
+    PropListRef& operator=(IPropList* pObject)
+    {
+        if (pObject != mpObject) {
+            IPropList* const pTemp = mpObject;
+            if (pObject)
+                ((IRefObj*)pObject)->AddRef();
+            mpObject = pObject;
+            if (pTemp)
+                ((IRefObj*)pTemp)->Release();
+        }
+        return *this;
+    }
+    IRefObj** AsPPTypeParam()
+    {
+        *this = 0;
+        return (IRefObj**)&mpObject;
+    }
+};
 struct AnimMgr {
     u8     pad0[0x4c];
-    IPropList* mPropertyList;    // +0x50
+    PropListRef mPropertyList;   // +0x50
     AutoHandlerRec mAuto;        // +0x54
     u8     pad1[0x80 - 0x68];
     void*  mMaterial;            // +0x80? see Init
@@ -11762,11 +11786,11 @@ bool AnimMgr::Init(bool flag)
     if (!((SomeObj*)&g_x166c058)->Prep())
         return false;
     ReadAnimList(1);
+
     if (!mMaterial && (IMaterialMgr*)SP::MaterialManager())
         mMaterial = ((IMaterialMgr*)SP::MaterialManager())->GetMaterial(0xb660f636);
     if (!mHolder && SP::TextureManager()) {
-        RefA* a = new("Anim", 0, 0, 0, 0) RefA();
-        ((ThreadedRef*)&mHolder)->Assign((BlobShadowThreadedObject*)a);
+        ((ThreadedRef*)&mHolder)->Assign((BlobShadowThreadedObject*)new("Anim", 0, 0, 0, 0) RefA());
         RefB* b = new("Anim", 0, 0, 0, 0) RefB();
         b->InsertResource(0, ((IResMgr*)SP::TextureManager())->GetResource(0xbd77bb98, 0, 0));
         RefC* c = new("Anim", 0, 0, 0, 0) RefC();
@@ -11775,54 +11799,41 @@ bool AnimMgr::Init(bool flag)
         c->mB = 0.0f;
         c->mC = 1.0f;
         c->mD = 0.0f;
-        u32* tv = (u32*)b;
-        mHolder->mVec.push_back(tv);
-        tv = (u32*)c;
-        mHolder->mVec.push_back(tv);
+        mHolder->Add((u32*)b);
+        mHolder->Add((u32*)c);
     }
-    IPropMgr* pm = (IPropMgr*)SP::PropertyManager();
-    if (mPropertyList) {
-        IPropList* old = mPropertyList;
-        mPropertyList = 0;
-        ((IRefObj*)old)->Release();
-    }
-    pm->GetPropertyList(0x1347ba4d, 0, (IRefObj**)&mPropertyList);
-    IServer* srv = (IServer*)SP::MessageServer();
-    u32 off = 0;
-    if (srv) {
-        void* handler = (u8*)this + 4;
-        mAuto.mServer = srv;
+
+    ((IPropMgr*)SP::PropertyManager())->GetPropertyList(0x1347ba4d, 0, mPropertyList.AsPPTypeParam());
+
+    IServer* const server = (IServer*)SP::MessageServer();
+    if (server) {
+        u8* const handler = (u8*)this + 4;
+        mAuto.mServer = server;
         mAuto.mHandler = handler;
         mAuto.mIds = g_animMsgIds;
         mAuto.mCount = 2;
         mAuto.mFlag = 0;
         if (handler) {
-            do {
-                srv->AddHandler(handler, *(u32*)((u8*)g_animMsgIds + off));
-                off += 4;
-            } while (off < 8);
+            for (u32 i = 0; i < 2; ++i)
+                server->AddHandler(handler, g_animMsgIds[i]);
         }
     }
     if (flag)
         SP::DoAnimationPreload((SP::cSPCreatureAnimManager*)this);
-    IPropData* pd = mPropertyList->GetProperty(0x213eb74f);
-    u16 type = pd->mType;
+
+    IPropData* const pd = mPropertyList.mpObject->GetProperty(0x213eb74f);
+    const u16 type = pd->mType;
     const u32* v;
-    if (type == 10 || type == 16) {
-        if (pd->mFlags & 0x30)
-            v = pd->mData;
-        else
-            v = (u32*)(-(u32)(type != 0) & (u32)pd);
-    } else {
+    if (type == 10 || type == 16)
+        v = (const u32*)GetData_00a0a930(pd, type);
+    else
         v = &kDefaultUInt32Value;
-    }
-    SetAppMode(*v);
+    const u32 mode = *v;
+    SetAppMode(mode);
+
     ICheatMgr* cm = (ICheatMgr*)SP::CheatManager();
-    if (cm) {
-        BlocksModeCmd* cmd = new("Anim", 0, 0, 0, 0) BlocksModeCmd();
-        if (cmd) cmd->mMgr = this;
-        cm->AddCommand("blocksmode", cmd, 0);
-    }
+    if (cm)
+        cm->AddCommand("blocksmode", new("Anim", 0, 0, 0, 0) BlocksModeCmd(this), 0);
     return true;
 }
 

@@ -1109,11 +1109,13 @@ struct Vector3_s00f74fe0 {
     Vector3_s00f74fe0(const Vector3_s00f74fe0& v) : x(v.x), y(v.y), z(v.z) {}
     Vector3_s00f74fe0& operator+=(const Vector3_s00f74fe0& v) { x += v.x; y += v.y; z += v.z; return *this; }
     Vector3_s00f74fe0& operator*=(float s) { x *= s; y *= s; z *= s; return *this; }
+    float& operator[](int i) { return (&x)[i]; }
 };
 typedef Vector3_s00f74fe0 Vector3;
 struct cBoundingBox_s00f74fe0 {
     Vector3 mMin;    // +0x00
     Vector3 mMax;    // +0x0c
+    void Translate(const Vector3& offset);   // leaves an empty or infinite box alone
 };
 typedef cBoundingBox_s00f74fe0 cBoundingBox;
 inline Vector3 operator-(const Vector3& a, const Vector3& b) { return Vector3(a.x - b.x, a.y - b.y, a.z - b.z); }
@@ -1138,6 +1140,20 @@ struct cTransform_s00f74fe0 {           // 0x38 bytes (== cSPTransform)
         return Vector3(rx,
                        mRotation[0][1] * v.x + mRotation[1][1] * v.y + mRotation[2][1] * v.z,
                        mRotation[0][2] * v.x + mRotation[1][2] * v.y + mRotation[2][2] * v.z);
+    }
+    // Moves the point in place: rotate, scale, translate.
+    void MovePoint(Vector3& v) const
+    {
+        if (mFlags & kHasRotation) {
+            const float (&m)[3][3] = mRotation;
+            v = Vector3(m[0][0] * v.x + m[1][0] * v.y + m[2][0] * v.z,
+                        m[0][1] * v.x + m[1][1] * v.y + m[2][1] * v.z,
+                        m[0][2] * v.x + m[1][2] * v.y + m[2][2] * v.z);
+        }
+        const float scaledX = mScale * v.x, scaledY = mScale * v.y, scaledZ = mScale * v.z;
+        v.x = scaledX; v.y = scaledY; v.z = scaledZ;
+        const float movedX = mTranslation.x + v.x, movedY = mTranslation.y + v.y, movedZ = mTranslation.z + v.z;
+        v.x = movedX; v.y = movedY; v.z = movedZ;
     }
     Vector3 TransformPoint(const Vector3& v) const
     {
@@ -1253,8 +1269,7 @@ extern "C" void    FUN_00705290(Vector3* dst, const Vector4* src);         // co
 class cDistributeEffectOld {
 public:
     uint32_t      mPad00[32];           // +0x00
-    Vector3       mBoundsMin;           // +0x80 (name guessed: world bounding box)
-    Vector3       mBoundsMax;           // +0x8c
+    cBoundingBox  mBounds;              // +0x80 (name guessed: world bounding box)
     uint32_t      mPad98;               // +0x98
     Vector3       mPosition;            // +0x9c
     cTransform    mSourceTransform;     // +0xa8
@@ -2591,26 +2606,30 @@ void GroundCoverAddCommands(void* unused, cCommandManager* mgr)
 }
 }}  // namespace EA::Swarm
 
+// The largest float (retail datum 0x015b0edc).  Only for a file-static float does cl move the load in front of the stores.
+static float sBoxMaxFloat = 3.402823466e+38f;
+inline void cBoundingBox_s00f74fe0::Translate(const Vector3& offset)
+{
+    if (mMin.x != sBoxMaxFloat && mMin.x != -sBoxMaxFloat) {
+        mMin[0] += offset.x; mMin.y += offset.y; mMin.z += offset.z;
+        mMax.x += offset.x; mMax.y += offset.y; mMax.z += offset.z;
+    }
+}
+
+// Takes over the source and the rigid transform, recomputes the position from them and moves the bounding box along.
 // @ 0x00f75990
 void cDistributeEffectOld::SetTransforms(const void* pSource, const void* pRigid)
 {
     mSourceTransform.Assign(pSource);
     mRigidTransform.Assign(pRigid);
+    mTransformDirty = 0;
 
     const Vector3 oldPosition = mPosition;
     mPosition = mSourceTransform.mTranslation;
-    mTransformDirty = 0;
-
-    if (mRigidTransform.mFlags & cTransform::kHasRotation)
-        mPosition = mRigidTransform.Rotate(mPosition);
-    mPosition *= mRigidTransform.mScale;
-    mPosition += mRigidTransform.mTranslation;
-
-    if (mBoundsMin.x != kFXMaxFloat && mBoundsMin.x != -kFXMaxFloat) {
-        Vector3 delta(mPosition.x - oldPosition.x, mPosition.y - oldPosition.y,
-                      mPosition.z - oldPosition.z);
-        mBoundsMin += delta;
-        mBoundsMax += delta;
+    mRigidTransform.MovePoint(mPosition);
+    if (mBounds.mMin.x != sBoxMaxFloat) {
+        Vector3 delta = mPosition - oldPosition;
+        mBounds.Translate(delta);
     }
 }
 
