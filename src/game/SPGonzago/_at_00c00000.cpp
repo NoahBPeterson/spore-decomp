@@ -2193,46 +2193,58 @@ void CB::func58h(float dt)
     *(float*)(self + 0xb80) = ((Fnc070*)self)->f() + *(float*)(self + 0x1000);
 }
 
+struct TransformMessage_s00c05a80 {
+    unsigned short mFlags;
+    unsigned short mSeq;
+    float mPosition[3];
+    float mScale;                                                  // +0x10
+    float mRotation[9];
+};
+struct NotifyTarget_s00c05a80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14();
+    virtual void SetTransform(TransformMessage_s00c05a80* message);       // +0x18
+    virtual void v1c();
+    virtual void GetTransform(TransformMessage_s00c05a80* message);       // +0x20
+};
+struct cAvatar_s00c0_c120 { bool IsDisplayMode(); };                                            // 0x00c0c120
+struct cSPCreatureBase_s00c1_7350 { unsigned int CreateBodyEffectChecked(bool, unsigned int, unsigned int, unsigned int, unsigned int); };   // 0x00c17cc0
+class cSPCreatureBase_s00c1_c9f0 { public: int FUN_00c1d5e0(char, unsigned int, unsigned int); };  // 0x00c1d5e0
+class cCreatureFactory { public: void* FUN_00c201a0(char, void*, void*); };                      // 0x00c201a0
+
 // @ 0x00c05a80
-void CB::func5a8h(int param_2)
+void CB::func5a8h(int)
 {
     char* self = (char*)this;
-    SP::eGameMode gm = SP::GetCurrentGameMode();
-    if (gm == SP::kCreatureMode) {
-        char* body = self + 0xc0;
-        typedef char (__thiscall *VtFn)(void*);
-        VtFn vt0 = (VtFn)((*(void***)body)[0x58 / 4]);
-        VtFn vt1 = (VtFn)((*(void***)body)[0x48 / 4]);
-        if (vt0(body) && *(int*)(self + 0xeac) >= 1) {
-            char f = vt1(body);
-            char v;
-            if (*(char*)(self + 0xfb8) != 0 && f != 0) v = 1; else v = 0;
-            ((Fn17cc0*)self)->f(v, 0, (int)0xe1a4bd93, (int)0xf20c24d8, 0);
-            ((Fn201a0*)self)->f((char)((Fnc120*)self)->f(), (int)0xe55dc391, (int)0x35052b7);
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    switch (mode) {
+    case SP::kCreatureMode: {
+        SP::cSpatialObject* body = (SP::cSpatialObject*)(self + 0xc0);
+        if (((bool (__thiscall*)(void*))(*(void***)body)[0x58 / 4])(body) && *(int*)(self + 0xeac) >= 1) {
+            bool active = ((bool (__thiscall*)(void*))(*(void***)body)[0x48 / 4])(body);
+            ((cSPCreatureBase_s00c1_7350*)self)->CreateBodyEffectChecked(*(bool*)(self + 0xfb8) && active, 0, 0xe1a4bd93, 0xf20c24d8, 0);
+            ((cCreatureFactory*)self)->FUN_00c201a0(((cAvatar_s00c0_c120*)self)->IsDisplayMode(), (void*)0xe55dc391, (void*)0x35052b7);
         }
-        char b;
-        if (*(char*)(self + 0xb5e) == 0 &&
-            ((cAgentOrderManager*)*(void**)(self + 0xb48))->FindSlot(1, 1, 0, 0) != (unsigned int)-1)
-            b = 1;
-        else
-            b = 0;
-        ((Fn1d5e0*)self)->f(b, (int)0xdc5ed5b9, (int)0xdc5ed5b9);
-        return;
+        ((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0(*(char*)(self + 0xb5e) == 0
+            && (*(cAgentOrderManager**)(self + 0xb48))->FindSlot(1, 1, 0, 0) != (unsigned int)-1, 0xdc5ed5b9, 0xdc5ed5b9);
+        break;
     }
-    uint32_t m = (uint32_t)gm + 0xfe9ab3fc;
-    if (m > 1) return;
-    float f = *(float*)(self + 0x169c);
-    int e = f > gF_1485378;
-    char g = (char)((Fnc0e0*)self)->f(0x1f750af4);
-    int arg = g ? 0x1f750af4 : 0x1f750af4 - 0x9f7f1be0;
-    int* piVar5 = ((Fn1d5e0*)self)->f(e, arg, 0x1f750af4);
-    if (!piVar5) return;
-    XformMsg msg;
-    ((Fn434040*)&msg)->ctor();
-    (*(void(__thiscall**)(int*, void*))((*(void***)piVar5)[0x20 / 4]))(piVar5, &msg);
-    (*(float(__thiscall**)(void*))((*(void***)(self + 0xc0))[0x34 / 4]))(self + 0xc0);
-    *(uint16_t*)((char*)&msg + 2) += 1;
-    (*(void(__thiscall**)(int*, void*))((*(void***)piVar5)[0x18 / 4]))(piVar5, &msg);
+    case 0x1654c04:
+    case 0x1654c05: {
+        int active = *(float*)(self + 0x169c) > gF_1485378;
+        NotifyTarget_s00c05a80* effect = (NotifyTarget_s00c05a80*)((cSPCreatureBase_s00c1_c9f0*)self)->FUN_00c1d5e0((char)active,
+            ((C_s00c0_bd70*)self)->Flag388() ? 0xbef426d4 : 0x1f750af4, 0x1f750af4);
+        if (effect) {
+            TransformMessage_s00c05a80 message;
+            ((Fn434040*)&message)->ctor();
+            effect->GetTransform(&message);
+            message.mScale = ((float (__thiscall*)(void*))(*(void***)(self + 0xc0))[0x34 / 4])(self + 0xc0);
+            ++message.mSeq;
+            effect->SetTransform(&message);
+        }
+        break;
+    }
+    }
 }
 
 // Retail scenario fields from the class-act and resource attribute tables.
