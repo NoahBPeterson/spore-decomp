@@ -1264,6 +1264,7 @@ struct Xform_s00a9_ce00 {
 struct PathView {
   void* mpBegin;                                      // +0x00
   void* mpEnd;                                        // +0x04
+  bool empty() const { return mpBegin == mpEnd; }
 };
 struct cParticlesDescription_s00a9_ce00 {
   uint32_t mFlags00;                                    // +0x000
@@ -1354,8 +1355,14 @@ extern "C" bool FUN_00a79f60(void* a1, float dt, void* a3, const float* a4, cons
 typedef unsigned int uint32;
 struct cMetaParticle;
 struct cMetaParticlesEffect_s00a9_dc00;
-extern "C" uint32 kTimestepFlags;   // 0x01679034  timestep flag mask A
-extern uint32 g_1679038;   // 0x01679038  timestep flag mask B
+struct EffectFlags {
+    uint32 mWord[2];
+    bool test(unsigned bit) const { return ((mWord[bit >> 5] >> (bit & 31)) & 1) != 0; }
+    EffectFlags& operator&=(const EffectFlags& other) { mWord[0] &= other.mWord[0]; mWord[1] &= other.mWord[1]; return *this; }
+    bool any() const { return (mWord[0] | mWord[1]) != 0; }
+};
+inline EffectFlags operator&(const EffectFlags& a, const EffectFlags& b) { EffectFlags result(a); result &= b; return result; }
+extern "C" EffectFlags kTimestepFlags;   // 0x01679034  flags that need the full time step
 struct MoveVec3_s00a9b780 {
     float x, y, z;
     MoveVec3_s00a9b780() {}
@@ -1366,6 +1373,7 @@ struct MoveVec3_s00a9b780 {
 };
 __forceinline MoveVec3_s00a9b780 operator*(const MoveVec3_s00a9b780& v, float s) { return MoveVec3_s00a9b780(v.x * s, v.y * s, v.z * s); }
 __forceinline MoveVec3_s00a9b780 operator+(const MoveVec3_s00a9b780& a, const MoveVec3_s00a9b780& b) { return MoveVec3_s00a9b780(a.x + b.x, a.y + b.y, a.z + b.z); }
+__forceinline MoveVec3_s00a9b780 operator*(const float& s, const MoveVec3_s00a9b780& v) { return MoveVec3_s00a9b780(s * v.x, s * v.y, s * v.z); }
 struct cMetaParticle {
     char               pad00[8];
     float              mAge;            // +0x08
@@ -4316,17 +4324,35 @@ void SwarmEmitter::UpdateBasis(float* data)
     self->mSpeedScale = 1.0f / life / ((self->mpDescription->mSpeed[1] + self->mpDescription->mSpeed[0]) * 0.5f) * distance;
 }
 
+struct EmitBox {
+    MoveVec3_s00a9b780 mMin;
+    MoveVec3_s00a9b780 mMax;
+    MoveVec3_s00a9b780 Center() const { return (mMax + mMin) * 0.5f; }
+};
 struct cMetaParticlesDescription_s00a9b780 {
-    char  pad000[0x168];
-    float mDrag;                        // +0x168
-    char  pad16c[0x278 - 0x16c];
-    float mAlignSpin;                   // +0x278
+    char        pad000[8];
+    EffectFlags mFlags;                 // +0x008
+    char        pad010[0x2c - 0x10];
+    EmitBox     mDirection;             // +0x02c
+    float       mSpeed;                 // +0x044
+    char        pad048[0x4c - 0x48];
+    EmitBox     mVolume;                // +0x04c
+    char        pad064[0x168 - 0x64];
+    float       mDrag;                  // +0x168
+    char        pad16c[0x278 - 0x16c];
+    float       mAlignSpin;             // +0x278
+    char        pad27c[0x2a8 - 0x27c];
+    PathView    mPath;                  // +0x2a8
 };
 struct cMetaParticlesEffect_s00a9b780 {
     char                                 pad00[0xc];
     cMetaParticlesDescription_s00a9b780* mpDescription;   // +0x0c
-    char                                 pad10[0xcc - 0x10];
+    char                                 pad10[0x30 - 0x10];
+    Xform_s00a9_ce00                     mTransform;      // +0x30
+    char                                 pad68[0xcc - 0x68];
     MoveVec3_s00a9b780                   mAcceleration;   // +0xcc
+    char                                 padd8[0x218 - 0xd8];
+    PathView                             mPath;           // +0x218
 };
 
 // Moves one particle with a single time step: acceleration, drag, position by the mean velocity, sprite spin.
@@ -4973,48 +4999,26 @@ bool ParticleEmitter::FUN_00a9d640(cParticle_s00a9_ce00* p, float dt)
 // @ 0x00a9dc00
 bool cMetaParticlesEffect_s00a9_dc00::UpdateParticle(cMetaParticle* p, float dt)
 {
-    char* self = (char*)this;
-    char* desc = *(char**)(self + 0xc);
-    if ((*(uint32*)(desc + 8) >> 26) & 1) {
-        // save the particle's current position (used by the spin correction)
-        float pos[3];
-        pos[0] = *(float*)((char*)p + 0x1c);
-        pos[1] = *(float*)((char*)p + 0x20);
-        pos[2] = *(float*)((char*)p + 0x24);
-
-        // path target: the effect's current path when active, else the description's default
-        char* target = desc + 0x2a8;
-        if (*(void**)(self + 0x218) != *(void**)(self + 0x21c))
-            target = self + 0x218;
-
-        void* path = p ? (char*)p + 8 : 0;
-
-        char* d = *(char**)(self + 0xc);
-        float w = *(float*)(d + 0x44);
-        float size[3];
-        size[0] = w * ((*(float*)(d + 0x2c) + *(float*)(d + 0x38)) * 0.5f);
-        size[1] = w * ((*(float*)(d + 0x3c) + *(float*)(d + 0x30)) * 0.5f);
-        size[2] = w * ((*(float*)(d + 0x40) + *(float*)(d + 0x34)) * 0.5f);
-        float box[3];
-        box[0] = (*(float*)(d + 0x58) + *(float*)(d + 0x4c)) * 0.5f;
-        box[1] = (*(float*)(d + 0x5c) + *(float*)(d + 0x50)) * 0.5f;
-        box[2] = (*(float*)(d + 0x60) + *(float*)(d + 0x54)) * 0.5f;
-
-        if (!FUN_00a79f60(path, dt, target, box, size, self + 0x30))
-            return false;
-
-        char* d2 = *(char**)(self + 0xc);
-        if (*(float*)(d2 + 0x278) != 0.0f)
-            FUN_00a9b120(d2, pos, (float*)((char*)p + 0x1c), dt, p);
-        return true;
+    cMetaParticlesEffect_s00a9b780* const self = (cMetaParticlesEffect_s00a9b780*)this;
+    if (self->mpDescription->mFlags.test(26)) {
+        MoveVec3_s00a9b780& velocity = p->mVelocity;
+        const MoveVec3_s00a9b780 oldVelocity(velocity);
+        // The effect's own path when it has one, else the description's.
+        const PathView& path = self->mPath.empty() ? self->mpDescription->mPath : self->mPath;
+        float* motion = p ? &p->mAge : 0;
+        MoveVec3_s00a9b780 direction = self->mpDescription->mSpeed * self->mpDescription->mDirection.Center();
+        MoveVec3_s00a9b780 position = self->mpDescription->mVolume.Center();
+        if (FUN_00a79f60(motion, dt, (void*)&path, &position.x, &direction.x, &self->mTransform)) {
+            if (self->mpDescription->mAlignSpin != 0.0f)
+                FUN_00a9b120(self->mpDescription, &oldVelocity.x, &velocity.x, dt, p);
+            return true;
+        }
+        return false;
     }
 
-    // Cheap integrator while the description has no active timestep flags and the step is short.
-    if ((*(uint32*)(desc + 0xc) & g_1679038) == 0 &&
-        (*(uint32*)(desc + 8) & kTimestepFlags) == 0 &&
-        !(*(float*)(desc + 0x168) * dt > 0.05f))
-        return UpdateParticleCheap(p, dt);
-    return UpdateParticleFull(p, dt);
+    if ((self->mpDescription->mFlags & kTimestepFlags).any() || self->mpDescription->mDrag * dt > 0.05f)
+        return UpdateParticleFull(p, dt);
+    return UpdateParticleCheap(p, dt);
 }
 
 // @ 0x00a9ddd0
@@ -5332,7 +5336,6 @@ void Emitter::FUN_00a9ef80(Particle_s00a9_ef80* p)
 MeshStreamerTable gMeshStreamerTable;  // 0x01676050
 float g16786e4 = 0.0f;  // 0x016786dc
 float g_Mat9[9];  // 0x01679010
-uint32 g_1679038;  // 0x01679038
 extern "C" uint32_t g_Mask5430 = 14;  // 0x01565430
 
 // ---- model-particle streaming (moved from match/slices/s00a9f170) -------------
