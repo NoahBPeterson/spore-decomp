@@ -2351,64 +2351,44 @@ static CMap2* New_cmapClass(tsiMemObject* mem, InputStream* in, uint16 platformI
     t->selected = 0;
     for (i = 0; i <= 4; i++) {
         for (j = 0; j < t->nTables; j++) {
+            uint8* p = t->data + t->table[j]->offset;
+            uint8 high = p[0];
+            uint8 low = p[1];
+            uint16 format = (uint16)((high << 8) | low);
             CMap2_SubTable* entry = t->table[j];
-            uint16 fmt = (uint16)((t->data[entry->offset] << 8)
-                                  | t->data[entry->offset + 1]);
             if (i == 0) {
-                if (fmt != 0 && fmt != 2 && fmt != 4 && fmt != 6 && fmt != 9999)
-                    continue;
-                bool platformMatch = entry->platformID == platformID;
-                bool encodingMatch = entry->encodingID == platformSpecificID;
-                if (platformMatch) {
-                    if (encodingMatch || platformSpecificID == 0xffff) {
+                if (format == 0 || format == 2 || format == 4 || format == 6 || format == 9999) {
+                    int platformMatch = entry->platformID == platformID;
+                    int encodingMatch = entry->encodingID == platformSpecificID;
+                    if ((platformMatch && encodingMatch) || (platformMatch && platformSpecificID == 0xffff)
+                        || (encodingMatch && platformID == 0xffff)) {
                         t->selected = (int16)j;
                         i = 999;
                         break;
                     }
-                } else if (encodingMatch && platformID == 0xffff) {
-                    t->selected = (int16)j;
-                    i = 999;
-                    break;
                 }
-            } else if (i == 1) {
-                if (fmt != 0) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else if (i == 2) {
-                if (fmt != 2) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else if (i == 3) {
-                if (fmt != 4) continue;
-                t->selected = 0;
-                i = 999;
-                break;
-            } else {
-                if (fmt != 6 && fmt != 9999) continue;
-                t->selected = 0;
+            } else if ((i == 1 && format == 0) || (i == 2 && format == 2) || (i == 3 && format == 4)
+                       || (i == 4 && (format == 6 || format == 9999))) {
+                t->selected = (int16)j;
                 i = 999;
                 break;
             }
         }
     }
-    i = t->selected;
-    t->format = (uint16)((t->data[t->table[i]->offset] << 8)
-                         | t->data[t->table[i]->offset + 1]);
-    t->platformID = t->table[i]->platformID;
-    t->encodingID = t->table[i]->encodingID;
+    {
+        uint8* p = t->data + t->table[t->selected]->offset;
+        t->format = (uint16)((p[0] << 8) | p[1]);
+    }
+    t->platformID = t->table[t->selected]->platformID;
+    t->encodingID = t->table[t->selected]->encodingID;
     if (t->format != 0 && t->format != 2 && t->format != 4 && t->format != 6
         && t->format != 9999) {
         tsi_Error(mem, 0x2725);
     }
-    uint16* charIndex = t->charIndex;
     for (c = '0'; c <= '9'; c++) {
-        uint16 index = cmap_char_index(t, c);
-        *charIndex = index;
-        if (index == 0)
-            *charIndex = 0xffff;
-        charIndex++;
+        t->charIndex[c - '0'] = cmap_char_index(t, c);
+        if (t->charIndex[c - '0'] == 0)
+            t->charIndex[c - '0'] = 0xffff;
     }
     return t;
 }
