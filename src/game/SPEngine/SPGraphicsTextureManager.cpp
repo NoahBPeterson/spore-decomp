@@ -14,6 +14,7 @@
 
 #include "EA/Allocator/FixedAllocatorBase.h"
 #include "EA/AutoRefCount.h"
+#include "EA/IO/IStream.h"
 #include "EA/ResourceMan/IAsyncRequest.h"
 #include "EA/ResourceMan/Key.h"
 #include "EA/ResourceMan/Manager.h"
@@ -31,6 +32,7 @@
 #include "SP/cTextureManager.h"
 #include "rw/BaseResourceDescriptor.h"
 #include "rw/core/arena/ArenaExportedObject.h"
+#include "rw/graphics/Raster.h"
 #include "rw/core/arena/Arena.h"
 #include "SP/cTextureInstance.h"
 #include <string.h>
@@ -2893,8 +2895,8 @@ struct ImageResObj {                                   // raster resource object
 
 struct ImageResPtr {                                   // atomic refcounted pointer to ImageResObj
     ImageResObj* mpObject;   // +0x00
-    ImageResPtr(ImageResObj* x);                       // 0x005725b0
-    ~ImageResPtr();                                    // 0x00576620
+    __declspec(noalias) ImageResPtr(ImageResObj* x);   // 0x005725b0
+    __declspec(noalias) ~ImageResPtr();                // 0x00576620
 };
 
 struct TextureInstance {                               // cTextureInstanceWrapper
@@ -2965,75 +2967,71 @@ void UI_Image::Dtor()
     *(int*)&vptr0 = (int)g_013eb938;
 }
 
+struct ImageDecodeRequest { char pad00[0x10]; const char* mpType; char pad14[0x28]; EA::IO::IStream* mpStream; };  // stream at +0x3c
+static inline uint16_t WidthOf(SP::cTextureInstance* texture) { return texture->GetRasterForRender()->GetWidth(); }
+static inline uint16_t HeightOf(SP::cTextureInstance* texture) { return texture->GetRasterForRender()->GetHeight(); }
+
+// Decodes the image behind a request (a MIME type and a stream) into a texture and wraps it in a UI image.
+// Returns 0 on success, 1 when the image cannot be read, 3 when the type is not an image type the game reads.
 // @ 0x00833460
 int __stdcall UI_Image::GetImage(void* out1, void* out2, void* req)
 {
-    const char* name = *(const char**)((char*)req + 0x10);
-    if (memcmp(name, "image/", 6) != 0)
+    const ImageDecodeRequest* const request = (const ImageDecodeRequest*)req;
+    if (memcmp(request->mpType, "image/", 6) != 0)
         return 3;
+    const char* const name = request->mpType;
 
-    int ext;
+    int format;
     if (strcmp(name, g_pszImageBmp) == 0)
-        ext = 5;
+        format = 5;
     else if (strcmp(name, g_pszImageGif) == 0)
-        ext = 7;
+        format = 7;
     else if (strcmp(name, g_pszImageJpeg) == 0)
-        ext = 2;
+        format = 2;
     else if (strcmp(name, g_pszImagePng) == 0)
-        ext = 4;
+        format = 4;
     else if (strcmp(name, g_pszImageTarga) == 0)
-        ext = 6;
+        format = 6;
     else
         return 3;
 
-    int flag = 1;
+    int result = 1;
     HeaderReader reader;
-    void* res = *(void**)((char*)req + 0x3c);
-    *(void**)out2 = ((void* (__thiscall*)(void*))VT(res)[0x1c / 4])(res);
-
-    if (!reader.Open(res))
+    EA::IO::IStream* const stream = request->mpStream;
+    *(unsigned*)out2 = stream->GetSize();
+    if (!reader.Open(stream))
         return 1;
 
     uint32_t count;
-    if (reader.Get(ext, &count)) {
-        HeaderFileInfo* info = reader.Item(0);
-        if (info) {
-            void* mgr = SP::TextureManager();
-            ImageResObj* tex = (ImageResObj*)((void* (__thiscall*)(void*, uint32_t, uint32_t,
-                                 int, int, int, int))VT(mgr)[0x40 / 4])
-                (mgr, info->width, info->height, 1, 8, 0x15, 0);
-            ImageResPtr holder(tex);
-            ImageResObj* obj = holder.mpObject;
-            if (obj != 0) {
-                TextureInstance* surface = (TextureInstance*)((SP::cTextureInstance*)obj)->GetRasterForRender();
-                if (surface != 0) {
-                    ImageLockInfo li;
-                    if (surface->Lock(2, 0, (void**)&li)) {
-                        if (!reader.Read(info, li.mpData, li.cbData))
-                            flag = 0;
-                        ((TextureInstance*)((SP::cTextureInstance*)obj)->GetRasterForRender())->Unlock((void**)&li);
-                    }
+    if (reader.Get(format, &count)) {
+        HeaderFileInfo* const info = reader.Item(0);
+        if (info != 0) {
+            void* const manager = SP::TextureManager();
+            ImageResPtr texture((ImageResObj*)((void* (__thiscall*)(void*, uint32_t, uint32_t, int, int, int, int))VT(manager)[0x40 / 4])
+                (manager, info->width, info->height, 1, 8, 0x15, 0));
+            SP::cTextureInstance* const object = (SP::cTextureInstance*)texture.mpObject;
+            if (object != 0 && object->GetRasterForRender()) {
+                rw::graphics::Raster::Locked locked;
+                if (object->GetRasterForRender()->Lock(2, 0, locked)) {
+                    if (reader.Read(info, locked.pixelData, locked.stride))
+                        result = 0;
+                    object->GetRasterForRender()->Unlock(locked);
                 }
             }
             reader.Free(info);
-            if (!flag) {
-                UI_Image* img = (UI_Image*)operator new[](0x14, ((char*)kAllocNameUI), 0, 0, 0, 0);
-                if (img != 0)
-                    img = new (img) UI_Image(obj);
-                void* view = operator new[](0x2c, &g_allocTagImg, 0, 0, 0, 0);
-                if (view == 0) {
-                    view = 0;
-                } else {
-                    uint32_t h = ((TextureInstance*)((SP::cTextureInstance*)obj)->GetRasterForRender())->height;
-                    uint32_t w = ((TextureInstance*)((SP::cTextureInstance*)obj)->GetRasterForRender())->width;
-                    view = ((UIImage*)view)->Image(img, w, h, 0.0f, 0.0f, 1.0f, 1.0f, 0);
-                }
+            if (result == 0) {
+                void* memory = operator new[](0x14, ((char*)kAllocNameUI), 0, 0, 0, 0);
+                UI_Image* const source = memory ? new (memory) UI_Image(object) : 0;
+                void* const viewMemory = operator new[](0x2c, &g_allocTagImg, 0, 0, 0, 0);
+                UIImage* const view = viewMemory
+                    ? ((UIImage*)viewMemory)->Image(source, WidthOf(object), HeightOf(object), 0.0f, 0.0f, 1.0f, 1.0f, 0)
+                    : 0;
                 ((void (__thiscall*)(void*))VT(view)[0])(view);
                 *(void**)out1 = view;
             }
         }
     }
-    return flag;
+    return result;
 }
 
 // @ 0x00833790

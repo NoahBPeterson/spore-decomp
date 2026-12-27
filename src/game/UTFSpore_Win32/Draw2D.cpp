@@ -1019,7 +1019,7 @@ class Renderable2DBuilder_s0095_3430 { public:
   void Add(const Vertex2D& value);              // 0x00952ee0
 
   __forceinline void BeginPartInline(int primType, Image_s0095_3430* pImage) {
-    if (mParts.mpBegin != mParts.mpEnd) {
+    if (!mParts.empty()) {
       Renderable2DPart_s0095_3430* pLast = mParts.mpEnd - 1;
       if (pLast->mPrimType == primType && pLast->mpImage == pImage) return;
     }
@@ -2229,21 +2229,46 @@ __declspec(noinline) Renderable2DPool_s0095_3430::~Renderable2DPool_s0095_3430()
 
 inline R2DPool::~R2DPool() { ((EA::UTFWin::Renderable2DPool_s0095_3430*)this)->~Renderable2DPool_s0095_3430(); }
 
+namespace EA { namespace UTFWin {
+static __forceinline void AddLineVertex(Renderable2DBuilder_s0095_3430* builder,
+                                         float x, float y, uint32_t color) {
+  Vertex2DVector& verts = reinterpret_cast<Vertex2DVector&>(builder->mVerts);
+  Drawing::Vertex2D_s0095_4a00* end = verts.mpEnd;
+  Drawing::Vertex2D_s0095_4a00 v;
+  v.x = x;
+  v.y = y;
+  v.c = color;
+  v.u = 0.0f;
+  v.v = 0.0f;
+  if (end < verts.mpCapacity) {
+    verts.mpEnd = end + 1;
+    if (end) {
+      memcpy(end, &v, sizeof(Point2D));
+      Point2D uv;
+      memcpy(&uv, &v.u, sizeof(uv));
+      end->c = color;
+      memcpy(&end->u, &uv, sizeof(uv));
+    }
+  } else {
+    verts.DoInsertValue(end, v);
+  }
+}
+}}  // namespace EA::UTFWin
+
 // @ 0x00953600
 namespace EA { namespace UTFWin {
 void Draw2D_s0095_3430::DrawLine4(float x0, float y0, float x1, float y1)
 {
   if (!mpRenderable) mpRenderable = &mDefaultRenderable;
 
+  x0 += 0.5f;
+  y0 += 0.5f;
+  x1 += 0.5f;
+  y1 += 0.5f;
+
   mpRenderable->BeginPartInline(0, 0);
-
-  x0 += g_half;
-  y0 += g_half;
-  x1 += g_half;
-  y1 += g_half;
-
-  AddVertexInline(mpRenderable, x0, y0, mColor);
-  AddVertexInline(mpRenderable, x1, y1, mColor);
+  AddLineVertex(mpRenderable, x0, y0, mColor);
+  AddLineVertex(mpRenderable, x1, y1, mColor);
   mpRenderable->EndPart(2);
 }
 }}  // namespace EA::UTFWin

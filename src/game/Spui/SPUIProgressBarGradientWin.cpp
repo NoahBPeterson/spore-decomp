@@ -3,6 +3,8 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "EA/UTFWin/Draw2D.h"
+#include "EA/UTFWin/IWindow.h"
 
 // unnamed retail callees and globals (address in the comment)
 extern "C" char g_13ec458[];
@@ -51,7 +53,7 @@ struct cSPUIProgressBarGradientWin : WindowLayout {
   unsigned mColorMin21c;         // +0x21c
   unsigned mColorMax220;         // +0x220
   unsigned mColorLine224;        // +0x224
-  void* volatile mpGradientImage228;     // +0x228
+  EA::COM::IUnknown32* volatile mpGradientImage228;  // +0x228
   int    mMode22c;               // +0x22c
   cSPUIProgressBarGradientWin();
   bool Draw(RenderCtx* ctx);     // 0x0081d0f0
@@ -108,59 +110,55 @@ UTFWin::cSPUIProgressBarGradientWin::cSPUIProgressBarGradientWin()
 // @ 0x0081d0f0
 bool UTFWin::cSPUIProgressBarGradientWin::Draw(RenderCtx* ctx)
 {
-  float w = mX2 - mX1;
-  float h = mY2 - mY1;
+  float width = mX2 - mX1;
+  float height = mY2 - mY1;
   float t = mValue218 * 0.01f;
-  RenderCtx* volatile rc = ctx;
-  void* batch = rc->Begin2D(0);
-  if (mpGradientImage228 != 0) {
-    float ct = t;
-    if (ct < 0.01f) ct = 0.01f;
-    else if (ct > 0.99f) ct = 0.99f;
-    ImgRect uv;
-    uv.x = 0.0f; uv.y = ct; uv.w = 1.0f; uv.h = ct;
-    ImgRect dst;
-    dst.x = 0.0f; dst.y = 0.0f; dst.w = w; dst.h = h;
-    ((void (__thiscall*)(void*, ImgRect*, void*, ImgRect*))VTSLOT(batch, 0x58))(
-        batch, &dst, mpGradientImage228, &uv);
-    ((void (__thiscall*)(void*, unsigned))VTSLOT(batch, 4))(batch, mColorLine224);
-    float half = w * 0.5f;
-    ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-        batch, half - 0.5f, 0.0f, half + 0.5f, h);
+  EA::UTFWin::Draw2D* draw = (EA::UTFWin::Draw2D*)ctx->Begin2D(0);
+  EA::COM::IUnknown32* gradient = mpGradientImage228;
+  if (gradient != 0) {
+    if (t < 0.01f) t = 0.01f;
+    else if (t > 0.99f) t = 0.99f;
+    EA::RectT<float> uv;
+    uv.mLeft = 0.0f; uv.mTop = t; uv.mRight = 1.0f; uv.mBottom = t;
+    EA::RectT<float> dst;
+    dst.mLeft = 0.0f; dst.mTop = 0.0f; dst.mRight = width; dst.mBottom = height;
+    draw->Blt(dst, gradient, uv);
+    draw->SetColor(mColorLine224);
+    float half = width * 0.5f;
+    draw->Fill(half - 0.5f, 0.0f, half + 0.5f, height);
   } else {
-    void* obj = ((void* (__thiscall*)(void*))VTSLOT((char*)this + 4, 0xa4))((char*)this + 4);
-    if (obj != 0) {
-      obj = ((void* (__thiscall*)(void*))VTSLOT((char*)this + 4, 0xa4))((char*)this + 4);
-      ((void (__thiscall*)(void*, void*))VTSLOT(batch, 4))(batch, obj);
-      ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-          batch, 0.0f, 0.0f, w, h);
+    EA::UTFWin::IWindow* window = (EA::UTFWin::IWindow*)&mVtbl4;
+    if (window->GetFillColor() != 0) {
+      draw->SetColor(window->GetFillColor());
+      draw->Fill(0.0f, 0.0f, width, height);
     }
-    unsigned col = EA::UTFWin::Color::Lerp(mColorMin21c, mColorMax220, t);
-    ((void (__thiscall*)(void*, unsigned))VTSLOT(batch, 4))(batch, col);
-    if (mMode22c == 1) {
-      ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-          batch, 0.0f, 0.0f, t * w, h);
-    } else if (mMode22c == 2) {
-      ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-          batch, (1.0f - t) * w, 0.0f, w, h);
-    } else if (mMode22c == 3) {
-      float half = w * 0.5f;
+    draw->SetColor(EA::UTFWin::Color::Lerp(mColorMin21c, mColorMax220, t));
+    switch (mMode22c) {
+    case 1:
+      draw->Fill(0.0f, 0.0f, t * width, height);
+      break;
+    case 2:
+      draw->Fill((1.0f - t) * width, 0.0f, width, height);
+      break;
+    case 3: {
+      float half;
       if (t > 0.5f) {
-        ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-            batch, half, 0.0f, t * w, h);
-      } else if (t >= 0.5f) {
-        ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-            batch, half - 0.1f, 0.0f, half + 0.1f, h);
+        half = width * 0.5f;
+        draw->Fill(half, 0.0f, t * width, height);
+      } else if (t < 0.5f) {
+        half = width * 0.5f;
+        draw->Fill(t * width, 0.0f, half, height);
       } else {
-        ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-            batch, t * w, 0.0f, half, h);
+        half = width * 0.5f;
+        draw->Fill(half - 0.1f, 0.0f, half + 0.1f, height);
       }
-      ((void (__thiscall*)(void*, unsigned))VTSLOT(batch, 4))(batch, mColorLine224);
-      ((void (__thiscall*)(void*, float, float, float, float))VTSLOT(batch, 0x38))(
-          batch, half - 0.5f, 0.0f, half + 0.5f, h);
+      draw->SetColor(mColorLine224);
+      draw->Fill(half - 0.5f, 0.0f, half + 0.5f, height);
+      break;
+    }
     }
   }
-  rc->End2D();
+  ctx->End2D();
   return true;
 }
 

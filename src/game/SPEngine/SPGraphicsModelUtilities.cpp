@@ -194,7 +194,8 @@ extern "C" void* CopyRefPtr(void*, void*, void*) throw(...);                    
 extern "C" void __stdcall ReleaseAutoRefRange(void*, void*) throw(...);              // 0x0059c410
 int  FindMeshSlotIndex(void* self, int a, int b, int c, int d);                      // 0x0071ddc0
 void AllocMeshSlotBuffer(int n, int sz, void* out);                                  // 0x00720190
-char LoadModelTextureSlot(int a, int b, char c);                                     // 0x007559a0
+namespace EA { namespace ResourceMan { class Database; } }
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async);  // 0x007559a0
 void JobContinuationStep();                                                          // 0x007553b0
 extern "C" void FUN_00754c10();                                                       // 0x00754c10
 void JobFinishStep();                                                                // 0x00755560
@@ -5745,67 +5746,88 @@ char BuildAndRegisterGameModel(int a1, uint32_t id, uint32_t instance, void* ref
     return RegisterModelResource(obj, id, instance);
 }
 
-// temporary pointer list used while collecting textures (0x007559a0)
-struct PtrList_s007559a0 {
-    void* mItems[256];
-    int   mCount;
-    void init() { mCount = 0; }
-    bool contains(void* p) const {
-        for (int i = 0; i < mCount; i++) if (mItems[i] == p) return true;
-        return false;
-    }
-    void push(void* p) { if (mCount < 256) mItems[mCount++] = p; }
-};
-char FUN_006b2090(int, char);                    // 0x006b2090
+struct IResProv;
+struct Key3;
+extern "C" char __cdecl WriteTextureAsyncFallback(void*, void*, IResProv*, Key3*) throw(...);  // 0x006b4b60
+void** CopyRefPtrRange(void** first, void** last, void** dest);   // 0x006f43e0
+struct S8 { void m4a0(int* position, int* value); };  // 0x006ec4a0 vector of pointers: insert, growing when full
+namespace SendSel { struct Target; bool __cdecl FreeTarget(Target* p, int flag); }  // 0x006b2090
 void CollectTextures(void*, void*, bool (*)(void*));   // 0x007140e0
 
+// Fixed vectors of the engine: a word of 0 in front of the inline buffer marks it as not allocated.
+template <typename T, int N> struct ScratchVector {
+    T* mpBegin; T* mpEnd; T* mpCapacity;
+    int mAllocator[2];
+    int mBufferHeader;
+    char mBuffer[sizeof(T) * N];
+    ScratchVector() {
+        mBufferHeader = 0;
+        mpBegin = (T*)mBuffer; mpEnd = mpBegin;
+        mpCapacity = mpBegin + N;
+    }
+    ~ScratchVector() {
+        Destroy(mpBegin, mpEnd);
+        if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin);
+    }
+    void Destroy(SP::cTextureInstance**, SP::cTextureInstance**) {}
+    void Destroy(EA::AutoRefCount<SP::cTextureInstance>* first, EA::AutoRefCount<SP::cTextureInstance>* last) {
+        ((VecBase*)this)->DestroyRange((void**)first, (void**)last);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+    bool empty() const { return mpBegin == mpEnd; }
+    void push_back(const T& value) {
+        if (mpEnd < mpCapacity) { T* const slot = mpEnd++; if (slot) *slot = value; }
+        else ((S8*)this)->m4a0((int*)mpEnd, (int*)&value);
+    }
+    T* erase(T* first, T* last) {
+        T* const end = (T*)CopyRefPtrRange((void**)last, (void**)mpEnd, (void**)first);
+        Destroy(end, mpEnd);
+        mpEnd -= last - first;
+        return first;
+    }
+    void clear() { erase(begin(), end()); }
+    T* begin() { return mpBegin; } T* end() { return mpEnd; }
+};
+template <typename T> inline T* FindValue(T* first, T* last, const T& value) {
+    while (first != last && *first != value) ++first;
+    return first;
+}
+
+// Writes a game model and the textures its materials use to a database.
 // @ 0x007559a0
-char LoadModelTextureSlot(int param_1, int param_2, char param_3)
+bool WriteGameModel(SP::cGameModelResource* model, EA::ResourceMan::Database* database, bool async)
 {
-    char bOK = 1;
+    bool written = true;
     SP::ResourceManager();
-    if (*(int*)(param_1 + 0x13c) != 0) {
-        bOK = FUN_006b2090(*(int*)(param_1 + 0x13c), param_3) != 0;
-    }
-    PtrList_s007559a0 collected;
-    collected.init();
-    int n = (int)((*(int*)(param_1 + 0xf8) - *(int*)(param_1 + 0xf4)) >> 2);
-    for (int i = 0; i < n; i++) {
-        void* node = *(void**)(*(int*)(param_1 + 0xf4) + i * 4);
-        if (!node) continue;
-        PtrList_s007559a0 tmp;
-        tmp.init();
-        CollectTextures(node, &tmp, 0);
-        for (int j = 0; j < tmp.mCount; j++) {
-            if (!collected.contains(tmp.mItems[j])) collected.push(tmp.mItems[j]);
-        }
-    }
-    if (collected.mCount != 0) {
-        void* m = SP::TextureManager();
-        if (m && param_2 != 0) {
-            for (int i = 0; i < collected.mCount; i++) {
-                if (bOK) {
-                    char c = ((char(__thiscall*)(void*, void*, void*, void*))VSLOT(m, 0x44))
-                                 (m, collected.mItems[i], (void*)param_2, (void*)param_3);
-                    if (c == 0) bOK = 0;
-                } else {
-                    bOK = 0;
-                }
+    if (model->mKDTreeSource)
+        written = written && ((bool (__cdecl*)(SP::cArenaResource*, bool))SendSel::FreeTarget)(model->mKDTreeSource, async);
+
+    ScratchVector<SP::cTextureInstance*, 16> textures;
+    ScratchVector<EA::AutoRefCount<SP::cTextureInstance>, 16> used;
+    for (int i = 0, n = model->mMaterialInfo.size(); i < n; ++i) {
+        SP::cMaterialInfo* const material = model->mMaterialInfo[i];
+        if (material) {
+            used.clear();
+            CollectTextures(material, &used, 0);
+            for (EA::AutoRefCount<SP::cTextureInstance>* it = used.begin(); it != used.end(); ++it) {
+                SP::cTextureInstance* const texture = *it;
+                if (FindValue<SP::cTextureInstance*>(textures.begin(), textures.end(), texture) == textures.end())
+                    textures.push_back(texture);
             }
         }
     }
-    char res = 0;
-    if (param_3 == 0) {
-        if (bOK) {
-            void* mgr = SP::ResourceManager();
-            res = ((char(__thiscall*)(void*, void*, void*, void*, void*, void*))VSLOT(mgr, 0x20))
-                      (mgr, (void*)param_1, 0, (void*)param_2, 0, 0);
-            if (!res) res = 0;
+    if (!textures.empty()) {
+        SP::cITextureManager* const textureManager = (SP::cITextureManager*)SP::TextureManager();
+        if (database && textureManager) {
+            for (int i = 0, n = textures.size(); i < n; ++i)
+                written = written && textureManager->WriteTexture(textures.mpBegin[i], database, async);
         }
-    } else {
-        if (bOK) res = FUN_006b4b60((void*)param_1, (void*)param_2, 0, 0);
     }
-    return res;
+    if (async)
+        written = written && WriteTextureAsyncFallback(model, database, 0, 0);
+    else
+        written = written && SP::ResourceManager()->WriteResource((EA::ResourceMan::Resource*)model, 0, database, 0, 0);
+    return written;
 }
 
 // @ 0x00755c80
@@ -5837,7 +5859,7 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
     if (loader != 0) {
         int res = loader->QueryModel(0xe6bce5);
         if (res != 0) {
-            LoadModelTextureSlot(res, argVal, 1);
+            WriteGameModel((SP::cGameModelResource*)res, (EA::ResourceMan::Database*)argVal, true);
             return;
         }
     }
@@ -5845,16 +5867,13 @@ void ModelMeshLoaderOwner::LoadMesh(void* arg)
 }
 
 void FUN_00755d40(int, int, char); // 0x00755d40
-struct IResProv;
-struct Key3;
-extern "C" char __cdecl WriteTextureAsyncFallback(void*, void*, IResProv*, Key3*) throw(...);
 
 static __forceinline char WriteModelResource(EA::ResourceMan::Resource* res, EA::ResourceMan::Database* context, char async)
 {
     if (res) {
         void* model = res->AsInterface((EA::COM::InterfaceId)0xe6bce5);
         if (model)
-            return LoadModelTextureSlot((int)model, (int)context, async);
+            return ((char (__cdecl*)(void*, EA::ResourceMan::Database*, char))WriteGameModel)(model, context, async);
     }
     if (async)
         return WriteTextureAsyncFallback(res, context, 0, 0);

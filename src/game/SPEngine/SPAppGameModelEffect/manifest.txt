@@ -41,3 +41,4 @@
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?CopyElemRange40@@YAPAUcSplitController@@PBU1@0PAU1@@Z  007d53a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ??_GcSplitManager@@UAEPAXI@Z  007d62d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelEffect.cpp  ?DoInsertValues@ListVector@@QAEXPAUcSplitInstanceList@@IABU2@@Z  007d72e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelEffect.cpp  ?Init@cGameModelEffect@@QAEXHPAXH@Z  007d7a10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /Isrc/game/include

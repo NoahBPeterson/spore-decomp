@@ -137,7 +137,7 @@ extern "C" uint32_t g_143e6d8[];
 extern "C" void* __cdecl memcpy(void*, const void*, unsigned);   // 0x011e0744
 namespace EA {
 namespace IO {
-bool IsFilePathSeparator(wchar_t c);
+bool IsFilePathSeparator(int c);  // 0x0088b850
 }
 }
 bool DeleteDirectoryContents(wchar_t* path, uint32_t len);
@@ -381,25 +381,26 @@ bool DirectoryCreate(const wchar_t* path)
 // @ 0x009323c0
 extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...)
 {
-    if (type == 1) {
-        bool ok = GetTempPathW(0x104, buf) != 0;
-        if (!ok)
-            return -1;
-    } else if (type == 2) {
-        bool ok = GetWindowsDirectoryW(buf, 0x104) != 0;
-        if (!ok)
-            return -1;
-    } else if (type == 5) {
-        wchar_t modbuf[260];
-        HMODULE h = GetModuleHandleA(0);
-        if (GetModuleFileNameW(h, modbuf, 0x104) == 0)
+    bool ok = true;
+    switch (type) {
+    case 1:
+        ok = GetTempPathW(MAX_PATH, buf) != 0;
+        break;
+    case 2:
+        ok = GetWindowsDirectoryW(buf, MAX_PATH) != 0;
+        break;
+    case 5: {
+        wchar_t modulePath[MAX_PATH];
+        if (GetModuleFileNameW(GetModuleHandleA(0), modulePath, MAX_PATH) == 0)
             return -1;
         wchar_t* tail;
-        if (GetFullPathNameW(modbuf, 0x104, buf, &tail) == 0)
+        if (GetFullPathNameW(modulePath, MAX_PATH, buf, &tail) == 0)
             return -1;
         *tail = 0;
-    } else {
-        uint32_t flags = checkExists ? 0x8000 : 0;
+        break;
+    }
+    default: {
+        const uint32_t flags = checkExists ? 0x8000 : 0;
         uint32_t csidl = g_143e6d8[type * 2];
         if (csidl == 0 || SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0) {
             csidl = g_143e6d8[type * 2 + 1];
@@ -408,28 +409,25 @@ extern "C" int GetSystemPath(int type, wchar_t* buf, bool checkExists) throw(...
             if (SHGetFolderPathW(0, csidl | flags, 0, 0, buf) < 0)
                 return -1;
         }
-        const wchar_t* p = buf;
-        while (*p)
-            p++;
-        int len = (int)(p - buf);
+        const size_t len = wcslen(buf);
         if (len != 0 && !EA::IO::IsFilePathSeparator(buf[len - 1])) {
-            if (len > 0x102)
+            if (len >= MAX_PATH - 1)
                 return -1;
             buf[len] = L'\\';
             buf[len + 1] = 0;
         }
+        break;
     }
-    if (checkExists) {
+    }
+
+    if (ok && checkExists) {
         if (buf == 0 || buf[0] == 0)
             return -1;
-        unsigned int a = GetFileAttributesW(buf);
-        if (a == 0xffffffff || (a & 0x10) == 0)
+        const DWORD attributes = GetFileAttributesW(buf);
+        if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
             return -1;
     }
-    const wchar_t* p = buf;
-    while (*p)
-        p++;
-    return (int)(p - buf);
+    return ok ? (int)wcslen(buf) : -1;
 }
 
 // @ 0x00932580

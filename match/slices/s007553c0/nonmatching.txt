@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2)
-007559a0  668  FUN_007559a0: complete; texture gather + vtable dispatch (slot 0x44 / 0x20) + FUN_006b4b60; equiv: FAIL (fault: invalid read at eip 00755d49)

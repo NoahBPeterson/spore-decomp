@@ -2,8 +2,8 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?AsInterface@DatabasePackedFile@@QAEPAXI@Z  006bbe20  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ReadFileSpan@DatabasePackedFile@@QAE_NIIII@Z  006bca90  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  @FUN_006bd430@12  006bd430  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?AllocateSpace@DatabasePackedFile@@QAE_NPA_KII@Z  006bc2d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
-../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?FreeSpace@DatabasePackedFile@@QAE_NIIIID@Z  006bc310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?AllocateSpace@DatabasePackedFile@@QAE_NPA_K_K@Z  006bc2d0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?FreeSpace@DatabasePackedFile@@QAE_N_K0D@Z  006bc310  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?GetAllocatedBytes@DatabasePackedFile@@QAE_NPA_K@Z  006bc370  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?SetHoleOptions@DatabasePackedFile@@QAE_NIM@Z  006bc3a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?ShouldCompress@DatabasePackedFile@@QAEHII@Z  006bc3e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
@@ -32,3 +32,4 @@
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?Construct@DatabasePackedFile@@QAEPAXPB_WPAVICoreAllocator@Allocator@EA@@@Z  006bdc50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteIndex@DatabasePackedFile@@QAE_NXZ  006bcea0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  __unwindfunclet$?CompressData@DatabasePackedFile@@QAE_NPAXIPAPAXPAIPAG@Z$0  0120ea10  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/DatabasePackedFile_v2.cpp  ?WriteRecordRaw@DatabasePackedFile@@QAE_NABVKey@ResourceMan@EA@@PBXIIG@Z  006be350  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

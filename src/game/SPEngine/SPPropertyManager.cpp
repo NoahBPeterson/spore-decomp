@@ -16,6 +16,7 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cCommandBase.h"
 #include "EA/ArgScript/cError.h"
+#include "SP/SlotMessage.h"
 #include "EA/ArgScript/cExprFunction.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
@@ -440,6 +441,7 @@ struct VariantLocal {
     uint16_t mTypeId;  // +0x12
 
     VariantLocal() : mFlags(0), mTypeId(0) {}
+    VariantLocal(const VariantLocal& x) : mFlags(0), mTypeId(0) { *this = x; }
     __forceinline VariantLocal(uint32_t type, int flags, const void* p, uint32_t size, uint32_t n)
     {
         mFlags = 0;
@@ -2983,56 +2985,71 @@ void cListPropsCheat::Execute(cArguments* args)
     }
 }
 
+extern "C" char vtbl_UI_BehaviorMessage[];  // 0x013eb90c
+extern "C" char vtbl_SlotMessage[];         // 0x013eb844
+// Tells the listeners that a property list has changed; carries the key of the list.
+struct PropertyListChangedMessage {
+    const void* mpVtbl;
+    long mRefCount;
+    MsgData mData[5];
+    unsigned mId, mPad34, mFlags, mPad3c;
+    __forceinline PropertyListChangedMessage() {
+        mId = 0xf62def;
+        mpVtbl = vtbl_UI_BehaviorMessage;
+        _InterlockedExchange(&mRefCount, 0);
+        mpVtbl = vtbl_SlotMessage;
+        mFlags = 0;
+    }
+    ~PropertyListChangedMessage() { ((SlotMessage*)this)->Destruct(); }
+    __forceinline void SetKey(const Key& key) { unsigned instance = key.mInstance, type = key.mType, group = key.mGroup; mData[0].v = type; mData[1].v = group; mData[2].v = instance; }
+};
+
 // @ 0x006a9790
 void cPropCheat::Execute(cArguments* args)
 {
     AutoRef<PropList> list(AppProperties());
 
-    int argc = 0;
+    int argc;
     const char* const* argv = args->MainArguments(&argc, 1, 0x7fffffff);
 
     unsigned propId = 0;
     PropertyManager()->LookupPropertyID(argv[0], &propId);
-    if (propId == 0)
-        throw cError("no such property: %s", argv[0]);
+    if (propId != 0) {
+        if (argc > 1) {
+            VariantLocal value(*PropertyManager()->GetDefaultVariant(propId));
+            if (value.mTypeId == 0) {
+                const VariantLocal* current;
+                list.p->GetVariant(propId, &current);
+                value = *current;
+            }
+            value.mFlags |= 2;
+            unsigned type = value.mTypeId;
+            if (value.mFlags & VariantLocal::kFlagArray)
+                type |= kArray;
+            --argc;
+            if (!ParseVariantValue(type, (cFormatParser*)mParser, argc, argv + 1, &value))
+                throw cError("unknown property type");
+            list.p->SetProperty(propId, &value);
 
-    if (argc > 1) {
-        VariantLocal v;
-        v = *PropertyManager()->GetDefaultVariant(propId);
-        if (v.mTypeId == 0) {
-            const VariantLocal* p;
-            list.p->GetVariant(propId, &p);
-            v = *p;
+            PropertyListChangedMessage message;
+            message.SetKey(((SP::cPropertyList*)list.p)->mKey);
+            MessageServer()->Post(0xf62def, (MsgBase*)&message, 0);
+        } else if (args->HasFlag("remove") || args->HasFlag("clear")) {
+            list.p->RemoveProperty(propId);
+            PropertyListChangedMessage message;
+            message.SetKey(((SP::cPropertyList*)list.p)->mKey);
+            MessageServer()->Post(0xf62def, (MsgBase*)&message, 0);
+        } else {
+            Property* prop = list.p->GetProperty(propId);
+            String8D typeDesc;
+            GetVariantTypeDescription(*(VariantLocal*)prop, typeDesc.L());
+            String8D valueDesc;
+            GetVariantValueDescription(prop, &valueDesc.L());
+            String8D suffix;
+            Output_00841000(mParser, "%s = %s (%s) %s \n", argv[0], valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
         }
-        v.mFlags |= 2;
-        unsigned vt = v.mTypeId;
-        if (v.mFlags & 0x80)
-            vt |= kArray;
-        int n = argc - 1;
-        if (!ParseVariantValue(vt, (cFormatParser*)mParser, n, argv + 1, &v))
-            throw cError("unknown property type");
-        list.p->SetProperty(propId, &v);
-
-        PropMsg msg;
-        msg.d[0].v = ((unsigned*)list.p)[3];
-        msg.d[1].v = ((unsigned*)list.p)[4];
-        msg.d[2].v = ((unsigned*)list.p)[2];
-        MessageServer()->Post(0xf62def, &msg, 0);
-    } else if (args->HasFlag("remove") || args->HasFlag("clear")) {
-        list.p->RemoveProperty(propId);
-        PropMsg msg;
-        msg.d[0].v = ((unsigned*)list.p)[3];
-        msg.d[1].v = ((unsigned*)list.p)[4];
-        msg.d[2].v = ((unsigned*)list.p)[2];
-        MessageServer()->Post(0xf62def, &msg, 0);
     } else {
-        Property* prop = list.p->GetProperty(propId);
-        String8Local typeDesc;
-        GetVariantTypeDescription(*(VariantLocal*)prop, typeDesc);
-        String8Local valueDesc;
-        GetVariantValueDescription(prop, &valueDesc);
-        String8Local suffix;
-        Output_00841000(mParser, "%s = %s (%s) %s \n", argv[0], valueDesc.c_str(), typeDesc.c_str(), suffix.c_str());
+        throw cError("no such property: %s", argv[0]);
     }
 }
 

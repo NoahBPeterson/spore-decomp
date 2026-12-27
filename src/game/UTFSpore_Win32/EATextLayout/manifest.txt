@@ -12,3 +12,4 @@
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?LayoutTextLine@Layout@Text@EA@@QAEIPB_WIMMPBUTextStyle@23@PAUGlyphAttributes@23@IPAULayoutMetrics@23@@Z  00890570  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?DistributeWhitespace@Layout@Text@EA@@QAEXPBUTextRun@23@IIIPBIPAUGlyphAttributes@23@IIM_N@Z  0088fbc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/EATextLayout.cpp  ?GetGlyphs@Layout@Text@EA@@QAEIPBGIMMPAVFont@23@PAUGlyphAttributes@23@@Z  0088f860  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/EATextLayout.cpp  ?MeasureNextSegment@Text@EA@@YAHPAVTextRunIterator@12@PAG@Z  0088f570  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
