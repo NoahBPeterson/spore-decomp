@@ -40,14 +40,7 @@ typedef Vec3* (__cdecl *QuatRotateOut)(Vec3* out, const Quat* q, const Vec3* v);
 __forceinline Vec3* QuaternionVectorTransform(Vec3* out, const Quat* q, const Vec3* v) { return ((QuatRotateOut)&nSPCreatureAnim::QuatRotate)(out, q, v); }
 extern "C" Quat* __cdecl checkerlib_matrix_to_quaternion(Quat* out, const Mat3* m) throw(...);                         // 0x009a4f10
 Mat3 Matrix33_Multiply(const Mat3& a, const Mat3& b);                                           // 0x009e5c30
-namespace mig_s009ed8c0 { namespace checkerlib {
-class vector_3_s009e_d8c0;
-vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
-                                      vector_3_s009e_d8c0* out, float d);   // 0x009ed8c0
-} }
-typedef Vec3* (*SolvePlaneTargetFn)(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d);
-__forceinline Vec3* SolvePlaneTarget(const Vec3* off, const Vec3* n, const Vec3* anchor, Vec3* out, float d)
-{ return ((SolvePlaneTargetFn)&mig_s009ed8c0::checkerlib::SolvePlaneTarget)(off, n, anchor, out, d); }
+namespace checkerlib { static vector_3 SolvePlaneTarget(const vector_3& off, const vector_3& anchor, const vector_3& n, float d); }   // 0x009ed8c0
 extern "C" Quat* __cdecl QuaternionFromTwoVectors(Quat* out, const Vec3* a, const Vec3* b, int flag); // 0x009ac7a0
 
 int g_splineMinCount = 3;    // 0x01550a3c
@@ -541,13 +534,14 @@ inline void SwapF(float& a, float& b) { float t = b; b = a; a = t; }
 __declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50* bv, int numRhs)
 {
     const int N = 4;
+    int i, j;
 
     for (int k = 0; k < N; ++k)
     {
         // pivot search over column k
         float best = 1.1754944e-38f;
         int piv = N;
-        for (int i = k; i < N; ++i)
+        for (i = k; i < N; ++i)
         {
             float v = (float)fabs(m(i, k));
             if (best < v) { best = v; piv = i; }
@@ -557,9 +551,9 @@ __declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50*
 
         if (piv != k)
         {
-            for (int j = k; j < N; ++j)
+            for (j = k; j < N; ++j)
                 SwapF(m(k, j), m(piv, j));
-            for (int j = 0; j < numRhs; ++j)
+            for (j = 0; j < numRhs; ++j)
                 SwapF(bv[j](k), bv[j](piv));
         }
 
@@ -569,29 +563,35 @@ __declspec(noinline) bool LinearSolveInPlace(matrix_4x4& m, vector_4_s009e_5f50*
         float inv = 1.0f / p;
 
         // scale the pivot row
-        for (int j = k + 1; j < N; ++j)
-            m(k, j) = m(k, j) * inv;
-        for (int j = 0; j < numRhs; ++j)
-            bv[j](k) = bv[j](k) * inv;
+        for (j = k + 1; j < N; ++j)
+            m(k, j) *= inv;
+        for (j = 0; j < numRhs; ++j)
+            bv[j](k) *= inv;
 
         // eliminate below
-        for (int r = k + 1; r < N; ++r)
+        for (i = k + 1; i < N; ++i)
         {
-            float f = m(r, k);
-            for (int c = k + 1; c < N; ++c)
-                m(r, c) -= m(k, c) * f;
-            for (int c = 0; c < numRhs; ++c)
-                bv[c](r) -= bv[c](k) * f;
+            float f = m(i, k);
+            for (j = k + 1; j < N; ++j)
+            {
+                const float d = m(i, j);
+                m(i, j) = d - m(k, j) * f;
+            }
+            for (j = 0; j < numRhs; ++j)
+            {
+                float& d = bv[j](i);
+                d -= bv[j](k) * f;
+            }
         }
     }
 
     // back substitution
-    for (int i = N - 1; i >= 0; --i)
+    for (i = N - 1; i >= 0; --i)
     {
         for (int jj = N - 1; jj > i; --jj)
         {
-            for (int j = 0; j < numRhs; ++j)
-                bv[j](i) -= bv[j](jj) * m(i, jj);
+            for (int n = 0; n < numRhs; ++n)
+                bv[n](i) -= bv[n](jj) * m(i, jj);
         }
     }
     return true;
@@ -1629,12 +1629,21 @@ class vector_3_s009e_8860
 {
 public:
     float x, y, z;
+    void Set(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    vector_3_s009e_8860& Divide(float s) { Set(x / s, y / s, z / s); return *this; }
     vector_3_s009e_8860& operator=(const vector_3_s009e_8860& o) { x = o.x; y = o.y; z = o.z; return *this; }
 };
 class vector_4_s009e_8860
 {
 public:
     float x, y, z, w;
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
     vector_4_s009e_8860& operator=(const vector_4_s009e_8860& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
 __forceinline vector_4_s009e_8860 Normalize(const vector_4_s009e_8860& q, float* pLength)   // 0x0099cae0
@@ -1813,80 +1822,6 @@ __declspec(noinline) void IKFinishGoals(creature_instance_data_s009e_8860* creat
     body->ik_particle_goal_prev.z = pz;
 }
 
-// @ 0x009e90a0
-void FUN_009e90a0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
-                  const vector_3_s009e_8860* vec, vector_3_s009e_8860* outPos, vector_4_s009e_8860* outRot)
-{
-    body->ik_blend_pos.x = body->ik_in_pos.x + body->ik_blend_pos.x;
-    body->ik_blend_pos.y = body->ik_in_pos.y + body->ik_blend_pos.y;
-    body->ik_blend_pos.z = body->ik_in_pos.z + body->ik_blend_pos.z;
-    body->ik_blend_pos_weight = body->ik_in_pos_weight + body->ik_blend_pos_weight;
-
-    float dot = ((body->ik_blend_rot.x * body->ik_in_rot.x + body->ik_blend_rot.y * body->ik_in_rot.y)
-                 + body->ik_blend_rot.z * body->ik_in_rot.z) + body->ik_blend_rot.w * body->ik_in_rot.w;
-    float rx, ry, rz, rw;
-    if (0.0f <= dot)
-    {
-        rx = body->ik_blend_rot.x + body->ik_in_rot.x;
-        ry = body->ik_blend_rot.y + body->ik_in_rot.y;
-        rz = body->ik_blend_rot.z + body->ik_in_rot.z;
-        rw = body->ik_blend_rot.w + body->ik_in_rot.w;
-    }
-    else
-    {
-        rx = body->ik_blend_rot.x - body->ik_in_rot.x;
-        ry = body->ik_blend_rot.y - body->ik_in_rot.y;
-        rz = body->ik_blend_rot.z - body->ik_in_rot.z;
-        rw = body->ik_blend_rot.w - body->ik_in_rot.w;
-    }
-    body->ik_blend_rot.x = rx;
-    body->ik_blend_rot.y = ry;
-    body->ik_blend_rot.z = rz;
-    body->ik_blend_rot.w = rw;
-    body->ik_blend_rot_weight = body->ik_in_rot_weight + body->ik_blend_rot_weight;
-
-    if (body->ik_blend_rot_weight > 0.0f)
-    {
-        vector_4_s009e_8860 r;
-        Normalize(&r, body->ik_blend_rot, 0);
-        body->ik_blend_rot.x = r.x;
-        body->ik_blend_rot.y = r.y;
-        body->ik_blend_rot.z = r.z;
-        body->ik_blend_rot.w = r.w;
-        body->ik_blend_rot_weight = 1.0f;
-        outRot->x = body->ik_blend_rot.x;
-        outRot->y = body->ik_blend_rot.y;
-        outRot->z = body->ik_blend_rot.z;
-        outRot->w = body->ik_blend_rot.w;
-    }
-    else
-    {
-        outRot->x = body->ik_cached_rot.x;
-        outRot->y = body->ik_cached_rot.y;
-        outRot->z = body->ik_cached_rot.z;
-        outRot->w = body->ik_cached_rot.w;
-    }
-
-    if (body->ik_blend_pos_weight > 0.0f)
-    {
-        body->ik_blend_pos.x /= body->ik_blend_pos_weight;
-        body->ik_blend_pos.y /= body->ik_blend_pos_weight;
-        body->ik_blend_pos.z /= body->ik_blend_pos_weight;
-        body->ik_blend_pos_weight = 1.0f;
-        vector_3_s009e_8860 t;
-        QuaternionVectorTransform(&t, *outRot, *vec);
-        outPos->x = body->ik_blend_pos.x + t.x;
-        outPos->y = t.y + body->ik_blend_pos.y;
-        outPos->z = t.z + body->ik_blend_pos.z;
-    }
-    else
-    {
-        outPos->x = fallbackPos->x;
-        outPos->y = fallbackPos->y;
-        outPos->z = fallbackPos->z;
-    }
-}
-
 inline vector_3_s009e_8860 operator+(const vector_3_s009e_8860& a, const vector_3_s009e_8860& b)
 {
     vector_3_s009e_8860 r;
@@ -1909,6 +1844,79 @@ inline vector_3_s009e_8860& operator/=(vector_3_s009e_8860& v, float s)
 // The two helpers of animation.cpp, seen with this slice's vector types.
 typedef vector_4_s009e_8860 (__cdecl* NormalizeFn)(const vector_4_s009e_8860& q, float* pLength);
 typedef vector_3_s009e_8860 (__cdecl* RotateFn)(const vector_4_s009e_8860& q, const vector_3_s009e_8860& v);
+
+inline float DotProduct(const vector_4_s009e_8860& a, const vector_4_s009e_8860& b)
+{
+    return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+// The result of a vector sum: built by a constructor, which the plain vector class of this slice does not have.
+struct vector_sum_3 : vector_3_s009e_8860
+{
+    vector_sum_3(float fx, float fy, float fz) { x = fx; y = fy; z = fz; }
+};
+
+inline vector_sum_3 Add(const vector_3_s009e_8860& a, const vector_3_s009e_8860& b)
+{
+    return vector_sum_3(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+}
+
+// @ 0x009e90a0
+void FUN_009e90a0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
+                  const vector_3_s009e_8860* vec, vector_3_s009e_8860* outPos, vector_4_s009e_8860* outRot)
+{
+    body->ik_blend_pos.x += body->ik_in_pos.x;
+    body->ik_blend_pos.y += body->ik_in_pos.y;
+    body->ik_blend_pos.z += body->ik_in_pos.z;
+    body->ik_blend_pos_weight += body->ik_in_pos_weight;
+
+    // Add the new rotation, flipped into the hemisphere of the running sum (q and -q are the same rotation).
+    vector_4_s009e_8860& sum = body->ik_blend_rot;
+    const vector_4_s009e_8860& in = body->ik_in_rot;
+    const float dot = DotProduct(sum, in);
+    float rx, ry, rz, rw;
+    if (dot < 0.0f)
+    {
+        rx = sum.x - in.x;
+        ry = sum.y - in.y;
+        rz = sum.z - in.z;
+        rw = sum.w - in.w;
+    }
+    else
+    {
+        rx = sum.x + in.x;
+        ry = sum.y + in.y;
+        rz = sum.z + in.z;
+        rw = sum.w + in.w;
+    }
+    sum.x = rx;
+    sum.y = ry;
+    sum.z = rz;
+    sum.w = rw;
+    body->ik_blend_rot_weight += body->ik_in_rot_weight;
+
+    if (body->ik_blend_rot_weight > 0.0f)
+    {
+        body->ik_blend_rot = ((NormalizeFn)&::checkerlib::Normalize)(body->ik_blend_rot, 0);
+        body->ik_blend_rot_weight = 1.0f;
+        *outRot = body->ik_blend_rot;
+    }
+    else
+    {
+        *outRot = body->ik_cached_rot;
+    }
+
+    if (body->ik_blend_pos_weight > 0.0f)
+    {
+        body->ik_blend_pos.Divide(body->ik_blend_pos_weight);
+        body->ik_blend_pos_weight = 1.0f;
+        *outPos = Add(((RotateFn)&::nSPCreatureAnim::QuatRotate)(*outRot, *vec), body->ik_blend_pos);
+    }
+    else
+    {
+        *outPos = *fallbackPos;
+    }
+}
 
 // @ 0x009e92f0
 void FUN_009e92f0(creature_body_instance_data_s009e_8860* body, const vector_3_s009e_8860* fallbackPos,
@@ -3636,11 +3644,6 @@ namespace mig_s009ed8c0 {
 // Slice s009ed8c0 -- checkerlib vector / matrix / quaternion helpers used by the
 // nSPCreatureAnim IK solver.  Module flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 //
-// Register conventions in the original:
-//   0x009ed8c0  ECX = offset, EDX = normal, ESI = anchor, stack = (out, d), returns out in EAX.
-//               A non-standard register ABI (an argument lives in ESI), so it is modelled here as
-//               a plain 5-argument cdecl, exactly as the caller slice s009f1990 declares it.  This
-//               is why s009ed8c0 can never be byte-exact.
 //   0x009edb70  ordinary cdecl with a hidden sret matrix pointer (first stack arg).
 //   0x009edcf0  ordinary __thiscall (ECX = out quaternion, 4 stack args, ret 0x10).
 #pragma intrinsic(sqrt)
@@ -3650,42 +3653,6 @@ namespace checkerlib
 
 class vector_3_s009e_d8c0 { public: float x, y, z; };
 class vector_4_s009e_d8c0 { public: float x, y, z, w; };
-
-// The point on the plane { x : n.x = d } that is at the same distance from `anchor` as `off`
-// describes:  moved = off + n*d - n*(n.(anchor+off)), perp = off - n*(n.off),
-// disc = (perp.moved)^2 - (|moved|^2 - |off|^2)*|perp|^2,
-// t = (sqrt(disc) - perp.moved) / (|perp|^2 + 1e-8), out = anchor + perp*t + moved.
-// @ 0x009ed8c0
-__declspec(noinline) vector_3_s009e_d8c0* SolvePlaneTarget(const vector_3_s009e_d8c0* off, const vector_3_s009e_d8c0* n, const vector_3_s009e_d8c0* anchor,
-                           vector_3_s009e_d8c0* out, float d)
-{
-    float nx = n->x, ny = n->y, nz = n->z;
-    float ox = off->x, oy = off->y, oz = off->z;
-    float ax = anchor->x, ay = anchor->y, az = anchor->z;
-
-    float dot = (nx * (ax + ox) + ny * (ay + oy)) + nz * (az + oz);
-    float mx = (ox + nx * d) - nx * dot;
-    float my = (oy + ny * d) - ny * dot;
-    float mz = (oz + nz * d) - nz * dot;
-
-    float dot2 = (nz * oz + ny * oy) + nx * ox;
-    float px = ox - nx * dot2;
-    float py = oy - ny * dot2;
-    float pz = oz - nz * dot2;
-
-    float p2 = (py * py + pz * pz) + px * px;
-    float f5 = (pz * mz + py * my) + px * mx;
-    float disc = f5 * f5 - (((my * my + mz * mz) + mx * mx) - ((oz * oz + oy * oy) + ox * ox)) * p2;
-    if (disc > 0.0f)
-        disc = (float)sqrt((double)disc);
-    else
-        disc = 0.0f;
-    float t = (disc - f5) / (p2 + 1e-8f);
-    out->x = ax + (px * t + mx);
-    out->y = ay + (py * t + my);
-    out->z = az + (pz * t + mz);
-    return out;
-}
 
 } // namespace checkerlib
 } // namespace mig_s009ed8c0
@@ -3735,6 +3702,16 @@ inline cross_product_3 CrossProduct(const vector_3& a, const vector_3& b)
     return cross_product_3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
 }
 
+inline vector_3 operator+(const vector_3& a, const vector_3& b)
+{
+    return vector_3(a.GetX() + b.GetX(), a.GetY() + b.GetY(), a.GetZ() + b.GetZ());
+}
+inline vector_3 operator-(const vector_3& a, const vector_3& b)
+{
+    return vector_3(a.GetX() - b.GetX(), a.GetY() - b.GetY(), a.GetZ() - b.GetZ());
+}
+inline vector_3 operator*(const vector_3& a, const float& s) { return vector_3(a.x * s, a.y * s, a.z * s); }
+
 // Scales v to unit length; the small term keeps a zero vector finite.
 inline void NormalizeSafe(vector_3& v) { v /= v.Length() + 1e-8f; }
 
@@ -3749,6 +3726,20 @@ inline matrix_3x3::matrix_3x3(mode m)
 {
     if (m == Identity)
         InitIdentity();
+}
+
+// The point on the plane { x : n.x = d } that is as far from `anchor` as `anchor + off` is.  Only this file calls it, so
+// the compiler passes off, anchor and n in registers.
+// @ 0x009ed8c0
+static __declspec(noinline) vector_3 SolvePlaneTarget(const vector_3& off, const vector_3& anchor, const vector_3& n, float d)
+{
+    vector_3 moved = off + n * d - n * DotProduct(n, anchor + off);
+    vector_3 perp = off - n * DotProduct(n, off);
+    float a = DotProduct(perp, perp);
+    float b = DotProduct(perp, moved);
+    float disc = b * b - (DotProduct(moved, moved) - DotProduct(off, off)) * a;
+    float root = disc > 0.0f ? sqrtf(disc) : 0.0f;
+    return anchor + (moved + perp * ((root - b) / (a + 1e-8f)));
 }
 
 // The rotation that takes unit direction a onto unit direction b.  *pCos (if given) receives a.b.  Parallel directions
@@ -4497,13 +4488,11 @@ void __thiscall IKContext::Update(Body* p)
                 c.z = p->pos.z - a.z;
                 float proj = (c.z * n.z + c.y * n.y) + c.x * n.x;
                 float blend = Smoothstep(curLen * -0.9396926f, curLen * -0.70710677f, proj);
-                Vec3 sl;
                 if (blend > 0.0f) {
-                    Vec3 tmp;
-                    Vec3* s = SolvePlaneTarget(&v1, &n, &a, &tmp, planeD);
-                    slideX = s->x;
-                    slideY = s->y;
-                    slideZ = s->z;
+                    const checkerlib::vector_3& s = checkerlib::SolvePlaneTarget((const checkerlib::vector_3&)c, (const checkerlib::vector_3&)a, (const checkerlib::vector_3&)n, planeD);
+                    slideX = s.x;
+                    slideY = s.y;
+                    slideZ = s.z;
                 }
                 float rx = v1.x, ry = v1.y, rz = v1.z;
                 if (blend < 1.0f) {
@@ -4519,10 +4508,10 @@ void __thiscall IKContext::Update(Body* p)
                         v1.x = c.x * 0.7f;
                         v1.y = c.y * 0.7f;
                         v1.z = c.z * 0.7f;
-                        Vec3* s = SolvePlaneTarget(&c, &n, &a, &sl, planeD);
-                        rx = s->x;
-                        ry = s->y;
-                        rz = s->z;
+                        const checkerlib::vector_3& s = checkerlib::SolvePlaneTarget((const checkerlib::vector_3&)v1, (const checkerlib::vector_3&)a, (const checkerlib::vector_3&)n, planeD);
+                        rx = s.x;
+                        ry = s.y;
+                        rz = s.z;
                     }
                 }
                 if (blend == 1.0f) {
@@ -4907,6 +4896,9 @@ class vector_3_s009f_3390
 {
 public:
     float x, y, z;
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 
 class vector_4_s009f_3390
@@ -5011,6 +5003,7 @@ struct ik_constraint_s009f_3390                                  // size 0x10c (
     ik_constraint_s009f_3390*               multi_branch_child_next; // +0xd4
     uint32_t                     pad_0d8[(0x10c - 0xd8) / 4];
 
+    ik_constraint_s009f_3390() {}
     ik_constraint_s009f_3390(creature_body_instance_data_s009f_3390* bi, creature_body_instance_data_s009f_3390* bj,
                   float restLength, unsigned long flags);                       // 0x009e68f0
     ik_constraint_s009f_3390(const ik_constraint_s009f_3390& other);                                  // 0x009be850
@@ -5325,6 +5318,14 @@ __declspec(noinline) void IKSolveDistances(creature_instance_data_s009f_3390* cr
                      creature->Bodies.mpBegin);
 }
 
+template <typename T> inline const T& max_ref_s009f_3390(const T& a, const T& b) { return (a < b) ? b : a; }
+template <typename T> inline const T& min_ref_s009f_3390(const T& a, const T& b) { return (b < a) ? b : a; }
+inline vector_3_s009f_3390 operator-(const vector_3_s009f_3390& a, const vector_3_s009f_3390& b)
+{
+    return make_v3(a.x - b.x, a.y - b.y, a.z - b.z);
+}
+inline float Length(const vector_3_s009f_3390& v) { return sqrtf(v.GetX() * v.GetX() + (v.GetY() * v.GetY() + v.GetZ() * v.GetZ())); }
+
 // ---------------------------------------------------------------------------
 // Build one ik_constraint_s009f_3390 spanning the < maximum> bodies from `start` up to
 // `end`, and append it to the vector_s009f_3390. Returns the body where the walk stopped.
@@ -5345,27 +5346,18 @@ creature_body_instance_data_s009f_3390* AddSerialSpineConstraint(
         ++count;
     }
 
-    ik_constraint_s009f_3390 made(b, start, parentLength, 0x401);
-    if (constraints->mpEnd < constraints->mpCapacity)
-        ::new (constraints->mpEnd++) ik_constraint_s009f_3390(made);
-    else
-        constraints->push_back(made);
+    ik_constraint_s009f_3390 made;
+    constraints->push_back(*(ik_constraint_s009f_3390*)((::IkBonePair*)&made)->Construct((::Body*)b, (::Body*)start, parentLength, 0x401));
 
+    const vector_3_s009f_3390 chord = start->ik_particle_rest - b->ik_particle_rest;
     ik_constraint_s009f_3390* c = constraints->mpEnd - 1;
     c->spine_count = count;
-    const float dx = start->ik_particle_rest.x - b->ik_particle_rest.x;
-    const float dy = start->ik_particle_rest.y - b->ik_particle_rest.y;
-    const float dz = start->ik_particle_rest.z - b->ik_particle_rest.z;
-    const float restLength = (float)sqrt((double)dz * dz + (double)dy * dy
-                                         + (double)dx * dx);
+    const float restLength = Length(chord);
     c->spine_chord_rest_length = restLength;
-
     const float ratio = (1.0f / restLength) * parentLength;
-    const float hi = ratio + 0.7f;
-    const float lo = ratio - 0.5f;
-    const float maxSoft = (hi <= 5.0f) ? 5.0f : hi;
-    const float minSoft = (0.8f <= lo) ? 0.8f : lo;
-    c->SetSoft(minSoft - 0.01f, maxSoft + 0.01f, 0.5f, 0.7f);
+    const float maxLimit = 5.0f;
+    const float minLimit = 0.8f;
+    c->SetSoft(min_ref_s009f_3390(minLimit, ratio - 0.5f) - 0.01f, max_ref_s009f_3390(maxLimit, ratio + 0.7f) + 0.01f, 0.5f, 0.7f);
 
     return b;
 }

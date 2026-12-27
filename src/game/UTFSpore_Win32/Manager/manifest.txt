@@ -83,3 +83,4 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e08c0@ManagerImpl@@QAEHPAUIntVecF@@I@Z  008e08c0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValueImpl@RbTree@@QAE?AUNodeRef_s008dee90@@PADPAXD@Z  008dee90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?KeyNameOperatorIndex@HashTable@@QAEPAUWString@ResourceMan@EA@@PAVKey@34@@Z  008e0eb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?WriteResource@Manager@ResourceMan@EA@@UAE_NPAVResource@23@PAXPAVDatabase@23@PAVFactory@23@PBVKey@23@@Z  008dead0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include

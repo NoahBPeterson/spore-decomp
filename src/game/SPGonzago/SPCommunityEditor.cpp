@@ -84,6 +84,7 @@ class cSPPaletteSwatch_s005f_2780 { public: bool IsItemAvailable(); };     // 0x
 #include "EASTL/bitset.h"
 #include "EA/ResourceMan/DatabasePackedFile.h"
 #include "SP/SPUILayoutHelpers.h"
+#include "SPGonzago/CommunityEditorCallees.h"
 namespace SP { class cEmpire; cEmpire* GetPlayerEmpire(); void* GetActivePlanet(); unsigned int GetPlayerEmpireID(); extern "C" void* SpaceGameGet() throw(...); }
 class cPanel { public: void FUN_00e19010(); };  // _at_00e10000.cpp
 namespace SP { class cUIMissionCardPanel { public: void SetCardsVisibility(bool bVisible); }; }  // 0x00e14c10
@@ -122,7 +123,7 @@ bool FUN_00b18740(cGameObject*);                 // 0x00b18740
 void* FUN_00b33e60(VObj*);                       // 0x00b33e60
 namespace smallfns { extern "C" void* FUN_00ae66d0(void*); } // 0x00ae66d0
 struct Quat_b137d0;
-class cTerrainCameraController_s00b1_0200 { public: float* FUN_00b10260(); void FUN_00b10340(float, float, float); void FUN_00b10470(float); void FUN_00b10540(float, float, float); public:
+class cTerrainCameraController_s00b1_0200 { public: float* FUN_00b10260(); void FUN_00b10c40(bool enable); void FUN_00b10340(float, float, float); void FUN_00b10470(float); void FUN_00b10540(float, float, float); public:
     void FUN_00b104c0(float);
 };
 class cTerrainCameraController { public: void LoadZoomProgram(void*); };                // 0x00b11870
@@ -1258,8 +1259,8 @@ class cCommunityEditor_s00d0_b090 { public:
     float GetMaxCameraAnchorDistanceFromCommunityCenter();  // 0x00d0b090 (cCommunityEditor::GetMaxCameraAnchorDistanceFromCommunityCenter)
     float GetDefaultCameraDistance();  // 0x00d0b220 (cCommunityEditor::GetDefaultCameraDistance)
     void  SetDefaultCamera(bool b);  // 0x00d0b3b0 (cCommunityEditor::SetDefaultCamera)
-    bool  IsPositionInsideCommunityBounds(Vector3 pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
-    void  BoundPositionInsideCommunity(Vector3* out, float x, float y, float z);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
+    bool  IsPositionInsideCommunityBounds(Vec3c pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
+    Vec3c BoundPositionInsideCommunity(Vec3c position);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
     void* CreateOneShotEffect(int id, float x, float y, float z);  // 0x00d0ba80 (cCommunityEditor::CreateOneShotEffect)
     void  FUN_00d0bbd0(void** effect, float x, float y, float z);
     void  SetSelectedObject(cSpatialObject_s00d0_b090* o);
@@ -2733,7 +2734,7 @@ struct Class12 {
     void*   mp2f8;
 
     void FUN_00d124e0(void* pArg);
-    u8   FUN_00d12910(void* pMsg, int nType);
+    bool HandleCommand(unsigned int commandID, SP::cMessageCommandDispatcherMessage* pMessage);
     u8   DoMessage(void* pWindow, const struct EditorMessage_00d12d00* message);
     void FUN_00d12fc0();
 };
@@ -6336,42 +6337,66 @@ void cCommunityEditor_s00d0_b090::SetDefaultCamera(bool b)
 }
 
 // @ 0x00d0b4d0
-bool cCommunityEditor_s00d0_b090::IsPositionInsideCommunityBounds(Vector3 pos)
+bool cCommunityEditor_s00d0_b090::IsPositionInsideCommunityBounds(Vec3c pos)
 {
     const Vector3* pCenter = GetCommunityCenter();
     Vector3 center; center.x = pCenter->x; center.y = pCenter->y; center.z = pCenter->z;
-    float dist = ((cPlanetModel_s00d0_b090*)SP::PlanetModel())->DistanceBetweenPoints(&pos, &center);
+    float dist = ((cPlanetModel_s00d0_b090*)SP::PlanetModel())->DistanceBetweenPoints((const Vector3*)&pos, &center);
     float limit = GetMaxCameraAnchorDistanceFromCommunityCenter();
     if (dist > limit) return false;
     return true;
 }
 
-// @ 0x00d0b540
-void cCommunityEditor_s00d0_b090::BoundPositionInsideCommunity(Vector3* out, float x, float y, float z)
+static __forceinline Vec3c Subtract(const Vec3c& a, const Vec3c& b)
 {
-    Vector3 in;
-    in.x = x; in.y = y; in.z = z;
-    if (IsPositionInsideCommunityBounds(in)) {
-        out->x = x; out->y = y; out->z = z;
-        return;
+    Vec3c r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
+}
+static __forceinline Vec3c Add(const Vec3c& a, const Vec3c& b)
+{
+    Vec3c r;
+    r.x = a.x + b.x;
+    r.y = a.y + b.y;
+    r.z = a.z + b.z;
+    return r;
+}
+static __forceinline Vec3c Scale(const Vec3c& v, float s)
+{
+    Vec3c r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline Vec3c Normalize(const Vec3c& v)
+{
+    const float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    return Scale(v, inverse);
+}
+static __forceinline Vec3c NormalizeDirection(const Vec3c& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    return Scale(v, 1.0f / sqrtf(sum));
+}
+
+// @ 0x00d0b540
+Vec3c cCommunityEditor_s00d0_b090::BoundPositionInsideCommunity(Vec3c position)
+{
+    if (!IsPositionInsideCommunityBounds(position)) {
+        const Vector3* const pCenter = GetCommunityCenter();
+        const float radius = sqrtf(pCenter->x * pCenter->x + pCenter->y * pCenter->y + pCenter->z * pCenter->z);
+        Vec3c direction = Subtract(position, *(const Vec3c*)GetCommunityCenter());
+        const float distance = GetMaxCameraAnchorDistanceFromCommunityCenter();
+        direction = Scale(NormalizeDirection(direction), distance);
+        const Vec3c bounded = Add(*(const Vec3c*)GetCommunityCenter(), direction);
+        return Scale(Normalize(bounded), radius);
     }
-    const Vector3* c1 = GetCommunityCenter();
-    float radius = sqrtf(c1->x * c1->x + c1->y * c1->y + c1->z * c1->z);
-    const Vector3* c2 = GetCommunityCenter();
-    float dx = x - c2->x;
-    float dy = y - c2->y;
-    float dz = z - c2->z;
-    float maxDist = GetMaxCameraAnchorDistanceFromCommunityCenter();
-    float inv = 1.0f / sqrtf(dz * dz + dy * dy + dx * dx);
-    const Vector3* c3 = GetCommunityCenter();
-    Vector3 p;
-    p.z = c3->z + (dz * inv) * maxDist;
-    p.y = c3->y + (dy * inv) * maxDist;
-    p.x = c3->x + (inv * dx) * maxDist;
-    float inv2 = 1.0f / sqrtf(p.x * p.x + p.y * p.y + p.z * p.z);
-    out->x = (inv2 * p.x) * radius;
-    out->y = (p.y * inv2) * radius;
-    out->z = (p.z * inv2) * radius;
+    return position;
 }
 
 // ---- the buildings and turrets on a snap layout
@@ -9241,136 +9266,115 @@ void Class12::FUN_00d124e0(void* pArg)
     }
 }
 
-// @ 0x00d12910
-u8 Class12::FUN_00d12910(void* pMsg, int nType)
+// The object a command parameter points to, null when the parameter is not set.
+static inline void* GetPointer(const EA::Variant* pVariant)
 {
-    u8 bFlag = (mp40 != 0 && mB208 == 0) ? 1 : 0;
-
-    void* ebp = VRet0(pMsg, 0x10);
-    void* eax = VRet1(ebp, 0x1c, 0);
-    void* ebx;
-    if (((PropVal*)eax)->mFlags & 0x30)
-        ebx = *(void**)eax;
-    else if (((PropVal*)eax)->mW12 == 0)
-        ebx = 0;
-    else
-        ebx = eax;
-
-    void* edi = 0;
-    if (ebx) {
-        edi = VRet1(ebx, 0x0c, (void*)0x17f243b);
-        VCall1(ebx, 0x0c, (void*)0x1186577);
-        ebx = *(void**)VRet1(ebp, 0x1c, (void*)1);
+    if (pVariant->mFlags & 0x30)
+        return pVariant->mPointer.mpData;
+    if (pVariant->mTypeId == 0)
+        return 0;
+    return (void*)pVariant;
+}
+typedef int (SP::cCommunityEditor_s00d1_0840::*EndPlacementFn_00d12910)(void*, void*);
+extern "C" float g_15823a0;  // pi
+// @ 0x00d12910
+bool Class12::HandleCommand(unsigned int commandID, SP::cMessageCommandDispatcherMessage* pMessage)
+{
+    void* const pCommunity = mp40;
+    const bool bActive = pCommunity != 0 && mB208 == 0;
+    SP::cICommandParameterSet* const pInput = pMessage->GetInputParameters();
+    CommandSource_00d12910* const pWindow = (CommandSource_00d12910*)GetPointer(pInput->GetParameter(0));
+    void* const pObject = pWindow ? pWindow->AsInterface(0x17f243b) : 0;
+    if (pWindow)
+        pWindow->AsInterface(0x1186577);
+    const int state = pInput->GetParameter(1)->mInt32;
+    int result = 0;
+    if (!bActive) {
+        result = 2;
+        SP::cICommandParameterSet* const pOutput = pMessage->GetOutputParameters();
+        EA::Variant status;
+        status = result;
+        pOutput->SetParameter(0, status);
+        return false;
     }
-
-    s32 nResult = 0;
-    if (bFlag == 0) {
-        void* esi = VRet0(pMsg, 0x14);
-        nResult = 2;
-        u8 local30[0x18];
-        *(u16*)(local30 + 0x12) = 0;
-        *(u16*)(local30 + 0x16) = 0;
-        ((EA::Variant*)local30)->operator=(nResult);
-        VCall2(esi, 0x20, 0, local30);
-        if (*(u8*)(local30 + 0x10) & 4) {
-            ((EA::Variant*)local30)->Destruct(false);
-            return 0;
-        }
-    }
-
-    switch (nType) {
+    switch (commandID) {
     case 0x62ec2a6:
-        SELF(this)->FUN_00d08a70(edi, (void*)&ebx);
+        result = ((Obj8A70*)this)->Do((u32)pObject, state);
         break;
     case 0x609ea30:
-        SELF(this)->FUN_00d0d570(edi);
+        result = ((SP::cCommunityEditor_s00d1_30d0*)this)->PlaceVehicle((SP::cVehicle_s00d1_30d0*)pObject);
         break;
     case 0x332a303a:
-        mB2bc = (edi == (void*)1);
-        mp2c0 = mB2bc ? edi : 0;
-        if (edi == (void*)2) {
-            SELF(this)->FUN_00d099c0(edi);
-            if (GlobalManagerC()) {
-                Vector3* w = (Vector3*)SELF(GlobalManagerC())->FUN_00b10260();
-                float v[3];
-                v[0] = w->x;
-                v[1] = w->y;
-                v[2] = w->z;
-                SELF(this)->FUN_00d0b540(v);
-                SELF(this)->FUN_00d08aa0();
-            }
+        mB2bc = state == 1;
+        mp2c0 = mB2bc ? pObject : 0;
+        if (state == 2) {
+            ((cCommunityEditor_s00d0_91c0*)this)->CameraTrackMouse((cSpatialObject*)pObject);
+            if (SP::ActiveGameCamera())
+                ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d08aa0(
+                    ((cCommunityEditor_s00d0_b090*)this)->BoundPositionInsideCommunity(*(const Vec3c*)((cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera())->FUN_00b10260()), 0);
         }
-        nResult = 0;
+        result = 0;
         break;
     case 0x332a303b:
-        SELF(this)->FUN_00d0b3b0(edi);
+        ((cCommunityEditor_s00d0_b090*)this)->SetDefaultCamera(false);
         break;
     case 0x71d4dfc3:
-        if (edi)
-            SELF(this)->FUN_00d0fcc0(VRet1(edi, 0x0c, (void*)0x1186577));
-        else
-            SELF(this)->FUN_00d0fcc0(0);
+        result = ((CE_s00d0_fcc0*)this)->StartObjectPlacement(pObject ? (Any*)((CommandSource_00d12910*)pObject)->AsInterface(0x1186577) : 0);
         break;
-    default:
-        {
-            u32 idx = (u32)nType + 0x8e2b203c;
-            if (idx > 0xa) {
-                nResult = 0;
-                break;
-            }
-            switch (idx) {
-            case 0:
-                FUN_00804ed0(&mF2c8, &mF2cc);
-                if (GlobalManagerC() && ((MgrC*)GlobalManagerC())->mB390 == 0)
-                    SELF(GlobalManagerC())->FUN_00b10c40(1);
-                nResult = 0;
-                break;
-            case 1:
-                FUN_00804ed0(&mF2c8, &mF2cc);
-                if (GlobalManagerC()) {
-                    SELF(GlobalManagerC())->FUN_00b0f210();
-                    SELF(GlobalManagerC())->FUN_00b10340();
-                }
-                nResult = 0;
-                break;
-            case 2:
-                if (GlobalManagerC())
-                    SELF(GlobalManagerC())->FUN_00b10c40(0);
-                nResult = 0;
-                break;
-            case 3:
-                SELF(this)->FUN_00d10840(edi, (void*)&ebx);
-                break;
-            case 4:
-                SELF(this)->FUN_00d10f90(edi, (void*)&ebx);
-                break;
-            case 5:
-                SELF(this)->FUN_00d09770(edi, (void*)&ebx);
-                break;
-            case 6:
-                SELF(this)->FUN_00d0c170(edi, (void*)&ebx);
-                break;
-            case 7:
-                SELF(this)->FUN_00d0ae50(edi, (void*)&ebx);
-                break;
-            case 8:
-                SELF(this)->FUN_00d11730(edi, (void*)&ebx);
-                break;
-            }
+    case 0x71d4dfca: {
+        HelpWFun(&mF2c8, &mF2cc);
+        cTerrainCameraController_s00b1_0200* const pCamera = (cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera();
+        if (pCamera && !*(const bool*)&((MgrC*)pCamera)->mB390)
+            pCamera->FUN_00b10c40(true);
+        result = 0;
+        break;
+    }
+    case 0x71d4dfcc: {
+        float x, y;
+        HelpWFun(&x, &y);
+        const float deltaX = (x - mF2c8) * 0.00125f;
+        const float deltaY = (y - mF2cc) * 0.00125f;
+        if (SP::ActiveGameCamera()) {
+            float heading, pitch, distance;
+            ((InputHost*)SP::ActiveGameCamera())->GetAnglesA(&heading, &pitch, &distance);
+            heading = mF2d0 - deltaX * g_15823a0;
+            pitch = g_15823a0 * deltaY + mF2d4;
+            ((cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera())->FUN_00b10340(heading, pitch, distance);
         }
+        result = 0;
+        break;
     }
-
-    {
-        void* esi = VRet0(pMsg, 0x14);
-        u8 local44[0x18];
-        *(u16*)(local44 + 0x12) = 0;
-        *(u16*)(local44 + 0x16) = 0;
-        ((EA::Variant*)local44)->operator=(nResult);
-        VCall2(esi, 0x20, 0, local44);
-        if (*(u8*)(local44 + 0x10) & 4)
-            ((EA::Variant*)local44)->Destruct(false);
+    case 0x71d4dfcb: {
+        cTerrainCameraController_s00b1_0200* const pCamera = (cTerrainCameraController_s00b1_0200*)SP::ActiveGameCamera();
+        if (pCamera)
+            pCamera->FUN_00b10c40(false);
+        result = 0;
+        break;
     }
-    return 0;
+    case 0x71d4dfc4:
+        result = ((SP::cCommunityEditor_s00d1_0840*)this)->UpdateObjectPlacement(pObject, (void*)state);
+        break;
+    case 0x71d4dfc5:
+        result = (((SP::cCommunityEditor_s00d1_0840*)this)->*reinterpret_cast<EndPlacementFn_00d12910>(&SP::cCommunityEditor_s00d1_0840::EndObjectPlacement))(pObject, (void*)state);
+        break;
+    case 0x71d4dfc6:
+        result = (int)((cCommunityEditor_s00d0_91c0*)this)->FUN_00d09770((int)pObject, state);
+        break;
+    case 0x71d4dfc7:
+        result = ((SP::cTribeToolView_s00d0_c010*)this)->UpdateRotationSound((int)pObject, state);
+        break;
+    case 0x71d4dfcd:
+        result = ((cCommunityEditor_s00d0_a160*)this)->UpdateVehiclePlacement(pObject, (void*)state);
+        break;
+    case 0x71d4dfce:
+        result = ((cCommunityEditor_s00d1_1730*)this)->EndVehiclePlacement((int)pObject, state);
+        break;
+    }
+    SP::cICommandParameterSet* const pOutput = pMessage->GetOutputParameters();
+    EA::Variant status;
+    status = result;
+    pOutput->SetParameter(0, status);
+    return false;
 }
 
 #include "SP/cIPropertyManager.h"

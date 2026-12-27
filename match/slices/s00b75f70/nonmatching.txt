@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00b76160  552  SP::cSPSimPlanetHighLOD::InitForPlanet; complete, 658B vs 665B; ~15 calls + vcalls over two EASTL containers; block layout differs; equiv: WEAK (233 valid, 11.8% coverage, no mismatch)
