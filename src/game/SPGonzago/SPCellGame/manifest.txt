@@ -451,3 +451,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e50590@@YAXPAHPAI0H@Z  00e50590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e5af30@@YAXXZ  00e5af30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?IsTutorialHintDue@@YA_NXZ  00e52cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sDropPieces@SP@@YAXPAUcCell@@PAUKeyMap4@@HPBUVector3f@@M@Z  00e77ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
