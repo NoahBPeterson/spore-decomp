@@ -1,5 +1,6 @@
 // Functions near 0x00454330 whose own source file is not known yet.
 #include <math.h>
+#include <new>
 #include "rw/math/fpu/VectorTemplates.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 
@@ -17,7 +18,27 @@ struct RbNode : RbNodeBase {           // node value: pair<const unsigned, unsig
     unsigned mValue;                   // +0x014
 };
 
-// @ 0x004547f0  (vector<Vector3Template<float>-element, 4 bytes>::push_back)
+struct SPVecFloat_s004553b0 {  // defined in SPBake/_at_004553b0_b.cpp
+    void VectorPushBack3(float* position, const float& value);  // 0x00455660
+};
+struct FloatVector {                   // eastl::vector<float, sp_vector_allocator>
+    float* mpBegin;                    // +0x000
+    float* mpEnd;                      // +0x004
+    float* mpCapacity;                 // +0x008
+    int mAllocator[2];                 // +0x00c
+    void push_back(const float& value);
+};
+
+// @ 0x004547f0
+#pragma optimize("y", off)
+void FloatVector::push_back(const float& value)
+{
+    if (mpEnd < mpCapacity)
+        new (mpEnd++) float(value);
+    else
+        ((SPVecFloat_s004553b0*)this)->VectorPushBack3(mpEnd, value);
+}
+#pragma optimize("", on)
 
 // @ 0x00454b80  (vector<ptr> resize)
 

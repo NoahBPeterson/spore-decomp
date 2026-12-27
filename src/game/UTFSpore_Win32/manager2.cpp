@@ -271,6 +271,8 @@ struct TransformHelper : public EA::UTFWin::Transform {
     inline void SetIdentity() { reinterpret_cast<Mat4*>(this)->SetIdentity(); }
     inline void Translate(const cSPVector3& v) { reinterpret_cast<Mat4*>(this)->Translate(&v.x); }
     inline void SetTranslationAndScale(const cSPVector3& t, const cSPVector3& s) { reinterpret_cast<Mat4*>(this)->SetScaleTranslate(&t.x, &s.x); }
+    inline void TransformPoint3(cSPVector3& out, const cSPVector3& v) { reinterpret_cast<CM*>(this)->TransformPoint3(&out.x, &v.x); }
+    inline void TransformPoint4(cSPVector3& out, const cSPVector3& v) { reinterpret_cast<CM*>(this)->TransformPoint4(&out.x, &v.x); }
     inline void PostMultiply(const TransformHelper& o) { reinterpret_cast<CM*>(this)->Multiply(reinterpret_cast<const float*>(&o)); }
     inline void PreTranslate2D(const cSPVector3& v) {
         if (mType == EA::UTFWin::Transform::kTypeIdentity)
@@ -933,55 +935,75 @@ void RetailWindowMgr::InvalidateDisplayListOrdering()
     }
 }
 
+template <class T> static __forceinline const T& Smaller(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> static __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+
+static __forceinline float RectWidth(const EA::RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const EA::RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline void IntersectRect(EA::RectT<float>& clip, const EA::RectT<float>& box)
+{
+            if (!(box.mLeft >= clip.mRight) && !(clip.mLeft >= box.mRight) && !(box.mTop >= clip.mBottom) && !(clip.mTop >= box.mBottom)) {
+                clip.mLeft = clip.mLeft > box.mLeft ? clip.mLeft : box.mLeft;
+                clip.mTop = clip.mTop > box.mTop ? clip.mTop : box.mTop;
+                clip.mRight = box.mRight > clip.mRight ? clip.mRight : box.mRight;
+                clip.mBottom = box.mBottom > clip.mBottom ? clip.mBottom : box.mBottom;
+            } else {
+                clip.mLeft = clip.mRight = clip.mTop = clip.mBottom = 0.0f;
+            }
+}
+
+// The part of the screen a window may draw in: the area of every clipping window from it up to the root, each as the
+// bounding box of its transformed corners, intersected.
 // @ 0x00958150
 void RetailWindowMgr::ComputeClip(EA::RectT<float>* out, RetailWindow* win)
 {
-    float xmin = -10000.0f, ymin = -10000.0f, xmax = 10000.0f, ymax = 10000.0f;
-    for (; win != 0; win = win->mpWinParent) {
-        if ((win->mFlags & 0x400) != 0) {
-            float w = win->mArea.mRight - win->mArea.mLeft;
-            float h = win->mArea.mBottom - win->mArea.mTop;
-            float pxmin, pymin, pxmax, pymax;
-            if (w == 0.0f || h == 0.0f) {
-                pxmin = pymin = pxmax = pymax = 0.0f;
-            } else {
-                TransformHelper* xform = &win->mRenderXform;
-                if (xform->mType < EA::UTFWin::Transform::kTypeRigid4x3) {
-                    float pt0[4] = { 0, 0, 0, 0 }, out0[4];
-                    ((CM*)xform)->TransformPoint3(out0, pt0);
-                    float pt1[4] = { w, h, 0, 0 }, out1[4];
-                    ((CM*)xform)->TransformPoint3(out1, pt1);
-                    pxmin = out0[0] < out1[0] ? out0[0] : out1[0];
-                    pymin = out0[1] < out1[1] ? out0[1] : out1[1];
-                    pxmax = out0[0] > out1[0] ? out0[0] : out1[0];
-                    pymax = out0[1] > out1[1] ? out0[1] : out1[1];
+    EA::RectT<float> clip;
+    clip.mLeft = -10000.0f;
+    clip.mTop = -10000.0f;
+    clip.mRight = 10000.0f;
+    clip.mBottom = 10000.0f;
+    RetailWindow* window = win;
+    for (; window != 0; window = window->mpWinParent) {
+        if (window->mFlags & 0x400) {
+            float width = RectWidth(window->mArea);
+            float height = RectHeight(window->mArea);
+            EA::RectT<float> box;
+            if (width != 0.0f && height != 0.0f) {
+                TransformHelper& transform = window->mRenderXform;
+                if (transform.mType <= EA::UTFWin::Transform::kTypeTranslationAndScale) {
+                    cSPVector3 topLeft, bottomRight;
+                    transform.TransformPoint3(topLeft, cSPVector3(0.0f, 0.0f, 0.0f));
+                    transform.TransformPoint3(bottomRight, cSPVector3(width, height, 0.0f));
+                    box.mLeft = topLeft.x;
+                    box.mTop = topLeft.y;
+                    box.mRight = bottomRight.x;
+                    box.mBottom = bottomRight.y;
                 } else {
-                    float pt[4] = { 0, 0, 0, 0 }, c0[4], c1[4], c2[4], c3[4];
-                    ((CM*)xform)->TransformPoint4(c0, pt);
-                    pt[0] = w; pt[1] = h; pt[2] = 0; pt[3] = 0; ((CM*)xform)->TransformPoint4(c1, pt);
-                    pt[0] = w; pt[1] = 0; ((CM*)xform)->TransformPoint4(c2, pt);
-                    pt[0] = 0; pt[1] = h; ((CM*)xform)->TransformPoint4(c3, pt);
-                    pxmin = c0[0]; if (c1[0] < pxmin) pxmin = c1[0]; if (c2[0] < pxmin) pxmin = c2[0]; if (c3[0] < pxmin) pxmin = c3[0];
-                    pymin = c0[1]; if (c1[1] < pymin) pymin = c1[1]; if (c2[1] < pymin) pymin = c2[1]; if (c3[1] < pymin) pymin = c3[1];
-                    pxmax = c0[0]; if (c1[0] > pxmax) pxmax = c1[0]; if (c2[0] > pxmax) pxmax = c2[0]; if (c3[0] > pxmax) pxmax = c3[0];
-                    pymax = c0[1]; if (c1[1] > pymax) pymax = c1[1]; if (c2[1] > pymax) pymax = c2[1]; if (c3[1] > pymax) pymax = c3[1];
+                    cSPVector3 corner0, corner1, corner2, corner3;
+                    transform.TransformPoint4(corner0, cSPVector3(0.0f, 0.0f, 0.0f));
+                    transform.TransformPoint4(corner1, cSPVector3(width, height, 0.0f));
+                    transform.TransformPoint4(corner2, cSPVector3(width, 0.0f, 0.0f));
+                    transform.TransformPoint4(corner3, cSPVector3(0.0f, height, 0.0f));
+                    box.mLeft = Smaller(corner0.x, Smaller(corner1.x, Smaller(corner2.x, corner3.x)));
+                    box.mTop = Smaller(corner0.y, Smaller(corner1.y, Smaller(corner2.y, corner3.y)));
+                    box.mRight = Larger(corner0.x, Larger(corner1.x, Larger(corner2.x, corner3.x)));
+                    box.mBottom = Larger(corner0.y, Larger(corner1.y, Larger(corner2.y, corner3.y)));
                 }
-            }
-            if (xmax <= pxmin || pxmax <= xmin || ymax <= pymin || pymax <= ymin) {
-                xmin = 0; ymin = 0; xmax = 0; ymax = 0;
             } else {
-                if (xmin < pxmin) xmin = pxmin;
-                if (ymin < pymin) ymin = pymin;
-                if (pxmax < xmax) xmax = pxmax;
-                if (pymax < ymax) ymax = pymax;
+                box.mLeft = 0.0f;
+                box.mTop = 0.0f;
+                box.mRight = 0.0f;
+                box.mBottom = 0.0f;
             }
+            IntersectRect(clip, box);
         }
-        if ((win->mStateBits0 & 2) == 0) break;
+        if (!(window->mStateBits0 & 2))
+            break;
     }
-    out->mLeft = xmin;
-    out->mTop = ymin;
-    out->mRight = xmax;
-    out->mBottom = ymax;
+    out->mLeft = clip.mLeft;
+    out->mTop = clip.mTop;
+    out->mRight = clip.mRight;
+    out->mBottom = clip.mBottom;
 }
 
 // @ 0x00958500

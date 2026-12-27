@@ -2370,7 +2370,9 @@ struct ObjPtr_d2f {
     IObjRef* get() const { return mpObject; }
 };
 struct cCmp7 {
-    float f0, f1, f2, f3, f4, f5, f6;
+    cSPVector3 mPosition;    // +0x00
+    cSPVector3 mDirection;   // +0x0c
+    float mRange;            // +0x18
     bool FUN_00d2f3c0(IObjRef* a, IObjRef* b);   // 0x00d2f3c0
 };
 
@@ -2926,6 +2928,42 @@ static int NotHandled(uint8_t* pHandled)
 // @ 0x00d2f380
 SP::TargetSortCompare::TargetSortCompare(const RwVector3& camPos, const RwVector3& camDir, float range)
     : mCamPos(camPos), mCamDir(camDir), mRange(range) {}
+
+extern float g_1582d14;   // 0x01582d14  weight of the distance
+extern float g_1582d18;   // 0x01582d18  weight of the angle
+
+static __forceinline cSPVector3 DirectionTo(const cSPVector3* target, const cSPVector3& from) { return cSPVector3(target->x - from.x, target->y - from.y, target->z - from.z); }
+static __forceinline float VectorLength(const cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+static __forceinline cSPVector3 DividedBy(const cSPVector3& v, float length) { float inverse = 1.0f / length; return cSPVector3(v.x * inverse, v.y * inverse, v.z * inverse); }
+static __forceinline float DotProduct(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+template <class T> static __forceinline const T& Larger(const T& a, const T& b) { return a < b ? b : a; }
+
+// Whether the first object is the better target: the score adds how close an object is to how near it lies to the
+// view direction, and objects with the same score keep the order of their addresses.
+// @ 0x00d2f3c0
+bool cCmp7::FUN_00d2f3c0(IObjRef* a, IObjRef* b)
+{
+    cSPVector3 toA = DirectionTo((const cSPVector3*)a->v_2c(), mPosition);
+    cSPVector3 toB = DirectionTo((const cSPVector3*)b->v_2c(), mPosition);
+    float distanceA = VectorLength(toA);
+    float distanceB = VectorLength(toB);
+    if (distanceA == 0.0f)
+        distanceA = 0.001f;
+    if (distanceB == 0.0f)
+        distanceB = 0.001f;
+    cSPVector3 directionA = DividedBy(toA, distanceA);
+    cSPVector3 directionB = DividedBy(toB, distanceB);
+    float angleA = DotProduct(directionA, mDirection) * g_1582d18;
+    float angleB = DotProduct(directionB, mDirection) * g_1582d18;
+    distanceA = (1.0f - Larger(distanceA - a->v_74(), 0.0f) / mRange) * g_1582d14;
+    distanceB = (1.0f - Larger(distanceB - b->v_74(), 0.0f) / mRange) * g_1582d14;
+    float scoreA = angleA + distanceA;
+    float scoreB = angleB + distanceB;
+    float difference = scoreB - scoreA;
+    if (difference < 1.52587890625e-05f && difference > -1.52587890625e-05f)
+        return a < b;
+    return scoreA > scoreB;
+}
 
 // @ 0x00d2f880
 void FUN_00d2f880(IObjRef** arr, int start, int pos, ObjPtr_d2f val, cCmp7 cmp)
