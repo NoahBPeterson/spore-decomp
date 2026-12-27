@@ -23,6 +23,8 @@ using SP::sMathRandom;
 #include "EA/LimitStopwatch.h"
 #include "SP/cCameraManager.h"
 #include "SP/cString.h"
+#include "EA/Text/TextStyle.h"
+#include "SP/cIPropertyManager.h"
 using SP::cString;
 #include <math.h>
 #include <float.h>
@@ -1112,7 +1114,7 @@ public:
     bool mbExtraReset;                  // +0x528
 
     // out-of-slice members
-    void UpdateTransition(float fTime);                 // 0x00e3abf0
+    void UpdateTransition(int32_t nGameMode);           // 0x00e3abf0
     void UpdatePlayback() { ((TimelineCards*)this)->AnimateIcon(); }   // 0x00e389e0
     void ResetClip() { ((TimelineCards*)this)->Layout(); }              // 0x00e38450
     void FinishTransition();                            // 0x00e38fd0
@@ -4918,10 +4920,123 @@ EA::UTFWin::IWindow* cSPUITimeline_s00e3_a990::FindPreviousTrack(float fScreenX,
     return pNearest;
 }
 
-// @ 0x00e3abf0
-void cSPUITimeline_s00e3_a990::UpdateTransition(float fTime)
+// What the timeline's stage captions need of the text styles and of the window's text interface.
+struct UIWindowInterface;
+struct cImageArea { float left, top, right, bottom; };
+namespace EA { namespace UTFWin { class Image; }}
+namespace SP { struct ResourceKey; }
+EA::UTFWin::Image* GetImageFromTexture(int nInstance, int nGroup, int nWidth, int nHeight);                 // 0x008060d0
+char SetWindowDrawableImage(UIWindowInterface* w, void* img, int stateIndex);                               // 0x008068d0
+WindowAreaVec4* SPUIHelpers_GetMainWindowArea(WindowAreaVec4* pArea);                                       // 0x00805ea0
+extern "C" void Pollinator_00806d10(UIWindowInterface* w, float* pArea) throw(...);                         // 0x00806d10
+extern "C" void __cdecl FUN_006b56d0(SP::ResourceKey* pKey, SP::cString* pText) throw(...);                 // 0x006b56d0
+namespace EA { namespace Text {
+class StyleManager;
+StyleManager* GetStyleManager(bool bCreate);                                                                // 0x00885bd0
+class TextStyleManager {
+public:
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;                                  // 0x00894670
+};
+}}
+struct cStageText { uint8_t mData[0x208]; };              // one localized text of a property list
+struct cStageCaption {                                    // EA::UTFWin::IWinText
+    VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
+    VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11)
+    virtual void SetTextSize(float fSize);            // +0x30
+};
+static const uint32_t kStageTextCount = 4;                // captions of a stage
+
+static inline uint32_t GetTimelineStageCount()
 {
-    (void)fTime;
+    uint32_t nCount = 5;
+    if (IsWorldLayoutFlagSet(2))
+        nCount = 6;
+    return nCount;
+}
+static inline uint32_t GetVariantCount(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mElementCount;
+    return value.mTypeId != EA::Variant::kTypeUndefined;
+}
+static inline const void* GetVariantData(const EA::Variant& value)
+{
+    if (value.mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+        return value.mPointer.mpData;
+    return value.mTypeId != EA::Variant::kTypeUndefined ? &value : 0;
+}
+
+// @ 0x00e3abf0
+// Shows the stage's title picture and its four captions, with the captions' text scaled to the screen.
+void cSPUITimeline_s00e3_a990::UpdateTransition(int32_t nGameMode)
+{
+    EA::AutoRefCount<SP::cPropertyList> pList;
+    SP::PropertyManager()->GetPropertyList(0x9362a3de, 0x8c509d6c, pList.AsPPTypeParam());
+    if (pList) {
+        const int32_t nLevel = GetGameLevel(nGameMode);
+        cImageArea area;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
+        const float fHeight = area.bottom - area.top;
+
+        int32_t nImageCount = 0;
+        const EA::ResourceMan::Key* pImages = 0;
+        SP_GetPropertyVector((Property*)pList.get(), 0x65b016dc, &nImageCount, &pImages);
+        if (pImages && nImageCount == GetTimelineStageCount()) {
+            void* const pImage = GetImageFromTexture(pImages[nLevel].mInstance, pImages[nLevel].mGroup, -1, -1);
+            if (pImage) {
+                cUIWindow* pWindow = mpLeftLayout->FindWindowByID(0x660bfb8, 1);
+                if (pWindow)
+                    SetWindowDrawableImage((UIWindowInterface*)pWindow, pImage, 0);
+                if (IsWorldLayoutFlagSet(2)) {
+                    pWindow = mpRightLayout->FindWindowByID(0x660bfb8, 1);
+                    if (pWindow)
+                        SetWindowDrawableImage((UIWindowInterface*)pWindow, pImage, 0);
+                }
+                pWindow = mpLeftLayout->FindWindowByID(0x64cf2a8, 1);
+                Pollinator_00806d10((UIWindowInterface*)pWindow, (float*)&area);
+                if (IsWorldLayoutFlagSet(2)) {
+                    pWindow = mpRightLayout->FindWindowByID(0x64cf2a8, 1);
+                    Pollinator_00806d10((UIWindowInterface*)pWindow, (float*)&area);
+                }
+            }
+        }
+
+        const EA::Variant& texts = pList->GetProperty(0xb3d5d002);
+        if (GetVariantCount(texts) == GetTimelineStageCount() * kStageTextCount) {
+            const cStageText* const pTexts = (const cStageText*)GetVariantData(texts);
+            EA::Text::StyleManager* const pStyles = EA::Text::GetStyleManager(true);
+            if (pStyles) {
+                for (uint32_t i = 0; i < kStageTextCount; ++i) {
+                    EA::UTFWin::IWindow* pWindow = (EA::UTFWin::IWindow*)mpLeftLayout->FindWindowByID(0x5cbe0b0 + i, 1);
+                    if (pWindow) {
+                        SP::cString text;
+                        FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                        pWindow->SetText(text.c_str());
+                        cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
+                        if (pWinText) {
+                            const EA::Text::TextStyle* const pStyle = ((EA::Text::TextStyleManager*)pStyles)->GetStyle(pWindow->GetTextStyle(), 0);
+                            if (pStyle)
+                                pWinText->SetTextSize(floorf(pStyle->mfSize * fHeight / 600.0f));
+                        }
+                    }
+                    if (IsWorldLayoutFlagSet(2)) {
+                        pWindow = (EA::UTFWin::IWindow*)mpRightLayout->FindWindowByID(0x5cbe0b0 + i, 1);
+                        if (pWindow) {
+                            SP::cString text;
+                            FUN_006b56d0((SP::ResourceKey*)&pTexts[nLevel * kStageTextCount + i], &text);
+                            pWindow->SetText(text.c_str());
+                            cStageCaption* const pWinText = (cStageCaption*)pWindow->AsInterface((EA::COM::InterfaceId)0xf15f4bd);
+                            if (pWinText) {
+                                const EA::Text::TextStyle* const pStyle = ((EA::Text::TextStyleManager*)pStyles)->GetStyle(pWindow->GetTextStyle(), 0);
+                                if (pStyle)
+                                    pWinText->SetTextSize(floorf(pStyle->mfSize * fHeight / 600.0f));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00e3afb0
@@ -5055,7 +5170,6 @@ struct cTimelineImageRef {
         return &mpObject;
     }
 };
-struct cImageArea { float left, top, right, bottom; };
 struct cImageWindow {                                                 // EA::UTFWin::IWindow
     VSLOT(0) VSLOT(1) VSLOT(2) VSLOT(3) VSLOT(4) VSLOT(5) VSLOT(6) VSLOT(7)
     VSLOT(8) VSLOT(9) VSLOT(10) VSLOT(11) VSLOT(12)

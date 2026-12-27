@@ -15,6 +15,7 @@
 #include "cSPUILayout.h"
 #include "SP/cSpatialObject.h"
 #include <stdlib.h>
+#include <string.h>
 #include "EA/DateTime/DateTime.h"
 #include "rw/math/vpu/Vector3.h"
 using rw::math::vpu::Vector3;
@@ -136,7 +137,7 @@ typedef int            i32;
 typedef float          f32;
 #define VFN(p, byteOff)  (((void**)(*(void**)(p)))[(byteOff) / 4])
 extern "C" u8     GetPropertyAsKey_006a1250(void*, u32, void*) throw(...);                  // 0x006a1250
-extern "C" u8     FUN_00d1c610(int, int);                               // 0x00d1c610
+extern "C" bool   FUN_00d1c610(uint32_t planetID, bool bSpawn);         // 0x00d1c610
 extern u8 vtbl_1477530;   // 0x01477530
 extern u8 vtbl_1479f20;   // 0x01479f20
 extern u8 vtbl_1479f10;   // 0x01479f10
@@ -375,6 +376,7 @@ public:
     MarkerRef mPrev;                  // +0x1a0
 
     void AddChild(cCommandGameplayMarker* pChild); // 0x00c3eac0
+    void* Init();                                                       // 0x00d14e50
 };
 class cTerrainCameraController {
 public:
@@ -880,15 +882,6 @@ u8 SP::cGameEditModeStrategy::Shutdown()
     return 1;
 }
 
-// @ 0x00d1c610
-extern "C" __declspec(noinline) u8 FUN_00d1c610(int hash, int flag)
-{
-    (void)hash;
-    (void)flag;
-    _ReadWriteBarrier();   // keeps the compiler from dropping the calls to this placeholder
-    return 0;
-}
-
 // @ 0x00d1c9e0
 void SP::cGameEditModeStrategyGz::FUN_00d1c9e0(int guard, void* mode)
 {
@@ -1044,6 +1037,182 @@ bool SaveScenario(const wchar_t* pName)
     const bool written = ((bool (__cdecl*)(void*, int, int, int, int))FUN_008ddb90)(database, (int)&key, ((C_0093ba70*)stream.mpObject)->Get(), stream->GetSize(), 1);
     stream->Close();
     return written;
+}
+
+// ---- 0x00d1c610: reading an adventure's markers back
+#include "SPGonzago/PlanetCallees.h"
+namespace EA { namespace IO {
+bool ReadInt32(IStream* stream, int32_t* data, uint32_t count, int endian);      // 0x0093a780
+bool ReadUint16(IStream* stream, uint16_t* data, uint32_t count, int endian);    // 0x0093a700
+bool ReadBool8(IStream* stream, bool* value);                                    // 0x0093ac80
+} }
+namespace EA { namespace ArgScript { class IParser; IParser* CreateParser(); } } // 0x008408d0
+void* operator new(unsigned int, const char* pName, int flags, unsigned debugFlags, const char* pFile, int line);   // 0x00f473a0
+extern "C" int OpenRecordAsStream(int arg, int* pOut);                           // 0x00686490
+extern "C" void EraseEntry(void* key);                                           // 0x006861d0
+extern "C" void* FUN_00698140(EA::IO::IStream* a, int* b) throw(...);            // 0x00698140, reads a position
+extern "C" void* FUN_00698160(EA::IO::IStream* a, int* b) throw(...);            // 0x00698160, reads an orientation
+struct D_004c0410 { void FUN_004c0410(int a4); };                                // 0x004c0410, vector<bool>::resize
+void FUN_00b99530(u8 bFilter, u32* pIDs, u32 count);                             // 0x00b99530
+void __fastcall FUN_00bbc3f0(char* p);                                           // 0x00bbc3f0
+namespace SP { void* GetActivePlanet(); }                                        // 0x01021260
+extern const char* kSetCameraCommand;                                            // 0x015825dc
+extern const char* kGameplayMarkerCommand;                                       // 0x015825e0
+struct SetCameraCommand { SetCameraCommand(); uint32_t mData[4]; };              // 0x00d14480
+struct GameplayMarkerCommand { uint32_t mData[0x14c / 4]; };
+struct MarkerNoun {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual void* AsInterface(uint32_t id);                                      // +0x0c
+};
+struct LoadedMarker {
+    char     mPad00[0x34];
+    SP::cSpatialObject mSpatial;                                                 // +0x34
+};
+struct MarkerPlacement { int mPosition[3]; };
+struct MarkerScriptParser {
+    virtual void s00(); virtual void s04();
+    virtual void Init();                                                         // +0x08
+    virtual void s0c(); virtual void s10();
+    virtual void AddCommand(const char* name, void* command);                    // +0x14
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual void s38();
+    virtual void Run(EA::IO::IStream* stream);                                   // +0x3c
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8();
+    virtual void SetScope(void* scope);                                          // +0xbc
+};
+struct MarkerScriptCheats {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual struct MarkerScriptScope* GetParser();                               // +0x38
+};
+struct MarkerScriptScope {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70(); virtual void s74(); virtual void s78(); virtual void s7c();
+    virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94(); virtual void s98(); virtual void s9c();
+    virtual void sa0(); virtual void sa4(); virtual void sa8(); virtual void sac(); virtual void sb0(); virtual void sb4(); virtual void sb8(); virtual void sbc();
+    virtual void sc0();
+    virtual void* GetScope();                                                    // +0xc4
+};
+struct ActivePlanet { char mPad[0x134]; uint32_t mMarkerRecordID; };             // +0x134
+struct MarkerBuffer {                                                            // eastl::fixed_vector<uint8_t, 0x88>
+    uint8_t* mpBegin;
+    uint8_t* mpEnd;
+    uint8_t* mpCapacity;
+    const char* mAllocatorName;
+    int      mAllocatorFlags;
+    void*    mpOverflow;                                                         // +0x14
+    uint8_t  mBuffer[0x88];
+    explicit MarkerBuffer(int size)
+    {
+        mpOverflow = 0;
+        mpBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpCapacity = mBuffer + sizeof(mBuffer);
+        ((D_004c0410*)this)->FUN_004c0410(size);
+    }
+    ~MarkerBuffer()
+    {
+        if (mpBegin && ((int*)mpBegin)[-1] != 0)
+            operator delete[](mpBegin);
+    }
+};
+template <class T> static __forceinline const T& MinOf(const T& a, const T& b) { return b < a ? b : a; }
+
+struct ScriptParserVtable { void* mSlots[0xbc / 4]; void (__thiscall* SetScope)(void* parser, void* scope); };
+// @ 0x00d1c610
+// Places the gameplay markers stored for a planet: from its binary record, or else by running its marker script.
+extern "C" __declspec(noinline) bool FUN_00d1c610(uint32_t planetID, bool bSpawn)
+{
+    bool bLoaded = false;
+    SP::ResourceManager();
+    EA::ResourceMan::Key key;
+    key.mInstance = planetID;
+    key.mType = 0x47b8300;
+    key.mGroup = 0x2412c19;
+    EA::IO::IStream* stream = 0;
+
+    const int record = OpenRecordAsStream((int)&key, (int*)&stream);
+    if (record != -1) {
+        int version = 0;
+        EA::IO::ReadInt32(stream, &version, 1, 0);
+        int count = 0;
+        EA::IO::ReadInt32(stream, &count, 1, 0);
+        uint16_t dataSize = 0;
+        EA::IO::ReadUint16(stream, &dataSize, 1, 0);
+        MarkerBuffer buffer(dataSize);
+        const uint16_t copySize = MinOf<uint16_t>(dataSize, 0x88);
+        for (uint32_t i = 0; i < (uint32_t)count; ++i) {
+            SP::cGameNounManager* const nouns = SP::NounManager();
+            MarkerNoun* const noun = (MarkerNoun*)nouns->CreateNoun((EA::COM::ClassId)0x36be27e);
+            ScenarioMarker* const marker = noun ? (ScenarioMarker*)noun->AsInterface(0x36be278) : 0;
+            int position[3];
+            FUN_00698140(stream, position);
+            int orientation[4];
+            FUN_00698160(stream, orientation);
+            SP::cSpatialObject& spatial = ((LoadedMarker*)marker)->mSpatial;
+            spatial.SetPosition(*(const cSPVector3*)position);
+            spatial.SetOrientation(*(const cSPQuaternion*)orientation);
+            EA::IO::ReadInt32(stream, (int*)&marker->mKey[0], 1, 0);
+            EA::IO::ReadInt32(stream, (int*)&marker->mKey[1], 1, 0);
+            EA::IO::ReadInt32(stream, (int*)&marker->mKey[2], 1, 0);
+            if (version == 2) {
+                bool bUnused;
+                EA::IO::ReadBool8(stream, &bUnused);
+                int idCount = 0;
+                EA::IO::ReadInt32(stream, &idCount, 1, 0);
+                for (uint32_t j = 0; j < (uint32_t)idCount; ++j) {
+                    int id = 0;
+                    EA::IO::ReadInt32(stream, &id, 1, 0);
+                }
+            }
+            stream->Read(buffer.mpBegin, dataSize);
+            memcpy(marker->mData, buffer.mpBegin, copySize);
+        }
+        EraseEntry((void*)record);
+        bLoaded = true;
+    } else {
+        key.mType = 0x3981db81;
+        EA::IO::IStream* scriptStream = 0;
+        const int script = OpenRecordAsStream((int)&key, (int*)&scriptStream);
+        if (script != -1) {
+            MarkerScriptParser* const parser = (MarkerScriptParser*)EA::ArgScript::CreateParser();
+            parser->Init();
+            parser->AddCommand(kSetCameraCommand, new ("App/cCommandSetCamera", 0, 0, 0, 0) SetCameraCommand);
+            void* const command = operator new[](sizeof(GameplayMarkerCommand), "App/cCommandGameplayMarker", 0, 0, 0, 0);
+            parser->AddCommand(kGameplayMarkerCommand, command ? ((cCommandGameplayMarker*)command)->Init() : 0);
+            MarkerScriptCheats* const cheats = (MarkerScriptCheats*)SP::CheatManager();
+            MarkerScriptScope* const scope = cheats->GetParser();
+            const ScriptParserVtable* const vtable = *(const ScriptParserVtable* const*)parser;
+            vtable->SetScope(parser, scope->GetScope());
+            parser->Run(scriptStream);
+            EraseEntry((void*)script);
+            bLoaded = true;
+        }
+    }
+
+    if (bLoaded) {
+        ActivePlanet* const planet = (ActivePlanet*)SP::GetActivePlanet();
+        if (planet->mMarkerRecordID != key.mInstance) {
+            planet->mMarkerRecordID = key.mInstance;
+            ((cPlanet_s00c8_30f0*)planet)->FUN_00c71560(~8u);
+            ((PlanetCls*)planet)->FUN_00c73310();
+            ((PlanetCls*)planet)->FUN_00c73330();
+            ((n00bb4f30::cStarManager*)SP::StarManager())->UpdateStarItemTarget((n00bb4f30::cStarItem*)planet, 0);
+        }
+        if (bSpawn) {
+            uint32_t avatarID = 0x1be418e;
+            FUN_00b99530(0, &avatarID, 1);
+            FUN_00ba1280();
+        }
+        FUN_00bbc3f0((char*)SP::TerraformingManager());
+        ((C101*)SP::GonzagoPhysics())->M_d7a0();
+    }
+    return bLoaded;
 }
 
 // @ 0x00d1cdf0

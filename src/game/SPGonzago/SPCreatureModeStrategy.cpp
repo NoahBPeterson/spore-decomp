@@ -3009,7 +3009,7 @@ struct cCreatureModeStrategy_s00d4_7630 {
     u32 Init();                                                         // 0x00d47960
     bool UnlockItem(cItemSource_s00d4_7630* items, const void* key, f32 newSetChance, f32 rareChance,
                     void* unlocked, int set, int unused);                // 0x00d47ea0
-    u64_s00d4_7630 FUN_00d3bfa0(cItemMap_s00d4_7630& summary, bool newSet, int rarity, int set);   // 0x00d3bfa0
+    u64_s00d4_7630 FUN_00d3bfa0(cItemMap_s00d4_7630& summary, bool listedOnly, int kind, int level);   // 0x00d3bfa0
 };
 // ---- items of slice s00d47630 end
 
@@ -7047,17 +7047,219 @@ u32 __fastcall FUN_00d3bf30(int self)
     return 1;
 }
 
-// @ 0x00d3bfa0
-u64 FUN_00d3bfa0(int self, char a2, int a3, int a4)
+// Picks a set of collectable items the summary still allows: the categories in their shuffled order, the pages of each in
+// random order, and a random set of the page.  Returns ~0 when nothing is left.
+namespace eastl {
+template <typename T> struct fixed_vector_base {
+    __declspec(noalias) void DoInsertValue(T* position, const T& value);        // 0x00595870
+};
+}
+namespace port_00d3bfa0 {
+typedef unsigned int uint32_t;
+typedef unsigned __int64 uint64_t;
+
+// eastl::fixed_vector<uint64_t, 8>
+struct PageList {
+    uint64_t* mpBegin;
+    uint64_t* mpEnd;
+    uint64_t* mpCapacity;
+    int       mAllocator;
+    uint64_t* mpPoolBegin;
+    __declspec(align(8)) uint64_t mBuffer[8];
+    __forceinline PageList()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mpPoolBegin;
+        mpCapacity = mpBegin + 8;
+    }
+    __forceinline ~PageList()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void push_back(const uint64_t& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) uint64_t(value);
+        else
+            ((eastl::fixed_vector_base<uint64_t>*)this)->DoInsertValue(mpEnd, value);
+    }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+
+struct PageValue {
+    uint32_t first;
+    uint64_t second;
+    PageValue(const uint32_t& k, const uint64_t& v) : first(k), second(v) {}
+};
+struct PageNode {
+    PageValue mValue;
+    PageNode* mpNext;
+};
+struct PageIter {
+    PageNode* mpNode;
+    PageNode** mpBucket;
+    PageIter() {}
+    PageIter(const PageIter& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    PageIter(PageNode* pNode, PageNode** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    explicit PageIter(PageNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    void increment()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+    }
+    void increment_bucket()
+    {
+        ++mpBucket;
+        while (*mpBucket == 0)
+            ++mpBucket;
+        mpNode = *mpBucket;
+    }
+    PageIter& operator++() { increment(); return *this; }
+    PageValue* operator->() const { return &mpNode->mValue; }
+    PageValue& operator*() const { return mpNode->mValue; }
+    bool operator!=(const PageIter& x) const { return mpNode != x.mpNode; }
+};
+struct InsertTag {};
+struct PageHT {
+    struct insert_return_type { PageIter first; bool second; };
+    void* mAlloc;
+    PageNode** mpBuckets;
+    uint32_t mBucketCount;
+    PageIter begin()
+    {
+        PageIter i(mpBuckets);
+        if (!i.mpNode)
+            i.increment_bucket();
+        return i;
+    }
+    PageIter end() { return PageIter(mpBuckets + mBucketCount); }
+    insert_return_type DoInsertValue(const PageValue& v, InsertTag t);          // 0x00594e20
+    insert_return_type insert(const PageValue& v) { return DoInsertValue(v, InsertTag()); }
+    PageNode* DoFindNode(PageNode* pNode, const uint32_t& k)
+    {
+        for (; pNode; pNode = pNode->mpNext) {
+            if (k == pNode->mValue.first)
+                return pNode;
+        }
+        return 0;
+    }
+    __forceinline PageIter find(const uint32_t& k)
+    {
+        const uint32_t n = k % mBucketCount;
+        PageNode* const pNode = DoFindNode(mpBuckets[n], k);
+        return pNode ? PageIter(pNode, mpBuckets + n) : PageIter(mpBuckets + mBucketCount);
+    }
+    __forceinline uint64_t& operator[](const uint32_t& k)
+    {
+        const PageIter it = find(k);
+        if (it != end())
+            return (*it).second;
+        return (*insert(PageValue(k, uint64_t())).first).second;
+    }
+};
+struct CategoryNode {
+    uint32_t key;
+    PageHT pages;
+};
+struct CategoryIter {
+    CategoryNode* mpNode;
+    CategoryNode** mpBucket;
+    explicit CategoryIter(CategoryNode** pBucket) : mpNode(*pBucket), mpBucket(pBucket) {}
+    CategoryNode* operator->() const { return mpNode; }
+    bool operator!=(const CategoryIter& x) const { return mpNode != x.mpNode; }
+};
+struct CategoryMap {
+    void* mAlloc;
+    CategoryNode** mpBuckets;
+    uint32_t mBucketCount;
+    CategoryIter find(const uint32_t& k);                                       // 0x00594ee0
+    CategoryIter end() { return CategoryIter(mpBuckets + mBucketCount); }
+};
+
+// what SP::cCollectableItems::BuildSetSummary finds out about the 16 item sets of one page: a bit for each set
+struct PageMasks {
+    unsigned short mnAtLevel;       // every item is within the level asked for
+    unsigned short mnStarted;       // some items are unlocked and some are not
+    unsigned short mnUntouched;     // no item is unlocked yet
+    unsigned short mnListed;        // the creature's own resource lists the set
+};
+
+static __forceinline int CountBits(uint32_t x)
 {
-    // NOTE: the original is a 954-byte routine that mixes the map lookup above with
-    // the random-number and effect spawn paths.  Only the entry sequence could be
-    // reconstructed faithfully; the remaining logic is left out.
-    FUN_00594ee0();
-    u32 v = 0;
-    if (a2 != 0)
-        v = ::SP::sMathRandom.RandomUint32Uniform(1);
-    return (u64)v;
+    x = x - ((x >> 1) & 0x55555555);
+    x = (x & 0x33333333) + ((x >> 2) & 0x33333333);
+    x = (x + (x >> 4)) & 0x0F0F0F0F;
+    return (int)((x * 0x01010101) >> 24);
+}
+static __forceinline uint32_t GetFirstBit(uint32_t x)
+{
+    if (x) {
+        uint32_t n = 1;
+        if ((x & 0x0000FFFF) == 0) { n += 16; x >>= 16; }
+        if ((x & 0x000000FF) == 0) { n +=  8; x >>=  8; }
+        if ((x & 0x0000000F) == 0) { n +=  4; x >>=  4; }
+        if ((x & 0x00000003) == 0) { n +=  2; x >>=  2; }
+        return n - (x & 1);
+    }
+    return 32;
+}
+}  // namespace port_00d3bfa0
+
+// @ 0x00d3bfa0
+u64_s00d4_7630 cCreatureModeStrategy_s00d4_7630::FUN_00d3bfa0(cItemMap_s00d4_7630& summary, bool listedOnly, int kind, int level)
+{
+    using namespace port_00d3bfa0;
+    CategoryMap& categories = (CategoryMap&)summary;
+    unsigned __int64 result = (unsigned __int64)-1;
+    for (unsigned int i = 0, iEnd = (unsigned int)(g_pEntriesEnd - g_pEntries); i < iEnd; ++i) {
+        CategoryIter it = categories.find(g_pEntries[i].mId);
+        if (it != categories.end()) {
+            const unsigned int nCategory = it->key;
+            PageHT& pages = it->pages;
+            PageList items;
+            for (PageIter p = pages.begin(); p != pages.end(); ++p)
+                items.push_back(p->first);
+            Shuffle((SortEntry*)items.mpBegin, (SortEntry*)items.mpEnd, &::SP::sMathRandom);
+            for (int j = 0, jEnd = items.size(); j < jEnd && result == (unsigned __int64)-1; ++j) {
+                const unsigned int nPage = (unsigned int)items.mpBegin[j];
+                const PageMasks& masks = (const PageMasks&)pages[nPage];
+                const unsigned int nListed = masks.mnListed;
+                const unsigned int nStarted = masks.mnStarted;
+                const unsigned int nUntouched = masks.mnUntouched;
+                const unsigned int nAtLevel = level != -1 ? masks.mnAtLevel : 0xffff;
+                unsigned int nMask = nAtLevel;
+                if (nMask && listedOnly)
+                    nMask &= nListed;
+                if (nMask) {
+                    if (kind == 2)
+                        nMask &= nUntouched | nStarted;
+                    else if (kind == 1)
+                        nMask &= nStarted;
+                    else
+                        nMask &= nUntouched;
+                }
+                if (nMask) {
+                    const int nCount = CountBits(nMask);
+                    unsigned int nBit;
+                    if (nCount > 1) {
+                        unsigned int bits[16] = { 0 };
+                        for (int k = 0; k < nCount; ++k) {
+                            bits[k] = GetFirstBit(nMask);
+                            nMask &= nMask - 1;
+                        }
+                        nBit = bits[::SP::sMathRandom.RandomUint32Uniform(nCount)];
+                    } else {
+                        nBit = GetFirstBit(nMask);
+                    }
+                    result = ((((unsigned __int64)nCategory << 16) | nPage) << 16) | nBit;
+                    break;
+                }
+            }
+        }
+    }
+    return result;
 }
 
 // @ 0x00d3c380
