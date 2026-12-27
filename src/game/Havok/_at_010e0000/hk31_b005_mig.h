@@ -283,8 +283,3 @@ class hkCdBody_s010e0000
 	const class hkMotionState* m_motion;       // +8
 	const hkCdBody_s010e0000* m_parent;                  // +0xc
 };
-class hkContactPoint_s010df100 { public:
-    hkVector4 m_position;
-    hkVector4 m_separatingNormal;
-    void setFlipped(const hkContactPoint_s010df100& other);
-};

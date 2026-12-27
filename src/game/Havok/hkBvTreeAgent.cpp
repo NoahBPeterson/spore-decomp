@@ -8,6 +8,7 @@
 #include <string.h>
 #include <new>
 #include "_at_010e0000/hk31_b005_mig.h"
+#include "_at_010e0000/hkContactPoint.h"
 #include "_at_010e0000/hk31_agents_mig.h"
 
 // hkVector4::setAll

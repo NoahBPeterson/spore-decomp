@@ -18,6 +18,7 @@ typedef unsigned int (__cdecl* ReadTicksLow)(void);
 // Shared Havok 3.1 base declarations (hkVector4, hkTransform_s010e0000, hkCdBody_s010e0000, hkBool_s010e0000, hkArray, HK_TIMER_* ...).
 // Included before the local HK_TIMER_COMMAND macro so the file's own timer spelling stays in effect.
 #include "_at_010e0000/hk31_b005_mig.h"
+#include "_at_010e0000/hkContactPoint.h"
 extern float const kOne;
 extern const float g_zero;
 extern "C" const char hkTimerEndTag[];
