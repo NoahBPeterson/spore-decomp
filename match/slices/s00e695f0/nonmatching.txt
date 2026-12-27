@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (compiled with /O2 /MD /Gy /TP /arch:SSE /fp:fast; diffs are cmpobj exact-symbol byte counts)
-00e69a90  270  effect spawn (5-arg): complete; record build/pool call-site scheduling and register allocation differ

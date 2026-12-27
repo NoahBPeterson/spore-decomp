@@ -1182,13 +1182,13 @@ struct ILayer : IRef {
 };
 struct IModelWorld {
     V16(w0) V1(w1) V1(w2) V1(w3)                                  // slots 0..18
-    virtual void SetModelType(int type);                          // +0x4c
+    virtual void Add(void* layer, int id, int priority);                          // +0x4c
 };
 struct IModel : IRef {
     V16(m0) V16(m1) V16(m2) V16(m3) V4(m4) V4(m5) V1(m6) V1(m7) V1(m8)   // slots 2..76
     virtual void SetFlag(int on);                                 // +0x134
     V1(m9)                                                        // +0x138
-    virtual int GetModelType(int a, int b);                       // +0x13c
+    virtual void* GetLayer();                               // +0x13c
     virtual void Attach(ILight* light, int a, int b);             // +0x140
 };
 struct ILightMgr {
@@ -3578,6 +3578,12 @@ void __fastcall FUN_00ddcdc0(Swarm_s00dd_be40* self)   // retail receives the sw
     ((void (__thiscall*)(void*, void*))VSLOT(first, 0))(first, s);
 }
 
+static inline void ShowModel(IModel* model, int id)
+{
+    int priority = 0;
+    Renderer_0067dd50()->Add(model->GetLayer(), id, priority);
+}
+
 // @ 0x00ddd1a0
 void cModelSetup::Setup()
 {
@@ -3587,41 +3593,40 @@ void cModelSetup::Setup()
     mLight->SetName(0x74d2735b);
 
     mModelA = modelMgr->GetModel(0x07b6877e, 0, 0);
-    IModelWorld* w1 = Renderer_0067dd50(); w1->SetModelType(mModelA->GetModelType(0x14, 0));
+    ShowModel(mModelA.mp, 0x14);
     mModelA->SetFlag(1);
     mModelA->Attach(mLight.mp, 0, 1);
 
     mModelB = modelMgr->GetModel(0x07d23d15, 0, 0);
-    IModelWorld* w2 = Renderer_0067dd50(); w2->SetModelType(mModelB->GetModelType(0x1a, 0));
+    ShowModel(mModelB.mp, 0x1a);
     mModelB->SetFlag(1);
     mModelB->Attach(mLight.mp, 0, 1);
 
     mModelC = modelMgr->GetModel(0x07d23d13, 0, 0);
-    IModelWorld* w3 = Renderer_0067dd50(); w3->SetModelType(mModelC->GetModelType(0xd, 0));
+    ShowModel(mModelC.mp, 0xd);
     mModelC->SetFlag(1);
     mModelC->Attach(mLight.mp, 0, 1);
 
     mLayer = ShadowWorld()->GetLayer(kLayerName);
     mLayer->AddModel(mModelA.mp, 1, 1, 1, 0);
 
-    const char** n;
     gNames0bb0.clear();
-    n = &gName15a2dc8; gNames0bb0.push_back(n);
+    gNames0bb0.push_back(&gName15a2dc8);
     gNames0bd8.clear();
-    n = &gName15a2dcc; gNames0bd8.push_back(n);
+    gNames0bd8.push_back(&gName15a2dcc);
     gNames0bec.clear();
-    n = &gName15a2dd4; gNames0bec.push_back(n);
+    gNames0bec.push_back(&gName15a2dd4);
     gNames0c00.clear();
-    n = &gName15a2dd8; gNames0c00.push_back(n);
+    gNames0c00.push_back(&gName15a2dd8);
     gNames0c14.clear();
-    n = &gName15a2db4; gNames0c14.push_back(n);
-    n = &gName15a2ddc; gNames0c14.push_back(n);
-    n = &gName15a2dbc; gNames0c14.push_back(n);
+    gNames0c14.push_back(&gName15a2db4);
+    gNames0c14.push_back(&gName15a2ddc);
+    gNames0c14.push_back(&gName15a2dbc);
     gNames0c28.clear();
-    n = &gName15a2dc8; gNames0c28.push_back(n);
-    n = &gName15a2db0; gNames0c28.push_back(n);
+    gNames0c28.push_back(&gName15a2dc8);
+    gNames0c28.push_back(&gName15a2db0);
     gNames0bc4.clear();
-    n = &gName15a2dd0; gNames0bc4.push_back(n);
+    gNames0bc4.push_back(&gName15a2dd0);
 
     ConstraintVec query;
     query.push_back(SP::FunctionalMatch::Constraint_s00dd_cdc0(0x02dd90af, SP::FunctionalMatch::kEquals_s00dd_cdc0, 0x2b978c46));

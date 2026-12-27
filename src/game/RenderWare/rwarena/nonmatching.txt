@@ -1,6 +1,5 @@
 # va  diff-bytes  reason
 011e3c70  357  complete; FixupStart rebases the dictionary and the manifest section; frame/register schedule differs [equiv: UNSUPPORTED 0/400 valid, reads fault on the random context]
-011e3f20  569  complete; Arena::Initialize lays out the header, descriptor table and registers the arena in the id map; frame/register schedule differs [equiv: UNSUPPORTED, unresolved rw_ArenaFileHeader]
 011e3e10  14  regalloc: arena iterator lookup: 8-byte local frame fixed the callee overrun (the callee reads the dword past the result) and f is reloaded for the end pointer; only the base/elem register choice differs (retail base in eax and elem in ecx, ours swapped) [equiv: WEAK 102 valid, 100% coverage, no mismatch]. 2026-12-22: merging the base local into the elem expression and the indexing spelling (&p->base[...]) compile identically; the callee FUN_011e2b30 is defined in the same TU and likely drives the rotation (the same TU-visibility effect seen at 01155670)
 011e2e40  0  proven equivalent (equivalent.txt), not byte-exact: moved from match/slices/s011e2b30; RefixContextImpl::Serialize
 011e4130  345  complete; rwArenaOpen registers the base types, creates the null arena and adds the first resource; frame/register schedule differs [equiv: UNSUPPORTED, unresolved internal statics]
