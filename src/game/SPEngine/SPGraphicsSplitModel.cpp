@@ -79,7 +79,7 @@ struct VCtor {
     VCtor *c0(const float *); VCtor *c1(const float *); VCtor *c2(const float *); VCtor *c3(const float *); VCtor *c4(const float *);
 };
 struct PlaneQ { float x, y, z, d; long double IntersectRay(float *pStart, float *pEnd); };
-struct CylinderQ { float ox, oy, oz, dx, dy, dz, radiusSq; long double Intersect(float *pStart, float *pEnd); };
+struct CylinderQ { cSPVector3 o, d; float radiusSq; long double Intersect(float *pStart, float *pEnd); };
 struct RayQ { float ox, oy, oz, radiusSq; long double IntersectRay(float *pStart, float *pEnd); };
 extern int V_13ebc60;                       // 0x013ebc60
 extern int V_140f558;                       // 0x0140f558
@@ -921,28 +921,21 @@ VCtor *VCtor::c1(const float *src)
     return this;
 }
 
+static inline float DotVectors(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline cSPVector3 SubtractVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline cSPVector3 ScaleBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 // @ 0x007999a0
 long double CylinderQ::Intersect(float *pStart, float *pEnd)
 {
-    float dx0 = *pStart - ox;
-    float dy0 = pStart[1] - oy;
-    float dz0 = pStart[2] - oz;
-    float dx1 = *pEnd - ox;
-    float dy1 = pEnd[1] - oy;
-    float dz1 = pEnd[2] - oz;
-    float along0 = (dz * dz0 + dy * dy0) + dx * dx0;
-    float along1 = (dz * dz1 + dy * dy1) + dx * dx1;
-    float perpZ0 = (dz0 - dz * along0);
-    float perpY0 = (dy0 - dy * along0);
-    float perpX0 = (dx0 - dx * along0);
-    double dist0 = ABS(sqrt((double)perpX0 * perpX0 + (double)perpY0 * perpY0 + (double)perpZ0 * perpZ0) -
-                       sqrt((double)radiusSq));
-    float perpZ1 = (dz1 - dz * along1);
-    float perpY1 = (dy1 - dy * along1);
-    float perpX1 = (dx1 - along1 * dx);
-    return (long double)dist0 /
-           (ABS(sqrt((double)perpZ1 * perpZ1 + (double)perpY1 * perpY1 + (double)perpX1 * perpX1) -
-                sqrt((double)radiusSq)) + (double)dist0);
+    const cSPVector3& first = *(const cSPVector3*)pStart;
+    const cSPVector3& last = *(const cSPVector3*)pEnd;
+    const cSPVector3 start(SubtractVectors(first, o));
+    const cSPVector3 end(SubtractVectors(last, o));
+    const cSPVector3 startOffset(SubtractVectors(start, ScaleBy(d, DotVectors(start, d))));
+    const float startDistance = fabsf(sqrtf(DotVectors(startOffset, startOffset)) - sqrtf(radiusSq));
+    const cSPVector3 endOffset(SubtractVectors(end, ScaleBy(d, DotVectors(end, d))));
+    const float endDistance = fabsf(sqrtf(DotVectors(endOffset, endOffset)) - sqrtf(radiusSq));
+    return startDistance / (endDistance + startDistance);
 }
 
 // @ 0x00799b00
@@ -1014,37 +1007,32 @@ VCtor *VCtor::c4(const float *src)
     return this;
 }
 
+static inline cSPVector3 ScaleVector(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static inline cSPVector3 AddVectors(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+
 // @ 0x00799110
 void FUN_00799110(int mode, float weight, const cSPVector3* srcA, const cSPVector3* srcB, cSPVector3* dst)
 {
     switch (mode) {
     case 1: {
-        float invWeight = 1.0f - weight;
-        float bx = srcA->x * invWeight;
-        float by = srcA->y * invWeight;
-        float bz = srcA->z * invWeight;
-        dst->x = srcB->x * weight + bx;
-        dst->y = srcB->y * weight + by;
-        dst->z = srcB->z * weight + bz;
+        const cSPVector3 blended(AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight)));
+        dst->x = blended.x;
+        dst->y = blended.y;
+        dst->z = blended.z;
         return;
     }
     case 2: {
-        float invWeight = 1.0f - weight;
-        cSPVector3 blended;
-        blended.x = srcB->x * weight + srcA->x * invWeight;
-        blended.y = srcB->y * weight + srcA->y * invWeight;
-        blended.z = srcB->z * weight + srcA->z * invWeight;
+        const cSPVector3 blended(AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight)));
         cSPVector3 normalized;
-        Vector3_Normalize(&normalized, &blended);
-        srcB = &normalized;
+        srcB = Vector3_Normalize(&normalized, &blended);
         break;
     }
     case 3:
-        if (weight <= 0.5f) {
-            *dst = *srcA;
+        if (weight > 0.5f) {
+            *dst = *srcB;
             return;
         }
-        *dst = *srcB;
+        *dst = *srcA;
         return;
     case 4:
         srcB = srcA;
@@ -1168,33 +1156,44 @@ __declspec(noinline) int* __fastcall SP_cSplitInstance_ctor(int* this_)
 
 __forceinline void Tc::m_07993a0() { SP_cSplitInstance_ctor((int*)this); }
 
+static inline Vec2 ScaleVector(const Vec2& v, float s)
+{
+    const Vec2 r = { v.x * s, v.y * s };
+    return r;
+}
+static inline Vec2 DivideVector(const Vec2& v, float s)
+{
+    const Vec2 r = { v.x / s, v.y / s };
+    return r;
+}
+static inline Vec2 AddVectors(const Vec2& a, const Vec2& b)
+{
+    const Vec2 r = { a.x + b.x, a.y + b.y };
+    return r;
+}
+static inline float VectorLength(const Vec2& v) { return sqrtf(v.x * v.x + v.y * v.y); }
+
 // @ 0x007994d0
 void FUN_007994d0(int mode, float weight, const Vec2* srcA, const Vec2* srcB, Vec2* dst)
 {
     switch (mode) {
     case 1: {
-        float invWeight = 1.0f - weight;
-        float bx = srcA->x * invWeight;
-        float by = srcA->y * invWeight;
-        dst->x = srcB->x * weight + bx;
-        dst->y = srcB->y * weight + by;
+        const Vec2 blended = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
+        dst->x = blended.x;
+        dst->y = blended.y;
         return;
     }
     case 2: {
-        float invWeight = 1.0f - weight;
-        float ny = srcB->y * weight + srcA->y * invWeight;
-        float nx = srcB->x * weight + srcA->x * invWeight;
-        float invLen = 1.0f / (float)sqrt((double)nx * nx + (double)ny * ny);
-        dst->x = invLen * nx;
-        dst->y = invLen * ny;
+        const Vec2 blended = AddVectors(ScaleVector(*srcB, weight), ScaleVector(*srcA, 1.0f - weight));
+        *dst = DivideVector(blended, VectorLength(blended));
         return;
     }
     case 3:
-        if (weight <= 0.5f) {
-            *dst = *srcA;
+        if (weight > 0.5f) {
+            *dst = *srcB;
             return;
         }
-        *dst = *srcB;
+        *dst = *srcA;
         return;
     case 4:
         *dst = *srcA;
@@ -4233,8 +4232,9 @@ struct ApplyHost {
 };
 extern unsigned g_renderStateDirty;     // 0x16fa38c
 extern int g_drawFlag;                  // 0x16f9238
-struct MeshList {                           // 12-byte RefVector
+struct MeshList {                           // RefVector: 12 bytes and the allocator slot
     int* b; int* e; int* c;
+    int mAllocatorSlot[2];
     MeshList() : b(0), e(0), c(0) {}
     ~MeshList();                            // 0x41eb80 (RefVector::~RefVector)
 };
@@ -4522,6 +4522,18 @@ __declspec(noinline) void VecV20::Resize(unsigned n)
     }
 }
 
+struct SplitInstIterator {
+    SplitInstEntry* mpEntry;
+    SplitInstEntry* mpLast;
+    SplitInstIterator(SplitInstEntry* entry, SplitInstEntry* last) : mpEntry(entry), mpLast(last) { SkipFree(); }
+    void SkipFree() { while (mpEntry != mpLast && mpEntry->key != -2) ++mpEntry; }
+    SplitInstIterator& operator++() { ++mpEntry; SkipFree(); return *this; }
+    SplitInstEntry* operator->() const { return mpEntry; }
+    bool operator!=(const SplitInstIterator& other) const { return mpEntry != other.mpEntry; }
+};
+static inline SplitInstIterator BeginInstances(const SplitInstList& list) { return SplitInstIterator(list.b, list.e); }
+static inline SplitInstIterator EndInstances(const SplitInstList& list) { return SplitInstIterator(list.e, list.e); }
+
 // @ 0x007a11c0
 void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
 {
@@ -4533,93 +4545,80 @@ void SplitDrawImpl::Dispatch(ModelInstance* model, int a, int b)
     }
     g_renderStateDirty |= 0x8000;
     g_drawFlag = 1;
-    if (mMgr == 0) {
-        int n = (int)(pVec[1] - pVec[0]);
-        if (n != 0) {
-            int off = 0;
-            do {
-                ElemList* el = (ElemList*)((char*)*pVec + off);
-                unsigned cnt = (unsigned)(el->e - el->b);
-                for (unsigned j = 0; j < cnt; ++j)
-                    model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
-                off += 0x14;
-                --n;
-            } while (n != 0);
+    const SplitMgrData* const mgr = mMgr;
+    if (mgr != 0) {
+        const unsigned n = (unsigned)(mgr->me - mgr->mb);
+        for (unsigned i = 0; i < n; ++i) {
+            const ElemList& el = (*pVec)[i];
+            const SplitInstList& inst = mMgr->mb[i];
+            for (SplitInstIterator it = BeginInstances(inst), last = EndInstances(inst); it != last; ++it) {
+                model->SetTransform(it->xform, a);
+                for (unsigned j = 0, cnt = (unsigned)(el.e - el.b); j < cnt; ++j)
+                    model->DrawMesh(el.b[j].mesh, el.b[j].material, b, a);
+            }
         }
     } else {
-        int n = (int)(mMgr->me - mMgr->mb);
-        if (n != 0) {
-            int off1 = 0;
-            int off2 = 0;
-            do {
-                SplitInstList* inst = (SplitInstList*)((char*)mMgr->mb + off1);
-                ElemList* el = (ElemList*)((char*)*pVec + off2);
-                SplitInstEntry* last = inst->e;
-                SplitInstEntry* it = inst->b;
-                for (; it != last && it->key != -2; ++it) {}
-                if (it != last) {
-                    do {
-                        model->SetTransform(it->xform, a);
-                        unsigned cnt = (unsigned)(el->e - el->b);
-                        for (unsigned j = 0; j < cnt; ++j)
-                            model->DrawMesh(el->b[j].mesh, el->b[j].material, b, a);
-                        do {
-                            ++it;
-                        } while (it != last && it->key != -2);
-                    } while (it != last);
-                }
-                off2 += 0x14;
-                off1 += 0x1c;
-                --n;
-            } while (n != 0);
+        const unsigned n = (unsigned)(pVec[1] - pVec[0]);
+        for (unsigned i = 0; i < n; ++i) {
+            const ElemList& el = (*pVec)[i];
+            for (unsigned j = 0, cnt = (unsigned)(el.e - el.b); j < cnt; ++j)
+                model->DrawMesh(el.b[j].mesh, el.b[j].material, b, a);
         }
     }
 }
 
+static __forceinline unsigned StreamIndex(const SplitStreamDesc& stream, int i) { return *(unsigned*)(stream.data + stream.stride * i) & g_sizeMask[stream.maskIdx]; }
+static __forceinline char* ElementData(const CompiledStreamElem& elem, unsigned index) { return (char*)(index * elem.stride + elem.base); }
+static __forceinline char* ElementData(const CompiledStreamObj& obj, unsigned index) { return obj.mpData + obj.mStride * index; }
 // @ 0x007a1400
 __declspec(noinline) ModelDst* GeomBuilder::Build(ModelSrc* src)
 {
     if (mpB == mpE) return 0;
-    ((StreamIdVec*)&mDst->streams)->Resize((int)(src->streamEnd - src->streamBegin));
-    int nLists = (int)(mListsE - mListsB);
+    ModelDst* const dst = mDst;
+    ((StreamIdVec*)&dst->streams)->Resize((int)(src->streamEnd - src->streamBegin));
+    const int nLists = (int)(mListsE - mListsB);
     for (int i = 0; i < nLists; ++i) {
-        SplitStreamDesc* dstStream = mDst->streams + i;
-        dstStream->mCount = (int)(mpE - mpB);
-        ((::FixedIdVector6*)dstStream->mIdVec)->Assign((*(FixedIdVector6 const*)((Handle const*)(src->streamBegin[i].mIdVec))));
-        ElemList* el = mListsB + i;
-        RangeInfo ri((int)(el->e - el->b) * (int)(sizeof(CompiledElem) / sizeof(unsigned short)), (unsigned short*)el->b);
-        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)dstStream);
+        const SplitStreamDesc& srcStream = src->streamBegin[i];
+        SplitStreamDesc& dstStream = mDst->streams[i];
+        const ElemList& el = mListsB[i];
+        dstStream.mCount = (int)(mpE - mpB);
+        ((::FixedIdVector6*)dstStream.mIdVec)->Assign(*(FixedIdVector6 const*)srcStream.mIdVec);
+        RangeInfo ri((int)((unsigned short*)el.e - (unsigned short*)el.b), (unsigned short*)el.b);
+        Obj15_copyAssign((Obj15 const*)&ri, (Obj15*)&dstStream);
     }
     ((ElemVec*)&mDst->elems)->Resize((int)(src->se - src->sb));
-    unsigned nSrc = (unsigned)(src->se - src->sb);
+    const unsigned nSrc = (unsigned)(src->se - src->sb);
     for (unsigned k = 0; k < nSrc; ++k) {
-        CompiledStreamElem* e = src->sb + k;
-        if (g_streamTable[e->k0] == 0) continue;
+        const CompiledStreamElem& e = src->sb[k];
+        if (g_streamTable[e.k0] == 0) continue;
         ((SplitSectionVector*)&mDst->elems)->push_back();
-        CompiledStreamElem* d = mDst->elemsEnd - 1;
-        d->k3 = e->k3; d->k1 = e->k1; d->k0 = e->k0; d->k2 = e->k2;
-        int kind = e->k3;
-        if (kind < 0) continue;
-        if (kind <= 2) {
-            CompiledStreamObj* obj = (CompiledStreamObj*)&d->data;
-            unsigned cnt = (unsigned)(mpE - mpB);
-            BuildObj((int)cnt, e->w, obj);
-            cnt = (unsigned)(mpE - mpB);
+        CompiledStreamElem& d = mDst->elemsEnd[-1];
+        d.k3 = e.k3;
+        d.k1 = e.k1;
+        d.k0 = e.k0;
+        d.k2 = e.k2;
+        switch (e.k3) {
+        case 0:
+        case 1:
+        case 2: {
+            CompiledStreamObj& obj = *(CompiledStreamObj*)&d.data;
+            BuildObj((int)(mpE - mpB), e.w, &obj);
+            const unsigned cnt = (unsigned)(mpE - mpB);
             for (unsigned j = 0; j < cnt; ++j) {
-                PairElem* p = mpB + j;
-                SplitStreamDesc* sd = src->streamBegin + p->a;
-                char* out = obj->mpData + obj->mStride * j;
-                unsigned v1 = *(unsigned*)(sd->data + sd->stride * p->b) & g_sizeMask[sd->maskIdx];
-                if (p->f != 0.0f) {
-                    unsigned v2 = *(unsigned*)(sd->data + sd->stride * p->c) & g_sizeMask[sd->maskIdx];
-                    FUN_00799e70(d->k0, d->k2, p->f, (void*)(int)(v1 * e->stride + e->base),
-                                 (void*)(int)(v2 * e->stride + e->base), out);
-                } else {
-                    MOVE(out, (void*)(v1 * e->stride + e->base), e->w);
-                }
+                const PairElem& p = mpB[j];
+                const SplitStreamDesc& stream = src->streamBegin[p.a];
+                const float weight = p.f;
+                if (weight != 0.0f)
+                    FUN_00799e70(d.k0, d.k2, weight, ElementData(e, StreamIndex(stream, p.b)),
+                                 ElementData(e, StreamIndex(stream, p.c)), ElementData(obj, j));
+                else
+                    MOVE(ElementData(obj, j), ElementData(e, StreamIndex(stream, p.b)), e.w);
             }
-        } else if (kind == 8) {
-            ((Handle*)&d->data)->Assign((Handle const*)&e->data);
+            break;
+        }
+        case 8:
+            ((Handle*)&d.data)->Assign((Handle const*)&e.data);
+            break;
         }
     }
     return mDst;
