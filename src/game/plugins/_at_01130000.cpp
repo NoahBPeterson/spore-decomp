@@ -2067,13 +2067,13 @@ namespace core {
 // per channel at +0x1e8 and the bit reservoir at +0x2710. slen1/slen2 come from the
 // scalefac_compress-indexed tables at 0x014cb344 / 0x014cb354.
 // ---------------------------------------------------------------------------------------------
-extern const signed char DAT_014cb344[];
+extern const signed char kScaleFactorBits1[];
 }}}
 
 namespace rw {
 namespace audio {
 namespace core {
-extern const signed char DAT_014cb354[];
+extern const signed char kScaleFactorBits2[];
 }}}
 
 namespace rw {
@@ -2099,28 +2099,28 @@ namespace core {
 // A short-block band has one value per window. Each window holds 13 bands.
 static __forceinline void ReadShortBand(BitReservoir& bits, int16_t* band, unsigned width)
 {
-    band[0]  = (int16_t)bits.GetBits(width);
-    band[13] = (int16_t)bits.GetBits(width);
-    band[26] = (int16_t)bits.GetBits(width);
+    band[0]  = static_cast<int16_t>(bits.GetBits(width));
+    band[13] = static_cast<int16_t>(bits.GetBits(width));
+    band[26] = static_cast<int16_t>(bits.GetBits(width));
 }
 
 // @ 0x01135350
 void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
 {
     GrInfo* gi = &mGrInfo[ch][gr];
-    int slen1 = DAT_014cb344[gi->scalefac_compress];
-    int slen2 = DAT_014cb354[gi->scalefac_compress];
+    const int slen1 = kScaleFactorBits1[gi->scalefac_compress];
+    const int slen2 = kScaleFactorBits2[gi->scalefac_compress];
     int16_t* sf = mScalefac[ch];
 
     if (gi->window_switching_flag && gi->block_type == 2) {
         if (gi->mixed_block_flag) {
             for (int i = 0; i < 8; i++)
-                sf[i] = (int16_t)mReservoir.GetBits(DAT_014cb344[gi->scalefac_compress]);
+                sf[i] = (int16_t)mReservoir.GetBits(kScaleFactorBits1[gi->scalefac_compress]);
             int16_t* p0 = sf + 0x1a;
             for (int j = 0; j < 3; j++) {
                 int16_t* p1 = p0;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)mReservoir.GetBits(DAT_014cb344[gi->scalefac_compress]);
+                    *p1 = (int16_t)mReservoir.GetBits(kScaleFactorBits1[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p0 += 1;
@@ -2129,7 +2129,7 @@ void MpegScalefacDecoder::ReadScalefactors(int ch, int gr)
             for (int j = 0; j < 6; j++) {
                 int16_t* p1 = p2;
                 for (int k = 0; k < 3; k++) {
-                    *p1 = (int16_t)mReservoir.GetBits(DAT_014cb354[gi->scalefac_compress]);
+                    *p1 = (int16_t)mReservoir.GetBits(kScaleFactorBits2[gi->scalefac_compress]);
                     p1 += 13;
                 }
                 p2 += 1;

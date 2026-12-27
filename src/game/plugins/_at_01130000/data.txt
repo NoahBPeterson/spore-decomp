@@ -1,1 +1,3 @@
 016e61a8 rw::audio::core::gSystem
+014cb344 rw::audio::core::kScaleFactorBits1
+014cb354 rw::audio::core::kScaleFactorBits2
