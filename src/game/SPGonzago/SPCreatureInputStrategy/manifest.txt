@@ -37,3 +37,4 @@
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?UpdateInput@cCreatureModeInputStrategy_s00d3_2330@SP@@QAEXPAVcGameInputManager_s00d3_2330@2@I@Z  00d32df0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  _FUN_00d2f630  00d2f630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ??0TargetSortCompare@SP@@QAE@ABV?$Vector3Template@M$0A@@fpu@math@rw@@0M@Z  00d2f380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureInputStrategy.cpp  ?FUN_00d2f3c0@cCmp7@@QAE_NPAUIObjRef@@0@Z  00d2f3c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
