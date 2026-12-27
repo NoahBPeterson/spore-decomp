@@ -37,3 +37,4 @@
 00d7e090  0  other: restored from match/slices/s00d7d370/s00d7d370.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00d83c30  0  other: restored from match/slices/s00d83a60/s00d83a60.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
 00d83f10  0  other: restored from match/slices/s00d83a60/s00d83a60.cpp; flags: /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
+00d8e190 66 SP::DECORATE_NEST_Tick: complete, every instruction the same; retail puts the neighbour filter (a value whose address is passed and never read) in the home of the state argument, this gives it 4 bytes of its own, so the frame is 0x38 instead of 0x34. Tried: int, bool, empty class, temporary and by-value filters; typed, void* and copied arguments; the loop in a helper. Needed: ItemOf/GetAuxObject accessors, normalized_safe called as a by-value function, the sum built as a cSPVector3. flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
