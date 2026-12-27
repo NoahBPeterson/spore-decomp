@@ -584,32 +584,9 @@ static __forceinline void setCross_s0111(hkVector4_s00b6_5b10& o, const hkVector
     o(0) = a(1) * b(2) - a(2) * b(1); o(1) = a(2) * b(0) - a(0) * b(2);
     o(2) = a(0) * b(1) - a(1) * b(0); o(3) = 0.0f;
 }
-static __forceinline void setInterpolate4_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b, float t)
-{
-    const float s = 1.0f - t; o.x = s * a.x + t * b.x; o.y = s * a.y + t * b.y;
-    o.z = s * a.z + t * b.z; o.w = s * a.w + t * b.w;
-}
-static __forceinline void setSub_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
-{
-    o(0) = a(0) - b(0); o(1) = a(1) - b(1); o(2) = a(2) - b(2); o(3) = a(3) - b(3);
-}
-static __forceinline void setNeg_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a)
-{
-    o(0) = -a(0); o(1) = -a(1); o(2) = -a(2); o(3) = -a(3);
-}
-static __forceinline float velAt_s0111(const hkVector4_s00b6_5b10& deltaAngle, const hkMotionState* motion, const hkVector4_s00b6_5b10& position, const hkVector4_s00b6_5b10& normal, float t)
-{
-    __declspec(align(16)) hkVector4_s00b6_5b10 arm;
-    {
-        __declspec(align(16)) hkVector4_s00b6_5b10 centre;
-        setInterpolate4_s0111(centre, motion->m_sweptTransform.m_centerOfMass0, motion->m_sweptTransform.m_centerOfMass1, (t - motion->m_sweptTransform.m_centerOfMass0.w) * motion->m_sweptTransform.m_centerOfMass1.w);
-        setSub_s0111(arm, position, centre);
-    }
-    __declspec(align(16)) hkVector4_s00b6_5b10 velocity;
-    setCross_s0111(velocity, deltaAngle, arm);
-    return dot3_s0111(velocity, normal);
-}
-static __declspec(noinline) float __cdecl hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position, float t);
+extern float __cdecl hkGsk_calcSeparatingVelocity(const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal,
+                                                  const hkVector4_s00b6_5b10& position, const hkMotionState* motionA,
+                                                  const hkMotionState* motionB, hkTime toi);
 #define HK_TIMER_BEGIN_LIST(name, sub) do { \
     void* end_ = TlsGetValue(g_hkMonitorStreamEndTls); \
     if (TlsGetValue(g_hkMonitorStreamCurrentTls) < end_) { \
@@ -1796,23 +1773,32 @@ int __cdecl hkPackedSimplex_InsertVertex(hkPackedSimplex* pSimplex, void* a2, vo
 }
 
 // @ 0x011120a0
-static __declspec(noinline) float __cdecl hkGsk_calcSeparatingVelocity(const hkMotionState* motionA, const hkMotionState* motionB, const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& linearTimInfo, const hkVector4_s00b6_5b10& normal, const hkVector4_s00b6_5b10& position, float t)
+static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal t, const hkBytes48& point, const hkReal* pBasis, const hkBytes48& axis)
 {
-    hkVector4_s00b6_5b10 neg;
-    setNeg_s0111(neg, linearTimInfo);
-    float result = dot3_s0111(neg, normal);
-    float velA = velAt_s0111(deltaAngles[0], motionA, position, normal, t);
-    if (velA <= 0.0f)
-        velA *= 1.2f;
+    hkReal s = (t - pBody->m_start) * pBody->m_invRange;
+    hkReal inv = HK_REAL_ONE - s;
+
+    hkBytes48 centre;
+    centre.x = inv * pBody->m_p0[0] + s * pBody->m_p1[0];
+    centre.y = inv * pBody->m_p0[1] + s * pBody->m_p1[1];
+    centre.z = inv * pBody->m_p0[2] + s * pBody->m_p1[2];
+
+    hkBytes48 d;
+    d.x = point.x - centre.x;
+    d.y = point.y - centre.y;
+    d.z = point.z - centre.z;
+
+    hkBytes48 cross;
+    cross.x = d.y * pBasis[2] - d.z * pBasis[1];
+    cross.y = d.z * pBasis[0] - d.x * pBasis[2];
+    cross.z = d.x * pBasis[1] - d.y * pBasis[0];
+
+    hkReal v = cross.x * axis.x + cross.y * axis.y + cross.z * axis.z;
+    if (!(v < HK_REAL_ZERO))
+        v *= gGskPositiveScale;
     else
-        velA *= 0.8333333f;
-    result += velA;
-    float velB = velAt_s0111(deltaAngles[1], motionB, position, normal, t);
-    if (velB >= 0.0f)
-        velB *= 1.2f;
-    else
-        velB *= 0.8333333f;
-    return result - velB;
+        v *= gGskNegativeScale;
+    return v;
 }
 
 // Vector helpers of the vertex collider, written the way the compiler needs them: .x reads for the copies and
@@ -2390,7 +2376,8 @@ void __cdecl hkGsk_calcToi(const hkAgent3ProcessInput& input, hkReal allowedPene
                     projVel = slope;
                 else
                 {
-                    projVel = hkGsk_calcSeparatingVelocity(mA, mB, vin.m_deltaAngle, input.m_linearTimInfo, cp.m_separatingNormal, cp.m_position, toi);
+                    projVel = hkGsk_calcSeparatingVelocity(vin.m_deltaAngle, cp.m_separatingNormal, cp.m_position,
+                                                           mA, mB, toi);
                     if (0.0f < projVel)
                         projVel = 0.0f;
                 }
@@ -3064,38 +3051,43 @@ void quickSortVector4(hkVector4_s0111_5400* base, int lo, int hi, hkVector4Less 
     } while (true);
 }
 
-static __forceinline hkBool_s0111_4370 differs_s0111(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
-{
-    if (a == b || a->m_vertex != b->m_vertex)
-        return true;
-    return TWIN(a) != TWIN(b);
-}
-static __forceinline hkBool_s0111_4370 notReversed_s0111(const hkGeomEdge* edges, const hkGeomEdge* a, const hkGeomEdge* b)
-{
-    if (TWIN(a) != b->m_vertex || TWIN(b) != a->m_vertex)
-        return true;
-    return &edges[a->m_twin] == b;
-}
-static __forceinline bool keeps_s0111(const hkGeomEdge* edges, const hkGeomEdge* a0, const hkGeomEdge* a1, const hkGeomEdge* b)
-{
-    if ((!differs_s0111(edges, a0, b) || differs_s0111(edges, a1, b)) && !notReversed_s0111(edges, a0, b))
-        return true;
-    return notReversed_s0111(edges, a1, b);
-}
-
 // @ 0x01115730
 hkBool_s0111_5400 sharesEdgePair(const hkGeomEdge* edges, const hkGeomEdge* a0, const hkGeomEdge* b0, const hkGeomEdge* a1, const hkGeomEdge* b1)
 {
-    const bool apart0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) != TWIN(b0);
-    const bool apart1 = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) != TWIN(b1);
-    const hkBool_s0111_4370 apart = apart0 && apart1;
-    if (!apart)
-        return apart;
-    const bool first = keeps_s0111(edges, a0, a1, b1);
-    const bool second = keeps_s0111(edges, a0, a1, b0);
-    if (first && second)
-        return true;
-    return false;
+    bool e0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) != TWIN(b0);
+    bool e1 = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) != TWIN(b1);
+    if (!(e0 && e1))
+        return hkBool_s0111_5400(0);
+
+    // Block D: pairing (a0, b1) decides whether the two faces keep the edge.
+    bool aPairOk = a0 == b1 || a0->m_vertex != b1->m_vertex || TWIN(a0) == TWIN(b1);
+    // Block E: pairing (a1, b1).
+    bool ePairAlign = a1 != b1 && a1->m_vertex == b1->m_vertex && TWIN(a1) == TWIN(b1);
+
+    // Block F/G: fold the (a0, b1) and (a1, b1) twin pairings.
+    bool t0Matches = TWIN(a0) == b1->m_vertex && TWIN(b1) == a0->m_vertex;
+    bool p0AgainstB1 = &edges[a0->m_twin] == b1;
+    bool t1Matches = TWIN(a1) == b1->m_vertex && TWIN(b1) == a1->m_vertex;
+    bool p1AgainstB1 = &edges[a1->m_twin] == b1;
+    bool t1PairOk = t1Matches && p1AgainstB1;
+
+    bool reachedF = !aPairOk || ePairAlign == false;
+    bool z;
+    if (reachedF && t0Matches && !p0AgainstB1)
+        z = true;
+    else
+        z = !t1PairOk;
+
+    // Blocks I/J/K/M: fold the (a0, b0) and (a1, b0) pairings.
+    bool m0 = a0 != b0 && a0->m_vertex == b0->m_vertex && TWIN(a0) == TWIN(b0);
+    bool m1 = a1 != b0 && a1->m_vertex == b0->m_vertex && TWIN(a1) == TWIN(b0);
+    bool c0a = &edges[a0->m_twin] == b0 && edges[a0->m_twin].m_vertex == b0->m_vertex
+        && TWIN(b0) == a0->m_vertex;
+    bool t1AgainstB0 = &edges[a1->m_twin] == b0 && TWIN(a1) == b0->m_vertex
+        && TWIN(b0) == a1->m_vertex;
+    bool h = z ? (m0 || !m1 ? !c0a : false) : false;
+
+    return hkBool_s0111_5400(h ? 1 : 0);
 }
 
 // @ 0x01115950
@@ -7692,7 +7684,6 @@ struct MoppSearchLimits_s0111        // member names guessed from pickBestNode /
 	int32_t m_pad00[2];
 	int32_t m_maxQueued;       // +0x08
 	int32_t m_searchRange;     // +0x0c
-	int32_t m_limitSearch;     // +0x10
 };
 struct hkMoppCompiler_01103670
 {
@@ -7954,49 +7945,49 @@ void hkMoppCompiler_01103670::processBuckets(MoppBucketState* state, float* plan
 void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, int32_t* best, MoppBucket* bucket, MoppPrimArray* prims)
 {
 	MoppProbe* probe = m_probe;
-	const int32_t half = m_limits->m_searchRange >> 1;
-	const int32_t limited = m_limits->m_limitSearch;
-	const float base = probe->probeLo(bucket);
+	int32_t half = m_limits->m_searchRange >> 1;
+	float base = probe->probeLo(bucket);
+	MoppPriorityQueue* q = m_queue;
+	int32_t n = q->m_count;
 	float bestKey = 1e7f;
 	int32_t lo = 0;
 	int32_t i = 0;
-	MoppPriorityQueue* q = m_queue;
-	bool single = false;
-	bool search = true;
-	if (q->m_count == 0)
+	bool doInsert = false;
+
+	if (n == 0)
 	{
-		if (q->m_out != 0)
-		{
-			bucket->m_f38 = q->m_out->m_key;
-			single = true;
-		}
+		MoppChainNode_s0111_e2c0* node = q->m_out;
+		if (node == 0)
+			doInsert = true;
 		else
-			search = false;
-	}
-	else if (base > state->m_fC4)
-		search = false;
-	else if (limited > 0)
-	{
-		i = *best + half;
-		if (i > q->m_count)
-			i = q->m_count;
-		lo = *best - half;
-		if (lo < 0)
-			lo = 0;
+			bucket->m_f38 = node->m_key;
 	}
 	else
-		i = q->m_count;
-
-	if (search)
 	{
-		while (single || --i >= lo)
+		if (!(base <= state->m_fC4))
+			doInsert = true;
+		else if (half <= 0)
 		{
-			if (!single)
-				bucket->m_f38 = m_queue->at(i)->m_key;
-			single = false;
+			i = n;
+		}
+		else
+		{
+			i = *best + half;
+			if (i > n)
+				i = n;
+			lo = *best - half;
+			if (lo < 0)
+				lo = 0;
+		}
+	}
+
+	if (!doInsert)
+	{
+		for (;;)
+		{
 			bucket->m_i30 = i;
 			bucket->m_i34 = prims->m_count - idx + i;
-			const float cost = base + probe->probeHi(bucket);
+			float cost = probe->probeHi(bucket) + base;
 			if (cost < bestKey)
 			{
 				bestKey = cost;
@@ -8007,19 +7998,24 @@ void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, 
 					state->m_pPlane = bucket->m_p24;
 					state->m_fBC = bucket->m_f20;
 					state->m_fC0 = bucket->m_f38;
-					if (i - half < lo)
+					int32_t d = i - half;
+					if (d < lo)
 					{
-						lo = i - half;
-						if (lo < 0)
+						lo = d;
+						if (d < 0)
 							lo = 0;
 					}
 					probe->notify(bucket, state->m_tail);
 				}
 			}
+			if (--i < lo)
+				break;
+			MoppChainNode_s0111_e2c0* node = (i > q->m_count) ? 0 : q->m_heap[i];
+			bucket->m_f38 = node->m_key;
 		}
-		--*best;
+		(*best)--;
 	}
-	m_queue->insert((MoppChainNode_s0111_e2c0*)&prims->m_first[idx]);
+	m_queue->insert((MoppChainNode_s0111_e2c0*)(prims->m_first + idx));
 }
 
 // @ 0x0111f7e0

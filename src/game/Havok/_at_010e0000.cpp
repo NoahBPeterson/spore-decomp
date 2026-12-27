@@ -4355,9 +4355,7 @@ typedef unsigned int   hkUint32_s010ec0a0;
 
 class __declspec(align(16)) hkVector4_s010ec0a0
 { public:
-	hkVector4_s010ec0a0() {}
-	__forceinline hkVector4_s010ec0a0(const hkVector4_s010ec0a0& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
-	__forceinline hkVector4_s010ec0a0& operator=(const hkVector4_s010ec0a0& a) { x = a.x; y = a.y; z = a.z; w = a.w; return *this; }
+	__forceinline void copy4(const hkVector4_s010ec0a0& a) { x = a.x; y = a.y; z = a.z; w = a.w; }
 	float x, y, z, w;
 };
 static __forceinline float dot3(const hkVector4_s010ec0a0& a, const hkVector4_s010ec0a0& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -4585,7 +4583,8 @@ void hkIterativeLinearCastAgent_s010ec0a0::linearCast(const hkCdBody_s010ec0a0& 
 	hkCdPoint_s010ec0a0 point;
 	point.m_cdBodyA = &bodyA;
 	point.m_cdBodyB = &bodyB;
-	point.m_contact = collector.m_hitContact;
+	point.m_contact.m_position.copy4(collector.m_hitContact.m_position);
+	point.m_contact.m_separatingNormal.copy4(collector.m_hitContact.m_separatingNormal);
 	if (collector.m_hitContact.m_separatingNormal.w < input.m_tolerance && startCollector != 0)
 		startCollector->addCdPoint(point);
 
@@ -4627,12 +4626,13 @@ void hkIterativeLinearCastAgent_s010ec0a0::linearCast(const hkCdBody_s010ec0a0& 
 	for (int i = input.m_config->m_iterativeLinearCastMaxIterations - 1; i >= 0; --i)
 	{
 		collector2.reset();
-		hkVector4_s010ec0a0 newPos = bodyA.m_motion->m_translation;
+		hkVector4_s010ec0a0 newPos;
+		newPos.copy4(bodyA.m_motion->m_translation);
 		newPos.x = newPos.x + point.m_contact.m_separatingNormal.w * input.m_path.x;
 		newPos.y = newPos.y + point.m_contact.m_separatingNormal.w * input.m_path.y;
 		newPos.z = newPos.z + point.m_contact.m_separatingNormal.w * input.m_path.z;
 		newPos.w = newPos.w + point.m_contact.m_separatingNormal.w * input.m_path.w;
-		movedMotion.m_translation = newPos;
+		movedMotion.m_translation.copy4(newPos);
 		getClosestPoints(movedBody, bodyB, closestInput, collector2);
 		const float dot = dot3(collector2.m_hitContact.m_separatingNormal, input.m_path);
 		if (dot >= 0.0f)
@@ -4645,7 +4645,7 @@ void hkIterativeLinearCastAgent_s010ec0a0::linearCast(const hkCdBody_s010ec0a0& 
 		const float fraction = collector2.m_hitContact.m_separatingNormal.w / projected + point.m_contact.m_separatingNormal.w;
 		if (fraction > castCollector.m_earlyOutDistance)
 			return;
-		point.m_contact.m_position = collector2.m_hitContact.m_position;
+		point.m_contact.m_position.copy4(collector2.m_hitContact.m_position);
 		point.m_contact.setSeparatingNormal(collector2.m_hitContact.m_separatingNormal, fraction);
 		if (distance <= input.m_config->m_iterativeLinearCastEarlyOutDistance)
 			break;
