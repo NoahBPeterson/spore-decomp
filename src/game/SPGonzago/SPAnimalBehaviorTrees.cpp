@@ -16741,61 +16741,47 @@ float NEARBY_ENEMY_EGG_Decide(cCreature_s00d8_cbb0* pCreature)
     return 0.0f;
 }
 
+static inline float DistanceSquared(const Vec3_s00d8_cbb0& a, const Vec3_s00d8_cbb0& b)
+{
+    float y = a.mY, x = a.mX, z = a.mZ;
+    x -= b.mX;
+    y -= b.mY;
+    z -= b.mZ;
+    return x * x + y * y + z * z;
+}
+
 // @ 0x00d8d110
 float StimulusProbe_ClosestNeighbour(cCreature_s00d8_cbb0* pCreature, int nUnused1, int nUnused2, uint32_t nFlags, cBehaviorStimuli_s00d8_cbb0* pStimuli, uint8_t* pbFlag)
 {
     if ((nFlags & 0x40000) != 0)
         return 0.0f;
 
-    float fBestDistanceSq = gInitialBestSq;
-    bool bHidden = ((nFlags >> 0x17) & 1) != 0;
-    cCreature_s00d8_cbb0* pBest = 0;
-
-    cNeighbourIterator iterator;
-    iterator.mpCurrent = pCreature->mpNeighboursBegin;
-    iterator.mpEnd = pCreature->mpNeighboursEnd;
-    if (iterator.mpCurrent == iterator.mpEnd)
-        return 0.0f;
-    if (!iterator.mFilter.IsValid((cNeighbourEntry*)*iterator.mpCurrent))
-        iterator.Advance();
-
-    while (iterator.mpCurrent != iterator.mpEnd) {
-        cNeighbourEntry* pEntry = (cNeighbourEntry*)*iterator.mpCurrent;
-        cCreature_s00d8_cbb0* pOther = pEntry->mpCreature;
-        if (pOther != 0 && pOther->mnId != pCreature->mnId && !pOther->mbHidden
-            && pOther->mpAnimator != 0) {
-            bool bOtherHidden;
-            if (pOther->GetTypeId() == 0x018eb45e)
-                bOtherHidden = ((pOther->mpAnimator->mnFlags >> 0x17) & 1) != 0;
-            else if (pOther->GetTypeId() == 0x018eb4b7)
-                bOtherHidden = pOther->mpAnimator->mChannel.PlayAnimation(0x1000, 0) != 0;
-            else
-                bOtherHidden = false;
-
-            if (bOtherHidden != bHidden) {
-                const Vec3_s00d8_cbb0* pPos = pOther->mLocomotive.GetPosition();
-                const Vec3_s00d8_cbb0* pOwnPos = pCreature->mLocomotive.GetPosition();
-                float fX = pPos->mX - pOwnPos->mX;
-                float fY = pPos->mY - pOwnPos->mY;
-                float fZ = pPos->mZ - pOwnPos->mZ;
-                float fDistanceSq = fZ * fZ + fY * fY + fX * fX;
-                if (fDistanceSq < fBestDistanceSq) {
-                    fBestDistanceSq = fDistanceSq;
-                    pBest = pOther;
+    float bestDistance = gInitialBestSq;
+    const bool hidden = ((nFlags >> 0x17) & 1) != 0;
+    cCreature_s00d8_cbb0* best = 0;
+    cNeighbourWalk_00d8cbb0 iterator(pCreature->mpNeighboursBegin, pCreature->mpNeighboursEnd);
+    for (; iterator.mpCurrent != iterator.mpEnd; iterator.Next()) {
+        cCreature_s00d8_cbb0* const other = ((cNeighbourEntry*)*iterator.mpCurrent)->mpCreature;
+        if (other != 0 && other->mnId != pCreature->mnId && !other->mbHidden && other->mpAnimator != 0) {
+            bool otherHidden = false;
+            if (other->GetTypeId() == 0x018eb45e)
+                otherHidden = ((other->mpAnimator->mnFlags >> 0x17) & 1) != 0;
+            else if (other->GetTypeId() == 0x018eb4b7)
+                otherHidden = ((::Stimuli*)&other->mpAnimator->mChannel)->Find(0x1000, 0) != 0;
+            if (hidden != otherHidden) {
+                const float distance = DistanceSquared(*other->mLocomotive.GetPosition(), *pCreature->mLocomotive.GetPosition());
+                if (distance < bestDistance) {
+                    bestDistance = distance;
+                    best = other;
                 }
             }
         }
-        do {
-            ++iterator.mpCurrent;
-        } while (iterator.mpCurrent != iterator.mpEnd
-                 && !iterator.mFilter.IsValid((cNeighbourEntry*)*iterator.mpCurrent));
     }
-
-    if (pBest != 0) {
+    if (best != 0) {
         if (pStimuli != 0)
-            pStimuli->GetAny();
+            StimuliAny(pStimuli);
         *pbFlag = 1;
-        pStimuli->mpTargetEntry = &pBest->mStimulusTarget;
+        pStimuli->mpTargetEntry = static_cast<cCreatureCombatantBase*>((cCreatureBases*)best);
         return 1.0f;
     }
     return 0.0f;

@@ -245,3 +245,4 @@
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00aed580@RelationBuilder@@QAE_NPAUOuterEntry@@PAI@Z  00aed580  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?FUN_00d8b5f0@@YA_NPAUcCreatureBase_s00d8_b220@@HHIPAXPAUcChargeState@@@Z  00d8b5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StimulusProbe_Neighbour@@YAMPAVcCreature_s00d8_cbb0@@HHIPAVcBehaviorStimuli_s00d8_cbb0@@PAE@Z  00d8cbb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPAnimalBehaviorTrees.cpp  ?StimulusProbe_ClosestNeighbour@@YAMPAVcCreature_s00d8_cbb0@@HHIPAVcBehaviorStimuli_s00d8_cbb0@@PAE@Z  00d8d110  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
