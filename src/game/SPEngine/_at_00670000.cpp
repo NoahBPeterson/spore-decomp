@@ -50,6 +50,7 @@ struct S_005507a0 { void* f(); };
 struct S_00550800 { void* f(); };
 struct S_00550820 { void* f(); };
 struct HM590_s67aaf0 { void possibly(char a, char b); };
+struct Elem { Elem* CopyFrom(Elem* other); };
 namespace mig_00679630 { struct Elem_s679ff0; struct Deque134 { void GrowPush(Elem_s679ff0* other); }; }
 void __fastcall FUN_0067a120(char* p);
 void __fastcall FUN_0066f9f0(void* self, void* edx, char arg);
@@ -3245,7 +3246,7 @@ struct Elem134 {
     unsigned char mFlag12c;    // +0x12c
     int mInt130;               // +0x130
     Elem134(HintPosition position, int d);   // 0x00679080
-    Elem134(const Elem134& src);             // 0x00679b40
+    Elem134(const Elem134& src) { ((::Elem*)this)->CopyFrom((::Elem*)&src); }   // 0x00679b40
     ~Elem134();                              // 0x00678f70
 };
 inline void* operator new(size_t, Elem134* p) { return p; }

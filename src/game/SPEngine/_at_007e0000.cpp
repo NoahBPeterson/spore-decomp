@@ -522,26 +522,31 @@ struct ColorKeyVector {                                         // vector of thr
   ColorKeyVector(const ColorKeyVector& x);                      // 0x006F50F0
   ~ColorKeyVector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
-struct DwordVectorBase {
-  uint32_t* mpBegin;
-  uint32_t* mpEnd;
-  uint32_t* mpCapacity;
-  uint32_t  mAllocator[2];
+namespace SP {
+struct cSPEditorPart;
+template<class T> struct evector {
+  T* mpBegin;
+  T* mpEnd;
+  T* mpCapacity;
+  uint32_t mAllocator[2];
   uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
   const uint32_t& allocator() const { return mAllocator[0]; }
-  uint32_t* begin() const { return mpBegin; }
-  uint32_t* end() const { return mpEnd; }
-  DwordVectorBase();
-  DwordVectorBase(uint32_t n, const uint32_t& allocator);       // 0x004AA350
-  ~DwordVectorBase() { if (mpBegin && mpBegin[-1] != 0) operator delete[](mpBegin); }
+  T* begin() const { return mpBegin; }
+  T* end() const { return mpEnd; }
+  evector();
+  evector(uint32_t n, const uint32_t& allocator);
+  ~evector() { if (mpBegin && ((int*)mpBegin)[-1] != 0) operator delete[](mpBegin); }
 };
-static inline uint32_t* CopyDwords(const uint32_t* first, const uint32_t* last, uint32_t* dest) {
-  return (uint32_t*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
 }
-struct DwordVector : DwordVectorBase {
-  DwordVector();
-  DwordVector(const DwordVector& x) : DwordVectorBase(x.size(), x.allocator()) {
-    uint32_t* const end = CopyDwords(x.begin(), x.end(), mpBegin);
+typedef SP::cSPEditorPart* KeyValue;                            // a dword: retail shares the pointer vector's code
+typedef SP::evector<KeyValue> KeyVectorBase;                    // its (n, allocator) constructor is 0x004AA350
+static inline KeyValue* CopyKeys(const KeyValue* first, const KeyValue* last, KeyValue* dest) {
+  return (KeyValue*)memcpy(dest, first, (uint32_t)((char*)last - (char*)first)) + (last - first);
+}
+struct KeyVector : KeyVectorBase {
+  KeyVector();
+  KeyVector(const KeyVector& x) : KeyVectorBase(x.size(), x.allocator()) {
+    KeyValue* const end = CopyKeys(x.begin(), x.end(), mpBegin);
     mpEnd = end;
   }
 };
@@ -565,8 +570,8 @@ struct EffectDesc : EffectDescBase {
   float    f3c;             // +0x3c
   float    f40;             // +0x40
   ColorKeyVector mColorKeys;  // +0x44
-  DwordVector mAlphaKeys;   // +0x58
-  DwordVector mSizeKeys;    // +0x6c
+  KeyVector mAlphaKeys;     // +0x58
+  KeyVector mSizeKeys;      // +0x6c
   virtual void AddRef();
   virtual void Release();
   EffectDesc();                           // 0x007EC5E0
