@@ -625,12 +625,6 @@ template<int N> struct bitset_s0048_7850 {
     }
 };
 namespace SP {
-class cSPEditorBlock_s0048_7850;
-}
-namespace SP {
-class cSPEditorLimbJoint_s0048_7850;
-}
-namespace SP {
 class cSPEditorBlock_s0048_7850 { public:
     virtual void _v0();
     virtual int Release();
@@ -641,10 +635,10 @@ class cSPEditorBlock_s0048_7850 { public:
     char pad2[0x60 - 0x54];
     Matrix33T_s0048_7850 mOrientation;                     // +0x60
     char pad3[0x33c - 0x84];
-    cSPEditorBlock_s0048_7850* mLink33c;                   // +0x33c
+    cSPEditorBlock_s0048_7850* mSymmetricBlock;            // +0x33c
     char pad4[0xdc8 - 0x340];
     bitset_s0048_7850<60> mFlags;                          // +0xdc8
-    cSPEditorBlock_s0048_7850* GetLinkedBlock() const { return mLink33c; }
+    cSPEditorBlock_s0048_7850* GetSymmetricBlock() const { return mSymmetricBlock; }
     bool F_44c030();                            // @ 0x44c030
     cSPVector3 F_43e080();                      // @ 0x43e080
 };
@@ -1662,8 +1656,8 @@ cSPVector3 cSPEditorLimbJoint_s0048_7850::GetUpperDirection(int mode)
                 return mJointBlock->mPosition;
         }
     } else {
-        if (mJointBlock->GetLinkedBlock())
-            return mJointBlock->GetLinkedBlock()->mPosition;
+        if (mJointBlock->GetSymmetricBlock())
+            return mJointBlock->GetSymmetricBlock()->mPosition;
         else
             return mJointBlock->mPosition;
     }
