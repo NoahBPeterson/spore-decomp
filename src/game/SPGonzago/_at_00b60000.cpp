@@ -1931,6 +1931,9 @@ struct wstr {
   }
   wstr& append(const wchar_t* p);                    // 0x5c3d90
   wstr& operator=(const wstr& o);                    // @ 0x57cb60
+  void assign(const wstr& o) {
+    if (&o != this) ((eastl::basic_string<wchar_t, eastl::allocator>*)this)->assign(o.mpBegin, o.mpEnd);
+  }
 };
 struct ColorNode : rbtree_node_base {
   unsigned int key;  // +0x10
@@ -2044,7 +2047,7 @@ struct StrMap_s00b6_e3d0 {
   int mCompare;
   rbtree_node_base mAnchor;
   unsigned int mnSize;
-  StrIter_s00b6_e3d0 find(const unsigned int& key);  // @ 0xe5c780 (thiscall, result iterator through hidden pointer, ret 8)
+  StrIter_s00b6_e3d0* find(StrIter_s00b6_e3d0* pResult, const unsigned int* pKey);  // @ 0xe5c780 (returns pResult)
 };
 struct StringSetT {
   char pad[8];
@@ -8448,38 +8451,38 @@ void ShutdownColorManager()
 bool ColorTranslator::Translate(const wchar_t* token, wstr* out)
 {
   unsigned int key;
+  StrIter_s00b6_e3d0 it;
   bool ok = true;
   switch (EA::Hash::FNV1_String16(token, 0x811c9dc5, 1)) {
     case 0x24b3c25fu: out->append(mSetC->Get(1)); break;
     case 0x0e76b271u: out->append(mSetA->Get(0)); break;
     case 0x04603dc6u: out->append(mSetC->Get(0)); break;
-    case 0x2bcf1d11u: key = 5; out->append(mSetC->mMap.find(key).node->val); break;
-    case 0x35dae791u: key = 0xf; out->append(mSetA->mMap.find(key).node->val); break;
+    case 0x2bcf1d11u: key = 5; out->append(mSetC->mMap.find(&it, &key)->node->val); break;
     case 0x5d7860fau: out->append(mSetB->Get(1)); break;
+    case 0x35dae791u: key = 0xf; out->append(mSetA->mMap.find(&it, &key)->node->val); break;
     case 0x5f960254u: {
       key = 5;
-      const wchar_t* p = mSetB->mMap.find(key).node->val;
-      const wchar_t* e = p;
-      while (*e) e++;
-      ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(p, e);
+      const wchar_t* text = mSetB->mMap.find(&it, &key)->node->val;
+      const wchar_t* end = text;
+      while (*end) ++end;
+      const int length = (int)(end - text);
+      ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(text, text + length);
       break;
     }
     case 0x9825819au: out->append(mSetC->Get(4)); break;
     case 0x94730909u: out->append(mSetA->Get(0x10)); break;
     case 0x7e5504edu: out->append(mSetB->Get(0)); break;
     case 0xa708d495u: out->append(mSetB->Get(4)); break;
-    case 0xa9813ec0u: out->append(mSetC->Get(3)); break;
     case 0xaf5632a7u: out->append(mSetA->Get(2)); break;
-    case 0xc4bee3d5u:
-      if (&mText1 != out) ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(mText1.mpBegin, mText1.mpEnd);
-      break;
+    case 0xa9813ec0u: out->append(mSetC->Get(3)); break;
+    case 0xc4bee3d5u: out->assign(mText1); break;
     case 0xdd67ded2u: out->append(mSetC->Get(2)); break;
     case 0xcd335100u: out->append(mSetA->Get(0x11)); break;
     case 0xccd6c165u: out->append(mSetB->Get(3)); break;
     case 0xdf44b8c0u: *out = mText0; break;
-    case 0xeaadf55bu: out->append(mSetA->Get(0xd)); break;
-    case 0xf174ab9eu: key = 2; out->append(mSetB->mMap.find(key).node->val); break;
-    default: ok = false;
+    default: ok = false; break;
+    case 0xf174ab9eu: out->append(mSetA->Get(0xd)); break;
+    case 0xeaadf55bu: key = 2; out->append(mSetB->mMap.find(&it, &key)->node->val); break;
   }
   return ok;
 }
