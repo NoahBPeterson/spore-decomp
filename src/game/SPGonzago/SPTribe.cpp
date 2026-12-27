@@ -6445,21 +6445,24 @@ static inline float* PutPosition(float* out, const cSPVector3& v)
 float* cTribe_s00c9_0b40::GetToolPosition(float* out, s32 kind)
 {
     TribePlaces* const self = (TribePlaces*)this;
+    float* const __restrict result = out;   // the original returns the position by value: the buffer overlaps nothing
     switch (kind) {
     case 0:
         if (((::cTribe*)this)->GetToolOfType(10))
-            return PutPosition(out, self->mFireIdlePosition);
-        break;
-    case 2: {
-        ToolPlace* const tool = (ToolPlace*)((::cTribe*)this)->GetToolOfType(9);
-        if (tool)
-            return PutPosition(out, tool->GetPosition());
-        break;
+            return PutPosition(result, self->mFireIdlePosition);
+        // no fire: the hut location below (falls through)
+    case 2:
+        if (kind == 2) {
+            ToolPlace* const tool = (ToolPlace*)((::cTribe*)this)->GetToolOfType(9);
+            if (tool)
+                return PutPosition(result, tool->GetPosition());
+        }
+        // falls through
+    default:
+        if (kind < 0 || kind >= 3)
+            return PutPosition(result, self->GetPosition());
+        return PutPosition(result, self->mHutLocations[kind]);
     }
-    }
-    if (kind < 0 || kind >= 3)
-        return PutPosition(out, self->GetPosition());
-    return PutPosition(out, self->mHutLocations[kind]);
 }
 
 // @ 0x00c91250

@@ -155,3 +155,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateGridAndHutArea@cTribe_s00c9_9140@@QAEXM@Z  00c99550  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?HotSpotsUpdate@cTribe@SP@@SAXM@Z  00c9b740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateColor@cTribe@SP@@QAEXXZ  00c93a40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include /GS-
+../src/game/SPGonzago/SPTribe.cpp  ?GetToolPosition@cTribe_s00c9_0b40@@QAEPAMPAMH@Z  00c91190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
