@@ -1789,31 +1789,61 @@ namespace RT {
         return pFont;
     }
 
+struct il2c_fr0_s0088e020 {
+    int v_l144[2];
+    int v_l136[2];
+    int v_l128[32];
+};
+struct il2c_vc0_s0088e020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int, int, int, int, int, int);
+};
+struct il2c_vc1_s0088e020 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s0088e020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct il2c_vc3_s0088e020 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+};
+struct C_0088d120_s0088e020 { void FUN_0088d120(unsigned int, unsigned int, unsigned int); };
 // @ 0x0088e020
     Font* FontServer_s0088d2a0::GetFont(const TextStyle_s0088d2a0* pTextStyle, FontSet& fontSelection,
                                uint32_t nMaxFonts, Char c, int script, bool bManaged)
     {
-        Font*          pPrimaryFont;
-        const uint32_t kFontArraySize = 32;
-        Font*          pFontArray[kFontArraySize];
-        const uint32_t nFontArrayCapacity =
-            (nMaxFonts < kFontArraySize ? nMaxFonts : kFontArraySize);
-
-        pPrimaryFont = GetFont(pTextStyle, pFontArray, nFontArrayCapacity,
-                               c, script, bManaged);
-
-        for (uint32_t i = 0; i < nFontArrayCapacity; i++)
-        {
-            Font* const pFont = pFontArray[i];
-            if (!pFont)
-                break;
-
-            fontSelection.insert(pFont);
-            pFontArray[i]->Release();
-        }
-
-        return pPrimaryFont;
+    il2c_fr0_s0088e020 fr0;
+    int t22 = (int)nMaxFonts;
+    if ((unsigned int)t22 >= 32) {
+        t22 = 32;
     }
+    int t1009 = (int)&fr0.v_l128;
+    int t21 = (int)((il2c_vc0_s0088e020*)this)->s7((int)pTextStyle, t1009, t22, (int)((int)((*(int*)&c))), (int)script, (int)((int)((*(int*)&bManaged))));
+    int t1014 = 0;
+    if ((unsigned int)t22 > 0) {
+        for (;;) {
+            int t1018 = *(int*)((char*)((int)&fr0.v_l128) + t1014*4);
+            if (t1018 != 0) {
+                int t1021 = t1018;
+                il2c_vc1_s0088e020* __restrict rq1 = (il2c_vc1_s0088e020*)t1018;
+                (fr0.v_l144[0]) = t1018;
+                rq1->s2();
+                *(unsigned char*)&fr0.v_l144[1] = 0;
+                int t1028 = (int)((int)&fontSelection);
+                ((C_0088d120_s0088e020*)t1028)->FUN_0088d120((unsigned int)((int)&fr0.v_l136), (unsigned int)((int)&fr0.v_l144), (unsigned int)(fr0.v_l144[1]));
+                ((il2c_vc2_s0088e020*)t1018)->s3();
+                ((il2c_vc3_s0088e020*)*(int*)((char*)((int)&fr0.v_l128) + t1014*4))->s3();
+                t1014 = t1014 + 1;
+                if ((unsigned int)t1014 < t22) {
+                    continue;
+                }
+            }
+            break;
+        }
+    }
+    return (Font*)t21;
+}
 
 // @ 0x0088e0e0
     bool FontServer_s0088d2a0::AddSubstitution(const wchar_t* pFamilyName, const wchar_t* pSubstituteName)

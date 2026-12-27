@@ -4,6 +4,8 @@
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?UpdateItemName@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAEXXZ  00c56d90  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ??5SP@@YAAAUIArchiver@0@AAU10@AAUtItemInfo@0@@Z  00c56de0  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?IsItemTargetPlanet@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NPAX@Z  00c57070  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?GetItemInfoForPlanet@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAEPAUtPickupInfo@2@PAX@Z  00c57130  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?DeliverItemsToBuyer@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NPAXHPAH@Z  00c571d0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?DeliveredToAllBuyers@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAE_NXZ  00c57270  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?GetTotalTravelCost@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAEHXZ  00c57320  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?GetTotalTravelDistance@cSPMissionMultiDelivery_s00c5_62b0@SP@@QAEMXZ  00c57420  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -45,3 +47,4 @@
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?FUN_00c59540@cMissionMultiStep@@QAEEPAX0@Z  00c59540  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?CreateStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAEHPAVcStarRecord@@0I@Z  00c58b70  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?PickItemPlanets@cSPMissionMultiDelivery_s00c5_8920@@QAE_NII@Z  00c59240  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPMissionMultiDelivery.cpp  ?ShowStarMapDestinationIndicator@cSPMissionMultiDelivery_s00c5_8920@@QAE_N_N@Z  00c59980  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

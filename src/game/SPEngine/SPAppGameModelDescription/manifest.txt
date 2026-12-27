@@ -1,6 +1,9 @@
 # source  symbol  va  flags
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ?Ser6F0@@YAXPAXPAD@Z  007d06f0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadC80@@YAXPAXPAUS68@@@Z  007d0c80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0cGameModelDescription@@QAE@XZ  007d1010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?ReadVec@@YAPAXPAXPAURdVec@@@Z  007d10d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPAppGameModelDescription.cpp  ??0AnimCurve@@QAE@ABU0@@Z  007d1140  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?CopyRange12C0@@YAPAUAnimCurve@@PAU1@00@Z  007d12c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  ?CopyRange1320@@YAPAUS68@@PAU1@00@Z  007d1320  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPAppGameModelDescription.cpp  _AssignRange1380  007d1380  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

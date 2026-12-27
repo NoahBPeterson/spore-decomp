@@ -1039,19 +1039,29 @@ int CMessageCommandDispatcher_s6899d0::ExecuteCommand(unsigned id, ParamSetObj_s
     }
     return result;
 }
+int VariantToString(unsigned short const *, int, unsigned short, void **, int);
 
+struct il2c_vc0_s00689b00 {
+    virtual void s0();
+};
+struct il2c_vc1_s00689b00 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00689b00
 bool SP::cCommandServer::SetCommandDispatcher(SP::cICommandDispatcher* p)
 {
-    if (mpCommandDispatcher.mpObject == p)
-        return true;
-    SP::cICommandDispatcher* old = *(SP::cICommandDispatcher* volatile*)&mpCommandDispatcher.mpObject;
-    if (p != old) {
-        if (p != 0)
-            p->AddRef();
-        mpCommandDispatcher.mpObject = p;
-        if (old != 0)
-            old->Release();
+    bool t1021;
+    if (*(int*)((char*)this + 32) != (int)p) {
+        int t1006 = *(volatile int*)((char*)this + 32);
+        if ((int)p != t1006) {
+            if ((int)p != 0) {
+                ((il2c_vc0_s00689b00*)p)->s0();
+            }
+            *(int*)((char*)this + 32) = (int)p;
+            if (t1006 != 0) {
+                ((il2c_vc1_s00689b00*)t1006)->s1();
+            }
+        }
     }
     return true;
 }
@@ -1698,18 +1708,47 @@ bool SP::cCommandServer::RegisterCommandParameterInfo(unsigned int id, wchar_t c
     return false;
 }
 
+struct il2c_vc0_s0068a9e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13(int);
+};
+int __cdecl FUN_0093d740(...);
+void __cdecl FUN_00f47380(...) throw();
+struct G0_0068a9e0 {
+    int v_l32[5];
+    __forceinline G0_0068a9e0(int t1010) {
+        ((WStrVec*)((int)((int)&v_l32)))->WStrVec::WStrVec(1, *(EmptyAlloc const*)t1010);
+    }
+    __forceinline ~G0_0068a9e0() {
+        int t1050;
+        t1050 = (int)((*(int*)&v_l32[0]));
+        if (t1050 != (int)0) {
+            if ((int)*(int*)((char*)(t1050) - 4) != (int)0) {
+                operator delete[]((void *)t1050);
+            }
+        }
+    }
+};
 // @ 0x0068a9e0
 unsigned int SP::cCommandServer::GetCommandIDFromCommandString(eastl::basic_string<wchar_t, eastl::allocator> const* str, unsigned int len) const
 {
-    if (str) {
-        if (len == -1)
-            len = (int)(str->mpEnd - str->mpBegin);
-        const wch* b = str->mpBegin;
-        WVec16L vec(1, *(const EmptyAlloc*)&str);
-        if (VariantToString((unsigned short const*)b, len, 0x20, (void**)&vec, 0xffffffffu)) {
-            const wch* first = vec.mpBegin->mpBegin;
-            return ((ICmdSrv*)this)->GetCommandIDFromTokens(first);
+    if ((int)str != 0) {
+        int t1007 = (int)len;
+        if (t1007 == (-1)) {
+            t1007 = ((int)(((int)(*(int*)((char*)str + 4))) - *(int*)str)) >> 1;
         }
+        int h1_4;
+        G0_0068a9e0 o0(((int)&h1_4));
+        int t1015 = *(int*)str;
+        if ((int)VariantToString((unsigned short const *)t1015, (int)t1007, (unsigned short)32, (void **)((int)&o0.v_l32), (int)(-1)) != 0) {
+            int t1021 = *(int*)(o0.v_l32[0]);
+            int t1025 = (int)((il2c_vc0_s0068a9e0*)this)->s13(t1021);
+            ((WStringVector*)((int)((int)&o0.v_l32)))->DestroyValues((WString_s00849f70 *)(o0.v_l32[0]), (WString_s00849f70 *)(o0.v_l32[1]));
+            return t1025;
+        }
+        ((WStringVector*)((int)((int)&o0.v_l32)))->DestroyValues((WString_s00849f70 *)(o0.v_l32[0]), (WString_s00849f70 *)(o0.v_l32[1]));
     }
     return 0;
 }

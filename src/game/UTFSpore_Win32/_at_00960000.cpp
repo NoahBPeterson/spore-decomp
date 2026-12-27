@@ -254,31 +254,43 @@ void S962f00::f()
   *(int*)(self + 0x10) += *(int*)(self + 0x14);
 }
 
+extern "C" unsigned char g_013fa72c[];
+extern "C" unsigned char g_014085f0[];
+extern "C" unsigned char g_01440d30[];
+extern "C" unsigned char g_01440d6c[];
+extern "C" unsigned char g_01440d88[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00963db0 { virtual void f();  __forceinline il2c_bc0_s00963db0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00963db0 { virtual void f();  __forceinline il2c_bc1_s00963db0() {  } };
+#pragma pack(pop)
 // @ 0x00963db0
 void* __fastcall FadeEffect_Ctor(void* self)
 {
-    *(void**)((char*)self + 4) = (void*)0x13fa72c;
-    *(int*)  ((char*)self + 8) = 0;
-    *(void**)((char*)self + 0xc) = (void*)0x14085f0;
-    *(void**)self = (void*)0x1440d88;
-    *(void**)((char*)self + 4) = (void*)0x1440d6c;
-    *(void**)((char*)self + 0xc) = (void*)0x1440d30;
-    *(float*) ((char*)self + 0x10) = 0.0f;
-    EA::Stopwatch* sw = (EA::Stopwatch*)((char*)self + 0x18);
-    sw->EA::Stopwatch::Stopwatch(EA::Stopwatch::kUnitsCycles, false);
-    *(int*)  ((char*)self + 0x30) = 1;
-    *(int*)  ((char*)self + 0x34) = 0;
-    *(float*)((char*)self + 0x38) = 0.0f;
-    *(float*)((char*)self + 0x3c) = 0.0f;
-    *(float*)((char*)self + 0x40) = 0.1f;
-    *(float*)((char*)self + 0x44) = 0.0f;
-    *(float*)((char*)self + 0x48) = 0.0f;
-    *(float*)((char*)self + 0x4c) = 0.0f;
-    *(char*) ((char*)self + 0x50) = 0;
-    *(int*)  ((char*)self + 0x54) = 2;
-    *(int*)  ((char*)self + 0x58) = 0;
-    sw->SetUnits(EA::Stopwatch::kUnitsSeconds);
-    return self;
+    int t1005 = (int)self;
+    ((il2c_bc0_s00963db0*)((char*)t1005 + 4))->il2c_bc0_s00963db0::il2c_bc0_s00963db0();
+    *(int*)((char*)t1005 + 8) = 0;
+    ((il2c_bc1_s00963db0*)((char*)t1005 + 12))->il2c_bc1_s00963db0::il2c_bc1_s00963db0();
+    int t1008 = t1005 + 24;
+    *(int*)t1005 = (int)g_01440d88;
+    *(int*)((char*)t1005 + 4) = (int)g_01440d6c;
+    *(int*)((char*)t1005 + 12) = (int)g_01440d30;
+    *(float*)((char*)t1005 + 16) = (float)0;
+    ((EA::Stopwatch*)t1008)->EA::Stopwatch::Stopwatch(0, false);
+    *(int*)((char*)t1005 + 48) = 1;
+    *(int*)((char*)t1005 + 52) = 0;
+    *(float*)((char*)t1005 + 56) = (float)0;
+    *(float*)((char*)t1005 + 60) = (float)0;
+    *(float*)((char*)t1005 + 64) = 0.1f;
+    *(float*)((char*)t1005 + 68) = (float)0;
+    *(float*)((char*)t1005 + 72) = (float)0;
+    *(float*)((char*)t1005 + 76) = (float)0;
+    *(unsigned char*)((char*)t1005 + 80) = (unsigned char)(0);
+    *(int*)((char*)t1005 + 84) = 2;
+    *(int*)((char*)t1005 + 88) = 0;
+    ((EA::Stopwatch*)t1008)->SetUnits(5);
+    return (void*)t1005;
 }
 
 // @ 0x00967690

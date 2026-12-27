@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "sse_helpers.h"
 #include "nSPSkinner/cRTTBuffer.h"
 namespace SP { class cTextureManager; cTextureManager* TextureManager(); }  // 0x0067dd60
@@ -888,6 +889,9 @@ void FixedVec8::Free()
         }
     }
 }
+void * UninitCopy1c(void *, void *, void *);
+void * UninitCopy18(void *, void *, void *);
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // @ 0x00526b30
 VectorElem1c& VectorElem1c::operator=(const VectorElem1c& x)
@@ -1279,49 +1283,118 @@ VectorElem40_s0052_7a70& VectorElem40_s0052_7a70::operator=(const VectorElem40_s
     return *this;
 }
 
+#pragma optimize("y", off)
+extern "C" int __cdecl FUN_005273a0(...);
+extern "C" void __cdecl FUN_00528720(...);
+extern "C" void __cdecl FUN_00528880(...);
+extern "C" void __cdecl FUN_00f47380(...);
+struct S16_s00527f30 { int m0; int m1; int m2; int m3; int m4; int m5; int m6; int m7; int m8; int m9; int m10; int m11; int m12; int m13; int m14; int m15; };
 // @ 0x00527f30
 void VectorElem40_s0052_7a70::DoInsertValues(Elem40_s0052_7a70* position, size_type n, const Elem40_s0052_7a70& value)
 {
-    if (n == 0)
-        return;
-    Elem40_s0052_7a70 valueSaved(value);
-    size_type nAfter = (size_type)(mpEnd - position);
-    if ((size_type)(mpCapacity - mpEnd) >= n) {
-        if (nAfter > n) {
-            for (size_type i = 0; i < n; ++i)
-                ::new (mpEnd + i) Elem40_s0052_7a70(mpEnd[nAfter - n + i]);
-            for (Elem40_s0052_7a70* p = mpEnd - n - 1; p >= position; --p)
-                p[n] = *p;
-            for (size_type i = 0; i < n; ++i)
-                position[i] = valueSaved;
-            mpEnd += n;
-        } else {
-            for (size_type i = 0; i < n - nAfter; ++i)
-                ::new (mpEnd + i) Elem40_s0052_7a70(valueSaved);
-            for (Elem40_s0052_7a70* p = mpEnd - 1; p >= position; --p)
-                p[n] = *p;
-            for (size_type i = 0; i < nAfter; ++i)
-                position[i] = valueSaved;
-            mpEnd += n;
+    int v_l80_c;
+    int v_l76_q[16];
+    int v_l8;
+    int v_l92_k;
+    int v_l88_12;
+    int v_l84;
+    unsigned char v_l110_a;
+    char dead_0_11;
+    int v_l108_14[2];
+    int v_l100_34;
+    int v_l96;
+    int v_l124_c;
+    int v_l120_21;
+    int v_l116;
+    int v_l128;
+    unsigned char v_l138_42;
+    unsigned char v_l137_25;
+    int v_l136_13;
+    int v_l132;
+    int v_l160_a;
+    unsigned char v_l154_19;
+    char dead_1_36;
+    int v_l152_b;
+    int v_l148_12;
+    int v_l144;
+    unsigned char v_l139;
+    int v_l164;
+    int v_l296_13;
+    int dead_5[8];
+    int v_l260_14;
+    int v_l256_14;
+    unsigned char v_l250_82;
+    char dead_4_36;
+    int dead_3_35[8];
+    int v_l216_18;
+    int dead_2[12];
+    int v_l300;
+    int v_l304;
+    if ((unsigned int)n <= (unsigned int)((int)((int)mpCapacity - (int)mpEnd) >> 6)) {
+        if ((unsigned int)n > 0) {
+            ((Elem40_s0052_7a70*)(int)&v_l76_q)->Elem40_s0052_7a70::Elem40_s0052_7a70(*(Elem40_s0052_7a70 const*)((unsigned int)&value));
+            v_l80_c = (int)((int)((int)mpEnd - (int)position) >> 6);
+            v_l8 = (int)mpEnd;
+            if ((unsigned int)n < v_l80_c) {
+                v_l136_13 = (int)mpEnd;
+                v_l132 = (int)mpEnd;
+                v_l128 = (int)((int)mpEnd - (n << 6));
+                v_l116 = v_l136_13;
+                v_l120_21 = v_l132;
+                v_l124_c = v_l128;
+                FUN_00528720((unsigned int)&v_l108_14, v_l124_c, v_l120_21, v_l116, v_l110_a);
+                *(int*)&mpEnd = (int)((n << 6) + *(int*)&mpEnd);
+                v_l138_42 = 0;
+                v_l137_25 = 0;
+                v_l139 = 0;
+                v_l148_12 = v_l8;
+                v_l144 = v_l8 - (n << 6);
+                while (v_l144 != (int)position) {
+                    v_l144 = v_l144 - 64;
+                    v_l148_12 = v_l148_12 - 64;
+                    *(S16_s00527f30*)v_l148_12 = *(S16_s00527f30*)v_l144;
+                }
+                v_l152_b = (int)position;
+                for (; v_l152_b != (n << 6) + (int)position; v_l152_b = v_l152_b + 64) {
+                    *(S16_s00527f30*)v_l152_b = *(S16_s00527f30*)(int)&v_l76_q;
+                }
+            } else {
+                v_l164 = (int)mpEnd;
+                v_l160_a = v_l164;
+                FUN_00528880(v_l160_a, (unsigned int)(n - v_l80_c), (unsigned int)&v_l76_q, v_l154_19);
+                *(int*)&mpEnd = (int)((n - v_l80_c << 6) + *(int*)&mpEnd);
+                ((void(__cdecl*)(...))&FUN_00528330)(position, v_l8, mpEnd);
+                *(int*)&mpEnd = (int)((v_l80_c << 6) + *(int*)&mpEnd);
+                v_l216_18 = (int)position;
+                for (; v_l216_18 != v_l8; v_l216_18 = v_l216_18 + 64) {
+                    *(S16_s00527f30*)v_l216_18 = *(S16_s00527f30*)(int)&v_l76_q;
+                }
+            }
         }
     } else {
-        size_type nOldSize = (size_type)(mpEnd - mpBegin);
-        size_type nNewSize = nOldSize + n;
-        if (nOldSize > 0 && nNewSize < 2 * nOldSize)
-            nNewSize = 2 * nOldSize;
-        Elem40_s0052_7a70* pNewData = nNewSize ? (Elem40_s0052_7a70*)EASTL_Allocate(&mAllocator, nNewSize << 6, 4, 0) : 0;
-        Elem40_s0052_7a70* pNewEnd = UninitCopy40_s0052_7a70(mpBegin, position, pNewData);
-        for (size_type i = 0; i < n; ++i)
-            ::new (pNewEnd + i) Elem40_s0052_7a70(valueSaved);
-        pNewEnd += n;
-        pNewEnd = UninitCopy40_s0052_7a70(position, mpEnd, pNewEnd);
-        destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (size_type)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        v_l92_k = (int)((int)((int)mpEnd - (int)mpBegin) >> 6);
+        v_l100_34 = (int)((unsigned int)v_l92_k > 0 ? v_l92_k << 1 : 1);
+        v_l84 = (int)((unsigned int)v_l100_34 > (unsigned int)(v_l92_k + n) ? v_l100_34 : v_l92_k + n);
+        v_l96 = (int)(v_l84 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l84 << 6), 4, 0) : 0);
+        v_l88_12 = (int)FUN_005273a0(mpBegin, position, v_l96);
+        v_l260_14 = v_l88_12;
+        v_l256_14 = v_l260_14;
+        FUN_00528880(v_l256_14, n, (unsigned int)&value, v_l250_82);
+        v_l88_12 = (int)FUN_005273a0(position, mpEnd, (unsigned int)((n << 6) + v_l88_12));
+        v_l304 = (int)((int)((int)mpCapacity - (int)mpBegin) >> 6);
+        v_l300 = (int)mpBegin;
+        if (v_l300 != 0) {
+            if (*(int*)((char*)v_l300 - 4) != 0) {
+                v_l296_13 = v_l300;
+                operator delete[]((void *)v_l296_13);
+            }
+        }
+        *(int*)&mpBegin = v_l96;
+        *(int*)&mpEnd = v_l88_12;
+        *(int*)&mpCapacity = (v_l84 << 6) + v_l96;
     }
 }
+#pragma optimize("", on)
 
 // @ 0x005283d0
 void IntPairVector_s00568d10::assign(void* first, void* last, void* unused)

@@ -2,6 +2,7 @@
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f44c0@@YG_NPAX0PAUcImageHost@@@Z  006f44c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f4500@@YG_NIPAXPAUcImageHost@@@Z  006f4500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?FUN_006f51b0@@YIXPAD@Z  006f51b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?Insert@cVecU16@@QAEXPAGABG@Z  006f5bc0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ColorBE@cState_s006f_6430@@QAEXPAUcTables@@PAUcDesc@@HHHHH@Z  006f6430  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?ColorDC@cState_s006f_6430@@QAEXPAUcTables@@PAUcDesc@@HHHHH@Z  006f6500  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFilterChain.cpp  ?push_back@cVecU16@@QAEXABG@Z  006f66a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -648,34 +648,88 @@ bool StrEqualI2(const char** p, const char* b)
     const char* first = *p;
     return _stricmp(first, b) == 0;
 }
+bool StrEqualI(char const *, char const *);
+bool StrNEqualI(char const *, char const *, unsigned int);
+bool StrEqualI2(char const **, char const *);
 
+extern "C" unsigned char g_013cc4d0[];
+extern "C" unsigned char g_014089dc[];
+extern "C" unsigned char g_014089f4[];
+extern "C" unsigned char g_014089fc[];
+extern "C" unsigned char g_01408a04[];
+extern "C" unsigned char g_01408a34[];
+extern "C" unsigned char g_01408a3c[];
+extern "C" unsigned char g_01408a5c[];
+extern "C" unsigned char g_01408a60[];
+extern "C" unsigned char g_01408e1c[];
+extern "C" unsigned char g_0141b2d8[];
+extern "C" unsigned char g_0141b2ec[];
+extern "C" unsigned char g_0141b2f4[];
+struct il2c_vr_s008387c0 { __forceinline int d4_s008387c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s008387c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x008387c0
 tArgType cArgumentSpec::ArgTypeFromName(const char* name) const
 {
-    unsigned int flags = 0;
-    unsigned int len = (unsigned int)strlen(name);
-    if (len > 2 && name[len - 2] == '[' && name[len - 1] == ']') {
-        flags = EA::ArgScript::kTypeVectorFlag;
-        len -= 2;
+    int t1155 = 0;
+    int t1010 = (int)strlen((const char*)(int)name);
+    if ((unsigned int)t1010 > 2) {
+        if (*(unsigned char*)((char*)t1010 + (int)name - 2) == 91) {
+            if (*(unsigned char*)((char*)t1010 + (int)name - 1) == 93) {
+                t1155 = 16384;
+                t1010 = t1010 - 2;
+            }
+        }
     }
-    if (_strnicmp(name, "bool", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeBool);
-    if (_strnicmp(name, "int", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeInt32);
-    if (_strnicmp(name, "float", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeReal32);
-    if (_strnicmp(name, "double", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeReal64);
-    if (_strnicmp(name, "string", len) == 0) return (tArgType)(flags | EA::ArgScript::kTypeString);
-    if (StrNEqualI(name, "cstr", len) || StrNEqualI(name, "cstring", len)) return (tArgType)(flags | EA::ArgScript::kTypeCString);
-    if (StrNEqualI(name, "vector2", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector2);
-    if (StrNEqualI(name, "vector3", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector3);
-    if (StrNEqualI(name, "vector4", len)) return (tArgType)(flags | EA::ArgScript::kTypeVector4);
-    if (StrEqualI(name, "colorRGB, typeLen")) return (tArgType)(flags | EA::ArgScript::kTypeColorRGB);
-    if (StrNEqualI(name, "colorRGBA", len)) return (tArgType)(flags | EA::ArgScript::kTypeColorRGBA);
-
-    const RetailEnumVec* enums = reinterpret_cast<const RetailEnumVec*>(&mEnumSpecs);
-    for (unsigned int i = 0; i < (unsigned int)(enums->mpEnd - enums->mpBegin); ++i) {
-        if (StrEqualI(enums->mpBegin[i].mName.c_str(), name))
-            return (tArgType)((i + EA::ArgScript::kTypeEnumBegin) | flags);
+    int t1011 = (int)(*(int*)g_013cc4d0);
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a60, t1010) == 0) {
+        return (tArgType)((t1155 | 1));
     }
-    return EA::ArgScript::kTypeInvalid;
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a5c, t1010) == 0) {
+        return (tArgType)((t1155 | 2));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a3c, t1010) == 0) {
+        return (tArgType)((t1155 | 3));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408e1c, t1010) == 0) {
+        return (tArgType)((t1155 | 4));
+    }
+    if ((int)((int (__cdecl*)(int, int, int))(t1011))((int)name, (int)g_01408a34, t1010) == 0) {
+        return (tArgType)((t1155 | 6));
+    }
+    if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_0141b2f4, (unsigned int)t1010) == 0) {
+        if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_0141b2ec, (unsigned int)t1010) == 0) {
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_01408a04, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 7));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089fc, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 8));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089f4, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 9));
+            }
+            if ((unsigned char)(int)StrEqualI((char const *)name, (char const *)g_0141b2d8) != 0) {
+                return (tArgType)((t1155 | 10));
+            }
+            if ((unsigned char)(int)StrNEqualI((char const *)name, (char const *)g_014089dc, (unsigned int)t1010) != 0) {
+                return (tArgType)((t1155 | 11));
+            }
+            int t1119 = ((il2c_vr_s008387c0*)((char*)this + 88))->d4_s008387c0();
+            int t1126 = 0;
+            if ((t1119 / 24) != 0) {
+                int t1128 = 0;
+                do {
+                    int t1130 = ((int)(*(int*)((char*)this + 88))) + t1128;
+                    if ((unsigned char)(int)StrEqualI2((char const **)t1130, (char const *)name) != 0) {
+                        return (tArgType)(((t1126 + 12) | t1155));
+                    }
+                    t1119 = (((il2c_vr_s008387c0*)((char*)this + 88))->d4_s008387c0()) / 24;
+                    t1126 = t1126 + 1;
+                    t1128 = t1128 + 24;
+                } while ((unsigned int)t1126 < t1119);
+            }
+            return (tArgType)(0);
+        }
+    }
+    return (tArgType)((t1155 | 5));
 }
 
 // @ 0x008389f0

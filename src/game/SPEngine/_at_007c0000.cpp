@@ -129,19 +129,31 @@ int ResolveAllOne(void* obj, ResMgr1* mgr) {
 
 // @ 0x007c5560
 void* ResolveMany(void* a, ResourceHolder* holder) {
-    int n = *(int*)((char*)a + 4);
-    for (int i = 0; i < n; i++) {
-        int* e = (int*)(*(void**)a);
-        int id = e[i * 2 + 1];
-        int r = (id == 0) ? -1 : holder->m_mgr->m_inner->m_arena->ObjectToId(id);
-        ((int*)*(void**)a)[i * 2 + 1] = r;
+    int il2c_r0;
+    int t1008, t1024;
+    int t1005 = 0;
+    if (*(int*)((char*)a + 4) > t1005) {
+        do {
+            int t1007 = *(int*)((char*)*(int*)(char*)a + t1005*8 + 4);
+            if (t1007 == 0) {
+                t1008 = (-1);
+            } else {
+                int t1010 = *(int*)((char*)*(int*)((char*)holder + 28) + 128);
+                t1008 = (int)((rw::core::arena::rwArena*)(*(int*)t1010))->ObjectToId((int)t1007);
+            }
+            *(int*)((char*)*(int*)(char*)a + t1005*8 + 4) = t1008;
+            t1005 = t1005 + 1;
+        } while (t1005 < *(int*)((char*)a + 4));
     }
-    if (*(void**)a == 0) {
-        *(int*)a = -1;
-        return holder;
+    int t1015 = *(int*)(char*)a;
+    if (t1015 == 0) {
+        il2c_r0 = (int)((-1));
+    } else {
+        int t1022 = *(int*)((char*)*(int*)((char*)holder + 28) + 128);
+        il2c_r0 = (int)((rw::core::arena::rwArena*)(*(int*)t1022))->ObjectToId((int)t1015);
     }
-    *(int*)a = holder->m_mgr->m_inner->m_arena->ObjectToId(*(int*)a);
-    return holder;
+    *(int*)(char*)a = il2c_r0;
+    return (void*)holder;
 }
 
 // @ 0x007c55d0

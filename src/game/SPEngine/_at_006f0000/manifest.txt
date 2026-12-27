@@ -3,6 +3,7 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?CopyTo174@cRenderInstanceSet@@QAE_NPAX@Z  006f3ee0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?Setup178@cRenderInstanceSet@@QAEPAUcViewer@@PAX@Z  006f3f20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?Setup180@cRenderInstanceSet@@QAEPAUcViewer@@PAX@Z  006f3fb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?Tick154@cRenderInstanceSet@@QAEXH@Z  006f4020  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?SetElement@cRenderInstanceSet@@QAEXHM@Z  006f40b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?ClearElements@cRenderInstanceSet@@QAEXXZ  006f40d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?SetColor@cRenderInstanceSet@@UAEXHPBMMH@Z  006f4100  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -34,3 +35,4 @@
 ../src/game/SPEngine/_at_006f0000.cpp  ?W6270@cState@@QAEXPAUcColorCtx@@0HHHHH@Z  006f6270  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?AllocCopy@Vec0C@@QAEPAUAnalysisInfo@Text@EA@@IPAU234@0@Z  006f4f30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/_at_006f0000.cpp  ?AllocCopy@Vec8@@QAEPAUElem8@@IPAU2@0@Z  006f4f90  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/_at_006f0000.cpp  ?SubClip@VertexCtx@@QAEXM@Z  006ffa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

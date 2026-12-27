@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-0047e2c0 326 Shutdown: inlined AutoRefCount release sequences and /Od slots differ flags: /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

@@ -522,41 +522,63 @@ void cCityMusicNoteEditor::Update()
   }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014872b0[];
+extern "C" unsigned char g_014872c0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00ea3c20 { virtual void f(); int m0; __forceinline il2c_bc0_s00ea3c20(int q0) { m0 = q0; } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00ea3c20 { virtual void f();  __forceinline il2c_bc1_s00ea3c20() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc2_s00ea3c20 { virtual void f();  __forceinline il2c_bc2_s00ea3c20() {  } };
+#pragma pack(pop)
 // @ 0x00ea3c20
 cCityMusicNoteEditor::cCityMusicNoteEditor(cPlayerCityMusicConfig* config)
 {
-  mpVtblRefCount_04 = vtRefCountBase;
-  mRefCount_08 = 0;
-  mConfig_0c = config;
-  mpVtbl_00 = vtEditorMain;
-  mpVtblRefCount_04 = vtEditorRefCount;
-  mpMusic_10 = 0;
-  mpLayout_14 = 0;
-  for (s32 i = 0; i < 3; ++i) {
-    mNoteLayouts_18[i].mpBegin_00 = 0;
-    mNoteLayouts_18[i].mpEnd_04 = 0;
-    mNoteLayouts_18[i].mpCap_08 = 0;
-  }
-  mEditMode_54 = 0;
-  mField_55 = 1;
-  mActiveNoteId_58 = 0;
-  mTempo_5c = 0;
-  mField_60 = 0;
-  mfNoteWidth_74 = 0.0f;
-  mfNoteHeight_78 = 0.0f;
-  mfGridLeft_7c = 0.0f;
-  mfSpacingX_80 = 0.0f;
-  mfSpacingY_84 = 0.0f;
-  mfRowHeight_88 = 0.0f;
-  mMovingNoteId_8c = 0;
-  mInitialNote_90 = 0;
-  mInitialPitch_94 = 0.0f;
-  mfInitialDuration_98 = 0.0f;
-  mLastIndex_9c = 0;
-  mDragCell_a0.mBits = 0;
-  mfWheelStart_a4 = 0.0f;
-  mfWheelCurrent_a8 = 0.0f;
-  new ((void*)&mWheelTimer_b0) EA::Stopwatch(4, false);
+    float t1001 = (float)0;
+    int t1002 = 0;
+    int t1005 = (int)this;
+    ((il2c_bc0_s00ea3c20*)((char*)t1005 + 4))->il2c_bc0_s00ea3c20::il2c_bc0_s00ea3c20(t1002);
+    *(int*)&mConfig_0c = (int)config;
+    ((il2c_bc1_s00ea3c20*)((char*)t1005 + 0))->il2c_bc1_s00ea3c20::il2c_bc1_s00ea3c20();
+    ((il2c_bc2_s00ea3c20*)((char*)t1005 + 4))->il2c_bc2_s00ea3c20::il2c_bc2_s00ea3c20();
+    *(int*)&mpMusic_10 = t1002;
+    *(int*)&mpLayout_14 = t1002;
+    *(int*)&mNoteLayouts_18 = t1002;
+    *(int*)((char*)t1005 + 28) = t1002;
+    *(int*)((char*)t1005 + 32) = t1002;
+    *(int*)((char*)t1005 + 44) = t1002;
+    *(int*)((char*)t1005 + 48) = t1002;
+    *(int*)((char*)t1005 + 52) = t1002;
+    *(int*)((char*)t1005 + 64) = t1002;
+    *(int*)((char*)t1005 + 68) = t1002;
+    *(int*)((char*)t1005 + 72) = t1002;
+    mEditMode_54 = (unsigned char)((unsigned char)t1002);
+    mField_55 = 1;
+    mActiveNoteId_58 = t1002;
+    mTempo_5c = t1002;
+    mField_60 = t1002;
+    mfNoteWidth_74 = (float)t1001;
+    mfNoteHeight_78 = (float)t1001;
+    mfGridLeft_7c = (float)t1001;
+    mfSpacingX_80 = (float)t1001;
+    mfSpacingY_84 = (float)t1001;
+    mfRowHeight_88 = (float)t1001;
+    mMovingNoteId_8c = t1002;
+    mInitialNote_90 = (unsigned char)((unsigned char)t1002);
+    mInitialPitch_94 = (float)t1001;
+    mfInitialDuration_98 = (float)t1001;
+    _ReadWriteBarrier();
+    mLastIndex_9c = t1002;
+    *(int*)((char*)t1005 + 160) = t1002;
+    mfWheelStart_a4 = (float)t1001;
+    mfWheelCurrent_a8 = (float)t1001;
+    ((EA::Stopwatch*)(t1005 + 176))->EA::Stopwatch::Stopwatch(4, (bool)t1002);
+    int t1011 = t1005;
 }
 
 // @ 0x00ea3d10

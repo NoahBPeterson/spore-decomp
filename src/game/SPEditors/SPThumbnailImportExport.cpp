@@ -2797,6 +2797,11 @@ bool SP::Thumbnail::cImportExport::GetFolderForType(uint32 typeID, eastl::basic_
     t1037 = true;
     return (bool)(t1037);
 }
+bool EnsureDirectoryExists(wchar_t const *);
+namespace EA { namespace IO { int GetDriveSerialNumber(wchar_t const *, wchar_t *); } }
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
+namespace EA { namespace Hash { unsigned int FNV1_String16(wchar_t const *, unsigned int, int); } }
+struct SystemInfoData { ~SystemInfoData(); SystemInfoData(); };
 
 // @ 0x005f9310
 bool SP::Thumbnail::cImportExport::SetupExportFolderPath(uint32 a, void* path, uint32 b)
@@ -4156,39 +4161,59 @@ void __cdecl StringCtorW(void* out, int alloc, const void* lit, const void* src)
 namespace SP { namespace Pollen { extern const wchar_t gMetadataAuthorFormat[]; } }  // 0x013f3da0 (L"%hs")
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 
+struct il2c_vc0_s005fd880 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_015fd918[];
+extern "C" void __cdecl FUN_00473020(...);
+struct C_005f8ad0_s005fd880 { void FUN_005f8ad0(); };
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" void __cdecl FUN_006b8680(...);
 // @ 0x005fd880
 bool cImportExportCtor::Init(unsigned char useFirst)
 {
-  SysInfoBlock info;
-  GetSystemInfoBlock(&info);
-  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 4), 0x811c9dc5, 0);
-  mnMachineID = EA::Hash::FNV1_String8(*(const char**)(info.d + 0x60), mnMachineID, 0);
-
-  struct { wchar_t* mpBegin; wchar_t* mpEnd; wchar_t* mpCapacity; } drive;
-  StringCtorW(&drive, 0, SP::Pollen::gMetadataAuthorFormat, 0);
-  wchar_t serial[0x20];
-  if (EA::IO::GetDriveSerialNumber(drive.mpBegin, serial) == 10)
-    mnMachineID = EA::Hash::FNV1_String16(serial, mnMachineID, 0);
-
-  mFlag184 = useFirst;
-  SP::Thumbnail::cImportExport* self = (SP::Thumbnail::cImportExport*)this;
-  self->SetupExportFolderPath(0x54a8fe1, &s114, 0xffffffff);
-  if (*(int*)(*(char**)((char*)SP::sAppProperties + 0x3c) + 0x118) == 0) {
-    self->SetupExportFolderPath(0x54a8fe0, &s104, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe2, &s124, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe3, &s134, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe4, &s144, 0xffffffff);
-    self->SetupExportFolderPath(0x54a8fe5, &s154, 0xffffffff);
-    self->SetupExportFolderPath(0x55d09da, &s164, 0xffffffff);
-    self->SetupExportFolderPath(0x8d780fde, &s174, 0xbf170c98);
-  }
-  ((SP::Thumbnail::cImportExport_s005f_9920*)this)->RestoreImportTable();
-  if (ScanForImports())
-    ((SP::Thumbnail::cImportExport_s005f_a8d0*)this)->Save();
-  SP::Thumbnail::GetMessageServer24()->AddListener(0x24ce123, this);
-  if ((((char*)drive.mpCapacity - (char*)drive.mpBegin) & ~1) > 2 && drive.mpBegin)
-    operator delete[](drive.mpBegin);
-  return true;
+    int v_l216;
+    int v_l176[44];
+    int v_l212[4];
+    int v_l196[5];
+    int t1002 = (int)this;
+    ((SystemInfoData*)&v_l176)->SystemInfoData::SystemInfoData();
+    FUN_006b8680((unsigned int)((int)((int)&v_l176)));
+    int t1012 = (int)EA::Hash::FNV1_String8((char const *)(v_l176[0]), (unsigned int)(-2128831035), 0);
+    mnMachineID = t1012;
+    mnMachineID = (int)EA::Hash::FNV1_String8((char const *)(v_l176[20]), (unsigned int)t1012, 0);
+    *(unsigned char*)&(v_l216) = 0;
+    FUN_00473020((unsigned int)((int)((int)&v_l212)), v_l216, g_013f3da0, (unsigned int)(v_l176[32]));
+    if ((int)EA::IO::GetDriveSerialNumber((wchar_t const *)(v_l212[0]), (wchar_t *)((int)&v_l196)) == 10) {
+        mnMachineID = (int)EA::Hash::FNV1_String16((wchar_t const *)((int)&v_l196), (unsigned int)mnMachineID, 0);
+    }
+    mFlag184 = (unsigned char)(unsigned char)((unsigned char)useFirst);
+    ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772577, (void *)(t1002 + 276), (unsigned int)(-1));
+    if (*(int*)((char*)*(int*)((char*)(*(int*)g_015fd918) + 60) + 280) == 0) {
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772576, (void *)(t1002 + 260), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772578, (void *)(t1002 + 292), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772579, (void *)(t1002 + 308), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772580, (void *)(t1002 + 324), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(88772581, (void *)(t1002 + 340), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath(89983450, (void *)(t1002 + 356), (unsigned int)(-1));
+        ((SP::Thumbnail::cImportExport*)t1002)->SetupExportFolderPath((unsigned int)(-1921511458), (void *)(t1002 + 372), (unsigned int)(-1089008488));
+    }
+    ((SP::Thumbnail::cImportExport_s005f_9920*)t1002)->RestoreImportTable();
+    if ((unsigned char)((int)((cImportExportCtor*)t1002)->ScanForImports()) != (unsigned char)0) {
+        ((C_005f8ad0_s005fd880*)t1002)->FUN_005f8ad0();
+    }
+    ((il2c_vc0_s005fd880*)FUN_0067dcc0())->s9(t1002, 38592803);
+    int t1100 = (v_l212[0]);
+    if ((((v_l212[2]) - t1100) & (-2)) > 2) {
+        if (t1100 != 0) {
+            operator delete[]((void *)t1100);
+        }
+    }
+    ((SystemInfoData*)&v_l176)->SystemInfoData::~SystemInfoData();
+    return true;
 }
 
 // @ 0x005fd260

@@ -22,82 +22,146 @@ unsigned int FNVHash8Lower(const char* p, const char* end)
     }
     return hash;
 }
+unsigned int FNVHash8Lower(char const *, char const *);
 
 // @ 0x00949e10
 namespace EA {
 namespace Internet {
 MIMEType MIMETypeStringToMIMEType(char const * begin, bool b, unsigned int len)
 {
-    unsigned int h = FNVHash8Lower(begin, begin + len);
-    if (b) {
-        switch (h) {
-        case 0x9e7c75bf: return (EA::Internet::MIMEType)(2);
-        case 0x527ffacd: return (EA::Internet::MIMEType)(4);
-        case 0x2954e734: return (EA::Internet::MIMEType)(8);
-        case 0x3fc40859: return (EA::Internet::MIMEType)(6);
-        case 0x9e0b246c: return (EA::Internet::MIMEType)(5);
-        case 0xb12bfa38: return (EA::Internet::MIMEType)(1);
-        case 0xb1cc1af6: return (EA::Internet::MIMEType)(7);
-        case 0xdbfffa2a: return (EA::Internet::MIMEType)(3);
-        default: break;
+    int t1011;
+    int t1002 = (int)len + (int)begin;
+    int& t1002_r = t1002;
+    int t1003 = (int)FNVHash8Lower((char const *)begin, (char const *)t1002_r);
+    if (b != 0) {
+        switch ((unsigned int)(t1003)) {
+          case 1069811801:
+            return (MIMEType)(6);
+          case 693430068:
+            return (MIMEType)(8);
+          case 1384118989:
+            return (MIMEType)(4);
+          case -1643436948:
+            return (MIMEType)(5);
+          case -1636010561:
+            return (MIMEType)(2);
+          case -1322517960:
+            return (MIMEType)(1);
+          case -1312023818:
+            return (MIMEType)(7);
+          case -603981270:
+            return (MIMEType)(3);
         }
-        return (EA::Internet::MIMEType)(0);
+        t1011 = 0;
+        return (MIMEType)(t1011);
     }
-    switch (h) {
-        case 0x5b865ed7: return (EA::Internet::MIMEType)(0x1d);
-        case 0x37ff7999: return (EA::Internet::MIMEType)(0x1e);
-        case 0x1e639c34: return (EA::Internet::MIMEType)(0x10);
-        case 0x14f8d92a: return (EA::Internet::MIMEType)(0x43);
-        case 0x0dd5cf93: return (EA::Internet::MIMEType)(9);
-        case 0x0e3280e9: return (EA::Internet::MIMEType)(0xf);
-        case 0x0f9793fe: return (EA::Internet::MIMEType)(0xe);
-        case 0x1a8ce475: return (EA::Internet::MIMEType)(0x35);
-        case 0x1c099b80: return (EA::Internet::MIMEType)(0x1a);
-        case 0x2c978db6: return (EA::Internet::MIMEType)(0x12);
-        case 0x2550ebdc: return (EA::Internet::MIMEType)(0x1f);
-        case 0x2b72bb3f: return (EA::Internet::MIMEType)(0x11);
-        case 0x2ce51530: return (EA::Internet::MIMEType)(0xd);
-        case 0x35943f2c: return (EA::Internet::MIMEType)(0x22);
-        case 0x465dcb52: return (EA::Internet::MIMEType)(0x33);
-        case 0x390d80e9: return (EA::Internet::MIMEType)(0x24);
-        case 0x386cbfc3: return (EA::Internet::MIMEType)(0x36);
-        case 0x3872cfb2: return (EA::Internet::MIMEType)(0x39);
-        case 0x38f65389: return (EA::Internet::MIMEType)(0x1c);
-        case 0x3caa495a: return (EA::Internet::MIMEType)(0x31);
-        case 0x41775b4e: return (EA::Internet::MIMEType)(0x38);
-        case 0x52c9da9e: return (EA::Internet::MIMEType)(0x15);
-        case 0x477764fd: return (EA::Internet::MIMEType)(0x2b);
-        case 0x4a0b828e: return (EA::Internet::MIMEType)(0x1b);
-        case 0x575d15bd: return (EA::Internet::MIMEType)(0x19);
-        case 0x5831000d: return (EA::Internet::MIMEType)(0x30);
-        case 0x7cf2ac0e: return (EA::Internet::MIMEType)(10);
-        case 0x604d8fc8: return (EA::Internet::MIMEType)(0x17);
-        case 0xbac63b5a: return (EA::Internet::MIMEType)(0x14);
-        case 0x9ec736df: return (EA::Internet::MIMEType)(0x42);
-        case 0x883807a2: return (EA::Internet::MIMEType)(0x40);
-        case 0x7db6b69b: return (EA::Internet::MIMEType)(0x27);
-        case 0x80ffa9f7: return (EA::Internet::MIMEType)(0xb);
-        case 0x88d95348: return (EA::Internet::MIMEType)(0x18);
-        case 0x9dd66363: return (EA::Internet::MIMEType)(0x2a);
-        case 0xae6c4306: return (EA::Internet::MIMEType)(0x4a);
-        case 0xa736778c: return (EA::Internet::MIMEType)(0x37);
-        case 0xac75ecec: return (EA::Internet::MIMEType)(0x20);
-        case 0xaf4060dc: return (EA::Internet::MIMEType)(0x29);
-        case 0xb4829beb: return (EA::Internet::MIMEType)(0x28);
-        case 0xdca43ae7: return (EA::Internet::MIMEType)(0x32);
-        case 0xc718e10d: return (EA::Internet::MIMEType)(0x3e);
-        case 0xbd85000a: return (EA::Internet::MIMEType)(0x2c);
-        case 0xc6620ff5: return (EA::Internet::MIMEType)(0x23);
-        case 0xcb0e0d45: return (EA::Internet::MIMEType)(0x16);
-        case 0xdb3cc501: return (EA::Internet::MIMEType)(0x21);
-        case 0xe88db35f: return (EA::Internet::MIMEType)(0x34);
-        case 0xdd6233d6: return (EA::Internet::MIMEType)(0xc);
-        case 0xe480a535: return (EA::Internet::MIMEType)(0x44);
-        case 0xe919578e: return (EA::Internet::MIMEType)(0x49);
-        case 0xfc19f3e8: return (EA::Internet::MIMEType)(0x13);
-        default: break;
-        }
-    return (EA::Internet::MIMEType)(0);
+    switch ((unsigned int)(t1003)) {
+      default:
+        t1011 = 0;
+        return (MIMEType)(t1011);
+      case 261592062:
+        return (MIMEType)(14);
+      case 238190825:
+        return (MIMEType)(15);
+      case 232116115:
+        return (MIMEType)(9);
+      case 351852842:
+        return (MIMEType)(67);
+      case 470391680:
+        return (MIMEType)(26);
+      case 445441141:
+        return (MIMEType)(53);
+      case 509844532:
+        return (MIMEType)(16);
+      case 728939327:
+        return (MIMEType)(17);
+      case 626060252:
+        return (MIMEType)(31);
+      case 748129718:
+        return (MIMEType)(18);
+      case 898907948:
+        return (MIMEType)(34);
+      case 753210672:
+        return (MIMEType)(13);
+      case 939489689:
+        return (MIMEType)(30);
+      case 955667337:
+        return (MIMEType)(28);
+      case 947048370:
+        return (MIMEType)(57);
+      case 946651075:
+        return (MIMEType)(54);
+      case 957186281:
+        return (MIMEType)(36);
+      case 1098341198:
+        return (MIMEType)(56);
+      case 1017792858:
+        return (MIMEType)(49);
+      case 1180552018:
+        return (MIMEType)(51);
+      case 1242268302:
+        return (MIMEType)(27);
+      case 1199006973:
+        return (MIMEType)(43);
+      case 1388960414:
+        return (MIMEType)(21);
+      case 1479606285:
+        return (MIMEType)(48);
+      case 1465718205:
+        return (MIMEType)(25);
+      case 1535532759:
+        return (MIMEType)(29);
+      case 1615695816:
+        return (MIMEType)(23);
+      case 2096278542:
+        return (MIMEType)(10);
+      case -2130728457:
+        return (MIMEType)(11);
+      case 2109126299:
+        return (MIMEType)(39);
+      case -2009593950:
+        return (MIMEType)(64);
+      case -1646894237:
+        return (MIMEType)(42);
+      case -1999023288:
+        return (MIMEType)(24);
+      case -1631111457:
+        return (MIMEType)(66);
+      case -1401557780:
+        return (MIMEType)(32);
+      case -1489602676:
+        return (MIMEType)(55);
+      case -1368636666:
+        return (MIMEType)(74);
+      case -1266508821:
+        return (MIMEType)(40);
+      case -1354735396:
+        return (MIMEType)(41);
+      case -1161413798:
+        return (MIMEType)(20);
+      case -966651915:
+        return (MIMEType)(35);
+      case -1115357174:
+        return (MIMEType)(44);
+      case -954670835:
+        return (MIMEType)(62);
+      case -616774399:
+        return (MIMEType)(33);
+      case -888271547:
+        return (MIMEType)(22);
+      case -593216793:
+        return (MIMEType)(50);
+      case -461331147:
+        return (MIMEType)(68);
+      case -580766762:
+        return (MIMEType)(12);
+      case -393366689:
+        return (MIMEType)(52);
+      case -65408024:
+        return (MIMEType)(19);
+      case -384215154:
+        return (MIMEType)(73);
+    }
 }
 }
 }  // namespace EA::Internet

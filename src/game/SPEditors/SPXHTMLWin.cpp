@@ -1263,6 +1263,9 @@ DomElement* FindSubmitChild(DomElement* e)
   return static_cast<DomElement*>(0);
 }
 }}  // namespace SP::Pollen
+struct DomElement;
+namespace SP { namespace Pollen { DomElement * FindSubmitChild(DomElement *); } }
+namespace SP { namespace Pollen { DomElement * FindFormChild(DomElement *); } }
 
 // @ 0x00623610
 namespace SP { namespace Pollen {
@@ -1282,44 +1285,91 @@ DomElement* FindFormChild(DomElement* e)
 }
 }}  // namespace SP::Pollen
 
+struct il2c_vc0_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62();
+    virtual int s63(int);
+};
+struct il2c_vc2_s00623660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct C_00ff0420_s00623660 { int FUN_00ff0420(); };
 // @ 0x00623660
 namespace SP { namespace Pollen {
 bool cXHTMLWin::SubmitForm()
 {
-  DomElement* form = 0;
-  XListNode* end = (XListNode*)&mFormList;
-  for (XListNode* n = mFormList.mpNext; n != end; n = n->mpNext) {
-    IControlHolder* h = n->mpElement->mpControl;
-    if (h) {
-      IWindow_s0062_2f20* w = h->GetWindow(0xeeee8218);
-      if (w && w->IsEnabled(0)) form = n->mpElement;
+    bool t1030;
+    int t14, t1037, t1033, t1034;
+    int v_l8[2];
+    int t1005 = *(int*)((char*)this + 43240);
+    int t1006 = (int)this + 43240;
+    int t1008 = 0;
+    int il2c_f1 = 0;
+    if (t1005 != t1006) {
+        do {
+            int t1010 = *(int*)((char*)(((int)(*(int*)((char*)t1005 + 8)))) + 68);
+            if (t1010 != 0) {
+                int t1013 = (int)((il2c_vc0_s00623660*)t1010)->s3((int)((-286359016)));
+                if (t1013 != 0) {
+                    if ((unsigned char)((int)((il2c_vc1_s00623660*)t1013)->s63(0)) != (unsigned char)0) {
+                        t1008 = *(int*)((char*)t1005 + 8);
+                    }
+                }
+            }
+            t1005 = *(int*)t1005;
+        } while (t1005 != t1006);
+        if (t1008 != 0) {
+            do {
+                if (*(int*)((char*)t1008 + 40) == 21) {
+                    t14 = t1008;
+                    t1037 = (int)SP::Pollen::FindSubmitChild((DomElement *)t14);
+                    il2c_f1 = 1;
+                    break;
+                }
+                t1008 = ((int)((C_00ff0420_s00623660*)t1008)->FUN_00ff0420());
+            } while (t1008 != 0);
+            if (il2c_f1 == 0) {
+                t1030 = false;
+                return t1030;
+            }
+        }
     }
-  }
-  DomElement* root;
-  if (form) {
-    DomElement* e = form;
-    for (;;) {
-      if (e->mTag == 0x15) break;
-      e = e->GetParent();
-      if (!e) return false;
+    if (il2c_f1 == 0) {
+        int t1032 = *(int*)&mpDocument;
+        if ((t1032 == 0 || (t1033 = (int)(*(int*)((char*)t1032 + 64)), t1033 == 0)) || (t1034 = (int)SP::Pollen::FindFormChild((DomElement *)t1033), t1034 == 0)) {
+            t1030 = false;
+            return t1030;
+        }
+        t14 = t1034;
+        t1037 = (int)SP::Pollen::FindSubmitChild((DomElement *)t14);
     }
-    root = e;
-  } else {
-    if (!mpDocument || !mpDocument->mpRoot) return false;
-    root = FindFormChild(mpDocument->mpRoot);
-    if (!root) return false;
-  }
-  DomElement* submit = FindSubmitChild(root);
-  if (!submit) return false;
-  struct Click {
-    DomElement* mpSource;
-    int mType;
-  };
-  Click click;
-  click.mpSource = submit;
-  click.mType = 2;
-  submit->DispatchEvent(&click, true);
-  return true;
+    if (t1037 == 0) {
+        t1030 = false;
+        return t1030;
+    }
+    int t1043 = t1037;
+    il2c_vc2_s00623660* __restrict rq1 = (il2c_vc2_s00623660*)t1037;
+    (v_l8[0]) = t1037;
+    (v_l8[1]) = 2;
+    rq1->s9((int)(((int)((int)&v_l8))), 1);
+    return true;
 }
 }}  // namespace SP::Pollen
 

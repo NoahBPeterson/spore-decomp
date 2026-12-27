@@ -597,24 +597,38 @@ struct ResourceHandle {
     }
 };
 
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00a10ef0
 uint32_t BitGetter::GetBits(uint32_t n)
 {
-    uint32_t result = 0;
-    if (n > 0) {
+    int t1003 = (int)this;
+    int t1028 = 0;
+    if ((unsigned int)n > 0) {
         do {
-            uint32_t pos = mBitPosition;
-            uint32_t avail = 8 - (pos & 7);
-            uint32_t take = avail;
-            if (take > n)
-                take = n;
-            uint8_t b = mpBitBuffer[pos >> 3];
-            result = ((b >> (8 - (pos & 7) - take)) & ((1u << take) - 1)) | (result << take);
-            mBitPosition = pos + take;
-            n -= take;
+            int t1008 = mBitPosition;
+            int t1009 = mBitPosition;
+            t1009 = t1009 & 7;
+            int t1011 = mBitPosition;
+            t1011 = (unsigned int)t1011 >> 3;
+            int t1013 = 8;
+            t1013 = t1013 - t1009;
+            if ((unsigned int)t1013 > n) t1013 = (int)n;
+            int t1019 = *(unsigned char*)((char*)(*(int*)&mpBitBuffer) + t1011);
+            t1019 = (unsigned int)t1019 >> (unsigned char)((unsigned char)((unsigned char)8 - (unsigned char)(hs_bind(t1009))) - (unsigned char)t1013);
+            int t1022 = t1013;
+            int t1023 = 1;
+            t1023 = t1023 << t1022;
+            t1008 = t1008 + t1013;
+            int t1026 = t1023 - 1;
+            t1026 = t1019 & t1026;
+            t1022 = t1028 << t1022;
+            t1028 = t1026 | t1022;
+            n = (int)(n - t1013);
+            mBitPosition = t1008;
+            mBitPosition = t1008;
         } while (n != 0);
     }
-    return result;
+    return (uint32_t)(t1028);
 }
 
 // The part of rw::audio::core::SndPlayer1 (plugins/sndplayer1.cpp) that the header reader below uses. The reader

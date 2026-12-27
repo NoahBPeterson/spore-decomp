@@ -139,10 +139,22 @@ extern void*     __fastcall F_6ae510(void* self, int, void*);      // 0x6ae510 R
 // @ 0x006ae060
 void * SP::cAsyncResourceRequest::AsInterface(EA::COM::InterfaceId iid)
 {
-    if (iid == 0x3a11b3f || iid == 0xae9cb0fa || iid == 0xee3f516e ||
-        iid == 0x3a212ac)
-        return this;
-    return 0;
+    int t1002 = (int)this;
+    if ((int)iid <= 60889919) {
+        if ((int)iid == 60889919) {
+            return (void *)t1002;
+        }
+        if ((int)iid == (-1365462790)) {
+            return (void *)t1002;
+        }
+        if ((int)iid == (-297840274)) {
+            return (void *)t1002;
+        }
+    } else if ((int)iid == 60953260) {
+        return (void *)t1002;
+    }
+    t1002 = 0;
+    return (void *)t1002;
 }
 
 struct IObj {

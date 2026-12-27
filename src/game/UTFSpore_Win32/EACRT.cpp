@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "EA/DateTime/DateTime.h"
 double iat_floor(double);  // 0x011e0906
 
@@ -65,17 +66,17 @@ uint32_t AppendNarrow(void* dst, const char* src, uint32_t cap)
 // @ 0x0092cb90
 uint32_t AppendWide(void* dst, const uint16_t* src, uint32_t cap)
 {
-    const uint16_t* p = src;
-    do { } while (*p++);
-    uint32_t len = (uint32_t)(p - src - 1);
-    if (len < cap) {
-        EastlInsert(dst, src, len * 2 + 2);
-    } else if (cap != 0) {
-        EastlInsert(dst, src, cap * 2 - 2);
-        *(uint16_t*)((char*)dst + cap * 2 - 2) = 0;
-        return len;
+    int t1018;
+    int t1009 = (int)wcslen((const wchar_t*)(int)src);
+    if ((unsigned int)t1009 >= cap) {
+        if ((int)cap != 0) {
+            memcpy((void*)dst, (const void*)src, (unsigned int)((unsigned int)(((int)(((int)cap + (int)cap) + (-2))))));
+            *(unsigned short*)((char*)dst + (int)cap*2 - 2) = (unsigned short)(0);
+        }
+    } else {
+        memcpy((void*)dst, (const void*)src, (unsigned int)((unsigned int)(((int)((t1009 + t1009) + 2)))));
     }
-    return len;
+    return (uint32_t)(t1009);
 }
 
 // @ 0x0092cc00

@@ -1335,36 +1335,91 @@ __declspec(noinline) const wchar_t* cSPUISerializeHelper::FindAttr(EA::XML::Toke
   return 0;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0141a154[];
+struct il2c_m1_0082abd0 {
+    __forceinline int f_s0082abd0() {
+        int t1023;
+        int t1025;
+        t1023 = (int)(*(int*)((char*)((int)this) + 16));
+        t1025 = (int)(t1023 - (int)*(int*)((char*)((int)this) + 12));
+        return t1025;
+    }
+};
+struct il2c_m2_0082abd0 {
+    __forceinline void f_s0082abd0(int t1002) {
+        int t1008;
+        int t1009;
+        int t1010;
+        int t1012;
+        int t1013;
+        int t1015;
+        int t1018;
+        t1008 = (int)(*(int*)((char*)(t1002) + 20));
+        t1009 = (int)(*(int*)((char*)((int)this) + 16));
+        t1010 = (int)(*(int*)((char*)(t1002) + 12));
+        t1012 = (int)(t1008 + t1008);
+        t1013 = (int)(t1009 + t1012);
+        do {
+            if ((unsigned int)(t1013) > (unsigned int)*(int*)((char*)((int)this) + 8)) {
+                t1015 = (int)((EA::Allocator::LinearAllocator*)((int)this))->AllocateNewBlock((unsigned int)t1012);
+                if ((unsigned char)(t1015) == (unsigned char)0) {
+                    break;
+                }
+            }
+            t1018 = (int)(*(int*)((char*)((int)this) + 16));
+            memcpy((void*)((unsigned int)(t1018)), (const void*)((unsigned int)(t1010)), (unsigned int)((unsigned int)(t1012)));
+            *(int*)((char*)((int)this) + 16) += t1012;
+        } while (0);
+    }
+};
 // @ 0x0082abd0
 __declspec(noinline) const wchar_t* cSPUISerializeHelper::GetTokenText(EA::XML::Token* token)
 {
-  Alloc* const self = (Alloc*)this;
-  const Blk* b = (const Blk*)token;
-  if (!b->pNext || b->pNext->mTag != 4) return (const wchar_t*)b->mData;
-  // Access mAlloc through `this` (retail rebuilds &mAlloc after the loop and spills the
-  // incoming ecx to a home slot; cl keeps `this` in esi instead).
-  while (b) {
-    if (b->mTag != 4) break;
-    unsigned n = b->mCount * 2;
-    if (self->mAlloc.mCur + n <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(n)) {
-      memcpy((void*)self->mAlloc.mCur, b->mData, n);
-      self->mAlloc.mCur += n;
+    int t1002 = (int)token;
+    int t1003 = *(int*)t1002;
+    if (t1003 != 0) {
+        if (*(int*)((char*)t1003 + 4) == 4) {
+            for (;;) {
+                if (*(int*)((char*)t1002 + 4) == 4) {
+                    ((il2c_m2_0082abd0*)((int)((int)this + 16)))->f_s0082abd0(t1002);
+                    t1002 = *(int*)t1002;
+                    if (t1002 != 0) {
+                        continue;
+                    }
+                }
+                break;
+            }
+            int t1024 = (int)this + 16;
+            if ((((il2c_m1_0082abd0*)((int)((int)this + 16)))->f_s0082abd0()) == 0) {
+                return (const wchar_t*)(0);
+            }
+            do {
+                if ((unsigned int)(*(int*)((char*)t1024 + 16) + 2) > (unsigned int)*(int*)((char*)t1024 + 8)) {
+                    if ((unsigned char)((int)((EA::Allocator::LinearAllocator*)t1024)->AllocateNewBlock(2)) == (unsigned char)0) {
+                        break;
+                    }
+                }
+                int t1037 = *(int*)((char*)t1024 + 16);
+                *(unsigned short*)t1037 = (unsigned short)(unsigned short)((unsigned short)(*(unsigned short*)g_0141a154));
+                *(int*)((char*)t1024 + 16) += 2;
+            } while (0);
+            int t1039 = *(int*)((char*)t1024 + 16);
+            _ReadWriteBarrier();
+            int t1041 = *(int*)((char*)t1024 + 8);
+            int t1042 = *(int*)((char*)this + 28);
+            _ReadWriteBarrier();
+            int t1044 = (t1039 + 7) & (-8);
+            *(int*)((char*)t1024 + 16) = t1044;
+            if ((unsigned int)t1044 > t1041) {
+                *(int*)((char*)t1024 + 16) = t1041;
+            }
+            *(int*)((char*)t1024 + 12) = *(int*)((char*)t1024 + 16);
+            return (const wchar_t*)(t1042);
+        }
     }
-    b = b->pNext;
-  }
-  if (self->mAlloc.mCur != self->mAlloc.mBase) {
-    uint32_t old = self->mAlloc.mBase;
-    if (self->mAlloc.mCur + 2 <= self->mAlloc.mCap || ((EA::Allocator::LinearAllocator*)&self->mAlloc)->AllocateNewBlock(2)) {
-      *(unsigned short*)self->mAlloc.mCur = g_abWord;
-      self->mAlloc.mCur += 2;
-    }
-    unsigned aligned = (self->mAlloc.mCur + 7) & ~7u;
-    self->mAlloc.mCur = aligned;
-    if (aligned > self->mAlloc.mCap) self->mAlloc.mCur = self->mAlloc.mCap;
-    self->mAlloc.mBase = self->mAlloc.mCur;
-    return (const wchar_t*)old;
-  }
-  return 0;
+    return (const wchar_t*)(*(int*)((char*)t1002 + 12));
 }
 
 

@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "SP/cViewer.h"
 #include "SP/cIRenderer.h"
@@ -1043,19 +1044,20 @@ void SP::cViewer::SetViewWindow(float a, float b)
     UpdateTransformsInternal();
 }
 
+struct C_007c4940_s007c4b50 { int FUN_007c4940(); };
 // @ 0x007c4b50
 void SP::cViewer::SetAspectRatio(float a)
 {
-    Camera* c = mCamera;
-    float h = c->m_viewWindow.y;
-    float w = h * a;
-    float invW = 1.0f / w;
-    float invH = 1.0f / h;
-    c->m_viewWindow.x = w;
-    c->m_viewWindow.y = h;
-    c->m_recipViewWindow.x = invW;
-    c->m_recipViewWindow.y = invH;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float* hs_p1 = (float*)((char*)t1001 + 96);
+    float t1002 = *hs_p1;
+    float t1003 = (float)(1.0f);
+    float t1005 = t1002 * (float)a;
+    *(float*)((char*)t1001 + 92) = (float)t1005;
+    *(float*)((char*)t1001 + 96) = (float)t1002;
+    *(float*)((char*)t1001 + 100) = (float)(t1003 / t1005);
+    *(float*)((char*)t1001 + 104) = (float)(t1003 / t1002);
+    ((C_007c4940_s007c4b50*)this)->FUN_007c4940();
 }
 
 // @ 0x007c4ba0
@@ -1262,29 +1264,47 @@ __declspec(noinline) bool SP::cViewer::Copy(SP::cViewer const * src, bool copyZB
     return true;
 }
 
+struct C_007c4940_s007c5240 { void FUN_007c4940(); };
 // @ 0x007c5240
 __declspec(noinline) void SP::cViewer::CopyFromViewer(cViewer* src)
 {
-    if (this == src) return;
-    mTileRender = src->mTileRender;
-    {
-        float* s = (float*)&src->mCamera->m_transform;
-        float* d = (float*)&mCamera->m_transform;
-        for (int i = 0; i < 16; i++) d[i] = s[i];
+    __m128 t1009, t1010, t1011, t1012;
+    if ((int)this != (int)src) {
+        *(unsigned char*)&mTileRender = (unsigned char)(unsigned char)(*(unsigned char*)((char*)src + 364));
+        int t1008 = *(int*)((char*)src + 368);
+        t1009 = (__m128)(*(__m128*)t1008);
+        t1010 = (__m128)(*(__m128*)((char*)t1008 + 16));
+        t1011 = (__m128)(*(__m128*)((char*)t1008 + 32));
+        t1012 = (__m128)(*(__m128*)((char*)t1008 + 48));
+        t1008 = *(int*)&mCamera;
+        *(__m128*)t1008 = (__m128)(t1009);
+        *(__m128*)((char*)t1008 + 48) = (__m128)(t1012);
+        *(__m128*)((char*)t1008 + 16) = (__m128)(t1010);
+        *(__m128*)((char*)t1008 + 32) = (__m128)(t1011);
+        float t1014 = (float)(1.0f);
+        t1008 = (int)src;
+        int t1016 = (int)this;
+        memcpy((void*)t1016, (const void*)(t1008), 64);
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        float t1023 = t1014;
+        *(float*)((char*)t1016 + 112) = (float)(*(float*)((char*)t1008 + 112));
+        t1008 = *(int*)((char*)src + 368);
+        t1016 = *(int*)&mCamera;
+        *(float*)((char*)t1016 + 116) = (float)(*(float*)((char*)t1008 + 116));
+        t1008 = *(int*)((char*)src + 368);
+        float t1027 = *(float*)((char*)t1008 + 92);
+        float t1028 = *(float*)((char*)t1008 + 96);
+        t1016 = *(int*)&mCamera;
+        float t1030 = t1023 / t1027;
+        t1023 = t1014 / t1028;
+        *(float*)((char*)t1016 + 92) = (float)t1027;
+        *(float*)((char*)t1016 + 96) = (float)t1028;
+        *(float*)((char*)t1016 + 100) = (float)t1030;
+        *(float*)((char*)t1016 + 104) = (float)t1023;
+        t1008 = (int)this;
+        ((C_007c4940_s007c5240*)t1008)->FUN_007c4940();
     }
-    float* dstC2W = &mCameraToWorldTransform.xAxis.x;
-    float* srcC2W = &src->mCameraToWorldTransform.xAxis.x;
-    for (int i = 0; i < 16; i++) dstC2W[i] = srcC2W[i];
-    mCamera->m_nearPlane = src->mCamera->m_nearPlane;
-    mCamera->m_farPlane  = src->mCamera->m_farPlane;
-    float vx = src->mCamera->m_viewWindow.x;
-    float vy = src->mCamera->m_viewWindow.y;
-    Camera* d = mCamera;
-    d->m_viewWindow.x = vx;
-    d->m_viewWindow.y = vy;
-    d->m_recipViewWindow.x = 1.0f / vx;
-    d->m_recipViewWindow.y = 1.0f / vy;
-    UpdateTransformsInternal();
 }
 
 // Render-state globals the viewer teardown resets (names by address; roles from the code below).
@@ -1376,22 +1396,32 @@ __declspec(noinline) void SP::cViewer::SetViewport(unsigned short x, unsigned sh
     SetViewport(r);
 }
 
+extern "C" unsigned char g_0153c7a8[];
+struct C_007c4940_s007c5350 { int FUN_007c4940(); };
 // @ 0x007c5350
 __declspec(noinline) void SP::cViewer::SetViewAngle(float a)
 {
-    double arg = (double)g_tanScaleA * (double)g_tanScaleB * (double)a;
-    float one = g_one;
-    mCamera->m_projectionType = Camera::PROJECTION_PERSPECTIVE;
-    Camera* cam = mCamera;
-    float ratio = cam->m_viewWindow.x / cam->m_viewWindow.y;
-    float t = (float)tan(arg);
-    if (ratio != one) t *= g_viewAngleScale;
-    float w = ratio * t;
-    cam->m_viewWindow.x = w;
-    cam->m_viewWindow.y = t;
-    cam->m_recipViewWindow.x = one / w;
-    cam->m_recipViewWindow.y = one / t;
-    UpdateTransformsInternal();
+    int t1001 = *(int*)&mCamera;
+    float t1 = (float)(*(float*)g_0153c7a8) * (float)(0.0027777778f);
+    float t1002 = (float)(1.0f);
+    *(int*)((char*)t1001 + 108) = 1;
+    t1001 = *(int*)&mCamera;
+    float t1004 = *(float*)((char*)t1001 + 92);
+    float t1005 = t1004 / *(float*)((char*)t1001 + 96);
+    *(float*)&(a) = (float)(double)tan((double)((t1 * (float)a)));
+    t1 = (float)a;
+    if (!(t1005 == t1002)) {
+        t1 = t1 * (float)(0.75f);
+    }
+    t1004 = t1005 * t1;
+    t1005 = t1002;
+    float t1010 = t1005 / t1004;
+    t1005 = t1002 / t1;
+    *(float*)((char*)t1001 + 92) = (float)t1004;
+    *(float*)((char*)t1001 + 96) = (float)t1;
+    *(float*)((char*)t1001 + 100) = (float)t1010;
+    *(float*)((char*)t1001 + 104) = (float)t1005;
+    ((C_007c4940_s007c5350*)this)->FUN_007c4940();
 }
 
 // @ 0x007c53d0

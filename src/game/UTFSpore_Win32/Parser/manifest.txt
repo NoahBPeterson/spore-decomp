@@ -52,6 +52,7 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ??0MacroPair@ArgScript@EA@@QAE@ABUcString8@eastl@@ABU?$cMacroRefPtr@UcMacroDefinition@ArgScript@EA@@@12@@Z  00844a00  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??0MacroPair@ArgScript@EA@@QAE@ABU012@@Z  00844a60  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??1cDefineCommand@?A0x4aba2774@@UAE@XZ  00844e50  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?StartMetaBlock@cParser@ArgScript@EA@@UAEXPAUcIMetaCommand@23@PBD@Z  00845320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?DoFreeNodes@MacroHashtable@ArgScript@EA@@QAEXPAPAUMacroHashNode@23@I@Z  00846630  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ExecuteBody@cSetCommand@ArgScript@EA@@QAEXPAVcArguments@23@@Z  00846680  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ExecuteBody@cSetBCommand@ArgScript@EA@@QAEXPAVcArguments@23@@Z  00846770  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
@@ -80,6 +81,7 @@
 ../src/game/UTFSpore_Win32/Parser.cpp  ??AcStrHashMap@ArgScript@EA@@QAEPAXPBUcString8@eastl@@@Z  00847060  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?SubstituteVariables@cParser@ArgScript@EA@@QAEXPAUcString8@eastl@@H@Z  00843650  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??AStringMap@ArgScript@EA@@QAEAAUcFlatString8@12@ABUcString8@eastl@@@Z  00845370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Parser.cpp  ?DoRehash@cStrHashtable@ArgScript@EA@@QAEXI@Z  00847120  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?FUN_008471a0@Obj71a0@@QAEXXZ  008471a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ??1cParser@ArgScript@EA@@UAE@XZ  00847200  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/Parser.cpp  ?ExecuteBody@cUndefineCommand@ArgScript@EA@@QAEXPAVcArguments@23@@Z  00846c80  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

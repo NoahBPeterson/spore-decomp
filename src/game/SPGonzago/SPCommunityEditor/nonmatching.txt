@@ -4,7 +4,6 @@
 00d0b540 419 inline: equiv WEAK (219 valid, 20.5% cov); SSE/x87 grouping of normalize/scale chain and center reload count differ (c2force: 111 bytes, not forcible). flags /O2 /MD /Gy /TP /arch:SSE
 00d0ba80 116 equiv FAIL (fake-call: EffectsManager/PlanetModel stubs); orientation-transform staging not reproduced. flags /O2 /MD /Gy /TP /arch:SSE
 00d0bbd0 111 equiv FAIL (faults in BuildSurfaceOrientation stub); same transform staging as 00d0ba80. flags /O2 /MD /Gy /TP /arch:SSE
-00d0cc00 109 /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast: 132 bytes - OnAssetBrowserSelection; retail tests the selection's leading dword and passes this-4 to the editor methods, which the class layout I can express does not reproduce. flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00d0e170 5037 complete (same call sequence as original); diffs: push_back inlining (orig inlines the 2nd vector only), switch case block order, register allocation
 00d10f90 1382 SP::cCommunityEditor::EndObjectPlacement complete (all branches; same vtable slots, 2 fewer calls only from cl cross-jumping two identical snap-slot sequences); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast. Not exact: zero kept in ebx in the original, spill layout
 00d11730 461 complete EndVehiclePlacement (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast): selection + placement-vehicle proxies, viewport projection, surface distance vs 15.0, trail push vs fade/disband/erase, teardown calls; helper calling conventions restored to thiscall (SetManipulatedObject/HideWin/DisbandUnit), size 566 vs 535

@@ -510,19 +510,33 @@ void SpriteList::AddY(const float *c)
 // @ 0x00917d70
 int SpriteList::SetColors(const float *colors, int n)
 {
-  const float *cur = (const float *)((const char *)colors + 0x14 * (n - 1));
-  for (int i = 0; i < 5; ++i)
-    mCur2[i] = cur[i];
-  for (int i = 0; i < 5; ++i)
-    mCur1[i] = cur[i];
-  for (int i = 0; i < n; ++i) {
-    AddY(colors);
-    colors = (const float *)((const char *)colors + 0x14);
-  }
-  float cy = mCur2[1];
-  if (cy < mf10 || mf18 < cy)
-    AddY(cur);
-  return (int)mUsed;
+    float t1029;
+    int t1004 = (int)this;
+    int t1008 = ((int)colors + ((int)n * 20)) + (-20);
+    *(int*)&mCur2 = (int)(((int)(*(int*)((char*)colors + (((int)n * 5))*4 - 20))));
+    *(int*)((char*)t1004 + 52) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+    *(int*)((char*)t1004 + 56) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+    *(int*)((char*)t1004 + 60) = (int)(((int)(*(int*)((char*)t1008 + 12))));
+    *(int*)((char*)t1004 + 64) = (int)(((int)(*(int*)((char*)t1008 + 16))));
+    *(int*)&mCur1 = (int)(((int)(*(int*)t1008)));
+    *(int*)((char*)t1004 + 32) = (int)(((int)(*(int*)((char*)t1008 + 4))));
+    *(int*)((char*)t1004 + 36) = (int)(((int)(*(int*)((char*)t1008 + 8))));
+    *(int*)((char*)t1004 + 40) = (int)(((int)(*(int*)((char*)t1008 + 12))));
+    *(int*)((char*)t1004 + 44) = (int)(((int)(*(int*)((char*)t1008 + 16))));
+    if ((unsigned int)n > 0) {
+        int t1020 = (int)colors;
+        int t1021 = (int)n;
+        do {
+            ((SpriteList*)t1004)->AddY((float const *)t1020);
+            t1020 = t1020 + 20;
+            t1021 = t1021 - 1;
+        } while (t1021 != 0);
+    }
+    float t1028 = *(float*)((char*)t1004 + 52);
+    if (((float)mf10) > t1028 || t1028 > (float)mf18) {
+        ((SpriteList*)t1004)->AddY((float const *)colors);
+    }
+    return mUsed;
 }
 
 // @ 0x00917e10
@@ -629,23 +643,26 @@ __declspec(noinline) int64_t GetModuleSizeInfo()
     return (int)mi.base;
 }
 
+extern "C" unsigned char g_0154df28[];
+#pragma pack(push, 1)
+struct il2c_bc0_s0091b2f0 { virtual void f(); int m0; int m1; char p2[8]; int m2; __forceinline il2c_bc0_s0091b2f0(int q1, int q2, int q0) { m1 = q1; m2 = q2; m0 = q0; } };
+#pragma pack(pop)
 // @ 0x0091b2f0
 cAddressRepCache::cAddressRepCache()
-: mfMaxLoadFactor(DAT_01485720)
-    , mfGrowthFactor(gTwo)
 {
-    mpBucketArray = (cHashNode**)0x0154df28;
-    mnElementCount = 0;
-    mField18 = 0;
-    mnBucketCount = 1;
-    mLookupSet.mbEnableAutoDatabaseFind = true;
-    mLookupSet.mbLookedForDBFiles = false;
-    mLookupSet.mListHead.mpNext = &mLookupSet.mListHead;
-    mLookupSet.mListHead.mpPrev = &mLookupSet.mListHead;
-    mLookupSet.mSourceDirList.mpListNext = (cStrNode*)&mLookupSet.mSourceDirList;
-    mLookupSet.mSourceDirList.mpListPrev = (cStrNode*)&mLookupSet.mSourceDirList;
-    mLookupSet.mnSourceCodeFailureCount = 0;
-    mLookupSet.mnSourceContextLineCount = 8;
+    mfMaxLoadFactor = (float)(float)(1.0f);
+    mfGrowthFactor = (float)(float)(2.0f);
+    ((il2c_bc0_s0091b2f0*)((char*)this + 4))->il2c_bc0_s0091b2f0::il2c_bc0_s0091b2f0(0, 0, 1);
+    *(unsigned char*)((char*)this + 32) = (unsigned char)(1);
+    *(unsigned char*)((char*)this + 33) = (unsigned char)(0);
+    int t1006 = (int)this + 36;
+    *(int*)t1006 = t1006;
+    *(int*)((char*)t1006 + 4) = t1006;
+    int t1007 = (int)this + 48;
+    *(int*)t1007 = t1007;
+    *(int*)((char*)t1007 + 4) = t1007;
+    *(int*)((char*)this + 60) = 0;
+    *(int*)((char*)this + 64) = 8;
 }
 
 // @ 0x0091b580
@@ -855,42 +872,68 @@ u8 DbgSection::ReadSymbolBytes(int idx, u8* dst)
     return 0;
 }
 
+struct il2c_vc0_s0091bdd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual int s10(int, int);
+};
 // @ 0x0091bdd0
 u8 DbgSection::FindByAddress(u8* dst, u32 addr)
 {
-    if (mOpened == 0)
-        return 0;
-    u32 sel = mSel;
-    u32 idx;
-    if (sel < 0xff00) {
-        idx = sel;
-    } else if (sel == 0xffff) {
-        if (!ReadSymbolBytes(0, dst))
-            return 0;
-        idx = *(u32*)(dst + 0x28);
-    } else {
-        return 0;
+    int t1009;
+    int v_l64[16];
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1037;
+    int t1038;
+    bool t1044;
+    int t1004 = (int)this;
+    if (*(unsigned char*)&mOpened != 0) {
+        int t1006 = *(unsigned short*)&mSel;
+        if ((unsigned short)t1006 < 65280) {
+            t1009 = (unsigned short)t1006;
+        } else {
+            if ((unsigned short)t1006 != 65535) {
+                t1044 = false;
+                return (u8)((bool)t1044);
+            }
+            if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes(0, (unsigned char *)addr))) == 0) {
+                t1044 = false;
+                return (u8)((bool)t1044);
+            }
+            t1009 = *(int*)((char*)addr + 40);
+        }
+        if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes((int)t1009, (unsigned char *)(((int)((int)&v_l64)))))) != 0) {
+            if ((v_l64[1]) != 8) {
+                do {
+                    if (*(unsigned char*)&mOpened != 0) {
+                        if (*(__int64*)&mBase38 != 0) {
+                            if (*(unsigned short*)&mStride != 0) {
+                                t1022 = *(unsigned short*)&mCount;
+                                break;
+                            }
+                        }
+                    }
+                    t1022 = 0;
+                } while (0);
+                int t1023 = 0;
+                if (t1022 > 0) {
+                    do {
+                        if ((unsigned char)(((int)((DbgSection*)t1004)->ReadSymbolBytes((int)t1023, (unsigned char *)addr))) != 0) {
+                            int t1033 = (int)((il2c_vc0_s0091bdd0*)mpStream)->s10((int)(((int)(((int)(*(int*)(char*)addr)) + (v_l64[6])))), 0);
+                            if ((unsigned char)t1033 != (unsigned char)0 && (t1037 = t1004, t1038 = (int)((DbgSection*)t1037)->CompareName((char const *)dst), (unsigned char)t1038 != (unsigned char)0)) {
+                                return (u8)(true);
+                            }
+                        }
+                        t1023 = t1023 + 1;
+                    } while (t1023 < t1022);
+                }
+            }
+        }
     }
-    u8 rec[0x40];
-    if (!ReadSymbolBytes(idx, rec))
-        return 0;
-    if (*(u32*)(rec + 4) == 8)
-        return 0;
-    u32 count = 0;
-    if (mOpened != 0 && (mBase38 | mBase3c) != 0 && mStride != 0)
-        count = mCount;
-    for (int i = 0; i < (int)count; ++i) {
-        if (!ReadSymbolBytes(i, dst))
-            continue;
-        u32 a = *(u32*)dst + *(u32*)(rec + 0x18);
-        void* stream = mpStream;
-        void** vtbl = *(void***)stream;
-        if (((u8 (__thiscall*)(void*, u32, int))vtbl[0x28 / 4])(stream, a, 0) == 0)
-            continue;
-        if (CompareName((const char*)addr) != 0)
-            return 1;
-    }
-    return 0;
+    t1044 = false;
+    return (u8)((bool)t1044);
 }
 
 // @ 0x0091d6b0

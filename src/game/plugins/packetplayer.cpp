@@ -34,6 +34,10 @@ namespace rw { namespace audio { namespace core {
 class SlotPool {  // defined in cmn/_at_01140000.cpp
 public:
     unsigned char AddSlot(void* data, int state, unsigned char channel, int length, int offset, unsigned char flags);  // 0x0114c8c0
+public:
+    void FUN_0113bb30();
+    bool FUN_0113bb90(int);
+    bool FUN_0113bc60();
 }; }}}
 
 // Definition in cmn/_at_01133ed0_b.cpp (spelled as its definer spells it).
@@ -228,32 +232,47 @@ extern "C" int __cdecl FUN_0113bcf0(int a4)
 // @ 0x0113bd60
 void FUN_0113bd60(uint8_t* p)
 {
-    if (B((uint8_t*)P(p, 8), 0x47) == 2)
-        return;
-    ((SlotPool*)p)->FUN_0113bb30();
-    uint8_t st = B(p, 0x152);
-    if (st == 4 || st == 0) {
-        *(double*)(p + 0x28) = 0.0;
-        return;
-    }
-    *(double*)(p + 0x28) = (double)((float)*(int*)(p + 0x158) / F(p, 0x14c));
-    for (;;) {
-        uint8_t c = B(p, 0x152);
-        if (c == 4 || c == 0)
-            return;
-        if (*(uint8_t*)((char*)p + 0x55 + (uint32_t)B(p, 0x167) * 0xc) != 0)
-            return;
-        if (c == 1) {
-            if (!((SlotPool*)p)->FUN_0113bc60())
-                return;
-            B(p, 0x152) = 2;
-        } else if (c != 2) {
-            continue;
+    if (*(unsigned char*)((char*)*(int*)((char*)p + 8) + 71) != 2) {
+        ((SlotPool*)p)->FUN_0113bb30();
+        int t1007 = *(unsigned char*)((char*)p + 338);
+        int il2c_f1 = 0;
+        if (t1007 != 4) {
+            if (t1007 != 0) {
+                il2c_f1 = 1;
+            }
         }
-        if (*(uint8_t*)((char*)p + 0x55 + (uint32_t)B(p, 0x167) * 0xc) != 0)
+        if (il2c_f1 == 0) {
+            *(double*)((char*)p + 40) = (double)((float)0);
             return;
-        if (!((SlotPool*)p)->FUN_0113bb90(0))
-            return;
+        }
+        *(double*)((char*)p + 40) = (double)(((*(int*)((char*)p + 344)) / *(float*)((char*)p + 332)));
+        for (;;) {
+            unsigned char t1009 = (unsigned char)(*(unsigned char*)((char*)p + 338));
+            int t1010 = t1009;
+            if (t1010 != 4) {
+                if (t1010 != 0) {
+                    int t1011 = *(unsigned char*)((char*)p + 359);
+                    if (*(unsigned char*)((char*)p + (t1011 + (t1011 * 2))*4 + 85) == 0) {
+                        if (t1009 == 1) {
+                            if ((unsigned char)((int)((SlotPool*)(int)p)->FUN_0113bc60()) == (unsigned char)0) {
+                                break;
+                            }
+                            *(unsigned char*)((char*)p + 338) = 2;
+                        } else if (t1009 != 2) {
+                            continue;
+                        }
+                        int t1017 = *(unsigned char*)((char*)p + 359);
+                        if (*(unsigned char*)((char*)p + (t1017 + (t1017 * 2))*4 + 85) != 0) {
+                            continue;
+                        }
+                        if ((unsigned char)((int)((SlotPool*)(int)p)->FUN_0113bb90(0)) != (unsigned char)0) {
+                            continue;
+                        }
+                    }
+                }
+            }
+            break;
+        }
     }
 }
 

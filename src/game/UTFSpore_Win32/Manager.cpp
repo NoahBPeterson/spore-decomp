@@ -1635,53 +1635,77 @@ void ManagerImpl::FlushCacheRaw(void* p, int a)
         ++it;
     } while (it != end);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
 
 // @ 0x008de450
 namespace eastl_shim {
 void** ChangeSet::LowerBound(void** ppOut, const uint32* pKey)
 {
-    RbNode* pAnchor = &mAnchor;
-    RbNode* p = mAnchor.mpNodeParent;
-    RbNode* pParent = pAnchor;
-    if (p) {
+    unsigned char t1011;
+    unsigned char t1018;
+    int t1001 = *(int*)((char*)this + 12);
+    int t1007 = ((int)((int)this + 4));
+    if (t1001 != 0) {
+        int t1009 = *(int*)((char*)pKey + 12);
         do {
-            uint32* n = reinterpret_cast<uint32*>(p);
-            bool less;
-            if (pKey[3] == n[7]) {
-                less = n[4] < pKey[0];
-                if (n[4] == pKey[0]) {
-                    less = n[5] < pKey[1];
-                    if (n[5] == pKey[1]) less = n[6] < pKey[2];
+            int t1010 = *(int*)((char*)t1001 + 28);
+            if (t1009 != t1010) {
+                t1011 = (unsigned char)(t1009 < t1010);
+            } else {
+                int t1012 = *(int*)((char*)t1001 + 16);
+                int t1013 = *(int*)pKey;
+                if (t1012 != t1013) {
+                    t1011 = (unsigned char)((unsigned int)t1012 < t1013);
+                } else {
+                    t1012 = *(int*)((char*)t1001 + 20);
+                    int t1014 = *(int*)((char*)pKey + 4);
+                    if (t1012 != t1014) {
+                        t1011 = (unsigned char)((unsigned int)t1012 < t1014);
+                    } else {
+                        t1012 = *(int*)((char*)t1001 + 24);
+                        t1011 = (unsigned char)((unsigned int)t1012 < (unsigned int)(*(int*)((char*)pKey + 8)));
+                    }
                 }
-            } else {
-                less = static_cast<int>(pKey[3]) < static_cast<int>(n[7]);
             }
-            RbNode* next;
-            if (less) {
-                next = p->mpNodeRight;
+            if (t1011 == 0) {
+                t1007 = t1001;
+                t1001 = *(int*)((char*)t1001 + 4);
             } else {
-                next = p->mpNodeLeft;
-                pParent = p;
+                t1001 = *(int*)t1001;
             }
-            p = next;
-        } while (p);
+        } while (t1001 != 0);
     }
-    if (pParent != pAnchor) {
-        uint32* n = reinterpret_cast<uint32*>(pParent);
-        bool less;
-        if (n[7] == pKey[3]) {
-            less = pKey[0] < n[4];
-            if (pKey[0] == n[4]) {
-                less = pKey[1] < n[5];
-                if (pKey[1] == n[5]) less = pKey[2] < n[6];
-            }
+    if (t1007 != ((int)((int)this + 4))) {
+        int t1016 = *(int*)((char*)pKey + 12);
+        int t1017 = *(int*)((char*)t1007 + 28);
+        if (t1017 != t1016) {
+            t1018 = (unsigned char)(t1017 < t1016);
         } else {
-            less = static_cast<int>(n[7]) < static_cast<int>(pKey[3]);
+            int t1019 = *(int*)pKey;
+            int t1020 = *(int*)((char*)t1007 + 16);
+            if (t1019 != t1020) {
+                t1018 = (unsigned char)((unsigned int)t1019 < t1020);
+            } else {
+                t1019 = *(int*)((char*)pKey + 4);
+                int t1021 = *(int*)((char*)t1007 + 20);
+                if (t1019 != t1021) {
+                    t1018 = (unsigned char)((unsigned int)t1019 < t1021);
+                } else {
+                    t1018 = (unsigned char)((unsigned int)*(int*)((char*)pKey + 8) < (unsigned int)(*(int*)((char*)t1007 + 24)));
+                }
+            }
         }
-        if (!less) { *ppOut = pParent; return ppOut; }
+        if (t1018 == 0) {
+            int t1023 = (int)ppOut;
+            *(int*)t1023 = t1007;
+            return (void**)t1023;
+        }
     }
-    *ppOut = pAnchor;
-    return ppOut;
+    int t1027 = (int)ppOut;
+    *(int*)t1027 = (int)(((int)((int)this + 4)));
+    return (void**)t1027;
 }
 }  // namespace eastl_shim
 
@@ -1865,43 +1889,56 @@ EA::ResourceMan::DatabaseListImpl::DatabaseListImpl(EA::Allocator::ICoreAllocato
                      reinterpret_cast<void*>(FUN_008de1c0), reinterpret_cast<void*>(EA::Text::StackAllocatorCoreFree), reinterpret_cast<int>(a));
 }
 
+struct il2c_gm0_s008de940 { void m(); };
+typedef void (il2c_gm0_s008de940::*il2c_gp0_s008de940)();
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" unsigned char g_01436ab8[];
 // @ 0x008de940
 void EA::ResourceMan::DatabaseListImpl::Add(void* pDatabase, int a)
 {
-    void** vt = *reinterpret_cast<void***>(static_cast<char*>(pDatabase) + 4);
-    {
-        typedef void (__thiscall *Fn)(void*);
-        reinterpret_cast<Fn>(vt[0])(static_cast<char*>(pDatabase) + 4);
-    }
-    DbListNode* pNode;
-    for (;;) {
-        if (mFixedAlloc.mpFree != 0) {
-            DbListNode* head = static_cast<DbListNode*>(mFixedAlloc.mpFree);
-            mFixedAlloc.mpFree = head->mpNext;
-            _InterlockedExchange(reinterpret_cast<volatile long*>(&head->mpNext), 0);
-            head->mpValue = 0;
-            head->mnPriority = 0;
-            pNode = head;
+    int t1018;
+    (((il2c_gm0_s008de940*)((int)pDatabase + 4))->*(*(il2c_gp0_s008de940*)&(*(int*)*(int*)((char*)pDatabase + 4))))();
+    int t1013 = (int)this + 84;
+    int il2c_f1 = 0;
+    do {
+        if (*(int*)((char*)t1013 + 16) != 0) {
+            il2c_f1 = 1;
             break;
         }
-        if (!((EA::Allocator::FixedAllocatorBase_s0092_6410*)&mFixedAlloc)->AddCore(0, 0)) {
-            pNode = 0;
-            break;
-        }
+    } while ((unsigned char)((int)((EA::Allocator::FixedAllocatorBase_s0092_6410*)t1013)->AddCore((EA::Allocator::CoreBlock_s0092_6410 *)0, 0)) != (unsigned char)0);
+    if (il2c_f1 != 0) {
+        t1018 = *(volatile int*)((char*)t1013 + 16);
+        *(int*)((char*)t1013 + 16) = *(int*)t1018;
+        _InterlockedExchange((long volatile*)(t1018), (long)(0));
+        *(int*)((char*)t1018 + 4) = 0;
+        *(int*)((char*)t1018 + 8) = 0;
+    } else {
+        t1018 = 0;
     }
-    pNode->mpValue = pDatabase;
-    pNode->mnPriority = a;
-    mWriteMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
-    DbListNode* p = mAnchor.mpNext;
-    DbListNode* prev = &mAnchor;
-    while (p) {
-        if (p->mnPriority < a) break;
-        prev = p;
-        p = p->mpNext;
+    *(int*)((char*)t1018 + 4) = (int)pDatabase;
+    int t1020 = (int)this + 16;
+    *(int*)((char*)t1018 + 8) = (int)a;
+    ((EA::Thread::Mutex*)t1020)->Lock(*(unsigned int const*)g_01436ab8);
+    int t1026 = (int)this;
+    int t1025 = *(int*)this;
+    int il2c_f2 = 0;
+    if (t1025 != 0) {
+        do {
+            if (*(int*)((char*)t1025 + 8) < (int)a) {
+                il2c_f2 = 1;
+                break;
+            }
+            t1026 = t1025;
+            t1025 = *(int*)t1025;
+        } while (t1025 != 0);
     }
-    _InterlockedExchange(reinterpret_cast<volatile long*>(&pNode->mpNext), reinterpret_cast<long>(p));
-    _InterlockedExchange(reinterpret_cast<volatile long*>(&prev->mpNext), reinterpret_cast<long>(pNode));
-    mWriteMutex.Unlock();
+    if (il2c_f2 == 0) {
+        t1025 = 0;
+    }
+    _InterlockedExchange((long volatile*)(t1018), (long)(t1025));
+    _InterlockedExchange((long volatile*)(t1026), (long)(t1018));
+    ((EA::Thread::Mutex*)t1020)->Unlock();
 }
 
 // @ 0x008de9d0
@@ -2049,25 +2086,40 @@ void __stdcall Fn8dede0(AutoRefObj* first, AutoRefObj* last)
     }
 }
 
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s008dee30 {
+    virtual ~il2c_vc0_s008dee30();
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedExchange(long volatile*, long);
+#pragma intrinsic(_InterlockedExchange)
+extern "C" long __cdecl _InterlockedExchangeAdd(long volatile*, long);
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x008dee30
 AutoRefObj& AutoRefObj::operator=(const AutoRefObj& src)
 {
-    void* v = src.mpObject;
-    void* old = mpObject;
-    if (v != old) {
-        if (v) _InterlockedIncrement(reinterpret_cast<volatile long*>(static_cast<char*>(v) + 4));
-        mpObject = v;
-        if (old) {
-            if (_InterlockedDecrement(reinterpret_cast<volatile long*>(static_cast<char*>(old) + 4)) == 0) {
-                _InterlockedExchange(reinterpret_cast<volatile long*>(static_cast<char*>(old) + 4), 1);
-                void** vt = *reinterpret_cast<void***>(old);
-                typedef void (__thiscall *Fn)(void*, int);
-                reinterpret_cast<Fn>(vt[0])(old, 1);
+    int t1003 = *(int*)((char*)((int)((int)&src)));
+    int t1005 = (int)this;
+    int t1006 = *(int*)t1005;
+    if (t1003 != t1006) {
+        if (t1003 != 0) {
+            int t1009 = 1;
+            _InterlockedIncrement((long volatile*)((t1003 + 4)));
+        }
+        *(int*)t1005 = t1003;
+        if (t1006 != 0) {
+            int t1011 = t1006 + 4;
+            int t1015 = (int)_InterlockedDecrement((long volatile*)(t1011));
+            if (t1015 == 0) {
+                _InterlockedExchange((long volatile*)(t1011), (long)(1));
+                delete (il2c_vc0_s008dee30*)t1006;
             }
         }
     }
-    mField = src.mField;
-    return *this;
+    *(int*)((char*)t1005 + 4) = *(int*)((char*)((int)((int)&src)) + 4);
+    return *(AutoRefObj*)t1005;
 }
 
 // @ 0x008dee90
@@ -2593,29 +2645,47 @@ EA::ResourceMan::Factory* ManagerImpl::FindFactory(uint32 nType, int nFilter)
     return 0;
 }
 
+extern "C" unsigned char g_013cc50c[];
+extern "C" unsigned char g_01436ab8[];
+struct C_009221b0_s008dfba0 { void FUN_009221b0(unsigned int); };
+struct C_00922270_s008dfba0 { void FUN_00922270(); };
 // @ 0x008dfba0
 uint32 ManagerImpl::GetTypeFromTypename(const wchar_t* pName)
 {
-    mNameMutex.Lock(*reinterpret_cast<const unsigned int*>(g_1436ab8));
-    NameNode_s008dfba0** ppBucket = reinterpret_cast<NameNode_s008dfba0**>(mTableB0.mpBucketArray);
-    NameNode_s008dfba0* pNode = *ppBucket;
-    if (!pNode) {
-        do { ++ppBucket; } while (*ppBucket == 0);
-        pNode = *ppBucket;
-    }
-    while (pNode != reinterpret_cast<NameNode_s008dfba0*>(mTableB0.mpBucketArray[mTableB0.mnBucketCount])) {
-        if (_wcsicmp(pNode->mpName, pName) == 0) {
-            uint32 result = pNode->mType;
-            mNameMutex.Unlock();
-            return result;
+    int t1032 = (int)this + 280;
+    ((EA::Thread::Mutex*)((C_009221b0_s008dfba0*)t1032))->Lock(*(unsigned int const*)g_01436ab8);
+    int t1011 = *(int*)((char*)this + 180);
+    int t1012 = *(int*)t1011;
+    if (t1012 == 0) {
+        t1011 = t1011 + 4;
+        if (*(int*)t1011 == t1012) {
+            do {
+                t1011 = t1011 + 4;
+            } while (*(int*)t1011 == 0);
         }
-        pNode = pNode->mpNext;
-        if (!pNode) {
-            do { ++ppBucket; pNode = *ppBucket; } while (!pNode);
-        }
+        t1012 = *(volatile int*)t1011;
     }
-    mNameMutex.Unlock();
-    return 0xffffffff;
+    int* vq1078 = (int*)((char*)this + 180);
+    if (t1012 != *(int*)((char*)(((int)(*vq1078))) + (((int)(*(int*)((char*)this + 184))))*4)) {
+        do {
+            int t1016 = *(int*)((char*)t1012 + 4);
+            if ((int)((int (__cdecl*)(...))(*(int*)g_013cc50c))(t1016, (int)pName) != 0) {
+                t1012 = *(int*)((char*)t1012 + 20);
+                if (t1012 == 0) {
+                    do {
+                        t1012 = *(int*)((char*)t1011 + 4);
+                        t1011 = t1011 + 4;
+                    } while (t1012 == 0);
+                }
+            } else {
+                int t1033 = *(int*)t1012;
+                ((EA::Thread::Mutex*)((C_00922270_s008dfba0*)t1032))->Unlock();
+                return (uint32)(t1033);
+            }
+        } while (t1012 != *(int*)((char*)*(int*)((char*)this + 180) + *(int*)((char*)this + 184)*4));
+    }
+    ((EA::Thread::Mutex*)((C_00922270_s008dfba0*)t1032))->Unlock();
+    return (uint32)((-1));
 }
 
 // @ 0x008dfc60
@@ -2635,107 +2705,139 @@ const wchar_t* ManagerImpl::GetTypenameFromType(uint32 nType)
     return 0;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct C_008de740_s008dfcd0 { void FUN_008de740(unsigned int); };
 // @ 0x008dfcd0
 void* HashTable::insertNode3(void* pOut, void* pKey, void* p3)
 {
-    (void)p3;
-    HashNode12_s008dfcd0* pK = static_cast<HashNode12_s008dfcd0*>(pKey);
-    uint32 hash = pK->mKey0 ^ pK->mKey2;
-    uint32 idx = hash % mnBucketCount;
-    void** pSlot = &mpBucketArray[idx];
-    HashNode12_s008dfcd0* pNode = static_cast<HashNode12_s008dfcd0*>(*pSlot);
-    while (pNode) {
-        if (pK->mKey0 == pNode->mKey0 && pK->mKey1 == pNode->mKey1 && pK->mKey2 == pNode->mKey2) {
-            *static_cast<void**>(pOut) = pNode;
-            *(reinterpret_cast<void**>(pOut) + 1) = pSlot;
-            *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 8) = 0;
-            return pOut;
+    int v_l8[2];
+    int t1006 = *(int*)((char*)pKey + 8);
+    int t1010 = *(int*)(char*)pKey ^ t1006;
+    unsigned int t1040 = (unsigned int)((unsigned int)t1010 % mnBucketCount);
+    int t1015 = *(int*)&mpBucketArray;
+    int t1016 = *(int*)((char*)t1015 + (int)t1040*4);
+    int il2c_f1 = 0;
+    if (t1016 != 0) {
+        do {
+            if (*(int*)(char*)pKey == *(int*)t1016) {
+                if (*(int*)((char*)pKey + 4) == *(int*)((char*)t1016 + 4)) {
+                    if (t1006 == *(int*)((char*)t1016 + 8)) {
+                        il2c_f1 = 1;
+                        break;
+                    }
+                }
+            }
+            t1016 = *(int*)((char*)t1016 + 12);
+        } while (t1016 != 0);
+    }
+    if (il2c_f1 == 0) {
+        int t1023 = (int)this + 16;
+        ((PoolRehashPolicy*)t1023)->GetRehashRequired((unsigned char *)((unsigned int)&v_l8), (int)mnBucketCount, (int)mnElementCount, 1);
+        int t1030 = (int)operator new[](16, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+        if (t1030 != 0) {
+            *(int*)t1030 = *(int*)(char*)pKey;
+            *(int*)((char*)t1030 + 4) = *(int*)((char*)pKey + 4);
+            *(int*)((char*)t1030 + 8) = *(int*)((char*)pKey + 8);
         }
-        pNode = static_cast<HashNode12_s008dfcd0*>(pNode->mpNext);
+        *(int*)((char*)t1030 + 12) = 0;
+        if ((unsigned char)((v_l8[0])) != 0) {
+            int t1034 = (v_l8[1]);
+            t1040 = (int)(unsigned int)((unsigned int)t1010 % t1034);
+            ((C_008de740_s008dfcd0*)this)->FUN_008de740(t1034);
+        }
+        int t22 = (int)t1040 * 4;
+        *(int*)((char*)t1030 + 12) = *(int*)((char*)t22 + (*(int*)&mpBucketArray));
+        *(int*)((char*)t22 + (*(int*)&mpBucketArray)) = t1030;
+        mnElementCount += 1;
+        int t1049 = (*(int*)&mpBucketArray) + t22;
+        *(int*)(char*)pOut = t1030;
+        *(int*)((char*)pOut + 4) = t1049;
+        *(unsigned char*)((char*)pOut + 8) = 1;
+        return (void*)pOut;
     }
-    RehashResult pol;
-    mRehash.GetRehashRequired(&pol, mnBucketCount, mnElementCount, 1);
-    HashNode12_s008dfcd0* pNew = static_cast<HashNode12_s008dfcd0*>(
-        operator new[](0x10, g_13f2150, 0, 0, kEastlAllocFile, 0xd1));
-    if (pNew) {
-        pNew->mKey0 = pK->mKey0;
-        pNew->mKey1 = pK->mKey1;
-        pNew->mKey2 = pK->mKey2;
-    }
-    pNew->mpNext = 0;
-    if (pol.mRequired) {
-        idx = hash % pol.mnNewCount;
-        DoRehash(pol.mnNewCount);
-    }
-    pNew->mpNext = mpBucketArray[idx];
-    mpBucketArray[idx] = pNew;
-    ++mnElementCount;
-    *static_cast<void**>(pOut) = pNew;
-    *(reinterpret_cast<void**>(pOut) + 1) = &mpBucketArray[idx];
-    *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 8) = 1;
-    return pOut;
+    *(int*)(char*)pOut = t1016;
+    *(int*)((char*)pOut + 4) = (t1015 + ((int)t1040 * 4));
+    *(unsigned char*)((char*)pOut + 8) = 0;
+    return (void*)pOut;
 }
 
 // @ 0x008dfde0
 void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void* pUnused)
 {
-    struct ChangeInfo_s008dfde0 { EA::ResourceMan::Key mKey; int mnPriority; };
-    (void)pUnused;
-    const ChangeInfo_s008dfde0* pVal = static_cast<const ChangeInfo_s008dfde0*>(pValue);
-    ChangeSet* pSet = this;
-    RbNode* pParent = &mAnchor;
-    char bLess = 1;
-    RbNode* pIter = mAnchor.mpNodeParent;
-    if (pIter) {
+    unsigned char t1021;
+    int t1003 = *(int*)((char*)this + 12);
+    int t1005 = (int)pValue;
+    int t1007 = (int)this + 4;
+    unsigned char t1008 = 1;
+    if (t1003 != 0) {
+        int t1009 = *(int*)((char*)t1005 + 12);
         do {
-            pParent = pIter;
-            const ChangeInfo_s008dfde0* rhs =
-                reinterpret_cast<const ChangeInfo_s008dfde0*>(reinterpret_cast<char*>(pIter) + 0x10);
-            bool less;
-            if (pVal->mnPriority != rhs->mnPriority)
-                less = rhs->mnPriority < pVal->mnPriority;
-            else if (pVal->mKey.mInstance != rhs->mKey.mInstance)
-                less = pVal->mKey.mInstance < rhs->mKey.mInstance;
-            else if (pVal->mKey.mType != rhs->mKey.mType)
-                less = pVal->mKey.mType < rhs->mKey.mType;
-            else
-                less = pVal->mKey.mGroup < rhs->mKey.mGroup;
-            bLess = less;
-            pIter = bLess ? pIter->mpNodeLeft : pIter->mpNodeRight;
-        } while (pIter);
+            int t1010 = *(int*)((char*)t1003 + 28);
+            if (t1010 != t1009) {
+                t1008 = (unsigned char)(t1010 < t1009);
+            } else {
+                int t1011 = *(int*)t1005;
+                int t1012 = *(int*)((char*)t1003 + 16);
+                if (t1011 != t1012) {
+                    t1008 = (unsigned char)((unsigned int)t1011 < t1012);
+                } else {
+                    int t1013 = *(int*)((char*)t1005 + 4);
+                    int t1014 = *(int*)((char*)t1003 + 20);
+                    if (t1013 != t1014) {
+                        t1008 = (unsigned char)((unsigned int)t1013 < t1014);
+                    } else {
+                        t1008 = (unsigned char)((unsigned int)*(int*)((char*)t1005 + 8) < (unsigned int)(*(int*)((char*)t1003 + 24)));
+                    }
+                }
+            }
+            t1007 = t1003;
+            if (t1008 != 0) {
+                t1003 = *(int*)((char*)t1003 + 4);
+            } else {
+                t1003 = *(int*)t1003;
+            }
+        } while (t1003 != 0);
     }
-    RbNode* pNext = pParent;
-    if (bLess) {
-        if (pParent == mAnchor.mpNodeLeft) {
-            void* pNode = (void*)pValue;
-            static_cast<RbTree*>(pSet)->DoInsertValueImpl(&pNode, reinterpret_cast<char*>(pParent), (void*)pValue, 0);
-            *(void**)pOut = pNode;
-            *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 1;
-            return pOut;
+    int t1016 = t1007;
+    if (t1008 != 0) {
+        if (t1007 != *(int*)((char*)this + 8)) {
+            t1007 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1007);
+        } else {
+            ((RbTree*)this)->DoInsertValueImpl((void *)((unsigned int)&pValue), (char *)t1007, (void *)t1005, (char)0);
+            *(int*)(char*)pOut = (int)pValue;
+            *(unsigned char*)((char*)pOut + 4) = 1;
+            return (void*)pOut;
         }
-        pNext = reinterpret_cast<RbNode*>(eastl::RBTreeDecrement((const eastl::rbtree_node_base *)(reinterpret_cast<RBNode*>(pParent))));
     }
-    const ChangeInfo_s008dfde0* nextInfo =
-        reinterpret_cast<const ChangeInfo_s008dfde0*>(reinterpret_cast<char*>(pNext) + 0x10);
-    bool nextLess;
-    if (nextInfo->mnPriority != pVal->mnPriority)
-        nextLess = nextInfo->mnPriority < pVal->mnPriority;
-    else if (nextInfo->mKey.mInstance != pVal->mKey.mInstance)
-        nextLess = nextInfo->mKey.mInstance < pVal->mKey.mInstance;
-    else if (nextInfo->mKey.mType != pVal->mKey.mType)
-        nextLess = nextInfo->mKey.mType < pVal->mKey.mType;
-    else
-        nextLess = nextInfo->mKey.mGroup < pVal->mKey.mGroup;
-    if (nextLess) {
-        void* pNode = (void*)pValue;
-        static_cast<RbTree*>(pSet)->DoInsertValueImpl(&pNode, reinterpret_cast<char*>(pParent), (void*)pValue, 0);
-        *(void**)pOut = pNode;
-        *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 1;
-        return pOut;
+    int t1019 = *(int*)((char*)t1007 + 28);
+    int t1020 = *(int*)((char*)t1005 + 12);
+    if (t1020 != t1019) {
+        t1021 = (unsigned char)(t1020 < t1019);
+    } else {
+        int t1032 = *(int*)((char*)t1007 + 16);
+        int t1033 = *(int*)t1005;
+        if (t1032 != t1033) {
+            t1021 = (unsigned char)((unsigned int)t1032 < t1033);
+        } else {
+            int t1034 = *(int*)((char*)t1007 + 20);
+            int t1035 = *(int*)((char*)t1005 + 4);
+            if (t1034 != t1035) {
+                t1021 = (unsigned char)((unsigned int)t1034 < t1035);
+            } else {
+                t1021 = (unsigned char)((unsigned int)*(int*)((char*)t1007 + 24) < (unsigned int)(*(int*)((char*)t1005 + 8)));
+            }
+        }
     }
-    *(void**)pOut = pNext;
-    *reinterpret_cast<uint8*>(reinterpret_cast<char*>(pOut) + 4) = 0;
-    return pOut;
+    if (t1021 != 0) {
+        ((RbTree*)this)->DoInsertValueImpl((void *)((unsigned int)&pValue), (char *)t1016, (void *)t1005, (char)0);
+        *(int*)(char*)pOut = (int)pValue;
+        *(unsigned char*)((char*)pOut + 4) = 1;
+        return (void*)pOut;
+    }
+    *(int*)(char*)pOut = t1007;
+    *(unsigned char*)((char*)pOut + 4) = 0;
+    return (void*)pOut;
 }
 
 static inline void PushBackFactory(CNode_s008e00b0* pList, void* const& pFactory)

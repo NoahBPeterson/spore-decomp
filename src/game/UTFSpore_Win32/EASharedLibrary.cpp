@@ -704,39 +704,69 @@ EA::SharedLibraryRegistry::~SharedLibraryRegistry()
 {
     (void)0;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_gm0_s00936760 { int m(); };
+typedef int (il2c_gm0_s00936760::*il2c_gp0_s00936760)();
+struct il2c_vc1_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc2_s00936760 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s00936760 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_0143e98c[];
 // @ 0x00936760
 bool EA::SharedLibraryRegistry::RemoveLibrary(EA::SharedLibrary* lib, bool flag)
 {
-    if (lib != 0 && GetMainLibrary() == lib)
-        return false;
-    mMutex.Lock(*(unsigned int const *)&gpRegistryMutexName);
-    EA::SharedLibrary** begin = (EA::SharedLibrary**)mSharedLibraries.mpBegin;
-    EA::SharedLibrary** end = (EA::SharedLibrary**)mSharedLibraries.mpEnd;
-    EA::SharedLibrary** it = begin;
-    while (it < end && *it != lib)
-        it++;
-    if (it >= end) {
-        mMutex.Unlock();
-        return false;
+    if ((int)lib != 0) {
+        if ((int)lib == (int)(((il2c_gm0_s00936760*)this)->*(*(il2c_gp0_s00936760*)&(*(int*)((char*)(((int)(*(int*)this))) + 36))))()) {
+            return false;
+        }
     }
-    if (flag)
-        (*it)->Reload(1);
-    EA::SharedLibrary* last = end[-1];
-    EA::SharedLibrary* old = *it;
-    if (last != old) {
-        if (last != 0)
-            last->AddRef();
-        *it = last;
-        if (old != 0)
-            old->Release();
+    int t1059 = (int)this + 32;
+    ((EA::Thread::Mutex*)t1059)->Lock(*(unsigned int const*)g_0143e98c);
+    int t1020 = *(int*)((char*)this + 8);
+    int t1021 = *(int*)((char*)this + 12);
+    if ((unsigned int)t1020 < t1021) {
+        do {
+            int t1022 = *(int*)t1020;
+            if (t1022 == (int)lib) {
+                if (flag != 0) {
+                    ((il2c_vc1_s00936760*)t1022)->s6(1);
+                }
+                int t1038 = *(int*)((char*)*(int*)((char*)this + 12) - 4);
+                int t1039 = *(int*)t1020;
+                if (t1038 != t1039) {
+                    if (t1038 != 0) {
+                        ((il2c_vc2_s00936760*)t1038)->s1();
+                    }
+                    *(int*)t1020 = t1038;
+                    if (t1039 != 0) {
+                        ((il2c_vc3_s00936760*)t1039)->s2();
+                    }
+                }
+                *(int*)((char*)this + 12) += (-4);
+                int t1052 = *(volatile int*)((char*)this + 12);
+                int t1053 = *(int*)t1052;
+                if (t1053 != 0) {
+                    ((il2c_vc4_s00936760*)t1053)->s2();
+                }
+                ((EA::Thread::Mutex*)t1059)->Unlock();
+                return true;
+            }
+            t1020 = t1020 + 4;
+        } while ((unsigned int)t1020 < t1021);
     }
-    mSharedLibraries.mpEnd = (EA::AutoRefCount<EA::SharedLibrary>*)((char*)mSharedLibraries.mpEnd - 4);
-    EA::SharedLibrary* tail = *(EA::SharedLibrary**)mSharedLibraries.mpEnd;
-    if (tail != 0)
-        tail->Release();
-    mMutex.Unlock();
-    return true;
+    ((EA::Thread::Mutex*)t1059)->Unlock();
+    return false;
 }
 
 // Types of the lifted 0x00936820 implementation (kept machine-shaped: the bytes are the match).

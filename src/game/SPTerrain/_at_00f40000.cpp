@@ -1079,30 +1079,89 @@ bool __fastcall FUN_00f41270(int self, int dummy, int* out) {
     return ready;
 }
 
+struct R_s00f41300 {
+    static int __cdecl FUN_00b3d300(...);
+    static void __cdecl FUN_00f47380(...);
+};
+struct il2c_vc0_s00f41300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int);
+};
+extern "C" unsigned char g_015ad298[];
+extern "C" unsigned char g_016c7aa4[];
+struct C_00693230_s00f41300 { void FUN_00693230(unsigned int, unsigned int); };
+struct C_00961d60_s00f41300 { void FUN_00961d60(unsigned int, unsigned int); };
+struct C_00b227c0_s00f41300 { void FUN_00b227c0(unsigned int); };
+struct C_00b25fe0_s00f41300 { void FUN_00b25fe0(); };
+struct C_00dfb850_s00f41300 { void FUN_00dfb850(unsigned int, unsigned int); };
+struct il2c_m1_00f41300 {
+    __forceinline void f_s00f41300() {
+        int t1012;
+        int t1013;
+        t1012 = (int)(*(int*)((char*)this + 8));
+        t1013 = (int)(*(int*)((char*)this + 4));
+        ((C_00693230_s00f41300*)((int)this))->FUN_00693230((unsigned int)(t1013), (unsigned int)(t1012));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+    }
+};
+struct il2c_m2_00f41300 {
+    __forceinline void f_s00f41300() {
+        int t1019;
+        int t1020;
+        t1019 = (int)(*(int*)((char*)this + 8));
+        t1020 = (int)(*(int*)((char*)this + 4));
+        ((C_00961d60_s00f41300*)((int)this))->FUN_00961d60((unsigned int)(t1020), (unsigned int)(t1019));
+        *(int*)((char*)((int)this) + 12) = (int)((int)0);
+    }
+};
+struct il2c_m3_00f41300 {
+    __forceinline int f_s00f41300() {
+        int t1031;
+        int t1032;
+        int t1038;
+        t1031 = (int)(*(int*)((char*)this + 4));
+        t1032 = (int)(*(int*)((char*)this));
+        ((C_00dfb850_s00f41300*)((int)this))->FUN_00dfb850((unsigned int)(t1032), (unsigned int)(t1031));
+        t1038 = (int)(*(int*)((char*)((int)this)));
+        return t1038;
+    }
+};
+struct il2c_m4_00f41300 {
+    __forceinline void f_s00f41300() {
+        int t1027;
+        t1027 = (int)(*(int*)((char*)this));
+        if (t1027 != (int)0) {
+            if ((int)*(int*)((char*)(t1027) - 4) != (int)0) {
+                R_s00f41300::FUN_00f47380((unsigned int)(t1027));
+            }
+        }
+    }
+};
 // @ 0x00f41300
 void __fastcall FUN_00f41300(int self) {
-    if (*(int*)((char*)gpGlobalUI + 0xcc) == 1) {
-        ((void(__fastcall*)(void*,int,int))(*(void***)g_15ad298)[0x20/4])(g_15ad298, 0, 0);
+    if (*(int*)((char*)(*(int*)g_016c7aa4) + 204) == 1) {
+        ((il2c_vc0_s00f41300*)(int)(*(int*)g_015ad298))->s8(0);
     }
-    FUN_00693230((char*)self + 0x90, 0, *(int*)((char*)self + 0x94), *(int*)((char*)self + 0x98));
-    *(int*)((char*)self + 0x9c) = 0;
-    FUN_00961d60((char*)self + 0xb0, 0, *(int*)((char*)self + 0xb4), *(int*)((char*)self + 0xb8));
-    *(int*)((char*)self + 0xbc) = 0;
-    int node = *(int*)((char*)self + 0x8c);
-    if (node) {
-        int v = *(int*)(node + 0x20c);
-        if (v && *(int*)(v - 4)) FUN_00f47380((void*)v);
-        FUN_00dfb850(node + 0x28, 0, *(int*)(node + 0x28), *(int*)(node + 0x2c));
-        v = *(int*)(node + 0x28);
-        if (v && *(int*)(v - 4)) FUN_00f47380((void*)v);
-        FUN_00f47380((void*)node);
-        *(int*)((char*)self + 0x8c) = 0;
+    ((il2c_m1_00f41300*)((int)((int)self + 144)))->f_s00f41300();
+    ((il2c_m2_00f41300*)((int)((int)self + 176)))->f_s00f41300();
+    int t1026 = *(int*)((char*)self + 140);
+    if (t1026 != 0) {
+        ((il2c_m4_00f41300*)((int)(t1026 + 524)))->f_s00f41300();
+        int t1038 = ((il2c_m3_00f41300*)((int)(t1026 + 40)))->f_s00f41300();
+        if (t1038 != 0) {
+            if (*(int*)((char*)t1038 - 4) != 0) {
+                R_s00f41300::FUN_00f47380(t1038);
+            }
+        }
+        R_s00f41300::FUN_00f47380(t1026);
     }
-    FUN_00b227c0(::SP::NounManager(), 0, 0x0e9cb8ba);
-    FUN_00b227c0(::SP::NounManager(), 0, 0x074e0069);
-    FUN_00b227c0(::SP::NounManager(), 0, 0x07b38ba7);
-    FUN_00b25fe0(::SP::NounManager(), 0);
-    FUN_00b22960(::SP::NounManager(), 0);
+    *(int*)((char*)self + 140) = 0;
+    ((C_00b227c0_s00f41300*)((int)R_s00f41300::FUN_00b3d300()))->FUN_00b227c0(245151930);
+    ((C_00b227c0_s00f41300*)((int)R_s00f41300::FUN_00b3d300()))->FUN_00b227c0(122552425);
+    ((C_00b227c0_s00f41300*)((int)R_s00f41300::FUN_00b3d300()))->FUN_00b227c0(129207207);
+    ((C_00b25fe0_s00f41300*)R_s00f41300::FUN_00b3d300())->FUN_00b25fe0();
+    ((SP::cGameNounManager*)R_s00f41300::FUN_00b3d300())->OnIdle();
 }
 
 // @ 0x00f41420
@@ -4373,14 +4432,26 @@ void cGameCameraController::ReadFromScript()
     }
 }
 
+extern "C" unsigned char g_016c91b4[];
+extern "C" unsigned char g_016c91b8[];
+extern "C" unsigned char g_016c91bc[];
+extern "C" unsigned char g_016c91c0[];
+struct il2c_Vf_s00f4faa0 { float x, y, z; };
 // @ 0x00f4faa0
 float* cGameCameraController::GetBrushVector()
 {
-    if ((g_frameWord & 1) == 0) g_frameWord |= 1;
-    float s = mMat28;
-    float a = mMat54 * s; float b = mMat58 * s; float c = mMat5c * s;
-    g_brushVec[0] = a; g_brushVec[1] = b; g_brushVec[2] = c;
-    return g_brushVec;
+    il2c_Vf_s00f4faa0 il2c_v0;
+    if ((unsigned char)((unsigned char)(*(unsigned char*)g_016c91c0) & (unsigned char)1) == (unsigned char)0) {
+        *(int*)g_016c91c0 = (int)((int)(*(int*)g_016c91c0) | 1);
+    }
+    float t1002 = mMat28;
+    il2c_v0.x = (float)mMat54;
+    il2c_v0.y = (float)mMat58;
+    il2c_v0.z = (float)mMat5c;
+    *(float*)g_016c91b4 = (float)(il2c_v0.x * t1002);
+    *(float*)g_016c91b8 = (float)(il2c_v0.y * t1002);
+    *(float*)g_016c91bc = (float)(il2c_v0.z * t1002);
+    return (float*)g_016c91b4;
 }
 
 // @ 0x00f4fb00

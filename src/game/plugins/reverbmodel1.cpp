@@ -211,18 +211,43 @@ int RevObj::F_d60(float* out)
 }
 }}}  // namespace rw::audio::core
 
+extern "C" unsigned char g_014b3dd4[];
 // @ 0x01139e10
 namespace rw { namespace audio { namespace core {
 RevObj* RevObj::F_e10()
 {
-    void* p = this;
-    *(void**)p = g_14b3dd4;
-    for (int i = 0; i < 3; i++) new ((AllPassFilter*)((char*)p + 0x40 + i * 0x18)) AllPassFilter();
-    for (int i = 0; i < 3; i++) ((DelayLine*)((char*)p + 0x88 + i * 0x3c))->DelayLine::DelayLine();
-    ((rw::audio::core::TimerHandle_01138ec0*)((char*)p + 0x13c))->Initialize_SndPlayer1();   // PlugIn::Initialize<SndPlayer1>
-    for (int i = 0; i < 6; i++) new ((CombFilter*)((char*)p + 0x1dc + i * 0x24)) CombFilter();
-    for (int i = 0; i < 6; i++) ((DelayLine*)((char*)p + 0x2b4 + i * 0x3c))->DelayLine::DelayLine();
-    return this;
+    int t1003 = (int)this;
+    *(int*)t1003 = (int)g_014b3dd4;
+    int t1005 = t1003 + 64;
+    int t1006 = 2;
+    do {
+        ((rw::audio::core::AllPassFilter*)t1005)->rw::audio::core::AllPassFilter::AllPassFilter();
+        t1005 = t1005 + 24;
+        t1006 = t1006 - 1;
+    } while (t1006 >= 0);
+    int t1011 = t1003 + 136;
+    int t1012 = 2;
+    do {
+        ((rw::audio::core::DelayLine*)t1011)->rw::audio::core::DelayLine::DelayLine();
+        t1011 = t1011 + 60;
+        t1012 = t1012 - 1;
+    } while (t1012 >= 0);
+    ((rw::audio::core::TimerHandle_01138ec0*)(t1003 + 316))->Initialize_SndPlayer1();
+    int t1021 = t1003 + 476;
+    int t1022 = 5;
+    do {
+        ((rw::audio::core::CombFilter*)t1021)->rw::audio::core::CombFilter::CombFilter();
+        t1021 = t1021 + 36;
+        t1022 = t1022 - 1;
+    } while (t1022 >= 0);
+    int t1027 = t1003 + 692;
+    int t1028 = 5;
+    do {
+        ((rw::audio::core::DelayLine*)t1027)->rw::audio::core::DelayLine::DelayLine();
+        t1027 = t1027 + 60;
+        t1028 = t1028 - 1;
+    } while (t1028 >= 0);
+    return (RevObj*)t1003;
 }
 }}}  // namespace rw::audio::core
 

@@ -615,17 +615,23 @@ void cAddressRepCache::SetAddressRep(int nIndex, const void* pKey, const char* p
 // @ 0x0091b090
 cAddressRepCache::~cAddressRepCache()
 {
-    mLookupSet.Shutdown();
-    mLookupSet.mSourceDirList.DoClear();
-    cLookupNode* pNode = mLookupSet.mListHead.mpNext;
-    while (pNode != &mLookupSet.mListHead) {
-        cLookupNode* pNext = pNode->mpNext;
-        operator delete[](pNode);
-        pNode = pNext;
+    int t1004 = (int)this + 32;
+    ((cAddressRepLookupSet*)t1004)->Shutdown();
+    ((cStrList*)(t1004 + 16))->DoClear();
+    int t1014 = t1004 + 4;
+    int t1015 = *(int*)t1014;
+    if (t1015 != t1014) {
+        do {
+            int t1016 = t1015;
+            t1015 = *(int*)t1015;
+            operator delete[]((void *)t1016);
+        } while (t1015 != t1014);
     }
-    DoFreeNodes(mpBucketArray, mnBucketCount);
+    ((cAddressRepCache*)this)->DoFreeNodes((cHashNode **)(*(int*)&mpBucketArray), (unsigned int)mnBucketCount);
     mnElementCount = 0;
-    if (mnBucketCount > 1) operator delete[](mpBucketArray);
+    if ((unsigned int)mnBucketCount > 1) {
+        operator delete[]((void *)(*(int*)&mpBucketArray));
+    }
 }
 
 // @ 0x0091b0f0

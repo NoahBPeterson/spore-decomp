@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPEditors/SPEditorVerbIcon.cpp  ?Layout@VehicleTray@@UAEXXZ  005e12c0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?Init@cVerbIconInterpolationValue_s005e_16c0@SP@@QAEXMMMMM@Z  005e1c80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?IsAtTarget@cVerbIconInterpolationValue_s005e_16c0@SP@@QAEHXZ  005e1cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorVerbIcon.cpp  ?Update@cVerbIconMiddleInterpolationValue@cSPEditorVerbIcon@SP@@QAEXM@Z  005e1e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

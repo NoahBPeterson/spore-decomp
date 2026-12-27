@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00df5670 247 flags /O2 /MD /Gy /TP /arch:SSE; difftest FAIL (import: IsDebuggerPresent); cString temporary hoisted to function scope (orig keeps per-block stack frame, sub esp,0x14)

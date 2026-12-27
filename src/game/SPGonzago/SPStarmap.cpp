@@ -1198,6 +1198,18 @@ void cStarMap_s0104_4360::Notify(int id, char flag)
     }
 }
 }  // namespace SP
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cIPropertyManager; }
+namespace SP { SP::cIPropertyManager * PropertyManager(); }
+struct ViewerHolder;
+void __fastcall FUN_00feb060(ViewerHolder *);
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 
 // @ 0x01044a70
 namespace SP {
@@ -1217,18 +1229,37 @@ void cStarMap_s0104_4360::SerializeSlots(cIOStream* stream)
 }
 }  // namespace SP
 
+struct il2c_vc0_s01044b00 {
+    enum { il2c_ecxfirst_s01044b00 = 1 };
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual __int64 s24();
+};
+struct C_00ba6490_s01044b00 { void FUN_00ba6490(); };
+struct C_00ba6d80_s01044b00 { int FUN_00ba6d80(unsigned int); };
 // @ 0x01044b00
 namespace SP {
 bool __stdcall UpdateMiniCaptureBar(cMiniCaptureHost* self, float value)
 {
-    cBannerList* list = StarManager_s0104_4360();
-    int index = list->FindEntry(*(uint32_t*)&value);
-    float ratio = -1.0f;
-    StarManager_s0104_4360()->Reset();
-    long long id = self->mpView->GetId();
-    if ((uint32_t)id == 0xff8bbb2b && (uint32_t)(id >> 32) == 0xffffffff)
-        ratio = FUN_00c8c5d0(index, &ratio);
-    return !(0.0f < ratio);
+    __int64 t90000, t5, t6;
+    int t1007 = (int)((C_00ba6d80_s01044b00*)((int)SP::StarManager()))->FUN_00ba6d80((unsigned int)((int)(*(int*)&value)));
+    *(int*)&value = (int)((-1));
+    ((C_00ba6490_s01044b00*)(int)SP::StarManager())->FUN_00ba6490();
+    t90000 = (__int64)((il2c_vc0_s01044b00*)*(int*)(char*)self)->s24();
+    t5 = (__int64)t90000;
+    t6 = (__int64)(t5 >> 32);
+    if (t5 == (__int64)(-7619797)) {
+        if (t6 == (__int64)(-1)) {
+            *(float*)&value = (float)((float(__cdecl*)(...))&FUN_00c8c5d0)(t1007, (unsigned int)&value);
+        }
+    }
+    if ((float)0 >= value) {
+        return true;
+    }
+    return false;
 }
 }  // namespace SP
 
@@ -1301,49 +1332,90 @@ int cStarMap_s0104_4360::FUN_01044bf0(cCivData_s0104_4360* civData)
 }
 }  // namespace SP
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s01044c60 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s01044c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s01044c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc3_s01044c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc4_s01044c60 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_016e0688[];
 // @ 0x01044c60
 namespace SP {
 void cStarMap_s0104_4360::Init()
 {
-    mVisualCount = 0;
-    FUN_00feb060((ViewerHolder*)g_16e0688);
-    cProperty* property = 0;
-    cPropertyManager_s0104_4360* manager = (cPropertyManager_s0104_4360*)PropertyManager();
-    if (property) {
-        property->mpVtable = 0;
+    int v_l4;
+    *(int*)((char*)this + 116) = 0;
+    FUN_00feb060((ViewerHolder *)g_016e0688);
+    int v_l8 = 0;
+    int t1012 = (int)SP::PropertyManager();
+    if (v_l8 != 0) {
+        il2c_vc0_s01044c60* __restrict rq1 = (il2c_vc0_s01044c60*)v_l8;
+        v_l8 = 0;
+        _ReadWriteBarrier();
+        rq1->s1();
     }
-    manager->GetProperty(0xddb63e53, 0x2ae0c7e, &property);
-    if (!property)
-        return;
-    cProperty* value = 0;
-    if (property->Query(0x2ba603e, &value)) {
-        if (value->mType == 9)
-            mTravelTrailLength = *value->GetInt();
+    int t1022 = (int)((il2c_vc1_s01044c60*)t1012)->s11((int)((-575259053)), 44960894, ((int)&v_l8));
+    if (v_l8 != 0) {
+        t1022 = (int)((il2c_vc2_s01044c60*)v_l8)->s9(45768766, ((int)&v_l4));
+        if ((unsigned char)t1022 != (unsigned char)0) {
+            if (*(unsigned short*)((char*)v_l4 + 18) == 9) {
+                t1022 = (int)((EA::Variant*)v_l4)->GetInt();
+                mTravelTrailLength = *(int*)t1022;
+            }
+        }
+        if (v_l8 != 0) {
+            t1022 = (int)((il2c_vc3_s01044c60*)v_l8)->s9(88092910, ((int)&v_l4));
+            if ((unsigned char)t1022 != (unsigned char)0) {
+                if (*(unsigned short*)((char*)v_l4 + 18) == 13) {
+                    t1022 = (int)((EA::Variant*)v_l4)->GetFloat();
+                    mZoomRequestHeight = (float)(*(float*)t1022);
+                }
+            }
+            if (v_l8 != 0) {
+                t1022 = (int)((il2c_vc4_s01044c60*)v_l8)->s1();
+            }
+        }
     }
-    cProperty* zoom = 0;
-    if (property->Query(0x54030ee, &zoom)) {
-        if (zoom->mType == 0xd)
-            mZoomRequestHeight = *zoom->GetFloat();
-    }
-    ((void (__thiscall*)(cProperty*))((void**)property->mpVtable)[1])(property);
 }
 }  // namespace SP
 
+extern "C" int __cdecl FUN_00921580(...);
 // @ 0x01044d30
 namespace SP {
 uint32_t* cStarMap_s0104_4360::FindNode(int key)
 {
-    RBNode_s0104_4360* end = (RBNode_s0104_4360*)&mTree.mpEnd;
-    RBNode_s0104_4360* node = mTree.mpRoot;
-    if (node != end) {
+    int t1001 = *(int*)((char*)this + 96);
+    int t1003 = (int)this + 92;
+    if (t1001 != t1003) {
         do {
-            uint32_t* value = &node->mValue;
-            if (key == (int)node->mKey)
-                return value;
-            node = RBTreeIncrement_s0104_4360(node);
-        } while (node != end);
+            int t1006 = t1001 + 20;
+            if ((int)key != *(int*)((char*)t1006 + 4)) {
+                t1001 = (int)RBTreeIncrement((RBNode *)t1001);
+            } else {
+                return (uint32_t*)t1006;
+            }
+        } while (t1001 != t1003);
     }
-    return 0;
+    return (uint32_t*)0;
 }
 }  // namespace SP
 
@@ -1389,27 +1461,53 @@ void cStarMap_s0104_4360::SetNodeFlag2(int key, char on)
 }
 }  // namespace SP
 
+extern "C" int __cdecl FUN_00921580(...);
 // @ 0x01044df0
 namespace SP {
 void cStarMap_s0104_4360::SyncEntryFlags(char enable)
 {
-    RBNode_s0104_4360* end = (RBNode_s0104_4360*)&mTree.mpEnd;
-    for (RBNode_s0104_4360* node = mTree.mpRoot; node != end; node = RBTreeIncrement_s0104_4360(node)) {
-        if ((node->mKey == 0x70930c64 || node->mKey == 0x166521a5)
-            && ((bool)enable != ((node->mFlags & 8) != 8))) {
-            uint32_t key = node->mKey;
-            RBNode_s0104_4360* other = mTree.mpRoot;
-            while (other != end) {
-                if (key == other->mKey) {
-                    if (enable)
-                        other->mFlags &= (uint8_t)~8u;
-                    else
-                        other->mFlags |= 8;
-                    break;
+    unsigned char t1013;
+    int t1005 = *(int*)((char*)this + 96);
+    int t1006 = (int)this + 92;
+    if (t1005 != t1006) {
+        do {
+            int t1008 = *(int*)((char*)t1005 + 28);
+            int il2c_f1 = 0;
+            do {
+                if (t1008 != 1888685156) {
+                    if (t1008 != 375726501) {
+                        break;
+                    }
                 }
-                other = RBTreeIncrement_s0104_4360(other);
-            }
-        }
+                int t1010 = (unsigned char)enable;
+                if (t1010 != (int)(((unsigned char)((int)(unsigned char)((unsigned char)(*(unsigned char*)((char*)t1005 + 36)) & (unsigned char)8) != 8)))) {
+                    int t1014 = *(int*)((char*)this + 96);
+                    int t1015 = *(int*)((char*)t1005 + 24);
+                    if (t1014 != t1006) {
+                        for (;;) {
+                            if (t1015 != *(int*)((char*)t1014 + 24)) {
+                                t1014 = (int)RBTreeIncrement((RBNode *)t1014);
+                                if (t1014 != t1006) {
+                                    continue;
+                                }
+                                il2c_f1 = 1;
+                                break;
+                            }
+                            break;
+                        }
+                        if (il2c_f1 != 0) {
+                            break;
+                        }
+                        if (enable != 0) {
+                            *(unsigned char*)((char*)t1014 + 36) &= 247;
+                            break;
+                        }
+                        *(unsigned char*)((char*)t1014 + 36) |= 8;
+                    }
+                }
+            } while (0);
+            t1005 = (int)RBTreeIncrement((RBNode *)t1005);
+        } while (t1005 != t1006);
     }
 }
 }  // namespace SP

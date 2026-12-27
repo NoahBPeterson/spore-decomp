@@ -3,10 +3,7 @@
 00ecf800  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecf940  0  other: moved from match/slices/s00eceab0/s00eceab0.cpp
 00ecfb40  0  migrate: byte-exact in match/slices/s00ecfb40/s00ecfb40.cpp, not yet in src/game: local stand-in types renamed to avoid a COPY of header classes
-005f68a0  0  other: moved from match/slices/s005f5f20/s005f5f20.cpp
-005f3400 4 UpdateCostDisplay: default case loads both material globals before storing (mine interleaves load/store). prove.py (angr L1, 578 s) REFUTES only through aliasing: the counterexample puts this at 0x151c341 so the mMaterial store overwrites kTwoPI/the swatch globals (call#2 memory 0x151c428); retail's order means cl treated the two globals as not aliasing the member stores. Tried: both globals into const locals first, swapped store order (swaps the registers), an inline two-pointer setter (moves registers across the whole function)
 005f4310 774 cSPOLDPaletteItemUIDragAndBuy::Init: complete reconstruction (InitInternal, viewport sizing, isNew/economy availability gate, 3D-model fields, left/right label creation, stopwatch, MessageServer AddHandler); /O2 register/arg scheduling and AutoRefCount inline form differ flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00ed0ce0 632  large event dispatcher (838 B): case bodies and register scheduling differ [equiv: WEAK 398 valid 15.1% coverage]
 00ece270  0  other: restored from match/slices/s00ecda80/s00ecda80.cpp; flags: /O2 /MD /Gy /EHsc /TP
-00ece320  0  other: restored from match/slices/s00ecda80/s00ecda80.cpp; flags: /O2 /MD /Gy /EHsc /TP
 00ecfc40  0  other: restored from match/slices/s00ecfb40/s00ecfb40.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GR-

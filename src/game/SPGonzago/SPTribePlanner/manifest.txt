@@ -1,8 +1,10 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce0ed0@@YIPAIPAUPlanConfigTable@@HPBI@Z  00ce0ed0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3560@@YANPAUcPlannerContext@SP@@@Z  00ce3560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce3970@@YA_NPAUcPlanArgs_00ce3970@SP@@HHHHPAUcStepState_00ce3970@2@HM@Z  00ce3970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce4e10@@YAPAUEntry@port_00ce4e10_fix@@PBU12@0PAU12@@Z  00ce4e10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?InsertValues@ElementVector@port_00ce57e0@@QAEXPAUElement@2@IABU32@@Z  00ce57e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribePlanner.cpp  ?FUN_00ce5e90@PlannerGroupVector@@QAEXPAUPlannerGroup_s00ce_4e10@@0@Z  00ce5e90  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?resize@PlannerGroupErase_s00ce60c0@@QAEXI@Z  00ce60c0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GIFTING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGiftState@@PAUWorkerFilter@@M@Z  00ce1a20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPTribePlanner.cpp  ?PLANNER_GATHERING_Tick@@YA_NPAUcTribePlannerContext@@HHHHPAUGatherState@@PAUWorkerFilter@@M@Z  00ce20d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

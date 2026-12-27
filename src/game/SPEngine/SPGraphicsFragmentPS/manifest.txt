@@ -7,6 +7,7 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ShaderNameMatches@@YA_NPAPBD@Z  006fa250  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _allocN@4  006fa730  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?init@FragDeclVector@@QAEPAU1@IPBX@Z  006fa770  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??0FragDecl@@QAE@ABU0@@Z  006fa850  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_fill28@@YAXPAUFragDecl@@0ABU1@@Z  006fabd0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_copy28@@YAPAUFragDecl@@PAU1@00@Z  006fac30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?do_copy_backward28@@YAPAUFragDecl@@PAU1@00@Z  006faca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
@@ -18,6 +19,7 @@
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _ClearFragments  006fb960  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?swap@FragDeclVector@@QAEXAAU1@@Z  006fbb30  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ??4cPixelFragmentInfo@@QAEAAU0@ABU0@@Z  006fbed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?resize@FragDeclVector@@QAEXI@Z  006fc480  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?ShutdownShaders@@YAXXZ  006fd7b0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  _BinaryFindPixelShader  006fdab0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsFragmentPS.cpp  ?PushBack@PixelFragRecordVec@@QAEXXZ  006fb0e0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

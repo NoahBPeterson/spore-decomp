@@ -757,17 +757,53 @@ bool FUN_00fe3b30(cGalaxyPlanet* pPlanet)
     }
     return false;
 }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00fe3b90 {
+    virtual void s0();
+};
+struct il2c_vc1_s00fe3b90 {
+    virtual void s0();
+};
+struct il2c_vc2_s00fe3b90 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00aea5d0_s00fe3b90 { void FUN_00aea5d0(unsigned int, unsigned int); };
 // @ 0x00fe3b90
 bool FUN_00fe3b90(tBadgeVec* pBadges)
 {
-    tU32Tree* pTree = ((tStarManager_s00ba_6430*)SP::StarManager())->GetBadgeTree();
-    for (tPairNode* p = pTree->begin(); p != pTree->end(); p = (tPairNode*)RBTreeIncrement((RBNode*)&p->mBase)) {
-        cBadgeEntry* pEntry = (cBadgeEntry*)cEmpireFUN_00c30c60((cEmpire*)p->mValue);
-        if (pEntry != 0) {
-            tBadgeRef ref(pEntry);
-            pBadges->push_back(ref);
-        }
+    int t1007 = (int)((tStarManager_s00ba_6430*)(int)SP::StarManager())->GetBadgeTree();
+    int t1010 = *(int*)((char*)t1007 + 8);
+    int t1011 = t1007 + 4;
+    if (t1010 != t1011) {
+        do {
+            int t1019 = ((int)cEmpireFUN_00c30c60((cEmpire*)((((int)(*(int*)((char*)t1010 + 20)))))));
+            if (t1019 != 0) {
+                int t1022 = t1019;
+                il2c_vc0_s00fe3b90* __restrict rq1 = (il2c_vc0_s00fe3b90*)t1019;
+                int v_l4 = t1019;
+                rq1->s0();
+                int t1026 = *(int*)((char*)pBadges + 4);
+                if ((unsigned int)t1026 < (unsigned int)*(int*)((char*)pBadges + 8)) {
+                    *(int*)((char*)pBadges + 4) = (int)(((int)(t1026 + 4)));
+                    if (t1026 != 0) {
+                        *(int*)t1026 = t1019;
+                        ((il2c_vc1_s00fe3b90*)t1019)->s0();
+                    }
+                } else {
+                    ((C_00aea5d0_s00fe3b90*)pBadges)->FUN_00aea5d0(t1026, (unsigned int)(((int)((int)&v_l4))));
+                    t1019 = v_l4;
+                }
+                if (t1019 != 0) {
+                    ((il2c_vc2_s00fe3b90*)t1019)->s1();
+                }
+            }
+            t1010 = ((int)RBTreeIncrement((RBNode *)t1010));
+        } while (t1010 != t1011);
     }
     return true;
 }
@@ -930,38 +966,56 @@ void __cdecl ForwardWindowMessage_7590(uint32_t a1, uint32_t a2)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00fe75d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00fe75d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" unsigned char g_014943c0[];
+extern "C" unsigned char g_014943d0[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00fe75d0 { virtual void f();  __forceinline il2c_bc0_s00fe75d0() {  } };
+#pragma pack(pop)
 // @ 0x00fe75d0
 cSimOwner::cSimOwner()
 {
-    mpVtbl2  = (void*)0x13eb384;
-    mpVtbl   = (void*)0x14943d0;
-    mpVtbl2  = (void*)0x14943c0;
-    mField08 = 0;
-    ((EA::Stopwatch*)((char*)this + 0x10))->EA::Stopwatch::Stopwatch(0, false);
-    mbField28 = 0;
-    mpField2c = 0;
-    FUN_00f13890((char*)this + 0x30);
-    mbFieldBC = 0;
-    ((EA::Stopwatch*)((char*)this + 0x10))->SetUnits(4);
-
-    cSimOwner* p = (cSimOwner*)operator new[](0x5c, "Simulator", 0, 0, 0, 0);
-    if (p == 0)
-        p = 0;
-    else
-        p = (cSimOwner*)FUN_00f13810(p);
-
-    cSimOwner* old = mpField2c;
-    if (p != old) {
-        if (p != 0) {
-            cSimOwner* o = (cSimOwner*)((char*)p + 4);
-            ((void(__thiscall*)(void*))VF(o, 4))(o);
+    int t1027;
+    int t1004 = (int)this;
+    int t1006 = 0;
+    ((il2c_bc0_s00fe75d0*)((char*)t1004 + 4))->il2c_bc0_s00fe75d0::il2c_bc0_s00fe75d0();
+    int t1007 = t1004 + 16;
+    *(int*)t1004 = (int)g_014943d0;
+    *(int*)((char*)t1004 + 4) = (int)g_014943c0;
+    *(int*)((char*)t1004 + 8) = t1006;
+    ((EA::Stopwatch*)t1007)->EA::Stopwatch::Stopwatch((int)t1006, (bool)t1006);
+    *(unsigned char*)((char*)t1004 + 40) = (unsigned char)((unsigned char)t1006);
+    _ReadWriteBarrier();
+    *(int*)((char*)t1004 + 44) = t1006;
+    FUN_00f13890((void*)(t1004 + 48));
+    *(unsigned char*)((char*)t1004 + 188) = (unsigned char)((unsigned char)t1006);
+    ((EA::Stopwatch*)t1007)->SetUnits(4);
+    int t1020 = (int)operator new[](92, (char const *)g_013f09b4, (int)t1006, (unsigned int)t1006, (char const *)t1006, (int)t1006);
+    if (t1020 != t1006) {
+        t1027 = ((int)FUN_00f13810((void*)t1020));
+    } else {
+        t1027 = 0;
+    }
+    int t1028 = *(int*)((char*)t1004 + 44);
+    if (t1027 != t1028) {
+        if (t1027 != t1006) {
+            ((il2c_vc0_s00fe75d0*)((t1027 + 4)))->s1();
         }
-        mpField2c = p;
-        if (old != 0) {
-            cSimOwner* o = (cSimOwner*)((char*)old + 4);
-            ((void(__thiscall*)(void*))VF(o, 8))(o);
+        *(int*)((char*)t1004 + 44) = t1027;
+        if (t1028 != t1006) {
+            ((il2c_vc1_s00fe75d0*)((t1028 + 4)))->s2();
         }
     }
+    int t1042 = t1004;
 }
 extern "C" char vtbl_cEditorResource[];
 

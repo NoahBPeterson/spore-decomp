@@ -336,120 +336,165 @@ void EA::Swarm::cGameEffect::Init(int, int, void* owner)
 	if (owner != 0)
 		mOwner = ((InitSource*)owner)->mpOwner;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00a980b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc1_s00a980b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc2_s00a980b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc3_s00a980b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" int __cdecl FUN_00883860(...);
 // @ 0x00a980b0
 void EA::Swarm::cGameEffect::Start(int)
 {
-	if (mActive != 0)
-		return;
-
-	mActive = 1;
-	mAge = 0.0f;
-
-	void* server = EA::Messaging::GetServer();
-	if (server == 0)
-		return;
-
-	cGameDescription* desc = mpDesc;
-
-	if (((desc->mFlags >> 3) & 1) != 0) {
-		EffectMsg msg;
-		msg.mType = 0;
-		if (((desc->mFlags >> 5) & 1) != 0)
-			msg.mData1 = desc->mData1;
-		if (((desc->mFlags >> 6) & 1) != 0)
-			msg.mData2 = desc->mData2;
-		if (((desc->mFlags >> 7) & 1) != 0)
-			msg.mData3 = desc->mData3;
-		if (((desc->mFlags >> 8) & 1) != 0)
-			msg.mData4 = desc->mData4;
-		if (((desc->mFlags >> 9) & 1) != 0)
-			msg.mString = desc->mString;
-		msg.mOwner = mOwner;
-		msg.mTransform = &mTransform;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, desc->mMessageID, &msg, 0);
-	}
-
-	cGameDescription* desc0 = mpDesc;
-	if ((desc0->mFlags & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 0;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8471, &msg, 0);
-	}
-
-	cGameDescription* desc1 = mpDesc;
-	if (((desc1->mFlags >> 1) & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 1;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8471, &msg, 0);
-	}
-
-	cGameDescription* desc2 = mpDesc;
-	if (((desc2->mFlags >> 2) & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 2;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8473, &msg, 0);
-	}
+    int v_l64[16];
+    int v_l80[4];
+    if (mActive == 0) {
+        mActive = 1;
+        mAge = (float)(float)0;
+        int t1007 = (int)EA::Messaging::GetServer();
+        int t1011 = 0;
+        if (t1007 != t1011) {
+            int t1012 = *(int*)&mpDesc;
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1012 + 8) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                (v_l64[14]) = t1011;
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1012 + 8) >> 5) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[0]) = *(int*)((char*)t1012 + 16);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1012 + 8) >> 6) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[2]) = *(int*)((char*)t1012 + 20);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1012 + 8) >> 7) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[4]) = *(int*)((char*)t1012 + 24);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1012 + 8) >> 8) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[6]) = *(int*)((char*)t1012 + 28);
+                }
+                int t1027 = *(volatile int*)((char*)t1012 + 8);
+                if ((unsigned char)((unsigned char)((unsigned int)t1027 >> 9) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[8]) = *(int*)((char*)t1012 + 32);
+                }
+                int t1030 = *(int*)&mOwner;
+                il2c_vc0_s00a980b0* __restrict rq1 = (il2c_vc0_s00a980b0*)t1007;
+                _ReadWriteBarrier();
+                (v_l64[12]) = t1030;
+                (v_l64[10]) = ((int)this + 24);
+                int t1036 = t1007;
+                rq1->s5(*(int*)((char*)t1012 + 12), ((int)&v_l64), t1011);
+            }
+            if ((unsigned char)(*(unsigned char*)((char*)(*(int*)&mpDesc) + 8) & 1) != 0) {
+                int t1044 = t1007;
+                il2c_vc1_s00a980b0* __restrict rq2 = (il2c_vc1_s00a980b0*)t1007;
+                (v_l80[2]) = t1011;
+                (v_l80[0]) = t1011;
+                rq2->s5(242910321, ((int)&v_l80), t1011);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(*(int*)&mpDesc) + 8) >> 1) & (unsigned char)1) != (unsigned char)0) {
+                int t1054 = t1007;
+                il2c_vc2_s00a980b0* __restrict rq3 = (il2c_vc2_s00a980b0*)t1007;
+                (v_l80[2]) = t1011;
+                (v_l80[0]) = 1;
+                rq3->s5(242910321, ((int)&v_l80), t1011);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(*(int*)&mpDesc) + 8) >> 2) & (unsigned char)1) != (unsigned char)0) {
+                int t1064 = t1007;
+                il2c_vc3_s00a980b0* __restrict rq4 = (il2c_vc3_s00a980b0*)t1007;
+                (v_l80[2]) = t1011;
+                (v_l80[0]) = 2;
+                rq4->s5(242910323, ((int)&v_l80), t1011);
+            }
+        }
+    }
 }
 
+struct il2c_vc0_s00a98200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc1_s00a98200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc2_s00a98200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+struct il2c_vc3_s00a98200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+extern "C" int __cdecl FUN_00883860(...);
 // @ 0x00a98200
 void EA::Swarm::cGameEffect::Stop(int)
 {
-	if (mActive == 0)
-		return;
-
-	mActive = 0;
-
-	void* server = EA::Messaging::GetServer();
-	if (server == 0)
-		return;
-
-	cGameDescription* desc = mpDesc;
-
-	if ((desc->mFlags & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 0;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8472, &msg, 0);
-	}
-
-	cGameDescription* desc1 = mpDesc;
-	if (((desc1->mFlags >> 1) & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 1;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8472, &msg, 0);
-	}
-
-	cGameDescription* desc2 = mpDesc;
-	if (((desc2->mFlags >> 2) & 1) != 0) {
-		EffectMsg msg;
-		msg.mData1 = 0;
-		msg.mData2 = 0;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, 0x0e7a8474, &msg, 0);
-	}
-
-	cGameDescription* desc3 = mpDesc;
-	if (((desc3->mFlags >> 4) & 1) != 0) {
-		EffectMsg msg;
-		msg.mType = 0;
-		if (((desc3->mFlags >> 5) & 1) != 0)
-			msg.mData1 = desc3->mData1;
-		if (((desc3->mFlags >> 6) & 1) != 0)
-			msg.mData2 = desc3->mData2;
-		if (((desc3->mFlags >> 7) & 1) != 0)
-			msg.mData3 = desc3->mData3;
-		if (((desc3->mFlags >> 8) & 1) != 0)
-			msg.mData4 = desc3->mData4;
-		if (((desc3->mFlags >> 9) & 1) != 0)
-			msg.mString = desc3->mString;
-		msg.mOwner = mOwner;
-		msg.mTransform = &mTransform;
-		(*(void(__thiscall**)(void*, u32, EffectMsg*, int))(*(char**)server + 0x14))(server, desc3->mMessageID, &msg, 0);
-	}
+    int v_l80[4];
+    int v_l64[16];
+    if (mActive != 0) {
+        mActive = 0;
+        int t1005 = (int)EA::Messaging::GetServer();
+        int t1009 = 0;
+        if (t1005 != t1009) {
+            if ((unsigned char)(*(unsigned char*)((char*)(*(int*)&mpDesc) + 8) & 1) != 0) {
+                int t1014 = t1005;
+                il2c_vc0_s00a98200* __restrict rq1 = (il2c_vc0_s00a98200*)t1005;
+                (v_l80[2]) = t1009;
+                (v_l80[0]) = t1009;
+                rq1->s5(242910322, ((int)&v_l80), t1009);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(*(int*)&mpDesc) + 8) >> 1) & (unsigned char)1) != (unsigned char)0) {
+                int t1024 = t1005;
+                il2c_vc1_s00a98200* __restrict rq2 = (il2c_vc1_s00a98200*)t1005;
+                (v_l80[2]) = t1009;
+                (v_l80[0]) = 1;
+                rq2->s5(242910322, ((int)&v_l80), t1009);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)(*(int*)&mpDesc) + 8) >> 2) & (unsigned char)1) != (unsigned char)0) {
+                int t1034 = t1005;
+                il2c_vc2_s00a98200* __restrict rq3 = (il2c_vc2_s00a98200*)t1005;
+                (v_l80[2]) = t1009;
+                (v_l80[0]) = t1009;
+                rq3->s5(242910324, ((int)&v_l80), t1009);
+            }
+            int t1038 = *(int*)&mpDesc;
+            if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1038 + 8) >> 4) & (unsigned char)1) != (unsigned char)0) {
+                (v_l64[14]) = t1009;
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1038 + 8) >> 5) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[0]) = *(int*)((char*)t1038 + 16);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1038 + 8) >> 6) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[2]) = *(int*)((char*)t1038 + 20);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1038 + 8) >> 7) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[4]) = *(int*)((char*)t1038 + 24);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1038 + 8) >> 8) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[6]) = *(int*)((char*)t1038 + 28);
+                }
+                if ((unsigned char)((unsigned char)((unsigned int)*(volatile int*)((char*)t1038 + 8) >> 9) & (unsigned char)1) != (unsigned char)0) {
+                    (v_l64[8]) = *(int*)((char*)t1038 + 32);
+                }
+                il2c_vc3_s00a98200* __restrict rq4 = (il2c_vc3_s00a98200*)t1005;
+                (v_l64[10]) = ((int)this + 24);
+                (v_l64[12]) = (*(int*)&mOwner);
+                int t1062 = t1005;
+                rq4->s5(*(int*)((char*)t1038 + 12), ((int)&v_l64), t1009);
+            }
+        }
+    }
 }
 
 struct Object_00a98340 {

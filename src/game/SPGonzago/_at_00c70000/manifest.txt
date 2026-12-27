@@ -1,12 +1,15 @@
 # source  symbol  va  flags
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c74880@SpatialDerived@@QAEXHPAM@Z  00c74880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?InitFromDefinition@cRock@@QAE_NHHH@Z  00c7cce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  ??0cRock@@QAE@XZ  00c7cde0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7cfc0@cRock@@QAE_NPAX@Z  00c7cfc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?SetLocalExtentsAndUpdateModel@cSpatialObject@@QAEXHM@Z  00c7d020  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FUN_00c7d090@@YA_NPAXPAH@Z  00c7d090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?IsTargetable@@YA_NPAX@Z  00c7d200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ??1cTargetList@@QAE@XZ  00c7d650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?FindTargetThunk@cTargetList@@QAEPAXXZ  00c7d930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  ?ClearAll@cTargetList@@QAEXXZ  00c7dba0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c70000.cpp  ?ClearOne@cTargetList@@QAEXXZ  00c7dc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  _SortVec  00c7dc70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?SortRefs@@YAXPAPAX0UVec3_s00c7_d120@@@Z  00c7d120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c70000.cpp  ?Has@cTargetList@@QAEHABI@Z  00c7d6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -21,6 +21,7 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9430@TribeStrategy_s00cc_8ed0@@QAEXXZ  00cc9430  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9640@TribeStrategy_s00cc_8ed0@@QAEXPAUIWinText@@C@Z  00cc9640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?SetResourceIcon@TribeStrategy_s00cc_8ed0@@QAEXPAUIWinText@@V?$Vector3Template@M$0A@@fpu@math@rw@@HC@Z  00cc9740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9830@@YAXHH@Z  00cc9830  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9890@@YAXXZ  00cc9890  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?UpdateSpears@TribeStrategy_s00cc_8ed0@@QAEXH@Z  00cc9cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc9d50@TribeStrategy_s00cc_8ed0@@QAEXPAUEntityRef@@@Z  00cc9d50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -29,6 +30,7 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cca0a0@cTribeDisplayStrategy@@QAEXXZ  00cca0a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  _FUN_00cca0e0  00cca0e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cca170@CPool@@QAEPAXPAX@Z  00cca170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?SendSelectMessage@cTDS@@QAEXPAXI@Z  00ccaff0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Insert@Vec3D@@QAEPAUVertex3D@@PAU2@0@Z  00ccbc90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00ccab80@cTribeDisplayStrategy@@QAEXXZ  00ccab80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00ccaa80@cTribeDisplayStrategy@@QAEXPAX@Z  00ccaa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -826,41 +826,116 @@ void EA::UTFWinControls::IScrollbarDrawable_s0098_1860::SetComponentImage(uint32
 // @ 0x00981900
 const char* __stdcall FUN_00981900(int) { return "WinScrollbar"; }
 
+struct il2c_gm0_s00981980 { void m(); };
+typedef void (il2c_gm0_s00981980::*il2c_gp0_s00981980)();
+struct il2c_vc1_s00981980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct il2c_vc2_s00981980 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5();
+    virtual int s6(int, int, int);
+};
+struct S1_00981980 {
+    float f_0;
+    float f_4;
+};
+struct S2_00981980 {
+    float f_0;
+};
 // @ 0x00981980
 bool WinScrollbar::ComputeContentSize(int arg, float* out)
 {
-    if (arg != 0) return false;
-    VSLOT(void(__thiscall*)(void*), this, 0x98)(this);
-    if (mpDrawable == 0) return false;
-
-    float sizeX = 0.0f, sizeY = 0.0f, thick = 0.0f;
-    bool none = true;
-    if (sb.orientation == 1) {
-        for (unsigned i = 0; i < 7; i++) {
-            if (i == 0) continue;
-            float sz[2];
-            if (!mpDrawable->GetNaturalSize(sz, 0, i)) continue;
-            if (sz[1] > sizeY) sizeY = sz[1];
-            if (i == 1 || i == 6) sizeX += sz[0];
-            if (i == 3 || i == 4) thick = (sz[0] > thick) ? sz[0] : thick;
-            none = false;
-        }
-        sizeX += thick;
-    } else {
-        for (unsigned i = 0; i < 7; i++) {
-            if (i == 0) continue;
-            float sz[2];
-            if (!mpDrawable->GetNaturalSize(sz, 0, i)) continue;
-            if (sz[0] > sizeX) sizeX = sz[0];
-            if (i == 1 || i == 6) sizeY += sz[1];
-            if (i == 3 || i == 4) thick = (sz[1] > thick) ? sz[1] : thick;
-            none = false;
-        }
-        sizeY += thick;
+    int buf1[2];
+    S2_00981980* obj1;
+    S2_00981980* obj2;
+    S2_00981980* obj3;
+    S2_00981980* obj4;
+    __declspec(align(8)) int il2c_al = 0;
+    if (arg != 0) {
+        return false;
     }
-    if (none) return false;
-    out[0] = (14.0f > sizeX) ? 14.0f : sizeX;
-    out[1] = (14.0f > sizeY) ? 14.0f : sizeY;
+    (((il2c_gm0_s00981980*)this)->*(*(il2c_gp0_s00981980*)&(*(int*)((char*)vt0 + 152))))();
+    if (*(int*)((char*)this + 0x1e0) == 0) {
+        return false;
+    }
+    float f1 = 0.0f;
+    int t1019 = 0;
+    float f2 = f1;
+    float f3 = f1;
+    float f4 = f1;
+    unsigned char n1 = 1;
+    if (*(int*)((char*)this + 0x230) == 1) {
+        do {
+            if (t1019 != 0) {
+                if ((unsigned char)((il2c_vc1_s00981980*)*(int*)((char*)this + 0x1e0))->s6((int)&buf1, 0, t1019) != 0) {
+                    float f5 = *(float*)&buf1[1];
+                    if (f5 > f3) {
+                        f3 = f5;
+                    }
+                    float f6 = *(float*)&buf1;
+                    if (t1019 == 1 || t1019 == 6) {
+                        f2 = f6 + f2;
+                    }
+                    if (t1019 == 3 || t1019 == 4) {
+                        if (f6 > f4) {
+                            obj1 = (S2_00981980*)&buf1;
+                        } else {
+                            obj1 = (S2_00981980*)&f4;
+                        }
+                        f4 = obj1->f_0;
+                    }
+                    n1 = 0;
+                }
+            }
+            ++t1019;
+        } while ((unsigned int)t1019 < 7);
+        f2 = f4 + f2;
+    } else {
+        do {
+            if (t1019 != 0) {
+                if ((unsigned char)((il2c_vc2_s00981980*)*(int*)((char*)this + 0x1e0))->s6((int)&buf1, 0, t1019) != 0) {
+                    float f7 = *(float*)&buf1;
+                    if (f7 > f2) {
+                        f2 = f7;
+                    }
+                    float f8 = *(float*)&buf1[1];
+                    if (t1019 == 1 || t1019 == 6) {
+                        f3 = f8 + f3;
+                    }
+                    if (t1019 == 3 || t1019 == 4) {
+                        if (f8 > f4) {
+                            obj2 = (S2_00981980*)&buf1[1];
+                        } else {
+                            obj2 = (S2_00981980*)&f4;
+                        }
+                        f4 = obj2->f_0;
+                    }
+                    n1 = 0;
+                }
+            }
+            ++t1019;
+        } while ((unsigned int)t1019 < 7);
+        f3 = f4 + f3;
+    }
+    if (n1 != 0) {
+        return false;
+    }
+    float f9 = 14.0f;
+    float f10 = f9;
+    if (f9 > f2) {
+        obj3 = (S2_00981980*)&f10;
+    } else {
+        obj3 = (S2_00981980*)&f2;
+    }
+    ((S1_00981980*)out)->f_0 = obj3->f_0;
+    float f11 = f9;
+    if (f9 > f3) {
+        obj4 = (S2_00981980*)&f11;
+    } else {
+        obj4 = (S2_00981980*)&f3;
+    }
+    ((S1_00981980*)out)->f_4 = obj4->f_0;
     return true;
 }
 

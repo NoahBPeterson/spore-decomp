@@ -1715,6 +1715,10 @@ u32 __stdcall SP_CreatePlanetAndSnap(u32 a, u32 b)
     ((cPlanetModel*)SP::PlanetModel())->SnapB(a, b, 0);
     return a;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
 
 // ---- moved from slice s00c69be0 (0x00c69be0)
 namespace mig_c69be0 {
@@ -1741,21 +1745,45 @@ int cNest_be0::WriteAsText(void* pData)
 
 // ---- moved from slice s00c69420 (0x00c69c60, 0x00c69d00)
 namespace mig_c69420 {
+struct il2c_vc0_s00c69c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00c69c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_01577a98[];
+struct C_00b18590_s00c69c60 { int FUN_00b18590(unsigned int); };
 // @ 0x00c69c60
 char cSimObject_69420::WriteSimple(void* s)
 {
-    u32_69420 ver;
-    void* x = ((void*(__thiscall*)(void*))VF69420(s, 8))(s);
-    void* (__thiscall* f6)(void*) = (void*(__thiscall*)(void*))VF69420(x, 6);
-    ver = 0x1b92b27;
-    void* w = f6(x);
-    EA::IO::WriteUint32((EA::IO::IStream*)w, &ver, 1, 0);
-    bool ok = ((cGameData_69420*)this)->Write(s) != 0 &&
-              MEMBER69420(SP::cSpatialObject, 0x34)->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)s);
-    SP::cVarListSerializer vl(this, reinterpret_cast<SP::cDataSerializerGeneric*>(g_1577a98), 0x1a80d26);
-    if (ok && vl.Serialize(*(SP::cIObjectDatabaseOStream*)s))
-        return 1;
-    return 0;
+    unsigned char t1030;
+    int v_l2580[645];
+    int t1009 = (int)((il2c_vc0_s00c69c60*)s)->s8();
+    int t1013 = t1009;
+    il2c_vc1_s00c69c60* __restrict rq1 = (il2c_vc1_s00c69c60*)t1009;
+    int v_l2584 = 28912423;
+    int t1015 = (int)rq1->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1015, (unsigned int const *)((unsigned int)&v_l2584), 1, 0);
+    do {
+        if ((unsigned char)((int)((C_00b18590_s00c69c60*)(int)this)->FUN_00b18590((unsigned int)s)) != (unsigned char)0) {
+            if ((unsigned char)((int)((SP::cSpatialObject*)((int)this + 52))->SP::cSpatialObject::Write(*(SP::cIObjectDatabaseOStream*)s)) != (unsigned char)0) {
+                t1030 = 1;
+                break;
+            }
+        }
+        t1030 = 0;
+    } while (0);
+    ((SP::cVarListSerializer*)&v_l2580)->SP::cVarListSerializer::cVarListSerializer((void const *)this, (SP::cDataSerializerGeneric *)g_01577a98, 27790630);
+    if (t1030 != 0) {
+        if ((unsigned char)((int)((SP::cVarListSerializer*)((int)&v_l2580))->Serialize(*(SP::cIObjectDatabaseOStream*)s)) != (unsigned char)0) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // @ 0x00c69d00
@@ -2122,17 +2150,23 @@ u8 __fastcall FUN_00c6aa10(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
+struct C_00ba3f90_s00c6aa50 { int FUN_00ba3f90(unsigned int, unsigned int, unsigned int); };
 // @ 0x00c6aa50
 namespace SP {
 bool SP::cNest_s00c6_a550::CanSpawn()
 {
-    cHerd_s00c6_a550* h = (cHerd_s00c6_a550*)mpOwner128;
-    int prof = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile();
-    if (h->mSpeciesKey != (u32)prof && !((cHerd_s00c6_a550*)mpOwner128)->mb191 &&
-        !((cHerd_s00c6_a550*)mpOwner128)->mbEnabled) {
-        void* p = FUN_00b3d4c0((char*)((cHerd_s00c6_a550*)mpOwner128) + 0x98, 0, 0);
-        if (((int(__thiscall*)(void*))FUN_00ba3f90)(p) != 4)
-            return false;
+    int t1002 = (int)this;
+    int t1004 = *(int*)&mpOwner128;
+    if (*(int*)((char*)t1004 + 164) != ((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)(int)SP::GetSpeciesManagerInstance())->GetAvatarProfile())) {
+        if (*(unsigned char*)((char*)mpOwner128 + 401) == 0) {
+            if (*(unsigned char*)((char*)mpOwner128 + 400) == 0) {
+                int t1013 = (int)mpOwner128 + 152;
+                int t1018 = (int)((C_00ba3f90_s00c6aa50*)((int)((int(__cdecl*)(...))&FUN_00b3d4c0)()))->FUN_00ba3f90(t1013, 0, 0);
+                if (t1018 != 4) {
+                    return false;
+                }
+            }
+        }
     }
     return true;
 }

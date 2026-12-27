@@ -1177,44 +1177,83 @@ void cSPUISpaceTrading::Fn1075DB0()
     mpVtbl1 = (void*)g_13ec458;
     mpVtbl0 = (void*)vtbl_cEditorResource;
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cSPSpaceTrading; }
+namespace SP { SP::cSPSpaceTrading * SpaceTrading(); }
 
+struct il2c_vc0_s01075ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc1_s01075ef0 {
+    virtual ~il2c_vc1_s01075ef0();
+};
+struct il2c_vc2_s01075ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int, int, int);
+};
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct il2c_m1_01075ef0 {
+    __forceinline void f_s01075ef0() {
+        int t1003;
+        int t1005;
+        int t1006;
+        int t1007;
+        int t1008;
+        t1003 = (int)(*(int*)((char*)this));
+        if (t1003 != (int)0) {
+            t1005 = (int)(*(int*)((char*)this + 16));
+            t1006 = (int)(*(int*)((char*)this + 12));
+            t1007 = (int)(*(int*)((char*)this + 8));
+            t1008 = (int)(*(int*)((char*)this + 4));
+            *(int*)((char*)this) = (int)((int)0);
+            EA::Messaging::RemoveHandler((EA::Messaging::Server *)t1003, (EA::Messaging::IHandler *)t1008, (unsigned int const *)t1007, (unsigned int)t1006, (int)t1005);
+        }
+    }
+};
+struct il2c_m2_01075ef0 {
+    __forceinline void f_s01075ef0() {
+        int t1028;
+        t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            ((il2c_vc0_s01075ef0*)(t1028))->s2();
+        }
+    }
+};
 // @ 0x01075ef0
 __declspec(noinline) void cSPUISpaceTrading::Deactivate()
 {
+    int t1002 = (int)this;
     mField11C = 0;
-    mField120 = -1;
-
-    if (mHandler != 0) {
-        void* h = mHandler;
-        mHandler = 0;
-        EA::Messaging::RemoveHandler((EA::Messaging::Server*)h, (EA::Messaging::IHandler*)mH10C,
-                                     (const unsigned int*)mH110, (unsigned int)(size_t)mH114, (int)(size_t)mH118);
+    mField120 = (int)((-1));
+    il2c_m1_01075ef0* mp1 = (il2c_m1_01075ef0*)(t1002 + 264);
+    mp1->f_s01075ef0();
+    ((cPaletteHost*)((int)SP::SpaceTrading()))->FUN_0103dbd0((unsigned char)1);
+    if (((int)(((int)((-4))) & ((int)(((int)(*(int*)((char*)t1002 + 44))) - *(int*)((char*)t1002 + 40))))) != 0) {
+        do {
+            int* vq2510 = (int*)((char*)t1002 + 44);
+            ((cSPUILayout*)(((int)(*(int*)((char*)(((int)(*vq2510))) - 4)))))->Shutdown(true);
+            *(int*)((char*)t1002 + 44) += ((int)((-4)));
+            ((il2c_m2_01075ef0*)*(volatile int*)((char*)t1002 + 44))->f_s01075ef0();
+        } while (((int)(((int)((-4))) & ((int)(((int)(*(int*)((char*)t1002 + 44))) - *(int*)((char*)t1002 + 40))))) != 0);
     }
-
-    ((cPaletteHost*)SP::SpaceTrading())->FUN_0103dbd0(1);
-
-    while (mItems.mpBegin != mItems.mpEnd) {
-        ((cSPUILayout*)((cSPUILayout_s0107_59c0**)mItems.mpEnd)[-1])->Shutdown(1);
-        mItems.mpEnd = (char*)mItems.mpEnd - 4;
-        void* o = *(void**)mItems.mpEnd;
-        if (o != 0) {
-            ((RefObj*)o)->v2();
-        }
+    if (((int)(((int)((-4))) & ((int)(((int)(*(int*)((char*)t1002 + 64))) - *(int*)((char*)t1002 + 60))))) != 0) {
+        do {
+            int* vq3157 = (int*)((char*)t1002 + 64);
+            int t1039 = *(int*)((char*)(((int)(*vq3157))) - 4);
+            if (t1039 != 0) {
+                delete (il2c_vc1_s01075ef0*)t1039;
+            }
+            *(int*)((char*)t1002 + 64) += ((int)((-4)));
+        } while (((int)(((int)((-4))) & ((int)(((int)(*(volatile int*)((char*)t1002 + 64))) - *(int*)((char*)t1002 + 60))))) != 0);
     }
-    while (mAnims.mpBegin != mAnims.mpEnd) {
-        void* o = *(void**)((char*)mAnims.mpEnd - 4);
-        if (o != 0) {
-            ((RefObjA*)o)->v0(1);
-        }
-        mAnims.mpEnd = (char*)mAnims.mpEnd - 4;
-    }
-
-    ((cTrading*)this)->F1075510();
-    ((cTrading*)this)->F1075570();
-    ((cTrading*)this)->F1075760();
-    mTooltip.Shutdown();
-
-    ((MessageServerT*)SP::MessageServer())->Slot18(0x4c70ce5, 0, 0, 0);
+    ((cTrading*)t1002)->F1075510();
+    ((cTrading*)t1002)->F1075570();
+    ((cTrading*)t1002)->F1075760();
+    ((cUITimedTooltip*)(((int)(t1002 + 80))))->Shutdown();
+    ((il2c_vc2_s01075ef0*)FUN_0067dcc0())->s6(80153829, 0, 0, 0);
 }
 
 // @ 0x01075ff0
@@ -1311,44 +1350,51 @@ void cSPUISpaceTrading::Fn10762D0()
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb394[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0149c578[];
+extern "C" unsigned char g_0149c580[];
+extern "C" unsigned char g_0149c590[];
 // @ 0x010762e0
 cSPUISpaceTrading* cSPUISpaceTrading::Fn10762E0()
 {
-    mpVtbl1 = (void*)0x13ec458;
-    mField08 = 0;
-    mpVtbl2 = (void*)0x13eb394;
-    mpVtbl0 = (void*)0x149c590;
-    mpVtbl1 = (void*)0x149c580;
-    mpVtbl2 = (void*)0x149c578;
-
-    mField10 = 0;
-    mField14 = 0;
-    mField18 = 0;
-    mField1C = 0;
-    mField20 = 0;
-    mField24 = 0;
-    mItems.mpBegin = 0;
-    mItems.mpEnd = 0;
-    mItems.mpCap = 0;
-    mAnims.mpBegin = 0;
-    mAnims.mpEnd = 0;
-    mAnims.mpCap = 0;
-
-    mTooltip.cUITimedTooltip::cUITimedTooltip();
-    mStrB4.Construct();
-    mStrC8.Construct();
-    mStrDC.Construct();
-    mStrF0.Construct();
-
-    mLayout = 0;
-    mHandler = 0;
-    mH10C = 0;
-    mH110 = 0;
-    mH114 = 0;
-    mH118 = 0;
-    mField11C = 0;
-    mField120 = -1;
-    return this;
+    int t1001 = 0;
+    int t1004 = (int)this;
+    *(volatile int*)((char*)t1004 + 4) = (int)g_013ec458;
+    *(int*)((char*)t1004 + 8) = t1001;
+    *(volatile int*)((char*)t1004 + 12) = (int)g_013eb394;
+    *(int*)t1004 = (int)g_0149c590;
+    *(int*)((char*)t1004 + 4) = (int)g_0149c580;
+    *(int*)((char*)t1004 + 12) = (int)g_0149c578;
+    *(int*)((char*)t1004 + 16) = t1001;
+    *(int*)((char*)t1004 + 20) = t1001;
+    *(int*)((char*)t1004 + 24) = t1001;
+    *(int*)((char*)t1004 + 28) = t1001;
+    *(int*)((char*)t1004 + 32) = t1001;
+    *(int*)((char*)t1004 + 36) = t1001;
+    *(int*)((char*)t1004 + 40) = t1001;
+    *(int*)((char*)t1004 + 44) = t1001;
+    *(int*)((char*)t1004 + 48) = t1001;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1004 + 60) = t1001;
+    *(int*)((char*)t1004 + 64) = t1001;
+    *(int*)((char*)t1004 + 68) = t1001;
+    ((cUITimedTooltip*)(t1004 + 80))->cUITimedTooltip::cUITimedTooltip();
+    ((SP::cString*)(t1004 + 180))->SP::cString::cString();
+    ((SP::cString*)(t1004 + 200))->SP::cString::cString();
+    ((SP::cString*)(t1004 + 220))->SP::cString::cString();
+    ((SP::cString*)(t1004 + 240))->SP::cString::cString();
+    *(int*)((char*)t1004 + 260) = t1001;
+    *(int*)((char*)t1004 + 264) = t1001;
+    *(int*)((char*)t1004 + 268) = t1001;
+    *(int*)((char*)t1004 + 272) = t1001;
+    *(int*)((char*)t1004 + 276) = t1001;
+    *(int*)((char*)t1004 + 280) = t1001;
+    *(unsigned char*)((char*)t1004 + 284) = (unsigned char)((unsigned char)t1001);
+    *(int*)((char*)t1004 + 288) = (int)((-1));
+    return (cSPUISpaceTrading*)t1004;
 }
 
 // @ 0x010763c0

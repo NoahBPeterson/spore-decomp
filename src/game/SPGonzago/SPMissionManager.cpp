@@ -1391,6 +1391,26 @@ u32 SP::cSPMissionManager::FUN_00febc70()
         r = (u32)mTrackedMission;
     return r;
 }
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
+struct VObj;
+bool CheckId(VObj *, int);
+namespace Simulator { struct tGameDataVectorT; }
+Simulator::tGameDataVectorT * CreateGameDataVector();
+namespace SP { class cEmpire; }
+namespace SP { SP::cEmpire * GetPlayerEmpire(); }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+namespace SP { class cSPUIEventLog; }
+namespace SP { SP::cSPUIEventLog * EventLog(); }
+namespace SP { void * GetCommManager(); }
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cPlanetRecord; }
+namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
+void * GetPlayerHomePlanet();
 
 // @ 0x00febc90
 u8 SP::cSPMissionManager::IsNPCMissionAvailable(void* empire, i32 index)
@@ -1919,73 +1939,95 @@ void tRecVec::FUN_00fecc40(tRec38* pBegin, tRec38* pEnd)
     }
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_01494930[];
+extern "C" unsigned char g_01494940[];
+extern "C" unsigned char g_01494964[];
+extern "C" unsigned char g_016dac64[];
+struct C_00b5b6c0_s00fecc90 { void FUN_00b5b6c0(); };
 // @ 0x00fecc90
 C_00fec590_s01012910* C_00fec590_s01012910::FUN_00fecc90()
 {
-    ((cGonzagoSimulator*)this)->ConstructSelf();
-
-    mpVtbl10 = (void*)&g_vtbl_013eb384;
-    mb14 = 0;
-    mb15 = 0;
-    mb17 = 0;
-    mb18 = 0;
-    mpUnk1c = 0;
-    mpVtbl00 = (void*)&g_vtbl_01494964;
-    mpVtbl08 = (void*)&g_vtbl_01494940;
-    mpVtbl10 = (void*)&g_vtbl_01494930;
-    mb16 = 1;
-
-    mRecVec20.mpBegin = 0; mRecVec20.mpEnd = 0; mRecVec20.mpCap = 0;
-    mRecVec34.mpBegin = 0; mRecVec34.mpEnd = 0; mRecVec34.mpCap = 0;
-    mRecVec48.mpBegin = 0; mRecVec48.mpEnd = 0; mRecVec48.mpCap = 0;
-
-    mFeedbackMap.mpEndNodeSelf = 0;
-    mFeedbackMap.mpRoot = 0;
-    mFeedbackMap.mb10 = 0;
-    mFeedbackMap.mpRoot = 0;
-    mFeedbackMap.mb10 = 0;
-    mFeedbackMap.mn14 = 0;
-    mFeedbackMap.mpEndNodeSelf = (void*)&mFeedbackMap.mpEndNode;
-    mFeedbackMap.mpEndNode = (void*)&mFeedbackMap.mpEndNode;
-
-    mpProp78 = 0;
-    mpProp7c = 0;
-    mpArr80 = 0;
-    mUnk84 = 0;
-    mUnk88 = 0;
-    mpArr94 = 0;
-    mUnk98 = 0;
-    mUnk9c = 0;
-    mSlotVec.mpBegin = 0;
-    mSlotVec.mpEnd = 0;
-    mSlotVec.mpCap = 0;
-    mnBC = 0;
-    mpC0 = 0;
-    mpC4 = 0;
-
-    mListC8.mpNext = (tTimerNode*)&mListC8;
-    mListC8.mpPrev = (tTimerNode*)&mListC8;
-    mListD4.mpNext = (tTimerNode*)&mListD4;
-    mListD4.mpPrev = (tTimerNode*)&mListD4;
-
-    mnE0 = 0;
-    mnE4 = 0;
-    mnE8 = 0;
-    mnEC = 0;
-    mKeyF0.mType = 0; mKeyF0.mInstance = 0; mKeyF0.mGroup = 0;
-    mKeyFC.mType = 0; mKeyFC.mInstance = 0; mKeyFC.mGroup = 0;
-    mVec108.mpBegin = 0;
-    mVec108.mpEnd = 0;
-    mVec108.mpCap = 0;
-    mVec11c.mpBegin = 0;
-    mVec11c.mpEnd = 0;
-    mVec11c.mpCap = 0;
-    mVec130.mpBegin = 0;
-    mVec130.mpEnd = 0;
-    mVec130.mpCap = 0;
-
-    gMissionManagerInstance = this;
-    return this;
+    int t1002 = (int)this;
+    ((C_00b5b6c0_s00fecc90*)this)->FUN_00b5b6c0();
+    int* vp1 = (int*)((char*)t1002 + 16);
+    *vp1 = (int)g_013eb384;
+    int t1006 = 0;
+    *(unsigned char*)((char*)t1002 + 20) = (unsigned char)((unsigned char)t1006);
+    *(unsigned char*)((char*)t1002 + 21) = (unsigned char)((unsigned char)t1006);
+    *(unsigned char*)((char*)t1002 + 23) = (unsigned char)((unsigned char)t1006);
+    *(unsigned char*)((char*)t1002 + 24) = (unsigned char)((unsigned char)t1006);
+    *(int*)((char*)t1002 + 28) = t1006;
+    *(int*)t1002 = (int)g_01494964;
+    int* vp2 = (int*)((char*)t1002 + 8);
+    *vp2 = (int)g_01494940;
+    int* vp3 = (int*)((char*)t1002 + 16);
+    *vp3 = (int)g_01494930;
+    *(unsigned char*)((char*)t1002 + 22) = 1;
+    *(int*)((char*)t1002 + 32) = t1006;
+    *(int*)((char*)t1002 + 36) = t1006;
+    *(int*)((char*)t1002 + 40) = t1006;
+    *(int*)((char*)t1002 + 52) = t1006;
+    *(int*)((char*)t1002 + 56) = t1006;
+    *(int*)((char*)t1002 + 60) = t1006;
+    *(int*)((char*)t1002 + 72) = t1006;
+    *(int*)((char*)t1002 + 76) = t1006;
+    *(int*)((char*)t1002 + 80) = t1006;
+    *(int*)((char*)t1002 + 100) = t1006;
+    *(volatile int*)((char*)t1002 + 104) = t1006;
+    *(int*)((char*)t1002 + 108) = t1006;
+    *(int*)((char*)t1002 + 104) = t1006;
+    *(unsigned char*)((char*)t1002 + 108) = (unsigned char)((unsigned char)t1006);
+    *(int*)((char*)t1002 + 112) = t1006;
+    _ReadWriteBarrier();
+    int t1007 = t1002 + 96;
+    *(int*)((char*)t1002 + 100) = t1007;
+    *(int*)t1007 = t1007;
+    *(int*)((char*)t1002 + 120) = t1006;
+    *(int*)((char*)t1002 + 124) = t1006;
+    *(int*)((char*)t1002 + 128) = t1006;
+    *(int*)((char*)t1002 + 132) = t1006;
+    *(int*)((char*)t1002 + 136) = t1006;
+    *(int*)((char*)t1002 + 148) = t1006;
+    *(int*)((char*)t1002 + 152) = t1006;
+    *(int*)((char*)t1002 + 156) = t1006;
+    *(int*)((char*)t1002 + 168) = t1006;
+    *(int*)((char*)t1002 + 172) = t1006;
+    *(int*)((char*)t1002 + 176) = t1006;
+    *(int*)((char*)t1002 + 188) = t1006;
+    *(int*)((char*)t1002 + 192) = t1006;
+    *(int*)((char*)t1002 + 196) = t1006;
+    _ReadWriteBarrier();
+    int t1008 = t1002 + 200;
+    *(int*)t1008 = t1008;
+    *(int*)((char*)t1008 + 4) = t1008;
+    _ReadWriteBarrier();
+    int t1009 = t1002 + 212;
+    *(int*)t1009 = t1009;
+    *(int*)((char*)t1009 + 4) = t1009;
+    *(int*)((char*)t1002 + 224) = t1006;
+    *(int*)((char*)t1002 + 228) = t1006;
+    *(int*)((char*)t1002 + 232) = t1006;
+    *(int*)((char*)t1002 + 236) = t1006;
+    *(int*)((char*)t1002 + 240) = t1006;
+    *(int*)((char*)t1002 + 244) = t1006;
+    *(int*)((char*)t1002 + 248) = t1006;
+    *(int*)((char*)t1002 + 252) = t1006;
+    *(int*)((char*)t1002 + 256) = t1006;
+    *(int*)((char*)t1002 + 260) = t1006;
+    *(int*)((char*)t1002 + 264) = t1006;
+    *(int*)((char*)t1002 + 268) = t1006;
+    *(int*)((char*)t1002 + 272) = t1006;
+    *(int*)((char*)t1002 + 284) = t1006;
+    *(int*)((char*)t1002 + 288) = t1006;
+    *(int*)((char*)t1002 + 292) = t1006;
+    *(int*)((char*)t1002 + 304) = t1006;
+    *(int*)((char*)t1002 + 308) = t1006;
+    *(int*)((char*)t1002 + 312) = t1006;
+    *(int*)g_016dac64 = t1002;
+    return (C_00fec590_s01012910*)t1002;
 }
 
 // @ 0x00fece20
@@ -2236,41 +2278,85 @@ void cSPMissionManager_s00fe_d430::AddRecentMissionA(cSPMission_s00fe_d430* miss
     }
 }
 
+struct il2c_fr0_s00feda00 {
+    int v_l2640;
+    int v_l2636;
+    char pad0[4];
+    int v_l2628[8];
+    int v_l2596;
+    int v_l2592;
+    int v_l2588;
+    char pad1[4];
+    int v_l2580[645];
+};
+struct il2c_vc0_s00feda00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00feda00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00feda00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" unsigned char g_01464450[];
+extern "C" unsigned char g_01465d54[];
+extern "C" unsigned char g_015b49b0[];
 // @ 0x00feda00
 void RecentListRead(SP::cIObjectDatabaseIStream* stream, ListAnchor* anchor)
 {
-    anchor->Ctor();
-    anchor->mpNext = anchor;
-    anchor->mpPrev = anchor;
-
-    int32_t count = 0;
-    EA::ResourceMan::Record* strm = stream->GetRecord();
-    EA::IO::IStream* reader = strm->GetStream();
-    EA::IO::ReadInt32(reader, &count, 1, 0);
-
-    for (int32_t i = 0; i < count; ++i)
-    {
-        tRecentMission value;
-
-        SP::cVarListSerializer ser(&value, (SP::cDataSerializerGeneric*)&kSerializerStream, 0x1a80d26);
-        ser.Serialize(*stream);
-
-        RecentNode* node = (RecentNode*)::operator new[](
-            0x40, "Simulator", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1);
-        tRecentMission* pv = &node->mValue;
-        if (pv)
-        {
-            *pv = value;
-            node->mpNext = anchor;
-            node->mpPrev = anchor->mpPrev;
-            ((RecentNode*)anchor->mpPrev)->mpNext = node;
-            anchor->mpPrev = node;
-        }
+    il2c_fr0_s00feda00 fr0;
+    ((cTimerList*)anchor)->DestroyAll();
+    *(int*)(char*)anchor = (int)anchor;
+    *(int*)((char*)anchor + 4) = (int)anchor;
+    int t1012 = 0;
+    fr0.v_l2640 = t1012;
+    int t1020 = (int)((il2c_vc1_s00feda00*)((int)((il2c_vc0_s00feda00*)stream)->s8()))->s6();
+    EA::IO::ReadInt32((EA::IO::IStream *)t1020, (int *)((int)&fr0.v_l2640), 1, (int)t1012);
+    int t1027 = 0;
+    if ((unsigned int)(fr0.v_l2640) > t1012) {
+        do {
+            fr0.v_l2636 = t1012;
+            ((SP::cGonzagoTimer*)((int)&fr0.v_l2628))->SP::cGonzagoTimer::cGonzagoTimer();
+            fr0.v_l2596 = t1012;
+            fr0.v_l2592 = t1012;
+            fr0.v_l2588 = t1012;
+            ((SP::cVarListSerializer*)((int)&fr0.v_l2580))->SP::cVarListSerializer::cVarListSerializer((void const *)((int)&fr0.v_l2636), (SP::cDataSerializerGeneric *)g_015b49b0, 27790630);
+            ((SP::cVarListSerializer*)((int)&fr0.v_l2580))->Serialize(*(SP::cIObjectDatabaseIStream*)stream);
+            int t1041 = (int)operator new[](64, (char const *)g_013f09b4, (int)t1012, (unsigned int)t1012, (char const *)g_013ebb38, 209);
+            int t1044 = t1041 + 8;
+            if (t1044 != t1012) {
+                *(int*)t1044 = fr0.v_l2636;
+                *(volatile int*)((char*)t1044 + 8) = (int)g_01465d54;
+                *(int*)((char*)t1044 + 12) = t1012;
+                *(int*)((char*)t1044 + 16) = (fr0.v_l2628[2]);
+                *(int*)((char*)t1044 + 20) = (fr0.v_l2628[3]);
+                *(int*)((char*)t1044 + 24) = (fr0.v_l2628[4]);
+                *(int*)((char*)t1044 + 28) = (fr0.v_l2628[5]);
+                *(unsigned char*)((char*)t1044 + 32) = (unsigned char)(unsigned char)((*(unsigned char*)&fr0.v_l2628[6]));
+                *(int*)((char*)t1044 + 36) = (fr0.v_l2628[7]);
+                *(int*)((char*)t1044 + 8) = (int)g_01464450;
+                *(int*)((char*)t1044 + 40) = fr0.v_l2596;
+                *(int*)((char*)t1044 + 44) = fr0.v_l2592;
+                *(int*)((char*)t1044 + 48) = fr0.v_l2588;
+            }
+            *(int*)t1041 = (int)anchor;
+            *(int*)((char*)t1041 + 4) = *(int*)((char*)anchor + 4);
+            int t1056 = *(int*)((char*)anchor + 4);
+            *(int*)t1056 = t1041;
+            *(int*)((char*)anchor + 4) = t1041;
+            ((SP::cGonzagoTimer*)((int)&fr0.v_l2628))->SP::cGonzagoTimer::~cGonzagoTimer();
+            t1027 = t1027 + 1;
+        } while ((unsigned int)t1027 < (unsigned int)(fr0.v_l2640));
     }
-
-    stream->IsGood();
+    ((il2c_vc2_s00feda00*)stream)->s7();
 }
 
 // @ 0x00fedb50
@@ -3128,158 +3214,317 @@ cleanup:
     return result;
 }
 
+extern "C" void __cdecl FUN_00b1e520(...);
+extern "C" void __cdecl FUN_00cd7d10(...);
+extern "C" void __cdecl FUN_00d3d420(...);
+struct il2c_vc0_s00fef140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc1_s00fef140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41();
+};
+struct il2c_vc2_s00fef140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41();
+};
+extern "C" unsigned char g_016dac64[];
+struct C_00ae9390_s00fef140 { int FUN_00ae9390(); };
+struct C_00ae93f0_s00fef140 { int FUN_00ae93f0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00aea720_s00fef140 { void FUN_00aea720(unsigned int, unsigned int, unsigned int); };
+struct C_00aeb7a0_s00fef140 { int FUN_00aeb7a0(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00b21340_s00fef140 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00c31730_s00fef140 { int FUN_00c31730(); };
+struct C_00dd8640_s00fef140 { int FUN_00dd8640(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_01002bd0(...);
+extern "C" int __cdecl FUN_01021300(...);
+struct C_01075500_s00fef140 { int FUN_01075500(); };
 // @ 0x00fef140
 void cSPMissionManager_s00fe_f140::CleanupArchive(void* param2)
 {
-    cEmpire_s00fe_f140* empire = (cEmpire_s00fe_f140*)SP::GetPlayerEmpire();
-    if (empire == 0)
-        return;
-    void* homePlanet = cEmpireGetHomePlanet(empire);
-    if (homePlanet == 0)
-        return;
-    void* hp = cEmpireGetHomePlanet(empire);
-
-    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)SP::NounManager();
-    cMissionVec* v = (cMissionVec*)nm->GetGameDataVector(
-        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00fed010, (void*)&CheckId, 0x2aa5ada);
-    cSPMission_s00fe_f140** hi = v->mpEnd;
-    for (cSPMission_s00fe_f140** it = v->mpBegin; it != hi; ++it) {
-        cSPMission_s00fe_f140* m = *it;
-        if (((m->mField_130 >> 3) & 1) != 0 && m->FUN_60() == 3
-            && m->GetSourcePlanet()->mField_13c == (u32)hp)
-            return;
-    }
-
-    void* stars = *(void**)((u8*)empire + 0x84);
-    cStarRecordRef_s00ce_6950* rec = (cStarRecordRef_s00ce_6950*)hp;
-    void* ctx = rec->GetCommContext();
-    cCommScreen* cs = (cCommScreen*)SP::GetCommManager();
-    void* entry = cs->FindEntry(stars, ctx, 0, -1, 0x8b756f4b);
-    if (entry != 0 && *(void**)((u8*)entry + 0x40) != 0) {
-        u32 id = ((cSPMission_s00fe_f140*)*(void**)((u8*)entry + 0x40))->GetMissionID();
-        if (FUN_00fee930(id)) {
-            void* obj = *(void**)((u8*)entry + 0x40);
-            void* stars2 = *(void**)((u8*)empire + 0x84);
-            void* ctx2 = rec->GetCommContext();
-            cCommScreen* cs2 = (cCommScreen*)SP::GetCommManager();
-            cs2->RemoveMatching(stars2, ctx2, obj);
+    int t1004, t1007, t1014, t1021, t1022, t1026, t1025, t92, t1028;
+    int t1040, t1041, t1042, t1049, t1053, t1058, t1061, t1062, t1063, t1064, t1074, t1075, t1076, t1089, t1093, t1094, t1096, t1099, t1100, t1124, t1136, t1140, t1144, t1145, t1147, t1150, t1151, t1164;
+    t1004 = (int)SP::GetPlayerEmpire();
+    t1007 = t1004;
+    if (t1007 != 0) {
+        t1004 = (int)cEmpireGetHomePlanet((void*)(((C_00c31730_s00fef140*)t1007)));
+        if (t1004 != 0) {
+            t1014 = (int)cEmpireGetHomePlanet((void*)(((C_00c31730_s00fef140*)t1007)));
+            t1021 = (int)SP::NounManager();
+            t1022 = (int)((C_00b21340_s00fef140*)t1021)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00fed010, (unsigned int)&CheckId, 44718810);
+            t1026 = t1022 + 4;
+            t1025 = *(int*)t1026;
+            t92 = *(int*)((char*)t1026 + 4);
+            if (t1025 != t92) {
+                do {
+                    t1028 = *(int*)t1025;
+                    if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1028 + 304) >> 3) & (unsigned char)1) != (unsigned char)0) {
+                        if (((int)((il2c_vc0_s00fef140*)t1028)->s24()) == 3) {
+                            t1004 = (int)((SP::cSPMission*)t1028)->GetSourcePlanet();
+                            if (*(int*)((char*)t1004 + 316) == t1014) {
+                                return;
+                            }
+                        }
+                    }
+                    t1025 = t1025 + 4;
+                } while (t1025 != t92);
+            }
+            t1040 = *(int*)((char*)t1007 + 132);
+            t1041 = t1014;
+            t1049 = (int)((C_00ae93f0_s00fef140*)((int)SP::GetCommManager()))->FUN_00ae93f0((unsigned int)t1040, (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1041)->GetCommContext()), 0, (unsigned int)((-1)), (unsigned int)((-1955238069)));
+            if (t1049 != 0) {
+                t1053 = *(int*)((char*)t1049 + 64);
+                if (t1053 != 0) {
+                    t1058 = (int)((cSPMissionManager_s00fe_e3d0*)(int)this)->FUN_00fee930((int)((int)((SP::cSPMission*)t1053)->GetMissionID()));
+                    if ((unsigned char)t1058 != (unsigned char)0) {
+                        t1061 = *(int*)((char*)t1049 + 64);
+                        t1062 = *(int*)((char*)t1007 + 132);
+                        t1063 = t1014;
+                        ((C_00aea720_s00fef140*)((int)SP::GetCommManager()))->FUN_00aea720((unsigned int)t1062, (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1063)->GetCommContext()), (unsigned int)t1061);
+                    }
+                }
+            }
+            t1074 = *(int*)((char*)t1007 + 132);
+            t1075 = t1014;
+            t1004 = (int)((C_00ae93f0_s00fef140*)((int)SP::GetCommManager()))->FUN_00ae93f0((unsigned int)t1074, (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1075)->GetCommContext()), 0, (unsigned int)((-1)), (unsigned int)((-1955238069)));
+            if (t1004 == 0) {
+                t1004 = (int)((cSPMissionManager_s00fe_e3d0*)this)->GetNextAvailableTutorialMission();
+                if (t1004 != (-1)) {
+                    if (mFlag_16 != 0) {
+                        t1089 = (int)((cSPMissionManager_s00fe_e3d0*)(int)(*(int*)g_016dac64))->FUN_00feed30((void *)t1007, (void *)t1014);
+                        if (t1089 != 0) {
+                            t1093 = *(int*)((char*)t1007 + 132);
+                            t1094 = t1089;
+                            t1099 = t1014;
+                            t1089 = (int)((C_00aeb7a0_s00fef140*)((int)SP::GetCommManager()))->FUN_00aeb7a0((unsigned int)t1093, (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1099)->GetCommContext()), (unsigned int)(((il2c_vc1_s00fef140*)t1094)->s41()), (unsigned int)((-1955238069)), (unsigned int)t1089, 0, 0);
+                        }
+                        mFlag_16 = (unsigned char)0;
+                        return;
+                    }
+                    do {
+                        if ((unsigned char)((int)((C_00ae9390_s00fef140*)(int)SP::GetCommManager())->FUN_00ae9390()) == (unsigned char)0) {
+                            t1124 = (int)SpaceGameGet() + 24;
+                            if ((unsigned char)((int)((C_01075500_s00fef140*)*(int*)t1124)->FUN_01075500()) == (unsigned char)0) {
+                                break;
+                            }
+                        }
+                        t1136 = ((int)((cStarRecordRef_s00ce_6950*)*(int*)((char*)(int)SP::GetActivePlanet() + 316))->GetCommContext());
+                        t1004 = (int)((cStarRecordRef_s00ce_6950*)t1014)->GetCommContext();
+                        if (t1004 == t1136) {
+                            return;
+                        }
+                    } while (0);
+                    t1140 = (int)((cSPMissionManager_s00fe_e3d0*)(int)(*(int*)g_016dac64))->FUN_00feed30((void *)t1007, (void *)t1014);
+                    if (t1140 != 0) {
+                        t1144 = *(int*)((char*)t1007 + 132);
+                        t1145 = t1140;
+                        t1150 = t1014;
+                        ((C_00aeb7a0_s00fef140*)((int)SP::GetCommManager()))->FUN_00aeb7a0((unsigned int)t1144, (unsigned int)((int)((cStarRecordRef_s00ce_6950*)t1150)->GetCommContext()), (unsigned int)(((il2c_vc2_s00fef140*)t1145)->s41()), (unsigned int)((-1955238069)), (unsigned int)t1140, (unsigned int)0, (unsigned int)0);
+                    }
+                    t1164 = (int)SP::GetActivePlanetRecord();
+                    t1004 = (int)GetPlayerHomePlanet();
+                    if (t1164 != t1004) {
+                        t1004 = (int)((C_00dd8640_s00fef140*)((int)SP::EventLog()))->FUN_00dd8640((unsigned int)((-415821734)), (unsigned int)320511828, (unsigned int)0, (unsigned int)0, (unsigned int)1, (unsigned int)0);
+                    }
+                }
+            }
         }
     }
-
-    void* stars3 = *(void**)((u8*)empire + 0x84);
-    void* ctx3 = rec->GetCommContext();
-    cCommScreen* cs3 = (cCommScreen*)SP::GetCommManager();
-    if (cs3->FindEntry(stars3, ctx3, 0, -1, 0x8b756f4b) != 0)
-        return;
-
-    if (GetNextAvailableTutorialMission() == -1)
-        return;
-
-    if (mFlag_16 != 0) {
-        cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
-        void* obj = fh->FUN_00feed30(empire, hp);
-        if (obj != 0) {
-            int slotId = ((IVM10*)obj)->FUN_a4();
-            void* stars4 = *(void**)((u8*)empire + 0x84);
-            void* ctx4 = rec->GetCommContext();
-            cCommScreen* cs4 = (cCommScreen*)SP::GetCommManager();
-            cs4->FUN_00aeb7a0(stars4, ctx4, slotId, 0x8b756f4b, obj, 0, 0);
-        }
-        mFlag_16 = 0;
-        return;
-    }
-
-    bool skipCompare = false;
-    cCommScreen* cs5 = (cCommScreen*)SP::GetCommManager();
-    if (!cs5->IsActive()) {
-        cSubObj_s0107_5500* sg = (cSubObj_s0107_5500*)FUN_01075500();
-        if (!sg->FUN_01075500())
-            skipCompare = true;
-    }
-    if (!skipCompare) {
-        void* ap = SP::GetActivePlanet();
-        void* a1 = ((cStarRecordRef_s00ce_6950*)*(void**)((u8*)ap + 0x13c))->GetCommContext();
-        void* a2 = rec->GetCommContext();
-        if (a2 == a1)
-            return;
-    }
-    {
-        cFeedHelper* fh = (cFeedHelper*)gMissionManagerInstance;
-        void* obj = fh->FUN_00feed30(empire, hp);
-        if (obj != 0) {
-            int slotId = ((IVM10*)obj)->FUN_a4();
-            void* stars6 = *(void**)((u8*)empire + 0x84);
-            void* ctx6 = rec->GetCommContext();
-            cCommScreen* cs6 = (cCommScreen*)SP::GetCommManager();
-            cs6->FUN_00aeb7a0(stars6, ctx6, slotId, 0x8b756f4b, obj, 0, 0);
-        }
-    }
-    {
-        void* a = SP::GetActivePlanetRecord();
-        void* b = GetPlayerHomePlanet();
-        if (a != b) {
-            MOPS(SP::EventLog())->FUN_00dd8640(0xe737105a, 0x131a9f54, 0, 0, 1, 0);
-        }
-    }
+    return;
 }
 
+extern "C" void __cdecl FUN_00b1e520(...);
+extern "C" void __cdecl FUN_00cd7d10(...);
+extern "C" void __cdecl FUN_00d3d420(...);
+struct il2c_vc0_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc2_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc3_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct il2c_vc4_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+};
+struct il2c_vc5_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35();
+};
+struct il2c_vc6_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+};
+struct il2c_vc7_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual int s31(int);
+};
+struct il2c_vc8_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+};
+struct il2c_vc9_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+};
+struct il2c_vc10_s00fef3b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual int s24();
+};
+struct C_00b21340_s00fef3b0 { int FUN_00b21340(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00c47cc0_s00fef3b0 { void FUN_00c47cc0(unsigned int); };
 // @ 0x00fef3b0
 void cSPMissionManager_s00fe_f140::OnTick(void* param2, void* param3)
 {
-    cGameNounManager_s00fe_f140* nm = (cGameNounManager_s00fe_f140*)SP::NounManager();
-    cMissionVec* v = (cMissionVec*)nm->GetGameDataVector(
-        (void*)&CreateGameDataVector, (void*)&Fn_00d3d420, (void*)&FUN_00fed010, (void*)&CheckId, 0x2aa5ada);
-    cSPMission_s00fe_f140** hi = v->mpEnd;
-    for (cSPMission_s00fe_f140** it = v->mpBegin; it != hi; ++it) {
-        cSPMission_s00fe_f140* m = *it;
-        if (m == 0)
-            continue;
-        if (m->FUN_2c())
-            continue;
-        if (m->FUN_60() == 10)
-            continue;
-        int prev = m->FUN_60();
+    int t1036, t1080;
+    int t1009 = (int)SP::NounManager();
+    int t1010 = (int)((C_00b21340_s00fef3b0*)t1009)->FUN_00b21340((unsigned int)&CreateGameDataVector, (unsigned int)&Fn_00d3d420, (unsigned int)&FUN_00fed010, (unsigned int)&CheckId, 44718810);
+    int t1016 = t1010 + 4;
+    int t48 = *(int*)((char*)t1016 + 4);
+    int t1014 = *(int*)t1016;
+    if (t1014 != t48) {
         do {
-            switch (m->FUN_60()) {
-            case 1:
-                FUN_00fedca0(m);
-                break;
-            case 2:
-                m->FUN_88();
-                m->SetState(3);
-                break;
-            case 3: {
-                int r = m->FUN_7c(param2);
-                if (r != 3)
-                    m->SetState(r);
-            } break;
-            case 4:
-                break;
-            case 5:
-                m->FUN_94();
-                if (m->mField_17c != 0)
-                    m->SetState(9);
-                else
-                    m->SetState(1);
-                break;
-            case 6:
-                m->FUN_98();
-                m->SetState(1);
-                break;
-            case 7:
-                m->FUN_90();
-                m->SetState(1);
-                break;
-            case 8:
-                m->FUN_8c();
-                m->SetState(1);
-                break;
+            int t1017 = *(int*)t1014;
+            if (t1017 != 0) {
+                if ((unsigned char)((int)((il2c_vc0_s00fef3b0*)t1017)->s11()) == (unsigned char)0) {
+                    if (((int)((il2c_vc1_s00fef3b0*)t1017)->s24()) != 10) {
+                        do {
+                            t1036 = ((int)((il2c_vc2_s00fef3b0*)t1017)->s24());
+                            switch ((unsigned int)((((int)((il2c_vc3_s00fef3b0*)t1017)->s24()) - 1))) {
+                              case 1:
+                                ((il2c_vc4_s00fef3b0*)t1017)->s34();
+                                ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(3);
+                                for (;;) {
+                                    break;
+                                  case 7:
+                                    ((il2c_vc5_s00fef3b0*)t1017)->s35();
+                                    ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(1);
+                                    break;
+                                  case 4:
+                                    ((il2c_vc6_s00fef3b0*)t1017)->s37();
+                                    if (*(int*)((char*)t1017 + 380) != 0) {
+                                        ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(9);
+                                        break;
+                                    }
+                                    ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(1);
+                                    break;
+                                  case 2:
+                                    t1080 = (int)((il2c_vc7_s00fef3b0*)t1017)->s31((int)param2);
+                                    if (t1080 == 3) {
+                                        break;
+                                    }
+                                    ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(t1080);
+                                    break;
+                                  case 5:
+                                    ((il2c_vc8_s00fef3b0*)t1017)->s38();
+                                    ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(1);
+                                    break;
+                                  case 6:
+                                    ((il2c_vc9_s00fef3b0*)t1017)->s36();
+                                    ((C_00c47cc0_s00fef3b0*)t1017)->FUN_00c47cc0(1);
+                                    break;
+                                  case 0:
+                                    ((cSPMissionManager_s00fe_d430*)this)->RemoveMission((cSPMission_s00fe_d430 *)t1017);
+                                  case 3:
+                                  default:
+                                    break;
+                                }
+                            }
+                        } while (t1036 != ((int)((il2c_vc10_s00fef3b0*)t1017)->s24()));
+                    }
+                }
             }
-        } while (prev != m->FUN_60());
+            t1014 = t1014 + 4;
+        } while (t1014 != t48);
     }
-    CleanupArchive(param2);
-    FUN_00fec4e0();
-    FUN_00fec430(param2);
+    ((cSPMissionManager_s00fe_f140*)this)->CleanupArchive((void *)param2);
+    ((SP::cSPMissionManager*)this)->FUN_00fec4e0();
+    ((SP::cSPMissionManager*)this)->FUN_00fec430((int)param2);
 }
 
 // @ 0x00fef570

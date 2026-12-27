@@ -890,23 +890,51 @@ uint32_t slot_deque::next(uint32_t i)
     }
 }
 
+struct il2c_vc0_s00f65360 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00f65360 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00f65360
 void cDistGrid::Stop()
 {
-    int n = (int)mActiveCellSlots.size();
-    for (int i = 0; i < n; i++) {
-        if ((uint32_t)i < mActiveCellSlots.size()) {
-            bool used = ((mActiveCellSlots.at(i)->mSlotInfo >> 31) & 1) != 0;
-            if (!used) {
-                for (int k = 0; k < 8; k++) {
-                    cIVisualEffect_s* p = mActiveCellSlots.at(i)->mData.mEffects[k].mpObject;
-                    if (p) {
-                        p->Stop(1);
-                        mActiveCellSlots.at(i)->mData.mEffects[k] = 0;
-                    }
+    int t1002 = (int)this;
+    int t1 = (((*(int*)((char*)t1002 + 56) - *(int*)((char*)t1002 + 52)) >> 2) * 128) + *(int*)((char*)t1002 + 72);
+    int t15 = t1 + (-127);
+    int t1011 = 0;
+    if (t15 > 0) {
+        do {
+            int t1013 = *(int*)((char*)t1002 + 52);
+            if ((unsigned int)t1011 < (unsigned int)(((((*(int*)((char*)t1002 + 56) - t1013) >> 2) * 128) + *(int*)((char*)t1002 + 72)) + (-127))) {
+                int t1022 = (t1011 & 127) * 92;
+                int t1024 = (unsigned int)t1011 >> 7;
+                int t1025 = t1024 + t1024;
+                int t1026 = t1025 + t1025;
+                unsigned char t5 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1022 + *(int*)((char*)t1026 + t1013)) >> 31) & (unsigned char)1);
+                if (t5 == 0) {
+                    int t1030 = t1022 + 60;
+                    int t14 = 8;
+                    do {
+                        int t1032 = *(int*)((char*)t1026 + *(int*)((char*)t1002 + 52));
+                        int t1033 = *(int*)((char*)t1030 + t1032);
+                        if (t1033 != 0) {
+                            ((il2c_vc0_s00f65360*)t1033)->s3(1);
+                            int t1042 = *(int*)((char*)t1026 + *(int*)((char*)t1002 + 52)) + t1030;
+                            int t1041 = *(volatile int*)t1042;
+                            if (t1041 != 0) {
+                                *(int*)t1042 = 0;
+                                ((il2c_vc1_s00f65360*)t1041)->s1();
+                            }
+                        }
+                        t1030 = t1030 + 4;
+                        t14 = t14 - 1;
+                    } while (t14 != 0);
                 }
             }
-        }
+            t1011 = t1011 + 1;
+        } while (t1011 < t15);
     }
 }
 

@@ -3998,10 +3998,70 @@ void SP::cThumbnailManager::GetThumbRectID(SP::cRenderTargetRectID & out)
     out.mPageID = mThumbRectID.mPageID;
     out.mAllocID = mThumbRectID.mAllocID;
 }
+struct RefHolder;
+void __fastcall RefHolder_Reset(RefHolder *);
 
+struct il2c_vc0_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc1_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc2_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc3_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc4_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int, int, int, int, int, int);
+};
+struct il2c_vc5_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(int, int, int);
+};
+struct il2c_vc6_s007b26a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6(int, int);
+};
+extern "C" unsigned char g_0140fd88[];
+extern "C" unsigned char g_0140fd98[];
 // @ 0x007b26a0
-void cThumbnailManager_s007b_de20::SetupThumbnailRTTs(unsigned, int)
-{ _ReadWriteBarrier(); }  // stub: the barrier keeps callers' calls
+void cThumbnailManager_s007b_de20::SetupThumbnailRTTs(unsigned a4, int a8)
+{
+    int v_l8[2];
+    if ((unsigned char)a8 != (unsigned char)0) {
+        int t1010 = (int)((il2c_vc0_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+        *(int*)((char*)this + 28) = *(int*)t1010;
+        *(int*)((char*)this + 32) = *(int*)((char*)t1010 + 4);
+        ((il2c_vc1_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1010)), (int)((int)(*(int*)((char*)t1010 + 4))), (int)g_0140fd98);
+        int t1027 = (int)((il2c_vc2_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+        *(int*)((char*)this + 36) = *(int*)t1027;
+        *(int*)((char*)this + 40) = *(int*)((char*)t1027 + 4);
+        ((il2c_vc3_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1027)), (int)((int)(*(int*)((char*)t1027 + 4))), (int)g_0140fd98);
+    }
+    int t1045 = (int)((il2c_vc4_s007b26a0*)(*(int*)&mRTTMgr))->s4((int)((int)((int)&v_l8)), (int)a4, (int)a4, 21, 0, (int)((-1)), 0);
+    *(int*)((char*)this + 20) = *(int*)t1045;
+    *(int*)((char*)this + 24) = *(int*)((char*)t1045 + 4);
+    ((il2c_vc5_s007b26a0*)(*(int*)&mRTTMgr))->s18((int)((int)(*(int*)t1045)), (int)((int)(*(int*)((char*)t1045 + 4))), (int)g_0140fd88);
+    int t1063 = (int)((il2c_vc6_s007b26a0*)(*(int*)&mRTTMgr))->s6((int)((int)(*(int*)((char*)this + 20))), (int)((int)(*(int*)((char*)this + 24))));
+    *(int*)((char*)this + 16) = t1063;
+}  // stub: the barrier keeps callers' calls
 
 // @ 0x007b27a0
 void W27a0::f(int a, int b, int c, int d)

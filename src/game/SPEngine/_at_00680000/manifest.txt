@@ -36,6 +36,7 @@
 ../src/game/SPEngine/_at_00680000.cpp  ?ReadMapC@Factory@@QAEXPAUMapC@@PAUIRd@@@Z  00684a90  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?ser_684b40@FactSer@@QAE_NPAH0HH@Z  00684b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?TruncFloat_684be0@@YAHM@Z  00684be0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEngine/_at_00680000.cpp  ?FUN_006855f0@S2@@QAEXXZ  006855f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?EntrySet@@YAXHEHPBUWStrRange@@0@Z  006884f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Execute@cRendererCheat@@UAEXPAVcArguments_s0068_7c20@ArgScript@EA@@@Z  00688570  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEngine/_at_00680000.cpp  ?Shutdown@FreeQueue@@QAEXXZ  0068c4e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include

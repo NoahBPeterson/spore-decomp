@@ -401,23 +401,40 @@ void* Obj34::ScalarDtor(unsigned flags)
         operator delete[](this);
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00998050 {
+    virtual void s0();
+};
+struct il2c_vc1_s00998050 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int, int, int);
+};
+struct il2c_vc2_s00998050 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_014468f8[];
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00998050
 bool HMFactory::CreateResource(int param2, void** out, void* p4, void* p5)
 {
-    char* self = (char*)this;
-    Obj34* mem = (Obj34*)operator new[](0x3c, "UTFWin/HitMaskResource", 0, 0, 0, 0);
-    char* obj = mem ? (char*)mem->ctor() : 0;     // the constructor returns the object
-    (*(void(__thiscall**)(char*))*(void**)obj)(obj);
-    if (param2 != 0) {
-        char ok = (*(char(__thiscall**)(char*, int, char*, void*, void*))((char*)*(void**)self + 0x24))(
-            self, param2, obj + 0x28, p4, p5);
-        if (!ok) {
-            (*(void(__thiscall**)(char*))((char*)*(void**)obj + 4))(obj);
+    int t1011;
+    int t1004 = (int)operator new[](60, (char const *)g_014468f8, 0, 0, (char const *)0, 0);
+    if (t1004 != 0) {
+        t1011 = ((int)((Obj34*)t1004)->ctor());
+    } else {
+        t1011 = 0;
+    }
+    ((il2c_vc0_s00998050*)t1011)->s0();
+    if ((int)param2 != 0) {
+        int t1023 = t1011 + 40;
+        if ((unsigned char)((int)((il2c_vc1_s00998050*)(int)this)->s9((int)param2, (int)(hs_bind(t1023)), (int)p4, (int)p5)) == (unsigned char)0) {
+            ((il2c_vc2_s00998050*)t1011)->s1();
             return false;
         }
     }
-    *out = obj + 0x28;
+    *(int*)(char*)out = (t1011 + 40);
     return true;
 }
 

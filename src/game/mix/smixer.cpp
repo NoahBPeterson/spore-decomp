@@ -120,22 +120,32 @@ extern "C" void MIX_playinit(int voice, int fmt, int a3, int a4, int a5, int a6,
     v->state = 1;
 }
 
+extern "C" unsigned char g_015bfe38[];
+extern "C" unsigned char g_016e8079[];
+extern "C" unsigned char g_016e8174[];
 // @ 0x01142900
 extern "C" void FUN_01142900(int voice)
 {
-    MixVoice* v = (MixVoice*)((char*)g_mixvoices + voice * 0x5c);
-    v->f3c = 0.0f;
-    v->b01 = 0;
-    for (int i = 0; i < g_numChannels; i++)
-        v->p34[i] = v->p38[i];
-    int i = 0;
-    if (g_numOutputs != 0) {
+    int t1004 = ((int)voice * 92) + (int)(*(int*)g_016e8174);
+    int t1005 = 0;
+    *(float*)((char*)t1004 + 60) = (float)(float)0;
+    *(unsigned char*)((char*)t1004 + 1) = (unsigned char)((unsigned char)t1005);
+    int t1006 = 0;
+    if ((int)(*(int*)g_015bfe38) > t1005) {
         do {
-            v->f04[i] = v->f04[6 + i];
-            i++;
-        } while (i < g_numOutputs);
+            *(float*)((char*)*(int*)((char*)t1004 + 52) + t1006*4) = (float)(*(float*)((char*)*(int*)((char*)t1004 + 56) + t1006*4));
+            t1006 = t1006 + 1;
+        } while (t1006 < (int)(*(int*)g_015bfe38));
     }
-    v->state = 2;
+    if ((unsigned char)(*(unsigned char*)g_016e8079) > (unsigned char)t1005) {
+        int t1012 = t1004 + 4;
+        do {
+            t1005 = t1005 + 1;
+            *(float*)t1012 = (float)(*(float*)((char*)t1012 + 24));
+            t1012 = t1012 + 4;
+        } while (t1005 < (unsigned char)(*(unsigned char*)g_016e8079));
+    }
+    *(unsigned char*)t1004 = 2;
 }
 
 // @ 0x01142960

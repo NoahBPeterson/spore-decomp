@@ -1,4 +1,4 @@
-// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s010af750, s010ac8f0, s0109f870, s010aed40, s010adab0, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
+// src/game/Havok/_at_010a0000.cpp -- migrated from slice(s) s010af750, s010ac8f0, s0109f870, s010aed40, s010abb90, s010ab2d0, s010aa5f0, s010a98c0, s010a8b90, s010a7720, s010a6860, s010a3ed0, s010a32c0, s010a22b0 by tools/migrate/rewrite.py
 // Object file: Havok/_at_010a0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -3283,54 +3283,144 @@ void hkSimulationIsland_s0109_e8e0::internalAddEntity(hkEntity_s0109_f870* e)
 	addMotionInfo(((hkSolverSizeQuery_s010a2040*)e->m_motion)->getSolverSize());
 }
 
+struct il2c_vc0_s010a22b0 {
+    virtual void s0();
+    virtual void s1(int, int, int);
+};
+struct il2c_vc1_s010a22b0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc2_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc3_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc4_s010a22b0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc5_s010a22b0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc6_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc7_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc8_s010a22b0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc9_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+struct il2c_vc10_s010a22b0 {
+    virtual void s0(); virtual void s1();
+    virtual void s2(int, int, int, int, int);
+};
+struct il2c_vc11_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int, int);
+};
+struct il2c_vc12_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int);
+};
+struct il2c_vc13_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+};
+struct il2c_vc14_s010a22b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_0149e130[];
+extern "C" unsigned char g_014a2068[];
+extern "C" unsigned char g_014a213c[];
+extern "C" unsigned char g_014a2148[];
+extern "C" unsigned char g_014a2154[];
+extern "C" unsigned char g_014a215c[];
+extern "C" unsigned char g_014a2164[];
+extern "C" unsigned char g_014a2170[];
+extern "C" unsigned char g_014a217c[];
+extern "C" unsigned char g_014a2188[];
+extern "C" unsigned char g_014a2194[];
 // @ 0x010a22b0
 void hkSimulationIsland_s010a_22b0::calcStatistics(hkStatisticsCollector* collector) const
 {
-    collector->beginAddObject(hkNullName, 8, this);
-    if (m_entities.m_capacity >= 0)
-        collector->addArray("EntityPtrs", 8, m_entities.m_data, m_entities.m_size * 4,
-                            (m_entities.m_capacity & 0x3fffffff) * 4);
-
-    for (int i = 0; i < m_entities.m_size; i++)
-    {
-        hkEntity_s010a_22b0* entity = m_entities.m_data[i];
-        collector->addObject("Entity", 2, entity);
-        collector->beginGroup("Constraints");
-        if ((int)entity->m_constraintsMaster[2] >= 0)
-            collector->addArray("ConMstPtr", 8, (void*)entity->m_constraintsMaster[0],
-                                (int)entity->m_constraintsMaster[1] * 0x1c,
-                                ((int)entity->m_constraintsMaster[2] & 0x3fffffff) * 0x1c);
-        if ((int)entity->m_constraintsSlave[2] >= 0)
-            collector->addArray("ConSlvPtr", 8, (void*)entity->m_constraintsSlave[0],
-                                (int)entity->m_constraintsSlave[1] * 4,
-                                ((int)entity->m_constraintsSlave[2] & 0x3fffffff) * 4);
-
-        hkConstraintInstanceInternal* master = (hkConstraintInstanceInternal*)entity->m_constraintsMaster[0];
-        const int numMaster = (int)entity->m_constraintsMaster[1];
-        for (int j = 0; j < numMaster; j++)
-        {
-            collector->addObject("ConInstance", 2, master[j].m_constraintInstance);
-            collector->addObject("ConData", 1, master[j].m_constraintData);
-        }
-
-        if ((int)entity->m_constraintRuntime[2] >= 0)
-            collector->addArray("Runtime", 4, (void*)entity->m_constraintRuntime[0],
-                                (int)entity->m_constraintRuntime[1],
-                                (int)entity->m_constraintRuntime[2] & 0x3fffffff);
-        collector->endGroup();
+    int t79 = (int)this;
+    ((il2c_vc0_s010a22b0*)collector)->s1(0, 8, t79);
+    int t1011 = *(int*)((char*)t79 + 68);
+    if ((t1011 & (-2147483648)) == 0) {
+        int t1017 = ((int)(*(int*)((char*)t79 + 64))) * 4;
+        int t1018 = (int)collector;
+        ((il2c_vc1_s010a22b0*)t1018)->s2((int)g_014a2194, 8, (int)(((int)(*(int*)((char*)t79 + 60)))), t1017, ((t1011 & 1073741823) * 4));
     }
-
-    if (m_actions.m_capacity >= 0)
-        collector->addArray("ActionPtrs", 8, m_actions.m_data, m_actions.m_size * 4,
-                            (m_actions.m_capacity & 0x3fffffff) * 4);
-    for (int i = 0; i < m_actions.m_size; i++)
-        collector->addObject("Actions", 2, m_actions.m_data[i]);
-
-    mig_s010fc700::hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly((const mig_s010fc700::hkAgentNnTrack_s010fc700&)m_agentTrack, (mig_s010fc700::hkStatisticsCollector*)collector);
-    collector->beginGroup("CollAgents");
-    mig_s010fc700::hkAgentMachineUtil::calcNnStatistics((const mig_s010fc700::hkAgentNnTrack_s010fc700&)m_agentTrack, (mig_s010fc700::hkStatisticsCollector*)collector);
-    collector->endGroup();
-    collector->endAddObject();
+    int t1091 = 0;
+    if (*(int*)((char*)t79 + 64) > 0) {
+        do {
+            int t1026 = *(int*)((char*)*(int*)((char*)t79 + 60) + t1091*4);
+            ((il2c_vc2_s010a22b0*)collector)->s3((int)g_0149e130, 2, t1026);
+            ((il2c_vc3_s010a22b0*)collector)->s4((int)g_014a2188);
+            int t1037 = *(int*)((char*)t1026 + 120);
+            if ((t1037 & (-2147483648)) == 0) {
+                int t1043 = ((int)(*(int*)((char*)t1026 + 116))) * 28;
+                ((il2c_vc4_s010a22b0*)collector)->s2((int)g_014a217c, 8, (int)(((int)(*(int*)((char*)t1026 + 112)))), t1043, ((t1037 & 1073741823) * 28));
+            }
+            int t1048 = *(int*)((char*)t1026 + 132);
+            if ((t1048 & (-2147483648)) == 0) {
+                int t1054 = ((int)(*(int*)((char*)t1026 + 128))) * 4;
+                ((il2c_vc5_s010a22b0*)collector)->s2((int)g_014a2170, 8, (int)(((int)(*(int*)((char*)t1026 + 124)))), t1054, ((t1048 & 1073741823) * 4));
+            }
+            int t1060 = 0;
+            if (*(int*)((char*)t1026 + 116) > 0) {
+                int t1061 = 0;
+                do {
+                    ((il2c_vc6_s010a22b0*)collector)->s3((int)g_014a2164, 2, (int)(((int)(*(int*)((char*)*(int*)((char*)t1026 + 112) + t1061)))));
+                    int t1072 = (int)collector;
+                    ((il2c_vc7_s010a22b0*)t1072)->s3((int)g_014a215c, 1, (int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)t1026 + 112)))) + t1061 + 12)))));
+                    t1060 = t1060 + 1;
+                    t1061 = t1061 + 28;
+                } while (t1060 < *(int*)((char*)t1026 + 116));
+            }
+            int t1077 = *(int*)((char*)t1026 + 144);
+            if ((t1077 & (-2147483648)) == 0) {
+                int t1080 = t1077 & 1073741823;
+                int t1082 = (int)collector;
+                ((il2c_vc8_s010a22b0*)t1082)->s2((int)g_014a2154, 4, (int)(((int)(*(int*)((char*)t1026 + 136)))), (int)(((int)(*(int*)((char*)t1026 + 140)))), t1080);
+            }
+            ((il2c_vc9_s010a22b0*)collector)->s5();
+            t1091 = t1091 + 1;
+        } while (t1091 < *(int*)((char*)t79 + 64));
+    }
+    int t1095 = *(int*)((char*)t79 + 108);
+    if ((t1095 & (-2147483648)) == 0) {
+        int t1101 = ((int)(*(int*)((char*)t79 + 104))) * 4;
+        ((il2c_vc10_s010a22b0*)collector)->s2((int)g_014a2148, 8, (int)(((int)(*(int*)((char*)t79 + 100)))), t1101, ((t1095 & 1073741823) * 4));
+    }
+    int t1107 = 0;
+    if (*(int*)((char*)t79 + 104) > 0) {
+        do {
+            ((il2c_vc11_s010a22b0*)collector)->s3((int)g_014a2068, 2, (int)(((int)(*(int*)((char*)*(int*)((char*)t79 + 100) + t1107*4)))));
+            t1107 = t1107 + 1;
+        } while (t1107 < *(int*)((char*)t79 + 104));
+    }
+    int t1116 = t79 + 76;
+    mig_s010fc700::hkAgentMachineUtil::calcNnStatisticsContactMgrsOnly(*(mig_s010fc700::hkAgentNnTrack_s010fc700 const*)t1116, (mig_s010fc700::hkStatisticsCollector *)collector);
+    ((il2c_vc12_s010a22b0*)collector)->s4((int)g_014a213c);
+    mig_s010fc700::hkAgentMachineUtil::calcNnStatistics(*(mig_s010fc700::hkAgentNnTrack_s010fc700 const*)t1116, (mig_s010fc700::hkStatisticsCollector *)collector);
+    ((il2c_vc13_s010a22b0*)collector)->s5();
+    ((il2c_vc14_s010a22b0*)collector)->s6();
 }
 
 // @ 0x010a24b0
@@ -7274,182 +7364,6 @@ extern "C" void hkPoweredChain_DisableMotorInMatrixRow_NextConstraint(hkPoweredC
         p[0x5c/4] = 0.0f; p[0x58/4] = 0.0f; p[0x54/4] = 0.0f; p[0x50/4] = 0.0f;
         p[0xbc/4] = 0.0f; p[0xb8/4] = 0.0f; p[0xb4/4] = 0.0f; p[0xb0/4] = 0.0f;
     }
-}
-
-// @ 0x010adab0
-void __cdecl hkPoweredChain_CalculateVelocities(int *param_1,int param_2)
-{
-  float *pfVar1;
-  float *pfVar2;
-  float *pfVar3;
-  float *pfVar4;
-  int *piVar5;
-  float fVar6;
-  int iVar7;
-  float fVar8;
-  float fVar9;
-  float *pfVar10;
-  float *pfVar11;
-  int iVar12;
-  int iVar13;
-  int iVar14;
-  float *local_574;
-  float *local_570;
-  float *local_56c;
-  int local_55c;
-  int local_554;
-  
-  local_570 = (float *)param_1[4];
-  local_56c = (float *)param_1[5];
-  local_554 = 0;
-  if (0 < param_1[1]) {
-    local_55c = 0;
-    pfVar10 = local_570 + 0x12;
-    pfVar11 = local_56c + 0xe;
-    local_574 = (float *)(param_2 + 8);
-    do {
-      iVar14 = param_1[7];
-      piVar5 = (int *)(param_1[6] + local_554 * 4);
-      iVar7 = *piVar5;
-      iVar12 = iVar7 + iVar14;
-      iVar13 = piVar5[1] + iVar14;
-      pfVar1 = (float *)(iVar12 + 0x40);
-      pfVar2 = (float *)(iVar12 + 0x50);
-      pfVar3 = (float *)(iVar13 + 0x40);
-      pfVar4 = (float *)(iVar13 + 0x50);
-      fVar6 = *(float*)&param_1[2] * *(float *)(*param_1 + 0x40);
-      fVar8 = *(float*)&param_1[3];
-      local_574[-2] =
-           *(float*)&param_1[2] * pfVar10[-0xf] -
-           (((((*(float *)(iVar13 + 0x58) * pfVar10[-8] + *(float *)(iVar12 + 0x58) * pfVar10[-0xc])
-              + (*(float *)(iVar12 + 0x48) - *(float *)(iVar13 + 0x48)) * pfVar10[-0x10]) * fVar6 +
-             (((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) * pfVar10[-8] +
-              (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) * pfVar10[-0xc]) +
-             ((*(float *)(iVar12 + 0x18) - *(float *)(iVar12 + 0x48)) -
-             (*(float *)(iVar13 + 0x18) - *(float *)(iVar13 + 0x48))) * pfVar10[-0x10]) * fVar8) +
-            (((*(float *)(iVar13 + 0x54) * pfVar10[-9] + *(float *)(iVar12 + 0x54) * pfVar10[-0xd])
-             + (*(float *)(iVar12 + 0x44) - *(float *)(iVar13 + 0x44)) * pfVar10[-0x11]) * fVar6 +
-            (((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54)) * pfVar10[-9] +
-             (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) * pfVar10[-0xd]) +
-            ((*(float *)(iVar12 + 0x14) - *(float *)(iVar12 + 0x44)) -
-            (*(float *)(iVar13 + 0x14) - *(float *)(iVar13 + 0x44))) * pfVar10[-0x11]) * fVar8)) +
-           (((*pfVar4 * pfVar10[-10] + *pfVar2 * pfVar10[-0xe]) + (*pfVar1 - *pfVar3) * *local_570)
-            * fVar6 +
-           fVar8 * (((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar10[-10] +
-                    (*(float *)(iVar12 + 0x20) - *pfVar2) * pfVar10[-0xe]) +
-                   ((*(float *)(iVar7 + 0x10 + iVar14) - *(float *)(iVar12 + 0x40)) -
-                   (*(float *)(iVar13 + 0x10) - *pfVar3)) * *local_570)));
-      fVar6 = *(float*)&param_1[2] * *(float *)(*param_1 + 0x40);
-      fVar8 = *(float*)&param_1[3];
-      local_574[-1] =
-           *(float*)&param_1[2] * pfVar10[-3] -
-           (((((*pfVar4 * pfVar10[2] + *pfVar2 * pfVar10[-2]) + (*pfVar1 - *pfVar3) * pfVar10[-6]) *
-              fVar6 + fVar8 * (((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar10[2] +
-                               (*(float *)(iVar12 + 0x20) - *pfVar2) * pfVar10[-2]) +
-                              ((*(float *)(iVar12 + 0x10) - *pfVar1) -
-                              (*(float *)(iVar13 + 0x10) - *pfVar3)) * pfVar10[-6])) +
-            ((((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) * pfVar10[4] +
-              (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) * *pfVar10) +
-             ((*(float *)(iVar12 + 0x18) - *(float *)(iVar12 + 0x48)) -
-             (*(float *)(iVar13 + 0x18) - *(float *)(iVar13 + 0x48))) * pfVar10[-4]) * fVar8 +
-            fVar6 * ((*(float *)(iVar12 + 0x48) - *(float *)(iVar13 + 0x48)) * pfVar10[-4] +
-                    (*(float *)(iVar13 + 0x58) * pfVar10[4] + *(float *)(iVar12 + 0x58) * *pfVar10))
-            )) + ((((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54)) * pfVar10[3] +
-                   (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) * pfVar10[-1]) +
-                  ((*(float *)(iVar12 + 0x14) - *(float *)(iVar12 + 0x44)) -
-                  (*(float *)(iVar13 + 0x14) - *(float *)(iVar13 + 0x44))) * pfVar10[-5]) * fVar8 +
-                 ((*(float *)(iVar12 + 0x44) - *(float *)(iVar13 + 0x44)) * pfVar10[-5] +
-                 (*(float *)(iVar13 + 0x54) * pfVar10[3] + *(float *)(iVar12 + 0x54) * pfVar10[-1]))
-                 * fVar6));
-      fVar6 = *(float*)&param_1[2] * *(float *)(*param_1 + 0x40);
-      fVar8 = *(float*)&param_1[3];
-      *local_574 = *(float*)&param_1[2] * pfVar10[9] -
-                   (((((*pfVar4 * pfVar10[0xe] + *pfVar2 * pfVar10[10]) +
-                      (*pfVar1 - *pfVar3) * pfVar10[6]) * fVar6 +
-                     fVar8 * (((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar10[0xe] +
-                              (*(float *)(iVar12 + 0x20) - *pfVar2) * pfVar10[10]) +
-                             ((*(float *)(iVar12 + 0x10) - *pfVar1) -
-                             (*(float *)(iVar13 + 0x10) - *pfVar3)) * pfVar10[6])) +
-                    (fVar6 * ((*(float *)(iVar13 + 0x58) * pfVar10[0x10] +
-                              *(float *)(iVar12 + 0x58) * pfVar10[0xc]) +
-                             (*(float *)(iVar12 + 0x48) - *(float *)(iVar13 + 0x48)) * pfVar10[8]) +
-                    fVar8 * (((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) *
-                              pfVar10[0x10] +
-                             (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) * pfVar10[0xc])
-                            + ((*(float *)(iVar12 + 0x18) - *(float *)(iVar12 + 0x48)) -
-                              (*(float *)(iVar13 + 0x18) - *(float *)(iVar13 + 0x48))) * pfVar10[8])
-                    )) + (((*(float *)(iVar13 + 0x54) * pfVar10[0xf] +
-                           *(float *)(iVar12 + 0x54) * pfVar10[0xb]) +
-                          (*(float *)(iVar12 + 0x44) - *(float *)(iVar13 + 0x44)) * pfVar10[7]) *
-                          fVar6 + fVar8 * (((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54))
-                                            * pfVar10[0xf] +
-                                           (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) *
-                                           pfVar10[0xb]) +
-                                          ((*(float *)(iVar12 + 0x14) - *(float *)(iVar12 + 0x44)) -
-                                          (*(float *)(iVar13 + 0x14) - *(float *)(iVar13 + 0x44))) *
-                                          pfVar10[7])));
-      local_574[1] = 0.0;
-      fVar8 = *(float *)(param_1[9] + 0x10 + local_55c);
-      iVar14 = param_1[9] + local_55c;
-      fVar9 = fVar8 * *(float *)(*param_1 + 0x40);
-      fVar6 = *(float *)(iVar14 + 0x14);
-      local_574[2] = fVar8 * pfVar11[-7] -
-                     ((((*pfVar4 * pfVar11[-10] + *pfVar2 * *local_56c) * fVar9 +
-                       ((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar11[-10] +
-                       (*(float *)(iVar12 + 0x20) - *pfVar2) * *local_56c) * fVar6) +
-                      (fVar9 * (*(float *)(iVar13 + 0x58) * pfVar11[-8] +
-                               *(float *)(iVar12 + 0x58) * pfVar11[-0xc]) +
-                      fVar6 * ((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) * pfVar11[-8]
-                              + (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) *
-                                pfVar11[-0xc]))) +
-                     (fVar9 * (*(float *)(iVar13 + 0x54) * pfVar11[-9] +
-                              *(float *)(iVar12 + 0x54) * pfVar11[-0xd]) +
-                     fVar6 * ((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54)) * pfVar11[-9]
-                             + (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) *
-                               pfVar11[-0xd])));
-      fVar6 = *(float *)(iVar14 + 0x28) * *(float *)(*param_1 + 0x40);
-      fVar8 = *(float *)(iVar14 + 0x2c);
-      local_574[3] = *(float *)(iVar14 + 0x28) * pfVar11[1] -
-                     ((((*pfVar4 * pfVar11[-2] + *pfVar2 * pfVar11[-6]) * fVar6 +
-                       ((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar11[-2] +
-                       (*(float *)(iVar12 + 0x20) - *pfVar2) * pfVar11[-6]) * fVar8) +
-                      (fVar6 * (*(float *)(iVar13 + 0x58) * *pfVar11 +
-                               *(float *)(iVar12 + 0x58) * pfVar11[-4]) +
-                      fVar8 * ((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) * *pfVar11 +
-                              (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) * pfVar11[-4])
-                      )) + (fVar6 * (*(float *)(iVar13 + 0x54) * pfVar11[-1] +
-                                    *(float *)(iVar12 + 0x54) * pfVar11[-5]) +
-                           fVar8 * ((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54)) *
-                                    pfVar11[-1] +
-                                   (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) *
-                                   pfVar11[-5])));
-      fVar6 = *(float *)(iVar14 + 0x40) * *(float *)(*param_1 + 0x40);
-      local_570 = local_570 + 0x24;
-      local_56c = local_56c + 0x18;
-      pfVar10 = pfVar10 + 0x24;
-      local_55c = local_55c + 0x4c;
-      fVar8 = *(float *)(iVar14 + 0x44);
-      local_554 = local_554 + 1;
-      local_574[4] = *(float *)(iVar14 + 0x40) * pfVar11[9] -
-                     ((((*pfVar4 * pfVar11[6] + *pfVar2 * pfVar11[2]) * fVar6 +
-                       ((*(float *)(iVar13 + 0x20) - *pfVar4) * pfVar11[6] +
-                       (*(float *)(iVar12 + 0x20) - *pfVar2) * pfVar11[2]) * fVar8) +
-                      (fVar6 * (*(float *)(iVar13 + 0x58) * pfVar11[8] +
-                               *(float *)(iVar12 + 0x58) * pfVar11[4]) +
-                      fVar8 * ((*(float *)(iVar13 + 0x28) - *(float *)(iVar13 + 0x58)) * pfVar11[8]
-                              + (*(float *)(iVar12 + 0x28) - *(float *)(iVar12 + 0x58)) * pfVar11[4]
-                              ))) +
-                     (fVar6 * (*(float *)(iVar13 + 0x54) * pfVar11[7] +
-                              *(float *)(iVar12 + 0x54) * pfVar11[3]) +
-                     fVar8 * ((*(float *)(iVar13 + 0x24) - *(float *)(iVar13 + 0x54)) * pfVar11[7] +
-                             (*(float *)(iVar12 + 0x24) - *(float *)(iVar12 + 0x54)) * pfVar11[3])))
-      ;
-      local_574[5] = 0.0;
-      pfVar11 = pfVar11 + 0x18;
-      local_574 = local_574 + 8;
-    } while (local_554 < param_1[1]);
-  }
-  return;
 }
 
 // @ 0x010af750

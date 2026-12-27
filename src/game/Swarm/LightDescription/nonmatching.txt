@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00a98d60 171 FloatVec push_back loop + penumbra option; store scheduling/register allocation differ (mine 221 vs 214). flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE

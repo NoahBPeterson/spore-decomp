@@ -914,16 +914,38 @@ void FUN_00afa290(EA::AutoRefCount_s00af_9aa0<SP::cInteractionAgent_s00af_9aa0>*
     *end = value;
   }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00afa380 {
+    virtual void s0();
+};
 // @ 0x00afa380
 SP::cActionCircle_s00af_9aa0::tSlot* FUN_00afa380(SP::cActionCircle_s00af_9aa0::tSlot* first, SP::cActionCircle_s00af_9aa0::tSlot* last, SP::cActionCircle_s00af_9aa0::tSlot* dst)
 {
-  while (first != last) {
-    dst->CopyConstruct(first);
-    first++;
-    dst++;
-  }
-  return dst;
+    if ((*(int*)&first) != (int)last) {
+        int t1006 = (*(int*)&dst) + 20;
+        int t1007 = (*(int*)&first) + 20;
+        do {
+            if ((*(int*)&dst) != 0) {
+                *(unsigned char*)((char*)((*(int*)&dst))) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)((*(int*)&first))));
+                int t1009 = *(int*)((char*)t1007 - 16);
+                *(int*)((char*)t1006 - 16) = t1009;
+                if (t1009 != 0) {
+                    ((il2c_vc0_s00afa380*)t1009)->s0();
+                }
+                *(int*)((char*)t1006 - 12) = *(int*)((char*)t1007 - 12);
+                *(float*)((char*)t1006 - 8) = (float)(*(float*)((char*)t1007 - 8));
+                *(float*)((char*)t1006 - 4) = (float)(*(float*)((char*)t1007 - 4));
+                *(float*)t1006 = (float)(*(float*)t1007);
+            }
+            (*(int*)&first) = (int)((*(int*)&first) + 24);
+            t1007 = t1007 + 24;
+            (*(int*)&dst) = (int)((*(int*)&dst) + 24);
+            t1006 = t1006 + 24;
+        } while ((*(int*)&first) != (int)last);
+        return (SP::cActionCircle_s00af_9aa0::tSlot*)((*(int*)&dst));
+    }
+    return (SP::cActionCircle_s00af_9aa0::tSlot*)((int)((*(int*)&dst)));
 }
 
 // @ 0x00afa430
@@ -1331,31 +1353,51 @@ extern "C" void HeapSiftDown_00afb8f0(int* first, int topPosition, int heapSize,
 }
 
 inline cSPQuaternion::cSPQuaternion() {}
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0156737c[];
+extern "C" unsigned char g_01567380[];
+extern "C" unsigned char g_01567384[];
+extern "C" unsigned char g_01567388[];
+extern "C" unsigned char g_0167aec4[];
+extern "C" unsigned char g_0167aec8[];
+extern "C" unsigned char g_0167aecc[];
 // @ 0x00afba10 ??0cActionCircle@SP@@QAE@XZ
 SP::cActionCircle::cActionCircle()
 {
-  mFacing.x = g_defCenter[0];
-  mFacing.y = g_defCenter[1];
-  mFacing.z = g_defCenter[2];
-  float negOne = g_fNegOne;
-  mRadius = negOne;
-  mSlotRadius = negOne;
-  mCenter.x = g_defCenter[0];
-  mCenter.y = g_defCenter[1];
-  mCenter.z = g_defCenter[2];
-  mAltitude = 0.0f;
-  mbRelative = false;
-  mOrientation.x = g_quatIdent[0];
-  mOrientation.y = g_quatIdent[1];
-  mOrientation.z = g_quatIdent[2];
-  float qw = g_quatIdent[3];
-  mAgents.mpBegin = 0;
-  mAgents.mpEnd = 0;
-  mAgents.mpCapacity = 0;
-  mOrientation.w = qw;
-  mSlots.mpBegin = 0;
-  mSlots.mpEnd = 0;
-  mSlots.mpCapacity = 0;
+    int t1002 = (int)this;
+    *(float*)t1002 = (float)(float)(*(float*)g_0167aec4);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 4) = (float)(float)(*(float*)g_0167aec8);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 8) = (float)(float)(*(float*)g_0167aecc);
+    float t1005 = (float)(-1.0f);
+    *(float*)((char*)t1002 + 12) = (float)t1005;
+    *(float*)((char*)t1002 + 16) = (float)t1005;
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 20) = (float)(float)(*(float*)g_0167aec4);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 24) = (float)(float)(*(float*)g_0167aec8);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 28) = (float)(float)(*(float*)g_0167aecc);
+    *(float*)((char*)t1002 + 32) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(unsigned char*)((char*)t1002 + 40) = (unsigned char)(0);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 44) = (float)(float)(*(float*)g_0156737c);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 48) = (float)(float)(*(float*)g_01567380);
+    _ReadWriteBarrier();
+    *(float*)((char*)t1002 + 52) = (float)(float)(*(float*)g_01567384);
+    _ReadWriteBarrier();
+    float t1014 = (float)(*(float*)g_01567388);
+    *(int*)((char*)t1002 + 60) = 0;
+    *(int*)((char*)t1002 + 64) = 0;
+    *(int*)((char*)t1002 + 68) = 0;
+    *(float*)((char*)t1002 + 56) = (float)t1014;
+    *(int*)((char*)t1002 + 80) = 0;
+    *(int*)((char*)t1002 + 84) = 0;
+    *(int*)((char*)t1002 + 88) = 0;
 }
 
 // @ 0x00afbad0
@@ -1365,81 +1407,104 @@ SP::cActionCircle_s00af_ab70::~cActionCircle_s00af_ab70()
   ((::AgentListStub*)&mAgents)->Destroy();
 }
 
+struct R_s00afbaf0 {
+    static float g_0156737c;
+    static float g_01567380;
+    static float g_01567384;
+    static float g_01567388;
+    static float g_0167aec4;
+    static float g_0167aec8;
+    static float g_0167aecc;
+};
+extern "C" unsigned char g_0154df28[];
+extern "C" int g_0156734c;
 // @ 0x00afbaf0
 cActionCircle::cActionCircle()
 {
-    mnField14 = 0;
-    mSlots.mpBegin = (tSlot*)((char*)this + 0x18);
-    mSlots.mpEnd = (tSlot*)((char*)this + 0x18);
-    mSlots.mpCap = (tSlot*)((char*)this + 0x38);
-    mfField4c = g_f2f1c;
-    mfField48 = g_f1_48;
-    mnField40 = 1;
-    mpField3c = &g_154df28;
-    mnField44 = 0;
-    mSlots2.mpBegin = 0;
-    mSlots2.mpCap = 0;
-    mf5c = 0.0f;
-    mn60 = 0;
-    mf64 = g_fSpace;
-    mf68 = g_fSpaceB;
-    mf6c = g_fSpaceC;
-    mf70 = g_fSpace;
-    mf74 = g_fSpaceB;
-    mf78 = g_fSpaceC;
-    mf7c = 0.0f;
-    mf80 = 0.0f;
-    mf84 = g_f1_48;
-    mf88 = g_f1_48;
-    mf8c = DAT_01485548;
-    mf90 = kUnsetFloat;
-    mf94 = g_f8a0;
-    mb98 = 0;
-    mf9c = g_f1_48;
-    mfa0 = g_fSpace;
-    mfa4 = g_fSpaceB;
-    mfa8 = g_fSpaceC;
-    mfac = kUnsetFloat;
-    mfb0 = kUnsetFloat;
-    mfb4 = g_fSpace;
-    mfb8 = g_fSpaceB;
-    mfbc = g_fSpaceC;
-    mfc0 = 0.0f;
-    mbc8 = 0;
-    mfcc = g_fVec7c;
-    mfd0 = g_fVec80;
-    mfd4 = g_fVec84;
-    mfd8 = g_fVec88;
-    mdc = 0;
-    me0 = 0;
-    me4 = 0;
-    mf0 = 0;
-    mf4 = 0;
-    mf8 = 0;
-    mf104 = g_fSpace;
-    mf108 = g_fSpaceB;
-    mf10c = g_fSpaceC;
-    mf110 = kUnsetFloat;
-    mf114 = kUnsetFloat;
-    mf118 = g_fSpace;
-    mf11c = g_fSpaceB;
-    mf120 = g_fSpaceC;
-    mbc12c = 0;
-    mf124 = 0.0f;
-    mf130 = g_fVec7c;
-    mf134 = g_fVec80;
-    mf138 = g_fVec84;
-    mf13c = g_fVec88;
-    m140 = 0;
-    m144 = 0;
-    m148 = 0;
-    m154 = 0;
-    m158 = 0;
-    m15c = 0;
-    m168 = 0;
-    m16c = 0;
-    m170 = 0;
-    mnField174 = g_nSlots++;
+    int t1001 = (int)this; int& t1001_r = t1001;
+    float f1 = 1.0f;
+    float f2 = 2.0f;
+    int n1 = 0;
+    *(int*)((char*)t1001 + 0x14) = n1;
+    float f3 = 0.0f;
+    float f4 = 0.25f;
+    int n2 = (int)(t1001_r + 24);
+    *(int*)t1001_r = n2;
+    *(int*)((char*)t1001_r + 4) = n2;
+    *(int*)((char*)t1001_r + 8) = n2 + 32;
+    *(float*)((char*)t1001_r + 0x4c) = f2;
+    *(float*)((char*)t1001_r + 0x48) = f1;
+    *(int*)((char*)t1001_r + 0x40) = 1;
+    *(int*)((char*)t1001_r + 0x3c) = (int)g_0154df28;
+    *(int*)((char*)t1001_r + 0x44) = n1;
+    *(int*)((char*)t1001_r + 0x50) = n1;
+    *(int*)((char*)t1001_r + 0x58) = n1;
+    *(int*)((char*)t1001_r + 0x5c) = n1;
+    *(int*)((char*)t1001_r + 0x60) = n1;
+    *(float*)((char*)t1001_r + 0x64) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x68) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x6c) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x70) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x74) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x78) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x7c) = f3;
+    *(float*)((char*)t1001_r + 0x80) = f3;
+    *(float*)((char*)t1001_r + 0x84) = f1;
+    *(float*)((char*)t1001_r + 0x88) = f1;
+    *(float*)((char*)t1001_r + 0x8c) = 1.5f;
+    float f5 = -1.0f;
+    *(float*)((char*)t1001_r + 0x90) = f5;
+    *(float*)((char*)t1001_r + 0x94) = f4;
+    *(unsigned char*)((char*)t1001_r + 0x98) = n1;
+    *(float*)((char*)t1001_r + 0x9c) = f1;
+    *(float*)((char*)t1001_r + 0xa0) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0xa4) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0xa8) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0xac) = f5;
+    *(float*)((char*)t1001_r + 0xb0) = f5;
+    *(float*)((char*)t1001_r + 0xb4) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0xb8) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0xbc) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0xc0) = f3;
+    *(unsigned char*)((char*)t1001_r + 0xc8) = n1;
+    *(float*)((char*)t1001_r + 0xcc) = R_s00afbaf0::g_0156737c;
+    *(float*)((char*)t1001_r + 0xd0) = R_s00afbaf0::g_01567380;
+    *(float*)((char*)t1001_r + 0xd4) = R_s00afbaf0::g_01567384;
+    float f6 = R_s00afbaf0::g_01567388;
+    *(int*)((char*)t1001_r + 0xdc) = n1;
+    *(int*)((char*)t1001_r + 0xe0) = n1;
+    *(int*)((char*)t1001_r + 0xe4) = n1;
+    *(float*)((char*)t1001_r + 0xd8) = f6;
+    *(int*)((char*)t1001_r + 0xf0) = n1;
+    *(int*)((char*)t1001_r + 0xf4) = n1;
+    *(int*)((char*)t1001_r + 0xf8) = n1;
+    *(float*)((char*)t1001_r + 0x104) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x108) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x10c) = R_s00afbaf0::g_0167aecc;
+    *(float*)((char*)t1001_r + 0x110) = f5;
+    *(float*)((char*)t1001_r + 0x114) = f5;
+    *(float*)((char*)t1001_r + 0x118) = R_s00afbaf0::g_0167aec4;
+    *(float*)((char*)t1001_r + 0x11c) = R_s00afbaf0::g_0167aec8;
+    *(float*)((char*)t1001_r + 0x120) = R_s00afbaf0::g_0167aecc;
+    *(unsigned char*)((char*)t1001_r + 0x12c) = n1;
+    *(float*)((char*)t1001_r + 0x124) = f3;
+    *(float*)((char*)t1001_r + 0x130) = R_s00afbaf0::g_0156737c;
+    *(float*)((char*)t1001_r + 0x134) = R_s00afbaf0::g_01567380;
+    *(float*)((char*)t1001_r + 0x138) = R_s00afbaf0::g_01567384;
+    float f7 = R_s00afbaf0::g_01567388;
+    *(int*)((char*)t1001_r + 0x140) = n1;
+    *(int*)((char*)t1001_r + 0x144) = n1;
+    *(int*)((char*)t1001_r + 0x148) = n1;
+    *(int*)((char*)t1001_r + 0x154) = n1;
+    *(int*)((char*)t1001_r + 0x158) = n1;
+    *(int*)((char*)t1001_r + 0x15c) = n1;
+    *(float*)((char*)t1001_r + 0x13c) = f7;
+    *(int*)((char*)t1001_r + 0x168) = n1;
+    *(int*)((char*)t1001_r + 0x16c) = n1;
+    *(int*)((char*)t1001_r + 0x170) = n1;
+    int n3 = g_0156734c;
+    *(int*)((char*)t1001_r + 0x174) = n3;
+    g_0156734c = n3 + 1;
 }
 
 // teardown of a creature-mode formation

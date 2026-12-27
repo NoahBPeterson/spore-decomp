@@ -1,4 +1,4 @@
-// src/game/Havok/_at_010b0000.cpp -- migrated from slice(s) s010b48b0, s010b3b20, s010b2890, s010b22a0, s010b17a0, s010b0b50 by tools/migrate/rewrite.py
+// src/game/Havok/_at_010b0000.cpp -- migrated from slice(s) s010b48b0, s010b3b20, s010b2890, s010b17a0, s010b0b50 by tools/migrate/rewrite.py
 // Object file: Havok/_at_010b0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
@@ -204,43 +204,6 @@ static __forceinline float jacLinearRow2(const float* A, const float* B, const f
 }
 // ---- items of slice s010b17a0 end
 
-// ---- items of slice s010b22a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-struct GskVertex
-{
-    char   pad00[0x10];
-    hkReal m_linear[3];      // +0x10 body 0 linear velocity
-    hkReal m_pad1c;
-    hkReal m_angular[3];     // +0x20 body 0 angular velocity
-    hkReal m_pad2c;
-    hkReal m_direction[3];   // +0x30 contact direction
-    hkReal m_invMass;        // +0x3c
-};
-struct GskContactList
-{
-    char   pad00[0x04];
-    int    m_count;          // +0x04 number of contacts
-    hkReal m_weight0;        // +0x08
-    hkReal m_weight1;        // +0x0c
-    int    m_vertexIndex[1]; // +0x10 two vertex indices per contact
-};
-struct GskRow
-{
-    hkReal m_pad00[3];       // +0x00
-    hkReal m_mass;           // +0x0c
-    hkReal m_vel0[3];        // +0x10 cached velocity of the first vertex
-    hkReal m_pad1c;
-    hkReal m_vel1[3];        // +0x20 cached velocity of the second vertex
-    hkReal m_pad2c;
-    hkReal m_normal[3];      // +0x30
-    hkReal m_impulse;        // +0x3c
-};
-struct GskSolverConfig
-{
-    char   pad00[0x40];
-    hkReal m_invMassScale;   // +0x40
-};
-// ---- items of slice s010b22a0 end
-
 // ---- items of slice s010b2890 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct Solver { char pad[0x40]; float dt; };
 struct Chain {
@@ -364,7 +327,6 @@ struct hkPoweredChainSolverInfo {
     hkVector8* m_velocities;                            // +0x28 (numConstraints + 1 entries)
     hkVector8* m_rhs;                                   // +0x2c
 };
-void __cdecl hkPoweredChain_CalculateVelocities(int* param_1, int param_2);  // 0x010adab0
 extern "C" void hkPoweredChain_OverwriteVelocityWithExplicitImpulse(int constraintIndex, int motorIndex,
                                                                     hkPoweredChainMotorInfo_s010b_3b20* motorInfo,
                                                                     hkVector8* rhs);
@@ -999,59 +961,6 @@ extern "C" int hkPoweredChain_JacobiBuild(int dummy, const hkJacobianStream* jac
     }
 }
 
-// @ 0x010b22a0
-void __cdecl GskSolver_Iterate(const GskSolverConfig* pConfig, GskVertex* pVertices, const GskContactList* pContacts, GskRow* pRows, hkReal* pAccumulators)
-{
-    const int count = pContacts->m_count;
-    hkReal* pImpulses = (hkReal*)((char*)pRows + count * 0x3c);
-    const hkReal massScale = pContacts->m_weight0 * pConfig->m_invMassScale;
-    const hkReal dt = pContacts->m_weight1;
-
-    // ---- forward pass: solve for every contact's impulse -------------------------------
-    for (int i = 0; i < count; ++i)
-    {
-        const GskRow* pRow = &pRows[i];
-        const GskVertex* pA = &pVertices[pContacts->m_vertexIndex[2 * i]];
-        const GskVertex* pB = &pVertices[pContacts->m_vertexIndex[2 * i + 1]];
-
-        // relative velocity of the pair along the contact direction
-        hkReal relVel = 0.0f;
-        hkReal response = 0.0f;
-        for (int c = 0; c < 3; ++c)
-        {
-            hkReal dv = (pA->m_linear[c] - pRow->m_vel0[c]) -
-                        (pB->m_linear[c] - pRow->m_vel1[c]);
-            relVel += dv * pRow->m_normal[c];
-            response += (pA->m_direction[c] * massScale + pB->m_direction[c]) *
-                        (pA->m_linear[c] + pB->m_linear[c]) * dt;
-        }
-
-        // the accumulated impulse of the previous contact feeds back into this one
-        hkReal impulse = ((relVel * massScale + response) -
-                          (i > 0 ? pImpulses[i - 1] * pRow[0].m_impulse : 0.0f)) /
-                         pRow->m_impulse;
-        pImpulses[i] = impulse;
-    }
-
-    // ---- backward pass: integrate the impulses back into the vertices -------------------
-    for (int i = count - 1; i >= 0; --i)
-    {
-        GskRow* pRow = &pRows[i];
-        GskVertex* pA = &pVertices[pContacts->m_vertexIndex[2 * i]];
-        GskVertex* pB = &pVertices[pContacts->m_vertexIndex[2 * i + 1]];
-        hkReal impulse = pImpulses[i];
-
-        for (int c = 0; c < 3; ++c)
-        {
-            pA->m_linear[c] += impulse * pA->m_invMass * pRow->m_normal[c];
-            pB->m_linear[c] -= impulse * pB->m_invMass * pRow->m_normal[c];
-            pA->m_angular[c] += impulse * pA->m_direction[c] * pRow->m_vel0[c];
-            pB->m_angular[c] += impulse * pB->m_direction[c] * pRow->m_vel1[c];
-        }
-        pAccumulators[i] += impulse;
-    }
-}
-
 // @ 0x010b2890
 void* ChainSolve(Solver* solver, char* bodies, Chain* chain, float* mat, float* out)
 {
@@ -1129,7 +1038,7 @@ void __cdecl hkPoweredChain_Solve(const hkPoweredChainSolverParams* params, char
         jac[2].m_angular[1].w = motorInfo.m_motors[2].m_targetVelocity + jac[2].m_angular[1].w;
     }
 
-    hkPoweredChain_CalculateVelocities((int*)&info, (int)info.m_rhs);
+    _hkPoweredChain_CalculateVelocities(&info, info.m_rhs);
 
     for (i = 0; i < info.m_numConstraints; i++) {
         for (int j = 0; j < 3; j++) {

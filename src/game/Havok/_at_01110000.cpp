@@ -292,6 +292,8 @@ class __declspec(align(16)) hkVector4_s00b6_5b10
 {
 public:
     hkReal x, y, z, w;
+    __forceinline hkReal& operator()(int i) { return (&x)[i]; }
+    __forceinline const hkReal& operator()(int i) const { return (&x)[i]; }
 
     void setRotatedDir(const hkRotation_s010a6b50& r, const hkVector4_s00b6_5b10& v);             // 0x010814a0
     void setTransformedPos(const hkTransform_s00b6_5b10& t, const hkVector4_s00b6_5b10& p);       // 0x01081360
@@ -329,10 +331,11 @@ class hkStepInfo_s0111_2950
     hkReal m_deltaTime;      // +0x8
     hkReal m_invDeltaTime;   // +0xc
 };
+class hkMotionState;
 struct hk4dGskVertexCollidePointsInput
 {
-    const void*  m_p0;          // 0x00  first swept shape (its transform is at +0x40)
-    const void*  m_p1;          // 0x04  second swept shape (its hkVector4 is at +0x80)
+    const hkMotionState* m_motionA;   // 0x00
+    const hkMotionState* m_motionB;   // 0x04
     hkReal*      m_points;      // 0x08  4 floats per collide point
     int          m_numPoints;   // 0x0c
     hkReal       m_0x10;        // 0x10
@@ -572,6 +575,15 @@ extern void __cdecl hk4dGskCollidePointsWithPlane(const hk4dGskVertexCollidePoin
 extern void __cdecl hkGsk_getClosestPointFromSimplex(const hkVector4_s00b6_5b10* verticesA, const hkVector4_s00b6_5b10* verticesBinA,
                                                      int dimA, int dimB, const hkVector4_s00b6_5b10& direction,
                                                      hkVector4_s00b6_5b10& pointOut, hkVector4_s00b6_5b10& normalOut);     // 0x0110d1d0
+static __forceinline float dot3_s0111(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+{
+    return a(0) * b(0) + a(1) * b(1) + a(2) * b(2);
+}
+static __forceinline void setCross_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b)
+{
+    o(0) = a(1) * b(2) - a(2) * b(1); o(1) = a(2) * b(0) - a(0) * b(2);
+    o(2) = a(0) * b(1) - a(1) * b(0); o(3) = 0.0f;
+}
 extern float __cdecl hkGsk_calcSeparatingVelocity(const hkVector4_s00b6_5b10* deltaAngles, const hkVector4_s00b6_5b10& normal,
                                                   const hkVector4_s00b6_5b10& position, const hkMotionState* motionA,
                                                   const hkMotionState* motionB, hkTime toi);
@@ -762,6 +774,8 @@ struct hkBool_s0111_5400
 struct hkVector4_s0111_5400
 {
     float x, y, z, w;
+    __forceinline float& operator()(int i) { return (&x)[i]; }
+    __forceinline const float& operator()(int i) const { return (&x)[i]; }
 
     hkVector4_s0111_5400 Sub(const hkVector4_s0111_5400& other) const;      // 011159c0
 };
@@ -805,36 +819,49 @@ struct hkMatrix3_s0111_5400
     void mul(const hkMatrix3_s0111_5400& other);
 };
 struct hkCdPointCollector_s0111_5400;
-struct hkAabbCastInput
-{
-    hkVector4_s0111_5400 m_aabb[2];      // 0x00 .. 0x1f
-    float     m_pad[6];       // 0x20 .. 0x37
-    void*     m_objA;         // 0x38
-    void*     m_shape;        // 0x3c
-};
-struct hkMoppAabbCastVirtualMachine_s0111_5400
-{
-    char      m_pad0[0x10];
-    void*     m_mopp;         // 0x10
-    float     m_invScale;     // 0x14
-    void*     m_param18;      // 0x18
-    float     m_f1c;          // 0x1c
-    float     m_f20;          // 0x20
-    void*     m_collector;    // 0x24
-    void*     m_collector2;   // 0x28
-    const hkAabbCastInput* m_input;   // 0x2c
-    void*     m_mopp_at_0x20; // mopp bytecode pointer
-
-    void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
-                  hkCdPointCollector_s0111_5400* collector2);
-
-};
 // a shape, of which only virtual slot 2 is used here
 struct hkShapeSlots_s0111
 {
     virtual void slot0();
     virtual void slot1();
-    virtual void* slot2();   // +0x08
+    virtual int slot2();   // +0x08
+};
+struct hkMoppCode_s0111_5400
+{
+    char      m_pad0[0x10];
+    hkVector4_s0111_5400 m_offset;   // 0x10, w is the scale
+    const unsigned char* m_data;     // 0x20
+};
+struct hkMoppShape_s0111_5400
+{
+    char      m_pad0[0x10];
+    const hkMoppCode_s0111_5400* m_code;   // 0x10
+};
+struct hkCastBody_s0111 { hkShapeSlots_s0111* m_shape; };
+struct hkMoppBody_s0111 { const hkMoppShape_s0111_5400* m_shape; };
+struct hkAabbCastInput
+{
+    hkVector4_s0111_5400 m_aabb[2];      // 0x00 .. 0x1f  from, to
+    hkVector4_s0111_5400 m_extents;      // 0x20
+    int       m_pad30;                   // 0x30
+    const hkCastBody_s0111* m_castBody;  // 0x34
+    const hkMoppBody_s0111* m_moppBody;  // 0x38
+};
+struct hkMoppAabbCastVirtualMachine_s0111_5400
+{
+    char      m_pad0[0x10];
+    const hkMoppCode_s0111_5400* m_mopp;   // 0x10
+    float     m_invScale;     // 0x14
+    int       m_castShapeType;      // 0x18
+    float     m_earlyOutFraction;   // 0x1c
+    float     m_bestFraction;       // 0x20
+    void*     m_collector;    // 0x24
+    void*     m_collector2;   // 0x28
+    const hkAabbCastInput* m_input;   // 0x2c
+
+    void aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector,
+                  hkCdPointCollector_s0111_5400* collector2);
+
 };
 static uchar s_moppMemReady;                 // 0x016e5ac1
 extern uchar hkThreadMemoryInit(int requirement);
@@ -1365,7 +1392,7 @@ public:
 	hkArray_s0111_b170<hkGeomEdge_s0111_b170> m_edges;      // +4
 
 	// 0x0111c740 (name guessed): rebuild this hull as a single line between two vertices.
-	__forceinline void initializeWithLine(unsigned short a, unsigned short b);
+	__forceinline void initializeWithLine(int a, int b);
 };
 struct hkGeomConvexHullTolerances_s0111_b170
 {
@@ -1459,6 +1486,7 @@ struct MoppCell
     __forceinline void setFromFloatBox(MoppNode* child, float* origin);
     __forceinline void computeShift();
 };
+struct MoppCell48 { int m_words[0x12]; };   // the part of a cell a child inherits
 struct MoppNode
 {
     char  pad00[4];
@@ -1490,11 +1518,12 @@ struct MoppCompiler
     float sat;                                    // +0x3c
     char  pad40[8];
     float minCell;                                // +0x48
+    int   pad4c;
     float scan[3];                                // +0x50
 
     void putByte(int b);                          // 0x0111eb70
     __forceinline void addJump(int a);
-    __forceinline void hasSpareLevels(char* out, MoppNode* node, MoppCell* build, MoppCell* in);
+    __forceinline bool hasSpareLevels(MoppNode* node, MoppCell* build, MoppCell* in);
     __forceinline void subdivideChunk(MoppCell* build, MoppCell* in, char* out);
     void FUN_0111d7f0(MoppCell* src, MoppCell* above);                            // 0x0111d7f0
     void FUN_0111d8e0(int p2, int p3, int p4, int p5, int p6);                    // 0x0111d8e0
@@ -1772,56 +1801,64 @@ static hkReal __forceinline GskContactOffset(const hkGskSolveBody* pBody, hkReal
     return v;
 }
 
-// @ 0x01112230
-// Build the collision frame of the two swept vertices at time t.  Mirrors the slice source exactly;
-// the _2230 stand-ins above have the same layouts as the slice's hkVector4/hkRotation/hkTransform.
-void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& in,
-                                        hkReal t,
-                                        hk4dGskCollideMatrices& out)
+// Vector helpers of the vertex collider, written the way the compiler needs them: .x reads for the copies and
+// plain differences, four temporaries for the difference taken in place.
+static __forceinline void copy4_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& v) { o.x = v.x; o.y = v.y; o.z = v.z; o.w = v.w; }
+static __forceinline void sub4_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b) { o.x = a.x - b.x; o.y = a.y - b.y; o.z = a.z - b.z; o.w = a.w - b.w; }
+static __forceinline void subFrom4_s0111(hkVector4_s00b6_5b10& o, const hkVector4_s00b6_5b10& b)
 {
-    const hkStepInfo_s0111_2950* swept = in.m_swept;
+    const float x = o.x - b.x, y = o.y - b.y, z = o.z - b.z, w = o.w - b.w;
+    o.x = x; o.y = y; o.z = z; o.w = w;
+}
+static __forceinline void negate4_s0111(hkVector4_s00b6_5b10& o) { o.x = -o.x; o.y = -o.y; o.z = -o.z; o.w = -o.w; }
+static __forceinline float dot3v_s0111(const hkVector4_s00b6_5b10& a, const hkVector4_s00b6_5b10& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline float min2_s0111(float a, float b) { return a < b ? a : b; }
+static __forceinline float max2_s0111(float a, float b) { return a > b ? a : b; }
+static __forceinline void rotateInverse_s0111(hkVector4_s00b6_5b10* out, const hkMatrix3_s0111_2230& matrix, const hkVector4_s00b6_5b10* in)
+{
+    hkVector4_s00b6_5b10 c[3];
+    copy4_s0111(c[0], matrix.m_col0);
+    copy4_s0111(c[1], matrix.m_col1);
+    copy4_s0111(c[2], matrix.m_col2);
+    for (int i = 0; i < 2; ++i)
+    {
+        const float vx = in[i](0), vy = in[i](1), vz = in[i](2);
+        out[i](0) = c[0](1) * vy + (c[0](0) * vx + c[0](2) * vz);
+        out[i](1) = c[1](0) * vx + c[1](1) * vy + c[1](2) * vz;
+        out[i](2) = c[2](0) * vx + c[2](1) * vy + c[2](2) * vz;
+        out[i](3) = 0.0f;
+    }
+}
 
-    hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)((const char*)in.m_p0 + 0x40),
-                                  swept->m_startTime, t * swept->m_deltaTime, out.m_0x00);
-    hkSweptTransformUtil::lerp2Ha(*(const hkSweptTransform*)((const char*)in.m_p1 + 0x40),
-                                  swept->m_startTime, t * swept->m_deltaTime, out.m_0x40);
-
+// @ 0x01112230
+void __cdecl hk4dGskCollideInitMatrices(const hk4dGskVertexCollidePointsInput& in, hkReal t, hk4dGskCollideMatrices& out)
+{
+    {
+        const hkStepInfo_s0111_2950& step = *in.m_swept;
+        const float time = t * step.m_deltaTime;
+        hkSweptTransformUtil::lerp2Ha(in.m_motionA->m_sweptTransform, step.m_startTime, time, out.m_0x00);
+        hkSweptTransformUtil::lerp2Ha(in.m_motionB->m_sweptTransform, step.m_startTime, time, out.m_0x40);
+    }
     out.m_0x80.setMulInverseMul(out.m_0x00, out.m_0x40);
     out.m_0xc0.setRotatedDir(out.m_0x80.m_rotation, in.m_0x20);
     out.m_0xd0.setTransformedPos(out.m_0x80, in.m_0x30);
-    out.m_0xc0.w = -in.m_0x14;
+    out.m_0xc0(3) = -in.m_0x14;
 
-    const hkRotation_s010a6b50& rotA = out.m_0x00.m_rotation;
-    const hkRotation_s010a6b50& rotI = in.m_0x50.m_rotation;
+    const hkVector4_s00b6_5b10& centreA = in.m_motionA->m_sweptTransform.m_centerOfMassLocal;
+    hkVector4_s00b6_5b10 edges[2];
+    rotateInverse_s0111(edges, out.m_0x00.m_rotation, &in.m_0x50.m_rotation.m_col1);
+    sub4_s0111(out.m_0xf0, edges[1], edges[0]);
 
-    const hkReal r1x = rotI.m_col1.x;
-    const hkReal r1y = rotI.m_col1.y;
-    const hkReal r1z = rotI.m_col1.z;
-    const hkReal r2x = rotI.m_col2.x;
-    const hkReal r2y = rotI.m_col2.y;
-    const hkReal r2z = rotI.m_col2.z;
+    out.m_0x100.setTransformedPos(out.m_0x80, in.m_motionB->m_sweptTransform.m_centerOfMassLocal);
 
-    const hkReal d0 = r1y * rotA.m_col0.y + (rotA.m_col0.x * r1x + rotA.m_col0.z * r1z);
-    const hkReal d1 = rotA.m_col1.x * r1x + (rotA.m_col1.y * r1y + rotA.m_col1.z * r1z);
-    const hkReal d2 = rotA.m_col2.x * r1x + (rotA.m_col2.y * r1y + rotA.m_col2.z * r1z);
-
-    out.m_0xf0.w = 0.0f;
-    out.m_0xf0.x = (r2y * rotA.m_col0.y + (rotA.m_col0.x * r2x + rotA.m_col0.z * r2z)) - d0;
-    out.m_0xf0.y = (rotA.m_col1.x * r2x + (rotA.m_col1.y * r2y + rotA.m_col1.z * r2z)) - d1;
-    out.m_0xf0.z = (rotA.m_col2.x * r2x + (rotA.m_col2.y * r2y + rotA.m_col2.z * r2z)) - d2;
-
-    out.m_0x100.setTransformedPos(out.m_0x80,
-                                  *(const hkVector4_s00b6_5b10*)((const char*)in.m_p1 + 0x80));
-
-    const hkReal dx = out.m_0x100.x - *(const hkReal*)((const char*)in.m_p0 + 0x80);
-    const hkReal dy = out.m_0x100.y - *(const hkReal*)((const char*)in.m_p0 + 0x84);
-    const hkReal dz = out.m_0x100.z - *(const hkReal*)((const char*)in.m_p0 + 0x88);
-
+    hkVector4_s00b6_5b10 cross;
+    {
+        hkVector4_s00b6_5b10 arm;
+        sub4_s0111(arm, out.m_0x100, centreA);
+        setCross_s0111(cross, arm, edges[0]);
+    }
     out.m_0xe0.setRotatedInverseDir(out.m_0x00.m_rotation, in.m_0x50.m_rotation.m_col0);
-    out.m_0xe0.w = out.m_0xe0.w;    // the original re-reads and re-stores this slot here
-    out.m_0xe0.x = out.m_0xe0.x - (dy * d2 - dz * d1);
-    out.m_0xe0.y = out.m_0xe0.y - (dz * d0 - d2 * dx);
-    out.m_0xe0.z = out.m_0xe0.z - (d1 * dx - dy * d0);
+    subFrom4_s0111(out.m_0xe0, cross);
 }
 
 // @ 0x01112490
@@ -1885,108 +1922,83 @@ float __cdecl hk4dGskCollidePointWithPlaneFinal(const hk4dGskVertexCollidePoints
 // @ 0x01112600
 extern "C" void __cdecl hk4dGskCollidePointsWithPlane(const hk4dGskVertexCollidePointsInput& in, const hkReal* plane, hk4dGskVertexCollidePointsOutput& out)
 {
-    hk4dGskCollideMatrices m;
-
-    hkReal t    = in.m_0x50.m_translation.x;
-    hkReal tEnd = 1.0f;
+    const hk4dGskTolerances& tol = *(const hk4dGskTolerances*)plane;
+    hkReal t = in.m_0x50.m_translation.x;
     hkReal tPrev = t;
+    hkReal tEnd = 1.0f;
 
     for (;;)
     {
+        hk4dGskCollideMatrices m;
         hk4dGskCollideInitMatrices(in, t, m);
 
-        const hkReal dt = tEnd - t;
-        int remaining = in.m_numPoints;
-        hkReal* point = in.m_points;
-        const hkReal thickness = in.m_0x44;
+        hkVector4_s00b6_5b10* point = (hkVector4_s00b6_5b10*)in.m_points;
+        hkVector4_s00b6_5b10* active = point;
         hkReal tNext = tEnd;
+        const hkReal dt = tEnd - t;
+        const hkReal maxMove = dt * in.m_0x44;
 
-        if (remaining > 0)
+        for (int i = in.m_numPoints - 1; i >= 0; --i, ++point)
         {
-            hkReal* hit = point + 2;
-            do
+            hkReal dist;
             {
-                const hkReal fDist = ((point[0] - m.m_0xd0.x) * m.m_0xc0.x +
-                                      (m.m_0xc0.y * (point[1] - m.m_0xd0.y) +
-                                       m.m_0xc0.z * (point[2] - m.m_0xd0.z)))
-                                     + m.m_0xc0.w;
+                hkVector4_s00b6_5b10 diff;
+                sub4_s0111(diff, *point, m.m_0xd0);
+                dist = dot3v_s0111(m.m_0xc0, diff) + m.m_0xc0.w;
+            }
+            if (maxMove + tol.m_0x00 < dist)
+                continue;
 
-                // The three guards are written as negated strict comparisons: MSVC's
-                // "test ah,5; jnp" idiom tests for an *ordered* less-than, so the body is
-                // still entered when an operand is NaN.  Written as `<=`/`>=` the compiler
-                // folds "unordered" into the taken branch and the behaviour diverges.
-                if (!(dt * thickness + plane[0] < fDist))
-                {
-                    const hkReal fSlope =
-                        ((m.m_0xf0.z * (point[1] - m.m_0x100.y) - m.m_0xf0.y * (point[2] - m.m_0x100.z)) - m.m_0xe0.x) * m.m_0xc0.x +
-                        (((m.m_0xf0.x * (point[2] - m.m_0x100.z) - m.m_0xf0.z * (point[0] - m.m_0x100.x)) - m.m_0xe0.y) * m.m_0xc0.y +
-                         ((m.m_0xf0.y * (point[0] - m.m_0x100.x) - m.m_0xf0.x * (point[1] - m.m_0x100.y)) - m.m_0xe0.z) * m.m_0xc0.z);
+            hkReal slope;
+            {
+                hkVector4_s00b6_5b10 arm;
+                sub4_s0111(arm, *point, m.m_0x100);
+                hkVector4_s00b6_5b10 velocity;
+                setCross_s0111(velocity, arm, m.m_0xf0);
+                subFrom4_s0111(velocity, m.m_0xe0);
+                slope = dot3v_s0111(velocity, m.m_0xc0);
+            }
+            if ((dist - tol.m_0x00) + slope * dt > dt * in.m_0x18 * dt * 0.5f)
+                continue;
 
-                    if (!(fSlope * dt + (fDist - plane[0]) > ((dt * in.m_0x18) * dt) * 0.5f))
-                    {
-                        if (fDist < plane[0])
-                        {
-                            tEnd = hk4dGskCollidePointWithPlaneFinal(in, *(const hk4dGskTolerances*)plane,
-                                                                     *(const hkVector4_s00b6_5b10*)point,
-                                                                     tPrev, t, point[3],
-                                                                     fDist, fSlope, out);
-                        }
-                        else
-                        {
-                            const hkReal s0 = point[0];
-                            const hkReal s1 = point[1];
-                            const hkReal s2 = point[2];
-                            const hkReal s3 = point[3];
-                            point[0] = hit[-2];
-                            point[1] = hit[-1];
-                            point[2] = hit[0];
-                            point[3] = hit[1];
-                            hit[-2] = s0;
-                            hit[-1] = s1;
-                            hit[0]  = s2;
-                            hit[1]  = s3;
-                            hit[1]  = fDist;
-                            hit += 4;
+            if (dist < tol.m_0x00)
+            {
+                { const hkReal pointRadius = point->w; tEnd = hk4dGskCollidePointWithPlaneFinal(in, tol, *point, tPrev, t, pointRadius, dist, slope, out); }
+                continue;
+            }
 
-                            hkReal d2 = (fDist - plane[1]) * in.m_0x1c;
-                            d2 = d2 + d2;
-                            if (!(d2 > dt * dt))
-                            {
-                                const hkReal halfWidth = (plane[0] - plane[1]) * in.m_0x1c;
-                                d2 = sqrtf(d2);
-                                const hkReal radius = fSlope * in.m_0x1c;
-                                if (fSlope < 0.0f)
-                                {
-                                    if (d2 < -radius)
-                                        d2 = -radius;
-                                }
-                                else
-                                {
-                                    d2 = (radius + radius) + d2;
-                                }
+            {
+                const hkVector4_s00b6_5b10 swapped = *point;
+                copy4_s0111(*point, *active);
+                copy4_s0111(*active, swapped);
+                (*active)(3) = dist;
+                ++active;
+            }
 
-                                if (!(d2 > dt))
-                                {
-                                    d2 = sqrtf(halfWidth + halfWidth) + d2;
-                                    if (!(d2 > plane[2]))
-                                        d2 = plane[2];
-                                    d2 = d2 + t;
-                                    if (!(tNext < d2))
-                                        tNext = d2;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                point += 4;
-                remaining--;
-            } while (remaining != 0);
+            const hkReal angular = (dist - tol.m_0x04) * in.m_0x1c;
+            hkReal time = angular + angular;
+            if (time > dt * dt)
+                continue;
+            const hkReal part = (tol.m_0x00 - tol.m_0x04) * in.m_0x1c;
+            const hkReal rest = part + part;
+            time = sqrtf(time);
+            if (slope >= 0.0f)
+                time = 2.0f * (slope * in.m_0x1c) + time;
+            else
+                time = max2_s0111(-(slope * in.m_0x1c), time);
+            if (time > dt)
+                continue;
+            time = time + sqrtf(rest);
+            time = max2_s0111(time, tol.m_0x08);
+            time = time + t;
+            if (!(tNext < time))
+                tNext = time;
         }
 
-        if (tEnd < t || (t == tNext && tEnd <= t))
-            break;
-
+        if (t > tEnd)
+            return;
+        if (t == tNext && t >= tEnd)
+            return;
         tPrev = t;
         t = tNext;
     }
@@ -2413,7 +2425,7 @@ struct hkContactFeaturePair_s0111_13e90
 struct hkContactTriangle
 {
     uint8_t m_pad[0x10];
-    hkVector4_s00b6_5b10 m_v0, m_v1, m_v2;
+    hkVector4_s00b6_5b10 m_vertices[3];
 };
 
 // @ 0x01113e90  hkContactFeaturePair::buildFromBodyPair
@@ -2461,61 +2473,54 @@ void hkContactFeaturePair_s0111_13e90::buildFromBodyPair(hkBody* bodyA, hkBody* 
 }
 
 // @ 0x01113fd0  hkContactFeaturePair::buildFromTriangle
-void hkContactFeaturePair_s0111_13e90::buildFromTriangle(hkBody* body, const void* triangle,
-                                                         const hkTransform_s00b6_5b10* xform)
+void hkContactFeaturePair_s0111_13e90::buildFromTriangle(hkBody* body, const void* triangle, const hkTransform_s00b6_5b10* xform)
 {
     const hkContactTriangle* tri = (const hkContactTriangle*)triangle;
-
     m_featureB = 0;
     m_indexA = 0x10;
     m_indexB = 0x20;
 
-    hkVector4_s00b6_5b10 v0;
-    hkVector4_s00b6_5b10 v1;
-    hkVector4_s00b6_5b10 v2;
-    v0.setTransformedPos(*xform, tri->m_v0);
-    v1.setTransformedPos(*xform, tri->m_v1);
-    v2.setTransformedPos(*xform, tri->m_v2);
-
-    hkVector4_s00b6_5b10 e1;
-    hkVector4_s00b6_5b10 e2;
-    e1.x = v1.x - v0.x;
-    e1.y = v1.y - v0.y;
-    e1.z = v1.z - v0.z;
-    e1.w = v1.w - v0.w;
-    e2.x = v2.x - v1.x;
-    e2.y = v2.y - v1.y;
-    e2.z = v2.z - v1.z;
-    e2.w = v2.w - v1.w;
-
-    hkVector4_s00b6_5b10 normal;
-    normal.x = e1.y * e2.z - e2.y * e1.z;
-    normal.y = e1.z * e2.x - e2.z * e1.x;
-    normal.z = e2.y * e1.x - e1.y * e2.x;
-    normal.w = 0.0f;
-
-    hkVector4_s00b6_5b10 bodyPos;
-    body->vt2c(bodyPos);
-    float dx = bodyPos.x - v0.x;
-    float dy = bodyPos.y - v0.y;
-    float dz = bodyPos.z - v0.z;
-    if (normal.x * dx + (normal.y * dy + normal.z * dz) < 0.0f)
+    hkVector4_s00b6_5b10 vertices[3];
     {
-        normal.x = -normal.x;
-        normal.y = -normal.y;
-        normal.z = -normal.z;
-        normal.w = -normal.w;
+        hkVector4_s00b6_5b10 m[4];
+        copy4_s0111(m[0], xform->m_rotation.m_col0);
+        copy4_s0111(m[1], xform->m_rotation.m_col1);
+        copy4_s0111(m[2], xform->m_rotation.m_col2);
+        copy4_s0111(m[3], xform->m_translation);
+        for (int i = 0; i < 3; ++i)
+        {
+            const float vx = tri->m_vertices[i](0), vy = tri->m_vertices[i](1), vz = tri->m_vertices[i](2);
+            vertices[i](0) = m[0](0) * vx + m[1](0) * vy + m[2](0) * vz + m[3](0);
+            vertices[i](1) = m[0](1) * vx + m[1](1) * vy + m[2](1) * vz + m[3](1);
+            vertices[i](2) = m[0](2) * vx + m[1](2) * vy + m[2](2) * vz + m[3](2);
+            vertices[i](3) = 0.0f;
+        }
     }
 
-    hkVector4_s00b6_5b10 out;
-    body->vt24(normal, out);
-
-    m_featureA = *(const uint16_t*)&out.w;
+    hkVector4_s00b6_5b10 normal;
+    {
+        hkVector4_s00b6_5b10 edge0;
+        hkVector4_s00b6_5b10 edge1;
+        sub4_s0111(edge0, vertices[1], vertices[0]);
+        sub4_s0111(edge1, vertices[2], vertices[1]);
+        setCross_s0111(normal, edge0, edge1);
+    }
+    {
+        hkVector4_s00b6_5b10 centre;
+        body->vt2c(centre);
+        subFrom4_s0111(centre, vertices[0]);
+        if (dot3v_s0111(centre, normal) < 0.0f)
+            negate4_s0111(normal);
+    }
+    hkVector4_s00b6_5b10 support;
+    body->vt24(normal, support);
+    m_featureA = *(const uint16_t*)&support.w;
     m_typeA = 1;
     m_typeB = 3;
     m_idA = body->vt30();
     m_idB = 3;
 }
+
 // ---- items of slice s01113e90 end
 
 // @ 0x01114370
@@ -2943,96 +2948,107 @@ void hkMoppAabbCastVirtualMachine::cast(const hkMoppXform* xf, const uint8_t* pc
     }
 }
 
+static __forceinline void setCols_s0111(hkMatrix3_s0111_5400& m, const float* a, const float* b, const float* c)
+{
+    m.m_row[0].x = a[0]; m.m_row[0].y = b[0]; m.m_row[0].z = c[0]; m.m_row[0].w = 0.0f;
+    m.m_row[1].x = a[1]; m.m_row[1].y = b[1]; m.m_row[1].z = c[1]; m.m_row[1].w = 0.0f;
+    m.m_row[2].x = a[2]; m.m_row[2].y = b[2]; m.m_row[2].z = c[2]; m.m_row[2].w = 0.0f;
+}
+static __forceinline void setDiag_s0111(hkMatrix3_s0111_5400& m, float x, float y, float z)
+{
+    m.m_row[0].x = 0.0f; m.m_row[0].y = 0.0f; m.m_row[0].z = 0.0f; m.m_row[0].w = 0.0f;
+    m.m_row[1].x = 0.0f; m.m_row[1].y = 0.0f; m.m_row[1].z = 0.0f; m.m_row[1].w = 0.0f;
+    m.m_row[2].x = 0.0f; m.m_row[2].y = 0.0f; m.m_row[2].z = 0.0f; m.m_row[2].w = 0.0f;
+    m.m_row[0].x = x; m.m_row[1].y = y; m.m_row[2].z = z;
+}
+static __forceinline void set4_s0111(hkVector4_s0111_5400& v, float x, float y, float z, float w) { v.x = x; v.y = y; v.z = z; v.w = w; }
+static __forceinline void add4_s0111(hkVector4_s0111_5400& v, const hkVector4_s0111_5400& a) { v.x += a.x; v.y += a.y; v.z += a.z; v.w += a.w; }
+static __forceinline void copy4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a) { o.x = a.x; o.y = a.y; o.z = a.z; o.w = a.w; }
+static __forceinline void setAdd4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b)
+{
+    o(0) = a(0) + b(0); o(1) = a(1) + b(1); o(2) = a(2) + b(2); o(3) = a(3) + b(3);
+}
+static __forceinline void setSub4_s0111(hkVector4_s0111_5400& o, const hkVector4_s0111_5400& a, const hkVector4_s0111_5400& b)
+{
+    o(0) = a(0) - b(0); o(1) = a(1) - b(1); o(2) = a(2) - b(2); o(3) = a(3) - b(3);
+}
+static __forceinline void mul4_s0111(hkVector4_s0111_5400& o, const float& s) { o(0) *= s; o(1) *= s; o(2) *= s; o(3) *= s; }
+static __forceinline void setZero4_s0111(float* v) { v[3] = 0.0f; v[2] = 0.0f; v[1] = 0.0f; v[0] = 0.0f; }
+static __forceinline void setMul4_s0111(hkVector4_s0111_5400& o, const float& s, const hkVector4_s0111_5400& a)
+{
+    o.x = s * a.x; o.y = s * a.y; o.z = s * a.z; o.w = s * a.w;
+}
+static __forceinline int scaleToInt2_s0111(float s, const float& v) { return hkMath::hkFloatToInt(s * v); }
+static __forceinline int min2i_s0111(int a, int b) { return a < b ? a : b; }
+static __forceinline int max2i_s0111(int a, int b) { return a > b ? a : b; }
+static __forceinline uint32_t min2u_s0111(uint32_t a, uint32_t b) { return a < b ? a : b; }
+static __forceinline uint32_t max2u_s0111(uint32_t a, uint32_t b) { return a > b ? a : b; }
+
+
 // @ 0x01115400
 void hkMoppAabbCastVirtualMachine_s0111_5400::aabbCast(const hkAabbCastInput& input, hkCdPointCollector_s0111_5400& collector, hkCdPointCollector_s0111_5400* collector2)
 {
-    if (s_moppMemReady == 0 &&
-        (s_moppMemReady = hkThreadMemoryInit(4), s_moppMemReady == 0))
+    if (s_moppMemReady == 0 && (s_moppMemReady = hkThreadMemoryInit(4)) == 0)
         return;
 
     m_input = &input;
-
-    void* shape = (void*)input.m_shape;
-    void* moppVt = *(void**)*(void**)((const char*)&input + 0x38);
-    m_mopp = *(void**)((const char*)moppVt + 0x10);
-
+    m_mopp = input.m_moppBody->m_shape->m_code;
     m_collector = &collector;
     m_collector2 = collector2;
+    m_castShapeType = input.m_castBody->m_shape->slot2();
+    m_earlyOutFraction = 1.0f;
+    m_bestFraction = 1.0f;
 
-    void* p1 = *(void**)((const char*)&input + 0x34);
-    void* shapeObj = *(void**)p1;
-    m_param18 = ((hkShapeSlots_s0111*)shapeObj)->slot2();
-
-    m_f1c = 1.0f;
-    m_f20 = 1.0f;
-
-    const char* m = (const char*)m_mopp;
-    m_mopp_at_0x20 = *(void**)(m + 0x20);
-    hkVector4_s0111_5400 offset;
-    offset.x = 0.0f;
-    offset.y = 0.0f;
-    offset.z = 0.0f;
-    offset.w = 0.0f;
-
-    float w = *(float*)(m + 0x1c);
-    m_invScale = 1.0f / w;
-
-    float t = w * 1.5258789e-05f;
-    hkVector4_s0111_5400 tmp;
-    tmp.x = t * input.m_aabb[1].x;
-    tmp.y = t * input.m_aabb[1].y;
-    tmp.z = t * input.m_aabb[1].z;
-    tmp.w = t * input.m_aabb[1].w;
-
-    float sum = (input.m_aabb[1].z + input.m_aabb[1].y + input.m_aabb[1].x) * 3.0f;
-
-    hkVector4_s0111_5400 pts[2];
-    pts[0].x = (input.m_aabb[0].x - *(float*)(m + 0x10)) * t;
-    pts[0].y = (input.m_aabb[0].y - *(float*)(m + 0x14)) * t;
-    pts[0].z = (input.m_aabb[0].z - *(float*)(m + 0x18)) * t;
-    pts[0].w = (input.m_aabb[0].w - *(float*)(m + 0x1c)) * t;
-    pts[1].x = (input.m_aabb[1].x - *(float*)(m + 0x10)) * t;
-    pts[1].y = (input.m_aabb[1].y - *(float*)(m + 0x14)) * t;
-    pts[1].z = (input.m_aabb[1].z - *(float*)(m + 0x18)) * t;
-    pts[1].w = (input.m_aabb[1].w - *(float*)(m + 0x1c)) * t;
-
-    (void)shape;
-    (void)sum;
-    ((hkMoppAabbCastVirtualMachine*)this)->cast((hkMoppXform const*)&offset, (const uchar*)(const char*)m_mopp_at_0x20, (float*)pts);
+    __declspec(align(16)) hkMoppXform state;
+    __declspec(align(16)) hkVector4_s0111_5400 pts[2];
+    const unsigned char* data = m_mopp->m_data;
+    setZero4_s0111(state.o);
+    m_invScale = 1.0f / m_mopp->m_offset.w;
+    state.m_scale = m_mopp->m_offset.w * 1.5258789e-05f;
+    setMul4_s0111(*(hkVector4_s0111_5400*)state.f, state.m_scale, input.m_extents);
+    state.f[4] = (input.m_extents.z + input.m_extents.y + input.m_extents.x) * 3.0f;
+    setSub4_s0111(pts[0], input.m_aabb[0], m_mopp->m_offset);
+    setSub4_s0111(pts[1], input.m_aabb[1], m_mopp->m_offset);
+    mul4_s0111(pts[0], state.m_scale);
+    mul4_s0111(pts[1], state.m_scale);
+    state.m_primOffset = 0;
+    state.m_idx = 0;
+    state.m_prop[0] = 0;
+    ((hkMoppAabbCastVirtualMachine*)this)->cast(&state, data, &pts[0].x);
 }
 
 // @ 0x011155b0
 void quickSortVector4(hkVector4_s0111_5400* base, int lo, int hi, hkVector4Less less)
 {
-    int i;
-    int j;
     do
     {
-        hkVector4_s0111_5400 pivot = base[(lo + hi) >> 1];
-        i = lo;
-        j = hi;
+        int i = hi;
+        int j = lo;
+        __declspec(align(16)) hkVector4_s0111_5400 pivot; copy4_s0111(pivot, base[(lo + hi) >> 1]);
         do
         {
-            while (less(base[i], pivot))
-                ++i;
-            while (less(pivot, base[j]))
-                --j;
-            if (j < i)
+            while (less(base[j], pivot))
+                ++j;
+            while (less(pivot, base[i]))
+                --i;
+            if (i < j)
                 break;
-            if (j != i)
+            if (i != j)
             {
-                hkVector4_s0111_5400 t = base[j];
-                base[j] = base[i];
-                base[i] = t;
+                hkVector4_s0111_5400 swapped;
+                copy4_s0111(swapped, base[i]);
+                copy4_s0111(base[i], base[j]);
+                copy4_s0111(base[j], swapped);
             }
-            --j;
-            ++i;
-        } while (i <= j);
-
-        if (lo < j)
-            quickSortVector4(base, lo, j, less);
-        lo = i;
-    } while (hi > i);
+            --i;
+            ++j;
+        } while (j <= i);
+        if (lo < i)
+            quickSortVector4(base, lo, i, less);
+        if (j >= hi)
+            return;
+        lo = j;
+    } while (true);
 }
 
 // @ 0x01115730
@@ -3179,279 +3195,62 @@ void quickSortWeightedNeighbour(WeightedNeighbour* base, int lo, int hi, Weighte
 // @ 0x01115d00
 void hkGeomConvexHullBuilder::getAabb(const hkArrayVector4& verts, hkAabb_s0111_5400& aabb)
 {
-    if (verts.m_size < 1)
+    if (verts.m_size <= 0)
         return;
 
-    const hkVector4_s0111_5400& first = verts.m_data[0];
-    aabb.m_min = first;
-    aabb.m_max = first;
+    copy4_s0111(aabb.m_min, verts.m_data[0]);
+    copy4_s0111(aabb.m_max, verts.m_data[0]);
 
     for (int i = 0; i < verts.m_size; ++i)
     {
-        const hkVector4_s0111_5400& v = verts.m_data[i];
-        if (v.x < aabb.m_min.x) aabb.m_min.x = v.x;
-        if (v.x > aabb.m_max.x) aabb.m_max.x = v.x;
-        if (v.y < aabb.m_min.y) aabb.m_min.y = v.y;
-        if (v.y > aabb.m_max.y) aabb.m_max.y = v.y;
-        if (v.z < aabb.m_min.z) aabb.m_min.z = v.z;
-        if (v.z > aabb.m_max.z) aabb.m_max.z = v.z;
+        aabb.m_min.x = min2_s0111(aabb.m_min.x, verts.m_data[i].x);
+        aabb.m_max.x = max2_s0111(aabb.m_max.x, verts.m_data[i].x);
+        aabb.m_min.y = min2_s0111(aabb.m_min.y, verts.m_data[i].y);
+        aabb.m_max.y = max2_s0111(aabb.m_max.y, verts.m_data[i].y);
+        aabb.m_min.z = min2_s0111(aabb.m_min.z, verts.m_data[i].z);
+        aabb.m_max.z = max2_s0111(aabb.m_max.z, verts.m_data[i].z);
     }
 }
 
 // @ 0x01115e20
 void recentreVertices(hkArrayVector4* verts, hkVector4_s0111_5400* extents, hkVector4_s0111_5400* center)
 {
-    hkAabb_s0111_5400 aabb;
-    hkGeomConvexHullBuilder::getAabb(*verts, aabb);
+    {
+        __declspec(align(16)) hkAabb_s0111_5400 aabb;
+        hkGeomConvexHullBuilder::getAabb(*verts, aabb);
+        setAdd4_s0111(*center, aabb.m_max, aabb.m_min);
+        mul4_s0111(*center, 0.5f);
+        setSub4_s0111(*extents, aabb.m_max, aabb.m_min);
+    }
 
-    center->x = aabb.m_min.x + aabb.m_max.x;
-    center->y = aabb.m_min.y + aabb.m_max.y;
-    center->z = aabb.m_min.z + aabb.m_max.z;
-    center->w = aabb.m_min.w + aabb.m_max.w;
-    center->x = center->x * 0.5f;
-    center->y = center->y * 0.5f;
-    center->z = center->z * 0.5f;
-    center->w = center->w * 0.5f;
-
-    extents->x = aabb.m_max.x - aabb.m_min.x;
-    extents->y = aabb.m_max.y - aabb.m_min.y;
-    extents->z = aabb.m_max.z - aabb.m_min.z;
-    extents->w = aabb.m_max.w - aabb.m_min.w;
-
-    hkMatrix3_s0111_5400 inv;
-    inv.m_row[0].x = 1.0f;
-    if (1.1920929e-07f < extents->z)
-        inv.m_row[2].z = 1.0f / extents->z;
-    else
-        inv.m_row[2].z = 1.0f;
-    if (1.1920929e-07f < extents->y)
-        inv.m_row[1].y = 1.0f / extents->y;
-    else
-        inv.m_row[1].y = 1.0f;
-    if (1.1920929e-07f < extents->x)
-        inv.m_row[0].x = 1.0f / extents->x;
-    else
-        inv.m_row[0].x = 1.0f;
-    inv.m_row[0].y = 0.0f;
-    inv.m_row[0].z = 0.0f;
-    inv.m_row[0].w = 0.0f;
-    inv.m_row[1].x = 0.0f;
-    inv.m_row[1].z = 0.0f;
-    inv.m_row[1].w = 0.0f;
-    inv.m_row[2].x = 0.0f;
-    inv.m_row[2].y = 0.0f;
-    inv.m_row[2].w = 0.0f;
+    __declspec(align(16)) hkMatrix3_s0111_5400 inv;
+    setDiag_s0111(inv, extents->x > 1.1920929e-07f ? 1.0f / extents->x : 1.0f, extents->y > 1.1920929e-07f ? 1.0f / extents->y : 1.0f, extents->z > 1.1920929e-07f ? 1.0f / extents->z : 1.0f);
 
     for (int i = 0; i < verts->m_size; ++i)
     {
-        hkVector4_s0111_5400& v = verts->m_data[i];
-        float ox = v.x - center->x;
-        float oy = v.y - center->y;
-        float oz = v.z - center->z;
-
-        hkMatrix3_s0111_5400 m;
-        m.m_row[0].x = ox;
-        m.m_row[0].y = g_vecZero[0];
-        m.m_row[0].z = g_vecZero[0];
-        m.m_row[0].w = 0.0f;
-        m.m_row[1].x = oy;
-        m.m_row[1].y = g_vecZero[1];
-        m.m_row[1].z = g_vecZero[1];
-        m.m_row[1].w = 0.0f;
-        m.m_row[2].x = oz;
-        m.m_row[2].y = g_vecZero[2];
-        m.m_row[2].z = g_vecZero[2];
-        m.m_row[2].w = 0.0f;
-
+        hkVector4_s0111_5400 v;
+        setSub4_s0111(v, verts->m_data[i], *center);
+        __declspec(align(16)) hkMatrix3_s0111_5400 m;
+        setCols_s0111(m, &v.x, g_vecZero, g_vecZero);
         m.mul(inv);
-
-        v.x = m.m_row[0].x;
-        v.y = m.m_row[1].x;
-        v.z = m.m_row[2].x;
-        v.w = 0.0f;
+        set4_s0111(verts->m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
     }
 }
 
 // @ 0x01116050
 void hkGeomConvexHullBuilder::convertFromUnitCube(hkArrayVector4& verts, hkVector4_s0111_5400& scale, hkVector4_s0111_5400& translation)
 {
-    hkMatrix3_s0111_5400 scaleM;
-    scaleM.m_row[0].x = scale.x;
-    scaleM.m_row[0].y = 0.0f;
-    scaleM.m_row[0].z = 0.0f;
-    scaleM.m_row[0].w = 0.0f;
-    scaleM.m_row[1].x = 0.0f;
-    scaleM.m_row[1].y = scale.y;
-    scaleM.m_row[1].z = 0.0f;
-    scaleM.m_row[1].w = 0.0f;
-    scaleM.m_row[2].x = 0.0f;
-    scaleM.m_row[2].y = 0.0f;
-    scaleM.m_row[2].z = scale.z;
-    scaleM.m_row[2].w = 0.0f;
+    __declspec(align(16)) hkMatrix3_s0111_5400 scaleM;
+    setDiag_s0111(scaleM, scale.x, scale.y, scale.z);
 
     for (int i = 0; i < verts.m_size; ++i)
     {
-        hkVector4_s0111_5400& v = verts.m_data[i];
-
-        hkMatrix3_s0111_5400 m;
-        m.m_row[0].x = v.x;
-        m.m_row[0].y = g_vecZero[0];
-        m.m_row[0].z = g_vecZero[0];
-        m.m_row[0].w = 0.0f;
-        m.m_row[1].x = v.y;
-        m.m_row[1].y = g_vecZero[1];
-        m.m_row[1].z = g_vecZero[1];
-        m.m_row[1].w = 0.0f;
-        m.m_row[2].x = v.z;
-        m.m_row[2].y = g_vecZero[2];
-        m.m_row[2].z = g_vecZero[2];
-        m.m_row[2].w = 0.0f;
-
+        __declspec(align(16)) hkMatrix3_s0111_5400 m;
+        setCols_s0111(m, &verts.m_data[i].x, g_vecZero, g_vecZero);
         m.mul(scaleM);
-
-        v.x = m.m_row[0].x;
-        v.y = m.m_row[1].x;
-        v.z = m.m_row[2].x;
-        v.w = 0.0f;
-
-        v.x = v.x + translation.x;
-        v.y = translation.y + v.y;
-        v.z = translation.z + v.z;
-        v.w = translation.w + v.w;
+        set4_s0111(verts.m_data[i], m.m_row[0].x, m.m_row[1].x, m.m_row[2].x, 0.0f);
+        add4_s0111(verts.m_data[i], translation);
     }
-}
-
-// @ 0x011161b0
-hkBool_s0111_b170 hkGeomConvexHullBuilder_s0111_b170::isSingleLine(float tolerance, hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull)
-{
-	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
-	if (hullA.m_edges.getSize() >= 3 || hullB.m_edges.getSize() >= 3)
-		return hkBool_s0111_b170(false);
-
-	int idxA, idxB;
-	int idxC = 0, idxD = 0;
-	int mode = 3;
-
-	if (hullA.m_edges.getSize() == 2)
-	{
-		int v0 = hullA.m_edges[0].m_vertex;
-		int v1 = hullA.m_edges[hullA.m_edges[0].m_twin].m_vertex;
-		idxA = v0;
-		idxB = v1;
-		if (v1 < v0)
-		{
-			idxA = v1;
-			idxB = v0;
-		}
-		idxC = hullB.m_edges[0].m_vertex;
-		if (hullB.m_edges.getSize() == 2)
-		{
-			idxD = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
-			if (idxD < idxC)
-			{
-				int t = idxC;
-				idxC = idxD;
-				idxD = t;
-			}
-			mode = 4;
-		}
-	}
-	else
-	{
-		if (hullB.m_edges.getSize() != 2)
-		{
-			mergedHull.initializeWithLine(hullA.m_edges[0].m_vertex, hullB.m_edges[0].m_vertex);
-			return hkBool_s0111_b170(true);
-		}
-		idxA = hullA.m_edges[0].m_vertex;
-		int v1 = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
-		idxC = hullB.m_edges[0].m_vertex;
-		idxB = v1;
-		if (v1 < idxA)
-		{
-			idxB = idxA;
-			idxA = v1;
-		}
-	}
-
-	const hkVector4_s0111_b170& A = vertices[idxA];
-	const hkVector4_s0111_b170& B = vertices[idxB];
-	const hkVector4_s0111_b170& C = vertices[idxC];
-
-	const float bx = B.x - A.x;
-	const float by = B.y - A.y;
-	const float bz = B.z - A.z;
-	const float fVar7 = bz * bz + by * by + bx * bx;
-
-	const float cx = C.x - B.x;
-	const float cy = C.y - B.y;
-	const float cz = C.z - B.z;
-	const float fVar13 = cz * cz + cy * cy + cx * cx;
-
-	const float ax = A.x - C.x;
-	const float ay = A.y - C.y;
-	const float az = A.z - C.z;
-	float local_54 = az * az + ay * ay + ax * ax;
-
-	const float invBA = hkVector4_s0111_b170::invSqrtOrZero(fVar7);
-	const float invCB = hkVector4_s0111_b170::invSqrtOrZero(fVar13);
-	const float invAC = hkVector4_s0111_b170::invSqrtOrZero(local_54);
-
-	float nx = cx * invCB - bx * invBA;
-	float ny = cy * invCB - by * invBA;
-	float nz = cz * invCB - bz * invBA;
-
-	if (nz * nz + ny * ny + nx * nx < tolerance)
-	{
-		if (mode == 4)
-		{
-			const hkVector4_s0111_b170& D = vertices[idxD];
-			const float ddx = D.x - B.x;
-			const float ddy = D.y - B.y;
-			const float ddz = D.z - B.z;
-			const float lenDB = ddz * ddz + ddy * ddy + ddx * ddx;
-			const float invDB = hkVector4_s0111_b170::invSqrtOrZero(lenDB);
-			const float mx = cx * invCB - ddx * invDB;
-			const float my = cy * invCB - ddy * invDB;
-			const float mz = cz * invCB - ddz * invDB;
-			if (!(mx * mx + my * my + mz * mz < tolerance))
-				return hkBool_s0111_b170(false);
-
-			if (fVar13 < lenDB)
-			{
-				idxC = idxD;
-				const float ex = A.x - D.x;
-				const float ey = A.y - D.y;
-				const float ez = A.z - D.z;
-				local_54 = ey * ey + (ez * ez + ex * ex);
-			}
-		}
-
-		float best = local_54;
-		if (best < fVar13)
-			best = fVar13;
-		if (best < fVar7)
-			best = fVar7;
-
-		if (fVar7 == best)
-		{
-			mergedHull.initializeWithLine(idxA, idxB);
-			return hkBool_s0111_b170(true);
-		}
-		if (fVar13 == best)
-		{
-			mergedHull.initializeWithLine(idxB, idxC);
-			return hkBool_s0111_b170(true);
-		}
-		if (local_54 == best)
-		{
-			mergedHull.initializeWithLine(idxC, idxA);
-			return hkBool_s0111_b170(true);
-		}
-		return hkBool_s0111_b170(true);
-	}
-
-	return hkBool_s0111_b170(false);
 }
 
 // ---- items of slice s011161b0 begin (hull-welding helpers)
@@ -3879,7 +3678,12 @@ void hkGeomConvexHullBuilder_s0111_7840::removeFlaggedVertices(hkArray<hkVector4
 }
 
 // ---- items of slice s01117140 begin
-struct hkVector4_s0111_17140 { float x, y, z, w; };
+struct hkVector4_s0111_17140
+{
+	float x, y, z, w;
+	__forceinline float& operator()(int i) { return (&x)[i]; }
+	__forceinline const float& operator()(int i) const { return (&x)[i]; }
+};
 template <class T> class hkArray_s0111_17140
 {
 public:
@@ -3944,103 +3748,103 @@ typedef bool (*WeightedNeighbourLess_s0111_17140)(const hkGeomConvexHullBuilder_
 extern bool FUN_011159f0(const hkGeomConvexHullBuilder_s0111_17140::WeightedNeighbour_s0111_17140& a,
                          const hkGeomConvexHullBuilder_s0111_17140::WeightedNeighbour_s0111_17140& b);
 
+template <class V> static __forceinline void setVector4_s0111(V& o, const V& v) { o.x = v.x; o.y = v.y; o.z = v.z; o.w = v.w; }
+template <class V> static __forceinline void setDifference4_s0111(V& o, const V& a, const V& b) { o.x = a.x - b.x; o.y = a.y - b.y; o.z = a.z - b.z; o.w = a.w - b.w; }
+template <class V> static __forceinline void setCross3_s0111(V& o, const V& a, const V& b)
+{
+	const float x = a.y * b.z - a.z * b.y, y = a.z * b.x - a.x * b.z, z = a.x * b.y - a.y * b.x;
+	o.x = x; o.y = y; o.z = z; o.w = 0.0f;
+}
+template <class V> static __forceinline void addVector4_s0111(V& o, const V& a) { o.x += a.x; o.y += a.y; o.z += a.z; o.w += a.w; }
+// The two normalizations below add the squares in different orders (x, z, y and x, y, z).
+template <class V> static __forceinline float lengthSquaredXzy_s0111(const V& v)
+{
+	float sum = v.x * v.x;
+	sum += v.z * v.z;
+	sum += v.y * v.y;
+	return sum;
+}
+template <class V> static __forceinline float lengthSquaredXyz_s0111(const V& v)
+{
+	float sum = v.x * v.x;
+	sum += v.y * v.y;
+	sum += v.z * v.z;
+	return sum;
+}
+template <class V> static __forceinline void normalizeVector4_s0111(V& v, float length2)
+{
+	const float s = length2 != 0.0f ? 1.0f / sqrtf(length2) : 0.0f;
+	v.x *= s; v.y *= s; v.z *= s; v.w *= s;
+}
+// Two lines are the same when they join the same vertices and were wrapped around the same one.
+template <class LINE> static __forceinline bool isSame_s0111(const LINE& a, const LINE& b) { return *a.m_a == *b.m_a && *a.m_b == *b.m_b && a.m_tag == b.m_tag; }
+
+// Keep one entry for each line, with the larger weight.
+template <class LINES, class LINE> static __forceinline void addLine_s0111(LINES& lines, const LINE& line)
+{
+	for (int i = 0; i < lines.m_size; ++i)
+	{
+		if (isSame_s0111(lines.m_data[i], line))
+		{
+			if (lines.m_data[i].m_w < line.m_w)
+				lines.m_data[i] = line;
+			return;
+		}
+	}
+	if (lines.m_size == (lines.m_capacityAndFlags & 0x3FFFFFFF))
+		hkArrayUtil_s0107::_reserveMore(&lines, sizeof(LINE));
+	lines.m_data[lines.m_size] = line;
+	lines.m_size++;
+}
+
 // @ 0x011172b0
 void hkGeomConvexHullBuilder_s0111_17140::calculateNewNeighbours(const hkVector4_s0111_17140* vertices,
                                                       const hkGeomConvexHullTolerances_s0111_17140& tolerances,
-                                                      float f,
-                                                      const hkVector4_s0111_17140& v,
+                                                      float angle,
+                                                      const hkVector4_s0111_17140& planeNormal,
                                                       const hkGeomEdge_s0111_17140* edge,
                                                       const hkVector4_s0111_17140& a,
                                                       const hkVector4_s0111_17140& b,
                                                       hkArray_s0111_17140<WeightedNeighbour_s0111_17140>& neighbours)
 {
-	float fVar2 = tolerances.m_0c;
-	const hkVector4_s0111_17140* pfVar7 = &vertices[edge->m_vertex];
+	const float epsilon = tolerances.m_0c;
+	const hkVector4_s0111_17140* vertex = &vertices[edge->m_vertex];
+	__declspec(align(16)) hkVector4_s0111_17140 normal = planeNormal;
+	__declspec(align(16)) hkVector4_s0111_17140 line;
+	setDifference4_s0111(line, a, b);
 
-	float local_50 = v.x;
-	float local_4c = v.y;
-	float local_48 = v.z;
-	float local_44 = v.w;
-	float fVar3 = a.x - b.x;
-	float fVar4 = a.y - b.y;
-	float local_38 = a.z - b.z;
-
-	float local_54;
-	float fVar5;
-	float fVar6;
-	bool skipNormalize = false;
-
-	if ((f < fVar2) || (8.0f - fVar2 < f))
+	if (angle < epsilon || 8.0f - epsilon < angle)
 	{
-		fVar2 = local_48 * fVar3 - local_38 * local_50;
-		local_54 = fVar4 * local_50 - local_4c * fVar3;
-		local_50 = local_4c * local_38 - local_48 * fVar4;
-		fVar5 = local_54 * local_54 + local_50 * local_50;
-		fVar6 = fVar2 * fVar2;
+		setCross3_s0111(normal, normal, line);
+		normalizeVector4_s0111(normal, lengthSquaredXzy_s0111(normal));
 	}
+	else if (hkMath_fabs(angle - 4.0f) < epsilon)
+	{
+		setCross3_s0111(normal, line, normal);
+		normalizeVector4_s0111(normal, lengthSquaredXyz_s0111(normal));
+	}
+
+	setCross3_s0111(line, normal, line);
+	addVector4_s0111(line, *vertex);
+
+	__declspec(align(16)) hkVector4_s0111_17140 first;
+	if (vertex == &a)
+		setVector4_s0111(first, line);
 	else
-	{
-		if (fVar2 <= hkMath_fabs(f - 4.0f))
-			skipNormalize = true;
-		else
-		{
-			fVar2 = local_38 * local_50 - local_48 * fVar3;
-			local_54 = local_4c * fVar3 - fVar4 * local_50;
-			local_50 = local_48 * fVar4 - local_4c * local_38;
-			fVar5 = fVar2 * fVar2 + local_50 * local_50;
-			fVar6 = local_54 * local_54;
-		}
-	}
-
-	if (!skipNormalize)
-	{
-		if (fVar6 + fVar5 == kZero)
-			local_44 = kZero;
-		else
-			local_44 = DAT_01485720 / hkMath_sqrt(fVar6 + fVar5);
-
-		local_50 = local_50 * local_44;
-		local_4c = local_44 * fVar2;
-		local_48 = local_54 * local_44;
-		local_44 = local_44 * kZero;
-	}
-
-	// LAB_01117446:
-	float local_34 = pfVar7->w;
-	float local_40 = (local_4c * local_38 - local_48 * fVar4) + pfVar7->x;
-	float local_3c = (local_48 * fVar3 - local_38 * local_50) + pfVar7->y;
-	fVar2 = (fVar4 * local_50 - local_4c * fVar3) + pfVar7->z;
-
-	hkVector4_s0111_17140 vecA;
-	hkVector4_s0111_17140 vecB;
-	if (pfVar7 == &a)
-	{
-		vecA.x = pfVar7->x; vecA.y = pfVar7->y; vecA.z = pfVar7->z; vecA.w = pfVar7->w;
-		vecB.x = local_40; vecB.y = local_3c; vecB.z = fVar2; vecB.w = local_34;
-	}
+		setVector4_s0111(first, *vertex);
+	__declspec(align(16)) hkVector4_s0111_17140 second;
+	if (vertex == &a)
+		setVector4_s0111(second, *vertex);
 	else
+		setVector4_s0111(second, line);
+
+	for (int i = 0; i < neighbours.m_size; ++i)
 	{
-		vecB.x = pfVar7->x; vecB.y = pfVar7->y; vecB.z = pfVar7->z; vecB.w = pfVar7->w;
-		vecA.x = local_40; vecA.y = local_3c; vecA.z = fVar2; vecA.w = local_34;
+		WeightedNeighbour_s0111_17140& neighbour = neighbours.m_data[i];
+		neighbour.m_weight = getAngleBetweenVertexAndPlane_s0111_17140(tolerances, vertices[*(const unsigned short*)neighbour.m_vertex], normal, first, second);
 	}
 
-	hkVector4_s0111_17140 plane;
-	plane.x = local_50; plane.y = local_4c; plane.z = local_48; plane.w = local_44;
-
-	int iVar8 = 0;
-	if (0 < neighbours.m_size)
-	{
-		do
-		{
-			WeightedNeighbour_s0111_17140* puVar1 = &neighbours.m_data[iVar8];
-			puVar1->m_weight = getAngleBetweenVertexAndPlane_s0111_17140(tolerances,
-			                                                 vertices[*(const unsigned short*)puVar1->m_vertex],
-			                                                 plane, vecB, vecA);
-			iVar8++;
-		} while (iVar8 < neighbours.m_size);
-	}
-
-	if (1 < neighbours.m_size)
+	if (neighbours.m_size > 1)
 		quickSortWeightedNeighbour((WeightedNeighbour*)neighbours.m_data, 0, neighbours.m_size - 1, (WeightedNeighbourLess)FUN_011159f0);
 }
 
@@ -4051,92 +3855,47 @@ void hkGeomConvexHullBuilder_s0111_17140::addWrappingLines(const hkGeomConvexHul
                                                 hkArray_s0111_17140<WeightedNeighbour_s0111_17140>& linesB,
                                                 hkArray_s0111_17140<WeightedLine_s0111_17140>& out)
 {
-	float minW;
+	float smallest;
 	if (linesA.m_size == 0)
-	{
-		minW = linesB.m_data[0].m_weight;
-	}
+		smallest = linesB.m_data[0].m_weight;
 	else if (linesB.m_size == 0)
-	{
-		minW = linesA.m_data[0].m_weight;
-	}
+		smallest = linesA.m_data[0].m_weight;
 	else
+		smallest = min2_s0111(linesA.m_data[0].m_weight, linesB.m_data[0].m_weight);
+
+	const short* vertexB = line->m_b;
+	for (int i = 0; i < linesA.m_size; ++i)
 	{
-		minW = linesB.m_data[0].m_weight;
-		if (linesA.m_data[0].m_weight < minW)
-			minW = linesA.m_data[0].m_weight;
+		const WeightedNeighbour_s0111_17140& neighbour = linesA.m_data[i];
+		const float extra = neighbour.m_weight - smallest;
+		if (extra > config.m_distance)
+			break;
+		WeightedLine_s0111_17140 wrapped;
+		wrapped.m_a = neighbour.m_vertex;
+		wrapped.m_b = vertexB;
+		wrapped.m_c = line;
+		wrapped.m_tag = *(const unsigned short*)line->m_a;
+		wrapped.m_w = extra + line->m_w;
+		addLine_s0111(out, wrapped);
 	}
 
-	const short* psVar1 = line->m_b;
-	for (int i = 0; i < linesA.m_size; i++)
+	const short* vertexA = line->m_a;
+	for (int j = 0; j < linesB.m_size; ++j)
 	{
-		float fVar3 = linesA.m_data[i].m_weight - minW;
-		if (config.m_distance < fVar3) break;
-		const short* psVar2 = linesA.m_data[i].m_vertex;
-		fVar3 = fVar3 + line->m_w;
-		unsigned int uVar7 = *(const unsigned short*)line->m_a;
-
-		bool found = false;
-		for (int k = 0; k < out.m_size; k++)
-		{
-			WeightedLine_s0111_17140& e = out.m_data[k];
-			if (*(const short*)e.m_a == *psVar2 &&
-			    *(const short*)e.m_b == *psVar1 &&
-			    e.m_tag == uVar7)
-			{
-				if (e.m_w < fVar3)
-				{
-					e.m_a = psVar2; e.m_b = psVar1; e.m_c = line; e.m_tag = uVar7; e.m_w = fVar3;
-				}
-				found = true;
-				break;
-			}
-		}
-		if (!found)
-		{
-			if (out.m_size == (out.m_capacityAndFlags & 0x3FFFFFFF))
-				hkArrayUtil_s0107::_reserveMore(&out, 0x14);
-			WeightedLine_s0111_17140& e = out.m_data[out.m_size];
-			e.m_a = psVar2; e.m_b = psVar1; e.m_c = line; e.m_tag = uVar7; e.m_w = fVar3;
-			out.m_size++;
-		}
-	}
-
-	psVar1 = line->m_a;
-	for (int i = 0; i < linesB.m_size; i++)
-	{
-		float fVar3 = linesB.m_data[i].m_weight - minW;
-		if (config.m_distance < fVar3) break;
-		const short* psVar2 = linesB.m_data[i].m_vertex;
-		fVar3 = fVar3 + line->m_w;
-		unsigned int uVar7 = *(const unsigned short*)line->m_b;
-
-		bool found = false;
-		for (int k = 0; k < out.m_size; k++)
-		{
-			WeightedLine_s0111_17140& e = out.m_data[k];
-			if (*(const short*)e.m_a == *psVar1 &&
-			    *(const short*)e.m_b == *psVar2 &&
-			    e.m_tag == uVar7)
-			{
-				if (e.m_w < fVar3)
-				{
-					e.m_a = psVar1; e.m_b = psVar2; e.m_c = line; e.m_tag = uVar7; e.m_w = fVar3;
-				}
-				found = true;
-				break;
-			}
-		}
-		if (!found)
-		{
-			if (out.m_size == (out.m_capacityAndFlags & 0x3FFFFFFF))
-				hkArrayUtil_s0107::_reserveMore(&out, 0x14);
-			WeightedLine_s0111_17140& e = out.m_data[out.m_size];
-			e.m_a = psVar1; e.m_b = psVar2; e.m_c = line; e.m_tag = uVar7; e.m_w = fVar3;
-			out.m_size++;
-		}
+		const WeightedNeighbour_s0111_17140& neighbour = linesB.m_data[j];
+		const float extra = neighbour.m_weight - smallest;
+		if (extra > config.m_distance)
+			break;
+		WeightedLine_s0111_17140 wrapped;
+		wrapped.m_a = vertexA;
+		wrapped.m_b = neighbour.m_vertex;
+		wrapped.m_c = line;
+		wrapped.m_tag = *(const unsigned short*)line->m_b;
+		wrapped.m_w = extra + line->m_w;
+		addLine_s0111(out, wrapped);
 	}
 }
+
 // ---- items of slice s01117140 end
 
 // @ 0x01117840
@@ -5577,6 +5336,125 @@ hkResult hkGeomConvexHullBuilder_s0111_b170::mergeHulls(const hkGeomConvexHullTo
 	return HK_SUCCESS;
 }
 
+// Vector helpers of the hull builder: the two-term running sum fixes the order in which the squares are added.
+template <class V> static __forceinline void setSub3_s0111(V& o, const V& a, const V& b) { o.x = a.x - b.x; o.y = a.y - b.y; o.z = a.z - b.z; }
+template <class V> static __forceinline float lengthSquared3_s0111(const V& v)
+{
+	float sum = v.x * v.x;
+	sum += v.z * v.z;
+	return sum + v.y * v.y;
+}
+static __forceinline float inverseSqrtOrZero_s0111(float length2) { return length2 != kZero ? DAT_01485720 / hkMath_sqrt(length2) : kZero; }
+template <class V> static __forceinline void scale3_s0111(V& v, float s) { v.x *= s; v.y *= s; v.z *= s; }
+
+// (Defined after its caller: the compiler then passes the arguments of Sub_011159c0 the way the original does.)
+
+// @ 0x011161b0
+hkBool_s0111_b170 hkGeomConvexHullBuilder_s0111_b170::isSingleLine(float tolerance, hkGeomHull_s0111_b170& hullA, hkGeomHull_s0111_b170& hullB, hkGeomHull_s0111_b170& mergedHull)
+{
+	const hkVector4_s0111_b170* vertices = hullA.m_vertices;
+	if (hullA.m_edges.getSize() >= 3 || hullB.m_edges.getSize() >= 3)
+		return hkBool_s0111_b170(false);
+
+	int indexA, indexB, indexC;
+	int indexD = 0;
+	int numPoints = 3;
+
+	if (hullA.m_edges.getSize() == 2)
+	{
+		indexA = hullA.m_edges[0].m_vertex;
+		indexB = hullA.m_edges[hullA.m_edges[0].m_twin].m_vertex;
+		if (indexB < indexA)
+		{
+			const int t = indexA;
+			indexA = indexB;
+			indexB = t;
+		}
+		indexC = hullB.m_edges[0].m_vertex;
+		if (hullB.m_edges.getSize() == 2)
+		{
+			indexD = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
+			if (indexD < indexC)
+			{
+				const int t = indexD;
+				indexD = indexC;
+				indexC = t;
+			}
+			numPoints = 4;
+		}
+	}
+	else if (hullB.m_edges.getSize() == 2)
+	{
+		indexA = hullA.m_edges[0].m_vertex;
+		indexB = hullB.m_edges[hullB.m_edges[0].m_twin].m_vertex;
+		indexC = hullB.m_edges[0].m_vertex;
+		if (indexB < indexA)
+		{
+			const int t = indexA;
+			indexA = indexB;
+			indexB = t;
+		}
+	}
+	else
+	{
+		numPoints = 2;   // two single vertices
+	}
+
+	if (numPoints > 2)
+	{
+		hkVector4_s0111_b170 ab;
+		setSub3_s0111(ab, vertices[indexB], vertices[indexA]);
+		const float abLength2 = lengthSquared3_s0111(ab);
+		hkVector4_s0111_b170 bc;
+		setSub3_s0111(bc, vertices[indexC], vertices[indexB]);
+		const float bcLength2 = lengthSquared3_s0111(bc);
+		hkVector4_s0111_b170 ca;
+		setSub3_s0111(ca, vertices[indexA], vertices[indexC]);
+		float caLength2 = lengthSquared3_s0111(ca);
+		scale3_s0111(ab, inverseSqrtOrZero_s0111(lengthSquared3_s0111(ab)));
+		scale3_s0111(bc, inverseSqrtOrZero_s0111(lengthSquared3_s0111(bc)));
+		scale3_s0111(ca, inverseSqrtOrZero_s0111(lengthSquared3_s0111(ca)));
+
+		hkVector4_s0111_b170 difference;
+		setSub3_s0111(difference, bc, ab);
+		if (!(lengthSquared3_s0111(difference) < tolerance))
+			return hkBool_s0111_b170(false);
+
+		if (numPoints == 4)
+		{
+			hkVector4_s0111_b170 bd;
+			setSub3_s0111(bd, vertices[indexD], vertices[indexB]);
+			const float bdLength2 = lengthSquared3_s0111(bd);
+			scale3_s0111(bd, inverseSqrtOrZero_s0111(lengthSquared3_s0111(bd)));
+			hkVector4_s0111_b170 difference2;
+			setSub3_s0111(difference2, bc, bd);
+			if (!(difference2.lengthSquared3() < tolerance))
+				return hkBool_s0111_b170(false);
+			if (bdLength2 > bcLength2)
+			{
+				indexC = indexD;
+				Sub_011159c0((const hkVector4_s0111_5400*)&vertices[indexA], (const hkVector4_s0111_5400*)&vertices[indexD], (hkVector4_s0111_5400*)&ca);
+				caLength2 = lengthSquared3_s0111(ca);
+			}
+		}
+
+		float longest = max2_s0111(bcLength2, caLength2);
+		if (abLength2 > longest)
+			longest = abLength2;
+		if (abLength2 == longest)
+			mergedHull.initializeWithLine(indexA, indexB);
+		else if (bcLength2 == longest)
+			mergedHull.initializeWithLine(indexB, indexC);
+		else if (caLength2 == longest)
+			mergedHull.initializeWithLine(indexC, indexA);
+	}
+	else
+	{
+		mergedHull.initializeWithLine(hullA.m_edges[0].m_vertex, hullB.m_edges[0].m_vertex);
+	}
+	return hkBool_s0111_b170(true);
+}
+
 // ---- items of slice s0111bc80 begin (convex-hull builder core)
 class hkBool_s0111_bc80
 {
@@ -5639,7 +5517,7 @@ public:
 	hkInplaceArray_s0111_bc80<hkGeomEdge_s0111_bc80, 128> m_edges;
 	hkGeomHull_s0111_bc80() : m_vertices(0) {}
 	void initializeWithVertex(uint16_t v);
-	void initializeWithLine(uint16_t a, uint16_t b);
+	void initializeWithLine(int a, int b);
 	void initializeWithTriangle(int a, int b, int c);
 };
 struct hkGeomConvexHullTolerances_s0111_bc80
@@ -5702,7 +5580,7 @@ void hkGeomHull_s0111_bc80::initializeWithVertex(uint16_t v)
 }
 
 // @ 0x0111c740
-void hkGeomHull_s0111_bc80::initializeWithLine(uint16_t a, uint16_t b)
+void hkGeomHull_s0111_bc80::initializeWithLine(int a, int b)
 {
 	m_edges.m_size = 0;
 	hkGeomEdge_s0111_bc80 e0;
@@ -5790,7 +5668,7 @@ void FUN_0111bc80_bc80(const hkGeomConvexHullTolerances_s0111_bc80& tolerances, 
 			if (count == 1)
 				hull.initializeWithVertex((uint16_t)zeroVertices[0]);
 			else if (count == 2)
-				hull.initializeWithLine((uint16_t)zeroVertices[0], (uint16_t)zeroVertices[1]);
+				hull.initializeWithLine(zeroVertices[0], zeroVertices[1]);
 			else
 				hull.initializeWithTriangle(zeroVertices[0], zeroVertices[1], zeroVertices[2]);
 		}
@@ -5892,7 +5770,8 @@ void hkGeomConvexHullBuilder_s0111_bc80::createConvexHull(const hkVector4_s0111_
 	}
 
 	// otherwise retry on the original vertices with other tolerances
-	if (!tolerances.m_removeCollinear)
+	if (tolerances.m_removeCollinear)
+		return;
 	{
 		tolerances.m_recentre = true;
 		if (!valid)
@@ -6533,130 +6412,112 @@ __declspec(noinline) void MoppAssembler::subdivideChunk(const void* parent, void
 // @ 0x0111d560
 int MoppCompiler::FUN_0111d560(MoppNode* node, MoppCell* build, MoppCell* in)
 {
-    int limit0 = in->level;                 // frame value at +0x08
-
-    if (node->flag04 == 0)
+    const int level = in->level;
+    if (node->flag04 != 0)
     {
-        // ----- interior node -----
-        if (node->flag39 == 0 && in->depth < this->maxDepth)
+        float limit = this->minCell;
+        for (int i = 0; i < 3; ++i)
         {
-            char probe = 0;
-            this->hasSpareLevels(&probe, node, build, in);
-            if (probe != 0)
-                node->flag3c = 1;
+            if (node->flag39 == 0)
+                node->cells[i] = 1;
+            const float width = node->span[i][1] - node->span[i][0];
+            const float value = this->scan[i];
+            if (width < value && value < limit)
+            {
+                const int quantized = scaleToInt2_s0111(this->sat, value);
+                if (quantized * 0x80 >= (1 << level))
+                    limit = value;
+                else if (node->flag39 == 0)
+                    node->cells[i] = 2;
+            }
         }
-
-        char childInfo[20];
+        unsigned int span = hkMath::hkFloatToInt((0.9f * this->sat) * limit);
+        int bits = 0;
+        while (span != 0)
+        {
+            span >>= 1;
+            ++bits;
+        }
+        return max2i_s0111(bits + 6, level);
+    }
+    else
+    {
+        if (node->flag39 == 0 && in->depth < this->maxDepth && this->hasSpareLevels(node, build, in))
+            node->flag3c = 1;
         if (node->flag3c == 1)
+        {
+            char childInfo[20];
             this->subdivideChunk(build, in, childInfo);
+        }
 
-        int bestEC = -1;
-        int bestF0 = -1;
-        int limit  = 0x7fffffff;
-
-        // Iteration order matches the original: childF0 first, then childEC.
-        MoppNode* order[2];
-        order[0] = node->childF0;
-        order[1] = node->childEC;
-
-        for (int i = 0; i < 2; i++)
+        MoppNode* children[2];
+        int best[2];
+        int limit;
+        best[0] = -1;
+        best[1] = -1;
+        children[1] = node->childF0;
+        limit = 0x7fffffff;
+        children[0] = node->childEC;
+        for (int i = 1; i >= 0; --i)
         {
-            MoppNode* c = order[i];
-            if (c == 0)
+            if (children[i] == 0)
                 continue;
-
-            MoppCell sub;
-            memcpy(&sub, in, 0x48);
-            sub.copyFrom(c);
-            sub.setFromFloatBox(c, this->origin);
-            sub.depth = in->depth + 1;
-            sub.flag  = 0;
-            sub.computeShift();
-
-            int r = this->FUN_0111d560(c, build, &sub);
-            if (i == 0) bestF0 = r; else bestEC = r;
-            if (sub.level <= limit)
-                limit = sub.level;
+            MoppCell48 sub = *(const MoppCell48*)in;
+            ((MoppCell*)&sub)->copyFrom(children[i]);
+            ((MoppCell*)&sub)->setFromFloatBox(children[i], this->origin);
+            ((MoppCell*)&sub)->depth = in->depth + 1;
+            ((MoppCell*)&sub)->flag = 0;
+            ((MoppCell*)&sub)->computeShift();
+            best[i] = this->FUN_0111d560(children[i], in, (MoppCell*)&sub);
+            limit = min2i_s0111(limit, ((MoppCell*)&sub)->level);
         }
 
-        int value = (int)((unsigned)limit + 2u);
-        int alt   = limit0 + 2;
-        if (alt < value)
-            value = alt;
-
-        if (node->childEC != 0)
+        int value = min2i_s0111(level + 2, limit + 2);
+        if (children[0] != 0)
         {
-            MoppNode* c = node->childEC;
-            int threshold = (node->flag39 == 0) ? limit0 : value;
-            if ((node->flag39 == 0 || c->flag39 == 0) && bestEC < threshold)
-                c->flag3c = 1;
-            if (c->flag3c == 0 && bestEC <= value)
-                value = bestEC;
+            if (node->flag39 != 0)
+            {
+                if (children[0]->flag39 == 0 && best[0] < value)
+                    children[0]->flag3c = 1;
+            }
+            else if (best[0] < level)
+                children[0]->flag3c = 1;
+            if (children[0]->flag3c == 0)
+                value = min2i_s0111(value, best[0]);
         }
-        if (node->childF0 != 0)
+        if (children[1] != 0)
         {
-            MoppNode* c = node->childF0;
-            int threshold = (node->flag39 == 0) ? limit0 : value;
-            if ((node->flag39 == 0 || c->flag39 == 0) && bestF0 < threshold)
-                c->flag3c = 1;
-            if (c->flag3c == 0 && bestF0 <= value)
-                value = bestF0;
+            if (node->flag39 != 0)
+            {
+                if (children[1]->flag39 == 0 && best[1] < value)
+                    children[1]->flag3c = 1;
+            }
+            else if (best[1] < level)
+                children[1]->flag3c = 1;
+            if (children[1]->flag3c == 0)
+                value = min2i_s0111(value, best[1]);
         }
         return value;
     }
-
-    // ----- leaf node -----
-    float  limit = this->minCell;
-    float* span  = &node->span[0][0];
-
-    for (int i = 0; i < 3; i++)
-    {
-        if (node->flag39 == 0)
-            node->cells[i] = 1;
-
-        float v = this->scan[i];
-        if (span[1] - span[0] < v && v < limit)
-        {
-            int q = hkMath::hkFloatToInt(this->sat * v);
-            if (q * 0x80 < (1 << (limit0 & 0x1f)))
-            {
-                if (node->flag39 == 0)
-                    node->cells[i] = 2;
-            }
-            else
-            {
-                limit = v;
-            }
-        }
-        span += 2;
-    }
-
-    unsigned u = (unsigned)hkMath::hkFloatToInt((this->sat * 0.9f) * limit);
-    int bits = 0;
-    if (u != 0)
-    {
-        do { u >>= 1; bits++; } while (u != 0);
-    }
-    if (bits + 6 <= limit0)
-        return limit0;
-    return bits + 6;
 }
 
 // @ 0x0111d7f0
 __declspec(noinline) void MoppCompiler::FUN_0111d7f0(MoppCell* src, MoppCell* above)
 {
-    float* scan = this->scan;
-    int* out = src->bounds + 3;
-    for (int i = 0; i < 3; ++i) {
+    const float* scan = this->scan;
+    for (int i = 0; i < 3; ++i, ++scan)
+    {
         float width = src->span[i].floatHi - src->span[i].floatLo;
-        float minimum = this->minCell;
         float limit = (float)(1 << above->cellShift) / this->sat;
-        if (!(limit > minimum)) limit = minimum;
-        float value = scan[i];
-        if (width < value && !(limit < value)) limit = value;
-        int amount = hkMath::hkFloatToInt(this->sat * limit);
-        out[i] = above->span[i].hi + amount + 1;
-        out[i - 3] = above->span[i].lo - amount;
+        limit = max2_s0111(limit, this->minCell);
+        float value = *scan;
+        if (width < value)
+            limit = min2_s0111(limit, value);
+        int amount = scaleToInt2_s0111(this->sat, limit);
+        const int lo = above->span[i].lo - amount;
+        const int hi = above->span[i].hi + amount + 1;
+        src->bounds[i] = lo;
+        src->bounds[i + 3] = hi;
     }
 }
 
@@ -6710,118 +6571,136 @@ __declspec(noinline) void MoppCompiler::FUN_0111d8e0(int param_2, int param_3, i
 // @ 0x0111da50
 __declspec(noinline) int MoppAssembler::FUN_0111da50(float* n)
 {
-    float f0 = n[0];
-    if (f0 > g_01488874)
+    int r;
+    if (n[0] > g_01488874)
     {
-        float f2 = n[2];
-        int r = 0;
-        if (f2 <= g_01488874)
+        r = 0;
+        if (n[2] > g_01488874)
         {
-            if (g_013eb964 <= f2)
-            {
-                if (g_01488874 < n[1]) return 7;
-                if (n[1] < g_013eb964) return 8;
-            }
-            else
-            {
-                r = 6;
-                if (g_01488874 < n[1]) return 10;
-                if (n[1] < g_013eb964) return 0xc;
-            }
+            r = 5;
+            if (n[1] > g_01488874)
+                r = 9;
+            else if (n[1] < g_013eb964)
+                r = 11;
+        }
+        else if (n[2] < g_013eb964)
+        {
+            r = 6;
+            if (n[1] > g_01488874)
+                r = 10;
+            else if (n[1] < g_013eb964)
+                r = 12;
         }
         else
         {
-            r = 5;
-            if (g_01488874 < n[1]) return 9;
-            if (n[1] < g_013eb964) return 0xb;
+            if (n[1] > g_01488874)
+                r = 7;
+            else if (n[1] < g_013eb964)
+                r = 8;
         }
-        return r;
     }
-    if (n[1] <= g_01488874) return 2;
-    if (g_01488874 < n[2]) return 3;
-    if (n[2] < g_013eb964) return 4;
-    return 1;
+    else if (n[1] > g_01488874)
+    {
+        r = 1;
+        if (n[2] > g_01488874)
+            r = 3;
+        else if (n[2] < g_013eb964)
+            r = 4;
+    }
+    else
+        r = 2;
+    return r;
+}
+
+static __forceinline int clampByte_s0111(int v) { return v <= 0 ? 0 : (v >= 0xff ? 0xff : v); }
+static __forceinline void set4_s0111(hkVector4_s00b6_5b10& o, float x, float y, float z, float w = 0.0f) { o.x = x; o.y = y; o.z = z; o.w = w; }
+static __forceinline void addMul4_s0111(hkVector4_s00b6_5b10& o, float s, const hkVector4_s00b6_5b10& v)
+{
+    const float x = s * v.x, y = s * v.y, z = s * v.z, w = s * v.w;
+    o.x += x; o.y += y; o.z += z; o.w += w;
 }
 
 // @ 0x0111db80
-__declspec(noinline) void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int* outLo)
+void MoppCompiler::FUN_0111db80(MoppNode* node, MoppCell* build, int* outHi, int* outLo)
 {
-    float* normal = node->normal;
-
-    int axis = 0;                 // last non-zero axis (ebx)
-    int count = 0;                // iVar7
-    int neg = 0;                  // local_40
-
-    if (normal[0] != 0.0f) { count = 1; axis = 0; if (normal[0] < 0.0f) neg = 1; }
-    if (normal[1] != 0.0f) { count++;  axis = 1; if (normal[1] < 0.0f) neg++; }
-    if (normal[2] != 0.0f) { count++;  axis = 2; if (normal[2] < 0.0f) neg++; }
-
-    float hi = node->planeMax;    // +0xc0
-    float lo = node->planeMin;    // +0xbc
-
-    if (count == 1)
+    const float* normal = node->normal;
+    int numAxes = 0;
+    int axis = 0;            // the last axis the plane's normal has a part along
+    int numNegative = 0;
+    for (int i = 0; i < 3; ++i)
     {
-        int a = hkMath::hkFloatToInt(hkMath::hkFloor((lo - this->origin[axis]) * this->sat));
-        int b = hkMath::hkFloatToInt(hkMath::hkFloor((hi - this->origin[axis]) * this->sat));
-        int base = build->cellBase[axis];
-        int sh   = build->cellShift;
-
-        int m = (a - base) >> sh;         // edi  (from planeMin)
-        int n = ((b - base) >> sh) + 1;   // eax  (from planeMax)
-
-        if (m < 1) m = 0; else if (m > 0xfe) m = 0xff;
-        if (n < 1) n = 0; else if (n > 0xfe) n = 0xff;
-
-        *outLo = m;
-        *outHi = n;
-        if (*outLo < 0) *outLo = 0;
-        return;
+        const float part = normal[i];
+        if (part != 0.0f)
+        {
+            ++numAxes;
+            axis = i;
+            if (part < 0.0f)
+                ++numNegative;
+        }
     }
 
-    float invSat = 1.0f / this->sat;
-    float plane =
-          (build->cellBase[0] * invSat + this->origin[0]) * normal[0]
-        + (build->cellBase[1] * invSat + this->origin[1]) * normal[1]
-        + (build->cellBase[2] * invSat + this->origin[2]) * normal[2];
-
-    float invCells = 1.0f / (float)(1 << (build->cellShift & 0x1f));
-
-    float mul = 1.0f;         // diagonal scale (sqrt(count))
-    float recip = 1.0f;       // 1.0, 1/sqrt(2), 1/sqrt(3)
-    if (count == 2)      { mul = 1.4142135f; recip = 0.5f; }
-    else if (count == 3) { mul = 1.7320508f; recip = 0.33333334f; }
-
-    float a = ((lo - plane) * this->sat) * invCells * mul;
-    float b = ((hi - plane) * this->sat) * invCells * mul;
-
-    if (neg != 0)
+    double planeMin = node->planeMin;
+    double planeMax = node->planeMax;
+    if (numAxes == 1)
     {
-        float off = (float)(neg * 0xff);
-        a += off;
-        b += off;
-    }
-
-    int low  = hkMath::hkFloatToInt(hkMath::hkFloor(recip * a));
-    int high = hkMath::hkFloatToInt(hkMath::hkFloor(recip * b)) + 1;
-
-    if (low < 1) low = 0; else if (low > 0xfe) low = 0xff;
-
-    if (high < 1)
-    {
+        int low = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMin - this->origin[axis]) * this->sat)));
+        int high = hkMath::hkFloatToInt(hkMath::hkFloor((float)((planeMax - this->origin[axis]) * this->sat)));
+        low = (low - build->cellBase[axis]) >> build->cellShift;
+        high = ((high - build->cellBase[axis]) >> build->cellShift) + 1;
+        low = clampByte_s0111(low);
+        high = clampByte_s0111(high);
         *outLo = low;
-        *outHi = 0;
+        *outHi = high;
+        if (*outLo < 0)
+            *outLo = 0;
         return;
     }
-    if (high > 0xfe) high = 0xff;
 
-    *outLo = low;
-    *outHi = high;
+    double offset;
+    {
+        hkVector4_s00b6_5b10 base;
+        set4_s0111(base, (float)build->cellBase[0], (float)build->cellBase[1], (float)build->cellBase[2]);
+        hkVector4_s00b6_5b10 corner = *(const hkVector4_s00b6_5b10*)this->origin;
+        addMul4_s0111(corner, 1.0f / this->sat, base);
+        offset = corner.x * normal[0] + corner.y * normal[1] + corner.z * normal[2];
+    }
+    const double cellScale = 1.0 / (1 << build->cellShift);
+    planeMin = (planeMin - offset) * this->sat * cellScale;
+    planeMax = (planeMax - offset) * this->sat * cellScale;
+
+    double length = 1.0;
+    double invLengthSquared = 1.0;
+    if (numAxes == 2)
+    {
+        length = 1.4142135f;
+        invLengthSquared = 0.5;
+    }
+    else if (numAxes == 3)
+    {
+        length = 1.7320508f;
+        invLengthSquared = 1.0 / 3.0;
+    }
+    planeMin *= length;
+    planeMax *= length;
+    if (numNegative != 0)
+    {
+        const int shift = numNegative * 0xff;
+        planeMin += shift;
+        planeMax += shift;
+    }
+    int lowCell = hkMath::hkFloatToInt(hkMath::hkFloor((float)(invLengthSquared * planeMin)));
+    int highCell = hkMath::hkFloatToInt(hkMath::hkFloor((float)(invLengthSquared * planeMax))) + 1;
+    lowCell = clampByte_s0111(lowCell);
+    highCell = clampByte_s0111(highCell);
+    *outLo = lowCell;
+    *outHi = highCell;
 }
 
 struct MoppVec4 { float v[4]; __forceinline void set(float x, float y, float z, float w) { v[0] = x; v[1] = y; v[2] = z; v[3] = w; } };
 static __forceinline float moppMax(float a, float b) { return a > b ? a : b; }
 // the bounds (minimum and maximum per axis) at +0x0c of the mediator's node
 struct MoppNodeBounds { int pad[3]; float lo0, hi0, lo1, hi1, lo2, hi2; };
+
 // @ 0x0111de80
 void __stdcall FUN_0111de80(int param_1, int* param_2)
 {
@@ -7102,6 +6981,18 @@ struct hkMoppCounter_01103670
 	void putU32(int sel, uint32_t v);          // 0x0111ee10
 	hkMoppCode_s0111_e2c0* getCode();              // 0x0111eef0
 };
+struct MoppNodeInfo_s0111          // member names guessed from buildSubTree
+{
+	uint8_t m_isAssembled;         // +0x00
+	uint8_t m_isVisited;           // +0x01
+	uint8_t m_pad02[2];
+	uint8_t m_wantsSubdivision;    // +0x04
+	uint8_t m_pad05[3];
+	int8_t  m_cutTypes[3];         // +0x08
+	uint8_t m_pad0b;
+	int32_t m_lowest[3];           // +0x0c
+	int32_t m_highest[3];          // +0x18
+};
 struct MoppChainNode_s0111_e2c0
 {
 	MoppChainNode_s0111_e2c0* m_parent;   // +0
@@ -7117,6 +7008,7 @@ struct MoppChainNode_s0111_e2c0
 	union
 	{
 		uint32_t m_scratch[32];           // +0x38..+0xb8
+		MoppNodeInfo_s0111 m_info;        // +0x38
 		struct                            // member names guessed from assembleNode
 		{
 			uint8_t m_isAssembled;        // +0x38
@@ -7145,6 +7037,23 @@ struct MoppPriorityQueue
 	MoppChainNode_s0111_e2c0* m_out;       // +0xc
 	void insert(MoppChainNode_s0111_e2c0* elem);  // 0x0111f020
 	void popAbove(float threshold);               // 0x0111f150
+	__forceinline MoppChainNode_s0111_e2c0* at(int32_t i) { return i > m_count ? 0 : m_heap[i]; }
+	__forceinline void trim(int32_t limit)
+	{
+		for (int32_t k = m_count - 1; k > limit; --k)
+		{
+			m_out = m_heap[k];
+			m_heap[k] = 0;
+			--m_count;
+		}
+	}
+	__forceinline void clear()
+	{
+		for (int32_t k = m_count - 1; k > 0; --k)
+			m_heap[k] = 0;
+		m_out = 0;
+		m_count = 0;
+	}
 };
 
 // @ 0x0111eab0
@@ -7349,11 +7258,29 @@ struct MoppChunk_s0111_e2c0
 			int32_t m_pad08[11];
 			int32_t m_terminalOffset;                                                // +0x34
 		};
+		struct                                                                       // names guessed from buildSubTree
+		{
+			int32_t m_pad00[3];
+			int32_t m_extents[3][2];                                                 // +0x0c
+			int32_t m_pad24[9];
+			int32_t m_outerLow[3];                                                   // +0x48
+			int32_t m_outerHigh[3];                                                  // +0x54
+		};
 	};
 	__forceinline void snapBounds();                                                  // 0x0111ce00
 	__forceinline void setFromFloatBox(MoppChainNode_s0111_e2c0* node, const float* xform);  // 0x0111d2b0
 	__forceinline void computeShift();                                                // 0x0111d340
 	__forceinline void copyFrom(const void* p);                                       // 0x0111cdb0
+	__forceinline void setSplits(const MoppChainNode_s0111_e2c0& node)
+	{
+		m_w[0x0e] = node.m_i28 - node.m_i24;
+		m_w[0x0f] = node.m_nAxes;
+		for (int i = 0; i < node.m_nAxes; ++i)
+		{
+			m_w[0x10 + i] = node.m_pad30[i];
+			m_w[0x11 + i] = node.m_pad30[i + 1] - node.m_pad30[i];
+		}
+	}
 	__forceinline MoppChunk_s0111_e2c0* initFromParent(const MoppChunk_s0111_e2c0* parent, MoppChainNode_s0111_e2c0* box, const float* xform);  // 0x0111d3c0
 };
 struct MoppChunk48 { int32_t m_w[0x12]; };
@@ -7406,106 +7333,92 @@ struct MoppCompiler_s0111_e2c0
 // @ 0x0111e2c0
 void MoppCompiler_s0111_e2c0::buildSubTree(MoppChainNode_s0111_e2c0* node, MoppChunk_s0111_e2c0* parent, MoppChunk_s0111_e2c0* chunk)
 {
-	if (*(uint8_t*)((char*)node + 0x38) != 0)
+	MoppNodeInfo_s0111& info = node->m_info;
+	if (info.m_isAssembled)
 		return;
 
-	if (node->m_b04 != 0)
+	if (node->m_b04)
 	{
 		chunk->snapBounds();
-		this->func0111d7f0(node, chunk);
+		func0111d7f0(node, chunk);
 		return;
 	}
 
-	char out14[20];
-	if (*(uint8_t*)((char*)node + 0x3c) == 1)
-		this->subdivideChunk(parent, chunk, out14);
-
-	chunk->snapBounds();
-	int n = this->func0111da50(node->m_iB8);
-	int idx;
-	MoppChainNode_s0111_e2c0* last;
-	this->func0111db80(node, chunk, &idx, (int*)&last);
-	last = node->m_last;
-
-	MoppChainNode_s0111_e2c0* heads[2];
-	heads[0] = node->m_last;
-	heads[1] = node->m_first;
-
-	for (int i = 0; i < 3; ++i)
+	char subdivision[20];
+	if (info.m_wantsSubdivision == 1)
 	{
-		hkMath::hkFloatToInt(this->m_xform[3] * this->m_xform[5]);
-		MCW_s0111_e2c0(node, 0x44 + 4 * i) = 0;
-		MCW_s0111_e2c0(node, 0x50 + 4 * i) = 0x7fffffff;
+		subdivideChunk(parent, chunk, subdivision);
+	}
+	chunk->snapBounds();
+	const int direction = ((MoppAssembler*)this)->FUN_0111da50((float*)node->m_iB8);
+	{
+		int high;
+		int low;
+		func0111db80(node, chunk, &high, &low);
+	}
+	MoppChainNode_s0111_e2c0* last = node->m_last;
+	MoppChainNode_s0111_e2c0* children[2];
+	children[0] = last;
+	children[1] = node->m_first;
+
+	for (int axis = 0; axis < 3; ++axis)
+	{
+		hkMath::hkFloatToInt(m_xform[3] * m_xform[5]);
+		info.m_lowest[axis] = 0;
+		info.m_highest[axis] = 0x7fffffff;
 	}
 
-	for (idx = 0; idx < 2; ++idx)
+	for (int c = 0; c < 2; ++c)
 	{
-		MoppChainNode_s0111_e2c0* cn = (MoppChainNode_s0111_e2c0*)heads[idx];
-		if (cn == 0)
+		MoppChainNode_s0111_e2c0* child = children[c];
+		MoppNodeInfo_s0111& childInfo = child->m_info;
+		if (child == 0)
 			continue;
 
-		MoppChunk_s0111_e2c0 child;
-		memcpy(&child, chunk, 0x48);
-		MCW_s0111_e2c0(&child, 0x38) = MCW_s0111_e2c0(cn, 0x28) - MCW_s0111_e2c0(cn, 0x24);
-		MCW_s0111_e2c0(&child, 0x3c) = MCW_s0111_e2c0(cn, 0x2c);
-		for (int k = 0; k < MCW_s0111_e2c0(cn, 0x2c); ++k)
-		{
-			MCW_s0111_e2c0(&child, 0x40 + 4 * k) = MCW_s0111_e2c0(cn, 0x30 + 4 * k);
-			MCW_s0111_e2c0(&child, 0x44 + 4 * k) = MCW_s0111_e2c0(cn, 0x34 + 4 * k) - MCW_s0111_e2c0(cn, 0x30 + 4 * k);
-		}
-		child.setFromFloatBox(cn, this->m_xform);
-		MCW_s0111_e2c0(&child, 0x00) = chunk->m_w[0] + 1;
-		((uint8_t*)&child)[4] = 0;
-		child.computeShift();
+		MoppChunk_s0111_e2c0 childChunk;
+		(MoppChunk48&)childChunk = *(const MoppChunk48*)chunk;
+		childChunk.setSplits(*child);
+		childChunk.setFromFloatBox(child, m_xform);
+		childChunk.m_level = chunk->m_level + 1;
+		childChunk.m_isRetrying = 0;
+		childChunk.computeShift();
+		buildSubTree(child, chunk, &childChunk);
 
-		this->buildSubTree(cn, chunk, &child);
-
-		if (cn == last)
+		if (child == last)
 		{
-			if (n < 3)
-				MCW_s0111_e2c0(cn, 0x44 + 4 * n) = 0;
+			if (direction <= 2)
+				child->m_info.m_lowest[direction] = 0;
 		}
-		else if (n < 3)
+		else
 		{
-			MCW_s0111_e2c0(cn, 0x50 + 4 * n) = 0x7fffffff;
+			if (direction <= 2)
+				child->m_info.m_highest[direction] = 0x7fffffff;
 		}
 
-		int* pchild = (int*)((char*)cn + 0x44);
-		int* pnodemax = (int*)((char*)node + 0x44);
-		int* pnodemin = (int*)((char*)node + 0x50);
-		int* plo = (int*)((char*)chunk + 0x10);
-		int* phi = (int*)((char*)chunk + 0x54);
-		for (int i = 0; i < 3; ++i)
+		for (int axis = 0; axis < 3; ++axis)
 		{
-			int8_t t = ((int8_t*)((char*)cn + 0x40))[i];
-			if (t == 1)
+			const int cutType = childInfo.m_cutTypes[axis];
+			if (cutType == 1)
 			{
-				if (pchild[0] <= phi[-3] && phi[0] <= pchild[3])
+				if (childInfo.m_lowest[axis] <= chunk->m_outerLow[axis] && childInfo.m_highest[axis] >= chunk->m_outerHigh[axis])
 				{
-					int8_t v = ((int8_t*)((char*)node + 0x40))[i];
-					((int8_t*)((char*)node + 0x40))[i] = (v > 0) ? v : 1;
-					((int8_t*)((char*)cn + 0x40))[i] = 0;
+					info.m_cutTypes[axis] = (int8_t)max2i_s0111(1, info.m_cutTypes[axis]);
+					childInfo.m_cutTypes[axis] = 0;
 				}
 			}
-			else if (t == 2 && pchild[0] <= plo[-1] && plo[0] <= pchild[3])
+			else if (cutType == 2)
 			{
-				((int8_t*)((char*)node + 0x40))[i] = 2;
-				((int8_t*)((char*)cn + 0x40))[i] = 0;
+				if (childInfo.m_lowest[axis] <= chunk->m_extents[axis][0] && childInfo.m_highest[axis] >= chunk->m_extents[axis][1])
+				{
+					info.m_cutTypes[axis] = 2;
+					childInfo.m_cutTypes[axis] = 0;
+				}
 			}
-			if (((int8_t*)((char*)cn + 0x40))[i] == 0)
+			if (childInfo.m_cutTypes[axis] == 0)
 			{
-				int a = pnodemax[0];
-				int b = pchild[0];
-				pnodemax[0] = (b < a) ? a : b;
-				int c = pnodemin[0];
-				int d = pchild[3];
-				pnodemin[0] = (c < d) ? c : d;
+				info.m_lowest[axis] = max2i_s0111(info.m_lowest[axis], childInfo.m_lowest[axis]);
+				info.m_highest[axis] = min2i_s0111(info.m_highest[axis], childInfo.m_highest[axis]);
 			}
-			pchild += 1;
-			pnodemax += 1;
-			pnodemin += 1;
-			phi += 1;
-			plo += 2;
 		}
 	}
 }
@@ -7710,20 +7623,20 @@ struct MoppAxisBlock { int32_t m_w[8]; };
 struct MoppBucket
 {
 	int32_t      m_i00;
-	int32_t      m_p04;
-	MoppPrimRec* m_p08;
-	int32_t      m_i0c;
+	int32_t*     m_p04;
+	float        m_lo;                    // extent of the primitives along the plane
+	float        m_hi;
 	float        m_f10;
 	int32_t      m_i14;
 	int32_t      m_i18;
 	float        m_f1c;
 	float        m_f20;
 	float*       m_p24;
-	int32_t      m_i28;
-	int32_t      m_i2c;
+	uint32_t     m_u28;                   // lowest and highest primitive id
+	uint32_t     m_u2c;
 	int32_t      m_i30;
 	int32_t      m_i34;
-	MoppPrimRec* m_p38;
+	float        m_f38;
 };
 struct MoppBucketState
 {
@@ -7767,12 +7680,18 @@ struct MoppProbe
 	virtual void slot4();
 	virtual void notify(void* node, void* range);
 };
+struct MoppSearchLimits_s0111        // member names guessed from pickBestNode / processBuckets
+{
+	int32_t m_pad00[2];
+	int32_t m_maxQueued;       // +0x08
+	int32_t m_searchRange;     // +0x0c
+};
 struct hkMoppCompiler_01103670
 {
 	uint32_t                      m_vtbl;
 	uint16_t                      m_memSizeAndFlags;
 	uint16_t                      m_refCount;
-	MoppCompiler_s0111_e2c0*      m_p08;
+	const MoppSearchLimits_s0111* m_limits;
 	MoppPriorityQueue* m_queue;
 	MoppChainNode_s0111_e2c0*     m_allocList;
 	int32_t                       m_nAlloc;
@@ -7841,7 +7760,7 @@ hkMoppCompiler_01103670* hkMoppCompiler_01103670::finalize()
 	m_nAlloc = 0;
 	m_freeList = 0;
 	m_nFree = 0;
-	m_p08 = 0;
+	m_limits = 0;
 	m_queue = 0;
 	return this;
 }
@@ -7988,60 +7907,46 @@ void hkMoppCompiler_01103670::collectBounds(MoppPrimArray* prims, MoppChainNode_
 // @ 0x0111f670
 void hkMoppCompiler_01103670::processBuckets(MoppBucketState* state, float* plane, MoppPrimArray* prims, float* range, int32_t extra)
 {
+	int32_t best = 0;
+	int32_t limit = prims->m_extra;
 	MoppBucket bucket;
 	bucket.m_i00 = extra;
-	bucket.m_p04 = (int32_t)m_p38;
-	bucket.m_p08 = prims->m_first;
-	bucket.m_i0c = prims->m_count;
+	bucket.m_p04 = m_p38;
+	bucket.m_lo = range[0];
+	bucket.m_hi = range[1];
 	bucket.m_i18 = prims->m_count;
 	bucket.m_f1c = 1.0f / (float)prims->m_count;
 	bucket.m_p24 = plane;
-	bucket.m_i28 = (int32_t)prims->m_first->m_u0;
-	bucket.m_i2c = (int32_t)prims->m_first->m_u0;
-	float span = range[1] - range[0];
-	bucket.m_f10 = 1.0f;
-	if (span >= 0.001f)
+	bucket.m_u28 = prims->m_first->m_u0;
+	bucket.m_u2c = prims->m_first->m_u0;
+	const float span = range[1] - range[0];
+	if (span < 0.001f)
+		bucket.m_f10 = 1.0f;
+	else
 		bucket.m_f10 = 1.0f / span;
 
-	int32_t limit = prims->m_extra;
-	if ((int32_t)m_p08->m_pad08 < limit)
-		limit = (int32_t)m_p08->m_pad08;
+	if (limit > m_limits->m_maxQueued)
+		limit = m_limits->m_maxQueued;
 
-	int32_t best = 0;
-	if (prims->m_count > 0)
+	for (int32_t i = 0; i < prims->m_count; i++)
 	{
-		for (int32_t i = 0; i < prims->m_count; i++)
-		{
-			MoppPrimRec* rec = prims->m_first + i;
-			bucket.m_i14 = 0;
-			bucket.m_f20 = rec->m_key;
-			if ((int32_t)rec->m_u0 < bucket.m_i28)
-				bucket.m_i28 = (int32_t)rec->m_u0;
-			if ((int32_t)rec->m_u0 > bucket.m_i2c)
-				bucket.m_i2c = (int32_t)rec->m_u0;
-			m_queue->popAbove(rec->m_key);
-			MoppPriorityQueue* q = m_queue;
-			for (int32_t k = q->m_count - 1; limit < k; k--)
-			{
-				q->m_heap[k - 1] = q->m_heap[k];
-				q->m_heap[k] = 0;
-				q->m_count--;
-			}
-			pickBestNode(i, state, &best, &bucket, prims);
-		}
+		const MoppPrimRec& prim = prims->m_first[i];
+		bucket.m_i14 = i;
+		bucket.m_f20 = prim.m_key;
+		bucket.m_u28 = min2u_s0111(bucket.m_u28, prim.m_u0);
+		bucket.m_u2c = max2u_s0111(bucket.m_u2c, prim.m_u0);
+		m_queue->popAbove(bucket.m_f20);
+		m_queue->trim(limit);
+		pickBestNode(i, state, &best, &bucket, prims);
 	}
-	MoppPriorityQueue* q = m_queue;
-	for (int32_t k = q->m_count - 1; 0 < k; k--)
-		q->m_heap[k] = 0;
-	q->m_out = 0;
-	q->m_count = 0;
+	m_queue->clear();
 }
 
 // @ 0x0111f260
 void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, int32_t* best, MoppBucket* bucket, MoppPrimArray* prims)
 {
 	MoppProbe* probe = m_probe;
-	int32_t half = (int32_t)m_p08->m_p0c >> 1;
+	int32_t half = m_limits->m_searchRange >> 1;
 	float base = probe->probeLo(bucket);
 	MoppPriorityQueue* q = m_queue;
 	int32_t n = q->m_count;
@@ -8056,7 +7961,7 @@ void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, 
 		if (node == 0)
 			doInsert = true;
 		else
-			bucket->m_p38 = *(MoppPrimRec**)&node->m_key;
+			bucket->m_f38 = node->m_key;
 	}
 	else
 	{
@@ -8093,7 +7998,7 @@ void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, 
 					state->m_fC4 = cost;
 					state->m_pPlane = bucket->m_p24;
 					state->m_fBC = bucket->m_f20;
-					state->m_fC0 = *(const float*)&bucket->m_p38;
+					state->m_fC0 = bucket->m_f38;
 					int32_t d = i - half;
 					if (d < lo)
 					{
@@ -8107,7 +8012,7 @@ void hkMoppCompiler_01103670::pickBestNode(int32_t idx, MoppBucketState* state, 
 			if (--i < lo)
 				break;
 			MoppChainNode_s0111_e2c0* node = (i > q->m_count) ? 0 : q->m_heap[i];
-			bucket->m_p38 = *(MoppPrimRec**)&node->m_key;
+			bucket->m_f38 = node->m_key;
 		}
 		(*best)--;
 	}
@@ -8313,7 +8218,7 @@ hkBool_s0111_8f50 hkGeomConvexHullBuilder_s0111_9e00::buildPlaneEquationsFull(co
 { return hkGeomConvexHullBuilder_s0111_8f50::buildPlaneEquations((const hkGeomConvexHullTolerances_s0111_8f50&)tolerances, (hkGeomHull_s0111_8f50&)hull, (const hkArray_s0111_8f50<hkVector4_s0111_8f50>&)usedVertices, (hkVector4_s0111_8f50&)planarNormal, (hkBool_s0111_8f50&)planarHullFound, (hkArray_s0111_8f50<hkVector4_s0111_8f50>&)planeEquations, (hkArray_s0111_8f50<hkGeomConvexHullBuilder_s0111_8f50::PlaneAndPoints>&)planesAndPoints); }
 void hkGeomConvexHullBuilder_s0111_8f50::generateHullFromPlanarPoints(const hkVector4_s0111_8f50& normal, const hkVector4_s0111_8f50* points, int numPoints, hkArray_s0111_8f50<hkVector4_s0111_8f50>& usedPoints, hkArray_s0111_8f50<hkVector4_s0111_8f50>& planeEquations)
 { hkGeomConvexHullBuilder_s0111_7840::generateHullFromPlanarPoints((const hkVector4_s0111_7840&)normal, (const hkVector4_s0111_7840*)points, numPoints, (hkArray<hkVector4_s0111_7840>&)usedPoints, (hkArray<hkVector4_s0111_7840>&)planeEquations); }
-void hkGeomHull_s0111_b170::initializeWithLine(unsigned short a, unsigned short b) { ((hkGeomHull_s0111_bc80*)this)->initializeWithLine(a, b); }
+void hkGeomHull_s0111_b170::initializeWithLine(int a, int b) { ((hkGeomHull_s0111_bc80*)this)->initializeWithLine(a, b); }
 void recentreVertices(hkArray_s0111_bc80<hkVector4_s0111_bc80>* verts, hkVector4_s0111_bc80* extents, hkVector4_s0111_bc80* center)
 { recentreVertices((hkArrayVector4*)verts, (hkVector4_s0111_5400*)extents, (hkVector4_s0111_5400*)center); }
 void removeUnusedVertices(hkGeomHull_s0111_bc80& hull, hkArray_s0111_bc80<hkVector4_s0111_bc80>& verts)
@@ -8350,8 +8255,8 @@ void MoppCell::copyFrom(MoppNode* child) { ((MoppChunk_s0111_c7f0*)this)->copyFr
 void MoppCell::setFromFloatBox(MoppNode* child, float* origin) { ((MoppChunk_s0111_c7f0*)this)->setFromFloatBox(child, origin); }
 void MoppCell::computeShift() { ((MoppChunk_s0111_c7f0*)this)->computeShift(); }
 void MoppCompiler::addJump(int a) { ((MoppAssembler*)this)->addJump(a); }
-void MoppCompiler::hasSpareLevels(char* out, MoppNode* node, MoppCell* build, MoppCell* in)
-{ *(hkBool_s0111_c7f0*)out = ((MoppAssembler*)this)->hasSpareLevels(node, build, in); }
+bool MoppCompiler::hasSpareLevels(MoppNode* node, MoppCell* build, MoppCell* in)
+{ return ((MoppAssembler*)this)->hasSpareLevels(node, build, in); }
 void MoppCompiler::subdivideChunk(MoppCell* build, MoppCell* in, char* out) { ((MoppAssembler*)this)->subdivideChunk(build, in, out); }
 
 void MoppChunk_s0111_e2c0::snapBounds() { ((MoppChunk_s0111_c7f0*)this)->snapBounds(); }

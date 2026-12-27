@@ -55,6 +55,7 @@ namespace SP { bool AlwaysTrue(); }                                      // 0x00
 #include "SP/cSPEditorSpeciesManager.h"
 #include "Simulator/Serialization.h"
 #include "EA/Messaging/HandlerHelpers.h"
+#include "SP/cGonzagoTimer.h"
 namespace SP { cRelationshipManager* RelationshipManager(); }           // 0x00b3d2c0
 namespace EA { namespace Audio { extern "C" void* GetSystemAT() throw(...); } }  // 0x00a206f0
 namespace EA { namespace IO { class IStream; bool ReadInt32(IStream*, int*, unsigned int, int); } }  // 0x0093a780
@@ -925,35 +926,69 @@ void CS::FUN_00c7e2f0(char b)
     }
     ((SP::cSPSimulatorSpaceGame*)SP::SpaceGameGet())->f5180((int)(b == 0));
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cSPEditorSpeciesManager; }
+namespace SP { SP::cSPEditorSpeciesManager * GetSpeciesManagerInstance(); }
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { bool operator!=(EA::ResourceMan::Key const &, EA::ResourceMan::Key const &); } }
 
+struct C_004df550_s00c7e370 { int FUN_004df550(unsigned int); };
 // @ 0x00c7e370
 int CS::FUN_00c7e370(int a1, int* key, int p3, int p4, int p5, int p6, int p7)
 {
-    (void)a1;
-    void* prof = ((SpeciesMgr*)SP::GetSpeciesManagerInstance())->GetProfile(key);
-    if (prof == 0) return 0;
-    if (*(int*)((char*)prof + 0x608) == 0) {
-        if (*(int*)((char*)prof + 0x60c) != 0) {
-            int* q = (int*)(p4 + 0x10);
-            for (int i = 0; i < 3; ++i, q += 4) {
-                if (*(int*)(p3 + 0x10 + i * 0x10) != 0) return 1;
-                if (q[0] != 0) return 1;
-                if (*(int*)(p6 + 0x10 + i * 0x10) != 0) return 1;
-                if (*(int*)(p7 + 0x10 + i * 0x10) != 0) return 1;
-                if (*(int*)(p5 + 0x10 + i * 0x10) != 0) return 1;
+    int t1014, t1015, t1016, t1018, t1019, t1023, t1024, t1028, t1029, t1040, t1056;
+    int t1010 = (int)((C_004df550_s00c7e370*)((int)SP::GetSpeciesManagerInstance()))->FUN_004df550((unsigned int)key);
+    if (t1010 != 0) {
+        if ((unsigned int)*(int*)((char*)t1010 + 1544) > 0) {
+            if (*(int*)((char*)p3 + 64) == 0 || (t1014 = (int)(*(int*)((char*)p3 + 52)), !((t1014 != *(int*)(char*)key || (t1015 = (int)(*(int*)((char*)p3 + 56)), t1015 != *(int*)((char*)key + 4))) || (t1016 = (int)(*(int*)((char*)p3 + 60)), t1016 != *(int*)((char*)key + 8))))) {
+                if (*(int*)((char*)p4 + 64) == 0 || (t1018 = (int)((int)p4 + 52), t1019 = (int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)t1018, *(EA::ResourceMan::Key const*)key), (unsigned char)t1019 == (unsigned char)0)) {
+                    if (*(int*)((char*)p6 + 64) == 0 || (t1023 = (int)((int)p6 + 52), t1024 = (int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)t1023, *(EA::ResourceMan::Key const*)key), (unsigned char)t1024 == (unsigned char)0)) {
+                        if (*(int*)((char*)p7 + 64) == 0 || (t1028 = (int)((int)p7 + 52), t1029 = (int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)t1028, *(EA::ResourceMan::Key const*)key), (unsigned char)t1029 == (unsigned char)0)) {
+                            if (*(int*)((char*)p5 + 64) == 0) {
+                                t1056 = 0;
+                                return t1056;
+                            }
+                            if ((unsigned char)(int)EA::ResourceMan::operator!=(*(EA::ResourceMan::Key const*)((int)p5 + 52), *(EA::ResourceMan::Key const*)key) == 0) {
+                                t1056 = 0;
+                                return t1056;
+                            }
+                        }
+                    }
+                }
             }
+            t1040 = 1;
+            return t1040;
+        } else if ((unsigned int)*(int*)((char*)t1010 + 1548) > 0) {
+            int t1047 = 0;
+            do {
+                if (*(int*)((char*)p3 + t1047*16 + 16) != 0) {
+                    t1040 = 1;
+                    return t1040;
+                }
+                if (*(int*)((char*)p4 + t1047*16 + 16) != 0) {
+                    t1040 = 1;
+                    return t1040;
+                }
+                if (*(int*)((char*)p6 + t1047*16 + 16) != 0) {
+                    t1040 = 1;
+                    return t1040;
+                }
+                if (*(int*)((char*)p7 + t1047*16 + 16) != 0) {
+                    t1040 = 1;
+                    return t1040;
+                }
+                if (*(int*)((char*)p5 + t1047*16 + 16) != 0) {
+                    t1040 = 1;
+                    return t1040;
+                }
+                t1047 = t1047 + 1;
+            } while (t1047 < 3);
         }
-    } else {
-        if (*(int*)(p3 + 0x40) != 0) {
-            if (*(int*)(p3 + 0x34) != key[0] || *(int*)(p3 + 0x38) != key[1] ||
-                *(int*)(p3 + 0x3c) != key[2]) return 1;
-        }
-        if (*(int*)(p4 + 0x40) != 0 && ResourceMan_opne_005f78f0((int*)(p4 + 0x34), key)) return 1;
-        if (*(int*)(p6 + 0x40) != 0 && ResourceMan_opne_005f78f0((int*)(p6 + 0x34), key)) return 1;
-        if (*(int*)(p7 + 0x40) != 0 && ResourceMan_opne_005f78f0((int*)(p7 + 0x34), key)) return 1;
-        if (*(int*)(p5 + 0x40) != 0 && ResourceMan_opne_005f78f0((int*)(p5 + 0x34), key)) return 1;
     }
-    return 0;
+    t1056 = 0;
+    return t1056;
 }
 
 // @ 0x00c7e490

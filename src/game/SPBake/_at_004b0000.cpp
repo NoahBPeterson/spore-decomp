@@ -291,23 +291,43 @@ struct ConstructedRef {
 };
 // ---- items of slice s004b2320 end
 
+#pragma optimize("y", off)
+#pragma pack(push, 1)
+struct Fr0_004b0490 {
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    char dead0;
+    unsigned char v_l11;
+    unsigned char v_l10;
+    unsigned char v_l9;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S3_s004b0490 { int m0; int m1; int m2; };
 // @ 0x004b0490
 B24* Vec24::Erase24(B24* param_2, B24* param_3)
 {
-    B24* out = (B24*)mpEnd;
-    B24* local_14 = param_2;
-    for (B24* local_10 = param_3; local_10 != out;
-         local_10 = (B24*)((char*)local_10 + 0x18)) {
-        local_14->b = local_10->b;
-        local_14->a = local_10->a;
-        local_14 = (B24*)((char*)local_14 + 0x18);
+    Fr0_004b0490 fb;
+    fb.v_l24 = *(int*)&mpEnd;
+    fb.v_l10 = 0;
+    fb.v_l9 = 0;
+    fb.v_l11 = 0;
+    fb.v_l20 = (int)param_2;
+    fb.v_l16 = (int)param_3;
+    for (; fb.v_l16 != fb.v_l24; fb.v_l20 = fb.v_l20 + 24, fb.v_l16 = fb.v_l16 + 24) {
+        *(S3_s004b0490*)(fb.v_l20 + 12) = *(S3_s004b0490*)(fb.v_l16 + 12);
+        *(S3_s004b0490*)fb.v_l20 = *(S3_s004b0490*)fb.v_l16;
     }
-    for (B24* local_1c = local_14; local_1c < (B24*)mpEnd;
-         local_1c = (B24*)((char*)local_1c + 0x18)) {
+    fb.v_l8 = fb.v_l20;
+    fb.v_l28 = fb.v_l8;
+    for (; (unsigned int)fb.v_l28 < (unsigned int)mpEnd; fb.v_l28 = fb.v_l28 + 24) {
     }
-    mpEnd = mpEnd + ((char*)param_3 - (char*)param_2) / 0x18 * -0x18;
-    return param_2;
+    mpEnd = mpEnd - ((int)param_3 - (int)param_2) / 24 * 24;
+    return (B24*)param_2;
 }
+#pragma optimize("", on)
 
 // @ 0x004b0590
 void AutoRefVector::DoInsertValues(AutoRef* position, unsigned n, const AutoRef* value)
@@ -443,29 +463,99 @@ AutoRef* AutoRef::Set(void* v)
 namespace eastl {
 }  // namespace eastl
 
+#pragma optimize("y", off)
+struct C_0050e750_s004b1cc0 { int FUN_0050e750(unsigned int, unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_0050e7b0(...);
+#pragma pack(push, 1)
+struct Fr0_004b1cc0 {
+    int dead0[13];
+    int v_l112;
+    int v_l108;
+    int v_l104;
+    char dead1;
+    unsigned char v_l99;
+    unsigned char v_l98;
+    unsigned char v_l97;
+    int v_l96;
+    int v_l92;
+    int v_l88;
+    int v_l84;
+    char dead2;
+    unsigned char v_l79;
+    unsigned char v_l78;
+    unsigned char v_l77;
+    int v_l76;
+    int v_l72;
+    int v_l68;
+    int v_l64;
+    int dead3[10];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+struct Fr1_004b1cc0 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S3_s004b1cc0 { int m0; int m1; int m2; };
 // @ 0x004b1cc0
 namespace eastl {
 template <> void vector_s004b_11f0<S24>::DoAssignFromIterator(const S24* first, const S24* last, random_access_iterator_tag)
 {
-    const uint32_t n = (uint32_t)(last - first);
-    if (n > (uint32_t)(mpCapacity - mpBegin)) {
-        S24* const pNewData = DoRealloc(n, first, last);
-        ScratchSlots<11>();
-        destruct(mpBegin, mpEnd);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = mpBegin + n;
-        mpCapacity = mpEnd;
-    } else if (n <= (uint32_t)(mpEnd - mpBegin)) {
-        S24* const position = copy_loop(first, last, mpBegin);
-        destruct(position, mpEnd);
-        mpEnd = position;
+    Fr0_004b1cc0 fb;
+    Fr1_004b1cc0 fa;
+    fb.v_l8 = ((int)last - (int)first) / 24;
+    if ((unsigned int)fb.v_l8 > (unsigned int)((*(int*)((char*)this + 8) - *(int*)(char*)this) / 24)) {
+        fb.v_l12 = (int)((C_0050e750_s004b1cc0*)this)->FUN_0050e750((unsigned int)fb.v_l8, (unsigned int)first, (unsigned int)last);
+        fb.v_l64 = *(int*)(char*)this;
+        for (; (unsigned int)fb.v_l64 < (unsigned int)*(int*)((char*)this + 4); fb.v_l64 = fb.v_l64 + 24) {
+        }
+        fb.v_l76 = (*(int*)((char*)this + 8) - *(int*)(char*)this) / 24;
+        fb.v_l72 = *(int*)(char*)this;
+        if (fb.v_l72 != 0) {
+            if (*(int*)((char*)fb.v_l72 - 4) != 0) {
+                fb.v_l68 = fb.v_l72;
+                operator delete[]((void *)((unsigned int)fb.v_l68));
+            }
+        }
+        *(int*)(char*)this = fb.v_l12;
+        *(int*)((char*)this + 4) = (int)(fb.v_l8 * 24 + *(int*)(char*)this);
+        *(int*)((char*)this + 8) = *(int*)((char*)this + 4);
     } else {
-        const S24* position = first + (mpEnd - mpBegin);
-        copy_loop(first, position, mpBegin);
-        mpEnd = uninitialized_copy_ool(const_cast<S24*>(position), const_cast<S24*>(last), mpEnd);
+        if ((unsigned int)fb.v_l8 <= (unsigned int)((*(int*)((char*)this + 4) - *(int*)(char*)this) / 24)) {
+            fb.v_l92 = *(int*)(char*)this;
+            fb.v_l78 = 0;
+            fb.v_l77 = 0;
+            fb.v_l79 = 0;
+            fb.v_l88 = fb.v_l92;
+            fb.v_l84 = (int)first;
+            for (; fb.v_l84 != (int)last; fb.v_l88 = fb.v_l88 + 24, fb.v_l84 = fb.v_l84 + 24) {
+                *(S3_s004b1cc0*)(fb.v_l88 + 12) = *(S3_s004b1cc0*)(fb.v_l84 + 12);
+                *(S3_s004b1cc0*)fb.v_l88 = *(S3_s004b1cc0*)fb.v_l84;
+            }
+            fb.v_l16 = fb.v_l88;
+            fb.v_l96 = fb.v_l16;
+            for (; (unsigned int)fb.v_l96 < (unsigned int)*(int*)((char*)this + 4); fb.v_l96 = fb.v_l96 + 24) {
+            }
+            *(int*)((char*)this + 4) = fb.v_l16;
+        } else {
+            fb.v_l20 = (*(int*)((char*)this + 4) - *(int*)(char*)this) / 24 * 24 + (int)first;
+            fb.v_l112 = *(int*)(char*)this;
+            fb.v_l98 = 0;
+            fb.v_l97 = 0;
+            fb.v_l99 = 0;
+            fb.v_l108 = fb.v_l112;
+            fb.v_l104 = (int)first;
+            for (; fb.v_l104 != fb.v_l20; fb.v_l108 = fb.v_l108 + 24, fb.v_l104 = fb.v_l104 + 24) {
+                *(S3_s004b1cc0*)(fb.v_l108 + 12) = *(S3_s004b1cc0*)(fb.v_l104 + 12);
+                *(S3_s004b1cc0*)fb.v_l108 = *(S3_s004b1cc0*)fb.v_l104;
+            }
+            *(int*)((char*)this + 4) = (int)FUN_0050e7b0((unsigned int)fb.v_l20, last, (unsigned int)*(int*)((char*)this + 4));
+        }
     }
 }
+#pragma optimize("", on)
 }  // namespace eastl
 
 // Byte-exact body lifted from the retail machine code; see match/slices/s004b2030/s004b2030.cpp.

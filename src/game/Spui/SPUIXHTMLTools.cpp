@@ -553,26 +553,37 @@ RawFixed* RawFixed::SubstrInto(RawFixed* dst, uint32_t pos, uint32_t len)
     return dst;
 }
 
+struct il2c_A_s00836a90 { int x; };
+inline bool operator==(const il2c_A_s00836a90& a, const il2c_A_s00836a90& b) { return &a == &b; }
+struct il2c_V_s00836a90 { int p[3]; il2c_A_s00836a90 a; };
+template<class T> __forceinline void il2c_swap_s00836a90(T& a, T& b) { T x = a; a = b; b = x; }
 // @ 0x00836a90
 void RawFixed::Swap(RawFixed& other)
 {
-    RawFixed* const pOther = &other;
-    if (&mAllocator == &pOther->mAllocator) {
-        uint8_t* t0;
-        uint8_t* t1;
-        uint8_t* t2;
-        t0 = mBegin; mBegin = pOther->mBegin; pOther->mBegin = t0;
-        t1 = mEnd; mEnd = pOther->mEnd; pOther->mEnd = t1;
-        t2 = mCapacity; mCapacity = pOther->mCapacity; pOther->mCapacity = t2;
+    int t1008, t1009, t1012;
+    int v_l20[5];
+    if (((il2c_V_s00836a90*)this)->a == ((il2c_V_s00836a90*)&other)->a) {
+        il2c_swap_s00836a90(*(int*)&mBegin, *(int*)((char*)((int)((int)&other))));
+        il2c_swap_s00836a90(*(int*)&mEnd, *(int*)((char*)((int)((int)&other)) + 4));
+        il2c_swap_s00836a90(*(int*)&mCapacity, *(int*)((char*)((int)((int)&other)) + 8));
         return;
     }
-    RawFixed tmp;
-    tmp.Init(*this);
-    if (&other != this) this->Assign((void*)other.mBegin, (void*)other.mEnd);
-    uint8_t* pTmpBegin = tmp.mBegin;
-    if (&tmp != &other) other.Assign((void*)pTmpBegin, (void*)tmp.mEnd);
-    if (((tmp.mCapacity - pTmpBegin) > 1) && pTmpBegin && pTmpBegin != tmp.mBuffer)
-        operator delete[]((void*)pTmpBegin);
+    ((BoolVec*)&v_l20)->Init(*(BoolVec const*)this);
+    if ((int)((int)&other) != (int)this) {
+        int t1019 = *(int*)((char*)((int)((int)&other)) + 4);
+        ((RawFixed*)this)->Assign((void const *)(((int)(*(int*)((char*)((int)((int)&other)))))), (void const *)t1019);
+    }
+    int t1025 = (v_l20[0]);
+    if (((int)((int)&v_l20)) != (int)((int)&other)) {
+        ((RawFixed*)(int)((int)&other))->Assign((void const *)t1025, (void const *)(((int)((v_l20[1])))));
+    }
+    if ((((int)((v_l20[2]))) - t1025) > 1) {
+        if (t1025 != 0) {
+            if (t1025 != (v_l20[4])) {
+                operator delete[]((void *)t1025);
+            }
+        }
+    }
 }
 
 // @ 0x00836d50

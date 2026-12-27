@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/mix/smixfilt.cpp  _MIX_filteradd  01156b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?MpegList_Insert@core@audio@rw@@YAXPAPAXPAUMpegListNode@123@@Z  011596d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?FUN_01156d70@Codec@@QAEHHHH@Z  01156d70  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/smixfilt.cpp  ?AlignBits@Codec@@QAEXXZ  01157370  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

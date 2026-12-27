@@ -1443,6 +1443,14 @@ extern "C" int __fastcall FUN_00bb1340(char* self, int edx_unused, int a4)
 #undef P
 #undef PV
 #undef VSLOT
+namespace SP { void * GetActivePlanet(); }
+namespace SP { class cPlanetRecord; }
+namespace SP { SP::cPlanetRecord * GetActivePlanetRecord(); }
+namespace SP { class cGameNounManager; }
+namespace SP { SP::cGameNounManager * NounManager(); }
+struct BannerList { int FUN_00ba6dc0(unsigned int); };
+struct cMissionHelper_s00c4_b240 { void FUN_00c4b240(int); };
+struct cStarRecordRef_s00ce_6950 { void * GetCommContext(); };
 
 // ---- migrated from slice s00bb1bd0 ----------------------------------------
 namespace n00bb1bd0 {
@@ -6204,38 +6212,52 @@ int cPlanetRecord_s00bb9950::NeedsBioProtect()
     return !a;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_014664b8[];
+extern "C" unsigned char g_014664c8[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" unsigned char g_01689ec8[];
+extern "C" unsigned char g_01689ecc[];
+extern "C" unsigned char g_01689ed0[];
 // @ 0x00bba130
 cStarRecord::cStarRecord()
 {
-    *(void* volatile*)((char*)this + 0x04) = g_13ec458;
-    *(uint32_t*)((char*)this + 0x08) = 0;
-    *(void**)((char*)this + 0x00) = g_14664c8;
-    *(void**)((char*)this + 0x04) = g_14664b8;
-    mLastObservedTime = 0;
-    mPosition[0] = g_1689ec8;
-    mPosition[1] = g_1689ecc;
-    mPosition[2] = g_1689ed0;
-    mType = 0;
-    mTechLevel = 0;
-    field_50 = 0;
-    mEmpireID = 0xffffffff;
-    mStarterWorldID = 0;
-    mFlags = 0;
-    *(void**)((char*)this + 0x68) = g_1667bae;
-    *(void**)((char*)this + 0x60) = gEmptyString16;
-    *(void**)((char*)this + 0x64) = gEmptyString16;
-    *(uint32_t*)((char*)this + 0x74) = 0;
-    *(uint32_t*)((char*)this + 0x78) = 0;
-    *(uint32_t*)((char*)this + 0x7c) = 0;
-    *(uint32_t*)((char*)this + 0x80) = 0;
-    mPlanets.mpBegin = 0;
-    mPlanets.mpEnd = 0;
-    mPlanets.mpCapacity = 0;
-    *(uint32_t*)((char*)this + 0x8c) = 0;
-    field_98.mpBegin = 0;
-    field_98.mpEnd = 0;
-    field_98.mpCapacity = 0;
-    mPlanetCount = 0;
+    int t1001 = (int)this;
+    *(int*)((char*)t1001 + 4) = (int)g_013ec458;
+    _ReadWriteBarrier();
+    int t1002 = 0;
+    *(int*)((char*)t1001 + 8) = t1002;
+    *(int*)t1001 = (int)g_014664c8;
+    *(int*)((char*)t1001 + 4) = (int)g_014664b8;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 12) = t1002;
+    *(float*)((char*)t1001 + 60) = (float)(float)(*(float*)g_01689ec8);
+    *(float*)((char*)t1001 + 64) = (float)(float)(*(float*)g_01689ecc);
+    *(float*)((char*)t1001 + 68) = (float)(float)(*(float*)g_01689ed0);
+    *(int*)((char*)t1001 + 72) = t1002;
+    *(int*)((char*)t1001 + 76) = t1002;
+    *(unsigned char*)((char*)t1001 + 80) = (unsigned char)((unsigned char)t1002);
+    *(int*)((char*)t1001 + 84) = (int)((-1));
+    *(int*)((char*)t1001 + 88) = t1002;
+    *(int*)((char*)t1001 + 92) = t1002;
+    *(int*)((char*)t1001 + 104) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 96) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 100) = (int)g_01667bac;
+    *(int*)((char*)t1001 + 116) = t1002;
+    *(int*)((char*)t1001 + 120) = t1002;
+    *(int*)((char*)t1001 + 124) = t1002;
+    *(int*)((char*)t1001 + 128) = t1002;
+    *(int*)((char*)t1001 + 132) = t1002;
+    *(int*)((char*)t1001 + 136) = t1002;
+    *(int*)((char*)t1001 + 140) = t1002;
+    *(int*)((char*)t1001 + 152) = t1002;
+    *(int*)((char*)t1001 + 156) = t1002;
+    *(int*)((char*)t1001 + 160) = t1002;
+    *(unsigned char*)((char*)t1001 + 172) = (unsigned char)((unsigned char)t1002);
 }
 
 // @ 0x00bba220
@@ -7638,9 +7660,9 @@ void TerraFlushDbg()
 // @ 0x00bbc630
 bool CityLessBuildings(void* a, void* b)
 {
-    int x = ((SP::cCityData_s00fe_ff80*)a)->GetNumBuildings() + ((SP::cCityData_s00fe_ff80*)a)->GetNumTurrets();
-    int y = ((SP::cCityData_s00fe_ff80*)b)->GetNumBuildings() + ((SP::cCityData_s00fe_ff80*)b)->GetNumTurrets();
-    return x < y;
+    int t1005, t1010, t1013, t1016, t1021, t1024;
+    bool t1028;
+    return (int)((SP::cCityData_s00fe_ff80*)a)->GetNumBuildings() + (int)((SP::cCityData_s00fe_ff80*)a)->GetNumTurrets() < (int)((SP::cCityData_s00fe_ff80*)b)->GetNumBuildings() + (int)((SP::cCityData_s00fe_ff80*)b)->GetNumTurrets();
 }
 
 // @ 0x00bbc700
@@ -7747,57 +7769,72 @@ bool __cdecl CompareStarA(int param_1, int param_2)
     return na < nb;
 }
 
+struct R_s00bbd0e0 {
+    static void __cdecl FUN_00f47380(...);
+};
 // @ 0x00bbd0e0
 int* TObj::FUN_00bbd0e0(int* node, int param_3, int** param_4)
 {
-    int iVar1 = *(int*)(param_3 + 0x14);
-    node[1] = (int)param_4;
-    *node = iVar1;
-    while (iVar1 == 0) {
-        node[1] += 4;
-        iVar1 = *(int*)node[1];
-        *node = iVar1;
+    int t1011, t1018;
+    int t1001 = *(int*)((char*)param_3 + 20);
+    *(int*)((char*)node + 4) = (int)param_4;
+    *(int*)(char*)node = t1001;
+    if (t1001 == 0) {
+        do {
+            *(int*)((char*)node + 4) += 4;
+            int* vq622 = (int*)((char*)node + 4);
+            t1011 = *(int*)((char*)(((int)(*vq622))));
+            *(int*)(char*)node = t1011;
+        } while (t1011 == 0);
     }
-    int c = (int)*param_4;
-    if (c == param_3) {
-        *param_4 = (int*)*(int*)(c + 0x14);
-        operator delete[]((void*)param_3);
-        *(int*)((char*)this + 0xc) -= 1;
-        return node;
+    int t1012 = *(int*)(char*)param_4;
+    if (t1012 == (int)param_3) {
+        *(int*)(char*)param_4 = (int)(((int)(*(int*)((char*)t1012 + 20))));
+    } else {
+        int t1021 = *(int*)((char*)t1012 + 20);
+        if (t1021 != (int)param_3) {
+            do {
+                t1012 = t1021;
+                t1021 = *(int*)((char*)t1021 + 20);
+            } while (t1021 != (int)param_3);
+        }
+        *(int*)((char*)t1012 + 20) = (int)(((int)(*(int*)((char*)t1021 + 20))));
     }
-    int t = *(int*)(c + 0x14);
-    while (t != param_3) {
-        c = t;
-        t = *(int*)(t + 0x14);
-    }
-    *(int*)(c + 0x14) = *(int*)(t + 0x14);
-    operator delete[]((void*)param_3);
-    *(int*)((char*)this + 0xc) -= 1;
-    return node;
+    operator delete[]((void *)param_3);
+    *(int*)((char*)this + 12) -= 1;
+    return (int*)node;
 }
 
 // @ 0x00bbd180
 void __cdecl FUN_00bbd180(int* first, int param_2, int param_3, int hole, int param_5, CmpFn cmp)
 {
-    int iVar3;
-    int iVar1;
-    while (1) {
-        iVar1 = hole * 2;
-        iVar3 = iVar1 + 2;
-        if (param_3 <= iVar3) {
-            break;
+    char* __restrict rp_a4 = (char*)first;
+    int t15 = (int)hole;
+    int t1005 = (t15 + t15) + 2;
+    do {
+        if (t1005 >= (int)param_3) {
+            if (t1005 != (int)param_3) {
+                break;
+            }
+        } else {
+            do {
+                int t1009 = *(int*)(rp_a4 + t1005*4);
+                int t1010 = (int)((int (__cdecl*)(unsigned int, unsigned int))(int)cmp)(t1009, (unsigned int)*(int*)(rp_a4 + t1005*4 - 4));
+                if ((unsigned char)t1010 != (unsigned char)0) {
+                    t1005 = t1005 - 1;
+                }
+                *(int*)(rp_a4 + t15*4) = *(int*)(rp_a4 + t1005*4);
+                t15 = t1005;
+                t1005 = (t1005 + t1005) + 2;
+            } while (t1005 < (int)param_3);
+            if (t1005 != (int)param_3) {
+                break;
+            }
         }
-        if (cmp(first[iVar3], first[iVar3 - 1])) {
-            iVar3 = iVar1 + 1;
-        }
-        first[hole] = first[iVar3];
-        hole = iVar3;
-    }
-    if (iVar3 == param_3) {
-        first[hole] = first[iVar3 - 1];
-        hole = iVar1 + 1;
-    }
-    FUN_00d52cb0(first, param_2, hole, param_5, (void*)cmp);
+        *(int*)(rp_a4 + t15*4) = *(int*)(rp_a4 + t1005*4 - 4);
+        t15 = t1005 + (-1);
+    } while (0);
+    ((int(__cdecl*)(...))&FUN_00d52cb0)(first, param_2, t15, param_5, cmp);
 }
 
 // heap elements are intrusive pointers (AddRef/Release at vtable +0x0/+0x4) that convert to the
@@ -8769,31 +8806,76 @@ void SimListHelper::FUN_00bbe910(int head, int* payload)
     *(int**)(head + 4) = node;
 }
 
+struct il2c_vc0_s00bbe970 {
+    virtual void s0();
+};
+struct il2c_vc1_s00bbe970 {
+    virtual void s0();
+};
+struct il2c_vc2_s00bbe970 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00bbe970 {
+    virtual void s0();
+};
+struct il2c_vc4_s00bbe970 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00bbe970 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00bbe970
 void FUN_00bbe970(RefObj** begin, RefObj** end, bool (*cmp)(RefObj*, RefObj*))
 {
-    for (RefObj** cur = begin + 1; cur != end; ++cur) {
-        RefObj* val = *cur;
-        if (val != 0)
-            val->addRef();
-        RefObj** pos = cur;
-        while (pos != begin && cmp(val, pos[-1])) {
-            RefObj* prev = pos[-1];
-            RefObj* here = *pos;
-            if (prev != here) {
-                if (prev != 0) prev->addRef();
-                *pos = prev;
-                if (here != 0) here->release();
-            }
-            --pos;
+    if ((int)begin != (int)end) {
+        int t23 = (int)begin + 4;
+        if (t23 != (int)end) {
+            do {
+                int t1008 = *(int*)t23;
+                if (t1008 != 0) {
+                    ((il2c_vc0_s00bbe970*)t1008)->s0();
+                }
+                int t1015 = t23;
+                if (t23 != (int)begin) {
+                    for (;;) {
+                        int t1016 = *(int*)((char*)t1015 - 4);
+                        int t1017 = (int)((int (__cdecl*)(unsigned int, unsigned int))(int)cmp)(t1008, t1016);
+                        if ((unsigned char)t1017 != (unsigned char)0) {
+                            int t1020 = *(int*)((char*)t1015 - 4);
+                            int t1021 = *(int*)t1015;
+                            if (t1020 != t1021) {
+                                if (t1020 != 0) {
+                                    ((il2c_vc1_s00bbe970*)t1020)->s0();
+                                }
+                                *(int*)t1015 = t1020;
+                                if (t1021 != 0) {
+                                    ((il2c_vc2_s00bbe970*)t1021)->s1();
+                                }
+                            }
+                            t1015 = t1015 + (-4);
+                            if (t1015 != (int)begin) {
+                                continue;
+                            }
+                        }
+                        break;
+                    }
+                }
+                int t1034 = *(int*)t1015;
+                if (t1008 != t1034) {
+                    if (t1008 != 0) {
+                        ((il2c_vc3_s00bbe970*)t1008)->s0();
+                    }
+                    *(int*)t1015 = t1008;
+                    if (t1034 != 0) {
+                        ((il2c_vc4_s00bbe970*)t1034)->s1();
+                    }
+                }
+                if (t1008 != 0) {
+                    ((il2c_vc5_s00bbe970*)t1008)->s1();
+                }
+                t23 = t23 + 4;
+            } while (t23 != (int)end);
         }
-        RefObj* at = *pos;
-        if (val != at) {
-            if (val != 0) val->addRef();
-            *pos = val;
-            if (at != 0) at->release();
-        }
-        if (val != 0) val->release();
     }
 }
 
@@ -9064,43 +9146,52 @@ void FUN_00bbf1a0(RefObj2** a, RefObj2** end, bool (*cmp)(void*, void*))
         } while (i != 0);
     }}
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0146666c[];
+extern "C" unsigned char g_01466670[];
+extern "C" unsigned char g_0154df28[];
 // @ 0x00bbf1f0
 void* SimSaveGame::FUN_00bbf1f0()
 {
-    char* p = (char*)this;
-    ((ViewGonzago*)p)->ctor();
-    float kOne = DAT_01485720;
-    float kTwo = g_kTwoThirds2;
-    *(void**)p = (void*)g_1466670;
-    *(void**)(p + 4) = (void*)g_146666c;
-    *(float*)(p + 0x2c) = kOne;
-    *(float*)(p + 0x30) = kTwo;
-    *(int*)(p + 0x28) = 0;
-    *(int*)(p + 0x34) = 0;
-    *(void**)(p + 0x20) = (void*)::eastl::gpEmptyBucketArray;
-    *(int*)(p + 0x24) = 1;
-    *(uint8_t*)(p + 0x3c) = 1;
-    *(uint8_t*)(p + 0x44) = 0;
-    *(int*)(p + 0x40) = -1;
-    *(int*)(p + 0x50) = 0;
-    *(int*)(p + 0x54) = 0;
-    *(int*)(p + 0x58) = 0;
-    *(int*)(p + 0x54) = 0;
-    *(uint8_t*)(p + 0x58) = 0;
-    *(int*)(p + 0x5c) = 0;
-    *(void**)(p + 0x50) = p + 0x4c;
-    *(void**)(p + 0x4c) = p + 0x4c;
-    *(int*)(p + 0x64) = 0;
-    *(int*)(p + 0x68) = 0;
-    *(int*)(p + 0x6c) = 0;
-    *(int*)(p + 0x70) = 0;
-    *(int*)(p + 0x7c) = 0;
-    *(int*)(p + 0x80) = 0;
-    *(int*)(p + 0x84) = 0;
-    *(int*)(p + 0x88) = 0;
-    *(int*)(p + 0x8c) = 0;
-    *(int*)(p + 0x90) = 0;
-    return p;
+    int t1002 = (int)this;
+    ((cGonzagoSubsystem*)this)->cGonzagoSubsystem::cGonzagoSubsystem();
+    *(int*)t1002 = (int)g_01466670;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0146666c;
+    *(float*)((char*)t1002 + 44) = (float)(float)(1.0f);
+    *(float*)((char*)t1002 + 48) = (float)(float)(2.0f);
+    int t1008 = 0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 40) = t1008;
+    *(int*)((char*)t1002 + 52) = t1008;
+    int* vp2 = (int*)((char*)t1002 + 32);
+    *vp2 = (int)g_0154df28;
+    *(int*)((char*)t1002 + 36) = 1;
+    *(unsigned char*)((char*)t1002 + 60) = (unsigned char)(1);
+    *(unsigned char*)((char*)t1002 + 68) = (unsigned char)((unsigned char)t1008);
+    *(int*)((char*)t1002 + 64) = (int)((-1));
+    *(int*)((char*)t1002 + 80) = t1008;
+    *(volatile int*)((char*)t1002 + 84) = t1008;
+    *(int*)((char*)t1002 + 88) = t1008;
+    *(int*)((char*)t1002 + 84) = t1008;
+    *(unsigned char*)((char*)t1002 + 88) = (unsigned char)((unsigned char)t1008);
+    *(int*)((char*)t1002 + 92) = t1008;
+    _ReadWriteBarrier();
+    int t1010 = t1002 + 76;
+    *(int*)((char*)t1002 + 80) = t1010;
+    *(int*)t1010 = t1010;
+    *(int*)((char*)t1002 + 100) = t1008;
+    *(int*)((char*)t1002 + 104) = t1008;
+    *(int*)((char*)t1002 + 108) = t1008;
+    *(int*)((char*)t1002 + 112) = t1008;
+    *(int*)((char*)t1002 + 124) = t1008;
+    *(int*)((char*)t1002 + 128) = t1008;
+    *(int*)((char*)t1002 + 132) = t1008;
+    *(int*)((char*)t1002 + 136) = t1008;
+    *(int*)((char*)t1002 + 140) = t1008;
+    *(int*)((char*)t1002 + 144) = t1008;
+    return (void*)t1002;
 }
 
 // ---- helpers for 0x00bbf2b0 ----

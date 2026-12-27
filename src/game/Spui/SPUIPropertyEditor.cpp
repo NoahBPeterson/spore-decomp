@@ -1611,6 +1611,7 @@ PropertyVariant::PropertyVariant(const eastl::string16& value)
   mFlags = kfTypeConstruct | kfInvariant | kfConstruct;
   Construct(kTypeString16, kfTypeConstruct | kfConstruct, &value, sizeof(value), 1);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00820bb0
 void PtrVec::DoInsertValue(void** position, void* const& value)
@@ -2704,28 +2705,173 @@ __declspec(noinline) void SP::cPropertyUI::ClearControlVectors()
   if (!mSubWindow.empty()) ClearVecRange81(mSubWindow);
 }
 
+struct il2c_vc0_s00824e10 {
+    virtual void s0();
+};
+struct il2c_vc1_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc2_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32();
+    virtual void s33(int);
+};
+struct il2c_vc3_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc4_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int);
+};
+struct il2c_vc5_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc6_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual void s43(int);
+};
+struct il2c_vc7_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc8_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_vc9_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc10_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc11_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc12_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+};
+struct il2c_vc13_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int);
+};
+struct il2c_vc14_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc15_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(float, float);
+};
+struct il2c_vc16_s00824e10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_gm17_s00824e10 { void m(unsigned int); };
+typedef void (il2c_gm17_s00824e10::*il2c_gp17_s00824e10)(unsigned int);
+struct il2c_vc18_s00824e10 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_015a5d0e[];
+struct C_00820bb0_s00824e10 { void FUN_00820bb0(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_0093c5a0(...);
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00824e10
 __declspec(noinline) void SP::cPropertyUI::AddLabel(const char* text)
 {
-  eastl::vector<EA::UTFWinControls::IWinText*, eastl::sp_vector_allocator>& tv = mText;
-  unsigned int idx = tv.empty() ? 0u : static_cast<unsigned int>(tv.mpEnd - tv.mpBegin);
-  ScopedRef<EA::UTFWinControls::IWinText> t(reinterpret_cast<EA::UTFWinControls::IWinText*>(WinText::CreateDefault(-1, 0xacbf4564)));
-  EA::RectT<float> r = {0.0f, 0.0f, kEditW, g_gait_default_id};
-  AsWindow(t->AsIWindow())->SetTextStyle(0x15a5d0eu);
-  AsWindow(t->AsIWindow())->SetArea(r);
-  AsWindow(t->AsIWindow())->SetFillColor(0xffbac1b3u);
-  AsWindow(t->AsIWindow())->SetShadeColor(static_cast<unsigned int>(-1));
-  {
-    UTFWinWindow* tw = AsWindow(t->AsIWindow());
-    TempString16 out16 = ConvertToString16Temp81(text, -1);
-    tw->SetText(out16.c_str());
-  }
-  AsWindow(t->AsIWindow())->Invalidate();
-  t->AutoSize(true);
-  AsWindow(t->AsIWindow())->SetPosition(mCurrentX, mCurrentY);
-  mCurrentX += gPropertyRowAdvance;
-  VecPushBack(tv, t.mpObject);
-  static_cast<UTFWinWindow*>(mHolderWindow.mpObject)->ChildAdd(AsWindow(tv[idx]->AsIWindow()));
+    int v_l36;
+    int v_l32[4];
+    int v_l16[4];
+    int t1005 = (int)this + 232;
+    if (((int)(*(int*)((char*)this + 232))) == *(int*)((char*)t1005 + 4)) {
+        v_l36 = 0;
+    } else {
+        v_l36 = (int)(((int)(((int)(((int)(*(volatile int*)((char*)t1005 + 4))) - *(int*)t1005)) >> 2)));
+    }
+    int t1014 = (int)WinText::CreateDefault((int)(-1), (unsigned int)(-1396751004));
+    if (t1014 != 0) {
+        ((il2c_vc0_s00824e10*)t1014)->s0();
+    }
+    (*(float*)&v_l32[0]) = (float)(float)0;
+    (*(float*)&v_l32[1]) = (float)(float)0;
+    (*(float*)&v_l32[2]) = (float)(((float)((float)(200.0f))));
+    (*(float*)&v_l32[3]) = (float)(((float)((float)(50.0f))));
+    ((il2c_vc2_s00824e10*)((int)((il2c_vc1_s00824e10*)t1014)->s4()))->s33((int)g_015a5d0e);
+    ((il2c_vc4_s00824e10*)((int)((il2c_vc3_s00824e10*)t1014)->s4()))->s24((int)(((int)((int)&v_l32))));
+    ((il2c_vc6_s00824e10*)((int)((il2c_vc5_s00824e10*)t1014)->s4()))->s43((int)((-4537933)));
+    ((il2c_vc8_s00824e10*)((int)((il2c_vc7_s00824e10*)t1014)->s4()))->s23((int)((-1)));
+    int t1077 = (int)((il2c_vc9_s00824e10*)t1014)->s4();
+    int t1083 = (int)FUN_0093c5a0((unsigned int)(((int)((int)&v_l16))), text, (unsigned int)((-1)));
+    ((il2c_vc10_s00824e10*)t1077)->s32((int)(((int)(*(int*)t1083))));
+    int t1094 = (v_l16[0]);
+    if (((int)(((int)(((int)((v_l16[2]))) - t1094)) & (-2))) > 2) {
+        if (t1094 != 0) {
+            operator delete[]((void *)t1094);
+        }
+    }
+    ((il2c_vc12_s00824e10*)((int)((il2c_vc11_s00824e10*)t1014)->s4()))->s36();
+    ((il2c_vc13_s00824e10*)t1014)->s5(1);
+    ((il2c_vc15_s00824e10*)((int)((il2c_vc14_s00824e10*)t1014)->s4()))->s25((float)mCurrentX, (float)mCurrentY);
+    mCurrentX = (float)(((float)(((float)mCurrentX) + (float)(210.0f))));
+    int t1132 = *(int*)((char*)t1005 + 4);
+    *(int*)&(text) = t1014;
+    if ((unsigned int)t1132 < (unsigned int)*(int*)((char*)t1005 + 8)) {
+        *(int*)((char*)t1005 + 4) = (int)(((int)(t1132 + 4)));
+        if (t1132 != 0) {
+            *(int*)t1132 = t1014;
+        }
+    } else {
+        ((C_00820bb0_s00824e10*)t1005)->FUN_00820bb0(t1132, (unsigned int)(((int)((int)&text))));
+    }
+    int t1142 = *(int*)((char*)this + 100);
+    int t1146 = ((int)(*(int*)t1142)) + 216;
+    int t1147 = (int)((il2c_vc16_s00824e10*)(((int)(*(int*)((char*)(((int)(*(int*)t1005))) + (int)v_l36*4)))))->s4();
+    (((il2c_gm17_s00824e10*)(t1142))->*(*(il2c_gp17_s00824e10*)&(*(int*)t1146)))((unsigned int)(t1147));
+    ((il2c_vc18_s00824e10*)t1014)->s1();
 }
 
 struct WindowLayout : public EA::UTFWin::Window {

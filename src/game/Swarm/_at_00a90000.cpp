@@ -3697,17 +3697,19 @@ cEffectParams::~cEffectParams()
     SetVtbl((void*)0x13ef094);
 }
 
+struct C_00a99410_s00a99a10 { int FUN_00a99410(unsigned int, unsigned int, unsigned int); };
+struct C_00d73090_s00a99a10 { int FUN_00d73090(unsigned int, unsigned int); };
 // @ 0x00a99a10
 void SwarmRecVec::resize(uint32_t n)
 {
-    if (size() < n) {
-        uint32_t extra = n - size();
-        Rec7 tmp;
-        UninitialisedFill(mpEnd, extra, &tmp);   // member helper bumps mpEnd internally
-    } else {
-        DestroyRangeRec7(mpBegin + n, mpEnd);
-        mpEnd = mpBegin + n;
+    if ((unsigned int)n > (unsigned int)(((int)mpEnd - (int)mpBegin) / 28)) {
+        int v_l28[7];
+        int t1018 = (int)mpEnd;
+        int t1029 = (int)n - (((int)mpEnd - (int)mpBegin) / 28);
+        ((C_00a99410_s00a99a10*)this)->FUN_00a99410(t1018, t1029, (unsigned int)(((int)((int)&v_l28))));
+        return;
     }
+    ((C_00d73090_s00a99a10*)this)->FUN_00d73090((unsigned int)(((int)((*(int*)&mpBegin) + ((((int)n * 8) - (int)n) * 4)))), (unsigned int)(*(int*)&mpEnd));
 }
 
 // @ 0x00a99a90
@@ -3784,54 +3786,91 @@ cEffectParams::cEffectParams()
     vc4.push_back(0.0f);
 }
 
+struct R_s00a9a630 {
+    static int __cdecl FUN_00a99190(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00a9a630 {
+    __forceinline void f_s00a9a630() {
+        int t1059;
+        t1059 = (int)(*(int*)((char*)this));
+        if (t1059 != (int)0) {
+            if ((int)*(int*)((char*)(t1059) - 4) != (int)0) {
+                R_s00a9a630::FUN_00f47380((unsigned int)(t1059));
+            }
+        }
+    }
+};
 // @ 0x00a9a630
 void cElemVec::Insert(cElem* pos, const cElem* v)
 {
-    cElem* end = m_end;
-
-    if (end != m_cap) {
-        if (pos >= (cElem*)this && pos < end)
-            pos = (cElem*)((char*)pos + 0x1c);
-
-        if (end != 0)
-            *end = end[-1];
-
-        cElem* dst = end;
-        cElem* src = (cElem*)((char*)end - 0x1c);
-        while (src != pos) {
-            src = (cElem*)((char*)src - 0x1c);
-            dst = (cElem*)((char*)dst - 0x1c);
-            *dst = *src;
+    int t1038, t1046;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 4);
+    if (t1003 != *(int*)((char*)t1002 + 8)) {
+        int pa8 = (int)v;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1003) {
+                pa8 = (int)(pa8 + 28);
+            }
         }
-        *pos = *v;
-        m_end = (cElem*)((char*)m_end + 0x1c);
+        if (t1003 != 0) {
+            char* il2c_s1 = (char*)t1003 - 28;
+            *(float*)t1003 = (float)(*(float*)il2c_s1);
+            *(float*)((char*)t1003 + 4) = (float)(*(float*)(il2c_s1 + 4));
+            *(float*)((char*)t1003 + 8) = (float)(*(float*)(il2c_s1 + 8));
+            *(float*)((char*)t1003 + 12) = (float)(*(float*)(il2c_s1 + 12));
+            *(float*)((char*)t1003 + 16) = (float)(*(float*)(il2c_s1 + 16));
+            *(float*)((char*)t1003 + 20) = (float)(*(float*)(il2c_s1 + 20));
+            *(float*)((char*)t1003 + 24) = (float)(*(float*)(il2c_s1 + 24));
+        }
+        int t1010 = *(int*)((char*)t1002 + 4);
+        int t1011 = t1010 + (-28);
+        if (t1011 != (int)pos) {
+            do {
+                t1011 = t1011 - 28;
+                t1010 = t1010 - 28;
+                memcpy((void*)t1010, (const void*)(t1011), 28);
+            } while (t1011 != (int)pos);
+        }
+        memcpy((void*)pos, (const void*)(pa8), 28);
+        *(int*)((char*)t1002 + 4) += 28;
         return;
     }
-
-    int n = (int)((end - m_begin)) / 0x1c;
-    cElem* buf;
-    if (n == 0) {
-        n = 1;
+    int t1037 = (t1003 - *(int*)t1002) / 28;
+    if (t1037 != 0) {
+        t1038 = t1037 + t1037;
+    } else {
+        t1038 = 1;
     }
-    else {
-        n = n * 2;
-        if (n == 0) {
-            buf = 0;
-            goto have;
-        }
+    if (t1038 != 0) {
+        int t1040 = (t1038 * 8) - t1038;
+        int t1041 = t1040 + t1040;
+        int t1042 = t1041 + t1041;
+        t1046 = (int)FUN_00f473a0(t1042, g_013f2150, 0, 0, g_013ebb38, 209);
+    } else {
+        t1046 = 0;
     }
-    buf = (cElem*)EAAllocate((unsigned)(n * 0x1c), "EASTL", 0xd1, 0, 0,
-                             (int)"c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h");
-have:
-    cElem* p = FUN_00a99190(m_begin, pos, buf);
-    if (p != 0)
-        *p = *v;
-    cElem* ne = FUN_00a99190(pos, m_end, (cElem*)((char*)p + 0x1c));
-    if (m_begin != 0 && *(int*)((char*)m_begin - 4) != 0)
-        operator_delete__((char*)m_begin - 4);
-    m_end = ne;
-    m_begin = buf;
-    m_cap = (cElem*)((char*)buf + n * 0x1c);
+    int t1048 = *(int*)t1002;
+    int t1049 = (int)R_s00a9a630::FUN_00a99190(t1048, pos, t1046);
+    if (t1049 != 0) {
+        *(float*)t1049 = (float)(*(float*)(char*)v);
+        *(float*)((char*)t1049 + 4) = (float)(*(float*)((char*)v + 4));
+        *(float*)((char*)t1049 + 8) = (float)(*(float*)((char*)v + 8));
+        *(float*)((char*)t1049 + 12) = (float)(*(float*)((char*)v + 12));
+        *(float*)((char*)t1049 + 16) = (float)(*(float*)((char*)v + 16));
+        *(float*)((char*)t1049 + 20) = (float)(*(float*)((char*)v + 20));
+        *(float*)((char*)t1049 + 24) = (float)(*(float*)((char*)v + 24));
+    }
+    int t1053 = *(int*)((char*)t1002 + 4);
+    int t1058 = (int)R_s00a9a630::FUN_00a99190(pos, t1053, (unsigned int)(t1049 + 28));
+    ((il2c_m1_00a9a630*)t1002)->f_s00a9a630();
+    *(int*)t1002 = t1046;
+    *(int*)((char*)t1002 + 4) = t1058;
+    *(int*)((char*)t1002 + 8) = (int)(((int)(t1046 + (((t1038 * 8) - t1038) * 4))));
 }
 
 struct bitset40 {

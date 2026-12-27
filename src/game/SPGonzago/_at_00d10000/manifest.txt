@@ -1,4 +1,6 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/_at_00d10000.cpp  ?FUN_00d15090@@YGXPAX@Z  00d15090  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00d10000.cpp  ?Read@cRotationBall@@QAEDPAX@Z  00d1d740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d10000.cpp  ?GetDefaultVec@cRotationBall@@QAEPAXXZ  00d1d930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d10000.cpp  ?SetThing5c@cRotationBall@@QAEPAXPAX@Z  00d1d950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00d10000.cpp  ?IsFlagSet@cRotationBall@@QAEHXZ  00d1d990  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

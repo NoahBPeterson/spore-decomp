@@ -1041,20 +1041,61 @@ void cGraphicsSystemView::RecycleBakingRTTs(unsigned int, unsigned int)
     ReleaseRTT(mShadowTexture, mShadowTextureRectID);
     (*(void(**)(void))(*(unsigned int*)this + 0x34))();
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s007a51d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc1_s007a51d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+struct il2c_vc2_s007a51d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+};
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x007a51d0
 namespace SP {
 void cGraphicsSystemBakeView::ReleaseGifExportTextures()
 {
-    if (mAnimGifExportTexture.mpObject != 0) {
-        mRTTManager->ReleaseRenderTarget(mAnimGifExportRectID);
-        mAnimGifExportTexture.Release();
+    int t1014, t1016, t1019, t1021, t1034, t1036, t1039, t1041;
+    int t1002 = (int)this;
+    if (*(int*)((char*)t1002 + 88) != 0) {
+        ((il2c_vc0_s007a51d0*)(((int)(*(int*)((char*)t1002 + 24)))))->s5((int)(((int)(*(int*)((char*)t1002 + 224)))), (int)(((int)(*(int*)((char*)t1002 + 228)))));
+        int t1011 = *(int*)((char*)t1002 + 88);
+        if (t1011 != 0) {
+            int t1012 = t1011 + 8;
+            *(int*)((char*)t1002 + 88) = 0;
+            _InterlockedDecrement((long volatile*)(t1012));
+            if (((int)_InterlockedExchangeAdd((long volatile*)(t1012), 0)) < 1) {
+                _InterlockedIncrement((long volatile*)(t1012));
+            } else {
+                _InterlockedExchangeAdd((long volatile*)(t1012), 0);
+            }
+        }
     }
-    if (mEditGifExportTexture.mpObject != 0) {
-        mRTTManager->ReleaseRenderTarget(mEditGifExportRectID);
-        mEditGifExportTexture.Release();
+    if (*(int*)((char*)t1002 + 92) != 0) {
+        ((il2c_vc1_s007a51d0*)(((int)(*(int*)((char*)t1002 + 24)))))->s5((int)(((int)(*(int*)((char*)t1002 + 232)))), (int)(((int)(*(int*)((char*)t1002 + 236)))));
+        int t1031 = *(int*)((char*)t1002 + 92);
+        if (t1031 != 0) {
+            int t1032 = t1031 + 8;
+            *(int*)((char*)t1002 + 92) = 0;
+            _InterlockedDecrement((long volatile*)(t1032));
+            if (((int)_InterlockedExchangeAdd((long volatile*)(t1032), 0)) < 1) {
+                _InterlockedIncrement((long volatile*)(t1032));
+            } else {
+                _InterlockedExchangeAdd((long volatile*)(t1032), 0);
+            }
+        }
     }
-    ReleaseSelf();
+    ((il2c_vc2_s007a51d0*)t1002)->s12();
 }
 
 // @ 0x007a5290
@@ -1303,26 +1344,40 @@ bool cGraphicsSystemBakeView::InitThumbnailBoundsTexture()
     return false;
 }
 
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s007a5ef0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int);
+};
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x007a5ef0
 void cGraphicsSystemBakeView::RecycleBakeBuffers()
 {
-    for (int i = 0; i < 2; ++i) {
-        RectID& rect = mBakeBufferRectIDs[i];
-        if (mBakeBufferRasters[i] != 0) {
-            mRTTManager->ReleaseRenderTarget(rect);
-            cTextureInstance* inst = mBakeBuffers[i].mpObject;
-            if (inst != 0) {
-                volatile long* rc = (volatile long*)&inst->mRefCount;
-                mBakeBuffers[i].mpObject = 0;
-                _InterlockedExchangeAdd(rc, -1);
-                long cur = _InterlockedExchangeAdd(rc, 0);
-                if (cur < 1)
-                    _InterlockedExchangeAdd(rc, 1);
-                else
-                    _InterlockedExchangeAdd(rc, 0);
+    int t1006 = (int)this + 140;
+    int t1007 = (int)this + 328;
+    int t1008 = 2;
+    do {
+        if (*(int*)((char*)t1006 + 16) != 0) {
+            ((il2c_vc0_s007a5ef0*)(((int)(*(int*)((char*)this + 24)))))->s5((int)(((int)(*(int*)t1007))), (int)(((int)(*(int*)((char*)t1007 + 4)))));
+            int t1017 = *(int*)t1006;
+            if (t1017 != 0) {
+                int t1018 = t1017 + 8;
+                *(int*)t1006 = 0;
+                _InterlockedDecrement((long volatile*)(t1018));
+                if (((int)_InterlockedExchangeAdd((long volatile*)(t1018), (long)(0))) < 1) {
+                    _InterlockedIncrement((long volatile*)(t1018));
+                } else {
+                    _InterlockedExchangeAdd((long volatile*)(t1018), (long)(0));
+                }
             }
         }
-    }
+        t1007 = t1007 + 8;
+        t1006 = t1006 + 4;
+        t1008 = t1008 - 1;
+    } while (t1008 != 0);
 }
 
 // @ 0x007a5f70
@@ -2082,50 +2137,79 @@ void* TextRenderWare::ScalarDelete(unsigned char flags)
     return self;
 }
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+struct il2c_m1_007a8910 {
+    __forceinline void f_s007a8910() {
+        int t1061;
+        t1061 = (int)(*(int*)((char*)this));
+        if (t1061 != (int)0) {
+            if (t1061 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1061);
+            }
+        }
+    }
+};
 // @ 0x007a8910
 void GlyphVec::InsertAt(void* position, void* value)
 {
-    if (end != cap) {
-        if (position <= value && value < end)
-            value = (char*)value + 0x14;
-        void* last = end;
-        if (last) {
-            *(uint32_t*)((char*)last + 0x00) = *(uint32_t*)((char*)last - 0x14);
-            *(uint32_t*)((char*)last + 0x04) = *(uint32_t*)((char*)last - 0x10);
-            *(uint32_t*)((char*)last + 0x08) = *(uint32_t*)((char*)last - 0x0c);
-            *(uint32_t*)((char*)last + 0x0c) = *(uint32_t*)((char*)last - 0x08);
-            *(uint32_t*)((char*)last + 0x10) = *(uint32_t*)((char*)last - 0x04);
+    int t1036, t1043;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 20);
+            }
         }
-        FUN_00c50ad0(position, (char*)end - 0x14, end);
-        *(uint32_t*)((char*)position + 0x00) = *(uint32_t*)((char*)value + 0x00);
-        *(uint32_t*)((char*)position + 0x04) = *(uint32_t*)((char*)value + 0x04);
-        *(uint32_t*)((char*)position + 0x08) = *(uint32_t*)((char*)value + 0x08);
-        *(uint32_t*)((char*)position + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
-        *(uint32_t*)((char*)position + 0x10) = *(uint32_t*)((char*)value + 0x10);
-        end = (char*)end + 0x14;
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 20;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)(il2c_s1 + 12))));
+            *(int*)((char*)t1004 + 16) = (int)(((int)(*(int*)(il2c_s1 + 16))));
+        }
+        int t1013 = *(int*)((char*)t1003 + 4);
+        ((void(__cdecl*)(...))&FUN_00c50ad0)(position, (unsigned int)(t1013 + (-20)), t1013);
+        *(int*)(char*)position = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)position + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)position + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)position + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)position + 16) = (int)(((int)(*(int*)((char*)pa8 + 16))));
+        *(int*)((char*)t1003 + 4) += 20;
         return;
     }
-
-    int count = (int)((char*)end - (char*)begin) / 0x14;
-    int newCap = (count == 0) ? 1 : count * 2;
-    void* newBegin = 0;
-    if (newCap != 0)
-        newBegin = operator new[]((unsigned)(newCap * 0x14), "Graphics", 0, 0, kEastlAllocFile, 0xd1);
-    void* newEnd = uninitialized_copy_Rec20(begin, position, newBegin);
-    if (newEnd) {
-        *(uint32_t*)((char*)newEnd + 0x00) = *(uint32_t*)((char*)value + 0x00);
-        *(uint32_t*)((char*)newEnd + 0x04) = *(uint32_t*)((char*)value + 0x04);
-        *(uint32_t*)((char*)newEnd + 0x08) = *(uint32_t*)((char*)value + 0x08);
-        *(uint32_t*)((char*)newEnd + 0x0c) = *(uint32_t*)((char*)value + 0x0c);
-        *(uint32_t*)((char*)newEnd + 0x10) = *(uint32_t*)((char*)value + 0x10);
+    int t1035 = (t1004 - *(int*)t1003) / 20;
+    if (t1035 != 0) {
+        t1036 = t1035 + t1035;
+    } else {
+        t1036 = 1;
     }
-    void* r = uninitialized_copy_Rec20(position, end, (char*)newEnd + 0x14);
-    void* old = begin;
-    if (old && old != mInline)
-        operator delete[](old);
-    begin = newBegin;
-    end = r;
-    cap = (char*)newBegin + newCap * 0x14;
+    if (t1036 != 0) {
+        int t1037 = t1036 + (t1036 * 4);
+        int t1038 = t1037 + t1037;
+        int t1039 = t1038 + t1038;
+        t1043 = (int)operator new[]((unsigned int)t1039, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1043 = 0;
+    }
+    int t1045 = *(int*)t1003;
+    int t1046 = (int)uninitialized_copy_Rec20((void*)t1045, (void*)position, (void*)t1043);
+    if (t1046 != 0) {
+        *(int*)t1046 = (int)(((int)(*(int*)(char*)value)));
+        *(int*)((char*)t1046 + 4) = (int)(((int)(*(int*)((char*)value + 4))));
+        *(int*)((char*)t1046 + 8) = (int)(((int)(*(int*)((char*)value + 8))));
+        *(int*)((char*)t1046 + 12) = (int)(((int)(*(int*)((char*)value + 12))));
+        *(int*)((char*)t1046 + 16) = *(int*)((char*)value + 16);
+    }
+    int t1055 = *(int*)((char*)t1003 + 4);
+    int t1060 = (int)uninitialized_copy_Rec20((void*)position, (void*)t1055, (void*)(t1046 + 20));
+    ((il2c_m1_007a8910*)t1003)->f_s007a8910();
+    *(int*)t1003 = t1043;
+    *(int*)((char*)t1003 + 4) = t1060;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1043 + (((int)(t1036 + (t1036 * 4))) * 4))));
 }
 
 // ---- items of slice s007a8a50 begin (DrawGlyphs; TODO(rewrite): local stubs, replace by canonical classes)

@@ -152,61 +152,83 @@ bool ResponseCurve::GetMinInput(float* out)
     *out = begin[0].mfInputValue;
     return true;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+struct il2c_m1_00a1a1e0 {
+    __forceinline void f_s00a1a1e0() {
+        int t1051;
+        t1051 = (int)(*(int*)((char*)this));
+        if (t1051 != (int)0) {
+            if (t1051 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1051);
+            }
+        }
+    }
+};
 // @ 0x00a1a1e0
 void FloatVec::insert(float* pos, const float& value)
 {
-    float* end = mpEnd;
-    if (end != mpCap) {
-        const float* src = &value;
-        if (pos <= &value && &value < end) {
-            src = &value + 1;
+    int t1010;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1055;
+    int t1032;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t19;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1049;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&value));
+        if ((unsigned int)((int)((int)&value)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&value)) < t1004) {
+                t1008 = (int)((int)((int)&value) + 4);
+            }
         }
-        if (end != 0) {
-            end[0] = end[-1];
+        if (t1004 != 0) {
+            *(float*)(char*)t1004 = (float)(*(float*)((char*)t1004 - 4));
         }
-        unsigned s = (unsigned)((char*)end - 4 - (char*)pos);
-        memmove((char*)end - ((s >> 2) * 4), pos, s);
-        *pos = *src;
-        mpEnd = end + 1;
+        int t1009 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1009 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1009 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(float*)(char*)pos = (float)(*(float*)(char*)t1008);
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-
-    unsigned n = (unsigned)(end - mpBegin);
-    unsigned newcap;
-    if (n == 0) {
-        newcap = 1;
+    int t1025 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1025 > 0) {
+        t1055 = (int)(t1025 + t1025);
     } else {
-        newcap = n * 2;
-        if (newcap == 0) {
-            float* dst = 0;
-            unsigned s = (unsigned)((char*)pos - (char*)mpBegin);
-            float* p = (float*)memcpy(dst, mpBegin, s);
-            p = (float*)((char*)p + ((s >> 2) * 4));
-            if (p != 0) *p = value;
-            float* oldend = mpEnd;
-            float* q = (float*)memcpy(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
-            float* oldbegin = mpBegin;
-            if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
-            mpBegin = dst;
-            mpEnd = (float*)((char*)q + ((((unsigned)((char*)oldend - (char*)pos)) >> 2) * 4));
-            mpCap = (float*)((char*)dst + newcap * 4);
-            return;
-        }
+        t1055 = 1;
     }
-
-    float* dst = (float*)operator new[]((int)(newcap * 4), "EASTL", 0, 0, kAllocFile, 0xd1);
-    unsigned s = (unsigned)((char*)pos - (char*)mpBegin);
-    float* p = (float*)memcpy(dst, mpBegin, s);
-    p = (float*)((char*)p + ((s >> 2) * 4));
-    if (p != 0) *p = value;
-    float* oldend = mpEnd;
-    float* q = (float*)memcpy(p + 1, pos, (unsigned)((char*)oldend - (char*)pos));
-    float* oldbegin = mpBegin;
-    if (oldbegin != 0 && oldbegin != mpCap) operator delete[](oldbegin);
-    mpBegin = dst;
-    mpEnd = (float*)((char*)q + ((((unsigned)((char*)oldend - (char*)pos)) >> 2) * 4));
-    mpCap = (float*)((char*)dst + newcap * 4);
+    if (t1055 != 0) {
+        int t1027 = (int)(t1055 + t1055);
+        int t1028 = (int)(t1027 + t1027);
+        t1032 = (int)operator new[]((unsigned int)t1028, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = (int)(*(int*)(char*)t1003);
+    int t1041 = (int)((int*)memcpy((void*)t1032, (const void*)(t1033), (unsigned int)((char*)pos - (char*)t1033)) + ((int*)pos - (int*)t1033));
+    if (t1041 != 0) {
+        *(float*)(char*)t1041 = (float)(*(float*)((char*)((int)((int)&value))));
+    }
+    int t1043 = (int)(*(int*)((char*)t1003 + 4));
+    int t1050 = (int)((int*)memcpy((void*)((t1041 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1043 - (char*)pos)) + ((int*)t1043 - (int*)pos));
+    ((il2c_m1_00a1a1e0*)t1003)->f_s00a1a1e0();
+    *(int*)(char*)t1003 = (int)t1032;
+    *(int*)((char*)t1003 + 4) = (int)t1050;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1032 + (int)(t1055 * 4))));
 }
 
 // Helpers for 0x00a1a2f0: EASTL's out-of-line vector builtins, declared with their

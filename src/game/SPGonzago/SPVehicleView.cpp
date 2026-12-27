@@ -1128,76 +1128,159 @@ cVehicleView_s00e9_4b60::~cVehicleView_s00e9_4b60()
     ((SP::cGonzagoTimer*)((char*)this + 0x58))->cGonzagoTimer::~cGonzagoTimer();
     ((SP::cGonzagoTimer*)((char*)this + 0x38))->cGonzagoTimer::~cGonzagoTimer();
 }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_S3_s00e94d10 { int m[3]; };
+struct il2c_so3_s00e94d10 { int m0; int m1; int m2; };
+extern "C" void __cdecl FUN_0137e8e0(...);
+struct il2c_vc0_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35();
+    virtual int s36();
+};
+struct il2c_vc2_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual int s38();
+};
+struct il2c_vc3_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int, int, int);
+};
+struct il2c_gm4_s00e94d10 { void m(unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef void (il2c_gm4_s00e94d10::*il2c_gp4_s00e94d10)(unsigned int, unsigned int, unsigned int, unsigned int);
+struct il2c_vc5_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc6_s00e94d10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int);
+};
+extern "C" unsigned char g_01460cdc[];
+extern "C" unsigned char g_015a8a48[];
+extern "C" unsigned char g_015a8a4c[];
+extern "C" unsigned char g_015a8a50[];
+extern "C" unsigned char g_01654c10[];
+struct C_00c9f650_s00e94d10 { int FUN_00c9f650(unsigned int); };
 // @ 0x00e94d10
 void* __thiscall cVehicleView_s00e9_4b60::FUN_00e94d10(void* param_1)
 {
-    cVehicleView_s00e9_4b60* pNew = (cVehicleView_s00e9_4b60*)operator new[](0xd0, aSimulatorCVehicleView, 0, 0, 0, 0);
-    if (pNew != 0) {
-        pNew = new (pNew) cVehicleView_s00e9_4b60();       // cVehicleView::cVehicleView
+    int t1010;
+    int t1003 = (int)operator new[](208, (char const *)g_01460cdc, 0, 0, (char const *)0, 0);
+    if (t1003 != 0) {
+        t1010 = ((int)(int)&((cVehicleView_s00e9_4b60*)t1003)->cVehicleView_s00e9_4b60::cVehicleView_s00e9_4b60());
+    } else {
+        t1010 = 0;
     }
-
-    if (param_1 != 0) {
-        void* iVar4 = ((void*(__thiscall*)(void*, uint32_t))VFN(param_1, 0xc))(param_1, 0x137e8e0);
-        if (iVar4 != 0) {
-            void* pSub = (void*)((char*)iVar4 + 0x34);
-            uint8_t cVar1 = ((uint8_t(__thiscall*)(void*))VFN(pSub, 0x90))(pSub);
-            if (cVar1 == 0) {
-                ((void(__thiscall*)(void*, void*))VFN(pNew, 0x24))(pNew, iVar4);
-            } else {
-                float* pf = (float*)((void*(__thiscall*)(void*))VFN(pSub, 0x98))(pSub);
-                cSPVector3 pos;
-                pos.x = pf[0];
-                pos.y = pf[1];
-                pos.z = pf[2];
-                void* model = FUN_00b3d520(&pos, (void*)((char*)this + 0x18));
-                ((void(__thiscall*)(void*, void*, void*))VFN(pNew, 0x28))(pNew, param_1, model);
-                void* r = ((void*(__thiscall*)(void*))VFN(pNew, 0x2c))(pNew);
-                if (r != 0) {
-                    if (SP::GetCurrentGameMode() == 0x1654c10) {
-                        *(uint32_t*)((char*)r + 4) &= 0xfffffffb;
-                        pNew->mColor.x = *(float*)&DAT_015a8a48;
-                        pNew->mColor.y = *(float*)&DAT_015a8a4c;
-                        pNew->mColor.z = *(float*)&DAT_015a8a50;
+    if ((int)param_1 != 0) {
+        int t1016 = (int)((il2c_vc0_s00e94d10*)param_1)->s3((int)((int)&FUN_0137e8e0));
+        if (t1016 != 0) {
+            int t1023 = t1016 + 52;
+            if ((unsigned char)((int)((il2c_vc1_s00e94d10*)t1023)->s36()) != (unsigned char)0) {
+                int v_l24[3];
+                *(il2c_so3_s00e94d10*)((char*)&v_l24) = *(il2c_so3_s00e94d10*)((int)((il2c_vc2_s00e94d10*)t1023)->s38());
+                ((il2c_vc3_s00e94d10*)t1010)->s10((int)param_1, (int)((int)((int(__cdecl*)(...))&FUN_00b3d520)()), (int)(((int)((int)&v_l24))), ((int)this + 24));
+                int t1052 = (int)((il2c_vc5_s00e94d10*)t1010)->s11();
+                if (t1052 != 0) {
+                    if ((int)SP::GetCurrentGameMode() == (int)g_01654c10) {
+                        *(int*)((char*)t1052 + 4) &= (-5);
+                        *(il2c_so3_s00e94d10*)((char*)t1010 + 24) = *(il2c_so3_s00e94d10*)g_015a8a48;
                     } else {
-                        *(uint32_t*)((char*)r + 4) |= 4;
-                        cSPVector3 tmp;
-                        void* q = ((::CStub_s00c9_ef20*)param_1)->FUN_00c9f650((*(Vec3*)(&tmp)));
-                        float* pq = (float*)q;
-                        pNew->mColor.x = pq[0];
-                        pNew->mColor.y = pq[1];
-                        pNew->mColor.z = pq[2];
+                        int v_l12[3];
+                        *(int*)((char*)t1052 + 4) |= 4;
+                        int t1064 = (int)((C_00c9f650_s00e94d10*)t1016)->FUN_00c9f650((unsigned int)(((int)((int)&v_l12))));
+                        *(il2c_so3_s00e94d10*)((char*)t1010 + 24) = *(il2c_so3_s00e94d10*)t1064;
                     }
-                    *(float*)((char*)r + 0x4c) = pNew->mColor.x;
-                    *(float*)((char*)r + 0x50) = pNew->mColor.y;
-                    *(float*)((char*)r + 0x54) = pNew->mColor.z;
-                    return pNew;
+                    *(il2c_S3_s00e94d10*)((char*)t1052 + 76) = *(il2c_S3_s00e94d10*)((char*)t1010 + 24);
                 }
+            } else {
+                ((il2c_vc6_s00e94d10*)t1010)->s9(t1016);
             }
         }
     }
-    return pNew;
+    return (void*)t1010;
 }
 
+struct il2c_vc0_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+struct il2c_vc1_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual float s28();
+};
+struct il2c_vc2_s00e94e50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23(int);
+};
 // @ 0x00e94e50
 __declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::SpawnCargoEffect(void* param_2)
 {
-    void* pSub = (void*)((char*)param_2 + 0x34);
-
-    mc0 = 0.0f;
-
-    float* pf = (float*)((void*(__thiscall*)(void*))VFN(pSub, 0x2c))(pSub);
-    mb4 = pf[0];
-    mb8 = pf[1];
-    mbc = pf[2];
-
-    float fAngle = ((float(__thiscall*)(void*))VFN(pSub, 0x70))(pSub);
-    fAngle = -(fAngle + DAT_014853e0);
-
-    float* pr = (float*)((void*(__thiscall*)(void*, void*))VFN(pSub, 0x5c))(pSub, (void*)0);
-    mb4 = pr[0] * fAngle + mb4;
-    mb8 = pr[1] * fAngle + mb8;
-    mbc = pr[2] * fAngle + mbc;
+    int v_l12[3];
+    float t1001 = (float)0;
+    int t1006 = (int)this;
+    int t1007 = (int)param_2 + 52;
+    *(float*)&mc0 = t1001;
+    int t1010 = t1007;
+    int t1011 = (int)((il2c_vc0_s00e94e50*)t1010)->s11();
+    t1010 = *(int*)t1011;
+    *(int*)&mb4 = t1010;
+    t1010 = *(int*)((char*)t1011 + 4);
+    *(int*)&mb8 = t1010;
+    t1010 = *(int*)((char*)t1011 + 8);
+    *(int*)&mbc = t1010;
+    t1011 = t1007;
+    t1001 = (float)((il2c_vc1_s00e94e50*)t1011)->s28();
+    t1010 = (int)&v_l12;
+    float t8 = -(t1001 + 4.0f);
+    t1011 = t1007;
+    t1007 = (int)((il2c_vc2_s00e94e50*)t1011)->s23(t1010);
+    t1001 = *(float*)t1007;
+    float t1031 = *(float*)((char*)t1007 + 4);
+    float t1032 = *(float*)((char*)t1007 + 8);
+    float t1033 = t8;
+    t8 = t1001 * t1033;
+    t1001 = t8 + *(float*)&mb4;
+    t8 = t1031 * t1033;
+    t1031 = t8 + *(float*)&mb8;
+    t8 = t1032 * t1033;
+    t1032 = t8 + *(float*)&mbc;
+    *(float*)&mb4 = t1001;
+    *(float*)&mb8 = t1031;
+    *(float*)&mbc = t1032;
 }
 
 // @ 0x00e94f30

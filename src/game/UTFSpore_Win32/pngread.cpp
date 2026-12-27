@@ -271,23 +271,26 @@ void* PNG_about(void)
     }
     return d;
 }
+int __stdcall gread(void *, void *, int);
+void __stdcall gseek(void *, int, int);
 
+extern "C" int __cdecl FUN_0086a9b0(...);
 // @ 0x0084df40
 int __stdcall PNG_check_sig(void* h)
 {
-    unsigned char buf[8];
-    int r;
-
-    gseek(h, 0, 0);
-    gread(h, buf, 8);
-    r = png_check_sig(buf, 8);
-    if (r == 0) {
-        if (png_check_sig(buf, 4) != 0)
-            return 0x32;
+    int v_l8[2];
+    int t1016;
+    gseek((void *)h, 0, 0);
+    gread((void *)h, (void *)((unsigned int)&v_l8), 8);
+    if ((int)FUN_0086a9b0((unsigned int)&v_l8, 8) == 0) {
+        t1016 = (int)FUN_0086a9b0((unsigned int)&v_l8, 4);
+        if (t1016 != 0) {
+            return 50;
+        }
     } else {
-        return 100;
+        t1016 = 100;
     }
-    return 0;
+    return t1016;
 }
 
 // @ 0x0084dfa0

@@ -79,6 +79,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateOccluder@CModelWorld@@QAEXHPAV?$Vector3Template@M$0A@@fpu@math@rw@@M@Z  00746b40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??0Rec48@@QAE@XZ  00746de0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?F@Stub00747190@@QAEPAXABUQueuedModel@@@Z  00747190  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?F@Stub007470c0@@QAEXXZ  007470c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1LoadingModel_00747270@@QAE@XZ  00747270  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Size@DequeOwner_s007476c0@@QBEHXZ  007476c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??1LoadQueueDequeDtorView@@QAE@XZ  00747720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -89,6 +90,7 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747b70  00747b70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  _FUN_00747c90  00747c90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapOccluder@@YAXPAUOccluder@@0P6A_NABU1@1@Z@Z  00747eb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PopHeapOccluder@@YAXPAUOccluder4@@0P6A_NABUOccluder@@1@Z@Z  00747f30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapGt@@YAXPAUFKP@@0I@Z  00748010  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SortHeapGt@@YAXPAUFKP@@0I@Z  00748060  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?MakeHeapLt@@YAXPAUFKP@@0I@Z  007480c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -111,9 +113,11 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$partial_sort@PAUcDrawModelInfo@@UcAlphaSortLessComparator@@@eastl@@YAXPAUcDrawModelInfo@@00UcAlphaSortLessComparator@@@Z  0074b510  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Find@SlotList@@QAEXABUQueuedModel@@@Z  0074bda0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Erase@SlotList@@QAEXPAH@Z  0074be40  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?Insert@Vec8Ins@@QAEXPAX0@Z  0074bf10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$quick_sort_impl@PAUcDrawModelInfo@@HUDrawGreater@@@eastl@@YAXPAUcDrawModelInfo@@0HUDrawGreater@@@Z  0074c260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$quick_sort_impl@PAUcDrawModelInfo@@HUcAlphaSortLessComparator@@@eastl@@YAXPAUcDrawModelInfo@@0HUcAlphaSortLessComparator@@@Z  0074c370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$get_partition@PAUcOccluder_s0074_c260@@U1@P6A_NABU1@0@Z@eastl@@YAPAUcOccluder_s0074_c260@@PAU1@0U1@P6A_NABU1@2@Z@Z  0074c580  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?remove_first@VecInt@@QAE_NH@Z  0074ca70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?push_back@Vec18@@QAEXPBUE18@@@Z  0074cdd0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?DoInsertValue@VecE14@@QAEXPAUE14@@ABU2@@Z  0074ce20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ??$sort@PAUcDrawModelInfo@@UDrawGreater@@@eastl@@YAXPAUcDrawModelInfo@@0UDrawGreater@@@Z  0074cf80  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

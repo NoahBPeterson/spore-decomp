@@ -688,6 +688,11 @@ cSPUILayout_s00dd_4b20* GetEventLogItemLayout()
     ((cSPUILayout*)layout)->SetVisibility(1);
     return layout;
 }
+namespace SPUIHelpers { float GetElapsedSeconds(); }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
 
 // @ 0x00dd5a30
 void SP::cSPUIEventLog::show_iconic_text(cFeedbackEvent* ev, bool iconic)
@@ -1243,42 +1248,87 @@ bool SP::cSPUIEventLog::RegisterCloseCallback(unsigned id, int cb)
     return false;
 }
 
+struct il2c_vc0_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s00dd6bc0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_gm3_s00dd6bc0 { void m(unsigned int); };
+typedef void (il2c_gm3_s00dd6bc0::*il2c_gp3_s00dd6bc0)(unsigned int);
+struct il2c_vc4_s00dd6bc0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_008105b0_s00dd6bc0 { int FUN_008105b0(unsigned int, unsigned int); };
+struct C_00e5c780_s00dd6bc0 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00dd6bc0
 __declspec(noinline) void SP::cSPUIEventLog::remove_event(unsigned id)
 {
-    unsigned key = id;
-    EventNode_s00dd_6a70* node = ((EventTree&)mEvents).find(key).mpNode;
-    if (node == (EventNode_s00dd_6a70*)&((EventTree&)mEvents).mAnchor)
-        return;
-    cFeedbackEvent_s00dd_6a70* ev = (cFeedbackEvent_s00dd_6a70*)node->mValue;
-    if ((ev->mFlags >> 9) & 1)
-        this->mHistorySize--;
-    if (this->mpAnimator != 0)
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)ev, -1);
-    if (ev->mCallback != 0)
-        ev->mCallback(ev->m48, ev->m5c);
-
-    cSPUILayout_s00dd_6a70* layout = ev->mpLayout;
-    IWindow_s00dd_6a70* wins[4];
-    wins[0] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x2b7a911, 1));
-    wins[1] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x47d4388, 1));
-    wins[2] = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x4000548, 1));
-    wins[3] = 0;
-    IWindow_s00dd_6a70* w = ((IWindow_s00dd_6a70*)((cSPUILayout*)layout)->FindWindowByID(0x35ee914, 1));
-    for (int i = 0; i < 4 && w != 0; ++i) {
-        w->Slot7C(1, 1);
-        unsigned wid = w->Slot1C();
-        w->Slot5C(wid == 0x4000548 ? 0xffffffffu : 0x00ffffffu);
-        ((cSPUIAnimator*)this->mpAnimator)->RemoveAnimation((EA::COM::IRefCount*)w, -1);
-        w = wins[i];
+    int v_l28[2];
+    int v_l20[5];
+    int t1005 = (int)this + 40;
+    (v_l28[1]) = t1005;
+    ((C_00e5c780_s00dd6bc0*)t1005)->FUN_00e5c780((unsigned int)&v_l28, (unsigned int)&id);
+    int t1009 = (v_l28[0]);
+    if (t1009 != ((int)this + 44)) {
+        int t1014 = *(int*)((char*)t1009 + 20);
+        if ((unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1014 + 12) >> 9) & (unsigned char)1) != (unsigned char)0) {
+            mHistorySize -= 1;
+        }
+        int t1017 = *(int*)&mpAnimator;
+        if (t1017 != 0) {
+            ((cSPUIAnimator*)t1017)->RemoveAnimation((EA::COM::IRefCount *)t1014, (unsigned int)(-1));
+        }
+        int t1021 = *(int*)((char*)t1014 + 100);
+        if (t1021 != 0) {
+            ((void (__cdecl*)(int, int))(t1021))(*(int*)((char*)t1014 + 72), *(int*)((char*)t1014 + 92));
+        }
+        int t1032 = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)*(int*)((char*)t1014 + 120)))->FindWindowByID(56551700, true));
+        (v_l20[0]) = t1032;
+        (v_l20[1]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(45590801, true));
+        (v_l20[2]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(75318152, true));
+        (v_l20[3]) = ((int)((cSPUILayout*)((C_008105b0_s00dd6bc0*)((int)(*(int*)((char*)t1014 + 120)))))->FindWindowByID(67110216, true));
+        (v_l20[4]) = 0;
+        int t1044 = (int)&v_l20;
+        if (t1032 != 0) {
+            do {
+                ((il2c_vc0_s00dd6bc0*)t1032)->s31(1, 1);
+                int t1051 = *(int*)t1032;
+                int t1062 = ((((int)((il2c_vc1_s00dd6bc0*)t1032)->s7()) - 67110216) != 0) ? (int)((-1)) : 16777215;
+                (((il2c_gm3_s00dd6bc0*)t1032)->*(*(il2c_gp3_s00dd6bc0*)&(*(int*)((char*)t1051 + 92))))(t1062);
+                ((cSPUIAnimator*)(*(int*)&mpAnimator))->RemoveAnimation((EA::COM::IRefCount *)t1032, (unsigned int)(-1));
+                t1044 = t1044 + 4;
+                t1032 = *(int*)t1044;
+            } while (t1032 != 0);
+        }
+        int t1071 = (v_l28[0]);
+        int t1072 = *(volatile int*)&v_l28[1];
+        *(int*)((char*)t1072 + 20) -= 1;
+        RBTreeIncrement((RBNode *)t1071);
+        eastl::RBTreeErase((eastl::rbtree_node_base *)t1071, (eastl::rbtree_node_base *)(t1072 + 4));
+        int t1080 = *(int*)((char*)t1071 + 20);
+        if (t1080 != 0) {
+            ((il2c_vc4_s00dd6bc0*)t1080)->s1();
+        }
+        operator delete[]((void *)t1071);
     }
-
-    ((EventTree&)mEvents).mnSize--;
-    RBTreeIncrement((RBNode*)node);
-    eastl::RBTreeErase((rbtree_node_base*)node, (rbtree_node_base*)&((EventTree&)mEvents).mAnchor);
-    if (node->mValue != 0)
-        ((IRefCount*)node->mValue)->Release();
-    operator delete[](node);
 }
 
 // @ 0x00dd6d10

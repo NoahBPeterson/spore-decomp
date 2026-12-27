@@ -1487,6 +1487,13 @@ bool EapdMapBase::EraseEvent(uint32_t key, PgSymbol* out)
     return ret;
 }
 }}}  // namespace EA::Audio::Eapd
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace EA { namespace Text { bool WildcardMatch(char const *, char const *, bool); } }
+struct RefVecSlot;
+void __stdcall DestroySlotRange2(RefVecSlot *, RefVecSlot *);
+void __stdcall FreeRecs58Std(unsigned int, unsigned int);
+struct cString8 { void RangeInitialize(int); };
 
 // @ 0x00a63900
 namespace EA { namespace Audio { namespace Eapd {
@@ -1521,48 +1528,64 @@ bool EapdMapBase::FindEventSample(SymKeyPair key, EventSampleKey_00a63900 ev, ui
 }
 }}}  // namespace EA::Audio::Eapd
 
+struct il2c_vc0_s00a63a50 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int);
+};
 // @ 0x00a63a50
 namespace EA { namespace Audio { namespace Eapd {
 void* EapdMapBase::FindOrInsert18(void** out, uint32_t* key, void* unusedArg)
 {
-    char* head = (char*)this + 4;
-    char* parent = head;
-    char cmp = 1;
-    uint32_t* cur = *(uint32_t**)((char*)this + 0xc);
-    if (cur) {
+    int t1016;
+    int t1002 = (int)key;
+    int t1006 = *(int*)&mpRoot;
+    int t1008 = (int)this + 4;
+    unsigned char t1009 = 1;
+    if (t1006 != 0) {
         do {
-            parent = (char*)cur;
-            cmp = (*key < cur[4]);
-            cur = cmp ? *(uint32_t**)((char*)cur + 4) : *(uint32_t**)cur;
-        } while (cur);
+            t1008 = t1006;
+            t1009 = (unsigned char)((unsigned int)*(int*)t1002 < (unsigned int)(*(int*)((char*)t1006 + 16)));
+            if (t1009 != 0) {
+                t1006 = *(int*)((char*)t1006 + 4);
+            } else {
+                t1006 = *(int*)t1006;
+            }
+        } while (t1006 != 0);
     }
-    char* hint = parent;
-    if (cmp) {
-        if (parent == *(char**)((char*)this + 8)) {
-            reinterpret_cast<EapdTree*>(this)->Insert18(
-                out, reinterpret_cast<EapdTreeNode*>(hint),
-                reinterpret_cast<const EapdValue18*>(key), 0);
-            return out;
+    int t1011 = t1008;
+    if (t1009 != 0) {
+        if (t1008 != (int)mpAllocator) {
+            t1008 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1008);
+        } else {
+            ((EA::Audio::Eapd::EapdTree*)this)->Insert18((void **)((unsigned int)&key), (EA::Audio::Eapd::EapdTreeNode *)t1008, (EA::Audio::Eapd::EapdValue18 const *)t1002, (char)0);
+            *(int*)(char*)out = (int)key;
+            *(unsigned char*)((char*)out + 4) = 1;
+            return (void*)out;
         }
-        hint = (char*)eastl::RBTreeDecrement((eastl::rbtree_node_base const*)parent);
     }
-    if (*(uint32_t*)(hint + 0x10) < *key) {
-        int side = !(parent == head || *key < *(uint32_t*)(parent + 0x10));
-        void* alloc = *(void**)((char*)this + 0x18);
-        void* node = ((void* (__thiscall*)(void*, unsigned))(*(void***)alloc)[2])(alloc, 0x18);
-        if ((char*)node + 0x10 != 0) {
-            uint32_t* d = (uint32_t*)((char*)node + 0x10);
-            d[0] = key[0]; d[1] = key[1];
+    int t1014 = *(int*)t1002;
+    if ((unsigned int)*(int*)((char*)t1008 + 16) < t1014) {
+        if (!(t1011 == ((int)this + 4) || (unsigned int)t1014 < (unsigned int)*(int*)((char*)t1011 + 16))) {
+            t1016 = 1;
+        } else {
+            t1016 = 0;
         }
-        RBTreeInsert_009216a0(node, parent, head, side);
-        ++*(int*)((char*)this + 0x14);
-        *(void**)out = node;
-        ((uint8_t*)out)[4] = 1;
-        return out;
+        int t1031 = (int)((il2c_vc0_s00a63a50*)(((int)this + 24)))->s2(24);
+        int t1035 = t1031 + 16;
+        if (t1035 != 0) {
+            int t1036 = (int)key;
+            *(int*)t1035 = *(int*)t1036;
+            *(int*)((char*)t1035 + 4) = *(int*)((char*)t1036 + 4);
+        }
+        RBTreeInsert_009216a0((void*)t1031, (void*)t1011, (void*)((int)this + 4), (int)t1016);
+        *(int*)&mpSentinel18 += 1;
+        *(int*)(char*)out = t1031;
+        *(unsigned char*)((char*)out + 4) = 1;
+        return (void*)out;
     }
-    *(char**)out = hint;
-    ((uint8_t*)out)[4] = 0;
-    return out;
+    *(int*)(char*)out = t1008;
+    *(unsigned char*)((char*)out + 4) = 0;
+    return (void*)out;
 }
 }}}  // namespace EA::Audio::Eapd
 
@@ -2531,31 +2554,40 @@ struct StrRec {
     StrRec* assign_rec(const StrRec* o);
 };
 
+struct il2c_vc0_s00a69b20 {
+    virtual void s0();
+};
 // @ 0x00a69b20
 StrRec* StrRec::Ctor(const StrRec* o)
 {
-    s0.mpBegin = 0;
-    s0.mpEnd = 0;
-    s0.mpCapacity = 0;
-    unsigned n0 = (unsigned)(o->s0.mpEnd - o->s0.mpBegin);
-    s0.RangeInitialize(n0 + 1);
-    memcpy(s0.mpBegin, o->s0.mpBegin, n0);
-    s0.mpEnd = s0.mpBegin + n0;
-    *s0.mpEnd = 0;
-
-    s1.mpBegin = 0;
-    s1.mpEnd = 0;
-    s1.mpCapacity = 0;
-    unsigned n1 = (unsigned)(o->s1.mpEnd - o->s1.mpBegin);
-    s1.RangeInitialize(n1 + 1);
-    memcpy(s1.mpBegin, o->s1.mpBegin, n1);
-    s1.mpEnd = s1.mpBegin + n1;
-    *s1.mpEnd = 0;
-
-    p = o->p;
-    if (p)
-        p->AddRef();
-    return this;
+    int t1006 = (int)this;
+    *(int*)t1006 = 0;
+    *(int*)((char*)t1006 + 4) = (int)((int)(*(int*)t1006));
+    *(int*)((char*)t1006 + 8) = 0;
+    int t1020 = *(int*)((char*)o + 4);
+    int t1008 = *(int*)(char*)o;
+    ((cString8*)this)->RangeInitialize((int)(((int)(t1020 - t1008)) + 1));
+    int t1016 = *(int*)t1006;
+    memcpy((void*)t1016, (const void*)t1008, (unsigned int)((unsigned int)(((int)(t1020 - t1008)))));
+    *(int*)((char*)t1006 + 4) = ((t1016 - t1008) + t1020);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1006 + 4)))) = 0;
+    int t1024 = t1006 + 16;
+    *(int*)t1024 = 0;
+    *(int*)((char*)t1024 + 4) = (int)((int)(*(int*)t1024));
+    *(int*)((char*)t1024 + 8) = 0;
+    int t1040 = *(int*)((char*)o + 20);
+    int t1034 = *(int*)((char*)o + 16);
+    ((cString8*)t1024)->RangeInitialize((int)(((int)(t1040 - t1034)) + 1));
+    int t1035 = *(int*)t1024;
+    memcpy((void*)t1035, (const void*)t1034, (unsigned int)((unsigned int)(((int)(t1040 - t1034)))));
+    *(int*)((char*)t1024 + 4) = ((t1035 - t1034) + t1040);
+    *(unsigned char*)((char*)((int)(*(int*)((char*)t1024 + 4)))) = 0;
+    int t1042 = *(int*)((char*)o + 32);
+    *(int*)((char*)t1006 + 32) = t1042;
+    if ((int)(*(int*)((char*)t1006 + 32)) != 0) {
+        ((il2c_vc0_s00a69b20*)t1042)->s0();
+    }
+    return (StrRec*)t1006;
 }
 
 // @ 0x00a69c20
@@ -2635,32 +2667,44 @@ RefVecSlot* __cdecl DestroySlotRange(RefVecSlot* first, RefVecSlot* last, RefVec
     return out;
 }
 
+struct il2c_vc0_s00a69db0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00a69db0 {
+    virtual void s0(); virtual void s1();
+};
+struct C_00454cb0_s00a69db0 { void FUN_00454cb0(unsigned int, unsigned int); };
 // @ 0x00a69db0
 StrRec* __cdecl StrRecMoveBackward(StrRec* first, StrRec* last, StrRec* out)
 {
-    if (last == first)
-        return out;
-    StrRec* src = last;
-    do {
-        src = (StrRec*)((char*)src - 0x24);
-        out = (StrRec*)((char*)out - 0x24);
-        if (src != out) {
-            out->s0.assign(src->s0.mpBegin, src->s0.mpEnd);
-        }
-        if ((char*)&src->s1 != (char*)&out->s1) {
-            out->s1.assign(src->s1.mpBegin, src->s1.mpEnd);
-        }
-        IInterface* np = src->p;
-        IInterface* op = out->p;
-        if (np != op) {
-            if (np)
-                np->AddRef();
-            out->p = np;
-            if (op)
-                op->Release();
-        }
-    } while (src != first);
-    return out;
+    if ((*(int*)&last) != (int)first) {
+        int t1006 = (*(int*)&last) + 16;
+        do {
+            (*(int*)&last) = (int)((*(int*)&last) - 36);
+            (*(int*)&out) = (int)((*(int*)&out) - 36);
+            t1006 = t1006 - 36;
+            if ((*(int*)&last) != (*(int*)&out)) {
+                ((C_00454cb0_s00a69db0*)(*(int*)&out))->FUN_00454cb0((unsigned int)*(int*)((char*)((*(int*)&last))), (unsigned int)*(int*)((char*)t1006 - 12));
+            }
+            int t1014 = (*(int*)&out) + 16;
+            if (t1006 != t1014) {
+                ((C_00454cb0_s00a69db0*)t1014)->FUN_00454cb0((unsigned int)*(int*)t1006, (unsigned int)*(int*)((char*)t1006 + 4));
+            }
+            int t1020 = *(int*)((char*)t1006 + 16);
+            int t1021 = *(int*)((char*)((*(int*)&out)) + 32);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    ((il2c_vc0_s00a69db0*)t1020)->s0();
+                }
+                *(int*)((char*)((*(int*)&out)) + 32) = t1020;
+                if (t1021 != 0) {
+                    ((il2c_vc1_s00a69db0*)t1021)->s1();
+                }
+            }
+        } while ((*(int*)&last) != (int)first);
+        return (StrRec*)(*(int*)&out);
+    }
+    return (StrRec*)((int)((*(int*)&out)));
 }
 
 // @ 0x00a69e50
@@ -3615,7 +3659,7 @@ struct il2c_m3_00a6b650 {
         int t1030; int t1031; int t1037;
         t1030 = (int)(*(int*)((char*)this + 4));
         t1031 = (int)(*(int*)((char*)this));
-        ((C_00a6a940*)((int)this))->FUN_00a6a940((unsigned int)(t1031), (unsigned int)(t1030));
+        FreeRecs58Std((unsigned int)t1031, (unsigned int)t1030);
         t1037 = (int)(*(int*)((char*)((int)this)));
         return t1037;
     }
@@ -3625,7 +3669,7 @@ struct il2c_m4_00a6b650 {
         int t1041; int t1042; int t1048;
         t1041 = (int)(*(int*)((char*)this + 4));
         t1042 = (int)(*(int*)((char*)this));
-        ((C_00a6a0e0*)((int)this))->FUN_00a6a0e0((unsigned int)(t1042), (unsigned int)(t1041));
+        DestroySlotRange2((RefVecSlot *)t1042, (RefVecSlot *)t1041);
         t1048 = (int)(*(int*)((char*)((int)this)));
         return t1048;
     }
@@ -3635,7 +3679,7 @@ struct il2c_m5_00a6b650 {
         int t1052; int t1053; int t1059;
         t1052 = (int)(*(int*)((char*)this + 4));
         t1053 = (int)(*(int*)((char*)this));
-        ((C_00a6a0e0*)((int)this))->FUN_00a6a0e0((unsigned int)(t1053), (unsigned int)(t1052));
+        DestroySlotRange2((RefVecSlot *)t1053, (RefVecSlot *)t1052);
         t1059 = (int)(*(int*)((char*)((int)this)));
         return t1059;
     }

@@ -1652,6 +1652,7 @@ StringPair::StringPair(const StringPair& x)
 EA::ArgScript::cMacroDefinitionBody::~cMacroDefinitionBody()
 {
 }
+namespace EA { namespace Text { bool WildcardMatch(char const *, char const *, bool); } }
 
 // @ 0x00842080
 void cHelpCommand::Execute(cArguments* pArgs)
@@ -2802,10 +2803,25 @@ void cParser::PushNamespace(const char* name)
     mScope.append(":", ":" + 1);
 }
 
+struct C_008448f0_s00845320 { void FUN_008448f0(unsigned int, unsigned int); };
 // @ 0x00845320
 void cParser::StartMetaBlock(cIMetaCommand* c, const char* endTok)
 {
-    mMetaCommandStack.push_back(EA::ArgScript::cMetaEntry(c, endTok));
+    int v_l8[2];
+    int t1003 = (int)this + 284;
+    int t1001 = *(int*)((char*)t1003 + 4);
+    (v_l8[0]) = (int)c;
+    (v_l8[1]) = (int)endTok;
+    if ((unsigned int)t1001 < (unsigned int)*(int*)((char*)t1003 + 8)) {
+        *(int*)((char*)t1003 + 4) = (t1001 + 8);
+        if (t1001 == 0) {
+            return;
+        }
+        *(int*)((char*)t1001 + 4) = (int)endTok;
+        *(int*)t1001 = (int)c;
+        return;
+    }
+    ((C_008448f0_s00845320*)t1003)->FUN_008448f0(t1001, (unsigned int)&v_l8);
 }
 
 namespace EA { namespace ArgScript {
@@ -3681,18 +3697,40 @@ void* EA::ArgScript::cStrHashMap::operator[](const cString8* pKey)
     return Helper::DoInsert(mTable, MacroPair(*pKey, def));
 }
 
+struct C_00841fd0_s00847120 { void FUN_00841fd0(); };
 // @ 0x00847120
 void EA::ArgScript::cStrHashtable::DoRehash(unsigned nNewBucketCount)
 {
-    for (unsigned i = 0; i < mnBucketCount; ++i) {
-        eastl::cStrHashNode* pNode = mpBucketArray[i];
-        while (pNode) {
-            eastl::cStrHashNode* pNext = pNode->mpNext;
-            unsigned nBucket = pNode->mHash % (nNewBucketCount ? nNewBucketCount : 1);
-            pNode->mpNext = eastl::mpNewBucketArray_probe[nBucket];
-            eastl::mpNewBucketArray_probe[nBucket] = pNode;
-            pNode = pNext;
+    if ((unsigned char)nNewBucketCount == (unsigned char)0) {
+        int t1008 = (int)((EA::ArgScript::cStrHashMap*)(((int)((int)mnNodeCount + 108))))->operator[]((eastl::cString8 const *)(((int)(((int)(*(int*)((char*)this + 16))) + 4))));
+        int t1011 = *(int*)((char*)this + 16);
+        int t1012 = *(int*)t1008;
+        if (t1011 != t1012) {
+            if (t1011 != 0) {
+                *(int*)t1011 += 1;
+            }
+            *(int*)t1008 = t1011;
+            if (t1012 != 0) {
+                int t1013 = *(int*)t1012;
+                if (t1013 == 1) {
+                    ((C_00841fd0_s00847120*)t1012)->FUN_00841fd0();
+                    operator delete[]((void *)t1012);
+                } else {
+                    *(int*)t1012 = (int)(((int)(t1013 - 1)));
+                }
+            }
         }
+    }
+    int t1022 = *(int*)((char*)this + 16);
+    if (t1022 != 0) {
+        *(int*)((char*)this + 16) = 0;
+        int t1023 = *(int*)t1022;
+        if (t1023 == 1) {
+            ((C_00841fd0_s00847120*)t1022)->FUN_00841fd0();
+            operator delete[]((void *)t1022);
+            return;
+        }
+        *(int*)t1022 = (int)(((int)(t1023 - 1)));
     }
 }
 

@@ -10,5 +10,8 @@
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?UpdateDirection@cSPEditorHandleDeform@@QAEX_N@Z  0047fe20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  _Mat3_TransformDir  0047ff90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetHandlePos@RotHandle@@UAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@M@Z  00481fa0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetDir@RotHandle@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@_N@Z  00482040  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetP0@RotHandle@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@_N@Z  00482130  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/SPEditorHandleDeform.cpp  ?GetP1@RotHandle@@QAEPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAV2345@_N@Z  00482200  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?Update@RotHandle@@QAEXXZ  004823b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPBake/SPEditorHandleDeform.cpp  ?Init@cSPEditorHandleDeform@@QAEXPAUcSPModelManager@@PAUcSPEditorBlock@@PBUcModelDeformationHandle@@_N@Z  00480030  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

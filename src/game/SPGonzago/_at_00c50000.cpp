@@ -1014,66 +1014,90 @@ void cMissionPlanetConditional::RefreshTargetPlanetConditional()
     ((cSPMission_s00c4_5860*)this)->OnFail();
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0146f690[];
+extern "C" unsigned char g_0146f6a0[];
+extern "C" unsigned char g_0146f6b0[];
+struct C_00c48e90_s00c5bc30 { void FUN_00c48e90(); };
 // @ 0x00c5bc30
 cRaidPlunderEvent* __fastcall FUN_00c5bc30(cRaidPlunderEvent* self, void* dummy)
 {
-  (void)dummy;
-  self->InitGeneric();
-  self->vtbl000 = 0x0146f6b0;
-  self->vtbl004 = 0x0146f6a0;
-  self->vtbl034 = 0x0146f690;
-  self->f1f0 = 0;
-  self->f1f4 = 0;
-  self->f1f8 = 0;
-  self->b1fc = 0;
-  self->f200 = 0;
-  self->f204 = 0;
-  self->f208 = 0;
-  self->f20c = 0.0f;
-  self->f210 = 0.0f;
-  self->f214 = 0;
-  self->f218 = 0;
-  self->f21c = 0;
-  return self;
+    int t1002 = (int)self;
+    ((C_00c48e90_s00c5bc30*)self)->FUN_00c48e90();
+    int t1008 = 0;
+    *(int*)t1002 = (int)g_0146f6b0;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0146f6a0;
+    int* vp2 = (int*)((char*)t1002 + 52);
+    *vp2 = (int)g_0146f690;
+    *(int*)((char*)t1002 + 496) = t1008;
+    *(int*)((char*)t1002 + 500) = t1008;
+    *(int*)((char*)t1002 + 504) = t1008;
+    *(unsigned char*)((char*)t1002 + 508) = (unsigned char)((unsigned char)t1008);
+    *(int*)((char*)t1002 + 512) = t1008;
+    *(int*)((char*)t1002 + 516) = t1008;
+    *(int*)((char*)t1002 + 520) = t1008;
+    *(float*)((char*)t1002 + 524) = (float)(float)0;
+    *(float*)((char*)t1002 + 528) = (float)(float)0;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 532) = t1008;
+    *(int*)((char*)t1002 + 536) = t1008;
+    *(int*)((char*)t1002 + 540) = t1008;
+    return (cRaidPlunderEvent*)t1002;
 }
 
+struct il2c_vc0_s00c5bd40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void s8(int, int);
+};
+extern "C" unsigned char g_0146f878[];
+extern "C" unsigned char g_0146f888[];
+extern "C" unsigned char g_0146f898[];
+extern "C" unsigned char g_01622184[];
+extern "C" unsigned char g_01691fc8[];
+extern "C" unsigned char g_01691fcc[];
+extern "C" unsigned char g_01691fd0[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+struct C_00c48e90_s00c5bd40 { void FUN_00c48e90(); };
 // @ 0x00c5bd40
 cRaidEvent* __fastcall FUN_00c5bd40(cRaidEvent* self, void* dummy)
 {
-  (void)dummy;
-  self->InitGeneric();
-  self->vtbl000 = (u32)g_146f898;
-  self->vtbl004 = (u32)g_146f888;
-  self->vtbl034 = (u32)g_146f878;
-  self->p1f0 = 0;
-  self->f1f4 = 0;
-  self->f1f8 = 0;
-  self->f1fc = 0;
-  self->f200 = 0;
-  self->f204 = 0;
-  self->f208 = 0;
-  self->f20c = 0.0f;
-  self->f210 = 0.0f;
-  self->b214 = 0;
-  self->f218 = 0;
-  self->b21c = 0;
-  self->b21d = 0;
-  self->f220 = 0;
-  {
-    void* sub = &self->vtbl034;
-    self->b215 = 1;
-    self->b21e = 1;
-    self->v224.x = g_elemPosX;
-    self->v224.y = g_elemPosY;
-    self->v224.z = g_elemPosZ;
-    self->f230 = 0xffffffff;
-    self->b234 = 0;
-    self->f238 = 0;
-    self->f23c = 0;
-    self->f240 = 0;
-    ((cMsgServerVt*)SP::MessageServer())->Notify(sub, (void*)0x01622184);
-  }
-  return self;
+    int t1003 = (int)self;
+    ((C_00c48e90_s00c5bd40*)self)->FUN_00c48e90();
+    int t1009 = 0;
+    *(int*)t1003 = (int)g_0146f898;
+    *(int*)((char*)t1003 + 4) = (int)g_0146f888;
+    *(int*)((char*)t1003 + 52) = (int)g_0146f878;
+    *(int*)((char*)t1003 + 496) = t1009;
+    *(int*)((char*)t1003 + 500) = t1009;
+    *(int*)((char*)t1003 + 504) = t1009;
+    *(int*)((char*)t1003 + 508) = t1009;
+    *(int*)((char*)t1003 + 512) = t1009;
+    *(int*)((char*)t1003 + 516) = t1009;
+    *(int*)((char*)t1003 + 520) = t1009;
+    *(float*)((char*)t1003 + 524) = (float)(float)0;
+    *(float*)((char*)t1003 + 528) = (float)(float)0;
+    *(unsigned char*)((char*)t1003 + 532) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1003 + 536) = t1009;
+    *(unsigned char*)((char*)t1003 + 540) = (unsigned char)((unsigned char)t1009);
+    *(unsigned char*)((char*)t1003 + 541) = (unsigned char)((unsigned char)t1009);
+    char* op1 = (char*)t1003 + 544;
+    *(int*)op1 = t1009;
+    unsigned char t1011 = 1;
+    *(unsigned char*)((char*)t1003 + 533) = (unsigned char)t1011;
+    *(unsigned char*)((char*)t1003 + 542) = (unsigned char)t1011;
+    *(float*)((char*)t1003 + 548) = (float)(float)(*(float*)g_01691fc8);
+    *(float*)((char*)t1003 + 552) = (float)(float)(*(float*)g_01691fcc);
+    *(float*)((char*)t1003 + 556) = (float)(float)(*(float*)g_01691fd0);
+    *(int*)((char*)t1003 + 560) = (int)((-1));
+    *(unsigned char*)((char*)t1003 + 564) = (unsigned char)((unsigned char)t1009);
+    *(int*)((char*)t1003 + 568) = t1009;
+    *(int*)((char*)t1003 + 572) = t1009;
+    *(int*)((char*)t1003 + 576) = t1009;
+    ((il2c_vc0_s00c5bd40*)FUN_0067dcc0())->s8((t1003 + 52), (int)g_01622184);
+    return (cRaidEvent*)t1003;
 }
 
 // @ 0x00c5e740
@@ -1182,43 +1206,96 @@ int cSPMissionBase_s00c5e8b0::Update(int arg)
     return result;
 }
 
+struct il2c_vc0_s00c5ea60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73();
+    virtual int s74();
+};
+struct il2c_vc1_s00c5ea60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91(); virtual void s92();
+};
+struct C_00c47e20_s00c5ea60 { int FUN_00c47e20(unsigned int); };
+struct C_00c4ad50_s00c5ea60 { int FUN_00c4ad50(); };
 // @ 0x00c5ea60
 char Mission::FUN_00c5ea60()
 {
-  if (!Init())
-    return 0;
-
-  SP::cSPMission* const base = (SP::cSPMission*)this;
-  int t = base->ReadTargetPlanetType();
-  void* rec = ((SP::cSPMission_s00c4_6ab0*)this)->GetPlanetRecordFromTargetType(t);
-  if (rec != 0)
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(rec));
-
-  uint8_t bit = (uint8_t)(*(volatile uint32_t*)&mField130 >> 3);
-  if ((bit & 1) != 0 && (uint32_t)mField078 == 0x89238409u) {
-    void* p = (void*)((char*)this + 0x170);
-    base->GetAnimalSpeciesFromType(base->ReadTargetAnimalSpeciesType(), (*(EA::ResourceMan::Key*)(p)));
-    ((PlanetCls*)base->GetTargetPlanet())->FUN_00c74690(p, 0, 0);
-  }
-
-  if (base->GetTargetPlanet() == 0) {
-    PlanetFilter filter;
-    ((HashTableCtl*)&filter)->Reset();
-    filter.mField0 = 0x38;
-    void* picked = PickPlanet(&filter);
-    if (picked == 0) {
-      ((TwoArrayOwner*)&filter)->Free();
-      return 0;
+    int t1049;
+    bool t1056;
+    int t1002 = (int)this;
+    do {
+        int v_l72[18];
+        int il2c_f1 = 0;
+        if ((unsigned char)((int)((C_00c4ad50_s00c5ea60*)(int)this)->FUN_00c4ad50()) != (unsigned char)0) {
+            int t1011 = (int)((SP::cSPMission_s00c4_6ab0*)t1002)->GetPlanetRecordFromTargetType((unsigned int)((int)((SP::cSPMission*)t1002)->ReadTargetPlanetType()));
+            if (t1011 != 0) {
+                ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1011);
+            }
+            if ((unsigned char)((unsigned char)((unsigned int)mField130 >> 3) & (unsigned char)1) != (unsigned char)0) {
+                if ((int)mField078 == (-1994161143)) {
+                    int t1021 = t1002 + 368;
+                    ((SP::cSPMission*)t1002)->GetAnimalSpeciesFromType((unsigned int)((int)((SP::cSPMission*)t1002)->ReadTargetAnimalSpeciesType()), *(EA::ResourceMan::Key*)t1021);
+                    int t1030 = t1002;
+                    ((PlanetCls*)((int)((SP::cSPMission*)t1030)->GetTargetPlanet()))->FUN_00c74690((void *)t1021, (char)0, (char)0);
+                }
+            }
+            if (((int)((SP::cSPMission*)t1002)->GetTargetPlanet()) != 0) {
+                break;
+            }
+            ((HashTableCtl*)&v_l72)->Reset();
+            (v_l72[0]) = 56;
+            t1049 = (int)((C_00c47e20_s00c5ea60*)t1002)->FUN_00c47e20((unsigned int)&v_l72);
+            if (t1049 != 0) {
+                il2c_f1 = 1;
+            }
+            if (il2c_f1 == 0) {
+                ((TwoArrayOwner*)&v_l72)->Free();
+            }
+        }
+        if (il2c_f1 == 0) {
+            t1056 = false;
+            return (char)((bool)t1056);
+        }
+        ((SP::cSPMission_s00c4_6ab0*)t1002)->FUN_00c47180((unsigned int)t1049);
+        ((TwoArrayOwner*)&v_l72)->Free();
+    } while (0);
+    if ((unsigned char)((int)((il2c_vc0_s00c5ea60*)t1002)->s74()) == (unsigned char)0) {
+        t1056 = false;
+        return (char)((bool)t1056);
     }
-    ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c47180((unsigned int)(picked));
-    ((TwoArrayOwner*)&filter)->Free();
-  }
-
-  if (((FnC0)mpVtable->p[0x128 / 4])(this) == '\0')
-    return 0;
-  base->PickRewards();
-  ((FnVoid)mpVtable->p[0x170 / 4])(this);
-  return 1;
+    ((SP::cSPMission*)t1002)->PickRewards();
+    ((il2c_vc1_s00c5ea60*)t1002)->s92();
+    return true;
 }
 
 // globals this file uses, with the values the game starts with

@@ -891,38 +891,48 @@ void ElemFill(Elem14* dst, unsigned n, Elem14* src)
     for (; n > 0; --n, ++d)
         new ((void*)d) LocalElem(*(const LocalElem*)src);
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Hash { unsigned int FNV1_String8(char const *, unsigned int, int); } }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_01448758[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
 // @ 0x009fc8b0
 Elem14* ElemCopyRange(Elem14* a, Elem14* b, Elem14* c)
 {
-    if (a == b)
-        return c;
-    do {
-        if (c) {
-            c->b = 0;
-            c->e = 0;
-            c->c = 0;
-            unsigned len = (unsigned)((char*)a->e - (char*)a->b);
-            unsigned sz = len + 1;
-            if (sz > 1) {
-                char* p = (char*)operator new[](sz, (const char*)0x13ebb38, 0, 0, (const char*)0x1448758, 0xd1);
-                c->b = p;
-                c->e = p;
-                c->c = p + sz;
-            } else {
-                c->b = (void*)0x1667bac;
-                c->e = (void*)0x1667bac;
-                c->c = (void*)0x1667bad;
+    int t1025;
+    if ((*(int*)&a) != (int)b) {
+        do {
+            int t1006 = 0;
+            if ((*(int*)&c) != t1006) {
+                *(int*)((char*)((*(int*)&c))) = t1006;
+                *(int*)((char*)((*(int*)&c)) + 4) = (int)((int)(*(int*)((char*)((*(int*)&c)))));
+                *(int*)((char*)((*(int*)&c)) + 8) = t1006;
+                int t1019 = *(int*)((char*)((*(int*)&a)) + 4);
+                int t1008 = *(int*)((char*)((*(int*)&a)));
+                int t1010 = ((int)(t1019 - t1008)) + 1;
+                if ((unsigned int)t1010 > 1) {
+                    int t1011 = (int)operator new[]((unsigned int)t1010, (char const *)g_01448758, (int)t1006, (unsigned int)t1006, (char const *)g_013ebb38, 209);
+                    *(int*)((char*)((*(int*)&c))) = t1011;
+                    *(int*)((char*)((*(int*)&c)) + 4) = (int)((int)(*(int*)((char*)((*(int*)&c)))));
+                    *(int*)((char*)((*(int*)&c)) + 8) = (t1011 + t1010);
+                } else {
+                    *(int*)((char*)((*(int*)&c))) = (int)g_01667bac;
+                    *(int*)((char*)((*(int*)&c)) + 4) = (int)g_01667bac;
+                    *(int*)((char*)((*(int*)&c)) + 8) = (int)g_01667bad;
+                }
+                int t1015 = *(int*)((char*)((*(int*)&c)));
+                memcpy((void*)t1015, (const void*)t1008, (unsigned int)((unsigned int)(((int)(t1019 - t1008)))));
+                *(int*)((char*)((*(int*)&c)) + 4) = ((t1015 - t1008) + t1019);
+                *(unsigned char*)((char*)((int)(*(int*)((char*)((*(int*)&c)) + 4)))) = 0;
+                *(int*)((char*)((*(int*)&c)) + 16) = (int)(((int)(*(int*)((char*)((*(int*)&a)) + 16))));
             }
-            memcpy(c->b, a->b, len);
-            c->e = (char*)c->b + len;
-            *((char*)c->b + len) = 0;
-            c->val = a->val;
-        }
-        ++a;
-        ++c;
-    } while (a != b);
-    return c;
+            (*(int*)&a) = (int)((*(int*)&a) + 20);
+            (*(int*)&c) = (int)((*(int*)&c) + 20);
+        } while ((*(int*)&a) != (int)b);
+    }
+    return (Elem14*)((int)((*(int*)&c)));
 }
 
 // @ 0x009fc970

@@ -841,22 +841,35 @@ uint32_t BasisM::Save(void* io)
     if (f & 4) FUN_006980e0(io, &f4);
     return (uint32_t)io;
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool ReadUint16(EA::IO::IStream *, unsigned short *, unsigned int, int); } }
+namespace EA { namespace IO { bool ReadInt32(EA::IO::IStream *, int *, unsigned int, int); } }
 
+struct il2c_so3_s006b9230 { int m0; int m1; int m2; };
+extern "C" unsigned char g_016062b8[];
+extern "C" unsigned char g_016062bc[];
+extern "C" unsigned char g_016062c0[];
+extern "C" unsigned char g_016063f8[];
 // @ 0x006b9230
 uint32_t BasisM::Load(void* io)
 {
-    rot = DAT_016063f8_s006b_a2f0;
-    m10 = 1.0f;
-    f4 = DAT_016062b8;
-    f8 = DAT_016062bc;
-    mc = DAT_016062c0;
-    flags = 0;
-    count = 0;
-    EA::IO::ReadUint16(AsStream(io), &flags, 1, 0);
-    if (flags & 1) EA::IO::ReadInt32(AsStream(io), &m10Bits, 1, 0);
-    if (flags & 2) FUN_00698120(io, &rot);
-    if (flags & 4) FUN_00698140(io, &f4);
-    return (uint32_t)io;
+    int t1003 = (int)this;
+    memcpy((void*)(t1003 + 20), (const void*)(int)g_016063f8, 36);
+    *(float*)((char*)t1003 + 16) = 1.0f;
+    *(il2c_so3_s006b9230*)((char*)t1003 + 4) = *(il2c_so3_s006b9230*)g_016062b8;
+    *(unsigned short*)t1003 = (unsigned short)(0);
+    *(unsigned short*)((char*)t1003 + 2) = (unsigned short)(0);
+    EA::IO::ReadUint16((EA::IO::IStream *)io, (unsigned short *)t1003, 1, 0);
+    if ((unsigned char)(*(unsigned char*)t1003 & 1) != 0) {
+        EA::IO::ReadInt32((EA::IO::IStream *)io, (int *)(t1003 + 16), 1, 0);
+    }
+    if ((unsigned char)(*(unsigned char*)t1003 & 2) != 0) {
+        ((void(__cdecl*)(...))&FUN_00698120)(io, (unsigned int)(t1003 + 20));
+    }
+    if ((unsigned char)(*(unsigned char*)t1003 & 4) != 0) {
+        ((void(__cdecl*)(...))&FUN_00698140)(io, (unsigned int)(t1003 + 4));
+    }
+    return (uint32_t)(int)io;
 }
 
 typedef rw::math::fpu::Vector3Template<float, 0> AxisVector;

@@ -1,5 +1,6 @@
 # source  symbol  va  flags
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?equal_range@EapdHashTable@@QAE?AUHashRange@@ABI@Z  009a6dd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPAudio/eapdsymbolmanager.cpp  ?Init@EapdSystemOverflow@@QAE_NIII@Z  00a66890  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetCurrentUsage@SymbolManager@@QAEXPAI00@Z  00a66c60  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  ?GetPeakUsage@SymbolManager@@QAEXPAI00@Z  00a66c90  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include
 ../src/game/SPAudio/eapdsymbolmanager.cpp  _sys_vgui_00a671b0  00a671b0  /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE /Isrc/game/include

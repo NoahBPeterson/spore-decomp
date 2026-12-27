@@ -1956,30 +1956,68 @@ void cEffectsManagerView::DoUpdate(float a, float b)
 }
 }}  // namespace EA::Swarm
 
+struct il2c_vc0_s00a6d3b0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00a6d3b0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00a6d3b0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00a6d3b0
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::RemoveCollection(ICollection* p)
 {
-    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
-    for (int i = 0; i < n; ++i) {
-        if (mCollections.mpBegin[i] == p) {
-            p->AddRef();
-            p->ForEachRegB(this);
-            ICollection* old = mCollections.mpBegin[i];
-            mCollections.mpBegin[i] = 0;
-            if (old != 0)
-                old->Release();
-
-            HashNode** bucket = mHash.mpBucketArray;
-            HashNode* node = HashFirst(bucket);
-            HashNode* end = mHash.mpBucketArray[mHash.mnBucketCount];
-            while (node != end) {
-                ((cDistributeWorldExt_00a92d90*)node->mValue)->SelectEffects(i);
-                HashNext(bucket, node);
+    char* il2c_v0;
+    int t1003;
+    il2c_v0 = (char*)this + 44;
+    int t1006 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    int t1007 = 0;
+    if (t1006 > 0) {
+        int t1009 = *(int*)((char*)this + 44);
+        do {
+            if (*(int*)t1009 != (int)p) {
+                t1007 = t1007 + 1;
+                t1009 = t1009 + 4;
+            } else {
+                ((il2c_vc0_s00a6d3b0*)p)->s0();
+                ((Ctx*)p)->ForEachRegB((unsigned int)this);
+                int t1027 = *(int*)((char*)this + 44) + (t1007 * 4);
+                if ((int)(*(int*)t1027) != 0) {
+                    int t1026 = *(int*)t1027;
+                    *(int*)t1027 = 0;
+                    ((il2c_vc1_s00a6d3b0*)t1026)->s1();
+                }
+                int t1034 = *(int*)((char*)this + 552);
+                int t1035 = *(int*)t1034;
+                if (t1035 == 0) {
+                    t1034 = t1034 + 4;
+                    if (*(int*)t1034 == t1035) {
+                        do {
+                            t1034 = t1034 + 4;
+                        } while (*(int*)t1034 == 0);
+                    }
+                    t1035 = *(volatile int*)t1034;
+                }
+                int* vq2156 = (int*)((char*)this + 552);
+                int t1038 = *(int*)((char*)(((int)(*vq2156))) + (((int)(*(int*)((char*)this + 556))))*4);
+                if (t1035 != t1038) {
+                    do {
+                        ((cDistributeWorldExt_00a92d90*)(((int)(*(int*)((char*)t1035 + 4)))))->SelectEffects((int)t1007);
+                        t1035 = *(int*)((char*)t1035 + 8);
+                        if (t1035 == 0) {
+                            do {
+                                t1035 = *(int*)((char*)t1034 + 4);
+                                t1034 = t1034 + 4;
+                            } while (t1035 == 0);
+                        }
+                    } while (t1035 != t1038);
+                }
+                ((il2c_vc2_s00a6d3b0*)p)->s1();
+                return true;
             }
-            p->Release();
-            return true;
-        }
+        } while (t1007 < t1006);
     }
     return false;
 }
@@ -2000,22 +2038,38 @@ void cEffectsManagerView::ClearAllEffects()
 }
 }}  // namespace EA::Swarm
 
+struct il2c_fr0_s00a6d4e0 {
+    int v_l16[2];
+    int v_l8[2];
+};
+struct C_00a7bf40_s00a6d4e0 { int FUN_00a7bf40(unsigned int, unsigned int); };
 // @ 0x00a6d4e0
 namespace EA { namespace Swarm {
 bool cEffectsManagerView::HasEffect(int a, int b)
 {
-    int n = (int)(mCollections.mpEnd - mCollections.mpBegin);
-    for (int i = 0; i < n; ++i) {
-        ICollection* coll = mCollections.mpBegin[i];
-        if (coll != 0) {
-            PairKey key;
-            key.a = a;
-            key.b = b;
-            CompIter it;
-            coll->mCompMap.find(&it, &key);
-            if (it.mpNode != coll->mCompMap.mpBucketArray[coll->mCompMap.mnBucketCount])
-                return true;
-        }
+    char* il2c_v0;
+    int t1005;
+    il2c_fr0_s00a6d4e0 fr0;
+    il2c_v0 = (char*)this + 44;
+    int t1007 = 0;
+    int t1008 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    if (t1008 > 0) {
+        int t1009 = *(int*)((char*)this + 44);
+        do {
+            int t1010 = *(int*)t1009;
+            if (t1010 != 0) {
+                (fr0.v_l16[0]) = (int)a;
+                int t1013 = t1010 + 104;
+                int t1014 = *(int*)((char*)t1013 + 8);
+                (fr0.v_l16[1]) = (int)b;
+                int t1016 = *(int*)((char*)*(int*)((char*)t1013 + 4) + t1014*4);
+                if (*(int*)((int)((C_00a7bf40_s00a6d4e0*)t1013)->FUN_00a7bf40((unsigned int)((int)&fr0.v_l8), (unsigned int)((int)&fr0.v_l16))) != t1016) {
+                    return true;
+                }
+            }
+            t1007 = t1007 + 1;
+            t1009 = t1009 + 4;
+        } while (t1007 < t1008);
     }
     return false;
 }

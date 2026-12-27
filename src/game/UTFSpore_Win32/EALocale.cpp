@@ -636,34 +636,29 @@ __declspec(noinline) int Locale_FindInCht(const wchar_t* name, wchar_t* out, int
     }
     return -1;
 }
+namespace EA { namespace Locale { void * GetCountryId(FixedWString<16> *, int *); } }
+namespace EA { namespace Locale { void * GetCanonicalLocaleId(FixedWString<16> *, wchar_t const *); } }
 
+#pragma intrinsic(wcscmp)
 // @ 0x0087dc40
 extern "C" const wchar_t* Locale_FindByShortName(const wchar_t** table, const LocView* name) throw(...)
 {
-    const wchar_t* s = *table;
-    for (;;) {
-        if (s == 0) return 0;
-        wchar_t buf[0x80];
-        int n = GetFieldAsString(0, s, buf, 0x80, L'^');
-        if (n < 0x80) {
-            const uint16_t* q = (const uint16_t*)name->mpBegin;
-            const uint16_t* p = (const uint16_t*)buf;
-            int cmp;
-            for (;;) {
-                uint16_t c = *p;
-                if (c != *q) { cmp = (c < *q) ? -1 : 1; break; }
-                if (c == 0)  { cmp = 0; break; }
-                c = p[1];
-                if (c != q[1]) { cmp = (c < q[1]) ? -1 : 1; break; }
-                p += 2;
-                q += 2;
-                if (c == 0) { cmp = 0; break; }
+    int v_l128[32];
+    int t1009;
+    int t1010;
+    int t1013;
+    int t1002 = *(int*)((char*)((*(int*)&table)));
+    if (t1002 != 0) {
+        do {
+            int t1006 = (int)GetFieldAsString(0, (const wchar_t*)t1002, (wchar_t*)((unsigned int)&v_l128), 128, (wchar_t)94);
+            if (t1006 < 128 && (t1009 = (int)(*(int*)(char*)name), t1010 = (int)((int)&v_l128), t1013 = (int)wcscmp((const wchar_t*)(t1010), (const wchar_t*)(t1009)), t1013 == 0)) {
+                return (const wchar_t*)(*(int*)((char*)((*(int*)&table))));
             }
-            if (cmp == 0) return *table;
-        }
-        s = table[1];
-        ++table;
+            t1002 = *(int*)((char*)((*(int*)&table)) + 4);
+            (*(int*)&table) = (int)((*(int*)&table) + 4);
+        } while (t1002 != 0);
     }
+    return (const wchar_t*)(0);
 }
 
 // @ 0x0087e080
@@ -683,14 +678,31 @@ __declspec(noinline) LocBuf* LocBuf::Assign(const wchar_t* s)
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_0068cc10_s0087e0d0 { void FUN_0068cc10(unsigned int, unsigned int); };
 // @ 0x0087e0d0
 __declspec(noinline) LocalePair* LocalePair::Assign(const LocalePair* src)
 {
-    first.Init();
-    first.AppendElement(src->first.mpBegin, src->first.mpEnd);
-    second.Init();
-    second.Append(src->second.mpBegin, src->second.mpEnd);
-    return this;
+    int t1002 = (int)this;
+    int t1003 = t1002 + 20;
+    int* hs_p1 = (int*)((char*)t1002 + 16);
+    *hs_p1 = t1003;
+    *(int*)((char*)t1002 + 8) = (t1003 + 32);
+    *(int*)((char*)t1002 + 4) = t1003;
+    *(int*)t1002 = t1003;
+    *(unsigned short*)t1003 = (unsigned short)(0);
+    ((C_0068cc10_s0087e0d0*)t1002)->FUN_0068cc10((unsigned int)*(int*)(char*)src, (unsigned int)*(int*)((char*)src + 4));
+    int t1014 = t1002 + 52;
+    int t1015 = t1014 + 20;
+    *(int*)((char*)t1014 + 16) = t1015;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1014 + 8) = (t1015 + 1024);
+    *(int*)((char*)t1014 + 4) = t1015;
+    *(int*)t1014 = t1015;
+    *(unsigned short*)t1015 = (unsigned short)(0);
+    ((WideFixedBuf*)t1014)->append((wchar_t const *)((unsigned int)*(int*)((char*)src + 52)), (wchar_t const *)((unsigned int)*(int*)((char*)src + 56)));
+    return (LocalePair*)t1002;
 }
 
 // @ 0x0087e130
@@ -799,20 +811,230 @@ __declspec(noinline) uint32_t Locale_FindLower(const wchar_t* name, wchar_t* out
     return (uint32_t)-1;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x0087e510
 LangPrefixObj* __fastcall InitLangPrefixObj(LangPrefixObj* self)
 {
-    wchar_t* b;
-#define INIT_FIXED(m, n) do { b = (m).mBuffer; (m).mpInline = b; (m).mpEnd = b; (m).mpBegin = b; (m).mpCapacity = b + (n); b[0] = 0; } while (0)
-    INIT_FIXED(self->m0, 16);  INIT_FIXED(self->m1, 16);  INIT_FIXED(self->m2, 16);  INIT_FIXED(self->m3, 16);
-    INIT_FIXED(self->m4, 16);  INIT_FIXED(self->m5, 16);  INIT_FIXED(self->m6, 16);  INIT_FIXED(self->m7, 16);
-    INIT_FIXED(self->m8, 16);  INIT_FIXED(self->m9, 16);  INIT_FIXED(self->m10, 16); INIT_FIXED(self->m11, 16);
-    INIT_FIXED(self->m12, 16); INIT_FIXED(self->m13, 16); INIT_FIXED(self->m14, 16); INIT_FIXED(self->m15, 16);
-    INIT_FIXED(self->m16, 16); INIT_FIXED(self->m17, 16); INIT_FIXED(self->m18, 16); INIT_FIXED(self->m19, 16);
-    INIT_FIXED(self->m20, 16); INIT_FIXED(self->m21, 16); INIT_FIXED(self->m22, 16); INIT_FIXED(self->m23, 16);
-    INIT_FIXED(self->m24, 512); INIT_FIXED(self->m25, 512); INIT_FIXED(self->m26, 512);
-#undef INIT_FIXED
-    return self;
+    char* __restrict rp_self = (char*)self;
+    int t1001 = (int)self;
+    int t1002 = t1001 + 20;
+    *(int*)(rp_self + 16) = t1002;
+    *(int*)(rp_self + 4) = t1002;
+    *(int*)rp_self = t1002;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 8) = (t1002 + 32);
+    *(unsigned short*)t1002 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1005 = t1001 + 72;
+    *(int*)(rp_self + 68) = t1005;
+    *(int*)(rp_self + 56) = t1005;
+    *(int*)(rp_self + 52) = t1005;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 60) = (t1005 + 32);
+    *(unsigned short*)t1005 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1008 = t1001 + 124;
+    *(int*)(rp_self + 120) = t1008;
+    *(int*)(rp_self + 108) = t1008;
+    *(int*)(rp_self + 104) = t1008;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 112) = (t1008 + 32);
+    *(unsigned short*)t1008 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1011 = t1001 + 176;
+    *(int*)(rp_self + 172) = t1011;
+    *(int*)(rp_self + 160) = t1011;
+    *(int*)(rp_self + 156) = t1011;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 164) = (t1011 + 32);
+    *(unsigned short*)t1011 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1014 = t1001 + 228;
+    *(int*)(rp_self + 224) = t1014;
+    *(int*)(rp_self + 212) = t1014;
+    *(int*)(rp_self + 208) = t1014;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 216) = (t1014 + 32);
+    *(unsigned short*)t1014 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1017 = t1001 + 280;
+    *(int*)(rp_self + 276) = t1017;
+    *(int*)(rp_self + 264) = t1017;
+    *(int*)(rp_self + 260) = t1017;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 268) = (t1017 + 32);
+    *(unsigned short*)t1017 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1020 = t1001 + 332;
+    *(int*)(rp_self + 328) = t1020;
+    *(int*)(rp_self + 316) = t1020;
+    *(int*)(rp_self + 312) = t1020;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 320) = (t1020 + 32);
+    *(unsigned short*)t1020 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1023 = t1001 + 384;
+    *(int*)(rp_self + 380) = t1023;
+    *(int*)(rp_self + 368) = t1023;
+    *(int*)(rp_self + 364) = t1023;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 372) = (t1023 + 32);
+    *(unsigned short*)t1023 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1026 = t1001 + 436;
+    *(int*)(rp_self + 432) = t1026;
+    *(int*)(rp_self + 420) = t1026;
+    *(int*)(rp_self + 416) = t1026;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 424) = (t1026 + 32);
+    *(unsigned short*)t1026 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1029 = t1001 + 488;
+    *(int*)(rp_self + 484) = t1029;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 476) = (t1029 + 32);
+    *(int*)(rp_self + 472) = t1029;
+    *(int*)(rp_self + 468) = t1029;
+    *(unsigned short*)t1029 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1032 = t1001 + 540;
+    *(int*)(rp_self + 536) = t1032;
+    *(int*)(rp_self + 524) = t1032;
+    *(int*)(rp_self + 520) = t1032;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 528) = (t1032 + 32);
+    *(unsigned short*)t1032 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1035 = t1001 + 592;
+    *(int*)(rp_self + 588) = t1035;
+    *(int*)(rp_self + 576) = t1035;
+    *(int*)(rp_self + 572) = t1035;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 580) = (t1035 + 32);
+    *(unsigned short*)t1035 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1038 = t1001 + 644;
+    *(int*)(rp_self + 640) = t1038;
+    *(int*)(rp_self + 628) = t1038;
+    *(int*)(rp_self + 624) = t1038;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 632) = (t1038 + 32);
+    *(unsigned short*)t1038 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1041 = t1001 + 696;
+    *(int*)(rp_self + 692) = t1041;
+    *(int*)(rp_self + 680) = t1041;
+    *(int*)(rp_self + 676) = t1041;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 684) = (t1041 + 32);
+    *(unsigned short*)t1041 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1044 = t1001 + 748;
+    *(int*)(rp_self + 744) = t1044;
+    *(int*)(rp_self + 732) = t1044;
+    *(int*)(rp_self + 728) = t1044;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 736) = (t1044 + 32);
+    *(unsigned short*)t1044 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1047 = t1001 + 800;
+    *(int*)(rp_self + 796) = t1047;
+    *(int*)(rp_self + 784) = t1047;
+    *(int*)(rp_self + 780) = t1047;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 788) = (t1047 + 32);
+    *(unsigned short*)t1047 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1050 = t1001 + 852;
+    *(int*)(rp_self + 848) = t1050;
+    *(int*)(rp_self + 836) = t1050;
+    *(int*)(rp_self + 832) = t1050;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 840) = (t1050 + 32);
+    *(unsigned short*)t1050 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1053 = t1001 + 904;
+    *(int*)(rp_self + 900) = t1053;
+    *(int*)(rp_self + 888) = t1053;
+    *(int*)(rp_self + 884) = t1053;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 892) = (t1053 + 32);
+    *(unsigned short*)t1053 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1056 = t1001 + 956;
+    *(int*)(rp_self + 952) = t1056;
+    *(int*)(rp_self + 940) = t1056;
+    *(int*)(rp_self + 936) = t1056;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 944) = (t1056 + 32);
+    *(unsigned short*)t1056 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1059 = t1001 + 1008;
+    *(int*)(rp_self + 1004) = t1059;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 996) = (t1059 + 32);
+    *(int*)(rp_self + 992) = t1059;
+    *(int*)(rp_self + 988) = t1059;
+    _ReadWriteBarrier();
+    *(unsigned short*)t1059 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1062 = t1001 + 1060;
+    *(int*)(rp_self + 1056) = t1062;
+    *(int*)(rp_self + 1044) = t1062;
+    *(int*)(rp_self + 1040) = t1062;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 1048) = (t1062 + 32);
+    *(unsigned short*)t1062 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1065 = t1001 + 1112;
+    *(int*)(rp_self + 1108) = t1065;
+    *(int*)(rp_self + 1096) = t1065;
+    *(int*)(rp_self + 1092) = t1065;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 1100) = (t1065 + 32);
+    *(unsigned short*)t1065 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1068 = t1001 + 1164;
+    *(int*)(rp_self + 1160) = t1068;
+    *(int*)(rp_self + 1148) = t1068;
+    *(int*)(rp_self + 1144) = t1068;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 1152) = (t1068 + 32);
+    *(unsigned short*)t1068 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1071 = t1001 + 1232;
+    *(int*)(rp_self + 1228) = t1071;
+    *(int*)(rp_self + 1216) = t1071;
+    *(int*)(rp_self + 1212) = t1071;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 1220) = (t1071 + 32);
+    *(unsigned short*)t1071 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1074 = t1001 + 1284;
+    *(int*)(rp_self + 1280) = t1074;
+    *(int*)(rp_self + 1268) = t1074;
+    *(int*)(rp_self + 1264) = t1074;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 1272) = (t1074 + 1024);
+    *(unsigned short*)t1074 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1077 = t1001 + 2328;
+    *(int*)(rp_self + 2324) = t1077;
+    *(int*)(rp_self + 2312) = t1077;
+    *(int*)(rp_self + 2308) = t1077;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 2316) = (t1077 + 1024);
+    *(unsigned short*)t1077 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1080 = t1001 + 3372;
+    *(int*)(rp_self + 3368) = t1080;
+    _ReadWriteBarrier();
+    *(int*)(rp_self + 3360) = (t1080 + 1024);
+    *(int*)(rp_self + 3356) = t1080;
+    *(int*)(rp_self + 3352) = t1080;
+    *(unsigned short*)t1080 = (unsigned short)(0);
+    return (LangPrefixObj*)t1001;
 }
 
 // @ 0x0087e8f0
@@ -941,20 +1163,68 @@ __declspec(noinline) LocaleText GetClosestLanguageId(const LocaleText& key)
 }
 }}  // namespace EA::Locale
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x0087f100
 __declspec(noinline) LocaleFormatObj* __fastcall InitLocaleFormatObj(LocaleFormatObj* self)
 {
-    wchar_t* b;
-#define INIT_FIXED(m, n) do { b = (m).mBuffer; (m).mpInline = b; (m).mpEnd = b; (m).mpBegin = b; (m).mpCapacity = b + (n); b[0] = 0; } while (0)
-    INIT_FIXED(self->big[0], 512);
-    INIT_FIXED(self->big[1], 512);
-    INIT_FIXED(self->big[2], 512);
-    INIT_FIXED(self->small[0], 16);
-    INIT_FIXED(self->small[1], 16);
-    INIT_FIXED(self->small[2], 16);
-    INIT_FIXED(self->small[3], 16);
-#undef INIT_FIXED
-    return self;
+    int t1001 = (int)self;
+    int t1002 = t1001 + 24;
+    *(int*)((char*)t1001 + 20) = t1002;
+    *(int*)((char*)t1001 + 8) = t1002;
+    *(int*)&self->big = t1002;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 12) = (t1002 + 1024);
+    *(unsigned short*)t1002 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1005 = t1001 + 1068;
+    *(int*)((char*)t1001 + 1064) = t1005;
+    *(int*)((char*)t1001 + 1052) = t1005;
+    *(int*)((char*)t1001 + 1048) = t1005;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 1056) = (t1005 + 1024);
+    *(unsigned short*)t1005 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1008 = t1001 + 2112;
+    *(int*)((char*)t1001 + 2108) = t1008;
+    *(int*)((char*)t1001 + 2096) = t1008;
+    *(int*)((char*)t1001 + 2092) = t1008;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 2100) = (t1008 + 1024);
+    *(unsigned short*)t1008 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1011 = t1001 + 3156;
+    *(int*)((char*)t1001 + 3152) = t1011;
+    *(int*)((char*)t1001 + 3140) = t1011;
+    *(int*)&self->small = t1011;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 3144) = (t1011 + 32);
+    *(unsigned short*)t1011 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1014 = t1001 + 3208;
+    *(int*)((char*)t1001 + 3204) = t1014;
+    *(int*)((char*)t1001 + 3192) = t1014;
+    *(int*)((char*)t1001 + 3188) = t1014;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 3196) = (t1014 + 32);
+    *(unsigned short*)t1014 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1017 = t1001 + 3260;
+    *(int*)((char*)t1001 + 3256) = t1017;
+    *(int*)((char*)t1001 + 3244) = t1017;
+    *(int*)((char*)t1001 + 3240) = t1017;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 3248) = (t1017 + 32);
+    *(unsigned short*)t1017 = (unsigned short)(0);
+    _ReadWriteBarrier();
+    int t1020 = t1001 + 3312;
+    *(int*)((char*)t1001 + 3308) = t1020;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1001 + 3300) = (t1020 + 32);
+    *(int*)((char*)t1001 + 3296) = t1020;
+    *(int*)((char*)t1001 + 3292) = t1020;
+    *(unsigned short*)t1020 = (unsigned short)(0);
+    return (LocaleFormatObj*)t1001;
 }
 
 // @ 0x0087f210
@@ -1059,14 +1329,32 @@ __declspec(noinline) void* FormatField::CopyFrom(FormatField* src)
     return this;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_0042f9d0_s0087f580 { void FUN_0042f9d0(unsigned int, unsigned int); };
+struct C_0068cc10_s0087f580 { void FUN_0068cc10(unsigned int, unsigned int); };
 // @ 0x0087f580
 void* LocalePair::InitPair(const wchar_t** a, const wchar_t** b)
 {
-    first.Init();
-    first.AppendElement(a[0], a[1]);
-    second.Init();
-    second.Append(b[0], b[1]);
-    return this;
+    int t1002 = (int)this;
+    int t1003 = t1002 + 20;
+    *(int*)((char*)t1002 + 16) = t1003;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1002 + 4) = t1003;
+    *(int*)t1002 = t1003;
+    *(int*)((char*)t1002 + 8) = (t1003 + 32);
+    *(unsigned short*)t1003 = (unsigned short)(0);
+    ((C_0068cc10_s0087f580*)t1002)->FUN_0068cc10((unsigned int)*(int*)(char*)a, (unsigned int)*(int*)((char*)a + 4));
+    int t1013 = t1002 + 52;
+    int t1014 = t1013 + 20;
+    *(int*)((char*)t1013 + 16) = t1014;
+    _ReadWriteBarrier();
+    *(int*)((char*)t1013 + 8) = (t1014 + 1024);
+    *(int*)((char*)t1013 + 4) = t1014;
+    *(int*)t1013 = t1014;
+    *(unsigned short*)t1014 = (unsigned short)(0);
+    ((WideFixedBuf*)((C_0042f9d0_s0087f580*)t1013))->append((wchar_t const *)((unsigned int)*(int*)(char*)b), (wchar_t const *)((unsigned int)*(int*)((char*)b + 4)));
+    return (void*)t1002;
 }
 
 // @ 0x0087f5e0
@@ -1331,35 +1619,45 @@ __declspec(noinline) Loc<16>* MakeLocaleId(Loc<16>* dst, Loc<16>* lang, Loc<16>*
 }
 }}  // namespace EA::Locale
 
+struct C_0068c8c0_s0087ff90 { void FUN_0068c8c0(unsigned int, unsigned int); };
+struct C_0068cc10_s0087ff90 { void FUN_0068cc10(unsigned int, unsigned int); };
 // @ 0x0087ff90
 __declspec(noinline) char FormatNumberField(FixedWString<16>* dst, NumFmt* fmt)
 {
-    wchar_t* begin = fmt->text.mpBegin;
-    wchar_t* end   = fmt->text.mpBegin + (fmt->text.mpEnd - fmt->text.mpBegin);
-    if (begin == 0)
-        return 0;
-    if (fmt->width < 0) {
-        dst->AppendElement(begin, end);
-        return 1;
+    int x8;
+    __int64 t12;
+    unsigned __int64 t13;
+    unsigned char t14;
+    __int64 t21;
+    unsigned __int64 t22;
+    int t1004 = *(int*)fmt;
+    int t1008 = t1004 + (((*(int*)((char*)fmt + 4) - t1004) >> 1) * 2);
+    *(int*)&(x8) = t1008;
+    if (t1004 != 0) {
+        if (*(int*)((char*)fmt + 60) < 0) {
+            ((C_0068cc10_s0087ff90*)dst)->FUN_0068cc10(t1004, t1008);
+            return true;
+        }
+        if (*(unsigned short*)t1004 == 45) {
+            ((C_0068c8c0_s0087ff90*)dst)->FUN_0068c8c0(1, 45);
+            t1004 = t1004 + 2;
+        }
+        int t1028 = (t1008 - t1004) >> 1;
+        t12 = (__int64)(((int)(((int)(*(int*)((char*)fmt + 60))))));
+        t13 = (unsigned __int64)(unsigned int)t1028;
+        if (t12 > (__int64)t13 && (t14 = (unsigned char)(*(unsigned char*)((char*)fmt + 52) & 2), t14 != 0)) {
+            ((C_0068c8c0_s0087ff90*)dst)->FUN_0068c8c0((unsigned int)(((int)(((int)(*(int*)((char*)fmt + 60))) - t1028))), 48);
+        } else if (((int)(*(int*)((char*)fmt + 60))) >= 0) {
+            t21 = (__int64)(((int)(((int)(*(int*)((char*)fmt + 60))))));
+            t22 = (unsigned __int64)(unsigned int)t1028;
+            if (t21 < (__int64)t22) {
+                *(int*)&(x8) = (t1004 + (((int)(*(int*)((char*)fmt + 60))) << 1));
+            }
+        }
+        ((C_0068cc10_s0087ff90*)dst)->FUN_0068cc10(t1004, x8);
+        return true;
     }
-    if (*begin == L'-') {
-        dst->RepeatChar(1, L'-');
-        begin += 1;
-    }
-    unsigned minWidth = (unsigned)fmt->width;
-    int      sign     = (int)minWidth >> 31;
-    unsigned curLen   = (unsigned)(end - begin);
-    wchar_t* copyEnd;
-    if ((sign < 0) || ((sign == 0 && minWidth <= curLen) || ((fmt->flags & 2) == 0))) {
-        copyEnd = end;
-        if (sign == 0 && minWidth < curLen)
-            copyEnd = begin + minWidth;
-    } else {
-        dst->RepeatChar((int)(minWidth - curLen), L'0');
-        copyEnd = end;
-    }
-    dst->AppendElement(begin, copyEnd);
-    return 1;
+    return false;
 }
 
 // @ 0x00880040
@@ -1881,11 +2179,328 @@ extern "C" int __cdecl SetDateString_s008813e0(int day, int month, int year, wch
     return ret;
 }
 
+extern "C" unsigned char g_01650470[];
+extern "C" unsigned char r8813e0_g_013cc408[];
+extern "C" unsigned char r8813e0_g_014278e4[];
+extern "C" unsigned char r8813e0_g_015490e4[];
+extern "C" int __cdecl FUNr8813e0_0087d6d0(...);
+struct r8813e0_C_0087e080_s00881720 { void FUNr8813e0_0087e080(unsigned int); };
+extern "C" void __cdecl FUNr8813e0_0087f370(...);
+extern "C" int __cdecl FUNr8813e0_008804d0(...);
+extern "C" int __cdecl FUNr8813e0_00880910(...);
+extern "C" void __cdecl FUNr8813e0_0092d060(__int64, unsigned int, unsigned int);
+extern "C" void __cdecl FUNr8813e0_00f47380(...);
+static __declspec(noinline) int FUN_008813e0(int t1004, int a4, int a8, int a12, int a16, int a20, int a24)
+{
+    int t1002;
+    int t1005;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1026;
+    int t1027;
+    int t1028;
+    int t1032;
+    int t1036;
+    int v_l1800[2];
+    int t1037;
+    int t1038;
+    int t1039;
+    int t1040;
+    unsigned char t14;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int t1046;
+    int t1051;
+    int t1054;
+    int t1056;
+    int t1057;
+    int t26;
+    int t27;
+    int t1058;
+    int t28;
+    int t1059;
+    int t1060;
+    int v_l1472[64];
+    int t1064;
+    unsigned char t32;
+    int t1065;
+    int t1069;
+    unsigned char t37;
+    int v_l1728[64];
+    int t39;
+    int t40;
+    int t1071;
+    int t1070;
+    int t1074;
+    int t1075;
+    int t48;
+    int t1076;
+    unsigned char t50;
+    int t1077;
+    int t1078;
+    int t1082;
+    unsigned char t55;
+    int t1083;
+    int t1084;
+    int t57;
+    int t58;
+    int t59;
+    int t1086;
+    int t1085;
+    int t1089;
+    int t1090;
+    int t67;
+    int t1091;
+    int t1092;
+    int t1096;
+    int t1097;
+    int t1098;
+    int t1099;
+    int t1100;
+    int t1103;
+    int t1104;
+    int t1105;
+    int t1106;
+    int t1107;
+    int t1108;
+    int t1115;
+    t1002 = (int)((int)(a8));
+    t1005 = (int)(t1004);
+    {
+        int v_l1216[13];
+        t1006 = (int)((int)(-1));
+        if (t1005 != (int)0) {
+            int v_l0;
+            int v_l1164[291];
+            int v_l1804;
+            int v_l1808;
+            t1007 = (int)((int)&v_l1164[19]);
+            t1008 = (int)(t1006 + (int)5);
+            do {
+                t1010 = (int)(t1007 + (int)(-108));
+                *(int*)((char*)(t1007) - 112) = (int)(t1010);
+                *(int*)((char*)(t1007) - 124) = (int)(t1010);
+                *(int*)((char*)(t1007) - 128) = (int)(t1010);
+                t1011 = (int)(t1007 + (int)(-76));
+                *(int*)((char*)(t1007) - 120) = (int)(t1011);
+                t1012 = (int)((int)0);
+                *(unsigned short*)((char*)(t1010)) = (unsigned short)((unsigned short)(t1012));
+                t1013 = (int)(t1007 + (int)(-32));
+                *(int*)((char*)(t1007) - 36) = (int)(t1013);
+                *(int*)((char*)(t1007) - 48) = (int)(t1013);
+                *(int*)((char*)(t1007) - 52) = (int)(t1013);
+                *(int*)((char*)(t1007) - 44) = (int)(t1007);
+                *(unsigned short*)((char*)(t1013)) = (unsigned short)((unsigned short)(t1012));
+                t1014 = (int)(t1007 + (int)44);
+                *(int*)((char*)(t1007) + 40) = (int)(t1014);
+                t1015 = (int)(t1007 + (int)76);
+                *(int*)((char*)(t1007) + 32) = (int)(t1015);
+                *(int*)((char*)(t1007) + 28) = (int)(t1014);
+                *(int*)((char*)(t1007) + 24) = (int)(t1014);
+                t1016 = (int)((int)0);
+                *(unsigned short*)((char*)(t1014)) = (unsigned short)((unsigned short)(t1016));
+                t1017 = (int)(t1007 + (int)120);
+                *(int*)((char*)(t1007) + 116) = (int)(t1017);
+                t1018 = (int)(t1007 + (int)152);
+                *(int*)((char*)(t1007) + 108) = (int)(t1018);
+                *(int*)((char*)(t1007) + 104) = (int)(t1017);
+                *(int*)((char*)(t1007) + 100) = (int)(t1017);
+                t1019 = (int)((int)0);
+                t1007 = (int)(t1007 + (int)304);
+                t1008 = (int)(t1008 - (int)1);
+                *(unsigned short*)((char*)(t1017)) = (unsigned short)((unsigned short)(t1019));
+            } while (t1008 != (int)0);
+            t1020 = (int)((int)&v_l1808);
+            t1021 = (int)((int)&v_l1804);
+            t1022 = (int)((int)&v_l1216);
+            v_l1804 = (int)((int)16);
+            t1023 = (int)FUNr8813e0_0087d6d0((unsigned int)(t1005), (unsigned int)(t1022), (unsigned int)(t1021), (unsigned int)(t1020));
+            if ((unsigned char)(t1023) != (unsigned char)0) {
+                if (v_l1808 == t1019) {
+                    t1026 = (int)((int)(a24));
+                    t1027 = (int)(v_l1804);
+                    t1028 = (int)((int)&v_l1216);
+                    FUNr8813e0_0087f370((unsigned int)(t1028), (unsigned int)(t1027), (unsigned int)(t1026));
+                    t1032 = (int)(t1005);
+                    t1036 = (int)wcslen((const wchar_t*)(t1032));
+                    (*(int*)&v_l1800[0]) = (int)(t1005);
+                    (*(int*)&v_l1800[1]) = (int)(t1036);
+                    if (t1027 > (int)0) {
+                        v_l1808 = (int)(t1027);
+                        t1037 = (int)((int)(*(int*)r8813e0_g_013cc408));
+                        t1038 = (int)((int)&v_l1164);
+                        do {
+                            t1039 = (int)(*(int*)((char*)(t1038)));
+                            t1040 = (int)(t1038 + (int)(-52));
+                            t14 = (unsigned char)((unsigned char)(t1039) & (unsigned char)32);
+                            if (t14 == (unsigned char)0) {
+                                t1041 = (int)(*(int*)((char*)(t1038) + 4));
+                                t1042 = (int)(t1041 - (int)9);
+                                do {
+                                    int v_l1792[16];
+                                    if (t1042 != (int)0) {
+                                        t1043 = (int)(t1042 - (int)1);
+                                        if (t1043 != (int)0) {
+                                            t1044 = (int)(t1043 - (int)1);
+                                            if (t1044 != (int)0) {
+                                                break;
+                                            }
+                                            t1045 = (int)((int)(a12));
+                                            if ((int)*(int*)((char*)(t1038) + 8) > t1044) {
+                                                t1046 = (int)((int)&v_l1792);
+                                                FUNr8813e0_0092d060((__int64)(t1045), (unsigned int)(t1046), (unsigned int)((int)10));
+                                                t1051 = (int)((int)&v_l1792);
+                                                t1054 = (int)(*(int*)((char*)(t1038) + 8));
+                                                t1056 = (int)wcslen((const wchar_t*)(t1051));
+                                                if ((unsigned int)(t1056) > (unsigned int)(t1054)) {
+                                                    t1057 = (int)(t1056 - t1054);
+                                                    t26 = (int)((int)&v_l1792);
+                                                    t27 = (int)(t1057 << (int)1);
+                                                    t1058 = (int)(t26 + t27);
+                                                    t28 = (int)(t1058);
+                                                } else {
+                                                    t1059 = (int)((int)&v_l1792);
+                                                    t28 = (int)(t1059);
+                                                }
+                                            } else {
+                                                t1060 = (int)((int)&v_l1472);
+                                                ((void (__cdecl*)(int, int, int))(t1037))((int)(t1045), (int)(t1060), (int)((int)10));
+                                                t1064 = (int)((int)&v_l1472);
+                                                t28 = (int)(t1064);
+                                            }
+                                        } else {
+                                            t32 = (unsigned char)((unsigned char)(t1039) & (unsigned char)64);
+                                            if (t32 != (unsigned char)0) {
+                                                t1065 = (int)((int)&v_l1472);
+                                                ((void (__cdecl*)(int, int, int))(t1037))((int)(t1002), (int)(t1065), (int)((int)10));
+                                                t1069 = (int)((int)&v_l1472);
+                                                t28 = (int)(t1069);
+                                            } else {
+                                                t37 = (unsigned char)((unsigned char)(t1039) & (unsigned char)4);
+                                                if (t37 != (unsigned char)0) {
+                                                    t1043 = (int)((int)&v_l1728);
+                                                    t39 = (int)(t1043);
+                                                    t40 = (int)((int)13);
+                                                    t1071 = (int)FUNr8813e0_00880910((unsigned int)(t40), (unsigned int)(t1002), (unsigned int)(t39), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
+                                                } else {
+                                                    t1070 = (int)((int)&v_l1728);
+                                                    t39 = (int)(t1070);
+                                                    t40 = (int)((int)14);
+                                                    t1071 = (int)FUNr8813e0_00880910((unsigned int)(t40), (unsigned int)(t1002), (unsigned int)(t39), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
+                                                }
+                                                if (t1071 > (int)128 || t1071 < (int)0) {
+                                                    t1074 = (int)((int)0);
+                                                    do {
+                                                        t1075 = (int)(*(unsigned short*)((char*)(t1074) + (int)r8813e0_g_014278e4));
+                                                        t48 = (int)((int)&v_l1728);
+                                                        *(unsigned short*)((char*)(t48) + t1074) = (unsigned short)((unsigned short)(t1075));
+                                                        t1074 = (int)(t1074 + (int)2);
+                                                    } while ((unsigned short)(t1075) != (unsigned short)0);
+                                                }
+                                                t1076 = (int)((int)&v_l1728);
+                                                t28 = (int)(t1076);
+                                            }
+                                        }
+                                    } else {
+                                        t50 = (unsigned char)((unsigned char)(t1039) & (unsigned char)64);
+                                        if (t50 != (unsigned char)0) {
+                                            t1077 = (int)((int)(a4));
+                                            t1078 = (int)((int)&v_l1472);
+                                            ((void (__cdecl*)(int, int, int))(t1037))((int)(t1077), (int)(t1078), (int)((int)10));
+                                            t1082 = (int)((int)&v_l1472);
+                                            t28 = (int)(t1082);
+                                        } else {
+                                            t55 = (unsigned char)((unsigned char)(t1039) & (unsigned char)4);
+                                            if (t55 != (unsigned char)0) {
+                                                t1083 = (int)((int)(a4));
+                                                t1084 = (int)((int)&v_l1728);
+                                                t57 = (int)(t1084);
+                                                t58 = (int)(t1083);
+                                                t59 = (int)((int)11);
+                                                t1086 = (int)FUNr8813e0_00880910((unsigned int)(t59), (unsigned int)(t58), (unsigned int)(t57), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
+                                            } else {
+                                                t1084 = (int)((int)(a4));
+                                                t1085 = (int)((int)&v_l1728);
+                                                t57 = (int)(t1085);
+                                                t58 = (int)(t1084);
+                                                t59 = (int)((int)12);
+                                                t1086 = (int)FUNr8813e0_00880910((unsigned int)(t59), (unsigned int)(t58), (unsigned int)(t57), (unsigned int)((int)128), (unsigned int)((int)r8813e0_g_015490e4));
+                                            }
+                                            if (t1086 > (int)128 || t1086 < (int)0) {
+                                                t1089 = (int)((int)0);
+                                                do {
+                                                    t1090 = (int)(*(unsigned short*)((char*)(t1089) + (int)r8813e0_g_014278e4));
+                                                    t67 = (int)((int)&v_l1728);
+                                                    *(unsigned short*)((char*)(t67) + t1089) = (unsigned short)((unsigned short)(t1090));
+                                                    t1089 = (int)(t1089 + (int)2);
+                                                } while ((unsigned short)(t1090) != (unsigned short)0);
+                                            }
+                                            t1091 = (int)((int)&v_l1728);
+                                            t28 = (int)(t1091);
+                                        }
+                                    }
+                                    t1092 = (int)(t1040);
+                                    ((r8813e0_C_0087e080_s00881720*)(t1092))->FUNr8813e0_0087e080((unsigned int)(t28));
+                                } while (0);
+                            }
+                            t1038 = (int)(t1038 + (int)76);
+                            v_l1808 = (int)(v_l1808 - (int)1);
+                        } while (v_l1808 != (int)0);
+                        t1027 = (int)(v_l1804);
+                    }
+                    t1096 = (int)((int)(a20));
+                    t1097 = (int)((int)&v_l1216);
+                    t1098 = (int)((int)(a16));
+                    t1099 = (int)((int)&v_l1800);
+                    t1100 = (int)FUNr8813e0_008804d0((unsigned int)(t1098), (unsigned int)(t1096), (unsigned int)(t1099), (unsigned int)(t1097), (unsigned int)(t1027));
+                    t1006 = (int)(t1100);
+                }
+            }
+            t1103 = (int)((int)&v_l0);
+            t1104 = (int)((int)15);
+            do {
+                t1105 = (int)(*(int*)((char*)(t1103) - 76));
+                t1106 = (int)(*(int*)((char*)(t1103) - 68));
+                t1103 = (int)(t1103 - (int)76);
+                t1107 = (int)(t1106 - t1105);
+                t1108 = (int)(t1107 & (int)(-2));
+                if (t1108 > (int)2) {
+                    if (t1105 != (int)0) {
+                        if (t1105 != (int)*(int*)((char*)(t1103) + 16)) {
+                            FUNr8813e0_00f47380((unsigned int)(t1105));
+                        }
+                    }
+                }
+                t1104 = (int)(t1104 - (int)1);
+            } while (t1104 >= (int)0);
+        }
+        t1115 = (int)(t1006);
+        return (int)(t1115);
+    }
+}
 // @ 0x00881720
 extern "C" void __cdecl DateStringWrapper(int day, int month, int year, wchar_t* out, int cap,
                                           const wchar_t* str)
 {
-    SetDateString_s008813e0(day, month, year, out, cap, str, gCountryShortDateFormat.c_str());
+    int t8 = (int)FUN_008813e0((unsigned int)(((int)((int)(*(int*)g_01650470)))), (unsigned int)day, (unsigned int)month, (unsigned int)year, (unsigned int)out, (unsigned int)cap, (unsigned int)str);
 }
 
 // @ 0x00881730

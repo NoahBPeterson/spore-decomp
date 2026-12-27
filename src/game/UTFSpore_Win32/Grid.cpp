@@ -5672,44 +5672,186 @@ __declspec(noinline) bool EA::UTFWinControls::WinGrid_s0097_1eb0::RemoveScrollBa
     mWindow.SetFlag(8, 1);
     return true;
 }
+struct RBNode;
+RBNode * RBTreeIncrement(RBNode *);
+namespace eastl { struct rbtree_node_base; }
+namespace eastl { eastl::rbtree_node_base * RBTreeDecrement(eastl::rbtree_node_base const *); }
+namespace eastl { void RBTreeErase(eastl::rbtree_node_base *, eastl::rbtree_node_base *); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int);
+};
+struct il2c_vc1_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc2_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int, int);
+};
+struct il2c_vc3_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int, int);
+};
+struct il2c_vc4_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc5_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc6_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int, int);
+};
+struct il2c_vc7_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int, int);
+};
+struct il2c_vc8_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc9_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int);
+};
+struct il2c_vc10_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc11_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int, int);
+};
+struct il2c_vc12_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int, int);
+};
+struct il2c_vc13_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
+struct il2c_vc14_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int);
+};
+struct il2c_vc15_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual void s13(int, int);
+};
+struct il2c_vc16_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(int, int);
+};
+struct il2c_vc17_s009726c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual void s9(int, int);
+};
 // @ 0x009726c0
 bool EA::UTFWinControls::WinGrid_s0097_1eb0::SetScrollBarValues()
 {
-    EA::UTFWinControls::IWinGrid_s0097_1eb0* pGrid = Grid();
-    EA::UTFWinControls::CRect_s0097_1eb0 used = { -1, -1, -1, -1 };
-
-    EA::UTFWinControls::ScrollBarBase* pVertical = mpScrollBarA;
-    if (pVertical && pGrid->mVisibleRowCount > 0.0f) {
-        int nRows = pGrid->mnRowCount;
-        if ((nRows == -1 || nRows == 0) && (pGrid->mGridFlags & 0x10000) != 0) {
-            nRows = (int)pGrid->mVisibleRowCount;
+    int v_l16[4];
+    int t5;
+    int t39;
+    int t1002 = (-1);
+    int t1004 = (int)this;
+    int t1005 = *(int*)&mpScrollBarA;
+    (v_l16[0]) = t1002;
+    (v_l16[1]) = t1002;
+    (v_l16[2]) = t1002;
+    (v_l16[3]) = t1002;
+    if (t1005 != 0) {
+        if (*(float*)((char*)t1004 + 608) > (float)(0.0f)) {
+            int t1008 = *(int*)((char*)t1004 + 616);
+            if (!(t1008 == t1002 || t1008 == 0) || (t5 = (int)(*(int*)((char*)t1004 + 528) & 65536), t5 == 0)) {
+                if ((*(int*)((char*)t1004 + 528) & 65536) == 0) {
+                    ((il2c_vc0_s009726c0*)((t1004 + 524)))->s49(((int)&v_l16));
+                    t1008 = (v_l16[3]) + 1;
+                }
+                ((il2c_vc1_s009726c0*)(*(int*)&mpScrollBarA))->s11(0, 0);
+                ((il2c_vc2_s009726c0*)(*(int*)&mpScrollBarA))->s13(t1008, 0);
+                ((il2c_vc3_s009726c0*)(*(int*)&mpScrollBarA))->s15(*(float*)((char*)t1004 + 608), 0);
+                ((il2c_vc4_s009726c0*)(*(int*)&mpScrollBarA))->s9(*(int*)((char*)t1004 + 600), 0);
+            } else {
+                ((il2c_vc5_s009726c0*)t1005)->s11(0, 0);
+                ((il2c_vc6_s009726c0*)(*(int*)&mpScrollBarA))->s13(*(float*)((char*)t1004 + 608), 0);
+                ((il2c_vc7_s009726c0*)(*(int*)&mpScrollBarA))->s15(*(float*)((char*)t1004 + 608), 0);
+                ((il2c_vc8_s009726c0*)(*(int*)&mpScrollBarA))->s9(*(int*)((char*)t1004 + 600), 0);
+            }
         }
-        else if ((pGrid->mGridFlags & 0x10000) == 0) {
-            pGrid->GetCellUsedRange(used);
-            nRows = used.bottom + 1;
-        }
-        pVertical->SetMinimumValue(0, false);
-        pVertical->SetMaximumValue(nRows, false);
-        pVertical->SetVisibleRange((int)pGrid->mVisibleRowCount, false);
-        pVertical->SetValue(pGrid->mnFirstVisibleRow, false);
     }
-
-    EA::UTFWinControls::ScrollBarBase* pHorizontal = mpScrollBarB;
-    if (pHorizontal && pGrid->mVisibleColumnCount != 0.0f) {
-        int nCols = pGrid->mnColumnCount;
-        if ((nCols == -1 || nCols == 0) && (pGrid->mGridFlags & 0x8000) != 0) {
-            nCols = (int)pGrid->mVisibleColumnCount;
+    int t1070 = *(int*)&mpScrollBarB;
+    if (t1070 != 0) {
+        if (!(*(float*)((char*)t1004 + 604) == (float)(0.0f))) {
+            int t1073 = *(int*)((char*)t1004 + 612);
+            if (!(t1073 == t1002 || t1073 == 0) || (t39 = (int)(*(int*)((char*)t1004 + 528) & 32768), t39 == 0)) {
+                if ((*(int*)((char*)t1004 + 528) & 32768) == 0) {
+                    if ((v_l16[0]) == t1002) {
+                        ((il2c_vc9_s009726c0*)((t1004 + 524)))->s49(((int)&v_l16));
+                    }
+                    t1073 = (v_l16[2]) + 1;
+                }
+                ((il2c_vc10_s009726c0*)(*(int*)&mpScrollBarB))->s11(0, 0);
+                ((il2c_vc11_s009726c0*)(*(int*)&mpScrollBarB))->s13(t1073, 0);
+                ((il2c_vc12_s009726c0*)(*(int*)&mpScrollBarB))->s15(*(float*)((char*)t1004 + 604), 0);
+                ((il2c_vc13_s009726c0*)(*(int*)&mpScrollBarB))->s9(*(int*)((char*)t1004 + 596), 0);
+                return true;
+            }
+            ((il2c_vc14_s009726c0*)t1070)->s11(0, 0);
+            ((il2c_vc15_s009726c0*)(*(int*)&mpScrollBarB))->s13(*(float*)((char*)t1004 + 604), 0);
+            ((il2c_vc16_s009726c0*)(*(int*)&mpScrollBarB))->s15(*(float*)((char*)t1004 + 604), 0);
+            ((il2c_vc17_s009726c0*)(*(int*)&mpScrollBarB))->s9(*(int*)((char*)t1004 + 596), 0);
         }
-        else if ((pGrid->mGridFlags & 0x8000) == 0) {
-            if (used.left == -1)
-                pGrid->GetCellUsedRange(used);
-            nCols = used.right + 1;
-        }
-        pHorizontal->SetMinimumValue(0, false);
-        pHorizontal->SetMaximumValue(nCols, false);
-        pHorizontal->SetVisibleRange((int)pGrid->mVisibleColumnCount, false);
-        pHorizontal->SetValue(pGrid->mnFirstVisibleColumn, false);
     }
     return true;
 }
@@ -5969,27 +6111,53 @@ bool WinGridView::GetCellIsSelected(int col, int row)
     return false;
 }
 
+struct il2c_vc0_s00973270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+extern "C" int __cdecl FUN_00921580(...);
 // @ 0x00973270
 bool WinGridView::IsWindowACellWindow(int id, int ptr, int* o1, int* o2)
 {
-    RBNode* end = (RBNode*)((char*)this + 0x178);
-    RBNode* n = ((RBNode*)end)->left;
-    if (id != 0) {
-        for (n = end->left; n != end; n = RBTreeIncrement(n)) {
-            if (id == FLD(int, n, 0x1c)) {
-                if (o1) *o1 = FLD(int, n, 0x14);
-                if (o2) *o2 = FLD(int, n, 0x18);
-                return true;
-            }
+    int t1027;
+    bool t1035;
+    if ((int)id != 0) {
+        int t1005 = *(int*)((char*)this + 380);
+        int t1006 = (int)this + 376;
+        if (t1005 != t1006) {
+            do {
+                if ((int)id != *(int*)((char*)t1005 + 28)) {
+                    t1005 = (int)RBTreeIncrement((RBNode *)t1005);
+                } else {
+                    if ((int)o1 != 0) {
+                        *(int*)(char*)o1 = (int)(((int)(*(int*)((char*)t1005 + 20))));
+                    }
+                    if ((int)o2 != 0) {
+                        *(int*)(char*)o2 = (int)(((int)(*(int*)((char*)t1005 + 24))));
+                    }
+                    return true;
+                }
+            } while (t1005 != t1006);
         }
-        return false;
-    }
-    for (n = end->left; n != end; n = RBTreeIncrement(n)) {
-        void* w = FLD(void*, n, 0x1c);
-        if (w && VCALL0(int, w, 0x1c) == ptr) {
-            if (o1) *o1 = FLD(int, n, 0x14);
-            if (o2) *o2 = FLD(int, n, 0x18);
-            return true;
+    } else {
+        int t1021 = *(int*)((char*)this + 380);
+        int t1022 = (int)this + 376;
+        if (t1021 != t1022) {
+            do {
+                int t1024 = *(int*)((char*)t1021 + 28);
+                if (!(t1024 != 0 && (t1027 = (int)((il2c_vc0_s00973270*)t1024)->s7(), t1027 == (int)ptr))) {
+                    t1021 = (int)RBTreeIncrement((RBNode *)t1021);
+                } else {
+                    if ((int)o1 != 0) {
+                        *(int*)(char*)o1 = (int)(((int)(*(int*)((char*)t1021 + 20))));
+                    }
+                    if ((int)o2 != 0) {
+                        *(int*)(char*)o2 = (int)(((int)(*(int*)((char*)t1021 + 24))));
+                    }
+                    return true;
+                }
+            } while (t1021 != t1022);
         }
     }
     return false;
@@ -6067,48 +6235,371 @@ bool WinGrid::SetScrollBarDrawableHorizontal(void* p)
     return true;
 }
 
+struct il2c_vc0_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc1_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc2_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc3_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_gm4_s00973490 { void m(unsigned int); };
+typedef void (il2c_gm4_s00973490::*il2c_gp4_s00973490)(unsigned int);
+struct il2c_vc5_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc6_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual int s54(int);
+};
+struct il2c_vc7_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc8_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc9_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc10_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_gm11_s00973490 { void m(unsigned int); };
+typedef void (il2c_gm11_s00973490::*il2c_gp11_s00973490)(unsigned int);
+struct il2c_vc12_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc13_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31();
+    virtual void s32();
+    virtual void s33();
+    virtual void s34();
+    virtual void s35();
+    virtual void s36();
+    virtual void s37();
+    virtual void s38();
+    virtual void s39();
+    virtual void s40();
+    virtual void s41();
+    virtual void s42();
+    virtual void s43();
+    virtual void s44();
+    virtual void s45();
+    virtual void s46();
+    virtual void s47();
+    virtual void s48();
+    virtual void s49();
+    virtual void s50();
+    virtual void s51();
+    virtual void s52();
+    virtual void s53();
+    virtual int s54(int);
+};
+struct il2c_vc14_s00973490 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual void s12();
+    virtual void s13();
+    virtual void s14();
+    virtual void s15();
+    virtual void s16();
+    virtual void s17();
+    virtual void s18();
+    virtual void s19();
+    virtual void s20();
+    virtual void s21();
+    virtual void s22();
+    virtual void s23();
+    virtual void s24();
+    virtual void s25();
+    virtual void s26();
+    virtual void s27();
+    virtual void s28();
+    virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct C_00b5f950_s00973490 { void FUN_00b5f950(unsigned int); };
 // @ 0x00973490
 bool WinGrid::AddScrollBar(bool vert, bool horz)
 {
-    bool added = false;
-    if (vert && (FLD(unsigned, this, 0x210) & 4) && FLD(void*, this, 0x3f8) == 0) {
-        AutoRefCount* ref = (AutoRefCount*)((char*)this + 0x3f8);
-        ref->Assign(FUN_009839b0(2, 0, 10, 10));
-        if (ref->p) {
-            void* w = VCALL0(void*, ref->p, 0x10);
-            VCALL1(void, w, 0x50, 0x1a7c4511);
-            w = VCALL0(void*, ref->p, 0x10);
-            VCALL2(void, w, 0x7c, 0x200, 1);
-            if (FLD(void*, this, 0x400)) {
-                void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, FUN_00972db0(*(VObj**)((char*)this + 0x400)));
+    int t1008;
+    int t1018;
+    int t1030;
+    int t1057;
+    int t1062;
+    int t1066;
+    int t1076;
+    int t1088;
+    int t1115;
+    int t1120;
+    bool t1133;
+    unsigned char t1003 = 0;
+    if (vert != t1003) {
+        if ((unsigned char)(*(unsigned char*)((char*)this + 528) & 4) != 0) {
+            int t1007 = (int)this + 1016;
+            if (*(int*)((char*)this + 1016) == 0) {
+                ((C_00b5f950_s00973490*)t1007)->FUN_00b5f950((unsigned int)((int(__cdecl*)(...))&FUN_009839b0)(2, 0, 10, 10));
+                if (*(int*)(char*)t1007 != 0) {
+                    ((il2c_vc1_s00973490*)(int)((il2c_vc0_s00973490*)*(int*)(char*)t1007)->s4())->s20(444351761);
+                    ((il2c_vc3_s00973490*)(int)((il2c_vc2_s00973490*)*(int*)(char*)t1007)->s4())->s31(512, 1);
+                    if (*(int*)((char*)this + 1024) != 0) {
+                        int t1040 = *(int*)(char*)t1007;
+                        int t1042 = *(int*)(char*)t1040 + 92;
+                        int t1043 = (int)((int(__cdecl*)(...))&FUN_00972db0)((unsigned int)((int)this + 1024));
+                        (((il2c_gm4_s00973490*)(((int)(t1040))))->*(*(il2c_gp4_s00973490*)&(*(int*)((char*)(t1042)))))((unsigned int)(t1043));
+                    }
+                    t1003 = (unsigned char)(unsigned char)(int)((il2c_vc6_s00973490*)((int)this + 4))->s54((int)((il2c_vc5_s00973490*)*(int*)(char*)t1007)->s4());
+                }
             }
-            void* sb = ref->p;
-            void* win = (char*)this + 4;
-            added = VCALL1(bool, win, 0xd8, VCALL0(int, sb, 0x10));
         }
     }
-    if (horz && (FLD(unsigned, this, 0x210) & 2) && FLD(void*, this, 0x3fc) == 0) {
-        AutoRefCount* ref = (AutoRefCount*)((char*)this + 0x3fc);
-        ref->Assign(FUN_009839b0(1, 0, 10, 10));
-        if (ref->p) {
-            void* w = VCALL0(void*, ref->p, 0x10);
-            VCALL1(void, w, 0x50, 0x1a7c4510);
-            w = VCALL0(void*, ref->p, 0x10);
-            VCALL2(void, w, 0x7c, 0x200, 1);
-            if (FLD(void*, this, 0x404)) {
-                void* sb = ref->p;
-                VCALL1(void, sb, 0x5c, FUN_00972db0(*(VObj**)((char*)this + 0x404)));
+    if (horz != 0) {
+        if ((unsigned char)(*(unsigned char*)((char*)this + 528) & 2) != 0) {
+            int t1065 = (int)this + 1020;
+            if (*(int*)((char*)this + 1020) == 0) {
+                ((C_00b5f950_s00973490*)t1065)->FUN_00b5f950((unsigned int)((int(__cdecl*)(...))&FUN_009839b0)(1, 0, 10, 10));
+                if (*(int*)(char*)t1065 != 0) {
+                    ((il2c_vc8_s00973490*)(int)((il2c_vc7_s00973490*)*(int*)(char*)t1065)->s4())->s20(444351760);
+                    ((il2c_vc10_s00973490*)(int)((il2c_vc9_s00973490*)*(int*)(char*)t1065)->s4())->s31(512, 1);
+                    if (*(int*)((char*)this + 1028) != 0) {
+                        int t1098 = *(int*)(char*)t1065;
+                        int t1100 = *(int*)(char*)t1098 + 92;
+                        int t1101 = (int)((int(__cdecl*)(...))&FUN_00972db0)((unsigned int)((int)this + 1028));
+                        (((il2c_gm11_s00973490*)(((int)(t1098))))->*(*(il2c_gp11_s00973490*)&(*(int*)((char*)(t1100)))))((unsigned int)(t1101));
+                    }
+                    t1003 = (unsigned char)(unsigned char)(int)((il2c_vc13_s00973490*)((int)this + 4))->s54((int)((il2c_vc12_s00973490*)*(int*)(char*)t1065)->s4());
+                }
             }
-            void* sb = ref->p;
-            void* win = (char*)this + 4;
-            added = VCALL1(bool, win, 0xd8, VCALL0(int, sb, 0x10));
         }
     }
-    if (added) {
-        void* win = (char*)this + 4;
-        FLD(char, this, 0x214) = 1;
-        VCALL2(void, win, 0x7c, 8, 1);
+    if (t1003 != 0) {
+        *(unsigned char*)((char*)this + 532) = 1;
+        ((il2c_vc14_s00973490*)((int)this + 4))->s31(8, 1);
     }
     return true;
 }
@@ -6234,20 +6725,29 @@ int SparseMatrix::GetMinUsedColAndRow(int* pRow)
     }
     return r;}
 
+extern "C" int __cdecl FUN_00921580(...);
+extern "C" int __cdecl FUN_009215c0(...);
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00973980
 int SparseMatrix::GetMaxUsedColAndRow(int* pRow)
 {
-    int r = 0x80000000;
-    *pRow = 0x80000000;
-    for (OutNode* n = Begin(); n != End(); n = (OutNode*)RBTreeIncrement(&n->b)) {
-        InNode* last = (InNode*)RBTreeDecrement(&n->inner.anchor);
-        int* pv = (int*)((char*)last + 0x14);
-        if (*pv > r || r == 0x80000000) {
-            r = *pv;
-            *pRow = n->f14;
-        }
+    int t1005 = (-2147483648);
+    *(int*)(char*)pRow = t1005;
+    int t1007 = *(int*)((char*)this + 8);
+    int t1008 = (int)this + 4;
+    if (t1007 != t1008) {
+        do {
+            int t1009 = t1007 + 28;
+            int t1013 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)(hs_bind(t1009))) + 20;
+            int t1014 = *(int*)t1013;
+            if (t1014 > t1005 || t1005 == (-2147483648)) {
+                t1005 = t1014;
+                *(int*)(char*)pRow = *(int*)((char*)t1007 + 20);
+            }
+            t1007 = (int)RBTreeIncrement((RBNode *)t1007);
+        } while (t1007 != t1008);
     }
-    return r;
+    return t1005;
 }
 
 // @ 0x009739e0
@@ -6635,24 +7135,42 @@ bool IWinGrid::SetSelection(int col, int row)
     return false;
 }
 
+extern "C" int __cdecl FUN_009215c0(...);
 // @ 0x00974510
 bool IWinGrid::GetCellUsedRange(Rect_s0097_3dd0* rect)
 {
-    SparseMatrix_s0097_3dd0* m = &mCells;
-    int row;
-    int minCol = m->GetMinUsedColAndRow(&row);
-    if (minCol != (int)0x80000000) {
-        rect->left = minCol;
-        rect->top = m->t.size == 0 ? (int)0x80000000 : FLD(int, m->t.anchor.left, 0x14);
-        rect->right = m->GetMaxUsedColAndRow(&row);
-        rect->bottom = m->t.size == 0 ? (int)0x80000000
-            : FLD(int, RBTreeDecrement(&m->t.anchor), 0x14);
-        return true;
+    int jv;
+    int v_l4;
+    int t1010;
+    int t1022;
+    bool t1028;
+    int t1002 = (int)this + 276;
+    int t1005 = (int)((SparseMatrix*)t1002)->GetMinUsedColAndRow((int *)(((int)((int)&v_l4))));
+    if (t1005 != (-2147483648)) {
+        *(int*)(char*)rect = t1005;
+        if (*(int*)((char*)t1002 + 20) == 0) {
+            t1010 = (-2147483648);
+        } else {
+            t1010 = *(int*)((char*)(((int)(*(int*)((char*)t1002 + 8)))) + 20);
+        }
+        *(int*)((char*)rect + 4) = t1010;
+        *(int*)((char*)rect + 8) = ((int)((SparseMatrix*)t1002)->GetMaxUsedColAndRow((int *)(((int)((int)&v_l4)))));
+        if (*(int*)((char*)t1002 + 20) == 0) {
+            bool t1019 = true;
+            jv = (-2147483648);
+        } else {
+            void* __restrict tp1 = (void*)(t1002 + 4);
+            t1028 = true;
+            jv = *(int*)((char*)(int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)tp1) + 20);
+        }
+        *(int*)((char*)rect + 12) = jv;
+        t1028 = true;
+        return t1028;
     }
-    rect->left = 0;
-    rect->top = 0;
-    rect->right = 0;
-    rect->bottom = 0;
+    *(int*)(char*)rect = 0;
+    *(int*)((char*)rect + 4) = 0;
+    *(int*)((char*)rect + 8) = 0;
+    *(int*)((char*)rect + 12) = 0;
     return false;
 }
 
@@ -7265,31 +7783,57 @@ bool EA::UTFWinControls::WinGrid::OnMouseDown(float x, float y, unsigned int, un
     return true;
 }
 
+struct il2c_fr0_s00975a80 {
+    int v_l8;
+    int v_l4;
+};
+struct il2c_vc0_s00975a80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+    virtual int s41(int, int);
+};
+struct il2c_vc1_s00975a80 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+};
 // @ 0x00975a80
 bool EA::UTFWinControls::IWinGrid_s0097_4c60::ActLikeAListbox(int width, int height, bool bMulti)
 {
-    unsigned flags = mGridFlags & 0xfffc2ba6;
-    flags |= 0x2ba6;
-    mnColumnCount = width;
-    mGridFlags = flags;
-    mnRowCount = -1;
+    il2c_fr0_s00975a80 fr0;
+    int t1006 = (mGridFlags & (-250970)) | 11174;
+    mnColumnCount = (int)width;
+    mGridFlags = t1006;
+    mnRowCount = (int)((-1));
     mnSelectionRule = 1;
-    mnMaxSelectionCount = height;
-    if (bMulti) {
-        mGridFlags = flags | 0x1000;
+    mnMaxSelectionCount = (int)height;
+    if (bMulti != 0) {
+        mGridFlags = (t1006 | 4096);
         return true;
     }
-
-    if (height < 1) {
-        GetLastUsedCellRow();
-    }
-    else {
-        int row;
-        int col;
-        if (!GetLastUsedCell(&col, &row)) {
-            int value[2] = { 0, 0 };
-            mSelectionList.push_back(value);
+    if ((int)height > 0) {
+        if ((unsigned char)((int)((il2c_vc0_s00975a80*)(int)this)->s41(((int)&fr0.v_l8), ((int)&fr0.v_l4))) == (unsigned char)0) {
+            fr0.v_l8 = 0;
+            fr0.v_l4 = 0;
+            ((EA::UTFWinControls::CellList_s0097_4c60*)((int)this + 168))->push_back((int const *)((int)&fr0.v_l8));
+            return true;
         }
+    } else {
+        ((il2c_vc1_s00975a80*)this)->s45();
     }
     return true;
 }
@@ -7940,36 +8484,57 @@ struct Matrix {
 };
 }
 
+struct R_s00976980 {
+    static void __cdecl FUN_00921580(...);
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" void __cdecl FUN_00921880(...);
+struct C_009a9600_s00976980 { void FUN_009a9600(unsigned int); };
+struct il2c_m1_00976980 {
+    __forceinline void f_s00976980() {
+        int t1020;
+        int t1027;
+        t1020 = (int)(*(int*)((char*)this + 12));
+        if (t1020 != (int)0) {
+            do {
+                ((C_009a9600_s00976980*)((int)this))->FUN_009a9600((unsigned int)(((int)(*(int*)((char*)(t1020))))));
+                t1027 = (int)(*(int*)((char*)(t1020) + 4));
+                operator delete[]((void *)t1020);
+                t1020 = (int)(t1027);
+            } while (t1027 != (int)0);
+        }
+    }
+};
 // @ 0x00976980
 bool CellsMatrix::RemoveRow(int start, int count)
 {
-    int end = start + count;
-    for (int row = start; row < end; ++row) {
-        EA::UTFWinControls::RBN* node = anchor.parent;
-        EA::UTFWinControls::RBN* cand = &anchor;
-        while (node) {
-            if (((KeyNode_s0097_5ea0*)node)->key < row) {
-                node = node->right;
-            } else {
-                cand = node;
-                node = node->left;
+    int t18 = (int)start;
+    if ((int)start < ((int)((int)count + (int)start))) {
+        do {
+            int t1010 = *(int*)((char*)this + 12);
+            int t1011 = (int)this + 4;
+            if (t1010 != 0) {
+                do {
+                    if (*(int*)((char*)t1010 + 16) >= t18) {
+                        t1011 = t1010;
+                        t1010 = *(int*)((char*)t1010 + 4);
+                    } else {
+                        t1010 = *(int*)t1010;
+                    }
+                } while (t1010 != 0);
+                if (t1011 != ((int)((int)this + 4))) {
+                    if (t18 >= *(int*)((char*)t1011 + 16)) {
+                        mnTotalCells -= ((int)(*(int*)((char*)t1011 + 44)));
+                        mnSize -= 1;
+                        RBTreeIncrement((RBNode *)t1011);
+                        eastl::RBTreeErase((eastl::rbtree_node_base *)t1011, (eastl::rbtree_node_base *)(((int)((int)this + 4))));
+                        ((il2c_m1_00976980*)((int)(t1011 + 24)))->f_s00976980();
+                        operator delete[]((void *)t1011);
+                    }
+                }
             }
-        }
-        if (cand == &anchor || row < ((KeyNode_s0097_5ea0*)cand)->key)
-            continue;
-        RowNode* rn = (RowNode*)cand;
-        mnTotalCells -= rn->row.mnSize;
-        --mnSize;
-        EA::UTFWinControls::RBTreeIncrement(cand);
-        EA::UTFWinControls::RBTreeErase(cand, &anchor);
-        ColNode* inner = (ColNode*)rn->row.anchor.parent;
-        while (inner) {
-            rn->row.f(*(void**)inner);
-            ColNode* suiv = (ColNode*)inner->base.left;
-            operator delete[](inner);
-            inner = suiv;
-        }
-        operator delete[](cand);
+            t18 = t18 + 1;
+        } while (t18 < ((int)((int)count + (int)start)));
     }
     return true;
 }
@@ -8019,58 +8584,100 @@ bool IWinGridIface::ClearCell(int col, int row)
     return bResult;
 }
 
+struct il2c_vc0_s00976c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00976c60 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36();
+};
+extern "C" void __cdecl FUN_00f47380(...);
 // @ 0x00976c60
 bool IWinGridIface::ClearCellFormat(int col, int row)
 {
-    bool bHadFont = false;
-    EA::UTFWinControls::CellData_s0097_5ea0* cell = 0;
-    if (mCells.GetCellPtr(col, row, &cell)) {
-        if (cell) {
-            if (cell->pad10) {
-                CellFormat_s0097_5ea0* fmt = (CellFormat_s0097_5ea0*)cell->pad10;
-                void* font = fmt->mpFont;
-                if (font)
-                    bHadFont = true;
-                operator delete[](font);
-                cell->pad10 = 0;
-                if (cell->pad14 == 0) {
-                    mCells.RemoveCell(col, row, 0);
-                } else if (!bHadFont) {
-                    ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
-                    return true;
+    int t1008 = (int)this + 276;
+    unsigned char t1010 = 0;
+    int v_l4 = 0;
+    if ((unsigned char)((int)((SparseMatrix*)t1008)->GetCellPtr((int)col, (int)row, (void ***)((int)&v_l4))) != (unsigned char)0) {
+        int t1015 = *(volatile int*)&v_l4;
+        if (t1015 != 0) {
+            int t1017 = *(int*)((char*)*(int*)t1015 + 16);
+            if (t1017 != 0) {
+                if (*(int*)t1017 != 0) {
+                    t1010 = 1;
                 }
-                ((IWindowSub*)((char*)GridOf(this) + 4))->SetFlag(8, 1);
-                mbDirty = true;
+                operator delete[]((void *)t1017);
+                *(int*)((char*)*(int*)t1015 + 16) = 0;
+                do {
+                    if (*(int*)((char*)*(int*)t1015 + 12) == 0) {
+                        ((CellsMatrix*)t1008)->RemoveCell((int)col, (int)row, (EA::UTFWinControls::CellData_s0097_5ea0 **)0);
+                    } else if (t1010 == 0) {
+                        break;
+                    }
+                    mbDirty = 1;
+                    ((il2c_vc0_s00976c60*)(((int)this + (-520))))->s31(8, 1);
+                } while (0);
             }
         }
     }
-    ((IWindowSub*)((char*)GridOf(this) + 4))->Invalidate();
+    ((il2c_vc1_s00976c60*)(((int)this + (-520))))->s36();
     return true;
 }
 
+struct il2c_ns12_s00976d20 { char d[12]; static __forceinline void* operator new[](unsigned int n, int) { return (void*)n; } };
+extern "C" unsigned char g_01442bc4[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00976d20
 bool WinGrid_s0097_5ea0::DisposeOfAllCellData()
 {
-    CellEntry* list = new ("UTFWin/Grid", 0, 0, 0, 0) CellEntry[mIface.mCells.mnTotalCells];
-    if (list) {
-        int count = mIface.mCells.GetCellsInRange(0, 0, 0x7fffffff, 0x7fffffff,
-            (EA::UTFWinControls::CellData_s0097_5ea0**)list);
-        if (count > 0) {
-            int* p = (int*)list + 1;
+    int t1020;
+    int t1005 = (int)this;
+    int t1006 = *(int*)((char*)t1005 + 828);
+    int t1007 = 0;
+    int t1 = t1006;
+    t1006 = (int)new (0) il2c_ns12_s00976d20[(unsigned int)t1];
+    t1 = (int)operator new[]((unsigned int)t1006, (char const *)g_01442bc4, (int)t1007, (unsigned int)t1007, (char const *)t1007, (int)t1007);
+    t1006 = t1;
+    if (t1006 != t1007) {
+        t1 = t1005 + 800;
+        t1020 = (int)((SparseMatrix*)t1)->GetCellsInRange((int)t1007, 2147483647, (int)t1007, 2147483647, (int *)t1006);
+        if (t1020 > t1007) {
+            t1 = t1006 + 4;
+            t1007 = t1020;
             do {
-                DisposeOfCellData(p[-1], p[0], (EA::UTFWinControls::CellData_s0097_5ea0*)p[1], true);
-                p += 3;
-            } while (--count);
+                t1020 = *(int*)((char*)t1 + 4);
+                ((EA::UTFWinControls::WinGrid_s0097_4c60*)t1005)->DisposeOfCellData((int)((unsigned int)*(int*)((char*)t1 - 4)), (int)((unsigned int)*(int*)t1), (EA::UTFWinControls::CellData_s0097_4c60 *)t1020, true);
+                t1 = t1 + 12;
+                t1007 = t1007 - 1;
+            } while (t1007 != 0);
         }
-        operator delete[](list);
+        operator delete[]((void *)t1006);
     }
-    mIface.mCells.DoNukeSubtree(mIface.mCells.anchor.parent);
-    mIface.mCells.anchor.left = &mIface.mCells.anchor;
-    mIface.mCells.anchor.parent = 0;
-    mIface.mCells.mnSize = 0;
-    mIface.mCells.mnTotalCells = 0;
-    mIface.mCells.anchor.color = 0;
-    mIface.mCells.anchor.right = &mIface.mCells.anchor;
+    t1006 = *(int*)((char*)t1005 + 812);
+    t1 = t1005 + 800;
+    t1005 = t1;
+    ((CellsMatrix*)t1005)->DoNukeSubtree((EA::UTFWinControls::RBN *)t1006);
+    t1020 = t1 + 4;
+    *(int*)((char*)t1 + 8) = t1020;
+    *(int*)((char*)t1 + 12) = t1007;
+    *(int*)((char*)t1 + 20) = t1007;
+    *(int*)((char*)t1 + 28) = t1007;
+    *(unsigned char*)((char*)t1 + 16) = 0;
+    *(int*)t1020 = t1020;
     return true;
 }
 
@@ -10549,83 +11156,180 @@ bool WinGrid_s0097_bfb0::OnTick()
 }
 }  // namespace Gr
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_ns12_s0097c710 { char d[12]; static __forceinline void* operator new[](unsigned int n, int) { return (void*)n; } };
+struct il2c_vc1_s0097c710 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_01442bc4[];
+struct C_00973b90_s0097c710 { int FUN_00973b90(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00975c50_s0097c710 { void FUN_00975c50(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x0097c710
 namespace Gr {
 bool WinGridIface_s0097_bfb0::DeleteColumns(int start, int count, int dir)
 {
-    if (dir == 0)
+    char* __restrict rp_self = (char*)this;
+    if (dir == 0) {
         dir = 2;
-    else if (dir != 2 && dir != 4 && dir != 1)
-        dir = 1;
-
-    if (count < 0)
-        return false;
-    if (count < 1)
-        return true;
-
-    int end = start - 1 + count;
-    CellEntry* buf = new ("UTFWin/Grid", 0, 0, 0, 0)
-        CellEntry[mCells.CountCellsInRange(start, end, 0, 0x7fffffff)];
-    if (buf) {
-        int got = mCells.GetCellsInRange(start, end, 0, 0x7fffffff, (int*)buf);
-        if (got > 0) {
-            CellEntry* p = buf;
-            for (int k = got; k != 0; --k, ++p)
-                Base_s0097_bfb0(this)->DisposeOfCellData(p->col, p->row, p->cell, 1);
+    } else if (dir != 2) {
+        if (dir != 4) {
+            if (dir != 1) {
+                dir = 1;
+            }
         }
-        EAFree(buf);
     }
-    mCells.RemoveCol(start, count);
-
-    switch (dir) {
-    case 1:  Base_s0097_bfb0(this)->SetSizeCachedActualForColumn(start, 1, -1.0f);          break;
-    case 2:  Base_s0097_bfb0(this)->SetSizeCachedActualForColumn(start, 0x7fffffff, -1.0f); break;
-    case 4:  Base_s0097_bfb0(this)->SetSizeCachedActualForColumn(0, start + 1, -1.0f);      break;
+    if ((int)count >= 0) {
+        if ((int)count > 0) {
+            int t1008 = ((int)start + (int)count) + (-1);
+            int t1009 = (int)this + 276;
+            int t13 = ((int)((SparseMatrix*)t1009)->CountCellsInRange((int)start, (int)t1008, 0, 2147483647));
+            _ReadWriteBarrier();
+            int t1020 = (int)new (0) il2c_ns12_s0097c710[(unsigned int)t13];
+            int t1024 = (int)operator new[]((unsigned int)t1020, (char const *)g_01442bc4, 0, 0, (char const *)0, 0);
+            if (t1024 != 0) {
+                int t1025 = t1009;
+                int t63 = (int)((SparseMatrix*)((C_00973b90_s0097c710*)t1025))->GetCellsInRange((int)start, (int)t1008, 0, 2147483647, (int *)t1024);
+                if (t63 > 0) {
+                    int t1029 = t1024 + 4;
+                    for (int i_0 = 0; i_0 < t63; ++i_0) {
+                        int t1030 = *(int*)((char*)t1029 + 4);
+                        int t1032 = *(int*)((char*)t1029 - 4);
+                        int t1034 = (int)this + (-524);
+                        ((EA::UTFWinControls::WinGrid_s0097_4c60*)((C_00975c50_s0097c710*)t1034))->DisposeOfCellData((int)t1032, (int)((unsigned int)*(int*)t1029), (EA::UTFWinControls::CellData_s0097_4c60 *)t1030, true);
+                        t1029 = t1029 + 12;
+                    }
+                }
+                operator delete[]((void *)t1024);
+            }
+            ((CellsMatrix*)t1009)->RemoveCol((int)start, (int)count);
+            int t1047 = dir;
+            int il2c_f1 = 0;
+            int il2c_f2 = 0;
+            int il2c_f3 = 0;
+            switch ((unsigned int)(t1047)) {
+              case 4:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForColumn(0, (int)((int)start + 1), -1.0f);
+                il2c_f1 = 1;
+                break;
+              case 2:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForColumn((int)start, 2147483647, -1.0f);
+                il2c_f2 = 1;
+                break;
+              case 1:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForColumn((int)start, 1, -1.0f);
+                il2c_f3 = 1;
+                break;
+            }
+            if (il2c_f3 == 0) {
+                if (il2c_f2 != 0 || !(il2c_f1 == 0 && (dir != 2 && dir != 4))) {
+                    ((Gr::WinGrid_s0097_bfb0*)((int)this + (-524)))->MakeRoomForColumn((int)start, (int)((unsigned int)-(int)count), (int)dir);
+                }
+            }
+            *(unsigned char*)(rp_self + 8) = 1;
+            ((il2c_vc1_s0097c710*)(((int)this + (-520))))->s31(8, 1);
+        }
+        return true;
     }
-    if (dir == 2 || dir == 4)
-        Base_s0097_bfb0(this)->MakeRoomForColumn(start, -count, dir);
-    MarkDirtyIface(this);
-    return true;
+    return false;
 }
 }  // namespace Gr
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_ns12_s0097c8c0 { char d[12]; static __forceinline void* operator new[](unsigned int n, int) { return (void*)n; } };
+struct il2c_vc1_s0097c8c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+extern "C" unsigned char g_01442bc4[];
+struct C_00973b00_s0097c8c0 { int FUN_00973b00(unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00973b90_s0097c8c0 { int FUN_00973b90(unsigned int, unsigned int, unsigned int, unsigned int, unsigned int); };
+struct C_00975c50_s0097c8c0 { void FUN_00975c50(unsigned int, unsigned int, unsigned int, unsigned int); };
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x0097c8c0
 namespace Gr {
 bool WinGridIface_s0097_bfb0::DeleteRows(int start, int count, int dir)
 {
-    if (dir == 0)
+    char* __restrict rp_self = (char*)this;
+    if (dir == 0) {
         dir = 3;
-    else if (dir != 3 && dir != 5 && dir != 1)
-        dir = 1;
-
-    if (count < 0)
-        return false;
-    if (count < 1)
-        return true;
-
-    int end = start - 1 + count;
-    CellEntry* buf = new ("UTFWin/Grid", 0, 0, 0, 0)
-        CellEntry[mCells.CountCellsInRange(0, 0x7fffffff, start, end)];
-    if (buf) {
-        int got = mCells.GetCellsInRange(0, 0x7fffffff, start, end, (int*)buf);
-        if (got > 0) {
-            CellEntry* p = buf;
-            for (int k = got; k != 0; --k, ++p)
-                Base_s0097_bfb0(this)->DisposeOfCellData(p->col, p->row, p->cell, 1);
+    } else if (dir != 3) {
+        if (dir != 5) {
+            if (dir != 1) {
+                dir = 1;
+            }
         }
-        EAFree(buf);
     }
-    mCells.RemoveRow(start, count);
-
-    switch (dir) {
-    case 1:  Base_s0097_bfb0(this)->SetSizeCachedActualForRow(start, 1, -1.0f);          break;
-    case 3:  Base_s0097_bfb0(this)->SetSizeCachedActualForRow(start, 0x7fffffff, -1.0f); break;
-    case 5:  Base_s0097_bfb0(this)->SetSizeCachedActualForRow(0, start + 1, -1.0f);      break;
+    if ((int)count >= 0) {
+        if ((int)count > 0) {
+            int t1008 = ((int)start + (int)count) + (-1);
+            int t1009 = (int)this + 276;
+            int t13 = ((int)((SparseMatrix*)((C_00973b00_s0097c8c0*)t1009))->CountCellsInRange(0, 2147483647, (int)start, (int)t1008));
+            _ReadWriteBarrier();
+            int t1020 = (int)new (0) il2c_ns12_s0097c8c0[(unsigned int)t13];
+            int t1024 = (int)operator new[]((unsigned int)t1020, (char const *)g_01442bc4, 0, 0, (char const *)0, 0);
+            if (t1024 != 0) {
+                int t1025 = t1009;
+                int t63 = (int)((SparseMatrix*)((C_00973b90_s0097c8c0*)t1025))->GetCellsInRange(0, 2147483647, (int)start, (int)t1008, (int *)t1024);
+                if (t63 > 0) {
+                    int t1029 = t1024 + 4;
+                    for (int i_0 = 0; i_0 < t63; ++i_0) {
+                        int t1030 = *(int*)((char*)t1029 + 4);
+                        int t1032 = *(int*)((char*)t1029 - 4);
+                        int t1034 = (int)this + (-524);
+                        ((EA::UTFWinControls::WinGrid_s0097_4c60*)((C_00975c50_s0097c8c0*)t1034))->DisposeOfCellData((int)t1032, (int)((unsigned int)*(int*)t1029), (EA::UTFWinControls::CellData_s0097_4c60 *)t1030, true);
+                        t1029 = t1029 + 12;
+                    }
+                }
+                operator delete[]((void *)t1024);
+            }
+            ((CellsMatrix*)t1009)->RemoveRow((int)start, (int)count);
+            int t1047 = dir;
+            int il2c_f1 = 0;
+            int il2c_f2 = 0;
+            int il2c_f3 = 0;
+            switch ((unsigned int)(t1047)) {
+              case 5:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForRow(0, (int)((int)start + 1), -1.0f);
+                il2c_f1 = 1;
+                break;
+              case 3:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForRow((int)start, 2147483647, -1.0f);
+                il2c_f2 = 1;
+                break;
+              case 1:
+                ((WinGrid_s0097_7e50*)((int)this + (-524)))->SetSizeCachedActualForRow((int)start, 1, -1.0f);
+                il2c_f3 = 1;
+                break;
+            }
+            if (il2c_f3 == 0) {
+                if (il2c_f2 != 0 || !(il2c_f1 == 0 && (dir != 3 && dir != 5))) {
+                    ((Gr::WinGrid_s0097_bfb0*)((int)this + (-524)))->MakeRoomForRow((int)start, (int)((unsigned int)-(int)count), (int)dir);
+                }
+            }
+            *(unsigned char*)(rp_self + 8) = 1;
+            ((il2c_vc1_s0097c8c0*)(((int)this + (-520))))->s31(8, 1);
+        }
+        return true;
     }
-    if (dir == 3 || dir == 5)
-        Base_s0097_bfb0(this)->MakeRoomForRow(start, -count, dir);
-    MarkDirtyIface(this);
-    return true;
+    return false;
 }
 }  // namespace Gr
 

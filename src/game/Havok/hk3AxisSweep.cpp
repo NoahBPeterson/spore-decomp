@@ -108,6 +108,12 @@ public:
 	char* m_stackBase;      // +0x28
 	char* m_stackEnd;       // +0x2c
 };
+struct hkArrayUtil_s0107
+{
+	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
+	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
+	static void _reduce(void* arrayBase, int elemSize, void* inplaceStorage, int inplaceCapacity);   // 0x0107f5d0
+};
 template <typename T>
 class hkArray_s010f_add0
 { public:
@@ -128,16 +134,27 @@ class hkArray_s010f_add0
 	const T* begin() const { return m_data; }
 	T& operator[](int i) { return m_data[i]; }
 	const T& operator[](int i) const { return m_data[i]; }
+	// Grows the storage to hold n elements (at least doubling it) and sets the size.
+	__forceinline void setSize(int n)
+	{
+		const int capacity = m_capacityAndFlags & CAPACITY_MASK;
+		if (capacity < n)
+			hkArrayUtil_s0107::_reserveExactly(this, n < capacity * 2 ? capacity * 2 : n, (int)sizeof(T));
+		m_size = n;
+	}
 	__forceinline void pushBackUnchecked(const T& t) { m_data[m_size] = t; m_size++; }
 	// Inserts every element of src before index (0x010fbb80 for hkArray<hkClass*>).
 	void insertAt(int index, const hkArray_s010f_add0<T>& src);
 };
+template <typename T>
+struct hkFixedArray { T* m_data; int m_size; };
 template <typename T>
 struct hkLocalBuffer
 {
 	__forceinline explicit hkLocalBuffer(int n) { m_p = (T*)hkThreadMemory_s010f_add0::getInstance().allocateStack(n * (int)sizeof(T)); }
 	__forceinline ~hkLocalBuffer() { hkThreadMemory_s010f_add0::getInstance().deallocateStack(m_p); }
 	T* begin() { return m_p; }
+	T& operator[](int i) { return m_p[i]; }
 	T* m_p;
 };
 class hkAabb_s010f_add0
@@ -176,13 +193,8 @@ public:
 class hkBroadPhase : public hkReferencedObject_s010f_add0
 {
 public:
-	hkUint32 m_type;              // +8 (padding up to the aligned members at +0x10)
-};
-struct hkArrayUtil_s0107
-{
-	static void _reserveExactly(void* arrayBase, int numElem, int elemSize);   // 0x0107f4a0
-	// Shrinks the array into its inplace storage (or a smaller block) once its size halves.
-	static void _reduce(void* arrayBase, int elemSize, void* inplaceStorage, int inplaceCapacity);   // 0x0107f5d0
+	hkUint32 m_type;              // +8
+	hkUint32 m_pad0c;             // +c
 };
 class hk3AxisSweep_s010f_add0;
 namespace mig_s010f5340 {
@@ -198,7 +210,7 @@ public:
 namespace mig_s010f94c0 {
 template <class T> class hkArray;
 class hkBroadPhaseHandlePair_d0b0;
-class hkBool_s010f94c0 { public: __forceinline hkBool_s010f94c0() { } char m_bool; };
+class hkBool_s010f94c0 { public: __forceinline hkBool_s010f94c0() { } __forceinline hkBool_s010f94c0(bool b) : m_bool(b) { } char m_bool; };
 class hk3AxisSweep {
     friend class ::hk3AxisSweep_s010f_add0;
 protected:
@@ -215,7 +227,7 @@ public:
 		BpInt m_nodeIndex;   // +2
 		bool operator<(const hkBpEndPoint& o) const { return m_value < o.m_value; }
 	};
-	struct hkBpNode
+	struct __declspec(align(16)) hkBpNode
 	{
 		BpInt min_y;                       // +0
 		BpInt min_z;                       // +2
@@ -224,6 +236,10 @@ public:
 		BpInt min_x;                       // +8
 		BpInt max_x;                       // +a
 		hkBroadPhaseHandle_s010f_add0* m_handle;      // +c (bit 0 set = marker)
+		__forceinline hkBpNode() {}
+		__forceinline bool isMarker() const { return (hkUint32(m_handle) & 1) != 0; }
+		// a marker node keeps the byte offset of its marker, with bit 0 set
+		__forceinline hkUint32 getMarkerOffset() const { return hkUint32(m_handle) & ~1u; }
 	};
 	struct hkBpMarker
 	{
@@ -237,7 +253,7 @@ public:
 		// Merges the sorted batch of numNew new endpoints (at the end of the array) into the sorted old ones.
 		void mergeBatch(hkBpNode* nodes, int oldNumEndPoints, int numNew, int axis, hkBpEndPoint* tmpBuffer);   // 0x010f4f50
 		// Drops every endpoint of a removed node, given the per-node relocation table of removeObjectBatch.
-		__forceinline void removeBatch(hkBpNode* nodes, int axis, const hkArray_s010f_add0<int>& nodeRelocations)   // 0x010f5620
+		__forceinline void removeBatch(hkBpNode* nodes, int axis, const hkFixedArray<int>& nodeRelocations)   // 0x010f5620
 		{
 			((mig_s010f5340::hk3AxisSweep::hkBpAxis*)this)->removeBatch(
 				(mig_s010f5340::hk3AxisSweep::hkBpNode*)nodes, axis, *(const mig_s010f5340::hkArray<int>*)&nodeRelocations);
@@ -248,11 +264,11 @@ public:
 	                            hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
 	virtual void removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& removeObjectList,
 	                               hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs);
-	__forceinline void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, hkBool_s010f_add0 addPairs) const   // 0x010f9ac0
+	__forceinline void queryBatchAabbSub(hkUint32* bitField, hkArray_s010f_add0<hkBroadPhaseHandlePair>& pairsOut, bool addPairs) const   // 0x010f9ac0
 	{
 		((const mig_s010f94c0::hk3AxisSweep*)this)->queryBatchAabbSub(
 			bitField, *(mig_s010f94c0::hkArray<mig_s010f94c0::hkBroadPhaseHandlePair_d0b0>*)&pairsOut,
-			*(const mig_s010f94c0::hkBool_s010f94c0*)&addPairs);
+			addPairs);
 	}
 
 	hkVector4 m_offsetLow;              // +0x10
@@ -264,6 +280,19 @@ public:
 	int m_ld2NumMarkers;                // +0x74
 	hkBpMarker* m_markers;              // +0x78
 };
+// clears numQuads + 1 blocks of four words
+static __forceinline void hkClearQuads(hkUint32* p, int numQuads)
+{
+	for (; numQuads >= 0; numQuads--)
+	{
+		hkUint32* q = p;
+		p += 4;
+		q[0] = 0;
+		q[1] = 0;
+		q[2] = 0;
+		q[3] = 0;
+	}
+}
 static __forceinline void hkToggleBit(hkUint32* bitField, int index)
 {
 	int word = index >> 5;
@@ -271,11 +300,6 @@ static __forceinline void hkToggleBit(hkUint32* bitField, int index)
 	bitField[word] ^= (1 << bit);
 }
 // ---- items of slice s010fadd0 end
-
-// ---- items of slice s010fd4c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" unsigned __int64 __rdtsc();
-#pragma intrinsic(__rdtsc)
-// ---- items of slice s010fd4c0 end
 
 // ---- items of slice s010fdf80, s010ff9e0 (dead agent-process stand-ins, unused by this file) removed
 
@@ -396,87 +420,70 @@ void hk3AxisSweep::updateAabbs(undefined4 *param_2, float *param_3, int param_4,
 // @ 0x010fb590
 void hk3AxisSweep_s010f_add0::removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseHandle_s010f_add0*>& removeObjectList, hkArray_s010f_add0<hkBroadPhaseHandlePair>& newPairs)
 {
-	const int numNodes = m_nodes.getSize();
 	const int numRemove = removeObjectList.getSize();
+	const int numNodes = m_nodes.getSize();
 
 	// find every overlap the removed objects are still part of (bitfield with one bit per removed node)
 	{
-		hkLocalBuffer<hkUint32> bitFieldBuffer((numNodes >> 5) + 8);
-		hkUint32* bitField = bitFieldBuffer.begin();
-		{
-			hkUint32* p = bitField;
-			for (int i = (numNodes >> 3) >> 4; i >= 0; i--)
-			{
-				hkUint32* q = p;
-				p += 4;
-				q[0] = 0;
-				q[1] = 0;
-				q[2] = 0;
-				q[3] = 0;
-			}
-		}
+		const int numBytes = numNodes >> 3;
+		hkLocalBuffer<hkUint32> bitField((numNodes >> 5) + 8);
+		hkClearQuads(bitField.begin(), numBytes >> 4);
 		for (int i = 0; i < numRemove; i++)
-			hkToggleBit(bitField, removeObjectList[i]->m_id);
-		queryBatchAabbSub(bitField, newPairs, false);
+			hkToggleBit(bitField.begin(), removeObjectList[i]->m_id);
+		queryBatchAabbSub(bitField.begin(), newPairs, false);
 	}
 
 	// mark the removed nodes with the address of a stack sentinel and clear their handle ids
-	int removedSentinel = 0;
-	for (int i = 0; i < numRemove; i++)
+	hkBroadPhaseHandle_s010f_add0 removedSentinel;
+	removedSentinel.m_id = 0;
 	{
-		hkBroadPhaseHandle_s010f_add0* handle = removeObjectList[i];
-		m_nodes[handle->m_id].m_handle = (hkBroadPhaseHandle_s010f_add0*)&removedSentinel;
-		handle->m_id = 0;
+		for (int i = 0; i < numRemove; i++)
+		{
+			m_nodes[removeObjectList[i]->m_id].m_handle = &removedSentinel;
+			removeObjectList[i]->m_id = 0;
+		}
 	}
-	hkBroadPhaseHandle_s010f_add0* const sentinel = (hkBroadPhaseHandle_s010f_add0*)&removedSentinel;
 
 	// compact the node array from both ends, recording where every node went
-	int* relocationRaw = (int*)hkThreadMemory_s010f_add0::getInstance().allocateStack(numNodes * (int)sizeof(int));
-	hkArray_s010f_add0<int> relocations(relocationRaw, numNodes, numNodes);
-
+	int* relocationTable = (int*)hkThreadMemory_s010f_add0::getInstance().allocateStack(numNodes * (int)sizeof(int));
+	hkFixedArray<int> relocations;
+	relocations.m_data = relocationTable;
+	hkBpNode unusedNode;
+	int lastNode = numNodes - 1;
 	int numKept = 0;
-	int lastNode = m_nodes.getSize() - 1;
 	while (numKept <= lastNode)
 	{
-		if (m_nodes[lastNode].m_handle == sentinel)
+		if (m_nodes[lastNode].m_handle == &removedSentinel)
 		{
-			relocations[lastNode] = -1;
+			relocationTable[lastNode] = -1;
 			lastNode--;
 			continue;
 		}
-		if (m_nodes[numKept].m_handle == sentinel)
+		hkBpNode& node = m_nodes[numKept];
+		if (node.m_handle == &removedSentinel)
 		{
-			m_nodes[numKept] = m_nodes[lastNode];
-			relocations[lastNode] = numKept;
-			relocations[numKept] = -1;
-			hkBroadPhaseHandle_s010f_add0* handle = m_nodes[numKept].m_handle;
-			const hkUint32 handleBits = (hkUint32)handle;
-			if ((handleBits & 1) == 0)
+			node = m_nodes[lastNode];
+			relocationTable[lastNode] = numKept;
+			relocationTable[numKept] = -1;
+			hkBroadPhaseHandle_s010f_add0* const handle = node.m_handle;
+			if ((hkUint32(handle) & 1) == 0)
 				handle->m_id = (hkUint32)numKept;
 			else
-				m_markers[handleBits >> 1].m_nodeIndex = BpInt(numKept);
+				((hkBpMarker*)((char*)m_markers + (hkUint32(handle) & ~1u)))->m_nodeIndex = BpInt(numKept);
+			lastNode--;
 		}
 		else
 		{
-			relocations[numKept] = numKept;
+			relocationTable[numKept] = numKept;
 		}
 		numKept++;
 	}
 
-	const int newNumNodes = lastNode + 1;
-	int capacity = m_nodes.m_capacityAndFlags & hkArray_s010f_add0<hkBpNode>::CAPACITY_MASK;
-	if (capacity < newNumNodes)
-	{
-		int newCapacity = capacity * 2;
-		if (newNumNodes >= newCapacity)
-			newCapacity = newNumNodes;
-		hkArrayUtil_s0107::_reserveExactly(&m_nodes, newCapacity, (int)sizeof(hkBpNode));
-	}
-	m_nodes.m_size = newNumNodes;
-	hkBpNode* nodes = m_nodes.begin();
+	m_nodes.setSize(lastNode + 1);
 
-	for (int axis = 0; axis < 3; axis++)
-		m_axis[axis].removeBatch(nodes, axis, relocations);
+	m_axis[0].removeBatch(m_nodes.begin(), 0, relocations);
+	m_axis[1].removeBatch(m_nodes.begin(), 1, relocations);
+	m_axis[2].removeBatch(m_nodes.begin(), 2, relocations);
 
 	// the marker nodes store their y/z endpoint positions in max_y/max_z: shift them by the removed endpoints
 	if (m_numMarkers)
@@ -484,14 +491,16 @@ void hk3AxisSweep_s010f_add0::removeObjectBatch(hkArray_s010f_add0<hkBroadPhaseH
 		const int numRemovedEndPoints = numRemove * 2;
 		for (int i = 0; i < m_numMarkers; i++)
 		{
-			hkBpNode& markerNode = m_nodes[m_markers[i].m_nodeIndex];
+			hkBpMarker& marker = m_markers[i];
+			hkBpNode& markerNode = m_nodes[marker.m_nodeIndex];
 			markerNode.max_y = BpInt(markerNode.max_y - numRemovedEndPoints);
 			markerNode.max_z = BpInt(markerNode.max_z - numRemovedEndPoints);
-			hkArray_s010f_add0<BpInt>& overlaps = m_markers[i].m_overlappingObjects;
-			for (int k = 0; k < overlaps.getSize(); k++)
-				overlaps[k] = BpInt(relocations[overlaps[k]]);
+			for (int k = 0; k < marker.m_overlappingObjects.getSize(); k++)
+			{
+				BpInt& overlap = marker.m_overlappingObjects[k];
+				overlap = BpInt(relocationTable[overlap]);
+			}
 		}
 	}
-
-	hkThreadMemory_s010f_add0::getInstance().deallocateStack(relocationRaw);
+	hkThreadMemory_s010f_add0::getInstance().deallocateStack(relocationTable);
 }

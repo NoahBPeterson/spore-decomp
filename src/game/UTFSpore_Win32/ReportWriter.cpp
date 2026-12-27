@@ -436,30 +436,63 @@ bool EA::Debug::ReportWriter::WriteSystemInfo()
     return true;
 }
 
+struct il2c_gm0_s0091f300 { void m(unsigned int, unsigned int); };
+typedef void (il2c_gm0_s0091f300::*il2c_gp0_s0091f300)(unsigned int, unsigned int);
+struct il2c_vc1_s0091f300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc2_s0091f300 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(int, int);
+};
+extern "C" unsigned char g_013cc0d0[];
+extern "C" unsigned char g_013cc0d4[];
+extern "C" unsigned char g_013cc0d8[];
+extern "C" unsigned char g_01409cd4[];
+extern "C" unsigned char g_01409ce0[];
+extern "C" unsigned char g_0143d4f4[];
+extern "C" unsigned char g_0143d500[];
+extern "C" unsigned char g_0143d50c[];
+extern "C" unsigned char g_0143d518[];
+extern "C" unsigned char g_0143d544[];
+extern "C" unsigned char g_0143d550[];
+extern "C" int __stdcall FUN_011e1702(unsigned int, unsigned int, unsigned int, unsigned int);
+extern "C" int __stdcall FUN_011e1708(unsigned int, unsigned int, unsigned int, unsigned int);
+struct C_011e170e_s0091f300 { int FUN_011e170e(unsigned int, unsigned int); };
 // @ 0x0091f300
 bool EA::Debug::ReportWriter::WriteApplicationInfo()
 {
-    WriteKeyValue("Language", "C++");
-    WriteKeyValue("Compiler", "Microsoft Visual C++ compiler, version 1500");
-    char path[0x104];
-    DWORD n = GetModuleFileNameA(0, path, 0x104);
-    if (n != 0 && n < 0x104)
-        WriteKeyValue("App path", path);
-
-    DWORD dummy = 0;
-    DWORD sz = GetFileVersionInfoSizeA(path, &dummy);
-    if (sz != 0) {
-        HLOCAL data = LocalAlloc(0x40, sz);
-        if (data != 0) {
-            if (GetFileVersionInfoA(path, 0, sz, data)) {
-                void* vi = 0;
-                UINT len = 0;
-                if (VerQueryValueA(data, "\\", &vi, &len)) {
-                    unsigned short* p = (unsigned short*)vi;
-                    WriteKeyValueFormatted("App version", "%u.%u.%u.%u", p[5], p[4], p[7], p[6]);
+    int v_l260[65];
+    int v_l268;
+    bool t1061;
+    int t1003 = (int)this;
+    (((il2c_gm0_s0091f300*)this)->*(*(il2c_gp0_s0091f300*)&(*(int*)((char*)(((int)(*(int*)t1003))) + 40))))((unsigned int)g_0143d544, (unsigned int)g_0143d550);
+    ((il2c_vc1_s0091f300*)t1003)->s10((int)g_0143d50c, (int)g_0143d518);
+    int t1016 = (int)((int (__stdcall*)(unsigned int, unsigned int, unsigned int))(*(int*)g_013cc0d8))(0, (unsigned int)&v_l260, 260);
+    if (t1016 != 0) {
+        if ((unsigned int)t1016 < 260) {
+            ((il2c_vc2_s0091f300*)t1003)->s10((int)g_0143d500, ((int)&v_l260));
+        }
+    }
+    int t1027 = (int)&v_l260;
+    int t1028 = (int)((C_011e170e_s0091f300*)t1027)->FUN_011e170e(t1027, (unsigned int)(((int)((int)&v_l268))));
+    if ((unsigned int)t1028 > 0) {
+        int t1036 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc0d4))(64, t1028);
+        if (t1036 != 0) {
+            if ((int)FUN_011e1708((unsigned int)(((int)((int)&v_l260))), 0, t1028, t1036) != 0) {
+                int v_l272;
+                int v_l264;
+                int t1043 = (int)FUN_011e1702((unsigned int)t1036, (unsigned int)g_01409ce0, (unsigned int)(((int)((int)&v_l272))), (unsigned int)(((int)((int)&v_l264))));
+                if (t1043 != 0) {
+                    int t1046 = v_l272;
+                    int t1052 = *(int*)((char*)(((int)(*(int*)t1003))) + 44);
+                    ((void (__cdecl*)(int, int, int, int, int, int, int))(t1052))(t1003, (int)g_0143d4f4, (int)g_01409cd4, (int)(((int)(*(unsigned short*)((char*)t1046 + 10)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 8)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 14)))), (int)(((int)(*(unsigned short*)((char*)t1046 + 12)))));
                 }
             }
-            LocalFree(data);
+            ((void (__stdcall*)(unsigned int))(*(int*)g_013cc0d0))((unsigned int)(t1036));
         }
     }
     return false;

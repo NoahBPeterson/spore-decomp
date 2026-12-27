@@ -295,27 +295,34 @@ bool EmBase4::Init()
 }
 }}  // namespace SP::Audio
 
+struct il2c_vc0_s00a37fe0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00a37fe0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00a37fe0
 namespace SP { namespace Audio {
 bool EmBase4::Shutdown()
 {
-    EmitterModelSoundView* self = Owner();
-    if (!(static_cast<uint8_t>(self->mStateFlags) & 1)) return false;
-
-    IAudioEmitter* p;
-    if (self->mEmitter1.p != 0) {
-        if ((p = self->mEmitter1.p) != 0) {
-            self->mEmitter1.p = 0;
-            p->Release();
+    if ((unsigned char)(*(unsigned char*)((char*)this + 48) & 1) == 0) {
+        return false;
+    }
+    if (*(int*)((char*)this + 12) != 0) {
+        int t1005 = *(volatile int*)((char*)this + 12);
+        if (t1005 != 0) {
+            *(int*)((char*)this + 12) = 0;
+            ((il2c_vc0_s00a37fe0*)t1005)->s1();
         }
     }
-    if (self->mEmitter2.p != 0) {
-        if ((p = self->mEmitter2.p) != 0) {
-            self->mEmitter2.p = 0;
-            p->Release();
+    if (*(int*)((char*)this + 16) != 0) {
+        int t1011 = *(volatile int*)((char*)this + 16);
+        if (t1011 != 0) {
+            *(int*)((char*)this + 16) = 0;
+            ((il2c_vc1_s00a37fe0*)t1011)->s1();
         }
     }
-    self->mStateFlags &= ~1u;
+    *(int*)((char*)this + 48) &= (-2);
     return true;
 }
 }}  // namespace SP::Audio
@@ -510,17 +517,30 @@ void EmBase4::ReadTuningValues()
 }
 }}  // namespace SP::Audio
 
+struct il2c_vc0_s00a38490 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual int s18();
+};
+struct il2c_vc1_s00a38490 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17();
+    virtual int s18();
+};
 // @ 0x00a38490
 namespace SP { namespace Audio {
 int EmBase4::ShouldTick()
 {
-    EmitterModelSoundView* self = Owner();
-    IAudioEmitter* e = self->mEmitter1.p;
-    if (e != 0 && !e->ShouldTick())
+    int t1006, t1009, t1012;
+    int t1002 = (int)this;
+    int t1003 = *(int*)((char*)t1002 + 12);
+    if (!(t1003 == 0 || (t1006 = (int)((il2c_vc0_s00a38490*)t1003)->s18(), (unsigned char)t1006 != (unsigned char)0)) || (t1009 = (int)(*(int*)((char*)t1002 + 16)), !(t1009 == 0 || (t1012 = (int)((il2c_vc1_s00a38490*)t1009)->s18(), (unsigned char)t1012 != (unsigned char)0)))) {
         return 0;
-    e = self->mEmitter2.p;
-    if (e != 0 && !e->ShouldTick())
-        return 0;
+    }
     return 1;
 }
 }}  // namespace SP::Audio

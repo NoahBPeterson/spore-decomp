@@ -3346,6 +3346,7 @@ struct cTerrainEditorObj {
     void ClearDepth();                                                   // 0x00f67560
     void SetLodByte(int slot, unsigned char v);                          // 0x00f67580
     __forceinline void FUN_00f67560() { ClearDepth(); }                                            // 0x00f67560
+    void ClearSprites();
 };
 __forceinline void TerrainEditor::SetValue(float v) { ((cTerrainEditorObj*)this)->SetDepth(v); }   // 0x00f67540
 __forceinline cTerrainEditorObj* __cdecl TerrainEditor_s00f9_df20() { return (cTerrainEditorObj*)SP::TerrainEditor(); }                         // 0x00f48a70
@@ -5813,6 +5814,26 @@ __declspec(noinline) bool cTerrainSphere_s00f9_77c0::RenderJobPass(uint32_t arg)
     }
     return true;
 }
+namespace SP { unsigned int GetTerraformPlanetType(float); }
+void __fastcall FUN_00f9f1a0_moved(void *);
+struct cRelevel_s00fa_47b0;
+cRelevel_s00fa_47b0 * RelevelUninitCopy(cRelevel_s00fa_47b0 const *, cRelevel_s00fa_47b0 const *, cRelevel_s00fa_47b0 *);
+cRelevel_s00fa_47b0 * RelevelCopyBackward(cRelevel_s00fa_47b0 const *, cRelevel_s00fa_47b0 const *, cRelevel_s00fa_47b0 *);
+struct cRelevel;
+cRelevel * CopyRelevels(cRelevel *, cRelevel *, cRelevel *);
+void FUN_00777ae0(unsigned short, void *, char);
+void * SP_GetSaveArea(unsigned int);
+void __fastcall FUN_00f97750_moved(void *);
+namespace SP { class cIApp; }
+namespace SP { SP::cIApp * App(); }
+namespace SP { class cIMaterialManager; }
+namespace SP { SP::cIMaterialManager * MaterialManager(); }
+void FUN_006ddef0(void *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+namespace SP { class cIJobManager; }
+namespace SP { SP::cIJobManager * GetJobManager(); }
 
 // @ 0x00f97f50
 __declspec(noinline) void cTerrainSphere_s00f9_77c0::DrawSkyQuads(uint32_t a, uint32_t b)
@@ -10128,78 +10149,131 @@ cTerrainSphere_s00fa_1bc0::cTerrainSphere_s00fa_1bc0()
 // @ 0x00fa23d0
 void cTerrainSphere_s00fa_1bc0::RemoveListEntry(uint32_t value)
 {
-    int n = (int)(mListEnd - mListBegin);
-    if (n <= 0)
-        return;
-    int i = 0;
-    while (mListBegin[i] != value) {
-        if (++i >= n)
+    char* il2c_v0;
+    int t1003;
+    il2c_v0 = (char*)this + 444;
+    int t1005 = 0;
+    int t1006 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    if (t1006 > 0) {
+        int t1010 = *(int*)&mListBegin;
+        int t1011 = t1010;
+        while (*(int*)t1011 != (int)value) {
+            t1005 = t1005 + 1;
+            t1011 = t1011 + 4;
+            if (t1005 < t1006) {
+                continue;
+            }
             return;
+        }
+        int t1015 = *(volatile int*)&mListEnd;
+        int t1016 = t1010 + (t1005 * 4);
+        int t1017 = t1016 + 4;
+        if ((unsigned int)t1017 < t1015) {
+            memcpy((void*)t1016, (const void*)t1017, (unsigned int)(t1015 - t1017));
+        }
+        *(int*)&mListEnd += (-4);
+        *(unsigned char*)((char*)this + 468) = 1;
     }
-    uint32_t* dst = mListBegin + i;
-    uint32_t* src = dst + 1;
-    if (src < mListEnd)
-        FUN_011e0744(dst, src, (unsigned)((char*)mListEnd - (char*)src));
-    --mListEnd;
-    mF1D4.b = 1;
 }
 
+struct il2c_vc0_s00fa2440 {
+    virtual void s0();
+};
+struct il2c_vc1_s00fa2440 {
+    virtual void s0();
+};
+struct il2c_vc2_s00fa2440 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00fa2440 {
+    virtual void s0();
+};
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_00fa2440 {
+    __forceinline void f_s00fa2440() {
+        int t1079;
+        t1079 = (int)(*(int*)((char*)this));
+        if (t1079 != (int)0) {
+            if ((int)*(int*)((char*)(t1079) - 4) != (int)0) {
+                FUN_00f47380((unsigned int)(t1079));
+            }
+        }
+    }
+};
 // @ 0x00fa2440
 void DecalPtrVec::Insert(DecalPtr* pos, DecalPtr* value)
 {
-    DecalPtr* e = mEnd;
-    if (e != mCapacity) {
-        if (value >= pos && value < e)
-            ++value;
-        if (e) {
-            RefCounted* p = e[-1].mPtr;
-            e->mPtr = p;
-            if (p)
-                p->AddRef();
-            e->mField4 = e[-1].mField4;
+    int t1084, t1083;
+    int t1004 = (int)this;
+    int t1006 = *(int*)((char*)t1004 + 4);
+    if (t1006 != *(int*)((char*)t1004 + 8)) {
+        int pa8 = (int)value;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1006) {
+                pa8 = (int)(pa8 + 8);
+            }
         }
-        DecalVecMoveBack_00f9aff0(pos, e - 1, e);
-        RefCounted* src = value->mPtr;
-        RefCounted* old = pos->mPtr;
-        if (src != old) {
-            if (src)
-                src->AddRef();
-            pos->mPtr = src;
-            if (old)
-                old->Release();
+        if (t1006 != 0) {
+            char* il2c_t0 = (char*)t1006 - 8;
+            int t1010 = *(int*)il2c_t0;
+            *(int*)t1006 = t1010;
+            if (t1010 != 0) {
+                ((il2c_vc0_s00fa2440*)t1010)->s0();
+            }
+            *(int*)((char*)t1006 + 4) = (int)(((int)(*(int*)(il2c_t0 + 4))));
         }
-        pos->mField4 = value->mField4;
-        mEnd = e + 1;
+        int t1017 = *(int*)((char*)t1004 + 4);
+        ((void(__cdecl*)(...))&FUN_00f9aff0)(pos, (unsigned int)(t1017 + (-8)), t1017);
+        int t1023 = *(int*)pa8;
+        int t1024 = *(int*)(char*)pos;
+        if (t1023 != t1024) {
+            if (t1023 != 0) {
+                ((il2c_vc1_s00fa2440*)t1023)->s0();
+            }
+            *(int*)(char*)pos = t1023;
+            if (t1024 != 0) {
+                ((il2c_vc2_s00fa2440*)t1024)->s1();
+            }
+        }
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)t1004 + 4) += 8;
         return;
     }
-
-    int n = (int)(e - mBegin);
-    int cap = (n == 0) ? 1 : n * 2;
-    if (cap == 0)
-        n = 0;
-    else
-        n = (int)operator new[]((unsigned)(cap * 8), "Simulator", 0, 0,
-                              (const char*)0x013ebb38, 0xd1);
-    {
-        DecalPtr* oldBegin = mBegin;
-        DecalPtr* p = (DecalPtr*)DecalVecCopyRange_00f9adf0(oldBegin, pos, (DecalPtr*)n);
-        DecalVecDestroyRange_00f9ae40(oldBegin, pos, (DecalPtr*)n);
-        if (p) {
-            RefCounted* src = value->mPtr;
-            p->mPtr = src;
-            if (src)
-                src->AddRef();
-            p->mField4 = value->mField4;
-        }
-        DecalPtr* oldEnd = mEnd;
-        DecalPtr* q = (DecalPtr*)DecalVecCopyRange_00f9adf0(pos, oldEnd, p + 1);
-        DecalVecDestroyRange_00f9ae40(pos, oldEnd, p + 1);
-        if (mBegin && ((int*)mBegin)[-1] != 0)
-            operator delete[](mBegin);
-        mBegin = (DecalPtr*)n;
-        mEnd = q;
-        mCapacity = (DecalPtr*)n + cap;
+    int t1044 = (t1006 - *(int*)t1004) >> 3;
+    if ((unsigned int)t1044 > 0) {
+        t1084 = t1044 + t1044;
+    } else {
+        t1084 = 1;
     }
+    if (t1084 != 0) {
+        int t1046 = t1084 + t1084;
+        int t1047 = t1046 + t1046;
+        int t1048 = t1047 + t1047;
+        t1083 = (int)operator new[]((unsigned int)t1048, (char const *)g_013f09b4, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1083 = 0;
+    }
+    int t1054 = *(int*)t1004;
+    int t1059 = (int)((int(__cdecl*)(...))&FUN_00f9adf0)(t1054, pos, t1083);
+    DecalVecDestroyRange_00f9ae40((void*)t1054, (void*)pos, (void*)t1083);
+    if (t1059 != 0) {
+        int t1064 = *(int*)(char*)value;
+        *(int*)t1059 = t1064;
+        if (t1064 != 0) {
+            ((il2c_vc3_s00fa2440*)t1064)->s0();
+        }
+        *(int*)((char*)t1059 + 4) = (int)(((int)(*(int*)((char*)value + 4))));
+    }
+    int t1072 = t1059 + 8;
+    int t1071 = *(int*)((char*)t1004 + 4);
+    int t1085 = (int)((int(__cdecl*)(...))&FUN_00f9adf0)(pos, t1071, t1072);
+    DecalVecDestroyRange_00f9ae40((void*)pos, (void*)t1071, (void*)t1072);
+    ((il2c_m1_00fa2440*)t1004)->f_s00fa2440();
+    *(int*)t1004 = t1083;
+    *(int*)((char*)t1004 + 4) = t1085;
+    *(int*)((char*)t1004 + 8) = (t1083 + (t1084 * 8));
 }
 
 // @ 0x00fa25c0
@@ -10686,26 +10760,28 @@ void cTerrainSphere_s00fa_3860::FUN_00fa3b30()
     }
 }
 
+struct C_00b96600_s00fa3ba0 { void FUN_00b96600(unsigned int, unsigned int); };
 // @ 0x00fa3ba0
 int cTerrainSphere_s00fa_3860::FUN_00fa3ba0()
 {
-    if (mCur2cc == mCur2d0) {
-        SPVector<unsigned>& v = mVec2b8;
-        unsigned* p = v.end;
-        int idx = (int)(v.end - v.begin);
-        unsigned local = 0;
-        if (p < v.cap) {
-            v.end = p + 1;
-            if (p)
-                *p = 0;
-            return idx;
+    if ((*(int*)&mCur2cc) == *(int*)&mCur2d0) {
+        int t1002 = *(int*)((char*)this + 700);
+        int t1003 = (int)this + 696;
+        int v_l4 = 0;
+        int t1007 = (*(int*)((char*)t1003 + 4) - *(int*)t1003) >> 2;
+        if ((unsigned int)t1002 < (unsigned int)*(int*)((char*)t1003 + 8)) {
+            *(int*)((char*)t1003 + 4) = (t1002 + 4);
+            if (t1002 != 0) {
+                *(int*)t1002 = 0;
+            }
+            return t1007;
         }
-        v.DoInsertKey4(p, local);
-        return idx;
+        ((C_00b96600_s00fa3ba0*)t1003)->FUN_00b96600(t1002, (unsigned int)&v_l4);
+        return t1007;
     }
-    int val = mCur2d0[-1];
-    mCur2d0--;
-    return val;
+    int t1020 = *(int*)((char*)(*(volatile int*)&mCur2d0) - 4);
+    *(int*)&mCur2d0 += (-4);
+    return t1020;
 }
 
 // @ 0x00fa3c10
@@ -10916,56 +10992,79 @@ void cTerrainSphere_s00fa_3860::FUN_00fa44d0(int key)
     FreeNamed(obj);
 }
 
+extern "C" unsigned char g_01490e74[];
+extern "C" unsigned char g_015b14e4[];
+struct C_00b96600_s00fa45c0 { void FUN_00b96600(unsigned int, unsigned int); };
+extern "C" int __cdecl FUN_00f473a0(...);
 // @ 0x00fa45c0
 int cTerrainSphere_s00fa_3860::FUN_00fa45c0(Vector3* p2, Vector3* p3, float p4)
 {
-    cTerrainSphereLight* l = (cTerrainSphereLight*)operator new[](0x24, "Terrain/Sphere/cTerrainSphereLight", 0, 0, 0, 0);
-    int id = g_lightIdCounter;
-    l->mId = id;
-    g_lightIdCounter = id + 1;
-    l->mVec1 = *p2;
-    l->mVec2 = *p3;
-    l->mScalar = p4;
-    l->mFlag20 = 1;
-    SPVector<unsigned>* v = &mVec2f4;
-    unsigned* p = v->end;
-    unsigned lu = (unsigned)l;
-    if (p < v->cap) {
-        v->end = p + 1;
-        if (p)
-            *p = (unsigned)l;
-        return l->mId;
+    int t1003 = (int)operator new[](36, (char const *)g_01490e74, 0, 0, (char const *)0, 0);
+    int t1006 = (int)(*(int*)g_015b14e4);
+    *(int*)t1003 = t1006;
+    *(int*)g_015b14e4 = (t1006 + 1);
+    *(int*)((char*)t1003 + 4) = *(int*)(char*)p2;
+    *(int*)((char*)t1003 + 8) = *(int*)((char*)p2 + 4);
+    *(int*)((char*)t1003 + 12) = *(int*)((char*)p2 + 8);
+    *(int*)((char*)t1003 + 16) = *(int*)(char*)p3;
+    *(int*)((char*)t1003 + 20) = *(int*)((char*)p3 + 4);
+    *(int*)((char*)t1003 + 24) = *(int*)((char*)p3 + 8);
+    *(float*)((char*)t1003 + 28) = (float)(float)p4;
+    int t1017 = (int)this + 756;
+    *(unsigned char*)((char*)t1003 + 32) = 1;
+    int t1018 = *(int*)((char*)t1017 + 4);
+    int v_l4 = t1003;
+    if ((unsigned int)t1018 < (unsigned int)*(int*)((char*)t1017 + 8)) {
+        *(int*)((char*)t1017 + 4) = (t1018 + 4);
+        if (t1018 != 0) {
+            *(int*)t1018 = t1003;
+        }
+        return *(int*)t1003;
     }
-    v->DoInsertKey4(p, lu);
-    return ((cTerrainSphereLight*)lu)->mId;
+    ((C_00b96600_s00fa45c0*)t1017)->FUN_00b96600(t1018, (unsigned int)&v_l4);
+    return *(int*)v_l4;
 }
 
 // @ 0x00fa4660
 void cTerrainSphere_s00fa_3860::FUN_00fa4660(int key)
 {
-    int n = (int)(mVec2f4.end - mVec2f4.begin);
-    if (n <= 0)
-        return;
-    unsigned* base = mVec2f4.begin;
-    int idx = 0;
-    unsigned* p = base;
-    cTerrainSphereLight* light;
-    while ((light = (cTerrainSphereLight*)*p)->mId != key) {
-        idx++;
-        p++;
-        if (idx >= n)
-            return;
+    char* il2c_v0;
+    int t1003;
+    il2c_v0 = (char*)this + 756;
+    int t1005 = 0;
+    int t1006 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    if (t1006 > 0) {
+        int t1010 = *(int*)((char*)this + 756);
+        int t1011 = t1010;
+        for (;;) {
+            if (*(int*)*(int*)t1011 != (int)key) {
+                t1005 = t1005 + 1;
+                t1011 = t1011 + 4;
+                if (t1005 < t1006) {
+                    continue;
+                }
+                return;
+            }
+            break;
+        }
+        int t1038 = *(int*)((char*)t1010 + t1005*4);
+        int t1022 = (*(int*)((char*)this + 740) - *(int*)((char*)this + 736)) >> 2;
+        int t1023 = 0;
+        if (t1022 > 0) {
+            do {
+                ((cTerrainSphere_s00fa_1bc0*)*(int*)((char*)*(int*)((char*)this + 736) + t1023*4))->RemoveListEntry((unsigned int)t1038);
+                t1023 = t1023 + 1;
+            } while (t1023 < t1022);
+        }
+        int t1031 = *(int*)((char*)this + 760);
+        int t1032 = *(int*)((char*)this + 756) + (t1005 * 4);
+        int t1033 = t1032 + 4;
+        if ((unsigned int)t1033 < t1031) {
+            memcpy((void*)t1032, (const void*)t1033, (unsigned int)(t1031 - t1033));
+        }
+        *(int*)((char*)this + 760) += (-4);
+        ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)(t1038));
     }
-    int cnt = (int)(mVec2e0.end - mVec2e0.begin);
-    for (int i = 0; i < cnt; i++)
-        ((SphereChild*)(void*)mVec2e0.begin[i])->FUN_00fa23d0(light);
-    unsigned* dst = mVec2f4.begin + idx;
-    unsigned* src = dst + 1;
-    unsigned* end = mVec2f4.end;
-    if (src < end)
-        memcpy(dst, src, (char*)end - (char*)src);
-    mVec2f4.end = end - 1;
-    FreeNamed(light);
 }
 
 // @ 0x00fa4730
@@ -11222,33 +11321,34 @@ void cTerrainSphere_s00fa_47b0::UpdateDecalNode(void* node)
   ((DecalHost*)&b)->AttachDecal();
 }
 
+struct il2c_vc0_s00fa4fc0 {
+    virtual ~il2c_vc0_s00fa4fc0();
+};
+struct C_00fa29b0_s00fa4fc0 { void FUN_00fa29b0(unsigned int); };
 // @ 0x00fa4fc0
 void cTerrainSphere_s00fa_47b0::DestroyDecalNode(void* node)
 {
-  TerrainDecalNode* n = (TerrainDecalNode*)node;
-  int type = n->mType;
-  if (type == 4) {
-    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa4660((int)n->mHandle);
-    operator delete[](n);
-    return;
-  }
-  if (type == 5) {
-    ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa44d0((int)n->mHandle);
-    operator delete[](n);
-    return;
-  }
-  SP::cTerrainSphereDecal* b = &static_cast<SP::cTerrainSphereDecal&>(static_cast<SP::cTerrainDecal&>(*n));
-  int rc = b->EA::RefCountTemplate<int>::mRefCount;
-  rc += -1;
-  b->EA::RefCountTemplate<int>::mRefCount = rc;
-  if (rc == 0) {
-    b->EA::RefCountTemplate<int>::mRefCount = 1;
-    void** vt = *(void***)b;
-    ((TC1i)vt[0])(b, 1);
-  }
-  if (b->mpTerrainMapSet != 0) {
-    ((cTerrainSphere_s00fa_1bc0*)this)->ReleaseDecal(b->mRefCount);
-  }
+    int t1002 = *(int*)((char*)node + 104);
+    if (t1002 == 4) {
+        ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa4660((int)((unsigned int)*(int*)((char*)node + 108)));
+        ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)((int)(((int)node))));
+        return;
+    }
+    if (t1002 == 5) {
+        ((cTerrainSphere_s00fa_3860*)this)->FUN_00fa44d0((int)((unsigned int)*(int*)((char*)node + 108)));
+        ((void(__cdecl*)(...))&FUN_00f47380)((unsigned int)((int)(((int)node))));
+        return;
+    }
+    int t1025 = *(int*)((char*)node - 4);
+    int t1026 = (int)node + (-8);
+    *(int*)((char*)t1026 + 4) = (int)(t1025 + (-1));
+    if (t1025 + (-1) == 0) {
+        *(int*)((char*)t1026 + 4) = 1;
+        delete (il2c_vc0_s00fa4fc0*)t1026;
+    }
+    if (*(int*)((char*)t1026 + 124) != 0) {
+        ((cTerrainSphere_s00fa_1bc0*)((C_00fa29b0_s00fa4fc0*)this))->ReleaseDecal((unsigned int)((unsigned int)*(int*)((char*)t1026 + 116)));
+    }
 }
 
 // @ 0x00fa5040
@@ -12170,24 +12270,26 @@ uint32_t cTerrainSphere_s00fa_6480::AddModelFootprint(const void* xform, void* p
   return key;
 }
 
+struct R_s00fa6ec0 {
+    static void __cdecl FUN_00f9f770(...);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00fa6ec0
 void cTerrainSphere_s00fa_6480::ClearRelevels()
 {
-  cRelevel_s00fa_47b0* b0 = mRelevels[0].mpBegin;
-  cRelevel_s00fa_47b0* e0 = mRelevels[0].mpEnd;
-  FUN_00f9f770(e0, e0, b0);
-  int d0 = (int)(e0 - b0);
-  mRelevels[0].mpEnd -= d0;
-  _ReadWriteBarrier();
-
-  cRelevel_s00fa_47b0* b1 = mRelevels[1].mpBegin;
-  cRelevel_s00fa_47b0* e1 = mRelevels[1].mpEnd;
-  FUN_00f9f770(e1, e1, b1);
-  int d1 = (int)(e1 - b1);
-  mRelevels[1].mpEnd -= d1;
-  _ReadWriteBarrier();
-
-  ++mChangeCount814;
+    int t1004 = *(int*)&mRelevels;
+    int t1006 = *(int*)((char*)this + 1908);
+    CopyRelevels((cRelevel *)t1006, (cRelevel *)t1006, (cRelevel *)t1004);
+    *(int*)((char*)this + 1908) += (((t1006 - t1004) / (-172)) * 172);
+    int* lq1 = (int*)((char*)this + 1924);
+    int t1019 = *lq1;
+    _ReadWriteBarrier();
+    int t1020 = *(int*)((char*)this + 1928);
+    CopyRelevels((cRelevel *)t1020, (cRelevel *)t1020, (cRelevel *)t1019);
+    *(int*)((char*)this + 1928) += (((t1020 - t1019) / (-172)) * 172);
+    int* hs_p1 = (int*)((char*)this + 2068);
+    *hs_p1 += 1;
 }
 
 // @ 0x00fa6f40
@@ -12306,22 +12408,34 @@ uint32_t cTerrainSphere_s00fa_6480::AddPlayerModification(void* a, void* b, void
   return key;
 }
 
+struct il2c_vc0_s00fa73c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc1_s00fa73c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc2_s00fa73c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
 // @ 0x00fa73c0
 void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
-  cRelevel_s00fa_47b0* b = mRelevels[2].mpBegin;
-  cRelevel_s00fa_47b0* e = mRelevels[2].mpEnd;
-  FUN_00f9f770(e, e, b);
-  int d = (int)(e - b);
-  mRelevels[2].mpEnd -= d;
-  _ReadWriteBarrier();
-
-  ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x536250cu);
-  ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x536250du);
-  ((TV1u)((void**)*(void***)mpDescription)[6])(mpDescription, 0x3a23f9au);
-
-  ((TerrainMgr*)PTRV(0x20c))->SetScaleA(0);
-  ((TerrainMgr*)PTRV(0x20c))->SetScaleB(0);
-  ++mChangeCount814;
+    int t1004 = *(int*)((char*)this + 1944);
+    int t1006 = *(int*)((char*)this + 1948);
+    ((void(__cdecl*)(...))&FUN_00f9f770)(t1006, t1006, t1004);
+    *(int*)((char*)this + 1948) += (((t1006 - t1004) / (-172)) * 172);
+    int* lq1 = (int*)((char*)this + 40);
+    ((il2c_vc0_s00fa73c0*)*lq1)->s6(87434508);
+    ((il2c_vc1_s00fa73c0*)(*(int*)&mpDescription))->s6(87434509);
+    ((il2c_vc2_s00fa73c0*)(*(int*)&mpDescription))->s6(60964762);
+    ((TerrainMgr*)*(int*)((char*)this + 524))->SetScaleA(0);
+    ((TerrainMgr*)*(int*)((char*)this + 524))->SetScaleB(0);
+    mChangeCount814 += 1;
 }
 
 // ---- items of slice s00fa7450 begin

@@ -2688,21 +2688,26 @@ __declspec(noinline) __m128* UninitCopyVec4(__m128* first, __m128* last, __m128*
         ::new ((void*)o) S(*f);
     return (__m128*)o;
 }
+void * operator new[](unsigned int, unsigned int, unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013eb8a4[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" int __cdecl FUN_00f473d0(...);
 // @ 0x00706af0
 Vec20* Vec20::init(int n, int unused)
 {
-    (void)unused;
-    if (n != 0) {
-        void* p = sub_f473d0(n << 5, 0x10, 0, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
-        b = p;
-        e = p;
-        c = (char*)p + (n << 5);
+    int t1007, t1012, t1015, t1016, t1017;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        int t1006 = (int)n * 32;
+        t1007 = (int)operator new[]((unsigned int)t1006, 16, 0, (char const *)g_013eb8a4, 0, 0, (char const *)g_013ebb38, 229);
     } else {
-        b = 0; e = 0; c = 0;
+        t1007 = 0;
     }
-    return this;
+    *(int*)t1004 = t1007;
+    *(int*)((char*)t1004 + 4) = t1007;
+    *(int*)((char*)t1004 + 8) = (((int)n * 32) + t1007);
+    return (Vec20*)t1004;
 }
 
 // @ 0x00706b50
@@ -2778,20 +2783,26 @@ VertexIter_00706c80<Vertex24_00706c80> __cdecl CopyVertices_00706c80(VertexIter_
     return current;
 }
 
+struct R_s00706d00 {
+    static unsigned char g_013eb8a4[];
+    static unsigned char g_013ebb38[];
+    static int __cdecl FUN_00f473d0(...);
+};
 // @ 0x00706d00
 Vec10* Vec10::init(int n, int unused)
 {
-    (void)unused;
-    if (n != 0) {
-        void* p = sub_f473d0(n << 4, 0x10, 0, "Graphics", 0, 0,
-                             "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xe5);
-        b = p;
-        e = p;
-        c = (char*)p + (n << 4);
+    int t1007, t1012, t1015, t1016, t1017;
+    int t1004 = (int)this;
+    if ((int)n != 0) {
+        int t1006 = (int)n * 16;
+        t1007 = (int)operator new[]((unsigned int)t1006, 16, 0, (char const *)((int)R_s00706d00::g_013eb8a4), 0, 0, (char const *)((int)R_s00706d00::g_013ebb38), 229);
     } else {
-        b = 0; e = 0; c = 0;
+        t1007 = 0;
     }
-    return this;
+    *(int*)t1004 = t1007;
+    *(int*)((char*)t1004 + 4) = t1007;
+    *(int*)((char*)t1004 + 8) = (((int)n * 16) + t1007);
+    return (Vec10*)t1004;
 }
 
 // @ 0x00706d60

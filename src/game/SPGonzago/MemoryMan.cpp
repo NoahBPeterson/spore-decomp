@@ -642,6 +642,9 @@ void* FUN_00900900(short* s, EA::Allocator::StackAllocator_s0090_0410* a)
     wcscpy((wchar_t*)d, (const wchar_t*)s);
     return dst;
 }
+extern "C" void* GetDefaultAllocatorX();
+struct OSGlobalNode;
+bool ReleaseOSGlobal(OSGlobalNode *);
 
 // @ 0x00900990
 XmlReader::XmlReader(void* pAllocator)
@@ -1173,36 +1176,149 @@ void cScreen::FUN_00f46e30() {
     *(void**)((char*)this + 0) = (void*)vtbl_cEditorResource;
 }
 
-// @ 0x00f46eb0
-bool cScreen::FUN_00f46eb0(void* p) {
-    void* prev = mpWindow70;
-    if (p != prev) {
-        if (p) (*(FnP)Vslot(p, 0))(p);
-        mpWindow70 = p;
-        if (prev) (*(FnP)Vslot(prev, 4))(prev);
-    }
-    if (!mpWindow70) return false;
-    FrameAt(this, 0xc)->SetCursors(0x1002, 0x1006, 0x1003, 0x1024);
-    (*(FnPv)Vslot(mpWindow70, 0x104))(mpWindow70, this);
-    struct { int off; unsigned int id; void** slot; void* frameId; } steps[3] = {
-        { 0x74, 0xa910fee9, &mpFrame74, g_15b0560 },
-        { 0x78, 0x1d4058a6, &mpFrame78, g_15b0564 },
-        { 0x7c, 0xac07aaa8, &mpFrame7c, g_15b0568 },
-    };
-    for (int i = 0; i < 3; ++i) {
-        if (FrameAt(this, 0xc)->Attach((WindowOps*)mpWindow70, steps[i].id)) {
-            void* fr = FrameAt(this, 0xc)->GetFrame((const wchar_t*)steps[i].frameId);
-            void* q = fr ? (char*)fr + 4 : 0;
-            void** slot = steps[i].slot;
-            void* old = *slot;
-            if (q != old) {
-                if (q) (*(FnP)Vslot(q, 0))(q);
-                *slot = q;
-                if (old) (*(FnP)Vslot(old, 4))(old);
+struct il2c_vc0_s00f46eb0 {
+    virtual void s0();
+};
+struct il2c_vc1_s00f46eb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00f46eb0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(int);
+};
+struct il2c_vc3_s00f46eb0 {
+    virtual void s0();
+};
+struct il2c_vc4_s00f46eb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00f46eb0 {
+    virtual void s0();
+};
+struct il2c_vc6_s00f46eb0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc7_s00f46eb0 {
+    virtual void s0();
+};
+struct il2c_vc8_s00f46eb0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" unsigned char g_015b0560[];
+extern "C" unsigned char g_015b0564[];
+extern "C" unsigned char g_015b0568[];
+struct il2c_m1_00f46eb0 {
+    __forceinline int f_s00f46eb0(int t1004) {
+        int t1031;
+        int t1038;
+        int t1041;
+        int t1042;
+        int t1045;
+        int t1051;
+        int t1055;
+        int t1062;
+        int t1065;
+        int t1066;
+        int t1069;
+        int t1075;
+        int t1079;
+        int t1081;
+        ((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->SetCursors(4098, 4102, 4099, 4132);
+        ((il2c_vc2_s00f46eb0*)(((int)(*(int*)((char*)(t1004) + 112)))))->s65((int)(t1004));
+        t1031 = (int)(*(int*)((char*)(t1004) + 112));
+        if ((unsigned char)((int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->Attach((WindowOps *)t1031, (unsigned int)(-1458503959))) != (unsigned char)0) {
+            t1038 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->GetFrame((wchar_t const *)(((int)((int)(*(int*)g_015b0560)))));
+            if (t1038 != (int)0) {
+                t1041 = (int)(t1038 + (int)4);
+            } else {
+                t1041 = (int)((int)0);
+            }
+            t1042 = (int)(*(int*)((char*)(t1004) + 116));
+            if (t1041 != t1042) {
+                if (t1041 != (int)0) {
+                    t1045 = (int)(t1041);
+                    ((il2c_vc3_s00f46eb0*)(t1045))->s0();
+                }
+                *(int*)((char*)(t1004) + 116) = (int)(t1041);
+                if (t1042 != (int)0) {
+                    t1051 = (int)(t1042);
+                    ((il2c_vc4_s00f46eb0*)(t1051))->s1();
+                }
             }
         }
+        t1055 = (int)(*(int*)((char*)(t1004) + 112));
+        if ((unsigned char)((int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->Attach((WindowOps *)t1055, 490756262)) != (unsigned char)0) {
+            t1062 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->GetFrame((wchar_t const *)(((int)((int)(*(int*)g_015b0564)))));
+            if (t1062 != (int)0) {
+                t1065 = (int)(t1062 + (int)4);
+            } else {
+                t1065 = (int)((int)0);
+            }
+            t1066 = (int)(*(int*)((char*)(t1004) + 120));
+            if (t1065 != t1066) {
+                if (t1065 != (int)0) {
+                    t1069 = (int)(t1065);
+                    ((il2c_vc5_s00f46eb0*)(t1069))->s0();
+                }
+                *(int*)((char*)(t1004) + 120) = (int)(t1065);
+                if (t1066 != (int)0) {
+                    t1075 = (int)(t1066);
+                    ((il2c_vc6_s00f46eb0*)(t1075))->s1();
+                }
+            }
+        }
+        t1079 = (int)(*(int*)((char*)(t1004) + 112));
+        t1081 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this))->Attach((WindowOps *)t1079, (unsigned int)(-1408783704));
+        return t1081;
     }
-    return mpFrame74 != 0 || mpFrame78 != 0 || mpFrame7c != 0;
+};
+// @ 0x00f46eb0
+bool cScreen::FUN_00f46eb0(void* p) {
+    int t1090;
+    int t1006 = *(int*)&mpWindow70;
+    if ((int)p != t1006) {
+        if ((int)p != 0) {
+            ((il2c_vc0_s00f46eb0*)p)->s0();
+        }
+        *(int*)&mpWindow70 = (int)p;
+        if (t1006 != 0) {
+            ((il2c_vc1_s00f46eb0*)t1006)->s1();
+        }
+    }
+    if ((int)mpWindow70 != 0) {
+        if ((unsigned char)(((il2c_m1_00f46eb0*)((int)((int)this + 12)))->f_s00f46eb0((int)this)) != 0) {
+            int t1087 = (int)((EA::UTFWinExtras::cXHTMLFrameSet*)((int)this + 12))->GetFrame((wchar_t const *)(((int)((int)(*(int*)g_015b0568)))));
+            if (t1087 != 0) {
+                t1090 = t1087 + 4;
+            } else {
+                t1090 = 0;
+            }
+            int t1091 = *(int*)&mpFrame7c;
+            if (t1090 != t1091) {
+                if (t1090 != 0) {
+                    ((il2c_vc7_s00f46eb0*)t1090)->s0();
+                }
+                *(int*)&mpFrame7c = t1090;
+                if (t1091 != 0) {
+                    ((il2c_vc8_s00f46eb0*)t1091)->s1();
+                }
+            }
+        }
+        return !(((int)mpFrame74 == 0 && (int)mpFrame78 == 0) && (int)mpFrame7c == 0);
+    }
+    return (bool)((0));
 }
 
 // @ 0x00f47040
@@ -1299,20 +1415,27 @@ __declspec(noinline) void* operator new[](size_t size, size_t alignment, size_t 
 void f_47410(void* p, void* pContext)
 { ((LightMemPool*)g_16c8b44)->Release((int)p); }
 
+extern "C" unsigned char g_013cc1b8[];
+extern "C" unsigned char g_013cc1bc[];
+extern "C" unsigned char g_016c8b40[];
+struct C_009289e0_s00f47430 { void FUN_009289e0(); };
 // @ 0x00f47430
 namespace EA {
 namespace Allocator {
 void ShutdownSharedAllocator()
 {
-    char* p = gpSharedData;
-    if (p) {
-        char ok = ReleaseOSGlobal((OSGlobalNode *)p);
-        p = gpSharedData;
-        if (ok && p) {
-            ((Method*)(p + 0x18))->M();
-            HeapFree(GetProcessHeap(), 0, p);
+    int t1000 = (int)(*(int*)g_016c8b40);
+    if (t1000 != 0) {
+        if ((unsigned char)(int)ReleaseOSGlobal((OSGlobalNode *)t1000) != 0) {
+            int t1005 = (int)(*(int*)g_016c8b40);
+            int t1007 = ((int)((int)(*(int*)g_016c8b40)));
+            if (t1005 != 0) {
+                ((C_009289e0_s00f47430*)(t1005 + 24))->FUN_009289e0();
+                int t1012 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc1b8))(0, t1007);
+                ((void (__stdcall*)(unsigned int))(*(int*)g_013cc1bc))((unsigned int)(t1012));
+            }
         }
-        gpSharedData = 0;
+        *(int*)g_016c8b40 = 0;
     }
 }
 }

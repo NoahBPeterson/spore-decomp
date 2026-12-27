@@ -1516,22 +1516,37 @@ void __stdcall FUN_00e21620(u32* out)
   out[0] = 0;
   out[1] = 1;
 }
+bool SPUIFrameCallbackA(void *);
+namespace EA { namespace UTFWin { namespace Color { unsigned int Lerp(unsigned int, unsigned int, float); } } }
+namespace SPUIHelpers { float GetElapsedSeconds(); }
+void * FUN_00e23900(void *, void *, void *);
+void * FUN_00e23950(void *, void *, void *);
+void * FUN_00e24370(void *, void *, void *);
 
+struct il2c_gm0_s00e21640 { void m(unsigned int); };
+typedef void (il2c_gm0_s00e21640::*il2c_gp0_s00e21640)(unsigned int);
+struct il2c_gm1_s00e21640 { void m(unsigned int); };
+typedef void (il2c_gm1_s00e21640::*il2c_gp1_s00e21640)(unsigned int);
 // @ 0x00e21640
 bool __fastcall cSPUIPosseItem_blink_for_a_motive(cSPUIPosseItem2* self, s32, void* window, int idx, float t)
 {
-  if (self->mDistress[idx - 1] == 2 /* kDistressHigh */) {
-    float scale = (self->mBlinkerScaleTo - self->mBlinkerScaleFrom) * t + self->mBlinkerScaleFrom;
-    u32 color = EA::UTFWin::Color::Lerp(self->mBlinkerColorFrom, self->mBlinkerColorTo, t);
-    ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, color);
-    SetWindowScale_00808210(window, scale);
-    return true;
-  }
-  if (0.1f > t) {
-    ((void(__thiscall*)(void*, u32))(*(void***)window)[0x5c / 4])(window, 0xffffffff);
-    SetWindowScale_00808210(window, 1.0f);
-  }
-  return 0.1f <= t;
+    float t1001 = self->mBlinkerScaleFrom;
+    float v_l4 = (float)((((self->mBlinkerScaleTo) - t1001) * (float)t) + t1001);
+    bool t1010 = true;
+    if (*(int*)((char*)self + (int)idx*4 + 168) == 2) {
+        int t1015 = *(int*)(char*)window;
+        int t1016 = (int)EA::UTFWin::Color::Lerp((unsigned int)(self->mBlinkerColorFrom), (unsigned int)(self->mBlinkerColorTo), (float)((float)t));
+        int t1020 = (int)window;
+        (((il2c_gm0_s00e21640*)(t1020))->*(*(il2c_gp0_s00e21640*)&(*(int*)((char*)t1015 + 92))))((unsigned int)(t1016));
+        SetWindowScale_00808210((void*)window, (float)v_l4);
+        return t1010;
+    }
+    if ((float)(0.1f) > (float)t) {
+        t1010 = false;
+        (((il2c_gm1_s00e21640*)window)->*(*(il2c_gp1_s00e21640*)&(*(int*)((char*)*(int*)(char*)window + 92))))((unsigned int)((-1)));
+        SetWindowScale_00808210((void*)window, (float)((float)1));
+    }
+    return t1010;
 }
 
 // @ 0x00e21700
@@ -2805,38 +2820,57 @@ __declspec(noinline) void* __cdecl FUN_00e23950(void* first, void* last, void* o
   return out;
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_gm0_s00e239a0 { void m(); };
+typedef void (il2c_gm0_s00e239a0::*il2c_gp0_s00e239a0)();
+struct il2c_vc1_s00e239a0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual int s45();
+};
 // @ 0x00e239a0
 void __fastcall FUN_00e239a0(void* self, void* dummy, s32 idx, s32 level)
 {
-  (void)dummy;
-  ((TFv)(*(void***)self)[0xd8 / 4])(self);
-  *(s32*)((char*)self + 0xa8 + (idx - 1) * 4) = level;
-  s32 distress0 = *(s32*)((char*)self + 0xa8);
-  u8 flag = ((TFb)(*(void***)self)[0xb4 / 4])(self);
-  u8 b3 = (u8)(distress0 == 2);
-  if (flag) {
-    ((cSPUIPosseItem_s00e2_1880*)self)->SetBlinkerMotive(1, (u8)(*(s32*)((char*)self + 0xa8) == 2));
-  }
-  u8 b4 = b3;
-  if (!b3 && *(s32*)((char*)self + 0xa8) != 2) b4 = 0;
-  ((cSPUIPosseItem_s00e2_1880*)self)->SetBlinkerMotive(0, (u8)(*(s32*)((char*)self + 0xa8) == 2));
-  if (!b4) return;
-  if (*(float*)((char*)self + 0xd0) == *(float*)0x1485378) {
-    *(float*)((char*)self + 0xc8) = *(float*)0x13eb95c;
-    *(float*)((char*)self + 0xd0) = SPUIHelpers::GetElapsedSeconds();
-  }
-  s32 st = *(s32*)((char*)self + 0x94);
-  if (st == 1 || st == 2) {
-    *(float*)((char*)self + 0xc0) = *(float*)0x1485544;
-    *(float*)((char*)self + 0xc4) = *(float*)0x1485720;
-    *(s32*)((char*)self + 0xb8) = 0x60ff0000;
-    *(s32*)((char*)self + 0xbc) = (s32)0xd0ff0000;
-  } else {
-    *(float*)((char*)self + 0xc0) = *(float*)0x1485720;
-    *(s32*)((char*)self + 0xb8) = -1;
-    *(s32*)((char*)self + 0xbc) = 0xffff3f00;
-    *(float*)((char*)self + 0xc4) = *(float*)0x13ec4b4;
-  }
+    int t1003 = (int)self;
+    (((il2c_gm0_s00e239a0*)self)->*(*(il2c_gp0_s00e239a0*)&(*(int*)((char*)*(int*)t1003 + 216))))();
+    *(int*)((char*)t1003 + (int)idx*4 + 168) = (int)level;
+    unsigned char t1016 = (unsigned char)((int)(*(int*)((char*)t1003 + 172)) == 2);
+    if ((unsigned char)((int)((il2c_vc1_s00e239a0*)t1003)->s45()) != (unsigned char)0) {
+        ((cSPUIPosseItem_s00e2_1880*)t1003)->SetBlinkerMotive(1, (char)((unsigned char)(unsigned char)((int)(*(int*)((char*)t1003 + 172)) == 2)));
+    }
+    if (t1016 != 0 || *(int*)((char*)t1003 + 168) == 2) {
+        t1016 = 1;
+    }
+    _ReadWriteBarrier();
+    ((cSPUIPosseItem_s00e2_1880*)t1003)->SetBlinkerMotive(0, (char)((unsigned char)(unsigned char)((int)(*(int*)((char*)t1003 + 168)) == 2)));
+    if (t1016 != 0) {
+        if (!(*(float*)((char*)t1003 + 208) != (float)(0.0f))) {
+            *(float*)((char*)t1003 + 200) = (float)(float)(3.0f);
+            *(float*)((char*)t1003 + 208) = (float)(float)SPUIHelpers::GetElapsedSeconds();
+        }
+        int t1038 = *(int*)((char*)t1003 + 148);
+        if (t1038 != 1) {
+            if (t1038 != 2) {
+                *(float*)((char*)t1003 + 192) = (float)(float)(1.0f);
+                *(int*)((char*)t1003 + 184) = (int)((-1));
+                *(int*)((char*)t1003 + 188) = (int)((-49408));
+                *(float*)((char*)t1003 + 196) = (float)(float)(0.9f);
+                return;
+            }
+        }
+        *(float*)((char*)t1003 + 192) = (float)(float)(0.75f);
+        *(int*)((char*)t1003 + 184) = 1627324416;
+        *(int*)((char*)t1003 + 188) = (int)((-788594688));
+        *(float*)((char*)t1003 + 196) = (float)(float)(1.0f);
+    }
 }
 
 // @ 0x00e23ae0
@@ -3184,31 +3218,51 @@ __declspec(noinline) void* __cdecl FUN_00e24310(void** out, RefPairIter_e24310 f
   return out;
 }
 
+struct il2c_vc0_s00e24370 {
+    virtual void s0();
+};
+struct il2c_vc1_s00e24370 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00e24370 {
+    virtual void s0();
+};
+struct il2c_vc3_s00e24370 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00e24370
 __declspec(noinline) void* __cdecl FUN_00e24370(void* first, void* last, void* out)
 {
-  if (last == first) return out;
-  do {
-    void* src = (char*)last - 8;
-    void* dst = (char*)out - 8;
-    last = src;
-    out = dst;
-    Ref ns0 = *(Ref*)src;
-    Ref os0 = *(Ref*)dst;
-    if (ns0 != os0) {
-      if (ns0) ((TFv)(*(void***)ns0)[0])(ns0);
-      *(Ref*)dst = ns0;
-      if (os0) ((TFv)(*(void***)os0)[1])(os0);
+    int t1034;
+    if ((*(int*)&last) != (int)first) {
+        do {
+            (*(int*)&last) = (int)((*(int*)&last) - 8);
+            int t1006 = *(int*)((char*)((*(int*)&last)));
+            (*(int*)&out) = (int)((*(int*)&out) - 8);
+            int t1007 = *(int*)((char*)((*(int*)&out)));
+            if (t1006 != t1007) {
+                if (t1006 != 0) {
+                    ((il2c_vc0_s00e24370*)t1006)->s0();
+                }
+                *(int*)((char*)((*(int*)&out))) = t1006;
+                if (t1007 != 0) {
+                    ((il2c_vc1_s00e24370*)t1007)->s1();
+                }
+            }
+            int t1020 = *(int*)((char*)((*(int*)&last)) + 4);
+            int t1021 = *(int*)((char*)((*(int*)&out)) + 4);
+            if (t1020 != t1021) {
+                if (t1020 != 0) {
+                    ((il2c_vc2_s00e24370*)t1020)->s0();
+                }
+                *(int*)((char*)((*(int*)&out)) + 4) = t1020;
+                if (t1021 != 0) {
+                    ((il2c_vc3_s00e24370*)t1021)->s1();
+                }
+            }
+        } while ((*(int*)&last) != (int)first);
     }
-    Ref ns1 = *(Ref*)((char*)src + 4);
-    Ref os1 = *(Ref*)((char*)dst + 4);
-    if (ns1 != os1) {
-      if (ns1) ((TFv)(*(void***)ns1)[0])(ns1);
-      *(Ref*)((char*)dst + 4) = ns1;
-      if (os1) ((TFv)(*(void***)os1)[1])(os1);
-    }
-  } while (last != first);
-  return out;
+    return (void*)((int)((*(int*)&out)));
 }
 
 // heap element: a pair of intrusive pointers, compared through a function pointer taking element pointers

@@ -26,6 +26,7 @@
 #include "Simulator/cSpatialObject.h"
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
+#include "EA/Variant.h"
 void* Info_AddOffset(SP::cDataSerializerGeneric*);
 extern "C" void FUN_00ac8750();
 namespace Simulator { class ISerializerWriteStream; bool WriteObjectPtr_0179c807(ISerializerWriteStream* stream, void* data); }
@@ -440,30 +441,48 @@ extern "C" int __fastcall FUN_00c3efb0(char* self, int edx_unused)
     int t1018 = (int)(t1003_r);
     return (int)(t1018);
 }
+namespace SP { class cPropertyList; }
+namespace SP { bool GetFloatProperty(SP::cPropertyList const *, unsigned int, float &); }
+namespace SP { bool GetPropertyAsUint32(SP::cPropertyList const *, unsigned int, unsigned int *); }
 
+struct il2c_vc0_s00c3f040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
+struct il2c_vc1_s00c3f040 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int);
+};
 // @ 0x00c3f040
 bool cGameplayMarker::InitFromDefinition(void* pData, int a, int b)
 {
-    if (!((SP::cGameData_s00b1_81d0*)this)->Init(pData, a, b))
-        return false;
-
-    void* pDefinition = *(void**)((uint8_t*)pData + 0xc);
-    if (pDefinition == nullptr)
+    if ((unsigned char)((int)((SP::cGameData_s00b1_81d0*)(int)this)->Init((void *)pData, (int)a, (int)b)) != (unsigned char)0) {
+        int t1011 = *(int*)((char*)pData + 12);
+        if (t1011 != 0) {
+            if ((unsigned char)((int)((il2c_vc0_s00c3f040*)t1011)->s9((int)((-2102368585)), ((int)&b))) != (unsigned char)0) {
+                if (*(unsigned short*)((char*)b + 18) == 10) {
+                    *(int*)((char*)this + 264) = *(int*)((int)((EA::Variant*)b)->GetUint32());
+                }
+            }
+            int t1023 = *(int*)((char*)pData + 12);
+            if (t1023 != 0) {
+                if ((unsigned char)((int)((il2c_vc1_s00c3f040*)t1023)->s9(696459020, ((int)&b))) != (unsigned char)0) {
+                    if (*(unsigned short*)((char*)b + 18) == 10) {
+                        *(int*)((char*)this + 276) = *(int*)((int)((EA::Variant*)b)->GetUint32());
+                    }
+                }
+            }
+            if (*(int*)((char*)this + 264) == (-1072517601)) {
+                SP::GetPropertyAsUint32((SP::cPropertyList const *)((unsigned int)*(int*)((char*)pData + 12)), (unsigned int)(-387960703), (unsigned int *)((int)this + 284));
+                SP::GetFloatProperty((SP::cPropertyList const *)((unsigned int)*(int*)((char*)pData + 12)), (unsigned int)(-290501335), *(float*)((int)this + 288));
+                SP::GetPropertyAsUint32((SP::cPropertyList const *)((unsigned int)*(int*)((char*)pData + 12)), (unsigned int)(-948565433), (unsigned int *)((int)this + 292));
+            }
+        }
         return true;
-
-    int nValue = 0;
-    if (QueryProperty(pDefinition, 0x82b066b7, &nValue)) {
-        mNounData[0x44] = (uint8_t)nValue;
     }
-    if (QueryProperty(pDefinition, 0x29831f0c, &nValue)) {
-        mNounData[0x50] = (uint8_t)nValue;
-    }
-    if (mNounData[0x44] == 0x1f) {
-        SP::GetPropertyAsUint32((const SP::cPropertyList*)pDefinition, 0xe8e03081, (uint32_t*)(mNounData + 0x58));
-        SP::GetFloatProperty((const SP::cPropertyList*)pDefinition, 0xeeaf4d29, *(float*)(mNounData + 0x5c));
-        SP::GetPropertyAsUint32((const SP::cPropertyList*)pDefinition, 0xc7760a47, (uint32_t*)(mNounData + 0x60));
-    }
-    return true;
+    return false;
 }
 // @ 0x01339640
 void FUN_01339640()

@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
-00e0ab30 101 ramp range test: the two callee calls and the 0/vMax comparison are reconstructed, but x87 argument passing and the return ladder differ, and ours faults where the original returns under equiv (118 vs 108 B); equiv FAIL flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e0af90 498 bounding-screen rect placement: matrix copy, per-axis max/min clamps, the v4C/v0C lookup and all six Set calls are reconstructed, but the copied matrix lives at different frame offsets and codegen differs (591 vs 644 B); equiv UNSUPPORTED (0 valid inputs) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e0b2c0 98 schedule: minimap helper emitted 127 vs 137 bytes and L2 proof was inconclusive. Earlier: camera-facing sprite basis: atan2/sqrt/sin/cos formula and the three output lanes match; x87 operand scheduling and one float/double promotion differ (127 vs 137 B); equiv PASS flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00e0b580 676 flags: /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS-
