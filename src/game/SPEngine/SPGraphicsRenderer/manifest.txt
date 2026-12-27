@@ -13,6 +13,7 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RenderSettings@RendererImpl@@QAEXD@Z  0075de80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?NumLayers@RendererImpl@@QAEHXZ  0075e330  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?LayerInfoAt@RendererImpl@@QAEPAXH@Z  0075e370  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?InitArenaSystem@RendererImpl@@QAE_NXZ  0075e4f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Copy@Elem@@QAEPAU1@PAU1@@Z  0075ee90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?ClearAllLayers@RendererImpl@@QAEXXZ  007603e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?GetDisplayName@@YGXH@Z  0075da90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
@@ -50,3 +51,7 @@
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?FUN_0075e620@cFloatPropertyInfo@@QAE_NXZ  0075e620  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ??4cLayerInfo@SP@@QAEAAU01@ABU01@@Z  0075ed50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsRenderer.cpp  ?SetDisplayMode@RendererImpl@@QAEX_NHHH@Z  0075e900  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?Attach@cFloatPropertyInfo@@QAEXPAUcFloatPropListTarget@@@Z  0075e6d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?InitShaderGlobals@RendererImpl@@QAEXH@Z  0075eca0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?CopyElemRange@@YAPAURefElement_0075ef80@@PAU1@00@Z  0075eed0  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsRenderer.cpp  ?RegisterRenderProperties@RendererImpl@@QAE_NHHHH@Z  0075f030  /O2 /MD /Gy /EHsc /TP /arch:SSE2 /GS- /Isrc/game/include

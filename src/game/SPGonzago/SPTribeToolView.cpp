@@ -5,6 +5,9 @@
 #include "game/types.h"
 #include "SP/cPropertyManager.h"
 #include "SP/cTribe.h"
+#define STANDIN_CSPATIALOBJECTVIEW_2CA0
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/cCity.h"
 #include "EA/ResourceMan/Key.h"
 #include "SP/cGonzagoTimer.h"
@@ -830,70 +833,215 @@ void cTribeToolView_s00e9_2ca0::UpdateDamageState()
             tool->mPlacement.SetModelKey(key);
     }
 }
+namespace SP { class cGameTimeManager; }
+namespace SP { SP::cGameTimeManager * GameTimeManager(); }
+namespace SP { SP::eGameMode GetCurrentGameMode(); }
 
+extern "C" void __cdecl FUN_0116d858(...);
+struct il2c_vc0_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45();
+    virtual int s46(int);
+};
+struct il2c_vc1_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9();
+};
+struct il2c_vc2_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42();
+    virtual int s43();
+};
+struct il2c_vc3_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41();
+    virtual int s42();
+};
+struct il2c_vc4_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21();
+    virtual int s22();
+};
+struct il2c_vc5_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc6_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int, int, int, int);
+};
+struct il2c_vc7_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc8_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48();
+    virtual void s49(int, int, int, int);
+};
+struct il2c_vc9_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43();
+    virtual int s44();
+};
+struct il2c_vc10_s00e939c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, float);
+};
+extern "C" unsigned char g_01654c04[];
+struct C_00b31730_s00e939c0 { float FUN_00b31730(); };
+struct C_00c9d9e0_s00e939c0 { int FUN_00c9d9e0(); };
+template<class HsT> __forceinline HsT& hs_bind(HsT& x) { HsT& r = x; return r; }
 // @ 0x00e939c0
 void cBabySackView::HandleSimulationUpdate(int a, int b)
 {
-    cSpatialObjectView::HandleSimulationUpdate(a, b);
-
-    if (mpObject == 0)
-        return;
-    void* g = VC1(void*, mpObject, 0xb8, uint32_t, 0x116d858);
-    if (g == 0)
-        return;
-
-    void* h = sub_c9d9e0(g);
-    (void)h;
-    UpdateDamageState();
-
-    uint8_t vis = VC0(uint8_t, mpObject, 0x24);
-    void* t = VC0(void*, mpObject, 0xac);
-    if (t == 0 || ((FU32(t, 4) >> 0xe) & 1) == 0)
-        return;
-
-    if (mbDrawPerimeter)
-        FU32(t, 4) |= 4;
-    else
-        FU32(t, 4) &= ~2u;
-
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        uint8_t s = 0;
-        void* cur = SP_GetGameTerrainCursor();
-        if (cur)
-            s = VC0(uint8_t, cur, 0xa8);
-        bool cond = (vis != 0 && s == 0);
-        FU8(t, 0x5c) = 2;
-        if (cond)
-            FU32(t, 4) |= 8;
-        else
-            FU32(t, 4) &= ~8u;
+    unsigned char t1054;
+    int t1069, t29;
+    float t59;
+    ((::cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(a, b);
+    int t1009 = *(int*)&mpObject;
+    if (t1009 != 0) {
+        int t1016 = ((int)((il2c_vc0_s00e939c0*)t1009)->s46((int)((int)&FUN_0116d858)));
+        if (t1016 != 0) {
+            ((C_00c9d9e0_s00e939c0*)t1016)->FUN_00c9d9e0();
+            ((cTribeToolView_s00e9_2ca0*)this)->UpdateDamageState();
+            *(unsigned char*)&(b) = (unsigned char)((unsigned char)((int)((il2c_vc1_s00e939c0*)(*(int*)&mpObject))->s9()));
+            int t1038 = ((int)((il2c_vc2_s00e939c0*)mpObject)->s43());
+            if (t1038 != 0) {
+                if (((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)(hs_bind(t1038)) + 4)))) >> 14))) & (unsigned char)1)) != (unsigned char)0) {
+                    if (mbDrawPerimeter != 0) {
+                        *(int*)((char*)t1038 + 4) |= 4;
+                    } else {
+                        *(int*)((char*)t1038 + 4) &= (-3);
+                    }
+                    int il2c_f1 = 0;
+                    if ((int)SP::GetCurrentGameMode() == (int)g_01654c04) {
+                        unsigned char t1045 = 0;
+                        int t1046 = (int)SP_GetGameTerrainCursor();
+                        if (t1046 != 0) {
+                            t1046 = (int)((il2c_vc3_s00e939c0*)t1046)->s42();
+                            t1045 = (unsigned char)((unsigned char)t1046);
+                        }
+                        int il2c_f2 = 0;
+                        if ((unsigned char)b != (unsigned char)0) {
+                            if (t1045 == 0) {
+                                t1054 = 1;
+                                il2c_f2 = 1;
+                            }
+                        }
+                        if (il2c_f2 == 0) {
+                            t1054 = 0;
+                        }
+                        *(unsigned char*)((char*)t1038 + 92) = 2;
+                        if (t1054 != 0) {
+                            *(int*)((char*)t1038 + 4) |= 8;
+                            il2c_f1 = 1;
+                        }
+                        if (il2c_f1 == 0) {
+                            *(int*)((char*)t1038 + 4) &= (-9);
+                        }
+                    }
+                    if (((unsigned char)((unsigned char)(((int)((unsigned int)(((int)(*(int*)((char*)t1038 + 4)))) >> 15))) & (unsigned char)1)) != (unsigned char)0) {
+                        if (*(unsigned char*)((char*)((int)((C_00c9d9e0_s00e939c0*)t1016)->FUN_00c9d9e0()) + 1366) != 0) {
+                            if (((int)((il2c_vc4_s00e939c0*)t1016)->s22()) == 10) {
+                                t1069 = t1016 + 52;
+                                t29 = (-1285847721);
+                                ((il2c_vc6_s00e939c0*)(((int)(((int)((il2c_vc5_s00e939c0*)((t1016 + 52)))->s44())))))->s49(t1038, 0, 1, t29);
+                            } else {
+                                t1069 = t1016 + 52;
+                                t29 = 0;
+                                ((il2c_vc8_s00e939c0*)(((int)(((int)((il2c_vc7_s00e939c0*)t1069)->s44())))))->s49(t1038, 0, 1, t29);
+                            }
+                            *(float*)((char*)t1038 + 76) = 0.2f;
+                            *(float*)((char*)t1038 + 80) = 0.2f;
+                            *(float*)((char*)t1038 + 84) = 0.2f;
+                        }
+                        if (*(float*)((char*)t1038 + 140) > 0.0f) {
+                            ((::Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
+                            return;
+                        }
+                        ((::Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
+                        if (((unsigned char)(*(unsigned char*)((char*)(int)SP::GameTimeManager() + 72) & 1)) != 0) {
+                            t59 = (float)0;
+                        } else {
+                            t59 = ((float)((C_00b31730_s00e939c0*)(((int)(((int)SP::GameTimeManager())))))->FUN_00b31730());
+                        }
+                        ((il2c_vc10_s00e939c0*)(((int)(((int)((il2c_vc9_s00e939c0*)((t1016 + 52)))->s44())))))->s31(t1038, t59);
+                    }
+                }
+            }
+        }
     }
-
-    if (((FU32(t, 4) >> 0xf) & 1) == 0)
-        return;
-
-    if (FU8(sub_c9d9e0(g), 0x556) != 0) {
-        int v = VC0(int, g, 0x58);
-        void* p = VC0(void*, g, 0xb0);
-        if (v == 10)
-            VC4(void, p, 0xc4, void*, t, int, 0, int, 1, uint32_t, 0xb35b8557);
-        else
-            VC4(void, p, 0xc4, void*, t, int, 0, int, 1, uint32_t, 0);
-        FU32(t, 0x4c) = 0x3e4ccccd;
-        FU32(t, 0x50) = 0x3e4ccccd;
-        FU32(t, 0x54) = 0x3e4ccccd;
-    }
-
-    if (FF32(t, 0x8c) > 0.0f) {
-        ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(0, 0);
-        return;
-    }
-    ((Simulator::cSpatialObjectView*)this)->SetAnimationsRunning(1, 0);
-    float dt;
-    if ((FU8(SP::GameTimeManager(), 0x48) & 1) == 0)
-        dt = GameTimeManager_GetDelta(SP::GameTimeManager());
-    else
-        dt = 0.0f;
-    void* p = VC0(void*, g, 0xb0);
-    VC2(void, p, 0x7c, void*, t, float, dt);
 }

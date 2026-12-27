@@ -2592,6 +2592,7 @@ inline void VCallV(void* o, int off) {
 struct Vec8 {
     void* b; void* e; void* c; void* alloc;
     void* Emplace(void* pos, void* value);
+    struct P2* erase(struct P2* position);   // 0x0050e200
 };
 template <int N> inline void ScratchSlots_007fd090() { unsigned int slots[N]; }
 struct Elem_7fcf40 { unsigned first, second; };   // the 8-byte element (Pair8)
@@ -2624,20 +2625,67 @@ void* Vec8::Emplace(void* pos, void* value)
     return (Elem_7fcf40*)b + n;
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s007fcff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40();
+};
+struct il2c_vc1_s007fcff0 {
+    virtual void s0();
+    virtual int s1();
+};
+extern "C" unsigned char g_0164b414[];
+extern "C" unsigned char g_0164b418[];
+namespace SP { namespace Traits { class cIClassifierFactory; } }
+namespace eastl {
+    template <class K> struct less_s0056_df80;
+    class allocator_s0056_df80;
+    template <class T, class A> class vector_s0056_df80;
+    template <class T1, class T2> struct pair_s0056_df80;
+    template <class K, class T, class C, class A, class R> class vector_map_s0056_df80 {
+    public:
+        pair_s0056_df80<pair_s0056_df80<K, T>*, pair_s0056_df80<K, T>*> equal_range(const K& k);   // 0x0056f3e0
+    };
+}
+typedef eastl::vector_map_s0056_df80<unsigned int, SP::Traits::cIClassifierFactory*, eastl::less_s0056_df80<unsigned int>,
+    eastl::allocator_s0056_df80, eastl::vector_s0056_df80<eastl::pair_s0056_df80<unsigned int, SP::Traits::cIClassifierFactory*>, eastl::allocator_s0056_df80> > FactoryMap_s007fcff0;
 // @ 0x007fcff0
 extern "C" void RefCountRelease(void* p) throw(...)
 {
-    if (p == 0)
-        return;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n != 0 && (*(int*)((char*)n + 4) = *(int*)((char*)n + 4) - 1, *(int*)((char*)n + 4) == 0)) {
-        VCallV(p, 0xa0);
-        f_50e200(n);
-        VCallV(p, 4);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l40_a;
+    int dead_0[5];
+    int v_l44;
+    int dead_1[4];
+    if (p != 0) {
+        (((FactoryMap_s007fcff0*)g_0164b414)->*reinterpret_cast<void (FactoryMap_s007fcff0::*)(int*, void**)>(&FactoryMap_s007fcff0::equal_range))(&v_l16_i, &p);
+        if (v_l16_i != v_l12_40) {
+            v_l8 = v_l16_i;
+        } else {
+            v_l40_a = *(int*)g_0164b418;
+            v_l8 = v_l40_a;
+        }
+        v_l44 = *(int*)g_0164b418;
+        if (v_l8 != v_l44) {
+            *(int*)((char*)v_l8 + 4) = (int)(*(int*)((char*)v_l8 + 4) - 1);
+            if (*(int*)((char*)v_l8 + 4) == 0) {
+                ((il2c_vc0_s007fcff0*)p)->s40();
+                ((Vec8*)g_0164b414)->erase((P2*)v_l8);
+                ((il2c_vc1_s007fcff0*)p)->s1();
+            }
+        }
     }
 }
+#pragma optimize("", on)
 
 // @ 0x007fd090
 VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
@@ -2649,27 +2697,62 @@ VecMap8::InsertResult VecMap8::FindInsert(unsigned* key)
     return InsertResult(Emplace(found, key), true);
 }
 
+#pragma optimize("y", off)
+struct il2c_vc0_s007fd140 {
+    virtual int s0();
+};
+struct il2c_vc1_s007fd140 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38();
+    virtual int s39();
+};
+extern "C" unsigned char g_0164b414[];
+extern "C" unsigned char g_0164b418[];
 // @ 0x007fd140
 extern "C" void RefCountAdd(void* p) throw(...)
 {
-    if (p == 0)
-        return;
-    int c = 1;
-    void* node;
-    f_56f3e0(&node, &p);
-    void* n = (node == 0) ? 0 : node;
-    if (n == 0) {
-        void* v = p;
-        int cc = c;
-        ((VecMap8*)0)->FindInsert((unsigned*)&v);
-        VCallV(p, 0);
-    } else {
-        *(int*)((char*)n + 4) = *(int*)((char*)n + 4) + 1;
-        c = *(int*)((char*)n + 4);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l20;
+    int v_l28[2];
+    int v_l64_n;
+    int v_l60;
+    int dead_0_12[5];
+    int v_l36_i;
+    int v_l32;
+    int dead_1[8];
+    if ((*(int*)&p) != 0) {
+        v_l8 = 1;
+        (((FactoryMap_s007fcff0*)g_0164b414)->*reinterpret_cast<void (FactoryMap_s007fcff0::*)(int*, void**)>(&FactoryMap_s007fcff0::equal_range))(&v_l36_i, &p);
+        if (v_l36_i != v_l32) {
+            v_l12_40 = v_l36_i;
+        } else {
+            v_l60 = *(int*)g_0164b418;
+            v_l12_40 = v_l60;
+        }
+        v_l64_n = *(int*)g_0164b418;
+        if (v_l12_40 == v_l64_n) {
+            v_l20 = (*(int*)&p);
+            v_l16_i = v_l8;
+            (((VecMap8*)g_0164b414)->*reinterpret_cast<void (VecMap8::*)(int*, int*)>(static_cast<VecMap8::InsertResult (VecMap8::*)(unsigned*)>(&VecMap8::FindInsert)))(v_l28, &v_l20);
+            ((il2c_vc0_s007fd140*)(*(int*)&p))->s0();
+        } else {
+            *(int*)((char*)v_l12_40 + 4) = (int)(*(int*)((char*)v_l12_40 + 4) + 1);
+            v_l8 = *(int*)((char*)v_l12_40 + 4);
+        }
+        if (v_l8 == 1) {
+            ((il2c_vc1_s007fd140*)(*(int*)&p))->s39();
+        }
     }
-    if (c == 1)
-        VCallV(p, 0x9c);
 }
+#pragma optimize("", on)
 
 // ---- items of slice s007fd200 begin (byte-exact, lifted) ----
 struct il2c_vc0_s007fd200 {

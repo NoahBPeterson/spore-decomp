@@ -1072,34 +1072,45 @@ uint32_t HELPER_CEALayer3_s0115_a5b0::ProcessHeader(uint32_t header)
 }
 }}}  // namespace rw::audio::core
 
+struct il2c_vc0_s0115af60 {
+    virtual void s0();
+    virtual int s1(int);
+};
+extern "C" unsigned char g_014ce8b8[];
+extern "C" unsigned char g_016e61a8[];
+struct C_01170510_s0115af60 { void FUN_01170510(); };
 // @ 0x0115af60
 namespace rw { namespace audio { namespace core {
 int HELPER_CEALayer3_s0115_a5b0::Open(const void* data, unsigned size)
 {
-    if (mOpened)
-        FUN_01170510();
-    typedef int (__thiscall* OpenFn)(void*, unsigned);
-    const uint8_t* p = (const uint8_t*)data;
-    OpenFn fn = (OpenFn)vftable[1];
-    mOpened = 1;
-    mBufPtr = p;
-    mBufPtrBase = p;
-    int r = fn(this, *p);
-    if (r == -1)
-        return -1;
-    r = OpenSynth();
-    if (r < 0)
-        return -1;
-    if (mpDecodedFrame == 0) {
-        mFrameSamples = 0x240;
-        unsigned bytes = (unsigned)mChannels * 0x900;
-        mpDecodedFrame = (float*)((rw::audio::core::System*)gSystem)->Alloc(bytes, "EaLayer3DecodedFrame", 0x10, 0);
-        if (mpDecodedFrame == 0)
-            return -1;
+    int t1014;
+    if (mOpened != 0) {
+        ((C_01170510_s0115af60*)this)->FUN_01170510();
     }
-    mSynthState[0] = 1;
-    mSynthState[1] = 1;
-    FUN_01170500();
+    mOpened = 1;
+    *(int*)&mBufPtr = (int)data;
+    *(int*)&mBufPtrBase = (int)data;
+    if (((int)((il2c_vc0_s0115af60*)this)->s1((int)(((int)(*(unsigned char*)(char*)data))))) == (-1)) {
+        t1014 = (-1);
+        return t1014;
+    }
+    if (((int)((::CMpegBase*)this)->OpenSynth()) < 0) {
+        t1014 = (-1);
+        return t1014;
+    }
+    if ((int)mpDecodedFrame == 0) {
+        mFrameSamples = (unsigned short)(576);
+        int t1021 = mChannels;
+        int t1025 = (int)((rw::audio::core::System*)(((int)((int)(*(int*)g_016e61a8)))))->Alloc((unsigned int)(((int)(((int)(t1021 + ((int)(t1021 * 8)))) << 8))), (char const *)g_014ce8b8, 16, (EA::Allocator::ICoreAllocator *)0);
+        *(int*)&mpDecodedFrame = t1025;
+        if (t1025 == 0) {
+            t1014 = (-1);
+            return t1014;
+        }
+    }
+    *(unsigned char*)&mSynthState = 1;
+    *(unsigned char*)((char*)this + 45) = 1;
+    ((::CMpegBase*)this)->FUN_01170500();
     return 0;
 }
 }}}  // namespace rw::audio::core

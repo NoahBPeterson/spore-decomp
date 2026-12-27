@@ -1791,13 +1791,8 @@ int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
     WString_s00849f70 s;
     s.Str().sprintf(*(const wch**)fmt, (void*)((char*)&fmt + 4));
     if (s.mpBegin != s.mpEnd) {
-        int r = ((int(__thiscall*)(CommandServerView*, WString_s00849f70*))VFN(this, 0x50))(this, &s);
-        if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-            operator delete[](s.mpBegin);
-        return r;
+        return ((int(__thiscall*)(CommandServerView*, WString_s00849f70*, int))VFN(this, 0x50))(this, &s, *(int*)((char*)&fmt + 4));
     }
-    if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-        operator delete[](s.mpBegin);
     return 2;
 }
 
@@ -2307,17 +2302,31 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     return false;
 }
 
+struct C_00e5c780_s0068bec0 { void FUN_00e5c780(unsigned int, unsigned int); };
+struct il2c_bi_i_s0068bec0 { int m0; __forceinline il2c_bi_i_s0068bec0(int p0) { m0 = p0; } il2c_bi_i_s0068bec0(const il2c_bi_i_s0068bec0&); };
+union WalkFn_s0068bec0 { bool (ParamWalker::*typed)(char*, uint32, void*); void (ParamWalker::*lifted)(unsigned int, unsigned int, unsigned int); };
+union CmdEraseFn_s0068bec0 {
+    CommandServerImpl::CmdMap::CmdIter (CommandServerImpl::CmdMap::*iter)(CommandServerImpl::CmdMap::CmdIter);
+    void (CommandServerImpl::CmdMap::*lifted)(unsigned int, il2c_bi_i_s0068bec0);
+};
 // @ 0x0068bec0
 bool CommandServerImpl::UnregisterCommand(uint32 id)
 {
-    RbNode* it = &mCommandInfoMap.mAnchor;
-    mCommandInfoMap.Find(&it, &id);
-    RbNode* end = &mCommandInfoMap.mAnchor;
-    if (it == end)
-        return false;
-    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
-    mCommandInfoMap.erase(CmdMap::CmdIter(it));
-    return true;
+    int t1012;
+    int t1007 = (int)this + 4;
+    {
+        int v_l4;
+        ((C_00e5c780_s0068bec0*)t1007)->FUN_00e5c780((unsigned int)(((int)((int)&v_l4))), (unsigned int)(((int)((int)&id))));
+        t1012 = v_l4;
+    }
+    if (t1012 != ((int)((int)this + 8))) {
+        WalkFn_s0068bec0 walk; walk.typed = &ParamWalker::Walk;
+        (((ParamWalker*)this)->*walk.lifted)((unsigned int)(t1012 + 20), 0, 0);
+        CmdEraseFn_s0068bec0 erase; erase.iter = &CmdMap::erase;
+        (((CmdMap*)t1007)->*erase.lifted)((unsigned int)&id, il2c_bi_i_s0068bec0(t1012));
+        return true;
+    }
+    return false;
 }
 
 // eastl::map<uint32, Variant>::operator[]: the entry it inserts is a pair built from the key and an empty variant.

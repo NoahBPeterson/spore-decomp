@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/SPGonzago/SPBuildingLimitMeter.cpp  ?Init@cBuildingLimitMeter@SP@@QAE_NPAVIWindow@UTFWin@EA@@@Z  00d070f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

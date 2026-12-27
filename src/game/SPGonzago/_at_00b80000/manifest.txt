@@ -10,6 +10,7 @@
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8e090@cPlanetModel_s00b8_d190@@QAEPAUcKey3@@XZ  00b8e090  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?AssignRange@cPropertyList@@QAEXABUVec4@@@Z  00b8e3f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?EraseAllRules@cPropertyList@@QAEXXZ  00b8e830  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  ?Dtor@cPropertyList@@QAEXXZ  00b8e860  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?AssignCopy@PropertyList@port_00b8f030@@QAEXABU12@@Z  00b8f030  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f860@S@@QAEHXZ  00b8f860  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f9b0@S@@QAEXPAH@Z  00b8f9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
@@ -43,3 +44,5 @@
 ../src/game/SPGonzago/_at_00b80000.cpp  ?FUN_00b8f230@@YG_NPAVRecord@ResourceMan@EA@@PAPAUcPropertyList@@PAX2@Z  00b8f230  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?Write@PlanetData_s00b8db70@@QAEXPAVcIObjectDatabaseOStream@SP@@@Z  00b8db70  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00b80000.cpp  ?Ctor@cPropertyList@@QAEPAU1@XZ  00b8e180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  _FUN_00b8e0f0  00b8e0f0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00b80000.cpp  _FUN_00b8f470@16  00b8f470  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

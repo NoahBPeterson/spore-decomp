@@ -423,9 +423,14 @@ struct ChangeSet {
 };
 }  // namespace eastl_shim
 
-struct RbTree : eastl_shim::ChangeSet {
-    void* DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag); // 0x008dee90
+struct NodeRef_s008dee90 {    // the iterator DoInsertValueImpl returns
+    void* mpNode;
+    NodeRef_s008dee90(void* pNode) : mpNode(pNode) {}
 };
+struct RbTree : eastl_shim::ChangeSet {
+    NodeRef_s008dee90 DoInsertValueImpl(char* pPos, void* pValue, char flag); // 0x008dee90
+};
+typedef void (RbTree::*InsertOutFn_s008dee90)(void*, char*, void*, char);    // the result slot passed explicitly
 
 namespace EA {
 namespace ResourceMan {
@@ -917,7 +922,7 @@ class Manager_s008e_0eb0 { public:
     bool     SetKeyName(Key_s008e_0eb0* pKey, const wchar_t* pName);        // 0x008E1480
     bool     ForgetKeyName(Key_s008e_0eb0* pKey);                           // 0x008E14E0
     bool     SetTypename(uint32 nType, const wchar_t* pName);    // 0x008E1560
-    bool     ResetTypename(uint32 nType, const wchar_t* pName);  // 0x008E1610
+    bool     ResetTypename(uint32 nType);                        // 0x008E1610
     int      Shutdown();                                         // 0x008E1700
     void     Fn8e1930(uint32 nKey, uint32* pIds, uint32 nCount); // 0x008E1930
 };
@@ -1157,7 +1162,7 @@ WideStringVector& WideStringVector::operator=(const WideStringVector& x)
     }
     return *this;
 }
-// @ 0x00889880  basic_string<...>::RangeInitialize
+// 0x00889880 is defined at the end of the file
 extern "C" void* __cdecl memmove_thunk_011e0744(void* dst, const void* src, unsigned int n);   // 0x011e0744
 // eastl::hash_map<uint32, eastl::vector<uint32> > and hash_map<uint32, uint32> with core allocators, as the word-break
 // dictionary (0x00889d90) and the resource manager's type groups (0x008e1930) use them.
@@ -1416,6 +1421,9 @@ struct VecTable_s008899b0 {
     VecPolicy_s008899b0 mRehashPolicy;     // +0x10
     VecNodeAlloc_s008899b0 mAllocator;     // +0x1c
     VecTable_s008899b0(const VecTable_s008899b0& src);
+    VecTable_s008899b0& operator=(const VecTable_s008899b0& src);
+    void swap(VecTable_s008899b0* other);                            // 0x00889b40
+    void FUN_00889380(VecNode_s008899b0** buckets, unsigned int n);  // 0x00889380, frees the nodes
 };
 template <typename T> static __forceinline T* UninitCopyPod_s008899b0(const T* first, const T* last, T* dest)
 {
@@ -1465,6 +1473,24 @@ VecTable_s008899b0::VecTable_s008899b0(const VecTable_s008899b0& src)
     mpBucketArray = (VecNode_s008899b0**)eastl::gpEmptyBucketArray;
     mnElementCount = 0;
     mRehashPolicy.mnNextResize = 0;
+}
+
+// @ 0x00889c10
+// copy and swap
+VecTable_s008899b0& VecTable_s008899b0::operator=(const VecTable_s008899b0& src)
+{
+    if (this != &src) {
+        unsigned int storage[9];                                    // a VecTable_s008899b0, torn down by hand below
+        VecTable_s008899b0& temp = *(VecTable_s008899b0*)storage;
+        temp.VecTable_s008899b0::VecTable_s008899b0(src);
+        swap(&temp);
+        temp.FUN_00889380(temp.mpBucketArray, temp.mnBucketCount);
+        const unsigned int n = temp.mnBucketCount;
+        temp.mnElementCount = 0;
+        if (n > 1)
+            temp.mAllocator.mpCoreAllocator->Free(temp.mpBucketArray, n * 4 + 4);
+    }
+    return *this;
 }
 
 namespace EA { namespace ResourceMan { struct DbNode; } }
@@ -1543,9 +1569,7 @@ void AddWordBreakDictionaryWord(const wchar_t* text)
     }
 }
 
-// @ 0x00889b40  EA::Text::FontServer::AddFace
-// @ 0x00889c10  list<FontServer::FaceSource>::erase
-// @ 0x00889c80  EA::Text::GlyphCache::SetOption
+// 0x00889b40  EA::Text::FontServer::AddFace (not reconstructed here)
 
 // @ 0x008de1e0
 bool EA::ResourceMan::Manager::ChangeNotificationInfoCompare::operator()(
@@ -2156,7 +2180,7 @@ AutoRefObj& AutoRefObj::operator=(const AutoRefObj& src)
 }
 
 // @ 0x008dee90
-void* RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
+NodeRef_s008dee90 RbTree::DoInsertValueImpl(char* pPos, void* pValue, char flag)
 {
     const EA::ResourceMan::Manager::ChangeNotificationInfoCompare* pCompare =
         reinterpret_cast<const EA::ResourceMan::Manager::ChangeNotificationInfoCompare*>(this);
@@ -2174,8 +2198,7 @@ void* RbTree::DoInsertValueImpl(void* p2, char* pPos, void* pValue, char flag)
     }
     RBTreeInsert_009216a0(node, pPos, &mAnchor, doInsert);
     ++mnSize;
-    *static_cast<void**>(p2) = node;
-    return p2;
+    return NodeRef_s008dee90(node);
 }
 
 // @ 0x008def20
@@ -2836,7 +2859,7 @@ void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void*
         if (t1007 != *(int*)((char*)this + 8)) {
             t1007 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1007);
         } else {
-            ((RbTree*)this)->DoInsertValueImpl((void *)((unsigned int)&pValue), (char *)t1007, (void *)t1005, (char)0);
+            (((RbTree*)this)->*reinterpret_cast<InsertOutFn_s008dee90>(&RbTree::DoInsertValueImpl))((void *)((unsigned int)&pValue), (char *)t1007, (void *)t1005, (char)0);
             *(int*)(char*)pOut = (int)pValue;
             *(unsigned char*)((char*)pOut + 4) = 1;
             return (void*)pOut;
@@ -2862,7 +2885,7 @@ void* eastl_shim::ChangeSet::DoInsertValue(void* pOut, const void* pValue, void*
         }
     }
     if (t1021 != 0) {
-        ((RbTree*)this)->DoInsertValueImpl((void *)((unsigned int)&pValue), (char *)t1016, (void *)t1005, (char)0);
+        (((RbTree*)this)->*reinterpret_cast<InsertOutFn_s008dee90>(&RbTree::DoInsertValueImpl))((void *)((unsigned int)&pValue), (char *)t1016, (void *)t1005, (char)0);
         *(int*)(char*)pOut = (int)pValue;
         *(unsigned char*)((char*)pOut + 4) = 1;
         return (void*)pOut;
@@ -3307,23 +3330,24 @@ void EA::ResourceMan::DatabaseListImpl::Flush()
 // @ 0x008e08c0
 int ManagerImpl::Fn8e08c0(IntVecF* pOut, uint32 nKey)
 {
-    HashTable* pMap = &mResourceToRecordMap;
-    void* it[2];
-    pMap->find(it, &nKey);
-    if (it[0] != pMap->mpBucketArray[pMap->mnBucketCount]) {
-        uint32* pNode = reinterpret_cast<uint32*>(it[0]);
-        pOut->DoInsertFromIterator(pOut->mpEnd,
-            *reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 4),
-            *reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 8), nKey);
-        return static_cast<int>((*reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 8)
-                               - *reinterpret_cast<uint32**>(reinterpret_cast<char*>(pNode) + 4)) >> 2);
+    int map = (int)this + 84;    // mResourceToRecordMap: bucket array at +4, bucket count at +8
+    int node;
+    {
+        int it[2];
+        ((HashTable*)map)->find((void**)it, &nKey);
+        node = it[0];
     }
-    void** pEnd = reinterpret_cast<void**>(pOut->mpEnd);
-    if (reinterpret_cast<uint32*>(pEnd) < pOut->mpCap) {
-        pOut->mpEnd = reinterpret_cast<uint32*>(pEnd + 1);
-        if (pEnd) *reinterpret_cast<uint32*>(pEnd) = nKey;
+    if (node != *(int*)(*(int*)(map + 4) + *(int*)(map + 8) * 4)) {
+        pOut->DoInsertFromIterator(pOut->mpEnd, *(uint32**)(node + 4), *(uint32**)(node + 8), nKey);
+        return (*(int*)(node + 8) - *(int*)(node + 4)) >> 2;
+    }
+    uint32* pEnd = pOut->mpEnd;
+    if (pEnd < pOut->mpCap) {
+        pOut->mpEnd = pEnd + 1;
+        if (pEnd)
+            *pEnd = nKey;
     } else {
-        pOut->DoInsertValue(reinterpret_cast<uint32*>(pEnd), &nKey);
+        pOut->DoInsertValue(pEnd, &nKey);
     }
     return 1;
 }
@@ -3546,31 +3570,32 @@ void* HashTable::refKey(uint32 nKey)
     return pResult;
 }
 
+typedef void (HashTable::*Insert20OutFn_s008e0eb0)(void*, void*, void*);    // the result slot passed explicitly
 // @ 0x008e0eb0
 EA::ResourceMan::WString* HashTable::KeyNameOperatorIndex(EA::ResourceMan::Key* pKey)
 {
-    union {
-        void* it[2];
-        EA::ResourceMan::WString empty;
-    } u;
-    findKey(u.it, pKey);
+    int it[4];    // the lookup result, then the storage of the empty name
+    findKey((void**)it, pKey);
+    if (it[0] != (int)mpBucketArray[mnBucketCount])
+        return reinterpret_cast<EA::ResourceMan::WString*>(it[0] + 12);
 
-    if (u.it[0] != *endIterator())
-        return reinterpret_cast<EA::ResourceMan::WString*>(static_cast<uint8*>(u.it[0]) + 0xc);
-
-    u.empty.mpBegin = const_cast<wchar_t*>(gEmptyString16);
-    u.empty.mpEnd   = const_cast<wchar_t*>(gEmptyString16);
-    u.empty.mpCap   = const_cast<wchar_t*>(gEmptyString16 + 1);
-    EA::ResourceMan::KeyNamePair pair;
-    EA::ResourceMan::KeyNamePair* pPair = pair.construct(pKey, &u.empty);
-
-    ::new (u.it) HashInsert18Result(insertNode20(pPair, 0));
-
-    void* pBegin = pair.name.mpBegin;
-    void* pCap   = pair.name.mpCap;
-    FreeWStringBuffer(pBegin, pCap);
-
-    return reinterpret_cast<EA::ResourceMan::WString*>(static_cast<uint8*>(u.it[0]) + 0xc);
+    int empty = (int)gEmptyString16;
+    it[0] = empty;
+    it[1] = empty;
+    it[2] = (int)(gEmptyString16 + 1);
+    int pair[7];
+    int node = (int)((EA::ResourceMan::KeyNamePair*)pair)->construct(pKey, (EA::ResourceMan::WString*)it);
+    *(unsigned char*)&pKey = 0;    // the insert tag, in the parameter's slot
+    (this->*reinterpret_cast<Insert20OutFn_s008e0eb0>(static_cast<HashInsert18Result (HashTable::*)(void*, void*)>(&HashTable::insertNode20)))(it, (void*)node, *(void**)&pKey);
+    int begin = pair[3];
+    int size = pair[5] - begin;
+    int bytes = size & ~1;
+    int result = it[0] + 12;
+    if (bytes > 2) {
+        if (begin != 0)
+            operator delete[]((void*)begin);
+    }
+    return reinterpret_cast<EA::ResourceMan::WString*>(result);
 }
 
 // @ 0x008e0f50
@@ -3702,22 +3727,35 @@ bool ManagerImpl::SetKeyName(EA::ResourceMan::Key* pKey, const wchar_t* pName)
     return true;
 }
 
+// erase(iterator) as its callers build the argument: constructed straight into the argument slot.
+struct EraseArg_s008e14e0 {
+    int mNode, mBucket;
+    __forceinline EraseArg_s008e14e0(const int& node, const int& bucket) { mNode = node; mBucket = bucket; }
+    EraseArg_s008e14e0(const EraseArg_s008e14e0&);
+};
+typedef void (HashTable::*Erase20Fn_s008e14e0)(void*, EraseArg_s008e14e0);    // the first argument takes the result
+typedef void (HashTable::*Erase1cFn_s008e1610)(void*, EraseArg_s008e14e0);
 // @ 0x008e14e0
 bool EA::ResourceMan::Manager_s008e_0eb0::ForgetKeyName(Key_s008e_0eb0* pKey)
 {
     mNameMutex.Lock(*(const unsigned int*)(reinterpret_cast<const char*>(g_1436ab8)));
 
-    void* pFound[2];
-    mKeyNameMap.findKey(pFound, pKey);
+    int pFound[2];
+    mKeyNameMap.findKey((void**)pFound, pKey);
 
-    bool bFound = (pFound[0] != *mKeyNameMap.endIterator());
-    if (bFound) {
-        EraseIter20 it = { (EraseNode20*)pFound[0], (EraseNode20**)pFound[1] };
-        ((HashTable*)&mKeyNameMap)->DoErase20(it);
+    int table = (int)&mKeyNameMap;    // bucket array at +4, bucket count at +8
+    int count = *(int*)(table + 8);
+    int buckets = *(int*)(table + 4);
+    int node = pFound[0];
+    if (node != *(int*)(buckets + count * 4)) {
+        (((HashTable*)&mKeyNameMap)->*reinterpret_cast<Erase20Fn_s008e14e0>(&HashTable::DoErase20))(
+            pFound, EraseArg_s008e14e0(node, pFound[1]));
+        mNameMutex.Unlock();
+        return true;
     }
 
     mNameMutex.Unlock();
-    return bFound;
+    return false;
 }
 
 // @ 0x008e1560
@@ -3746,25 +3784,24 @@ bool EA::ResourceMan::Manager_s008e_0eb0::SetTypename(uint32 nType, const wchar_
 }
 
 // @ 0x008e1610
-bool EA::ResourceMan::Manager_s008e_0eb0::ResetTypename(uint32 nType, const wchar_t* pName)
+bool EA::ResourceMan::Manager_s008e_0eb0::ResetTypename(uint32 nType)
 {
     mNameMutex.Lock(*(const unsigned int*)(reinterpret_cast<const char*>(g_1436ab8)));
 
-    void* pFound[2];
-    mTypenameMap.findU32(pFound, &nType);
+    int pFound[2];
+    mTypenameMap.findU32((void**)pFound, &nType);
 
-    if (pFound[0] != *mTypenameMap.endIterator()) {
-        EraseIter1c it = { (EraseNode1c*)pFound[0], (EraseNode1c**)pFound[1] };
-        ((HashTable*)&mTypenameMap)->DoErase1c(it);
+    int table = (int)&mTypenameMap;    // bucket array at +4, bucket count at +8
+    int count = *(int*)(table + 8);
+    int buckets = *(int*)(table + 4);
+    int node = pFound[0];
+    if (node != *(int*)(buckets + count * 4)) {
+        (((HashTable*)&mTypenameMap)->*reinterpret_cast<Erase1cFn_s008e1610>(&HashTable::DoErase1c))(
+            pFound, EraseArg_s008e14e0(node, pFound[1]));
         mNameMutex.Unlock();
         return true;
     }
 
-    WString_s008e_0eb0* pStr = reinterpret_cast<WString_s008e_0eb0*>(reinterpret_cast< ::HashTable&>(mTypenameMap).refKey(reinterpret_cast<uint32>(&nType)));
-    const wchar_t* pEnd = pName;
-    while (*pEnd != 0)
-        ++pEnd;
-    ((eastl::basic_string<wchar_t, eastl::allocator>*)pStr)->assign(pName, pEnd);
     mNameMutex.Unlock();
     return false;
 }
@@ -4056,3 +4093,63 @@ EA::ResourceMan::Manager* EA::ResourceMan::GetManager()
 
 // globals this file uses, with the values the game starts with
 extern "C" char g_1436ab8[48] = { -1, -1, -1, -1, 82, 101, 115, 111, 117, 114, 99, 101, 47, 77, 103, 114, 0, 0, 0, 0, 82, 101, 115, 111, 117, 114, 99, 101, 47, 84, 101, 109, 112, 32, 84, 121, 112, 101, 73, 100, 32, 65, 114, 114, 97, 121, 0, 0 };  // 0x01436ab8
+
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct C_008891a0_s00889880 { void FUN_008891a0(); };          // vector<string>::~vector
+struct C_00889300_s00889880 { void FUN_00889300(int other); };  // vector<string>::vector(const vector&)
+// Swaps two string vectors, through a temporary when their allocators differ.
+struct WideStringVectorSwap_s00889880 { void Swap(int other); };
+// @ 0x00889880
+void WideStringVectorSwap_s00889880::Swap(int a4)
+{
+    char* self = (char*)this;
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1015;
+    int v_l20[5];
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1028;
+    t1002 = (int)((int)(self));
+    t1003 = (int)(*(int*)((char*)(t1002) + 12));
+    if (t1003 == (int)*(int*)((char*)((int)(a4)) + 12)) {
+        t1006 = (int)(*(int*)((char*)(t1002) + 16));
+        if (t1006 == (int)*(int*)((char*)((int)(a4)) + 16)) {
+            t1007 = (int)(*(int*)((char*)((int)(a4))));
+            t1008 = (int)(*(int*)((char*)(t1002)));
+            *(int*)((char*)(t1002)) = (int)(t1007);
+            *(int*)((char*)((int)(a4))) = (int)(t1008);
+            _ReadWriteBarrier();
+            t1009 = (int)(*(int*)((char*)(t1002) + 4));
+            _ReadWriteBarrier();
+            t1010 = (int)(*(int*)((char*)((int)(a4)) + 4));
+            *(int*)((char*)(t1002) + 4) = (int)(t1010);
+            *(int*)((char*)((int)(a4)) + 4) = (int)(t1009);
+            _ReadWriteBarrier();
+            t1011 = (int)(*(int*)((char*)((int)(a4)) + 8));
+            t1012 = (int)(*(int*)((char*)(t1002) + 8));
+            *(int*)((char*)(t1002) + 8) = (int)(t1011);
+            *(int*)((char*)((int)(a4)) + 8) = (int)(t1012);
+            return;
+        }
+    }
+    t1015 = (int)((int)&v_l20);
+    ((C_00889300_s00889880*)t1015)->FUN_00889300(t1002);
+    t1019 = (int)(t1002);
+    *(WideStringVector*)t1019 = *(const WideStringVector*)a4;
+    t1023 = (int)((int)&v_l20);
+    t1024 = (int)((int)(a4));
+    *(WideStringVector*)t1024 = *(const WideStringVector*)t1023;
+    t1028 = (int)((int)&v_l20);
+    ((C_008891a0_s00889880*)t1028)->FUN_008891a0();
+    return;
+}

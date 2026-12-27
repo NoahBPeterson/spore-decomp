@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_01062ff0.cpp  ?FUN_01062ff0@cSPUIPanel_s01062ff0@@QAEXHHHH@Z  01062ff0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

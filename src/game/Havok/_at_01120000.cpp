@@ -35,6 +35,23 @@ typedef int  int32_t;
 // ===================================================================================================
 // slice s0111ffc0 (MOPP compiler core, cost helpers, winged-edge / GJK group)
 // ===================================================================================================
+struct MoppChainNode; struct MoppCompiler_s0111_ffc0 { MoppChainNode* buildNode(MoppChainNode* parent, const int* primList, int side, int depth); };   // 0x0111ffc0
+
+class Dummy;
+template<class KEY> class hkPointerMapBase {
+public:
+    hkPointerMapBase();
+    ~hkPointerMapBase();
+    void insert(KEY k, KEY v);
+    Dummy* findKey(KEY k) const;
+    KEY getWithDefault(KEY k, KEY def) const;
+};
+
+// hkUnaryAction / hkBinaryAction constructors (RenderWare/_at_01200000.cpp)
+extern "C" int __fastcall FUN_0120b890(char* self, int edx_unused, int a4, int a8);
+extern "C" int __fastcall FUN_0120b960(char* self, int edx_unused, int a4, int a8, int a12);
+struct ActionCtor_s0120b890 {};
+
 namespace s0111ffc0 {
 
 typedef float hkReal;
@@ -204,84 +221,110 @@ void hkCollideTriangleUtil_calcBarycentric(const hkVector4_s0112& p, const hkVec
                                            const hkVector4_s0112& b, const hkVector4_s0112& c, float* out);
 extern "C" const hkVector4_s0112 hkVector4_zero;   // 0x016E42D0
 
+struct il2c_vc0_s011202d0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc1_s011202d0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc2_s011202d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3();
+};
+struct il2c_vc3_s011202d0 {
+    virtual int s0(int, int);
+};
+struct il2c_vc4_s011202d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual void s4(int, int, int);
+};
+struct il2c_vc5_s011202d0 {
+    virtual void s0();
+    virtual void s1(int);
+};
+extern "C" unsigned char g_016e4178[];
 // @ 0x011202d0
 MoppChainNode* MoppCompiler::compile(MoppInterface* ifaceB, int arg2, MoppContainerA* ifaceA,
                                      void* source, uint32_t* arena)
 {
-    this->m_source = source;
-    this->m_ifaceB = ifaceB;
-    this->m_i20 = arg2;
-    this->m_ifaceA = ifaceA;
-
-    int numChildren = ifaceB->getNumSomething();
-    int numPrims = *(int*)((char*)source + 4);
-    uint32_t arena0 = arena[0];
-
-    this->m_log2Children = 0;
-    if (numChildren != 0)
-    {
-        int n = numChildren;
-        int bits = 0;
-        do { n >>= 1; ++bits; } while (n != 0);
-        this->m_log2Children = bits;
+    int v_l28[7];
+    int t1029;
+    int t1006 = (int)this;
+    *(int*)((char*)t1006 + 8) = (int)source;
+    *(int*)((char*)t1006 + 40) = (int)ifaceB;
+    *(int*)((char*)t1006 + 32) = (int)arg2;
+    *(int*)((char*)t1006 + 36) = (int)ifaceA;
+    int t1011 = (int)((il2c_vc0_s011202d0*)ifaceB)->s2();
+    int t1016 = 0;
+    (v_l28[2]) = (int)(((int)(*(int*)((char*)source + 4))));
+    (v_l28[1]) = t1011;
+    (v_l28[0]) = (int)(((int)(*(int*)(char*)arena)));
+    *(int*)((char*)t1006 + 56) = t1016;
+    if (t1011 != t1016) {
+        int t1018 = 0;
+        do {
+            t1011 = t1011 >> 1;
+            t1018 = t1018 + 1;
+        } while (t1011 != t1016);
+        *(int*)((char*)t1006 + 56) = t1018;
     }
-
-    this->m_freeA = 0;
-    this->m_freeACount = 0;
-    uint8_t* spanA = (uint8_t*)arena[1];
-    for (int i = 0; i < 0x400; ++i)
-    {
-        uint8_t* n0 = spanA;
-        *(uint32_t*)n0 = (uint32_t)(uintptr_t)this->m_freeA;
-        this->m_freeACount += 1;
-        *(uint32_t*)(n0 + 0xf8) = (uint32_t)(uintptr_t)n0;
-        this->m_freeACount += 1;
-        *(uint32_t*)(n0 + 0x1f0) = (uint32_t)(uintptr_t)(n0 + 0xf8);
-        this->m_freeACount += 1;
-        *(uint32_t*)(n0 + 0x2e8) = (uint32_t)(uintptr_t)(n0 + 0x1f0);
-        this->m_freeA = (MoppChainNode*)(n0 + 0x2e8);
-        this->m_freeACount += 1;
-        spanA += 0x3e0;
-    }
-
-    this->m_freeB = 0;
-    this->m_freeBCount = 0;
-    uint8_t* spanB = (uint8_t*)arena[2];
-    for (int i = 0; i < 0x400; ++i)
-    {
-        uint8_t* n0 = spanB;
-        *(uint32_t*)n0 = (uint32_t)(uintptr_t)this->m_freeB;
-        this->m_freeBCount += 1;
-        *(uint32_t*)(n0 + 0xbc) = (uint32_t)(uintptr_t)n0;
-        this->m_freeBCount += 1;
-        *(uint32_t*)(n0 + 0x178) = (uint32_t)(uintptr_t)(n0 + 0xbc);
-        this->m_freeBCount += 1;
-        *(uint32_t*)(n0 + 0x234) = (uint32_t)(uintptr_t)(n0 + 0x178);
-        this->m_freeB = (MoppChainNode*)(n0 + 0x234);
-        this->m_freeBCount += 1;
-        spanB += 0x2f0;
-    }
-
-    this->m_numEntries = ifaceA->getNumSomething();
-    this->m_entries = (uint8_t*)ifaceA->getData();
-
-    int primCount = *(int*)((char*)this->m_source + 8) + 2;
-    hkMemory* mem = HK_MEMORY_AS(hkMemory);
-    uint8_t* entryArr = (uint8_t*)mem->allocate(primCount * 4, 0x25);
-
-    int listBuf[4];
-    this->m_scratch = listBuf;
-    listBuf[0] = 0;
-    listBuf[2] = 0;
-    listBuf[1] = primCount;
-    listBuf[3] = 0;
-
-    MoppChainNode* root = this->buildNode(0, listBuf, 0, 0);
-    ifaceA->addShape(root, (int)this, 0x2000, 0, 0);
-
-    this->m_scratch = 0;
-    mem->deallocate((void*)(uintptr_t)arena0);
-    return root;
+    *(int*)((char*)t1006 + 16) = t1016;
+    *(int*)((char*)t1006 + 20) = t1016;
+    int t1019 = *(int*)((char*)arena + 4);
+    int t1020 = 1024;
+    do {
+        *(int*)t1019 = *(int*)((char*)t1006 + 16);
+        *(int*)((char*)t1006 + 20) += 1;
+        *(int*)((char*)t1019 + 248) = t1019;
+        int t1022 = *(volatile int*)((char*)t1006 + 20);
+        *(volatile int*)((char*)t1006 + 20) = (t1022 + 1);
+        *(int*)((char*)t1019 + 496) = (t1019 + 248);
+        int t1027 = *(volatile int*)((char*)t1006 + 20) + 1;
+        *(volatile int*)((char*)t1006 + 20) = t1027;
+        int t1028 = t1019 + 744;
+        *(int*)t1028 = (t1019 + 496);
+        *(int*)((char*)t1006 + 16) = t1028;
+        int t1030 = ((int)(*(volatile int*)((char*)t1006 + 20))) + 1;
+        t1019 = t1019 + 992;
+        t1020 = t1020 - 1;
+        *(int*)((char*)t1006 + 20) = t1030;
+    } while (t1020 != 0);
+    *(int*)((char*)t1006 + 24) = t1016;
+    *(int*)((char*)t1006 + 28) = t1016;
+    int t1032 = *(int*)((char*)arena + 8);
+    int t1033 = 1024;
+    do {
+        *(int*)t1032 = *(int*)((char*)t1006 + 24);
+        *(int*)((char*)t1006 + 28) += 1;
+        *(int*)((char*)t1032 + 188) = t1032;
+        int t1035 = *(volatile int*)((char*)t1006 + 28);
+        *(volatile int*)((char*)t1006 + 28) = (t1035 + 1);
+        *(int*)((char*)t1032 + 376) = (t1032 + 188);
+        *(volatile int*)((char*)t1006 + 28) = (*(volatile int*)((char*)t1006 + 28) + 1);
+        int t1041 = t1032 + 564;
+        *(int*)t1041 = (t1032 + 376);
+        *(int*)((char*)t1006 + 24) = t1041;
+        int t1043 = ((int)(*(volatile int*)((char*)t1006 + 28))) + 1;
+        t1032 = t1032 + 752;
+        t1033 = t1033 - 1;
+        *(int*)((char*)t1006 + 28) = t1043;
+    } while (t1033 != 0);
+    *(int*)((char*)t1006 + 48) = ((int)((il2c_vc1_s011202d0*)ifaceA)->s2());
+    *(int*)((char*)t1006 + 52) = ((int)((il2c_vc2_s011202d0*)ifaceA)->s3());
+    int t1058 = *(int*)((char*)*(volatile int*)((char*)t1006 + 8) + 8) + 2;
+    int t1060 = (int)((il2c_vc3_s011202d0*)(((int)((int)(*(int*)g_016e4178)))))->s0((t1058 * 4), 37);
+    *(int*)((char*)t1006 + 12) = ((int)&v_l28[3]);
+    (v_l28[5]) = t1060;
+    (v_l28[4]) = t1058;
+    (v_l28[3]) = t1016;
+    (v_l28[6]) = t1016;
+    int t1066 = (int)((::MoppCompiler_s0111_ffc0*)t1006)->buildNode((::MoppChainNode*)t1016, (const int*)&v_l28, t1016, t1016);
+    ((il2c_vc4_s011202d0*)ifaceA)->s4(t1066, t1006, 8192);
+    *(int*)((char*)t1006 + 12) = t1016;
+    ((il2c_vc5_s011202d0*)(int)(*(int*)g_016e4178))->s1((v_l28[5]));
+    return (MoppChainNode*)t1066;
 }
 
 // @ 0x01120460
@@ -3881,30 +3924,42 @@ void hkMouseSpringAction_s01126f80::entityRemovedCallback(hkAction_s0120ae50* en
 	m_entity = 0;
 }
 
+struct il2c_vc0_s01127970 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+extern "C" unsigned char g_016e4178[];
 // @ 0x01127970
 hkAction_s01126f80* hkMouseSpringAction_s01126f80::clone(const hkArray<hkAction_s0120ae50*>& entities,
                                       const hkArray<hkPhantom*>& phantoms) const
 {
-	if (entities.m_size != 1 || phantoms.m_size != 0)
-		return 0;
-
-	void* mem = HK_MEMORY_AS(hkMemory)->allocate(0x50, 0x26);
-	((hkReferencedObject_s01126f80*)mem)->m_memSize = 0x50;
-	hkMouseSpringAction_s01126f80* spring = new (mem) hkMouseSpringAction_s01126f80(entities.m_data[0]);
-	spring->m_positionInRb.x = m_positionInRb.x;
-	spring->m_positionInRb.y = m_positionInRb.y;
-	spring->m_positionInRb.z = m_positionInRb.z;
-	spring->m_positionInRb.w = m_positionInRb.w;
-	spring->m_mousePosition.x = m_mousePosition.x;
-	spring->m_mousePosition.y = m_mousePosition.y;
-	spring->m_mousePosition.z = m_mousePosition.z;
-	spring->m_mousePosition.w = m_mousePosition.w;
-	spring->m_damping = m_damping;
-	spring->m_elasticity = m_elasticity;
-	spring->m_strength = m_strength;
-	spring->m_velocityDecay = m_velocityDecay;
-	spring->m_pUserData = m_pUserData;
-	return spring;
+    int t1004 = (int)this;
+    int il2c_f1 = 0;
+    if (*(int*)((char*)((int)((int)&entities)) + 4) == 1) {
+        if (((int)(*(int*)((char*)((int)((int)&phantoms)) + 4))) == 0) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        return (hkAction_s01126f80*)0;
+    }
+    int t1012 = (int)((il2c_vc0_s01127970*)(((int)((int)(*(int*)g_016e4178)))))->s4(80, 38);
+    *(unsigned short*)((char*)t1012 + 4) = 80;
+    int t1018 = (__assume(t1012 != 0), (int)new ((void*)t1012) hkMouseSpringAction_s01126f80(*(hkAction_s0120ae50**)*(int*)&entities));
+    *(int*)((char*)t1018 + 32) = (int)(((int)(*(int*)((char*)t1004 + 32))));
+    *(int*)((char*)t1018 + 36) = (int)(((int)(*(int*)((char*)t1004 + 36))));
+    *(int*)((char*)t1018 + 40) = (int)(((int)(*(int*)((char*)t1004 + 40))));
+    *(int*)((char*)t1018 + 44) = (int)(((int)(*(int*)((char*)t1004 + 44))));
+    *(int*)((char*)t1018 + 48) = (int)(((int)(*(int*)((char*)t1004 + 48))));
+    *(int*)((char*)t1018 + 52) = (int)(((int)(*(int*)((char*)t1004 + 52))));
+    *(int*)((char*)t1018 + 56) = (int)(((int)(*(int*)((char*)t1004 + 56))));
+    *(int*)((char*)t1018 + 60) = (int)(((int)(*(int*)((char*)t1004 + 60))));
+    *(int*)((char*)t1018 + 64) = (int)(((int)(*(int*)((char*)t1004 + 64))));
+    *(int*)((char*)t1018 + 68) = (int)(((int)(*(int*)((char*)t1004 + 68))));
+    *(int*)((char*)t1018 + 72) = (int)(((int)(*(int*)((char*)t1004 + 72))));
+    *(int*)((char*)t1018 + 76) = (int)(((int)(*(int*)((char*)t1004 + 76))));
+    *(int*)((char*)t1018 + 16) = (int)(((int)(*(int*)((char*)t1004 + 16))));
+    return (hkAction_s01126f80*)t1018;
 }
 
 // @ 0x01127A10
@@ -4472,29 +4527,44 @@ void hkSpringAction::applyAction(const hkStepInfo_s01127ee0& stepInfo)
     a->applyForce(stepInfo.m_deltaTime, lastForce, pointA);
 }
 
+struct il2c_vc0_s01128850 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+extern "C" unsigned char g_016e4178[];
+struct Spring_s01128850 {};
 // @ 0x01128850
 hkSpringAction* hkSpringAction::clone(const void* newEntities, const void* newPhantoms) const
 {
-    const int* entities = (const int*)newEntities;
-    const int* phantoms = (const int*)newPhantoms;
-    if (entities[1] == 2 && phantoms[1] == 0) {
-        hkSpringAction* a = (hkSpringAction*)HK_MEMORY_AS(hkMemoryVtbl)->alloc(0x60, 0x26);
-        *(unsigned short*)((char*)a + 4) = 0x60;
-        hkEntity_s01127ee0* e0 = *(hkEntity_s01127ee0**)entities[0];
-        hkEntity_s01127ee0* e1 = ((hkEntity_s01127ee0**)entities[0])[1];
-        new (a) hkSpringAction(e0, e1, *(unsigned int*)((const char*)this + 0x10));
-        char* d = (char*)a;
-        const char* s = (const char*)this;
-        *(hkVector4_s01126f80*)(d + 0x30) = *(const hkVector4_s01126f80*)(s + 0x30);
-        *(hkVector4_s01126f80*)(d + 0x40) = *(const hkVector4_s01126f80*)(s + 0x40);
-        *(float*)(d + 0x50) = *(const float*)(s + 0x50);
-        *(float*)(d + 0x54) = *(const float*)(s + 0x54);
-        *(float*)(d + 0x58) = *(const float*)(s + 0x58);
-        *(char*)(d + 0x5c) = *(const char*)(s + 0x5c);
-        *(char*)(d + 0x5d) = *(const char*)(s + 0x5d);
-        return a;
+    int t1004 = (int)this;
+    int il2c_f1 = 0;
+    if (*(int*)((char*)newEntities + 4) == 2) {
+        if (((int)(*(int*)((char*)newPhantoms + 4))) == 0) {
+            il2c_f1 = 1;
+        }
     }
-    return 0;
+    if (il2c_f1 == 0) {
+        return (hkSpringAction*)0;
+    }
+    int t1012 = (int)((il2c_vc0_s01128850*)(((int)((int)(*(int*)g_016e4178)))))->s4(96, 38);
+    *(unsigned short*)((char*)t1012 + 4) = 96;
+    int t1016 = *(int*)(char*)newEntities;
+    union { int (__fastcall* f)(char*, int, int, int, int); int (Spring_s01128850::*m)(int, int, int); } u = { &FUN_011285f0 };
+    int t1020 = (int)(((Spring_s01128850*)t1012)->*u.m)(*(int*)t1016, *(int*)((char*)t1016 + 4), *(int*)((char*)t1004 + 16));
+    *(int*)((char*)t1020 + 48) = (int)(((int)(*(int*)((char*)t1004 + 48))));
+    *(int*)((char*)t1020 + 52) = (int)(((int)(*(int*)((char*)t1004 + 52))));
+    *(int*)((char*)t1020 + 56) = (int)(((int)(*(int*)((char*)t1004 + 56))));
+    *(int*)((char*)t1020 + 60) = (int)(((int)(*(int*)((char*)t1004 + 60))));
+    *(int*)((char*)t1020 + 64) = (int)(((int)(*(int*)((char*)t1004 + 64))));
+    *(int*)((char*)t1020 + 68) = (int)(((int)(*(int*)((char*)t1004 + 68))));
+    *(int*)((char*)t1020 + 72) = (int)(((int)(*(int*)((char*)t1004 + 72))));
+    *(int*)((char*)t1020 + 76) = (int)(((int)(*(int*)((char*)t1004 + 76))));
+    *(int*)((char*)t1020 + 80) = (int)(((int)(*(int*)((char*)t1004 + 80))));
+    *(int*)((char*)t1020 + 84) = (int)(((int)(*(int*)((char*)t1004 + 84))));
+    *(int*)((char*)t1020 + 88) = (int)(((int)(*(int*)((char*)t1004 + 88))));
+    *(unsigned char*)((char*)t1020 + 92) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)t1004 + 92))));
+    *(unsigned char*)((char*)t1020 + 93) = (unsigned char)(((unsigned char)(*(unsigned char*)((char*)t1004 + 93))));
+    return (hkSpringAction*)t1020;
 }
 
 // ---------------------------------------------------------------- marker list
@@ -4561,12 +4631,16 @@ hkpSerializedDisplayMarkerList::~hkpSerializedDisplayMarkerList()
 }
 
 // ---------------------------------------------------------------- reorient action
-struct hkReorientBase {
+struct __declspec(novtable) hkReorientBase {
     virtual void vf();
     char pad04[0xc];
     unsigned int m_userData;             // +0x10
     char pad14[0xc];
-    hkReorientBase(hkRigidBody_s01127ee0* body, unsigned int ud);
+    __forceinline hkReorientBase(hkRigidBody_s01127ee0* body, unsigned int ud)
+    {
+        union { int (__fastcall* f)(char*, int, int, int); void (ActionCtor_s0120b890::*m)(void*, unsigned int); } u = { &FUN_0120b890 };
+        (((ActionCtor_s0120b890*)this)->*u.m)(body, ud);
+    }
 };
 
 // hkMemory as hkReorientAction::clone calls it, and the two hkArrays it is handed.
@@ -4605,8 +4679,9 @@ hkpReorientAction::hkpReorientAction(hkRigidBody_s01127ee0* body, const hkVector
 {
     m_rotationAxis = rotationAxis;
     m_upAxis = upAxis;
-    m_strength = strength;
-    m_damping = damping;
+    int* pStrength = (int*)&m_strength;
+    *pStrength = *(const int*)&strength;
+    *(int*)&m_damping = *(const int*)&damping;
 }
 
 // @ 0x011290b0
@@ -5018,6 +5093,11 @@ class hkBinaryAction : public hkAction_s01129d50
 {
 public:
     hkBinaryAction(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData);   // 0x0120b960
+    __forceinline void constructBase(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData)
+    {
+        union { int (__fastcall* f)(char*, int, int, int, int); void (ActionCtor_s0120b890::*m)(void*, void*, hkUint32); } u = { &FUN_0120b960 };
+        (((ActionCtor_s0120b890*)this)->*u.m)(a, b, userData);
+    }
     virtual void getEntities(hkArray<hkEntity_s01129d50*>& out);
     virtual void entityRemovedCallback(hkEntity_s01129d50* e);
     hkEntity_s01129d50* m_entityA;   // +0x18
@@ -5028,7 +5108,7 @@ class hkDashpotAction : public hkBinaryAction
 {
 public:
     HK_DECLARE_CLASS_ALLOCATOR_B(0x26)
-    hkDashpotAction(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData);
+    hkDashpotAction* construct(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData);
     virtual void applyAction(const hkStepInfo_s01129d50& stepInfo);
     virtual hkAction_s01129d50* clone(const hkArray<hkEntity_s01129d50*>& newEntities, const hkArray<hkPhantom_s01129d50*>& newPhantoms) const;
     hkVector4_s01129d50 m_point[2];
@@ -5042,7 +5122,7 @@ class __declspec(align(16)) hkAngularDashpotAction : public hkBinaryAction
 {
 public:
     HK_DECLARE_CLASS_ALLOCATOR_B(0x26)
-    hkAngularDashpotAction(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData);
+    hkAngularDashpotAction* construct(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData);
     virtual void applyAction(const hkStepInfo_s01129d50& stepInfo);
     virtual hkAction_s01129d50* clone(const hkArray<hkEntity_s01129d50*>& newEntities, const hkArray<hkPhantom_s01129d50*>& newPhantoms) const;
     hkQuaternion_s01129d50 m_rotation;
@@ -5191,13 +5271,25 @@ void hkDisableEntityCollisionFilter::entityRemovedCallback(hkEntity_s01129d50* e
 // =====================================================================================================
 
 // @ 0x01129f40
-hkDashpotAction::hkDashpotAction(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData)
-    : hkBinaryAction(a, b, userData)
+extern "C" unsigned char g_014a7038[];
+hkDashpotAction* hkDashpotAction::construct(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData)
 {
-    m_strength = 0.1f;
-    m_damping = 0.01f;
-    m_point[0].x = 0.0f; m_point[0].y = 0.0f; m_point[0].z = 0.0f; m_point[0].w = 0.0f;
-    m_point[1].x = 0.0f; m_point[1].y = 0.0f; m_point[1].z = 0.0f; m_point[1].w = 0.0f;
+    constructBase(a, b, userData);
+    int self = (int)this;
+    int zero = 0;
+    *(int*)self = (int)g_014a7038;
+    *(int*)(self + 64) = 1036831949;   // m_strength = 0.1f
+    *(int*)(self + 68) = 1008981770;   // m_damping = 0.01f
+    char* op1 = (char*)self + 44;
+    *(int*)op1 = zero;                 // m_point[0]
+    *(int*)(self + 40) = zero;
+    *(int*)(self + 36) = zero;
+    *(int*)(self + 32) = zero;
+    *(int*)(self + 60) = zero;         // m_point[1]
+    *(int*)(self + 56) = zero;
+    *(int*)(self + 52) = zero;
+    *(int*)(self + 48) = zero;
+    return this;
 }
 
 // @ 0x01129fc0
@@ -5257,20 +5349,43 @@ void hkDashpotAction::applyAction(const hkStepInfo_s01129d50& stepInfo)
     HK_TIMER_END();
 }
 
+struct il2c_vc0_s0112a200 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+extern "C" unsigned char g_016e4178[];
 // @ 0x0112a200
 hkAction_s01129d50* hkDashpotAction::clone(const hkArray<hkEntity_s01129d50*>& newEntities, const hkArray<hkPhantom_s01129d50*>& newPhantoms) const
 {
-    if (newEntities.m_size == 2 && newPhantoms.m_size == 0)
-    {
-        hkDashpotAction* c = new hkDashpotAction(newEntities.m_data[0], newEntities.m_data[1], m_userData);
-        memcpy(&c->m_point[0], &m_point[0], sizeof(hkVector4_s01129d50));
-        memcpy(&c->m_point[1], &m_point[1], sizeof(hkVector4_s01129d50));
-        memcpy(&c->m_strength, &m_strength, sizeof(float));
-        memcpy(&c->m_damping, &m_damping, sizeof(float));
-        memcpy(&c->m_impulse, &m_impulse, sizeof(hkVector4_s01129d50));
-        return c;
+    int t1004 = (int)this;
+    int il2c_f1 = 0;
+    if (*(int*)((char*)((int)((int)&newEntities)) + 4) == 2) {
+        if (((int)(*(int*)((char*)((int)((int)&newPhantoms)) + 4))) == 0) {
+            il2c_f1 = 1;
+        }
     }
-    return 0;
+    if (il2c_f1 == 0) {
+        return (hkAction_s01129d50*)0;
+    }
+    int t1012 = (int)((il2c_vc0_s0112a200*)(((int)((int)(*(int*)g_016e4178)))))->s4(96, 38);
+    *(unsigned short*)((char*)t1012 + 4) = 96;
+    int t1016 = *(int*)((char*)((int)((int)&newEntities)));
+    int t1020 = (int)((hkDashpotAction*)t1012)->construct((hkEntity_s01129d50*)*(int*)t1016, (hkEntity_s01129d50*)*(int*)((char*)t1016 + 4), *(int*)((char*)t1004 + 16));
+    *(int*)((char*)t1020 + 32) = (int)(((int)(*(int*)((char*)t1004 + 32))));
+    *(int*)((char*)t1020 + 36) = (int)(((int)(*(int*)((char*)t1004 + 36))));
+    *(int*)((char*)t1020 + 40) = (int)(((int)(*(int*)((char*)t1004 + 40))));
+    *(int*)((char*)t1020 + 44) = (int)(((int)(*(int*)((char*)t1004 + 44))));
+    *(int*)((char*)t1020 + 48) = (int)(((int)(*(int*)((char*)t1004 + 48))));
+    *(int*)((char*)t1020 + 52) = (int)(((int)(*(int*)((char*)t1004 + 52))));
+    *(int*)((char*)t1020 + 56) = (int)(((int)(*(int*)((char*)t1004 + 56))));
+    *(int*)((char*)t1020 + 60) = (int)(((int)(*(int*)((char*)t1004 + 60))));
+    *(int*)((char*)t1020 + 64) = (int)(((int)(*(int*)((char*)t1004 + 64))));
+    *(int*)((char*)t1020 + 68) = (int)(((int)(*(int*)((char*)t1004 + 68))));
+    *(int*)((char*)t1020 + 80) = (int)(((int)(*(int*)((char*)t1004 + 80))));
+    *(int*)((char*)t1020 + 84) = (int)(((int)(*(int*)((char*)t1004 + 84))));
+    *(int*)((char*)t1020 + 88) = (int)(((int)(*(int*)((char*)t1004 + 88))));
+    *(int*)((char*)t1020 + 92) = (int)(((int)(*(int*)((char*)t1004 + 92))));
+    return (hkAction_s01129d50*)t1020;
 }
 
 // =====================================================================================================
@@ -5304,15 +5419,25 @@ hkBool_s01129d50 hkConstrainedSystemFilter::isCollisionEnabled(const hkShapeRayC
 }
 
 // @ 0x0112a340
-hkBool_s01129d50 hkConstrainedSystemFilter::isCollisionEnabled(const hkWorldRayCastInput& input, const hkCollidable_s01129d50& c) const
+// hkConstrainedSystemFilter::isCollisionEnabled(const hkWorldRayCastInput&, const hkCollidable&), seen from the
+// interface subobject it is called through; the child filter's answer is returned in the second argument's slot.
+struct il2c_vc0_s0112a340 { virtual void s0(); virtual int s1(int, int, int); };
+struct hkRayFilterView_s0112a340 {
+    void* mPad;
+    char* m_otherFilter;     // +0x4
+    hkBool_s01129d50 isCollisionEnabled(int input, int collidable);
+};
+hkBool_s01129d50 hkRayFilterView_s0112a340::isCollisionEnabled(int input, int collidable)
 {
-    if (m_otherFilter != 0)
-    {
-        const hkRayCollidableFilter_s01129d50* f = static_cast<const hkRayCollidableFilter_s01129d50*>(m_otherFilter);
-        if (!f->isCollisionEnabled(input, c))
-            return false;
+    int t1002, t1007;
+    unsigned char result;
+    char* other = m_otherFilter;
+    if (other != 0 && (t1002 = collidable, t1007 = (int)((il2c_vc0_s0112a340*)(other + 20))->s1((int)&collidable, input, t1002), *(unsigned char*)t1007 == 0)) {
+        result = 0;
+    } else {
+        result = 1;
     }
-    return true;
+    return *(hkBool_s01129d50*)&result;
 }
 
 // @ 0x0112a3c0 -- lifted, byte-exact (source from match/slices/s0112a3c0/s0112a3c0.cpp).
@@ -5446,15 +5571,24 @@ extern "C" int __fastcall FUN_0112a430(char* self, int edx_unused, int a4, int a
 // =====================================================================================================
 
 // @ 0x0112a5c0
-hkAngularDashpotAction::hkAngularDashpotAction(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData)
-    : hkBinaryAction(a, b, userData)
+extern "C" unsigned char g_014a709c[];
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+__declspec(noinline) hkAngularDashpotAction* hkAngularDashpotAction::construct(hkEntity_s01129d50* a, hkEntity_s01129d50* b, hkUint32 userData)
 {
-    m_strength = 0.1f;
-    m_damping = 0.01f;
-    m_rotation.x = 0.0f;
-    m_rotation.y = 0.0f;
-    m_rotation.z = 0.0f;
-    m_rotation.w = 1.0f;
+    constructBase(a, b, userData);
+    int self = (int)this;
+    int& r = self;
+    *(int*)r = (int)g_014a709c;
+    _ReadWriteBarrier();
+    *(int*)(r + 48) = 1036831949;      // m_strength = 0.1f
+    *(int*)(r + 52) = 1008981770;      // m_damping = 0.01f
+    int zero = 0;
+    *(int*)(r + 32) = zero;            // m_rotation
+    *(int*)(r + 36) = zero;
+    *(int*)(r + 40) = zero;
+    *(int*)(r + 44) = 1065353216;      // 1.0f
+    return this;
 }
 
 // @ 0x0112a610
@@ -5527,18 +5661,35 @@ void hkAngularDashpotAction::applyAction(const hkStepInfo_s01129d50& stepInfo)
     entityA->m_motion->applyAngularImpulse(impulse);
 }
 
+struct il2c_vc0_s0112a890 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int, int);
+};
+extern "C" unsigned char g_016e4178[];
 // @ 0x0112a890
 hkAction_s01129d50* hkAngularDashpotAction::clone(const hkArray<hkEntity_s01129d50*>& newEntities, const hkArray<hkPhantom_s01129d50*>& newPhantoms) const
 {
-    if (newEntities.m_size == 2 && newPhantoms.m_size == 0)
-    {
-        hkAngularDashpotAction* c = new hkAngularDashpotAction(newEntities.m_data[0], newEntities.m_data[1], m_userData);
-        memcpy(&c->m_rotation, &m_rotation, sizeof(hkQuaternion_s01129d50));
-        memcpy(&c->m_strength, &m_strength, sizeof(float));
-        memcpy(&c->m_damping, &m_damping, sizeof(float));
-        return c;
+    int t1004 = (int)this;
+    int il2c_f1 = 0;
+    if (*(int*)((char*)((int)((int)&newEntities)) + 4) == 2) {
+        if (((int)(*(int*)((char*)((int)((int)&newPhantoms)) + 4))) == 0) {
+            il2c_f1 = 1;
+        }
     }
-    return 0;
+    if (il2c_f1 == 0) {
+        return (hkAction_s01129d50*)0;
+    }
+    int t1012 = (int)((il2c_vc0_s0112a890*)(((int)((int)(*(int*)g_016e4178)))))->s4(64, 38);
+    *(unsigned short*)((char*)t1012 + 4) = 64;
+    int t1016 = *(int*)((char*)((int)((int)&newEntities)));
+    int t1020 = (int)((hkAngularDashpotAction*)t1012)->construct((hkEntity_s01129d50*)*(int*)t1016, (hkEntity_s01129d50*)*(int*)((char*)t1016 + 4), *(int*)((char*)t1004 + 16));
+    *(int*)((char*)t1020 + 32) = (int)(((int)(*(int*)((char*)t1004 + 32))));
+    *(int*)((char*)t1020 + 36) = (int)(((int)(*(int*)((char*)t1004 + 36))));
+    *(int*)((char*)t1020 + 40) = (int)(((int)(*(int*)((char*)t1004 + 40))));
+    *(int*)((char*)t1020 + 44) = (int)(((int)(*(int*)((char*)t1004 + 44))));
+    *(int*)((char*)t1020 + 48) = (int)(((int)(*(int*)((char*)t1004 + 48))));
+    *(int*)((char*)t1020 + 52) = (int)(((int)(*(int*)((char*)t1004 + 52))));
+    return (hkAction_s01129d50*)t1020;
 }
 
 // =====================================================================================================
@@ -6547,13 +6698,35 @@ hkResult hkBinaryPackfileReader::finishLoadedObjects(const hkFinishLoadedObjectR
     return HK_SUCCESS;
 }
 
+extern "C" unsigned char g_013cc2bc[];
+extern "C" unsigned char g_016e4174[];
+struct C_0107db10_s0112b050 { void FUN_0107db10(unsigned int, unsigned int, unsigned int); };
+struct il2c_m1_0112b050 {
+    __forceinline void f_s0112b050(int t1002) {
+        int t1007;
+        int t1008;
+        int t1009;
+        int t1014;
+        int t1015;
+        int t1016;
+        int t3;
+        t1007 = (int)(*(int*)((char*)this));
+        t3 = (int)(t1007 & (int)(-2147483648));
+        if (t3 == (int)0) {
+            t1008 = (int)((int)(*(int*)g_016e4174));
+            t1009 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc2bc))((unsigned int)(t1008));
+            t1014 = (int)(((int)(*(int*)((char*)this))) & (int)1073741823);
+            t1015 = (int)(t1014 * (int)8);
+            t1016 = (int)(t1009);
+            ((hkThreadMemory*)((C_0107db10_s0112b050*)(t1016)))->deallocateChunk((void *)(((int)(*(int*)((char*)(t1002))))), (int)t1015, 20);
+        }
+    }
+};
 // @ 0x0112b050
 void hkPointerMultiMap::destruct()
 {
-    m_map.~hkPointerMapBase();
-    if (m_items.m_capacityAndFlags >= 0)
-        getThreadMemory()->deallocateChunk(m_items.m_data,
-            (m_items.m_capacityAndFlags & HK_ARRAY_FLAG_MASK_ADF0) << 3, 0x14);
+    ((::hkPointerMapBase<unsigned long>*)((int)this + 12))->::hkPointerMapBase<unsigned long>::~hkPointerMapBase();
+    ((il2c_m1_0112b050*)((int)((int)this + 8)))->f_s0112b050((int)this);
 }
 
 // @ 0x0112b090
@@ -7812,15 +7985,6 @@ hkClass g_0171e714;   // 0x0171e714
 // The stand-in methods above are the functions other files define; each forwards to that definition.
 // ===================================================================================================
 
-class Dummy;
-template<class KEY> class hkPointerMapBase {
-public:
-    hkPointerMapBase();
-    ~hkPointerMapBase();
-    void insert(KEY k, KEY v);
-    Dummy* findKey(KEY k) const;
-    KEY getWithDefault(KEY k, KEY def) const;
-};
 typedef ::hkPointerMapBase<unsigned long> hkPointerMapK;
 enum hkResult { HK_SUCCESS = 0, HK_FAILURE = 1 };
 class hkClassMember

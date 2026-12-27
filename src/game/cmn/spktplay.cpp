@@ -296,32 +296,45 @@ void F_0113f940(void)
     A32(0x16e7cc8) = 0;
 }
 
+extern "C" unsigned char g_016e61a8[];
+extern "C" unsigned char g_016e7c1c[];
+extern "C" unsigned char g_016e7fcc[];
 // @ 0x0113f9b0
 int F_0113f9b0(int index)
 {
-    if (g_16e7c1c == 0) return -10;
-    int* o = (int*)((unsigned*)0x16e7fcc)[index];
-    if (o == 0)
-        return -1;
-    Sub_11432a0(*o);
-    F_0113f940();
-    int v = *o;
-    if (v >= 0) {
-        int i = 0;
-        *o = -1;
-        if (*(unsigned char*)((char*)o + 0x5e) != 0) {
-            int* p = o + 0x18;
+    int t1000, t1003, t1004, t1006, t1015, t1017, t1018, t1019, t1023, t1026;
+    if ((unsigned char)(*(unsigned char*)g_016e7c1c) == (unsigned char)0) {
+        t1000 = (int)(-10);
+        return t1000;
+    }
+    t1003 = *(int*)((char*)(((int)(index))*4) + (int)g_016e7fcc);
+    if (t1003 == 0) {
+        t1004 = (int)(-1);
+        return t1004;
+    }
+    t1006 = *(int*)t1003;
+    Sub_11432a0(t1006);
+    ((void(__cdecl*)(...))&FUN_0113f940)();
+    if ((int)*(volatile int*)t1003 >= 0) {
+        t1015 = 0;
+        *(int*)t1003 = (int)((int)(-1));
+        if ((unsigned char)*(unsigned char*)((char*)t1003 + 94) > (unsigned char)(t1015)) {
+            t1017 = t1003 + 96;
             do {
-                if (*p != 0) {
-                    ((rw::audio::core::System*)Ap(0x16e61a8))->Free(Ap(p), 0);
-                    *p = 0;
+                t1018 = *(int*)t1017;
+                if (t1018 != 0) {
+                    t1019 = (int)(*(int*)g_016e61a8);
+                    ((rw::audio::core::System*)(t1019))->Free((void*)(t1018), (EA::Allocator::ICoreAllocator*)0);
+                    *(int*)t1017 = 0;
                 }
-                i++;
-                p++;
-            } while (i < (int)*(unsigned char*)((char*)o + 0x5e));
+                t1023 = *(unsigned char*)((char*)t1003 + 94);
+                t1015 = t1015 + 1;
+                t1017 = t1017 + 4;
+            } while (t1015 < t1023);
         }
     }
-    return 0;
+    t1026 = 0;
+    return t1026;
 }
 
 // Globals this file owns

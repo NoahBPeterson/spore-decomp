@@ -1442,25 +1442,41 @@ void cGameModelDeformCommand::Execute(cArguments& args)
     }
 }
 
+extern "C" unsigned char g_014121fc[];
+extern "C" unsigned char g_014f9174[];
+extern "C" unsigned char g_0153d7c8[];
+extern "C" unsigned char g_0153d7e8[];
+extern "C" void __cdecl ErrorStringCtor(...);
+struct C_007e1340_s007d23d0 { void FUN_007e1340(unsigned int, unsigned int); };
+extern "C" __declspec(noreturn) void __cdecl FUN_011e0912(...);
 // @ 0x007d23d0
 void cGameModelSplitterCommand::Execute(cArguments& args)
 {
-    const char* const* av = args.MainArguments(3);
-    SplitModelRef sc;
-    sc.mKernel = (uint32_t)mState->mKernelParser->MapFindC(av[0], 0x10);
-    int kernel = sc.mKernel;
-    if (kernel < 0)
-        throw EA::ArgScript::cError("Unknown split model kernel: %s", av[0]);
-    sc.mType  = (uint8_t)EA::ArgScript::ParseEnum(av[1], kModelSplitterTypeCommands);
-    sc.mFuzzy = (uint8_t)EA::ArgScript::ParseEnum(av[2], kModelSplitterFuzzyModeCommands);
-    SVec* v = (SVec*)&mState->mDesc.mModelSplitters;
-    SplitModelRef* end = (SplitModelRef*)v->mpEnd;
-    if (end < (SplitModelRef*)v->mpCapacity) {
-        v->mpEnd = (float*)(end + 1);
-        if (end) *end = sc;
-    } else {
-        v->DoInsertValue(end, &sc);
+    int v_l16[4];
+    int t1004 = (int)this;
+    int t1006 = (int)((EA::ArgScript::cArguments*)((int)((int)&args)))->MainArguments(3);
+    int t1013 = (int)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 144)))))->MapFindC((char const *)(((int)(*(int*)t1006))), 16);
+    (v_l16[0]) = t1013;
+    if (t1013 < 0) {
+        ErrorStringCtor((unsigned int)(((int)((int)&v_l16))), g_014121fc, (unsigned int)(((int)(*(int*)t1006))));
+        FUN_011e0912((unsigned int)(((int)((int)&v_l16))), g_014f9174);
     }
+    *(unsigned char*)&v_l16[1] = (unsigned char)((unsigned char)(int)EA::ArgScript::ParseEnum((const char*)(*(int*)((char*)t1006 + 4)), (const EnumEntry*)g_0153d7c8));
+    int t1031 = (int)EA::ArgScript::ParseEnum((const char*)(*(int*)((char*)t1006 + 8)), (const EnumEntry*)g_0153d7e8);
+    int t1035 = (int)mState + 72;
+    *(unsigned char*)((char*)&v_l16[1] + 1) = (unsigned char)((unsigned char)t1031);
+    int t1036 = *(int*)((char*)t1035 + 4);
+    if ((unsigned int)t1036 < (unsigned int)*(int*)((char*)t1035 + 8)) {
+        *(int*)((char*)t1035 + 4) = (int)(((int)(t1036 + 8)));
+        if (t1036 == 0) {
+            return;
+        }
+        int t1038 = (v_l16[1]);
+        *(int*)t1036 = t1013;
+        *(int*)((char*)t1036 + 4) = t1038;
+        return;
+    }
+    ((C_007e1340_s007d23d0*)t1035)->FUN_007e1340(t1036, (unsigned int)(((int)((int)&v_l16))));
 }
 
 struct ModelEffectName {
@@ -2098,15 +2114,30 @@ struct SplitResizeTemp_007d3860 {
 };
 struct SplitErase_007d3860 { void FUN_007d29e0(SplitCtrl* first, SplitCtrl* last); };
 
+struct C_007d29e0_s007d3860 { int FUN_007d29e0(unsigned int, unsigned int); };
+struct G0_007d3860 {
+    int v_l116[19]; int v_l40[7];
+    __forceinline G0_007d3860(int& t1020) {
+        t1020 = (int)(int)&((cSplitTxf*)((int)((int)&v_l116)))->cSplitTxf::cSplitTxf();
+    }
+    __forceinline ~G0_007d3860() {
+        ((WorldMapStorage*)v_l40)->DoNukeSubtree((eastl::rbtree_node_base*)v_l40[3]);
+    }
+};
 // @ 0x007d3860 ?resize@?$ModelVec@UcSplitTxf@@@@QAEXI@Z
 template <> void ModelVec<SplitCtrl>::resize(unsigned n)
 {
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        SplitResizeTemp_007d3860 tmp;
-        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), *(const SplitCtrl*)&tmp);
-    } else {
-        ((SplitErase_007d3860*)this)->FUN_007d29e0(mpBegin + n, mpEnd);
+    int t1020;
+    int t1006 = *(int*)((char*)this + 4);
+    int t1007 = *(int*)(char*)this;
+    if ((unsigned int)n > (unsigned int)(((int)((t1006 - t1007) / 104)))) {
+        G0_007d3860 o0(t1020);
+        int t1024 = *(int*)((char*)this + 4);
+        int t1034 = (int)n - ((int)((t1024 - *(int*)(char*)this) / 104));
+        DoInsertValues((SplitCtrl*)t1024, t1034, *(const SplitCtrl*)t1020);
+        return;
     }
+    ((C_007d29e0_s007d3860*)this)->FUN_007d29e0((unsigned int)(((int)((int)n * 104)) + t1007), t1006);
 }
 
 // @ 0x007d3930

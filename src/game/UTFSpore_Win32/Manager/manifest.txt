@@ -76,3 +76,10 @@
 ../src/game/UTFSpore_Win32/Manager.cpp  ?insertNode1c@HashTable@@QAE?AUHashInsert18Result@@PAXUHashTag1_s008e0e10@@@Z  008e0550  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?CheckCacheInternal@ManagerImpl@@QAE_NABVKey@ResourceMan@EA@@PAPAVResource@34@PAPAVIAsyncRequest@34@_N@Z  008de9d0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e0c10@ManagerImpl@@QAEHPAUKeyVec_s008e08c0@@I_N@Z  008e0c10  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ??4VecTable_s008899b0@@QAEAAU0@ABU0@@Z  00889c10  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Swap@WideStringVectorSwap_s00889880@@QAEXH@Z  00889880  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?ForgetKeyName@Manager_s008e_0eb0@ResourceMan@EA@@QAE_NPAVKey_s008e_0eb0@23@@Z  008e14e0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?ResetTypename@Manager_s008e_0eb0@ResourceMan@EA@@QAE_NI@Z  008e1610  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?Fn8e08c0@ManagerImpl@@QAEHPAUIntVecF@@I@Z  008e08c0  /O2 /MD /Gy /TP /GS- /arch:SSE /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?DoInsertValueImpl@RbTree@@QAE?AUNodeRef_s008dee90@@PADPAXD@Z  008dee90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/Manager.cpp  ?KeyNameOperatorIndex@HashTable@@QAEPAUWString@ResourceMan@EA@@PAVKey@34@@Z  008e0eb0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
