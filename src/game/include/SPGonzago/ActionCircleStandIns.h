@@ -11,6 +11,7 @@ public:
     class tSlot {
     public:
         void Reserve(cGameData_s00af_9aa0* noun);                             // 0x00afa030
+        void Clear();                                                         // 0x00afa0a0
     };
 };
 class cActionCircle_s00af_ab70 {         // SPGonzago/SPFormationUtilities.cpp
