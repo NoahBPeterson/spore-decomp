@@ -314,6 +314,7 @@ struct EAString16A {
     }
 };
 struct NameKey { unsigned int a, b, c; };
+struct ColorTriple { float r, g, b; };
 
 // EA::ArgScript::cIParser retail vtable is shifted +1 slot (+4B) relative to dev header
 struct ArgParser {
@@ -361,7 +362,7 @@ struct ArgParser {
     virtual void v41();
     virtual Vector3 ParseVector3(const char* s);                // slot 42 (+0xa8)
     virtual void v43();
-    virtual void GetVec(Vector3* out, const void* in);           // slot 44 (+0xb0)
+    virtual ColorTriple ParseRGB(const char* s);                // slot 44 (+0xb0)
 };
 
 static __forceinline EAString16* EAConvertToString16(EAString16* out, const char* in, int len)   // 0x0093c5a0
@@ -373,7 +374,6 @@ static __forceinline void SPKeyFromName(NameKey* out, const void* name, int a, i
 {
     SPKeyFromNameW((EA::ResourceMan::Key*)out, (const wchar_t*)name, a, b);
 }
-typedef void (__thiscall *ReleaseFn)(void* self, int flag);
 
    // 0x0083cdd0
 struct GameModelEffect : AppPropsFields {
@@ -414,7 +414,34 @@ struct ModelCommandBase : cCommandBase {
     GameModelState* mState;       // +0x0c
 };
 
-struct cGroupGameModelCommand { void Execute(cArguments* args); };
+enum { kGameModelComponent = 0x25 };
+struct cGroupGameModelCommand {
+    void* mVtbl;
+    ArgParser* mParser;
+    int mRefCount;
+    cEffectsParser_s00a6_f110__g7* mpEffectsParser;
+    void Execute(cArguments* args);
+};
+struct DeletableDescription { virtual ~DeletableDescription(); };   // the description's vtable: slot 0 is its deleting destructor
+struct DescriptionRef {   // counted pointer to a new model description
+    cGameModelDescription* mpObject;
+    static int Release(cGameModelDescription* p)
+    {
+        const int refCount = p->mRefCount-- - 1;
+        if (refCount != 0)
+            return refCount;
+        p->mRefCount = 1;
+        delete reinterpret_cast<DeletableDescription*>(p);
+        return 0;
+    }
+    DescriptionRef(cGameModelDescription* p) : mpObject(p) { if (p) ++p->mRefCount; }
+    ~DescriptionRef()
+    {
+        if (mpObject)
+            Release(mpObject);
+    }
+    cGameModelDescription* operator->() const { return mpObject; }
+};
 struct GameModelSizeCommand {
     void* mVtbl;
     void* mParser;
@@ -1195,89 +1222,58 @@ extern "C" __declspec(noinline) S68* CopyBack1510(S68* first, S68* last, S68* ds
 // @ 0x007d1570
 void cGroupGameModelCommand::Execute(cArguments* args)
 {
-    int self = (int)this;
-    int count = 0;
+    int count;
     const char* const* argv = args->MainArguments(&count, 0, 1);
-    if (count != 0) {
-        ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
-        return;
-    }
+    if (count == 0) {
+        DescriptionRef desc(new ("Swarm", 0, 0, 0, 0) cGameModelDescription());
 
-    cGameModelDescription* desc = (cGameModelDescription*)operator new[](0x8c, "Swarm", 0, 0, 0, 0);
-    if (desc != 0)
-        desc = new (desc) cGameModelDescription();
-    if (desc != 0)
-        desc->mRefCount++;
+        const char* const* a = args->OptionArguments("name", 1);
+        if (a != 0) {
+            NameKey key = {0, 0, 0};
+            SPKeyFromName(&key, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+            desc->mInstanceID = key.a;
+            desc->mGroupID = key.c;
 
-    ArgParser* parser = *(ArgParser**)(self + 4);
-    const char* const* a = args->OptionArguments("name", 1);
-    if (a == 0)
+            a = args->OptionArguments("size", 1);
+            if (a != 0)
+                desc->mSize = mParser->ParseFloat(a[0]);
+
+            a = args->OptionArguments("color", 1);
+            if (a != 0)
+                *(ColorTriple*)&desc->mCX = mParser->ParseRGB(a[0]);
+
+            a = args->OptionArguments("alpha", 1);
+            if (a != 0)
+                desc->mAlpha = mParser->ParseFloat(a[0]);
+
+            a = args->OptionArguments("world", 1);
+            if (a != 0) {
+                NameKey worldKey = {0, 0, 0};
+                SPKeyFromName(&worldKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->mWorldID = worldKey.a;
+            }
+
+            a = args->OptionArguments("group", 1);
+            if (a != 0) {
+                NameKey groupKey = {0, 0, 0};
+                SPKeyFromName(&groupKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->mGroupID = groupKey.a;
+            }
+
+            a = args->OptionArguments("message", 1);
+            if (a != 0) {
+                NameKey messageKey = {0, 0, 0};
+                SPKeyFromName(&messageKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->field88 = messageKey.a;
+                desc->mFlags |= 4;
+            }
+
+            mpEffectsParser->AddAnonDescription(args, kGameModelComponent, (int)desc.mpObject, false);
+            return;
+        }
         throw EA::ArgScript::cError("Need at least -name for anonymous modelEffect");
-    NameKey key = {0, 0, 0};
-    {
-        EAString16 s;
-        EAConvertToString16(&s, a[0], -1);
-        SPKeyFromName(&key, s.mBegin, 0, 0);
     }
-    desc->mInstanceID = key.a;
-    desc->mGroupID = key.c;
-
-    a = args->OptionArguments("size", 1);
-    if (a != 0)
-        desc->mSize = parser->ParseFloat(a[0]);
-
-    a = args->OptionArguments("color", 1);
-    if (a != 0) {
-        Vector3 v;
-        parser->GetVec(&v, a[0]);
-        desc->mCX = v.x;
-        desc->mCY = v.y;
-        desc->mCZ = v.z;
-    }
-
-    a = args->OptionArguments("alpha", 1);
-    if (a != 0)
-        desc->mAlpha = parser->ParseFloat(a[0]);
-
-    a = args->OptionArguments("world", 1);
-    if (a != 0) {
-        NameKey worldKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&worldKey, s.mBegin, 0, 0);
-        }
-        desc->mWorldID = worldKey.a;
-    }
-
-    a = args->OptionArguments("group", 1);
-    if (a != 0) {
-        NameKey groupKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&groupKey, s.mBegin, 0, 0);
-        }
-        desc->mGroupID = groupKey.a;
-    }
-
-    a = args->OptionArguments("message", 1);
-    if (a != 0) {
-        NameKey msgKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&msgKey, s.mBegin, 0, 0);
-        }
-        desc->field88 = msgKey.a;
-        desc->mFlags |= 4;
-    }
-
-    ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, (int)desc, false);
-    if (--desc->mRefCount == 0) {
-        desc->mRefCount = 1;
-        ((ReleaseFn)(desc->vftable))(desc, 1);
-    }
+    mpEffectsParser->AddDescription(args, argv[0], kGameModelComponent, false);
 }
 
 // @ 0x007d18c0
@@ -1446,25 +1442,41 @@ void cGameModelDeformCommand::Execute(cArguments& args)
     }
 }
 
+extern "C" unsigned char g_014121fc[];
+extern "C" unsigned char g_014f9174[];
+extern "C" unsigned char g_0153d7c8[];
+extern "C" unsigned char g_0153d7e8[];
+extern "C" void __cdecl ErrorStringCtor(...);
+struct C_007e1340_s007d23d0 { void FUN_007e1340(unsigned int, unsigned int); };
+extern "C" __declspec(noreturn) void __cdecl FUN_011e0912(...);
 // @ 0x007d23d0
 void cGameModelSplitterCommand::Execute(cArguments& args)
 {
-    const char* const* av = args.MainArguments(3);
-    SplitModelRef sc;
-    sc.mKernel = (uint32_t)mState->mKernelParser->MapFindC(av[0], 0x10);
-    int kernel = sc.mKernel;
-    if (kernel < 0)
-        throw EA::ArgScript::cError("Unknown split model kernel: %s", av[0]);
-    sc.mType  = (uint8_t)EA::ArgScript::ParseEnum(av[1], kModelSplitterTypeCommands);
-    sc.mFuzzy = (uint8_t)EA::ArgScript::ParseEnum(av[2], kModelSplitterFuzzyModeCommands);
-    SVec* v = (SVec*)&mState->mDesc.mModelSplitters;
-    SplitModelRef* end = (SplitModelRef*)v->mpEnd;
-    if (end < (SplitModelRef*)v->mpCapacity) {
-        v->mpEnd = (float*)(end + 1);
-        if (end) *end = sc;
-    } else {
-        v->DoInsertValue(end, &sc);
+    int v_l16[4];
+    int t1004 = (int)this;
+    int t1006 = (int)((EA::ArgScript::cArguments*)((int)((int)&args)))->MainArguments(3);
+    int t1013 = (int)((EA::Swarm::cEffectsParser*)(((int)(*(int*)((char*)mState + 144)))))->MapFindC((char const *)(((int)(*(int*)t1006))), 16);
+    (v_l16[0]) = t1013;
+    if (t1013 < 0) {
+        ErrorStringCtor((unsigned int)(((int)((int)&v_l16))), g_014121fc, (unsigned int)(((int)(*(int*)t1006))));
+        FUN_011e0912((unsigned int)(((int)((int)&v_l16))), g_014f9174);
     }
+    *(unsigned char*)&v_l16[1] = (unsigned char)((unsigned char)(int)EA::ArgScript::ParseEnum((const char*)(*(int*)((char*)t1006 + 4)), (const EnumEntry*)g_0153d7c8));
+    int t1031 = (int)EA::ArgScript::ParseEnum((const char*)(*(int*)((char*)t1006 + 8)), (const EnumEntry*)g_0153d7e8);
+    int t1035 = (int)mState + 72;
+    *(unsigned char*)((char*)&v_l16[1] + 1) = (unsigned char)((unsigned char)t1031);
+    int t1036 = *(int*)((char*)t1035 + 4);
+    if ((unsigned int)t1036 < (unsigned int)*(int*)((char*)t1035 + 8)) {
+        *(int*)((char*)t1035 + 4) = (int)(((int)(t1036 + 8)));
+        if (t1036 == 0) {
+            return;
+        }
+        int t1038 = (v_l16[1]);
+        *(int*)t1036 = t1013;
+        *(int*)((char*)t1036 + 4) = t1038;
+        return;
+    }
+    ((C_007e1340_s007d23d0*)t1035)->FUN_007e1340(t1036, (unsigned int)(((int)((int)&v_l16))));
 }
 
 struct ModelEffectName {
@@ -2102,15 +2114,30 @@ struct SplitResizeTemp_007d3860 {
 };
 struct SplitErase_007d3860 { void FUN_007d29e0(SplitCtrl* first, SplitCtrl* last); };
 
+struct C_007d29e0_s007d3860 { int FUN_007d29e0(unsigned int, unsigned int); };
+struct G0_007d3860 {
+    int v_l116[19]; int v_l40[7];
+    __forceinline G0_007d3860(int& t1020) {
+        t1020 = (int)(int)&((cSplitTxf*)((int)((int)&v_l116)))->cSplitTxf::cSplitTxf();
+    }
+    __forceinline ~G0_007d3860() {
+        ((WorldMapStorage*)v_l40)->DoNukeSubtree((eastl::rbtree_node_base*)v_l40[3]);
+    }
+};
 // @ 0x007d3860 ?resize@?$ModelVec@UcSplitTxf@@@@QAEXI@Z
 template <> void ModelVec<SplitCtrl>::resize(unsigned n)
 {
-    if (n > (unsigned)(mpEnd - mpBegin)) {
-        SplitResizeTemp_007d3860 tmp;
-        DoInsertValues(mpEnd, n - (unsigned)(mpEnd - mpBegin), *(const SplitCtrl*)&tmp);
-    } else {
-        ((SplitErase_007d3860*)this)->FUN_007d29e0(mpBegin + n, mpEnd);
+    int t1020;
+    int t1006 = *(int*)((char*)this + 4);
+    int t1007 = *(int*)(char*)this;
+    if ((unsigned int)n > (unsigned int)(((int)((t1006 - t1007) / 104)))) {
+        G0_007d3860 o0(t1020);
+        int t1024 = *(int*)((char*)this + 4);
+        int t1034 = (int)n - ((int)((t1024 - *(int*)(char*)this) / 104));
+        DoInsertValues((SplitCtrl*)t1024, t1034, *(const SplitCtrl*)t1020);
+        return;
     }
+    ((C_007d29e0_s007d3860*)this)->FUN_007d29e0((unsigned int)(((int)((int)n * 104)) + t1007), t1006);
 }
 
 // @ 0x007d3930

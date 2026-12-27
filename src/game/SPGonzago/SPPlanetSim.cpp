@@ -696,7 +696,7 @@ struct cOrnamentDataB {
     int   mField30;                // 0x30
     u8    mPad0034[0x38 - 0x34];
 
-    cOrnamentDataB& operator=(const cOrnamentDataB& o);   // 0x00ff1230
+    __declspec(noinline) cOrnamentDataB& operator=(const cOrnamentDataB& o);   // 0x00ff1230
 };
 struct cTextHolder {
     u8        mPad0000[0x40];
@@ -912,6 +912,7 @@ virtual void v8c();
     u32   u74c;                     // 0x74c
 
     // 0x00bd8110 / 0x00bd8b80 / 0x00bd7d00 / 0x00bd81d0 -- scalar queries (thiscall).
+    float GetF748() const { return f748; }
     u32   Query8110();
     u32   Query8b80();
     float Query7d00();
@@ -1467,7 +1468,8 @@ struct TElement {
     char  mb25;                     // +0x25
     short mn26;                     // +0x26
     int   mn28, mn2c, mn30, mn34;   // +0x28
-    TElement(const TElement& other);            // 0x00ff11c0
+    // The same copy as 0x00ff11c0.
+    __forceinline TElement(const TElement& other) { *(cOrnamentDataA*)this = *(const cOrnamentDataA*)&other; }
 };
 struct ElemVec {
     TElement* mpBegin;      // +0x00
@@ -1510,7 +1512,8 @@ struct TElement_s00ff_18a0 {
     uint  mu20, mu24, mu28, mu2c;   // +0x20
     uint  mu30;                     // +0x30
 
-    TElement_s00ff_18a0(const TElement_s00ff_18a0& other);            // 0x00ff1230
+    // The same copy as 0x00ff1230.
+    __forceinline TElement_s00ff_18a0(const TElement_s00ff_18a0& other) { *(cOrnamentDataB*)this = *(const cOrnamentDataB*)&other; }
 };
 TElement_s00ff_18a0* __cdecl CopyRange_s00ff_18a0(const TElement_s00ff_18a0* first, const TElement_s00ff_18a0* last, TElement_s00ff_18a0* dest); // 0x00ff1330
 struct OrnamentVec {
@@ -4041,121 +4044,178 @@ extern "C" cCityData_s00ff_21d0* __fastcall FUN_00ff23b0(cCityData_s00ff_21d0* e
     return ecx_this;
 }
 
+template <int N> struct UpdateSlots : UpdateSlots<N - 1> { virtual void Slot(UpdateSlots<N>*); };
+template <> struct UpdateSlots<0> {};
+struct OrnamentRecord;
+static __forceinline int Count(const VecHolder& v) { return v.mEnd - v.mBegin; }
+static __forceinline void ClearBuildings(VectorEC& v) { ((Vec38_s00f2_8680*)&v)->erase((E38*)v.mBegin, (E38*)v.mEnd); }
+static __forceinline void ClearOrnaments(VectorEC& v)
+{
+    ((eastl::vector<SP::cOrnamentData, eastl::sp_vector_allocator>*)&v)->erase((SP::cOrnamentData*)v.mBegin, (SP::cOrnamentData*)v.mEnd);
+}
+static __forceinline void AddBuilding(VectorEC& v, const cBuildingData& record)
+{
+    if (v.mEnd < v.mCap) {
+        cOrnamentDataA* const p = (cOrnamentDataA*)v.mEnd;
+        v.mEnd = p + 1;
+        if (p)
+            *p = *(const cOrnamentDataA*)&record;
+    } else {
+        ((ElemVec*)&v)->insert((TElement*)v.mEnd, *(const TElement*)&record);
+    }
+}
+struct Ext { int __thiscall V_bd8110(); };                       // 0x00bd8110 defined in SPGonzago/_at_00bd70b0_b.cpp
+int __fastcall FUN_00bd8b80(cCity* ecx_this, void* edx);         // 0x00bd8b80 defined in SPGonzago/SPCity.cpp
+struct City_s00bd_7d00 { float FUN_00bd7d00(); };                // 0x00bd7d00 defined in SPGonzago/SmallFunctions.cpp
+struct City_s00bd_8130 { int* FUN_00bd8130(); };                 // 0x00bd8130 defined in SPGonzago/SmallFunctions.cpp
+struct C_00bd7f60 { int* Get(); };                               // 0x00bd7f60 defined in SPGonzago/SmallFunctions.cpp
+
+// Views of the objects cCityData::Update reads.
+struct cPlacedObject : UpdateSlots<11> {
+    virtual const Vector3& GetPosition();                        // +0x2c
+    virtual const Vector4& GetOrientation();                     // +0x30
+};
+struct cPlacedNoun : UpdateSlots<3> {
+    virtual void* AsInterface(u32 id);                           // +0x0c
+    virtual void Slot10();
+    virtual void Slot14();
+    virtual void Slot18();
+    virtual void Slot1c();
+    virtual u32 GetId();                                         // +0x20
+};
+struct cBuildingView : cPlacedNoun {
+    char          pad004[0x34 - 0x04];
+    cPlacedObject mSpatial;                                      // +0x034
+    char          pad038[0x120 - 0x38];
+    char          mCombatant[0x158 - 0x120];                     // +0x120 SP::cCombatant
+    float         mHealthPoints;                                 // +0x158
+    char          pad15c[0x289 - 0x15c];
+    u8            mConnected;                                    // +0x289
+    char          pad28a[2];
+    u32           mEffectiveness;                                // +0x28c
+    u32           mFreezeCount;                                  // +0x290
+};
+struct cOrnamentView : cPlacedNoun {
+    char          pad004[0x70 - 0x04];
+    cPlacedObject mSpatial;                                      // +0x070
+    char          pad074[0x22c - 0x74];
+    u32           mModelId;                                      // +0x22c
+};
+struct cLayoutView : UpdateSlots<25> {
+    virtual u32 GetPackedId();                                   // +0x64
+    char pad004[0x274 - 0x04];
+    bool mLinks[14][14];                                         // +0x274
+    bool IsLinked(u32 first, u32 column) const { return mLinks[0][first + column]; }
+};
+struct ModelKey {
+    u32 mInstance;
+    u32 mType;
+    u32 mGroup;
+    ModelKey() {}
+    ModelKey(u32 instance, u32 type, u32 group) : mInstance(instance), mType(type), mGroup(group) {}
+};
+struct OrientationRecord {
+    float x, y, z, w;
+    OrientationRecord() {}
+    OrientationRecord(const OrientationRecord& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct OrnamentRecord {
+    cSPVector3        mPosition;                                 // +0x00
+    OrientationRecord mOrientation;                              // +0x0c
+    float             mHealthPoints;                             // +0x1c
+    u32               mDamageState;                              // +0x20
+    ModelKey          mModelKey;                                 // +0x24
+    u32               mClassId;                                  // +0x30
+    OrnamentRecord() : mHealthPoints(0.0f), mDamageState(0) {}
+    __forceinline OrnamentRecord(const OrnamentRecord& r)
+        : mPosition(r.mPosition), mOrientation(r.mOrientation), mHealthPoints(r.mHealthPoints),
+          mDamageState(r.mDamageState), mModelKey(r.mModelKey), mClassId(r.mClassId) {}
+};
+
+static __forceinline void AddOrnament(VectorEC& v, const OrnamentRecord& record)
+{
+    if (v.mEnd < v.mCap) {
+        OrnamentRecord* const p = (OrnamentRecord*)v.mEnd;
+        v.mEnd = p + 1;
+        new (p) OrnamentRecord(record);
+    } else {
+        ((OrnamentVec*)&v)->insert((TElement_s00ff_18a0*)v.mEnd, *(const TElement_s00ff_18a0*)&record);
+    }
+}
+
+// SP::cCityData::Update: copies the state of a city into its record.
 // @ 0x00ff2810
 void __fastcall FUN_00ff2810(cCityData_s00ff_21d0* ecx_this, void* edx, cCity* city, int arg)
 {
-    if (city == 0) {
+    if (city == 0)
         return;
-    }
 
     ecx_this->uBC = city->u2e8;
     ecx_this->uC0 = city->u2ec;
-
-    Spatial* sp = &city->mSpatial120;
-    ecx_this->mPos = *sp->GetPosition();
-    ecx_this->mOri = *sp->GetOrientation();
-
-    ecx_this->u20 = city->Query8110();
-    ecx_this->u24 = ((city->mVecEnd344 - city->mVecBeg340) >> 2)
-                  + ((city->mVecEnd358 - city->mVecBeg354) >> 2);
-    ecx_this->u2c = city->Query8b80();
-    ((SP::cCityData_s00fe_ff80*)ecx_this)->SetThreatLevel(city->Query7d00(), (SP::cCityData_s00fe_ff80*)arg);
+    cPlacedObject* const spatial = (cPlacedObject*)&city->mSpatial120;
+    ecx_this->mPos = spatial->GetPosition();
+    ecx_this->mOri = spatial->GetOrientation();
+    ecx_this->u20 = ((Ext*)city)->V_bd8110();
+    ecx_this->u24 = Count(*(VecHolder*)&city->mVecBeg354) + Count(*(VecHolder*)&city->mVecBeg340);
+    ecx_this->u2c = ((int (__thiscall*)(cCity*))FUN_00bd8b80)(city);
+    ((SP::cCityData_s00fe_ff80*)ecx_this)->SetThreatLevel(((City_s00bd_7d00*)city)->FUN_00bd7d00(), (SP::cCityData_s00fe_ff80*)arg);
     ecx_this->u38 = city->u74c;
-    ecx_this->f3c = city->f748;
+    ecx_this->f3c = city->GetF748();
 
-    ((Vec38_s00f2_8680*)&ecx_this->mBuildings)->erase((E38*)ecx_this->mBuildings.mBegin, (E38*)ecx_this->mBuildings.mEnd);
+    ClearBuildings(ecx_this->mBuildings);
+    for (u32 slot = 0; slot < 14; ++slot) {
+        cActionCircle_s00af_9aa0::tSlot* const pSlot = ((cActionCircle_s00af_9aa0*)city->pad3ec)->SlotAt(slot);
+        if (!pSlot)
+            continue;
+        cPlacedNoun* const occupant = (cPlacedNoun*)((cEapdMessage_s00fc_c210*)pSlot)->GetType();
+        cBuildingView* const building = occupant ? (cBuildingView*)occupant->AsInterface(0xe9cb8ba) : 0;
+        if (!building)
+            continue;
+        cBuildingData record;
+        record.mPos = building->mSpatial.GetPosition();
+        record.mOri = building->mSpatial.GetOrientation();
+        record.u34 = building->GetId();
+        record.f1c = building->mHealthPoints;
+        record.u20 = ((SP::cCombatant*)building->mCombatant)->GetDamageState();
+        record.b24 = building->mConnected;
+        record.b25 = ((cNoun_s00c3_f540*)building)->IsSpecial();
+        record.u28 = building->mEffectiveness;
+        record.u2c = building->mFreezeCount;
+        record.u30 = slot;
+        AddBuilding(ecx_this->mBuildings, record);
+    }
 
-    cActionCircle_s00af_9aa0* circle = (cActionCircle_s00af_9aa0*)((char*)city + 0x3ec);
-    for (u32 slot = 0; slot < 0xe; ++slot) {
-        void* s = circle->SlotAt(slot);
-        if (s == 0) {
-            continue;
-        }
-        CityVehicle* ent = ((CityVehicle*)((::cEapdMessage_s00fc_c210*)s)->GetType());
-        if (ent == 0) {
-            continue;
-        }
-        ent = (CityVehicle*)ent->AsInterface(0xe9cb8ba);
-        if (ent == 0) {
-            continue;
-        }
-        cBuildingData rec;
-        EntitySpatial* es = &ent->mSpatial34;
-        rec.mPos = *es->GetPosition();
-        rec.mOri = *es->GetOrientation();
-        rec.f1c = ent->f158;
-        rec.u20 = ent->mFiles.Count();
-        rec.b24 = ent->u289;
-        rec.b25 = ((cNoun_s00c3_f540*)ent)->IsSpecial();
-        rec.u28 = ent->i28c;
-        rec.u2c = ent->i290;
-        rec.u30 = slot;
-        rec.u34 = ent->GetId();
+    ClearOrnaments(ecx_this->mOrnaments);
+    const VecHolder* const ornaments = (const VecHolder*)((City_s00bd_8130*)city)->FUN_00bd8130();
+    for (u32 i = 0; i < (u32)(ornaments->mEnd - ornaments->mBegin); ++i) {
+        cOrnamentView* const ornament = (cOrnamentView*)ornaments->mBegin[i];
+        OrnamentRecord record;
+        record.mPosition = *(const cSPVector3*)&ornament->mSpatial.GetPosition();
+        record.mOrientation = *(const OrientationRecord*)&ornament->mSpatial.GetOrientation();
+        record.mModelKey = ModelKey(ornament->mModelId, 0, 0);
+        record.mClassId = ornament->GetId();
+        AddOrnament(ecx_this->mOrnaments, record);
+    }
 
-        VectorEC* v = &ecx_this->mBuildings;
-        cBuildingData* pos = (cBuildingData*)v->mEnd;
-        if (pos < (cBuildingData*)v->mCap) {
-            v->mEnd = (char*)pos + 0x38;
-            if (pos != 0) {
-                *(cOrnamentDataA*)pos = *(cOrnamentDataA*)&rec;
-            }
-        } else {
-            ((ElemVec*)v)->insert((TElement*)pos, *(TElement*)&rec);
+    ecx_this->uB8 = ((cLayoutView*)city->TileEntity())->GetPackedId();
+    // One bit mask per row of the link table; first is the index of the row's first cell.
+    u32 column = 0;
+    u32 row = 0;
+    for (u32 first = 0; first < 196; ++row, first += 14) {
+        ecx_this->mSummary[row] = 0;
+        for (column = 0; column < 14; ++column) {
+            const bool linked = ((cLayoutView*)city->TileEntity())->IsLinked(first, column);
+            const u32 bit = 1 << column;
+            ecx_this->mSummary[row] |= linked ? bit : 0;
         }
     }
 
-    ((eastl::vector<SP::cOrnamentData, eastl::sp_vector_allocator>*)&ecx_this->mOrnaments)->erase((SP::cOrnamentData*)ecx_this->mOrnaments.mBegin, (SP::cOrnamentData*)ecx_this->mOrnaments.mEnd);
-
-    VecHolder* src = city->OrnamentVec();
-    u32 n = (u32)(((int*)src->mEnd - (int*)src->mBegin) >> 2);
-    for (u32 k = 0; k < n; ++k) {
-        CityVehicle* ent = (CityVehicle*)src->mBegin[k];
-        cOrnamentData2 rec;
-        EntitySpatial* es = &ent->mSpatial70;
-        rec.mPos = *es->GetPosition();
-        rec.mOri = *es->GetOrientation();
-        rec.f1c = 0.0f;
-        rec.u20 = 0;
-        rec.u24 = ent->u22c;
-        rec.u28 = 0;
-        rec.u2c = 0;
-        rec.u30 = ent->GetId();
-
-        VectorEC* v = &ecx_this->mOrnaments;
-        cOrnamentData2* pos = (cOrnamentData2*)v->mEnd;
-        if (pos < (cOrnamentData2*)v->mCap) {
-            v->mEnd = (char*)pos + 0x34;
-            if (pos != 0) {
-                *pos = rec;
-            }
-        } else {
-            ((OrnamentVec*)v)->insert((TElement_s00ff_18a0*)pos, *(TElement_s00ff_18a0*)&rec);
-        }
-    }
-
-    TileEntity* nb = city->TileEntity();
-    ecx_this->uB8 = nb->GetPackedId();
-
-    u16* dst = ecx_this->mSummary;
-    for (u32 off = 0; off < 0xc4; off += 0xe) {
-        *dst = 0;
-        u32 bit = 1;
-        for (u32 b = 0; b < 0xe; ++b) {
-            u8 flag = nb->mFlags274[off + b];
-            *dst |= (u16)((flag != 0) ? bit : 0);
-            bit = (bit << 1) | (bit >> 31);
-        }
-        ++dst;
-    }
-
-    cActionCircle_s00af_9aa0* flagsCircle = (cActionCircle_s00af_9aa0*)city->ActionCircle();
+    SP::cActionCircle_s00af_9aa0* const turrets = (cActionCircle_s00af_9aa0*)((C_00bd7f60*)city)->Get();
     ecx_this->mFlags = 0;
-    int cnt = (flagsCircle->mCap54 - flagsCircle->mBeg50) / 0x18;
-    for (int i = 0; i < cnt; ++i) {
-        u8* s = (u8*)flagsCircle->SlotAt((u32)i);
-        if (*s != 0) {
-            ecx_this->mFlags |= (u8)(1 << i);
-        }
+    const int count = (turrets->mCap54 - turrets->mBeg50) / 24;
+    for (int i = 0; i < count; ++i) {
+        if (*(const bool*)turrets->SlotAt(i))
+            ecx_this->mFlags |= 1 << i;
     }
 }
 

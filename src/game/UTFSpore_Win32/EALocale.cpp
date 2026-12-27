@@ -328,7 +328,8 @@ struct NumFmt {
 namespace EA { namespace Locale {
 void* GetLanguageId(FixedWString<16>* dst, int* src);                      // 0x0087ed70
 void* GetCountryId(FixedWString<16>* dst, int* src);                       // 0x0087edd0
-void* GetClosestLanguageId(FixedWString<16>* dst, int* key);               // 0x0087ee50
+struct LocaleText;
+LocaleText GetClosestLanguageId(const LocaleText& key);                     // 0x0087ee50
 void* GetCanonicalLocaleId(FixedWString<16>* dst, const wchar_t* src);     // 0x0087f210
 void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t** src);          // 0x0087f350
 char LocaleFormatter_UpdateFormatElements(FormatField* dst, int count, const wchar_t* str); // 0x0087f370
@@ -1095,47 +1096,70 @@ __declspec(noinline) void* GetCountryId(FixedWString<16>* dst, int* src)
 }
 }}  // namespace EA::Locale
 
+namespace EA { namespace Locale {
+// eastl::fixed_string<wchar_t, 16> with its constructors and destructor inline.
+struct LocaleTextAllocator : eastl::fixed_vector_allocator {
+    LocaleTextAllocator() {}
+    LocaleTextAllocator(void* pPool) { mpPoolBegin = pPool; }
+    LocaleTextAllocator(const LocaleTextAllocator& x) { mpPoolBegin = x.mpPoolBegin; }
+};
+struct LocaleTextBase {
+    wchar_t*            mpBegin;
+    wchar_t*            mpEnd;
+    wchar_t*            mpCapacity;
+    LocaleTextAllocator mAllocator;
+
+    LocaleTextBase() {}
+    LocaleTextBase(const LocaleTextAllocator& a) : mAllocator(a) {}
+};
+struct LocaleText : LocaleTextBase {
+    wchar_t mBuffer[16];
+
+    struct NoInit {};
+    explicit LocaleText(NoInit) {}
+    LocaleText() : LocaleTextBase(LocaleTextAllocator(mBuffer))
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
+        *mpBegin = 0;
+    }
+    LocaleText(const LocaleText& x) : LocaleTextBase(LocaleTextAllocator(mBuffer))
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
+        *mpBegin = 0;
+        ((LocBuf*)this)->AppendElement(x.mpBegin, x.mpEnd);
+    }
+    ~LocaleText()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin != 0)
+            mAllocator.deallocate(mpBegin);
+    }
+};
+}}  // namespace EA::Locale
+
 // @ 0x0087ee50
 namespace EA { namespace Locale {
-__declspec(noinline) void* GetClosestLanguageId(FixedWString<16>* dst, int* key)
+// The language of key if the language table has it, else the first one there that starts with the same two letters.
+__declspec(noinline) LocaleText GetClosestLanguageId(const LocaleText& key)
 {
-    FixedWString<16> empty;
-    empty.Init();
-    RbtIter it = sLanguageDataMap.find((const FixedWString<16>*)key);
-    if (it.node == sLanguageDataMap.end()) {
-        if (((key[1] - key[0]) & -2) == 4) {
-            dst->Init();
-            dst->AppendElement((const wchar_t*)key[0], (const wchar_t*)key[1]);
-        } else {
-            FixedWString<16> lang;
-            GetLanguageId(&lang, key);
-            RbtNode* hit = 0;
-            RbtNode* node = sLanguageDataMap.begin();
-            while (node != sLanguageDataMap.end()) {
-                FixedWString<16> entry;
-                entry.Init();
-                entry.AppendElement(node->key.mpBegin, node->key.mpEnd);
-                if (entry.mpBegin[0] == lang.mpBegin[0] && entry.mpBegin[1] == lang.mpBegin[1]) {
-                    entry.Release();
-                    hit = node;
-                    break;
-                }
-                entry.Release();
-                node = (RbtNode*)RBTreeIncrement((RBNode*)node);
-            }
-            dst->Init();
-            if (hit != 0)
-                dst->AppendElement(hit->key.mpBegin, hit->key.mpEnd);
-            else
-                dst->AppendElement(empty.mpBegin, empty.mpEnd);
-            lang.Release();
-        }
-    } else {
-        dst->Init();
-        dst->AppendElement((const wchar_t*)key[0], (const wchar_t*)key[1]);
+    LocaleText none;
+    if (sLanguageDataMap.find((const FixedWString<16>*)&key).node != sLanguageDataMap.end())
+        return key;
+    if (key.mpEnd - key.mpBegin == 2)
+        return key;
+
+    LocaleText language = LocaleText(LocaleText::NoInit());
+    GetLanguageId((FixedWString<16>*)&language, (int*)&key);
+    RbtNode* node;
+    for (node = sLanguageDataMap.begin(); node != sLanguageDataMap.end(); node = (RbtNode*)RBTreeIncrement((RBNode*)node)) {
+        const LocaleText entry((const LocaleText&)node->key);
+        if (entry.mpBegin[0] == language.mpBegin[0] && entry.mpBegin[1] == language.mpBegin[1])
+            break;
     }
-    empty.Release();
-    return dst;
+    if (node != sLanguageDataMap.end())
+        return (const LocaleText&)node->key;
+    return none;
 }
 }}  // namespace EA::Locale
 
@@ -1244,37 +1268,10 @@ __declspec(noinline) void* GetCanonicalLocaleId(FixedWString<16>* dst, wchar_t**
 }}  // namespace EA::Locale
 
 namespace EA { namespace Locale {
-// A parsed format field with the constructor and destructor of its eastl::fixed_string; FormatField, which
-// Locale_ParseFormat fills, is the same 0x4c bytes without them.
-struct FormatTextAllocator : eastl::fixed_vector_allocator {
-    FormatTextAllocator(void* pPool) { mpPoolBegin = pPool; }
-    FormatTextAllocator(const FormatTextAllocator& x) { mpPoolBegin = x.mpPoolBegin; }
-};
-struct FormatTextBase {
-    wchar_t*            mpBegin;
-    wchar_t*            mpEnd;
-    wchar_t*            mpCapacity;
-    FormatTextAllocator mAllocator;
-
-    FormatTextBase(const FormatTextAllocator& a) : mAllocator(a) {}
-};
-struct FormatText : FormatTextBase {
-    wchar_t mBuffer[16];
-
-    FormatText() : FormatTextBase(FormatTextAllocator(mBuffer))
-    {
-        mpBegin = mpEnd = mBuffer;
-        mpCapacity = mpBegin + 16;
-        *mpBegin = 0;
-    }
-    ~FormatText()
-    {
-        if (mpCapacity - mpBegin > 1 && mpBegin != 0)
-            mAllocator.deallocate(mpBegin);
-    }
-};
+// A parsed format field; FormatField, which Locale_ParseFormat fills, is the same 0x4c bytes without the constructor
+// and destructor of the text.
 struct ParsedFormatField {
-    FormatText text;   // 0x00
+    LocaleText text;   // 0x00
     uint32_t   flags;  // 0x34
     uint32_t   type;   // 0x38
     uint32_t   width;  // 0x3c
@@ -1382,6 +1379,7 @@ bool IsLocaleAvailable(const wchar_t** localeId)
             }
         }
     }
+<<<<<<< HEAD
     do {
         if (t1019 != 0) {
             t1026 = (v_l104[0]);
@@ -1421,6 +1419,21 @@ bool IsLocaleAvailable(const wchar_t** localeId)
         }
     } while (0);
     return false;
+||||||| 79a3377179
+    LocView* closest = (LocView*)GetClosestLanguageId(&tmp, (int*)&canon);
+    wchar_t* begin = closest->mpBegin;
+    wchar_t* end   = closest->mpEnd;
+    tmp.Release();
+    canon.Release();
+    return begin != end;
+=======
+    LocView* closest = ((LocView* (*)(FixedWString<16>*, const FixedWString<16>*))GetClosestLanguageId)(&tmp, &canon);
+    wchar_t* begin = closest->mpBegin;
+    wchar_t* end   = closest->mpEnd;
+    tmp.Release();
+    canon.Release();
+    return begin != end;
+>>>>>>> origin/main
 }
 }}  // namespace EA::Locale
 

@@ -1,3 +1,1 @@
-0089d3b0 484 ReorderBidiRunInfoArray: complete (UBA run reorder via index list); register alloc / fixed_vector inlining differ; difftest WEAK (30.6% coverage, reorder loops unreached) after fixing out->clear (original inlines erase(begin,end): mpEnd -= (end-begin)/16 elements; ours set mpEnd = mpBegin)
-0089d610 479 OrderGlyphs: complete; frame size and xmm register use differ (original keeps pen in xmm7/xmm6)
 0089dc00 988 LayoutParagraph: complete; /arch:SSE x87 float arg scheduling and EH-less frame differ

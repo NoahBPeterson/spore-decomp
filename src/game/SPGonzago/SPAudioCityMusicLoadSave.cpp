@@ -14,6 +14,7 @@
 #include "EA/UTFWin/IWinProc.h"
 using EA::UTFWin::IWinProc;
 #include "SP/Pollen/cAssetMetadata.h"
+#include "SP/Pollen/PollinatorAssetDirectory.h"
 #include "EA/AutoRefCount.h"
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
@@ -56,7 +57,7 @@ namespace Achievements { extern "C" cAchievementsController* GetController_00675
 // ---- items of slice s00ea1900 begin (TODO(rewrite): local stubs, replace by canonical classes)
 typedef int intptr_t;
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
-inline void* __cdecl operator new(unsigned int size, void* p) { (void)size; return p; }
+#include <new>
 #define nullptr 0
 class IRefCounted {
 public:
@@ -302,11 +303,11 @@ cCityMusicLoadSave::cCityMusicLoadSave()
     : mbWaitingForSaveDialog(false), mbWaitingForThumbnail(false), mbThumbnailPending(false), mpWindow(0)
 {
     void* pMemory = operator new[](0x10c, "Audio", 0, 0, 0, 0);
-    mpViewer = pMemory ? new (pMemory) cCityMusicViewer : 0;
+    mpViewer = pMemory ? ::new (pMemory) cCityMusicViewer : 0;
     pMemory = operator new[](0x18, "Audio", 0, 0, 0, 0);
-    mpThumbnailLayout = pMemory ? new (pMemory) cSPUILayout : 0;
+    mpThumbnailLayout = pMemory ? ::new (pMemory) cSPUILayout : 0;
     pMemory = operator new[](0x18, "Audio", 0, 0, 0, 0);
-    mpSaveDialogLayout = pMemory ? new (pMemory) cSPUILayout : 0;
+    mpSaveDialogLayout = pMemory ? ::new (pMemory) cSPUILayout : 0;
 }
 
 // @ 0x00ea22c0
@@ -353,50 +354,118 @@ void cCityMusicLoadSave::SetMusic(cPlayerCityMusic* pMusic)
     ((Viewer*)(cCityMusicViewer*)mpViewer)->SetMusic((IFace*)pMusic);
 }
 
+class cResourceCityMusic {          // SPGonzago/SPAudioResourceCityMusic.cpp, 0x6c bytes
+public:
+    cResourceCityMusic();            // 0x00eb1d70
+    char mData[0x6c];
+};
+struct cPlayerCityMusic_s00eb_0ea0 {                 // SPGonzago/SPAudioPlayerCityMusic.cpp
+    unsigned char SaveData(cResourceCityMusic* pOut);  // 0x00eb0390
+};
+struct S_005507e0 { void* f(); };                    // SPBake/SmallFunctions.cpp, 0x005507e0: the metadata's key
+namespace rw { namespace graphics { class RasterReceiver; } }
+namespace ExportThumb { struct ImageRecord; struct ISaveDatabase; }
+namespace SP { namespace Thumbnail {
+class cImportExport_s005f_a8d0 {     // SPEditors/SPThumbnailImportExport.cpp
+public:
+    bool CreateExportThumb(ExportThumb::ImageRecord* pImage, rw::graphics::RasterReceiver* pRaster,
+                           ExportThumb::ISaveDatabase* pData, int a, int b);   // 0x005fa8d0
+};
+}}
+extern "C" void* GetImportExport();                     // 0x005f7930
+extern "C" void* ObjectTemplateDB_0067cb40();           // 0x0067cb40
+extern "C" void* IDGenerator_0067de60();                // 0x0067de60
+void* SP_GetSaveArea(uint32_t key);                     // 0x006b1f90
+extern "C" char g_0140a5a0[];
+struct IRefObject_s00ea23e0 { virtual void AddRef(); virtual void Release(); };
+struct ICaption_s00ea23e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual const wchar_t* GetCaption();           // slot 0x3c
+};
+struct IIDGenerator_s00ea23e0 {
+    virtual void s0(); virtual void s1();
+    virtual void Generate(void* pKey, uint32_t typeID, uint32_t groupID);      // slot 0x08
+};
+struct IResourceManager_s00ea23e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual void WriteResource(void* pResource, int a, void* pDatabase, int b, int c);   // slot 0x20
+};
+struct IGraphics_s00ea23e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void Release(uint32_t width, uint32_t height);      // slot 0x14
+    virtual void* GetRaster(uint32_t width, uint32_t height);   // slot 0x18
+};
+struct ITemplateStore_s00ea23e0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
+    virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27();
+    virtual void Remove(void* pKey);                            // slot 0x70
+};
 // @ 0x00ea23e0
 void cCityMusicLoadSave::SaveThumbnail()
 {
-    if (mbWaitingForSaveDialog != 0 || mbWaitingForThumbnail != 0)
+    if (mbWaitingForThumbnail != 0 || mbThumbnailPending != 0)
         return;
 
-    IWindow* pFirst = mpSaveDialogLayout->FindWindowByID(0x50229a8u, 1);
-    IWindow* pSecond = mpSaveDialogLayout->FindWindowByID(0x5023398u, 1);
-
-    pFirst->GetManager();
-    RefreshMusicDialog();
-    pSecond->GetManager();
-    RefreshMusicThumbnail();
-
-    void* pSaveArea = GetSaveArea();
-    uint32_t rect[3];
-    rect[0] = 0;
-    rect[1] = 0;
-    rect[2] = 0;
-
-    cAssetMetadata* pMetadata = (cAssetMetadata*)
-        (intptr_t)operator_new(0xd8, "Audio", 0);
-    if (pMetadata != nullptr)
-        pMetadata = CreateAssetMetadata(pMetadata);
-
-    void* pThumbnailData = GetThumbnailManager();
-    void* pMusicData = nullptr;
-    if (mpMusic.mpObject != nullptr)
-        pMusicData = GetResourceData((uint8_t*)mpMusic.mpObject + 0x178);
-
-    mpMusic->SaveData(pFirst);
-    void* pResourceManager = SP::ResourceManager();
-    pResourceManager = pResourceManager;
-    SaveThumbnailToDisk(mpMusic, pMetadata);
-
-    void* pObjectDb = GetMusicObjectDB();
-    void* pLayoutManager = GetLayoutManager();
-    DownloadThumbnail(pMetadata);
-    (void)pObjectDb;
-    (void)pLayoutManager;
-    (void)pThumbnailData;
-    (void)pMusicData;
-    (void)pSaveArea;
-    (void)rect;
+    ICaption_s00ea23e0* pNameWindow = (ICaption_s00ea23e0*)((cSPUILayout*)mpSaveDialogLayout.mpObject)->FindWindowByID(0x50229a8u, true);
+    cSPUILayout* pLayout = mpSaveDialogLayout.mpObject;
+    ICaption_s00ea23e0* pName = pNameWindow;
+    IWindow* pDescriptionWindow = pLayout->FindWindowByID(0x5023398u, true);
+    cPlayerCityMusic* pMusic = mpMusic.mpObject;
+    ICaption_s00ea23e0* pDescription = (ICaption_s00ea23e0*)pDescriptionWindow;
+    pMusic->SetName(pName->GetCaption());
+    cPlayerCityMusic* pMusic2 = mpMusic.mpObject;
+    pMusic2->SetDescription(pDescription->GetCaption());
+    void* pSaveArea = SP_GetSaveArea(0x500efc6);
+    int zero = 0;
+    void* pDatabase = pSaveArea;
+    void* pDatabase2 = pDatabase;
+    int key[3];
+    key[0] = zero;
+    key[1] = zero;
+    key[2] = zero;
+    ((IIDGenerator_s00ea23e0*)IDGenerator_0067de60())->Generate(key, 0x4f684a4, gCityMusicGroupID);
+    cResourceCityMusic* pResource;
+    void* pMemory = operator new[](108, g_0140a5a0, zero, zero, (const char*)zero, zero);
+    if (pMemory != (void*)zero)
+        pResource = ::new (pMemory) cResourceCityMusic;
+    else
+        pResource = 0;
+    if (pResource != (cResourceCityMusic*)zero)
+        ((IRefObject_s00ea23e0*)pResource)->AddRef();
+    *(int*)((char*)pResource + 8) = key[0];
+    *(int*)((char*)pResource + 12) = key[1];
+    *(int*)((char*)pResource + 16) = key[2];
+    ((cPlayerCityMusic_s00eb_0ea0*)mpMusic.mpObject)->SaveData(pResource);
+    ((IResourceManager_s00ea23e0*)SP::ResourceManager())->WriteResource(pResource, zero, pDatabase, zero, zero);
+    SP::Pollen::PollinatorAssetMetadata* pMetadata;
+    void* pMetadataMemory = operator new[](216, g_0140a5a0, zero, zero, (const char*)zero, zero);
+    if (pMetadataMemory != (void*)zero)
+        pMetadata = ::new (pMetadataMemory) SP::Pollen::PollinatorAssetMetadata();
+    else
+        pMetadata = 0;
+    if (pMetadata != (SP::Pollen::PollinatorAssetMetadata*)zero)
+        ((IRefObject_s00ea23e0*)pMetadata)->AddRef();
+    char* pMusicData = (char*)mpMusic.mpObject;
+    int loadedName = *(int*)(pMusicData + 0x178);
+    int summary = *(int*)(pMusicData + 0x188);
+    int name = loadedName;
+    pMetadata->SetMetadataFromFields(*(EA::ResourceMan::Key*)key, (const wchar_t*)name, (const wchar_t*)summary, 0,
+                                     *(EA::ResourceMan::Key*)((S_005507e0*)pMetadata)->f(), false);
+    ((IResourceManager_s00ea23e0*)SP::ResourceManager())->WriteResource(pMetadata, 0, pDatabase2, 0, 0);
+    IGraphics_s00ea23e0* pGraphics = (IGraphics_s00ea23e0*)GraphicsSystem_0067dda0();
+    void* pRaster = pGraphics->GetRaster(mThumbnailSize.mWidth, mThumbnailSize.mHeight);
+    ((SP::Thumbnail::cImportExport_s005f_a8d0*)GetImportExport())->CreateExportThumb(
+        (ExportThumb::ImageRecord*)pResource, (rw::graphics::RasterReceiver*)pRaster, (ExportThumb::ISaveDatabase*)pDatabase2, 1, 0);
+    pGraphics->Release(mThumbnailSize.mWidth, mThumbnailSize.mHeight);
+    ((ITemplateStore_s00ea23e0*)ObjectTemplateDB_0067cb40())->Remove(key);
+    if (pMetadata != 0)
+        ((IRefObject_s00ea23e0*)pMetadata)->Release();
+    ((IRefObject_s00ea23e0*)pResource)->Release();
 }
 
 // @ 0x00ea25f0

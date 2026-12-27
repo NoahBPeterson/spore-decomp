@@ -147,34 +147,7 @@ extern "C" void FUN_01142900(int voice)
     *(unsigned char*)t1004 = 2;
 }
 
-// @ 0x01142960
-namespace  {
-void MIX_stop(int voice)
-{
-    MixVoice* v = (MixVoice*)((char*)g_mixvoices + voice * 0x5c);
-    for (int i = 0; i < g_numChannels; i++) {
-        gMixChannelAccumulator[i] = v->p34[i] * v->f3c + gMixChannelAccumulator[i];
-    }
-    int i = 0;
-    if (g_numOutputs != 0) {
-        do {
-            gMixOutputAccumulator[i] = v->f04[i] * v->f3c + gMixOutputAccumulator[i];
-            i++;
-        } while (i < g_numOutputs);
-    }
-    for (;;) {
-        int fn = *(int*)((char*)v->p40 + 4);
-        if (fn != 0)
-            ((void (*)(void*))fn)(v->p40);
-        void* next = *(void**)((char*)v->p40 + 8);
-        ((System*)rw::audio::core::gSystem)->Free(v->p40, 0);
-        v->p40 = next;
-        if (next == 0)
-            break;
-    }
-    v->state = 0;
-}
-}  // namespace 
+// MIX_stop (0x01142960) is in _at_01142960.cpp: the accumulate buffers must be only declared where it is compiled.
 
 // ---- sample unpacking: stream a chunked voice into the per-channel destination buffer
 struct SampleChunk {                    // 0x14 bytes

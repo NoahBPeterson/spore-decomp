@@ -39,6 +39,7 @@
 ../src/game/SPGonzago/_at_01380000.cpp  ?InitVsliderAttributes@@YAXXZ  0138b9b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01380000.cpp  ?InitAssetPartAttributes@@YAXXZ  0138bc70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01380000.cpp  ?f0138c5d0@@YAXXZ  0138c5d0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_01380000.cpp  ?init_15afd38@@YAXXZ  0138d560  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_01380000.cpp  ?FUN_0138df30@@YAXXZ  0138df30  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01380000.cpp  ?FUN_0138df50@@YAXXZ  0138df50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_01380000.cpp  _FUN_0138e430  0138e430  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

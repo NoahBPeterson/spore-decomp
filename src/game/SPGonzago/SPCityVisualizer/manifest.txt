@@ -110,6 +110,7 @@
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?AddAnimal@cCityVisualizer@@QAEXPAUCCitizen@@@Z  00d5f780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?FUN_00ad0d90@@YAXPAXPAUElemVec@@@Z  00ad0d90  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?ActivateWorshipPosture@cCityVisualizer@SP@@QAEXXZ  00d5d5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetupVignetteSpots@cCityVisualizer@@QAEXD@Z  00d57b50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?setup@cCastingManager@@QAEXPAXH@Z  00ad1000  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?findEntry@cCastingManager@@QAEPAXHH@Z  00ad20e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCityVisualizer.cpp  ?SetCity@Viz_s00d6_0ce0@@QAEXPAUCity_s00d6_0ce0@@@Z  00d60f00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

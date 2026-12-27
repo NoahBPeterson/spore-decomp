@@ -246,128 +246,198 @@ int __stdcall DecodeRawSamples(unsigned char* param_1, int param_2, int param_3)
 }
 }}}  // namespace rw::audio::core
 
+extern "C" int g_013cc480;
+struct Core_s01149ac0 { char pad_0[16]; int f_10; unsigned short f_14; };
+struct Byte_s01149ac0 { unsigned char f_0; };
+struct Count_s01149ac0 { int f_0; };
+struct Self_s01149ac0 { char pad_0[76]; int f_4c; int f_50; unsigned char f_54; unsigned char f_55; };
+struct Header_s01149ac0 { int m[8]; };
 // @ 0x01149ac0
 namespace rw { namespace audio { namespace core {
 int Decoder::GetCurrentRequestDesc(char* param_2, int* param_3, int param_4, unsigned int* param_5, unsigned int* param_6, unsigned int* param_7, int param_8)
 {
-    EALayer3FrameHdr hdr;
-    unsigned int out[4];
-    int nChans = param_8;
-    int local_30 = 0;
-    int tail;
-    int i;
-    char* pcVar2 = 0;
-    EALayer3DecCore* core = (EALayer3DecCore*)param_4;
-    EaLayer3DecBase* self = (EaLayer3DecBase*)this;  // called on the derived instance
-
-    out[0] = 0;
-    if (self->mVersion == 0) {
-        // v1 header is not framed: a leading 0xEE marks raw-sample payload.
-        if (*(unsigned char*)param_2 == 0xEE)
-            out[0] = 1;
-        param_8 = 1;
-        pcVar2 = param_2 + 1;
+    Self_s01149ac0* self = (Self_s01149ac0*)this;
+    Byte_s01149ac0* arg1 = (Byte_s01149ac0*)param_2;
+    int a8 = (int)param_3;
+    Core_s01149ac0* arg3 = (Core_s01149ac0*)param_4;
+    Count_s01149ac0* arg4 = (Count_s01149ac0*)param_5;
+    Count_s01149ac0* arg5 = (Count_s01149ac0*)param_6;
+    Count_s01149ac0* arg6 = (Count_s01149ac0*)param_7;
+    int arg7 = param_8;
+    int buf1[3];
+    int n1;
+    int n2;
+    Header_s01149ac0 n3;
+    int t1029;
+    int t1064;
+    int t1086;
+    int t1103;
+    int t1104;
+    int t1110;
+    int t1111;
+    int t1117;
+    *&buf1[0] = 0;
+    int il2c_f7h = 0;
+    if (self->f_54 == 0) {
+        if (arg1->f_0 == 238) {
+            *&buf1[0] = 1;
+        }
+        n1 = 1;
+        n2 = (int)arg1 + 1;
     } else {
-        param_8 = (int)hdr.Parse((const unsigned char*)param_2);
-        if (hdr.headerSize != 0)
-            pcVar2 = param_2 + hdr.headerSize;
-    }
-    if (pcVar2 != 0) {
-        if (self->mNewFeed != 0)
-            core->InitFrame((unsigned char*)pcVar2, 0);
-        else
-            core->SetBuffer((unsigned char*)pcVar2);
-        if (core->DecodeFrame(param_3) < 0) {
-            i = 0;
-            if (nChans > 0) {
-                do {
-                    memset((void*)param_3[i], 0,
-                           (unsigned int)*(unsigned short*)((char*)param_4 + 0x14) * 4);
-                    ++i;
-                } while (i < nChans);
-            }
+        n1 = ((EALayer3FrameHdr*)&n3)->Parse((const unsigned char*)arg1);
+        int n4 = *&n3.m[1];
+        if (n4 == 0) {
+            il2c_f7h = 1;
+        }
+        if (il2c_f7h == 0) {
+            n2 = n4 + (int)arg1;
         }
     }
-    out[2] = 0;
-    if (self->mVersion == 0) {
-        *param_5 = 0x240;
-        *param_6 = 0;
-        if (self->mLatency > 0) {
-            unsigned int cur = *param_5;
-            if (self->mLatency < (int)cur) {
-                *param_6 = (unsigned int)self->mLatency;
-                *param_5 = cur - (unsigned int)self->mLatency;
-                local_30 = self->mLatency;
+    if (il2c_f7h == 0) {
+        if (n2 != 0) {
+            if (self->f_55 != 0) {
+                ((HELPER_CMpegLayer3B_s0115c360*)arg3)->InitFrame((void*)n2, 0);
             } else {
-                *param_6 = cur;
-                *param_5 = 0;
+                ((CMpegBase_s01148050*)arg3)->SetBuffer((unsigned char*)n2);
+            }
+            if (((HELPER_CMpegLayer3B_s0115c360*)arg3)->DecodeFrame((int*)a8) < 0) {
+                t1029 = 0;
+                if (arg7 > 0) {
+                    do {
+                        int n5 = *(int*)((char*)a8 + t1029 * 4);
+                        int n6 = arg3->f_14 + arg3->f_14;
+                        memset((void*)(unsigned int)n5, 0, (unsigned int)(n6 + n6));
+                        ++t1029;
+                    } while (t1029 < arg7);
+                }
             }
         }
-    } else {
-        *param_5 = (unsigned int)((rw::audio::core::EALayer3Header*)&hdr)->GetFrameLength();
-        if (hdr.field1C == 0)
-            local_30 = hdr.field18;
-        else if (hdr.field1C == 2)
-            out[2] = (unsigned int)hdr.field18;
     }
-    if (self->mSkipSamples > 0) {
-        unsigned int cur = *param_5;
-        if (self->mSkipSamples < (int)cur) {
-            *param_7 = (unsigned int)self->mSkipSamples;
-            *param_5 = cur - (unsigned int)self->mSkipSamples;
-            local_30 += self->mSkipSamples;
-        } else {
-            *param_7 = cur;
-            *param_5 = 0;
+    int n7 = 0;
+    *(int*)((char*)&buf1 + 8) = n7;
+    int il2c_f4e = 0;
+    int il2c_f5f = 0;
+    int il2c_f6g = 0;
+    if (self->f_54 == (unsigned char)n7) {
+        arg4->f_0 = 576;
+        arg5->f_0 = n7;
+        if (self->f_4c <= 0) {
+            il2c_f4e = 1;
+        }
+        if (il2c_f4e == 0) {
+            int n8 = arg4->f_0;
+            if (self->f_4c < n8) {
+                arg5->f_0 = self->f_4c;
+                arg4->f_0 -= self->f_4c;
+                n7 = self->f_4c;
+                il2c_f5f = 1;
+            }
+            if (il2c_f5f == 0) {
+                arg5->f_0 = n8;
+                arg4->f_0 = 0;
+                il2c_f6g = 1;
+            }
         }
     }
-    if (self->mVersion == 0) {
-        param_8 += *(int*)((char*)param_4 + 0x10);
-        if (out[0] != 0) {
-            i = 0;
-            if (nChans > 0) {
+    if (il2c_f6g == 0) {
+        if (il2c_f5f == 0) {
+            if (il2c_f4e == 0) {
+                arg4->f_0 = ((EALayer3Header*)&n3)->GetFrameLength();
+                switch ((unsigned int)*&n3.m[7]) {
+                  case 2:
+                    *(int*)((char*)&buf1 + 8) = *&n3.m[6];
+                    break;
+                  case 0:
+                    n7 = *&n3.m[6];
+                }
+            }
+        }
+    }
+    int il2c_f3d = 0;
+    if (self->f_50 > 0) {
+        int n9 = arg4->f_0;
+        if (self->f_50 < n9) {
+            arg6->f_0 = self->f_50;
+            arg4->f_0 -= self->f_50;
+            n7 += self->f_50;
+            il2c_f3d = 1;
+        }
+        if (il2c_f3d == 0) {
+            arg6->f_0 = n9;
+            arg4->f_0 = 0;
+        }
+    }
+    int il2c_f1b = 0;
+    int il2c_f2c = 0;
+    if (self->f_54 == 0) {
+        n1 += arg3->f_10;
+        if (*&buf1[0] == 0) {
+            il2c_f1b = 1;
+        }
+        if (il2c_f1b == 0) {
+            t1064 = 0;
+            if (arg7 > 0) {
+                int n10 = arg5->f_0 + arg5->f_0;
+                int n11 = (int)&buf1;
+                int n12 = n10 + n10;
+                int n13 = a8 - n11;
                 do {
-                    out[i] = (unsigned int)param_3[i] + *param_6 * 4;
-                    ++i;
-                } while (i < nChans);
+                    *(int*)((char*)&buf1 + t1064 * 4) = *(int*)((char*)&buf1 + (n13 + t1064 * 4)) + n12;
+                    ++t1064;
+                } while (t1064 < arg7);
             }
-            param_8 += DecodeRawSamples((unsigned char*)(param_2 + param_8),
-                                        (int)out, param_4);
+            n1 += ((int(__thiscall*)(void*, int, int, Core_s01149ac0*))&DecodeRawSamples)(self, n1 + (int)arg1, (int)&buf1, arg3);
+            il2c_f2c = 1;
         }
-    } else {
-        if (hdr.field10 > 0) {
-            i = 0;
-            if (nChans > 0) {
+    }
+    if (il2c_f2c == 0) {
+        if (il2c_f1b == 0) {
+            if (*&n3.m[4] > 0) {
+                int n14 = *&n3.m[3] + (int)arg1;
+                t1086 = 0;
+                if (arg7 > 0) {
+                    int n15 = *&n3.m[6];
+                    int n16 = n15 + n15;
+                    int n17 = (int)&buf1;
+                    int n18 = n16 + n16;
+                    int n19 = a8 - n17;
+                    do {
+                        *(int*)((char*)&buf1 + t1086 * 4) = *(int*)((char*)&buf1 + (n19 + t1086 * 4)) + n18;
+                        ++t1086;
+                    } while (t1086 < arg7);
+                }
+                ((void(__thiscall*)(void*, int, int, int, int))&ConvertSamples)(self, (int)&buf1, n14, arg7, *&n3.m[4]);
+            }
+        }
+    }
+    if (arg4->f_0 > 0) {
+        if (n7 > 0) {
+            t1103 = 0;
+            if (arg7 > 0) {
+                t1104 = g_013cc480;
                 do {
-                    out[i] = (unsigned int)param_3[i] + (unsigned int)hdr.field18 * 4;
-                    ++i;
-                } while (i < nChans);
+                    int n20 = arg4->f_0 + arg4->f_0;
+                    t1110 = n20 + n20;
+                    t1111 = *(int*)((char*)a8 + t1103 * 4) + n7 * 4;
+                    ((void (__cdecl*)(int, int, int))(t1104))((int)(((int)(*(int*)((char*)((int)(a8)) + (t1103)*4)))), (int)(t1111), (int)(t1110));
+                    ++t1103;
+                } while (t1103 < arg7);
             }
-            ConvertSamples((int*)out, (unsigned char*)(param_2 + hdr.field0C),
-                           nChans, (unsigned int)hdr.field10);
         }
     }
-    if ((int)*param_5 > 0 && local_30 > 0) {
-        i = 0;
-        if (nChans > 0) {
+    int n21 = *(int*)((char*)&buf1 + 8) - n7;
+    if (n21 > 0) {
+        t1117 = 0;
+        if (arg7 > 0) {
+            int n22 = n21 * 4;
             do {
-                char* dst = (char*)param_3[i];
-                memmove(dst, dst + local_30 * 4, (unsigned int)*param_5 * 4);
-                ++i;
-            } while (i < nChans);
+                memset((void*)(unsigned int)*(int*)((char*)a8 + t1117 * 4), 0, (unsigned int)n22);
+                ++t1117;
+            } while (t1117 < arg7);
         }
     }
-    tail = (int)out[2] - local_30;
-    if (tail > 0) {
-        i = 0;
-        if (nChans > 0) {
-            do {
-                memset((void*)param_3[i], 0, (unsigned int)tail * 4);
-                ++i;
-            } while (i < nChans);
-        }
-    }
-    return param_8;
+    return n1;
 }
 }}}  // namespace rw::audio::core
 

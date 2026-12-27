@@ -657,52 +657,170 @@ bool cGameCinematicsAppMode::Activate()
 }
 }  // namespace SP
 
+struct il2c_fs3_s00eb2c70 { float f0; float f1; float f2; };
+struct il2c_vc0_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s00eb2c70 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc3_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46();
+    virtual void s47(float);
+};
+struct il2c_vc4_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc5_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc6_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc7_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc8_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc9_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc10_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc11_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc12_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc13_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33();
+    virtual void s34(int);
+};
+struct il2c_vc14_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual int s23();
+};
+struct il2c_vc15_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+};
+struct il2c_vc16_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(int);
+};
+struct il2c_vc17_s00eb2c70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual int s40();
+};
+extern "C" unsigned char g_016c7268[];
+extern "C" unsigned char g_016c726c[];
+extern "C" unsigned char g_016c7270[];
+extern "C" int __cdecl FUN_0067dcc0(...);
+extern "C" int __cdecl FUN_0067dd50(...);
+extern "C" int __cdecl FUN_0067dd80(...);
+extern "C" int __cdecl FUN_0067ddd0(...);
+extern "C" int __cdecl FUN_0067de00(...);
+extern "C" int __cdecl FUN_00b3d350(...);
 // @ 0x00eb2c70
 namespace SP {
 void cGameCinematicsAppMode::Deactivate()
 {
-    char* s = (char*)this;
-    void* old = *(void**)(s + 0x18);
-    if (old) {
-        ((FV1)VT(old)[0xc / 4])(old, 1);
-        void* y = *(void**)(s + 0x18);
-        if (y) {
-            *(void**)(s + 0x18) = 0;
-            ((FV0)VT(old)[1])(old);
+    il2c_fs3_s00eb2c70 v_g12;
+    int t1003 = *(int*)&mpTimeline;
+    if (t1003 != 0) {
+        ((il2c_vc0_s00eb2c70*)t1003)->s3(1);
+        int t1009 = *(int*)&mpTimeline;
+        if (t1009 != 0) {
+            mpTimeline = 0;
+            ((il2c_vc1_s00eb2c70*)t1009)->s1();
         }
     }
-
-    int mmgr = (int)SP::ModelManager();
-    void* p1 = (void*)((FP1)VT(mmgr)[0x1c / 4])((void*)mmgr, 0x3fbae24);
-    ((FV1)VT(p1)[0xbc / 4])(p1, 1.0f);
-
-    void* rc = (void*)(s + 0xc);
-    static const unsigned kMsg[9] = {
-        0x4065b23, 0x49ce8fc, 0x462ade4, 0x49102f1, 0x4ebac98,
-        0x4ebaca5, 0x5272ace, 0x44f1189, 0x48a74e4
-    };
-    for (int i = 0; i < 9; ++i) {
-        int ms = (int)SP::MessageServer();
-        ((FV3)VT(ms)[0x2c / 4])((void*)ms, (int)rc, (int)kMsg[i], 0xffffd8f1);
-    }
-
-    int d = EffectsRenderer();
-    ((FV1)VT(d)[0x88 / 4])((void*)d, 0);
-
-    ((::cPlanetModel*)PLANETMODEL())->Shutdown();
-
-    int em = (int)SP::EffectsManager();
-    int e1 = (int)((FP0)VT(em)[0x5c / 4])((void*)em);
-    ((FV0)VT(e1)[0x34 / 4])((void*)e1);
-
-    int p50 = Renderer_0067dd50();
-    ((FV1)VT(p50)[0x50 / 4])((void*)p50, 0xd);
-
-    int em2 = (int)SP::EffectsManager();
-    int ef = (int)((FP0)VT(em2)[0xa0 / 4])((void*)em2);
-    *(unsigned*)(ef + 0xd8) = *(unsigned*)0x16c7268 ^ 0x80000000u;
-    *(unsigned*)(ef + 0xdc) = *(unsigned*)0x16c726c ^ 0x80000000u;
-    *(unsigned*)(ef + 0xe0) = *(unsigned*)0x16c7270 ^ 0x80000000u;
-    *(unsigned*)(ef + 0xe4) = 0;
+    ((il2c_vc3_s00eb2c70*)((int)((il2c_vc2_s00eb2c70*)(int)SP::ModelManager())->s7(66825764)))->s47((float)((float)1));
+    int t1030 = (int)this + 12;
+    ((il2c_vc4_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 67525411, (int)((-9999)));
+    ((il2c_vc5_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 77392124, (int)((-9999)));
+    ((il2c_vc6_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 73575908, (int)((-9999)));
+    ((il2c_vc7_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 76612337, (int)((-9999)));
+    ((il2c_vc8_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 82554008, (int)((-9999)));
+    ((il2c_vc9_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 82554021, (int)((-9999)));
+    ((il2c_vc10_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 86452942, (int)((-9999)));
+    ((il2c_vc11_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 72290697, (int)((-9999)));
+    ((il2c_vc12_s00eb2c70*)FUN_0067dcc0())->s11(t1030, 76182756, (int)((-9999)));
+    ((il2c_vc13_s00eb2c70*)EffectsRenderer())->s34(0);
+    ((::cPlanetModel*)FUN_00b3d350())->Shutdown();
+    ((il2c_vc15_s00eb2c70*)((int)((il2c_vc14_s00eb2c70*)(int)SP::EffectsManager())->s23()))->s13();
+    ((il2c_vc16_s00eb2c70*)Renderer_0067dd50())->s20(13);
+    int t1158 = (int)((il2c_vc17_s00eb2c70*)(int)SP::EffectsManager())->s40();
+    v_g12.f0 = (float)-(float)(*(float*)g_016c7268);
+    v_g12.f1 = (float)-(float)(*(float*)g_016c726c);
+    v_g12.f2 = (float)-(float)(*(float*)g_016c7270);
+    *(il2c_fs3_s00eb2c70*)((char*)t1158 + 216) = v_g12;
+    *(float*)((char*)t1158 + 228) = (float)(float)0;
 }
 }  // namespace SP

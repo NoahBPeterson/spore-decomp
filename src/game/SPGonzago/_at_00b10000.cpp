@@ -5019,6 +5019,12 @@ struct IntVecNode_s00b1b980 : RBNodeBase_s00b1b980 {   // map<int, vector<Elem38
 };
 
 struct Iter_s00b1b980 { RBNodeBase_s00b1b980* mpNode; };
+// the hint iterator, built in the argument slot by DoInsert's callers
+struct HintArg_s00b1b980 {
+  int mpNode;
+  __forceinline HintArg_s00b1b980(int p) { mpNode = p; }
+  HintArg_s00b1b980(const HintArg_s00b1b980&);
+};
 struct InsertResult_s00b1b980 { RBNodeBase_s00b1b980* first; bool second; };
 
 extern "C" bool __cdecl CompareStringSlices(const void* a, const void* b) throw(...);  // 0x00812210 (operator<)
@@ -5035,12 +5041,12 @@ struct IntStrMap_s00b1b980 {
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
   char mAllocator[4];  // +0x18  stateless eastl::allocator (never written)
-  __declspec(noinline) string8_s00b1b980* Index(const int& key);                    // 0x00b1ba90
+  __declspec(noinline) string8_s00b1b980* Index(int keyAddress);                       // 0x00b1ba90 (the key by address)
   string8_s00b1b980* BeforeLeafInsert_s00b1ba90(const int& key);
-  string8_s00b1b980* operator[](const int& key) { return Index(key); }
+  string8_s00b1b980* operator[](const int& key) { return Index((int)&key); }
   // 0x00b1ad00; the trailing slot is an unused flag argument that the original fills with the
   // caller's (dead) key-pointer stack slot, so callers pass that value through
-  void DoInsert(Iter_s00b1b980* out, IntStrNode_s00b1b980* hint, IntStrPair_s00b1b980* value, unsigned int unusedFlag);
+  void DoInsert(void* out, HintArg_s00b1b980 hint, void* value, int leftFlag);
   void Free(RBNodeBase_s00b1b980* node);                                            // 0x00e4b990
   void destroy() { Free(mAnchor.mpNodeParent); }
   // inlined eastl::rbtree::reset(): only the anchor's links/colour and the size
@@ -5100,10 +5106,10 @@ struct IntVecMap_s00b1b980 {
   RBNodeBase_s00b1b980 mAnchor;  // +4
   unsigned mnSize;     // +0x14
   char mAllocator[4];  // +0x18  stateless eastl::allocator (never written)
-  __declspec(noinline) Elem38Vector_s00b1b980* Index(const int& key);                             // 0x00b1c150
-  Elem38Vector_s00b1b980* operator[](const int& key) { return Index(key); }
+  __declspec(noinline) Elem38Vector_s00b1b980* Index(int keyAddress);                               // 0x00b1c150 (the key by address)
+  Elem38Vector_s00b1b980* operator[](const int& key) { return Index((int)&key); }
   // 0x00b1b8b0; the trailing slot is unused and carries the caller's (dead) key-pointer value
-  void DoInsert(Iter_s00b1b980* out, RBNodeBase_s00b1b980* hint, IntVecPair_s00b1b980* value, unsigned int unusedFlag);
+  void DoInsert(void* out, HintArg_s00b1b980 hint, void* value, int leftFlag);
   void Free(RBNodeBase_s00b1b980* node);                                            // 0x00b1b830
   void destroy() { Free(mAnchor.mpNodeParent); }
   // inlined eastl::rbtree::reset(): only the anchor's links/colour and the size
@@ -5123,7 +5129,7 @@ struct IntVecMap_s00b1b980 {
 };
 
 __forceinline TransitionVector& TransitionMap::operator[](const int& key) {  // 0x00b1c150
-  return *(TransitionVector*)((IntVecMap_s00b1b980*)this)->Index(key);
+  return *(TransitionVector*)((IntVecMap_s00b1b980*)this)->Index((int)&key);
 }
 __forceinline void StateMapA_s00b1c8d0::FreeTree(void* pNode) { ((IntVecMap*)this)->DoNuke((IntVecNode*)pNode); }
 
@@ -5498,7 +5504,7 @@ bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int typ
       }
     }
     // name of the state being left: copied once, then released (nothing reads the copy)
-    string8_s00b1b980* s = mMaps.str.Index(mStateId);
+    string8_s00b1b980* s = mMaps.str.Index((int)&mStateId);
     unsigned int n = (unsigned int)(s->mpEnd - s->mpBegin);
     char* buf;
     char* cap;
@@ -5522,24 +5528,62 @@ bool cStateMachineHost::UpdateEditedScript(Elem38Vector_s00b1b980* recs, int typ
 // ---- items of slice s00b1b980 end ----
 
 // @ 0x00b1ba90
-string8_s00b1b980* IntStrMap_s00b1b980::Index(const int& key) {
-  IntStrNode_s00b1b980* pCurrent = (IntStrNode_s00b1b980*)mAnchor.mpNodeParent;
-  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
-  if (pCurrent) {
-    do {
-      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeRight;
-      else { pLowerBound = pCurrent; pCurrent = (IntStrNode_s00b1b980*)pCurrent->mpNodeLeft; }
-    } while (pCurrent);
-  }
-  if (pLowerBound == &mAnchor || (unsigned)key < (unsigned)((IntStrNode_s00b1b980*)pLowerBound)->first) {
-    string8_s00b1b980 empty;
-    IntStrPair_s00b1b980 pair;
-    ((String4*)&pair)->ctor((void*)&key, &empty);
-    Iter_s00b1b980 it;
-    DoInsert(&it, (IntStrNode_s00b1b980*)pLowerBound, &pair, (unsigned int)&key & ~0xFFu);
-    return &((IntStrNode_s00b1b980*)it.mpNode)->second;
-  }
-  return &((IntStrNode_s00b1b980*)pLowerBound)->second;
+string8_s00b1b980* IntStrMap_s00b1b980::Index(int a4)
+{
+    int t1000;
+    int t1005;
+    int t1006;
+    int t1008;
+    int t1009;
+    int t1011;
+    int v_l36[4];
+    int t1012;
+    int t1013;
+    int v_l20[5];
+    int t1014;
+    int t1024;
+    int t1025;
+    int t1031;
+    t1000 = (int)((int)(a4));
+    t1005 = (int)this;
+    t1006 = (int)(*(int*)((char*)(t1005) + 12));
+    t1008 = (int)(((int)(t1005 + (int)4)));
+    if (t1006 != (int)0) {
+        t1009 = (int)(*(int*)((char*)(t1000)));
+        do {
+            if ((unsigned int)*(int*)((char*)(t1006) + 16) >= (unsigned int)(t1009)) {
+                t1008 = (int)(t1006);
+                t1006 = (int)(*(int*)((char*)(t1006) + 4));
+            } else {
+                t1006 = (int)(*(int*)((char*)(t1006)));
+            }
+        } while (t1006 != (int)0);
+    }
+    if (t1008 != ((int)(t1005 + (int)4))) {
+        if ((unsigned int)(((int)(*(int*)((char*)(t1000))))) >= (unsigned int)*(int*)((char*)(t1008) + 16)) {
+            t1031 = (int)(t1008 + (int)20);
+            return (string8_s00b1b980*)t1031;
+        }
+    }
+    t1011 = (int)((int)&v_l36);
+    t1012 = (int)gEmptyString;
+    t1013 = (int)((int)&v_l20);
+    (*(int*)&v_l36[0]) = (int)(t1012);
+    (*(int*)&v_l36[1]) = (int)(t1012);
+    (*(int*)&v_l36[2]) = (int)(gEmptyString + 1);
+    t1014 = (int)((String4*)t1013)->ctor((void*)t1000, (void*)t1011);
+    *(unsigned char*)&(a4) = (unsigned char)((int)0);
+    DoInsert(&a4, HintArg_s00b1b980(t1008), (void*)t1014, a4);
+    t1024 = (int)((*(int*)&v_l20[3]));
+    t1025 = (int)((*(int*)&v_l20[1]));
+    t1008 = (int)((int)(a4));
+    if (((int)(t1024 - t1025)) > (int)1) {
+        if (t1025 != (int)0) {
+            delete[] (char*)t1025;
+        }
+    }
+    t1031 = (int)(t1008 + (int)20);
+    return (string8_s00b1b980*)t1031;
 }
 
 // @ 0x00b1b980
@@ -5577,31 +5621,60 @@ void cStateMachineHost::DeclareState(int index, const char* name) {
 }
 
 // @ 0x00b1c150
-Elem38Vector_s00b1b980* IntVecMap_s00b1b980::Index(const int& key) {
-  IntVecNode_s00b1b980* pCurrent = (IntVecNode_s00b1b980*)mAnchor.mpNodeParent;
-  RBNodeBase_s00b1b980* pLowerBound = &mAnchor;
-  if (pCurrent) {
-    do {
-      // the original orders the keys as unsigned (`jb`/`jae`)
-      if ((unsigned)pCurrent->first < (unsigned)key) pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeRight;
-      else { pLowerBound = pCurrent; pCurrent = (IntVecNode_s00b1b980*)pCurrent->mpNodeLeft; }
-    } while (pCurrent);
-  }
-  if (pLowerBound != &mAnchor && (unsigned)((IntVecNode_s00b1b980*)pLowerBound)->first <= (unsigned)key) {
-    return &((IntVecNode_s00b1b980*)pLowerBound)->second;
-  }
-  // value_type(key, mapped_type()): the zeroed mapped_type() is copy-constructed into the pair
-  Elem38Vector_s00b1b980 empty;
-  IntVecPair_s00b1b980 value;
-  value.first = key;
-  new (&value.second) Elem38Vector_s00b1b980(empty);   // 0x00b1a350
-  Iter_s00b1b980 it;
-  DoInsert(&it, pLowerBound, &value, (unsigned int)&key & ~0xFFu);
-  Elem38_s00b1b980* pb = value.second.mpBegin;
-  value.second.Destruct(value.second.mpBegin, value.second.mpEnd);
-  if (pb && ((int*)pb)[-1]) delete[] (char*)pb;
-  empty.Destruct(empty.mpBegin, empty.mpEnd);
-  return &((IntVecNode_s00b1b980*)it.mpNode)->second;
+Elem38Vector_s00b1b980* IntVecMap_s00b1b980::Index(int a4)
+{
+    int t1000;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1028;
+    int t1029;
+    int il2c_f1;
+    struct { int v_l44[5]; int v_l24; int v_l20[5]; } fr0;
+    t1000 = (int)((int)(a4));
+    t1006 = (int)this;
+    t1007 = (int)(*(int*)((char*)(t1006) + 12));
+    t1008 = (int)((int)0);
+    t1010 = (int)(((int)(t1006 + (int)4)));
+    if (t1007 != t1008) {
+        t1011 = (int)(*(int*)((char*)(t1000)));
+        do {
+            if ((unsigned int)*(int*)((char*)(t1007) + 16) >= (unsigned int)(t1011)) {
+                t1010 = (int)(t1007);
+                t1007 = (int)(*(int*)((char*)(t1007) + 4));
+            } else {
+                t1007 = (int)(*(int*)((char*)(t1007)));
+            }
+        } while (t1007 != t1008);
+    }
+    il2c_f1 = 0;
+    if (t1010 != ((int)(t1006 + (int)4))) {
+        if ((unsigned int)(((int)(*(int*)((char*)(t1000))))) >= (unsigned int)*(int*)((char*)(t1010) + 16)) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        fr0.v_l24 = (int)(((int)(*(int*)((char*)(t1000)))));
+        (*(int*)&fr0.v_l44[0]) = (int)(t1008);
+        (*(int*)&fr0.v_l44[1]) = (int)(t1008);
+        (*(int*)&fr0.v_l44[2]) = (int)(t1008);
+        ((Elem38Vector_s00b19440*)fr0.v_l20)->Elem38Vector_s00b19440::Elem38Vector_s00b19440(*(const Elem38Vector_s00b19440*)fr0.v_l44);
+        *(unsigned char*)&(a4) = (unsigned char)((unsigned char)(t1008));
+        DoInsert(&a4, HintArg_s00b1b980(t1010), &fr0.v_l24, a4);
+        t1028 = (int)((*(int*)&fr0.v_l20[0]));
+        t1029 = (int)((int)(a4));
+        ((Elem38Vector_s00b1b980*)fr0.v_l20)->Destruct((Elem38_s00b1b980*)t1028, (Elem38_s00b1b980*)fr0.v_l20[1]);
+        if (t1028 != t1008) {
+            if ((int)*(int*)((char*)(t1028) - 4) != t1008) {
+                delete[] (char*)t1028;
+            }
+        }
+        ((Elem38Vector_s00b1b980*)fr0.v_l44)->Destruct((Elem38_s00b1b980*)t1008, (Elem38_s00b1b980*)t1008);
+        return (Elem38Vector_s00b1b980*)(t1029 + 20);
+    }
+    return (Elem38Vector_s00b1b980*)(t1010 + 20);
 }
 
 // @ 0x00b1c220

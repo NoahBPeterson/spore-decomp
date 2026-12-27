@@ -815,8 +815,6 @@ extern "C" short __cdecl FF_FontTypeFromStream(int band, char* key);            
 extern "C" int  __cdecl NewT2K(int res, int face, char* key);                               // 0x008bfac0
 extern "C" void __cdecl T2K_SetNameString(int obj, int a, int b, char* key);                           // 0x008c1e20
 namespace EA { namespace Text { int ConvertEncoding(const void*, unsigned int, int, void*, int*, int); } }
-extern "C" void* __fastcall FUN_00885d30(void* self, int edx_unused, void* a);                    // 0x00885d30
-extern "C" void __fastcall FUN_00886a10(void* self, int edx_unused, void* a, void* b);            // 0x00886a10
 
 extern "C" wchar_t g_142eb00[];
 extern "C" wchar_t g_142eaf0[];
@@ -826,6 +824,45 @@ extern "C" unsigned short g_142ea54;
 extern "C" float   g_142eae0;
 extern float g_f400;                          // 0x013f0e84  400.0
 extern float const kOne;
+
+struct GlyphMetricsNode_s00891e10 {
+    uint16_t               mGlyphId;            // +0x00
+    EA::Text::GlyphMetrics mMetrics;            // +0x04
+    GlyphMetricsNode_s00891e10* mpNext;         // +0x18
+};
+struct GlyphMetricsPair_s00891e10 {
+    uint16_t               mGlyphId;
+    EA::Text::GlyphMetrics mMetrics;
+    GlyphMetricsPair_s00891e10(uint16_t glyphId, const EA::Text::GlyphMetrics& metrics) : mGlyphId(glyphId), mMetrics(metrics) {}
+    // The pair's constructor kept out of line, as in retail (the linker keeps the copy at 0x00885d30). The compiler has
+    // to see its body: that is how it knows the metrics' address does not escape and reuses their stack slot.
+    __declspec(noinline) GlyphMetricsPair_s00891e10(const uint16_t* glyphId, const EA::Text::GlyphMetrics& metrics) : mGlyphId(*glyphId), mMetrics(metrics) {}
+};
+struct GlyphMetricsIterator_s00891e10 {
+    GlyphMetricsNode_s00891e10*  mpNode;
+    GlyphMetricsNode_s00891e10** mpBucket;
+};
+struct GlyphMetricsConstIterator_s00891e10 {
+    GlyphMetricsNode_s00891e10*  mpNode;
+    GlyphMetricsNode_s00891e10** mpBucket;
+    GlyphMetricsConstIterator_s00891e10(GlyphMetricsNode_s00891e10* pNode, GlyphMetricsNode_s00891e10** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
+    GlyphMetricsConstIterator_s00891e10(const GlyphMetricsIterator_s00891e10& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    bool operator!=(const GlyphMetricsConstIterator_s00891e10& x) const { return mpNode != x.mpNode; }
+};
+struct GlyphMetricsInsert_s00891e10 { GlyphMetricsNode_s00891e10* mpNode; GlyphMetricsNode_s00891e10** mpBucket; bool mbInserted; };
+struct FalseType_s00891e10 { bool mValue; FalseType_s00891e10() : mValue(false) {} };
+
+// eastl::hash_map<GlyphId, GlyphMetrics>
+struct GlyphMetricsMap_s00891e10 {
+    int                          mHash;          // +0x00
+    GlyphMetricsNode_s00891e10** mpBucketArray;  // +0x04
+    uint32_t                     mnBucketCount;  // +0x08
+
+    GlyphMetricsConstIterator_s00891e10 end() const { return GlyphMetricsConstIterator_s00891e10(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
+    GlyphMetricsIterator_s00891e10 find(const uint16_t& glyphId);
+    GlyphMetricsInsert_s00891e10 insert(const GlyphMetricsPair_s00891e10& value);                              // 0x00886a10
+    GlyphMetricsInsert_s00891e10 DoInsertValue(const GlyphMetricsPair_s00891e10& value, FalseType_s00891e10);   // 0x00886490
+};
 
 struct FontInfo_s00891b10 {
     char pad00[0x48];
@@ -858,7 +895,8 @@ struct Panel_s00891b10 {
     int   mFlagA0;              // +0xa0
     int   mFlagA4;              // +0xa4
     char padA8[0x100 - 0xa8];
-    char mList100[0x50];        // +0x100
+    GlyphMetricsMap_s00891e10 mGlyphMetricsMap;   // +0x100
+    char pad10c[0x150 - 0x10c];
     int   mRes150;              // +0x150
     int   mBand154;             // +0x154
     FaceInfo_s00891b10* mFace158;         // +0x158
@@ -871,60 +909,57 @@ struct Panel_s00891b10 {
 namespace RT { struct Font_s0088b560 { void SetupSupportedScriptSet(); }; }   // 0x0088b640
 
 // @ 0x00891b10
+// Opens the face with the given index of the font stream, reads its style from its full name and its family name.
 bool Panel_s00891b10::OpenInternal(int size)
 {
-    short idx = FF_FontTypeFromStream(mBand154, mName160);
-    if (idx != -1) {
-    mFace158 = (FaceInfo_s00891b10*)s008d0c10::FF_New_sfntClass(mRes150, idx, size, mBand154, 0, 0, (int *)mName160);
-    if (!mFace158 || size >= mFace158->mCount) return false;
+    const short fontType = FF_FontTypeFromStream(mBand154, mName160);
+    if (fontType != -1) {
+        mFace158 = (FaceInfo_s00891b10*)s008d0c10::FF_New_sfntClass(mRes150, fontType, size, mBand154, 0, 0, (int *)mName160);
+        if (mFace158 && size < mFace158->mCount) {
+            mFont15c = (FontInfo_s00891b10*)NewT2K(mRes150, (int)mFace158, mName160);
+            if (mFont15c) {
+                *(short*)(mFont15c->mpMetrics + 0x88) = 3;
+                *(short*)(mFont15c->mpMetrics + 0x8a) = 1;
+                T2K_SetNameString((int)mFont15c, 0x409, 4, mName160);
+                if (mFont15c->mStr54 || mFont15c->mStr50) {
+                    wchar_t fullName[256];
+                    int length = 255;
+                    if (mFont15c->mStr54)
+                        wcsncpy(fullName, mFont15c->mStr54, 255);
+                    else if (mFont15c->mStr50)
+                        EA::Text::ConvertEncoding((const void*)mFont15c->mStr50, (unsigned int)-1, 4, fullName, &length, 0x10);
+                    fullName[length] = 0;
 
-    mFont15c = (FontInfo_s00891b10*)NewT2K(mRes150, (int)mFace158, mName160);
-    if (!mFont15c) return false;
+                    T2K_SetNameString((int)mFont15c, 0x409, 1, mName160);
+                    length = 31;
+                    if (mFont15c->mStr54)
+                        wcsncpy(mName48, mFont15c->mStr54, 31);
+                    else if (mFont15c->mStr50)
+                        EA::Text::ConvertEncoding((const void*)mFont15c->mStr50, (unsigned int)-1, 4, mName48, &length, 0x10);
+                    else
+                        wcsncpy(mName48, fullName, 31);
+                    mName48[length] = 0;
 
-    *(short*)(mFont15c->mpMetrics + 0x88) = 3;
-    *(short*)(mFont15c->mpMetrics + 0x8a) = 1;
-    T2K_SetNameString((int)mFont15c, 0x409, 4, mName160);
-    if (!mFont15c->mStr54 && !mFont15c->mStr50) return false;
+                    mF88 = 0.0f;
+                    if (StrIStrW((short *)fullName, (short *)g_142eb00))
+                        mType8c = 2;
+                    else
+                        mType8c = StrIStrW((short *)fullName, (short *)g_142eaf0) != 0;
+                    mF90 = StrIStrW((short *)fullName, (short *)g_142eae4) ? g_142eae0 : g_f400;
+                    mF94 = kOne;
+                    mFlag98 = mFont15c->mFlag5c != 0;
+                    mFlag9c = StrIStrW((short *)fullName, (short *)g_142eacc) != 0;
+                    mFlagA0 = 0;
+                    mFont15c->mFlag48 = (mFlagA4 == 0);
+                    ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
 
-    wchar_t bufW[256]; wchar_t* buf = bufW;
-    int len = 0xff;
-    if (mFont15c->mStr54)
-        wcsncpy(buf, mFont15c->mStr54, 0xff);
-    else if (mFont15c->mStr50)
-        EA::Text::ConvertEncoding((const void*)(mFont15c->mStr50), (unsigned int)(-1), 4, (void*)buf, (int*)&len, 0x10);
-    buf[len] = 0;
-
-    T2K_SetNameString((int)mFont15c, 0x409, 1, mName160);
-    len = 0x1f;
-    if (mFont15c->mStr54 || !mFont15c->mStr50) {
-        wchar_t* src = mFont15c->mStr54 ? mFont15c->mStr54 : buf;
-        wcsncpy(mName48, src, 0x1f);
-    } else {
-        EA::Text::ConvertEncoding((const void*)(mFont15c->mStr50), (unsigned int)(-1), 4, (void*)mName48, (int*)&len, 0x10);
-    }
-    mName48[len] = 0;
-
-    mF88 = 0.0f;
-    if (StrIStrW((short *)buf, (short *)g_142eb00))
-        mType8c = 2;
-    else
-        mType8c = StrIStrW((short *)buf, (short *)g_142eaf0) != 0;
-    if (StrIStrW((short *)buf, (short *)g_142eae4))
-        mF90 = g_142eae0;
-    else
-        mF90 = g_f400;
-    mF94 = kOne;
-    mFlag98 = mFont15c->mFlag5c != 0;
-    mFlag9c = StrIStrW((short *)buf, (short *)g_142eacc) != 0;
-    mFlagA0 = 0;
-    mFont15c->mFlag48 = (mFlagA4 == 0);
-    ((RT::Font_s0088b560*)this)->SetupSupportedScriptSet();
-
-    mId14 = T2K_GetGlyphIndex(mFont15c, 0x20, mName160);
-    int rect[5]; rect[0]=0; rect[1]=0; rect[2]=0; rect[3]=0; rect[4]=0;
-    char tmp[0x18];
-    FUN_00886a10(mList100, 0, rect, FUN_00885d30(tmp, 0, &g_142ea54));
-    return true;
+                    mId14 = T2K_GetGlyphIndex(mFont15c, 0x20, mName160);
+                    const EA::Text::GlyphMetrics emptyMetrics = EA::Text::GlyphMetrics();   // a glyph of no width
+                    mGlyphMetricsMap.insert(GlyphMetricsPair_s00891e10(&g_142ea54, emptyMetrics));
+                    return true;
+                }
+            }
+        }
     }
     return false;
 }
@@ -944,41 +979,6 @@ struct T2KGlyph_s00891e10 {
 };
 extern "C" void T2K_RenderGlyph(T2KGlyph_s00891e10* t, int code, int xFracPenDelta, int yFracPenDelta, uint8_t greyScaleLevel,
                                 uint16_t cmd, int* pError);             // 0x008c1c30
-
-struct GlyphMetricsNode_s00891e10 {
-    uint16_t               mGlyphId;            // +0x00
-    EA::Text::GlyphMetrics mMetrics;            // +0x04
-    GlyphMetricsNode_s00891e10* mpNext;         // +0x18
-};
-struct GlyphMetricsPair_s00891e10 {
-    uint16_t               mGlyphId;
-    EA::Text::GlyphMetrics mMetrics;
-    GlyphMetricsPair_s00891e10(uint16_t glyphId, const EA::Text::GlyphMetrics& metrics) : mGlyphId(glyphId), mMetrics(metrics) {}
-};
-struct GlyphMetricsIterator_s00891e10 {
-    GlyphMetricsNode_s00891e10*  mpNode;
-    GlyphMetricsNode_s00891e10** mpBucket;
-};
-struct GlyphMetricsConstIterator_s00891e10 {
-    GlyphMetricsNode_s00891e10*  mpNode;
-    GlyphMetricsNode_s00891e10** mpBucket;
-    GlyphMetricsConstIterator_s00891e10(GlyphMetricsNode_s00891e10* pNode, GlyphMetricsNode_s00891e10** pBucket) : mpNode(pNode), mpBucket(pBucket) {}
-    GlyphMetricsConstIterator_s00891e10(const GlyphMetricsIterator_s00891e10& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
-    bool operator!=(const GlyphMetricsConstIterator_s00891e10& x) const { return mpNode != x.mpNode; }
-};
-struct GlyphMetricsInsert_s00891e10 { GlyphMetricsNode_s00891e10* mpNode; GlyphMetricsNode_s00891e10** mpBucket; bool mbInserted; };
-struct FalseType_s00891e10 { bool mValue; FalseType_s00891e10() : mValue(false) {} };
-
-// eastl::hash_map<GlyphId, GlyphMetrics>
-struct GlyphMetricsMap_s00891e10 {
-    int                          mHash;          // +0x00
-    GlyphMetricsNode_s00891e10** mpBucketArray;  // +0x04
-    uint32_t                     mnBucketCount;  // +0x08
-
-    GlyphMetricsConstIterator_s00891e10 end() const { return GlyphMetricsConstIterator_s00891e10(mpBucketArray[mnBucketCount], mpBucketArray + mnBucketCount); }
-    GlyphMetricsIterator_s00891e10 find(const uint16_t& glyphId);
-    GlyphMetricsInsert_s00891e10 DoInsertValue(const GlyphMetricsPair_s00891e10& value, FalseType_s00891e10);   // 0x00886490
-};
 
 struct AutoCriticalSection_s00891e10 {
     void* mpSection;

@@ -26,7 +26,7 @@ struct SpUIntVector {  // defined in UTFSpore_Win32/instantiate.cpp
 };
 void operator delete[](void*);  // 0x00f47380
 struct WStr_s0042_92a0 {  // defined in SPGonzago/SPCinematicManager.cpp
-    WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
+    __declspec(noalias) WStr_s0042_92a0* Append(unsigned short const*, unsigned short const*);  // 0x00429580
     void AllocateSelf(unsigned int);  // 0x00429760
 };
 int VariantToString(unsigned short const*, int, unsigned short, void**, int);  // 0x0093d740
@@ -60,7 +60,6 @@ void VecDestroyValues(void* first, void* last);
 void Sub689e80(void* a);
 void Sub68a140(void* a, void* b, void* c);
 int WMemCmp(const wch* a, const wch* b, unsigned n);
-void __cdecl gFun13BEB80();
 void* gCommandServer = 0;
 extern void* vtbl_cCommandParameterSet;
 extern void* vtbl_cCommandParameterSet2;
@@ -78,8 +77,6 @@ extern void* gVtCpsPri[1];
 extern void* gVtCpsSec[1];
 extern void* gVtCmdSrv[1];
 extern void* gVtEditorRes[1];
-char gDefaultWStrInited;        // set once gDefaultWStr is filled
-void* gDefaultWStr[3];          // an empty string, built on first use
 
 template <class T> __forceinline T* RBTreeIncrement(T* node) { return (T*)RBTreeIncrement((RBNode*)node); }
 namespace eastl { void RBTreeErase(rbtree_node_base*, rbtree_node_base*); }
@@ -151,6 +148,10 @@ struct wstring {  // defined in SPBake/SPEditorValidity.cpp
 struct EmptyAlloc {};
 void __cdecl Ins16(void* a, void* b, const WString_s00849f70& c, const EmptyAlloc& d);
 
+// noalias: the call does not keep the string's address, so its members stay in registers over later calls
+namespace eastl {
+template <> __declspec(noalias) basic_string<wchar_t, allocator>& basic_string<wchar_t, allocator>::assign(const wchar_t* first, const wchar_t* last);   // 0x00423650
+}
 struct WString_s00849f70 {
     wch* mpBegin;
     wch* mpEnd;
@@ -162,7 +163,7 @@ struct WString_s00849f70 {
 
     eastl::basic_string<wchar_t, eastl::allocator>& Str() { return *(eastl::basic_string<wchar_t, eastl::allocator>*)this; }
     void AppendCStr(const wch* s);              // 0x005c3d90
-    void Insert(wch* pos, const wch* b, const wch* e);
+    __declspec(noalias) void Insert(wch* pos, const wch* b, const wch* e);
     void MakeLower();
     void AssignCStr(const wch* s);
     __forceinline void Resize(unsigned n) { Str().resize(n); }
@@ -208,22 +209,6 @@ struct WString_s00849f70 {
         const unsigned n = (unsigned)(last - first);
         ((::WStr_s0042_92a0*)this)->AllocateSelf(n + 1);
         mpEnd = UninitializedCopy_00689ee0(first, last, mpBegin);
-        *mpEnd = 0;
-    }
-    // a copy with the allocation written out (what retail inlines when it copies a string held in a variant)
-    struct InlineCopy {};
-    __forceinline WString_s00849f70(InlineCopy, const WString_s00849f70& x) {
-        unsigned n = (unsigned)(x.mpEnd - x.mpBegin);
-        unsigned cap = n + 1;
-        if (cap > 1) {
-            unsigned bytes = cap * 2;
-            mpBegin = (wch*)operator new[](bytes, kAppZoneName, 0, 0, kEastlAllocFile, 0xd1);
-            mpEndCap = (wch*)((char*)mpBegin + bytes);
-        } else {
-            mpBegin = (wch*)gEmptyString16;
-            mpEndCap = (wch*)(gEmptyString16 + 1);
-        }
-        mpEnd = (wch*)((char*)memcpy(mpBegin, x.mpBegin, n * 2) + n * 2);
         *mpEnd = 0;
     }
     void RangeInit(const wch* b, const wch* e) {
@@ -597,7 +582,7 @@ public:
     uint32_t mBase[8];
     StringCmdGeneratorData();                   // 0x0068af10
     void* operator new(unsigned s) { return operator new[](s, "App/cStringCommandGenerator", 0, 0, 0, 0); }
-    void ProcessToken(WString_s00849f70* a, WString_s00849f70* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
+    __declspec(noalias) void ProcessToken(WString_s00849f70* a, WString_s00849f70* b);        // 0x0068a320 (stdcall in retail; the two pushed arguments match)
     bool ConvertCommandToString(int pCmd, IParamSet* pSet, WString_s00849f70* out);
     bool ConvertCommandOutputToString(IParamSet* pSet, WString_s00849f70* out);   // 0x0068b370
 };
@@ -1566,11 +1551,17 @@ VMapNode* __stdcall FUN_0068a250(const PairUV* src)
     return n;
 }
 
+// what a variant that holds no string reads as
+static __forceinline WString_s00849f70& DefaultString()
+{
+    static WString_s00849f70 s;
+    return s;
+}
+
 // @ 0x0068a2e0
 extern "C" WString_s00849f70* FUN_0068a2e0()
 {
-    static WString_s00849f70 s;
-    return &s;
+    return &DefaultString();
 }
 
 // eastl CharStrlen on the quote literal, whose first character is not 0
@@ -1800,13 +1791,8 @@ int CommandServerView::ExecuteCommandFormatted(const wch* fmt, ...)
     WString_s00849f70 s;
     s.Str().sprintf(*(const wch**)fmt, (void*)((char*)&fmt + 4));
     if (s.mpBegin != s.mpEnd) {
-        int r = ((int(__thiscall*)(CommandServerView*, WString_s00849f70*))VFN(this, 0x50))(this, &s);
-        if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-            operator delete[](s.mpBegin);
-        return r;
+        return ((int(__thiscall*)(CommandServerView*, WString_s00849f70*, int))VFN(this, 0x50))(this, &s, *(int*)((char*)&fmt + 4));
     }
-    if (s.mpBegin && (((unsigned)((char*)s.mpEndCap - (char*)s.mpBegin)) & 0xfffffffeu) > 2u)
-        operator delete[](s.mpBegin);
     return 2;
 }
 
@@ -2025,47 +2011,84 @@ bool StringCmdGeneratorData::ConvertCommandToString(int pCmd, IParamSet* pSet, W
     return false;
 }
 
+// A copy of a string, with eastl's range constructor written out where the string is made.
+struct StringCopy {
+    wch* mpBegin;
+    wch* mpEnd;
+    wch* mpCapacity;
+    uint32_t mAllocator;
+
+    static wch* UninitializedCopy(const wch* first, const wch* last, wch* dest)
+    {
+        const unsigned n = (unsigned)(last - first);
+        memcpy(dest, first, n * sizeof(wch));
+        return dest + n;
+    }
+    void AllocateSelf(unsigned n)
+    {
+        if (n > 1) {
+            mpBegin = (wch*)operator new[](n * sizeof(wch), kAppZoneName, 0, 0, kEastlAllocFile, 0xd1);
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + n;
+        } else {
+            mpBegin = gEmptyString16;
+            mpEnd = mpBegin;
+            mpCapacity = mpBegin + 1;
+        }
+    }
+    __forceinline void RangeInitialize(const wch* first, const wch* last)
+    {
+        AllocateSelf((unsigned)(last - first) + 1);
+        mpEnd = UninitializedCopy(first, last, mpBegin);
+        *mpEnd = 0;
+    }
+    __forceinline explicit StringCopy(const WString_s00849f70& x) : mpBegin(0), mpEnd(0), mpCapacity(0) { RangeInitialize(x.mpBegin, x.mpEnd); }
+    ~StringCopy()
+    {
+        if (mpCapacity - mpBegin > 1 && mpBegin)
+            operator delete[](mpBegin);
+    }
+};
+
+// A variant converted to a string: the type and the flags are set first, then the value is assigned.
+struct StringVariant : VariantL {
+    explicit StringVariant(const void* value)
+    {
+        mTypeId = EA::Variant::kTypeString16;
+        mFlags = EA::Variant::kfTypeConstruct | EA::Variant::kfInvariant | EA::Variant::kfConstruct;
+        Assign(value);
+    }
+    __forceinline WString_s00849f70* GetElements()
+    {
+        if (mFlags & (EA::Variant::kfCArray | EA::Variant::kfRawPointer))
+            return (WString_s00849f70*)raw0;
+        return mTypeId ? (WString_s00849f70*)&raw0 : 0;
+    }
+    __forceinline const WString_s00849f70& GetString()
+    {
+        if (mTypeId == EA::Variant::kTypeString16 || mTypeId == EA::Variant::kTypeVoid)
+            return *GetElements();
+        return DefaultString();
+    }
+};
+
 // @ 0x0068b370
 bool StringCmdGeneratorData::ConvertCommandOutputToString(IParamSet* pSet, WString_s00849f70* out)
 {
-    out->Resize(0);
     WString_s00849f70 local;
-
-    int first = pSet->First();
-    for (int idx = first; idx != -1; idx = pSet->Next(idx)) {
-        unsigned v = (unsigned)pSet->GetValue(idx);
-        VariantView temp;
-        temp.mFlags = 0x13;
-        temp.mTypeId = 0x0b;
-        temp = v;
-
-        WString_s00849f70* str;
-        if (temp.mTypeId == 0x13 || temp.mTypeId == 0x10) {
-            if (temp.mFlags & 0x30)
-                str = (WString_s00849f70*)(size_t)temp.raw0;
-            else
-                str = temp.mTypeId ? (WString_s00849f70*)&temp.raw0 : 0;
-        } else {
-            if (!gDefaultWStrInited) {
-                gDefaultWStrInited = 1;
-                gDefaultWStr[0] = gEmptyString16;
-                gDefaultWStr[1] = gEmptyString16;
-                gDefaultWStr[2] = gEmptyString16 + 1;
-                atexit(&gFun13BEB80);
-            }
-            str = (WString_s00849f70*)gDefaultWStr;
-        }
-
+    out->Resize(0);
+    int idx = pSet->First();
+    const int first = idx;
+    for (; idx != -1; idx = pSet->Next(idx)) {
+        StringVariant value(pSet->GetValue(idx));
         {
-            WString_s00849f70 copy(WString_s00849f70::InlineCopy(), *str);
+            StringCopy copy(value.GetString());
             local.Str().assign(copy.mpBegin, copy.mpEnd);
         }
         ProcessToken(&local, &local);
         if (idx != first)
             out->push_back(' ');
         ((WStr_s0042_92a0*)out)->Append((unsigned short const*)local.mpBegin, (unsigned short const*)local.mpEnd);
-        if (temp.mFlags & 4)
-            temp.Destruct(0);
     }
     return true;
 }
@@ -2279,17 +2302,31 @@ bool CommandServerImpl::RegisterCommand(uint32 id, const wchar_t* name, void* p3
     return false;
 }
 
+struct C_00e5c780_s0068bec0 { void FUN_00e5c780(unsigned int, unsigned int); };
+struct il2c_bi_i_s0068bec0 { int m0; __forceinline il2c_bi_i_s0068bec0(int p0) { m0 = p0; } il2c_bi_i_s0068bec0(const il2c_bi_i_s0068bec0&); };
+union WalkFn_s0068bec0 { bool (ParamWalker::*typed)(char*, uint32, void*); void (ParamWalker::*lifted)(unsigned int, unsigned int, unsigned int); };
+union CmdEraseFn_s0068bec0 {
+    CommandServerImpl::CmdMap::CmdIter (CommandServerImpl::CmdMap::*iter)(CommandServerImpl::CmdMap::CmdIter);
+    void (CommandServerImpl::CmdMap::*lifted)(unsigned int, il2c_bi_i_s0068bec0);
+};
 // @ 0x0068bec0
 bool CommandServerImpl::UnregisterCommand(uint32 id)
 {
-    RbNode* it = &mCommandInfoMap.mAnchor;
-    mCommandInfoMap.Find(&it, &id);
-    RbNode* end = &mCommandInfoMap.mAnchor;
-    if (it == end)
-        return false;
-    ((ParamWalker*)this)->Walk((char*)&((CmdInfoNode*)it)->mnID, 0, 0);
-    mCommandInfoMap.erase(CmdMap::CmdIter(it));
-    return true;
+    int t1012;
+    int t1007 = (int)this + 4;
+    {
+        int v_l4;
+        ((C_00e5c780_s0068bec0*)t1007)->FUN_00e5c780((unsigned int)(((int)((int)&v_l4))), (unsigned int)(((int)((int)&id))));
+        t1012 = v_l4;
+    }
+    if (t1012 != ((int)((int)this + 8))) {
+        WalkFn_s0068bec0 walk; walk.typed = &ParamWalker::Walk;
+        (((ParamWalker*)this)->*walk.lifted)((unsigned int)(t1012 + 20), 0, 0);
+        CmdEraseFn_s0068bec0 erase; erase.iter = &CmdMap::erase;
+        (((CmdMap*)t1007)->*erase.lifted)((unsigned int)&id, il2c_bi_i_s0068bec0(t1012));
+        return true;
+    }
+    return false;
 }
 
 // eastl::map<uint32, Variant>::operator[]: the entry it inserts is a pair built from the key and an empty variant.

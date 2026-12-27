@@ -1,0 +1,1 @@
+../src/game/SPGonzago/_at_00e064f0.cpp  ?AssignCommRelPanel@cSPUIGlobalUICiv_s00e0_6220@@QAEXHPAVcCivilization_s00e0_6220@@@Z  00e064f0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -14,6 +14,8 @@
 #include "EA/UTFWin/IWindow.h"
 #include "EA/UTFWin/Image.h"
 #include "EA/UTFWin/RenderContext.h"
+#include "EA/UTFWin/CustomDrawable.h"
+#include "EA/UTFWinControls/IButtonDrawable.h"
 #include "EA/UTFWinControls/IImageDrawable.h"
 #include "EA/Variant.h"
 #include "EA/AutoRefCount.h"
@@ -96,6 +98,7 @@ using EA::Allocator::ICoreAllocator;
 using EA::COM::IUnknown32;
 using EA::ResourceMan::Key;
 using EA::UTFWin::Image;
+using EA::UTFWinControls::IButtonDrawable;
 using EA::UTFWinControls::IImageDrawable;
 
 namespace EA { namespace Allocator {  // defined in UTFSpore_Win32/EAFixedAllocator.cpp
@@ -128,6 +131,7 @@ struct SFV;
 
 namespace SPUIHelpers {
 cSPUILayoutManager* GetLayoutManager();                              // 0x00805070
+cButtonWin* CreateButtonFromResource(const Key& key, int type, int controlID, UIPoint pos, UIWindowInterface* parent);  // 0x00807a50
 void CenterWindowInRect(EA::UTFWin::IWindow* pWin, const EA::RectT<float>& rect); // 0x00806d10
 }
 
@@ -166,12 +170,6 @@ extern void* kWindowTransformVtbl0;                                 // 0x014179b
 extern void* kWindowTransformVtbl1;                                 // 0x0141799c
 extern void* kCallbackWinProcVtbl0;                                 // 0x01417a68
 extern void* kCallbackWinProcVtbl1;                                 // 0x01417a4c
-extern void* kBtnRadioVtbl0;                                        // 0x014178b0
-extern void* kBtnRadioVtbl1;                                        // 0x01417874
-extern void* kBtnRadioVtbl2;                                        // 0x0141785c
-extern void* kBtnStdVtbl0;                                          // 0x0141788c
-extern void* kBtnStdVtbl1;                                          // 0x01417874, same table as kBtnRadioVtbl1
-extern void* kBtnStdVtbl2;                                          // 0x0141785c, same table as kBtnRadioVtbl2
 ICoreAllocator* sBackingAllocator = 0;                           // 0x0164c4b8
 extern cUIAllocatorObject sUIAllocator;                             // 0x0164c598
 extern int   gWindowNodeOffset;                                     // 0x01440aec
@@ -522,22 +520,40 @@ struct ImgDrawObj {
     IImageDrawable mDrawable;                                       // +0x0c
 };
 
-struct ButtonDrawObj {
-    void* mVt0;                                                     // +0x00
-    void* mVt1;                                                     // +0x04
-    uint32_t mRefCount;                                             // +0x08
-    void* mVt2;                                                     // +0x0c
-    ButtonDrawObj* ctor();
-};
+namespace EA { namespace UTFWinControls {
+struct DrawState;
+class ButtonDrawable : public UTFWin::CustomDrawable, public IButtonDrawable {  // defined in UTFSpore_Win32/Button.cpp
+public:
+    ButtonDrawable();                                               // 0x00966dc0
+    virtual int AddRef();                                           // 0x00980320
+    virtual int Release();                                          // 0x009800e0
+    virtual ~ButtonDrawable();                                      // 0x00806760
+    virtual void* AsInterface(EA::COM::InterfaceId iid);            // 0x009646d0
+    void CreateRenderables(UTFWin::RenderContext* ctx, const float* rc, const DrawState* st);  // 0x009656d0
+    virtual void CreateRenderables(UTFWin::RenderContext& context, const RectT<float>& rect, const UTFWin::DrawParams& params)
+    {
+        CreateRenderables(&context, reinterpret_cast<const float*>(&rect), reinterpret_cast<const DrawState*>(&params));
+    }
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);
+    virtual void GetSerializationInfo(UTFWin::SerInfo& info);       // 0x00965640
+    virtual unsigned int GetClassId() const;                        // 0x00964760
+    virtual UTFWin::IDrawable* AsIDrawable();                       // 0x0096ff50
+    virtual void SetImage(UTFWin::Image* image, bool tileable);     // 0x00964710
 
-struct ButtonDrawDispatch {
-    virtual void s0();
-    virtual void Release(int);                                      // +0x04
-    virtual void s2();
-    virtual void s3();
-    virtual void s4();
-    virtual void SetImage(void* img, int idx);                      // +0x14
+    UTFWin::Image* mpImage;                                         // +0x10
+    bool mbTileable;                                                // +0x14
 };
+class ButtonDrawableStandard : public ButtonDrawable {
+public:
+    virtual void slot_6_GetNaturalSize();                           // 0x00964770
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);  // 0x00966b20
+};
+class ButtonDrawableRadio : public ButtonDrawable {
+public:
+    virtual void slot_6_GetNaturalSize();                           // 0x009647b0
+    virtual bool GetSourceRect(uint32_t stateFlags, float* pRect);  // 0x00966bb0
+};
+} }
 
 struct ScrollCtor {
     SFV* ctor();                                                    // 0x0082a040
@@ -2925,53 +2941,29 @@ UIWindowInterface* CreateImageWindow(const Key* key, float x, float y, UIWindowI
 }
 
 // @ 0x00807a50
-extern "C" cButtonWin* CreateImageButton(const Key* key, int type, void* unused) throw(...)
+// Makes a button (type 3: a radio button) that shows the image resource `key` and puts it into `parent`.
+cButtonWin* SPUIHelpers::CreateButtonFromResource(const Key& key, int type, int controlID, UIPoint pos, UIWindowInterface* parent)
 {
-    Key reqKey;
-    reqKey.mInstance = key->mInstance;
-    reqKey.mGroup = key->mGroup;
-    reqKey.mType = 0;
-    void* img = 0;
-    SPUIHelpers::CreateImageFromResource2(&reqKey, &img, 0, 0xffffffff, 0xffffffff);
-    if (img == 0) return 0;
-    void* alloc = GetDefaultAllocator_009512c0();
-    ButtonDrawObj* d = 0;
-    if (type == 3) {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableRadio"), (EA::Allocator::ICoreAllocator*)alloc));
-        if (d != 0) {
-            d->ctor();
-            d->mVt0 = &kBtnRadioVtbl0;
-            d->mVt1 = &kBtnRadioVtbl1;
-            d->mVt2 = &kBtnRadioVtbl2;
-        }
-    } else {
-        d = static_cast<ButtonDrawObj*>(AllocAligned(0x18, 4, (char const*)("UI/ButtonDrawableStandard"), (EA::Allocator::ICoreAllocator*)alloc));
-        if (d != 0) {
-            d->ctor();
-            d->mVt0 = &kBtnStdVtbl0;
-            d->mVt1 = &kBtnRadioVtbl1;
-            d->mVt2 = &kBtnRadioVtbl2;
-        }
+    cButtonWin* button = 0;
+    Image* image = 0;
+    Key imageKey(key.mInstance, 0x2f7d0004u, key.mGroup);
+    SPUIHelpers::CreateImageFromResource2(&imageKey, reinterpret_cast<void**>(&image), 0, 0xffffffff, 0xffffffff);
+    if (image != 0) {
+        Ref<IButtonDrawable> drawable;
+        if (type != 3)
+            drawable = ::new (AllocAligned(sizeof(EA::UTFWinControls::ButtonDrawableStandard), 4, "UI/ButtonDrawableStandard", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) EA::UTFWinControls::ButtonDrawableStandard;
+        else
+            drawable = ::new (AllocAligned(sizeof(EA::UTFWinControls::ButtonDrawableRadio), 4, "UI/ButtonDrawableRadio", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0())) EA::UTFWinControls::ButtonDrawableRadio;
+        drawable->SetImage(image, false);
+        WinButtonObj* mem = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, "UI/WinButton", (EA::Allocator::ICoreAllocator*)GetDefaultAllocator_009512c0()));
+        WinButtonObj* o;
+        button = (mem != 0 && (o = ((WinButtonObj*)((EA::UTFWinControls::WinButton*)mem)->Construct())) != 0) ? &o->mButton : 0;
+        button->SetButtonDrawable(drawable.p);
+        InitButtonWindow(button, type, controlID, &pos, parent);
     }
-    cButtonWin* result = 0;
-    if (d != 0) {
-        reinterpret_cast<IUnknown32*>(&d->mVt2)->AddRef();
-        reinterpret_cast<IImageDrawable*>(d)->SetImage(static_cast<EA::UTFWin::Image*>(img));
-        ButtonDrawDispatch* disp = reinterpret_cast<ButtonDrawDispatch*>(d);
-        disp->SetImage(img, 0);
-        void* wa = GetDefaultAllocator_009512c0();
-        WinButtonObj* wm = static_cast<WinButtonObj*>(AllocAligned(0x888, 4, (char const*)("UI/WinButton"), (EA::Allocator::ICoreAllocator*)wa));
-        cButtonWin* btn = 0;
-        if (wm != 0) {
-            WinButtonObj* o = ((WinButtonObj*)((EA::UTFWinControls::WinButton*)wm)->Construct());
-            btn = o ? &o->mButton : 0;
-        }
-        btn->SetButtonDrawable(d);
-        result = btn;
-        disp->Release(0);
-    }
-    (void)unused;
-    return result;
+    if (image != 0)
+        image->Release();
+    return button;
 }
 
 // @ 0x00807bb0

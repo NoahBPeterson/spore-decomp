@@ -1,1 +1,0 @@
-00972e90 547 DoArrowKey: complete (both key switches, selection clear, notify, scrollbar update); regalloc/frame differ, uninitialized msg fields left as-is; flags /arch:SSE /fp:fast (original uses movss/cvtsi2ss/comiss/cvttss2si); col/row now one CellCoordinates struct (msg.pCur points at both, as in the original)

@@ -4029,9 +4029,11 @@ BigPair* __stdcall CloneBigPair(const PairUW& o) {
 }
 
 // @ 0x00688cd0
-const wchar_t* GetDir4a214a() {
+namespace SP {
+const wchar_t* GetExecutableDir() {
   unsigned key = 0xa0214a;
   return g_dirMap.OpBr(&key)->mpBegin;
+}
 }
 
 // @ 0x00688cf0

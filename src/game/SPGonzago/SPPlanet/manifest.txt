@@ -261,6 +261,7 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c74280@PlanetCls@@QAEXXZ  00c74280  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c719d0@VPlanet@@QAEXH@Z  00c719d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c72770@CPlanet@@QAEXM@Z  00c72770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?AddCiv@PlanetCls@@QAEXPAUcCivilizationView@@@Z  00c72e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Read_00b06e10@Simulator@@YA_NPAVISerializerReadStream@1@PAX@Z  00b06e10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?cFruitGroup_Reset@@YIXPAUcFruitGroup@@@Z  00b07310  /O2 /Ob1 /MD /Gy /EHsc /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b07fa0@Mgr_s00b0_7980@@QAE_NPAUSimEvent@@_NPAUPlantRange@@PAUGroup@@@Z  00b07fa0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

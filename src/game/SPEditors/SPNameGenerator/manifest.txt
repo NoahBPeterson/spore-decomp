@@ -46,3 +46,4 @@
 ../src/game/SPEditors/SPNameGenerator.cpp  ??1cEditorRigblockDB@SP@@QAE@XZ  005ea3d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ??0cEditorRigblockDB@SP@@QAE@XZ  005ea970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPNameGenerator.cpp  ?Shutdown@cEditorRigblockDB@SP@@QAEXXZ  005eaef0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPNameGenerator.cpp  ?LoadStringList@cSPNameGenerator@@QAEXPBUResKey@@PAUWStrVec@@_N@Z  005eb160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -145,7 +145,7 @@ struct C103 {
     void  SetTribeValue(int which, int v); // 0x00d07e10
     int   CanAffordEmpire(int* desc);      // 0x00d07e40
     u8    TribeHasTool(int* desc);         // 0x00d081f0
-    int   CanAffordTribe(int* desc);       // 0x00d082a0
+    int   CanAffordTribe(int* desc, void* rollover);       // 0x00d082a0
 };
 // ---- items of slice s00d07770 end
 

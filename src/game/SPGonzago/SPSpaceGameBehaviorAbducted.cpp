@@ -134,7 +134,6 @@ struct ResourceKey;
 namespace rw { namespace math { namespace fpu { template <class T, int N> class Vector3Template; } } }
 namespace SP { void SetZooMarker(cZooMarkerMgr*, const ResourceKey*, const rw::math::fpu::Vector3Template<float, 0>*, cSpaceNoun*); }  // 0x01043fd0
 extern TokenTranslator* g_pTokenTranslator;  // 0x016e0d08
-extern "C" const float g_1485548;  // 0x01485548
 
 struct cInteractionAgent_s00ab_f0b0;
 struct cInteraction_s00ab_f0b0 {  // defined in SPGonzago/Interaction.cpp
@@ -531,16 +530,11 @@ extern uint DAT_016df328;
 float g_016ded38 = 0.0f;              // 0x016ded38  default event origin, x
 float g_016ded3c = 0.0f;              // 0x016ded3c  default event origin, y
 float g_016ded40 = 0.0f;              // 0x016ded40  default event origin, z
-extern const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
+static const float g_01470f1c = 2.0f;        // 0x01470f1c  2.0f
 extern const float g_013ec4b4 = 0.9f;        // 0x013ec4b4  0.9f
 static const float g_01485720 = 1.0f;        // 0x01485720  1.0f
 extern const float g_014996fc;        // 0x014996fc  FLT_MAX
 extern const float g_013eb1bc;        // 0x013eb1bc  -1.0f
-struct cPlanetModel {
-    Vector3* DirectionToSurfacePosition(Vector3* out, void* value);   // 0x00b815a0
-    Vector3* FUN_00b81630(Vector3* out, void* value);                 // 0x00b81630 DirectionToSurfaceOrWaterPosition
-    float  F7E430(void* value, char flag);                        // 0x00b7e430
-};
 // The parts of the abducted agents that TeardownAgent uses; slot comments are vtable offsets.
 struct LocomotivePart {
     virtual void slot00(); virtual void slot04(); virtual void slot08(); virtual void slot0c(); virtual void slot10(); virtual void slot14();
@@ -945,9 +939,9 @@ void cInteraction::TeardownAgent(AgentFilterRange range)
         ((LocomotivePart*)plant)->ClearLocomotion();
 
         // put it down on the ground below it
-        Vector3 surfacePos;
-        ((LocomotivePart*)plant)->SetPosition(((cPlanetModel*)SP::PlanetModel())->DirectionToSurfacePosition(
-            &surfacePos, (void*)((LocomotivePart*)plant)->GetPosition()));
+        LocomotivePart* __restrict loco = plant;     // compiler hint: retail keeps the vtable across the two calls
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfacePosition(
+            *(const cSPVector3*)((LocomotivePart*)plant)->GetPosition()));
         plant->mSurfaceCode = 0;
         {
             AgentLocomotionRequest request;
@@ -969,10 +963,10 @@ void cInteraction::TeardownAgent(AgentFilterRange range)
         ((BehaviorManagerPart*)SP::BehaviorManager())->Remove(artifact);
         ((LocomotivePart*)artifact)->ClearLocomotion();
 
-        Vector3 surfacePos;
-        ((LocomotivePart*)artifact)->SetPosition(((cPlanetModel*)SP::PlanetModel())->FUN_00b81630(
-            &surfacePos, (void*)((LocomotivePart*)artifact)->GetPosition()));
-        if (((cPlanetModel*)SP::PlanetModel())->F7E430((void*)((LocomotivePart*)artifact)->GetPosition(), 1) > 0.0f)
+        LocomotivePart* __restrict loco = artifact;
+        loco->SetPosition((const Vector3*)&SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(
+            *(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition()));
+        if (SP::PlanetModel()->GetWaterDepth(*(const cSPVector3*)((LocomotivePart*)artifact)->GetPosition(), true) > 0.0f)
             artifact->mSurfaceCode = 6;
         else
             artifact->mSurfaceCode = 0;
@@ -1199,7 +1193,6 @@ void cSPSpaceGameBehaviorAbducted::RefreshAgent()
 
 // ---- more slice s010317d0 declarations (used by the non-byte-exact moves) ----
 struct PodVec3 { float x, y, z; };
-struct OrientMatrix { float m[9]; };
 struct Quat4 { float q[4]; };
 
 struct PlantIface {
@@ -1207,19 +1200,6 @@ struct PlantIface {
     float mScale;                                       // +0x660
     P GetSpeciesKey();                                  // 0x00c3e290 (ecx+0x650)
 };
-struct ScaledSpecies {
-};
-
-
-struct SurfaceModel {
-    float GetRadiusAt(const Vec3* pos);                 // 0x00b7ef70
-    void  Func_b81630(Vec3* out, const Vec3* in);       // 0x00b81630
-    Vec3* Func_b82110(Vec3* out, const Vec3* from, const Vec3* dir);  // 0x00b82110
-    P     BuildSurfaceOrientation2(OrientMatrix* out, const Vec3* pos,
-                                   const Vec3* up);      // 0x00b7f250
-};
-static __forceinline SurfaceModel* GetSurfaceModel() { return (SurfaceModel*)::SP::PlanetModel(); }
-
 struct cLocomotionRequest {
     AllocRef mRef;                            // +0x00
     uint32_t mField04, mField08, mField0c, mField10;
@@ -1237,16 +1217,6 @@ struct cLocomotionRequest {
     __forceinline cLocomotionRequest(const PodVec3& offset);
     __forceinline ~cLocomotionRequest() {}
 };
-
-struct LocoCtx {
-    PodVec3 vel;
-    float f0c;
-    float dt;                                           // +0x10
-    SpatialObj* obj;                          // +0x14
-};
-
-void FUN_00afa0c0_s010317d0(OrientMatrix* out, const PodVec3* a,
-                            const PodVec3* b, const PodVec3* c);
 
 extern float g_kRequestRate;                  // 0x014996fc
 
@@ -1272,106 +1242,97 @@ __forceinline cLocomotionRequest::cLocomotionRequest(const PodVec3& offset)
     mField70 = 0;
 }
 
-struct cDropToGroundLocomotion {
-    void Execute(LocoCtx* ctx);               // ret 4
+namespace SP {
+// What a locomotion reads and changes in one step.
+struct tPhysicsData {
+    cSPVector3 mVelocity;                               // +0x00
+    float mField0c;
+    float mDeltaTime;                                   // +0x10
+    cSpatialObject* mpObject;                           // +0x14
 };
-extern float const g_13ec4b8;
-extern float const g_f1470f1c;
-extern float const kMinusOne;
-extern "C" float g_13ec4b4;
-extern "C" const float g_kTwenty;
+}
+struct cDropToGroundLocomotion {
+    void Execute(SP::tPhysicsData& data);
+};
+extern const float g_13ec4b8;                           // 0x013ec4b8  1e-8f
+
+namespace {
+inline ::cSPVector3 Down(const ::cSPVector3& v)
+{
+    float inverse = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + g_13ec4b8);
+    ::cSPVector3 up(v.x * inverse, v.y * inverse, v.z * inverse);
+    return ::cSPVector3(-up.x, -up.y, -up.z);
+}
+inline ::cSPVector3 Scaled(const ::cSPVector3& v, float s) { return ::cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline ::cSPVector3 Sum(const ::cSPVector3& a, const ::cSPVector3& b) { return ::cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline float Length(const ::cSPVector3& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+inline void Assign(::cSPVector3& to, const ::cSPVector3& v) { to.x = v.x; to.y = v.y; to.z = v.z; }
+template <class T> inline const T& Min(const T& a, const T& b) { return b < a ? b : a; }
+template <class T> inline T* InterfaceOf(SP::cSpatialObject* object, unsigned int id)
+{
+    return object ? (T*)object->AsInterface((EA::COM::InterfaceId)id) : 0;
+}
+}
 
 // @ 0x01031ef0
-void cDropToGroundLocomotion::Execute(LocoCtx* ctx)
+void cDropToGroundLocomotion::Execute(SP::tPhysicsData& data)
 {
-    SpatialObj* obj = ctx->obj;
-    Vec3* pos = obj->GetPosition();
-    Vec3* vel = (Vec3*)((Loco_s00d2_0610*)obj)->GetVelocity();
+    const ::cSPVector3& position = data.mpObject->GetPosition();
+    const ::cSPVector3& velocity = *(const ::cSPVector3*)((Loco_s00d2_0610*)data.mpObject)->GetVelocity();
+    Assign(data.mVelocity, Sum(velocity, Scaled(Down(position), data.mDeltaTime * 20.0f)));
 
-    float inv = 1.0f / sqrtf(((pos->z * pos->z + pos->y * pos->y) + pos->x * pos->x)
-                             + g_13ec4b8);
-    float step = ctx->dt * g_kTwenty;
-    ctx->vel.x = vel->x - pos->x * inv * step;
-    ctx->vel.y = vel->y - pos->y * inv * step;
-    ctx->vel.z = vel->z - pos->z * inv * step;
-
-    SurfaceModel* pm = GetSurfaceModel();
-    if (pm != 0) {
-        OrientMatrix orient;
-        Vec3 up;
-        obj->SetOrientation(pm->BuildSurfaceOrientation2(&orient, pos, obj->GetUp(&up)));
+    SP::cPlanetModel* planet = SP::PlanetModel();
+    if (planet) {
+        SP::cPlanetModel& model = *planet;
+        data.mpObject->SetOrientation(model.BuildSurfaceOrientation(position, data.mpObject->GetFacing()));
     }
 
-    PlantIface* plant = 0;
-    bool scaled = false;
-    if (obj != 0) {
-        plant = (PlantIface*)obj->QueryInterface(0x2dd8c33);
-        if (plant != 0) {
-            float s = plant->mScale;
-            if (s <= 0.0f || 1.0f <= s) {
-                plant->mScale = kMinusOne;
-            } else {
-                float grown = ctx->dt + s;
-                plant->mScale = (grown > 1.0f) ? 1.0f : grown;
-            }
-            scaled = true;
-        }
-    }
-
-    if (!scaled && obj != 0) {
-        PlantIface* other = (PlantIface*)obj->QueryInterface(0xaeb336b4);
-        if (other != 0) {
-            ScaledSpecies* species = (ScaledSpecies*)((S*)::SP::PlantSpeciesManager())->FUN_00b90410(other->GetSpeciesKey());
-            float target = 1.0f;
-            P scaleKey = (P)((S*)species)->FUN_00b8f860();
-            if (scaleKey == (P)0x29c388a)
-                target = g_1485548;
-            else if (scaleKey == (P)0x3a8be428)
-                target = g_f1470f1c;
-
-            float current = obj->GetScale();
-            if (current != target) {
-                float grown = ctx->dt * target + current;
-                obj->SetScale((grown > target) ? target : grown);
-            }
-        }
-    }
-
-    float water = ((SP::cPlanetModel*)::SP::PlanetModel())->GetWaterHeight();
-    Vec3* cur = obj->GetPosition();
-    float radius = GetSurfaceModel()->GetRadiusAt(cur);
-    float dist = sqrtf((cur->x * cur->x + cur->y * cur->y) + cur->z * cur->z);
-
-    if (radius > dist) {
-        obj->f1f0 = 0;
-    } else if (water > dist) {
-        obj->f1f0 = 6;
+    PlantIface* artifact = InterfaceOf<PlantIface>(data.mpObject, 0x2dd8c33);
+    if (artifact) {
+        float scale = artifact->mScale;
+        if (scale > -1.0f && scale < 1.0f)
+            artifact->mScale = Min(data.mDeltaTime + scale, 1.0f);
+        else
+            artifact->mScale = -1.0f;
     } else {
+        PlantIface* plant = InterfaceOf<PlantIface>(data.mpObject, 0xaeb336b4);
+        if (plant) {
+            S* species = (S*)((S*)SP::PlantSpeciesManager())->FUN_00b90410(plant->GetSpeciesKey());
+            float fullScale = 1.0f;
+            switch (species->FUN_00b8f860()) {
+            case 0x29c388a: fullScale = 1.5f; break;
+            case 0x3a8be428: fullScale = 2.0f; break;
+            }
+            float target = fullScale;
+            float scale = data.mpObject->GetScale();
+            if (scale != fullScale)
+                data.mpObject->SetScale(Min(data.mDeltaTime * fullScale + scale, target));
+        }
+    }
+
+    float waterHeight = SP::PlanetModel()->GetWaterHeight();
+    float groundHeight = SP::PlanetModel()->GetRadiusAt(data.mpObject->GetPosition());
+    float height = Length(data.mpObject->GetPosition());
+    if (groundHeight > height)
+        ((LocomotivePart*)data.mpObject)->mSurfaceCode = 0;
+    else if (waterHeight > height)
+        ((LocomotivePart*)data.mpObject)->mSurfaceCode = 6;
+    else
         return;
-    }
 
-    ((LocoPart_s00c4_21b0*)obj)->SetLocomotion(0);
+    // it has landed: stop it there
+    ((LocomotivePart*)data.mpObject)->ClearLocomotion();
     {
-        Vec3 snapped;
-        Vec3* here = obj->GetPosition();
-        GetSurfaceModel()->Func_b81630(&snapped, here);
-        obj->SetPosition(&snapped);
+        SP::cSpatialObject* object = data.mpObject;
+        object->SetPosition(SP::PlanetModel()->DirectionToSurfaceOrWaterPosition(data.mpObject->GetPosition()));
     }
     {
-        cLocomotionRequest request;
-        request.mOffset.x = g_016ded38;
-        request.mOffset.y = g_016ded3c;
-        request.mOffset.z = g_016ded40;
-        request.mField20 = 1.0f;
-        request.mField60 = g_f1470f1c;
-        request.mField64 = g_13ec4b4;
-        request.mField68 = g_kRequestRate;
-        obj->ApplyLocomotion(&request);
+        AgentLocomotionRequest request;
+        ((LocomotivePart*)data.mpObject)->Request(request);
     }
-    ((::cCreaturePart*)obj)->SetStimulusTarget(*(V3_ const*)&g_016ded38);
-
-    if (plant != 0)
-        plant->mScale = kMinusOne;
+    ((LocomotivePart*)data.mpObject)->ClearStimulusTarget();
+    if (artifact)
+        artifact->mScale = -1.0f;
 }
 
 // ---- end more slice s010317d0 declarations ----

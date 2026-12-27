@@ -72,6 +72,8 @@ using SP::cSPGameDataUFO;
 #include "EA/ResourceMan/Key.h"
 #include "SP/PropertyHelpers.h"
 #include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIVisualEffect.h"
+#include "EA/Swarm/cTransform.h"
 int GetUniverseContext();                           // 0x01021080
 void* operator new[](unsigned int size, const char* pName, int flags, unsigned int debugFlags, const char* file, int line);
 extern "C" char const kEastlAllocFile[];
@@ -1008,6 +1010,40 @@ void  __cdecl FUN_00ff4540();                               // 0x00ff4540 player
 void* __cdecl FUN_010666a0();                               // 0x010666a0 cSPUISpace accessor
 void  __cdecl FUN_01065ed0();                               // 0x01065ed0 cSPUISpace::HideToolChargeBar
 void  __cdecl FUN_0104f650();                               // 0x0104f650 rbtree insert helper
+// The effects the tools have started, by effect: each follows a spatial object.
+struct cToolEffect {
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffect;    // +0x00
+    EA::AutoRefCount<SP::cSpatialObject> mpObject;           // +0x04
+};
+struct cToolEffectNode : eastl::rbtree_node_base {
+    cToolEffect mValue;                                      // +0x10
+};
+struct cToolEffectIterator {
+    eastl::rbtree_node_base* mpNode;
+    cToolEffectIterator(eastl::rbtree_node_base* node) : mpNode(node) {}
+    cToolEffect* operator->() const { return &((cToolEffectNode*)mpNode)->mValue; }
+    cToolEffectIterator& operator++() { mpNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)mpNode); return *this; }
+    bool operator!=(const cToolEffectIterator& o) const { return mpNode != o.mpNode; }
+};
+struct cToolEffects {
+    char mCompare;                                           // +0x00
+    eastl::rbtree_node_base mAnchor;                         // +0x04
+    unsigned int mnSize;                                     // +0x14
+    cToolEffectIterator begin() { return cToolEffectIterator(mAnchor.mpNodeLeft); }
+    cToolEffectIterator end() { return cToolEffectIterator(&mAnchor); }
+    cToolEffectIterator erase(cToolEffectIterator position)
+    {
+        cToolEffectIterator erased(position);
+        --mnSize;
+        ++position;
+        eastl::RBTreeErase(erased.mpNode, &mAnchor);
+        cToolEffectNode* const node = (cToolEffectNode*)erased.mpNode;
+        node->mValue.~cToolEffect();
+        operator delete[](node);
+        return position;
+    }
+};
+
 struct CToolManager
 {
     /* 000h */ void*    mvfn00;
@@ -1027,9 +1063,8 @@ struct CToolManager
     /* 048h */ float    mf48;
     /* 04ch */ float    mf4c;
     /* 050h */ uint32_t mu50;
-    /* 054h */ uint8_t  mPad_054[8];
-    /* 05ch */ eastl::rbtree_node_base mEffectAnchor; // eastl rbtree anchor: rightmost, leftmost (begin), root, color
-    /* 06ch */ uint32_t mTreeCount;
+    /* 054h */ uint8_t  mPad_054[4];
+    /* 058h */ cToolEffects mEffects;
     /* 070h */ uint8_t  mPad_070[4];
     /* 074h */ SP::cString mStrings[26];
     /* 27ch */ EA::Messaging::Server*   mpHandlerServer;
@@ -2867,83 +2902,135 @@ cSPSpaceInventoryItem* cSPSpaceToolData_s0104_e060::Clone() const
     return pTool;
 }
 
+// ---- the transform an effect is placed with, built here
+typedef rw::math::fpu::Vector3Template<float, 0> EffectVector3;
+typedef rw::math::fpu::Matrix33Template<float, 0> EffectMatrix33;
+typedef rw::math::fpu::QuaternionTemplate<float, 0> EffectQuaternion;
+extern "C" const EffectVector3 kEffectOrigin;       // 0x016e18b0
+extern "C" const EffectMatrix33 kEffectIdentity;    // 0x016e188c
+inline void SetVector(EffectVector3& v, float x, float y, float z)
+{
+    v.x = x;
+    v.y = y;
+    v.z = z;
+}
+// A row, read through a reference.
+struct EffectRow : EffectVector3 { EffectRow(const EffectVector3& v) { SetVector(*this, v.x, v.y, v.z); } };
+// 0x0041cb40: defined in the class in the original, so each caller inlines it or calls it.
+template <> inline EffectMatrix33& EffectMatrix33::Assign(const EffectMatrix33& m)
+{
+    xAxis = EffectRow(m.xAxis);
+    yAxis = EffectRow(m.yAxis);
+    zAxis = EffectRow(m.zAxis);
+    return *this;
+}
+inline EffectMatrix33 MatrixFromQuaternion(const EffectQuaternion& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.x * q.y;
+    const float xz = q.x * q.z;
+    const float yz = q.y * q.z;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    EffectMatrix33 m;
+    SetVector(m.xAxis, 1.0f - (yy + zz) * 2.0f, (xy + wz) * 2.0f, (xz - wy) * 2.0f);
+    SetVector(m.yAxis, (xy - wz) * 2.0f, 1.0f - (xx + zz) * 2.0f, (yz + wx) * 2.0f);
+    SetVector(m.zAxis, (xz + wy) * 2.0f, (yz - wx) * 2.0f, 1.0f - (xx + yy) * 2.0f);
+    return m;
+}
+inline EA::Swarm::cTransform::cTransform()
+    : mFlags(0), mModificationCount(0)
+{
+    SetVector(mTranslation, kEffectOrigin.x, kEffectOrigin.y, kEffectOrigin.z);
+    mScale = 1.0f;
+    mRotation.Assign(kEffectIdentity);
+}
+inline void EA::Swarm::cTransform::MakeIdentity()
+{
+    mRotation = kEffectIdentity;
+    mScale = 1.0f;
+    mTranslation = kEffectOrigin;
+    mFlags = 0;
+    mModificationCount = 0;
+}
+inline void EA::Swarm::cTransform::SetRotation(const EffectMatrix33& rotation)
+{
+    mRotation = rotation;
+    mFlags |= kHasRotation;
+    ++mModificationCount;
+}
+inline void EA::Swarm::cTransform::SetTranslation(const EffectVector3& translation)
+{
+    mTranslation = translation;
+    mFlags |= kHasTranslation;
+    ++mModificationCount;
+}
+class cSPUISpace_s0106_78e0 {  // defined in SPGonzago/SPUISpace.cpp
+public:
+    void UpdateToolChargeBar(float fraction);  // 0x01067aa0
+};
+
 // @ 0x0104ea80
 void DoChargeEffects(cSPSpaceToolData_s0104_e060* pTool)
 {
-    uint32_t nChargeMs = (uint32_t)(pTool->mChargeTime * 1000.0f);
-    if (!pTool->mChargeHoldTimer.IsRunning())
+    cSPToolManager_s0105_0070* const tool = (cSPToolManager_s0105_0070*)pTool;
+    const int chargeTime = (int)(tool->m1d4 * 1000.0f);
+    if (!tool->mTimerC8.IsRunning())
         return;
 
-    cEffectConfig config;
-    config.mColor.mX = gToolEffectEulerX;
-    config.mColor.mY = gToolEffectEulerY;
-    config.mColor.mZ = gToolEffectEulerZ;
-    config.mPhase3 = 0;
-    config.mPhase4 = 0;
-    config.mPhase5 = 0;
+    // The effects start where the object that uses the tool is.
+    EA::Swarm::cTransform rigid;
+    rigid.MakeIdentity();
+    EA::Swarm::cTransform source;
+    source.MakeIdentity();
+    EffectMatrix33 rotation;
+    source.SetRotation(*SP::Matrix3FromQuaternion(&rotation, (const EffectQuaternion&)tool->m114->GetOrientation()));
+    source.SetTranslation(tool->m114->GetPosition());
 
-    cEffectInfo* pEffectInfo = pTool->mpEffectInfo;
-    config.mPhase0 = (uint32_t)(intptr_t)pEffectInfo->GetOrientation();
-    config.mPhase1 = (uint32_t)(intptr_t)pEffectInfo->GetPosition();
-    config.mPhase2 = (uint32_t)(intptr_t)GetEffectInfoBlock();
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode)
+        ((cSPUISpace_s0106_78e0*)FUN_010666a0())->UpdateToolChargeBar((float)tool->mTimerC8.GetElapsedTime() / chargeTime);
 
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode) {
-        uint64_t nElapsed = pTool->mChargeHoldTimer.GetElapsedTime();
-        float fFraction = (float)nElapsed / (float)(int)nChargeMs;
-        cSPUISpace* pSpaceUI = GetSpaceUI();
-        pSpaceUI->UpdateToolChargeBar(fFraction);
-    }
-
-    uint64_t nElapsed = pTool->mChargeHoldTimer.GetElapsedTime();
-    if (nElapsed < (uint64_t)(int)nChargeMs / 3) {
-        if (pTool->mpEffectStage0 == nullptr) {
-            if (pTool->mpEffectStage0 != nullptr) {
-                pTool->mpEffectStage0->Release();
-                pTool->mpEffectStage0 = nullptr;
-            }
-            if (CreateEffectInfo() != nullptr) {
-                pTool->mpEffectStage0->v14(&config);
-                pTool->mpEffectStage0->v18(&nChargeMs);
-                pTool->mpEffectStage0->SetEnabled(0);
+    // One effect for each third of the charge.
+    if (tool->mTimerC8.GetElapsedTime() < (unsigned __int64)(chargeTime / 3)) {
+        if (!tool->mTools[0]) {
+            if (SP::EffectsManager()->CreateVisualEffect(0x38505f02, 0, tool->mTools[0].AsPPTypeParam())) {
+                tool->mTools[0]->SetRigidTransform(rigid);
+                tool->mTools[0]->SetSourceTransform(source);
+                tool->mTools[0]->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
             }
         }
-    } else if (nElapsed < (uint64_t)(int)(nChargeMs * 2) / 3) {
-        if (pTool->mpEffectStage1 == nullptr) {
-            if (pTool->mpEffectStage1 != nullptr) {
-                pTool->mpEffectStage1->Release();
-                pTool->mpEffectStage1 = nullptr;
+    } else if (tool->mTimerC8.GetElapsedTime() < (unsigned __int64)(chargeTime * 2 / 3)) {
+        if (!tool->mTools[1]) {
+            if (SP::EffectsManager()->CreateVisualEffect(0x38505f01, 0, tool->mTools[1].AsPPTypeParam())) {
+                tool->mTools[1]->SetRigidTransform(rigid);
+                tool->mTools[1]->SetSourceTransform(source);
+                tool->mTools[1]->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
             }
-            if (CreateEffectInfo() != nullptr) {
-                pTool->mpEffectStage1->v14(&config);
-                pTool->mpEffectStage1->v18(&nChargeMs);
-                pTool->mpEffectStage1->SetEnabled(0);
-            }
-            if (pTool->mpEffectStage0 != nullptr) {
-                pTool->mpEffectStage0->SetEnabled(0);
-                pTool->mpEffectStage0->Release();
-                pTool->mpEffectStage0 = nullptr;
+            if (tool->mTools[0]) {
+                tool->mTools[0]->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+                tool->mTools[0] = 0;
             }
         }
-    } else if (nElapsed < (uint64_t)nChargeMs) {
-        if (pTool->mpEffectStage2 == nullptr) {
-            if (CreateEffectInfo() != nullptr) {
-                pTool->mpEffectStage2->v14(&config);
-                pTool->mpEffectStage2->v18(&nChargeMs);
-                pTool->mpEffectStage2->SetEnabled(0);
+    } else if (tool->mTimerC8.GetElapsedTime() < (unsigned __int64)chargeTime) {
+        if (!tool->mTools[2]) {
+            if (SP::EffectsManager()->CreateVisualEffect(0x38505f00, 0, tool->mTools[2].AsPPTypeParam())) {
+                tool->mTools[2]->SetRigidTransform(rigid);
+                tool->mTools[2]->SetSourceTransform(source);
+                tool->mTools[2]->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
             }
-            if (pTool->mpEffectStage1 != nullptr) {
-                pTool->mpEffectStage1->SetEnabled(0);
-                pTool->mpEffectStage1->Release();
-                pTool->mpEffectStage1 = nullptr;
+            if (tool->mTools[1]) {
+                tool->mTools[1]->Stop(EA::Swarm::cIVisualEffect::kSoftTransition);
+                tool->mTools[1] = 0;
             }
         }
     }
 
-    cIVisualEffect** ppEffect = &pTool->mpEffectStage0;
     for (int i = 0; i < 3; ++i) {
-        if (*ppEffect != nullptr)
-            (*ppEffect)->v18(&config);
-        ++ppEffect;
+        if (tool->mTools[i])
+            tool->mTools[i]->SetSourceTransform(source);
     }
 }
 
@@ -3081,72 +3168,24 @@ extern "C" int __fastcall FUN_0104f250(char* self, int edx_unused)
 // @ 0x0104f2a0
 void __fastcall FUN_0104f2a0(CToolManager* pThis)
 {
-    eastl::rbtree_node_base* pHeader = &pThis->mEffectAnchor;
-    eastl::rbtree_node_base* pNode = pThis->mEffectAnchor.mpNodeLeft;
-
-    while (pNode != pHeader)
-    {
-        void* pEffect = *(void**)((char*)pNode + 0x10);
-        bool bAlive = (pEffect != 0) &&
-            ((bool(__thiscall*)(void*))(*(void***)pEffect)[0x10 / 4])(pEffect);
-        if (!bAlive)
-        {
-            --pThis->mTreeCount;
-            eastl::rbtree_node_base* pNext = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
-            eastl::RBTreeErase(pNode, pHeader);
-            void* pSpatial = *(void**)((char*)pNode + 0x14);
-            if (pSpatial != 0)
-                ((void(__thiscall*)(void*))(*(void***)pSpatial)[0xc0 / 4])(pSpatial);
-            if (pEffect != 0)
-                ((void(__thiscall*)(void*))(*(void***)pEffect)[4 / 4])(pEffect);
-            operator delete[](pNode);
-            pNode = pNext;
-        }
+    // Drop the effects that have ended.
+    for (cToolEffectIterator it = pThis->mEffects.begin(); it != pThis->mEffects.end();) {
+        if (!it->mpEffect || it->mpEffect->IsRunning())
+            ++it;
         else
-        {
-            pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
-        }
+            it = pThis->mEffects.erase(it);
     }
 
-    pNode = pThis->mEffectAnchor.mpNodeLeft;
-    while (pNode != pHeader)
-    {
-        void* pEffect = *(void**)((char*)pNode + 0x10);
-        void* pSpatial = *(void**)((char*)pNode + 0x14);
-        if (pEffect != 0 && pSpatial != 0)
-        {
-            float* pq = (float*)((void*(__thiscall*)(void*))
-                (*(void***)pSpatial)[0x30 / 4])(pSpatial);
-            const float q0 = pq[0], q1 = pq[1], q2 = pq[2], q3 = pq[3];
-
-            CToolEffectPacket pkt;
-            pkt.mFlags = 0;
-            pkt.mCount = 0;
-            pkt.mv[3] = 1.0f;
-            pkt.mM[0] = 1.0f - (q2 * q2 + q1 * q1) * 2.0f;
-            pkt.mM[1] = (q3 * q2 + q1 * q0) * 2.0f;
-            pkt.mM[2] = (q2 * q0 - q3 * q1) * 2.0f;
-            pkt.mM[3] = (q1 * q0 - q3 * q2) * 2.0f;
-            pkt.mM[4] = 1.0f - (q2 * q2 + q0 * q0) * 2.0f;
-            pkt.mM[5] = (q3 * q0 + q2 * q1) * 2.0f;
-            pkt.mM[6] = (q3 * q1 + q2 * q0) * 2.0f;
-            pkt.mM[7] = (q2 * q1 - q3 * q0) * 2.0f;
-            pkt.mM[8] = 1.0f - (q1 * q1 + q0 * q0) * 2.0f;
-
-            pkt.mFlags |= 2;
-            ++pkt.mCount;
-            float* pPos = (float*)((void*(__thiscall*)(void*))
-                (*(void***)pSpatial)[0x2c / 4])(pSpatial);
-            pkt.mv[0] = pPos[0];
-            pkt.mv[1] = pPos[1];
-            pkt.mv[2] = pPos[2];
-
-            pkt.mFlags |= 4;
-            ++pkt.mCount;
-            ((void(__thiscall*)(void*, void*))
-                (*(void***)pEffect)[0x18 / 4])(pEffect, &pkt);
+    // Move the others with their objects.
+    for (cToolEffectIterator it = pThis->mEffects.begin(); it != pThis->mEffects.end(); ++it) {
+        EA::Swarm::cIVisualEffect* const effect = it->mpEffect;
+        SP::cSpatialObject* const object = it->mpObject;
+        if (effect && object) {
+            EA::Swarm::cTransform transform;
+            transform.SetRotation(MatrixFromQuaternion((const EffectQuaternion&)object->GetOrientation()));
+            transform.SetTranslation(object->GetPosition());
+            effect->SetSourceTransform(transform);
         }
-        pNode = (eastl::rbtree_node_base*)RBTreeIncrement((RBNode*)pNode);
     }
 }
 

@@ -444,17 +444,24 @@ void hkWorldObject_s0108_8960::calcStatistics(hkStatisticsCollector* c) const
 }
 
 // @ 0x010826e0
+// The collidable's part of the finish-loading constructor, with the collidable as `this`.
+struct hkCollidableFinish_s010826e0 {
+    __forceinline void finish(int finishLoadedFlag, void* owner)
+    {
+        char* handle = (char*)this + 20;
+        *(int*)handle = 0;
+        if (finishLoadedFlag)
+            *(uint8_t*)(handle + 5) = (uint8_t)((uint8_t)(uintptr_t)this - (uint8_t)(uintptr_t)handle);
+        *(int*)((char*)this + 36) = 0;
+        *(int*)((char*)this + 40) = 0;
+        *(int*)((char*)this + 44) = (int)0x80000000;
+        if (finishLoadedFlag)
+            *(int*)((char*)this + 16) = (int)((char*)owner - (char*)this);
+    }
+};
 hkWorldObject_s0108_8960::hkWorldObject_s0108_8960(int finishLoadedFlag)
 {
-    m_collidable.m_broadPhaseHandle.m_id = 0;
-    if (finishLoadedFlag)
-        m_collidable.m_broadPhaseHandle.m_ownerOffset =
-            (int8_t)(uint8_t)((uint8_t)(uintptr_t)&m_collidable - (uint8_t)(uintptr_t)&m_collidable.m_broadPhaseHandle);
-    m_collidable.m_collisionEntries.m_data = 0;
-    m_collidable.m_collisionEntries.m_size = 0;
-    m_collidable.m_collisionEntries.m_capacityAndFlags = HK_ARRAY_DONT_DEALLOCATE;
-    if (finishLoadedFlag)
-        m_collidable.m_ownerOffset = (int)((char*)this - (char*)&m_collidable);
+    ((hkCollidableFinish_s010826e0*)&m_collidable)->finish(finishLoadedFlag, this);
 }
 
 // @ 0x01082770

@@ -280,7 +280,8 @@ class IConfigManager {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
   virtual void SetValue(uint32_t id, int value);  // +0x2c
   virtual int GetValue(uint32_t id);  // +0x30
-   virtual void Save();  // +0x34
+  PV(13) PV(14)
+  virtual void Save();  // +0x3c
 };
 }
 namespace SP {
@@ -589,19 +590,30 @@ void cSPEditorPaintLikeThis_s005c_0c00::LaunchSporepedia()
 namespace SP {
 bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005e_e480* window, const void* message)
 {
-  if (window != mWinRolloverCatcher && window != mBtnLoadTray)
-    return cPaletteWidget::HandleUIMessage(window, message);
+  int self = (int)static_cast<IWinProc_s005c_0c00*>(this);
+  if (window != mWinRolloverCatcher) {
+    if (window != mBtnLoadTray)
+      return (unsigned char)cPaletteWidget::HandleUIMessage(window, message);
+  }
   const EA::UTFWin::Message_s005c_0c00* msg = (const EA::UTFWin::Message_s005c_0c00*)message;
-  if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
-    if (AppProperties()->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
+  int matched = 0;
+  if (msg->mType == 0x287259f6) {
+    if (msg->mpSource->GetWindowType() == 0x1040)
+      matched = 1;
+  }
+  if (matched == 0)
+    return false;
+  cDirectPropertyList_s005c_0c00* properties = AppProperties();
+  if (properties->mpValues->mbGalacticAdventures != 0) {
+    IConfigManager* config = (IConfigManager*)ConfigManager();
+    if (config->GetValue(0x604a561) != 0) {
       mShowingHint = 1;
       FUN_00809db0(g_SporepediaHintA, kFeaturePopup_PaintLikeThis);
       return true;
     }
-    LaunchSporepedia();
-    return true;
   }
-  return false;
+  LaunchSporepedia();
+  return true;
 }
 }  // namespace SP
 
@@ -839,33 +851,46 @@ void cSPEditorPaintLikeThis_s005c_0c00::SetModel(const EA::ResourceMan::Key_s005
 namespace SP {
 bool cSPEditorPaintLikeThis_s005c_0c00::HandleMessage(uint32_t messageID, void* message)
 {
-  if (messageID == 0x57a4bc9) {
+  int id = (int)messageID;
+  if (id == 0x57a4bc9) {
     ModelChosenMessage* msg = (ModelChosenMessage*)message;
     if (msg->mpWindow == mWinThumbnail) {
-      EA::ResourceMan::Key_s005c_0c00 key(msg->mInstance, msg->mType, msg->mGroup);
-      if (msg->mPaintGroup == mPaintGroupId || msg->mPaintGroup == 0xffffffff)
-        SetModel(key);
-    }
-    return false;
-  }
-  if (AppProperties()->mpValues->mbGalacticAdventures && messageID == 0x604efa1) {
-    uint32_t button = ((uint32_t*)message)[2];
-    if (button == 0x1510d07)
-      return false;
-    if (mShowingHint == 1) {
-      switch (button) {
-        case 0x5107b17:
-          ((IConfigManager*)ConfigManager())->SetValue(0x604a561, 0);
-          ((IConfigManager*)ConfigManager())->Save();
-        case 0x5107b1a:
-          mShowingHint = 0;
-          break;
+      int key[3];                                    // EA::ResourceMan::Key
+      key[2] = msg->mGroup;
+      key[0] = msg->mInstance;
+      key[1] = msg->mType;
+      unsigned int paintGroup = msg->mPaintGroup;
+      if (paintGroup != mPaintGroupId) {
+        if (paintGroup != 0xffffffff)
+          return false;
       }
-      LaunchSporepedia();
+      SetModel(*(const EA::ResourceMan::Key_s005c_0c00*)key);
     }
     return false;
   }
-  return cSPPaletteItemUIOneClickPaint_s005e_e480::HandleMessage(messageID, message);
+  cDirectPropertyList_s005c_0c00* properties = AppProperties();
+  if (properties->mpValues->mbGalacticAdventures != 0) {
+    if (id == 0x604efa1) {
+      int button = ((int*)message)[2];
+      if (button == 0x1510d07)
+        return false;
+      int hint = mShowingHint;
+      if (hint - 1 == 0) {
+        switch ((unsigned int)button) {
+          case 0x5107b1a:
+            mShowingHint = 0;
+            break;
+          case 0x5107b17:
+            ((IConfigManager*)ConfigManager())->SetValue(0x604a561, 0);
+            ((IConfigManager*)ConfigManager())->Save();
+            mShowingHint = 0;
+        }
+        LaunchSporepedia();
+      }
+      return false;
+    }
+  }
+  return (unsigned char)cSPPaletteItemUIOneClickPaint_s005e_e480::HandleMessage(messageID, message);
 }
 }  // namespace SP
 

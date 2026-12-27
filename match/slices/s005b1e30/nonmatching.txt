@@ -1,2 +1,0 @@
-005b2750  531  SP::cSPEditorManipulationPinning::Update: complete; frame layout (temps for quaternion/matrix copies) differs
-005b2a50 2 regalloc: prove.py says equivalent (not recorded) in src/game (SPEditorManipulationPinning.cpp); one scratch register differs

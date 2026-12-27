@@ -1,1 +1,0 @@
-00708810 214 cLightingWorld::AddLocalSample: complete; entry is a double dereference, the size is the byte difference >>5, the 8 floats copy in [0,1,2,7,4,5,6,3] order, and the id push is a member on vec+0x14
