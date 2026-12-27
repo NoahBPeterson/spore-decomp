@@ -1492,7 +1492,7 @@ struct VObj;
 extern "C" void* FUN_00ad7360(VObj* const& p) throw(...);       // 0x00ad7360, the event's object as a camera target
 struct Quat_b137d0;
 struct cTerrainCameraController_b137d0 { void FUN_00b13bb0(Quat_b137d0* out, int blend); };   // 0x00b13bb0
-struct cTribeModeStrategy;
+class cTribeModeStrategy;
 void __fastcall FUN_00cd4b70(cTribeModeStrategy* self, int, int v);   // 0x00cd4b70
 namespace SP { void* TribeModeStrategy(); }                     // 0x00cd40b0
 namespace SP { class cGameCameraController; cGameCameraController* ActiveGameCamera(); }   // 0x00b3d280
