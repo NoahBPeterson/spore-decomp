@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include "Simulator/Serialization.h"
 #include "SP/LoadSaveHelp.h"
 #include "write_container.h"
@@ -36,7 +37,7 @@ void FUN_00ba7510(void*, int*);  // 0x00ba7510
 void FUN_00ba7490(void*, int*);  // 0x00ba7490
 namespace eastl { class allocator; }
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+void __cdecl FUN_00b04e00(SP::cIObjectDatabaseIStream* pObj, int* vec);  // 0x00b04e00
 namespace SP { struct cDataSerializerGeneric; }
 void operator delete[](void*) throw();  // 0x00f47380
 struct E8;
@@ -1360,17 +1361,24 @@ T12* UninitRelocate12(T12* first, T12* last, T12* dest)
 
 
 // @ 0x0050f950
+#pragma optimize("y", off)
 extern "C" void QuickSortCmp(Keyed** first, Keyed** last, int n, uint8_t desc) throw(...)
 {
-    while (((int)(last - first) > 0x1c) && (n > 0)) {
-        Keyed** mid = GetPartitionCmp(first, last, *MedianCmp(first, first + ((last - first) - ((int)(last - first) >> 31)) / 2, last - 1, desc), desc);
-        --n;
-        QuickSortCmp(mid, last, n, desc);
-        last = mid;
+    int mid;
+    int dead_1_33[15];
+    int dead_0[15];
+    int dead_2[7];
+    while ((int)last - (int)first >> 2 > 28 && n > 0) {
+        mid = (int)GetPartitionCmp(first, last, *MedianCmp(first, (Keyed**)((int)first + (((int)last - (int)first >> 2) / 2 << 2)), (Keyed**)((int)last - 4), desc), desc);
+        *(int*)&n = n - 1;
+        QuickSortCmp((Keyed**)mid, last, n, desc);
+        *(int*)&last = mid;
     }
-    if (n == 0)
+    if (n == 0) {
         ((ArgsFn)(SortCmpFn)&eastl::partial_sort<const Obj**, ExtentCompare>)(first, last, last, desc);
+    }
 }
+#pragma optimize("", on)
 
 // @ 0x0050fa10
 void InsertionSortCmp(Keyed** first, Keyed** last, uint8_t desc)
@@ -2782,6 +2790,20 @@ extern "C" { SimAttr g_156cb70[14]; }  // 0x0156cb70
 extern "C" { SimAttr g_156cfe0[8]; }  // 0x0156cfe0
 namespace Simulator { uint32_t cStarManager_sGameTimeManagerContainer = 0; }  // 0x01689644
 extern "C" uint32_t cStarManager_sNameCountMap = 0;  // 0x0156c64c
+namespace Simulator { bool ToXmlUint32(void *, char const *, int); }
+namespace SP { struct cDataSerializerGeneric; }
+void * Info_AddOffset(SP::cDataSerializerGeneric *);
+void ClearBuffer(eastl::basic_string<char, eastl::allocator> &, void *);
+void ParseULong(eastl::basic_string<char, eastl::allocator> &, void *);
+void F_01397890_12_2(char const *, void *);
+void FormatInt32(eastl::basic_string<char, eastl::allocator> &, void *);
+namespace Simulator { bool ToXmlObjectPtr(void *, char const *, int); }
+namespace Simulator { bool ToXmlInt32x4(void *, char const *, int); }
+namespace Simulator { class ISerializerReadStream; }
+namespace Simulator { bool ReadGameTime(Simulator::ISerializerReadStream *, void *); }
+namespace Simulator { class ISerializerWriteStream; }
+namespace Simulator { bool WriteGameTime(Simulator::ISerializerWriteStream *, void *); }
+void NoOp();
 
 // ---- item moved from slice s01320f20 (byte-exact lifted source) begin
 namespace Simulator {
@@ -2872,72 +2894,179 @@ extern uint32_t cSaveGame_sTimestampOnSave[15];              // 0x01689d40
 extern uint32_t cSaveGame_sTimestampOnGenerate[15];          // 0x01689d7c
 #define ADDSG(PBASE, IDX, ...) { Attribute a(__VA_ARGS__); *(Attribute*)&PBASE[(IDX) * 15] = a; }
 
+extern "C" void __cdecl FUN_00572810(...);
+extern "C" void __cdecl FUN_00572810_icf2(...);
+extern "C" void __cdecl FUN_00572840(...);
+extern "C" void __cdecl FUN_00572840_icf2(...);
+extern "C" void __cdecl FUN_00b1fbf0(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf4(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf3(...);
+extern "C" void __cdecl FUN_00b1fbf0_icf2(...);
+extern "C" void __cdecl FUN_011874d0(...);
+extern "C" unsigned char g_013f61cc[];
+extern "C" unsigned char g_01466294[];
+extern "C" unsigned char g_014662a8[];
+extern "C" unsigned char g_014662b8[];
+extern "C" unsigned char g_014662d0[];
+extern "C" unsigned char g_014662e4[];
+extern "C" unsigned char g_01466300[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+extern "C" unsigned char g_01689c50[];
+extern "C" unsigned char g_01689c8c[];
+extern "C" unsigned char g_01689cc8[];
+extern "C" unsigned char g_01689d04[];
+extern "C" unsigned char g_01689d40[];
+extern "C" unsigned char g_01689d7c[];
+extern "C" int g_01689db8;
+extern "C" int g_01689dbc;
+extern "C" int g_01689dc0;
+extern "C" int g_01689dd0;
+extern "C" int g_01689dd4;
+extern "C" int g_01689dd8;
+extern "C" int g_01689ddc;
+extern "C" int g_01689de0;
+extern "C" int g_01689de4;
+extern "C" int g_01689de8;
+extern "C" int g_01689dec;
+extern "C" int g_01689df0;
+extern "C" int g_01689df4;
+extern "C" unsigned char g_01689dfc[];
+extern "C" int g_01689e00;
+extern "C" int g_01689e04;
+extern "C" unsigned char g_01689e0c[];
+extern "C" unsigned char g_01689e10[];
+extern "C" int g_01689e14;
+extern "C" int g_01689e18;
+extern "C" unsigned char g_01689e20[];
+extern "C" void __cdecl FUN_011e07ef(...);
 // @ 0x01325db0
 void InitSaveGameAttributes()
 {
-    ADDSG(cSaveGame_sAttributes, 0,
-        "savedGameVersionOnSave", 0x3f140b6, 4,
-        (ReadFunction_t)&ReadInt32, (WriteFunction_t)&::WriteUint32Value, ParseULong, FormatInt32,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32)
-    ADDSG(cSaveGame_sAttributes, 1,
-        "savedGameVersionOnGenerate", 0x3f140b7, 0,
-        FUN_00ba66b0, (WriteFunction_t)&::WriteUint32Value, ParseULong, FormatInt32,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlUint32)
-
-    // buildVersionOnSave: once-initialized eastl::basic_string<wchar_t> static.
-    g_fieldNameZeroF4 = 0;                          // 0x01689df4
-    {
-        Attribute a("buildVersionOnSave", 0x3f140b8, 0x18,
-                    (ReadFunction_t)&::FUN_00ba9400, (WriteFunction_t)&::FUN_00ac87f0, (ReadTextFunction_t)&::F_01397890_12_2, (WriteTextFunction_t)&::AssignVariantString8,
-                    (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32x4);
-        if (!(g_buildVersionOnSaveGuard & 1)) {
-            g_buildVersionOnSaveGuard |= 1;
-            g_buildVersionOnSaveStr.mpBegin = gEmptyString16;
-            g_buildVersionOnSaveStr.mpEnd = gEmptyString16;
-            g_buildVersionOnSaveStr.mpCap = gEmptyString16 + 1;
-            atexit(FUN_013c2f90);
-        }
-        g_buildVersionOnSaveStr.assign(gEmptyString16, gEmptyString16);
-        *(Attribute*)&cSaveGame_sBuildVersionOnSave[0] = a;
+    int buf1[15];
+    int n1 = 0;
+    unsigned char n2 = *g_01689e0c & 1;
+    int n3 = (int)&Info_AddOffset;
+    int n4 = (int)&FUN_00b1fbf0;
+    int n5 = (int)&Simulator::ToXmlUint32;
+    *&buf1[0] = (int)g_01466300;
+    *&buf1[1] = 66142390;
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00572810;
+    *&buf1[10] = (int)&FUN_00572840;
+    *&buf1[11] = (int)&ParseULong;
+    *&buf1[12] = (int)&FormatInt32;
+    *&buf1[13] = n4;
+    *&buf1[14] = n5;
+    *&buf1[2] = 4;
+    memcpy((void*)g_01689c50, (void*)&buf1, 60);
+    *&buf1[0] = (int)g_014662e4;
+    *&buf1[1] = 66142391;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba66b0;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00572810_icf2;
+    *&buf1[10] = (int)&FUN_00572840_icf2;
+    *&buf1[11] = (int)&ParseULong;
+    *&buf1[12] = (int)&FormatInt32;
+    *&buf1[13] = n4;
+    *&buf1[14] = n5;
+    int n6 = (int)&buf1;
+    int n7 = (int)g_01689c8c;
+    *&buf1[2] = n1;
+    memcpy((void*)n7, (void*)n6, 60);
+    g_01689df4 = n1;
+    *&buf1[0] = (int)g_014662d0;
+    *&buf1[1] = 66142392;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba9400;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00ac87c0;
+    *&buf1[10] = (int)&FUN_00ac87f0;
+    *&buf1[11] = (int)&F_01397890_12_2;
+    *&buf1[12] = (int)&AssignVariantString8;
+    *&buf1[13] = (int)&FUN_00b1fbf0_icf2;
+    *&buf1[14] = (int)&Simulator::ToXmlInt32x4;
+    if (n2 == 0) {
+        *(int*)g_01689e0c = *(int*)g_01689e0c | 1;
+        int n8 = (int)g_01667bac;
+        *(int*)g_01689dfc = n8;
+        g_01689e00 = n8;
+        g_01689e04 = (int)g_01667bae;
+        FUN_011e07ef((int)&FUN_013c2f90);
     }
-
-    // buildVersionOnGenerate: second once-initialized wstring static.
-    {
-        Attribute a("buildVersionOnGenerate", 0x3f140b9, 8,
-                    (ReadFunction_t)&::FUN_00ba9470, (WriteFunction_t)&::FUN_00ac87f0, (ReadTextFunction_t)&::F_01397890_12_2, (WriteTextFunction_t)&::AssignVariantString8,
-                    (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlInt32x4);
-        if (!(g_buildVersionOnGenerateGuard & 1)) {
-            g_buildVersionOnGenerateGuard |= 1;
-            g_buildVersionOnGenerateStr.mpBegin = gEmptyString16;
-            g_buildVersionOnGenerateStr.mpEnd = gEmptyString16;
-            g_buildVersionOnGenerateStr.mpCap = gEmptyString16 + 1;
-            atexit(FUN_013c2f60);
-        }
-        g_buildVersionOnGenerateStr.assign(gEmptyString16, gEmptyString16);
-        *(Attribute*)&cSaveGame_sBuildVersionOnGenerate[0] = a;
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)g_01689dfc)->assign((const wchar_t*)g_01667bac, (const wchar_t*)g_01667bac);
+    unsigned char n9 = *g_01689e20 & 1;
+    int n10 = (int)&buf1;
+    int n11 = (int)g_01689cc8;
+    *&buf1[2] = 24;
+    memcpy((void*)n11, (void*)n10, 60);
+    *&buf1[0] = (int)g_014662b8;
+    *&buf1[1] = 66142393;
+    *&buf1[6] = n1;
+    *&buf1[7] = (int)&FUN_00ba9470;
+    *&buf1[8] = n3;
+    *&buf1[9] = (int)&FUN_00ac87c0;
+    *&buf1[10] = (int)&FUN_00ac87f0;
+    *&buf1[11] = (int)&F_01397890_12_2;
+    *&buf1[12] = (int)&AssignVariantString8;
+    *&buf1[13] = (int)&FUN_00b1fbf0_icf3;
+    *&buf1[14] = (int)&Simulator::ToXmlInt32x4;
+    if (n9 == 0) {
+        *(int*)g_01689e20 = *(int*)g_01689e20 | 1;
+        int n12 = (int)g_01667bac;
+        *(int*)g_01689e10 = n12;
+        g_01689e14 = n12;
+        g_01689e18 = (int)g_01667bae;
+        FUN_011e07ef((int)&FUN_013c2f60);
     }
-
-    ADDSG(cSaveGame_sTimestampOnSave, 0,
-        "timestampOnSave", 0x3f140ba, 0x4c,
-        Simulator::ReadGameTime, Simulator::WriteGameTime, (ReadTextFunction_t)&::NoOp, ClearBuffer,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlObjectPtr)
-    ADDSG(cSaveGame_sTimestampOnGenerate, 0,
-        "timestampOnGenerate", 0x3f140bb, 0x28,
-        Simulator::ReadGameTime, Simulator::WriteGameTime, (ReadTextFunction_t)&::NoOp, ClearBuffer,
-        (ValidateFunction_t)&SP::AlwaysTrue, Simulator::ToXmlObjectPtr)
-
-    g_fieldNameZerosLo[0] = 0;                      // 0x01689dd0
-    g_fieldNameZerosLo[1] = 0;                      // 0x01689dd4
-    g_fieldNameZerosHi[0] = 0;                      // 0x01689ddc
-    g_fieldNameZerosHi[1] = 0;                      // 0x01689de0
-    g_fieldNameZerosHi[2] = 0;                      // 0x01689de4
-    g_fieldNameZerosHi[3] = 0;                      // 0x01689de8
-    g_fieldNameZerosHi[4] = 0;                      // 0x01689dec
-    g_fieldNameZerosHi[5] = 0;                      // 0x01689df0
-    g_fieldNameString.flag = 0;                     // 0x01689dc0
-    g_fieldNameString.pName = "field_name";         // 0x01689db8
-    g_fieldNameString.count = -1;                   // 0x01689dbc
-    g_fieldNameOffsetFn = (void*)StaticOffset;      // 0x01689dd8
+    ((::eastl::basic_string<wchar_t, ::eastl::allocator>*)g_01689e10)->assign((const wchar_t*)g_01667bac, (const wchar_t*)g_01667bac);
+    *&buf1[2] = 8;
+    memcpy((void*)g_01689d04, (void*)&buf1, 60);
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    int n13 = (int)&FUN_00b1fbf0_icf4;
+    int n14 = (int)&Simulator::ToXmlObjectPtr;
+    *&buf1[0] = (int)g_014662a8;
+    *&buf1[1] = 66142394;
+    *&buf1[9] = (int)&Simulator::ReadGameTime;
+    *&buf1[10] = (int)&Simulator::WriteGameTime;
+    *&buf1[11] = (int)&NoOp;
+    *&buf1[12] = (int)&ClearBuffer;
+    *&buf1[13] = n13;
+    *&buf1[14] = n14;
+    *&buf1[2] = 76;
+    memcpy((void*)g_01689d40, (void*)&buf1, 60);
+    *&buf1[6] = n1;
+    *&buf1[7] = n1;
+    *&buf1[8] = n3;
+    int n15 = (int)&buf1;
+    int n16 = (int)g_01689d7c;
+    *&buf1[0] = (int)g_01466294;
+    *&buf1[1] = 66142395;
+    *&buf1[9] = (int)&Simulator::ReadGameTime;
+    *&buf1[10] = (int)&Simulator::WriteGameTime;
+    *&buf1[11] = (int)&NoOp;
+    *&buf1[12] = (int)&ClearBuffer;
+    *&buf1[13] = n13;
+    *&buf1[14] = n14;
+    *&buf1[2] = 40;
+    memcpy((void*)n16, (void*)n15, 60);
+    g_01689dd0 = n1;
+    g_01689dd4 = n1;
+    g_01689ddc = n1;
+    g_01689de0 = n1;
+    g_01689de4 = n1;
+    g_01689de8 = n1;
+    g_01689dec = n1;
+    g_01689df0 = n1;
+    g_01689dc0 = n1;
+    g_01689db8 = (int)g_013f61cc;
+    g_01689dbc = -1;
+    g_01689dd8 = (int)&FUN_011874d0;
 }
 }
 

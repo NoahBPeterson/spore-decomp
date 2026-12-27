@@ -168,3 +168,7 @@
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?NewEntry@cHierGrid_s00bc_8400@@QAEIIPAIIMPAVIRefCount@COM@EA@@1@Z  00bc8400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?WalkTree@@YA_NMNPAUNode_s00bc_8ff0@@HPAUCursor@@HHH@Z  00bc8ff0  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bc0000.cpp  ?Activate@cAgentOrderManager@@QAEIHHPAUIRefCount_s00bc_a040@@MPAX0@Z  00bca810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?FUN_00bc7610@WEMap@@QAEPAUWE@@ID@Z  00bc7610  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?Construct@cVarListEditor@@QAEPAU1@XZ  00bcb2a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?resetEntry@Reg_s00bc_4730@@QAEXPAUEntry_s00bc_4730@@@Z  00bc4bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bc0000.cpp  ?FindOrAdd@HashMap@@QAEPAUSubVec@@PAI@Z  00bc7440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

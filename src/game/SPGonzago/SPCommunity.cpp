@@ -1547,7 +1547,7 @@ typedef Attribute_s013340b0 Attribute_s01334200;
 }
 extern "C" bool FUN_00ac88f0(void* stream, float* pValue);
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void* unused, int* vec, SP::cIObjectDatabaseIStream* pObj);   // 0x00b04e00, SPPlanet.cpp
+void __cdecl FUN_00b04e00(SP::cIObjectDatabaseIStream* pObj, int* vec);   // 0x00b04e00, SPPlanet.cpp
 void NoOp(void);
 void __cdecl FUN_00b1fbf0_1();
 void __cdecl FUN_00c761c0_0();
