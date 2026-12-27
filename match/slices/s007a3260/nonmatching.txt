@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-007a3e60  497  complete static-buffer dispatch; case order/register allocation differ; difftest WEAK after fixing gDefaultIndexSet (0x16079a4 holds an IndexInfo*, our source dereferenced it once too often) and loading IsReady before its argument like the original (the FAIL itself was the fake IsReady returning differently because its hash includes the stale ecx)
