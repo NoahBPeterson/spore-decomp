@@ -998,7 +998,7 @@ public:
     const void* mFf0;                                       // +0xf0
     const void* mFf4;                                       // +0xf4
 
-    void SetResponseCount(int n);                           // 0x00dd3ed0
+    int  SetResponseCount(int n);                           // 0x00dd3ed0
     __forceinline void SetSpeakerText(const wchar_t* text) { ((SP::cSPUICommScreen*)this)->SetSpeakerText((void*)text); }  // 0x00dd2ad0
     bool GetResponseText(void* pTarget, uint32_t* pOutText); // 0x00dd4950
     void Init(const void* key);  // 0x00dd4260 (cSPUICommScreen::Init)
@@ -2172,40 +2172,288 @@ void CommScreenView::LayoutCommButtons()
     UpdateResponseButtonClipping();
 }
 
+struct il2c_vc0_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc1_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc2_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc3_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc4_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc5_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_gm6_s00dd35c0 { void m(unsigned int); };
+typedef void (il2c_gm6_s00dd35c0::*il2c_gp6_s00dd35c0)(unsigned int);
+struct il2c_vc7_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc8_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc9_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc10_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_vc11_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc12_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc13_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc14_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc15_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual int s60(int, int);
+};
+struct il2c_vc16_s00dd35c0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct C_00bf0f40_s00dd35c0 { int FUN_00bf0f40(); };
+struct C_00bf1e20_s00dd35c0 { int FUN_00bf1e20(); };
+struct C_00e5c780_s00dd35c0 { int FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00dd35c0
 void CommScreenView::SetCivilizationInfo(cCity* city)
 {
-    mpCity = city;
-
-    mpLayout->FindWindowByID(0x5dff098, 1)->SetState(1, 0);
-    mpLayout->FindWindowByID(0x5e4f778, 1)->SetState(1, 0);
-    mpLayout->FindWindowByID(0x5e4f788, 1)->SetState(1, 0);
-    mpLayout->FindWindowByID(0x5e4f770, 1)->SetState(1, 0);
-
-    cUIWindow* main = mpLayout->FindWindowByID(0x4501222, 1)->v10();
-    cUIWindow* panel = main->vF0(0x49382e8, 1);
-    cUIWindow* img = mpLayout->FindWindowByID(0x5edff88, 1);
-
-    SetImageFromKey(img, ((int(__thiscall*)(void*, int, int))SP::FUN_00dd1ce0)(this, FUN_00bef920(((cCivilization*)city)->FUN_00bf0f40()),
-                                      ((cCivilization_s00bf_1ba0*)city)->FUN_00bf1e20()));
-
-    cUIWindow* colorWin = mpLayout->FindWindowByID(0x6243260, 1);
-    if (colorWin != 0) {
-        colorWin->FUN_00ac(ColorRGBToU32(&city->mColorC4));
+    int x4;
+    int t1002, t1006, t1054, t1061;
+    int v_l4;
+    int t1082;
+    int t1090;
+    int t1095;
+    int t1098;
+    int t1099;
+    int t1106;
+    int t1110;
+    int t1111;
+    int t1112;
+    int t1113;
+    int t1116;
+    int t1117;
+    int t1120;
+    int t1124;
+    int t1125;
+    int t1129;
+    int t1131;
+    int t1132;
+    int t1136;
+    int t1141;
+    int t1142;
+    int t1145;
+    int t1151;
+    int t1152;
+    unsigned char t1157;
+    int t1159;
+    int t1165;
+    int t1166;
+    unsigned char t1171;
+    int t1173;
+    int t1179;
+    int t1180;
+    unsigned char t1184;
+    int t1187;
+    t1002 = (int)city;
+    t1006 = (int)this;
+    *(int*)&mpCity = t1002;
+    ((il2c_vc0_s00dd35c0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(98562200, true)))->s31(1, 0);
+    ((il2c_vc1_s00dd35c0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(98891640, true)))->s31(1, 0);
+    ((il2c_vc2_s00dd35c0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(98891656, true)))->s31(1, 0);
+    ((il2c_vc3_s00dd35c0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(98891632, true)))->s31(1, 0);
+    t1054 = (int)((il2c_vc4_s00dd35c0*)((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(72356386, true)))->s4();
+    t1061 = (int)((il2c_vc5_s00dd35c0*)t1054)->s60(76776168, 1);
+    v_l4 = ((int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(99483528, true));
+    *(int*)&(x4) = (int)((int(__cdecl*)(...))&FUN_00bef920)((unsigned int)(((int)((C_00bf0f40_s00dd35c0*)t1002)->FUN_00bf0f40())));
+    t1082 = ((int (__thiscall*)(void*, unsigned int, unsigned int))SP::FUN_00dd1ce0)((void*)t1006, (unsigned int)x4, (unsigned int)((int)((C_00bf1e20_s00dd35c0*)t1002)->FUN_00bf1e20()));
+    SetImageFromKey((void*)v_l4, (const void*)t1082);
+    t1090 = (int)((cSPUILayout*)(*(int*)&mpLayout))->FindWindowByID(103035488, true);
+    *(int*)&(x4) = t1090;
+    if (t1090 != 0) {
+        v_l4 = *(int*)t1090;
+        t1095 = (int)ColorRGBToU32((float const *)(t1002 + 196));
+        t1098 = v_l4;
+        t1099 = (int)x4;
+        (((il2c_gm6_s00dd35c0*)(t1099))->*(*(il2c_gp6_s00dd35c0*)&(*(int*)((char*)t1098 + 172))))((unsigned int)(t1095));
     }
-
-    panel->SetState(1, 1);
-
-    panel->SetText((const void*)city->mTree44.find(1)->mValue);
-
-    main->vF0(0x2cf324c, 1)->FUN_005c(ColorRGBToU32(&city->mColorC4));
-
-    int tier = FUN_00bef920(((cCivilization*)city)->FUN_00bf0f40());
-    main->vF0(0x2cf2f30, 1)->SetState(1, tier == 2);
-    main->vF0(0x2cf2f34, 1)->SetState(1, tier == 1);
-    main->vF0(0x2cf2f38, 1)->SetState(1, tier == 0);
-
-    FUN_00dd2240(mpLayout->FindWindowByID(0x4a4504f, 1), city);
+    t1106 = t1061;
+    ((il2c_vc7_s00dd35c0*)t1106)->s31(1, 1);
+    t1110 = (int)&x4;
+    t1111 = (int)&v_l4;
+    t1112 = t1002 + 68;
+    *(int*)&(x4) = 1;
+    t1113 = (int)((C_00e5c780_s00dd35c0*)t1112)->FUN_00e5c780((unsigned int)t1111, (unsigned int)t1110);
+    t1116 = *(int*)t1113;
+    t1117 = *(int*)((char*)t1116 + 20);
+    t1120 = t1061;
+    ((il2c_vc8_s00dd35c0*)t1120)->s32(t1117);
+    t1124 = t1002 + 196;
+    t1125 = (int)ColorRGBToU32((float const *)t1124);
+    t1129 = t1125;
+    t1131 = t1054;
+    t1132 = (int)((il2c_vc9_s00dd35c0*)t1131)->s60(47133260, 1);
+    t1136 = t1132;
+    ((il2c_vc10_s00dd35c0*)t1136)->s23(t1129);
+    t1141 = t1002;
+    t1142 = (int)((C_00bf0f40_s00dd35c0*)t1141)->FUN_00bf0f40();
+    t1145 = (int)((int(__cdecl*)(...))&FUN_00bef920)((unsigned int)(t1142));
+    t1151 = t1054;
+    t1152 = (int)((il2c_vc11_s00dd35c0*)t1151)->s60(47132464, 1);
+    t1157 = (unsigned char)(t1145 == 2);
+    t1159 = t1152;
+    ((il2c_vc12_s00dd35c0*)t1159)->s31(1, (unsigned char)t1157);
+    t1165 = t1054;
+    t1166 = (int)((il2c_vc13_s00dd35c0*)t1165)->s60(47132468, 1);
+    t1171 = (unsigned char)(t1145 == 1);
+    t1173 = t1166;
+    ((il2c_vc14_s00dd35c0*)t1173)->s31(1, (unsigned char)t1171);
+    t1179 = t1054;
+    t1180 = (int)((il2c_vc15_s00dd35c0*)t1179)->s60(47132472, 1);
+    t1184 = (unsigned char)(t1145 == 0);
+    t1187 = t1180;
+    ((il2c_vc16_s00dd35c0*)t1187)->s31(1, (unsigned char)t1184);
+    ((void (__thiscall*)(void*, unsigned int, unsigned int))SP::FUN_00dd2240)((void*)t1006, (unsigned int)((int)((cSPUILayout*)(int)mpLayout)->FindWindowByID(77877327, true)), (unsigned int)t1002);
+    return;
 }
 
 // @ 0x00dd3810
@@ -2447,105 +2695,202 @@ void CommScreenView::Shutdown()
     }
 }
 
-// @ 0x00dd3ed0
-void cSPUICommScreen_s00ae8390::SetResponseCount(int n)
-{
-    IWindow* pTextRoot = mTextRoot.p;
-    ((void (__thiscall*)(void*))(*(void***)pTextRoot)[0xe4 / 4])(pTextRoot);
+struct S8_00dd3ed0;
+struct S9_00dd3ed0;
+struct Float2_s00dd3ed0 { float m0; float m1; __forceinline Float2_s00dd3ed0(float p0, float p1) { m0 = p0; m1 = p1; } Float2_s00dd3ed0(const Float2_s00dd3ed0&); };
+struct ResponseIf_s00dd3ed0_3 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct ResponseIf_s00dd3ed0_5 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void s24(int);
+};
+struct ResponseIf_s00dd3ed0_10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct ResponseIf_s00dd3ed0_11 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct ResponseIf_s00dd3ed0_12 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct ResponseIf_s00dd3ed0_13 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct ResponseIf_s00dd3ed0_14 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int, int);
+};
+struct ResponseIf_s00dd3ed0_15 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
+    virtual void s21(float, float, float, float);
+};
+struct ResponseIf_s00dd3ed0_16 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct ResponseIf_s00dd3ed0_20 {
+    virtual void s0();
+};
+struct ResponseIf_s00dd3ed0_21 {
+    virtual void s0();
+};
+struct ResponseIf_s00dd3ed0_22 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0();
+    virtual int s1();
+};
 
-    ((list_0075f3f0*)&mButtonList)->clear_0075f3f0();
-    mButtonList.mp[0] = &mButtonList;
-    mButtonList.mp[1] = &mButtonList;
-
-    IWindow* pScroll = mTextScrollRoot.p;
-    float* rf = (float*)((void* (__thiscall*)(void*))
-                         (*(void***)pScroll)[0x34 / 4])(pScroll);
-    float width = rf[2] - rf[0];
-
-    if (n > 0) {
-        do {
-            Float2 pt;
-            pt.x = 0.0f;
-            pt.y = 0.0f;
-            IWindow* btn = SPUIHelpers_SetButtonImages(&gButtonImages, 1, 0, pt, 0);
-
-            IWindow* parent = (IWindow*)((void* (__thiscall*)(void*))
-                                         (*(void***)btn)[0x10 / 4])(btn);
-            ((void (__thiscall*)(void*, uint32_t))
-             (*(void***)parent)[0x54 / 4])(parent, 0x4b417d4);
-
-            Vector4 rc;
-            rc.x = 0.0f;
-            rc.y = 0.0f;
-            rc.z = width;
-            rc.w = gFloat18;
-            ((void (__thiscall*)(void*, Vector4*))
-             (*(void***)parent)[0x60 / 4])(parent, &rc);
-
-            ((void (__thiscall*)(void*, int, int))
-             (*(void***)parent)[0x7c / 4])(parent, 1, 1);
-            ((void (__thiscall*)(void*, void*))
-             (*(void***)parent)[0x104 / 4])(parent, this);
-
-            IWindow* pRoot = mTextRoot.p;
-            ((void (__thiscall*)(void*, void*))
-             (*(void***)pRoot)[0xd8 / 4])(pRoot, parent);
-
-            ((void (__thiscall*)(void*, uint32_t))
-             (*(void***)parent)[0x84 / 4])(parent, 0x5163044d);
-
-            ((void (__thiscall*)(void*, int, uint32_t))
-             (*(void***)btn)[0x4c / 4])(btn, 0, 0xffffb400);
-            ((void (__thiscall*)(void*, int, uint32_t))
-             (*(void***)btn)[0x4c / 4])(btn, 1, 0xff7f7f7f);
-            ((void (__thiscall*)(void*, int, uint32_t))
-             (*(void***)btn)[0x4c / 4])(btn, 2, 0xffffb400);
-            ((void (__thiscall*)(void*, int, uint32_t))
-             (*(void***)btn)[0x4c / 4])(btn, 3, 0xffffb400);
-            ((void (__thiscall*)(void*, int, uint32_t))
-             (*(void***)btn)[0x4c / 4])(btn, 7, 0xffffb400);
-
-            float one = gFloatOne;
-            ((void (__thiscall*)(void*, float, float, float, float))
-             (*(void***)btn)[0x54 / 4])(btn, one, one, one, one);
-
-            LayoutArea area;
-            area.mMode = 3;
-            area.mF10 = 0;
-            area.mF14 = 0;
-            area.mF28 = 0;
-            ((::ShadowDesc*)&area.mShadow)->SetMode2(2);
-            area.mShadowR = gFloat141a6e8;
-            area.mShadowG = gFloat1471064;
-            area.mFlash = gFloatOne;
-            area.mShadow.mValue = 2;
-            area.mStyle = 2;
-            ((void (__thiscall*)(void*, LayoutArea*))
-             (*(void***)btn)[0x6c / 4])(btn, &area);
-
-            IWindow* child = (IWindow*)((void* (__thiscall*)(void*))
-                                        (*(void***)parent)[0xa8 / 4])(parent);
-            if (child != 0)
-                child = (IWindow*)((void* (__thiscall*)(void*, uint32_t))
-                                   (*(void***)child)[0xc / 4])(child, 0x103c1908);
-            ((void (__thiscall*)(void*, int))
-             (*(void***)child)[0x1c / 4])(child, 2);
-
-            ((void (__thiscall*)(void*))(*(void***)btn)[0 / 4])(btn);   // AddRef
-
-            ListHead* head = (ListHead*)mButtonList.mp[0];
-            ListNode* node = (ListNode*)operator new(0xc, "Simulator", 0, 0,
-                                                    (int)&kEastlAllocFile, 0xd1);
-            node->mpData = btn;
-            ((void (__thiscall*)(void*))(*(void***)btn)[0 / 4])(btn);   // AddRef
-            node->mpPrev = head;
-            node->mpNext = head->mp[1];
-            ((ListNode*)head->mp[1])->mpPrev = node;
-            head->mp[1] = node;
-
-            ((void (__thiscall*)(void*))(*(void***)btn)[4 / 4])(btn);   // Release
-        } while (--n != 0);
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f09b4[];
+struct ListClear_s00dd3ed0 {
+    __forceinline void f() {
+        ((list_0075f3f0*)this)->clear_0075f3f0();
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
     }
+};
+struct RefSlot_s00dd3ed0 {
+    __forceinline void f(int t1032) {
+        int t1163;
+        if ((int)this != (int)0) {
+            *(int*)((char*)((int)this)) = (int)(t1032);
+            t1163 = (int)(t1032);
+            ((ResponseIf_s00dd3ed0_21*)(t1163))->s0();
+        }
+    }
+};
+
+struct ResponseView_s00dd3ed0 {
+    char pad_0[24];
+    S8_00dd3ed0* f_18;
+    char pad_1c[8];
+    S9_00dd3ed0* f_24;
+    char pad_28[12];
+    int f_34;
+};
+struct S2_00dd3ed0 {
+    float f_0;
+    char pad_4[4];
+    float f_8;
+};
+struct S3_00dd3ed0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20();
+    virtual void v21(int);
+    virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void v31(int, int);
+    virtual void v32();
+    virtual void v33(int);
+    virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41();
+    virtual int v42();
+    virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53(); virtual void v54(); virtual void v55(); virtual void v56(); virtual void v57(); virtual void v58(); virtual void v59(); virtual void v60(); virtual void v61(); virtual void v62(); virtual void v63(); virtual void v64();
+    virtual void v65(int);
+};
+struct S5_00dd3ed0 {
+    virtual void v0(); virtual void v1(); virtual void v2();
+    virtual int v3(int);
+};
+struct S6_00dd3ed0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6();
+    virtual void v7(int);
+};
+struct S7_00dd3ed0 {
+    char pad_0[4];
+    int f_4;
+};
+struct S8_00dd3ed0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12();
+    virtual int v13();
+};
+struct S9_00dd3ed0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39(); virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47(); virtual void v48(); virtual void v49(); virtual void v50(); virtual void v51(); virtual void v52(); virtual void v53();
+    virtual void v54(int);
+    virtual void v55(); virtual void v56();
+    virtual void v57();
+};
+// @ 0x00dd3ed0
+int cSPUICommScreen_s00ae8390::SetResponseCount(int arg1)
+{
+    ResponseView_s00dd3ed0* self = (ResponseView_s00dd3ed0*)this;
+    int t66;
+    S6_00dd3ed0* obj1;
+    self->f_24->v57();
+    ((ListClear_s00dd3ed0*)&self->f_34)->f();
+    S2_00dd3ed0* obj2 = (S2_00dd3ed0*)self->f_18->v13();
+    float f1 = obj2->f_0;
+    float f2 = obj2->f_8;
+    if (arg1 > 0) {
+        int buf1[10];
+        float f3 = f2 - f1;
+        t66 = arg1;
+        do {
+            float buf2[4];
+            float f4 = 0.0f;
+            int r1 = ((int(__cdecl*)(void*, int, int, Float2_s00dd3ed0, int))&SPUIHelpers_SetButtonImages)(&gButtonImages, 1, 0, Float2_s00dd3ed0(f4, f4), 0);
+            S3_00dd3ed0* obj3 = (S3_00dd3ed0*)((ResponseIf_s00dd3ed0_3*)r1)->s4();
+            obj3->v21(78911444);
+            float f5 = 0.0f;
+            buf2[0] = f5;
+            buf2[1] = f5;
+            float f6 = f3;
+            int n1 = (int)&buf2;
+            buf2[2] = f6;
+            float f7 = 18.0f;
+            S3_00dd3ed0* obj4 = obj3;
+            ResponseIf_s00dd3ed0_5* __restrict rq1 = (ResponseIf_s00dd3ed0_5*)obj3;
+            buf2[3] = f7;
+            rq1->s24(n1);
+            obj3->v31(1, 1);
+            obj3->v65((int)this);
+            self->f_24->v54((int)obj3);
+            obj3->v33(1365443661);
+            ((ResponseIf_s00dd3ed0_10*)r1)->s19(0, -19456);
+            ((ResponseIf_s00dd3ed0_11*)r1)->s19(1, -8421505);
+            int n2 = 2;
+            ((ResponseIf_s00dd3ed0_12*)r1)->s19(n2, -19456);
+            ((ResponseIf_s00dd3ed0_13*)r1)->s19(3, -19456);
+            ((ResponseIf_s00dd3ed0_14*)r1)->s19(7, -19456);
+            ((ResponseIf_s00dd3ed0_15*)r1)->s21(2.0f, 2.0f, 2.0f, 2.0f);
+            float f8 = 0.0f;
+            int* obj5 = (int*)&buf1;
+            *&buf1[2] = 3;
+            *(float*)&buf1[3] = f8;
+            *(float*)&buf1[4] = f8;
+            *&buf1[9] = 0;
+            ((::ShadowDesc*)obj5)->SetMode2(n2);
+            *(float*)&buf1[7] = 0.0003f;
+            *(float*)&buf1[8] = 0.5f;
+            float f9 = 2.0f;
+            *&buf1[1] = n2;
+            *&buf1[0] = n2;
+            *(float*)&buf1[6] = f9;
+            *(float*)&buf1[5] = f9;
+            ((ResponseIf_s00dd3ed0_16*)r1)->s27((int)&buf1);
+            S5_00dd3ed0* obj6 = (S5_00dd3ed0*)obj3->v42();
+            if (obj6 != 0) {
+                obj1 = (S6_00dd3ed0*)obj6->v3(272374024);
+            } else {
+                obj1 = 0;
+            }
+            obj1->v7(n2);
+            ((ResponseIf_s00dd3ed0_20*)r1)->s0();
+            S7_00dd3ed0* obj7 = (S7_00dd3ed0*)self->f_34;
+            int r2 = (int)operator new[](12, (const char*)g_013f09b4, 0, 0, (const char*)g_013ebb38, 209);
+            ((RefSlot_s00dd3ed0*)(r2 + 8))->f(r1);
+            *(int*)r2 = (int)obj7;
+            *(int*)((char*)r2 + 4) = obj7->f_4;
+            *(int*)obj7->f_4 = r2;
+            obj7->f_4 = r2;
+            arg1 = ((ResponseIf_s00dd3ed0_22*)r1)->s1();
+            --t66;
+        } while (t66 != 0);
+    }
+    return arg1;
 }
 
 // @ 0x00dd4150

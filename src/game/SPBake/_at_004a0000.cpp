@@ -968,21 +968,35 @@ struct AutoRefVector {
 };
 // ---- items of slice s004af210 end
 
+#pragma optimize("y", off)
+struct il2c_vc0_s004afbf0 {
+    enum { il2c_ecxfirst_s004afbf0 = 1 };
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_w0_s004afbf0 { il2c_vc0_s004afbf0* p; __forceinline int c_s004afbf0() { return p->s2(); } };
+struct C_00454280_s004afbf0 { int FUN_00454280(unsigned int, unsigned int); };
 // @ 0x004afbf0
 void AutoRefVector::Resize4(unsigned int n)
 {
-    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
-    if (count < n) {
-        void* local = 0;
-        DoInsertValues((AutoRef *)mpEnd, (int)(n - count), (const AutoRef *)&local);
-        if (local != 0) {
-            (*(void(__thiscall*)(void*))(*(uint32_t*)local + 8))(local);
+    int v_l8;
+    int dead_0_38[7];
+    int v_l16;
+    int v_l12;
+    if ((unsigned int)n > (unsigned int)((int)((int)mpEnd - (int)mpBegin) >> 2)) {
+        v_l8 = 0;
+        v_l16 = (int)(n - (int)((int)((int)mpEnd - (int)mpBegin) >> 2));
+        v_l12 = (int)mpEnd;
+        DoInsertValues((AutoRef*)v_l12, v_l16, (const AutoRef*)&v_l8);
+        if (v_l8 != 0) {
+            ((il2c_w0_s004afbf0*)&v_l8)->c_s004afbf0();
         }
-    }
-    else {
-        FUN_00454280(mpBegin + n * 4, mpEnd);
+    } else {
+        ((C_00454280_s004afbf0*)this)->FUN_00454280((unsigned int)((int)mpBegin + (n << 2)), (unsigned int)mpEnd);
     }
 }
+#pragma optimize("", on)
 
 #pragma optimize("y", off)
 // @ 0x004afc80

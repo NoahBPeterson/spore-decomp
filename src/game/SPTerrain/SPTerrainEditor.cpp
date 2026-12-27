@@ -3174,34 +3174,41 @@ float cTerrainEditorObj::ProjectDir(cSPVector3 position)
 // @ 0x00f67da0
 void cTerrainEditorObj::ClearSprites()
 {
-    char* p = (char*)this;
-    if (*(void**)(p + 0x20) == 0)
-        return;
-    if (*(void**)(p + 0x74) != 0)
-        ((cTerrainSphere_s00fa_3860*)*(void**)(p + 0x74))->FUN_00fa3b30();
-
-    cSPColorRGBA col;
-    col.x = g_c_148f6a8;
-    col.y = g_c_148f6a4;
-    col.z = 0.0f;
-    col.w = 0.0f;
-
-    int* raster = (int*)(p + 0x38);
-    float* sprite = (float*)(p + 0x88);
-    for (int i = 0; i < 6; ++i) {
-        float one = *(float*)&kOne;
-        sprite[-2] = 0.0f;
-        sprite[-1] = 0.0f;
-        sprite[0] = one;
-        sprite[1] = one;
-        ((SP::cViewer*)*(void**)(p + 0x1c))->SetRenderTarget(*(const SP::cRenderTargetRectID*)raster, true);
-        if (((SP::cViewer*)*(void**)(p + 0x1c))->BeginUpdate()) {
-            ((SP::cViewer*)*(void**)(p + 0x1c))->SetClearColor(col);
-            ((SP::cViewer*)*(void**)(p + 0x1c))->Clear(7);
-            ((SP::cViewer*)*(void**)(p + 0x1c))->EndUpdate();
+    int v_l16[4];
+    if (*(int*)((char*)this + 32) != 0) {
+        int t1003 = *(int*)((char*)this + 116);
+        if (t1003 != 0) {
+            ((cTerrainSphere_s00fa_3860*)t1003)->FUN_00fa3b30();
         }
-        sprite += 4;
-        raster += 2;
+        (*(float*)&v_l16[0]) = (float)(float)(0.5137255f);
+        (*(float*)&v_l16[1]) = (float)(float)(0.32156864f);
+        float t1011 = (float)0;
+        (*(float*)&v_l16[2]) = (float)t1011;
+        (*(float*)&v_l16[3]) = (float)t1011;
+        int t1013 = (int)this + 56;
+        int t1014 = (int)this + 136;
+        int t1015 = 6;
+        for (;;) {
+            float t1016 = (float)(1.0f);
+            *(float*)((char*)t1014 - 8) = (float)t1011;
+            *(float*)((char*)t1014 - 4) = (float)t1011;
+            *(float*)t1014 = (float)t1016;
+            *(float*)((char*)t1014 + 4) = (float)t1016;
+            ((SP::cViewer*)*(int*)((char*)this + 28))->SetRenderTarget(*(SP::cRenderTargetRectID const*)t1013, true);
+            int t1022 = (int)((SP::cViewer*)*(int*)((char*)this + 28))->BeginUpdate();
+            if ((unsigned char)t1022 != (unsigned char)0) {
+                ((SP::cViewer*)*(int*)((char*)this + 28))->SetClearColor(*(cSPColorRGBA const*)((unsigned int)&v_l16));
+                ((SP::cViewer*)*(int*)((char*)this + 28))->Clear(7);
+                ((SP::cViewer*)*(int*)((char*)this + 28))->EndUpdate();
+            }
+            t1014 = t1014 + 16;
+            t1013 = t1013 + 8;
+            t1015 = t1015 - 1;
+            if (t1015 == 0) {
+                break;
+            }
+            t1011 = (float)0;
+        }
     }
 }
 
@@ -4218,48 +4225,77 @@ void cTerrainEditor_s00f6_9a30::DrawBrush(u32 a1, u32 a2, void* a3, void* a4, u3
     DrawRaster((int)a2, (u32)a3, a4, a5);
 }
 
+extern "C" unsigned char g_016c9824[];
+extern "C" unsigned char g_016c9828[];
+extern "C" unsigned char g_016c982c[];
+extern "C" unsigned char g_016c9830[];
+extern "C" unsigned char g_016c9834[];
+extern "C" unsigned char g_016c9838[];
+extern "C" unsigned char g_016c983c[];
+extern "C" unsigned char g_016c9840[];
+extern "C" unsigned char g_016c9844[];
+extern "C" unsigned char g_016c9848[];
+extern "C" unsigned char g_016c984c[];
+extern "C" unsigned char g_016c9858[];
+extern "C" unsigned char g_016c9898[];
+extern "C" unsigned char g_016c990c[];
+extern "C" unsigned char g_016c9910[];
+extern "C" unsigned char g_016c9914[];
+extern "C" unsigned char g_016c998c[];
+struct C_004099b0_s00f6a710 { void FUN_004099b0(float); };
+struct C_006b9440_s00f6a710 { void FUN_006b9440(unsigned int); };
 // @ 0x00f6a710
 void cTerrainEditor_s00f6_9a30::SetBrushShaderData(cBrushShaderParams* p, cBrushShaderState* q)
 {
-    UpdateRange(p);
-    void* out;
-    if (q->mUseTransform) {
-        g_16c9898 |= 1;
-        EA::Swarm::cTransform xform;
-        xform.mFlags = 0;
-        xform.mTranslation.x = g_16c990c;
-        xform.mTranslation.y = g_16c9910;
-        xform.mModificationCount = 0;
-        xform.mTranslation.z = g_16c9914;
-        xform.mScale = C_1485720;
-        ((rw::math::fpu::Matrix33Template<float, 0>*)&xform.mRotation)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)g_16c998c);
-        ((EA::Swarm::cTransform_s005a2600*)&xform)->PreRotateX(p->mRotX * C_148f63c);
-        ((MatX*)&xform)->Rotate(p->mRotY * C_148f63c);
-        ((tfnf)cTransform_PreRotateY)(&xform, p->mRotZ * C_148f63c);
-        ((tfn1)Basis3_Build)(&xform, g_16c9858);
-        out = g_16c9858;
+    int v_l56[5];
+    float t1009, t1010;
+    int t1011;
+    float t1012;
+    int t1013;
+    float t1014;
+    int v_l36[9];
+    int t16;
+    int t21;
+    ((SP::cTerrainEditor_s00fc1d0*)this)->UpdateRange((int *)p);
+    if (*(unsigned char*)((char*)q + 6) != 0) {
+        if ((unsigned char)((unsigned char)(*(unsigned char*)g_016c9898) & (unsigned char)1) == (unsigned char)0) {
+            *(int*)g_016c9898 = (int)((int)(*(int*)g_016c9898) | 1);
+        }
+        *(unsigned short*)&v_l56[0] = (unsigned short)(0);
+        *(unsigned short*)((char*)&v_l56 + 2) = (unsigned short)(0);
+        (*(float*)&v_l56[1]) = (*(float*)g_016c990c);
+        (*(float*)&v_l56[2]) = (*(float*)g_016c9910);
+        (*(float*)&v_l56[3]) = (*(float*)g_016c9914);
+        (*(float*)&v_l56[4]) = (1.0f);
+        ((Matrix3*)&v_l36)->Assign(*(const Matrix3*)g_016c998c);
+        ((EA::Swarm::cTransform_s005a2600*)&v_l56)->PreRotateX((*(float*)((char*)q + 32) * 0.017453292f));
+        ((MatX*)&v_l56)->Rotate((*(float*)((char*)q + 36) * 0.017453292f));
+        ((C_004099b0_s00f6a710*)&v_l56)->FUN_004099b0((*(float*)((char*)q + 40) * 0.017453292f));
+        ((C_006b9440_s00f6a710*)&v_l56)->FUN_006b9440((unsigned int)g_016c9858);
+        t16 = (int)g_016c9858;
+        ((int(__cdecl*)(...))&FUN_00777ae0)(577, t16, 0);
     } else {
-        out = 0;
+        t16 = 0;
+        ((int(__cdecl*)(...))&FUN_00777ae0)(577, t16, 0);
     }
-    FUN_00777ae0(0x241, out, 0);
-
-    if (p->mEnabled) {
-        g_16c9824[0] = p->mF04;
-        g_16c9824[1] = p->mF0c;
-        g_16c9824[2] = p->mF1c;
-        g_16c9824[3] = p->mRotY;
-        g_16c9824[4] = p->mF08;
-        g_16c9824[5] = p->mF10;
-        g_16c9824[6] = p->mF18;
-        g_16c9824[7] = p->mRotX;
-        g_16c9824[8] = p->mF14;
-        g_16c9824[9] = p->mRotZ;
-        g_16c9824[10] = 0.001953125f;
-        out = g_16c9824;
+    if (*(unsigned char*)(char*)p != 0) {
+        *(float*)g_016c9824 = *(float*)((char*)p + 4);
+        *(float*)g_016c9828 = *(float*)((char*)p + 12);
+        *(float*)g_016c982c = *(float*)((char*)p + 28);
+        *(float*)g_016c9830 = *(float*)((char*)p + 36);
+        *(float*)g_016c9834 = *(float*)((char*)p + 8);
+        *(float*)g_016c9838 = *(float*)((char*)p + 16);
+        *(float*)g_016c983c = *(float*)((char*)p + 24);
+        *(float*)g_016c9840 = *(float*)((char*)p + 32);
+        *(float*)g_016c9844 = *(float*)((char*)p + 20);
+        *(float*)g_016c9848 = *(float*)((char*)p + 40);
+        *(float*)g_016c984c = 0.001953125f;
+        t21 = (int)g_016c9824;
+        ((int(__cdecl*)(...))&FUN_00777ae0)(572, t21, 0);
     } else {
-        out = 0;
+        t21 = 0;
+        ((int(__cdecl*)(...))&FUN_00777ae0)(572, t21, 0);
     }
-    FUN_00777ae0(0x23c, out, 0);
 }
 
 inline bool cTerrainEditor_s00f6_9a30::TextureMapQuad(u32 a, u32 b, u32 c, void* p, u32 d, void* e)   // 0x00f68d50

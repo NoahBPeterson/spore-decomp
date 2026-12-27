@@ -9,3 +9,4 @@
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?Init@RotationHandle_s005b_5110@@QAEPAU1@XZ  005b53c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?OnMouseUp@RotationHandle@@QAE_NHMMH@Z  005b4fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ?PreRotate@cTransform@@QAEXABUMatrix3_s005b_5110@@@Z  005b51b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationRotationHandle.cpp  ??0cManipTactile@mig5a9d40@@QAE@XZ  005aa420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

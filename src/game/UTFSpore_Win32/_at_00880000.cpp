@@ -238,13 +238,30 @@ struct String_s008884b0
     String_s008884b0(const String_s008884b0&);
 };
 
+struct StringRange_s00888800 { void FUN_008885b0(const wchar_t* first, const wchar_t* last); };   // 0x008885b0
 // @ 0x00888800
 String_s008884b0* UninitializedCopy_s00888800(String_s008884b0* first,
                                                String_s008884b0* last,
                                                String_s008884b0* dest)
 {
-    for(; first != last; ++first, ++dest)
-        ::new((void*)dest) String_s008884b0(*first);
+    if (first != last) {
+        int zero = 0;
+        do {
+            if (dest != 0) {
+                *(int*)dest = zero;
+                *(int*)((char*)dest + 4) = zero;
+                *(int*)((char*)dest + 8) = zero;
+                *(int*)((char*)dest + 12) = *(int*)((char*)first + 12);
+                *(int*)((char*)dest + 16) = *(int*)((char*)first + 16);
+                int end = *(int*)((char*)first + 4);
+                int begin = *(int*)first;
+                ((StringRange_s00888800*)dest)->FUN_008885b0((const wchar_t*)begin, (const wchar_t*)end);
+            }
+            first = (String_s008884b0*)((char*)first + 20);
+            dest = (String_s008884b0*)((char*)dest + 20);
+        } while (first != last);
+        return dest;
+    }
     return dest;
 }
 

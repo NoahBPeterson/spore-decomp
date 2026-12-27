@@ -526,61 +526,118 @@ void cSPSimulatorWalkAround::ShutdownForGame()
     }
 }
 
+extern "C" void __cdecl FUN_01103193(...);
+struct il2c_vc0_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32();
+    virtual void s33(int, int, int);
+};
+struct il2c_vc1_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual int s20();
+};
+struct il2c_vc2_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc4_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int);
+};
+struct il2c_vc5_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual void s38(int, int);
+};
+struct il2c_vc6_s01016950 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37();
+    virtual void s38(int, int);
+};
+extern "C" unsigned char g_01654c05[];
+struct C_00c3c520_s01016950 { void FUN_00c3c520(); };
+void __stdcall cAppModeSpace_LoadStateMachine(int mode);
+struct LoadThunk_s01016950 {};
+extern "C" int __cdecl FUN_00ffbe50(...);
+struct cShaderManager_s010414c0;
+void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* mgr);
 // @ 0x01016950
 void cSPSimulatorWalkAround::FUN_01016950()
 {
-    uint32_t p0 = mpX_44;
-    if (p0 != 0)
-        PostSoundMessage(p0, 1);
-    if (mpAvatar != 0) {
-        if (SP::ObstacleManager() != 0) {
-            void* a = ((void*(__stdcall*)(int))SP::ObstacleManager)(0x1654c05);
-            (**(void(__thiscall**)(void*))(*(void***)a + 0))(a);
+    int t1013, t1030, t1051, t1091;
+    int t1148;
+    if (mpX_44 != 0) {
+        PostSoundMessage((unsigned int)mpX_44, 1);
+    }
+    if ((int)mpAvatar != 0) {
+        if ((int)SP::ObstacleManager() != 0) {
+            ((cModeTuning*)(((int)SP::ObstacleManager())))->UpdateFromGameMode((void *)g_01654c05);
         }
     }
-    if (mpAvatar != 0) {
-        if (mpAvatar->GetTargetObject() != 0) {
-            void* av = mpAvatar;
-            (**(void(__thiscall**)(void*, int, int, int))(*(void***)av + 0x21))(av, 0, 0, 0);
+    int t1017 = *(int*)&mpAvatar;
+    if (t1017 != 0) {
+        if (((int)((SP::cSPCreatureBase*)t1017)->GetTargetObject()) != 0) {
+            ((il2c_vc0_s01016950*)(*(int*)&mpAvatar))->s33(0, 0, 0);
         }
     }
-    void* hints = FUN_0067cac0(1, 1);
-    (**(void(__thiscall**)(void*, int, int))(*(void***)hints + 0))(hints, 1, 1);
-    ((GameMgr*)SP::GonzagoPhysics())->mField_20 = 2;
-    while (ClearOldestPlant())
-        ;
-    void* ui = FUN_010666a0();
-    if (ui != 0)
-        (**(void(__thiscall**)(void*, int))(*(void***)ui + 0))(ui, 1);
-    void* b = ((void*(__cdecl*)(int))SP::GonzagoSystem)(0x1103193);
-    (**(void(__thiscall**)(void*))(*(void***)b + 0))(b);
-    void* app = SP::App();
-    void* av1 = (**(void*(__thiscall**)(void*))(*(void***)app + 0x14))(app);
-    void* av2 = (**(void*(__thiscall**)(void*))(*(void***)av1 + 0xe))(av1);
-    if (av2 != 0)
-        (**(void(__thiscall**)(void*, int))(*(void***)av2 + 3))(av2, 0x303154cd);
-    mIsWalkingAround = false;
-    if (((void*)AppModeSpace()) != 0) {
-        void* cm = SP::ConfigManager();
-        void* v = (**(void*(__thiscall**)(void*, int))(*(void***)cm + 0xc))(cm, 0x679b880);
-        void* x = ((void*(__stdcall*)(void*))AppModeSpace)(v);
-        (**(void(__thiscall**)(void*))(*(void***)x + 0))(x);
+    ((cUIHints*)(((int)((int(__cdecl*)(...))&FUN_0067cac0)())))->SetEnabled((char)1, 1);
+    *(int*)((char*)(int)SP::GonzagoPhysics() + 32) = 2;
+    do {
+    } while ((unsigned char)((int)((cSPSimulatorWalkAround*)(int)this)->ClearOldestPlant()) != (unsigned char)0);
+    int t1041 = (int)((int(__cdecl*)(...))&FUN_010666a0)();
+    if (t1041 != 0) {
+        ((SPUISpace*)t1041)->ShowCameraControls(1);
+    }
+    ((cSelf_s00fd_cd40*)(((int)SP::GonzagoSystem())))->f((int)((unsigned int)&FUN_01103193));
+    int t1067 = (int)((il2c_vc2_s01016950*)((int)((il2c_vc1_s01016950*)(int)SP::App())->s20()))->s14();
+    if (t1067 != 0) {
+        ((il2c_vc3_s01016950*)t1067)->s3(808539341);
+    }
+    mIsWalkingAround = 0;
+    if ((int)AppModeSpace() != 0) {
+        union { void (__stdcall* mFree)(int); void (LoadThunk_s01016950::*mMember)(int); } load;
+        load.mFree = &cAppModeSpace_LoadStateMachine;
+        (((LoadThunk_s01016950*)(int)AppModeSpace())->*load.mMember)((int)((il2c_vc4_s01016950*)(int)SP::ConfigManager())->s12(108640384));
     }
     mBeamingState = 0;
-    mBeamingTimer.Stop();
-    (**(void(__thiscall**)(void*))(*(void***)((char*)SP::ObstacleManager())))(SP::ObstacleManager());
-    void* em = SP::EffectsManager();
-    (**(void(__thiscall**)(void*, int, int))(*(void***)em + 0x26))(em, 0x11, 0);
-    void* em2 = SP::EffectsManager();
-    (**(void(__thiscall**)(void*, int, int))(*(void***)em2 + 0x26))(em2, 0x14, 1);
-    void* sim = SP_GetUFOSimulator();
-    UFOInv* inv = (UFOInv*)((void*(__thiscall*)(void*))(*(void***)sim + 0x10))(sim);
-    if (inv->mCollisionTimer_540 <= 0.0f)
-        inv->StartPlayerDeathSequence();
-    void* r = EffectRegistry_s00ff9800();
-    (**(void(__thiscall**)(void*))(*(void***)r + 0))(r);
-    void* sg = SpaceGameGet(0xe);
-    (**(void(__thiscall**)(void*))(*(void***)sg + 0))(sg);
+    ((SP::cSPTimer*)((int)this + 32))->Stop();
+    FUN_00b78860((void *)((int)SP::ObstacleManager()));
+    ((il2c_vc5_s01016950*)(int)SP::EffectsManager())->s38(17, 0);
+    ((il2c_vc6_s01016950*)(int)SP::EffectsManager())->s38(20, 1);
+    int t1128 = (int)((SP::cSPSimulatorSpaceGame*)FUN_00ffbe50())->GetPlayerInventory();
+    if ((float)0 >= *(float*)((char*)t1128 + 1344)) {
+        ((C_00c3c520_s01016950*)t1128)->FUN_00c3c520();
+    }
+    RegisterShaderDataInfo((cShaderManager_s010414c0*)(int)EffectRegistry_s00ff9800());
+    ((SP::cSPSimulatorSpaceGame*)((void* (__cdecl*)())&SpaceGameGet)())->f5180(14);
 }
 
 struct WalkPoint { float x, y, z; WalkPoint() {} WalkPoint(const WalkPoint& p) : x(p.x), y(p.y), z(p.z) {} };

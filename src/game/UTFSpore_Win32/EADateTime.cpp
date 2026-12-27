@@ -209,15 +209,17 @@ void DateTime_s0092_e3d0::Add(int unit, int amount)
 // @ 0x0092e5a0
 int64_t GetLocalTimeBias()
 {
-    time_t t = _time64(0);
-    tm* p = _localtime64(&t);
+    // one frame slot group: the local date, then the time
+    struct { DateTime date; time_t t; } locals;
+    locals.t = _time64(0);
+    tm* p = _localtime64(&locals.t);
     if (p)
-        ((DateTime*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
-    int64_t localHours = _alldiv((int)t, (int)(t >> 32), 3600, 0);
-    t = _time64(0);
-    p = _gmtime64(&t);
+        locals.date.SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+    int64_t localHours = locals.date.mnSeconds / 3600;
+    locals.t = _time64(0);
+    p = _gmtime64(&locals.t);
     if (p)
-        ((DateTime*)(p->tm_mon + 1))->SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
-    int64_t gmHours = _alldiv((int)t, (int)(t >> 32), 3600, 0);
-    return _allmul((int)(localHours - gmHours), (int)((localHours - gmHours) >> 32), 3600, 0);
+        locals.date.SetDate(p->tm_year + 1900, p->tm_mon + 1, p->tm_mday, p->tm_hour, p->tm_min, p->tm_sec);
+    int64_t gmHours = locals.date.mnSeconds / 3600;
+    return (localHours - gmHours) * 3600;
 }

@@ -108,7 +108,7 @@ struct PackInfoVec2 {
     PackInfo** mpBegin; PackInfo** mpEnd; PackInfo** mpCapacity;
 };
 // 0x00690b80 is defined in SPJobManager.cpp as a C-linkage function.
-extern "C" void WaitingList1_Insert(void* vec, void* pos, void* value) throw(...);
+extern "C" void __fastcall WaitingList1_Insert(int** vec, int edx_unused, int* position, const int* value) throw(...);
 struct cPackManager {
     PackInfoVec2 mAvailablePacks;   // +0x0 (retail: stored at +0 of the manager object)
     bool Init();

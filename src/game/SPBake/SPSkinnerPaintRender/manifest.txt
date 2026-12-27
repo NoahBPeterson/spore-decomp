@@ -1,4 +1,5 @@
 # source  symbol  va  flags
+../src/game/SPBake/SPSkinnerPaintRender.cpp  ?RangeInsertOut@@YAPAPAXPAPAXPAXH1@Z  00515650  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??0cMeshAORenderRetail@nSPSkinner@@QAE@XZ  00516ba0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ??1cMeshAORenderRetail@nSPSkinner@@UAE@XZ  00516c30  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/SPSkinnerPaintRender.cpp  ?Load@cMeshAORenderRetail@nSPSkinner@@QAEXII@Z  00516ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

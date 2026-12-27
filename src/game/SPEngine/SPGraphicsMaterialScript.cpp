@@ -309,8 +309,6 @@ inline void ReadBool(PropertyList_s010414c0* pl, uint32_t id, bool* dst) {
         *dst = *p->GetBool();
 }
 
-namespace {
-
 // @ 0x010414c0
 void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* mgr)
 {
@@ -396,6 +394,5 @@ void __fastcall RegisterShaderDataInfo(cShaderManager_s010414c0* mgr)
     }
 }
 
-}  // namespace
 // ---- items of slice s010414c0 end
 
