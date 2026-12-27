@@ -26,6 +26,7 @@
 #include "rw/BaseResourceDescriptor.h"
 #include "rw/ResourceDescriptor.h"
 #include "rw/graphics/D3D9AdapterInfo.h"
+#include "rw/graphics/Device.h"
 // Same out-of-class definition as SPAppConfigManager.cpp.
 inline rw::Resource::Resource(void* const& p) {
     for (int i = 0; i < 4; ++i) m_baseResources[i] = 0;
@@ -175,6 +176,9 @@ struct ICanvas {
     virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38();
     virtual void GetRect(int* r);                            // +0x3c
+    virtual void SetRect(int x, int y, int width, int height, int adapter);   // +0x40
+    virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void SetFullScreen(bool fullScreen, int width, int height);       // +0x58
 };
 
 struct ScreenPoint { int x, y; ScreenPoint() : x(0), y(0) {} };
@@ -529,7 +533,10 @@ struct RendererBase2 {
     float       mLastFrameMS;            // +0x600
     float       mSmoothedLastFrameMS;    // +0x604
     cRenderStats mStats;                 // +0x608
-    char        mTail[0x648 - 0x634];    // +0x634..+0x647
+    bool        mFPSStatsAdded;          // +0x634
+    bool        mShowRenderStats;        // +0x635
+    bool        mIsPerfHUDActive;        // +0x636
+    char        mTail[0x648 - 0x637];    // +0x637..+0x647
     char        mDebugData[0xc];         // +0x648
     unsigned int mActiveLayerId;         // +0x654
 };
@@ -562,6 +569,7 @@ struct RendererImpl : public RendererBase0, public RendererBase1, public Rendere
     void  SetLayer(cILayer* layer, unsigned int layerNumber, unsigned int flags); // @ 0x007602a0
     void  ClearAllLayers();                                          // @ 0x007603e0
     void  Render(unsigned int flags);                                // @ 0x00760450
+    void  SetDisplayMode(bool fullScreen, int width, int height, int adapter); // @ 0x0075e900
 };
 
 __forceinline cLayerInfo* FindLayerEntry(cLayerInfo* p, cLayerInfo* e, unsigned id)
@@ -1078,10 +1086,127 @@ bool RendererImpl::Init()
     return true;
 }
 
-// @ 0x0075e900
-int BuildRenderTree(int a)
+typedef rw::graphics::Device::Parameters DeviceParameters;
+extern int g_params[15];                                             // 0x01712444, the device's DeviceParameters
+struct DispMode { int a, b, c, d; };                                 // width, height, refresh rate, format
+DispMode __cdecl D3D9GetDesktopDisplayMode();                        // 0x011f8270
+int __cdecl FUN_011f8680(int* p);                                    // 0x011f8680, Device::StartInternal
+class Device { public: static int Reset(int* p); };                  // 0x011f7fd0
+extern "C" int __cdecl FUN_00689590();                               // 0x00689590, the x87 exceptions that are on
+extern "C" void __cdecl FUN_00689560(int exceptions);                // 0x00689560, turns them on again
+struct ShaderDef_s011f3f20 {
+    unsigned short m_id;              // +0x00
+    int            f04;               // +0x04
+    bool           f08;               // +0x08
+    bool           f09;               // +0x09
+    int            f0c, p10, p14, p18, p1c;   // +0x0c
+};
+extern ShaderDef_s011f3f20 g_shaderDefs[2048];                       // 0x016fa5e8
+struct MaterialShaders {                                             // SP::cMaterialManager
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64();
+    virtual void ReleaseShaders();                                   // +0x68, 0x0070e4e0
+    virtual void RestoreShaders();                                   // +0x6c, 0x0070e5e0
+};
+static __forceinline void SaveShaderDef(unsigned short id, ShaderDef_s011f3f20& saved)
 {
-    return a; // partial placeholder
+    saved.f04 = g_shaderDefs[id].f04;
+    saved.f0c = g_shaderDefs[id].f0c;
+    saved.p10 = g_shaderDefs[id].p10;
+    saved.p14 = g_shaderDefs[id].p14;
+    saved.p18 = g_shaderDefs[id].p18;
+    saved.p1c = g_shaderDefs[id].p1c;
+}
+static __forceinline void RestoreShaderDef(unsigned short id, const ShaderDef_s011f3f20& saved)
+{
+    g_shaderDefs[id].m_id = id;
+    g_shaderDefs[id].f04 = saved.f04;
+    g_shaderDefs[id].p1c = saved.p1c;
+    g_shaderDefs[id].p10 = saved.p10;
+    g_shaderDefs[id].p14 = saved.p14;
+    g_shaderDefs[id].f08 = false;
+    g_shaderDefs[id].f09 = false;
+    g_shaderDefs[id].p18 = saved.p18;
+}
+struct VariantView { void* mpData; int m04[3]; unsigned short mnFlags, mnType; };   // EA::Variant
+static __forceinline bool GetBoolProperty(SP::cDirectPropertyList* list, unsigned int id)
+{
+    VariantView* value;
+    if (list && ((bool (__thiscall*)(void*, unsigned int, VariantView**))(*(void***)list)[0x24 / 4])(list, id, &value) && value->mnType == 1)
+        return *(const bool*)((value->mnFlags & 0x30) ? value->mpData : value);
+    return false;
+}
+
+// @ 0x0075e900
+// Changes the resolution, the screen or between a window and the full screen; a negative value keeps what is set.
+void RendererImpl::SetDisplayMode(bool fullScreen, int width, int height, int adapter)
+{
+    DeviceParameters params = *(const DeviceParameters*)g_params;
+    width = width < 0 ? params.width : width;
+    if (height < 0)
+        height = params.height;
+    if (adapter < 0)
+        adapter = params.adapter;
+    const int refreshRate = SP::sAppProperties->GetIntProperty(0xd77e98);
+    fullScreen = SP::sAppProperties->BoolProp(0x5dd4647) || fullScreen;
+    const DispMode desktop = D3D9GetDesktopDisplayMode();
+    if (fullScreen) {
+        if (!MergeLocalLights(adapter, width, height, refreshRate))
+            fullScreen = false;
+    } else if (params.fullScreen) {
+        if (width > desktop.a || height > desktop.b)
+            return;
+    }
+    const bool wasFullScreen = params.fullScreen != 0;
+    const bool resized = params.width != width || params.height != height;
+    params.fullScreen = fullScreen;
+    params.width = width;
+    params.height = height;
+    params.refreshRate = refreshRate;
+    if (!mIsPerfHUDActive && adapter >= 0 && params.adapter != adapter) {
+        params.adapter = adapter;
+        MaterialShaders* const materials = (MaterialShaders*)SP::MaterialManager();
+        ShaderDef_s011f3f20 saved[2048];
+        if (materials) {
+            materials->ReleaseShaders();
+            for (unsigned int i = 0; i < 2048; ++i)
+                SaveShaderDef((unsigned short)i, saved[i]);
+        }
+        FUN_011f7f10();
+        *(DeviceParameters*)g_params = params;
+        FUN_011f8680((int*)&params);
+        if (materials) {
+            for (unsigned int i = 0; i < 2048; ++i)
+                RestoreShaderDef((unsigned short)i, saved[i]);
+            materials->RestoreShaders();
+        }
+    } else {
+        const int exceptions = FUN_00689590();
+        Device::Reset((int*)&params);
+        FUN_00689560(exceptions);
+    }
+    mScreenW = width;
+    mScreenH = height;
+    mHasCanvas = fullScreen;
+    if (GetBoolProperty(SP::sAppProperties, 0x54d9bc3) && mHasCanvas && mAspectRatio > 0.0f)
+        mPixelAspectRatio = mAspectRatio / ((float)mScreenW / (float)mScreenH);
+    else
+        mPixelAspectRatio = 1.0f;
+    ICanvas* const canvas = (ICanvas*)SP_Canvas();
+    canvas->SetFullScreen(fullScreen, params.width, params.height);
+    if (fullScreen)
+        canvas->SetRect(0, 0, width, height, adapter);
+    else if (wasFullScreen || resized) {
+        if (width < desktop.a && height < desktop.b)
+            canvas->SetRect(0x7fffffff, 0x7fffffff, width, height, adapter);
+        else
+            canvas->SetRect(10, 40, width, height, adapter);
+    }
 }
 
 // @ 0x0075eca0

@@ -7,3 +7,4 @@
 00833400  0  other: moved from match/slices/s00832790/s00832790.cpp
 00833460  696  UI::Image::GetImage: complete (__stdcall, ret 0xc as the original); residual is our /EHsc unwind frame vs none in the original, zero-register (ebp=0) and store scheduling; equiv WEAK (400 valid, 4.4% cov, no mismatch; low coverage because random inputs rarely spell "image/...")
 007a9680  0  other: restored from match/slices/s007a8a50/s007a8a50.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
+00833ba0  4  regalloc: c2force-equivalent (equivalent.txt): complete; the atlas entry gets esi where retail has edi, one scratch pick and one store order follow; retail reads the entry's edges again without a barrier; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

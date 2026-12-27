@@ -166,3 +166,8 @@
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?F@MWGroupDtorStub@SP@@QAEXXZ  00751d00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  __unwindfunclet$?GetHull@cModelWorld@SP@@UAEXPAUcMWModel@2@PAUcMWHull@2@@Z$0  01211bf0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FUN_00746cc0@FeedbackEventOwner_s00746cc0@@QAEPAUcFeedbackEvent@@I@Z  00746cc0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SetExternalEffectsTransform@cModelWorld_s0074_a290_s0074_a290@SP@@SGXPAX00@Z  0074a290  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?FilterModelSphere2@@YA_NPBUcMWModelInternal@SP@@ABUcSPBoundingBox@@ABUcMWPickInfo@2@@Z  00748800  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?PickAgainstModel@cModelWorld@SP@@UAE_NABUcSPVector3@@0PAUcMWModel@2@PAMABUcMWPickInfo@2@@Z  00749bd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?SphereAgainstModel@cModelWorld@SP@@UAE_NABUcSPVector3@@MPAUcMWModel@2@ABUcMWPickInfo@2@@Z  00749e50  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelManager.cpp  ?UpdateWithLODMeshes@cModelWorld@SP@@QAEXPAVcPropertyList@2@AAUcMWModelInternal@2@I@Z  0074a920  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

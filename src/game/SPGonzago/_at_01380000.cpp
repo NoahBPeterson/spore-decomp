@@ -433,26 +433,26 @@ extern "C" unsigned int g_016c75e8;   // 0x016c75e8
 extern "C" unsigned int g_016c75f8;   // 0x016c75f8
 extern "C" unsigned int g_016c75fc;   // 0x016c75fc
 extern "C" unsigned int gScenarioEditModeBehaviorChatterId;   // 0x016c77ec
-extern "C" unsigned int g_016c7a58;   // 0x016c7a58
+extern unsigned int gScenarioCaptainAdventureHistoryId;   // 0x016c7a58
 extern "C" unsigned int g_016c7a68;   // 0x016c7a68
 extern "C" unsigned int g_016c7a6c;   // 0x016c7a6c
-extern "C" unsigned int g_016c83a4;   // 0x016c83a4
+extern unsigned int gUseEffectId;   // 0x016c83a4
 extern "C" unsigned int gExplodeEffectId;   // 0x016c83a8
-extern "C" unsigned int g_016c83ac;   // 0x016c83ac
-extern "C" unsigned int g_016c83b0;   // 0x016c83b0
-extern "C" unsigned int g_016c83b4;   // 0x016c83b4
-extern "C" unsigned int g_016c83b8;   // 0x016c83b8
+extern unsigned int gPowerupExplodeStrengthId;   // 0x016c83ac
+extern unsigned int gUseEffect_onPlayerId;   // 0x016c83b0
+extern unsigned int gUseEffect_onNPCId;   // 0x016c83b4
+extern unsigned int gPowerupTypeId;   // 0x016c83b8
 extern "C" unsigned int gPowerupModelId;   // 0x016c83bc
-extern "C" unsigned int g_016c83c0;   // 0x016c83c0
-extern "C" unsigned int g_016c83c4;   // 0x016c83c4
-extern "C" unsigned int g_016c83c8;   // 0x016c83c8
-extern "C" unsigned int g_016c83cc;   // 0x016c83cc
-extern "C" unsigned int g_016c83d0;   // 0x016c83d0
-extern "C" unsigned int g_016c83d4;   // 0x016c83d4
-extern "C" unsigned int g_016c83d8;   // 0x016c83d8
-extern "C" unsigned int g_016c83dc;   // 0x016c83dc
-extern "C" unsigned int g_016c8404;   // 0x016c8404
-extern "C" unsigned int g_016c8408;   // 0x016c8408
+extern unsigned int gPowerupDurationId;   // 0x016c83c0
+extern unsigned int gPowerupAmountId;   // 0x016c83c4
+extern unsigned int gPowerupModelTriggeredId;   // 0x016c83c8
+extern unsigned int gPowerupDoorColorId;   // 0x016c83cc
+extern unsigned int gPowerupModelOpenId;   // 0x016c83d0
+extern unsigned int gPowerupModelExitId;   // 0x016c83d4
+extern unsigned int gCollisionEffectId;   // 0x016c83d8
+extern unsigned int gUsesObjectRadiusForExplosionId;   // 0x016c83dc
+extern unsigned int gMineWarningRadiusId;   // 0x016c8404
+extern unsigned int gMineWarningId;   // 0x016c8408
 
 // @ 0x013860c0
 void FUN_013860c0() { gEditorSymSnapId = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
@@ -510,7 +510,7 @@ extern "C" void __cdecl FUN_01388fa0(void)
 }
 
 // @ 0x01389040
-void FUN_01389040() { g_016c7a58 = EA::Hash::FNV1_String8("scenarioCaptainAdventureHistory", 0x811c9dc5, 1); }
+void FUN_01389040() { gScenarioCaptainAdventureHistoryId = EA::Hash::FNV1_String8("scenarioCaptainAdventureHistory", 0x811c9dc5, 1); }
 // @ 0x013890e0
 void FUN_013890e0() { g_016c7a68 = EA::Hash::FNV1_String8("editor_sym_snap", 0x811c9dc5, 1); }
 // @ 0x01389100
@@ -546,39 +546,39 @@ void InitHeadArray()
 }
 
 // @ 0x01389e40
-void FUN_01389e40() { g_016c83a4 = EA::Hash::FNV1_String8("useEffect", 0x811c9dc5, 1); }
+void FUN_01389e40() { gUseEffectId = EA::Hash::FNV1_String8("useEffect", 0x811c9dc5, 1); }
 // @ 0x01389e60
 void FUN_01389e60() { gExplodeEffectId = EA::Hash::FNV1_String8("explodeEffect", 0x811c9dc5, 1); }
 // @ 0x01389e80
-void FUN_01389e80() { g_016c83ac = EA::Hash::FNV1_String8("powerupExplodeStrength", 0x811c9dc5, 1); }
+void FUN_01389e80() { gPowerupExplodeStrengthId = EA::Hash::FNV1_String8("powerupExplodeStrength", 0x811c9dc5, 1); }
 // @ 0x01389ea0
-void FUN_01389ea0() { g_016c83b0 = EA::Hash::FNV1_String8("useEffect_onPlayer", 0x811c9dc5, 1); }
+void FUN_01389ea0() { gUseEffect_onPlayerId = EA::Hash::FNV1_String8("useEffect_onPlayer", 0x811c9dc5, 1); }
 // @ 0x01389ec0
-void FUN_01389ec0() { g_016c83b4 = EA::Hash::FNV1_String8("useEffect_onNPC", 0x811c9dc5, 1); }
+void FUN_01389ec0() { gUseEffect_onNPCId = EA::Hash::FNV1_String8("useEffect_onNPC", 0x811c9dc5, 1); }
 // @ 0x01389ee0
-void FUN_01389ee0() { g_016c83b8 = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1); }
+void FUN_01389ee0() { gPowerupTypeId = EA::Hash::FNV1_String8("powerupType", 0x811c9dc5, 1); }
 // @ 0x01389f00
 void FUN_01389f00() { gPowerupModelId = EA::Hash::FNV1_String8("powerupModel", 0x811c9dc5, 1); }
 // @ 0x01389f20
-void FUN_01389f20() { g_016c83c0 = EA::Hash::FNV1_String8("powerupDuration", 0x811c9dc5, 1); }
+void FUN_01389f20() { gPowerupDurationId = EA::Hash::FNV1_String8("powerupDuration", 0x811c9dc5, 1); }
 // @ 0x01389f40
-void FUN_01389f40() { g_016c83c4 = EA::Hash::FNV1_String8("powerupAmount", 0x811c9dc5, 1); }
+void FUN_01389f40() { gPowerupAmountId = EA::Hash::FNV1_String8("powerupAmount", 0x811c9dc5, 1); }
 // @ 0x01389f60
-void FUN_01389f60() { g_016c83c8 = EA::Hash::FNV1_String8("powerupModelTriggered", 0x811c9dc5, 1); }
+void FUN_01389f60() { gPowerupModelTriggeredId = EA::Hash::FNV1_String8("powerupModelTriggered", 0x811c9dc5, 1); }
 // @ 0x01389f80
-void FUN_01389f80() { g_016c83cc = EA::Hash::FNV1_String8("powerupDoorColor", 0x811c9dc5, 1); }
+void FUN_01389f80() { gPowerupDoorColorId = EA::Hash::FNV1_String8("powerupDoorColor", 0x811c9dc5, 1); }
 // @ 0x01389fa0
-void FUN_01389fa0() { g_016c83d0 = EA::Hash::FNV1_String8("powerupModelOpen", 0x811c9dc5, 1); }
+void FUN_01389fa0() { gPowerupModelOpenId = EA::Hash::FNV1_String8("powerupModelOpen", 0x811c9dc5, 1); }
 // @ 0x01389fc0
-void FUN_01389fc0() { g_016c83d4 = EA::Hash::FNV1_String8("powerupModelExit", 0x811c9dc5, 1); }
+void FUN_01389fc0() { gPowerupModelExitId = EA::Hash::FNV1_String8("powerupModelExit", 0x811c9dc5, 1); }
 // @ 0x01389fe0
-void FUN_01389fe0() { g_016c83d8 = EA::Hash::FNV1_String8("collisionEffect", 0x811c9dc5, 1); }
+void FUN_01389fe0() { gCollisionEffectId = EA::Hash::FNV1_String8("collisionEffect", 0x811c9dc5, 1); }
 // @ 0x0138a000
-void FUN_0138a000() { g_016c83dc = EA::Hash::FNV1_String8("usesObjectRadiusForExplosion", 0x811c9dc5, 1); }
+void FUN_0138a000() { gUsesObjectRadiusForExplosionId = EA::Hash::FNV1_String8("usesObjectRadiusForExplosion", 0x811c9dc5, 1); }
 // @ 0x0138a020
-void FUN_0138a020() { g_016c8404 = EA::Hash::FNV1_String8("mineWarningRadius", 0x811c9dc5, 1); }
+void FUN_0138a020() { gMineWarningRadiusId = EA::Hash::FNV1_String8("mineWarningRadius", 0x811c9dc5, 1); }
 // @ 0x0138a040
-void FUN_0138a040() { g_016c8408 = EA::Hash::FNV1_String8("mineWarning", 0x811c9dc5, 1); }
+void FUN_0138a040() { gMineWarningId = EA::Hash::FNV1_String8("mineWarning", 0x811c9dc5, 1); }
 
 // @ 0x0138a250
 void InitServerIdAttributes()
@@ -1065,19 +1065,19 @@ extern "C" unsigned char g_016c7a2c[4] = {0};   // 0x016c7a2c
 extern "C" unsigned char g_016c7a30[4] = {0};   // 0x016c7a30
 extern "C" unsigned char g_016c7a34[4] = {0};   // 0x016c7a34
 int gDefaultOfflineSporePoints;   // 0x016c7a38
-extern "C" unsigned int g_016c7a58 = 0;   // 0x016c7a58
+unsigned int gScenarioCaptainAdventureHistoryId = 0;   // 0x016c7a58
 extern "C" unsigned int g_016c7a68 = 0;   // 0x016c7a68
 extern "C" unsigned int g_016c7a6c = 0;   // 0x016c7a6c
-extern "C" unsigned int g_016c83a4 = 0;   // 0x016c83a4
+unsigned int gUseEffectId = 0;   // 0x016c83a4
 extern "C" unsigned int gExplodeEffectId = 0;   // 0x016c83a8
-extern "C" unsigned int g_016c83ac = 0;   // 0x016c83ac
-extern "C" unsigned int g_016c83b0 = 0;   // 0x016c83b0
-extern "C" unsigned int g_016c83b4 = 0;   // 0x016c83b4
-extern "C" unsigned int g_016c83b8 = 0;   // 0x016c83b8
+unsigned int gPowerupExplodeStrengthId = 0;   // 0x016c83ac
+unsigned int gUseEffect_onPlayerId = 0;   // 0x016c83b0
+unsigned int gUseEffect_onNPCId = 0;   // 0x016c83b4
+unsigned int gPowerupTypeId = 0;   // 0x016c83b8
 extern "C" unsigned int gPowerupModelId = 0;   // 0x016c83bc
-extern "C" unsigned int g_016c83d0 = 0;   // 0x016c83d0
-extern "C" unsigned int g_016c83d4 = 0;   // 0x016c83d4
-extern "C" unsigned int g_016c83dc = 0;   // 0x016c83dc
+unsigned int gPowerupModelOpenId = 0;   // 0x016c83d0
+unsigned int gPowerupModelExitId = 0;   // 0x016c83d4
+unsigned int gUsesObjectRadiusForExplosionId = 0;   // 0x016c83dc
 extern "C" unsigned int g_016c882c = 0;   // 0x016c882c
 extern "C" unsigned int g_016c8830 = 0;   // 0x016c8830
 extern "C" unsigned char g_016c8948[4] = {0};   // 0x016c8948
@@ -1089,13 +1089,13 @@ extern "C" unsigned char g_016c8960[4] = {0};   // 0x016c8960
 extern "C" unsigned char g_016c8968[4] = {0};   // 0x016c8968
 extern "C" unsigned char g_016c896c[4] = {0};   // 0x016c896c
 extern "C" unsigned char g_016c8970[4] = {0};   // 0x016c8970
-extern "C" unsigned int g_016c83c0 = 0;   // 0x016c83c0
-extern "C" unsigned int g_016c83c4 = 0;   // 0x016c83c4
-extern "C" unsigned int g_016c83c8 = 0;   // 0x016c83c8
-extern "C" unsigned int g_016c83cc = 0;   // 0x016c83cc
-extern "C" unsigned int g_016c83d8 = 0;   // 0x016c83d8
-extern "C" unsigned int g_016c8404 = 0;   // 0x016c8404
-extern "C" unsigned int g_016c8408 = 0;   // 0x016c8408
+unsigned int gPowerupDurationId = 0;   // 0x016c83c0
+unsigned int gPowerupAmountId = 0;   // 0x016c83c4
+unsigned int gPowerupModelTriggeredId = 0;   // 0x016c83c8
+unsigned int gPowerupDoorColorId = 0;   // 0x016c83cc
+unsigned int gCollisionEffectId = 0;   // 0x016c83d8
+unsigned int gMineWarningRadiusId = 0;   // 0x016c8404
+unsigned int gMineWarningId = 0;   // 0x016c8408
 int gMinNumEyesShortAwareness;   // 0x016c8954
 int gMinNumEyesMediumAwareness;   // 0x016c8964
 int gMinNumEyesLongAwareness;   // 0x016c8974

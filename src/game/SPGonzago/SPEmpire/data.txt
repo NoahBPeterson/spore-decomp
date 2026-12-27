@@ -3,3 +3,4 @@
 0140f330 kDefaultAngleDegrees
 0146b79c kDefaultCosThreshold
 0146b688 kDegreesToRadians
+016e2224 RaresList::kSpaceRareItemLayout

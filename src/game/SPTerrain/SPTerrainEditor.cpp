@@ -2894,7 +2894,8 @@ struct HeightRasters {                   // the raster members of cTerrainEditor
     __forceinline HeightRaster* NextReadback()
     {
         HeightRaster* const raster = mpReadback[mReadbackIndex];
-        mReadbackIndex = 1 - mReadbackIndex;
+        int& index = mReadbackIndex;     // two uses through a reference: cl reads the index again
+        index = 1 - index;
         return raster;
     }
 };

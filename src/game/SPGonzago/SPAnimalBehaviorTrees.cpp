@@ -204,7 +204,7 @@ namespace Simulator { struct cCreatureBase { bool CheckTargetA(void*); bool Chec
 bool __fastcall FUN_00c0bb90(Simulator::cCreatureBase*);
 void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*);
 class cCombatant;
-class Simulator_cCreatureBase { public: void* GetTargetAsCreature(); void* ApplyCombatTarget(); bool IsSlotEmpty(unsigned int nIndex); int CountValid(); bool IsFull(); unsigned int FindFirstValid(); unsigned int FindByCombatant(int nCombatant); cCombatant* GetAt(unsigned int nIndex); };
+class Simulator_cCreatureBase { public: void* GetTargetAsCreature(); void* ApplyCombatTarget(); bool IsSlotEmpty(unsigned int nIndex); int CountValid(); bool IsFull(); unsigned int FindFirstValid(); unsigned int FindByCombatant(int nCombatant); cCombatant* GetAt(unsigned int nIndex); struct cCombatantSlot* FindSlotByCombatant(int nCombatant, unsigned int* pIndex); };
 class COps_s00c0_4590 { public: void* FUN_00c04590(); };
 class cSPCreatureBase_s00c0_b750 { public: int FUN_00c0b750(); };
 class Creature_s00c0_b760 { public: int FUN_00c0b760(); };
@@ -17504,6 +17504,92 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 
     pBlock->mAnimHandle_010 = pCreature->PlayAnimation(nAnimId, 1, -1);
     return true;
+}
+}  // namespace SP
+
+// ---- supporting types for 0x00d8e190 ----
+extern int gDropItemAnimEvent;                           // 0x01590c44
+struct DecorateNestCreature : SP::cSPCreatureBase_s00d8_9430 {
+    __forceinline void* const& GetNeighbours() const { return *(void* const*)((const char*)this + 0x1124); }
+    __forceinline int* FindSlotByCombatant(int combatant, unsigned int* index) { return (int*)((::Simulator_cCreatureBase*)this)->FindSlotByCombatant(combatant, index); }   // 0x00c0fa10
+    bool AnimationFinished(int animation);               // 0x00c123f0
+};
+struct DecorateNestLoco : SP::VPad_s00d8_9430<11, SP::RefA> {
+    virtual StepVector GetForward();                     // +0x5c, by value: retail passes a hidden result
+};
+static __forceinline SP::RefObj* ItemOf(const SP::DecorateNestBlock* st) { return st->mpObject.mpObject; }
+// retail's normalized_safe returns its vector by value; the definition spells the hidden result as a parameter
+typedef StepVector (__cdecl* NormalizeByValue)(const StepVector& v);
+typedef RwVector3* (__cdecl* NormalizeInto)(RwVector3* out, const RwVector3* v);
+static __forceinline StepVector SumOf(const StepVector& a, const StepVector& b)
+{
+    cSPVector3 sum(a.x + b.x, a.y + b.y, a.z + b.z);
+    return (const StepVector&)sum;
+}
+
+// @ 0x00d8e190
+namespace SP {
+// The creature has walked up to its nest with an item: drops it there and lets the others of the nest know.
+bool DECORATE_NEST_Tick(cSPCreatureBase_s00d8_9430* self, int, int, int, int, DecorateNestBlock* st)
+{
+    DecorateNestCreature* const c = (DecorateNestCreature*)self;
+    cCreatureAux* const aux = c->GetAuxObject();
+    if (aux->mpNoun != 0 && st->mpObject.mpObject != 0) {
+        switch (st->mState) {
+        case 0: {
+            if (c->CountValid() == 0) {
+                st->mState = 3;
+                return false;
+            }
+            Loco_s00d8_9430* const loco = &c->mLoco;
+            if (!((::CLocoObject*)loco)->IsNearGoal())
+                return true;
+            int slot = -1;
+            if (const int* const found = c->FindSlotByCombatant((int)ItemOf(st), 0))
+                slot = *found;
+            if (aux->mMoveMode == 3) {
+                ((::CreatureBase_s00c1_4350*)c)->PlayAnimationWithTarget(st->mbUseMouthAnim ? 0x04f3ded5 : 0x32859f21,
+                    (void*)&(SumOf(*(const StepVector*)loco->GetPosition(),
+                                   ((NormalizeByValue)(NormalizeInto)&::SP::normalized_safe)(((DecorateNestLoco*)loco)->GetForward()))), slot);
+            }
+            else {
+                ((::CreatureBase*)c)->PlayAnimation(st->mbUseMouthAnim ? 0x04f3ded5 : 0x039e4c3c, 1, slot);
+            }
+            st->mState = 1;
+            break;
+        }
+        case 1:
+            if (!st->mbDroppedItem) {
+                if (c->CountValid() == 0) {
+                    st->mState = 3;
+                    return false;
+                }
+                unsigned int animation;
+                const char dropped = ((::CreatureBase_s00c1_4350*)c)->WaitForAnimEventOrEnd(gDropItemAnimEvent, &animation, -1, 0, 1);
+                if (!st->mbDroppedItem && (dropped || c->AnimationFinished(0))
+                    && ((::cSPCreatureBase_s00c1_5310*)c)->FUN_00c15d50((unsigned int)ItemOf(st), 0, 1)) {
+                    st->mbDroppedItem = true;
+                    if (aux->mMoveMode == 3) {
+                        void* const item = ::FUN_00ad2670(*(::VObj* const*)&st->mpObject);
+                        int filter;   // only its address is taken
+                        for (::cNeighbourIterator near((void***)&c->GetNeighbours(), &filter); near.mpCurrent != near.mpEnd; ::FUN_00b3d850((void**)&near)) {
+                            DecorateNestCreature* const other = (DecorateNestCreature*)::FUN_00ac80d0_00ac80d0((::IObj*)::ClaimObject(near), g_orderNodeType);
+                            if (other != 0 && aux == other->GetAuxObject())
+                                other->mpBehavior->mStimuli.SetStimulus(0, 0x100000, 10.0f, item);
+                        }
+                    }
+                }
+            }
+            if (c->AnimationFinished(0))
+                st->mState = st->mbDroppedItem ? 2 : 3;
+            break;
+        case 2:
+        case 3:
+            return false;
+        }
+        return true;
+    }
+    return false;
 }
 }  // namespace SP
 

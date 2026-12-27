@@ -11,6 +11,7 @@
 #include <math.h>
 #include <string.h>
 #include "assign_vector.h"
+#include "sse_helpers.h"
 #include "assign_vector_range.h"
 #include "vector_copy.h"
 #include "EA/Text/AnalysisInfo.h"
@@ -59,11 +60,6 @@ float g_CameraMat3[9]; // 0x01619638
 static const float g_RealOne = 1.0f;       // 0x01485720 (1.0f)
 static const float kVectorEpsilon = 1e-08f;  // 0x013ec4b8 (1e-08f)
 static const float kHalf = 0.5f;           // 0x01471064 (0.5f)
-float g_MotionScale = 0.8f;   // 0x01486374 (0.8f)
-float g_MotionMax = 20.0f;     // 0x013eecd8 (20.0f)
-float g_MotionFalloff = 0.02f; // 0x013ef580 (0.02f)
-float g_MotionBias = 1.15f;    // 0x013f56a4 (1.15f)
-float g_MotionMin = 0.15f;     // 0x013ef74c (0.15f)
 
 
 extern char  g_0140b778;       // 0x0140b778
@@ -669,9 +665,6 @@ typedef void  (__thiscall *FnViewerInit)(cViewer*, int);
 typedef void  (__thiscall *FnViewerFrustum)(cViewer*, float, float);
 
 static inline void** vtbl(void* p) { return *(void***)p; }
-static inline void* CallSlot0(void* p, int slot) {
-    return ((void* (__thiscall*)(void*))vtbl(p)[slot])(p);
-}
 
 static void AddRefObj(void* p) { _InterlockedExchangeAdd((volatile long*)((char*)p + 8), 1); }
 static void ReleaseObj(void* p) {
@@ -679,35 +672,6 @@ static void ReleaseObj(void* p) {
     _InterlockedExchangeAdd(rc, -1);
     long c = _InterlockedExchangeAdd(rc, 0);
     if (c < 1) _InterlockedExchangeAdd(rc, 1);
-}
-
-struct CamVec {
-    float x, y, z, w;
-};
-
-static void Camera_FetchPositions(CamVec* pos, float* light) {
-    pos->x = g_CameraPosX;
-    pos->y = g_CameraPosY;
-    pos->z = g_CameraPosZ;
-    pos->w = 0.0f;
-
-    float mat[9];
-    ((rw::math::fpu::Matrix33Template<float,0>*)mat)->Assign(
-        *(const rw::math::fpu::Matrix33Template<float,0>*)g_CameraMat3);
-    for (int i = 0; i < 9; ++i) mat[i] = g_CameraMat3[i];
-
-    pos->x = g_CameraPosX;
-    pos->y = g_CameraPosY;
-    pos->z = g_CameraPosZ;
-    pos->w = g_RealOne;
-
-    void* app = SP::App();
-    void* a2 = CallSlot0(app, 0x50 / 4);
-    (*(void (__thiscall**)(void*, CamVec*))(vtbl(a2)[0x1c / 4]))(a2, pos);
-    ((const SP::cViewer*)0)->GetTransform((cSPTransform*)pos);
-
-    void* lm = SP::LightingManager();
-    (*(void (__thiscall**)(void*, float*))(vtbl(lm)[0x24 / 4]))(lm, light);
 }
 
 static inline void Viewer_SetRaster(cViewer* v, const RKey* k, int a) {
@@ -992,43 +956,7 @@ bool __stdcall FUN_006f4500(unsigned int id, void* unused, cImageHost* host)
     return false;
 }
 
-// @ 0x006f46f0
-float cFilterChain::GetCameraMotion() {
-    CamVec pos;
-    float light[3];
-    Camera_FetchPositions(&pos, light);
-
-    float dx = pos.x - mPrevCamPos[0];
-    float dy = pos.y - mPrevCamPos[1];
-    float dz = pos.z - mPrevCamPos[2];
-    float dist = fabsf(sqrtf(dx * dx + dy * dy + dz * dz));
-
-    float cachedRadius = mPrevCamMotion;
-    float scale = (dist <= cachedRadius) ? 1.0f : g_MotionScale;
-
-    float camLen = fabsf(sqrtf(pos.x * pos.x + pos.y * pos.y + pos.z * pos.z) -
-                         sqrtf(mPrevCamPos[0] * mPrevCamPos[0] +
-                               mPrevCamPos[1] * mPrevCamPos[1] +
-                               mPrevCamPos[2] * mPrevCamPos[2]) + dist);
-    float v = (camLen - cachedRadius) * scale + cachedRadius;
-
-    float result;
-    if (g_MotionMax <= v)
-        result = g_MotionBias - v * g_MotionFalloff;
-    else
-        result = 1.0f;
-
-    if (result < g_MotionMin) result = g_MotionMin;
-    if (result > 1.0f) result = 1.0f;
-
-    mPrevCamPos[0] = pos.x;
-    mPrevCamPos[1] = pos.y;
-    mPrevCamPos[2] = pos.z;
-    mPrevCamMotion = dist;
-    return result;
-}
-
-// cSPTransform as this function inlines it: the constructor initializes the members, then makes the identity.
+// cSPTransform as the next two functions inline it: the constructor initializes the members, then makes the identity.
 struct CameraTransform {
     unsigned short mFlags;                             // +0x00
     unsigned short mModificationCount;                 // +0x02
@@ -1064,6 +992,36 @@ struct CameraApp {
     virtual void s48(); virtual void s4c();
     virtual CameraViewerSource* GetViewerSource();     // +0x50
 };
+
+static __forceinline float CameraLength(const CameraTransform::Vec& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+// @ 0x006f46f0
+float cFilterChain::GetCameraMotion() {
+    CameraTransform transform;
+    ((CameraApp*)SP::App())->GetViewerSource()->GetViewer()->GetTransform((cSPTransform*)&transform);
+
+    const CameraTransform::Vec& position = transform.mTranslation;
+    CameraTransform::Vec& previous = *(CameraTransform::Vec*)mPrevCamPos;
+    CameraTransform::Vec delta;
+    delta.x = position.x - mPrevCamPos[0];
+    delta.y = position.y - mPrevCamPos[1];
+    delta.z = position.z - mPrevCamPos[2];
+    const float distance = fabsf(CameraLength(delta));
+    const float radial = fabsf(CameraLength(position) - CameraLength(previous));
+
+    const float blend = distance > mPrevCamMotion ? 0.8f : 1.0f;
+    const float motion = (radial + distance - mPrevCamMotion) * blend + mPrevCamMotion;
+
+    float result;
+    if (motion < 20.0f)
+        result = 1.0f;
+    else
+        result = 1.15f - motion * 0.02f;
+    const float clamped = SseClamp(result, 0.15f, 1.0f);
+    *(CameraTransform::Pod*)mPrevCamPos = *(const CameraTransform::Pod*)&position;
+    mPrevCamMotion = distance;
+    return clamped;
+}
 
 // @ 0x006f4930
 float cFilterChain::GetCameraHeight() {

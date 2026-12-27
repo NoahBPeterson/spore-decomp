@@ -564,7 +564,10 @@ struct EditorPart {
     AutoRefCount_s0043_bbc0<cSPEditorHandleRotationRing_s0043_bbc0> mRotationRingHandles[3];   // +0x154
     AutoRefCount_s0043_bbc0<cSPEditorHandleRotationBall_s0043_bbc0> mRotationBallHandle;       // +0x160
     char pad164[0x1b0 - 0x164];
-    int mHandleIndex[4];                                       // +0x1b0
+    int mBoneLengthHandleIndex;                                // +0x1b0
+    int mEndJointHandleIndex;                                  // +0x1b4, -1 if there is none
+    int mBaseJointHandleIndex;                                 // +0x1b8, -1 if there is none
+    int mMiddleHandleIndex;                                    // +0x1bc, -1 if there is none
     char pad1c0[0x1d4 - 0x1c0];
     float mField1d4;                                           // +0x1d4
     float mScale;                                              // +0x1d8
@@ -1258,7 +1261,10 @@ struct cSPEditorBlock_s004a_c610 {
     AutoRefCount_s0043_e3f0<cSPEditorHandleRotationRing_s0043_e3f0> mRotationRingHandles[3];   // +0x154
     AutoRefCount_s0043_e3f0<cSPEditorHandleRotationBall_s0043_e3f0> mRotationBallHandle;       // +0x160
     char pad164[0x1b0 - 0x164];
-    int mHandleIndex[4];                                       // +0x1b0
+    int mBoneLengthHandleIndex;                                // +0x1b0
+    int mEndJointHandleIndex;                                  // +0x1b4, -1 if there is none
+    int mBaseJointHandleIndex;                                 // +0x1b8, -1 if there is none
+    int mMiddleHandleIndex;                                    // +0x1bc, -1 if there is none
     char pad1c0[0x1d4 - 0x1c0];
     float mField1d4;                                           // +0x1d4
     float mScale;                                              // +0x1d8
@@ -4564,28 +4570,29 @@ struct SoundParameterMap {  // eastl::map<uint32_t, vector<pair<uint32_t, cSPEdi
 };
 }
 namespace SP {
-uint32_t kModelSignModifierHandleID = 0;  // 0x015d25b0
+// Which deformation handle of a bone (creature limb part) is which. The names are Maxis's.
+uint32_t kDeformBoneEndJoint = 0;  // 0x015d25b0
 }
 namespace SP {
-uint32_t kLimbTypeHandleID = 0;           // 0x015d2180
+uint32_t kDeformBoneBaseJoint = 0; // 0x015d2180
 }
 namespace SP {
-uint32_t kMuscleScaleHandleID = 0;        // 0x015d22a4
+uint32_t kDeformBoneMiddle = 0;    // 0x015d22a4
 }
 namespace SP {
 class Owner {
 public:
-    int GetModelSignModifier();              // 0x0043c0a0
+    int GetBoneLengthHandleIndex();          // 0x0043c0a0
     int FindDeformHandleIndex(uint32_t id);  // 0x0043c120
     void InitializeHandleData(cPropertyList_s00dd_85c0* propList);  // 0x00447150 (SP::cSPEditorBlock::InitializeHandleData)
 
     uint32_t pad000[3];
     AutoRefCount_s0044_7150<cPropertyList_s00dd_85c0> mPropList;   // +0x0c
     uint32_t pad010[(0x1b0 - 0x10) / 4];
-    int mModelSignModifier;                  // +0x1b0
-    int mModelSignModifierHandle;            // +0x1b4
-    int mLimbTypeHandle;                     // +0x1b8
-    int mMuscleScaleHandle;                  // +0x1bc
+    int mBoneLengthHandleIndex;              // +0x1b0
+    int mEndJointHandleIndex;                // +0x1b4
+    int mBaseJointHandleIndex;               // +0x1b8
+    int mMiddleHandleIndex;                  // +0x1bc
     uint32_t pad1c0[(0x614 - 0x1c0) / 4];
     SoundParameterMap mSoundParameterMap;    // +0x614
     UIntMap mAnimationSoundMap;              // +0x630
@@ -6287,19 +6294,19 @@ int SP::EditorPart::F_43c120(uint32_t id)
 
 // @ 0x0043c1a0
 SP::cSPEditorHandleDeform_s0043_bbc0* SP::EditorPart::F_43c1a0()
-{ if (mHandleIndex[0] == -1) return F_43c270(0); else return F_43c270(mHandleIndex[0]); }
+{ if (mBoneLengthHandleIndex == -1) return F_43c270(0); else return F_43c270(mBoneLengthHandleIndex); }
 
 // @ 0x0043c1e0
 SP::cSPEditorHandleDeform_s0043_bbc0* SP::EditorPart::F_43c1e0()
-{ if (mHandleIndex[1] == -1) return 0; else return F_43c270(mHandleIndex[1]); }
+{ if (mEndJointHandleIndex == -1) return 0; else return F_43c270(mEndJointHandleIndex); }
 
 // @ 0x0043c210
 SP::cSPEditorHandleDeform_s0043_bbc0* SP::EditorPart::F_43c210()
-{ if (mHandleIndex[2] == -1) return 0; else return F_43c270(mHandleIndex[2]); }
+{ if (mBaseJointHandleIndex == -1) return 0; else return F_43c270(mBaseJointHandleIndex); }
 
 // @ 0x0043c240
 SP::cSPEditorHandleDeform_s0043_bbc0* SP::EditorPart::F_43c240()
-{ if (mHandleIndex[3] == -1) return 0; else return F_43c270(mHandleIndex[3]); }
+{ if (mMiddleHandleIndex == -1) return 0; else return F_43c270(mMiddleHandleIndex); }
 
 // @ 0x0043c270
 SP::cSPEditorHandleDeform_s0043_bbc0* SP::EditorPart::F_43c270(int i)
@@ -6381,7 +6388,7 @@ void SP::EditorPart::F_43c710()
         }
         if (!mFlags.test(24)) {
             int n = mDeformationHandles.size();
-            int idx = (mFlags.test(11) && !value) ? mHandleIndex[0] : -1;
+            int idx = (mFlags.test(11) && !value) ? mBoneLengthHandleIndex : -1;
             for (int i = 0, count = mDeformationHandles.size(); i < count; i++) {
                 if (i == idx) continue;
                 if (mDeformationHandles[i]->mIsHiddenHandle && !ok) continue;
@@ -8737,17 +8744,17 @@ void Owner::InitializeHandleData(cPropertyList_s00dd_85c0* propList)
     fixed_vector_s0044_7150<cSPEditorHandleDeform_s0044_7150*, 8> handles;
     ScratchSlots_s0044_7150<2>();
 
-    mModelSignModifier = GetModelSignModifier();
+    mBoneLengthHandleIndex = GetBoneLengthHandleIndex();
 
-    mModelSignModifierHandle = FindDeformHandleIndex(kModelSignModifierHandleID);
-    if (mModelSignModifierHandle != -1)
-        mDeformationHandles[mModelSignModifierHandle]->mDoNotPlaceHandle = true;
-    mLimbTypeHandle = FindDeformHandleIndex(kLimbTypeHandleID);
-    if (mLimbTypeHandle != -1)
-        mDeformationHandles[mLimbTypeHandle]->mDoNotPlaceHandle = true;
-    mMuscleScaleHandle = FindDeformHandleIndex(kMuscleScaleHandleID);
-    if (mMuscleScaleHandle != -1)
-        mDeformationHandles[mMuscleScaleHandle]->mDoNotPlaceHandle = true;
+    mEndJointHandleIndex = FindDeformHandleIndex(kDeformBoneEndJoint);
+    if (mEndJointHandleIndex != -1)
+        mDeformationHandles[mEndJointHandleIndex]->mDoNotPlaceHandle = true;
+    mBaseJointHandleIndex = FindDeformHandleIndex(kDeformBoneBaseJoint);
+    if (mBaseJointHandleIndex != -1)
+        mDeformationHandles[mBaseJointHandleIndex]->mDoNotPlaceHandle = true;
+    mMiddleHandleIndex = FindDeformHandleIndex(kDeformBoneMiddle);
+    if (mMiddleHandleIndex != -1)
+        mDeformationHandles[mMiddleHandleIndex]->mDoNotPlaceHandle = true;
 
     int nNumHandles = mDeformationHandles.size();
 
