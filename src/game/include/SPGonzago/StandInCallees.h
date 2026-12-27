@@ -3,8 +3,19 @@
 // other files can name them.
 #ifndef GAME_SPGONZAGO_STANDINCALLEES_H
 #define GAME_SPGONZAGO_STANDINCALLEES_H
+#include "EA/Allocator/ZoneObject.h"
 
 struct cCreatureList;
+
+struct IAlloc;
+struct DatabasePackedFile {              // UTFSpore_Win32/DatabasePackedFile.cpp
+    DatabasePackedFile(const wchar_t* path, IAlloc* alloc);   // 0x008d9f80
+    static void* operator new(size_t size, const char* name, int flags, unsigned debugFlags, const char* file, int line)
+    {
+        return EA::Allocator::ZoneObject::operator new(size, name, flags, debugFlags, file, line);
+    }
+    char mData[0x388];
+};
 namespace rw { namespace math { namespace fpu { template <typename T, int Tag> class Vector3Template; } } }
 
 struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp
@@ -38,6 +49,18 @@ struct V3;
 struct Quat;
 struct cDefaultAoEArea {
     bool GetAim(V3* pos, Quat* orient);  // 0x00cb5e10
+};
+}
+struct cSPTransform_s00e7_2430 {         // SPBake/_at_00400000.cpp
+    int copyFrom(int source);            // 0x0040ce80, cSPTransform's copy constructor
+};
+struct Vec3f;
+struct cSPCreatureBase_s00c1_bad0 {      // SPGonzago/SPCreatureBase.cpp
+    void MoveToPointAtSpeed(void* pMode, Vec3f* pPoint, float fStopDistance, float fSpeed);   // 0x00c1c1d0
+};
+namespace SP {
+struct cLocomotiveObject_s00c4_32e0 {    // SPGonzago/SPLocomotiveObject.cpp
+    void InsertUnique(uint32_t value);   // 0x00c43fe0
 };
 }
 

@@ -53,7 +53,10 @@ extern "C" char g_145c748[];
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
+#include "SPGonzago/StandInCallees.h"
 #include "EA/AutoRefCount.h"
+namespace EA { namespace UTFWinControls { class IWinText; } }
+template<> EA::AutoRefCount<EA::UTFWinControls::IWinText>& EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* pObject);   // 0x00b5f950
 // Real classes and functions the stand-ins below forward to.
 #include "SP/cGonzagoTimer.h"
 #include "SP/cTerrainEditor.h"
@@ -894,7 +897,7 @@ struct GridOwner {
     __declspec(noinline) void Rebuild();
 };
 struct GridEntryOps {
-    void SetEntry(void* obj, u8 add);
+    void SetEntry(int add, void* obj);   // 0x00b02350
 };
 struct PairTreeOps {
     void* Find(void* out, const u32* key);
@@ -5473,17 +5476,17 @@ struct HierGridCreateEntry_s00b0_2350 { u32 Create(float, u32, u32); };  // 0x00
 struct HierGridRemoveEntry_s00b0_2350 { void Remove(u32); };             // 0x00702da0 (thiscall)
 
 // @ 0x00b02350
-extern "C" void __fastcall FUN_00b02350(char* self, int edx_unused, int a4, int a8)
+void GridEntryOps::SetEntry(int add, void* pTree)
 {
-    u8* obj = (u8*)a8;
-    u8* pSelf = (u8*)self;
+    u8* obj = (u8*)pTree;
+    u8* pSelf = (u8*)this;
     if (obj != 0) {
         u8* grid = *(u8**)(pSelf + 0x16500);
         if (grid != 0) {
             u32 nUsed = *(u32*)(grid + 0x24);
             if (nUsed == *(u32*)(grid + 0x28))
                 ((HierGridRebuild_s00b0_2350*)pSelf)->Rebuild();
-            if ((u8)a4 != 0) {
+            if ((u8)add != 0) {
                 if (*(int*)(obj + 0x78) != -1)
                     return;
                 u8* g2 = *(u8**)(pSelf + 0x16500);
@@ -7947,6 +7950,187 @@ void __fastcall cFruitGroup_Reset(cFruitGroup* self)
             ((void(__thiscall*)(void*))*(void**)(*(int*)p + 4))(p);
         }
     }
+}
+
+// What 0x00b07560 calls, under the names the definitions have.
+class IRefCountPtr {
+public:
+    SP::cTreeData* mpObject;
+    IRefCountPtr(EA::COM::IRefCount* pObject);            // 0x00572660
+    ~IRefCountPtr() { if (mpObject) mpObject->Release(); }
+};
+struct P;
+struct W00e1c7f0 { void FUN_00e1c7f0(const P& value); };  // 0x00e1c7f0: push_back of a vector of AutoRefCount
+struct Record56Vector { void DoInsertValue(::cSPTransform* position, const ::cSPTransform& value); };   // 0x00423960
+uint SmearBits(uint value);                               // 0x00aff160
+
+struct FruitTransforms {                                  // vector of cSPTransform
+    ::cSPTransform* mpBegin;
+    ::cSPTransform* mpEnd;
+    ::cSPTransform* mpCapacity;
+    __forceinline void push_back(const ::cSPTransform& value)
+    {
+        if (mpEnd < mpCapacity) {
+            ::cSPTransform* const slot = mpEnd++;
+            if (slot)
+                ((cSPTransform_s00e7_2430*)slot)->copyFrom((int)&value);
+        } else {
+            ((Record56Vector*)this)->DoInsertValue(mpEnd, value);
+        }
+    }
+};
+struct FruitIds {                                         // vector of unsigned int
+    uint* mpBegin;
+    uint* mpEnd;
+    uint* mpCapacity;
+    __forceinline void push_back(const uint& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint* const slot = mpEnd++;
+            if (slot)
+                *slot = value;
+        } else {
+            ((SPUIntVec*)this)->DoInsertValue(mpEnd, &value);
+        }
+    }
+};
+// A tree as the simulator keeps it: Simulator_cTreeData with the types SP::cTreeData gives its members.
+struct StoredTree {
+    void*          mpVtbl00;
+    void*          mpVtbl04;
+    uint32         mRefCount;
+    ::cSPTransform mTransform;                            // +0x0c
+    uint32         mPad44;
+    uint32         mFruit[2];                             // +0x48  one bit for each fruit; [1]: the ones it can carry
+    uint32         mSeqId;                                // +0x50
+    uint32         mSeqIndex;                             // +0x54
+    uint32         mSizeBracket;                          // +0x58
+    Vector3        mSpeciesKey;                           // +0x5c
+    uint32         mPad68;
+    float          mBaseRadius;                           // +0x6c
+    float          mCanopyRadius;                         // +0x70
+    float          mHeight;                               // +0x74
+};
+struct StoredTrees { StoredTree** mpBegin; StoredTree** mpEnd; StoredTree** mpCapacity; };
+struct TreeModel {
+    uint8_t         mPad000[0x6b8];
+    ::cSPTransform* mpFruitTransforms;                    // +0x6b8
+    uint32 GetFruitCount() { return ((Model_s004d_9070*)this)->GetCount(); }
+};
+struct TreeSpecies : Species {
+    uint8_t mPad04[0x94 - 4];
+    float   mBaseRadius;                                  // +0x94
+    float   mCanopyRadius;                                // +0x98
+    float   mHeight;                                      // +0x9c
+};
+// The tree in the world, that the simulator's data is made from.
+struct WorldTree {
+    uint8_t         mPad000[0x4c];
+    uint32          mSeqId;                               // +0x4c
+    uint32          mSizeBracket;                         // +0x50
+    uint32          mSeqIndex;                            // +0x54
+    ::cSPTransform  mTransform;                           // +0x58
+    uint8_t         mPad090[0xa4 - 0x90];
+    FruitTransforms mFruitTransforms;                     // +0xa4
+    uint8_t         mPad0b0[0x19c - 0xb0];
+    FruitIds        mFruitIds;                            // +0x19c
+    uint8_t         mPad1a8[0x1c4 - 0x1a8];
+    void*           mpOwner;                              // +0x1c4  AutoRefCount
+};
+struct TreePlacer {
+    bool PlaceTree(WorldTree* tree, TreeSpecies* species, const ::cSPTransform& transform, bool isNew,
+                   bool isFullSize, uint* lastFruitId, void* owner);
+};
+template <class T> __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// @ 0x00b07560
+// Puts a tree on the planet's surface and gives it its fruit.  A new tree is also added to the simulator's data; for
+// any other the data is looked up and updated.
+bool TreePlacer::PlaceTree(WorldTree* tree, TreeSpecies* species, const ::cSPTransform& transform, bool isNew,
+                           bool isFullSize, uint* lastFruitId, void* owner)
+{
+    TreeModel* model = species ? (TreeModel*)species->GetModelWorld() : 0;
+    struct PlanetModel* planet = (struct PlanetModel*)SP::PlanetModel();
+    if (!model || !planet || !(model->GetFruitCount() > 0))
+        return false;
+
+    tree->mTransform = transform;
+    uint32 sizeBracket = species->GetKind();
+    tree->mSizeBracket = sizeBracket;
+    SimObj* const simulator = (SimObj*)this;
+    cKeyedValue* fruitCounts = 0;
+    void* node = ((RedBlackTree*)&simulator->mpTreeRoot_1e5f0)->Find(&tree->mSeqId);
+    if (node != simulator->mpTreeHead_1e5f4)
+        fruitCounts = (cKeyedValue*)((char*)node + 8);
+    StoredTrees* trees = (StoredTrees*)simulator->findSlot(tree->mSeqId, sizeBracket);
+
+    Vector3 position(transform.mTranslation.x, transform.mTranslation.y, transform.mTranslation.z);
+    Vector3 surface;
+    position = *planet->DirectionToSurfacePosition(&surface, &position);
+    tree->mTransform.SetTranslation((const cSPVector3&)position);
+    *(EA::AutoRefCount<EA::UTFWinControls::IWinText>*)&tree->mpOwner = (EA::UTFWinControls::IWinText*)owner;
+
+    FruitTransforms& fruitTransforms = tree->mFruitTransforms;
+    ((VVec&)fruitTransforms).reserve(model->GetFruitCount());
+    FruitIds& fruitIds = tree->mFruitIds;
+    ((SPUIntVec&)fruitIds).reserve(model->GetFruitCount());
+
+    StoredTree* stored = 0;
+    if (isNew) {
+        if (trees) {
+            {
+                IRefCountPtr added((EA::COM::IRefCount*)new ("Simulator/cTreeData", 0, 0, 0, 0) Simulator_cTreeData);
+                ((W00e1c7f0*)trees)->FUN_00e1c7f0(*(const P*)&added);
+            }
+            stored = trees->mpEnd[-1];
+            stored->mFruit[0] = 0;
+            stored->mFruit[1] = 0;
+            stored->mSeqId = tree->mSeqId;
+            stored->mSeqIndex = tree->mSeqIndex;
+            stored->mSizeBracket = tree->mSizeBracket;
+            stored->mSpeciesKey = *species->GetPosition();
+            stored->mFruit[1] |= SmearBits((uint)(1ui64 << LargerOf((int)model->GetFruitCount() - 1, 0)));
+            stored->mTransform = tree->mTransform;
+            if (isFullSize)
+                stored->mTransform.SetScale(1.0f);
+            stored->mBaseRadius = species->mBaseRadius * tree->mTransform.mScale;
+            stored->mCanopyRadius = species->mCanopyRadius * tree->mTransform.mScale;
+            stored->mHeight = species->mHeight * tree->mTransform.mScale;
+            ((GridEntryOps*)this)->SetEntry(true, stored);
+        }
+    } else {
+        stored = (StoredTree*)VectorAt((const cPtrVector*)trees, tree->mSeqIndex);
+        if (stored) {
+            ((cTransform*)stored)->SetPosition((const cVector3*)&position);
+            if (!isFullSize)
+                stored->mTransform = tree->mTransform;
+            ((GridEntryOps*)this)->SetEntry(true, stored);
+        }
+    }
+
+    int maxFruit = 0;
+    int fruitCount = 0;
+    planet->FUN_00b88420();
+    uint32 surfaceFlags = planet->GetAverageRadius(&position);
+    if (stored && (surfaceFlags & 0x18000000)) {
+        stored->mFruit[0] = 0;
+        stored->mFruit[1] = 0;
+    } else {
+        maxFruit = fruitCounts ? fruitCounts->GetValue(tree->mSizeBracket) : 0;
+        fruitCount = CountItemBits((const cPtrVector*)trees);
+    }
+
+    for (uint32 i = 0, count = model->GetFruitCount(); i < count; ++i) {
+        fruitTransforms.push_back(model->mpFruitTransforms[i]);
+        ++*lastFruitId;
+        uint fruitId = *lastFruitId;
+        fruitIds.push_back(fruitId);
+        if (stored && isNew && fruitCount < maxFruit) {
+            *(uint64_t*)stored->mFruit |= 1ui64 << i;
+            ++fruitCount;
+        }
+    }
+    return true;
 }
 
 // @ 0x00b07980

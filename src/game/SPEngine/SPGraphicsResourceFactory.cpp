@@ -3089,44 +3089,57 @@ void ObjStateVector::DoInsertValues(ObjState_s00763e50* position, uint32_t n, co
     }
 }
 
+struct PngImageHeader {
+    char pad0[0x10];
+    int mWidth;                       // +0x10
+    void* mHeight;                    // +0x14
+    int mBitsPerPixel;                // +0x18
+    char pad1c[0x438 - 0x1c];
+    int mAlphaBits;                   // +0x438
+    char pad43c[0x65c - 0x43c];
+    char mComment[0x2a70 - 0x65c];    // +0x65c
+};
+extern char gEmptyString8[];                     // 0x01667bac
+struct EmptyPngStr : PngStr {                    // an EASTL string8 that starts out as gEmptyString8
+    int mAllocator;
+    __forceinline EmptyPngStr() { mpBegin = gEmptyString8; mpEnd = mpBegin; mpCap = mpBegin + 1; }
+};
+struct ScopedPngStream : PngCtx {
+    int mField10;
+    __forceinline ScopedPngStream() { Stream_CtorB(this); }
+    __forceinline ~ScopedPngStream() { DestroyB(); }
+};
+extern "C" __declspec(dllimport) int __cdecl sprintf(char*, const char*, ...);
 // @ 0x007664e0
 bool __stdcall PNGWriteCallback(PngArg* arg)
 {
-    unsigned char buf[0x2a70];
-    memset(buf, 0, 0x2a70);
     PngArg2* a = arg->p08;
     PngInner* inner = a->inner;
-    int c1c = inner->c1c;
-    void* c20 = inner->c20;
-    *(int*)(buf + 0x10) = c1c;
-    *(void**)(buf + 0x14) = c20;
-    *(int*)(buf + 0x18) = 0x20;
-    *(int*)(buf + 0x438) = (a->flag18 != 0) ? 8 : 0;
+    int width = inner->c1c;
+    void* height = inner->c20;
+    PngImageHeader header;
+    memset(&header, 0, sizeof(header));
+    header.mWidth = width;
+    header.mHeight = height;
+    header.mBitsPerPixel = 0x20;
+    header.mAlphaBits = (a->flag18 != 0) ? 8 : 0;
     if (inner->c34 != 0) {
-        PngStr s;
-        s.mpBegin = (const char*)0x1667bac;
-        s.mpEnd = (const char*)0x1667bac;
-        s.mpCap = (const char*)0x1667bad;
+        EmptyPngStr s;
         StrSprintf((BasicString8*)&s, "0x%08x:0x%08x", inner->c2c, inner->c30);
-        MsvcrSprintf((char*)buf + 0x65c, s.mpBegin);
+        sprintf(header.mComment, s.mpBegin);
     }
-    PngCtx ctx;
-    Stream_CtorB(&ctx);
-    int v = a->obj10->v6();
-    ctx.AttachB((void*)v);
-    char ok = ctx.OpenByIdB(4, 1);
-    if (!ok) {
-        ctx.DestroyB();
-        return false;
+    ScopedPngStream stream;
+    stream.AttachB((void*)a->obj10->v6());
+    if (stream.OpenByIdB(4, 1)) {
+        bool wrote = stream.ReadB((int)&header, (int)inner->c28, header.mWidth * 4);
+        stream.CloseB();
+        a->obj10->v9();
+        MsgSrv* server = (MsgSrv*)SP::MessageServer();
+        if (server && a->p14)
+            server->s6(a->p14, 0, 0, 0);
+        return wrote;
     }
-    bool wrote = ctx.ReadB((int)buf, (int)inner->c28, c1c * 4);
-    ctx.CloseB();
-    a->obj10->v9();
-    MsgSrv* srv = (MsgSrv*)SP::MessageServer();
-    if (srv && a->p14)
-        srv->s6(a->p14, 0, 0, 0);
-    ctx.DestroyB();
-    return wrote;
+    return false;
 }
 
 // The factory's allocation of an empty resource of a type.

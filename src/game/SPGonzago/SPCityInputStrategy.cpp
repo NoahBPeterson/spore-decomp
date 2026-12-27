@@ -21,6 +21,10 @@ extern "C" char g_14771e0[];
 #include "SP/cCity.h"
 #include "SP/cCivilization.h"
 #include "SP/cVehicle.h"
+#include "SP/cActionCircle.h"
+#include "SPGonzago/CivModeCallees.h"
+#include "SP/cSpatialObject.h"
+#include "EA/Trace/LogReporterVector.h"
 #include "SP/cPollinator.h"
 #include "SP/cSpeciesProfile.h"
 #include "SP/cSPUIFeedListItem.h"
@@ -299,6 +303,7 @@ struct Vec3
 };
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>*, const Vec3*, const Vec3*);  // 0x00b7f1f0
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>* out, const Vec3* position);  // 0x00b7f190
 };
 __forceinline void COps::FUN_00b7f1f0(void* a, void* b, u32 c)
 { ((cPlanetModel_s00b7_ea80*)this)->BuildSurfaceOrientation_2((rw::math::fpu::QuaternionTemplate<float, 0>*)a, (const Vec3*)b, (const Vec3*)c); }
@@ -376,18 +381,10 @@ struct cCityInputStrategy
 // unnamed retail callees and globals that name local stubs (address in the comment)
 
 // ---- items of slice s00cf1ca0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern "C" void* __cdecl FUN_00b3d290();                          // 0x00b3d290
-extern "C" void* __cdecl FUN_00ac15e0(void* o);                   // 0x00ac15e0
-extern "C" void  __cdecl FUN_00afba10(void* o);                   // 0x00afba10
-extern "C" int   __cdecl FUN_00af9dd0(float f, int n);            // 0x00af9dd0
-extern "C" void  __cdecl FUN_00af9cf0(float* center, float r, float* facing, float altitude);  // cActionCircle::SetAtCenter
-extern "C" void  __cdecl FUN_00afef10(int a, float f);            // 0x00afef10
 extern "C" void* __cdecl FUN_00af1450(void* o);                   // TimerOwner::Add
 extern "C" void  __fastcall FUN_00b1dfc0(void* o, void* edx);      // 0x00b1dfc0
 extern "C" void  __cdecl FUN_00cf1380(void* base, int dummy, int pos);     // 0x00cf1380 heap-replace
 extern "C" void* __cdecl FUN_0067cab0();                          // 0x0067cab0 GetCursorTable
-extern "C" void  __cdecl FUN_00e25bd0(void* vec, void* first, void* last);  // vector::erase
-extern "C" void* __cdecl FUN_00b7f190(void* planet, void* out, const void* pos);  // BuildSurfaceOrientation
 extern float gZeroF;              // 0x01485378  0.0f
 #pragma warning(disable : 4100)
 extern "C" void  __cdecl FUN_00b11870(void* cam, u32 id);         // 0x00b11870
@@ -432,12 +429,13 @@ class cCityInputStrategy_s00cf_1ca0
 {
   public:
     bool RestoreCommunityEditorOrShopping(int id);          // 0x00cf1f50 (ret 4)
-    int EndSelection(const void* picked, int mode, const void* pos);  // 0x00cf2520 (ret 0xc)
+    int EndSelection(const void* picked, int flags, const cSPVector3* destination);  // 0x00cf2520 (ret 0xc)
     void SetDefaultPickPriorities();                        // 0x00cf28f0
 
     unsigned char pad000[0x80];
     int  mAutoHandlerPriority;          // 0x080
-    unsigned char pad084[0xfc - 0x84];
+    unsigned char pad084[0xe8 - 0x84];
+    unsigned char pad0e8[0xfc - 0xe8];  // 0x0e8, a vector of counted references
     void* mpCreatureSelected;           // 0x0fc
 };
 }
@@ -1835,62 +1833,136 @@ void __fastcall FUN_00cf2330(void* ecx_this, void* edx)
 }
 }  // namespace SP
 
-// @ 0x00cf2520
+// ---- 0x00cf2520: sending the selected vehicles somewhere
+int __fastcall FUN_00ac15e0(char* pathManager);            // 0x00ac15e0, a new group id
+long double FUN_00af9dd0(float slotRadius, int count);     // 0x00af9dd0, the radius a hex packing of count slots needs
+extern "C" int __fastcall FUN_00af9cf0(char* self, int edx_unused, int center, float radius, int facing, float altitude);  // 0x00af9cf0, cActionCircle::Init
+class cSurfaceDecal { public: void Emit(uint32_t nKind, float nSize); };       // 0x00afef10, cActionCircle::SetPacking
+extern int g_1581994;                                      // 0x01581994, how many vehicles move as one group
 namespace SP {
-__declspec(noinline) int cCityInputStrategy_s00cf_1ca0::EndSelection(const void* picked, int mode, const void* pos)
+class cAStar;
+cAStar* GamePathManager();                                 // 0x00b3d290
+class cGameData_s00af_9aa0;
+namespace cActionCircle_s00af_9aa0 { class tSlot { public: void Reserve(cGameData_s00af_9aa0* noun); }; }   // 0x00afa030
+struct ActionCircleStorage { uint32_t mData[sizeof(cActionCircle) / 4]; };
+struct VehicleSelection;
+struct SelectionCursor {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58();
+    virtual void GetSelection(VehicleSelection& out);          // +0x5c
+    virtual void s60(); virtual void s64(); virtual void s68(); virtual void s6c(); virtual void s70();
+    virtual void HideSelection();                              // +0x74
+    virtual void s78(); virtual void s7c(); virtual void s80(); virtual void s84(); virtual void s88(); virtual void s8c(); virtual void s90(); virtual void s94();
+    virtual void s98(); virtual void s9c(); virtual void sa0();
+    virtual void EndRectangle();                               // +0xa4
+    virtual void sa8();
+    virtual void SetInnerScale(float scale);                   // +0xac
+    virtual void SetOuterScale(float scale);                   // +0xb0
+    virtual void sb4();
+    virtual void SetSelecting(int mode);                       // +0xb8
+};
+struct SelectionView {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c();
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void s40(); virtual void s44(); virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54(); virtual void s58(); virtual void s5c();
+    virtual void ShowMoveMarker(uint32_t effect, const void* position, const void* direction);   // +0x60
+};
+struct VehicleSelection {                                  // vector<AutoRefCount<cSpatialObject>>
+    cSpatialObject** mpBegin;
+    cSpatialObject** mpEnd;
+    cSpatialObject** mpCapacity;
+    const char* mAllocatorName;
+    int mAllocatorFlags;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    VehicleSelection() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    ~VehicleSelection() { ((ObjVec_s00ad_92d0*)this)->Destroy(); }
+};
+struct VehicleCircle : ActionCircleStorage {              // SP::cActionCircle
+    __forceinline VehicleCircle() { ((cActionCircle*)this)->cActionCircle::cActionCircle(); }
+    __forceinline ~VehicleCircle() { ((cActionCircle_s00af_ab70*)this)->~cActionCircle_s00af_ab70(); }
+    __forceinline eastl::vector<cActionCircle::tSlot, eastl::sp_vector_allocator>& Slots() { return ((cActionCircle*)this)->mSlots; }
+};
+static __forceinline SelectionCursor* TheCursor() { return (SelectionCursor*)SP_GetGameTerrainCursor(); }
+// the first g_1581994 vehicles get mode 1, the others mode 2
+static __forceinline void MoveOrder(::cVehicle* vehicle, const cSPVector3& position, int sent)
 {
-    (void)picked;
-    (void)mode;
-    const Vector3* dir = (const Vector3*)pos;
-    int success = 0;
+    typedef void (VehicleExt_s00cab550::*MoveOrderFn)(cSPVector3, unsigned int);
+    (((VehicleExt_s00cab550*)vehicle)->*reinterpret_cast<MoveOrderFn>(&VehicleExt_s00cab550::MoveOrder))(position, sent >= g_1581994 ? 2 : 1);
+}
+typedef cSPQuaternion (cPlanetModel_s00b7_ea80::*OrientationFn)(const cSPVector3&);
+static __forceinline uint32_t AudioState()
+{
+    ::AudioSystem* const audio = GetSystemAT();
+    return audio ? (uint32_t)audio->GetToken() : 0;
+}
+}
 
-    TerrainCursor* c = (TerrainCursor*)SP_GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, int))(*(char**)c + 0xb8))[0](c, 0);
-    c = (TerrainCursor*)SP_GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*))(*(char**)c + 0xa4))[0](c);
-    c = (TerrainCursor*)SP_GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xac))[0](c, 1.0f);
-    c = (TerrainCursor*)SP_GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, float))(*(char**)c + 0xb0))[0](c, 1.0f);
+// @ 0x00cf2520
+// Ends a drag.  With the right button the selected vehicles are sent to the destination: each gets a free slot in a circle
+// around it.  Returns 1 when nothing was selected.
+namespace SP {
+__declspec(noinline) int cCityInputStrategy_s00cf_1ca0::EndSelection(const void* picked, int flags, const cSPVector3* destination)
+{
+    TheCursor()->SetSelecting(0);
+    TheCursor()->EndRectangle();
+    int result = 0;
+    TheCursor()->SetInnerScale(1.0f);
+    TheCursor()->SetOuterScale(1.0f);
+    ((cSPUICursorManager*)FUN_0067cab0())->SetLocalCursor(0x1002);
 
-    void* mgr = FUN_0067cab0();
-    ((cSPUICursorManager*)mgr)->SetLocalCursor(0x1002);
+    if (flags & 2) {
+        VehicleSelection selection;
+        TheCursor()->GetSelection(selection);
+        if (selection.mpBegin == selection.mpEnd) {
+            result = 1;
+        } else if (destination->x * destination->x + destination->y * destination->y + destination->z * destination->z > 0.0f) {
+            int sent = 0;
+            const int groupID = FUN_00ac15e0((char*)GamePathManager());
+            VehicleCircle circle;
+            const float radius = (float)FUN_00af9dd0(8.0f, selection.size()) + 16.0f;
+            const cSPVector3 facing = *(const cSPVector3*)&gSurfaceDir;
+            (((cPlanetModel_s00b7_ea80*)PlanetModel())->*reinterpret_cast<OrientationFn>(&cPlanetModel_s00b7_ea80::BuildSurfaceOrientation))(*destination);
+            ((int (__thiscall*)(void*, const cSPVector3*, float, const cSPVector3*, float))&FUN_00af9cf0)(&circle, destination, radius, &facing, 0.0f);
+            ((cSurfaceDecal*)&circle)->Emit(cActionCircle::kHexPacking, 8.0f);
+            typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> RefVector;
+            RefVector& targets = *(RefVector*)&pad0e8;
+            targets.erase(targets.mpBegin, targets.mpEnd);
 
-    if ((success & 2) == 0) {
-        return success;
-    }
+            for (cSpatialObject** it = selection.mpBegin; it != selection.mpEnd; ++it) {
+                ::cVehicle* const vehicle = *it ? (::cVehicle*)(*it)->AsInterface((EA::COM::InterfaceId)0x137e8e0) : 0;
+                if (vehicle && vehicle->CanOccupyTerrain((int)destination)) {
+                    const int slotCount = (int)circle.Slots().size();
+                    cSPVector3 position = *destination;
+                    for (int i = 0; i < slotCount; ++i) {
+                        cActionCircle::tSlot& slot = circle.Slots()[i];
+                        if (!slot.mOccupied && vehicle->CanOccupyTerrain((int)&slot.mPos)) {
+                            ((cActionCircle_s00af_9aa0::tSlot*)&slot)->Reserve((cGameData_s00af_9aa0*)vehicle);
+                            position = slot.mPos;
+                            break;
+                        }
+                    }
+                    ++sent;
+                    vehicle->SetTimer(groupID);
+                    MoveOrder(vehicle, position, sent);
+                    ::cCivModeStrategy* const strategy = (::cCivModeStrategy*)CivModeStrategy();
+                    if ((unsigned char)strategy->HasCivTutorialOccurred(0x64e667b))
+                        ((Strat*)strategy)->DoNext(0x64e667d, 1);
+                }
+            }
 
-    // gather the picked spatial list
-    RefList list;
-    list.mBegin = 0; list.mEnd = 0; list.mCap = 0;
-    c = (TerrainCursor*)SP_GetGameTerrainCursor();
-    ((void(__thiscall**)(TerrainCursor*, void*))(*(char**)c + 0x5c))[0](c, &list);
-
-    if (list.mBegin == list.mEnd) {
-        success = 1;
-    } else {
-        float len2 = dir->x * dir->x + dir->y * dir->y + dir->z * dir->z;
-        if (len2 > gZeroF) {
-            // build a circle at the picked position and try to place vehicles
-            FUN_00b3d290();
-            void* gd = FUN_00ac15e0(0);
-            FUN_00afba10(0);
-            int n = FUN_00af9dd0(16.0f, (int)((char*)list.mEnd - (char*)list.mBegin) >> 2);
-            Vector3 facing = gSurfaceDir;
-            void* planet = SP::PlanetModel();
-            FUN_00b7f190(planet, &facing, dir);
-            FUN_00af9cf0((float*)dir, (float)n + 16.0f, (float*)&facing, 0.0f);
-            FUN_00afef10(0, 16.0f);
-            char* vec = (char*)this + 0xe8;
-            void* first = *(void**)(vec);
-            void* last  = *(void**)(vec + 4);
-            FUN_00e25bd0(vec, first, last);
+            if (sent > 0) {
+                ((SelectionView*)GameViewManager())->ShowMoveMarker(0x1d1109f, destination, &gSurfaceDir);
+                RecordEvent2(0xc45c1574, AudioState());
+            } else {
+                RecordEvent2(0x594303b7, AudioState());
+            }
         }
     }
-    (void)success;
-    return false;
+    TheCursor()->HideSelection();
+    return result;
 }
-}  // namespace SP
+}
 
 // @ 0x00cf28f0
 namespace SP {
@@ -3534,7 +3606,7 @@ public:
     __forceinline int RemoveTribeMember(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->RemoveTribeMember(p, (void*)n); }
     void BeginSelection(cGameData* p, int n);                               // 00cf50e0
     __forceinline int MenuOff(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->MenuOff(p, n); }
-    __forceinline int EndSelection(cGameData* p, int n, const Vector3& pos) { return ((SP::cCityInputStrategy_s00cf_1ca0*)this)->EndSelection(p, n, &pos); }  // 00cf2520
+    __forceinline int EndSelection(cGameData* p, int n, const Vector3& pos) { return ((SP::cCityInputStrategy_s00cf_1ca0*)this)->EndSelection(p, n, (const cSPVector3*)&pos); }  // 00cf2520
     __forceinline int OnKeyUp(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->OnKeyUp(p, n); }
     __forceinline int OnKeyDown(cGameData* p, int n) { return ((RealCityInputStrategy*)this)->OnKeyDown(p, n); }
 

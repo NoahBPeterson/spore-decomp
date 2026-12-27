@@ -156,3 +156,4 @@
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f21040@@YAXXZ  00f21040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f22710@@YAXPAUDramaEvent_s00f22710@@PAUCreature_s00f22710@@@Z  00f22710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f20000.cpp  ?FUN_00f24200@@YAXXZ  00f24200  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f20000.cpp  ?Write@ScenarioResourceFile@@QAE_NPAVIStream@IO@EA@@@Z  00f25f80  /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fa1650  369  complete; cTerrainSphere::GenerateImpostor, lazy RTT creation, four face-texture assignments and AddGeometryChangeMessage(0,0) reconstructed; descriptor array materialization/register allocation differs (ours 412 / orig 481); equiv PASS (201 valid, 80.4%); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast [equiv REFUTED 2026-11-13 (angr, exact call pairing): the source computes something else, fix the logic before codegen levers; differs in call#0 esp, call#1 esp, call#2 esp, call#3 esp]
