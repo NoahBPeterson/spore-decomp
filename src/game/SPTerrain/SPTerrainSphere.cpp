@@ -6415,6 +6415,9 @@ struct cTerrainSphere {
     Rect mRects[4][6]; uint8_t mFlag4F4, mPad4f5[0x894 - 0x4f5];
     cJob* mpJob894; uint8_t mPad898[0x8a4 - 0x898]; int mJobId8a4;
     uint8_t mPad8a8[0x8d8 - 0x8a8]; IRefObj32* mpP8d8; IRefObj32* mpP8dc; IRefObj32* mpP8e0;
+    // Reads the buffer index anew on every call: retail loads it twice in GrowHeightUpdateBBox.
+    __forceinline Rect& BackBox(int face) { return mRects[1 - *(volatile int*)&mFaceBase][face]; }
+    void GrowHeightUpdateBBox(int face, const Rect& rect);
     void FUN_00f99ba0(int face);
 };
 
@@ -6535,19 +6538,26 @@ bool __fastcall FUN_00f999e0_moved(void* self_)
     return true;
 }
 
+static __forceinline float LesserOf(float a, float b) { return b > a ? a : b; }
+static __forceinline float GreaterOf(float a, float b) { return a > b ? a : b; }
+static __forceinline bool IsEmpty(const s00f99680::Rect& r) { return r.left == r.right || r.top == r.bottom; }
+
+// SP::cTerrainSphere::GrowHeightUpdateBBox: adds a rectangle to the changed area of one face of the back buffer.
 // @ 0x00f99ac0
-void __fastcall FUN_00f99ac0_moved(void* self_, int face, const float* rect)
+void s00f99680::cTerrainSphere::GrowHeightUpdateBBox(int face, const Rect& rect)
 {
-    namespace ns = s00f99680;
-    ns::cTerrainSphere* self = (ns::cTerrainSphere*)self_;
-    ns::Rect& r = self->mRects[1 - self->mFaceBase][face];
-    if (r.left != r.right && r.top != r.bottom) {
-        r.left = r.left < rect[0] ? r.left : rect[0];
-        r.top = r.top < rect[1] ? r.top : rect[1];
-        r.right = r.right > rect[2] ? r.right : rect[2];
-        r.bottom = r.bottom > rect[3] ? r.bottom : rect[3];
+    Rect& old = BackBox(face);
+    if (IsEmpty(old)) {
+        old.left = rect.left;
+        old.top = rect.top;
+        old.right = rect.right;
+        old.bottom = rect.bottom;
     } else {
-        r.left = rect[0]; r.top = rect[1]; r.right = rect[2]; r.bottom = rect[3];
+        Rect& box = BackBox(face);
+        box.left = LesserOf(box.left, rect.left);
+        box.top = LesserOf(box.top, rect.top);
+        box.right = GreaterOf(box.right, rect.right);
+        box.bottom = GreaterOf(box.bottom, rect.bottom);
     }
 }
 
