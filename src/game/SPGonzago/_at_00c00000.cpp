@@ -344,8 +344,9 @@ struct TriggerMgr_s00c02600 {
 struct cPosseSimulator { void OnEvent(int type, int arg); };  // 0x00d52e90, SPGonzago/SPPosseSimulator.cpp
 
 void*  f_00b3d320();                                 // 0xb3d320
-void __cdecl RGBToHSL(float, float, float, float*, float*, float*); // 0x67ff30
-float* __cdecl HSLToRGB(float*, float, float, float); // 0x67fe30
+#include "cSPColorRGB.h"
+void __cdecl RGBToHSL(cSPColorRGB, float*, float*, float*); // 0x67ff30
+cSPColorRGB __cdecl HSLToRGB(float, float, float); // 0x67fe30
 float __cdecl Clamp01(float);                        // 0x5a6e00
 void __fastcall FUN_00cee2c0(void*, void*, int, float, float, int); // 0xcee2c0
 int   __fastcall FUN_00bc9980(void*, float);             // 0xbc9980
@@ -1013,46 +1014,37 @@ void CreatureBase::FUN_00c035b0(int)
     ((Owner_s00c035b0*)this)->mpSelf = (SP::cGameData*)((char*)this - 0x34);
 }
 
+extern "C" char g_157126c[];                           // 0x0157126c
+struct ToneProfile_s00c035f0 { char mPad000[0x4e0]; cSPColorRGB mTones[1]; };
+
 // @ 0x00c035f0
 void __cdecl FUN_00c035f0(void* pv)
 {
   char* p = (char*)pv;
-  if (p == 0)
-    return;
-  if (*(int*)(p + 0xb54) == 0)
-    return;
-  unsigned f = *(unsigned*)(p + 0xb58);
-  if (((f >> 9) & 1) != 0 || *(int*)(p + 0xb34) != 1 || (f & 1) == 0) {
-    (*(FnVoidP_s)(*(char**)p + 0xe4))(p, (void*)0x157126c);
-    ((CreatureBase*)p)->SetB65(0);
-    return;
+  if (p && *(int*)(p + 0xb54) != 0) {
+    unsigned int flags = *(unsigned int*)(p + 0xb58);
+    if (((unsigned char)(flags >> 9) & 1) == 0 && *(int*)(p + 0xb34) == 1 && (flags & 1) != 0) {
+      cSPColorRGB color((*(ToneProfile_s00c035f0**)(p + 0xb20))->mTones[g_1582f4c]);
+      float hue, saturation, lightness;
+      RGBToHSL(color, &hue, &saturation, &lightness);
+      hue = g_01583338 * 360.0f + hue;
+      if (hue > 360.0f)
+        hue -= 360.0f;
+      if (hue < 0.0f)
+        hue += 360.0f;
+      saturation = Clamp01(g_158333c * saturation);
+      lightness = Clamp01(g_1583340 * lightness);
+      color = HSLToRGB(hue, saturation, lightness);
+      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, &color);
+      ((CreatureBase*)p)->SetB65(1);
+      float scale = (*(FnFloatI_s)(*(char**)p + 0x80))(p, 0);
+      char* loco = p + 0xc0;
+      (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, scale);
+    } else {
+      (*(FnVoidP_s)(*(char**)p + 0xe4))(p, g_157126c);
+      ((CreatureBase*)p)->SetB65(0);
+    }
   }
-  int idx = g_1582f4c * 3 + 0x138;
-  char* prof = *(char**)(p + 0xb20);
-  float r = *(float*)(prof + idx * 4);
-  char* base = prof + idx * 4;
-  float g = *(float*)(base + 4);
-  float b = *(float*)(base + 8);
-  float h, s, l;
-  RGBToHSL(r, g, b, &h, &s, &l);
-  float hue = g_01583338 * 360.0f + h;
-  if (hue > 360.0f)
-    hue -= 360.0f;
-  if (hue < 0.0f)
-    hue += 360.0f;
-  s = Clamp01(g_158333c * s);
-  l = Clamp01(g_1583340 * l);
-  float rgb[3];
-  float* rp = HSLToRGB(rgb, hue, s, l);
-  float res[3];
-  res[0] = rp[0];
-  res[1] = rp[1];
-  res[2] = rp[2];
-  (*(FnVoidP_s)(*(char**)p + 0xe4))(p, res);
-  ((CreatureBase*)p)->SetB65(1);
-  float v = (*(FnFloatI_s)(*(char**)p + 0x80))(p, 0);
-  char* loco = p + 0xc0;
-  (*(FnFloatArg_s)(*(char**)loco + 0x40))(loco, v);
 }
 
 // @ 0x00c037c0
