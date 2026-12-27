@@ -24,7 +24,7 @@ extern unsigned int g_0168dc04;   // 0x0168dc04
 #include <float.h>
 void NoOp();  // 0x00c2e4e0  (SPCreatureMissions.cpp)
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00  (SPPlanet.cpp: real name not recovered)
+void __cdecl FUN_00b04e00(SP::cIObjectDatabaseIStream* pObj, int* vec);  // 0x00b04e00  (SPPlanet.cpp: real name not recovered)
 namespace SP { struct cDataSerializerGeneric; }
 void* Info_AddOffset(SP::cDataSerializerGeneric*);  // 0x00692ca0
 // C++ declarations of the single-use callbacks, spelling them as their definers do (SPPlayer.cpp's ISerializer is the
