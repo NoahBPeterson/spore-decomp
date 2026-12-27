@@ -4376,7 +4376,7 @@ int SP::cActionCircle_s00af_ab70::StartSnapAttractorEffects(const cSPVector3_s00
 // Members other files define, by the names they define them with.
 struct V_00ba95a0 { __declspec(noalias) V_00ba95a0& FUN_00ba95a0(const V_00ba95a0& other); };   // 0x00ba95a0
 class cAgentAction { public: void AgentCommand(int32_t nAction, ResourceKey key); };            // 0x00be3720
-void* __fastcall FUN_00bf3cb0(int* map, int dummy, int* key);                                   // 0x00bf3cb0
+namespace port_00bf3cb0 { struct RbTree { void* insert(const int* key); }; }                     // 0x00bf3cb0, operator[]
 
 // A copy of the civilization's city list, holding a reference to every city.
 struct CityListCopy_00bf4b10 {
@@ -4401,10 +4401,9 @@ struct VehicleModelView {
     int mLocomotion;                                             // 0xb1c
     int mPurpose;                                                // 0xb20
 };
-typedef EA::ResourceMan::Key* (__thiscall* ModelMapLookup)(int* pModelMap, const int* pModelType);
 static __forceinline void SetModelKey(int* pModelMap, int modelType, EA::ResourceMan::Key key)
 {
-    *((ModelMapLookup)FUN_00bf3cb0)(pModelMap, &modelType) = key;
+    *(EA::ResourceMan::Key*)((port_00bf3cb0::RbTree*)pModelMap)->insert(&modelType) = key;
 }
 
 // @ 0x00bf4b10
