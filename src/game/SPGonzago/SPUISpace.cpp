@@ -3202,6 +3202,10 @@ struct Rectangle {
     float x1, y1, x2, y2;
     Rectangle() {}
     Rectangle(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
+    Rectangle(const Rectangle& r) : x1(r.x1), y1(r.y1), x2(r.x2), y2(r.y2) {}
+    Rectangle& operator=(const Rectangle& r) { x1 = r.x1; y1 = r.y1; x2 = r.x2; y2 = r.y2; return *this; }
+    float Width() const { return x2 - x1; }
+    float Height() const { return y2 - y1; }
     void Union(const Rectangle& a, const Rectangle& b);              // 0x00805530
 };
 }
@@ -3251,7 +3255,7 @@ virtual void _v18();
 virtual void _v1c();
 virtual void _v20();
 virtual void _v24();
-virtual bool _v28();
+virtual uint32_t _v28();
 virtual void _v2c();
 virtual void _v30();
     virtual const Math::Rectangle& GetArea();                        // +0x34
@@ -3598,7 +3602,7 @@ namespace SP {
 float FUN_00c8c7f0(cCityRuntime* p, int* pOut);                      // 0x00C8C7F0
 }
 namespace SP {
-__forceinline void* FUN_00bba790(cCivData_s0106_91e0* pCiv) { int e; return (void*)::FUN_00bba790((char*)pCiv, e); }   // 0x00BBA790 (city/civ list)
+__forceinline void* FUN_00bba790(cCivData_s0106_91e0* pCiv) { return ((void* (__thiscall*)(void*))&::FUN_00bba790)(pCiv); }   // 0x00BBA790 (city/civ list)
 }
 namespace SP {
 void  SPUIHelpers_SetTooltipText(IWindow_s0106_91e0* w, const wchar_t* text);   // 0x00806DE0
@@ -4868,11 +4872,10 @@ struct FixedStr16 {
     wchar_t* mpPool;
     wchar_t mBuf[16];
     FixedStr16() {
-        mpBegin = mBuf;
-        mpEnd = mBuf;
         mpPool = mBuf;
-        mpCapacity = mBuf + 16;
-        mBuf[0] = 0;
+        mpBegin = mpEnd = mBuf;
+        mpCapacity = mpBegin + 16;
+        *mpBegin = 0;
     }
     __forceinline ~FixedStr16() {
         wchar_t* p = mpBegin;
@@ -4882,21 +4885,26 @@ struct FixedStr16 {
     void sprintf(const wchar_t* fmt, ...);             // 0x0068d0b0 (variadic, this pushed)
 };
 struct true_type {};
-struct KeySet {                                        // eastl::set<Key> (rbtree, retail layout)
-    uint32_t mCompare;
+struct KeySetNode {                                    // rbtree_node_base
     void* mpNodeRight;
     void* mpNodeLeft;
     void* mpNodeParent;
     char mColor;
+};
+struct KeySet {                                        // eastl::set<Key> (rbtree, retail layout)
+    uint32_t mCompare;
+    KeySetNode mAnchor;
     uint32_t mnSize;
-    KeySet() {
-        mpNodeRight = &mpNodeRight;
-        mpNodeLeft = &mpNodeRight;
-        mpNodeParent = 0;
-        mColor = 0;
+    uint32_t mAllocator;
+    KeySet() : mAnchor(), mnSize(0) { reset(); }
+    void reset() {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
         mnSize = 0;
     }
-    ~KeySet() { DoNuke(mpNodeParent); }
+    ~KeySet() { DoNuke(mAnchor.mpNodeParent); }
     void DoNuke(void* node) { ((FreeCtx*)this)->FreeNodes(node); }
     InsertResult DoInsertValue(const Key_s0107_1a00& value, true_type);   // 0x004290c0 (sret, ret 0xc)
     InsertResult insert(const Key_s0107_1a00& value) { return DoInsertValue(value, true_type()); }
@@ -5199,6 +5207,8 @@ struct CellVec {
     UICell* begin;      // +0
     UICell* end;        // +4
     UICell* cap;        // +8
+    uint size() const { return (uint)(end - begin); }
+    UICell& operator[](uint i) { return begin[i]; }
     void F10799f0(UICell* first, UICell* last);   // 0x010799f0 (ret 8)
     void F1079ff0(uint n);                        // 0x01079ff0 (ret 4)
     void F1079a60(UICell* pos, uint n, const UICell* val);  // 0x01079a60 (ret 0xc)
@@ -9394,12 +9404,12 @@ void SP::cSPUISpace_s0106_91e0::FUN_010697b0(SP::cCivData_s0106_91e0* pCiv)
 // @ 0x01069aa0
 __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
 {
-    SP::Rect4 area;
+    Math::Rectangle area;
     ::SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&area);
-    float cx = (area.y2 - area.y1) * 0.5f + 5.0f;
+    SPUIPos2 barPos(area.Width() * 0.5f + 5.0f, 13.0f);
 
     int nCaptureBars = UpdateCaptureBarsVisibility(SP::FUN_01021240());
-    IWindow_s0106_91e0* pWindow = mpGlobalUI->FindWindowByID(0x65680f8);
+    IWindow_s0106_91e0* pWindow = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x65680f8);
     if (!pWindow)
         return;
 
@@ -9408,18 +9418,17 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
     bool bSeti = false;
     float fY = 10.0f;
     if (nCaptureBars > 0) {
-        const Math::Rectangle& wa = pWindow->GetArea();
-        float x1 = wa.x1, y1 = wa.y1, x2 = wa.x2, y2 = wa.y2;
-        float pos = (cx - y2) * 0.5f - (x2 - x1) * 0.5f;
-        pWindow->SetLocation(pos, 0.0f);
+        Math::Rectangle r = pWindow->GetArea();
+        SPUIPos2 pos(area.Width() * 0.5f - r.Width() * 0.5f, 0.0f);
+        pWindow->SetLocation(pos.x, pos.y);
 
-        const Math::Rectangle& wa2 = pWindow->GetArea();
-        Math::Rectangle r(wa2.x1, wa2.y1, wa2.x2, (float)nCaptureBars * 25.0f + 49.0f);
+        r = pWindow->GetArea();
+        r.y2 = (float)nCaptureBars * 25.0f + 49.0f;
         pWindow->SetArea(r);
 
-        this->FUN_010677b0(SP::FUN_01021240(), cx, 13.0f, false);
+        ((SP::cSPUISpace_s0106_6a40*)this)->FUN_010677b0((CGameNounManager*)SP::FUN_01021240(), barPos, false);
 
-        IWindow_s0106_91e0* pBar = mpGlobalUI->FindWindowByID(0x6567050);
+        IWindow_s0106_91e0* pBar = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x6567050);
         if (pBar) {
             pBar->SetFlag(1, mpCaptureMeterA && mpCaptureMeterA->IsVisible());
             if (mpCaptureMeterA && mpCaptureMeterA->IsVisible()) {
@@ -9428,7 +9437,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                 fY = 35.0f;
             }
         }
-        pBar = mpGlobalUI->FindWindowByID(0x6567051);
+        pBar = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x6567051);
         if (pBar)
             pBar->SetFlag(1, mpCaptureMeterB && mpCaptureMeterB->IsVisible());
         if (mpCaptureMeterB && mpCaptureMeterB->IsVisible()) {
@@ -9437,12 +9446,11 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                 pBar->SetLocation(ba.x1, fY);
                 fY = fY + 25.0f;
             }
-            void* pList = SP::FUN_00bba790(SP::FUN_01021240());
-            SP::cCityRuntime** pBegin = *(SP::cCityRuntime***)pList;
-            int nCities = (int)((SP::cCityRuntime**)(*(SP::cCityRuntime***)((char*)pList + 4) - pBegin));
+            eastl::vector<SP::cCityRuntime*>& cities = *(eastl::vector<SP::cCityRuntime*>*)SP::FUN_00bba790(SP::FUN_01021240());
+            int nCities = (int)cities.size();
             bSeti = true;
             for (int i = 0; i < nCities; i++) {
-                SP::cCityRuntime* pCity = pBegin[i];
+                SP::cCityRuntime* pCity = cities[i];
                 if (pCity->mState == 1 || pCity->mState == 0)
                     continue;
                 if (pCity->FUN_00b8d970())
@@ -9450,33 +9458,33 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
                 if (pCity->FUN_00b8dab0() != 5)
                     continue;
                 if (nRows < 5) {
-                    IWindow_s0106_91e0* pMeter = mpGlobalUI->FindWindowByID(SP::gStarMeterIDs[nRows]);
+                    IWindow_s0106_91e0* pMeter = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)SP::gStarMeterIDs[nRows]);
                     SP::cMeterHolder* pHolder = SP::FUN_00deced0(pMeter);
-                    bool bVisible = pMeter != 0 && pMeter->_v28();
+                    bool bVisible = pMeter != 0 && (pMeter->_v28() & 1) != 0;
                     if (pMeter && !bVisible)
                         pMeter->SetFlag(1, true);
 
                     int empireID = -1;
                     float fDist = SP::FUN_00c8c7f0(pCity, &empireID);
-                    if (fDist < 100.0f || empireID == SP::FUN_01021090()) {
-                        if (pHolder->mMeter.GetState() != 0 || !bVisible) {
-                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpCity = pCity;
-                            SP::SPUIHelpers_SetTooltipText(pMeter, mStarTooltipA.GetText());
-                            pHolder->mMeter.SetValue(-1);
-                        }
-                        bSeti = false;
-                    } else {
+                    if (fDist >= 100.0f && empireID == SP::FUN_01021090()) {
                         if (pHolder->mMeter.GetState() != 1 || !bVisible) {
                             ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpCity = pCity;
-                            SP::SPUIHelpers_SetTooltipText(pMeter, mStarTooltipB.GetText());
+                            ::SetTooltipText((UIWindowInterface*)pMeter, mStarTooltipA.GetText(), (void*)-1, 1);
                             pHolder->mMeter.SetValue(1);
                         }
+                    } else {
+                        if (pHolder->mMeter.GetState() != 0 || !bVisible) {
+                            ((SP::cSpaceTokenTranslator_s0106_91e0*)g_pTokenTranslator)->mpCity = pCity;
+                            ::SetTooltipText((UIWindowInterface*)pMeter, mStarTooltipB.GetText(), (void*)-1, 1);
+                            pHolder->mMeter.SetValue(0);
+                        }
+                        bSeti = false;
                     }
-                    nRows++;
                 }
+                nRows++;
             }
 
-            IWindow_s0106_91e0* pHeight = mpGlobalUI->FindWindowByID(0x65b9b00);
+            IWindow_s0106_91e0* pHeight = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x65b9b00);
             if (pHeight) {
                 const Math::Rectangle& ha = pHeight->GetArea();
                 pHeight->SetLocation((float)(5 - nRows) * 16.5f + 27.0f, ha.y1);
@@ -9484,7 +9492,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
         }
     }
 
-    IWindow_s0106_91e0* pSetiFrame = mpGlobalUI->FindWindowByID(0x65680e8);
+    IWindow_s0106_91e0* pSetiFrame = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x65680e8);
     if (pSetiFrame) {
         pSetiFrame->SetFlag(1, bSeti);
         if (bSeti) {
@@ -9493,12 +9501,12 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
         }
     }
 
-    IWindow_s0106_91e0* pTrade = mpGlobalUI->FindWindowByID(0x65ce2da);
+    IWindow_s0106_91e0* pTrade = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)0x65ce2da);
     if (pTrade) {
         SP::cSpaceTradeRouteManager_s0106_91e0* pMgr = SP::StarManager_s0106_91e0()->FUN_00ba6490();
+        int starID = *(int*)((char*)SP::FUN_01021240() + 0x70);
         float fTrade = pMgr->SystemHasTradeRouteWithPlayer(
-            *(int*)((char*)SP::FUN_01021240() + 0x70),
-            ((SP::cGameNounManager_s0106_91e0*)SP::FUN_01021240())->GetAvatar());
+            starID, ((SP::cGameNounManager_s0106_91e0*)SP::FUN_01021240())->GetAvatar());
         pTrade->SetFlag(1, fTrade >= 100.0f);
         if (fTrade >= 100.0f) {
             const Math::Rectangle& ta = pTrade->GetArea();
@@ -9508,7 +9516,7 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
 
     if (nRows < 5) {
         for (int i = nRows; i < 5; i++) {
-            IWindow_s0106_91e0* pMeter = mpGlobalUI->FindWindowByID(SP::gStarMeterIDs[i]);
+            IWindow_s0106_91e0* pMeter = (IWindow_s0106_91e0*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)SP::gStarMeterIDs[i]);
             if (pMeter)
                 pMeter->SetFlag(1, false);
         }
@@ -12068,14 +12076,14 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
     uint32_t idsTool[4] = { 0, 0x3693f49, 0x3693f3e, 0x3693f23 };
     uint32_t idsIcon[4] = { 0, 0x535cbd8, 0x535cbd9, 0x535cbda };
 
-    if (SPUIHelpers_GetElapsedSeconds() > kRefreshInterval) {
+    if (::SPUIHelpers::GetElapsedSeconds() > kRefreshInterval) {
         TerraformMgr* tm = GetTerraformingManager();
         if (tm->F670(0) == -1)
             return;
         NounManager_s0107_1a00* nm = GetNounManager();
-        ElemVector* dataVec = nm->GetGameDataVector((void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
-                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500, 0x18c43e8);
-        int count1 = (int)(dataVec->mpEnd - dataVec->mpBegin);
+        ElemPtrRange& data = nm->GetGameDataVector((void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
+                                                    (void*)FUN_00acdff0, (void*)FUN_00b1e500, 0x18c43e8)->Range();
+        int count1 = (int)(data.mpEnd - data.mpBegin);
         int count2 = tm->GetUnlockedCount(0);
         Planet_s0107_1a00* planet = GetActivePlanet_s0107_1a00();
         PlanetRecord_s0107_1a00* rec = planet->mpRecord;
@@ -12084,9 +12092,9 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
         Key_s0107_1a00 k = gNullKey_s0107_1a00;
         int i = 1;
         int c4 = 0x37e89da;
-        int d0 = 0x37e89d2;
+        int d0 = 0x37e89d0;
         do {
-            UIWindow* w = mGlobalLayout->FindWindowByID(idsIcon[i]);
+            UIWindow* w = (UIWindow*)((::GlobalUI*)mGlobalLayout)->FindWindowByID((void*)idsIcon[i]);
             if (w) {
                 if (count1 >= i) {
                     SetWindowImageResource(w, &kSlotImages[0], 0);
@@ -12103,8 +12111,8 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
                 }
             }
             bool locked = !tm->F6a0(i, rec);
-            UIWindow* w1 = mGlobalLayout->FindWindowByID(idsLock[i]);
-            UIWindow* w2 = mGlobalLayout->FindWindowByID(idsTool[i]);
+            UIWindow* w1 = (UIWindow*)((::GlobalUI*)mGlobalLayout)->FindWindowByID((void*)idsLock[i]);
+            UIWindow* w2 = (UIWindow*)((::GlobalUI*)mGlobalLayout)->FindWindowByID((void*)idsTool[i]);
             if (w1 && w2) {
                 w1->SetFlag(1, locked);
                 w2->SetFlag(1, !locked);
@@ -12115,19 +12123,19 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
             k = tm->F870(i, 0x6d60a1cc, rec);
             scanned = planet->SetSpeciesAsScanned(&k);
             same = !(gNullKey_s0107_1a00 == keyA) && k == keyA;
-            SetSlot(d0 - 2, locked, &k, scanned, flagA, same);
+            SetSlot(d0, locked, &k, scanned, flagA, same);
 
             flagA = locked || !tm->F850(i, 2, rec);
             k = tm->F870(i, 0x29c388a, rec);
             scanned = planet->SetSpeciesAsScanned(&k);
             same = !(gNullKey_s0107_1a00 == keyA) && k == keyA;
-            SetSlot(d0 - 1, locked, &k, scanned, flagA, same);
+            SetSlot(d0 + 1, locked, &k, scanned, flagA, same);
 
             flagA = locked || !tm->F850(i, 3, rec);
             k = tm->F870(i, 0x3a8be428, rec);
             scanned = planet->SetSpeciesAsScanned(&k);
             same = !(gNullKey_s0107_1a00 == keyA) && k == keyA;
-            SetSlot(d0, locked, &k, scanned, flagA, same);
+            SetSlot(d0 + 2, locked, &k, scanned, flagA, same);
 
             flagA = locked || !tm->F850(i, 4, rec);
             k = tm->F950(i, 0, rec);
@@ -12151,19 +12159,20 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
             ++i;
         } while (c4 <= 0x37e89de);
         bool bit = (GetActivePlanetRecord_s0107_1a00()->mFlags >> 11) & 1;
-        UIWindow* wb = mGlobalLayout->FindWindowByID(0x52c2948);
+        UIWindow* wb = (UIWindow*)((::GlobalUI*)mGlobalLayout)->FindWindowByID((void*)0x52c2948);
         if (wb)
             wb->SetFlag(1, bit);
         if (bit) {
-            UIWindow* wc = mGlobalLayout->FindWindowByID(0x680d440);
+            UIWindow* wc = (UIWindow*)((::GlobalUI*)mGlobalLayout)->FindWindowByID((void*)0x680d440);
             if (wc) {
                 int v = 100;
                 PropertyHolder* holder = *GetPropertyHolder();
                 Property_s0107_1a00* prop;
                 if (holder && holder->GetProperty(0x5469bf8, &prop) && prop->mType == 9)
                     v = *prop->GetData();
+                int count = (rec->mpKeysEnd - rec->mpKeysBegin) / 12;
                 FixedStr16 s;
-                s.sprintf(L"%d/%d", (rec->mpKeysEnd - rec->mpKeysBegin) / 12, v);
+                s.sprintf(L"%d/%d", count, v);
                 wc->SetCaption(s.mpBegin);
             }
         }
@@ -12176,11 +12185,13 @@ __declspec(noinline) void SP::cSPUISpace_s0107_1a00::UpdateTerraformingSlots()
         GetActivePlanet_s0107_1a00();
         KeySet set;
         NounManager_s0107_1a00* nm = GetNounManager();
-        ElemVector* dataVec = nm->GetGameDataVector((void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
-                                                    (void*)FUN_00b2d9d0, (void*)FUN_00b1e500, 0x18c84a9);
-        int n = (int)(dataVec->mpEnd - dataVec->mpBegin);
-        for (int i = 0; i < n; ++i)
-            set.insert(dataVec->mpBegin[i]->GetKey());
+        ElemPtrRange& data = nm->GetGameDataVector((void*)::CreateGameDataVector, (void*)::Fn_00d3d420,
+                                                    (void*)FUN_00b2d9d0, (void*)FUN_00b1e500, 0x18c84a9)->Range();
+        int n = (int)(data.mpEnd - data.mpBegin);
+        for (int i = 0; i < n; ++i) {
+            Elem* elem = data.mpBegin[i];
+            set.insert(elem->GetKey());
+        }
     }
 }
 
@@ -14274,21 +14285,11 @@ void UISpace::F107a070(ISpaceWin* win)
 // @ 0x0107a300
 void UISpace::F107a300()
 {
-    uint cells  = (uint)(mCells.end - mCells.begin);
     uint perRow = (uint)(mRows8c * mCols88);
 
-    uint u = maxref(cells, 1u) - 1;
-    if (u != 0)
-    {
-        uint8_t* pc = &mCells.begin[u].mFlag;
-        do
-        {
-            if (*pc == 0)
-                break;
-            u -= 1;
-            pc -= 0xc;
-        } while (u > 0);
-    }
+    uint u = maxref(mCells.size(), 1u) - 1;
+    while (u > 0 && mCells[u].mFlag != 0)
+        --u;
 
     uint total;
     if (mSel90 == 0xffffffffu)
@@ -14301,16 +14302,10 @@ void UISpace::F107a300()
 
     for (uint i = 0; i < n; ++i)
     {
-        UICell* cell = mCells.begin + i;
+        UICell* cell = &mCells[i];
         if (cell->mFlag != 0 && cell->mNode == 0 && mp74 != 0)
         {
-            cSPUILayout_s0107_9260* node = (cSPUILayout_s0107_9260*)operator_new_eastl(0x18, (const char*)kAllocNameUI,
-                                                                 0, 0, 0, 0);
-            cSPUILayout_s0107_9260* made;
-            if (node != 0)
-                made = node->Ctor();
-            else
-                made = 0;
+            cSPUILayout_s0107_9260* made = (cSPUILayout_s0107_9260*)new (kAllocNameUI, 0, 0, 0, 0) ::cSPUILayout;
 
             cSPUILayout_s0107_9260* old = (cSPUILayout_s0107_9260*)cell->mNode;
             if (made != old)
@@ -14322,7 +14317,7 @@ void UISpace::F107a300()
                     ((IRefObj_s0107_9260*)old)->v02();
             }
 
-            ((cSPUILayout_s0107_9260*)cell->mNode)->Init(&mp74, 0, 0x5b598fa);
+            ((::cSPUILayout*)cell->mNode)->Init(*(const EA::ResourceMan::Key*)&mp74, false, 0x5b598fa);
             F1079d10((cSPUILayout_s0107_9260*)cell->mNode, i);
         }
     }
@@ -14330,10 +14325,15 @@ void UISpace::F107a300()
     uint rows = maxref(total, 1u);
     rows = (rows - 1) / perRow + 1;
     if (mFlags80 == 0x120ad1fb)
+    {
         ((INode*)mp2c)->v074(mScaleBc, (float)rows * mScaleC0);
+        ((SP::cSPUISpaceTrading*)this)->FUN_01077e20();
+    }
     else
+    {
         ((INode*)mp2c)->v074((float)rows * mScaleBc, mScaleC0);
-    F1077e20();
+        ((SP::cSPUISpaceTrading*)this)->FUN_01077e20();
+    }
 }
 
 struct il2c_vc0_s0107a510 {

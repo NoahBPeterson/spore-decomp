@@ -106,7 +106,7 @@ namespace SP { class cPlanetModel; cPlanetModel* PlanetModel(); }
 namespace SP { class cPlanetRecord; cPlanetRecord* GetActivePlanetRecord() throw(); }
 
 struct Tracked;
-void follow_steering(Tracked *);
+static void follow_steering(Tracked *);
 class cSPVector3;
 cSPVector3 __cdecl advance_radial(void* unused, const cSPVector3& start, float step);
 struct RBNode;
@@ -250,16 +250,18 @@ struct cTerrainMapSet_s00eb4420 {
 	float GetHeightAt(const Vec3_s00b82470* pos);
 };
 struct IMapSetProvider { virtual void v0(); virtual void v1(); virtual void v2(); virtual cTerrainMapSet_s00eb4420* GetMapSet(); };
+#include "SPGonzago/PlanetRayCallees.h"
 struct cPlanetModel {
 	char _pad[0x24];
 	IMapSetProvider* mpTerrain;
 	float GetWaterHeight();
 	float GetRadiusAt(const Vector3_s00eb6490* p);
 	Vec3* GetNormalAt(Vec3* out, const Vec3* pos);                  // 0x00b7e3b0
-	Vector3_s00eb6490* ProjectOpt(Vector3_s00eb6490* out, void* obj, void* ctx, int flags);
-	Vector3_s00eb6490* ProjectRay(Vector3_s00eb6490* out, void* obj, void* ctx, int flags);
-	Vector3_s00eb6490* QueryRadialOpt(Vector3_s00eb6490* out, void* obj, void* ctx);
-	Vector3_s00eb6490* QueryRadialRay(Vector3_s00eb6490* out, void* obj, void* ctx);
+	typedef Vec3_s00b82470 (cPlanetModel::*Project)(const Vec3_s00b82470* from, const Vec3_s00b82470* dir, int flags);
+	__forceinline Vec3_s00b82470 ProjectOpt(const Vec3_s00b82470* from, const Vec3_s00b82470* dir, int flags) { return (this->*(Project)&cPlanetModel_s00b82470::ProjectOpt)(from, dir, flags); }
+	__forceinline Vec3_s00b82470 ProjectRay(const Vec3_s00b82470* from, const Vec3_s00b82470* dir, int flags) { return (this->*(Project)&cPlanetModel_s00b82470::ProjectRay)(from, dir, flags); }
+	Vec3_s00b82470 QueryRadialOpt(const Vec3_s00b82470* from, const Vec3_s00b82470* dir);
+	Vec3_s00b82470 QueryRadialRay(const Vec3_s00b82470* from, const Vec3_s00b82470* dir);
 	void resolve(float* out, const float* pos, const float* dir);
 };
 cPlanetModel* PlanetModel();                                   // 0x00B3D350
@@ -2577,7 +2579,7 @@ void* __fastcall Obj::Ctor2()
 struct ResourceKey { uint32_t instance, type, group; };
 struct IRefCount_s00eb92d0 { virtual void AddRef(); virtual void Release(); };
 struct IRefCount_s00eb92d02 { virtual void v0(); virtual void AddRef(); virtual void Release(); };
-struct Rect { float x, y, z, w; };
+struct Rect { float x, y, z, w; Rect() {} Rect(const Rect& o) : x(o.x), y(o.y), z(o.z), w(o.w) {} };
 struct IWindow_s00eb92d0 {
 	virtual void AddRef(); virtual void Release(); PV(2)
 	virtual IWindow_s00eb92d0* Query(uint32_t id);
@@ -2627,6 +2629,9 @@ int  __cdecl f_00eec580(int v);
 bool __cdecl SetImageFromLayout(IWindow_s00eb92d0* w, cSPUILayout* l, uint32_t id, int a);
 void __cdecl SetNumberString(long long v, wchar_t* buf, int n);
 void __cdecl SetTooltipText(IWindow_s00eb92d0* w, const wchar_t* s, int a, int b);
+extern "C" wchar_t g_13ec468[];         // 0x013ec468 empty wide string
+extern "C" unsigned int DAT_01488848;   // 0x01488848 L"%s/"
+extern "C" const char kAllocNameUI[];   // 0x013f6b3c "UI"
 struct FixedWStr {
 	wchar_t* mpBegin;
 	wchar_t* mpEnd;
@@ -2634,7 +2639,7 @@ struct FixedWStr {
 	uint32_t mAlloc;
 	wchar_t* mpPool;
 	wchar_t  mBuf[64];
-	FixedWStr() { mpPool = mBuf; mpBegin = mBuf; mpCapacity = mBuf + 62; mpEnd = mBuf; mBuf[0] = 0; }
+	FixedWStr() { mpPool = mBuf; mpBegin = mBuf; mpEnd = mBuf; mpCapacity = mBuf + 64; mBuf[0] = 0; }
 	~FixedWStr() { if ((mpCapacity - mpBegin) > 1 && mpBegin && mpBegin != mpPool) ::operator delete[](mpBegin); }
 	void append(const wchar_t* s);
 };
@@ -2745,7 +2750,7 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 			mZoomF4.mp->SetTargetWindow(w2->Query(0xf15f4bd), 0, 0, 0, Zero3());
 		}
 		if (w3)
-			w3->SetText((const wchar_t*)0x13ec468);
+			w3->SetText(g_13ec468);
 	}
 
 	mSub.v0();
@@ -2758,9 +2763,9 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 		FixedWStr str;
 		int v1 = 0;
 		if (TryGetUIntProperty(pl, 0x5888ef41, (uint32_t*)&v1)) {
+			int lvl = v1;
 			int v2 = 0;
 			TryGetUIntProperty(pl, 0xcf837237, (uint32_t*)&v2);
-			int lvl = v1;
 			int r3 = f_00eec580(lvl + 1);
 			SetImageFromLayout(w4, mpLayout, lvl + 0x7d10de0, -1);
 			wchar_t numbuf[32];
@@ -2770,25 +2775,21 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 				w5->SetText(numbuf);
 			}
 			SetNumberString(v2, numbuf, 0x20);
-			FUN_00eb96a0(&str, (const wchar_t*)0x1488848, numbuf);
+			FUN_00eb96a0(&str, (const wchar_t*)&DAT_01488848, numbuf);
 			SetNumberString(r3, numbuf, 0x20);
 			str.append(numbuf);
 			SetTooltipText(w4, str.mpBegin, -1, 1);
 			IWindow_s00eb92d0* w6 = (IWindow_s00eb92d0 *)(mpLayout->FindWindowByID(0x7cd1588, 1));
 			if (w6) {
-				float fr3 = (float)r3;
-				float fA = fr3 - 1.0f;
-				float fB = (float)f_00eec580(v1);
-				const float& m1 = Min2(fA, fB);
-				float t = ((float)v2 - m1) / (fr3 - m1);
-				float one = 1.0f;
-				const float& m2 = Min2(one, t);
-				const Rect* p = w6->GetRect();
-				Rect r;
-				r.x = p->x;
-				r.y = p->y;
-				r.z = p->z;
-				r.w = (p->w - r.y) * (1.0f - m2) + r.y;
+				float needed = (float)r3;
+				float limit = needed - 1.0f;
+				float previous = (float)f_00eec580(v1);
+				const float m1 = Min2(limit, previous);
+				limit = 1.0f;
+				needed = ((float)v2 - m1) / (needed - m1);
+				const float& filled = Min2(limit, needed);
+				Rect r(*w6->GetRect());
+				r.w = (r.w - r.y) * (1.0f - filled) + r.y;
 				w6->SetRect(&r);
 			}
 			ViewOuter* outer = (ViewOuter*)((char*)this - 0xc);
@@ -2816,7 +2817,7 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 		mpSporepedia->FUN_0059a7f0(w7);
 	}
 
-	Helper* h = new ((const char*)0x13f6b3c, 0, 0, 0, 0) Helper();
+	Helper* h = new (kAllocNameUI, 0, 0, 0, 0) Helper();
 	Helper* oldh = mpHelper;
 	if (h != oldh) {
 		if (h) ((IRefCount_s00eb92d0*)h)->AddRef();
@@ -2855,7 +2856,8 @@ char View::Activate(int a, Event* e, int b, int c, int d)
 			mpZoomF0 = z;
 			if (oldz) ((IRefCount_s00eb92d02*)oldz)->Release();
 		}
-		mpZoomF0->SetTargetWindow(mpWindow ? mpWindow->Query(0xf15f4bd) : 0, 0, 0, 0, Zero3());
+		Zero3 offset;
+		mpZoomF0->SetTargetWindow(mpWindow ? mpWindow->Query(0xf15f4bd) : 0, 0, 0, 0, offset);
 	}
 	if (pl)
 		pl->Release();
@@ -3019,33 +3021,30 @@ __declspec(noinline) int FUN_00eba170(const cFlagSrc* src, int* out)
 	}
 }
 
-// @ 0x00eba290
-bool FUN_00eba290(void* obj, char mode, char flag, void* ctx, Vector3_s00eb6490* out)
+extern const Vec3_s00b82470 g_steering_origin;                                        // 0x016c733c
+static __forceinline bool operator!=(const Vec3_s00b82470& a, const Vec3_s00b82470& b)
 {
-	cPlanetModel* model = PlanetModel();
-	Vector3_s00eb6490 buf;
-	Vector3_s00eb6490* p;
-	if (flag) {
-		if (mode)
-			p = model->ProjectOpt(&buf, obj, ctx, 0);
-		else
-			p = model->ProjectRay(&buf, obj, ctx, 0);
-	} else {
-		if (mode)
-			p = model->QueryRadialOpt(&buf, obj, ctx);
-		else
-			p = model->QueryRadialRay(&buf, obj, ctx);
-	}
-	out->x = p->x;
-	out->y = p->y;
-	out->z = p->z;
-	if (out->x != g_16c733c)
-		return true;
-	if (out->y != g_16c7340)
-		return true;
-	if (out->z != g_16c7344)
+	if (a.x != b.x || a.y != b.y || a.z != b.z)
 		return true;
 	return false;
+}
+
+// @ 0x00eba290
+static __declspec(noinline) bool FUN_00eba290(const Vec3_s00b82470* from, bool optimize, bool project, const Vec3_s00b82470* dir, Vec3_s00b82470* out)
+{
+	cPlanetModel* model = PlanetModel();
+	if (project) {
+		if (optimize)
+			*out = model->ProjectOpt(from, dir, 0);
+		else
+			*out = model->ProjectRay(from, dir, 0);
+	} else {
+		if (optimize)
+			*out = model->QueryRadialOpt(from, dir);
+		else
+			*out = model->QueryRadialRay(from, dir);
+	}
+	return *out != g_steering_origin;
 }
 
 // The ray direction as a vector class: its copy constructor and by-value helpers keep the components in registers.
@@ -3258,8 +3257,6 @@ typedef Viewer* (__thiscall* GetViewerFn)(AppObj*);
 
 __forceinline SP::cIApp* SP_App() { return SP::App(); }   // 0x0067dd10
 void __cdecl quat_from_directions(Vec4* q, const Vec3_s00b82470* from, const Vec3_s00b82470* to); // 0x00698180
-bool __cdecl steering_target(Vec3_s00b82470* target, const Vec3_s00b82470* delta, int flag9, int flag10); // 0x00eba290
-extern const Vec3_s00b82470 g_steering_origin;                                        // 0x016c733c
 
 static __forceinline Viewer* get_viewer(AppObj* app)
 {
@@ -3278,7 +3275,7 @@ static __forceinline Vec3_s00b82470 Difference_s00eb_aa20(const Vec3_s00b82470& 
 static __forceinline float LengthSquared_s00eb_aa20(const Vec3_s00b82470& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
 
 // @ 0x00ebaa20
-bool __cdecl ray_sphere(const Vec3_s00b82470* a, const Vec3_s00b82470* b, const Vec3_s00b82470* c, float radius, float* out)
+inline bool __cdecl ray_sphere(const Vec3_s00b82470* a, const Vec3_s00b82470* b, const Vec3_s00b82470* c, float radius, float* out)
 {
     const Vec3_s00b82470 delta = Difference_s00eb_aa20(*a, *c);
     const Vec3_s00b82470& dir = *b;
@@ -3360,8 +3357,43 @@ struct Tracked {
     Vec3_s00b82470 dir3;        // +0x44
 };
 
+static __forceinline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline cSPVector3 Cross(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static __forceinline bool RayHitsSphere(const cSPVector3& position, const cSPVector3& offset, const cSPVector3& direction, const Vec3_s00b82470& center, const float& radius, float& t)
+{
+    cSPVector3 origin;
+    SetVector(origin, Difference(position, offset));
+    if (ray_sphere((const Vec3_s00b82470*)&origin, (const Vec3_s00b82470*)&direction, &center, radius, &t))
+        return true;
+    return false;
+}
+static __forceinline bool SteeringTarget(const cSPVector3& position, const cSPVector3& offset, const cSPVector3& direction, unsigned int mode, cSPVector3& target)
+{
+    cSPVector3 origin;
+    SetVector(origin, Difference(position, offset));
+    return FUN_00eba290((const Vec3_s00b82470*)&origin, (mode & 0x200) != 0, (mode & 0x400) != 0, (const Vec3_s00b82470*)&direction, (Vec3_s00b82470*)&target);
+}
+static __forceinline void ProjectOffset(Tracked* self)
+{
+    Vec3_s00b82470 projected;
+    self->offset = *camera_project(&projected, &self->dir);
+}
+static __forceinline float Dot(const cSPVector3& a, const cSPVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+struct ViewRotation : Vec4 {
+    ViewRotation() {}
+    ViewRotation(float fx, float fy, float fz, float fw) { x = fx; y = fy; z = fz; w = fw; }
+    ViewRotation& operator=(const ViewRotation& r) { x = r.x; y = r.y; z = r.z; w = r.w; return *this; }
+};
+static __forceinline ViewRotation operator*(const ViewRotation& a, const ViewRotation& b)
+{
+    const cSPVector3 av(a.x, a.y, a.z);
+    const cSPVector3 bv(b.x, b.y, b.z);
+    const cSPVector3 v = Sum(Sum(Scaled(bv, a.w), Scaled(av, b.w)), Cross(av, bv));
+    return ViewRotation(v.x, v.y, v.z, a.w * b.w - Dot(av, bv));
+}
+
 // @ 0x00ebacb0
-void __cdecl advance_to_surface(Tracked* self)
+static __declspec(noinline) void __cdecl advance_to_surface(Tracked* self)
 {
     Vec3_s00b82470 A, B, cam;
     get_viewer((AppObj*)SP_App())->setup(&A, &B);
@@ -3441,39 +3473,25 @@ __declspec(noinline) void __cdecl init_tracked(Tracked* t, int mode, const Vec3_
     t->radius = radius;}
 
 // @ 0x00ebb0b0
-void __cdecl track_camera_ray(Tracked* self)
+static __declspec(noinline) void __cdecl track_camera_ray(Tracked* self)
 {
-    Vec3_s00b82470 camPos, camDir;
-    get_viewer((AppObj*)SP_App())->setup(&camPos, &camDir);
-
-    Vec3_s00b82470 delta;
-    delta.x = camPos.x - self->offset.x;
-    delta.y = camPos.y - self->offset.y;
-    delta.z = camPos.z - self->offset.z;
+    cSPVector3 position, direction;
+    get_viewer((AppObj*)SP_App())->setup(&position, &direction);
 
     float t;
-    if (!ray_sphere(&delta, &camDir, &g_steering_origin, self->speed, &t))
-        return;
-
-    Vec3_s00b82470 target;
-    target.x = delta.x + camDir.x * t;
-    target.y = delta.y + camDir.y * t;
-    target.z = delta.z + camDir.z * t;
-
-    Vec4 q;
-    quat_from_directions(&q, &self->dir, &target);
-
-    float ax = self->quat.x, ay = self->quat.y, az = self->quat.z, aw = self->quat.w;
-    float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
-    self->quat.x = (qw * ax + aw * qx) + (qy * az - qz * ay);
-    self->quat.y = (qw * ay + aw * qy) + (qz * ax - qx * az);
-    self->quat.z = (qw * az + aw * qz) + (qx * ay - qy * ax);
-    self->quat.w = aw * qw - ((qx * ax + qy * ay) + qz * az);
-
-    self->dir = target;
-
-    Vec3_s00b82470 tmp;
-    self->offset = *camera_project(&tmp, &self->dir);
+    if (RayHitsSphere(position, *(const cSPVector3*)&self->offset, direction, g_steering_origin, self->speed, t)) {
+        const cSPVector3 step = Scaled(direction, t);
+        cSPVector3 target = Difference(position, *(const cSPVector3*)&self->offset);
+        target.x += step.x;
+        target.y += step.y;
+        target.z += step.z;
+        ViewRotation turn;
+        quat_from_directions(&turn, &self->dir, (const Vec3_s00b82470*)&target);
+        const ViewRotation& previous = *(const ViewRotation*)&self->quat;
+        *(ViewRotation*)&self->quat = turn * previous;
+        self->dir = *(const Vec3_s00b82470*)&target;
+        ProjectOffset(self);
+    }
 }
 
 // ---- s00ebb4c0: planet path/waypoint dynamics + waypoint registry -----------------------------
@@ -3534,8 +3552,6 @@ extern char DAT_01186577;
 extern float DAT_016c725c, DAT_016c7260, DAT_016c7264, DAT_016c7268, DAT_016c726c, DAT_016c7270;
 }
 
-void FUN_00ebacb0();
-void FUN_00ebb0b0();
 __forceinline unsigned char FUN_00eba7f0(int a, void* b, void* c, unsigned d, unsigned char e) { return advance_dispatch(a, (const Vec3_s00b82470*)b, (const Vec3_s00b82470*)c, d, e != 0); }
 __forceinline void* FUN_00eba170(void* a, void* out) { return (void*)FUN_00eba170((const cFlagSrc*)a, (int*)out); }
 __forceinline void FUN_00ebafe0(void* a, int b, const void* dir, const void* quat, float f, int u) { init_tracked((Tracked*)a, b, (const Vec3_s00b82470*)dir, (const Vec4*)quat, f, u); }
@@ -3564,12 +3580,11 @@ struct TerraformState_s00ebb4c0 { int IsActive(int a); };
 void FUN_00ebb4c0(unsigned* p, int a2, int a3)
 {
     int mode = (*p & 0x1000) ? 1 : a2;
-    if (mode == 1)
-        follow_steering((Tracked *)p);
-    else if (mode == 2)
-        FUN_00ebacb0();
-    else if (mode == 3)
-        FUN_00ebb0b0();
+    switch (mode) {
+    case 1: follow_steering((Tracked*)p); break;
+    case 2: advance_to_surface((Tracked*)p); break;
+    case 3: track_camera_ray((Tracked*)p); break;
+    }
 
     Vector3_s00ebb4c0 saved;
     saved.x = *(float*)(p + 0x11);
@@ -4169,37 +4184,20 @@ void EntryVec::grow(unsigned a2, unsigned a3)
 }
 
 // @ 0x00ebb2e0
-void __cdecl follow_steering(Tracked* self)
+static __declspec(noinline) void __cdecl follow_steering(Tracked* self)
 {
-    Vec3_s00b82470 camPos, camDir;
-    get_viewer((AppObj*)SP_App())->setup(&camPos, &camDir);
+    cSPVector3 position, direction;
+    get_viewer((AppObj*)SP_App())->setup(&position, &direction);
 
-    Vec3_s00b82470 delta;
-    delta.x = camPos.x - self->offset.x;
-    delta.y = camPos.y - self->offset.y;
-    delta.z = camPos.z - self->offset.z;
-
-    int flag9  = (self->mode >> 9) & 1;
-    int flag10 = (self->mode >> 10) & 1;
-
-    Vec3_s00b82470 target;
-    if (!steering_target(&target, &delta, flag9, flag10))
-        return;
-
-    Vec4 q;
-    quat_from_directions(&q, &self->dir, &target);
-
-    float ax = self->quat.x, ay = self->quat.y, az = self->quat.z, aw = self->quat.w;
-    float qx = q.x, qy = q.y, qz = q.z, qw = q.w;
-    self->quat.x = (qw * ax + aw * qx) + (qy * az - qz * ay);
-    self->quat.y = (qw * ay + aw * qy) + (qz * ax - qx * az);
-    self->quat.z = (qw * az + aw * qz) + (qx * ay - qy * ax);
-    self->quat.w = aw * qw - ((qx * ax + qy * ay) + qz * az);
-
-    self->dir = target;
-
-    Vec3_s00b82470 tmp;
-    self->offset = *camera_project(&tmp, &self->dir);
+    cSPVector3 target;
+    if (SteeringTarget(position, *(const cSPVector3*)&self->offset, direction, self->mode, target)) {
+        ViewRotation turn;
+        quat_from_directions(&turn, &self->dir, (const Vec3_s00b82470*)&target);
+        const ViewRotation& previous = *(const ViewRotation*)&self->quat;
+        *(ViewRotation*)&self->quat = turn * previous;
+        self->dir = *(const Vec3_s00b82470*)&target;
+        ProjectOffset(self);
+    }
 }
 
 // ---- s00ebc2f0: effects post-update / tool effects -------------------------------------------

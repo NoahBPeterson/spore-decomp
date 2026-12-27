@@ -2047,7 +2047,7 @@ class hkReferencedObject_s00b5_2690 {
 public:
     virtual ~hkReferencedObject_s00b5_2690();                                           // 0x00
     u16 m_memSizeAndFlags;                                                   // 0x04
-    u16 m_referenceCount;                                                    // 0x06
+    short m_referenceCount;                                                    // 0x06
     void removeReference()
     {
         if (m_memSizeAndFlags != 0 && --m_referenceCount == 0)
@@ -2260,31 +2260,68 @@ public:
     HkContactCollector()
     {
         mpBegin = mInline;
-        mpVtable = (void*)0x0146144c;
+        mpVtable = (void*)g_146144c;
         mnCapacity = 0x80000010;
         mnSize = 0;
         mbFlag = 0;
     }
     ~HkContactCollector()
     {
-        int c = (int)mnCapacity;
-        mpVtable = (void*)0x0146144c;
-        if (c >= 0) {
+        mpVtable = (void*)g_146144c;
+        if ((mnCapacity & 0x80000000u) == 0) {
+            int cap = (int)capacity();
             void* tls = TlsGetValue(g_hkThreadMemoryTlsIndex);
-            ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, (c & 0x3fffffff) << 4, 0x14);
+            ((hkThreadMemory*)tls)->deallocateChunk(mpBegin, cap << 4, 0x14);
         }
     }
+    u32 capacity() const { return mnCapacity & 0x3fffffffu; }
     void reset()
     {
         mnSize = 0;
         mbFlag = 0;
     }
 };
-struct HkShapeObj : public hkReferencedObject_s00b5_2690 {
-    u32   mf8;              // +0x08
-    float mConvexRadius;    // +0x0c
-    hkVector4_s00b5_2690 mHalfExtents; // +0x10
-    void* construct(const hkVector4_s00b5_2690* half, float radius);                // 0x010c05d0
+
+struct hkVector4_s010c_2890;
+class hkBoxShape_s010c05d0 : public hkShape_s00b5_2690 {
+public:
+    void* operator new(size_t nbytes)
+    {
+        hkReferencedObject_s00b5_2690* b = (hkReferencedObject_s00b5_2690*)hkMemory_s00b5_2690::getInstance().allocateChunk((int)nbytes, 0x24);
+        b->m_memSizeAndFlags = (u16)nbytes;
+        return b;
+    }
+    void operator delete(void*) {}
+    hkBoxShape_s010c05d0(const hkVector4_s010c_2890& halfExtents, float radius);   // 0x010c05d0
+    u32   m_userData;       // +0x08
+    float m_radius;         // +0x0c
+    float m_halfExtents[4]; // +0x10
+};
+struct ContactHit_s00b52e00 {
+    u32   mf0;
+    u32   mf4;
+    char* mpCollidable;     // +0x08
+    u32   mfc;
+};
+// the rigid body that owns a collidable, 0 for phantoms
+static __forceinline char* CollidableBody_s00b52e00(char* collidable)
+{
+    return collidable[0x18] == 1 ? collidable + *(int*)(collidable + 0x10) : 0;
+}
+static __forceinline Vector3 Scaled_s00b52e00(const Vector3& v, float s)
+{
+    Vector3 r;
+    r.x = v.x * s;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+class PhysicsOwner_s00b52e00 {
+public:
+    PV8 PV8 PV8 PV8 PV8 PV2 PV                                               // slots 0..42
+    virtual void slotAC();                                                   // 0xac
+    PV2                                                                      // slots 44, 45
+    virtual int slotB8(int id);                                              // 0xb8
 };
 // ---- items of slice s00b52690 end
 
@@ -3486,56 +3523,51 @@ __declspec(noinline) void PlaceObjectOnSurface(cSpatialObject* obj, hkRigidBody_
 // @ 0x00b52e00
 void SweepShapeOnSurface(const Vector3* extents, const hkQuaternionOps* orientation, void* physObj, const Vector3* positions, u32* results, int count)
 {
-    hkVector4_s00b5_2690 half(extents->x * 0.5f, extents->y * 0.5f, extents->z * 0.5f, 0.0f);
-
-    HkShapeObj* shape = (HkShapeObj*)hkMemory_s00b5_2690::getInstance().allocateChunk(0x20, 0x24);
-    shape->m_memSizeAndFlags = 0x20;
-    float convexRadius = g_convexRadius;
-    shape->construct(&half, convexRadius);
+    Vector3 size = Scaled_s00b52e00(*extents, 0.5f);
+    hkVector4_s00b5_2690 half(size.x, size.y, size.z, 0.0f);
+    hkShape_s00b5_2690* shape = new hkBoxShape_s010c05d0(*(const hkVector4_s010c_2890*)&half, g_convexRadius);
 
     hkTransform_s00b5_2690 transform;
     transform.m_translation = hkVector4_s00b5_2690(positions[0].x, positions[0].y, positions[0].z, 0.0f);
-    hkQuaternionOps q = *orientation;
-    transform.m_rotation.set(q);
+    {
+        hkQuaternionOps rotation;
+        rotation.x = orientation->x;
+        rotation.y = orientation->y;
+        rotation.z = orientation->z;
+        rotation.w = orientation->w;
+        transform.m_rotation.set(rotation);
+    }
 
-    hkSimpleShapePhantom_s00b5_2690* phantom =
-        (hkSimpleShapePhantom_s00b5_2690*)hkMemory_s00b5_2690::getInstance().allocateChunk(0x130, 0x2e);
-    phantom->m_memSizeAndFlags = 0x130;
-    phantom->construct((hkShape_s00b5_2690*)shape, transform, 6);
+    hkSimpleShapePhantom_s00b5_2690* phantom = new hkSimpleShapePhantom_s00b5_2690(shape, transform, 6);
     shape->removeReference();
     ((hkWorld_s00b5_2690*)sWorld)->addPhantom(phantom);
     phantom->removeReference();
 
-    ((void (__thiscall*)(void*))VFN(physObj, 0xac))(physObj);
-    int id = ((int (__thiscall*)(void*, int))VFN(physObj, 0xb8))(physObj, 0x17f243b);
-
     HkContactCollector collector;
-    if (count > 0) {
-        for (int i = 0; i < count; ++i) {
-            hkVector4_s00b5_2690 v(positions[i].x, positions[i].y, positions[i].z, 0.0f);
-            phantom->setPosition(&v, 0.0f);
-            results[i] = 0;
-            collector.reset();
-            phantom->collect(&collector);
-            u8* e = collector.mpBegin;
-            u8* eEnd = collector.mpBegin + collector.mnSize * 0x10;
-            for (; e != eEnd; e += 0x10) {
-                int* o = *(int**)(e + 8);
-                if (*(char*)((char*)o + 0x18) == 1) {
-                    int* t = (int*)((char*)o + *(int*)((char*)o + 0x10));
-                    if (t != 0) {
-                        int v2 = *(int*)((char*)t + 0xc);
-                        if (v2 != 0 && v2 == id) {
-                            results[i] = 1;
-                            break;
-                        }
-                    }
+    ((PhysicsOwner_s00b52e00*)physObj)->slotAC();
+    int id = ((PhysicsOwner_s00b52e00*)physObj)->slotB8(0x17f243b);
+
+    for (int i = 0; i < count; ++i) {
+        hkVector4_s00b5_2690 position(positions[i].x, positions[i].y, positions[i].z, 0.0f);
+        phantom->setPosition(&position, 0.0f);
+        results[i] = 0;
+        collector.reset();
+        phantom->collect(&collector);
+        ContactHit_s00b52e00* hit = (ContactHit_s00b52e00*)collector.mpBegin;
+        ContactHit_s00b52e00* hitEnd = hit + collector.mnSize;
+        for (; hit != hitEnd; ++hit) {
+            char* body = CollidableBody_s00b52e00(hit->mpCollidable);
+            if (body) {
+                int owner = *(int*)(body + 0xc);
+                if (owner && owner == id) {
+                    results[i] = 1;
+                    break;
                 }
             }
         }
     }
     if (phantom)
-        ((hkWorld_s00ae_f610*)*(void**)((char*)phantom + 8))->removePhantom((HkRef*)phantom);
+        ((hkWorld_s00ae_f610*)phantom->m_world)->removePhantom((HkRef*)phantom);
 }
 
 // @ 0x00b530e0
@@ -8384,7 +8416,11 @@ struct cB3d410_s00b5e9a0 {
     bool G();                                     // 0x00e393b0
 };
 static __forceinline cB3d410_s00b5e9a0* AdjectivesOps() { return (cB3d410_s00b5e9a0*)::SP::Adjectives(); }
-struct cB3d4d0_s00b5e9a0 { char pad[0x2c]; int m2c; };
+struct cB3d4d0_s00b5e9a0 {
+    char pad[0x2c];
+    int m2c;
+    bool F() const { return m2c == 1 || m2c == 2; }
+};
 struct cB3d3f0_s00b5e9a0 { bool F(int a); };             // 0x00e18c70 (ret 4)
 
 struct cFlagObj_s00b5e9a0 {
@@ -8407,8 +8443,6 @@ extern u8 gUiBusyFlag;                            // 0x01686af0
 extern u8 gUiFlagB;                               // 0x01686af1
 
 // ---- eastl::fixed_hash_map<u32, bool, 17 buckets, 16 nodes> ----
-struct TagA_s00b5e9a0 {};
-struct TagB_s00b5e9a0 {};
 struct Pair_s00b5e9a0 { u32 first; bool second; Pair_s00b5e9a0() {} Pair_s00b5e9a0(const u32& a, const bool& b) : first(a), second(b) {} };
 struct Node_s00b5e9a0 { u32 key; bool val; Node_s00b5e9a0* next; };
 struct Iter_s00b5e9a0 {
@@ -8416,77 +8450,78 @@ struct Iter_s00b5e9a0 {
     Iter_s00b5e9a0() {}
     Iter_s00b5e9a0(Node_s00b5e9a0* n, Node_s00b5e9a0** b) : node(n), bucket(b) {}
     Iter_s00b5e9a0(const Iter_s00b5e9a0& o) : node(o.node), bucket(o.bucket) {}
+    void operator++()
+    {
+        node = node->next;
+        while (!node)
+            node = *++bucket;
+    }
+    bool operator!=(const Iter_s00b5e9a0& o) const { return node != o.node; }
 };
 struct InsertRet_s00b5e9a0 { Iter_s00b5e9a0 it; bool inserted; };
 struct InsertTag_s00b5e9a0 {};
 
-struct VisMap_s00b5e9a0 {
-    u32 pad0;
-    Node_s00b5e9a0** mpBucketArray;     // +04
-    u32 mnBucketCount;        // +08
-    u32 mnElementCount;       // +0c
-    u32 mRehashPolicy[3];     // +10
-    void* mpPoolHead;         // +1c
-    void* mpPoolNext;         // +20
-    void* mpPoolBegin;        // +24
-    void* mpPoolEnd;          // +28
-    u32 mnNodeSize;           // +2c
-    Node_s00b5e9a0** mpBucketBuffer;    // +30
-    void* mBucketBuffer[18];
-    char mNodeBuffer[192];
-    double mAlign8;
+template <>
+inline FixedHash::HashTable<16, 12>::~HashTable()
+{
+    ((HashBase*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
+    mnElementCount = 0;
+    if (mnBucketCount > 1 && mpBucketArray != mAllocator.mpBucketBuffer) {
+        if ((void*)mpBucketArray >= mAllocator.mPool.mpBegin && (void*)mpBucketArray < mAllocator.mPool.mpEnd) {
+            *(void**)mpBucketArray = mAllocator.mPool.mpHead;
+            mAllocator.mPool.mpHead = mpBucketArray;
+        } else
+            operator delete[](mpBucketArray);
+    }
+}
 
-    VisMap_s00b5e9a0(const TagA_s00b5e9a0&, const TagB_s00b5e9a0&);         // 0x00d2d5c0 (ret 8)
+struct VisMap_s00b5e9a0 : FixedHash::FixedHashMap<16, 12> {
+    Node_s00b5e9a0** Buckets() const { return (Node_s00b5e9a0**)mpBucketArray; }
+    Iter_s00b5e9a0 begin() const
+    {
+        Iter_s00b5e9a0 it(Buckets()[0], Buckets());
+        if (!it.node) {
+            ++it.bucket;
+            while (!*it.bucket)
+                ++it.bucket;
+            it.node = *it.bucket;
+        }
+        return it;
+    }
+    Iter_s00b5e9a0 end() const { return Iter_s00b5e9a0(Buckets()[mnBucketCount], Buckets() + mnBucketCount); }
     __declspec(noinline) Iter_s00b5e9a0 find(const u32& key)                // 0x00645ed0 (real body: tells cl it never writes key)
     {
-        Node_s00b5e9a0** bucket = mpBucketArray + (key % mnBucketCount);
+        Node_s00b5e9a0** bucket = Buckets() + (key % mnBucketCount);
         for (Node_s00b5e9a0* p = *bucket; p; p = p->next)
             if (p->key == key)
                 return Iter_s00b5e9a0(p, bucket);
         Iter_s00b5e9a0 e;
-        e.node = mpBucketArray[mnBucketCount];
-        e.bucket = mpBucketArray + mnBucketCount;
+        e.node = Buckets()[mnBucketCount];
+        e.bucket = Buckets() + mnBucketCount;
         return e;
     }
     InsertRet_s00b5e9a0 DoInsertValue(const Pair_s00b5e9a0& v, InsertTag_s00b5e9a0 t);  // 0x00c15fd0
-    bool& operator[](const u32& key);                     // 0x00b5e050 (out-of-line copy)
-    __forceinline bool* At(const u32& key)                              // same body, inlined
+    bool& operator[](const u32& key)                     // 0x00b5e050 (out-of-line copy)
     {
         Iter_s00b5e9a0 it = find(key);
-        Node_s00b5e9a0* node = it.node;
-        if (node == mpBucketArray[mnBucketCount]) {
+        if (it.node == Buckets()[mnBucketCount]) {
             InsertRet_s00b5e9a0 r = DoInsertValue(Pair_s00b5e9a0(key, false), InsertTag_s00b5e9a0());
-            node = r.it.node;
+            return r.it.node->val;
         }
-        bool* pv = &node->val;
-        return pv;
-    }
-    ~VisMap_s00b5e9a0()
-    {
-        ((HashBase*)this)->DoFreeNodes(mpBucketArray, mnBucketCount);
-        mnElementCount = 0;
-        if (mnBucketCount > 1 && mpBucketArray != mpBucketBuffer) {
-            if ((void*)mpBucketArray >= mpPoolBegin && (void*)mpBucketArray < mpPoolEnd) {
-                *(void**)mpBucketArray = mpPoolHead;
-                mpPoolHead = mpBucketArray;
-            } else
-                operator delete[](mpBucketArray);
-        }
+        return it.node->val;
     }
 };
 
 // @ 0x00b5e9a0
 void __stdcall UpdateWorldVisibility(int unused)
 {
-    TagA_s00b5e9a0 tagA;
-    TagB_s00b5e9a0 tagB;
-    VisMap_s00b5e9a0 map(tagA, tagB);
+    VisMap_s00b5e9a0 map;
     cSPUILayoutManager* lm = SPUIHelpers::GetLayoutManager();
 
     for (u32 i = 0; i < 12; i++) {
         const u32 id = kWorldIds[i];
         if (lm->GetWorldVisibility(id))
-            *map.At(id) = false;
+            map[id] = false;
     }
 
     unsigned mode = SP::GetCurrentGameMode();
@@ -8520,68 +8555,54 @@ void __stdcall UpdateWorldVisibility(int unused)
     bool woB = wo && wo->Test2();
 
     if (busy) {
-        { const u32 k = 0x614de4c; *map.At(k) = true; }
+        map[0x614de4c] = true;
         wo->Set(false);
     } else if (AdjectivesOps()->G()) {
-        { const u32 k = 0x5b598f6; *map.At(k) = true; }
+        map[0x5b598f6] = true;
     } else {
-        int m = ((cB3d4d0_s00b5e9a0*)::SP::TribeRelationshipManager())->m2c;
-        if (m == 1 || m == 2) {
-            { const u32 k = 0x5b598f8; map[k] = true; }
-        } else if (((bool)((SP::cSPUIAssetBrowser*)::SP::SporeGuide())->IsA()) || ((bool)((SP::cSPUIAssetBrowser*)::SP::SporeGuide())->IsB()) || ((cFlagObj_s00b5e9a0*)::SP::SporeGuide())->mFlag ||
-                   ((bool)((SP::cSPUIAssetBrowser*)::SP::AssetBrowser())->IsA()) || ((bool)((SP::cSPUIAssetBrowser*)::SP::AssetBrowser())->IsB()) || ((cFlagObj_s00b5e9a0*)::SP::AssetBrowser())->mFlag) {
-            { const u32 k = 0x5b598f6; map[k] = true; }
+        if (((cB3d4d0_s00b5e9a0*)::SP::TribeRelationshipManager())->F()) {
+            map[0x5b598f8] = true;
+        } else if (((char)((SP::cSPUIAssetBrowser*)::SP::SporeGuide())->IsA()) || ((char)((SP::cSPUIAssetBrowser*)::SP::SporeGuide())->IsB()) || ((cFlagObj_s00b5e9a0*)::SP::SporeGuide())->mFlag ||
+                   ((char)((SP::cSPUIAssetBrowser*)::SP::AssetBrowser())->IsA()) || ((char)((SP::cSPUIAssetBrowser*)::SP::AssetBrowser())->IsB()) || ((cFlagObj_s00b5e9a0*)::SP::AssetBrowser())->mFlag) {
+            map[0x5b598f6] = true;
         } else if (FUN_010666a0() && ((cC10666a0_s00b5e9a0*)FUN_010666a0())->F()) {
-            { const u32 k = 0x2edd95ca; map[k] = true; }
+            map[0x2edd95ca] = true;
         } else if (FUN_00e00b00_impl()) {
-            { const u32 k = 0x5b598f6; map[k] = true; }
+            map[0x5b598f6] = true;
         } else if (FUN_00e00ac0_impl()) {
-            { const u32 k = 0x5b598f6; map[k] = true; }
-            { const u32 k = 0x5f1bfc10; map[k] = true; }
+            map[0x5b598f6] = true;
+            map[0x5f1bfc10] = true;
         } else if (((cB3d3f0_s00b5e9a0*)::SP::MissionUI())->F(0)) {
-            { const u32 k = 0xe9f70df9; map[k] = true; }
-            { const u32 k = 0x5b598f6; map[k] = true; }
-            { const u32 k = 0x2edd95ca; map[k] = true; }
-            { const u32 k = 0x3469e7a3; map[k] = true; }
-            { const u32 k = 0x08d0f4fb; map[k] = true; }
+            map[0xe9f70df9] = true;
+            map[0x5b598f6] = true;
+            map[0x2edd95ca] = true;
+            map[0x3469e7a3] = true;
+            map[0x08d0f4fb] = true;
         } else if (woA) {
-            { const u32 k = 0x5b598f6; map[k] = true; }
+            map[0x5b598f6] = true;
         } else {
-            { const u32 k = 0xe9f70df9; map[k] = !flagB; }
-            { const u32 k = 0x5b598f6; map[k] = true; }
-            { const u32 k = 0x5f1bfc10; map[k] = true; }
-            { const u32 k = 0x2edd95ca; map[k] = true; }
-            { const u32 k = 0x3f608b3e; map[k] = true; }
-            { const u32 k = 0x3469e7a3; map[k] = true; }
-            { const u32 k = 0xec2fd2c3; map[k] = true; }
-            { const u32 k = 0x08d0f4fb; map[k] = true; }
-            { const u32 k = 0xcbdf6e1d; map[k] = true; }
+            map[0xe9f70df9] = !flagB;
+            map[0x5b598f6] = true;
+            map[0x5f1bfc10] = true;
+            map[0x2edd95ca] = true;
+            map[0x3f608b3e] = true;
+            map[0x3469e7a3] = true;
+            map[0xec2fd2c3] = true;
+            map[0x08d0f4fb] = true;
+            map[0xcbdf6e1d] = true;
         }
     }
 
     if (lm->GetAllWorldsVisibility()) {
-        { const u32 k = 0x62efc8c; *map.At(k) = true; }
-        { const u32 k = 0xa01a43c8; *map.At(k) = !woB; }
+        map[0x62efc8c] = true;
+        map[0xa01a43c8] = !woB;
     }
 
-    Node_s00b5e9a0** b = map.mpBucketArray;
-    Node_s00b5e9a0* n = *b;
-    Node_s00b5e9a0** pb = b;
-    if (!n) {
-        pb = b + 1;
-        while (!*pb) ++pb;
-        n = *pb;
-    }
-    Node_s00b5e9a0* pEnd = b[map.mnBucketCount];
-    while (n != pEnd) {
-        u32 id = n->key;
-        bool v = n->val;
+    for (Iter_s00b5e9a0 it = map.begin(), last = map.end(); it != last; ++it) {
+        u32 id = it.node->key;
+        bool v = it.node->val;
         if (lm->GetWorldVisibility(id) != v)
             lm->SetWorldVisibility(id, v);
-        n = n->next;
-        if (!n) {
-            do { ++pb; n = *pb; } while (!n);
-        }
     }
 }
 
