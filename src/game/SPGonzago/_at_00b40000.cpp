@@ -6824,41 +6824,42 @@ void __cdecl FUN_00b4c7c0(void* obj)
     if (r != 0) ((Recv*)r)->FUN_00c015e0(obj);
 }
 
+struct ObstacleList_s00b4c850 {                 // eastl::vector
+    char** mpBegin;
+    char** mpEnd;
+    int size() const { return (int)(mpEnd - mpBegin); }
+    char*& operator[](int i) { return mpBegin[i]; }
+};
+struct ObstacleData_s00b4c850 { int mPad00; ObstacleList_s00b4c850 mObstacles; };
+extern "C" void FUN_00ad48b0();
+const uint32_t kGameDataUFO_s00b4c850 = 0x018ebadc;   // noun type id
+
 // @ 0x00b4c850
 void __cdecl FUN_00b4c850(void* obj, void* arg2)
 {
-    char* o = (char*)obj;
-
-    if (*(void**)(o + 0x80) == 0) return;
-    void* t = ((VObjB8*) * (void**)(o + 0x80))->vb8(0xb033b403);
-    if (t == 0) return;
-
-    float* vel = (float*)((Loco_s00d2_0610*)*(void**)(o + 0x80))->GetVelocity();
-    if (vel[0] == DAT_0167eb8c && vel[1] == g_167eb90 && vel[2] == g_167eb94)
+    VObjB8* loco = *(VObjB8**)((char*)obj + 0x80);
+    if (!loco)
+        return;
+    char* self = (char*)loco->vb8(0xb033b403);
+    if (!self)
         return;
 
-    void* nm  = SP::NounManager();
-    void* vec = ((Recv*)nm)->FUN_00b21340((void*)0x00cd7d10, (void*)0x00d3d420,
-                                          (void*)0x00ad48b0, (void*)0x00b1e500, (void*)0x018ebadc);
+    const float* velocity = (const float*)((Loco_s00d2_0610*)*(void**)((char*)obj + 0x80))->GetVelocity();
+    if (velocity[0] == DAT_0167eb8c && velocity[1] == g_167eb90 && velocity[2] == g_167eb94)
+        return;
 
-    void** arr = (void**)((char*)vec + 4);
-    int    n   = (int)((*(int*)((char*)vec + 8) - *(int*)((char*)vec + 4)) >> 2);
-
-    for (int i = 0; i < n; ++i) {
-        char* e = (char*)arr[i];
-        if (e == 0 || e == (char*)t) continue;
-        if (*(char*)(e + 0xa4) == 0) continue;
-        if (*(char*)(e + 0xa9) == 0) continue;
-        if ((*(uchar*)(e + 0x84) & 0x10) != 0) continue;
-
-        char* subA = e + 0x34;
-        int   a    = (int)((VSub34*)subA)->v2c();
-        float f1   = ((VSub34*)subA)->v34() * gForceScale;
-
-        char* subB = (char*)t + 0x34;
-        float f2   = ((VSub34b*)subB)->v34(a, f1) * gForceScale;
-
-        FUN_00b48f20(arg2, f2);
+    Recv* nouns = (Recv*)SP::NounManager();
+    ObstacleData_s00b4c850* data = (ObstacleData_s00b4c850*)nouns->FUN_00b21340((void*)CreateGameDataVector, (void*)Fn_00d3d420,
+                                                                           (void*)FUN_00ad48b0, (void*)FUN_00b1e500, (void*)kGameDataUFO_s00b4c850);
+    ObstacleList_s00b4c850& obstacles = data->mObstacles;
+    int count = obstacles.size();
+    for (int i = 0; i < count; ++i) {
+        char* other = obstacles[i];
+        if (other && other != self && *(bool*)(other + 0xa4) && *(bool*)(other + 0xa9) && !(*(uchar*)(other + 0x84) & 0x10)) {
+            VSub34* body = (VSub34*)(other + 0x34);
+            float* position = (float*)body->v2c();
+            FUN_00b48f20((float*)arg2, ((VSub34*)(self + 0x34))->v34() * gForceScale, position, body->v34() * gForceScale);
+        }
     }
 }
 
