@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 00691260 149 complete; AddJobDependency (deps/dependents list splice) near-miss
 00691680 1337 complete CircularRef (bidirectional job-dependency search, fixed hash sets + stacks); frame slot offsets shifted 4, EH/dtor layout differs
-00690630  344  complete, not byte-exact: FailJobDependents walks the dependent chain and splits into strong (FailJob) / weak-free (mFreeLinks + conditional ScheduleJob) / weak-kept, then moves kept nodes back and clears the local list; differs in register allocation and the possibly-null link idiom.; flags: /O2 /MD /Gy /EHsc /TP /GS-

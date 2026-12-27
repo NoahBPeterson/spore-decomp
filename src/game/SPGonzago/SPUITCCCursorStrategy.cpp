@@ -48,9 +48,6 @@ struct cSPUIFeedListItem {  // defined in SPGonzago/SPClassGetters.cpp
 struct cGameNounManager_s00b2_5c30 {  // defined in SPGonzago/SPGameNounManager.cpp
     cGameData_s00b2_5c30* FUN_00b25c30();  // 0x00b25c30
 };
-struct cCity_s00bd_de70 {  // defined in SPGonzago/SPCity.cpp
-    void UpdateCityHallRollover(cSPUIRolloverCivCityHall*);  // 0x00bdde70
-};
 struct Meter_s00e0_77d0 {  // defined in SPGonzago/SPUIHealthBar.cpp
     void SetObject(IGameObject*);  // 0x00e077d0
 };
@@ -174,7 +171,7 @@ struct cCity : cGameObject {                     // owner of a city hall
     uint32_t pad04[(0x120 - 4) / 4];
     ISpatial mSpatial;                           // +0x120
     void ShowRollover(struct cRolloverCityHall* rollover) {
-        ((cCity_s00bd_de70*)this)->UpdateCityHallRollover((cSPUIRolloverCivCityHall*)rollover);
+        ((SP::cCity*)this)->UpdateCursorAttachment((cSPUIRolloverCivCityHall*)rollover);
     }
 };
 struct cTarget {

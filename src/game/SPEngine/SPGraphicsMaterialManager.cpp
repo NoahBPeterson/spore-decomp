@@ -13,6 +13,9 @@
 #include "EA/ResourceMan/Manager.h"
 #include "EA/ResourceMan/Resource.h"
 #include "EA/Stopwatch.h"
+#include "EA/ArgScript/cIFileParser.h"
+#include "SP/cTextureInstance.h"
+#include "rw/graphics/EmbeddedState.h"
 #include "EA/Thread/Mutex.h"
 #include "SP/cDirectPropertyList.h"
 #include "SP/cMaterialManager.h"
@@ -235,12 +238,6 @@ void __fastcall HashtableInsert10(void* self, int, void* out, const void* value,
 
 typedef void* (__thiscall *HashFindFn)(void* ht, void* out, const int32_t* key);
 typedef void* (__thiscall *MapIndexFn)(void* map, const int32_t* key);
-typedef long long (__thiscall *StopwatchElapsedFn)(void* self);
-typedef void (__cdecl *ShaderSetFn)(int id, const void* value, int flags);
-typedef void* (__cdecl *GetManagerFn)(void);
-typedef void (__thiscall *SetRasterFn)(void* state, int index, void* raster);
-typedef void (__thiscall *VecResizeFn)(void* self, uint32_t n);
-typedef bool (__thiscall *IsBusyFn)(void* self);
 
 // ============================================================================
 // Clean helper structs & views
@@ -919,6 +916,19 @@ static inline long AtomicAdd(volatile long* p, long v) { return _InterlockedExch
 struct IFileParserW {
     virtual void f0(); virtual void Release(); virtual void f2(); virtual void Flush();
 };
+struct MatRefVec {
+    SP::cMaterialInternal** mpBegin;
+    SP::cMaterialInternal** mpEnd;
+    SP::cMaterialInternal** mpCapacity;
+    void resize(uint32_t count); // 0x00712280
+};
+namespace SP { extern "C" void* Renderer_0067dd50() throw(...); }
+void FUN_00777ae0(unsigned short index, void* value, char force);
+struct ViewportSource {
+    virtual void f0(); virtual void f1(); virtual void f2(); virtual void f3();
+    virtual void f4(); virtual void f5(); virtual void f6();
+    virtual const int* GetDimensions();
+};
 struct MaterialManagerCore {
     uint8_t mHead[0x0c];
     IFileParserW* mpFileParser;
@@ -930,7 +940,15 @@ struct MaterialManagerCore {
     FixedClear mFixed;
     uint8_t mMid3[0x200 - 0x1b9 - sizeof(FixedClear)];
     int32_t mCount;
-    uint8_t mMid4[0x258 - 0x204];
+    SP::cArenaResource* mpCompiledStates;
+    Stopwatch mFrameTimer;
+    unsigned mFrameCount;
+    SP::cShaderDataFrameInfo mFrameInfo;
+    SP::cShaderDataScreenInfo mScreenInfo;
+    bool mShowMaterialStats;
+    int mArenaMaterialID;
+    MatRefVec mMaterialsWithLoadingTextures;
+    unsigned mAllocator[2];
     MutexView mMutex;
 
     uint8_t ReadMaterials1184(void* stream);
@@ -3443,74 +3461,69 @@ bool MaterialManagerCore::Shutdown()
 // @ 0x00712450
 void MaterialManagerCore::Update()
 {
-    char* const self = (char*)this;
+    const Stopwatch& timer = mFrameTimer;
+    SP::cShaderDataFrameInfo& frame = mFrameInfo;
+    long long ticks = timer.GetElapsedTimeCycles();
+    float elapsed = (float)ticks * timer.mfStopwatchCyclesToUnitsCoefficient;
+    mFrameInfo.mFrameNumber = mFrameCount++;
+    frame.mFrameTime = elapsed;
+    FUN_00777ae0(SP::cShaderDataFrameInfo::kID, &frame, 0);
+    FUN_00777ae0(0x256, (void*)1, 0);
 
-    // frame timing / shader constants
-    long long ticks = ((StopwatchElapsedFn)0x0093A3A0)(self + 0x208);
-    uint32_t frame = *(uint32_t*)(self + 0x220);
-    *(uint32_t*)(self + 0x228) = frame;
-    *(uint32_t*)(self + 0x220) = frame + 1;
-    *(float*)(self + 0x224) = (float)ticks * *(float*)(self + 0x21c);
-    ((ShaderSetFn)0x00777AE0)(0x203, self + 0x224, 0);
-    ((ShaderSetFn)0x00777AE0)(0x256, (const void*)1, 0);
+    const int* dims = static_cast<ViewportSource*>(SP::Renderer_0067dd50())->GetDimensions();
+    mScreenInfo.mScreenWidth = (float)dims[0];
+    mScreenInfo.mScreenHeight = (float)dims[1];
+    if (mScreenInfo.mScreenWidth > 0.0f)
+        mScreenInfo.mInvScreenWidth = 1.0f / mScreenInfo.mScreenWidth;
+    else
+        mScreenInfo.mInvScreenWidth = 0.0f;
+    if (mScreenInfo.mScreenHeight > 0.0f)
+        mScreenInfo.mInvScreenHeight = 1.0f / mScreenInfo.mScreenHeight;
+    else
+        mScreenInfo.mInvScreenHeight = 0.0f;
+    FUN_00777ae0(SP::cShaderDataScreenInfo::kID, &mScreenInfo, 0);
 
-    void* mgr = ((GetManagerFn)0x0067DD50)();
-    int* dims = (int*)((void* (__thiscall*)(void*))*(void**)(*(char**)mgr + 0x1c))(mgr);
-    *(float*)(self + 0x22c) = (float)dims[0];
-    *(float*)(self + 0x230) = (float)dims[1];
-    float fx = *(float*)(self + 0x22c);
-    float fy = *(float*)(self + 0x230);
-    *(float*)(self + 0x234) = (fx <= 0.0f) ? 0.0f : 1.0f / fx;
-    *(float*)(self + 0x238) = (fy <= 0.0f) ? 0.0f : 1.0f / fy;
-    ((ShaderSetFn)0x00777AE0)(0x204, self + 0x22c, 0);
-
-    // walk the registered materials, refresh the rasters of the live ones and compact the vector
-    int n = (*(int32_t*)(self + 0x248) - *(int32_t*)(self + 0x244)) >> 2;
+    MatRefVec& loading = mMaterialsWithLoadingTextures;
     int keep = 0;
-    for (int i = 0; i < n; ++i) {
-        char* mat = (char*)(*(void***)(self + 0x244))[i];
-        int nTex = (*(int32_t*)(mat + 0x24) - *(int32_t*)(mat + 0x20)) >> 2;
+    for (int i = 0, n = loading.mpEnd - loading.mpBegin; i < n; ++i) {
+        SP::cMaterialInternal* mat = loading.mpBegin[i];
+        int nTex = mat->mTextures.mpEnd - mat->mTextures.mpBegin;
         bool stale = false;
         for (int j = 0; j < nTex; ++j) {
-            char* tex = (char*)(*(void***)(mat + 0x20))[j];
-            if (tex != 0) {
-                if ((*(uint8_t*)(tex + 4) & 1) == 0)
-                    stale = true;
+            SP::cTextureInstance* tex = mat->mTextures.mpBegin[j].get();
+            if (tex) {
+                if (tex->mFlags & SP::cTextureInstance::kFlagLoaded)
+                    reinterpret_cast<rw::graphics::EmbeddedState*>(mat->mStates[0])->SetRaster(j, tex->mRaster);
                 else
-                    ((SetRasterFn)0x011EE6B0)(*(void**)(mat + 4), j, *(void**)tex);
+                    stale = true;
             }
         }
         if (stale) {
             if (keep < i) {
-                void** v = *(void***)(self + 0x244);
-                char* src = (char*)v[i];
-                char* dst = (char*)v[keep];
+                SP::cMaterialInternal** entries = loading.mpBegin;
+                SP::cMaterialInternal* src = entries[i];
+                SP::cMaterialInternal* dst = entries[keep];
                 if (src != dst) {
-                    if (src != 0)
-                        ++*(int*)(src + 0x14);
-                    v[keep] = src;
-                    if (dst != 0 && *(int*)(dst + 0x14) > 1)
-                        --*(int*)(dst + 0x14);
+                    if (src)
+                        ++src->mRefCount;
+                    entries[keep] = src;
+                    if (dst && dst->mRefCount > 1)
+                        --dst->mRefCount;
                 }
             }
             ++keep;
         }
     }
-    ((VecResizeFn)0x00712280)(self + 0x244, (uint32_t)keep);
+    loading.resize(keep);
 
-    // only re-create the material state when the configured budget changed
     cDirectPropertyList* props = SP::sAppProperties;
-    int a = props->GetIntProperty(0x1a34e253u);
-    int b = props->GetIntProperty(0xe1408308u);
-    if (b >= 0 && a > b)
-        a = b;
+    int path = props->GetIntProperty(0x1a34e253u);
+    int limit = props->GetIntProperty(0xe1408308u);
+    if (limit >= 0 && path > limit)
+        path = limit;
 
-    if (*(int*)(self + 0x200) == a) {
-        void* parser = *(void**)(self + 0xc);
-        if (parser == 0 || !((IsBusyFn)*(void**)(*(char**)parser + 0x28))(parser))
-            return;
-    }
-    ((void (__thiscall*)(void*))*(void**)(*(char**)this + 0x1c))(this);
+    if (mCount != path || (mpFileParser && reinterpret_cast<EA::ArgScript::cIFileParser*>(mpFileParser)->FilesModified()))
+        reinterpret_cast<SP::cMaterialManager*>(this)->LoadMaterials();
 }
 
 // @ 0x00712670
