@@ -1,2 +1,1 @@
 # source  symbol  original VA  [cl flags override]
-slices/s00c1aad0/s00c1aad0.cpp  ?FUN_00c1aad0@cSPCreatureBase@@QAEXI@Z  00c1aad0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-

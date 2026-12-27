@@ -10981,7 +10981,7 @@ bool __cdecl FUN_00d7eab0(cSPCreatureBase* pCreature, uint32_t, uint32_t, uint32
                     ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(
                         pHerd->mArchetype, pHerd->mGeneration);
                 if (pArchetype) {
-                    p->mnB88 = *(int32_t*)&pArchetype->abilityPerceptionMultiplier;
+                    p->mnB88 = pArchetype->foodChainLevel;
                     ((::C_s00c0_bd70*)p)->SetE84(pArchetype);
                     pHerd->UpdateFromArchetype(pArchetype, true);
                 }

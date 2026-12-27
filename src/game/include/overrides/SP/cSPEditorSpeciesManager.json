@@ -1,0 +1,8 @@
+{
+  "SP::cSPEditorSpeciesManager": {
+    "insert": [
+      {"after": "mReplacementSpecies", "name": "mReplacementCache", "size": 32, "desc": "struct:eastl::hash_map<EA::ResourceMan::Key,SP::cSpeciesProfile *,EA::ResourceMan::KeyHash,eastl::equal_to<EA::ResourceMan::Key>,eastl::allocator,0>"}
+    ],
+    "evidence": "the matched constructor 0x004db2c0 (slice s004db1b0) builds a fifth hash map at +0x84 before it clears the avatar key at +0xa4, then builds mArchetypes at +0xb0 and mMessageRegistration at +0xd0; the matched users in slice s004df2d0 read mAvatarSpeciesKey at +0xa4 and mArchetypes at +0xb0"
+  }
+}

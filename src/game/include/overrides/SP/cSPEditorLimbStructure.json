@@ -1,0 +1,22 @@
+{
+  "SP::cSPEditorLimbStructure": {
+    "remove": [
+      "mSkin"
+    ],
+    "extra_methods": [
+      {
+        "decl": "bool UpdateLengths(SP::cSPEditorLimbJoint *, bool)",
+        "evidence": "retail 0x0048be80 takes a joint and a bool on this class, updates the joint's length and its lower joints', and returns whether any changed; the development build has no such method"
+      },
+      {
+        "decl": "void UpdateAllLengths(bool)",
+        "evidence": "retail 0x0048bf40 calls UpdateLengths (0x0048be80) on mBaseJoint"
+      },
+      {
+        "decl": "bool UpdateLengthsFrom(SP::cSPEditorLimbJoint *, bool)",
+        "evidence": "retail 0x0048bf70 returns UpdateLengths (0x0048be80) of the joint"
+      }
+    ],
+    "evidence": "retail has no skin pointer after mPileList: the matched functions 0x00489530 to 0x00489cf0 (src/game/SPBake/_at_00480000.cpp) and 0x0048bae0 to 0x0048c050 read mBaseBlock at +0x14, mBaseJoint at +0x18, mLastBone at +0x1c, mEndBlock at +0x20, mLimbOriginalScale at +0x24, mSymmetrySign at +0x28, mFeet at +0x2c and mHands at +0x40"
+  }
+}

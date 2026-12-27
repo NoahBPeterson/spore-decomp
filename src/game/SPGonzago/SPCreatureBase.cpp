@@ -1031,18 +1031,6 @@ public:
     virtual void Submit(const cLocomotionRequest& req);             // 0xdc
     void FUN_00c446d0(const Vec3f* v, bool flag);                 // 0x00c446d0 (ret 8)
 };
-struct SpeciesData {
-    char pad0[0x548];
-    float mLeapRangeAir;       // +0x548
-    char pad54c[4];
-    float mLeapRange;          // +0x550
-    char pad554[0x610 - 0x554];
-    uint32_t m610;             // +0x610
-    char pad614[8];
-    uint32_t m61c;             // +0x61c
-    char pad620[0x698 - 0x620];
-    uint32_t m698;             // +0x698
-};
 class PlanetModel {
 public:
     float GetRadiusAt(const Vec3f* pos);                          // 0x00b7ef70 (ret 4)
@@ -1071,24 +1059,49 @@ public:
     uint32_t mFlags;                 // +0x110
     char pad114[0x137 - 0x114];
     bool mbLeaping;                  // +0x137
-    char pad138[0x2b0 - 0x138];
+    char pad138[0x2a0 - 0x138];
+    float mTurnRate;                 // +0x2a0
+    char pad2a4[0x2b0 - 0x2a4];
     int mState;                      // +0x2b0
     char pad2b4[0xb20 - 0x2b4];
-    SpeciesData* mpSpecies;          // +0xb20
+    SP::cSpeciesProfile* mpSpecies;  // +0xb20
     char padb24[0xb48 - 0xb24];
     cObjB48* mpB48;                  // +0xb48
-    char padb4c[0xb5e - 0xb4c];
+    char padb4c[0xb58 - 0xb4c];
+    unsigned int mMovePad0 : 8;      // +0xb58 bits 0..7
+    unsigned int mbFlagB8 : 1;       // +0xb58 bit 8
+    unsigned int mbFlagB9 : 1;       // +0xb58 bit 9
+    unsigned int mMovePad1 : 22;
+    char padb5c[0xb5e - 0xb5c];
     uint8_t mbB5E;                   // +0xb5e
     char padb5f[0xb63 - 0xb5f];
     uint8_t mbB63;                   // +0xb63
     char padb64[0xbb0 - 0xb64];
     bool mbBB0;                      // +0xbb0
-    char padbb1[0xe7c - 0xbb1];
+    char padbb1[0xbb4 - 0xbb1];
+    uint32_t mBB4;                   // +0xbb4 (sprint countdown)
+    char padbb8[0xe58 - 0xbb8];
+    float mE58;                      // +0xe58
+    char pade5c[0xe7c - 0xe5c];
     IQueryTarget* mpTargetHolder;    // +0xe7c
     char pade80[0xf80 - 0xe80];
     uint32_t mnF80;                  // +0xf80
-    char padf84[0xfa4 - 0xf84];
-    uint32_t mnFA4;                  // +0xfa4
+    char padf84[0xf98 - 0xf84];
+    int mF98;                        // +0xf98
+    char padf9c[4];
+    int mFA0;                        // +0xfa0
+    union {
+        uint32_t mnFA4;              // +0xfa4
+        struct {
+            unsigned int mFA4Pad0 : 5;
+            volatile unsigned int mbSpeedBoost : 1;   // +0xfa4 bit 5
+            unsigned int mFA4Pad1 : 26;
+        };
+        struct {
+            unsigned int mFA4Lo : 5;
+            volatile unsigned int mFA4Hi : 27;        // bits 5..31 (bit 0 = speed boost)
+        };
+    };
     char padfa8[4];
 
     float FUN_00c0ce80(int a, int b);                               // 0x00c0ce80 (ret 8)
@@ -1097,7 +1110,8 @@ public:
     void InterruptAnimation(uint32_t id, int a, int b);             // 0x00c12310 (ret 0xc)
     void FUN_00c1b020(int arg);
     void FUN_00c1cdd0(int n);                                       // 0x00c1cdd0
-    void FUN_00c1aad0(int n);                                       // 0x00c1aad0
+    void FUN_00c1aad0(unsigned int ms);                             // 0x00c1aad0
+    __forceinline void UpdateSpeed(int baseSpeed);
     void FUN_00c201a0(uint8_t a, uint32_t b, uint32_t c);           // 0x00c201a0
     void FUN_00c213d0(int nElapsed);                                // 0x00c213d0
 };
@@ -8463,8 +8477,8 @@ extern "C" float g_15d9650[6];   // 0x015d9650: speed per gear, read from the sp
 static inline float BasePerception(const SP::cSPCreatureBase* creature)
 {
     const SP::cSpeciesArchetype* archetype = creature->mpCurrentArchetype;
-    if (archetype != 0 && archetype->guardPositionDurationRange.x >= 0.0f)
-        return archetype->guardPositionDurationRange.x;
+    if (archetype != 0 && archetype->basePerceptionRadius >= 0.0f)
+        return archetype->basePerceptionRadius;
     return sTuning_150c8b4;
 }
 
@@ -8634,7 +8648,7 @@ void __thiscall CCB_s00c0_ce80::d0c0(uint32_t modifierBit, bool enable)
     case 2:
     case 3: mSpeedStateBuff -= delta; break;
     case 4: mSpeedStateBuff += delta * -2; break;
-    case 5: mSpeedStateBuff += mProfile->bite_level * delta; break;
+    case 5: mSpeedStateBuff += mProfile->mRetailField5d0 * delta; break;
     case 6: mSpeedStateBuff += delta * -4; break;
     case 0: mSpeedStateBuff += delta; break;
     }
@@ -14186,7 +14200,7 @@ __forceinline void CCB_s00c1aad0::SetSprintState(bool sprinting)
     _ReadWriteBarrier();
     if (bWasSet != sprinting) {
         int sign = (!bWasSet && sprinting) ? 1 : -1;
-        mSpeedStateBuff += mProfile->bite_level * sign;   // +0x5d0, the sprint speed bonus
+        mSpeedStateBuff += mProfile->mRetailField5d0 * sign;   // the sprint speed bonus
         UpdateSpeed(mSpeedState);
     }
 }
@@ -14265,6 +14279,55 @@ void SP::cSPCreatureBase::SetStealthed(bool enable, bool force)
     }
 }
 
+__forceinline void cSPCreatureBase::UpdateSpeed(int baseSpeed)
+{
+    float speed;
+    if (mbBB0)
+        speed = ((CCB_s00c0_ce80*)this)->ce80(2, 1) + kCe80Boost;
+    else
+        speed = ((CCB_s00c0_ce80*)this)->ce80(baseSpeed, 0);
+    mTurnRate = speed;
+}
+
+// The sprint timer: a sprint runs until sprint_time (or the energy runs out), then recharges.
+// @ 0x00c1aad0
+void cSPCreatureBase::FUN_00c1aad0(unsigned int ms)
+{
+    char mode9 = (char)mbFlagB9;
+    char mode8 = (char)mbFlagB8;
+    if (mode9 || mode8) {
+        unsigned int timer = mBB4;
+        if (mbBB0) {
+            if (timer > mpSpecies->sprint_time || (mpSpecies->mRetailField6b0 > 0.0f && mE58 <= 0.0f)) {
+                mbBB0 = false;
+                mBB4 = mpSpecies->sprint_time;
+                unsigned int rest = mFA4Hi;
+                mbSpeedBoost = false;
+                if (rest & 1) {
+                    mFA0 -= mpSpecies->mRetailField5d0;
+                    UpdateSpeed(mF98);
+                }
+                int idx = ((C_s00c0_bd70*)this)->FindIndex(0x27);
+                if (idx == -1)
+                    idx = ((C_s00c0_bd70*)this)->FindIndex(0x50);
+                ((cSPCreatureBase_s00c1_8b40*)this)->FUN_00c197a0(idx);
+                return;
+            }
+            ((cSPCreatureBase_s00c1_5310*)this)->ApplyWave((ms * 0.001f) * mpSpecies->mRetailField6b0);
+            mBB4 += ms;
+            return;
+        }
+        if (timer > 0) {
+            unsigned int dec = (unsigned int)((float)ms * mpSpecies->sprint_recharge);
+            if (timer < dec) {
+                mBB4 = 0;
+                return;
+            }
+            mBB4 = timer - dec;
+        }
+    }
+}
+
 // @ 0x00c1b020
 void cSPCreatureBase::FUN_00c1b020(int arg)
 {
@@ -14295,8 +14358,8 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                     center.z = (bb[5] + bb[2]) * 0.5f;
                     float otherRadius = ob->GetRadius();
                     ((Loco_s00d2_0610*)ob)->GetVelocity();
-                    SpeciesData* sp = mpSpecies;
-                    if (sp->m610 != 0) {
+                    SP::cSpeciesProfile* sp = mpSpecies;
+                    if (sp->jump_level != 0) {
                         float thr = (me->GetRadius() * me->GetRadius() + otherRadius * otherRadius) +
                                     kLeapMargin * kLeapMargin;
                         const Vector3_s00c1_aad0* p = me->GetPos();
@@ -14308,15 +14371,15 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                             float range = 0.0f;
                             bool bCanLeap = true;
                             if (bLeaping) {
-                                range = sp->mLeapRangeAir;
+                                range = sp->jumping_ability;
                             } else if (mFlags & 0x1000) {
                                 bCanLeap = false;
                             } else {
-                                range = sp->mLeapRange;
+                                range = sp->flapping_ability;
                             }
                             if (bCanLeap && range > 0.0f) {
                                 bool bBig;
-                                if (sp->m61c > 0u || sp->mLeapRange > 0.0f)
+                                if (sp->glide_level > 0u || sp->flapping_ability > 0.0f)
                                     bBig = true;
                                 else
                                     bBig = false;
@@ -14390,14 +14453,14 @@ void cSPCreatureBase::FUN_00c1b020(int arg)
                                 ((cMarkerOwner*)me)->AddMarker((float const*)((float const*)((float const*)((float const*)&acc))), false);
                                 ApplyWave((float)arg);
                                 if (bLeaping) {
-                                    if (sp->m698 > 0u)
+                                    if (sp->mRetailField698 > 0u)
                                         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300f2, -1, 0);
                                     else
                                         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5261d56, -1, 0);
                                     mState = 3;
                                     mbLeaping = false;
                                 } else {
-                                    if (sp->m698 > 0u)
+                                    if (sp->mRetailField698 > 0u)
                                         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x77300ff, -1, 0);
                                     else
                                         ((cSPCreatureBase_s00c1_2310*)this)->InterruptAnimation(0x5485a4c, -1, 0);

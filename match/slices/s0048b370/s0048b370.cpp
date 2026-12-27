@@ -64,6 +64,9 @@ class cSPEditorBlock { public:
     vector<void*> mVec0c0c;                     // +0xc0c
     char pad7[0xdc8 - 0xc20];
     bitset<60> mFlags;                          // +0xdc8
+    const cSPVector3& GetPosition() const { return mPosition; }
+    void F_451360();                            // @ 0x451360
+    void F_451330(cSPVector3 v);                // @ 0x451330
     void F_448e90(cSPVector3* v, int i);        // @ 0x448e90
     void F_43eb50(float f);                     // @ 0x43eb50
     float F_43eed0();                           // @ 0x43eed0 (scale getter)
@@ -101,126 +104,7 @@ class cSPEditorLimbStructure { public:
 
     cSPEditorLimbJoint* FindJoint(cSPEditorBlock* block);   // @ 0x48b2c0
     void F_48b370(cSPEditorBlock* block, float f);          // @ 0x48b370
-    void SetFeetTargets(bool b);                            // @ 0x48bae0
-    void SetHandsTargets(bool b);                           // @ 0x48bbb0
-    float GetMaxDistanceFromBase();                         // @ 0x48bca0
-    void UpdateFeetTargets();                               // @ 0x48bdd0
-    bool UpdateLengths(cSPEditorLimbJoint* joint, bool b);  // @ 0x48be80
-    void F_48bf40(bool b);                                  // @ 0x48bf40
-    bool F_48bf70(cSPEditorLimbJoint* joint, bool b);       // @ 0x48bf70
-    void SetJointTarget(cSPEditorLimbJoint* joint, cSPVector3 pos);  // @ 0x48a650
-};
-
-
-extern float gScaleInitLo;   // 0x013ef45c (runtime-initialised float constant)
-extern float gScaleInitHi;   // 0x013ef460
-
-// SSE clamp helper of the editor module (maxss/minss against the memory params)
-__forceinline float Clamp(float value, float minValue, float maxValue)
-{
-    __asm {
-        movss xmm0, value
-        maxss xmm0, minValue
-        minss xmm0, maxValue
-        movss value, xmm0
-    }
-    return value;
-}
-template<class T> inline const T& Max(const T& a, const T& b) { return (b < a) ? a : b; }
-template<class T> inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
-
-// @ 0x48b370  (SP::cSPEditorLimbStructure::UpdateLimbScaleRange)
-// Rescales the block of a limb joint by f, clamped to the joint's (or its siblings') scale range,
-// and propagates the new ratio to the parent joint and the child joints.
-void cSPEditorLimbStructure::F_48b370(cSPEditorBlock* block, float f)
-{
-    cSPEditorLimbJoint* joint = FindJoint(block);
-    if (!joint) return;
-    float upperMin = gScaleInitLo;
-    float lo = gScaleInitLo;
-    float upperMax = gScaleInitHi;
-    float hi = gScaleInitHi;
-    bool flag = false;
-    cSPEditorBlock* base = joint->mJointBlock;
-    if (joint->mUpperJoint) {
-        for (int i = 0, n = joint->mUpperJoint->mLowerJoints.size(); i < n; i++) {
-            cSPEditorBlock* b = joint->mUpperJoint->mLowerJoints[i]->mJointBlock;
-            if (b->GetField3ec()) {
-                if (b->mFlags.test(0x2d) || b->mFlags.test(0x2c)) flag = true;
-                if (b->GetMinScale() > lo) lo = b->GetMinScale();
-                if (hi > b->GetMaxScale()) hi = b->GetMaxScale();
-            }
-        }
-        upperMin = joint->mUpperJoint->mJointBlock->GetMinScale();
-        upperMax = joint->mUpperJoint->mJointBlock->GetMaxScale();
-    } else {
-        lo = base->GetMinScale();
-        hi = base->GetMaxScale();
-        upperMin = base->GetMinScale();
-        upperMax = base->GetMaxScale();
-    }
-    float rangeLo = Max(upperMin, lo);
-    float rangeHi = Min(upperMax, hi);
-    float curScale = base->F_43eed0();
-    float newScale = base->F_43eed0() + f;
-    if (rangeLo > newScale) newScale = rangeLo;
-    if (newScale > rangeHi) newScale = rangeHi;
-    if (joint->mUpperJoint) {
-        cSPEditorLimbJoint* upper = joint->mUpperJoint;
-        float v = Clamp(newScale, upper->mJointBlock->mMinScale, upper->mJointBlock->mMaxScale);
-        upper->F_4860b0(upper->mJointBlock->F_43eed0(), v);
-        for (int i = 0, n = upper->mLowerJoints.size(); i < n; i++) {
-            cSPEditorLimbJoint* lj = upper->mLowerJoints[i];
-            if (!lj->mLowerJoints.empty()) {
-                float childScale = (*lj->mLowerJoints[0]).mJointBlock->F_43eed0();
-                if (upper->mLowerJoints[i]->mJointBlock->mFlags.test(0xa)) {
-                    float v2 = Clamp(newScale, lj->mJointBlock->mMinScale, upper->mJointBlock->mMaxScale);
-                    upper->mLowerJoints[i]->F_4860b0(childScale, v2);
-                }
-            }
-        }
-    } else if (!joint->mLowerJoints.empty()) {
-        if (joint->mJointBlock->mFlags.test(0xa)) {
-            float childScale = joint->mLowerJoints[0]->mJointBlock->F_43eed0();
-            float v = Clamp(newScale, joint->mJointBlock->mMinScale, joint->mJointBlock->mMaxScale);
-            joint->F_4860b0(childScale, v);
-        }
-    }
-    if (joint->mUpperJoint) {
-        for (int i = 0, n = joint->mUpperJoint->mLowerJoints.size(); i < n; i++) {
-            cSPEditorLimbJoint* lj = joint->mUpperJoint->mLowerJoints[i];
-            lj->mJointBlock->F_43eb50(newScale);
-        }
-    } else {
-        joint->mJointBlock->F_43eb50(newScale);
-    }
-    (void)flag; (void)curScale;
-}
-
-// @ 0x48bae0
-void cSPEditorLimbStructure::SetFeetTargets(bool b)
-{
-    for (int i = 0, n = mFeet.size(); i < n; i++) {
-        cSPVector3 v;
-        mFeet[i]->mTargetPosition = *mFeet[i]->F_485b90(&v);
-        if (b) mFeet[i]->mJointBlock->F_448e90(&mFeet[i]->mTargetPosition, 0);
-    }
-}
-
-// @ 0x48bbb0
-void cSPEditorLimbStructure::SetHandsTargets(bool b)
-{
-    for (int i = 0, n = mHands.size(); i < n; i++) {
-        float d = mHands[i]->F_485eb0();
-        if (d < 0.0f) {
-            cSPVector3 v;
-            mHands[i]->mTargetPosition = *mHands[i]->F_485b90(&v);
-            if (b) mHands[i]->mJointBlock->F_448e90(&mHands[i]->mTargetPosition, 0);
-        }
-    }
-}
-
-// 0x0048bca0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0048bca0/s0048bca0.cpp
+    void SetFeetTargets(bool b);                            // 0x0048bca0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0048bca0/s0048bca0.cpp
 float cSPEditorLimbStructure::GetMaxDistanceFromBase()
 {
     float base = mBaseJoint->mPositionAtCreation[2];
@@ -247,33 +131,6 @@ void cSPEditorLimbStructure::UpdateFeetTargets()
     }
     SetFeetTargets(false);
     SetHandsTargets(false);
-}
-
-// @ 0x48be80
-bool cSPEditorLimbStructure::UpdateLengths(cSPEditorLimbJoint* joint, bool b)
-{
-    bool result = false;
-    if (joint != 0) {
-        result = joint->UpdateLength(b);
-        for (int i = 0, n = joint->mLowerJoints.size(); i < n; i++) {
-            bool r = UpdateLengths(joint->mLowerJoints[i], b);
-            result = (r || result);
-        }
-    }
-    return result;
-}
-
-// @ 0x48bf40
-void cSPEditorLimbStructure::F_48bf40(bool b)
-{
-    UpdateLengths(mBaseJoint, b);
-}
-
-// @ 0x48bf70
-bool cSPEditorLimbStructure::F_48bf70(cSPEditorLimbJoint* joint, bool b)
-{
-    bool result = UpdateLengths(joint, b);
-    return result;
 }
 
 }  // namespace SP

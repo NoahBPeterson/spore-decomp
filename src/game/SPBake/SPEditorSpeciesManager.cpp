@@ -4991,6 +4991,8 @@ extern "C" int GetTutorialToolPrice(PropertyHolder* pHolder, int key, int defaul
 extern "C" bool TryGetUIntProperty(cPropertyList_s00dd_85c0* list, uint32_t id, uint32_t& value) throw(...);  // 0x00410370
 namespace SP { float GetPropertyFloat(cPropertyList const* p, uint32_t id, float def); }                 // 0x004e1c70
 namespace s004d5020 {
+// The real ability class, named before the stand-in macros below rename it.
+typedef SP::cCreatureAbility ProfileAbility_s004d5020;
 #define Vector3 Vector3_s004d5020
 #define PropertyListSource PropertyListSource_s004d5020
 #define cAssetMetadata cAssetMetadata_s004d5020
@@ -5249,7 +5251,6 @@ namespace SP {
 struct cSpeciesProfile { private:
 public:
     bool Update(EditorRig* pRig);
-    bool FillInProfileValues(cCreatureAbility* pAbility, PropertyList* pProp);   // 0x004D90A0
     void AddAbility(cCreatureAbility* pAbility);                                // 0x004E01D0
     void FinishUpdate();                                                        // 0x004D4AD0
 
@@ -5725,7 +5726,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
         cCreatureAbility* pAbility = *it;
         PropertyList* pProp = pAbility->mpPropList;
         if (pProp->HasProperty(0x90F4B6B5)) {
-            if (FillInProfileValues(pAbility, pProp))
+            if (((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
                 AddAbility(pAbility);
             continue;
         }
@@ -5779,7 +5780,7 @@ bool cSpeciesProfile::Update(EditorRig* pRig)
                 bAllowed &= (sum >= lo && sum <= hi) ? 1 : 0;
             }
         }
-        if (bAllowed && FillInProfileValues(pAbility, pProp))
+        if (bAllowed && ((::SP::cSpeciesProfile*)this)->FillInProfileValues((const ProfileAbility_s004d5020*)pAbility, (::SP::cPropertyList*)pProp))
             AddAbility(pAbility);
     }
 
@@ -5953,9 +5954,47 @@ bool Tracker_004d9050::HasRelevantPoints2(Ctx_004d9050* ctx)
     return HasRelevantPoints(ctx);
 }
 
+// A float property, or the default when the list does not have it.
+inline float GetFloatValue_s004d90a0(PropertyList_s004d_92b0* pList, uint32_t id, float defaultValue)
+{
+    float bValue;
+    (void)bValue;
+    Property_s004d_92b0* prop;
+    if (pList && pList->GetProperty(id, prop))
+        return *prop->GetFloatValue();
+    return defaultValue;
+}
+
 // @ 0x004d90a0
-void cSpeciesProfile_FillInProfileValues(void* self)
-{ (void)self; }
+// The ability is read through the retail layout ReadAbilityData fills (SP/cCreatureAbility.h differs from it).
+bool SP::cSpeciesProfile::FillInProfileValues(SP::cCreatureAbility const* pAbility, SP::cPropertyList* pProp)
+{
+    // /Od orders the frame by local names; these three keep the retail slots.
+    float v33, n40, len;
+    v33 = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cc9739, 0.0f);
+    jumping_ability = jumping_ability + v33;
+    n40 = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cc974a, 0.0f);
+    gliding_ability = gliding_ability + n40;
+    len = GetFloatValue_s004d90a0((PropertyList_s004d_92b0*)pProp, 0x2cccf5c, 0.0f);
+    flapping_ability = flapping_ability + len;
+
+    switch (pAbility->type) {
+    case SP::cCreatureAbility::SPRINT:
+    case 0x50:
+        sprint_time = (uint32_t)(((const cCreatureAbility_s004d_92b0*)pAbility)->mDuration * 1000.0f);
+        sprint_recharge = (((const cCreatureAbility_s004d_92b0*)pAbility)->mRecharge > 0.0f)
+                              ? (((const cCreatureAbility_s004d_92b0*)pAbility)->mDuration
+                                 / ((const cCreatureAbility_s004d_92b0*)pAbility)->mRecharge)
+                              : 1.0f;
+        mRetailField6b0 = ((const cCreatureAbility_s004d_92b0*)pAbility)->mAdventurerEnergyCost;
+        mRetailField5d0 = ((const cCreatureAbility_s004d_92b0*)pAbility)->mSprintBuff;
+        break;
+    case SP::cCreatureAbility::TRIBE_ATTACK:
+        additionalAttackDamage = ((const cCreatureAbility_s004d_92b0*)pAbility)->mDamage;
+        break;
+    }
+    return 1;
+}
 
 // @ 0x004d92b0
 namespace SP {
@@ -6750,9 +6789,98 @@ void PaintSystem::Destroy()
     ScratchSlots<18>(); // Remaining unused /Od destructor frame.
 }
 
+// The three objects Init builds, as their inlined constructors write them. The header classes (SP::cSpeciesCheat,
+// SP::cSpeciesSummarizer, SP::cPlantSummarizer) declare virtuals nothing defines, which constructing them here would
+// reference through their vtables, so the vtables are named by address.
+extern "C" char g_013eb824[];      // EA::ArgScript::cCommandBase-derived state vtable
+extern "C" char g_013f099c[];      // SP::cSpeciesCheat vtable
+extern "C" char g_013ec458[];      // EA::RefCountVTemplate<int> vtable
+extern "C" char g_013f0958[];      // SP::FunctionalMatch::cISummarizer vtable
+extern "C" char g_013f0934[];      // SP::cSpeciesSummarizer vtable
+extern "C" char g_013f08f4[];      // SP::cPlantSummarizer vtable
+
+struct SpeciesCheatObject_s004db470 {
+    unsigned char mData[0x10];
+    SpeciesCheatObject_s004db470()
+    {
+        ((EA::ArgScript::cCommandBase*)this)->EA::ArgScript::cCommandBase::cCommandBase();
+        *(void**)this = g_013eb824;
+        *(void**)this = g_013f099c;
+    }
+};
+struct SpeciesSummarizerObject_s004db470 {
+    void* mVtable;
+    int mRefCount;
+    SP::cSPEditorSpeciesManager* mpSpeciesManager;
+    SpeciesSummarizerObject_s004db470(SP::cSPEditorSpeciesManager* pManager)
+    {
+        *(void**)this = g_013ec458;
+        mRefCount = 0;
+        *(void**)this = g_013f0958;
+        *(void**)this = g_013f0934;
+        mpSpeciesManager = pManager;
+    }
+};
+struct PlantSummarizerObject_s004db470 {
+    void* mVtable;
+    int mRefCount;
+    SP::cSPEditorSpeciesManager* mpSpeciesManager;
+    PlantSummarizerObject_s004db470(SP::cSPEditorSpeciesManager* pManager)
+    {
+        *(void**)this = g_013ec458;
+        mRefCount = 0;
+        *(void**)this = g_013f0958;
+        *(void**)this = g_013f08f4;
+        mpSpeciesManager = pManager;
+    }
+};
+
+namespace EA { namespace Messaging { class Server; Server* GetServer(); } }   // 0x00883860
+namespace SP { class cICheatManager; cICheatManager* CheatManager(); }        // 0x0067de20
+
+// The object template database as Init calls it: its retail vtable has more slots than cISPObjectTemplateDB.h lists.
+struct IObjectTemplateDB_s004db470 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
+    virtual void v28(); virtual void v29(); virtual void v30();
+    virtual void RegisterSummarizer(void* pSummarizer);   // +0x7c
+};
+
+extern unsigned int g_013f09c0[];       // two message ids
+extern unsigned char g_015d9c64;        // set once the summarizers are registered
+
 // @ 0x004db470
-void SpeciesCheat_Op3(void* self)
-{ (void)self; }
+void SP::cSPEditorSpeciesManager::Init()
+{
+    cICheatManager* mgr;
+    EA::Messaging::Server* server;
+
+    ScratchSlots<1>();
+    InitStatics();
+    ((s004dd060::SP::cSPEditorSpeciesManager_s004dd060*)this)->ReloadTuning();
+    server = EA::Messaging::GetServer();
+    ((Connector*)&mMessageRegistration)->Init(server, (int)this, (int)g_013f09c0, 2);
+
+    mgr = CheatManager();
+    if (mgr != 0) {
+        new ("Simulator", 0, 0, 0, 0) SpeciesCheatObject_s004db470();
+    }
+
+    if (g_015d9c64 == 0) {
+        g_015d9c64 = 1;
+        if (ObjectTemplateDB_0067cb40() != 0) {
+            ((IObjectTemplateDB_s004db470*)ObjectTemplateDB_0067cb40())->RegisterSummarizer(
+                new ("Simulator/cSpeciesSummarizer", 0, 0, 0, 0) SpeciesSummarizerObject_s004db470(this));
+            ((IObjectTemplateDB_s004db470*)ObjectTemplateDB_0067cb40())->RegisterSummarizer(
+                new ("Simulator/cPlantSummarizer", 0, 0, 0, 0) PlantSummarizerObject_s004db470(this));
+        }
+    }
+}
 
 // @ 0x004db620
 void Connector::Init(void* pObj, int b, int c, uint32_t n)
