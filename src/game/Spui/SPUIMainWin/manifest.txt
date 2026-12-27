@@ -45,3 +45,4 @@
 ../src/game/Spui/SPUIMainWin.cpp  ?LoadTextStyles@@YA_NHH@Z  00815bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?MovieToggle@SPUIMainWin@@QAEXXZ  008145d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/Spui/SPUIMainWin.cpp  ?Dtor@UITextStyleReader@@QAEXXZ  00815b50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Spui/SPUIMainWin.cpp  ?BuildMouseMsg@SPUIMainWin@@QAE_NPBURawInputMessage@@PAUUIInputMessage@@@Z  00812db0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
