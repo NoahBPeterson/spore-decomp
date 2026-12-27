@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (flags /O2 /MD /Gy /TP /arch:SSE /GS-)
 00734380   494  refcounted element builder: alloc + float3 pack + descriptor install, complete behaviour; equiv WEAK (348 valid, 19.0% cov, no mismatch); SEH frame, inlined vtable refcount plumbing and the never-written frame slot the original releases differ
-00734970   847  per-record scratch scan + handle write-back: complete behaviour; equiv WEAK (174 valid, 25.8% cov, no mismatch); SEH frame and the inlined eastl append plumbing differ
 00734d00  1213  three element passes + hashed-element application: complete behaviour; equiv WEAK (309 valid, 38.5% cov, no mismatch); SEH frame and the inlined eastl insert/reset idiom (zero-length memcpy) differ

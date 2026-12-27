@@ -2554,16 +2554,12 @@ extern "C" void Type2BuildChar(CFFClass_s008bb550*, InputStream_s008bb550*, int3
 __declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb550* t, uint16 glyphIndex,
                                    uint16* outAwx, uint16* outSomething)
 {
-    int numCharStrings = t->CharStrings->count;
-    GlyphClass_s008bb550* glyph = static_cast<GlyphClass_s008bb550*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
-    t->glyph = glyph;
-    glyph->curveType = 3;
+    int numCharStrings = static_cast<uint16>(t->CharStrings->count);
+    GlyphClass_s008bb550* g = static_cast<GlyphClass_s008bb550*>(New_EmptyGlyph(t->mem, 0, 0, 0, 0));
+    t->glyph = g;
+    g->curveType = 3;
     t->gNumStackValues = 0;
-    if (glyphIndex < (uint16)numCharStrings) {
-        int16 mn;
-        int16* oox;
-        int32 i, len;
-        uint32 off;
+    if (glyphIndex < numCharStrings) {
         t->awx = t->privateDictData.defaultWidthX;
         t->awy = 0;
         t->lsbx = 0;
@@ -2574,43 +2570,43 @@ __declspec(noinline) GlyphClass_s008bb550* tsi_T2GetGlyphByIndex(CFFClass_s008bb
         t->pointAdded = 0;
         t->widthDone = 0;
         t->stkClrOpCalled = 0;
-        off = t->CharStrings->offsets[glyphIndex];
-        len = t->CharStrings->offsets[glyphIndex + 1] - off;
+        uint32 off = t->CharStrings->offsets[glyphIndex];
+        int32 len = t->CharStrings->offsets[glyphIndex + 1] - off;
         Seek_InputStream(t->in, t->CharStrings->base + off);
         Type2BuildChar(t, t->in, len, 0);
         glyph_CloseContour(reinterpret_cast<GlyphClass*>(t->glyph));
-        oox = t->glyph->oox;
-        mn = oox[0];
-        for (i = 1; i < t->glyph->pointCount; i++)
-            if (oox[i] < mn)
-                mn = oox[i];
-        t->lsbx = mn;
+        int n = t->glyph->pointCount;
+        int16* x = t->glyph->oox;
+        int16 minX = x[0];
+        for (int i = 1; i < n; ++i) {
+            if (x[i] < minX)
+                minX = x[i];
+        }
+        t->lsbx = minX;
     }
-    {
-        GlyphClass_s008bb550* g = t->glyph;
-        uint16 upem = (uint16)t->upem;
-        uint16 maxy;
-        int16 midx;
-        int32 i;
-        g->ooy[g->pointCount] = 0;
-        g->oox[g->pointCount] = 0;
-        g->ooy[g->pointCount + 1] = (int16)t->awy;
-        g->oox[g->pointCount + 1] = (int16)t->awx;
-        *outAwx = (uint16)t->awx;
-        midx = (int16)((g->oox[g->pointCount] + g->oox[g->pointCount + 1]) >> 1);
-        maxy = (uint16)g->ooy[0];
-        for (i = 1; i < g->pointCount; i++)
-            if (g->ooy[i] > (int16)maxy)
-                maxy = g->ooy[i];
-        g->ooy[g->pointCount + 2] = (int16)(maxy + upem / 10);
-        g->oox[g->pointCount + 2] = midx;
-        g->ooy[g->pointCount + 3] = (int16)(g->ooy[g->pointCount + 2] - upem);
-        g->oox[g->pointCount + 3] = midx;
-        *outSomething = upem;
-        t->glyph = 0;
-        FlipContourDirection(reinterpret_cast<GlyphClass*>(g));
-        return g;
+    g = t->glyph;
+    g->ooy[g->pointCount] = 0;
+    g->oox[g->pointCount] = 0;
+    g->ooy[g->pointCount + 1] = static_cast<int16>(t->awy);
+    g->oox[g->pointCount + 1] = static_cast<int16>(t->awx);
+    *outAwx = static_cast<uint16>(t->awx);
+    int n = g->pointCount;
+    int mid = (g->oox[n] + g->oox[n + 1]) >> 1;
+    int16* y = g->ooy;
+    int16 maxY = y[0];
+    for (int i = 1; i < n; ++i) {
+        if (y[i] > maxY)
+            maxY = y[i];
     }
+    uint16 em = static_cast<uint16>(t->upem);
+    y[g->pointCount + 2] = static_cast<int16>(maxY + em / 10);
+    g->oox[g->pointCount + 2] = static_cast<int16>(mid);
+    y[g->pointCount + 3] = static_cast<int16>(y[g->pointCount + 2] - em);
+    g->oox[g->pointCount + 3] = static_cast<int16>(mid);
+    *outSomething = em;
+    t->glyph = 0;
+    FlipContourDirection(reinterpret_cast<GlyphClass*>(g));
+    return g;
 }
 
 // @ 0x008bdec0

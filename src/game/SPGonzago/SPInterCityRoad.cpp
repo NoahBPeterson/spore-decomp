@@ -286,10 +286,21 @@ extern "C" SP::cDataSerializerGeneric g_15740d8[];            // 0x015740d8
 
 // ---- items of slice s00c41360 begin (TODO(rewrite): local stubs, replace by canonical classes)
 float g_RoadDefaultScale = 0.0f;             // 0x0169cb58
-inline cSPVector3 operator-(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
-inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
-inline cSPVector3 operator*(const cSPVector3& a, float s) { return cSPVector3(a.x * s, a.y * s, a.z * s); }
-bool __cdecl Vector3Equal(const PodVec3* a, const PodVec3* b);   // 0x004232c0
+typedef rw::math::fpu::Vector3Template<float, 0> Vector3Value;
+inline Vector3Value operator-(const Vector3Value& a, const Vector3Value& b) { Vector3Value r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline Vector3Value operator+(const Vector3Value& a, const Vector3Value& b) { Vector3Value r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline Vector3Value operator*(const Vector3Value& a, float s) { Vector3Value r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+namespace rw { namespace math { namespace fpu {
+uint8_t operator==(const Vector3Template<float, 0>& a, const Vector3Template<float, 0>& b);   // 0x004232c0
+} } }
+inline float VectorLength(const cSPVector3& v) 
+{
+    float sum = v.x * v.x;
+    sum += v.z * v.z;
+    sum += v.y * v.y;
+    return sqrtf(sum);
+}
+inline cSPVector3& cSPVector3::operator=(const Vector3Value& v) { x = v.x; y = v.y; z = v.z; return *this; }
 struct sp_vector_allocator {
     const char* mpName;
     uint32_t mFlags;
@@ -307,9 +318,9 @@ template <class T> struct SpVector {
 
     SpVector() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~SpVector() { if (mpBegin) mAllocator.deallocate(mpBegin); }
-    int size() const { return (int)(mpEnd - mpBegin); }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
-    T& operator[](int i) { return mpBegin[i]; }
+    T& operator[](unsigned i) { return mpBegin[i]; }
     T* begin() { return mpBegin; }
     T* end() { return mpEnd; }
     T* erase(T* first, T* last);
@@ -330,7 +341,7 @@ struct cCurvePoint {          // 0x3c bytes
     int mF10;                 // +0x10
     uint32_t pad14[(0x38 - 0x14) / 4];
     bool mF38;                // +0x38
-    cCurvePoint(const cSPVector3& p) : mPos(p), mF0c(1.0f), mF10(0), mF38(false) {}
+    cCurvePoint() : mPos(g_DefaultPosition.x, g_DefaultPosition.y, g_DefaultPosition.z), mF0c(1.0f), mF10(0), mF38(false) {}
 };
 typedef SpVector<cSPVector3> Vec3Vector;
 typedef SpVector<cCurvePoint> CurveVector;
@@ -356,19 +367,14 @@ struct cCurveParams {         // 20 bytes
     void* mpC;
 };
 extern cCurveParams g_LandAvoidCitiesParams;          // 0x1565b54 ("landAvoidCities")
-struct cCurveBuilder {
-    void Build(const cCurveParams& params, const PodVec3& a, const PodVec3& b,
-               CurveVector& out, float t0, float t1);  // 0xac6960
+struct CAStar {
+    unsigned char findPath(void* params, void* start, void* end, void* curve, float f5, float f6);  // 0x00ac6960
 };
-// SP::GamePathManager (0x00b3d290) returns this object; GamePathManager's cAStar inherits Build from cCurveBuilder.
-namespace SP { class cAStar : public ::cCurveBuilder {}; }
 struct cCityWalls {
     char pad[0x25c];
     float mOuterRadius;                               // +0x25c
     Vector3* FindNearestPosition(Vector3* out, const Vector3* towards, int flag);          // 0xbec660
-    __forceinline const PodVec3& GetWallPosition(cSPVector3& out, const cSPVector3& towards, int flag)
-    { return *(const PodVec3*)FindNearestPosition((Vector3*)&out, (const Vector3*)&towards, flag); }
-    const PodVec3& RequestPosition(cSPVector3& out, int mode);                           // 0xbec2d0 (sret)
+    cSPVector3 GetGatePosition(int idx);                                                 // 0xbec2d0
 };
 struct cSpatialObject_s00c4_1360 {
 virtual void v00();
@@ -419,6 +425,8 @@ virtual void v68();
 class cInterCityRoad_s00c4_1360 {
 public:
     char pad[0x118];
+    cCity* City1() const { return mpCity1; }
+    cCity* City2() const { return mpCity2; }
     bool mbFlag118;               // +0x118
     cCity* mpCity1;               // +0x11c
     cCity* mpCity2;               // +0x120
@@ -667,79 +675,75 @@ void cInterCityRoad_s00c4_1360::BuildPath()
 {
     mPathData.erase(mPathData.begin(), mPathData.end());
 
-    if (mpCity1 && mpCity1->GetCityWalls() && mpCity2 && mpCity2->GetCityWalls()) {
+    if (City1() && City1()->GetCityWalls() && City2() && City2()->GetCityWalls()) {
         CurveVector curve;
+        cSPVector3 posA, posB;
+        {
+            cSPVector3 nearest;
+            posA = *(const cSPVector3*)mpCity1->GetCityWalls()->FindNearestPosition((Vector3*)&nearest, (const Vector3*)&mpCity2->mSpatial.GetPosition(), 0);
+        }
+        {
+            cSPVector3 nearest;
+            posB = *(const cSPVector3*)mpCity2->GetCityWalls()->FindNearestPosition((Vector3*)&nearest, (const Vector3*)&mpCity1->mSpatial.GetPosition(), 0);
+        }
+        if (posA == (const cSPVector3&)g_DefaultPosition)
+            posA = mpCity1->GetCityWalls()->GetGatePosition(5);
+        if (posB == (const cSPVector3&)g_DefaultPosition)
+            posB = mpCity2->GetCityWalls()->GetGatePosition(5);
 
-        cSPVector3 tmp;
-        PodVec3 posA = mpCity1->GetCityWalls()->GetWallPosition(tmp, mpCity2->mSpatial.GetPosition(), 0);
-        PodVec3 posB = mpCity2->GetCityWalls()->GetWallPosition(tmp, mpCity1->mSpatial.GetPosition(), 0);
-        if (Vector3Equal(&posA, &g_DefaultPosition))
-            posA = mpCity1->GetCityWalls()->RequestPosition(tmp, 5);
-        if (Vector3Equal(&posB, &g_DefaultPosition))
-            posB = mpCity2->GetCityWalls()->RequestPosition(tmp, 5);
-
-        SP::GamePathManager()->Build(g_LandAvoidCitiesParams, posA, posB, curve, 0.0f, 1.0f);
+        ((CAStar*)SP::GamePathManager())->findPath(&g_LandAvoidCitiesParams, &posA, &posB, &curve, 0.0f, 1.0f);
 
         // drop the tail of the curve starting at the first point inside city 2's wall radius
-        for (unsigned i = 0; i < (unsigned)curve.size(); ++i) {
+        for (unsigned i = 0; i < curve.size(); ++i) {
             cSPVector3 d = curve[i].mPos - mpCity2->mSpatial.GetPosition();
-            cCityWalls* w = mpCity2->GetCityWalls();
-            float len = sqrtf(d.x * d.x + d.z * d.z + d.y * d.y);
-            if (len < w->mOuterRadius + 1.0f) {
+            cCityWalls* walls = mpCity2->GetCityWalls();
+            if (VectorLength(d) < walls->mOuterRadius + 1.0f) {
                 curve.erase(&curve[i], curve.end());
                 break;
             }
         }
         // drop the head of the curve up to the last point inside city 1's wall radius
-        for (int i = curve.size(); i != 0; --i) {
+        for (unsigned i = curve.size(); i > 0; --i) {
             cSPVector3 d = curve[i - 1].mPos - mpCity1->mSpatial.GetPosition();
-            cCityWalls* w = mpCity1->GetCityWalls();
-            float len = sqrtf(d.x * d.x + d.z * d.z + d.y * d.y);
-            if (len < w->mOuterRadius + 1.0f) {
+            cCityWalls* walls = mpCity1->GetCityWalls();
+            if (VectorLength(d) < walls->mOuterRadius + 1.0f) {
                 curve.erase(curve.begin(), &curve[i]);
                 break;
             }
         }
 
-        if (curve.begin() != curve.end()) {
+        if (!curve.empty()) {
             // first point too far from city 1: add a start point on the wall circle
             {
-                const cSPVector3* p = &curve.begin()->mPos;
-                cSPVector3 d = *p - mpCity1->mSpatial.GetPosition();
-                cCityWalls* w = mpCity1->GetCityWalls();
-                float len = sqrtf(d.x * d.x + d.z * d.z + d.y * d.y);
-                if (len > w->mOuterRadius + 3.0f) {
-                    float r = mpCity1->GetCityWalls()->mOuterRadius + 1.0f;
-                    cCurvePoint* first = curve.begin();
-                    cSPVector3 d2 = first->mPos - mpCity1->mSpatial.GetPosition();
-                    float inv = 1.0f / sqrtf(d2.x * d2.x + d2.z * d2.z + d2.y * d2.y);
-                    cSPVector3 off = d2 * inv * r;
-                    cSPVector3 np = mpCity1->mSpatial.GetPosition() + off;
-                    curve.insert(curve.begin(), cCurvePoint(cSPVector3(g_DefaultPosition.x, g_DefaultPosition.y, g_DefaultPosition.z)));
-                    curve.begin()->mPos = np;
+                cSPVector3 d = curve.begin()->mPos - mpCity1->mSpatial.GetPosition();
+                cCityWalls* walls = mpCity1->GetCityWalls();
+                if (VectorLength(d) > walls->mOuterRadius + 3.0f) {
+                    float radius = mpCity1->GetCityWalls()->mOuterRadius + 1.0f;
+                    cSPVector3 toward = curve.begin()->mPos - mpCity1->mSpatial.GetPosition();
+                    toward = toward * (1.0f / VectorLength(toward)) * radius;
+                    toward = mpCity1->mSpatial.GetPosition() + toward;
+                    curve.insert(curve.begin(), cCurvePoint());
+                    curve.begin()->mPos = toward;
                 }
             }
             // last point too far from city 2: add an end point on the wall circle
             {
                 cCurvePoint* last = curve.end() - 1;
                 cSPVector3 d = last->mPos - mpCity2->mSpatial.GetPosition();
-                cCityWalls* w = mpCity2->GetCityWalls();
-                float len = sqrtf(d.x * d.x + d.z * d.z + d.y * d.y);
-                if (len > w->mOuterRadius + 3.0f) {
-                    float r = mpCity2->GetCityWalls()->mOuterRadius + 1.0f;
-                    cCurvePoint* last2 = curve.end() - 1;
-                    cSPVector3 d2 = last2->mPos - mpCity2->mSpatial.GetPosition();
-                    float inv = 1.0f / sqrtf(d2.x * d2.x + d2.z * d2.z + d2.y * d2.y);
-                    cSPVector3 off = d2 * inv * r;
-                    cSPVector3 np = off + mpCity2->mSpatial.GetPosition();
+                cCityWalls* walls = mpCity2->GetCityWalls();
+                if (VectorLength(d) > walls->mOuterRadius + 3.0f) {
+                    float radius = mpCity2->GetCityWalls()->mOuterRadius + 1.0f;
+                    cCurvePoint* tail = curve.end() - 1;
+                    cSPVector3 toward = tail->mPos - mpCity2->mSpatial.GetPosition();
+                    toward = toward * (1.0f / VectorLength(toward)) * radius;
+                    toward = toward + mpCity2->mSpatial.GetPosition();
                     curve.push_back_default();
-                    (curve.end() - 1)->mPos = np;
+                    (curve.end() - 1)->mPos = toward;
                 }
             }
         }
 
-        int n = curve.size();
-        for (int i = 0; i < n; ++i)
+        for (unsigned i = 0, n = curve.size(); i < n; ++i)
             mPathData.push_back(curve[i].mPos);
     }
 }
