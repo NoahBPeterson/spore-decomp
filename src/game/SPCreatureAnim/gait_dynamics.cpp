@@ -3286,11 +3286,11 @@ struct PathSection {
     SlotPair* mSlots;              // +0xbc
 
     float ComputeLength(WaypointList* v, Waypoint* a, Waypoint* b);       // 0x9d2b90
+    float DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale); // 0x9d29b0
     void AssignWeights(WaypointList* v, Waypoint* a, Waypoint* b);        // 0x9d2c80
     void Setup(WaypointList* v, Waypoint* a, Waypoint* b);                // 0x9d2dd0
     void GetSlotDirection(float* outLen, float* outDir);                  // 0x9d2f50
 };
-float __stdcall DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale);   // 0x9d29b0
 
 // @ 0x009d0280
 void HostR::FUN_009d0280()
@@ -3402,20 +3402,21 @@ bool HostI::FUN_009d0c10()
 // @ 0x009d0ee0
 int nSPCreatureAnimDynamics::findSteepestBone() const
 {
-    const int* p = m_activeBones;
-    int n = (int)(m_activeBonesEnd - m_activeBones);
-    const AnimBone* cur = &m_skeleton->m_bones[p[0]];
     float bestDelta = 0.0f;
     int best = -1;
+    const int n = (int)(m_activeBonesEnd - m_activeBones);
+    int* const& active = m_activeBones;    // through a reference: retail loads the start of the list a second time
+    const AnimBone* cur = &m_skeleton->m_bones[active[0]];
     for (int i = 1; i < n; i++)
     {
-        float d = cur->m_fieldAC - m_skeleton->m_bones[p[i]].m_fieldAC;
+        const AnimBone* next = &m_skeleton->m_bones[active[i]];
+        float d = cur->m_fieldAC - next->m_fieldAC;
         if (d > bestDelta)
         {
             bestDelta = d;
             best = i;
         }
-        cur = &m_skeleton->m_bones[p[i]];
+        cur = next;
     }
     return best;
 }
@@ -3560,6 +3561,14 @@ void nSPCreatureAnimDynamics::resetBoneFields(const AnimPhaseData* data)
         m_field10[i] = 0.0f;
 }
 
+static __inline const unsigned& MinCount_009d19b0(const unsigned& a, const unsigned& b)
+{
+    return a < b ? a : b;
+}
+
+typedef rw::math::fpu::Vector2Template<float, 0> Vector2_s009d15e0;
+static float kTwoPi_0155145c = 6.28318548f;      // 0x0155145c
+
 // @ 0x009d15e0
 void nSPCreatureAnimDynamics::accumulate(float dt, const AnimPhaseData* data)
 {
@@ -3571,7 +3580,7 @@ void nSPCreatureAnimDynamics::accumulate(float dt, const AnimPhaseData* data)
     m_field78 += data->m_f54 * dt;
     m_field7C += data->m_f58 * dt;
     m_field80 += data->m_f5c * dt;
-    m_field84 += (g_one_01485720 - data->m_f60 * g_centi_013eb960) * dt;
+    m_field84 += (1.0f - data->m_f60 * 0.01f) * dt;
     m_field88 += data->m_f34 * dt;
     m_fieldD4 += data->m_f38 * dt;
     m_fieldD8 += data->m_f3c * dt;
@@ -3579,29 +3588,31 @@ void nSPCreatureAnimDynamics::accumulate(float dt, const AnimPhaseData* data)
 
     if (data->m_count != -1)
     {
-        int nIdx = (int)(m_activeBonesEnd - m_activeBones);
-        int n12 = (int)(data->m_end - data->m_begin);
-        int limit = (unsigned)nIdx < (unsigned)n12 ? nIdx : n12;
+        const unsigned int limit = MinCount_009d19b0(m_activeBonesEnd - m_activeBones, data->m_end - data->m_begin);
         if (limit != 0)
         {
             int nLayers = (int)(m_layersEnd - m_layers);
-            int used = 0;
             float sum = 0.0f;
+            int used = 0;
             for (int L = 0; L < nLayers; L++)
             {
                 AnimDynamicsLayer& layer = m_layers[L];
                 int cnt = (int)(layer.m_end - layer.m_begin);
                 for (int k = 0; k < cnt; k++)
                 {
-                    if (used >= limit)
+                    if (used >= (int)limit)
                         break;
                     AnimBone* b = layer.m_begin[k];
-                    float phase = data->m_begin[used].m_angle * g_twoPi_0155145c;
-                    b->m_field70 += sinf(phase) * dt;
-                    b->m_field74 += cosf(phase) * dt;
-                    float w = data->m_begin[used].m_field04 * dt;
-                    b->m_field78 += w;
-                    sum += w;
+                    const float phase = data->m_begin[used].m_angle * kTwoPi_0155145c;
+                    Vector2_s009d15e0 step;
+                    step.x = sinf(phase);
+                    step.x = step.x * dt;
+                    step.y = cosf(phase);
+                    step.y = step.y * dt;
+                    b->m_field70 += step.x;
+                    b->m_field74 += step.y;
+                    b->m_field78 += data->m_begin[used].m_field04 * dt;
+                    sum += data->m_begin[used].m_field04 * dt;
                     used++;
                 }
             }
@@ -3632,11 +3643,6 @@ static __inline float LengthSq_009d19b0(const float* p)
 }
 
 // The smaller of two element counts, by reference.
-static __inline const unsigned& MinCount_009d19b0(const unsigned& a, const unsigned& b)
-{
-    return a < b ? a : b;
-}
-
 // @ 0x009d19b0
 void nSPCreatureAnimDynamics::computeAngles(const AnimPhaseData* data)
 {
@@ -4115,7 +4121,7 @@ float Layout::AngleScale(float angle)
 }
 
 // @ 0x009d29b0
-float __stdcall DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
+float PathSection::DistanceBetween(WaypointList* v, Waypoint* cur, bool useScale)
 {
     Waypoint* begin = v->mBegin;
     int count = (int)(v->mEnd - begin);
@@ -4408,13 +4414,23 @@ struct AnimDyn {
     void   FUN_009d42b0(Obj2* p);                   // 0x009d42b0
 };
 
+struct SlotTimes_s009d2dd0 {
+    float time0, time1;
+    __forceinline SlotTimes_s009d2dd0(float a, float b) : time0(a), time1(b) {}
+    __forceinline SlotTimes_s009d2dd0& operator=(const SlotTimes_s009d2dd0& o) { time0 = o.time0; time1 = o.time1; return *this; }
+};
+// The slot array of the owner: its first member is the start of the items (0x108 bytes each).
+struct SlotItems_s009d2dd0 {
+    uint8_t* mpBegin;
+    __forceinline uint8_t* operator[](int i) const { return mpBegin + i * 0x108; }
+};
 // @ 0x009d2dd0
 void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
 {
-    Waypoint* begin = v->mBegin;
-    int count = (int)(v->mEnd - begin);
-    Waypoint* cur = begin;
-    for (int i = 0; i < count; ++i, ++cur) {
+    const uint32_t count = (uint32_t)(v->mEnd - v->mBegin);
+    Waypoint* const begin = v->mBegin;
+    for (uint32_t i = 0; i < count; ++i) {
+        Waypoint* cur = begin + i;
         if ((*cur->bone)->mChildCount == 0) {
             mFirstFree = (uint32_t)(cur - begin);
             break;
@@ -4422,27 +4438,27 @@ void PathSection::Setup(WaypointList* v, Waypoint* a, Waypoint* b)
     }
     mStart = (uint32_t)(a - begin);
     mEnd = (uint32_t)(b - begin);
-    uint8_t* items = mOwner->mItems;
-    uint8_t* item0 = (uint8_t*)(mSlots->a * 0x108 + items);
-    if (a != b) {
-        float len = ComputeLength(v, a, b);
-        float* item1 = (float*)(mSlots->b * 0x108 + 0xa8 + items);
-        float f = kLenToTime0 * len;
-        item1[1] = kLenToTime1 * len;
-        item1[0] = f;
-        *(float*)(item0 + 0xa8) = f;
-        *(float*)(item0 + 0xac) = item1[1];
-        AssignWeights(v, a, b);
+    const SlotItems_s009d2dd0& slots = *(const SlotItems_s009d2dd0*)&mOwner->mItems;
+    uint8_t* item0 = slots[mSlots->a];
+    uint8_t* const items = slots.mpBegin;
+    if (a == b) {
+        bool flag;
+        uint8_t** p;
+        uint8_t* q;
+        if (item0 && (p = *(uint8_t***)(item0 + 200)) != 0 && (q = *p) != 0)
+            flag = *(bool*)(q + 0x3f5);
+        else
+            flag = false;
+        float r = DistanceBetween(v, a, flag);
+        *(float*)(item0 + 0xa8) = r;
+        *(float*)(item0 + 0xac) = r;
         return;
     }
-    bool flag;
-    if (item0 == 0 || *(uint8_t***)(item0 + 200) == 0 || **(uint8_t***)(item0 + 200) == 0)
-        flag = false;
-    else
-        flag = (**(uint8_t***)(item0 + 200))[0x3f5] != 0;
-    float r = DistanceBetween(v, a, flag);
-    *(float*)(item0 + 0xa8) = r;
-    *(float*)(item0 + 0xac) = r;
+    const float len = ComputeLength(v, a, b);
+    SlotTimes_s009d2dd0& times = *(SlotTimes_s009d2dd0*)(items + mSlots->b * 0x108 + 0xa8);
+    times = SlotTimes_s009d2dd0(kLenToTime0 * len, kLenToTime1 * len);
+    *(SlotTimes_s009d2dd0*)(item0 + 0xa8) = times;
+    AssignWeights(v, a, b);
 }
 
 // @ 0x009d2f50

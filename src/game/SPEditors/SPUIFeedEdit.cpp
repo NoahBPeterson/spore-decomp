@@ -1367,11 +1367,15 @@ struct TaskNodeVec {                                                       // ve
         mpEnd -= last - first;
     }
 };
-struct SimPalette {
+struct SimPaletteObject {
     void*    mpVtbl00;    // +0x00
     int      mPad04;      // +0x04
+};
+struct SimPaletteListener {
     void*    mpVtbl08;    // +0x08
     void*    mpVtbl0c;    // +0x0c
+};
+struct SimPalette : SimPaletteObject, SimPaletteListener {
     Handler* mpHandler10; // +0x10
     int      mH14;        // +0x14
     int      mH18;        // +0x18
@@ -1512,13 +1516,18 @@ struct Row {                         // element of Category::rows (+0x34/+0x38 =
     void* GetItem(int i);            // 0x005cae30
 };
 struct RowCell { Row* row; int pad; };
+struct RowVector {
+    RowCell* mpBegin;
+    RowCell* mpEnd;
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
 struct Category : EA::UTFWin::IWindow {              // cSPPalette
     char    pad4[0x84];
-    RowCell* rowsBegin;              // +0x88
-    RowCell* rowsEnd;                // +0x8c
+    RowVector rows;                  // +0x88
     bool Init(const void* key, int a, int b, int c, int d, int e, int f);   // 0x005c6340 (ret 0x1c)
     void AddRowLike(int src);        // 0x005c50b0
     Row* GetRow(int i);              // 0x005c2e50
+    int GetRowCount() const { return (int)rows.size(); }
 };
 struct PaletteUI_s00ed_37c0 : EA::UTFWin::IWindow {             // cSPPaletteUI (0x6c)
     PaletteUI_s00ed_37c0();                     // 0x005cb3b0
@@ -1548,7 +1557,22 @@ struct Obj34Fields {
     char  pad1a[0x17];
     char  b31;
 };
-struct DocRC { void* vt; int rc; };
+struct DocRC {
+    virtual ~DocRC();
+    int rc;
+    int AddRef() { return ++rc; }
+    int Release()
+    {
+        int n = rc - 1;
+        rc = rc - 1;
+        if (n == 0) {
+            rc = 1;
+            delete this;
+            return 0;
+        }
+        return n;
+    }
+};
 struct ItemUI : EA::UTFWin::IWindow { uint32_t pad[8]; ItemUI(EA::UTFWin::IWindow* item); };                 // 0x00ece870 (0x24)
 struct AvatarUI : EA::UTFWin::IWindow {
     uint32_t pad[14];
@@ -1563,16 +1587,17 @@ struct CallbackBase {                                        // EA::CallbackSyst
     virtual ~CallbackBase();
 };
 class Scn;
+extern "C" void __cdecl FUN_00ed1cf0(char* p, int a, int b) throw(...);  // 0x00ed1cf0
 struct ScnCallback : CallbackBase {
-    Scn*  owner;     // +0x24
-    void* fn;        // +0x28
-    int   extra;     // +0x2c
-    ScnCallback(Scn* o) : CallbackBase(0, 0, 0x16, 0, 2, 0, 0)
+    typedef void (SimPalette::*Method)(int, void*);
+    SimPalette* owner;     // +0x24
+    Method      method;    // +0x28
+    ScnCallback(Method m, SimPalette* o, int period, int jitter, int proc, int timeType)
+        : CallbackBase(0, 0, period, jitter, proc, timeType, 0)
     {
-        fn = (void*)0x00ed33f0;
-        extra = 0;
+        method = m;
         owner = o;
-        Set((void*)0x00ed1cf0, this, 0);
+        Set((void*)&FUN_00ed1cf0, this, 0);
     }
     virtual ~ScnCallback() {}
 };
@@ -1612,7 +1637,6 @@ public:
     PalVec     vecB;                  // +0x70
 
     void Finish();                    // 0x00ed3a00
-    void SelectCategory(Category* cat, int one);   // 0x00ed3120 (ret 8)
     bool Setup();                     // 0x00ed3c00
 };
 struct ScnRecBody {                 // helper view (ecx == ProcessMessage this - 8)
@@ -5666,16 +5690,9 @@ __declspec(noinline) bool Scn::Setup()
         DocRC* doc = (DocRC*)reinterpret_cast<Globals*&>(gpGlobalUI)->sub->doc;
         DocRC* old = (DocRC*)o->doc;
         if (doc != old) {
-            if (doc) doc->rc = doc->rc + 1;
+            if (doc) doc->AddRef();
             o->doc = (EA::UTFWin::IWindow*)doc;
-            if (old) {
-                int n = old->rc - 1;
-                old->rc = n;
-                if (n == 0) {
-                    old->rc = 1;
-                    ((void(__thiscall*)(void*, int))(*(void***)old)[0])(old, 1);
-                }
-            }
+            if (old) old->Release();
         }
         if (o->f10) {
             EA::UTFWin::IWindow* p = o->f10;
@@ -5704,19 +5721,16 @@ __declspec(noinline) bool Scn::Setup()
         } else {
             continue;
         }
-        if ((cat->rowsEnd - cat->rowsBegin) < limit) {
+        if (cat->GetRowCount() < limit) {
             int last = 0;
-            for (int k = 0; ; ++k) {
-                int cur = (int)(cat->rowsEnd - cat->rowsBegin);
-                if (k >= MaxRef(limit, cur)) break;
-                if (k < (int)(cat->rowsEnd - cat->rowsBegin)) {
+            for (int k = 0; k < MaxRef(limit, cat->GetRowCount()); ++k) {
+                if (k < cat->GetRowCount())
                     last = k;
-                } else {
+                else
                     cat->AddRowLike(last);
-                }
             }
         }
-        for (int r = 0; r < (cat->rowsEnd - cat->rowsBegin); ++r) {
+        for (int r = 0; r < cat->GetRowCount(); ++r) {
             Row* row = cat->GetRow(r);
             for (int j = 0; j < (row->itemsEnd - row->itemsBegin); ++j) {
                 void* it = row->GetItem(j);
@@ -5735,9 +5749,9 @@ __declspec(noinline) bool Scn::Setup()
         }
     }
 
-    SelectCategory(ui2->GetCategory(ui2->FindCategoryIndex()), 1);
+    ((SimPalette*)this)->UpdateCategory((CategoryUI*)((PaletteCtrl*)ui2)->GetCategoryUI(((cSPPaletteUI_s00ed_4200*)ui2)->FindCategoryIndex()), 1);
 
-    callback = new ("Simulator/Scenario/CastPanel", 0, 0, 0, 0) ScnCallback(this);
+    callback = new ("Simulator/Scenario/CastPanel", 0, 0, 0, 0) ScnCallback(&SimPalette::RemoveCategory, (SimPalette*)this, 0x16, 0, 2, 0);
 
     AvatarUI* av = new ("Simulator/Scenario/AvatarUI", 0, 0, 0, 0) AvatarUI();
     AssignRef<1, 2>(avatarUI, av);
@@ -7841,6 +7855,11 @@ void PanelCallout::Dispatch(unsigned unused, unsigned selected)
     if (is1b) { ((Panel_s00ed_6720*)((char*)this - 0xc))->SelectionChanged(1); }
 }
 
+typedef int (__thiscall* E366Fn)(cSphere*, int);
+struct Pad0c { uint32_t pad[3]; };
+struct Base0c { int x; };                            // the callout as a base class at +0x0c
+struct Deriv0c : Pad0c, Base0c {};
+
 // @ 0x00ed76e0
 void Panel::FUN_00ed76e0(int mode)
 {
@@ -7850,82 +7869,82 @@ void Panel::FUN_00ed76e0(int mode)
     if (sim == 0)
         return;
     mCallout.mMode = mode;
-    int sel = mode;
 
     if (mode == 1) {
         if (sim->f3b920()) {
-            FUN_00809db0(&mCallout, &g_15ac19c);
+            FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &g_15ac19c);
             mCallout.mKey = g_15ac19c.a;
-            return;
+        } else {
+            ShowCallout();
         }
-        ShowCallout();
         return;
     }
 
+    int state;
     Key12 key;
-
-    if (sim->Classify(&mode)) {
-        bool high = sim->f3b950();
-        int idx = sel - 2;
-        key.a = 0; key.b = 0; key.c = 0;
-        if (high) {
-            switch (idx) {
-            case 0: key = g_15ac190; break;
-            case 1: key = g_15ac1cc; break;
-            case 2: key = g_15ac208; break;
-            case 3: key = g_15ac238; break;
-            case 4: case 5: key = g_15ac268; break;
+    if (sim->Classify(&state)) {
+        if (sim->f3b950()) {
+            key.a = 0; key.b = 0; key.c = 0;
+            switch (mode) {
+            case 2: key = g_15ac190; break;
+            case 3: key = g_15ac1cc; break;
+            case 4: key = g_15ac208; break;
+            case 5: key = g_15ac238; break;
+            case 6: case 7: key = g_15ac268; break;
             }
+            FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &key);
+            mCallout.mKey = key.a;
         } else {
-            switch (idx) {
-            case 0: case 1: ((Panel_s00ed_6720*)this)->SelectionChanged(0); return;
-            case 2: key = g_15ac1f0; break;
-            case 3: key = g_15ac220; break;
-            case 4: case 5: key = g_15ac250; break;
+            key.a = 0; key.b = 0; key.c = 0;
+            switch (mode) {
+            case 4: key = g_15ac1f0; break;
+            case 5: key = g_15ac220; break;
+            case 6: case 7: key = g_15ac250; break;
+            case 2: case 3: ((Panel_s00ed_6720*)this)->SelectionChanged(0); return;
             }
+            FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &key);
+            mCallout.mKey = key.a;
         }
-        FUN_00809db0(&mCallout, &key);
-        mCallout.mKey = key.a;
         return;
     }
 
     key.a = 0; key.b = 0; key.c = 0;
-    int hint = _E366(mode);
-    switch (sel)
-    {
+    int hint = ((E366Fn)&_E366)(sim, state);
+    bool hasKey = false;
+    switch (mode) {
+    case 4:
+        key = g_15ac1fc;
+        hasKey = true;
+        break;
+    case 5:
+        key = g_15ac22c;
+        hasKey = true;
+        break;
+    case 6: case 7:
+        key = g_15ac25c;
+        hasKey = true;
+        break;
     case 3:
-        if (mode == 5) { ShowCallout(); return; }
+        if (state == 5) { ShowCallout(); return; }
         /* fall through */
     case 2:
-        if (mode == 4 && mCallout.mpVerbTray != 0)
+        if (state == 4 && mCallout.mpVerbTray != 0)
             mCallout.mpVerbTray->SetSelected(1);
         if (hint != 0)
             ((cUIHints*)::SP::HintManager())->ShowHint(hint);
         mCallout.mMode = 0;
         return;
-
-    case 4:
-        key = g_15ac1fc;
-        if (!sim->f3b920()) { ShowCallout(); return; }
-        break;
-
-    case 5:
-        key = g_15ac22c;
-        if (!sim->f3b920()) { ShowCallout(); return; }
-        break;
-
-    case 6: case 7:
-        key = g_15ac25c;
-        if (!sim->f3b920()) { ShowCallout(); return; }
-        break;
     }
 
+    if (hasKey && !sim->f3b920()) {
+        ShowCallout();
+        return;
+    }
     if (key.a != 0) {
         cUIHint* h = ((cUIHints*)::SP::HintManager())->FindByID(hint);
-        cNotifyTarget* t = StatusDisplay()->GetTarget();
-        if (h == 0) t->SetText(kEmptyString16, 0);
-        else        t->SetText(h->mText.GetText(), 0);
-        FUN_00809db0(&mCallout, &key);
+        if (h != 0) StatusDisplay()->GetTarget()->SetText(h->mText.GetText(), 0);
+        else        StatusDisplay()->GetTarget()->SetText(kEmptyString16, 0);
+        FUN_00809db0(static_cast<Base0c*>((Deriv0c*)this), &key);
         mCallout.mKey = key.a;
     }
 }
@@ -7938,10 +7957,6 @@ bool PanelHandler::DoMessage(IWindow_s00ed_74f0* w, const Message* msg)
         return false;
     if (msg->type == 0x287259f6)
     {
-        typedef int (__thiscall* E366Fn)(cSphere*, int);
-        struct Pad0c { uint32_t pad[3]; };
-        struct Base0c { int x; };
-        struct Deriv0c : Pad0c, Base0c {};
         switch (msg->source->GetControlID())
         {
         case 0x10f366e:

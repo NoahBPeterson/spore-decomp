@@ -583,84 +583,93 @@ uint32_t PlaySound(const char* name, RetailCreatureInstanceData* creature, uint3
     }
     return handle;
 }
+
+inline context_target::context_target(unsigned long typeAndFlags, unsigned long query)
+    : TypeAndFlags(typeAndFlags), Query(query), Reserved(0)
+{
+}
 }  // namespace nSPCreatureAnim
 
 // @ 0x009a5650
 namespace nSPCreatureAnim {
 uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_t unused, uint32_t* owner, uint32_t targetId, int altTargetId, int* outLoc, int* outLoc2, uint8_t* outByte)
 {
-    uint32_t r;
-    uint32_t vec[4];
-    switch (flags & 0xf) {
+    creature_instance_data* const creature = reinterpret_cast<creature_instance_data*>(owner);
+    uint32_t count;
+    const uint32_t kind = flags & 0xf;
+    switch (kind) {
+    case 0:
+        count = 0;
+        break;
     case 1:
-        *outLoc = (int)owner;
-        /* fall through */
+        *outLoc = (int)creature;
+        count = 1;
+        break;
     case 9:
-        r = 1;
+        count = 1;
         break;
     case 2:
-        *outLoc = (int)owner;
+        *outLoc = (int)creature;
         *outLoc2 = targetId;
-        r = 1;
+        count = 1;
         break;
     case 3:
-        *outLoc = (int)owner;
-        r = (altTargetId != -1) ? 1u : 0u;
+        *outLoc = (int)creature;
         *outLoc2 = altTargetId;
+        count = altTargetId != -1;
         break;
-    case 4:
-        *outLoc = (int)owner;
-        vec[0] = contextPair[0];
-        vec[1] = contextPair[1];
+    case 4: {
+        *outLoc = (int)creature;
+        const context_target target(contextPair[0], contextPair[1]);
         *outByte = 1;
-        vec[2] = 0;
-        vec[3] = 0;
-        r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, *reinterpret_cast<const creature_static_data_s009b2340*>(*owner), *reinterpret_cast<const context_target*>(vec), 0, false);
+        const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(creature));
+        count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, target, 0, false);
         break;
+    }
     case 5:
     case 6:
     case 7:
-        if (owner[0x9d] != 2) {
-            r = ~(flags >> 0xe) & 1;
-            break;
-        }
-        {
-            int loc = owner[0xa5];
-            *outLoc = loc;
-            if (loc == 0) { r = 0; break; }
-            if ((flags & 0xf) == 7) { r = 1; break; }
-            vec[0] = owner[0xa6];
-            vec[1] = owner[0xa7];
-            vec[2] = owner[0xa8];
-            vec[3] = owner[0xa9];
-            if ((flags & 0xf) == 6) {
-                vec[0] = contextPair[0];
-                vec[1] = contextPair[1];
-                vec[2] = 0;
-                vec[3] = 0;
+        if (creature->TargetMode == creature_instance_data::TARGET_CREATURE) {
+            *outLoc = (int)creature->TargetCreature.mpObject;
+            if (*outLoc == 0) {
+                count = 0;
+            } else if (kind == 7) {
+                count = 1;
+            } else {
+                context_target target = creature->TargetContext;
+                if (kind == 6)
+                    target = context_target(contextPair[0], contextPair[1]);
+                *outByte = 1;
+                const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(*outLoc));
+                count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, target, 0, false);
             }
-            *outByte = 1;
-            r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, **reinterpret_cast<const creature_static_data_s009b2340**>(*outLoc), *reinterpret_cast<const context_target*>(vec), 0, false);
+        } else {
+            count = ~(flags >> 14) & 1;
         }
         break;
     case 8:
-        if (owner[0x9d] != 2) { r = 1; break; }
-        {
-            int loc = owner[0xa5];
-            *outLoc = loc;
-            if ((flags & 0x4000) == 0 && loc != 0) {
-                *outByte = 1;
-                r = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, **reinterpret_cast<const creature_static_data_s009b2340**>(*outLoc), *reinterpret_cast<const context_target*>(owner + 0xa6), 0, false);
-                break;
+        if (creature->TargetMode == creature_instance_data::TARGET_CREATURE) {
+            if ((flags & 0x4000) == 0) {
+                *outLoc = (int)creature->TargetCreature.mpObject;
+                if (*outLoc != 0) {
+                    *outByte = 1;
+                    const creature_static_data_s009b2340& data = *reinterpret_cast<const creature_static_data_s009b2340*>(*reinterpret_cast<uint32_t*>(*outLoc));
+                    count = EvaluateContextTargetQuery(reinterpret_cast<unsigned long*>(outLoc2), 0xff, data, creature->TargetContext, 0, false);
+                } else {
+                    count = 0;
+                }
+            } else {
+                count = 0;
             }
-            r = 0;
+        } else {
+            count = 1;
         }
         break;
     default:
-        r = 0;
+        count = 0;
         break;
     }
-    return CheckEventLocationType(flags, reinterpret_cast<creature_instance_data*>(*outLoc)) ? r : 0;
+    return CheckEventLocationType(flags, reinterpret_cast<creature_instance_data*>(*outLoc)) ? count : 0;
 }
 }  // namespace nSPCreatureAnim
 
