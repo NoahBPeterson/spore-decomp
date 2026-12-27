@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d95c40  847  (/O2 /MD /Gy /TP /arch:SSE /fp:fast) GateCitizen_Tick (behavior 0x4eff1b6 tick column); same size and same instructions as retail except one register: in the rare branch of the animation roll retail loads the table entry into edi (one nAnim for both branches), ours into eax. One shared InterruptAnimation call after the roll gives edi, but then the gate state loses ebx to the RequestMove vtable temporary and the function is 808 bytes

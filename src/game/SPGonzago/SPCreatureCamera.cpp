@@ -660,7 +660,8 @@ struct cCamView {
     void*   mp04;              // +0x004  container handle
     u8      mGap08[0x14];
     float   mF1c;              // +0x01c
-    u8      mGap20[0x18];
+    u8      mGap20[0x14];
+    float   mF34;              // +0x034
     Vector3    mF38;              // +0x038
     u8      mGap44[0x04];
     Vector3    mA48;              // +0x048
@@ -674,12 +675,18 @@ struct cCamView {
     float   mFf8;              // +0x0f8
     float   mFfc;              // +0x0fc
     float   mF100;             // +0x100
-    u8      mGap104[0x04];
+    u8      mGap104[0x01];
+    u8      mB105;             // +0x105
+    u8      mGap106[0x02];
     Vector3    mF108;             // +0x108  direction (3 floats)
     Vector3    mF114;             // +0x114
-    u8      mGap120[0x34];
+    u8      mGap120[0x1c];
+    Vector3    mF13c;             // +0x13c
+    u8      mGap148[0x0c];
     Vector4    mF154;             // +0x154
-    u8      mGap164[0x10];
+    u8      mB164;             // +0x164
+    u8      mGap165[0x03];
+    Vector3    mF168;             // +0x168
     float   mF174;             // +0x174
     float   mF178;             // +0x178
     float   mF17c;             // +0x17c
@@ -729,6 +736,7 @@ struct cCamView {
     Vector3 GetCurrentCameraPosition();
     Vector3 GetCurrentCameraFacing();
     void FUN_00d272e0();
+    void FUN_00d27810(bool smooth);
 };
 // ---- items of slice s00d26790 end
 
@@ -2955,6 +2963,55 @@ void cCamView::FUN_00d272e0()
         SELF(this)->FUN_00d263d0(0);
     else
         SELF(this)->FUN_00d263d0(2);
+}
+
+// ---- supporting types for 0x00d27810 ----
+extern float gCameraTurnRate;                                                   // 0x0169df1c
+struct Quat_s00d27810 { float x, y, z, w; Quat_s00d27810() {} };
+extern "C" Quat_s00d27810 QuaternionFromFacingAndUp_0069b600(const Vector3& facing, const Vector3& up) throw(...);  // 0x0069b600
+extern "C" Quat_s00d27810 SlerpWrap(const Vector4& a, const Quat_s00d27810& b, float t) throw(...);                                       // 0x005b26f0
+
+struct Vec_s00d27810 {
+    float x, y, z;
+    Vec_s00d27810() {}
+    Vec_s00d27810(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+};
+inline Vec_s00d27810 Subtract_s00d27810(const Vector3& a, const Vector3& b)
+{
+    Vec_s00d27810 r(b.x, b.y, b.z);
+    r.x = a.x - r.x;
+    r.y = a.y - r.y;
+    r.z = a.z - r.z;
+    return r;
+}
+inline float Dot_s00d27810(const Vector3& a, const Vector3& b) { return a.z * b.z + a.y * b.y + a.x * b.x; }
+struct QuatWords_s00d27810 { uint32_t x, y, z, w; };
+inline void Assign_s00d27810(Vector4& r, const Quat_s00d27810& q) { (QuatWords_s00d27810&)r = (const QuatWords_s00d27810&)q; }
+
+// @ 0x00d27810
+// Turns the camera to look at its target; when smoothing, by no more than this frame's share of the angle.
+void cCamView::FUN_00d27810(bool smooth)
+{
+    const float maxTurn = mF1c * gCameraTurnRate;
+    Vector3 up;
+    RotateAroundAxis(&up, &mF94, &mC70, mF34);
+    const bool isCreatureMode = SP::GetCurrentGameMode() == SP::kCreatureMode;
+    const Vector3& eye = (mB164 && isCreatureMode) ? mF168 : mF13c;
+    const Vec_s00d27810 difference = Subtract_s00d27810(mF114, eye);
+    const Vector3& toTarget = (const Vector3&)difference;
+    const float scale = 1.0f / sqrtf(toTarget.z * toTarget.z + toTarget.y * toTarget.y + toTarget.x * toTarget.x + 1e-8f);
+    Vector3 facing;
+    facing.x = toTarget.x * scale;
+    facing.y = toTarget.y * scale;
+    facing.z = toTarget.z * scale;
+    const float cosine = Dot_s00d27810(mC70, facing);
+    const float angle = acosf(SseClamp(cosine, -1.0f, 1.0f));
+    if (!mB105 && smooth && !(maxTurn >= fabsf(angle))) {
+        const Quat_s00d27810 target = QuaternionFromFacingAndUp_0069b600(facing, up);
+        Assign_s00d27810(mF154, SlerpWrap(mB60, target, SseClamp(maxTurn / angle, 0.0f, 1.0f)));
+    } else {
+        Assign_s00d27810(mF154, QuaternionFromFacingAndUp_0069b600(facing, up));
+    }
 }
 
 // @ 0x00d27a70

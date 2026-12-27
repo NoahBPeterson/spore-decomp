@@ -10,3 +10,4 @@
 00ce55a0  0  other: restored from match/slices/s00ce4e10/s00ce4e10.cpp; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast
 00ce57e0  0  other: restored from match/slices/s00ce4e10/s00ce4e10.cpp; flags: /O2 /MD /Gy /TP
 0135e000 292 property-descriptor dynamic initializer; complete, cl hoists a different constant set into ebp/ebx (immediate layout diff only) flags /O2 /MD /Gy /EHsc /TP difftest PASS 100%
+00ce3b60 8  complete, same size and instruction order as retail; three scratch registers in the food rate block are one step on in the rotation; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

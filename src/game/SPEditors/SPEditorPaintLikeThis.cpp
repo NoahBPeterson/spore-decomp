@@ -296,7 +296,7 @@ namespace SP {
 extern char g_SporepediaHintA[];                         // 0x01514bbc
 }
 namespace SP {
-extern char g_SporepediaHintB[];                         // 0x015eb84c
+extern char kFeaturePopup_PaintLikeThis[];                         // 0x015eb84c
 }
 namespace SP {
 class cPaletteObject66a0 {
@@ -595,7 +595,7 @@ bool cSPEditorPaintLikeThis_s005c_0c00::HandleUIMessage(IWindow_s005e_e480* wind
   if (msg->mType == 0x287259f6 && msg->mpSource->GetWindowType() == 0x1040) {
     if (AppProperties()->mpValues->mbGalacticAdventures && ((SP::IConfigManager*)SP::ConfigManager())->GetValue(0x604a561)) {
       mShowingHint = 1;
-      FUN_00809db0(g_SporepediaHintA, g_SporepediaHintB);
+      FUN_00809db0(g_SporepediaHintA, kFeaturePopup_PaintLikeThis);
       return true;
     }
     LaunchSporepedia();
@@ -910,7 +910,7 @@ void cSPEditorPaintLikeThis_s005c_0c00::Init(cSPPaletteInfo_s005c_0c00* info, IW
 }  // namespace SP
 
 // globals this file uses, with the values the game starts with
-namespace SP { char g_SporepediaHintB[940]; }  // 0x015eb84c
+namespace SP { char kFeaturePopup_PaintLikeThis[940]; }  // 0x015eb84c
 
 // ---- items of slice s005c6340 for Cast (verbatim stand-ins, so the base Cast inlines exactly as in the slice)
 namespace SP {

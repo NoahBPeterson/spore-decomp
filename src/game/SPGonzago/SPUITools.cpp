@@ -1526,23 +1526,110 @@ bool cToolsPanelLeft::PopulateLeft(uint32_t nMessage, cToolsEvent* pEvent)
     return false;
 }
 
+struct SpUIntVector { __declspec(noalias) void DoInsertValue(unsigned int* position, const unsigned int& value); };   // 0x004558a0
+unsigned char SetWindowIconFromResource(UIWindowInterface* w, const EA::ResourceMan::Key* res, int idx);  // 0x00807cb0
+char SetWindowIconStyles(UIWindowInterface* w, int colors, int count);                             // 0x00806b20
+bool __fastcall FUN_00e0a870(cPaletteGrid* grid, void* edx, const EA::ResourceMan::Key* key, uint32_t count, int* array);
+struct VecMgr_s00e0_9c90 { int At(int i); };                                                      // 0x00e09c90
+namespace SP {
+extern "C" bool GetPropertyAsKey_006a1250(cPropertyList const* list, unsigned int key, EA::ResourceMan::Key* out) throw(...);  // 0x006a1250
+}
+namespace EA { namespace Locale { int SetNumberString(int64_t value, wchar_t* pBuffer, int bufferCapacity); } }   // 0x00881ae0
+namespace SP { bool GetPropertyAsUint32Array(cPropertyList const* list, unsigned int id, unsigned int& count, unsigned int*& values); }   // 0x006a0840
+extern const EA::ResourceMan::Key kToolRowLayout;                  // 0x015b9774
+extern const EA::ResourceMan::Key kEmptyToolIcon;                  // 0x015b975c
+extern unsigned int kDefaultToolColors[];                          // 0x015b9630
+extern unsigned int kForSaleToolColors[];                          // 0x015b962c
+namespace ToolPanel {
+enum { kFeedSeparator = 0x140b116f };                              // an entry that ends a row
+struct RowSizes {                                                 // eastl::vector<unsigned int, sp_vector_allocator>
+    unsigned int* mpBegin;
+    unsigned int* mpEnd;
+    unsigned int* mpCapacity;
+    uint32_t      mAllocator[2];
+    __forceinline RowSizes() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    __forceinline ~RowSizes() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    __forceinline void push_back(const unsigned int& value)
+    {
+        if (mpEnd < mpCapacity)
+            new (mpEnd++) unsigned int(value);
+        else
+            ((SpUIntVector*)this)->DoInsertValue(mpEnd, value);
+    }
+    __forceinline uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+struct ToolGrid {                                                 // cToolWindow::mSub44
+    __forceinline bool Layout(const EA::ResourceMan::Key& key, uint32_t rows, unsigned int* sizes)
+    {
+        return ((bool (__thiscall*)(ToolGrid*, const EA::ResourceMan::Key*, uint32_t, int*))&FUN_00e0a870)(this, &key, rows, (int*)sizes);
+    }
+    __forceinline cSPUILayout* At(int index) { return (cSPUILayout*)((VecMgr_s00e0_9c90*)this)->At(index); }
+};
+}
+
 // @ 0x0107b760
+// Fills the panel on the right with the current category's tools, a row for each run between separators.
 void cSPUITools_s0107_b260::PopulateRight()
 {
-    cPropertyList* pProperty = 0;
-    uint32_t nTool = 0;
-    uint32_t nAvailability = 0;
-
-    SP::cIPropertyManager* pManager = SP::PropertyManager();
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
-    }
-    pManager->GetPropertyList(0x30608f0b, nTool, &pProperty);
-    SP::GetToolAvailability(pProperty, &nTool, &nAvailability);
-    if (pProperty != 0) {
-        pProperty->Release();
-        pProperty = 0;
+    using namespace ToolPanel;
+    Elem_s0107_afa0* const category = ((Widget_s0107_afa0*)this)->mpCurrent.get();
+    if (category) {
+        int count = 0;
+        FeedCategoryRef_s0107_afa0* entries;
+        category->GetEntries(&count, &entries);
+        RowSizes rows;
+        int start = 0;
+        for (int i = 0; i < count; ++i) {
+            if (entries[i].mnId == kFeedSeparator) {
+                rows.push_back(i - start);
+                start = i + 1;
+            }
+        }
+        rows.push_back(count - start);
+        ToolGrid* const grid = (ToolGrid*)&mSub44;
+        if (grid->Layout(kToolRowLayout, rows.size(), rows.mpBegin)) {
+            for (int i = 0, slot = 0; i < count; ++i) {
+                if (entries[i].mnId != kFeedSeparator) {
+                    PropertyListRef tool;
+                    SP::PropertyManager()->GetPropertyList(entries[i].mnId, 0x30608f0b, tool.AsOut());
+                    uint32_t status = 0;
+                    int stock = -1;
+                    SP::GetToolAvailability(tool.mpObject, &status, (uint32_t*)&stock);
+                    EA::UTFWin::IWindow* const window = (EA::UTFWin::IWindow*)grid->At(slot++)->FindWindowByID(0x5f0be78, true);
+                    window->SetId(entries[i].mnId);
+                    window->SetCommandId(0x51aff90);
+                    int colorCount = 1;
+                    unsigned int* colors = kDefaultToolColors;
+                    if (status != 0) {
+                        EA::ResourceMan::Key icon(0, 0, 0);
+                        SP::GetPropertyAsKey_006a1250(tool.mpObject, 0x3068d95c, &icon);
+                        icon.mType = 0x2f7d0004;
+                        SetWindowIconFromResource((UIWindowInterface*)window, &icon, 0);
+                        SP::GetPropertyAsUint32Array(tool.mpObject, 0xadc0291e, (unsigned int&)colorCount, colors);
+                        window->SetFlag(2, true);
+                    } else {
+                        SetWindowIconFromResource((UIWindowInterface*)window, &kEmptyToolIcon, 0);
+                        window->SetFlag(2, false);
+                    }
+                    if (status == kStatusForSale) {
+                        colorCount = 1;
+                        colors = kForSaleToolColors;
+                    }
+                    SetWindowIconStyles((UIWindowInterface*)window, (int)colors, colorCount);
+                    window->GetChild(0x6565a88, false)->SetFlag(1, status == kStatusForSale);
+                    window->GetChild(0x6565a90, false)->SetFlag(1, status == kStatusUnavailable);
+                    EA::UTFWin::IWindow* const owned = window->GetChild(0x67388a8, false);
+                    owned->SetFlag(1, status == kStatusOwned && stock < 0);
+                    EA::UTFWin::IWindow* const number = window->GetChild(0x678aec0, false);
+                    number->SetFlag(1, status == kStatusOwned && stock >= 0);
+                    if (stock >= 0) {
+                        wchar_t text[8];
+                        EA::Locale::SetNumberString(stock, text, 8);
+                        number->SetText(text);
+                    }
+                }
+            }
+        }
     }
 }
 

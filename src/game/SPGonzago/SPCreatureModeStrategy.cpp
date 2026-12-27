@@ -1,3 +1,4 @@
+#include "SPGonzago/NestCallees.h"
 #include "vector_copy.h"
 // src/game/SPGonzago/SPCreatureModeStrategy.cpp -- migrated from slice(s) s00d39670, s00d39360, s00d391d0, s00d38f40, s00d38a30, s00d48010, s00d41a70, s00d41560, s00d3c970, s01364b20, s00d47630, s00d463a0, s00d425f0, s00d40930, s00d3f9e0, s00d3d870, s00d3b920, s00d3a830, s00d38930, s00d377f0, s00d2dd20, s00b8c330 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureModeStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -160,6 +161,7 @@ struct cGameNounManager_s00b1_f9c0 {  // defined in SPGonzago/SmallFunctions.cpp
 };
 struct cPlanetModel_s00b7_ea80 {  // defined in SPGonzago/SPPlanetModel.cpp
     rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*);  // 0x00b7f190
+    rw::math::fpu::QuaternionTemplate<float, 0>* BuildSurfaceOrientation_2(rw::math::fpu::QuaternionTemplate<float, 0>*, Vec3 const*, Vec3 const*);  // 0x00b7f1f0
 };
 struct cCreature_s00c0_2c70 {  // defined in SPGonzago/SmallFunctions.cpp
     int GetValue2c70();  // 0x00c02c70
@@ -261,6 +263,7 @@ struct cNearNoun {  // defined in SPGonzago/SPNest.cpp
 }; }
 namespace SP {
 struct cPlayer_s00c7_7380 {  // defined in SPGonzago/SPPlayer.cpp
+    bool GetFlagValue(unsigned int, int*);  // 0x00c77380
     void AddToSet(unsigned int const*);  // 0x00c78420
     bool HasEntryInSet(unsigned int const*);  // 0x00c77c50
 }; }
@@ -276,6 +279,7 @@ struct cCreatureDisplayStrategy {  // defined in SPGonzago/SPCreatureDisplayStra
 struct cSPDramaManager_s00d4_d5c0 {  // defined in SPGonzago/SPDramaManager.cpp
     void ConsumeDramaEvents(unsigned int);  // 0x00d4d5c0
     void ConsumeAllDramaEvents();  // 0x00d4d6c0
+    void TriggerDramaEvent(unsigned int, unsigned int);  // 0x00d4d790
 };
 struct cMinimapOverlay {  // defined in SPGonzago/SPUIMinimapWin.cpp
     AutoRefCountEvent* FindEvent(unsigned int);  // 0x00e0df30
@@ -396,7 +400,7 @@ extern "C" bool __fastcall FUN_00c0b7a0(CB*) throw(...);
 extern "C" void __fastcall FUN_00c0b950(CB*) throw(...);
 void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*);
 extern "C" char* __fastcall FUN_00c0bc00(CB*) throw(...);
-struct CCB_s00c0_ce80 { void cff0(int); };  // 0x00c0cff0
+struct CCB_s00c0_ce80 { void cff0(int); void d9b0(); };  // 0x00c0cff0
 void __cdecl FUN_00c0d3a0(int);
 struct cMission_s00c2_e7a0 { void* FUN_c2e7a0(); };  // 0x00c2e7a0
 namespace SP { class cInteractiveOrnament { public: bool SetNextDestructedState(); void SetLifetime(float, bool); }; }
@@ -8650,6 +8654,225 @@ void FUN_00d40e70(void)
     void* posC = parent ? (char*)parent + 0xc0 : 0;
     cActionTarget targetC(posC);
     ((cTriggerMgr_s00d4_0930*)GetTriggerMgr_s00d4_0930())->PostAction(0x927b68d9, &targetC, handle);
+}
+
+// ---- 0x00d40ff0 ----
+namespace SP {
+extern "C" void* ShadowWorld() throw(...);                                                                 // 0x0067cb20
+void SetupHatchAtNest();                                                                    // 0x00d40ff0
+bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values);   // 0x006a07d0
+extern const float kEffectFade;                                                              // 0x01488874
+}
+struct DramaMgr { void Trigger(unsigned int eventType, unsigned int unused); };              // 0x00d4d790
+unsigned int __stdcall SP_CreatePlanetAndSnap(unsigned int a, unsigned int b);               // 0x00c69bc0 (thiscall here: it hands ecx on)
+struct cPosseSim_s00d40ff0 { void FUN_00d52e40(int); };                                       // 0x00d52e40
+extern cSPVector3 gStoredDirection;                                                          // 0x0169e3b4
+
+namespace HatchAtNest {
+struct cPosition {
+    float x, y, z;
+    cPosition() {}
+    explicit cPosition(const cVec3* p) : x(p->x), y(p->y), z(p->z) {}
+};
+typedef cPosition* (__thiscall* SnapToGround)(void* nest, cPosition* result, const cPosition* position);
+typedef rw::math::fpu::QuaternionTemplate<float, 0> cOrientation;
+struct NestShadowWorld {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28();
+    virtual void SetEffect(uint32_t effectID, int value);         // +0x2c
+};
+struct cBody {                                                    // the ISpatial part of a creature
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual const cPosition* GetDirection();                      // +0x30
+    virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void SetScale(float scale);                           // +0x40
+    virtual void SetTransform(const cPosition& position, const cOrientation& orientation);   // +0x44
+    virtual void p48(); virtual void p4c(); virtual void p50(); virtual void p54();
+    virtual bool IsOwned();                                       // +0x58
+};
+struct cAnimated { uint8_t pad00[0x80]; float mFade; };
+struct cPackAnimal {
+    virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
+    virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
+    virtual void p20(); virtual void p24(); virtual void p28(); virtual void p2c();
+    virtual void p30(); virtual void p34(); virtual void p38(); virtual void p3c();
+    virtual void p40(); virtual void p44(); virtual void p48(); virtual void p4c();
+    virtual void p50(); virtual void p54(); virtual void p58(); virtual void p5c();
+    virtual void p60(); virtual void p64(); virtual void p68(); virtual void p6c();
+    virtual void p70(); virtual void p74(); virtual void p78(); virtual void p7c();
+    virtual void p80(); virtual void p84(); virtual void p88(); virtual void p8c();
+    virtual void p90(); virtual void p94(); virtual void p98(); virtual void p9c();
+    virtual void pa0(); virtual void pa4(); virtual void pa8();
+    virtual void SetVisible(bool visible);                        // +0xac
+    virtual void pb0(); virtual void pb4(); virtual void pb8();
+    virtual void StopMoving();                                    // +0xbc
+    virtual void pc0(); virtual void pc4();
+    virtual void Kill(int reason);                                // +0xc8
+    virtual void SetTarget(void* target);                         // +0xcc
+    virtual void pd0(); virtual void pd4(); virtual void pd8(); virtual void pdc();
+    virtual void pe0(); virtual void pe4();
+    virtual void SetEditorMode(int mode);                         // +0xe8
+    uint8_t    pad004[0xc0 - 4];
+    cBody      mBody;                                             // +0xc0
+    uint8_t    pad0c4[0x135 - 0xc4];
+    bool       mbIsInPosse;                                       // +0x135
+    uint8_t    pad136[0xb54 - 0x136];
+    cAnimated* mpAnimated;                                        // +0xb54
+    uint32_t   mFlags;                                            // +0xb58
+};
+struct cCreatures { cPackAnimal** mpBegin; cPackAnimal** mpEnd; };
+struct cStrategy { uint8_t pad00[0xb4]; EA::AutoRefCount<SP::cPropertyList> mpProperties; };   // +0xb4
+
+// eastl's copy of a vector<AutoRefCount<animal>>, as MissionSweep has it for missions.
+typedef EA::AutoRefCount<SP::cSPCreatureAnimal> AnimalRef;
+struct AnimalIterator {
+    AnimalRef* mIterator;
+    explicit AnimalIterator(AnimalRef* p) : mIterator(p) {}
+};
+struct CopyTag {};
+extern "C" AnimalIterator __cdecl UninitCopyRefs_00829110(AnimalIterator first, AnimalIterator last,
+                                                          AnimalIterator dest, CopyTag tag) throw(...);   // 0x00829110
+struct AnimalVector {
+    AnimalRef* mpBegin;
+    AnimalRef* mpEnd;
+    AnimalRef* mpCapacity;
+    uint32_t   mAllocator[2];
+
+    __forceinline explicit AnimalVector(const eastl::vector<AnimalRef, eastl::sp_vector_allocator>& other)
+    {
+        const uint32_t n = (uint32_t)(other.mpEnd - other.mpBegin);
+        mpBegin = n ? (AnimalRef*)::operator new[](n * sizeof(AnimalRef), "Simulator", 0, 0,
+                          "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + n;
+        CopyTag tag;
+        const AnimalIterator copied(UninitCopyRefs_00829110(AnimalIterator(other.mpBegin), AnimalIterator(other.mpEnd), AnimalIterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+    }
+    ~AnimalVector()
+    {
+        for (AnimalRef* p = mpBegin; p < mpEnd; ++p)
+            p->~AnimalRef();
+        if (mpBegin && ((uint32_t*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+}
+
+// The avatar's herd is on its way to another nest.
+static __forceinline bool IsMigrating(SP::cPlayer_s00c7_7380* player, int& value) { return player->GetFlagValue(0x514a219, &value) && value == 1; }
+
+// @ 0x00d40ff0
+// Puts the avatar and its pack in the avatar's nest as they hatch. At the brain levels listed in the mode's
+// properties the herd is ready to move on: its animals leave if another nest is wanted, and the migration
+// is shown instead of the usual fade from the egg.
+void SP::SetupHatchAtNest()
+{
+    using namespace HatchAtNest;
+
+    cPackAnimal* const avatar = (cPackAnimal*)((cGameNounManager_s00d4_0930*)NounManager_s00d4_0930())->GetAvatar();
+    SP::cHerd* const herd = (SP::cHerd*)((cAvatarPtrStub*)avatar)->FUN_00c04590();
+
+    cPosition position((const cVec3*)((SP::cNearNoun*)herd)->GetPosition());
+    {
+        cPosition snapped;
+        position = *((SnapToGround)::SP_CreatePlanetAndSnap)(herd->mpNest.get(), &snapped, &position);
+    }
+    gStoredDirection = *(const cSPVector3*)&g_fUnlockX;
+
+    cBody* const body = &avatar->mBody;
+    {
+        cOrientation orientation;
+        body->SetTransform(position, *((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(
+                                         &orientation, (const ::Vec3*)&position, (const ::Vec3*)body->GetDirection()));
+    }
+    ((NestShadowWorld*)SP::ShadowWorld())->SetEffect(0xf41bb04c, 0);
+
+    avatar->SetEditorMode(0);
+    body->SetScale(SP::kEffectFade);
+    ((::CreatureBase*)avatar)->FUN_00c02c20(0);
+    avatar->SetTarget(0);
+    avatar->StopMoving();
+    avatar->mFlags |= 0x800;
+    avatar->mpAnimated->mFade = 0.0f;
+    ((cAnimatingCreature_s00a0_27a0*)avatar->mpAnimated)->Detach(1);
+    avatar->SetVisible(true);
+    ((::CCB_s00c0_ce80*)avatar)->d9b0();
+    avatar->mbIsInPosse = true;
+    ::FUN_00c0bbe0((Simulator::cCreatureBase*)avatar);
+    avatar->mbIsInPosse = false;
+    ((mig_c6d0f0::cHerd_c6d0f0*)herd)->AddAvatarEggsInNest((const mig_c6d0f0::Vec3*)&position);
+
+    ((cPosseSim_s00d40ff0*)::PosseSim_Instance())->FUN_00d52e40(0);
+    cCreatures* const pack = (cCreatures*)((::cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
+    for (cPackAnimal **it = pack->mpBegin, **packEnd = pack->mpEnd; it != packEnd; ++it) {
+        cPackAnimal* const member = *it;
+        const float fade = SP::kEffectFade;
+        member->mbIsInPosse = false;
+        member->mBody.SetScale(fade);
+        member->SetTarget(0);
+        member->StopMoving();
+        member->SetVisible(true);
+        member->mFlags |= 0x800;
+        member->mpAnimated->mFade = 0.0f;
+    }
+    ::FUN_00d3c3b0();
+
+    int migrating = 0;
+    SP::cPlayer_s00c7_7380* const player = (SP::cPlayer_s00c7_7380*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere();
+    if (!player->GetFlagValue(0x514a219, &migrating)) {
+        int count = 0;
+        uint32_t* levels = 0;
+        if (SP::GetPropertyAsInt32Array(PointerAs<HatchAtNest::cStrategy>(SP::g_CreatureModeStrategy)->mpProperties.get(), 0x4098097, &count, (int**)&levels)) {
+            uint32_t lastLevel = 0;
+            const uint32_t level = SseRoundToInt((float)::GetTerrainHeight());
+            player->GetFlagValue(0x54fb6bf, (int*)&lastLevel);
+            bool reached = false;
+            for (int i = 0; i < count && !reached; i++)
+                reached = levels[i] > lastLevel && levels[i] <= level;
+            if (reached) {
+                ((cTerrainSphere_s00cd8070*)player)->FUN_00c79f00(0x514a219, 1);
+                ((cTerrainSphere_s00cd8070*)player)->FUN_00c79f00(0x54fb6bf, level);
+                herd->mDeactivateBrainLevel = -1;
+                herd->mActivateBrainLevel = 5;
+            }
+        }
+    }
+
+    if (player->GetFlagValue(0x514a219, &migrating)) {
+        if ((SP::cHerd*)GetDesiredAvatarHerd(0) == herd) {
+            ((Sphere_s00d40cc0*)player)->ClearFlag(0x514a219);
+            ((SP::cHerd_s00c6_a550*)herd)->SpawnAnimalsIfUnderfilled();
+        } else {
+            AnimalVector animals(herd->mHerd);
+            for (AnimalRef* it = animals.mpBegin; it != animals.mpEnd; ++it) {
+                cPackAnimal* const animal = (cPackAnimal*)it->mpObject;
+                if (!animal->mBody.IsOwned())
+                    animal->Kill(1);
+            }
+        }
+    } else {
+        ((SP::cHerd_s00c6_a550*)herd)->SpawnAnimalsIfUnderfilled();
+    }
+
+    ((::cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->ConsumeAllDramaEvents();
+    ((::DramaMgr*)DramaManagerInstance())->Trigger(4, 0);
+
+    if (!IsMigrating(player, migrating)) {
+        const int handle = ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)"CRG_Fade_From_Black_Egg", 1, 1, 0, 0, 0);
+        {
+            ((::Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x28930a2c, (int)&cActionTarget(body), handle);
+        }
+        {
+            char* const parent = (char*)((cDOMNode*)GetUIRoot())->GetParent();
+            ((::Ns00ae08b0::cTriggerMgr*)::SP::TribeRelationshipManager())->PostAction(0x927b68d9, (int)&cActionTarget(parent ? parent + 0xc0 : 0), handle);
+        }
+    } else {
+        FUN_00d40e70();
+    }
 }
 
 // ---- 0x00d43e30: loading state machine (verbatim slice s00d43e30 spelling) ----

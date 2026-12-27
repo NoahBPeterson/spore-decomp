@@ -16,3 +16,4 @@
 ../src/game/SPGonzago/SPUITools.cpp  ?FUN_000107ac10@@YGIH@Z  0107ac10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITools.cpp  ?OnMessage@cPanelMsg0c@@QAEDIPAX@Z  00e18600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUITools.cpp  ?FUN_0107afa0@Widget_s0107_afa0@@QAEXXZ  0107afa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUITools.cpp  ?PopulateRight@cSPUITools_s0107_b260@@QAEXXZ  0107b760  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

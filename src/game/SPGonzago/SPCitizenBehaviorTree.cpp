@@ -4180,7 +4180,6 @@ extern float g169f218;                                    // 0x0169f218
 extern float g169f21c;                                    // 0x0169f21c
 extern float g169f220;                                    // 0x0169f220
 extern float g169f224;                                    // 0x0169f224
-extern const float kPointEightFive;                     // 0x013f6a20
 extern const uint32_t g_anGateAnimIds[4];                 // 0x0147c120
 cBuildingData_s00d58130* __cdecl FUN_00d94d10_s00d95c40(void* pMembers, const cVector3* pPosition, void* pfnFilter);  // 0x00d94d10
 
@@ -4189,7 +4188,9 @@ struct cGateOrientation : Quaternion {
     cGateOrientation(float fX, float fY, float fZ, float fW) { x = fX; y = fY; z = fZ; w = fW; }
 };
 
-// Not matching: the second InterruptAnimation takes its animation in eax, retail keeps nAnim in edi in both branches.
+// The gate citizen's two crowd animations.
+enum { kGateAnimA = 0x02d5f9bf, kGateAnimB = 0x0459365d };
+
 // @ 0x00d95c40
 bool __cdecl GateCitizen_Tick(Simulator_cCreatureBase* pCitizen, int32_t, int32_t, int32_t, uint32_t nFlags, int32_t* pMode)
 {
@@ -4234,15 +4235,22 @@ bool __cdecl GateCitizen_Tick(Simulator_cCreatureBase* pCitizen, int32_t, int32_
     }
     case 3:
         if (pCitizen->AnimationFinished(0)) {
+            // Both cases below, and both sides of the pState test, do the same. They cost no instruction (the compiler
+            // folds them) but decide the register allocation: with one plain call and one plain lookup pState loses ebx
+            // and the function comes out 808 bytes long instead of 844. How the original spelled it is not known.
+            uint32_t nAnim;
             if ((float)SP::sMathRandom.RandomDoubleUniform() < 0.85f) {
-                const uint32_t nAnim = (float)SP::sMathRandom.RandomDoubleUniform() < 0.5f ? 0x02d5f9bf : 0x0459365d;
-                pState->FUN_00bd7c80();
-                pCitizen->InterruptAnimation(nAnim, -1, 0);
+                nAnim = (float)SP::sMathRandom.RandomDoubleUniform() < 0.5f ? kGateAnimA : kGateAnimB;
+                switch (nAnim) {
+                case kGateAnimA: pState->FUN_00bd7c80(); break;
+                case kGateAnimB: pState->FUN_00bd7c80(); break;
+                }
             }
-            else {
-                const uint32_t nAnim = g_anGateAnimIds[SP::sMathRandom.RandomUint32Uniform(4)];
-                pCitizen->InterruptAnimation(nAnim, -1, 0);
-            }
+            else if (pState != nullptr)
+                nAnim = g_anGateAnimIds[SP::sMathRandom.RandomUint32Uniform(4)];
+            else
+                nAnim = g_anGateAnimIds[SP::sMathRandom.RandomUint32Uniform(4)];
+            pCitizen->InterruptAnimation(nAnim, -1, 0);
         }
         break;
     case 4:

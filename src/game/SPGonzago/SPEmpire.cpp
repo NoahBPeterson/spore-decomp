@@ -3206,7 +3206,7 @@ struct Grid {
 struct Trading {
     __forceinline int find(const EA::ResourceMan::Key* pItem) { return (int)((PlanetCls*)this)->find((int*)pItem); }
 };
-extern "C" const EA::ResourceMan::Key g_16e2224;     // 0x016e2224
+extern "C" const EA::ResourceMan::Key kSpaceRareItemLayout;     // 0x016e2224
 
 __forceinline ItemWindow* Find(void* pLayout, unsigned int id) { return (ItemWindow*)((cSPUILayout*)pLayout)->FindWindowByID(id, true); }
 __forceinline Button* AsButton(ItemWindow* pWindow) { return pWindow ? (Button*)pWindow->Cast(0x8ed27e7a) : 0; }
@@ -3227,7 +3227,7 @@ void cEmpire_s0106_4990::Init_01064fd0()
             EA::ResourceMan::Key* pItems;
             ((Selection*)mpSelected)->Reserve(&count, &pItems);
             Grid* const pGrid = (Grid*)&m48;
-            if (pGrid->SetLayout(&g_16e2224, count)) {
+            if (pGrid->SetLayout(&kSpaceRareItemLayout, count)) {
                 for (int i = 0; i < count; ++i) {
                     ItemWindow* const pWindow = (ItemWindow*)((cSPUILayout*)((VecMgr_s00e0_9c90*)pGrid)->At(i))->FindWindowByID(0x5f02308, true);
                     AsButton(pWindow)->SetButtonState(4, pItems[i].mInstance == (unsigned int)m44);

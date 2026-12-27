@@ -114,3 +114,4 @@
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?FUN_00d95510@@YA_NPAUCreature_s00d95510@@HHHHPAURefState_s00d95510@@@Z  00d95510  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RepairBuilding_Activate@CitizenTree@SP@@YA_NPAUCreature_s00d95090@@HHIHPAUState_s00d95090@@@Z  00d95090  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?RunFromDanger_ChooseDestination@@YAXPAUWanderCreature@@PAV?$Vector3Template@M$0A@@fpu@math@rw@@1@Z  00d92990  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCitizenBehaviorTree.cpp  ?GateCitizen_Tick@@YA_NPAVSimulator_cCreatureBase@@HHHIPAH@Z  00d95c40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
