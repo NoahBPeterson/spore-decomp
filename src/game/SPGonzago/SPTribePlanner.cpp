@@ -10,6 +10,7 @@
 #include "SP/cAgentOrder.h"
 #include "SP/cSPCreatureBase.h"
 #include "SP/cPlanetModel.h"
+#include "SPGonzago/TribeToolCallees.h"
 #include "SP/cRelationshipManager.h"
 #include "SP/cTribe.h"
 #include "SP/cTribePlanData.h"
@@ -557,6 +558,7 @@ struct cTribe {
     Vec3List* GetPoints();                          // 0x00c97020
     int GetAdultPopulation();  // 0x00c8f370
     cTool* GetToolOfType(int);  // 0x00c8f6e0
+    void FUN_00c8f660(int food);  // 0x00c8f660
     int FUN_00c8f3a0();
 };
 struct cRelationshipManager {
@@ -3322,14 +3324,14 @@ void __cdecl DeactivatePlanThunk1(void* plan, int a, int b, int c, int d, SP::Pl
 // ---- supporting types for 0x00ce3b60 ----
 float __cdecl RandomRange(float a, float b);                                    // 0x00572a10
 extern float gTribeToolAngleRange;                                              // 0x0169b418
-struct Quaternion_s00ce3b60 { float x, y, z, w; };
+typedef rw::math::fpu::QuaternionTemplate<float, 0> ToolOrientation_s00ce3b60;
 struct SpatialName_s00ce3b60 { uint32_t mData[3]; };
 struct Spatial_s00ce3b60 {                                  // cSpatialObject
     VSLOTS_0_10
     virtual const Vector3& GetPosition();                    // +0x2c
     VSLOT(12) VSLOT(13)
     virtual void SetPosition(const Vector3& position);       // +0x38
-    virtual void SetOrientation(const Quaternion_s00ce3b60& orientation);   // +0x3c
+    virtual void SetOrientation(const ToolOrientation_s00ce3b60& orientation);   // +0x3c
     VSLOT(16) VSLOT(17) VSLOT(18) VSLOT(19) VSLOT(20) VSLOT(21) VSLOT(22)
     virtual const void* GetModelKey(SpatialName_s00ce3b60* key);   // +0x5c
 };
@@ -3383,16 +3385,10 @@ struct BuildToolState_s00ce3b60 {
 };
 struct PlanetModel_s00ce3b60 {                              // cPlanetModel
     void FUN_00b81a40(Vector3* out, const Vector3* center, float distance, float angle);    // 0x00b81a40
-    Quaternion_s00ce3b60* BuildSurfaceOrientation(Quaternion_s00ce3b60* out, const Vector3* position);   // 0x00b7f190
 };
-struct TribeCalls_s00ce3b60 {
-    bool GetNextPreferredTool(int& type);                    // 0x00c904b0
-    void FUN_00c8f660(int food);                             // 0x00c8f660
-    void ReserveToolsSlots(bool active);                     // 0x00c998c0
-};
-struct BundleManager_s00ce3b60 { int AddFood(float amount, void* community, int kind); };   // 0x00ac7ab0
-Archetype_s00ce3b60* __cdecl TribeArchetypeData_s00ce3b60(uint32_t archetype);  // 0x00c8ea70
-int __fastcall GetTribeDiet_s00ce3b60(Tribe_s00ce3b60* tribe);                  // 0x00c8e990
+struct COrder { int FUN_00ac7ab0(float amount, COrder* order, int kind); };      // 0x00ac7ab0 (the bundle manager's AddFood)
+void* __cdecl TribeArchetypeData(unsigned int archetype);                       // 0x00c8ea70
+uint32_t __fastcall GetTribeDiet(Tribe* tribe);                                 // 0x00c8e990
 static __forceinline cTribePlanConfiguration_s00ce_2330* ConfigurationOf_s00ce3b60(cTribePlanData_s00ce_2330* plan)
 {
     if (!plan->mpConfiguration)
@@ -3423,21 +3419,21 @@ bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int,
     cTribePlanConfiguration_s00ce_2330* const config = ConfigurationOf_s00ce3b60(plan);
     if (config->mDesiredFood + plan->mFoodRequired >= food) {
         cTribePlanConfiguration_s00ce_2330* const rates = ConfigurationOf_s00ce3b60(plan);
-        Archetype_s00ce3b60* const archetype = TribeArchetypeData_s00ce3b60(tribe->mArchetype);
+        Archetype_s00ce3b60* const archetype = (Archetype_s00ce3b60*)TribeArchetypeData(tribe->mArchetype);
         const float minimumRate =
             SP::GetPropertyFloat(archetype->mpProperties, kPropFoodRate, 0.1f);
         const float& rate = Max_s00ce3b60(minimumRate, rates->mFoodRate);
         plan->mFoodAccumulated += rate * context->mNumAdults * deltaTime;
         if (plan->mFoodAccumulated > 1.0f) {
-            ((BundleManager_s00ce3b60*)SP::BundleManager())->AddFood(plan->mFoodAccumulated, tribe->mCommunity,
-                                                                     GetTribeDiet_s00ce3b60(tribe));
+            ((COrder*)SP::BundleManager())->FUN_00ac7ab0(plan->mFoodAccumulated, (COrder*)tribe->mCommunity,
+                                                         GetTribeDiet((Tribe*)tribe));
             plan->mFoodAccumulated = 0.0f;
         }
     }
 
     if (food > plan->mFoodRequired) {
         int toolType = 0;
-        const bool canAfford = ((TribeCalls_s00ce3b60*)tribe)->GetNextPreferredTool(toolType);
+        const bool canAfford = ((cTribe_s00c9_a080*)tribe)->GetNextPreferredTool((SP::eTribeToolType&)toolType);
         if (toolType != 0) {
             const ToolData_s00ce3b60* const tool = (const ToolData_s00ce3b60*)GetToolEntry(toolType);
             plan->mFoodRequired = 0;
@@ -3451,14 +3447,14 @@ bool __cdecl FUN_00ce3b60(PlannerContext_s00ce3b60* context, int, int, int, int,
             Vector3 position;
             planet->FUN_00b81a40(&position, &tribe->mSpatial.GetPosition(), RandomRange(4.0f, 10.0f),
                                  RandomRange(0.0f, gTribeToolAngleRange));
-            Quaternion_s00ce3b60 orientation;
-            planet->BuildSurfaceOrientation(&orientation, &position);
-            ((TribeCalls_s00ce3b60*)tribe)->FUN_00c8f660(-tool->mCost);
+            ToolOrientation_s00ce3b60 orientation;
+            ((cPlanetModel_s00b7_ea80*)planet)->BuildSurfaceOrientation(&orientation, (const Vec3*)&position);
+            ((cTribe*)tribe)->FUN_00c8f660(-tool->mCost);
             TribeTool_s00ce3b60* const placed = tribe->AddTool(toolType);
             placed->SetOwner(tribe);
             placed->mSpatial.SetPosition(position);
             placed->mSpatial.SetOrientation(orientation);
-            ((TribeCalls_s00ce3b60*)tribe)->ReserveToolsSlots(false);
+            ((cTribe_s00c9_9140*)tribe)->ReserveToolsSlots(false);
             SpatialName_s00ce3b60 key;
             ((ViewManager_s00ce3b60*)SP::GameViewManager())
                 ->PlayEffect(0x014fc194, placed->mSpatial.GetPosition(), placed->mSpatial.GetModelKey(&key));

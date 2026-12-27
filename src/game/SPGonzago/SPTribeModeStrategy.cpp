@@ -7426,8 +7426,9 @@ public:
     void FUN_00cd7320(Vector3_s00cd8070);
 };
 
+struct cTerrainCameraController_b12890 { void FUN_00b12dd0(float* position, int rotation, bool instant); };   // 0x00b12dd0
+struct TribeDisplay_s00cc_dd70 { void Activate(); };                    // 0x00ccdd70
 struct cTerrainCameraController_b137d0 {
-    void FUN_00b12dd0(float* position, float* rotation, int instant);   // 0x00b12dd0
     void PushToCamera();                                                // 0x00b13b50
 };
 void InitButtonTable();                // 0x00d48a00
@@ -7557,7 +7558,7 @@ void cTribeModeStrategy::ShowTribeUI()
     cTribeStartDisplay*& display = *(cTribeStartDisplay**)&mp_240;
     if (!display) {
         AssignRef_00cd7770(display, new ("Simulator/cTribeDisplayStrategy", 0, 0, 0, 0) cTribeStartDisplay(this));
-        ((cTribeDisplayStrategy*)display)->Activate();
+        ((TribeDisplay_s00cc_dd70*)display)->Activate();
     }
     cTerrainSphere_s00cd8070* sphere = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetCurrentTerrainSphere();
     ((TribeStrategy*)display)->FUN_00cc8aa0(min_ref_s00cd8070(sphere->m10f0, sphere->m10f4) / sphere->m10f4 >= 1.0f);
@@ -7583,7 +7584,7 @@ void cTribeModeStrategy::ShowTribeUI()
     cTerrainCameraController_b137d0* camera = (cTerrainCameraController_b137d0*)SP::ActiveGameCamera();
     rw::math::fpu::Matrix33Template<float, 0> axes = RotationMatrix_00cd7770(tribe->mPositional.GetOrientation());
     rw::math::fpu::QuaternionTemplate<float, 0> result;
-    camera->FUN_00b12dd0((float*)&tribe->mPositional.GetPosition(), (float*)&cTribeStartRotation(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, &axes, 0.0f)), 1);
+    ((cTerrainCameraController_b12890*)camera)->FUN_00b12dd0((float*)&tribe->mPositional.GetPosition(), (int)&cTribeStartRotation(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, &axes, 0.0f)), true);
     camera->PushToCamera();
 
     cTribeStartMessage message(0x1c3d2e0);

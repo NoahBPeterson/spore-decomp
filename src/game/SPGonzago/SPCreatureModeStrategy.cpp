@@ -1,3 +1,4 @@
+#include "SPGonzago/NestCallees.h"
 #include "vector_copy.h"
 // src/game/SPGonzago/SPCreatureModeStrategy.cpp -- migrated from slice(s) s00d39670, s00d39360, s00d391d0, s00d38f40, s00d38a30, s00d48010, s00d41a70, s00d41560, s00d3c970, s01364b20, s00d47630, s00d463a0, s00d425f0, s00d40930, s00d3f9e0, s00d3d870, s00d3b920, s00d3a830, s00d38930, s00d377f0, s00d2dd20, s00b8c330 by tools/migrate/rewrite.py
 // Object file: SPGonzago/SPCreatureModeStrategy.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
@@ -8657,14 +8658,13 @@ void FUN_00d40e70(void)
 
 // ---- 0x00d40ff0 ----
 namespace SP {
-struct cHerd_s00c6_a550 { void SpawnAnimalsIfUnderfilled(); };                               // 0x00c6b540
-void* ShadowWorld();                                                                         // 0x0067cb20
+extern "C" void* ShadowWorld() throw(...);                                                                 // 0x0067cb20
 void SetupHatchAtNest();                                                                    // 0x00d40ff0
 bool GetPropertyAsInt32Array(const cPropertyList* list, uint32_t id, int* count, int** values);   // 0x006a07d0
 extern const float kEffectFade;                                                              // 0x01488874
 }
-struct cHerd_c6d0f0 { void AddAvatarEggsInNest(const Vec3* nestPos); };                      // 0x00c6d0f0
-struct cAnimatingCreature_s00a0_27a0 { bool Detach(int part); };                             // 0x00a02b00
+struct DramaMgr { void Trigger(unsigned int eventType, unsigned int unused); };              // 0x00d4d790
+unsigned int __stdcall SP_CreatePlanetAndSnap(unsigned int a, unsigned int b);               // 0x00c69bc0 (thiscall here: it hands ecx on)
 struct cPosseSim_s00d40ff0 { void FUN_00d52e40(int); };                                       // 0x00d52e40
 extern cSPVector3 gStoredDirection;                                                          // 0x0169e3b4
 
@@ -8674,9 +8674,14 @@ struct cPosition {
     cPosition() {}
     explicit cPosition(const cVec3* p) : x(p->x), y(p->y), z(p->z) {}
 };
-struct cNestGround { cPosition Snap(const cPosition& position); };   // 0x00c69bc0
+struct cNestGround {
+    __forceinline cPosition Snap(const cPosition& position)
+    {
+        return ((cPosition (__thiscall*)(cNestGround*, const cPosition&))::SP_CreatePlanetAndSnap)(this, position);
+    }
+};
 typedef rw::math::fpu::QuaternionTemplate<float, 0> cOrientation;
-struct cShadowWorld {
+struct NestShadowWorld {
     virtual void p00(); virtual void p04(); virtual void p08(); virtual void p0c();
     virtual void p10(); virtual void p14(); virtual void p18(); virtual void p1c();
     virtual void p20(); virtual void p24(); virtual void p28();
@@ -8786,7 +8791,7 @@ void SP::SetupHatchAtNest()
         body->SetTransform(position, *((::cPlanetModel_s00b7_ea80*)SP::PlanetModel())->BuildSurfaceOrientation_2(
                                          &orientation, (const ::Vec3*)&position, (const ::Vec3*)body->GetDirection()));
     }
-    ((cShadowWorld*)SP::ShadowWorld())->SetEffect(0xf41bb04c, 0);
+    ((NestShadowWorld*)SP::ShadowWorld())->SetEffect(0xf41bb04c, 0);
 
     avatar->SetEditorMode(0);
     body->SetScale(SP::kEffectFade);
@@ -8801,7 +8806,7 @@ void SP::SetupHatchAtNest()
     avatar->mbIsInPosse = true;
     ::FUN_00c0bbe0((Simulator::cCreatureBase*)avatar);
     avatar->mbIsInPosse = false;
-    ((cHerd_c6d0f0*)herd)->AddAvatarEggsInNest((const ::Vec3*)&position);
+    ((mig_c6d0f0::cHerd_c6d0f0*)herd)->AddAvatarEggsInNest((const mig_c6d0f0::Vec3*)&position);
 
     ((cPosseSim_s00d40ff0*)::PosseSim_Instance())->FUN_00d52e40(0);
     cCreatures* const pack = (cCreatures*)((::cGameNounManager_s00b1_f9c0*)SP::NounManager())->GetItemID();
@@ -8856,7 +8861,7 @@ void SP::SetupHatchAtNest()
     }
 
     ((::cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->ConsumeAllDramaEvents();
-    ((::cSPDramaManager_s00d4_d5c0*)DramaManagerInstance())->TriggerDramaEvent(4, 0);
+    ((::DramaMgr*)DramaManagerInstance())->Trigger(4, 0);
 
     if (!IsMigrating(player, migrating)) {
         const int handle = ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)"CRG_Fade_From_Black_Egg", 1, 1, 0, 0, 0);

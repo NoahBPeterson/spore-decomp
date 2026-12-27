@@ -204,7 +204,7 @@ namespace Simulator { struct cCreatureBase { bool CheckTargetA(void*); bool Chec
 bool __fastcall FUN_00c0bb90(Simulator::cCreatureBase*);
 void __fastcall FUN_00c0bbe0(Simulator::cCreatureBase*);
 class cCombatant;
-class Simulator_cCreatureBase { public: void* GetTargetAsCreature(); void* ApplyCombatTarget(); bool IsSlotEmpty(unsigned int nIndex); int CountValid(); bool IsFull(); unsigned int FindFirstValid(); unsigned int FindByCombatant(int nCombatant); cCombatant* GetAt(unsigned int nIndex); };
+class Simulator_cCreatureBase { public: void* GetTargetAsCreature(); void* ApplyCombatTarget(); bool IsSlotEmpty(unsigned int nIndex); int CountValid(); bool IsFull(); unsigned int FindFirstValid(); unsigned int FindByCombatant(int nCombatant); cCombatant* GetAt(unsigned int nIndex); struct cCombatantSlot* FindSlotByCombatant(int nCombatant, unsigned int* pIndex); };
 class COps_s00c0_4590 { public: void* FUN_00c04590(); };
 class cSPCreatureBase_s00c0_b750 { public: int FUN_00c0b750(); };
 class Creature_s00c0_b760 { public: int FUN_00c0b760(); };
@@ -17511,7 +17511,7 @@ bool LOUNGE_Tick(cSPCreatureBase_s00d8_dcc0* pCreature, u32 nArg1, u32 nArg2, u3
 extern int gDropItemAnimEvent;                           // 0x01590c44
 struct DecorateNestCreature : SP::cSPCreatureBase_s00d8_9430 {
     __forceinline void* const& GetNeighbours() const { return *(void* const*)((const char*)this + 0x1124); }
-    int* FindSlotByCombatant(int combatant, unsigned int* index);   // 0x00c0fa10
+    __forceinline int* FindSlotByCombatant(int combatant, unsigned int* index) { return (int*)((::Simulator_cCreatureBase*)this)->FindSlotByCombatant(combatant, index); }   // 0x00c0fa10
     bool AnimationFinished(int animation);               // 0x00c123f0
 };
 struct DecorateNestLoco : SP::VPad_s00d8_9430<11, SP::RefA> {
