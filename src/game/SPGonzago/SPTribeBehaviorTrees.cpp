@@ -16620,7 +16620,7 @@ bool TRIBE_HEAL_OTHER_Tick(cSPCreatureCitizen_s00db_9380* c, int, int, int, int,
             WalkTo(c, target);
         } else {
             if (!IsPlaying(c, 0x562cfbf))
-                c->InterruptAnimationWithTarget(0x562cfbf, other, -1, -1);
+                ((unsigned (__thiscall*)(void*, unsigned, void*, int, int))::FUN_00c149c0)(c, 0x562cfbf, other, -1, -1);
             ((SP::cCombatant*)&subject->mCombat)->PartialRepair(healRate * dt);
 
             if (HealthOf(subject->mCombat) >= subject->mCombat.GetMaxHealth() && self->IsAlive() && other->IsAlive()
