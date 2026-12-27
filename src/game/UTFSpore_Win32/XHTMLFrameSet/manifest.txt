@@ -5,6 +5,7 @@
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??YJobDequeIter@cXHTMLFrameSet@UTFWinExtras@EA@@QAEAAU0123@H@Z  009964c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ??1cXHTMLFrameSet@UTFWinExtras@EA@@QAE@XZ  009968a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?DeletingDestructor@cXHTMLFrameSet@UTFWinExtras@EA@@QAEPAXE@Z  00996a80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?FormParamCallback@@YAXPB_W0PAX@Z  00996da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?LoadRequestCallback@cXHTMLFrameSet@UTFWinExtras@EA@@QAEXPAUResourceJobInfo@123@@Z  009972a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?GetJobInfo@cXHTMLFrameSet@UTFWinExtras@EA@@QAEPAVWinXHTML@23@IPA_N@Z  00997210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/XHTMLFrameSet.cpp  ?GetFrame@cXHTMLFrameSet@UTFWinExtras@EA@@QAEPAVWinXHTML@23@PB_W@Z  00996d40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

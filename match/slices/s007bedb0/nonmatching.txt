@@ -1,2 +1,1 @@
 # va  diff-bytes  reason (complete behaviourally-equivalent source, not byte-exact)
-007bf300  617  cThumbnailManager::SetupCSARTTs: SetupThumbnailRTTs(req->m08,1), 0x34 effect + InitPostProcessEffect(6,effect,1,1,Vec2(g_fVecX,g_fVecY),0), 0x1c stage, 0x28 job with the GetCurrentRenderTarget pair + effect AddRef/ref swap at +0x24 + Run2, 0x28 message, event b=req->m18, Queue/Dispatch and releases complete; model-driven rebuild of all setup blocks (ours 676 vs 772) [equiv: UNSUPPORTED] (0/400 valid: needs live manager/RTT objects)

@@ -2702,7 +2702,7 @@ void __cdecl FUN_00717bd0(int* map, int* dstRaw)
 }
 
 // @ 0x00717cb0
-void AppEditor::insertRange(int count, char* first, int index)
+void AppEditor::insertRange(int count, char* first, volatile int index)
 {
     Vec14x4* e = (Vec14x4*)((char*)this + index * 0x14);
     e->v.v.insert(e->v.v.mpEnd, first, first + count * 8, index);

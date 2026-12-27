@@ -11,3 +11,4 @@
 ../src/game/SPGonzago/SPInteractableObject.cpp  ??0cInteractableObject_00c3f9b0@@QAE@XZ  00c3f9b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPInteractableObject.cpp  ?InitFromDefinition@cInteractableObject_00c3f9b0@@QAE_NPAXHH@Z  00c3fc80  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPInteractableObject.cpp  ?ShutdownOrnament@cInteractiveOrnament@@QAEXXZ  00c3fe70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPInteractableObject.cpp  ?AttachEffect@cInteractiveOrnament@@QAEXPAX@Z  00c3ff10  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

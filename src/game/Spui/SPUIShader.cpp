@@ -1577,7 +1577,8 @@ void Shutdown2DSystem()
         return;
     EA::UTFWin::InternalShutdown2DSystem();
     SPUIShader2D* o = g_pShader2D;
-    if (--*(int*)((char*)o + 0xc60) == 0)
+    *(int*)((char*)g_pShader2D + 0xc60) -= 1;
+    if (*(int*)((char*)o + 0xc60) == 0)
         ((S962d10*)((char*)o + 0xc28))->f();
     GetShaderProxy()->Shutdown();
     cSPUIShaderProxy* q = g_pShaderProxy;

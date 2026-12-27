@@ -255,32 +255,43 @@ typedef char sizeof_check_cTerrainStateMgr_00fbc130[(sizeof(cTerrainStateMgr_00f
 // PlanetColor stand-in for the ramp/histogram functions (0x00fbb1a0 / 0x00fbbc00).
 void* __cdecl SpNew_00fbb1a0(unsigned int size, int align, int a3, const char* name,
                              int a5, int a6, int a7, int a8);  // 0x00f473d0
-float* __cdecl ScaleHSL_00fbb1a0(float* out, Vec3 c, float sS, float sL);  // 0x00fb8fc0
 void __cdecl BuildPaintTexture_00fbbc00(void* p1, void* p2, void* p3, void* p4,
                                         void* p5, void* p6, void* p7);   // 0x00fb8790
 #include "rw/graphics/Raster.h"
-struct TexVtbl_00fbb1a0 {
-    __forceinline int Lock(int a, int b, void** out)             // 0x0011ef750
-    {
-        return (int)((rw::graphics::Raster*)this)->Lock(a, (unsigned char)b, *(rw::graphics::Raster::Locked*)out);
-    }
-    __forceinline void Unlock(void* h)                           // 0x0011ef880
-    {
-        ((rw::graphics::Raster*)this)->Unlock(*(rw::graphics::Raster::Locked*)h);
-    }
-};
-struct ColorRGB_00fbb1a0 {
+
+namespace s00fb84e0 {
+
+struct ColorRGB {
     float r, g, b;
-    ColorRGB_00fbb1a0() {}
-    ColorRGB_00fbb1a0(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
-    ColorRGB_00fbb1a0(const ColorRGB_00fbb1a0& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB() {}
+    ColorRGB(float rr, float gg, float bb) : r(rr), g(gg), b(bb) {}
+    ColorRGB(const ColorRGB& o) : r(o.r), g(o.g), b(o.b) {}
+    ColorRGB& operator=(const ColorRGB& o) { r = o.r; g = o.g; b = o.b; return *this; }
 };
+ColorRGB ScaleHSL(ColorRGB c, float sS, float sL); // 0x00fb8fc0
+}
 struct HeightImage_00fbb1a0 { uint8_t pad00[0x10]; const uint16_t* mpHeights; };   // +0x10: 6 x 512 x 512 samples
 struct HeightMap_00fbb1a0 { uint8_t pad00[8]; HeightImage_00fbb1a0* mpImage; };     // +0x08
 struct TerrainSphere_00fbb1a0 {
     virtual void v00(); virtual void v04(); virtual void v08();
     virtual HeightMap_00fbb1a0* v0c();                          // +0x0c
 };
+struct RampColor_s00fbb7a0 {
+    float x, y, z;
+    RampColor_s00fbb7a0() {}
+    RampColor_s00fbb7a0(float a, float b, float c) : x(a), y(b), z(c) {}
+    RampColor_s00fbb7a0(const RampColor_s00fbb7a0& o) : x(o.x), y(o.y), z(o.z) {}
+};
+template <class T>
+struct RampStops_s00fbb7a0 {
+    T* mpBegin;
+    T* mpEnd;
+    T* mpCapacity;
+    unsigned mAllocator[2];
+    int size() const { return mpEnd - mpBegin; }
+    const T& operator[](int i) const { return mpBegin[i]; }
+};
+
 struct PlanetColor_s00fbb1a0 {
     TerrainSphere_00fbb1a0* mpTerrainSphere;                    // +0x00
     uint8_t pad04[4];
@@ -291,15 +302,11 @@ struct PlanetColor_s00fbb1a0 {
     uint8_t pad18[0x264 - 0x18];
     uint8_t b264;                                               // +0x264
     uint8_t pad265[0x268 - 0x265];
-    ColorRGB_00fbb1a0 stop0;                                    // +0x268
-    ColorRGB_00fbb1a0 stop1;                                    // +0x274
+    s00fb84e0::ColorRGB stop0;                                    // +0x268
+    s00fb84e0::ColorRGB stop1;                                    // +0x274
     uint8_t pad280[0x298 - 0x280];
-    float* mpTimes;                                             // +0x298
-    uint8_t pad29c[0x2ac - 0x29c];
-    void* mpVerts;                                              // +0x2ac
-    void* mpVertsEnd;                                           // +0x2b0
-    void* mpVertsCap;                                           // +0x2b4
-    uint8_t pad2b8[0x2c0 - 0x2b8];
+    RampStops_s00fbb7a0<float> mTimes;                           // +0x298
+    RampStops_s00fbb7a0<RampColor_s00fbb7a0> mColors;            // +0x2ac
     float f2c0;                                                 // +0x2c0
     uint8_t pad2c4[0x2d8 - 0x2c4];
     float f2d8;                                                 // +0x2d8
@@ -312,7 +319,10 @@ struct PlanetColor_s00fbb1a0 {
     SP::cImageData32* mpAboveColorRampsLava;                    // +0x33c
     SP::cImageData32* mpLatitudeControlRamp;                    // +0x340
     uint8_t pad344[0x50c - 0x344];
-    float mRamp[10][4];                                         // +0x50c
+    struct RampEntry {
+        float rgba[4];
+        float& operator[](int i) { return rgba[i]; }
+    } mRamp[10];                                         // +0x50c
     uint8_t pad5ac[0x628 - 0x5ac];
     float mPct[101];                                            // +0x628
     uint8_t b7bc;                                               // +0x7bc
@@ -1651,18 +1661,6 @@ void PlanetColor_s00fbb1a0::BuildHeightHistogram()
     operator delete[](counts);
 }
 
-struct RampColor_s00fbb7a0 {
-    float x, y, z;
-    RampColor_s00fbb7a0() {}
-    RampColor_s00fbb7a0(float a, float b, float c) : x(a), y(b), z(c) {}
-    RampColor_s00fbb7a0(const RampColor_s00fbb7a0& o) : x(o.x), y(o.y), z(o.z) {}
-};
-template <class T>
-struct RampStops_s00fbb7a0 {
-    T* mpBegin;
-    const T& operator[](int i) const { return mpBegin[i]; }
-};
-
 // @ 0x00fbb7a0
 RampColor_s00fbb7a0 SampleRampValue_s00fbb7a0(float t, int n, const RampStops_s00fbb7a0<RampColor_s00fbb7a0>& colors, const RampStops_s00fbb7a0<float>& times)
 {
@@ -1687,80 +1685,62 @@ RampColor_s00fbb7a0 SampleRampValue_s00fbb7a0(float t, int n, const RampStops_s0
 // @ 0x00fbb8b0
 bool PlanetColor_s00fbb1a0::ExportRampTexture()
 {
-    mRamp[0][3] = 1.0f;
     mRamp[0][0] = stop0.r;
-    mRamp[4][3] = 1.0f;
     mRamp[0][1] = stop0.g;
     mRamp[0][2] = stop0.b;
+    mRamp[0][3] = 1.0f;
     mRamp[4][0] = stop1.r;
-    mRamp[1][0] = mRamp[0][0];
     mRamp[4][1] = stop1.g;
-    mRamp[1][1] = mRamp[0][1];
     mRamp[4][2] = stop1.b;
-    mRamp[1][2] = mRamp[0][2];
-    mRamp[2][0] = mRamp[0][0];
-    mRamp[1][3] = mRamp[0][3];
-    mRamp[2][1] = mRamp[0][1];
-    mRamp[2][2] = mRamp[0][2];
-    mRamp[3][0] = mRamp[0][0];
-    mRamp[2][3] = mRamp[0][3];
-    mRamp[3][1] = mRamp[0][1];
-    mRamp[3][2] = mRamp[0][2];
-    mRamp[5][0] = mRamp[4][0];
-    mRamp[3][3] = mRamp[0][3];
-    mRamp[5][1] = mRamp[4][1];
-    mRamp[5][2] = mRamp[4][2];
-    mRamp[6][0] = mRamp[4][0];
-    mRamp[5][3] = mRamp[4][3];
-    mRamp[6][1] = mRamp[4][1];
-    mRamp[6][2] = mRamp[4][2];
-    mRamp[7][0] = mRamp[4][0];
-    mRamp[6][3] = mRamp[4][3];
-    mRamp[7][1] = mRamp[4][1];
-    mRamp[7][2] = mRamp[4][2];
-    mRamp[7][3] = mRamp[4][3];
+    mRamp[4][3] = 1.0f;
+    mRamp[1] = mRamp[0];
+    mRamp[2] = mRamp[0];
+    mRamp[3] = mRamp[0];
+    mRamp[5] = mRamp[4];
+    mRamp[6] = mRamp[4];
+    mRamp[7] = mRamp[4];
 
-    float local[3];
-    ScaleHSL_00fbb1a0(local, Vec3Init(stop1.r, stop1.g, stop1.b), f2c0, f2d8);
-    void* dev = mpAboveColorRamp;
-    mRamp[9][0] = local[0];
-    mRamp[9][1] = local[1];
-    mRamp[9][2] = local[2];
-    mRamp[9][3] = 1.0f;
-
-    if ((*(uint8_t*)((uint8_t*)dev + 4) & 1) == 0) {
-        void* g = SP::TextureManager();
-        ((void(__thiscall*)(void*, void*))*(void**)(*(char**)g + 0x34))(g, dev);
+    {
+        const s00fb84e0::ColorRGB color = s00fb84e0::ScaleHSL(stop1, f2c0, f2d8);
+        mRamp[9][0] = color.r;
+        mRamp[9][1] = color.g;
+        mRamp[9][2] = color.b;
+        mRamp[9][3] = 1.0f;
     }
 
-    void* handle = 0;
-    if (((TexVtbl_00fbb1a0*)*(void**)dev)->Lock(2, 0, &handle) == 0)
+    SP::cTextureInstance* colorRamp = mpAboveColorRamp;
+    if (!(colorRamp->mFlags & SP::cTextureInstance::kFlagLoaded))
+        ((SP::cITextureManager*)SP::TextureManager())->StallUntilLoaded(colorRamp);
+    rw::graphics::Raster* raster = colorRamp->mRaster;
+    rw::graphics::Raster::Locked locked;
+    if (!raster->Lock(2, 0, locked))
         return false;
 
-    uint32_t* tex = (uint32_t*)((char*)handle + 0x3fc02);
+    // Fill each 256-pixel row with one sample, starting with the bottom row.
+    uint8_t* tex = (uint8_t*)locked.pixelData + 255 * 256 * 4;
     const float f255 = 255.0f;
     int y = 0;
     do {
-        const RampColor_s00fbb7a0 tmp = SampleRampValue_s00fbb7a0((float)(uint32_t)y * 0.003921568859368563f,
-                                  (int)((char*)mpVertsEnd - (char*)mpVerts) / 12,
-                                  (const RampStops_s00fbb7a0<RampColor_s00fbb7a0>&)mpVerts, (const RampStops_s00fbb7a0<float>&)mpTimes);
+        RampColor_s00fbb7a0 tmp;
+        tmp = SampleRampValue_s00fbb7a0((float)y * 0.003921568859368563f,
+                                       mColors.size(), mColors, mTimes);
         float sb = tmp.z * f255;
         float sg = tmp.y * f255;
         float sr = tmp.x * f255;
-        int x = 0x100;
-        do {
-            *((uint8_t*)tex - 2) = (uint8_t)(int)sb;
-            *((uint8_t*)tex - 1) = (uint8_t)(int)sg;
-            *((uint8_t*)tex)     = (uint8_t)(int)sr;
-            *((uint8_t*)tex + 1) = 0xff;
-            tex = (uint32_t*)((char*)tex + 4);
-            x--;
-        } while (x);
-        y++;
-        tex = (uint32_t*)((char*)tex - 0x400 - 0x100 * 4);
-    } while (y < 0x100);
+        float sa = f255;
+        uint8_t* dst = tex;
+        for (int x = 0; x < 256; ++x) {
+            dst[0] = (uint8_t)SseTruncToInt(sb);
+            dst[1] = (uint8_t)SseTruncToInt(sg);
+            dst[2] = (uint8_t)SseTruncToInt(sr);
+            dst[3] = (uint8_t)SseTruncToInt(sa);
+            dst += 4;
+        }
+        ++y;
+        tex -= 256 * 4;
+    } while (y < 256);
 
-    ((TexVtbl_00fbb1a0*)*(void**)dev)->Unlock(&handle);
+    raster->Unlock(locked);
     return true;
 }
 

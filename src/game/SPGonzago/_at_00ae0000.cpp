@@ -4408,11 +4408,17 @@ extern "C" void __cdecl FUN_00aeabe0(IStream_abe0* s, RefVector_abe0* v)
 }  // namespace Ns00aeabe0
 
 // ---- slice s00ae6240 (city simulator) ----
+#include "SP/cIConfigManager.h"
+struct Civ_s00bf_bbf0 { void Update(); };                       // 0x00bfbbf0
+struct Sim_s00be_b6d0 { void sub_beb6d0(); };                   // 0x00beb6d0
+struct CommodityNode;
+void __fastcall FUN_00bff7a0(CommodityNode* n);                 // 0x00bff7a0
+class TerraformingManager { public: void Update(bool reset); }; // 0x00bc08d0
+namespace SP { extern "C" void* CivModeStrategy() throw(...); } // 0x00cf74c0
 namespace mig_cf_9310 { struct cCivModeStrategy_s00cf_9310 { void FUN_00cf9310(); }; }
 namespace Ns00ae6240 {
 extern "C" void FUN_00acdff0();
 extern "C" void FUN_00ae5ea0();
-extern "C" unsigned char g_01654c04[];
 void VecT_clear_cb(void* db);
 struct IQuery0C;
 void CollectSubsystemA(void* db, IQuery0C* noun);
@@ -4425,8 +4431,6 @@ typedef unsigned int uint32_t;
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
                    const char* file, int line);
-extern "C" unsigned __int64 _aulldiv(unsigned __int64 a, unsigned __int64 b);
-extern "C" unsigned __int64 _allmul(unsigned __int64 a, unsigned __int64 b);
 
 struct IRefA {
     virtual void v0(); virtual void v4(); virtual int Release(); virtual int AddRef();
@@ -4493,12 +4497,6 @@ static __forceinline void* GameTimeManager() { return ::SP::GameTimeManager(); }
 static __forceinline void* GetTriggerMgr() { return ::SP::TribeRelationshipManager(); } void* TerraformingManager(int);
 struct cGonzagoSimulatorBase { void BaseInit(); };
 void RegisterSingleton(void* self); extern "C" void FUN_00b5b690(int);
-struct IConfig {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
-    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
-    virtual int IsEnabled(const void* id);
-};
 struct cTriggerMgr;
 void PostTrigger(cTriggerMgr*, const wchar_t* name, int a, int b, int c, int d, int e);
 struct cGameNounManager_s00ae6240 {
@@ -4512,7 +4510,6 @@ inline int* GDV(void* gdm, void* key, void* fn1, void* fn2, void* extra)
 inline int* GDVKeyed(void* gdm, void* key, void* fn1, void* fn2, void* keyFilter, void* extra)
 { return ((cGameNounManager_s00ae6240*)gdm)->GetGameDataVector(key, fn1, fn2, keyFilter, extra); }
 inline int* GDV(void* gdm, void* key, void* fn1, void* fn2) { return GDV(gdm, key, fn1, fn2, 0); }
-void ptr_copy_range(int** outEnd, const int* first, const int* last, int* dst, int unused);
 
 void PreUpdate(void*); void PostUpdate(void* p, void* noun, unsigned __int64 t);
 int HasCityRoom(void*); void SpawnCity(void* p, int, int); void FirstCity(void*);
@@ -4547,10 +4544,39 @@ struct cCitySimulator {
     const wchar_t* GetName(int kind); void SerializeStream(void* stream);
     cCitySimulator(); ~cCitySimulator();
 };
-struct SimNounT { void Step1(); void Step2(); void Step3(); };
-struct PlanetCoverageT { void Update(bool b); };
-struct TriggerMgrT { void PostTrigger(const wchar_t* name, int a, int b, int c, int d, int e); };
-struct IRefSlot4 { virtual void v00(); virtual void Release(); };
+struct CountedNoun { virtual int AddRef(); virtual int Release(); };
+template <class T> struct NounVector {
+    T** mpBegin; T** mpEnd; T** mpCapacity;
+    __forceinline int size() const { return (int)(mpEnd - mpBegin); }
+    __forceinline T* operator[](int i) const { return mpBegin[i]; }
+};
+template <class T> struct tGameDataVector { bool mbDirty; NounVector<T> mData; };
+struct CivIterator {
+    CountedNoun** mIterator;
+    explicit CivIterator(CountedNoun** p) : mIterator(p) {}
+};
+struct CivCopyTag {};
+extern "C" CivIterator __cdecl UninitCopyRefs_00829110(CivIterator first, CivIterator last, CivIterator dest, CivCopyTag tag) throw(...);   // 0x00829110
+// eastl::vector<AutoRefCount<CountedNoun>>, copied out of the noun manager's list
+struct CivVector : NounVector<CountedNoun> {
+    __forceinline CivVector(const NounVector<CountedNoun>& other)
+    {
+        const int n = other.size();
+        mpBegin = n ? (CountedNoun**)::operator new[](n * sizeof(CountedNoun*), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        CivCopyTag tag;
+        const CivIterator copied(UninitCopyRefs_00829110(CivIterator(other.mpBegin), CivIterator(other.mpEnd), CivIterator(mpBegin), tag));
+        mpEnd = copied.mIterator;
+        mpCapacity = mpBegin + n;
+    }
+    __forceinline ~CivVector()
+    {
+        for (CountedNoun** p = mpBegin; p < mpEnd; ++p)
+            if (*p)
+                (*p)->Release();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            ::operator delete[](mpBegin);
+    }
+};
 static __forceinline void* TerraformingManager() { return ::SP::TerraformingManager(); }
 
 // @ 0x00ae6240
@@ -4559,51 +4585,41 @@ void cCitySimulator::Update(int a, int b)
     RemoveDeadEntries();
     if (!(((char*)GameTimeManager())[0x48] & 1)) {
         const unsigned __int64 elapsed = ((const ::SP::cSPTimer*)&mSimClock)->GetElapsedTime();
-        const bool bNewCity = elapsed > 1000;
-        void* const gnm = NounManager();
-        int* const data = ((cGameNounManager_s00ae6240*)gnm)->GetGameDataVector((void*)&::CreateGameDataVector, (void*)&::Fn_00d3d420,
-                                                                       (void*)&FUN_00acdff0, (void*)&FUN_00b1e500,
-                                                                       (void*)0x18c43e8);
-        int* const begin = data + 1;
-        const int n = (data[2] - data[1]) >> 2;
-        for (int i = 0; i < n; ++i) {
-            SimNounT* const noun = (SimNounT*)*(int*)(begin[0] + i * 4);
-            noun->Step1();
-            if (bNewCity) SetIsEnabled(noun, elapsed);
+        const bool secondPassed = elapsed > 1000;
+        const NounVector< ::Sim_s00be_b6d0>& cities = ((tGameDataVector< ::Sim_s00be_b6d0>*)GDVKeyed(NounManager(), (void*)&::CreateGameDataVector,
+            (void*)&::Fn_00d3d420, (void*)&FUN_00acdff0, (void*)&FUN_00b1e500, (void*)0x18c43e8))->mData;
+        const int cityCount = cities.size();
+        for (int i = 0; i < cityCount; ++i) {
+            cities[i]->sub_beb6d0();
+            if (secondPassed)
+                SetIsEnabled(cities[i], elapsed);
         }
-        if (bNewCity) {
-            void* const gnm2 = NounManager();
-            int* const civ = ((cGameNounManager_s00ae6240*)gnm2)->GetCivilizationList();
-            const int cnt = (civ[1] - civ[0]) >> 2;
-            int* tmp;
-            if (cnt == 0) tmp = 0;
-            else tmp = (int*)operator new((unsigned)(cnt * 4), g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-            int* end = tmp;
-            ptr_copy_range(&end, (const int*)civ[0], (const int*)civ[1], tmp, 0);
-            const int count = (int)(end - tmp);
-            for (int k = 0; k < count; ++k) ((SimNounT*)tmp[k])->Step2();
-            const unsigned __int64 whole = _aulldiv(elapsed, 1000);
-            mSimClock.SetElapsedTime(_allmul(whole, 1000));
-            if (mPrevCityCount > 0 && HasCityRoom2() == 1) {
-                if (mCityCount - mPrevCityCount < 2 && ((IConfig*)ConfigManager())->IsEnabled((void*)0x4ea96cb))
-                    ((TriggerMgrT*)GetTriggerMgr())->PostTrigger((const wchar_t*)str_trigger_new_city, 1, 0, 0, 0, 0);
-                else SpawnCity2(0, 0);
-            } else if (GetCurrentGameMode() == (int)g_01654c04 && !mFirstCityPosted &&
-                       mCityClock.IsRunning() && ((const ::SP::cSPTimer*)&mCityClock)->GetElapsedTime() > 3000) {
-                FirstCity2();
-                ((::mig_cf_9310::cCivModeStrategy_s00cf_9310*)CivModeStrategy())->FUN_00cf9310();
-                mFirstCityPosted = 1;
+        if (secondPassed) {
+            void* const nouns = NounManager();
+            CivVector civs(*(const NounVector<CountedNoun>*)((cGameNounManager_s00ae6240*)nouns)->GetCivilizationList());
+            const int civCount = civs.size();
+            for (int i = 0; i < civCount; ++i)
+                ((::Civ_s00bf_bbf0*)civs[i])->Update();
+            ((::SP::cSPTimer*)&mSimClock)->RollBack(elapsed / 1000 * 1000);
+            if (mPrevCityCount > 0 && ((::Ns00ae2e20::Sim*)this)->Gating() == true) {
+                if (mCityCount - mPrevCityCount < 2 && ::SP::ConfigManager()->GetOption(0x4ea96cb))
+                    ((::cTriggerMgr*)::SP::TribeRelationshipManager())->PostTrigger((int)str_trigger_new_city, 1, 0, 0, 0, 0);
+                else
+                    ((::Ns00ae2e20::Sim*)this)->Select(0, 0);
+            } else if (::SP::GetCurrentGameMode() == ::SP::kCivMode && !mFirstCityPosted &&
+                       ((const ::SP::cSPTimer*)&mCityClock)->IsRunning() && ((const ::SP::cSPTimer*)&mCityClock)->GetElapsedTime() > 3000) {
+                ((::Ns00ae3ed0::cGameplayMarkerView_s00ae3ed0*)this)->RemoveMarker();
+                ((::mig_cf_9310::cCivModeStrategy_s00cf_9310*)::SP::CivModeStrategy())->FUN_00cf9310();
+                mFirstCityPosted = true;
             }
-            int* const d2 = ((cGameNounManager_s00ae6240*)gnm2)->GetGameDataVector((void*)&::CreateGameDataVector, (void*)&::Fn_00d3d420,
-                                                                          (void*)&FUN_00ae5ea0, (void*)&FUN_00b1e500,
-                                                                          (void*)0x403df5c);
-            for (int* it = d2 + 1; it != d2 + 2; ++it) ((SimNounT*)*it)->Step3();
-            for (int* q = tmp; q < end; ++q) if ((IRefSlot4*)*q != 0) ((IRefSlot4*)*q)->Release();
-            if (tmp != 0 && tmp[-1] != 0) operator delete[](tmp);
+            const NounVector< ::CommodityNode>& nodes = ((tGameDataVector< ::CommodityNode>*)GDVKeyed(nouns, (void*)&::CreateGameDataVector,
+                (void*)&::Fn_00d3d420, (void*)&FUN_00ae5ea0, (void*)&FUN_00b1e500, (void*)0x403df5c))->mData;
+            for (::CommodityNode** it = nodes.mpBegin, ** const end = nodes.mpEnd; it != end; ++it)
+                ::FUN_00bff7a0(*it);
         }
     }
-    if (GetCurrentGameMode() == (int)&g_01654c04[1] && mTerraformPending) {
-        ((PlanetCoverageT*)TerraformingManager())->Update(false);
+    if (::SP::GetCurrentGameMode() == ::SP::kSpaceMode && mTerraformPending) {
+        ((class ::TerraformingManager*)::SP::TerraformingManager())->Update(false);
         mTerraformPending = 0;
     }
 }

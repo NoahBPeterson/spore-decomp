@@ -291,42 +291,75 @@ void cCityTerritory::SetRadius()
     void* w = SP::GonzagoModelWorld();
     (*(void (__thiscall*)(void*, int, int))*(void**)(*(uint32_t*)w + 0x18))(w, 0, 2);
 }
+namespace EA { namespace IO { class IStream; } }
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
+struct il2c_vc0_s00bebe50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc1_s00bebe50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc2_s00bebe50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc3_s00bebe50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+extern "C" unsigned char g_0156f588[];
+struct C_00b18590_s00bebe50 { int FUN_00b18590(unsigned int); };
 // @ 0x00bebe50
 bool cCityTerritory::WriteSerializableObjectCheck(void* stream)
 {
-    union { char c[0xa20]; double d; } frame;
-    uint8_t* ok = (uint8_t*)&frame;
-    uint8_t* self = (uint8_t*)this;
-    uint8_t* loop = (uint8_t*)this + 0x274;
-    int id = 0xed7fc07;
-    void* s = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
-    void* out = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s + 0x18))(s);
-    EA::IO::WriteUint32((EA::IO::IStream*)out, (const uint32_t*)&id, 1, 0);
-    if (((GameDataBase*)self)->Write(stream)) {
-        *ok = 1;
-        if (!((SP::cSpatialObject*)(self + 0x34))->SP::cSpatialObject::Write(DbStream(stream))) *ok = 0;
-    } else {
-        *ok = 0;
+    int v_l2588[2];
+    int t1027;
+    bool t1028;
+    unsigned char v_l2590;
+    char v_l2589;
+    int v_l2580[645];
+    int t1008 = (int)this;
+    il2c_vc0_s00bebe50* __restrict rq1 = (il2c_vc0_s00bebe50*)stream;
+    (v_l2588[1]) = t1008;
+    int t1010 = (int)rq1->s8();
+    int t1014 = t1010;
+    il2c_vc1_s00bebe50* __restrict rq2 = (il2c_vc1_s00bebe50*)t1010;
+    (v_l2588[0]) = 249035783;
+    int t1016 = (int)rq2->s6();
+    EA::IO::WriteUint32((EA::IO::IStream *)t1016, (unsigned int const *)((unsigned int)&v_l2588), 1, 0);
+    int t1024 = (int)((C_00b18590_s00bebe50*)t1008)->FUN_00b18590((unsigned int)stream);
+    if ((unsigned char)t1024 == (unsigned char)0 || (t1027 = (int)(t1008 + 52), t1028 = ((SP::cSpatialObject*)t1027)->SP::cSpatialObject::Write(DbStream(stream)), v_l2590 = (unsigned char)1, (unsigned char)t1028 == (unsigned char)0)) {
+    bool& t1028_r = t1028;
+        v_l2590 = 0;
     }
-    int rows = 0xe;
+    int t1031 = t1008 + 628;
+    (v_l2588[0]) = 14;
     do {
-        unsigned i = 0;
+        int t1032 = 0;
         do {
-            void* s2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)stream + 0x20))(stream);
-            void* out2 = (*(void* (__thiscall*)(void*))*(void**)(*(uint32_t*)s2 + 0x18))(s2);
-            uint8_t v = loop[i] != 0;
-            uint8_t tmp = v;
-            EA::IO::StreamWrite((EA::IO::IStream*)out2, (void const*)&tmp, 1);
-            i++;
-        } while (i < 0xe);
-        loop += 0xe;
-        rows--;
-    } while (rows != 0);
-    ((SP::cVarListSerializer*)(frame.c + 0x14))->SP::cVarListSerializer::cVarListSerializer(self, (SP::cDataSerializerGeneric*)0x0156f588, 0x1a80d26);
-    if (*ok) {
-        if (((SP::cVarListSerializer*)(frame.c + 0x14))->Serialize(DbStream(stream)))
+            int t1036 = (int)((il2c_vc2_s00bebe50*)stream)->s8();
+            unsigned char t1040 = (unsigned char)(*(unsigned char*)((char*)t1032 + t1031));
+            int t1043 = (int)((il2c_vc3_s00bebe50*)t1036)->s6();
+            *(unsigned char*)&(v_l2589) = (unsigned char)(unsigned char)((int)t1040 != 0);
+            EA::IO::StreamWrite((EA::IO::IStream *)t1043, (void const *)((unsigned int)&v_l2589), 1);
+            t1032 = t1032 + 1;
+        } while ((unsigned int)t1032 < 14);
+        t1031 = t1031 + 14;
+        (v_l2588[0]) = (int)((v_l2588[0]) - 1);
+    } while ((v_l2588[0]) != 0);
+    ((SP::cVarListSerializer*)&v_l2580)->SP::cVarListSerializer::cVarListSerializer((void const *)(v_l2588[1]), (SP::cDataSerializerGeneric *)g_0156f588, 27790630);
+    if (v_l2590 != 0) {
+        if ((unsigned char)((int)((SP::cVarListSerializer*)((int)&v_l2580))->Serialize(*(SP::cIObjectDatabaseOStream*)stream)) != (unsigned char)0) {
             return true;
+        }
     }
     return false;
 }

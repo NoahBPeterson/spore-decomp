@@ -232,3 +232,4 @@
 ../src/game/Havok/_at_01080000.cpp  ??0hkAabbPhantom_d0b0@@QAE@ABVhkAabb_d0b0@@I@Z  0108dfe0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??1hkPhantomE550@@QAE@XZ  0108e550  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_01080000.cpp  ??_GhkBallSocketChainData@@UAEPAXI@Z  0108bb40  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_01080000.cpp  ?setLinearMotorW@hkGenericConstraintData_s0108_a3f0@@ABEXAAPAHAAPAVhkVector4_s0108_a3f0@@AAVhkGenericConstraintDataScheme_s0108_a3f0@@AAVhkGenericConstraintDataParameters_s0108_a3f0@@ABVhkConstraintQueryIn_s0108_a3f0@@AAVhkConstraintQueryOut_s0108_a3f0@@@Z  0108a180  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

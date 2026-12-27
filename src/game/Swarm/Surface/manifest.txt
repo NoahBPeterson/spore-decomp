@@ -1,1 +1,2 @@
 # source  symbol  va  flags
+../src/game/Swarm/Surface.cpp  ?ParseSurfaceOptions@@YAXPAX0PAIPAH@Z  00a7d280  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

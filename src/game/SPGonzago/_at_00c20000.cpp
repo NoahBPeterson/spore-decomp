@@ -1500,45 +1500,31 @@ inline cSPVector3 AddVector(const Vector3& a, const Vector3& b)
 // @ 0x00c289b0
 void __cdecl f_00c289b0(Timing_s00c289b0* timing, cCreatureFactory* self, Body_s00c289b0* body, char flag, float thresh)
 {
-	if (thresh >= body->m68 || (self->m330 & 0xb) != 0)
+	const bool update = thresh >= body->m68 || (self->m330 & 0xb) != 0;
+	if (update)
 	{
 		body->m6c += timing->step;
 		if (body->m6c > 0.25f)
 		{
 			if ((self->m110 & 0x1000) == 0)
 			{
-				Vec3_s00c289b0 tmp;
-				body->pos = *((Pm_s00c289b0*)SP::PlanetModel())->Transform(&tmp, &body->pos);
+				Vector3 projected;
+				(Vector3&)body->pos = *((PlanetModelT*)SP::PlanetModel())->Project(&projected, (const Vector3*)&body->pos);
 			}
 
 			if (body->m6c > 2.0f)
 			{
-				if (flag == 0 || body->m5c != 3)
+				if (flag != 0 && body->m5c == 3)
 				{
-					self->m330 |= 1;
+					BodyObject_s00c289b0* const motion = (BodyObject_s00c289b0*)((char*)self + 0xc0);
+					cSPVector3 ahead = AddVector((const Vector3&)body->pos, ScaleVector((const cSPVector3&)body->vel, motion->GetPathScale()));
+					const Vector3 offset = SubtractVector(ahead, *motion->GetPosition());
+					(cSPVector3&)body->vel = ((cSPVector3 (__cdecl*)(const cSPVector3&))SP::normalized_safe)(offset);
+					self->m330 &= 0xfffffff4;
 				}
 				else
 				{
-					void* const bodyObj = (char*)self + 0xc0;
-					const float s = BodyFlt(bodyObj);
-					Vec3_s00c289b0 step;
-					step.y = s * body->vel.y;
-					step.z = s * body->vel.z;
-					step.x = s * body->vel.x;
-					Vec3_s00c289b0 p;
-					p.x = body->pos.x + step.x;
-					p.y = body->pos.y + step.y;
-					p.z = body->pos.z + step.z;
-					const Vec3_s00c289b0* const center = BodyPos(bodyObj);
-					const float x = p.x - center->x;
-					const float y = p.y - center->y;
-					const float z = p.z - center->z;
-					p.x = x;
-					p.y = y;
-					p.z = z;
-					Vec3_s00c289b0 direction;
-					body->vel = *(Vec3_s00c289b0*)SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)&direction, (rw::math::fpu::Vector3Template<float, 0> const*)&p);
-					self->m330 &= 0xfffffff4;
+					self->m330 |= 1;
 				}
 			}
 		}

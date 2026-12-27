@@ -1235,37 +1235,34 @@ void Canvas_s0084_8210::FUN_00848e40(int a, HWND wnd)
 // @ 0x00848ed0
 void Canvas_s0084_8210::FUN_00848ed0(int x, int y, int w, int h, int unused5)
 {
-    w = mRectDesiredLeft + w;
-    h = mRectDesiredTop + h;
-    mRectDesiredRight = w;
-    mRectDesiredBottom = h;
-    if (x != 0x7fffffff) {
-        mRectDesiredBottom = (h - mRectDesiredTop) + y;
-        mRectDesiredRight = (w - mRectDesiredLeft) + x;
+    RECT* desired = (RECT*)&mRectDesiredLeft;
+    desired->right = desired->left + w;
+    desired->bottom = desired->top + h;
+    if (x == 0x7fffffff) {
+        int cw = mRectDesiredRight - mRectDesiredLeft;
+        int ch = mRectDesiredBottom - mRectDesiredTop;
+        RECT work;
+        SystemParametersInfoA(0x30, 0, &work, 0);
+        RECT scr;
+        scr.left = 0;
+        scr.top = 0;
+        scr.right = GetSystemMetrics(0);
+        scr.bottom = GetSystemMetrics(1);
+        RECT out;
+        if (IntersectRect(&out, &work, &scr))
+            work = out;
+        mRectDesiredLeft = work.left + ((work.right - work.left) - cw) / 2;
+        mRectDesiredTop = work.top + ((work.bottom - work.top) - ch) / 2;
+        mRectDesiredRight = mRectDesiredLeft + cw;
+        mRectDesiredBottom = mRectDesiredTop + ch;
+    } else {
+        int cw = mRectDesiredRight - mRectDesiredLeft;
+        int ch = mRectDesiredBottom - mRectDesiredTop;
         mRectDesiredLeft = x;
         mRectDesiredTop = y;
-        SetClientRect();
-        return;
+        mRectDesiredRight = x + cw;
+        mRectDesiredBottom = y + ch;
     }
-    int cw = w - mRectDesiredLeft;
-    int ch = h - mRectDesiredTop;
-    RECT work;
-    SystemParametersInfoA(0x30, 0, &work, 0);
-    RECT scr;
-    scr.left = 0;
-    scr.top = 0;
-    scr.right = GetSystemMetrics(0);
-    scr.bottom = GetSystemMetrics(1);
-    RECT out;
-    if (IntersectRect(&out, &work, &scr)) {
-        work = out;
-    }
-    int l = work.left + ((work.right - work.left) - cw) / 2;
-    int t = ((work.bottom - work.top) - ch) / 2 + work.top;
-    mRectDesiredLeft = l;
-    mRectDesiredTop = t;
-    mRectDesiredRight = l + cw;
-    mRectDesiredBottom = t + ch;
     SetClientRect();
 }
 

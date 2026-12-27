@@ -8046,8 +8046,8 @@ struct XformMsg {
 };
 struct XformPos { float x, y, z; };
 struct XformTarget {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
-    virtual char IsReady();
+    virtual void v00(); virtual void v04(); virtual void v08(int a); virtual void v0c(int a);
+    virtual bool IsReady();
     virtual void SetTransform(XformMsg* msg);
     virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
     virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40();
@@ -8110,9 +8110,8 @@ struct IApp {
     virtual void a30(); virtual void a34(); virtual void a38(); virtual void a3c();
     virtual void a40(); virtual void a44(); virtual void a48(); virtual void a4c();
     virtual void a50(); virtual void a54();
-    virtual void* GetViewer(void* out, int a, int b, int c);
+    virtual const ::SP::cViewer* GetViewer();
 };
-struct CViewer { void GetCameraLocationInfo(void* out, int a, int b, int c); };
 struct Img { unsigned a, b, c; };
 
 struct CSpatialEx { char m00f0db40(void* param); };
@@ -8145,107 +8144,132 @@ char CSpatialEx::m00f0db40(void* param)
     return r;
 }
 
-struct CPlaceableUpdate { void m00f0dc10(); };
+struct FlagHost {
+    virtual void x00(); virtual void x04(); virtual void x08(); virtual void x0c();
+    virtual void x10();
+    virtual bool x14();
+};
+struct Placed34 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(float v);
+    XformPos mPos;                   // +0x38
+    Quat     mRot;                   // +0x44
+};
+struct XformHost {
+    char     pad00[4];
+    unsigned f04;
+    char     pad08[0x4c - 0x08];
+    XformPos f4c;
+    char     pad58[0x90 - 0x58];
+    void*    f90;
+};
+struct CPlaceableUpdate {
+    char  pad00[0x14];
+    FlagHost* f14;
+    char  pad18[0x34 - 0x18];
+    Placed34 f34;                    // +0x34
+    char  pad54[0x98 - 0x54];
+    float f98;
+    char  pad9c[0xac - 0x9c];
+    bool  fac;
+    char  padad[0xd0 - 0xad];
+    XformHost* fd0;
+    char  padd4[0x118 - 0xd4];
+    XformTarget* f118;
+    bool  f11c;
+    bool  f11d;
+    bool  f11e;
+    bool  f11f;
+    bool  f120;
+    bool  f121;
+    char  pad122[2];
+    float f124;
+    char  pad128[0x14c - 0x128];
+    float f14c;
+
+    void m00f0dc10();
+};
+static __forceinline float DistanceBetween(const XformPos& a, const XformPos& b)
+{
+    float x = a.x - b.x;
+    float y = a.y - b.y;
+    float z = a.z - b.z;
+    return sqrtf(x * x + y * y + z * z);
+}
 
 // @ 0x00f0dc10
 void CPlaceableUpdate::m00f0dc10()
 {
-    char* s = (char*)this;
     int mode = *(int*)((char*)::gpGlobalUI + 0xcc);
-    if (mode == 2 && *(int*)(s + 0xd0) != 0)
-        *(unsigned*)(*(int*)(s + 0xd0) + 4) &= ~1u;
+    if (mode == 2 && fd0)
+        fd0->f04 &= ~1u;
 
     int obj = (int)f_006c0200();
     if (obj == 0)
         return;
 
-    if (*(char*)(s + 0x120) == 0 && *(int*)(s + 0xd0) != 0) {
-        SP::GetPropertyT(*(void**)(*(int*)(s + 0xd0) + 0x90), 0x2a907b8, (int*)(s + 0x14c));
-        *(char*)(s + 0x120) = 1;
+    if (!f120 && fd0) {
+        SP::GetPropertyT(fd0->f90, 0x2a907b8, (int*)&f14c);
+        f120 = true;
     }
-    if (*(int*)(s + 0x14) == 0)
-        return;
-    if (*(int*)(s + 0xd0) == 0)
+    if (!f14 || !fd0)
         return;
 
-    char c5 = ((PF_Char0)VTOF(*(void**)(s + 0x14))[0x14 / 4])(*(void**)(s + 0x14));
+    bool c5 = f14->x14();
 
-    int host = *(int*)(s + 0xd0);
-    unsigned tmp;
-    unsigned* res = (unsigned*)f_00eedba0(&tmp, s);
-    *(unsigned*)(host + 0x4c) = res[0];
-    *(unsigned*)(host + 0x50) = res[1];
-    *(unsigned*)(host + 0x54) = res[2];
+    XformPos tmp;
+    XformHost* host = fd0;
+    host->f4c = *(const XformPos*)f_00eedba0(&tmp, this);
 
-    if (*(float*)(s + 0x124) != *(float*)(obj + 0x1e4))
-        ((CVpScale*)s)->SetViewportScale(*(float*)(obj + 0x1e4));
-    if (*(float*)(s + 0x98) != *(float*)(obj + 0x20))
-        ((PF_Void1f)VTOF(*(void**)(s + 0x34))[0x40 / 4])(*(void**)(s + 0x34), *(float*)(obj + 0x20));
+    if (f124 != *(float*)(obj + 0x1e4))
+        ((CVpScale*)this)->SetViewportScale(*(float*)(obj + 0x1e4));
+    if (f98 != *(float*)(obj + 0x20))
+        (&f34)->v40(*(float*)(obj + 0x20));
 
-    char c6 = *(char*)(s + 0xac);
-    char stale = 0;
-    if (mode == 1) {
-        stale = 1;
-        if (f_00efc910() != obj)
-            stale = 0;
-    }
+    bool shown = !fac;
+    bool stale = mode == 1 && f_00efc910() == obj;
 
-    void* app = f_App();
-    float loc[3];
-    void* viewer = ((IApp*)app)->GetViewer(loc, 0, 0, 0);
-    ((CViewer*)viewer)->GetCameraLocationInfo(loc, 0, 0, 0);
+    XformPos loc;
+    ((IApp*)f_App())->GetViewer()->GetCameraLocationInfo((cSPVector3*)&loc, 0, 0, 0);
+    float dist = DistanceBetween(loc, f34.mPos);
 
-    float dx = loc[0] - *(float*)(s + 0x38);
-    float dy = loc[1] - *(float*)(s + 0x3c);
-    float dz = loc[2] - *(float*)(s + 0x40);
-    float dist = sqrtf(dx * dx + dy * dy + dz * dz);
-
-    char b4 = (*(char*)(s + 0x11c) != 0) && (c6 == 0);
-    char b13 = (mode == 1);
-    if (dist > *(float*)(s + 0x14c)) {
-        b4 = 0;
+    bool b4 = f11c && shown;
+    int b13 = mode == 1;
+    if (dist > f14c) {
+        b4 = false;
         b13 = 0;
     }
 
-    if (*(char*)(s + 0x11e) != 0 &&
-        ((*(char*)(s + 0x11d) == 0 && stale != 0) ||
-         (*(char*)(s + 0x11f) == 0 && c5 != 0))) {
-        ((PF_Void1i)VTOF(*(void**)(s + 0x118))[0xc / 4])(*(void**)(s + 0x118), b13);
-        *(char*)(s + 0x121) = 0;
+    if (f11e && ((!f11d && stale) || (!f11f && c5))) {
+        f118->v0c(b13);
+        f121 = false;
     }
 
-    void* vis = *(void**)(s + 0x118);
-    bool skip = false;
-    if (vis != 0) {
-        char r = ((PF_Char0)VTOF(vis)[0x10 / 4])(vis);
-        if (!b4 && r != 0) {
-            if (*(char*)(s + 0x11e) == 0) {
-                ((PF_Void1i)VTOF(vis)[0xc / 4])(vis, b13);
-            } else if (*(char*)(s + 0x121) != 0) {
-                skip = true;
-            }
-        } else {
-            if (*(char*)(s + 0x11e) != 0 && *(char*)(s + 0x121) != 0)
-                skip = true;
-        }
-        if (!skip && b4 && r == 0) {
-            *(char*)(s + 0x121) = 1;
+    if (f118) {
+        bool r = f118->IsReady();
+        if (!b4 && r && !f11e)
+            f118->v0c(b13);
+        if ((!f11e || !f121) && b4 && !r) {
+            f121 = true;
             XformMsg msg;
             msg.Ctor();
-            *(unsigned short*)((char*)&msg + 2) += 1;
-            msg.w = *(float*)(s + 0x98);
-            msg.SetPosition((void*)(s + 0x38));
+            msg.w = f98;
+            msg.seq++;
+            msg.SetPosition(&f34.mPos);
             Matrix33_s00f0db40 m;
-            msg.mat = Matrix3FromQuaternion(m, *(Quat*)(s + 0x44));
+            msg.mat = Matrix3FromQuaternion(m, f34.mRot);
             msg.flags |= 2;
             msg.seq++;
-            ((PF_Void1p)VTOF(vis)[0x14 / 4])(vis, &msg);
-            ((PF_Void3ip)VTOF(vis)[0x44 / 4])(vis, 0x15, (char*)s + 0x98, 1);
-            ((PF_Void1i)VTOF(vis)[0x8 / 4])(vis, 0);
+            f118->SetTransform(&msg);
+            f118->SetParam(0x15, &f98, 1);
+            f118->v08(0);
         }
     }
-    *(char*)(s + 0x11f) = c5;
-    *(char*)(s + 0x11d) = stale;
+    f11f = c5;
+    f11d = stale;
 }
 
 struct CPlaceableScale { void m00f0df20(float v); };
@@ -10163,7 +10187,6 @@ __forceinline void UI::FwdC6E0(void* p) { FUN_00efc6e0(p); }
 __forceinline void mrc_s00f0db40::Matrix33_s00f0db40::Assign(const void* m) { reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(this)->Assign(*static_cast<const rw::math::fpu::Matrix33Template<float, 0>*>(m)); }
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>*, const rw::math::fpu::QuaternionTemplate<float, 0>&); }
 __forceinline mrc_s00f0db40::Matrix33_s00f0db40& mrc_s00f0db40::Matrix3FromQuaternion(Matrix33_s00f0db40& out, const Quat& q) { return *reinterpret_cast<Matrix33_s00f0db40*>(::SP::Matrix3FromQuaternion(reinterpret_cast<rw::math::fpu::Matrix33Template<float, 0>*>(&out), reinterpret_cast<const rw::math::fpu::QuaternionTemplate<float, 0>&>(q))); }
-__forceinline void mrc_s00f0db40::CViewer::GetCameraLocationInfo(void* a, int b, int c, int d) { reinterpret_cast<const ::SP::cViewer*>(this)->GetCameraLocationInfo(static_cast<cSPVector3*>(a), reinterpret_cast<cSPVector3*>(b), reinterpret_cast<cSPVector3*>(c), reinterpret_cast<cSPVector3*>(d)); }
 extern "C" void Decrypt(const void* encrypted, void* out);
 __forceinline void s00f04140_ns::Decrypt(const eastl_s4140::string& in, eastl_s4140::string& out) { ::Decrypt(&in, &out); }
 __forceinline void* mrc_s00f0ea20::cGameNounManager_s00f0ea20::GetItemID() { return reinterpret_cast<cGameNounManager_s00b1_f9c0*>(this)->GetItemID(); }
