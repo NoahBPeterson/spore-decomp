@@ -10699,6 +10699,11 @@ struct cSphere_s00c719d0 {
 typedef EA::AutoRefCount<cVisibleModel_s00c719d0> VisibleModelRef_s00c719d0;
 typedef EA::AutoRefCount<cSphere_s00c719d0> SphereRef_s00c719d0;
 
+inline void SetFlags_s00c719d0(uint32_t& flags, uint32_t bits) { flags |= bits; }
+// a planet's game-data base, at +0xd4 behind its first base
+struct cPlanetFirstBase_s00c719d0 { virtual void v00(); char mPad004[0xd4 - 0x04]; };
+struct cPlanetGameData_s00c719d0 { virtual void v00(); };
+struct cPlanetBases_s00c719d0 : cPlanetFirstBase_s00c719d0, cPlanetGameData_s00c719d0 {};
 // @ 0x00c719d0
 void VPlanet::FUN_00c719d0(int mode)
 {
@@ -10724,7 +10729,7 @@ void VPlanet::FUN_00c719d0(int mode)
         }
     }
     mField158 = mode;
-    mField1BC |= 4;
+    SetFlags_s00c719d0(mField1BC, 4);
     if (handled) return;
     if (mode != 0 && mode != 3) {
         if (!(*(VisibleModelRef_s00c719d0*)&mp18c)) {
@@ -10742,7 +10747,7 @@ void VPlanet::FUN_00c719d0(int mode)
             ((NounObj_s00c709d0*)(*(SphereRef_s00c719d0*)&mp188).get())->FUN_00c3f160((void*)v2c(), mField184 * g_f_01486110);
             ((NounObj_s00c709d0*)(*(SphereRef_s00c719d0*)&mp188).get())->FUN_00c3f1b0(g_f_013f1cac, g_f_01472410);
             (*(SphereRef_s00c719d0*)&mp188)->mField240 = FUN_00c70880() == 1 ? g_f_01472568 : g_f_013ef550;
-            ((IObj_s00c3_f2d0*)(*(SphereRef_s00c719d0*)&mp188).get())->DoF3d2((RefObj3*)((char*)this + 0xd4));
+            ((IObj_s00c3_f2d0*)(*(SphereRef_s00c719d0*)&mp188).get())->DoF3d2((RefObj3*)static_cast<cPlanetGameData_s00c719d0*>((cPlanetBases_s00c719d0*)this));
         }
     } else if ((*(SphereRef_s00c719d0*)&mp188)) {
         ::SP::NounManager()->RemoveNoun((SP::cGameData*)(*(SphereRef_s00c719d0*)&mp188).get());
