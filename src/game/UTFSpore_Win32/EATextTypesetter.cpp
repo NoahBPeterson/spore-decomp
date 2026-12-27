@@ -3186,54 +3186,44 @@ cRecordVector8_s00899110& cRecordVector8_s00899110::operator=(const cRecordVecto
 } // namespace ns00899110
 
 namespace ns008991f0 {
-typedef unsigned int u32_s008991f0;
-struct cRecord20_s008991f0 {
-    u32_s008991f0 mField00; u32_s008991f0 mField04; u32_s008991f0 mField08; u32_s008991f0 mField0c;
-    u32_s008991f0 mField10; u32_s008991f0 mField14; u32_s008991f0 mField18; u32_s008991f0 mField1c;
+using EA::Text::GlyphLayoutInfo;
+struct GlyphLayoutAllocator_s008991f0 {
+    virtual void v0();
+    virtual void v1();
+    virtual void v2();
+    virtual void Free(void* p, unsigned n);
 };
-typedef char cRecord20_size_check_s008991f0[(sizeof(cRecord20_s008991f0) == 0x20) ? 1 : -1];
-struct cRecordAllocator_s008991f0 {
-    void* m_vtbl; void* mField04; void* mField08; void* mField0c; void* mField10;
+struct CopyIter_s008991f0 { GlyphLayoutInfo* mpCurrent; explicit CopyIter_s008991f0(GlyphLayoutInfo* p) : mpCurrent(p) {} };
+struct FalseType_s008991f0 { FalseType_s008991f0() {} };
+GlyphLayoutInfo* __cdecl FUN_00c06600(GlyphLayoutInfo* first, GlyphLayoutInfo* last, GlyphLayoutInfo* result);
+CopyIter_s008991f0 __cdecl FUN_00c04920(CopyIter_s008991f0 first, CopyIter_s008991f0 last, CopyIter_s008991f0 result, FalseType_s008991f0);
+struct GlyphLayoutVector_s008991f0 {
+    GlyphLayoutInfo* mpBegin;
+    GlyphLayoutInfo* mpEnd;
+    GlyphLayoutInfo* mpCapacity;
+    GlyphLayoutAllocator_s008991f0* mpAllocator;
+    GlyphLayoutVector_s008991f0& operator=(const GlyphLayoutVector_s008991f0& x);
 };
-struct cRecordVector_s008991f0 {
-    cRecord20_s008991f0* mBegin;
-    cRecord20_s008991f0* mEnd;
-    cRecord20_s008991f0* mCapacity;
-    cRecordAllocator_s008991f0* mpAllocator;
-    u32_s008991f0 mField10;
-    cRecordVector_s008991f0* Grow(u32_s008991f0 nCount, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast);
-};
-void __cdecl FUN_00c06600(cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst);
-struct CopyTag_s008991f0 {};
-void __cdecl FUN_00c04920(void* pRet, cRecord20_s008991f0* pFirst, cRecord20_s008991f0* pLast, cRecord20_s008991f0* pDst, CopyTag_s008991f0 tag);
 // @ 0x008991f0
-cRecordVector_s008991f0* __fastcall FUN_008991f0(cRecordVector_s008991f0* pThis, void* edxUnused, const cRecordVector_s008991f0* pOther)
+GlyphLayoutVector_s008991f0& GlyphLayoutVector_s008991f0::operator=(const GlyphLayoutVector_s008991f0& x)
 {
-    (void)edxUnused;
-    if (pOther == pThis)
-        return pThis;
-    u32_s008991f0 nOther = (u32_s008991f0)(pOther->mEnd - pOther->mBegin);
-    u32_s008991f0 nCap = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
-    if (nOther > nCap) {
-        cRecord20_s008991f0* pNew = (cRecord20_s008991f0*)pThis->Grow(nOther, pOther->mBegin, pOther->mEnd);
-        if (pThis->mBegin != 0) {
-            u32_s008991f0 nOld = (u32_s008991f0)(pThis->mCapacity - pThis->mBegin);
-            void** vtbl = *(void***)pThis->mpAllocator;
-            ((void (__thiscall*)(cRecordAllocator_s008991f0*, cRecord20_s008991f0*, u32_s008991f0))vtbl[0x0c / 4])(
-                pThis->mpAllocator, pThis->mBegin, nOld * 0x20);
+    if (&x != this) {
+        const unsigned nNewSize = (unsigned)(x.mpEnd - x.mpBegin);
+        if (nNewSize > (unsigned)(mpCapacity - mpBegin)) {
+            GlyphLayoutInfo* const pNewData = ((EA::Text::cvec<GlyphLayoutInfo>*)this)->DoAllocateAndCopy(nNewSize, x.mpBegin, x.mpEnd);
+            if (mpBegin != 0)
+                mpAllocator->Free(mpBegin, (unsigned)(mpCapacity - mpBegin) * sizeof(GlyphLayoutInfo));
+            mpBegin = pNewData;
+            mpCapacity = pNewData + nNewSize;
+        } else if (nNewSize > (unsigned)(mpEnd - mpBegin)) {
+            FUN_00c06600(x.mpBegin, x.mpBegin + (mpEnd - mpBegin), mpBegin);
+            FUN_00c04920(CopyIter_s008991f0(x.mpBegin + (mpEnd - mpBegin)), CopyIter_s008991f0(x.mpEnd), CopyIter_s008991f0(mpEnd), FalseType_s008991f0());
+        } else {
+            FUN_00c06600(x.mpBegin, x.mpEnd, mpBegin);
         }
-        pThis->mBegin = pNew;
-        pThis->mCapacity = pNew + nOther;
-    } else if (nOther > (u32_s008991f0)(pThis->mEnd - pThis->mBegin)) {
-        FUN_00c06600(pOther->mBegin, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pThis->mBegin);
-        int tmp;
-        CopyTag_s008991f0 tag;
-        FUN_00c04920(&tmp, pOther->mBegin + (u32_s008991f0)(pThis->mEnd - pThis->mBegin), pOther->mEnd, pThis->mEnd, tag);
-    } else {
-        FUN_00c06600(pOther->mBegin, pOther->mEnd, pThis->mBegin);
+        mpEnd = mpBegin + nNewSize;
     }
-    pThis->mEnd = pThis->mBegin + nOther;
-    return pThis;
+    return *this;
 }
 } // namespace ns008991f0
 
