@@ -7204,34 +7204,6 @@ uint32_t FUN_00dcb8e0(BehaviorObj* self, CombatCtx* ctx, float dt)
 
 
 // ---- items of slice s00dc9430 begin (only FUN_00dcbe50 is moved here)
-struct Vec3_s00dcbe50 {
-    float x, y, z;
-    Vec3_s00dcbe50() {}
-    Vec3_s00dcbe50(const Vec3_s00dcbe50& o) : x(o.x), y(o.y), z(o.z) {}
-    Vec3_s00dcbe50(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
-    Vec3_s00dcbe50 operator-(const Vec3_s00dcbe50& o) const { return Vec3_s00dcbe50(x - o.x, y - o.y, z - o.z); }
-    float Length() const { return sqrtf(z * z + y * y + x * x); }
-};
-struct cTransform_s00dcbe50 {
-    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
-    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
-    virtual void v08(); virtual void v09(); virtual void v10();
-    virtual Vec3_s00dcbe50* GetPosition();               // slot 0x2c  (index 11)
-    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
-    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
-    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
-    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27();
-    virtual void v28();
-    virtual float GetRadius();                           // slot 0x74  (index 29)
-};
-struct cVehicle_s00dcbe50 {
-    uint8_t mPad000[0x34];                  // +0x000
-    cTransform_s00dcbe50 mTransform;        // +0x034
-    uint8_t mPad038[0x2a4 - 0x38];          // +0x038
-    uint32_t mFlags;                        // +0x2a4
-    void SetPositionCriteria(Vec3_s00dcbe50 pos, float, float);  // 0x00c9fb40
-};
-__forceinline void AttemptRepark(cVehicle_s00dcbe50* pVeh) { ReparkVehicle(pVeh); }            // 0x00dc9430 (defined in its own module)
 
 // Declarations the functions below use (from s00dcb8e0.cpp).
 void*  SP_GetCurrentGameMode();
@@ -7437,12 +7409,12 @@ bool FUN_00dcbe00(BehaviorObj* self, int, int, int, int, TimerCtx* ctx, int, flo
 // ---- items of slice s00dc9430 end
 
 // @ 0x00dcbe50
-bool FUN_00dcbe50(cVehicle_s00dcbe50* pVeh)
+bool FUN_00dcbe50(cPathVehicle* pVeh)
 {
-    cTransform_s00dcbe50* pXform = &pVeh->mTransform;
-    float radius = pXform->GetRadius();
-    pVeh->SetPositionCriteria(*pXform->GetPosition(), radius * g_13ef54c, radius * DAT_014763b0);
-    AttemptRepark(pVeh);
+    cPathBody* const pLocomotion = &pVeh->mLocomotion;
+    const float radius = pLocomotion->GetRadius();
+    ((Vehicle_s00c9_fb40*)pVeh)->SetTarget(pLocomotion->GetPosition(), radius * g_13ef54c, radius * DAT_014763b0);
+    ReparkVehicle(pVeh);                                 // 0x00dc9430
     return true;
 }
 

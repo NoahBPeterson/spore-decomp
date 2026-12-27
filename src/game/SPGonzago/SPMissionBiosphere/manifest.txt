@@ -26,3 +26,4 @@
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  ?UpdateStateMachine@cSPMissionBiosphere_s00c4_cb90@@QAEHH@Z  00c4d150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  _FUN_00c4bc00  00c4bc00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPMissionBiosphere.cpp  ?UpdateEventLog@cSPMission_s00c4_cb90@@QAEXHH@Z  00c4c4b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionBiosphere.cpp  ?HandleMessage@cBiosphereHandler_s00c4_cb90@@UAE_NIPAX@Z  00c4d590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

@@ -130,3 +130,5 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?GetSelectedCreatureSet@cTribeModeStrategy_s00cd_8e70@SP@@QAE?AUSelSet@2@XZ  00cd9ce0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cdab10@cTribeModeStrategy_s00cd_ab10@@QAEXXZ  00cdab10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?PreGameModeTransition@cTribeModeStrategy_s00cd_d500@@QAEXII@Z  00cdd500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?F_cd02d0@CInput@@QAEXPAX@Z  00cd02d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?ContinueLoading@cTribeModeStrategy_s00cd_d500@@QAEXXZ  00cddda0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

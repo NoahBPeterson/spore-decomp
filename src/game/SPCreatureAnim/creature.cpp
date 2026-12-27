@@ -257,7 +257,7 @@ namespace CA {
 void FUN_009b5ce0(Creature* c);                             // 0x009b5ce0
 }
 namespace CA {
-void FUN_009b5f90(u32 index, Creature* c);                  // 0x009b5f90
+static void FUN_009b5f90(u32 index, Creature* c);                  // 0x009b5f90
 }
 // ---- items of slice s009b5ce0 end
 
@@ -741,27 +741,63 @@ struct creature_instance_data_s009b_b910 {
 }
 // ---- items of slice s009bb910 end
 
+// The retail inlined these members of checkerlib::vector_3 and vector_4 (the shared headers only declare them).
+namespace checkerlib {
+inline float vector_3::GetX() const { return x; }
+inline float vector_3::GetY() const { return y; }
+inline float vector_3::GetZ() const { return z; }
+inline vector_3::vector_3(const vector_3& v) : x(v.x), y(v.y), z(v.z) {}
+inline vector_3& vector_3::operator=(const vector_3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+inline vector_3& vector_3::operator+=(const vector_3& v) { x += v.GetX(); y += v.GetY(); z += v.GetZ(); return *this; }
+inline vector_3& vector_3::operator-=(const vector_3& v) { x -= v.GetX(); y -= v.GetY(); z -= v.GetZ(); return *this; }
+inline vector_4::vector_4() {}
+inline vector_4::vector_4(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
+inline vector_4::vector_4(const vector_4& v) : x(v.x), y(v.y), z(v.z), w(v.w) {}
+inline vector_4& vector_4::operator=(const vector_4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+inline vector_3 operator+(const vector_3& a, const vector_3& b) { return vector_3(a.GetX() + b.x, a.GetY() + b.y, a.GetZ() + b.z); }
+inline vector_3 operator-(const vector_3& a, const vector_3& b) { return vector_3(a.GetX() - b.x, a.GetY() - b.y, a.GetZ() - b.z); }
+inline vector_3 operator*(const vector_3& a, float s) { return vector_3(a.GetX() * s, a.GetY() * s, a.GetZ() * s); }
+inline vector_3 operator*(const float& s, const vector_3& a) { return vector_3(s * a.GetX(), s * a.GetY(), s * a.GetZ()); }
+inline float Dot(const vector_3& a, const vector_3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+}
 // ---- items of slice s009bc580 begin (TODO(rewrite): local stubs, replace by canonical classes)
 namespace checkerlib {
 class vector_3_s009b_c580 { public:
     float x, y, z;
+    vector_3_s009b_c580() {}
+    vector_3_s009b_c580(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     vector_3_s009b_c580& operator=(const vector_3_s009b_c580& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
 }
 namespace checkerlib {
 class vector_4_s009b_c580 { public:
     float x, y, z, w;
+    vector_4_s009b_c580() {}
+    vector_4_s009b_c580(float x_, float y_, float z_, float w_) : x(x_), y(y_), z(z_), w(w_) {}
     vector_4_s009b_c580& operator=(const vector_4_s009b_c580& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
+    float GetW() const { return w; }
 };
 }
 namespace checkerlib {
-inline vector_3_s009b_c580 operator+(const vector_3_s009b_c580& a, const vector_3_s009b_c580& b) { vector_3_s009b_c580 r; r.x = a.x + b.x; r.y = a.y + b.y; r.z = a.z + b.z; return r; }
+inline vector_3_s009b_c580 operator+(const vector_3_s009b_c580& a, const vector_3_s009b_c580& b) { return vector_3_s009b_c580(a.GetX() + b.x, a.GetY() + b.y, a.GetZ() + b.z); }
 }
 namespace checkerlib {
-inline vector_3_s009b_c580 operator-(const vector_3_s009b_c580& a, const vector_3_s009b_c580& b) { vector_3_s009b_c580 r; r.x = a.x - b.x; r.y = a.y - b.y; r.z = a.z - b.z; return r; }
+inline vector_3_s009b_c580 operator-(const vector_3_s009b_c580& a, const vector_3_s009b_c580& b) { return vector_3_s009b_c580(a.GetX() - b.x, a.GetY() - b.y, a.GetZ() - b.z); }
 }
 namespace checkerlib {
-inline vector_3_s009b_c580 operator*(const vector_3_s009b_c580& a, float s) { vector_3_s009b_c580 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; return r; }
+inline vector_3_s009b_c580 operator*(const vector_3_s009b_c580& a, float s) { return vector_3_s009b_c580(a.x * s, a.y * s, a.z * s); }
+}
+namespace checkerlib {
+inline vector_4_s009b_c580 operator+(const vector_4_s009b_c580& a, const vector_4_s009b_c580& b) { return vector_4_s009b_c580(a.GetX() + b.x, a.GetY() + b.y, a.GetZ() + b.z, a.GetW() + b.w); }
+inline vector_4_s009b_c580 operator-(const vector_4_s009b_c580& a, const vector_4_s009b_c580& b) { return vector_4_s009b_c580(a.GetX() - b.x, a.GetY() - b.y, a.GetZ() - b.z, a.GetW() - b.w); }
+inline vector_4_s009b_c580 operator*(const vector_4_s009b_c580& a, float s) { return vector_4_s009b_c580(a.x * s, a.y * s, a.z * s, a.w * s); }
+inline float Dot(const vector_4_s009b_c580& a, const vector_4_s009b_c580& b) { return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w; }
 }
 namespace checkerlib {
 inline vector_4_s009b_c580 QuaternionProduct_s009b_c580(const vector_4_s009b_c580& a, const vector_4_s009b_c580& b)
@@ -790,9 +826,13 @@ struct creature_body_static_data_s009b_c580 {
     checkerlib::vector_3_s009b_c580 center;                      // +0x10c
     checkerlib::vector_4_s009b_c580 orientation;                 // +0x118
     checkerlib::vector_4_s009b_c580 joint_rotation;              // +0x128 (rotation relative to the parent body)
-    uint32_t pad_138[(0x344 - 0x138) / 4];
+    uint32_t pad_138[(0x1f8 - 0x138) / 4];
+    uint32_t bidx;                                               // +0x1f8
+    uint32_t pad_1fc[(0x344 - 0x1fc) / 4];
     checkerlib::vector_3_s009b_c580 local_r;                     // +0x344
     checkerlib::vector_3_s009b_c580 parent_r;                    // +0x350
+    uint32_t pad_35c[(0x36c - 0x35c) / 4];
+    float field_36c;                                             // +0x36c
 };
 }
 namespace nSPCreatureAnim {
@@ -832,6 +872,16 @@ public:
 };
 }
 namespace nSPCreatureAnim {
+struct body_vector_s009b_c580 {
+    creature_body_instance_data_s009b_c580* mpBegin;
+    creature_body_instance_data_s009b_c580* mpEnd;
+    creature_body_instance_data_s009b_c580* mpCapacity;
+    void* mAllocator;
+    unsigned int size() const { return (unsigned int)(mpEnd - mpBegin); }
+    creature_body_instance_data_s009b_c580& operator[](unsigned int i) { return mpBegin[i]; }
+};
+}
+namespace nSPCreatureAnim {
 struct creature_instance_data_s009b_c580 {
     uint32_t pad_000[0x18 / 4];
     checkerlib::vector_3_s009b_c580 center;                      // +0x018
@@ -858,9 +908,8 @@ struct creature_instance_data_s009b_c580 {
     float    anim_speed;                  // +0x110
     float    field_114;                   // +0x114
     uint32_t pad_118[(0x2e4 - 0x118) / 4];
-    creature_body_instance_data_s009b_c580* mpBegin; // +0x2e4  (Bodies vector)
-    creature_body_instance_data_s009b_c580* mpEnd;   // +0x2e8
-    uint32_t pad_2ec[(0x2f8 - 0x2ec) / 4];
+    body_vector_s009b_c580 Bodies;        // +0x2e4
+    uint32_t pad_2f4[(0x2f8 - 0x2f4) / 4];
     void*    mpAnimState;                 // +0x2f8
     uint32_t pad_2fc[(0x15b8 - 0x2fc) / 4];
     cGameData gameData;                   // +0x15b8
@@ -883,8 +932,16 @@ extern "C" void* memset(void* dst, int value, unsigned int size);
 namespace checkerlib {
 class vector_3_s009b_d340 { public:
     float x, y, z;
+    vector_3_s009b_d340() {}
+    vector_3_s009b_d340(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
     vector_3_s009b_d340& operator=(const vector_3_s009b_d340& o) { x = o.x; y = o.y; z = o.z; return *this; }
+    float GetX() const { return x; }
+    float GetY() const { return y; }
+    float GetZ() const { return z; }
 };
+inline vector_3_s009b_d340 operator+(const vector_3_s009b_d340& a, const vector_3_s009b_d340& b) { return vector_3_s009b_d340(a.GetX() + b.x, a.GetY() + b.y, a.GetZ() + b.z); }
+inline vector_3_s009b_d340 operator-(const vector_3_s009b_d340& a, const vector_3_s009b_d340& b) { return vector_3_s009b_d340(a.GetX() - b.x, a.GetY() - b.y, a.GetZ() - b.z); }
+inline vector_3_s009b_d340 operator*(const vector_3_s009b_d340& a, float s) { return vector_3_s009b_d340(a.x * s, a.y * s, a.z * s); }
 }
 namespace checkerlib {
 class vector_4_s009b_d340 { public:
@@ -1223,10 +1280,12 @@ struct wiggle_vec : vec3p<wiggle_static_data> {
     }
     void erase(wiggle_static_data* position)
     {
-        if ((position + 1) < mpEnd)
-            ::CopyWiggles((nSPCreatureAnim::creature_body_wiggle_static_data*)(position + 1), (nSPCreatureAnim::creature_body_wiggle_static_data*)mpEnd, (nSPCreatureAnim::creature_body_wiggle_static_data*)position);
+        wiggle_static_data* last = mpEnd;
+        if (position + 1 < last)
+            ::CopyWiggles((nSPCreatureAnim::creature_body_wiggle_static_data*)(position + 1), (nSPCreatureAnim::creature_body_wiggle_static_data*)last, (nSPCreatureAnim::creature_body_wiggle_static_data*)position);
         --mpEnd;
     }
+    void clear() { erase(mpBegin, mpEnd); }
 };
 }
 namespace nSPCreatureAnim {
@@ -1254,14 +1313,18 @@ struct bone_xform_vec : vec3p<bone_xform> {
 };
 }
 namespace nSPCreatureAnim {
+struct body_ref {                        // the body an entry belongs to
+    creature_body_instance_data_s009c_1f60* body;
+    body_ref(creature_body_instance_data_s009c_1f60* b) : body(b) {}
+};
 struct body_entry {                      // element of the built body list, size 0x30
-    void*                        static_pair;   // +0x00
-    creature_body_instance_data_s009c_1f60* body;          // +0x04
-    float                        m[6];          // +0x08
-    float                        w0;             // +0x20
-    float                        w1;             // +0x24
-    float                        w2;             // +0x28
-    float                        w3;             // +0x2c
+    unk_pair*            static_pair;    // +0x00
+    body_ref             instance;       // +0x04
+    checkerlib::vector_3 center;         // +0x08
+    checkerlib::vector_4 rotation;       // +0x14
+    checkerlib::vector_3 axis;           // +0x24
+    body_entry(unk_pair* pair, creature_body_instance_data_s009c_1f60* b)
+        : static_pair(pair), instance(b), center(0.0f, 0.0f, 0.0f), rotation(0.0f, 0.0f, 0.0f, 1.0f), axis(0.0f, 0.0f, 1.0f) {}
 };
 }
 namespace nSPCreatureAnim {
@@ -1270,6 +1333,17 @@ struct body_entry_list {
     body_entry* mpEnd;
     body_entry* mpCapacity;
     void  Append(body_entry* at, const body_entry& v);         // 0x009c0f60
+    void  push_back(const body_entry& v)
+    {
+        if (mpEnd < mpCapacity) {
+            body_entry* p = mpEnd++;
+            if (p)
+                *p = body_entry(v);
+        } else {
+            Append(mpEnd, v);
+        }
+    }
+    body_entry& operator[](unsigned i) { return mpBegin[i]; }
 };
 }
 namespace nSPCreatureAnim {
@@ -1286,10 +1360,13 @@ struct creature_body_static_data_s009c_1f60 {       // retail size 0x468
     float      unk_140;                  // +0x140
     uint8      pad_144[0xc];             // +0x144 .. 0x150
     uint32     cap_flags;                // +0x150
-    uint8      pad_154[0xa4];            // +0x154 .. 0x1f8
+    uint32     cap_flags_on;             // +0x154
+    uint8      pad_158[0xa0];            // +0x158 .. 0x1f8
     uint32     bidx;                     // +0x1f8
     int        parent_bidx;              // +0x1fc
     uint8      pad_200[0x268];           // +0x200 .. 0x468
+
+    bool HasCapOn(unsigned bit) const { return ((cap_flags_on >> bit) & 1) != 0; }
 };
 }
 namespace nSPCreatureAnim {
@@ -1392,23 +1469,34 @@ struct creature_instance_data_s009c_1f60 {
 }
 struct FixedPool { void init(unsigned char* mem, unsigned int size, unsigned int nodeSize, unsigned int align, unsigned int alignOffset); };
 namespace nSPCreatureAnim {
-struct FixedNodePool {                   // eastl::fixed_node_pool<20,...>, size 0x14
+struct FixedNodePool {                   // pool of 255 nodes of 0x14 bytes, size 0x14
     void*    mpHead;                     // +0x00
     uint32   pad04;
     void*    mpNext;                     // +0x08
     void*    mpCapacity;                 // +0x0c
     uint32   mnNodeSize;                 // +0x10
-    __forceinline void init(void* mem, unsigned memSize, unsigned nodeSize, unsigned align, unsigned alignOffset) { ((::FixedPool*)this)->init((unsigned char*)mem, memSize, nodeSize, align, alignOffset); }   // 0x00921260 (eastl::fixed_pool_base::init) ret 0x14
+
+    FixedNodePool(void* buffer) { Init(buffer); }
+    FixedNodePool(const FixedNodePool& x) { Init(x.mpHead); }
+    void Init(void* buffer)
+    {
+        mpHead = 0;
+        ((::FixedPool*)this)->init((unsigned char*)buffer, 0x13ec, 0x14, 4, 0);   // 0x00921260
+        mpNext = buffer;
+        mpCapacity = (char*)buffer + 0x13ec;
+        mnNodeSize = 0x14;
+    }
 };
 }
 namespace nSPCreatureAnim {
-struct RBNodeU32 {                       // rbtree node: right, left, parent, color, then the value
-    RBNodeU32* mpNodeRight;
-    RBNodeU32* mpNodeLeft;
-    RBNodeU32* mpNodeParent;
-    uint32     mColor;
+struct RBNodeBaseU32 {                   // rbtree anchor: right, left, parent, color
+    RBNodeBaseU32* mpNodeRight;
+    RBNodeBaseU32* mpNodeLeft;
+    RBNodeBaseU32* mpNodeParent;
+    char       mColor;
+};
+struct RBNodeU32 : RBNodeBaseU32 {
     uint32     mKey;                     // +0x10
-    void*      mValue;                   // +0x14
 };
 }
 struct RBNode;
@@ -1419,27 +1507,35 @@ __forceinline RBNodeU32* RBTreeIncrementU32(RBNodeU32* node) { return (RBNodeU32
 class RbtNode;
 struct RbtreeMap { void DoNukeSubtree(RbtNode* node); };
 namespace nSPCreatureAnim {
-struct KVPair { uint32 first; void* second; };
-}
-namespace nSPCreatureAnim {
-struct RbInsertResult { RBNodeU32* mpNode; int mbInserted; };
+struct RbInsertResult { RBNodeU32* mpNode; bool mbInserted; };
 }
 namespace nSPCreatureAnim {
 struct RbTrueType {};
 }
 namespace nSPCreatureAnim {
-struct FixedMapU32 {                     // eastl::fixed_map<unsigned, void*, 255>, size 0x2c
-    uint32      mCompare;                // +0x00 (empty class slot)
-    RBNodeU32*  mpNodeRight;             // +0x04  (anchor)
-    RBNodeU32*  mpNodeLeft;              // +0x08
-    RBNodeU32*  mpNodeParent;            // +0x0c
-    uint32      mColor;                  // +0x10
-    uint32      mnSize;                  // +0x14
+struct SetU32 {                          // red-black tree of unsigned keys, size 0x2c
+    uint32        mCompare;              // +0x00 (empty class slot)
+    RBNodeBaseU32 mAnchor;               // +0x04
+    uint32        mnSize;                // +0x14
     FixedNodePool mAllocator;            // +0x18
 
-    RBNodeU32* anchor() { return (RBNodeU32*)&mpNodeRight; }
-    RbInsertResult insert(const KVPair& v, RbTrueType t);               // 0x009c1700 (sret, ret 0xc)
-    __forceinline void DoNukeSubtree(RBNodeU32* pNode) { ((::RbtreeMap*)this)->DoNukeSubtree((::RbtNode*)pNode); }                               // 0x00d3b370 ret 4
+    SetU32(const FixedNodePool& allocator) : mAnchor(), mnSize(0), mAllocator(allocator) { Reset(); }
+    ~SetU32() { ((::RbtreeMap*)this)->DoNukeSubtree((::RbtNode*)mAnchor.mpNodeParent); }   // 0x00d3b370
+    void Reset()
+    {
+        mAnchor.mpNodeRight = &mAnchor;
+        mAnchor.mpNodeLeft = &mAnchor;
+        mAnchor.mpNodeParent = 0;
+        mAnchor.mColor = 0;
+        mnSize = 0;
+    }
+    RBNodeU32* begin() { return (RBNodeU32*)mAnchor.mpNodeLeft; }
+    RBNodeU32* end() { return (RBNodeU32*)&mAnchor; }
+    RbInsertResult insert(const uint32& key, RbTrueType t);             // 0x009c1700 (sret, ret 0xc)
+};
+struct FixedSetU32 : SetU32 {            // with room for 255 keys
+    char mBuffer[0x1400];                // +0x2c
+    FixedSetU32() : SetU32(FixedNodePool(mBuffer)) {}
 };
 }
 namespace nSPCreatureAnim {
@@ -1451,7 +1547,19 @@ struct FixedVecU32 {                     // eastl::fixed_vector<unsigned, 255, t
     uint32* mpBuffer;                    // +0x10
     uint32  mPad14;                      // +0x14
     uint32  mBuffer[255];                // +0x18
-    void DoInsertValue(uint32* pos, const uint32& v);                   // 0x00899480 ret 8
+
+    FixedVecU32() : mpBuffer(mBuffer)
+    {
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 255;
+    }
+    ~FixedVecU32()
+    {
+        if (mpBegin && mpBegin != mpBuffer)
+            operator delete[](mpBegin);
+    }
+    __declspec(noalias) void DoInsertValue(uint32* pos, const uint32& v);   // 0x00899480 ret 8
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
     void push_back(const uint32& v)
     {
         if (mpEnd < mpCapacity) {
@@ -1472,9 +1580,6 @@ namespace nSPCreatureAnim {
 void AddWiggle(creature_static_data_s009c_1f60* c, wiggle_static_data* w);         // 0x009ba590
 }
 namespace nSPCreatureAnim {
-}
-namespace nSPCreatureAnim {
-int  FUN_009d7d10(creature_instance_data_s009c_1f60* c, float* pos, float* rot);   // 0x009d7d10
 }
 namespace nSPCreatureAnim {
 }
@@ -1700,9 +1805,6 @@ float g_WorkspaceRadiusPad = 0.2f;     // 0x01550a10
 }
 namespace nSPCreatureAnim {
 float g_WorkspaceRadiusScale = 1.0f;   // 0x01550a78
-}
-namespace nSPCreatureAnim {
-void AddExtraBonesAsNecessary(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 bidx);   // 0x009b5f90 (bidx in eax)
 }
 namespace nSPCreatureAnim {
 void ComputeBodyStatics(creature_static_data_s009c_32c0* c);                      // 0x009b5c50
@@ -2237,7 +2339,7 @@ struct AnimDyn { float FUN_009d3a20(Obj2* p, float a, int x, float b); };
 struct GaitState { void FUN_009d3f70(Obj2* p); };
 namespace nSPCreatureAnim {
 struct AniDyn {                                         // receiver of the 0x9d3xxx helpers
-    uint32_t _00[0xa8/4];                               // 0x000..0x0a8
+    uint32_t _00[0x8c/4];                               // 0x000..0x08c
 
     int*   FUN_009d3200(void* p, float f);              // 0x009d3200
     void   FUN_009d32d0();                              // 0x009d32d0
@@ -2273,7 +2375,10 @@ struct creature_instance_data_s009b_8720 {
     float    f_8c;                              // 0x08c
     float    f_90;                              // 0x090
     float    f_94;                              // 0x094
-    uint32_t pad_098[26];                        // 0x098
+    uint32_t pad_098[16];                        // 0x098
+    float    ground_speed;                       // 0x0d8
+    checkerlib::vector_3 ground_direction;       // 0x0dc
+    uint32_t pad_0e8[6];                         // 0x0e8
     checkerlib::vector_3 mGroundNormal;          // 0x100 (name inferred)
     float    mGroundDistance;                    // 0x10c (name inferred)
     uint32_t pad_110[11];                        // 0x110
@@ -2297,11 +2402,12 @@ struct creature_instance_data_s009b_8720 {
     float    f_198;                              // 0x198
     float    f_19c;                              // 0x19c
     float    f_1a0;                              // 0x1a0
-    uint32_t pad_1a4[47];                        // 0x1a4
+    uint32_t pad_1a4[5];                         // 0x1a4
+    uint8_t  body_goal_bits[0xa8];               // 0x1b8 two bits per body
     bool     flag_260;                           // 0x260
     char     flag_261;                           // 0x261
     uint8_t  reset_262;                          // 0x262
-    uint8_t  pad_263;                            // 0x263
+    bool     walk_requested;                     // 0x263
     float    walk_linear_x;                      // 0x264
     float    walk_linear_y;                      // 0x268
     float    walk_angular;                       // 0x26c
@@ -2311,7 +2417,8 @@ struct creature_instance_data_s009b_8720 {
     GaitState gait_2f8;                          // 0x2f8
     uint32_t pad_338[0x1280/4];                  // 0x338..0x15b8
     AniDyn   anim_15b8;                          // 0x15b8
-    uint32_t pad_1600[0x60/4];                   // 0x1600..0x1660
+    checkerlib::vector_3 saved_position;         // 0x1644
+    checkerlib::vector_4 saved_orientation;      // 0x1650
     float    accum_1660;                         // 0x1660 root motion delta
     float    accum_1664;
     float    accum_1668;
@@ -2319,6 +2426,8 @@ struct creature_instance_data_s009b_8720 {
     vector_3 root_1670;                          // 0x1670
     float    root_167c;
     bool     flag_1680;                          // 0x1680
+    uint32_t pad_1684;
+    const bool* use_radial_up;                   // 0x1688
 
     void FUN_009b8250(float param_2);            // 0x009b8250
     void FUN_009b83b0(float param_2);            // 0x009b83b0
@@ -3114,6 +3223,7 @@ struct creature_anim_state_s009b_2e50 {              // retail size 0xf4
 };
 // creature_part_caps lives at +8 of this holder; GetCap looks a FOURCC up in NameFOURCCs[32]
 // (0-terminated) and returns Values[i], or the default if absent.  Retail 0x009b3050 (thiscall).
+unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
 struct creature_part_caps_holder {
   unsigned long mFlags;                        // +0x00: OR of flags for all listed caps
   unsigned long mFlagsOn;                      // +0x04: OR of flags for enabled caps
@@ -3125,6 +3235,35 @@ struct creature_part_caps_holder {
   void SetCap(unsigned long fourcc, bool bValue);                  // 0x009b3090
   unsigned long GetFreeSlot() const;                               // 0x009b3110
   __declspec(noinline) void RecomputeCreature();                   // 0x009b3010
+
+  __forceinline void RecomputeInline() {
+    mFlagsOn = 0;
+    mFlags = 0;
+    for (unsigned long i = 0; i < 32; ++i) {
+      unsigned long name = mNames[i];
+      if (name == 0)
+        return;
+      unsigned long flag = CapFlagCreature(name);
+      mFlags |= flag;
+      if (mValues[i])
+        mFlagsOn |= flag;
+    }
+  }
+  __forceinline void SetCapInline(unsigned long fourcc, bool bValue) {
+    for (unsigned long i = 0; i < 32; ++i) {
+      unsigned long name = mNames[i];
+      if (fourcc == name) {
+        mValues[i] = bValue;
+        break;
+      }
+      if (name == 0) {
+        mNames[i] = fourcc;
+        mValues[i] = bValue;
+        break;
+      }
+    }
+    RecomputeInline();
+  }
 };
 unsigned long CapFlagCreature(unsigned long fourcc);               // 0x009b2f90
 bool SameCaps(const creature_part_caps_holder* a,
@@ -3843,7 +3982,7 @@ __declspec(noinline) nSPCreatureAnim::creature_body_wiggle_static_data* CopyWigg
 }
 
 // @ 0x009b43f0
-__declspec(noinline) nSPCreatureAnim::creature_body_wiggle_static_data* CopyWiggles(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
+__declspec(noinline) inline nSPCreatureAnim::creature_body_wiggle_static_data* CopyWiggles(nSPCreatureAnim::creature_body_wiggle_static_data* first, nSPCreatureAnim::creature_body_wiggle_static_data* last, nSPCreatureAnim::creature_body_wiggle_static_data* result)
 {
     for (; first != last; ++result, ++first) {
         result->bidx = first->bidx; result->root_bidx = first->root_bidx;
@@ -4810,110 +4949,21 @@ void CA::FUN_009b5ce0(CA::Creature* c)
 }
 
 // @ 0x009b5f90
-void CA::FUN_009b5f90(CA::u32 index, CA::Creature* c)
+static __declspec(noinline) void CA::FUN_009b5f90(CA::u32 index, CA::Creature* c)
 {
-  for (;;) {
-    if (index == 0)
+  while (index != 0) {
+    CA::CreaturePart& part = c->mpPartsBegin[index];
+    CA::u32 hits = 0;
+    for (CA::u32 i = 0; i < part.m208; ++i) {
+      if (c->mpPartsBegin[part.m204 + i].m154 & 2)
+        ++hits;
+    }
+    if (hits > 1)
       return;
-    CA::CreaturePart* part = c->mpPartsBegin + index;
 
-    if (part->m208 > 0) {
-      CA::CreaturePart* parent = c->mpPartsBegin + part->m204;
-      CA::u32 n = part->m208;
-      CA::u32 hits = 0;
-      do {
-        if (*(CA::u8*)&parent->m154 & 2)
-          ++hits;
-        parent += 1;
-        --n;
-      } while (n != 0);
-      if (hits > 1)
-        return;
-    }
-
-    CA::PartCaps* caps = &part->mCaps;
-    CA::u32* names = caps->NameFOURCCs;
-    CA::u32 ci = 0;
-    for (;;) {
-      CA::u32 v = names[ci];
-      if (v == 0x626d696c) {          // 'limb'
-        caps->Values[ci] = 1;
-        break;
-      }
-      if (v == 0) {
-        names[ci] = 0x626d696c;
-        caps->Values[ci] = 1;
-        break;
-      }
-      if (++ci >= 32)
-        break;
-    }
-
-    part->m154 = 0;
-    part->m150 = 0;
-    CA::u32* nm = caps->NameFOURCCs;
-    for (CA::u32 k = 0; k < 32; ++k) {
-      CA::u32 v = nm[k];
-      if (v == 0)
-        break;
-      CA::u32 f;
-      switch (v) {
-        case 0x626d696c: f = 2;    break;   // 'limb'
-        case 0x6e697073: f = 8;    break;   // 'spin'
-        case 0x70737267: f = 0x40; break;   // 'grsp'
-        case 0x7274736e: f = 0x80; break;   // 'nstr'
-        case 0x74667370: f = 0x10; break;   // 'psft'
-        case 0x746f6f66: f = 4;    break;   // 'foot'
-        case 0x746f6f72: f = 1;    break;   // 'root'
-        case 0x74756f6d: f = 0x20; break;   // 'mout'
-        default:         f = 0;    break;
-      }
-      part->m150 |= f;
-      if (caps->Values[k] != 0)
-        part->m154 |= f;
-    }
-
-    CA::u32 si = 0;
-    for (;;) {
-      CA::u32 v = names[si];
-      if (v == 0x6e697073) {          // 'spin'
-        caps->Values[si] = 0;
-        break;
-      }
-      if (v == 0) {
-        names[si] = 0x6e697073;
-        caps->Values[si] = 0;
-        break;
-      }
-      if (++si >= 32)
-        break;
-    }
-
-    part->m154 = 0;
-    part->m150 = 0;
-    CA::u32* nm2 = caps->NameFOURCCs;
-    for (CA::u32 k = 0; k < 32; ++k) {
-      CA::u32 v = nm2[k];
-      if (v == 0)
-        break;
-      CA::u32 f;
-      switch (v) {
-        case 0x626d696c: f = 2;    break;   // 'limb'
-        case 0x6e697073: f = 8;    break;   // 'spin'
-        case 0x70737267: f = 0x40; break;   // 'grsp'
-        case 0x7274736e: f = 0x80; break;   // 'nstr'
-        case 0x74667370: f = 0x10; break;   // 'psft'
-        case 0x746f6f66: f = 4;    break;   // 'foot'
-        case 0x746f6f72: f = 1;    break;   // 'root'
-        case 0x74756f6d: f = 0x20; break;   // 'mout'
-        default:         f = 0;    break;
-      }
-      part->m150 |= f;
-      if (caps->Values[k] != 0)
-        part->m154 |= f;
-    }
-
-    index = part->m1fc;
+    ((nSPCreatureAnim::creature_part_caps_holder&)part.m150).SetCapInline(0x626d696c, true);    // 'limb'
+    ((nSPCreatureAnim::creature_part_caps_holder&)part.m150).SetCapInline(0x6e697073, false);   // 'spin'
+    index = part.m1fc;
   }
 }
 
@@ -5348,97 +5398,68 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b7c00(float para
     }
 }
 
-// @ 0x009b7da0
-void __fastcall FUN_009b7da0(int param_1, int dummy, float param_2)
+namespace nSPCreatureAnim {
+__forceinline float LengthSquared(const checkerlib::vector_3& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
+__forceinline checkerlib::vector_4 Conjugate(const checkerlib::vector_4& q) { return checkerlib::vector_4(-q.x, -q.y, -q.z, q.w); }
+
+__forceinline checkerlib::vector_4 QuaternionProduct(const checkerlib::vector_4& a, const checkerlib::vector_4& b)
 {
-    (void)dummy;
-    float fVar6 = 1.0f / *(float*)(param_1 + 0x70);
-    float out[3];
-    float vec[3];
-    float quat[4];
-    float zero[3];
-    float rot[4];
-    float scaled[3];
-    float dir[3];
-    if (*(char*)(param_1 + 0x263) == '\0') {
-        if (param_2 <= 1e-06f) param_2 = 0.0f;
-        else param_2 = 1.0f / param_2;
-        float* pfVar3 = (float*)(param_1 + 0x1660);
-        *pfVar3 = (*(float*)(param_1 + 0x18) - *(float*)(param_1 + 0x1644)) * param_2;
-        *(float*)(param_1 + 0x1664) = (*(float*)(param_1 + 0x1c) - *(float*)(param_1 + 0x1648)) * param_2;
-        *(float*)(param_1 + 0x1668) = (*(float*)(param_1 + 0x20) - *(float*)(param_1 + 0x164c)) * param_2;
-        float fVar5 = *(float*)(param_1 + 0xd8);
-        if (0.0f < fVar5) {
-            *pfVar3 = *pfVar3 - (fVar5 * *(float*)(param_1 + 0xdc)) * param_2;
-            *(float*)(param_1 + 0x1664) = *(float*)(param_1 + 0x1664) - (*(float*)(param_1 + 0xe0) * fVar5) * param_2;
-            *(float*)(param_1 + 0x1668) = *(float*)(param_1 + 0x1668) - (*(float*)(param_1 + 0xe4) * fVar5) * param_2;
-        }
-        float* pfVar4 = (float*)FUN_0099c310(out, (float*)(param_1 + 0x3c), pfVar3);
-        *pfVar3 = pfVar4[0];
-        *(float*)(param_1 + 0x1664) = pfVar4[1];
-        *(float*)(param_1 + 0x1668) = pfVar4[2];
-        *(float*)(param_1 + 0x1668) = 0.0f;
-        *pfVar3 = *pfVar3 * fVar6;
-        *(float*)(param_1 + 0x1664) = *(float*)(param_1 + 0x1664) * fVar6;
-        float g0 = *(float*)(param_1 + 0x3c);
-        float g1 = *(float*)(param_1 + 0x40);
-        float g2 = *(float*)(param_1 + 0x44);
-        float h0 = -*(float*)(param_1 + 0x1650);
-        float h1 = -*(float*)(param_1 + 0x1654);
-        float h2 = -*(float*)(param_1 + 0x1658);
-        float g3 = *(float*)(param_1 + 0x48);
-        quat[0] = ((g0 * *(float*)(param_1 + 0x165c) + g3 * h0) - g2 * h1) + g1 * h2;
-        quat[1] = ((g1 * *(float*)(param_1 + 0x165c) + g3 * h1) + g2 * h0) - g0 * h2;
-        quat[2] = ((g2 * *(float*)(param_1 + 0x165c) - g1 * h0) + g0 * h1) + g3 * h2;
-        quat[3] = ((g3 * *(float*)(param_1 + 0x165c) - g0 * h0) - g1 * h1) - g2 * h2;
-        zero[0] = 0.0f;
-        zero[1] = 0.0f;
-        zero[2] = 0.0f;
-        F_009b4ba0(rot, quat, (int)(long)zero);
-        rot[3] = rot[3] * param_2;
-        scaled[0] = rot[0] * rot[3];
-        scaled[1] = rot[1] * rot[3];
-        scaled[2] = rot[2] * rot[3];
-        dir[1] = 0.0f;
-        float fVar10 = 1.0f, fVar5b = 0.0f, fVar6b = 0.0f;
-        if ((*(char**)(param_1 + 0x1688) != 0) && (**(char**)(param_1 + 0x1688) != '\0')) {
-            fVar5b = *(float*)(param_1 + 0x18);
-            if ((fVar5b * fVar5b + *(float*)(param_1 + 0x1c) * *(float*)(param_1 + 0x1c)) +
-                *(float*)(param_1 + 0x20) * *(float*)(param_1 + 0x20) <= 0.01f) {
-                fVar5b = 0.0f;
-            } else {
-                float* pfVar3b = (float*)NormalizeVec3(dir, (float*)(param_1 + 0x18), 0);
-                fVar6b = pfVar3b[0];
-                fVar5b = pfVar3b[1];
-                fVar10 = pfVar3b[2];
-            }
-        }
-        fVar6 = (fVar10 * scaled[2] + fVar5b * scaled[1]) + fVar6b * scaled[0];
+    return checkerlib::vector_4(a.x * b.w + a.w * b.x - a.z * b.y + a.y * b.z,
+                                a.y * b.w + a.w * b.y + a.z * b.x - a.x * b.z,
+                                a.z * b.w - a.y * b.x + a.x * b.y + a.w * b.z,
+                                a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
+}
+
+// Up at the creature: radial on a planet, otherwise +z.
+__forceinline checkerlib::vector_3 GetUp(const creature_instance_data_s009b_8720* self)
+{
+    checkerlib::vector_3 up(0.0f, 0.0f, 1.0f);
+    checkerlib::vector_3 unit;
+    const checkerlib::vector_3& position = self->mPosition;
+    const bool* radial = self->use_radial_up;
+    if (radial != 0 && *radial && LengthSquared(position) > 0.01f)
+        up = *(const checkerlib::vector_3*)NormalizeVec3(&unit.x, &position.x, 0);
+    return up;
+}
+
+// Angular velocity that turns b into a, as axis * angle * rate.
+__forceinline checkerlib::vector_3 AngularVelocity(const checkerlib::vector_4& a, const checkerlib::vector_4& b, float rate)
+{
+    checkerlib::vector_4 spin;
+    checkerlib::vector_4 delta = QuaternionProduct(a, Conjugate(b));
+    F_009b4ba0(&spin, &delta, (int)&checkerlib::vector_3(0.0f, 0.0f, 0.0f));
+    return spin.v * (spin.w * rate);
+}
+}
+
+// @ 0x009b7da0
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b7da0(float dt)
+{
+    typedef checkerlib::vector_3 (*rotate_fn)(const float*, const checkerlib::vector_3*);
+    const float inv_scale = 1.0f / requested_scale;
+    float turn;
+    if (walk_requested) {
+        checkerlib::vector_3 walk(walk_linear_x * inv_scale, walk_linear_y * inv_scale, 0.0f);
+        (checkerlib::vector_3&)accum_1660 = ((rotate_fn)&nSPCreatureAnim::FUN_0099c310)(&f_3c, &walk);
+        accum_1668 = 0.0f;
+        checkerlib::vector_3 up = GetUp(this);
+        turn = Dot(up, checkerlib::vector_3(0.0f, 0.0f, walk_angular));
     } else {
-        vec[0] = *(float*)(param_1 + 0x264) * fVar6;
-        vec[1] = *(float*)(param_1 + 0x268) * fVar6;
-        vec[2] = 0.0f;
-        float* puVar2 = (float*)FUN_0099c310(out, (void*)(param_1 + 0x3c), vec);
-        *(float*)(param_1 + 0x1660) = puVar2[0];
-        *(float*)(param_1 + 0x1664) = puVar2[1];
-        *(float*)(param_1 + 0x1668) = puVar2[2];
-        *(float*)(param_1 + 0x1668) = 0.0f;
-        float fVar1 = *(float*)(param_1 + 0x18);
-        float fVar10 = 1.0f, fVar6b = 0.0f, fVar5b = 0.0f;
-        if (((*(char**)(param_1 + 0x1688) != 0) && (**(char**)(param_1 + 0x1688) != '\0')) &&
-            (0.01f < (fVar1 * fVar1 + *(float*)(param_1 + 0x1c) * *(float*)(param_1 + 0x1c)) +
-                      *(float*)(param_1 + 0x20) * *(float*)(param_1 + 0x20))) {
-            float* pfVar3b = (float*)NormalizeVec3(dir, (float*)(param_1 + 0x18), 0);
-            fVar6b = pfVar3b[0];
-            fVar5b = pfVar3b[1];
-            fVar10 = pfVar3b[2];
-        }
-        fVar6 = (fVar5b + fVar6b) * 0.0f + *(float*)(param_1 + 0x26c) * fVar10;
+        const float rate = dt > 1e-6f ? 1.0f / dt : 0.0f;
+        (checkerlib::vector_3&)accum_1660 = (mPosition - saved_position) * rate;
+        if (ground_speed > 0.0f)
+            (checkerlib::vector_3&)accum_1660 -= ground_speed * ground_direction * rate;
+        (checkerlib::vector_3&)accum_1660 = ((rotate_fn)&nSPCreatureAnim::FUN_0099c310)(&f_3c, &(checkerlib::vector_3&)accum_1660);
+        accum_1668 = 0.0f;
+        accum_1660 *= inv_scale;
+        accum_1664 *= inv_scale;
+        checkerlib::vector_3 angular = AngularVelocity((const checkerlib::vector_4&)f_3c, saved_orientation, rate);
+        checkerlib::vector_3 up = GetUp(this);
+        turn = Dot(up, angular);
     }
-    *(float*)(param_1 + 0x166c) = fVar6;
-    if (!(fVar6 > -6.2831855f)) fVar6 = -6.2831855f;
-    else if (!(fVar6 <= 6.2831855f)) fVar6 = 6.2831855f;
-    *(float*)(param_1 + 0x166c) = fVar6;
+    accum_166c = turn;
+    accum_166c = !(turn > -6.2831855f) ? -6.2831855f : turn > 6.2831855f ? 6.2831855f : turn;
 }
 
 // @ 0x009b8250
@@ -5454,78 +5475,83 @@ void __fastcall FUN_009b8250(int pInstance, int dummy, float elapsed)
     }
 }
 
-// @ 0x009b83b0
-void __fastcall FUN_009b83b0(int param_1, int dummy, float param_2)
+namespace nSPCreatureAnim {
+struct HeldGoal {                        // pose goal of a body, 0x24 bytes
+    float x, y, z;
+    float pos_weight;                    // +0x0c
+    float rot[4];                        // +0x10
+    float rot_weight;                    // +0x20
+
+    void Scale(float f)
+    {
+        pos_weight *= f;
+        rot_weight *= f;
+    }
+};
+struct HeldBody {                        // body instance, stride 0x2bc
+    uint32_t pad_000[0x48/4];
+    float    f48;                        // 0x048
+    float    f4c;                        // 0x04c
+    uint32_t pad_050[0x2c/4];
+    HeldGoal goal;                       // 0x07c
+    uint32_t pad_0a0[0x21c/4];
+};
+struct HeldGroup {                       // stride 0x108
+    uint32_t pad_000[0x58/4];
+    int      body;                       // 0x058
+    uint32_t pad_05c[0xac/4];
+};
+struct HeldPair {                        // stride 0x30
+    uint32_t  pad_00;
+    HeldBody* body;                      // 0x04
+    uint32_t  pad_08[10];
+};
+struct HeldPhase {                       // stride 0x104
+    uint32_t pad_000;
+    unsigned first;                      // 0x004
+    unsigned last;                       // 0x008
+    unsigned root;                       // 0x00c
+    uint32_t pad_010[0xf4/4];
+};
+template <class T> struct HeldRange {
+    T* begin;
+    T* end;
+
+    unsigned size() const { return (unsigned)(end - begin); }
+    T& operator[](unsigned i) { return begin[i]; }
+};
+
+// Takes the held share of the step from a body and weakens its goal.
+__forceinline void SlowHeldBody(HeldBody* body, float dt, float held)
 {
-    (void)dummy;
-    int iVar2;
-    int* piVar4;
-    int* piVar5;
-    float fVar9;
-    float fVar10;
-    float fVar11;
-    piVar4 = (int*)((SP::cTerrainSphere*)(param_1 + 0x15b8))->GetConfigPtr();
-    int iVar8 = *piVar4;
-    fVar10 = 0.0f;
-    fVar11 = 0.0f;
-    unsigned uVar3 = (piVar4[1] - iVar8) / 0x108;
-    unsigned uVar6 = 0;
-    if (1 < (int)uVar3) {
-        int iVar7 = (uVar3 - 2 >> 1) + 1;
-        uVar6 = iVar7 * 2;
-        piVar4 = (int*)(iVar8 + 0x160);
-        do {
-            iVar2 = *piVar4;
-            fVar10 = *(float*)(*(int*)(param_1 + 0x2e4) + 0x4c + piVar4[-0x42] * 700) + fVar10;
-            piVar4 = piVar4 + 0x84;
-            iVar7 = iVar7 + -1;
-            fVar11 = *(float*)(*(int*)(param_1 + 0x2e4) + 0x4c + iVar2 * 700) + fVar11;
-        } while (iVar7 != 0);
-    }
-    if (uVar6 < uVar3) {
-        fVar9 = *(float*)(*(int*)(uVar6 * 0x108 + 0x58 + iVar8) * 700 + 0x4c + *(int*)(param_1 + 0x2e4));
-    } else {
-        fVar9 = 0.0f;
-    }
-    fVar9 = (fVar10 + fVar11) + fVar9;
-    if (uVar3 != 0) {
-        fVar10 = (float)(int)uVar3;
-        if ((int)uVar3 < 0) fVar10 = fVar10 + 4.2949673e+09f;
-        fVar9 = fVar9 / fVar10;
-    }
-    if (1e-06f < fVar9) {
-        iVar8 = *(int*)(param_1 + 0x2e4);
-        if (param_2 <= 1e-06f) fVar10 = 0.0f;
-        else fVar10 = fVar9 / param_2;
-        fVar10 = (1.0f - fVar10) * gGoalBlendWeight + (1.0f - gGoalBlendWeight);
-        fVar11 = *(float*)(iVar8 + 0x48) * fVar10;
-        *(float*)(iVar8 + 0x48) = fVar11;
-        *(float*)(iVar8 + 0x4c) = param_2 - fVar11;
-        *(float*)(iVar8 + 0x88) = *(float*)(iVar8 + 0x88) * fVar10;
-        *(float*)(iVar8 + 0x9c) = *(float*)(iVar8 + 0x9c) * fVar10;
-        piVar4 = (int*)((SP::cTerrainSphere*)(param_1 + 0x15b8))->GetConfigPtr();
-        piVar5 = GetPoliticalID(param_1 + 0x15b8);
-        iVar8 = (piVar5[1] - *piVar5) / 0x104;
-        if (iVar8 != 0) {
-            int iVar7 = 0;
-            do {
-                piVar5 = GetPoliticalID(param_1 + 0x15b8);
-                iVar2 = *piVar5;
-                uVar6 = (unsigned)(*(int*)(iVar2 + 8 + iVar7) + *(int*)(iVar2 + 4 + iVar7)) >> 1;
-                if (uVar6 != *(unsigned*)(iVar2 + iVar7 + 0xc)) {
-                    iVar2 = *(int*)(uVar6 * 0x30 + 4 + *piVar4);
-                    if (param_2 <= 1e-06f) fVar10 = 0.0f;
-                    else fVar10 = fVar9 / param_2;
-                    fVar10 = (1.0f - fVar10) * gGoalBlendWeight + (1.0f - gGoalBlendWeight);
-                    fVar11 = *(float*)(iVar2 + 0x48) * fVar10;
-                    *(float*)(iVar2 + 0x48) = fVar11;
-                    *(float*)(iVar2 + 0x4c) = param_2 - fVar11;
-                    *(float*)(iVar2 + 0x88) = *(float*)(iVar2 + 0x88) * fVar10;
-                    *(float*)(iVar2 + 0x9c) = *(float*)(iVar2 + 0x9c) * fVar10;
-                }
-                iVar7 = iVar7 + 0x104;
-                iVar8 = iVar8 + -1;
-            } while (iVar8 != 0);
+    const float w = gGoalBlendWeight;
+    const float t = dt > 1e-6f ? held / dt : 0.0f;
+    const float f = (1.0f - t) * w + (1.0f - w);
+    body->f48 *= f;
+    body->f4c = dt - body->f48;
+    body->goal.Scale(f);
+}
+}
+
+// @ 0x009b83b0
+void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b83b0(float dt)
+{
+    float held = 0.0f;
+    HeldRange<HeldGroup>& groups = *(HeldRange<HeldGroup>*)((SP::cTerrainSphere*)&anim_15b8)->GetConfigPtr();
+    const unsigned count = groups.size();
+    for (unsigned i = 0; i < count; ++i)
+        held += ((HeldBody*)mpBone_2e4)[groups[i].body].f4c;
+    if (count != 0)
+        held /= count;
+    if (held > 1e-6f) {
+        SlowHeldBody((HeldBody*)mpBone_2e4, dt, held);
+        HeldRange<HeldPair>& pairs = *(HeldRange<HeldPair>*)anim_15b8.FUN_00ad2800();
+        const unsigned num_phases = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID()).size();
+        for (unsigned i = 0; i < num_phases; ++i) {
+            const HeldPhase& phase = (*(HeldRange<HeldPhase>*)anim_15b8.GetPoliticalID())[i];
+            const unsigned mid = (phase.first + phase.last) >> 1;
+            if (mid != phase.root)
+                SlowHeldBody(pairs[mid].body, dt, held);
         }
     }
 }
@@ -5607,7 +5633,7 @@ int __fastcall FUN_009b8650(int self, int dummy, float a4)
     return t1001;
 }
 
-// The three speed-limit helpers take this and the elapsed time (defined above as __fastcall with a dead edx).
+// These speed-limit helpers take this and the elapsed time (defined above as __fastcall with a dead edx).
 union SpeedLimitCall_s009b8720 {
     void (__fastcall* fn)(int, int, float);
     void (nSPCreatureAnim::creature_instance_data_s009b_8720::*method)(float);
@@ -5625,7 +5651,7 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8720(float para
 {
     CallSpeedLimit_s009b8720(this, ::FUN_009b8250, param_2);
     if (*(char*)(*(int*)this + 0x3f4) != 0) {
-        CallSpeedLimit_s009b8720(this, ::FUN_009b83b0, param_2);
+        FUN_009b83b0(param_2);
     } else {
         CallSpeedLimit_s009b8720(this, (void (__fastcall*)(int, int, float))&::FUN_009b8650, param_2);
     }
@@ -5715,10 +5741,10 @@ void nSPCreatureAnim::creature_instance_data_s009b_8720::FUN_009b8d50(float para
     if ((float)param_2 > (float)(1.0e-6f)) {
         int t1006 = t1004 + 5728;
         float v_l16 = (float)(*(float*)((char*)t1004 + 5740));
-        (*(float*)&v_l12[0]) = (float)(*(float*)&pad_1600);
+        (*(float*)&v_l12[0]) = accum_1660;
         (*(float*)&v_l12[1]) = *(float*)((char*)t1006 + 4);
         (*(float*)&v_l12[2]) = *(float*)((char*)t1006 + 8);
-        ((void(__thiscall*)(void*, float))&::FUN_009b7da0)(this, (float)param_2);
+        FUN_009b7da0(param_2);
         ((nSPCreatureAnim::dynamics_walking*)(t1004 + 5560))->UpdateVelocities(*(checkerlib::vector_3 const*)t1006, (float)(*(float*)((char*)t1004 + 5740)));
         ((nSPCreatureAnim::creature_instance_data_s009b_8720*)t1004)->FUN_009b7c00((float)((float)param_2), (float *)((unsigned int)&v_l12), (float)v_l16);
     }
@@ -5945,8 +5971,6 @@ void __fastcall UpdateRootPosition(int* inst, int* unused, float dt, int* owner,
         *p = *p | (unsigned char)(2 << ((idx * 2) & 7));
     }
 }
-
-inline checkerlib::vector_4::vector_4(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
 
 // ComputeBendRatio takes the walking dynamics in ecx as well.
 static __forceinline float BendRatio(nSPCreatureAnim::dynamics_walking* pWalking, float speed)
@@ -6184,7 +6208,8 @@ int __fastcall FindRootChain(int* self, int* out, int a, int b, int node, char d
 struct il2c_vr_s009ba4c0 { __forceinline int d4_s009ba4c0() { return *(int*)((char*)this + 4) - *(int*)this; } __forceinline int d8_s009ba4c0() { return *(int*)((char*)this + 8) - *(int*)this; } };
 // @ 0x009ba4c0
 namespace nSPCreatureAnim {
-bool CreateWiggle(creature_anim* anim, unsigned index, wiggle_data* out, int a4, int a5, int a6, int a7, int a8, int a9)
+// `inline` keeps the registers this function leaves alone out of its callers' view, as in retail.
+__declspec(noinline) inline bool CreateWiggle(creature_anim* anim, unsigned index, wiggle_data* out, int a4, int a5, int a6, int a7, int a8, int a9)
 {
     if ((unsigned int)index < (unsigned int)((((il2c_vr_s009ba4c0*)((char*)anim + 900))->d4_s009ba4c0()) / 1128)) {
         int v_l60[15];
@@ -6704,45 +6729,21 @@ void __cdecl FUN_009bc580(creature_instance_data_s009b_c580* c, float dt)
 
 // @ 0x009bcab0
 namespace nSPCreatureAnim {
-float* __cdecl FUN_009bcab0(creature_instance_data_s009b_c580* c, float w1, float w2)
+void __cdecl FUN_009bcab0(creature_instance_data_s009b_c580* c, float w1, float w2)
 {
-    const int byteDiff = (int)((char*)c->mpEnd - (char*)c->mpBegin);
-    const int count = byteDiff / 700;
-    if (count == 0)
-        return (float*)(int)(0x5d9f7391u * (uint32_t)byteDiff);
+    unsigned int count = c->Bodies.size();
+    for (unsigned int i = 0; i < count; ++i) {
+        creature_body_instance_data_s009b_c580& b = c->Bodies[i];
+        b.blend_pos = b.target_center * w1 + b.center * w2;
 
-    float* p = (float*)((char*)c->mpBegin + 0x18);
-    int left = count;
-    do {
-        creature_body_instance_data_s009b_c580* b = (creature_body_instance_data_s009b_c580*)((char*)p - 0x18);
-        b->blend_pos.x = b->target_center.x * w1 + b->center.x * w2;
-        b->blend_pos.z = b->target_center.z * w1 + b->center.z * w2;
-        b->blend_pos.y = b->target_center.y * w1 + b->center.y * w2;
-
-        const float ax = b->target_rotation.x * w1;
-        const float ay = b->target_rotation.y * w1;
-        const float az = b->target_rotation.z * w1;
-        const float aw = b->target_rotation.w * w1;
-        const float bx = b->orientation.x * w2;
-        const float by = b->orientation.y * w2;
-        const float bz = b->orientation.z * w2;
-        const float bw = b->orientation.w * w2;
-        const float dot = ((aw * bw + az * bz) + ay * by) + ax * bx;
-        if (!(dot < 0.0f)) {
-            b->blend_rot.x = ax + bx;
-            b->blend_rot.y = ay + by;
-            b->blend_rot.z = az + bz;
-            b->blend_rot.w = aw + bw;
-        } else {
-            b->blend_rot.x = ax - bx;
-            b->blend_rot.y = ay - by;
-            b->blend_rot.z = az - bz;
-            b->blend_rot.w = aw - bw;
-        }
-        p = (float*)((char*)p + 0x2bc);
-        --left;
-    } while (left != 0);
-    return p;
+        checkerlib::vector_4_s009b_c580 to = b.orientation * w2;
+        checkerlib::vector_4_s009b_c580 rot = b.target_rotation * w1;
+        if (Dot(rot, to) < 0.0f)
+            rot = rot - to;
+        else
+            rot = rot + to;
+        b.blend_rot = rot;
+    }
 }
 }  // namespace nSPCreatureAnim
 
@@ -6750,9 +6751,9 @@ float* __cdecl FUN_009bcab0(creature_instance_data_s009b_c580* c, float w1, floa
 namespace nSPCreatureAnim {
 void __cdecl UpdateBodyTransforms(creature_instance_data_s009b_c580* c, float dt)
 {
-    int n = (int)(c->mpEnd - c->mpBegin);
+    int n = (int)c->Bodies.size();
     for (int i = 0; i != n; ++i) {
-        creature_body_instance_data_s009b_c580* b = &c->mpBegin[i];
+        creature_body_instance_data_s009b_c580* b = &c->Bodies[i];
         if (b->blend_active) {
             checkerlib::vector_3_s009b_c580 moved, zero;
             const checkerlib::vector_3_s009b_c580* v;
@@ -6892,45 +6893,19 @@ void ResetBodies(creature_instance_data* c)
 namespace nSPCreatureAnim {
 void BlendBodyPoses(float dt, float blend, creature_instance_data* c, bool keep_pose)
 {
-    int count = (int)(c->Bodies.mpEnd - c->Bodies.mpBegin);
-    if (count == 0)
-        return;
-
-    float invBlend = 1.0f - blend;
-    int offset = 0;
-    int remaining = count;
-    do {
-        creature_body_instance_data_s009b_d340* b =
-            (creature_body_instance_data_s009b_d340*)((char*)c->Bodies.mpBegin + offset);
-
+    creature_instance_data_s009b_d340* inst = (creature_instance_data_s009b_d340*)c;
+    unsigned int count = inst->Bodies.size();
+    for (unsigned int i = 0; i < count; ++i) {
+        creature_body_instance_data_s009b_d340& b = inst->Bodies[i];
         if (!keep_pose) {
-            checkerlib::vector_3_s009b_d340 velocity;
-            if (dt <= 1e-06f) {
-                velocity.x = 0.0f;
-                velocity.y = 0.0f;
-                velocity.z = 0.0f;
-            } else {
-                float invDt = 1.0f / dt;
-                velocity.x = (b->saved_center.x - b->center.x) * invDt;
-                velocity.y = (b->saved_center.y - b->center.y) * invDt;
-                velocity.z = (b->saved_center.z - b->center.z) * invDt;
-            }
-            b->velocity = velocity;
-            b->center = b->saved_center;
-            b->orientation.x = b->saved_orientation.x;
-            b->orientation.y = b->saved_orientation.y;
-            b->orientation.z = b->saved_orientation.z;
-            b->orientation.w = b->saved_orientation.w;
-            b->floored = 1;
+            b.velocity = dt > 1e-06f ? (b.saved_center - b.center) * (1.0f / dt)
+                                     : checkerlib::vector_3_s009b_d340(0.0f, 0.0f, 0.0f);
+            b.center = b.saved_center;
+            (checkerlib::vector_4_s009b_c580&)b.orientation = (const checkerlib::vector_4_s009b_c580&)b.saved_orientation;
+            b.floored = 1;
         }
-
-        b->blended_center.x = b->center.x * invBlend + b->blended_center.x * blend;
-        b->blended_center.y = b->center.y * invBlend + b->blended_center.y * blend;
-        b->blended_center.z = b->center.z * invBlend + b->blended_center.z * blend;
-
-        offset += (int)sizeof(creature_body_instance_data_s009b_d340);
-        remaining--;
-    } while (remaining != 0);
+        b.blended_center = b.blended_center * blend + b.center * (1.0f - blend);
+    }
 }
 }  // namespace nSPCreatureAnim
 
@@ -8564,56 +8539,33 @@ creature_static_data_s009c_1f60::~creature_static_data_s009c_1f60()
 namespace nSPCreatureAnim {
 void creature_instance_data_s009c_1f60::BuildBodyList()
 {
-    body_entry_list* list = building.func8Ch();
-    unsigned count = (unsigned)(static_data->mUnk3cc.mpEnd - static_data->mUnk3cc.mpBegin);
-    ((sp_goal_vector*)list)->reserve((uint32_t)count);
-    if (count == 0)
-        return;
+    body_entry_list& list = *building.func8Ch();
+    const vec3p<unk_pair>& joints = static_data->mUnk3cc;
+    unsigned count = (unsigned)(joints.mpEnd - joints.mpBegin);
+    ((sp_goal_vector*)&list)->reserve((uint32_t)count);
 
-    unsigned k = 0;
-    do {
-        creature_body_static_data_s009c_1f60* sd0 = static_data->mUnk3cc.mpBegin[k].body;
-        uint32 bidx = sd0->bidx;
-        creature_body_instance_data_s009c_1f60* body = &Bodies.mpBegin[bidx];
+    for (unsigned k = 0; k < count; ++k) {
+        uint32 bidx = static_data->mUnk3cc.mpBegin[k].body->bidx;
+        creature_body_instance_data_s009c_1f60& body = Bodies.mpBegin[bidx];
+        body_entry entry(&static_data->mUnk3cc.mpBegin[k], &body);
+        list.push_back(entry);
 
-        body_entry tmp;
-        tmp.static_pair = &static_data->mUnk3cc.mpBegin[k];
-        tmp.body = body;
-        tmp.m[0] = tmp.m[1] = tmp.m[2] = tmp.m[3] = tmp.m[4] = tmp.m[5] = 0.0f;
-        tmp.w0 = 1.0f;
-        tmp.w1 = 0.0f;
-        tmp.w2 = 0.0f;
-        tmp.w3 = 1.0f;
-
-        if (list->mpEnd < list->mpCapacity) {
-            body_entry* p = list->mpEnd++;
-            if (p)
-                *p = tmp;
-        } else {
-            list->Append(list->mpEnd, tmp);
-        }
-
-        body_entry* e = &list->mpBegin[k];
-        const creature_body_static_data_s009c_1f60* sd = e->body->static_data;
-        float scale = requested_scale;
-        e->m[0] = sd->rest_center.x * scale;
-        e->m[1] = sd->rest_center.y * scale;
-        e->m[2] = sd->rest_center.z * scale;
+        body_entry& e = list[k];
+        const creature_body_instance_data_s009c_1f60* b = e.instance.body;
+        const creature_body_static_data_s009c_1f60* rest = b->static_data;
+        const checkerlib::vector_3& rest_center = (const checkerlib::vector_3&)rest->rest_center;
+        e.center = rest_center * requested_scale;
         if (!static_data->mIgnoreGait)
-            e->m[2] = sd->unk_140 * scale;
-        e->m[3] = sd->rest_orientation_q.x;
-        e->m[4] = sd->rest_orientation_q.y;
-        e->m[5] = sd->rest_orientation_q.z;
-        e->w0 = sd->rest_orientation_q.w;
+            e.center.z = rest->unk_140 * requested_scale;
+        e.rotation = (const checkerlib::vector_4&)b->static_data->rest_orientation_q;
 
-        if (body->static_data->cap_flags & 0x10) {
-            int joint = FUN_009d7d10(this, &e->m[0], &e->m[3]);
+        if (body.static_data->cap_flags & 0x10) {
+            int joint = ((TOwner*)&building)->AddElem(this, (const GaitVector3*)&e.center, (const GaitVector4*)&e.rotation);
             last_joint_index = joint + 1;
-            void* table = *(void**)((SP::cTerrainSphere*)this)->GetConfigPtr();
-            *(int*)((char*)table + joint * 0x108 + 0x58) = (int)bidx;
+            char* table = *(char**)((SP::cTerrainSphere*)&building)->GetConfigPtr();
+            *(uint32*)(table + joint * 0x108 + 0x58) = bidx;
         }
-        ++k;
-    } while (k < count);
+    }
 }
 }  // namespace nSPCreatureAnim
 
@@ -8621,47 +8573,42 @@ void creature_instance_data_s009c_1f60::BuildBodyList()
 namespace nSPCreatureAnim {
 bool creature_static_data_s009c_1f60::FilterAndAddWiggle(wiggle_static_data* w, bool keep, bool sym)
 {
-    unsigned count = (unsigned)(mWiggles.mpEnd - mWiggles.mpBegin);
     int found = -1;
     unsigned i = 0;
-    if (count != 0) {
-        do {
-            wiggle_static_data* o = &mWiggles.mpBegin[i];
-            if (w->cap_a == o->cap_a && w->cap_b == o->cap_b) {
-                creature_body_static_data_s009c_1f60* bodies = Bodies.mpBegin;
-                bool sameParent = bodies[w->body].parent_bidx == bodies[o->body].parent_bidx;
-                int g = g_gait_channel;
-                float oVal = PickGait(o, g);
-                float wVal = PickGait(w, g);
-
-                if (keep && o->channel == w->channel && (float)fabs(oVal - wVal) < ::kFloatHundredth &&
-                    SameCaps((const creature_part_caps_holder*)&bodies[o->body].cap_flags, (const creature_part_caps_holder*)&bodies[w->body].cap_flags)) {
-                    w->flag = 1;
-                    o->flag = 1;
-                }
-                if ((!sym || !sameParent) && (!keep || w->flag == 0)) {
-                    if ((unsigned)o->channel < (unsigned)w->channel || wVal > oVal)
-                        found = (int)i;
-                    else
-                        return false;
-                }
+    static const float kGaitTolerance = 0.01f;
+    unsigned count = (unsigned)(mWiggles.mpEnd - mWiggles.mpBegin);
+    wiggle_vec& wiggles = mWiggles;
+    for (; i < count; ++i) {
+        wiggle_static_data* o = &wiggles.mpBegin[i];
+        if (w->cap_a == o->cap_a && w->cap_b == o->cap_b) {
+            bool sameParent = Bodies.mpBegin[w->body].parent_bidx == Bodies.mpBegin[o->body].parent_bidx;
+            float oVal = PickGait(o, g_gait_channel);
+            float wVal = PickGait(w, g_gait_channel);
+            if (keep && o->channel == w->channel && fabsf(oVal - wVal) < kGaitTolerance &&
+                SameCaps((const creature_part_caps_holder*)&Bodies.mpBegin[o->body].cap_flags, (const creature_part_caps_holder*)&Bodies.mpBegin[w->body].cap_flags)) {
+                w->flag = 1;
+                o->flag = 1;
             }
-            ++i;
-        } while (i < count);
+            if ((!sym || !sameParent) && (!keep || w->flag == 0)) {
+                if ((unsigned)o->channel < (unsigned)w->channel || wVal > oVal)
+                    found = i;
+                else
+                    return false;
+            }
+        }
     }
-
     AddWiggle(this, w);
     if (found != -1) {
-        mWiggles.mpBegin[found] = *w;
+        wiggles.mpBegin[found] = *w;
         return true;
     }
-    if (mWiggles.mpEnd < mWiggles.mpCapacity) {
-        wiggle_static_data* p = mWiggles.mpEnd++;
+    if (wiggles.mpEnd < wiggles.mpCapacity) {
+        wiggle_static_data* p = wiggles.mpEnd++;
         if (p)
             *p = *w;
         return true;
     }
-    mWiggles.DoInsert(mWiggles.mpEnd, *w);
+    wiggles.DoInsert(wiggles.mpEnd, *w);
     return true;
 }
 }  // namespace nSPCreatureAnim
@@ -8716,163 +8663,109 @@ __declspec(noinline) int creature_static_data_s009c_1f60::Release()
 }
 }  // namespace nSPCreatureAnim
 
+namespace nSPCreatureAnim {
+// CreateWiggle with the parameter types this caller passes.
+typedef bool (*create_wiggle_fn)(creature_static_data_s009c_1f60*, unsigned, wiggle_static_data*, bool, bool, bool, bool, bool, bool);
+typedef bool (*create_wiggle_def)(creature_anim*, unsigned, wiggle_data*, int, int, int, int, int, int);
+}
+
 // @ 0x009c26f0
 namespace nSPCreatureAnim {
 void creature_static_data_s009c_1f60::InitWiggles()
 {
-    const bool legless = mIsLegless != 0;
-    const bool keep = !legless;
+    const bool keep = !mIsLegless;
+    const bool legless = mIsLegless;
+    mWiggles.clear();
 
-    {
-        wiggle_static_data* first = mWiggles.mpBegin;
-        wiggle_static_data* last = mWiggles.mpEnd;
-        mWiggles.erase(first, last);
-    }
-
-    unsigned n = (unsigned)(Bodies.mpEnd - Bodies.mpBegin);
-    for (unsigned i = 0; i < n; ++i) {
+    for (unsigned i = 0, body_count = (unsigned)(Bodies.mpEnd - Bodies.mpBegin); i < body_count; ++i) {
         wiggle_static_data w;
-        if (CreateWiggle(this, (int)i, &w, 0, 1, 1, legless, 0, 0))
+        if (((create_wiggle_fn)(create_wiggle_def)&CreateWiggle)(this, i, &w, false, true, true, legless, false, false))
             FilterAndAddWiggle(&w, keep, true);
     }
 
-    // temporary pool + fixed_map<unsigned, void*, 255> (parents of the dropped symmetric pairs)
-    uint32 poolBuf[0x13ec / 4];
-    FixedNodePool pool;
-    pool.mpHead = 0;
-    pool.init(poolBuf, 0x13ec, 0x14, 4, 0);
-    pool.mpNext = poolBuf;
-    pool.mpCapacity = (char*)poolBuf + 0x13ec;
-    pool.mnNodeSize = 0x14;
-
-    FixedMapU32 map;
-    map.mpNodeRight = 0;
-    map.mpNodeLeft = 0;
-    map.mpNodeParent = 0;
-    map.mColor = 0;
-    map.mnSize = 0;
-    map.mAllocator.mpHead = 0;
-    map.mAllocator.init(pool.mpHead, 0x13ec, 0x14, 4, 0);
-    map.mAllocator.mpNext = pool.mpHead;
-    map.mAllocator.mpCapacity = (char*)pool.mpHead + 0x13ec;
-    map.mpNodeRight = map.anchor();
-    map.mpNodeLeft = map.anchor();
-    map.mpNodeParent = 0;
-    map.mColor = 0;
-    map.mnSize = 0;
-    map.mAllocator.mnNodeSize = 0x14;
-
-    FixedVecU32 list;
-    list.mpBegin = list.mBuffer;
-    list.mpEnd = list.mBuffer;
-    list.mpCapacity = list.mBuffer + 255;
-    list.mpBuffer = list.mBuffer;
-
-    unsigned wcount = (unsigned)(mWiggles.mpEnd - mWiggles.mpBegin);
-    for (unsigned a = 0; a < wcount; ++a) {
-        wiggle_static_data* wa = &mWiggles.mpBegin[a];
-        creature_body_static_data_s009c_1f60* bodies = Bodies.mpBegin;
-        creature_body_static_data_s009c_1f60* bodyA = &bodies[wa->body];
-        int waParent = bodyA->parent_bidx;
-        float waVal = PickGait(wa, g_gait_channel);
-
-        wiggle_static_data* wb = mWiggles.mpBegin;
-        for (unsigned b = 0; b < wcount; ++b, ++wb) {
+    FixedSetU32 parents;                 // parents of the dropped symmetric pairs
+    FixedVecU32 dropped;                 // indices into mWiggles
+    for (unsigned a = 0, count = (unsigned)(mWiggles.mpEnd - mWiggles.mpBegin); a < count; ++a) {
+        const creature_body_static_data_s009c_1f60* bodies = Bodies.mpBegin;
+        const wiggle_static_data& wa = mWiggles.mpBegin[a];
+        const creature_body_static_data_s009c_1f60& body = Bodies.mpBegin[wa.body];
+        const uint32 parent = Bodies.mpBegin[wa.body].parent_bidx;
+        const float va = PickGait(&wa, g_gait_channel);
+        for (unsigned b = 0; b < count; ++b) {
             if (a == b)
                 continue;
-            if (waParent != bodies[wb->body].parent_bidx)
+            const wiggle_static_data& wb = mWiggles.mpBegin[b];
+            if (parent != (uint32)bodies[wb.body].parent_bidx)
                 continue;
-            float wbVal = PickGait(wb, g_gait_channel);
-            if (!keep || wa->flag == 0) {
-                if (wb->flag == 0 && ((unsigned)wa->channel < (unsigned)wb->channel || waVal < wbVal)) {
-                    list.push_back(a);
+            const float vb = PickGait(&wb, g_gait_channel);
+            if (keep && wa.flag) {
+                if (!body.HasCapOn(2)) {
+                    parents.insert(parent, RbTrueType());
+                    dropped.push_back(a);
                     break;
                 }
-            } else if (!((bodyA->cap_flags >> 2) & 1)) {
-                KVPair kv;
-                kv.first = (uint32)waParent;
-                kv.second = 0;
-                map.insert(kv, RbTrueType());
-                list.push_back(a);
+            } else if (!wb.flag && ((unsigned)wa.channel < (unsigned)wb.channel || vb > va)) {
+                dropped.push_back(a);
                 break;
             }
         }
     }
 
-    // Erase the marked wiggles, highest index first.
-    for (int idx = (int)(list.mpEnd - list.mpBegin) - 1; idx >= 0; --idx)
-        mWiggles.erase(mWiggles.mpBegin + list.mpBegin[idx]);
+    // Erase the dropped wiggles, highest index first.
+    for (int i = (int)dropped.size() - 1; i >= 0; --i)
+        mWiggles.erase(mWiggles.mpBegin + dropped.mpBegin[i]);
 
-    // Symmetry pass over the collected parents.
-    if (g_wiggle_symmetry != 0) {
-        RBNodeU32* node = map.mpNodeLeft;
-        if (node != map.anchor()) {
-            do {
-                wiggle_static_data w;
-                if (CreateWiggle(this, (int)node->mKey, &w, 0, 0, 1, legless, 0, 0))
-                    FilterAndAddWiggle(&w, false, false);
-                node = RBTreeIncrementU32(node);
-            } while (node != map.anchor());
+    if (g_wiggle_symmetry) {
+        for (RBNodeU32* node = parents.begin(); node != parents.end(); node = RBTreeIncrementU32(node)) {
+            wiggle_static_data w;
+            const uint32 bidx = node->mKey;
+            if (((create_wiggle_fn)(create_wiggle_def)&CreateWiggle)(this, bidx, &w, false, false, true, legless, false, false))
+                FilterAndAddWiggle(&w, false, false);
         }
     }
-
-    if (list.mpBegin && list.mpBegin != list.mpBuffer)
-        operator delete[](list.mpBegin);
-    map.DoNukeSubtree(map.mpNodeParent);
 }
 }  // namespace nSPCreatureAnim
+
+// Rotates v by the quaternion q.
+namespace nSPCreatureAnim {
+__forceinline checkerlib::vector_3 RotateVector(const checkerlib::vector_4& q, const checkerlib::vector_3& v)
+{
+    const float wx = q.w * q.x;
+    const float xx = -q.x * q.x;
+    const float yy = -q.y * q.y;
+    const float wy = q.w * q.y;
+    const float xy = q.x * q.y;
+    const float yz = q.y * q.z;
+    const float wz = q.w * q.z;
+    const float xz = q.x * q.z;
+    const float zz = -q.z * q.z;
+    return checkerlib::vector_3(2.0f * ((yy + zz) * v.GetX() + (xy - wz) * v.GetY() + (wy + xz) * v.GetZ()) + v.GetX(),
+                                2.0f * ((wz + xy) * v.GetX() + (xx + zz) * v.GetY() + (yz - wx) * v.GetZ()) + v.GetY(),
+                                2.0f * ((xz - wy) * v.GetX() + (wx + yz) * v.GetY() + (xx + yy) * v.GetZ()) + v.GetZ());
+}
+}
 
 // @ 0x009c2c20
 namespace nSPCreatureAnim {
 void creature_instance_data_s009c_1f60::InitWiggles()
 {
-    unsigned n = (unsigned)(static_data->mWiggles.mpEnd - static_data->mWiggles.mpBegin);
-    mWiggles.resize(n);
+    typedef checkerlib::vector_3 Vec;
+    wiggle_instance_vec& instances = mWiggles;
+    const wiggle_vec& statics = static_data->mWiggles;
+    instances.resize((unsigned)(statics.mpEnd - statics.mpBegin));
 
-    unsigned count = (unsigned)(mWiggles.mpEnd - mWiggles.mpBegin);
+    const unsigned count = (unsigned)(instances.mpEnd - instances.mpBegin);
     for (unsigned i = 0; i < count; ++i) {
-        wiggle_instance_data* e = &mWiggles.mpBegin[i];
-        wiggle_static_data* sw = &static_data->mWiggles.mpBegin[i];
-        e->flag4 = 0;
-        e->flag5 = 0;
-        e->wiggle = sw;
-
-        creature_body_static_data_s009c_1f60* bsd = Bodies.mpBegin[sw->body].static_data;
-        float scale = requested_scale;
-        float Y = bsd->rest_center.y * scale;
-        float X = scale * bsd->rest_center.x;
-        float Z = bsd->rest_center.z * scale;
-        e->zero.x = e->zero.y = e->zero.z = 0.0f;
-
-        float q0 = orientation.x, q1 = orientation.y, q2 = orientation.z, q3 = orientation.w;
-        float q1q3 = q1 * q3;
-        float q0q3 = q0 * q3;
-        float q2q3 = q2 * q3;
-        float nq0q0 = -(q0 * q0);
-        float q1q0 = q1 * q0;
-        float q2q0 = q2 * q0;
-        float nq1q1 = -(q1 * q1);
-        float q2q1 = q2 * q1;
-        float nq2q2 = -(q2 * q2);
-
-        float A = nq2q2 + nq0q0;
-        float B = nq2q2 + nq1q1;
-        float C = q2q0 + q1q3;
-        float D = q1q0 - q2q3;
-        float E = q1q0 + q2q3;
-        float F = q2q1 - q0q3;
-        float G = q2q0 - q1q3;
-        float H = nq1q1 + nq0q0;
-        float J = q2q1 + q0q3;
-
-        float T1 = ((B * X + C * Z) + D * Y) * 2.0f + X;
-        float T2 = ((E * X + A * Y) + F * Z) * 2.0f + Y;
-        float T3 = ((G * X + H * Z) + J * Y) * 2.0f + Z;
-
-        e->pos.x = position.x + T1;
-        e->pos.y = position.y + T2;
-        e->pos.z = position.z + T3;
-        e->pos_copy = e->pos;
+        wiggle_instance_data& e = instances.mpBegin[i];
+        wiggle_static_data& sw = static_data->mWiggles.mpBegin[i];
+        e.flag4 = 0;
+        e.flag5 = 0;
+        e.wiggle = &sw;
+        const creature_body_instance_data_s009c_1f60& body = Bodies.mpBegin[sw.body];
+        const Vec rest = requested_scale * (const Vec&)body.static_data->rest_center;
+        (Vec&)e.zero = Vec(0.0f, 0.0f, 0.0f);
+        (Vec&)e.pos = (const Vec&)position + RotateVector((const checkerlib::vector_4&)orientation, rest);
+        (Vec&)e.pos_copy = (Vec&)e.pos;
     }
 
     f_16a8 = 0.0f;
@@ -9320,8 +9213,8 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
     c->Bodies.swap(sorted);
 
     if (!c->mIsLegless) {
-        AddExtraBonesAsNecessary(c, c->spine_start_bidx);
-        AddExtraBonesAsNecessary(c, c->spine_end_bidx);
+        CA::FUN_009b5f90(c->spine_start_bidx, (CA::Creature*)c);
+        CA::FUN_009b5f90(c->spine_end_bidx, (CA::Creature*)c);
     }
 
     // Parent / first-child pointers.
@@ -9372,39 +9265,33 @@ bool ComputeHierarchy(creature_static_data_s009c_32c0* c, uint32_s009c_32c0 targ
 
 // @ 0x009c4a30
 namespace nSPCreatureAnim {
-uint32 FinalizeCreature(creature_static_data_s009c_4a30* c)
+bool FinalizeCreature(creature_static_data_s009c_4a30* c)
 {
-    if (!ComputeHierarchy(c, 0))
-        return 0;
+    if (ComputeHierarchy(c, 0)) {
+        checkerlib::vector_3 lo, hi;
+        lo.x = lo.y = lo.z = 0.0f;
+        hi.x = hi.y = hi.z = 0.0f;
+        ::FUN_009b6b10((::Vector3*)&lo, (::Vector3*)&hi, (const cPartOwner*)c);
+        checkerlib::vector_3& origin = *(checkerlib::vector_3*)((char*)c + 0x358);
+        checkerlib::vector_3& extent = *(checkerlib::vector_3*)((char*)c + 0x364);
+        origin = lo;
+        extent = hi - lo;
+        *(float*)((char*)c + 0x370) = sqrtf((extent.GetY() * extent.GetY() + extent.z * extent.z) + extent.GetX() * extent.GetX());
 
-    float l18 = 0.0f, l14 = 0.0f, l10 = 0.0f;
-    float lc = 0.0f, l8 = 0.0f, l4 = 0.0f;
-    FUN_009b6b10(&l18, &lc, c);
-
-    *(float*)((char*)c + 0x358) = l18;
-    lc = lc - l18;
-    *(float*)((char*)c + 0x35c) = l14;
-    float f3 = l8 - l14;
-    float f4 = l4 - l10;
-    *(float*)((char*)c + 0x360) = l10;
-    *(float*)((char*)c + 0x364) = lc;
-    *(float*)((char*)c + 0x368) = f3;
-    *(float*)((char*)c + 0x36c) = f4;
-    *(float*)((char*)c + 0x370) = sqrtf(lc * lc + (f4 * f4 + f3 * f3));
-
-    c->FUN_009c1d30();
-    c->BuildOrderPairs();
-    if (*(int*)((char*)c + 0x3c8) == 0) {
-        c->MarkDeepBones();
-        c->SortFlaggedRuns();
+        c->FUN_009c1d30();
+        c->BuildOrderPairs();
+        if (*(int*)((char*)c + 0x3c8) == 0) {
+            c->MarkDeepBones();
+            c->SortFlaggedRuns();
+        }
+        ((WiggleAnim*)c)->Walk();
+        c->InitWiggles();
+        *(float*)((char*)c + 0x374) = c->AverageSegment();
+        FUN_009b5ce0(c);
+        unsigned n = (unsigned)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
+        return n <= 0xff;
     }
-    ((WiggleAnim*)c)->Walk();
-    c->InitWiggles();
-    *(float*)((char*)c + 0x374) = c->AverageSegment();
-    FUN_009b5ce0(c);
-
-    int n = (int)((*(char**)((char*)c + 0x388) - *(char**)((char*)c + 0x384)) / 0x468);
-    return (uint32)(n < 0x100);
+    return false;
 }
 }  // namespace nSPCreatureAnim
 

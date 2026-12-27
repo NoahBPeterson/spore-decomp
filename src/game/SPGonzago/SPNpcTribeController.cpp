@@ -26,6 +26,7 @@ extern "C" char gSig2[];  // 0x0156ad88
 #include "SP/cSPTimer.h"
 #include "EA/AutoRefCount.h"
 #include "SP/cGonzagoTimer.h"
+#include "SP/cSpeciesProfile.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
 namespace SP { struct cSpeciesArchetype_s004d_f2d0; struct ProfileVector; }
 namespace eastl {
@@ -1034,15 +1035,14 @@ struct cRelationshipManager
 };
 struct cTribeArchetype { char pad0[0x50]; uint32_t mSpeciesId; };             // what 0x00c8ea70 returns
 struct cProfileKey { uint32_t x, y, z; };                                // 12 bytes, only copied
-struct cSpeciesProfile { char pad0[0x504]; cProfileKey mKey; };          // +0x504
 struct cProfileVector5                                                        // vector of profiles with room for 5 inline
 {
-    cSpeciesProfile** mpBegin;      // +0x00
-    cSpeciesProfile** mpEnd;        // +0x04
-    cSpeciesProfile** mpCapacity;   // +0x08
+    SP::cSpeciesProfile** mpBegin;      // +0x00
+    SP::cSpeciesProfile** mpEnd;        // +0x04
+    SP::cSpeciesProfile** mpCapacity;   // +0x08
     uint32_t          mAlloc[2];    // +0x0c
     uint32_t          mField14;     // +0x14
-    cSpeciesProfile*  mBuffer[5];   // +0x18
+    SP::cSpeciesProfile*  mBuffer[5];   // +0x18
     __forceinline cProfileVector5() { mField14 = 0; mpEnd = mpBegin = mBuffer; mpCapacity = mBuffer + 5; }
     __forceinline ~cProfileVector5() { if (mpBegin && *((uint32_t*)mpBegin - 1)) operator delete[](mpBegin); }
     __forceinline void resize(unsigned int n) { ((eastl::vector_s004c_d1b0<void*>*)this)->resize(n); }
@@ -1056,18 +1056,18 @@ struct cKeyVector               // vector of 12-byte keys
 };
 struct cProfileVector           // vector of profile pointers
 {
-    cSpeciesProfile** mpBegin; cSpeciesProfile** mpEnd; cSpeciesProfile** mpCapacity;
-    __forceinline cSpeciesProfile** erase(cSpeciesProfile** first, cSpeciesProfile** last)
+    SP::cSpeciesProfile** mpBegin; SP::cSpeciesProfile** mpEnd; SP::cSpeciesProfile** mpCapacity;
+    __forceinline SP::cSpeciesProfile** erase(SP::cSpeciesProfile** first, SP::cSpeciesProfile** last)
     {
         memmove(first, last, (size_t)((char*)mpEnd - (char*)last));
         mpEnd -= (last - first);
         return first;
     }
     __forceinline void clear() { erase(mpBegin, mpEnd); }
-    __forceinline void push_back(cSpeciesProfile* const& v)
+    __forceinline void push_back(SP::cSpeciesProfile* const& v)
     {
         if (mpEnd < mpCapacity)
-            ::new ((void*)mpEnd++) (cSpeciesProfile*)(v);
+            ::new ((void*)mpEnd++) (SP::cSpeciesProfile*)(v);
         else
             ((SPVec4<Boid_s00dd_be40*>*)this)->DoInsertKey4((Boid_s00dd_be40**)mpEnd, (Boid_s00dd_be40* const&)v);
     }
@@ -1986,9 +1986,9 @@ void cNpcTribeControllerW::FUN_00cc5fe0()
                     found.resize(1);
                     if (((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetMatchingCreatureKeys(*(SP::ProfileVector*)&found, species, 1, 0, false) > 0)
                     {
-                        cSpeciesProfile* profile = found.mpBegin[0];
+                        SP::cSpeciesProfile* profile = found.mpBegin[0];
                         profiles.push_back(profile);
-                        keys.push_back(profile->mKey);
+                        keys.push_back((const cProfileKey&)profile->animatedCreatureKey);
                     }
                 }
             }
