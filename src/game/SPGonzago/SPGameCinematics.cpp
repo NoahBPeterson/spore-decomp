@@ -112,7 +112,20 @@ class cGameCinematicsAppMode { public:
     void DtorBody();                                    // 0x00eb2470
     bool Init(int* p);                                  // 0x00eb2520
     bool Shutdown();                                    // 0x00eb25d0
-    unsigned HandleMessage(unsigned msg, unsigned a2);  // 0x00eb2600
+    // The IHandler implementation receives the address of mpHandlerVtable.
+    struct Handler {
+        void* mpHandlerVtable;
+        void* mpAppHandlerVtable;
+        unsigned mRefCount;
+        void* mpTimeline;
+        void* mpCamera;
+        void* mpTerrain;
+        float mFade[4];
+        float mScale[4];
+        float mSavedProperty;
+
+        bool HandleMessage(unsigned msg, unsigned a2);   // 0x00eb2600
+    };
     cGameCinematicsAppMode* CtorBody();                 // 0x00eb28e0
     bool Activate();                                    // 0x00eb2990
     void Deactivate();                                  // 0x00eb2c70
@@ -253,87 +266,90 @@ bool cGameCinematicsAppMode::Shutdown()
 }
 }  // namespace SP
 
+#include "SP/cPlanetModel.h"
+#include "SP/cITerrainSphere.h"
+#include "SP/cTerrainStateMgr.h"
+
 // @ 0x00eb2600
 namespace SP {
-unsigned cGameCinematicsAppMode::HandleMessage(unsigned msg, unsigned a2)
+bool cGameCinematicsAppMode::Handler::HandleMessage(unsigned msg, unsigned a2)
 {
-    (void)a2;
-    if (msg == 0x49102f1 || msg == 0x462ade4) {
-        float f = (msg == 0x49102f1) ? 0.5f : *(float*)0x13f9990;
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        void* t = (void*)((FPf)VT(obj)[0x10 / 4])(obj, f);
-        int u = FUN_00fbcc20(t, 0, f);
-        return (unsigned)u & 0xffffff00u;
+    typedef rw::math::fpu::Vector3Template<float, 0> Vec3;
+    Vec3 sunrise, noon, dusk;
+    switch (msg) {
+    case 0x4065b23: {
+        sAppProperties->SetFloatProperty(0x13d7382, mSavedProperty);
+        cPlanetModel* planet = PlanetModel();
+        cITerrainSphere* terrain = planet->mpISphere;
+        FV1* setRenderer = (FV1*)&VT(terrain)[0x90 / 4];
+        (*setRenderer)(terrain, Renderer_0067dd50());
+        ((Sim*)TribeRelationshipManager())->goStop();
+        ((cTimelineModeStarter*)GamePersistenceManager())->FUN_00b26710();
+        break;
     }
-    if (msg == 0x4065b23) {
-        ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->SetFloatProperty(0x13d7382, *(float*)((char*)this + 0x38));
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        int u = Renderer_0067dd50();
-        void* fp = *(void**)((char*)(*obj) + 0x90);
-        ((FV1)fp)(obj, u);
-        ((Sim*)SP::TribeRelationshipManager())->goStop();
-        int ur = ((cTimelineModeStarter*)SP::GamePersistenceManager())->FUN_00b26710();
-        return (unsigned)ur & 0xffffff00u;
+    case 0x44f1189: {
+        ((cTimelineModeStarter*)GamePersistenceManager())->FUN_00b26710();
+        break;
     }
-    if (msg == 0x44f1189) {
-        int uv = ((cTimelineModeStarter*)SP::GamePersistenceManager())->FUN_00b26710();
-        return (unsigned)uv & 0xffffff00u;
+    case 0x462ade4: {
+        cPlanetModel* planet = PlanetModel();
+        cITerrainSphere* terrain = planet->mpISphere;
+        terrain->GetStateMgr()->SetTemperature(0.65f);
+        break;
     }
-    if (msg == 0x48a74e4) {
-        float f = ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->GetFloatProperty(0x13d7382);
-        *(float*)((char*)this + 0x38) = f;
-        ((SP::cDirectPropertyList*)(*(void**)&SP::sAppProperties))->SetFloatProperty(0x13d7382, *(float*)0x13ec4d0);
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        ((cPlanetLike*)((FP0)VT(obj)[0x10 / 4])(obj))->SetWaterHeight(*(float*)0x13ef480);
-        return 0;
+    case 0x48a74e4: {
+        mSavedProperty = sAppProperties->GetFloatProperty(0x13d7382);
+        sAppProperties->SetFloatProperty(0x13d7382, 100.0f);
+        cPlanetModel* planet = PlanetModel();
+        cITerrainSphere* terrain = planet->mpISphere;
+        ((cPlanetLike*)terrain->GetStateMgr())->SetWaterHeight(0.99f);
+        break;
     }
-    if (msg == 0x4ebaca5) {
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        float vec[3]; vec[0] = 1.0f; vec[1] = 1.0f; vec[2] = 0.0f;
-        float out[3];
-        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
-        void* v14 = *(void**)((char*)this + 0x14);
-        int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123339);
-        return (unsigned)u & 0xffffff00u;
+    case 0x49102f1: {
+        cPlanetModel* planet = PlanetModel();
+        cITerrainSphere* terrain = planet->mpISphere;
+        terrain->GetStateMgr()->SetTemperature(0.5f);
+        break;
     }
-    if (msg == 0x49ce8fc) {
-        void* obj = *(void**)((char*)this + 0xc);
-        if (obj) {
-            int b = ((FI0)VT(obj)[0x10 / 4])(obj);
-            if ((unsigned char)b) {
-                int u = (int)((FP1)VT(obj)[0xc / 4])(obj, 1);
-                return (unsigned)u & 0xffffff00u;
-            }
-            return (unsigned)b & 0xffffff00u;
-        }
-        return msg & 0xffffff00u;
+    case 0x49ce8fc: {
+        if (mpTimeline && (bool)(unsigned char)((FI0)VT(mpTimeline)[4])(mpTimeline))
+            ((FV1)VT(mpTimeline)[3])(mpTimeline, 1);
+        break;
     }
-    if (msg == 0x4ebac98) {
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        float vec[3]; vec[0] = 0.0f; vec[1] = 0.5f; vec[2] = 1.0f;
-        float out[3];
-        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
-        void* v14 = *(void**)((char*)this + 0x14);
-        int u = (int)((FP1)VT(v14)[0x30 / 4])(v14, 0x4b123338);
-        return (unsigned)u & 0xffffff00u;
+    case 0x4ebac98: {
+        cPlanetModel* __restrict planet = PlanetModel();
+        Vec3 direction;
+        direction.x = 0.0f;
+        cITerrainSphere* terrain = planet->mpISphere;
+        direction.y = 0.5f;
+        direction.z = 1.0f;
+        ((TerrainMgr_s00fbacb0*)terrain->GetStateMgr())->SetPosition(*normalized_safe(&sunrise, &direction));
+        ((FV1)VT(mpTerrain)[12])(mpTerrain, 0x4b123338);
+        break;
     }
-    if (msg == 0x5272ace) {
-        int* pm = (int*)PLANETMODEL();
-        int* obj = *(int**)((char*)pm + 0x24);
-        float vec[3]; vec[0] = 0.0f; vec[1] = *(float*)0x13ec4b0; vec[2] = 1.0f;
-        float out[3];
-        void* r = SP::normalized_safe((rw::math::fpu::Vector3Template<float, 0>*)out, (rw::math::fpu::Vector3Template<float, 0> const*)vec);
-        ((TerrainMgr_s00fbacb0*)((FP0)VT(obj)[0x10 / 4])(obj))->SetPosition(*(rw::math::fpu::Vector3Template<float, 0>*)r);
-        return 0;
+    case 0x4ebaca5: {
+        cPlanetModel* planet = PlanetModel();
+        cITerrainSphere* terrain = planet->mpISphere;
+        Vec3 direction;
+        direction.x = 1.0f;
+        direction.y = 1.0f;
+        direction.z = 0.0f;
+        ((TerrainMgr_s00fbacb0*)terrain->GetStateMgr())->SetPosition(*normalized_safe(&noon, &direction));
+        ((FV1)VT(mpTerrain)[12])(mpTerrain, 0x4b123339);
+        break;
     }
-    return msg & 0xffffff00u;
+    case 0x5272ace: {
+        cPlanetModel* __restrict planet = PlanetModel();
+        Vec3 direction;
+        direction.x = 0.0f;
+        cITerrainSphere* terrain = planet->mpISphere;
+        direction.y = 0.6f;
+        direction.z = 1.0f;
+        ((TerrainMgr_s00fbacb0*)terrain->GetStateMgr())->SetPosition(*normalized_safe(&dusk, &direction));
+        break;
+    }
+    }
+    return false;
 }
 }  // namespace SP
 
