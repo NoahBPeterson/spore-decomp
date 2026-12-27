@@ -3075,8 +3075,6 @@ virtual void vac();
     void FUN_00c197a0(uint32 index);                                  // 0x00c197a0 (ret 4)
     void FUN_00c19940(bool a);                                        // 0x00c19940 (ret 4)
     void InterruptAnimation(uint32 id, int a, int b);                 // 0x00c12310 (ret 0xc)
-    bool GetBodyPartPositionAndOrientation(Vec3f& out, void* quat,
-                                           uint32 part, bool flag) const; // 0x00c11b50 (ret 0x10)
 };
 struct CreatureSubView {
     char pad[0x5a8];
@@ -5258,8 +5256,6 @@ struct CreatureBase {
     bool funcC0h(CreatureBase* other, float angle, float range);
     // 00c11920
     void OneShotOverheadEffect(uint32_t effectID);
-    // 00c11b50
-    bool GetBodyPartPositionAndOrientation(Vector3Ops* pos, Quaternion* orient, int partIdx, bool local);
     // 00c11f50
     bool CreateBodyEffect(int partIdx, void* effect, void* obj, uint32_t id);
     // 00c12190
@@ -11206,39 +11202,60 @@ void CreatureBase::OneShotOverheadEffect(uint32_t effectID)
     }
 }
 
-// @ 0x00c11b50
-bool CreatureBase::GetBodyPartPositionAndOrientation(Vector3Ops* pos, Quaternion* orient, int partIdx, bool local)
+namespace nSPCreatureAnim {
+// It only reads its arguments (noalias): the caller's locals keep their values across the call.
+__declspec(noalias) cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
+}
+static __forceinline bool IsBodyPart(unsigned int part)
 {
-    if (partIdx == -1)
-        return false;
-    cCreatureInstanceData* inst = mpAnimatedCreature->mpInstanceData;
-    BodyPart* parts = inst->mBodyParts;
-    const BodyPart& bp = parts[partIdx];
-    if (local) {
-        Vector3Ops v = *pos + bp.mPosition;
-        Vector3Ops rotated;
-        QuaternionVectorTransform(&rotated, &inst->mOrientation, &v);
-        *pos = rotated + inst->mPosition;
-        *orient = bp.mOrientation;
+    if (part != -1)
+        return true;
+    return false;
+}
+static __forceinline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+// The rotation b followed by the rotation a.
+static __forceinline RwQuaternion Multiplied(const RwQuaternion& a, const RwQuaternion& b)
+{
+    RwQuaternion r;
+    r.x = ((a.w * b.x + b.w * a.x) - a.z * b.y) + a.y * b.z;
+    r.y = ((a.w * b.y + a.z * b.x) + a.y * b.w) - b.z * a.x;
+    r.z = ((a.z * b.w - a.y * b.x) + a.w * b.z) + b.y * a.x;
+    r.w = ((a.w * b.w - b.x * a.x) - a.y * b.y) - a.z * b.z;
+    return r;
+}
+static __forceinline void SetQuaternion(RwQuaternion& to, const RwQuaternion& from)
+{
+    RwQuaternion q;
+    q.x = from.x;
+    q.y = from.y;
+    q.z = from.z;
+    q.w = from.w;
+    to = q;
+}
+
+// pos comes in as an offset from the body part and leaves as the position of that point: in the world, or in the
+// creature's own space (turned by a fixed angle about the vertical axis). rot receives the part's orientation.
+// @ 0x00c11b50
+bool SP::cSPCreatureBase::GetBodyPartPositionAndOrientation(cSPVector3& pos, cSPQuaternion& rot, unsigned int part, bool world) const
+{
+    if (IsBodyPart(part)) {
+        cSPVector3 offset(pos.x, pos.y, pos.z);
+        if (world) {
+            const nSPCreatureAnim::RetailCreatureInstanceData* const instance = InstanceOf(mAnimCreature);
+            cSPVector3 at = SumOf((const cSPVector3&)instance->mBonesBegin[part].pos, offset);
+            (RwVector3&)at = nSPCreatureAnim::QuatRotate((const cSPQuaternion&)instance->rot, at) + instance->pos;
+            (RwVector3&)pos = at;
+            (RwQuaternion&)rot = Multiplied(InstanceOf(mAnimCreature)->rot, InstanceOf(mAnimCreature)->mBonesBegin[part].rot);
+            return true;
+        }
+        (RwVector3&)pos = ToSPVector3(InstanceOf(mAnimCreature)->mBonesBegin[part].pos + offset);
+        cSPTransform_s00c1_7350 facing;
+        ((Transform*)&facing)->RotateY(-gF_157174c);
+        facing.TransformVector(pos);
+        SetQuaternion((RwQuaternion&)rot, InstanceOf(mAnimCreature)->mBonesBegin[part].rot);
         return true;
     }
-    *pos = *pos + bp.mPosition;
-    Transform t;
-    t.mFlags = 0;
-    t.mVersion = 0;
-    t.mOffset = gV_168d910;
-    t.mScale = 1.0f;
-    t.mRot.Assign(&gM_168db30);
-    t.RotateY(-gF_157174c);
-    if (t.mFlags & 2) {
-        Vector3Ops v = *pos;
-        *pos = Vector3Ops(t.mRot.m[0] * v.x + t.mRot.m[1] * v.y + t.mRot.m[2] * v.z,
-                       t.mRot.m[3] * v.x + t.mRot.m[4] * v.y + t.mRot.m[5] * v.z,
-                       t.mRot.m[6] * v.x + t.mRot.m[7] * v.y + t.mRot.m[8] * v.z);
-    }
-    *pos = *pos * t.mScale;
-    *orient = bp.mOrientation;
-    return true;
+    return false;
 }
 
 // @ 0x00c11f50
@@ -11631,10 +11648,8 @@ extern "C" void __fastcall FUN_00c13340(char* self, int edx_unused)
 }
 
 namespace nSPCreatureAnim {
-cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
 cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
 }
-static __forceinline cSPVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
 static __forceinline cSPVector3 ScaledBy(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
 // 0x00c104d0 as this call site uses it: the smoothed look position is returned by value, and a last argument the body never reads
 typedef cSPVector3 (__cdecl* SmoothLookFn)(const cSPVector3& head, const cSPVector3& facing, const cSPVector3& target,
@@ -14378,7 +14393,7 @@ Vec3f* CreatureSubView::FUN_00c19870(Vec3f* out, int part)
     out->z = gCreatureZeroVector.z;
     {
         PartOrientation orientation;
-        ((cSPCreatureBase_s00c1_8b40*)((char*)this - 0x5a8))->GetBodyPartPositionAndOrientation(*out, &orientation, (uint32)part, true);
+        ((SP::cSPCreatureBase*)((char*)this - 0x5a8))->GetBodyPartPositionAndOrientation(*(cSPVector3*)out, *(cSPQuaternion*)&orientation, (unsigned int)part, true);
     }
     return out;
 }

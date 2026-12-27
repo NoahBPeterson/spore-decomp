@@ -182,6 +182,8 @@ __forceinline MissionWideStringAlloc& MissionWideStringAlloc::assign(const wchar
 #include "SP/SlotMessage.h"
 #include "SP/cGameTimeManager.h"
 #include "SP/PropertyHelpers.h"
+#include "SP/EastlStandIns.h"
+#include "SP/SpeciesManagerTypes.h"
 struct T12;
 struct Vec12 { T12* erase(T12* first, T12* last); };                          // 0x0050f740
 extern "C" void GetPropertyAsString16();                                      // 0x006a1400
@@ -3931,20 +3933,6 @@ bool cBannerListHost::ReadBannerList(void* pArchive)
     return result;
 }
 
-namespace vp_e770 {
-struct VectorPtr {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    void DoInsertValues(void**, unsigned int, void* const const&);  // 0x004cea40
-}; }
-struct S1_004dfd50;
-struct D_004dfd50 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    int FUN_004dfd50(S1_004dfd50* profiles, int maxCount, int plantType);  // 0x004dfd50 GetMatchingPlantProfiles
-};
-namespace SP {
-struct ProfileVector;
-struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
-    int GetMatchingCreatureKeys(SP::ProfileVector&, unsigned int, int, int, bool);  // 0x004dff50
-}; }
-
 namespace AcceptItems {
 struct Profile {
     char mPad000[0x504];
@@ -4042,7 +4030,8 @@ void cSPMission_s00c4_a850::PickGiveOnAcceptItems()
         for (; i < 3; ++i) {
             const int count = sources[i].mnCount;
             AcceptItems::ProfileList profiles(count, none);
-            const int found = ((D_004dfd50*)species)->FUN_004dfd50((S1_004dfd50*)&profiles, count, sources[i].mnKind);
+            const int found = ((SP::cSPEditorSpeciesManager_s004d_f2d0*)species)
+                ->GetMatchingPlantProfiles((SP::ProfileVector&)profiles, count, sources[i].mnKind);
             for (int j = 0; j < found; ++j)
                 self->mPlants.push_back(profiles[j]->mKey);
         }

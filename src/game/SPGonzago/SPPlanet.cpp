@@ -53,6 +53,7 @@ extern "C" char g_145c748[];
 #include "SP/GameMode.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SPGonzago/VectorOperators.h"
+#define STANDIN_PLANETDATA
 #include "SPGonzago/StandInCallees.h"
 #include "EA/AutoRefCount.h"
 namespace EA { namespace UTFWinControls { class IWinText; } }
@@ -1847,9 +1848,6 @@ struct CivVec;
 struct CivView { CivVec* FUN_00bef6c0(); };                         // 0x00bef6c0
 struct Any;
 struct Any_s00bd_81f0 { Any* Bd81f0(); };                           // 0x00bd81f0
-struct cCity_s00bd_81d0 { void SetCityData(int data); };            // 0x00bd81e0
-struct cVehicle_s00a1_10b0 { void SetVehicleData(int data); };      // 0x00a110b0
-struct cVehicle_s00c9_eae0 { void SetCivData(int data); };          // 0x00c9eae0
 struct O_00b8eec0 { void push(unsigned int x); };                   // 0x00b8eec0
 struct cWString;
 struct cTextHolder {

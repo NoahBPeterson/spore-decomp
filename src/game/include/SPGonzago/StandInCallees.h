@@ -215,6 +215,12 @@ public:
 };
 }
 
+#ifdef STANDIN_PLANETDATA                // callees of SPPlanet.cpp; their definers have these stand-ins themselves
+struct cCity_s00bd_81d0 { void SetCityData(int data); };                      // SPGonzago/SmallFunctions.cpp, 0x00bd81e0
+struct cVehicle_s00a1_10b0 { void SetVehicleData(int data); };                // SPAudio/SmallFunctions.cpp, 0x00a110b0
+struct cVehicle_s00c9_eae0 { void SetCivData(int data); };                    // SPGonzago/SmallFunctions.cpp, 0x00c9eae0
+#endif
+
 #ifdef STANDIN_ROLLOVERHALL              // callees of _at_00e2b9d0.cpp; their definers have these stand-ins themselves
 struct cCity_s00bd_81d0 { int GetVehicleSpecialty(); };                       // SPGonzago/SmallFunctions.cpp, 0x00bd81d0
 struct cCity_s00fa_0e00 { int* GetLocation(); };                              // SPTerrain/SmallFunctions.cpp, 0x00fa0e00
