@@ -3180,54 +3180,66 @@ bool SP::cPlanetModel::IsPositionBelowSurface(cSPVector3 const & position) const
     return LengthSquared_s00b81f90(surface) > LengthSquared_s00b81f90(direction);
 }
 
+struct cVec3;
+struct cQuat;
+namespace mig59acb0 { namespace port59aed0 {
+    __declspec(noalias) cVec3 __cdecl Rotate(const cVec3&, const cQuat&);  // 0x0059aed0
+} }
+namespace PlanetArc {
+static __forceinline cSPVector3 Times(const cSPVector3& v, float s) { cSPVector3 r; r.x = v.x * s; r.y = v.y * s; r.z = v.z * s; return r; }
+static __forceinline double SquareOf(const cSPVector3& v) { return (double)(v.x * v.x) + v.y * v.y + v.z * v.z; }
+static __forceinline cSPVector3 UnitAxis(cSPVector3 v) { return Times(v, 1.0f / (float)sqrt(SquareOf(v))); }
+static __forceinline Quaternion Turn(cSPVector3 axis, float half)
+{
+    const float s = sinf(half);
+    const float c = cosf(half);
+    Quaternion q;
+    const cSPVector3 v(axis.x * s, axis.y * s, axis.z * s); q.x = v.x; q.y = v.y; q.z = v.z; q.w = c;
+    return q;
+}
+static __forceinline cSPVector3 NormalizeAndScale(cSPVector3 v, float scale)
+{
+    const float inverse = 1.0f / (float)sqrt(v.x * v.x + v.y * v.y + v.z * v.z + 1.0e-8f);
+    cSPVector3 unit(v); unit.x *= inverse; unit.y *= inverse; unit.z *= inverse; return cSPVector3(unit.x * scale, unit.y * scale, unit.z * scale);
+}
+static __forceinline void ArcNormalize(RwVector3& result, const RwVector3& v) {
+    const float inv = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    result.x = v.x * inv;
+    result.y = v.y * inv;
+    result.z = v.z * inv;
+}
+static __forceinline cSPVector3 RotatePoint(const cSPVector3& from, const Quaternion& axis)
+{
+    return ((cSPVector3 (__cdecl*)(const cSPVector3&, const Quaternion&))mig59acb0::port59aed0::Rotate)(from, axis);
+}
+}  // namespace PlanetArc
+
 // @ 0x00b81c80
 void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3* pb, float s)
 {
-    Vec3 va, vb;
-    va.x = pa->x;
-    float l1 = 1.0f / sqrtf((va.x * va.x + pa->y * pa->y) + pa->z * pa->z);
-    va.x = va.x * l1;
-    va.z = l1 * pa->z;
-    va.y = l1 * pa->y;
-
-    vb.x = pb->x;
-    float l2 = 1.0f / sqrtf((vb.x * vb.x + pb->y * pb->y) + pb->z * pb->z);
-    vb.x = vb.x * l2;
-    vb.y = pb->y * l2;
-    vb.z = pb->z * l2;
-
-    float r = (float)GetRadiusAt((uint)&va);
-
-    float cx = vb.z * va.y - va.z * vb.y;
-    float cy = va.z * vb.x - vb.z * va.x;
-    float cz = vb.y * va.x - vb.x * va.y;
-    float inv = 1.0f / sqrtf(cy * cy + (cz * cz + cx * cx));
-    float sn, cs;
-    if ((vb.z * va.z + vb.y * va.y) + vb.x * va.x <= 0.0f) {
-        float t = (s / r) * -0.5f;
-        sn = sinf(t);
-        cs = cosf(t);
-    } else {
-        float t = (s / r) * 0.5f;
-        sn = sinf(t);
-        cs = cosf(t);
-    }
+    using namespace PlanetArc;
+    const cSPVector3 from(NormalizeDirection(*(const RwVector3*)pa));
+    cSPVector3 to;
+    ArcNormalize(to, *(const RwVector3*)pb);
+    const float radius = (float)GetRadiusAt((uint)&from);
+    const float angle = s / radius;
+    const float ax = from.x;
+    const float ay = from.y;
+    const float bx = to.x;
+    const float by = to.y;
+    const float az = from.z;
+    const float bz = to.z;
+    const cSPVector3 axis(UnitAxis(CrossProduct(from, to)));
     Quaternion q;
-    q.w = cs;
-    q.x = sn * (inv * cx);
-    q.y = (cy * inv) * sn;
-    q.z = (cz * inv) * sn;
-    Vec3 axis;
-    axis.x = q.x;
-    axis.y = q.y;
-    axis.z = q.z;
-    float* p = FUN_0059aed0((float*)&axis, (const float*)&va, (const float*)&q);
-    float rx = p[0], ry = p[1], rz = p[2];
-    float rr2 = (float)GetRadiusAt((uint)&rx);
-    float inv2 = 1.0f / sqrtf((ry * ry + (rz * rz + rx * rx)) + 1e-8f);
-    out->x = (inv2 * rx) * rr2;
-    out->y = (ry * inv2) * rr2;
-    out->z = (rz * inv2) * rr2;
+    if (ax * bx + ay * by + az * bz > kZero)
+        q = Turn(axis, angle * 0.5f);
+    else
+        q = Turn(axis, angle * -0.5f);
+    const cSPVector3 point(RotatePoint(from, q));
+    const cSPVector3 r(NormalizeAndScale(point, (float)GetRadiusAt((uint)&point)));
+    out->x = r.x;
+    out->y = r.y;
+    out->z = r.z;
 }
 
 // @ 0x00b82310

@@ -112,3 +112,4 @@
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SnapA@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@D@Z  00b82b40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?SnapB@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@D@Z  00b82970  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanetModel.cpp  ?ProjectOpt@cPlanetModel_s00b82470@@QAEPAUVec3_s00b82470@@PAU2@PBU2@1PAUSnapOpt_s00b82470@@@Z  00b82620  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanetModel.cpp  ?FUN_00b81c80@cPlanetModel_s00b8_15a0@@QAEXPAUVec3@@PBU2@1M@Z  00b81c80  /O2 /MD /Gy /TP /arch:SSE /GS- /fp:fast /Isrc/game/include
