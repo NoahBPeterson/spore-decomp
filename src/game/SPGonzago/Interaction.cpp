@@ -186,7 +186,7 @@ struct cInteractionVtbl {
   void* mSlots[24];
 };
 typedef bool (__thiscall* AddTargetFn)(cInteraction_s00ab_e110*, cInteractionTarget*);
-typedef cInteractionTarget* (__thiscall* RemoveTargetFn)(cInteraction_s00ab_e110*, SlotIter*, SlotVector*, u32);
+typedef SlotIter* (__thiscall* RemoveTargetFn)(cInteraction_s00ab_e110*, SlotIter*, SlotSearchIter);
 struct cInteraction_s00ab_e110 {
   cInteractionVtbl* mpVtbl;   // +0x00
   void* mpRefCount;           // +0x04
@@ -789,11 +789,11 @@ void cInteraction_s00ab_e110::SetTarget(cInteractionTarget* target)
   if (mTargetList.mBeginIndex != kSlotEmpty) {
     SlotVector* const pVec = &mTargetList;
     do {
-      _ReadWriteBarrier();
-      u32 i = pVec->mBeginIndex;
-      if (i >= kSlotEmpty) i = pVec->endIndex();
-      SlotIter out;
-      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &out, pVec, i);
+      SlotSearchIter it;
+      if (pVec->mBeginIndex >= kSlotEmpty) it = pVec->searchEnd();
+      else it = SlotSearchIter(pVec, pVec->mBeginIndex);
+      SlotIter result;
+      ((RemoveTargetFn)mpVtbl->mSlots[20])(this, &result, it);
     } while (mTargetList.mBeginIndex != kSlotEmpty);
   }
   ((AddTargetFn)mpVtbl->mSlots[19])(this, target);
