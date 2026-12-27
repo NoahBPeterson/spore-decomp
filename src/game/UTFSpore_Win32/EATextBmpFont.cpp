@@ -342,6 +342,8 @@ struct TextureArrayRT {                     // eastl::fixed_vector<BmpTextureInf
         mpBegin = mpEnd = mBuffer;
         mpCapacity = mpBegin + 4;
     }
+    __forceinline unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+    __forceinline void*& operator[](unsigned index) { return *(mpBegin + index); }
 };
 struct FontDescriptionRT {
     unsigned short mFamily[32];             // +0x00
@@ -378,6 +380,7 @@ struct FontRT {
     FontRT(void* pAllocator);               // 0x0088b5b0
     virtual ~FontRT();
 };
+struct ImageStream;
 struct BmpFontRT : FontRT {
     FontDescriptionRT mFontDescription;     // +0x48
     FontMetricsRT     mFontMetrics;         // +0xbc
@@ -392,6 +395,7 @@ struct BmpFontRT : FontRT {
 
     BmpFontRT(void* pAllocator);
     virtual ~BmpFontRT();
+    bool LoadTexture(ImageStream* stream, unsigned index);  // 0x008872c0
 };
 
 // vector<unsigned>::DoInsertValues helpers.
@@ -406,6 +410,7 @@ struct WordVector {
     VectorAllocator_s00886de0* mpAllocator;
     void*            mpArena;
     void DoInsertValues(unsigned* position, unsigned n, const unsigned& value);
+    void resize(unsigned n);                // 0x00887240
 };
 extern "C" __declspec(dllimport) void* __cdecl MoveWordsImpl(void* dest, const void* src, unsigned n);
 static __forceinline unsigned* CopyWords(const unsigned* first, const unsigned* last, unsigned* dest)
@@ -1124,6 +1129,154 @@ extern "C" void __fastcall FUN_00887160(char* self, int edx_unused)
     t1053 = (int)(t1003);
     ((RT::Font_s0088b560*)t1053)->RT::Font_s0088b560::~Font_s0088b560();
     return;
+}
+
+// ---- 0x008872c0: load one of the font's textures ----
+// The Gimex image reader defined by EAGimexGlue.cpp.
+struct Stream {
+    void** vtbl;                            // +0x00
+    void*  file;                            // +0x04
+    void*  fmt;                             // +0x08
+    int    handle;                          // +0x0c
+    unsigned char open;                     // +0x10
+    char AttachA(void* p);                  // 0x0087ce00
+    bool CloseA();                          // 0x0087ce90
+    int  CallA(int p);                      // 0x0087ced0
+    bool ReadA(int a, int b, int c);        // 0x0087cf00
+    bool OpenByIdA(int type, int* pResult); // 0x0087d0b0
+    void DestroyA();                        // 0x0087d070
+};
+extern "C" Stream* __fastcall Stream_CtorA(Stream* self) throw(...);  // 0x0087cde0
+struct ImageHeader {
+    char pad00[0x10];
+    int  mWidth;                            // +0x10
+    int  mHeight;                           // +0x14
+    int  mBitsPerPixel;                     // +0x18
+};
+struct ImageFile {
+    Stream mStream;
+    __forceinline ImageFile() { Stream_CtorA(&mStream); }
+    __forceinline ~ImageFile() { mStream.DestroyA(); }
+    void FreeHeader(ImageHeader* header);   // 0x0087cef0
+};
+struct ImageStream {
+    virtual ~ImageStream();
+    virtual int AddRef() = 0;               // +0x04
+    virtual int Release() = 0;              // +0x08
+};
+
+struct FontTexture {
+    char     pad000[0x34];
+    void*    mpTexture;                     // +0x034
+    char     pad038[0x40 - 0x38];
+    float    mfSizeInverse;                 // +0x040
+    unsigned mFormat;                       // +0x044
+    unsigned mnSize;                        // +0x048
+    char     pad04c[0x2bc - 0x4c];
+    WordVector mPixelData;                  // +0x2bc
+};
+struct GlyphTextureArea {
+    FontTexture* mpTexture;                 // +0x00
+    float mfX1, mfY1, mfX2, mfY2;           // +0x04
+};
+struct GlyphTextureCache {
+    virtual ~GlyphTextureCache();
+    virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual bool AddGlyphTexture(void* font, unsigned short glyphId, const GlyphTextureArea& area) = 0;  // +0x18
+    virtual void v1c();
+    virtual void* AddTexture(FontTexture* texture) = 0;                                            // +0x20
+    virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual int BeginUpdate(FontTexture* texture, int part) = 0;                                   // +0x30
+};
+
+struct GlyphSizeRT { float mfSizeX, mfSizeY, mfHBearingX, mfHBearingY, mfHAdvanceX; };
+struct GlyphPlaceRT { int mnTextureIndex : 8; int mnPositionX : 12; int mnPositionY : 12; };
+struct GlyphPlacePair {
+    unsigned short mGlyphId;                // +0x00
+    GlyphPlaceRT   mPlace;                  // +0x04
+};
+struct GlyphPlaceNode {
+    GlyphPlacePair  mValue;                 // +0x00
+    GlyphPlaceNode* mpNext;                 // +0x08
+};
+struct GlyphPlaceIterator {
+    GlyphPlaceNode*  mpNode;
+    GlyphPlaceNode** mpBucket;
+    __forceinline GlyphPlaceIterator(GlyphPlaceNode* node, GlyphPlaceNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct GlyphPlaceConstIterator {
+    const GlyphPlaceNode* mpNode;
+    GlyphPlaceNode**      mpBucket;
+    __forceinline GlyphPlaceConstIterator(const GlyphPlaceIterator& other) : mpNode(other.mpNode), mpBucket(other.mpBucket) {}
+    __forceinline void Next()
+    {
+        mpNode = mpNode->mpNext;
+        while (!mpNode)
+            mpNode = *++mpBucket;
+    }
+};
+struct GlyphPlaceMap : HashMapRT {
+    GlyphPlaceIterator begin();             // 0x00594410
+    __forceinline GlyphPlaceIterator end()
+    {
+        GlyphPlaceNode** const bucket = (GlyphPlaceNode**)mpBucketArray + mnBucketCount;
+        return GlyphPlaceIterator(*bucket, bucket);
+    }
+};
+struct GlyphSizeMap : HashMapRT {
+    GlyphSizeRT& operator[](const unsigned short& glyphId);  // 0x00886d40
+};
+
+// Reads the texture's image into memory when the font keeps a copy, then hands the texture and its glyphs to the cache.
+// @ 0x008872c0
+bool BmpFontRT::LoadTexture(ImageStream* stream, unsigned index)
+{
+    bool result = false;
+    if (index < mTextureInfoArray.size()) {
+        FontTexture* const texture = (FontTexture*)mTextureInfoArray[index];
+        texture->mFormat = 3;
+        texture->mpTexture = 0;
+        if (mbSystemMemoryCopy) {
+            ImageFile file;
+            stream->AddRef();
+            file.mStream.AttachA(stream);
+            int found;
+            if (file.mStream.OpenByIdA(4, &found)) {
+                ImageHeader* const header = (ImageHeader*)file.mStream.CallA(0);
+                texture->mPixelData.mpAllocator = (VectorAllocator_s00886de0*)mpCoreAllocator;
+                texture->mPixelData.resize(header->mHeight * header->mWidth);
+                file.mStream.ReadA((int)header, (int)texture->mPixelData.mpBegin, header->mBitsPerPixel / 8 * texture->mnSize);
+                file.mStream.CloseA();
+                file.FreeHeader(header);
+                result = true;
+            }
+            stream->Release();
+        }
+        if (mpGlyphCache) {
+            texture->mpTexture = ((GlyphTextureCache*)mpGlyphCache)->AddTexture(texture);
+            result = texture->mpTexture != 0;
+            if (result && ((GlyphTextureCache*)mpGlyphCache)->BeginUpdate(texture, 1)) {
+                GlyphPlaceMap& places = (GlyphPlaceMap&)mBmpGlyphMetricsMap;
+                for (GlyphPlaceConstIterator it = places.begin(), itEnd = places.end(); it.mpNode != itEnd.mpNode; it.Next()) {
+                    const GlyphPlacePair glyph = it.mpNode->mValue;
+                    const GlyphPlaceRT place = glyph.mPlace;
+                    const GlyphSizeRT& size = ((GlyphSizeMap&)mGlyphMetricsMap)[glyph.mGlyphId];
+                    GlyphTextureArea area;
+                    area.mpTexture = texture;
+                    float left = (float)place.mnPositionX;
+                    left += size.mfHBearingX;
+                    area.mfX1 = left * texture->mfSizeInverse;
+                    area.mfY1 = (place.mnPositionY - size.mfHBearingY) * texture->mfSizeInverse;
+                    float right = size.mfSizeX + place.mnPositionX;
+                    right += size.mfHBearingX;
+                    area.mfX2 = right * texture->mfSizeInverse;
+                    area.mfY2 = (place.mnPositionY - size.mfHBearingY + size.mfSizeY) * texture->mfSizeInverse;
+                    ((GlyphTextureCache*)mpGlyphCache)->AddGlyphTexture(this, glyph.mGlyphId, area);
+                }
+            }
+        }
+    }
+    return result;
 }
 
 // @ 0x00887510
