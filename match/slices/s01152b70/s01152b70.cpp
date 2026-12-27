@@ -206,8 +206,8 @@ uint32_t __cdecl FUN_01152b70(int self, int ctx)
 uint32_t __cdecl FUN_01153060(ChannelMap* self, ChannelMixer* mixer)
 {
     const int8_t* map = (const int8_t*)self + self->mMapOffset;
-    uint32_t numChannels = mixer->mNumChannels;
     int numSamples = mixer->mNumSamples;
+    uint32_t numChannels = mixer->mNumChannels;
     if (numSamples == 0)
         self->mInputChannels = (uint8_t)numChannels;
 
@@ -223,6 +223,8 @@ uint32_t __cdecl FUN_01153060(ChannelMap* self, ChannelMixer* mixer)
     if (identity) {
         for (uint32_t i = numChannels; i < self->mOutputChannels; i++)
             operator_new_arr(mixer->mpSource->GetChannel(i), 0, numSamples * 4);
+        mixer->mNumChannels = self->mOutputChannels;
+        return 1;
     }
     else {
         if (numSamples != 0) {

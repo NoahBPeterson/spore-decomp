@@ -10,5 +10,5 @@
 0140ebb0 gConst140ebb0
 014ceb10 gWidthA
 014ceb20 gWidthB
-014ce43c g_sampFreqTable_s01148050
+014ce43c g_sampFreqTable_014ce43c
 015c3848 g_pMemcpy

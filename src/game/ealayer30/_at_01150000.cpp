@@ -1967,15 +1967,15 @@ void ResonanceCore::SetCoefficients(float freq, float bandwidth)
         q = g_kTwenty;
 
     float s = (float)sin((double)freq);
-    float v = s / (q + q);
     float c = (float)cos((double)freq);
-    float w = kOne / (v + kOne);
+    float v = s / (q + q);
+    float a0 = v + 1.0f;
 
-    *(float*)(self + 0x9C) = (kOne - v) * w;
-    *(float*)(self + 0xA0) = w * v;
+    *(float*)(self + 0x9C) = (1.0f - v) / a0;
+    *(float*)(self + 0xA0) = v / a0;
     *(float*)(self + 0xA4) = 0.0f;
-    *(float*)(self + 0x98) = c * kNeg2 * w;
-    *(float*)(self + 0xA8) = -(w * v);
+    *(float*)(self + 0x98) = (-2.0f * c) / a0;
+    *(float*)(self + 0xA8) = -(v / a0);
 }
 #pragma function(sin, cos, sqrt)
 
@@ -3268,18 +3268,19 @@ bool HELPER_CMpegLayer3B_s0115b540::GetSideInfo(int gr)
 // @ 0x0115bfd0
 void HELPER_CMpegLayer3B_s0115b540::GetScaleFactorsA(int ch, int gr, u8* out)
 {
-    unsigned int widths[4];
     unsigned int version = mVersion;
+    unsigned int widths[4] = {0};
     int groupSet;
-    widths[1] = 0; widths[2] = 0; widths[3] = 0; widths[0] = 0;
     GrInfo_s0115b540* g = &mGrInfo[ch][gr];
     unsigned int b = g->scalefac_compress;
     int layout = 0;
     if (g->block_type == 2) {
         if (g->mixed_block_flag == 0)
             groupSet = 1;
+        else if (g->mixed_block_flag == 1)
+            groupSet = 2;
         else
-            groupSet = ((g->mixed_block_flag != 1) - 1) & 2;
+            groupSet = 0;
     } else {
         groupSet = 0;
     }
@@ -3306,27 +3307,27 @@ void HELPER_CMpegLayer3B_s0115b540::GetScaleFactorsA(int ch, int gr, u8* out)
         }
     }
     if ((version == 1 || version == 3) && ch == 1) {
-        b = b >> 1;
-        if (b < 0xb4) {
-            unsigned int d6 = 6;
-            widths[0] = b / 36; widths[1] = (b % 36) / d6; widths[2] = (b % 36) % d6;
+        unsigned int b2 = b >> 1;
+        if (b2 < 0xb4) {
+            unsigned int d = 6;
+            widths[0] = b2 / 36; widths[1] = (b2 % 36) / d; widths[2] = (b2 % 36) % d;
             widths[3] = 0; g->pre_flag = 0; layout = 3;
-        } else if (b < 0xf4) {
-            widths[0] = ((b + 0xc) >> 4) & 3;
-            widths[1] = ((b - 4) >> 2) & 3;
-            widths[2] = b & 3; widths[3] = 0; g->pre_flag = 0; layout = 4;
-        } else if (b < 0xff) {
-            unsigned int n = b - 0xf4;
+        } else if (b2 < 0xf4) {
+            widths[0] = ((b2 + 0xc) >> 4) & 3;
+            widths[1] = ((b2 - 4) >> 2) & 3;
+            widths[2] = b2 & 3; widths[3] = 0; g->pre_flag = 0; layout = 4;
+        } else if (b2 < 0xff) {
+            unsigned int n = b2 - 0xf4;
             unsigned int d = 3;
             widths[0] = n / d; widths[1] = n % d;
             widths[2] = 0; widths[3] = 0; g->pre_flag = 0; layout = 5;
         }
     }
     memset(out, 0, 0x2d);
+    const u8 (*groups)[3][4] = (const u8 (*)[3][4])g_14cb368;
     int pos = 0;
-    const u8* glen = (const u8*)g_14cb368 + (groupSet + layout * 3) * 4;
     for (unsigned int sec = 0; sec < 4; sec++) {
-        for (unsigned int k = 0; k < glen[sec]; k++) {
+        for (unsigned int k = 0; k < groups[layout][groupSet][sec]; k++) {
             unsigned int v = widths[sec];
             if (v != 0)
                 v = GetBitsB((int)v);
@@ -3490,7 +3491,7 @@ struct SfBandIndex { short l[23]; unsigned char s[14]; };
 extern "C" const SfBandIndex g_14cb4e0[];
 extern "C" const float g_14cb460[32];
 extern "C" const uint8_t g_14cbcd0[];
-extern "C" const uint16_t g_sampFreqTable_s01148050[];
+extern "C" const uint16_t g_sampFreqTable_014ce43c[];
 extern "C" const uint8_t g_14cbc30[];
 extern "C" const uint8_t g_14cbcb0[];
 void HELPER_SignFlip(float* buf);                     // 0x01146940
@@ -3821,7 +3822,7 @@ int HELPER_CMpegLayer3B_s0115c360::SetGranuleInfo(unsigned v)
         sfreq = (unsigned char)((bVar4 ? 0 : 3) + r1);
     }
     m18 = (unsigned char)((r2 != 3) + 1);
-    u16 t = g_sampFreqTable_s01148050[m41];
+    u16 t = g_sampFreqTable_014ce43c[m41];
     m08 = t;
     m04 = t;
     return 0;
@@ -4851,32 +4852,24 @@ __declspec(noinline) void FftFinish(FftTable_s0115f190* table, float* data)
 extern "C" void FUN_0115f2a0(void* ctx, float* buf);  // 0x0115f2a0
 __declspec(noinline) void FftButterfly(int* param_1, float* param_2)
 {
-    int size = 1 << (param_1[0] + 1);
-    int half = size >> 1;
-    char* tblA = (char*)param_1 + param_1[3];
-    char* tblB = (char*)param_1 + param_1[4];
+    FftView_s0115_e3f0 t;
+    OpenTable_s0115_e3f0((FftTable*)param_1, &t);
+    int n = 1 << (t.log2n + 1);
 
-    float* q = param_2 + size;
-    for (int i = 0; i <= half; i += 2)
-    {
-        float u0 = q[0];
-        float t0 = param_2[i];
-        float s0 = u0 + t0;
-        float d0 = t0 - u0;
-        float u1 = q[1];
-        float t1 = param_2[i + 1];
-        float s1 = t1 + u1;
-        float d1 = t1 - u1;
-        int k = (i >> 1) * 4;
-        float a = *(float*)(tblA + k);
-        float b = *(float*)(tblB + k);
-
-        param_2[i]     = (s0 - b * d0) - a * s1;
-        param_2[i + 1] = (a * d0 + d1) - b * s1;
-        q[0] = (a * s1 + b * d0) + s0;
-        q[1] = (a * d0 - d1) - b * s1;
-
-        q -= 2;
+    for (int i = 0; i <= n >> 1; i += 2) {
+        float s0 = param_2[i] + param_2[n - i];
+        float d0 = param_2[i] - param_2[n - i];
+        float s1 = param_2[i + 1] + param_2[n - i + 1];
+        float d1 = param_2[i + 1] - param_2[n - i + 1];
+        float a = t.cosTable[i >> 1];
+        float b = t.sinTable[i >> 1];
+        float r0 = a * d0;
+        float r2 = b * d0;
+        float r3 = b * s1;
+        param_2[i] = s0 - r2 - a * s1;
+        param_2[i + 1] = r0 + d1 - r3;
+        param_2[n - i] = a * s1 + r2 + s0;
+        param_2[n - i + 1] = r0 - d1 - r3;
     }
 
     FUN_0115f2a0(param_1, param_2);

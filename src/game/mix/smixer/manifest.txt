@@ -7,3 +7,4 @@
 ../src/game/mix/smixer.cpp  _FUN_011431a0  011431a0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/mix/smixer.cpp  _FUN_01143210  01143210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/mix/smixer.cpp  _FUN_01143600  01143600  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/mix/smixer.cpp  _MIX_playinit  01142740  /O2 /MD /Gy /TP /EHsc /Isrc/game/include
