@@ -80,3 +80,14 @@
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?GetIndexOfClosestSnapPoint@cCommunityEditor_s00d1_0840@SP@@QAEHPAVcSnapLayout@2@UVector3_s00d1_0840@@_NPAPAVcSpatialObject_s00d1_0840@2@@Z  00d0b710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?CreateVehicleFromModelType@cCommunityEditor@@QAEXPAVcCity@@PBUVec3@@@Z  00bf4b10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCommunityEditor.cpp  ?RefreshOrCreateBuildingLinkEffect@cCommunityEditor_s00d1_1730@@QAEXPAULinkMap@@HHUSVec3@@1H@Z  00d11950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d07470@SP@@YIXPAXH@Z  00d07470  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0c010@SP@@YIXPAUcCommunityEditor_s00d0_c010@1@@Z  00d0c010  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d0cca0@SP@@YIXPAUcTribeToolView@1@@Z  00d0cca0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d08ad0@@YAXPAX@Z  00d08ad0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateSwatchForModelType@cCommunityEditor_s00d0_c010@SP@@QAE_NHPBUtVec3@2@0@Z  00d0c820  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?TribeHasTool@C103@@QAEEPAH@Z  00d081f0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?CanAffordTribe@C103@@QAEHPAHPAX@Z  00d082a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d075d0@SP@@YI_NPAUcColorLayoutOwner_s00d075d0@1@HPAVIWindow@UTFWin@EA@@@Z  00d075d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?HandleSwatchRolloverOff@cCommunityEditor_s00d0_def0@SP@@QAEXPAVcSPSwatchPlanner@2@@Z  00d0def0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?UpdateVehiclePlacement@cCommunityEditor_s00d0_a160@@QAEIPAX0@Z  00d0ae50  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCommunityEditor.cpp  ?FUN_00d124e0@Class12@@QAEXPAX@Z  00d124e0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
