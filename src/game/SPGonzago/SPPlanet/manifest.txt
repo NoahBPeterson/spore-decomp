@@ -270,3 +270,15 @@
 ../src/game/SPGonzago/SPPlanet.cpp  ?UpdateState@BeamMgr2@@QAEXXZ  00b0a590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?Init@BeamMgr2@@QAEXXZ  00b0b150  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPPlanet.cpp  ?InitTreeSpawnerAttributes@Simulator@@YAXXZ  01317d30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?ScopedDtor@cFruitView@@QAEPAU1@E@Z  00b02c40  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b091d0@cCreatureHitBoxes@@QAEXXZ  00b091d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?F09740@Scatter@@QAEDI@Z  00b09740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c71750@VPlanet@@QAEXPAUPlanetData_s00c709d0@@@Z  00c71750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c729b0@CPlanet@@QAEPAXPAXPAI@Z  00c729b0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?AddDebugInfo@cPlanet@SP@@UAEXPAV?$basic_string@DVallocator@eastl@@@eastl@@@Z  00c72c60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c733b0@PlanetCls@@QAEXXZ  00c733b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73680@PlanetCls@@QAEXXZ  00c73680  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00c73b60@PlanetCls@@QAEXXZ  00c73b60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ??0cScatter@@QAE@XZ  00b04270  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b04e00@@YAXPAVcIObjectDatabaseIStream@SP@@PAH@Z  00b04e00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPPlanet.cpp  ?FUN_00b06cd0@ModelList@@QAEXXZ  00b06cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

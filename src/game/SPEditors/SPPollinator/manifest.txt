@@ -72,3 +72,4 @@
 ../src/game/SPEditors/SPPollinator.cpp  ?CancelTransactions@cPollinator@SP@@QAEXI@Z  00611170  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?erase@FeedDescriptionVector@SP@@QAEPAUFeedDescription_s0061_1860@Feed@2@PAU342@@Z  00611550  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/SPPollinator.cpp  ?FlushTransactions@cTransactionQueue@Pollen@SP@@QAEXI@Z  00610df0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/SPPollinator.cpp  ?Init@cPollinator@SP@@QAE_NXZ  0060f910  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

@@ -59,7 +59,7 @@ namespace SP { class cTextureManager; cTextureManager* TextureManager(); }     /
 namespace SP { class cIJobManager; cIJobManager* GetJobManager(); }            // 0x0068f4d0
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }  // 0x015fd918
 namespace SP { class cIObjectDatabaseIStream; }
-void __stdcall FUN_00b04e00(void*, int*, SP::cIObjectDatabaseIStream*);  // 0x00b04e00
+void __cdecl FUN_00b04e00(SP::cIObjectDatabaseIStream* pObj, int* vec);  // 0x00b04e00
 namespace Simulator { class ISerializerReadStream; }
 namespace Simulator { bool Read_00b02540(Simulator::ISerializerReadStream*, void*); }  // 0x00b02540
 class RotSerial;

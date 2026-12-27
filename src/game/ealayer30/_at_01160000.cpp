@@ -321,9 +321,8 @@ static inline void CopyCell(WeightMap& m, int dstIdx, int srcIdx, char twoMateri
 // s01165820: subband-decoder granule helpers
 // ---------------------------------------------------------------------------
 extern "C" const uint8_t g_reorderWidths[];      // 0x014d75c8  ten short-band widths per sfreq
-extern "C" const float   g_antialiasCs[];        // 0x014d7330  cs[8]
-extern "C" const float   g_antialiasCa[];        // 0x014d7350  ca[8] (negative)
-extern "C" const float   g_antialiasCaPos_14cba4c[];     // 0x014cba4c  the same ca, negated, in reverse order
+extern "C" const float   g_antialiasCs[8] = { 0.8574929f, 0.881742f, 0.94962865f, 0.9833146f, 0.9955178f, 0.9991606f, 0.9998992f, 0.99999315f };  // 0x014d7330
+extern "C" const float   g_antialiasCa[8] = { -0.51449573f, -0.47173196f, -0.31337744f, -0.1819132f, -0.09457419f, -0.040965583f, -0.014198569f, -0.0036999746f };  // 0x014d7350
 
 struct SubbandEntry {                            // 0x18 bytes, mEntries[ch + 2*gr]
     uint16_t w00;
@@ -1475,26 +1474,24 @@ void CSubbandDecoder::Reorder(int gr, int ch, float* src, float* dst)
 // @ 0x01165d00
 void CSubbandDecoder::Antialias(int gr, int ch, float* xr)
 {
-    SubbandEntry* entry = &mEntries[ch + 2 * gr];
+    SubbandEntry* gi = &mEntries[ch + 2 * gr];
+
+    if (gi->windowSwitchingFlag && gi->blockType == 2 && !gi->mixedBlockFlag)
+        return;
+
     float* end;
+    if (gi->windowSwitchingFlag && gi->mixedBlockFlag && gi->blockType == 2)
+        end = xr + 18;
+    else
+        end = xr + 558;
 
-    if (entry->windowSwitchingFlag) {
-        if (entry->blockType == 2 && entry->mixedBlockFlag == 0)
-            return;
-        if (entry->windowSwitchingFlag && entry->mixedBlockFlag && entry->blockType == 2)
-            end = xr + 0x12;
-        else
-            end = xr + 0x22e;
-    } else {
-        end = xr + 0x22e;
-    }
-
-    for (float* p = xr + 0x12; p <= end; p += 0x12) {
+    for (float* p = xr; p < end; p += 18) {
         for (int ss = 0; ss < 8; ss++) {
-            float u = p[-1 - ss];
-            float v = p[ss];
-            p[-1 - ss] = u * g_antialiasCs[ss] - v * g_antialiasCa[ss];
-            p[ss]      = v * g_antialiasCs[ss] - u * g_antialiasCaPos_14cba4c[7 - ss];
+            float* u = p + 17 - ss;
+            float* __restrict d = p + 18 + ss;
+            float bu = *u;
+            *u = *u * g_antialiasCs[ss] - *d * g_antialiasCa[ss];
+            *d = *d * g_antialiasCs[ss] + bu * g_antialiasCa[ss];
         }
     }
 }

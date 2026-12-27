@@ -25,6 +25,7 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ??1cPaintListEx_1d70@@QAE@XZ  00512330  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?Clear@cPaintListEx_1d70@@QAEXXZ  005123b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ??1cPropertyListObj@@QAE@XZ  00686320  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  ?InitSaveGameAttributes@Simulator@@YAXXZ  01325db0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?InitStarManagerAttributes@Simulator@@YAXXZ  01326120  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?GetTriangleNormal@TriMesh@@QAE?AUcSPVector3@@H@Z  005121c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?DoInsertValue@KeyVector@@QAEXPAVKey@ResourceMan@EA@@ABV234@@Z  004e3e10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -50,3 +51,4 @@
 ../src/game/SPGonzago/SPStarManager.cpp  ?QuickSortU32@@YAXPAI0H@Z  005100c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?GetPartitionCmp@@YAPAPAUKeyed@@PAPAU1@0PAU1@E@Z  005114f0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPStarManager.cpp  ?MedianCmp@@YAPAPAUKeyed@@PAPAU1@00E@Z  005111b0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPStarManager.cpp  _QuickSortCmp  0050f950  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
