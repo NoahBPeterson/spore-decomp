@@ -5586,7 +5586,7 @@ void cGameNounManager_s00b2_5c30::FUN_00b26320()
     SlotMessage& slots = *(SlotMessage*)&msg;
     slots.vptr = g_013eb844;
     for (int i = 0; i < 32; ++i) {
-        if ((1 << i) & msg.mRCFlags) {
+        if ((1u << i) & msg.mRCFlags) {
             cRefCounted* object = (cRefCounted*)msg.mValues[i * 2];
             if (object)
                 object->Release();
