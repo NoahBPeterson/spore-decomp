@@ -2311,7 +2311,6 @@ void cBuildingView_s00e8_8c30::ConfigureBuildingView(cBuildingData* p2)
 }
 
 // ---- the capture effect of a colony's city hall
-void Start3dSoundByName(unsigned int, unsigned int, float, float, float);  // 0x00571f80
 struct cColonyCaptureState {                 // the part of the city that tracks its capture
     char     pad_000[0x748];
     float    mCapturePercent;                // +0x748
@@ -2379,7 +2378,7 @@ void SP::cBuildingView_s00e8_a510::UpdateSpaceCaptureEffects()
                 const cSPVector3& hallPosition = ((SP::cSpatialObject*)((char*)hall + 0x34))->GetPosition();
                 Float3 position(hallPosition.x, hallPosition.y, hallPosition.z);
                 IObj* audio = (IObj*)GetSystemAT();
-                Start3dSoundByName(0xf7e5f6e3, audio ? audio->v20() : 0, position.x, position.y, position.z);
+                Start3dSoundByName_00571f80(0xf7e5f6e3, audio ? audio->v20() : 0, position.x, position.y, position.z);
                 int captureID = hall->GetCity()->mCaptureID;
                 if (captureID == SP::NounManager()->GetPlayerPoliticalID()) {
                     cIconInfo info;
