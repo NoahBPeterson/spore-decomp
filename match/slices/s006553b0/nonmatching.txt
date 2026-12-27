@@ -1,4 +1,3 @@
 # va  diff-bytes  reason (complete, not byte-exact)
 006553b0  828  RefreshAssetStates: complete (all paths and calls); register allocation/frame (0x28 vs 0x10) and block layout differ
-00655840  531  SelectKey: complete; local layout, loop shape and sete/test idiom differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK after fixing the symbol mapping (symbols/slices had descriptions, not names, so the checker tested RefreshAssetStates in place of SelectKey)
 00655b00  800  AddEntries: complete; frame layout and loop shape differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; difftest WEAK after fixing the symbol mapping (symbols/slices had descriptions, not names, so the checker tested RefreshAssetStates in place of AddEntries)
