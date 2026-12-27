@@ -196,6 +196,8 @@ struct cViewer {  // defined in SPEngine/SPGraphicsViewer.cpp
     void GetCameraLocationInfo(cSPVector3*, cSPVector3*, cSPVector3*, cSPVector3*) const;  // 0x007c3d30
 }; }
 struct cTerrainCameraController_s00b1_0200 {  // defined in SPTerrain/SPTerrainCameraController.cpp
+    float* FUN_00b10200();  // 0x00b10200
+    void FUN_00b10340(float, float, float);  // 0x00b10340
     float* FUN_00b10260();  // 0x00b10260
 };
 struct PathObj {  // defined in SPGonzago/_at_00c60000.cpp
@@ -634,7 +636,6 @@ virtual void h34();
   virtual cTutorialEntry* GetEntry();                     // +0x38
 };
 void __stdcall SetSelectedWindow(uint32_t handle);             // 0x00efe930 ScenarioTutorials_SetSelectedWindow
-extern "C" void __fastcall SetPlacement(void* thing);      // 0x00efccd0 (thing in eax, no arguments)
 extern "C" void __fastcall Finish(void* query);            // 0x00b16270 (query in ecx, no arguments)
 struct cTutorialService {
   int32_t Place(uint32_t handle);                         // 0x00f32790
@@ -1157,59 +1158,60 @@ uint32_t* __cdecl FUN_00f002d0(uint32_t* p)
     return p;
 }
 
-// Surface query (s00eff790): helpers for 0x00f00380.
-inline void* VSlot_f380(void* p, int byteOffset) { return ((void**)*(void***)p)[byteOffset / 4]; }
-// The slice reaches FUN_00efccd0 (arg in eax) and FUN_00efcb40 (arg in esi, float in xmm0)
-// through inline asm.  For this nonmatching function those register conventions are expressed
-// as ordinary calls with the TU-local stand-ins below; the behaviour is the same.
-extern float   g_015ad2ac;                                 // 0x015ad2ac
-extern float   g_01471064;                                 // 0x01471064
-float  __cdecl   SurfaceAimDistance_f380(void* node);                   // 0x00efcb40 (arg in esi, float result)
-float* __fastcall FUN_00b10200(void* self, int dummy);                  // 0x00b10200
-void   __fastcall FUN_00b0f210(void* self, int dummy, float* a, float* b, float* c);  // 0x00b0f210
-void   __fastcall FUN_00b10340(void* self, int dummy, float a, float b, float c);     // 0x00b10340
-void   __fastcall FUN_00b16270(void* self, int dummy);                  // 0x00b16270
-void   __fastcall FUN_00efe930(void* self, int dummy, void* p);         // 0x00efe930
+// Surface query. These views name the camera methods in their respective source files.
+struct InputHost { void GetAnglesA(float*, float*, float*); }; // 0x00b0f210
+struct cTerrainCameraController_b148c0 { void FUN_00b16270(); }; // 0x00b16270
+struct TutorialNode {
+    unsigned flags;
+    cSPVector3 position;
+};
+struct SpatialObject_efccd0;
+void FUN_00efccd0(SpatialObject_efccd0*);
+float FUN_00efcb40(void*);
+extern float g_015ad2ac;
+extern float g_01471064;
 extern uint8_t g_015ad35c;                                 // 0x015ad35c
 void*  __cdecl f_00eec0d0(void* node);                   // 0x00eec0d0
 void*  __cdecl GetHandleProps(void* handle);               // 0x00b18e00
 // @ 0x00f00380  surface query (s00eff790): reselect and aim the tutorial target.
 void __stdcall FUN_00f00380(int key)
 {
-    if (reinterpret_cast<uint8_t&>(g_bEditorMode) == 0)
+    if (!g_bEditorMode || static_cast<cTutorialManager*>(g_pActiveTutorial)->IsSuppressed())
         return;
-    void* p = g_pActiveTutorial;
-    if (((bool (__thiscall*)(void*))VSlot_f380(p, 0x38))(p))
+    cTutorialEntry* entry = AppGet()->GetTutorialHost()->GetEntry();
+    if (!entry)
         return;
-    void* app = SP::App();
-    void* a = ((void* (__thiscall*)(void*))VSlot_f380(app, 0x50))(app);
-    void* b = ((void* (__thiscall*)(void*))VSlot_f380(a, 0x38))(a);
-    if (b == 0)
+    cTerrainCameraController_s00b1_0200* cam =
+        reinterpret_cast<cTerrainCameraController_s00b1_0200*>(entry->Query(0x11966ed));
+    if (!cam)
         return;
-    void* cam = ((void* (__thiscall*)(void*, int))VSlot_f380(b, 0xc))(b, 0x11966ed);
-    if (cam == 0)
+    float* pos = cam->FUN_00b10200();
+    TutorialNode* node = static_cast<TutorialNode*>(FUN_00f001b0(key, pos));
+    if (!node)
         return;
-    float* pos = FUN_00b10200(cam, 0);
-    uint32_t* node = (uint32_t*)FUN_00f001b0(key, pos);
-    if (node == 0)
-        return;
-    float dx = *(float*)((char*)node + 4) - pos[0];
-    float dy = *(float*)((char*)node + 8) - pos[1];
-    float dz = *(float*)((char*)node + 0xc) - pos[2];
-    float d = (dz * dz + dy * dy) + dx * dx;
-    if (d < kOne)
-        node = FUN_00f002d0(node);
-    void* sel = f_00eec0d0(node);
-    FUN_00efe930(&reinterpret_cast<char&>(gScenarioTutorials), 0, sel);
-    void* props = GetHandleProps(sel);
-    SetPlacement(props);
-    float pitch, yaw, roll;
-    FUN_00b0f210(cam, 0, &pitch, &yaw, &roll);
-    if (g_015ad35c != 0)
-        yaw = g_015ad2ac * g_01471064;
-    float Method = SurfaceAimDistance_f380(node);
-    FUN_00b10340(cam, 0, pitch, yaw, Method);
-    FUN_00b16270(cam, 0);
+
+    cSPVector3 delta;
+    delta.x = node->position.x - pos[0];
+    delta.y = node->position.y - pos[1];
+    delta.z = node->position.z - pos[2];
+    float squaredDistance = delta.x * delta.x;
+    squaredDistance += delta.y * delta.y;
+    squaredDistance += delta.z * delta.z;
+    if (squaredDistance < 1.0f)
+        node = reinterpret_cast<TutorialNode*>(FUN_00f002d0(reinterpret_cast<unsigned*>(node)));
+
+    void* selection = f_00eec0d0(node);
+    reinterpret_cast<Scene&>(gScenarioTutorials).SetSelectedWindow(selection);
+    FUN_00efccd0(static_cast<SpatialObject_efccd0*>(GetHandleProps(selection)));
+
+    struct Rotation { float roll, yaw, pitch; } angles;
+    reinterpret_cast<InputHost*>(cam)->GetAnglesA(&angles.pitch, &angles.yaw, &angles.roll);
+    if (g_015ad35c)
+        angles.yaw = g_015ad2ac * g_01471064;
+    // The camera update reuses the unused roll component for the target distance.
+    angles.roll = FUN_00efcb40(node);
+    cam->FUN_00b10340(angles.pitch, angles.yaw, angles.roll);
+    reinterpret_cast<cTerrainCameraController_b148c0*>(cam)->FUN_00b16270();
 }
 
 // @ 0x00f00610
@@ -9949,8 +9951,6 @@ void FUN_00eef4b0(Vector_s00ee_ebd0<Entry32_s00ee_ebd0, SPVectorAllocator_s00ee_
 struct EditorModelList;
 void FUN_00eef7d0(EditorModelList*);
 extern "C" int __cdecl FUN_00efc520();
-float __cdecl FUN_00efcb40(void*);
-void __fastcall FUN_00efccd0(char*);
 void __fastcall FUN_00efcde0(void*);
 bool __cdecl FUN_00efcec0_s00efc270(void*, void*);
 struct Obj8c { Obj8c* init(); };
@@ -10060,11 +10060,8 @@ extern "C" __forceinline void __cdecl FUN_00eef7d0(void* a) { FUN_00eef7d0(stati
 __forceinline void Tut::f_eeff80() { reinterpret_cast<CToolState*>(this)->Disable(); }
 __forceinline void cScenarioTutorialsChecklistUI_s00f0bb90::ToggleHint(int a, int b) { reinterpret_cast<cChecklist*>(this)->f_efbbe0(a, b); }
 __forceinline void* ScenarioTutorials_GetActive() { return reinterpret_cast<void*>(FUN_00efc520()); }
-__forceinline float __cdecl SurfaceAimDistance_f380(void* p) { return FUN_00efcb40(p); }
-extern "C" __forceinline void __fastcall SetPlacement(void* p) { FUN_00efccd0(static_cast<char*>(p)); }
 __forceinline void UI::F_efcde0() { FUN_00efcde0(this); }
 extern "C" __forceinline void __cdecl FUN_00efcec0(void* a, void* b) { FUN_00efcec0_s00efc270(a, b); }
-__forceinline void __fastcall FUN_00efe930(void* self, int, void* p) { static_cast<Scene*>(self)->SetSelectedWindow(p); }
 __forceinline char PL_s00f0_31a0::Scenario_CheckObj(void* p) { return reinterpret_cast<Scene*>(this)->FUN_00efeae0(reinterpret_cast<int>(p)); }
 __forceinline void PL_s00f0_31a0::f00610(void* p, float dt) { reinterpret_cast<UI*>(this)->SyncPlacement(reinterpret_cast<int>(p), dt); }
 __forceinline void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f077c0(reinterpret_cast<Box_s00f077c0*>(w)); }
