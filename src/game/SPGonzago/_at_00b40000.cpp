@@ -113,6 +113,7 @@ struct Contact
 };
 // Methods src/game defines under these classes; the stand-ins below forward to them.
 struct cSPTransform_s00b3_ef30;
+struct cSPBoundingBox_s00b3_ef30;
 struct Matrix33;
 struct cSpatialProxy
 {
@@ -123,6 +124,8 @@ struct cSpatialProxy
 	Quaternion* GetQuaternion(Quaternion* out);                       // 0x00b3f300
 	Matrix33* GetMatrix(Matrix33* out);                               // 0x00b3f3a0
 	void GetTransform(cSPTransform_s00b3_ef30* out);                  // 0x00b3f6c0
+	void GetBoundingBox(cSPBoundingBox_s00b3_ef30* out);              // 0x00b3f420
+	cSPBoundingBox_s00b3_ef30* GetScaledBoundingBox(cSPBoundingBox_s00b3_ef30* out);   // 0x00b3f730
 };
 class Geom
 {
@@ -1170,7 +1173,6 @@ struct cSlabTester {
 
 // ---- items of slice s00b47600 begin (TODO(rewrite): local stubs, replace by canonical classes)
 struct V3 { float x, y, z; };
-static inline V3 MakeV3(float x, float y, float z) { V3 r; r.x = x; r.y = y; r.z = z; return r; }
 template<class T> static inline const T& Max(const T& a, const T& b) { return (a < b) ? b : a; }
 template<class T> static inline const T& Min(const T& a, const T& b) { return (b < a) ? b : a; }
 struct Mat3 { float m[9]; };
@@ -1187,22 +1189,23 @@ struct Obj_s00b4_7600 {
     uint8_t b34, b35, b36, b37;
     uint32_t m38, m3c;
     Part25c* m40;
-    V3 v44, v50;                    // +0x44, +0x50
+    cSPVector3 v44, v50;            // +0x44, +0x50
     Mat3 m5c;                       // +0x5c
     Mat3 m80;                       // +0x80
     uint32_t pad2[9];               // +0xa4..0xc7
-    V3 vc8, vd4, ve0, vec;          // +0xc8..
+    cSPVector3 vc8, vd4, ve0, vec;  // +0xc8..
     uint32_t pad3[9];               // +0xf8..0x11b
-    float f11c, f120, f124, f128, f12c, f130, f134;
-    float F_b3d630();
-    void F_b3f420(BBox* b);
-    const BBox* F_b3f730(BBox* b);
-    void F_b43290();
+    cSPVector3 v11c, v128;          // +0x11c, +0x128
+    float f134;
+    float F_b3d630() { return ((SP::cCollidable*)this)->GetRadius(); }
+    void F_b3f420(cSPBoundingBox* b) { ((cSpatialProxy*)this)->GetBoundingBox((cSPBoundingBox_s00b3_ef30*)b); }
+    cSPBoundingBox* F_b3f730(cSPBoundingBox* b) { return (cSPBoundingBox*)((cSpatialProxy*)this)->GetScaledBoundingBox((cSPBoundingBox_s00b3_ef30*)b); }
+    void F_b43290() { ((X*)this)->FUN_00b43290(); }
 };
 struct cObj;
 struct Pool_s00b4_7600 {
-    int F_b72160();
-    Obj_s00b4_7600* F_b72210(int h);
+    int F_b72160() { return (int)((cObjectPool*)this)->Alloc(); }
+    Obj_s00b4_7600* F_b72210(int h) { return (Obj_s00b4_7600*)((cObjectPool*)this)->At((uint32_t)h); }
     __forceinline void F_b72260(int h) { ((cObjectPool*)this)->Free((uint32_t)h); }   // 0x00b72260  release handle
 };
 struct HashNode {
@@ -1242,13 +1245,13 @@ struct Mgr {
     float ratio;                    // +0xb4
 };
 extern Mgr* g_mgr;                  // 0x0167eb70
-extern V3 g_v;                      // 0x0167eb8c
+extern cSPVector3 kZero_s00b4_a720;            // 0x167eb8c
 extern "C" int GetTutorialToolPrice(void* p, unsigned key, int def);      // 0x004e1c30
 float GetPropertyFloat(PropHolder* p, int key, float def);      // 0x004e1c70
 extern "C" int FUN_00ac8fa0(void* p, unsigned key, int a);
 rw::math::fpu::Matrix33Template<float, 0>* InvertScaled(rw::math::fpu::Matrix33Template<float, 0>* out, const float (*in)[3], float* pDet);   // 0x004fc990
 __forceinline Mat3* F_4fc990(Mat3* out, const Mat3* in, float* det) { return ((Mat3*(__cdecl*)(Mat3*, const Mat3*, float*))&InvertScaled)(out, in, det); }
-int F_bbc300(uint32_t a, int h, V3* mn, V3* mx);
+void StarGridAllocRecord2(int* self, int key, const float* pa, const float* pb);   // 0x00bbc300
 struct Elem44 { uint32_t w[11]; };                  // 44 bytes
 struct Vec44 {
     Elem44* mpBegin;                                // +0x00
@@ -3378,11 +3381,9 @@ __declspec(noinline) KeyPair* LowerBoundPair(KeyPair* begin, KeyPair* end, const
 // @ 0x00b41ee0
 uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
 {
-    if (!pContext)
-        return 0;
-
+    uint32_t result = 0;
+    if (pContext) {
     uint32_t defaultValue = pContext->mDefaultValue;
-    const MsgTable* pTable = &pContext->mTable;
     uint32_t key = 0;
 
     switch (self->GetMessageId()) {
@@ -3413,15 +3414,15 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
         cSPProperty* pProp = FUN_00ac80d0_00ac80d0(self, 0x18c88e4);
         if (pProp->mFlags38)
             key = HashName(&pProp->mName34);
-        else if (pProp->m228 == 0x5d97f762)
-            key = 0x5d97f762;
-        else
+        else if (pProp->m228 != 0x5d97f762)
             defaultValue = 0;
+        else
+            key = 0x5d97f762;
         break;
     }
 
     case 0x18eb45e:
-        if ((FUN_00ac80d0_00ac80d0(self, 0x18eb45e)->mFlagsB58 >> 9) & 1)
+        if (((uint8_t)(FUN_00ac80d0_00ac80d0(self, 0x18eb45e)->mFlagsB58 >> 9)) & 1)
             if (SP::GetCurrentGameMode() == SP::kSpaceMode)
                 key = 0xd8c67022;
         break;
@@ -3429,7 +3430,7 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
     case 0x3a2511e: {
         cCreatureBase* p = (self->GetMessageId() == 0x3a2511e) ? self : 0;
         if (p->mPtr134) {
-            pTable = &((cPropertySource*)GetPropertyRegistry()->GetMessageSource(0x18c88e4))->mTable;
+            pContext = (cMessageContext*)((cPropertyRegistry*)SP::GonzagoPhysics())->GetMessageSource(0x18c88e4);
             key = HashName(&p->mName130);
         } else {
             key = p->GetValue114();
@@ -3444,11 +3445,11 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
                 case 3:
                     key = 0x6b7a9a63;
                     break;
-                case 6:
-                    key = 0x713c33f8;
-                    break;
                 case 7:
                     key = 0x2081b4f5;
+                    break;
+                case 6:
+                    key = 0x713c33f8;
                     break;
                 }
             }
@@ -3468,10 +3469,11 @@ uint32_t GetMessageValue(cCreatureBase* self, cMessageContext* pContext)
     }
 
     MsgTableIter it;
+    const MsgTable* pTable = &pContext->mTable;
     pTable->find(&it, key);
-    if (it.mpNode != pTable->End())
-        return it.mpNode->mValue;
-    return defaultValue;
+    result = it.mpNode != pTable->End() ? it.mpNode->mValue : defaultValue;
+    }
+    return result;
 }
 
 // @ 0x00b421b0
@@ -5055,10 +5057,14 @@ void Vec44::DoInsertValue(Elem44* position, const Elem44& value)
     }
 }
 
+inline cSPVector3 Difference_00b47730(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline cSPVector3 Sum_00b47730(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 Scaled_00b47730(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+
 // @ 0x00b47730
 Obj_s00b4_7600* F_b47730(uint32_t key, Part25c* a2, uint32_t a3, int kind, PropHolder* a5, int a6)
 {
-    BBox box;
+    cSPBoundingBox box;
     int h = g_mgr->pool.F_b72160();
     if (h != 0) {
         Obj_s00b4_7600* o = g_mgr->pool.F_b72210(h);
@@ -5079,30 +5085,26 @@ Obj_s00b4_7600* F_b47730(uint32_t key, Part25c* a2, uint32_t a3, int kind, PropH
         if (kind == 5)
             o->f18 = a2->f25c;
 
-        box.mn = MakeV3(FLT_MAX, FLT_MAX, FLT_MAX);
-        box.mx = MakeV3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
+        box.mMin = cSPVector3(FLT_MAX, FLT_MAX, FLT_MAX);
+        box.mMax = cSPVector3(-FLT_MAX, -FLT_MAX, -FLT_MAX);
         o->F_b3f420(&box);
 
         if (o->state == 4) {
             o->state = 0;
-            float d[3];
-        d[0] = box.mx.x - box.mn.x;
-        d[1] = box.mx.y - box.mn.y;
-        d[2] = box.mx.z - box.mn.z;
-        float hi = Max(Max(d[0], d[1]), d[2]);
-        if (hi > g_mgr->ratio * Min(Min(d[0], d[1]), d[2]))
+            cSPVector3 extent(box.mMax);
+            extent.x -= box.mMin.x; extent.y -= box.mMin.y; extent.z -= box.mMin.z;
+            const float dx = extent.x, dy = extent.y, dz = extent.z;
+            const float hi = Max(Max(dx, dy), dz);
+            if (hi > g_mgr->ratio * Min(Min(dx, dy), dz))
                 o->state = 2;
         }
 
         if (o->state == 1) {
-            float k = o->f14;
-            float a = (box.mx.x - box.mn.x) * k;
-            float b = (box.mx.y - box.mn.y) * k;
-            float c = (box.mx.z - box.mn.z) * k;
+            const float k = o->f14;
+            const cSPVector3 extent = Difference_00b47730(box.mMax, box.mMin);
+            const float c = extent.z * k, b = extent.y * k, a = extent.x * k;
             float r = o->f10 * 0.5f;
-            V3 p, q;
-            p.x = g_v.x; p.y = g_v.y; p.z = g_v.z;
-            q.x = g_v.x; q.y = g_v.y; q.z = g_v.z;
+            cSPVector3 p(kZero_s00b4_a720), q(kZero_s00b4_a720);
             float m;
             if (c > b && c > a) {
                 float s = sqrtf(a * a + b * b) * r;
@@ -5120,29 +5122,27 @@ Obj_s00b4_7600* F_b47730(uint32_t key, Part25c* a2, uint32_t a3, int kind, PropH
                 p.x = a * 0.5f - m;
                 q.x = -p.x;
             }
-            float dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
-            if (1.5258789e-05f <= sqrtf((dz * dz + dy * dy) + dx * dx)) {
-                float cy = (box.mx.y + box.mn.y) * 0.5f;
-                float cz = (box.mx.z + box.mn.z) * 0.5f;
-                float cx = (box.mx.x + box.mn.x) * 0.5f;
-                o->f11c = cx + p.x;
-                o->f120 = cy + p.y;
-                o->f124 = cz + p.z;
-                o->f128 = cx + q.x;
-                o->f12c = cy + q.y;
-                o->f130 = cz + q.z;
-                o->f134 = m;
-            } else {
+            if (sqrtf((p.z - q.z) * (p.z - q.z) + (p.y - q.y) * (p.y - q.y) + (p.x - q.x) * (p.x - q.x)) < 1.5258789e-05f) {
                 o->state = 0;
+            } else {
+                const cSPVector3 center = Scaled_00b47730(Sum_00b47730(box.mMax, box.mMin), 0.5f);
+                const cSPVector3 start = Sum_00b47730(center, p);
+                Set_00b47200(&o->v11c.x, start);
+                const cSPVector3 end = Sum_00b47730(center, q);
+                Set_00b47200(&o->v128.x, end);
+                o->f134 = m;
             }
         }
 
-        const BBox* bb = o->F_b3f730(&box);
-        box.mn = bb->mn;
-        box.mx = bb->mx;
-        float ex = box.mx.x - box.mn.x;
-        float ey = box.mx.y - box.mn.y;
-        float ez = box.mx.z - box.mn.z;
+        {
+            cSPBoundingBox scaled;
+            const cSPBoundingBox* pScaled = o->F_b3f730(&scaled);
+            box.mMax = pScaled->mMax;
+            box.mMin = pScaled->mMin;
+        }
+        float ex = box.mMax.x - box.mMin.x;
+        float ey = box.mMax.y - box.mMin.y;
+        float ez = box.mMax.z - box.mMin.z;
         float ex2 = ex * ex, ey2 = ey * ey, ez2 = ez * ez;
         {
             Mat3 inertia;
@@ -5156,18 +5156,18 @@ Obj_s00b4_7600* F_b47730(uint32_t key, Part25c* a2, uint32_t a3, int kind, PropH
             inertia.m[7] = 0.0f;
             inertia.m[8] = (ey2 + ex2) * 0.083333336f;
             o->m80 = inertia;
-            o->v44 = g_v;
-            o->v50 = g_v;
-            o->vc8 = g_v;
-            o->vd4 = g_v;
-            o->ve0 = g_v;
-            o->vec = g_v;
+            o->v44 = kZero_s00b4_a720;
+            o->v50 = kZero_s00b4_a720;
+            o->vc8 = kZero_s00b4_a720;
+            o->vd4 = kZero_s00b4_a720;
+            o->ve0 = kZero_s00b4_a720;
+            o->vec = kZero_s00b4_a720;
             float det;
             F_4fc990(&inertia, &o->m80, &det);
             o->m5c = inertia;
         }
         o->F_b43290();
-        o->m8 = F_bbc300(g_mgr->m4, kHalf, &box.mn, &box.mx);
+        o->m8 = ((uint32_t(__cdecl*)(int*, int, const float*, const float*))&StarGridAllocRecord2)((int*)g_mgr->m4, h, &box.mMin.x, &box.mMax.x);
         *g_mgr->map.F_b474c0(&key) = o;
         ((cSpatialProxy*)o)->Refresh();
         return o;
