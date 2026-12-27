@@ -232,29 +232,44 @@ extern "C" int __fastcall FUN_007ec660(char* self, int edx_unused)
     *(int*)((char*)(t1002)) = (int)((int)kRefCountBaseVtbl);
     return (int)(t1015);
 }
+namespace EA { namespace IO { class IStream; } }
+void * Ser250(EA::IO::IStream *, eastl::vector<float, eastl::allocator> const *);
+namespace EA { namespace IO { bool WriteUint16(EA::IO::IStream *, unsigned short const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
+namespace EA { namespace IO { bool WriteUint64(EA::IO::IStream *, unsigned __int64 const *, unsigned int, int); } }
 
+struct il2c_vc0_s007ec6d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
 // @ 0x007ec6d0
 extern "C" void WriteSwarmEffect(EA::IO::IStream* writer, char* e)
 {
-  uint32_t t = *(uint32_t*)(e + 8);
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  int32_t n = (*(int*)(e + 0x10) - *(int*)(e + 0xc)) >> 1;
-  t = (uint32_t)n;
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  EA::IO::WriteUint16(writer, *(const uint16_t**)(e + 0xc), n, 0);
-  int64_t v = *(int64_t*)(e + 0x20);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 1, 0);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
-  t = *(uint32_t*)(e + 0x28);
-  EA::IO::WriteUint32(writer, &t, 1, 0);
-  v = *(int64_t*)(e + 0x30);
-  EA::IO::WriteUint32(writer, (const uint32_t*)&v, 2, 0);
-  WriteBytes(writer, e + 0x38, 8);
-  uint32_t zero = 0;
-  EA::IO::WriteUint32(writer, &zero, 1, 0);
-  WriteVec3Vec(writer, (Vec3Vec*)(e + 0x44));
-  Ser250(writer, (const eastl::vector<float>*)(e + 0x58));
-  Ser250(writer, (const eastl::vector<float>*)(e + 0x6c));
+    int x8;
+    int v_l8[2];
+    int t1002 = (int)e;
+    *(int*)&(x8) = (int)(((int)(*(int*)((char*)t1002 + 8))));
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    int t1013 = (*(int*)((char*)t1002 + 16) - *(int*)((char*)t1002 + 12)) >> 1;
+    *(int*)&(x8) = t1013;
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    EA::IO::WriteUint16((EA::IO::IStream *)writer, (unsigned short const *)(((int)(*(int*)((char*)t1002 + 12)))), (unsigned int)t1013, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)t1002 + 32))));
+    (v_l8[1]) = *(int*)((char*)t1002 + 36);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    *(float*)&(x8) = *(float*)((char*)t1002 + 40);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    (v_l8[0]) = (int)(((int)(*(int*)((char*)t1002 + 48))));
+    (v_l8[1]) = *(int*)((char*)t1002 + 52);
+    EA::IO::WriteUint64((EA::IO::IStream *)writer, (unsigned __int64 const *)(((int)((int)&v_l8))), 1, 0);
+    ((il2c_vc0_s007ec6d0*)writer)->s14((int)(((int)(t1002 + 56))), 8);
+    *(float*)&(x8) = *(float*)((char*)t1002 + 64);
+    EA::IO::WriteUint32((EA::IO::IStream *)writer, (unsigned int const *)(((int)((int)&x8))), 1, 0);
+    WriteVec3Vec((void*)writer, (Vec3Vec*)(((int)(t1002 + 68))));
+    Ser250((EA::IO::IStream *)writer, (eastl::vector<float, eastl::allocator> const *)(((int)(t1002 + 88))));
+    Ser250((EA::IO::IStream *)writer, (eastl::vector<float, eastl::allocator> const *)(t1002 + 108));
 }
 
 // eastl::vector<Vec3> helpers retail calls (cdecl; the copy helpers return their end through *out and read four of

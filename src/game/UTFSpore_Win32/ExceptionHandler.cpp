@@ -593,38 +593,56 @@ ExceptionHandlerWin32_s0091_e650::ExceptionHandlerWin32_s0091_e650(ExceptionHand
         mPreviousFilter = SetUnhandledExceptionFilter((void*)ExceptionFilterThunk);
     }
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_0143d2c0[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bad[];
+struct il2c_m1_0091e810 {
+    __forceinline void f_s0091e810() {
+        *(int*)((char*)((int)this)) = (int)((int)this);
+        *(int*)((char*)((int)this) + 4) = (int)((int)this);
+    }
+};
 // @ 0x0091e810
 ExceptionHandler_s0091_e650::ExceptionHandler_s0091_e650()
 {
-    mpPlatformHandler = 0;
-    ReportWriter_s0091_e650** p = (ReportWriter_s0091_e650**)&mInline[0];
-    mPoolBegin = p;
-    mpEnd = p;
-    mpBegin = p;
-    mpCapacity = p + 4;
-    mbRunningTrapped = false;
-    mNode.mpNext = &mNode;
-    mNode.mpPrev = &mNode;
-    msBuildDescription.mpBegin = (char*)0x1667bac;
-    msBuildDescription.mpEnd = (char*)0x1667bac;
-    msBuildDescription.mpCapacity = (char*)0x1667bad;
-    mDir[0] = 0;
-    _ReadWriteBarrier();
-    ReportWriter_s0091_e650** src = mpEnd;
-    ReportWriter_s0091_e650** dst = mpBegin;
-    memcpy(dst, src, (unsigned int)((unsigned)(src - src)));
-    mpEnd -= (src - dst);
-    if (mpPlatformHandler == 0) {
-        void* mem = operator new[](0x88, "ExceptionHandlerWin32", 0, 0, 0, 0);
-        if (mem != 0) {
-            ExceptionHandlerWin32_s0091_e650* w = new (mem) ExceptionHandlerWin32_s0091_e650(this);
-            mpPlatformHandler = w;
+    int t1026;
+    char* il2c_e0;
+    int t1003 = (int)this;
+    *(int*)t1003 = 0;
+    int t1004 = t1003 + 28;
+    *(int*)((char*)t1003 + 20) = t1004;
+    char* op2 = (char*)t1003 + 8;
+    *(int*)op2 = t1004;
+    *(int*)((char*)t1003 + 4) = t1004;
+    *(int*)((char*)t1003 + 12) = (t1004 + 16);
+    *(unsigned char*)((char*)t1003 + 44) = 0;
+    il2c_m1_0091e810* mp1 = (il2c_m1_0091e810*)(t1003 + 48);
+    mp1->f_s0091e810();
+    *(int*)((char*)t1003 + 60) = (int)g_01667bac;
+    char* op1 = (char*)t1003 + 64;
+    *(int*)op1 = (int)g_01667bac;
+    *(int*)(op1 + 4) = (int)g_01667bad;
+    *(unsigned short*)((char*)t1003 + 76) = (unsigned short)(0);
+    il2c_e0 = (char*)t1003 + 4;
+    int t1010 = *(int*)(il2c_e0 + 4);
+    int t1011 = *(int*)il2c_e0;
+    memcpy((void*)t1011, (const void*)t1010, (unsigned int)(*(int*)((char*)t1003 + 8) - t1010));
+    int t1019 = -((t1010 - t1011) >> 2);
+    int t1020 = t1019 + t1019;
+    *(int*)((char*)t1003 + 8) += (t1020 + t1020);
+    if (*(int*)t1003 == 0) {
+        int t1022 = (int)operator new[](136, (char const *)g_0143d2c0, 0, 0, (char const *)0, 0);
+        if (t1022 != 0) {
+            t1026 = (int)(int)&((ExceptionHandlerWin32_s0091_e650*)t1022)->ExceptionHandlerWin32_s0091_e650::ExceptionHandlerWin32_s0091_e650((ExceptionHandler_s0091_e650 *)t1003);
         } else {
-            mpPlatformHandler = 0;
+            t1026 = 0;
         }
-        ((ExceptionHandler*)this)->NotifyClients(2);
+        *(int*)t1003 = t1026;
+        ((ExceptionHandler*)t1003)->NotifyClients(2);
     }
+    int t1043 = t1003;
 }
 
 // @ 0x0091e8d0

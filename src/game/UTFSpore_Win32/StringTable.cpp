@@ -153,14 +153,16 @@ UIStringMan* UIStringMan::ScalarDtor(unsigned flags)
   return this;
 }
 
+struct C_00a23ef0_s00999890 { int FUN_00a23ef0(unsigned int, unsigned int); };
 // @ 0x00999890
 bool S99890::f(unsigned* key)
 {
-  S99890Finder* fp = &finder;
-  unsigned* elem = mpArray[mIndex];
-  unsigned tmp[2];
-  unsigned* found = fp->find(tmp, key + 1);
-  return *found != (unsigned)elem;
+    int v_l8[2];
+    bool t1015;
+    int t1003 = (int)this + 4;
+    int t1005 = *(int*)((char*)(((int)(*(int*)((char*)t1003 + 4)))) + (((int)(*(int*)((char*)t1003 + 8))))*4);
+    int t1009 = (int)((C_00a23ef0_s00999890*)t1003)->FUN_00a23ef0((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)((int)key + 4))));
+    return ((((int)(*(int*)t1009) != t1005)));
 }
 
 // @ 0x009998d0

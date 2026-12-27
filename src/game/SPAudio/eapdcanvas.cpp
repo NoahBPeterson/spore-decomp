@@ -24,6 +24,10 @@ float atom_getfloat_at(int, int, Atom*);  // 0x00a468f0
 int   strlen_i(const char* s);
 char* strcpy_i(char* d, const char* s);
 char* strcat_i(char* d, const char* s);
+struct Atom;
+float atom_getfloat_at(int, int, Atom *);
+namespace EA { namespace Audio { namespace Eapd { struct t_glist; } } }
+namespace EA { namespace Audio { namespace Eapd { void canvas_setgraph(EA::Audio::Eapd::t_glist *, int); } } }
 
 namespace EA {
 namespace Audio {
@@ -519,19 +523,19 @@ void canvas_pause(t_glist* g, float v)
 // @ 0x00a4a750
 void canvas_coords(t_glist* g, int a2, int a3, int argc, t_atom* argv)
 {
-    g->gl_x1 = atom_getfloat_at(0, argc, (Atom*)argv);
-    g->gl_y1 = atom_getfloat_at(1, argc, (Atom*)argv);
-    g->gl_x2 = atom_getfloat_at(2, argc, (Atom*)argv);
-    g->gl_y2 = atom_getfloat_at(3, argc, (Atom*)argv);
-    g->gl_pixwidth = atom_getint_at(4, argc, argv);
-    g->gl_pixheight = atom_getint_at(5, argc, argv);
-    if (argc > 7) {
-        g->gl_screenx1 = atom_getint_at(7, argc, argv);
-        g->gl_screeny1 = atom_getint_at(8, argc, argv);
-        canvas_setgraph(g, atom_getint_at(6, argc, argv));
+    *(float*)((char*)g + 56) = (float)(float)atom_getfloat_at(0, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 60) = (float)(float)atom_getfloat_at(1, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 64) = (float)(float)atom_getfloat_at(2, (int)argc, (Atom *)argv);
+    *(float*)((char*)g + 68) = (float)(float)atom_getfloat_at(3, (int)argc, (Atom *)argv);
+    *(int*)((char*)g + 48) = (int)atom_getint_at(4, (int)argc, (t_atom*)argv);
+    *(int*)((char*)g + 52) = (int)atom_getint_at(5, (int)argc, (t_atom*)argv);
+    if ((int)argc <= 7) {
+        EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
         return;
     }
-    canvas_setgraph(g, atom_getint_at(6, argc, argv));
+    *(int*)((char*)g + 88) = (int)atom_getint_at(7, (int)argc, (t_atom*)argv);
+    *(int*)((char*)g + 92) = (int)atom_getint_at(8, (int)argc, (t_atom*)argv);
+    EA::Audio::Eapd::canvas_setgraph((EA::Audio::Eapd::t_glist *)g, (int)((unsigned int)atom_getint_at(6, (int)argc, (t_atom*)argv)));
 }
 
 // @ 0x00a4a800

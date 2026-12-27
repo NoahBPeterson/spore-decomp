@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <string.h>
 #include <intrin.h>
 
 // unnamed retail callees and globals (address in the comment)
@@ -855,46 +856,53 @@ extern "C" int FUN_00859bb0(BitReader* st, int buf, int count, int mode);  // 0x
 extern "C" int FUN_00859cc0(BitReader* st, int buf, int count, int table, unsigned sym);  // 0x00859cc0
 // ---- items of slice s0085d930 end
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct jpeg_decompress_struct;
+int skip_variable(jpeg_decompress_struct *);
+int read_markers(jpeg_decompress_struct *);
+extern "C" int __cdecl FUN_008639f0(...);
 // @ 0x008502a0
 void jinit_huff_encoder(int* cinfo, int a2, int a3)
 {
-    cinfo[1] = 0;
-    if (a2 != 0x3d) {
-        *(int*)(cinfo[0] + 0x14) = 10;
-        *(int*)(cinfo[0] + 0x18) = 0x3d;
-        *(int*)(cinfo[0] + 0x1c) = a2;
-        cinfo[0] = cinfo[0];
-        ((void (*)(int*))*(int*)(cinfo[0]))(cinfo);
+    int t1005 = 0;
+    *(int*)((char*)cinfo + 4) = t1005;
+    if ((int)a2 != 61) {
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 20) = 10;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 24) = 61;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 28) = (int)a2;
+        ((void (__cdecl*)(int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(((int)cinfo))))))))))))((int)((int)(((int)cinfo))));
     }
-    if (a3 != 0x170) {
-        *(int*)(cinfo[0] + 0x14) = 0x13;
-        *(int*)(cinfo[0] + 0x18) = 0x170;
-        *(int*)(cinfo[0] + 0x1c) = a3;
-        ((void (*)(int*))*(int*)(cinfo[0]))(cinfo);
+    if ((int)a3 != 368) {
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 20) = 19;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 24) = 368;
+        *(int*)((char*)(((int)(*(int*)(char*)cinfo))) + 28) = (int)a3;
+        ((void (__cdecl*)(int))(((int)(*(int*)((char*)(((int)(*(int*)((char*)((int)(((int)cinfo))))))))))))((int)((int)(((int)cinfo))));
     }
-    int saved = cinfo[0];
-    jpeg_alloc_node(cinfo, 0, 0x170);
-    cinfo[0] = saved;
-    cinfo[3] = 0;
-    jinit_memory_mgr(cinfo);
-    cinfo[2] = 0;
-    cinfo[5] = 0;
-    cinfo[0xf] = 0;
-    cinfo[0x10] = 0;
-    cinfo[0x11] = 0;
-    cinfo[0x12] = 0;
-    cinfo[0x13] = 0;
-    cinfo[0x14] = 0;
-    cinfo[0x18] = 0;
-    cinfo[0x15] = 0;
-    cinfo[0x19] = 0;
-    cinfo[0x16] = 0;
-    cinfo[0x1a] = 0;
-    cinfo[0x17] = 0;
-    cinfo[0x1b] = 0;
-    cinfo[0x5a] = 1;
-    *(double*)(cinfo + 10) = 1.0;
-    cinfo[4] = 100;
+    int t1023 = *(int*)(char*)cinfo;
+    memset((void*)cinfo, (int)t1005, 368);
+    *(int*)(char*)cinfo = t1023;
+    *(int*)((char*)cinfo + 12) = t1005;
+    FUN_008639f0(cinfo);
+    *(volatile int*)((char*)cinfo + 8) = t1005;
+    *(volatile int*)((char*)cinfo + 20) = t1005;
+    *(volatile int*)((char*)cinfo + 60) = t1005;
+    *(volatile int*)((char*)cinfo + 64) = t1005;
+    *(volatile int*)((char*)cinfo + 68) = t1005;
+    *(volatile int*)((char*)cinfo + 72) = t1005;
+    *(volatile int*)((char*)cinfo + 76) = t1005;
+    *(volatile int*)((char*)cinfo + 80) = t1005;
+    *(volatile int*)((char*)cinfo + 96) = t1005;
+    *(volatile int*)((char*)cinfo + 84) = t1005;
+    *(volatile int*)((char*)cinfo + 100) = t1005;
+    *(volatile int*)((char*)cinfo + 88) = t1005;
+    *(volatile int*)((char*)cinfo + 104) = t1005;
+    *(volatile int*)((char*)cinfo + 92) = t1005;
+    *(volatile int*)((char*)cinfo + 108) = t1005;
+    *(volatile double*)((char*)cinfo + 40) = (double)((float)1);
+    _ReadWriteBarrier();
+    *(volatile int*)((char*)cinfo + 360) = 1;
+    *(int*)((char*)cinfo + 16) = 100;
 }
 
 typedef struct {

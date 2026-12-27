@@ -49,6 +49,7 @@
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ??$upper_bound@PBUParagraph@UTFWinControls@EA@@IUTextIndexComparator@23@@eastl@@YAPBUParagraph@UTFWinControls@EA@@PBU123@0ABIUTextIndexComparator@23@@Z  0098b6b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?DoReallocPtrArray@DequePtrBase@eastl@@QAEXIW4Side@12@@Z  0098b700  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?FindParagraphByTextIndex@WinTextEdit@UTFWinControls@EA@@QAEPBUParagraph@23@I@Z  0098b910  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/TextEdit.cpp  ?reserve@ParagraphVector@UTFWinControls@EA@@QAEXI@Z  0098bab0  /O2 /MD /Gy /TP /EHsc /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  @FUN_0098bb60@12  0098bb60  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?GetTextImpl@TextEditIface@UTFWinControls@EA@@QAEHPAUWTextBuffer@23@II@Z  0098bbd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/TextEdit.cpp  ?scalar_deleting_destructor@TextUndoAction@UTFWinControls@EA@@QAEPAU123@I@Z  0098bc20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

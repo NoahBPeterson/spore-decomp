@@ -118,6 +118,7 @@ void* EA::Audio::Eapd::metro_new(float f)
     }
     return x;
 }
+namespace EA { namespace Audio { namespace Eapd { void freebytes(void *, unsigned int); } } }
 
 namespace EA {
 namespace Audio {
@@ -737,14 +738,19 @@ void pipe_pause(t_pipe* x, float f)
 // @ 0x00a600d0
 void pipe_free(t_pipe* x)
 {
-    if (x->x_vec != 0)
-        EA::Audio::Eapd::freebytes(x->x_vec, x->x_n * sizeof(t_pipeout));
-    if (x->x_pool != 0) {
-        int sz = (x->x_n - 1) * sizeof(t_atom) + sizeof(t_hang);
-        EA::Audio::Eapd::freebytes(x->x_pool, sz * x->x_maxhang);
+    int t1002 = *(int*)((char*)x + 64);
+    if (t1002 != 0) {
+        EA::Audio::Eapd::freebytes((void *)t1002, (unsigned int)(*(int*)((char*)x + 40) * 16));
     }
-    if (x->x_clock != 0)
-        clock_free(x->x_clock);
+    int t1008 = *(int*)((char*)x + 68);
+    if (t1008 != 0) {
+        int t1010 = *(int*)((char*)x + 40) - 1;
+        EA::Audio::Eapd::freebytes((void *)t1008, (unsigned int)((((t1010 + (t1010 * 2)) * 4) + 20) * *(int*)((char*)x + 44)));
+    }
+    int t1017 = *(int*)((char*)x + 80);
+    if (t1017 != 0) {
+        clock_free((t_clock*)t1017);
+    }
 }
 
 // @ 0x00a60130

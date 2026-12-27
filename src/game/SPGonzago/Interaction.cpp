@@ -945,9 +945,11 @@ cInteraction_s00ab_f0b0::~cInteraction_s00ab_f0b0()
 // @ 0x00abf210
 cInteractionAgent_s00ab_f0b0* cInteraction_s00ab_f0b0::GetAgent()
 {
-    return mAgents.mnLowWater != kFreeSentinel
-         ? mAgents.At(mAgents.mnLowWater)->mpPayload
-         : 0;
+    if (*(int*)((char*)this + 68) != 1073741823) {
+        int t1001 = *(volatile int*)((char*)this + 68);
+        return (cInteractionAgent_s00ab_f0b0*)*(int*)((char*)*(int*)((char*)*(int*)((char*)this + 44) + ((unsigned int)t1001 >> 7)*4) + (t1001 & 127)*8 + 4);
+    }
+    return (cInteractionAgent_s00ab_f0b0*)0;
 }
 
 // @ 0x00abf240

@@ -10,6 +10,7 @@
 ../src/game/UTFSpore_Win32/URL.cpp  ?assign@BasicString@@QAEAAU1@HD@Z  0094acc0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?ParseURLFTP@URL@@QAE_NAAUBasicString@@@Z  0094b510  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?Fn94b760@URL@@QAE_NAAUBasicString@@@Z  0094b760  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/URL.cpp  ?Fn94b8e0@URL@@QAE_NXZ  0094b8e0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?IsURLRelative@URL@@SA_NPBD@Z  0094ba30  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?Fn94baa0@URL@@QAEHXZ  0094baa0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/URL.cpp  ?GetPart@URL@@QAEPAUBasicString@@H@Z  0094baf0  /O2 /MD /Gy /TP /GS- /Isrc/game/include

@@ -621,6 +621,7 @@ InsertResult* HashTable::Insert(InsertResult* out, const uint32_t* key,
   out->mFlag = 0;
   return out;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
 // @ 0x00a80d10
 void cSurfaceDecalManager::Destroy()
@@ -656,37 +657,82 @@ static inline void CopyBackwardDecalPtrs(DecalCell** first, DecalCell** last, De
   memmove(dst - (last - first), first, (const char*)last - (const char*)first);
 }
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00a80dd0 {
+    __forceinline void f_s00a80dd0() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if ((int)*(int*)((char*)(t1054) - 4) != (int)0) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x00a80dd0
 void DecalCellVector::DoInsertValue(DecalCell** pos, DecalCell** value)
 {
-  if (mEnd != mCap) {
-    DecalCell** v = value;
-    if (v >= pos && v < mEnd)
-      ++v;
-    if (mEnd != 0)
-      *mEnd = mEnd[-1];
-    CopyBackwardDecalPtrs(pos, mEnd - 1, mEnd);
-    *pos = *v;
-    ++mEnd;
-    return;
-  }
-
-  size_t oldSize = (size_t)(mEnd - mBegin);
-  size_t n = (oldSize > 0) ? (2 * oldSize) : 1;
-  DecalCell** newBuf = n
-      ? static_cast<DecalCell**>(operator new[](
-            n * sizeof(DecalCell*), "EASTL", 0, 0,
-            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
-            0xd1))
-      : 0;
-  DecalCell** insertPos = CopyDecalPtrs(mBegin, pos, newBuf);
-  if (insertPos != 0)
-    *insertPos = *value;
-  DecalCell** newEnd = CopyDecalPtrs(pos, mEnd, insertPos + 1);
-  FreeArray(mBegin);
-  mBegin = newBuf;
-  mEnd = newEnd;
-  mCap = newBuf + n;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)value;
+        if ((unsigned int)value >= (unsigned int)pos) {
+            if ((unsigned int)value < t1004) {
+                t1008 = (int)((int)value + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
+        return;
+    }
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)(char*)value)));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_00a80dd0*)t1003)->f_s00a80dd0();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
 struct IDecalManager_00a80ee0 {

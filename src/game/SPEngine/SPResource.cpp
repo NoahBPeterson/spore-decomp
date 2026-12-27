@@ -349,21 +349,36 @@ extern "C" bool FUN_006ac0a0(uint32_t type, CacheHolder* obj) throw(...)
     return SetCachingType(type, (void*)v);
 }
 
+struct il2c_vc0_s006ac0d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+extern "C" unsigned char g_0152f7bc[];
+extern "C" unsigned char g_0152f7c0[];
+extern "C" unsigned char g_016032a8[];
+extern "C" unsigned char g_01604118[];
 // @ 0x006ac0d0
 int FUN_006ac0d0(CacheHolder* obj)
 {
-    if (!obj)
-        return 0;
-    int v = CacheHolder_Find(obj, 0x355d6f5);
-    if (!v)
-        return 0;
-    void** c = *(void***)(v + 0x14);
-    if (!c)
-        return 0;
-    if (c == (void**)&sManualExplicitCache) return 1;
-    if (c == (void**)&sNullCache) return 2;
-    if ((uint32_t)c > 0x16032a7u && (uint32_t)c < 0x1604118u)
-        return (int)((char*)c - 0x16032a8) / 0x150 + 3;
+    if ((int)obj != 0) {
+        int t1003 = (int)((il2c_vc0_s006ac0d0*)obj)->s3(55957237);
+        if (t1003 != 0) {
+            int t1006 = *(int*)((char*)t1003 + 20);
+            if (t1006 != 0) {
+                if (t1006 == (int)g_0152f7c0) {
+                    return 1;
+                }
+                if (t1006 == (int)g_0152f7bc) {
+                    return 2;
+                }
+                if ((unsigned int)t1006 >= (unsigned int)g_016032a8) {
+                    if ((unsigned int)t1006 < (unsigned int)g_01604118) {
+                        return (((t1006 - (int)g_016032a8) / 336) + 3);
+                    }
+                }
+            }
+        }
+    }
     return 0;
 }
 
