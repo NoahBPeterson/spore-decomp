@@ -1845,12 +1845,14 @@ void cAmbienceLayerManager_s00e9_ed80::GenerateDynamicAmbienceTags()
         mPhase = 2;
 }
 
+struct StopwatchStorage_s00e9_f770 { int mData[6]; };
+extern "C" RwVector3 g_16c6964;    // 0x016c6964: the centre of a planet that has none yet
 // @ 0x00e9f770
 void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
 {
     if (mStateFlags & 8)
         return;
-    if (mCentre.x != kZeroVector.x || mCentre.y != kZeroVector.y || mCentre.z != kZeroVector.z)
+    if (mCentre.x != g_16c6964.x || mCentre.y != g_16c6964.y || mCentre.z != g_16c6964.z)
     {
         if ((PlanetModelT*)SP::PlanetModel() == 0 || ((PlanetModelT*)SP::PlanetModel())->mpSurface == 0)
             mStateFlags |= 2;
@@ -1862,19 +1864,32 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
         else
             mStateFlags &= ~4u;
 
-        EAStopwatch stopwatch;
-        stopwatch.ctor(3, 0);
+        StopwatchStorage_s00e9_f770 stopwatch;
+        int i = 0;    // zero until the layer loop below
+        ((EAStopwatch*)&stopwatch)->ctor(3, i);
         ((EA::Stopwatch*)&stopwatch)->Restart();
 
-        if (mStateFlags == 0)
+        if (mStateFlags != (uint32_t)i)
         {
-            switch (mPhase)
+            mPhase = i;
+        }
+        else
+        {
+            switch ((unsigned int)(mPhase - i))
             {
+            case 2:
+                if (mbDirty != (uint8_t)i)
+                    BuildCurrentAmbienceView();
+                mPhase = i;
+                break;
+            case 1:
+                GenerateDynamicAmbienceTags();
+                break;
             case 0:
             {
                 float a = ((EA::Audio::ResponseCurve*)&mCurveSampleRadius)->GetOutputValue(mfSampleRadius);
                 float b = ((EA::Audio::ResponseCurve*)&mCurveDistanceBetween)->GetOutputValue(mfSampleRadius);
-                if (mbDirty != 0 || a != mfRingRadius || b != mfRingStep)
+                if (mbDirty != (uint8_t)i || a != mfRingRadius || b != mfRingStep)
                 {
                     mfRingRadius = a;
                     mfRingStep = b;
@@ -1884,34 +1899,30 @@ void cAmbienceLayerManager_s00e9_ed80::Update(float dt)
                 }
                 break;
             }
-            case 1:
-                GenerateDynamicAmbienceTags();
-                break;
-            case 2:
-                if (mbDirty != 0)
-                    BuildCurrentAmbienceView();
-                mPhase = 0;
-                break;
             }
         }
-        else
+        mModificationCount += 1;
+        const int* pEnd = (const int*)&mLayers.mpEnd;
+        int count = (*pEnd - (int)mLayers.mpBegin) >> 2;
+        if (count > i)
         {
-            mPhase = 0;
-        }
-        ++mModificationCount;
-        for (int i = 0; i < (int)(mLayers.mpEnd - mLayers.mpBegin); ++i)
-        {
+          do
+          {
             cAmbienceLayer* pLayer = mLayers.mpBegin[i];
             ((SP::Audio::cAmbienceLayer*)pLayer)->UpdatePrimitives(dt, mModificationCount);
             if (mPhase != 1)
             {
                 ((SP::Audio::cAmbienceLayer*)pLayer)->BeginUpdate();
-                if (mAmbientViewTags.mpBegin != mAmbientViewTags.mpEnd)
-                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mAmbientViewTags), dt);
-                if (mDynamicViewTags.mpBegin != mDynamicViewTags.mpEnd)
-                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)((IHandlerSlot)&mDynamicViewTags), dt);
+                SPVec4<cAmbienceTag_s00e9_ed80*>* ambient = &mAmbientViewTags;
+                if (ambient->mpBegin != ambient->mpEnd)
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)ambient, dt);
+                SPVec4<cAmbienceTag_s00e9_ed80*>* dynamic = &mDynamicViewTags;
+                if (dynamic->mpBegin != dynamic->mpEnd)
+                    ((SP::Audio::cAmbienceLayer*)pLayer)->ProcessTags((AmbienceTagList*)dynamic, dt);
                 ((SP::Audio::cAmbienceLayer*)pLayer)->EndUpdate();
             }
+          ++i;
+          } while (i < count);
         }
         ((EA::Stopwatch*)&stopwatch)->Stop();
         mbDirty = 0;

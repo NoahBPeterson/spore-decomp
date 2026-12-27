@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/cmn/_at_01133c30.cpp  ?RemoveItem@Collection@core@audio@rw@@QAEXPAUItemHandle@1234@@Z  01133c30  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include

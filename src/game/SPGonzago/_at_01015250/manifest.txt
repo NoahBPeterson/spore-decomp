@@ -1,0 +1,2 @@
+# source  symbol  va  flags
+../src/game/SPGonzago/_at_01015250.cpp  ?DoInsertValue@cUniversePairVector@SP@@QAEXPAUtUniversePair@2@ABU32@@Z  01015250  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

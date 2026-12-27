@@ -296,7 +296,7 @@ struct cSPUISpaceTrading {
     int   mField120;                               // +0x120
     bool  mField124;                               // +0x124
 
-    void Fn10759C0(IWindow* w, cSpaceInventoryItem* item, bool isUser);
+    void Fn10759C0(int w, struct S3_010759c0* item, int isUser);
     void Fn1075DB0();                              // destructor body 0x01075db0
     void Deactivate();
     void Fn10762D0();
@@ -1023,118 +1023,277 @@ void cTrading::F1075990()
     ui->F0E31030(0x10000, 0x144dbf9c, 1, 0x697075e);
 }
 
+extern "C" char g_13ec468[];
+// vtable views used by 0x010759c0
+struct S1_010759c0 { int f_0; };
+struct S3_010759c0;
+struct S2_010759c0 { char pad_0[16]; int f_10; };
+struct il2c_vc0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc2 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_gm3 { void m(unsigned int); };
+typedef void (il2c_gm3::*il2c_gp3)(unsigned int);
+struct il2c_vc4 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc6 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc7 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc8 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
+struct il2c_vc9 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc10 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28();
+    virtual void s29(float, float);
+};
+struct il2c_vc11 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc12 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc13 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc14 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_vc15 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_gm16 { void m(unsigned int); };
+typedef void (il2c_gm16::*il2c_gp16)(unsigned int);
+struct il2c_gm18 { void m(unsigned int); };
+typedef void (il2c_gm18::*il2c_gp18)(unsigned int);
+struct il2c_vc20 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc22 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30(); virtual void s31();
+    virtual void s32(int);
+};
+struct il2c_gm23 { void m(unsigned int); };
+typedef void (il2c_gm23::*il2c_gp23)(unsigned int);
+struct il2c_vc25 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc26 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, int);
+};
+struct il2c_vc27 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc28 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24(); virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29(); virtual void s30();
+    virtual void s31(int, unsigned char);
+};
+struct il2c_vc29 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8();
+};
+struct il2c_vc30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int);
+};
+struct il2c_vc31 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(int, int);
+};
+struct il2c_vc32 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
+    virtual void s16(int, int);
+};
+struct il2c_vc33 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22();
+};
+
+struct S3_010759c0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9();
+    virtual int v10();
+    virtual int v11();
+    char pad_4[44];
+    int f_30;
+};
+struct S6_010759c0 {
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+    virtual void v5(int);
+};
+struct S7_010759c0 {
+    float f_0;
+    char pad_4[4];
+    float f_8;
+};
+struct S9_010759c0 {
+    float f_0;
+};
+struct S10_010759c0 {
+    char pad_0[4];
+    float f_4;
+    char pad_8[4];
+    float f_c;
+};
+struct S11_010759c0 {
+    float f_0;
+    float f_4;
+    float f_8;
+    float f_c;
+};
 // @ 0x010759c0
-void cSPUISpaceTrading::Fn10759C0(IWindow* w, cSpaceInventoryItem* item, bool isUser)
+void cSPUISpaceTrading::Fn10759C0(int arg1, S3_010759c0* arg2, int arg3)
 {
-    cSpaceInventoryItem* t;
-    int idx = mField120;
-    if (idx == -1) {
-        t = 0;
-    }
-    else if (mField124) {
-        t = SP::SpaceTrading()->GetUserItem(idx);
-    }
-    else {
-        t = SP::SpaceTrading()->GetNPCItem(idx);
-    }
-
-    int saved = 0;
-    if (t != 0) {
-        saved = t->mCount;
-        t->mCount = 0;
-    }
-    int kind = ((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->ModifyTrade(1, isUser, item, 0);
-    if (t != 0) {
-        t->mCount = saved;
-    }
-
-    IWindow* w1 = (IWindow*)mTooltip.FindWindow(0x51a37b8, true);
-    if (w1 != 0) {
-        IWindow* child = (IWindow*)w1->Slot0C(0xf15f4bd);
-        if (child != 0) {
-            w1->Slot80(item->Slot28());
-
-            float wa = w1->Slot38()[2] - w1->Slot38()[0];
-            child->Slot14(0);
-            float wb = w1->Slot38()[2] - w1->Slot38()[0];
-            float maxw = (wb > mTooltip.mMaxWidth) ? wb : mTooltip.mMaxWidth;
-
-            float* r = w1->Slot38();
-            w1->Slot74(maxw, r[3] - r[1]);
-
-            IWindow* w2 = (IWindow*)mTooltip.FindWindow(0x5fd4ce0, true);
-            float* r2 = w2->Slot38();
-            w2->Slot74((r2[2] - r2[0]) + maxw - wa, r2[3] - r2[1]);
+    S2_010759c0* obj1;
+    S2_010759c0* obj2;
+    int v_l32;
+    SP::cString* obj3;
+    int t1175;
+    int t1179;
+    int r1;
+    int n1 = mField120;
+    cSPUISpaceTrading* obj4 = this;
+    if (n1 == -1) {
+        obj1 = 0;
+    } else {
+        int n2 = n1;
+        if (mField124 != 0) {
+            obj2 = (S2_010759c0*)SP::SpaceTrading()->GetUserItem(n2);
+        } else {
+            obj2 = (S2_010759c0*)SP::SpaceTrading()->GetNPCItem(n2);
         }
+        obj1 = obj2;
     }
-
-    IWindow* w3 = (IWindow*)mTooltip.FindWindow(0x6565a88, true);
-    if (w3 != 0) {
-        w3->SetFlag(1, kind == 4);
+    int n3 = 0;
+    if (obj1 != 0) {
+        n3 = obj1->f_10;
+        obj1->f_10 = 0;
     }
-    IWindow* w4 = (IWindow*)mTooltip.FindWindow(0x6565a90, true);
-    if (w4 != 0) {
-        w4->SetFlag(1, kind == 2);
+    *&arg3 = (((SP::cSPSpaceTrading_s0103_b3e0*)SP::SpaceTrading())->*reinterpret_cast<int (SP::cSPSpaceTrading_s0103_b3e0::*)(int, int, S3_010759c0*, int)>(&SP::cSPSpaceTrading_s0103_b3e0::ModifyTrade))(1, arg3, arg2, 0);
+    if (obj1 != 0) {
+        obj1->f_10 = n3;
     }
-
-    IWindow* w5 = (IWindow*)mTooltip.FindWindow(0x6567fa0, true);
-    if (w5 != 0) {
-        IWindow* child5 = (IWindow*)w5->Slot0C(0xf15f4bd);
-        if (child5 != 0) {
-            g_16e0d08->mField38 = item->mField30;
-            switch (kind) {
-            case 0:
-                w5->Slot80((void*)0x13ec468);
-                break;
-            case 1:
-                w5->Slot80((void*)mStrDC.GetText());
-                break;
-            case 2:
-                w5->Slot80((void*)mStrB4.GetText());
-                break;
-            case 3:
-                w5->Slot80((void*)mStrC8.GetText());
-                break;
-            case 4:
-                w5->Slot80((void*)mStrF0.GetText());
-                break;
+    cUITimedTooltip* obj5 = &mTooltip;
+    S1_010759c0* obj6 = (S1_010759c0*)obj5->FindWindow(85604280, true);
+    if (obj6 != 0) {
+        S6_010759c0* obj7 = (S6_010759c0*)((il2c_vc0*)obj6)->s3(253097149);
+        if (obj7 != 0) {
+            ((il2c_vc2*)obj6)->s32(arg2->v10());
+            S7_010759c0* obj8 = (S7_010759c0*)((il2c_vc4*)obj6)->s14();
+            float f1 = obj8->f_8 - obj8->f_0;
+            obj7->v5(0);
+            S7_010759c0* obj9 = (S7_010759c0*)((il2c_vc6*)obj6)->s14();
+            float f2 = obj9->f_8 - obj9->f_0;
+            S9_010759c0* obj10 = (S9_010759c0*)((char*)obj4 + 0xb0);
+            float f3 = f2;
+            if (f2 > obj10->f_0) {
+                obj10 = (S9_010759c0*)&f3;
             }
-            child5->Slot14(1);
+            float f4 = obj10->f_0;
+            S10_010759c0* obj11 = (S10_010759c0*)((il2c_vc7*)obj6)->s14();
+            ((il2c_vc8*)obj6)->s29(f4, obj11->f_c - obj11->f_4);
+            S1_010759c0* obj12 = (S1_010759c0*)obj5->FindWindow(100486368, true);
+            S11_010759c0* obj13 = (S11_010759c0*)((il2c_vc9*)obj12)->s14();
+            ((il2c_vc10*)obj12)->s29(obj13->f_8 - obj13->f_0 + f4 - f1, obj13->f_c - obj13->f_4);
         }
     }
-
-    IWindow* w6 = (IWindow*)mTooltip.FindWindow(0x51a37b9, true);
-    if (w6 != 0) {
-        IWindow* child6 = (IWindow*)w6->Slot0C(0xf15f4bd);
-        if (child6 != 0) {
-            w6->Slot80(item->Slot2C());
-            child6->Slot14(1);
+    S1_010759c0* obj14 = (S1_010759c0*)obj5->FindWindow(106322568, true);
+    if (obj14 != 0) {
+        ((il2c_vc11*)obj14)->s31(1, arg3 == 4);
+    }
+    S1_010759c0* obj15 = (S1_010759c0*)obj5->FindWindow(106322576, true);
+    if (obj15 != 0) {
+        ((il2c_vc12*)obj15)->s31(1, arg3 == 2);
+    }
+    S1_010759c0* obj16 = (S1_010759c0*)obj5->FindWindow(106332064, true);
+    if (obj16 != 0) {
+        S6_010759c0* obj17 = (S6_010759c0*)((il2c_vc13*)obj16)->s3(253097149);
+        if (obj17 != 0) {
+            *(int*)((char*)g_16e0d08 + 0x38) = arg2->f_30;
+            switch ((unsigned int)arg3) {
+              case 0:
+                v_l32 = (int)g_13ec468;
+                ((il2c_vc14*)obj16)->s32(v_l32);
+                break;
+              case 1:
+                ((il2c_vc15*)obj16)->s32((int)((SP::cString*)((int)obj4 + 220))->c_str());
+                break;
+              case 2:
+                obj3 = (SP::cString*)((int)obj4 + 180);
+                t1175 = obj16->f_0;
+                v_l32 = (int)obj3->c_str();
+                t1179 = (int)obj16;
+                (((il2c_gm18*)(t1179))->*(*(il2c_gp18*)&(*(int*)((char*)(t1175) + 128))))((int)(v_l32));
+                break;
+              case 3:
+                ((il2c_vc15*)obj16)->s32((int)((SP::cString*)((int)obj4 + 200))->c_str());
+                break;
+              case 4:
+                SP::cString* obj18 = (SP::cString*)((int)obj4 + 240);
+                t1175 = obj16->f_0;
+                v_l32 = (int)obj18->c_str();
+                t1179 = (int)obj16;
+                (((il2c_gm18*)(t1179))->*(*(il2c_gp18*)&(*(int*)((char*)(t1175) + 128))))((int)(v_l32));
+            }
+            obj17->v5(1);
         }
     }
-
-    IWindow* w7 = (IWindow*)mTooltip.FindWindow(0x6567ff8, true);
-    IWindow* w8 = (IWindow*)mTooltip.FindWindow(0x6568000, true);
-    if (w7 != 0 && w8 != 0) {
-        w7->SetFlag(1, 0);
-        w8->SetFlag(1, 0);
-        mTooltip.UpdateLayout();
-        w7->SetFlag(1, kind == 4);
-        w8->SetFlag(1, kind != 4);
+    S1_010759c0* obj19 = (S1_010759c0*)obj5->FindWindow(85604281, true);
+    if (obj19 != 0) {
+        S6_010759c0* obj20 = (S6_010759c0*)((il2c_vc20*)obj19)->s3(253097149);
+        if (obj20 != 0) {
+            ((il2c_vc22*)obj19)->s32(arg2->v11());
+            obj20->v5(1);
+        }
     }
-
-    unsigned st = 0;
-    AudioSystem* at = (AudioSystem*)GetSystemAT();
-    if (at != 0) {
-        st = at->Slot20();
+    S1_010759c0* obj21 = (S1_010759c0*)obj5->FindWindow(106332152, true);
+    S1_010759c0* obj22 = (S1_010759c0*)obj5->FindWindow(106332160, true);
+    if (obj21 != 0) {
+        if (obj22 != 0) {
+            ((il2c_vc25*)obj21)->s31(1, 0);
+            ((il2c_vc26*)obj22)->s31(1, 0);
+            obj5->UpdateLayout();
+            int n4 = arg3;
+            ((il2c_vc27*)obj21)->s31(1, n4 == 4);
+            ((il2c_vc28*)obj22)->s31(1, n4 != 4);
+        }
     }
-    AudioSystem* at2 = (AudioSystem*)GetSystemAT();
-    if (at2 != 0) {
-        at2->Slot38(0x3475365);
-        at2->Slot40(0x3475381, 0x8821b509);
-        at2->Slot40(0x3475385, st);
-        at2->Slot58();
+    il2c_vc29* obj23 = (il2c_vc29*)GetSystemAT();
+    if (obj23 != 0) {
+        r1 = obj23->s8();
+    } else {
+        r1 = 0;
     }
-    mTooltip.UpdateTimeoutB((UIWindowInterface*)w);
+    int r2 = (int)GetSystemAT();
+    if (r2 != 0) {
+        ((il2c_vc30*)r2)->s14(55006053);
+        ((il2c_vc31*)r2)->s16(55006081, -2011056887);
+        ((il2c_vc32*)r2)->s16(55006085, r1);
+        ((il2c_vc33*)r2)->s22();
+    }
+    obj5->UpdateTimeoutB((UIWindowInterface*)arg1);
 }
 
 // @ 0x01075db0
@@ -1600,7 +1759,7 @@ bool cSPUISpaceTrading_s0107_6540::DoMessage(IWindow_s0107_6540* win, Message* m
                 }
                 if (item) {
                     parent->FindWindowByID(0x64bb040, 1)->SetFlag(1, 1);
-                    ((cSPUISpaceTrading*)this)->Fn10759C0((IWindow*)parent, (item), isUser);
+                    (((cSPUISpaceTrading*)this)->*reinterpret_cast<void (cSPUISpaceTrading::*)(int, struct S3_010759c0*, bool)>(&cSPUISpaceTrading::Fn10759C0))((int)parent, (struct S3_010759c0*)(item), isUser);
                 } else {
                     parent->FindWindowByID(0x64bb040, 1)->SetFlag(1, 0);
                     ((cUITimedTooltip*)&mSub50)->Hide();

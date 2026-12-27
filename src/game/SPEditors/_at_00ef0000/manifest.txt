@@ -72,7 +72,6 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetCategoryState@cScenarioTutorials_s00ef_9e40@@QAEXHD@Z  00efa0b0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efb4e0@cChecklist@@QAEXXZ  00efb4e0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_efbdf0@cChecklist@@QAEXXZ  00efbdf0  /O2 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/_at_00ef0000.cpp  _FUN_00efc520  00efc520  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc5f0@@YAHPAXM@Z  00efc5f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc6c0@@YIXPADHH@Z  00efc6c0  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efc7a0@@YI_NPAD@Z  00efc7a0  /O2 /MD /Gy /TP /Isrc/game/include
@@ -194,3 +193,16 @@
 ../src/game/SPEditors/_at_00ef0000.cpp  ?f_ef8a10@cChecklist@@QAEXH@Z  00ef8a10  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?SetAsset@AssetView@@UAE_NPAUIWindow_s00ef_5dd0@@PAUcAssetData_s00ef_5dd0@@I_NH@Z  00ef6700  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef4bd0@@YIXPAUcAssetPanel@@@Z  00ef4bd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0ee0@Strategy@@QAEXXZ  00ef0ee0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef0900@Strategy@@QAEEIII@Z  00ef0900  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef10c0@Strategy@@QAEXXZ  00ef10c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef16a0@cSim@@QAEEIH@Z  00ef16a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef1b70@cSim@@QAEXI@Z  00ef1b70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?RebuildModels@PlanetFlow@@QAEXXZ  00ef26c0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?Tick@PlayMode@@QAEXMM@Z  00ef2fe0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00ef7810@ObjCC90_s00edbfc0@@QAEXD@Z  00ef7810  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efca60@@YA_NPAD@Z  00efca60  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?FUN_00efdee0@@YAXXZ  00efdee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?f@CatUpdate@@QAEXH@Z  00ef7ec0  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?ObjPlaneVec@@YAPAV?$Vector3Template@M$0A@@fpu@math@rw@@PAUObj@@PAV1234@@Z  00efd8e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ef0000.cpp  ?DoInsertValue@StepSet@@QAEPAUStepInsertResult@@PAU2@ABHUtrue_type@eastl@@@Z  00ef8cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

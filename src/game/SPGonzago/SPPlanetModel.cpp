@@ -553,7 +553,6 @@ struct TileMapKey {
     u32 m10;                // +0x10
     u32 m14;                // +0x14
 };
-typedef void (__thiscall *MapFindFn)(void *self, void *pOut, const void *pKey);
 typedef void (__thiscall *MapInsertFn)(void *self, void *pRec, const void *pKey, void *pArg);
 struct LookupBuffer {
     u32        mRec[5];     // +0x00..0x13 located/inserted record
@@ -4031,26 +4030,6 @@ void *PaintSystemPool::InitPool(const HashTag &h, const EqTag &e)
     return this;
 }
 
-// @ 0x00b85ca0
-void *TileMapIndex::IndexLookup(void *pKey)
-{
-    LookupBuffer buf;
-    ((MapFindFn)0x00b83af0)(this, &buf, pKey);
-    if (buf.mRec[0] == (u32)mpTable[mIndex]) {
-        const u32 *pIn = (const u32 *)pKey;
-        buf.key.m0  = pIn[0];
-        buf.key.m4  = pIn[1];
-        buf.key.m8  = pIn[2];
-        buf.mTail0  = buf.mRec[3];
-        buf.mTail1  = buf.mRec[4];
-        buf.key.mC  = buf.mRec[0];
-        buf.key.m10 = buf.mRec[1];
-        buf.key.m14 = buf.mRec[2];
-        ((MapInsertFn)0x00b848f0)(this, &buf, &buf.key, (void *)((u32)pKey & 0xffffff00));
-    }
-    return (u8 *)buf.mRec[0] + 0xc;
-}
-
 // @ 0x00b85d40
 Vec3f *SpVector3::insert(Vec3f *pos, const Vec3f *pVal)
 {
@@ -6313,6 +6292,71 @@ Iterator HashTable::find(const Key& key)
 }
 }
 
+// DoInsertValue and find return structs; these call them with the result buffer passed explicitly
+struct Thunks_s00b85ca0 {
+    typedef void (Thunks_s00b85ca0::*Find)(int*, int);
+    typedef void (Thunks_s00b85ca0::*Insert)(int*, int, int);
+};
+// @ 0x00b85ca0
+void *TileMapIndex::IndexLookup(void *pKey)
+{
+    int t1002;
+    int t1003;
+    int v_l52[5];
+    int t1005;
+    int t1009;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1014;
+    float t1015;
+    int v_l32[8];
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    float t1020;
+    int t1021;
+    float t1022;
+    int t1023;
+    int t1028;
+    t1002 = (int)pKey;
+    t1003 = (int)((int)&v_l52);
+    t1005 = (int)this;
+    (((Thunks_s00b85ca0*)this)->*reinterpret_cast<Thunks_s00b85ca0::Find>(&port_00b83af0::HashTable::find))((int*)t1003, t1002);
+    t1009 = (int)(*(int*)((char*)(t1005) + 8));
+    t1010 = (int)(*(int*)((char*)(t1005) + 4));
+    t1011 = (int)((*(int*)&v_l52[0]));
+    if (t1011 == (int)*(int*)((char*)(t1010) + (t1009)*4)) {
+        t1012 = (int)(*(int*)((char*)(t1002)));
+        t1013 = (int)(*(int*)((char*)(t1002) + 8));
+        t1014 = (int)(*(int*)((char*)(t1002) + 4));
+        t1015 = (float)((*(float*)&v_l52));
+        (*(int*)&v_l32[0]) = (int)(t1012);
+        t1016 = (int)((*(int*)&v_l52[3]));
+        (*(int*)&v_l32[1]) = (int)(t1014);
+        t1017 = (int)((*(int*)&v_l52[4]));
+        (*(int*)&v_l32[2]) = (int)(t1013);
+        *(unsigned char*)&(pKey) = (unsigned char)((int)0);
+        t1018 = (int)pKey;
+        (*(int*)&v_l32[6]) = (int)(t1016);
+        (*(int*)&v_l32[7]) = (int)(t1017);
+        t1019 = (int)((int)&v_l32);
+        (*(float*)&v_l32[3]) = (float)(t1015);
+        t1020 = (float)((*(float*)&v_l52[1]));
+        t1021 = (int)((int)&v_l52);
+        (*(float*)&v_l32[4]) = (float)(t1020);
+        t1022 = (float)((*(float*)&v_l52[2]));
+        t1023 = (int)(t1005);
+        (*(float*)&v_l32[5]) = (float)(t1022);
+        (((Thunks_s00b85ca0*)t1023)->*reinterpret_cast<Thunks_s00b85ca0::Insert>(&HashTable_s00b848f0::DoInsertValue))((int*)t1021, t1019, t1018);
+        t1011 = (int)((*(int*)&v_l52[0]));
+    }
+    t1028 = (int)(t1011 + (int)12);
+    return (void*)t1028;
+}
+
 // @ 0x00b83b70
 void HashTableB_s00b83b70::Insert(const HashNode_s00b83b70* src)
 {
@@ -7403,31 +7447,40 @@ extern "C" long __cdecl _InterlockedExchange(volatile long*, long);
 extern "C" long __cdecl _InterlockedDecrement(volatile long*);
 #pragma intrinsic(_InterlockedExchange, _InterlockedDecrement)
 
+struct il2c_vc0_s00b87bb0 {
+    virtual ~il2c_vc0_s00b87bb0();
+};
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedExchange)
 // @ 0x00b87bb0
 void cGraphEditor_s00b87bb0::Reset()
 {
-    unsigned char* scratchEnd = mScratch.mpEnd;
-    memset(mScratch.mpBegin, 0, (unsigned)(scratchEnd - mScratch.mpBegin));
-
-    Vertex3D_s00b87bb0* begin = mVerts.mpBegin;
-    Vertex3D_s00b87bb0* end = mVerts.mpEnd;
-    CopyVertex3D_s00b87bb0(end, end, begin);
-    mVerts.mpEnd -= end - begin;
-
-    GraphNodeValue_s00b87bb0 value;
-    value.mValue[0] = 0.0f;
-    value.mValue[1] = 0.0f;
-    value.mValue[2] = 0.0f;
-    AddNode(&value, false);
-
-    Mode_s00b87bb0** ppMode = &mpLayer->mpMode;
-    Mode_s00b87bb0* pMode = *ppMode;
-    if (pMode != 0) {
-        *ppMode = 0;
-        long n = _InterlockedDecrement(&pMode->m_ref);
-        if (n == 0) {
-            _InterlockedExchange(&pMode->m_ref, 1);
-            ((void (__thiscall*)(Mode_s00b87bb0*, int))((RefObj_s00b87bb0*)pMode)->m_vtbl[0])(pMode, 1);
+    char* il2c_v0;
+    int t1004;
+    int v_l12[3];
+    il2c_v0 = (char*)this + 148;
+    memset((void*)(unsigned int)*(int*)((char*)this + 148), (int)0, (unsigned int)(*(int*)(il2c_v0 + 4) - *(int*)il2c_v0));
+    int t1011 = *(int*)((char*)this + 128);
+    int t1012 = *(int*)((char*)this + 132);
+    CopyVertex3D((Vertex3D *)t1012, (Vertex3D *)t1012, (Vertex3D *)t1011);
+    int t1025 = (t1012 - t1011) / (-24);
+    int t1026 = t1025 + (t1025 * 2);
+    int t1027 = t1026 + t1026;
+    int t1028 = t1027 + t1027;
+    *(int*)((char*)this + 132) += (t1028 + t1028);
+    *(float*)&v_l12[0] = (float)(float)0;
+    (*(float*)&v_l12[1]) = (float)(float)0;
+    (*(float*)&v_l12[2]) = (float)(float)0;
+    ((cGraphEditor_s00b86500*)this)->AddNode((const GraphNodeValue_s00b86500*)&v_l12, false);
+    int t1037 = (*(int*)&mpLayer) + 36;
+    int t1036 = *(int*)t1037;
+    if (t1036 != 0) {
+        int t1038 = t1036 + 4;
+        *(int*)t1037 = 0;
+        int t1042 = (int)_InterlockedDecrement((long volatile*)(t1038));
+        if (t1042 == 0) {
+            _InterlockedExchange((long volatile*)(t1038), (long)(1));
+            delete (il2c_vc0_s00b87bb0*)t1036;
         }
     }
 }

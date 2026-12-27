@@ -56,6 +56,8 @@ extern "C" char  GetPropertyAsText(int, int, void*) throw(...);   // 0x006a1360
 #include "SP/cSPEditorSpeciesManager.h"
 #include "SPGonzago/SPMissionTypes.h"
 #include "SP/LoadSaveHelp.h"
+#define GAME_STANDIN_TRIBE
+#include "SPGonzago/StandInCallees.h"
 #include "Simulator/Serialization.h"
 #include "SP/EditorBaseHelpers.h"
 #include "SP/GameNounManagerHelpers.h"
@@ -101,6 +103,7 @@ void SetGlobalProperty(int, float);  // 0x005ca880
 int FUN_00b6e290(int);  // 0x00b6e290
 int GetRecorderState();  // 0x00435e90
 using SP::cString;
+struct Meta { const wchar_t* GetName(); };   // 0x00550880 (SPEditors/TraitClassifier.cpp)
 extern "C" SP::cDataSerializerGeneric gCreatureMissionSerializerList[]; // 0x01572560
 
 // ---- items of slice s00c2f830 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -1606,52 +1609,86 @@ void cMission::FillInTokens()
         ((VFn0)(*(void***)obj)[1])(obj);
 }
 
+struct il2c_vc0_s00c2fea0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc1_s00c2fea0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c2fea0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_vc3_s00c2fea0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc4_s00c2fea0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00c2fea0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11(int, int, int);
+};
+extern "C" int __cdecl FUN_0067de30(...);
+struct C_00b1f9d0_s00c2fea0 { int FUN_00b1f9d0(); };
+extern "C" int __cdecl FUN_00b3d2c0(...);
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00d00780_s00c2fea0 { int FUN_00d00780(float); };
 // @ 0x00c2fea0
 void cMission::FUN_00c2fea0()
 {
-    int* self = (int*)this;
-    int* edi = (int*)self[0x20];
-    int ebp = 0x57e2f080;
-    int empire = SP::NounManager()->GetPlayerPoliticalID();
-    int rel = ((int(__thiscall*)(void*, int))(*(void***)edi)[0x4c / 4])(edi, empire);
-    void* rm = SP::RelationshipManager();
-    float f = ((float(__thiscall*)(void*, int, int, int))0xd00a10)(rm, rel, empire, 0);
-    void* rm2 = SP::RelationshipManager();
-    int kind = ((int(__thiscall*)(void*, float))0xd00780)(rm2, f);
-    if (kind >= 2)
-        ebp = 0x3d61df6c;
-    if (!((int(__thiscall*)(void*))0xc8f3a0)((void*)self[0x20])) {
-        if (((char(__thiscall*)(void*))0xc905a0)((void*)self[0x20]))
-            ebp = 0xf1e0dd24;
-        else
-            goto notset;
+    int t1011, t1017;
+    int t1006 = 1474490496;
+    int t1016 = *(int*)((char*)this + 128);
+    float t7 = (float)((RelBook*)((int)SP::RelationshipManager()))->GetRel((unsigned int)(((il2c_vc0_s00c2fea0*)t1016)->s19()), (unsigned int)((int)((SP::cGameNounManager*)((C_00b1f9d0_s00c2fea0*)((int)SP::NounManager())))->GetPlayerPoliticalID()), 0);
+    if (((int)((C_00d00780_s00c2fea0*)((int)SP::RelationshipManager()))->FUN_00d00780((float)t7)) >= 2) {
+        t1006 = 1029824364;
     }
-    if (ebp != 0) {
-        PropMgr* pm = (PropMgr*)SP::PropertyManager();
-        int* slot = (int*)((char*)self + 0x84);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
+    int il2c_f1 = 0;
+    do {
+        if (((int)((cTribe*)*(int*)((char*)this + 128))->FUN_00c8f3a0()) == 0) {
+            if ((unsigned char)((int)((SP::cTribe_s00c8_fbb0*)*(int*)((char*)this + 128))->FUN_00c905a0()) != (unsigned char)0) {
+                t1006 = (-236921564);
+                break;
+            }
         }
-        pm->GetProperty(ebp, 0x5267de50, slot);
+        if (t1006 == 0) {
+            il2c_f1 = 1;
+            break;
+        }
+    } while (0);
+    if (il2c_f1 == 0) {
+        int t1043 = (int)SP::PropertyManager();
+        int t1046 = *(int*)((char*)this + 132);
+        int t1047 = (int)this + 132;
+        if (t1046 != 0) {
+            *(int*)t1047 = 0;
+            ((il2c_vc1_s00c2fea0*)t1046)->s1();
+        }
+        ((il2c_vc2_s00c2fea0*)t1043)->s11(t1006, 1382538832, t1047);
     } else {
-notset:
-        int* slot = (int*)((char*)self + 0x84);
-        if (*slot != 0) {
-            int* old = (int*)*slot;
-            *slot = 0;
-            ((VFn0)(*(void***)old)[1])(old);
+        int t1061 = *(int*)((char*)this + 132);
+        if (t1061 != 0) {
+            *(int*)((char*)this + 132) = 0;
+            ((il2c_vc3_s00c2fea0*)t1061)->s1();
         }
     }
-    PropMgr* pm2 = (PropMgr*)SP::PropertyManager();
-    int* slot2 = (int*)((char*)self + 0x88);
-    if (*slot2 != 0) {
-        int* old = (int*)*slot2;
-        *slot2 = 0;
-        ((VFn0)(*(void***)old)[1])(old);
+    int t1067 = (int)SP::PropertyManager();
+    int t1071 = (int)this + 136;
+    int t1070 = *(int*)t1071;
+    if (t1070 != 0) {
+        *(int*)t1071 = 0;
+        ((il2c_vc4_s00c2fea0*)t1070)->s1();
     }
-    pm2->GetProperty(0xf1e0dd24, 0x5267de50, slot2);
+    ((il2c_vc5_s00c2fea0*)t1067)->s11((int)((-236921564)), 1382538832, t1071);
 }
 
 // the members of SP::cSPTribeToTribeMission that pick its property list
@@ -1930,49 +1967,81 @@ void cMission::GetStatusText(char* out)
     }
 }
 
+struct R_s00c30630 {
+    static unsigned char g_0146b514[];
+    static unsigned char g_0169e3e8[];
+    static int __cdecl FUN_00401090(...);
+    static int __cdecl FUN_0067dcd0(...);
+};
+struct il2c_S3_s00c30630 { int m[3]; };
+struct il2c_vc0_s00c30630 {
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_vc1_s00c30630 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int, int, int, int, int, int);
+};
+struct il2c_vc2_s00c30630 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc3_s00c30630 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_005c3d90_s00c30630 { void FUN_005c3d90(unsigned int); };
 // @ 0x00c30630
 void cMission::GetSubTitleText(char* out)
 {
-    int* self = (int*)this;
-    void* prof = (void*)((int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetProfile((*(EA::ResourceMan::Key const*)((char*)self + 0x80))));
-    if (prof == 0)
-        return;
-    int* p = (int*)prof;
-    int key = p[0x504 / 4];
-    int key2 = p[0x508 / 4];
-    int key3 = p[0x50c / 4];
-    int holder = 0;
-    void* mgr = SP::ResourceManager();
-    if (holder != 0) {
-        int* o = (int*)holder;
-        holder = 0;
-        ((VFn0)(*(void***)o)[1])(o);
-    }
-    char ok = ((char(__thiscall*)(void*, int*, int*, int, int))(*(void***)mgr)[0xc / 4])(mgr, &key, &holder, 0, 0);
-    if (ok) {
-        if (holder == 0)
-            return;
-        int* o = (int*)holder;
-        int sub = ((int(__thiscall*)(void*, int))(*(void***)o)[0xc / 4])(o, 0x30bdee3);
-        if (sub != 0) {
-            int r = ((int(__fastcall*)(void*))0x550880)((void*)sub);
-            *(int*)(*(int**)0x169e3e8 + 0x28) = r;
-            cString cs(0xad56080c, 0xb3daed77, L"~Unknown");
-            const wchar_t* t = cs.c_str();
-            ((WStr*)out)->append(t);
-            cs.~cString();
+    int t1006 = (int)((SP::cSPEditorSpeciesManager_s004d_f2d0*)((int)SP::GetSpeciesManagerInstance()))->GetProfile(*(EA::ResourceMan::Key const*)((int)this - (-128)));
+    if (t1006 != 0) {
+        int v_l32[3];
+        *(il2c_S3_s00c30630*)((int*)&v_l32 + 0) = *(il2c_S3_s00c30630*)((char*)t1006 + 1284);
+        (v_l32[1]) = 51109603;
+        int v_l36 = 0;
+        int t1017 = (int)SP::ResourceManager();
+        if ((int)v_l36 != 0) {
+            int t1016 = (int)v_l36;
+            v_l36 = 0;
+            ((il2c_vc0_s00c30630*)t1016)->s1();
         }
-    } else {
-        cString cs(0xad56080c, 0x73db4258, L"~Unknown");
-        const wchar_t* t = cs.c_str();
-        const wchar_t* e = t;
-        while (*e) e++;
-        ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign(t, t + (e - t));
-        cs.~cString();
-    }
-    if (holder != 0) {
-        int* o = (int*)holder;
-        ((VFn0)(*(void***)o)[1])(o);
+        t1006 = (int)((il2c_vc1_s00c30630*)t1017)->s3((int)(((int)((int)&v_l32))), (int)((int)&v_l36), 0, 0, 0, 0);
+        do {
+            int v_l20[5];
+            if ((unsigned char)t1006 != (unsigned char)0) {
+                if ((int)v_l36 == 0) {
+                    return;
+                }
+                t1006 = (int)((il2c_vc2_s00c30630*)v_l36)->s3(51109603);
+                if (t1006 == 0) {
+                    break;
+                }
+                *(int*)((char*)(((int)((int)(*(int*)R_s00c30630::g_0169e3e8)))) + 40) = (int)((int)((Meta*)t1006)->GetName());
+                int t1041 = (int)((int)&v_l20);
+                ((SP::cString*)t1041)->SP::cString::cString((unsigned int)(-1386870772), (unsigned int)((-1277497993)), (const wchar_t*)R_s00c30630::g_0146b514);
+                ((C_005c3d90_s00c30630*)(int)out)->FUN_005c3d90((unsigned int)((int)((SP::cString*)(int)((int)&v_l20))->c_str()));
+            } else {
+                int t1053 = (int)((int)&v_l20);
+                ((SP::cString*)t1053)->SP::cString::cString((unsigned int)(-1386870772), 1943749208, (const wchar_t*)R_s00c30630::g_0146b514);
+                int t1058 = (int)((SP::cString*)(int)((int)&v_l20))->c_str();
+                int t1061 = (int)t1058;
+                if (*(unsigned short*)(char*)t1058 != 0) {
+                    do {
+                        t1061 = (int)(t1061 + 2);
+                    } while (*(unsigned short*)(char*)t1061 != 0);
+                }
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)out)->assign((const wchar_t*)t1058, (const wchar_t*)(t1058 + (int)((int)((int)(t1061 - t1058) >> 1) * 2)));
+            }
+            ((SP::cString*)&v_l20)->SP::cString::~cString();
+        } while (0);
+        if ((int)v_l36 != 0) {
+            t1006 = (int)((il2c_vc3_s00c30630*)v_l36)->s1();
+        }
     }
 }
 

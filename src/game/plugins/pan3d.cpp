@@ -167,7 +167,7 @@ struct cLightFilter
 	void FAB0(int param_2, int param_3);                                                   // 0x0114fab0
 	void FE20(int param_2, int param_3);                                                   // 0x0114fe20
 	void F900(void* param_1, float param_2);                                               // 0x0114ff00
-	void FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
+	static void __stdcall FFD0(float* param_1, float param_2, float param_3);                               // 0x0114ffd0
 	void F100(float param_1, float param_2, float* param_3);                               // 0x01150100
 	void F1F0(float param_1, float param_2, float param_3, float param_4, float* param_5);  // 0x011501f0
 };

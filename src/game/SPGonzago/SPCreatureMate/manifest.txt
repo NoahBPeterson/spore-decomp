@@ -13,4 +13,5 @@
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6cc30@@YAXPAXHHHH0HM@Z  00d6cc30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6d530@@YAXPAXHHHH0HM@Z  00d6d530  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6d460@@YADPAXHHHH0HM@Z  00d6d460  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureMate.cpp  ?FUN_00d6d1d0@@YADPAXHHHH0HM@Z  00d6d1d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureMate.cpp  ?LAY_EGG_Tick@@YA_NPAXHHIH0HM@Z  00d6ce10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

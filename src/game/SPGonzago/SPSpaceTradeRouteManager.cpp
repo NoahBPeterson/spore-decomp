@@ -140,11 +140,6 @@ public:
 struct cSerializerList {
     uint32_t mnVersion;                                         // 0x00
 };
-static __forceinline void RBTreeInsertNode(void* pNew, void* pParent, void* pAnchor, uint8_t bSide)
-{
-    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNew, (eastl::rbtree_node_base*)pParent,
-                          (eastl::rbtree_node_base*)pAnchor, (RBTreeSide)bSide);
-}
 static __forceinline void RBTreeEraseNode(void* pNode, void* pAnchor)
 {
     eastl::RBTreeErase((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pAnchor);
@@ -198,7 +193,7 @@ public:
         mnSize = 0;
         mAnchor.mpNodeRight = &mAnchor;
     }
-    void InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
+    cRouteNode** InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent,
                     const cTradeRoutePair* pValue, uint8_t bSide);   // 0x010380f0
     cRouteNode** DoInsertValue(cRouteNode** ppOut, const cTradeRoutePair* pValue,
                                int nUnused);                    // 0x01038180
@@ -648,27 +643,36 @@ void cTradeRouteTree::erase(cRBNodeBase* pNode)
 }
 
 // @ 0x010380f0
-__declspec(noinline) void cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent, const cTradeRoutePair* pValue, uint8_t bSide)
+__declspec(noinline) cRouteNode** cTradeRouteTree::InsertNode(cRouteNode** ppOut, cRBNodeBase* pParent, const cTradeRoutePair* pValue, uint8_t bSide)
 {
-    uint8_t bLeft = 0;
-    if (bSide == 0 && pParent != &mAnchor) {
-        if (((cRouteNode*)pParent)->mnKeyA <= pValue->mnKeyA) {
-            if (((cRouteNode*)pParent)->mnKeyA < pValue->mnKeyA
-                || ((cRouteNode*)pParent)->mnKeyB <= pValue->mnKeyB)
-                bLeft = 1;
+    int bLeft;
+    do {
+        if (bSide == 0 && pParent != &mAnchor) {
+            uint32_t valueKey = pValue->mnKeyA;
+            uint32_t parentKey = ((cRouteNode*)pParent)->mnKeyA;
+            if (parentKey <= valueKey) {
+                if (parentKey < valueKey
+                    || pValue->mnKeyB >= ((cRouteNode*)pParent)->mnKeyB) {
+                    bLeft = 1;
+                    break;
+                }
+            }
         }
-    }
+        bLeft = 0;
+    } while (0);
 
     cRouteNode* pNode = (cRouteNode*)operator new[](sizeof(cRouteNode), "Simulator", 0, 0,
                                                       "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h",
                                                       0xd1);
-    cTradeRoutePair* pPair = pNode != 0 ? static_cast<cTradeRoutePair*>(pNode) : 0;
+    cTradeRoutePair* pPair = (cTradeRoutePair*)((char*)pNode + sizeof(cRBNodeBase));
     if (pPair != 0)
         new (pPair) cTradeRoutePair(*pValue);
 
-    RBTreeInsertNode(pNode, pParent, &mAnchor, bLeft);
+    RBTreeInsert_009216a0((eastl::rbtree_node_base*)pNode, (eastl::rbtree_node_base*)pParent,
+                          (eastl::rbtree_node_base*)&mAnchor, (RBTreeSide)bLeft);
     ++mnSize;
     *ppOut = pNode;
+    return ppOut;
 }
 
 // @ 0x01038180

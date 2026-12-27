@@ -520,64 +520,56 @@ bool LAY_EGG_Tick(void* creature, int, int, unsigned events, int, void* memory, 
 // @ 0x00d6d1d0
 char __cdecl FUN_00d6d1d0(void* c, int p2, int p3, int p4, int p5, void* state, int p7, float dt)
 {
-    (void)p2; (void)p3; (void)p5; (void)state; (void)dt;
-    Creature* cr = (Creature*)c;
-    short b4 = cr->mFlags.mBit4;
-    if (b4 == 0)
-        return 0;
-
-    Creature* avatar = (Creature*)SP::NounManager()->GetAvatar();
-    if (avatar->mDead != 0)
-        return 0;
-
-    Locomotive* avLoco = &avatar->mLoco;
+    (void)p2; (void)p3; (void)p5; (void)state; (void)p7; (void)dt;
+    int pos[3];
+    char* __restrict rp_c = (char*)c;
+    if ((unsigned char)((unsigned char)((unsigned int)*(int*)(rp_c + 2904) >> 4) & 1) == 0)
+        return false;
+    char* avatar = (char*)SP::NounManager()->GetAvatar();
+    if (*(unsigned char*)(avatar + 0xb5e) != 0)
+        return false;
+    void* avLoco = avatar + 0xc0;
     float* p = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
-    float pos[3];
-    pos[0] = p[0];
-    pos[1] = p[1];
-    pos[2] = p[2];
+    *(float*)&pos[0] = p[0];
+    *(float*)&pos[1] = p[1];
+    *(float*)&pos[2] = p[2];
     float radius = kOffsetBase;
-
     if ((p4 & 0x4000) != 0) {
-        void* nearNoun = ((COps_s00c0_4590*)cr)->FUN_00c04590();
-        float* q = ((float*)((SP::cNearNoun*)nearNoun)->GetPosition());
+        float* q = (float*)((SP::cNearNoun*)((COps_s00c0_4590*)c)->FUN_00c04590())->GetPosition();
         float* p2f = (float*)((VFn_p)VSLOT(avLoco, 0x2c))(avLoco);
         float dx = p2f[0] - q[0];
         float dy = p2f[1] - q[1];
         float dz = p2f[2] - q[2];
-        if (dx * dx + dy * dy + dz * dz > DAT_01582f8c * DAT_01582f8c) {
-            pos[0] = q[0];
-            pos[1] = q[1];
-            pos[2] = q[2];
-            radius = DAT_01582f8c;
+        float limit = DAT_01582f8c;
+        if (dz * dz + dy * dy + dx * dx > DAT_01582f8c * DAT_01582f8c) {
+            pos[0] = *(int*)&q[0];
+            pos[1] = *(int*)&q[1];
+            pos[2] = *(int*)&q[2];
+            radius = limit;
         }
     }
-
-    Locomotive* loco = &cr->mLoco;
-    void* goal = ((Spatial*)loco)->GetContext();
-    bool doMove = (*(int*)((char*)goal + 0x5c) == 0);
-    if (!doMove) {
-        float dx = *(float*)((char*)goal + 0x14) - pos[0];
-        float dy = *(float*)((char*)goal + 0x18) - pos[1];
-        float dz = *(float*)((char*)goal + 0x1c) - pos[2];
-        if (dx * dx + dy * dy + dz * dz > radius * radius)
-            doMove = true;
-    }
-    if (doMove) {
-        ((CreatureBase_s00c1_4350*)cr)->UpdateLocomotion(0);
-        float s = ((VFn_f)VSLOT(loco, 0x70))(loco);
-        float s6 = s * 6.0f;
-        float s3 = ((VFn_fi)VSLOT(loco, 0x70))(loco, s6) * 3.0f;
-        ((::cSPCreatureBase_s00c1_bad0*)cr)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(pos), s3, s6);
-    }
-
+    Locomotive* loco = (Locomotive*)((int)c + 192);
+    char* goal = (char*)((Spatial*)loco)->GetContext();
+    do {
+        if (*(int*)(goal + 0x5c) != 0) {
+            float dx = *(float*)(goal + 0x14) - *(float*)&pos[0];
+            float dy = *(float*)(goal + 0x18) - *(float*)&pos[1];
+            float dz = *(float*)(goal + 0x1c) - *(float*)&pos[2];
+            float r = radius;
+            if (!(dz * dz + dy * dy + dx * dx > r * r))
+                break;
+        }
+        ((CreatureBase_s00c1_4350*)c)->UpdateLocomotion(0);
+        ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)2, (Vec3f*)pos, ((VFn_f)VSLOT(loco, 0x70))(loco) * 3.0f,
+                                                             ((VFn_f)VSLOT(loco, 0x70))(loco) * 6.0f);
+    } while (0);
     if (((CLocoObject*)loco)->IsNearGoal()) {
-        if (((VFn_c)VSLOT(loco, 0x48))(loco)) {
-            if (cr->FUN_00c0e0c0(0x915f7deb) == 0)
-                ((CreatureBase*)cr)->PlayAnimation(0x915f7deb, 1, -1);
+        if ((unsigned char)((VFn_c)VSLOT(loco, 0x48))(loco) != 0) {
+            if (!((CCM*)c)->e0c0(0x915f7deb))
+                ((CreatureBase*)c)->PlayAnimation(0x915f7deb, 1, -1);
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x00d6d3c0

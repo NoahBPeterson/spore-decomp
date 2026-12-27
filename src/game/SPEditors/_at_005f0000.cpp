@@ -1672,97 +1672,155 @@ void AchievementNotifier::SetupLayout()
     }
 }
 
+struct il2c_vc0_s005fdf40 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
 // @ 0x005fdf40
 void AchievementNotifier::Update()
 {
-  char* t = (char*)this;
-  float elapsed = ::SPUIHelpers::GetElapsedSeconds();
-  float dt = elapsed - *(float*)(t + 0x2c);
-  *(float*)(t + 0x2c) = elapsed;
-  int state = *(int*)(t + 0x24);
-  if (state == 0) {
-    void* a = *(void**)(t + 0x30);
-    void* b = *(void**)(t + 0x34);
-    if (a != b) {
-      uint32_t id = *(uint32_t*)((char*)b - 4);
-      ((SP::cSPPaletteItemUIHutStyle*)this)->Init(id);
-      *(char**)(t + 0x34) = *(char**)(t + 0x34) - 4;
-      *(int*)(t + 0x24) = 1;
-      return;
+    float t1033;
+    int t1035;
+    int t1002 = (int)this;
+    float t1 = (float)SPUIHelpers::GetElapsedSeconds();
+    float v_l4 = (float)((t1 - *(float*)((char*)t1002 + 44)));
+    *(float*)((char*)t1002 + 44) = (float)t1;
+    switch ((unsigned int)(*(int*)((char*)t1002 + 36))) {
+      case 0:
+        if (((int)(*(int*)((char*)t1002 + 48))) == *(int*)((char*)t1002 + 52)) {
+            break;
+        }
+        ((SP::cSPPaletteItemUIHutStyle*)t1002)->Init((unsigned int)(((int)(*(int*)((char*)(((int)(*(volatile int*)((char*)t1002 + 52)))) - 4)))));
+        *(int*)((char*)t1002 + 52) += (-4);
+        *(int*)((char*)t1002 + 36) = 1;
+        return;
+      case 1:
+        if ((unsigned char)((int)((AchievementNotifier*)t1002)->TextureReady()) == (unsigned char)0) {
+            break;
+        }
+        ((cSPUILayout*)(((int)(*(int*)((char*)t1002 + 68)))))->SetVisibility(true);
+        ((AchievementNotifier*)t1002)->ToggleWindow(1);
+        *(float*)((char*)t1002 + 40) = (float)(((float)((float)0)));
+        *(int*)((char*)t1002 + 36) = 2;
+        return;
+      case 2:
+        t1033 = ((float)(*(float*)((char*)t1002 + 40))) + v_l4;
+        *(float*)((char*)t1002 + 40) = (float)t1033;
+        if (!(t1033 > (float)(5.0f))) {
+            break;
+        }
+        t1035 = (int)((cSPUILayout*)(((int)(*(int*)((char*)t1002 + 68)))))->FindWindowByID(103042128, true);
+        if (t1035 != 0) {
+            ((il2c_vc0_s005fdf40*)t1035)->s31(1, 0);
+        }
+        *(float*)((char*)t1002 + 40) = (float)(((float)((float)0)));
+        *(int*)((char*)t1002 + 36) = 3;
+        return;
+      case 3:
+        float t1048 = ((float)(*(float*)((char*)t1002 + 40))) + v_l4;
+        *(float*)((char*)t1002 + 40) = (float)t1048;
+        if (t1048 > (float)(3.0f)) {
+            ((cSPUILayout*)(((int)(*(int*)((char*)t1002 + 68)))))->SetVisibility(false);
+            *(int*)((char*)t1002 + 36) = 0;
+        }
     }
-  } else if (state == 1) {
-    if (TextureReady()) {
-      (*(cSPUILayout**)(t + 0x44))->SetVisibility(true);
-      ToggleWindow(1);
-      *(float*)(t + 0x28) = 0.0f;
-      *(int*)(t + 0x24) = 2;
-      return;
-    }
-  } else if (state == 2) {
-    float timer = *(float*)(t + 0x28) + dt;
-    *(float*)(t + 0x28) = timer;
-    if (5.0f < timer) {
-      void* w = (*(cSPUILayout**)(t + 0x44))->FindWindowByID(0x6244c50u, true);
-      if (w) ((FnV2)VTSLOT(w, 0x7c))(w, 0, (void*)1, 0);
-      *(float*)(t + 0x28) = 0.0f;
-      *(int*)(t + 0x24) = 3;
-      return;
-    }
-  } else if (state == 3) {
-    float timer = *(float*)(t + 0x28) + dt;
-    *(float*)(t + 0x28) = timer;
-    if (3.0f < timer) {
-      (*(cSPUILayout**)(t + 0x44))->SetVisibility(false);
-      *(int*)(t + 0x24) = 0;
-    }
-  }
 }
 
 }  // namespace UI
 
 // SP::cSPPaletteItemUIHutStyle
 
+#pragma intrinsic(_InterlockedDecrement)
+#pragma intrinsic(_InterlockedIncrement)
+struct il2c_vc0_s005fdca0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s005fdca0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual void s11(int, int, int);
+};
+struct il2c_gm2_s005fdca0 { void m(unsigned int); };
+typedef void (il2c_gm2_s005fdca0::*il2c_gp2_s005fdca0)(unsigned int);
+struct il2c_gm3_s005fdca0 { void m(unsigned int); };
+typedef void (il2c_gm3_s005fdca0::*il2c_gp3_s005fdca0)(unsigned int);
+struct il2c_bv12_s005fdca0 { int d[3]; };
+struct il2c_vc5_s005fdca0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(il2c_bv12_s005fdca0, int);
+};
+struct il2c_vc6_s005fdca0 {
+    virtual void s0();
+    virtual int s1();
+};
+#pragma intrinsic(_InterlockedExchangeAdd)
 // @ 0x005fdca0
 void SP::cSPPaletteItemUIHutStyle::Init(uint32_t id)
 {
-  char* t = (char*)this;
-
-  void* list = 0;                         // the property-list returned by the vcall
-  uint32_t key[3] = { 0, 0, 0 };
-
-  SP::cString cA;                         // text for 0x5ee1fac (window at +0x5c)
-  SP::cString cB;                         // text for 0x5ee1fba (window at +0x60)
-
-  void* pm = SP::PropertyManager();
-  if (list) { void* old = list; list = 0; ((FnV0)VTSLOT(old, 0x04))(old, 0); }
-
-  ((FnV3i)VTSLOT(pm, 0x2c))(pm, 0, id, 0x5befd27u, &list);
-
-  GetPropertyAsText((SP::cPropertyList*)list, 0x5ee1facu, &cA);
-  GetPropertyAsText((SP::cPropertyList*)list, 0x5ee1fbau, &cB);
-
-  void* wA = *(void**)(t + 0x5c);
-  if (wA) ((FnVW)VTSLOT(wA, 0x80))(wA, 0, cA.c_str());
-  void* wB = *(void**)(t + 0x60);
-  if (wB) ((FnVW)VTSLOT(wB, 0x80))(wB, 0, cB.c_str());
-
-  if (GetPropertyAsKey_006a1250(list, 0x5ee1fbbu, key)) {
-    key[1] = 0x2f7d0004u;
-    void* mgr = ::SP::TextureManager();
-    void* res = ((FnP1)VTSLOT(mgr, 0x1c))(mgr, 0, key, 0);
-    *(cAtomicRefPtr*)(t + 0x48) = (cAtomicRefObject*)res;
-    *(uint32_t*)(t + 0x4c) = key[0];
-    *(uint32_t*)(t + 0x50) = key[1];
-    *(uint32_t*)(t + 0x54) = key[2];
-  } else {
-    void* img = *(void**)(t + 0x48);
-    if (img != 0) {
-      *(void**)(t + 0x48) = 0;
-      ReleaseRef((volatile long*)((char*)img + 8));
+    int v_l52[13];
+    int v_l56 = 0;
+    (v_l52[0]) = 0;
+    (v_l52[1]) = 0;
+    (v_l52[2]) = 0;
+    ((SP::cString*)((int)&v_l52[8]))->SP::cString::cString();
+    ((SP::cString*)((int)&v_l52[3]))->SP::cString::cString();
+    int t1015 = (int)SP::PropertyManager();
+    int t1018 = *(volatile int*)&v_l56;
+    if (t1018 != 0) {
+        v_l56 = 0;
+        ((il2c_vc0_s005fdca0*)t1018)->s1();
     }
-  }
-
-  if (list) ((FnV0)VTSLOT(list, 0x04))(list, 0);}
+    ((il2c_vc1_s005fdca0*)t1015)->s11((int)id, 96402727, ((int)&v_l56));
+    GetPropertyAsText((SP::cPropertyList*)v_l56, (uint32_t)99491756, (SP::cString*)((int)&v_l52[8]));
+    GetPropertyAsText((SP::cPropertyList*)v_l56, (uint32_t)99491770, (SP::cString*)((int)&v_l52[3]));
+    int t1043 = *(int*)((char*)this + 92);
+    if (t1043 != 0) {
+        int t1044 = *(int*)t1043;
+        t1044 = t1044 - (-128);
+        (((il2c_gm2_s005fdca0*)t1043)->*(*(il2c_gp2_s005fdca0*)&(*(int*)t1044)))((unsigned int)(((int)((SP::cString*)((int)&v_l52[8]))->c_str())));
+    }
+    int t1055 = *(int*)((char*)this + 96);
+    if (t1055 != 0) {
+        int t1056 = *(int*)t1055;
+        t1056 = t1056 - (-128);
+        (((il2c_gm3_s005fdca0*)t1055)->*(*(il2c_gp3_s005fdca0*)&(*(int*)t1056)))((unsigned int)(((int)((SP::cString*)((int)&v_l52[3]))->c_str())));
+    }
+    if ((unsigned char)(int)GetPropertyAsKey_006a1250((void*)v_l56, (uint32_t)99491771, (void*)((unsigned int)&v_l52)) != 0) {
+        (v_l52[1]) = 796721156;
+        int t1085 = (int)this + 72;
+        ((cAtomicRefPtr*)t1085)->operator=((cAtomicRefObject*)((int)((il2c_vc5_s005fdca0*)(int)SP::TextureManager())->s7(*(il2c_bv12_s005fdca0*)((int)&v_l52), 0)));
+        *(int*)((char*)this + 76) = (v_l52[0]);
+        *(int*)((char*)this + 80) = (v_l52[1]);
+        *(int*)((char*)this + 84) = (v_l52[2]);
+    } else {
+        int t1092 = *(int*)((char*)this + 72);
+        if (t1092 != 0) {
+            t1092 = t1092 + 8;
+            *(int*)((char*)this + 72) = 0;
+            int t1095 = (-1);
+            _InterlockedDecrement((long volatile*)(t1092));
+            if ((int)_InterlockedExchangeAdd((long volatile*)(t1092), (long)(0)) < 1) {
+                int t1100 = 1;
+                _InterlockedIncrement((long volatile*)(t1092));
+            } else {
+                _InterlockedExchangeAdd((long volatile*)(t1092), (long)(0));
+            }
+        }
+    }
+    ((SP::cString*)((int)&v_l52[3]))->SP::cString::~cString();
+    ((SP::cString*)((int)&v_l52[8]))->SP::cString::~cString();
+    if (v_l56 != 0) {
+        ((il2c_vc6_s005fdca0*)v_l56)->s1();
+    }
+}
 
 // ---- items of slice s005fe1d0 (cSPUICredits_m005fe1d0, cSPUIIDCollector, cSPUIPopupMenuDialog): local stand-ins live in n005fe1d0
 #define PV10(n) PV(n##0) PV(n##1) PV(n##2) PV(n##3) PV(n##4) PV(n##5) PV(n##6) PV(n##7) PV(n##8) PV(n##9)
