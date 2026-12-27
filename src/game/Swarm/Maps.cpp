@@ -82,11 +82,21 @@ struct MapInfoD0 : MapInfoMid {  // 0x50 bytes; used for kinds 2/3
     uint32_t x[4];
     MapInfoD0();                                         // 0x00a77ef0
     virtual void Apply(); };
+struct MapFlags {                // the 10 option bits of a map description
+    uint32_t mWord;
+    bool test(unsigned bit) const {
+        const uint32_t mask = 1u << bit;
+        bool set = false;
+        if (bit < 10)
+            set = (mWord & mask) != 0;
+        return set;
+    }
+};
 struct MapDescription {
     virtual void d0();
     uint32_t mField4;          // +4
     uint32_t mA8, mAC;         // +8, +0xc  (read as one 64-bit id)
-    uint32_t mFlags;           // +0x10
+    MapFlags mFlags;           // +0x10
     uint32_t mKind;            // +0x14
     int      mI18, mI1c;       // +0x18, +0x1c
     float    mV20[4];          // +0x20 (16 bytes read raw)
@@ -136,7 +146,16 @@ virtual void c33();
 };
 struct RefHolder {
     IRefObj* p;
-    RefHolder& operator=(IRefObj* o);   // 0x00b5f950 (out of line)
+    // 0x00b5f950, out of line in retail; its body has to be visible for callers to keep p in a register.
+    __declspec(noinline) RefHolder& operator=(IRefObj* o) {
+        if (o != p) {
+            IRefObj* const old = p;
+            if (o) o->AddRef();
+            p = o;
+            if (old) old->Release();
+        }
+        return *this;
+    }
     ~RefHolder() { if (p) p->Release(); }
 };
 static inline bool BitAt(uint32_t v, int n) { return ((v >> n) & 1) != 0; }
@@ -1684,7 +1703,7 @@ void ReadMapDescription(IStream* s, int unused, MapDescription* d)
     EA::IO::ReadUint64((EA::IO::IStream*)s, (unsigned __int64*)&d->mA8, 1, 0);
     int32_t v;
     EA::IO::ReadInt32(s, &v, 1, 0);
-    d->mFlags = v & 0x3ff;
+    d->mFlags.mWord = v & 0x3ff;
     uint8_t b;
     EA::IO::ReadBytes(s, &b, 1);
     d->mKind = b;
@@ -1734,12 +1753,12 @@ void Add(MapDescription* d, IContext* ctx)
     case 3:
         if (d->mType30 != 4) {
             MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
-            uint32_t f = d->mFlags;
+            uint32_t f = d->mFlags.mWord;
             ((EA::Swarm::cMapInfo*)o)->InitB(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, d->mType30, BitAt(f, 1));
             result = o;
         } else {
             MapInfoD2* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD2();
-            uint32_t f = d->mFlags;
+            uint32_t f = d->mFlags.mWord;
             ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
             result = o;
         }
@@ -1747,19 +1766,19 @@ void Add(MapDescription* d, IContext* ctx)
     case 4:
     case 5: {
         MapInfoD6* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD6();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init11(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 2: {
         MapInfoD0* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD0();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo*)o)->InitA(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner*)sink, BitAt(f, 1));
         result = o;
         break; }
     case 1: {
         MapInfoD3* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD3();
-        uint32_t f = d->mFlags;
+        uint32_t f = d->mFlags.mWord;
         ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init9(d->mV20, d->mI18, d->mI1c, BitAt(f, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink, BitAt(f, 1));
         result = o;
         break; }
@@ -1767,10 +1786,9 @@ void Add(MapDescription* d, IContext* ctx)
         MapInfo* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfo();
         o->Set(d->mFlag31, d->mV20, (IPxSource*)sink);
         for (int i = 0; i < 4; ++i) {
-            uint32_t m = 1u << i;
-            if ((unsigned)(i + 2) < 10 && (d->mFlags & _rotl(m, 2)) != 0)
+            if (d->mFlags.test(i + 2))
                 o->SetPoint(i, d->mPairs[i * 2], d->mPairs[i * 2 + 1]);
-            else if ((unsigned)(i + 6) < 10 && (d->mFlags & _rotl(m, 6)) != 0)
+            else if (d->mFlags.test(i + 6))
                 o->SetColor(i, (const EA::Swarm::Vec4*)&d->mVecs[i * 4]);
         }
         if (!o) return;
@@ -1779,12 +1797,12 @@ void Add(MapDescription* d, IContext* ctx)
         break; }
     case 7: {
         MapInfoD4* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD4();
-        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init12(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init12(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags.mWord, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
     case 8: {
         MapInfoD5* o = new("Swarm/MapInfo", 0, 0, 0, 0) MapInfoD5();
-        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init13(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
+        ((EA::Swarm::cMapInfo_s00a7_5dd0*)o)->Init13(d->mV20, d->mI18, d->mI1c, BitAt(d->mFlags.mWord, 0), (EA::Swarm::IcOwner_s00a7_5dd0*)sink);
         result = o;
         break; }
 
