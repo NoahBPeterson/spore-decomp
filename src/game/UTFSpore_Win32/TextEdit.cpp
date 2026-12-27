@@ -676,8 +676,7 @@ public:
     eastl::DequePtrBase mUndoList;                                                                             // +0x31c (Win + 0x528)
     eastl::DequePtrBase mRedoList;                                                                             // +0x348 (Win + 0x554)
     ScrollbarSlot mScrollbars[2];                                                                              // +0x374 (Win + 0x580)
-    float mScrollX;                                                                                            // +0x39c (Win + 0x5a8)
-    float mScrollY;                                                                                            // +0x3a0 (Win + 0x5ac)
+    Point2 mScrollPosition;                                                                                    // +0x39c (Win + 0x5a8)
     float mTextExtentX;                                                                                        // +0x3a4 (Win + 0x5b0)
     float mTextExtentY;                                                                                        // +0x3a8 (Win + 0x5b4)
     EA::Stopwatch mAutoScrollTimer;                                                                            // +0x3ac (Win + 0x5b8)
@@ -772,6 +771,7 @@ struct TextEditRect : public EA::RectT<float> {
         mRight = r;
         mBottom = b;
     }
+    float Width() const { return mRight - mLeft; }
     float Height() const { return mBottom - mTop; }
 };
 
@@ -1251,9 +1251,9 @@ void EA::UTFWinControls::IWinTextEdit_s0098_9870::F989BB0(uint32_t flag, char on
 // @ 0x00989c60
 void EA::UTFWinControls::TextEditIface::SetScrollPosition(const Point2* pt)
 {
-    if (mScrollX != pt->x || mScrollY != pt->y) {
-        mScrollX = pt->x;
-        mScrollY = pt->y;
+    if (mScrollPosition.x != pt->x || mScrollPosition.y != pt->y) {
+        mScrollPosition.x = pt->x;
+        mScrollPosition.y = pt->y;
         const ScrollbarSlot& verticalSlot = mScrollbars[1];
         IWinScrollbar* vertical = verticalSlot.scrollbar;
         if (vertical)
@@ -3705,18 +3705,16 @@ void EA::UTFWinControls::TextEditIface::ScrollToCursorImpl()
 {
     if (mDirtyFlags & 5)
         Owner()->RecalculateCursorPosition();
-    Point2 pt;
-    pt.x = mScrollX;
-    pt.y = mScrollY;
-    pt.x = MinVal(pt.x, mTextExtentX - (mVisibleArea.mRight - mVisibleArea.mLeft));
-    pt.x = MaxVal(pt.x, mCaretRect.mRight - (mVisibleArea.mRight - mVisibleArea.mLeft));
+    Point2 pt = mScrollPosition;
+    pt.x = MinVal(pt.x, mTextExtentX - Owner()->mVisibleArea.Width());
+    pt.x = MaxVal(pt.x, mCaretRect.mRight - Owner()->mVisibleArea.Width());
     pt.x = MinVal(pt.x, mCaretRect.mLeft);
     pt.x = MaxVal(pt.x, 0.0f);
-    pt.y = MinVal(pt.y, mTextExtentY - (mVisibleArea.mBottom - mVisibleArea.mTop));
-    pt.y = MaxVal(pt.y, mCaretRect.mBottom - (mVisibleArea.mBottom - mVisibleArea.mTop));
+    pt.y = MinVal(pt.y, mTextExtentY - Owner()->mVisibleArea.Height());
+    pt.y = MaxVal(pt.y, mCaretRect.mBottom - Owner()->mVisibleArea.Height());
     pt.y = MinVal(pt.y, mCaretRect.mTop);
     pt.y = MaxVal(pt.y, 0.0f);
-    if (pt.x != mScrollX || pt.y != mScrollY)
+    if (pt.x != mScrollPosition.x || pt.y != mScrollPosition.y)
         AsScrollVtbl()->SetScrollPosition(&pt);
 }
 

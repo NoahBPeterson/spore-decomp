@@ -64,3 +64,4 @@
 ../src/game/SPEditors/SPEditorSpine.cpp  ?FindNextIntersection@cPathShape@@QAEMABUVector2@@_NPAPAUPathIntersection@@@Z  005d53e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ?DisableBody@cSpine76@SP@@QAEXXZ  005d14a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEditors/SPEditorSpine.cpp  ??AMap@port_00632e90@@QAEAAUValue@1@ABI@Z  00632e90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/SPEditorSpine.cpp  ?BeginMoveBlock@cSPEditorSpine@@QAE_NPAPAUcSPEditorBlock@@UcSPVector3@@1@Z  005d43d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

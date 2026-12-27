@@ -10868,7 +10868,7 @@ void FUN_00e6b5d0(float* out, const float* pos, void* cell)
 }
 
 // @ 0x00e6b9b0
-__declspec(noinline) void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* cell, int id, int a5)
+void sUpdateElectricRibbonEffect(void* world, cIVisualEffect** ppEffect, void* cell, int id, int a5)
 {
     cIVisualEffect* fx = (cIVisualEffect*)((Registry*)(gCellGame + 0x1c))->GetSafe(id);
     if (fx == 0 || B_s00e6_b370(fx, 0x112) != 0) {
@@ -10881,7 +10881,7 @@ __declspec(noinline) void sUpdateElectricRibbonEffect(void* world, cIVisualEffec
     }
 
     if (*ppEffect == 0) {
-        uint32 effID = 0xa1fb7133;
+        bool useAlternateEffect = false;
         void* subject = ((Registry*)(gCellGame + 0x1c))->Get(id);
         if (I(subject, 0xfc) != 0) {
             int* set = GetCellResource(*(ResourceKey*)((char*)subject + 0xfc));
@@ -10890,13 +10890,16 @@ __declspec(noinline) void sUpdateElectricRibbonEffect(void* world, cIVisualEffec
             if (n > 0) {
                 int* e = set + 2;
                 do {
-                    if (*e == 6) { effID = 0x7d84966f; break; }
+                    if (*e == 6) { useAlternateEffect = true; break; }
                     i++;
                     e += 0x12;
                 } while (i < n);
             }
         }
-        CreateEffectSafe(world, effID, 0, (int**)ppEffect);
+        if (useAlternateEffect)
+            CreateEffectSafe(world, 0x7d84966f, 0, (int**)ppEffect);
+        else
+            CreateEffectSafe(world, 0xa1fb7133, 0, (int**)ppEffect);
         if (!(*ppEffect)->v10())
             (*ppEffect)->Start(0);
     }
@@ -10909,23 +10912,20 @@ __declspec(noinline) void sUpdateElectricRibbonEffect(void* world, cIVisualEffec
     xf.mTranslation[0] = gT_016b3c28[0];
     xf.mTranslation[1] = gT_016b3c28[1];
     xf.mTranslation[2] = gT_016b3c28[2];
-    xf.mScale = gOne;
+    xf.mScale = 1.0f;
     Matrix33_ctor(xf.mRotation, &gMatrix_016b3dac);
     FUN_00e68000((int)fx, a5, (cSPTransform_s00e6_7890*)&xf);
 
-    float x0 = xf.mTranslation[0], y0 = xf.mTranslation[1], z0 = xf.mTranslation[2];
-    float out[3];
-    float pos[3];
-    pos[0] = x0; pos[1] = y0; pos[2] = z0;
-    FUN_00e6b5d0(out, pos, cell);
-
-    float x1 = out[0], y1 = out[1], z1 = out[2];
-    float pts[0x15 * 3];
-    for (int i = 0; i < 0x15; i++) {
-        float t = (float)i * gFrac05;
-        pts[i * 3 + 0] = (x1 - x0) * t + x0;
-        pts[i * 3 + 1] = (y1 - y0) * t + y0;
-        pts[i * 3 + 2] = (z1 - z0) * t + z0;
+    Vector3f pos(xf.mTranslation[0], xf.mTranslation[1], xf.mTranslation[2]);
+    Vector3f out;
+    FUN_00e6b5d0(&out.x, &pos.x, cell);
+    Vector3f pts[21];
+    for (int i = 0; i <= 20; ++i) {
+        float t = (float)i * 0.05f;
+        const Vector3f point = (out - pos) * t + pos;
+        pts[i].x = point.x;
+        pts[i].y = point.y;
+        pts[i].z = point.z;
     }
     (*ppEffect)->v44(0xd, pts, 0x3f);
 }

@@ -1384,65 +1384,56 @@ OwnerNode* cMsgQueue::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 // @ 0x008d3e30
 void cMsgQueue::FUN_008d3e30(RunRec* rec, unsigned flags)
 {
-    if ((char)flags == 0) {
-        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
-        if (r != 0) {
-            FUN_008d3690(r);
+    if ((char)flags != 0) {
+        if ((unsigned)mCount >= 0x20)
             return;
-        }
-    } else if ((unsigned)mCount < 0x20) {
-        int local_24 = rec->mKey8;
-        OwnerNode* i4 = rec->mpOwner;
-        int local_20 = rec->mKey4;
+
+        OwnerNode* owner = rec->mpOwner;
+        int key = rec->mKey4;
+        int childKey = rec->mKey8;
         flags = rec->mFlags16;
-        if (i4 == 0 || local_20 == 0)
-            i4 = FUN_008d3dc0(rec, &local_20, &flags, &local_24);
-        if (i4 != 0 && i4->mpFn != 0) {
+        if (owner == 0 || key == 0)
+            owner = FUN_008d3dc0(rec, &key, &flags, &childKey);
+        if (owner != 0 && owner->mpFn != 0) {
             RunRec* dst = &mRuns[mCount];
             *dst = *rec;
             dst->mDup18 = 0;
 
-            unsigned u = 0;
-            if (mCount != 0) {
-                RunRec* p = mRuns;
-                do {
-                    if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
-                        rec->mb15 == p->mb15)
-                        return;
-                    if (p->mKey4 == local_20 && p->mpOwner == i4 &&
-                        p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
-                        dst->mDup18 = 1;
-                    u++;
-                    p++;
-                } while (u < (unsigned)mCount);
+            for (unsigned i = 0; i < (unsigned)mCount; ++i) {
+                const RunRec* p = &mRuns[i];
+                if (rec->mKeyC == p->mKeyC && rec->mb14 == p->mb14 &&
+                    rec->mb15 == p->mb15)
+                    return;
+                if (p->mKey4 == key && p->mpOwner == owner &&
+                    p->mb14 == rec->mb14 && p->mb15 == rec->mb15)
+                    dst->mDup18 = 1;
             }
 
-            dst->mpOwner = i4;
-            dst->mKey4 = local_20;
-            dst->mKey8 = local_24;
+            dst->mpOwner = owner;
+            dst->mKey4 = key;
+            dst->mKey8 = childKey;
             dst->mFlags16 = (unsigned short)flags;
             if (flags & 0x800)
                 dst->mf10 = -dst->mf10;
             mCount++;
             if ((flags & 0x2000) == 0)
-                i4->mpFn(0x5ece0000, dst, i4->mpData);
-            if (local_24 != 0 && (flags & 0x1000) == 0) {
-                char c = i4->mpIface->slotC((void*)local_24, this);
-                if (c != 0) {
-                    RunRec tmp;
-                    tmp.mpOwner = i4;
-                    tmp.mKey4 = local_24;
-                    tmp.mKey8 = local_24;
-                    tmp.mKeyC = 0;
-                    tmp.mf10 = 0.0f;
-                    tmp.mb14 = dst->mb14;
-                    tmp.mb15 = dst->mb15;
-                    tmp.mFlags16 = 0x1000;
-                    tmp.mDup18 = 0;
-                    FUN_008d3e30(&tmp, 1);
+                owner->mpFn(0x5ece0000, dst, owner->mpData);
+            if (childKey != 0 && (flags & 0x1000) == 0) {
+                if (owner->mpIface->slotC((void*)childKey, this)) {
+                    RunRec child = { owner };
+                    child.mKey4 = childKey;
+                    child.mKey8 = childKey;
+                    child.mFlags16 = 0x1000;
+                    child.mb14 = dst->mb14;
+                    child.mb15 = dst->mb15;
+                    FUN_008d3e30(&child, 1);
                 }
             }
         }
+    } else {
+        RunRec* r = (RunRec*)((BindingTable*)this)->FindBinding(rec->mKeyC, rec->mb14, rec->mb15);
+        if (r)
+            FUN_008d3690(r);
     }
 }
 

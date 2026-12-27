@@ -1263,26 +1263,25 @@ struct TTFont {
     tsiMemObject* mpMem;     // +0xe8
 };
 
+static TTSfntRecord* FindNameRecord(TTSfntTable* table)
+{
+    for (int i = 0; i < table->numTables; ++i)
+        if (table->records[i].tag == TT_TAG_name)
+            return &table->records[i];
+    return 0;
+}
+
 // @ 0x008CEC20
 void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outAscii, char** outUnicode)
 {
     int16 platformID = (int16)font->mPlatformID;
     int16 encodingID = (int16)font->mEncodingID;
     int32 fileID = font->mFileID;
-    TTSfntTable* sfnt = font->mpSfnt;
-    int32 index;
 
     *outAscii = 0;
     *outUnicode = 0;
 
-    int32 tableCount = sfnt->numTables;
-    for (index = 0; index < tableCount; ++index) {
-        if (sfnt->records[index].tag == TT_TAG_name)
-            break;
-    }
-    if (index >= tableCount)
-        return;
-    TTSfntRecord* rec = &sfnt->records[index];
+    TTSfntRecord* rec = FindNameRecord(font->mpSfnt);
     if (rec == 0)
         return;
 
@@ -1294,44 +1293,48 @@ void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outA
     uint16 stringOffset = (uint16)ReadInt16(in);
 
     uint32 recordPos;
-    int32 r;
-    for (r = 0; r < nameCount; ++r) {
+    bool found = false;
+    for (int32 r = 0; r < nameCount; ++r) {
         recordPos = Tell_InputStream(in);
         if (ReadInt16(in) == platformID && ReadInt16(in) == encodingID && ReadInt16(in) == languageID &&
-            ReadInt16(in) == nameID)
+            ReadInt16(in) == nameID) {
+            found = true;
             break;
+        }
         Seek_InputStream(in, recordPos + 0xc);
     }
-    if (r == nameCount) {
+    if (!found) {
         Delete_InputStream(in, 0);
         return;
     }
 
     uint16 nameLength = (uint16)ReadInt16(in);
-    uint16 nameOffset = (uint16)ReadInt16(in);
-    Seek_InputStream(in, stringOffset + nameOffset);
-    uint8* buffer = (uint8*)tsi_AllocMem(font->mpMem, nameLength + 2);
+    int32 nameOffset = (uint16)ReadInt16(in) + stringOffset;
+    Seek_InputStream(in, nameOffset);
+    int32 size = nameLength;
+    uint8* buffer = (uint8*)tsi_AllocMem(font->mpMem, size + 2);
 
     if ((nameLength & 1) == 0) {
-        int32 n = nameLength > 10 ? 10 : (int32)nameLength;
+        int32 n = size > 10 ? 10 : size;
         while (n > 0) {
             --n;
-            if (ReadUnsignedByteMacro(in) == 0) {
+            uint8 c = ReadUnsignedByteMacro(in);
+            if (!c) {
                 namedShort = 1;
                 break;
             }
         }
-        Seek_InputStream(in, stringOffset + nameOffset);
+        Seek_InputStream(in, nameOffset);
     }
 
     int32 len;
     if (namedShort) {
         *outUnicode = (char*)buffer;
         len = 0;
-        if (nameLength > 0) {
-            int32 chars = (((int32)nameLength - 1) >> 1) + 1;
-            len = chars * 2;
+        if (size > 0) {
+            int32 chars = ((unsigned)size - 1) / 2 + 1;
             int16* p = (int16*)buffer;
+            len = chars * 2;
             do {
                 *p++ = ReadInt16(in);
             } while (--chars != 0);
@@ -1339,11 +1342,11 @@ void GetTTNameProperty(TTFont* font, int16 languageID, int16 nameID, char** outA
     } else {
         *outAscii = (char*)buffer;
         len = 0;
-        if (nameLength > 0) {
+        if (size > 0) {
             do {
                 buffer[len] = ReadUnsignedByteMacro(in);
                 ++len;
-            } while (len < (int32)nameLength);
+            } while (len < size);
         }
     }
     buffer[len] = 0;

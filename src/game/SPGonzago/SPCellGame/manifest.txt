@@ -465,3 +465,4 @@
 ../src/game/SPGonzago/SPCellGame.cpp  ?IsTutorialHintDue@@YA_NXZ  00e52cd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?sDropPieces@SP@@YAXPAUcCell@@PAUKeyMap4@@HPBUVector3f@@M@Z  00e77ac0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCellGame.cpp  ?FUN_00e7a4a0@@YA_NPAUcCell@@HHHHM@Z  00e7a4a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCellGame.cpp  ?sUpdateElectricRibbonEffect@@YAXPAXPAPAUcIVisualEffect@@0HH@Z  00e6b9b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

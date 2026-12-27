@@ -478,20 +478,6 @@ struct LogManager {
     LogReporterPtr m24;          // 0x24
     LogManager(void* p);
 };
-struct XFormMat {
-    uint8_t  mFlags;        // 0x00
-    uint8_t  mPad01[0x13];  // 0x01
-    Matrix3  mRot;          // 0x14
-};
-#define XFORM_APPLY(P, V)                                                             \
-    do {                                                                              \
-        if (((P)->mFlags & 2) != 0) {                                                 \
-            float fx = (V)[0], fy = (V)[1], fz = (V)[2];                              \
-            (V)[0] = (((P)->mRot.m[3] * fy + (P)->mRot.m[6] * fz) + (P)->mRot.m[0] * fx); \
-            (V)[1] = (((P)->mRot.m[1] * fx + (P)->mRot.m[4] * fy) + (P)->mRot.m[7] * fz); \
-            (V)[2] = (((P)->mRot.m[2] * fx + (P)->mRot.m[5] * fy) + (P)->mRot.m[8] * fz); \
-        }                                                                             \
-    } while (0)
 // ---- items of slice s006ba2f0 end
 
 // ---- items of slice s006bb1c0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -992,30 +978,23 @@ void __cdecl FUN_006b9dc0(const XformKernel* xf, int count, float* p, int stride
 // @ 0x006ba2f0
 void __cdecl FUN_006ba2f0(void* ctx, int count, char* data, int stride)
 {
-    XFormMat* p = (XFormMat*)ctx;
-    if (((p->mFlags >> 1) & 1) == 0) return;
+    const XformKernel* xf = (const XformKernel*)ctx;
+    if (!(Bit(xf->flags, 1) & 1)) return;
 
-    int done = 0;
-    if (count > 3)
-    {
-        unsigned int blocks = ((unsigned int)(count - 4) >> 2) + 1;
-        done = (int)(blocks * 4);
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            XFORM_APPLY(p, (float*)data); data += stride;
-            --blocks;
-        } while (blocks != 0);
-    }
-    if (done < count)
-    {
-        int remaining = count - done;
-        do
-        {
-            XFORM_APPLY(p, (float*)data); data += stride;
-        } while (--remaining != 0);
+    for (int i = 0; i < count; ++i) {
+        if (xf->flags & 2) {
+            float* point = (float*)data;
+            const float* matrix = xf->m;
+            float z = point[2], y = point[1], x = point[0];
+            MatrixRow result;
+            result.x = (matrix[3] * y + matrix[6] * z) + x * matrix[0];
+            result.y = matrix[1] * x + matrix[4] * y + matrix[7] * z;
+            result.z = matrix[2] * x + matrix[5] * y + matrix[8] * z;
+            point[0] = result.x;
+            point[1] = result.y;
+            point[2] = result.z;
+        }
+        data += stride;
     }
 }
 

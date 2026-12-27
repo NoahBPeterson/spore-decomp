@@ -278,21 +278,15 @@ struct Vec3 {
     float x, y, z;
 };
 struct ConeBlock {
-    unsigned mConeCos;      // +0x00 (object +0x638)
-    unsigned mConeA;        // +0x04 (object +0x63c)
-    unsigned mConeB;        // +0x08 (object +0x640)
-    unsigned mConeC;        // +0x0c (object +0x644)
-    unsigned mBlockA[4];    // +0x10 (object +0x648)
-    unsigned mBlockD[4];    // +0x20 (object +0x658)
-    unsigned mBlockC[4];    // +0x30 (object +0x668)
-    unsigned mBlockB[4];    // +0x40 (object +0x678)
-    unsigned mBlockG[4];    // +0x50 (object +0x688)
-    unsigned mBlockF[4];    // +0x60 (object +0x698)
-    unsigned mBlockE[4];    // +0x70 (object +0x6a8)
-    unsigned mConeInvB;     // +0x80 (object +0x6b8)
-    unsigned mConeInvA;     // +0x84 (object +0x6bc)
-    unsigned mConeNB;       // +0x88 (object +0x6c0)
-    unsigned mConeNA;       // +0x8c (object +0x6c4)
+    Vec4 mDirection;
+    Vec4 mBlockA;
+    Vec4 mBlockD;
+    Vec4 mBlockC;
+    Vec4 mBlockB;
+    Vec4 mBlockG;
+    Vec4 mBlockF;
+    Vec4 mBlockE;
+    Vec4 mFalloff;
 };
 struct TerrainSphere {
     char pad000[0x2c];              // +0x000..0x02b
@@ -322,7 +316,7 @@ typedef void (__thiscall* RemoveDecalFn)(void* self, int index);
 typedef char* (__thiscall* GetRecordFn)(void* self);
 struct SkyLightBlock {          // the sky record's light settings, at +0x2f4 in the record
     char pad000[0x58];
-    unsigned mBlocks[28];       // +0x58: seven 4-dword blocks copied into the cone constants
+    Vec4 mBlocks[7];       // +0x58: seven 4-dword blocks copied into the cone constants
     float mConeAngle[4];        // +0xc8: cone angles in degrees
 };
 // ---- items of slice s00f986f0 end
@@ -6268,49 +6262,18 @@ void __fastcall FUN_00f992e0(TerrainSphere* self, void* dummy)
     float invA = 1.0f / (c2 - c3);
     float c0 = (float)cos(r->mConeAngle[0] * kDegToRad);
 
-    float cx = self->mConeX;
-    self->mCone.mConeCos = *(unsigned*)&cx;
     float invB = 1.0f / (c0 - c1);
-    float cy = self->mConeY;
-    self->mCone.mConeA = *(unsigned*)&cy;
-    float cz = self->mConeZ;
-    self->mCone.mConeB = *(unsigned*)&cz;
-    self->mCone.mConeC = *(unsigned*)&c2;
-    self->mCone.mConeInvB = *(unsigned*)&invB;
-    self->mCone.mConeInvA = *(unsigned*)&invA;
-    float nb = -(invB * c1);
-    self->mCone.mConeNB = *(unsigned*)&nb;
-    float na = -(invA * c3);
-    self->mCone.mConeNA = *(unsigned*)&na;
-
-    self->mCone.mBlockA[0] = r->mBlocks[0];
-    self->mCone.mBlockA[1] = r->mBlocks[1];
-    self->mCone.mBlockA[2] = r->mBlocks[2];
-    self->mCone.mBlockA[3] = r->mBlocks[3];
-    self->mCone.mBlockB[0] = r->mBlocks[4];
-    self->mCone.mBlockB[1] = r->mBlocks[5];
-    self->mCone.mBlockB[2] = r->mBlocks[6];
-    self->mCone.mBlockB[3] = r->mBlocks[7];
-    self->mCone.mBlockC[0] = r->mBlocks[8];
-    self->mCone.mBlockC[1] = r->mBlocks[9];
-    self->mCone.mBlockC[2] = r->mBlocks[10];
-    self->mCone.mBlockC[3] = r->mBlocks[11];
-    self->mCone.mBlockD[0] = r->mBlocks[12];
-    self->mCone.mBlockD[1] = r->mBlocks[13];
-    self->mCone.mBlockD[2] = r->mBlocks[14];
-    self->mCone.mBlockD[3] = r->mBlocks[15];
-    self->mCone.mBlockE[0] = r->mBlocks[16];
-    self->mCone.mBlockE[1] = r->mBlocks[17];
-    self->mCone.mBlockE[2] = r->mBlocks[18];
-    self->mCone.mBlockE[3] = r->mBlocks[19];
-    self->mCone.mBlockF[0] = r->mBlocks[20];
-    self->mCone.mBlockF[1] = r->mBlocks[21];
-    self->mCone.mBlockF[2] = r->mBlocks[22];
-    self->mCone.mBlockF[3] = r->mBlocks[23];
-    self->mCone.mBlockG[0] = r->mBlocks[24];
-    self->mCone.mBlockG[1] = r->mBlocks[25];
-    self->mCone.mBlockG[2] = r->mBlocks[26];
-    self->mCone.mBlockG[3] = r->mBlocks[27];
+    Vec4 direction = { self->mConeX, self->mConeY, self->mConeZ, c2 };
+    self->mCone.mDirection = direction;
+    Vec4 falloff = { invB, invA, -(invB * c1), -(invA * c3) };
+    self->mCone.mFalloff = falloff;
+    self->mCone.mBlockA = r->mBlocks[0];
+    self->mCone.mBlockB = r->mBlocks[1];
+    self->mCone.mBlockC = r->mBlocks[2];
+    self->mCone.mBlockD = r->mBlocks[3];
+    self->mCone.mBlockE = r->mBlocks[4];
+    self->mCone.mBlockF = r->mBlocks[5];
+    self->mCone.mBlockG = r->mBlocks[6];
 }
 
 inline void SP::cMWModel::AddToWorld() { mWorld->SetInWorld(this, true); }

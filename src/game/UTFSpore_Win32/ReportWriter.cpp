@@ -27,6 +27,10 @@ struct OSVERSIONINFOA {
     DWORD dwOSVersionInfoSize; DWORD dwMajorVersion; DWORD dwMinorVersion;
     DWORD dwBuildNumber; DWORD dwPlatformId; char szCSDVersion[128];
 };
+struct OSVERSIONINFOEXA : OSVERSIONINFOA {
+    unsigned short wServicePackMajor, wServicePackMinor, wSuiteMask;
+    unsigned char wProductType, wReserved;
+};
 struct MEMORYSTATUSEX {
     DWORD dwLength; DWORD dwMemoryLoad; unsigned __int64 ullTotalPhys; unsigned __int64 ullAvailPhys;
     unsigned __int64 ullTotalPageFile; unsigned __int64 ullAvailPageFile;
@@ -383,55 +387,58 @@ bool EA::Debug::ReportWriter::WriteSystemInfo()
         WriteKeyValue("User name", buf);
     WriteKeyValue("EA_PLATFORM", "Windows on X86");
 
-    OSVERSIONINFOA os;
-    os.dwOSVersionInfoSize = 0x9c;
+    OSVERSIONINFOEXA os;
+    memset(&os, 0, sizeof(os));
+    os.dwOSVersionInfoSize = sizeof(os);
     if (GetVersionExA(&os)) {
-        const char* osname = "Windows 98 or earlier";
+        const char* osname;
         if (os.dwMajorVersion >= 6) osname = "Windows Vista";
-        else if (os.dwMajorVersion == 5) {
+        else if (os.dwMajorVersion >= 5) {
             if (os.dwMinorVersion == 0) osname = "Windows 2000";
             else if (os.dwMinorVersion == 1) osname = "Windows XP";
             else osname = "Windows Server 2003";
         }
+        else osname = "Windows 98 or earlier";
         WriteKeyValue("OS name", osname);
-        char ver[64];
-        sprintf(ver, "%u.%u.%u", os.dwMajorVersion, os.dwMinorVersion, os.dwBuildNumber);
-        WriteKeyValue("OS version number", ver);
+        sprintf(buf, "%u.%u.%u", os.dwMajorVersion, os.dwMinorVersion, os.dwBuildNumber);
+        WriteKeyValue("OS version number", buf);
         WriteKeyValue("OS service pack", os.szCSDVersion);
     }
     SYSTEM_INFO si;
     GetSystemInfo(&si);
     const char* dbg = IsDebuggerPresent() ? "yes" : "no";
     WriteKeyValue("Debugger present", dbg);
-    char num[64];
-    sprintf(num, "%u", si.dwNumberOfProcessors);
-    WriteKeyValue("CPU count", num);
-    const char* cpu = "x86 on x86-64";
-    if (si.wProcessorArchitecture == 0) cpu = "x86";
-    else if (si.wProcessorArchitecture == 9) cpu = "x86-64";
-    WriteKeyValue("Processor type", cpu);
-    sprintf(num, "%u", si.wProcessorLevel);
-    WriteKeyValue("Processor level", num);
-    sprintf(num, "%u", si.wProcessorRevision);
-    WriteKeyValue("Processor revision", num);
+    sprintf(buf, "%u", si.dwNumberOfProcessors);
+    WriteKeyValue("CPU count", buf);
+    if (si.wProcessorArchitecture == 0)
+        WriteKeyValue("Processor type", "x86");
+    else if (si.wProcessorArchitecture == 9)
+        WriteKeyValue("Processor type", "x86-64");
+    else if (si.wProcessorArchitecture == 10)
+        WriteKeyValue("Processor type", "x86 on x86-64");
+    sprintf(buf, "%u", si.wProcessorLevel);
+    WriteKeyValue("Processor level", buf);
+    sprintf(buf, "%u", si.wProcessorRevision);
+    WriteKeyValue("Processor revision", buf);
 
     MEMORYSTATUSEX ms;
-    ms.dwLength = 0x40;
+    memset(&ms, 0, sizeof(ms));
+    ms.dwLength = sizeof(ms);
     if (GlobalMemoryStatusEx(&ms)) {
-        sprintf(num, "%d%%", ms.dwMemoryLoad);
-        WriteKeyValue("Memory load", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalPhys >> 20);
-        WriteKeyValue("Total physical memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailPhys >> 20);
-        WriteKeyValue("Available physical memory", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalPageFile >> 20);
-        WriteKeyValue("Total page file memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailPageFile >> 20);
-        WriteKeyValue("Available page file memory", num);
-        sprintf(num, "%I64d Mb", ms.ullTotalVirtual >> 20);
-        WriteKeyValue("Total virtual memory", num);
-        sprintf(num, "%I64d Mb", ms.ullAvailVirtual >> 20);
-        WriteKeyValue("Free virtual memory", num);
+        sprintf(buf, "%d%%", ms.dwMemoryLoad);
+        WriteKeyValue("Memory load", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalPhys >> 20);
+        WriteKeyValue("Total physical memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailPhys >> 20);
+        WriteKeyValue("Available physical memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalPageFile >> 20);
+        WriteKeyValue("Total page file memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailPageFile >> 20);
+        WriteKeyValue("Available page file memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullTotalVirtual >> 20);
+        WriteKeyValue("Total virtual memory", buf);
+        sprintf(buf, "%I64d Mb", ms.ullAvailVirtual >> 20);
+        WriteKeyValue("Free virtual memory", buf);
     }
     return true;
 }
