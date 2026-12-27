@@ -221,12 +221,23 @@ def merge_trees(sha):
     return git("rev-parse", sha + "^1^{tree}", sha + "^{tree}").split()
 
 
+def fixes_file():
+    path = os.path.join(ROOT, "tools", "site", "credit_fixes.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path) as f:
+        return json.load(f)
+
+
 def merged_prs(prs_path):
     """The merged pull requests of --prs in the order they reached main. A batch is a pull request that merges two or
     more others, each with its own "Merge pull request #N from ..." commit. It lands them all at once, and the commit
     GitHub records for them may be the batch's own, whose diff holds everybody's work. So each of them gets its own
     merge commit as mergeCommit and the batch is left out: the work in it is theirs. A wrapper around just one
-    pull request counts as a batch only if it has exactly the same before and after trees as that merge."""
+    pull request counts as a batch only if it has exactly the same before and after trees as that merge. A wrapper
+    that adds work of its own is kept, after the pull request inside it, and gets only what it added ("base", the
+    commit its work starts from). A pull request that GitHub rebased onto main put several commits there and records
+    only the last: credit_fixes.json's "rebased" names the commit before the first, which becomes its "base" too."""
     with open(prs_path, encoding="utf-8") as f:
         prs = [p for p in json.load(f) if (p.get("mergeCommit") or {}).get("oid")]
     login = {p["number"]: (p.get("author") or {}).get("login") for p in prs}
@@ -239,12 +250,16 @@ def merged_prs(prs_path):
             path = git("rev-list", "--ancestry-path", "--topo-order", "--reverse", "%s..HEAD" % sha).split()
             landed = next((c for c in path if c in first), None)
             inside.setdefault(landed, []).append((i, int(m.group(1)), sha))
-    own, batches = {}, set()
+    own, batches, wrapped = {}, set(), {}
     for landed, members in inside.items():
         if not landed:
             continue
-        if len(members) > 1 or merge_trees(landed) == merge_trees(members[0][2]):
-            batches.add(landed)
+        same = len(members) == 1 and [a == b for a, b in zip(merge_trees(landed), merge_trees(members[0][2]))]
+        if len(members) > 1 or same[0]:
+            if len(members) > 1 or same[1]:
+                batches.add(landed)
+            else:
+                wrapped[landed] = members[0][2]
             when = datetime.datetime.fromtimestamp(int(git("show", "-s", "--format=%ct", landed)), datetime.timezone.utc)
             when = when.strftime("%Y-%m-%dT%H:%M:%SZ")
             for i, n, sha in members:
@@ -255,11 +270,18 @@ def merged_prs(prs_path):
                     if before == after:
                         continue
                 own[n] = (when, i, sha)
+    rebased = {int(n): sha for n, sha in fixes_file().get("rebased", {}).items()}
     out = []
     for p in prs:
+        if p["number"] in rebased:
+            p = dict(p, base=rebased[p["number"]])
         if p["number"] in own:
             when, i, sha = own[p["number"]]
             out.append((when, i, dict(p, mergeCommit={"oid": sha})))
+        elif p["mergeCommit"]["oid"] in wrapped:
+            sha = p["mergeCommit"]["oid"]
+            when = max([p.get("mergedAt") or ""] + [w for w, _i, inner in own.values() if inner == wrapped[sha]])
+            out.append((when, float("inf"), dict(p, base=wrapped[sha])))
         elif p["mergeCommit"]["oid"] not in batches:
             out.append((p.get("mergedAt") or "", 0, p))
     return [p for _when, _i, p in sorted(out, key=lambda r: r[:2])]
@@ -276,18 +298,17 @@ def model_field(body):
     return k.group(1) if k else ""
 
 
-_ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_before call
+_ROWS = {}   # manifest / equivalent.txt blob sha -> its addresses, shared by every present_in call
 
 
-def present_before(sha, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
-    """The addresses of `vas` that already had byte-exact source in the merge's first parent: a manifest row of a slice
-    or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
+def present_in(rev, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/game")):
+    """The addresses of `vas` that have byte-exact source in commit `rev`: a manifest row of a slice or a src/game module.  Rows of the generated manifests (match/synth/*, match/clones.txt) do not count: replacing a
     template or clone match with written C++ is new work.  Reads only the manifests, each blob once (a `git grep` of
     the whole tree per merged pull request took minutes on every core)."""
     if not vas:
         return set()
     blobs = []
-    for line in git("ls-tree", "-r", "%s^" % sha, "--", *paths).splitlines():
+    for line in git("ls-tree", "-r", rev, "--", *paths).splitlines():
         meta, path = line.split("\t", 1)
         if pattern.match(path):
             blobs.append(meta.split()[2])
@@ -307,40 +328,41 @@ def present_before(sha, vas, pattern=MANIFEST_RE, paths=("match/slices", "src/ga
     if pattern is not MANIFEST_RE:
         return found
     try:   # rows listed but failing the fingerprint check (tools/ci/known_failures.txt) were not byte-exact yet
-        found -= known_vas(git("show", "%s^:tools/ci/known_failures.txt" % sha))
+        found -= known_vas(git("show", "%s:tools/ci/known_failures.txt" % rev))
     except subprocess.CalledProcessError:
         pass
     return found
 
 
-def generated_before(sha, vas):
-    """The addresses of `vas` that a tool had already matched in the merge's first parent: a row of a generated manifest
+def generated_in(rev, vas):
+    """The addresses of `vas` that a tool had already matched in commit `rev`: a row of a generated manifest
     (match/synth/*.manifest, match/clones.txt)."""
-    return present_before(sha, vas, GENERATED_RE, ("match/synth", "match/clones.txt")) if vas else set()
+    return present_in(rev, vas, GENERATED_RE, ("match/synth", "match/clones.txt")) if vas else set()
 
 
-def shape_before(sha, vas):
-    """The addresses of `vas` listed in match/shape_only.txt in the merge's first parent: a generated row had matched
+def shape_in(rev, vas):
+    """The addresses of `vas` listed in match/shape_only.txt in commit `rev`: a generated row had matched
     their bytes with a twin's source that names other targets. Writing their own source fixes the names; it is
     credited apart ("names fixed"), not as new functions and instructions (decision 2026-11-19)."""
     try:
-        text = git("show", "%s^:match/shape_only.txt" % sha)
+        text = git("show", "%s:match/shape_only.txt" % rev)
     except subprocess.CalledProcessError:
         return set()
     return {int(l.split()[0], 16) for l in text.splitlines() if l.strip() and not l.startswith("#")} & vas
 
 
-CREDIT_VERSION = "4"   # bump when pr_facts changes what it records
+CREDIT_VERSION = "5"   # bump when pr_facts changes what it records
 MAINTAINER = "NoahBPeterson"
 
 
-def pr_facts(sha):
-    """What one merge changed, from git alone (so it never changes once merged and is cached by merge sha): the manifest
-    and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in its first
-    parent (and which removed equivalent rows were byte-exact there), which were shape-only rows there, and
-    which a tool had already generated there. None when the merge is not in the history."""
+def pr_facts(sha, base=None):
+    """What one merge changed since `base` (its first parent by default), from git alone (so it never changes once merged and is cached by merge sha): the manifest
+    and equivalent.txt rows it added and removed, which of them were already byte-exact (or equivalent) in
+    `base` (and which removed equivalent rows were byte-exact there), which were shape-only rows there, which
+    a tool had already generated there, and which removed rows were a move: the function is still byte-exact after it. None when the merge is not in the history."""
+    base = base or "%s^" % sha
     try:
-        diff = git("diff", "%s^" % sha, sha, "--unified=0", "--", "match", "src/game")
+        diff = git("diff", base, sha, "--unified=0", "--", "match", "src/game")
     except subprocess.CalledProcessError:
         return None
     added, removed, eadded, eremoved, path = set(), set(), set(), set(), ""
@@ -353,10 +375,10 @@ def pr_facts(sha):
             elif EQUIV_RE.match(path or ""):
                 (eadded if line[0] == "+" else eremoved).update(rows_vas(line[1:]))
     net, enet = added - removed, eadded - eremoved
-    return {"added": added, "removed": removed, "pb": present_before(sha, net), "shaped": shape_before(sha, net),
-            "eadded": eadded, "eremoved": eremoved, "ebx": present_before(sha, eremoved - eadded),
-            "epb": present_before(sha, enet) | present_before(sha, enet, EQUIV_RE),
-            "gen": generated_before(sha, net)}
+    return {"added": added, "removed": removed, "pb": present_in(base, net), "shaped": shape_in(base, net),
+            "eadded": eadded, "eremoved": eremoved, "ebx": present_in(base, eremoved - eadded),
+            "epb": present_in(base, enet) | present_in(base, enet, EQUIV_RE),
+            "gen": generated_in(base, net), "moved": present_in(sha, removed - added)}
 
 
 def load_facts(path):
@@ -384,7 +406,7 @@ def credit_fixes(*owners):
     model}}. Each entry takes the functions at `vas` from the pull request `from`, for the reason in `why`: they go to
     the pull request `to`, which had them first but was closed, or, without `to`, to nobody. A function that `from`
     does not hold is left alone, so an entry never touches anybody else's."""
-    d = json.load(open(os.path.join(ROOT, "tools", "site", "credit_fixes.json")))
+    d = fixes_file()
     for fix in d["fixes"]:
         for v in (int(x, 16) for x in fix["vas"].split()):
             for owner in owners:
@@ -396,7 +418,7 @@ def credit_fixes(*owners):
     return {int(n): p for n, p in d["closed"].items()}
 
 
-def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
+def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None, credited=None):
     if not prs_path or not os.path.exists(prs_path):
         return []
     key, facts = load_facts(cache)
@@ -410,12 +432,14 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     for p in merged_prs(prs_path):
         sha = p["mergeCommit"]["oid"]
         if sha not in facts:
-            facts[sha] = pr_facts(sha)
+            facts[sha] = pr_facts(sha, p.get("base"))
+            if len(facts) % 100 == 0:    # after a version bump this takes minutes, and the next merge cancels the build
+                save_facts(cache, key, facts)
         f = facts[sha]
         if f is None:
             continue
         added, removed = f["added"], f["removed"]
-        for v in removed - added:
+        for v in removed - added - f["moved"]:
             owner.pop(v, None)
             named.pop(v, None)
         for v in f["eremoved"] - f["eadded"] - f["added"] - f["ebx"]:
@@ -438,6 +462,12 @@ def pr_credits(prs_path, fps, oss=frozenset(), done=frozenset(), cache=None):
     # The maintainer's own pull requests earn nothing for a function a tool had already generated on main: scripts moved
     # thousands of those into src/game (decision 2026-12-25). A contributor who writes one by hand is credited.
     owner = {v: n for v, n in owner.items() if v not in gen.get(n, ())}
+    if credited is not None:             # {address: every login with a credit for it}, for credit_audit.py
+        logins = {**{p["number"]: author(p) for p in rows}, **{n: p["who"] for n, p in closed.items()}}
+        for source in (named, eowner, owner):
+            for v, n in source.items():
+                if n in logins:
+                    credited.setdefault(v, set()).add(logins[n])
     out = []
     for p in rows:
         mine = [v for v, n in owner.items() if n == p["number"]]
@@ -665,7 +695,11 @@ def build(out, prs_path, repo, credit_cache=None, burndown_cache=None, link=None
         if va in done or va in oss_done:
             r[2] += 1; r[3] += fps_all[va]
     step("contributor credit")
-    prs = pr_credits(prs_path, fps, oss, done, credit_cache)
+    credited = {}
+    prs = pr_credits(prs_path, fps, oss, done, credit_cache, credited)
+    if prs:
+        import credit_audit              # deferred: it imports this module
+        credit_audit.check(prs_path, credited, done)
 
     # --- progress page
     b = ['<h1>Spore, rebuilt byte for byte</h1><p class="lede">Every function of Spore\'s <code>SporeApp.exe</code> (2008, PC) '
