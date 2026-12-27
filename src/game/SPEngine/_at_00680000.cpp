@@ -410,6 +410,7 @@ struct VV12 {
     char* mpBegin;
     char* mpEnd;
     char* mpCap;
+    void* mAllocator[2];
     ~VV12();                                    // 0x0681160
     VV12() {}
     VV12(const VV12& o);                        // 0x0682740 (below)
@@ -565,7 +566,7 @@ struct Cls60 {
     ~Cls60();
 };
 struct SerCtx {
-    void __thiscall WriteVec1800(VV12* v, IWrt* w);
+    void __thiscall WriteObjectVector(VV12* v, IWrt* w);
     void __thiscall WriteVecA(VV12* v, IWrt* w);
     void __thiscall WriteMap1700(Map2* map, IWrt* w);
     void __thiscall WriteMap2A10(Map3* map, IWrt* w);
@@ -2460,28 +2461,49 @@ __declspec(noinline) void SerCtx::WriteMap1700(Map2* map, IWrt* w)
 __declspec(noinline) Cls60::~Cls60()
 {}
 
-// @ 0x006820c0
-void SerCtx::WriteVec1800(VV12* v, IWrt* w)
+static __forceinline void WriteValues(const ValueVector_00681800& first, const ValueVector_00681800& second, IWrt* w)
 {
-    void* self = this;
-    int n = (int)((v->mpEnd - v->mpBegin) / 0xc4);
-    w->Write(&n, 4);
-    Obj1800_s0068_1f10* last = (Obj1800_s0068_1f10*)v->mpEnd;
-    for (Obj1800_s0068_1f10* p = (Obj1800_s0068_1f10*)v->mpBegin; p != last; p = (Obj1800_s0068_1f10*)((char*)p + 0xc4)) {
-        Obj1800_s0068_1f10 tmp(*p);
-        SaveObj500(self, &tmp.mBits[0], w);
-        SaveObj500(self, &tmp.mBits[1], w);
-        SaveObj500(self, &tmp.mBits[2], w);
-        SaveObj500(self, &tmp.mBits[3], w);
-        w->Write(&tmp.mW50, 4);
-        ::WriteUint32(w, &tmp.mW5c, 1, 0);
-        ::WriteUint32(w, &tmp.mW58, 1, 0);
-        ::WriteUint32(w, &tmp.mW54, 1, 0);
-        SaveObj5c0(self, &tmp.mM, w);
-        WriteVecU32(w, &tmp.mF0);
-        WriteVecU32(w, &tmp.mF1);
-        WriteVecU32(w, &tmp.mF2);
-        WriteVecU32(w, &tmp.mF3);
+    unsigned int count = first.mpEnd - first.mpBegin;
+    w->Write(&count, 4);
+    for (unsigned int i = 0; i < count; ++i) {
+        int value = first.mpBegin[i];
+        w->Write(&value, 4);
+    }
+    count = second.mpEnd - second.mpBegin;
+    w->Write(&count, 4);
+    for (unsigned int i = 0; i < count; ++i) {
+        int value = second.mpBegin[i];
+        w->Write(&value, 4);
+    }
+}
+
+// @ 0x006820c0
+void SerCtx::WriteObjectVector(VV12* v, IWrt* w)
+{
+    typedef Settings_00681800 Settings;
+    const unsigned count = reinterpret_cast<const Settings*>(static_cast<char* volatile&>(v->mpEnd))
+                         - reinterpret_cast<const Settings*>(v->mpBegin);
+    w->Write(&count, 4);
+    const Settings* p = reinterpret_cast<const Settings*>(v->mpBegin);
+    const Settings* last = reinterpret_cast<const Settings*>(v->mpEnd);
+    for (; p != last; ++p) {
+        Settings tmp(*p);
+        Ser68* writer = reinterpret_cast<Ser68*>(this);
+        IOStream* stream = reinterpret_cast<IOStream*>(w);
+        writer->WriteBits(reinterpret_cast<const SerBits&>(tmp.m00), stream);
+        writer->WriteBits(reinterpret_cast<const SerBits&>(tmp.m14), stream);
+        writer->WriteBits(reinterpret_cast<const SerBits&>(tmp.m28), stream);
+        writer->WriteBits(reinterpret_cast<const SerBits&>(tmp.m3C), stream);
+        w->Write(&tmp.m50, 4);
+        unsigned field = tmp.m5C;
+        ::WriteUint32(w, &field, 1, 0);
+        field = tmp.m58;
+        ::WriteUint32(w, &field, 1, 0);
+        field = tmp.m54;
+        ::WriteUint32(w, &field, 1, 0);
+        writer->FUN_006805c0(reinterpret_cast<char**>(&tmp.mKeys), stream);
+        WriteValues(tmp.mFirst, tmp.mSecond, w);
+        WriteValues(tmp.mThird, tmp.mFourth, w);
     }
 }
 
@@ -2777,7 +2799,6 @@ extern "C" int __fastcall FUN_00682be0(char* self, int edx_unused, int a4, int a
 // @ 0x00682ca0
 void SerCtx::WriteMap2A10(Map3* map, IWrt* w)
 {
-    void* self = this;
     int n = (int)map->mnSize;
     w->Write(&n, 4);
     Node3* anchor = (Node3*)&map->mpAnchor;
@@ -2786,19 +2807,19 @@ void SerCtx::WriteMap2A10(Map3* map, IWrt* w)
         Obj2A10 tmp(p->mVal);
         w->Write(&key, 4);
         int len = (int)(tmp.mStr.mpEnd - tmp.mStr.mpBegin);
-        ::WriteUint32(w, &len, 1, 0);
+        BlockEntryMap::WriteLength(w, len);
         if (len) w->Write(tmp.mStr.mpBegin, len);
-        EA::IO::StreamWrite(w, &tmp.b10, 1);
-        EA::IO::StreamWrite(w, &tmp.b11, 1);
-        EA::IO::StreamWrite(w, &tmp.b12, 1);
-        EA::IO::StreamWrite(w, &tmp.b13, 1);
-        EA::IO::StreamWrite(w, &tmp.b14, 1);
+        w->Write(&tmp.b10, 1);
+        w->Write(&tmp.b11, 1);
+        w->Write(&tmp.b12, 1);
+        w->Write(&tmp.b13, 1);
+        w->Write(&tmp.b14, 1);
         w->Write(&tmp.w18, 4);
-        ::WriteUint32(w, &tmp.w18, 1, 0);
-        ::WriteUint32(w, &tmp.w18, 1, 0);
-        ::WriteUint32(w, &tmp.w18, 1, 0);
-        SaveObj5c0(self, &tmp.mM, w);
-        WriteVec1800(&tmp.mVec, w);
+        BlockEntryMap::WriteLength(w, tmp.w24);
+        BlockEntryMap::WriteLength(w, tmp.w20);
+        BlockEntryMap::WriteLength(w, tmp.w1c);
+        ((Ser68*)this)->FUN_006805c0(&tmp.mM.mpBegin, (IOStream*)w);
+        WriteObjectVector(&tmp.mVec, w);
     }
 }
 
