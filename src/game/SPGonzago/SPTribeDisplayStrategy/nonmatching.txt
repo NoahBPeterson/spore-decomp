@@ -1,5 +1,4 @@
 # va  diff-bytes  reason
 00cca3d0 378 big switch on `*(this+0xb4c)+0x1d8`: every case body is reconstructed (the posse lookups, the SetPosseIcon/RemoveIcon calls through vtbl[0x94]/vtbl[0x80] and the color/scale arguments), but the original is 472 bytes and orders the case blocks and the shared tail differently; 425 vs 472 bytes. equiv: FAIL (5/40 valid inputs mismatch, first: execution) flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00ccb420 662 cTDS::HandleMessage (/O2 /MD /Gy /EHsc /TP): large switch/layout differences (982 vs 1006); equiv WEAK (381 valid inputs, 21% coverage) flags: /O2 /MD /Gy /EHsc /TP
 00ccbd10 500 cTDS::FUN_00ccbd10 (/O2 /MD /Gy /EHsc /TP): body largely mis-modelled (640 vs 860, extra /GS cookie) and one 4-byte stack arg missing; equiv FAIL (arity: esp after return orig +0x1c vs ours +0x18; 6.5% coverage) flags: /O2 /MD /Gy /EHsc /TP /arch:SSE
 00ccdd70  1738  SP::cTribeDisplayStrategy::Activate: complete; this lives in ebx not ebp, register allocation/schedule differ; flags /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-; equiv UNSUPPORTED (0/400 valid inputs)

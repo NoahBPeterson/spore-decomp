@@ -667,9 +667,8 @@ inline void AddRefOf(void* o) { if (o) ((IObj*)o)->AddRef(); }
 inline void ReleaseOf(void* o) { if (o) ((IObj*)o)->Release(); }
 #define VF(o, n) (*(void**)((uint8_t*)(*(void**)(o)) + (n)))
 extern "C" void* __cdecl FUN_00ac8730(void* p) throw(...);
-void  __cdecl FUN_0061df40(void* p);
-void  __cdecl FUN_00c99c30(void* tribe);                          // cTribe::ChooseNewHutModel
-struct S00e0ad00 { void __thiscall FUN_00e0ad00(int a); };
+struct CTribeMode { void FUN_00cd50b0(int member, void* flag); };  // 0x00cd50b0
+void __fastcall FUN_00e0ad00(cPaletteGrid*, void*, unsigned int);  // 0x00e0ad00
 struct S00e24c90 { void* __thiscall FindItem(int a); };            // cSPUIPosse::FindItem
 float __cdecl FUN_00d99a60(void* a);                              // DistanceBetweenBodies
 Vertex3D* CopyVertex3D(Vertex3D* first, Vertex3D* last, Vertex3D* dest);  // CopyVertex3D
@@ -759,9 +758,7 @@ struct cTDS {
     void*    mp_3c;                    // +0x3c
     void*    mpObj_40;                 // +0x40
     uint8_t  pad_44[0x60 - 0x44];
-    MemberNode* mpMemberEnd;           // +0x60  (sentinel; == this+0x60)
-    MemberNode* mpMemberRoot;          // +0x64
-    uint8_t  pad_68[0x70 - 0x68];
+    RBNode   mMembers;                 // +0x60  anchor of the map from member to posse item
     void*    mpMiniMapWin;             // +0x70
     uint8_t  pad_74[4];
     void*    mpObj_78;                 // +0x78
@@ -3006,131 +3003,169 @@ void cTDS::FUN_00ccb2c0(float dt)
     }
 }
 
+namespace SP { namespace Pollen {
+struct IRefObject;
+struct RefObject {                                                 // EA::AutoRefCount of a message
+    SlotMessage* mpObject;
+    __declspec(noalias) RefObject(IRefObject* p);                  // 0x0061df40
+};
+} }
+namespace TribeMessages {
+template <int N> struct Slots : Slots<N - 1> { virtual void Slot(Slots<N>*); };
+template <> struct Slots<0> {};
+struct ModelOwner : Slots<43> { virtual void* GetModel(); };       // +0xac
+struct ModelObject { char mPad00[0x34]; ModelOwner mSpatial; };
+struct Castable : Slots<3> { virtual void* Cast(uint32_t type); };  // +0x0c
+struct Selectable : Slots<21> { virtual void SetIsSelected(bool selected); };   // +0x54
+struct Member {                                                    // SP::cSPCreatureCitizen
+    char         mPad000[0xc0];
+    Selectable   mSpatial;                                         // +0xc0
+    char         mPad0c4[0x5a8 - 0xc4];
+    S_s00bf_c5e0 mCombatant;                                       // +0x5a8
+    char         mPad5a9[0xb5e - 0x5a9];
+    bool         mbUnknownB5e;                                     // +0xb5e, set: the selection is left alone
+};
+struct MemberIterator {                                            // eastl::rbtree_iterator
+    MemberNode* mpNode;
+    MemberIterator(RBNode* node) : mpNode((MemberNode*)node) {}
+    MemberNode* operator->() const { return mpNode; }
+    MemberIterator& operator++() { mpNode = (MemberNode*)RBTreeIncrement(mpNode); return *this; }
+    bool operator!=(const MemberIterator& x) const { return mpNode != x.mpNode; }
+};
+struct Tool { char mPad00[0x64]; Castable* mpOwner; };             // what the message is about; its tribe
+struct Message {
+    Tool*    mpTool;                                               // +0x00
+    int      mPad04;
+    void*    mpObject;                                             // +0x08
+    int      mPad0c;
+    uint32_t mState;                                               // +0x10, 1 selected, 2 highlighted
+};
+struct Cursor : Slots<29> { virtual void ClearHover(); };   // +0x74
+struct CursorTail : Slots<50> { virtual void Refresh(); };         // +0xc8
+struct Released : Slots<2> { virtual int Release(); };             // +0x08
+struct Server : Slots<6> { virtual void MessageSend(uint32_t id, void* message, int a, int b); };   // +0x18
+struct MinimapView : Slots<36> { virtual void Refresh(); };        // +0x90
+struct MinimapHead { virtual void Slot0(); };
+struct Minimap : MinimapHead, MinimapView { using MinimapView::Refresh; };
+// The messages reach the EA::Messaging::IHandler part of the strategy.
+__forceinline TribeStrategy_s00cc_8ed0* StrategyOf(cTDS* handler) { return (TribeStrategy_s00cc_8ed0*)((uint8_t*)handler - 0x38); }
+__forceinline SP::cTribe* TribeOf(Castable* const& owner) { return (SP::cTribe*)(owner ? owner->Cast(0x4f396a66) : 0); }
+}
+
 // @ 0x00ccb420
+// The messages of the tribe stage: the posse bar, tribes and their tools, the minimap.
 bool cTDS::HandleMessage(uint32_t id, void* msg)
 {
+    using namespace TribeMessages;
+    Message* const message = (Message*)msg;
     switch (id) {
     case 3: {
-        void* p = *(void**)((uint8_t*)msg + 0x10);
-        if (!p) break;
-        void* o = FUN_00ac8730(p);
-        if (!o) break;
-        ((TribeStrategy_s00cc_8ed0*)((uint8_t*)this - 0x38))->FUN_00cc9460((TribeObj*)o);
-        return true;
-    }
-    case 0x1ee100d: {
-        void* v = mpMiniMapWin_38;
-        if (!v) break;
-        uint8_t* s = (uint8_t*)v + 4;
-        (*(void (__thiscall*)(void*))VF(s, 0x90))(s);
-        ((S00e0ad00*)v)->FUN_00e0ad00(4);
-        return true;
+        void* const object = (void*)message->mState;
+        if (object) {
+            TribeObj* const tribe = (TribeObj*)FUN_00ac8730(object);
+            if (tribe)
+                StrategyOf(this)->FUN_00cc9460(tribe);
+        }
+        break;
     }
     case 0x1e8c9e0:
-    case 0x58baddd: {
-        ((TribeStrategy_s00cc_8ed0*)((uint8_t*)this - 0x38))->FUN_00cc9460((TribeObj*)(*(void**)((uint8_t*)msg + 8)));
-        return true;
-    }
+        StrategyOf(this)->FUN_00cc9460((TribeObj*)message->mpObject);
+        break;
+    case 0x1ee100d:
+        if (Minimap* const minimap = (Minimap*)mpMiniMapWin_38) {
+            minimap->Refresh();
+            ((void (__thiscall*)(void*, uint32_t))&FUN_00e0ad00)(mpMiniMapWin_38, 4);
+        }
+        break;
     case 0x3deb129: {
-        void* k = *(void**)((uint8_t*)msg + 8);
-        if (!k) break;
-        MemberNode* end = mpMemberEnd;
-        MemberNode* it = mpMemberRoot;
-        if (it == end) break;
-        do {
-            if (it->mpCreature == k) {
-                uint8_t* s = (uint8_t*)it->mpStrategy;
-                if (s[0xb5e] == 0) {
-                    uint32_t flags = *(uint32_t*)((uint8_t*)msg + 0x10);
-                    uint8_t* e = s + 0xc0;
-                    if (flags & 1) {
-                        (*(void (__thiscall*)(void*, int))VF(e, 0x54))(e, 1);
-                        void* inst = SP::TribeModeStrategy();
-                        if (!(char)((TM*)inst)->F_cd4460(0x56d1871)) {
-                            if ((char)((TM*)inst)->F_cd4460(0x64be5ff))
-                                ((cTribeModeStrategy_s00cd6980*)inst)->RaiseEvent(0x64e70b3);
+        void* const item = message->mpObject;
+        if (item) {
+            for (MemberIterator it(mMembers.mpLeft); it != MemberIterator(&mMembers); ++it) {
+                if (item == it->mpCreature) {
+                    Member* const member = (Member*)it->mpStrategy;
+                    const uint32_t state = message->mState;
+                    if (!member->mbUnknownB5e) {
+                        if (state & 1) {
+                            member->mSpatial.SetIsSelected(true);
+                            TM* const mode = (TM*)SP::TribeModeStrategy();
+                            if (!(char)mode->F_cd4460(0x56d1871) && (char)mode->F_cd4460(0x64be5ff))
+                                ((cTribeModeStrategy_s00cd6980*)mode)->RaiseEvent(0x64e70b3);
+                        } else {
+                            member->mSpatial.SetIsSelected(false);
                         }
-                    } else {
-                        (*(void (__thiscall*)(void*, int))VF(e, 0x54))(e, 0);
+                        if (state & 2)
+                            member->mCombatant.FUN_00bfc5e0(true);
+                        else
+                            member->mCombatant.FUN_00bfc5e0(false);
+                        ((cTDS*)StrategyOf(this))->MaintainSelectionState(member);
+                        ((Cursor*)SP_GetGameTerrainCursor())->ClearHover();
+                        ((CursorTail*)SP_GetGameTerrainCursor())->Refresh();
                     }
-                    ((S_s00bf_c5e0*)(s + 0x5a8))->FUN_00bfc5e0((flags & 2) != 0);
-                    ((cTDS*)((uint8_t*)this - 0x38))->MaintainSelectionState(it->mpStrategy);
-                    void* cur = SP_GetGameTerrainCursor();
-                    (*(void (__thiscall*)(void*))VF(cur, 0x74))(cur);
-                    cur = SP_GetGameTerrainCursor();
-                    (*(void (__thiscall*)(void*))VF(cur, 0xc8))(cur);
                 }
             }
-            it = (MemberNode*)RBTreeIncrement(it);
-        } while (it != mpMemberEnd);
-        return true;
+        }
+        break;
     }
     case 0x3deb12a: {
-        void* k = *(void**)((uint8_t*)msg + 8);
-        if (!k) break;
-        MemberNode* end = mpMemberEnd;
-        MemberNode* it = mpMemberRoot;
-        if (it == end) break;
-        do {
-            if (it->mpCreature == k) {
-                void* inst = (void*)SP::TribeModeStrategy();
-                (*(void (__thiscall*)(void*, int))VF((uint8_t*)inst, 0))((uint8_t*)inst, 0);
+        void* const item = message->mpObject;
+        if (item) {
+            for (MemberIterator it(mMembers.mpLeft); it != MemberIterator(&mMembers); ++it) {
+                if (item == it->mpCreature) {
+                    void* const member = it->mpStrategy;
+                    ((CTribeMode*)SP::TribeModeStrategy())->FUN_00cd50b0((int)member, (void*)1);
+                }
             }
-            it = (MemberNode*)RBTreeIncrement(it);
-        } while (it != mpMemberEnd);
-        return true;
-    }
-    case 0x685ce6c: {
-        uint8_t* base = *(uint8_t**)msg;
-        bool f8 = (*(void**)((uint8_t*)msg + 8) == 0);
-        void* v = *(void**)(base + 0x64);
-        void* r = v ? (*(void* (__thiscall*)(void*, uint32_t))VF(v, 0xc))(v, 0x4f396a66) : 0;
-        void* mgr = SP::NounManager();
-        void* tribe = ((SP::cGameNounManager*)mgr)->GetPlayerTribe();
-        if (!tribe || tribe != r) break;
-        if (!f8) {
-            SlotMessage* m = static_cast<SlotMessage*>(operator new[](0x40, "App", 0, 0, 0, 0));
-            m = m ? m->Construct(0) : 0;
-            FUN_0061df40(m);
-            m->body[(0x30 - 0x08) / 4] = 0x68b2082;
-            *(void**)((uint8_t*)m + 8) = base;
-            void* ms = SP::MessageServer();
-            (*(void (__thiscall*)(void*, uint32_t, void*, int, int))VF(ms, 0x18))(ms, 0x68b2082, m, 0, 0);
-            (*(void (__thiscall*)(void*))VF(m, 8))(m);
-            return true;
         }
-        void* e = (*(void* (__thiscall*)(void*))VF(tribe, 0xac))(tribe);
-        if (!e) break;
-        void* e2 = (*(void* (__thiscall*)(void*))VF((uint8_t*)e + 0x34, 0xac))((uint8_t*)e + 0x34);
-        if (!e2) break;
-        ((Model*)e2)->SetFlag(true);
-        return true;
+        break;
     }
-    case 0x61ed580: {
-        void* o = *(void**)((uint8_t*)msg + 8);
-        if (!o) break;
-        if (!mpObj_40) break;
-        ((TribeStrategy_s00cc_8ed0*)mpObj_40)->FUN_00cc91e0((int)o);
-        return true;
-    }
-    case 0x3e41917: {
-        void* p = *(void**)((uint8_t*)this + 0x10);
-        BuildSceneCache("c:\\dumpthumb.png", (PngSprite*)p, true);
-        return true;
+    case 0x3e41917:
+        BuildSceneCache("c:\\dumpthumb.png", (PngSprite*)mpPosseVec2, true);
+        break;
+    case 0x58baddd:
+        StrategyOf(this)->FUN_00cc9460((TribeObj*)message->mpObject);
+        break;
+    case 0x61ed580:
+        if (message->mpObject && mpObj_40)
+            ((TribeStrategy_s00cc_8ed0*)mpObj_40)->FUN_00cc91e0((int)message->mpObject);
+        break;
+    case 0x685ce6c: {
+        Tool* const tool = message->mpTool;
+        const bool isLast = message->mpObject == 0;
+        SP::cTribe* const owner = TribeOf(tool->mpOwner);
+        SP::cTribe* const player = SP::NounManager()->GetPlayerTribe();
+        if (player && player == owner) {
+            if (isLast) {
+                ModelObject* const object = (ModelObject*)((ModelOwner*)player)->GetModel();
+                if (object) {
+                    Model* const model = (Model*)object->mSpatial.GetModel();
+                    if (model)
+                        model->SetFlag(isLast);
+                }
+            } else {
+                void* const memory = operator new[](0x40, "App", 0, 0, 0, 0);
+                SP::Pollen::RefObject reply((SP::Pollen::IRefObject*)(memory ? ((SlotMessage*)memory)->Construct(0) : 0));
+                SlotMessage* const m = reply.mpObject;
+                m->body[(0x30 - 0x08) / 4] = 0x68b2082;
+                m->body[0] = (uint32_t)tool;
+                ((Server*)SP::MessageServer())->MessageSend(0x68b2082, m, 0, 0);
+                ((Released*)m)->Release();
+            }
+        }
+        break;
     }
     case 0x68b2082: {
-        uint8_t* base = *(uint8_t**)((uint8_t*)msg + 8);
-        void* v = *(void**)(base + 0x64);
-        void* r = v ? (*(void* (__thiscall*)(void*, uint32_t))VF(v, 0xc))(v, 0x4f396a66) : 0;
-        void* mgr = SP::NounManager();
-        void* tribe = ((SP::cGameNounManager*)mgr)->GetPlayerTribe();
-        if (!tribe || tribe != r) break;
-        FUN_00c99c30(tribe);
-        void* e = (*(void* (__thiscall*)(void*))VF(tribe, 0xac))(tribe);
-        if (!e) break;
-        void* e2 = (*(void* (__thiscall*)(void*))VF((uint8_t*)e + 0x34, 0xac))((uint8_t*)e + 0x34);
-        if (!e2) break;
-        *(uint32_t*)((uint8_t*)e2 + 4) &= ~1u;
+        Tool* const tool = (Tool*)message->mpObject;
+        SP::cTribe* const owner = TribeOf(tool->mpOwner);
+        SP::cTribe* const player = SP::NounManager()->GetPlayerTribe();
+        if (player && player == owner) {
+            player->ChooseNewHutModel();
+            ModelObject* const object = (ModelObject*)((ModelOwner*)player)->GetModel();
+            if (object) {
+                uint32_t* const model = (uint32_t*)object->mSpatial.GetModel();
+                if (model)
+                    model[1] &= ~1u;                               // the flag Model::SetFlag sets
+            }
+        }
         break;
     }
     }

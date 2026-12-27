@@ -66,4 +66,8 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?UpdateTargetedTreeEffects@cTribeDisplayStrategy_s00cc_d050@@QAEXXZ  00ccd3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Deactivate@cTribeDisplayStrategy_s00cc_d050@@QAEXXZ  00ccd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8be0@TribeStrategy_s00cc_8ed0@@QAEXXZ  00cc8be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+<<<<<<< ours
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?NoteTribeMemberAdded@cTribeDisplayStrategy_s00cc_c190@@QAEXPAX@Z  00ccc400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+=======
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?HandleMessage@cTDS@@QAE_NIPAX@Z  00ccb420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+>>>>>>> theirs
