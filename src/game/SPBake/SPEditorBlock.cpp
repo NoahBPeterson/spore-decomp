@@ -5582,6 +5582,11 @@ void IMessageManager::AddChildBlock(IMessageManager* e)
     }
 }
 }  // namespace SP
+namespace SP { struct tSPEditorPaint; }
+struct UIntVecOut;
+namespace s004b7b80 { void FUN_004b8750(int, void *, UIntVecOut *, unsigned int); }
+struct D_00454330 { int FUN_00454330(int); };
+struct PaintRegionMap { SP::tSPEditorPaint * Insert(int const *); };
 
 namespace SP {
 // entities is an eastl::vector<AutoRefCount<IMessageManager> >, link33c an AutoRefCount,
@@ -5642,98 +5647,293 @@ __declspec(noinline) void IMessageManager::Attach(IMessageManager* e)
 #undef ENTS
 }  // namespace SP
 
+#pragma optimize("y", off)
+struct C_00438b10_s00438a40 { int FUN_00438b10(unsigned int); };
+struct C_004adc40_s00438a40 { int FUN_004adc40(); };
+template<class T> __forceinline bool il2c_nz_s00438a40(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s00438a40(T v) { return v; }
 // @ 0x00438a40
 namespace SP {
 void IMessageManager::RefreshLinked(IMessageManager* e)
 {
-    Detach(e);
-    if (node != 0 && node->Check() && !e->bits.Get(7)) {
-        IMessageManager* l = e->link3e0;
-        if (l != 0 && l->link33c != 0) l->link33c->Detach(l);
+    int v_l24;
+    int v_l20_q;
+    unsigned char v_l13_l;
+    int v_l12_40;
+    int v_l8;
+    ((C_00438b10_s00438a40*)this)->FUN_00438b10((unsigned int)e);
+    if ((int)node != 0) {
+        if ((int)(unsigned char)(int)((C_004adc40_s00438a40*)node)->FUN_004adc40() != 0) {
+            if (il2c_k_s00438a40((unsigned int)7) < (unsigned int)60) {
+                v_l12_40 = *(int*)((char*)e + (int)(il2c_k_s00438a40((unsigned int)7) >> 5) * 4 + 3528);
+                v_l13_l = (unsigned char)(unsigned char)(unsigned char)il2c_nz_s00438a40((int)((int)(1 << (int)(unsigned int)(il2c_k_s00438a40((unsigned int)7) % (unsigned int)32)) & v_l12_40));
+            } else {
+                v_l13_l = 0;
+            }
+            if ((int)v_l13_l == 0) {
+                v_l20_q = (int)e->link3e0;
+                v_l8 = v_l20_q;
+                if (v_l8 != 0) {
+                    v_l24 = *(int*)((char*)v_l8 + 828);
+                    if (v_l24 != 0) {
+                        int v_l28 = *(int*)((char*)v_l8 + 828);
+                        ((C_00438b10_s00438a40*)v_l28)->FUN_00438b10(v_l8);
+                    }
+                }
+            }
+        }
     }
 }
+#pragma optimize("", on)
 }  // namespace SP
 
+struct il2c_gm0_s00438b10 { void m(); };
+typedef void (il2c_gm0_s00438b10::*il2c_gp0_s00438b10)();
+struct il2c_vc1_s00438b10 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_gm2_s00438b10 { void m(); };
+typedef void (il2c_gm2_s00438b10::*il2c_gp2_s00438b10)();
+struct il2c_vc3_s00438b10 {
+    virtual void s0();
+    virtual int s1();
+};
+struct C_00435a10_s00438b10 { void FUN_00435a10(unsigned int, unsigned int); };
+template<class T> __forceinline bool il2c_nz_s00438b10(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s00438b10(T v) { return v; }
 // @ 0x00438b10
 namespace SP {
 void IMessageManager::Detach(IMessageManager* e)
 {
-    IMessageManager** it = entities.begin;
-    while (it != entities.end && *it != e) ++it;
-    if (it != entities.end) {
-        entities.erase(it);
-        if (e->bits.Get(11)) {
-            SetFlag(9, 1);
-            e->SetFlag(9, 1);
+    int v_l28_g;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l60_n;
+    unsigned char v_l53;
+    int v_l52_f;
+    int dead_0[5];
+    int v_l68_6;
+    int v_l64;
+    int v_l72;
+    int v_l12_40 = *(int*)((char*)this + 836);
+    v_l16_i = *(int*)((char*)this + 832);
+    v_l24 = v_l16_i;
+    while (v_l24 != v_l12_40 && (v_l20_q = *(int*)(char*)v_l24, v_l20_q != (int)e)) {
+        v_l24 = v_l24 + 4;
+    }
+    int v_l8 = v_l24;
+    v_l28_g = *(int*)((char*)this + 836);
+    if (v_l8 != v_l28_g) {
+        ((D_00454330*)((int)this + 832))->FUN_00454330((int)v_l8);
+        if (il2c_k_s00438b10((unsigned int)11) < (unsigned int)60) {
+            v_l52_f = *(int*)((char*)e + (int)(il2c_k_s00438b10((unsigned int)11) >> 5) * 4 + 3528);
+            v_l53 = (unsigned char)(unsigned char)(unsigned char)il2c_nz_s00438b10((int)((int)(1 << (int)(unsigned int)(il2c_k_s00438b10((unsigned int)11) % (unsigned int)32)) & v_l52_f));
+        } else {
+            v_l53 = 0;
         }
-        if (e->link33c != 0) {
-            IMessageManager* old = e->link33c;
-            e->link33c = 0;
-            old->Release();
+        if ((int)v_l53 != 0) {
+            ((C_00435a10_s00438b10*)this)->FUN_00435a10(9, 1);
+            ((C_00435a10_s00438b10*)e)->FUN_00435a10(9, 1);
         }
-        if (e->linkRec != 0) {
-            e->linkRec->field0 = 0;
-            if (e->linkRec->field4 != 0) {
-                LinkTarget* old = e->linkRec->field4;
-                e->linkRec->field4 = 0;
-                old->Release();
+        v_l64 = (int)e + 828;
+        if (*(int*)(char*)v_l64 != 0) {
+            v_l60_n = *(int*)(char*)v_l64;
+            if (il2c_k_s00438b10(0) != 0) {
+                (((il2c_gm0_s00438b10*)0)->*(*(il2c_gp0_s00438b10*)&(*(int*)((char*)(*(int*)0) + 4))))();
             }
-            e->linkRec->field44 = -1;
+            *(int*)(char*)v_l64 = 0;
+            if (v_l60_n != 0) {
+                ((il2c_vc1_s00438b10*)v_l60_n)->s2();
+            }
+        }
+        if ((int)e->linkRec != 0) {
+            *(int*)(char*)e->linkRec = 0;
+            v_l72 = (int)((int)e->linkRec + 4);
+            if (*(int*)(char*)v_l72 != 0) {
+                v_l68_6 = *(int*)(char*)v_l72;
+                if (il2c_k_s00438b10(0) != 0) {
+                    (((il2c_gm2_s00438b10*)0)->*(*(il2c_gp2_s00438b10*)&(*(int*)((char*)(*(int*)0)))))();
+                }
+                *(int*)(char*)v_l72 = 0;
+                if (v_l68_6 != 0) {
+                    ((il2c_vc3_s00438b10*)v_l68_6)->s1();
+                }
+            }
+            *(int*)((char*)e->linkRec + 68) = -1;
         }
     }
 }
 }  // namespace SP
 
+#pragma optimize("y", off)
+struct il2c_gm0_s00438cc0 { void m(); };
+typedef void (il2c_gm0_s00438cc0::*il2c_gp0_s00438cc0)();
+struct il2c_vc1_s00438cc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc2_s00438cc0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s00438cc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc4_s00438cc0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc5_s00438cc0 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+template<class T> __forceinline T il2c_k_s00438cc0(T v) { return v; }
 // @ 0x00438cc0
 namespace SP {
 __declspec(noinline) void IMessageManager::SetLink3e0(IMessageManager* p)
 {
-    if (link3e0 != p) {
-        if (link3e0 != 0 && link3e0->link3e0 != 0) {
-            IMessageManager* old = link3e0->link3e0;
-            link3e0->link3e0 = 0;
-            old->Release();
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l8 = (int)link3e0;
+    if (v_l8 != (int)p) {
+        v_l12_40 = (int)link3e0;
+        if (v_l12_40 != 0) {
+            v_l16_i = (int)link3e0;
+            v_l24 = v_l16_i + 992;
+            if (*(int*)(char*)v_l24 != 0) {
+                v_l20_q = *(int*)(char*)v_l24;
+                if (il2c_k_s00438cc0(0) != 0) {
+                    (((il2c_gm0_s00438cc0*)0)->*(*(il2c_gp0_s00438cc0*)&(*(int*)((char*)(*(int*)0) + 4))))();
+                }
+                *(int*)(char*)v_l24 = 0;
+                if (v_l20_q != 0) {
+                    ((il2c_vc1_s00438cc0*)v_l20_q)->s2();
+                }
+            }
         }
-        if (p != link3e0) {
-            IMessageManager* old = link3e0;
-            if (p != 0) p->AddRef();
-            link3e0 = p;
-            if (old != 0) old->Release();
+        v_l32 = (int)this + 992;
+        if ((int)p != *(int*)(char*)v_l32) {
+            v_l28 = *(int*)(char*)v_l32;
+            if ((int)p != 0) {
+                ((il2c_vc2_s00438cc0*)p)->s1();
+            }
+            *(int*)(char*)v_l32 = (int)p;
+            if (v_l28 != 0) {
+                ((il2c_vc3_s00438cc0*)v_l28)->s2();
+            }
         }
-        if (p != 0 && p->link3e0 != this) {
-            IMessageManager* old = p->link3e0;
-            if (this != 0) this->AddRef();
-            p->link3e0 = this;
-            if (old != 0) old->Release();
+        if ((int)p != 0) {
+            int v_l40 = (int)p + 992;
+            if ((int)this != *(int*)(char*)v_l40) {
+                v_l36_i = *(int*)(char*)v_l40;
+                if ((int)this != 0) {
+                    ((il2c_vc4_s00438cc0*)this)->s1();
+                }
+                *(int*)(char*)v_l40 = (int)this;
+                if (v_l36_i != 0) {
+                    ((il2c_vc5_s00438cc0*)v_l36_i)->s2();
+                }
+            }
         }
     }
 }
+#pragma optimize("", on)
 }  // namespace SP
 
+#pragma optimize("y", off)
+struct il2c_gm0_s00438df0 { void m(); };
+typedef void (il2c_gm0_s00438df0::*il2c_gp0_s00438df0)();
+struct il2c_vc1_s00438df0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_vc2_s00438df0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc3_s00438df0 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_vc4_s00438df0 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc5_s00438df0 {
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+template<class T> __forceinline T il2c_k_s00438df0(T v) { return v; }
 // @ 0x00438df0
 namespace SP {
 __declspec(noinline) void IMessageManager::SetLink3e4(IMessageManager* p)
 {
-    if (link3e4 != p) {
-        if (link3e4 != 0 && link3e4->link3e4 != 0) {
-            IMessageManager* old = link3e4->link3e4;
-            link3e4->link3e4 = 0;
-            old->Release();
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l8 = (int)link3e4;
+    if (v_l8 != (int)p) {
+        v_l12_40 = (int)link3e4;
+        if (v_l12_40 != 0) {
+            v_l16_i = (int)link3e4;
+            v_l24 = v_l16_i + 996;
+            if (*(int*)(char*)v_l24 != 0) {
+                v_l20_q = *(int*)(char*)v_l24;
+                if (il2c_k_s00438df0(0) != 0) {
+                    (((il2c_gm0_s00438df0*)0)->*(*(il2c_gp0_s00438df0*)&(*(int*)((char*)(*(int*)0) + 4))))();
+                }
+                *(int*)(char*)v_l24 = 0;
+                if (v_l20_q != 0) {
+                    ((il2c_vc1_s00438df0*)v_l20_q)->s2();
+                }
+            }
         }
-        if (p != link3e4) {
-            IMessageManager* old = link3e4;
-            if (p != 0) p->AddRef();
-            link3e4 = p;
-            if (old != 0) old->Release();
+        v_l32 = (int)this + 996;
+        if ((int)p != *(int*)(char*)v_l32) {
+            v_l28 = *(int*)(char*)v_l32;
+            if ((int)p != 0) {
+                ((il2c_vc2_s00438df0*)p)->s1();
+            }
+            *(int*)(char*)v_l32 = (int)p;
+            if (v_l28 != 0) {
+                ((il2c_vc3_s00438df0*)v_l28)->s2();
+            }
         }
-        if (p != 0 && p->link3e4 != this) {
-            IMessageManager* old = p->link3e4;
-            if (this != 0) this->AddRef();
-            p->link3e4 = this;
-            if (old != 0) old->Release();
+        if ((int)p != 0) {
+            int v_l40 = (int)p + 996;
+            if ((int)this != *(int*)(char*)v_l40) {
+                v_l36_i = *(int*)(char*)v_l40;
+                if ((int)this != 0) {
+                    ((il2c_vc4_s00438df0*)this)->s1();
+                }
+                *(int*)(char*)v_l40 = (int)this;
+                if (v_l36_i != 0) {
+                    ((il2c_vc5_s00438df0*)v_l36_i)->s2();
+                }
+            }
         }
     }
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 namespace SP {
@@ -6673,21 +6873,22 @@ bool SnapBlock::SetMorphHandleWeight(int index, float weight, int arg3, bool upd
 }
 }  // namespace SP
 
+#pragma optimize("y", off)
+extern "C" int __cdecl FUN_0041daf0(...);
+extern "C" int __cdecl FUN_0041dca0(...);
 // @ 0x0043e080
 namespace SP {
 Vec3* cSPEditorBlockStub::F3e080(Vec3* out)
 {
-    // socket connector position = (mSocketConnectorOffset(+0x40C) * mUniformScale(+0x1D8)) * orientation(+0x60)
-    Vec3 rotated;  // the scaled offset turned by the block's orientation
-    Vec3 scaled;   // the socket connector offset scaled by the block's uniform scale
-    Vec3* p = (Vec3*)Unchecked_idl0(&rotated,
-                                Sub_41DCA0(&scaled, &v40c, (const float*)((char*)this + 0x1D8)),
-                                (char*)this + 0x60);
-    out->x = p->x;
-    out->y = p->y;
-    out->z = p->z;
-    return out;
+    int v_l16_i[3];
+    int v_l28[3];
+    int v_l32 = (int)FUN_0041daf0((unsigned int)&v_l28, (unsigned int)FUN_0041dca0((unsigned int)&v_l16_i, (unsigned int)((int)this + 1036), (unsigned int)((int)this + 472)), (unsigned int)((int)this + 96));
+    *(float*)(char*)out = *(float*)(char*)v_l32;
+    *(float*)((char*)out + 4) = *(float*)((char*)v_l32 + 4);
+    *(float*)((char*)out + 8) = *(float*)((char*)v_l32 + 8);
+    return (Vec3*)out;
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 namespace SP {
@@ -7073,16 +7274,20 @@ BoundsVec3 BoundsBox::GetCorner(uint32_t mask) const
     return v;
 }
 
+#pragma optimize("y", off)
+struct C_0043eed0_s0043f3a0 { float FUN_0043eed0(); };
 // @ 0x0043f3a0
 namespace SP {
 __declspec(noinline) float cSPEditorBlock_s0043_f3a0::F3a0()
 {
-    void* p = p3ec;
-    if (p != 0) {
-        return F3eed0() * 0.3f * 0.5f * f454;
+    int v_l8 = (int)p3ec;
+    if (v_l8 != 0) {
+        return (float)((float)((float)((float)((C_0043eed0_s0043f3a0*)this)->FUN_0043eed0() * (float)(0.3f)) * (float)(0.5f)) * (float)f454);
+    } else {
+        return (float)(float)0;
     }
-    return 0.0f;
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 // 0x0043f3f0: not byte-exact; the byte-exact version is the lifted one in match/slices/s0043f3f0/s0043f3f0.cpp
@@ -7605,25 +7810,60 @@ void D_00440c00::FUN_00440c00(float a4)
 }
 }  // namespace mig_00440c00
 
+#pragma optimize("y", off)
+struct C_00425990_s00440c40 { int FUN_00425990(); };
+struct C_00440e60_s00440c40 { void FUN_00440e60(unsigned int); };
+extern "C" void __cdecl FUN_004b8750(...);
+#pragma pack(push, 1)
+struct Fr0_00440c40 {
+    int dead0[2];
+    int v_l148;
+    int dead1[23];
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int dead2[1];
+    int v_l36;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20;
+    int v_l16;
+    int dead3[2];
+};
+struct Fr1_00440c40 {
+    int dead0[1];
+};
+#pragma pack(pop)
+struct S3_s00440c40 { int m0; int m1; int m2; };
 // @ 0x00440c40
 namespace SP {
 void cBlockF40b90::F_00440c40(void* item, int flag)
 {
-    ObjectVector found = { 0, 0, 0 };
-    ::s004b7b80::FUN_004b8750((int)(cMWModel_s0044_0110*)mpModel, (IModelWorld_s0044_0110*)mpModelWorld, (::UIntVecOut*)&found, flag);
-    int n = found.Size();
-    for (int i = 0; i < n; i++) {
-        int* key = (int*)found.At(i);
-        TransB* dst = Map()->Index(key);
-        dst->flag = ((TransB*)item)->flag;
-        dst->a = ((TransB*)item)->a;
-        dst->b = ((TransB*)item)->b;
-        F_00440e60((uint32_t)found.mpBegin[i]);
+    Fr0_00440c40 fb;
+    Fr1_00440c40 fa;
+    fb.v_l24 = 0;
+    fb.v_l20 = 0;
+    fb.v_l16 = 0;
+    fb.v_l44 = *(int*)&p18;
+    fb.v_l48 = *(int*)&mModel;
+    s004b7b80::FUN_004b8750((int)((unsigned int)fb.v_l48), (void *)((unsigned int)fb.v_l44), (UIntVecOut *)((unsigned int)&fb.v_l24), (unsigned int)flag);
+    fb.v_l28 = 0;
+    fb.v_l32 = fb.v_l20 - fb.v_l24 >> 2;
+    for (; fb.v_l28 < fb.v_l32; fb.v_l28 = fb.v_l28 + 1) {
+        fb.v_l52 = fb.v_l24 + (fb.v_l28 << 2);
+        fb.v_l36 = (int)((PaintRegionMap*)((int)this + 1224))->Insert((int const *)((unsigned int)fb.v_l52));
+        *(int*)(char*)fb.v_l36 = *(int*)(char*)item;
+        *(S3_s00440c40*)(fb.v_l36 + 4) = *(S3_s00440c40*)((int)item + 4);
+        *(S3_s00440c40*)(fb.v_l36 + 16) = *(S3_s00440c40*)((int)item + 16);
+        ((C_00440e60_s00440c40*)this)->FUN_00440e60((unsigned int)*(int*)((char*)fb.v_l24 + fb.v_l28 * 4));
     }
-    for (void** p = found.mpBegin; p < found.mpEnd; p++) {
+    fb.v_l148 = fb.v_l24;
+    for (; (unsigned int)fb.v_l148 < (unsigned int)fb.v_l20; fb.v_l148 = fb.v_l148 + 4) {
     }
-    found.Free();
+    ((C_00425990_s00440c40*)(int)&fb.v_l24)->FUN_00425990();
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 // @ 0x00440d80
@@ -9107,18 +9347,42 @@ bool cSPEditorBlock_s0044_8380::HasChildWithFlag()
 }
 
 namespace SP {
+#pragma optimize("y", off)
+struct il2c_vc0_s00448d60 {
+    enum { il2c_ecxfirst_s00448d60 = 1 };
+    virtual void s0();
+    virtual void s1();
+};
+struct il2c_w0_s00448d60 { il2c_vc0_s00448d60* p; __forceinline void c_s00448d60() { p->s1(); } };
+struct il2c_vc1_s00448d60 {
+    enum { il2c_ecxfirst_s00448d60 = 1 };
+    virtual void s0();
+    virtual void s1();
+    virtual int s2();
+};
+struct il2c_w1_s00448d60 { il2c_vc1_s00448d60* p; __forceinline int c_s00448d60() { return p->s2(); } };
+struct C_00448dd0_s00448d60 { int FUN_00448dd0(); };
+struct C_004adc40_s00448d60 { int FUN_004adc40(); };
 // @ 0x00448d60
 void cSPEditorBlock_s0044_8380::ResetSymmetryBlocks()
 {
-    cSPEditorBlock_s0044_8380* p = mSymmetricBlock;
-    if (p)
-        p->AddRef();
-    ClearSymmetryRecursive();
-    if (mEditorModel && mEditorModel->UsingSymmetry() && p)
-        p->ClearSymmetryRecursive();
-    if (p)
-        p->Release();
+    int v_l8 = *(int*)((char*)this + 992);
+    if (v_l8 != 0) {
+        ((il2c_w0_s00448d60*)&v_l8)->c_s00448d60();
+    }
+    ((C_00448dd0_s00448d60*)this)->FUN_00448dd0();
+    if ((int)mEditorModel != 0) {
+        if ((int)(unsigned char)(int)((C_004adc40_s00448d60*)mEditorModel)->FUN_004adc40() != 0) {
+            if (v_l8 != 0) {
+                ((C_00448dd0_s00448d60*)v_l8)->FUN_00448dd0();
+            }
+        }
+    }
+    if (v_l8 != 0) {
+        ((il2c_w1_s00448d60*)&v_l8)->c_s00448d60();
+    }
 }
+#pragma optimize("", on)
 }
 
 // @ 0x00448e90
@@ -10639,25 +10903,83 @@ void D_0044eea0::FUN_0044eea0()
 }
 }  // namespace mig_0044eea0
 
+#pragma optimize("y", off)
+struct il2c_gm0_s0044efb0 { void m(); };
+typedef void (il2c_gm0_s0044efb0::*il2c_gp0_s0044efb0)();
+struct il2c_vc1_s0044efb0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct il2c_gm2_s0044efb0 { void m(); };
+typedef void (il2c_gm2_s0044efb0::*il2c_gp2_s0044efb0)();
+struct il2c_vc3_s0044efb0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+};
+struct C_00435a10_s0044efb0 { void FUN_00435a10(unsigned int, unsigned int); };
+template<class T> __forceinline bool il2c_nz_s0044efb0(T v) { return v != 0; }
+template<class T> __forceinline T il2c_k_s0044efb0(T v) { return v; }
 // @ 0x0044efb0
 void cSPEditorBlock::RecursiveFlagC()
 {
-    if (GetFlag(0x3a)) {
-        SetFlag(0x39, 1);
-        SetFlag(0x3a, 0);
-        cSPEditorBlock* p = mpLinked;
-        mpLinked = 0;
-        ReleaseBlock(p);
-        if (p != 0) {
-            cSPEditorBlock* q = p->mpLinked;
-            p->mpLinked = 0;
-            ReleaseBlock(q);
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    unsigned char v_l21_i;
+    int v_l20;
+    int v_l28;
+    int v_l36_i;
+    int v_l32;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    if (il2c_k_s0044efb0((unsigned int)58) < (unsigned int)60) {
+        v_l20 = *(int*)((char*)this + (int)(il2c_k_s0044efb0((unsigned int)58) >> 5) * 4 + 3528);
+        v_l21_i = (unsigned char)(unsigned char)(unsigned char)il2c_nz_s0044efb0((int)((int)(1 << (int)(unsigned int)(il2c_k_s0044efb0((unsigned int)58) % (unsigned int)32)) & v_l20));
+    } else {
+        v_l21_i = 0;
+    }
+    if ((int)v_l21_i != 0) {
+        ((C_00435a10_s0044efb0*)this)->FUN_00435a10(57, 1);
+        ((C_00435a10_s0044efb0*)this)->FUN_00435a10(58, 0);
+        v_l8 = *(int*)((char*)this + 992);
+        v_l32 = (int)this + 992;
+        if (*(int*)(char*)v_l32 != 0) {
+            v_l28 = *(int*)(char*)v_l32;
+            if (il2c_k_s0044efb0(0) != 0) {
+                (((il2c_gm0_s0044efb0*)0)->*(*(il2c_gp0_s0044efb0*)&(*(int*)((char*)(*(int*)0) + 4))))();
+            }
+            *(int*)(char*)v_l32 = 0;
+            if (v_l28 != 0) {
+                ((il2c_vc1_s0044efb0*)v_l28)->s2();
+            }
+        }
+        if (v_l8 != 0) {
+            v_l40 = v_l8 + 992;
+            if (*(int*)(char*)v_l40 != 0) {
+                v_l36_i = *(int*)(char*)v_l40;
+                if (il2c_k_s0044efb0(0) != 0) {
+                    (((il2c_gm2_s0044efb0*)0)->*(*(il2c_gp2_s0044efb0*)&(*(int*)((char*)(*(int*)0) + 4))))();
+                }
+                *(int*)(char*)v_l40 = 0;
+                if (v_l36_i != 0) {
+                    ((il2c_vc3_s0044efb0*)v_l36_i)->s2();
+                }
+            }
         }
     }
-    int n = (int)(((char*)mpChildEnd - (char*)mpChildBegin) >> 2);
-    for (int i = 0; i < n; ++i)
-        mpChildBegin[i]->RecursiveFlagC();
+    v_l16_i = 0;
+    v_l44_e = (int)this + 832;
+    v_l12_40 = (int)((int)(*(int*)((char*)v_l44_e + 4) - *(int*)(char*)v_l44_e) >> 2);
+    for (; v_l16_i < v_l12_40; v_l16_i = v_l16_i + 1) {
+        v_l48_y = (int)(*(int*)((char*)this + 832) + (v_l16_i << 2));
+        int v_l52 = *(int*)(char*)v_l48_y;
+        ((cSPEditorBlock*)v_l52)->RecursiveFlagC();
+    }
 }
+#pragma optimize("", on)
 
 // @ 0x0044f130
 __declspec(noinline) void cSPEditorBlock::SetScaleType(int type)
