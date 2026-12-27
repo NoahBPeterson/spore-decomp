@@ -1,2 +1,0 @@
-# <va>  <diff-bytes>  <reason>
-00dad390  1932  complete; nine-state tribe-domesticate tick reproduces every state's moves/animations/events, the pending-order Variant write and the FUN_00da6270 return value on the no-animal and final states; divergence is global register allocation and stack-frame size across the ~2400-byte body (225 bytes smaller). flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv WEAK (220 valid inputs, 4.1% coverage)
