@@ -4135,6 +4135,7 @@ struct WString_s0092abb0 {
                           mpCapacity(::gEmptyString16 + 1) {}
     void assign(const wchar_t*, const wchar_t*);
     unsigned find(const wchar_t*, unsigned);
+    const wchar_t* c_str() const { return mpBegin; }
 };
 struct WStringVec_s0092abb0 {
     WString_s0092abb0* mpBegin; WString_s0092abb0* mpEnd; WString_s0092abb0* mpCapacity;
@@ -4189,24 +4190,34 @@ CommandLine_s0092abb0::CommandLine_s0092abb0() : mStringArray() {}
 unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, bool sub,
                                              WString_s0092abb0* out, int start)
 {
-    unsigned result = 0xffffffff;
+    int result = -1;
     if (start < 0)
         start = 0;
-    unsigned count = (unsigned)((char*)mStringArray.mpEnd - (char*)mStringArray.mpBegin) >> 4;
-    if ((unsigned)start < count) {
-        for (; (unsigned)start < count; ++start) {
-            WString_s0092abb0* cur = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (start << 4));
-            if (sub) {
-                if (exact) {
-                    if (LanguageEquals(cur, arg)) { result = (unsigned)start; break; }
-                } else if (((WString*)cur)->find(arg, 0) != (unsigned)-1) {
-                    result = (unsigned)start; break;
+    unsigned count = (unsigned)(mStringArray.mpEnd - mStringArray.mpBegin);
+    unsigned i;
+    for (i = (unsigned)start; i < count; i++) {
+        if (sub) {
+            if (exact) {
+                if (LanguageEquals(&mStringArray.mpBegin[i], arg)) {
+                    result = i;
+                    break;
                 }
             } else {
-                if (exact) {
-                    if (_wcsicmp(cur->mpBegin, arg) == 0) { result = (unsigned)start; break; }
-                } else if (StrIStrW(cur->mpBegin, arg) != 0) {
-                    result = (unsigned)start; break;
+                if (((WString*)&mStringArray.mpBegin[i])->find(arg, 0) != (unsigned)-1) {
+                    result = i;
+                    break;
+                }
+            }
+        } else {
+            if (exact) {
+                if (_wcsicmp(mStringArray.mpBegin[i].c_str(), arg) == 0) {
+                    result = i;
+                    break;
+                }
+            } else {
+                if (StrIStrW(mStringArray.mpBegin[i].c_str(), arg) != 0) {
+                    result = i;
+                    break;
                 }
             }
         }
@@ -4218,7 +4229,7 @@ unsigned CommandLine_s0092abb0::FindArgument(const wchar_t* arg, bool exact, boo
                 out->mpEnd = out->mpBegin;
             }
         } else {
-            WString_s0092abb0* src = (WString_s0092abb0*)((char*)mStringArray.mpBegin + (result << 4));
+            WString_s0092abb0* src = &mStringArray.mpBegin[i];
             ((WString*)out)->assign(src->mpBegin, src->mpEnd);
         }
     }
