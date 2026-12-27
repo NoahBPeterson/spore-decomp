@@ -527,12 +527,16 @@ void cAppModeEditorBase::UpdateBackgroundLayer()
         if (category < 6 && mBackgroundEnabled[category] == 1) {
             GameViewB()->ClearLayers();
             switch (GetEditorCategory()) {
-            case 0:
-                GameViewB()->AddLayer(kBackgroundLayerA, &mLayerHandler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+            case 0: {
+                void* __restrict handler = &mLayerHandler;
+                GameViewB()->AddLayer(kBackgroundLayerA, handler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
                 break;
-            case 1:
-                GameViewB()->AddLayer(kBackgroundLayerB, &mLayerHandler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
+            }
+            case 1: {
+                void* __restrict handler = &mLayerHandler;
+                GameViewB()->AddLayer(kBackgroundLayerB, handler, 0, -1.0f, -1.0f, 0.0f, 0, 0);
                 break;
+            }
             default:
                 return;
             }

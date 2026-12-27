@@ -768,7 +768,6 @@ struct DequeIterator_s0061_08a0 {
 };
 extern "C" void FUN_0060dbd0();   // 0x0060dbd0 deque::DoPushBackSlow
 extern "C" void FUN_0060f700();   // 0x0060f700 deque::erase(iterator)
-extern "C" void FUN_0060f4a0();   // 0x0060f4a0 deque::erase(iterator, iterator)
 extern "C" void FUN_00610e90();   // 0x00610e90 deque::PopFront
 template <class T, int N = 64>
 struct deque_s0061_08a0 {
@@ -804,8 +803,6 @@ struct deque_s0061_08a0 {
     }
     void DoReallocPtrArray(uint32_t n, int side);
     iterator erase(iterator position) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator))FUN_0060f700)(this, position); }  // 0x0060f700
-    iterator erase(iterator first, iterator last) { return ((iterator(__thiscall*)(deque_s0061_08a0*, iterator, iterator))FUN_0060f4a0)(this, first, last); }  // 0x0060f4a0
-    void CancelId(int id);                      // 0x00610df0
     void PopFront() { ((void(__thiscall*)(deque_s0061_08a0*))FUN_00610e90)(this); }  // 0x00610e90
 };
 typedef deque_s0061_08a0<AutoRefCount<cITransaction>, 64> TransactionDeque_s0061_08a0;
@@ -815,8 +812,6 @@ struct TxnMem_s0061_08a0 {
 };
 void* __cdecl Alloc0x110(size_t);
 typedef DequeIterator_s0061_08a0<AutoRefCount<cITransaction>, 64> TxnIterator_s0061_08a0;
-// remove_if over the transaction deque: the cancel-by-id predicate (this = the pollinator's deque).
-TxnIterator_s0061_08a0 __cdecl RemoveIfById_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, int id, void* pDeque);  // 0x0060e6e0
 TxnIterator_s0061_08a0 __cdecl RemoveIfCancelled_s0061_08a0(TxnIterator_s0061_08a0 first, TxnIterator_s0061_08a0 last, void* pDeque);  // 0x0060e800
 void* __cdecl AllocSmallA(size_t);  // 0x00615970
 struct TxnFab_s0061_08a0 {
@@ -3421,11 +3416,14 @@ void Pollinator54::PostAddPending(void* p)
 }
 
 // @ 0x00610df0
-template <class T, int N>
-void deque_s0061_08a0<T, N>::CancelId(int id)
+void SP::Pollen::cTransactionQueue::FlushTransactions(unsigned int id)
 {
-    iterator first = RemoveIfById_s0061_08a0(mItBegin, mItEnd, id, this);
-    erase(first, mItEnd);
+    deque<TransactionPtr>& queue = reinterpret_cast<deque<TransactionPtr>&>(mQueue);
+    port_0060e6e0::Predicate pred = { id, (uint32_t)this };
+    typedef port_0060e6e0::DequeIterator Iterator;
+    Iterator first = port_0060e6e0::remove_if(reinterpret_cast<const Iterator&>(queue.mItBegin),
+                                             reinterpret_cast<const Iterator&>(queue.mItEnd), pred);
+    queue.erase(reinterpret_cast<const deque<TransactionPtr>::iterator&>(first), queue.mItEnd);
 }
 template struct deque_s0061_08a0<AutoRefCount<cITransaction>, 64>;
 
@@ -3523,7 +3521,7 @@ __declspec(noinline) void SP::cPollinator::CancelTransactions(unsigned int id)
         if (pNode->mValue.mpTransaction.mpObject->TypeID() == id)
             ((HTTPClientImpl*)mpHTTPClient.mpObject)->CancelJob(pNode->mKey);
     }
-    ((TransactionDeque_s0061_08a0*)&mTransactionQueue)->CancelId(id);
+    mTransactionQueue.FlushTransactions(id);
 }
 
 // @ 0x006111c0

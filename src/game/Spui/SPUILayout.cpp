@@ -1004,7 +1004,8 @@ bool cSPUILayoutResourceFactory::ReadResource(Record *rec, Resource *pa, void *c
         LayoutSharedPtr *ref = buf ? ((LayoutSharedPtr *)((EA::IO::SharedPointer_s0093_b9e0*)buf)->Init((void*)(size), (unsigned int)("UI/UILayoutBinary/SharedPointer"))) : 0;
         if (ref)
             _InterlockedIncrement(&ref->base2.mnRefCount);
-        u32 got = stream->Read(ref->mpData, size);
+        void* data = ref->mpData;
+        u32 got = stream->Read(data, size);
         if (got == size) {
             LayoutMemoryStreamOps *msMem = static_cast<LayoutMemoryStreamOps *>(
                 operator new[](sizeof(MemoryStream), &(*(char*)&kAllocNameUI), 0, 0, 0, 0));

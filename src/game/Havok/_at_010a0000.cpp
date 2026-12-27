@@ -7082,111 +7082,120 @@ extern "C" void hkAddVelocityBuildJacobian(const hkReal* a, int /*unused*/, hkJa
     jac->m_cursor = jac->m_cursor + 4;
 }
 
-// @ 0x010acbf0
-extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const hkReal* dirA, const hkReal* dirB, hkReal tauScalar, hkConstraintCore_s010a_c8f0* constraint, void* outState)
+// out = columns * v, summed in the order the stabilized ball-and-socket rows use. The caller sets w.
+static __forceinline void RotateArm(JacobianVector& out, const JacobianVector* columns, const JacobianVector& v)
 {
-    hkReal* rowBase = *(hkReal**)outState;
-    hkMassAndVelocity_s010a_c8f0* bodyA = constraint->m_bodyA;
-    hkMassAndVelocity_s010a_c8f0* bodyB = constraint->m_bodyB;
+    float sum;
+    sum = v.z * columns[2].x;
+    sum += v.y * columns[1].x;
+    sum += v.x * columns[0].x;
+    out.x = sum;
+    sum = v.x * columns[0].y;
+    sum += v.z * columns[2].y;
+    sum += v.y * columns[1].y;
+    out.y = sum;
+    sum = v.x * columns[0].z;
+    sum += v.z * columns[2].z;
+    sum += v.y * columns[1].z;
+    out.z = sum;
+}
 
-    hkPoweredChain_BuildMotorJacobianRows(dirA, dirB, constraint, outState);
+// BuildLinearRow with that sum.
+static __forceinline void BuildStabilizedRow(JacobianVector* row, const JacobianVector& pivotA, const JacobianVector& pivotB,
+                                             const JacobianVector& direction, const hkMassAndVelocity* bodyA,
+                                             const hkMassAndVelocity* bodyB)
+{
+    row[0].x = direction.x;
+    row[0].y = direction.y;
+    row[0].z = direction.z;
+    row[0].w = direction.w;
 
-    hkReal nx = rowBase[0x1b];
-    hkReal ny = rowBase[0x0f];
-    hkReal nz = rowBase[0x03];
-    hkReal axisLen = sqrtf(nz * nz + (ny * ny + nx * nx));
-    tauScalar = tauScalar * constraint->m_tau;
-    if (axisLen <= tauScalar)
-        return;
-
-    int count = 3;
-    hkReal scale = sqrtf(sqrtf(tauScalar / axisLen));
-    hkReal om = 1.0f - scale;
-
-    hkReal pA0 = om * bodyA->m_centerOfMass[0] + scale * dirA[0];
-    hkReal pA1 = scale * dirA[1] + om * bodyA->m_centerOfMass[1];
-    hkReal pA2 = scale * dirA[2] + om * bodyA->m_centerOfMass[2];
-    hkReal pB0 = om * bodyB->m_centerOfMass[0] + scale * dirB[0];
-    hkReal pB1 = scale * dirB[1] + om * bodyB->m_centerOfMass[1];
-    hkReal pB2 = scale * dirB[2] + om * bodyB->m_centerOfMass[2];
-
-    const hkReal* basis = &hk_identityBasis[0].x + 2;   // 0x015b9b28
-    hkReal* row = rowBase + 5;
-    int remaining = 3;
-    do {
-        hkReal* thisRow = rowBase;
-        hkReal f1 = constraint->m_stabilizationFactor;
-        hkReal f2 = constraint->m_tau;
-
-        thisRow[0] = basis[-2];
-        row[-4] = basis[-1];
-        row[-3] = basis[0];
-        row[-2] = basis[1];
-
-        hkReal rA0 = pA0 - bodyA->m_centerOfMass[0];
-        hkReal rA1 = pA1 - bodyA->m_centerOfMass[1];
-        hkReal rA2 = pA2 - bodyA->m_centerOfMass[2];
-        hkReal rB0 = pB0 - bodyB->m_centerOfMass[0];
-        hkReal rB1 = pB1 - bodyB->m_centerOfMass[1];
-        hkReal rB2 = pB2 - bodyB->m_centerOfMass[2];
-
-        hkReal cA0 = rA1 * basis[0] - rA2 * basis[-1];
-        hkReal cA1 = rA2 * basis[-2] - rA0 * basis[0];
-        hkReal cA2 = rA0 * basis[-1] - rA1 * basis[-2];
-
-        if (bodyA->m_useInvInertia == 0) {
-            row[-1] = cA0 * bodyA->m_invInertia[0] +
-                      (cA1 * bodyA->m_invInertia[4] + cA2 * bodyA->m_invInertia[8]);
-            row[0]  = cA1 * bodyA->m_invInertia[1] +
-                      (cA2 * bodyA->m_invInertia[5] + cA0 * bodyA->m_invInertia[9]);
-            row[1]  = cA1 * bodyA->m_invInertia[2] +
-                      (cA2 * bodyA->m_invInertia[6] + cA0 * bodyA->m_invInertia[10]);
+    JacobianVector armA;
+    JacobianVector armB;
+    SubtractInto(armA, pivotA, *(const JacobianVector*)bodyA->m_centerOfMass);
+    SubtractInto(armB, pivotB, *(const JacobianVector*)bodyB->m_centerOfMass);
+    {
+        JacobianVector arm;
+        CrossInto(arm, armA, direction);
+        if (bodyA->m_useInvInertia) {
+            CopyInto(row[1], arm);
         } else {
-            row[-1] = cA0;
-            row[0]  = cA1;
-            row[1]  = cA2;
+            RotateArm(row[1], (const JacobianVector*)bodyA->m_invInertia, arm);
+            row[1].w = 0.0f;
         }
-        row[2] = 0.0f;
-
-        hkReal cB0 = rB1 * basis[0] - rB2 * basis[-1];
-        hkReal cB1 = rB2 * basis[-2] - rB0 * basis[0];
-        hkReal cB2 = rB0 * basis[-1] - rB1 * basis[-2];
-
-        if (bodyB->m_useInvInertia == 0) {
-            row[3] = cB0 * bodyB->m_invInertia[0] +
-                     (cB1 * bodyB->m_invInertia[4] + cB2 * bodyB->m_invInertia[8]);
-            row[4] = cB0 * bodyB->m_invInertia[1] +
-                     (cB1 * bodyB->m_invInertia[5] + cB2 * bodyB->m_invInertia[9]);
-            row[5] = cB0 * bodyB->m_invInertia[2] +
-                     (cB1 * bodyB->m_invInertia[6] + cB2 * bodyB->m_invInertia[10]);
-            row[6] = 0.0f;
+    }
+    {
+        JacobianVector arm;
+        CrossInto(arm, direction, armB);
+        if (bodyB->m_useInvInertia) {
+            CopyInto(row[2], arm);
         } else {
-            row[3] = cB0;
-            row[4] = cB1;
-            row[5] = cB2;
-            row[6] = 0.0f;
+            RotateArm(row[2], (const JacobianVector*)bodyB->m_invInertia, arm);
+            row[2].w = 0.0f;
         }
+    }
+}
+static __forceinline float LengthOf(const JacobianVector& v)
+{
+    return sqrtf(v.x * v.x + (v.y * v.y + v.z * v.z));
+}
+// out = a + (b - a) * t
+static __forceinline void InterpolateInto(JacobianVector& out, const JacobianVector& a, const JacobianVector& b, const float t)
+{
+    const float s = 1.0f - t;
+    float sum = t * b.x;
+    sum += s * a.x;
+    out.x = sum;
+    out.y = s * a.y + t * b.y;
+    out.z = s * a.z + t * b.z;
+    out.w = s * a.w + t * b.w;
+}
+// The right-hand sides of the three linear rows: errors * factor.
+static __forceinline void SetScaledErrors(JacobianVector* rows, const JacobianVector& errors, double factor)
+{
+    for (int i = 0; i < 3; ++i)
+        rows[3 * i].w = (float)((&errors.x)[i] * factor);
+}
 
-        count--;
-        hkReal invMass = ((bodyB->m_cfmScalar + bodyA->m_cfmScalar) + _HK_REAL_EPSILON) +
-            ((((row[5] * row[5]) * bodyB->m_invInertia[2] +
-               (row[1] * row[1]) * bodyA->m_invInertia[2]) +
-              ((row[4] * row[4]) * bodyB->m_invInertia[1] +
-               (row[0] * row[0]) * bodyA->m_invInertia[1])) +
-             ((row[3] * row[3]) * bodyB->m_invInertia[0] +
-              (row[-1] * row[-1]) * bodyA->m_invInertia[0]));
-        row[6] = invMass;
-        row[2] = f1 / invMass;
+// Builds the three rows of a ball and socket joint. When the pivots are further apart than maxError allows, the rows are
+// rebuilt with pivots pulled towards the bodies' centres of mass, and the errors are scaled down by the same factor.
+// @ 0x010acbf0
+extern "C" void hkStabilizedBallSocketConstraintBuildJacobian(const JacobianVector& pivotA, const JacobianVector& pivotB, hkReal maxError,
+                                                              const hkConstraintCore* in, hkJacobian* out)
+{
+    JacobianVector* row = (JacobianVector*)out->m_cursor;
+    const hkMassAndVelocity* const bodyA = in->m_bodyA;
+    const hkMassAndVelocity* const bodyB = in->m_bodyB;
+    hk3dLinearConstraintBuildJacobian(pivotA, pivotB, in, out);
 
-        row[-2] = ((pB2 - pA2) * basis[0] +
-                   ((pB1 - pA1) * basis[-1] + (pB0 - pA0) * basis[-2])) * f2;
-
-        row += 0xc;
-        basis += 4;
-        rowBase = thisRow + 0xc;
-    } while (--remaining != 0);
-
-    // (the do/while above runs exactly 3 times; see the count handling)
+    JacobianVector error;
+    error.x = row[0].w;
+    error.y = row[3].w;
+    error.z = row[6].w;
+    const float length = LengthOf(error);
+    const float maxLength = maxError * in->m_f14;
+    if (length > maxLength) {
+        const float factor = sqrtf(sqrtf(maxLength / length));
+        JacobianVector stabilizedA;
+        InterpolateInto(stabilizedA, *(const JacobianVector*)bodyA->m_centerOfMass, pivotA, factor);
+        JacobianVector stabilizedB;
+        InterpolateInto(stabilizedB, *(const JacobianVector*)bodyB->m_centerOfMass, pivotB, factor);
+        JacobianVector separation;
+        SubtractInto(separation, stabilizedB, stabilizedA);
+        const JacobianVector* axis = g_015b9b20;
+        for (int i = 0; i < 3; ++i) {
+            const hkReal virtualMassFactor = in->m_f18;
+            const hkReal rhsFactor = in->m_f14;
+            BuildStabilizedRow(row, stabilizedA, stabilizedB, *axis, bodyA, bodyB);
+            const float diagonal = RowDiagonalSum(row, bodyA, bodyB);
+            row[2].w = diagonal;
+            row[1].w = virtualMassFactor / diagonal;
+            row[0].w = AxisDot(&separation.x, &axis->x) * rhsFactor;
+            row += 3;
+            ++axis;
+        }
+        SetScaledErrors(row - 9, error, factor);
+    }
 }
 
 // Header of a chain schema: size and type word, link count, two user words, then n + 1 accumulator offsets.

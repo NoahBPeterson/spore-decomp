@@ -3749,61 +3749,36 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
 
     ((cSPUIMinimapWin_s00e0_f050*)m_minimap)->RemoveIcon((uint32_t)citizen, 1, 0);
 
-    // Build the icon description on the stack.
-    IconDef_s00cc_c190 icon;
+    IconDef icon;
     icon.mColor = 0;
     icon.mPos.x = 0.0f;
     icon.mPos.y = 0.0f;
-    icon.mPos.z = g_iconTint;
-    icon.mKind  = 0x2000;
-    icon.mRef   = 0;
-    icon.mScale = 0.0f;
-    icon.mPad1c = 0;
-    icon.mPad20 = 0;
-
-    // Pack the citizen's normalised tint into a packed RGB colour.
-    {
-        float* rgb = ((Fn_fp_v)VTSLOT(citizen, 0xe0))(citizen);
-        u32 r = (u32)(rgb[0] * g_iconChanScale);
-        u32 g = (u32)(rgb[1] * g_iconChanScale);
-        u32 b = (u32)(rgb[2] * g_iconChanScale);
-        icon.mColor = ((((r | 0xffffff00u) << 8) | (g & 0xff)) << 8) | (b & 0xff);
-    }
-
-    // Position from the citizen's embedded spatial object.
-    {
-        Vector3f* pos = ((Fn_v3_v)VTSLOT(At(citizen, 0xc0), 0x2c))(At(citizen, 0xc0));
-        icon.mPos = *pos;
-    }
-
-    // Track the citizen in the local auto-refcount slot.
-    if (citizen != icon.mRef) {
-        ((Fn_void_v)VTSLOT(citizen, 0x00))(citizen);       // add ref
-        void* old = icon.mRef;
-        icon.mRef = citizen;
-        if (old != 0)
-            ((Fn_void_v)VTSLOT(old, 0x04))(old);           // release old
-    }
+    icon.mPos.z = -1.0f;
+    icon.mOwner.mPtr = 0;
+    icon.mRadius = 0.0f;
+    icon.mExtra1C = 0;
+    icon.mExtra20 = 0;
+    icon.mKind = 0x2000;
+    icon.mColor = PackIconColor(IconTint(((TribeCitizen_s00cc_9e20*)citizen)->GetIDColor()));
+    icon.mPos = *((TribeCitizen_s00cc_9e20*)citizen)->mSpatial.pv11();
+    icon.mOwner = (IWinText*)citizen;
 
     // Register the citizen in the tribe tree when its placement is valid.
     if (((Fn_c_v)VTSLOT(At(citizen, 0xc0), 0x58))(At(citizen, 0xc0)) != 0) {
         if (m_posse != 0) {
-            ((Fn_void_v)VTSLOT(citizen, 0x00))(citizen);
-            void* found = 0;
-            FUN_00e5c780_s00cc_c190(&m_tree, &found, citizen);
-            ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
-            if (found == m_tree.mAnchor) {
+            uint32_t key = (uint32_t)citizen;
+            AddRefOf(citizen);
+            TreeIter found = ((EffectTree*)&m_tree)->Find(&key);
+            ReleaseOf(citizen);
+            if (found.mpNode == (CitizenNode*)&m_tree.mAnchor) {
                 ((TribeStrategy_s00cc_8ed0*)m_posse)->FUN_00cc8ed0((EntityRef*)citizen);
 
-                void* ref = 0;
-                ((IRefCountPtr*)&ref)->IRefCountPtr::IRefCountPtr((IRefCount*)citizen);
+                port_00ccc070::Value value = { (int)citizen, 0, 0 };
+                IRefCountPtr ref((IRefCount*)citizen);
 
-                void* node = ((EffectTree*)&m_tree)->FindOrInsert((uint32_t*)&citizen);
-                *(void**)node = citizen;
-                *(u32*)((char*)node + 4) = 0;
-                *(u32*)((char*)node + 8) = 0;
-                if (citizen != 0)
-                    ((Fn_void_v)VTSLOT(citizen, 0x04))(citizen);
+                *(port_00ccc070::Value*)((EffectTree*)&m_tree)->FindOrInsert((uint32_t*)&ref.mp) = value;
+                if (ref.mp)
+                    ref.mp->Release();
 
                 ((cTribeDisplayStrategy*)this)->SetCreaturePosseIcon(citizen, ((SP::cSPCreatureCitizen*)citizen)->GetSpecializedTool());
             }
@@ -3811,11 +3786,11 @@ void cTribeDisplayStrategy_s00cc_c190::NoteTribeMemberAdded(void* citizen)
         icon.mKind |= 8;
     }
 
-    FUN_00e10580(m_minimap, citizen, &icon, 0, 0);
+    ((Gfx70*)m_minimap)->AddIcon(citizen, &icon, 0, 0);
     ((TribeStrategy_s00cc_8ed0*)this)->FUN_00cc9460((TribeObj*)((SP::cSPCreatureCitizen*)citizen)->GetTribe());
 
-    if (icon.mRef != 0)
-        ((Fn_void_v)VTSLOT(icon.mRef, 0x04))(icon.mRef);
+    if (icon.mOwner.mPtr != 0)
+        icon.mOwner.mPtr->pv1();
 }
 
 // @ 0x00ccc640

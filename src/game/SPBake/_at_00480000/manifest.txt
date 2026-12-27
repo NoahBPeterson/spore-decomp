@@ -23,3 +23,4 @@
 ../src/game/SPBake/_at_00480000.cpp  ?Resume@RotationBall_s0048_34d0@@QAE?AUcSPVector3_s0048_34d0@@XZ  004834d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?ResetPreviousPositionsInternal@cSPEditorLimbStructure@SP@@QAEXPAVcSPEditorLimbJoint@2@@Z  0048bfc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_00480000.cpp  ?SetPreviousPositionsInternal@cSPEditorLimbStructure@SP@@QAEXPAVcSPEditorLimbJoint@2@@Z  0048c050  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPBake/_at_00480000.cpp  ?GetUpperDirection@cSPEditorLimbJoint_s0048_7850@SP@@QAE?AUcSPVector3@@H@Z  00487e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

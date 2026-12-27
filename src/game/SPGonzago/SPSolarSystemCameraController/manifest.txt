@@ -48,3 +48,4 @@
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?FUN_010171b0@cSPCameraControllerSolarSystem@@QAEXM@Z  010171b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?b670@UFO@@QAEXM@Z  0101b670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?aea0@UFO@@QAEXM@Z  0101aea0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSolarSystemCameraController.cpp  ?b160@UFO@@QAEXMM@Z  0101b160  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
