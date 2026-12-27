@@ -4108,6 +4108,8 @@ public:
     void* mpTargetEntry;                        // 0x04
     uint8_t mPad008[0x14];                      // 0x08
     float mfStimulusValue;                      // 0x1c
+    uint8_t mPad020[0x04];                      // 0x20
+    float mfStimulusWeight;                     // 0x24
 };
 struct cStimulusContext {
     uint8_t mPad000[0x2d];                      // 0x000
@@ -16565,72 +16567,82 @@ float __cdecl FUN_00d8cab0(cAICreature* c, int, int, int, cStimuli_s00d8_bd30* s
     return 0.0f;
 }
 
+struct cLocomotiveView_00d8cbb0 {
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14();
+    virtual void s18(); virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c();
+    virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c(); virtual void s40(); virtual void s44();
+    virtual void s48(); virtual void s4c(); virtual void s50(); virtual void s54();
+    virtual bool IsPresent();            // +0x58
+};
+struct cNeighbourWalk_00d8cbb0 : cNeighbourIterator {
+    cNeighbourWalk_00d8cbb0(void** first, void** last)
+    {
+        mpCurrent = first;
+        mpEnd = last;
+        if (mpCurrent != mpEnd && !mFilter.IsValid((cNeighbourEntry*)*mpCurrent))
+            Advance();
+    }
+    void Next()
+    {
+        do {
+            ++mpCurrent;
+        } while (mpCurrent != mpEnd && !mFilter.IsValid((cNeighbourEntry*)*mpCurrent));
+    }
+};
+// The creature's bases as far as this function converts to them (a base conversion compiles to lea, a member's address to add).
+struct cCreatureNounBase { uint8_t mPad000[0xc0]; };
+struct cCreatureLocomotiveBase { uint8_t mPad000[0x4e8]; };                                   // +0x0c0
+struct cCreatureCombatantBase { void* mpVtable; };                                           // +0x5a8
+struct cCreatureBases : cCreatureNounBase, cCreatureLocomotiveBase, cCreatureCombatantBase {};
+static inline float BodyDistance(cCreatureLocomotiveBase* a, cCreatureLocomotiveBase* b)
+{
+    return ::ComputeBodyDistance((::cSpatialObject*)a, (::cSpatialObject*)b, 1);
+}
+static inline cCreature_s00d8_cbb0* ToCreature_00d8cbb0(cCreature_s00d8_cbb0* noun)
+{
+    return noun != 0 && noun->GetTypeId() == 0x018eb4b7 ? noun : 0;
+}
+
 // @ 0x00d8cbb0
 float StimulusProbe_Neighbour(cCreature_s00d8_cbb0* pCreature, int nUnused1, int nUnused2, uint32_t nFlags, cBehaviorStimuli_s00d8_cbb0* pStimuli, uint8_t* pbFlag)
 {
-    if (pCreature->mnBehaviourState != 1)
-        return 0.0f;
-
-    if ((nFlags & 0x408) != 0) {
-        if (pCreature->IsScareable())
-            return 0.0f;
-        cGameData* pGameData = pCreature->GetGameData();
-        cCreature_s00d8_cbb0* pAvatar = ((cNounManager_s00d8_cbb0*)::SP::NounManager())->GetAvatar();
-        if (pAvatar == 0 || pAvatar->mbHidden)
-            return 0.0f;
-        if (pGameData != 0 && (pGameData->mnGameMode == 10 || pGameData->mnGameMode == 1)) {
-            cProximityQuery* pQuery =
-                ProximityQuery_Build(&pCreature->mProximityQuery, pCreature, pAvatar);
-            if (pQuery->Count() == 3)
-                return 0.0f;
+    if (pCreature->mnBehaviourState == 1) {
+        if ((nFlags & 0x408) != 0) {
+            if (!pCreature->IsScareable()) {
+                cCreature_s00d8_cbb0* const avatar = (cCreature_s00d8_cbb0*)::SP::NounManager()->GetAvatar();
+                if (avatar != 0 && !avatar->mbHidden) {
+                    cGameData* const gameData = pCreature->GetGameData();
+                    if (!(gameData != 0 && (gameData->mnGameMode == 10 || gameData->mnGameMode == 1)
+                          && ProximityQuery_Build(&pCreature->mProximityQuery, pCreature, avatar)->Count() == 3)) {
+                        if (pStimuli != 0)
+                            StimuliAny(pStimuli);
+                        *pbFlag = 1;
+                        pStimuli->mpTargetEntry = static_cast<cCreatureCombatantBase*>((cCreatureBases*)avatar);
+                        return 1.0f;
+                    }
+                }
+            }
+        } else {
+            const bool cooldownExpired = pCreature->mbStimulusCooldown != 0 && !pCreature->mpAnimationController->TestFlag(0x200);
+            cNeighbourWalk_00d8cbb0 iterator(pCreature->mpNeighboursBegin, pCreature->mpNeighboursEnd);
+            for (; iterator.mpCurrent != iterator.mpEnd; iterator.Next()) {
+                cNeighbourEntry* const entry = (cNeighbourEntry*)*iterator.mpCurrent;
+                if (!(entry->mbFlag4 != 0 || entry->mbFlag5 != 0) || !((cLocomotiveView_00d8cbb0*)&entry->mpCreature->mLocomotive)->IsPresent())
+                    continue;
+                cCreature_s00d8_cbb0* other;
+                if (!entry->mpCreature->mbHidden && (other = ToCreature_00d8cbb0(entry->mpCreature)) != 0
+                    && (cooldownExpired || BodyDistance((cCreatureBases*)pCreature, (cCreatureBases*)other) < gStimulusRange)) {
+                    pCreature->mbStimulusCooldown = 0;
+                    ((::State1c*)pCreature->mpAnimationController)->Add(0x200, gStimulusValue, 0, 0);
+                    if (pStimuli != 0)
+                        StimuliAny(pStimuli);
+                    *pbFlag = 1;
+                    pStimuli->mpTargetEntry = static_cast<cCreatureCombatantBase*>((cCreatureBases*)other);
+                    pStimuli->mfStimulusWeight = gStimulusValue;
+                    return 1.0f;
+                }
+            }
         }
-        if (pStimuli != 0)
-            pStimuli->GetAny();
-        *pbFlag = 1;
-        pStimuli->mpTargetEntry = &pAvatar->mStimulusTarget;
-        return 1.0f;
-    }
-
-    bool bCooldownExpired = false;
-    if (pCreature->mbStimulusCooldown != 0) {
-        cAnimationController* pController = pCreature->mpAnimationController;
-        if (!pController->TestFlag(0x200))
-            bCooldownExpired = true;
-    }
-
-    cNeighbourIterator iterator;
-    iterator.mpCurrent = pCreature->mpNeighboursBegin;
-    iterator.mpEnd = pCreature->mpNeighboursEnd;
-    if (iterator.mpCurrent == iterator.mpEnd)
-        return 0.0f;
-    if (!iterator.mFilter.IsValid((cNeighbourEntry*)*iterator.mpCurrent))
-        iterator.Advance();
-
-    while (iterator.mpCurrent != iterator.mpEnd) {
-        cNeighbourEntry* pEntry = (cNeighbourEntry*)*iterator.mpCurrent;
-        cCreature_s00d8_cbb0* pOther = pEntry->mpCreature;
-        if ((pEntry->mbFlag4 != 0 || pEntry->mbFlag5 != 0)
-            && pOther->IsScareable()
-            && !pOther->mbHidden
-            && pOther->GetTypeId() == 0x018eb4b7
-            && (bCooldownExpired
-                || ::ComputeBodyDistance((::cSpatialObject*)&pCreature->mLocomotive, (::cSpatialObject*)&pOther->mLocomotive, 1)
-                       < gStimulusRange)) {
-            pCreature->mbStimulusCooldown = 0;
-            pCreature->mpAnimationController->SetFlag(0x200, gStimulusValue, 0, 0);
-            if (pStimuli != 0)
-                pStimuli->GetAny();
-            *pbFlag = 1;
-            pStimuli->mpTargetEntry = &pOther->mStimulusTarget;
-            pStimuli->mfStimulusValue = gStimulusValue;
-            return 1.0f;
-        }
-
-        do {
-            ++iterator.mpCurrent;
-            if (iterator.mpCurrent == iterator.mpEnd)
-                return 0.0f;
-        } while (!iterator.mFilter.IsValid((cNeighbourEntry*)*iterator.mpCurrent));
     }
     return 0.0f;
 }
