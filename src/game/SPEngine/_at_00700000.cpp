@@ -755,7 +755,16 @@ struct ARc {
     IRc* mp;
     ARc() : mp(0) {}
     ~ARc() { if (mp) mp->Release(); }
-    ARc& Assign(void* p);   // 0x00b5f950
+    __declspec(noinline) ARc& operator=(IRc* p)   // 0x00b5f950
+    {
+        if (p != mp) {
+            IRc* const old = mp;
+            if (p) p->AddRef();
+            mp = p;
+            if (old) old->Release();
+        }
+        return *this;
+    }
 };
 struct W4f60 {
     virtual void w0(); virtual void w1(); virtual void w2(); virtual void w3();
@@ -769,50 +778,27 @@ struct W4f60 {
 // @ 0x00704dc0
 bool W4f60::CreateAsset(void** out, int type, int param_3)
 {
-    (void)param_3;
-    void* p = 0;
-    switch (type + 0xfc1bde17) {
-    case 0: {
-        DerB* q = (DerB*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerB();
-        p = q;
-        break;
-    }
-    case 1: {
-        DerC* q = (DerC*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerC();
-        p = q;
-        break;
-    }
-    case 2: {
-        DerD* q = (DerD*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerD();
-        p = q;
-        break;
-    }
-    case 3: {
-        DerE* q = (DerE*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerE();
-        p = q;
-        break;
-    }
-    case 4: {
-        DerF* q = (DerF*)::operator new[](0x30, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerF();
-        p = q;
-        break;
-    }
-    case 6: {
-        DerG* q = (DerG*)::operator new[](0x2c, "RenderAsset", 0, 0, 0, 0);
-        if (q) new (q) DerG();
-        p = q;
-        break;
-    }
-    default:
-        return false;
-    }
     ARc local;
-    local.Assign(p);
+    switch (type + 0xfc1bde17) {
+    case 0:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerB();
+        break;
+    case 3:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerC();
+        break;
+    case 4:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerD();
+        break;
+    case 6:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerE();
+        break;
+    case 1:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerF();
+        break;
+    case 2:
+        local = (IRc*)new ("RenderAsset", 0, 0, 0, 0) DerG();
+        break;
+    }
     if (local.mp != 0) {
         *out = local.mp;
         local.mp->AddRef();

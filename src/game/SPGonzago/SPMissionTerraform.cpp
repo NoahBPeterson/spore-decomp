@@ -6,6 +6,7 @@
 #include "SP/cGameNounManager.h"
 #include "SP/cSPMission.h"
 #include "SP/cPlanet.h"
+#include "SP/cCityData.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cITerrainSphere.h"
 #include "EA/Variant.h"
@@ -688,200 +689,152 @@ void Mission::FUN_00c61570()
     ((SP::cSPMission_s00c4_6ab0*)this)->FUN_00c471c0();
 }
 
+extern "C" const float g_13f9428;                           // 0x013f9428 (0.001f)
+// A vector of pointers as the stage update walks it: the colonies of a planet record (+0x15c) and the cities of a colony.
+struct cPointers_s00c615c0 { Mission** mpBegin; Mission** mpEnd; int size() const { return (int)(mpEnd - mpBegin); } };
+struct cPaletteItem_s00c615c0 {
+    uint8_t pad0000[0x1fd4];
+    float mValueA;                                           // +0x1fd4
+    float mValueB;                                           // +0x1fd8
+};
+static inline void SetState_s00c615c0(cSPMissionObj1f5* pMission, uint32_t state)
+{
+    if (pMission->mTerraformState != state) {
+        if (pMission->mMissionTypeKey == 0xd85005e9)
+            ((Mission*)pMission)->FUN_00c61390(state == 3);
+        pMission->mTerraformState = state;
+        ((cSPMission_s00c4_7a10*)pMission)->TriggerUIUpdate();
+    }
+}
+
 // @ 0x00c615c0
 int cSPMissionObj1f5::FUN_00c615c0(int deltaMs)
 {
-    int rc = FUN_00c478b0(deltaMs);
-    int st;
-    bool needRefresh = false;
-
-    if (rc != 3)
-        return rc;
-
-    if (VTC(this, 0xf8) == 0) {
-        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (SP::GetActivePlanet() == planet) {
-            int f = ((Mission*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70fb0();
-            int score = GetTargetTerraformScore();
-            st = *(int*)((char*)this + 0x1f0);
-            if (st != 0 && score > f) {
-                if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    ((Mission*)this)->FUN_00c61390(0);
-                *(int*)((char*)this + 0x1f0) = 0;
-                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-            } else if (st != 1 && IsStageOneComplete()) {
-                if (*(int*)((char*)this + 0x1f0) != 1) {
-                    if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        ((Mission*)this)->FUN_00c61390(0);
-                    *(int*)((char*)this + 0x1f0) = 1;
-                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+    int result = FUN_00c478b0(deltaMs);
+    if (result == 3) {
+        if (!VTC(this, 0xf8)) {
+            void* planet = GetTargetPlanet();
+            if (SP::GetActivePlanet() == planet) {
+                int goal = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+                int score = GetTargetTerraformScore();
+                if (mTerraformState != 0 && goal < score) {
+                    SetState_s00c615c0(this, 0);
+                } else if (mTerraformState != 1 && IsStageOneComplete()) {
+                    SetState_s00c615c0(this, 1);
+                    ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
+                } else if (mMissionTypeKey == 0xd85005e9 && mTerraformState != 2 && IsStageTwoComplete()) {
+                    SetState_s00c615c0(this, 2);
+                    ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
                 }
-                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
-            } else if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
-                       st != 2 && IsStageTwoComplete()) {
-                if (*(int*)((char*)this + 0x1f0) != 2) {
-                    if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        ((Mission*)this)->FUN_00c61390(0);
-                    *(int*)((char*)this + 0x1f0) = 2;
-                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-                }
-                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
             }
         }
-    }
-
-    switch (*(int*)((char*)this + 0x1f0)) {
-    case 0: {
-        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (SP::GetActivePlanet() == planet && GetUniverseContext() == 0) {
-            int f = ((Mission*)((SP::cSPMission*)this)->GetTargetPlanet())->FUN_00c70fb0();
-            int score = GetTargetTerraformScore();
-            if (score > f) {
-                if (*(int*)((char*)this + 0x78) == (int)0xd85005e9 &&
-                    *(uint8*)((char*)this + 0x1f4) == 0) {
-                    if (!Check()) {
-                        void* body = ((SP::cSPOLDPaletteItemUIDragAndBuy*)((SP::cSPMission*)this)->GetTargetPlanet())->GetPaletteItem();
-                        if (body != 0 &&
-                            *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd4) &&
-                            *(float*)0x013f9428 >= *(float*)((char*)body + 0x1fd8)) {
-                            *(uint8*)((char*)this + 0x1f4) = 1;
+        ResourceKey plantA, plantB, plantC, animalA, animalB, animalC;
+        switch (mTerraformState) {
+        case 0: {
+            void* planet = GetTargetPlanet();
+            if (SP::GetActivePlanet() == planet && GetUniverseContext() == 0) {
+                int goal = ((Mission*)GetTargetPlanet())->FUN_00c70fb0();
+                int score = GetTargetTerraformScore();
+                if (goal < score) {
+                    if (mMissionTypeKey == 0xd85005e9 && !mFlag1F4 && !Check()) {
+                        cPaletteItem_s00c615c0* pItem = (cPaletteItem_s00c615c0*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem();
+                        if (pItem != 0 && pItem->mValueA <= g_13f9428 && pItem->mValueB <= g_13f9428) {
+                            mFlag1F4 = true;
                             ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
                         }
                     }
+                } else {
+                    SetState_s00c615c0(this, 1);
+                    ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
                 }
-            } else {
-                if (*(int*)((char*)this + 0x1f0) != 1) {
-                    if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                        ((Mission*)this)->FUN_00c61390(0);
-                    *(int*)((char*)this + 0x1f0) = 1;
-                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-                }
-                ((cSPMission_s00c4_5860*)this)->RemoveToolVector1bc();
             }
-        }
-        if (*(uint8*)((char*)this + 0x1f4) != 0 && Check()) {
-            *(uint8*)((char*)this + 0x1f4) = 0;
-            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-        }
-        break;
-    }
-    case 1: {
-        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (SP::GetActivePlanet() != planet)
-            break;
-        int score = GetTargetTerraformScore();
-        ResourceKey k1, k2, k3;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k1, score, 0x6d60a1cc, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k2, score, 0x029c388a, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&k3, score, 0x3a8be428, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-
-        if (*(int*)((char*)this + 0x78) != (int)0xd85005e9) {
-            needRefresh = true;
-            break;
-        }
-        if (*(int*)((char*)this + 0x1f0) != 2) {
-            ((Mission*)this)->FUN_00c61390(0);
-            *(int*)((char*)this + 0x1f0) = 2;
-            ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-        }
-        ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
-        break;
-    }
-    case 2: {
-        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (SP::GetActivePlanet() != planet)
-            break;
-        int score = GetTargetTerraformScore();
-        ResourceKey k1, k2, k3;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k1, score, 0, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&k2, score, 1, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-        if (!EA::ResourceMan::operator!=(
-                (const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&k3, score, 0),
-                *(const EA::ResourceMan::Key*)0x01693170))
-            break;
-
-        if (*(int*)((char*)this + 0x78) == (int)0xd85005e9) {
-            void* p = ((SP::cSPMission*)this)->GetTargetPlanet();
-            int civs = *(int*)((char*)p + 0x13c);
-            if (((Mission*)SP::GetPlayerEmpire())->FUN_00c308e0(civs)) {
-                if (*(int*)((char*)this + 0x1f0) == 3)
-                    break;
-                if (*(int*)((char*)this + 0x78) == (int)0xd85005e9)
-                    ((Mission*)this)->FUN_00c61390(1);
-                *(int*)((char*)this + 0x1f0) = 3;
-                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-                break;
-            }
-        }
-        needRefresh = true;
-        break;
-    }
-    case 3: {
-        void* planet = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (SP::GetActivePlanet() != planet)
-            break;
-        void* tp = ((SP::cSPMission*)this)->GetTargetPlanet();
-        if (*(uint8*)((char*)this + 0x1f5) == 0) {
-            void* civs = (void*)*(int*)((char*)tp + 0x13c);
-            void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
-            if (SP::HasColony(civs, owner, 0) != 0) {
-                *(uint8*)((char*)this + 0x1f5) = 1;
+            if (mFlag1F4 && Check()) {
+                mFlag1F4 = false;
                 ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
             }
             break;
         }
-        {
-            char* civVec = (char*)*(int*)((char*)tp + 0x13c);
-            void* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
-            if (SP::HasColony(civVec, owner, 0) == 0) {
-                *(uint8*)((char*)this + 0x1f5) = 0;
-                ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
-                break;
-            }
-            int n = (*(int*)(civVec + 0x160) - *(int*)(civVec + 0x15c)) >> 2;
-            char found = 0;
-            for (int i = 0; i < n; i++) {
-                Mission* civ = *(Mission**)(*(int*)(civVec + 0x15c) + i * 4);
-                void* owner2 = ((SP::cSPMission*)this)->GetOwnerEmpire();
-                int eid = *(int*)((char*)owner2 + 0x84);
-                if (((EA::ResourceMan::DatabasePackedFile*)civ)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags() == eid) {
-                    int* cities = (int*)civ->FUN_005c65e0();
-                    int nc = (cities[1] - cities[0]) >> 2;
-                    for (int j = 0; j < nc; j++) {
-                        Mission* city = *(Mission**)(cities[0] + j * 4);
-                        int nb = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
-                        char* link = *(char**)((char*)city + 0x7c) + 0x34;
-                        for (int k = 0; k < nb; k++) {
-                            if (*(int*)link == 0x018ea2cc)
-                                found = 1;
-                            link += 0x38;
-                        }
-                        ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+        case 1: {
+            void* planet = GetTargetPlanet();
+            if (SP::GetActivePlanet() == planet) {
+                int score = GetTargetTerraformScore();
+                if (EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&plantA, score, 0x6d60a1cc, 0), (const EA::ResourceMan::Key&)kNoPlanetKey) &&
+                    EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&plantB, score, 0x29c388a, 0), (const EA::ResourceMan::Key&)kNoPlanetKey) &&
+                    EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryLevelValues(&plantC, score, 0x3a8be428, 0), (const EA::ResourceMan::Key&)kNoPlanetKey)) {
+                    if (mMissionTypeKey == 0xd85005e9) {
+                        SetState_s00c615c0(this, 2);
+                        ((cSPMission_s00c4_5860*)this)->RemoveToolVector1a8();
+                    } else {
+                        ((Mission*)this)->FUN_00c61570();
                     }
                 }
             }
-            needRefresh = found != 0;
+            break;
         }
-        break;
+        case 2: {
+            void* planet = GetTargetPlanet();
+            if (SP::GetActivePlanet() == planet) {
+                int score = GetTargetTerraformScore();
+                if (EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&animalA, score, 0, 0), (const EA::ResourceMan::Key&)kNoPlanetKey) &&
+                    EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryFaceValues(&animalB, score, 1, 0), (const EA::ResourceMan::Key&)kNoPlanetKey) &&
+                    EA::ResourceMan::operator!=((const EA::ResourceMan::Key&)*((cTerraformingManager*)SP::TerraformingManager())->QueryValue(&animalC, score, 0), (const EA::ResourceMan::Key&)kNoPlanetKey)) {
+                    if (mMissionTypeKey == 0xd85005e9) {
+                        void* star = GetTargetPlanet()->mpStarRecord;
+                        if (((Mission*)SP::GetPlayerEmpire())->FUN_00c308e0((int)star))
+                            SetState_s00c615c0(this, 3);
+                        else
+                            ((Mission*)this)->FUN_00c61570();
+                    } else {
+                        ((Mission*)this)->FUN_00c61570();
+                    }
+                }
+            }
+            break;
+        }
+        case 3: {
+            void* active = GetTargetPlanet();
+            if (SP::GetActivePlanet() == active) {
+                cPlanetStarRecord_s00c61070* planet = GetTargetPlanet();
+                if (mFlag1F5) {
+                    void* star = planet->mpStarRecord;
+                    if (!SP::HasColony(star, ((SP::cSPMission*)this)->GetOwnerEmpire(), 0)) {
+                        mFlag1F5 = false;
+                        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+                        break;
+                    }
+                    bool found = false;
+                    const cPointers_s00c615c0& civs = *(const cPointers_s00c615c0*)((char*)planet->mpStarRecord + 0x15c);
+                    for (int i = 0, civCount = civs.size(); i < civCount; i++) {
+                        Mission* civ = civs.mpBegin[i];
+                        SP::cEmpire* owner = ((SP::cSPMission*)this)->GetOwnerEmpire();
+                        int empireId = *(int*)((char*)owner + 0x84);
+                        if (((EA::ResourceMan::DatabasePackedFile*)civ)->EA::ResourceMan::DatabasePackedFile::GetAccessFlags() == empireId) {
+                            const cPointers_s00c615c0& cities = *(const cPointers_s00c615c0*)civ->FUN_005c65e0();
+                            int cityCount = cities.size();
+                            for (int j = 0; j < cityCount; j++) {
+                                Mission* city = cities.mpBegin[j];
+                                int buildingCount = ((SP::cCityData_s00fe_ff80*)city)->GetNumBuildings();
+                                for (int k = 0; k < buildingCount; k++) {
+                                    if (((SP::cCityData*)city)->mBuilding[k].mClassId == 0x18ea2cc)
+                                        found = true;
+                                }
+                                ((SP::cCityData_s00fe_ff80*)city)->GetNumTurrets();
+                            }
+                        }
+                    }
+                    if (found)
+                        ((Mission*)this)->FUN_00c61570();
+                } else {
+                    void* star = GetTargetPlanet()->mpStarRecord;
+                    if (SP::HasColony(star, ((SP::cSPMission*)this)->GetOwnerEmpire(), 0)) {
+                        mFlag1F5 = true;
+                        ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+                    }
+                }
+            }
+            break;
+        }
+        }
     }
-    }
-
-    if (needRefresh)
-        ((Mission*)this)->FUN_00c61570();
-    return rc;
+    return result;
 }
