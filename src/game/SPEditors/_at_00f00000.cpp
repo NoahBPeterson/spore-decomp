@@ -1170,7 +1170,6 @@ void FUN_00efccd0(SpatialObject_efccd0*);
 float FUN_00efcb40(void*);
 extern float g_015ad2ac;
 extern float g_01471064;
-void   __fastcall FUN_00efe930(void* self, int dummy, void* p);         // 0x00efe930
 extern uint8_t g_015ad35c;                                 // 0x015ad35c
 void*  __cdecl f_00eec0d0(void* node);                   // 0x00eec0d0
 void*  __cdecl GetHandleProps(void* handle);               // 0x00b18e00
@@ -10063,7 +10062,6 @@ __forceinline void cScenarioTutorialsChecklistUI_s00f0bb90::ToggleHint(int a, in
 __forceinline void* ScenarioTutorials_GetActive() { return reinterpret_cast<void*>(FUN_00efc520()); }
 __forceinline void UI::F_efcde0() { FUN_00efcde0(this); }
 extern "C" __forceinline void __cdecl FUN_00efcec0(void* a, void* b) { FUN_00efcec0_s00efc270(a, b); }
-__forceinline void __fastcall FUN_00efe930(void* self, int, void* p) { static_cast<Scene*>(self)->SetSelectedWindow(p); }
 __forceinline char PL_s00f0_31a0::Scenario_CheckObj(void* p) { return reinterpret_cast<Scene*>(this)->FUN_00efeae0(reinterpret_cast<int>(p)); }
 __forceinline void PL_s00f0_31a0::f00610(void* p, float dt) { reinterpret_cast<UI*>(this)->SyncPlacement(reinterpret_cast<int>(p), dt); }
 __forceinline void FUN_00f077c0_s00f0bb90(IWindow_s00f0bb90* w) { FUN_00f077c0(reinterpret_cast<Box_s00f077c0*>(w)); }
