@@ -1,4 +1,5 @@
 // 0x00b2a790: lifted from retail (byte-exact); names still to be recovered.
+#include "SP/cAppModeEditorBase.h"
 #include "SP/cSPSimulatorSpaceGame.h"
 #define STANDIN_BEAMPROJECTILE
 #include "SPGonzago/StandInCallees.h"
@@ -23,7 +24,6 @@ extern "C" unsigned char g_0167e0a4[];
 extern "C" unsigned char g_0167e0a8[];
 struct C_00a1ad60 { int FUN_00a1ad60(); };
 struct C_00cb8ba0 { void FUN_00cb8ba0(unsigned int, unsigned int); };
-namespace SP { class cSPEditorPhysicsWorld; class cAppModeEditorBase { public: cSPEditorPhysicsWorld* GetPhysicsWorld(); }; }   // 0x00ff3f00
 extern "C" int __cdecl FUN_00ffbe50(...);
 struct C_0104cd50 { int FUN_0104cd50(); };
 struct C_0104f930 { int FUN_0104f930(); };
