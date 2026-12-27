@@ -1552,18 +1552,21 @@ struct cCell {
     rw::math::fpu::QuaternionTemplate<float, 0> mDesiredOrientation;   // 0x14
     char pad24[0x48 - 0x24];
     short mFlags;        // 0x48
-    char pad4a[0x4c - 0x4a];
+    short mModCount;     // 0x4a
     Vector3f mPosition;   // 0x4c
     float mRadius;       // 0x58
     Matrix3 mOrient;     // 0x5c
     char pad80[0x90 - 0x80];
     Vector3f mVelocity;   // 0x90
-    char pad9c[0xb8 - 0x9c];
+    char pad9c[0xac - 0x9c];
+    float mScaleSpeedMax;   // 0xac
+    char padb0[0xb8 - 0xb0];
     float mMass;         // 0xb8
     char padbc[0xfc - 0xbc];
     CellKey mKey;        // 0xfc
     int mType;           // 0x108
-    char pad10c[0x111 - 0x10c];
+    int mSourceID;       // 0x10c the cell that made this one
+    char mSourceIsPlayer;   // 0x110
     char mFlag111;       // 0x111
     char mFlag112;       // 0x112
     char mFlag113;       // 0x113
@@ -3011,7 +3014,7 @@ extern "C" float FUN_00e52b70(void);                                // 0x00e52b7
 extern "C" void  FUN_00e51650(void);                                // 0x00e51650 emit
 void  FUN_00e53460(int state);                                           // 0x00e53460 mission
 struct cCell_00e62340; namespace SP { void  sUIShowHealth(cCell_00e62340* cell, int v); }                   // 0x00e62340
-namespace SP { void  sPoisonNova_Start(void* cell, float dt); }                // 0x00e77d50
+namespace SP { static void sPoisonNova_Start(cCell* cell, float arg); }              // 0x00e77d50
 namespace SP { void  GridPopulate(void* a, void* b); }                    // 0x00e7c6c0
 extern "C" bool  FUN_00e509d0(int a, void* b);                      // 0x00e509d0 mode
 namespace SP { void  sOnEatEater(void* self, int b, float f); }          // 0x00e79320 sOnEatEater
@@ -11653,6 +11656,8 @@ struct cQuat {
     float x, y, z, w;
     cQuat() {}
     cQuat(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    cQuat(const cQuat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+    cQuat& operator=(const cQuat& o) { x = o.x; y = o.y; z = o.z; w = o.w; return *this; }
 };
 namespace mig59acb0 { namespace port59aed0 { __declspec(noalias) cVec3 __cdecl Rotate(const cVec3& v, const cQuat& q); } }   // 0x0059aed0
 extern "C" const float g_13eb8a0;             // 0x013eb8a0  0.25f
@@ -14113,6 +14118,65 @@ bool FUN_00e778b0(int* p)
     return true;
 }
 
+extern "C" int __cdecl FUN_00e76480(int type, int effectGroup, int level, int position, int velocity, int orientation, float arg,
+                                    float startTime, float duration, float fadeTime, int marker);   // 0x00e76480 SP::sSpawn_Start
+
+extern const float kThreeTenths;   // 0x013eb8c8
+
+static __forceinline cQuat QuatFromAxisAngle_s00e77d50(const Vector3f& axis, float angle)
+{
+    const float half = angle * 0.5f;
+    const float s = (float)sin(half);
+    const float c = (float)cos(half);
+    return cQuat(axis.x * s, axis.y * s, axis.z * s, c);
+}
+
+static __forceinline Vector3f RotateInline_s00e77d50(const Vector3f& v, const cQuat& q)
+{
+    const float xx = q.x * q.x;
+    const float yy = q.y * q.y;
+    const float zz = q.z * q.z;
+    const float xy = q.x * q.y;
+    const float xz = q.z * q.x;
+    const float yz = q.z * q.y;
+    const float wx = q.w * q.x;
+    const float wy = q.w * q.y;
+    const float wz = q.w * q.z;
+    Vector3f r;
+    r.x = 2.0f * ((xy - wz) * v.y + (wy + xz) * v.z) + (1.0f - 2.0f * (yy + zz)) * v.x;
+    r.y = 2.0f * ((yz - wx) * v.z + (wz + xy) * v.x) + (1.0f - 2.0f * (xx + zz)) * v.y;
+    r.z = 2.0f * ((wx + yz) * v.y + (xz - wy) * v.x) + (1.0f - 2.0f * (xx + yy)) * v.z;
+    return r;
+}
+static __forceinline Vector3f operator-(const Vector3f& v) { return Vector3f(-v.x, -v.y, -v.z); }
+
+// A ring of sixteen poison cells flies out from the cell.
+// @ 0x00e77d50
+namespace SP {
+static __declspec(noinline) void sPoisonNova_Start(cCell* cell, float arg)
+{
+    for (int i = 0; i < 16; i++) {
+        cQuat orientation;
+        orientation = QuatFromAxisAngle_s00e77d50((const Vector3f&)gCellAxisZ, i * gCellTwoPi / 16.0f);
+        Vector3f direction = RotateInline_s00e77d50(-(const Vector3f&)gCellAxisY, orientation);
+        Vector3f velocity = direction * 5.0f + cell->mVelocity * 1.2f;
+        int level = cell->mSourceLevel;
+        if (level == -1)
+            level = GetStageLevel(gspCellGame_s00e6_cbd0->mpLevelInfo->mField1c);
+        int spawned = FUN_00e76480(FUN_00e4cce0(4), cell->mEffectGroup, level, (int)&cell->mPosition, (int)&velocity,
+                                   (int)&orientation, arg, 0.0f, 1.0f, 0.75f, -1);
+        cCell* poison = (cCell*)gspCellGame_s00e6_cbd0->mCells.Get(spawned);
+        poison->mScaleSpeedMax = 0.0002f;
+        if (cell->mHandle == gspCellGame_s00e6_cbd0->mHandle411c) {
+            poison->mModCount++;
+            poison->mRadius = kThreeTenths;
+            poison->mSourceID = cell->mHandle;
+            poison->mSourceIsPlayer = 1;
+        }
+    }
+}
+}  // namespace SP
+
 static __forceinline const int& Max_s00e780a0(const int& a, const int& b) { return a < b ? b : a; }
 static __forceinline const int& Min_s00e780a0(const int& a, const int& b) { return b < a ? b : a; }
 
@@ -15586,7 +15650,7 @@ static __declspec(noinline) void FUN_00e7d070(int handle, int kind, float arg)
         if (definition->eat.bomb)
             FUN_00e671c0(cell);
         if (definition->eat.poisonNova)
-            SP::sPoisonNova_Start(cell, arg);
+            SP::sPoisonNova_Start((cCell*)cell, arg);
     }
     int* hp = (int*)(cell + 0x244);
     if (*hp < 6) {
