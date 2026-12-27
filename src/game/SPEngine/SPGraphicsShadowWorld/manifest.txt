@@ -34,4 +34,3 @@
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Allocate@Vec12@@QAEPAUE12@@IPAU2@0@Z  007809f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Update@cShadowWorld@SP@@QAEXXZ  00780ab0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsShadowWorld.cpp  ?Apply@ShadowWorld@@QAEXXZ  00780810  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPEngine/SPGraphicsShadowWorld.cpp  __unwindfunclet$??0RenderConvolutionShadow@@QAE@PAUShadowWorld@@H_NH@Z$0  012138e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
