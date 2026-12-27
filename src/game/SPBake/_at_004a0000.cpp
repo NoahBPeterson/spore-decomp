@@ -984,18 +984,24 @@ void AutoRefVector::Resize4(unsigned int n)
     }
 }
 
+#pragma optimize("y", off)
 // @ 0x004afc80
 void AutoRefVector::Resize4F(unsigned int n)
 {
-    unsigned int count = (unsigned int)((mpEnd - mpBegin) >> 2);
-    if (count < n) {
-        float local = g_zero;
-        ((FloatVector*)this)->DoInsertValues((float *)mpEnd, (int)(n - count), (const float *)((void**)&local));
-    }
-    else {
-        ((UIntVecOut*)this)->erase((unsigned int *)(mpBegin + n * 4), (unsigned int *)mpEnd);
+    float v_l8;
+    int dead_0_38[4];
+    int v_l16;
+    int v_l12;
+    if ((unsigned int)n > (unsigned int)((int)((int)mpEnd - (int)mpBegin) >> 2)) {
+        v_l8 = (float)(0.0f);
+        v_l16 = (int)(n - (int)((int)((int)mpEnd - (int)mpBegin) >> 2));
+        v_l12 = (int)mpEnd;
+        ((FloatVector*)this)->DoInsertValues((float *)v_l12, (unsigned int)v_l16, (float const *)((unsigned int)&v_l8));
+    } else {
+        ((UIntVecOut*)this)->erase((unsigned int *)((int)mpBegin + (n << 2)), (unsigned int *)mpEnd);
     }
 }
+#pragma optimize("", on)
 
 // ---- items of slice s004afdd0 begin (lifted, byte-exact) ----
 extern "C" int __cdecl FUN_0042dee0(...);  // 0x0042dee0

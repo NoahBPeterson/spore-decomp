@@ -1098,18 +1098,22 @@ char cPaintVarCtx::Generate()
     return 1;
 }
 
+#pragma optimize("y", off)
+__forceinline int il2c_idi_s0053eaa0(int v) { return v; }
 // @ 0x0053eaa0
 cColor32* VecAdd3(cColor32* out, const cColor32* pa, const cColor32* pb)
 {
-    uint8_t tB = (uint8_t)(pb->mB + pa->mB);
-    uint8_t tG = (uint8_t)(pb->mG + pa->mG);
-    uint8_t tR = (uint8_t)(pb->mR + pa->mR);
-    out->mB = tB;
-    out->mG = tG;
-    out->mR = tR;
-    out->mA = 0;
-    return out;
+    char dead_0;
+    unsigned char v_l7 = (unsigned char)(unsigned char)(int)il2c_idi_s0053eaa0((int)pa->mB + (int)pb->mB);
+    unsigned char v_l6_a = (unsigned char)(unsigned char)(int)il2c_idi_s0053eaa0((int)pa->mG + (int)pb->mG);
+    unsigned char v_l5_c = (unsigned char)(unsigned char)(int)il2c_idi_s0053eaa0((int)pa->mR + (int)pb->mR);
+    *(unsigned char*)(char*)out = (unsigned char)(unsigned char)v_l7;
+    *(unsigned char*)((char*)out + 1) = (unsigned char)(unsigned char)v_l6_a;
+    *(unsigned char*)((char*)out + 2) = (unsigned char)(unsigned char)v_l5_c;
+    *(unsigned char*)((char*)out + 3) = 0;
+    return (cColor32*)out;
 }
+#pragma optimize("", on)
 
 // @ 0x0053eb10
 Vector3_s53e120* cPaintVarCtx::ToLocal(Vector3_s53e120* out, uint32_t color)

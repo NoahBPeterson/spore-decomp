@@ -460,37 +460,99 @@ void FeedList::FUN_00662c70(void* objp)
     m11 = true;
     UpdateMouseFocus(1);
 }
+namespace SP { class cSPUIAssetBrowser; }
+namespace SP { SP::cSPUIAssetBrowser * AssetBrowser(); }
+namespace port_0082a500 { struct ScrollFrame { void UpdateVertical(bool); }; }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+struct il2c_vc0_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc1_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual int s16();
+};
+struct il2c_vc2_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc3_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual int s14();
+};
+struct il2c_vc4_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26();
+    virtual void s27(int);
+};
+struct il2c_vc5_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void s19(int);
+};
+struct il2c_vc6_s00662d70 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+    virtual void s21(int);
+};
 // @ 0x00662d70
 void cSPUIFeedList::Update()
 {
-    char* p = (char*)this;
-    if (!*(void**)(p + 0x34) || !*(void**)(p + 0x30)) return;
-    float* r = (*(float*(__thiscall*)(void*))Vslot(*(void**)(p + 0x30), 0x38))(*(void**)(p + 0x30));
-    float v[4];
-    v[0] = r[0]; v[1] = r[1]; v[2] = r[2]; v[3] = r[3];
-    SPUIHelpers_UpdateScrollFrameVertical(0);
-    void* w = *(void**)(p + 0x34);
-    float* ww = (float*)*(void**)((char*)w + 0x20);
-    int a = (*(int(__thiscall*)(void*))Vslot(ww, 0x40))(ww);
-    int b = (*(int(__thiscall*)(void*))Vslot(ww, 0x38))(ww);
-    *(float*)(p + 0x1c) = (float)(b - a);
-    void* inner = *(void**)((char*)*(void**)(p + 0x34) + 0x18);
-    float* ir = (*(float*(__thiscall*)(void*))Vslot(inner, 0x38))(inner);
-    v[2] = (ir[2] - ir[0]) + ir[0];
-    (*(void(__thiscall*)(void*, void*))Vslot(*(void**)(p + 0x30), 0x6c))(*(void**)(p + 0x30), v);
-    void* cli = *(void**)((char*)*(void**)(p + 0x34) + 0x20);
-    if (cli) {
-        int t1 = 0x96, t2 = 8;
-        void* ab = SP::AssetBrowser();
-        if (ab && *(void**)((char*)ab + 0x18)) {
-            ab = SP::AssetBrowser();
-            t1 = GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x2690b86e, 0x96);
-            ab = SP::AssetBrowser();
-            t2 = GetTutorialToolPrice((int)*(void**)((char*)ab + 0x18), 0x908bbe2d, 8);
+    int v_l16[4];
+    int t1002 = (int)this;
+    if ((int)mpWinScrollClientArea != 0) {
+        int t1003 = *(int*)&mpWinScrollRoot;
+        if (t1003 != 0) {
+            int t1008 = (int)((il2c_vc0_s00662d70*)t1003)->s14();
+            (*(float*)&v_l16[0]) = *(float*)t1008;
+            (*(float*)&v_l16[1]) = *(float*)((char*)t1008 + 4);
+            (*(float*)&v_l16[2]) = *(float*)((char*)t1008 + 8);
+            (*(float*)&v_l16[3]) = *(float*)((char*)t1008 + 12);
+            ((port_0082a500::ScrollFrame*)(*(int*)&mpWinScrollClientArea))->UpdateVertical(false);
+            int t1020 = *(int*)((char*)(*(int*)&mpWinScrollClientArea) + 32);
+            mMax = (float)(((int)((il2c_vc2_s00662d70*)t1020)->s14()) - ((int)((il2c_vc1_s00662d70*)t1020)->s16()));
+            int t1040 = (int)((il2c_vc3_s00662d70*)*(int*)((char*)(*(int*)&mpWinScrollClientArea) + 24))->s14();
+            float t1043 = *(float*)t1040;
+            float t1044 = *(float*)((char*)t1040 + 8);
+            _ReadWriteBarrier();
+            (*(float*)&v_l16[2]) = (float)((t1044 - t1043) + t1043);
+            ((il2c_vc4_s00662d70*)(*(int*)&mpWinScrollRoot))->s27(((int)&v_l16));
+            int t1055 = *(int*)((char*)(*(int*)&mpWinScrollClientArea) + 32);
+            if (t1055 != 0) {
+                int t1056 = 150;
+                int t1057 = 8;
+                if ((int)SP::AssetBrowser() != 0) {
+                    if (*(int*)((char*)(int)SP::AssetBrowser() + 24) != 0) {
+                        int t1067 = *(int*)((char*)(int)SP::AssetBrowser() + 24);
+                        t1056 = (int)GetTutorialToolPrice((int)t1067, 647018606, (int)t1056);
+                        int t1074 = *(int*)((char*)(int)SP::AssetBrowser() + 24);
+                        t1057 = (int)GetTutorialToolPrice((int)t1074, (int)(-1869890003), (int)t1057);
+                    }
+                }
+                ((il2c_vc5_s00662d70*)t1055)->s19(t1056);
+                ((il2c_vc6_s00662d70*)t1055)->s21(t1057);
+            }
         }
-        (*(void(__thiscall*)(void*, int))Vslot(cli, 0x4c))(cli, t1);
-        (*(void(__thiscall*)(void*, int))Vslot(cli, 0x54))(cli, t2);
     }
 }
 
@@ -551,31 +613,52 @@ char cSPUIFeedList::DoMessage(int msg, int* data)
     return 0;
 }
 
+extern "C" unsigned char g_013eb384[];
+extern "C" unsigned char g_013ec458[];
+extern "C" unsigned char g_0140014c[];
+extern "C" unsigned char g_0140015c[];
+extern "C" unsigned char g_0140016c[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00663040 { virtual void f();  __forceinline il2c_bc0_s00663040() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00663040 { virtual void f(); int m0; __forceinline il2c_bc1_s00663040(int q0) { m0 = q0; } };
+#pragma pack(pop)
 // @ 0x00663040
 void* cSPUIFeedList::Ctor()
 {
-    char* p = (char*)this;
-    *(void* volatile*)&p[4] = vtbl_IHandlerRC;
-    *(void* volatile*)&p[8] = g_13ec458;
-    *(int* volatile*)(p + 0xc) = 0;
-    *(void**)(p + 0) = &gVtC;
-    *(void**)(p + 4) = &gVtD;
-    *(void**)(p + 8) = &gVtE;
-    *(char*)(p + 0x10) = 0;
-    *(char*)(p + 0x11) = 0;
-    *(char*)(p + 0x12) = 0;
-    *(char*)(p + 0x13) = 0;
-    *(float*)(p + 0x14) = 0.0f;
-    *(float*)(p + 0x18) = 0.0f;
-    *(float*)(p + 0x1c) = 0.0f;
-    *(void**)(p + 0x20) = 0; *(void**)(p + 0x24) = 0; *(void**)(p + 0x28) = 0;
-    *(void**)(p + 0x2c) = 0; *(void**)(p + 0x30) = 0; *(void**)(p + 0x34) = 0;
-    *(void**)(p + 0x38) = 0; *(void**)(p + 0x3c) = 0; *(void**)(p + 0x40) = 0;
-    *(void**)(p + 0x4c) = 0;
-    *(void**)(p + 0x50) = 0; *(void**)(p + 0x54) = 0; *(void**)(p + 0x58) = 0;
-    *(void**)(p + 0x5c) = 0; *(void**)(p + 0x60) = 0; *(void**)(p + 0x64) = 0;
-    *(void**)(p + 0x68) = 0;
-    return p;
+    int t1003 = (int)this;
+    ((il2c_bc0_s00663040*)((char*)t1003 + 4))->il2c_bc0_s00663040::il2c_bc0_s00663040();
+    int t1004 = 0;
+    ((il2c_bc1_s00663040*)((char*)t1003 + 8))->il2c_bc1_s00663040::il2c_bc1_s00663040(t1004);
+    *(int*)t1003 = (int)g_0140016c;
+    *(int*)((char*)t1003 + 4) = (int)g_0140015c;
+    *(int*)((char*)t1003 + 8) = (int)g_0140014c;
+    *(unsigned char*)((char*)t1003 + 16) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 17) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 18) = (unsigned char)((unsigned char)t1004);
+    *(unsigned char*)((char*)t1003 + 19) = (unsigned char)((unsigned char)t1004);
+    *(float*)((char*)t1003 + 20) = (float)(float)0;
+    *(float*)((char*)t1003 + 24) = (float)(float)0;
+    *(float*)((char*)t1003 + 28) = (float)(float)0;
+    *(int*)((char*)t1003 + 32) = t1004;
+    *(int*)((char*)t1003 + 36) = t1004;
+    *(int*)((char*)t1003 + 40) = t1004;
+    *(int*)((char*)t1003 + 44) = t1004;
+    *(int*)((char*)t1003 + 48) = t1004;
+    *(int*)((char*)t1003 + 52) = t1004;
+    *(int*)((char*)t1003 + 56) = t1004;
+    *(int*)((char*)t1003 + 60) = t1004;
+    *(int*)((char*)t1003 + 64) = t1004;
+    *(int*)((char*)t1003 + 76) = t1004;
+    *(int*)((char*)t1003 + 80) = t1004;
+    *(int*)((char*)t1003 + 84) = t1004;
+    *(int*)((char*)t1003 + 88) = t1004;
+    *(int*)((char*)t1003 + 92) = t1004;
+    *(int*)((char*)t1003 + 96) = t1004;
+    *(int*)((char*)t1003 + 100) = t1004;
+    *(int*)((char*)t1003 + 104) = t1004;
+    return (void*)t1003;
 }
 
 struct C_005c9c30 { void Run(); };   // 0x005c9c30 vector destructor

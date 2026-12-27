@@ -431,29 +431,45 @@ struct HashTable_s007c6700 {
     HashIt_s007c6700 find(const unsigned int& key) const;   // 0x00645ed0
 };
 
+struct il2c_gm0_s007c6610 { int m(); };
+typedef int (il2c_gm0_s007c6610::*il2c_gp0_s007c6610)();
+struct il2c_vc1_s007c6610 {
+    virtual void s0();
+    virtual bool s1(int, int);
+};
+struct il2c_vc2_s007c6610 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20();
+};
+extern "C" unsigned char g_0153cd9c[];
+struct C_00645ed0_s007c6610 { void FUN_00645ed0(unsigned int, unsigned int); };
 // @ 0x007c6610
 bool cCameraManager::HandleMessage(int msg, int arg)
 {
-    if (msg != 0xf62def) {
-        int h = ((int(__thiscall*)(void*))((void**)vftable)[0x38 / 4])(this);   // ActiveController()
-        if (h != 0) {
-            void* sub = (void*)(h + 4);
-            return ((bool(__thiscall*)(void*, int, int))((void**)*(void**)sub)[1])(sub, msg, arg);
+    if ((int)msg != 16133615) {
+        int t1007 = (int)(((il2c_gm0_s007c6610*)this)->*(*(il2c_gp0_s007c6610*)&(*(int*)((char*)vftable + 56))))();
+        if (t1007 != 0) {
+            return (bool)((unsigned char)((bool)((il2c_vc1_s007c6610*)(((int)(t1007 + 4))))->s1((int)msg, (int)arg)));
         }
-        return 0;
+        return false;
     }
-    int type = *(int*)(arg + 0x10);
-    int id = *(int*)(arg + 0x18);
-    arg = id;
-    if (type == kGroupTypeCameraConfig) {
-        const HashTable_s007c6700* map = (const HashTable_s007c6700*)((char*)this + 0x60);
-        HashIt_s007c6700 it = map->find(*reinterpret_cast<const unsigned int*>(&arg));
-        if (it.mpNode != map->mpBucketArray[map->mnBucketCount]) {
-            void* c = mControllersBegin[it.mpNode->value];
-            ((void(__thiscall*)(void*))((void**)*(void**)c)[0x50 / 4])(c);
+    {
+        int x8;
+        *(int*)&(x8) = *(int*)((char*)arg + 24);
+        if (*(int*)((char*)arg + 16) == (int)(*(int*)g_0153cd9c)) {
+            int v_l8[2];
+            int t1027 = (int)this + 96;
+            ((C_00645ed0_s007c6610*)t1027)->FUN_00645ed0((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)((int)&x8))));
+            int t1034 = (v_l8[0]);
+            if (t1034 != *(int*)((char*)(((int)(*(int*)((char*)t1027 + 4)))) + (((int)(*(int*)((char*)t1027 + 8))))*4)) {
+                ((il2c_vc2_s007c6610*)(((int)(*(int*)((char*)mControllersBegin + (((int)(*(int*)((char*)t1034 + 4))))*4)))))->s20();
+            }
         }
     }
-    return 1;
+    return true;
 }
 
 // @ 0x007c66b0

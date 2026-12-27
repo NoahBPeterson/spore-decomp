@@ -525,6 +525,8 @@ void* SP_GetSaveArea(uint32_t key)
   }
   return 0;
 }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace SP { EA::ResourceMan::Manager * ResourceManager(); }
 
 // @ 0x006b1fc0
 namespace SP {
@@ -540,25 +542,37 @@ void FlushAllSaveAreas()
 }
 }  // namespace SP
 
+extern "C" void __cdecl FUN_011ac19c(...);
+struct il2c_vc0_s006b2000 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual bool s8(int, int, int, int, int);
+};
+extern "C" unsigned char g_0152fdc4[];
+extern "C" unsigned char g_0152fdc8[];
+struct C_00e5c780_s006b2000 { void FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x006b2000
 bool FUN_006b2000(void* p, char flag)
 {
-  uint32_t key = 0x11ac19c;
-  uint32_t* out;
-  SaveAreas().find((void**)&out, &key);
-  if (out == &SaveAreas().head) {
-    return false;
-  }
-  SaveObj* o = (SaveObj*)out[5];
-  if (o == 0) {
-    return false;
-  }
-  FUN_006acfe0((EA::ResourceMan::Key*)(((uint32_t)p + 8)), (EA::ResourceMan::Resource*)p);
-  if (flag != 0) {
-    return FUN_006b4b60(p, o, 0, 0) != 0;
-  }
-  ResourceMgr4* rm = (ResourceMgr4*)SP::ResourceManager();
-  return rm->Call20(p, 0, o, 0, 0) != 0;
+    int v_l4;
+    int t1008;
+    int v_l8 = (int)((int)&FUN_011ac19c);
+    ((C_00e5c780_s006b2000*)g_0152fdc4)->FUN_00e5c780((unsigned int)&v_l4, (unsigned int)&v_l8);
+    int il2c_f1 = 0;
+    if (v_l4 != (int)g_0152fdc8) {
+        t1008 = *(int*)((char*)v_l4 + 20);
+        if (t1008 != 0) {
+            il2c_f1 = 1;
+        }
+    }
+    if (il2c_f1 == 0) {
+        return false;
+    }
+    ((void(__cdecl*)(...))&FUN_006acfe0)((unsigned int)((int)p + 8), p);
+    if (flag != 0) {
+        return (bool)((unsigned char)(bool)((bool(__cdecl*)(...))&FUN_006b4b60)(p, t1008, 0, 0));
+    }
+    return (bool)((unsigned char)((bool)((il2c_vc0_s006b2000*)(int)SP::ResourceManager())->s8((int)p, 0, t1008, 0, 0)));
 }
 
 namespace SendSel { struct Target; void __cdecl FreeTarget(Target* t, int flag); }
@@ -648,26 +662,61 @@ void SP_SomethingAllSaveAreas()
   }
 }
 
+struct il2c_vc0_s006b2400 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual void s12(int, int);
+};
+struct il2c_vc1_s006b2400 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15();
+    virtual void s16(int);
+};
+extern "C" unsigned char g_0152fdc4[];
+extern "C" unsigned char g_0152fdc8[];
+struct C_00e5c780_s006b2400 { void FUN_00e5c780(unsigned int, unsigned int); };
+void __cdecl FUN_00f47380(...) throw();
+struct G0_006b2400 {
+    int v_l32[5];
+    __forceinline G0_006b2400() {
+        (*(int*)&v_l32[0]) = (int)((int)(0));
+        (*(int*)&v_l32[1]) = (int)((int)(0));
+        (*(int*)&v_l32[2]) = (int)((int)(0));
+    }
+    __forceinline ~G0_006b2400() {
+        if (((*(int*)&v_l32[0])) != (int)(0)) {
+            if ((int)*(int*)((char*)(((*(int*)&v_l32[0]))) - 4) != (int)(0)) {
+                operator delete[]((void *)(((*(int*)&v_l32[0]))));
+            }
+        }
+    }
+};
 // @ 0x006b2400
 extern "C" void FUN_006b2400(uint32_t key) throw(...)
 {
-  uint32_t* out;
-  SaveAreas().find((void**)&out, &key);
-  if (out == &SaveAreas().head) {
-    return;
-  }
-  SaveAreaObj* o = (SaveAreaObj*)out[5];
-  if (o == 0) {
-    return;
-  }
-  struct OwnedVec12 : Vec12 {
-    OwnedVec12() { mpBegin = 0; mpEnd = 0; mpCap = 0; }
-    ~OwnedVec12() { FreeOwned(mpBegin); }
-  } v;
-  o->Collect(&v, 0);
-  for (Elem12* it = v.mpBegin; it != v.mpEnd; ++it) {
-    o->DestroyElem(it);
-  }
+    int x4;
+    int v_l36;
+    *(int*)&(x4) = (int)key;
+    ((C_00e5c780_s006b2400*)(int)g_0152fdc4)->FUN_00e5c780((unsigned int)((int)((int)&v_l36)), (unsigned int)(((int)((int)&x4))));
+    if (v_l36 != (int)g_0152fdc8) {
+        int t1011 = *(int*)((char*)v_l36 + 20);
+        if (t1011 != 0) {
+            G0_006b2400 o0;
+            ((il2c_vc0_s006b2400*)t1011)->s12((int)((int)((int)&o0.v_l32)), 0);
+            int t1022 = (o0.v_l32[0]);
+            int t1023 = (o0.v_l32[1]);
+            if (t1022 != t1023) {
+                do {
+                    ((il2c_vc1_s006b2400*)t1011)->s16(t1022);
+                    t1022 = t1022 + 12;
+                } while (t1022 != t1023);
+                t1022 = (o0.v_l32[0]);
+            }
+        }
+    }
 }
 
 struct LStr_006b3430 : cWString {

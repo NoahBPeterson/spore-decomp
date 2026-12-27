@@ -80,6 +80,7 @@ struct cAnimatedData {  // defined in SPEditors/SPEditorAnimationEvent.cpp
 struct cSPPlayModeBGMgr_s0062_f6e0 {  // defined in SPEditors/SPPlayModeBGMgr.cpp
     bool HandleButton(unsigned int);  // 0x0062f7f0
     void Init(uint32_t ui, uint32_t entryEffectID, uint32_t crossFadeEffectID, uint32_t lightingWorld, uint8_t retailFlag);  // 0x0062fc90
+    void Shutdown();
 };
 namespace SP {
 struct cDirectPropertyList {  // defined in SPEngine/SPPropertyList.cpp
@@ -470,6 +471,7 @@ struct cSPPlayModeUI_s0063_4490 {                // 0x00634c10 (ctor), global sc
   void UpdateButtonEffects(int unused);            // 0x00634c80
   void SetHideOut(unsigned id, bool v);            // 0x00634f50
   void ToggleNameAndDescribe(bool v);              // 0x00635390
+    void SetTagField(unsigned int);
 };
 namespace SP {
 class cAppModeEditorBase_s0063_54c0;
@@ -1339,23 +1341,57 @@ void cSPPlayMode::SetAllBabySitUp()
     v[i].timer = 0.0f;
   }
 }
+void __fastcall FUN_0062b000(void *);
+namespace SP { struct AppBase { void SwitchToEditorCamera(); }; }
 
+struct il2c_vc0_s006292b0 {
+    virtual void s0(); virtual void s1();
+    virtual int s2(int, int);
+};
+struct il2c_vc1_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc2_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual void s6(int);
+};
+struct il2c_vc3_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, float);
+};
+struct il2c_vc4_s006292b0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual float s24(int);
+};
 // @ 0x006292b0
 void cSPPlayMode::SetAllOtherBabiesToIdle(uint32_t id, uint32_t anim, float f)
 {
-  cAppModeEditorBasePhoto* e = mEditor;
-  BabyVec* pv = &e->babies;
-  BabyVec& v = *pv;
-  uint32_t idx = GetAnimatedBabyIndex(id);
-  if (idx < v.size() && v[idx].state == 1) {
-    v[idx].state = 2;
-    Creature* c = ((Creature*)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)mEditor->mgr)->GetCreature(id));
-    uint32_t h = c->A(anim, 0);
-    c->B(h, 1);
-    c->C(h);
-    c->D(h, f);
-    v[idx].timer = c->E(anim) * f * 0.5f;
-  }
+    int t1006 = (int)this;
+    int t1008 = (*(int*)&mEditor) + 876;
+    int t1009 = (int)((cSPPlayMode*)this)->GetAnimatedBabyIndex((unsigned int)id);
+    int t1012 = *(int*)t1008;
+    if ((unsigned int)t1009 < (unsigned int)((*(int*)((char*)t1008 + 4) - t1012) / 48)) {
+        int t1024 = (t1009 + (t1009 * 2)) * 16;
+        if (*(unsigned char*)((char*)t1012 + t1024 + 27) == 1) {
+            *(unsigned char*)((char*)t1012 + t1024 + 27) = 2;
+            int t1026 = *(int*)((char*)(*(int*)&mEditor) + 864);
+            int t1027 = (int)((SP::cSPEditorAnimatedCreatureManager_s0059_c4c0*)t1026)->GetCreature((unsigned int)id);
+            int t1035 = (int)((il2c_vc0_s006292b0*)t1027)->s2((int)anim, 0);
+            ((il2c_vc1_s006292b0*)t1027)->s3(t1035, 1);
+            ((il2c_vc2_s006292b0*)t1027)->s6(t1035);
+            ((il2c_vc3_s006292b0*)t1027)->s14(t1035, (float)((float)f));
+            int t1062 = *(int*)t1008 + t1024;
+            *(float*)((char*)t1062 + 36) = (float)(((((float)((il2c_vc4_s006292b0*)t1027)->s24((int)anim)) * (float)f) * (float)(0.5f)));
+        }
+    }
 }
 
 // @ 0x00629380
@@ -1712,22 +1748,40 @@ void SP::cSPPlayMode::SetBabyPath(unsigned int babyID, cSPVector3 babyPos)
 // @ 0x0062a360
 bool cSPPlayMode_s0062_9c50::HasActivePath(int creatureID)
 {
-  cSPPlayMode_s0062_9c50* m = this;
-  char** begin = *(char***)((char*)m + 0x7c);                    // mCreaturesBegin
-  unsigned n = (unsigned)(*(char***)((char*)m + 0x80) - begin); // mCreaturesEnd
-  if (n == 0) return false;
-  unsigned i = 0;
-  while (*(int*)(begin[i] + 0x1c) != creatureID) {
-    ++i;
-    if (i >= n) return false;
-  }
-  if (i < n) {
-    char* c = begin[i];
-    if (*(float*)(c + 0x34) > 0.0f) return true;
-    char* c0 = begin[0];
-    if (*(char*)(c0 + 0x24) != 0 && *(char*)(c + 0x24) != 0) return true;
-  }
-  return false;
+    char* il2c_v0;
+    int t1001;
+    bool t1020;
+    il2c_v0 = (char*)this + 124;
+    int t1004 = (*(int*)(il2c_v0 + 4) - *(int*)il2c_v0) >> 2;
+    int t1006 = 0;
+    if ((unsigned int)t1004 > 0) {
+        int t1008 = *(int*)&mCreaturesBegin;
+        int t1010 = t1008;
+        for (;;) {
+            if (*(int*)((char*)*(int*)t1010 + 28) != (int)creatureID) {
+                t1006 = t1006 + 1;
+                t1010 = t1010 + 4;
+                if ((unsigned int)t1006 < t1004) {
+                    continue;
+                }
+                return false;
+            }
+            break;
+        }
+        if ((unsigned int)t1006 < t1004) {
+            int t1016 = *(int*)((char*)t1008 + t1006*4);
+            if (*(float*)((char*)t1016 + 52) > (float)(0.0f)) {
+                t1020 = true;
+                return t1020;
+            }
+            int t1022 = *(int*)t1008;
+            if (*(unsigned char*)((char*)t1022 + 36) != 0 && *(unsigned char*)((char*)t1016 + 36) != 0) {
+                t1020 = true;
+                return t1020;
+            }
+        }
+    }
+    return false;
 }
 
 // @ 0x0062a3d0

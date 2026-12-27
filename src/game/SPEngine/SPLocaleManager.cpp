@@ -573,58 +573,145 @@ void __fastcall FUN_00695e70(void* list)
 LocaleManagerDtorView::~LocaleManagerDtorView()
 {
 }
+void __fastcall ClearLocaleNodeList(void *);
 
+struct il2c_vc0_s00695f00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00695f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual int s19();
+};
+struct il2c_vc2_s00695f00 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+};
+struct il2c_vc3_s00695f00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s00695f00 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc5_s00695f00 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
 // @ 0x00695f00
 extern "C" void __fastcall ShutdownLocaleManagerLists(SP::cLocaleManager* self)
 {
-    SP::LocaleListHead* head = reinterpret_cast<SP::LocaleListHead*>(&self->mList60);
-    while (head->mNext != reinterpret_cast<SP::LocaleListNode*>(head)) {
-        SP::LocaleListNode* n = head->mNext;
-        SP::LocaleDBObject* obj = n->mpObject;
-        if (obj != 0) {
-            SP::LocaleDBResource* res = static_cast<SP::LocaleDBResource*>(reinterpret_cast<SP::IUnknownObj*>(&obj->vtbl1)->AsInterface(0x226a25b));
-            if (res != 0 && res->IsOpen() != 0) {
-                res->Unload();
-                res->Release();
+    int t1005 = (int)self + 96;
+    if (*(int*)t1005 != t1005) {
+        do {
+            int t1007 = ((int)(*(volatile int*)t1005)) + 8;
+            int t1008 = *(int*)t1007;
+            if (t1008 != 0) {
+                int t1012 = (int)((il2c_vc0_s00695f00*)(t1008 + 4))->s3(36086363);
+                if (t1012 != 0) {
+                    if (((int)((il2c_vc1_s00695f00*)t1012)->s19()) != 0) {
+                        ((il2c_vc2_s00695f00*)t1012)->s7();
+                        ((il2c_vc3_s00695f00*)t1012)->s2();
+                    }
+                }
             }
-        }
-        SP::LocaleListNode* nn = head->mNext;
-        nn->mPrev->mNext = nn->mNext;
-        nn->mNext->mPrev = nn->mPrev;
-        if (nn->mpObject != 0)
-            reinterpret_cast<SP::IUnknownObj*>(&nn->mpObject->vtbl1)->Release();
-        head->mpAlloc->Free(nn, 0xc);
+            int t1034 = *(int*)t1005;
+            *(int*)((char*)(((int)(*(int*)((char*)t1034 + 4))))) = (int)(((int)(*(int*)t1034)));
+            *(int*)((char*)(((int)(*(int*)t1034))) + 4) = (int)(((int)(*(int*)((char*)t1034 + 4))));
+            int t1039 = *(int*)((char*)t1034 + 8);
+            if (t1039 != 0) {
+                ((il2c_vc4_s00695f00*)((t1039 + 4)))->s1();
+            }
+            ((il2c_vc5_s00695f00*)(((int)(*(int*)((char*)t1005 + 8)))))->s3(t1034, 12);
+        } while (*(int*)t1005 != t1005);
     }
-    SP::LocaleListHead* list50 = reinterpret_cast<SP::LocaleListHead*>(&self->mList50);
-    ClearLocaleNodeList(list50);
-    list50->mNext = reinterpret_cast<SP::LocaleListNode*>(list50);
-    list50->mPrev = reinterpret_cast<SP::LocaleListNode*>(list50);
+    int t1052 = (int)self + 80;
+    ClearLocaleNodeList((void *)t1052);
+    *(int*)t1052 = t1052;
+    *(int*)((char*)t1052 + 4) = t1052;
 }
 
+struct il2c_vc0_s00695fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc1_s00695fa0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
 // @ 0x00695fa0
 extern "C" void __fastcall ClearLocaleDeque(LocaleDeque* dq)
 {
-    if (dq->mpFirstBlock == dq->mpLastBlock) {
-        DestroyPackageEntries(dq->mpFirstBegin, dq->mpLastBegin);
-    } else {
-        DestroyPackageEntries(dq->mpFirstBegin, dq->mpFirstCap);
-        DestroyPackageEntries(dq->mpLastEnd, dq->mpLastBegin);
-        if (dq->mpLastEnd != 0)
-            dq->mpAlloc->Free(dq->mpLastEnd, 0xc0);
+    int t1004 = (int)dq;
+    int t1006 = *(int*)&dq->mpFirstBegin;
+    if ((*(int*)&dq->mpFirstBlock) != (int)dq->mpLastBlock) {
+        if ((unsigned int)t1006 < (unsigned int)dq->mpFirstCap) {
+            do {
+                int t1007 = *(int*)((char*)t1006 + 4);
+                if (((*(int*)((char*)t1006 + 12) - t1007) & (-2)) > 2) {
+                    if (t1007 != 0) {
+                        operator delete[]((void *)t1007);
+                    }
+                }
+                t1006 = t1006 + 48;
+            } while ((unsigned int)t1006 < (unsigned int)dq->mpFirstCap);
+        }
+        int t1014 = *(int*)&dq->mpLastEnd;
+        if ((unsigned int)t1014 < (unsigned int)dq->mpLastBegin) {
+            do {
+                int t1015 = *(int*)((char*)t1014 + 4);
+                if (((*(int*)((char*)t1014 + 12) - t1015) & (-2)) > 2) {
+                    if (t1015 != 0) {
+                        operator delete[]((void *)t1015);
+                    }
+                }
+                t1014 = t1014 + 48;
+            } while ((unsigned int)t1014 < (unsigned int)dq->mpLastBegin);
+        }
+        int t1022 = *(int*)&dq->mpLastEnd;
+        if (t1022 != 0) {
+            ((il2c_vc0_s00695fa0*)(*(int*)&dq->mpAlloc))->s3(t1022, 192);
+        }
+    } else if ((unsigned int)t1006 < (unsigned int)dq->mpLastBegin) {
+        do {
+            int t1029 = *(int*)((char*)t1006 + 4);
+            if (((*(int*)((char*)t1006 + 12) - t1029) & (-2)) > 2) {
+                if (t1029 != 0) {
+                    operator delete[]((void *)t1029);
+                }
+            }
+            t1006 = t1006 + 48;
+        } while ((unsigned int)t1006 < (unsigned int)dq->mpLastBegin);
     }
-    PackageDirEntry** pp = dq->mpFirstBlock + 1;
-    PackageDirEntry** pe = dq->mpLastBlock;
-    while (pp < pe) {
-        PackageDirEntry* v = *pp;
-        DestroyPackageEntries(v, v + 4);
-        if (*pp != 0)
-            dq->mpAlloc->Free(*pp, 0xc0);
-        ++pp;
+    int t1037 = (*(int*)&dq->mpFirstBlock) + 4;
+    if ((unsigned int)t1037 < (unsigned int)dq->mpLastBlock) {
+        do {
+            int t1039 = *(int*)t1037;
+            int t1040 = t1039 + 192;
+            if ((unsigned int)t1039 < t1040) {
+                do {
+                    int t1041 = *(int*)((char*)t1039 + 4);
+                    if (((*(int*)((char*)t1039 + 12) - t1041) & (-2)) > 2) {
+                        if (t1041 != 0) {
+                            operator delete[]((void *)t1041);
+                        }
+                    }
+                    t1039 = t1039 + 48;
+                } while ((unsigned int)t1039 < t1040);
+            }
+            int t1048 = *(int*)t1037;
+            if (t1048 != 0) {
+                ((il2c_vc1_s00695fa0*)(*(int*)&dq->mpAlloc))->s3(t1048, 192);
+            }
+            t1037 = t1037 + 4;
+        } while ((unsigned int)t1037 < (unsigned int)dq->mpLastBlock);
     }
-    dq->mpLastBegin = dq->mpFirstBegin;
-    dq->mpLastEnd = dq->mpFirstEnd;
-    dq->mpLastCap = dq->mpFirstCap;
-    dq->mpLastBlock = dq->mpFirstBlock;
+    *(int*)&dq->mpLastBegin = (*(int*)&dq->mpFirstBegin);
+    *(int*)&dq->mpLastEnd = (*(int*)&dq->mpFirstEnd);
+    *(int*)&dq->mpLastCap = (*(int*)&dq->mpFirstCap);
+    *(int*)&dq->mpLastBlock = (*(int*)&dq->mpFirstBlock);
 }
 
 struct ListNodeBase_006960f0 {

@@ -3472,6 +3472,7 @@ void PairVec_54a920::DoInsertValue(Pair20_54a920* position, const Pair20_54a920&
     }
 }
 }  // namespace s0054a920
+void * EASTL_Allocate(void *, unsigned int, unsigned int, unsigned int);
 
 // ---------------------------------------------------------------- slice s00548d90 (byte-exact 0x00549d20)
 namespace s00549d20 {
@@ -3520,21 +3521,34 @@ struct V {
     void* FUN_0054aba0(char* other);
 };
 
+#pragma optimize("y", off)
 // @ 0x0054aba0
 void* V::FUN_0054aba0(char* otherp)
 {
-    V* other = (V*)otherp;
-    int n = (int)(other->mpEnd - other->mpBegin) >> 4;
-    WStr* buf = (n == 0) ? 0 : (WStr*)EASTL_Allocate(&mAlloc, n << 4, 4, 0);
-    mpBegin = (char*)buf;
-    mpEnd = (char*)buf;
-    mpCapacity = (char*)buf + n * 0x10;
-    void* out;
-    unsigned char tag;
-    FUN_0054b510(&out, other->mpBegin, other->mpEnd, buf, tag);
-    mpEnd = (char*)out;
-    return this;
+    int v_l24;
+    int v_l20_q;
+    unsigned char v_l14_12;
+    char dead_0_15;
+    int v_l12_40;
+    int v_l56_b;
+    int v_l52;
+    int v_l48_y;
+    int dead_1[4];
+    int v_l8 = (int)((int)(*(int*)((char*)otherp + 4) - *(int*)(char*)otherp) >> 4);
+    *(int*)&mpBegin = (int)(v_l8 != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l8 << 4), 4, 0) : 0);
+    *(int*)&mpEnd = *(int*)&mpBegin;
+    *(int*)&mpCapacity = (int)((v_l8 << 4) + *(int*)&mpBegin);
+    v_l56_b = (int)mpBegin;
+    v_l52 = *(int*)((char*)otherp + 4);
+    v_l48_y = *(int*)(char*)otherp;
+    v_l20_q = v_l56_b;
+    v_l24 = v_l52;
+    int v_l28 = v_l48_y;
+    ((void(__cdecl*)(...))&FUN_0054b510)((unsigned int)&v_l12_40, v_l28, v_l24, v_l20_q, v_l14_12);
+    *(int*)&mpEnd = v_l12_40;
+    return (void*)this;
 }
+#pragma optimize("", on)
 }  // namespace s0054aba0
 
 // ---------------------------------------------------------------- lifted 0x0054ac70 (byte-exact)

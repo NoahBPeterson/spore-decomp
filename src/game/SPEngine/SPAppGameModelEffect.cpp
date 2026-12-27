@@ -593,30 +593,70 @@ void W_007d4660::FUN_007d4660() {
     if (p)
         p->Fwd_007d4660();
 }
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { EA::Messaging::Server * GetServer(); } }
 
+struct il2c_vc0_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int);
+};
+struct il2c_vc1_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc2_s007d4670 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
 // @ 0x007d4670
 void cGameModelEffect::Stop(void* arg)
 {
-    if (mActive) {
-        mActive = false;
-        unsigned n = (unsigned)(mSplitControllers.mpEnd - mSplitControllers.mpBegin);
-        for (unsigned i = 0; i < n; ++i) {
-            GmeIComponent* c = mSplitControllers.mpBegin[i].mComponent;
-            ((void (__thiscall*)(GmeIComponent*, void*))(*(void***)c)[0xc / 4])(c, arg);
+    int v_l24[6];
+    int t1002 = (int)this;
+    if (*(unsigned char*)((char*)t1002 + 20) != 0) {
+        *(unsigned char*)((char*)t1002 + 20) = 0;
+        int * lq1 = (int*)((char*)t1002 + 176);
+        int t1005 = (int)*lq1 - *(int*)((char*)t1002 + 172) >> 6;
+        if ((unsigned int)t1005 > 0) {
+            int t1010 = 0;
+            int t1011 = t1005;
+            do {
+                ((il2c_vc0_s007d4670*)*(int*)((char*)t1010 + *(int*)((char*)t1002 + 172) + 60))->s3((int)arg);
+                t1010 = t1010 + 64;
+                t1011 = t1011 - 1;
+            } while (t1011 != 0);
         }
-        cMWModel* p = mGameModel.mpObject;
-        if (p && p->mRefCount < 2) {
-            cIModelWorld* world = p->mWorld;
-            ((void (__thiscall*)(cIModelWorld*, cMWModel*, int))(*(void***)world)[0x16c / 4])(world, p, 0);
+        if (*(int*)((char*)t1002 + 56) != 0) {
+            if (*(int*)((char*)*(int*)((char*)t1002 + 56) + 64) <= 1) {
+                ((il2c_vc1_s007d4670*)*(int*)(char*)*(int*)((char*)t1002 + 56))->s91(*(int*)((char*)t1002 + 56), 0);
+            }
         }
-        if ((mDesc->mFlags >> 2) & 1) {
-            EA::Messaging::Server* const pServer = EA::Messaging::GetServer();
-            if (pServer) {
-                cEffectMessage msg;
-                msg.mpSource = p;
-                msg.mEventType = 0;
-                msg.mKey = 0;
-                pServer->MessageSend(mDesc->mMessageId, &msg, 0);
+        if ((unsigned char)((unsigned char)(int)((unsigned int)*(int*)((char*)*(int*)((char*)t1002 + 12) + 12) >> 2) & (unsigned char)1) != (unsigned char)0) {
+            int t1032 = (int)EA::Messaging::GetServer();
+            int t1035 = 0;
+            if (t1032 != t1035) {
+                v_l24[4] = t1035;
+                v_l24[2] = t1035;
+                v_l24[0] = *(int*)((char*)t1002 + 56);
+                ((il2c_vc2_s007d4670*)t1032)->s5(*(int*)((char*)*(int*)((char*)t1002 + 12) + 136), (int)&v_l24, t1035);
             }
         }
     }
@@ -1606,20 +1646,55 @@ struct cEffectParams_s007d_67e0 {                    // retail size 0xd8 (dev PD
     AutoRefCountIUnknown mUnknownParams[9]; // +0xb4
     cEffectParams_s007d_67e0& operator=(const cEffectParams_s007d_67e0& x);
 };
+struct il2c_vc0_s007d6b00 {
+    virtual void s0();
+};
+struct il2c_vc1_s007d6b00 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x007d6b00
 __declspec(noinline)
 cEffectParams_s007d_67e0& cEffectParams_s007d_67e0::operator=(const cEffectParams_s007d_67e0& x)
 {
-    for (int i = 0; i < 25; ++i)
-        mFloatParams[i] = x.mFloatParams[i];
-    mFloatParamStorage.mValues = x.mFloatParamStorage.mValues;
-    for (int i = 0; i < 9; ++i)
-        mIntParams[i] = x.mIntParams[i];
-    mUnk9c = x.mUnk9c;
-    mIntParamStorage.mValues = x.mIntParamStorage.mValues;
-    for (int i = 0; i < 9; ++i)
-        mUnknownParams[i] = x.mUnknownParams[i];
-    return *this;
+    int t1006 = (int)this;
+    int t1009 = t1006;
+    int t12 = (int)((int)&x) - t1006;
+    int t1010 = 25;
+    do {
+        *(int*)t1009 = *(int*)((char*)t1009 + t12);
+        t1009 = t1009 + 4;
+        t1010 = t1010 - 1;
+    } while (t1010 != 0);
+    ((FloatVec*)(t1006 + 100))->operator=(*(FloatVec const*)((int)((int)&x) + 100));
+    *(int*)((char*)t1006 + 120) = *(int*)((char*)((int)((int)&x)) + 120);
+    *(int*)((char*)t1006 + 124) = *(int*)((char*)((int)((int)&x)) + 124);
+    *(int*)((char*)t1006 + 128) = *(int*)((char*)((int)((int)&x)) + 128);
+    *(int*)((char*)t1006 + 132) = *(int*)((char*)((int)((int)&x)) + 132);
+    *(int*)((char*)t1006 + 136) = *(int*)((char*)((int)((int)&x)) + 136);
+    *(int*)((char*)t1006 + 140) = *(int*)((char*)((int)((int)&x)) + 140);
+    *(int*)((char*)t1006 + 144) = *(int*)((char*)((int)((int)&x)) + 144);
+    *(int*)((char*)t1006 + 148) = *(int*)((char*)((int)((int)&x)) + 148);
+    *(int*)((char*)t1006 + 152) = *(int*)((char*)((int)((int)&x)) + 152);
+    *(int*)((char*)t1006 + 156) = *(int*)((char*)((int)((int)&x)) + 156);
+    ((FloatVec*)(t1006 + 160))->operator=(*(FloatVec const*)((int)((int)&x) + 160));
+    int t1032 = t1006 + 180;
+    int t13 = 9;
+    do {
+        int t1033 = *(int*)((char*)t1032 + t12);
+        int t1034 = *(int*)t1032;
+        if (t1033 != t1034) {
+            if (t1033 != 0) {
+                ((il2c_vc0_s007d6b00*)t1033)->s0();
+            }
+            *(int*)t1032 = t1033;
+            if (t1034 != 0) {
+                ((il2c_vc1_s007d6b00*)t1034)->s1();
+            }
+        }
+        t1032 = t1032 + 4;
+        t13 = t13 - 1;
+    } while (t13 != 0);
+    return *(cEffectParams_s007d_67e0*)t1006;
 }
 
 using EA::Random::RandomLinearCongruential;

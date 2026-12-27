@@ -1361,129 +1361,157 @@ void* CWorldContainer::Insert(void** out, CWorldNode* pos, CWorldKey* key, unsig
     *out = iter[0];
     return out;
 }
+int * __fastcall FUN_00de67b0(int);
+namespace SP { class cStarManager; }
+namespace SP { SP::cStarManager * StarManager(); }
+namespace SP { class cPlanetImpostorManager; }
+namespace SP { SP::cPlanetImpostorManager * PlanetImpostorManager(); }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
+namespace EA { namespace Messaging { class Server; } }
+namespace EA { namespace Messaging { class IHandler; } }
+namespace EA { namespace Messaging { bool RemoveHandler(EA::Messaging::Server *, EA::Messaging::IHandler *, unsigned int const *, unsigned int, int); } }
+namespace SP { class cIMovieSystem; }
+namespace SP { SP::cIMovieSystem * MovieSystem(); }
+namespace EA { namespace Swarm { class cIEffectsManager; } }
+namespace SP { EA::Swarm::cIEffectsManager * EffectsManager(); }
+struct CPlanet { void * ctor_00c725a0(); };
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
+extern "C" unsigned char g_0147e0c4[];
+extern "C" unsigned char g_0147e0d0[];
+extern "C" unsigned char g_0147e0e0[];
+extern "C" unsigned char g_0147e0fc[];
+extern "C" unsigned char g_01667bac[];
+extern "C" unsigned char g_01667bae[];
+#pragma pack(push, 1)
+struct il2c_bc0_s00de6be0 { virtual void f();  __forceinline il2c_bc0_s00de6be0() {  } };
+#pragma pack(pop)
+#pragma pack(push, 1)
+struct il2c_bc1_s00de6be0 { virtual void f();  __forceinline il2c_bc1_s00de6be0() {  } };
+#pragma pack(pop)
+struct S1_00de6be0 {
+    int f_0;
+};
 // @ 0x00de6be0
 CGGEUserData* __fastcall FUN_00de6be0(CGGEUserData* p)
 {
-    // Known vtables/labels installed by the original sequence.
-    p->mpVtbl04 = (void*)0x14426a0;
-    p->mpVtbl08 = (void*)0x13eb384;
-    p->mpVtbl00 = (void*)0x147e0fc;
-    p->mpVtbl04 = (void*)0x147e0e0;
-    p->mpVtbl08 = (void*)0x147e0d0;
-    p->mpVtbl0c = (void*)0x147e0c4;
-
-    p->mpHandler = 0;
-    p->mHandlerArg0 = 0;
-    p->mHandlerArg1 = 0;
-    p->mHandlerArg2 = 0;
-    p->mHandlerArg3 = 0;
-    p->mpHeap24 = 0;
-    p->mZero28 = 0;
-    p->mZero2c = 0;
-    p->mZero38 = 0;
-
-    FUN_00de67b0((int)(unsigned long)&p->mTree3c);
-
-    p->mFlagC9 = 0;
-    p->mZeroCc = 0;
-    p->mFlagC8 = 1;
-    p->mPath.mpCap = (wchar_t*)0x1667bae;
-    p->mPath.mpBegin = (wchar_t*)0x1667bac;   // eastl::gEmptyString16
-    p->mPath.mpEnd = (wchar_t*)0x1667bac;
-    p->mFlagE4 = 1;
-    p->mFlag103 = 1;
-    p->mZeroE0 = 0;
-    p->mZeroE8 = 0;
-    p->mByteEc = 0;
-    p->mByteEd = 0;
-    p->mByteEe = 0;
-    p->mByteEf = 0;
-    p->mZeroF0 = 0;
-    p->mByteF4 = 0;
-    p->mZeroF8 = 0;
-    p->mZeroFc = 0;
-    p->mByte100 = 0;
-    p->mByte101 = 0;
-    p->mByte102 = 0;
-    p->mByte104 = 0;
-    p->mZero108 = 0;
-    p->mConst10c = 9;
-    p->mpHeap110 = 0;
-    p->mZero114 = 0;
-    p->mZero118 = 0;
-
-    // Control block at +0x124: cleared and then self-linked (both phases kept).
-    // The leading word is left untouched by the original; the clear pass zeroes
-    // the flag word as a whole, the link pass only its low byte.
-    p->mTree124.mpRight = 0;
-    p->mTree124.mpRoot = 0;
-    p->mTree124.mFlagWord = 0;
-    p->mTree124.mpRight = &p->mTree124.mpLeft;
-    p->mTree124.mpRoot = 0;
-    p->mTree124.mFlag = 0;
-    p->mTree124.mCount = 0;
-    p->mTree124.mpLeft = &p->mTree124.mpLeft;
-
-    p->mLayout144.Construct();
-
-    p->mpRef15c = 0;
-    p->mpRef160 = 0;
-    p->mpRef164 = 0;
-    p->mpRef168 = 0;
-    p->mpRef16c = 0;
-    p->mpRef170 = 0;
-    p->mpRef174 = 0;
-    p->mZero178 = 0;
-    p->mByte17c = 0;
-    p->mZero184 = 0;
-    p->mZero188 = 0;
-    p->mZero18c = 0;
-    p->mZero190 = 0;
-    p->mZero194 = 0.0f;
-    p->mpRef198 = 0;
-    p->mpRef19c = 0;
-    p->mpRef1a0 = 0;
-    p->mpRef1a4 = 0;
-    p->mpRef1a8 = 0;
-    p->mpRef1ac = 0;
-    p->mpRef1b0 = 0;
-    p->mpRef1b4 = 0;
-    p->mpRef1b8 = 0;
-    p->mpRef1bc = 0;
-    p->mpRef1c0 = 0;
-    p->mpRef1c4 = 0;
-    p->mpRef1c8 = 0;
-    p->mpRef1cc = 0;
-    p->mpRef1d0 = 0;
-    p->mpRef1d4 = 0;
-    p->mBlock1d8.mBegin = 0;
-    p->mBlock1d8.mEnd = 0;
-    p->mBlock1d8.mCap = 0;
-    p->mZero1ec = 0;
-    p->mByte1f0 = 0;
-    p->mByte1f1 = 0;
-    p->mByte1f5 = 0;
-    p->mByte1f6 = 0;
-    p->mZero1f8 = 0;
-    p->mZero1fc = 0;
-    p->mByte24c = 0;
-    p->mByte24d = 0;
-    p->mpPtr250 = 0;
-
-    // Control block at +0x254: same cleared-then-self-linked shape.
-    p->mTree254.mpRight = 0;
-    p->mTree254.mpRoot = 0;
-    p->mTree254.mFlagWord = 0;
-    p->mTree254.mpRight = &p->mTree254.mpLeft;
-    p->mTree254.mpRoot = 0;
-    p->mTree254.mFlag = 0;
-    p->mTree254.mCount = 0;
-    p->mTree254.mpLeft = &p->mTree254.mpLeft;
-
-    p->mByte270 = 0;
-    p->mByte271 = 0;
-    return p;
+    char* __restrict rp_self = (char*)p;
+    int n1 = 0;
+    ((il2c_bc0_s00de6be0*)((char*)p + 4))->il2c_bc0_s00de6be0::il2c_bc0_s00de6be0();
+    ((il2c_bc1_s00de6be0*)((char*)p + 8))->il2c_bc1_s00de6be0::il2c_bc1_s00de6be0();
+    *(int*)rp_self = (int)g_0147e0fc;
+    *(int*)(rp_self + 4) = (int)g_0147e0e0;
+    *(int*)(rp_self + 8) = (int)g_0147e0d0;
+    *(int*)(rp_self + 12) = (int)g_0147e0c4;
+    *(int*)(rp_self + 16) = n1;
+    *(int*)(rp_self + 20) = n1;
+    *(int*)(rp_self + 24) = n1;
+    *(int*)(rp_self + 28) = n1;
+    *(int*)(rp_self + 32) = n1;
+    *(int*)(rp_self + 36) = n1;
+    *(int*)(rp_self + 40) = n1;
+    *(int*)(rp_self + 44) = n1;
+    _ReadWriteBarrier();
+    int t1005 = (int)((int)p + 60); int& ax1 = t1005;
+    *(int*)(rp_self + 56) = n1;
+    FUN_00de67b0((int)ax1);
+    *(unsigned char*)(rp_self + 201) = n1;
+    *(int*)(rp_self + 204) = n1;
+    _ReadWriteBarrier();
+    unsigned char n2 = 1;
+    *(unsigned char*)(rp_self + 200) = n2;
+    *(int*)(rp_self + 216) = (int)g_01667bae;
+    _ReadWriteBarrier();
+    int n3 = (int)g_01667bac;
+    *(int*)(rp_self + 208) = n3;
+    *(int*)(rp_self + 212) = n3;
+    *(unsigned char*)(rp_self + 228) = n2;
+    *(unsigned char*)(rp_self + 259) = n2;
+    *(int*)(rp_self + 224) = n1;
+    *(int*)(rp_self + 232) = n1;
+    *(unsigned char*)(rp_self + 236) = n1;
+    *(unsigned char*)(rp_self + 237) = n1;
+    *(unsigned char*)(rp_self + 238) = n1;
+    *(unsigned char*)(rp_self + 239) = n1;
+    *(int*)(rp_self + 240) = n1;
+    *(unsigned char*)(rp_self + 244) = n1;
+    *(int*)(rp_self + 248) = n1;
+    *(int*)(rp_self + 252) = n1;
+    *(unsigned char*)(rp_self + 256) = n1;
+    *(unsigned char*)(rp_self + 257) = n1;
+    *(unsigned char*)(rp_self + 258) = n1;
+    *(unsigned char*)(rp_self + 260) = n1;
+    *(int*)(rp_self + 264) = n1;
+    *(int*)(rp_self + 268) = 9;
+    *(int*)(rp_self + 272) = n1;
+    *(int*)(rp_self + 276) = n1;
+    *(int*)(rp_self + 280) = n1;
+    _ReadWriteBarrier();
+    S1_00de6be0* obj1 = (S1_00de6be0*)((int)p + 296);
+    memset((void*)obj1, 0, 16);
+    int t1013 = (int)((int)p + 324); int& ax2 = t1013;
+    obj1->f_0 = (int)obj1;
+    *(int*)(rp_self + 300) = (int)obj1;
+    *(int*)(rp_self + 304) = n1;
+    *(unsigned char*)(rp_self + 308) = n1;
+    *(int*)(rp_self + 312) = n1;
+    ((cSPUILayout*)ax2)->cSPUILayout::cSPUILayout();
+    float f1 = 0.0f;
+    *(int*)(rp_self + 348) = n1;
+    *(int*)(rp_self + 352) = n1;
+    *(int*)(rp_self + 356) = n1;
+    *(int*)(rp_self + 360) = n1;
+    *(int*)(rp_self + 364) = n1;
+    *(int*)(rp_self + 368) = n1;
+    *(int*)(rp_self + 372) = n1;
+    *(int*)(rp_self + 376) = n1;
+    *(unsigned char*)(rp_self + 380) = n1;
+    *(int*)(rp_self + 388) = n1;
+    *(int*)(rp_self + 392) = n1;
+    *(int*)(rp_self + 396) = n1;
+    *(int*)(rp_self + 400) = n1;
+    *(float*)(rp_self + 404) = f1;
+    *(int*)(rp_self + 408) = n1;
+    *(int*)(rp_self + 412) = n1;
+    *(int*)(rp_self + 416) = n1;
+    *(int*)(rp_self + 420) = n1;
+    *(int*)(rp_self + 424) = n1;
+    *(int*)(rp_self + 428) = n1;
+    *(int*)(rp_self + 432) = n1;
+    *(int*)(rp_self + 436) = n1;
+    *(int*)(rp_self + 440) = n1;
+    *(int*)(rp_self + 444) = n1;
+    *(int*)(rp_self + 448) = n1;
+    *(int*)(rp_self + 452) = n1;
+    *(int*)(rp_self + 456) = n1;
+    *(int*)(rp_self + 460) = n1;
+    *(int*)(rp_self + 464) = n1;
+    *(int*)(rp_self + 468) = n1;
+    *(int*)(rp_self + 472) = n1;
+    *(int*)(rp_self + 476) = n1;
+    *(int*)(rp_self + 480) = n1;
+    *(int*)(rp_self + 492) = n1;
+    *(unsigned char*)(rp_self + 496) = n1;
+    *(unsigned char*)(rp_self + 497) = n1;
+    *(unsigned char*)(rp_self + 501) = n1;
+    *(unsigned char*)(rp_self + 502) = n1;
+    *(int*)(rp_self + 504) = n1;
+    *(int*)(rp_self + 508) = n1;
+    *(unsigned char*)(rp_self + 588) = n1;
+    *(unsigned char*)(rp_self + 589) = n1;
+    *(int*)(rp_self + 592) = n1;
+    _ReadWriteBarrier();
+    S1_00de6be0* obj2 = (S1_00de6be0*)((int)p + 600);
+    memset((void*)obj2, 0, 16);
+    *(int*)(rp_self + 604) = (int)obj2;
+    *(int*)(rp_self + 608) = n1;
+    *(unsigned char*)(rp_self + 612) = n1;
+    *(int*)(rp_self + 616) = n1;
+    obj2->f_0 = (int)obj2;
+    *(unsigned char*)(rp_self + 624) = n1;
+    *(unsigned char*)(rp_self + 625) = n1;
+    return (CGGEUserData*)p;
 }
 
 // @ 0x00de6e80
@@ -1549,37 +1577,49 @@ void CFeedbackStore::FUN_00de6f20(unsigned int* pId, unsigned int* pKey)
     SimState()->AttachPlanet(planet);
 }
 
+extern "C" int __cdecl FUN_00921580(...);
+extern "C" int __cdecl FUN_00b3d360(...);
+struct C_00b7d4f0_s00de7010 { int FUN_00b7d4f0(unsigned int); };
+struct C_00e5c780_s00de7010 { int FUN_00e5c780(unsigned int, unsigned int); };
 // @ 0x00de7010
 void CFeedbackStore::FUN_00de7010()
 {
-    CSimState* sim = SimState();
-    if (sim->mListHead.mpNext != &sim->mListHead || sim->mCount34 != 0)
-        return;
-
-    CWorldEntry* node = (CWorldEntry*)mTree3c.mpLeft;
-    void* end = (void*)&mTree3c.mpNode;
-    void* iter[2];
-    unsigned int n = 0;
-    if ((void*)node == end)
-        return;
-    do {
-        if (n >= 10)
-            return;
-        unsigned int* pKey = &node->mKey;
-        unsigned int* pId = &node->mId;
-        bool skip = false;
-        if (SimState()->IsWorldActive(pKey)) {
-            if (*(void**)mTree00.find(iter, pKey) != (void*)&mTree00.mpLeft)
-                skip = true;
-            else if (*(void**)mTree1c.find(iter, pKey) != (void*)&mTree1c.mpLeft)
-                skip = true;
+    int v_l8;
+    int v_l4;
+    int t1003 = (int)SP::PlanetImpostorManager();
+    int t1006 = t1003 + 32;
+    if (*(int*)t1006 == t1006) {
+        if (*(int*)((char*)t1003 + 52) == 0) {
+            int t1008 = *(int*)((char*)this + 64);
+            int t1011 = 0;
+            if (t1008 != ((int)this + 60)) {
+                for (;;) {
+                    if (t1011 < 10) {
+                        int t1013 = t1008 + 28;
+                        do {
+                            if ((unsigned char)((int)((C_00b7d4f0_s00de7010*)((int)SP::PlanetImpostorManager()))->FUN_00b7d4f0(t1013)) != (unsigned char)0) {
+                                int t1026 = (int)this + 4;
+                                if (*(int*)((int)((C_00e5c780_s00de7010*)this)->FUN_00e5c780((unsigned int)&v_l8, t1013)) != t1026) {
+                                    break;
+                                }
+                                int t1029 = (int)((C_00e5c780_s00de7010*)((int)this + 28))->FUN_00e5c780((unsigned int)&v_l4, t1013);
+                                if (*(int*)t1029 != ((int)this + 32)) {
+                                    break;
+                                }
+                            }
+                            t1011 = t1011 + 1;
+                            ((CFeedbackStore*)this)->FUN_00de6f20((unsigned int *)(t1008 + 16), (unsigned int *)t1013);
+                        } while (0);
+                        t1008 = (int)FUN_00921580(t1008);
+                        if (t1008 != ((int)this + 60)) {
+                            continue;
+                        }
+                    }
+                    break;
+                }
+            }
         }
-        if (!skip) {
-            n++;
-            FUN_00de6f20(pId, pKey);
-        }
-        node = NextNode(node);
-    } while ((void*)node != end);
+    }
 }
 
 // @ 0x00de70a0 ??$WriteTree@U?$Set@U?$TypedValue@U?$ValueType@I@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@@ContainerWriter@@YA_NPAUWriter@0@PBDPBUTree@0@@Z
