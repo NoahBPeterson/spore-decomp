@@ -914,6 +914,72 @@ TypesetterDtor::~TypesetterDtor()
 }
 }} // namespace EA::Text
 
+// The font-wide metrics as the line layout reads them.
+struct LineFontMetrics {
+    int   mnSize;                       // +0x00
+    int   mPitch;                       // +0x04
+    float mfMaxAdvance;                 // +0x08
+    float mfAverageAdvance;             // +0x0c
+    float mfAscent;                     // +0x10
+    float mfDescent;                    // +0x14
+    float mfLeading;                    // +0x18
+    float mfBaseline;                   // +0x1c
+    float mfOther[9];                   // +0x20
+    LineFontMetrics() : mnSize(0) {}
+};
+
+// Finds the line's highest and lowest extents, then moves the glyphs to their aligned position.
+// @ 0x0089c950
+void EA::Text::Typesetter::AdjustPositioning()
+{
+    const uint32_t glyphCount = mLineLayout.mGlyphInfoArray.size();
+    for (uint32_t i = 0; i < glyphCount; ++i) {
+        const EA::Text::GlyphLayoutInfo& layout = mLineLayout.mGlyphLayoutInfoArray[i];
+        LineFontMetrics metrics;
+        if (!mLineLayout.mGlyphInfoArray[i].mbGlyphIsObject) {
+            layout.mpFont->GetFontMetrics((EA::Text::FontMetrics&)metrics);
+        } else {
+            metrics.mfBaseline = -layout.mfY1;
+            metrics.mfDescent = -layout.mfY2;
+        }
+        if (metrics.mfBaseline > mLineLayout.mLineMetrics.mfBaseline)
+            mLineLayout.mLineMetrics.mfBaseline = metrics.mfBaseline;
+        if (metrics.mfDescent < mLineLayout.mLineMetrics.mfDescent)
+            mLineLayout.mLineMetrics.mfDescent = metrics.mfDescent;
+    }
+
+    float penX = mfLayoutPenX;
+    float penY = mfLayoutPenY;
+    if (mLayoutSettings.mTextStyleDefault.mHAlignment == EA::Text::kHAJustify && !mLineLayout.mCharArray.empty()) {
+        const wchar_t last = mLineLayout.mCharArray.mpEnd[-1];
+        if (last == L'\n' || last == 0x2029 || last == 0x85 || last == 0x2028)
+            mLayoutSettings.mTextStyleDefault.mHAlignment = EA::Text::kHALeft;
+    }
+
+    switch (mLayoutSettings.mTextStyleDefault.mHAlignment) {
+    case EA::Text::kHALeft:
+    case EA::Text::kHAInherit:
+        if (mLayoutSettings.mDirection == EA::Text::kDirectionRTL && mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace;
+        break;
+    case EA::Text::kHARight:
+        if (mLayoutSettings.mDirection == EA::Text::kDirectionLTR && mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace;
+        break;
+    case EA::Text::kHACenter:
+        if (mfLayoutSpace > mLineLayout.mLineMetrics.mfSpace)
+            penX += (mfLayoutSpace - mLineLayout.mLineMetrics.mfSpace) * 0.5f;
+        break;
+    case EA::Text::kHAJustify:
+        Justify();
+        break;
+    }
+
+    if (mLayoutSettings.mbCellTopPosition)
+        penY += mLineLayout.mLineMetrics.mfBaseline * mLayoutSettings.mfYScale;
+    mLineLayout.OffsetSegment(penX, penY, 0, mLineLayout.mGlyphLayoutInfoArray.size());
+}
+
 // @ 0x0089d3b0
 namespace EA { namespace Text {
 void Typesetter::ReorderBidiRunInfoArray(eastl::fixed_vector<RunInfo, 4, 1>& outVec)
