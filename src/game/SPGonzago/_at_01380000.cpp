@@ -8,6 +8,7 @@ char* gpSharedData;               // shared allocator block, null until a module
 bool gOwnsSharedAllocator;        // set when this module created the shared allocator
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "EA/LimitStopwatch.h"
 #include "EA/Stopwatch.h"
@@ -932,32 +933,153 @@ void InitScenarioResourceAttributes()
 }
 }  // namespace Simulator
 
+extern "C" void __cdecl FUN_00693090(...);
+extern "C" void __cdecl FUN_00f26be0(...);
+extern "C" void __cdecl FUN_00f26c20(...);
+extern "C" void __cdecl FUN_00f270b0(...);
+extern "C" unsigned char g_01412cf4[];
+extern "C" unsigned char g_0148ca9c[];
+extern "C" unsigned char g_0148cd30[];
+extern "C" unsigned char g_0148cd70[];
+extern "C" unsigned char g_0148cd7c[];
+extern "C" unsigned char g_0148cd88[];
+extern "C" unsigned char g_0148cd98[];
+extern "C" unsigned char g_0148cda0[];
+extern "C" unsigned char g_0148cdcc[];
+extern "C" unsigned char g_015afd38[];
+extern "C" unsigned char g_015afd74[];
+extern "C" unsigned char g_015afdb0[];
+extern "C" unsigned char g_015afdec[];
+extern "C" unsigned char g_015afe28[];
+extern "C" unsigned char g_015afe64[];
+extern "C" unsigned char g_015afea0[];
+extern "C" unsigned char g_015afedc[];
+extern "C" unsigned char g_015aff18[];
 // @ 0x0138d560
 void init_15afd38()
 {
-    static const PropertyDesc desc[9] = {
-        { 0x148cd30, 0x7905d42, 0x130,  0,0,0, 0,0,
-          0x692ca0, 0xf26be0, 0xf26c20, 0xc2e4e0, 0x692fb0, 0xf25b80, 0xf2a510 },
-        { 0x148cdcc, 0x7734a68, 0x175,  0,0,0, 0,0,
-          0x692ca0, 0xac8750, 0xac8780, 0x693090, 0x694fa0, 0xb1fbf0, 0x57ce00 },
-        { 0x148cda0, 0x7905d3c, 0x238,  0,0,0, 0,0,
-          0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0 },
-        { 0x148cd88, 0x7905d3e, 0xb8,   0,0,0, 0,0,
-          0x692ca0, 0xf293f0, 0xf268b0, 0xc2e4e0, 0x692fb0, 0xf25b60, 0xf28880 },
-        { 0x148cd7c, 0x7905d3f, 0xf4,   0,0,0, 0,0,
-          0x692ca0, 0xf293f0, 0xf268b0, 0xc2e4e0, 0x692fb0, 0xf25b60, 0xf28880 },
-        { 0x148cd70, 0x7905d40, 0x7c,   0,0,0, 0,0,
-          0x692ca0, 0xf293f0, 0xf268b0, 0xc2e4e0, 0x692fb0, 0xf25b60, 0xf28880 },
-        { 0x1412cf4, 0x7905d41, 0x78,   0,0,0, 0,0,
-          0x692ca0, 0x572810, 0x572840, 0x692ff0, 0x694ee0, 0xb1fbf0, 0x57cde0 },
-        { 0x148ca9c, 0x7be36ef, 0x23c,  0,0,0, 0,0,
-          0x692ca0, 0xf2f4f0, 0xf27010, 0xc2e4e0, 0x692fb0, 0xf270b0, 0xf29e30 },
-        { 0x148cd98, 0x7be710b, 0x2bf4, 0,0,0, 0,0,
-          0x692ca0, 0xf2f6c0, 0xf27ee0, 0xc2e4e0, 0x692fb0, 0xf26fd0, 0xf29ce0 },
-    };
-    PropertyDesc* dst = (PropertyDesc*)0x15afd38;
-    for (int i = 0; i < 9; ++i)
-        dst[i] = desc[i];
+    int v_l60[15];
+    int t1001 = 0;
+    int t1005 = (int)&Info_AddOffset;
+    (v_l60[0]) = (int)g_0148cd30;
+    (v_l60[1]) = 126901570;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f26be0);
+    (v_l60[10]) = (int)((int)&FUN_00f26c20);
+    int t1006 = (int)&NoOp;
+    (v_l60[11]) = t1006;
+    int t1007 = (int)&ClearBuffer;
+    (v_l60[12]) = t1007;
+    (v_l60[13]) = (int)((int)&FUN_00f25b80);
+    (v_l60[14]) = (int)((int)&WriteAssetReference);
+    (v_l60[2]) = 304;
+    memcpy((void*)g_015afd38, (const void*)(((int)&v_l60)), 60);
+    (v_l60[0]) = (int)g_0148cdcc;
+    (v_l60[1]) = 124996200;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00ac8750);
+    (v_l60[10]) = (int)((int)&FUN_00ac8780);
+    (v_l60[11]) = (int)((int)&FUN_00693090);
+    (v_l60[12]) = (int)((int)&FormatBool8);
+    (v_l60[13]) = (int)((int)&SP::AlwaysTrue);
+    (v_l60[14]) = (int)((int)&Simulator::ToXmlBool);
+    (v_l60[2]) = 373;
+    memcpy((void*)g_015afd74, (const void*)(((int)&v_l60)), 60);
+    (v_l60[0]) = (int)g_0148cda0;
+    (v_l60[1]) = 126901564;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&Simulator::ReadInt32);
+    (v_l60[10]) = (int)((int)&WriteUint32Value);
+    (v_l60[11]) = (int)((int)&ParseLong);
+    (v_l60[12]) = (int)((int)&FormatUInt32);
+    (v_l60[13]) = (int)((int)&SP::AlwaysTrue);
+    (v_l60[14]) = (int)((int)&Simulator::ToXmlInt32);
+    (v_l60[2]) = 568;
+    memcpy((void*)g_015afdb0, (const void*)(((int)&v_l60)), 60);
+    (v_l60[0]) = (int)g_0148cd88;
+    (v_l60[1]) = 126901566;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f293f0);
+    (v_l60[10]) = (int)((int)&FUN_00f268b0);
+    (v_l60[11]) = t1006;
+    (v_l60[12]) = t1007;
+    (v_l60[13]) = (int)((int)&FUN_00f25b60);
+    (v_l60[14]) = (int)((int)&fn28880);
+    (v_l60[2]) = 184;
+    memcpy((void*)g_015afdec, (const void*)(((int)&v_l60)), 60);
+    (v_l60[0]) = (int)g_0148cd7c;
+    (v_l60[1]) = 126901567;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f293f0);
+    (v_l60[10]) = (int)((int)&FUN_00f268b0);
+    (v_l60[11]) = t1006;
+    (v_l60[12]) = t1007;
+    (v_l60[13]) = (int)((int)&FUN_00f25b60);
+    (v_l60[14]) = (int)((int)&fn28880);
+    (v_l60[2]) = 244;
+    memcpy((void*)g_015afe28, (const void*)(((int)&v_l60)), 60);
+    (v_l60[11]) = t1006;
+    (v_l60[12]) = t1007;
+    (v_l60[0]) = (int)g_0148cd70;
+    (v_l60[1]) = 126901568;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f293f0);
+    (v_l60[10]) = (int)((int)&FUN_00f268b0);
+    (v_l60[13]) = (int)((int)&FUN_00f25b60);
+    (v_l60[14]) = (int)((int)&fn28880);
+    (v_l60[2]) = 124;
+    memcpy((void*)g_015afe64, (const void*)(((int)&v_l60)), 60);
+    (v_l60[0]) = (int)g_01412cf4;
+    (v_l60[1]) = 126901569;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&Simulator::ReadInt32);
+    (v_l60[10]) = (int)((int)&WriteUint32Value);
+    (v_l60[11]) = (int)((int)&ParseLong);
+    (v_l60[12]) = (int)((int)&FormatUInt32);
+    (v_l60[13]) = (int)((int)&SP::AlwaysTrue);
+    (v_l60[14]) = (int)((int)&Simulator::ToXmlInt32);
+    (v_l60[2]) = 120;
+    memcpy((void*)g_015afea0, (const void*)(((int)&v_l60)), 60);
+    (v_l60[11]) = t1006;
+    (v_l60[12]) = t1007;
+    (v_l60[0]) = (int)g_0148ca9c;
+    (v_l60[1]) = 129906415;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f2f4f0);
+    (v_l60[10]) = (int)((int)&fn27010);
+    (v_l60[13]) = (int)((int)&FUN_00f270b0);
+    (v_l60[14]) = (int)((int)&PopulateRec534List);
+    (v_l60[2]) = 572;
+    memcpy((void*)g_015afedc, (const void*)(((int)&v_l60)), 60);
+    (v_l60[11]) = t1006;
+    (v_l60[12]) = t1007;
+    (v_l60[0]) = (int)g_0148cd98;
+    (v_l60[1]) = 129921291;
+    (v_l60[6]) = t1001;
+    (v_l60[7]) = t1001;
+    (v_l60[8]) = t1005;
+    (v_l60[9]) = (int)((int)&FUN_00f2f6c0);
+    (v_l60[10]) = (int)((int)&fn27ee0);
+    (v_l60[13]) = (int)((int)&fn26fd0);
+    (v_l60[14]) = (int)((int)(void (__cdecl*)())&ContainerWriter::WriteVector<ContainerWriter::Map<unsigned, Rec27E0Item> >);
+    (v_l60[2]) = 11252;
+    memcpy((void*)g_015aff18, (const void*)(((int)&v_l60)), 60);
 }
 
 // ---- dynamic initializers that register a named tweak and store its id (slices s0138df30, s0138e430, s0138e480, s0138e4d0) ----

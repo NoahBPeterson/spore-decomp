@@ -5,6 +5,7 @@
 #include <intrin.h>
 #include <xmmintrin.h>
 #include <math.h>
+#include <limits.h>
 #define __PLACEMENT_NEW_INLINE
 #include <new>
 #include "EA/Text/Typesetter.h"
@@ -133,6 +134,13 @@ struct RunInfoValue {
     unsigned mnCharEnd;
     RunInfoValue(int nScript, int nBidiLevel, unsigned nCharBegin, unsigned nCharEnd)
         : mScript(nScript), mnBidiLevel(nBidiLevel), mnCharBegin(nCharBegin), mnCharEnd(nCharEnd) {}
+    void Set(int nScript, int nBidiLevel, unsigned nCharBegin, unsigned nCharEnd)
+    {
+        mScript = nScript;
+        mnBidiLevel = nBidiLevel;
+        mnCharBegin = nCharBegin;
+        mnCharEnd = nCharEnd;
+    }
 };
 
 struct FixedRunVec : public eastl::fixed_vector<Typesetter::RunInfo, 4, 1> {
@@ -140,31 +148,38 @@ struct FixedRunVec : public eastl::fixed_vector<Typesetter::RunInfo, 4, 1> {
     Typesetter::RunInfo& back() { return *(mpEnd - 1); }
     void pop_back() { --mpEnd; }
     void push_back(const Typesetter::RunInfo& v);                                      // 0x0089a620
-    void DoInsertValue(Typesetter::RunInfo* pos, const Typesetter::RunInfo& v);        // 0x008996d0
+    __declspec(noalias) void DoInsertValue(Typesetter::RunInfo* pos, const Typesetter::RunInfo& v);        // 0x008996d0
     void DoInsertValues(Typesetter::RunInfo* pos, unsigned n, const Typesetter::RunInfo& v); // 0x00899e10
     void resize(unsigned n);                                                           // 0x0089be20
     void erase(Typesetter::RunInfo* first, Typesetter::RunInfo* last);
     FixedRunVec& operator=(const FixedRunVec& o);                                      // 0x0089d2b0
 };
 
-struct IdxVec {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    uint32_t* mpPoolBegin;
-    uint32_t  mBuffer[16];
-    void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x0060a600
-};
-
-inline void IdxPush(IdxVec& v, const uint32_t& x)
-{
-    if (v.mpEnd < v.mpCapacity) {
-        uint32_t* p = v.mpEnd++;
-        if (p) *p = x;
-    } else {
-        v.DoInsertValue(v.mpEnd, x);
+// eastl::fixed_vector<uint32_t, 16>, the order in which the runs are shown.
+struct RunIndexVec : public eastl::fixed_vector<uint32_t, 16, 1> {
+    RunIndexVec()
+    {
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = mBuffer;
+        mpCapacity = mpBegin + 16;
     }
-}
+    ~RunIndexVec()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    __forceinline void push_back(const uint32_t& value)
+    {
+        if (mpEnd < mpCapacity) {
+            uint32_t* const p = mpEnd++;
+            if (p)
+                *p = value;
+        } else {
+            DoInsertValue(mpEnd, value);
+        }
+    }
+    __declspec(noalias) void DoInsertValue(uint32_t* pos, const uint32_t& v); // 0x0060a600
+};
 
 inline uint32_t GlyphIndexOf(const LineLayout& layout, uint32_t charIdx)
 {
@@ -423,94 +438,85 @@ void EA::Text::Typesetter::AddStyleChange(const TextStyle* pTextStyle)
     mpCurrentTextStyle = (TextStyle*)AddTextStyle(pTextStyle);
 }
 
+namespace EA { namespace Text {
+static __forceinline void PushRun(FixedRunVec& runs, const RunInfoValue& value)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        RunInfoValue* const p = (RunInfoValue*)runs.mpEnd++;
+        if (p)
+            *p = value;
+    } else {
+        runs.DoInsertValue(runs.mpEnd, (const Typesetter::RunInfo&)value);
+    }
+}
+// push_back(): appends the run that belongs to no script yet.
+static __forceinline void PushRun(FixedRunVec& runs)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        RunInfoValue* const p = (RunInfoValue*)runs.mpEnd++;
+        if (p)
+            p->Set(-1, 0, 0, 0);
+    } else {
+        runs.DoInsertValue(runs.mpEnd, (const Typesetter::RunInfo&)RunInfoValue(-1, 0, 0, 0));
+    }
+}
+}} // namespace EA::Text
+
 // @ 0x0089b520
+// Selects the fonts, then splits the line into runs of one direction and shapes every piece of one script.
 __declspec(noinline) void EA::Text::Typesetter::ShapeText()
 {
-    LineLayout& layout = mLineLayout;
-    if (layout.mCharArray.mpBegin == layout.mCharArray.mpEnd)
+    if (mLineLayout.mCharArray.empty())
         return;
-    layout.NewLine();
-    TextStyle* style = layout.mAnalysisInfoArray.mpBegin->mpTextStyle;
-    unsigned n = layout.mCharArray.length();
-    unsigned runStart = 0;
-    unsigned i = 0;
-    if (n != 0) {
-        unsigned k = 1;
-        do {
-            TextStyle* cur = layout.mAnalysisInfoArray.mpBegin[i].mpTextStyle;
-            bool last = (k == n);
-            if (last) { ++i; ++k; }
-            if (style != cur || last) {
-                UpdateFontSelection(runStart, i);
-                style = cur;
-                runStart = i;
-            }
-            ++k; ++i;
-        } while (i < n);
-        i = 0;
-    }
-    FixedRunVec& bidiRuns = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (!mbNonGeneralScriptPresent) {
-        unsigned len = layout.mCharArray.length();
-        uint32_t rBuf[4] = { (uint32_t)0x1e, 0, i, len };
-        const RunInfo& r = *(const RunInfo*)rBuf;
-        if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-            RunInfo* p = bidiRuns.mpEnd;
-            bidiRuns.mpEnd = p + 1;
-            if (p) *p = r;
-        } else {
-            bidiRuns.DoInsertValue(bidiRuns.mpEnd, r);
-        }
-        ShapeGeneral(0, len);
-        return;
-    }
+    mLineLayout.NewLine();
+
     {
-        uint32_t rBuf[4] = { (uint32_t)-1, 0, 0, 0 };
-        const RunInfo& r = *(const RunInfo*)rBuf;
-        if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-            RunInfo* p = bidiRuns.mpEnd;
-            bidiRuns.mpEnd = p + 1;
-            if (p) *p = r;
-        } else {
-            bidiRuns.DoInsertValue(bidiRuns.mpEnd, r);
-            i = 0;
-        }
-    }
-    RunInfo* pRun = bidiRuns.mpBegin;
-    int prevLevel = layout.mAnalysisInfoArray.mpBegin[0].mnBidiLevel;
-    unsigned count = layout.mCharArray.length();
-    unsigned runBegin = 0;
-    int prevScript = layout.mAnalysisInfoArray.mpBegin[0].mScript;
-    unsigned idx = 0;
-    bool haveChars = count != 0;
-    do {
-        int script = haveChars ? (int)layout.mAnalysisInfoArray.mpBegin[idx].mScript : -1;
-        int level  = (idx < count) ? layout.mAnalysisInfoArray.mpBegin[idx].mnBidiLevel : -1;
-        bool levelChanged = level != prevLevel;
-        if (idx == count || script != prevScript || levelChanged) {
-            pRun->mnBidiLevel = prevLevel;
-            pRun->mScript     = (Script)prevScript;
-            pRun->mnCharEnd   = idx;
-            ShapeText((Script)prevScript, runBegin, idx);
-            prevScript = script;
-            prevLevel  = level;
-            runBegin   = idx;
-            if (levelChanged && idx != count) {
-                uint32_t nrBuf[4] = { (uint32_t)script, (uint32_t)level, idx, idx };
-                const RunInfo& nr = *(const RunInfo*)nrBuf;
-                if (bidiRuns.mpEnd < bidiRuns.mpCapacity) {
-                    RunInfo* p = bidiRuns.mpEnd;
-                    bidiRuns.mpEnd = p + 1;
-                    if (p) *p = nr;
-                } else {
-                    bidiRuns.DoInsertValue(bidiRuns.mpEnd, nr);
-                }
-                pRun = bidiRuns.mpEnd - 1;
+        unsigned begin = 0;
+        const TextStyle* style = mLineLayout.mAnalysisInfoArray.mpBegin[0].mpTextStyle;
+        const unsigned count = mLineLayout.mCharArray.length();
+        for (unsigned i = 0; i < count; ++i) {
+            const TextStyle* const next = mLineLayout.mAnalysisInfoArray.mpBegin[i].mpTextStyle;
+            const bool last = (i + 1 == count);
+            if (last)
+                ++i;
+            if (style != next || last) {
+                UpdateFontSelection(begin, i);
+                begin = i;
+                style = next;
             }
         }
-        ++idx;
-        haveChars = idx < count;
-    } while (idx <= count);
+    }
+
+    if (!mbNonGeneralScriptPresent) {
+        const unsigned count = mLineLayout.mCharArray.length();
+        PushRun((FixedRunVec&)mBidiRunInfoArray, RunInfoValue(0x1e, 0, 0, count));
+        ShapeGeneral(0, count);
+        return;
+    }
+
+    PushRun((FixedRunVec&)mBidiRunInfoArray);
+    RunInfo* run = &((FixedRunVec&)mBidiRunInfoArray).mpBegin[0];
+    unsigned begin = 0;
+    int script = mLineLayout.mAnalysisInfoArray.mpBegin[0].mScript;
+    int level = mLineLayout.mAnalysisInfoArray.mpBegin[0].mnBidiLevel;
+    for (unsigned i = 0, count = mLineLayout.mCharArray.length(); i <= count; ++i) {
+        const int nextScript = (i < count) ? (int)mLineLayout.mAnalysisInfoArray.mpBegin[i].mScript : -1;
+        const int nextLevel = (i < count) ? (int)mLineLayout.mAnalysisInfoArray.mpBegin[i].mnBidiLevel : -1;
+        const bool levelChanged = (nextLevel != level);
+        if (i == count || nextScript != script || levelChanged) {
+            run->mScript = (Script)script;
+            run->mnBidiLevel = level;
+            run->mnCharEnd = i;
+            ShapeText((Script)script, begin, i);
+            script = nextScript;
+            level = nextLevel;
+            begin = i;
+            if (levelChanged && i != count) {
+                PushRun((FixedRunVec&)mBidiRunInfoArray, RunInfoValue(script, level, i, i));
+                run = &((FixedRunVec&)mBidiRunInfoArray).back();
+            }
+        }
+    }
 }
 
 // @ 0x0089b7e0
@@ -1046,123 +1052,171 @@ void EA::Text::Typesetter::AdjustPositioning()
     mLineLayout.OffsetSegment(penX, penY, 0, mLineLayout.mGlyphLayoutInfoArray.size());
 }
 
+namespace EA { namespace Text {
+// eastl::reverse and the parts of the run vector that retail inlines here.
+static __forceinline void ReverseRange(uint32_t* first, uint32_t* last)
+{
+    for (; first < --last; ++first) {
+        const uint32_t temp = *first;
+        *first = *last;
+        *last = temp;
+    }
+}
+static __forceinline Typesetter::RunInfo* CopyRuns(Typesetter::RunInfo* first, Typesetter::RunInfo* last, Typesetter::RunInfo* result)
+{
+    for (; first != last; ++first, ++result)
+        *result = *first;
+    return result;
+}
+static __forceinline void ClearRuns(FixedRunVec& runs)
+{
+    Typesetter::RunInfo* const first = runs.mpBegin;
+    Typesetter::RunInfo* const last = runs.mpEnd;
+    Typesetter::RunInfo* const position = CopyRuns(last, runs.mpEnd, first);
+    for (Typesetter::RunInfo* p = position; p < runs.mpEnd; ++p)
+        p->~RunInfo();
+    runs.mpEnd -= (last - first);
+}
+static __forceinline void AppendRun(FixedRunVec& runs, const Typesetter::RunInfo& value)
+{
+    if (runs.mpEnd < runs.mpCapacity) {
+        Typesetter::RunInfo* const p = runs.mpEnd++;
+        if (p)
+            *p = value;
+    } else {
+        runs.DoInsertValue(runs.mpEnd, value);
+    }
+}
+}} // namespace EA::Text
+
 // @ 0x0089d3b0
 namespace EA { namespace Text {
+// Puts the runs of the line in the order they are shown (rule L2 of the Unicode bidirectional algorithm).
 void Typesetter::ReorderBidiRunInfoArray(eastl::fixed_vector<RunInfo, 4, 1>& outVec)
 {
     FixedRunVec& out  = *(FixedRunVec*)&outVec;
-    FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
-    if (runs.size() == 1 && runs.mpBegin->mnBidiLevel % 2 == 0) {
-        out = runs;
-        return;
-    }
-    IdxVec idx;
-    idx.mpBegin = idx.mpEnd = idx.mBuffer;
-    idx.mpPoolBegin = idx.mBuffer;
-    idx.mpCapacity = idx.mBuffer + 16;
-    int maxLevel = (int)0x80000000;
-    int lowestOdd = 0x7fffffff;
-    uint32_t n = runs.size();
-    for (uint32_t i = 0; i < n; ++i) {
-        int level = runs.mpBegin[i].mnBidiLevel;
-        IdxPush(idx, i);
-        if (level > maxLevel) maxLevel = level;
-        if (level % 2 != 0 && level < lowestOdd) lowestOdd = level;
-    }
-    if (maxLevel == (int)0x80000000) maxLevel = 0;
-    if (lowestOdd == 0x7fffffff) lowestOdd = 1;
-    for (int lvl = maxLevel - 1; lvl >= lowestOdd; --lvl) {
-        uint32_t* it = idx.mpBegin;
-        uint32_t* end = idx.mpEnd;
-        while (it != end) {
-            while (it != end && runs.mpBegin[*it].mnBidiLevel < lvl) ++it;
-            if (it == end) break;
-            uint32_t* e = it;
-            while (e != end && runs.mpBegin[*e].mnBidiLevel >= lvl) ++e;
-            uint32_t* last = e;
-            while (it < --last) {
-                uint32_t t = *it;
-                *it = *last;
-                *last = t;
-                ++it;
+    if (((FixedRunVec&)mBidiRunInfoArray).size() == 1 && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[0].mnBidiLevel % 2 == 0) {
+        out = (FixedRunVec&)mBidiRunInfoArray;
+    } else {
+        RunIndexVec order;
+        int highest = INT_MIN;
+        int lowestOdd = INT_MAX;
+        for (uint32_t i = 0, count = ((FixedRunVec&)mBidiRunInfoArray).size(); i < count; ++i) {
+            const int level = ((FixedRunVec&)mBidiRunInfoArray).mpBegin[i].mnBidiLevel;
+            order.push_back(i);
+            if (level > highest)
+                highest = level;
+            if (level % 2 && level < lowestOdd)
+                lowestOdd = level;
+        }
+        if (highest == INT_MIN)
+            highest = 0;
+        if (lowestOdd == INT_MAX)
+            lowestOdd = 1;
+
+        while (--highest >= lowestOdd) {
+            uint32_t* itEnd = order.mpEnd;
+            uint32_t* it2;
+            for (uint32_t* it = order.mpBegin; it != itEnd; it = it2) {
+                while (it != itEnd && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[*it].mnBidiLevel < highest)
+                    ++it;
+                if (it != itEnd) {
+                    it2 = it;
+                    while (it2 != itEnd && ((FixedRunVec&)mBidiRunInfoArray).mpBegin[*it2].mnBidiLevel >= highest)
+                        ++it2;
+                    ReverseRange(it, it2);
+                } else {
+                    it2 = itEnd;
+                }
             }
-            it = e;
         }
+
+        ClearRuns(out);
+        for (uint32_t i = 0, count = order.size(); i < count; ++i)
+            AppendRun(out, ((FixedRunVec&)mBidiRunInfoArray).mpBegin[order.mpBegin[i]]);
     }
+}
+}} // namespace EA::Text
+
+namespace EA { namespace Text {
+// eastl::fixed_vector<RunInfo, 4> as a local variable: its elements live in raw storage.
+struct LocalRunVec {
+    Typesetter::RunInfo* mpBegin;
+    Typesetter::RunInfo* mpEnd;
+    Typesetter::RunInfo* mpCapacity;
+    eastl::allocator     mOverflowAllocator;
+    void*                mpPoolBegin;
+    uint32_t             mUnknown14;
+    char                 mBuffer[sizeof(Typesetter::RunInfo) * 4];
+
+    LocalRunVec()
     {
-        RunInfo* b = out.mpBegin;
-        RunInfo* e = out.mpEnd;
-        for (RunInfo* d = b, *src = e; src != e; ++src, ++d) *d = *src;
-        out.mpEnd -= (e - b);
+        mpPoolBegin = mBuffer;
+        mpBegin = mpEnd = (Typesetter::RunInfo*)mBuffer;
+        mpCapacity = mpBegin + 4;
     }
-    uint32_t cnt = (uint32_t)(idx.mpEnd - idx.mpBegin);
-    for (uint32_t i = 0; i < cnt; ++i) {
-        RunInfo* src = runs.mpBegin + idx.mpBegin[i];
-        if (out.mpEnd < out.mpCapacity) {
-            RunInfo* p = out.mpEnd++;
-            if (p) *p = *src;
-        } else {
-            out.DoInsertValue(out.mpEnd, *src);
-        }
+    ~LocalRunVec()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
     }
-    if (idx.mpBegin && idx.mpBegin != idx.mBuffer)
-        operator delete[](idx.mpBegin);
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+};
+}} // namespace EA::Text
+
+// @ 0x008978b0
+namespace EA { namespace Text {
+// Mirrors glyphs within left .. right. The advances become negative: each glyph is drawn to the left of its pen position.
+__declspec(noinline) void Typesetter::ReverseGlyphs(GlyphLayoutInfo* pGlyph, GlyphLayoutInfo* pEnd, float left, float right)
+{
+    const float sum = left + right;
+    for (; pGlyph < pEnd; ++pGlyph) {
+        const float advance = pGlyph->mfAdvance;
+        const float penX = pGlyph->mfPenX;
+        const float newPenX = sum - penX;
+        const float offset = newPenX - penX - advance;
+        pGlyph->mfX1 += offset;
+        pGlyph->mfX2 += offset;
+        pGlyph->mfPenX = newPenX;
+        pGlyph->mfAdvance = -pGlyph->mfAdvance;
+    }
 }
 }} // namespace EA::Text
 
 // @ 0x0089d610
 namespace EA { namespace Text {
+// Moves the glyphs of a line that has right-to-left runs to where they are shown.
 void Typesetter::OrderGlyphs()
 {
     if (!mbNonGeneralScriptPresent)
         return;
-    FixedRunVec& runs = *(FixedRunVec*)&mBidiRunInfoArray;
-    uint32_t n = runs.size();
-    uint32_t i = 0;
-    if (n == 0)
-        return;
-    for (;;) {
-        if (runs.mpBegin[i].mnBidiLevel % 2 != 0)
-            break;
-        ++i;
-        if (i >= n)
-            return;
-    }
-    uint32_t orderedBuf[sizeof(FixedRunVec) / 4];
-    FixedRunVec& ordered = *(FixedRunVec*)orderedBuf;
-    ordered.mpBegin = ordered.mpEnd = ordered.mBuffer;
-    ordered.mpPoolBegin = ordered.mBuffer;
-    ordered.mpCapacity = ordered.mBuffer + 4;
-    ReorderBidiRunInfoArray(ordered);
-    GlyphLayoutInfo* gl = mLineLayout.mGlyphLayoutInfoArray.mpBegin;
-    float pen = gl->mfPenX;
-    RunInfo* run = ordered.mpBegin;
-    int count = (int)ordered.size();
-    if (count != 0) {
-        for (int r = 0; r < count; ++r, ++run) {
-            uint32_t first = run->mnCharBegin;
-            uint32_t last  = run->mnCharEnd;
-            if (last > first) {
-                uint32_t g0 = GlyphIndexOf(mLineLayout, first);
-                GlyphLayoutInfo* base = mLineLayout.mGlyphLayoutInfoArray.mpBegin;
-                float left = base[g0].mfPenX;
-                float adv0 = base[g0].mfAdvance;
-                float shift = pen - left;
-                float l = (adv0 > 0.0f) ? left : (left + adv0);
-                uint32_t g1 = GlyphIndexOf(mLineLayout, last);
-                float right = base[g1 - 1].mfPenX;
-                if (base[g1 - 1].mfAdvance > 0.0f)
-                    right += base[g1 - 1].mfAdvance;
-                float width = right - l;
-                mLineLayout.OffsetSegment(shift, 0.0f, g0, g1);
-                if (run->mnBidiLevel % 2 != 0)
-                    ReverseGlyphs(base + g0, base + g1, pen, width + pen);
-                pen += width;
+
+    for (uint32_t i = 0, count = ((FixedRunVec&)mBidiRunInfoArray).size(); i < count; ++i) {
+        if (((FixedRunVec&)mBidiRunInfoArray).mpBegin[i].mnBidiLevel % 2) {
+            LocalRunVec ordered;
+            ReorderBidiRunInfoArray((eastl::fixed_vector<RunInfo, 4, 1>&)ordered);
+
+            float penX = mLineLayout.mGlyphLayoutInfoArray.mpBegin[0].mfPenX;
+            for (uint32_t r = 0, runCount = ordered.size(); r < runCount; ++r) {
+                const RunInfo& run = ordered.mpBegin[r];
+                if (run.mnCharEnd > run.mnCharBegin) {
+                    const uint32_t glyphBegin = GlyphIndexOf(mLineLayout, run.mnCharBegin);
+                    GlyphLayoutInfo* const pFirst = &mLineLayout.mGlyphLayoutInfoArray.mpBegin[glyphBegin];
+                    const float left = (pFirst->mfAdvance > 0.0f) ? pFirst->mfPenX : (pFirst->mfPenX + pFirst->mfAdvance);
+                    const float offset = penX - pFirst->mfPenX;
+                    const uint32_t glyphEnd = GlyphIndexOf(mLineLayout, run.mnCharEnd);
+                    GlyphLayoutInfo* const pLast = &mLineLayout.mGlyphLayoutInfoArray.mpBegin[glyphEnd] - 1;
+                    const float right = (pLast->mfAdvance > 0.0f) ? (pLast->mfPenX + pLast->mfAdvance) : pLast->mfPenX;
+                    const float width = right - left;
+                    mLineLayout.OffsetSegment(offset, 0.0f, glyphBegin, glyphEnd);
+                    if (run.mnBidiLevel % 2)
+                        ReverseGlyphs(pFirst, pLast + 1, penX, penX + width);
+                    penX += width;
+                }
             }
+            break;
         }
     }
-    if (ordered.mpBegin && ordered.mpBegin != ordered.mBuffer)
-        operator delete[](ordered.mpBegin);
 }
 }} // namespace EA::Text
 
@@ -2098,6 +2152,34 @@ void FixedVec11Obj::insert(uint32_t* position, unsigned n, const uint32_t& value
         pNewEnd += n;
         pNewEnd = CopyWords_s0089a8e0(position, mpEnd, pNewEnd);
         if (mpBegin && mpBegin != mpPool) operator delete[](mpBegin);
+        mpBegin = pNewData;
+        mpEnd = pNewEnd;
+        mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// Retail's linker merged this with the identical code of another vector (0x0060a600, defined in SPEditors/SPCookie.cpp).
+__declspec(noinline) void EA::Text::RunIndexVec::DoInsertValue(uint32_t* pos, const uint32_t& v)
+{
+    if (mpEnd != mpCapacity) {
+        const uint32_t* pValue = &v;
+        if (pValue >= pos && pValue < mpEnd)
+            ++pValue;
+        if (mpEnd)
+            *mpEnd = *(mpEnd - 1);
+        CopyWordsBackward_s0089a8e0(pos, mpEnd - 1, mpEnd);
+        *pos = *pValue;
+        ++mpEnd;
+    } else {
+        const unsigned nPrevSize = (unsigned)(mpEnd - mpBegin);
+        const unsigned nNewSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        uint32_t* const pNewData = nNewSize ? (uint32_t*)operator new[](nNewSize * sizeof(uint32_t), g_13f2150, 0, 0, kEastlAllocFile, 0xd1) : 0;
+        uint32_t* pNewEnd = CopyWords_s0089a8e0(mpBegin, pos, pNewData);
+        if (pNewEnd)
+            *pNewEnd = v;
+        pNewEnd = CopyWords_s0089a8e0(pos, mpEnd, pNewEnd + 1);
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
         mpBegin = pNewData;
         mpEnd = pNewEnd;
         mpCapacity = pNewData + nNewSize;

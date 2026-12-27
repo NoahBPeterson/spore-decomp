@@ -401,12 +401,6 @@ struct DomElement : DomNode {
   const wchar_t* GetAttrValue(const wchar_t* name);  // 0x008e45b0
   DomElement* GetParent();                           // 0x00ff0420
 };
-inline unsigned int WStrLen(const wchar_t* s) {
-  const wchar_t* ps = s + 1;
-  do {
-  } while (*s++);
-  return (unsigned int)(s - ps);
-}
 namespace SP {
 namespace Pollen {
 using namespace EA;
@@ -1469,72 +1463,93 @@ cXHTMLWin::cXHTMLWin()
 }
 }}  // namespace SP::Pollen
 
+namespace SP { namespace Pollen {
+// eastl::intrusive_list<DomNode> as DomElement::mChildren holds it: the anchor comes first, so end() is the list itself.
+struct DomChildIterator {
+  DomNode* mpNode;
+  DomChildIterator(DomNode* node) : mpNode(node) {}
+  DomChildIterator& operator++() { mpNode = static_cast<DomNode*>(mpNode->mpNext); return *this; }
+  bool operator!=(const DomChildIterator& other) const { return mpNode != other.mpNode; }
+};
+struct DomChildList {
+  DomHook mAnchor;
+  DomChildIterator begin() { return DomChildIterator(static_cast<DomNode*>(mAnchor.mpNext)); }
+  DomChildIterator end() { return DomChildIterator(static_cast<DomNode*>(&mAnchor)); }
+};
+static inline DomChildList& ChildrenOf(DomElement* e) { return *(DomChildList*)&e->mChildren.mAnchor; }
+static inline int NodeType(DomNode* n) { return (int)((::cSPUILayeredObject*)n)->GetWindow(); }
+}}  // namespace SP::Pollen
+
+struct WideStr { void DeallocateSelf(); };  // 0x00933960, defined in UTFSpore_Win32/EAInifile.cpp
+// A local eastl::basic_string<wchar_t> that starts empty through AllocateSelf().
+struct LocalWideString {
+  wchar_t* mpBegin;
+  wchar_t* mpEnd;
+  wchar_t* mpCapacity;
+  int mAllocator;
+  LocalWideString() : mpBegin(0), mpEnd(0), mpCapacity(0) { AllocateSelf(); }
+  ~LocalWideString() { ((WideStr*)this)->DeallocateSelf(); }
+  void AllocateSelf() { mpBegin = gEmptyString16; mpEnd = mpBegin; mpCapacity = mpBegin + 1; }
+};
+
+// Selects the popup menu item that stands for the given option value; other controls go to the base class.
 // @ 0x00623c90
 namespace SP { namespace Pollen {
 void cXHTMLWin::SetFormControlValue(DomElement* e, const wchar_t* value)
 {
-  IControlHolder* h = e->mpControl;
-  IWindow_s0062_2f20* menu = 0;
-  if (h) menu = (IWindow_s0062_2f20*)h->GetWindow(0x4c058d5);
-  if (!menu) {
-    WinXHTML::SetFormControlValue(e, value);
+  IControlHolder* const holder = e->mpControl;
+  IWindow_s0062_2f20* menu;
+  if (holder && (menu = (IWindow_s0062_2f20*)holder->GetWindow(0x4c058d5)) != 0) {
+    if (!value) return;
+    int selected = 0;
+    int index = 0;
+    if (wcslen(value) == 0) {
+      // no value: the option marked "selected", else the first one
+      selected = -1;
+      for (DomChildIterator it = ChildrenOf(e).begin(); it != ChildrenOf(e).end() && selected == -1; ++it) {
+        if (NodeType(it.mpNode) == 1) {
+          if (static_cast<DomElement*>(it.mpNode)->GetAttrValue(gAttrSelected)) selected = index;
+          index++;
+        }
+      }
+      if (selected == -1) selected = 0;
+    } else {
+      for (DomChildIterator it = ChildrenOf(e).begin(); it != ChildrenOf(e).end(); ++it) {
+        DomNode* const n = it.mpNode;
+        if (NodeType(n) == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
+          const wchar_t* const optionValue = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
+          if (optionValue) {
+            if (_wcsicmp(optionValue, value) == 0) {
+              selected = index;
+              break;
+            }
+          } else {
+            LocalWideString text;
+            n->GetText((string16*)&text);
+            if (_wcsicmp(text.mpBegin, value) == 0) {
+              selected = index;
+              break;
+            }
+          }
+          index++;
+        }
+      }
+    }
+    IWindow_s0062_2f20* const list = (IWindow_s0062_2f20*)((char*)menu + 4);
+    for (IWindowChildIter it = list->GetChildrenBegin(); it.mpNode != list->GetChildrenEnd().mpNode;
+         it.mpNode = *(void**)it.mpNode) {
+      IWindow_s0062_2f20* const child = (IWindow_s0062_2f20*)((char*)it.mpNode + gWindowNodeOffset);
+      if (child) {
+        cSPUIPopupMenuWin* const item = (cSPUIPopupMenuWin*)child->Cast(0x4c058cf);
+        if (item && selected == (int)item->mItemIndex) {
+          ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
+          return;
+        }
+      }
+    }
     return;
   }
-  if (!value) return;
-  int sel = 0;
-  int counter = 0;
-  if (WStrLen(value) == 0) {
-    DomHook* anchor = &e->mChildren.mAnchor;
-    DomNode* n = static_cast<DomNode*>(anchor->mpNext);
-    sel = -1;
-    while (n != static_cast<DomNode*>(anchor)) {
-      if (sel != -1) break;
-      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1) {
-        if (static_cast<DomElement*>(n)->GetAttrValue(gAttrSelected)) sel = counter;
-        counter++;
-      }
-      n = static_cast<DomNode*>(n->mpNext);
-    }
-    if (sel == -1) sel = 0;
-  } else {
-    DomHook* anchor = &e->mChildren.mAnchor;
-    DomNode* n = static_cast<DomNode*>(anchor->mpNext);
-    while (n != static_cast<DomNode*>(anchor)) {
-      if (((int)((::cSPUILayeredObject*)n)->GetWindow()) == 1 && static_cast<DomElement*>(n)->mTag == 0x19) {
-        const wchar_t* v = static_cast<DomElement*>(n)->GetAttrValue(gAttrValue_s0062_2f20);
-        if (v) {
-          if (_wcsicmp(v, value) == 0) {
-            sel = counter;
-            break;
-          }
-        } else {
-          WStringLocal text;
-          n->GetText((string16*)&text);
-          if (_wcsicmp(text.mpBegin, value) == 0) {
-            sel = counter;
-            break;
-          }
-        }
-        counter++;
-      }
-      n = static_cast<DomNode*>(n->mpNext);
-    }
-  }
-  IWindow_s0062_2f20* list = (IWindow_s0062_2f20*)((char*)menu + 4);
-  IWindowChildIter it = list->GetChildrenBegin();
-  IWindowChildIter end = list->GetChildrenEnd();
-  while (it.mpNode != end.mpNode) {
-    IWindow_s0062_2f20* w = (IWindow_s0062_2f20*)((char*)it.mpNode + gWindowNodeOffset);
-    if (w) {
-      cSPUIPopupMenuWin* item = (cSPUIPopupMenuWin*)w->Cast(0x4c058cf);
-      if (item && (uint32_t)sel == item->mItemIndex) {
-        ((::cSPUIPopupMenuWin*)menu)->OnMenuItemSelected(0, (cSPUIPopupMenuItemWin*)item);
-        return;
-      }
-    }
-    it.mpNode = *(void**)it.mpNode;
-    end = list->GetChildrenEnd();
-  }
+  WinXHTML::SetFormControlValue(e, value);
 }
 }}  // namespace SP::Pollen
 

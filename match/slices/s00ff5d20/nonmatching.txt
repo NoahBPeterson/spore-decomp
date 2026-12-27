@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00ff65f0 783  StartUFOCelebration (/O2 /MD /Gy /TP /arch:SSE /fp:fast): complete reconstruction (ours 944 vs 969); the two XformMsg blocks (0x00434040 ctor + Matrix3FromQuaternion + the +0x14 matrix store), the cEffectsManager v2c/v40/v44/v18/v08 dispatch and the mp18/mp1c AutoRefCount releases are all present, but the message/frame layout and the inner-object virtual dispatch are modelled structurally so the stream differs throughout

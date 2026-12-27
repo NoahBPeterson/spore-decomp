@@ -67,3 +67,7 @@
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Deactivate@cTribeDisplayStrategy_s00cc_d050@@QAEXXZ  00ccd050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?FUN_00cc8be0@TribeStrategy_s00cc_8ed0@@QAEXXZ  00cc8be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?NoteTribeMemberAdded@cTribeDisplayStrategy_s00cc_c190@@QAEXPAX@Z  00ccc400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Init@cPosseSet@@QAEXXZ  00cca230  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?SetPosseActivity@cTribeDisplayStrategy@@QAEXPAXH@Z  00cca5b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?Update@cTribeDisplayStrategy_s00cc_c190@@QAEXXZ  00ccc640  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribeDisplayStrategy.cpp  ?HandleMessage@cTDS@@QAE_NIPAX@Z  00ccb420  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

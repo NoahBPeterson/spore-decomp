@@ -27,3 +27,5 @@
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?FUN_00c50d20@@YIPAMPAX00@Z  00c50d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?InitCityEffects@cSPMissionExplore@SP@@QAEXXZ  00c51740  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPMissionExplore.cpp  ?Update@cSPMissionExplore@SP@@QAEHI@Z  00c51bb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?MarkCityVisitedInMiniMap@cSPMissionExplore@SP@@QAEXPAUcCity_s00c50f00@2@@Z  00c50c30  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPMissionExplore.cpp  ?RevertMiniMapIcons@cSPMissionExplore@SP@@QAEXXZ  00c51900  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

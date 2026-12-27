@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-005ed420  -  cSPPaletteItemRollover::Init: full init (base Init gate, embedded layout FindWindowByID x13, price/info rect deltas into +0xbc/+0xc0, attach-or-detach world main window, cleanup release of +0xb4, clears +0xb8). Not byte-exact (instruction scheduling differs). Equiv: WEAK (same 6/12 edges as the slice). flags: /O2 /MD /Gy /EHsc /TP /arch:SSE

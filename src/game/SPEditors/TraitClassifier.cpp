@@ -1062,7 +1062,7 @@ virtual void v2();
     virtual bool GetResource(ResKey* key, PList** out, int a, int b, int c, int d);   // 0x0c
 };
 struct Meta : SP::Pollen::PollinatorAssetMetadata {
-    const wchar_t* GetName();        // @ 0x00550880 (thiscall)
+    const wchar_t* GetName();        // 0x00550880 (thiscall)
     unsigned GetTagCount();          // @ 0x005509b0 (thiscall)
     unsigned GetCount2();            // @ 0x005508e0 (thiscall)
     // GetTag(unsigned) is inherited from SP::Pollen::PollinatorAssetMetadata (0x005509e0).

@@ -159,3 +159,4 @@
 ../src/game/SPGonzago/SPTribe.cpp  ?FUN_00c96950@CHash@@QAEPAXPAX@Z  00c96950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?UpdateHut_62b0@cTribe_s00c9_5980@SP@@QAE_NH@Z  00c962b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2 /Isrc/game/include
 ../src/game/SPGonzago/SPTribe.cpp  ?GetDebugToolTip@cSpatialView@@QAEHPAUcString@@@Z  00c94470  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPTribe.cpp  ?GetToolPosition@cTribe_s00c9_0b40@@QAEPAMPAMH@Z  00c91190  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

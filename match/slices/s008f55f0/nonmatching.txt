@@ -1,4 +1,3 @@
 # va  diff-bytes  reason
 008f5960 1176  complete ParseSimpleSelector (55 calls in the same order); token-swap scheduling and this/list register allocation differ, shifting later jumps
-008f55f0 650  complete MatchColor (#-hex/rgb(); makes the color with MakeColor); frame layout (push ebp), MakeColor argument staging and mulss operand order differ
 008f6420 16  complete ParseFontWeight (wcstod number path, keyword table); only scheduler placement of the mAllocator load/xor pair inside the Setter block differs

@@ -1115,20 +1115,33 @@ cColor32* VecAdd3(cColor32* out, const cColor32* pa, const cColor32* pb)
 }
 #pragma optimize("", on)
 
+#pragma optimize("y", off)
+extern "C" int __cdecl FUN_0041de40(...);
+#pragma pack(push, 1)
+struct Fr0_0053eb10 {
+    int v_l44;
+    int v_l40[3];
+    int v_l28[3];
+    float v_l16;
+    float v_l12;
+    float v_l8;
+};
+#pragma pack(pop)
 // @ 0x0053eb10
 Vector3_s53e120* cPaintVarCtx::ToLocal(Vector3_s53e120* out, uint32_t color)
 {
-    Vector3_s53e120 c;
-    c.x = (float)(uint8_t)(color >> 0x10);
-    c.y = (float)(uint8_t)(color >> 8);
-    c.z = (float)(uint8_t)(color & 0xff);
-    Vector3_s53e120 scaled;
-    Vector3_s53e120 local(mOffset + *Vector3_Scale(&scaled, &mScale, &c));
-    out->x = local.x;
-    out->y = local.y;
-    out->z = local.z;
-    return out;
+    Fr0_0053eb10 fb;
+    fb.v_l16 = (float)(int)(*(unsigned char*)((char*)&color + 2));
+    fb.v_l12 = (float)(int)(*(unsigned char*)((char*)&color + 1));
+    fb.v_l8 = (float)(int)(unsigned char)color;
+    typedef int (__cdecl* AddFn)(unsigned int, unsigned int, unsigned int);
+    fb.v_l44 = reinterpret_cast<AddFn>((rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&, const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator+)((unsigned int)&fb.v_l40, (unsigned int)((int)this + 8), (unsigned int)FUN_0041de40((unsigned int)&fb.v_l28, (unsigned int)((int)this + 20), (unsigned int)&fb.v_l16));
+    *(float*)(char*)out = *(float*)(char*)fb.v_l44;
+    *(float*)((char*)out + 4) = *(float*)((char*)fb.v_l44 + 4);
+    *(float*)((char*)out + 8) = *(float*)((char*)fb.v_l44 + 8);
+    return (Vector3_s53e120*)out;
 }
+#pragma optimize("", on)
 
 // @ 0x0053eba0
 cColor32* cPaintVarCtx::MapColor(cColor32* out, const Vector3_s53e120* p)
@@ -1631,54 +1644,164 @@ void PaintVarCtx::FUN_0053f300(int key, int* pOut)
         ++mCount;
     }
 }
+} struct Vec3_s00cb2770 { Vec3_s00cb2770(const Vec3_s00cb2770& o); };   // 0x004098a0, SPBake/SPEditorBaker.cpp
+namespace ns53eda0 {
+typedef int (__cdecl* NegateFn)(void*, int);
+struct S3_s0053f4e0 { int m0; int m1; int m2; };
+
+struct S1_s0053f4e0 {
+};
+struct S2_s0053f4e0 {
+    float f_0;
+    float f_4;
+    float f_8;
+};
+struct S5_s0053f4e0 {
+    int f_0;
+    int f_4;
+};
+struct S8_s0053f4e0 {
+    char pad_0[108];
+    int f_6c;
+};
+struct S9_s0053f4e0 {
+    char pad_0[92];
+    int f_5c;
+};
+struct S10_s0053f4e0 {
+    char pad_0[88];
+    int f_58;
+};
+struct S11_s0053f4e0 {
+    char pad_0[8];
+    int f_8;
+};
+struct S12_s0053f4e0 {
+    char pad_0[28];
+    int f_1c;
+};
+struct S13_s0053f4e0 {
+    char pad_0[440];
+    int f_1b8;
+};
+struct S14_s0053f4e0 {
+};
+struct S16_s0053f4e0 {
+};
+struct S17_s0053f4e0 {
+};
 // @ 0x0053f4e0
 void PaintVarCtx::FUN_0053f4e0()
 {
-    char* self = (char*)this;
-    int ev = *(int*)(self + 0x94);
-    ((PaintVarVec*)(ev + 0x1c))->FUN_00473810((*(int*)(ev + 0xc) - *(int*)(ev + 8)) / 0xc);
-    ((::eastl::vector_s004c_d1b0<void*>*)(ev + 0x6c))->resize((*(int*)(ev + 0x5c) - *(int*)(ev + 0x58)) >> 2);
-    EvalBuild((float*)*(int*)(ev + 0x58),
-              (float*)*(int*)(ev + 0x5c),
-              (float*)*(int*)(ev + 0x6c));
-    for (unsigned int i = 0; ; i = i + 1) {
-        if ((unsigned int)((*(int*)(ev + 0xc) - *(int*)(ev + 8)) / 0xc) <= i)
-            break;
-        cSPVector3_s53x* vecA = (cSPVector3_s53x*)(*(int*)(ev + 8) + i * 0xc);
-        cSPVector3_s53x* vecB = (cSPVector3_s53x*)(*(int*)(ev + 0x1c) + i * 0xc);
-        int* mod = (int*)(*(int*)(ev + 0x1b8) + i * 8);
-        float inv = 1.0f / (float)(unsigned int)mod[1];
-        ScaleInPlace(vecA, &inv);
-        Evaluator* evaluator = *(Evaluator**)(self + 0x90);
-        char r = ((ForceGrid*)evaluator)->FUN_004f9250(&vecA->x, &vecB->x);
-        if (r == 0) {
-            int tbl = *(int*)(self + 0x50);
-            int entry = tbl + 0xc + *(int*)(tbl + mod[0] * 0x18 + 8) * 0x18;
-            cSPVector3_s53x interpOut;
-            cSPVector3_s53x a(*((RayField*)evaluator)->Bisect(&interpOut, (cSPVector3_s53x*)entry, vecA, 0));
-            rw::math::fpu::Matrix33Template<float, 0> blendOut;
-            char r2 = ((FieldGrid*)evaluator)->MarchToSurface(*(float*)(self + 0x14), &a,
-                                       (cSPVector3_s53x*)entry, &blendOut);
-            if (r2 == 0) {
-                *vecA = a;
-                cSPVector3_s53x tmp;
-                ((ForceGrid*)evaluator)->FUN_004f9250(&vecA->x, &tmp.x);
-                cSPVector3_s53x n;
-                Vector3_Normalize(&n, (cSPVector3_s53x*)&blendOut.xAxis);
-                cSPVector3_s53x neg(-n);
-                *vecA = neg;
-            } else {
-                *vecA = a;
-                cSPVector3_s53x n;
-                Vector3_Normalize(&n, (cSPVector3_s53x*)&blendOut.xAxis);
-                cSPVector3_s53x neg(-n);
-                *vecB = neg;
-            }
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int v_l28_g;
+    int v_l24;
+    S5_s0053f4e0* v_l20_q;
+    S2_s0053f4e0* v_l16_i;
+    S1_s0053f4e0* v_l12_40;
+    int v_l8;
+    int v_l124_10[3];
+    int v_l112_15[3];
+    int v_l100_12[3];
+    int v_l88_12[3];
+    float v_l76_107;
+    int v_l72_l[3];
+    int v_l60_f[3];
+    int v_l48;
+    int v_l172;
+    S5_s0053f4e0* v_l168_17;
+    int v_l164_21;
+    int v_l160_d[3];
+    int v_l148_13[3];
+    int v_l136[3];
+    S5_s0053f4e0* obj1;
+    int n1;
+    int dead_0[5];
+    S8_s0053f4e0* v_l228_30;
+    int dead_1_10[3];
+    int v_l212;
+    S17_s0053f4e0* v_l312_34;
+    S16_s0053f4e0* v_l308_35;
+    S11_s0053f4e0* v_l304;
+    int v_l300_10;
+    int dead_2_26[5];
+    S14_s0053f4e0* v_l276_97;
+    S13_s0053f4e0* v_l272_18;
+    S12_s0053f4e0* v_l268_d;
+    S11_s0053f4e0* v_l264_16;
+    int v_l260;
+    int v_l256;
+    unsigned char v_l251_d;
+    unsigned char v_l250_55;
+    unsigned char v_l249_12;
+    int v_l248_d;
+    S10_s0053f4e0* v_l244_34;
+    int v_l240_63;
+    S9_s0053f4e0* v_l236_18;
+    int dead_4_35[5];
+    S14_s0053f4e0* v_l340_a;
+    int v_l336_10;
+    int dead_3[5];
+    v_l164_21 = (int)mpOwner;
+    v_l168_17 = (S5_s0053f4e0*)(v_l164_21 + 8);
+    v_l172 = (v_l168_17->f_4 - v_l168_17->f_0) / 12;
+    int v_l176 = (int)mpOwner;
+    ((PaintVarVec*)(v_l176 + 28))->FUN_00473810(v_l172);
+    n1 = (int)mpOwner;
+    obj1 = (S5_s0053f4e0*)(n1 + 88);
+    int v_l208 = (obj1->f_4 - obj1->f_0) >> 2;
+    v_l212 = (int)mpOwner;
+    ((::eastl::vector_s004c_d1b0<void*>*)(v_l212 + 108))->resize(v_l208);
+    v_l228_30 = (S8_s0053f4e0*)(int)mpOwner;
+    int v_l232 = v_l228_30->f_6c;
+    v_l236_18 = (S9_s0053f4e0*)(int)mpOwner;
+    v_l240_63 = v_l236_18->f_5c;
+    v_l244_34 = (S10_s0053f4e0*)(int)mpOwner;
+    v_l248_d = v_l244_34->f_58;
+    v_l250_55 = 0;
+    v_l249_12 = 0;
+    v_l251_d = 1;
+    EvalBuild((float*)v_l248_d, (float*)v_l240_63, (float*)v_l232);
+    v_l8 = 0;
+    for (; (v_l256 = (int)(int)*(int*)((char*)(int)this + 148), v_l260 = v_l256 + 8, (unsigned int)v_l8 < (unsigned int)(int)((int)((int)*(int*)((char*)v_l260 + 4) - (int)*(int*)(char*)v_l260) / 12)); v_l8 = v_l8 + 1) {
+        v_l264_16 = (S11_s0053f4e0*)(int)mpOwner;
+        v_l12_40 = (S1_s0053f4e0*)(v_l8 * 12 + v_l264_16->f_8);
+        v_l268_d = (S12_s0053f4e0*)(int)mpOwner;
+        v_l16_i = (S2_s0053f4e0*)(v_l8 * 12 + v_l268_d->f_1c);
+        v_l272_18 = (S13_s0053f4e0*)(int)mpOwner;
+        v_l20_q = (S5_s0053f4e0*)(v_l272_18->f_1b8 + (v_l8 << 3));
+        v_l76_107 = (double)1 / (double)(unsigned int)v_l20_q->f_4;
+        ScaleInPlace((cSPVector3*)v_l12_40, &v_l76_107);
+        v_l276_97 = (S14_s0053f4e0*)(int)mpEvaluator;
+        if ((unsigned char)((ForceGrid*)v_l276_97)->FUN_004f9250((const float*)v_l12_40, (float*)v_l16_i) != 0) {
+            v_l300_10 = ((NegateFn)(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator-)(&v_l100_12, (int)Vector3_Normalize((cSPVector3*)&v_l88_12, (const cSPVector3*)v_l16_i));
+            v_l16_i->f_0 = *(float*)v_l300_10;
+            v_l16_i->f_4 = *(float*)((char*)v_l300_10 + 4);
+            v_l16_i->f_8 = *(float*)((char*)v_l300_10 + 8);
         } else {
-            cSPVector3_s53x n;
-            Vector3_Normalize(&n, vecB);
-            cSPVector3_s53x neg(-n);
-            *vecB = neg;
+            v_l304 = (S11_s0053f4e0*)(v_l20_q->f_0 * 24 + *(int*)((char*)this + 0x50));
+            v_l24 = *(int*)((char*)this + 0x50) + v_l304->f_8 * 24 + 12;
+            v_l308_35 = (S16_s0053f4e0*)(int)mpEvaluator;
+            *(S3_s0053f4e0*)&v_l48 = *(S3_s0053f4e0*)((RayField*)v_l308_35)->Bisect((rw::math::fpu::Vector3Template<float, 0>*)&v_l112_15, (const rw::math::fpu::Vector3Template<float, 0>*)v_l24, (const rw::math::fpu::Vector3Template<float, 0>*)v_l12_40, 0);
+            v_l36_c = v_l48;
+            v_l32_p = v_l44_f;
+            v_l28_g = v_l40_h;
+            v_l312_34 = (S17_s0053f4e0*)(int)mpEvaluator;
+            if (((FieldGrid*)v_l312_34)->MarchToSurface(*(float*)((char*)this + 0x14), (rw::math::fpu::Vector3Template<float, 0>*)&v_l36_c, (rw::math::fpu::Vector3Template<float, 0>*)v_l24, (rw::math::fpu::Matrix33Template<float, 0>*)&v_l60_f)) {
+                *(S3_s0053f4e0*)v_l12_40 = *(S3_s0053f4e0*)&v_l36_c;
+                v_l336_10 = ((NegateFn)(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator-)(&v_l136, (int)Vector3_Normalize((cSPVector3*)&v_l124_10, (const cSPVector3*)&v_l60_f));
+                v_l16_i->f_0 = *(float*)v_l336_10;
+                v_l16_i->f_4 = *(float*)((char*)v_l336_10 + 4);
+                v_l16_i->f_8 = *(float*)((char*)v_l336_10 + 8);
+            } else {
+                *(S3_s0053f4e0*)v_l12_40 = *(S3_s0053f4e0*)&v_l48;
+                v_l340_a = (S14_s0053f4e0*)(int)mpEvaluator;
+                ((ForceGrid*)v_l340_a)->FUN_004f9250((const float*)v_l12_40, (float*)&v_l72_l);
+                ((Vec3_s00cb2770*)v_l16_i)->Vec3_s00cb2770::Vec3_s00cb2770(*(const Vec3_s00cb2770*)((NegateFn)(rw::math::fpu::Vector3Value (*)(const rw::math::fpu::Vector3Template<float, 0>&))&rw::math::fpu::operator-)(&v_l160_d, (int)Vector3_Normalize((cSPVector3*)&v_l148_13, (const cSPVector3*)&v_l72_l)));
+            }
         }
     }
 }

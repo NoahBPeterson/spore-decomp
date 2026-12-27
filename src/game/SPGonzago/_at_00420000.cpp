@@ -2527,25 +2527,39 @@ uint8_t rw::math::fpu::operator==(const Vector3Template<float, 0>& a, const Vect
         eq = false;
     return eq;
 }
+namespace mig_s0042b4e0 { float * FillN(float *, unsigned int, float const *); }
 
+#pragma optimize("y", off)
+__forceinline float il2c_idf_s00423320(float v) { return v; }
+template<class T> __forceinline T il2c_k_s00423320(T v) { return v; }
 // @ 0x00423320
 Matrix3* Matrix3Multiply(Matrix3* out, const Matrix3* a, const Matrix3* b)
 {
-    Matrix3 vx;
-    for (int i = 0; i < 3; ++i) {
-        float fX = a->m[i][2] * b->m[2][0] + (a->m[i][1] * b->m[1][0] + a->m[i][0] * b->m[0][0]);
-        RwVector3& rowZ = vx[i];
-        rowZ[0] = fX;
-        float fY = a->m[i][2] * b->m[2][1] + (a->m[i][1] * b->m[1][1] + a->m[i][0] * b->m[0][1]);
-        RwVector3& s1 = vx[i];
-        s1[1] = fY;
-        float fZ = a->m[i][2] * b->m[2][2] + (a->m[i][1] * b->m[1][2] + a->m[i][0] * b->m[0][2]);
-        RwVector3& e1 = vx[i];
-        e1[2] = fZ;
+    int v_l44_f;
+    int v_l40_h[9];
+    int v_l64_z;
+    float v_l60_f;
+    int v_l56_a;
+    float v_l52_w;
+    int v_l48;
+    float v_l68;
+    int dead_0[11];
+    v_l44_f = 0;
+    for (; v_l44_f < 3; v_l44_f = v_l44_f + 1) {
+        v_l52_w = (float)(il2c_idf_s00423320((float)((float)(*(float*)((char*)a + v_l44_f * 12) * *(float*)&b->m) + (float)(*(float*)((char*)a + v_l44_f * 12 + 4) * *(float*)((char*)b + 12))) + (float)(*(float*)((char*)a + v_l44_f * 12 + 8) * *(float*)((char*)b + 24))));
+        v_l48 = (int)&v_l40_h + v_l44_f * 12;
+        *(float*)((char*)v_l48 + (il2c_k_s00423320(0) << 2)) = (float)v_l52_w;
+        v_l60_f = (float)(il2c_idf_s00423320((float)((float)(*(float*)((char*)a + v_l44_f * 12) * *(float*)((char*)b + 4)) + (float)(*(float*)((char*)a + v_l44_f * 12 + 4) * *(float*)((char*)b + 16))) + (float)(*(float*)((char*)a + v_l44_f * 12 + 8) * *(float*)((char*)b + 28))));
+        v_l56_a = (int)&v_l40_h + v_l44_f * 12;
+        *(float*)((char*)v_l56_a + (il2c_k_s00423320(1) << 2)) = (float)v_l60_f;
+        v_l68 = (float)(il2c_idf_s00423320((float)((float)(*(float*)((char*)a + v_l44_f * 12) * *(float*)((char*)b + 8)) + (float)(*(float*)((char*)a + v_l44_f * 12 + 4) * *(float*)((char*)b + 20))) + (float)(*(float*)((char*)a + v_l44_f * 12 + 8) * *(float*)((char*)b + 32))));
+        v_l64_z = (int)&v_l40_h + v_l44_f * 12;
+        *(float*)((char*)v_l64_z + (il2c_k_s00423320(2) << 2)) = (float)v_l68;
     }
-    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign((*(rw::math::fpu::Matrix33Template<float, 0> const*)&(vx)));
-    return out;
+    ((rw::math::fpu::Matrix33Template<float, 0>*)out)->Assign(*(const rw::math::fpu::Matrix33Template<float, 0>*)&v_l40_h);
+    return (Matrix3*)out;
 }
+#pragma optimize("", on)
 
 // Placement new without a matching placement delete, as the original build has it: no unwind cleanup for the constructor.
 
@@ -3982,36 +3996,87 @@ void VecPair::Free()
     }
 }
 
+#pragma optimize("y", off)
+extern "C" void __cdecl FUN_0042efc0(...);
+namespace mig_s0042f160 {
+struct Alloc_s0042f160 {
+    uint32_t pad;
+    const char* mpName;
+    Alloc_s0042f160& operator=(const Alloc_s0042f160& x)
+    {
+        mpName = x.mpName;
+        return *this;
+    }
+};
+struct UIntVectorBase_s0042f160 {
+    uint32_t* mpBegin;
+    uint32_t* mpEnd;
+    uint32_t* mpCapacity;
+    Alloc_s0042f160 mAllocator;
+    UIntVectorBase_s0042f160(uint32_t n, const Alloc_s0042f160& a);
+};
+}  // namespace mig_s0042f160
+struct C_004769b0_s00427a50 { int FUN_004769b0(unsigned int, unsigned int); };
 // @ 0x00427a50
 void C_004c2100_s0042bfa0::DoAssign(uint32_t n, const float* value)
 {
-    if (n > (uint32_t)(mCapacity - mBegin))
-    {
-        TempBuf_s0042_7a50 tmp;
-        tmp.Init(n, &mAllocator);
-        float* a = tmp.mpData;
-        float* b = a;
-        float* c = b;
-        FillTag_s0042_7a50 t;
-        UninitFill_s0042_7a50(&t, c, n, value);
-        float* newEnd = tmp.mpData + n;
-        tmp.mEnd = newEnd;
-        SwapIn((int)&tmp);
-        for (float* p = tmp.mpData; p < newEnd; ++p) {}
-        tmp.Free();
-    }
-    else if (n > (uint32_t)(mEnd - mBegin))
-    {
-        FillRange_s0042_7a50(mBegin, mEnd, *value);
-        UninitFillN_s0042_7a50(mEnd, n - (uint32_t)(mEnd - mBegin), *value);
-        mEnd = mEnd + (n - (uint32_t)(mEnd - mBegin));
-    }
-    else
-    {
-        FillN(mBegin, n, value);
-        Erase(mBegin + n, mEnd);
+    int v_l24;
+    int dead_0_15[4];
+    int v_l28;
+    int dead_4_35[3];
+    int v_l140_62;
+    int dead_3[6];
+    int dead_2_17[15];
+    int v_l52;
+    int v_l48_y;
+    int v_l44_e;
+    int v_l40;
+    int dead_1[2];
+    int dead_6_56[4];
+    int v_l192_14;
+    int v_l188_19;
+    int v_l184;
+    int v_l180_a;
+    int v_l176_26;
+    int dead_5_26;
+    int v_l168_20;
+    int v_l164_60;
+    int v_l160_c;
+    float v_l156;
+    if ((unsigned int)n > (unsigned int)((int)((int)mCapacity - (int)mBegin) >> 2)) {
+        ((mig_s0042f160::UIntVectorBase_s0042f160*)&v_l28)->mig_s0042f160::UIntVectorBase_s0042f160::UIntVectorBase_s0042f160(n, *(const mig_s0042f160::Alloc_s0042f160*)((int)this + 12));
+        v_l52 = v_l28;
+        v_l40 = v_l52;
+        v_l48_y = v_l40;
+        FUN_0042efc0((unsigned int)&v_l44_e, v_l48_y, n, value);
+        v_l24 = v_l28 + (n << 2);
+        ((C_004c2100_s0042bfa0*)this)->SwapIn((int)((unsigned int)&v_l28));
+        v_l140_62 = v_l28;
+        for (; (unsigned int)v_l140_62 < (unsigned int)v_l24; v_l140_62 = v_l140_62 + 4) {
+        }
+        ((StrWriter*)(int)&v_l28)->Free();
+    } else {
+        if ((unsigned int)n > (unsigned int)((int)((int)mEnd - (int)mBegin) >> 2)) {
+            v_l168_20 = (int)mEnd;
+            v_l164_60 = (int)mBegin;
+            v_l160_c = v_l164_60;
+            v_l156 = *(float*)(char*)value;
+            for (; v_l160_c != v_l168_20; v_l160_c = v_l160_c + 4) {
+                *(float*)(char*)v_l160_c = (float)v_l156;
+            }
+            v_l192_14 = (int)(n - (int)((int)((int)mEnd - (int)mBegin) >> 2));
+            v_l188_19 = (int)mEnd;
+            v_l176_26 = v_l188_19;
+            v_l184 = v_l176_26;
+            FUN_0042efc0((unsigned int)&v_l180_a, v_l184, v_l192_14, value);
+            *(int*)&mEnd = (int)(*(int*)&mEnd + (int)((int)(n - (int)((int)(*(int*)&mEnd - *(int*)&mBegin) >> 2)) << 2));
+        } else {
+            mig_s0042b4e0::FillN((float *)mBegin, (unsigned int)n, (float const *)value);
+            ((C_004769b0_s00427a50*)this)->FUN_004769b0((unsigned int)((int)mBegin + (n << 2)), (unsigned int)mEnd);
+        }
     }
 }
+#pragma optimize("", on)
 
 // @ 0x00427c70
 void VecV3::DoInsertValue(ElemV3* pos, const ElemV3* value)
@@ -5442,15 +5507,6 @@ void __cdecl UninitializedFillHeapRec(HeapRec_s0042e860* first, HeapRec_s0042e86
 
 // ---- migrated from slices/s0042f160: EASTL algorithms ----
 namespace mig_s0042f160 {
-struct Alloc_s0042f160 {
-    uint32_t pad;
-    const char* mpName;
-    Alloc_s0042f160& operator=(const Alloc_s0042f160& x)
-    {
-        mpName = x.mpName;
-        return *this;
-    }
-};
 struct MergeElem_s0042f160 { uint32_t key, a, b; };
 inline bool LessThan(const uint32_t& a, const uint32_t& b) { return a < b; }
 inline MergeElem_s0042f160* CopyLoop(const MergeElem_s0042f160* first, const MergeElem_s0042f160* last, MergeElem_s0042f160* result)
@@ -5482,13 +5538,6 @@ MergeElem_s0042f160* MergeRanges(const MergeElem_s0042f160* first1, const MergeE
     return CopyElems(first2, last2, CopyElems(first1, last1, result));
 }
 
-struct UIntVectorBase_s0042f160 {
-    uint32_t* mpBegin;
-    uint32_t* mpEnd;
-    uint32_t* mpCapacity;
-    Alloc_s0042f160 mAllocator;
-    UIntVectorBase_s0042f160(uint32_t n, const Alloc_s0042f160& a);
-};
 
 // @ 0x0042f2e0
 UIntVectorBase_s0042f160::UIntVectorBase_s0042f160(uint32_t n, const Alloc_s0042f160& a)

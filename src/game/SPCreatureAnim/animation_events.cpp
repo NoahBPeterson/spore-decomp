@@ -14,6 +14,15 @@
 namespace SP { struct cTerrainSphereConfig; }
 struct cSPVector3;
 struct cSPQuaternion;
+extern "C" uint32_t FUN_009a4660(uint32_t mask, uint32_t bits) throw(...);   // 0x009a4660: the bits of a field, gathered at bit 0
+// A creature body's table of animation channels: a count, then twenty-byte entries that start with their key.
+struct S99c470 {
+    struct entry { uint32_t mKey; uint32_t mPad04; float mWeightedSum; uint32_t mPad0c; float mWeight; };
+    uint32_t mCount;                                               // +0x00
+    entry    mEntries[1];                                          // +0x04
+    uint32_t Find(uint32_t key);                                   // 0x0099c470
+};
+
 namespace nSPCreatureAnim {
 cSPVector3 QuatRotate(const cSPQuaternion& q, const cSPVector3& v);          // 0x0099c1a0
 cSPVector3 QuatRotateInverse(const cSPQuaternion& q, const cSPVector3& v);   // 0x0099c310
@@ -134,8 +143,8 @@ struct RetailBodyInstanceData {
     uint8_t               pad038[0x04c - 0x038];
     float                 mAnimWeight;                             // +0x04c
     uint8_t               pad050[0x0a0 - 0x050];
-    uint32_t              mAnimTable[1];                           // +0x0a0
-    uint8_t               pad0a4[0x2bc - 0x0a4];
+    S99c470               mAnimTable;                              // +0x0a0
+    uint8_t               pad0b8[0x2bc - 0x0b8];
 };
 
 // The begin/end pair of the creature's body array
@@ -219,35 +228,6 @@ struct RetailCreatureInstanceData {
 
 uint32_t GetEventDataAs32Bits(int flags, void* data, int kind, int mode, RetailCreatureInstanceData* creature, uint32_t index,
                               uint32_t defaultValue, int unused);  // 0x009a5860
-
-uint32_t BitMatch(uint32_t mask, uint32_t bits)
-{
-    uint32_t acc = 0, bit = 1;
-    while (mask != 0 && bits != 0) {
-        uint32_t next = (mask - 1) & mask;
-        mask = next ^ mask;
-        acc |= ((mask & bits) != 0) ? bit : 0u;
-        bits = bits & ~mask;
-        bit = bit * 2;
-        mask = next;
-    }
-    return acc;
-}
-
-uint32_t TableFind(uint32_t* table, uint32_t key)
-{
-    uint32_t n = *table;
-    uint32_t i = 0;
-    if (n != 0) {
-        uint32_t* p = table + 1;
-        do {
-            if (*p == key) return i;
-            ++i;
-            p += 5;
-        } while (i < n);
-    }
-    return 0xffffffffu;
-}
 
 extern "C" AudioIface*     GetSystemAT() throw(...);                                     // ::EA::Audio::GetSystemAT 0xa206f0
 
@@ -677,40 +657,37 @@ uint32_t ComputeEventLocationData(uint32_t flags, uint32_t* contextPair, uint32_
 namespace nSPCreatureAnim {
 uint32_t GetEventDataAs32Bits(int flags, void* data, int tableIdx, int asInt, RetailCreatureInstanceData* creature, uint32_t index, uint32_t defaultValue, int unused)
 {
-    uint32_t table[2] = { 0x300, 0xc0000 };
-    int kind = (int)BitMatch(table[tableIdx], (uint32_t)flags);
-    RetailBodyInstanceData* bone = 0;
-    if (creature != 0 && index < (uint32_t)(creature->mBodies.mpEnd - creature->mBodies.mpBegin))
-        bone = &creature->mBodies.mpBegin[index];
+    const uint32_t masks[2] = { 0x300, 0xc0000 };
+    const int kind = (int)FUN_009a4660(masks[tableIdx], (uint32_t)flags);
+    RetailBodyInstanceData* pBody = creature && index < creature->mBodies.size() ? &creature->mBodies[index] : 0;
 
-    if (kind == 1) {
+    switch (kind) {
+    case 1:
         if (asInt == 0) {
-            union { float f; uint32_t u; } conv;
-            conv.f = (float)(*(int*)data);
-            return conv.u;
+            const float value = (float)*(const int*)data;
+            return *(const uint32_t*)&value;
         }
-        return *(uint32_t*)data;
-    }
-    if (kind == 2) {
-        if (asInt != 1) return *(uint32_t*)data;
-        float f = *(float*)data;
-        return (uint32_t)(int)f;
-    }
-    if (kind == 3) {
-        if (bone != 0 || (creature != 0 && (bone = creature->mpFallbackBone) != 0)) {
-            uint32_t* tbl = bone->mAnimTable;
-            uint32_t idx = TableFind(tbl, *(uint32_t*)data);
-            if (idx < tbl[0]) {
-                float v = *(float*)((char*)bone + 0xac + idx * 0x14) /
-                          (*(float*)((char*)bone + 0xb4 + idx * 0x14) + 1e-08f);
-                if (asInt == 0) {
-                    union { float f; uint32_t u; } conv;
-                    conv.f = v;
-                    return conv.u;
-                }
-                return (uint32_t)(int)v;
+        return *(const uint32_t*)data;
+    case 2:
+        if (asInt == 1)
+            return (uint32_t)(int)*(const float*)data;
+        return *(const uint32_t*)data;
+    case 3: {
+        RetailBodyInstanceData* pSource = pBody;
+        if (!pSource && creature)
+            pSource = creature->mpFallbackBone;
+        if (pSource) {
+            const uint32_t entry = pSource->mAnimTable.Find(*(const uint32_t*)data);
+            if (entry < pSource->mAnimTable.mCount) {
+                const S99c470::entry& channel = pSource->mAnimTable.mEntries[entry];
+                const float value = (float)(channel.mWeightedSum / (channel.mWeight + 1e-8));
+                if (asInt == 0)
+                    return *(const uint32_t*)&value;
+                return (uint32_t)(int)value;
             }
         }
+        break;
+    }
     }
     return defaultValue;
 }

@@ -424,7 +424,6 @@ class cHerd_s00c6_a550 : public RefObj
     int   ClearLocationStatus(int i);                   // 0xc6ac90 (ret 4)
     int   GetHerdAnimalFlag();                          // 0xc6aa10
     bool  Write(IOStream* stream);                      // 0xc6c760 (ret 4)
-    void* AddEggInNest(const Vec3* pos, const Quat* rot, bool broken, int state, void* toHatch); // 0xc6cf10 (ret 0x14)
 
     unsigned char pad004[0x40 - 4];
     union {
@@ -3359,7 +3358,8 @@ void cHerd_c6d0f0::AddAvatarEggsInNest(const Vec3* nestPos)
         }
         Vec3 surfPos;
         ((cPlanetModel_c6d0f0*)SP::PlanetModel())->FUN_00b82970(&surfPos, &pos, 0);
-        cEgg_c6d0f0* egg = (cEgg_c6d0f0*)((SP::cHerd_s00c6_a550*)this)->AddEggInNest((const SP::Vec3*)&surfPos, (const SP::Quat*)&orient, isAvatar, 5, owner);
+        cEgg_c6d0f0* egg = (cEgg_c6d0f0*)((SP::cHerd*)this)->AddEggInNest(
+            (const cSPVector3&)surfPos, (const cSPQuaternion&)orient, isAvatar, 5, (SP::cSPCreatureAnimal*)owner);
         egg->mFlags |= 0x4000;
         egg->mB5 = 1;
         SP::GonzagoPhysics()->DisableCreatureCollisions((SP::cSpatialObject*)&egg->m34[0]);
@@ -3395,17 +3395,19 @@ static __forceinline void AssignRefOrNull(SP::RefObj*& slot, SP::RefObj* object)
     }
 }
 // @ 0x00c6cf10
-void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* rot, bool bFixedHatchTime, int state, void* toHatch)
+SP::cEgg* SP::cHerd::AddEggInNest(cSPVector3 const& pos, cSPQuaternion const& rot, bool bFixedHatchTime, int state,
+                                  SP::cSPCreatureAnimal* toHatch)
 {
+    SP::cHerd_s00c6_a550* const herd = reinterpret_cast<SP::cHerd_s00c6_a550*>(this);
     SP::cGameNounManager* mgr = SP::NounManager();
-    mbEggLayerChanged = 1;
-    mbEggStatusChanged = 1;
+    herd->mbEggLayerChanged = 1;
+    herd->mbEggStatusChanged = 1;
     HerdPtr<SP::cEgg_s00c6_a550> egg((SP::cEgg_s00c6_a550*)mgr->CreateNoun((EA::COM::ClassId)0x2a034cd));
-    AssignRef((SP::RefObj*&)egg->mpHerd, static_cast<SP::RefObj*>(this));
-    mEggs.push_back(egg);
+    AssignRef((SP::RefObj*&)egg->mpHerd, static_cast<SP::RefObj*>(herd));
+    herd->mEggs.push_back(egg);
     egg->effectShouldUpdate = 1;
-    egg->Spatial()->SetPosition(pos);
-    egg->Spatial()->SetOrientation(rot);
+    egg->Spatial()->SetPosition((const SP::Vec3*)&pos);
+    egg->Spatial()->SetOrientation((const SP::Quat*)&rot);
     egg->mState = (SP::cEgg_s00c6_a550::EggState)state;
     if (bFixedHatchTime)
         SnapToPlanet((char*)egg.mpObject);
@@ -3421,16 +3423,16 @@ void* SP::cHerd_s00c6_a550::AddEggInNest(const SP::Vec3* pos, const SP::Quat* ro
         }
         egg->mTimeToHatch = bFixedHatchTime ? 2500 : (int)(SP::sMathRandom.RandomUint32Uniform(1000) + 2500);
     }
-    const SP::Vec3* size = &mpArchetype->mSize;
+    const SP::Vec3* size = &herd->mpArchetype->mSize;
     float scale = PickScaledValue((float)sqrt((double)(size->x * size->x + size->y * size->y + size->z * size->z)));
-    if ((void*)mpArchetype == ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
+    if ((void*)herd->mpArchetype == ((SP::cSPEditorSpeciesManager_s004d_f2d0*)SP::GetSpeciesManagerInstance())->GetAvatarProfile())
     {
         const float brainScale = (float)SP::GetCreatureScaleForBrainLevel(g_169e370);
         scale = (float)(GetRecomputedZoom(0) * brainScale * scale);
     }
     egg->mEffectScale = scale;
     egg->Spatial()->SetScale(scale);
-    return egg.mpObject;
+    return (SP::cEgg*)egg.mpObject;
 }
 #pragma float_control(pop)
 

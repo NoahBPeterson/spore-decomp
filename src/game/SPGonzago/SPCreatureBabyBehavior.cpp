@@ -647,117 +647,94 @@ bool __cdecl FUN_00d61e40(cSPCreatureBase* c, int, int, int, int, int* st)
     return true;
 }
 
-// @ 0x00d62010
-bool __cdecl FUN_00d62010(cSPCreatureBase* c, int, int, int, int, int* st)
+namespace SP {
+// The engine's inline vector helpers in the form this function uses them.
+static __forceinline float LengthSquaredOf(const cSPVector3& v) { return v.z * v.z + v.y * v.y + v.x * v.x; }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> TimesScalar(const cSPVector3& v, float f) { return cSPVector3(v.x * f, v.y * f, v.z * f); }
+static __forceinline rw::math::fpu::Vector3Template<float, 0> OffsetBetween(const rw::math::fpu::Vector3Template<float, 0>& a, const rw::math::fpu::Vector3Template<float, 0>& b)
 {
-    HomeInfo* h = c->FUN_00c04590();
-    void** ownerSlot = &h->mOwner;
-    cSPCreatureBase* owner = (cSPCreatureBase*)*ownerSlot;
-    if (owner == 0)
-        return false;
-    if (BuildingTarget(owner) == 0)
-        return false;
-    if (ExtinguishTarget(((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature())) == 0)
-        return false;
-    {
-        void* r = owner->mpBTree->mPtr600;
-        if (r != 0 && *(u32*)((char*)r + 8) != 0x2d852e6)
-            return false;
-    }
-
-    cSPCreatureBase* other = ((cSPCreatureBase*)((Simulator_cCreatureBase*)owner)->GetTargetAsCreature());
-    Combatant* selfCombat = (Combatant*)((char*)owner + 0x5a8);
-    Combatant* otherCombat = (Combatant*)((char*)other + 0x5a8);
-    bool strong;
-    if (((SP::cCombatant*)selfCombat)->GetHealthPointPercent() > kGrowFraction)
-        strong = true;
-    else
-        strong = ((SP::cCombatant*)selfCombat)->GetHealthPointPercent() > ((SP::cCombatant*)otherCombat)->GetHealthPointPercent();
-
-    if (*st == 0) {
-        if (c->mLoco.IsNearGoal()) {
-            f32 r = c->mLoco.GetFootprintRadius() * gOneF_13f08e4;
-            f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-            f32 scale = strong ? 1.0f : gOneF_13f08e4;
-            f32 back = (owner->mLoco.GetFootprintRadius() + len) * scale;
-
-            Vec3 dirTmp;
-            Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
-            Vec3 nd;
-            normalized_safe(&nd, dir);
-
-            Vec3 want;
-            Vec3* pos = owner->mLoco.GetPosition();
-            want.x = pos->x - nd.x * back;
-            want.y = pos->y - nd.y * back;
-            want.z = pos->z - nd.z * back;
-
-            Vec3 surf;
-            PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-
-            Vec3 rnd;
-            PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
-
-            cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
-            c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
-            *st = 0;
-            return true;
-        }
-        return true;
-    }
-    if (*st == 1) {
-        if (!c->AnimationFinished((u32)st[1]))
-            return true;
-
-        f32 r = c->mLoco.GetFootprintRadius() * gOneF_13f08e4;
-        f32 len = sqrtf(r * ((f32)c->FUN_00c04590()->m104 * r));
-        f32 scale = strong ? 1.0f : gOneF_13f08e4;
-        f32 back = (owner->mLoco.GetFootprintRadius() + len) * scale;
-
-        Vec3 dirTmp;
-        Vec3* dir = owner->mLoco.GetDirection(&dirTmp);
-        Vec3 nd;
-        normalized_safe(&nd, dir);
-
-        Vec3 want;
-        Vec3* pos = owner->mLoco.GetPosition();
-        want.x = pos->x - nd.x * back;
-        want.y = pos->y - nd.y * back;
-        want.z = pos->z - nd.z * back;
-
-        Vec3 surf;
-        PlanetModel()->DirectionToSurfacePosition(&surf, &want);
-
-        Vec3 d;
-        d.x = pos->x - surf.x;
-        d.y = pos->y - surf.y;
-        d.z = pos->z - surf.z;
-
-        if (d.z * d.z + d.y * d.y + d.x * d.x > len * len) {
-            Vec3 rnd;
-            PlanetModel()->MakeRandomWorldPosition(&rnd, &surf, 0.0f, len);
-
-            cSPCreatureBase* tc = ((cSPCreatureBase*)((Simulator_cCreatureBase*)other)->GetTargetAsCreature());
-            c->v84(tc != 0 ? (void*)((char*)tc + 0x5a8) : 0, 1, 0);
-            ((::cSPCreatureBase_s00c1_bad0*)c)->MoveToPointAtSpeed((void*)(2), (Vec3f*)(&rnd), 1.0f, g_f1470f1c);
-            *st = 0;
-            return true;
-        }
-
-        if (strong) {
-            st[1] = (int)((CreatureBase*)c)->PlayAnimation(0x566b3a0, 1, -1);
-        } else {
-            if (((EA::Random::RandomLinearCongruential*)0x01601760)->RandomUint32Uniform(100) > 0x5a)
-                st[1] = (int)((CreatureBase*)c)->PlayAnimation(0xd1dce195, 1, -1);
-            else
-                st[1] = (int)((CreatureBase*)c)->PlayAnimation(0x566b326, 1, -1);
-        }
-        st[0] = 1;
-        return true;
-    }
-    return true;
+    rw::math::fpu::Vector3Template<float, 0> r;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
+    return r;
 }
+
+static __forceinline cSpatialObject* BodyOf(::cSPCreatureBase* creature) { return (cSpatialObject*)&creature->mLoco; }   // +0xc0
+static __forceinline cCombatant* CombatantOf(::cSPCreatureBase* creature) { return (cCombatant*)&creature->mTargetHandle; }   // +0x5a8
+
+// The parent runs no behaviour yet, or the one the baby may join (0x2d852e6).
+static __forceinline bool ParentIsFighting(::cSPCreatureBase* parent)
+{
+    void* const active = parent->mpBTree->mPtr600;
+    return !active || *(u32*)((char*)active + 8) == 0x2d852e6;
+}
+
+// The room the brood needs: the baby's footprint times the number of babies.
+static __forceinline float BroodRadius(::cSPCreatureBase* baby)
+{
+    const float footprint = baby->mLoco.GetFootprintRadius() * 1.25f;
+    return sqrtf(footprint * footprint * (f32)baby->FUN_00c04590()->m104);
+}
+
+}  // namespace SP
+
+// A baby stays behind its fighting parent: it takes a random place there, plays a cheering animation once it has
+// arrived (another one when the parent is winning), and moves on when the animation has ended.
+// @ 0x00d62010
+namespace SP {
+bool BABY_FIGHT_Tick(::cSPCreatureBase* baby, int, int, int, int, int* st)
+{
+    void** ownerSlot = &baby->FUN_00c04590()->mOwner;
+    ::cSPCreatureBase* parent = (::cSPCreatureBase*)*ownerSlot;
+    if (parent && BuildingTarget(parent)
+        && ::ExtinguishTarget((::cSPCreatureBase*)((Simulator_cCreatureBase*)parent)->GetTargetAsCreature()) && ParentIsFighting(parent)) {
+        ::cSPCreatureBase* const enemy = (::cSPCreatureBase*)((Simulator_cCreatureBase*)parent)->GetTargetAsCreature();
+        const bool winning = CombatantOf(parent)->GetHealthPointPercent() > 0.75f
+                          || CombatantOf(parent)->GetHealthPointPercent() > CombatantOf(enemy)->GetHealthPointPercent();
+        Vec3 spot;
+        switch (*st) {
+        case 0:
+            if (baby->mLoco.IsNearGoal()) {
+                const float radius = BroodRadius(baby);
+                const float scale = winning ? 1.0f : 1.25f;
+                const float distance = (parent->mLoco.GetFootprintRadius() + radius) * scale;
+                const cSPVector3 behind = PlanetModel()->DirectionToSurfacePosition(
+                    OffsetBetween(BodyOf(parent)->GetPosition(), TimesScalar(((cSPVector3 (*)(const cSPVector3&))normalized_safe)(BodyOf(parent)->GetFacing()), distance)));
+                if (LengthSquaredOf(OffsetBetween(BodyOf(baby)->GetPosition(), behind)) > radius * radius) {
+                    ((::cPlanetModel*)PlanetModel())->MakeRandomWorldPosition(&spot, (const Vec3*)&behind, 0.0f, radius);
+                    baby->v84(enemy ? &enemy->mTargetHandle : 0, 1, 0);
+                    ((::cSPCreatureBase_s00c1_bad0*)baby)->MoveToPointAtSpeed((void*)2, (Vec3f*)&spot, 1.0f, 2.0f);
+                } else {
+                    if (winning)
+                        st[1] = ((CreatureBase*)baby)->PlayAnimation(0x566b3a0, 1, -1);
+                    else if ((int)sMathRandom.RandomUint32Uniform(100) > 90)
+                        st[1] = ((CreatureBase*)baby)->PlayAnimation(0xd1dce195, 1, -1);
+                    else
+                        st[1] = ((CreatureBase*)baby)->PlayAnimation(0x566b326, 1, -1);
+                    *st = 1;
+                }
+            }
+            break;
+        case 1:
+            if (baby->AnimationFinished((u32)st[1])) {
+                const float radius = BroodRadius(baby);
+                const float scale = winning ? 1.0f : 1.25f;
+                const float distance = (parent->mLoco.GetFootprintRadius() + radius) * scale;
+                const cSPVector3 behind = PlanetModel()->DirectionToSurfacePosition(
+                    OffsetBetween(BodyOf(parent)->GetPosition(), TimesScalar(((cSPVector3 (*)(const cSPVector3&))normalized_safe)(BodyOf(parent)->GetFacing()), distance)));
+                ((::cPlanetModel*)PlanetModel())->MakeRandomWorldPosition(&spot, (const Vec3*)&behind, 0.0f, radius);
+                baby->v84(enemy ? &enemy->mTargetHandle : 0, 1, 0);
+                ((::cSPCreatureBase_s00c1_bad0*)baby)->MoveToPointAtSpeed((void*)2, (Vec3f*)&spot, 1.0f, 2.0f);
+                *st = 0;
+            }
+            break;
+        }
+        return true;
+    }
+    return false;
+}
+}  // namespace SP
 
 // @ 0x00d624f0
 bool __cdecl FUN_00d624f0(cSPCreatureBase* c, int, int, int, int, int* st)
