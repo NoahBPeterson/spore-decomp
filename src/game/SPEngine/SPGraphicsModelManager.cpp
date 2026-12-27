@@ -1670,7 +1670,8 @@ struct cFixedAlloc {          // EA::Allocator fixed pool at 0x0162ed08
 extern cFixedAlloc gModelNodeAlloc;
 struct PtrVec {
   void** mpBegin; void** mpEnd; void** mpCapacity;
-  void DoInsertValue(void** pos, void* const& v);       // 0x006c1570
+  // 0x006c1570, under the name SPGraphicsAnimationBaker.cpp defines it by (PtrVec::DoInsertValue is 0x00820bb0 in SPUIPropertyEditor.cpp)
+  __forceinline void DoInsertValue(void** pos, void* const& v) { ((FixedVec4*)this)->DoInsertValue((unsigned int*)pos, *(const unsigned int*)&v); }
   void push_back(void* const& v) {
     if (mpEnd < mpCapacity) {
       void** e = mpEnd;
