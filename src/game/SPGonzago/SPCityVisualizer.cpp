@@ -2009,7 +2009,7 @@ public:
     void  removeE(RegList* list, int idx);  // 0x00ac8a80
     void  f_f4c0(int a, int b);             // 0x00acf4c0
     void  f_e5a0(int a, int b);             // 0x00ace5a0
-    void  f_98e0(void* v);                  // 0x00ac98e0
+    void  LoadTuning(const SP::cPropertyList* list);  // 0x00ac98e0
     int*  FUN_00ac84d0(int which);
     void  FUN_00ac86b0(int v);
     void  FUN_00ac8130();
@@ -6563,8 +6563,7 @@ void cCastingManager::f_2560(int arg)
         ((VMsg*)ms)->v9(&mpVtbl1c, (void*)0x6130eb9);
     }
     void* t = SP::GameModeManager();
-    void* v = ((B1de80*)t)->fn2();
-    f_98e0(v);
+    LoadTuning((const SP::cPropertyList*)((B1de80*)t)->fn2());
     ((void (__thiscall*)(void*))&FUN_00ac8130_lift)(this);
     FUN_00ad2200(this);
     mFieldA0 = arg;
