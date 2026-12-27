@@ -1442,6 +1442,70 @@ cActionCircle::cActionCircle()
     mnField174 = g_nSlots++;
 }
 
+// teardown of a creature-mode formation
+struct node_00ba2980;
+void __stdcall FUN_00ba2980(node_00ba2980**, unsigned int);   // 0x00ba2980
+struct ObjVec_s00ad_92d0 { void Destroy(); };                         // 0x00ad92d0
+struct Releasable_s00afbde0 {   // released through vtable slot 48 (+0xc0)
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35(); virtual void v36(); virtual void v37(); virtual void v38(); virtual void v39();
+    virtual void v40(); virtual void v41(); virtual void v42(); virtual void v43(); virtual void v44(); virtual void v45(); virtual void v46(); virtual void v47();
+    virtual void Release();
+};
+struct SlotHash_s00afbde0 {
+    uint32_t mAllocPad;
+    node_00ba2980** mpBuckets;
+    uint32_t mnBucketCount;
+    uint32_t mnElementCount;
+    __forceinline void FreeChains(node_00ba2980** buckets, uint32_t n) { ((void (__thiscall*)(void*, node_00ba2980**, unsigned int))FUN_00ba2980)(this, buckets, n); }
+};
+namespace SP {
+struct Formation {
+    ObjVec_s00ad_92d0 mMembers;          // +0x00
+    char pad0[0x37];
+    SlotHash_s00afbde0 mSlots;           // +0x38
+    char pad1[0x10];
+    Releasable_s00afbde0* mp58;          // +0x58
+    Releasable_s00afbde0* mp5c;          // +0x5c
+    Releasable_s00afbde0* mp60;          // +0x60
+    char pad2[0x78];
+    AgentListStub mListDC;               // +0xdc
+    char pad3[0x13];
+    SlotVector mVecF0;                   // +0xf0
+    char pad4[0x4f];
+    AgentListStub mList140;              // +0x140
+    char pad6[0x13];
+    SlotVector mVec154;                  // +0x154
+    ~Formation();
+};
+}
+
+// @ 0x00afbde0
+SP::Formation::~Formation()
+{
+    mVec154.Destroy();
+    mList140.Destroy();
+    mVecF0.Destroy();
+    mListDC.Destroy();
+    Releasable_s00afbde0* p60 = mp60;
+    if (p60) p60->Release();
+    Releasable_s00afbde0* p5c = mp5c;
+    if (p5c) p5c->Release();
+    Releasable_s00afbde0* p58 = mp58;
+    if (p58) p58->Release();
+    SlotHash_s00afbde0* pSlots = &mSlots;
+    uint32_t nBuckets = pSlots->mnBucketCount;
+    node_00ba2980** ppBuckets = pSlots->mpBuckets;
+    pSlots->FreeChains(ppBuckets, nBuckets);
+    uint32_t nCount = pSlots->mnBucketCount;
+    pSlots->mnElementCount = 0;
+    if (nCount > 1) operator delete[](pSlots->mpBuckets);
+    mMembers.Destroy();
+}
+
 // @ 0x00afbf40
 void __cdecl FUN_00afbf40(int32_t* pBase, int32_t* pLast, tFloat4 v)
 {

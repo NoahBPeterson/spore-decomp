@@ -308,35 +308,3 @@ void FUN_00e6c330(void)
     s2.f10 = 1.0f;
     FUN_00e63480(*(unsigned int*)(g_CellGfx + 0x164), (unsigned int)&s1, &s2);
 }
-
-struct Obj_00e51430 { int  FUN_00e51430(); };
-struct Obj_00e29da0 { void FUN_00e29da0(float, int); };
-struct Obj_00e15e70 { void FUN_00e15e70(float); };
-struct Obj_005fdf40 { void FUN_005fdf40(); };
-
-struct cCellEditState { char mPad00[0x1c]; Obj_00e51430* mpBudget; char mPad20[0xc]; int mSpent; };
-struct cCellGameEdit { char mPad00[0x5190]; cCellEditState* mpEditState; };
-struct cCellUIBars { char mPad00[0x94]; Obj_00e29da0* mpBudgetBar; };
-static inline cCellEditState* EditState() { return ((cCellGameEdit*)g_CellGame)->mpEditState; }
-
-// @ 0x00e6c9f0  (SP::sUpdateUI)
-void FUN_00e6c9f0(float dt)
-{
-    bool active = FUN_00e85190();
-    unsigned int level = FUN_00e510f0(active);
-    FUN_00e82a10(level);
-    FUN_00e50d50(dt);
-    SP_sUpdateZoomButtons(dt);
-    FUN_00e67be0(dt);
-    FUN_00e52d80(dt);
-    FUN_00e62500(dt);
-    FUN_00e58730(dt);
-    int budget = EditState()->mpBudget->FUN_00e51430();
-    float progress = FUN_00e5bfa0();
-    ((cCellUIBars*)DAT_016b3c0c)->mpBudgetBar->FUN_00e29da0(progress, budget - EditState()->mSpent);
-    FUN_00e5c1a0();
-    Obj_00e15e70* pObj = (Obj_00e15e70*)FUN_00b3d400();
-    if (pObj != 0)
-        pObj->FUN_00e15e70(dt);
-    ((Obj_005fdf40*)FUN_0067cae0())->FUN_005fdf40();
-}

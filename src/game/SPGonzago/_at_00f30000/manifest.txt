@@ -178,3 +178,8 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleB@TerraformState_s00f32240@@QAEXH@Z  00f31d20  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?setScaleA@TerraformState_s00f32240@@QAEXH@Z  00f31d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ??1cX@s00f3de30@@UAE@XZ  00f3df50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Publish@cSphere@s00f32880@@QAEXXZ  00f32d10  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Scenario_TryLoad@@YG_NPAUScenarioInput@s00f2f830@@PAUScenarioObject@2@PAXI@Z  00f300d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ??0PairBlock@s00f2f830@@QAE@PAX0ABUcCollisionInfo@1@@Z  00f30210  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?DebugDraw3DTerraformBullseye@s00f30800@@YGXM@Z  00f316d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?Update@TerraformTool@s00f30800@@QAEX_K@Z  00f31810  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

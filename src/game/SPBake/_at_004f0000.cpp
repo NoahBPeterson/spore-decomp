@@ -351,6 +351,13 @@ struct UIntMap {
     MapIterator DoInsertValue(MapIterator position, const value_type& value, true_type);
     InsertResult insert_unique(const value_type& value) { return DoInsertValue(value, true_type()); }
     Elem16Vector& operator[](const uint32_t& key);
+    Node* DoAllocateNode(const value_type& value);
+    void DoNuke(Node* pNode);
+    inline void DoFreeNode(Node* pNode) {
+        pNode->~Node();
+        Deallocate(pNode);
+    }
+    static inline void Deallocate(void* p) { void* q = p; operator delete[](q); }
 };
 
 // @ 0x004f6c30
@@ -620,6 +627,98 @@ MapIterator UIntMap::DoInsertValue(MapIterator position, const value_type& value
     if (mnSize && mCompare(extractKey(((Node*)mAnchor.mpNodeRight)->mValue), extractKey(value)))
         return DoInsertValueImpl(mAnchor.mpNodeRight, value, false);
     return insert_unique(value).first;
+}
+
+// @ 0x004f7660
+Node* UIntMap::DoAllocateNode(const value_type& value)
+{
+    Node* const pNode = (Node*)EASTL_Allocate(&mAllocator, sizeof(Node), 4, 0);
+    ::new(&pNode->mValue) value_type(value);
+    ScratchSlots<12>();
+    return pNode;
+}
+
+inline void pop_heap(Key* first, Key* last)
+{
+    const Key tempBottom(*(last - 1));
+    *(last - 1) = *first;
+    adjust_heap(first, 0, (int)(last - first - 1), 0, tempBottom);
+}
+
+// @ 0x004f79d0
+void sort_heap(Key* first, Key* last)
+{
+    for (; (last - first) > 1; --last)
+        pop_heap(first, last);
+}
+
+// @ 0x004f7a70
+void promote_heap(Key* first, int topPosition, int position, Key value)
+{
+    for (int parentPosition = (position - 1) >> 1;
+         (position > topPosition) && (*(first + parentPosition) < value);
+         parentPosition = (position - 1) >> 1) {
+        *(first + position) = *(first + parentPosition);
+        position = parentPosition;
+    }
+    *(first + position) = value;
+}
+
+// @ 0x004f7b50
+void UIntMap::DoNuke(Node* pNode)
+{
+    while (pNode) {
+        DoNuke((Node*)pNode->mpNodeRight);
+        Node* const pNodeLeft = (Node*)pNode->mpNodeLeft;
+        DoFreeNode(pNode);
+        pNode = pNodeLeft;
+    }
+}
+
+// @ 0x004f7ba0 (compiler-generated scalar deleting destructor ??_GNode)
+// The explicit destructor call below, not inlined, makes cl emit it out of line.
+#pragma inline_depth(0)
+void DestroyNode_s004f7ba0(Node* p) { p->~Node(); }
+#pragma inline_depth()
+
+// @ 0x004f8270
+void SphereFields::Set(int index, const Vector3* point, float strength, float radius, int id)
+{
+    mX[index] = (*point)[0];
+    mY[index] = (*point)[1];
+    mZ[index] = (*point)[2];
+    mStrength[index] = strength;
+    mId[index] = id;
+    SetRadius(index, radius);
+}
+
+// @ 0x004f8300
+void SphereFields::SetRadius(int index, float radius)
+{
+    const float radiusSq = radius * radius;
+    mRadiusSq[index] = radiusSq;
+    mInvRadiusSq[index] = 1.0f / radiusSq;
+    mScaledStrength[index] = mStrength[index] * mInvRadiusSq[index];
+}
+
+// @ 0x004f8370
+void SphereFields::Copy(int index, const SphereFields* other, int otherIndex)
+{
+    mX[index] = other->mX[otherIndex];
+    mY[index] = other->mY[otherIndex];
+    mZ[index] = other->mZ[otherIndex];
+    mRadiusSq[index] = other->mRadiusSq[otherIndex];
+    mInvRadiusSq[index] = other->mInvRadiusSq[otherIndex];
+    mStrength[index] = other->mStrength[otherIndex];
+    mScaledStrength[index] = other->mScaledStrength[otherIndex];
+    mId[index] = other->mId[otherIndex];
+}
+
+// @ 0x004f8580
+void ForceGrid::FUN_004f8580(float cost)
+{
+    mfNegCost = -cost;
+    mfCost = cost;
 }
 
 // @ 0x004f85b0

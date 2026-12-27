@@ -480,6 +480,7 @@ struct StepLengthCurve {
   void Eval(float t, CurveOut* out);  // 0x009dbf10
 };
 
+// @ 0x009de840
 template <>
 AnalysisInfo* GaitVec<AnalysisInfo>::allocate_copy(int n, AnalysisInfo* first,
                                                    AnalysisInfo* last) {
@@ -487,7 +488,7 @@ AnalysisInfo* GaitVec<AnalysisInfo>::allocate_copy(int n, AnalysisInfo* first,
                                                     "Anim/gait/untagged", 0, 0,
                                                     kAllocatorFile, 0xd1)
                       : 0;
-  CopyConstructInfo(&n, first, last, p, n);
+  VectorCopy::constructRange(first, last, p, &ConstructInfoTail);
   return p;
 }
 
@@ -3958,6 +3959,34 @@ GenericIter_9dd530<CurveKey44> FUN_009dd530(GenericIter_9dd530<CurveKey44> first
     GenericIter_9dd530<CurveKey44> currentDest(dest);
     for (; first.mIterator != last.mIterator; ++first, ++currentDest)
         ::new (&*currentDest) CurveKey44(*first);
+    return currentDest;
+}
+
+template <typename T> struct GenericIter_9dd5b0 {
+    T* mIterator;
+    explicit GenericIter_9dd5b0(T* p) : mIterator(p) {}
+    GenericIter_9dd5b0& operator++() { ++mIterator; return *this; }
+    T& operator*() const { return *mIterator; }
+};
+struct FalseType_9dd5b0 {};
+struct CurveKeyType_9dd5b0 { int mnType; };
+struct KeyVec_9dd5b0 {
+    float x, y, z, w;
+    KeyVec_9dd5b0(const KeyVec_9dd5b0& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
+struct CurveKey58 : CurveKeyType_9dd5b0 {        // vtable at +0, mnType at +4
+    virtual void Evaluate();
+    KeyVec_9dd5b0 mValue;
+    int mData[16];
+};
+inline void* operator new(unsigned, CurveKey58* p) { return p; }
+// @ 0x009dd5b0
+GenericIter_9dd5b0<CurveKey58> FUN_009dd5b0(GenericIter_9dd5b0<CurveKey58> first, GenericIter_9dd5b0<CurveKey58> last,
+    GenericIter_9dd5b0<CurveKey58> dest, FalseType_9dd5b0)
+{
+    GenericIter_9dd5b0<CurveKey58> currentDest(dest);
+    for (; first.mIterator != last.mIterator; ++first, ++currentDest)
+        ::new (&*currentDest) CurveKey58(*first);
     return currentDest;
 }
 

@@ -1039,6 +1039,46 @@ extern "C" void FUN_00a4a220(t_object* x, t_outlet* o) throw(...)
 }
 }}}  // namespace EA::Audio::Eapd
 
+// Pd's font table (s_main.c): the four lookups below return one field of the entry whose size range holds `fontsize`.
+namespace EA { namespace Audio { namespace Eapd {
+struct t_fontinfo {
+    int fi_fontsize;
+    int fi_maxwidth;
+    int fi_maxheight;
+    int fi_hostfontsize;
+    int fi_width;
+    int fi_height;
+};
+extern t_fontinfo sys_fontspec[6];  // 0x15542b8
+inline t_fontinfo* sys_findfont(int fontsize) {
+    unsigned w = 0;
+    t_fontinfo* p = sys_fontspec;
+    do {
+        if (fontsize < p[1].fi_fontsize) return p;
+        w++;
+        p++;
+    } while (w < 5);
+    return &sys_fontspec[5];
+}
+}}}
+
+namespace EA { namespace Audio { namespace Eapd { int sys_nearestfontsize(int fontsize); }}}
+namespace EA { namespace Audio { namespace Eapd { int sys_hostfontsize(int fontsize); }}}
+namespace EA { namespace Audio { namespace Eapd { int sys_fontwidth(int fontsize); }}}
+namespace EA { namespace Audio { namespace Eapd { int sys_fontheight(int fontsize); }}}
+
+// @ 0x00a4d280
+int EA::Audio::Eapd::sys_nearestfontsize(int fontsize) { return sys_findfont(fontsize)->fi_fontsize; }
+
+// @ 0x00a4d2b0
+int EA::Audio::Eapd::sys_hostfontsize(int fontsize) { return sys_findfont(fontsize)->fi_hostfontsize; }
+
+// @ 0x00a4d2e0
+int EA::Audio::Eapd::sys_fontwidth(int fontsize) { return sys_findfont(fontsize)->fi_width; }
+
+// @ 0x00a4d310
+int EA::Audio::Eapd::sys_fontheight(int fontsize) { return sys_findfont(fontsize)->fi_height; }
+
 // @ 0x00a4d3e0
 namespace EA { namespace Audio { namespace Eapd {
 void glist_retext(t_glist* x, t_text* y)

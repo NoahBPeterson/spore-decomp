@@ -2689,7 +2689,8 @@ struct cTS142 {
     uint8_t  pad338[0x434 - 0x338];
     Rect     mFaceBox[6];           // +0x434: dirty region per cube face
     Rect     mFaceBounds[6];        // +0x494: accumulated region per face
-    uint8_t  pad4f4[0x4f8 - 0x4f4];
+    uint8_t  mValidSynthTex;        // +0x4f4
+    uint8_t  pad4f5[0x4f8 - 0x4f5];
     uint8_t  mShader4f8[0x1d0];     // +0x4f8
     uint8_t  pad6c8[0x814 - 0x6c8];
     int      mF814;                 // +0x814
@@ -2712,6 +2713,7 @@ struct cTS142 {
     void FUN_00f9bee0(void* p2);
     void FUN_00f9c010(int idx);
     void FUN_00f9c0d0(int face, void* renderStats);
+    void RenderColorMap(SP::cRenderStats* stats, uint32_t arg);   // 0x00f9fe70
 
     // sibling cTerrainSphere methods (defined in other slices)
     __forceinline void FUN_00f97f50(uint32_t a, uint32_t b) { ((cTerrainSphere_s00f9_77c0*)this)->DrawSkyQuads(a, b); }
@@ -8232,6 +8234,25 @@ void cTS142::FUN_00f9c0d0(int face, void* renderStats)
     }
 }
 
+// @ 0x00f9fe70
+void cTS142::RenderColorMap(SP::cRenderStats* stats, uint32_t)
+{
+    for (int i = 0; i < 6; ++i) {
+        Rect* rect = &mFaceBounds[i];
+        if (rect->l != rect->r && rect->t != rect->b) {
+            if (!((cTerrainSphere_s00f9_77c0*)this)->UpdateAboveRaster(i, *(const EA::RectT<float>*)rect, false, stats))
+                return;
+            rect->l = 0.0f;
+            rect->t = 0.0f;
+            rect->r = 0.0f;
+            rect->b = 0.0f;
+            FUN_00f9c0d0(i, stats);
+            mValidSynthTex = 1;
+        }
+    }
+}
+
+
 // The transform handed to the viewer (size 0x38): flags, change count, offset, scale and rotation.
 struct Vec3_00f9c470 {
     float x, y, z;
@@ -12118,7 +12139,6 @@ void cTerrainSphere_s00fa_6480::ClearPlayerModifications() {
 namespace s00fa7450 {
 extern "C" void  __cdecl FUN_00f6a3a0();
 extern "C" void  __cdecl FUN_00f6bd70();
-extern "C" void  __stdcall FUN_00f9fe70(void*, void*);
 
 
 extern "C" void  __cdecl FUN_00f9bb50();
@@ -12152,7 +12172,7 @@ void cTerrainSphere_s00fa_7450::DrawLayerBackgroundUpdate(void* unused, void* p1
     if (((T7450_V1c)s00fa7450::FUN_00f6a3a0)(::SP::TerrainEditor(), p1)) BYTEV(0x348) = 0;
   }
   ((::cTS142*)this)->FUN_00f9bb50();
-  s00fa7450::FUN_00f9fe70(p1, p2);
+  ((::cTS142*)this)->RenderColorMap((SP::cRenderStats*)p1, (uint32_t)(uintptr_t)p2);
 }
 
 // @ 0x00fa74d0

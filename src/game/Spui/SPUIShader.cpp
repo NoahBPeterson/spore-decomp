@@ -362,6 +362,7 @@ struct FixedWString {
     void assign(const wchar_t* first, const wchar_t* last);   // 0x678ee0
 };
 
+// @ 0x0082f0b0
 cSPUIMaterialWinProc::cSPUIMaterialWinProc()
 {
     *(void* volatile*)((char*)this + 4) = &g_vtblBase13fa72c;

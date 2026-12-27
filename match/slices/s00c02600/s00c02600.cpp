@@ -13,11 +13,9 @@ struct SpeciesManager;
 struct cSPTimer;
 struct PropList;
 struct Property;
-struct ObjA;
 
 extern int   g_0169e370;                          // current brain level
-extern char  g_0169e37c;
-extern char  g_01654c10, g_01654c05, g_01654c01;
+extern char  g_01654c10;
 extern char  g_018eb45e;
 extern float g_01687a00, g_01687a0c, g_01687a10;
 extern float g_01687a20, g_01687a24, g_01687a34, g_01687a38;
@@ -79,17 +77,9 @@ struct CombatantObj {
     void PartialRepair_00bfd1a0(float f);
 };
 
-// target object of funcB8h: slot +0xc returns a creature, +0x20 returns a type id.
-struct ObjA {
-    virtual void a00(); virtual void a04(); virtual void a08();
-    virtual CreatureBase* a0c();     // +0xc
-    virtual void a10(); virtual void a14(); virtual void a18(); virtual void a1c();
-    virtual int a20();               // +0x20
-};
 struct ObjB { char pad[0x10]; void* field_10; };   // +0x10 holds a pointer
 struct FruitRec { char pad[0x10]; void* field_10; };
 
-struct LocationProvider { void* GetLocation_00a42730(); };
 struct RandomLCG { uint32_t RandomUint32Uniform_00a68fb0(int); };
 extern RandomLCG g_rng_01601760;
 
@@ -122,9 +112,7 @@ CreatureBase*      GetCurrentGameMode_00b5b800();
 NounManager_t*     NounManager_00b3d300();
 SpeciesManager*    GetSetting9_00401090();
 void*              f_00b3d310();
-LocationProvider*  f_00b3d320();
 TriggerMgr*        f_00b3d4c0();
-void*              f_00b3d4d0();
 ToolMgr_t*         f_00b3d480();
 BehaviorManager_t* BehaviorManager_00b3d260();
 Strategy_t*        cCreatureModeStrategy_Instance_00d38840();
@@ -204,41 +192,21 @@ struct CreatureBase {
     char pad_167c[0x1684 - 0x167c];
     int mField1684;               // +0x1684
 
-    CreatureBase* Cast_00c027d0(int type);
-    int  GetCurrentBrainLevel_00c02900();
-    void SetCurrentBrainLevel_00c02950(int level);
-    void FUN_00c02970(int arg);
     int  FUN_00c029b0();
-    char FUN_00c029e0(ObjA* target, int a, int b);
-    void FUN_00c02b10(float f);
     void FUN_00c02c20(int arg);
-    void FUN_00c02c80(float f);
-    void FUN_00c02c90();
-    void UpdateHunger_00c02cb0(float f);
     void UpdateMotiveState_00c02df0();
-    bool FUN_00c02e90();
     bool FUN_00c02eb0(CreatureBase* other);
     uint32_t FUN_00c03190(int a, int b, float c, int d, int e, int f, int g);
 
-    void* f_00c0b670(int type);
     void  f_00c0d0c0(int a, int b);
-    void  f_00c1cf20();
-    void  f_00c43e40(int arg);
-    void  f_00c15310(float f);
-    void  f_00c0d970(Vec3* c);
-    void  UpdateHunger2_00c0d440(float f);
     uint32_t f_00c0bf10(int, int, int, int, float, int, int, int, int, int, int);
     CreatureBase* f_00c0ee90();
     void* GetSpeciesProfile_00c0bbd0();
-    void  f_00c12190(uint32_t id, int a, int b);
     bool  f_00c0b780();
     bool  f_00c0bb90();
     float f_00c0b9c0();
     float f_00bfc490();
     void  f_00c0b9a0();
-    char  ApplyAttackEffect_00c20230(ObjA* target, int a, int b);
-    void  f_00c0b9a0_reset();
-    CreatureBase* GetTargetAsCreature_00c0ee70();
 };
 
 // ================================================================ definitions
@@ -296,33 +264,6 @@ int __cdecl FUN_00c02790(void* entry)
     return 0;
 }
 
-// @ 0x00c027d0  Object::Cast
-CreatureBase* CreatureBase::Cast_00c027d0(int type)
-{
-    switch (type) {
-    case (int)0xd0036e08:
-        return this;
-    case 0x23a7919:
-        return (!HasFlag9() && !HasFlag8() && !mFieldB5E) ? this : 0;
-    case 0x23a6cc8:
-        return (HasFlag9()) ? this : 0;
-    case 0x23a6ccd: {
-        CreatureBase* pResult = 0;
-        CreatureBase* pAvatar = NounManager_00b3d300()->GetAvatar_00b1fdb0();
-        if (pAvatar != 0 && pAvatar->GetTargetAsCreature_00c0ee70() == this && mFieldB5E == 0)
-            pResult = this;
-        return pResult;
-    }
-    case 0x23a79d8:
-        return (HasFlag8() && !mFieldB5E) ? this : 0;
-    case 0x2785dd8:
-        return (!HasFlag9() && mFieldB5E) ? this : 0;
-    default:
-        return (CreatureBase*)f_00c0b670(type);
-    }
-    return 0;
-}
-
 // @ 0x00c028b0
 __declspec(noinline) int __cdecl FUN_00c028b0(int* profile, char b)
 {
@@ -338,87 +279,12 @@ __declspec(noinline) int __cdecl FUN_00c028b0(int* profile, char b)
     }
 }
 
-// @ 0x00c02900
-int CreatureBase::GetCurrentBrainLevel_00c02900()
-{
-    if ((void*)GetCurrentGameMode_00b5b800() == (void*)&g_01654c10)
-        return FUN_00c028b0((int*)mpSpeciesProfile, (char)((mGeneralFlags >> 9) & 1));
-    if ((((unsigned char)(mGeneralFlags >> 9)) & 1) || (((unsigned char)(mGeneralFlags >> 8)) & 1))
-        return g_0169e370;
-    return 0;
-}
-
-// @ 0x00c02950
-void CreatureBase::SetCurrentBrainLevel_00c02950(int level)
-{
-    if (((unsigned char)(mGeneralFlags >> 9)) & 1) g_0169e370 = level;
-}
-
-// @ 0x00c02970
-void CreatureBase::FUN_00c02970(int arg)
-{
-    if (((unsigned char)(mFlagsA98 >> 9)) & 1) {
-        if (f_00b3d320()->GetLocation_00a42730() == (void*)&g_01654c01) g_0169e37c = 0;
-    }
-    f_00c43e40(arg);
-}
-
 // @ 0x00c029b0
 int CreatureBase::FUN_00c029b0()
 {
     if (mField1684 == 0)
         mField1684 = g_rng_01601760.RandomUint32Uniform_00a68fb0(3) + 1;
     return mField1684;
-}
-
-// @ 0x00c029e0
-// The event record handed to cCreatureModeStrategy::OnCreatureEvent (0x18 bytes, of which this event fills three).
-struct CreatureEvent_s00c0_29e0 {
-    CreatureBase* mpSource;       // +0x00
-    CreatureBase* mpTarget;       // +0x04
-    int           mField08;       // +0x08
-    int           mUnused0C[3];   // +0x0c
-};
-char CreatureBase::FUN_00c029e0(ObjA* target, int a, int b)
-{
-    char r = ApplyAttackEffect_00c20230(target, a, b);
-    if ((void*)GetCurrentGameMode_00b5b800() != (void*)&g_01654c10) {
-        CreatureBase* t = target->a0c();
-        if (t == 0 || t->v20() != 0x18eb45e) t = 0;
-        if (r && t) {
-            bool fire = mSpatial.s58();
-            if (!fire && f_00b3d4c0()->f_00ba3f90(mKey0B28, 0, 0) == 6 && t->mTimerFE0.IsRunning_00feba90()
-                    && (float)t->mTimerFE0.GetElapsedTime_00bc3190() * 0.001f < 20.0f) fire = true;
-            if (fire) {
-                CreatureBase* res = target->a0c();
-                CreatureEvent_s00c0_29e0 data;
-                data.mpSource = this;
-                data.mpTarget = res;
-                data.mField08 = 0;
-                cCreatureModeStrategy_Instance_00d38840()->f_00d39360(0xd335362c, &data);
-            }
-        }
-    }
-    return r;
-}
-
-// @ 0x00c02b10
-// Tuning values (defaults 0.25 and {1, 5}), read from the property list elsewhere.
-struct Range_s00c0_2b10 { float lo, hi; };
-extern float g_01582f2c;                 // 0x01582f2c
-extern Range_s00c0_2b10 g_01583330;      // 0x01583330
-void CreatureBase::FUN_00c02b10(float f)
-{
-    double v;
-    if (!(((unsigned char)(mGeneralFlags >> 9)) & 1)) {
-        v = f;
-    } else {
-        double x = g_01582f2c * (double)f;
-        float lo = g_01583330.lo;
-        f = g_01583330.hi;
-        v = SseClamp((float)x, lo, f);
-    }
-    f_00c0bf10(0x1000, 0, 0x1000, 0, (float)v, 0, 0x4000000, 0, 0, 0, 0);
 }
 
 // @ 0x00c02c20
@@ -430,44 +296,6 @@ void CreatureBase::FUN_00c02c20(int arg)
         mField1678 = arg;
     } else {
         mField1678 = arg;
-    }
-}
-
-// @ 0x00c02c80
-void CreatureBase::FUN_00c02c80(float f)
-{
-    f_00c15310(f);
-}
-
-// @ 0x00c02c90
-void CreatureBase::FUN_00c02c90()
-{
-    f_00c1cf20();
-    mGeneralFlags &= ~8u;
-}
-
-// @ 0x00c02cb0
-void CreatureBase::UpdateHunger_00c02cb0(float f)
-{
-    if (mSpatial.s58()) {
-        if ((void*)GetCurrentGameMode_00b5b800() == (void*)&g_01654c05) return;
-        int s = *(int*)((char*)f_00b3d4d0() + 0x2c);
-        if (s == 1) return;
-        if (s == 2) return;
-    }
-    UpdateHunger2_00c0d440(f);
-    if (mFieldFB8 != 0) {
-        float m = mCombatant.GetMaxHitPoints();
-        mCombatant.PartialRepair_00bfd1a0(m * g_01687a24 * f);
-    } else if (((unsigned char)(mGeneralFlags >> 9)) & 1) {
-        float secs = (float)mHungerTimer.GetElapsedTime_00bc3190() * 0.001f;
-        if (secs > g_01687a34) {
-            float hp = mCombatant.GetMaxHitPoints() * g_01687a38;
-            if (hp > *(float*)((char*)&mCombatant + 0x38)) {
-                float hp2 = mCombatant.GetMaxHitPoints() * g_01687a20;
-                mCombatant.PartialRepair_00bfd1a0(hp2 * f);
-            }
-        }
     }
 }
 
@@ -494,12 +322,6 @@ done:
         mLastMotiveState = state;
         mFieldB61 = 1;
     }
-}
-
-// @ 0x00c02e90
-bool CreatureBase::FUN_00c02e90()
-{
-    return (mFlagsA98 & 0x300) != 0;
 }
 
 // @ 0x00c02eb0

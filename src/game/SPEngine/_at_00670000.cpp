@@ -1,4 +1,5 @@
 // ===== migrated from match/slices/s0066f9f0/s0066f9f0.cpp =====
+#include "SPGonzago/StandInCallees.h"
 #include "types.h"
 extern wchar_t gEmptyString16[];
 extern float const kOne;
@@ -2411,6 +2412,25 @@ struct cSpaceInventory : cSPUIPropertyLayout_s006775f0 {
 extern "C" bool __stdcall ShowThing(uint32_t a, uint32_t b, uint32_t c);
 
 extern uint32_t g_152976c;
+// @ 0x006773b0
+void cSpaceInventory::FUN_006773B0(EA::UTFWin::IWindow* pWindow)
+{
+    if (pWindow && mpWindow7c && mpProperties) {
+        SlotEnt* data = 0;
+        unsigned int count = 0;
+        GetFloatArray(mpProperties.get(), 0x54d95163, &count, &data);
+        if (data) {
+            unsigned int idx = pWindow->GetId() + count - 0x4c01bc2;
+            if (idx <= 3)
+                ((::cSPEditorVerbIcon_s00599c40*)mpWindow7c.get())->SetupTooltip(mItemID, data[idx].mInstance);
+        }
+        ((::cSPUIPropertyLayout*)mpWindow7c.get())->Update();
+        ((SP::cSpaceInventory*)mpWindow7c.get())->FUN_00599530();
+        PositionPopupWindow((::UIWindowInterface*)pWindow,
+                            (::UIWindowInterface*)((::cSPUIPropertyLayout*)mpWindow7c.get())->GetRootWindow(), 1);
+    }
+}
+
 // @ 0x00677470
 void cSpaceInventory::FUN_00677470(EA::UTFWin::IWindow* pWindow)
 {

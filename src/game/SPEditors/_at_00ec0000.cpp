@@ -2902,6 +2902,30 @@ void FUN_00ec4e80(Rec_s00ec40b0* first, Rec_s00ec40b0* last, int depth)
         FUN_00ec4de0(first, last, last);
 }
 
+static inline int SortLog2_s00ec4f00(int x)
+{
+    int i;
+    for (i = 0; x; ++i)
+        x >>= 1;
+    return i;
+}
+
+// @ 0x00ec4f00  -- sort dispatcher
+void FUN_00ec4f00(Rec_s00ec40b0* first, Rec_s00ec40b0* last)
+{
+    if (first == last) return;
+    FUN_00ec4e80(first, last, SortLog2_s00ec4f00((int)(last - first)) * 2 - 2);
+    if ((int)(last - first) > 0x1c)
+    {
+        FUN_00ec44a0(first, first + 0x1c);   // 0xe0 bytes = 0x1c records
+        FUN_00ec4500(first + 0x1c, last);
+    }
+    else
+    {
+        FUN_00ec44a0(first, last);
+    }
+}
+
 // ---------------------------------------------------------------- s00ec40b0 (continued)
 // Sporepedia asset controller: reset / completion helpers. Local stand-ins carry only
 // what these functions read; names ending in _s<address> are file-local.
@@ -7867,7 +7891,6 @@ __forceinline void* __cdecl FUN_00ec4d30(void* a, void* b, void* c);
 
 void  __cdecl FUN_00ec4e50(void* a);
 
-void* __cdecl FUN_00ec4f00(void* a, void* b);
 
 int *__cdecl FUN_00ac0d80(int *a, int *b, int *c);
 
@@ -7938,7 +7961,7 @@ u8 cTestScript::HandleMessage(int msg, void* args)
             if (((int(__thiscall*)(RefObj*))((void**)o->mpVtbl)[0x10 / 4])(o) == (int)0x86080586) {
                 if (!FUN_00ec48c0((int *)((char*)o + 0x30), (int *)&mpBufBegin)) {
                     if (flag == 1) {
-                        FUN_00ec4f00(mpBufBegin, mpBufEnd);
+                        FUN_00ec4f00((Rec_s00ec40b0*)mpBufBegin, (Rec_s00ec40b0*)mpBufEnd);
                         void* sub = *(void**)((char*)o + 8);
                         u8 i = 0;
                         int cnt = (int)FUN_00612a50((char*)sub + 0x60);

@@ -84,18 +84,12 @@ struct cKeyMappingTable {  // defined in SPEngine/_at_005f0000.cpp
     bool GetRemappedKey(EA::ResourceMan::Key_s005f_7da0 const&, EA::ResourceMan::Key_s005f_7da0*);  // 0x005f8a10
     bool GetMappedKey(const EA::ResourceMan::Key_s005f_7da0& key, EA::ResourceMan::Key_s005f_7da0* pOut);  // 0x005f8a70
 };
-struct cSPCreatureBase_s00c1_5310 {  // defined in SPGonzago/SPCreatureBase.cpp
-    unsigned char FUN_00c15d50(unsigned int, unsigned int, unsigned int);  // 0x00c15d50
-};
 struct PB_s00f1_ae10 {  // defined in SPGonzago/_at_00f10000.cpp
     void Unlink(void*, void*, int);  // 0x00f1b260
 };
 class cVObj;
 struct S_00c0f4f0 {  // defined in SPGonzago/SmallFunctions.cpp
     int Count() const;  // 0x00c0f4f0
-};
-struct cSPCreatureBase_s00c1_c9f0 {  // defined in SPGonzago/SPCreatureBase.cpp
-    cVObj* FUN_00c1d430(unsigned int);  // 0x00c1d430
 };
 void operator delete[](void*);  // 0x00f47380
 class cCombatant;

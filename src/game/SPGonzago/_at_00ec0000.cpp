@@ -1,5 +1,6 @@
 // Creature animation decider callbacks of the Simulator behaviour trees (0x00ebff10 .. 0x00ec00e0).
 // Plain cdecl with a fixed dispatcher frame, so some take parameters past their apparent arity.
+#include <math.h>
 #include "game/types.h"
 #include "nSPBehaviorTree/Stimuli.h"
 #include "SPGonzago/CreatureBase_s00c0_45a0.h"
@@ -348,4 +349,18 @@ char FUN_00ec00e0(int noun, int a, int b, int c, int d, float* acc, int e, float
         *acc = value;
     }
     return 1;
+}
+
+// |b.pos - a.pos| minus the two objects' radii.
+// @ 0x00ec0270
+float FUN_00ec0270(int* a, int* b)
+{
+    const float* positionB = (const float*)(*(int (__thiscall**)(int*))((*b) + 0x2c))(b);
+    const float* positionA = (const float*)(*(int (__thiscall**)(int*))((*a) + 0x2c))(a);
+    float dx = positionA[0] - positionB[0];
+    float dy = positionA[1] - positionB[1];
+    float dz = positionA[2] - positionB[2];
+    float distance = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
+    distance -= (*(float (__thiscall**)(int*))((*a) + 0x74))(a);
+    return distance - (*(float (__thiscall**)(int*))((*b) + 0x74))(b);
 }

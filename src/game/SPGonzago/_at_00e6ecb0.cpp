@@ -141,8 +141,8 @@ static void sHatchFromIce_Start(cCell_s00e6ecb0* cell)
   sCellSpawn44(cell->mHandle, dist);
 }
 
-// Real body of 0x00e5ec70 (slice s00e5eb20), defined here so that the call
-// above is compiled against the same internal custom convention.
+// @ 0x00e5ec70
+// Defined here so that the call above is compiled against the same internal custom convention.
 static __declspec(noinline) bool sCellSpawn44(int handle, float dist)
 {
   cObjectPool& cells = ((CellStage_s00e6ecb0*)gCellGame)->mCells;

@@ -2,6 +2,12 @@
 ../src/game/Havok/_at_010a0000.cpp  ?internalDeactivateIsland@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkSimulationIsland_s0109_e8e0@@@Z  010a0020  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?markIslandInactive@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkSimulationIsland_s0109_e8e0@@@Z  010a00e0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?removeEntitySI@hkWorldOperationUtil@@SAXPAVhkWorld_s0109_f870@@PAVhkEntity_s0109_f870@@@Z  010a03c0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?removeConstraint@hkSimulationIsland_s0109_e8e0@@QAEXPAUhkConstraintInstance_s0109_f870@@@Z  010a2000  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?addMotionInfo@hkSimulationIsland_s0109_e8e0@@UAEXH@Z  010a2020  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?subMotionInfo@hkSimulationIsland_s0109_e8e0@@QAEXH@Z  010a2030  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?internalRemoveEntity@hkSimulationIsland_s0109_e8e0@@QAEXPAVhkEntity_s0109_f870@@@Z  010a2040  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?shouldDeactivate@hkSimulationIsland_s010a_22b0@@QAE?AVhkBool_s010a_22b0@@ABVhkStepInfo_s010a_22b0@@@Z  010a20f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?internalAddEntity@hkSimulationIsland_s0109_e8e0@@QAEXPAVhkEntity_s0109_f870@@@Z  010a2250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?addCollisionPair@hkEntityEntityBroadPhaseListener@@UAEXABUhkBroadPhasePair@@@Z  010a3780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkWorldAgentUtil_getIslandFromAgentEntry@@YAPAVhkSimulationIsland_s010a_32c0@@PAXPAV1@1@Z  010a3810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?addAgent@hkWorldAgentUtil@@SAPAUhkAgentNnEntry@@PAVhkLinkedCollidable@@0ABUhkProcessCollisionInput@@@Z  010a3920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
@@ -18,6 +24,9 @@
 ../src/game/Havok/_at_010a0000.cpp  ?hkConstraintSolverSetup_integrateBatch@@YAXABUhkStepInfo_s010a_3ed0@@PAPAUhkEntityStub@@HPAVhkVelocityAccumulator@@@Z  010a4c60  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?oneStepIntegrate@hkConstraintSolverSetup@@SAXABUhkStepInfo_s010a_3ed0@@PAPAUhkEntityStub@@HPAVhkVelocityAccumulator@@@Z  010a4ca0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?internalAddAccumulators@hkConstraintSolverSetup@@SAXAAUhkConstraintSolverResources@@PAPAUhkEntityStub@@H@Z  010a4d10  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ??1hkJobQueue@@QAE@XZ  010a65e0  /vc71 /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?getNextJob@hkJobQueue@@QAEHHAAUhkJobQueueEntry@@H@Z  010a6620  /vc71 /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ?insertAt@?$hkArray@UhkConstraintInternal@@@@QAEXHABV1@@Z  010a6770  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _f010aa050  010aa050  /vc71 /O2 /MD /Gy /TP /GS- /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  _f010aa0d0  010aa0d0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?f010aa130@@YAXPAM0PAH0@Z  010aa130  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

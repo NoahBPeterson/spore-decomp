@@ -374,26 +374,3 @@ void ByteVector::resize(unsigned n)
         mpEnd = mpEnd + (first - last);
     }
 }
-
-// @ 0x00b87cc0
-void cPlanetRibbonCore::Init()
-{
-    mpAStarInfo = EASTL_allocator_allocate(0x60000, "Simulator/PlanetAStarInfo", 0, 0, 0, 0);
-    mpObstacles = EASTL_allocator_allocate(0xc000, "Simulator/PlanetObstacles", 0, 0, 0, 0);
-
-    Layer* layer = (Layer*)EASTL_allocator_allocate(0x38, "Simulator/PlanetRibbonGfx", 0, 0, 0, 0);
-    layer = layer ? layer->Init() : 0;
-    mpLayer = layer;
-    layer->mFlag28 = 0;
-
-    void* viewer = FUN_0067dd50();
-    ((void (__thiscall*)(void*, int))((RefObj*)viewer)->m_vtbl[0x50 / 4])(viewer, 9);
-    viewer = FUN_0067dd50();
-    ((void (__thiscall*)(void*, int))((RefObj*)viewer)->m_vtbl[0x50 / 4])(viewer, 0x19);
-
-    ((void (__thiscall*)(Layer*))mpLayer->m_vtbl[0])(mpLayer);
-
-    mScratch.resize(0x6000);
-
-    ((cGraphEditor*)((char*)this - 4))->Reset();
-}

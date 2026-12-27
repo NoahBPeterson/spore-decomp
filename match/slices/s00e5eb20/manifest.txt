@@ -1,14 +1,5 @@
 # source  symbol  original VA  [flags override]
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellBeginSpawn@SP@@YA_NH@Z  00e5ec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellSpawn44@SP@@YA_NHM@Z  00e5ec70  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellSetOrientationHandle@SP@@YAXHPBUQuaternion@@@Z  00e5ed20  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sAttach@SP@@YAHHHHPBXD@Z  00e5f450  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellIsBehind@SP@@YA_NPAUcCell@@PBM@Z  00e5f590  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellRayAngle@SP@@YAMPAUcCell@@@Z  00e5ef40  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockExtentFill@SP@@YAHHHHPAUcBlockRef@@@Z  00e5fa00  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockIsInRange@SP@@YA_NPBUcBlock@@@Z  00e5f810  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sPull@SP@@YAXHMMPBUVector3@@@Z  00e5f4d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sRecalcAdvectMap@SP@@YAXXZ  00e5f360  /O2 /MD /Gy /TP /arch:SSE /fp:fast
 slices/s00e5eb20/s00e5eb20_cell.cpp  ?sBlockExtentFillAll@SP@@YAHHPAUcBlockRef@@@Z  00e5fa80  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellOrientToward@SP@@YA_NHABUcSPVector3@@ABUQuaternion@@MM@Z  00e5ed50  /O2 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s00e5eb20/s00e5eb20_cell.cpp  ?sCellSetTargetAndCamera@SP@@YA_NHHPAUcCellSpawnParams@@M@Z  00e5f160  /O2 /MD /Gy /TP /arch:SSE /fp:fast
+slices/s00e5eb20/s00e5eb20_cell.cpp  ?sAttach@SP@@YAHHHHPBXD@Z  00e5f450  /O2 /MD /Gy /TP /arch:SSE /fp:fast

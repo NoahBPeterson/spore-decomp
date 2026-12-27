@@ -1,0 +1,3 @@
+../src/game/cmn/_at_01130380.cpp  ?AiffPlayer_getState@core@audio@rw@@YAHPAUAiffPlayer@123@PAH@Z  01130380  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01130380.cpp  ?AiffPlayer_getProgress@core@audio@rw@@YAHPAUAiffPlayer@123@PAM@Z  01130390  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01130380.cpp  ?AiffPlayer_getPosition@core@audio@rw@@YAHPAUAiffPlayer@123@PAM@Z  011303c0  /vc71 /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

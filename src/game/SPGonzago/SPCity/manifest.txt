@@ -181,3 +181,7 @@
 ../src/game/SPGonzago/SPCity.cpp  ?GetCivilization@cCity@SP@@QBEPAVcCivilization@2@XZ  00bd9bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?GetBestCulturalTarget@cCity@@QAEPAU1@PAUcCombatCarrier@@@Z  00bd8d70  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPCity.cpp  ?RemoveById@CreatureHost@@QAEPAXI@Z  00bdf9e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2bb0@C2X@ns00be2070@@QAEXMH@Z  00be2bb0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00be2c00@ns00be2070@@YAXPAUC2cObj@1@PAUTrioVec_s00be2c00@1@@Z  00be2c00  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?F2ee0@Vec80X@ns00be2070@@QAEXPAUElem80X@2@I0@Z  00be2ee0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPGonzago/SPCity.cpp  ?FUN_00bd7110@@YAXPAUCheatTarget_s00bd7110@@HH@Z  00bd7110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

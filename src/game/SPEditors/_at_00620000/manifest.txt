@@ -29,3 +29,4 @@
 ../src/game/SPEditors/_at_00620000.cpp  ?Apply@cXHTMLControlAppearance@@QAEXPAUWinXHTML@@@Z  00621bf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?AtFirstTarget@PlayModeCreature@@QAE_NPBUVec3@@@Z  0062cbc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00620000.cpp  ?LoadAllAnimInfo@cSPPlayModeAnimation@@QAEXXZ  0062f1e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00620000.cpp  ?SetState@cStateMachine@SP@@QAEXH@Z  006284b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

@@ -7158,7 +7158,7 @@ public:
 };
 }
 namespace SP {
-cAchievementNotifier* AchievementNotifier();                          // @ 0x67cae0
+cAchievementNotifier* AchievementNotifier();                          // 0x67cae0
 }
 namespace SP {
 class cViewer_s0058_be50 {

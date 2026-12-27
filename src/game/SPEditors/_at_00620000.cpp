@@ -832,3 +832,30 @@ void* gAppearance1520f9c = 0;  // 0x015f5f9c
 
 // Globals this file owns
 extern "C" const wchar_t g_013fe428[] = L"CRE_%s-%08x_ful.png";   // 0x013fe428
+
+namespace SP {
+struct IStateObj_s006284b0 {
+    virtual void slot_00();
+    virtual void Enter(void* pOwnerData);   // +0x04
+    virtual void Exit();                    // +0x08
+};
+struct cStateMachine {
+    char pad[0xc0];
+    int mCurrentState;                      // +0xc0
+    char pad2[4];
+    IStateObj_s006284b0* mStates[4];        // +0xc8
+    void SetState(int state);
+};
+
+// @ 0x006284b0
+void cStateMachine::SetState(int state)
+{
+    int cur = mCurrentState;
+    if (cur != state) {
+        if (cur < 4)
+            mStates[cur]->Exit();
+        mCurrentState = state;
+        mStates[state]->Enter((char*)this + 0x98);
+    }
+}
+}

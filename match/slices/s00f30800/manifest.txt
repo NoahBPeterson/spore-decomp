@@ -1,3 +1,1 @@
 # source (relative to match/)   symbol   original VA   [cl flags override]
-slices/s00f30800/s00f30800.cpp  ?DebugDraw3DTerraformBullseye@@YGXM@Z  00f316d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast
-slices/s00f30800/s00f30800.cpp  ?Update@TerraformTool@@QAEX_K@Z  00f31810  /O2 /MD /Gy /TP /arch:SSE /fp:fast

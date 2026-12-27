@@ -24,9 +24,6 @@ extern "C" int   util_FixMul(int a, int b);                         // 0x008d159
 extern "C" void* New_hmtxEmptyClass(tsiMemObject* mem, int a, int b);       // 0x008cda00
 extern "C" void* memset(void* dst, int c, uint32 n);                // 0x011e073e
 
-extern const uint8 g_bitMaskHi[8];   // 0x01432784
-extern const uint8 g_bitMaskLo[8];   // 0x01432790
-
 // ---------------------------------------------------------------------------
 // PFRClass - the big PFR font object (0x1ec+ bytes)
 // ---------------------------------------------------------------------------
@@ -71,7 +68,7 @@ struct PFRClass {
     char          pad10a[0x120 - 0x10a];
     int           f120;         // 0x120
     int           f124;         // 0x124
-    struct PFRKern* f128;       // 0x128
+    void*         f128;         // 0x128
     char          pad12c[0x1e8 - 0x12c];
     uint16        f1e8;         // 0x1e8
     uint16        f1ea;         // 0x1ea
@@ -101,14 +98,6 @@ struct BitReader {          // 008b1f50
     int    count1;          // 0x10
 };
 
-struct NibReader {          // 008b1ff0 / 008b2050
-    char   pad0[4];
-    uint8* cur;             // 0x04
-    int    remaining;       // 0x08
-    int    f0c;             // 0x0c
-    int    f10;             // 0x10
-};
-
 struct DecState {           // 008b1ed0
     char   pad0[0xc];
     int    f0c;             // 0x0c
@@ -120,27 +109,6 @@ struct DecState {           // 008b1ed0
     uint16 f1e;             // 0x1e
     uint16 f20;             // 0x20
     uint16 f22;             // 0x22
-};
-
-// ---------------------------------------------------------------------------
-// PFRKern class built by New_pfrkernClass
-// ---------------------------------------------------------------------------
-struct PFRKernSub {
-    tsiMemObject* mem;      // 0x00
-    uint16 f04;             // 0x04
-    uint16 pad06;
-    int    f08;             // 0x08
-    uint16 f0c;             // 0x0c
-    uint16 pad0e;
-    void*  f10;             // 0x10
-};
-
-struct PFRKern {
-    tsiMemObject* mem;      // 0x00
-    uint16 f04;             // 0x04
-    uint16 pad06;
-    int    f08;             // 0x08
-    PFRKernSub** sub;       // 0x0c
 };
 
 // output record filled by the kerning-pair lookup (008b20b0)
@@ -160,129 +128,6 @@ struct KernOut {
 // ===========================================================================
 // functions
 // ===========================================================================
-
-// One kerning pair of a PFR kern sub-table.
-struct PFRKernPair {
-    uint32 leftRight;       // 0x00
-    uint16 value;           // 0x04
-    uint16 pad06;
-};
-struct PFRKernData {
-    tsiMemObject* mem;      // 0x00
-    uint16 numPairs;        // 0x04
-    uint16 f06;             // 0x06
-    uint16 f08;             // 0x08
-    uint16 f0a;             // 0x0a
-    PFRKernPair* pairs;     // 0x0c
-};
-
-// 0x008b12e0. Its body has to be visible: retail passes the data pointer in a register, as cl does for a file-local function.
-static __declspec(noinline) PFRKernData* New_pfrkernSubTable0Data(tsiMemObject* mem, uint8* p, uint16 size)
-{
-    uint16 numPairs = 0;
-    uint16 start = 0;
-    PFRKernData* t = (PFRKernData*)tsi_AllocMem(mem, sizeof(PFRKernData));
-
-    uint8* item = p;
-    uint16 itemSize = size;
-    uint16 type;
-    do {
-        uint16 n = *p;
-        p += (int16)itemSize;
-        numPairs += n;
-        itemSize = *p++;
-        type = *p++;
-    } while (type == 4);
-
-    p = item;
-    t->mem = mem;
-    t->numPairs = numPairs;
-    t->pairs = (PFRKernPair*)tsi_AllocMem(mem, numPairs * sizeof(PFRKernPair));
-    itemSize = size;
-    do {
-        uint16 n = *p++;
-        t->f06 = 0;
-        t->f08 = 0;
-        t->f0a = 0;
-        uint16 base = (uint16)(p[0] * 256 + p[1]);
-        p += 2;
-        uint8 flags = *p++;
-        for (int i = start; i < start + n; i++) {
-            uint16 left, right;
-            if (flags & 1) {
-                left = (uint16)(p[0] * 256 + p[1]);
-                p += 2;
-                right = (uint16)(p[0] * 256 + p[1]);
-                p += 2;
-            } else {
-                left = *p++;
-                right = *p++;
-            }
-            t->pairs[i].leftRight = ((uint32)left << 16) | right;
-            uint16 value;
-            if (flags & 2) {
-                value = (uint16)(p[0] * 256 + p[1]);
-                p += 2;
-            } else {
-                value = *p++;
-            }
-            t->pairs[i].value = value + base;
-        }
-        p = item + (int16)itemSize;
-        start += n;
-        itemSize = *p++;
-        type = *p++;
-        item = p;
-    } while (type == 4);
-    return t;
-}
-
-// @ 0x008b14b0
-static __declspec(noinline) PFRKern* New_pfrkernClass(tsiMemObject* mem, uint8* data, uint32 size)
-{
-    PFRKern* k = (PFRKern*)tsi_AllocMem(mem, 0x10);
-    k->mem = mem;
-    k->f04 = 0;
-    k->f08 = 1;
-    k->sub = (PFRKernSub**)tsi_AllocMem(mem, 4);
-
-    PFRKernSub* s = (PFRKernSub*)tsi_AllocMem(mem, 0x14);
-    s->mem = mem;
-    s->f04 = 0;
-    s->f08 = 0x14;
-    s->f0c = 1;
-    s->f10 = 0;
-    s->f10 = New_pfrkernSubTable0Data(mem, data, size);
-    k->sub[0] = s;
-    return k;
-}
-
-// The kerning item (type 4) of tsi_NewPFRClass (0x008b5190), the only caller.
-void ReadKernItem(PFRClass* p, uint8* body, uint32 size)
-{
-    if (p->f128 == 0)
-        p->f128 = New_pfrkernClass(p->mem, body, size);
-}
-
-// @ 0x008b1520
-void tsi_DeletePFRClass(PFRClass* p)
-{
-    if (p == 0)
-        return;
-    tsi_DeAllocMem(p->mem, p->f0c);
-
-    int cnt = (int)(uint16)p->f38;
-    if (cnt > 0) {
-        do {
-            tsi_DeAllocMem(p->mem, *(void**)((char*)p->f3c - 4 + cnt * 0xc));
-            cnt--;
-        } while (cnt > 0);
-    }
-    if (p->f38 != 0 && p->f3c != 0)
-        tsi_DeAllocMem(p->mem, p->f3c);
-    tsi_DeAllocMem(p->mem, p->name);
-    tsi_DeAllocMem(p->mem, p);
-}
 
 // @ 0x008b15b0
 // original: this in edi.
@@ -430,19 +275,6 @@ void BuildPFRCMAP(PFRClass* p, uint8** cursor, uint8 flags, uint16 base)
     *cursor = s;
 }
 
-// @ 0x008b1980
-char* GetPFRNameProperty(PFRClass* p)
-{
-    char* name = p->name;
-    if (name == 0)
-        return 0;
-    int len = (int)strlen(name);
-    char* out = (char*)tsi_AllocMem(p->mem, len + 1);
-    strcpy(out, name);
-    out[len] = 0;
-    return out;
-}
-
 // @ 0x008b19e0
 // original: cdecl (does not pop); cursor in ecx, three outputs on the stack, two more in
 // eax and edi, key at [esp+8], count at [esp+4].  The register inputs are read with asm.
@@ -493,34 +325,6 @@ int ReadKerningEntry(int count, int16 key, int16* o1, int16* o2, int16* o3)
     return found;
 }
 
-// @ 0x008b1b80
-void FUN_008b1b80(PFRClass* p)
-{
-    int16* A = (int16*)p->f44;
-    int16* B = (int16*)p->f48;
-    uint8* C = (uint8*)p->f4c;
-
-    for (int16 i = 0; i < (int16)p->f36; i++) {
-        int16 start = ((int16*)p->f3c)[i];
-        int16 end = ((int16*)p->f40)[i];
-        int16 n = (int16)((end - start) / 2);
-        start++;
-        for (int16 j = 0; j < n; j++) {
-            int16 lo = (int16)(start + j);
-            int16 hi = (int16)(end - j);
-            int16 sa = A[lo];
-            int16 sb = B[lo];
-            uint8 sc = C[lo];
-            A[lo] = A[hi];
-            B[lo] = B[hi];
-            C[lo] = C[hi];
-            A[hi] = sa;
-            B[hi] = sb;
-            C[hi] = sc;
-        }
-    }
-}
-
 // @ 0x008b1c70
 // original: this in eax, key in di.
 int CmapLookup(PFRClass* p, uint16 key, int* out)
@@ -545,25 +349,6 @@ int CmapLookup(PFRClass* p, uint16 key, int* out)
             return 0;
     }
 }
-
-// @ 0x008b1cd0
-// original: this in esi.
-static __declspec(noinline) void SetupTCB(PFRClass* p)
-{
-    p->m[0] = util_FixMul(p->fd0, p->fb4) + util_FixMul(p->fc8, p->fb0);
-    p->m[1] = util_FixMul(p->fd4, p->fb4) + util_FixMul(p->fcc, p->fb0);
-    p->m[2] = util_FixMul(p->fd0, p->fbc) + util_FixMul(p->fc8, p->fb8);
-    p->m[3] = util_FixMul(p->fd4, p->fbc) + util_FixMul(p->fcc, p->fb8);
-    p->m[4] = 0;
-    p->m[5] = 0;
-}
-
-// same-TU stand-in caller: gives cl a call site, so it picks the static-helper register convention
-void SetupTCB_caller(PFRClass* p)
-{
-    SetupTCB(p);
-}
-
 
 // @ 0x008b1db0
 // original: this in esi, arg1 in eax, arg2 in ecx, arg3/arg4 on the stack.
@@ -664,55 +449,6 @@ done:
     p->count0 = count0;
     p->mask = mask;}
 
-// @ 0x008b1ff0
-void FUN_008b1ff0(NibReader* p)
-{    p->f0c = 0;
-    p->f10 = 0;
-    if (p->remaining <= 0)
-        return;
-    uint8 lo;
-    uint8* next;
-    int rem;
-    do {
-        uint8* cur = p->cur;
-        uint8 v = *cur;
-        next = cur + 1;
-        uint8 hi = v >> 4;
-        lo = v & 0xf;
-        p->remaining -= (int)hi + (int)lo;
-        p->f10 += lo;
-        p->f0c += hi;
-        rem = p->remaining;
-        p->cur = next;
-    } while (rem > 0 && (lo == 0 || *next == 0));}
-
-// @ 0x008b2050
-void FUN_008b2050(NibReader* p)
-{
-    p->f0c = 0;
-    p->f10 = 0;
-    if (p->remaining <= 0)
-        return;
-    uint8 v1;
-    uint8* next;
-    do {
-        uint8* cur = p->cur;
-        uint8 v0 = *cur;
-        cur++;
-        p->f0c += v0;
-        static_cast<NibReader volatile*>(p)->cur = cur;
-        v1 = *cur;
-        next = cur + 1;
-        p->f10 += v1;
-        p->remaining -= (int)v0 + (int)v1;
-        if (p->remaining <= 0) {
-            p->cur = next;
-            break;
-        }
-        p->cur = next;
-    } while (v1 == 0 || next[0] == 0);
-}
-
 // @ 0x008b20b0
 // original: cdecl with the output record passed in ecx (never popped); PFRClass / key /
 // flag / a / b on the stack.  The register argument is read with a single asm load.
@@ -761,40 +497,4 @@ int KernMatch(PFRClass* p, int16 key, char flag, int16 a, int16 b)
         }
     }
     return found;
-}
-
-// @ 0x008b21a0
-// static in retail too: x0 in ax, x1 in cx, y in dx, p on the stack.
-static __declspec(noinline) void FUN_008b21a0(int16 x0, int16 x1, int16 y, PFRClass* p)
-{
-    if (x0 >= x1)
-        return;
-    int i = x0 >> 3;
-    int j = x1 >> 3;
-    int off;
-    if (p->f2c != 0)
-        off = y * p->f28;
-    else
-        off = ((int)p->f0c - y - 1) * p->f28;
-    uint8* dst = (uint8*)p->f44 + off + i;
-    if (i == j) {
-        uint8 m = g_bitMaskHi[x1 & 7] & g_bitMaskLo[x0 & 7];
-        *dst = (uint8)((*dst & ~m) + m);
-    } else {
-        uint8 m = g_bitMaskLo[x0 & 7];
-        *dst = (uint8)((*dst & ~m) + m);
-        dst++;
-        for (int k = i + 1; k < j; k++)
-            *dst++ = 0xff;
-        m = g_bitMaskHi[x1 & 7];
-        *dst = (uint8)((*dst & ~m) + m);
-    }
-}
-
-// Stand-in caller: the run loop at the end of PFR_ExtractBitMap (0x008b2250, retail's only call site, 0x008b25dd; its
-// source is in slices/s008b2250). It gives cl a call to the static function above. The set-up of the run state is left out.
-void FUN_008b2250_fillRuns(DecState* d, PFRClass* p)
-{
-    while (FUN_008b1ed0(d))
-        FUN_008b21a0((int16)d->f1c, (int16)d->f1e, (int16)d->f20, p);
 }

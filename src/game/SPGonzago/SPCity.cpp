@@ -6736,6 +6736,39 @@ void __cdecl FUN_00bd6eb0(int* vec, int command, int amount)
   }
 }
 
+// The cheat message's target keeps a component map at +0x120; the component with id 0x4f396a66 holds the factory.
+struct FactoryComponent_s00bd7110 {
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04(); virtual void v05();
+    virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09(); virtual void v10(); virtual void v11();
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15(); virtual void v16(); virtual void v17();
+    virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
+    virtual void v30(); virtual void v31(); virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual int* GetVector();                                            // slot 36 (+0x90)
+};
+struct ComponentMap_s00bd7110 {
+    virtual void v00(); virtual void v01(); virtual void v02();
+    virtual FactoryComponent_s00bd7110* Find(unsigned int id);           // slot 3 (+0x0c)
+};
+struct CheatTarget_s00bd7110 {
+    char pad000[0x120];
+    ComponentMap_s00bd7110* mpComponents;                                // +0x120
+};
+
+// @ 0x00bd7110
+void __cdecl FUN_00bd7110(CheatTarget_s00bd7110* target, int command, int amount)
+{
+    if (!target)
+        return;
+    ComponentMap_s00bd7110* components = target->mpComponents;
+    if (!components)
+        return;
+    FactoryComponent_s00bd7110* factory = components->Find(0x4f396a66);
+    if (!factory)
+        return;
+    FUN_00bd6eb0(factory->GetVector(), command, amount);
+}
+
 // Declarations the functions below use (from _at_00bd0000.cpp).
 // Object file: SPGonzago/_at_00bd0000.obj.  Function bodies keep the slice's code; types, members and virtual calls use the
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
@@ -7252,7 +7285,7 @@ void __fastcall FUN_00bd83c0(void** ecx_this, void* edx)
 }
 
 // @ 0x00bd8480
-void* __cdecl FUN_00bd8480(void* first, void* last, void* out)
+__declspec(noinline) void* __cdecl FUN_00bd8480(void* first, void* last, void* out)
 {
     while (first != last) {
         Entry80* e = (Entry80*)first;
@@ -10210,7 +10243,7 @@ struct CElementRange {
 };
 
 // @ 0x00bdd580
-CElement **__cdecl FUN_00bdd580(CElement **cursor, CElementRange range, CElement *dest)
+__declspec(noinline) CElement **__cdecl FUN_00bdd580(CElement **cursor, CElementRange range, CElement *dest)
 {
     *cursor = dest;
     while (range.first != range.last) {
@@ -10958,7 +10991,7 @@ void WordVec::insert(void* pos, void* first, void* last, int unused)
 }
 
 // @ 0x00bdf170
-void __cdecl CopyAssignRange80(CElement_s00bd_ee20* first, CElement_s00bd_ee20* last, const CElement_s00bd_ee20* src)
+__declspec(noinline) void __cdecl CopyAssignRange80(CElement_s00bd_ee20* first, CElement_s00bd_ee20* last, const CElement_s00bd_ee20* src)
 {
     while (first != last) {
         first->CopyAssignFrom(*src);
@@ -11143,7 +11176,7 @@ Vec3_s00bdca30* __thiscall cCity_s00bdca30::GetVehicleSpawnPoint(Vec3_s00bdca30*
 struct C_00bdd380_s00bdf1a0 { __forceinline int FUN_00bdd380(unsigned int src) { return (int)((CElement*)this)->CopyConstructFrom(*(const CElement*)src); } };
 
 // @ 0x00bdf1a0
-extern "C" void __cdecl FUN_00bdf1a0(int a4, int a8, int a12)
+extern "C" __declspec(noinline) void __cdecl FUN_00bdf1a0(int a4, int a8, int a12)
 {
     int t1001;
     int t1003;
@@ -12484,7 +12517,7 @@ struct CircleX
 };
 struct TimerX
 {
-    void Restart();                       // 0xbc3130
+    __forceinline void Restart() { ((::SP::cSPTimer*)this)->Restart(); }   // 0xbc3130
 };
 struct NotifyX
 {
@@ -12659,7 +12692,7 @@ struct C2X
     void FUN_00be2420(void* arg);
     void FUN_00be2b10(int id, RefVecBX* out);
     void FUN_00be2bb0(float f, int i);
-    void F_be06c0X(void* msg, int a, int b);   // 0xbe06c0
+    __forceinline void F_be06c0X(void* msg, long long delta) { ((::cAnalysisOwner*)this)->AddAnalysis(*(const ::AnalysisInfo*)msg, delta); }   // 0xbe06c0
     __forceinline void F_00bd9e50X() { ((cCity_s00bd_91e0*)this)->NotifySectionObject(); }                        // 0xbd9e50
 };
 
@@ -12822,6 +12855,156 @@ void C2X::FUN_00be2b10(int id, RefVecBX* out)
         if (o && o->GetId() == id)
             out->push_back(o);
     }
+}
+
+// @ 0x00be2bb0
+void C2X::FUN_00be2bb0(float f, int i)
+{
+    MsgX m;
+    m.vt = 0x5f601f4;
+    m.f = f;
+    m.i = i;
+    F_be06c0X(&m, 2000);
+    m_timer250.Restart();
+}
+
+struct Trio_s00be2c00
+{
+    EA::AutoRefCount<RefVX> a;
+    EA::AutoRefCount<RefVX> b;
+    int c;
+};
+struct TrioVec_s00be2c00
+{
+    Trio_s00be2c00* begin; Trio_s00be2c00* end; Trio_s00be2c00* cap;
+    void F_bdea50(unsigned n);                    // 0xbdea50
+    void clear() { erase(begin, end); }
+    Trio_s00be2c00* erase(Trio_s00be2c00* first, Trio_s00be2c00* last)
+    {
+        Trio_s00be2c00* const position = (Trio_s00be2c00*)::AssignRefPairRange((::cAutoRef12*)last, (::cAutoRef12*)end, (::cAutoRef12*)first);
+        ((void (__thiscall*)(void*, void*, void*))&::DestroyRefPairs)(this, position, end);   // 0x00bda6d0
+        end -= (last - first);
+        return first;
+    }
+    void push_back(const Trio_s00be2c00& x)
+    {
+        if (end < cap)
+            new (end++) Trio_s00be2c00(x);
+        else
+            ((::RefVec2*)this)->insert((::RefVecElem*)end, *(const ::RefVecElem*)&x);
+    }
+};
+
+// @ 0x00be2c00
+void FUN_00be2c00(C2cObj* self, TrioVec_s00be2c00* vec)
+{
+    vec->clear();
+
+    unsigned n = 0;
+    IoObj* ioObj = (IoObj*)self->F_20();
+    void* io = ioObj->F_18();
+    EA::IO::ReadInt32((EA::IO::IStream*)io, (int*)&n, 1, 0);
+    vec->F_bdea50(n);
+
+    for (unsigned i = 0; i < n; ++i)
+    {
+        Trio_s00be2c00 trio;
+        self->F_28(0x2bca14b, (void**)trio.b.AsPPTypeParam(), 0);
+        self->F_28(0xee9b2232, (void**)trio.a.AsPPTypeParam(), 0);
+        self->F_34(&trio.c, 4);
+        vec->push_back(trio);
+    }
+
+    self->F_1c();
+}
+
+// The 0x80-byte element (CElement) with the members its inlined destructor shows: two counted pointers and two
+// sub-objects.
+struct InsertRef_s00be2ee0 {
+    RelObjX* mpObject;
+    ~InsertRef_s00be2ee0() { if (mpObject) mpObject->F_c0(); }
+};
+struct InsertSub_s00be2ee0 {
+    char m[0x20];
+    __forceinline ~InsertSub_s00be2ee0() { ((SP::cGonzagoTimer*)this)->SP::cGonzagoTimer::~cGonzagoTimer(); }   // 0x00b638b0
+};
+struct InsertElem_s00be2ee0 {
+    char m00[0x30];
+    InsertSub_s00be2ee0 m30, m50;
+    InsertRef_s00be2ee0 m70;
+    int m74;
+    InsertRef_s00be2ee0 m78;
+    int m7c;
+    __forceinline InsertElem_s00be2ee0(const InsertElem_s00be2ee0& o) { ((::CElement*)this)->CopyConstructFrom(*(const ::CElement*)&o); }   // 0x00bdd380
+};
+struct InsertVec_s00be2ee0 { InsertElem_s00be2ee0 *mpBegin, *mpEnd, *mpCapacity; };
+// eastl::uninitialized_copy returns its generic_iterator (a class with a constructor) through a hidden pointer, and it
+// takes the "is not trivial" tag by value.
+struct InsertIter_s00be2ee0 { InsertElem_s00be2ee0* mpCurrent; InsertIter_s00be2ee0() : mpCurrent(0) {} };
+struct InsertTag_s00be2ee0 {};
+typedef InsertIter_s00be2ee0 (__cdecl* InsertUninitCopy_s00be2ee0)(const InsertElem_s00be2ee0*, const InsertElem_s00be2ee0*,
+                                                                   InsertElem_s00be2ee0*, InsertTag_s00be2ee0);
+static __forceinline InsertElem_s00be2ee0* UninitCopyTail_s00be2ee0(InsertElem_s00be2ee0* first, InsertElem_s00be2ee0* last, InsertElem_s00be2ee0* dest)
+{
+    InsertTag_s00be2ee0 tag;
+    const InsertIter_s00be2ee0 i(((InsertUninitCopy_s00be2ee0)&::FUN_00bdd580)(first, last, dest, tag));
+    return i.mpCurrent;
+}
+static __forceinline void UninitFillTail_s00be2ee0(InsertElem_s00be2ee0* dest, unsigned n, const InsertElem_s00be2ee0* value)
+{
+    ::FUN_00bdf1a0((int)dest, (int)n, (int)value);
+}
+static __forceinline InsertElem_s00be2ee0* UninitMoveTail_s00be2ee0(InsertElem_s00be2ee0* first, InsertElem_s00be2ee0* last, InsertElem_s00be2ee0* dest)
+{
+    InsertElem_s00be2ee0* const result = (InsertElem_s00be2ee0*)::FUN_00bdd5c0((::CElement*)first, (::CElement*)last, (::CElement*)dest);
+    ::FUN_00bd8480(first, last, dest);
+    return result;
+}
+static __forceinline void FillValues_s00be2ee0(InsertElem_s00be2ee0* first, InsertElem_s00be2ee0* last, const InsertElem_s00be2ee0* value)
+{
+    ::CopyAssignRange80((::CElement_s00bd_ee20*)first, (::CElement_s00bd_ee20*)last, (const ::CElement_s00bd_ee20*)value);
+}
+
+static __forceinline void InsertValues_s00be2ee0(InsertVec_s00be2ee0* v, InsertElem_s00be2ee0* position, unsigned n, const InsertElem_s00be2ee0& value)
+{
+    if (n <= (unsigned)(v->mpCapacity - v->mpEnd)) {
+        if (n > 0) {
+            const InsertElem_s00be2ee0 temp = value;
+            const unsigned nExtra = (unsigned)(v->mpEnd - position);
+            InsertElem_s00be2ee0* const pEnd = v->mpEnd;
+            if (n < nExtra) {
+                UninitCopyTail_s00be2ee0(pEnd - n, pEnd, pEnd);
+                v->mpEnd += n;
+                ::FUN_00bdd640((::CElement*)position, (::CElement*)(pEnd - n), (::CElement*)pEnd);
+                FillValues_s00be2ee0(position, position + n, &temp);
+            } else {
+                UninitFillTail_s00be2ee0(pEnd, n - nExtra, &temp);
+                v->mpEnd += n - nExtra;
+                UninitCopyTail_s00be2ee0(position, pEnd, v->mpEnd);
+                v->mpEnd += nExtra;
+                FillValues_s00be2ee0(position, pEnd, &temp);
+            }
+        }
+    } else {
+        const unsigned nPrevSize = (unsigned)(v->mpEnd - v->mpBegin);
+        const unsigned nGrowSize = nPrevSize > 0 ? nPrevSize * 2 : 1;
+        const unsigned nNewSize = nGrowSize > nPrevSize + n ? nGrowSize : nPrevSize + n;
+        InsertElem_s00be2ee0* const pNewData = nNewSize ? (InsertElem_s00be2ee0*)::operator_new(nNewSize * sizeof(InsertElem_s00be2ee0), "Simulator", 0, 0, "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        InsertElem_s00be2ee0* pNewEnd = UninitMoveTail_s00be2ee0(v->mpBegin, position, pNewData);
+        UninitFillTail_s00be2ee0(pNewEnd, n, &value);
+        pNewEnd = UninitMoveTail_s00be2ee0(position, v->mpEnd, pNewEnd + n);
+        if (v->mpBegin && ((const int*)v->mpBegin)[-1] != 0)
+            ::operator delete[](v->mpBegin);
+        v->mpBegin = pNewData;
+        v->mpEnd = pNewEnd;
+        v->mpCapacity = pNewData + nNewSize;
+    }
+}
+
+// @ 0x00be2ee0
+void Vec80X::F2ee0(Elem80X* pos, unsigned n, Elem80X* value)
+{
+    InsertValues_s00be2ee0((InsertVec_s00be2ee0*)this, (InsertElem_s00be2ee0*)pos, n, *(const InsertElem_s00be2ee0*)value);
 }
 
 }  // namespace ns00be2070
@@ -14508,7 +14691,7 @@ struct cBlockVecOwner {
   void FUN_00be0cd0(u32 count);
   __forceinline void FUN_00be30e0(CBlock* pos, const CBlock* src) { ((::cSlotVector*)this)->Insert((::CElement*)pos, (const ::CElement*)src); }
   __forceinline void FUN_00bda710_vec(void* first, CBlock* end) { ((void (__thiscall*)(void*, void*, void*))&::DestroyCultureTargetInfo)(this, first, end); }
-  void FUN_00be2ee0_m(CBlock* pos, u32 n, const CBlock* value);
+  __forceinline void FUN_00be2ee0_m(CBlock* pos, u32 n, const CBlock* value) { ((::ns00be2070::Vec80X*)this)->F2ee0((::ns00be2070::Elem80X*)pos, n, (::ns00be2070::Elem80X*)value); }
   u32 size() const { return (u32)((CBlock*)mEnd - (CBlock*)mBegin); }
 };
 
@@ -16807,8 +16990,6 @@ void Row7_00bdc6c0();
 void Row7_00ac8050();
 void Row8_00be08f0();
 
-void Row9_00be2c00();
-
 void Row10_00bab620();
 void Row10_00ba7590();
 
@@ -17262,7 +17443,7 @@ void _E445()
     d.mnId = 0x455e96b;
     d.mnZero0 = 0; d.mnZero1 = 0;
     d.mpFn[0] = (void (__cdecl*)())&Info_AddOffset;
-    d.mpFn[1] = Row9_00be2c00;
+    d.mpFn[1] = (void (__cdecl*)())&ns00be2070::FUN_00be2c00;
     d.mpFn[2] = (void (__cdecl*)())&SerializeTradePartners_s00bda470;
     d.mpFn[3] = (void (__cdecl*)())&NoOp;
     d.mpFn[4] = (void (__cdecl*)())&ClearBuffer;

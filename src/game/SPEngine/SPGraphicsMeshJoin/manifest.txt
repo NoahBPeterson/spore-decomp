@@ -98,3 +98,6 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  _FUN_007321a0  007321a0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  _FUN_007320f0  007320f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0cUVJobInfo@@QAE@ABUUVIndexList@@MPBIPBUXform56@@H@Z  007280b0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00731e70@@YAXIHPAUEltArray_s0073_30000@@0000000PAE@Z  00731e70  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00731fa0@@YAHPAUContainer_s731fa0@@ABUElementList_s731fa0@@@Z  00731fa0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732040@@YAXPAUStream_s732040@@HHH@Z  00732040  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include

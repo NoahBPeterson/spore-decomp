@@ -6615,6 +6615,7 @@ public:
     uint8_t padEB;
 
     int AddNode(const GraphNodeValue_s00b86500* value, bool flag);  // 0x00b86500
+    int SelectNode(void* object, int index, cGraphList_s00b86500* list); // 0x00b86590
     void AddEdgeA(uint32_t a, uint32_t b);                          // 0x00b86650
     void AddEdgeB(uint32_t a, uint32_t b);                          // 0x00b866f0
     void RemoveEdge(uint32_t a, uint32_t b);                        // 0x00b86790
@@ -6641,6 +6642,31 @@ int cGraphEditor_s00b86500::AddNode(const GraphNodeValue_s00b86500* value, bool 
     node->mFlag11 = 0;
     node->mField14 = 0;
     return (int)(nodes.mpEnd - nodes.mpBegin) - 1;
+}
+
+struct T12;
+struct Vec12 { T12* erase(T12* first, T12* last); };   // 0x0050f740
+
+// @ 0x00b86590
+int cGraphEditor_s00b86500::SelectNode(void* object, int index, cGraphList_s00b86500* list)
+{
+    uint32_t id = ((IGraphObject_s00b86500*)object)->GetID();
+    ((Vec12*)list)->erase((T12*)list->mpBegin, (T12*)list->mpEnd);
+
+    int found = 0;
+    int count = (int)(mNodes.mpEnd - mNodes.mpBegin);
+    for (int i = 0; i < count; ++i) {
+        GraphNode_s00b86500* node = mNodes.mpBegin + i;
+        if (node->mID == (int)id) {
+            if (found == index) {
+                cGraphCallback_s00b86500* callback = ((cGraphA8_s00b86500*)mpA8)->mpCallback;
+                if (callback)
+                    ((TileMapLookup*)callback)->LookupAssign(i, (Vec20B*)list);
+            }
+            ++found;
+        }
+    }
+    return found;
 }
 
 // @ 0x00b86650
@@ -7185,6 +7211,43 @@ void ByteVector_s00b87bb0::resize(unsigned n)
         memcpy(first, last, (unsigned)(mpEnd - last));
         mpEnd = mpEnd + (first - last);
     }
+}
+
+// ---- 0x00b87cc0: cPlanetRibbonCore::Init (second base of cGraphEditor, this = editor + 4) ----
+extern "C" void* Renderer_0067dd50() throw(...);                       // 0x0067dd50
+struct cPlanetRibbonCore {
+    unsigned char mPad00[0x48];
+    void* mpAStarInfo;                    // +0x48
+    unsigned char mPad4c[0x2c];
+    void* mpObstacles;                    // +0x78
+    unsigned char mPad7c[0x14];
+    ByteVector_s00b87bb0 mScratch;        // +0x90
+    unsigned char mPad98[0x0c];
+    Layer_s00b87bb0* mpLayer;             // +0xa4
+    void Init();
+};
+
+// @ 0x00b87cc0
+void cPlanetRibbonCore::Init()
+{
+    mpAStarInfo = ::operator new[](0x60000, "Simulator/PlanetAStarInfo", 0, 0, 0, 0);
+    mpObstacles = ::operator new[](0xc000, "Simulator/PlanetObstacles", 0, 0, 0, 0);
+
+    void* memory = ::operator new[](0x38, "Simulator/PlanetRibbonGfx", 0, 0, 0, 0);
+    Layer_s00b87bb0* layer = memory ? (Layer_s00b87bb0*)new (memory) Layer_80d30 : 0;
+    mpLayer = layer;
+    layer->mFlag28 = 0;
+
+    void* viewer = Renderer_0067dd50();
+    ((void (__thiscall*)(void*, int))((RefObj_s00b87bb0*)viewer)->m_vtbl[0x50 / 4])(viewer, 9);
+    viewer = Renderer_0067dd50();
+    ((void (__thiscall*)(void*, int))((RefObj_s00b87bb0*)viewer)->m_vtbl[0x50 / 4])(viewer, 0x19);
+
+    ((void (__thiscall*)(Layer_s00b87bb0*))mpLayer->m_vtbl[0])(mpLayer);
+
+    mScratch.resize(0x6000);
+
+    ((cGraphEditor_s00b87bb0*)((char*)this - 4))->Reset();
 }
 
 // ===================== migrated from match/slices/s00b88770/s00b88770.cpp =====================

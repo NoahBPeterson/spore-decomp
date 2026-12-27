@@ -891,6 +891,34 @@ AnimTree::InsertResult AnimTree::DoInsertValue(const AnimKey& value, AnimUnique)
 }
 #pragma inline_depth(0)
 
+// quaternion -> 3x3 matrix (row major, SSE)
+// @ 0x009a46a0
+void FUN_009a46a0(float* out, float* q)
+{
+    float x = q[0];
+    float y = q[1];
+    float z = q[2];
+    float w = q[3];
+    float xx = x * x;
+    float yy = y * y;
+    float zz = z * z;
+    float xy = y * x;
+    float xz = z * x;
+    float yz = z * y;
+    float wx = w * x;
+    float wy = w * y;
+    float wz = w * z;
+    out[0] = 1.0f - (zz + yy) * 2.0f;
+    out[1] = (xy - wz) * 2.0f;
+    out[2] = (wy + xz) * 2.0f;
+    out[3] = (wz + xy) * 2.0f;
+    out[4] = 1.0f - (zz + xx) * 2.0f;
+    out[5] = (yz - wx) * 2.0f;
+    out[6] = (xz - wy) * 2.0f;
+    out[7] = (wx + yz) * 2.0f;
+    out[8] = 1.0f - (yy + xx) * 2.0f;
+}
+
 // @ 0x009a9640
 void S9a9640::f() {
   char* self = (char*)this;

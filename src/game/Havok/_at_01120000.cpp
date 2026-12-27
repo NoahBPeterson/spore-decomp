@@ -4796,6 +4796,8 @@ public:
 class hkVector4_s01129d50 { public:
     float x, y, z, w;
     void setTransformedPos(const hkTransform_s01129d50& t, const hkVector4_s01129d50& p);   // 0x01081360
+    void setRotatedInverseDir(const struct hkRotation_s01129d50& r, const hkVector4_s01129d50& v);   // 0x01081440
+    void setRotatedDir(const struct hkRotation_s01129d50& r, const hkVector4_s01129d50& v);          // 0x010814a0
 };
 
 class hkTransform_s01129d50 { public: float m[16]; };
@@ -5136,6 +5138,27 @@ hkDisableEntityCollisionFilter::~hkDisableEntityCollisionFilter()
             entity->removeEntityListener(listener);
     }
     m_disabledEntities.freeBuffer((int)sizeof(hkEntity_s01129d50*));
+}
+
+// Removes an entity from the disabled list; lifted code, defined in _at_01129cc0.cpp.
+} extern "C" int __fastcall FUN_01129cc0(char* self, int edx_unused, int result, int entity); namespace s01129d50 {
+struct hkDisabledEntities_s01129d20 { hkBool_s01129d50 removeEntity(hkEntity_s01129d50* e); };
+union hkRemoveEntityCast_s01129d20
+{
+    int (__fastcall* function)(char*, int, int, int);
+    hkBool_s01129d50 (hkDisabledEntities_s01129d20::* member)(hkEntity_s01129d50*);
+};
+
+// @ 0x01129d20
+void hkDisableEntityCollisionFilter::entityRemovedCallback(hkEntity_s01129d50* e)
+{
+    if (e != 0)
+    {
+        hkRemoveEntityCast_s01129d20 remove;
+        remove.function = &::FUN_01129cc0;
+        (((hkDisabledEntities_s01129d20*)this)->*remove.member)(e);
+        e->removeEntityListener(static_cast<hkEntityListener_s01129d50*>(this));
+    }
 }
 
 // =====================================================================================================
@@ -5631,6 +5654,228 @@ hkResult hkBinaryPackfileReader::loadFileHeader(hkStreamReader* reader, hkPackfi
     }
     m_header = 0;
     return HK_FAILURE;
+}
+
+// =====================================================================================================
+// hkPairwiseCollisionFilter, hkGroupCollisionFilter, hkMotorAction
+// =====================================================================================================
+
+struct hkPair_s01129360 { uint32_t first; uint32_t second; };
+
+struct hkPairwiseCollisionFilter
+{
+    uint32_t m_pad00[4];
+    int m_handleId;                  // +0x10
+    hkPair_s01129360* m_pairs;       // +0x14
+    int m_numPairs;                  // +0x18
+    hkBool_s01129d50 isCollisionEnabled(const hkCollidable_s01129d50& a, const hkCollidable_s01129d50& b) const;
+    // Index of the pair (vmax, vmin) in the filter's list, or -1 when it has none.
+    int findPair(uint32_t vmax, uint32_t vmin) const
+    {
+        for (int i = 0; i < m_numPairs; ++i)
+        {
+            if (m_pairs[i].first == vmax && m_pairs[i].second == vmin)
+                return i;
+        }
+        return -1;
+    }
+};
+
+// @ 0x01129360
+hkBool_s01129d50 hkPairwiseCollisionFilter::isCollisionEnabled(const hkCollidable_s01129d50& a, const hkCollidable_s01129d50& b) const
+{
+    uint32_t pa = (uint32_t)((const char*)&a + a.m_ownerOffset);
+    uint32_t pb = (uint32_t)((const char*)&b + b.m_ownerOffset);
+    uint32_t vmax, vmin;
+    if (pa > pb) { vmax = pa; vmin = pb; } else { vmax = pb; vmin = pa; }
+    int idx = findPair(vmax, vmin);
+    return hkBool_s01129d50(idx < 0);
+}
+
+struct hkPairList_s011293c0
+{
+    hkPair_s01129360* m_data; int m_size;
+    hkPair_s01129360& operator[](int i) { return m_data[i]; }
+    int getSize() const { return m_size; }
+    void removeAt(int i) { m_size--; m_data[i] = m_data[m_size]; }
+};
+
+struct hkPairwiseFilterObject : public hkCollisionFilter_s01129d50, public hkEntityListener_s01129d50
+{
+    hkPairList_s011293c0 m_disabledPairs;    // +0x1c
+    virtual hkBool_s01129d50 isCollisionEnabled(const hkCollidable_s01129d50& a, const hkCollidable_s01129d50& b) const;
+    virtual void entityRemovedCallback(hkEntity_s01129d50* e);
+};
+
+// @ 0x011293c0
+void hkPairwiseFilterObject::entityRemovedCallback(hkEntity_s01129d50* e)
+{
+    for (int i = 0; i < m_disabledPairs.getSize(); )
+    {
+        if (m_disabledPairs[i].first == (uint32_t)e || m_disabledPairs[i].second == (uint32_t)e)
+            m_disabledPairs.removeAt(i);
+        else
+            ++i;
+    }
+    e->removeEntityListener(static_cast<hkEntityListener_s01129d50*>(this));
+}
+
+// The filter is also an entity listener; its 256-bit group mask table (or pair array) starts at +0x1c.
+class hkGroupCollisionFilter : public hkCollisionFilter_s01129d50, public hkEntityListener_s01129d50
+{
+public:
+    virtual ~hkGroupCollisionFilter();
+    virtual hkBool_s01129d50 isCollisionEnabled(const hkCollidable_s01129d50& a, const hkCollidable_s01129d50& b) const;
+    virtual hkBool_s01129d50 isCollisionEnabled(const hkCollisionInput_s01129d50& input, const hkCdBody_s01129d50& a, const hkCdBody_s01129d50& b,
+                                                 const hkShapeCollection& bCollection, hkUint32 keyB) const;
+    virtual hkBool_s01129d50 isCollisionEnabled(const hkShapeRayCastInput& input, const hkShapeCollection& collection, hkUint32 key) const;
+    virtual hkBool_s01129d50 isCollisionEnabled(const hkWorldRayCastInput& input, const hkCollidable_s01129d50& c) const;
+    hkBool_s01129d50 isCollisionEnabled_core(uint32_t groupA, uint32_t groupB) const;   // 0x01129850
+
+    hkArrayPOD<hkPair_s01129360> m_pairs;   // +0x1c
+};
+
+// The constructor helper is lifted code, defined in _at_01129420.cpp.
+extern "C" int __fastcall FUN_01129420(char* self, int edx_unused, int flag);
+struct hkGroupFilterCtor_s011294e0 { unsigned int construct(unsigned int flag); };
+union hkGroupFilterCtorCast_s011294e0
+{
+    int (__fastcall* function)(char*, int, int);
+    unsigned int (hkGroupFilterCtor_s011294e0::* member)(unsigned int);
+};
+
+// @ 0x011294e0
+hkGroupCollisionFilter* hkGroupCollisionFilter_create(unsigned int a)
+{
+    unsigned int r = 1;
+    if (a != 0)
+    {
+        hkGroupFilterCtorCast_s011294e0 ctor;
+        ctor.function = &FUN_01129420;
+        r = (((hkGroupFilterCtor_s011294e0*)a)->*ctor.member)(r);
+    }
+    return (hkGroupCollisionFilter*)r;
+}
+
+// @ 0x01129500
+hkGroupCollisionFilter::~hkGroupCollisionFilter()
+{
+    // Deregister this object's listener subobject from every tracked entity (both pair sides).
+    for (int i = 0; i < m_pairs.m_size; ++i)
+    {
+        hkEntityListener_s01129d50* listener = static_cast<hkEntityListener_s01129d50*>(this);
+        hkEntity_s01129d50* a = (hkEntity_s01129d50*)m_pairs.m_data[i].first;
+        if (a->m_entityListeners.indexOf(listener) >= 0)
+            a->removeEntityListener(listener);
+        hkEntity_s01129d50* b = (hkEntity_s01129d50*)m_pairs.m_data[i].second;
+        if (b->m_entityListeners.indexOf(listener) >= 0)
+            b->removeEntityListener(listener);
+    }
+    m_pairs.freeBuffer((int)sizeof(hkPair_s01129360));
+}
+
+struct __declspec(align(16)) hkRotation_s01129d50 { float m[12]; };
+struct __declspec(align(16)) hkAlignedVector4_s01129720 : public hkVector4_s01129d50
+{
+    void setMul4(float s, const hkVector4_s01129d50& v) { x = s * v.x; y = s * v.y; z = s * v.z; w = s * v.w; }
+};
+// The two motion slots the motor uses.
+class hkMotorMotion_s01129720
+{
+public:
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03();
+    virtual void v04(); virtual void v05(); virtual void v06(); virtual void v07();
+    virtual void v08(); virtual void v09(); virtual void v10();
+    virtual void getInertiaLocal(hkRotation_s01129d50& inertia);                          // +0x2c
+    virtual void v12(); virtual void v13(); virtual void v14(); virtual void v15();
+    virtual void v16(); virtual void v17(); virtual void v18(); virtual void v19();
+    virtual void v20(); virtual void v21(); virtual void v22(); virtual void v23();
+    virtual void v24(); virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28();
+    virtual void applyAngularImpulseScaled(float dt, const hkVector4_s01129d50* impulse);   // +0x74
+};
+
+class hkMotorAction : public hkUnaryAction_s0120ae50
+{
+public:
+    hkMotorAction(hkEntity_s01129d50* body, const hkVector4_s01129d50& axis, float maxVelocity, float strength);
+    void applyAction(const void* stepInfo);
+
+    uint32_t m_pad1c;
+    hkVector4_s01129d50 m_axis;   // +0x20
+    float m_maxVelocity;          // +0x30
+    float m_strength;             // +0x34
+    char m_enabled;               // +0x38
+};
+
+static inline float hkMotorLengthSquared_s01129640(const hkVector4_s01129d50& v) { return v.x * v.x + v.y * v.y + v.z * v.z + v.w * v.w; }
+static inline void hkMotorCopy_s01129640(hkVector4_s01129d50& out, const hkVector4_s01129d50& in)
+{ out.x = in.x; out.y = in.y; out.z = in.z; out.w = in.w; }
+
+// @ 0x01129640
+hkMotorAction::hkMotorAction(hkEntity_s01129d50* body, const hkVector4_s01129d50& axis, float maxVelocity, float strength)
+    : hkUnaryAction_s0120ae50((hkAction_s0120ae50*)(void*)body, 0)
+{
+    hkMotorCopy_s01129640(m_axis, axis);
+    m_maxVelocity = maxVelocity;
+    m_strength = strength;
+    m_enabled = 1;
+
+    float lenSq = hkMotorLengthSquared_s01129640(m_axis);
+    const float s = (lenSq != 0.0f) ? 1.0f / (float)sqrt(lenSq) : 0.0f;
+    m_axis.x = s * m_axis.x;
+    m_axis.y = s * m_axis.y;
+    m_axis.z = s * m_axis.z;
+    m_axis.w = s * m_axis.w;
+}
+
+// @ 0x01129720
+void hkMotorAction::applyAction(const void* stepInfo)
+{
+    if (m_enabled)
+    {
+        hkEntity_s01129d50* body = (hkEntity_s01129d50*)(void*)m_entity;
+        const hkRotation_s01129d50& rot = *(const hkRotation_s01129d50*)&body->m_motion->m_transform;
+        hkAlignedVector4_s01129720 impulse; hkAlignedVector4_s01129720 spin;
+        spin.setRotatedInverseDir(rot, body->m_motion->m_angularVelocity);
+        float dot = m_axis.x * spin.x + (m_axis.y * spin.y + m_axis.z * spin.z);
+        float strength = (m_maxVelocity - dot) * m_strength;
+        impulse.setMul4(strength, m_axis);
+        hkRotation_s01129d50 inertia;
+        ((hkMotorMotion_s01129720*)(void*)body->m_motion)->getInertiaLocal(inertia);
+        impulse.setRotatedDir(inertia, impulse);
+        impulse.setRotatedDir(rot, impulse);
+        float dt = ((const float*)stepInfo)[2];
+        body->activate();
+        ((hkMotorMotion_s01129720*)(void*)body->m_motion)->applyAngularImpulseScaled(dt, &impulse);
+    }
+}
+
+// Collision groups: a shape collection gives the group of a key through its slot 11.
+struct hkShapeCollectionGroups_s01129af0
+{
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
+    virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7();
+    virtual void v8(); virtual void v9(); virtual void v10();
+    virtual uint32_t getCollisionFilterInfo(uint32_t key) const;
+};
+
+// @ 0x01129af0
+hkBool_s01129d50 hkGroupCollisionFilter::isCollisionEnabled(const hkCollisionInput_s01129d50& input, const hkCdBody_s01129d50& a, const hkCdBody_s01129d50& b,
+                                                             const hkShapeCollection& bCollection, hkUint32 keyB) const
+{
+    uint32_t group = ((const hkShapeCollectionGroups_s01129af0*)&bCollection)->getCollisionFilterInfo(keyB);
+    const unsigned char* body = (const unsigned char*)&a;
+    while (*(const int*)(body + 0xc) != 0)
+        body = *(const unsigned char* const*)(body + 0xc);
+    return isCollisionEnabled_core(*(const uint32_t*)(body + 0x1c), group);
+}
+
+// @ 0x01129b40
+hkBool_s01129d50 hkGroupCollisionFilter::isCollisionEnabled(const hkShapeRayCastInput& input, const hkShapeCollection& collection, hkUint32 key) const
+{
+    uint32_t group = ((const hkShapeCollectionGroups_s01129af0*)&collection)->getCollisionFilterInfo(key);
+    const unsigned char* root = (const unsigned char*)&input;
+    return isCollisionEnabled_core(*(const uint32_t*)(root + 0x20), group);
 }
 
 } // namespace s01129d50
@@ -7758,4 +8003,10 @@ namespace s01120710 { __forceinline double C_011204d0::FUN_011204d0(unsigned int
 }
 namespace s01120710 { __forceinline double C_01120570::FUN_01120570(unsigned int leaf)
 { return reinterpret_cast<s0111ffc0::hkMoppCompilerSettingsBlock*>(this)->costSpanB(reinterpret_cast<s0111ffc0::MoppChainLeaf*>(leaf)); }
+}
+namespace s01129d50 { __forceinline void hkVector4_s01129d50::setRotatedInverseDir(const hkRotation_s01129d50& r, const hkVector4_s01129d50& v)
+{ reinterpret_cast<::hkVector4_s00b6_5b10*>(this)->setRotatedInverseDir(*reinterpret_cast<const ::hkRotation_s010a6b50*>(&r), *reinterpret_cast<const ::hkVector4_s00b6_5b10*>(&v)); }
+}
+namespace s01129d50 { __forceinline void hkVector4_s01129d50::setRotatedDir(const hkRotation_s01129d50& r, const hkVector4_s01129d50& v)
+{ reinterpret_cast<::hkVector4_s00b6_5b10*>(this)->setRotatedDir(*reinterpret_cast<const ::hkRotation_s010a6b50*>(&r), *reinterpret_cast<const ::hkVector4_s00b6_5b10*>(&v)); }
 }

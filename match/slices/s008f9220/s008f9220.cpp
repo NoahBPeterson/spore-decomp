@@ -228,7 +228,6 @@ struct DeclHolder {  // 8-byte declaration holder
 class Stylesheet : public StylesheetBase {
 public:
     Stylesheet(void* p);
-    // @ 0x008f9e20 Stylesheet::~Stylesheet (deleting dtor inlined)
     virtual ~Stylesheet() {
         mAllocator.Reset();
         if (mVecBegin != 0 && mVecBegin != (void**)mField44)
@@ -562,7 +561,7 @@ Stylesheet::Stylesheet(void* p)
     mAllocator.Init(0, 0, 0, 0, 0);
 }
 
-// @ 0x008f9e20 Stylesheet::~Stylesheet  (defined inline in the class above)
+// Stylesheet::~Stylesheet is defined inline in the class above.
 
 // @ 0x008f9ed0 Stylesheet::Clear
 void Stylesheet::Clear() {

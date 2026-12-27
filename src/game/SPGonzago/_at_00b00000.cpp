@@ -765,6 +765,7 @@ struct TransferVec { TransferObject** mpBegin; TransferObject** mpEnd; };
 struct Agent;
 
 struct SlotVector {
+    void destroyAgents(int freeMem);            // 0x00abec70
     u8 mData[0x3c];
 };
 
@@ -1294,11 +1295,147 @@ __declspec(noinline) u32 SlotVec::Acquire(void** value)
 }
 
 // ---------------------------------------------------------------------------
+// s00b0e560: render-queue manager (read, iterate and tear down the slot vectors).
+// ---------------------------------------------------------------------------
+namespace EA { namespace IO { bool ReadInt32(IStream* pStream, int* pValues, unsigned int nCount, int nFlags); } } // 0x0093a780
+struct C_00b0e250 { void FUN_00b0e250(unsigned int); };
+struct QueueObject
+{
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual void Slot8(); virtual void Slot9(); virtual void Slot10(); virtual void Slot11();
+    virtual void Slot12(); virtual void Slot13(); virtual void Slot14(); virtual void Slot15();
+    virtual void Slot16(); virtual void Slot17(); virtual void Slot18(); virtual void Slot19();
+    virtual void Slot20(); virtual void Slot21(); virtual void Slot22();
+    virtual void Release();
+};
+struct QueueObjectVector
+{
+    QueueObject** begin;
+    QueueObject** end;
+    QueueObject** capacity;
+    QueueObject*& operator[](int index) { return begin[index]; }
+};
+struct QueueInputStream
+{
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5();
+    virtual EA::IO::IStream* GetStream();   // +0x18
+};
+struct QueueInputHost
+{
+    virtual void Slot0(); virtual void Slot1(); virtual void Slot2(); virtual void Slot3();
+    virtual void Slot4(); virtual void Slot5(); virtual void Slot6(); virtual void Slot7();
+    virtual QueueInputStream* GetStreamHolder();                                  // +0x20
+    virtual void Slot9();
+    virtual void ReadObject(unsigned int type, QueueObject** output, int flags);  // +0x28
+};
+
+// @ 0x00b0e560
+// Read and resize the pointer vector, then replace each owned object.
+void __cdecl ReadRenderQueueSlots(QueueInputHost* host, QueueObjectVector* vec, unsigned int type)
+{
+    int count;
+    EA::IO::IStream* reader = host->GetStreamHolder()->GetStream();
+    EA::IO::ReadInt32(reader, &count, 1, 0);
+    if ((unsigned)count > (unsigned)(vec->end - vec->begin))
+    {
+        QueueObject* zero = 0;
+        ((ObjVec*)vec)->InsertN(vec->end, count - (vec->end - vec->begin), (void**)&zero);
+    }
+    else
+    {
+        ((ObjVec*)vec)->EraseRange((void**)(vec->begin + count), (void**)vec->end);
+    }
+    for (int i = 0; i < count; ++i)
+    {
+        QueueObject** slot = &(*vec)[i];
+        QueueObject* old = *slot;
+        if (old)
+        {
+            *slot = 0;
+            old->Release();
+        }
+        host->ReadObject(type, slot, 0);
+    }
+}
+
+struct cRenderQueue
+{
+    bool FUN_00b0e610(int);                   // 0x00b0e610
+    cRenderQueue* FUN_00b0e780(int);          // 0x00b0e780
+    int  FUN_00b0e920();                      // 0x00b0e920
+    void FUN_00b0ea30();                      // 0x00b0ea30
+};
+struct SlotVec_s00b0e610
+{
+    void** mpBegin;
+    void** mpEnd;
+    void** mpCapacity;
+    unsigned int mAllocator[2];
+};
+// @ 0x00b0e610
+// Clears the +0x20 slot vector then reads a replacement from the stream.
+bool cRenderQueue::FUN_00b0e610(int host_)
+{
+    char* self = (char*)this;
+    QueueInputHost* host = (QueueInputHost*)host_;
+    SlotVec_s00b0e610 tmp;
+    tmp.mpBegin = 0;
+    tmp.mpEnd = 0;
+    tmp.mpCapacity = 0;
+    ((C_00b0e250*)&tmp)->FUN_00b0e250((unsigned int)(self + 0x20));
+    ((ObjVec*)&tmp)->EraseRange(tmp.mpBegin, tmp.mpEnd);
+    EA::IO::IStream* reader = host->GetStreamHolder()->GetStream();
+    EA::IO::ReadInt32(reader, (int*)(self + 0x94), 1, 0);
+    ReadRenderQueueSlots(host, (QueueObjectVector*)(self + 0x20), 0x11c0ba3u);
+    ((AgentListStub*)&tmp)->Destroy();
+    return true;
+}
+
+extern "C" void FUN_00abf2b0();
+struct RefEntry_s00b0e780
+{
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04(); virtual void s05();
+    virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09(); virtual void s10(); virtual void s11();
+    virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17();
+    virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23();
+    virtual void AddRef();   // +0x60
+};
+// @ 0x00b0e780
+// Iterates a bit-index range and relocates the referenced slot entries.
+cRenderQueue* cRenderQueue::FUN_00b0e780(int src_)
+{
+    char* self = (char*)this;
+    ((SlotVector*)this)->destroyAgents(src_);
+    u32* src = *(u32* volatile*)&src_;
+
+    int nblk = (int)(src[1] - src[0]) >> 2;
+    u32 count = nblk * 128 + src[5] - 0x7f;
+    for (u32 i = 0; i < count; ++i)
+    {
+        u32* s = (u32*)(*(u32*)(src[0] + (i >> 7) * 4) + (i & 0x7f) * 8);
+        ((void(__thiscall*)(void*))FUN_00abf2b0)(self);
+        u32* d = (u32*)(*(u32*)(*(u32*)(self + 4) - 4) + *(u32*)(self + 0x14) * 8);
+        if (d)
+        {
+            *d = *s;
+            if ((((unsigned char)(*s >> 31)) & 1) == 0 && d + 1)
+            {
+                u32 o = s[1];
+                d[1] = o;
+                if (o)
+                    ((RefEntry_s00b0e780*)o)->AddRef();
+            }
+        }
+    }
+    return this;
+}
+
+// ---------------------------------------------------------------------------
 // s00b0e6a0 / s00b0e810 (lifted, byte-exact C linkage).
 // 0x00b0e6a0 resets the two slot vectors and empties the job list; 0x00b0e810 adds one element.
 // ---------------------------------------------------------------------------
-struct C_00b0e250 { void FUN_00b0e250(unsigned int); };
-
 // DestroySlots is __stdcall, but retail passes the vector in ecx here.
 struct SlotRange_s00b0e6a0 { typedef void (SlotRange_s00b0e6a0::*Fn)(cKeySlot*, cKeySlot*); };
 
@@ -1530,6 +1667,162 @@ extern "C" int __fastcall FUN_00b0e890(char* self, int edx_unused)
         } while (t1005 != t1003);
     }
     return (int)(t1003);
+}
+
+// ---------------------------------------------------------------------------
+// s00b0e560: compacting and teardown of the three slot vectors (+0x44, +0x60, +0x7c).
+// Info bit 31 = free slot, bit 30 = last live slot of a run.
+// ---------------------------------------------------------------------------
+struct RefValue_s00b0e920 { virtual void AddRef(); virtual void Release(); };
+struct SlotInfo_s00b0e920 { u32 mIndex : 30; u32 mbLast : 1; u32 mbFree : 1; };
+struct RefPtr_s00b0e920
+{
+    RefValue_s00b0e920* mpObject;
+    __forceinline ~RefPtr_s00b0e920() { if (mpObject) mpObject->Release(); }
+};
+struct SlotB_s00b0e920 { SlotInfo_s00b0e920 mInfo; RefPtr_s00b0e920 mpValue; };
+struct SlotIterB_s00b0e920
+{
+    SlotB_s00b0e920* mpSlot;
+    SlotIterB_s00b0e920(SlotB_s00b0e920* p) : mpSlot(p) {}
+    SlotIterB_s00b0e920& operator++()
+    {
+        do {
+            const SlotB_s00b0e920* const pPrev = mpSlot;
+            ++mpSlot;
+            if ((bool)pPrev->mInfo.mbLast)
+                break;
+        } while ((bool)mpSlot->mInfo.mbFree);
+        return *this;
+    }
+};
+struct SlotVecB_s00b0e920   // +0x60
+{
+    SlotB_s00b0e920* mpBegin; SlotB_s00b0e920* mpEnd; SlotB_s00b0e920* mpCapacity; u32 m0c; u32 m10;
+    u32 mFirst;   // +0x14
+    u32 mFree;    // +0x18
+    SlotB_s00b0e920* begin() { return mFirst < 0x3fffffff ? mpBegin + mFirst : mpEnd; }
+    static SlotB_s00b0e920* copy(SlotB_s00b0e920* first, SlotB_s00b0e920* last, SlotB_s00b0e920* dest)
+    {
+        for (; first != last; ++first, ++dest)
+            *(cKeySlot*)dest = *(const cKeySlot*)first;
+        return dest;
+    }
+    static void destroy(SlotB_s00b0e920* first, SlotB_s00b0e920* last)
+    {
+        for (; first < last; ++first) {
+            if (!(bool)first->mInfo.mbFree)
+                first->mpValue.~RefPtr_s00b0e920();
+        }
+    }
+    void erase(SlotB_s00b0e920* first, SlotB_s00b0e920* last)
+    {
+        SlotB_s00b0e920* const pNewEnd = copy(last, mpEnd, first);
+        destroy(pNewEnd, mpEnd);
+        mpEnd -= (last - first);
+        mFirst = 0x3fffffff;
+        mFree = 0x3fffffff;
+    }
+    void clear() { erase(mpBegin, mpEnd); }
+};
+struct SlotC_s00b0e920 { u32 mInfo; void* mpValue; };
+struct SlotVecC_s00b0e920   // +0x7c
+{
+    SlotC_s00b0e920* mpBegin; SlotC_s00b0e920* mpEnd; SlotC_s00b0e920* mpCapacity; u32 m0c; u32 m10;
+    u32 mFirst;   // +0x14
+    u32 mFree;    // +0x18
+    typedef void (SlotVecC_s00b0e920::*DestroyFn)(cKeySlot*, cKeySlot*);
+    void clear()
+    {
+        SlotC_s00b0e920* const pBegin = mpBegin;
+        SlotC_s00b0e920* const pEnd = mpEnd;
+        SlotC_s00b0e920* const pNewEnd = (SlotC_s00b0e920*)eastl::copy_impl::do_copy<cKeySlot>((cKeySlot*)pEnd, (cKeySlot*)pEnd, (cKeySlot*)pBegin);
+        union { void (__stdcall* mpFunction)(cKeySlot*, cKeySlot*); DestroyFn mpMember; } destroy = { DestroySlots };
+        (this->*destroy.mpMember)((cKeySlot*)pNewEnd, (cKeySlot*)mpEnd);
+        mpEnd -= (pEnd - pBegin);
+        mFirst = 0x3fffffff;
+        mFree = 0x3fffffff;
+    }
+};
+
+// @ 0x00b0e920
+// Moves every live slot of the +0x60 slot vector into the (cleared) +0x7c one, then clears +0x60.
+int cRenderQueue::FUN_00b0e920()
+{
+    SlotVecB_s00b0e920& vb = *(SlotVecB_s00b0e920*)((char*)this + 0x60);
+    SlotVecC_s00b0e920& vc = *(SlotVecC_s00b0e920*)((char*)this + 0x7c);
+    vc.clear();
+    SlotIterB_s00b0e920 it(vb.begin());
+    SlotB_s00b0e920* const pEnd = vb.mpEnd;
+    for (; pEnd != it.mpSlot; ++it)
+        ((SlotVec*)&vc)->Acquire((void**)&it.mpSlot->mpValue);
+    vb.clear();
+    return 0x3fffffff;
+}
+
+struct Job_s00b0ea30 { virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void Shutdown(); };
+struct JobOwner_s00b0ea30
+{
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void RemoveObject(void* object);
+};
+struct JobSlot_s00b0ea30 { unsigned int mFlags; void* mpObject; };
+struct JobSlots_s00b0ea30
+{
+    JobSlot_s00b0ea30* mpSlots;
+    char mPad04[0x14 - 4];
+    unsigned int mnFirst;
+    char mPad18[0x04];
+    bool empty() const { return mnFirst == 0x3fffffffu; }
+    void* front() const { return mpSlots[mnFirst].mpObject; }
+};
+struct JobPtr_s00b0ea30 { RefValue_s00b0e920* mpObject; ~JobPtr_s00b0ea30() { if (mpObject) mpObject->Release(); } };
+struct JobListNode_s00b0ea30 { JobListNode_s00b0ea30* mpNext; JobListNode_s00b0ea30* mpPrev; };
+struct JobNode_s00b0ea30 : JobListNode_s00b0ea30 { JobPtr_s00b0ea30 mValue; };
+struct RenderQueueView_s00b0ea30
+{
+    char pad00[0x24];
+    void** mpJobBegin;                  // +0x24
+    void** mpJobEnd;                    // +0x28
+    char pad2c[0x38 - 0x2c];
+    JobListNode_s00b0ea30 mJobList;     // +0x38
+    char pad40[0x44 - 0x40];
+    JobSlots_s00b0ea30 mVecA;           // +0x44
+    JobSlots_s00b0ea30 mVecB;           // +0x60
+    JobSlots_s00b0ea30 mVecC;           // +0x7c
+};
+// @ 0x00b0ea30
+// Destroys the per-frame jobs and empties the manager.
+void cRenderQueue::FUN_00b0ea30()
+{
+    RenderQueueView_s00b0ea30* q = (RenderQueueView_s00b0ea30*)this;
+
+    // 1) notify every entry of the +0x24 job vector
+    for (u32 i = 0; i < (u32)(q->mpJobEnd - q->mpJobBegin); ++i)
+        ((Job_s00b0ea30*)q->mpJobBegin[i])->Shutdown();
+
+    // 2) drop every live slot of the +0x44 vector
+    while (!q->mVecA.empty())
+        ((JobOwner_s00b0ea30*)this)->RemoveObject(q->mVecA.front());
+
+    // 3) drain the +0x60 and +0x7c vectors
+    while (!q->mVecB.empty() || !q->mVecC.empty())
+    {
+        ((cSkinner*)this)->ResetSlots();
+        FUN_00b0e920();
+    }
+
+    // 4) tear down the +0x38 intrusive list
+    JobListNode_s00b0ea30* sentinel = &q->mJobList;
+    for (JobListNode_s00b0ea30* it = sentinel->mpNext; it != sentinel; )
+    {
+        JobNode_s00b0ea30* node = (JobNode_s00b0ea30*)it;
+        it = it->mpNext;
+        node->~JobNode_s00b0ea30();
+        operator delete[](node);
+    }
+    sentinel->mpNext = sentinel;
+    sentinel->mpPrev = sentinel;
 }
 
 // Globals this file owns
