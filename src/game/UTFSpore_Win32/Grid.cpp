@@ -8141,19 +8141,22 @@ bool CellsMatrix_s0097_6f90::InsertCell(int nCol, int nRow, void* value, void** 
     return true;
 }
 
-struct WindowBase_00977600 {
+struct WindowLayout { WindowLayout(); };   // 0x00962a10
+namespace ns0089d3b0 { struct Typesetter_lift { Typesetter_lift(void* allocator); }; }   // 0x0089d820
+extern "C" int __fastcall FUN_00898bd0(char* self, int edx_unused, int a4);   // 0x00898bd0, LineLayout::LineLayout
+struct __declspec(novtable) WindowBase_00977600 {
     virtual void Slot0();
 };
-struct WindowProc_00977600 {
+struct __declspec(novtable) WindowProc_00977600 {
 #define PROC_SLOTS(n) virtual void Slot##n##0(); virtual void Slot##n##1(); virtual void Slot##n##2(); virtual void Slot##n##3(); virtual void Slot##n##4(); virtual void Slot##n##5(); virtual void Slot##n##6(); virtual void Slot##n##7(); virtual void Slot##n##8(); virtual void Slot##n##9();
     PROC_SLOTS(0) PROC_SLOTS(1) PROC_SLOTS(2)
 #undef PROC_SLOTS
     virtual void Slot30();
     virtual void SetFlag(int flag, bool value);   // +0x7c
 };
-struct Window_00977600 : WindowBase_00977600, WindowProc_00977600 {
+struct __declspec(novtable) Window_00977600 : WindowBase_00977600, WindowProc_00977600 {
     char mData[0x204];
-    Window_00977600();    // 0x00962a10
+    __forceinline Window_00977600() { ((WindowLayout*)this)->WindowLayout::WindowLayout(); }
     ~Window_00977600();   // 0x00962740
 };
 struct GridInterface_00977600 {
@@ -8193,12 +8196,12 @@ struct List_00977600 {
 };
 struct Typesetter_00977600 {
     char mData[0x530];
-    Typesetter_00977600(void* pAllocator);   // 0x0089d820
+    __forceinline Typesetter_00977600(void* pAllocator) { ((ns0089d3b0::Typesetter_lift*)this)->ns0089d3b0::Typesetter_lift::Typesetter_lift(pAllocator); }
     ~Typesetter_00977600();   // 0x0089c540
 };
 struct LineLayout_00977600 {
     char mData[0xb0];
-    LineLayout_00977600(void* pAllocator);   // 0x00898bd0
+    __forceinline LineLayout_00977600(void* pAllocator) { ((void (__thiscall*)(void*, void*))&FUN_00898bd0)(this, pAllocator); }
     ~LineLayout_00977600();   // 0x008323d0
 };
 namespace eastl { extern void* gpEmptyBucketArray[]; }   // 0x0154df28
