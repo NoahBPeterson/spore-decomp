@@ -3455,7 +3455,7 @@ class AudioSystem_s00a2_5c40 {
     void  Map_267d0(uint id);                                   // 0xa267d0
     void  Shutdown_268b0();                                     // 0xa268b0
     void* InitPool_26990();                                     // 0xa26990
-    void  Insert_26be0(void* ret, const uint* key, uint hash);  // 0xa26be0
+    void* Insert_26be0(void* ret, const uint* key, uint hash);  // 0xa26be0
     void  VecDtor_26da0();                                      // 0xa26da0
 };
 static void* vc_s00a2_5c40(void* obj, int off) {
@@ -6057,13 +6057,30 @@ struct Node_00a21f60 {
     }
 };
 
+extern "C" unsigned char g_013f2150[];
+extern "C" unsigned char g_013ebb38[];
+struct RefView_s00a21f60 { virtual void AddRef(); };
+struct KeyCopy_s00a21f60 {
+    int a, b, c, ref;
+    __forceinline KeyCopy_s00a21f60(int src)
+    {
+        a = *(int*)src;
+        b = *(int*)((char*)src + 4);
+        c = *(int*)((char*)src + 8);
+        ref = *(int*)((char*)src + 12);
+        if (ref != 0)
+            ((RefView_s00a21f60*)ref)->AddRef();
+    }
+    __forceinline static void* operator new(unsigned int, void* w) throw() { return w; }
+    static void operator delete(void*, void*);
+};
 // @ 0x00a21f60
 void* __stdcall allocRef_00a21f60(void* src)
 {
-    Node_00a21f60* p = (Node_00a21f60*)operator new[](0x14, (char const*)0x13f2150, 0, 0, (char const*)0x13ebb38, 0xd1);
-    if (p != 0)
-        new (p) Node_00a21f60(*(const Node_00a21f60*)src);
-    return p;
+    int node = (int)operator new[](20, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+    (int)(new ((void*)node) KeyCopy_s00a21f60((int)src));
+    *(int*)((char*)node + 16) = 0;
+    return (void*)node;
 }
 
 // @ 0x00a22060
@@ -8393,38 +8410,108 @@ void* AudioSystem_s00a2_5c40::InitPool_26990()
 }
 
 // @ 0x00a26be0
-void AudioSystem_s00a2_5c40::Insert_26be0(void* ret, const uint* key, uint hash)
+void* AudioSystem_s00a2_5c40::Insert_26be0(void* ret, const uint* key, uint hash)
 {
-    // `hash` is unused by the original shape; the key value drives the bucket.
-    (void)hash;
-    uint k = *(uint*)key;
-    HTable* t = &mProfHash_13795c;
-    uint idx = k % t->mnBucketCount;
-    void** bucket = &t->mpBucketArray[idx];
-    void* node = *bucket;
-    while (node) {
-        if (k == *(uint*)node) {
-            *(void**)ret = node;
-            *(void**)((uchar*)ret + 4) = bucket;
-            *(uint8_t*)((uchar*)ret + 8) = 0;
-            return;
-        }
-        node = *(void**)((uchar*)node + 4);
+    int a4 = (int)ret;
+    int a8 = (int)key;
+    char* self = (char*)this;
+    int v_l8[2];
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1026;
+    int t1030;
+    int t1031;
+    int t1033;
+    unsigned int t1035;
+    int t1036;
+    int t1040;
+    int t21;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1045;
+    int il2c_f1;
+    t1002 = (int)(*(int*)((char*)((int)(a8))));
+    t1006 = (int)((int)(self));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    il2c_f1 = 0;
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                il2c_f1 = 1;
+                break;
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 4));
+        } while (t1016 != (int)0);
     }
-    // allocate a node
-    void* n = t->mpFreeList;
-    if (n) t->mpFreeList = *(void**)n;
-    else n = operator new[](0x1c, "EASTL", 0, 0,
-        "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1);
-    uint* n32 = (uint*)n;
-    if (n) n32[0] = k;
-    n32[1] = 0;
-    n32[1] = (uint)t->mpBucketArray[idx];
-    t->mpBucketArray[idx] = n;
-    ++t->mnElementCount;
-    *(void**)ret = n;
-    *(void**)((uchar*)ret + 4) = &t->mpBucketArray[idx];
-    *(uint8_t*)((uchar*)ret + 8) = 1;
+    if (il2c_f1 == 0) {
+        t1017 = (int)(*(int*)((char*)(t1006) + 12));
+        t1018 = (int)((int)&v_l8);
+        t1019 = (int)(t1006 + (int)16);
+        ((PoolRehashPolicy*)t1019)->GetRehashRequired((unsigned char*)t1018, t1009, t1017, 1);
+        t1023 = (int)(*(int*)((char*)(t1006) + 28));
+        if (t1023 != (int)0) {
+            t1024 = (int)(*(int*)((char*)(t1023)));
+            *(int*)((char*)(t1006) + 28) = (int)(t1024);
+        } else {
+            t1025 = (int)(*(int*)((char*)(t1006) + 44));
+            t1026 = (int)operator new[](t1025, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+            t1023 = (int)(t1026);
+        }
+        if (t1023 != (int)0) {
+            t1030 = (int)(*(int*)((char*)((int)(a8))));
+            *(int*)((char*)(t1023)) = (int)(t1030);
+        }
+        *(int*)((char*)(t1023) + 4) = (int)((int)0);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1031 = (int)((*(int*)&v_l8[1]));
+            t1033 = (int)(t1002);
+            t1035 = (unsigned int)((unsigned int)(t1033) % (unsigned int)(t1031));
+            t1036 = (int)(t1006);
+            t1014 = (int)((int)(t1035));
+            ((HTable20*)t1036)->Rehash(t1031);
+        }
+        t1040 = (int)(*(int*)((char*)(t1006) + 4));
+        t21 = (int)(t1014 * (int)4);
+        t1041 = (int)(t21);
+        t1042 = (int)(*(int*)((char*)(t1041) + t1040));
+        *(int*)((char*)(t1023) + 4) = (int)(t1042);
+        t1043 = (int)(*(int*)((char*)(t1006) + 4));
+        *(int*)((char*)(t1041) + t1043) = (int)(t1023);
+        *(int*)((char*)(t1006) + 12) += (int)1;
+        t1044 = (int)(*(int*)((char*)(t1006) + 4));
+        t1045 = (int)(t1044 + t1041);
+        *(int*)((char*)((int)(a4))) = (int)(t1023);
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1045);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)1);
+        return (void*)a4;
+    }
+    *(int*)((char*)((int)(a4))) = (int)(t1016);
+    *(int*)((char*)((int)(a4)) + 4) = (int)(t1015);
+    *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)0);
+    return (void*)a4;
 }
 
 // Element vector at 0xa26da0: 0x14-byte entries whose ref at +0x10 is released; the fixed storage frees the block
@@ -14187,9 +14274,130 @@ void Submix_s00a2_f660::DisconnectPrimitive(u32 id, PrimitiveSlots* p)
         self->mPrimitives.erase(it);
 }
 
-// @ 0x00a30280
+// 0x00a30280: see MixerTeardown_s00a30280 below
 EA::Audio::Submix::~Submix()
 {
+}
+
+extern "C" unsigned char g_013ef094[];
+struct S0_00a30280 { char pad[8]; __forceinline ~S0_00a30280() {
+        char* self = (char*)this - 8;
+
+        *(int*)((char*)((int)(self)) + 8) = (int)((int)g_013ef094);
+    } };
+struct S1_00a30280 { char pad[2408]; ~S1_00a30280(); };
+struct il2c_m4_00a30280 {
+    __forceinline void f() {
+        int t1052;
+        t1052 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1052)) > (int)1) {
+            if (t1052 != (int)(0)) {
+                operator delete[]((void*)t1052);
+            }
+        }
+    }
+};
+struct S2_00a30280 { char pad[16]; __forceinline ~S2_00a30280() {
+        char* self = (char*)this - 2424;
+        ((il2c_m4_00a30280*)((int)((int)(self) + (int)2424)))->f();
+    } };
+struct il2c_m5_00a30280 {
+    __forceinline void f() {
+        int t1046;
+        t1046 = (int)(*(int*)((char*)this));
+        if (((int)(((int)(*(int*)((char*)this + 8))) - t1046)) > (int)1) {
+            if (t1046 != (int)(0)) {
+                operator delete[]((void*)t1046);
+            }
+        }
+    }
+};
+struct S3_00a30280 { char pad[4]; __forceinline ~S3_00a30280() {
+        char* self = (char*)this - 2440;
+        ((il2c_m5_00a30280*)((int)((int)(self) + (int)2440)))->f();
+    } };
+struct MixerTeardown_s00a30280 { char p0[8]; S0_00a30280 m0; S1_00a30280 m1; S2_00a30280 m2; S3_00a30280 m3; ~MixerTeardown_s00a30280(); };
+
+struct il2c_m1_00a30280 {
+    __forceinline void f() {
+        int t1013;
+        int t1014;
+        ((EaTable*)this)->FreeProfBuckets((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
+        t1013 = (int)(*(int*)((char*)((int)this) + 8));
+        t1014 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)(0));
+        do {
+            if ((unsigned int)(t1013) > (unsigned int)1) {
+                if (t1014 != (int)*(int*)((char*)((int)this) + 48)) {
+                    if ((unsigned int)(t1014) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
+                        if ((unsigned int)(t1014) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
+                            *(int*)((char*)(t1014)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
+                            *(int*)((char*)((int)this) + 28) = (int)(t1014);
+                            break;
+                        }
+                    }
+                    operator delete[]((void*)t1014);
+                }
+            }
+        } while (0);
+    }
+};
+struct il2c_m2_00a30280 {
+    __forceinline void f() {
+        int t1027;
+        int t1028;
+        ((HashBase*)this)->DoFreeNodes((void*)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
+        t1027 = (int)(*(int*)((char*)((int)this) + 8));
+        t1028 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)(0));
+        do {
+            if ((unsigned int)(t1027) > (unsigned int)1) {
+                if (t1028 != (int)*(int*)((char*)((int)this) + 48)) {
+                    if ((unsigned int)(t1028) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
+                        if ((unsigned int)(t1028) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
+                            *(int*)((char*)(t1028)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
+                            *(int*)((char*)((int)this) + 28) = (int)(t1028);
+                            break;
+                        }
+                    }
+                    operator delete[]((void*)t1028);
+                }
+            }
+        } while (0);
+    }
+};
+struct il2c_m3_00a30280 {
+    __forceinline void f() {
+        int t1040;
+        int t1041;
+        ((PHTable*)this)->FreeBuckets((PHNode**)*(int*)((char*)this + 4), *(int*)((char*)this + 8));
+        t1040 = (int)(*(int*)((char*)((int)this) + 8));
+        t1041 = (int)(*(int*)((char*)((int)this) + 4));
+        *(int*)((char*)((int)this) + 12) = (int)((int)(0));
+        do {
+            if ((unsigned int)(t1040) > (unsigned int)1) {
+                if (t1041 != (int)*(int*)((char*)((int)this) + 48)) {
+                    if ((unsigned int)(t1041) >= (unsigned int)*(int*)((char*)((int)this) + 36)) {
+                        if ((unsigned int)(t1041) < (unsigned int)*(int*)((char*)((int)this) + 40)) {
+                            *(int*)((char*)(t1041)) = (int)(((int)(*(int*)((char*)((int)this) + 28))));
+                            *(int*)((char*)((int)this) + 28) = (int)(t1041);
+                            break;
+                        }
+                    }
+                    operator delete[]((void*)t1041);
+                }
+            }
+        } while (0);
+    }
+};
+
+// @ 0x00a30280
+MixerTeardown_s00a30280::~MixerTeardown_s00a30280()
+{
+    char* self = (char*)this;
+    ((il2c_m1_00a30280*)((int)((int)(self) + (int)5644)))->f();
+    ((il2c_m2_00a30280*)((int)((int)(self) + (int)3540)))->f();
+    ((il2c_m3_00a30280*)((int)((int)(self) + (int)2460)))->f();
 }
 
 // @ 0x00a30460

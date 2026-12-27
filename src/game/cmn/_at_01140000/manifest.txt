@@ -69,3 +69,6 @@
 ../src/game/cmn/_at_01140000.cpp  ?F900@cLightFilter@@QAEXPAXM@Z  0114ff00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?FFD0@cLightFilter@@QAEXPAMMM@Z  0114ffd0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ??0HELPER_CEALayer3DecF_s01148050@@QAE@XZ  01148e80  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?ResetDecoders@HELPER_CEALayer3DecF_s01148050@@QAEXXZ  01148e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?AllPassFilterApply@core@audio@rw@@YAXPAVAllPassFilter@123@HHHPAUTapContext@123@@Z  0114e1b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Process@ReverbIR1@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@@Z  0114e260  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

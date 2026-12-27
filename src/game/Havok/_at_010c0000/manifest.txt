@@ -195,3 +195,7 @@
 ../src/game/Havok/_at_010c0000.cpp  ?getMaximumProjection@hkTransformShape_s010c54b0@@UBEMABVhkVector4_s010c54b0@@@Z  010c5560  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getChildShape@hkMeshShape_s010c8130@@UBEPBVhkShape_s010c8130@@IAAY0CAA@D@Z  010c8700  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010c0000.cpp  ?getAabb@hkMeshShape_s010c8130@@UBEXABVhkTransform_s010c8130@@MAAVhkAabb_s010c8130@@@Z  010c8980  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?testAgainstBody@hkGroupFilter@@QAEPAVhkBool_s010c_3860@@PAV2@PAVhkCdBody_s010c_3860@@PAXI@Z  010c3bf0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRay@hkHeightFieldBvTreeView_s010c4d90@@QAEHHHH@Z  010c4d90  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?castRayWithCollector@hkHeightFieldBvTreeView_s010c4d90@@QAEXXZ  010c4dc0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/Havok/_at_010c0000.cpp  ?getCollisionFilterInfo@hkConvexPieceMeshShape@@QAEII@Z  010cb490  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include

@@ -469,7 +469,7 @@ public:
     struct IterV;                                                                // eastl hashtable iterator by value
     IterV find(const EA::Text::TextStyle* pStyle);                               // 0x008ec200 (by-value view)
     struct UniqueTag {};                   // eastl true_type: unique-key insert, passed by value (4 bytes)
-    void DoInsertValue(TextStyleHashInsertResult* pOut,
+    TextStyleHashInsertResult* DoInsertValue(TextStyleHashInsertResult* pOut,
                        const EA::Text::TextStyle* pStyle, UniqueTag tag);        // 0x008ec280
     void DoFreeNodes(void* pBuckets, uint32_t count)
     {
@@ -576,7 +576,6 @@ public:
 
 // External helpers called by Page methods.
 extern "C" Resource::IResourceProvider* GetResourceProvider() throw(...);                                      // 0x008fe480
-extern "C" int __stdcall FUN_008ecc10(int a4, int a8, int a12);                              // 0x008ecc10
 void* Hashtable_PrimeRehash(uint32_t n);                                                 // 0x00921340
 bool RuleVec_NotEqual(const RuleVec* a, const RuleVec* b);                               // 0x008eba70
 
@@ -1214,32 +1213,88 @@ void EA::XHTML::Layout::TextStyleHashtable::Find(TextStyleHashIter* pOut,
     }
 }
 
+struct il2c_dw_s008ec280 { int x; };
+struct il2c_gm_s008ec280 { int m(il2c_dw_s008ec280); int f(unsigned int, il2c_dw_s008ec280, unsigned int); void h(unsigned int, unsigned int, unsigned int, unsigned int); };
+typedef int (il2c_gm_s008ec280::*il2c_gp_s008ec280)(il2c_dw_s008ec280);
+typedef int (il2c_gm_s008ec280::*il2c_gf_s008ec280)(unsigned int, il2c_dw_s008ec280, unsigned int);
+typedef void (il2c_gm_s008ec280::*il2c_gh_s008ec280)(unsigned int, unsigned int, unsigned int, unsigned int);
+
 // @ 0x008ec280
-void EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut,
-                                                          const EA::Text::TextStyle* pStyle, UniqueTag)
+EA::XHTML::Layout::TextStyleHashInsertResult* EA::XHTML::Layout::TextStyleHashtable::DoInsertValue(TextStyleHashInsertResult* pOut, const EA::Text::TextStyle* pStyle, UniqueTag)
 {
-    unsigned int h = EA::Text::ComputeStyleHash(pStyle);
-    unsigned int bucket = h % mnBucketCount;
-    TextStyleHashNode* pNode = FindNodeInBucket(mpBuckets[bucket], pStyle, h);
-    if (pNode) {
-        pOut->first.mpBucket = &mpBuckets[bucket];
-        pOut->first.mpNode = pNode;
-        pOut->second = false;
-        return;
+    int t1006;
+    int t1008;
+    int t1011;
+    unsigned int t1014;
+    int t1016;
+    int t1017;
+    int t3;
+    int t1020;
+    int t1021;
+    int t1024;
+    int t1033;
+    int t1034;
+    int t1037;
+    int t1038;
+    int t1040;
+    unsigned int t1042;
+    int t1043;
+    int t19;
+    int t1048;
+    int t1051;
+    int t1052;
+    int t1058;
+    int t1060;
+    il2c_dw_s008ec280 a8;
+    a8.x = (int)pStyle;
+    int a4 = (int)pOut;
+    void* fHash = (void*)&EA::Text::ComputeStyleHash;
+    void* fFind = (void*)&TextStyleHashtable::FindNodeInBucket;
+    void* fHint = (void*)&Hashtable_GetRehashHint;
+    t1006 = (int)this;
+    t1008 = (((il2c_gm_s008ec280*)(t1006 + 2))->**(il2c_gp_s008ec280*)&fHash)(a8);
+    t1011 = (int)(t1008);
+    ((unsigned int)(t1008) / (unsigned int)*(unsigned int*)((char*)(t1006) + 8));
+    t1014 = (unsigned int)((unsigned int)(t1008) % (unsigned int)*(unsigned int*)((char*)(t1006) + 8));
+    t1016 = (int)(t1006);
+    t1017 = (int)((int)(t1014));
+    t3 = (int)(t1017 * (int)4);
+    t1020 = (int)(t3);
+    t1021 = (((il2c_gm_s008ec280*)t1016)->**(il2c_gf_s008ec280*)&fFind)((unsigned int)(((int)(*(int*)((char*)(((int)(*(int*)((char*)(t1006) + 4)))) + (t1017)*4)))), a8, (unsigned int)(t1011));
+    t1024 = (int)(t1021);
+    if (t1024 == (int)0) {
+        int v_l8[2];
+        (((il2c_gm_s008ec280*)(t1006 + 16))->**(il2c_gh_s008ec280*)&fHint)((unsigned int)(((int)((int)&v_l8))), (unsigned int)(((int)(*(int*)((char*)(t1006) + 8)))), (unsigned int)(((int)(*(int*)((char*)(t1006) + 12)))), (unsigned int)((int)1));
+        t1033 = (int)(t1006);
+        t1034 = (int)((TextStyleHashtable*)t1033)->AllocNode((const EA::Text::TextStyle*)a8.x);
+        t1037 = (int)(t1034);
+        if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+            t1040 = (int)(t1011);
+            t1038 = (int)((*(int*)&v_l8[1]));
+            t1042 = (unsigned int)((unsigned int)(t1040) % (unsigned int)(t1038));
+            t1043 = (int)(t1006);
+            t1017 = (int)((int)(t1042));
+            ((TextStyleHashtable*)t1043)->DoRehash((unsigned int)(t1038));
+        }
+        t19 = (int)(t1017 * (int)4);
+        t1048 = (int)(t19);
+        *(int*)((char*)(t1037) + 632) = (int)(((int)(*(int*)((char*)(t1048) + ((int)(*(int*)((char*)(t1006) + 4)))))));
+        *(int*)((char*)(t1048) + ((int)(*(int*)((char*)(t1006) + 4)))) = (int)(t1037);
+        *(int*)((char*)(t1006) + 12) += (int)1;
+        int* lq1 = (int*)((char*)(t1006) + 4);
+        t1051 = (int)(*lq1);
+        t1052 = (int)(t1051 + t1048);
+        *(int*)((char*)((int)(a4))) = (int)(t1037);
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1052);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)1);
+    } else {
+        t1058 = (int)(*(int*)((char*)(t1006) + 4));
+        t1060 = (int)(t1058 + t1020);
+        *(int*)((char*)((int)(a4))) = (int)(t1024);
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1060);
+        *(unsigned char*)((char*)((int)(a4)) + 8) = (unsigned char)((int)0);
     }
-    RehashHint hint;
-    Hashtable_GetRehashHint(&hint, mnBucketCount, mnSize, 1);
-    TextStyleHashNode* pNew = AllocNode(pStyle);
-    if (hint.mbNeedRehash) {
-        bucket = h % hint.mnNewBuckets;
-        DoRehash(hint.mnNewBuckets);
-    }
-    pNew->mpNext = mpBuckets[bucket];
-    mpBuckets[bucket] = pNew;
-    mnSize += 1;
-    pOut->first.mpNode = pNew;
-    pOut->first.mpBucket = &mpBuckets[bucket];
-    pOut->second = true;
+    return (TextStyleHashInsertResult*)a4;
 }
 
 static __forceinline const float& MaxFloat(const float& a, const float& b)
@@ -1453,11 +1508,11 @@ EA::XHTML::Layout::Page::~Page()
     DestroyLayoutItems(mpRootItem);
 
     ResourceTableOps& table = static_cast<ResourceTableOps&>(mResourceTable);
-    TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
-
     table.Erase(table.mpBegin, table.mpEnd);
 
     ((EA::Allocator::LinearAllocator*)this)->Reset(0);
+
+    TextStyleHashtable& c = *reinterpret_cast<TextStyleHashtable*>(mStyleCache);
 
     c.DoFreeNodes(c.mpBuckets, c.mnBucketCount);
 
@@ -1679,16 +1734,74 @@ bool EA::XHTML::Layout::Page::SetElementHover(const EA::XHTML::DOM::Node* pNew)
     return false;
 }
 
-// The byte-exact FilterRuleList body (FUN_008ecc10, 0x008ecc10) is defined in
-// UTFSpore_Win32/_at_008ecc10.cpp / match/slices/s008ecc10; it must not be
-// defined here too (that duplicates the symbol at link time).  The extern
-// declaration of FUN_008ecc10 above gives this alias its call target.
+struct il2c_vc0_s008ecc10 {
+    virtual void s0();
+    virtual int s1(int, int);
+};
 // @ 0x008ecc10
-__declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(
-    const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
+__declspec(noinline) void EA::XHTML::Layout::PagePicker::FilterRuleList(const EA::XHTML::DOM::Element* pElement, RuleVec* pIn, RuleVec* pOut)
 {
-    FUN_008ecc10(reinterpret_cast<int>(const_cast<EA::XHTML::DOM::Element*>(pElement)),
-                 reinterpret_cast<int>(pIn), reinterpret_cast<int>(pOut));
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1004;
+    int t1006;
+    int t1007;
+    int t1010;
+    int t2;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1015;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1022;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1031;
+    int a4 = (int)pElement;
+    int a8 = (int)pIn;
+    int a12 = (int)pOut;
+    t1001 = (int)((int)(a8));
+    t1002 = (int)(*(int*)((char*)(t1001)));
+    t1003 = (int)(*(int*)((char*)(t1001) + 4));
+    t1004 = (int)(t1003 - t1002);
+    t1006 = (int)(t1004 >> (int)2);
+    t1007 = (int)((int)0);
+    if ((unsigned int)(t1006) > (unsigned int)0) {
+        t1010 = (int)((int)(a12));
+        do {
+            t2 = (int)(t1007 << (int)2);
+            t1011 = (int)(t2);
+            t1012 = (int)(*(int*)((char*)(t1011) + t1002));
+            t1013 = (int)(*(int*)((char*)(t1012) + 4));
+            if (t1013 == (int)0 || (t1015 = (int)((int)(a4)), t1017 = (int)((il2c_vc0_s008ecc10*)(t1013))->s1((int)(t1015), (int)((int)0)), (unsigned char)(t1017) != (unsigned char)0)) {
+                t1020 = (int)(*(int*)((char*)(t1001)));
+                t1021 = (int)(*(int*)((char*)(t1010) + 4));
+                t1022 = (int)(t1020 + t1011);
+                if ((unsigned int)(t1021) < (unsigned int)*(int*)((char*)(t1010) + 8)) {
+                    t1023 = (int)(t1021 + (int)4);
+                    *(int*)((char*)(t1010) + 4) = (int)(t1023);
+                    if (t1021 != (int)0) {
+                        t1024 = (int)(*(int*)((char*)(t1022)));
+                        *(int*)((char*)(t1021)) = (int)(t1024);
+                    }
+                } else {
+                    t1025 = (int)(t1010);
+                    ((RuleVecOps_s008ec970*)t1025)->DoPushBack((EA::XHTML::Style::Rule**)t1021, (EA::XHTML::Style::Rule* const*)t1022);
+                }
+            }
+            t1002 = (int)(*(int*)((char*)(t1001)));
+            t1029 = (int)(*(int*)((char*)(t1001) + 4));
+            t1030 = (int)(t1029 - t1002);
+            t1007 = (int)(t1007 + (int)1);
+            t1031 = (int)(t1030 >> (int)2);
+        } while ((unsigned int)(t1007) < (unsigned int)(t1031));
+    }
 }
 
 // ===========================================================================
