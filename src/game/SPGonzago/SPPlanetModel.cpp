@@ -1489,7 +1489,7 @@ struct cPlanetModel_s00b7_ea80 {
 // ---- items of slice s00b815a0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern void* DAT_0167ecd0;
 typedef unsigned int uint;
-struct RadialRay {
+__declspec(align(16)) struct RadialRay {
     float pos[4];                          // +0x00
     float h0, h1;                          // +0x10, +0x14
 };
@@ -3140,47 +3140,47 @@ void cPlanetModel_s00b8_15a0::FUN_00b81c80(Vec3* out, const Vec3* pa, const Vec3
 long double cPlanetModel_s00b8_15a0::FUN_00b82310(void* param)
 {
     int h = (int)SP::GonzagoPhysics();
-    if (*(int*)(h + 0x20) != 0)
-        return GetRadiusAt((uint)param);
-
-    Vec3 d;
-    DirectionToSurfacePosition(&d, (const Vec3*)param);
-    float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
-    float f2 = sqrtf(f1);
-    float f5;
-    if (mpISphere != 0) {
-        int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-        if (m != 0) {
-            int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
-            f5 = *(float*)(m2 + 0x34);
+    if (*(int*)(h + 0x20) == 0) {
+        Vec3 d;
+        DirectionToSurfacePosition(&d, (const Vec3*)param);
+        float f1 = d.z * d.z + (d.x * d.x + d.y * d.y);
+        float f2 = sqrtf(f1);
+        float f5;
+        if (mpISphere != 0) {
+            int m = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+            if (m != 0) {
+                int m2 = ((int(__thiscall*)(void*))VTC(mpISphere, 0xc))(mpISphere);
+                f5 = *(float*)(m2 + 0x34);
+            } else {
+                f5 = 500.0f;
+            }
         } else {
             f5 = 500.0f;
         }
-    } else {
-        f5 = 500.0f;
-    }
-    float height = f5 * 2.0f - f2;
+        float height = f5 * 2.0f - f2;
 
-    RadialRay ray;
-    ray.pos[0] = d.x;
-    ray.pos[1] = d.y;
-    ray.pos[2] = d.z;
-    ray.pos[3] = 0.0f;
-    ray.h0 = height;
-    ray.h1 = 0.0f;
+        RadialRay ray;
+        ray.pos[0] = d.x;
+        ray.pos[1] = d.y;
+        ray.pos[2] = d.z;
+        ray.pos[3] = 0.0f;
+        ray.h0 = height;
+        ray.h1 = 0.0f;
 
-    RayHitResult hit;
-    hit.normalOut = 0;
-    hit.distOut = 0;
-    hit.userData = 0;
-    hit.entity = 0;
-    FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
-    if (hit.status != 0) {
-        float v = (hit.pos[1] * hit.pos[1] + hit.pos[2] * hit.pos[2]) + hit.pos[0] * hit.pos[0];
-        if (f1 < v)
-            return (long double)sqrtf(v);
+        RayHitResult hit;
+        hit.normalOut = 0;
+        hit.distOut = 0;
+        hit.userData = 0;
+        hit.entity = 0;
+        FUN_00b65b10(&ray, DAT_0167ecd0, 0, true, 6, &hit);
+        if (hit.status != 0) {
+            float v = hit.pos[0] * hit.pos[0] + hit.pos[2] * hit.pos[2] + hit.pos[1] * hit.pos[1];
+            if (f1 < v)
+                return (long double)sqrtf(v);
+        }
+        return (long double)f2;
     }
-    return (long double)f2;
+    return GetRadiusAt((uint)param);
 }
 
 static inline cSPVector3 AddVec3(const cSPVector3& a, const cSPVector3& b)
