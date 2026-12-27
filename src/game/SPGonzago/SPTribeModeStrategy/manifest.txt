@@ -121,3 +121,4 @@
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd4770@@YAXPADPAX@Z  00cd4770  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?FUN_00cd98e0@SP@@YAXI@Z  00cd98e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?Read@cPlayer@@QAE_NPAUcIOStream@@@Z  00cde160  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPTribeModeStrategy.cpp  ?PreGameModeTransition@cTribeModeStrategy_s00cd_d500@@QAEXII@Z  00cdd500  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

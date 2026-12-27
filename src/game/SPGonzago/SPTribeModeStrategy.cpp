@@ -62,6 +62,7 @@ extern "C" void* GetCommandServer() throw(...);           // 0x006895b0
 #include "SP/cRelationshipManager.h"
 #include "SP/cSPTimer.h"
 #include "SP/cSPSwatch.h"
+#include "SP/cSPOLDPaletteItemUIDragAndBuy.h"
 #include "EA/Variant.h"
 #include "SP/cPlanetRecord.h"
 #include "SP/cTerrainSphere.h"
@@ -139,7 +140,7 @@ struct ObjVec_s00ad_92d0 {  // defined in SPGonzago/SmallFunctions.cpp
     void Destroy();  // 0x00ad92d0
 };
 namespace Ns00ae08b0 { struct cTriggerMgr { void PostAction(int, int, int); }; }   // SPGonzago/_at_00ae0000.cpp
-namespace Ns00ae6240 { struct cCitySimulator { void AttachSubsystems(); }; }       // SPGonzago/_at_00ae0000.cpp
+namespace Ns00ae6240 { struct cCitySimulator { void PostMsg(); void AttachSubsystems(); }; }       // SPGonzago/_at_00ae0000.cpp
 namespace SP { class cCinematicManager { public: void SetEnabled(bool); }; }       // SPGonzago/_at_00ade8b0.cpp
 namespace s00b26fb0 { bool ResetDefaultSavedGame(); }  // 0x00b27170
 namespace s00b29820 { void FUN_00b2a100(); }           // 0x00b2a100
@@ -238,6 +239,21 @@ struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpecie
     SP::cSpeciesProfile_s004d_f2d0* GetAvatarProfile();  // 0x004df420
     bool UpdateProfile(cSpeciesProfile_s004d_f2d0*, const EA::ResourceMan::Key&);  // 0x004dfb50
 }; }
+struct CE_s00d0_fcc0 {  // defined in SPGonzago/SPCommunityEditor.cpp
+    void Deactivate(int, bool);  // 0x00d100b0
+};
+struct HashTableCtl {  // defined in SPGonzago/_at_00ba0000.cpp
+    HashTableCtl* Reset();  // 0x00ba7bd0
+};
+struct CPlanet {  // defined in SPGonzago/SPPlanet.cpp
+    void* FUN_00c71e70();  // 0x00c71e70, starts the planet simulation
+};
+namespace n00bb4f30 {  // defined in SPGonzago/_at_00bb0000.cpp
+struct cStarItem;
+struct cStarManager {
+    void UpdateStarItem(cStarItem*, void*);  // 0x00bb5930
+};
+}
 struct Vec12 {  // defined in SPGonzago/SPStarManager.cpp
     T12* erase(T12*, T12*);  // 0x0050f740
 };
@@ -1395,36 +1411,43 @@ inline bool BlockIsAllocated(const void* p)
 {
     return p != 0 && ((const u32*)p)[-1] != 0;
 }
-typedef Vec3 Key3;
 struct Vec3Vec { void reserve(unsigned int n); };  // 0x0041e4d0 (defined in SPGonzago/_at_00410000.cpp)
 struct KeyVector {  // defined in SPGonzago/SPStarManager.cpp
     void DoInsertValue(EA::ResourceMan::Key* position, const EA::ResourceMan::Key& value);  // 0x004e3e10
 };
-struct KeyVec {
-    Key3* mpBegin;
-    Key3* mpEnd;
-    Key3* mpCap;
+void sort(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);                     // 0x004f6b70
+EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);  // 0x004f6830
+// Vector of positions; its out-of-line members are shared with other 12-byte element vectors.
+struct PositionVector {
+    typedef EA::ResourceMan::Key Element;
+    Element* mpBegin;
+    Element* mpEnd;
+    Element* mpCapacity;
+    u32 mAllocator[2];
 
-
-    void PushBack(const Key3& value)
-    {
-        if (mpEnd < mpCap) {
-            Key3* pSlot = mpEnd;
-            ++mpEnd;
-            if (pSlot)
-                *pSlot = value;
-        } else
-            ((KeyVector*)this)->DoInsertValue((EA::ResourceMan::Key*)mpEnd, *(const EA::ResourceMan::Key*)&value);
-    }
-
-    void Destroy()
+    ~PositionVector()
     {
         if (BlockIsAllocated(mpBegin))
             operator delete[](mpBegin);
     }
+    void reserve(u32 nCount) { ((Vec3Vec*)this)->reserve(nCount); }
+    __forceinline void push_back(const Vec3& position)
+    {
+        if (mpEnd < mpCapacity) {
+            Vec3* const pSlot = (Vec3*)mpEnd++;
+            if (pSlot)
+                *pSlot = position;
+        } else
+            ((KeyVector*)this)->DoInsertValue(mpEnd, (const Element&)position);
+    }
+    // Sorts the positions and drops the repeated ones.
+    __forceinline void RemoveDuplicates()
+    {
+        sort(mpBegin, mpEnd);
+        Element* const pNewEnd = unique(mpBegin, mpEnd);
+        ((Vec12*)this)->erase((T12*)pNewEnd, (T12*)mpEnd);
+    }
 };
-void SortKeys(Key3* pFirst, Key3* pLast);                        // 0x004f6b70
-EA::ResourceMan::Key* unique(EA::ResourceMan::Key* first, EA::ResourceMan::Key* last);  // 0x004f6830
 struct cPoly {
     void** mpVtbl_00;
 };
@@ -1450,15 +1473,11 @@ struct cGameNounManager_s00cd_d500 {
     void* GetGameDataVector(void (*)(), void (*)(), void (*)(), void (*)(), u32); // 0x00b21340
 };
 static __forceinline cGameNounManager_s00cd_d500* NounManager_s00cd_d500() { return (cGameNounManager_s00cd_d500*)SP::NounManager(); }                                 // 0x00b3d300
-struct cEffectsManager {
-    void** mpVtbl_00;
+struct cEffectsManager : SP::SlotsBefore<0x98 / 4> {
+    virtual void Clear(int nGroup, int nMode);                   // +0x98
 };
-struct cMsgSink {
-    void** mpVtbl_00;
-    void OnModeChange(u32 previousMode, u32 newMode)
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cMsgSink*, u32, u32), this, 0x14)(this, previousMode, newMode);
-    }
+struct cMsgSink : SP::SlotsBefore<0x14 / 4> {
+    virtual void OnModeChange(u32 previousMode, u32 newMode);    // +0x14
 };
 struct cBehaviorManager {
     u32 mPad_00;
@@ -1471,44 +1490,22 @@ extern "C" void* SP_GetGameTerrainCursor() throw(...);
 static __forceinline cPoly* GetGameTerrainCursor_s00cd_d500() { return (cPoly*)SP_GetGameTerrainCursor(); }                                   // 0x00b30d70
 static __forceinline cPoly* GetPlanetModel() { return (cPoly*)SP::PlanetModel(); }                                         // 0x00b3d350
 static __forceinline cPoly* GetTerraformingManager() { return (cPoly*)SP::TerraformingManager(); }
-struct cTickerClient {
-    void** mpVtbl_00;
-    void Activate()
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cTickerClient*), this, 0x20)(this);
-    }
+struct cTickerClient : SP::SlotsBefore<0x20 / 4> {
+    virtual void Shutdown();                                     // +0x20
 };
-struct cSimTicker {
-    void** mpVtbl_00;
-    void QueueFlush(cTickerClient* pObject)
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cSimTicker*, cTickerClient*), this, 0x54)(this, pObject);
-    }
-};
-struct cCitySimulator {
-    void PostMsg();                                              // 0x00ae6570
+struct cSimTicker : SP::SlotsBefore<0x54 / 4> {
+    virtual void Remove(void* pClient);                          // +0x54
 };
 cTickerClient* FUN_00cc8b10();                                   // 0x00cc8b10
-cCitySimulator* FUN_00bd83e0();                                  // 0x00bd83e0
+void* FUN_00bd83e0();                                            // 0x00bd83e0
 namespace SP { class cSPDramaManagerObject; extern "C" cSPDramaManagerObject* DramaManagerInstance() throw(...); }   // 0x00d51660
-__forceinline cTickerClient* FUN_00d51660() { return (cTickerClient*)SP::DramaManagerInstance(); }
-struct cCommunityEditor {
-    void** mpVtbl_00;
-    void Deactivate(bool bA, bool bB);                            // 0x00d100b0
-};
+struct cCommunityEditor;
 struct cEditorHost {
-    void** mpVtbl_00;
+    virtual ~cEditorHost();                                      // +0x00
+    virtual void s04();
+    virtual void Shutdown();                                     // +0x08
     u8 mPad_04[0x58];
     cCommunityEditor* mpEditor_5c;
-
-    void Shutdown()
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*), this, 0x08)(this);
-    }
-    void ReleaseOwnership(s32 nMode)
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cEditorHost*, s32), this, 0x00)(this, nMode);
-    }
 };
 class cCommunityEditor_s00d0_91c0 { public: int GetActivePaletteCategoryIndex(); };   // 0x00d09670 SPGonzago/SPCommunityEditor.cpp
 struct RefCounted {
@@ -1578,6 +1575,28 @@ struct ToolTree {
         return pLower;
     }
 };
+struct cSaveObject : SP::SlotsBefore<0x08 / 4> {
+    virtual void Release();                                      // +0x08
+    virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18(); virtual void s1c(); virtual void s20();
+    virtual void Stop();                                         // +0x24
+};
+struct cTextureQueue : SP::SlotsBefore<0x24 / 4> {
+    virtual void Stop();                                         // +0x24
+    virtual void SetActive(int nActive);                         // +0x28
+};
+struct cReference : SP::SlotsBefore<0x04 / 4> {
+    virtual int Release();                                       // +0x04
+};
+struct cAnimalEntry : SP::SlotsBefore<0x2c / 4> {
+    virtual bool IsDestroyed();                                  // +0x2c
+};
+struct cModeStrategySlots : SP::SlotsBefore<0x1c / 4> {
+    virtual u32 GetMode();                                       // +0x1c
+    virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34(); virtual void s38(); virtual void s3c();
+    virtual void SetMode(u32 nMode);                             // +0x40
+    virtual void s44();
+    virtual void Refresh();                                      // +0x48
+};
 struct cNamedInserter {
     void** mpVtbl_00;
 };
@@ -1607,38 +1626,29 @@ struct cPlanet {
     u8 mPad_000[0x13c];
     cPlanetTree* mpTree_13c;
 };
-struct cStarManager {
-    void** mpVtbl_00;
-    void BuildTribeSites(cPlanetTree* pTree, void* pParams)      // 0x00bb5930
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cStarManager*, cPlanetTree*, void*), this, 0x00)(this, pTree, pParams);
-    }
-};
-static __forceinline cStarManager* StarManager() { return (cStarManager*)SP::StarManager(); }                                     // 0x00b3d2a0
 __forceinline cPlanet* FUN_01021260_s00cd_d500() { return (cPlanet*)SP::GetActivePlanet(); }   // 0x01021260
 static __forceinline void FUN_00c71560(cPlanet* p, s32 n) { ((cPlanet_s00c8_30f0*)p)->FUN_00c71560(n); }
 static __forceinline void FUN_00c73310(cPlanet* p) { ((PlanetCls*)p)->FUN_00c73310(); }
 static __forceinline void FUN_00c73330(cPlanet* p) { ((PlanetCls*)p)->FUN_00c73330(); }
 static __forceinline bool FUN_00c70c00(cPlanet* p) { return ((cPlanet_s00c7_0c00*)p)->FUN_00c70c00(); }
-void FUN_00c82f80(void* pOwner);                                 // 0x00c82f80
-struct PlanetSearchParams {
-    u32 mRangeX_00;          // 0x7f
-    u32 mRangeY_04;          // 0x3f
-    u32 mRangeZ_08;          // 0x3f
-    u8  mFlagA_0c;
-    u8  mFlagB_0d;
-    u8  mFlagC_0e;
-    u8  mEnabled_0f;         // 1
-    u32 mCountX_10;          // 0xf
-    u32 mCountY_14;          // 0xf
-    u32 mFlags_18;
-    u32 mFlags2_1c;
-    KeyVec mKeys_20;
-    u8  mUnset_2c[8];        // not touched by the constructor
-    KeyVec mPoints_34;
-
-    PlanetSearchParams();                                    // 0x00ba7bd0
+struct cPlanetSimulation {
+    void FUN_00c82f80();                                         // 0x00c82f80
 };
+// 0x008414c0 is one getter shared by several classes; src/game names it after the palette item.
+static __forceinline cPlanetSimulation* GetSimulation(cPlanet* p) { return (cPlanetSimulation*)((SP::cSPOLDPaletteItemUIDragAndBuy*)p)->GetPaletteItem(); }
+static __forceinline cPlanetSimulation* StartSimulation(cPlanet* p) { return (cPlanetSimulation*)((CPlanet*)p)->FUN_00c71e70(); }
+// Parameters for generating the plants and animals of a planet; 0x00ba7bd0 is the constructor.
+struct PlanetPopulation {
+    u32 mSettings_00[8];
+    PositionVector mPlants_20;
+    PositionVector mAnimals_34;
+
+    __forceinline PlanetPopulation() { ((HashTableCtl*)this)->Reset(); }
+};
+static __forceinline void UpdateStarItem(cPlanetTree* pTree, PlanetPopulation* pPopulation)
+{
+    ((n00bb4f30::cStarManager*)SP::StarManager())->UpdateStarItem((n00bb4f30::cStarItem*)pTree, pPopulation);
+}
 struct cPlacement {
     void** mpVtbl_00;
 
@@ -1780,18 +1790,9 @@ struct cTribeModeStrategy_s00cd_d500 {
     u32 mPad_384;
     cPoly* mpSaveObject_388;
 
-    u32 GetMode()
-    {
-        return VTABLE_SLOT_CALL(u32 (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x1c)(this);
-    }
-    void SetMode(u32 nMode)
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*, u32), this, 0x40)(this, nMode);
-    }
-    void Refresh()
-    {
-        VTABLE_SLOT_CALL(void (__thiscall*)(cTribeModeStrategy_s00cd_d500*), this, 0x48)(this);
-    }
+    u32 GetMode() { return ((cModeStrategySlots*)this)->GetMode(); }
+    void SetMode(u32 nMode) { ((cModeStrategySlots*)this)->SetMode(nMode); }
+    void Refresh() { ((cModeStrategySlots*)this)->Refresh(); }
 
     void PreGameModeTransition(u32 previousMode, u32 newMode);     // 0x00cdd500
     void ContinueLoading();                                        // 0x00cddda0
@@ -10618,23 +10619,21 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
     BehaviorManager()->mSink_04.OnModeChange(previousMode, newMode);
 
     if (previousMode == 0x1654c02) {
-        cEffectsManager* pEffects = (cEffectsManager*)SP::EffectsManager();
-        VTABLE_SLOT_CALL(void (__thiscall*)(cEffectsManager*, s32, s32), pEffects, 0x98)(pEffects, 9, 0);
+        ((cEffectsManager*)SP::EffectsManager())->Clear(9, 0);
         RefreshUITooltips();
         if (newMode != 0xdbdba1 && newMode != 0x1654c06)
             FUN_00cd49a0();
 
-        if (mpEditorHost_230 != 0) {
+        if (mpEditorHost_230) {
             if (newMode == 0xdbdba1) {
-                cCommunityEditor* pEditor = mpEditorHost_230->mpEditor_5c;
-                if (pEditor != 0 && ((CommunityEditor_s00d0_9660*)pEditor)->IsActive()) {
+                cCommunityEditor* const pEditor = mpEditorHost_230->mpEditor_5c;
+                if (pEditor && ((CommunityEditor_s00d0_9660*)pEditor)->IsActive()) {
                     mSavedEditorValue_380 = ((cCommunityEditor_s00d0_91c0*)pEditor)->GetActivePaletteCategoryIndex();
-                    pEditor->Deactivate(true, true);
+                    ((CE_s00d0_fcc0*)pEditor)->Deactivate(1, true);
                 }
             } else {
                 mpEditorHost_230->Shutdown();
-                if (mpEditorHost_230 != 0)
-                    mpEditorHost_230->ReleaseOwnership(1);
+                delete mpEditorHost_230;
                 mpEditorHost_230 = 0;
             }
         }
@@ -10643,83 +10642,67 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
         ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->SetGlobalUIVisibility(0);
 
         if (newMode != 0xdbdba1) {
-            if (mpDisplayStrategy_234 != 0) {
-                mpDisplayStrategy_234->Deactivate();
-                if (mpDisplayStrategy_234 != 0) {
-                    RefCounted* pRef = &mpDisplayStrategy_234->mRef_3c;
+            if (mpDisplayStrategy_234) {
+                ((cTribeDisplayStrategy_s00cc_d050*)mpDisplayStrategy_234)->Deactivate();
+                if (mpDisplayStrategy_234) {
+                    cReference* const pRef = (cReference*)&mpDisplayStrategy_234->mRef_3c;
                     mpDisplayStrategy_234 = 0;
                     pRef->Release();
                 }
             }
 
-            cSimTicker* pTicker = (cSimTicker*)SimTicker_s00cd_d500();
-            FUN_00cc8b10()->Activate();
-            pTicker->QueueFlush(FUN_00cc8b10());
-            FUN_00bd83e0()->PostMsg();
-            pTicker->QueueFlush((cTickerClient*)FUN_00bd83e0());
-            FUN_00d51660()->Activate();
-            pTicker->QueueFlush(FUN_00d51660());
+            cSimTicker* const pTicker = (cSimTicker*)SP::SimTicker();
+            FUN_00cc8b10()->Shutdown();
+            pTicker->Remove(FUN_00cc8b10());
+            ((Ns00ae6240::cCitySimulator*)FUN_00bd83e0())->PostMsg();
+            pTicker->Remove(FUN_00bd83e0());
+            ((cTickerClient*)SP::DramaManagerInstance())->Shutdown();
+            pTicker->Remove(SP::DramaManagerInstance());
 
-            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), mpSaveObject_388, 0x24)(mpSaveObject_388);
-            if (mpSaveObject_388 != 0) {
-                cPoly* pOld = mpSaveObject_388;
+            ((cSaveObject*)mpSaveObject_388)->Stop();
+            if (mpSaveObject_388) {
+                cSaveObject* const pOld = (cSaveObject*)mpSaveObject_388;
                 mpSaveObject_388 = 0;
-                VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pOld, 0x08)(pOld);
+                pOld->Release();
             }
         }
 
-        if ((cPoly*)SP::TextureManager_0067ddc0() != 0) {
-            cPoly* pObject = (cPoly*)SP::TextureManager_0067ddc0();
-            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*, s32), pObject, 0x28)(pObject, 0);
-            pObject = (cPoly*)SP::TextureManager_0067ddc0();
-            VTABLE_SLOT_CALL(void (__thiscall*)(cPoly*), pObject, 0x24)(pObject);
+        if (SP::TextureManager_0067ddc0()) {
+            ((cTextureQueue*)SP::TextureManager_0067ddc0())->SetActive(0);
+            ((cTextureQueue*)SP::TextureManager_0067ddc0())->Stop();
         }
 
-        cPlanet* pPlanet = FUN_01021260_s00cd_d500();
-        if (pPlanet != 0 && newMode == 0x1654c04) {
-            cPlanetTree* pTree = pPlanet->mpTree_13c;
-            PlanetSearchParams params;
+        cPlanet* const pPlanet = FUN_01021260_s00cd_d500();
+        if (pPlanet && newMode == 0x1654c04) {
+            cPlanetTree* const pTree = pPlanet->mpTree_13c;
+            PlanetPopulation population;
 
-            s32 nCount = pTree->mpEnd_0c0 - pTree->mpBegin_0bc;
-            ((Vec3Vec*)&params.mKeys_20)->reserve(nCount);
-            for (s32 i = 0; i < nCount; ++i)
-                params.mKeys_20.PushBack(pTree->mpBegin_0bc[i]);
+            const s32 nPlants = pTree->mpEnd_0c0 - pTree->mpBegin_0bc;
+            population.mPlants_20.reserve(nPlants);
+            for (s32 i = 0; i < nPlants; ++i)
+                population.mPlants_20.push_back(pTree->mpBegin_0bc[i]);
 
-            NounVecOut<cNoun>* pVec =
-                (NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector(F_cd7d10, Fn_00d3d420, (void (*)())FUN_00accc30, FUN_00b1e500, 0x1be418e);
-            s32 nSites = (s32)(pVec->mItems_04.mpEnd - pVec->mItems_04.mpBegin);
-            ((Vec3Vec*)&params.mPoints_34)->reserve(nSites);
-            for (cNoun** pIt = pVec->mItems_04.mpBegin; pIt != pVec->mItems_04.mpEnd; ++pIt) {
-                cNoun* pNoun = *pIt;
-                if (!pNoun->IsRemoved()) {
-                    cCell* pCell = (cCell*)pNoun->mpCell_a4;
-                    if (pCell != 0)
-                        params.mPoints_34.PushBack(pCell->mPosition_504);
+            const PtrVec_s00cd_d500<cNoun>& animals =
+                ((NounVecOut<cNoun>*)NounManager_s00cd_d500()->GetGameDataVector((void (*)())CreateGameDataVector, Fn_00d3d420, (void (*)())FUN_00accc30, FUN_00b1e500, 0x1be418e))->mItems_04;
+            population.mAnimals_34.reserve((u32)(animals.mpEnd - animals.mpBegin));
+            for (cNoun **pIt = animals.mpBegin, **const pEnd = animals.mpEnd; pIt != pEnd; ++pIt) {
+                cNoun* const pNoun = *pIt;
+                if (!((cAnimalEntry*)pNoun)->IsDestroyed()) {
+                    const cCell* const pCell = (const cCell*)pNoun->mpCell_a4;
+                    if (pCell)
+                        population.mAnimals_34.push_back(pCell->mPosition_504);
                 }
             }
-
-            SortKeys(params.mKeys_20.mpBegin, params.mKeys_20.mpEnd);
-            Key3* pNewEnd = (Key3*)unique((EA::ResourceMan::Key*)params.mKeys_20.mpBegin, (EA::ResourceMan::Key*)params.mKeys_20.mpEnd);
-            ((Vec12*)&params.mKeys_20)->erase((T12*)pNewEnd, (T12*)params.mKeys_20.mpEnd);
+            population.mAnimals_34.RemoveDuplicates();
 
             FUN_00c71560(pPlanet, -9);
             FUN_00c73310(pPlanet);
             FUN_00c73330(pPlanet);
-            StarManager()->BuildTribeSites(pTree, &params);
-            void* pSiteOwner;
-            if (FUN_00c70c00(pPlanet))
-                pSiteOwner = pPlanet;
-            else
-                pSiteOwner = pPlanet;
-            FUN_00c82f80(pSiteOwner);
-
-            if (BlockIsAllocated(params.mPoints_34.mpBegin))
-                operator delete[](params.mPoints_34.mpBegin);
-            if (BlockIsAllocated(params.mKeys_20.mpBegin))
-                operator delete[](params.mKeys_20.mpBegin);
+            UpdateStarItem(pPlanet->mpTree_13c, &population);
+            (FUN_00c70c00(pPlanet) ? GetSimulation(pPlanet) : StartSimulation(pPlanet))->FUN_00c82f80();
         }
     } else if (newMode == 0x1654c02 && previousMode == 0xdbdba1) {
-        cPoly* pInput = GameInputManager();
+        cPoly* const pInput = GameInputManager();
         --((u32*)pInput)[0x110 / 4];
         ((TribeStrategy*)mpDisplayStrategy_234)->SetInstancesVisible(true);
         ((TribeStrategy_s00cc_8ed0*)mpDisplayStrategy_234)->SetGlobalUIVisibility(1);
@@ -10727,12 +10710,11 @@ void cTribeModeStrategy_s00cd_d500::PreGameModeTransition(u32 previousMode, u32 
 
     switch (newMode) {
     case 0x1654c02:
-        break;
-    case 0x1654c03:
-    case 0x1654c07:
+    case 0x1654c04:
+    case 0x1654c05:
     case 0x1654c08:
         g_1581208.Init();
-        LoadTribeToolData();
+        SP::cTribeTool::LoadTribeToolData();
         LoadTribeArchetypeData();
         break;
     }
