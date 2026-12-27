@@ -85,7 +85,7 @@ template <class T, int Aligned> QuaternionTemplate<T, Aligned>* QuaternionFromMa
 }}}
 namespace s00ad20e0 { bool FUN_00ad2650(void* a, void* b); }
 namespace s00ad3190 { struct Component; int FUN_00ad3190(Component* c); }
-namespace s00ad3f10 { bool FUN_00ad4550(int* a, char b); }
+namespace s00ad3f10 { int FUN_00ad4550(int* a, char b); }
 namespace s00adaad0 {
 void __fastcall FUN_00adb0b0(void* self, int, unsigned int wanted);
 char __fastcall FUN_00adb1b0(void* self, int, unsigned int key, unsigned int* out);
@@ -102,7 +102,7 @@ float gDefaultPosX, gDefaultPosY, gDefaultPosZ;   // 0x0167a4bc: zero until the 
 float DAT_0167a548, DAT_0167a54c, DAT_0167a550;
 
 namespace s00ad33d0 { struct cAction; }
-namespace s00ad33d0 { bool UpdateMoveAction(s00ad33d0::cAction *, bool); }
+namespace s00ad33d0 { int UpdateMoveAction(s00ad33d0::cAction *, bool); }
 struct cAction;
 int UpdateAddActorAction(cAction *, bool);
 namespace Simulator { struct tGameDataVectorT; }
@@ -514,7 +514,11 @@ struct Vector3_s0059aed0 {
     __forceinline Vector3_s0059aed0(const Vector3_s0059aed0& o) : x(o.x), y(o.y), z(o.z) {}
     __forceinline Vector3_s0059aed0(float x_, float y_, float z_) : x(x_), y(y_), z(z_) {}
 };
-struct cQuat { float x, y, z, w; };
+struct cQuat {
+    float x, y, z, w;
+    __forceinline cQuat() {}
+    __forceinline cQuat(const cQuat& o) : x(o.x), y(o.y), z(o.z), w(o.w) {}
+};
 struct Matrix3 { float m[3][3]; };
 
 __forceinline Vector3_s0059aed0 operator+(const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
@@ -592,7 +596,6 @@ inline cPlanetModel* PlanetModel() { return (cPlanetModel*)::SP::PlanetModel(); 
 
 Vector3_s0059aed0 RotateByQuaternion_s00ad0000(const Vector3_s0059aed0& v, const cQuat& q);      // 0x0059AED0
 cQuat Quaternion_s00ad0000FromMatrix(const Matrix3& m);                      // 0x0046D660
-inline Vector3_s0059aed0 NormalizedSafe(const Vector3_s0059aed0& v) { Vector3_s0059aed0 r; ::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)&r, (const ::rw::math::fpu::Vector3Template<float, 0>*)&v); return r; }   // 0x00449C20
 inline Matrix3* Matrix3FromFacingAndUp(Matrix3* dst, const Vector3_s0059aed0& facing, const Vector3_s0059aed0& up) { return (Matrix3*)::SP::Matrix3FromFacingAndUp((::rw::math::fpu::Matrix33Template<float, 0>*)dst, (const ::rw::math::fpu::Vector3Template<float, 0>&)facing, (const ::rw::math::fpu::Vector3Template<float, 0>&)up); }   // 0x0069B440
 
 struct cTransform_s00ad0000able {
@@ -637,6 +640,31 @@ __forceinline void ScaleBy(Vector3_s0059aed0& v, float s)
     v.z = s * v.z;
 }
 
+static __forceinline const Vector3_s0059aed0& Normalized(Vector3_s0059aed0* out, const Vector3_s0059aed0& v)
+{
+    return *(const Vector3_s0059aed0*)::SP::normalized_safe((::rw::math::fpu::Vector3Template<float, 0>*)out, (const ::rw::math::fpu::Vector3Template<float, 0>*)&v);
+}
+
+struct Vector3Data { float x, y, z; };
+static __forceinline cGameObject* CastObject(cGameObject* o)
+{
+    return o ? o->Cast(0x17f243b) : 0;
+}
+
+static __forceinline void SetSum(Vector3_s0059aed0* out, const Vector3_s0059aed0& a, const Vector3_s0059aed0& b)
+{
+    Vector3Data sum = { a.x + b.x, a.y + b.y, a.z + b.z };
+    out->x = sum.x; out->y = sum.y; out->z = sum.z;
+}
+
+template <class T>
+static __forceinline void AddPosition(Vector3_s0059aed0* out, const Vector3_s0059aed0& r, T* obj)
+{
+    const Vector3_s0059aed0* pos = obj->GetPosition();
+    Vector3Data sum = { r.x + pos->x, r.y + pos->y, r.z + pos->z };
+    out->x = sum.x; out->y = sum.y; out->z = sum.z;
+}
+
 // @ 0x00AD2AE0
 Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* target, int mode, uint32_t id,
                                int kind, const Vector3_s0059aed0* offset)
@@ -646,11 +674,11 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     out->y = kInvalidPosition.y;
     out->z = kInvalidPosition.z;
 
-    cGameObject* obj = target->mpObject ? target->mpObject->Cast(0x17f243b) : 0;
+    cGameObject* obj = CastObject(target->mpObject);
     if (!obj) {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named))
-            obj = named.mpObject ? named.mpObject->Cast(0x17f243b) : 0;
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named))
+            obj = CastObject(named.mpObject);
     }
 
     Vector3_s0059aed0 v(*offset);
@@ -665,24 +693,18 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
         return out;
     case 1: {
         const Vector3_s0059aed0* pos = target->GetPosition();
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, *target->GetOrientation());
-        out->x = pos->x + r.x;
-        out->y = r.y + pos->y;
-        out->z = r.z + pos->z;
+        SetSum(out, *pos, RotateByQuaternion_s00ad0000(v, *target->GetOrientation()));
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
     case 2: {
         cXformObject* ref = 0;
-        if (!CinematicManager()->LookupObject(id, &ref))
+        if (!((bool(__thiscall*)(void*, uint32_t, cXformObject**))&::s00adaad0::FUN_00adb1b0)(CinematicManager(), id, &ref))
             return out;
         XformMsg msg;
         ref->GetTransform_s00ad0000(&msg);
         cQuat q = Quaternion_s00ad0000FromMatrix(msg.mMatrix);
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(*offset, q);
-        out->x = r.x + msg.mPosition.x;
-        out->y = r.y + msg.mPosition.y;
-        out->z = r.z + msg.mPosition.z;
+        SetSum(out, RotateByQuaternion_s00ad0000(*offset, q), msg.mPosition);
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
@@ -690,56 +712,36 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb45e);
         cHerd_s00ad0000* herd = ((cCreatureLike*)o)->GetHerd();
         cQuat q = planet->BuildSurfaceOrientation(*herd->GetPosition());
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, q);
-        const Vector3_s0059aed0* pos = herd->GetPosition();
-        out->x = pos->x + r.x;
-        out->y = r.y + pos->y;
-        out->z = r.z + pos->z;
+        AddPosition(out, RotateByQuaternion_s00ad0000(v, q), herd);
         *out = planet->ProjectToSurface(*out, 0);
         return out;
     }
     case 4: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeAux* aux = ((cCitizen*)o)->GetTribe()->GetAux();
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, *aux->mTransform_s00ad0000.GetOrientation());
-        const Vector3_s0059aed0* pos = aux->mTransform_s00ad0000.GetPosition();
-        out->x = r.x + pos->x;
-        out->y = r.y + pos->y;
-        out->z = r.z + pos->z;
+        AddPosition(out, RotateByQuaternion_s00ad0000(v, *aux->mTransform_s00ad0000.GetOrientation()), &aux->mTransform_s00ad0000);
         *out = planet->ClampToSurface(*out);
         return out;
     }
     case 5: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeWithTransform_s00ad0000* tribe = ((cCitizenB*)o)->GetTribe();
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, *tribe->mTransform_s00ad0000.GetOrientation());
-        const Vector3_s0059aed0* pos = tribe->mTransform_s00ad0000.GetPosition();
-        out->x = r.x + pos->x;
-        out->y = r.y + pos->y;
-        out->z = r.z + pos->z;
+        AddPosition(out, RotateByQuaternion_s00ad0000(v, *tribe->mTransform_s00ad0000.GetOrientation()), &tribe->mTransform_s00ad0000);
         *out = planet->ClampToSurface(*out);
         return out;
     }
     case 6: {
         cGameObject* o = FUN_00ac80d0_00ac80d0(obj, 0x18eb4b7);
         cTribeWithTransform_s00ad0000* city = ((cCitizenB*)o)->GetCity();
-        Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, *city->mTransform_s00ad0000.GetOrientation());
-        const Vector3_s0059aed0* pos = city->mTransform_s00ad0000.GetPosition();
-        out->x = pos->x + r.x;
-        out->y = r.y + pos->y;
-        out->z = r.z + pos->z;
+        AddPosition(out, RotateByQuaternion_s00ad0000(v, *city->mTransform_s00ad0000.GetOrientation()), &city->mTransform_s00ad0000);
         *out = planet->ClampToSurface(*out);
         return out;
     }
     case 7:
     case 8: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
-            Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, *named.GetOrientation());
-            const Vector3_s0059aed0* pos = named.GetPosition();
-            out->x = pos->x + r.x;
-            out->y = r.y + pos->y;
-            out->z = r.z + pos->z;
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
+            AddPosition(out, RotateByQuaternion_s00ad0000(v, *named.GetOrientation()), &named);
             *out = planet->ProjectToSurface(*out, 0);
         }
         return out;
@@ -747,18 +749,20 @@ Vector3_s0059aed0* ComputeTargetPosition(Vector3_s0059aed0* out, cActionTarget* 
     case 9:
     case 10: {
         cActionTarget named;
-        if (CinematicManager()->LookupTarget(id, &named)) {
+        if (((bool(__thiscall*)(void*, uint32_t, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &named)) {
             *out = *named.GetPosition();
             if (planet->FindGround(named.GetPosition(), 100.0f, out, 1.0f, mode == 9, 0)) {
                 const Vector3_s0059aed0* tp = named.GetPosition();
-                Vector3_s0059aed0 d(tp->x - out->x, tp->y - out->y, tp->z - out->z);
+                Vector3Data diff = { tp->x - out->x, tp->y - out->y, tp->z - out->z };
                 Matrix3 m;
-                Matrix3FromFacingAndUp(&m, NormalizedSafe(d), NormalizedSafe(*out));
-                cQuat q = Quaternion_s00ad0000FromMatrix(m);
-                Vector3_s0059aed0 r = RotateByQuaternion_s00ad0000(v, q);
-                out->x = out->x + r.x;
-                out->y = r.y + out->y;
-                out->z = r.z + out->z;
+                {
+                    Vector3_s0059aed0 up, facing;
+                    Matrix3FromFacingAndUp(&m, Normalized(&facing, *(const Vector3_s0059aed0*)&diff), Normalized(&up, *out));
+                }
+                {
+                    cQuat q = Quaternion_s00ad0000FromMatrix(m);
+                    SetSum(out, *out, RotateByQuaternion_s00ad0000(v, q));
+                }
                 *out = planet->ProjectToSurface(*out, 0);
             }
         }
@@ -1029,113 +1033,132 @@ struct cAction {
     virtual cMoveData* Cast(uint32_t typeID);                      // +0x0C
 };
 
-// @ 0x00AD33D0
-bool UpdateMoveAction(cAction* pAction, bool bArrive)
+struct Vector3Data { float x, y, z; };
+static __forceinline void DirectionTo(Vector3_s0059aed0& dir, const Vector3_s0059aed0& from, const Vector3_s0059aed0& to)
 {
-    if (!pAction)
-        return true;
-    cMoveData* data = pAction->Cast(0x0446E38F);
-    if (!data)
-        return true;
+    Vector3Data d = { to.x - from.x, to.y - from.y, to.z - from.z };
+    Vector3_s0059aed0 diff;
+    diff.x = d.x; diff.y = d.y; diff.z = d.z;
+    normalized_safe(&dir, &diff);
+}
+
+// @ 0x00AD33D0
+int UpdateMoveAction(cAction* pAction, bool bArrive)
+{
+    cMoveData* data;
+    if (!pAction || (data = pAction->Cast(0x0446E38F)) == 0)
+        return 1;
 
     cActionTarget target;
-    if (!CinematicManager()->LookupTarget(data->mTargetID, &target))
-        return true;
+    uint32_t id = data->mTargetID;
+    if (!((bool(__thiscall*)(void*, unsigned int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(CinematicManager(), id, &target))
+        return 1;
 
     cLocomotive* loco = target.mpObject ? (cLocomotive*)target.mpObject->Cast(0x0116DD1B) : 0;
     if (!loco)
-        return true;
+        return 1;
 
-    if (!bArrive) {
-        if (!data->mbDontWait)
-            return ((::CLocoObject*)loco)->IsNearGoal() != 0;
-        return true;
-    }
-
-    cCreature* creature;
-    Vector3_s0059aed0 vA, vB, pos1, pos2;
-    if (data->mbTeleport) {
-        creature = FUN_00ae66f0(loco);
-        vA.Set(data->mOffsetA.x, data->mOffsetA.y, data->mOffsetA.z);
-        vB.Set(data->mOffsetB.x, data->mOffsetB.y, data->mOffsetB.z);
-        if (creature && data->mArgC == 0) {
-            float s = creature->mXform.GetScale();
-            vA.x = vA.x * s; vA.y = vA.y * s; vA.z = s * vA.z;
-            s = creature->mXform.GetScale();
-            vB.x = vB.x * s; vB.y = vB.y * s; vB.z = s * vB.z;
-        }
-        ComputeTargetPosition(pos1, target, data->mPlacementA, data->mArgA, data->mArgC, vA);
-        ComputeTargetPosition(pos2, target, data->mPlacementB, data->mArgB, data->mArgC, vB);
-        if (data->mDistance > kEpsilon) {
-            const Vector3_s0059aed0* p = loco->GetPosition();
-            vB.Set(p->x - pos1.x, p->y - pos1.y, p->z - pos1.z);
-            normalized_safe(&vA, &vB);
-            float d = data->mDistance;
-            vB.Set(vA.x * d + pos1.x, vA.y * d + pos1.y, vA.z * d + pos1.z);
-            pos1 = PlanetModel()->ProjectToSurface(vB, 0);
-        }
-        cQuat q = *loco->GetOrientation();
-        if (Vector3_s00ad0000_NotEqual(&pos2, &kInvalidPosition) && Vector3_s00ad0000_NotEqual(&pos2, &pos1)) {
-            vB.Set(pos2.x - pos1.x, pos2.y - pos1.y, pos2.z - pos1.z);
-            normalized_safe(&vA, &vB);
-            q = PlanetModel()->BuildSurfaceOrientation(pos1, vA);
-        }
-        loco->SetPositionAndOrientation(&pos1, &q);
-        loco->SnapToGround();
-        if (PlanetModel()->IsInWater(pos1))
-            loco->mFlags |= 0x1000;
-        if (creature && (creature->mXform.mFlags & 0x1000)) {
-            float radius = PlanetModel()->GetRadiusAt(creature->mXform.GetPosition());
-            float water = PlanetModel()->GetWaterHeight();
-            if (radius < water) {
-                creature->mbCanSwim = false;
-                creature->mMovementMode = 3;
+    int result;
+    if (bArrive) {
+        Vector3_s0059aed0 pos1, pos2;
+        if (data->mbTeleport) {
+            cCreature* creature = FUN_00ae66f0(loco);
+            {
+                Vector3_s0059aed0 offA(data->mOffsetA);
+                Vector3_s0059aed0 offB(data->mOffsetB);
+                if (creature && data->mArgC == 0) {
+                    float s = creature->mXform.GetScale();
+                    offA.x = offA.x * s; offA.y = offA.y * s; offA.z = s * offA.z;
+                    s = creature->mXform.GetScale();
+                    offB.x = offB.x * s; offB.y = offB.y * s; offB.z = s * offB.z;
+                }
+                ComputeTargetPosition(pos1, target, data->mPlacementA, data->mArgA, data->mArgC, offA);
+                ComputeTargetPosition(pos2, target, data->mPlacementB, data->mArgB, data->mArgC, offB);
             }
+            if (data->mDistance > kEpsilon) {
+                const Vector3_s0059aed0* p = loco->GetPosition();
+                Vector3Data a = { p->x - pos1.x, p->y - pos1.y, p->z - pos1.z };
+                Vector3_s0059aed0 v;
+                v.x = a.x; v.y = a.y; v.z = a.z;
+                {
+                    Vector3_s0059aed0 dir;
+                    normalized_safe(&dir, &v);
+                    float d = data->mDistance;
+                    Vector3Data b = { dir.x * d + pos1.x, dir.y * d + pos1.y, dir.z * d + pos1.z };
+                    v.x = b.x; v.y = b.y; v.z = b.z;
+                }
+                pos1 = ((cPlanetModel*)::SP::PlanetModel())->ProjectToSurface(v, 0);
+            }
+            cQuat q(*loco->GetOrientation());
+            if (Vector3_s00ad0000_NotEqual(&pos2, &kInvalidPosition) && Vector3_s00ad0000_NotEqual(&pos2, &pos1)) {
+                Vector3_s0059aed0 dir;
+                DirectionTo(dir, pos1, pos2);
+                q = ((cPlanetModel*)::SP::PlanetModel())->BuildSurfaceOrientation(pos1, dir);
+            }
+            loco->SetPositionAndOrientation(&pos1, &q);
+            loco->SnapToGround();
+            if (((::cPlanetModel_s00b7e3e0*)::SP::PlanetModel())->FUN_00b7e3e0((float*)&pos1))
+                loco->mFlags |= 0x1000;
+            if (creature && (creature->mXform.mFlags & 0x1000)) {
+                float radius = ((::cPlanetModel_s00b7_ea80*)::SP::PlanetModel())->GetRadiusAt((unsigned int)creature->mXform.GetPosition());
+                float water = ((cPlanetModel*)::SP::PlanetModel())->GetWaterHeight();
+                if (radius < water) {
+                    creature->mbCanSwim = false;
+                    creature->mMovementMode = 3;
+                }
+            }
+            result = 1;
+        } else {
+            cCreature* creature = FUN_00ae66f0(loco);
+            {
+                Vector3_s0059aed0 offA(data->mOffsetA);
+                Vector3_s0059aed0 offB(data->mOffsetB);
+                if (creature && data->mArgC == 0) {
+                    float s = creature->mXform.GetScale();
+                    offA.x = offA.x * s; offA.y = offA.y * s; offA.z = s * offA.z;
+                    s = creature->mXform.GetScale();
+                    offB.x = offB.x * s; offB.y = offB.y * s; offB.z = s * offB.z;
+                }
+                ComputeTargetPosition(pos1, target, data->mPlacementA, data->mArgA, data->mArgC, offA);
+                ComputeTargetPosition(pos2, target, data->mPlacementB, data->mArgB, data->mArgC, offB);
+            }
+            float scale = data->mDistance > kEpsilon ? data->mDistance : 1.0f;
+            {
+                cNavigationGoal goal((NoInit()));
+                if (Vector3_s00ad0000_NotEqual(&pos2, &kInvalidPosition) && Vector3_s00ad0000_NotEqual(&pos2, &pos1)) {
+                    Vector3_s0059aed0 dir;
+                    DirectionTo(dir, pos1, pos2);
+                    if (loco->mField1F0 == 0 && Vector3_s00ad0000_NotEqual(&pos1, &kInvalidPosition)) {
+                        Vector3_s0059aed0 up;
+                        Vector3_s00ad0000_Normalize(&up, &pos2);
+                        float d = up.x * dir.x + dir.y * up.y + dir.z * up.z;
+                        Vector3Data flat = { dir.x - up.x * d, dir.y - up.y * d, dir.z - up.z * d };
+                        up.x = flat.x; up.y = flat.y; up.z = flat.z;
+                        if (Vector3_s00ad0000_NotEqual(&up, &kInvalidPosition))
+                            dir = up;
+                    }
+                    float r = scale + loco->GetScale();
+                    ((::cNavigationGoal*)&goal)->InitToward((float*)&pos1, (float*)&dir, scale, r);
+                    loco->Request(&goal);
+                    loco->SetSpeed(loco->GetSpeed(1));
+                    loco->GetStat()->mFlags |= 2;
+                } else {
+                    float r = loco->GetScale() + scale;
+                    ((::cNavigationGoal*)&goal)->InitAt((float*)&pos1, scale, r);
+                    loco->Request(&goal);
+                    loco->GetStat()->mFlags |= 2;
+                    loco->SetSpeed(loco->GetSpeed(1));
+                }
+            }
+            data->mResult = pos1;
+            result = data->mbDontWait != 0;
         }
-        return true;
     }
-
-    creature = FUN_00ae66f0(loco);
-    vA.Set(data->mOffsetA.x, data->mOffsetA.y, data->mOffsetA.z);
-    vB.Set(data->mOffsetB.x, data->mOffsetB.y, data->mOffsetB.z);
-    if (creature && data->mArgC == 0) {
-        float s = creature->mXform.GetScale();
-        vA.x = vA.x * s; vA.y = vA.y * s; vA.z = s * vA.z;
-        s = creature->mXform.GetScale();
-        vB.x = vB.x * s; vB.y = vB.y * s; vB.z = s * vB.z;
-    }
-    ComputeTargetPosition(pos1, target, data->mPlacementA, data->mArgA, data->mArgC, vA);
-    ComputeTargetPosition(pos2, target, data->mPlacementB, data->mArgB, data->mArgC, vB);
-    float scale = data->mDistance;
-    if (!(scale > kEpsilon))
-        scale = 1.0f;
-    {
-    cNavigationGoal goal((NoInit()));
-    if (Vector3_s00ad0000_NotEqual(&pos2, &kInvalidPosition) && Vector3_s00ad0000_NotEqual(&pos2, &pos1)) {
-        vA.Set(pos2.x - pos1.x, pos2.y - pos1.y, pos2.z - pos1.z);
-        normalized_safe(&vB, &vA);
-        if (loco->mField1F0 == 0 && Vector3_s00ad0000_NotEqual(&pos1, &kInvalidPosition)) {
-            Vector3_s00ad0000_Normalize(&vA, &pos2);
-            float d = vA.z * vB.z + vA.y * vB.y + vB.x * vA.x;
-            vA.Set(vB.x - vA.x * d, vB.y - vA.y * d, vB.z - vA.z * d);
-            if (Vector3_s00ad0000_NotEqual(&vA, &kInvalidPosition))
-                vB = vA;
-        }
-        float r = scale + loco->GetScale();
-        ((::cNavigationGoal*)&goal)->InitToward((float*)&pos1, (float*)&vB, scale, r);
-        loco->Request(&goal);
-        loco->SetSpeed(loco->GetSpeed(1));
-        loco->GetStat()->mFlags |= 2;
-    } else {
-        float r = loco->GetScale() + scale;
-        ((::cNavigationGoal*)&goal)->InitAt((float*)&pos1, scale, r);
-        loco->Request(&goal);
-        loco->GetStat()->mFlags |= 2;
-        loco->SetSpeed(loco->GetSpeed(1));
-    }
-    }
-    data->mResult = pos1;
-    return data->mbDontWait != 0;
+    else if (data->mbDontWait)
+        result = 1;
+    else
+        result = ((::CLocoObject*)loco)->IsNearGoal() != 0;
+    return result;
 }
 
 void* operator new(unsigned int size, const char* name, int flags, unsigned int debugFlags,
@@ -1556,109 +1579,158 @@ void* cResObj::ScalarDtor(uint flags)
     return this;
 }
 
-// @ 0x00ad4550
-bool FUN_00ad4550(int* param_1, char param_2)
+static __forceinline void* AllocateBytes(uint size) { return operator new[](size, d_013f09b4, 0, 0, d_013ebb38, 0xd1); }
+// The simulation's pooled list of running animations (at cSim+0x30).
+struct cAnimNode
 {
-    bool bVar12 = true;
-    if (param_1 != 0) {
-        cSim* s = (cSim*)((cOuter*)param_1)->Cast(0x448444b);
-        if (s != 0) {
-            cActionTarget target;
-            target.m_00ad7940();
-            if (FUN_00b3d4d0()->m_00adb2a0(s->m0c, &target) == 0) {
-                target.m_00ad7ad0();
-                return true;
-            }
-            cGameObject* pObject = target.mpObject;
-            cTgt* tgt;
-            if (pObject == 0 || (tgt = (cTgt*)pObject->Cast(0xce9f6639)) == 0) {
-                target.m_00ad7ad0();
-                return true;
-            }
-            Vector3_s0059aed0 vecPos = kInvalidPosition;
-            if (s->mA78 != 0) {
-                Vector3_s0059aed0 tmp;
-                vecPos = *(Vector3_s0059aed0*)::s00ad2ae0::ComputeTargetPosition((::s00ad2ae0::Vector3_s0059aed0*)&tmp, (::s00ad2ae0::cActionTarget*)&target, s->mA74, s->mA78, s->mA7c, (const ::s00ad2ae0::Vector3_s0059aed0*)&kInvalidPosition);
-            }
-            if (param_2 == 0) {
-                int* head = (int*)((char*)s + 0x30);
-                while (head[0] != (int)head) {
-                    int* node = (int*)head[0];
-                    if (tgt->m_00c12400(node[2]) == 0) {
-                        bVar12 = (s->mFlag70 != 0);
-                        break;
-                    }
-                    node = (int*)head[0];
-                    *(int*)node[1] = node[0];
-                    *(int*)(node[0] + 4) = node[1];
-                    if ((uint)node < (uint)s->mpPoolLo || (uint)s->mpPoolHi <= (uint)node) {
-                        operator delete[](node);
-                    } else {
-                        node[0] = (int)s->mpFree;
-                        s->mpFree = node;
-                    }
+    cAnimNode* mpNext;
+    cAnimNode* mpPrev;
+    int        mValue;
+    __forceinline void insert(cAnimNode* pos)
+    {
+        mpNext = pos;
+        mpPrev = pos->mpPrev;
+        pos->mpPrev->mpNext = this;
+        pos->mpPrev = this;
+    }
+    __forceinline void remove()
+    {
+        mpPrev->mpNext = mpNext;
+        mpNext->mpPrev = mpPrev;
+    }
+};
+struct cAnimList
+{
+    cAnimNode* mpNext;
+    cAnimNode* mpPrev;
+    cAnimNode* mpFree;                 // +0x08
+    int        m0c;
+    cAnimNode* mpPoolLo;               // +0x10
+    cAnimNode* mpPoolHi;               // +0x14
+    uint       mNodeSize;              // +0x18
+    __forceinline bool empty() const { return mpNext == (const cAnimNode*)this; }
+    __forceinline int front() const { return mpNext->mValue; }
+    __forceinline void clear()
+    {
+        ((PoolList*)this)->FreeNodes();
+        mpNext = (cAnimNode*)this;
+        mpPrev = (cAnimNode*)this;
+    }
+    __forceinline cAnimNode* allocate()
+    {
+        cAnimNode* p = mpFree;
+        if (p)
+            mpFree = p->mpNext;
+        else
+            p = (cAnimNode*)AllocateBytes(mNodeSize);
+        return p;
+    }
+    __forceinline void push_back(const int& value)
+    {
+        cAnimNode* p = allocate();
+        new (&p->mValue) int(value);
+        p->insert((cAnimNode*)this);
+    }
+    __forceinline void pop_front()
+    {
+        cAnimNode* p = mpNext;
+        p->remove();
+        if (p >= mpPoolLo && p < mpPoolHi) {
+            p->mpNext = mpFree;
+            mpFree = p;
+        }
+        else
+            operator delete[](p);
+    }
+};
+struct cAnimOrder { int mAnim; int mTargetID; int m08; int pad0c[5]; };
+
+// @ 0x00ad4550
+int FUN_00ad4550(int* param_1, char param_2)
+{
+    int result = 1;
+    cSim* s;
+    if (!param_1 || (s = (cSim*)((cOuter*)param_1)->Cast(0x448444b)) == 0)
+        return result;
+
+    cActionTarget target;
+    target.m_00ad7940();
+    int id = s->m0c;
+    if (!((bool(__thiscall*)(void*, int, cActionTarget*))&::s00adaad0::FUN_00adb2a0)(::SP::TribeRelationshipManager(), id, &target)) {
+        target.m_00ad7ad0();
+        return result;
+    }
+    cTgt* tgt = target.mpObject ? (cTgt*)target.mpObject->Cast(0xce9f6639) : 0;
+    if (!tgt) {
+        target.m_00ad7ad0();
+        return result;
+    }
+
+    Vector3_s0059aed0 vecPos(kInvalidPosition);
+    if (s->mA78) {
+        Vector3_s0059aed0 tmp;
+        vecPos = *(Vector3_s0059aed0*)::s00ad2ae0::ComputeTargetPosition((::s00ad2ae0::Vector3_s0059aed0*)&tmp, (::s00ad2ae0::cActionTarget*)&target, s->mA74, s->mA78, s->mA7c, (const ::s00ad2ae0::Vector3_s0059aed0*)&kInvalidPosition);
+    }
+    bool pending;
+    if (param_2) {
+        int cinematic = s->mpObj80;
+        cCinMgr* mgr = (cCinMgr*)::SP::TribeRelationshipManager();
+        if (mgr->mField1a8)
+            cinematic = mgr->mField1a8;
+        if (cinematic)
+            ((CCM_s00c0_ddb0*)tgt)->e640(cinematic);
+        cAnimList& list = *(cAnimList*)&s->mListHead;
+        list.clear();
+        if (FUN_00b5b800() != (void*)d_01654c10 || !tgt->mB5e) {
+            for (uint i = 0, count = s->mpEnd - s->mpBegin; i < count; i++) {
+                int anim = s->mpBegin[i];
+                int r;
+                if (s->mA78) {
+                    if (i == 0)
+                        r = ((CreatureBase*)tgt)->InterruptAnimationWithTarget(anim, &vecPos, -1);
+                    else
+                        r = ((CreatureBase_s00c1_4350*)tgt)->PlayAnimationWithTarget(anim, &vecPos, -1);
                 }
-            } else {
-                int iVar11 = s->mpObj80;
-                cCinMgr* mgr = FUN_00b3d4d0();
-                if (mgr->mField1a8 != 0)
-                    iVar11 = mgr->mField1a8;
-                if (iVar11 != 0)
-                    ((CCM_s00c0_ddb0*)tgt)->e640(iVar11);
-                int* head = (int*)((char*)s + 0x30);
-                ((PoolList*)head)->FreeNodes();
-                head[0] = (int)head;
-                head[1] = (int)head;
-                void* mode = FUN_00b5b800();
-                if (mode != (void*)d_01654c10 || tgt->mB5e == 0) {
-                    int count = (int)(s->mpEnd - s->mpBegin) >> 2;
-                    uint i = 0;
-                    if (count != 0) {
-                        do {
-                            int obj = s->mpBegin[i];
-                            int r;
-                            if (s->mA78 == 0) {
-                                if (i == 0) r = ((cSPCreatureBase_s00c1_2310*)tgt)->InterruptAnimation(obj, -1, 0);
-                                else r = ((CreatureBase*)tgt)->PlayAnimation(obj, false, -1);
-                            } else if (i == 0) {
-                                r = ((CreatureBase*)tgt)->InterruptAnimationWithTarget(obj, &vecPos, -1);
-                            } else {
-                                r = ((CreatureBase_s00c1_4350*)tgt)->PlayAnimationWithTarget(obj, &vecPos, -1);
-                            }
-                            if (s->mFlag84 != 0 && i == 0 && s->mA78 != 0) {
-                                int iStack_a4 = 0;
-                                cActionTarget target2;
-                                target2.m_00ad7940();
-                                if (FUN_00b3d4d0()->m_00adb1b0(s->mA78, &iStack_a4) == 0)
-                                    ::s00ad20e0::FUN_00ad2650((void*)s->mA78, &target2);
-                                int localB0 = 0;
-                                int iVar9 = FUN_00ad2710(&localB0);
-                                if (iStack_a4 != 0 || iVar9 != 0) {
-                                    int tri[3];
-                                    tri[0] = r; tri[1] = iStack_a4; tri[2] = 0;
-                                    ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, f_0145a5c8, tri, (IRefCount_s00bc_a040*)iVar9);
-                                }
-                                target2.m_00ad7ad0();
-                            }
-                            int* node = s->mpFree;
-                            if (node == 0) {
-                                node = (int*)operator new[](s->mAlloc, d_013f09b4, 0, 0, d_013ebb38, 0xd1);
-                            } else {
-                                s->mpFree = (int*)node[0];
-                            }
-                            node[2] = r; node[0] = (int)head; node[1] = head[1];
-                            *(int*)head[1] = (int)node;
-                            head[1] = (int)node;
-                            i++;
-                        } while ((int)i < count);
+                else if (i == 0)
+                    r = ((cSPCreatureBase_s00c1_2310*)tgt)->InterruptAnimation(anim, -1, 0);
+                else
+                    r = ((CreatureBase*)tgt)->PlayAnimation(anim, false, -1);
+                if (s->mFlag84 && i == 0 && s->mA78) {
+                    int targetID = 0;
+                    cActionTarget target2;
+                    target2.m_00ad7940();
+                    if (!((bool(__thiscall*)(void*, int, int*))&::s00adaad0::FUN_00adb1b0)(::SP::TribeRelationshipManager(), s->mA78, &targetID))
+                        ::s00ad20e0::FUN_00ad2650((void*)s->mA78, &target2);
+                    int noun = FUN_00ad2710(&target2.mpObject);
+                    if (targetID || noun) {
+                        cAnimOrder order;
+                        order.mAnim = r;
+                        order.mTargetID = targetID;
+                        order.m08 = 0;
+                        ((cAgentOrderManager*)tgt->mB48)->Activate(4, 0, (IRefCount_s00bc_a040*)tgt, f_0145a5c8, &order, (IRefCount_s00bc_a040*)noun);
                     }
+                    target2.m_00ad7ad0();
                 }
-                bVar12 = (s->mFlag70 != 0);
+                list.push_back(r);
             }
-            target.m_00ad7ad0();
+        }
+        pending = true;
+    }
+    else {
+        cAnimList& list = *(cAnimList*)&s->mListHead;
+        pending = false;
+        while (!list.empty()) {
+            if (!tgt->m_00c12400(list.front())) {
+                pending = true;
+                break;
+            }
+            list.pop_front();
         }
     }
-    return bVar12;
+    if (pending)
+        result = s->mFlag70 != 0;
+    target.m_00ad7ad0();
+    return result;
 }
 
 // @ 0x00ad4a10
@@ -5589,13 +5661,24 @@ static inline void SetRef(void** slot, RefObj* nu)
 }
 
 struct Mat3 { float m[9]; Mat3() {} Mat3(const Mat3& src); };
-struct Quat { float x, y, z, w; };
+struct Quat {
+    float x, y, z, w;
+    Quat() {}
+    Quat(const Quat& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Vec3(const Vec3& v) : x(v.x), y(v.y), z(v.z) {}
+};
 struct XForm {
     unsigned short a;
     unsigned short b;
-    float x, y, z, w;
+    Vec3  t;
+    float w;
     Mat3  m;
-    Mat3* Matrix() { return &m; }
+    XForm(const Vec3& pos, float scale, const Mat3& rot) : a(0), b(0), t(pos), w(scale), m(rot) {}
 };
 struct EMat {
     void SetFlag(int v);
@@ -5622,7 +5705,6 @@ struct IEntry {
 };
 struct Sim {
     int Lookup(unsigned int key1, unsigned int key2) { return ((int(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb250)(this, key1, key2); }
-    void sendXform(void* p, int n);
 };
 struct AudioSys {
     virtual void a00(); virtual void a01(); virtual void a02(); virtual void a03();
@@ -5645,15 +5727,14 @@ struct Str8  { char* b;  char* e;  char* c; };
 struct Str16 { unsigned short* b; unsigned short* e; unsigned short* c; };
 extern void* __cdecl FUN_0093c6d0(void* out, const void* in);
 static inline bool SPKeyFromName(ResKey* key, const char* name, unsigned int a, unsigned int b) { return ::SPKeyFromName((::ResKey*)key, name, a, b); }
-extern Quat* __cdecl QuaternionFromMatrix33(Quat* out, const Mat3* m);
+static __forceinline const Quat& QuaternionFromMatrix33(Quat* out, const Mat3& m, float tolerance) { return *(const Quat*)::rw::math::fpu::QuaternionFromMatrix33<float, 0>((::rw::math::fpu::QuaternionTemplate<float, 0>*)out, (const ::rw::math::fpu::Matrix33Template<float, 0>*)&m, tolerance); }
 
 extern void* g_vtbl_145b2f8;
 extern void* g_vtbl_145b2ec;
 extern "C" char vtbl_cEditorResource[];
 extern "C" char kEastlAllocFile[];
 extern "C" char g_145b804[];
-struct Vec3f_0167a5a4 { float x, y, z; };
-Vec3f_0167a5a4 g_167a5a4;   // 0x0167a5a4
+Vec3 g_167a5a4;   // 0x0167a5a4
 extern const float g_145b2d4;
 Mat3 g_167a5d8;   // 0x0167a5d8
 Mat3 g_167a5b0;   // 0x0167a5b0
@@ -5691,42 +5772,66 @@ void __fastcall FUN_00adac70(void* self, int, EA::ArgScript::cArguments* args)
     m->Release();
 }
 
+struct SimView {
+    char pad00[0x2a];
+    char f2a;
+    char pad2b[0x40 - 0x2b];
+    cViewer_s00adaad0* mpViewer;     // +0x40
+    char pad44[0x13c - 0x44];
+    Viewer13C* f13c;                 // +0x13c
+    char pad140[0x144 - 0x140];
+    unsigned int f144;               // +0x144
+    char pad148[0x168 - 0x148];
+    struct Effect* f168;             // +0x168
+};
+struct Effect : EMat {
+    char pad00[0x108];
+    char f108;
+    char f109;
+    char f10a;
+    char f10b;
+};
+static __forceinline Vec3 Scaled(const Vec3& v, float s)
+{
+    return Vec3(v.x * s, v.y * s, v.z * s);
+}
+static __forceinline Vec3 Rotated(const Mat3& m, const Vec3& v)
+{
+    return Vec3( m.m[6] * v.z + m.m[3] * v.y + m.m[0] * v.x,
+                   m.m[7] * v.z + m.m[4] * v.y + m.m[1] * v.x,
+                   m.m[8] * v.z + m.m[5] * v.y + m.m[2] * v.x );
+}
+
 // @ 0x00adad70
 void __fastcall FUN_00adad70(void* self, int)
 {
-    char* s = (char*)self;
-    if (*(char*)(s + 0x2a) != 0) return;
-    Viewer13C* v13c = *(Viewer13C**)(s + 0x13c);
-    *(unsigned int*)(s + 0x144) = (unsigned int)v13c->v15();
+    SimView* s = (SimView*)self;
+    if (s->f2a) return;
+    s->f144 = (unsigned int)s->f13c->v15();
     ((S5cde0*)FUN_00b3d230())->f(0x8916f92d);
-    SetRef((void**)(s + 0x168), (RefObj*)v13c->v14());
-    char* e = *(char**)(s + 0x168);
-    e[0x10b] = 1;
-    e[0x108] = 0;
-    e[0x10a] = 1;
-    ((EMat*)e)->SetFlag(4);
-    XForm xf = { 0, 0, DAT_0167a548, DAT_0167a54c, DAT_0167a550, *(const float*)&kOne, Mat3(g_167a5d8) };
-    cViewer_s00adaad0* viewer = *(cViewer_s00adaad0**)(s + 0x40);
-    viewer->GetTransform(&xf);
-    ((EMat*)e)->SetXForm(xf);
-    ((EMat*)e)->SetValue(0.0f);
-    ((EMat*)e)->Update();
+    SetRef((void**)&s->f168, (RefObj*)s->f13c->v14());
+    s->f168->f10b = 1;
+    s->f168->f108 = 0;
+    s->f168->f10a = 1;
+    s->f168->SetFlag(4);
+    XForm xf(Vec3(DAT_0167a548, DAT_0167a54c, DAT_0167a550), 1.0f, g_167a5d8);
+    s->mpViewer->GetTransform(&xf);
+    s->f168->SetXForm(xf);
+    s->f168->SetValue(0.0f);
+    s->f168->Update();
     Quat q;
-    QuaternionFromMatrix33(&q, &xf.m);
-    ((EMat*)e)->SetRotation(q);
-    XForm xf2 = { 0, 0, g_167a5a4.x, g_167a5a4.y, g_167a5a4.z, *(const float*)&kOne, Mat3(g_167a5b0) };
-    float ox = xf.x * xf2.w;
-    float oy = xf.y * xf2.w;
-    float oz = xf.z * xf2.w;
-    xf2.x += xf2.m.m[0] * ox + xf2.m.m[3] * oy + xf2.m.m[6] * oz;
-    xf2.y += xf2.m.m[1] * ox + xf2.m.m[4] * oy + xf2.m.m[7] * oz;
-    xf2.z += xf2.m.m[2] * ox + xf2.m.m[5] * oy + xf2.m.m[8] * oz;
+    s->f168->SetRotation(QuaternionFromMatrix33(&q, xf.m, 0.0f));
+    XForm xf2(g_167a5a4, 1.0f, g_167a5b0);
+    Vec3 d = Rotated(xf2.m, Scaled(xf.t, xf2.w));
+    xf2.t.x += d.x;
+    xf2.t.y += d.y;
+    xf2.t.z += d.z;
     xf2.a |= 4;
-    xf2.b = (unsigned short)(xf2.b + 1);
-    ((Sim*)self)->sendXform(&xf2.x, 0x10);
-    float fov = viewer->GetFieldOfView() * g_145b2d4;
-    v13c->v01(0x109d352, &fov);
-    *(char*)(s + 0x2a) = 1;
+    xf2.b += 1;
+    ((s00ad79d0::Sim*)self)->sendXform(*(const s00ad79d0::CameraTransform*)&xf2, 0x10);
+    float fov = s->mpViewer->GetFieldOfView() * g_145b2d4;
+    s->f13c->v01(0x109d352, &fov);
+    s->f2a = 1;
 }
 
 struct SoundNode { int mKey; unsigned int mHandle; int mOwner; SoundNode* mpNext; };
@@ -6039,7 +6144,8 @@ extern "C" double __cdecl sqrt(double);
 #pragma intrinsic(sqrt)
 
 struct Vector3_s00adbca0 { float x, y, z; };
-struct Quat { float x, y, z, w; Quat() {} Quat(float a, float b, float c, float d) : x(a), y(b), z(c), w(d) {} };
+struct QuatData { float x, y, z, w; };
+struct Quat : QuatData { Quat(const Quat& o) { x = o.x; y = o.y; z = o.z; w = o.w; } Quat() {} Quat(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; } };
 struct Box { float minX, minY, minZ, maxX, maxY, maxZ; };
 
 struct Matrix3 {
@@ -6177,7 +6283,7 @@ public:
     bool Lookup(uint32_t id, HolderData* h) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int))&::s00adaad0::FUN_00adb2a0)(this, id, (unsigned int)h); }             // 0x00adb2a0
     bool LookupSource(uint32_t id, IPoseSource** out) { return ((bool(__thiscall*)(void*, unsigned int, unsigned int*))&::s00adaad0::FUN_00adb1b0)(this, id, (unsigned int*)out); }   // 0x00adb1b0
     void GetPose(Vector3_s00adbca0* outPos, Quat* outRot, float* outA, float* outB, float* outC);   // 0x00adbca0
-    bool UpdateTarget();                             // 0x00adc490
+    int UpdateTarget();                             // 0x00adc490
 };
 
 // @ 0x00adbca0
@@ -6435,8 +6541,11 @@ struct CamOwnerFields : public ICamOwnerBase {
     bool    blocked();                           // 0x00eb4040
 };
 
+static __forceinline Vector3_s00adbca0 AddV(const Vector3_s00adbca0& a, const Vector3_s00adbca0& b) { Vector3_s00adbca0 r = { a.x + b.x, a.y + b.y, a.z + b.z }; return r; }
+static __forceinline Vector3_s00adbca0 RotV(const Matrix3& m, const Vector3_s00adbca0& v) { Vector3_s00adbca0 r = { v.x * m.m[0] + v.y * m.m[3] + v.z * m.m[6], v.x * m.m[1] + v.y * m.m[4] + v.z * m.m[7], v.x * m.m[2] + v.y * m.m[5] + v.z * m.m[8] }; return r; }
+static __forceinline const float& MaxF(const float& a, const float& b) { return a > b ? a : b; }
 // @ 0x00adc490
-bool Placer::UpdateTarget()
+int Placer::UpdateTarget()
 {
     if (!cfg)
         return true;
@@ -6444,13 +6553,15 @@ bool Placer::UpdateTarget()
         return true;
 
     ActionTarget h;
-    bool found = Lookup(cfg->id, &h);
+    const Cfg* c = cfg;
+    bool found = ((bool(__thiscall*)(void*, unsigned int, ActionTarget*))&::s00adaad0::FUN_00adb2a0)(this, c->id, &h);
 
     if (cfg->trackTarget) {
         Vector3_s00adbca0 p = { 0.0f, 0.0f, 0.0f };
-        if (owner) {
+        CamOwnerFields* ow = owner;
+        if (ow) {
             Vector3_s00adbca0 look;
-            p = *owner->getLookPos(&look);
+            p = *ow->getLookPos(&look);
         }
         if (found && h.obj) {
             p = *h.obj->GetPosition();
@@ -6463,10 +6574,9 @@ bool Placer::UpdateTarget()
                 TerrainMapSet* ts = PlanetModel()->terrain->GetMapSet();
                 float hgt = ts->GetHeightAt(&p);
                 float lim = ts->waterHeight * ts->maxHeight + ts->radius;
-                const float& m = (hgt > lim) ? hgt : lim;
-                p.x = n.x * m;
-                p.y = n.y * m;
-                p.z = n.z * m;
+                float m = MaxF(hgt, lim);
+                Vector3_s00adbca0 t = { n.x * m, n.y * m, n.z * m };
+                p.x = t.x; p.y = t.y; p.z = t.z;
             }
         }
         if (p.x == g_156649c.x && p.y == g_156649c.y && p.z == g_156649c.z) {
@@ -6477,19 +6587,17 @@ bool Placer::UpdateTarget()
         if (found && h.obj)
             q = *h.getOrientation();
         Cfg* oc = cfg;
-        float mbuf[9];
-        const Matrix3& m = *QuatToMatrix((Matrix3*)mbuf, &q);
-        Vector3_s00adbca0 w;
-        w.x = p.x + ((m.m[3] * oc->ofs.y + m.m[6] * oc->ofs.z) + m.m[0] * oc->ofs.x);
-        w.y = p.y + ((m.m[1] * oc->ofs.x + m.m[4] * oc->ofs.y) + m.m[7] * oc->ofs.z);
-        w.z = p.z + ((m.m[2] * oc->ofs.x + m.m[5] * oc->ofs.y) + m.m[8] * oc->ofs.z);
+        Matrix3 mb;
+        Vector3_s00adbca0 w = AddV(p, RotV(*QuatToMatrix(&mb, &q), oc->ofs));
         owner->flag10b = false;
         if (cfg->useNotifyB)
             notify->send(g_101b537, &w);
         else
             notify->send(g_101b534, &w);
-        if (cfg->sendQuat)
-            owner->setQuat(q);
+        if (cfg->sendQuat) {
+            CamOwnerFields* o = owner;
+            o->setQuat(q);
+        }
     }
     if (cfg->extraCheck && owner->blocked())
         return false;

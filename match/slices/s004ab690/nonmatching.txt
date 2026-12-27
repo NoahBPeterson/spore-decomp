@@ -1,1 +1,0 @@
-004abc50  2096  complete cSPEditorModel::GetBestBlockPointBasedOnDistance; full point/box search reconstructed (sizes 2011 vs 2096), /Od frame slot order and Vector3 temp-copy flavours differ; equiv: PASS (325/400 valid inputs, 99.8% coverage, no mismatch; 325 call-trace differences tolerated as inlining)

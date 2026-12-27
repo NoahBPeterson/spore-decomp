@@ -15277,13 +15277,12 @@ void UISpace::F107a300()
     if (mFlags80 == 0x120ad1fb)
     {
         ((INode*)mp2c)->v074(mScaleBc, (float)rows * mScaleC0);
-        ((SP::cSPUISpaceTrading*)this)->FUN_01077e20();
     }
     else
     {
         ((INode*)mp2c)->v074((float)rows * mScaleBc, mScaleC0);
-        ((SP::cSPUISpaceTrading*)this)->FUN_01077e20();
     }
+    ((SP::cSPUISpaceTrading*)this)->FUN_01077e20();
 }
 
 struct il2c_vc0_s0107a510 {

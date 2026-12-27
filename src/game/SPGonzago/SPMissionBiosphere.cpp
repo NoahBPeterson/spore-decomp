@@ -679,10 +679,27 @@ class cSPMissionBiosphere_s00c4_cb90 : public cSPMission_s00c4_cb90 {
     void FUN_00c48e90();                                           // 0x00c48e90 (base constructor)
 };
 
-// the message-handler sub-object embedded at mission+0x34
-struct cBiosphereHandler_s00c4_cb90 {
-    void HandleMessage(u32 message, void* data);             // 0x00c4a6b0
-    void DispatchMessage(u32 message, void* data);           // 0x00c4d590 (ret 8)
+struct BiosphereEventObject {
+    virtual void v00(); virtual void v04();
+    virtual void* CastToCreature(u32 type);                 // +0x08
+    virtual void* AsInterface(u32 type);                    // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54();
+    virtual void v58();
+    virtual void* AsCombatantType(u32 type);                // +0x5c
+};
+// what the messages below carry
+struct BiosphereEvent {
+    int mUnknown[2];
+    BiosphereEventObject* mpObject;                   // +0x08
+    int mUnknown0c;
+    BiosphereEventObject* mpOther;                    // +0x10
+};
+
+class cBiosphereHandler_s00c4_cb90 : public SP::cSPMission {
+public:
+    virtual bool HandleMessage(unsigned int msg, void* arg);
 };
 // ---- items of slice s00c4cb90 end
 
@@ -1414,47 +1431,54 @@ int cSPMissionBiosphere_s00c4_cb90::UpdateStateMachine(int delta)
 }
 
 // @ 0x00c4d590
-void cBiosphereHandler_s00c4_cb90::DispatchMessage(u32 msg, void* arg)
+bool cBiosphereHandler_s00c4_cb90::HandleMessage(unsigned int msg, void* arg)
 {
-    // the handler sub-object is embedded in its owner at +0x34; recover the mission
-    cSPMissionBiosphere_s00c4_cb90* self = (cSPMissionBiosphere_s00c4_cb90*)((char*)this - 0x34);
-    if (msg <= 0x3029f11u) {
-        if (msg == 0x3029f11u) {
-            if (self->GetTargetPlanet() == SP::GetActivePlanet()) {
-                void* p = *(void**)((char*)arg + 8);
-                if (!p)
-                    self->UnkC790(0);
-                else
-                    self->UnkC790((*(void* (__thiscall**)(void*, u32))((char*)*(void**)p + 8))(p, 0xce9f6639u));
-            }
-        } else if (msg == 0x1622184u) {
-            if (self->GetTargetPlanet() == SP::GetActivePlanet()) {
-                SP::cCombatant* a1 = (SP::cCombatant*)*(void**)((char*)arg + 8);
-                void* a2 = *(void**)((char*)arg + 0x10);
-                if (a1->GetDamageState() == 2) {
-                    if (!a2 || !(*(char (__thiscall**)(void*, u32))((char*)*(void**)a2 + 0x5c))(a2, 0xd0036e08u))
-                        self->OnCombatantKilled(a1);
-                    else {
-                        cCreatureBase* ani = (cCreatureBase*)FUN_00ae33b0(a1);
-                        if (ani && ani->mbFlag_b62 && ((cCreatureBase_s00c0_3180*)ani)->GetEmpireID() == (int)self->mPoliticalID_24) {
-                            void* herd = ((COps_s00c0_4590*)ani)->FUN_00c04590();
-                            if (herd)
-                                AddInfectedAnimalsToHerd(self->mpTargetSpecies_16c, herd, 1,
-                                             self->mPoliticalID_24, self->GetDiseaseEffectID());
+    BiosphereEvent* data = (BiosphereEvent*)arg;
+    switch (msg) {
+    case 0x5e37a53: {
+        void* activePlanet = SP::GetActivePlanet();
+        if (activePlanet == GetTargetPlanet())
+            ((cSPMissionBiosphere_s00c4_cb90*)this)->UnkC610(true);
+        break;
+    }
+    case 0x2489760: {
+        void* planet = data->mpObject;
+        if (planet == GetTargetPlanet())
+            ((cSPMissionBiosphere_s00c4_cb90*)this)->OnPlanetDeactivate();
+        break;
+    }
+    case 0x3029f11:
+        if ((void*)SP::GetActivePlanet() == GetTargetPlanet()) {
+            BiosphereEventObject* object = data->mpObject;
+            ((cSPMissionBiosphere_s00c4_cb90*)this)->UnkC790(object ? object->CastToCreature(0xce9f6639) : 0);
+        }
+        break;
+    case 0x1622184:
+        if ((void*)SP::GetActivePlanet() == GetTargetPlanet()) {
+            BiosphereEventObject* victim = data->mpObject;
+            BiosphereEventObject* attacker = data->mpOther;
+            if (((SP::cCombatant*)victim)->GetDamageState() == 2) {
+                if (attacker && attacker->AsCombatantType(0xd0036e08)) {
+                    cCreatureBase* creature = (cCreatureBase*)FUN_00ae33b0(victim);
+                    if (creature && creature->mbFlag_b62) {
+                        u32 empireID = ((cSPMissionBiosphere_s00c4_cb90*)this)->mPoliticalID_24;
+                        if (((cCreatureBase_s00c0_3180*)creature)->GetEmpireID() == (int)empireID) {
+                            void* herd = ((COps_s00c0_4590*)creature)->FUN_00c04590();
+                            if (herd) {
+                                u32 ownerID = ((cSPMissionBiosphere_s00c4_cb90*)this)->mPoliticalID_24;
+                                AddInfectedAnimalsToHerd(((cSPMissionBiosphere_s00c4_cb90*)this)->mpTargetSpecies_16c, herd, 1, ownerID,
+                                    ((SP::cSPMissionEradicate*)this)->GetDiseaseEffectID());
+                            }
                         }
                     }
+                } else {
+                    ((cSPMissionBiosphere_s00c4_cb90*)this)->OnCombatantKilled(victim);
                 }
             }
-        } else if (msg == 0x2489760u) {
-            if (*(void**)((char*)arg + 8) == (void*)self->GetTargetPlanet())
-                self->OnPlanetDeactivate();
         }
-    } else if (msg == 0x5e37a53u) {
-        void* active = SP::GetActivePlanet();
-        if (active == (void*)self->GetTargetPlanet())
-            self->UnkC610(1);
+        break;
     }
-    HandleMessage(msg, arg);
+    return SP::cSPMission::HandleMessage(msg, arg);
 }
 
 struct ISerializer;
