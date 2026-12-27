@@ -6,6 +6,7 @@
 #include <intrin.h>
 #include "nSPBehaviorTree/behavior_stimuli.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cHerd.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cLocomotiveObject.h"
 #include "SP/SPUISpaceFuncs.h"
@@ -403,12 +404,6 @@ char __cdecl FUN_00d6cdf0(void* c, int p2, int p3, int p4, int p5, void* state, 
     return ((Creature*)c)->FUN_00c123f0(0xf14faa57) == 0;
 }
 
-namespace SP {
-struct Quat;
-struct cHerd_s00c6_a550 {  // defined in SPGonzago/SPNest.cpp
-    void* AddEggInNest(Vec3 const*, Quat const*, bool, int, void*);  // 0x00c6cf10
-};
-}
 namespace EA { namespace UTFWinControls { class IWinText; } }
 template <> EA::AutoRefCount<EA::UTFWinControls::IWinText>&
 EA::AutoRefCount<EA::UTFWinControls::IWinText>::operator=(EA::UTFWinControls::IWinText* object);   // 0x00b5f950, shared by every T
@@ -491,8 +486,8 @@ bool LAY_EGG_Tick(void* creature, int, int, unsigned events, int, void* memory, 
                     ((CreatureBase*)self)->FUN_00c02c20(0);
                 else
                     ((CreatureBase*)self)->FUN_00c02c20(Max(0, ((cCreature_s00c0_2c70*)self)->GetValue2c70() - 1));
-                state->mEgg.AsAnyRef() = (EA::UTFWinControls::IWinText*)((SP::cHerd_s00c6_a550*)((COps_s00c0_4590*)self)->FUN_00c04590())->AddEggInNest(
-                    (const SP::Vec3*)&SpatialOf(self).GetPosition(), (const SP::Quat*)&SpatialOf(self).GetOrientation(),
+                state->mEgg.AsAnyRef() = (EA::UTFWinControls::IWinText*)((SP::cHerd*)((COps_s00c0_4590*)self)->FUN_00c04590())->AddEggInNest(
+                    SpatialOf(self).GetPosition(), SpatialOf(self).GetOrientation(),
                     TestFlag(self, 9), 6, 0);
                 EA::AutoRefCount<SP::cIModelWorld> world(SP::ModelManager()->GetModelWorld(0xeb9968));
                 state->mEgg->mSpatial.SetFlag(8);

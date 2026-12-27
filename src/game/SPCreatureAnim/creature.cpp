@@ -5790,27 +5790,20 @@ void __fastcall UpdateRootPosition(int* inst, int* unused, float dt, int* owner,
     }
 }
 
-// The creature as CalcRootGoalRotDelta reads it: the walking dynamics, entered at +0x15b8.
-struct WalkingDynamics_009b97c0 {
-    float GetSpeed() { return ((nSPCreatureAnim::dynamics_walking*)this)->GetSpeed(); }
-    float ComputeBendRatio(float speed) { return ((float (__thiscall*)(WalkingDynamics_009b97c0*, float))&::ComputeBendRatio)(this, speed); }
-};
-struct Rotation_009b97c0 {                                         // checkerlib::vector_4, built in place in the caller's result
-    float x, y, z, w;
-    Rotation_009b97c0(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
-};
-struct creature_instance_data_s009b_97c0 {
-    char                     pad0000[0x15b8];
-    WalkingDynamics_009b97c0 mWalking;                             // +0x15b8
-    Rotation_009b97c0 CalcRootGoalRotDelta(int** pRoot, char* pGroup);
-};
+inline checkerlib::vector_4::vector_4(float fx, float fy, float fz, float fw) : x(fx), y(fy), z(fz), w(fw) {}
+
+// ComputeBendRatio takes the walking dynamics in ecx as well.
+static __forceinline float BendRatio(nSPCreatureAnim::dynamics_walking* pWalking, float speed)
+{
+    return ((float (__thiscall*)(nSPCreatureAnim::dynamics_walking*, float))&::ComputeBendRatio)(pWalking, speed);
+}
 
 // Turns the extents along the three axes into the rotation about them.
-static __forceinline Rotation_009b97c0 RotationFromExtents_009b97c0(float x, float y, float z)
+static __forceinline checkerlib::vector_4 RotationFromExtents_009b97c0(float x, float y, float z)
 {
     const float cosX = (float)cos(x);
     const float cosZ = (float)cos(z);
-    return Rotation_009b97c0((float)sin(y) * cosZ * cosX, (float)sin(z) * cosX, (float)sin(x), (float)cos(y) * cosZ * cosX);
+    return checkerlib::vector_4((float)sin(y) * cosZ * cosX, (float)sin(z) * cosX, (float)sin(x), (float)cos(y) * cosZ * cosX);
 }
 static __forceinline checkerlib::vector_3 Scaled_009b97c0(const checkerlib::vector_3& v, float s) { return checkerlib::vector_3(v.x * s, v.y * s, v.z * s); }
 static __forceinline const float& Larger_009b97c0(const float& a, const float& b) { return a > b ? a : b; }
@@ -5823,26 +5816,27 @@ static __forceinline float ClampExtent_009b97c0(float v, float lo, float hi)
 }
 
 // @ 0x009b97c0
-Rotation_009b97c0 creature_instance_data_s009b_97c0::CalcRootGoalRotDelta(int** pRoot, char* pGroup)
+checkerlib::vector_4 nSPCreatureAnim::creature_instance_data::CalcRootGoalRotDelta(nSPCreatureAnim::dynamics_root* pRoot,
+                                                                                   nSPCreatureAnim::dynamics_phasegroup* pGroup)
 {
-    const int goalOffset = 0x10c;                                  // the body's goal position and, in its owner, the scale
-    const int scaleOffset = 0x70;
+    const int axisX = 0;
+    const int axisY = 1;
+    const int axisZ = 2;
     const float reachPerSpan = 0.75f;
-    const float footprintsPerReach = 2.0f;
-    int* const pBody = *pRoot;
-    const float extentX = *(float*)(pGroup + 0x3c);
-    const float extentY = *(float*)(pGroup + 0x40);
-    const float extentZ = *(float*)(pGroup + 0x44);
+    const nSPCreatureAnim::creature_body_instance_data* const pBody = pRoot->mBody;
+    const float extentX = ((float*)pGroup->mRetail_03c)[axisX];
+    const float extentY = ((float*)pGroup->mRetail_03c)[axisY];
+    const float extentZ = ((float*)pGroup->mRetail_03c)[axisZ];
     float span;
     {
         const float minSpan = 0.1f;
-        const checkerlib::vector_3 offset = Scaled_009b97c0(*(const checkerlib::vector_3*)(pBody[0] + goalOffset), *(float*)(pBody[1] + scaleOffset));
+        const checkerlib::vector_3 offset = Scaled_009b97c0(pBody->static_data->rest_center__SCALABLE, pBody->creature->requested_scale);
         span = Larger_009b97c0(offset.z, minSpan) * reachPerSpan;
     }
     const float reach = Larger_009b97c0(span, 0.01f);
-    const float share = Smaller_009b97c0(GetFootprintRadius(pGroup) * footprintsPerReach, reach) / reach;
+    const float share = Smaller_009b97c0(GetFootprintRadius(pGroup) * 2.0f, reach) / reach;
     const float& ratio = Smaller_009b97c0(share, 1.0f);
-    const float bend = mWalking.ComputeBendRatio(mWalking.GetSpeed()) * ratio;
+    const float bend = BendRatio((dynamics_walking*)mWalk, ((dynamics_walking*)mWalk)->GetSpeed()) * ratio;
     checkerlib::vector_3 rot;
     ((nSPCreatureAnim::HostF*)pRoot)->ComputeRootDeltaRot(&rot.x, (nSPCreatureAnim::RootMotionInput*)pGroup);
     const float x = Scaled_009b97c0(rot.x, gExtentAngleScaleX) * bend * extentX;
@@ -5883,7 +5877,8 @@ float* QuatFromAxisAngle(float angle, float* __restrict out, float unused)
 void __fastcall FUN_009b9ac0(int* self, int* inst, int h, int prim, float dt)
 {
     Body* body = *(Body**)((char*)inst + 0);
-    const Rotation_009b97c0 goal = ((creature_instance_data_s009b_97c0*)self)->CalcRootGoalRotDelta((int**)inst, (char*)prim);
+    const checkerlib::vector_4 goal = ((nSPCreatureAnim::creature_instance_data*)self)->CalcRootGoalRotDelta(
+        (nSPCreatureAnim::dynamics_root*)inst, (nSPCreatureAnim::dynamics_phasegroup*)prim);
     const Quat& a = (const Quat&)goal;
     Quat b;
     QuatFromAxisAngle(*(float*)((char*)self + 0x15c4), (float*)&b, 0.0f);

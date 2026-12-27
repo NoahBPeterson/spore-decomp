@@ -3537,44 +3537,110 @@ void GaitStaticTable::BuildFromSource(const GaitParserHolder* src)
     }
 }
 
+extern "C" __declspec(dllimport) char* __cdecl StrStr(const char* text, const char* pattern);   // 0x013cc538
+struct AppPropsFields { AppPropsFields(); void* mpVtbl; };                 // 0x0083cdd0, the block commands' base
+extern "C" char g_1447cd0[], g_1447d24[];                                  // the two block commands' vtables
+
+// Block commands of the gait text format, 0x34 bytes each.
+struct StepLengthKeyCommand_009e4e30 : AppPropsFields {
+    int mPad04[(0x34 - 0x04) / 4];
+    StepLengthKeyCommand_009e4e30() { mpVtbl = g_1447cd0; }
+};
+struct GaitGroupKeyCommand_009e4e30 : AppPropsFields {
+    int mPad04[(0x34 - 0x04) / 4];
+    GaitGroupKeyCommand_009e4e30() { mpVtbl = g_1447d24; }
+};
+
+// Parser state that collects the keys and owns them; the block commands see it as a GaitParserHolder.
+struct GaitTextState_009e4e30 {
+    int mStateId;
+    Anim::gcmdd* mpCurrentKey;
+    GaitVec<Anim::gcmdd*> mStepLengthKeys;
+    GaitVec<Anim::gcmdd*> mGaitGroupKeys;
+
+    GaitTextState_009e4e30() : mStateId(0x1ff01b1), mpCurrentKey(0) {}
+    static __forceinline void DestroyKeys(GaitVec<Anim::gcmdd*>& keys)
+    {
+        const unsigned int count = keys.size();
+        for (unsigned int i = 0; i < count; i++) {
+            AnimB* const pKey = (AnimB*)keys.mpBegin[i];
+            if (pKey) {
+                pKey->~AnimB();
+                operator delete[](pKey);
+            }
+        }
+    }
+};
+
+// Counted reference to the parser. The destructor clears the member before it looks at the old pointer.
+struct ParserRef_009e4e30 {
+    cIParser* mpParser;
+    explicit ParserRef_009e4e30(cIParser* p) : mpParser(p) { if (mpParser) mpParser->AddRef(); }
+    ~ParserRef_009e4e30()
+    {
+        cIParser* const pOld = mpParser;
+        mpParser = 0;
+        if (pOld)
+            pOld->Release();
+    }
+    ParserRef_009e4e30& operator=(cIParser* p)
+    {
+        if (p != mpParser) {
+            cIParser* const pOld = mpParser;
+            if (p)
+                p->AddRef();
+            mpParser = p;
+            if (pOld)
+                pOld->Release();
+        }
+        return *this;
+    }
+    cIParser* operator->() const { return mpParser; }
+};
+
 // @ 0x009e4e30
-bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* a1, int a2)
+bool nSPCreatureAnim::gait_record_static_data::ReadFromText(char* pText, int length)
 {
-    GaitStaticTable* g = (GaitStaticTable*)operator new[](sizeof(GaitStaticTable), "Anim/gcmdst", 0, 0, 0, 0);
-    if (g) {
-        g->count = 0;
-        g->v.mpBegin = g->v.mpEnd = g->v.mpCapacity = 0;
-        g->arr.count = 0;
-        g->arr.v.b = g->arr.v.e = g->arr.v.cap = 0;
-    } else {
-        g = 0;
+    GaitTextState_009e4e30* const pState = new ("Anim/gcmdst", 0, 0, 0, 0) GaitTextState_009e4e30();
+    bool parsed;
+    {
+        ParserRef_009e4e30 pParser((cIParser*)::EA::ArgScript::CreateParser());
+        pParser->Init();
+        pParser->SetState((cState*)pState);
+        pParser->SetMinMaxVersion(11, 11);
+        pParser->RegisterCommand("steplengthkey", (EA::ArgScript::cICommand*)new ("Anim/slkblkcmd", 0, 0, 0, 0) StepLengthKeyCommand_009e4e30());
+        pParser->RegisterCommand("gaitgroupkey", (EA::ArgScript::cICommand*)new ("Anim/ggkblkcmd", 0, 0, 0, 0) GaitGroupKeyCommand_009e4e30());
+        pParser->ParseBegin();
+
+        parsed = true;
+        char* pLine = pText;
+        for (int position = 0; parsed && position < length;) {
+            char* const pLineEnd = StrStr(pLine, "\r\n");
+            if (pLineEnd) {
+                *pLineEnd = 0;
+                parsed = pParser->ParseCommandNoThrow(pLine);
+                position += strlen(pLine) + 2;
+                pLine = pLineEnd + 2;
+            }
+        }
+        pParser->ParseEnd(!parsed);
+        pParser->Shutdown();
+        pParser = 0;
     }
 
-    GaitArgParser* parser = ((GaitArgParser*)::EA::ArgScript::CreateParser());
-    if (parser) {
-        parser->AddRef();
-        parser->Init();
-        parser->SetMinMaxVersion();
+    GaitStaticTable* const pTable = (GaitStaticTable*)this;
+    if (parsed)
+        pTable->BuildFromSource((const GaitParserHolder*)pState);
+    else
+        pTable->ResetDefault();
 
-        GaitStaticTable* k2 = (GaitStaticTable*)operator new[](0x34, "Anim/slkblkcmd", 0, 0, 0, 0);
-        if (k2) { k2->count = 0; }
-        parser->RegisterCommand("steplengthkey", k2);
-
-        GaitStaticTable* k3 = (GaitStaticTable*)operator new[](0x34, "Anim/ggkblkcmd", 0, 0, 0, 0);
-        if (k3) { k3->count = 0; }
-        parser->RegisterCommand("gaitgroupkey", k3);
-
-        parser->ParseBegin();
-        parser->ParseEnd(1);
-        parser->Shutdown();
-        parser->Release();
+    GaitTextState_009e4e30::DestroyKeys(pState->mStepLengthKeys);
+    GaitTextState_009e4e30::DestroyKeys(pState->mGaitGroupKeys);
+    if (pState) {
+        pState->~GaitTextState_009e4e30();
+        operator delete[](pState);
     }
-
-    if (g == 0) {
-        return false;
-    }
-    g->ResetDefault();
-    return false;
+    return parsed;
 }
 
 struct GaitPathVec5070 {

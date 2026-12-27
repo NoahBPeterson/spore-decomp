@@ -107,3 +107,4 @@
 ../src/game/SPCreatureAnim/gait_record.cpp  ?AddGait@GaitBlockCommand@@QAEXPAVcArguments@ArgScript@EA@@@Z  009e0d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?FUN_009dd5b0@@YA?AU?$GenericIter_9dd5b0@UCurveKey58@@@@U1@00UFalseType_9dd5b0@@@Z  009dd5b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
 ../src/game/SPCreatureAnim/gait_record.cpp  ?allocate_copy@?$GaitVec@UAnalysisInfo@Text@EA@@@@QAEPAUAnalysisInfo@Text@EA@@HPAU234@0@Z  009de840  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/gait_record.cpp  ?ReadFromText@gait_record_static_data@nSPCreatureAnim@@QAE_NPADH@Z  009e4e30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

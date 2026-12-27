@@ -21,6 +21,7 @@
 #include "EA/ArgScript/cArguments.h"
 #include "EA/ArgScript/cIParser.h"
 #include "checkerlib/vector_3.h"
+#include "checkerlib/vector_4.h"
 #include "rw/math/fpu/VectorTemplates.h"
 struct EditorLimbStructure_s0048_9cd0 {  // defined in SPBake/MoreSmallFunctions.cpp
     void UpdateBlocks();  // 0x00489cd0
@@ -820,7 +821,7 @@ struct Ent
     float  f100;           // +0x100
     float  f104;           // +0x104
 
-    void  Fn5f10(Ent* p, float a, float b, float c, float d);             // 0x009d5f10
+    void  Fn5f10(Ent* p, float spinRate, nSPCreatureAnim::Vec3Copy_009cfa90 velocity); // 0x009d5f10
     float Fn62a0(float d);                                                // 0x009d62a0
 
     // Collaborators (bodies live in other translation units of the original).
@@ -5513,7 +5514,8 @@ struct VecSA {
 };
 
 struct Elem104 {
-    char  pad00[0x8c];
+    char  pad00[0x88];
+    float f88;                     // +0x88
     float f8c;                     // +0x8c
     float f90;                     // +0x90
     float f94;                     // +0x94
@@ -5562,7 +5564,7 @@ struct Anim {
 };
 
 // @ 0x009d5f10
-void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
+void __thiscall Ent::Fn5f10(Ent* p, float q3, nSPCreatureAnim::Vec3Copy_009cfa90 velocity)
 {
     if (!(0.0f < p->fa4)) return;
 
@@ -5624,7 +5626,7 @@ void __thiscall Ent::Fn5f10(Ent* p, float q3, float q4, float q5, float q6)
             float r = t / span;
             float r2 = g_1485378;
             if (r > g_1485378) { r2 = r; if (r > DAT_01485720) r2 = DAT_01485720; }
-            rw::math::fpu::Vector3Template<float, 0> drive = {q4, q5, q6};
+            rw::math::fpu::Vector3Template<float, 0> drive = {velocity.x, velocity.y, velocity.z};
             ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateSpin((nSPCreatureAnim::RetailGaitParams*)p, scl, r2, q3, drive);
             ((nSPCreatureAnim::RetailDynamicsFoot*)this)->UpdateStanceOrient((nSPCreatureAnim::RetailGaitParams*)p, r2);
         }
@@ -5744,60 +5746,74 @@ int  __cdecl FUN_009d40c0(SA* first, int hole, int len, int top, SA value, LessF
 void __cdecl FUN_009d6b50(SA* first, SA* last, LessFac cmp);              // 0x009d6b50
 void* __cdecl FUN_011e0744(void* dst, const void* src, unsigned n);      // 0x011e0744 (game memcpy)
 
+namespace checkerlib {
+inline vector_3& vector_3::operator=(const vector_3& v) { x = v.x; y = v.y; z = v.z; return *this; }
+inline vector_4& vector_4::operator=(const vector_4& v) { x = v.x; y = v.y; z = v.z; w = v.w; return *this; }
+}
+
+// The body record a foot copies its placement from while the body is not blending.
+struct FootBody_009d6700 {
+    char             mPad00[0x4c];
+    float            mBlend;          // +0x4c
+    char             mPad50[0x2c];
+    checkerlib::vector_3 mPosition;       // +0x7c
+    char             mPad88[4];
+    checkerlib::vector_4 mOrientation;    // +0x8c
+    char             mPad9c[0x2bc - 0x9c];
+};
+
+struct FootCreature_009d6700 {
+    char               mPad00[0x70];
+    float              mScale;        // +0x70
+    char               mPad74[0x2e4 - 0x74];
+    FootBody_009d6700* mBodies;       // +0x2e4
+};
+
+static __forceinline checkerlib::vector_3 ScaleVec3(const checkerlib::vector_3& v, float s)
+{
+    return checkerlib::vector_3(v.x * s, v.y * s, v.z * s);
+}
+
 // @ 0x009d6700
 void Anim::m6700(float dt)
 {
-    int n = (int)((p14 - p10) / 0x104);
-    if (n != 0) {
-        char* p = p10;
-        for (int i = 0; i < n; ++i, p += 0x104) {
-            Elem104* e = (Elem104*)p;
-            e->fdc = m65f0(dt, e);
-            e->fa0 = e->fa4 * dt;
-            float q = (float)pow(0.1, (double)(dt / f74));
-            e->f8c = (float)sin((double)e->f8c * 1.5707964);
-            e->f90 = e->fd4 * (1.0f - q) + e->f90 * q;
-            e->f94 = e->fd8 * (1.0f - q) + e->f94 * q;
+    const uint32_t numGroups = (Elem104*)p14 - (Elem104*)p10;
+    for (uint32_t i = 0; i < numGroups; ++i) {
+        Elem104& group = ((Elem104*)p10)[i];
+        group.fdc = m65f0(dt, &group);
+        // f74 is the time in which the bias drops to a tenth
+        const float remaining = 0.1f;
+        float decay = f74;
+        group.fa0 = group.fa4 * dt;
+        decay = dt / decay;
+        decay = (float)pow(remaining, decay);
+        group.f8c = sinf(group.f88 * 1.5707964f);
+        group.f90 = group.fd4 * (1.0f - decay) + group.f90 * decay;
+        group.f94 = group.fd8 * (1.0f - decay) + group.f94 * decay;
+    }
+
+    const uint32_t numFeet = (SA*)p28 - (SA*)p24;
+    for (uint32_t i = 0; i < numFeet; ++i) {
+        SA& foot = ((SA*)p24)[i];
+        Elem104& group = ((Elem104*)p10)[foot.iC4];
+        const float halfSwing = group.f8c * foot.f78 * 0.5f;
+        foot.f100 = halfSwing;
+        foot.f104 = 1.0f - halfSwing;
+        ((nSPCreatureAnim::RetailDynamicsFoot&)foot).AdvancePhase(group.f9c);
+        FootCreature_009d6700* const creature = (FootCreature_009d6700*)foot.iC8;
+        if (creature->mBodies[foot.i58].mBlend <= 0.0f) {
+            const FootBody_009d6700& body = creature->mBodies[foot.i58];
+            (checkerlib::vector_3&)foot.f00 = ScaleVec3(body.mPosition, 1.0f / Max(g_14479b0, creature->mScale));
+            (checkerlib::vector_4&)foot.f24 = body.mOrientation;
+        } else {
+            ((Ent&)foot).Fn5f10((Ent*)&group, f64, (const nSPCreatureAnim::Vec3Copy_009cfa90&)f4c);
         }
     }
 
-    int m = (int)((p28 - p24) / 0x108);
-    if (m != 0) {
-        char* s = p24;
-        for (int i = 0; i < m; ++i, s += 0x108) {
-            SA* sa = (SA*)s;
-            char* e = p10 + sa->iC4 * 0x104;
-            float f = (*(float*)(e + 0x8c) * sa->f78) * 0.5f;
-            sa->f100 = f;
-            sa->f104 = DAT_01485720 - f;
-            ((nSPCreatureAnim::RetailDynamicsFoot*)sa)->AdvancePhase(*(float*)(e + 0x9c));
-            char* obj = *(char**)(sa->iC8);
-            char* g = *(char**)(obj + 0x2e4) + sa->i58 * 0x2bc;
-            if (*(float*)(g + 0x4c) > 0.0f) {
-                sa->FUN_009d5f10(e, f64, f4c, f50, f54);
-            } else {
-                float d = *(float*)(obj + 0x70);
-                if (!(d > 1e-6f))
-                    d = 1e-6f;
-                float inv = DAT_01485720 / d;
-                sa->f00 = inv * *(float*)(g + 0x7c);
-                sa->f04 = *(float*)(g + 0x80) * inv;
-                sa->f08 = *(float*)(g + 0x84) * inv;
-                sa->f24 = *(float*)(g + 0x8c);
-                sa->f28 = *(float*)(g + 0x90);
-                sa->f2c = *(float*)(g + 0x94);
-                sa->f30 = *(float*)(g + 0x98);
-            }
-        }
-    }
-
-    if (n != 0) {
-        char* p = p10;
-        for (int i = 0; i < n; ++i, p += 0x104) {
-            Elem104* e = (Elem104*)p;
-            float v = e->fa0 + e->f9c;
-            e->f9c = v - (float)floor((double)v);
-        }
+    for (uint32_t i = 0; i < numGroups; ++i) {
+        Elem104& group = ((Elem104*)p10)[i];
+        const float phase = group.fa0 + group.f9c;
+        group.f9c = phase - floorf(phase);
     }
 }
 

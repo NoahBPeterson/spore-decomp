@@ -117,4 +117,4 @@
 ../src/game/SPCreatureAnim/creature.cpp  ??4creature_body_static_data_s009b_3e40@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b3e40  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ??4creature_body_wiggle_instance_data@nSPCreatureAnim@@QAEAAU01@ABU01@@Z  009b4230  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPCreatureAnim/creature.cpp  ?FUN_009b8720@creature_instance_data_s009b_8720@nSPCreatureAnim@@QAEXM@Z  009b8720  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPCreatureAnim/creature.cpp  ?CalcRootGoalRotDelta@creature_instance_data_s009b_97c0@@QAE?AURotation_009b97c0@@PAPAHPAD@Z  009b97c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPCreatureAnim/creature.cpp  ?CalcRootGoalRotDelta@creature_instance_data@nSPCreatureAnim@@QAE?AVvector_4@checkerlib@@PAUdynamics_root@2@PAVdynamics_phasegroup@2@@Z  009b97c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
