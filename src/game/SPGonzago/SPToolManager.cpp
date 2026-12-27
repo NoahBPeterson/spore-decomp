@@ -1226,7 +1226,7 @@ union cAccessor {
 class cSPToolManager_s0105_0bb0 {
 public:
     uint32_t __thiscall PlayerUseToolStart(cSPToolData* pTool, float* pPos, uint32_t p3);  // 0x01050bb0 (cSPToolManager::PlayerUseToolStart)
-    uint8_t  __thiscall PlayerUseToolUpdate(cSPToolData* pTool, float* pPos, uint32_t p3);  // 0x01051090 (cSPToolManager::PlayerUseToolUpdate)
+    uint8_t  __thiscall PlayerUseToolUpdate(cSPToolManager_s0105_0070* pTool, const cSPVector3* pPosition, int nParam);  // 0x01051090 (cSPToolManager::PlayerUseToolUpdate)
     Key3*    __thiscall GetRandomDiscoverableTool(Key3* pOut);  // 0x010513a0 (cSPToolManager::GetRandomDiscoverableTool)
 };
 // ---- items of slice s01050bb0 end
@@ -4055,73 +4055,71 @@ uint32_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolStart(cSPToolData* p
     return 0;
 }
 
-// @ 0x01051090
-uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolData* pTool, float* pPos, uint32_t p3)
+struct DistObj;
+bool FUN_0102aec0(DistObj* pTool, Vec3* pFrom, Vec3* pTo);             // 0x0102aec0
+static inline float EnergyOf_01051090(void* p) { return ((cSpaceGame*)p)->m7f4; }
+// The player's ship as the player's inventory keeps it.
+struct cShip_01051090 {
+    uint8_t mPad00[0x34];
+    SP::cSpatialObject mSpatial;                                        // +0x34
+};
+static inline bool IsAimedAtShip_01051090(const cSPToolManager_s0105_0070* pTool) { const unsigned int n = pTool->m174; unsigned char r = (n >> 16) & 1; return r; }
+static inline float RangeOf_01051090(const cSPToolManager_s0105_0070* pTool) { return pTool->m1a8; }
+static inline cSPVector3 SumOf_01051090(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+// The middle of a bounding box.
+static inline cSPVector3 CenterOf_01051090(const cSPBoundingBox& box)
 {
-    uint8_t result = 0;
+    const cSPVector3 sum(SumOf_01051090(box.mMin, box.mMax));
+    return cSPVector3(sum.x * 0.5f, sum.y * 0.5f, sum.z * 0.5f);
+}
 
-    if (pTool == 0) return result;
+// What the simulator holds for a tool: a ship or the object under the cursor.
+static inline SP::cCombatant* GetTargetOf_01051090(bool bShip)
+{
+    if (bShip)
+        return (SP::cCombatant*)((tHost_s00ff_c2d0*)GetUFOSimulator())->FUN_00ffc2d0();
+    return (SP::cCombatant*)((cEmpire_s00c3_0cb0*)GetUFOSimulator())->FUN_00c30cb0();
+}
 
-    if (pTool->m080 == 0 && ((tHost*)((char*)pTool + 0xc8))->FUN_00feba90() == 0)
-        return result;
+// @ 0x01051090
+uint8_t __thiscall cSPToolManager_s0105_0bb0::PlayerUseToolUpdate(cSPToolManager_s0105_0070* pTool, const cSPVector3* pPosition, int nParam)
+{
+    uint8_t bResult = 0;
+    if (pTool && (pTool->m80 || pTool->mTimerC8.IsRunning())) {
+        SP::cEmpire* pEmpire = SP::GetPlayerEmpire();
+        if (!pEmpire)
+            return false;
 
-    void* pEmpire = SP::GetPlayerEmpire();
-    if (pEmpire == 0) return result;
+        if (((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->IsInContext()
+            && ((cEmpire_s00c3_0cb0*)pEmpire)->FUN_00c30cb0() >= ((int (__fastcall*)(void*))&GetUseCost)(pTool)
+            && EnergyOf_01051090(((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory()) >= RangeOf_01051090(pTool)
+            && ((SpaceGame_s00c3_7170*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory())->testA()) {
+            cSPVector3 position(*pPosition);
 
-    if (((tHost*)pTool)->FUN_0104cb70() != 0) {
-        uint32_t have = ((tHost*)pEmpire)->FUN_00c30cb0();
-        uint32_t cost = ((tHost*)pTool)->GetUseCost();
-        if (cost <= have) {
-            cSpaceGame* pInv = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
-            if (pTool->m1a8 <= pInv->m7f4) {
-                cSpaceGame* pInv2 = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
-                if (((SpaceGame_s00c3_7170*)pInv2)->testA() != 0) {
-                    RwVector3 pos;
-                    pos.x = pPos[0]; pos.y = pPos[1]; pos.z = pPos[2];
-
-                    void* pObj;
-                    if ((pTool->m174 & 0x10000) == 0) {
-                        pObj = (void*)((tHost*)GetUFOSimulator())->FUN_00c30cb0();
+            SP::cCombatant* pTarget = GetTargetOf_01051090(IsAimedAtShip_01051090(pTool));
+            if (pTarget) {
+                position = CenterOf_01051090(pTarget->AsSpatialObject()->GetWorldExtents());
+                bResult = ((cSPToolManager_s0105_0070*)this)->UseToolUpdate(pTool, (int)&position, -1, nParam);
+            } else {
+                pTool->m118 = 0;
+                cShip_01051090* pShipNoun = (cShip_01051090*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
+                if (FUN_0102aec0((DistObj*)pTool, (Vec3*)&pShipNoun->mSpatial.GetPosition(), (Vec3*)&position)) {
+                    if (((SP::cSPSpaceToolData_s0104_bcc0*)pTool)->FUN_0104bff0()) {
+                        position = ComputeToolEffectPosition(pShipNoun->mSpatial.GetPosition(), ((cSPToolData*)pTool)->m1cc * ((cSPToolData*)pTool)->m148);
+                        bResult = ((cSPToolManager_s0105_0070*)this)->UseToolUpdate(pTool, (int)&position, -1, nParam);
                     } else {
-                        pObj = (void*)((tHost*)GetUFOSimulator())->FUN_00ffc2d0();
+                        ((cSPToolManager_s0105_0070*)this)->UseToolStop(pTool);
+                        bResult = 0;
                     }
-
-                    if (pObj != 0) {
-                        void* v = ((void*(__thiscall*)(void*))VFN(pObj, 8))(pObj);
-                        float* pf = (float*)((void*(__thiscall*)(void*, RwVector3*))VFN(v, 0x6c))(v, &pos);
-                        pos.z = (pf[0] + pf[3]) * 0.5f;
-                        pos.x = (pf[4] + pf[1]) * 0.5f;
-                        pos.y = (pf[5] + pf[2]) * 0.5f;
-                        result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
-                        return result;
-                    }
-
-                    if (pTool->m118 != 0) {
-                        void* pEff = pTool->m118;
-                        pTool->m118 = 0;
-                        ((void(__thiscall*)(void*))VFN(pEff, 0xc0))(pEff);
-                    }
-
-                    cSpaceGame* pInv2 = (cSpaceGame*)((SP::cSPSimulatorSpaceGame*)GetUFOSimulator())->GetPlayerInventory();
-                    float* q = (float*)((void*(__thiscall*)(void*))VFN(pInv2->mSub34, 0x2c))(pInv2->mSub34);
-                    if (FUN_0102aec0(pTool, q, (float*)&pos) == 0) {
-                        result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
-                        return result;
-                    }
-
-                    if (((tHost*)pTool)->FUN_0104bff0() != 0) {
-                        float* pf2 = (float*)((void*(__thiscall*)(void*))VFN(pInv2->mSub34, 0x2c))(pInv2->mSub34);
-                        *(cSPVector3*)&pos = ComputeToolEffectPosition(*(const cSPVector3*)pf2, pTool->m1cc * pTool->m148);
-                        result = (uint8_t)((tHost*)this)->FUN_010504a0(pTool, &pos, 0xffffffff, p3);
-                        return result;
-                    }
+                } else {
+                    bResult = ((cSPToolManager_s0105_0070*)this)->UseToolUpdate(pTool, (int)&position, -1, nParam);
                 }
             }
+        } else {
+            ((cSPToolManager_s0105_0070*)this)->UseToolStop(pTool);
         }
     }
-
-    ((tHost*)this)->FUN_0104fa90(pTool);
-    return result;
+    return bResult;
 }
 
 // @ 0x010513a0

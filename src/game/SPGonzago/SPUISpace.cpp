@@ -73,6 +73,8 @@ using SP::cViewer;
 #include "SP/PropertyHelpers.h"
 #include "EA/Variant.h"
 #include "Spui/cUIHints.h"
+#include "eastl/vector_map_search.h"
+#include "eastl/wide_string.h"
 #include "Spui/cSPUICursorManager.h"
 #include "SP/DirtyState.h"
 #include "cSPUILayoutManager.h"
@@ -1064,7 +1066,11 @@ struct cHud { u8 IsShown(); };
 struct cMission {
     u8    IsActive();                          // 0xc44c80
     void* GetModel() { return (void*)((const ::SP::cSPMission*)this)->GetSourcePlanet(); }                          // 0xc45ce0
+    u8    pad000[0x17c];
+    u32   m17c;                                // +0x17c
 };
+struct cMissionList_s0106_a0a0 { cMission** mpBegin; cMission** mpEnd; };
+void __stdcall FUN_01068800(EA::UTFWin::IWindow* layout, u32 index, void* obj, u32 unused);
 struct cMissionManager { void** GetMissionList() { return (void**)((::cSPMissionManager_s00fe_d430*)this)->GetMissionList(); } };  // 0xfedd50
 struct cBannerSort { void* SortBanners() { return (void*)((::cBioElemSort*)this)->SortBanners(); } };           // 0xb8de30
 struct cCivData { void** GetCities(void* a, void* b); void** GetCities() { return (void**)&((const ::SP::cCivData*)this)->GetCities(); } };
@@ -1115,14 +1121,14 @@ public:
     u8            pad25c[0x478 - 0x25c];
     cString       mTooltipText;    // +0x478
     u8            pad48c[0x598 - 0x48c];
-    void*         mGlowInfoList;   // +0x598
+    EA::UTFWin::IWindow* mGlowInfoList;   // +0x598
     u8            pad59c[0x5cc - 0x59c];
     u32           mDial;           // +0x5cc
     u8            m5d0;            // +0x5d0
     u8            m5d1;            // +0x5d1
     u8            m5d2;            // +0x5d2
 
-    u32   UpdateMissionRollover(u32 a0, u32 a1, u32 a2, u32 a3);  // 0x0106a0a0 (cSPUISpace::UpdateMissionRollover)
+    EA::UTFWin::IWindow* UpdateMissionRollover(u32 starID, void* pPlanet, float x, float bottom);  // 0x0106a0a0 (cSPUISpace::UpdateMissionRollover)
     void  FUN_0106a280();  // 0x0106a280 (cSPUISpace::FUN_0106a280)
     void  UpdateActivePlanetInfo();  // 0x0106a4e0 (cSPUISpace::UpdateActivePlanetInfo)
     void  UpdateCommButtons(void* outState, void* outColor);  // 0x0106a7b0 (cSPUISpace::UpdateCommButtons)
@@ -1516,7 +1522,9 @@ public:
     uint32_t       pad26c_27c[4];                 // 0x26c .. 0x27b
     uint32_t*      mpSortedBegin;                 // 0x27c
     uint32_t*      mpSortedEnd;                   // 0x280
-    uint32_t       pad284_594[0xc4];              // 0x284 .. 0x593
+    uint32_t       pad284_2a0[7];                 // 0x284 .. 0x29f
+    uint32_t       mToolCursors[3];               // 0x2a0, the head of a cToolCursorMap
+    uint32_t       pad2ac_594[0xba];              // 0x2ac .. 0x593
     IWindow*       mpActiveWindow;                // 0x594
     uint32_t       pad598_5a8[4];                 // 0x598 .. 0x5a7
     IWindow*       mpTipWindow;                   // 0x5a8
@@ -2929,9 +2937,6 @@ struct cSpaceGame_s0106_5c30 {
 };
 struct StarMgr_s0106_5c30 {
     void* GetEmpireByID(uint id) { return (void*)((::cStarManager_s00ba_8830*)this)->GetEmpireByID(id); } // 0x00ba9370
-};
-struct cEmpire_s0106_5c30 {
-    char IsScannable();       // 0x00c30910
 };
 struct SimSpaceGame {
     void* GetPlayerInventory() { return ((::SP::cSPSimulatorSpaceGame*)this)->GetPlayerInventory(); } // 0x00a1ad60
@@ -7346,7 +7351,7 @@ __declspec(noinline) EA::ResourceMan::Key FUN_01065f00(void* planet)
     case 5: {
         ::SP::cEmpire* const pEmpire = (::SP::cEmpire*)((::cStarManager_s00ba_8830*)::SP::StarManager())->GetEmpireByID(
             (uint)((::SP::cGameNounManager*)((cPlanet_s0106_5c30*)planet)->Project())->GetAvatar());
-        if (!((cEmpire_s0106_5c30*)pEmpire)->IsScannable() && pEmpire != ::SP::GetPlayerEmpire())
+        if (!((::cEmpire*)pEmpire)->FUN_00c30910() && pEmpire != ::SP::GetPlayerEmpire())
             return *(const EA::ResourceMan::Key*)&kUnscannableSpeciesKey;
     }
     case 2:
@@ -9261,65 +9266,48 @@ __declspec(noinline) void SP::cSPUISpace_s0106_91e0::FUN_01069aa0()
 }
 
 // @ 0x0106a0a0
-u32 cSPUISpace_s0106_a0a0::UpdateMissionRollover(u32 a0, u32 a1, u32 a2, u32 a3)
+EA::UTFWin::IWindow* cSPUISpace_s0106_a0a0::UpdateMissionRollover(u32 starID, void* pPlanet, float x, float bottom)
 {
-    void* nm = SP::GonzagoSystem();
-    u8 bl = ((cNounManager*)nm)->FUN_00b5ca60();
-    void* gl = mGlowInfoList;
-    VCallV2u(gl, 0xf0, 0x1c22446, 1);
+    const u8 bHidden = ((cNounManager*)SP::GonzagoSystem())->FUN_00b5ca60();
+    mGlowInfoList->GetChild(0x1c22446, true);
     int count = 0;
-    u8 any = 0;
-    if (bl == 0) {
-        void* mm = SP_GetMissionManager();
-        void** list = ((cMissionManager*)mm)->GetMissionList();
-        void** it = (void**)list[0];
-        void** end = (void**)list[1];
-        if (it != end) {
-            do {
-                cMission* m = (cMission*)*it;
-                if (m->IsActive() != 0 && *(u32*)((char*)m + 0x17c) == 0) {
-                    void* model = m->GetModel();
-                    if (model != 0) {
-                        int ok = 0;
-                        if (a1 != 0 && a1 == (u32)model) ok = 1;
-                        else if (a2 != 0 &&
-                                 a2 == (u32)((cBannerSort*)((char*)model + 0x13c))->SortBanners()) ok = 1;
-                        if (ok && count < 3) {
-                            any = 1;
-                            FUN_01068800((u32)gl, (void*)m, 1);
-                            count++;
+    bool bAny = false;
+    if (!bHidden) {
+        cMissionList_s0106_a0a0* pList = (cMissionList_s0106_a0a0*)((cMissionManager*)SP_GetMissionManager())->GetMissionList();
+        for (cMission **it = pList->mpBegin, **pEnd = pList->mpEnd; it != pEnd; ++it) {
+            cMission* pMission = *it;
+            if (pMission->IsActive() && pMission->m17c == 0) {
+                void* pSource = pMission->GetModel();
+                if (pSource != 0) {
+                    if ((pPlanet != 0 && pPlanet == pSource) ||
+                        (starID != 0 && starID == (*(cBioElemSort**)((char*)pSource + 0x13c))->SortBanners())) {
+                        if (count < 3) {
+                            bAny = true;
+                            ((void (__thiscall*)(void*, EA::UTFWin::IWindow*, u32, void*, u32))&::FUN_01068800)(this, mGlowInfoList, count, pMission, 1);
+                            ++count;
                         }
                     }
                 }
-                it++;
-            } while (it != end);
-            if (any != 0) {
-                VCallV2f_s0106_a0a0(gl, 0x64, *(float*)&a3, 0.0f);
-                float* p = (float*)VCallP0(gl, 0x34);
-                float v[4];
-                v[0] = p[0];
-                v[1] = p[1];
-                v[2] = p[2];
-                v[3] = *(float*)&a1;
-                int n = count * 0x22;
-                if (n < 0) v[3] = (float)n + DAT_013f4fd0;
-                VCallV1p(gl, 0x60, v);
             }
         }
+        if (bAny) {
+            mGlowInfoList->SetPosition(x, 0.0f);
+            const EA::RectT<float>& old = mGlowInfoList->GetArea();
+            EA::RectT<float> area;
+            area.mLeft = old.mLeft;
+            area.mTop = old.mTop;
+            area.mRight = old.mRight;
+            area.mBottom = bottom;
+            area.mTop = bottom - (float)(u32)(count * 68);
+            mGlowInfoList->SetArea(area);
+        }
     }
-    if (count < 3) {
-        u32 id = (u32)(count + 0x1c2245) << 4;
-        int n = 3 - count;
-        do {
-            void* w = VCallP2(gl, 0xf0, id, 1);
-            VCallV2u(w, 0x7c, 1, 0);
-            id += 0x10;
-            n--;
-        } while (n != 0);
-    }
-    VCallV2u(gl, 0x7c, 1, (u32)any);
-    if (any == 0) return 0;
-    return (u32)mGlowInfoList;
+    for (int i = count; i < 3; ++i)
+        mGlowInfoList->GetChild((i + 0x1c2245) << 4, true)->SetFlag(1, false);
+    mGlowInfoList->SetFlag(1, bAny);
+    if (!bAny)
+        return 0;
+    return mGlowInfoList;
 }
 
 // @ 0x0106a280
@@ -10157,15 +10145,127 @@ __declspec(noinline) void cSPUISpace_s0106_da70::FUN_0106dd10(uint32_t index, ui
         mpIdsBegin[index] = value;
 }
 
+struct CursorTableView {
+    bool AddCursor(uint32_t id, const wchar_t* name, bool load, int hotspotX, int hotspotY);   // 0x00802050
+};
+// The four cursors of a space tool, by the tool's id: the table at cSPUISpace +0x2a0.
+struct cToolCursors {
+    uint32_t mCursors[4];
+};
+struct cToolCursorMap {
+    struct true_type {};
+    struct value_type {
+        uint32_t     first;
+        cToolCursors second;
+        value_type(const uint32_t& key) : first(key), second() {}
+    };
+    struct node_type {
+        uint32_t     first;                                   // +0x00
+        cToolCursors second;                                  // +0x04
+        node_type*   mpNext;                                  // +0x14
+    };
+    struct iterator {
+        node_type*  mpNode;
+        node_type** mpBucket;
+        iterator(node_type* node, node_type** bucket) : mpNode(node), mpBucket(bucket) {}
+        iterator(node_type** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+        iterator(const iterator& x) : mpNode(x.mpNode), mpBucket(x.mpBucket) {}
+    };
+    struct insert_return_type {
+        iterator first;
+        bool     second;
+    };
+    uint32_t    mFunctors;                                    // +0x00
+    node_type** mpBucketArray;                                // +0x04
+    uint32_t    mnBucketCount;                                // +0x08
+
+    __declspec(noalias) insert_return_type DoInsertValue(const value_type& value, true_type);   // 0x00fe4300
+    insert_return_type insert(const value_type& value) { return DoInsertValue(value, true_type()); }
+    node_type* DoFindNode(node_type* node, const uint32_t& key) const
+    {
+        for (; node; node = node->mpNext)
+            if (key == node->first)
+                return node;
+        return 0;
+    }
+    __forceinline iterator find(const uint32_t& key)
+    {
+        const uint32_t c = key;
+        const uint32_t n = c % mnBucketCount;
+        node_type* const node = DoFindNode(mpBucketArray[n], key);
+        return node ? iterator(node, mpBucketArray + n) : iterator(mpBucketArray + mnBucketCount);
+    }
+    __forceinline cToolCursors& operator[](const uint32_t& key)
+    {
+        node_type* const found = find(key).mpNode;
+        if (found != mpBucketArray[mnBucketCount])
+            return found->second;
+        const insert_return_type result = insert(value_type(key));
+        return result.first.mpNode->second;
+    }
+};
+// What AddCursors reads of a tool strategy.
+struct cToolStrategyInfo {
+    uint32_t           pad00[4];
+    uint32_t           mToolID;                               // +0x10
+    uint32_t           pad14[3];
+    SP::cPropertyList* mpProperties;                          // +0x20
+};
+struct cStrategyTableIterator {
+    EaHashNode*  mpNode;
+    EaHashNode** mpBucket;
+
+    cStrategyTableIterator(EaHashNode* node, EaHashNode** bucket) : mpNode(node), mpBucket(bucket) {}
+    cStrategyTableIterator(EaHashNode** bucket) : mpNode(*bucket), mpBucket(bucket) {}
+    cStrategyTableIterator(const cStrategyTableIterator& it) : mpNode(it.mpNode), mpBucket(it.mpBucket) {}
+    cStrategyTableIterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+    static __forceinline cStrategyTableIterator begin(const HashView& table)
+    {
+        EaHashNode** pBucket = table.mpBuckets;
+        EaHashNode*  pNode = *pBucket;
+        if (pNode == 0) {
+            ++pBucket;
+            while (*pBucket == 0)
+                ++pBucket;
+            pNode = *pBucket;
+        }
+        return cStrategyTableIterator(pNode, pBucket);
+    }
+    static __forceinline cStrategyTableIterator end(const HashView& table) { return cStrategyTableIterator(table.mpBuckets + table.mnBuckets); }
+};
+namespace SP { extern "C" bool GetPropertyAsString16(cPropertyList const* list, unsigned int key, eastl::basic_string<wchar_t, eastl::allocator>* out) throw(...); }   // 0x006a1400
+
 // @ 0x0106e020
 void cSPUISpace_s0106_da70::AddCursors()
 {
-    uint32_t i;
+    CursorTableView* const pCursors = (CursorTableView*)SP::CursorManager();
+    pCursors->AddCursor(0x57f997d, L"cursor-comm", true, 0, 0);
+    pCursors->AddCursor(0x64e9c00, L"cur-planner", true, 0, 0);
 
-    for (i = 0; i < (uint32_t)(mpIdsEnd - mpIdsBegin); ++i) {
-        if (mpIdsBegin[i] == m23c) {
-            mpIdsBegin[i] = mpIdsBegin[(i + 1) % (uint32_t)(mpIdsEnd - mpIdsBegin)];
-        }
+    uint32_t cursorID = 0x682100e;
+    for (cStrategyTableIterator it = cStrategyTableIterator::begin(mHash25c), itEnd = cStrategyTableIterator::end(mHash25c); it.mpNode != itEnd.mpNode; ++it) {
+        const cToolStrategyInfo* const pStrategy = (const cToolStrategyInfo*)it.mpNode->mpValue;
+        SP::cPropertyList* const pProperties = pStrategy->mpProperties;
+        cToolCursors& cursors = (*(cToolCursorMap*)mToolCursors)[pStrategy->mToolID];
+        eastl::wide_string name;
+        SP::GetPropertyAsString16(pProperties, 0xd68ff7f9, &name);
+        pCursors->AddCursor(cursorID, name.c_str(), true, 0, 0);
+        cursors.mCursors[0] = cursorID++;
+        SP::GetPropertyAsString16(pProperties, 0x13f757c6, &name);
+        pCursors->AddCursor(cursorID, name.c_str(), true, 0, 0);
+        cursors.mCursors[1] = cursorID++;
+        SP::GetPropertyAsString16(pProperties, 0xf9eff5f, &name);
+        pCursors->AddCursor(cursorID, name.c_str(), true, 0, 0);
+        cursors.mCursors[2] = cursorID++;
+        SP::GetPropertyAsString16(pProperties, 0x907f042a, &name);
+        pCursors->AddCursor(cursorID, name.c_str(), true, 0, 0);
+        cursors.mCursors[3] = cursorID++;
     }
 }
 
@@ -10198,46 +10298,57 @@ cSPUISpace_s0106_da70::cSPUISpace_s0106_da70()
     mToolStrategies.mpBuckets = (EaHashNode**)eastl::gpEmptyBucketArray;
 }
 
+struct IToolStrategy_s0106_e3e0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20();
+    virtual void Activate();     // +0x24
+    virtual void Deactivate();   // +0x28
+};
+// A walk over the strategies equal_range finds for one tool window.
+struct ToolStrategyIterator {
+    EaHashNode*  mpNode;
+    EaHashNode** mpBucket;
+
+    ToolStrategyIterator(const eastl::hashtable_iterator& it) : mpNode((EaHashNode*)it.mpNode), mpBucket((EaHashNode**)it.mpBucket) {}
+    ToolStrategyIterator& operator++()
+    {
+        mpNode = mpNode->mpNext;
+        while (mpNode == 0)
+            mpNode = *++mpBucket;
+        return *this;
+    }
+};
+static inline bool HasSorted(uint32_t* pBegin, uint32_t* pEnd, uint32_t id) { return pEnd != eastl::find_sorted(pBegin, pEnd, id, eastl::less<uint32_t>()); }
+static inline IWindow* AsButton(IWindow* pWindow) { return pWindow ? pWindow->v0c(0x8ed27e7a) : 0; }
+
 // @ 0x0106e3e0
 __declspec(noinline) void cSPUISpace_s0106_da70::ToggleToolUI(uint32_t id)
 {
-    IWindow* pPanel = mpGlobalUI->FindWindowByID(0x453ef531);
-
-    if (pPanel)
-        pPanel = pPanel->v0c(0x8ed27e7a);
-    pPanel->v28(4, true);
-
+    AsButton(mpGlobalUI->FindWindowByID(0x453ef531))->v28(4, true);
     UpdateStarMapFilters();
 
-    if (id == m23c)
-        return;
+    if (id != m23c) {
+        if (m23c != 0) {
+            eastl::hashtable_range range;
+            ((Hashtable_s0106_cab0*)&mHash25c)->equal_range(&range, m23c);
+            for (ToolStrategyIterator it(range.first); it.mpNode != (EaHashNode*)range.second.mpNode; ++it)
+                ((IToolStrategy_s0106_e3e0*)it.mpNode->mpValue)->Deactivate();
+            ((IWindow*)((::GlobalUI*)mpGlobalUI)->FindWindowByID((void*)m23c))->v7c(true, false);
+            AsButton(mpGlobalUI->FindWindowByID(m23c - 0x10))->v28(4, false);
+        }
+        m23c = id;
+        if (m23c != 0) {
+            mpGlobalUI->FindWindowByID(m23c)->v7c(true, true);
+            AsButton(mpGlobalUI->FindWindowByID(m23c - 0x10))->v28(4, true);
+            eastl::hashtable_range range;
+            ((Hashtable_s0106_cab0*)&mHash25c)->equal_range(&range, m23c);
+            for (ToolStrategyIterator it(range.first); it.mpNode != (EaHashNode*)range.second.mpNode; ++it)
+                ((IToolStrategy_s0106_e3e0*)it.mpNode->mpValue)->Activate();
+        }
+        typedef void (cSPUISpace_s0106_a0a0::*tShowSorted)(bool);
+        (((cSPUISpace_s0106_a0a0*)this)->*(tShowSorted)&cSPUISpace_s0106_a0a0::FUN_0106aa10)(HasSorted(mpSortedBegin, mpSortedEnd, m23c));
 
-    if (m23c != 0) {
-        IWindow* pOld;
-
-        pOld = mpGlobalUI->FindWindowByID(m23c);
-        pOld->v7c(true, false);
-        pOld = mpGlobalUI->FindWindowByID(m23c - 0x10);
-        if (pOld)
-            pOld = pOld->v0c(0x8ed27e7a);
-        pOld->v28(4, false);
     }
-
-    m23c = id;
-
-    if (id != 0) {
-        IWindow* pNew;
-
-        pNew = mpGlobalUI->FindWindowByID(id);
-        pNew->v7c(true, true);
-        pNew = mpGlobalUI->FindWindowByID(id - 0x10);
-        if (pNew)
-            pNew = pNew->v0c(0x8ed27e7a);
-        pNew->v28(4, true);
-    }
-
-    FUN_0106aa10(mpSortedEnd != mpSortedBegin &&
-                 m23c <= mpSortedEnd[-1]);
 }
 
 // @ 0x0106e5e0

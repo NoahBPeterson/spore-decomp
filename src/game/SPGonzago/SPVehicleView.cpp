@@ -26,6 +26,7 @@ extern uint32_t kEffectId44;                                 // 0x015a8a44
 #include "SP/cPropertyManager.h"
 #include "SP/cSpatialObject.h"
 #include "SP/cVehicle.h"
+#include "EA/Swarm/cIVisualEffect.h"
 #include "rw/math/vpu/Quaternion.h"
 #include "rw/math/fpu/VectorTemplates.h"
 #include "SP/GameMode.h"
@@ -404,7 +405,7 @@ public:
     void* __thiscall FUN_00e94d10(void* param_1);
     void  __thiscall SpawnCargoEffect(void* vehicle);  // 0x00e94e50
     void  __thiscall UpdateTowedItem(void* param_2, void* param_3, unsigned int param_4, char param_5);  // 0x00e94f30 (cVehicleView::UpdateTowedItem)
-    void  __thiscall ConnectBalloonString(void* param_2, void* param_3);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
+    void  __thiscall ConnectBalloonString(SP::cVehicle* vehicle, EA::Swarm::cIVisualEffect* effect);  // 0x00e953a0 (cVehicleView::ConnectBalloonString)
 };
 // ---- items of slice s00e94b60 end
 
@@ -935,7 +936,7 @@ public:
     void UpdateTowedItem(CStub* vehicle, IVisualEffect* effect, unsigned int deltaTimeMS, bool tethered) {
         View()->UpdateTowedItem(vehicle, effect, deltaTimeMS, tethered);
     }
-    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon) { View()->ConnectBalloonString(vehicle, balloon); }
+    void ConnectBalloonString(CStub* vehicle, IVisualEffect* balloon) { View()->ConnectBalloonString((SP::cVehicle*)vehicle, (EA::Swarm::cIVisualEffect*)balloon); }
     ::cVehicleView_s00e9_4b60* View() { return (::cVehicleView_s00e9_4b60*)this; }
 
     char             _pad40[0x58 - 0x40];
@@ -1297,65 +1298,108 @@ __declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::UpdateTowedItem(vo
     ((void(__thiscall*)(void*, void*))VFN(param_2, 0x18))(param_2, &xf);
 }
 
-// @ 0x00e953a0
-__declspec(noinline) void __thiscall cVehicleView_s00e9_4b60::ConnectBalloonString(void* param_2, void* param_3)
-{
-    void* piVar6 = (void*)((char*)param_2 + 0x34);
+struct cc4160_vec {  // defined in SPGonzago/SPWeaponsView.cpp
+    // noalias promises more than insert keeps (it may move the list to new memory), but the callers only use the list
+    // through this object, so they never see a stale pointer; 0x00e953a0 needs it for its registers.
+    __declspec(noalias) void insert(float* pos, const float* value);        // 0x00cc4160
+};
+extern const float kPointEightFive;                     // 0x013f6a20
+extern const float kSixteenth;                          // 0x013f115c
+extern const float kEighth;                             // 0x01486d94
+extern const float kVectorEpsilon;                      // 0x013ec4b8
 
-    if (((uint8_t(__thiscall*)(void*))VFN(piVar6, 0x48))(piVar6) == 0) return;
-
-    float* pfVar3 = (float*)((void*(__thiscall*)(void*))VFN(piVar6, 0x2c))(piVar6);
-    float fStack_13c = pfVar3[0];
-    float fStack_138 = pfVar3[1];
-    float fStack_134 = pfVar3[2];
-
-    int iVar4 = ((int(__thiscall*)(void*))VFN(piVar6, 0x68))(piVar6);
-    float fStack_130 = *(float*)(iVar4 + 0x14) * 0.85f;
-
-    void* uVar5 = ((void*(__thiscall*)(void*))VFN(piVar6, 0x30))(piVar6);
-    float afM[6];
-    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)afM,
-                              *(const rw::math::fpu::QuaternionTemplate<float, 0>*)uVar5);
-
-    float fStack_128 = afM[1] * fStack_130 + fStack_138;
-    float fStack_124 = afM[2] * fStack_130 + fStack_134;
-    float fStack_12c = afM[0] * fStack_130 + fStack_13c;
-
-    float fStack_110 = (mb4 - fStack_128) * 0.0625f;
-    float fStack_114 = (mbc - fStack_12c) * 0.0625f;
-    float fStack_10c = (mb8 - fStack_124) * 0.0625f;
-
-    float fStack_118 = 1.0f / sqrtf((fStack_12c * fStack_12c + (fStack_124 * fStack_124 + fStack_128 * fStack_128)) + 1e-08f);
-    float fStack_120 = fStack_118 * fStack_12c;
-    float fStack_11c = fStack_128 * fStack_118;
-    fStack_118 = fStack_118 * fStack_124;
-
-    float pts[51];
-    int n = 0;
-    float fStack_130b = 0.0f;
-    do {
-        float fPrev = fStack_130b;
-        fStack_130b = (float)((8.0f - (float)(int)fStack_130b) < 0 ? -((8.0f - (float)(int)fStack_130b)) : (8.0f - (float)(int)fStack_130b)) * 0.125f;
-        float fVar7 = 1.0f - fStack_130b * fStack_130b;
-        fStack_13c = fStack_12c - fStack_120 * fVar7;
-        fStack_138 = fStack_128 - fStack_11c * fVar7;
-        fStack_134 = fStack_124 - fStack_118 * fVar7;
-
-        pts[n++] = fStack_13c;
-        pts[n++] = fStack_138;
-        pts[n++] = fStack_134;
-
-        fStack_12c = fStack_12c + fStack_114;
-        fStack_128 = fStack_128 + fStack_110;
-        fStack_124 = fStack_124 + fStack_10c;
-        fStack_130b = (float)((int)fPrev + 1);
-    } while ((int)fStack_130b < 0x11);
-
-    ((void(__thiscall*)(void*, int, void*, int))VFN(param_3, 0x44))(param_3, 0xd, pts, 0x33);
-
-    if (fStack_114 != 0.0f) {
-        operator delete[]((void*)0);
+namespace balloon_string {
+// eastl::fixed_vector with an overflow allocator
+template <typename T, int nodeCount> class tPointList {
+public:
+    tPointList()
+    {
+        mpPoolBegin = mBuffer;
+        mpEnd = mBuffer;
+        mpBegin = mBuffer;
+        mpCapacity = mBuffer + nodeCount;
     }
+    ~tPointList()
+    {
+        if (mpBegin && mpBegin != mpPoolBegin)
+            operator delete[](mpBegin);
+    }
+    const T* data() const { return mpBegin; }
+    void push_back(const T& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) T(value);
+        else
+            ((cc4160_vec*)this)->insert(mpEnd, &value);
+    }
+
+private:
+    T*       mpBegin;                                   // +0x00
+    T*       mpEnd;                                     // +0x04
+    T*       mpCapacity;                                // +0x08
+    uint32_t mOverflowAllocator;                        // +0x0c
+    T*       mpPoolBegin;                               // +0x10
+    uint32_t mPad14;                                    // +0x14
+    T        mBuffer[nodeCount];                        // +0x18
+};
+
+struct cVisibleObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual bool GetIsVisible();                        // +0x48 (our name)
+};
+
+const int kNumPoints = 17;
+const int kStringPointsParam = 13;
+
+inline cSPVector3 Scaled(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 Difference(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline void Add(cSPVector3& r, const cSPVector3& v) { r.x += v.x; r.y += v.y; r.z += v.z; }
+inline void Subtract(cSPVector3& r, const cSPVector3& v) { r.x -= v.x; r.y -= v.y; r.z -= v.z; }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    float sum = v.y * v.y;
+    sum += v.z * v.z;
+    sum += v.x * v.x;
+    const float scale = 1.0f / sqrtf(sum + kVectorEpsilon);
+    return cSPVector3(scale * v.x, scale * v.y, scale * v.z);
+}
+}
+
+// @ 0x00e953a0
+// Draws the string from the top of the vehicle to the balloon it tows, bulging away from the planet in the middle.
+void cVehicleView_s00e9_4b60::ConnectBalloonString(SP::cVehicle* vehicle, EA::Swarm::cIVisualEffect* effect)
+{
+    using namespace balloon_string;
+    SP::cSpatialObject* const spatial = (SP::cSpatialObject*)((char*)vehicle + 0x34);
+    if (!((cVisibleObject*)spatial)->GetIsVisible())
+        return;
+
+    cSPVector3 top = spatial->GetPosition();
+    const float height = spatial->GetLocalExtents().mMax.z * kPointEightFive;
+    Matrix3 rotation;
+    SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)&rotation, (const rw::math::fpu::QuaternionTemplate<float, 0>&)spatial->GetOrientation());
+    Add(top, Scaled((const cSPVector3&)rotation.m[2], height));
+
+    tPointList<float, kNumPoints * 3> points;
+    const cSPVector3 step = Scaled(Difference((const cSPVector3&)mb4, top), kSixteenth);
+    cSPVector3 position = top;
+    const cSPVector3 up = Normalized(top);
+    for (int i = 0; i < kNumPoints; ++i) {
+        const float t = fabsf(8.0f - i) * kEighth;
+        const float bulge = 1.0f - t * t;
+        cSPVector3 point;
+        point = position;
+        Subtract(point, Scaled(up, bulge));
+        points.push_back(point.x);
+        points.push_back(point.y);
+        points.push_back(point.z);
+        position.x += step.x;
+        position.y += step.y;
+        position.z += step.z;
+    }
+    effect->SetFloatParams((EA::Swarm::cIVisualEffect::tFloatParamType)kStringPointsParam, points.data(), kNumPoints * 3);
 }
 
 // @ 0x00e956f0

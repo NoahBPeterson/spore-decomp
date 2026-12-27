@@ -135,3 +135,6 @@
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?EstablishTradeRouteOrder_Tick@VehicleTree@SP@@YA_NPAUcVehicle_s00dc_a100@@HHHHPAUTradeMem@@HM@Z  00dca100  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc8f30@@YA_NPAUcVehicle_s8f30@@PAUVec3@@@Z  00dc8f30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?DoNothing_Tick@VehicleTree@SP@@YA_NPAX0000PAM0M@Z  00dc57a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?ConvertCityOrder_Activate@@YA_NPAUcVehicle@port_dcd930@@HHHHPAUState@2@@Z  00dcd930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?OnTick@cVehicleTicker@SP@@QAEX_K@Z  00dcedb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/SPVehicleBehaviorTree.cpp  ?FUN_00dc51c0@@YAXPAUObj@@0@Z  00dc51c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

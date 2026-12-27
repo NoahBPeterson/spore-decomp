@@ -12,7 +12,10 @@ extern "C" char g_1494378[];
 #include "SP/cGameNounManager.h"
 #include "EA/Trace/LogReporterVector.h"
 #include "SP/GameNounManagerHelpers.h"
-class StarMgr { public: void GetStarRecords(void*, void*, void*); };
+#include "SP/cStarManager.h"
+#include "SP/cPropertyList.h"
+#include "EA/Variant.h"
+#include <new>
 class cRewardTierOwner; extern cRewardTierOwner* gSimUniverse;
 class tU32Tree;
 struct C_00ae6970 {  // defined in SPGonzago/SPSimulatorSerialization.cpp
@@ -42,8 +45,6 @@ namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
 // unnamed retail callees and globals (address in the comment)
-static const float g_14853bc = 30.0f;      // 0x014853bc
-static const float g_13eb1bc = -1.0f;      // 0x013eb1bc
 uint32_t gLoyaltyBoostEntryType;      // 0x016da84c
 uint32_t gBioProtectionEntryType;      // 0x016da858
 extern uint32_t g_3f10658;      // 0x03f10658
@@ -61,7 +62,7 @@ struct Rec1021230 {
     void  f_00b962d0(void* src);         // 0x00b962d0
     void  f_00a17a70(void* a, void* b, void* c);// 0x00a17a70  rbtree insert
     struct InsertTag { char c; };
-    void  f_00a17a70(void* out, void* key, InsertTag t);// 0x00a17a70  rbtree insert (pair out, key, by-value tag)
+    __declspec(noalias) void  f_00a17a70(void* out, void* key, InsertTag t);// 0x00a17a70  rbtree insert (pair out, key, by-value tag)
     void* f_00d01790(int n);             // 0x00d01790
     void* f_00e012b0(unsigned id);       // 0x00e012b0
     void  f_00f13890();                  // 0x00f13890
@@ -71,7 +72,7 @@ struct Rec1021230 {
     void  f_0093a1a0(int units);         // 0x0093a1a0  Stopwatch::SetUnits
     void  f_00b32250(unsigned id);       // 0x00b32250  DecPauseGate
     void* f_008105b0(unsigned id, int b);// 0x008105b0  FindWindowByID
-    void* f_00c8b360();                  // 0x00c8b360  cStar::GetPosition (ecx only)
+    void  GetPosition();                 // 0x00c8b360  cStar::GetPosition (ecx only)
 };
 extern uint32_t g_3f10658;      // 0x03f10658
 #define VF(o, off)  (*(void**)(*(char**)(o) + (off)))
@@ -82,7 +83,17 @@ struct Vec {                    // eastl vector header; erased through the real 
     uint32_t mPad0c;            // +0x0c
     uint32_t mPad10;            // +0x10
 };
+struct RbIter {
+    void* mpNode;
+};
 struct Rbtree {                 // eastl set header
+    __forceinline void insert(const uint32_t& nKey)
+    {
+        char result[8];
+        ((Rec1021230*)this)->f_00a17a70(result, (void*)&nKey, Rec1021230::InsertTag());
+    }
+    RbIter begin() { RbIter it = { mNode2 }; return it; }
+    RbIter end() { RbIter it = { &mNode }; return it; }
     uint32_t mField00;          // +0x00
     void*    mNode;             // +0x04  (self-referential anchor)
     void*    mNode2;            // +0x08
@@ -95,9 +106,7 @@ struct Rbtree {                 // eastl set header
     uint32_t mField18;          // +0x18
     void Nuke() { ((WorldMapStorage*)this)->DoNukeSubtree((eastl::rbtree_node_base*)mRoot); }
 };
-struct RbIter {
-    void* mpNode;
-};
+
 struct cCachedEventData {
     void*    mpVtbl;            // +0x00
     // +0x04: an EA::Messaging::AutoHandler, spelled as its fields (the class declares a destructor this one never calls)
@@ -203,64 +212,86 @@ void cCachedEventData::RebuildInactivePlayersCache()
     }
 }
 
+struct T_00b962d0 { T_00b962d0& operator=(const T_00b962d0& x); };  // 0x00b962d0, the set's assignment
+namespace n00bb0ca0 {
+struct EAVec;
+struct StarGrid { void FUN_00bb1080(float* pPosition, void* pCriteria, EAVec* pStars); };   // 0x00bb1080
+}
+struct cGameNounManager_s00bb_9c00 { bool Flag(); };                // 0x00bb9c00
+struct cSelf_s00bb_9bd0 { bool FUN_00bb9bd0(); };                   // 0x00bb9bd0
+extern "C" __declspec(noalias) void __fastcall FUN_00aea5d0(char* self, int edx_unused, int a4, int a8);   // 0x00aea5d0, vector insert
+// A counted reference to a star, and the vector of them.
+struct tStarRef {
+    SP::cStarRecord* mpObject;
+    tStarRef(SP::cStarRecord* p) : mpObject(p) { if (mpObject) mpObject->AddRef(); }
+    tStarRef(const tStarRef& r) : mpObject(r.mpObject) { if (mpObject) mpObject->AddRef(); }
+    ~tStarRef() { if (mpObject) mpObject->Release(); }
+};
+struct tStarRefVector {
+    tStarRef* mpBegin;
+    tStarRef* mpEnd;
+    tStarRef* mpCapacity;
+    __forceinline void push_back(const tStarRef& star)
+    {
+        if (mpEnd < mpCapacity)
+            ::new ((void*)mpEnd++) tStarRef(star);
+        else
+            ((void (__thiscall*)(tStarRefVector*, tStarRef*, const tStarRef&))&FUN_00aea5d0)(this, mpEnd, star);
+    }
+};
+static __forceinline bool GetFloatProperty(const SP::cPropertyList* pList, uint32_t nKey, float& fValue)
+{
+    const EA::Variant* pProperty;
+    if (pList != 0 && pList->GetProperty(nKey, &pProperty) && pProperty->mTypeId == 0xd) {
+        fValue = *pProperty->GetFloat();
+        return true;
+    }
+    return false;
+}
+struct cUniverseTuning { char pad00[0x10]; SP::cPropertyList* mpProperties; };   // what gSimUniverse holds at +0x10
 // @ 0x00fe6bc0
 void cCachedEventData::RebuildNearbyEmpireStarsCache()
 {
-    {
-        Vec* v = &mNearbyEmpireStars;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Vec* v = &mNearbyKnownEmpireStars;
-        ((eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator>*)v)->erase(v->mBegin, v->mEnd);
-    }
-    {
-        Rbtree* s = &mNearbyEmpires;
-        ((WorldMapStorage*)s)->DoNukeSubtree((eastl::rbtree_node_base*)s->mRoot);
-        s->mNode  = &s->mNode;
-        s->mNode2 = &s->mNode;
-        s->mRoot  = 0;
-        s->mSizeByte = 0;
-        s->mField14 = 0;
-    }
+    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> tRefVector;
+    Vec* const pStars = &mNearbyEmpireStars;
+    ((tRefVector*)pStars)->erase(pStars->mBegin, pStars->mEnd);
+    Vec* const pKnownStars = &mNearbyKnownEmpireStars;
+    ((tRefVector*)pKnownStars)->erase(pKnownStars->mBegin, pKnownStars->mEnd);
+    Rbtree* const s = &mNearbyEmpires;
+    s->Nuke();
+    s->mNode  = &s->mNode;
+    s->mNode2 = &s->mNode;
+    s->mRoot  = 0;
+    s->mSizeByte = 0;
+    s->mField14 = 0;
 
-    void* empire = (void*)SP::GetActiveStarID();
-    if (empire == 0)
-        return;
+    Rec1021230* const pActiveStar = (Rec1021230*)SP::GetActiveStarID();
+    if (pActiveStar != 0) {
+        SP::StarManager();
+        float fRadius = 30.0f;
+        GetFloatProperty(((cUniverseTuning*)gSimUniverse)->mpProperties, 0x3f10658, fRadius);
 
-    void* sm = SP::StarManager();
+        SP::cStarManager::tStarSearchCriteria criteria;
+        criteria.acceptableStarTypes = 0x1fff;
+        criteria.miscFilters = 0;
+        criteria.maxTravelDistance = -1.0f;
+        criteria.numJumps = 0;
+        criteria.acceptableSolarTech = 0x20;
+        criteria.minRadius = -1.0f;
+        criteria.maxRadius = fRadius;
+        ((n00bb0ca0::StarGrid*)SP::StarManager())->FUN_00bb1080((float*)(pActiveStar->*(void* (Rec1021230::*)())&Rec1021230::GetPosition)(), &criteria,
+                                                                (n00bb0ca0::EAVec*)pStars);
 
-    float radius = g_14853bc;
-    void* u = *(void**)((*(uint32_t*)&gSimUniverse) + 0x10);
-    if (u != 0) {
-        if (((bool(__thiscall*)(void*, void*, uint32_t))VF(u, 0x24))(u, &radius, g_3f10658)) {
-            void* val = 0;
-            (void)val;
-        } else {
-            radius = g_14853bc;
+        for (tStarRef* it = (tStarRef*)pStars->mBegin; it != (tStarRef*)mNearbyEmpireStars.mEnd; ++it) {
+            SP::cStarRecord* const pStar = it->mpObject;
+            s->insert((uint32_t)((SP::cGameNounManager*)pStar)->GetAvatar());
+            if (((cGameNounManager_s00bb_9c00*)pStar)->Flag() || ((cSelf_s00bb_9bd0*)pStar)->FUN_00bb9bd0())
+                ((tStarRefVector*)pKnownStars)->push_back(tStarRef(pStar));
         }
     }
 
-    // query the star manager for stars within `radius`
-    struct Query {
-        uint32_t mField00;      // 0x1fff
-        uint32_t mField04;      // 0x20
-        uint32_t mField08;
-        float    mField0c;      // g_13eb1bc
-        float    mField10;      // radius
-        float    mField14;      // g_13eb1bc
-        uint32_t mField18;
-    } q;
-    q.mField00 = 0x1fff;
-    q.mField08 = 0;
-    q.mField18 = 0;
-    q.mField04 = 0x20;
-    q.mField0c = g_13eb1bc;
-    q.mField14 = g_13eb1bc;
-    q.mField10 = radius;
-
-    void* pos = ((Rec1021230*)empire)->f_00c8b360();
-    ((StarMgr*)((Rec1021230*)SP::StarManager()))->GetStarRecords(pos, &q, &mNearbyEmpireStars);
+    *(T_00b962d0*)&mActiveEmpires = *(const T_00b962d0*)&mLocalEmpires;
+    ((cCachedEventData*)&mActiveEmpires)->InsertRange(mNearbyEmpires.begin(), mNearbyEmpires.end());
 }
 
 // @ 0x00fe6dc0

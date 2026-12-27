@@ -23,6 +23,15 @@ struct cCity_s00bd_91e0 {                // SPGonzago/SPCity.cpp
     int CountEmptyBuildings();           // 0x00bd9bb0
     bool HasLayoutFlag(int slot);        // 0x00bda000
     rw::math::fpu::Vector3Template<float, 0>* GetWallsCenter(rw::math::fpu::Vector3Template<float, 0>* pOut);   // 0x00bd9480
+    bool ContainsPoint(const rw::math::fpu::Vector3Template<float, 0>* pPoint);   // 0x00bd9c00
+};
+struct Point3;
+struct cCommunity_s00bd_fd30 {           // SPGonzago/SPCity.cpp
+    void EmitBubbleAt(const Point3* pPosition, float fRadius, int nPoliticalID);   // 0x00bdff50
+};
+struct cSPVector3;
+struct cTribe_s00c9_47d0 {               // SPGonzago/SPTribe.cpp
+    void __thiscall AddPanicBubble(const cSPVector3& position, float fRadius, int nPoliticalID);   // 0x00c95540
 };
 struct cAnimatingCreature_s00a0_27a0 {   // SPCreatureAnim/SPCreatureAnimManager.cpp
     bool Detach(int v);                  // 0x00a02b00

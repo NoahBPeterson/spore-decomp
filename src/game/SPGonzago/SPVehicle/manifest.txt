@@ -143,3 +143,5 @@
 ../src/game/SPGonzago/SPVehicle.cpp  ?FUN_00ca2210@cVehicle_s00ca_2210@@QAE_NPAX@Z  00ca2210  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?MoveToPointAtStandardSpeedPathPlan@VehicleObject@@UAEXABUcSPVector3@@M@Z  00cad880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPVehicle.cpp  ?ResetCreature@VehicleWithModel@@QAEXXZ  00ca3f20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?DisbandUnit@cVehicle_s00caa610@@QAEX_N@Z  00caa610  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPVehicle.cpp  ?CheckAndReplaceData@cVehicle@@QAE_NXZ  00cacc60  /O2 /MD /Gy /GS- /TP /arch:SSE /fp:fast /Isrc/game/include

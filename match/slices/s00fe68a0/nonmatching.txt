@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00fe6bc0  437  complete nearby-empire star rebuild: two vector erases, set reset, FUN_01021230 guard, radius virtual query via slot 0x24, StarManager f_00c8b360 query struct and the f_00bb1080 tail are all reconstructed; frame layout, the query-struct addressing and the virtual-call shaping differ throughout (255 vs 501); equiv UNSUPPORTED (unresolved `?g_3f10658@@3IA`)

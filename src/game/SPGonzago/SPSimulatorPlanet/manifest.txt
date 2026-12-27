@@ -42,3 +42,6 @@
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff9390@@YAXXZ  00ff9390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  _FUN_00ff8560  00ff8560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?FUN_00ff95a0@@YAXXZ  00ff95a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?SpawnArtifact@cSPSimPlanetHighLOD_s00ff_5d20@@QAEPAUcSPPlanetaryArtifact@@PAUcArtifactParams@@@Z  00ff5d20  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?StartCVG2SPG@cSPSimPlanetHighLOD_s00ff_5d20@@QAEXIE@Z  00ff5ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPSimulatorPlanet.cpp  ?CheckForCityDestruction@cSPSimPlanetHighLOD_s00ff_b180@@QAEXXZ  00ffb830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

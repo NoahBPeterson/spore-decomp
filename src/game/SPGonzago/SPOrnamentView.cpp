@@ -9,9 +9,11 @@
 #include "SP/cGameDataView.h"
 #include "SP/cModelInstance.h"
 #include "SP/cSpatialObject.h"
+#include "SP/cMWModel.h"
 #include <math.h>
 #include <string.h>
 #include <intrin.h>
+#include "sse_helpers.h"
 #include "SP/cCommodityNode.h"
 #include "SP/cGameNounManager.h"
 #include "SP/cPlanetModel.h"
@@ -21,14 +23,19 @@
 #define __PLACEMENT_NEW_INLINE   // the slices' own placement new/delete win over <new>'s (rewrite.py)
 #include <new>
 #include "rw/math/fpu/VectorTemplates.h"
+#include "SP/Accessor.h"
 #include "SP/GameMode.h"
 #include "SP/GonzagoSystems.h"
 #include "Simulator/cSpatialObject.h"
 #include "Simulator/cSpatialObjectView.h"
+class cSpatialObjectView_s00e9_2ca0 {  // defined in SPSpatialObjectView.cpp
+public:
+    void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e92ca0
+};
 extern "C" void* gPropertyManager;
 extern "C" const char kAllocNameUI[];
 struct PickSrc {  // defined in SPGonzago/SPFruitManager.cpp
-    void Accumulate(PickSrc const&);  // 0x0040ccb0
+    __declspec(noalias) void Accumulate(PickSrc const&);  // 0x0040ccb0
 };
 struct cFxRecord;
 struct cCommodityNode_s0096_00f0 {  // defined in UTFSpore_Win32/SmallFunctions.cpp
@@ -136,7 +143,7 @@ virtual void va0();
     virtual void RefreshModelWorld();                // +0xa4
     virtual void* GetModel();                        // +0xac
 };
-struct cSelection {                        // selection helper embedded at +0x70
+struct cSelection {                        // the SP::cSpatialObject base at +0x70
 virtual void v00();
 virtual void v04();
 virtual void v08();
@@ -165,7 +172,7 @@ virtual void v60();
 virtual void v64();
 virtual void v68();
 virtual void v6c();
-    virtual void SetHighlightRadius(float radius);   // +0x70
+    virtual float GetRadius();                       // +0x70
 virtual void v74();
 virtual void v78();
 virtual void v7c();
@@ -180,7 +187,7 @@ virtual void v9c();
 virtual void va0();
 virtual void va4();
 virtual void va8();
-    virtual void* GetHighlightObject();              // +0xac
+    virtual SP::cMWModel* GetModel();                // +0xac
 };
 struct cSimulatorObject {                  // the simulation side a view drives
 virtual void v00();
@@ -206,9 +213,10 @@ virtual void v2c();
     uint8_t pad88[0xa9 - 0x88];
     bool mbReady;                          // +0xa9
     uint8_t padAA[0xdf - 0xaa];
-    bool mbHighlighted;                    // +0xdf
+    bool mbPickable;                       // +0xdf
     uint8_t padE0[0x108 - 0xe0];
     int mState;                            // +0x108
+    uint8_t pad10C[4];
     int mLevel;                            // +0x110
     uint8_t pad114[0x120 - 0x114];
     bool mbModelDirty;                     // +0x120
@@ -220,13 +228,14 @@ virtual void v2c();
     uint8_t pad1F8[0x220 - 0x1f8];
     float mEffectScale;                    // +0x220
     uint8_t pad224[0x238 - 0x224];
-    float mHighlightMin;                   // +0x238
-    float mHighlightGrow;                  // +0x23c
-    float mHighlightShrink;                // +0x240
-    float mHighlightNear;                  // +0x244
-    float mHighlightFar;                   // +0x248
+    float mRadius;                         // +0x238 (this and the next four: SP::cHitSphere)
+    float mMinScreenSize;                  // +0x23c
+    float mMaxScreenSize;                  // +0x240
+    float mMinDistance;                    // +0x244
+    float mMaxDistance;                    // +0x248
 
     void SetupNestModelKey();              // 0xe8df50
+    void SetIsPickable(bool pickable) { mbPickable = pickable; }
 };
 struct cSpatialObject {                    // the game side a view is attached to
 virtual void v00();
@@ -340,7 +349,6 @@ struct cMineralView : cSpatialObjectView {
 
     cMineralView();
     virtual ~cMineralView();                                            // 0xe8f000
-    void OnMouseDown(void* a, void* b);                                 // 0xe8ec30
 };
 extern "C" void* __cdecl GetCreatureMissionManager(uint32_t id) throw(...);                                           // 0xd37cb0
 void* __cdecl Viewer();                                                           // App()->vtbl+0x58
@@ -352,8 +360,6 @@ extern "C" uint32_t gNestModelName;          // 0x015a88a8
 
 // ---- items of slice s00e8f0b0 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" void FUN_00c90460();
-extern const float kOrnamentMinScale = 10.0f;   // 0x01473c70
-extern const float kOrnamentMaxScale = 20.0f;   // 0x013eecd8
 typedef unsigned char      u8;
 typedef unsigned int       u32;
 #define VS(o, off)              (*(void**)(*(char**)(o) + (off)))
@@ -406,15 +412,13 @@ struct cSpatialObjectFlag5c {
     u8   mbFlag;            // +0x5c
 };
 struct cSpatialObject_s00e8_f0b0 {
-    char pad00[0x228];
+    char pad00[0x38];
+    int  mField38;       // +0x38
+    ModelKey mModelKey;  // +0x3c
+    char pad48[0x228 - 0x48];
     int  mKey;           // +0x228: the ornament model key selector
     int  mSubKey;        // +0x22c: sub-key / model override, when non-zero
-    char pad230[0x38 - 0x2c];
-    int  mField38;       // +0x38
-    int  mField3c;       // +0x3c
-    int  mField40;       // +0x40
-    int  mField44;       // +0x44
-    char pad48[0x2c0 - 0x48];
+    char pad230[0x2c0 - 0x230];
     float mModelScale;   // +0x2c0
 };
 class cSpatialObjectView_s00e8_f0b0 {
@@ -492,8 +496,8 @@ public:
     void Update(void* a, void* b);                // 0x00e8ff10
     __declspec(noinline) void UpdateAttractorEffect(int flag);  // 0x00e8ef10
 };
-u32 gOrnamentKeyCounter = 0;     // 0x016c53a0
-float GetPropertyFloat(void* mgr, u32 key, float def);
+int gOrnamentKeyCounter = 0;     // 0x016c53a0
+namespace SP { float GetPropertyFloat(const cPropertyList* list, uint32_t key, float defaultValue); }  // 0x004e1c70
 namespace EA { namespace ResourceMan { class Key; bool operator!=(const Key& a, const Key& b); } }
 static __forceinline bool ResourceMan_NotEqual(void* key, void* handle) { return *(const EA::ResourceMan::Key*)key != *(const EA::ResourceMan::Key*)handle; }  // 0x005f78f0
 struct cSPUIMeter_e8f0;
@@ -539,6 +543,7 @@ struct cAnimalTrapView : cSpatialObjectView_s00e8_f0b0 {
 };
 struct cHitSphereView : cSpatialObjectView_s00e8_f0b0 {
     cHitSphereView* MakeView(void* gameData);     // 0x00e8fc20
+    void HandleSimulationUpdate(int deltaTimeMS, int deltaTime);  // 0x00e8ec30
 };
 struct cSolarHitSphereView : cSpatialObjectView_s00e8_f0b0 {
     cSolarHitSphereView* MakeView(void* gameData);  // 0x00e8fd60
@@ -598,7 +603,7 @@ namespace SP { void* GetActivePlanet(); }          // 0x01021260
 u32                SPIDFromName(const char* name);     // 0x00571cf0
 namespace SP { rw::math::fpu::Matrix33Template<float, 0>* Matrix3FromQuaternion(rw::math::fpu::Matrix33Template<float, 0>* out, const Quat& q); }
 static __forceinline float* Matrix3FromQuaternion(float* out, void* q) { return (float*)SP::Matrix3FromQuaternion((rw::math::fpu::Matrix33Template<float, 0>*)out, *(const Quat*)q); }  // 0x0059c190
-namespace rw { namespace math { namespace fpu { bool operator!=(const ::Vector3& a, const ::Vector3& b); } } }
+namespace rw { namespace math { namespace fpu { __declspec(noalias) bool operator!=(const ::Vector3& a, const ::Vector3& b); } } }
 static __forceinline bool Vector3_NotEqual(const Vec3* a, const Vec3* b) { return *(const Vector3*)a != *(const Vector3*)b; }  // 0x0041dd30
 extern const u32 kGeyserEffectIds[33] = { 0x16dd36c4, 0x16dd36c5, 0x16dd36c6, 0x16dd36c7, 0x16dd36c0, 0x16dd36c1, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x6f5f7265, 0x6e616563, 0x7061635f, 0x5f646570, 0x6e6f6369, 0, 0x656a626f, 0x725f7463, 0x756f7365, 0x5f656372, 0x73796567, 0x635f7265, 0x65707061, 0x63695f64, 28271, 0x20100, 513, 0x10002, 0x20100, 0x10002, 513, 0x7f7fffff };                 // 0x014868b0
 namespace SP {
@@ -645,97 +650,64 @@ static __forceinline void MakeColor(Vec3* out)
     out->y = (float)(int)(u8)(c >> 8) * 0.003921569f;
     out->z = (float)(int)(u8)c * 0.003921569f;
 }
-namespace SP {
-class cSpatialObjectView_s00e8_ffa0 {
+// The view of a totem pole.
+class cTotemPoleView_s00e8_ffa0 : public SP::cGameDataView {
 public:
-    void** mVTable;                    // +0x00
-    void*  mpPrev;                     // +0x04
-    void*  mpNext;                     // +0x08
-    void*  mpObject;                   // +0x0c
+    virtual void v20();
+    virtual void Init(SP::cGameData* data);                                       // +0x24
+    virtual void InitModel(SP::cGameData* data, SP::cIModelWorld* world, const EA::ResourceMan::Key* key,
+                           const void* color);                                    // +0x28
+    virtual SP::cMWModel* GetModel();                                             // +0x2c
+    void HandleSimulationUpdate(unsigned int, unsigned int);   // 0x00e90820
+
+    SP::cSpatialObject* mpObject;      // +0x0c
     void*  mpObjectCombatant;          // +0x10
     u8     mField14;                   // +0x14
-    u8     mPad15[3];
     Vec3   mColor;                     // +0x18
-    u32    mKeyType;                   // +0x24
-    u32    mKeyGroup;                  // +0x28
-    u32    mKeyInstance;               // +0x2c
+    ModelKey mModelKey;                // +0x24
     u8     mField30;                   // +0x30
     u8     mField31;                   // +0x31
     u8     mField32;                   // +0x32
-    u8     mPad33;                     // +0x33
-
-    void BaseCtor();                   // 0x00e92af0
-    void HandleSimulationUpdate(int a, int b);   // 0x00e92ca0
+    char   mPad33[1];
+    bool   mbPartsPending;             // +0x34: some parts had no model yet
 };
-}
-namespace SP {
-class cTotemPoleView_s00e8_ffa0 : public cSpatialObjectView_s00e8_ffa0 {
-public:
-    u8 mField34;                       // +0x34 (retail size 0x38)
-
-    void HandleSimulationUpdate_90820(int a, int b);
-};
-}
-using SP::cSpatialObjectView_s00e8_ffa0;
-using SP::cTotemPoleView_s00e8_ffa0;
+// The SP::cSpatialObject base of a totem pole, with retail's dirty flag.
 struct cTotemPoleSpatial {
-    void** mVTable;                    // +0x00 (subobject at node + 0x34)
+    void*  mVTable;                    // +0x00
     char   mPad04[0x70];
-    u8     mbFlagA8;                   // +0x74 == node + 0xa8
-    char   mPad75[3];
+    bool   mbTransformDirty;           // +0x74
+
+    SP::cSpatialObject* Get() { return (SP::cSpatialObject*)this; }
+    bool CheckAndClearDirtyTransform()
+    {
+        if (mbTransformDirty) {
+            mbTransformDirty = false;
+            return true;
+        }
+        return false;
+    }
 };
 struct cTotemPoleNode {
-    void** mVTable;                    // +0x00
+    void*  mVTable;                    // +0x00
     char   mPad04[0x30];
     cTotemPoleSpatial mSpatial;        // +0x34
     char   mPadAC[0x108 - 0xac];
-    void** mpSegmentsBegin;            // +0x108
-    void** mpSegmentsEnd;              // +0x10c
-    char   mPad110[0x148 - 0x110];
-    u8     mbVisible;                  // +0x148
+    eastl::vector<SP::cMWModel*> mParts;   // +0x108
+    char   mPad114[0x148 - 0x108 - sizeof(eastl::vector<SP::cMWModel*>)];
+    bool   mbVisible;                  // +0x148
 };
-struct cTotemTransform {
-    u8 mData[0x70];
-    bool NotEqual(const void* other) const;   // 0x00537dc0
-};
-struct cTotemModel {
-    char  mPad00[8];
-    cTotemTransform mTransform;        // +0x08
-    float mBaseScale;                  // +0x78
-    char  mPad7C[0x84 - 0x7c];
-    float mScale;                      // +0x84
-};
-struct cTotemSegment {
-    void* mVTable;                     // +0x00
-    u32   mFlags;                      // +0x04
-    cTotemTransform mTransform;        // +0x08
-    float mBaseScale;                  // +0x78
-    char  mPad7C[0x84 - 0x7c];
-    float mScale;                      // +0x84
-};
-static inline void* VCall0(void* obj, unsigned off)
+const unsigned int kModelFlagLoaded = 14;                // retail bit of SP::cMWModel::kFlagLoaded
+static __forceinline bool TestModelFlag(const SP::cMWModel* model, unsigned int bit)
 {
-    return ((void* (__thiscall*)(void*))((void**)(*(void***)obj))[off / 4])(obj);
+    return ((*(const uint32_t*)model->mFlags >> bit) & 1) != 0;
 }
-static inline void* VCall1(void* obj, unsigned off, void* a)
+extern "C" const cSPVector3 g_016c53ac;                  // this file's zero vector      0x016c53ac
+extern "C" const cSPMatrix3 g_016c5430;                  // this file's identity matrix  0x016c5430
+static __forceinline cSPMatrix3 RotationFrom(const cSPQuaternion& orientation)
 {
-    return ((void* (__thiscall*)(void*, void*))((void**)(*(void***)obj))[off / 4])(obj, a);
-}
-static inline float VCallFloat0(void* obj, unsigned off)
-{
-    return ((float (__thiscall*)(void*))((void**)(*(void***)obj))[off / 4])(obj);
-}
-static inline u8 VCallBool0(void* obj, unsigned off)
-{
-    return ((u8 (__thiscall*)(void*))((void**)(*(void***)obj))[off / 4])(obj);
-}
-static inline void VCallVoid1(void* obj, unsigned off, void* a)
-{
-    ((void (__thiscall*)(void*, void*))((void**)(*(void***)obj))[off / 4])(obj, a);
-}
-static inline void VCallVoidByte(void* obj, unsigned off, u8 a)
-{
-    ((void (__thiscall*)(void*, u8))((void**)(*(void***)obj))[off / 4])(obj, a);
+    cSPMatrix3 rotation;
+    SP::Matrix3FromQuaternion(&rotation, orientation);
+    return rotation;
 }
 // ---- items of slice s00e8ffa0 end
 
@@ -792,40 +764,6 @@ bool __stdcall GetOrnamentModelKey(const cSimulatorObject* pObject, cModelKey* p
         break;
     }
     return result;
-}
-
-// @ 0x00e8ec30
-void __thiscall cMineralView::OnMouseDown(void* a, void* b)
-{
-    cSpatialObjectView::HandleSimulationUpdate(a, b);
-
-    cSpatialObject* const pOwner = mpObject;
-    if (!pOwner)
-        return;
-
-    cSimulatorObject* const pTarget = pOwner->GetInteractableObject(0x2e71a5a);
-    if (!pTarget || !pTarget->mSelection.GetHighlightObject())
-        return;
-
-    const Vector3& highlightPos = pTarget->mSelection.GetPosition();
-    float camPos[4];
-    ((SP::cViewer*)Viewer())->GetCameraLocationInfo((cSPVector3*)camPos, 0, 0, 0);
-
-    const float dx = camPos[0] - highlightPos.x;
-    const float dy = camPos[1] - highlightPos.y;
-    const float dz = camPos[2] - highlightPos.z;
-    const float distance = (float)sqrt(dx * dx + dy * dy + dz * dz);
-
-    const float grown = pTarget->mHighlightGrow * distance;
-    const float shrunk = distance * pTarget->mHighlightShrink;
-    float radius = pTarget->mHighlightMin;
-    if (radius < grown)
-        radius = grown;
-    if (shrunk <= radius)
-        radius = shrunk;
-
-    pTarget->mSelection.SetHighlightRadius(radius);
-    pTarget->mbHighlighted = pTarget->mHighlightNear <= distance && distance < pTarget->mHighlightFar;
 }
 
 // @ 0x00e8ef10
@@ -1197,96 +1135,103 @@ void cTribeFoodMatView::Update(void* a, void* b)
     }
 }
 
-// @ 0x00e8f760
+// @ 0x00e8f760 ?GetOrnamentModelKey@@YA_NPAUcSpatialObject_s00e8_f0b0@@PAUModelKey@@@Z
 bool GetOrnamentModelKey(cSpatialObject_s00e8_f0b0* obj, ModelKey* out)
 {
-    int key = obj->mKey;
-    switch (key) {
+    bool result = true;
+    switch (obj->mKey) {
     case 0x611a05e:
         out->mName = 0xba6596d3;
         out->mKind = 0x41842000;
-        return true;
+        break;
     case 0x611a05f:
         out->mName = 0x9597ce64;
         out->mKind = 0x41842000;
-        return true;
+        break;
     case 0x65658d2:
         out->mName = obj->mSubKey;
         out->mKind = 0x40828100;
-        return true;
+        break;
     case 0x750f022:
         out->mName = 0xcf571b4e;
         out->mKind = 0xd94352ed;
-        return true;
+        break;
     case 0x5d97f762:
         out->mName = 0x975f9185;
         out->mKind = 0xf37c24e6;
-        return true;
+        break;
     case 0x345bd5d:
         if (obj->mSubKey != 0) {
             out->mName = obj->mSubKey;
             out->mKind = 0;
-            return true;
         }
-        return true;
-    case 0x356eb8a:
-        return false;
-    case 0x5b9a06e:
-    {
+        break;
+    case 0x5b9a06e: {
         out->mName = 0xc5c2d389;
         out->mKind = 0xf37c24e6;
-        void* h = (void*)VC0(void*, obj, 0x30);
-        void* r = (void*)FUN_00ac8730(h);
-        if (r == 0)
-            return true;
-        float lo = GetPropertyFloat(gPropertyManager, 0xd2078a9b, kOrnamentMinScale);
-        float hi = GetPropertyFloat(gPropertyManager, 0xad06ca38, kOrnamentMaxScale);
-        float s = ((cSpatialObject_s00e8_f0b0*)r)->mModelScale;
-        if (hi <= s) {
-            out->mName = 0x7d3993a4;
-            return true;
+        cSpatialObject_s00e8_f0b0* spatial =
+            (cSpatialObject_s00e8_f0b0*)FUN_00ac8730(VC0(void*, obj, 0x30));
+        if (spatial != 0) {
+            float mediumSize = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyManager, 0xd2078a9b, 10.0f);
+            float largeSize = SP::GetPropertyFloat((const SP::cPropertyList*)gPropertyManager, 0xad06ca38, 20.0f);
+            if (spatial->mModelScale >= largeSize)
+                out->mName = 0x7d3993a4;
+            else if (spatial->mModelScale > mediumSize)
+                out->mName = 0xda6fd23b;
         }
-        if (lo < s) {
-            out->mName = 0xda6fd23b;
-            return true;
-        }
-        return true;
+        break;
     }
     case 1:
         if (obj->mField38 == 9) {
-            out->mName = 0;
-            out->mSub  = 0;
-            out->mKind = 0;
+            ModelKey key = { 0, 0, 0 };
+            *out = key;
             return false;
+        } else {
+            *out = obj->mModelKey;
         }
-        out->mName = obj->mField3c;
-        out->mSub  = obj->mField40;
-        out->mKind = obj->mField44;
-        return true;
+        break;
     case 0x2ae5ba7:
         if (obj->mSubKey != 0) {
             out->mName = obj->mSubKey;
             out->mKind = 0x9430add7;
-            return true;
         } else {
-            u32 c = gOrnamentKeyCounter;
-            u32 rem = c % 5;
-            gOrnamentKeyCounter = c + 1;
-            switch (rem) {
-            case 0:  out->mName = 0x7afab880; break;
-            case 1:  out->mName = 0x14b55883; break;
-            case 2:  out->mName = 0x4b44c8c9; break;
-            case 3:  out->mName = 0x7c6c1c1b; break;
-            case 4:  out->mName = 0x7afab880; break;
-            default: return true;
+            switch (gOrnamentKeyCounter++ % 5) {
+            case 0: {
+                ModelKey key = { 0x7afab880, 0, 0x9430add7 };
+                *out = key;
+                break;
             }
-            out->mSub  = 0;
-            out->mKind = 0x9430add7;
-            return true;
+            case 1: {
+                ModelKey key = { 0x14b55883, 0, 0x9430add7 };
+                *out = key;
+                break;
+            }
+            case 2: {
+                ModelKey key = { 0x4b44c8c9, 0, 0x9430add7 };
+                *out = key;
+                break;
+            }
+            case 3: {
+                ModelKey key = { 0x7c6c1c1b, 0, 0x9430add7 };
+                *out = key;
+                break;
+            }
+            case 4: {
+                ModelKey key = { 0x7afab880, 0, 0x9430add7 };
+                *out = key;
+                break;
+            }
+            }
         }
+        break;
+    case 0x356eb8a:
+        result = false;
+        break;
     default:
-        return false;
+        result = false;
+        break;
     }
+    return result;
 }
 
 // @ 0x00e8fa00
@@ -1358,6 +1303,86 @@ void cOrnamentView_s00e8_f0b0::Update(void* a, void* b)
     }
 }
 
+
+// SP::cIApp, only the slot at +0x58 (the main viewer).
+struct cAppMainViewer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54();
+    virtual SP::cViewer* MainViewer();               // +0x58
+};
+
+static __forceinline float Distance(const Vector3& a, const Vector3& b)
+{
+    float dx = a.x - b.x;
+    float dy = a.y - b.y;
+    float dz = a.z - b.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
+}
+
+static __forceinline cSimulatorObject* AsHitSphere(void* spatial)
+{
+    return spatial ? (cSimulatorObject*)((SP::cSpatialObject*)spatial)->AsInterface((EA::COM::InterfaceId)kKeyHitSphereView) : 0;
+}
+
+// The spatial object a hit-sphere view shows: SP::cSpatialObject up to its mIsInvalid flag.
+struct cHitSphereOwner {
+    char pad_00[0x6e];
+    bool mbInvalid;                                  // +0x6e
+};
+
+// @ 0x00e8ec30
+void cHitSphereView::HandleSimulationUpdate(int deltaTimeMS, int deltaTime)
+{
+    ((cSpatialObjectView_s00e9_2ca0*)this)->HandleSimulationUpdate(deltaTimeMS, deltaTime);
+
+    SP::eGameMode mode = SP::GetCurrentGameMode();
+    if (mode != SP::kSpaceMode && mode != SP::kCivMode) {
+        cSimulatorObject* sphere = AsHitSphere(mpObject);
+        if (sphere == 0 || sphere->mSelection.GetModel() == 0)
+            return;
+
+        cSPVector3 camera;
+        SP::cViewer* viewer = ((cAppMainViewer*)SP::App())->MainViewer();
+        viewer->GetCameraLocationInfo(&camera, 0, 0, 0);
+        float distance = Distance(camera, sphere->mSelection.GetPosition());
+        SP::cMWModel* model = ((SP::cSpatialObject*)mpObject)->GetModel();
+        model->mTransform.SetScale(SseClamp(sphere->mRadius, sphere->mMinScreenSize * distance,
+                                            sphere->mMaxScreenSize * distance));
+        sphere->SetIsPickable(distance < sphere->mMaxDistance && distance > sphere->mMinDistance);
+    } else {
+        cSimulatorObject* sphere = AsHitSphere(mpObject);
+        if (sphere == 0 || sphere->mSelection.GetModel() == 0)
+            return;
+
+        SP::cMWModel* model = ((SP::cSpatialObject*)mpObject)->GetModel();
+        if (model != 0) {
+            uint32_t& flags = *(uint32_t*)model->mFlags;
+            if (((cHitSphereOwner*)mpObject)->mbInvalid) {
+                flags |= 1 << SP::cMWModel::kFlagSelectionHighlight;
+                model->mHighlightType = SP::cMWModel::kHighlightTypeInvalid;
+            } else if (((SP::cSpatialObject*)mpObject)->GetIsInView()) {
+                flags |= 1 << SP::cMWModel::kFlagSelectionHighlight;
+                model->mHighlightType = SP::cMWModel::kHighlightTypeRollover;
+            } else {
+                flags &= ~(1 << SP::cMWModel::kFlagSelectionHighlight);
+            }
+        }
+
+        cSPVector3 camera;
+        SP::cViewer* viewer = ((cAppMainViewer*)SP::App())->MainViewer();
+        viewer->GetCameraLocationInfo(&camera, 0, 0, 0);
+        float distance = Distance(camera, sphere->mSelection.GetPosition());
+        sphere->mSelection.GetRadius();
+        float scale = SseClamp(sphere->mRadius, sphere->mMinScreenSize * distance,
+                               sphere->mMaxScreenSize * distance);
+        sphere->mSelection.GetModel()->mTransform.SetScale(scale);
+        sphere->SetIsPickable(distance < sphere->mMaxDistance && distance > sphere->mMinDistance);
+    }
+}
 
 // @ 0x00e8fc20
 cHitSphereView* cHitSphereView::MakeView(void* gameData)
@@ -1681,98 +1706,92 @@ void SP::cMineralView_s00e8_ffa0::HandleSimulationUpdate(int a, int b)
         ((Simulator::cSpatialObject*)mpObject)->DestroyEffect(0x30e8811, 1);
 }
 
-// @ 0x00e90820
-void SP::cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate_90820(int a, int b)
+namespace rw { namespace math { namespace fpu {
+// 0x0041cb40, defined in SPGonzago/SPBlobShadow.cpp: only writes this matrix, which retail's callers rely on.
+template <> inline __declspec(noinline) Matrix33Template<float, 0>& Matrix33Template<float, 0>::Assign(const Matrix33Template<float, 0>& m)
 {
-    (void)a;
-    (void)b;
+    xAxis = m.xAxis;
+    yAxis = m.yAxis;
+    zAxis = m.zAxis;
+    return *this;
+}
+} } }
+extern "C" __declspec(noalias) bool __cdecl NotEqual(const void* a, const void* b) throw(...);          // 0x0041dd90
+// 0x00537dc0, defined in SPGonzago/SPBlobShadow.cpp: visible here too, as it does not keep the transform it is given.
+inline __declspec(noinline) cSPTransform& cSPTransform::operator=(const cSPTransform& x)
+{
+    if (mFlags != x.mFlags
+        || mTranslation != x.mTranslation
+        || mScale != x.mScale
+        || ((mFlags & kHasRotation) != 0 && NotEqual(&mRotation, &x.mRotation))) {
+        ++mModificationCount;
+        mFlags = x.mFlags;
+        mTranslation = x.mTranslation;
+        mScale = x.mScale;
+        mRotation = x.mRotation;
+    }
+    return *this;
+}
+inline cSPMatrix3::cSPMatrix3() {}
+inline cSPTransform::cSPTransform()
+    : mFlags(0), mModificationCount(0), mTranslation(g_016c53ac), mScale(1.0f)
+{
+    mRotation.Assign(g_016c5430);
+}
+inline cSPTransform::cSPTransform(const cSPTransform& other)
+    : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation),
+      mScale(other.mScale)
+{
+    mRotation.Assign(other.mRotation);
+}
 
-    cTotemPoleNode* node = (cTotemPoleNode*)VCall1(mpObject, 0xb8, (void*)0x55cf8e3);
-    if (!node)
+// @ 0x00e90820
+void cTotemPoleView_s00e8_ffa0::HandleSimulationUpdate(unsigned int, unsigned int)
+{
+    cTotemPoleNode* totemPole = mpObject
+        ? (cTotemPoleNode*)mpObject->AsInterface((EA::COM::InterfaceId)kKeyTotemPoleView) : 0;
+    if (totemPole == 0)
         return;
 
-    bool run = false;
-    if (node->mSpatial.mbFlagA8) {
-        node->mSpatial.mbFlagA8 = 0;
-        run = true;
-    } else if (VCallBool0(&node->mSpatial, 0x88)) {
-        run = true;
-    } else if (mField34) {
-        run = true;
-    }
+    if (totemPole->mSpatial.CheckAndClearDirtyTransform() || totemPole->mSpatial.Get()->ModelChanged() || mbPartsPending) {
+        cSPTransform transform;
+        transform.SetTranslation(mpObject->GetPosition());
+        transform.SetScale(mpObject->GetScale());
+        transform.SetRotation(RotationFrom(mpObject->GetOrientation()));
 
-    if (run) {
-        // Transform of the totem-pole noun itself.
-        XformMsg msg;
-        msg.flags = 4;
-        msg.count = 1;
-        Vec3* p = (Vec3*)VCall0(mpObject, 0x2c);
-        msg.pos[0] = p->x;
-        msg.pos[1] = p->y;
-        msg.pos[2] = p->z;
-        msg.scale = VCallFloat0(&node->mSpatial, 0x34);
-        ::Matrix3FromQuaternion(msg.rot, VCall0(&node->mSpatial, 0x30));
-        msg.flags |= 2;
-        msg.count++;
+        float height = 0.0f;
+        if (totemPole->mSpatial.Get()->ModelChanged())
+            InitModel(GetData(), SP::GonzagoModelWorld(), &totemPole->mSpatial.Get()->GetModelKey(), &gNestModelName);
 
-        if (VCallBool0(&node->mSpatial, 0x88)) {
-            static Vec3 sWhite = { 1.0f, 1.0f, 1.0f };
-            void* extra = VCall1(&node->mSpatial, 0x98, &sWhite);
-            void* world = SP::GonzagoModelWorld();
-            void* owner = VCall1(this, 0x0c, world);
-            (void)extra;
-            VCallVoid1(this, 0x28, owner);
+        SP::cMWModel* model = GetModel();
+        if (model != 0) {
+            model->mTransform = transform;
+            height = model->mBoundingBox.mMax.z - model->mBoundingBox.mMin.z;
         }
 
-        float scaleDelta = 0.0f;
-        cTotemModel* model = (cTotemModel*)VCall0(this, 0x2c);
-        if (model) {
-            model->mTransform.NotEqual(&msg);
-            scaleDelta = model->mScale - model->mBaseScale;
-        }
-
-        // Per-segment transforms: the pole is assembled from its visible pieces.
-        XformMsg part;
-        part.flags = 0;
-        part.count = 0;
-        part.pos[0] = 0.0f;
-        part.pos[1] = 0.0f;
-        part.pos[2] = scaleDelta;
-        part.scale = 1.0f;
-        for (int i = 0; i < 9; ++i)
-            part.rot[i] = msg.rot[i];
-
-        mField34 = 0;
-        int count = (int)((char*)node->mpSegmentsEnd - (char*)node->mpSegmentsBegin) / 4;
-        for (int i = 0; i < count; ++i) {
-            cTotemSegment* seg = (cTotemSegment*)node->mpSegmentsBegin[i];
-            if (!seg)
-                continue;
-
-            if (((seg->mFlags >> 14) & 1) == 0) {
-                mField34 = 1;
-                continue;
+        // The pole is stacked from its parts, each standing on the ones below it.
+        cSPTransform partOffset;
+        mbPartsPending = false;
+        uint32_t count = totemPole->mParts.size();
+        for (uint32_t i = 0; i < count; ++i) {
+            SP::cMWModel* part = totemPole->mParts[i];
+            if (part != 0) {
+                if (TestModelFlag(part, kModelFlagLoaded)) {
+                    partOffset.SetTranslation(cSPVector3(0.0f, 0.0f, height));
+                    cSPTransform partTransform(transform);
+                    ((PickSrc*)&partTransform)->Accumulate(*(const PickSrc*)&partOffset);
+                    part->mTransform = partTransform;
+                    height += part->mBoundingBox.mMax.z - part->mBoundingBox.mMin.z;
+                } else {
+                    mbPartsPending = true;
+                }
             }
-
-            XformMsg combined;
-            combined.flags = 4 | 2;
-            combined.count = msg.count + 1;
-            combined.pos[0] = msg.pos[0];
-            combined.pos[1] = msg.pos[1];
-            combined.pos[2] = msg.pos[2];
-            combined.scale = msg.scale;
-            for (int j = 0; j < 9; ++j)
-                combined.rot[j] = msg.rot[j];
-
-            ((::PickSrc*)&combined)->Accumulate((*(PickSrc const*)(&part)));
-            seg->mTransform.NotEqual(&combined);
-            scaleDelta += seg->mScale - seg->mBaseScale;
         }
     }
 
-    u8 visible = node->mbVisible;
-    if (VCallBool0(this, 0x14) != visible)
-        VCallVoidByte(this, 0x10, visible);
+    bool visible = totemPole->mbVisible;
+    if (GetIsVisible() != visible)
+        SetIsVisible(totemPole->mbVisible);
 }
 extern "C" uint32_t gNestModelName = 0x3f800000u;  // 0x015a88a8
 

@@ -11,6 +11,11 @@ struct TM { static bool F_cd44e0(SP::cIObjectDatabaseOStream* stream, void* data
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include "SP/SPUILayoutHelpers.h"
+#include "SP/cCivData.h"
+#include "SP/cCultureSet.h"
+#include "EA/ResourceMan/Manager.h"
+#include "EA/Trace/ILogReporter.h"
 #include "SP/cVehicle.h"
 #include "SP/cPlanetModel.h"
 #include "SP/cSPTimer.h"
@@ -289,7 +294,10 @@ namespace ba5650 { void FUN_00ba5df0(int* a, int* b); }                         
 namespace ns00be2070 { struct C2X { void FUN_00be2420(void* arg); }; }                  // 0x00be2420
 struct StarTree { StarTree(); bool ContainsMap(int key); };                                         // 0x00bf2c80
 struct Bits3_s00bf9300;
-struct CivHelper_s00bf9300 { Bits3_s00bf9300* FUN_00bf9700(int v); };                   // 0x00bf9700
+struct CivHelper_s00bf9300 {
+    void BuildConstraints(int key);                     // 0x00bf9300
+    Bits3_s00bf9300* FUN_00bf9700(int v);               // 0x00bf9700
+};
 struct Fn00bfc860 { void BaseWriteAsText(RefObj4* q); };                                // 0x00bfc860
 struct VtObj { void GameDataCenter(rw::math::fpu::Vector3Template<float, 0>* out); };   // 0x00bfc8a0
 void NoOp();                                                                            // 0x00c2e4e0
@@ -926,6 +934,7 @@ virtual void v58();
     void WriteAsText(void* ar);             // 0x00c9e760
     bool RemoveOwner(int owner);            // 0x00c9e790
     float GetHealthFraction();              // 0x00c9e7c0
+    bool CheckAndReplaceData();             // 0x00cacc60
     void GetC3C(Float3* out, float* a, float* b);   // 0x00c9e8a0
     float GetFraction();                    // 0x00c9ec00
     bool CanOccupyTerrain(int data);        // 0x00c9e960
@@ -7906,7 +7915,7 @@ struct cVehicle_s00caa610 {
     u32_s00caa610             m_fieldC4;                           // +0x0c4
     u8_s00caa610              m_padC8[0xcc - 0xc8];                // +0x0c8
     u32_s00caa610             m_fieldCC;                           // +0x0cc
-    u8_s00caa610              m_padD4[0x218 - 0xd4];               // +0x0d4
+    u8_s00caa610              m_padD0[0x218 - 0xd0];               // +0x0d0
     float           m_field218;                          // +0x218
     u8_s00caa610              m_pad21c[0x508 - 0x21c];             // +0x21c
     u8_s00caa610              m_weapon508[0x14];                   // +0x508
@@ -7922,116 +7931,97 @@ struct cVehicle_s00caa610 {
     u8_s00caa610              m_fieldBd0;                          // +0xbd0
     u8_s00caa610              m_padBd1[0xd08 - 0xbd1];             // +0xbd1
     void*           m_ptrD08;                            // +0xd08
-    void*           m_ptrD0c;                            // +0xd0c
+    int             m_ptrD0c;                            // +0xd0c
 
-    void DisbandUnit(char removeFromPlay);               // 0x00caa610 (ret 4)
+    void DisbandUnit(bool refund);                       // 0x00caa610 (ret 4)
 };
 #define VFN_s00caa610(o)  (*(void***)(o))
-extern "C" {
-    __forceinline void* SP_NounManager_s00caa610() { return SP::NounManager(); }                                 // 0x00b3d300
-    __forceinline void* FUN_00b3d240_s00caa610() { return SP::GameViewManager(); }                                   // 0x00b3d240
-    __forceinline void* FUN_00b3d260_s00caa610() { return SP::BehaviorManager(); }                                   // 0x00b3d260
-    void  FUN_00ff1ff0_s00caa610(void* p);                            // 0x00ff1ff0
+// The effects the view manager plays when a vehicle is disbanded, as retail's vtable has them.
+struct cVehicleEffectPlayer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual void PlayValueEffect(uint32_t effect, const cSPVector3& position, const cSPVector3& direction, int unused, int value, float scale);   // +0x5c
+    virtual void PlayEffect(uint32_t effect, const cSPVector3& position, const cSPVector3& direction);                                // +0x60
+};
+struct cVehicleBehaviorRegistry {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38();
+    virtual void RemoveAgent(void* agent);               // +0x3c
+};
+struct cPoliticalObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48();
+    virtual uint32_t GetPoliticalID();                   // +0x4c
+};
+
+namespace vehicle_disband {
+inline cSPVector3 operator+(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline cSPVector3 operator*(const cSPVector3& v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+inline cSPVector3 operator*(float s, const cSPVector3& v) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+inline cSPVector3 Normalized(const cSPVector3& v)
+{
+    const float scale = 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + kVectorEpsilon);
+    return cSPVector3(v.x * scale, v.y * scale, v.z * scale);
 }
-inline void  CallB225d0_s00caa610(void* mgr, void* noun) { ((SP::cGameNounManager*)mgr)->RemoveNoun((SP::cGameData*)noun); }
-inline float CallC9e7c0f_s00caa610(void* self)           { return ((cVehicle*)self)->GetHealthFraction(); }
-inline void* CallB25f40_s00caa610(void* mgr, int id)     { return ((SP::cGameNounManager*)mgr)->GetCivilizationById(id); }
-inline void  CallBefd80_s00caa610(void* noun, float f, char c) { ((CStub*)noun)->FUN_00befd80(f, c); }
-inline void  CallFf1ff0_s00caa610(void* self, int v)     { ((void (__thiscall*)(void*, int))FUN_00ff1ff0_s00caa610)(self, v); }
-inline void  CallBf3c50_s00caa610(void* noun, void* veh) { ((void (__thiscall*)(void*, void*))::FUN_00bf3c50)(noun, veh); }
-inline void  CallCaa360_s00caa610(void* self, int a, int b) { ((VehicleObject*)self)->DestroyVehicle(a != 0, b); }
+inline cSPVector3 ScaledBy(const float& scale, const cSPVector3& v) { return cSPVector3(scale * v.x, scale * v.y, scale * v.z); }
+inline RwVector3 SumOf(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+}
+
+struct cFacingObject {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c(); virtual void v40(); virtual void v44();
+    virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58();
+    virtual const cSPVector3& GetFacing(cSPVector3* out);
+};
 
 // @ 0x00caa610
-void cVehicle_s00caa610::DisbandUnit(char param_2)
+void cVehicle_s00caa610::DisbandUnit(bool refund)
 {
-    int polID = ((int (__thiscall*)(cVehicle_s00caa610*))this->m_vtbl[0x4c / 4])(this);
-    void* nounMgr = SP_NounManager_s00caa610();
-    void* noun = CallB25f40_s00caa610(nounMgr, polID);
-
-    if (param_2 != 0) {
-        float health = CallC9e7c0f_s00caa610(this);
-        CallBefd80_s00caa610(noun, health, 0);
+    using namespace vehicle_disband;
+    SP::cCivilization* civilization = SP::NounManager()->GetCivilizationById(((cPoliticalObject*)this)->GetPoliticalID());
+    if (refund) {
+        const float health = ((cVehicle*)this)->GetHealthFraction();
+        ((CStub*)civilization)->FUN_00befd80(health, 0);
     }
 
-    cVehicleSpatial_s00caa610* sp = &this->m_spatial;
-    this->m_fieldBd0 = 1;
-
-    cSpatialTarget_s00caa610* tgt = ((cSpatialTarget_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x68 / 4])(sp);
-
-    Vec3_s00caa610 offset;
+    cSPVector3 facing;
+    m_fieldBd0 = 1;
     {
-        Vec3_s00caa610* pos = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x2c / 4])(sp);
-        float nx = pos->x, ny = pos->y, nz = pos->z;
-        float il = 1.0f / sqrtf((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
-        float radius = tgt->m_radius;
-        offset.x = radius * (nx * il);
-        offset.y = radius * (ny * il);
-        offset.z = radius * (nz * il);
+        const cSPBoundingBox& extents = ((SP::cSpatialObject*)&m_spatial)->GetLocalExtents();
+        const cSPVector3 offset = ScaledBy(extents.mMax.z, Normalized(((SP::cSpatialObject*)&m_spatial)->GetPosition()));
+        const cSPVector3 top = SumOf(((SP::cSpatialObject*)&m_spatial)->GetPosition(), offset);
+        ((cVehicleEffectPlayer*)SP::GameViewManager())->PlayEffect(0x42a3491, top, ((cFacingObject*)&m_spatial)->GetFacing(&facing));
+    }
+    if (((SP::cSpatialObject*)&m_spatial)->GetIsPlayerOwned() && refund) {
+        SP::cSpatialObject* const spatial = (SP::cSpatialObject*)&m_spatial;
+        const cSPBoundingBox& extents = spatial->GetLocalExtents();
+        const cSPVector3 offset = ScaledBy(extents.mMax.z, Normalized(spatial->GetPosition()));
+        const cSPVector3 top = SumOf(spatial->GetPosition(), offset);
+        ((cVehicleEffectPlayer*)SP::GameViewManager())->PlayValueEffect(0x64bf470, top, ((cFacingObject*)spatial)->GetFacing(&facing), -1,
+            SseRoundToInt(((cVehicle*)this)->GetHealthFraction()), 1.0f);
     }
 
-    Vec3_s00caa610 base;
-    Vec3_s00caa610 world;
-    {
-        Vec3_s00caa610* pos = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x2c / 4])(sp);
-        world.x = pos->x + offset.x;
-        world.y = pos->y + offset.y;
-        world.z = pos->z + offset.z;
-    }
-    void* resMgr = FUN_00b3d240_s00caa610();
-    Vec3_s00caa610* pBase = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*, Vec3_s00caa610*))sp->mpVtbl[0x5c / 4])(sp, &base);
-    ((void (__thiscall*)(void*, u32_s00caa610, Vec3_s00caa610*, Vec3_s00caa610*))VFN_s00caa610(resMgr)[0x60 / 4])
-        (resMgr, 0x042a3491, &world, pBase);
-
-    char occupied = ((char (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x58 / 4])(sp);
-    if (occupied != 0 && param_2 != 0) {
-        cSpatialTarget_s00caa610* tgt2 = ((cSpatialTarget_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x68 / 4])(sp);
-
-        Vec3_s00caa610 offset2;
-        {
-            Vec3_s00caa610* pos = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x2c / 4])(sp);
-            float nx = pos->x, ny = pos->y, nz = pos->z;
-            float il = 1.0f / sqrtf((nx * nx + ny * ny + nz * nz) + 1.0e-8f);
-            float mid = tgt2->m_radius;
-            offset2.x = mid * (nx * il);
-            offset2.y = mid * (ny * il);
-            offset2.z = mid * (nz * il);
-        }
-
-        Vec3_s00caa610 world2;
-        {
-            Vec3_s00caa610* pos = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*))sp->mpVtbl[0x2c / 4])(sp);
-            world2.x = pos->x + offset2.x;
-            world2.y = pos->y + offset2.y;
-            world2.z = pos->z + offset2.z;
-        }
-        void* resMgr2 = FUN_00b3d240_s00caa610();
-        int ir = SseRoundToInt(CallC9e7c0f_s00caa610(this));
-
-        Vec3_s00caa610 base2;
-        Vec3_s00caa610* pBase2 = ((Vec3_s00caa610* (__thiscall*)(cVehicleSpatial_s00caa610*, Vec3_s00caa610*))sp->mpVtbl[0x5c / 4])(sp, &base2);
-        ((void (__thiscall*)(void*, u32_s00caa610, Vec3_s00caa610*, Vec3_s00caa610*, int, int, float))VFN_s00caa610(resMgr2)[0x5c / 4])
-            (resMgr2, 0x064bf470, &world2, pBase2, ir, -1, 1.0f);
+    ((VehicleObject*)this)->DestroyVehicle(false, (unsigned int)-1);
+    void* agent = 0;   // the interaction agent inside this vehicle
+    if (this)
+        agent = &m_behaviorHandle;
+    ((cVehicleBehaviorRegistry*)SP::BehaviorManager())->RemoveAgent(agent);
+    if (m_ptrD08) {
+        ((SP::cCivData*)m_ptrD08)->EraseVehicle((SP::cVehicleData*)m_ptrD0c);   // 0x00ff1ff0
+        m_ptrD0c = 0;
     }
 
-    CallCaa360_s00caa610(this, 0, -1);
-
-    void* behMgr = FUN_00b3d260_s00caa610();
-    ((void (__thiscall*)(void*, void*))VFN_s00caa610(behMgr)[0x3c / 4])(behMgr, &this->m_behaviorHandle);
-
-    if (this->m_ptrD08 != 0) {
-        CallFf1ff0_s00caa610(this->m_ptrD08, (int)this->m_ptrD0c);
-        this->m_ptrD0c = 0;
-    }
-
-    polID = ((int (__thiscall*)(cVehicle_s00caa610*))this->m_vtbl[0x4c / 4])(this);
-    nounMgr = SP_NounManager_s00caa610();
-    void* obj = CallB25f40_s00caa610(nounMgr, polID);
-    if (obj != 0) {
-        CallBf3c50_s00caa610(obj, this);
-        return;
-    }
-    nounMgr = SP_NounManager_s00caa610();
-    CallB225d0_s00caa610(nounMgr, this);
+    civilization = SP::NounManager()->GetCivilizationById(((cPoliticalObject*)this)->GetPoliticalID());
+    if (civilization)
+        ((void (__thiscall*)(SP::cCivilization*, void*))::FUN_00bf3c50)(civilization, this);
+    else
+        SP::NounManager()->RemoveNoun((SP::cGameData*)this);
 }
 
 // @ 0x00caa900
@@ -9417,119 +9407,152 @@ void __fastcall FUN_00cacbe0(CVehicle_s00cac360 *v)
         }
     }
 }
-// ---- community-editor model-key sync (slice s00cac360) --------------------
-struct NounMgrExt_s00cacc60 {
-    virtual void* FUN_00b21340(u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360, u32_s00cac360);
-    virtual void* FUN_00b25f40(int id);
-};
-struct CModelMap_s00cacc60 {
-    u32_s00cac360 m_pad0; u32_s00cac360 m_anchorSelf; u32_s00cac360 m_anchorParent;
-    void* m_root; u32_s00cac360 m_u10; u32_s00cac360 m_u14;
-    void FUN_009a9600(void* child);                         // 0x009a9600
-    void FUN_00bf2c60() { ::new (this) StarTree(); }                                    // 0x00bf2c60
-    void FUN_00bf9300(u32_s00cac360 key);                   // 0x00bf9300
-    Vec3_s00cac360* FUN_00bf9700(u32_s00cac360 key) { return (Vec3_s00cac360*)((CivHelper_s00bf9300*)this)->FUN_00bf9700(key); }        // 0x00bf9700
-    char FUN_00bf2c80(u32_s00cac360 key) { return ((StarTree*)this)->ContainsMap(key); }                   // 0x00bf2c80
-};
-struct CTreeNode_s00cacc60 { void* m_child; CTreeNode_s00cacc60* m_next; };
-struct CGameObject_s00cacc60 {
-    u8_s00cac360 m_pad0[0x6c]; CModelMap_s00cacc60 m_map;
-    Vec3_s00cac360* FUN_00bf9770(u32_s00cac360 key);        // 0x00bf9770
-    void FUN_00bf4b10(u32_s00cac360 key, Vec3_s00cac360* v); // 0x00bf4b10
-};
-extern "C" {
-    void FUN_00bf4a60_s00cacc60(u32_s00cac360 key, Vec3_s00cac360* v);  // 0x00bf4a60
-    __forceinline void FUN_00ba5df0_s00cacc60(Vec3_s00cac360* a, Vec3_s00cac360* b) { ba5650::FUN_00ba5df0((int*)a, (int*)b); }   // 0x00ba5df0
+// ---- the replacement of missing vehicle models
+struct Vec3_s00bf_4170;
+void __fastcall SetModelTypeKey(void* pMap, int edx, int* pKey, const Vec3_s00bf_4170* pValue);   // 0x00bf4a60
+struct ModelHolder_s00bf_9770 { void GetModelTypeKey(); };                                  // 0x00bf9770
+struct cCity;
+struct Vec3;
+struct cCommunityEditor { void CreateVehicleFromModelType(cCity* pCity, const Vec3* pPosition); };   // 0x00bf4b10
+struct tGameDataVectorT;
+tGameDataVectorT* FUN_00b21080();                                                           // 0x00b21080
+void FUN_00b236c0(Owner*, Src*);                                                            // 0x00b236c0
 
-    extern u8_s00cac360 DAT_0168caf0_s00cacc60[];            // 0x0168caf0
+namespace vehicle_models {
+using EA::ResourceMan::Key;
+
+inline bool operator==(const Key& a, const Key& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
 }
-inline bool VecEq_s00cacc60(const Vec3_s00cac360& a, const Vec3_s00cac360& b) {
-    const u32_s00cac360* pa = (const u32_s00cac360*)&a;
-    const u32_s00cac360* pb = (const u32_s00cac360*)&b;
-    return pa[0] == pb[0] && pa[1] == pb[1] && pa[2] == pb[2];
+
+// SP::cCultureSet: the model key of every model type
+struct cModelKeyMap : StarTree {
+    ~cModelKeyMap() { DoNukeSubtree(mAnchor.mpNodeParent); }
+    void DoNukeSubtree(eastl::rbtree_node_base* node)
+    {
+        while (node) {
+            ((WorldMapStorage*)this)->DoNukeSubtree(node->mpNodeRight);
+            eastl::rbtree_node_base* const next = node->mpNodeLeft;
+            ::operator delete[](node);
+            node = next;
+        }
+    }
+    bool HasModelTypeKey(uint32_t type) { return ContainsMap(type); }
+    void SelectModelTypeKey(uint32_t type) { ((CivHelper_s00bf9300*)this)->BuildConstraints(type); }
+    const Key& GetModelTypeKey(uint32_t type) { return *(const Key*)((CivHelper_s00bf9300*)this)->FUN_00bf9700(type); }
+    void SetModelTypeKey(uint32_t type, const Key& key)
+    {
+        ((void (__thiscall*)(void*, uint32_t, const Key&))::SetModelTypeKey)(this, type, key);
+    }
+
+    uint32_t mCompare;                                    // +0x00
+    eastl::rbtree_node_base mAnchor;                      // +0x04
+    uint32_t mSize;                                       // +0x14
+    uint32_t mAllocator;                                  // +0x18
+};
+
+struct cModelCivilization {
+    bool HasModelTypeKey(uint32_t type) { return mCultureSet.HasModelTypeKey(type); }
+    const Key& GetModelTypeKey(uint32_t type)
+    {
+        typedef const Key& (ModelHolder_s00bf_9770::*Getter)(uint32_t);
+        return (((ModelHolder_s00bf_9770*)this)->*(Getter)&ModelHolder_s00bf_9770::GetModelTypeKey)(type);
+    }
+    void SetModelTypeKey(uint32_t type, const Key& key)
+    {
+        ((cCommunityEditor*)this)->CreateVehicleFromModelType((cCity*)type, (const Vec3*)&key);
+    }
+
+    uint8_t      mPad000[0x6c];
+    cModelKeyMap mCultureSet;                             // +0x6c
+};
+struct cModelVehicle {
+    uint8_t mPad000[0x34];
+    void*   mSpatial;                                     // +0x34
+};
+template <class T> struct tObjectVector {
+    T** mpBegin;
+    T** mpEnd;
+    T** begin() const { return mpBegin; }
+    T** end() const { return mpEnd; }
+};
+template <class T> struct tObjectData {
+    uint32_t         mType;                               // +0x00
+    tObjectVector<T> mObjects;                            // +0x04
+};
+typedef void (__cdecl* Callback)();
+
+// The clear callback of a list. Retail's linker merged those of all lists, their code is the same.
+template <class T> void ClearObjects(tObjectData<T>* data)
+{
+    typedef eastl::vector<EA::AutoRefCount<EA::Trace::ILogReporter>, eastl::sp_vector_allocator> RefCountedVector;
+    RefCountedVector& objects = (RefCountedVector&)data->mObjects;
+    objects.erase(objects.begin(), objects.end());
 }
+template <class T> inline const tObjectVector<T>& GetObjects(void* create, void (__cdecl* clear)(tObjectData<T>*), void* add, uint32_t type)
+{
+    typedef tObjectData<T>* (__thiscall* Getter)(void*, void*, void*, void*, void*, uint32_t);
+    SP::cGameNounManager* const nouns = SP::NounManager();
+    return ((Getter)::FUN_00b21340)(nouns, create, (void*)clear, add, (void*)&FUN_00b1e500, type)->mObjects;
+}
+}
+extern SP::cCultureSet gSpecialtyCultureSets[3];   // 0x0168caf0
 
 // @ 0x00cacc60
-char __fastcall FUN_00cacc60_s00cacc60(CVehicle_s00cac360 *v)
+// Gives a vehicle whose model is gone a new one, here and everywhere else that model was in use.
+bool cVehicle::CheckAndReplaceData()
 {
-    CSteeringSub_s00cac360 *sub = &v->m_steering;
-    Vec3_s00cac360 pos = *((Vec3_s00cac360 *(__thiscall *)(CSteeringSub_s00cac360 *))sub->m_vtbl[0x98 / 4])(sub);
+    using namespace vehicle_models;
+    const Key oldKey = ((SP::cSpatialObject*)&mLoco)->GetModelKey();
+    SP::NounManager()->GetCivilizationById(((cPoliticalObject*)this)->GetPoliticalID());
 
-    int val = ((int (__thiscall *)(CVehicle_s00cac360 *))v->m_vtbl[0x4c / 4])(v);
-    ((NounMgrExt_s00cacc60*)(SP::NounManager()))->FUN_00b25f40(val);
-
-    u32_s00cac360 faction = v->m_factionB1c;
-    u32_s00cac360 model = v->m_modelB20;
-    u32_s00cac360 key;
-    if ((void*)SP::GetCurrentGameMode() == (void *)&g_01654c05)
-        key = kRadiusTable1[faction];
+    const int locomotion = mFieldB1c;
+    const int purpose = mFieldB20;
+    uint32_t modelType;
+    if ((uint32_t)SP::GetCurrentGameMode() == 0x1654c05)
+        modelType = kRadiusTable1[locomotion];
     else
-        key = gVehicleTemplateIDs[faction + model * 3];
+        modelType = gVehicleTemplateIDs[locomotion + purpose * 3];
 
-    u32_s00cac360 tab[14] = {
+    const uint32_t modelTypes[14] = {
         0x7d433fad, 0x8f963dcb, 0x441cd3e6, 0xf670aa43,
         0x2a5147a9, 0x1a4e0708, 0x9ad7d4aa, 0x1f2a25b6,
         0x449c040f, 0xc0b74287, 0xbc1041e6, 0xc15695da,
         0x2090a11b, 0x98e03c0d
     };
 
-    if (((const u32_s00cac360*)&pos)[0] == 0)
-        return 1;
+    if (oldKey.mInstance != 0 && !SP::ResourceManager()->GetResource(oldKey, 0, 0, 0, 0, 0)) {
+        cModelKeyMap cultureSet;
+        Key newKey;
+        cultureSet.SelectModelTypeKey(modelType);
+        newKey = cultureSet.GetModelTypeKey(modelType);
+        ba5650::FUN_00ba5df0((int*)&oldKey, (int*)&newKey);
 
-    void *mgr = SP::ResourceManager();
-    void **mgrVtbl = *(void ***)mgr;
-    if (((char (__thiscall *)(void *, Vec3_s00cac360 *, int, int, int, int, int))mgrVtbl[3])
-            (mgr, &pos, 0, 0, 0, 0, 0) != 0)
-        return 1;
+        for (int set = (int)gSpecialtyCultureSets; set < (int)(gSpecialtyCultureSets + 3); set += sizeof(SP::cCultureSet)) {
+            for (uint32_t i = 0; i < 14; ++i) {
+                const uint32_t type = modelTypes[i];
+                if (((cModelKeyMap*)set)->HasModelTypeKey(type) && ((cModelKeyMap*)set)->GetModelTypeKey(type) == oldKey)
+                    ((cModelKeyMap*)set)->SetModelTypeKey(type, newKey);
+            }
+        }
 
-    CModelMap_s00cacc60 map;
-    map.FUN_00bf2c60();
-    map.FUN_00bf9300(key);
-    Vec3_s00cac360 cur = *map.FUN_00bf9700(key);
-    FUN_00ba5df0_s00cacc60(&pos, &cur);
+        const tObjectVector<cModelCivilization>& civilizations = GetObjects<cModelCivilization>((void*)&FUN_00b21080, &ClearObjects<cModelCivilization>, (void*)&FUN_00b236c0, 0x18c816a);
+        for (cModelCivilization **it = civilizations.begin(), **end = civilizations.end(); it != end; ++it) {
+            if ((*it)->HasModelTypeKey(modelType) && (*it)->GetModelTypeKey(modelType) == oldKey)
+                (*it)->SetModelTypeKey(modelType, newKey);
+        }
 
-    for (u8_s00cac360 *p = DAT_0168caf0_s00cacc60; p < DAT_0168caf0_s00cacc60 + 0x54; p += 0x1c) {
-        for (int j = 0; j < 14; j++) {
-            u32_s00cac360 k = tab[j];
-            if (((CModelMap_s00cacc60*)p)->FUN_00bf2c80(k) != 0) {
-                Vec3_s00cac360 *pk = ((CModelMap_s00cacc60*)p)->FUN_00bf9700(k);
-                if (VecEq_s00cacc60(*pk, pos))
-                    FUN_00bf4a60_s00cacc60(k, &cur);
+        if ((uint32_t)SP::GetCurrentGameMode() == 0x1654c05) {
+            const tObjectVector<cModelVehicle>& vehicles = GetObjects<cModelVehicle>((void*)&CreateGameDataVector, (void (__cdecl*)(tObjectData<cModelVehicle>*))&Fn_00d3d420, (void*)(void (__cdecl*)())&FUN_00ae72d0, 0x18c6de8);
+            for (cModelVehicle** it = vehicles.begin(); it != vehicles.end(); ++it) {
+                cModelVehicle* const vehicle = *it;
+                if (((SP::cSpatialObject*)&vehicle->mSpatial)->GetModelKey() == oldKey)
+                    ((SP::cSpatialObject*)&vehicle->mSpatial)->SetModelKey(newKey);
             }
         }
     }
-
-    GameDataList_s00cac360 *list2 = (GameDataList_s00cac360 *)
-        ((NounMgrT_s00cac360*)(SP::NounManager()))->FUN_00b21340(0x00b21080, 0x00d3d420, 0x00b236c0, 0x00b1e500, 0x018c816a);
-    for (CVehicle_s00cac360 **it = list2->m_begin; it != list2->m_end; ++it) {
-        CGameObject_s00cacc60 *o = (CGameObject_s00cacc60 *)*it;
-        if (o->m_map.FUN_00bf2c80(key) != 0) {
-            Vec3_s00cac360 *pk = (Vec3_s00cac360 *)o->FUN_00bf9770(key);
-            if (VecEq_s00cacc60(*pk, pos))
-                o->FUN_00bf4b10(key, &cur);
-        }
-    }
-
-    if ((void*)SP::GetCurrentGameMode() == (void *)&g_01654c05) {
-        GameDataList_s00cac360 *list3 = (GameDataList_s00cac360 *)
-            ((NounMgrT_s00cac360*)(SP::NounManager()))->FUN_00b21340(0x00cd7d10, 0x00d3d420, 0x00ae72d0, 0x00b1e500, 0x018c6de8);
-        for (CVehicle_s00cac360 **it = list3->m_begin; it != list3->m_end; ++it) {
-            CVehicle_s00cac360 *veh = *it;
-            CSteeringSub_s00cac360 *s = &veh->m_steering;
-            Vec3_s00cac360 *pk = ((Vec3_s00cac360 *(__thiscall *)(CSteeringSub_s00cac360 *))s->m_vtbl[0x98 / 4])(s);
-            if (VecEq_s00cacc60(*pk, pos))
-                ((void (__thiscall *)(CSteeringSub_s00cac360 *, Vec3_s00cac360 *))s->m_vtbl[0x94 / 4])(s, &cur);
-        }
-    }
-
-    CTreeNode_s00cacc60 *n = (CTreeNode_s00cacc60 *)map.m_root;
-    while (n != 0) {
-        map.FUN_009a9600(n->m_child);
-        CTreeNode_s00cacc60 *next = n->m_next;
-        ::operator delete[](n);
-        n = next;
-    }
-    return 1;
+    return true;
 }
 
 // ---- items of slice s00cac360 end

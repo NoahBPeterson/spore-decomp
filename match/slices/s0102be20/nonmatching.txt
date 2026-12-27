@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0102be20  427  (/O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-) posse formation sweep; the creature data vector, game mode iteration and flock constants are unresolved so the per member flock transform and the count bookkeeping collapse to calls; equiv UNSUPPORTED (unresolved posse services)
