@@ -984,7 +984,7 @@ struct cCreatureInvuln {
 __forceinline void AnchorWindowToWindow(void* a, void* b, int c, int d) { AnchorWindowToWindow_00807340(a, b, c, (void*)d); }
 extern const wchar_t kRolloverInvulnName[] = L"Rollover_ScenarioInvulnerableImage";   // 0x01464990 L"Rollover_ScenarioInvulnerableImage"
 extern float kProbeLimit;                // 0x013eb1bc
-extern "C" int __cdecl FindOrCreate_00b687d0(int* value) throw(...);   // 0x00b687d0
+static int FindOrCreate_00b687d0(int* value);   // 0x00b687d0
 extern float __cdecl FUN_00b685e0(Obj* value);         // 0x00b685e0
 extern void* __cdecl SPUIHelpers_CenterWindowInRect(void* obj);   // FUN_00b5b800
 extern const wchar_t kLayout_TribeTool[] = L"Rollover_TribeTool";               // L"Rollover_TribeTool"          0x01464b2c
@@ -5915,58 +5915,55 @@ int __cdecl FindWindow(unsigned char flags)
     return 0;
 }
 
+struct RefObject_s00b687d0 { virtual int AddRef(); virtual int Release(); };
+struct RefView_s00b687d0 { virtual int v00(); virtual int AddRef(); virtual int Release(); };
+struct Record_s00b687d0 {
+    int mHandle;                                          // +0x000
+    EA::AutoRefCount<RefObject_s00b687d0> mpOwner;        // +0x004
+    char pad08[0x1c - 0x08];
+    float m1c, m20, m24, m28, m2c, m30, m34, m38, m3c, m40, m44, m48, m4c;
+    EA::AutoRefCount<RefView_s00b687d0> mp50;             // +0x050
+    char pad54[0xb8 - 0x54];
+    EA::AutoRefCount<RefView_s00b687d0> mpb8;             // +0x0b8
+    char padbc[0x118 - 0xbc];
+    int m118;
+    float m11c;
+    EA::AutoRefCount<RefObject_s00b687d0> mp120;          // +0x120
+    int m124, m128;
+};
 // @ 0x00b687d0
-extern "C" __declspec(noinline) int __cdecl FindOrCreate_00b687d0(int* value) throw(...)
+static __declspec(noinline) int FindOrCreate_00b687d0(int* value)
 {
-    int key = gManager->GetPriority();
-    int* o;
+    int iterator = gManager->GetPriority();
+    Record_s00b687d0* existing;
     do {
-        o = (int*)((Obj_s00b6_8720*)((cObjectPool*)gManager)->Next((int*)key));
-    } while (o != 0 && (int*)o[1] != value);
-    if (o != 0)
-        return *o;
-    int handle = ((cObjectPool*)gManager)->Alloc();             // 0x00b72160
+        existing = (Record_s00b687d0*)((cObjectPool*)gManager)->Next(&iterator);
+    } while (existing && (int*)existing->mpOwner.get() != value);
+    if (existing)
+        return existing->mHandle;
+    const int handle = ((cObjectPool*)gManager)->Alloc();             // 0x00b72160
     if (handle == 0)
         return 0;
-    Obj_s00b6_8720* rec = (Obj_s00b6_8720*)((Obj_s00b6_8720*)((cObjectPool*)gManager)->At(handle));    // 0x00b72210
-    int* old = (int*)rec->mField4;
-    if (value != old) {
-        if (value != 0)
-            (*(void(__thiscall**)(int*))value[0])(value);            // slot 0
-        rec->mField4 = (int)value;
-        if (old != 0)
-            (*(void(__thiscall**)(int*))(old[0] + 4))(old);          // slot 1
-    }
-    rec->m1c = 0.0f;
-    rec->m30 = 0.0f;
-    rec->m28 = 0.0f;
-    rec->m24 = 0.0f;
-    rec->m2c = 0.0f;
-    rec->m38 = 0.0f;
-    rec->m3c = 0.0f;
-    rec->m40 = 0.0f;
-    rec->m44 = 0.0f;
-    rec->m48 = 0x7f7fffff;
-    rec->m4c = 0x7f7fffff;
-    int* p = (int*)rec->m50;
-    if (p != 0) {
-        rec->m50 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 8))(p);                  // slot 2
-    }
-    rec->m118 = 0x075f3ea8;
-    p = (int*)rec->mb8;
-    if (p != 0) {
-        rec->mb8 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 8))(p);                  // slot 2
-    }
-    rec->m11c = 0.0f;
-    p = (int*)rec->m120;
-    if (p != 0) {
-        rec->m120 = 0;
-        (*(void(__thiscall**)(int*))(p[0] + 4))(p);                  // slot 1
-    }
-    rec->m124 = 0;
-    rec->m128 = 0;
+    Record_s00b687d0* const record = (Record_s00b687d0*)((cObjectPool*)gManager)->At(handle);    // 0x00b72210
+    record->mpOwner = (RefObject_s00b687d0*)value;
+    record->m1c = 0.0f;
+    record->m30 = 0.0f;
+    record->m28 = 0.0f;
+    record->m24 = 0.0f;
+    record->m2c = 0.0f;
+    record->m38 = 0.0f;
+    record->m3c = 0.0f;
+    record->m40 = 0.0f;
+    record->m44 = 0.0f;
+    record->m48 = 3.402823466e+38f;
+    record->m4c = 3.402823466e+38f;
+    record->mp50.Reset();
+    record->m118 = 0x075f3ea8;
+    record->mpb8.Reset();
+    record->m11c = 0.0f;
+    record->mp120.Reset();
+    record->m124 = 0;
+    record->m128 = 0;
     return handle;
 }
 
