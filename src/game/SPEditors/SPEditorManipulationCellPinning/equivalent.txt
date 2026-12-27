@@ -1,2 +1,1 @@
 # source  symbol  va  flags   (proved equivalent, not byte-exact: tools/contrib/prove.py)
-../src/game/SPEditors/SPEditorManipulationCellPinning.cpp  ??0PinRot@mig5ac950@@QAE@XZ  005ac9f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
