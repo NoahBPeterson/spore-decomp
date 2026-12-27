@@ -1253,7 +1253,7 @@ struct SpatialFixedVec16 : SpatialVec {
     unsigned mAllocator[2];                    // +0x0c
     unsigned mHeapFlag;                        // +0x14
     void*    mBuffer[16];                      // +0x18
-    __forceinline SpatialFixedVec16()
+    SpatialFixedVec16()
     {
         mHeapFlag = 0;
         mpBegin = mBuffer;
