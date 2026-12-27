@@ -1149,7 +1149,7 @@ struct Particle_s00a9_bf20 {
     float angle2;            // +0x5c
 };
 float FUN_0053c480(const float* a, const float* b);        // 0x0053c480 (dot product)
-float FUN_007cdb90(float* range);                          // 0x007cdb90 (random in [range[0],range[1]])
+double FUN_007cdb90(float* range);                         // 0x007cdb90 (random in [range[0],range[1]])
 extern "C" void* CopyElem38(void* self, void* a, const void* src) throw(...);  // 0x007d5590 (copy matrix + update)
 namespace EA { namespace Swarm { void CreatePathPoints(int count, const float* data, float scale, void* params, void* extra); } }  // 0x00a7ab40
 struct SwarmDesc_s00a9_bf20 {
@@ -1178,18 +1178,27 @@ struct SwarmParamArray {
     uint32_t m_end;                          // +0x04
     uint32_t m_capacityAndFlags;             // +0x08
 };
-static inline void TransformPoint(const Xform& xf, cSPVector3& v)
+static inline cSPVector3 RotateVector(const Xform& xf, const cSPVector3& v)
 {
-    if (xf.flags & 2) {
-        cSPVector3 r;
-        r.x = (xf.m[3] * v.y + xf.m[6] * v.z) + xf.m[0] * v.x;
-        r.y = (xf.m[4] * v.y + xf.m[7] * v.z) + xf.m[1] * v.x;
-        r.z = (xf.m[5] * v.y + xf.m[8] * v.z) + xf.m[2] * v.x;
-        v = r;
-    }
-    v.x = xf.scale * v.x + xf.t.x;
-    v.y = xf.t.y + xf.scale * v.y;
-    v.z = xf.t.z + xf.scale * v.z;
+    float x = xf.m[3] * v.y;
+    x += xf.m[6] * v.z;
+    x += xf.m[0] * v.x;
+    float y = xf.m[4] * v.y;
+    y += xf.m[7] * v.z;
+    y += xf.m[1] * v.x;
+    float z = xf.m[5] * v.y;
+    z += xf.m[8] * v.z;
+    z += xf.m[2] * v.x;
+    return cSPVector3(x, y, z);
+}
+static __forceinline void TransformPoint(const Xform& xf, cSPVector3& v)
+{
+    if (xf.flags & 2)
+        v = RotateVector(xf, v);
+    const cSPVector3 scaled(v.x * xf.scale, v.y * xf.scale, v.z * xf.scale);
+    v.x = xf.t.x + scaled.x;
+    v.y = xf.t.y + scaled.y;
+    v.z = xf.t.z + scaled.z;
 }
 class SwarmEmitter {
 public:
@@ -1230,6 +1239,18 @@ public:
     uint32_t m_pad1bc[(0x218 - 0x1bc) / 4];  // +0x1bc .. +0x217
     SwarmParamArray m_params;                // +0x218
 
+    // name guessed: flag 6 limits the height, flag 7 makes it a chance
+    __forceinline bool IsHeightAccepted(float height) const
+    {
+        if (Bit(m_desc->flags, 6)) {
+            if (height < m_minHeight || height > m_maxHeight)
+                return false;
+        } else if (Bit(m_desc->flags, 7)) {
+            if (!(g_Random_s00a9_bf20.RandomDoubleUniform() < height))
+                return false;
+        }
+        return true;
+    }
     bool ConstrainLocal(Particle_s00a9_bf20* p);                       // 0x00a9c710
     bool SetParameter(int command, float* data, int count); // 0x00a9ca50
     void UpdateBasis(float* data);                          // 0x00a9b480
@@ -4991,37 +5012,37 @@ void Group_s00a9_b480::SetEnabled(bool enabled)
 // @ 0x00a9c710
 bool SwarmEmitter::ConstrainLocal(Particle_s00a9_bf20* p)
 {
-    cSPVector3 pos = p->pos;
+    cSPVector3 pos;
+    pos.x = p->pos.x;
+    pos.y = p->pos.y;
+    pos.z = p->pos.z;
     if (m_local) {
         TransformPoint(m_xfA, pos);
         TransformPoint(m_xfB, pos);
     }
 
-    if (m_sampler == 0 || !m_sampler->Contains(&pos))
+    Sampler* sampler = m_sampler;
+    if (!sampler)
+        return false;
+    if (!sampler->Contains(&pos))
         return false;
 
-    float h = m_sampler->Height(&pos);
-    uint32_t flags = m_desc->flags;
-    if (Bit(flags, 6)) {
-        if (m_minHeight > h) return false;
-        if (h > m_maxHeight) return false;
-    } else if (Bit(flags, 7)) {
-        if (!(h > g_Random_s00a9_bf20.RandomDoubleUniform()))
-            return false;
-    }
+    const float height = m_sampler->Height(&pos);
+    if (!IsHeightAccepted(height))
+        return false;
 
-    if (Bit(flags, 5)) {
+    if (Bit(m_desc->flags, 5)) {
+        pos.z = height;
         float range[2];
         range[0] = m_bboxMin.z;
         range[1] = m_bboxMax.z;
-        pos.z = h + FUN_007cdb90(range);
+        pos.z += FUN_007cdb90(range);
     }
 
     if (m_local) {
         m_xfB.InvTransform(&pos);
         m_xfA.InvTransform(&pos);
     }
-
     p->pos = pos;
     return true;
 }

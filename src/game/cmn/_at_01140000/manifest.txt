@@ -76,3 +76,4 @@
 ../src/game/cmn/_at_01140000.cpp  ?Interpolate@EALayer3Core_s01149f70@@QAEXHHPAMH@Z  0114a4c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?ScanBlocks@SampleRegions@core@audio@rw@@QAE_NPBEI@Z  0114c670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?Process@ReverbModel1_s0114cb60@core@audio@rw@@SAHPAV1234@PAUAudioProcessContext@234@@Z  0114d3e0  /O2 /MD /Gy /TP /EHsc /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?Antialias@CMpegLayer3Base_s01145d10@@QAEXHHPAM@Z  01146200  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

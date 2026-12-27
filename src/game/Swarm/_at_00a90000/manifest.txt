@@ -57,3 +57,4 @@
 ../src/game/Swarm/_at_00a90000.cpp  ?SetFloatParams@cFastParticlesEffect@Swarm@EA@@UAE_NHPBMH@Z  00a94220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ?Init@cFastParticlesEffect@Swarm@EA@@UAEXPAVcIEffectsWorld@23@PAVcIEffectsManager@23@PAUcEffectParams@23@@Z  00a94800  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/_at_00a90000.cpp  ??1cEffectParams@@UAE@XZ  00a99870  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/_at_00a90000.cpp  ?ConstrainLocal@SwarmEmitter@@QAE_NPAUParticle_s00a9_bf20@@@Z  00a9c710  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

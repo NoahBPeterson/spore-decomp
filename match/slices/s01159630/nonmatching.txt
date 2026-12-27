@@ -1,1 +1,0 @@
-0115a380  554  HELPER_CEALayer3::Huffman_UnpackTableSet (/O2 /MD /Gy /TP /arch:SSE /fp:fast): 588 vs 550 bytes; retail uses MSVC div sequences for the /5 and /3 constant divisors (and a different table-walk structure) that plain C source cannot reproduce; equiv UNSUPPORTED (every generated input faults)
