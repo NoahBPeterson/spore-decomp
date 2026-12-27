@@ -216,20 +216,29 @@ struct FixupTable
 };
 int SampleTrackPairs(FixupTable* rec, ArenaCtx* ctx);    // 0x01200ab0
 
+extern "C" void __cdecl FUN_01200ab0(...);
+struct C_011e2300_s01200ee0 { int FUN_011e2300(unsigned int); };
 // @ 0x01200ee0
 int InitFixupTable(FixupTable* rec, ArenaCtx* ctx)
 {
-	rec->mpFn = (void*)SampleTrackPairs;
-	rec->mpLink = ctx->mpArena->IdToObject((unsigned int)rec->mpLink);
-	rec->mpData10 = ctx->mpArena->IdToObject((unsigned int)rec->mpData10);
-	int* entries = (int*)((char*)rec->mpEntries + ((char*)rec - (char*)ctx->mpBase));
-	rec->mpEntries = entries;
-	unsigned int count = rec->mCount;
-	int** table = (int**)entries;
-	for (unsigned int i = 0; i < count; count = rec->mCount, i++)
-		table[i * 2] = (int*)ctx->mpArena->IdToObject((unsigned int)table[i * 2]);
-	rec->mpDataC = ctx->mpArena->IdToObject((unsigned int)rec->mpDataC);
-	return 1;
+    int t1004 = *(int*)(char*)rec;
+    *(volatile int*)((char*)rec + 4) = (int)((int)&FUN_01200ab0);
+    *(volatile int*)(char*)rec = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1004));
+    int t1010 = *(int*)((char*)rec + 16);
+    *(volatile int*)((char*)rec + 16) = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1010));
+    int t1021 = 0;
+    *(volatile int*)((char*)rec + 8) = (((int)(*(int*)((char*)rec + 8))) + ((int)rec - ((int)(*(int*)((char*)ctx + 124)))));
+    if ((unsigned int)*(int*)((char*)rec + 20) > 0) {
+        do {
+            int t1025 = *(int*)((char*)rec + 8) + (t1021 * 8);
+            int t1024 = *(int*)t1025;
+            *(volatile int*)t1025 = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1024));
+            t1021 = t1021 + 1;
+        } while ((unsigned int)t1021 < (unsigned int)*(int*)((char*)rec + 20));
+    }
+    int t1032 = *(int*)((char*)rec + 12);
+    *(volatile int*)((char*)rec + 12) = ((int)((C_011e2300_s01200ee0*)(((int)(*(int*)((char*)ctx + 120)))))->FUN_011e2300(t1032));
+    return 1;
 }
 
 // @ 0x01200f80

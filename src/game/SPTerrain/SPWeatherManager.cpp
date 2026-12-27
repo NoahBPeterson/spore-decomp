@@ -571,30 +571,42 @@ uint32_t __fastcall WeatherGetTerraClass(cWeatherManager* self)
     return r;
 }
 
+struct il2c_vc0_s00fc2f90 {
+    virtual ~il2c_vc0_s00fc2f90();
+};
+struct il2c_vc1_s00fc2f90 {
+    virtual ~il2c_vc1_s00fc2f90();
+};
+extern "C" unsigned char g_013ef094[];
+extern "C" unsigned char g_0149158c[];
+extern "C" unsigned char g_01491590[];
 // @ 0x00fc2f90
 cTerraRefOwner::~cTerraRefOwner()
 {
-    mpVtbl0 = &kVtblTerraRef0;
-    mpVtbl4 = &kVtblTerraRef4;
-    EA::RefCountTemplate<int>* p = mpRefB;
-    if (p != 0) {
-        int n = p->mRefCount - 1;
-        p->mRefCount = n;
-        if (n == 0) {
-            p->mRefCount = 1;
-            reinterpret_cast<void (__thiscall*)(EA::RefCountTemplate<int>*, int)>(WVT(p)[0])(p, 1);
+    int t1002 = (int)this;
+    *(int*)t1002 = (int)g_01491590;
+    int* vp1 = (int*)((char*)t1002 + 4);
+    *vp1 = (int)g_0149158c;
+    int t1003 = *(int*)((char*)t1002 + 52);
+    if (t1003 != 0) {
+        int t1004 = *(int*)((char*)t1003 + 4);
+        *(int*)((char*)t1003 + 4) = (int)(t1004 + (-1));
+        if (t1004 + (-1) == 0) {
+            *(int*)((char*)t1003 + 4) = 1;
+            delete (il2c_vc0_s00fc2f90*)t1003;
         }
     }
-    p = mpRefA;
-    if (p != 0) {
-        int n = p->mRefCount - 1;
-        p->mRefCount = n;
-        if (n == 0) {
-            p->mRefCount = 1;
-            reinterpret_cast<void (__thiscall*)(EA::RefCountTemplate<int>*, int)>(WVT(p)[0])(p, 1);
+    int t1011 = *(int*)((char*)t1002 + 48);
+    if (t1011 != 0) {
+        int t1012 = *(int*)((char*)t1011 + 4);
+        *(int*)((char*)t1011 + 4) = (int)(t1012 + (-1));
+        if (t1012 + (-1) == 0) {
+            *(int*)((char*)t1011 + 4) = 1;
+            delete (il2c_vc1_s00fc2f90*)t1011;
         }
     }
-    mpVtbl4 = ((int*)kRefCountBaseVtbl);
+    int* vp2 = (int*)((char*)t1002 + 4);
+    *vp2 = (int)g_013ef094;
 }
 
 struct RefAssigner_fc3000 {

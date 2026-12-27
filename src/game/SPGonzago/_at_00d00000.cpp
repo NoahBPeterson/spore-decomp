@@ -630,47 +630,102 @@ void C103::FillCounts()
         (*(void(__thiscall**)(void*, void*))((char*)*(void**)w + 0x80))(w, buf);
     }
 }
+unsigned int ColorRGBToU32(float const *);
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+struct il2c_vc0_s00d078d0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc1_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc2_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12();
+    virtual int s13();
+};
+struct il2c_vc3_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(float, float);
+};
+struct il2c_vc4_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_vc5_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+struct il2c_vc6_s00d078d0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22();
+    virtual void s23(int);
+};
+extern "C" unsigned char g_013eb430[];
 // @ 0x00d078d0
 u8 C103::CreateLayout(void* param)
 {
-    char* p = (char*)this;
-    void* mem = operator new[](0x18, (const char*)0x13eb430, 0, 0, 0, 0);
-    void* dlg = (mem != 0) ? ::new (mem) cSPUILayout() : 0;
-
-    void* old = *(void**)(p + 4);
-    if (dlg != old) {
-        if (dlg != 0) (*(void(__thiscall**)(void*))((char*)*(void**)dlg + 4))(dlg);
-        *(void**)(p + 4) = dlg;
-        if (old != 0) (*(void(__thiscall**)(void*))((char*)*(void**)old + 8))(old);
+    int t1011;
+    int v_l12[3];
+    int t1004 = (int)operator new[](24, (char const *)g_013eb430, 0, 0, (char const *)0, 0);
+    if (t1004 != 0) {
+        t1011 = ((int)(int)&((cSPUILayout*)t1004)->cSPUILayout::cSPUILayout());
+    } else {
+        t1011 = 0;
     }
-
-    int key[3];
-    key[2] = 0x04046410;
-    key[1] = 0x0510a95b;
-    key[0] = 0x23ccc8ad;
-
-    u8 ok = ((Ext*)*(void**)(p + 4))->LayoutInit(key, 1, 0x5b598fa);
-    if (ok == 0) return 0;
-
-    ((Ext*)*(void**)(p + 4))->SetParentWin(param, 1, 0x5b598fa);
-
-    void* w = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x53439d0, 1);
-    if (w != 0) {
-        void** vt = *(void***)w;
-        float* r = (float*)(*(void*(__thiscall**)(void*))((char*)vt + 0x34))(w);
-        (*(void(__thiscall**)(void*, float, float))((char*)vt + 0x64))(w, -(r[2] - r[0]), 0.0f);
+    int t1013 = *(int*)((char*)this + 4);
+    if (t1011 != t1013) {
+        if (t1011 != 0) {
+            ((il2c_vc0_s00d078d0*)t1011)->s1();
+        }
+        *(int*)((char*)this + 4) = t1011;
+        if (t1013 != 0) {
+            ((il2c_vc1_s00d078d0*)t1013)->s2();
+        }
     }
-
-    u32 col = ColorRGBToU32((const float *)(&SP::cSPIdentity::GetIDColor(0x53dbcf1)));
-
-    void* a = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e0, 1);
-    if (a != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)a + 0x5c))(a, col);
-    void* b = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e1, 1);
-    if (b != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)b + 0x5c))(b, col);
-    void* c = ((Ext*)*(void**)(p + 4))->FindWindowByID(0x62770e2, 1);
-    if (c != 0) (*(void(__thiscall**)(void*, u32))((char*)*(void**)c + 0x5c))(c, col);
-    return 1;
+    (v_l12[2]) = 1078345984;
+    (v_l12[1]) = 84978011;
+    (v_l12[0]) = 600623277;
+    int t1028 = (int)((cSPUILayout*)*(int*)((char*)this + 4))->Init(*(EA::ResourceMan::Key const*)((unsigned int)&v_l12), true, 95787258);
+    if ((unsigned char)t1028 != (unsigned char)0) {
+        ((cSPUILayout*)*(int*)((char*)this + 4))->SetParentWin((EA::UTFWin::IWindow *)param, true, 95787258);
+        int t1038 = (int)((cSPUILayout*)*(int*)((char*)this + 4))->FindWindowByID(87308752, true);
+        if (t1038 != 0) {
+            int t1045 = (int)((il2c_vc2_s00d078d0*)t1038)->s13();
+            ((il2c_vc3_s00d078d0*)t1038)->s25((float)-(*(float*)((char*)t1045 + 8) - *(float*)t1045), (float)((float)0));
+        }
+        int t1060 = (int)ColorRGBToU32((float const *)((unsigned int)(int)&SP::cSPIdentity::GetIDColor(87932145)));
+        int t1065 = (int)((cSPUILayout*)*(int*)((char*)this + 4))->FindWindowByID(103248096, true);
+        if (t1065 != 0) {
+            ((il2c_vc4_s00d078d0*)t1065)->s23(t1060);
+        }
+        int t1075 = (int)((cSPUILayout*)*(int*)((char*)this + 4))->FindWindowByID(103248097, true);
+        if (t1075 != 0) {
+            ((il2c_vc5_s00d078d0*)t1075)->s23(t1060);
+        }
+        int t1085 = (int)((cSPUILayout*)*(int*)((char*)this + 4))->FindWindowByID(103248098, true);
+        if (t1085 != 0) {
+            ((il2c_vc6_s00d078d0*)t1085)->s23(t1060);
+        }
+        return (u8)(true);
+    }
+    return (u8)(false);
 }
 
 // @ 0x00d07bb0

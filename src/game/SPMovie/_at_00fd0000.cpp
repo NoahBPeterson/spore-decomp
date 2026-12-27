@@ -1597,84 +1597,138 @@ unsigned char FUN_00fd36c0(int p, short* out, int p3, unsigned char* p4, unsigne
     return *(unsigned char*)(p + 0x268 + (unsigned char)(pos - 1));
 }
 
+struct S2_00fd3c10;
+extern "C" unsigned char g_01492328[];
+extern "C" unsigned char g_01492368[];
+extern "C" unsigned char g_01492ac8[];
+extern "C" int g_01492b3c;
+extern "C" int g_01492b40;
+extern "C" int g_01492b44;
+extern "C" unsigned short g_01492b48;
+extern "C" int g_01492b4c;
+extern "C" int g_01492b50;
+extern "C" int g_01492b54;
+extern "C" int g_01492b58;
+extern "C" unsigned short g_01492b5c;
+extern "C" unsigned short g_01492b60;
+extern "C" int g_016d9404;
+struct S1_00fd3c10 {
+    char pad_0[4];
+    int f_4;
+    char pad_8[236];
+    S2_00fd3c10* f_f4;
+    char pad_f8[104];
+    int f_160;
+    char pad_164[60];
+    int f_1a0;
+    int f_1a4;
+    int f_1a8;
+    int f_1ac;
+    char pad_1b0[248];
+    int f_2a8;
+    char pad_2ac[132];
+    int f_330;
+    char pad_334[28];
+    int f_350;
+    char pad_354[8248];
+    int f_238c;
+    char pad_2390[5120];
+    int f_3790;
+    int f_3794;
+    int f_3798;
+    int f_379c;
+    char pad_37a0[962];
+    unsigned char f_3b62;
+};
+struct S2_00fd3c10 {
+    char pad_0[12];
+    int f_c;
+};
 // @ 0x00fd3c10
 __declspec(noinline) void FUN_00fd3c10(int p)
 {
-    int iVar1 = *(int*)(p + 0x1a8);
-    int iVar2 = *(int*)(p + 0x1ac);
-    int i, j;
-
-    DAT_016d9404 = (int**)&p;
-
-    if (*(char*)(p + 0x3b62) == 0)
-    {
-        memcpy((void*)(p + 0x37c2), DAT_01492ac8, sizeof(DAT_01492ac8));
-
-        *(unsigned short*)(p + 0x37a2) = DAT_01492b5c;
-        *(unsigned int*)(p + 0x37a4)   = DAT_01492b3c;
-        *(unsigned int*)(p + 0x37a8)   = DAT_01492b40;
-        *(unsigned int*)(p + 0x37ac)   = DAT_01492b44;
-        *(unsigned short*)(p + 0x37b0) = DAT_01492b48;
-        *(unsigned short*)(p + 0x37a0) = DAT_01492b60;
-        *(unsigned int*)(p + 0x37b2)   = DAT_01492b4c;
-        *(unsigned int*)(p + 0x37b6)   = DAT_01492b50;
-        *(unsigned int*)(p + 0x37ba)   = DAT_01492b54;
-        *(unsigned int*)(p + 0x37be)   = DAT_01492b58;
-
-        operator_new_arr(*(void**)(p + 0x350), 1, *(unsigned int*)(p + 0x1a4));
-
-        const int* tbl = (*(int*)(p + 0x160) == 1) ? DAT_01492368 : DAT_01492328;
-        memcpy((void*)(p + 0x2a8), tbl, sizeof(DAT_01492328));
-        FUN_00fd2d60(p, p + 0x2a8);
-    }
-    else
-    {
-        FUN_00fd4170(p);
-        FUN_00fd4340((Vp6Ctx*)p, *(unsigned char*)(p + 0x3b62));
-        *(int*)(p + 0x1a0) = 0;
-    }
-
-    FUN_00fd3210(p, *(unsigned char*)(p + 0x3b62));
-
-    for (i = 0; i < 0x10; i++)
-    {
-        unsigned char* src = *(unsigned char**)(*(int*)(p + 0xf4) + 0xc);
-        unsigned char* dst = (unsigned char*)(p + 0x1e8 + i * 4);
-        dst[0] = src[dst[0x40] * 4];
-        dst[1] = src[dst[0x41] * 4];
-        dst[2] = src[dst[0x42] * 4];
-        dst[3] = src[dst[0x43] * 4];
-    }
-
-    if (*(int*)(p + 0x238c) != 0)
-        FUN_00fd30a0((Vp6HuffState_s00fd30a0*)p);
-
-    if (*(int*)(p + 0x160) == 1)
-    {
-        unsigned int v = 0;
-        for (i = 7; i >= 0; i--)
-            v |= (unsigned int)FUN_00fcef80((int)(p + 0x10c)) << i;
-        *(unsigned int*)(p + 0x330) = v & 0xff;
-    }
-
-    FUN_00fd3550(p);
-    operator_new_arr(*(void**)(p + 4), 0, 0x300);
-
-    *(int*)(p + 0x3790) = 0;
-    *(int*)(p + 0x3794) = 0;
-    *(int*)(p + 0x3798) = 0;
-    *(int*)(p + 0x379c) = 0;
-
-    int n1 = iVar1 - 3;
-    if (3 < n1)
-    {
-        int n2 = iVar2 - 3;
-        for (i = 3; i < n1; i++)
-        {
-            FUN_00fd34c0(p);
-            for (j = 3; j < n2; j++)
-                FUN_00fd0120((Vp6Ctx*)p, i, j);
+    int x4;
+    int n1;
+    int n2;
+    S1_00fd3c10* obj1 = (*(S1_00fd3c10**)&p);
+    int n3 = obj1->f_1a8;
+    int n4 = obj1->f_1ac;
+    g_016d9404 = (int)&x4;
+    if (obj1->f_3b62 != 0) {
+        ((void(__cdecl*)(...))&FUN_00fd4170)(obj1);
+        ((void(__cdecl*)(...))&FUN_00fd4340)(obj1, (unsigned int)obj1->f_3b62);
+        n1 = 0;
+        obj1->f_1a0 = n1;
+    } else {
+        memcpy((void*)&*(int*)((char*)obj1 + 0x37c2), (void*)g_01492ac8, 80);
+        *(volatile unsigned short*)((char*)obj1 + 0x37a2) = g_01492b5c;
+        *(volatile int*)((char*)obj1 + 0x37a4) = g_01492b3c;
+        *(volatile int*)((char*)obj1 + 0x37a8) = g_01492b40;
+        *(volatile int*)((char*)obj1 + 0x37ac) = g_01492b44;
+        *(volatile unsigned short*)((char*)obj1 + 0x37b0) = g_01492b48;
+        *(volatile unsigned short*)((char*)obj1 + 0x37a0) = g_01492b60;
+        *(volatile int*)((char*)obj1 + 0x37b2) = g_01492b4c;
+        *(volatile int*)((char*)obj1 + 0x37b6) = g_01492b50;
+        *(volatile int*)((char*)obj1 + 0x37ba) = g_01492b54;
+        *(volatile int*)((char*)obj1 + 0x37be) = g_01492b58;
+        memset((void*)(unsigned int)obj1->f_350, 1, (unsigned int)obj1->f_1a4);
+        int n5 = (int)&obj1->f_2a8;
+        int n6 = n5;
+        if (!(obj1->f_160 != 1)) {
+            memcpy((void*)n6, (void*)g_01492368, 64);
+        } else {
+            memcpy((void*)n6, (void*)g_01492328, 64);
         }
+        ((void(__cdecl*)(...))&FUN_00fd2d60)(obj1, n5);
+        n1 = 0;
+    }
+    ((void(__cdecl*)(...))&FUN_00fd3210)(obj1, (unsigned int)obj1->f_3b62);
+    int n7 = (int)obj1 + 488;
+    int t1052 = 16;
+    do {
+        *(unsigned char*)n7 = *(unsigned char*)((char*)obj1->f_f4->f_c + *(unsigned char*)((char*)n7 + 0x40) * 4);
+        *(unsigned char*)((char*)n7 + 1) = *(unsigned char*)((char*)obj1->f_f4->f_c + *(unsigned char*)((char*)n7 + 0x41) * 4);
+        *(unsigned char*)((char*)n7 + 2) = *(unsigned char*)((char*)obj1->f_f4->f_c + *(unsigned char*)((char*)n7 + 0x42) * 4);
+        *(unsigned char*)((char*)n7 + 3) = *(unsigned char*)((char*)obj1->f_f4->f_c + *(unsigned char*)((char*)n7 + 0x43) * 4);
+        n7 += 4;
+        --t1052;
+    } while (t1052 != 0);
+    if (obj1->f_238c != n1) {
+        ((void(__cdecl*)(...))&FUN_00fd30a0)(obj1);
+    }
+    if (obj1->f_160 == 1) {
+        int n8 = 0;
+        int t1073 = n8 + 7;
+        int n9 = (int)obj1 + 268;
+        do {
+            n8 |= ((int(__cdecl*)(...))&FUN_00fcef80)(n9) << t1073;
+            --t1073;
+        } while (t1073 >= 0);
+        obj1->f_330 = (unsigned char)n8;
+        n1 = 0;
+    }
+    ((void(__cdecl*)(...))&FUN_00fd3550)(obj1);
+    memset((void*)(unsigned int)obj1->f_4, n1, 768);
+    int n10 = n3 + -3;
+    obj1->f_3790 = n1;
+    obj1->f_3794 = n1;
+    obj1->f_3798 = n1;
+    obj1->f_379c = n1;
+    *&x4 = 3;
+    if ((unsigned int)n10 > 3) {
+        int n11 = n4 + -3;
+        do {
+            ((void(__cdecl*)(...))&FUN_00fd34c0)(obj1);
+            int t1095 = 3;
+            if ((unsigned int)n11 > t1095) {
+                do {
+                    ((void(__cdecl*)(...))&FUN_00fd0120)(obj1, x4, t1095);
+                    ++t1095;
+                } while ((unsigned int)t1095 < n11);
+            }
+            n2 = x4 + 1;
+            *&x4 = n2;
+        } while ((unsigned int)n2 < n10);
     }
 }
 

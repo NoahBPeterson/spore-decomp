@@ -668,43 +668,92 @@ void SpatialObjS_s00b308f0::SetModel(int a1, void* b)
             ((IUnk*)old)->Release();
     }
 }
+namespace SP { class cObstacleManager; }
+namespace SP { SP::cObstacleManager * ObstacleManager(); }
 
+struct il2c_vc0_s00c898f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90();
+    virtual void s91(int, int);
+};
+struct il2c_vc1_s00c898f0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00c898f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31(); virtual void s32(); virtual void s33(); virtual void s34();
+    virtual void s35(); virtual void s36(); virtual void s37(); virtual void s38(); virtual void s39();
+    virtual void s40(); virtual void s41(); virtual void s42(); virtual void s43(); virtual void s44();
+    virtual void s45(); virtual void s46(); virtual void s47(); virtual void s48(); virtual void s49();
+    virtual void s50(); virtual void s51(); virtual void s52(); virtual void s53(); virtual void s54();
+    virtual void s55(); virtual void s56(); virtual void s57(); virtual void s58(); virtual void s59();
+    virtual void s60(); virtual void s61(); virtual void s62(); virtual void s63(); virtual void s64();
+    virtual void s65(); virtual void s66(); virtual void s67(); virtual void s68(); virtual void s69();
+    virtual void s70(); virtual void s71(); virtual void s72(); virtual void s73(); virtual void s74();
+    virtual void s75(); virtual void s76(); virtual void s77(); virtual void s78(); virtual void s79();
+    virtual void s80(); virtual void s81(); virtual void s82(); virtual void s83(); virtual void s84();
+    virtual void s85(); virtual void s86(); virtual void s87(); virtual void s88(); virtual void s89();
+    virtual void s90(); virtual void s91();
+    virtual void s92(int, unsigned char);
+};
+struct il2c_vc3_s00c898f0 {
+    virtual void s0(); virtual void s1();
+};
 // @ 0x00c898f0
 void SpatialObjS_s00b308f0::funcA4h()
 {
-    void* pMVar3 = mp9c;
-    if (pMVar3 == 0)
-        return;
-    ((Mgr*)SP::ObstacleManager())->Fn(*(S_00b76ef0*)&pMVar3);
-    pMVar3 = mp9c;
-    {
-        void* iface = *(void**)pMVar3;
-        ((void(__thiscall*)(void*, void*, int))(*(void***)iface)[0x16c / 4])(iface, pMVar3, 0);
-    }
-    pMVar3 = mp9c;
-    void* pOwner = *(void**)((char*)pMVar3 + 0x64);
-    if (pOwner != 0) {
-        *(void**)((char*)pMVar3 + 0x64) = 0;
-        ((IUnk*)pOwner)->Release();
-    }
-    pMVar3 = mp9c;
-    if (pMVar3 != 0) {
-        mp9c = 0;
-        int rc = *(int*)((char*)pMVar3 + 0x40);
-        if (rc > 1) {
-            *(int*)((char*)pMVar3 + 0x40) = rc - 1;
-        } else {
-            void* iface = *(void**)pMVar3;
-            unsigned char b = (unsigned char)(((((unsigned int)*(int*)((char*)pMVar3 + 4)) >> 31) & 1) ? 1 : 0);
-            ((void(__thiscall*)(void*, void*, unsigned int))(*(void***)iface)[0x170 / 4])(iface, pMVar3, b);
+    int t1002 = (int)this;
+    int t1003 = *(int*)&mp9c;
+    if (t1003 != 0) {
+        ((Mgr*)((int)SP::ObstacleManager()))->Fn(*(S_00b76ef0*)&t1003);
+        int t1011 = *(int*)&mp9c;
+        ((il2c_vc0_s00c898f0*)*(int*)t1011)->s91(t1011, 0);
+        int t1020 = (*(int*)&mp9c) + 100;
+        int t1019 = *(int*)t1020;
+        if (t1019 != 0) {
+            *(int*)t1020 = 0;
+            ((il2c_vc1_s00c898f0*)t1019)->s1();
         }
+        int t1026 = *(int*)&mp9c;
+        if (t1026 != 0) {
+            mp9c = 0;
+            int t1027 = *(int*)((char*)t1026 + 64);
+            if (t1027 > 1) {
+                *(int*)((char*)t1026 + 64) = (t1027 - 1);
+            } else {
+                unsigned char t1034 = (unsigned char)((unsigned char)((unsigned int)*(int*)((char*)t1026 + 4) >> 31) & (unsigned char)1);
+                ((il2c_vc2_s00c898f0*)*(int*)t1026)->s92(t1026, (unsigned char)t1034);
+            }
+        }
+        int t1041 = *(int*)&mpA0;
+        if (t1041 != 0) {
+            mpA0 = 0;
+            ((il2c_vc3_s00c898f0*)t1041)->s1();
+        }
+        mFlags &= (-113);
     }
-    if (mpA0 != 0) {
-        void* p = mpA0;
-        mpA0 = 0;
-        ((IUnk*)p)->Release();
-    }
-    mFlags &= 0xffffff8f;
 }
 
 inline cSPMatrix3::cSPMatrix3() {}
