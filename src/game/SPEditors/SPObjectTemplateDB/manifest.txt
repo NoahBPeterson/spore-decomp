@@ -42,6 +42,7 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?slot_26@cSPObjectTemplateDB@SP@@UAEXXZ  0055fed0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00560880@EcxStubFc@SP@@QAE_NPAXPAI@Z  00560880  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsKeyMatching@cSPObjectTemplateDB_s0056_1970@SP@@QAE_NABUResourceKey_s0056_1970@@ABUConstraint_s0056_1970@FunctionalMatch@2@@Z  005608d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00560f20@SP@@YAXPAX0D@Z  00560f20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DecreasePopulation@cSPObjectTemplateDB_s0056_1970@SP@@QAEXH@Z  00561970  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?CheckForMinPopulations@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  00561bd0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?RebuildFreeList@cSPObjectTemplateDB_s0056_1970@SP@@QAEXXZ  00561cc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -60,6 +61,7 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?TryFilterCandidates@CandidateDBStub@SP@@QAE_NPAX00@Z  00562ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562d50@LookupDB@SP@@QAEXPAX0@Z  00562d50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562e90@LookupDB@SP@@QAE_NPAX00@Z  00562e90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00562f50@LookupDB70@SP@@QAE_NPAX0PBX0@Z  00562f50  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FindAssetIndex@LookupDB@SP@@QAEHABUResourceKey@@@Z  005631e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?GetFeatureVector@cSPObjectTemplateDB_s0056_34e0@SP@@UAE_NIAAVcFeatureVector_s0056_34e0@Traits@2@@Z  00563910  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FindSummaryByID@cSPObjectTemplateDB_s0056_34e0@SP@@UAEPAXABI@Z  005639a0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -84,8 +86,6 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoCreateNode@?$rbtree_s00569690@IU?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@U?$less@I@23@U?$use_first_s00569690@U?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@@23@@e@s69_@@QAEPAU?$rbtree_node_s00569690@U?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@e@s69_@@@23@ABU?$pair@IV?$intrusive_ptr@URefCounted_s00569690@s69_@@@e@s69_@@@23@@Z  00569ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoPushFront@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXABUPod8@3@@Z  00569d20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoPushBack@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXABUPod8@3@@Z  00569dc0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAE@ABU012@UIncrement@012@@Z  00569e60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
-../src/game/SPEditors/SPObjectTemplateDB.cpp  ??H?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QBE?AU012@H@Z  00569eb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?copy@?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAE?AU123@ABU123@0Ufalse_type@23@@Z  00569ef0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?copy_backward@?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAEXABU123@0Ufalse_type@23@@Z  00569f40  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?DoInit@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAEXI@Z  00569f90  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -147,5 +147,11 @@
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?LoadPaintIds@@YAXAAUPaintIds_s0055dce0@@@Z  0055dce0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?IsValid@IdFilter_s0055eb70@@QAE_NABUResourceKey@@@Z  0055eb70  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055ec10@PaintStub@@QAEPAXI@Z  0055ec10  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0cObjectTemplateDB@W1G2_58@Editor@@QAE@XZ  00559110  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_0055cff0@cSPObjectTemplateDB_s0055_ce80@SP@@QAE_NPAX@Z  0055cff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_00561340@EcxStub9a@SP@@QAE_NPAX@Z  00561340  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ?FUN_005628d0@LookupDB_s0056_2c00@SP@@QAEXPAUU32Vec@@@Z  005628d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??0?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QAE@ABU012@UIncrement@012@@Z  00569e60  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
+../src/game/SPEditors/SPObjectTemplateDB.cpp  ??H?$DequeIterator_s00569690@UPod8@s69_@@@e@s69_@@QBE?AU012@H@Z  00569eb0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?insert@?$DequeBase_s00569690@UPod8@s69_@@@e@s69_@@QAE?AU?$DequeIterator_s00569690@UPod8@s69_@@@23@U423@ABUPod8@3@@Z  00568ff0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPObjectTemplateDB.cpp  ?SaveDatabase@DBMethods@SP@@QAE_NXZ  00560470  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

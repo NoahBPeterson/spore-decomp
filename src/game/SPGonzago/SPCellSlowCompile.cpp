@@ -4,6 +4,9 @@
 
 #include "game/types.h"
 #include "cSPUILayoutManager.h"
+#define STANDIN_CONSTRAINT_00558960
+#define STANDIN_SELF_GUARDED_ONLY
+#include "SPGonzago/StandInCallees.h"
 #include "SP/FunctionalMatch/DeclareParam.h"
 #include <math.h>
 #include <intrin.h>
@@ -325,7 +328,7 @@ void* __cdecl FUN_006b1f90(u32 area, u32 b, void* c);             // 0x006b1f90
 extern "C" void  __cdecl FUN_006b4b60(void* a, void* b) throw(...);                     // 0x006b4b60
 extern "C" void* __cdecl FUN_008ddb00(void* a, void* b, void* c, void* d, u32 e, void* f) throw(...); // 0x008ddb00
 extern "C" u8    __cdecl FUN_008ddb90(void* a, void* b, void* c, void* d, u32 e) throw(...); // 0x008ddb90
-i32   __cdecl FUN_00e82770(void* p);                              // 0x00e82770
+i32   __cdecl FUN_00e82770(int p);                              // 0x00e82770
 void  __cdecl FUN_004bafc0(void* a, void* b);                     // 0x004bafc0
 namespace rw { namespace math { namespace fpu {
 template <typename T, int N> class Matrix33Template;
@@ -395,11 +398,6 @@ struct cString8
 };
 // ---- items of slice s00e83910 end
 
-// @ 0x004e1780
-void ConstraintVectorDestroy(void* self)
-{
-    (void)self;
-}
 
 // Declarations the functions below use (from _at_004e0000.cpp).
 namespace mig_s004e17e0 {
@@ -543,25 +541,43 @@ void FUN_00e82760()
     (*(void(__fastcall*)(void*))vt[0x54 / 4])(p);
 }
 
+struct il2c_vc0_s00e82770 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int, int);
+};
+struct il2c_vc1_s00e82770 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7(int);
+};
 // @ 0x00e82770
-char FUN_00e82770(int param_1)
+int __cdecl FUN_00e82770(int param_1)
 {
-    int* piVar2 = (int*)GetSetting1();
-    piVar2 = (int*)(*(int(**)(int,int))(*piVar2 + 0x58))(*(int*)(param_1 + 0x88), *(int*)(param_1 + 0x84));
-    if (piVar2 == 0)
-        return 1;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x100f0f5a)) return 12;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a74)) return 2;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a70)) return 3;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x32f92e6)) return 9;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a72)) return 10;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a71)) return 7;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a78)) return 4;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a75)) return 6;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a76)) return 5;
-    if ((*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a77)) return 8;
-    bool c = (*(bool(**)(int))(*piVar2 + 0x1c))(0x11b79a73);
-    return (-(c != 0) & 10U) + 1;
+    int result = (int)((il2c_vc0_s00e82770*)GetSetting1())->s22(*(int*)(param_1 + 136), *(int*)(param_1 + 132));
+    if (result == 0)
+        return result + 1;
+    il2c_vc1_s00e82770* object = (il2c_vc1_s00e82770*)result;
+    if ((unsigned char)object->s7(269422426) != 0)
+        return 12;
+    if ((unsigned char)object->s7(297245300) != 0)
+        return 2;
+    if ((unsigned char)object->s7(297245296) != 0)
+        return 3;
+    if ((unsigned char)object->s7(53449446) != 0)
+        return 9;
+    if ((unsigned char)object->s7(297245298) != 0)
+        return 10;
+    if ((unsigned char)object->s7(297245297) != 0)
+        return 7;
+    if ((unsigned char)object->s7(297245304) != 0)
+        return 4;
+    if ((unsigned char)object->s7(297245301) != 0)
+        return 6;
+    if ((unsigned char)object->s7(297245302) != 0)
+        return 5;
+    if ((unsigned char)object->s7(297245303) != 0)
+        return 8;
+    int last = (unsigned char)object->s7(297245299);
+    return (last != 0) ? 11 : 1;
 }
 
 struct PaintSystemHost { bool SetPlayMode(int mode); };   // 0x00b1e410
@@ -829,12 +845,13 @@ void __cdecl FUN_00e82d50(cVec3* pKey, int worldId)
 }
 }  // namespace SP
 
+struct MgrCard { void Add(int pItem); };   // 0x00e30d20, defined in SPGonzago/_at_00e30000.cpp
 // @ 0x00e82dc0
 namespace SP {
 void __cdecl FUN_00e82dc0(uint32_t value)
 {
-    cController* pController = (cController*)SP::VignetteManager();
-    pController->SetFloatProperty(value, 0);
+    int t1005;
+    ((MgrCard*)SP::VignetteManager())->Add(value);
 }
 }  // namespace SP
 
@@ -1441,7 +1458,7 @@ void FUN_00e83e30(i32* param_1, u8* param_2, u32* param_3)
     for (i32 i = 0; i < n; i++)
     {
         u8* p = (u8*)(*(i32*)((u8*)local_2c + 0x98) + i * 0x8c);
-        i32 r = FUN_00e82770(p);
+        i32 r = FUN_00e82770((int)p);
         i32 idx = *param_1;
         *param_1 = idx + 1;
         u8* rec = param_2 + idx * 0x48;
@@ -1597,37 +1614,55 @@ i32 FUN_00e84490(u32 param_1, u32 param_2)
     return (i32)(v_l4);
 }
 
+struct il2c_vc1_s00e84510 { virtual void s0(); virtual void s1(); };
+struct il2c_vc3_s00e84510 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int, int, int, int, int, int); };
+struct il2c_vc4_s00e84510 { virtual void s0(); virtual void s1(); virtual void s2(); virtual int s3(int); };
+struct il2c_S3_s00e84510 { int m[3]; };
 // @ 0x00e84510
-u32 FUN_00e84510(u32* param_1)
+bool FUN_00e84510(u32* param_1, eastl::string16* out)
 {
-    if (param_1[0] != 0)
-    {
-        u32 key[3];
-        key[0] = param_1[0];
-        key[1] = 0x30bdee3;
-        key[2] = param_1[2];
-
-        void* obj = 0;
-        void* mgr = SP::ResourceManager();
-        if (obj) Release(obj);
-        u8 ok = ((u8 (__thiscall*)(void*, u32*, void**, u32, u32, u32, u32))VT(mgr)[0x0c / 4])(
-                    mgr, key, &obj, 0, 0, 0, 0);
-        if (ok)
-        {
-            void* meta = obj
-                ? ((void* (__thiscall*)(void*, u32))VT(obj)[0x0c / 4])(obj, 0x30bdee3)
-                : 0;
-            const wchar_t* nm = (const wchar_t*)((void*)((::EditorObject*)MOPS(meta))->GetField78());
-            const wchar_t* e = nm;
-            while (*e)
-                ++e;
-            ((eastl::string16*)obj)->assign(nm, e);
-            Release(obj);
-            return 1;
+    int in = (int)param_1;
+    if (*(int*)in != 0) {
+        int obj;
+        int key[3];
+        *(il2c_S3_s00e84510*)key = *(il2c_S3_s00e84510*)in;
+        key[1] = 51109603;
+        obj = 0;
+        int mgr = (int)SP::ResourceManager();
+        if (obj != 0) {
+            int old = obj;
+            obj = 0;
+            ((il2c_vc1_s00e84510*)old)->s1();
         }
-        Release(obj);
+        int ok = ((il2c_vc3_s00e84510*)mgr)->s3((int)key, (int)&obj, 0, 0, 0, 0);
+        int res = obj;
+        if ((unsigned char)ok != 0) {
+            int meta;
+            if (res != 0) {
+                meta = ((il2c_vc4_s00e84510*)res)->s3(51109603);
+            } else {
+                meta = 0;
+            }
+            int name = ((::EditorObject*)meta)->GetField78();
+            int end = name;
+            if (*(unsigned short*)name != 0) {
+                do {
+                    end += 2;
+                } while (*(unsigned short*)end != 0);
+            }
+            int length = (end - name) >> 1;
+            int bytes = length * 2;
+            out->assign((const wchar_t*)name, (const wchar_t*)(name + bytes));
+            if (obj != 0) {
+                ((il2c_vc1_s00e84510*)obj)->s1();
+            }
+            return true;
+        }
+        if (res != 0) {
+            ((il2c_vc1_s00e84510*)res)->s1();
+        }
     }
-    return 0;
+    return false;
 }
 
 struct RefCounted_00e84600 {
@@ -1881,9 +1916,37 @@ bool __stdcall FUN_00e84b20(CellKey* pKey, DeclareParamVector* pParams)
     return true;
 }
 
+extern "C" unsigned char g_013cc55c[];
+extern "C" unsigned char g_015a874c[];
+extern "C" unsigned char g_015a8750[];
+extern "C" unsigned char g_015a875c[];
 // @ 0x00e84bf0
 void __cdecl FUN_00e84bf0()
 {
+    int t1026;
+    int t1001 = (int)(*(int*)g_015a8750);
+    if (t1001 != (int)g_015a874c) {
+        int t1003 = (int)(*(int*)g_013cc55c);
+        do {
+            int t1006 = (int)((int (__cdecl*)(int))(t1003))(0);
+            if ((__int64)*(__int64*)((char*)t1001 + 32) < (__int64)(((int)(t1006 + (-5))))) {
+                *(int*)g_015a875c = (int)((int)(*(int*)g_015a875c) - 1);
+                int t1016 = (int)RBTreeIncrement((RBNode *)t1001);
+                eastl::RBTreeErase((eastl::rbtree_node_base *)t1001, (eastl::rbtree_node_base *)g_015a874c);
+                int t1020 = *(int*)((char*)t1001 + 16);
+                if (((int)(((int)(*(int*)((char*)t1001 + 24))) - t1020)) > 1) {
+                    if (t1020 != 0) {
+                        ((int (__cdecl*)(...))(void (__cdecl*)(void*))&operator delete[])(t1020);
+                    }
+                }
+                t1026 = (int)((int (__cdecl*)(...))(void (__cdecl*)(void*))&operator delete[])(t1001);
+                t1001 = t1016;
+            } else {
+                t1026 = (int)RBTreeIncrement((RBNode *)t1001);
+                t1001 = t1026;
+            }
+        } while (t1001 != (int)g_015a874c);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -2102,9 +2165,171 @@ extern "C" void __cdecl FUN_00e84e40(const char* pFormat, ...) throw(...)
     gCellLog[text] = now;
 }
 
+namespace mig_s004e2f20 {
+namespace SP { namespace FunctionalMatch { struct Constraint_s0061_2270; } }
+namespace eastl {
+struct CVec {
+    void DoDestroyValues(SP::FunctionalMatch::Constraint_s0061_2270* first, SP::FunctionalMatch::Constraint_s0061_2270* last);        // 0x004e39a0
+    void DoInsertValue(SP::FunctionalMatch::Constraint_s0061_2270* position, const SP::FunctionalMatch::Constraint_s0061_2270& value);  // 0x004e39d0
+};
+}
+}
+typedef SP::FunctionalMatch::Constraint_s0055_80e0 Constraint_t;
+typedef SP::FunctionalMatch::ConstraintNode ConstraintNode_t;
+typedef mig_s004e2f20::eastl::CVec CVec_t;
+typedef mig_s004e2f20::SP::FunctionalMatch::Constraint_s0061_2270 CElem_t;
+namespace SP { void* ObjectTemplateDB(); }   // 0x0067cb40
+extern "C" int g_015a8574;
+struct il2c_int_s00e84f30 { int f_0; };
+struct il2c_fr0_s00e84f30 { int v_l80; int v_l76[5]; int v_l56[5]; int v_l36[9]; };
+struct il2c_vc0_s00e84f30 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8();
+    virtual int s9(int, int, int);
+};
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x00e84f30
-void __cdecl GetPollinatedCell()
+int __cdecl GetPollinatedCell(int a4, int arg2, ConstraintNode_t* arg3, int arg4, ConstraintNode_t* arg5)
 {
+    il2c_int_s00e84f30* obj1;
+    il2c_int_s00e84f30* obj2;
+    il2c_int_s00e84f30* obj3;
+    il2c_int_s00e84f30* obj4;
+    int n1;
+    il2c_fr0_s00e84f30 fr0;
+    char* __restrict rp_a4 = (char*)(a4);
+    ConstraintNode_t* obj5 = 0;
+    *(int*)&fr0.v_l76[0] = (int)obj5;
+    *(int*)&fr0.v_l76[1] = (int)obj5;
+    *(int*)&fr0.v_l76[2] = (int)obj5;
+    int r1 = (int)new (&fr0.v_l36) Constraint_t(48074927, (SP::FunctionalMatch::EqualConstraint_s0055_80e0)(int)obj5, 1033349348);
+    ConstraintNode_t* obj7 = (ConstraintNode_t*)*(int*)&fr0.v_l76[1];
+    if ((unsigned int)(int)obj7 < (unsigned int)*(int*)&fr0.v_l76[2]) {
+        ConstraintNode_t* obj8 = obj7;
+        *(int*)&fr0.v_l76[1] = (int)obj7 + 36;
+        if (obj8 != obj5) {
+            obj8->ConstraintNode_t::ConstraintNode(*(const ConstraintNode_t*)r1);
+        }
+    } else {
+        ((CVec_t*)&fr0.v_l76)->DoInsertValue((CElem_t*)obj7, *(const CElem_t*)r1);
+    }
+    ((CVec_t*)&fr0.v_l36[4])->DoDestroyValues((CElem_t*)fr0.v_l36[4], (CElem_t*)fr0.v_l36[5]);
+    int n2 = *(int*)&fr0.v_l36[4];
+    if (n2 != (int)obj5) {
+        if (*(int*)((char*)n2 - 4) != (int)obj5) {
+            operator delete[]((void*)n2);
+        }
+    }
+    ConstraintNode_t* obj9 = (ConstraintNode_t*)arg4;
+    ConstraintNode_t* obj10 = (ConstraintNode_t*)10;
+    if ((int)obj9 >= (int)obj5 || (int)arg5 >= (int)obj5) {
+        fr0.v_l80 = (int)obj5;
+        if ((int)obj9 > (int)obj5) {
+            obj1 = (il2c_int_s00e84f30*)&arg4;
+        } else {
+            obj1 = (il2c_int_s00e84f30*)&fr0.v_l80;
+        }
+        int n3 = obj1->f_0;
+        ConstraintNode_t* obj11 = obj10;
+        if ((int)arg5 != -1) {
+            _ReadWriteBarrier();
+            obj11 = arg5;
+        }
+        *&arg4 = (int)obj11;
+        fr0.v_l80 = (int)obj10;
+        if ((int)obj11 < (int)obj10) {
+            obj2 = (il2c_int_s00e84f30*)&arg4;
+        } else {
+            obj2 = (il2c_int_s00e84f30*)&fr0.v_l80;
+        }
+        int r2 = (int)new (&fr0.v_l36) Constraint_t(-572719103, (SP::FunctionalMatch::RangeConstraint_s0055_80e0)(int)obj5, n3, obj2->f_0 + 1);
+        ConstraintNode_t* obj12 = (ConstraintNode_t*)*(int*)&fr0.v_l76[1];
+        if ((unsigned int)(int)obj12 < (unsigned int)*(int*)&fr0.v_l76[2]) {
+            ConstraintNode_t* obj13 = obj12;
+            *(int*)&fr0.v_l76[1] = (int)obj12 + 36;
+            if (obj13 != obj5) {
+                obj13->ConstraintNode_t::ConstraintNode(*(const ConstraintNode_t*)r2);
+            }
+        } else {
+            ((CVec_t*)&fr0.v_l76)->DoInsertValue((CElem_t*)obj12, *(const CElem_t*)r2);
+        }
+        ((CVec_t*)&fr0.v_l36[4])->DoDestroyValues((CElem_t*)fr0.v_l36[4], (CElem_t*)fr0.v_l36[5]);
+        int n4 = *(int*)&fr0.v_l36[4];
+        if (n4 != (int)obj5) {
+            if (*(int*)((char*)n4 - 4) != (int)obj5) {
+                operator delete[]((void*)n4);
+            }
+        }
+    }
+    ConstraintNode_t* obj14 = (ConstraintNode_t*)arg2;
+    ConstraintNode_t* obj15 = arg3;
+    if ((int)obj14 >= (int)obj5 || (int)obj15 >= (int)obj5) {
+        *&arg4 = (int)obj5;
+        if ((int)obj14 > (int)obj5) {
+            obj3 = (il2c_int_s00e84f30*)&arg2;
+        } else {
+            obj3 = (il2c_int_s00e84f30*)&arg4;
+        }
+        int n5 = obj3->f_0;
+        if ((int)obj15 == -1) {
+            _ReadWriteBarrier();
+            obj15 = obj10;
+        }
+        *&arg4 = (int)obj15;
+        *&arg2 = (int)obj10;
+        if ((int)obj15 < (int)obj10) {
+            obj4 = (il2c_int_s00e84f30*)&arg4;
+        } else {
+            obj4 = (il2c_int_s00e84f30*)&arg2;
+        }
+        int r3 = (int)new (&fr0.v_l36) Constraint_t(-572719104, (SP::FunctionalMatch::RangeConstraint_s0055_80e0)(int)obj5, n5, obj4->f_0 + 1);
+        ConstraintNode_t* obj16 = (ConstraintNode_t*)*(int*)&fr0.v_l76[1];
+        if ((unsigned int)(int)obj16 < (unsigned int)*(int*)&fr0.v_l76[2]) {
+            ConstraintNode_t* obj17 = obj16;
+            *(int*)&fr0.v_l76[1] = (int)obj16 + 36;
+            if (obj17 != obj5) {
+                obj17->ConstraintNode_t::ConstraintNode(*(const ConstraintNode_t*)r3);
+            }
+        } else {
+            ((CVec_t*)&fr0.v_l76)->DoInsertValue((CElem_t*)obj16, *(const CElem_t*)r3);
+        }
+        ((CVec_t*)&fr0.v_l36[4])->DoDestroyValues((CElem_t*)fr0.v_l36[4], (CElem_t*)fr0.v_l36[5]);
+        int n6 = *(int*)&fr0.v_l36[4];
+        if (n6 != (int)obj5) {
+            if (*(int*)((char*)n6 - 4) != (int)obj5) {
+                operator delete[]((void*)n6);
+            }
+        }
+    }
+    *(int*)&fr0.v_l56[0] = (int)obj5;
+    *(int*)&fr0.v_l56[1] = (int)obj5;
+    *(int*)&fr0.v_l56[2] = (int)obj5;
+    int r4 = ((il2c_vc0_s00e84f30*)SP::ObjectTemplateDB())->s9((int)&fr0.v_l56, 1, (int)&fr0.v_l76);
+    do {
+        if ((unsigned char)r4 == 0) {
+            *(int*)(rp_a4 + 8) = g_015a8574;
+            n1 = *(int*)&fr0.v_l56[0];
+            *(int*)rp_a4 = -1580962318;
+            *(int*)(rp_a4 + 4) = 1033349348;
+            if (n1 == (int)obj5) {
+                break;
+            }
+        } else {
+            n1 = *(int*)&fr0.v_l56[0];
+            int n7 = *(int*)n1;
+            int n8 = *(int*)((char*)n1 + 4);
+            *(int*)rp_a4 = n7;
+            int n9 = *(int*)((char*)n1 + 8);
+            *(int*)(rp_a4 + 4) = n8;
+            *(int*)(rp_a4 + 8) = n9;
+        }
+        if (*(int*)((char*)n1 - 4) != (int)obj5) {
+            operator delete[]((void*)n1);
+        }
+    } while (0);
+    ((SP::ConstraintVector*)&fr0.v_l76)->SP::ConstraintVector::~ConstraintVector();
+    return a4;
 }
 
 // globals this file uses, with the values the game starts with

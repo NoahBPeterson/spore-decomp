@@ -1,2 +1,1 @@
 slices/s005628d0/s005628d0.cpp  ?FindAssetIndex@LookupDB@SP@@QAEHABUResourceKey@@@Z  005631e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast
-slices/s005628d0/s005628d0_lift.cpp  ?FUN_005628d0@D_005628d0@@QAEXPAUS1_005628d0@@@Z  005628d0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast

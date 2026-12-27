@@ -95,7 +95,7 @@ template <class T, class A> class vector { public: void push_back(const T& v); T
 template <class T, class A> class vectorI { public: ~vectorI(); };
 template <class K, class C, class A, class V> class vector_multiset { public: pair<K*, bool> insert(const K& k); };
 template <class T> struct DequeIterator { T* p[4]; };
-template <class T> class deque { public: DequeIterator<T> begin(); };
+template <class T> class deque { public: DequeIterator<T> begin(); ~deque(); };
 }
 struct Pod4; struct Pod10; struct Elem28;
 struct MapValueU;
@@ -3321,38 +3321,8 @@ class cOTDB_B4_s0055_9110 : public c5594e0 { public: cOTDB_B4_s0055_9110() { mpV
 struct IHandlerBase_s0055_9110 { void* mpVtbl; IHandlerBase_s0055_9110() { mpVtbl = vtbl_PaintSystem; } };
 struct cOTDB_B8_s0055_9110 : IHandlerBase_s0055_9110 { cOTDB_B8_s0055_9110() { mpVtbl = vtbl_cListenerBase; } };
 struct cOTDB_B0c_s0055_9110 { void* mpVtbl; int mRefCount; cOTDB_B0c_s0055_9110() { mpVtbl = vtbl_hkReferencedObject; mRefCount = 0; } };
-class cObjectTemplateDB : public cOTDB_B0_s0055_9110, public cOTDB_B4_s0055_9110, public cOTDB_B8_s0055_9110, public cOTDB_B0c_s0055_9110 {
+class cObjectTemplateDB {
 public:
-    VSet14_s0055_9110 mSet14;       // +0x14
-    VSet_s0055_9110 mSet28;         // +0x28
-    uint8_t mByte40;                // +0x40
-    uint8_t mPad41[3];
-    RefJob_s0055_9110 mp44;         // +0x44
-    RBTreeKey16_s0055_9110 mTree48; // +0x48
-    VSet_s0055_9110 mSet64;         // +0x64
-    VSet_s0055_9110 mSet7c;         // +0x7c
-    VSet_s0055_9110 mSet94;         // +0x94
-    VSet_s0055_9110 mSetAc;         // +0xac
-    VSet_s0055_9110 mSetC4;         // +0xc4
-    VSet_s0055_9110 mSetDc;         // +0xdc
-    RBTreeKey16_s0055_9110 mTreeF4; // +0xf4
-    RBTreeKey16_s0055_9110 mTree110;// +0x110
-    VSet_s0055_9110 mSet12c;        // +0x12c
-    VSet_s0055_9110 mSet144;        // +0x144
-    VSet_s0055_9110 mSet15c;        // +0x15c
-    Big_s0055_9110 mBig174;         // +0x174
-    RandomLC_s0055_9110 mRand1cc;   // +0x1cc
-    uint8_t mByte1d0;               // +0x1d0
-    uint8_t mPad1d1[3];
-    Vector3_s0055_9110 mVec1d4;     // +0x1d4
-    uint8_t mPad1e0[0xc];
-    RBTreeKey16_s0055_9110 mTree1ec;// +0x1ec
-    RBTreeKey16_s0055_9110 mTree208;// +0x208
-    RefIface_s0055_9110 mp224;      // +0x224
-    VSet_s0055_9110 mSet228;        // +0x228
-    VSet_s0055_9110 mSet240;        // +0x240
-    VSet14_s0055_9110 mSet258;      // +0x258
-    RefIface_s0055_9110 mp26c;      // +0x26c
     cObjectTemplateDB();
 };
 }
@@ -5466,37 +5436,224 @@ char c5590c0::sub(void* obj, void* key, int a, int b)
 }
 }}  // namespace Editor::W1G2_58
 
-// @ 0x00559110
-namespace Editor { namespace W1G2_58 {
-cObjectTemplateDB::cObjectTemplateDB()
-    : mSet14(Alloc_s0055_9110()),
-      mSet28(Alloc_s0055_9110()),
-      mByte40(0),
-      mTree48(Alloc_s0055_9110()),
-      mSet64(Alloc_s0055_9110()),
-      mSet7c(Alloc_s0055_9110()),
-      mSet94(Alloc_s0055_9110()),
-      mSetAc(Alloc_s0055_9110()),
-      mSetC4(Alloc_s0055_9110()),
-      mSetDc(Alloc_s0055_9110()),
-      mTreeF4(Alloc_s0055_9110()),
-      mTree110(Alloc_s0055_9110()),
-      mSet12c(Alloc_s0055_9110()),
-      mSet144(Alloc_s0055_9110()),
-      mSet15c(Alloc_s0055_9110()),
-      mRand1cc(-1), mByte1d0(0),
-      mTree1ec(Alloc_s0055_9110()),
-      mTree208(Alloc_s0055_9110()),
-      mSet228(Alloc_s0055_9110()),
-      mSet240(Alloc_s0055_9110()),
-      mSet258(Alloc_s0055_9110())
-{
-    cOTDB_B0_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_00;
-    cOTDB_B4_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_04b;
-    cOTDB_B8_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_08;
-    cOTDB_B0c_s0055_9110::mpVtbl = vtbl_ObjectTemplateDB_0c;
+class Obj { public: Obj* FUN_00540470(int unused); };
+struct Float3_s0056dec0 { Float3_s0056dec0* SetZero(); };
+struct Big { Big* Init(); };
+namespace eastl { template <class T> struct less; }
+struct ColorKey16;
+namespace PaintEastl {
+struct NodeAlloc;
+template <class T> struct UseSelf;
+template <class K, class V, class C, class E> class RbTree { public: RbTree(const NodeAlloc&); };
 }
-}}  // namespace Editor::W1G2_58
+typedef PaintEastl::RbTree<ColorKey16, ColorKey16, eastl::less<ColorKey16>, PaintEastl::UseSelf<ColorKey16> > ColorTree_s00559110;
+namespace Editor { namespace W1G2_58 {
+struct S28_00559110;
+struct Ref0_s00559110 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct Ref1_s00559110 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0(); virtual void s1();
+};
+
+struct S18_00559110 {};
+struct S20_00559110 {
+    S28_00559110* f_0;
+};
+struct S21_00559110 {};
+struct S7_00559110 {};
+struct S10_00559110 {
+    int f_0;
+};
+struct D_00559110 {
+    int f_0;
+    int f_4;
+    int f_8;
+    int f_c;
+    char pad_10[4];
+    S18_00559110 f_14;
+    char pad_15[19];
+    S18_00559110 f_28;
+    char pad_29[23];
+    unsigned char f_40;
+    char pad_41[3];
+    S20_00559110 f_44;
+    S21_00559110 f_48;
+    char pad_49[27];
+    S18_00559110 f_64;
+    char pad_65[23];
+    S18_00559110 f_7c;
+    char pad_7d[23];
+    S18_00559110 f_94;
+    char pad_95[23];
+    S18_00559110 f_ac;
+    char pad_ad[23];
+    S18_00559110 f_c4;
+    char pad_c5[23];
+    S18_00559110 f_dc;
+    char pad_dd[23];
+    S21_00559110 f_f4;
+    char pad_f5[27];
+    S21_00559110 f_110;
+    char pad_111[27];
+    S18_00559110 f_12c;
+    char pad_12d[23];
+    S18_00559110 f_144;
+    char pad_145[23];
+    S18_00559110 f_15c;
+    char pad_15d[111];
+    S7_00559110 f_1cc;
+    char pad_1cd[3];
+    unsigned char f_1d0;
+    char pad_1d1[27];
+    S21_00559110 f_1ec;
+    char pad_1ed[27];
+    S21_00559110 f_208;
+    char pad_209[27];
+    S10_00559110 f_224;
+    S18_00559110 f_228;
+    char pad_229[23];
+    S18_00559110 f_240;
+    char pad_241[23];
+    S18_00559110 f_258;
+    char pad_259[19];
+    S10_00559110 f_26c;
+};
+struct S15_00559110 {
+    int f_0;
+};
+struct S17_00559110 {
+    int f_0;
+    int f_4;
+};
+// @ 0x00559110
+cObjectTemplateDB::cObjectTemplateDB()
+{
+    S18_00559110* v_l56_j;
+    int dead_1_a;
+    S21_00559110* v_l48_c;
+    S20_00559110* v_l44_f;
+    S18_00559110* v_l40_h;
+    int dead_0_15;
+    S18_00559110* v_l32_p;
+    S17_00559110* v_l28_g;
+    S10_00559110* v_l24;
+    S15_00559110* v_l20_q;
+    char v_l16_i;
+    char v_l15_q;
+    char v_l14_12;
+    char v_l13_l;
+    char v_l12_40;
+    char v_l11_a;
+    char v_l10_r;
+    char v_l9_f;
+    char v_l8;
+    char v_l7_4;
+    char v_l6_a;
+    char v_l5_c;
+    char v_l89_g;
+    S18_00559110* v_l88_g;
+    char v_l81;
+    S18_00559110* v_l80_n;
+    char v_l73_m;
+    S18_00559110* v_l72_w;
+    char v_l65_2;
+    S18_00559110* v_l64_b;
+    char v_l57;
+    S18_00559110* v_l120_c;
+    int dead_3_d;
+    S18_00559110* v_l112_d;
+    int dead_2_16;
+    S21_00559110* v_l104_a;
+    S21_00559110* v_l100_34;
+    S18_00559110* v_l128;
+    int dead_4;
+    S21_00559110* v_l140_11;
+    S21_00559110* v_l136_13;
+    S10_00559110* v_l168_a;
+    S18_00559110* v_l164;
+    S18_00559110* v_l160_10;
+    char v_l153_28;
+    S18_00559110* v_l152_14;
+    char v_l145;
+    ((c5594e0*)this)->c5594e0::c5594e0();
+    ((D_00559110*)this)->f_0 = (int)vtbl_Editor_ObjectTemplateDB;
+    v_l20_q = (S15_00559110*)&((D_00559110*)this)->f_4;
+    ((c5594e0*)v_l20_q)->c5594e0::c5594e0();
+    v_l20_q->f_0 = (int)vtbl_ObjectTemplateDB_04a;
+    v_l24 = (S10_00559110*)&((D_00559110*)this)->f_8;
+    v_l24->f_0 = (int)vtbl_PaintSystem;
+    v_l24->f_0 = (int)vtbl_cListenerBase;
+    v_l28_g = (S17_00559110*)&((D_00559110*)this)->f_c;
+    v_l28_g->f_0 = (int)vtbl_hkReferencedObject;
+    v_l28_g->f_4 = 0;
+    ((D_00559110*)this)->f_0 = (int)vtbl_ObjectTemplateDB_00;
+    ((D_00559110*)this)->f_4 = (int)vtbl_ObjectTemplateDB_04b;
+    ((D_00559110*)this)->f_8 = (int)vtbl_ObjectTemplateDB_08;
+    ((D_00559110*)this)->f_c = (int)vtbl_ObjectTemplateDB_0c;
+    v_l32_p = &((D_00559110*)this)->f_14;
+    ((Obj*)v_l32_p)->FUN_00540470((int)&v_l5_c);
+    v_l40_h = &((D_00559110*)this)->f_28;
+    ((Obj*)v_l40_h)->FUN_00540470((int)&v_l6_a);
+    ((D_00559110*)this)->f_40 = 0;
+    v_l44_f = &((D_00559110*)this)->f_44;
+    v_l44_f->f_0 = 0;
+    if (v_l44_f->f_0 != 0) {
+        ((SP::cJob*)v_l44_f->f_0)->AddRef();
+    }
+    v_l48_c = &((D_00559110*)this)->f_48;
+    ((ColorTree_s00559110*)v_l48_c)->ColorTree_s00559110::RbTree(*(const PaintEastl::NodeAlloc*)&v_l7_4);
+    v_l56_j = &((D_00559110*)this)->f_64;
+    ((Obj*)v_l56_j)->FUN_00540470((int)&v_l8);
+    v_l64_b = &((D_00559110*)this)->f_7c;
+    ((Obj*)v_l64_b)->FUN_00540470((int)&v_l57);
+    v_l72_w = &((D_00559110*)this)->f_94;
+    ((Obj*)v_l72_w)->FUN_00540470((int)&v_l65_2);
+    v_l80_n = &((D_00559110*)this)->f_ac;
+    ((Obj*)v_l80_n)->FUN_00540470((int)&v_l73_m);
+    v_l88_g = &((D_00559110*)this)->f_c4;
+    ((Obj*)v_l88_g)->FUN_00540470((int)&v_l81);
+    S18_00559110* v_l96 = &((D_00559110*)this)->f_dc;
+    ((Obj*)v_l96)->FUN_00540470((int)&v_l89_g);
+    v_l100_34 = &((D_00559110*)this)->f_f4;
+    ((ColorTree_s00559110*)v_l100_34)->ColorTree_s00559110::RbTree(*(const PaintEastl::NodeAlloc*)&v_l9_f);
+    v_l104_a = &((D_00559110*)this)->f_110;
+    ((ColorTree_s00559110*)v_l104_a)->ColorTree_s00559110::RbTree(*(const PaintEastl::NodeAlloc*)&v_l10_r);
+    v_l112_d = &((D_00559110*)this)->f_12c;
+    ((Obj*)v_l112_d)->FUN_00540470((int)&v_l11_a);
+    v_l120_c = &((D_00559110*)this)->f_144;
+    ((Obj*)v_l120_c)->FUN_00540470((int)&v_l12_40);
+    v_l128 = &((D_00559110*)this)->f_15c;
+    ((Obj*)v_l128)->FUN_00540470((int)&v_l13_l);
+    ((Big*)((int)this + 372))->Init();
+    S7_00559110* v_l132 = &((D_00559110*)this)->f_1cc;
+    ((EA::Random::RandomLinearCongruential*)v_l132)->SetSeed(-1);
+    ((D_00559110*)this)->f_1d0 = 0;
+    ((Float3_s0056dec0*)((int)this + 468))->SetZero();
+    v_l136_13 = &((D_00559110*)this)->f_1ec;
+    ((ColorTree_s00559110*)v_l136_13)->ColorTree_s00559110::RbTree(*(const PaintEastl::NodeAlloc*)&v_l14_12);
+    v_l140_11 = &((D_00559110*)this)->f_208;
+    ((ColorTree_s00559110*)v_l140_11)->ColorTree_s00559110::RbTree(*(const PaintEastl::NodeAlloc*)&v_l15_q);
+    S10_00559110* obj1 = &((D_00559110*)this)->f_224;
+    obj1->f_0 = 0;
+    if (obj1->f_0 != 0) {
+        (*(Ref0_s00559110**)&obj1->f_0)->s1();
+    }
+    v_l152_14 = &((D_00559110*)this)->f_228;
+    ((Obj*)v_l152_14)->FUN_00540470((int)&v_l145);
+    v_l160_10 = &((D_00559110*)this)->f_240;
+    ((Obj*)v_l160_10)->FUN_00540470((int)&v_l153_28);
+    v_l164 = &((D_00559110*)this)->f_258;
+    ((Obj*)v_l164)->FUN_00540470((int)&v_l16_i);
+    v_l168_a = &((D_00559110*)this)->f_26c;
+    v_l168_a->f_0 = 0;
+    if (v_l168_a->f_0 != 0) {
+        (*(Ref1_s00559110**)&v_l168_a->f_0)->s1();
+    }
+}
+} }  // namespace Editor::W1G2_58
 
 // @ 0x005594e0
 namespace Editor { namespace W1G2_58 {
@@ -6318,54 +6475,6 @@ struct RKey_s55cff0 { uint32_t mInstanceID; uint32_t mTypeID; uint32_t mGroupID;
 struct Entry12_s55cff0 { uint32_t mValue; uint32_t mType; uint32_t mKey; };
 typedef bool (__thiscall *GetAt58Fn_s55cff0)(void* self, void* key);
 uint32_t EditorEntityToResourceType(uint32_t code, uint8_t useSpecial);   // 0x004bbd20
-// @ 0x0055cff0
-namespace SP {
-bool cSPObjectTemplateDB_s0055_ce80::FUN_0055cff0(void* pKey)
-{
-    bool result = true;
-    RKey_s55cff0 local;
-    local = *(RKey_s55cff0*)pKey;
-    local.mTypeID = ::EditorEntityToResourceType((*(RKey_s55cff0*)pKey).mGroupID >> 16 & 0xff, 1);
-    SmallVec<Entry12_s55cff0> list;
-    int index = FUN_00560c30(&local);
-    char* asset = (char*)(index * 0x50 + *(int*)((char*)this + 0x14));
-    if (FUN_0055cd90(pKey, &list, asset + 0x10)) {
-        RKey_s55cff0 key2 = local;
-        key2.mTypeID = 0x1a99b06b;
-        void* mgr = EA::ResourceMan::GetManager();
-        bool found = ((GetAt58Fn_s55cff0)(*(void***)mgr)[0x58 / 4])(mgr, &local);
-        if (!found) {
-            mgr = EA::ResourceMan::GetManager();
-            ((GetAt58Fn_s55cff0)(*(void***)mgr)[0x58 / 4])(mgr, &key2);
-        }
-        if (FUN_0055d230(index, &list)) {
-            FUN_00561850(index);
-            unsigned val = 0;
-            void* itEnd = *(void**)((char*)this + 0xe0);
-            void* itpair[2];
-            ((DBSub*)((char*)this + 0xdc))->Find(itpair, &local.mTypeID);
-            void* it = (itpair[0] != itpair[1]) ? itpair[0] : itEnd;
-            void* realEnd = *(void**)((char*)this + 0xe0);
-            if (it != realEnd)
-                val = *(unsigned*)((char*)it + 4);
-            ((DBSub*)((char*)this + 0x174))->AddVal(1, asset + 0x10, val);
-        } else {
-            result = false;
-        }
-    } else {
-        result = false;
-    }
-    if (!result) {
-        char tmp[12];
-        ((DBSub*)((char*)this + 0x28))->AddKey1(tmp, &index);
-    }
-    bool resultCopy = result;
-    for (Entry12_s55cff0* p = list.begin(); p < list.end(); ++p) {
-    }
-    ((DBSub*)&list)->Destroy();
-    return resultCopy;
-}
-}
 // @ 0x0055d230
 namespace SP {
 char cSPObjectTemplateDB_s0055_ce80::FUN_0055d230(int index, void* pList)
@@ -8014,44 +8123,94 @@ bool EcxStub9a::FUN_00560d60(void* job)
 }  // namespace SP
 
 struct D_00561090 { int FUN_00561090(); };  // 0x00561090, defined below
+#pragma optimize("y", off)
+extern "C" void __cdecl InvokeJobCallback(...);
+struct il2c_vc0_s00560f20 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4(int);
+};
+struct il2c_vc1_s00560f20 {
+    enum { il2c_ecxfirst_s00560f20 = 1 };
+    virtual void s0();
+};
+struct il2c_w1_s00560f20 { il2c_vc1_s00560f20* p; __forceinline void c_s00560f20() { p->s0(); } };
+struct il2c_vc2_s00560f20 {
+    enum { il2c_ecxfirst_s00560f20 = 1 };
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_w2_s00560f20 { il2c_vc2_s00560f20* p; __forceinline int c_s00560f20() { return p->s1(); } };
+extern "C" unsigned char g_013f4680[];
+struct C_005641a0_s00560f20 { void FUN_005641a0(unsigned int); };
+struct C_0068f9b0_s00560f20 { void FUN_0068f9b0(unsigned int); };
+struct C_00690120_s00560f20 { int FUN_00690120(); };
+#pragma pack(push, 1)
+struct Fr0_00560f20 {
+    int v_l148;
+    int v_l144;
+    int dead0[20];
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int dead1[5];
+    int v_l20;
+    int v_l16;
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S3_s00560f20 { int m0; int m1; int m2; };
 // @ 0x00560f20
 namespace SP {
 void FUN_00560f20(void* pKey, void* pList, char flag)
 {
-    JobRef54 ref;
-    ref.p = 0;
-    JobMgr54* mgr = (JobMgr54*)FUN_0068f4d0();
-    if (!mgr->Accept(ref.Reset())) {
-        if (ref.p != 0) {
-            ((cJob*)ref.p)->Release();
+    Fr0_00560f20 fb;
+    fb.v_l8 = 0;
+    fb.v_l144 = (int)((int(__cdecl*)(...))&FUN_0068f4d0)();
+    fb.v_l20 = (int)((JobRef*)(int)&fb.v_l8)->Reset();
+    if ((int)(unsigned char)((il2c_vc0_s00560f20*)fb.v_l144)->s4(fb.v_l20) == 0) {
+        if (fb.v_l8 != 0) {
+            ((C_00690120_s00560f20*)fb.v_l8)->FUN_00690120();
         }
-        return;
-    }
-
-    void* res = 0;
-    void* mem = OPERATOR_NEW_OTDB(0x34, "OTDB", 0, 0, 0, 0);
-    if (mem != 0) {
-        res = (void*)(((D_00561090*)mem)->FUN_00561090());
-    }
-    if (res != 0) {
-        ((EditorRes54*)res)->v0();
-    }
-    *(int*)((char*)ref.p + 0x18) = 4;
-    void* sub = (res != 0) ? (char*)res + 4 : 0;
-    *(void**)ref.p = (void*)0x68f5a0;
-    *(void**)((char*)ref.p + 4) = sub;
-    ((cJob*)ref.p)->SetResult(res);
-    *(ResourceKey54*)((char*)res + 0x10) = *(ResourceKey54*)pKey;
-    ((Sub1c54*)((char*)res + 0x1c))->init(pList);
-    *(char*)((char*)res + 0x30) = flag;
-    ((cJob*)ref.p)->Resume();
-    if (res != 0) {
-        ((EditorRes54*)res)->v1();
-    }
-    if (ref.p != 0) {
-        ((cJob*)ref.p)->Release();
+    } else {
+        fb.v_l16 = (int)operator new[](52, (char const *)g_013f4680, 0, 0, (char const *)0, 0);
+        if (fb.v_l16 != 0) {
+            fb.v_l44 = ((::D_00561090*)fb.v_l16)->FUN_00561090();
+        } else {
+            fb.v_l44 = 0;
+        }
+        fb.v_l12 = fb.v_l44;
+        if (fb.v_l12 != 0) {
+            ((il2c_w1_s00560f20*)&fb.v_l12)->c_s00560f20();
+        }
+        fb.v_l48 = fb.v_l8;
+        *(int*)((char*)fb.v_l48 + 24) = 4;
+        fb.v_l148 = fb.v_l12;
+        if (fb.v_l148 != 0) {
+            fb.v_l56 = fb.v_l148 + 4;
+        } else {
+            fb.v_l56 = 0;
+        }
+        fb.v_l52 = fb.v_l8;
+        *(int*)(char*)fb.v_l52 = (int)&InvokeJobCallback;
+        *(int*)((char*)fb.v_l52 + 4) = fb.v_l56;
+        fb.v_l60 = fb.v_l12;
+        ((C_0068f9b0_s00560f20*)fb.v_l8)->FUN_0068f9b0((unsigned int)fb.v_l60);
+        *(S3_s00560f20*)(fb.v_l12 + 16) = *(S3_s00560f20*)pKey;
+        ((C_005641a0_s00560f20*)(fb.v_l12 + 28))->FUN_005641a0((unsigned int)pList);
+        *(unsigned char*)((char*)fb.v_l12 + 48) = (unsigned char)(unsigned char)(unsigned char)flag;
+        ((SP::cJob*)fb.v_l8)->Resume();
+        if (fb.v_l12 != 0) {
+            ((il2c_w2_s00560f20*)&fb.v_l12)->c_s00560f20();
+        }
+        if (fb.v_l8 != 0) {
+            ((C_00690120_s00560f20*)fb.v_l8)->FUN_00690120();
+        }
     }
 }
+#pragma optimize("", on)
 }  // namespace SP
 
 extern "C" char g_013f1ab0[];
@@ -8150,126 +8309,6 @@ __declspec(noinline) void D_00561220::FUN_00561220(int a4)
     return;
 }
 
-// @ 0x00561340
-namespace SP {
-bool EcxStub9a::FUN_00561340(void* pKey)
-{
-    void* this_ = this;
-    ItPair54 iters;
-    ((Map54*)((char*)this_ + 0x1ec))->equal_range(&iters, (char*)pKey + 4);
-    if (iters.first == iters.second)
-        return false;
-
-    Vec12_54 params;
-    params.mpBegin = 0;
-    params.mpEnd = 0;
-    params.mpCap = 0;
-    Guard54 guard;
-    char guardArg;
-    guard.ctor(&guardArg);
-
-    char cont = 1;
-    while (cont && iters.first != iters.second) {
-        void* obj = *(void**)((char*)((MapIter54*)&iters.first)->get() + 4);
-        cont = cont ? (((bool (__thiscall*)(void*, void*, void*))
-                        (*(void***)obj)[0x20 / 4])(obj, pKey, &params) ? 1 : 0) : 0;
-        ((MapIter54*)&iters.first)->increment();
-    }
-
-    if (cont) {
-        int index = ((EcxStub9a*)this_)->FUN_00560c30(pKey);
-        char* asset = (char*)(*(int*)((char*)this_ + 0x14) + index * 0x50 + 0x10);
-
-        ItPair54 it2;
-        ((Map54*)((char*)this_ + 0x208))->equal_range(&it2, (char*)pKey + 4);
-        if (it2.first != it2.second) {
-            void* mgr = SP::ResourceManager();
-            void* ref = 0;
-            if (mgr != 0) {
-                if (ref != 0) {
-                    void* old = ref;
-                    ref = 0;
-                    ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-                }
-                bool got = ((GetRes0cFn)(*(void***)mgr)[0xc / 4])(mgr, pKey, &ref,
-                                                                0, 0, 0, 0);
-                if (got) {
-                    void* res = OTDB_InterfaceCast(&ref);
-                    if (res != 0) {
-                        FloatVec54 fv;
-                        fv.mX = 0.0f;
-                        fv.mY = 0.0f;
-                        fv.mZ = 0.0f;
-                        Guard54 guard2;
-                        char guardArg2;
-                        guard2.ctor(&guardArg2);
-                        OTDB_GetPartVolumePercentages(res, &fv);
-                        while (cont && it2.first != it2.second) {
-                            void* obj2 = *(void**)((char*)((MapIter54*)&it2.first)->get() + 4);
-                            cont = cont ? (((bool (__thiscall*)(void*, void*, void*, void*))
-                                            (*(void***)obj2)[0x1c / 4])(obj2, res, &fv, asset) ? 1 : 0) : 0;
-                            ((MapIter54*)&it2.first)->increment();
-                        }
-                        char inter = OTDB_IntersectWeights(asset, (char*)this_ + 0x240);
-                        (void)inter;
-                        fv.destroy();
-                    }
-                }
-                if (ref != 0) {
-                    void* old = ref;
-                    ref = 0;
-                    ((void (__thiscall*)(void*))(*(void***)old)[1])(old);
-                }
-            }
-        }
-
-        if (cont && FUN_0055c6f0(pKey, &params, asset) &&
-            ((DBLookup54*)this_)->FUN_0055d230(index, &params)) {
-            ((cSPObjectTemplateDB_s0056_09a0*)this_)->FUN_00561850(index);
-
-            uint32_t value = 0;
-            void* mapEnd = *(void**)((char*)this_ + 0xe0);
-            ItPair54 it3;
-            ((Map54*)((char*)this_ + 0xdc))->equal_range(&it3, (char*)pKey + 4);
-            void* it = (it3.first != it3.second) ? it3.first : mapEnd;
-            if (it != mapEnd) {
-                value = *(uint32_t*)((char*)it + 4);
-            }
-            ((TraitData54*)((char*)this_ + 0x174))->Blend(true, asset, value);
-
-            void* srv = SP_MessageServer();
-            AssetMsg54 msg;
-            msg.mKey.mInstanceID = 0;
-            msg.mKey.mTypeID = 0;
-            msg.mKey.mGroupID = 0;
-            msg.mCount = 1;
-            msg.mKey = *(ResourceKey54*)pKey;
-            msg.mpBegin = params.mpBegin;
-            msg.mpEnd = params.mpEnd;
-            for (Entry12_54* e = (Entry12_54*)params.mpBegin;
-                 e != (Entry12_54*)params.mpEnd; ++e) {
-                if (e->mA == 0x3cc89b1) {
-                    uint32_t paramValue = e->mC;
-                    ((SendFn)(*(void***)srv)[0x14 / 4])(srv, 0x64e5bda, &paramValue, 0);
-                }
-            }
-            char ok = 1;
-            for (char* p = (char*)params.mpBegin; p < (char*)params.mpEnd; p += 0xc) {
-            }
-            ((VecBase54*)&params)->destroy();
-            return ok != 0;
-        }
-
-        IterBool54 ins;
-        ((VecSet54*)((char*)this_ + 0x28))->insert(&ins, &index);
-    }
-
-    for (char* p = (char*)params.mpBegin; p < (char*)params.mpEnd; p += 0xc) {
-    }
-    ((VecBase54*)&params)->destroy();
-    return false;
-}
-}  // namespace SP
 
 struct C_0050d440_s00561850 { void FUN_0050d440(unsigned int); };
 struct C_00564960_s00561850 { void FUN_00564960(unsigned int, unsigned int); };
@@ -8670,81 +8709,6 @@ struct LookupDB_s0056_2c00 {
 };
 }  // namespace SP
 
-// @ 0x005628d0  (large reassignment driver; nonmatching: /Od frame differs)
-namespace f5628d0 {
-struct U32Vec_s005628d0 {
-    uint32_t* mpBegin; uint32_t* mpEnd; uint32_t* mpCapacity;
-    bool empty() const { return mpBegin == mpEnd; }
-    void erase(uint32_t* a, uint32_t* b);
-    void swap(U32Vec_s005628d0& x) {
-        uint32_t* t = mpBegin; mpBegin = x.mpBegin; x.mpBegin = t;
-        t = mpEnd; mpEnd = x.mpEnd; x.mpEnd = t;
-        t = mpCapacity; mpCapacity = x.mpCapacity; x.mpCapacity = t;
-    }
-};
-struct Constraint_s005628d0 { uint32_t mBytes[0x24 / 4]; };
-struct PriorityConstraint_s005628d0 { Constraint_s005628d0 mConstraint; };
-struct InsertIter_s005628d0 {
-    U32Vec_s005628d0* container; uint32_t* it;
-    InsertIter_s005628d0(U32Vec_s005628d0* c, uint32_t* i) : container(c), it(i) {}
-};
-template<typename I1, typename I2, typename O> O set_intersection(I1, I1, I2, I2, O);
-template<typename I1, typename I2, typename O> O set_difference(I1, I1, I2, I2, O);
-struct SomeSet_s005628d0 { void insertOut(void* it, uint32_t value); };
-struct LookupDB_s005628d0 {
-    char pad00[0x14];
-    U32Vec_s005628d0 mAssetList;
-    U32Vec_s005628d0 mFreeList;
-    char pad40[0x64 - 0x40];
-    U32Vec_s005628d0 mCandidates;
-    SomeSet_s005628d0 mSomeSet;
-    char pad94[0x12c - 0x94];
-    U32Vec_s005628d0 mResultSet;
-    U32Vec_s005628d0 mScratchSet;
-    char pad174[0x258 - 0x174];
-    PriorityConstraint_s005628d0* mPriorityBegin;
-    PriorityConstraint_s005628d0* mPriorityEnd;
-    void Add(U32Vec_s005628d0* results, const Constraint_s005628d0* c);
-    void ExcludeCandidates(U32Vec_s005628d0* cand, int force);
-    void FUN_005628d0(U32Vec_s005628d0* pList);
-};
-}
-namespace f5628d0 {
-void LookupDB_s005628d0::FUN_005628d0(U32Vec_s005628d0* pList) {
-    if (pList->empty())
-        return;
-    {
-        U32Vec_s005628d0* scratch = &mScratchSet;
-        scratch->erase(scratch->mpBegin, scratch->mpEnd);
-    }
-    PriorityConstraint_s005628d0* it = mPriorityEnd;
-    PriorityConstraint_s005628d0* begin = mPriorityBegin;
-    for (; mScratchSet.empty() && it != begin; it -= 1) {
-        {
-            U32Vec_s005628d0* results = &mResultSet;
-            results->erase(results->mpBegin, results->mpEnd);
-        }
-        Add(&mResultSet, &(it - 1)->mConstraint);
-        f5628d0::set_intersection(pList->mpBegin, pList->mpEnd, mResultSet.mpBegin, mResultSet.mpEnd,
-                          f5628d0::InsertIter_s005628d0(&mScratchSet, mScratchSet.mpBegin));
-        ExcludeCandidates(&mScratchSet, 1);
-    }
-    if (mScratchSet.empty()) {
-        {
-            U32Vec_s005628d0* results = &mResultSet;
-            results->erase(results->mpBegin, results->mpEnd);
-        }
-        f5628d0::set_difference(mCandidates.mpBegin, mCandidates.mpEnd, pList->mpBegin, pList->mpEnd,
-                       f5628d0::InsertIter_s005628d0(&mResultSet, mResultSet.mpBegin));
-        for (uint32_t* p = pList->mpBegin; p != pList->mpEnd; ++p) {
-            char outIter[8];
-            mSomeSet.insertOut(outIter, *p);
-        }
-    } else {
-        pList->swap(mScratchSet);
-    }
-}
-}  // namespace f5628d0
 
 namespace ldb5631e0 {
 template<int N> inline void ScratchSlots() { uint32_t s[N]; }
@@ -8939,31 +8903,52 @@ bool LookupDB::FUN_00562e90(void* keys, void* count_, void* constraints)
 }
 }  // namespace SP
 
+struct C_004769b0_s00562f50 { void FUN_004769b0(unsigned int, unsigned int); };
+struct C_0055c2e0_s00562f50 { int FUN_0055c2e0(unsigned int, unsigned int); };
+struct C_00562510_s00562f50 { int FUN_00562510(unsigned int, unsigned int); };
+struct C_005631e0_s00562f50 { int FUN_005631e0(unsigned int); };
+struct C_00567780_s00562f50 { void FUN_00567780(); };
+#pragma pack(push, 1)
+struct Fr0_00562f50 {
+    char dead0;
+    char dead1;
+    char dead2;
+    char v_l89;
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int dead3[4];
+    char dead4;
+    char dead5;
+    char dead6;
+    unsigned char v_l57;
+    int v_l56[12];
+    int v_l8;
+};
+#pragma pack(pop)
+struct D_005632d0 { int FUN_005632d0(int a4, int a8); };
 // @ 0x00562f50
 namespace SP {
 bool LookupDB70::FUN_00562f50(void* keysOut, void* count, const void* key, void* range)
 {
-    U32Vec* list = (U32Vec*)&mMatchResults;
-    list->erase(list->mpBegin, list->mpEnd);
-    int* r = (int*)range;
-    int n = (r[1] - r[0]) / 0x24;
-    int first = r[0];
-    FillCandidates(&mMatchResults, (void*)first, n);
-    ExcludeCandidates(mMatchResults, false);
-    int index = FindAssetIndex(key);
-    if (index == -1) {
-        if (GetAssetKeys(*(eastl::vector_s0056_1970<uint32_t>*)&mMatchResults, *(eastl::vector_s0056_1970<ResourceKey_s0056_1970>*)keysOut)) {
-            if (RandomizeFirstN(keysOut, count))
-                return true;
-        }
-        return false;
+    Fr0_00562f50 fb;
+    fb.v_l80 = (int)this + 300;
+    ((C_004769b0_s00562f50*)fb.v_l80)->FUN_004769b0((unsigned int)*(int*)(char*)fb.v_l80, (unsigned int)*(int*)((char*)fb.v_l80 + 4));
+    fb.v_l84 = (int)((int)(*(int*)((char*)range + 4) - *(int*)(char*)range) / 36);
+    fb.v_l88 = *(int*)(char*)range;
+    ((m46::SP::FunctionalMatch::ConstraintList*)this)->Set((unsigned int)((int)this + 300), (m46::SP::FunctionalMatch::Constraint_s005646b0 const *)((unsigned int)fb.v_l88), (unsigned int)((unsigned int)fb.v_l84));
+    ((SP::cSPObjectTemplateDB_s0056_1970*)this)->ExcludeCandidates(*(eastl::vector_set_s0056_1970<unsigned int, eastl::less_s0056_1970<unsigned int>, eastl::sp_vector_allocator_s0056_1970>*)((int)this + 300), false);
+    fb.v_l8 = (int)((C_005631e0_s00562f50*)this)->FUN_005631e0((unsigned int)key);
+    if (fb.v_l8 == -1) {
+        return (bool)((unsigned char)(unsigned char)(((int)(unsigned char)(int)((SP::cSPObjectTemplateDB_s0056_1970*)((C_00562510_s00562f50*)this))->GetAssetKeys(*(eastl::vector_s0056_1970<unsigned int, eastl::allocator_s0056_1970>*)((int)this + 300), *(eastl::vector_s0056_1970<ResourceKey_s0056_1970, eastl::allocator_s0056_1970>*)keysOut) != 0 && (int)(unsigned char)((C_0055c2e0_s00562f50*)this)->FUN_0055c2e0((unsigned int)keysOut, (unsigned int)count) != 0) ? (1) : (0)));
+    } else {
+        ((Wrapper_00567680*)(int)&fb.v_l56)->Wrapper_00567680::Wrapper_00567680((int)((unsigned int)&fb.v_l89));
+        ((C_00567780_s00562f50*)(int)&fb.v_l56)->FUN_00567780();
+        ((SP::LookupDB70*)(int)this)->ScoreCandidates((void *)((int)(*(int*)((char*)this + 20) + fb.v_l8 * 80) + 16), (U32Vec *)((int)this + 300), (unsigned int)count, (SP::PodDeque_s0056_2f50 *)((unsigned int)&fb.v_l56));
+        fb.v_l57 = (unsigned char)(unsigned char)((::D_005632d0*)this)->FUN_005632d0((int)&fb.v_l56, (int)keysOut);
+        ((m46::eastl::deque<m46::Pod4>*)(int)&fb.v_l56)->m46::eastl::deque<m46::Pod4>::~deque();
+        return *(bool*)&fb.v_l57;
     }
-    char tag;
-    PodDeque_s0056_2f50 best(tag);
-    best.Reset();
-    ScoreCandidates(mAssetList.mpBegin[index].mFeatureVector, list, (unsigned)count, &best);
-    bool result = GetBestMatches(&best, keysOut);
-    return result;
 }
 }  // namespace SP
 
@@ -9015,7 +9000,6 @@ struct C_00565780_s005632d0 { __forceinline int FUN_00565780(); };
 struct C_005658b0_s005632d0 { __forceinline int FUN_005658b0(); };
 struct C_005677f0_s005632d0 { __forceinline void FUN_005677f0(); };
 __forceinline bool il2c_cc_ne_s005632d0(int a, int b) { return a != b; }
-struct D_005632d0 { int FUN_005632d0(int a4, int a8); };
 // @ 0x005632d0
 __declspec(noinline) int D_005632d0::FUN_005632d0(int a4, int a8)
 {
@@ -10326,3 +10310,391 @@ extern "C" void __cdecl FUN_0055de60(int a4)
     return;
 }
 #pragma optimize("", on)
+
+// @ 0x0055cff0
+namespace SP {
+struct S3_0055cff0;
+struct Res0_s0055cff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual int s22(int);
+};
+struct Res1_s0055cff0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20(); virtual void s21();
+    virtual void s22(int);
+};
+
+struct S3 { int m0; int m1; int m2; };
+struct S1_0055cff0 {
+    char pad_0[8];
+    int f_8;
+};
+struct S3_0055cff0 {
+    char pad_0[4];
+    int f_4;
+};
+struct S4_0055cff0 {
+    char pad_0[4];
+    S3_0055cff0* f_4;
+};
+bool cSPObjectTemplateDB_s0055_ce80::FUN_0055cff0(void* pKey)
+{
+    int v_l44_f;
+    int v_l40_h;
+    int v_l36_c;
+    int v_l32_p;
+    int dead_3_19[2];
+    unsigned char v_l17;
+    int v_l84[3];
+    int v_l72_l;
+    int v_l68_i;
+    S3_0055cff0* v_l64_z;
+    int v_l60_f;
+    int v_l56_a;
+    int v_l52_w;
+    S3_0055cff0* obj1;
+    int dead_4_10[3];
+    int v_l100_b;
+    S3_0055cff0* v_l96_a;
+    S4_0055cff0* v_l120;
+    int dead_6_56[3];
+    int v_l164_60;
+    int dead_5_26[9];
+    S3_0055cff0* v_l124;
+    v_l17 = 1;
+    int v_l16_i = 0;
+    int v_l12_40 = 0;
+    int v_l8 = 0;
+    *(S3*)&v_l16_i = *(S3*)((S1_0055cff0*)pKey);
+    int v_l92 = ((S1_0055cff0*)pKey)->f_8;
+    v_l72_l = v_l92;
+    v_l12_40 = ::EditorEntityToResourceType((int)((unsigned int)v_l72_l >> 16) & 255, 1);
+    v_l40_h = 0;
+    v_l36_c = 0;
+    v_l32_p = 0;
+    int v_l48 = ((::SP::EcxStub9a*)this)->FUN_00560c30(&v_l16_i);
+    v_l44_f = v_l48 * 80 + *(int*)((char*)this + 20);
+    if ((unsigned char)::LoadAssetParametersFromKey((const ::ResKey*)pKey, (::ParamVec< ::AssetParam>*)&v_l40_h, (::ParamVec< ::ExtraParam>*)(v_l44_f + 16)) != 0) {
+        v_l60_f = v_l16_i;
+        v_l56_a = v_l12_40;
+        v_l52_w = v_l8;
+        v_l56_a = 446279787;
+        if (((Res0_s0055cff0*)ResourceManager())->s22((int)&v_l16_i) == 0) {
+            ((Res1_s0055cff0*)ResourceManager())->s22((int)&v_l60_f);
+        }
+        if ((unsigned char)this->FUN_0055d230(v_l48, &v_l40_h)) {
+            ((::D_00561850*)this)->FUN_00561850(v_l48);
+            v_l68_i = 0;
+            v_l120 = (S4_0055cff0*)((int)this + 220);
+            ((DBSub*)v_l120)->Find(&v_l100_b, &v_l12_40);
+            if (v_l100_b != (int)v_l96_a) {
+                v_l64_z = (S3_0055cff0*)v_l100_b;
+            } else {
+                obj1 = v_l120->f_4;
+                v_l64_z = obj1;
+            }
+            v_l124 = *(S3_0055cff0**)((char*)this + 224);
+            if (v_l64_z != v_l124) {
+                v_l68_i = v_l64_z->f_4;
+            }
+            ((::TraitData*)((int)this + 372))->Blend(true, (::FeatureVector*)(v_l44_f + 16), v_l68_i);
+        } else {
+            v_l17 = 0;
+        }
+    } else {
+        v_l17 = 0;
+    }
+    if (v_l17 == 0) {
+        ((::SP::VecSet54*)((int)this + 40))->insert(&v_l84, &v_l48);
+    }
+    unsigned char v_l85 = v_l17;
+    v_l164_60 = v_l40_h;
+    for (; (unsigned int)v_l164_60 < (unsigned int)v_l36_c; v_l164_60 += 12) {
+    }
+    ((::SP::VecBase54*)&v_l40_h)->destroy();
+    return *(bool*)&v_l85;
+}
+} // namespace SP
+
+// @ 0x00561340
+namespace SP {
+struct il2c_vc0_s00561340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int);
+};
+struct il2c_vc1_s00561340 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s00561340 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int, int, int, int, int, int);
+};
+struct il2c_vc3_s00561340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6();
+    virtual int s7(int, int, int);
+};
+struct il2c_vc4_s00561340 {
+    enum { il2c_ecxfirst = 1 };
+    virtual void s0(); virtual void s1();
+};
+struct il2c_w4_s00561340 { il2c_vc4_s00561340* p; __forceinline void c() { p->s1(); } };
+struct il2c_vc5_s00561340 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(int, int, int);
+};
+
+#pragma pack(push, 1)
+struct Fr0_00561340 {
+    int dead0[3];
+    int v_l280;
+    int dead1[12];
+    int v_l228;
+    int v_l224;
+    int v_l220;
+    int v_l216;
+    int v_l212;
+    int v_l208;
+    int v_l204;
+    int dead2[1];
+    int v_l196;
+    int v_l192;
+    int dead3[4];
+    int v_l172;
+    int dead4[4];
+    int v_l152;
+    int dead5[1];
+    char dead6;
+    unsigned char v_l143;
+    char v_l142;
+    char v_l141;
+    int v_l140;
+    int v_l136;
+    int v_l132;
+    int v_l128;
+    int v_l124;
+    int dead7[2];
+    int v_l112;
+    int v_l108;
+    int v_l104;
+    int v_l100;
+    int v_l96;
+    char dead8;
+    char dead9;
+    char dead10;
+    unsigned char v_l89;
+    int v_l88;
+    int v_l84;
+    int v_l80;
+    int v_l76[2];
+    int v_l68;
+    int v_l64;
+    int v_l60;
+    int v_l56;
+    int v_l52;
+    int v_l48;
+    int v_l44;
+    int v_l40;
+    char dead11;
+    char dead12;
+    char dead13;
+    unsigned char v_l33;
+    int v_l32;
+    int v_l28;
+    int v_l24;
+    int v_l20[2];
+    int v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
+struct S3_s00561340 { int m0; int m1; int m2; };
+__forceinline bool il2c_cc_ne_s00561340(int a, int b) { return a != b; }
+bool EcxStub9a::FUN_00561340(void* pKey)
+{
+    Fr0_00561340 fb;
+    ((Map54*)((char*)this + 492))->equal_range(&fb.v_l12, (char*)pKey + 4);
+    if ((unsigned char)il2c_cc_ne_s00561340(fb.v_l12, fb.v_l8) != 0) {
+        fb.v_l32 = 0;
+        fb.v_l28 = 0;
+        fb.v_l24 = 0;
+        ((Guard54*)(int)&fb.v_l20)->ctor(&fb.v_l141);
+        fb.v_l33 = (unsigned char)1;
+        for (; (int)fb.v_l33 != 0 && (unsigned char)il2c_cc_ne_s00561340(fb.v_l12, fb.v_l8) != 0; ((MapIter54*)(int)&fb.v_l12)->increment()) {
+            fb.v_l172 = (int)((const ::mig_v100::ValueIter46*)&fb.v_l12)->operator->() + 4;
+            fb.v_l40 = *(int*)fb.v_l172;
+            fb.v_l33 = (unsigned char)((int)fb.v_l33 != 0 && (unsigned char)((il2c_vc0_s00561340*)fb.v_l40)->s8((int)pKey, (int)&fb.v_l32) != 0 ? 1 : 0);
+        }
+        if ((int)fb.v_l33 != 0) {
+            fb.v_l56 = this->FUN_00560c30(pKey);
+            fb.v_l44 = (int)(*(int*)((char*)this + 20) + fb.v_l56 * 80) + 16;
+            ((Map54*)((char*)this + 520))->equal_range(&fb.v_l52, (char*)pKey + 4);
+            if ((unsigned char)il2c_cc_ne_s00561340(fb.v_l52, fb.v_l48) != 0) {
+                fb.v_l64 = (int)ResourceManager();
+                fb.v_l60 = 0;
+                if (fb.v_l64 != 0) {
+                    if (fb.v_l60 != 0) {
+                        fb.v_l192 = fb.v_l60;
+                        fb.v_l60 = 0;
+                        ((il2c_vc1_s00561340*)fb.v_l192)->s1();
+                    }
+                    if ((unsigned char)((il2c_vc2_s00561340*)fb.v_l64)->s3((int)pKey, (int)&fb.v_l60, 0, 0, 0, 0) != 0) {
+                        fb.v_l68 = (int)::QueryA((::Unknown**)&fb.v_l60);
+                        if (fb.v_l68 != 0) {
+                            fb.v_l88 = 0;
+                            fb.v_l84 = 0;
+                            fb.v_l80 = 0;
+                            ((Guard54*)(int)&fb.v_l76)->ctor(&fb.v_l142);
+                            ::GetPartVolumePercentages((const ::Creature*)fb.v_l68, (::FloatVector*)&fb.v_l88);
+                            for (; (int)fb.v_l33 != 0 && (unsigned char)il2c_cc_ne_s00561340(fb.v_l52, fb.v_l48) != 0; ((MapIter54*)(int)&fb.v_l52)->increment()) {
+                                fb.v_l196 = (int)((const ::mig_v100::ValueIter46*)&fb.v_l52)->operator->() + 4;
+                                fb.v_l96 = *(int*)fb.v_l196;
+                                fb.v_l33 = (unsigned char)((int)fb.v_l33 != 0 && (unsigned char)((il2c_vc3_s00561340*)fb.v_l96)->s7(fb.v_l68, (int)&fb.v_l88, fb.v_l44) != 0 ? 1 : 0);
+                            }
+                            fb.v_l89 = ::OTDB_IntersectWeights((const ::cFeatureVector_s0057_09b0__g7*)fb.v_l44, (const ::WeightVector*)((int)this + 576));
+                            ((::C_004e1bf0*)(int)&fb.v_l88)->FUN_004e1bf0();
+                        }
+                    }
+                }
+                if (fb.v_l60 != 0) {
+                    ((il2c_w4_s00561340*)&fb.v_l60)->c();
+                }
+            }
+            if ((int)fb.v_l33 != 0 && ((unsigned char)::SaveAssetParameters((const ::ResKey*)pKey, (const ::ParamVec< ::AssetParam>*)&fb.v_l32, (const ::ParamVec< ::ExtraParam>*)fb.v_l44) != 0 && (unsigned char)((cSPObjectTemplateDB_s0055_ce80*)this)->FUN_0055d230(fb.v_l56, &fb.v_l32))) {
+                ((::D_00561850*)this)->FUN_00561850(fb.v_l56);
+                fb.v_l108 = 0;
+                fb.v_l216 = (int)this + 220;
+                ((DBSub*)fb.v_l216)->Find(&fb.v_l208, (char*)pKey + 4);
+                if (fb.v_l208 != fb.v_l204) {
+                    fb.v_l100 = fb.v_l208;
+                } else {
+                    fb.v_l212 = *(int*)((char*)fb.v_l216 + 4);
+                    fb.v_l100 = fb.v_l212;
+                }
+                fb.v_l220 = *(int*)((char*)this + 224);
+                if (fb.v_l100 != fb.v_l220) {
+                    fb.v_l108 = *(int*)((char*)fb.v_l100 + 4);
+                }
+                ((::TraitData*)((int)this + 372))->Blend(true, (::FeatureVector*)fb.v_l44, (unsigned int)fb.v_l108);
+                fb.v_l136 = (int)MessageServer();
+                fb.v_l224 = (int)&fb.v_l124;
+                *(int*)fb.v_l224 = 0;
+                *(int*)((char*)fb.v_l224 + 4) = 0;
+                *(int*)((char*)fb.v_l224 + 8) = 0;
+                fb.v_l128 = 1;
+                *(S3_s00561340*)&fb.v_l124 = *(S3_s00561340*)pKey;
+                fb.v_l112 = fb.v_l32;
+                fb.v_l104 = fb.v_l28;
+                for (; fb.v_l112 != fb.v_l104; fb.v_l112 = fb.v_l112 + 12) {
+                    fb.v_l140 = fb.v_l112;
+                    if (*(int*)fb.v_l140 == 63736241) {
+                        fb.v_l132 = *(int*)((char*)fb.v_l140 + 8);
+                        ((il2c_vc5_s00561340*)fb.v_l136)->s5(105798618, (int)&fb.v_l132, 0);
+                    }
+                }
+                fb.v_l143 = (unsigned char)1;
+                fb.v_l228 = fb.v_l32;
+                for (; (unsigned int)fb.v_l228 < (unsigned int)fb.v_l28; fb.v_l228 = fb.v_l228 + 12) {
+                }
+                ((VecBase54*)(int)&fb.v_l32)->destroy();
+                return *(bool*)&fb.v_l143;
+            }
+            ((VecSet54*)((int)this + 40))->insert(&fb.v_l152, &fb.v_l56);
+        }
+        fb.v_l280 = fb.v_l32;
+        for (; (unsigned int)fb.v_l280 < (unsigned int)fb.v_l28; fb.v_l280 = fb.v_l280 + 12) {
+        }
+        ((VecBase54*)(int)&fb.v_l32)->destroy();
+    }
+    return (bool)(unsigned char)0;
+}
+} // namespace SP
+
+namespace m46 {
+struct UIntVectorI;
+namespace eastl {
+template <class C> class insert_iterator;
+template <class I1, class I2, class O> O set_intersection(I1, I1, I2, I2, O);
+template <class I1, class I2, class O> O set_difference(I1, I1, I2, I2, O);
+} }
+namespace SP {
+struct List_s005628d0 { int f_0; int f_4; };
+struct S3_005628d0 { int f_0; int f_4; };
+__forceinline bool il2c_cc_ne_s005628d0b(int a, int b) { return a != b; }
+// @ 0x005628d0
+void LookupDB_s0056_2c00::FUN_005628d0(U32Vec* pList)
+{
+    int n1;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l8;
+    int v_l60_b;
+    S3_005628d0* v_l56_d;
+    int v_l52_i[2];
+    int v_l44;
+    int v_l40_w;
+    int v_l36[2];
+    S3_005628d0* v_l72_e;
+    int v_l68_6;
+    int v_l64;
+    int v_l116_32;
+    int v_l112_12;
+    int v_l108_11;
+    int v_l104_15;
+    int dead_0_12;
+    int v_l96_30;
+    int v_l92_c;
+    int v_l88;
+    int v_l84_i;
+    int v_l80_d;
+    int v_l76;
+    int v_l136_30[2];
+    int v_l128_14;
+    int v_l124_49;
+    int v_l120;
+    int dead_1[9];
+    if (!((::VectorU32*)pList)->empty()) {
+        v_l56_d = (S3_005628d0*)((char*)this + 348);
+        ((::UIntVecOut*)v_l56_d)->erase((unsigned int*)v_l56_d->f_0, (unsigned int*)v_l56_d->f_4);
+        v_l60_b = *(int*)((char*)this + 604);
+        v_l16_i = v_l60_b;
+        v_l8 = v_l16_i;
+        v_l64 = *(int*)((char*)this + 600);
+        v_l20_q = v_l64;
+        v_l12_40 = v_l20_q;
+        for (; (int)(unsigned char)((::VectorU32*)((int)this + 348))->empty() != 0 && (v_l68_6 = v_l8, (int)(unsigned char)il2c_cc_ne_s005628d0b(v_l68_6, v_l12_40) != 0); v_l8 = v_l8 - 40) {
+            v_l72_e = (S3_005628d0*)((char*)this + 324);
+            ((::UIntVecOut*)v_l72_e)->erase((unsigned int*)v_l72_e->f_0, (unsigned int*)v_l72_e->f_4);
+            v_l76 = v_l8;
+            v_l76 -= 40;
+            ((cSPObjectTemplateDB_s0056_1970*)this)->FindMatching((eastl::vector_set_s0056_1970<uint32_t>*)((char*)this + 324), *(const Constraint_s0056_1970*)(v_l76 + 4));
+            v_l80_d = *(int*)((char*)this + 348);
+            n1 = (int)((char*)this + 348);
+            v_l24 = v_l80_d;
+            v_l84_i = *(int*)((char*)this + 328);
+            v_l88 = *(int*)((char*)this + 324);
+            v_l92_c = ((List_s005628d0*)pList)->f_4;
+            v_l96_30 = ((List_s005628d0*)pList)->f_0;
+            ((void (__cdecl*)(void*, int, int, int, int, int, int))&m46::eastl::set_intersection<unsigned int*, unsigned int*, m46::eastl::insert_iterator<m46::UIntVectorI> >)(&v_l36, v_l96_30, v_l92_c, v_l88, v_l84_i, n1, v_l24);
+            ((cSPObjectTemplateDB_s0056_1970*)this)->ExcludeCandidates(*(eastl::vector_set_s0056_1970<uint32_t>*)((char*)this + 348), true);
+        }
+        if (!((::VectorU32*)((char*)this + 348))->empty()) {
+            ((m57::eastl::vector2<unsigned int, m57::eastl::allocator_s00565760>*)pList)->swap(*(m57::eastl::vector2<unsigned int, m57::eastl::allocator_s00565760>*)((char*)this + 348));
+        } else {
+            v_l104_15 = *(int*)((char*)this + 324);
+            v_l44 = (int)((char*)this + 324);
+            v_l40_w = v_l104_15;
+            v_l108_11 = ((List_s005628d0*)pList)->f_4;
+            v_l112_12 = ((List_s005628d0*)pList)->f_0;
+            v_l116_32 = *(int*)((char*)this + 104);
+            v_l120 = *(int*)((char*)this + 100);
+            ((void (__cdecl*)(void*, int, int, int, int, int, int))&m46::eastl::set_difference<unsigned int*, unsigned int*, m46::eastl::insert_iterator<m46::UIntVectorI> >)(&v_l52_i, v_l120, v_l116_32, v_l112_12, v_l108_11, v_l44, v_l40_w);
+            v_l124_49 = ((List_s005628d0*)pList)->f_4;
+            v_l128_14 = ((List_s005628d0*)pList)->f_0;
+            int i = v_l128_14;
+            for (; i != v_l124_49; i += 4) {
+                ((VecSet54*)((int)this + 124))->insert(&v_l136_30, (const void*)i);
+            }
+        }
+    }
+}
+} // namespace SP

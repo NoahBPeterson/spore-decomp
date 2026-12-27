@@ -352,7 +352,7 @@ public:
     bool SetStream(void* stream);                               // 0x009330c0
     bool Open(uint32_t flags);                                  // 0x00933120
     int  GetEncoding();                                         // 0x00933250
-    bool WriteEntryFormatted(void* a, unsigned n, void* args);  // 0x009333f0
+    bool __cdecl WriteEntryFormatted(int section, int key, const wchar_t* format, ...);  // 0x009333f0
     int  ReadBinary(void* a, void* b, void* outBuf, unsigned outSize); // 0x009334d0
     bool WriteBinary(void* a, unsigned n, void* b);             // 0x00933640
     bool ConvertAndWriteStream(void* a, int n);                 // 0x00933700
@@ -502,22 +502,70 @@ void StackArray<T, N>::Resize(unsigned n)
     }
 }
 
+struct il2c_fr0_s009333f0 {
+    int v_l524[128];
+    int v_l12;
+    int v_l8;
+    int v_l4;
+};
+struct il2c_vc0_s009333f0 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual bool s11(int, int, int);
+};
+
+
 // @ 0x009333f0
-bool IniFileImpl::WriteEntryFormatted(void* a, unsigned n, void* args)
+bool __cdecl IniFileImpl::WriteEntryFormatted(int section, int key, const wchar_t* format, ...)
 {
-    (void)n;
-    StackArray<wchar_t, 256> buf;
-    buf.mpData = buf.mData;
-    buf.mpDataEnd = 0;
-    buf.mCapacity = 0x100;
-    unsigned len = Vsnprintf16((short*)buf.mpData, 0x100, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
-    if (len > buf.mCapacity) {
-        buf.Resize(len);
-        Vsnprintf16((short*)buf.mpData, buf.mCapacity, (wchar_t const*)(static_cast<const wchar_t*>(a)), (char*)args);
+    int a4 = (int)this;
+    int t1001;
+    int t1002;
+    int t1003;
+    int t1006;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1017;
+    bool t1027;
+    int t1028;
+    int t1029;
+    bool t1033;
+    il2c_fr0_s009333f0 fr0;
+    t1001 = (int)((int)&format + 4);
+    t1002 = (int)((int)&fr0.v_l524);
+    fr0.v_l12 = (int)(t1002);
+    fr0.v_l8 = (int)((int)0);
+    fr0.v_l4 = (int)((int)256);
+    t1003 = Vsnprintf16((short*)t1002, 256, format, (char*)t1001);
+    if ((unsigned int)(t1003) > (unsigned int)(fr0.v_l4)) {
+        t1006 = (int)((int)&fr0.v_l524);
+        ((StackArray<wchar_t, 256>*)t1006)->Resize(t1003);
+        t1011 = (int)(fr0.v_l4);
+        t1012 = (int)((int)&format + 4);
+        t1013 = (int)(fr0.v_l12);
+        Vsnprintf16((short*)t1013, t1011, format, (char*)t1012);
     }
-    bool r = reinterpret_cast<bool(__fastcall*)(void*, void*)>(V(0x2c))(this, buf.mpData) != 0;
-    if (buf.mpData != buf.mData && buf.mpDataEnd != buf.mpData) operator delete[](buf.mpData);
-    return r;
+    t1017 = (int)(fr0.v_l12);
+    t1027 = ((il2c_vc0_s009333f0*)((int)(a4)))->s11(section, key, (int)(t1017));
+    t1028 = (int)(fr0.v_l12);
+    t1029 = (int)((int)&fr0.v_l524);
+    if (t1028 != t1029) {
+        if (fr0.v_l8 != t1028) {
+            operator delete[]((void*)t1028);
+        }
+    }
+    t1033 = t1027;
+    return t1033;
 }
 
 namespace EA { namespace Text {
@@ -788,48 +836,223 @@ void* eastl_do_move_commit(PairStr* first, PairStr* last, PairStr* out)
 // @ 0x00933b00
 void* eastl_do_copy_backward(PairStr* first, PairStr* last, PairStr* out)
 {
-    if (first == last) return out;
-    PairStr* o = out;
-    PairStr* l = last;
-    do {
-        --l;
-        --o;
-        if (&l->first != &o->first) WString_AssignRange(&o->first, l->first.mpBegin, l->first.mpEnd);
-        if (&l->second != &o->second) WString_AssignRange(&o->second, l->second.mpBegin, l->second.mpEnd);
-    } while (l != first);
-    return o;
+    if ((*(int*)&last) != (int)first) {
+        int t1006 = (*(int*)&out) + 16;
+        int t1007 = (*(int*)&last) + 16;
+        do {
+            (*(int*)&last) = (int)((*(int*)&last) - 32);
+            (*(int*)&out) = (int)((*(int*)&out) - 32);
+            t1007 = t1007 - 32;
+            t1006 = t1006 - 32;
+            if ((*(int*)&last) != (*(int*)&out)) {
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)(*(int*)&out))->assign((const wchar_t*)*(int*)((char*)((*(int*)&last))), (const wchar_t*)*(int*)((char*)t1007 - 12));
+            }
+            if (t1007 != t1006) {
+                ((eastl::basic_string<wchar_t, eastl::allocator>*)t1006)->assign((const wchar_t*)*(int*)t1007, (const wchar_t*)*(int*)((char*)t1007 + 4));
+            }
+        } while ((*(int*)&last) != (int)first);
+        return (void*)(*(int*)&out);
+    }
+    return (void*)((int)((*(int*)&out)));
 }
+
+struct BasicString { BasicString* append(const char* first, const char* last); };   // 0x00455d60
+struct il2c_vc0_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int);
+};
+struct il2c_vc1_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc2_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc3_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10();
+    virtual void s11();
+    virtual int s12(int, int);
+};
+struct il2c_vc4_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual void s9();
+    virtual void s10(int, int);
+};
+struct il2c_vc5_s00933b70 {
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void s3();
+    virtual void s4();
+    virtual void s5();
+    virtual void s6();
+    virtual void s7();
+    virtual void s8();
+    virtual int s9(int);
+};
+
 
 // @ 0x00933b70
 bool IniFileImpl::GetFileLine8To8(WideStr* out)
 {
-    char buf[0x44];
-    int pos = GetStreamPos(0);
-    bool done = false;
-    if (out->mpBegin != out->mpEnd) { *out->mpBegin = 0; out->mpEnd = out->mpBegin; }
+    int a4 = (int)out;
+    int t1005;
+    int t1006;
+    unsigned char v_l66;
+    int t1009;
+    int t1013;
+    int t1014;
+    unsigned char t1015;
+    int t1016;
+    int t1017;
+    int v_l64[16];
+    int t1021;
+    int t1024;
+    int t1025;
+    int t1028;
+    int t13;
+    unsigned char t1029;
+    int t1030;
+    int t1033;
+    int t1037;
+    int t1040;
+    char v_l65;
+    int t1041;
+    unsigned char t1044;
+    int t1045;
+    int t29;
+    int t1051;
+    int t1052;
+    int t1057;
+    int t1060;
+    unsigned char t1063;
+    int il2c_f1;
+    t1005 = (int)this;
+    t1006 = (int)(*(int*)((char*)(t1005) + 1080));
+    v_l66 = (unsigned char)((int)0);
+    t1009 = (int)((il2c_vc0_s00933b70*)(t1006))->s9((int)((int)0));
+    t1013 = (int)(t1009);
+    t1014 = (int)(*(int*)((char*)((int)(a4))));
+    t1015 = (unsigned char)((int)0);
+    if (t1014 != (int)*(int*)((char*)((int)(a4)) + 4)) {
+        *(unsigned char*)((char*)(t1014)) = (unsigned char)(t1015);
+        t1016 = (int)(*(int*)((char*)((int)(a4))));
+        *(int*)((char*)((int)(a4)) + 4) = (int)(t1016);
+    }
+    t1017 = (int)((int)&v_l64);
+    memset((void*)((unsigned int)(t1017)), (int)((unsigned int)((int)0)), (unsigned int)((unsigned int)((int)64)));
     for (;;) {
-        int n = ReadStreamBytes(buf, 0x40);
-        if (n == 0 || n == -1) break;
-        int i = 0;
-        for (; i < n; ++i) {
-            if (buf[i] == '\r' || buf[i] == '\n') {
-                done = true;
-                SetStreamPos(pos + i, 0);
-                char c;
-                while (ReadStreamBytes(&c, 1) == 1) {
-                    if (c != '\r' && c != '\n') {
-                        SetStreamPos(-1, 1);
+        t1021 = (int)(*(int*)((char*)(t1005) + 1080));
+        t1024 = (int)((int)&v_l64);
+        t1025 = (int)((il2c_vc1_s00933b70*)(t1021))->s12((int)(t1024), (int)((int)64));
+        if (t1025 != (int)0) {
+            if (t1025 != (int)(-1)) {
+                t1028 = (int)((int)0);
+                v_l66 = (unsigned char)((int)1);
+                if (t1025 > (int)0) {
+                    il2c_f1 = 0;
+                    for (;;) {
+                        t13 = (int)((int)&v_l64);
+                        t1029 = (unsigned char)(*(unsigned char*)((char*)(t13) + t1028));
+                        if (t1029 != (unsigned char)13) {
+                            if (t1029 != (unsigned char)10) {
+                                t1028 = (int)(t1028 + (int)1);
+                                if (t1028 < t1025) {
+                                    continue;
+                                }
+                                il2c_f1 = 1;
+                                break;
+                            }
+                        }
                         break;
                     }
+                    if (il2c_f1 == 0) {
+                        t1030 = (int)(*(int*)((char*)(t1005) + 1080));
+                        t1033 = (int)(t1028 + t1013);
+                        t1015 = (unsigned char)((int)1);
+                        ((il2c_vc2_s00933b70*)(t1030))->s10((int)(t1033), (int)((int)0));
+                        for (;;) {
+                            t1037 = (int)(*(int*)((char*)(t1005) + 1080));
+                            t1040 = (int)((int)&v_l65);
+                            t1041 = (int)((il2c_vc3_s00933b70*)(t1037))->s12((int)(t1040), (int)((int)1));
+                            if (t1041 == (int)1) {
+                                t1044 = (unsigned char)((unsigned char)(v_l65));
+                                if (t1044 == (unsigned char)13) {
+                                    continue;
+                                }
+                                if (t1044 == (unsigned char)10) {
+                                    continue;
+                                }
+                                t1045 = (int)(*(int*)((char*)(t1005) + 1080));
+                                ((il2c_vc4_s00933b70*)(t1045))->s10((int)((int)(-1)), (int)((int)1));
+                            }
+                            break;
+                        }
+                    }
                 }
-                break;
+                t29 = (int)((int)&v_l64);
+                t1051 = (int)(t29 + t1028);
+                t1052 = (int)((int)&v_l64);
+                ((BasicString*)a4)->append((const char*)t1052, (const char*)t1051);
+                t1057 = (int)(*(int*)((char*)(t1005) + 1080));
+                t1060 = (int)((il2c_vc5_s00933b70*)(t1057))->s9((int)((int)0));
+                t1013 = (int)(t1060);
+                if (t1015 == (unsigned char)0) {
+                    continue;
+                }
             }
         }
-        CharString_append(buf, buf, buf + i);
-        pos = GetStreamPos(0);
-        if (done) break;
+        break;
     }
-    return done;
+    t1063 = (unsigned char)(v_l66);
+    return *(bool*)&t1063;
 }
 
 // @ 0x00933c80
@@ -900,19 +1123,52 @@ struct RBTreeHelper : eastl::rbtree<WideStr, PairPos, eastl::less<WideStr>,
 // @ 0x00933e50
 RBTreeHelper::InsertIterator RBTreeHelper::Insert(node_type* parent, const PairPos& value, bool forceLeft)
 {
-    enum Side { kLeft, kRight };
-    Side side;
-    if (forceLeft || parent == &mAnchor || mCompare(value.first, parent->mValue.first))
-        side = kLeft;
-    else
-        side = kRight;
-
-    node_type* const node = static_cast<node_type*>(
-        operator new[](sizeof(node_type), g_13f2150, 0, 0, (char const*)g_13ebb38, 0xd1));
-    ::new (&node->mValue) PairPos(value);
-    RBTreeInsert_009216a0(node, parent, &mAnchor, side);
-    ++mnSize;
-    return InsertIterator(node);
+    char* self = (char*)this;
+    int a8 = (int)parent;
+    int a12 = (int)&value;
+    int t1006;
+    int t1007;
+    int t1008;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1020;
+    int t1021;
+    int t1026;
+    char* __restrict rp_self = (char*)(self);
+    char* __restrict rp_a8 = (char*)(a8);
+    char* __restrict rp_a12 = (char*)(a12);
+    t1006 = (int)((int)(self));
+    do {
+        if (!forceLeft) {
+            t1007 = (int)(t1006 + (int)4);
+            if ((int)(a8) != t1007) {
+                t1008 = (int)(*(int*)(rp_a8 + 20));
+                t1010 = (int)(*(int*)(rp_a8 + 16));
+                t1011 = (int)(*(int*)(rp_a12 + 4));
+                t1012 = (int)(*(int*)(rp_a12));
+                t1013 = CompareWideStringRanges_005e9260((const wchar_t*)t1012, (const wchar_t*)t1011, (const wchar_t*)t1010, (const wchar_t*)t1008);
+                if (t1013 >= (int)0) {
+                    t1016 = (int)((int)1);
+                    break;
+                }
+            }
+        }
+        t1016 = (int)((int)0);
+    } while (0);
+    t1017 = (int)operator new[](36, g_13f2150, 0, 0, (char const*)g_13ebb38, 0xd1);
+    t1020 = (int)(t1017);
+    t1021 = (int)(t1020 + (int)16);
+    if (t1021 != (int)0) {
+        ::new ((void*)t1021) PairPos(*(const PairPos*)a12);
+    }
+    t1026 = (int)(t1006 + (int)4);
+    RBTreeInsert_009216a0((eastl::rbtree_node_base*)t1020, (eastl::rbtree_node_base*)a8, (eastl::rbtree_node_base*)t1026, t1016);
+    *(int*)(rp_self + 20) += (int)1;
+    return InsertIterator((node_type*)t1020);
 }
 
 // @ 0x00933ef0
@@ -1459,47 +1715,79 @@ int IniFileImpl::EnumerateSections(SectionCallback callback, void* param)
     return result;
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+extern "C" int __cdecl FUN_00933a50(...);
+extern "C" void __cdecl FUN_00f47380(...);
+struct il2c_m1_00934ef0 {
+    __forceinline void f_s00934ef0(int a8) {
+        if (a8 != (int)this) {
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)((int)this))->assign((const wchar_t*)(((int)(*(int*)((char*)(a8))))), (const wchar_t*)(((int)(*(int*)((char*)(a8) + 4)))));
+        }
+    }
+};
+struct il2c_m2_00934ef0 {
+    __forceinline void f_s00934ef0() {
+        int t1065;
+        t1065 = (int)(*(int*)((char*)this));
+        if (t1065 != (int)0) {
+            if ((int)*(int*)((char*)(t1065) - 4) != (int)0) {
+                operator delete[]((void *)t1065);
+            }
+        }
+    }
+};
 // @ 0x00934ef0
 void PairVec::insert(PairStr* position, const PairStr& value)
 {
-    if (mpEnd != mpCapacity) {
-        PairStr* pValue = const_cast<PairStr*>(&value);
-        if (position <= pValue && pValue < mpEnd)
-            ++pValue;
-        if (mpEnd)
-            new (mpEnd) PairStr(*(mpEnd - 1));
-        eastl_do_copy_backward(position, mpEnd - 1, mpEnd);
-        if (pValue != position)
-            position->first.assign(pValue->first.mpBegin, pValue->first.mpEnd);
-        if (&pValue->second != &position->second)
-            position->second.assign(pValue->second.mpBegin, pValue->second.mpEnd);
-        mpEnd = mpEnd + 1;
+    int t1070, t1071;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&value;
+        if ((unsigned int)pa8 >= (unsigned int)position) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 32);
+            }
+        }
+        if (t1004 != 0) {
+            ((StrPair*)t1004)->StrPair::StrPair(*(StrPair const*)(((int)(t1004 + (-32)))));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        eastl_do_copy_backward((PairStr *)position, (PairStr *)(t1012 + (-32)), (PairStr *)t1012);
+        if (pa8 != (int)position) {
+            ((eastl::basic_string<wchar_t, eastl::allocator>*)position)->assign((const wchar_t*)(((int)(*(int*)pa8))), (const wchar_t*)(((int)(*(int*)((char*)pa8 + 4)))));
+        }
+        ((il2c_m1_00934ef0*)((int)((int)position + 16)))->f_s00934ef0((pa8 + 16));
+        *(int*)((char*)t1003 + 4) += 32;
         return;
     }
-
-    unsigned oldSize = static_cast<unsigned>(mpEnd - mpBegin);
-    volatile int newCap;
-    PairStr* volatile newBuf = 0;
-    if (oldSize <= 0) {
-        newCap = 1;
+    int t1034 = (t1004 - *(int*)t1003) >> 5;
+    if ((unsigned int)t1034 > 0) {
+        t1070 = t1034 + t1034;
     } else {
-        newCap = oldSize * 2;
+        t1070 = 1;
     }
-    if (newCap != 0) {
-        newBuf = static_cast<PairStr*>(operator new[](newCap << 5, "EASTL", 0, 0,
-            (char const*)(reinterpret_cast<int>("c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h")), 0xd1));
+    if (t1070 != 0) {
+        int t1036 = t1070 * 32;
+        t1071 = (int)operator new[]((unsigned int)t1036, (char const *)g_013f2150, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1071 = 0;
     }
-    PairStr* newPos = uninitialized_move(mpBegin, position, newBuf);
-    eastl_do_move_commit(mpBegin, position, newBuf);
-    if (newPos)
-        new (newPos) PairStr(value);
-    PairStr* newEnd = uninitialized_move(position, mpEnd, newPos + 1);
-    eastl_do_move_commit(position, mpEnd, newPos + 1);
-    if (mpBegin && reinterpret_cast<ArrayCookie*>(mpBegin)[-1].mSize != 0)
-        operator delete[](mpBegin);
-    mpBegin = newBuf;
-    mpEnd = newEnd;
-    mpCapacity = newBuf + newCap;
+    int t1043 = *(int*)t1003;
+    int t1044 = (int)FUN_00933a50(t1043, position, t1071);
+    eastl_do_move_commit((PairStr *)t1043, (PairStr *)position, (PairStr *)t1071);
+    if (t1044 != 0) {
+        ((StrPair*)t1044)->StrPair::StrPair(*(StrPair const*)((unsigned int)&value));
+    }
+    int t1058 = t1044 + 32;
+    int t1057 = *(int*)((char*)t1003 + 4);
+    int t1072 = (int)FUN_00933a50(position, t1057, t1058);
+    eastl_do_move_commit((PairStr *)position, (PairStr *)t1057, (PairStr *)t1058);
+    ((il2c_m2_00934ef0*)t1003)->f_s00934ef0();
+    *(int*)t1003 = t1071;
+    *(int*)((char*)t1003 + 4) = t1072;
+    *(int*)((char*)t1003 + 8) = ((t1070 * 32) + t1071);
 }
 
 // @ 0x00935040
