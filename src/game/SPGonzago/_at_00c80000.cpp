@@ -772,6 +772,7 @@ class cCity;
 struct tPtrVector {                 // plain vector of 4-byte pointers
     void** mpBegin;                 // +0x00
     void** mpEnd;                   // +0x04
+    int32_t size() const { return (int32_t)(mpEnd - mpBegin); }
 };
 struct tGameDataList {              // the noun manager's game-data vector (begin/end at +4/+8)
     void*      mPad00;              // +0x00
@@ -809,6 +810,7 @@ public:
     uint8_t  mPad00[0x3c];          // +0x000
     cCity**  mpCityBegin;           // +0x03c
     cCity**  mpCityEnd;             // +0x040
+    tPtrVector& GetCities() { return *(tPtrVector*)&mpCityBegin; }
 
     void EraseCity(int32_t nIndex); // 0x00ff1fb0
 };
@@ -1338,10 +1340,43 @@ extern "C" void FUN_00c8c9d0(cPlanet* pPlanet) throw(...)
     }
 }
 
+// A copied list of referenced nouns: the storage, and the two ways retail makes the copy.
+struct NounStorage_s00c8cb20 {
+    MemberRef_s00c8c0f0* mpBegin;
+    MemberRef_s00c8c0f0* mpEnd;
+    MemberRef_s00c8c0f0* mpCapacity;
+    PoolAllocator_s00c8c0f0 mAllocator;
+    static MemberRef_s00c8c0f0* DoAllocate(uint32_t n)
+    {
+        if (n)
+            return (MemberRef_s00c8c0f0*)operator new[](n * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
+        return 0;
+    }
+    NounStorage_s00c8cb20() {}
+    NounStorage_s00c8cb20(MemberRef_s00c8c0f0* p, uint32_t n, const PoolAllocator_s00c8c0f0& allocator)
+        : mpBegin(p), mpEnd(p), mpCapacity(p + n), mAllocator(allocator) {}
+    __forceinline ~NounStorage_s00c8cb20() { if (mpBegin && ((int*)mpBegin)[-1]) operator delete[](mpBegin); }
+    int size() const { return (int)(mpEnd - mpBegin); }
+};
+struct NounList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __declspec(noalias) NounList_s00c8cb20(const NounStorage_s00c8cb20& other);   // 0x00ba95a0
+    __forceinline ~NounList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+struct TribeList_s00c8cb20 : NounStorage_s00c8cb20 {
+    __forceinline TribeList_s00c8cb20(const NounStorage_s00c8cb20& other)
+        : NounStorage_s00c8cb20(DoAllocate((uint32_t)other.size()), (uint32_t)other.size(), other.mAllocator)
+    {
+        const MemberIterator_s00c8c0f0 last(UninitCopyRefs_00829110(MemberIterator_s00c8c0f0(other.mpBegin), MemberIterator_s00c8c0f0(other.mpEnd),
+                                                                    MemberIterator_s00c8c0f0(mpBegin), CopyTag_s00c8c0f0()));
+        mpEnd = last.mpIterator;
+    }
+    __forceinline ~TribeList_s00c8cb20() { for (MemberRef_s00c8c0f0* p = mpBegin; p < mpEnd; ++p) p->~MemberRef_s00c8c0f0(); }
+};
+
 // @ 0x00c8cb20
 void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio, int32_t nCityMin)
 {
-    int32_t nTotal = FUN_00c70420(pPlanet);
+    const int32_t nTotal = FUN_00c70420(pPlanet);
     int32_t nRemaining = nTotal - (int32_t)((float)nTotal * fRatio);
     if (nTotal - nRemaining < nMin)
         nRemaining = nTotal - nMin;
@@ -1349,89 +1384,57 @@ void FUN_00c8cb20(cPlanet* pPlanet, float fRatio, int32_t nMin, float fCityRatio
     if (pPlanet == ((cPlanet* (__cdecl *)())&SP::GetActivePlanetRecord)() && GetUniverseContext() == 0)
     {
         SP::cGameNounManager* pManager = SP::NounManager();
-        tGameDataList* pList = (tGameDataList*)pManager->GetGameDataVector((tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420,
-                                                           (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0, FUN_00b1e500,
-                                                           0x18c816au);
-        tRefRange range;
-        range.Assign(&pList->mData.mpBegin);
-        void** pBegin = range.mpBegin;
-        void** pEnd = range.mpEnd;
-        int32_t nNouns = (int32_t)(pEnd - pBegin);
-        for (int32_t i = 0; i < nNouns; ++i)
+        NounList_s00c8cb20 civs(*(const NounStorage_s00c8cb20*)&((tGameDataList*)pManager->GetGameDataVector(
+            (tNounVec* (__cdecl *)())FUN_00b21080, Fn_00d3d420, (void (__cdecl *)(tNounVec*, SP::cGameData*))FUN_00b236c0,
+            FUN_00b1e500, 0x18c816au))->mData);
+        for (int32_t i = 0, nCivs = civs.size(); i < nCivs; ++i)
         {
-            cGameDataNoun* pNoun = (cGameDataNoun*)pBegin[i];
-            tPtrVector* pData = ((tPtrVector*)((cCivilization_s00be_f6c0*)pNoun)->GetTribes());
-            int32_t nEntries = (int32_t)(pData->mpEnd - pData->mpBegin);
-            void** pNew = 0;
-            if (nEntries != 0)
-                pNew = (void**)operator new[]((uint32_t)nEntries * 4, g_13f09b4, 0, 0, kEastlAllocFile, 0xd1);
-            void* pNewEnd = 0;
-            FUN_00829110(&pNewEnd, pData->mpBegin, pData->mpEnd, pNew, i);
-            int32_t nCopied = (int32_t)((void**)pNewEnd - pNew);
-            for (int32_t k = 0; k < nCopied; ++k)
+            cGameDataNoun* pCiv = (cGameDataNoun*)civs.mpBegin[i].mpObject;
+            TribeList_s00c8cb20 tribes(*(const NounStorage_s00c8cb20*)((cCivilization_s00be_f6c0*)pCiv)->GetTribes());
+            const int32_t nTribes = tribes.size();
+            for (int32_t k = 0; k < nTribes; ++k)
             {
-                void* pEntry = pNew[k];
+                cTribe* pTribe = (cTribe*)tribes.mpBegin[k].mpObject;
                 if (nRemaining > 0)
                 {
-                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pEntry);
+                    ((SP::cGameNounManager*)SP::NounManager())->RemoveNoun((SP::cGameData*)pTribe);
                     --nRemaining;
                 }
                 else
                 {
-                    FUN_00c8c0f0((cTribe*)pEntry, fCityRatio, nCityMin);
+                    FUN_00c8c0f0(pTribe, fCityRatio, nCityMin);
                 }
             }
-            void** pSlot = pNew;
-            while (pSlot < (void**)pNewEnd)
-            {
-                if (*pSlot != 0)
-                    ((tRefObject*)*pSlot)->Release();
-                ++pSlot;
-            }
-            if (pNew != 0 && ((int32_t*)pNew)[-1] != 0)
-                operator delete[](pNew);
         }
-        void** pSlot = pBegin;
-        while (pSlot < pEnd)
-        {
-            if (*pSlot != 0)
-                ((tRefObject*)*pSlot)->Release();
-            ++pSlot;
-        }
-        if (pBegin != 0 && ((int32_t*)pBegin)[-1] != 0)
-            operator delete[](pBegin);
     }
     else
     {
-        int32_t nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin);
-        for (int32_t c = 0; c < nCivs; ++c)
+        for (int32_t c = 0, nCivs = (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); c < nCivs; ++c)
         {
             cCivData* pCiv = ((cCivData*)((::cPlanetModel_s00b8_d190*)pPlanet)->getItems(c));
-            int32_t nCities = (int32_t)(pCiv->mpCityEnd - pCiv->mpCityBegin);
-            for (int32_t k = 0; k < nCities; ++k)
+            for (int32_t k = 0; k < pCiv->GetCities().size();)
             {
-                if (nRemaining > 0)
+                if (nRemaining != 0)
                 {
                     pCiv->EraseCity(k);
                     --nRemaining;
                 }
                 else
                 {
-                    cCity* pCity = pCiv->mpCityBegin[k];
-                    int32_t nCur = pCity->GetItemType();
-                    int32_t nCut = (int32_t)((float)nCur * fCityRatio);
+                    cCity* pCity = (cCity*)pCiv->GetCities().mpBegin[k];
+                    const int32_t nCut = (int32_t)((float)pCity->GetItemType() * fCityRatio);
                     int32_t nNew = pCity->GetItemType() - nCut;
                     if (pCity->GetItemType() - nNew < nCityMin)
                         nNew = pCity->GetItemType() - nCityMin;
                     if (nNew > 0)
                         ((SP::ViewCity*)pCity)->ReduceSize(pCity->GetItemType() - nNew, pPlanet);
+                    ++k;
                 }
             }
         }
         for (int32_t c = 0; c < (int32_t)(pPlanet->mpCivEnd - pPlanet->mpCivBegin); )
         {
-            cCivData* pCiv = pPlanet->mpCivBegin[c];
-            if (pCiv->mpCityEnd == pCiv->mpCityBegin)
+            if (pPlanet->mpCivBegin[c]->GetCities().size() == 0)
                 ((cPlanetModel_s00b8_d190*)pPlanet)->FUN_00b8df80(c);
             else
                 ++c;
