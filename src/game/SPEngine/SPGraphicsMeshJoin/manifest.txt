@@ -123,6 +123,8 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0CtorObj_s00733640@@QAE@H@Z  00733640  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007353c0@Vec@@QAEXPAU1@@Z  007353c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?PushIndices@SP@@YAXPAUcMeshData@1@@Z  007366e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?MinMaxIndices@@YAXPBQBMPAH1@Z  00720920  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00734970@s00734970@@YAXH@Z  00734970  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?RemoveDuplicatePoints@SP@@YAXPAV?$vector@UcSPVector2@@Usp_vector_allocator@eastl@@@eastl@@@Z  00721240  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?AddTri@MeshAdj@@QAEXHHHPAHPAUPair16@@H@Z  00720290  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_00732a30@@YAXPBUcMeshData@SP@@PAUcSPBoundingBox@@@Z  00732a30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

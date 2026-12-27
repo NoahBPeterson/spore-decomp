@@ -1056,29 +1056,17 @@ static inline float rsqrt_fast(float x)
 bool ComputeAltitudeLine(const vector_3_s009e_6e10& a, const vector_3_s009e_6e10& b, const vector_3_s009e_6e10& c,
                                 float* outDist, vector_3_s009e_6e10* outNormal)
 {
-    vector_3_s009e_6e10 u;
-    u.x = c.x - a.x; u.y = c.y - a.y; u.z = c.z - a.z;
-    vector_3_s009e_6e10 v;
-    v.x = b.x - a.x; v.y = b.y - a.y; v.z = b.z - a.z;
-    vector_3_s009e_6e10 n;
-    n.x = v.y * u.z - v.z * u.y;
-    n.y = v.z * u.x - v.x * u.z;
-    n.z = v.x * u.y - v.y * u.x;
-    if (1e-5 < ((double)n.x * n.x + (double)n.y * n.y) + (double)n.z * n.z)
+    vector_3_s009e_6e10 v = b - a;
+    vector_3_s009e_6e10 u = c - a;
+    vector_3_s009e_6e10 n = CrossProduct(v, u);
+    if (n.LengthSquared() > 1e-5)
     {
-        vector_3_s009e_6e10 m;
-        m.x = n.y * v.z - n.z * v.y;
-        m.y = n.z * v.x - n.x * v.z;
-        m.z = n.x * v.y - n.y * v.x;
-        float inv = (float)(1.0 / (sqrt(((double)m.x * m.x + (double)m.y * m.y) + (double)m.z * m.z) + 1e-08f));
-        m.x *= inv; m.y *= inv; m.z *= inv;
-        *outDist = (m.z * u.z + m.y * u.y) + m.x * u.x;
+        vector_3_s009e_6e10 m = CrossProduct(n, v);
+        float inv = (float)(1.0 / (sqrt(m.LengthSquared()) + 1e-08f));
+        m = inv * m;
+        *outDist = DotProduct(m, u);
         if (outNormal)
-        {
-            outNormal->x = m.x;
-            outNormal->y = m.y;
-            outNormal->z = m.z;
-        }
+            *outNormal = m;
         return true;
     }
     return false;

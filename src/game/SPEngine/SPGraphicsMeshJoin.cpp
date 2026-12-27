@@ -35,6 +35,7 @@
 #include "SP/tMDUByte4.h"
 #include "assign_vector.h"
 #include "cSPBoundingBox.h"
+#include "assign_vector_range.h"
 #include "cSPVector2.h"
 #include "cSPVector3.h"
 #include "rw/math/fpu/VectorTemplates.h"
@@ -1205,19 +1206,18 @@ void cMeshClusterer::UpdateDualEdge(const cFaceCluster& a, const cFaceCluster& b
 // @ 0x00720920
 void __cdecl MinMaxIndices(const float* const* v, int* minOut, int* maxOut)
 {
-    *maxOut = 0; maxOut[1] = 0;
-    *minOut = 0; minOut[1] = 0;
-    const float* p = v[0];
-    int n = (int)((const char*)v[1] - (const char*)p) >> 3;
-    float minX = p[0], minY = p[1];
-    float maxX = minX, maxY = minY;
-    for (int i = 1; i < n; i++) {
-        float x = p[i * 2];
-        float y = p[i * 2 + 1];
-        if (x < minX) { minX = x; minOut[0] = i; }
-        else if (x > maxX) { maxX = x; maxOut[0] = i; }
-        if (y < minY) { minY = y; minOut[1] = i; }
-        else if (y > maxY) { maxY = y; maxOut[1] = i; }
+    typedef eastl::vector<cSPVector2, eastl::sp_vector_allocator> tPoints;
+    const tPoints& points = *(const tPoints*)v;
+    maxOut[0] = maxOut[1] = 0;
+    minOut[0] = minOut[1] = 0;
+    cSPVector2 lo(points[0]), hi(points[0]);
+    for (int i = 1, n = points.size(); i < n; i++) {
+        const float x = points[i].x;
+        if (lo.x > x) { lo.x = x; minOut[0] = i; }
+        else if (x > hi.x) { hi.x = x; maxOut[0] = i; }
+        const float y = points[i].y;
+        if (lo.y > y) { lo.y = y; minOut[1] = i; }
+        else if (y > hi.y) { hi.y = y; maxOut[1] = i; }
     }
 }
 
@@ -4347,7 +4347,27 @@ extern "C" void MergeGroup(void* model, void* group, int s0, int s1, int s2, int
 struct KeyVector;
 template <class A, class B> static __forceinline void VecAssign735dd0(A* dst, int, B* src) { *(struct KeyVector*)dst = *(const struct KeyVector*)src; }  // 0x00735dd0
 template <class A, class B> static __forceinline void VecAssign738d10(A* dst, int, B* src) { ((VecB_s738d10&)*dst).assign((const VecB_s738d10&)*src); }  // 0x00738d10
-struct Vec20 { Vec20& assign(const Vec20& x); };   // 0x00715120
+// eastl::vector of 0x14-byte trivial elements: assignment, a template body that every user compiles.
+struct Elem20 { int m[5]; };
+extern "C" Elem20* copy_Rec20(Elem20* first, Elem20* last, Elem20* dst) throw(...);  // 0x00951bf0
+typedef VectorCopy::CopyIterator<Elem20> Elem20Iter;
+// The uninitialized copy of 0x14-byte elements: retail's linker folded it with the one UTFSpore_Win32/Table.cpp defines.
+namespace EA { namespace XHTML { namespace Layout {
+struct TableColumn;
+struct FalseType {};
+template <typename T> struct GenericIterator { T* mIterator; };
+GenericIterator<TableColumn> CopyTableColumns(GenericIterator<const TableColumn> first, GenericIterator<const TableColumn> last,
+                                              GenericIterator<TableColumn> dst, FalseType);   // 0x008f05f0
+}}}
+typedef Elem20Iter (*Uninit20Fn)(Elem20Iter first, Elem20Iter last, Elem20Iter dst, VectorCopy::Tag);
+struct Vec20 {
+    Elem20* mpBegin; Elem20* mpEnd; Elem20* mpCapacity;
+    Elem20* AllocateAndCopy(unsigned count, Elem20* first, Elem20* last);  // 0x00774980
+    __declspec(noinline) Vec20& assign(const Vec20& x)                      // 0x00715120
+    {
+        return VectorCopy::assign(*this, x, &Vec20::AllocateAndCopy, copy_Rec20, (Uninit20Fn)&EA::XHTML::Layout::CopyTableColumns, operator delete[]);
+    }
+};
 template <class A, class B> static __forceinline void VecAssign715120(A* dst, int, B* src) { ((Vec20&)*dst).assign((const Vec20&)*src); }
 struct RefVector_s735260;
 template <class A, class B> static __forceinline void VecAssign735260(A* dst, int, B* src) { *(struct RefVector_s735260*)dst = *(const struct RefVector_s735260*)src; }  // 0x00735260
@@ -7917,7 +7937,7 @@ void FUN_00733a50(void* p)
 struct Mesh20;
 void CollectVertexIndices(const Mesh20* c, VecInt* out, int a, int b, int cc);   // 0x0071ec20
 struct Rec20;
-struct Rec20Vec { void DoInsertValue(Rec20* position, const Rec20& value); };     // 0x00428900
+struct Rec20Vec { __declspec(noalias) void DoInsertValue(Rec20* position, const Rec20& value); };     // 0x00428900
 namespace s00734970 {
 
 struct EltArray
@@ -8012,6 +8032,38 @@ void  FUN_006b9dc0(uint8_t*, int, int, int);
 static __forceinline void FUN_00733e90(int a, int b, void* c) { ::FUN_00733e90(a, b, (int)c); }  // 0x00733E90
 void  FUN_0041cb40(void*, void*);
 
+}  // namespace s00734970
+
+inline SP::cMDPrimitive::cMDPrimitive()
+    : mPrimType(SP::kMDTriangleList), mSection(0), mStart(0), mEnd(0), mSubset(0)
+{
+}
+// Copies the view and moves the buffer reference: AddRef the new owner, store it, release the old one.
+static __forceinline void AssignEltArray(SP::cEltArrayRef& dst, const SP::cEltArrayRef& src)
+{
+    dst.mNumElts = src.mNumElts;
+    dst.mData = src.mData;
+    dst.mEltSize = src.mEltSize;
+    dst.mEltStride = src.mEltStride;
+    dst.mDataRC = src.mDataRC;
+}
+// eastl::vector<cMDPrimitive, sp_vector_allocator> with its inline destructor and append.
+struct PrimitiveVector : eastl::VectorBase<SP::cMDPrimitive, eastl::sp_vector_allocator> {
+    PrimitiveVector() { mpBegin = 0; mpEnd = 0; mpCapacity = 0; }
+    ~PrimitiveVector() {
+        if (mpBegin && ((int*)mpBegin)[-1])
+            EASTL_allocator_deallocate(mpBegin);
+    }
+    void push_back(const SP::cMDPrimitive& value) {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SP::cMDPrimitive(value);
+        else
+            ((::Rec20Vec&)*this).DoInsertValue(&(::Rec20&)*mpEnd, (const ::Rec20&)value);
+    }
+};
+
+namespace s00734970 {
+
 // 0x24-byte element vector used by the insert helper below.
 struct Mat33 { int32_t m[9]; };
 struct Mat33Vec { int32_t m[3];
@@ -8020,125 +8072,53 @@ struct Mat33Vec { int32_t m[3];
 // @ 0x00734970
 void FUN_00734970(int param_1)
 {
-    int local_58 = FUN_0071dd80(param_1, 8);
-    if (local_58 == 0)
-    {
-        int iVar2 = (*(int*)(param_1 + 0x34) - *(int*)(param_1 + 0x30)) / 0x14;
-        local_58 = 0;
-        if (iVar2 > 0)
-        {
-            int* p = (int*)(*(int*)(param_1 + 0x30) + 0x10);
-            do {
-                if (local_58 < *p) local_58 = *p;
-                p += 5;
-                iVar2--;
-            } while (iVar2 != 0);
+    SP::cMeshData* mesh = (SP::cMeshData*)param_1;
+    int numSubsets = SP::GetEltCount(mesh, (SP::tMDElementClass)8);
+    if (numSubsets == 0) {
+        int maxSubset = 0;
+        for (int i = 0, n = mesh->mPrimitives.size(); i < n; ++i) {
+            if (mesh->mPrimitives[i].mSubset > maxSubset)
+                maxSubset = mesh->mPrimitives[i].mSubset;
         }
-        local_58++;
+        numSubsets = maxSubset + 1;
     }
 
-    Vec5 vec;
-    vec.mBegin = 0; vec.mEnd = 0; vec.mCap = 0;
-    Elt5* vEnd = vec.mEnd;
-    int local_48 = (*(int*)(param_1 + 0x20) - *(int*)(param_1 + 0x1c)) / 0x8c;
-    int local_60 = 0;
-    if (local_48 > 0)
-    {
-        int local_50 = 0;
-        do {
-            EltArray* rec = (EltArray*)(*(int*)(param_1 + 0x1c) + local_50);
-            EltArray h;
-            h.mNumElts   = rec->mNumElts;
-            h.mData      = rec->mData;
-            h.mEltSize   = rec->mEltSize;
-            h.mEltStride = rec->mEltStride;
-            h.mRC        = rec->mRC;
-            if (h.mRC != 0) ((Fn_vv)VT(h.mRC)[0])(h.mRC);
-            FUN_00720070(&h);
-
-            int iStack_64 = 0;
-            int iStack_30 = local_60;
-            int iStack_68 = 0;
-            do {
-                bool bVar1 = (iStack_68 == 1 || iStack_68 == 2 || iStack_68 == 4 || iStack_68 == 7);
-                int iStack_5c = 0;
-                if (local_58 > 0)
-                {
-                    do {
-                        int iVar2 = (*(int*)(param_1 + 0x34) - *(int*)(param_1 + 0x30)) / 0x14;
-                        int iVar9 = iStack_64;
-                        int iVar6 = iStack_5c;
-                        if (iVar2 > 0)
-                        {
-                            int iVar5 = 0;
-                            int iStack_4c = iVar2;
-                            do {
-                                int* piVar3 = (int*)(*(int*)(param_1 + 0x30) + iVar5);
-                                if (piVar3[1] == local_60 && *piVar3 == iStack_68 &&
-                                    piVar3[4] == iStack_5c)
-                                {
-                                    FUN_0071fd60(rec, piVar3[2], piVar3[3], &h, &iStack_64);
-                                    if (!bVar1 && iVar9 < iStack_64)
-                                    {
-                                        int val[5];
-                                        val[0] = iStack_68; val[1] = iStack_30;
-                                        val[2] = iVar9;     val[3] = iStack_64;
-                                        val[4] = iVar6;
-                                        if (vEnd < vec.mCap)
-                                        {
-                                            Elt5* slot = vEnd;
-                                            vec.mEnd = vEnd + 1;
-                                            vEnd = vec.mEnd;
-                                            if (slot != 0) memcpy(slot, val, 0x14);
-                                        }
-                                        else
-                                        {
-                                            ((::Rec20Vec&)vec).DoInsertValue(&(::Rec20&)*vEnd, (const ::Rec20&)*val);
-                                            iVar6 = val[4]; iVar9 = val[2];
-                                            vEnd = vec.mEnd;
-                                        }
-                                    }
-                                }
-                                iVar5 += 0x14;
-                                iStack_4c--;
-                            } while (iStack_4c != 0);
+    PrimitiveVector primitives;
+    for (int section = 0, numSections = mesh->mSections.size(); section < numSections; ++section) {
+        SP::cEltArrayRef& indices = mesh->mSections[section].mVertIndices;
+        SP::cEltArrayRef newIndices(indices);
+        port_00720070::CreateData((port_00720070::Stream*)&newIndices);
+        int count = 0;
+        int z = 0;
+        if (z) FUN_00424f70(&count);
+        SP::cMDPrimitive prim;
+        prim.mSection = section;
+        for (int type = 0; type < SP::kMaxMDPrimTypes; ++type) {
+            bool canMerge = type == SP::kMDPointList || type == SP::kMDLineList || type == SP::kMDTriangleList || type == SP::kMDQuadList;
+            for (int subset = 0; subset < numSubsets; ++subset) {
+                prim.mSubset = subset;
+                prim.mStart = count;
+                for (int i = 0, n = mesh->mPrimitives.size(); i < n; ++i) {
+                    const SP::cMDPrimitive& p = mesh->mPrimitives[i];
+                    if (p.mSection == section && p.mPrimType == type && p.mSubset == subset) {
+                        CopyEltRange(&indices, p.mStart, p.mEnd, &newIndices, &count);
+                        if (!canMerge && prim.mStart < count) {
+                            prim.mPrimType = (SP::tMDPrimType)type;
+                            prim.mEnd = count;
+                            primitives.push_back(prim);
                         }
-                        if (bVar1 && iVar9 < iStack_64)
-                        {
-                            int val[5];
-                            val[0] = iStack_68; val[1] = iStack_30;
-                            val[2] = iVar9;     val[3] = iStack_64;
-                            val[4] = iVar6;
-                            if (vEnd < vec.mCap)
-                            {
-                                Elt5* slot = vEnd;
-                                vec.mEnd = vEnd + 1;
-                                vEnd = vec.mEnd;
-                                if (slot != 0) memcpy(slot, val, 0x14);
-                            }
-                            else
-                            {
-                                ((::Rec20Vec&)vec).DoInsertValue(&(::Rec20&)*vEnd, (const ::Rec20&)*val);
-                                vEnd = vec.mEnd;
-                            }
-                        }
-                        iStack_5c++;
-                    } while (iStack_5c < local_58);
+                    }
                 }
-                iStack_68++;
-            } while (iStack_68 < 10);
-
-            WRITE_HANDLE(rec, h);
-            if (h.mRC != 0) ((Fn_vv)VT(h.mRC)[1])(h.mRC);
-
-            local_50 += 0x8c;
-            local_60++;
-        } while (local_60 < local_48);
+                if (canMerge && prim.mStart < count) {
+                    prim.mPrimType = (SP::tMDPrimType)type;
+                    prim.mEnd = count;
+                    primitives.push_back(prim);
+                }
+            }
+        }
+        AssignEltArray(indices, newIndices);
     }
-
-    Elt5* oldBegin = vec.mBegin;
-    ((::Vec20*)(param_1 + 0x30))->assign((const ::Vec20&)vec);
-    if (oldBegin != 0 && *(int*)((uint8_t*)oldBegin - 4) != 0) EAFree((void*)oldBegin);
+    ((::Vec20&)mesh->mPrimitives).assign((const ::Vec20&)primitives);
 }
 
 // @ 0x00734d00

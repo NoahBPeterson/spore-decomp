@@ -955,8 +955,8 @@ namespace RT
 
         Str16() : mpBegin(NULL), mpEnd(NULL), mpCapacity(NULL) {}
 
-        void RangeInitialize(const wchar_t* p) { reinterpret_cast<cWString*>(this)->RangeInitialize(p); }
-        void make_lower() { reinterpret_cast<eastl::basic_string_s005e_8e80<wchar_t>*>(this)->make_lower(); }
+        __declspec(noalias) void RangeInitialize(const wchar_t* p);   // 0x00579a90 cWString::RangeInitialize, touches only this string
+        __declspec(noalias) void make_lower();                        // 0x005e8e80
         uint32_t length() const { return (uint32_t)(mpEnd - mpBegin); }
 
         ~Str16()
@@ -1227,6 +1227,13 @@ namespace RT
         FaceNode* endNode() const { return mpBucketArray[mnBucketCount]; }
     };
 
+    // eastl::operator==(const string16&, const string16&).  Its body and find()'s are here because the caller relies on
+    // neither of them keeping or changing the key.
+    __declspec(noinline) bool operator==(const Str16& a, const Str16& b)   // 0x0087d9a0
+    {
+        return (a.length() == b.length()) && (memcmp(a.mpBegin, b.mpBegin, a.length() * sizeof(wchar_t)) == 0);
+    }
+
     // eastl::fixed_hash_map<string16, string16, 4, 5, 1>, size 0x118.
     struct SubstInsertResult
     {
@@ -1496,24 +1503,21 @@ namespace RT {
         {
             for (int n = (int)nFamilyNameCount - 1; n >= 0; --n)
             {
-                wchar_t* const pFamily = familyNameArray[n];
-                HashIter<SubstNode> it = mFamilySubstitutionMap.find_as(pFamily, EmptyFunctor(), EmptyPred());
+                HashIter<SubstNode> it = mFamilySubstitutionMap.find_as((const wchar_t*)familyNameArray[n], EmptyFunctor(), EmptyPred());
                 if (it.mpNode != mFamilySubstitutionMap.endNode())
                 {
-                    wcsncpy(pFamily, it.mpNode->second.mpBegin, 32);
-                    pFamily[31] = 0;
+                    wcsncpy(familyNameArray[n], it.mpNode->second.mpBegin, 32);
+                    familyNameArray[n][31] = 0;
                 }
             }
         }
 
         for (i = 0; i < nFamilyNameCount; i++)
         {
-            const wchar_t* key = familyNameArray[i];
-            HashIter<FaceNode> it = mFaceMap.find_as(key, EmptyFunctor(), EmptyPred());
+            HashIter<FaceNode> it = mFaceMap.find_as((const wchar_t*)familyNameArray[i], EmptyFunctor(), EmptyPred());
             if (it.mpNode != mFaceMap.endNode())
             {
-                Face* face = &it.mpNode->mFace;
-                mFaceArray.push_back(face);
+                mFaceArray.push_back(&it.mpNode->mFace);
             }
         }
 
@@ -1534,8 +1538,7 @@ namespace RT {
 
                 if ((nCharSupported == -1) && !faceSource.mFontList.empty())
                 {
-                    Font* const pFont = ((FontList*)&faceSource.mFontList)->mNode.mpNext ?
-                                        *(Font**)((char*)faceSource.mFontList.mNode.mpNext + sizeof(ListNode)) : NULL;
+                    Font* const pFont = ((FontNode*)faceSource.mFontList.mNode.mpNext)->value;
                     nCharSupported = (pFont->IsCharSupported(c, script) ? 1 : 0);
                 }
 

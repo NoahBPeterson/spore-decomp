@@ -60,3 +60,4 @@
 ../src/game/SPBake/_at_004f0000.cpp  ?MarchToSurface@FieldGrid@@QAE_NMPAV?$Vector3Template@M$0A@@fpu@math@rw@@0PAV?$Matrix33Template@M$0A@@345@@Z  004fbcc0  /Od /Ob1 /Oi /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?BuildExportJoints@cExportHelper_s004ff750@@QAEXXZ  004ff750  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPBake/_at_004f0000.cpp  ?BuildExportJointsRecursive@cExportHelper_s004ff750@@QAEIII@Z  004ffc40  /Od /Ob1 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/SPBake/_at_004f0000.cpp  ?SearchRay@MeshBVH@@QAEXPBUBVHNode@@PBUVector3_s00503c50@@1D@Z  004fe070  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

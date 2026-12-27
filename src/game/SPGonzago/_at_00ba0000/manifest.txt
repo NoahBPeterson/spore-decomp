@@ -100,7 +100,7 @@
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?PreGameModeTransition2@cGonzagoSubsystem@ba5650@@QAEXHH@Z  00ba6400  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6440@ba5650@@YGII@Z  00ba6440  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6460@ba5650@@YGHPAUPlanetObj@1@@Z  00ba6460  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
-../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba64a0@ba5650@@YGXHHH@Z  00ba64a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ba0000.cpp  ?InitTerraforming@cStarManager@ba5650@@QAEXHHH@Z  00ba64a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba65e0@cVarListSerializerHost@ba5650@@QAEDPAH@Z  00ba65e0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?AllocID@PlanetObj@ba5650@@QAEID@Z  00ba6630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00ba0000.cpp  ?FUN_00ba6650@ba5650@@YAII@Z  00ba6650  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

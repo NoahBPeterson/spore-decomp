@@ -6766,31 +6766,13 @@ static inline cSPVector3 Cross_00b3e980(const cSPVector3& a, const cSPVector3& b
 }
 
 // @ 0x00b3e980
-void __stdcall FUN_00b3e980(const Vector3_s00b3dfa0* p1, const Vector3_s00b3dfa0* p2, const Vector3_s00b3dfa0* p3, const Vector3_s00b3dfa0* p4,
-                            Vector3_s00b3dfa0* out1, Vector3_s00b3dfa0* out2)
+void S_s00b3e980::FUN_00b3e980(const cSPVector3& p1, const cSPVector3& p2, const cSPVector3& p3, const cSPVector3& p4, cSPVector3* out1, cSPVector3* out2)
 {
-    float d1x = p2->x - p1->x, d1y = p2->y - p1->y, d1z = p2->z - p1->z;
-    float d2x = p4->x - p3->x, d2y = p4->y - p3->y, d2z = p4->z - p3->z;
-
-    float cx = d2z * d1y - d2y * d1z;
-    float cy = d1z * d2x - d2z * d1x;
-    float cz = d2y * d1x - d1y * d2x;
-
-    float vx = cy * d2z - cz * d2y;
-    float vy = cz * d2x - cx * d2z;
-    float vz = cx * d2y - cy * d2x;
-
-    float t = ((p3->x * vx + p3->z * vz) + p3->y * vy)
-            - ((p1->x * vx + p1->z * vz) + p1->y * vy);
-    t = t / ((vy * d1y + vz * d1z) + vx * d1x);
-    t = SseClamp(t, 0.0f, 1.0f);
-
-    Vector3_s00b3dfa0 pt;
-    pt.x = p1->x + t * d1x;
-    pt.y = d1y * t + p1->y;
-    pt.z = p1->z + d1z * t;
-
-    ((S_s00b3e980*)0)->FUN_00b3e860(*(const cSPVector3*)&pt, *(const cSPVector3*)p3, *(const cSPVector3*)p4, (cSPVector3*)out1, (cSPVector3*)out2);
+    const cSPVector3 d1 = Subtract_00b3e980(p2, p1);
+    const cSPVector3 d2 = Subtract_00b3e980(p4, p3);
+    const cSPVector3 normal = Cross_00b3e980(Cross_00b3e980(d1, d2), d2);
+    const float t = SseClamp((Dot_00b3e860(p3, normal) - Dot_00b3e860(p1, normal)) / Dot_00b3e860(d1, normal), 0.0f, 1.0f);
+    FUN_00b3e860(Add_00b3e980(p1, Scale_00b3e980(d1, t)), p3, p4, out1, out2);
 }
 
 // @ 0x00b3eb90

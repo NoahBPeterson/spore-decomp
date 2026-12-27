@@ -6439,10 +6439,14 @@ struct Constraint_s00ca6630 {
     uint32_t mFlags;
     Constraint_s00ca6630(Sentinel);                                       // 0x00558830
     Constraint_s00ca6630(uint32_t param, EqualConstraint, int value);     // 0x00558960
+    static void DestroyValues(Constraint_s00ca6630* first, Constraint_s00ca6630* last)
+    {
+        for (; first < last; ++first)
+            first->~Constraint_s00ca6630();
+    }
     ~Constraint_s00ca6630()
     {
-        for (Constraint_s00ca6630* c = mpBegin; c < mpEnd; ++c)
-            c->~Constraint_s00ca6630();
+        DestroyValues(mpBegin, mpEnd);
         if (mpBegin && ((int*)mpBegin)[-1])
             ::operator delete[](mpBegin);
     }
@@ -6452,17 +6456,22 @@ struct KeyVec_s00ca6630 {
     ResourceKey_s00ca6630* mpBegin;
     ResourceKey_s00ca6630* mpEnd;
     ResourceKey_s00ca6630* mpCapacity;
+    uint32_t mAllocator[2];
     KeyVec_s00ca6630() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec_s00ca6630() { if (mpBegin && ((int*)mpBegin)[-1]) ::operator delete[](mpBegin); }
 };
 struct TemplateDB_s00ca6630 {
     virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
     virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
-    virtual void __cdecl Find(KeyVec_s00ca6630* out, int one, FM_s00ca6630::Constraint_s00ca6630 a, FM_s00ca6630::Constraint_s00ca6630 b);   // +0x28
+    virtual void FindV(KeyVec_s00ca6630* out, int one, ...);     // +0x28, constraints up to a kEndConstraint one
     virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14(); virtual void s15();
     virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19(); virtual void s20();
     virtual void s21();
     virtual void Register(ResourceKey_s00ca6630* key, int one);                                      // +0x58
+    void Find(KeyVec_s00ca6630* out, int one, const FM_s00ca6630::Constraint_s00ca6630& constraint, const FM_s00ca6630::Constraint_s00ca6630& end)
+    {
+        FindV(out, one, constraint, end);
+    }
 };
 struct NounMgr_s00ca6630 {
     Noun_s00ca6630* CreateNoun(uint32_t id) {  // 0x00b20c60
@@ -6489,7 +6498,6 @@ struct Sub34_s00ca6630 {
 };
 struct Vehicle_s00ca6630;
 struct HitSphere_s00ca6630 : RefObj_s00ca6630 {
-    void SetPositionRadius(Vec3_s00ca6630* pos, float radius) { ((cHitSphere*)this)->SetSphere(*(const cSPVector3*)pos, radius); }            // 0x00c3f160, ret 8
     void SetRange(float lo, float hi);                          // 0x00c3f1b0, ret 8
     void Attach(Vehicle_s00ca6630* v);                                    // 0x00c3f2d0, ret 4
 };
@@ -6514,7 +6522,7 @@ struct Vehicle_s00ca6630 {
     Timer_s00ca6630 mCombatStatusTimer;                                   // +0xc88
     Timer_s00ca6630 mCombatVoxTimer;                                      // +0xca8
     char padcc8[0xcfc - 0xcc8];
-    HitSphere_s00ca6630* mpHitSphere;                                     // +0xcfc
+    EA::AutoRefCount<HitSphere_s00ca6630> mpHitSphere;                    // +0xcfc
     char padd00[0xd6c - 0xd00];
     uint32_t mTunable[8];                                       // +0xd6c .. +0xd88
     float mTunableF[2];                                         // +0xd8c, +0xd90
@@ -6527,10 +6535,14 @@ struct Vehicle_s00ca6630 {
     {
         mStance = stance;
         mpBehaviorTreeData->flags &= 0xfffffcff;
-        if (mStance == 0)
+        switch (mStance) {
+        case 0:
             mpBehaviorTreeData->flags |= 0x100;
-        else if (mStance == 1)
+            break;
+        case 1:
             mpBehaviorTreeData->flags |= 0x200;
+            break;
+        }
     }
 
     void Init(uint32_t locomotion, uint32_t purpose, ResourceKey_s00ca6630 model);
@@ -6544,9 +6556,10 @@ __forceinline NounMgr_s00ca6630* NounManager_s00ca6630() { return (NounMgr_s00ca
 
 extern "C" TemplateDB_s00ca6630* ObjectTemplateDB_0067cb40();                        // 0x0067cb40
 __forceinline PropertyMgr_s00ca6630* GetPropertyManager_s00ca6630() { return (PropertyMgr_s00ca6630*)SP::PropertyManager(); }
-LocoTable_s00ca6630    gLocoTable_s00ca6630;                                        // 0x0169c9c8
+extern "C" char g_169c9c8;                                            // 0x0169c9c8: the locomotion table, defined in SPCityGameFormulas.cpp
 extern uint32_t     gVehicleTemplateIDs[];                             // 0x014749ec ([loco + 3 * purpose])
 extern uint32_t     gTunablesGroup_s00ca6630;                             // 0x0157c904
+extern f32 g140c6e8;                                                      // 0x0140c6e8, 32.0f
 static __forceinline uint32_t FistpToUInt_s00ca6630(float f) { return (uint32_t)X87RoundToInt64(f); }
 static __forceinline void ReadUInt_s00ca6630(PropRef_s00ca6630& l, uint32_t id, uint32_t& out)
 {
@@ -6566,7 +6579,6 @@ struct Quat_s00ca3f20 { float x, y, z, w; Quat_s00ca3f20() {} Quat_s00ca3f20(con
 struct Color_s00ca3f20 { float r, g, b, a; Color_s00ca3f20() {} Color_s00ca3f20(float R, float G, float B, float A) : r(R), g(G), b(B), a(A) {} Color_s00ca3f20(const Color_s00ca3f20& o) : r(o.r), g(o.g), b(o.b), a(o.a) {} Color_s00ca3f20& operator=(const Color_s00ca3f20& o) { r = o.r; g = o.g; b = o.b; a = o.a; return *this; } };
 float gDefaultIdentityColor[4] = { 1.0f, 1.0f, 1.0f, 1.0f };          // 0x0157c750
 extern "C" float g_15d9650[6];                                        // 0x015d9650: speed per gear, defined in SPCreatureBase.cpp
-extern "C" char g_169c9c8;                                            // 0x0169c9c8: the locomotion table, defined in SPCityGameFormulas.cpp
 struct Corner_s00ca3f20 { float x, y, z; Corner_s00ca3f20() {} Corner_s00ca3f20(float a, float b, float c) : x(a), y(b), z(c) {} Corner_s00ca3f20(const Corner_s00ca3f20& o) : x(o.x), y(o.y), z(o.z) {} };
 struct Box_s00ca3f20 { Corner_s00ca3f20 mMin, mMax; Box_s00ca3f20() {} Box_s00ca3f20(const Corner_s00ca3f20& a, const Corner_s00ca3f20& b) : mMin(a), mMax(b) {} };
 struct Spatial_s00ca3f20 {
@@ -6719,9 +6731,9 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
 
     PropRef_s00ca6630 list;
     if (GetPropertyManager_s00ca6630()->GetPropertyList(0xb6a5c63d, list.Out())) {
-        float a, b, c;
+        float a, c, b;
         Vec3_s00ca6630 zero_unused = {0.0f, 0.0f, 0.0f};
-        gLocoTable_s00ca6630.Lookup(mLocomotion, 0.0f, 0.0f, 0.0f, &c, &b, &a);
+        ((LocoTable_s00ca6630&)g_169c9c8).Lookup(mLocomotion, 0.0f, 0.0f, 0.0f, &b, &c, &a);
         f218 = a;
         float cycle = 2.0f;
         if (list.p) {
@@ -6738,11 +6750,10 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
         uint32_t loco = mLocomotion;
         uint32_t purp = mPurpose;
         uint32_t templateID;
-        if (GetCurrentGameMode_s00ca6630() == 0x1654c05)
+        if (SP::GetCurrentGameMode() == SP::kSpaceMode)
             templateID = kRadiusTable1[loco];
         else
             templateID = gVehicleTemplateIDs[loco + purp * 3];
-        _ReadWriteBarrier();
         KeyVec_s00ca6630 keys;
         TemplateDB_s00ca6630* db = ObjectTemplateDB_0067cb40();
         db->Find(&keys, 1, FM_s00ca6630::Constraint_s00ca6630(0x2dc9d1e, FM_s00ca6630::kEquals, templateID), FM_s00ca6630::Constraint_s00ca6630(FM_s00ca6630::kEndConstraint));
@@ -6763,7 +6774,7 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
         mpBehaviorTreeData->flags |= 8;
 
     CreateDefaultTool();
-    f2a0 = 32.0f;
+    f2a0 = g140c6e8;
     SetStance(0);
     if (!sub34.IsPlayerOwned()) {
         mpBehaviorTreeData->flags |= 0x10;
@@ -6772,23 +6783,18 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
     }
     SetupFlags();
 
-    if (GetCurrentGameMode_s00ca6630() != 0x1654c10) {
+    if ((const uint8_t*)SP::GetCurrentGameMode() != (const uint8_t*)&g_1654c10) {
         NounMgr_s00ca6630* nm = NounManager_s00ca6630();
         Noun_s00ca6630* n = nm->CreateNoun(0x2e72cae);
         HitSphere_s00ca6630* hs = n ? (HitSphere_s00ca6630*)n->Cast(0x2e71a5a) : 0;
-        HitSphere_s00ca6630* old = mpHitSphere;
-        if (hs != old) {
-            if (hs) hs->AddRef();
-            mpHitSphere = hs;
-            if (old) old->Release();
-        }
-        mpHitSphere->SetPositionRadius(sub34.GetPosition(), sub34.GetBoundingRadius());
+        mpHitSphere = hs;
+        ((cHitSphere*)mpHitSphere.get())->SetSphere(*(const cSPVector3*)sub34.GetPosition(), sub34.GetBoundingRadius());
         mpHitSphere->SetRange(0.0f, 3.402823466e+38f);
         mpHitSphere->Attach(this);
     }
     FUN_00dc4b70((Obj*)this);
 
-    if (GetCurrentGameMode_s00ca6630() == 0x1654c10) {
+    if ((const uint8_t*)SP::GetCurrentGameMode() == (const uint8_t*)&g_1654c10) {
         PropRef_s00ca6630 tun;
         if (GetPropertyManager_s00ca6630()->GetPropertyList(0xf14790c7, gTunablesGroup_s00ca6630, tun.Out()) && tun.p) {
             ReadUInt_s00ca6630(tun, 0xbf5cb754, mTunable[0]);
@@ -6802,7 +6808,7 @@ void Vehicle_s00ca6630::Init(uint32_t locomotion, uint32_t purpose, ResourceKey_
             ReadFloat_s00ca6630(tun, 0x5d43cab4, mTunableF[0]);
             ReadFloat_s00ca6630(tun, 0x44aeb188, mTunableF[1]);
         }
-        Noun_s00ca6630* n = NounManager_s00ca6630()->CreateNoun(0x21ffa3f);
+        Noun_s00ca6630* n = (Noun_s00ca6630*)SP::NounManager()->CreateNoun((EA::COM::ClassId)0x21ffa3f);
         RefObj_s00ca6630* extra = n ? n->Cast(0xb075dec5) : 0;
         RefObj_s00ca6630* old = mpExtra;
         if (extra != old) {
@@ -8174,235 +8180,233 @@ __declspec(noinline) void __fastcall FUN_00caa900(cVehicle_s00caa610* this_)
 }
 
 // ---- ReadWeaponsFromPropList (slice s00caa610) ------------------------------
-class cRefObj16_s00caa980 {
-public:
-    virtual void v000(); virtual void v004(); virtual void Release();
+class EditorObject { public: int GetField78(); };
+namespace SP { extern "C" bool GetPropertyAsString16(SP::cPropertyList const* list, unsigned int id, eastl::basic_string<wchar_t, eastl::allocator>* text) throw(...); }   // 0x006a1400
+bool GetPropertyAsKeyArray(SP::cPropertyList const* list, unsigned int id, int* count, EA::ResourceMan::Key** keys);   // 0x006a0ae0
+struct TextAsset_s00caa980 {
+    virtual int AddRef();                                      // +0x00
+    virtual int Release();                                     // +0x04
+    virtual void v08();
+    virtual TextAsset_s00caa980* Cast(uint32_t type);          // +0x0c
+    const wchar_t* GetName() { return (const wchar_t*)((EditorObject*)this)->GetField78(); }   // 0x00414e10
 };
-struct tSlot16_s00caa980 {
-    cRefObj16_s00caa980* mpObj;         // +0x00
-    u32_s00caa610 mIndex;               // +0x04
-    u32_s00caa610 mParts;               // +0x08
-    u8_s00caa610  mFlags;               // +0x0c
-    u8_s00caa610  pad00d[3];
+struct TextRef_s00caa980 {
+    TextAsset_s00caa980* mpObject;
+    TextRef_s00caa980() : mpObject(0) {}
+    ~TextRef_s00caa980() { if (mpObject) mpObject->Release(); }
+    __forceinline void operator=(TextAsset_s00caa980* object)
+    {
+        if (object != mpObject) {
+            TextAsset_s00caa980* const previous = mpObject;
+            if (object) object->AddRef();
+            mpObject = object;
+            if (previous) previous->Release();
+        }
+    }
+    TextAsset_s00caa980* operator->() const { return mpObject; }
+    operator TextAsset_s00caa980*() const { return mpObject; }
 };
-class cSlotVector16_s00caa980 {
-public:
-    tSlot16_s00caa980* mpBegin;
-    tSlot16_s00caa980* mpEnd;
-    tSlot16_s00caa980* mpCapacity;
-};
-struct ResourceKey_s00caa980 { u32_s00caa610 m0, m1, m2; };
-struct AutoRefAsset_s00caa980 {
-    void* mpObject;
-    AutoRefAsset_s00caa980() : mpObject(0) {}
-    ~AutoRefAsset_s00caa980() { if (mpObject) ((void (__thiscall*)(void*))(*(void***)mpObject)[1])(mpObject); }
-    void** AsPointer() { if (mpObject) { void* old = mpObject; mpObject = 0; ((void (__thiscall*)(void*))(*(void***)old)[1])(old); } return &mpObject; }
-    void* get() const { return mpObject; }
-    AutoRefAsset_s00caa980& operator=(void* p) { if (p != mpObject) { if (p) ((void (__thiscall*)(void*))(*(void***)p)[0])(p); mpObject = p; } return *this; }
-};
-struct Property {
-    u8_s00caa610  pad000[0x12];                             // +0x00 .. +0x11
-    unsigned short mType;                                   // +0x12
-    float*        GetFloat();                               // 0x0041ea70
-    u32_s00caa610* GetUInt();                               // 0x0041ea00
-};
-struct AutoRefTool_s00caa980 {
-    void* mpObject;
-    AutoRefTool_s00caa980() : mpObject(0) {}
-    ~AutoRefTool_s00caa980() { if (mpObject) ((void (__thiscall*)(void*))(*(void***)mpObject)[2])(mpObject); }
-    void** AsPointer() { if (mpObject) { void* old = mpObject; mpObject = 0; ((void (__thiscall*)(void*))(*(void***)old)[2])(old); } return &mpObject; }
-    void* get() const { return mpObject; }
-};
-extern "C" {
-
-
-    void* FUN_00414e10_s00caa980();                         // 0x00414e10
-    void  GetPropertyAsString16();                          // 0x006a1400
-
-    void  FUN_006a0ae0_s00caa980();                         // 0x006a0ae0
-
-    void  FUN_0104e340_s00caa980();                         // 0x0104e340
-    void  FUN_00ca0e80_s00caa980();                         // 0x00ca0e80
-    void  FUN_00ca7710_s00caa980();                         // 0x00ca7710
-    __forceinline void* FUN_00b3d390_s00caa980() { return SP::ToolManager(); }                         // 0x00b3d390
-    extern const int kWeaponByLocomotionTable[];    // 0x01474968
+inline bool IsSameKey_s00caa980(const EA::ResourceMan::Key& a, const EA::ResourceMan::Key& b)
+{
+    return a.mInstance == b.mInstance && a.mType == b.mType && a.mGroup == b.mGroup;
 }
-inline char HasProp_s00caa980(void* pl, u32_s00caa610 key, Property** out) {
-    return ((char (__thiscall*)(void*, u32_s00caa610, Property**))(*(void***)pl)[0x24 / 4])(pl, key, out);
-}
-inline void GetPropFloat_s00caa980(void* pl, u32_s00caa610 key, float* out) {
-    SP::GetFloatProperty((const SP::cPropertyList*)pl, key, *out);
-}
+// The vehicle as ReadWeaponsFromPropList sees it.
+struct PropListHolder_s00caa980 {
+    char pad000[0x90];
+    EA::AutoRefCount<PropertyList_s00ca6630> mpPropList;       // +0x90
+};
+struct Spatial_s00caa980 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c(); virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c(); virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c(); virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c(); virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac(); virtual void vb0(); virtual void vb4(); virtual void vb8(); virtual void vbc();
+    virtual void vc0();
+    virtual void SetSpeed(float speed, int flag);              // +0xc4
+    virtual float GetSpeed();                                  // +0xc8
+};
+struct WeaponSlot_s00caa980 {
+    EA::AutoRefCount<WeaponTool> mpTool;                       // +0x00
+    int mToolIndex;                                            // +0x04
+    int mAnimationGroup;                                       // +0x08
+    bool mbIsAnimating;                                        // +0x0c
+};
+struct WeaponSlots_s00caa980 {
+    WeaponSlot_s00caa980* mpBegin;
+    WeaponSlot_s00caa980* mpEnd;
+    WeaponSlot_s00caa980* mpCapacity;
+    void clear() { ((cSlotVector16*)this)->Erase((tSlot16*)mpBegin, (tSlot16*)mpEnd); }
+    void push_back()
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) WeaponSlot_s00caa980;
+        else
+            ((cSlotVector16*)this)->DoInsertValue((tSlot16*)mpEnd, (const tSlot16&)WeaponSlot_s00caa980());
+    }
+    WeaponSlot_s00caa980& back() { return *(mpEnd - 1); }
+};
+struct VehicleWeapons_s00caa980 {
+    char pad000[0x34];
+    Spatial_s00caa980 mSpatial;                                // +0x034
+    char pad038[0xc4 - 0x38];
+    uint32_t mInstanceID;                                      // +0x0c4
+    uint32_t mTypeID;                                          // +0x0c8
+    uint32_t mGroupID;                                         // +0x0cc
+    PropListHolder_s00caa980* mpProperties;                    // +0x0d0
+    char pad0d4[0x218 - 0xd4];
+    float m218;                                                // +0x218
+    char pad21c[0x224 - 0x21c];
+    uint32_t m224;                                             // +0x224
+    char pad228[0x508 - 0x228];
+    Combatant_s00ca3f20 mCombatant;                            // +0x508
+    char pad544[0xaf8 - 0x508 - sizeof(Combatant_s00ca3f20)];
+    uint32_t mFlagsAf8;                                        // +0xaf8
+    char padafc[0xb18 - 0xafc];
+    float mB18;                                                // +0xb18
+    uint32_t mLocomotion;                                      // +0xb1c
+    uint32_t mPurpose;                                         // +0xb20
+    char padb24[0xc50 - 0xb24];
+    float mC50;                                                // +0xc50
+    float mC54;                                                // +0xc54
+    float mC58;                                                // +0xc58
+    float mC5c;                                                // +0xc5c
+    float mC60;                                                // +0xc60
+    WeaponSlots_s00caa980 mWeapons;                            // +0xc64
+    char padc70[0xcc8 - 0xc70];
+    eastl::string16 mName;                                     // +0xcc8
+    char padcd8[0xd64 - 0xcc8 - sizeof(eastl::string16)];
+    uint32_t mD64;                                             // +0xd64
+    float mD68;                                                // +0xd68
 
-#define PROPLIST_s00caa980 (*(SP::cPropertyList**)((char*)*(void**)(self + 0xd0) + 0x90))
+    // Swaps a weapon of another locomotion for the one of this locomotion with the same power.
+    __forceinline void RemapWeapon(EA::ResourceMan::Key& weapon) const
+    {
+        for (int locomotion = 0; locomotion < 3; ++locomotion) {
+            for (int power = 0; power < 4; ++power) {
+                if (IsSameKey_s00caa980((const EA::ResourceMan::Key&)gVehicleIdTableB[kWeaponByLocomotionTable[locomotion * 4 + power]], weapon)) {
+                    if (locomotion != (int)mLocomotion)
+                        weapon = (const EA::ResourceMan::Key&)gVehicleIdTableB[kWeaponByLocomotionTable[mLocomotion * 4 + power]];
+                    return;
+                }
+            }
+        }
+        weapon = (const EA::ResourceMan::Key&)gVehicleIdTableB[kWeaponByLocomotionTable[mLocomotion * 4]];
+    }
+};
+static inline void ReadUInt_s00caa980(PropertyList_s00ca6630* list, uint32_t id, uint32_t& out)
+{
+    Property_s00ca6630* p;
+    if (list && list->GetProperty(id, p) && p->mTypeId == 10)
+        out = *p->GetUint32();
+}
+static inline void ReadFloat_s00caa980(PropertyList_s00ca6630* list, uint32_t id, float& out)
+{
+    Property_s00ca6630* p;
+    if (list && list->GetProperty(id, p) && p->mTypeId == 13)
+        out = *p->GetFloat();
+}
+namespace SP { __declspec(noalias) bool GetFloatProperty(const cPropertyList* list, uint32_t propertyID, float& result); }   // 0x0040cf10
+static inline uint32_t CharStrlen_s00caa980(const wchar_t* text)
+{
+    const wchar_t* end = text;
+    while (*end)
+        ++end;
+    return (uint32_t)(end - text);
+}
 
 // @ 0x00caa980
 __declspec(noinline) void __fastcall ReadWeaponsFromPropList_s00caa980(cVehicle_s00caa610* this_)
 {
-    char* self = (char*)this_;
+    VehicleWeapons_s00caa980* const self = (VehicleWeapons_s00caa980*)this_;
     ((CStub_s00c9_ef20*)this_)->FUN_00c9f250();
-    cSlotVector16_s00caa980* slots = (cSlotVector16_s00caa980*)(self + 0xc64);
-    ((cSlotVector16*)slots)->Erase(((cSlotVector16*)slots)->mpBegin, ((cSlotVector16*)slots)->mpEnd);
-
-    void* propHolder = *(void**)(self + 0xd0);
-    void* propList = propHolder ? *(void**)((char*)propHolder + 0x90) : 0;
-    if (propList == 0)
+    self->mWeapons.clear();
+    if (!self->mpProperties->mpPropList)
         return;
 
-    AutoRefAsset_s00caa980 asset;
-    AutoRefAsset_s00caa980 named;
-    void* mgr = SP::ResourceManager();
-
-    ResourceKey_s00caa980 key;
-    key.m0 = *(u32_s00caa610*)(self + 0xc4);
-    key.m1 = 0x30bdee3;
-    key.m2 = *(u32_s00caa610*)(self + 0xcc);
-
-    void* meta = 0;
-    if (((char (__thiscall*)(void*, ResourceKey_s00caa980*, void**, int, int, int, int))(*(void***)mgr)[0x0c / 4])
-            (mgr, &key, asset.AsPointer(), 0, 0, 0, 0) &&
-        asset.get() != 0 &&
-        (meta = ((void* (__thiscall*)(void*, u32_s00caa610))(*(void***)asset.get())[0x0c / 4])(asset.get(), 0x30bdee3)) != 0) {
-        named = meta;
-        const wchar_t* name = ((const wchar_t* (__thiscall*)(void*))FUN_00414e10_s00caa980)(meta);
-        int len = 0;
-        while (name[len] != 0)
-            ++len;
-        ((eastl::string16*)(self + 0xcc8))->assign(name, name + len);
+    EA::AutoRefCount<TextAsset_s00caa980> asset;
+    TextRef_s00caa980 text;
+    if (SP::ResourceManager()->GetResource(EA::ResourceMan::Key(self->mInstanceID, 0x30bdee3, self->mGroupID), (EA::ResourceMan::Resource**)asset.AsPPTypeParam(), 0, 0, 0, 0) && asset)
+        text = asset->Cast(0x30bdee3);
+    if (text) {
+        const wchar_t* const name = text->GetName();
+        self->mName.assign(name, name + CharStrlen_s00caa980(name));
     } else {
-        ((void (__cdecl*)(void*, u32_s00caa610, void*))GetPropertyAsString16)(PROPLIST_s00caa980, 0x043afa7e, self + 0xcc8);
+        SP::GetPropertyAsString16((const SP::cPropertyList*)self->mpProperties->mpPropList.get(), 0x43afa7e, &self->mName);
     }
 
-    Property* prop;
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x720be500, &prop) && prop->mType == 0x0d)
-        *(float*)(self + 0xc58) = *prop->GetFloat();
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x720be501, &prop) && prop->mType == 0x0d)
-        *(float*)(self + 0xc50) = *prop->GetFloat();
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x720be502, &prop) && prop->mType == 0x0d)
-        *(float*)(self + 0xc54) = *prop->GetFloat();
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x46d0560, &prop) && prop->mType == 0x0a)
-        *(u32_s00caa610*)(self + 0xd64) = *prop->GetUInt();
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x46d0572, &prop) && prop->mType == 0x0d)
-        *(float*)(self + 0xd68) = *prop->GetFloat();
-    if (PROPLIST_s00caa980 != 0 && HasProp_s00caa980(PROPLIST_s00caa980, 0x5b567d1, &prop) && prop->mType == 0x0a)
-        *(u32_s00caa610*)(self + 0xaf8) = *prop->GetUInt();
+    ReadFloat_s00caa980(self->mpProperties->mpPropList, 0x720be500, self->mC58);
+    ReadFloat_s00caa980(self->mpProperties->mpPropList, 0x720be501, self->mC50);
+    ReadFloat_s00caa980(self->mpProperties->mpPropList, 0x720be502, self->mC54);
+    ReadUInt_s00caa980(self->mpProperties->mpPropList, 0x46d0560, self->mD64);
+    ReadFloat_s00caa980(self->mpProperties->mpPropList, 0x46d0572, self->mD68);
+    ReadUInt_s00caa980(self->mpProperties->mpPropList, 0x5b567d1, self->mFlagsAf8);
 
-    u32_s00caa610 faction = *(u32_s00caa610*)(self + 0xb1c);
-    if (faction == 0)
-        *(u32_s00caa610*)(self + 0x224) = (((u32_s00caa610)(u8_s00caa610)*(u8_s00caa610*)(self + 0xaf8) & 4) | 10) >> 1;
+    if (self->mLocomotion == 0)
+        self->m224 = (((uint32_t)(uint8_t)self->mFlagsAf8 & 4) | 10) >> 1;
 
-    float mountY;
-    float mountX;
-    float mountZ;
-    ((void (__thiscall*)(void*, u32_s00caa610, float, float, float, float*, float*, float*))::FUN_00ceec10)
-        ((void*)0x169c9c8, faction, *(float*)(self + 0xc50), *(float*)(self + 0xc54), *(float*)(self + 0xc58),
-         &mountX, &mountZ, &mountY);
+    float mountX, mountY, mountZ;
+    ((LocoTable_s00ca6630&)g_169c9c8).Lookup(self->mLocomotion, self->mC50, self->mC54, self->mC58, &mountX, &mountZ, &mountY);
+    self->mC5c = mountX;
+    if (self->mSpatial.GetSpeed() == self->m218 || self->mSpatial.GetSpeed() > mountY)
+        self->mSpatial.SetSpeed(mountY, 0);
+    self->m218 = mountY;
+    if ((const uint8_t*)SP::GetCurrentGameMode() == (const uint8_t*)&g_1654c10)
+        self->m218 *= gTurnRateScale;
 
-    void** spVtbl = *(void***)(self + 0x34);
-    *(float*)(self + 0xc5c) = mountX;
-    if (((float (__thiscall*)(void*))spVtbl[0xc8 / 4])(self + 0x34) == *(float*)(self + 0x218) ||
-        mountY < ((float (__thiscall*)(void*))spVtbl[0xc8 / 4])(self + 0x34))
-        ((void (__thiscall*)(void*, float, int))spVtbl[0xc4 / 4])(self + 0x34, mountY, 0);
-    *(float*)(self + 0x218) = mountY;
-    if ((u32_s00caa610)SP::GetCurrentGameMode() == 0x01654c10u)
-        *(float*)(self + 0x218) *= gTurnRateScale;
-
-    float f540 = *(float*)(self + 0x540);
-    float f534 = *(float*)(self + 0x534);
-    *(float*)(self + 0x534) = mountZ;
-    *(float*)(self + 0xb18) = mountZ;
-    float nv;
-    if (f540 == g_13eb1bc) {
-        nv = ((float (__thiscall*)(void*))(*(void***)(self + 0x508))[0x58 / 4])(self + 0x508);
+    Combatant_s00ca3f20* const combatant = &self->mCombatant;
+    const float health = combatant->mHealth;
+    float previous = self->mCombatant.mSpeed;
+    self->mCombatant.mSpeed = mountZ;
+    self->mB18 = mountZ;
+    if (health == -1.0f) {
+        self->mCombatant.mHealth = self->mCombatant.GetMaxHealthPoints();
     } else {
-        float denom = f534;
-        if (denom <= 0.0f)
-            denom = g_1485720;
-        nv = (f540 / denom) * mountZ;
-        if (nv > mountZ)
-            nv = ((float (__thiscall*)(void*))(*(void***)(self + 0x508))[0x58 / 4])(self + 0x508);
+        if (previous <= 0.0f)
+            previous = 1.0f;
+        self->mCombatant.mHealth = self->mCombatant.mHealth / previous * mountZ;
+        if (self->mCombatant.mHealth > mountZ)
+            self->mCombatant.mHealth = self->mCombatant.GetMaxHealthPoints();
     }
-    *(float*)(self + 0x540) = nv;
 
-    AutoRefAsset_s00caa980 propListRef;
-    void* pm = SP::PropertyManager();
-    float scale = g_1485720;
-    if (((char (__thiscall*)(void*, u32_s00caa610, void**))(*(void***)pm)[0x30 / 4])(pm, 0xa4c2f6bd, propListRef.AsPointer())) {
-        switch (faction) {
-        case 0: GetPropFloat_s00caa980(propListRef.get(), 0x97e02ab9, &scale); break;
-        case 1: GetPropFloat_s00caa980(propListRef.get(), 0xc930af25, &scale); break;
-        case 2: GetPropFloat_s00caa980(propListRef.get(), 0xc9ce9128, &scale); break;
-        default: break;
+    PropRef_s00ca6630 tuning;
+    PropertyMgr_s00ca6630* const manager = GetPropertyManager_s00ca6630();
+    tuning.Out();
+    float scale = 1.0f;
+    if (manager->GetPropertyList(0xa4c2f6bd, &tuning.p)) {
+        switch (self->mLocomotion) {
+        case 0: SP::GetFloatProperty((const SP::cPropertyList*)tuning.p, 0x97e02ab9, scale); break;
+        case 1: SP::GetFloatProperty((const SP::cPropertyList*)tuning.p, 0xc930af25, scale); break;
+        case 2: SP::GetFloatProperty((const SP::cPropertyList*)tuning.p, 0xc9ce9128, scale); break;
         }
     }
-    *(float*)(self + 0xc60) = scale;
+    self->mC60 = scale;
 
-    int nIter;
-    void* data;
-    if (((char (__cdecl*)(void*, u32_s00caa610, int*, void**))FUN_006a0ae0_s00caa980)(PROPLIST_s00caa980, 0xf1fae962, &nIter, &data)) {
-        int count;
-        int* array;
-        if (!SP::GetPropertyAsInt32Array(PROPLIST_s00caa980, 0x04caccce, &count, &array))
-            count = 0;
-        if (*(u32_s00caa610*)(self + 0xb20) != 0)
-            nIter = 1;
-
-        for (int i = 0; i < nIter; ++i) {
-            u32_s00caa610 weaponID = ((const u32_s00caa610*)data)[i * 3];
-            u32_s00caa610 parts[3] = { weaponID, 0, 0 };
-            if (*(u32_s00caa610*)(self + 0xb20) == 0) {
-                bool matched = false;
-                for (int row = 0; row < 3 && !matched; ++row) {
-                    for (int col = 0; col < 4; ++col) {
-                        const u32_s00caa610* rec = &((const u32_s00caa610*)gVehicleIdTableB)[kWeaponByLocomotionTable[row * 4 + col] * 3];
-                        if (rec[0] == weaponID && rec[1] == 0 && rec[2] == 0) {
-                            if (row != (int)faction) {
-                                const u32_s00caa610* src = &((const u32_s00caa610*)gVehicleIdTableB)[kWeaponByLocomotionTable[faction * 4 + col] * 3];
-                                parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
-                            }
-                            matched = true;
-                            break;
-                        }
-                    }
-                }
-                if (!matched) {
-                    const u32_s00caa610* src = &((const u32_s00caa610*)gVehicleIdTableB)[kWeaponByLocomotionTable[faction * 4] * 3];
-                    parts[0] = src[0]; parts[1] = src[1]; parts[2] = src[2];
-                }
-            }
-
-            tSlot16_s00caa980* first = slots->mpEnd;
-            if (first < slots->mpCapacity) {
-                slots->mpEnd = first + 1;
-                if (first != 0)
-                    first->mpObj = 0;
-            } else {
-                tSlot16_s00caa980 temp;
-                temp.mpObj = 0;
-                ((cSlotVector16*)slots)->DoInsertValue((tSlot16*)first, *(tSlot16*)&temp);
-                if (temp.mpObj != 0)
-                    temp.mpObj->Release();
-            }
-            tSlot16_s00caa980* slot = slots->mpEnd - 1;
-            slot->mIndex = (u32_s00caa610)i;
-            slot->mParts = (i < count) ? (u32_s00caa610)array[i] : 0xffffffffu;
-            slot->mFlags = 0;
-
-            AutoRefTool_s00caa980 tool;
-            ((char (__thiscall*)(void*, u32_s00caa610*, void**))FUN_0104e340_s00caa980)(FUN_00b3d390_s00caa980(), parts, tool.AsPointer());
-            if (tool.get() != 0) {
-                *(float*)((char*)tool.get() + 0x144) = mountX;
-                *(float*)((char*)tool.get() + 0x148) = scale;
-                *(float*)((char*)tool.get() + 0x14c) = *(float*)(self + 0xc50);
-                *(u32_s00caa610*)((char*)tool.get() + 0x150) = (faction != 2);
-                tSlot16_s00caa980* last = slots->mpEnd - 1;
-                cRefObj16_s00caa980* old = last->mpObj;
-                if (tool.get() != (void*)old) {
-                    ((void (__thiscall*)(void*))(*(void***)tool.get())[1])(tool.get());
-                    last->mpObj = (cRefObj16_s00caa980*)tool.get();
-                    if (old != 0)
-                        old->Release();
-                }
+    int nWeapons;
+    EA::ResourceMan::Key* weapons;
+    if (GetPropertyAsKeyArray((const SP::cPropertyList*)self->mpProperties->mpPropList.get(), 0xf1fae962, &nWeapons, &weapons)) {
+        int nGroups;
+        int* groups;
+        if (!SP::GetPropertyAsInt32Array((const SP::cPropertyList*)self->mpProperties->mpPropList.get(), 0x4caccce, &nGroups, &groups))
+            nGroups = 0;
+        if (self->mPurpose != 0)
+            nWeapons = 1;
+        for (int i = 0; i < nWeapons; ++i) {
+            EA::AutoRefCount<WeaponTool> tool;
+            EA::ResourceMan::Key weapon(weapons[i].mInstance, 0, 0);
+            if (self->mPurpose == 0)
+                self->RemapWeapon(weapon);
+            self->mWeapons.push_back();
+            self->mWeapons.back().mToolIndex = i;
+            self->mWeapons.back().mAnimationGroup = i < nGroups ? groups[i] : -1;
+            self->mWeapons.back().mbIsAnimating = false;
+            ((WeaponToolManager*)SP::ToolManager())->CreateToolFromToolID(weapon, tool.AsPPTypeParam());
+            if (tool) {
+                tool->mDamageMultiplier = mountX;
+                tool->mRangeMultiplier = scale;
+                tool->mProjectileScale = self->mC50;
+                tool->mbGroundToGround = self->mLocomotion != 2;
+                self->mWeapons.back().mpTool = tool;
             }
         }
     }

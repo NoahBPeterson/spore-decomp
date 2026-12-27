@@ -281,9 +281,8 @@ struct tRecordArray {
     uint32_t      mPad04;               // +0x04
     uint32_t      mnCount;              // +0x08
     uint32_t      mPad0c;               // +0x0c
-    uint32_t      mFlags;               // +0x10
-    uint16_t      mPad14;               // +0x14
-    uint16_t      mType;                // +0x16
+    uint16_t      mFlags;               // +0x10
+    uint16_t      mType;                // +0x12
 };
 struct tVariant {
     uint32_t mPad00[4];                 // +0x00
@@ -936,50 +935,74 @@ int SP::cSPBadgeManager::FUN_00fe42a0() const
 // @ 0x00fe43c0
 bool SP::cSPBadgeManager::FUN_00fe43c0(uint32_t nBadge, uint32_t nIndex) const
 {
+    uint32_t nKey = nBadge;
     tPairNode* pFound;
-    mBadgeMap.find(&pFound, &nBadge);
-    ::cPropertyList* pList = (pFound == mBadgeMap.end()) ? 0 : (::cPropertyList*)pFound->mValue;
+    tPairNode** ppFound = mBadgeMap.find(&pFound, &nKey);
+    ::cPropertyList* pList = (*ppFound != mBadgeMap.end()) ? (::cPropertyList*)(*ppFound)->mValue : 0;
     tRecordArray* pRecords = pList->GetRecords(0x2cc641b);
-    const tBadgeRecord* pData;
-    uint32_t nCount;
-    if ((pRecords->mFlags & 0x30) != 0) {
-        nCount = pRecords->mnCount;
-        pData = pRecords->mpData;
-    } else {
-        nCount = (pRecords->mType != 0) ? 1 : 0;
-        pData = (pRecords->mType != 0) ? (const tBadgeRecord*)pRecords : 0;
-    }
-    for (uint32_t i = 0; i < nCount; ++i) {
-        switch (pData[i].mId) {
-        case 0x31611e3a: return nIndex == 0;
-        case 0xd1fa0631: return nIndex == 1;
-        case 0x47da68d6: return nIndex == 2;
-        case 0xb9547ef2: return nIndex == 3;
-        case 0x8924fd25: return nIndex == 4;
-        case 0xa3e30892: return nIndex == 5;
-        case 0x9e1db41e: return nIndex == 7;
-        case 0xa29e0098: return nIndex == 8;
-        case 0x2f45f0a4: return nIndex == 9;
-        case 0x0aacb7e2: return nIndex == 10;
-        case 0x1f6ee366: return nIndex == 11;
-        case 0x37a262d3: return nIndex == 12;
-        case 0x8067c9b6: return nIndex == 13;
-        case 0x81f2f78a: return nIndex == 14;
-        case 0xe84d2d88: return nIndex == 15;
-        case 0x77eb981b: return nIndex == 16;
-        case 0x56b5c1d1: return nIndex == 17;
-        case 0x5e814d93: return nIndex == 30;
-        case 0x697063d2: return nIndex == 18;
-        case 0x44340b8f: return nIndex == 19;
-        case 0xc1cb1d84: return nIndex == 20;
-        case 0x0d403154: return nIndex == 21;
-        case 0x376826b0: return nIndex == 22;
-        case 0x48b1e34d: return nIndex == 23;
-        case 0xe21c0641: return nIndex == 24;
-        case 0x3872bad2: return nIndex == 25;
-        case 0xadaca7eb: return nIndex == 26;
-        case 0x49b76eb1: return nIndex == 27;
-        case 0x25f2300a: return nIndex == 28;
+    const int nCount = (pRecords->mFlags & 0x30) ? (int)pRecords->mnCount : (pRecords->mType != 0);
+    const tBadgeRecord* pData = (pRecords->mFlags & 0x30) ? pRecords->mpData :
+        (pRecords->mType ? (const tBadgeRecord*)pRecords : 0);
+    for (int i = 0; i < nCount; ++i) {
+        const uint32_t id = pData[i].mId;
+        if (id == 0x31611e3a) {
+            if (nIndex == 0) return true;
+        } else if (id == 0xd1fa0631) {
+            if (nIndex == 1) return true;
+        } else if (id == 0x47da68d6) {
+            if (nIndex == 2) return true;
+        } else if (id == 0xb9547ef2) {
+            if (nIndex == 3) return true;
+        } else if (id == 0x8924fd25) {
+            if (nIndex == 4) return true;
+        } else if (id == 0xa3e30892) {
+            if (nIndex == 5) return true;
+        } else if (id == 0x9e1db41e) {
+            if (nIndex == 7) return true;
+        } else if (id == 0xa29e0098) {
+            if (nIndex == 8) return true;
+        } else if (id == 0x2f45f0a4) {
+            if (nIndex == 9) return true;
+        } else if (id == 0x0aacb7e2) {
+            if (nIndex == 10) return true;
+        } else if (id == 0x1f6ee366) {
+            if (nIndex == 11) return true;
+        } else if (id == 0x37a262d3) {
+            if (nIndex == 12) return true;
+        } else if (id == 0x8067c9b6) {
+            if (nIndex == 13) return true;
+        } else if (id == 0x81f2f78a) {
+            if (nIndex == 14) return true;
+        } else if (id == 0xe84d2d88) {
+            if (nIndex == 15) return true;
+        } else if (id == 0x77eb981b) {
+            if (nIndex == 16) return true;
+        } else if (id == 0x56b5c1d1) {
+            if (nIndex == 17) return true;
+        } else if (id == 0x5e814d93) {
+            if (nIndex == 30) return true;
+        } else if (id == 0x697063d2) {
+            if (nIndex == 18) return true;
+        } else if (id == 0x44340b8f) {
+            if (nIndex == 19) return true;
+        } else if (id == 0xc1cb1d84) {
+            if (nIndex == 20) return true;
+        } else if (id == 0x0d403154) {
+            if (nIndex == 21) return true;
+        } else if (id == 0x376826b0) {
+            if (nIndex == 22) return true;
+        } else if (id == 0x48b1e34d) {
+            if (nIndex == 23) return true;
+        } else if (id == 0xe21c0641) {
+            if (nIndex == 24) return true;
+        } else if (id == 0x3872bad2) {
+            if (nIndex == 25) return true;
+        } else if (id == 0xadaca7eb) {
+            if (nIndex == 26) return true;
+        } else if (id == 0x49b76eb1) {
+            if (nIndex == 27) return true;
+        } else if (id == 0x25f2300a) {
+            if (nIndex == 28) return true;
         }
     }
     return false;

@@ -48,3 +48,5 @@
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?AssignFreeCommRelPanel@cSPUIGlobalUICiv_s00e0_6220@@QAEXPAVcCivilization_s00e0_6220@@@Z  00e06630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateItem@cStarManager@@QAEXPAX0@Z  00badd10  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?SelectStance@cSPUIGlobalUICiv@@QAEXH@Z  00e05870  /O2 /MD /Gy /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?FUN_00bac3a0@Manager_s00ba_be70@@QAEXXZ  00bac3a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPUIGlobalUICiv.cpp  ?UpdateSuperweaponTooltip@@YAXPAVcUIWindow@@I@Z  00e05de0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
