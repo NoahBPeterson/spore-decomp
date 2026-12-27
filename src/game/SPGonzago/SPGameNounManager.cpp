@@ -939,9 +939,13 @@ struct PInfo {
 struct PNode { PNode* next; PNode* prev; IRefCount* value; };
 struct UIMessageData {
     int mnRefCount;      // +0x04
-    uint32_t mSlot0[2];  // +0x08
-    uint32_t mSlot1[2];  // +0x10
-    uint32_t mRest[6];   // +0x18..+0x2f
+    union {
+        uint32_t mValues[10];  // five two-word message slots
+        struct {
+            uint32_t mSlot0[2];  // +0x08
+            uint32_t mSlot1[2];  // +0x10
+        };
+    };
     uint32_t mId;        // +0x30
     uint32_t mPad34;     // +0x34
     UIMessageData() : mId(0) {}
@@ -5527,27 +5531,67 @@ cCity* cGameNounManager_s00b2_5c30::GetPlayerCityAtPosition(const Vector3* volat
 // @ 0x00b26320
 void cGameNounManager_s00b2_5c30::FUN_00b26320()
 {
-    if (mpPlayer.mpObject != 0) {
-        RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
-        ProcessPending();
-        mpPlayer.Reset();
-    }
+    UIMessage msg;
+    msg.mSlot0[0] = 0;
+    SP::MessageServer()->MessageSend(0x1a0219e, &msg, 0);
     FUN_00b25fe0();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    if (mpPlayer.mpObject != 0) {
+        RemoveNoun((cGameData_s00b2_5c30*)mpPlayer.mpObject);
+        ProcessPending();
+        if (mpPlayer.mpObject != 0) {
+            cRefCounted* pOld = mpPlayer.mpObject;
+            mpPlayer.mpObject = 0;
+            pOld->Release();
+        }
+    }
+
+    // Walk the intrusive list through its sentinel before validating the class sets.
+    NounLink_s00b211e0* link = &mNouns.mAnchor;
+    do {
+        link = link->mpNext;
+    } while (link != &mNouns.mAnchor);
     ValidateClassSets();
+
+    // Removal unlinks each noun, so hold counted references until both maps have drained.
+    ContextTeardown::RefVector<SP::cGameData> found;
+    found.mpBegin = 0;
+    found.mpEnd = 0;
+    found.mpCapacity = 0;
+    for (NounList_s00b211e0::iterator it = mNouns.begin(), last = mNouns.end(); it != last; ++it) {
+        EA::AutoRefCount<SP::cGameData> ref((SP::cGameData*)*it);
+        ((cNounRefVector_s00b2_25d0*)&found)->push_back(ref);
+    }
+    unsigned count = (unsigned)(found.mpEnd - found.mpBegin);
+    for (unsigned i = 0; i < count; ++i)
+        RemoveNoun((cGameData_s00b2_5c30*)found.mpBegin[i]);
+
     mPlanetaryContextPoliticalMap.mTree.clear();
     mAvatar.Reset();
     mAvatarHerd.Reset();
-    for (cGameData_s00b2_5c30** pp = mPosseMembers.mpBegin; pp != mPosseMembers.mpEnd; ++pp)
-        (*pp)->ClearPosseMemberFlag();                       // clears bit 0x100 at +0xb58
-    mPosseMembers.mpEnd = mPosseMembers.mpBegin;
+    int posseCount = (int)(mPosseMembers.mpEnd - mPosseMembers.mpBegin);
+    for (int j = 0; j < posseCount; ++j)
+        mPosseMembers.mpBegin[j]->ClearPosseMemberFlag();
+    ((cFoundNouns_s00b2_2650*)&mPosseMembers)->clear();
     mPlayerTribe.Reset();
     mpPlayer.Reset();
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
     Flush();
     mGameDataVectorMap.mTree.swap(mGameDataVectorMapDeleted.mTree);
+    found.Destroy();
+
+    // As in SlotMessage::Destruct, only marked slots hold references.
+    SlotMessage& slots = *(SlotMessage*)&msg;
+    slots.vptr = g_013eb844;
+    for (int i = 0; i < 32; ++i) {
+        if ((1 << i) & msg.mRCFlags) {
+            cRefCounted* object = (cRefCounted*)msg.mValues[i * 2];
+            if (object)
+                object->Release();
+        }
+    }
 }
 
 // @ 0x00b26600
