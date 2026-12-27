@@ -21,3 +21,4 @@
 0169de80 gUsePitchArg
 0169de81 gUsePitchRefine
 01582878 gLookAtSpeed
+0169df1c gCameraTurnRate

@@ -259,6 +259,116 @@ char __fastcall FUN_00fc10d0(CCloudTypeStep* step, int dummy, cTerrainSphere141*
     return step->mDone;
 }
 
+// The step object that brings a terrain in from its saved state: the same members as the cloud-type step.
+struct cTerrainTexture_s00fc1290 { void* mpVtable; uint32_t mFlags; };   // bit 0: loaded
+struct cTextureList_s00fc1290 {
+    cTerrainTexture_s00fc1290** mpBegin; cTerrainTexture_s00fc1290** mpEnd; cTerrainTexture_s00fc1290** mpCap;
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    cTerrainTexture_s00fc1290*& operator[](uint32_t n) { return mpBegin[n]; }
+};
+struct cCycleList_s00fc1290 {
+    unsigned __int64* mpBegin; unsigned __int64* mpEnd; unsigned __int64* mpCap;
+    unsigned __int64& operator[](uint32_t n) { return mpBegin[n]; }
+};
+struct cTerrainLoadStep {
+    void* mpVtable; bool mDone; int mState; int mField0c; float mField10; uint32_t mNextTexture;
+    cTextureList_s00fc1290 mFootprintTextures; int mField24; int mField28;
+    cCycleList_s00fc1290 mCycles; int mField38; int mField3c; int mCompletionCount;
+    __forceinline bool TexturesLoaded()
+    {
+        if (mNextTexture < mFootprintTextures.size()) {
+            do {
+                if (!(mFootprintTextures[mNextTexture]->mFlags & 1))
+                    break;
+            } while (++mNextTexture < mFootprintTextures.size());
+        }
+        return mNextTexture == mFootprintTextures.size();
+    }
+    bool Step(cTerrainSphere141* sphere, void* param);
+};
+
+// @ 0x00fc1290
+// Runs one state of the load, times it, and moves on when the state has nothing left to wait for.
+bool cTerrainLoadStep::Step(cTerrainSphere141* sphere, void* param)
+{
+    if (mDone)
+        return true;
+
+    cEditorObj* editor = (cEditorObj*)SP::TerrainEditor();
+    unsigned __int64 start = __rdtsc();
+    bool advance = true;
+
+    switch (mState) {
+    case 0:
+        ((cTerrainSphere_s00fa_86c0*)sphere)->CollectFootprintTextures(*(TextureVec*)&mFootprintTextures);
+        break;
+    case 1:
+        if (!sphere->mpVtable->mIsIdle(sphere))
+            advance = false;
+        break;
+    case 2:
+        sphere->CollectTextures(&mField0c, &mField10, param);
+        break;
+    case 3: {
+        void* layer = editor ? &editor->mpILayer : 0;
+        CCommandSink* sink = (CCommandSink*)SP::Renderer_0067dd50();
+        SubmitJob* submit = &sink->mpVtable->mSubmit;
+        (*submit)(sink, layer, 0, JobDesc());
+        break;
+    }
+    case 4:
+    case 8:
+        if (!editor->QuadQueueEmpty())
+            advance = false;
+        break;
+    case 5:
+        editor->SyncTerrain(param);
+        sphere->RebuildSurface();
+        break;
+    case 6:
+        ((cTerrainSphere8*)sphere)->RefreshTerraform();
+        break;
+    case 7:
+        sphere->SetParameter(param);
+        break;
+    case 9:
+        editor->SyncTerrain(param);
+        sphere->RebuildSurface();
+        break;
+    case 10:
+        {
+            bool loaded = TexturesLoaded();
+            if (!loaded)
+                advance = loaded;
+        }
+        break;
+    case 11:
+        ((cTerrainSphere_s00fa_5610*)sphere)->AddPaintDecalsFromModels(param);
+        break;
+    case 12:
+        ((cTerrainSphere_s00fa_9300*)sphere)->ResetQuadsCaller();
+        break;
+    case 13:
+        sphere->mpVtable->mReset(sphere);
+        break;
+    case 14:
+        sphere->SetCloudType();
+        break;
+    case 15:
+        sphere->FinishStep();
+        mDone = true;
+        break;
+    }
+
+    const unsigned __int64 end = __rdtsc();
+    mCycles[mState] += end - start;
+    if (mDone)
+        ++mCompletionCount;
+    if (advance)
+        ++mState;
+    return mDone;
+}
+
 // @ 0x00fc14c0
 char __fastcall UpdateFootprintTextures(CCloudTypeStep* step, int, cTerrainSphere141* sphere, void* context) {
     if (step->mDone)

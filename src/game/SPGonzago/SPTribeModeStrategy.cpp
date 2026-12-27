@@ -229,6 +229,7 @@ struct cTerrainEditor {  // defined in SPGonzago/SPLinkAccessors.cpp
 }; }
 struct SlotMessage {  // defined in SPGonzago/SPCinematicManager.cpp
     SlotMessage* Construct(unsigned int);  // 0x00421c80
+    void Destruct();                       // 0x00421cf0
 };
 namespace SP {
 struct cSPEditorSpeciesManager_s004d_f2d0 {  // defined in SPBake/SPEditorSpeciesManager.cpp
@@ -573,7 +574,7 @@ namespace SP { float GetPropertyFloat(const cPropertyList* props, unsigned int h
 void* FUN_0059aed0(float* out, const void* a, const void* b); // 0x0059aed0
 struct SimSingleton { void* Init(); };                  // 0x00cc5a70 ctor helper (returns this)
 struct C20Obj { void clear(); };                       // 0x007b1950 ?clear@C20
-struct cTribeDisplayStrategy { void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
+struct cTribeDisplayStrategy { void Activate(); void Deactivate(); void SetCreaturePosseIcon(void* citizen, int tool); };   // 0x00ccd050, 0x00cca880
 struct Obj1c8 { void Method(); };                       // 0x00bc21c0
 class cUIHints;
 cUIHints* FUN_0067cac0(void);                        // 0x0067cac0  returns the UI hints manager singleton
@@ -619,7 +620,9 @@ public:
     bool mbAllowAllObjects;        // +0x198
     unsigned char pad199[3];       // +0x199..+0x19b
     cRefBase* mpObj19c;            // +0x19c
-    uint32_t pad1a0[2];            // +0x1a0..+0x1a7
+    uint32_t pad1a0;               // +0x1a0
+    unsigned char mbTutorial_1a4;  // +0x1a4
+    unsigned char pad1a5[3];       // +0x1a5..+0x1a7
     cSPTimer mTimer1a8;            // +0x1a8
     void* mp_1c8;                  // +0x1c8
     void* mp_1cc;                  // +0x1cc  (first RemoveHandler arg)
@@ -674,6 +677,7 @@ public:
     bool          HasObject(unsigned int id);   // 0x00cd6e40
     bool          IsObjectAllowed(unsigned int id);   // 0x00cd6ef0
     void          OnMouseWheel(int delta, float x, float y, int flags);   // 0x00cd7530
+    void          ShowTribeUI();                      // 0x00cd7770
     void          RaiseEvent(uint32_t eventHash);     // 0x00cd6980 (the slice's SignalTribeEvent)
 
     // the embedded cSPTimer at +0x1a8 (s00cd68d0's Teardown calls Reset); cSPTimer is defined later in this file
@@ -3317,7 +3321,7 @@ struct TM {
 void F_cd3f20(uint32_t idx);
 void F_cd3fb0(int a);
 void F_cd3fd0(int a);
-struct ThemeMgr { char pad[0x100]; ThemeMgr(); };
+struct ThemeMgr { char pad[0xc8]; ThemeMgr(); };
 // ---- items of slice s00cd3480 end
 
 // ---- items of slice s00cd9da0 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -7232,7 +7236,7 @@ struct cPositional_s00cd8070 {
     virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
     virtual void v20(); virtual void v24(); virtual void v28();
     virtual const Vector3_s00cd8070& GetPosition();
-    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual const rw::math::fpu::QuaternionTemplate<float, 0>& GetOrientation(); virtual void v34(); virtual void v38(); virtual void v3c();
     virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
     virtual void v50(); virtual void v54();
     virtual bool IsDestroyed();
@@ -7421,6 +7425,175 @@ public:
     void FUN_00cd4b70(int v) { ((void (__thiscall*)(void*, int))::FUN_00cd4b70)(this, v); }
     void FUN_00cd7320(Vector3_s00cd8070);
 };
+
+struct cTerrainCameraController_b12890 { void FUN_00b12dd0(float* position, int rotation, bool instant); };   // 0x00b12dd0
+struct TribeDisplay_s00cc_dd70 { void Activate(); };                    // 0x00ccdd70
+struct cTerrainCameraController_b137d0 {
+    void PushToCamera();                                                // 0x00b13b50
+};
+void InitButtonTable();                // 0x00d48a00
+void FUN_00d49450();                   // 0x00d49450
+void FUN_00d49b60(unsigned int);       // 0x00d49b60
+namespace rw { namespace math { namespace fpu {
+template <class T, int N> QuaternionTemplate<T, N>* QuaternionFromMatrix33(QuaternionTemplate<T, N>* out, const Matrix33Template<T, N>* m, T epsilon);   // 0x00472b80
+} } }
+namespace Simulator { struct cScenarioEditModeInputStrategy { void InitUIStateMachines(int); }; }   // 0x00cd16a0
+struct cTribeStartCursor {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual void v30(); virtual void v34(); virtual void v38(); virtual void v3c();
+    virtual void v40(); virtual void v44(); virtual void v48(); virtual void v4c();
+    virtual void v50(); virtual void v54(); virtual void v58(); virtual void v5c();
+    virtual void v60(); virtual void v64(); virtual void v68(); virtual void v6c();
+    virtual void v70(); virtual void v74(); virtual void v78(); virtual void v7c();
+    virtual void v80(); virtual void v84(); virtual void v88(); virtual void v8c();
+    virtual void v90(); virtual void v94(); virtual void v98(); virtual void v9c();
+    virtual void va0(); virtual void va4(); virtual void va8(); virtual void vac();
+    virtual void vb0(); virtual void vb4();
+    virtual void SetHighlight(void* target);   // +0xb8
+};
+struct cTribeStartObject {
+    virtual void v00();
+    virtual void AddRef();      // +0x04
+    virtual void Release();     // +0x08
+    virtual void v0c(); virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void Activate();    // +0x20
+};
+// The input strategy (0xd0 bytes): its second virtual starts it.
+struct cTribeStartInput {
+    virtual void v00();
+    virtual void Activate();    // +0x04
+    uint32_t mInput;            // +0x04
+    uint32_t pad08[(0x5c - 8) / 4];
+    CommunityEditor_s00d0_9660* mpCommunityEditor;   // +0x5c
+    uint32_t pad60[(0xd0 - 0x60) / 4];
+    cTribeStartInput(void* mode);   // 0x00cd1790
+};
+// The display strategy (0x4f8 bytes), reference counted through its base at +0x3c.
+struct cTribeStartDisplay {
+    uint32_t pad00[0x3c / 4];
+    cRefBase mRefCounted;       // +0x3c
+    uint32_t pad40[(0x4f8 - 0x40) / 4];
+    cTribeStartDisplay(void* mode);   // 0x00cccc50
+    void AddRef() { mRefCounted.AddRef(); }
+    void Release() { mRefCounted.Release(); }
+};
+template <class T> static __forceinline void AssignRef_00cd7770(T*& member, T* object)
+{
+    T* const old = member;
+    if (object != old) {
+        if (object) object->AddRef();
+        member = object;
+        if (old) old->Release();
+    }
+}
+// The mode-start message (0x40 bytes): the payload is constructed first and laid out after the interface.
+struct cTribeStartMessageData {
+    uint32_t mData[12];
+    cTribeStartMessageData(uint32_t id) { mData[10] = id; }
+};
+struct cTribeStartMessageCount {
+    volatile long mnValue;
+    cTribeStartMessageCount(long value) { _InterlockedExchange(&mnValue, value); }
+};
+struct cTribeStartMessageInterface {
+    virtual void v00();
+    virtual void AddRef();
+    virtual void Release();
+    cTribeStartMessageCount mnRefCount;   // +0x04
+    cTribeStartMessageInterface() : mnRefCount(0) {}
+};
+struct cTribeStartMessage : cTribeStartMessageData, cTribeStartMessageInterface {
+    uint32_t mFlags;            // +0x38
+    uint32_t pad3c;
+    cTribeStartMessage(uint32_t id) : cTribeStartMessageData(id), mFlags(0) {}
+    void Destruct() { ((SlotMessage*)(cTribeStartMessageInterface*)this)->Destruct(); }   // 0x00421cf0
+    virtual void v00();
+};
+struct cTribeStartServer {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Post(uint32_t id, void* message, int options);   // +0x14
+};
+
+static __forceinline rw::math::fpu::Matrix33Template<float, 0> RotationMatrix_00cd7770(const rw::math::fpu::QuaternionTemplate<float, 0>& q)
+{
+    const float x = q.x, y = q.y, z = q.z;
+    const float xx = x * x, yy = y * y, zz = z * z;
+    const float xy = x * y, xz = x * z, yz = y * z;
+    const float wx = q.w * x, wy = q.w * y, wz = q.w * z;
+    rw::math::fpu::Matrix33Template<float, 0> m;
+    m.xAxis.x = 1.0f - 2.0f * (yy + zz);
+    m.xAxis.y = 2.0f * (xy + wz);
+    m.xAxis.z = 2.0f * (xz - wy);
+    m.yAxis.x = 2.0f * (xy - wz);
+    m.yAxis.y = 1.0f - 2.0f * (xx + zz);
+    m.yAxis.z = 2.0f * (yz + wx);
+    m.zAxis.x = 2.0f * (xz + wy);
+    m.zAxis.y = 2.0f * (yz - wx);
+    m.zAxis.z = 1.0f - 2.0f * (xx + yy);
+    return m;
+}
+
+struct cTribeStartRotation {
+    float x, y, z, w;
+    cTribeStartRotation(const rw::math::fpu::QuaternionTemplate<float, 0>& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
+// @ 0x00cd7770
+void cTribeModeStrategy::ShowTribeUI()
+{
+    cTribeStartInput*& input = *(cTribeStartInput**)&mp_23c;
+    if (!input) {
+        input = new ("Simulator/cTribeInputStrategy", 0, 0, 0, 0) cTribeStartInput(this);
+        input->Activate();
+    } else {
+        ((cSPUITCCCursorStrategy*)input)->RegisterCursors();
+    }
+    if (!input->mpCommunityEditor->IsActive()) {
+        ((Simulator::cScenarioEditModeInputStrategy*)input)->InitUIStateMachines(((cConfigManager_s00cd8070*)SP::ConfigManager())->GetValue(0x679b868));
+        ((cGameInputManager_s00cd8070*)SP::GameInputManager())->SetInputStrategy(&input->mInput, 0, 0);
+    }
+    ((cTribeStartCursor*)SP_GetGameTerrainCursor())->SetHighlight(0);
+
+    cTribeStartDisplay*& display = *(cTribeStartDisplay**)&mp_240;
+    if (!display) {
+        AssignRef_00cd7770(display, new ("Simulator/cTribeDisplayStrategy", 0, 0, 0, 0) cTribeStartDisplay(this));
+        ((TribeDisplay_s00cc_dd70*)display)->Activate();
+    }
+    cTerrainSphere_s00cd8070* sphere = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetCurrentTerrainSphere();
+    ((TribeStrategy*)display)->FUN_00cc8aa0(min_ref_s00cd8070(sphere->m10f0, sphere->m10f4) / sphere->m10f4 >= 1.0f);
+
+    cTribeStartObject*& music = *(cTribeStartObject**)&mp_394;
+    AssignRef_00cd7770(music, (cTribeStartObject*)g_169b27c);
+    if (!((cConfigManager_s00cd8070*)SP::ConfigManager())->GetValue(0x4ea96cb)) {
+        ((SP::cPlayer_s00c7_7380*)((::SP::cTerrainEditor*)SP::NounManager())->GetCurrentTerrainSphere())->HasFlagOrInsert(0x56d1871);
+        mbTutorial_1a4 = 0;
+    }
+    music->Activate();
+
+    if (!mb_3a3) {
+        cTribe_s00cd8070* tribe = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetPlayerTribe();
+        if (tribe)
+            ((cTribeModeStrategy_s00cd8070*)this)->FUN_00cd7320(((cPositional_s00cd8070*)(tribe->GetHut() + 0x34))->GetPosition());
+    }
+    InitButtonTable();
+    FUN_00d49450();
+    FUN_00d49b60(gpTribeModeObject ? (uint32_t)gpTribeModeObject + 4 : 0);
+
+    cTribe_s00cd8070* tribe = ((cGameNounManager_s00cd8070*)SP::NounManager())->GetPlayerTribe();
+    cTerrainCameraController_b137d0* camera = (cTerrainCameraController_b137d0*)SP::ActiveGameCamera();
+    rw::math::fpu::Matrix33Template<float, 0> axes = RotationMatrix_00cd7770(tribe->mPositional.GetOrientation());
+    rw::math::fpu::QuaternionTemplate<float, 0> result;
+    ((cTerrainCameraController_b12890*)camera)->FUN_00b12dd0((float*)&tribe->mPositional.GetPosition(), (int)&cTribeStartRotation(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&result, &axes, 0.0f)), true);
+    camera->PushToCamera();
+
+    cTribeStartMessage message(0x1c3d2e0);
+    ((cTribeStartServer*)EA::Messaging::GetServer())->Post(message.mData[10], &message, 0);
+    cTribeStartObject*& themes = *(cTribeStartObject**)&mp_1c8;
+    if (!themes)
+        AssignRef_00cd7770(themes, (cTribeStartObject*)new ("Simulator/cThemeMusicManager", 0, 0, 0, 0) ThemeMgr);
+    message.Destruct();
+}
 
 // @ 0x00cd8070
 bool cTribeModeStrategy_s00cd8070::HandleMessage(uint32_t messageID, void* msgData)

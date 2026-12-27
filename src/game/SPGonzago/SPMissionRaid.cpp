@@ -58,10 +58,22 @@ namespace Simulator { struct AttrSlot; }
 struct P;
 struct cPlanet_s00c8_30f0 {  // defined in SPGonzago/_at_00c709d0_b.cpp
     int FUN_00c70fd0(int);  // 0x00c70fd0
+    int GetTechLevel();     // 0x00c70e00
 };
 struct W00e1c7f0 {  // defined in SPGonzago/SmallFunctions.cpp
     void FUN_00e1c7f0(P const&);  // 0x00e1c7f0
 };
+struct cStarRecordRef;
+struct cEmpire;
+struct C_00885c90 {  // defined in UTFSpore_Win32/EAText.cpp
+    int Get();  // 0x00885c90
+};
+namespace SP {
+struct cSimulatorUniverse_s0101_46c0 {  // defined in SPGonzago/SPSimulatorUniverse.cpp
+    void StartGrobShock(cStarRecordRef*, ::cEmpire*);  // 0x010151a0
+};
+}
+extern "C" bool __cdecl c8b920(void* view, int id) throw(...);  // 0x00c8b920
 struct cBioElemSort {  // defined in SPGonzago/SPSimulatorUniverse.cpp
     unsigned int SortBanners();  // 0x00b8de30
 };
@@ -515,6 +527,8 @@ struct cCivObject {                // cEmpire / cCivData shared surface
   u32  pad000[0x1b];
   u32  f06c;                       // 0x06c
   u32  f070;                       // 0x070
+  u32  pad074[4];
+  int  f084;                       // 0x084
   Vec3_s00c5_b9c0*  GetCitiesPos();           // 0x005c65e0 (no arg form)
   Vec3_s00c5_b9c0*  GetUFOKey();              // 0x00c326b0
 };
@@ -600,7 +614,9 @@ struct cSPMission_s00c5_b9c0 {
   u32   vtbl004;                   // 0x004
   u32   pad008[11];                // 0x008
   u32   vtbl034;                   // 0x034
-  u32   pad038[23];                // 0x038
+  u32   pad038[16];                // 0x038
+  u32   mMissionType;              // 0x078
+  u32   pad07c[6];                 // 0x07c
   u32   targetEmpireID;            // 0x094
   u32   pad098[39];                // 0x098
   SPVecU32 ev134;                  // 0x134
@@ -621,6 +637,13 @@ struct cRaidEvent : cSPMission_s00c5_b9c0 {
   void SetTargetEmpire(SP::cEmpire* empire);        // 0x00c5b370
   float GetTravelProgress();                        // 0x00c5b860
   bool CheckDistanceCondition();                    // 0x00c5b6c0
+  float GetArrivalSeconds() const;
+  float GetPlunderSeconds() const;
+  bool IsRivalRaid() const;
+  bool IsActivePlanetTarget() const;
+  void ReportRaidOver();
+  void StartGrobShock();
+  int Update(int dtMS);                             // 0x00c5e260
   void* p1f0;
   u32   f1f4, f1f8, f1fc, f200, f204, f208;
   float f20c, f210;
@@ -2826,6 +2849,132 @@ int RaidPlunderEvent::Update(int dt)
     return 3;
 }
 }  // namespace SP
+
+extern SP::cSimulatorUniverse_s0101_46c0* gSimUniverse;   // 0x016dc798
+extern unsigned int g_1576768;                           // 0x01576768  25000 ms
+
+// The time the raiders need to arrive.
+__forceinline float cRaidEvent::GetArrivalSeconds() const
+{
+    float seconds = 10.0f;
+    const SP::cPropertyList* list = mMissionPropList;
+    if (list) {
+        const EA::Variant* property;
+        if (list->GetProperty(0x3a38abe, &property) && property->mTypeId == EA::Variant::kTypeFloat)
+            seconds = *property->GetFloat();
+    }
+    return seconds;
+}
+
+__forceinline float cRaidEvent::GetPlunderSeconds() const
+{
+    float seconds = 10.0f;
+    if (mMissionPropList)
+        SP::GetFloatProperty(mMissionPropList, 0x2b9e524, seconds);
+    return seconds;
+}
+
+__forceinline bool cRaidEvent::IsActivePlanetTarget() const
+{
+    return SP::GetActivePlanet() == AsMission()->GetTargetPlanet() && GetUniverseContext() == 0 ? true : false;
+}
+
+__forceinline bool cRaidEvent::IsRivalRaid() const
+{
+    return mMissionType == 0xd646c543 || mMissionType == 0x77184bae || mMissionType == 0xa4b0a2df || mMissionType == 0xc4956aa7;
+}
+
+__forceinline void cRaidEvent::ReportRaidOver()
+{
+    SP::WStr_s00c5_d640 text;
+    AsMission()->SP::cSPMission::GetText(0x25594ea8, (eastl::basic_string<wchar_t, eastl::allocator>*)&text);
+    const uint32_t event = SP::EventLog()->PostFeedbackEvent(0xcc0a183b, 0x131a9f54, 0, 0, 1, 0);
+    SP::EventLog()->ModifyEventText(event, text.mpBegin);
+    SP::EventLog()->EventDoNotAddToHistory(event, 1);
+}
+
+__forceinline void cRaidEvent::StartGrobShock()
+{
+    cStarRecordRef* const star = (cStarRecordRef*)((cPlanet*)AsMission()->GetTargetPlanet())->p13c;
+    SP::cSimulatorUniverse_s0101_46c0* const universe = gSimUniverse;
+    universe->StartGrobShock(star, (cEmpire*)((CPlanet*)AsMission()->GetTargetPlanet())->FUN_00c71e30());
+}
+
+// @ 0x00c5e260
+int cRaidEvent::Update(int dtMS)
+{
+    const int state = ((SP::Mission*)this)->Update(dtMS);
+    if (state != 3)
+        return state;
+    const int pauseGate = *(int*)((char*)SP::GameTimeManager() + 0x48);
+    if (pauseGate & 1)
+        dtMS = 0;
+
+    const float arrivalSeconds = GetArrivalSeconds();
+    bool applies = IsActivePlanetTarget();   // first: the target is the active planet; later: the player owns the raid
+    const uint32_t arrivalMS = (uint32_t)(arrivalSeconds * 1000.0f);
+
+    if (b215) {
+        if (AsMission()->mElapsedTimeMS <= arrivalMS && !applies)
+            return 3;
+        if (!((cSpaceKeyView*)GetSetting1())->v1c(&f200, 0))
+            return 3;
+    }
+    if (b215) {
+        cCivObject* empire = (cCivObject*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(f230);
+        const int attackSet = empire ? empire->f084 : -1;
+        unsigned int minimum = 1, maximum = 1;
+        if (GetMissionProperties()) {
+            TryGetUIntProperty((IPropertyMap*)GetMissionProperties(), 0x339bbc1, &minimum);
+            TryGetUIntProperty((IPropertyMap*)GetMissionProperties(), 0x339bbc5, &maximum);
+        }
+        int bombers = 0;
+        FUN_00c5c310((ElemVec*)&f238, (int*)&f1f8, (int*)&f1fc, &bombers, minimum, maximum);
+        if (GetUniverseContext() == 0) {
+            if (SP::GetActivePlanet() == AsMission()->GetTargetPlanet())
+                SP::FUN_00c5d140(this, (SP::ElemVec_s00c5_c860__g7*)&f238, attackSet, &f200, *(cSPVector3*)&v224, b234, b21c);
+            b215 = 0;
+        } else {
+            b215 = 0;
+        }
+    }
+
+    const bool onPlanet = applies;
+    applies = f230 == ((C_00885c90*)SP::StarManager())->Get();
+    if (onPlanet && f220 == 0)
+        f220 = AsMission()->mElapsedTimeMS;
+
+    bool raidOver = b21c && f220 && AsMission()->mElapsedTimeMS > f220 && AsMission()->mElapsedTimeMS - f220 > g_1576768;
+    if (!raidOver && !SP::FUN_00c5da10((SP::Mission*)this, (int*)&f238)) {
+        if (IsRivalRaid() && !onPlanet)
+            return 6;
+        raidOver = true;
+    }
+    if (raidOver) {
+        if (b21e || onPlanet)
+            ReportRaidOver();
+        if (applies)
+            StartGrobShock();
+        return 5;
+    }
+
+    if (((::cPlanet_s00c8_30f0*)AsMission()->GetTargetPlanet())->GetTechLevel() != 5)
+        return 6;
+    void* const star = ((cPlanet*)AsMission()->GetTargetPlanet())->p13c;
+    if (c8b920(star, f230))
+        return 6;
+    if ((uint32_t)((SP::cGameNounManager*)((cBioElemSort*)star)->SortBanners())->GetAvatar() != targetEmpireID)
+        return 6;
+    if (AsMission()->mElapsedTimeMS >= arrivalMS - (uint32_t)(GetPlunderSeconds() * -1000.0f)) {
+        ReleaseCreaturePosse(AsMission()->GetTargetPlanet());
+        if (applies)
+            StartGrobShock();
+        return 6;
+    }
+    SP::DoBuildingDamage((SP::cForceList*)&f238, (SP::cBattle*)AsMission()->GetTargetPlanet(), f230, (int*)&f1f8, (int*)&f1fc,
+                         (int)GetMissionProperties(), &f20c, &f210, (bool*)&b214, dtMS);
+    return 3;
+}
 
 // @ 0x00c5df50
 namespace SP {
