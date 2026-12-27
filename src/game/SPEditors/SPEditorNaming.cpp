@@ -467,30 +467,6 @@ class cSPEditorNaming_s00d0_e170 : public EA::UTFWin::IWinProc_s005b_fb90, publi
 }
 // ---- items of slice s005bfb90 end
 
-// ---- items of slice s0064dbd0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-void __cdecl FUN_0064aba0(void* param);  // 0x0064aba0
-namespace SP {
-struct cSPEditorNaming_s0064_dbd0 {
-    char pad0[0x10];
-    bool mIsExpanded;          // +0x10
-    bool mAllowNameEdit;       // +0x11
-    char pad1[0x14 - 0x12];
-    void* mNameGuard;          // +0x14
-    void* mLayout;             // +0x18
-    void* mpDataProvider;      // +0x1c
-    uint32_t mNameType;        // +0x20
-    char pad2[0x34 - 0x24];
-    void* mOriginalParent;     // +0x34
-    char pad3[0x224];
-    uint32_t f224;             // +0x224
-    char pad4[0x234 - 0x228];
-    bool f234;                 // +0x234
-
-    bool DoMessage(void* sender, int* msg);  // 0x0064dbd0 (SP::cSPEditorNaming::DoMessage)
-};  // namespace SP
-}
-// ---- items of slice s0064dbd0 end
-
 // @ 0x005bf8c0
 bool cResourceFilter::IsValid(const EA::ResourceMan::Key_s005b_eaf0& unused, const EA::ResourceMan::Key_s005b_eaf0* key)
 {
@@ -850,36 +826,3 @@ void cSPEditorNaming_s00d0_e170::SetExpanded(bool expanded)
   }
 }
 }  // namespace SP
-
-// @ 0x0064dbd0
-bool SP::cSPEditorNaming_s0064_dbd0::DoMessage(void* sender, int* msg)
-{
-    (void)sender;
-    int kind = msg[2];
-    // approximate reconstruction of the large hash-switch handler
-    if (kind == 1) {
-        int a = msg[4];
-        int b = msg[5];
-        if (mIsExpanded)
-            return true;
-        if (a == 0x42) {
-            if (b != 0 && mNameGuard)
-                return false;
-        }
-        return true;
-    }
-    if (kind == 0x17) {
-        if (mAllowNameEdit)
-            return true;
-        if (msg[3] == -0xe) {
-            FUN_0064aba0((char*)this + 0x14c);
-            return true;
-        }
-        if (msg[3] == 0x447060a) {
-            FUN_0064aba0((char*)this + 0x14c);
-            return true;
-        }
-        return false;
-    }
-    return false;
-}
