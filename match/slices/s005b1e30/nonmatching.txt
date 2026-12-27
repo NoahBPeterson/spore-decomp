@@ -1,1 +1,0 @@
-005b2750  531  SP::cSPEditorManipulationPinning::Update: complete; frame layout (temps for quaternion/matrix copies) differs

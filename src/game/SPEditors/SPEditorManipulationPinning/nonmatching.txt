@@ -1,3 +1,2 @@
 # va  diff-bytes  reason
-005b2750 450 SP::cSPEditorManipulationPinning::Update: complete; frame layout (temps for quaternion/matrix copies) differs
 005b2d90 4185 COMPLETE SP::cSPEditorManipulationPinning::DoOnMouseMove (flags /O2 /MD /Gy /TP /arch:SSE /fp:fast); 104/104 calls and vtable slots in identical order; frame 0x220 vs 0x1dc (stack-slot packing) and register allocation differ
