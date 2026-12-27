@@ -1,2 +1,2 @@
 # va  diff-bytes  reason
-00679080  0  other: moved from match/slices/s006783c0/s006783c0.cpp
+00679080  37  schedule: Elem134 constructor (position passed by value); the same stores in another order, scratch registers differ
