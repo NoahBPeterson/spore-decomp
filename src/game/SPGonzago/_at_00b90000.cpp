@@ -5110,8 +5110,8 @@ void FUN_00b96b80(int param_1)
 
 struct cBioElemSort { unsigned int SortBanners(); };                                    // 0x00b8de30, the planet record's star
 struct Obj_s0088_5c90 { int m_885c90(); };                                              // 0x00885c90, the player's empire id
-struct cStarManager_s00ba_8830 { int GetEmpireByID(unsigned int id); };                 // 0x00ba9370
-struct cEmpire_s00c3_49e0 { void* FUN_00c352f0(void* out); };                           // 0x00c352f0, copies the empire's model key map
+struct Obj_s00ba_9370 { int GetEmpireByID(unsigned int id); };                          // 0x00ba9370, the star manager
+struct Obj_s00c3_52f0 { void* FUN_00c352f0(void* out); };                               // 0x00c352f0, copies the empire's model key map
 extern "C" void __fastcall FUN_00ff3190(void* self, void* edx, void* pMap) throw(...);  // 0x00ff3190
 struct CivView_s00b96d40 {
     void FUN_0097d160(unsigned int politicalID);                                        // 0x0097d160, sets +0x14
@@ -5150,7 +5150,7 @@ void FUN_00b96d40(undefined4 param_1)
     ((CivView_s00b96d40*)civ)->FUN_0097d160(planet->GetStar()->GetEmpireID());
     Star* star = planet->GetStar();
     if (star) {
-        cEmpire_s00c3_49e0* empire = (cEmpire_s00c3_49e0*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(star->GetEmpireID());
+        Obj_s00c3_52f0* empire = (Obj_s00c3_52f0*)((Obj_s00ba_9370*)SP::StarManager())->GetEmpireByID(star->GetEmpireID());
         if (empire) {
             ModelKeyMap modelKeys;
             empire->FUN_00c352f0(&modelKeys);
