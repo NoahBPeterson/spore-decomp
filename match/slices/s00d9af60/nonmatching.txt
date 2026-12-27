@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00d9bc70  450 SocialProposeBlock::RewardPlayer (thiscall ret 8): memory-block reward path; body present at full size but the register allocation across the entangled lookup chain differs heavily (size 620 vs 616); difftest UNSUPPORTED (0/400 valid)

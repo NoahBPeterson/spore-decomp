@@ -536,8 +536,8 @@ void TestWin::Refresh()
 }
 struct Tribe;
 bool __fastcall FUN_00c8e850(Tribe* tribe);         // 0x00c8e850
-uint32 __cdecl SPIDFromName(const char* name, uint32 a, uint32 b); // 0x00571cf0
-uint32 __cdecl MakeCommunityEditorID(uint32 a);    // 0x00bda3b0
+uint32 __cdecl SPIDFromName(const char* name); // 0x00571cf0
+int GetPropertyInt(unsigned, unsigned, unsigned, int);    // 0x00bda3b0
 struct Panel12 {
     char     pad00[0x08];
     uint32   id;         // +0x08  (TestWin+0x14)
@@ -551,8 +551,12 @@ struct Panel12 {
     bool OnMessage(uint32 msg, void* p);  // 0x00e20210
 };
 struct cPanelMsg0c { char OnMessage(uint32 msg, void* p); };   // 0x00e18600, SPGonzago/SPUITools.cpp
-struct PanelBase {
-    void OpenEditor(uint32* blk, uint32 a, uint32 b);   // 0x00e1e500
+struct VecHolder { void remove_head(unsigned id); };
+struct PaletteKey {
+    uint32 instance, type, group;
+};
+struct SearchDlg {
+    void setupPalette(void*, uint32, uint32, uint32, uint32);   // 0x00e1e500
 };
 struct TestWin;
 struct TestWinEx : TestWin {
@@ -1096,45 +1100,58 @@ void ReleaseCardResource(int a);
 // @ 0x00e20210
 bool Panel12::OnMessage(uint32 msg, void* p)
 {
-    if (msg == 0x1e8c9e0) {
-        if (f34 == 0 && id == 0x6722bd6) {
-            uint32 tribe = *(uint32*)((char*)p + 8);
-            SP::NounManager()->GetPlayerTribe();
-            if (tribe == (uint32)(uintptr_t)SP::NounManager()->GetPlayerTribe()) {
-                const char* name = FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe()) ? "PaletteIDTribeHerbivore"
-                                                      : "PaletteIDTribeCarnivore";
-                uint32 a = SPIDFromName(name, 0x41, 0);
-                uint32 b = SPIDFromName("CommunityEditor", 0, a);
-                uint32 c = MakeCommunityEditorID(b);
-                uint32 blk[3];
-                blk[0] = c;
-                blk[1] = 0xb1b104;
-                blk[2] = 0x406b6a00;
-                ((PanelBase*)((char*)this - 0xc))->OpenEditor(blk, 0xffffffff, 0);
+    struct Event {
+        uint32 header[2];
+        uint32 value;
+    };
+    Event* event = static_cast<Event*>(p);
+    bool handled = false;
+    switch (msg) {
+    case 0x1e8c9e0: {
+        if (!f34 && id == 0x6722bd6) {
+            uint32 tribe = event->value;
+            if (tribe == (uint32)SP::NounManager()->GetPlayerTribe()) {
+                PaletteKey key;
+                key.type = 0xb1b104;
+                key.group = 0x406b6a00;
+                bool herbivore = FUN_00c8e850((Tribe*)SP::NounManager()->GetPlayerTribe());
+                if (herbivore)
+                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                        SPIDFromName("PaletteIDTribeHerbivore"), 0x41);
+                else
+                    key.instance = GetPropertyInt(SPIDFromName("CommunityEditor"), 0,
+                        SPIDFromName("PaletteIDTribeCarnivore"), 0x41);
+                // The existing definition spells out each of the key's three words.
+                typedef void (SearchDlg::*SetupPalette)(PaletteKey, uint32, uint32);
+                SearchDlg* editor = (SearchDlg*)((char*)this - 0xc);
+                (editor->*reinterpret_cast<SetupPalette>(&SearchDlg::setupPalette))(key, 0xffffffff, 0);
             }
         }
-        return false;
+        break;
     }
-    if (msg != 0x5bf34455)
-        {
-        char handled = ((cPanelMsg0c*)this)->OnMessage(msg, p);
-        return (bool&)handled;
-    }
-
-    uint32 i = 0;
-    uint32 n = checks ? ((S_00662a10*)checks)->Count() : 0;
-    for (; i < n; ++i) {
-        Eff* e = ((Eff*)((cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i))->FUN_006646c0(groupId));
-        if (e) {
-            Inner* in = *(Inner**)((char*)e + 0xa0);
-            MgrCard* d = GetGlobalInfo()->disp;
-            d->AddOrUpdate(0, (void*)in->GetId(), 0x2c765c39, 0, 0);
-            break;
+    case 0x5bf34455: {
+        uint32 i = 0;
+        uint32 n = ((S_00662a10*)checks)->Count();
+        for (; i < n; ++i) {
+            cSPUIFeedListCategory* category = (cSPUIFeedListCategory*)((::FeedList*)checks)->FUN_00662a20(i);
+            Eff* e = (Eff*)category->FUN_006646c0(groupId);
+            if (e) {
+                Inner* in = e->inner;
+                VecHolder* display = (VecHolder*)GetGlobalInfo()->disp;
+                display->remove_head(in->GetId());
+                break;
+            }
         }
+        groupId = event->value;
+        ((TestWin*)((char*)this - 0xc))->Refresh();
+        handled = true;
+        break;
     }
-    groupId = *(uint32*)((char*)p + 8);
-    ((TestWin*)((char*)this - 0xc))->Refresh();
-    return true;
+    default:
+        char baseHandled = ((cPanelMsg0c*)this)->OnMessage(msg, p);
+        handled = (bool&)baseHandled;
+    }
+    return handled;
 }
 
 struct LNodeIt {
