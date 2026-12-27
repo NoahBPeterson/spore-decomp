@@ -19,3 +19,4 @@
 ../src/game/SPEditors/_at_00660000.cpp  ?FUN_0066f980@LargeView_s0066f980@@QAEXPAX@Z  0066f980  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??1AssetPanel_0066fee0@@UAE@XZ  0066fee0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEditors/_at_00660000.cpp  ??RCmpAd@@QAEIHH@Z  0066ada0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/_at_00660000.cpp  ?FUN_006634d0@cSPUIFeedList@@QAEXXZ  006634d0  /O2 /MD /Gy /TP /arch:SSE2 /Isrc/game/include
