@@ -16492,21 +16492,27 @@ static __declspec(noinline) bool FUN_00e7e020(cCell* target, cCell* source, int 
 {
     if (target->mFlag179 != 0)
         return true;
-    if (target->mFlag111 == 1) return false;
-    if (target->mFlag17b) return false;
-    if (source->mFlag178) return false;
+    if (target->mFlag111 == 1)
+        return false;
+    if (target->mFlag17b)
+        return false;
+    if (source->mFlag178)
+        return false;
     if (SP::sIsFriends(source, target))
         return false;
+
     int animation = 0xb;
     switch (kind) {
     case 2: animation = 0xc; break;
     case 3: animation = 0xb; break;
     }
+
     cCell* eater = (cCell*)gspCellGame->mCellPool.Get(source->mHandle);
     const float duration = FUN_00e6d200(eater, 0, animation, eater->mState1);
     const float pullTime = 0.33333334f * duration;
-    const int handle = FUN_00e51ee0(1, duration, source->mHandle, target->mHandle, part, -1, kind, target->mType,
-                                      0.0f, 0.0f, (float*)0, (float*)0, (float*)0, 0, 0, 0);
+    float* const noVector = 0;
+    const int handle = FUN_00e51ee0(SP::I_EATING, duration, source->mHandle, target->mHandle, part, -1, kind, target->mType,
+                                      0.0f, 0.0f, noVector, noVector, noVector, 0, 0, 0);
     FUN_00e528d0(handle, (int)FUN_00e7db80);
     SetCellValue(handle, 0, pullTime);
     FUN_00e69a90(source->mHandle, target->mHandle, part, kind, pullTime, 0.0f);
