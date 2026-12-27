@@ -1996,6 +1996,37 @@ struct AssetList_00a64560 {
     AssetListIterator_00a64560 begin() { return AssetListIterator_00a64560(mAnchor.mpNext); }
     AssetListIterator_00a64560 end() { return AssetListIterator_00a64560(&mAnchor); }
     bool empty() const { return mAnchor.mpNext == &mAnchor; }
+    void swap(AssetList_00a64560& x)
+    {
+        const AssetListNode_00a64560 temp(mAnchor);
+        mAnchor = x.mAnchor;
+        x.mAnchor = temp;
+        if (mAnchor.mpNext == &x.mAnchor)
+            mAnchor.mpNext = mAnchor.mpPrev = &mAnchor;
+        else
+            mAnchor.mpNext->mpPrev = mAnchor.mpPrev->mpNext = &mAnchor;
+        if (x.mAnchor.mpNext == &mAnchor)
+            x.mAnchor.mpNext = x.mAnchor.mpPrev = &x.mAnchor;
+        else
+            x.mAnchor.mpNext->mpPrev = x.mAnchor.mpPrev->mpNext = &x.mAnchor;
+    }
+    AssetListIterator_00a64560 erase(AssetListIterator_00a64560 it)
+    {
+        AssetListNode_00a64560* const prev = it.mpNode->mpPrev;
+        AssetListNode_00a64560* const next = it.mpNode->mpNext;
+        prev->mpNext = next;
+        next->mpPrev = prev;
+        it.mpNode->mpNext = 0;
+        it.mpNode->mpPrev = 0;
+        return AssetListIterator_00a64560(next);
+    }
+    void push_back(AssetListNode_00a64560& node)
+    {
+        node.mpPrev = mAnchor.mpPrev;
+        node.mpNext = &mAnchor;
+        mAnchor.mpPrev = &node;
+        node.mpPrev->mpNext = &node;
+    }
     static void Remove(AssetListNode_00a64560& node)
     {
         AssetListNode_00a64560* const prev = node.mpPrev;
@@ -2037,64 +2068,27 @@ namespace Eapd {
 // @ 0x00a645c0
 void EapdAssetManager_s00a6_3dd0::RearrangeLists()
 {
-    char* a44 = (char*)this + 0x44;
-    char* a4c = (char*)this + 0x4c;
-    void* d4c = *(void**)a4c;
-    void* d44 = *(void**)a44;
-    void* e4c = *(void**)(a4c + 4);
-    void* e44 = *(void**)(a44 + 4);
-    *(void**)a44 = d4c;
-    *(void**)(a44 + 4) = e4c;
-    *(void**)a4c = d44;
-    *(void**)(a4c + 4) = e44;
-
-    if (*(void**)a44 == a4c) {
-        *(void**)(a44 + 4) = a44;
-        *(void**)a44 = a44;
-    } else {
-        void* p = *(void**)(a44 + 4);
-        *(void**)p = a44;
-        void* q = *(void**)a44;
-        *(void**)((char*)q + 4) = a44;
-    }
-    if (*(void**)a4c == a44) {
-        *(void**)(a4c + 4) = a4c;
-        *(void**)a4c = a4c;
-    } else {
-        void* p = *(void**)(a4c + 4);
-        *(void**)p = a4c;
-        void* q = *(void**)a4c;
-        *(void**)((char*)q + 4) = a4c;
-    }
-
-    void* cur = *(void**)a44;
-    while (cur != a44) {
-        // the node's callback (+0x8, cdecl, node on the stack) says what to do with it:
-        // 0 = drop it, 1 = move it to the other list; any other answer asks again
-        int r = ((int (__cdecl*)(void*))*(void**)((char*)cur + 8))(cur);
-        void* next = *(void**)cur;
-        if (r == 0) {
-            void* v = *(void**)((char*)cur + 4);
-            *(void**)v = next;
-            *(void**)((char*)next + 4) = v;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            char* alloc = (char*)this + 0xc;
-            void** vtbl = *(void***)alloc;
-            ((void (__thiscall*)(void*, void*))vtbl[3])(alloc, cur);
-            cur = next;
-        } else if (r == 1) {
-            void* prev = *(void**)((char*)cur + 4);
-            *(void**)prev = next;
-            *(void**)((char*)next + 4) = prev;
-            *(void**)cur = 0;
-            *(void**)((char*)cur + 4) = 0;
-            void* tail = *(void**)(a4c + 4);
-            *(void**)((char*)cur + 4) = tail;
-            *(void**)cur = a4c;
-            *(void**)(a4c + 4) = cur;
-            *(void**)tail = cur;
-            cur = next;
+    typedef int (__cdecl* AssetCallback)(AssetListNode_00a64560*);   // stands behind the links, at +0x8
+    AssetList_00a64560& pending = *(AssetList_00a64560*)&mpSent44;
+    AssetList_00a64560& kept = *(AssetList_00a64560*)&mpSent4c;
+    pending.swap(kept);
+    AssetListIterator_00a64560 it = pending.begin();
+    while (it != pending.end()) {
+        AssetListNode_00a64560& node = *it;
+        // the callback says what to do with the asset; any other answer asks again
+        switch ((*(AssetCallback*)(&node + 1))(&node)) {
+        case 0: {   // drop it
+            AssetListIterator_00a64560 next = it;
+            ++next;
+            AssetList_00a64560::Remove(*it);
+            ((AssetAllocator_00a64560*)&mpAlloc0c)->Free(&*it);
+            it = next;
+            break;
+        }
+        case 1:     // move it to the other list
+            it = pending.erase(it);
+            kept.push_back(node);
+            break;
         }
     }
 }

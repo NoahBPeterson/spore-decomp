@@ -190,3 +190,5 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?dtor@PairBlock@@QAEXXZ  00f307e0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?m00f3aa30@CPanel@s00f3a1e0@@QAEXXZ  00f3aa30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3d260@s00f3cf10@@YAXPAXPAUResKey@1@@Z  00f3d260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3fd90@C@s00f3fd90@@QAEXPAH@Z  00f3fd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?SetPlayerColorIDs@cTerrainSphere@s00f338c0@@QAEXXZ  00f34660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

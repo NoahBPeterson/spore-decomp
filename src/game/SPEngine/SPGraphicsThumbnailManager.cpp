@@ -51,6 +51,8 @@ typedef SP::cThumbnailManager::cGameThumbJobInfo cGameThumbJobInfo;
 #include "rw/graphics/GlobalState.h"
 #include "SP/GonzagoSystems.h"
 #include "SP/cIModelManager.h"
+#include "eastl/wide_string.h"
+#include "EA/ResourceMan/Manager.h"
 extern wchar_t gEmptyString16[];
 extern "C" void* const kRefCountBaseVtbl[];
 namespace SP { class cDirectPropertyList; extern cDirectPropertyList* sAppProperties; }
@@ -1474,45 +1476,23 @@ struct cPlanetCapture {
     EA::AutoRefCount<CaptureCam> mCam;             // +0x14
     void Setup(CaptureCam* cam);
 };
-struct ResKey { unsigned int a, b, c; };
-struct cCSAJobParams {
-    char pad0[8];
-    int m8, mc;                         // +8, +0xc
-    char pad10[0x28 - 0x10];
-    unsigned int mTileCount;            // +0x28
-    unsigned int mId;                   // +0x2c
-    int m30;                            // +0x30
-    char pad34[0x40 - 0x34];
-    struct cTileSink* mSink;            // +0x40
-    const wchar_t* mName;               // +0x44
-    char pad48[0x54 - 0x48];
-    void* m54;                          // +0x54
-};
-struct cTileSink { char pad[0xc]; int** mpData; void Flush(int, int, void*, int);   /* 007b49f0 */ };
-typedef ::SP::cViewer cTileViewer;
 struct cImageObj {
     virtual void AddRef();
     virtual void Release();
-    int m08, m0c, m10;
-    char pad[0x38 - 0x14];
-    cImageObj* Ctor(int w, int h, void* pixels, unsigned id, unsigned fmt);  // 007b4e10
+    int mRefCount;                      // +0x04
+    EA::ResourceMan::Key mKey;          // +0x08
 };
-struct WStr {
-    wchar_t* b; wchar_t* e; wchar_t* c;
-    WStr() { b = e = (wchar_t*)0x1667bac; c = (wchar_t*)0x1667bae; }
-    ~WStr() { if ((((int)c - (int)b) & ~1) > 2 && b) operator delete[](b); }
-};
-
 inline void* GetRTTManager() { return ::SP::GraphicsSystem_0067dda0(); }  // 0x0067dda0
-void* GetResourceMan();                                       // 0067dcd0
-void  AsyncSave(cImageObj*, void*, int, ResKey*);             // 006b4b60
+extern "C" char WriteTextureAsyncFallback(void*, void*, struct IResProv*, struct Key3*);   // 0x006b4b60
+struct cCSAJobInfo;
+struct IModelWorld;
 struct cCSAThumbnailJob {
     char pad0[0x10];
-    void* mA;                           // +0x10
-    void* mB;                           // +0x14
-    cTileViewer* mViewer;               // +0x18
-    char pad1c[4];
-    cCSAJobParams* mP;                  // +0x20
+    IModelWorld* mModelWorld;           // +0x10
+    IModelWorld* mBackgroundModelWorld; // +0x14
+    SP::cViewer* mViewer;               // +0x18
+    SP::cViewer* mFilterViewer;         // +0x1c
+    EA::AutoRefCount<cCSAJobInfo> mInfo;   // +0x20
     void RenderLargeTiledImage(int a0, int a1, int* a2, int a3);
 };
 // ---- items of slice s007b87f0 end
@@ -1914,10 +1894,13 @@ struct cCSAJobInfo : EA::RefCountTemplate_s007b_ced0<int> {
     RectID mAntiAliasRectId;                       // +0x18
     unsigned mResLarge;                            // +0x20
     unsigned mResSmall;                            // +0x24
-    char pad28[0x40 - 0x28];
+    unsigned mNumTiles;                            // +0x28
+    unsigned mPhotoId;                             // +0x2c
+    unsigned mGroup;                               // +0x30
+    char pad34[0x40 - 0x34];
     EA::AutoRefCount_s007b_ced0<cFilterChainJob_s007b_ced0> mPostProcessLayer;   // +0x40
-    char pad44[0x54 - 0x44];
-    ILayerDraw* mExtraLayer;                       // +0x54
+    eastl::string16 mName;                         // +0x44
+    EA::AutoRefCount_s007b_ced0<ILayerDraw> mExtraLayer;      // +0x54
     void Shutdown();
 };
 struct cPaletteThumbnailJob {
@@ -2186,19 +2169,22 @@ struct cJobPostFilter_s007b_ced0 {
             }
         }
         static RectID* copy(RectID* first, RectID* last, RectID* result) {
-            for (; first != last; ++first, ++result)
+            for (; first != last; ++result, ++first)
                 *result = *first;
             return result;
         }
+        static void destruct(RectID* first, RectID* last) {
+            for (; first != last; ++first)
+                first->~RectID();
+        }
         void erase(RectID* first, RectID* last) {
-            if (first != last) {
-                RectID* itEnd = copy(last, mpEnd, first);
-                (void)itEnd;
-                mpEnd -= (last - first);
-            }
+            RectID* itEnd = copy(last, mpEnd, first);
+            destruct(itEnd, mpEnd);
+            mpEnd -= (last - first);
         }
         RectID* begin() { return mpBegin; }
         RectID* end() { return mpEnd; }
+        bool empty() const { return mpBegin == mpEnd; }
         void clear() { erase(begin(), end()); }
     } mAdditionalRectIDs;
     unsigned pad30[2];                             // +0x30
@@ -2236,7 +2222,8 @@ struct cJobPostFilter_s007b_ced0 {
             }
             if (mSrcRaster)
                 mSrcRaster = 0;
-            mAdditionalRectIDs.clear();
+            if (!mAdditionalRectIDs.empty())
+                mAdditionalRectIDs.clear();
             mInitialized = false;
         }
     }
@@ -2250,7 +2237,6 @@ struct DilateReq_s007b_ced0 {
     unsigned f18;
 };
 typedef EA::AutoRefCount_s007b_ced0<cJobPostFilter_s007b_ced0> FilterPtr;
-__forceinline int RoundToInt(float f) { __asm cvtss2si eax, f }
 // ---- items of slice s007bced0 end
 
 // ---- items of slice s007bde20 begin (TODO(rewrite): local stubs, replace by canonical classes)
@@ -2665,7 +2651,7 @@ struct cThumbnailManager_s007b_edb0 {
 
     void ThumbnailDone(DoneMsg_s007b_edb0* msg);  // 0x007bf610 (cThumbnailManager::ThumbnailDone)
     void CaptureCSAPhotos(SP::cIModelWorld* world, SP::cIModelWorld* background, Ref0* extraLayer, CSAThumbnailInfo* req);   // 0x007bedb0
-    void SetupCSARTTs(CSARequest* req);                        // 0x007bf300
+    void SetupCSARTTs(SP::cIModelWorld* world, CSARequest* req);   // 0x007bf300
     void SplatterDone(CaptureDoneMsg* msg);                    // 0x007bf720
     void SetupThumbnailRTTs(int a, char b) { reinterpret_cast<cThumbnailManager_s007b_de20*>(this)->SetupThumbnailRTTs(a, b); }  // 0x007b26a0
     void InitPostProcessEffect(int type, cThumbEffect_s007b_edb0* chain, bool enable, bool alt,
@@ -2832,26 +2818,6 @@ virtual void p3();
     int m20;                                      // +0x20
     cPostJob() : m08(0), m0c(false), m10(0), m14(0), m18(0), m1c(0), m20(0) {}
     void Run(void* req, int w, cThumbJob* job);   // 0x007b2f40
-};
-struct cStage1c : Ref0, Base2 {
-    int m08;                                      // +0x08
-    bool m0c;                                     // +0x0c
-    char pad0d[3];
-    int m10, m14, m18;                            // +0x10
-    cStage1c() : m08(0), m0c(false), m10(0), m14(0), m18(0) {}
-};
-struct cThumbJob28 : Ref1 {
-    int m04, m08, m0c, m10;                       // +0x04
-    int m14, m18;                                 // +0x14
-    int m1c, m20, m24;                            // +0x1c
-    cThumbJob28() : m04(0), m08(0), m0c(0), m10(0), m14(-1), m18(-1), m1c(0), m20(0), m24(0) {}
-};
-struct cMsg28 : Ref1 {
-    volatile long mRef;                           // +0x04
-    int m08, m0c, m10, m14;                       // +0x08
-    void* m18;                                    // +0x18
-    int m1c, m20, m24;                            // +0x1c
-    cMsg28() : mRef(0), m08(0), m0c(0), m10(0), m14(0), m18(0), m1c(0), m20(0), m24(0) {}
 };
 struct CSARequest {
     int m00, m04;
@@ -6224,107 +6190,74 @@ cFilterResObj::~cFilterResObj()
 // @ 0x007b8cb0
 void cCSAThumbnailJob::RenderLargeTiledImage(int a0, int a1, int* a2, int a3)
 {
-    cCSAJobParams* P = mP;
-    mViewer->Copy((const SP::cViewer*)*a2, 0, 0);
-    int rect[4] = { 0, 0, 0, 0 };
-    mViewer->SetClearColor((const cSPColorRGBA&)rect);
+    mViewer->Copy(reinterpret_cast<DrawCtx*>(a2)->viewer, 0, 0);
+    mViewer->SetClearColor((const cSPColorRGBA&)Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
+    unsigned numTiles = mInfo->mNumTiles;
+    float v1, v2;
+    mViewer->GetViewWindow(&v1, &v2);
+    float scale = 1.0f / (float)numTiles;
+    v1 *= scale;
+    v2 *= scale;
+    mViewer->SetViewWindow(v1, v2);
 
-    unsigned int n = P->mTileCount;
-    float s1, s2;
-    mViewer->GetViewWindow(&s1, &s2);
-    float inv = 1.0f / (float)n;
-    s1 = s1 * inv;
-    s2 = s2 * inv;
-    mViewer->SetViewWindow(s1, s2);
+    int x, y, w, h;
+    RTTManager_s007b2ab0()->GetRectXYWH((const SP::cRenderTargetRectID&)mInfo->mLargeRectId, x, y, w, h);
+    int bytesPerPixel = RTTManager_s007b2ab0()->GetRTRaster((const SP::cRenderTargetRectID&)mInfo->mLargeRectId)->GetDepth() >> 3;
+    int tileSize = bytesPerPixel * w * h;
+    int imageSize = tileSize * numTiles * numTiles;
+    char* pixels = new ("Graphics", 0, 0, 0, 0) char[imageSize];
+    char* tilePixels = new ("Graphics", 0, 0, 0, 0) char[tileSize];
 
-    int dA, dB, tw, th;
-    typedef void (__thiscall* QueryFn)(void*, int, int, int*, int*, int*, int*);
-    void* rtt = GetRTTManager();
-    ((QueryFn)VSLOT(rtt, 9))(rtt, P->m8, P->mc, &dB, &dA, &th, &tw);
-
-    typedef unsigned char* (__thiscall* RasterFn)(void*, int, int);
-    rtt = GetRTTManager();
-    unsigned char* raster = ((RasterFn)VSLOT(rtt, 6))(rtt, P->m8, P->mc);
-    int bpp = raster[0x10] >> 3;
-    int tileBytes = bpp * th * tw;
-
-    unsigned char* big  = (unsigned char*)operator new(tileBytes * n * n, "Graphics", 0, 0, 0, 0);
-    unsigned char* tile = (unsigned char*)operator new(tileBytes, "Graphics", 0, 0, 0, 0);
-
-    if (n != 0) {
-        float nm1 = (float)(n - 1);
-        for (unsigned int i = 0; i < n; i++) {
-            for (unsigned int j = 0; j < n; j++) {
-                float x = (nm1 - (float)i * 2.0f) * s1;
-                float y = -(nm1 - (float)j * 2.0f) * s2;
-                mViewer->SetViewOffset(x, y);
-                mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&P->m8, true);
-                mViewer->Clear(7);
-
-                struct { cTileViewer* v; int z0, z1, z2; } q = { mViewer, 0, 0, 0 };
-                typedef void* (__thiscall* GetLayerFn)(void*);
-                typedef void  (__thiscall* DrawFn)(void*, int, int, void*, int);
-                void* l = ((GetLayerFn)VSLOT(mB, 0x13c / 4))(mB);
-                ((DrawFn)VSLOT(l, 3))(l, a0, a1, &q, a3);
-                l = ((GetLayerFn)VSLOT(mA, 0x13c / 4))(mA);
-                ((DrawFn)VSLOT(l, 3))(l, a0, a1, &q, a3);
-                if (P->m54)
-                    ((DrawFn)VSLOT(P->m54, 3))(P->m54, a0, a1, &q, a3);
-
-                typedef void (__thiscall* RenderFn)(void*, int, int, int, void*, int, int);
-                void* rd = ::SP::GraphicsSystem_0067dda0();
-                ((RenderFn)VSLOT(rd, 0x40 / 4))(rd, a3, 0x12, 0x12, &q, 1, 0);
-
-                if (i == n - 1 && j == n - 1 && P->mSink) {
-                    int* t = *P->mSink->mpData;
-                    t[7] = P->m8;
-                    t[8] = P->mc;
-                    P->mSink->Flush(a0, a1, &q, a3);
-                }
-
-                typedef void (__thiscall* ReadFn)(void*, int, int, void*);
-                rtt = GetRTTManager();
-                ((ReadFn)VSLOT(rtt, 0xc))(rtt, P->m8, P->mc, tile);
-
-                unsigned char* dst = big + ((((int)j * tw * (int)n) + (int)i) * bpp * th);
-                unsigned char* src = tile;
-                int rowBytes = bpp * th;
-                int stride = rowBytes * (int)n;
-                for (int k = 0; k < tw; k++) {
-                    memcpy(dst, src, rowBytes);
-                    src += rowBytes;
-                    dst += stride;
-                }
+    for (unsigned i = 0; i < numTiles; i++) {
+        float rowF = (float)(numTiles - 1) - (float)i * 2.0f;
+        for (unsigned j = 0; j < numTiles; j++) {
+            float colF = -((float)(numTiles - 1) - (float)j * 2.0f);
+            mViewer->SetViewOffset(rowF * v1, colF * v2);
+            mViewer->SetRenderTarget((const SP::cRenderTargetRectID&)mInfo->mLargeRectId, true);
+            mViewer->Clear(7);
+            DrawCtx c;
+            c.viewer = mViewer;
+            c.a = 0;
+            c.b = 0;
+            c.c = 0;
+            mBackgroundModelWorld->GetLayerDraw()->Draw(a0, a1, &c, a3);
+            mModelWorld->GetLayerDraw()->Draw(a0, a1, &c, a3);
+            if (mInfo->mExtraLayer)
+                mInfo->mExtraLayer->Draw(a0, a1, &c, a3);
+            GetMgr_s007b_ced0()->DrawTarget(a3, 0x12, 0x12, &c, 1, 0);
+            if (i == numTiles - 1 && j == numTiles - 1 && mInfo->mPostProcessLayer) {
+                cJobPostFilter_s007b_ced0* first = *mInfo->mPostProcessLayer->mFilterBegin;
+                first->mDestRectID = mInfo->mLargeRectId;
+                mInfo->mPostProcessLayer->DrawLayer(a0, a1, &c, a3);
+            }
+            RTTManager_s007b2ab0()->ExtractPixels((const SP::cRenderTargetRectID&)mInfo->mLargeRectId, tilePixels);
+            char* src = tilePixels;
+            char* dst = pixels + (j * h * numTiles + i) * bytesPerPixel * w;
+            int rowSize = bytesPerPixel * w;
+            int stride = rowSize * numTiles;
+            for (int k = 0; k < h; k++) {
+                memcpy(dst, src, rowSize);
+                src += rowSize;
+                dst += stride;
             }
         }
     }
 
-    int totalW = tw * (int)n;
-    int totalH = th * (int)n;
-    cImageObj* img = 0;
-    void* mem = operator new(0x38, "Graphics", 0, 0, 0, 0);
-    if (mem)
-        img = ((cImageObj*)mem)->Ctor(totalH, totalW, big, P->mId, 0x417b3a7);
-    if (img) img->AddRef();
+    int width = w * numTiles;
+    int height = h * numTiles;
+    EA::AutoRefCount<cImageObj> image(reinterpret_cast<cImageObj*>(new ("Graphics", 0, 0, 0, 0) PixelJob_007b4e10(width, height, pixels, mInfo->mPhotoId, 0x417b3a7)));
+    unsigned __int64 photoId = mInfo->mPhotoId;
+    EA::ResourceMan::Key key(photoId, mInfo->mGroup, 0x41602b00);
+    image->mKey = key;
 
-    ResKey key;
-    key.a = P->mId;
-    key.b = (unsigned)P->m30;
-    key.c = 0x41602b00;
-    img->m08 = key.a;
-    img->m0c = key.b;
-    img->m10 = key.c;
-
-    void* area = SP_GetSaveArea(0x11ac196);
-    void* mgr = GetResourceMan();
-    WStr path;
-    reinterpret_cast<eastl::basic_string<wchar_t>*>(&path)->sprintf( L"CRE_%s-%08x_ful.png", P->mName, P->mId);
-    typedef void (__thiscall* MakeKeyFn)(void*, ResKey*, const wchar_t*);
-    ((MakeKeyFn)VSLOT(mgr, 0x80 / 4))(mgr, &key, path.b);
-    AsyncSave(img, area, 0, &key);
-    operator delete[](tile);
-    operator delete[](big);
-    img->Release();
+    void* saveArea = SP_GetSaveArea(0x11ac196);
+    EA::ResourceMan::Manager* resourceManager = ::SP::ResourceManager();
+    eastl::wide_string name;
+    name.sprintf(L"CRE_%s-%08x_ful.png", mInfo->mName.c_str(), mInfo->mPhotoId);
+    resourceManager->SetKeyName(key, name.c_str());
+    WriteTextureAsyncFallback(image, saveArea, 0, reinterpret_cast<struct Key3*>(&key));
+    delete[] pixels;
+    delete[] tilePixels;
 }
 
 // @ 0x007b91f0
@@ -7612,10 +7545,9 @@ void cCSAThumbnailJob_s007b_ced0::Shutdown()
 void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
 {
     mViewer->Copy(ctx->viewer, 0, 0);
-    Vec4_s007b_ced0 clear(0.0f, 0.0f, 0.0f, 0.0f);
-    mViewer->SetClearColor((const cSPColorRGBA&)clear);
+    mViewer->SetClearColor((const cSPColorRGBA&)Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f));
     if (!::SP::sAppProperties->BoolProp(0x5c8af84)) {
-        mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mSmallRectId, true);
+        mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo->mSmallRectId, true);
         mViewer->Clear(7);
         DrawCtx c;
         c.viewer = mViewer;
@@ -7624,35 +7556,33 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
         c.c = 0;
         mBackgroundModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
         mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
-        ILayerDraw* extra = mInfo.mpObject->mExtraLayer;
-        if (extra)
-            extra->Draw(a0, layer, &c, a3);
+        if (mInfo->mExtraLayer)
+            mInfo->mExtraLayer->Draw(a0, layer, &c, a3);
         GetMgr_s007b_ced0()->DrawTarget(a3, 0x12, 0x12, &c, 1, 0);
-        if (mInfo.mpObject->mPostProcessLayer.mpObject) {
-            cJobPostFilter_s007b_ced0* first = *mInfo.mpObject->mPostProcessLayer.mpObject->mFilterBegin;
-            first->mDestRectID = mInfo.mpObject->mSmallRectId;
-            mInfo.mpObject->mPostProcessLayer.mpObject->DrawLayer(a0, layer, &c, a3);
+        if (mInfo->mPostProcessLayer) {
+            cJobPostFilter_s007b_ced0* first = *mInfo->mPostProcessLayer->mFilterBegin;
+            first->mDestRectID = mInfo->mSmallRectId;
+            mInfo->mPostProcessLayer->DrawLayer(a0, layer, &c, a3);
         }
     } else {
         mFilterViewer->Copy(mViewer, 0, 0);
         mFilterViewer->Clear(7);
-        unsigned tileW = mInfo.mpObject->mResSmall;
+        unsigned size = mInfo->mResSmall;
         int* screen = GetMgr_s007b_ced0()->GetScreenSize();
-        unsigned tileH = (unsigned)RoundToInt((float)screen[1] / (float)screen[0] * (float)mInfo.mpObject->mResSmall) >> 1;
-        tileW >>= 1;
+        float aspect = (float)screen[1] / (float)screen[0];
+        unsigned tileH = (unsigned)SseRoundToInt(aspect * (float)mInfo->mResSmall) >> 1;
+        unsigned tileW = size >> 1;
         float v1, v2;
         mViewer->GetViewWindow(&v1, &v2);
         v1 = v1 * 0.5f;
         v2 = v2 * 0.5f;
         mViewer->SetViewWindow(v1, v2);
-        Vec4_s007b_ced0 p0(1.2f, 1.0f, 1.0f, 1.0f);
-        Vec4_s007b_ced0 p1(0.0f, 1.0f, 1.0f, 0.0f);
         for (unsigned i = 0; i < 2; i++) {
             float rowF = 1.0f - (float)i * 2.0f;
-            unsigned xo = i * tileW;
             for (unsigned j = 0; j < 2; j++) {
-                mViewer->SetViewOffset(rowF * v1, -(1.0f - (float)j * 2.0f) * v2);
-                mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mAntiAliasRectId, true);
+                float colF = -(1.0f - (float)j * 2.0f);
+                mViewer->SetViewOffset(rowF * v1, colF * v2);
+                mViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo->mAntiAliasRectId, true);
                 mViewer->Clear(7);
                 DrawCtx c;
                 c.viewer = mViewer;
@@ -7661,33 +7591,33 @@ void cCSAThumbnailJob_s007b_ced0::DrawLayer(int a0, int layer, DrawCtx* ctx, int
                 c.c = 0;
                 mBackgroundModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
                 mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
-                ILayerDraw* extra = mInfo.mpObject->mExtraLayer;
-                if (extra)
-                    extra->Draw(a0, layer, &c, a3);
+                if (mInfo->mExtraLayer)
+                    mInfo->mExtraLayer->Draw(a0, layer, &c, a3);
                 GetMgr_s007b_ced0()->DrawTarget(a3, 0x12, 0x12, &c, 1, 0);
-                if (mInfo.mpObject->mPostProcessLayer.mpObject) {
-                    cJobPostFilter_s007b_ced0* first = *mInfo.mpObject->mPostProcessLayer.mpObject->mFilterBegin;
-                    first->mDestRectID = mInfo.mpObject->mAntiAliasRectId;
-                    mInfo.mpObject->mPostProcessLayer.mpObject->DrawLayer(a0, layer, &c, a3);
+                if (mInfo->mPostProcessLayer) {
+                    cJobPostFilter_s007b_ced0* first = *mInfo->mPostProcessLayer->mFilterBegin;
+                    first->mDestRectID = mInfo->mAntiAliasRectId;
+                    mInfo->mPostProcessLayer->DrawLayer(a0, layer, &c, a3);
                 }
-                mFilterViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo.mpObject->mSmallRectId, true);
-                mFilterViewer->SetViewport(xo, j * tileH, tileW, tileH);
+                mFilterViewer->SetRenderTarget(*(SP::cRenderTargetRectID*)&mInfo->mSmallRectId, true);
+                mFilterViewer->SetViewport(i * tileW, j * tileH, tileW, tileH);
                 FilterPtr filter(new ("Graphics", 0, 0, 0, 0) cJobPostFilter_s007b_ced0());
-                filter.mpObject->Initialize(0);
-                filter.mpObject->mMaterialId = 0x88549f64;
-                filter.mpObject->mSrcRectID = mInfo.mpObject->mAntiAliasRectId;
-                filter.mpObject->mDestRectID = mInfo.mpObject->mSmallRectId;
-                filter.mpObject->mCustomParams[0] = p0;
-                filter.mpObject->mCustomParams[1] = p1;
-                filter.mpObject->mCustomParams[3] = clear;
-                filter.mpObject->mPreSetViewport = true;
+                filter->Initialize(0);
+                filter->mMaterialId = 0x88549f64;
+                filter->mSrcRectID = mInfo->mAntiAliasRectId;
+                filter->mDestRectID = mInfo->mSmallRectId;
+                filter->mCustomParams[0] = Vec4_s007b_ced0(1.2f, 1.0f, 1.0f, 1.0f);
+                filter->mCustomParams[1] = Vec4_s007b_ced0(0.0f, 1.0f, 1.0f, 0.0f);
+                filter->mCustomParams[3] = Vec4_s007b_ced0(0.0f, 0.0f, 0.0f, 0.0f);
+                filter->mPreSetViewport = true;
                 DrawCtx c2;
                 c2.viewer = mFilterViewer;
                 c2.a = 0;
                 c2.b = 0;
                 c2.c = 0;
-                filter.mpObject->Draw(0, 0, &c2, a3);
-                filter.mpObject->Shutdown();
+                filter->Draw(0, 0, &c2, a3);
+                filter->Shutdown();
+                filter = 0;
             }
         }
     }
@@ -8129,63 +8059,75 @@ void cThumbnailManager_s007b_edb0::CaptureCSAPhotos(SP::cIModelWorld* world, SP:
     }
 }
 
+struct CaptureLargeInfo : ThumbnailOutputCount_007b7530, ICaptureInfo {   // 0x28 bytes
+    int           m08;                         // +0x08
+    int           m0c, m10;                    // +0x0c, +0x10
+    CaptureTargetID mTarget;                   // +0x14
+    int           mWidth, mHeight;             // +0x1c, +0x20
+    EA::AutoRefCount<CaptureFilterChain> mPostProcess;   // +0x24
+    CaptureLargeInfo() {}
+    virtual void Slot0();
+    virtual int AddRef();
+    virtual int Release();
+};
+struct CaptureLargeJob : cThumbRef, cThumbBase2 {   // 0x1c bytes
+    bool          mbInitialized;               // +0x0c
+    int           m10, m14, m18;               // +0x10..+0x18
+    CaptureLargeJob() : mbInitialized(false), m10(0), m18(0) {}
+    virtual int AddRef();
+    virtual int Release();
+    void Run(SP::cIModelWorld* world, CaptureLargeInfo* info)   // 0x007b31f0
+    {
+        reinterpret_cast<cThumbEffect_s007b_edb0*>(this)->Run2(world, (cThumbJob*)info);
+    }
+};
+
 // @ 0x007bf300
-void cThumbnailManager_s007b_edb0::SetupCSARTTs(CSARequest* req)
+void cThumbnailManager_s007b_edb0::SetupCSARTTs(SP::cIModelWorld* world, CSARequest* req)
 {
     SetupThumbnailRTTs(req->m08, 1);
 
-    cThumbEffect_s007b_edb0* effect = new ("Graphics", 0, 0, 0, 0) cThumbEffect_s007b_edb0;
-    effect->AddRef();
-    if (!effect->m20) {
-        effect->m20 = true;
-        effect->m28 = 0;
+    SmartP<CaptureFilterChain> postProcess(new ("Graphics", 0, 0, 0, 0) CaptureFilterChain);
+    if (!postProcess->mbActive) {
+        postProcess->mbActive = true;
+        postProcess->mFilterIndex = 0;
     }
-    InitPostProcessEffect(6, effect, true, true, Vec2f(g_fVecX, g_fVecY), 0.0f);
+    ((::SP::cThumbnailManager*)this)->InitPostProcessEffect(6, (::SP::cThumbnailManager::cFilterChainJob*)postProcess.p, true, true, *(const ::cSPVector2*)&g_fVecX, 0.0f);
 
-    cStage1c* stage = new ("Graphics", 0, 0, 0, 0) cStage1c;
-    stage->AddRef();
+    SmartP<CaptureLargeJob> job(new ("Graphics", 0, 0, 0, 0) CaptureLargeJob);
+    SmartP<CaptureLargeInfo> info(new ("Graphics", 0, 0, 0, 0) CaptureLargeInfo);
+    CaptureTargetID target;
+    ((cSporeManager1*)::SP::GraphicsSystem())->GetHandle(&target.mPage);
+    info->mTarget = target;
+    info->mPostProcess = postProcess.p;
+    info->mWidth = req->m08;
+    info->mHeight = req->m08;
+    info->m10 = req->m10;
+    info->m0c = req->m0c;
+    job->Run(world, info.p);
 
-    cThumbJob28* job = new ("Graphics", 0, 0, 0, 0) cThumbJob28;
-    job->AddRef();
+    SmartP<CaptureMessage> message(new ("Graphics", 0, 0, 0, 0) CaptureMessage);
+    message->SetThumbnailID(req->m14);
+    message->SetKind(3);
+    message->SetJob(job.p);
 
-    RectID_s007b_edb0 cur;
-    cur.mPageID = -1;
-    cur.mAllocID = -1;
-    ((cRenderer*)::SP::GraphicsSystem())->GetCurrentRenderTarget(&cur);
-    job->m14 = cur.mPageID;
-    job->m18 = cur.mAllocID;
-
-    if (job->m24 != (int)(size_t)effect) {
-        effect->AddRef();
-        int old = job->m24;
-        job->m24 = (int)(size_t)effect;
-        if (old)
-            ((Ref0*)(size_t)old)->Release();
-    }
-    job->m1c = req->m08;
-    job->m20 = req->m08;
-    job->m10 = req->m10;
-    job->m0c = req->m0c;
-
-    effect->Run2(req, (cThumbJob*)job);
-
-    cMsg28* msg = new ("Graphics", 0, 0, 0, 0) cMsg28;
-    msg->AddRef();
-    msg->m08 = req->m14;
-    msg->m10 = 3;
-    msg->m18 = stage;
-
-    cThumbJobMsgEvent ev;
-    ev.a = 1; ev.b = req->m18; ev.c = false; ev.d = 0; ev.e = 0;
-    ev.id = 0x1c913db; ev.data = msg;
-    ev.f = ev.g = ev.h = ev.i = 0;
-    void* handle = effect->Queue(0, &ev);
-    GetSporeManager2()->Dispatch(handle);
-
-    msg->Release();
-    job->Release();
-    stage->Release();
-    effect->Release();
+    MsgBuf mb;
+    mb.a = 1;
+    mb.b = 0;
+    mb.flag = 1;
+    mb.d = 0;
+    mb.e = 0;
+    mb.tag = 0;
+    mb.msg = 0;
+    mb.g = 0;
+    mb.h = 0;
+    mb.i = 0;
+    mb.j = 0;
+    mb.flag = 0;
+    mb.msg = (JobMsg*)message.p;
+    mb.tag = 0x1c913db;
+    mb.b = req->m18;
+    GetSink()->Post(((IJobBase*)job.p)->GetId(), 0, &mb);
 }
 
 // @ 0x007bf610
