@@ -14,7 +14,6 @@ slices/s01080450/s01080450.cpp  ??0hkBufferedStreamWriter@@QAE@PAXHVhkBool@@@Z  
 slices/s01080450/s01080450.cpp  ??1hkBufferedStreamWriter@@UAE@XZ  01080bd0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?hkGetCurrentThreadId@@YA_KXZ  01080cc0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?getCstyleArraySize@hkClassMember@@QBEHXZ  01080cd0  /vc71 /O2 /MD /Gy /TP
-slices/s01080450/s01080450.cpp  ?setInverse@hkTransform@@QAEXABV1@@Z  01080e70  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?setMark@hkBufferedStreamReader@@UAE?AW4hkResult@@H@Z  01080790  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?equal@hkMath@@YA?AVhkBool@@MMM@Z  01080e40  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?isOk3@hkVector4@@QBE?AVhkBool@@XZ  010812b0  /vc71 /O2 /MD /Gy /TP
@@ -25,7 +24,6 @@ slices/s01080450/s01080450.cpp  ?flushBuffer@hkBufferedStreamWriter@@QAEHXZ  010
 slices/s01080450/s01080450.cpp  ?skip@hkBufferedStreamReader@@UAEHH@Z  010806e0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?setTransformedPos@hkVector4@@QAEXABVhkTransform@@ABV1@@Z  01081360  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?skip@hkStreamReader@@UAEHH@Z  010808f0  /vc71 /O2 /MD /Gy /TP
-slices/s01080450/s01080450.cpp  ?getAlignment@hkClassMember@@QBEHXZ  01080db0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?read@hkBufferedStreamReader@@UAEHPAXH@Z  01080650  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?write@hkBufferedStreamWriter@@UAEHPBXH@Z  010809a0  /vc71 /O2 /MD /Gy /TP
 slices/s01080450/s01080450.cpp  ?getSizeInBytes@hkClassMember@@QBEHXZ  01080ce0  /vc71 /O2 /MD /Gy /TP

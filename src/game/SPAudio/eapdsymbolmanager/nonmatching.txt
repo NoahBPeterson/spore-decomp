@@ -1,4 +1,2 @@
 # va  diff-bytes  reason (complete source, not byte-exact)
 00a67370 203 Hashtable::DoInsertValue: complete; rehash path + register allocation differ; flags /O2 /MD /Gy /EHsc /TP /GS- /fp:fast /arch:SSE; difftest FAIL (5/5 valid)
-009a6dd0  0  other: restored from match/slices/s009a69d0/s009a69d0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
-00a674d0  0  migrate: byte-exact in match/slices/s00a674d0/s00a674d0.cpp, not yet in src/game: check unavailable

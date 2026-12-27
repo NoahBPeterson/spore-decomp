@@ -6,6 +6,9 @@
 ../src/game/cmn/_at_01140000.cpp  ?Dtor@SndDecoder@@QAEPAXE@Z  011404f0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  _F_011405e0  011405e0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?F_01140760@@YAHXZ  01140760  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141920  01141920  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  _FUN_01141bc0  01141bc0  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
+../src/game/cmn/_at_01140000.cpp  ?ResetSlots@EALayer3Core_s01149f70@@QAEXXZ  0114ad10  /O2 /MD /Gy /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  _CombFilterReset  0114dca0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ?SetGains@CombFilter@core@audio@rw@@QAEXMMMM@Z  0114dcb0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/cmn/_at_01140000.cpp  ??0CombFilter@core@audio@rw@@QAE@XZ  0114dce0  /O2 /MD /Gy /TP /arch:SSE /Isrc/game/include

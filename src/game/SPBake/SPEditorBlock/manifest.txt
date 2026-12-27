@@ -73,6 +73,7 @@
 ../src/game/SPBake/SPEditorBlock.cpp  ?B6b0@RetailEditorBlock@@QAEXXZ  0044b6b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?HasLimb@RetailEditorBlock@@QAE_NXZ  0044b780  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?B7b0@RetailEditorBlock@@QAEXI@Z  0044b7b0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
+../src/game/SPBake/SPEditorBlock.cpp  ?FUN_0044c030@Blk_s0044_bcf0@@QAE_NXZ  0044c030  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C050@Blk_s0044_bcf0@@QAEHXZ  0044c050  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?C480@Blk_s0044_bcf0@@QAEXH@Z  0044c480  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include
 ../src/game/SPBake/SPEditorBlock.cpp  ?TransformPoint@cSPTransform@@QBEXAAUcSPVector3@@@Z  0044d4f0  /Od /Ob1 /Oi /MD /TP /arch:SSE /fp:fast /Gy /Isrc/game/include

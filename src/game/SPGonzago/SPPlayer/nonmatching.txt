@@ -5,6 +5,3 @@
 00c7a160 92 complete: AddRef-gated append of pObj->mn70 into the +0x11ac list (find then push_back, 0x10000/1 notify); equiv PASS (400 valid, 92.5% cov), register/schedule differences only flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast
 00c75ba0  0  other: moved from match/slices/s00c448a0/s00c448a0.cpp
 00c7a1f0 - other: lifted by a tool (vs2005-cpp il2c_lift), not read against the original yet, and not counted as equivalent; flags: /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS-
-00c77020  0  other: restored from match/slices/s00ba9810/s00ba9810.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00c770d0  0  other: restored from match/slices/s00c75e70/s00c75e70.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS-
-00c7c0c0  0  other: restored from match/slices/s00c7c0c0/s00c7c0c0.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

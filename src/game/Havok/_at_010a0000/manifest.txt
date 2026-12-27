@@ -8,6 +8,7 @@
 ../src/game/Havok/_at_010a0000.cpp  ?internalRemoveEntity@hkSimulationIsland_s0109_e8e0@@QAEXPAVhkEntity_s0109_f870@@@Z  010a2040  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?shouldDeactivate@hkSimulationIsland_s010a_22b0@@QAE?AVhkBool_s010a_22b0@@ABVhkStepInfo_s010a_22b0@@@Z  010a20f0  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?internalAddEntity@hkSimulationIsland_s0109_e8e0@@QAEXPAVhkEntity_s0109_f870@@@Z  010a2250  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/Havok/_at_010a0000.cpp  ??0hkHalfstepSimulation@@QAE@XZ  010a32a0  /vc71 /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?addCollisionPair@hkEntityEntityBroadPhaseListener@@UAEXABUhkBroadPhasePair@@@Z  010a3780  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?hkWorldAgentUtil_getIslandFromAgentEntry@@YAPAVhkSimulationIsland_s010a_32c0@@PAXPAV1@1@Z  010a3810  /vc71 /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/Havok/_at_010a0000.cpp  ?addAgent@hkWorldAgentUtil@@SAPAUhkAgentNnEntry@@PAVhkLinkedCollidable@@0ABUhkProcessCollisionInput@@@Z  010a3920  /vc71 /O2 /MD /Gy /TP /Isrc/game/include

@@ -1,3 +1,2 @@
 # slice s01190840 nonmatching functions (complete semantics, not byte-exact)
 007ebfd0 154 eastl hashtable operator[] - find/insert inlining differs: on a miss retail builds a pair with an empty list (a temporary list, the pair copy, insert(&res, &pair), then both destructors), the source inserts a key-only pair. 2026-12-03 repair: the marker names the decorated symbol (operator names do not bind otherwise) and it is declared __declspec(noinline), so callers call it as retail; retail has no security cookie, hence /GS-. The equiv PASS (514 valid inputs) predates the repair. flags: /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE2
-007eb3b0  0  other: restored from match/slices/s007ea440/s007ea440.cpp; flags: /O2 /MD /Gy /TP /arch:SSE /fp:fast

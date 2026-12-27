@@ -77,6 +77,7 @@
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b1fc00  00b1fc00  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b20570@@YA_NPAUVSink@@PAPAUVObj3@@@Z  00b20570  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b236c0@@YAXPAUOwner@@PAUSrc@@@Z  00b236c0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b267f0@8  00b267f0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  _FUN_00b2a390  00b2a390  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?FUN_00b2fa60@COps_s00b2_fa60@@QAEPAHXZ  00b2fa60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/SmallFunctions.cpp  ?SetMode@TerrainCursor_s00b2_fba0@@QAEXH@Z  00b2fba0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

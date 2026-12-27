@@ -27,12 +27,15 @@
 ../src/game/SPGonzago/_at_00b20000.cpp  ?Apply@StageManagerCe0@s00b29820@@QAEXI@Z  00b2a750  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?FUN_00b2a880@s00b29820@@YA?AUSgIter@1@U21@0USgIdPred@1@@Z  00b2a880  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?ConstructFill@s00b2a8d0@@YGXPAUcAbilityRecord_s00b2a8d0@1@0@Z  00b2a8d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?CopyAddRef@s00b2a8d0@@YAXPAUAutoRef_s00b2a8d0@1@IPBU21@@Z  00b2ac90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?PromoteHeap_b2ada0@s00b2a8d0@@YAXPAUDistRef_s00b2a8d0@1@HHU21@UDistCmp_s00b2a8d0@1@@Z  00b2ada0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?SwapRefs@s00b2a8d0@@YAXPAUAutoRef_s00b2a8d0@1@0@Z  00b2af00  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?FindObject@s00b2a8d0@@YA?AUObjectIterator_s00b2a8d0@1@PAUObjectMap_s00b2a8d0@1@II@Z  00b2af80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ??0cAbilityRecord_s00b2a8d0@s00b2a8d0@@QAE@ABU01@@Z  00b2aff0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ??4cAbilityRecord_s00b2a8d0@s00b2a8d0@@QAEAAU01@ABU01@@Z  00b2b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?HashTableDistance@s00b2a8d0@@YAHUHashTableIterator_s00b2a8d0@1@0@Z  00b2b6a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  @FUN_00b2b6d0@16  00b2b6d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00b20000.cpp  ?CopyConstructRange@s00b2a8d0@@YAPAUcAbilityRecord_s00b2a8d0@1@PBU21@0PAU21@@Z  00b2b7c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?AssignRange@s00b2a8d0@@YAPAUcAbilityRecord_s00b2a8d0@1@PAU21@00@Z  00b2b830  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?AdjustHeap_b2b8a0@s00b2a8d0@@YAXPAUDistRef_s00b2a8d0@1@HHHU21@UDistCmp_s00b2a8d0@1@@Z  00b2b8a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00b20000.cpp  ?CopyDistributionRecordsBackward_s00b2ba70@s00b2a8d0@@YAPAUDistributionRecord_s00b2b8a0@1@PAU21@00@Z  00b2ba70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include

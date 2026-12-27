@@ -5,6 +5,7 @@
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Fn009505c0@@YAHPAXPAD@Z  009505c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Fn00950610@@YIHPAH@Z  00950610  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?GetSessionName@Sock@@QAEDPAX@Z  00950920  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/UTFSpore_Win32/SSLSocket.cpp  ?StreamSSLSocket_SaveClientSession@@YIDPAX@Z  00950a20  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?SetStr@Sock@@QAEXPAD@Z  00950ad0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Fn00950280@@YIDPAX@Z  00950280  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/UTFSpore_Win32/SSLSocket.cpp  ?Accept@Sock@@QAEDHHH@Z  009503c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
