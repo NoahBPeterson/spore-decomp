@@ -26,3 +26,4 @@
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?OnMouseDown@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE_NHMMH@Z  005b8690  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?RepinBlocks@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAE_NXZ  005b8950  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?GenerateLimbs@cSPEditorManipulationSpineResize_s005b_85d0@SP@@QAEXPAVIMessageManager@2@@Z  005b8da0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEditors/SPEditorManipulationSpineResize.cpp  ?RepinSimple@cSPEditorManipulationSpineResize@SP@@QAEXXZ  005b7cf0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

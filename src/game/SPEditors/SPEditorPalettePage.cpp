@@ -13,6 +13,7 @@
 #include "cSPUILayout.h"
 #include "cSPUITooltipWinProc.h"
 #include "SP/cString.h"
+#include "eastl/wide_string.h"
 #include "EA/Variant.h"
 #include "SP/PropertyHelpers.h"
 #include <new>
@@ -23,9 +24,6 @@
 #include "SP/Accessor.h"
 #include "SP/cIPropertyManager.h"
 #include "SP/PropertyHelpers.h"
-struct WideStr {  // defined in UTFSpore_Win32/EAInifile.cpp
-    void DeallocateSelf();  // 0x00933960
-};
 namespace SP { class cPropertyList; }
 namespace SP { bool GetPropertyAsKeyInstance(SP::cPropertyList const*, unsigned int, unsigned int*); }  // 0x006a12a0
 struct IPropertyMap;
@@ -56,7 +54,18 @@ class AutoRefCount_s005c_7500 {
     }
     return *this;
   }
-  AutoRefCount_s005c_7500& operator=(const AutoRefCount_s005c_7500& x);  // 0x005766e0 (out of line)
+  __declspec(noinline) AutoRefCount_s005c_7500& operator=(const AutoRefCount_s005c_7500& x) {  // 0x005766e0
+    T* const pNew = x.mpObject;
+    T* const pOld = mpObject;
+    if (pNew != pOld) {
+      if (pNew)
+        pNew->AddRef();
+      mpObject = pNew;
+      if (pOld)
+        pOld->Release();
+    }
+    return *this;
+  }
   T*& AsOutParam() {
     if (mpObject) {
       T* const p = mpObject;
@@ -117,18 +126,6 @@ class sp_vector0 {
 }
 namespace eastl {
 }
-extern wchar_t gEmptyString16[];  // 0x01667bac
-namespace eastl {
-class wstring {
- public:
-  wchar_t* mpBegin;
-  wchar_t* mpEnd;
-  wchar_t* mpCapacity;
-  wstring()
-      : mpBegin(::gEmptyString16), mpEnd(::gEmptyString16), mpCapacity(::gEmptyString16 + 1) {}
-  ~wstring() { ((WideStr*)this)->DeallocateSelf(); }
-};
-}
 namespace EA {
 template <class T>
 const T& min(const T& a, const T& b) {
@@ -142,7 +139,7 @@ class IManager {
   PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10) PV(11) PV(12)
   PV(13) PV(14) PV(15) PV(16) PV(17) PV(18) PV(19) PV(20) PV(21) PV(22) PV(23)
   PV(24) PV(25) PV(26) PV(27) PV(28) PV(29) PV(30)
-  virtual void GetKeyName(const Key_s005c_7500& key, eastl::wstring* out);  // +0x7c
+  virtual void GetKeyName(const Key_s005c_7500& key, eastl::basic_string<wchar_t, eastl::allocator>* out);  // +0x7c
 };
 }
 }
@@ -363,82 +360,70 @@ void cSPPalettePage_s005c_7500::ProcessPagePart(const EA::ResourceMan::Key_s005c
   EA::AutoRefCount<SP::cPropertyList> propList;
   SP::PropertyManager()->GetPropertyList(moduleName.mInstance, moduleName.mGroup,
                                          propList.AsPPTypeParam());
-  if (propList.mpObject == 0)
-    return;
-
-  uint32_t keyInst;
-  if (!SP::GetPropertyAsKeyInstance(propList.mpObject, 0x1f7d3cf3, &keyInst)) {
-    eastl::wstring name;
-    EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-  }
-  if (keyInst != pageName.mInstance)
-    return;
-
-  uint32_t keyCount = 0;
-  int rowCount = 0;
-  int colCount = 0;
-  void* keyData = 0;
-  int* rowData = 0;
-  int* colData = 0;
-  int propInt = 0;
-
-  GetPropertyAsKeyArray(propList.mpObject, 0xeeead734, &keyCount, &keyData);
-  SP::GetPropertyAsInt32Array(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
-  SP::GetPropertyAsInt32Array(propList.mpObject, 0x22c47931, &colCount, &colData);
-  if (*(int*)(*(char**)(*(char**)&SP::sAppProperties + 0x3c) + 0x118) != 0)
-    TryGetUIntProperty((IPropertyMap*)propList.mpObject, 0x5383435, (unsigned int*)&propInt);
-
-  if (keyCount != rowCount) {
-    eastl::wstring name;
-    EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-    keyCount = EA::min(keyCount, (uint32_t)rowCount);
-  }
-  if (keyCount != colCount) {
-    eastl::wstring name;
-    EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-    keyCount = EA::min(keyCount, (uint32_t)colCount);
-  }
-
-  for (int i = 0; i < (int)keyCount; i++) {
-    int row = ((int*)rowData)[i];
-    int col = ((int*)colData)[i];
-    if (row < 0 || row >= mnNumRows) {
-      eastl::wstring name;
+  if (propList.mpObject) {
+    uint32_t keyInst;
+    if (!SP::GetPropertyAsKeyInstance(propList.mpObject, 0x1f7d3cf3, &keyInst)) {
+      eastl::wide_string name;
       EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-      continue;
     }
-    if (col < 0 || col >= mnNumColumns) {
-      eastl::wstring name;
-      EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-      continue;
-    }
-    int index = mnNumRows * col + row;
-    cSPPaletteItem_s005c_7500* oldItem = mItems.mpBegin[index].mpObject;
-    if (oldItem != 0) {
-      oldItem->AddRef();
-      if (oldItem->mIndex >= propInt) {
-        if (oldItem->mIndex == propInt) {
-          eastl::wstring name;
-          EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
-        }
-        oldItem->Release();
-        continue;
+    // Retail compares keyInst even when the property is missing and nothing was written to it.
+    if (keyInst == pageName.mInstance) {
+      int rowCount = 0;
+      int colCount = 0;
+      int keyCount = 0;
+      EA::ResourceMan::Key_s005c_7500* keyData = 0;
+      int* rowData = 0;
+      int* colData = 0;
+      int propInt = 0;
+
+      GetPropertyAsKeyArray(propList.mpObject, 0xeeead734, (uint32_t*)&keyCount, (void**)&keyData);
+      SP::GetPropertyAsInt32Array(propList.mpObject, 0xf8e99c4f, &rowCount, &rowData);
+      SP::GetPropertyAsInt32Array(propList.mpObject, 0x22c47931, &colCount, &colData);
+      if (*(int*)(*(char**)(*(char**)&SP::sAppProperties + 0x3c) + 0x118) != 0)
+        TryGetUIntProperty((IPropertyMap*)propList.mpObject, 0x5383435, (unsigned int*)&propInt);
+
+      if (keyCount != rowCount) {
+        eastl::wide_string name;
+        EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
+        keyCount = EA::min(keyCount, rowCount);
       }
-    }
-    {
-      AutoRefCount_s005c_7500<cSPPaletteItem_s005c_7500> item(new ("Editor", 0, 0, 0, 0) cSPPaletteItem_s005c_7500());
-      if (item.mpObject != 0) {
-        if (item->Init(((const EA::ResourceMan::Key_s005c_7500*)keyData)[i], propInt,
-                       thumbnailGroupID))
-          mItems.mpBegin[index] = item;
-        else {
-          eastl::wstring name;
+      if (keyCount != colCount) {
+        eastl::wide_string name;
+        EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
+        keyCount = EA::min(keyCount, colCount);
+      }
+
+      for (int i = 0; i < keyCount; ++i) {
+        int row = rowData[i];
+        int col = colData[i];
+        if (row < 0 || row >= mnNumRows) {
+          eastl::wide_string name;
           EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
+        } else if (col < 0 || col >= mnNumColumns) {
+          eastl::wide_string name;
+          EA::ResourceMan::GetManager()->GetKeyName(moduleName, &name);
+        } else {
+          int index = mnNumRows * col + row;
+          AutoRefCount_s005c_7500<cSPPaletteItem_s005c_7500> oldItem(mItems.mpBegin[index]);
+          if (oldItem.mpObject && oldItem->mIndex >= propInt) {
+            if (oldItem->mIndex == propInt) {
+              eastl::wide_string name;
+              EA::ResourceMan::GetManager()->GetKeyName(pageName, &name);
+            }
+            continue;
+          }
+          AutoRefCount_s005c_7500<cSPPaletteItem_s005c_7500> item(new ("Editor", 0, 0, 0, 0) cSPPaletteItem_s005c_7500());
+          if (item.mpObject) {
+            if (item->Init(keyData[i], propInt, thumbnailGroupID)) {
+              mItems.mpBegin[index] = item;
+            } else {
+              eastl::wide_string name;
+              EA::ResourceMan::GetManager()->GetKeyName(pageName, &name);
+            }
+          }
         }
       }
     }
-    if (oldItem != 0)
-      oldItem->Release();
   }
 }
 }  // namespace SP

@@ -42,3 +42,4 @@
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Update@cHierGrid@SP@@QAEXHMABUcSPVector3@@@Z  00703b60  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Add@cHierGrid@SP@@QAEHMABUcSPVector3@@PAX@Z  00703d50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?Clear@cHierGrid@SP@@QAEPAXH@Z  00702af0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsHierGrid.cpp  ?BoxRangeQueryFlat@cHierGrid@SP@@QAEXABUcSPVector3@@0@Z  00701a00  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

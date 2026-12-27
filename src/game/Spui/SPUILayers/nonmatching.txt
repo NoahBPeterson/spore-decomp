@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-0080e270 838 complete; WEAK equiv (10% coverage); renderer/camera-state field layout and float->int rounding (cvtss2si) codegen differ flags: /O2 /MD /Gy /EHsc /TP /arch:SSE2 /fp:fast

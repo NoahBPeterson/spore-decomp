@@ -727,6 +727,47 @@ extern "C" float* FUN_007dcb00(float* out, const float* a, const float* b) throw
     return out;
 }
 
+struct CopiedVector : public RwVector3 {
+    CopiedVector(const RwVector3& v) { x = v.x; (*this)[1] = v.y; z = v.z; }
+};
+static __forceinline float DotProduct(const RwVector3& a, const RwVector3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static __forceinline cSPVector3 Sum(const RwVector3& a, const RwVector3& b) { return cSPVector3(a.x + b.x, a.y + b.y, a.z + b.z); }
+static __forceinline RwVector3 ScaledValue(RwVector3 v, float s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+static __forceinline cSPVector3 ScaledByRef(RwVector3 v, const float& s) { return cSPVector3(v.x * s, v.y * s, v.z * s); }
+// s is the left factor of the x component: that order is in the bytes.
+static __forceinline cSPVector3 ScaledLeft(RwVector3 v, float s)
+{
+    RwVector3 r;
+    r.x = s * v.x;
+    r.y = v.y * s;
+    r.z = v.z * s;
+    return r;
+}
+static __forceinline RwVector3 UnitVector(CopiedVector v) { return ScaledValue(v, 1.0f / sqrtf(v.x * v.x + v.y * v.y + v.z * v.z + 1e-8f)); }
+static __forceinline cSPVector3 CrossProductByRef(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+static __forceinline RwVector3 ImaginaryPart(const Quaternion& q)
+{
+    RwVector3 v;
+    v.x = q.x;
+    v.y = q.y;
+    v.z = q.z;
+    return v;
+}
+struct ComposedQuaternion : public Quaternion {
+    ComposedQuaternion(const RwVector3& v, float s) { x = v.x; y = v.y; z = v.z; w = s; }
+};
+// The product a * b (b is applied first).
+static __forceinline ComposedQuaternion Composed(const Quaternion& b, const Quaternion& a)
+{
+    const RwVector3 bv = ImaginaryPart(b), av = ImaginaryPart(a);
+    return ComposedQuaternion(Sum(Sum(ScaledByRef(bv, a.w), ScaledLeft(av, b.w)), CrossProduct(av, bv)), a.w * b.w - DotProduct(av, bv));
+}
+
+// The camera sits on a cone around the subject: `distance` along the slope, turned by the heading. It looks at the subject,
+// and the relative orientation is applied on top.
 // @ 0x007dcc30
 void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve(cSPVector3* position, Quaternion* orientation, float distance, bool flag) const
 {
@@ -740,47 +781,35 @@ void cSmoothCameraController::ViewerPositionAndOrientationFromDistanceAlongCurve
         float param = flag ? mBufferedPitchParam.mCurrent : mBufferedPitchParam.mTarget;
         slope = tanf(pitchMin + (pitchMax - pitchMin) * param);
     }
-    distance = distance / sqrtf(slope * slope + 1.0f);
+    const float horizontal = distance / sqrtf(slope * slope + 1.0f);
 
-    const cSPVector3& subject = flag ? mBufferedSubjectPosition.mCurrent : mBufferedSubjectPosition.mTarget;
-    float cx = mxyzSubjectOffset.x + subject.x;
-    float cy = mxyzSubjectOffset.y + subject.y;
-    float cz = mxyzSubjectOffset.z + subject.z;
-    float heading = flag ? mBufferedHeading.mCurrent : mBufferedHeading.mTarget;
-    float angle = mHeadingRelative + heading;
+    const cSPVector3 subject = flag ? mBufferedSubjectPosition.mCurrent : mBufferedSubjectPosition.mTarget;
+    cSPVector3 target(mxyzSubjectOffset.x + subject.x, mxyzSubjectOffset.y + subject.y, mxyzSubjectOffset.z + subject.z);
+    const float heading = flag ? mBufferedHeading.mCurrent : mBufferedHeading.mTarget;
 
-    position->x = cx + distance * cosf(angle);
-    position->z = cz + distance * slope;
-    position->y = cy + distance * sinf(angle);
+    (*position)[0] = target.x + horizontal * cosf(mHeadingRelative + heading);
+    position->y = target[1] + horizontal * sinf(mHeadingRelative + heading);
+    (*position)[2] = target[2] + horizontal * slope;
 
     // look direction from the camera to the subject
-    float fx = cx - position->x;
-    float fy = cy - position->y;
-    float fz = cz - position->z;
-    float inv = 1.0f / sqrtf(fy * fy + fz * fz + fx * fx + g_13ec4b8);
-    fx *= inv; fy *= inv; fz *= inv;
+    rw::math::fpu::Matrix33Template<float, 0> basis;
+    const float dz = target.z - position->z;
+    const cSPVector3 difference(target.x - position->x, target.y - position->y, dz);
+    cSPVector3 view(difference);
+    const cSPVector3 forward = UnitVector(view);
+    basis.yAxis = forward;
+    const cSPVector3 right = UnitVector(cSPVector3(forward.y, -forward.x, 0.0f));   // forward x (0, 0, 1)
+    basis.xAxis = right;
+    const cSPVector3 up = CrossProductByRef(right, forward);
+    basis.zAxis = (const RwVector3&)up;
 
-    float inv2 = 1.0f / sqrtf(fx * fx + fy * fy);
-    float rx = fy * inv2;
-    float ry = -fx * inv2;
-    float rz = inv2 * g_1485378;
-
-    Matrix3 m;
-    m.m[0] = rx; m.m[1] = ry; m.m[2] = rz;
-    m.m[3] = fx; m.m[4] = fy; m.m[5] = fz;
-    m.m[6] = ry * fz - rz * fy;
-    m.m[7] = rz * fx - fz * rx;
-    m.m[8] = fy * rx - ry * fx;
-
-    Quaternion tmp;
-    const Quaternion* q = rw::math::fpu::QuaternionFromMatrix33<float, 0>(&tmp, (const rw::math::fpu::Matrix33Template<float, 0>*)&m, 0.0f);
-    const Quaternion& r = mRelativeOrientation.mCurrent;
-    Quaternion out;
-    out.x = (q->x * r.w + q->w * r.x) + (r.y * q->z - r.z * q->y);
-    out.y = (q->y * r.w + r.y * q->w) + (r.z * q->x - q->z * r.x);
-    out.z = (q->z * r.w + r.z * q->w) + (q->y * r.x - r.y * q->x);
-    out.w = r.w * q->w - ((r.z * q->z + r.y * q->y) + r.x * q->x);
-    *orientation = out;
+    Quaternion rotation;
+    const ComposedQuaternion result = Composed(*rw::math::fpu::QuaternionFromMatrix33<float, 0>(&rotation, &basis, 0.0f),
+                                               mRelativeOrientation.mCurrent);
+    orientation->x = result.x;
+    orientation->y = result.y;
+    orientation->z = result.z;
+    orientation->w = result.w;
 }
 
 // the message words are copied bit for bit (retail uses integer moves, not x87 loads)

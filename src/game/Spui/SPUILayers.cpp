@@ -885,96 +885,107 @@ void LayeredObject::CameraLocZoom(float* outVec3, float* outZoom)
     *outZoom = sqrtf((dx * dx + dz * dz) + dy * dy) * 1.8f;
 }
 
+struct ModelColor {
+    float r, g, b;
+    ModelColor(float red, float green, float blue) : r(red), g(green), b(blue) {}
+};
+struct CopiedRect : RectT<float> {
+    CopiedRect(const RectT<float>& r) { mLeft = r.mLeft; mTop = r.mTop; mRight = r.mRight; mBottom = r.mBottom; }
+};
+struct PlainVector { float x, y, z; };
+typedef rw::math::fpu::Vector3Template<float, 0> RwVector;
+
+static __forceinline uint8_t ModelFlag(const RetailMWModel* model, unsigned bit) { return (uint8_t)(model->mFlags >> bit) & 1; }
+static __forceinline float RectWidth(const RectT<float>& r) { return r.mRight - r.mLeft; }
+static __forceinline float RectHeight(const RectT<float>& r) { return r.mBottom - r.mTop; }
+static __forceinline RetailMWModel** NextModel(RetailMWModel**& it) { RetailMWModel** const old = it; ++it; return old; }
+static __forceinline cSPVector3 ScaledAxis(RwVector v, float s) { return cSPVector3(s * v.x, s * v.y, s * v.z); }
+static __forceinline cSPVector3 Difference(cSPVector3 a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline void SetTransformTranslation(cSPTransform& t, cSPVector3 v)
+{
+    (PlainVector&)t.mTranslation = (const PlainVector&)v;
+    t.mFlags |= cSPTransform::kHasTranslation;
+    ++t.mModificationCount;
+}
+
 // @ 0x0080e270
 bool LayeredObject::RenderBegin(int id)
 {
-    if (!mpWindow) return false;
+    const EA::AutoRefCount<EA::UTFWin::IWindow>& window = (const EA::AutoRefCount<EA::UTFWin::IWindow>&)mpWindow;
+    if (window.get() == 0) return false;
     if (GetLayerId() != id) return false;
     RetailMWModel** it = mModels.mpBegin;
-    RetailMWModel** end = mModels.mpEnd;
+    RetailMWModel** const end = mModels.mpEnd;
     if (it == end) return false;
-    if (!WalkAll((UIWindowInterface *)mpWindow)) return false;
+    if (!WalkAll((UIWindowInterface*)window.get())) return false;
 
-    float cb = 0.0f, cg = 0.0f, cr = 0.0f, ca = 0.0f;
-    if (mbApplyWindowColor) {
-        uint32_t c = mpWindow->GetShadeColor();
-        const float k = 0.0039215689f;
-        cb = ((c >> 16) & 0xff) * k;
-        cg = ((c >> 8) & 0xff) * k;
-        cr = (c & 0xff) * k;
-        ca = (c >> 24) * k;
+    {
+        // Set and read only while mbApplyWindowColor is on; retail leaves them unset otherwise.
+        float red, green, blue, alpha;
+        if (mbApplyWindowColor) {
+            const uint32_t color = window->GetShadeColor();
+            alpha = (int)(color >> 24) * (1.0f / 255.0f);
+            red = (uint8_t)(color >> 16) * (1.0f / 255.0f);
+            green = (uint8_t)(color >> 8) * (1.0f / 255.0f);
+            blue = (uint8_t)color * (1.0f / 255.0f);
+        }
+
+        do {
+            RetailMWModel* const model = *NextModel(it);
+            const uint32_t group = SP::ModelManager()->GetModelGroup(0x32fab27, 0);
+            if (group < 64)
+                model->mGroups[group >> 5] |= 1u << (group & 0x1f);
+            if (mbApplyWindowColor) {
+                if (const bool visible = ModelFlag(model, 1)) {
+                    *(ModelColor*)&model->mColorB = ModelColor(red, green, blue);
+                    model->mColorA = alpha;
+                }
+            }
+        } while (it != end);
     }
 
-    for (; it != end; ++it) {
-        RetailMWModel* obj = *it;
-        uint32_t idx = SP::ModelManager()->GetModelGroup(0x32fab27, 0);
-        if (idx < 0x40) {
-            obj->mGroups[idx >> 5] |= 1u << (idx & 0x1f);
+    if (mbAutoUpdate || mbOnlyUpdateViewport) {
+        bool changed;
+        {
+            const CopiedRect rect(window->GetPhysicalArea());
+            const EA::Point2DT<float>& topLeft = window->WindowToScreen(EA::Point2DT<float>(0.0f, 0.0f));
+            const EA::Point2DT<float>& bottomRight = window->WindowToScreen(EA::Point2DT<float>(RectWidth(rect), RectHeight(rect)));
+
+            changed = (char)PointsDiffer((float*)&topLeft, &mLastRect.mLeft) || (char)PointsDiffer((float*)&bottomRight, &mLastRect.mRight);
+            *(EA::Point2DT<float>*)&mLastRect.mLeft = topLeft;
+            *(EA::Point2DT<float>*)&mLastRect.mRight = bottomRight;
         }
-        if (mbApplyWindowColor) {
-            if (obj->mFlags & 2) {
-                obj->mColorB = cb;
-                obj->mColorG = cg;
-                obj->mColorR = cr;
-                obj->mColorA = ca;
+        if (mLastRect.mLeft >= mLastRect.mRight || mLastRect.mTop >= mLastRect.mBottom)
+            return false;
+
+        RectT<float> screen;
+        SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&screen);
+        if (mLastRect.mRight < 0.0f || mLastRect.mBottom < 0.0f || mLastRect.mLeft > screen.mRight - screen.mLeft
+            || mLastRect.mTop > screen.mBottom - screen.mTop)
+            return false;
+
+        if (changed) {
+            const float width = mLastRect.mRight - mLastRect.mLeft;
+            const float height = mLastRect.mBottom - mLastRect.mTop;
+            const int w = SseRoundToInt(width);
+            const int h = SseRoundToInt(height);
+            mpViewer->SetViewport(SseRoundToInt(mLastRect.mLeft), SseRoundToInt(mLastRect.mTop), SseRoundToInt(width), SseRoundToInt(height));
+            mpViewer->SetAspectRatio((float)w / (float)h);
+            if (!mbOnlyUpdateViewport) {
+                mpViewer->SetViewAngleY(50.0f);
+                mpViewer->SetNearClip(0.01f);
+
+                float zoom;
+                cSPVector3 location;
+                CameraLocZoom(&location.x, &zoom);
+                cSPTransform transform;
+                mpViewer->GetTransform(&transform);
+                location = Difference(location, ScaledAxis(transform.mRotation.yAxis, zoom));
+                SetTransformTranslation(transform, location);
+                mpViewer->SetBasisPtr(&transform);
             }
         }
     }
-
-    if (!mbAutoUpdate && !mbOnlyUpdateViewport) return true;
-
-    const RectT<float>* wr = mpWindow->GetPhysicalArea();
-    float rx0 = wr->mLeft, ry0 = wr->mTop, rx1 = wr->mRight, ry1 = wr->mBottom;
-
-    Vec2f p0, p1;
-    mpWindow->WindowToScreen(&p0, Vec2f(0.0f, 0.0f));
-    mpWindow->WindowToScreen(&p1, Vec2f(rx1 - rx0, ry1 - ry0));
-
-    bool changed = PointsDiffer(&p0.x, &mLastRect.mLeft) != 0
-                || PointsDiffer(&p1.x, &mLastRect.mRight) != 0;
-
-    mLastRect.mLeft = p0.x;
-    mLastRect.mTop = p0.y;
-    mLastRect.mRight = p1.x;
-    mLastRect.mBottom = p1.y;
-    if (mLastRect.mLeft >= mLastRect.mRight) return false;
-    if (mLastRect.mTop >= mLastRect.mBottom) return false;
-
-    RectT<float> vp;
-    SPUIHelpers_GetMainWindowArea((WindowAreaVec4*)&vp);
-    if (0.0f > mLastRect.mRight) return false;
-    if (0.0f > mLastRect.mBottom) return false;
-    if (mLastRect.mLeft > vp.mRight - vp.mLeft) return false;
-    if (mLastRect.mTop > vp.mBottom - vp.mTop) return false;
-
-    if (!changed) return true;
-
-    int iw = mLastRect.mRight - mLastRect.mLeft;
-    int ih = mLastRect.mBottom - mLastRect.mTop;
-    int ix = mLastRect.mLeft;
-    int iy = mLastRect.mTop;
-
-    mpViewer->SetViewport(ix, iy, iw, ih);
-    float fw = iw;
-    float fh = ih;
-    mpViewer->SetAspectRatio(fw / fh);
-    if (mbOnlyUpdateViewport) return true;
-
-    mpViewer->SetViewAngleY(50.0f);
-    mpViewer->SetNearClip(0.01f);
-
-    float camPos[3];
-    float zoom;
-    CameraLocZoom(camPos, &zoom);
-
-    cSPTransform cs;
-    mpViewer->GetTransform(&cs);
-    cs.mFlags |= 4;
-    ++cs.mModificationCount;
-    cs.mTranslation.x = camPos[0] - zoom * cs.mRotation.yAxis.x;
-    cs.mTranslation.y = camPos[1] - zoom * cs.mRotation.yAxis.y;
-    cs.mTranslation.z = camPos[2] - zoom * cs.mRotation.yAxis.z;
-    mpViewer->SetBasisPtr(&cs);
     return true;
 }
 

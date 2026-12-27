@@ -78,6 +78,7 @@ struct Vec3_s00455c50;
 float Dot3(const Vec3_s00455c50* a, const Vec3_s00455c50* b);                        // 0x00455cc0
 cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* in);        // 0x00436ce0
 cSPVector3* __cdecl Cross(cSPVector3* out, const cSPVector3* a, const cSPVector3* b); // 0x0044e460
+typedef cSPVector3* (*Vec3CrossFn)(cSPVector3*, const cSPVector3*, const cSPVector3*);
 typedef cSPVector3* (*Vec3NormalizeFn)(cSPVector3*, const cSPVector3*);
 namespace SP { rw::math::fpu::Vector3Template<float, 0>* normalized_safe(rw::math::fpu::Vector3Template<float, 0>* out, const rw::math::fpu::Vector3Template<float, 0>* v); }   // 0x00449c20
 typedef rw::math::fpu::Vector3Template<float, 0>* (*Vec3NormalizeSafeFn)(rw::math::fpu::Vector3Template<float, 0>*, const rw::math::fpu::Vector3Template<float, 0>*);
@@ -3151,6 +3152,8 @@ struct cSPMatrix3_s0049_c210 : Matrix33T_s0049_c210 {
 };
 struct cSPMatrix3Local {
     cSPVector3_s0049_c210 rows[3];
+    cSPVector3_s0049_c210& operator[](int i) { return rows[i]; }
+    const cSPVector3_s0049_c210& operator[](int i) const { return rows[i]; }
     cSPMatrix3Local();                                               // @ 0x402ab0
     operator const cSPMatrix3_s0049_c210&() const { return *(const cSPMatrix3_s0049_c210*)this; }
 };
@@ -3255,9 +3258,6 @@ struct cSPEditorModel;
 }
 }
 
-__forceinline cSPVector3_s0049_c210* NegateVec(cSPVector3_s0049_c210* out, const cSPVector3_s0049_c210* in) { return SameFunction<cSPVector3_s0049_c210* (*)(cSPVector3_s0049_c210*, const cSPVector3_s0049_c210*)>(static_cast<Vec3NegFn>(&rw::math::fpu::operator-))(out, in); }   // @ 0x422020
-__forceinline cSPVector3_s0049_c210* NormalizedSafe(cSPVector3_s0049_c210* out, const cSPVector3_s0049_c210* in) { return SameFunction<cSPVector3_s0049_c210* (*)(cSPVector3_s0049_c210*, const cSPVector3_s0049_c210*)>(static_cast<Vec3NormalizeSafeFn>(&::SP::normalized_safe))(out, in); }   // @ 0x449c20
-cSPVector3_s0049_c210* CrossVec(cSPVector3_s0049_c210* out, const cSPVector3_s0049_c210* a, const cSPVector3_s0049_c210* b);   // @ 0x44e460
 bool IsNAN_481f00(const float* v);   // @ 0x481f00
 void BuildOrientation_4a89e0(cSPMatrix3_s0049_c210* out, const cSPVector3_s0049_c210* fwd, const cSPVector3_s0049_c210* up);   // @ 0x4a89e0
 #define g_15d63a8 (*(cSPMatrix3_s0049_c210*)&g_DefaultMatrix)
@@ -12238,61 +12238,58 @@ Matrix3_s0049_b340 GetOrientationFromNormal(Block_s005ab7a0* block, LimbVectorDa
 
 static inline float AbsC210(float v) { return (float)fabs(v); }
 
-// @ 0x0049c210
+typedef cSPVector3 (*NegateFn_s0049_c210)(const cSPVector3_s0049_c210&);
+typedef cSPVector3_s0049_c210 (*NormalizeFn_s0049_c210)(const cSPVector3_s0049_c210&);
+typedef cSPVector3_s0049_c210 (*CrossFn_s0049_c210)(const cSPVector3_s0049_c210&, const cSPVector3_s0049_c210&);
+#define NegatedC210 SameFunction<NegateFn_s0049_c210>(static_cast<Vec3NegFn>(&rw::math::fpu::operator-))
+#define NormalizedC210 SameFunction<NormalizeFn_s0049_c210>(static_cast<Vec3NormalizeSafeFn>(&::SP::normalized_safe))
+#define CrossC210 SameFunction<CrossFn_s0049_c210>(static_cast<Vec3CrossFn>(&::Cross))
 namespace SP { namespace EditorUtils {
-static inline cSPVector3_s0049_c210& RowOfC210(void* base, int i) { return ((cSPVector3_s0049_c210*)base)[i]; }
-cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s0049_c210* block, float x, float y, float z)
+inline float Dot(const cSPVector3_s0049_c210& a, const cSPVector3_s0049_c210& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// The orientation a block gets on a surface with this normal; a rigblock standing on the ground keeps the direction it was
+// facing in its rest pose.
+// @ 0x0049c210
+cSPMatrix3_s0049_c210* FUN_49c210(cSPMatrix3_s0049_c210* out, cSPEditorBlock_s0049_c210* block, cSPVector3_s0049_c210 normal)
 {
-    if (!block) {
+    if (block == 0) {
         out->Assign(g_15d63a8);
         return out;
     }
-    if (!block->F_43c510()) {
+    if (block->F_43c510()) {
+        float dot = Dot(normal, kUp);
+        if (AbsC210(1.0f - AbsC210(dot)) < g_13ef4bc) {
+            cSPMatrix3Local rot;
+            cSPVector3_s0049_c210 fwd, right, newUp;
+            if (AbsC210(1.0f - dot) < g_13ef4bc)
+                right = NegatedC210(kUp);
+            else
+                right = kUp;
+            fwd = ((const cSPMatrix3Local&)block->mRestPose)[0];
+            fwd[2] = g_1485378;
+            fwd = NormalizedC210(fwd);
+            if (Dot(fwd, fwd) > g_13ec4b4) {
+                newUp = CrossC210(fwd, right);
+            } else {
+                newUp = ((const cSPMatrix3Local&)block->mRestPose)[2];
+                newUp[2] = g_1485378;
+                newUp = NormalizedC210(newUp);
+                fwd = NormalizedC210(CrossC210(right, newUp));
+            }
+            ScratchSlots<10>();
+            rot[0] = fwd;
+            rot[1] = right;
+            rot[2] = newUp;
+            if (!IsNAN_481f00(&fwd.x) && !IsNAN_481f00(&right.x) && !IsNAN_481f00(&newUp.x)) {
+                out->Assign(rot);
+                return out;
+            }
+        }
+        BuildOrientation_4a89e0(out, (cSPVector3_s0049_c210*)&normal, (cSPVector3_s0049_c210*)&g_15d6324);
+        return out;
+    } else {
         out->Copy449cc0(block->mOrientation);
         return out;
     }
-    cSPVector3_s0049_c210& normal = *(cSPVector3_s0049_c210*)&x;
-    float d = x * kUp.x + y * kUp.y + z * kUp.z;
-    float ad = AbsC210(d);
-    float off = AbsC210(1.0f - ad);
-    if (g_13ef4bc > off) {
-        cSPMatrix3Local m;
-        cSPVector3_s0049_c210 right;
-        float off2 = AbsC210(1.0f - d);
-        if (g_13ef4bc > off2) {
-            cSPVector3_s0049_c210 negUp;
-            right = *NegateVec(&negUp, (cSPVector3_s0049_c210*)&g_15d6324);
-        } else {
-            right = kUp;
-        }
-        cSPVector3_s0049_c210 fwd = RowOfC210(&block->mRestPose, 0);
-        fwd[2] = g_1485378;
-        cSPVector3_s0049_c210 tmp1;
-        fwd = *NormalizedSafe(&tmp1, &fwd);
-        cSPVector3_s0049_c210 up;
-        float lenSq = fwd.z * fwd.z + fwd.y * fwd.y + fwd.x * fwd.x;
-        if (lenSq > g_13ec4b4) {
-            cSPVector3_s0049_c210 tmp2;
-            up = *CrossVec(&tmp2, &fwd, &right);
-        } else {
-            up = RowOfC210(&block->mRestPose, 2);
-            up[2] = g_1485378;
-            cSPVector3_s0049_c210 tmp3;
-            up = *NormalizedSafe(&tmp3, &up);
-            cSPVector3_s0049_c210 tmp4;
-            cSPVector3_s0049_c210 tmp5;
-            fwd = *NormalizedSafe(&tmp5, CrossVec(&tmp4, &right, &up));
-        }
-        m.rows[0] = fwd;
-        m.rows[1] = right;
-        m.rows[2] = up;
-        if (!IsNAN_481f00(&fwd.x) && !IsNAN_481f00(&right.x) && !IsNAN_481f00(&up.x)) {
-            out->Assign(m);
-            return out;
-        }
-    }
-    BuildOrientation_4a89e0(out, &normal, (cSPVector3_s0049_c210*)&g_15d6324);
-    return out;
 }
 }}  // namespace SP::EditorUtils
 
@@ -15632,7 +15629,8 @@ struct V3_s004a_89e0b {
     float x, y, z;
     V3_s004a_89e0b() {}
     __forceinline void CopyFrom(const V3_s004a_89e0b& o) { SameObject<Vec3_s00cb2770>(*this).Vec3_s00cb2770::Vec3_s00cb2770(SameObject<const Vec3_s00cb2770>(o)); }                            // @ 0x4098a0
-    V3_s004a_89e0b(float a, float b, float c) { x = a; y = b; z = c; }
+    V3_s004a_89e0b(const rw::math::fpu::Vector3Value& v) { x = v.x; y = v.y; z = v.z; }
+    V3_s004a_89e0b(const float& a, const float& b, const float& c) { x = a; y = b; z = c; }
     float& operator[](int i) { return (&x)[i]; }
 };
 struct M3_s004a_89e0 {
@@ -15640,41 +15638,45 @@ struct M3_s004a_89e0 {
     M3_s004a_89e0(float a, float b, float c, float d, float e, float f, float g, float h, float i);   // @ 0x4a8d70
     void AssignMat(const M3_s004a_89e0& o);                             // @ 0x449cc0
 };
-__forceinline V3_s004a_89e0b* VecNegate_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* v) { return SameFunction<V3_s004a_89e0b* (*)(V3_s004a_89e0b*, const V3_s004a_89e0b*)>(static_cast<Vec3NegFn>(&rw::math::fpu::operator-))(out, v); }                       // @ 0x422020
-V3_s004a_89e0b* VecCross_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* a, const V3_s004a_89e0b* b);   // @ 0x44e460
-V3_s004a_89e0b* VecNormalize_89e0(V3_s004a_89e0b* out, const V3_s004a_89e0b* v);                    // @ 0x436ce0
-__forceinline float VecLength_89e0(const V3_s004a_89e0b* v) { return VectorLength((const void*)v); }                                                       // @ 0x40ae50
 float VecDot3_89e0(const V3_s004a_89e0b* a, const V3_s004a_89e0b* b);                               // @ 0x455cc0
+// The rotation that looks along `direction` with `upAxis` as the hint for the third axis: rows are rightDir, back and up.
+typedef rw::math::fpu::Vector3Value (*NegateFn_89e0)(const V3_s004a_89e0b&);
+typedef V3_s004a_89e0b (*CrossFn_89e0)(const V3_s004a_89e0b&, const V3_s004a_89e0b&);
+typedef V3_s004a_89e0b (*NormalizeFn_89e0)(const V3_s004a_89e0b&);
+#define Negated_89e0 SameFunction<NegateFn_89e0>(static_cast<Vec3NegFn>(&rw::math::fpu::operator-))
+#define Cross_89e0 SameFunction<CrossFn_89e0>(static_cast<Vec3CrossFn>(&::Cross))
+#define Normalized_89e0 SameFunction<NormalizeFn_89e0>(static_cast<Vec3NormalizeFn>(&::Vector3_Normalize))
+namespace SP { namespace EditorUtils {
 // @ 0x004a89e0
-M3_s004a_89e0* BuildSomeMatrix(M3_s004a_89e0* result, const V3_s004a_89e0b* a, const V3_s004a_89e0b* b)
+M3_s004a_89e0* GetLookAtRotation(M3_s004a_89e0* result, const V3_s004a_89e0b* direction, const V3_s004a_89e0b* upAxis)
 {
-    V3_s004a_89e0b B;
-    V3_s004a_89e0b C;
-    V3_s004a_89e0b A;
-    V3_s004a_89e0b tmp;
-    A = *VecNegate_89e0(&tmp, a);
-    B.CopyFrom(*b);
-    C = *VecCross_89e0(&tmp, &A, &B);
-    if (g_13ef588 > VecLength_89e0(&C)) {
-        if (0.0f > VecDot3_89e0(&B, &A)) {
-            B = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
-            A = V3_s004a_89e0b(g_1485378, g_1485378, g_13eb1bc);
-            C = V3_s004a_89e0b(g_1485720, g_1485378, g_1485378);
+    V3_s004a_89e0b back(Negated_89e0(*direction));
+    V3_s004a_89e0b up;
+    up.CopyFrom(*upAxis);
+    V3_s004a_89e0b rightDir;
+    rightDir = Cross_89e0(back, up);
+    if (VectorLength((const void*)&rightDir) < g_13ef588) {
+        if (VecDot3_89e0(&up, &back) < 0.0f) {
+            up = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
+            back = V3_s004a_89e0b(g_1485378, g_1485378, g_13eb1bc);
+            rightDir = V3_s004a_89e0b(g_1485720, g_1485378, g_1485378);
         } else {
-            B = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
-            A = V3_s004a_89e0b(g_1485378, g_1485378, g_1485720);
-            C = V3_s004a_89e0b(g_13eb1bc, g_1485378, g_1485378);
+            up = V3_s004a_89e0b(g_1485378, g_1485720, g_1485378);
+            back = V3_s004a_89e0b(g_1485378, g_1485378, g_1485720);
+            rightDir = V3_s004a_89e0b(g_13eb1bc, g_1485378, g_1485378);
         }
     } else {
-        B = *VecCross_89e0(&tmp, &C, &A);
-        A = *VecNormalize_89e0(&tmp, &A);
-        B = *VecNormalize_89e0(&tmp, &B);
-        C = *VecNormalize_89e0(&tmp, &C);
+        up = Cross_89e0(rightDir, back);
+        back = Normalized_89e0(back);
+        up = Normalized_89e0(up);
+        rightDir = Normalized_89e0(rightDir);
     }
-    M3_s004a_89e0 m(C[0], C[1], C[2], A[0], A[1], A[2], B[0], B[1], B[2]);
-    result->AssignMat(m);
+    ScratchSlots<6>();
+    M3_s004a_89e0 rotation(rightDir[0], rightDir[1], rightDir[2], back[0], back[1], back[2], up[0], up[1], up[2]);
+    result->AssignMat(rotation);
     return result;
 }
+}}  // namespace SP::EditorUtils
 
 // @ 0x004a8d70
 M3::M3(float a, float b, float c, float d, float e, float f, float g, float h, float i)
@@ -17125,13 +17127,11 @@ __forceinline RwVec3::RwVec3(RwVec3 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_
 __forceinline RwVec3_s00491b40::RwVec3_s00491b40(RwVec3_s00491b40 const & a0) { ((Vec3_s00cb2770&)*this).Vec3_s00cb2770::Vec3_s00cb2770((Vec3_s00cb2770 const&)a0); }
 __forceinline Matrix3_s00491b40 & Matrix3_s00491b40::Assign(Matrix3_s00491b40 const & a0) { return (Matrix3_s00491b40&)((rw::math::fpu::Matrix33Template<float, 0>&)*this).Assign((rw::math::fpu::Matrix33Template<float, 0> const&)a0); }
 __forceinline rwVec3 * Vec3Normalize(rwVec3 * a0, rwVec3 const * a1) { return &(rwVec3&)*::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
-__forceinline V3_s004a_89e0b * VecNormalize_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1) { return &(V3_s004a_89e0b&)*::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
 __forceinline void Vector3_Normalize(Vector3 * a0, Vector3 const * a1) { ::Vector3_Normalize(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1); }
 __forceinline bool cSPEditorBlock_s00491b40::IsSnapFlagSet(int a0) { return ((SP::IMessageManager&)*this).HasZeroKey(a0); }
 __forceinline void TransformSource::AddChild(TransformSource * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
 __forceinline void cSPEditorBlock::AddChild(Tracker * a0) { ((SP::IMessageManager&)*this).AddChildBlock(&(SP::IMessageManager&)*a0); }
 __forceinline void cSPEditorBlock_s004a4d60::SetModelBit(unsigned int a0, bool a1) { ((SP::EditorPart&)*this).F_43bf90(a0, a1); }
-__forceinline V3_s004a_89e0b * VecCross_89e0(V3_s004a_89e0b * a0, V3_s004a_89e0b const * a1, V3_s004a_89e0b const * a2) { return &(V3_s004a_89e0b&)*::Cross(&(cSPVector3&)*a0, &(cSPVector3 const&)*a1, &(cSPVector3 const&)*a2); }
 __forceinline float VecDot3_89e0(V3_s004a_89e0b const * a0, V3_s004a_89e0b const * a1) { return ::Dot3_s00455cc0(&(Vec3_s00cb2770 const&)*a0, &(Vec3_s00cb2770 const&)*a1); }
 __forceinline bool IsNAN_481f00(float const * a0) { return ::IsNAN(a0); }
 __forceinline void UpdateModelPaint(cSPEditorBlockModel * a0, float a1) { ::MoveHandle(&(HolderA&)*a0, a1); }
@@ -17315,7 +17315,7 @@ __declspec(noinline) void SetSymmetricBlocksUIState(Block2* b, int state, int fl
 __declspec(noinline) void SetSymmetricBlocksUIState(SP::cSPEditorBlock_s0044_8380* b, int state, int flag) { SetSymmetricBlocksUIState(ViewAs449<cSPEditorBlock_s004a_7c30>(b), static_cast<unsigned int>(state), Bits449<unsigned char>(&flag)); }
 __declspec(noinline) void SetSymmetricBlocksUIState(cSPEditorBlock_s004a_0b70* b, int state, int flag) { SetSymmetricBlocksUIState(ViewAs449<cSPEditorBlock_s004a_7c30>(b), static_cast<unsigned int>(state), Bits449<unsigned char>(&flag)); }
 __declspec(noinline) void SetSymmetricBlocksUIState_cfd0(TransformSource* b, int state, int flag) { SetSymmetricBlocksUIState(ViewAs449<cSPEditorBlock_s004a_7c30>(b), static_cast<unsigned int>(state), Bits449<unsigned char>(&flag)); }
-__forceinline void BuildOrientation_4a89e0(cSPMatrix3_s0049_c210* out, const cSPVector3_s0049_c210* a, const cSPVector3_s0049_c210* b) { BuildSomeMatrix(ViewAs449<M3_s004a_89e0>(out), &Bits449<V3_s004a_89e0b>(a), &Bits449<V3_s004a_89e0b>(b)); }
+__forceinline void BuildOrientation_4a89e0(cSPMatrix3_s0049_c210* out, const cSPVector3_s0049_c210* a, const cSPVector3_s0049_c210* b) { ::SP::EditorUtils::GetLookAtRotation(ViewAs449<M3_s004a_89e0>(out), &Bits449<V3_s004a_89e0b>(a), &Bits449<V3_s004a_89e0b>(b)); }
 __declspec(noinline) Matrix33T_s0049_efc0 MirrorMatrix(const Matrix33T_s0049_efc0& m, int axis) { Matrix33T_s0049_efc0 r; FUN_004a8e10(Bits449<int>(&static_cast<void* const&>(&r)), Bits449<int>(&static_cast<const void* const&>(&m)), axis); return r; }
 __declspec(noinline) cSPMatrix3_s0049_cfd0 BuildFacingMatrix_cfd0(const cSPMatrix3_s0049_cfd0* in, unsigned char flip) { cSPMatrix3_s0049_cfd0 r; FUN_004a8e10(Bits449<int>(&static_cast<void* const&>(&r)), Bits449<int>(&in), flip); return r; }
 __declspec(noinline) Vector3T_s0049_efc0 Mirror(const Vector3T_s0049_efc0& v) { Vector3T_s0049_efc0 r; NegateX(&Bits449<V3_s004a_89e0>(&r), &Bits449<V3_s004a_89e0>(&v)); return r; }
@@ -17339,7 +17339,7 @@ namespace SP { namespace EditorUtils {
 __declspec(noinline) bool GetMissStackingPosition(cSPEditorBlock_s0043_a460* block, BlockVector_s0049_a2a0& blocks, Vector3_s0045aa70 origin, Vector3_s0045aa70 dir, cSPMatrix3_s0049_a2a0 orientation, Vector3_s0045aa70& position) { return GetMissStackingPosition(ViewAs449<cSPEditorBlock_s0048_dcd0>(block), Bits449<BlockList>(&blocks), Bits449<Vector3Val>(&origin), Bits449<Vector3Val>(&dir), Bits449<Matrix3_s0048_dcd0>(&orientation), &Bits449<cSPVector3_s0048_dcd0>(&position)); }
 __declspec(noinline) cSPEditorBlock_s0043_a460* FindPinningBlock(cSPEditorBlock_s0043_a460* block, Vector3_s0045aa70 origin, Vector3_s0045aa70 dir, EA::AutoRefCount<cSPEditorSkinManager_s0049_a2a0> skinManager, Vector3_s0045aa70* pPosition, Vector3_s0045aa70* pNormal, BlockVector_s0049_a2a0& blocks, int* pSnapIndex, bool* pSnapped) { void* list = &blocks; return ViewAs449<cSPEditorBlock_s0043_a460>(::FUN_00498f10(ViewAs449<Block>(block), Bits449<cSPVector3>(&origin), Bits449<cSPVector3>(&dir), Bits449< AutoRef<IPicker> >(&skinManager), ViewAs449<cSPVector3>(pPosition), ViewAs449<cSPVector3>(pNormal), Bits449<int>(&list), Bits449<int>(&pSnapIndex), Bits449<int>(&pSnapped))); }
 __declspec(noinline) int ClassifyAgainstSymmetryPlane(Vector3_s0045aa70& position, float gridSize, float size1, float size2, int* out) { return ::ClassifyAgainstSymmetryPlane(&Bits449<V3>(&position), gridSize, size1, size2, ViewAs449<Basis>(out)); }
-__declspec(noinline) cSPMatrix3_s0049_a2a0 GetOrientationForNormal(cSPEditorBlock_s0043_a460* block, Vector3_s0049_a2a0 normal) { cSPMatrix3_s0049_a2a0 r; FUN_49c210(&Bits449<cSPMatrix3_s0049_c210>(&r), ViewAs449<cSPEditorBlock_s0049_c210>(block), Bits449<float>(&normal), (&Bits449<float>(&normal))[1], (&Bits449<float>(&normal))[2]); return r; }
+__declspec(noinline) cSPMatrix3_s0049_a2a0 GetOrientationForNormal(cSPEditorBlock_s0043_a460* block, Vector3_s0049_a2a0 normal) { cSPMatrix3_s0049_a2a0 r; FUN_49c210(&Bits449<cSPMatrix3_s0049_c210>(&r), ViewAs449<cSPEditorBlock_s0049_c210>(block), Bits449<cSPVector3_s0049_c210>(&normal)); return r; }
 __declspec(noinline) void TransformVertices(cSPTransform_s0048_0e90& transform, cModelVertexData_s0048_0e90* vertices) { ::FUN_49ef80(&Bits449<cSomeTracker>(&transform), ViewAs449<cSPVector3>(vertices)); }
 __declspec(noinline) void SetSymmetricBlocksUIState(cSPEditorBlock_s0048_a4e0* block, vector_s0048_a4e0<AutoRefCount_s0048_a4e0<cSPEditorBlock_s0048_a4e0> >& blocks, bool flag) { void* list = &blocks; ::SetSymmetricBlocksUIState(ViewAs449<cSPEditorBlock_s004a_7c30>(block), Bits449<unsigned int>(&list), Bits449<unsigned char>(&flag)); }
 __declspec(noinline) cSPEditorBlock_s0049_c210* FindSymmetricSpine(cSPEditorBlock_s0049_c210* block) { return ViewAs449<cSPEditorBlock_s0049_c210>(FindSymmetricSpine(ViewAs449<cSPEditorBlock_s004a_5970>(block))); }

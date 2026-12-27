@@ -761,70 +761,113 @@ void SP::cHierGrid::SphereRangeQueryFlat(float radius, const cSPVector3& pos)
     }
 }
 
+// eastl's hash_map lookups, inline, on a copy of the bucket array's address and size.
+struct CellPositionBase {
+    CellNode* mpNode;
+    CellNode** mpBucket;
+    CellPositionBase(CellNode* node, CellNode** bucket) : mpNode(node), mpBucket(bucket) {}
+};
+struct CellPosition : CellPositionBase {
+    CellPosition(CellNode* node, CellNode** bucket) : CellPositionBase(node, bucket) {}
+    explicit CellPosition(CellNode** bucket) : CellPositionBase(*bucket, bucket) {}
+    bool IsNot(CellNode* node) const { return mpNode != node; }
+};
+struct CellTable {
+    CellNode** mpBucketArray;
+    unsigned mnBucketCount;
+    explicit CellTable(const CellHashMap& cells) : mpBucketArray(cells.mpBucketArray), mnBucketCount(cells.mnBucketCount) {}
+    CellNode* DoFindNode(CellNode* node, const unsigned& key) const
+    {
+        for (; node; node = node->mpNext) {
+            if (key == node->mValue.first)
+                return node;
+        }
+        return 0;
+    }
+    CellPosition end() const { return CellPosition(mpBucketArray + mnBucketCount); }
+    CellPosition find_by_hash(unsigned hash) const
+    {
+        const unsigned bucket = hash % mnBucketCount;
+        CellNode* const node = mpBucketArray[bucket];
+        return node ? CellPosition(node, mpBucketArray + bucket) : CellPosition(mpBucketArray + mnBucketCount);
+    }
+    CellNode* find_node(const unsigned& key) const
+    {
+        const unsigned bucket = key % mnBucketCount;
+        CellNode* const node = DoFindNode(mpBucketArray[bucket], key);
+        return (node ? CellPosition(node, mpBucketArray + bucket) : CellPosition(mpBucketArray + mnBucketCount)).mpNode;
+    }
+};
+// Same value as BuildCellID; the terms are grouped the way 0x00701a00 computes them.
+static __forceinline unsigned InterleaveCell(unsigned x, unsigned y, unsigned z)
+{
+    const unsigned high = kMortonTable[z >> 5] << 2 | kMortonTable[y >> 5] << 1 | kMortonTable[x >> 5];
+    return ((high << 13 | kMortonTable[z & 0x1f]) << 1 | kMortonTable[y & 0x1f]) << 1 | kMortonTable[x & 0x1f];
+}
+static __forceinline cSPVector3 Offset(const cSPVector3& a, const cSPVector3& b) { return cSPVector3(a.x - b.x, a.y - b.y, a.z - b.z); }
+static __forceinline bool IsGridEmpty(const SP::cGrid& grid) { return grid.mCells.mnElementCount == 0 || grid.mMask == 0; }
+
 // @ 0x00701a00
 void SP::cHierGrid::BoxRangeQueryFlat(const cSPVector3& p0, const cSPVector3& p1)
 {
-    float x0 = p0.x - mOrigin.x;
-    float y0 = p0.y - mOrigin.y;
-    float z0 = p0.z - mOrigin.z;
-    float x1 = p1.x - mOrigin.x;
-    int level = mTopLevel;
-    if (level > mLeafLevel)
-        return;
-    float y1 = p1.y - mOrigin.y;
-    float z1 = p1.z - mOrigin.z;
-    for (;;) {
-        SP::cGrid* grid = mGrids.mpBegin + level;
-        if (grid->mCells.mnElementCount != 0 && grid->mMask != 0) {
-            float inv = grid->mInvCellSize;
-            float cr = grid->mCellRadius;
-            unsigned n = 1u << level;
-            int minx = static_cast<int>((x0 - cr) * inv);
-            int maxx = static_cast<int>((x1 + cr) * inv);
-            int miny = static_cast<int>((y0 - cr) * inv);
-            int maxy = static_cast<int>((y1 + cr) * inv);
-            int minz = static_cast<int>((z0 - cr) * inv);
-            int maxz = static_cast<int>((z1 + cr) * inv);
-            unsigned umask = ~(n - 1);
-            if ((umask & (static_cast<unsigned>(maxz) | static_cast<unsigned>(minz) |
-                          static_cast<unsigned>(maxy) | static_cast<unsigned>(miny) |
-                          static_cast<unsigned>(maxx) | static_cast<unsigned>(minx))) != 0) {
-                if ((static_cast<unsigned>(minx) & umask) != 0) minx = 0;
-                if ((static_cast<unsigned>(maxx) & umask) != 0) maxx = static_cast<int>(n);
-                if ((static_cast<unsigned>(miny) & umask) != 0) miny = 0;
-                if ((static_cast<unsigned>(maxy) & umask) != 0) maxy = static_cast<int>(n);
-                if ((static_cast<unsigned>(minz) & umask) != 0) minz = 0;
-                if ((static_cast<unsigned>(maxz) & umask) != 0) maxz = static_cast<int>(n);
-            }
-            unsigned any = 0;
-            for (int z = minz; z < maxz; z++) {
-                for (int y = miny; y < maxy; y++) {
-                    for (int x = minx; x < maxx; x++) {
-                        unsigned cellID = BuildCellID(static_cast<unsigned>(x), static_cast<unsigned>(y), static_cast<unsigned>(z));
-                        unsigned h = cellID >> 3;
-                        unsigned bit = 1u << (cellID & 7);
-                        if ((grid->mMask[h] & bit) != 0) {
-                            unsigned key = ((static_cast<unsigned>(z) << 10 | static_cast<unsigned>(y)) << 10) | static_cast<unsigned>(x);
-                            CellNode* node = FindCellNode(grid->mCells, key);
-                            if (node != 0) {
-                                eastl::ListNodeBase* anchor = &node->mValue.second.mObjects.mNode;
+    const cSPVector3 low = Offset(p0, mOrigin);
+    const cSPVector3 high = Offset(p1, mOrigin);
+
+    for (int level = mTopLevel; level <= mLeafLevel; ++level) {
+        if (IsGridEmpty(mGrids.mpBegin[level]))
+            continue;
+
+        const float radius = mGrids.mpBegin[level].mCellRadius;
+        const float scale = mGrids.mpBegin[level].mInvCellSize;
+        int minX = SseRoundToInt((low.x - radius) * scale);
+        int maxX = SseRoundToInt((high.x + radius) * scale);
+        int minY = SseRoundToInt((low.y - radius) * scale);
+        int maxY = SseRoundToInt((high.y + radius) * scale);
+        int minZ = SseRoundToInt((low.z - radius) * scale);
+        int maxZ = SseRoundToInt((high.z + radius) * scale);
+        const int size = 1 << level;
+        const int outside = ~(size - 1);
+        if ((minX | maxX | minY | maxY | minZ | maxZ) & outside) {
+            if (minX & outside) minX = 0;
+            if (maxX & outside) maxX = size;
+            if (minY & outside) minY = 0;
+            if (maxY & outside) maxY = size;
+            if (minZ & outside) minZ = 0;
+            if (maxZ & outside) maxZ = size;
+        }
+
+        const unsigned char* const mask = mGrids.mpBegin[level].mMask;
+        const unsigned char* const childMask = mGrids.mpBegin[level].mChildMask;
+        const SP::cGrid& grid = mGrids.mpBegin[level];
+        unsigned children = 0;
+        for (int z = minZ; z < maxZ; ++z) {
+            for (int y = minY; y < maxY; ++y) {
+                for (int x = minX; x < maxX; ++x) {
+                    const unsigned code = InterleaveCell(x, y, z);
+                    const unsigned index = code >> 3;
+                    const unsigned bit = 1 << (code & 7);
+                    if (mask[index] & bit) {
+                        const unsigned key = ((unsigned)z << 10 | (unsigned)y) << 10 | (unsigned)x;
+                        const CellTable cells(grid.mCells);
+                        CellNode* const last = cells.end().mpNode;
+                        const CellPosition first = cells.find_by_hash(key);
+                        if (first.IsNot(last)) {
+                            CellNode* const node = cells.find_node(key);
+                            if (node != last) {
+                                eastl::ListNodeBase* const anchor = &node->mValue.second.mObjects.mNode;
                                 for (eastl::ListNodeBase* it = anchor->mpNext; it != anchor; it = it->mpNext) {
                                     if (mQueryListIt == mQueryListEnd)
                                         return;
-                                    *mQueryListIt = NodeValue(it);
-                                    mQueryListIt++;
+                                    *mQueryListIt++ = NodeValue(it);
                                 }
                             }
                         }
-                        any |= grid->mChildMask[h] & static_cast<unsigned char>(bit);
                     }
+                    children |= childMask[index] & bit;
                 }
             }
-            if (any == 0)
-                return;
         }
-        level++;
-        if (level > mLeafLevel)
+        if (children == 0)
             return;
     }
 }

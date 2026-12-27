@@ -3,8 +3,11 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <new>
 #include <string.h>
 #include "EA/ArgScript/cArguments.h"
+#include "EA/AutoRefCount.h"
+#include "EA/IO/MemoryStream.h"
 #include "EA/UTFWin/CustomDrawable.h"
 #include "EA/UTFWin/CustomWinProc.h"
 #include "EA/UTFWin/IDrawable.h"
@@ -36,12 +39,14 @@ struct WideFixedBuf {  // defined in SPBake/SPEditorBaker.cpp
 };
 struct BasicString {  // defined in SPGonzago/InteractionAgent.cpp
     BasicString* assign(char const*, char const*);  // 0x00454cb0
+    BasicString* append(char const*, char const*);  // 0x00455d60
 };
 struct Str8 {  // defined in SPGonzago/InteractionAgent.cpp
     void resize(unsigned int);  // 0x00478930
 };
 namespace EA { namespace IO {
 struct MemoryStreamOps {  // defined in UTFSpore_Win32/_at_00930000.cpp
+    MemoryStreamOps(void*, void*, int);  // 0x0093c270
     void SetResize(int, float);  // 0x0093bb40
 }; } }
 void* operator new[](unsigned int, char const*, int, unsigned int, char const*, int);  // 0x00f473a0
@@ -134,6 +139,7 @@ struct cDataURI {
     cDataURI(const wchar_t* p);
     ~cDataURI();
     void init(const wchar_t* p);
+    bool GetStream(EA::IO::IStream** out);  // 0x00837820
 };
 static unsigned int CharStrlen(const wchar_t* p) {
     const wchar_t* e = p;
@@ -248,53 +254,14 @@ struct ResFinder {
 // ---- items of slice s00837820 begin (TODO(rewrite): local stubs, replace by canonical classes)
 extern "C" unsigned int __cdecl strlen(const char*);
 #pragma intrinsic(strlen)
-struct MemoryStream {
-    virtual void v00();
-    virtual void AddRef();                              // +0x04
-    virtual void Release();                             // +0x08
-    virtual void v0c();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1c();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28(int, int);                         // +0x28
-    virtual void v2c();
-    virtual void v30();
-    virtual void v34();
-    virtual void Write(const void* data, unsigned size); // +0x38
-    MemoryStream* Construct(void* a, void* b, const char* name);  // 0x0093c270
-};
 namespace eastl {  // defined in SPGonzago/SPCastingManager.cpp
 struct WideFixedStr {
     void SetCapacity(uint32_t);  // 0x004c29c0
 };
-}
-struct WideString256 {
-    wchar_t* mpBegin;      // +0x00
-    wchar_t* mpEnd;        // +0x04
-    wchar_t* mpCapacity;   // +0x08
-    uint32_t mAllocator;   // +0x0c
-    wchar_t* mpBuffer;     // +0x10
-    wchar_t  mData[256];   // +0x14
-
-    WideString256() {
-        wchar_t* b = mData;
-        mpBegin = b;
-        mpEnd = b;
-        mpCapacity = b + 256;
-        mAllocator = 0;
-        mpBuffer = b;
-        *b = 0;
-    }
-    ~WideString256() {
-        if ((((int)((char*)mpCapacity - (char*)mpBegin) & -2) > 2) && mpBegin && mpBegin != mpBuffer)
-            operator delete[](mpBegin);
-    }
-    void set_capacity(unsigned n) { ((eastl::WideFixedStr*)this)->SetCapacity(n); }
-    void append(unsigned n, wchar_t c);                  // 0x004c1ff0
+struct WideFixedStr_s004c_10e0 {
+    WideFixedStr_s004c_10e0* AppendN(unsigned int, unsigned short);  // 0x004c1ff0
 };
+}
 struct CharString {
     char*    mpBegin;      // +0x00
     char*    mpEnd;        // +0x04
@@ -305,48 +272,15 @@ struct CharString {
         mpBegin = ((char*)gEmptyString16);
         mpEnd = ((char*)gEmptyString16);
         mpCapacity = ((char*)gEmptyString16) + 1;
-        mAllocator = 0;
     }
     ~CharString() {
         if ((mpCapacity - mpBegin) > 1 && mpBegin) operator delete[](mpBegin);
     }
-    void append(const char* first, const char* last);    // 0x00455d60
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
 };
 namespace port_00941af0 {  // defined in UTFSpore_Win32/Base64.cpp
 struct String;
 bool __cdecl Base64DecodeString(const String& source, String& dest);
-}
-template <int N>
-struct WideFixed {
-    wchar_t* mpBegin;
-    wchar_t* mpEnd;
-    wchar_t* mpCapacity;
-    uint32_t mAllocator;
-    wchar_t* mpBuffer;
-    wchar_t  mData[N];
-};
-struct cDataURI_s0083_7820 {
-    int             mEncoding;   // +0x00
-    WideFixed<32>   mScheme;     // +0x04
-    WideFixed<1024> mValue;      // +0x58
-    bool            mbBase64;    // +0x86c
-
-    cDataURI_s0083_7820(const wchar_t* p) { ((cDataURI*)this)->cDataURI::cDataURI(p); }
-    ~cDataURI_s0083_7820() {
-        if ((((int)((char*)mValue.mpCapacity - (char*)mValue.mpBegin) & -2) > 2) &&
-            mValue.mpBegin && mValue.mpBegin != mValue.mpBuffer)
-            operator delete[](mValue.mpBegin);
-        if ((((int)((char*)mScheme.mpCapacity - (char*)mScheme.mpBegin) & -2) > 2) &&
-            mScheme.mpBegin && mScheme.mpBegin != mScheme.mpBuffer)
-            operator delete[](mScheme.mpBegin);
-    }
-    bool GetStream(void** out);  // 0x00837820 (cDataURI::GetStream)
-};
-static inline unsigned HexVal(wchar_t c) {
-    if (c >= L'0' && c <= L'9') return (unsigned)(c - L'0');
-    if (c >= L'A' && c <= L'F') return (unsigned)(c - 0x37);
-    if (c >= L'a' && c <= L'f') return (unsigned)(c - 0x57);
-    return 0;
 }
 struct CharFixed32 : RawFixed {
     uint8_t mData[32];
@@ -823,87 +757,94 @@ WString* __cdecl PackDataIntoURIString(WString* out, const uint8_t* data, uint32
     return out;
 }
 
-// @ 0x00837820
-bool cDataURI_s0083_7820::GetStream(void** out)
+static __forceinline bool InRange(wchar_t c, wchar_t low, wchar_t high)
 {
-    if (mValue.mpBegin == mValue.mpEnd) return false;
+    if (c < low)
+        return false;
+    if (c > high)
+        return false;
+    return true;
+}
+static __forceinline unsigned HexValue(wchar_t c)
+{
+    if (InRange(c, L'0', L'9')) return c - L'0';
+    if (InRange(c, L'A', L'F')) return c - L'A' + 10;
+    if (InRange(c, L'a', L'f')) return c - L'a' + 10;
+    return 0;
+}
 
-    WideString256 decoded;
-    unsigned need = (unsigned)(mValue.mpEnd - mValue.mpBegin) + 1;
-    if (need > 256) decoded.set_capacity(need);
+// @ 0x00837820
+bool cDataURI::GetStream(EA::IO::IStream** out)
+{
+    if (mValue.mBegin == mValue.mEnd)
+        return false;
 
-    bool utf16 = (mEncoding == 0x10 && !mbBase64);
-    const wchar_t* p = mValue.mpBegin;
-    const wchar_t* end = mValue.mpEnd;
+    FixedString<256> decoded;
+    const uint32_t capacity = mValue.size() + 1;
+    if (capacity > 256)
+        ((eastl::WideFixedStr*)&decoded)->SetCapacity(capacity);
+
+    // 16-bit data is written as two escapes per character, high byte first ("%12%34").
+    const bool isWide = mEncoding == 0x10 && !mbBase64;
+    const wchar_t* p = mValue.begin();
+    const wchar_t* const end = p + mValue.size();
     while (p < end) {
-        wchar_t ch = *p++;
-        if (ch == L'%') {
-            unsigned v;
-            if (utf16) {
-                v  = HexVal(p[0]) << 12; ++p;
-                v |= HexVal(p[0]) << 8;  ++p;
-                v |= HexVal(p[0]) << 4;  ++p;
-                v |= HexVal(p[0]);       ++p;
-            } else {
-                v  = HexVal(p[0]) << 4;  ++p;
-                v |= HexVal(p[0]);       ++p;
+        wchar_t c = *p++;
+        if (c == L'%') {
+            c = 0;
+            if (isWide) {
+                c = HexValue(*p++) << 12;
+                c += HexValue(*p++) << 8;
+                ++p;
             }
-            decoded.append(1, (wchar_t)v);
-        } else {
-            decoded.append(1, ch);
+            c += HexValue(*p++) << 4;
+            c += HexValue(*p++);
         }
+        ((eastl::WideFixedStr_s004c_10e0*)&decoded)->AppendN(1, c);
     }
 
-    MemoryStream* stream = 0;
-    void* mem = operator new[](0x24, (char const*)0x141b14c, 0, 0, 0, 0);
-    if (mem) {
-        stream = ((MemoryStream*)mem)->Construct(0, 0, (const char*)0x13ebacc);
-        if (stream) stream->AddRef();
-    }
-    ((EA::IO::MemoryStreamOps*)stream)->SetResize(1, 1.0f);
+    void* const memory = operator new[](sizeof(EA::IO::MemoryStream), "UI/cDataURI-MemoryStream", 0, 0, 0, 0);
+    EA::AutoRefCount<EA::IO::MemoryStream> stream(
+        (EA::IO::MemoryStream*)new (memory) EA::IO::MemoryStreamOps(0, 0, (int)"UTF/MemoryStream"));
+    ((EA::IO::MemoryStreamOps*)stream.get())->SetResize(EA::IO::MemoryStream::kOptionResizeEnabled, 1.0f);
 
-    if (mbBase64) {
-        CharString encoded;
-        unsigned n = (unsigned)(decoded.mpEnd - decoded.mpBegin) + 1;
-        if (n > 1) ((MapStr*)&encoded)->set_capacity(n);
-        const wchar_t* q = decoded.mpBegin;
-        const wchar_t* qe = decoded.mpEnd;
-        while (q < qe) {
-            char buf[0x40];
-            int i = 0;
-            while (q < qe && i < 0x40) {
-                buf[i++] = (char)*q;
-                ++q;
+    char chunk[0x41];
+    if (!mbBase64) {
+        if (mEncoding == 0x10) {
+            stream->Write(decoded.begin(), decoded.size() * sizeof(wchar_t));
+        } else {
+            const wchar_t* q = decoded.begin();
+            const wchar_t* const last = q + decoded.size();
+            while (q < last) {
+                unsigned n = 0;
+                while (n < 0x40 && q < last)
+                    chunk[n++] = (char)*q++;
+                chunk[n] = 0;
+                stream->Write(chunk, n);
             }
-            encoded.append(buf, buf + i);
+        }
+    } else {
+        CharString encoded;
+        const uint32_t length = decoded.size() + 1;
+        if (length > 1)
+            ((MapStr*)&encoded)->set_capacity(length);
+        const wchar_t* q = decoded.begin();
+        const wchar_t* const last = q + decoded.size();
+        while (q < last) {
+            unsigned n = 0;
+            while (n < 0x40 && q < last)
+                chunk[n++] = (char)*q++;
+            ((BasicString*)&encoded)->append(chunk, chunk + n);
         }
         CharString plain;
-        if (!port_00941af0::Base64DecodeString((const port_00941af0::String&)encoded, (port_00941af0::String&)plain)) {
-            if (stream) stream->Release();
+        if (!port_00941af0::Base64DecodeString((const port_00941af0::String&)encoded, (port_00941af0::String&)plain))
             return false;
-        }
-        stream->Write(plain.mpBegin, (unsigned)(plain.mpEnd - plain.mpBegin));
-    } else if (mEncoding == 0x10) {
-        stream->Write(decoded.mpBegin, (unsigned)(decoded.mpEnd - decoded.mpBegin) * 2);
-    } else {
-        const wchar_t* q = decoded.mpBegin;
-        const wchar_t* qe = decoded.mpEnd;
-        while (q < qe) {
-            char buf[0x40];
-            int i = 0;
-            while (q < qe && i < 0x40) {
-                buf[i++] = (char)*q;
-                ++q;
-            }
-            buf[i] = 0;
-            stream->Write(buf, (unsigned)i);
-        }
+        stream->Write(plain.mpBegin, plain.size());
     }
 
-    stream->v28(0, 0);
+    stream->SetPosition(0, EA::IO::kPositionTypeBegin);
     *out = stream;
     stream->AddRef();
-    stream->Release();
     return true;
 }
 
@@ -917,8 +858,8 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
     uri.Construct((const unsigned short*)req->mPath);
     if (uri.find(gDataUriPrefix, 0) != 0xffffffffu) {
         cDataURI data(uri.mpBegin);
-        void* stream = 0;
-        if (((cDataURI_s0083_7820*)&data)->GetStream(&stream)) {
+        EA::IO::IStream* stream = 0;
+        if (data.GetStream(&stream)) {
             ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
 
             {
@@ -929,10 +870,10 @@ bool cSPUInHandler::ProcessRequest(ResourceRequest* req, int unused)
                 ((BasicString*)&req->mMime)->assign(mime.begin(), mime.begin() + strlen(mime.begin()));
                 mProvider->FinishRequest(req, 2);
             }
-            if (stream) ((MemoryStream*)stream)->Release();
+            if (stream) stream->Release();
             return true;
         }
-        if (stream) ((MemoryStream*)stream)->Release();
+        if (stream) stream->Release();
     }
     mProvider->FinishRequest(req, 3);
     return false;
