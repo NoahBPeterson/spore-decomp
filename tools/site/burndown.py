@@ -473,10 +473,11 @@ def credits(bd, prs_path):
         oid = p["mergeCommit"]["oid"]
         if oid not in parents:
             continue
-        for c in (oid, parents[oid]):
+        base = p.get("base") or parents[oid]        # a rebased pull request starts before its first commit
+        for c in (oid, base):
             if c not in bd.days:
                 bd.days[c] = bd.at(c)
-        after, before = bd.days[oid], bd.days[parents[oid]]
+        after, before = bd.days[oid], bd.days[base]
         gains = pr_gains(before, after)
         if any(gains):
             w = who[BLD.author(p)]
