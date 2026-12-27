@@ -1199,74 +1199,159 @@ void* cSPUIMaterialWinProc::Destroy(unsigned flags)
         EA::UTFWin::MultiHeapObject::operator delete(this);
     return this;
 }
+void * operator new[](unsigned int, char const *, int, unsigned int, char const *, int);
 
+extern "C" unsigned char g_013cc480[];
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0082f170 {
+    __forceinline void f_s0082f170() {
+        int t1054;
+        t1054 = (int)(*(int*)((char*)this));
+        if (t1054 != (int)0) {
+            if (t1054 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1054);
+            }
+        }
+    }
+};
 // @ 0x0082f170
 void u32vector::insert(uint32_t* pos, const uint32_t& val)
 {
-    uint32_t* end = mpEnd;
-    if (end != mpCap) {
-        uint32_t* v = (uint32_t*)&val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = (uint32_t*)((char*)v + 4);
-        if (end)
-            *end = end[-1];
-        int n = (int)((char*)(end - 1) - (char*)pos);
-        msvc_memmove((char*)end - ((n >> 2) * 4), pos, (uint32_t)n);
-        *pos = *v;
-        mpEnd = end + 1;
+    int t1011;
+    int t1013;
+    int t1014;
+    int t1015;
+    int t1058;
+    int t1034;
+    int t1038;
+    int t1039;
+    int t1042;
+    int t19;
+    int t1047;
+    int t1048;
+    int t1049;
+    int t1052;
+    int t24;
+    int t1003 = (int)this;
+    int t1004 = (int)(*(int*)((char*)t1003 + 4));
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int t1008 = (int)((int)((int)&val));
+        if ((unsigned int)((int)((int)&val)) >= (unsigned int)pos) {
+            if ((unsigned int)((int)((int)&val)) < t1004) {
+                t1008 = (int)((int)((int)&val) + 4);
+            }
+        }
+        if (t1004 != 0) {
+            *(int*)(char*)t1004 = (int)(((int)(*(int*)((char*)t1004 - 4))));
+        }
+        int t1010 = (int)(*(int*)((char*)t1003 + 4));
+        int* il2c_l = (int*)t1010 - 1;
+        ((void (__cdecl*)(...))(*(int*)g_013cc480))((int)((int*)t1010 - (il2c_l - (int*)pos)), (int)pos, (int)((char*)il2c_l - (char*)pos));
+        *(int*)(char*)pos = (int)(((int)(*(int*)(char*)t1008)));
+        *(int*)((char*)t1003 + 4) += 4;
         return;
     }
-
-    size_t nelem = (size_t)(end - mpBegin);
-    size_t newcap = (nelem == 0) ? 1 : (nelem * 2);
-    uint32_t* nbuf = 0;
-    if (newcap != 0)
-        nbuf = (uint32_t*)operator new[]((uint32_t)(newcap * 4), kAllocNameUI, 0, 0, kEastlAllocFile, 0xd1);
-    int prefix = (int)((char*)pos - (char*)mpBegin);
-    uint32_t* p = (uint32_t*)memcpy(nbuf, mpBegin, (uint32_t)prefix);
-    p = (uint32_t*)((char*)p + (size_t)(prefix >> 2) * 4);
-    if (p)
-        *p = val;
-    int suffix = (int)((char*)mpEnd - (char*)pos);
-    p = (uint32_t*)memcpy((char*)p + 4, pos, (uint32_t)suffix);
-    uint32_t* newend = (uint32_t*)((char*)p + (size_t)(suffix >> 2) * 4);
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpBegin = nbuf;
-    mpEnd   = newend;
-    mpCap   = (uint32_t*)((char*)nbuf + newcap * 4);
+    int t1027 = (int)((int)(t1004 - *(int*)(char*)t1003) >> 2);
+    if ((unsigned int)t1027 > 0) {
+        t1058 = (int)(t1027 + t1027);
+    } else {
+        t1058 = 1;
+    }
+    if (t1058 != 0) {
+        int t1029 = (int)(t1058 + t1058);
+        int t1030 = (int)(t1029 + t1029);
+        t1034 = (int)operator new[]((unsigned int)t1030, (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+    } else {
+        t1034 = 0;
+    }
+    int t1035 = (int)(*(int*)(char*)t1003);
+    int t1043 = (int)((int*)memcpy((void*)t1034, (const void*)(t1035), (unsigned int)((char*)pos - (char*)t1035)) + ((int*)pos - (int*)t1035));
+    if (t1043 != 0) {
+        *(int*)(char*)t1043 = (int)(((int)(*(int*)((char*)((int)((int)&val))))));
+    }
+    int t1046 = (int)(*(int*)((char*)t1003 + 4));
+    int t1053 = (int)((int*)memcpy((void*)((t1043 + 4)), (const void*)(int)pos, (unsigned int)((char*)t1046 - (char*)pos)) + ((int*)t1046 - (int*)pos));
+    ((il2c_m1_0082f170*)t1003)->f_s0082f170();
+    *(int*)(char*)t1003 = (int)t1034;
+    *(int*)((char*)t1003 + 4) = (int)t1053;
+    *(int*)((char*)t1003 + 8) = (int)(((int)(t1034 + (int)(t1058 * 4))));
 }
 
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f6b3c[];
+extern "C" void __cdecl FUN_00f47380(...);
+extern "C" int __cdecl FUN_00f473a0(...);
+struct il2c_m1_0082f280 {
+    __forceinline void f_s0082f280() {
+        int t1050;
+        t1050 = (int)(*(int*)((char*)this));
+        if (t1050 != (int)0) {
+            if (t1050 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1050);
+            }
+        }
+    }
+};
 // @ 0x0082f280
 void Vec4vector::insert(Vec4* pos, const Vec4& val)
 {
-    Vec4* end = mpEnd;
-    if (end != mpCap) {
-        Vec4* v = (Vec4*)&val;
-        if ((char*)v >= (char*)pos && (char*)v < (char*)end)
-            v = (Vec4*)((char*)v + 0x10);
-        if (end)
-            end[0] = end[-1];
-        do_copy_00edba80(pos, end - 1, end);
-        *pos = *v;
-        mpEnd = end + 1;
+    int t1026, t1032;
+    int t1003 = (int)this;
+    int t1004 = *(int*)((char*)t1003 + 4);
+    if (t1004 != *(int*)((char*)t1003 + 8)) {
+        int pa8 = (int)&val;
+        if ((unsigned int)pa8 >= (unsigned int)pos) {
+            if ((unsigned int)pa8 < t1004) {
+                pa8 = (int)(pa8 + 16);
+            }
+        }
+        if (t1004 != 0) {
+            char* il2c_s1 = (char*)t1004 - 16;
+            *(int*)t1004 = (int)(((int)(*(int*)il2c_s1)));
+            *(int*)((char*)t1004 + 4) = (int)(((int)(*(int*)(il2c_s1 + 4))));
+            *(int*)((char*)t1004 + 8) = (int)(((int)(*(int*)(il2c_s1 + 8))));
+            char* op1 = il2c_s1 + 12;
+            *(int*)((char*)t1004 + 12) = (int)(((int)(*(int*)op1)));
+        }
+        int t1012 = *(int*)((char*)t1003 + 4);
+        do_copy_00edba80((void*)pos, (void*)(t1012 + (-16)), (void*)t1012);
+        *(int*)(char*)pos = (int)(((int)(*(int*)pa8)));
+        *(int*)((char*)pos + 4) = (int)(((int)(*(int*)((char*)pa8 + 4))));
+        *(int*)((char*)pos + 8) = (int)(((int)(*(int*)((char*)pa8 + 8))));
+        *(int*)((char*)pos + 12) = (int)(((int)(*(int*)((char*)pa8 + 12))));
+        *(int*)((char*)t1003 + 4) += 16;
         return;
     }
-
-    int nelem = (int)((char*)end - (char*)mpBegin) >> 4;
-    int newcap = (nelem == 0) ? 1 : (nelem * 2);
-    Vec4* nbuf = 0;
-    if (newcap != 0)
-        nbuf = (Vec4*)operator new[]((uint32_t)(newcap << 4), kAllocNameUI, 0, 0, kEastlAllocFile, 0xd1);
-    Vec4* p = (Vec4*)FUN_00c7ea30((int*)mpBegin, (int*)pos, (int*)nbuf);
-    if (p)
-        *p = val;
-    Vec4* q = (Vec4*)FUN_00c7ea30((int*)pos, (int*)mpEnd, (int*)((char*)p + 0x10));
-    if (mpBegin && mpBegin != mpPool)
-        operator delete[](mpBegin);
-    mpEnd   = q;
-    mpCap   = (Vec4*)((char*)nbuf + newcap * 0x10);
-    mpBegin = nbuf;
+    int t1025 = (t1004 - *(int*)t1003) >> 4;
+    if ((unsigned int)t1025 > 0) {
+        t1026 = t1025 + t1025;
+    } else {
+        t1026 = 1;
+    }
+    if (t1026 != 0) {
+        int t1027 = t1026;
+        int t1029 = (int)operator new[]((unsigned int)(t1027 * 16), (char const *)g_013f6b3c, 0, 0, (char const *)g_013ebb38, 209);
+        t1032 = t1029;
+    } else {
+        t1032 = 0;
+    }
+    int t1033 = *(int*)t1003;
+    int t1036 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(t1033, pos, t1032);
+    if (t1036 != 0) {
+        *(int*)t1036 = (int)(((int)(*(int*)((char*)&val))));
+        *(int*)((char*)t1036 + 4) = (int)(((int)(*(int*)((char*)&val + 4))));
+        *(int*)((char*)t1036 + 8) = (int)(((int)(*(int*)((char*)&val + 8))));
+        *(int*)((char*)t1036 + 12) = *(int*)((char*)&val + 12);
+    }
+    int t1044 = *(int*)((char*)t1003 + 4);
+    int t1049 = (int)((int(__cdecl*)(...))&FUN_00c7ea30)(pos, t1044, (unsigned int)(t1036 + 16));
+    ((il2c_m1_0082f280*)t1003)->f_s0082f280();
+    *(int*)((char*)t1003 + 4) = t1049;
+    *(int*)((char*)t1003 + 8) = ((t1026 * 16) + t1032);
+    *(int*)t1003 = t1032;
 }
 
 // @ 0x0082f3a0
@@ -1352,28 +1437,57 @@ ShaderProxy_0082f410::ShaderProxy_0082f410()
         mParameters[i] = 0.0f;
 }
 
+struct R_s0082f500 {
+    static void __cdecl FUN_00f47380(...);
+};
+extern "C" long __cdecl _InterlockedDecrement(long volatile*);
+#pragma intrinsic(_InterlockedDecrement)
+extern "C" long __cdecl _InterlockedIncrement(long volatile*);
+#pragma intrinsic(_InterlockedIncrement)
+#pragma intrinsic(_InterlockedExchangeAdd)
+extern "C" unsigned char g_013eb938[];
+struct il2c_m1_0082f500 {
+    __forceinline void f_s0082f500() {
+        int t1028;
+        t1028 = (int)(*(int*)((char*)this));
+        if (t1028 != (int)0) {
+            if (t1028 != (int)*(int*)((char*)this + 16)) {
+                operator delete[]((void *)t1028);
+            }
+        }
+    }
+};
 // @ 0x0082f500
 void __fastcall DestroyShaderProxy(cSPUIShaderProxy* self)
 {
-    for (int i = 1; i >= 0; --i) {
-        void* p = *(void**)&self->mTextures[i];
-        if (p) {
-            volatile long* rc = (volatile long*)((char*)p + 8);
-            _InterlockedExchangeAdd(rc, -1);
-            long v = _InterlockedExchangeAdd(rc, 0);
-            if (v >= 1)
-                _InterlockedExchangeAdd(rc, 0);
-            else
-                _InterlockedExchangeAdd(rc, 1);
+    int t1010, t1012, t1015, t1017;
+    int t1002 = (int)self;
+    int t1004 = t1002 + 392;
+    int t1005 = 1;
+    do {
+        t1004 = t1004 - 4;
+        int t1007 = *(int*)t1004;
+        if (t1007 != 0) {
+            int t1008 = t1007 + 8;
+            _InterlockedDecrement((long volatile*)(t1008));
+            if (((int)_InterlockedExchangeAdd((long volatile*)(t1008), 0)) < 1) {
+                _InterlockedIncrement((long volatile*)(t1008));
+            } else {
+                _InterlockedExchangeAdd((long volatile*)(t1008), 0);
+            }
+        }
+        t1005 = t1005 - 1;
+    } while (t1005 >= 0);
+    int t1019 = *(int*)((char*)t1002 + 288);
+    if (((int)(((int)(((int)(*(int*)((char*)t1002 + 296))) - t1019)) & (-2))) > 2) {
+        if (t1019 != 0) {
+            if (t1019 != *(int*)((char*)t1002 + 304)) {
+                operator delete[]((void *)t1019);
+            }
         }
     }
-    FixedWString* name = (FixedWString*)self->mMaterialName;
-    if ((((int)((char*)name->capacity - (char*)name->begin)) & ~1) > 2 && name->begin && name->begin != name->pool)
-        operator delete[](name->begin);
-    ParamMap* pm = (ParamMap*)self->mMaterialParamInfos;
-    if (pm->mpBegin && pm->mpBegin != (uint32_t*)pm->mWords[2])
-        operator delete[](pm->mpBegin);
-    *(void**)self = &g_vtblEditorResource;
+    ((il2c_m1_0082f500*)((int)(t1002 + 4)))->f_s0082f500();
+    *(int*)t1002 = (int)g_013eb938;
 }
 
 // @ 0x0082f5c0

@@ -1,2 +1,0 @@
-# va  diff-bytes  reason
-00957dd0 116 Fn00957dd0: complete (window proc: walk window tree, resolve target, dispatch); regalloc/jump layout differ; difftest PASS (394 valid, 100.0% coverage)  [c2force row withdrawn 2026-12-02 (c2scope's return-value review): forcing leaves a value in edx:eax that our source does not return (it returns a 32-bit value); most likely a real return value its callers ignore (no direct retail caller reads it): declare the return type and return the value, then record again]

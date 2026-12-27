@@ -347,6 +347,8 @@ struct PoolRehashPolicy {
 namespace Style {
 struct CounterMap {                              // the same hashtable instantiation, defined in Form.cpp
     void DoRehash(unsigned int n);               // 0x008fbac0
+    PIter * DoInsertValue(PIter *, SrcNode *, TagT);
+    unsigned int erase(unsigned short const *const *);
 };
 }
 
@@ -939,20 +941,35 @@ void ResourceCache::Remove(ResourceCacheEntry* e)
         e->mpData.mp->Release();
     operator delete[](e);
 }
+struct PIter;
+struct SrcNode;
+struct TagT;
 
+struct il2c_vc0_s008fe930 {
+    virtual ~il2c_vc0_s008fe930();
+};
+extern "C" unsigned char g_01667b24[];
 // @ 0x008fe930
 RCObjN* SetGlobalProvider(RCObjN* p)
 {
-    RCObjN** slot = (RCObjN**)((char*)gResourceProvider + 0x10);
-    RCObjN* old = *slot;
-    if (p != old) {
-        if (p)
-            p->AddRef();
-        *slot = p;
-        if (old)
-            old->Release();
+    int t1002 = ((int)((int)(*(int*)g_01667b24))) + 16;
+    int t1004 = *(int*)((char*)(((int)((int)(*(int*)g_01667b24)))) + 16);
+    int t1005 = *(int*)t1002;
+    if ((int)p != t1005) {
+        if ((int)p != 0) {
+            *(int*)((char*)p + 4) += 1;
+        }
+        *(int*)t1002 = (int)p;
+        if (t1005 != 0) {
+            int t1006 = *(int*)((char*)t1005 + 4);
+            *(int*)((char*)t1005 + 4) = (int)(t1006 + (-1));
+            if (t1006 + (-1) == 0) {
+                *(int*)((char*)t1005 + 4) = 1;
+                delete (il2c_vc0_s008fe930*)t1005;
+            }
+        }
     }
-    return old;
+    return (RCObjN*)t1004;
 }
 
 // @ 0x008fe9a0
@@ -986,34 +1003,53 @@ HNode* __stdcall AllocHNode(SrcNode* s)
     return n;
 }
 
+struct il2c_vc0_s008feae0 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual void s3(int, int);
+};
+struct il2c_vc1_s008feae0 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc2_s008feae0 {
+    virtual void s0(); virtual void s1();
+};
+extern "C" int __cdecl FUN_00f47380(...);
 // @ 0x008feae0
 void ResourceCache::Clear()
 {
-    memset(&mMap, 0, 0x100);
-    mMap.mnElementCount = 0;
-    while (mLRUList.mpPrev != &mLRUList) {
-        LRUEntry* le = (LRUEntry*)mLRUList.mpNext;
-        mpAllocator->Free((void*)le->mpCacheEntry->mKey, 0);
-        ResourceCacheEntry* ce = le->mpCacheEntry;
-        IUnk* d = ce->mpData.mp;
-        if (d) {
-            ce->mpData.mp = 0;
-            d->Release();
-        }
-        ce = le->mpCacheEntry;
-        if (ce) {
-            if (ce->mpData.mp)
-                ce->mpData.mp->Release();
-            operator delete[](ce);
-        }
-        LRUEntry* first = (LRUEntry*)mLRUList.mpNext;
-        ((LRUEntry*)first->mpNext)->mpPrev = (LRUEntry*)&mLRUList;
-        mLRUList.mpNext = first->mpNext;
-        if (first != (LRUEntry*)&mLRUList) {
-            first->mpPrev = 0;
-            first->mpNext = 0;
-        }
-        operator delete[](le);
+    int t1007 = (int)this + 20;
+    memset((void*)t1007, (int)0, 256);
+    int t1011 = (int)this + 288;
+    *(int*)((char*)t1007 + 260) = 0;
+    if (*(int*)((char*)t1011 + 4) != t1011) {
+        do {
+            int t1012 = *(int*)t1011;
+            ((il2c_vc0_s008feae0*)(*(int*)&mpAllocator))->s3(*(int*)((char*)*(int*)((char*)t1012 + 8) + 4), 0);
+            int t1023 = *(int*)((char*)t1012 + 8) + 12;
+            int t1022 = *(int*)t1023;
+            if (t1022 != 0) {
+                *(int*)t1023 = 0;
+                ((il2c_vc1_s008feae0*)t1022)->s1();
+            }
+            int t1029 = *(int*)((char*)t1012 + 8);
+            if (t1029 != 0) {
+                int t1030 = *(int*)((char*)t1029 + 12);
+                if (t1030 != 0) {
+                    ((il2c_vc2_s008feae0*)t1030)->s1();
+                }
+                operator delete[]((void *)t1029);
+            }
+            int t1039 = *(int*)t1011;
+            *(int*)((char*)*(int*)t1039 + 4) = t1011;
+            *(int*)t1011 = *(int*)*(int*)t1011;
+            if (t1039 != t1011) {
+                *(int*)((char*)t1039 + 4) = 0;
+                *(int*)t1039 = 0;
+            }
+            operator delete[]((void *)t1012);
+        } while (*(int*)((char*)t1011 + 4) != t1011);
+        mSize = 0;
+        return;
     }
     mSize = 0;
 }
@@ -1249,19 +1285,67 @@ int ResourceProvider::CreateResource(unsigned a, unsigned b, CreateCtx* c)
     return 1;
 }
 
+struct il2c_fr0_s008ff270 {
+    int v_l28[2];
+    int v_l20[2];
+    int v_l12[3];
+};
+struct il2c_vc0_s008ff270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc1_s008ff270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7(int);
+};
+struct il2c_vc2_s008ff270 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s008ff270 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+};
+struct il2c_vc4_s008ff270 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int);
+};
 // @ 0x008ff270
 void ResourceProvider::RegisterHandlers(IHandlerList* l, bool add)
 {
-    if (l) {
-        unsigned n = l->GetCount();
-        for (unsigned i = 0; i < n; i++) {
-            const uint16_t* k = l->GetAt(i);
-            if (add)
-                AddProtocolHandler(k, l);
-            else
-                RemoveProtocolHandler(k);
+    int t1019;
+    il2c_fr0_s008ff270 fr0;
+    int t1004 = (int)this;
+    (fr0.v_l28[1]) = t1004;
+    if ((int)l != 0) {
+        int t1010 = (int)((il2c_vc0_s008ff270*)l)->s6();
+        int t1014 = 0;
+        if ((unsigned int)t1010 > 0) {
+            int t1015 = t1004 + 612;
+            do {
+                if (add != 0) {
+                    t1019 = (int)((il2c_vc1_s008ff270*)l)->s7(t1014);
+                    (fr0.v_l20[0]) = t1019;
+                    (fr0.v_l20[1]) = (int)l;
+                    ((il2c_vc2_s008ff270*)l)->s1();
+                    int h1_4;
+                    *(unsigned char*)&(h1_4) = 0;
+                    ((CounterMap*)t1015)->DoInsertValue((PIter *)(((int)((int)&fr0.v_l12))), (SrcNode *)(((int)((int)&fr0.v_l20))), *(TagT*)&h1_4);
+                    int t1035 = (fr0.v_l20[1]);
+                    if (t1035 != 0) {
+                        ((il2c_vc3_s008ff270*)t1035)->s2();
+                    }
+                } else {
+                    t1019 = (int)((il2c_vc1_s008ff270*)l)->s7(t1014);
+                    (fr0.v_l28[0]) = t1019;
+                    ((CounterMap*)t1015)->erase((unsigned short const *const *)(((int)((int)&fr0.v_l28))));
+                }
+                t1014 = t1014 + 1;
+            } while ((unsigned int)t1014 < t1010);
+            t1004 = (fr0.v_l28[1]);
         }
-        l->Done(this);
+        ((il2c_vc4_s008ff270*)l)->s8(t1004);
     }
 }
 

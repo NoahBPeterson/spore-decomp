@@ -1618,14 +1618,38 @@ bool FieldGrid::MarchToSurface(float radius, Vector3* pPoint, Vector3* pStart, M
     return false;
 }
 
+#pragma optimize("y", off)
+__forceinline float il2c_idf_s004fbf20(float v) { return v; }
+template<class T> __forceinline T il2c_k_s004fbf20(T v) { return v; }
 // @ 0x004fbf20
 Vector3* MulMatVec(Vector3* out, const float* m, const float* v)
 {
-    out->x = m[0] * v[0] + m[1] * v[1] + m[2] * v[2];
-    out->y = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
-    out->z = m[6] * v[0] + m[7] * v[1] + m[8] * v[2];
-    return out;
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int v_l36_i;
+    float v_l52;
+    float v_l48_y;
+    float v_l44_e;
+    int v_l8 = il2c_k_s004fbf20(2) * 12 + (int)m;
+    v_l12_40 = il2c_k_s004fbf20(2) * 12 + (int)m;
+    v_l16_i = il2c_k_s004fbf20(2) * 12 + (int)m;
+    v_l20_q = il2c_k_s004fbf20(1) * 12 + (int)m;
+    v_l24 = il2c_k_s004fbf20(1) * 12 + (int)m;
+    int v_l28 = il2c_k_s004fbf20(1) * 12 + (int)m;
+    int v_l32 = il2c_k_s004fbf20(0) * 12 + (int)m;
+    v_l36_i = il2c_k_s004fbf20(0) * 12 + (int)m;
+    int v_l40 = il2c_k_s004fbf20(0) * 12 + (int)m;
+    v_l52 = (float)(il2c_idf_s004fbf20((float)((float)(*(float*)((char*)v_l32 + (il2c_k_s004fbf20(0) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(0) << 2))) + (float)(*(float*)((char*)v_l36_i + (il2c_k_s004fbf20(1) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(1) << 2)))) + (float)(*(float*)((char*)v_l40 + (il2c_k_s004fbf20(2) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(2) << 2)))));
+    v_l48_y = (float)(il2c_idf_s004fbf20((float)((float)(*(float*)((char*)v_l20_q + (il2c_k_s004fbf20(0) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(0) << 2))) + (float)(*(float*)((char*)v_l24 + (il2c_k_s004fbf20(1) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(1) << 2)))) + (float)(*(float*)((char*)v_l28 + (il2c_k_s004fbf20(2) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(2) << 2)))));
+    v_l44_e = (float)(il2c_idf_s004fbf20((float)((float)(*(float*)((char*)v_l8 + (il2c_k_s004fbf20(0) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(0) << 2))) + (float)(*(float*)((char*)v_l12_40 + (il2c_k_s004fbf20(1) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(1) << 2)))) + (float)(*(float*)((char*)v_l16_i + (il2c_k_s004fbf20(2) << 2)) * *(float*)((char*)v + (il2c_k_s004fbf20(2) << 2)))));
+    *(float*)(char*)out = (float)v_l52;
+    *(float*)((char*)out + 4) = (float)v_l48_y;
+    *(float*)((char*)out + 8) = (float)v_l44_e;
+    return (Vector3*)out;
 }
+#pragma optimize("", on)
 
 // @ 0x004fc100
 Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pTo, float* pT)
@@ -1671,26 +1695,62 @@ Vector3* RayField::Bisect(Vector3* pOut, const Vector3* pFrom, const Vector3* pT
     return pOut;
 }
 
+#pragma optimize("y", off)
+struct S3_s004fc320 { int m0; int m1; int m2; };
+extern "C" unsigned char g_013f1104[];
+#pragma pack(push, 1)
+struct Fr0_004fc320 {
+    float v_l68;
+    float v_l64;
+    float v_l60;
+    float v_l56;
+    float v_l52;
+    float v_l48;
+    float v_l44;
+    float v_l40;
+    float v_l36;
+    float v_l32;
+    float v_l28;
+    float v_l24;
+    float v_l20;
+    float v_l16;
+    float v_l12;
+    int v_l8;
+};
+#pragma pack(pop)
 // @ 0x004fc320
 void FieldGrid::Reset(char clear)
 {
-    for (int i = 0; i < this->mField18; ++i)
-        ((SphereFields*)((char*)(int)this->mField1c + i * 0x80))->Clear(-1);
-    this->mField14 = 0;
-    this->mV20.x = 3.402823466e+38f;
-    this->mV20.y = 3.402823466e+38f;
-    this->mV20.z = 3.402823466e+38f;
-    this->mV2c.x = -3.402823466e+38f;
-    this->mV2c.y = -3.402823466e+38f;
-    this->mV2c.z = -3.402823466e+38f;
-    this->mV38.x = 0.0f;
-    this->mV38.y = 0.0f;
-    this->mV38.z = 0.0f;
-    if (clear) {
+    Fr0_004fc320 fb;
+    fb.v_l8 = 0;
+    for (; (unsigned int)fb.v_l8 < (unsigned int)mField18; fb.v_l8 = fb.v_l8 + 1) {
+        ((SphereFields*)(int)((fb.v_l8 << 7) + (int)mField1c))->Clear((int)((unsigned int)-1));
+    }
+    mField14 = 0;
+    fb.v_l56 = *(float*)g_013f1104;
+    fb.v_l52 = *(float*)g_013f1104;
+    fb.v_l48 = *(float*)g_013f1104;
+    fb.v_l20 = (float)fb.v_l56;
+    fb.v_l16 = (float)fb.v_l52;
+    fb.v_l12 = (float)fb.v_l48;
+    *(S3_s004fc320*)((int)this + 32) = *(S3_s004fc320*)&fb.v_l20;
+    fb.v_l68 = (float)-*(float*)g_013f1104;
+    fb.v_l64 = (float)-*(float*)g_013f1104;
+    fb.v_l60 = (float)-*(float*)g_013f1104;
+    fb.v_l32 = (float)fb.v_l68;
+    fb.v_l28 = (float)fb.v_l64;
+    fb.v_l24 = (float)fb.v_l60;
+    *(S3_s004fc320*)((int)this + 44) = *(S3_s004fc320*)&fb.v_l32;
+    fb.v_l44 = (float)(0.0f);
+    fb.v_l40 = (float)(0.0f);
+    fb.v_l36 = (float)(0.0f);
+    *(S3_s004fc320*)((int)this + 56) = *(S3_s004fc320*)&fb.v_l44;
+    if ((int)(unsigned char)clear != 0) {
         ((ForceGrid*)this)->FUN_004f89a0();
-        operator_new__(this->mField50, 0, 0x800);
+        memset(mppTable54, 0, 2048);
     }
 }
+#pragma optimize("", on)
 
 // ---------------------------------------------------------------------------
 // PtrVector::Insert (moved from match/slices/s004fc720/s004fc720.cpp).

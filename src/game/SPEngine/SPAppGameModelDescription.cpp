@@ -2,6 +2,7 @@
 // Object file: SPEngine/SPAppGameModelDescription.obj.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include <math.h>
 #include <intrin.h>
@@ -806,26 +807,48 @@ void Obj7d06e0::Run()
     S9a9600& base = *this;
     reinterpret_cast<WorldMapStorage&>(base).DoNukeSubtree(static_cast<eastl::rbtree_node_base*>(arg));
 }
+namespace EA { namespace IO { class IStream; } }
+void * Ser2B0(EA::IO::IStream *, int *);
+void * SerResp(void *, int *);
+void * SerDlg(void *, int *);
+namespace EA { namespace IO { bool StreamWrite(EA::IO::IStream *, void const *, unsigned int); } }
+namespace EA { namespace IO { bool WriteUint32(EA::IO::IStream *, unsigned int const *, unsigned int, int); } }
 
+struct il2c_vc0_s007d06f0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13();
+    virtual void s14(int, int);
+};
 // @ 0x007d06f0
 void Ser6F0(void* stream, char* p)
 {
-    uint32_t v;
-    v = *(uint32_t*)(p + 0xc);   WU32(stream, &v, 1, 0);
-    v = *(uint32_t*)(p + 0x10);  WU32(stream, &v, 1, 0);
-    ((void(__thiscall*)(void*, void*, int))(*(void***)stream)[0x38 / 4])(stream, p + 0x14, 0xc);
-    v = 0; WU32(stream, &v, 1, 0);
-    v = 0; WU32(stream, &v, 1, 0);
-    v = 0; WU32(stream, &v, 1, 0);
-    v = 0; WU32(stream, &v, 1, 0);
-    SerResp(stream, (int*)(p + 0x30));
-    Ser2B0((EA::IO::IStream *)stream, (int*)(p + 0x44));
-    SerDlg(stream, (int*)(p + 0x58));
-    WriteUIntVec(stream, p + 0x6c);
-    v = 0; WU32(stream, &v, 1, 0);
-    uint8_t b = 0; EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
-    b = 0; EA::IO::StreamWrite((EA::IO::IStream *)stream, &b, 1);
-    v = 0; WU32(stream, &v, 1, 0);
+    int t1003 = (int)p;
+    *(int*)&(p) = *(int*)((char*)t1003 + 12);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    *(float*)&(p) = *(float*)((char*)t1003 + 16);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    ((il2c_vc0_s007d06f0*)stream)->s14((t1003 + 20), 12);
+    *(float*)&(p) = *(float*)((char*)t1003 + 32);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    *(int*)&(p) = *(int*)((char*)t1003 + 36);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    *(int*)&(p) = *(int*)((char*)t1003 + 40);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    *(int*)&(p) = *(int*)((char*)t1003 + 44);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    SerResp((void *)stream, (int *)(t1003 + 48));
+    Ser2B0((EA::IO::IStream *)stream, (int *)(t1003 + 68));
+    SerDlg((void *)stream, (int *)(t1003 + 88));
+    WriteUIntVec((void*)stream, (void*)(t1003 + 108));
+    *(int*)&(p) = *(int*)((char*)t1003 + 128);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
+    *(unsigned char*)&(p) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1003 + 132));
+    EA::IO::StreamWrite((EA::IO::IStream *)stream, (void const *)((unsigned int)&p), 1);
+    *(unsigned char*)&(p) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)t1003 + 133));
+    EA::IO::StreamWrite((EA::IO::IStream *)stream, (void const *)((unsigned int)&p), 1);
+    *(int*)&(p) = *(int*)((char*)t1003 + 136);
+    EA::IO::WriteUint32((EA::IO::IStream *)stream, (unsigned int const *)((unsigned int)&p), 1, 0);
 }
 
 // @ 0x007d0920
@@ -993,29 +1016,45 @@ cGameModelDescription::~cGameModelDescription()
     ((dtor_007d0f60::View_s007d0f60*)this)->dtor_007d0f60::View_s007d0f60::~View_s007d0f60();
 }
 
+extern "C" unsigned char g_01411f04[];
+extern "C" unsigned char g_01636ef4[];
+extern "C" unsigned char g_01636ef8[];
+extern "C" unsigned char g_01636efc[];
 // @ 0x007d1010
 cGameModelDescription::cGameModelDescription()
 {
-    mRefCount = 0;
-    mStateID = 0xebb8e524;
-    *(uint32_t*)this = (uint32_t)s_vt_1411f04;
-    mFlags = 0;
-    mSize = g_1485720;
-    mCX = gDefaultModelCenter[0];
-    mCY = gDefaultModelCenter[1];
-    mCZ = gDefaultModelCenter[2];
-    mAlpha = g_1485720;
-    mInstanceID = 0;
-    mGroupID = 0;
-    mWorldID = 0;
-    mAnimationCurves.mpBegin = 0; mAnimationCurves.mpEnd = 0; mAnimationCurves.mpCapacity = 0;
-    mModelSplitters.mpBegin = 0; mModelSplitters.mpEnd = 0; mModelSplitters.mpCapacity = 0;
-    mSplitControllers.mpBegin = 0; mSplitControllers.mpEnd = 0; mSplitControllers.mpCapacity = 0;
-    mGroups.mpBegin = 0; mGroups.mpEnd = 0; mGroups.mpCapacity = 0;
-    mFlagsToSet = 0;
-    mPickLevel = 0;
-    mOverrideSet = 0;
-    field88 = 0;
+    int t1001 = (int)this;
+    int& t1001_r = t1001;
+    float t1002 = (float)(1.0f);
+    int t1003 = 0;
+    *(int*)((char*)t1001_r + 4) = t1003;
+    *(int*)((char*)t1001_r + 8) = (int)((-340204252));
+    *(int*)t1001_r = (int)g_01411f04;
+    *(int*)((char*)t1001_r + 12) = t1003;
+    *(float*)((char*)t1001_r + 16) = (float)t1002;
+    *(float*)((char*)t1001_r + 20) = (float)(float)(*(float*)g_01636ef4);
+    *(float*)((char*)t1001_r + 24) = (float)(float)(*(float*)g_01636ef8);
+    *(float*)((char*)t1001_r + 28) = (float)(float)(*(float*)g_01636efc);
+    *(float*)((char*)t1001_r + 32) = (float)t1002;
+    *(int*)((char*)t1001_r + 36) = t1003;
+    *(int*)((char*)t1001_r + 40) = t1003;
+    *(int*)((char*)t1001_r + 44) = t1003;
+    *(int*)((char*)t1001_r + 48) = t1003;
+    *(int*)((char*)t1001_r + 52) = t1003;
+    *(int*)((char*)t1001_r + 56) = t1003;
+    *(int*)((char*)t1001_r + 68) = t1003;
+    *(int*)((char*)t1001_r + 72) = t1003;
+    *(int*)((char*)t1001_r + 76) = t1003;
+    *(int*)((char*)t1001_r + 88) = t1003;
+    *(int*)((char*)t1001_r + 92) = t1003;
+    *(int*)((char*)t1001_r + 96) = t1003;
+    *(int*)((char*)t1001_r + 108) = t1003;
+    *(int*)((char*)t1001_r + 112) = t1003;
+    *(int*)((char*)t1001_r + 116) = t1003;
+    *(int*)((char*)t1001_r + 128) = t1003;
+    *(unsigned char*)((char*)t1001_r + 132) = (unsigned char)((unsigned char)t1003);
+    *(unsigned char*)((char*)t1001_r + 133) = (unsigned char)((unsigned char)t1003);
+    *(int*)((char*)t1001_r + 136) = t1003;
 }
 
 // @ 0x007d10d0
@@ -1034,18 +1073,28 @@ void* ReadVec(void* stream, RdVec* vec)
     return stream;
 }
 
+struct C_004aa350_s007d1140 { void FUN_004aa350(unsigned int, unsigned int); };
 // @ 0x007d1140 ??0AnimCurve@@QAE@ABU0@@Z
 AnimCurve::AnimCurve(const AnimCurve& o)
 {
-    mTime.x = o.mTime.x;
-    mTime.y = o.mTime.y;
-    mCurve.InitGroup(o.mCurve.mpEnd - o.mCurve.mpBegin, (void*)&o.mCurve.mAlloc1);
-    int bytes = (char*)o.mCurve.mpEnd - (char*)o.mCurve.mpBegin;
-    mCurve.mpEnd = (float*)memcpy(mCurve.mpBegin, o.mCurve.mpBegin, bytes) + (bytes >> 2);
-    mA = o.mA;
-    mB = o.mB;
-    mC = o.mC;
-    mMode = o.mMode;
+    int t1006 = (int)this;
+    *(float*)t1006 = (float)(*(float*)((char*)((int)((int)&o))));
+    *(float*)((char*)t1006 + 4) = (float)(*(float*)((char*)((int)((int)&o)) + 4));
+    int t1010 = t1006 + 8;
+    int t1011 = (*(int*)((char*)((int)((int)&o)) + 12) - *(int*)((char*)((int)((int)&o)) + 8)) >> 2;
+    ((C_004aa350_s007d1140*)t1010)->FUN_004aa350(t1011, (unsigned int)((int)((int)&o) + 20));
+    int t1016 = *(int*)((char*)((int)((int)&o)) + 8);
+    int t1018 = *(int*)t1010;
+    int t1019 = *(int*)((char*)((int)((int)&o)) + 12) - t1016;
+    int t1020 = (int)memcpy((void*)t1018, (const void*)t1016, t1019);
+    int t1024 = t1020 + ((t1019 >> 2) * 4);
+    int& t1024_r = t1024;
+    *(int*)((char*)t1010 + 4) = (int)t1024_r;
+    *(float*)((char*)t1006 + 28) = (float)(*(float*)((char*)((int)((int)&o)) + 28));
+    *(float*)((char*)t1006 + 32) = (float)(*(float*)((char*)((int)((int)&o)) + 32));
+    *(int*)((char*)t1006 + 36) = *(int*)((char*)((int)((int)&o)) + 36);
+    *(unsigned char*)((char*)t1006 + 40) = (unsigned char)(unsigned char)(*(unsigned char*)((char*)((int)((int)&o)) + 40));
+    int t1027 = t1006;
 }
 
 // @ 0x007d12c0

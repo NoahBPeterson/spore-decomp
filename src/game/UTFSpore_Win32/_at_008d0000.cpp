@@ -1309,38 +1309,43 @@ void cMsgQueue::FUN_008d3ca0()
 // @ 0x008d3d30
 bool cMsgQueue::FUN_008d3d30(int param_2, cMsgQueue* param_3)
 {
-    int* r = (int*)mRects.begin;
-    int* e = (int*)mRects.end;
-    if (r == e)
-        return false;
-    do {
-        if (*r == param_2)
-            break;
-        r += 5;
-    } while (r != e);
-    if (r == e)
-        return false;
-
-    unsigned u = 0;
-    int* field = r + 1;
-    do {
-        int v = *field;
-        if (v != 0) {
-            if ((unsigned)param_3->mCount == 0)
-                return false;
-            unsigned i = 0;
-            int* k = &param_3->mRuns[0].mKey4;
-            while (*k != v) {
-                i++;
-                k += 7;
-                if ((unsigned)param_3->mCount <= i)
-                    return false;
+    int t1001 = *(int*)((char*)this + 24);
+    int t1002 = *(int*)((char*)this + 28);
+    if (t1001 != t1002) {
+        do {
+            if (*(int*)t1001 == (int)param_2) {
+                int t1009 = 0;
+                int t1010 = t1001 + 4;
+                do {
+                    int t1012 = *(int*)t1010;
+                    int il2c_f1 = 0;
+                    if (t1012 != 0) {
+                        int t1013 = *(int*)((char*)param_3 + 904);
+                        int t1014 = 0;
+                        if ((unsigned int)t1013 > 0) {
+                            int t1015 = (int)param_3 + 12;
+                            do {
+                                if (*(int*)t1015 == t1012) {
+                                    il2c_f1 = 1;
+                                    break;
+                                }
+                                t1014 = t1014 + 1;
+                                t1015 = t1015 + 28;
+                            } while ((unsigned int)t1014 < t1013);
+                        }
+                        if (il2c_f1 == 0) {
+                            return false;
+                        }
+                    }
+                    t1009 = t1009 + 1;
+                    t1010 = t1010 + 4;
+                } while ((unsigned int)t1009 < 4);
+                return true;
             }
-        }
-        u++;
-        field++;
-    } while (u < 4);
-    return true;
+            t1001 = t1001 + 20;
+        } while (t1001 != t1002);
+    }
+    return false;
 }
 
 // @ 0x008d3da0
@@ -1353,27 +1358,27 @@ cMsgQueue* cMsgQueue::FUN_008d3da0()
     return this;
 }
 
+struct il2c_vc0_s008d3dc0 {
+    virtual void s0();
+    virtual int s1(int, int, int);
+};
 // @ 0x008d3dc0
 OwnerNode* cMsgQueue::FUN_008d3dc0(void* key, int* pOut, void* a4, void* a5)
 {
-    OwnerNode* first = (OwnerNode*)mpNext;
-    if ((OwnerNode*)this == first)
-        return 0;
-    OwnerNode* p = (OwnerNode*)this;
-    for (;;) {
-        OwnerNode* node = p->mpPrev;
-        if (node->mpIface != 0) {
-            void* r = node->mpIface->slot4(key, a4, a5);
-            *pOut = (int)r;
-            if (r != 0)
-                return node;
-        }
-        if (node->mFlag & 1)
-            return 0;
-        p = p->mpPrev;
-        if (p == first)
-            return 0;
+    int t1010, t1014;
+    unsigned char t8;
+    int t1005 = (int)this;
+    int t11 = *(int*)t1005;
+    if (t1005 != t11) {
+        do {
+            int t1009 = *(int*)((char*)t1005 + 4);
+            if (*(int*)((char*)t1009 + 12) != 0 && (t1010 = (int)(*(volatile int*)((char*)t1009 + 12)), t1014 = (int)((il2c_vc0_s008d3dc0*)t1010)->s1((int)key, (int)a4, (int)a5), *(int*)(char*)pOut = t1014, t1014 != 0)) {
+                return (OwnerNode*)t1009;
+            }
+            t8 = (unsigned char)(*(unsigned char*)((char*)t1009 + 24) & 1);
+        } while (t8 == 0 && (t1005 = (int)(*(int*)((char*)t1005 + 4)), t1005 != t11));
     }
+    return (OwnerNode*)0;
 }
 
 // @ 0x008d3e30
@@ -2285,38 +2290,73 @@ void EditorResource::dtor()
     vtbl = (void**)vtbl_cEditorResource;
 }
 
+struct il2c_vc0_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5();
+    virtual int s6();
+};
+struct il2c_vc1_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6();
+    virtual int s7();
+};
+struct il2c_vc2_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3();
+    virtual int s4();
+};
+struct il2c_vc3_s008dde50 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11();
+    virtual int s12(int, int);
+};
+extern "C" unsigned char g_016c8b44[];
 // @ 0x008dde50
 extern "C" char __stdcall FUN_008dde50(void* self, EditorResource* dst, char* a3, int unused)
 {
-    char result = 0;
-    if (self == 0 || dst == 0)
-        return 0;
-    void* s = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x18 / 4]))(self);
-    if (s == 0)
-        return 0;
-    char flag = a3 != 0 ? *a3 : 0;
-    unsigned size = ((unsigned (__thiscall*)(void*))(((void**)*(void**)s)[0x1c / 4]))(s);
-    size -= (unsigned)(-(int)(flag != 0) & 4);
-    void* info = ((void* (__thiscall*)(void*))(((void**)*(void**)self)[0x10 / 4]))(self);
-    unsigned* iv = (unsigned*)info;
-    *(unsigned*)((char*)dst + 8) = iv[0];
-    *(unsigned*)((char*)dst + 0xc) = iv[1];
-    *(unsigned*)((char*)dst + 0x10) = iv[2];
-    if (dst->mpData != 0)
-        ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
-    dst->mpData = ((cSPMemPool*)g_pMemAlloc)->LockedAlloc(size, 0, 0, 0, 0, 0);
-    if (dst->mpData != 0 && (flag == 0 || FUN_008ddde0((EA::IO::IStream*)s, 0) != -1)) {
-        unsigned got = ((unsigned (__thiscall*)(void*, void*, unsigned))(((void**)*(void**)s)[0x30 / 4]))(s, dst->mpData, size);
-        if (got == size) {
-            dst->mSize = (int)got;
-            result = 1;
-        } else {
-            ((::LightMemPool*)g_pMemAlloc)->Release((int)(dst->mpData));
-            dst->mpData = 0;
+    int hs_a4 = (int)self;
+    int t1047;
+    unsigned char t1003 = 0;
+    unsigned char v_l1 = (unsigned char)t1003;
+    if ((int)self != 0) {
+        if ((int)dst != 0) {
+            int t1013 = ((int)((il2c_vc0_s008dde50*)self)->s6());
+            if (t1013 != 0) {
+                if ((int)a3 != 0) {
+                    *(unsigned char*)&(hs_a4) = (unsigned char)(unsigned char)(*(unsigned char*)(char*)a3);
+                } else {
+                    *(unsigned char*)&(hs_a4) = 0;
+                }
+                int t1030 = ((int)((il2c_vc1_s008dde50*)t1013)->s7()) - (((unsigned char)hs_a4 != 0) ? 4 : 0);
+                int t1032 = (int)((il2c_vc2_s008dde50*)self)->s4();
+                *(int*)((char*)dst + 8) = *(int*)t1032;
+                *(int*)((char*)dst + 12) = *(int*)((char*)t1032 + 4);
+                *(int*)((char*)dst + 16) = *(int*)((char*)t1032 + 8);
+                int t1038 = *(int*)((char*)dst + 20);
+                if (t1038 != 0) {
+                    ((LightMemPool*)(int)(*(int*)g_016c8b44))->Release((int)t1038);
+                }
+                int t1043 = (int)(*(int*)g_016c8b44);
+                int t1044 = (int)((cSPMemPool*)t1043)->LockedAlloc((unsigned int)t1030, 0, 0, 0, 0, 0);
+                *(int*)((char*)dst + 20) = t1044;
+                if (t1044 != 0) {
+                    if ((unsigned char)hs_a4 == (unsigned char)0 || (t1047 = (int)((int(__cdecl*)(...))&FUN_008ddde0)(t1013, 0), t1047 != (-1))) {
+                        int t1054 = (int)((il2c_vc3_s008dde50*)t1013)->s12((int)((int)(*(int*)((char*)dst + 20))), t1030);
+                        if (t1054 == t1030) {
+                            *(int*)((char*)dst + 24) = t1054;
+                            v_l1 = 1;
+                        } else {
+                            ((LightMemPool*)(int)(*(int*)g_016c8b44))->Release((int)(*(int*)((char*)dst + 20)));
+                            *(int*)((char*)dst + 20) = 0;
+                        }
+                    }
+                }
+                *(int*)((char*)dst + 24) = ((*(int*)((char*)dst + 20) != 0) ? t1030 : 0);
+            }
+            t1003 = (unsigned char)v_l1;
         }
     }
-    dst->mSize = dst->mpData != 0 ? (int)size : 0;
-    return result;
+    return (char)((unsigned char)t1003);
 }
 
 // @ 0x008ddf70
