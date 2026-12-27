@@ -1327,7 +1327,7 @@ struct ActivePlanet { char pad[0x13c]; cStarRecordRef_s00ce_6950* mpStar; };
 // @ 0x00bf1270
 void cCivilization::FUN_00bf1270()
 {
-    if (((int)(mCitiesEnd - mCitiesBegin)) <= 1) return;
+    if (mCitiesEnd - mCitiesBegin <= 1) return;
     cNounEntity* first = *(cNounEntity** volatile&)mCitiesBegin;
     if (first == 0) return;
     if (mIsNeutral) return;
@@ -1338,7 +1338,7 @@ void cCivilization::FUN_00bf1270()
     if ((char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), SP::NounManager()->GetPlayerPoliticalID())) return;
 
     NounList* list = ((NounMgr*)SP::NounManager())->GetCivList();
-    int n = (int)(list->end - list->begin);
+    int n = list->end - list->begin;
     cCivilization* best = 0;
     int bestScore = 0;
     for (int i = 0; i < n; ++i) {
@@ -1346,7 +1346,7 @@ void cCivilization::FUN_00bf1270()
         if (o == this) continue;
         if (o->mIsNeutral) continue;
         if (o->mIsPlayerOwned) continue;
-        if (((int)(o->mCitiesEnd - o->mCitiesBegin)) <= 1) continue;
+        if (o->mCitiesEnd - o->mCitiesBegin <= 1) continue;
         if (!o->FUN_00bf0db0((void*)SP::NounManager()->GetPlayerPoliticalID())) continue;
         if (!(char)((RelMgr*)SP::RelationshipManager())->FUN_00ae2e20(GetPoliticalID(), o->GetPoliticalID())) continue;
         int r = SP::sMathRandom.RandomUint32Uniform(100);
