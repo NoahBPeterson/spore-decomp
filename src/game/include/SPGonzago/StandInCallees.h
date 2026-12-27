@@ -99,6 +99,13 @@ struct cSPCreatureBase_s00c1_5310 {      // SPGonzago/SPCreatureBase.cpp
 struct cSPCreatureBase_s00c1_c9f0 {      // SPGonzago/SPCreatureBase.cpp
     void FUN_00c1cf20();                 // 0x00c1cf20
     cVObj* FUN_00c1d430(unsigned int);   // 0x00c1d430
+    int FUN_00c1d5e0(char, unsigned int, unsigned int);   // 0x00c1d5e0
+};
+struct cSPCreatureBase_s00c1_7350 {      // SPGonzago/SPCreatureBase.cpp
+    unsigned int CreateBodyEffectChecked(bool, unsigned int, unsigned int, unsigned int, unsigned int);   // 0x00c17cc0
+};
+struct cSPNameGenerator_s005e_cf80 {     // SPEditors/SPNameGenerator.cpp
+    void* GetName(void* out, unsigned int key);   // 0x005ecf80
 };
 struct VariantLocal {                    // SPEngine/SPPropertyManager.cpp
     VariantLocal& SetVec31(const void* p);                  // 0x006a3570

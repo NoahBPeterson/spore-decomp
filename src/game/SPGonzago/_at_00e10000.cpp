@@ -36,6 +36,7 @@ extern "C" char g_14803ac[];
 #include "EA/Messaging/Server.h"
 #include "SP/EditorPropertyListTypes.h"
 #include "Spui/SPUIHelpers.h"
+#include "SPGonzago/StandInCallees.h"
 extern wchar_t gEmptyString16[];
 extern "C" char vtbl_cEditorResource[];
 struct Tribe;
@@ -607,7 +608,6 @@ struct PaletteCat {
     uint32_t mPad[0x1b];                                  // +0x0c..+0x73
     uint32_t mE0;                                         // +0x74
 };
-class cSPNameGenerator_s005e_cf80 { public: void* GetName(void* out, unsigned int key); };    // 0x005ecf80
 extern "C" cSPNameGenerator_s005e_cf80* NameGenerator() throw(...);                       // 0x004010a0
 struct Str16 {
     wchar_t* mpBegin;

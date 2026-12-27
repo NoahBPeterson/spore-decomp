@@ -1013,7 +1013,7 @@ struct SelSetNode {                                    // eastl::rbtree_node_bas
     void* mpParent;                                     // +0x08
     char  mColor;                                       // +0x0c
 };
-struct TrueType_s00cd_9ce0 {};                            // eastl::true_type
+struct EastlTrueTag_s00cd_9ce0 {};                            // eastl::true_type
 struct CreatureRef_s00cd_9ce0 {                         // EA::AutoRefCount<cSPCreatureBase>
     void* mpObject;
     CreatureRef_s00cd_9ce0(void* object) : mpObject(object) { if (mpObject) ((void (__thiscall*)(void*))(*(void***)mpObject)[0])(mpObject); }
@@ -1027,8 +1027,8 @@ struct SelSet {
 
     void Initialize();
     ~SelSet() { ((::Tree00eb6280*)this)->Erase((Node00eb6280*)mAnchor.mpParent); }
-    SelSetIter DoInsertValue(const CreatureRef_s00cd_9ce0& value, TrueType_s00cd_9ce0);    // 0x00eb62c0
-    SelSetIter Insert(const CreatureRef_s00cd_9ce0& value) { return DoInsertValue(value, TrueType_s00cd_9ce0()); }
+    SelSetIter DoInsertValue(const CreatureRef_s00cd_9ce0& value, EastlTrueTag_s00cd_9ce0);    // 0x00eb62c0
+    SelSetIter Insert(const CreatureRef_s00cd_9ce0& value) { return DoInsertValue(value, EastlTrueTag_s00cd_9ce0()); }
 };
 }
 namespace SP {
@@ -4867,7 +4867,6 @@ unsigned char __stdcall FUN_00cd0260(void* arg)
     }
 }
 
-struct Vector3_s00cd_02d0 { float x, y, z; };
 struct SelectedObjects_s00cd_02d0 {               // eastl::vector<AutoRefCount<cSpatialObject> >
     void** mpBegin; void** mpEnd; void** mpCap;
     int    mAllocator[2];
@@ -4886,14 +4885,14 @@ static __forceinline void PlayEffect(uint32_t id, void* position)
 struct VariantVec3_s00cd_02d0 {
     void* mpValue; int pad[3]; unsigned short mFlags; unsigned short mType;
 };
-static __forceinline const Vector3_s00cd_02d0* AsVector3(const void* variant)
+static __forceinline const Vector3* AsVector3(const void* variant)
 {
     const VariantVec3_s00cd_02d0* v = (const VariantVec3_s00cd_02d0*)variant;
     if (v->mType == 0x31 || v->mType == 0x10)
-        return (const Vector3_s00cd_02d0*)((v->mFlags & 0x30) ? v->mpValue : (v->mType ? v : 0));
-    return (const Vector3_s00cd_02d0*)DefaultVector3();
+        return (const Vector3*)((v->mFlags & 0x30) ? v->mpValue : (v->mType ? v : 0));
+    return (const Vector3*)DefaultVector3();
 }
-static __forceinline float DistanceSquared(const Vector3_s00cd_02d0& a, const Vector3_s00cd_02d0& b)
+static __forceinline float DistanceSquared(const Vector3& a, const Vector3& b)
 {
     float dx = a.x - b.x;
     float dy = a.y - b.y;
@@ -4904,7 +4903,7 @@ static __forceinline float DistanceSquared(const Vector3_s00cd_02d0& a, const Ve
 // @ 0x00cd02d0
 void CInput::F_cd02d0(void* posf)
 {
-    const Vector3_s00cd_02d0* target = (const Vector3_s00cd_02d0*)posf;
+    const Vector3* target = (const Vector3*)posf;
     void* auth = EA::Audio::GetSystemAT();
     uint32_t uSound = auth ? ((uint32_t(__thiscall*)(void*)) (*(void***)auth)[0x20 / 4])(auth) : 0;
 

@@ -2208,8 +2208,6 @@ struct NotifyTarget_s00c05a80 {
     virtual void GetTransform(TransformMessage_s00c05a80* message);       // +0x20
 };
 struct cAvatar_s00c0_c120 { bool IsDisplayMode(); };                                            // 0x00c0c120
-struct cSPCreatureBase_s00c1_7350 { unsigned int CreateBodyEffectChecked(bool, unsigned int, unsigned int, unsigned int, unsigned int); };   // 0x00c17cc0
-class cSPCreatureBase_s00c1_c9f0 { public: int FUN_00c1d5e0(char, unsigned int, unsigned int); };  // 0x00c1d5e0
 class cCreatureFactory { public: void* FUN_00c201a0(char, void*, void*); };                      // 0x00c201a0
 
 // @ 0x00c05a80
