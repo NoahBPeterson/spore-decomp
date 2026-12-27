@@ -133,7 +133,7 @@ struct GINFO {
 static __declspec(noinline) int DGifSetupDecompress(GifFileType* f);                     // 0x0084bd20
 static int DGifCloseFile(GifFileType* f); // 0x0084bce0
 static __declspec(noinline) int SkipImage(void* fd);                               // 0x0084bdb0
-int ReadExtBlock(GifFileType* f, unsigned char** out);                // 0x0084bc80
+static int ReadExtBlock(GifFileType* f, unsigned char** out);                // 0x0084bc80
 GifFileType* DGifOpenFileHandle(void* fh);                   // 0x0084c2b0
 int DGifDecompressLine(GifFileType* f, unsigned char* line, int len); // 0x0084c400
 static __declspec(noinline) int DGifGetLine(GifFileType* f, unsigned char* line, int len); // 0x0084c680
@@ -153,7 +153,7 @@ static void FreeGifFile(GifFileType* g)
 }
 
 // @ 0x0084bc80
-int ReadExtBlock(GifFileType* f, unsigned char** out)
+static int ReadExtBlock(GifFileType* f, unsigned char** out)
 {
     GifFilePrivate* p = f->Private;
     unsigned char size;
@@ -584,24 +584,6 @@ static __declspec(noinline) int LoadImage(GifFileType* f, unsigned char* dest, i
     return 1;
 }
 
-// the next sub-block of an extension, or 0 after the last one
-static __forceinline int NextExtBlock(GifFileType* f, unsigned char** out)
-{
-    GifFilePrivate* p = f->Private;
-    unsigned char size;
-    if (gread(p->fd, &size, 1) == 0)
-        return 0;
-    if (size > 0) {
-        *out = p->Buf;
-        (*out)[0] = size;
-        if (gread(p->fd, &(*out)[1], size) == 0)
-            return 0;
-    } else {
-        *out = 0;
-    }
-    return 1;
-}
-
 static __forceinline int ReadExtension(GifFileType* f, int* code, unsigned char** out)
 {
     GifFilePrivate* p = f->Private;
@@ -638,38 +620,31 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
 
     gseek(stream, 0);
     GifFileType* g = DGifOpenFileHandle(stream);
-    if (!g)
-        return g;
-    g->ImageTransparent = -1;
-    g->ImageDisposal = 0;
-    do {
-        if (ReadRecordType(g, &recordType) == 0)
-            running = 0;
-        switch (recordType) {
-        case 2:
-            if (DGifGetImageDesc(g) == 0)
+    if (g) {
+        g->ImageTransparent = -1;
+        g->ImageDisposal = 0;
+        do {
+            if (ReadRecordType(g, &recordType) == 0)
                 running = 0;
-            frameIndex++;
-            {
-                int ok;
-                if (out == 0) {
-                    ok = SkipImage(stream);
-                } else {
-                    if (frameIndex == 0) {
-                        int fill = g->ImageTransparent;
-                        if (fill < 0)
-                            fill = g->AspectByte;
-                        unsigned char* row = (unsigned char*)out;
-                        for (int y = 0; y < g->SHeight; y++) {
-                            memset(row, fill, g->SWidth);
-                            row += stride;
+            switch (recordType) {
+            case 2:
+                if (DGifGetImageDesc(g) == 0)
+                    running = 0;
+                frameIndex++;
+                {
+                    if (out) {
+                        if (frameIndex == 0) {
+                            int fill = g->ImageTransparent >= 0 ? g->ImageTransparent : g->AspectByte;
+                            for (int y = 0; y < g->SHeight; y++)
+                                memset((unsigned char*)out + y * stride, fill, g->SWidth);
                         }
-                    }
-                    if (frameIndex < want) {
-                        if (g->ImageDisposal == 4) {
-                            ok = LoadImage(g, (unsigned char*)out, stride);
-                        } else {
-                            if (g->ImageDisposal == 8) {
+                        if (frameIndex < want) {
+                            switch (g->ImageDisposal) {
+                            case 4:
+                                if (LoadImage(g, (unsigned char*)out, stride) == 0)
+                                    running = 0;
+                                break;
+                            case 8:
                                 for (int y = g->ImageTop; y < g->ImageTop + g->ImageHeight; y++) {
                                     if (y >= 0 && y < g->SHeight) {
                                         int x = g->ImageLeft;
@@ -686,40 +661,46 @@ GifFileType* GIFgetinfo(void* stream, int want, void* out, int stride)
                                             memset((unsigned char*)out + y * stride + x, g->AspectByte, width);
                                     }
                                 }
+                                // fall through
+                            default:
+                                if (SkipImage(stream) == 0)
+                                    running = 0;
+                                break;
                             }
-                            ok = SkipImage(stream);
+                        } else {
+                            if (LoadImage(g, (unsigned char*)out, stride) == 0)
+                                running = 0;
                         }
                     } else {
-                        ok = LoadImage(g, (unsigned char*)out, stride);
+                        if (SkipImage(stream) == 0)
+                            running = 0;
                     }
                 }
-                if (ok == 0)
+                break;
+            case 3:
+                if (ReadExtension(g, &extCode, &block) == 0)
                     running = 0;
+                if (extCode == 0xf9) {
+                    g->ImageDisposal = block[1] & 0x1c;
+                    g->ImageDelay = *(unsigned short*)(block + 2);
+                    if (block[1] & 1)
+                        g->ImageTransparent = block[4];
+                }
+                while (block != 0) {
+                    if (ReadExtBlock(g, &block) == 0)
+                        running = 0;
+                }
+                break;
             }
-            break;
-        case 3:
-            if (ReadExtension(g, &extCode, &block) == 0)
-                running = 0;
-            if (extCode == 0xf9) {
-                g->ImageDisposal = block[1] & 0x1c;
-                g->ImageDelay = *(unsigned short*)(block + 2);
-                if (block[1] & 1)
-                    g->ImageTransparent = block[4];
-            }
-            while (block != 0) {
-                if (NextExtBlock(g, &block) == 0)
-                    running = 0;
-            }
-            break;
-        }
-        if (running == 0) {
-            FreeGifFile(g);
-            return 0;
-        }
-    } while (recordType != 4 && (out ? frameIndex < want : 1));
+        } while (running && recordType != 4 && (out ? frameIndex < want : 1));
 
-    if (out == 0)
-        g->ImageCount = frameIndex + 1;
+        if (!running) {
+            FreeGifFile(g);
+            g = 0;
+        } else if (out == 0) {
+            g->ImageCount = frameIndex + 1;
+        }
+    }
     return g;
 }
 

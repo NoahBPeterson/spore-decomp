@@ -2932,40 +2932,33 @@ struct Trading34 {
     void addRareCommodity(void* p2);
 };
 
+inline bool ReadFloatProperty(const SP::cPropertyList* list, uint32_t id, float& value);
+
 // @ 0x0103aa00
-void Trading34::addRareCommodity(void* p2)
+void Trading34::addRareCommodity(void* planet)
 {
+    const int count = mKeys.size();
     AutoRefCount<SP::cPropertyList> props;
     ResourceKey_s0103_c3a0 key = {0, 0, 0};
-    int count = mKeys.size();
-    if (SP::GetCurrentGameMode() == SP::kSpaceMode && *(int*)((char*)p2 + 0x28) > 1 &&
-        !((::cNoun_s00b8_d970*)p2)->FUN_00b8d970() && GetPlayerEmpire() != 0 &&
-        ((::cBioElemSort*)(int)((RareNoun*)p2))->SortBanners() != ((Empire*)GetPlayerEmpire())->f_c30c60()) {
+    if (SP::GetCurrentGameMode() == SP::kSpaceMode && (int)((SP::cPlanetRecord*)planet)->type > 1 &&
+        !((::cNoun_s00b8_d970*)planet)->FUN_00b8d970() && SP::GetPlayerEmpire() != 0 &&
+        ((::cBioElemSort*)planet)->SortBanners() != cEmpireFUN_00c30c60((cEmpire*)SP::GetPlayerEmpire())) {
         if (!FUN_0103a930(&mKeys)) return;
         bool found = false;
         do {
-            int idx = 0;
             for (int i = 0; i < count; ++i) {
-                PropertyManager_Get_s0103_c3a0()->GetPropertyList(((ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx))->instance, 0x34d97fa, props.AsOutParam());
+                PropertyManager_Get_s0103_c3a0()->GetPropertyList(mKeys[i].instance, 0x34d97fa, props.AsOutParam());
                 GetPropertyAsKey_s0103_c3a0(props.get(), 0x34f1a4f, &key);
                 if (key.instance == 0x7ecbe6f5) {
-                    float chance;
-                    void* pr;
-                    if (props.get() && ((VProp24*)props.get())->v24(0x34f1a4e, &pr) &&
-                        *(short*)((char*)pr + 0x12) == 0xd) {
-                        float* f = ((EA::Variant*)pr)->GetFloat();
-                        chance = *f;
-                    }
-                    double roll = ::SP::sMathRandom.RandomDoubleUniform();
-                    if (roll < (double)chance) {
-                        float amt = 0.0f;
-                        SP::GetFloatProperty(props.get(), 0x34f1a49, *(float*)&amt);
-                        int n = (int)amt;
-                        SP::AddArtifact(p2, 4, (ResourceKey_s0103_c3a0*)((char*)mKeys.mpBegin + idx), n, 0, gTradeOrigin, 1);
+                    float chance;  // Retail assumes the list supplies this property.
+                    ReadFloatProperty(props.get(), 0x34f1a4e, chance);
+                    if (SP::sMathRandom.RandomDoubleUniform() < chance) {
+                        float amount = 0.0f;
+                        SP::GetFloatProperty(props.get(), 0x34f1a49, amount);
+                        SP::AddArtifact(planet, 4, &mKeys[i], (uint32_t)amount, 0, gTradeOrigin, 1);
                         found = true;
                     }
                 }
-                idx += 0xc;
             }
         } while (!found);
     }

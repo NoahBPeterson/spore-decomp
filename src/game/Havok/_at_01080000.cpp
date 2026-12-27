@@ -705,24 +705,21 @@ struct hk1dLinearFrictionInfo {
     float       m_maxImpulse;           // +0x20
     const char* m_solver;               // +0x24
 };
-struct hk1dAngularMotorInfo {
+struct hkSolverResults_a3f0 {
+    float m_impulseApplied;             // +0x00
+    float m_internalSolverData;         // +0x04
+    hkSolverResults_a3f0() { m_impulseApplied = 0.0f; m_internalSolverData = 0.0f; }
+};
+// what a constraint motor reads: filled by the builder, which leaves m_constraintInternal to its helper
+struct hk1dMotorInfo {
     void*       m_constraintInternal;   // +0x00
     const hkConstraintQueryIn_s0108_a3f0* m_in;    // +0x04
-    const char* m_solver;               // +0x08
-    const char* m_solver2;              // +0x0c
-    int         m_unknown;              // +0x10
-    float       m_targetAngle;          // +0x14
-    char        m_scratch[24];          // +0x18
+    hkSolverResults_a3f0 m_lastResults; // +0x08
+    float       m_unknown;              // +0x10
+    float       m_targetPosition;       // +0x14
 };
-struct hk1dLinearMotorInfo {
-    hkVector4_s0108_a3f0   m_dofW;                 // +0x00
-    void*       m_constraintInternal;   // +0x10
-    const hkConstraintQueryIn_s0108_a3f0* m_in;    // +0x14
-    const char* m_solver;               // +0x18
-    const char* m_solver2;              // +0x1c
-    int         m_unknown;              // +0x20
-    float       m_targetVelocity;       // +0x24
-    char        m_scratch[36];          // +0x28
+struct hk1dMotorOutput {
+    float       m_values[6];            // +0x00
 };
 extern "C" void f010aa3c0( const hk1dAngularFrictionInfo* info, const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out );   // 0x010aa3c0
 extern "C" void f010aa1e0( const hk1dAngularBilateralInfo* info,
@@ -736,7 +733,7 @@ extern "C" void FUN_010aa5f0( const hk1dLinearFrictionInfo* info,
 extern "C" void hk1dAngularVelocityMotorBeginJacobian( const hkVector4_s0108_a3f0* axisW, const hkConstraintQueryIn_s0108_a3f0* in,
                                                       void* constraintInternal, void* infoOut );
 extern "C" void f010aa0d0( const void* infoTail,
-                                                       const hkConstraintQueryIn_s0108_a3f0* in, float targetAngle ) throw(...);
+                                                       const hkConstraintQueryIn_s0108_a3f0* in, hkConstraintQueryOut_s0108_a3f0* out ) throw(...);
 extern "C" void hk1dLinearVelocityMotorBuildJacobian( const hkVector4_s0108_a3f0* dofW, const hkVector4_s0108_a3f0* pivotBw,
                                                      const hkConstraintQueryIn_s0108_a3f0* in, void* constraintInternal,
                                                      void* infoOut );
@@ -3712,13 +3709,14 @@ extern unsigned long g_hkMonitorStreamCurrentTls;   // 0x016e42a4
 extern unsigned long g_hkMonitorStreamEndTls;       // 0x016e42a8
 extern const char hkMonitorTimerEndTag[];           // string at 0x0149cc34 (end of a plain timer)
 struct hkMonitorCommand_s0108_69e0 { const char* m_commandAndMonitor; uint32_t m_time0; uint32_t m_pad; };   // 12 bytes (32-bit)
+#include "clock_helpers.h"
 #define HK_RDTSC32() ((uint32_t)__rdtsc())
 #define HK_TIMER_COMMAND(name) do { \
 	void* hkEnd_ = hkTlsGet(g_hkMonitorStreamEndTls); \
 	if (hkTlsGet(g_hkMonitorStreamCurrentTls) < hkEnd_) { \
 		hkMonitorCommand_s0108_69e0* c_ = (hkMonitorCommand_s0108_69e0*)hkTlsGet(g_hkMonitorStreamCurrentTls); \
 		c_->m_commandAndMonitor = name; \
-		c_->m_time0 = HK_RDTSC32(); \
+		READ_CPU_TICKS32(c_->m_time0); \
 		hkTlsSet(g_hkMonitorStreamCurrentTls, c_ + 1); } } while (0)
 #define HK_TIMER_BEGIN(name) HK_TIMER_COMMAND(name)
 #define HK_TIMER_END()       HK_TIMER_COMMAND(hkMonitorTimerEndTag)
@@ -3909,7 +3907,11 @@ public:
 // Base order gives the binary's offsets: +8 collidable pair, +0xc shape collection, +0x10 ray shape collection,
 // +0x14 ray/collidable (32-bit layout). Size 0x18.
 class hkCollisionFilter_s0108_69e0 : public hkReferencedObject_s0108_69e0, public hkCollidableCollidableFilter_s0108_69e0, public hkShapeCollectionFilter_s0108_69e0,
-	public hkRayShapeCollectionFilter_s0108_69e0, public hkRayCollidableFilter_s0108_69e0 { };
+	public hkRayShapeCollectionFilter_s0108_69e0, public hkRayCollidableFilter_s0108_69e0
+{
+public:
+	using hkCollidableCollidableFilter_s0108_69e0::isCollisionEnabled;
+};
 
 // ---------------------------------------------------------------------------------------------------------
 // motions
@@ -4158,6 +4160,19 @@ public:
 template <typename T, int N>
 class hkInplaceArray_s0108_69e0 : public hkArray_s0108_69e0<T> { public:
 	T m_storage[N];                // +0xc
+};
+// Array with N elements of built-in storage; frees only what it had to allocate.
+template <typename T, int N>
+class LocalArray_s0108_69e0 : public hkArray_s0108_69e0<T>
+{
+public:
+	T m_storage[N];
+	LocalArray_s0108_69e0() { this->m_data = m_storage; this->m_size = 0; this->m_capacityAndFlags = (int)(0x80000000u | N); }
+	~LocalArray_s0108_69e0()
+	{
+		if ((this->m_capacityAndFlags & 0x80000000) == 0)
+			((hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTlsIndex))->deallocateChunk(this->m_data, this->getCapacity() * (int)sizeof(T), HK_MEMORY_CLASS_ARRAY);
+	}
 };
 struct hkAgentNnTrack_s0108_69e0                                          // 0x18 bytes
 {
@@ -4454,14 +4469,16 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 		for (int i = 0; i < m_activeSimulationIslands.m_size; ++i)
 		{
 			hkSimulationIsland_s0108_69e0* island = m_activeSimulationIslands.m_data[i];
-			for (int j = 0; j < island->m_entities.m_size; ++j)
-				updateCollisionFilterOnEntity(island->m_entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
 		}
 		for (int i = 0; i < m_inactiveSimulationIslands.m_size; ++i)
 		{
 			hkSimulationIsland_s0108_69e0* island = m_inactiveSimulationIslands.m_data[i];
-			for (int j = 0; j < island->m_entities.m_size; ++j)
-				updateCollisionFilterOnEntity(island->m_entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
+			hkArray_s0108_69e0<hkEntity_s010a07c0*>& entities = island->m_entities;
+			for (int j = 0; j < entities.m_size; ++j)
+				updateCollisionFilterOnEntity(entities.m_data[j], HK_UPDATE_FILTER_ON_ENTITY_FULL_CHECK, updateShapeCollections);
 		}
 		for (int i = 0; i < m_phantoms.m_size; ++i)
 			updateCollisionFilterOnPhantom(m_phantoms.m_data[i], updateShapeCollections);
@@ -4469,21 +4486,18 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 	else
 	{
 		// "disable entity-entity collisions only": remove the narrow phase agents whose pair is no longer allowed
-		m_lockCount = m_lockCount + 1;
+		++m_lockCount;
 		hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islandArrays[2];
 		islandArrays[0] = &m_activeSimulationIslands;
 		islandArrays[1] = &m_inactiveSimulationIslands;
 		for (int which = 0; which < 2; ++which)
 		{
 			hkArray_s0108_69e0<hkSimulationIsland_s0108_69e0*>* islands = islandArrays[which];
-			hkInplaceArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;      // inline storage of 32 pointers
-			agentsToRemove.m_data = agentsToRemove.m_storage;
-			agentsToRemove.m_size = 0;
-			agentsToRemove.m_capacityAndFlags = (int)(0x80000000u | 32);
+			LocalArray_s0108_69e0<hkAgentNnEntry*, 32> agentsToRemove;
 			for (int i = 0; i < islands->m_size; ++i)
 			{
-				hkSimulationIsland_s0108_69e0* island = islands->m_data[i];
 				agentsToRemove.m_size = 0;
+				hkSimulationIsland_s0108_69e0* island = islands->m_data[i];
 				hkAgentNnTrack_s0108_69e0& track = island->m_agentTrack;
 				for (int sector = 0; sector < track.m_sectors.m_size; )
 				{
@@ -4494,43 +4508,26 @@ void hkWorld_s00ae_f610::updateCollisionFilterOnWorld(hkUpdateCollisionFilterOnW
 					for (char* p = sectorStart; p < sectorEnd; p += ((hkAgentNnEntry*)p)->m_size)
 					{
 						hkAgentNnEntry* entry = (hkAgentNnEntry*)p;
-						hkCollidableCollidableFilter_s0108_69e0* pairFilter = m_collisionFilter;
-						hkBool_s0108_69e0 enabled = pairFilter->isCollisionEnabled((const hkCollidable_s0108_69e0 &)*entry->m_collidable[0], (const hkCollidable_s0108_69e0 &)*entry->m_collidable[1]);
-						bool keep = false;
-						if (enabled)
-						{
-							int qualityA = entry->m_collidable[0]->m_broadPhaseHandle.m_objectQualityType;
-							int qualityB = entry->m_collidable[1]->m_broadPhaseHandle.m_objectQualityType;
-							keep = m_collisionDispatcher->m_collisionQualityTable[qualityA][qualityB] != 0;
-						}
+						const bool keep = m_collisionFilter->isCollisionEnabled((const hkCollidable_s0108_69e0&)*entry->m_collidable[0], (const hkCollidable_s0108_69e0&)*entry->m_collidable[1]) &&
+						                  m_collisionDispatcher->m_collisionQualityTable[entry->m_collidable[0]->m_broadPhaseHandle.m_objectQualityType][entry->m_collidable[1]->m_broadPhaseHandle.m_objectQualityType];
 						if (!keep)
 						{
-							if (agentsToRemove.m_size == agentsToRemove.getCapacity())
-								hkArrayUtil_s0107::_reserveMore(&agentsToRemove, 4);
-							agentsToRemove.m_data[agentsToRemove.m_size] = entry;
-							agentsToRemove.m_size = agentsToRemove.m_size + 1;
+							agentsToRemove.pushBack(entry);
 							island->m_splitCheckRequested = hkBool_s0108_69e0(true);
 						}
 						else if (updateShapeCollections == HK_UPDATE_COLLECTION_FILTER_PROCESS_SHAPE_COLLECTIONS)
-						{
 							_hkAgentNnMachine_UpdateShapeCollectionFilter(entry, *m_collisionInput);
-						}
 					}
 				}
 				while (agentsToRemove.m_size != 0)
 				{
 					hkAgentNnEntry* e = agentsToRemove.m_data[agentsToRemove.m_size - 1];
-					agentsToRemove.m_size = agentsToRemove.m_size - 1;
+					--agentsToRemove.m_size;
 					hkWorldAgentUtil::removeAgent(e);
 				}
 			}
-			if (agentsToRemove.m_capacityAndFlags >= 0)
-			{
-				hkThreadMemory* tm = (hkThreadMemory*)hkTlsGet(g_hkThreadMemoryTlsIndex);
-				tm->deallocateChunk(agentsToRemove.m_data, (agentsToRemove.m_capacityAndFlags & HK_ARRAY_CAPACITY_MASK) << 2, HK_MEMORY_CLASS_ARRAY);
-			}
 		}
-		m_lockCount = m_lockCount - 1;
+		--m_lockCount;
 	}
 
 	m_blockExecutingPendingOperations = hkBool_s0108_69e0(false);
@@ -6350,59 +6347,54 @@ void hkGenericConstraintData_s0108_a3f0::setTwistLimitW( int*& currentCommand, h
     vars.m_currentResult += 1;
 }
 
+// The arguments are references, so data->x is read back after y has been stored.
+static __forceinline void hkSet_01089fc0(hkVector4_s0108_a3f0& v, const float& x, const float& y, const float& z, const float& w)
+{
+    v.y = y;
+    v.x = x;
+    v.z = z;
+    v.w = w;
+}
+
 // @ 0x01089fc0
 void hkGenericConstraintData_s0108_a3f0::setAngularMotorW( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
     const int axis = *++currentCommand;
-    const char* solverResults = in.m_solverResults;
+    hkVector4_s0108_a3f0* data = currentData;
+    const hkSolverResults_a3f0* solverResults = (const hkSolverResults_a3f0*)in.m_solverResults;
+    currentData++;
+    const float previousAngle = data->y;
+    float turns = data->z;
+    hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ (int)data->x ];
 
-    hkVector4_s0108_a3f0* data = currentData++;
-    const int   turns       = *(const int*)&data->z;
-    const float targetAngle = data->y;
-    const int   motorIndex  = (int)data->z;
+    // Angle between the two constrained body axes, as in hkGenericConstraint_calcAngle but shifted by half a turn.
+    const hkVector4_s0108_a3f0& axisW = vars.m_angularBasisAw[ axis ];
+    const hkVector4_s0108_8960* rows = (const hkVector4_s0108_8960*)&vars;
+    const hkVector4_s0108_8960& w = rows[ s_mod3[axis + 1] + 5 ];
+    const float d1 = rows[ s_mod3[axis + 2] + 8 ].dot3( w );
+    const float d2 = rows[ s_mod3[axis + 1] + 8 ].dot3( w );
+    const float angle = hkMath::atan2fApproximation( -d1, -d2 ) + 3.1415927f;
 
-    hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ motorIndex ];
-
-    const float* aw  = (const float*)&vars.m_angularBasisAw[ s_mod3[axis + 1] ];
-    const float* bwY = (const float*)&vars.m_angularBasisBw[ s_mod3[axis + 2] ];
-    const float* bwX = (const float*)&vars.m_angularBasisBw[ s_mod3[axis + 1] ];
-
-    // Angle between the two constrained body axes, relative to the reference axis.
-    float angle = hkMath::atan2fApproximation(
-            -( bwY[0] * aw[0] + ( bwY[1] * aw[1] + bwY[2] * aw[2] ) ),
-            -( bwX[0] * aw[0] + ( bwX[1] * aw[1] + bwX[2] * aw[2] ) ) );
-    angle = angle + 3.1415927f;
-
-    int newTurns = turns;
-    if ( -3.1415927f <= angle - targetAngle )
-    {
-        if ( 3.1415927f < angle - targetAngle ) newTurns = (int)( (float)turns - 1.0f );
-    }
-    else
-    {
-        newTurns = (int)( (float)turns + 1.0f );
-    }
-
-    data->y = angle;
-    *(int*)&data->z = newTurns;
-    data->w = 0.0f;
+    // Count the full turns, so that the motor sees a continuous angle.
+    const float change = angle - previousAngle;
+    if ( change < -3.1415927f )
+        turns += 1.0f;
+    else if ( change > 3.1415927f )
+        turns -= 1.0f;
+    hkSet_01089fc0( *data, (*data)(0), angle, turns, 0.0f );
 
     if ( motor != 0 )
     {
-        hk1dAngularMotorInfo info;
-        info.m_solver  = 0;
-        info.m_solver2 = 0;
+        hk1dMotorInfo info;
+        hk1dAngularVelocityMotorBeginJacobian( &axisW, &in, out.m_constraintInternal, &info );
+        info.m_in             = &in;
+        info.m_lastResults    = solverResults[ vars.m_currentResult ];
+        info.m_targetPosition = -( turns * 6.2831855f + angle );
+        info.m_unknown        = 0.0f;
 
-        hk1dAngularVelocityMotorBeginJacobian( &vars.m_angularBasisAw[ axis ], &in, out.m_constraintInternal,
-                                               &info );
-        info.m_in      = &in;
-        info.m_solver  = solverResults + vars.m_currentResult * 8;
-        info.m_solver2 = solverResults + 4 + vars.m_currentResult * 8;
-        info.m_targetAngle = -( (float)newTurns * 6.2831855f + angle );
-        info.m_unknown = 0;
-
-        motor->update( &info, info.m_scratch );
-        f010aa0d0( &info.m_unknown, &in, angle );
+        hk1dMotorOutput output;
+        motor->update( &info, &output );
+        f010aa0d0( &output, &in, &out );
     }
     vars.m_currentResult += 1;
 }
@@ -6411,35 +6403,29 @@ void hkGenericConstraintData_s0108_a3f0::setAngularMotorW( int*& currentCommand,
 void hkGenericConstraintData_s0108_a3f0::setLinearMotorW( int*& currentCommand, hkVector4_s0108_a3f0*& currentData, hkGenericConstraintDataScheme_s0108_a3f0& scheme, hkGenericConstraintDataParameters_s0108_a3f0& vars, const hkConstraintQueryIn_s0108_a3f0& in, hkConstraintQueryOut_s0108_a3f0& out ) const
 {
     const int dof = *++currentCommand;
-    const char* solverResults = in.m_solverResults;
-
-    const hkVector4_s0108_a3f0* data = currentData++;
-    const int motorIndex = (int)data->y;
-
+    const hkVector4_s0108_a3f0* data = currentData;
+    const hkSolverResults_a3f0* solverResults = (const hkSolverResults_a3f0*)in.m_solverResults;
+    currentData++;
+    const int motorIndex = (int)data->x;
     hkConstraintMotor* motor = (hkConstraintMotor*)scheme.m_motors.m_data[ motorIndex ];
 
-    hk1dLinearMotorInfo info;
-    info.m_dofW = vars.m_linearBasisW[ dof ];
-
-    const float fVar4 = info.m_dofW.x * ( vars.m_pivotAw.x - vars.m_pivotBw.x );
-    const float fVar6 = info.m_dofW.y * ( vars.m_pivotAw.y - vars.m_pivotBw.y );
-    const float fVar5 = info.m_dofW.z * ( vars.m_pivotAw.z - vars.m_pivotBw.z );
+    hkVector4_s0108_a3f0 dofW = vars.m_linearBasisW[ dof ];
+    hkVector4_s0108_a3f0 delta;
+    hkFpu::setSub4<hkVector4_s0108_a3f0>( delta, vars.m_pivotAw, vars.m_pivotBw );
+    const float position = hkDot3_01089d70( dofW, delta );
 
     if ( motor != 0 )
     {
-        info.m_solver  = 0;
-        info.m_solver2 = 0;
+        hk1dMotorInfo info;
+        hk1dLinearVelocityMotorBuildJacobian( &dofW, &vars.m_pivotBw, &in, out.m_constraintInternal, &info );
+        info.m_lastResults    = solverResults[ vars.m_currentResult ];
+        info.m_targetPosition = -position;
+        info.m_unknown        = 0.0f;
+        info.m_in             = &in;
 
-        hk1dLinearVelocityMotorBuildJacobian( &info.m_dofW, &vars.m_pivotBw, &in, out.m_constraintInternal,
-                                              &info.m_constraintInternal );
-        info.m_targetVelocity = -( fVar4 + ( fVar6 + fVar5 ) );
-        info.m_solver  = solverResults + vars.m_currentResult * 8;
-        info.m_solver2 = solverResults + 4 + vars.m_currentResult * 8;
-        info.m_unknown = 0;
-        info.m_in      = &in;
-
-        motor->update( &info.m_constraintInternal, info.m_scratch );
-        f010aa180( (float*)&info.m_unknown, (float*)&in, (int*)&out);
+        hk1dMotorOutput output;
+        motor->update( &info, &output );
+        f010aa180( (float*)&output, (float*)&in, (int*)&out );
     }
     vars.m_currentResult += 1;
 }

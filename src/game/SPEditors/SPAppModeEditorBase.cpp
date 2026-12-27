@@ -1863,13 +1863,13 @@ struct RefCountTemplate_s0057_6140 {
     int mnRefCount;
     int Release()
     {
-        int n = mnRefCount - 1;
-        mnRefCount = n;
-        if (n == 0) {
-            mnRefCount = 1;
-            delete this;
-        }
-        return n;
+        const int n = mnRefCount - 1;
+        mnRefCount = mnRefCount - 1;
+        if (n != 0)
+            return n;
+        mnRefCount = 1;
+        delete this;
+        return 0;
     }
 };
 }
@@ -1934,12 +1934,13 @@ inline void cOwnedObject::RemoveReference()
 struct cOwnedObjectPtr {
     cOwnedObject* mpObject;
     ~cOwnedObjectPtr();
-    cOwnedObjectPtr& operator=(cOwnedObject* p)
+    __forceinline cOwnedObjectPtr& operator=(cOwnedObject* p)
     {
-        if (mpObject) {
-            cOwnedObject* old = mpObject;
+        if (p != mpObject) {
+            cOwnedObject* const old = mpObject;
             mpObject = p;
-            old->RemoveReference();
+            if (old)
+                old->RemoveReference();
         }
         return *this;
     }
@@ -1949,12 +1950,13 @@ struct cRefCountedModel : cRefBase0, EA::RefCountTemplate_s0057_6140 {};
 struct cRefCountedModelPtr {
     cRefCountedModel* mpObject;
     cRefCountedModelPtr& Reset();
-    void operator=(int)
+    void operator=(cRefCountedModel* p)
     {
-        if (mpObject) {
-            cRefCountedModel* p = mpObject;
-            mpObject = 0;
-            p->Release();
+        if (p != mpObject) {
+            cRefCountedModel* const pTemp = mpObject;
+            mpObject = p;
+            if (pTemp)
+                pTemp->Release();
         }
     }
 };
@@ -8020,6 +8022,8 @@ class cSPEditorModel_s0059_1fa0 {
 public:
     uint32_t pad0[0xc / 4];
     ResourceKey mKey;                                       // +0x0c
+    uint32_t pad18[(0x58 - 0x18) / 4];
+    uint32_t mModelType;                                    // +0x58
     __forceinline const wchar_t* GetFileName() { return (const wchar_t*)((::PathNameRef*)this)->GetFileName(); }                           // 0x004ae000
     void SetRegionColor(int region, Vector3 color);         // 0x004add30
 };
@@ -8163,6 +8167,8 @@ public:
     ResourceKey mKey;                                       // +0x10
     uint32_t pad1c[(0x64 - 0x1c) / 4];
     bool mbHasBrain;                                        // +0x64
+    uint8_t pad65[0x6e - 0x65];
+    bool mbEnabled;                                         // +0x6e
 };
 }
 namespace SP {
@@ -8297,7 +8303,13 @@ public:
 };
 }
 namespace SP {
-class cIAppMode_s0059_1fa0 { public: virtual void v00(); };
+class cIAppMode_s0059_1fa0 {
+public:
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+    virtual void v20(); virtual void v24(); virtual void v28();
+    virtual bool OnMouseDown(int button, float x, float y, int state);   // +0x2c
+};
 }
 namespace SP {
 class cILayer_s0059_1fa0 { public: virtual void v00(); };
@@ -8339,7 +8351,9 @@ class cAppModeEditorBase_s0059_1fa0 : public cIAppMode_s0059_1fa0, public cILaye
 public:
     uint32_t pad1c[(0x24 - 0x1c) / 4];
     cPropertyList_s0059_1fa0* mCurrentConfigProperties;                // +0x24
-    uint32_t pad28[(0x48 - 0x28) / 4];
+    float mMouseX;                                          // +0x28
+    float mMouseY;                                          // +0x2c
+    uint32_t pad30[(0x48 - 0x30) / 4];
     Flags128 mModelValidity;                                // +0x48
     uint32_t pad58[(0x78 - 0x58) / 4];
     cSPEditorUI_s0059_1fa0* mUI;                                       // +0x78
@@ -8348,7 +8362,7 @@ public:
     cSPEditorModel_s0059_1fa0* mEditorModel;                           // +0x98
     uint32_t pad9c[(0xcc - 0x9c) / 4];
     cSPEditorBlock_s0059_1fa0* mRolloverBlock;                         // +0xcc
-    uint32_t padd0;
+    EA::AutoRefCount<cSPEditorBlock_s0059_1fa0> mpMovingPart;          // +0xd0
     cSPEditorBlock_s0059_1fa0* mSelectedBlock;                         // +0xd4
     uint32_t padd8;
     AutoRefCount_s0059_1fa0<cSPEditorBlock_s0059_1fa0> mToBeSelectedBlock;        // +0xdc
@@ -8395,7 +8409,7 @@ public:
     uint8_t pad39a[2];
     uint32_t pad39c[(0x3bc - 0x39c) / 4];
     PaletteCtrl* mpPartsPaletteUI;                         // +0x3bc
-    uint32_t pad3c0;
+    SP::cSPPalette* mpPartsPalette;                        // +0x3c0
     PaletteCtrl* mpPaintPaletteUI;                         // +0x3c4
     uint32_t pad3c8[(0x430 - 0x3c8) / 4];
     bool mbNeedsBudgetUpdate;                               // +0x430
@@ -8411,6 +8425,11 @@ public:
     bool mbModelPainted;                                    // +0x4b2
     bool pad4b3;
     bool mbModelChanged;                                    // +0x4b4
+    uint8_t pad4b5[0x4d8 - 0x4b5];
+    cBoolVector mActionStatus;                              // +0x4d8
+    uint32_t pad4ec[(0x508 - 0x4ec) / 4];
+    cBoolVector mConfigActionStatus[6];                     // +0x508
+    bool mTrayActive[6];                                    // +0x580
 
     virtual bool HandleMessage(uint32_t messageID, void* pMessage);   // 0x00591fa0
 
@@ -8436,6 +8455,8 @@ public:
 
     // Palette-item trigger path (slice s00591690).
     void NotifyMessage(void* msg);                          // 0x010829f0
+    __forceinline void SetActionStatus(int action, bool status);
+    __forceinline void RepaintModel(cSPEditorModel_s0059_1fa0* model);
     __forceinline int GetSlotIndex() { return ((::SP::cAppModeEditorBase_s00576140*)this)->GetEditorCategory(); }                                     // 0x00576140
     void SetupCameraUI();                                   // 0x00575f20
     __forceinline void SetDirtyFlag(int index, bool value);               // 0x0057c530
@@ -9051,25 +9072,12 @@ typedef char chk_size[(sizeof(cAppModeEditorBase_s0057_ce80) == 0x5fc) ? 1 : -1]
 // ---- items of slice s0057ce80 end
 
 // ---- items of slice s005816f0 begin (TODO(rewrite): local stubs, replace by canonical classes)
-extern volatile unsigned gRenderStateDirty;           // 0x016fa38c
+extern unsigned gRenderStateDirty;                    // 0x016fa38c
 extern int gRS_Mode;                                  // 0x016f923c
 extern void* gRS_Aux;                                 // 0x016f9218
-extern float gConstTiny;                              // 0x013f5c88
 extern unsigned gDefaultLeglessHeight;                // 0x016f6e34
-struct Color {
-    float r, g, b, a;
-    Color(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
-};
-struct cViewer_s0058_16f0 {
-    __forceinline void Copy(const cViewer_s0058_16f0* src, int a, int b) { ((SP::cViewer*)this)->SP::cViewer::Copy((const SP::cViewer*)src, a != 0, b != 0); }     // 0x007c50b0 (SP::cViewer::Copy)
-    __forceinline void SetTarget(int a, int b) { ((SP::cViewer*)this)->SP::cViewer::SetRenderType(a, b); }                    // 0x007c3ce0
-    __forceinline void SetRaster(const void* r, int a) { ((SP::cViewer*)this)->SP::cViewer::SetRenderTarget(*(const SP::cRenderTargetRectID*)r, a != 0); }            // 0x007c4be0
-    __forceinline void SetClearColor(const Color& c) { ((SP::cViewer*)this)->SP::cViewer::SetClearColor(*(const cSPColorRGBA*)&c); }           // 0x007c3c20
-    void Flush(int mode);                            // 0x007c3c50
-    __forceinline void SetClearFlags(int f) { ((SP::cViewer*)this)->SP::cViewer::SetDepthRaster((rw::graphics::Raster*)f); }                       // 0x007c3cc0
-};
 struct DrawCtx {                                      // arg 3 of DrawLayer
-    cViewer_s0058_16f0* viewer;
+    SP::cViewer* viewer;
     int a, b, c;
 };
 struct ILayerDraw {                                   // result of the world's slot 0x13c
@@ -9203,7 +9211,7 @@ virtual void s38();
 virtual void s39();
 virtual void s40();
 virtual void s41();
-    virtual void GetPair(int which, int* out, int z);  // +0xa8
+    virtual void GetPair(int which, SP::cRenderTargetRectID* out, int z);  // +0xa8
 };
 struct IDevB {                                        // FUN_0067de00() result
 virtual void s00();
@@ -9260,31 +9268,21 @@ virtual void s50();
 virtual void s51();
 virtual void s52();
 virtual void s53();
-    virtual void GetPair(int* out);                     // +0xd8
+    virtual void GetPair(SP::cRenderTargetRectID* out);                     // +0xd8
 };
 
 
 struct PropList_s0058_16f0 {
     __forceinline char GetDescription(unsigned id) { return (char)((const SP::cDirectPropertyList*)this)->SP::cDirectPropertyList::BoolProp(id); }                 // 0x006a25a0
 };
-struct SceneObj {                                     // skin scene object
-    int pad0;
-    unsigned flags;       // +4
-    char pad8[0x44];
-    float tint[3];        // +0x4c
-    float alpha;          // +0x58 (after tint)
-};
-struct SkinMgr_s0057_2020 {
-    __forceinline SceneObj* GetSceneObject(int which) { return (SceneObj*)((::SP::cSPEditorSkinManager*)this)->GetModel((::SP::cSPEditorSkinManager::eSkinIdentifier)which); }              // 0x004c45d0
-};
 struct Block_s0058_16f0 {
     char pad0[0x10];
-    SceneObj* scene;       // +0x10
+    SP::cMWModel* scene;   // +0x10
     char pad14[0xdc8 - 0x14];
     unsigned flags;        // +0xdc8
+    bool TestFlag(unsigned i) const { return ((flags >> i) & 1) != 0; }
 };
 struct EditorModel_s0058_16f0 {
-    void GetTint(float* out, int z);                  // 0x004adca0
     int GetBlockCount();                              // 0x004accf0
     Block_s0058_16f0* GetBlock(int i);                           // 0x004accb0
 };
@@ -9306,7 +9304,7 @@ struct EditorLayer {                                   // cILayer subobject of c
     char pad8c[8];
     EditorModel_s0058_16f0* mEditorModel;                         // +0x94
     char pad98[0x14c - 0x98];
-    SkinMgr_s0057_2020* mSkinManager;                             // +0x14c
+    SP::cSPEditorSkinManager* mSkinManager;                       // +0x14c
     char pad150[0x294 - 0x150];
     unsigned mMinLeglessHeightBits;                    // +0x294
     char pad298[0x2ed - 0x298];
@@ -9320,12 +9318,12 @@ struct EditorLayer {                                   // cILayer subobject of c
     char pad381[0x394 - 0x381];
     bool mFlag394;                                     // +0x394
     char pad395[0x3ac - 0x395];
-    float mF3ac;                                       // +0x3ac
+    int mF3ac;                                         // +0x3ac
     char pad3b0[0x3c0 - 0x3b0];
     PaletteUI* mPaletteUI;                             // +0x3c0
     char pad3c4[0x3cc - 0x3c4];
-    cViewer_s0058_16f0* mViewerA;                                 // +0x3cc
-    cViewer_s0058_16f0* mViewerB;                                 // +0x3d0
+    SP::cViewer* mViewerA;                                        // +0x3cc
+    SP::cViewer* mViewerB;                                        // +0x3d0
     char pad3d4[0x3dc - 0x3d4];
     bool mFlag3dc;                                     // +0x3dc
     char pad3dd[0x4a8 - 0x3dd];
@@ -9333,14 +9331,17 @@ struct EditorLayer {                                   // cILayer subobject of c
 
     void DrawLayer(int a0, int layer, DrawCtx* ctx, int a3);
 };
-static inline unsigned Bit(unsigned v, int n) { return (v >> n) & 1; }
-static inline void SetTint(SceneObj* s, const float* v)
+static inline void SetColor(cSPColorRGB& color, float r, float g, float b)
 {
-    s->flags |= 2;
-    s->alpha = 1.0f;
-    s->tint[0] = v[0];
-    s->tint[1] = v[1];
-    s->tint[2] = v[2];
+    color.x = r;
+    color.y = g;
+    color.z = b;
+}
+static inline void SetTint(SP::cMWModel* model, const cSPColorRGB& color)
+{
+    *(uint32_t*)model->mFlags |= 1 << SP::cMWModel::kFlagApplyColor;
+    model->mAlpha = 1.0f;
+    SetColor(model->mColor, color.x, color.y, color.z);
 }
 // ---- items of slice s005816f0 end
 
@@ -16065,7 +16066,7 @@ void EditorBaseMain::DrawLayerGif(int a0, int layer, DrawCtx* ctx, int a3)
         self->mpPictureViewer->SetClearColor(color);
         self->mpPictureViewer->Clear(7);
         DrawCtx context;
-        context.viewer = (cViewer_s0058_16f0*)self->mpPictureViewer;
+        context.viewer = self->mpPictureViewer;
         context.a = ctx->a;
         context.b = ctx->b;
         context.c = ctx->c;
@@ -16103,7 +16104,7 @@ void EditorBaseMain::DrawLayerGif(int a0, int layer, DrawCtx* ctx, int a3)
         self->mpPictureViewer->SetClearColor(color);
         self->mpPictureViewer->Clear(7);
         DrawCtx context;
-        context.viewer = (cViewer_s0058_16f0*)self->mpPictureViewer;
+        context.viewer = self->mpPictureViewer;
         context.a = ctx->a;
         context.b = ctx->b;
         context.c = ctx->c;
@@ -16176,9 +16177,6 @@ struct cAppModeEditorBase_5820a0 {
 // @ 0x005816f0
 void EditorLayer::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
 {
-    int pair[2];
-    int pair2[2];
-    DrawCtx c;
     switch (layer) {
     case 0xc:
         if (mBackgroundModelWorld) {
@@ -16191,25 +16189,26 @@ void EditorLayer::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
         return;
 
     case 0x1a:
-        ctx->viewer->Flush(6);
+        ctx->viewer->Clear(6);
         // fall through
     case 0xd:
         if (mModelWorld) {
             if (layer == 0xd) {
                 if (mTintDebug && ((PropList_s0058_16f0*)SP::sAppProperties)->GetDescription(0x3d1bc93)) {
-                    float v[3];
-                    mEditorModel->GetTint(v, 0);
-                    SceneObj* s1 = mSkinManager->GetSceneObject(1);
-                    SceneObj* s0 = mSkinManager->GetSceneObject(0);
-                    SceneObj* s2 = mSkinManager->GetSceneObject(2);
-                    if (s1) SetTint(s1, v);
-                    if (s0) SetTint(s0, v);
-                    if (s2) SetTint(s2, v);
-                    int n = mEditorModel->GetBlockCount();
-                    for (int i = 0; i < n; ++i) {
-                        Block_s0058_16f0* b = mEditorModel->GetBlock(i);
-                        if (b && b->scene && !Bit(b->flags, 7) && !Bit(b->flags, 10))
-                            SetTint(b->scene, v);
+                    const cSPColorRGB color = ((SP::cSPEditorModel*)mEditorModel)->GetSkinColor(0);
+                    SP::cMWModel* torsoAndLimbs = mSkinManager->GetModel(SP::cSPEditorSkinManager::kSPSkinTorsoAndLimbs);
+                    SP::cMWModel* torso = mSkinManager->GetModel(SP::cSPEditorSkinManager::kSPSkinTorso);
+                    SP::cMWModel* detachedBones = mSkinManager->GetModel(SP::cSPEditorSkinManager::kSPSkinDetachedBones);
+                    if (torsoAndLimbs)
+                        SetTint(torsoAndLimbs, color);
+                    if (torso)
+                        SetTint(torso, color);
+                    if (detachedBones)
+                        SetTint(detachedBones, color);
+                    for (int i = 0, n = mEditorModel->GetBlockCount(); i < n; ++i) {
+                        Block_s0058_16f0* block = mEditorModel->GetBlock(i);
+                        if (block && block->scene && !block->TestFlag(7) && !block->TestFlag(10))
+                            SetTint(block->scene, color);
                     }
                 }
                 PaletteCat* cat = mPaintPaletteUI;
@@ -16231,15 +16230,15 @@ void EditorLayer::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
 
     case 0xf:
         if (mModelWorld && mPaintMode == 1 && mPaletteUI && mPaletteUI->IsPaintByNumber() &&
-            mFlag394 && mCount4a8 != 0) {
-            mViewerB->Copy(ctx->viewer, 0, 0);
-            mViewerB->SetTarget(0xc, 0);
-            pair[0] = -1;
-            pair[1] = -1;
-            ((IDevA*)SP::GraphicsSystem())->GetPair(1, pair, 0);
-            mViewerB->SetRaster(pair, 1);
-            mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
-            mViewerB->Flush(1);
+            mFlag394 && mCount4a8 > 0) {
+            mViewerB->Copy(ctx->viewer, false, false);
+            mViewerB->SetRenderType(0xc, false);
+            SP::cRenderTargetRectID rect;
+            ((IDevA*)SP::GraphicsSystem())->GetPair(1, &rect, 0);
+            mViewerB->SetRenderTarget(rect, true);
+            mViewerB->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+            mViewerB->Clear(1);
+            DrawCtx c;
             c.viewer = mViewerB;
             c.a = ctx->a;
             c.b = ctx->b;
@@ -16251,93 +16250,89 @@ void EditorLayer::DrawLayer(int a0, int layer, DrawCtx* ctx, int a3)
     case 0x11:
         if (mModelWorld && !mSkipFrames) {
             if (mPaintMode == 1) {
-                if (!mPaletteUI || !mPaletteUI->IsPaintByNumber())
-                    return;
-                mViewerB->Copy(ctx->viewer, 0, 0);
-                if (!mFlag394 && mCount4a8 != 0) {
-                    mViewerB->SetTarget(0xc, 0);
-                    pair[0] = -1;
-                    pair[1] = -1;
-                    ((IDevA*)SP::GraphicsSystem())->GetPair(1, pair, 0);
-                    mViewerB->SetRaster(pair, 1);
-                    mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
-                    mViewerB->Flush(1);
+                if (mPaletteUI && mPaletteUI->IsPaintByNumber()) {
+                mViewerB->Copy(ctx->viewer, false, false);
+                if (!mFlag394 && mCount4a8 > 0) {
+                    mViewerB->SetRenderType(0xc, false);
+                    SP::cRenderTargetRectID rect;
+                    ((IDevA*)SP::GraphicsSystem())->GetPair(1, &rect, 0);
+                    mViewerB->SetRenderTarget(rect, true);
+                    mViewerB->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+                    mViewerB->Clear(1);
+                    DrawCtx c;
                     c.viewer = mViewerB;
                     c.a = ctx->a;
                     c.b = ctx->b;
                     c.c = ctx->c;
                     mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
                 }
-                mViewerB->SetTarget(0xc, 0);
-                pair2[0] = -1;
-                pair2[1] = -1;
-                ((IDevB*)SP::EffectsRenderer())->GetPair(pair2);
-                mViewerB->SetRaster(pair2, 1);
-                mViewerB->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
-                mViewerB->Flush(1);
-                DrawCtx c2;
-                c2.viewer = mViewerB;
-                c2.a = ctx->a;
-                c2.b = ctx->b;
-                c2.c = ctx->c;
-                float v3ac = mF3ac;
-                SetShaderParam(0x230, &v3ac, 0);
-                mModelWorld->GetLayerDraw()->Draw(a0, layer, &c2, a3);
-                SetShaderParam(0x230, 0, 0);
-                return;
-            }
-            {
-                int savedMode = gRS_Mode;
-                void* savedAux = gRS_Aux;
-                                c.a = ctx->a;
+                mViewerB->SetRenderType(0xc, false);
+                SP::cRenderTargetRectID rect;
+                ((IDevB*)SP::EffectsRenderer())->GetPair(&rect);
+                mViewerB->SetRenderTarget(rect, true);
+                mViewerB->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+                mViewerB->Clear(1);
+                DrawCtx c;
+                c.viewer = mViewerB;
+                c.a = ctx->a;
                 c.b = ctx->b;
                 c.c = ctx->c;
-                int modeIs4 = (savedMode == 4);
-                c.viewer = mViewerA;
-                mViewerA->Copy(ctx->viewer, 0, 1);
-                mViewerA->SetTarget(0xe, 0);
-                if (mCount4a8 != 0) {
-                    gRenderStateDirty |= 0x10080;
-                    gRS_Mode = 4;
-                    gRS_Aux = 0;
-                    SetRenderState(0x17, 4);
-                    pair[0] = -1;
-                    pair[1] = -1;
-                    ((IDevA*)SP::GraphicsSystem())->GetPair(1, pair, 0);
-                    mViewerA->SetRaster(pair, 1);
-                    mViewerA->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
-                    mViewerA->Flush(1);
-                    float tiny = gConstTiny;
-                    SetShaderParam(0x220, &tiny, 0);
-                    mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
-                    SetShaderParam(0x220, 0, 0);
-                }
-                gRenderStateDirty |= 0x10080;
-                gRS_Mode = 8;
-                gRS_Aux = 0;
-                pair2[0] = -1;
-                pair2[1] = -1;
-                ((IDevB*)SP::EffectsRenderer())->GetPair(pair2);
-                mViewerA->SetRaster(pair2, 1);
-                mViewerA->SetClearFlags(0);
-                mViewerA->SetClearColor(Color(0.0f, 0.0f, 0.0f, 0.0f));
-                mViewerA->Flush(1);
-                c.viewer = mViewerA;
+                int v3ac = mF3ac;
+                SetShaderParam(0x230, &v3ac, 0);
                 mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
-                mViewerA->SetTarget(0, 0);
-                FUN_005720f0(modeIs4);
-                gRenderStateDirty |= 0x80;
-                gRS_Aux = savedAux;
-                SetRenderState(0x17, savedMode);
+                SetShaderParam(0x230, 0, 0);
+                }
+            } else {
+            const int modeIs4 = gRS_Mode == 4;
+            int savedMode = gRS_Mode;
+            void* savedAux = gRS_Aux;
+            DrawCtx c;
+            c.viewer = mViewerA;
+            c.a = ctx->a;
+            c.b = ctx->b;
+            c.c = ctx->c;
+            mViewerA->Copy(ctx->viewer, false, true);
+            mViewerA->SetRenderType(0xe, false);
+            if (mCount4a8 > 0) {
+                gRenderStateDirty |= 0x10080;
+                gRS_Mode = 4;
+                gRS_Aux = 0;
+                SetRenderState(0x17, 4);
+                SP::cRenderTargetRectID rect;
+                ((IDevA*)SP::GraphicsSystem())->GetPair(1, &rect, 0);
+                mViewerA->SetRenderTarget(rect, true);
+                mViewerA->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+                mViewerA->Clear(1);
+                cSPVector4 value;
+                value.x = 0.004f;
+                SetShaderParam(0x220, &value, 0);
+                mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+                SetShaderParam(0x220, 0, 0);
+            }
+            gRenderStateDirty |= 0x10080;
+            gRS_Mode = 8;
+            gRS_Aux = 0;
+            SP::cRenderTargetRectID rect;
+            ((IDevB*)SP::EffectsRenderer())->GetPair(&rect);
+            mViewerA->SetRenderTarget(rect, true);
+            mViewerA->SetDepthRaster(0);
+            mViewerA->SetClearColor(cSPColorRGBA(0.0f, 0.0f, 0.0f, 0.0f));
+            mViewerA->Clear(1);
+            c.viewer = mViewerA;
+            mModelWorld->GetLayerDraw()->Draw(a0, layer, &c, a3);
+            mViewerA->SetRenderType(0, false);
+            FUN_005720f0(modeIs4);
+            gRenderStateDirty |= 0x80;
+            gRS_Aux = savedAux;
+            SetRenderState(0x17, savedMode);
             }
             return;
         }
         if (mSkipFrames)
-            mViewerA->Flush(1);
+            mViewerA->Clear(1);
         return;
     }
 }
-
 // @ 0x005820a0
 void cAppModeEditorBase_5820a0::FUN_005820a0()
 {
@@ -22462,7 +22457,6 @@ struct Vector3_0059_1690 {
     Vector3_0059_1690(const Vector3_0059_1690& v) : x(v.x), y(v.y), z(v.z) {}
 };
 struct ResourceKey_0059_1690 { uint32_t instanceID, typeID, groupID; };
-struct SlotEntry_0059_1690 { bool* mpFlags; uint32_t pad[4]; };
 struct MsgPaletteItem_0059_1690 {
     uint32_t pad0[3];
     ResourceKey_0059_1690 mKey;                        // +0x0c
@@ -22479,19 +22473,7 @@ namespace EA { namespace Hash {
 uint32_t FNV1_String16(const wchar_t* s, uint32_t seed, int mode);     // 0x00932f30
 }}
 
-struct cSPEditorModel_0059_1690 {
-    uint32_t pad0[0x58 / 4];
-    const wchar_t* mpName;                             // +0x58
-};
-struct cSPEditorBlock_0059_1690 {
-    virtual void v00(); virtual void v04();
-    virtual void Release();                            // +0x08
-};
-struct cSPEditorSkinManager_0059_1690 {
-    __forceinline void* GetSkin(int which) { return (void*)((::SP::cSPEditorSkinManager*)this)->GetSkinPart((::SP::cSPEditorSkinManager::eSkinIdentifier)which); }                          // 0x004c49e0
-    __forceinline bool IsBusy() { return ((SP::cSPEditorSkinManager*)this)->cSPEditorSkinManager::IsSkinPaintRunning(); }                                     // 0x004c58b0
-    __forceinline void RepaintModel(cSPEditorModel_0059_1690* model) { ((Ed*)this)->Ed::Update5200((SkinDesc*)model); }   // 0x004c5200
-};
+typedef SP::cSPEditorModel_s0059_1fa0 cSPEditorModel_0059_1690;
 struct cResourceInfo_0059_1690 {
     virtual void v00();
     virtual const wchar_t* GetName();                  // +0x04
@@ -22510,12 +22492,7 @@ struct cSPEditorUndoState_0059_1690 {
     void* mpMessage;                                   // +0x28
     cSPEditorUndoState_0059_1690();                    // 0x00572ae0
 };
-struct UndoStateRef_0059_1690 {
-    cSPEditorUndoState_0059_1690* mpObject;
-    UndoStateRef_0059_1690() : mpObject(0) {}
-    ~UndoStateRef_0059_1690() { if (mpObject) mpObject->Release(); }
-    UndoStateRef_0059_1690& operator=(cSPEditorUndoState_0059_1690* p);   // 0x00572620
-};
+typedef EA::AutoRefCount<cSPEditorUndoState_0059_1690> UndoStateRef_0059_1690;
 namespace SP {
 struct tSPEditorPaint_0059_1690 {
     uint32_t mPaint;
@@ -22532,8 +22509,6 @@ struct cSPEditorPaintTheme_0059_1690 {
     cSPEditorPaintTheme_0059_1690();                    // 0x004b24c0
     ~cSPEditorPaintTheme_0059_1690();                   // 0x004b25e0
     __forceinline void SetSource(uint32_t source) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::Init(source); }                    // 0x004b26e0
-    __forceinline void ReadFromProp(uint32_t propID) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::ReadFromProp(propID); }                 // 0x004b2bb0
-    __forceinline bool ReadFromProp2(uint32_t propID, bool useColors) { return ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::ReadSkinThemeFromProp(propID, useColors); }   // 0x004b29b0
     __forceinline void ReadFromAsset(cSPEditorModel_0059_1690* model) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::ExtractFromModel((SP::cSPEditorModel*)model); }   // 0x004b2800
     __forceinline void WriteToProp(cSPEditorModel_0059_1690* model, int region) { ((SP::cSPEditorPaintThemeRetail*)this)->cSPEditorPaintThemeRetail::Apply((SP::cSPEditorModel*)model, (unsigned int)region); }   // 0x004b2f80
     void SetRegionColor(Vector3_0059_1690 color, int region);   // 0x004b3c70
@@ -22543,12 +22518,8 @@ struct cSPEditorPaintTheme_0059_1690 {
     static __forceinline bool ExtractSkinPaintData(uint32_t source) { return ::SP::cSPEditorPaintTheme::IsSkinPaintType(source); }  // 0x004bbe90
     static __forceinline bool IsRegionSource(uint32_t source) { return ::SP::cSPEditorPaintTheme::IsRegionPaintType(source); }        // 0x004bbed0
 };
-struct ThemeRef_0059_1690 {
-    cSPEditorPaintTheme_0059_1690* mpObject;
-    ThemeRef_0059_1690(cSPEditorPaintTheme_0059_1690* p);   // 0x00572660
-    ~ThemeRef_0059_1690() { if (mpObject) mpObject->Release(); }
-};
-__forceinline uint32_t SourceFromName_0059_1690(const wchar_t* name) { return ::FUN_004bb860((unsigned int)name); }   // 0x004bb860
+typedef EA::AutoRefCount<cSPEditorPaintTheme_0059_1690> ThemeRef_0059_1690;
+__forceinline uint32_t GetPaintThemeSource_0059_1690(uint32_t modelType) { return ::FUN_004bb860(modelType); }   // 0x004bb860
 namespace SP {
 struct cSPPaletteCategoryUI_0059_1690 {
     bool IsColor1Default();                            // 0x005c2e80
@@ -22560,14 +22531,10 @@ struct cSPPaletteUI_0059_1690 {
     int GetSelectedRegion();                           // 0x005ca930
     int GetSelectedCategoryID();                       // 0x005ca940
     int FindCategoryIndex();                           // 0x005ca9c0
+    __forceinline cSPPaletteCategoryUI_0059_1690* GetSelectedCategory() { return GetCategory(FindCategoryIndex()); }
     __forceinline cSPPaletteCategoryUI_0059_1690* GetCategory(int index);   // 0x005cae30
 };
 __forceinline cSPPaletteCategoryUI_0059_1690* cSPPaletteUI_0059_1690::GetCategory(int index) { return (SP::cSPPaletteCategoryUI_0059_1690*)((::PaletteCtrl*)this)->::PaletteCtrl::GetCategoryUI(index); }
-struct cEditorLaunchData_0059_1690 {
-    uint32_t pad0[0x6e / 4];
-    uint8_t pad6c[2];
-    bool mbEnabled;                                    // +0x6e
-};
 struct cSPEditorAnimatedEventInfo_0059_1690 {
     virtual void v00(); virtual void AddRef(); virtual void Release();
     uint32_t mData[(0x30 - 4) / 4];
@@ -22605,14 +22572,11 @@ struct IRequirements_0059_1690 {
 extern "C" unsigned int SP_InputManager() throw(...);
 __forceinline IRequirements_0059_1690* GetRequirements_0059_1690() { return (IRequirements_0059_1690*)::SP_InputManager(); }  // 0x0067dce0
 struct cPropertyList_0059_1690 {
-    virtual void v00();
+    virtual void AddRef();
     virtual void Release();
 };
-struct PropRef_0059_1690 {
-    cPropertyList_0059_1690* mpObject;
-    PropRef_0059_1690() : mpObject(0) {}
-    __forceinline cPropertyList_0059_1690** AsPPTypeParam() { return (cPropertyList_0059_1690**)((::AutoRefCount*)this)->AsPPTypeParam(); }         // 0x00a16f40
-};
+typedef EA::AutoRefCount<cPropertyList_0059_1690> PropRef_0059_1690;
+void** __fastcall ReleaseRefMember(void** ref);           // 0x00c463d0, defined in SPGonzago/SPMission.cpp
 struct IPropertyManager_0059_1690 {
     PAD16908 PAD1690 PAD1690 PAD1690
     virtual bool GetPropertyList(uint32_t id, uint32_t group, cPropertyList_0059_1690** out);   // +0x2c
@@ -22629,220 +22593,199 @@ __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetDirtyFlag(int index, bo
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SelectBlockAt(const ResourceKey* key, void* out, float x, float y, int flag) { ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(*key, (::cSPEditorBlock**)out, x, y, flag != 0); }
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::AddUndoState(bool a, void* undo) { ((SP::cAppModeEditorBase_s0058_5d40*)this)->SP::cAppModeEditorBase_s0058_5d40::AddModelToUndoList(a, (SP::cStateRef_s0058_5d40*)undo); }
 
+__forceinline void SP::cAppModeEditorBase_s0059_1fa0::SetActionStatus(int action, bool status)
+{
+    mActionStatus[action] = status;
+    int config = GetSlotIndex();
+    if (config < 6 && mLaunchData && mLaunchData->mbEnabled) {
+        if (action == 6)
+            mTrayActive[config] = mConfigActionStatus[config][6];
+        mConfigActionStatus[config][action] = status;
+    }
+}
+__forceinline void SP::cAppModeEditorBase_s0059_1fa0::RepaintModel(cSPEditorModel_s0059_1fa0* model)
+{
+    if (!mSaveSkinManager || !((SP::cSPEditorSkinManager*)mSaveSkinManager)->IsSkinPaintRunning()) {
+        if (model && mSkinManager)
+            ((Ed*)mSkinManager)->Update5200((SkinDesc*)model);
+    }
+}
+
 // @ 0x00591690
 bool SP::cAppModeEditorBase_s0059_1fa0::HandlePaletteItemTriggerMessage(void* item, uint32_t id)
 {
     MsgPaletteItem_0059_1690* msg = (MsgPaletteItem_0059_1690*)item;
     NotifyMessage(msg);
 
-#define MARKEDIT1690(bit) { \
-    Field<bool>(this, 0x4d8)[bit] = true; \
-    int idx_ = GetSlotIndex(); \
-    if (idx_ < 6 && Field<cEditorLaunchData_0059_1690>(this, 0x1cc) && \
-        Field<cEditorLaunchData_0059_1690>(this, 0x1cc)->mbEnabled) \
-        ((SlotEntry_0059_1690*)((char*)this + 0x508))[idx_].mpFlags[bit] = true; \
-}
-
     switch (id) {
     case 0xeccc3657:
-    {
-    MARKEDIT1690(0xc)
-
-    switch (msg->mID) {
-    case 0x17d37d90: {
-        cSPEditorModel_0059_1690* model = Field<cSPEditorModel_0059_1690>(this, 0x98);
-        if (!model)
-            return true;
-        cSPEditorPaintTheme_0059_1690* theme = Field<cSPEditorPaintTheme_0059_1690>(this, 0x2a0);
-        if (!theme)
-            return true;
-        cSPPaletteUI_0059_1690* paletteUI = Field<cSPPaletteUI_0059_1690>(this, 0x3c4);
-        int region = paletteUI ? paletteUI->GetSelectedRegion() : 0;
-        theme->ReadFromProp(msg->mKey.instanceID);
-        if (region != -1) {
-            cSPPaletteUI_0059_1690* ui = paletteUI;
-            cSPPaletteCategoryUI_0059_1690* cat = ui->GetCategory(ui->FindCategoryIndex());
-            if (cat && !cat->IsColor1Default()) {
-                tSPEditorPaint_0059_1690 paint = cat->GetSelectedPaint();
-                theme->SetRegionColor(paint.mColor1, region);
-            }
-        }
-        theme->WriteToProp(model, region);
-        ByteRef(this, 0x4b2) = true;
-        AddUndoState(true, 0);
-        SlotMessage_0059_1690 m;
-        m.Construct(0);
-        m.mValue = msg->mKey.instanceID;
-        m.mRegion = region;
-        m.mFlags = 0;
-        m.mMessageID = 0x5090434;
-        MessageServer_0059_1690()->PostMSG(m.mMessageID, &m, 0);
-        PlayUISound_0059_1690(0xb6da7093);
-        RecordEvent4(0x1d6253c0, 0x401b14c3, (float)++gEditorSoundCounter_0059_1690, 0);
-        m.Destruct();
-        return true;
-    }
-
-    case 0x674ab27: {
-        cSPEditorModel_0059_1690* model = Field<cSPEditorModel_0059_1690>(this, 0x98);
-        if (!model)
-            return true;
-        uint32_t source = SourceFromName_0059_1690(model->mpName);
-        ThemeRef_0059_1690 theme(new ("Editor", 0, 0, (const char*)0, 0) cSPEditorPaintTheme_0059_1690());
-        theme.mpObject->SetSource(source);
-        ResourceInfoRef_0059_1690 info;
-        if (cSPEditorPaintTheme_0059_1690::Apply(&msg->mKey, info.Reset(), 0)) {
-            uint32_t hash = EA::Hash::FNV1_String16(info.mpObject->GetName(), 0x811c9dc5, 0);
-            if (cSPEditorPaintTheme_0059_1690::ExtractSkinPaintData(source)) {
-                theme.mpObject->ReadSkinThemeFromProp(info.mpObject, Value<uint32_t>(this, 0x3c0), hash);
-            } else if (cSPEditorPaintTheme_0059_1690::IsRegionSource(source)) {
-                theme.mpObject->ExtractRegionPaintData(info.mpObject, Value<uint32_t>(this, 0x3c0), hash);
-            } else {
+        SetActionStatus(12, true);
+        switch (msg->mID) {
+        case 0x17d37d90: {
+            if (!mEditorModel || !mCurrentPaintTheme)
                 return true;
-            }
-            theme.mpObject->WriteToProp(model, -1);
-            Field<cSPEditorPaintTheme_0059_1690>(this, 0x2a0)->ReadFromAsset(model);
-            ByteRef(this, 0x4b2) = true;
-            UndoStateRef_0059_1690 undo;
-            undo = new ("Editor", 0, 0, (const char*)0, 0) cSPEditorUndoState_0059_1690();
-            cSPEditorUndoState_0059_1690* u = undo.mpObject;
-            FillUndoState(u);
-            u->mKey = msg->mKey;
-            u->mRegion = -1;
-            u->mpMessage = msg;
-            AddUndoState(false, u);
-            cSPEditorSkinManager_0059_1690* skin = Field<cSPEditorSkinManager_0059_1690>(this, 0x150);
-            if (skin && skin->GetSkin(1)) {
-                cSPEditorSkinManager_0059_1690* save = Field<cSPEditorSkinManager_0059_1690>(this, 0x154);
-                if (!save || !save->IsBusy()) {
-                    if (model && skin)
-                        skin->RepaintModel(model);
+            int region = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedRegion() : 0;
+            ((SP::cSPEditorPaintThemeRetail*)mCurrentPaintTheme)->ReadFromProp(msg->mKey.instanceID);
+            if (region != -1) {
+                cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategory();
+                if (cat && !cat->IsColor1Default()) {
+                    tSPEditorPaint_0059_1690 paint = cat->GetSelectedPaint();
+                    ((cSPEditorPaintTheme_0059_1690*)mCurrentPaintTheme)->SetRegionColor(paint.mColor1, region);
                 }
             }
+            mCurrentPaintTheme->WriteToProp(mEditorModel, region);
+            mbModelPainted = true;
+            AddUndoState(true, 0);
+            SlotMessage_0059_1690 m;
+            m.Construct(0);
+            m.mMessageID = 0x5090434;
+            m.mValue = msg->mKey.instanceID;
+            m.mRegion = region;
+            m.mFlags = 0;
+            MessageServer_0059_1690()->PostMSG(m.mMessageID, &m, 0);
             PlayUISound_0059_1690(0xb6da7093);
             RecordEvent4(0x1d6253c0, 0x401b14c3, (float)++gEditorSoundCounter_0059_1690, 0);
+            m.Destruct();
+            break;
         }
-        return true;
-    }
 
-    case 0xbd110a25:
-        PlayUISound_0059_1690(0x108a5376);
-        RecordEvent4(0x1d6253c0, 0x8b9ebc64, (float)++gEditorSoundCounter_0059_1690, 0);
-        return true;
+        case 0x674ab27: {
+            if (!mEditorModel)
+                break;
+            uint32_t source = GetPaintThemeSource_0059_1690(mEditorModel->mModelType);
+            ThemeRef_0059_1690 theme(new ("Editor", 0, 0, (const char*)0, 0) cSPEditorPaintTheme_0059_1690());
+            theme->SetSource(source);
+            ResourceInfoRef_0059_1690 info;
+            if (!cSPEditorPaintTheme_0059_1690::Apply(&msg->mKey, info.Reset(), 0))
+                break;
+            uint32_t hash = EA::Hash::FNV1_String16(info.mpObject->GetName(), 0x811c9dc5, 0);
+            if (cSPEditorPaintTheme_0059_1690::ExtractSkinPaintData(source))
+                theme->ReadSkinThemeFromProp(info.mpObject, (uint32_t)mpPartsPalette, hash);
+            else if (cSPEditorPaintTheme_0059_1690::IsRegionSource(source))
+                theme->ExtractRegionPaintData(info.mpObject, (uint32_t)mpPartsPalette, hash);
+            else
+                break;
+            theme->WriteToProp(mEditorModel, -1);
+            ((cSPEditorPaintTheme_0059_1690*)mCurrentPaintTheme)->ReadFromAsset(mEditorModel);
+            mbModelPainted = true;
+            UndoStateRef_0059_1690 undo;
+            undo = new ("Editor", 0, 0, (const char*)0, 0) cSPEditorUndoState_0059_1690();
+            FillUndoState(undo);
+            undo->mKey = msg->mKey;
+            undo->mRegion = -1;
+            undo->mpMessage = msg;
+            AddUndoState(false, undo);
+            if (mSkinManager && mSkinManager->GetSkin(1))
+                RepaintModel(mEditorModel);
+            PlayUISound_0059_1690(0xb6da7093);
+            RecordEvent4(0x1d6253c0, 0x401b14c3, (float)++gEditorSoundCounter_0059_1690, 0);
+            break;
+        }
 
-    case 0xdee3d8a8: {
-        cSPPaletteUI_0059_1690* paletteUI = Field<cSPPaletteUI_0059_1690>(this, 0x3c4);
-        int categoryID = paletteUI ? paletteUI->GetSelectedCategoryID() : 0;
-        cSPEditorModel_0059_1690* model = Field<cSPEditorModel_0059_1690>(this, 0x98);
-        if (!model)
-            return true;
-        bool useColors = true;
-        cSPPaletteUI_0059_1690* ui = paletteUI;
-        cSPPaletteCategoryUI_0059_1690* cat = ui->GetCategory(ui->FindCategoryIndex());
-        if (cat && !cat->IsColor1Default())
-            useColors = false;
-        uint32_t source = SourceFromName_0059_1690(model->mpName);
-        cSPEditorPaintTheme_0059_1690 theme;
-        theme.SetSource(source);
-        if (theme.ReadFromProp2(msg->mKey.instanceID, useColors)) {
-            theme.WriteToProp(model, -1);
-            ByteRef(this, 0x4b2) = true;
-            AddUndoState(false, 0);
-            cSPEditorSkinManager_0059_1690* save = Field<cSPEditorSkinManager_0059_1690>(this, 0x154);
-            if (!save || !save->IsBusy()) {
-                if (model && Field<cSPEditorSkinManager_0059_1690>(this, 0x150))
-                    Field<cSPEditorSkinManager_0059_1690>(this, 0x150)->RepaintModel(model);
-            }
-            if (categoryID == -1) {
-                for (int i = 0; i < 3; ++i) {
-                    uint32_t effect = theme.mSkinEffects[i];
-                    if (effect) {
-                        SlotMessage_0059_1690 m;
-                        m.Construct(0);
-                        m.mMessageID = 0x5090434;
-                        m.mValue = effect;
-                        m.mRegion = i;
-                        m.mFlags = 0;
-                        MessageServer_0059_1690()->PostMSG(m.mMessageID, &m, 0);
-                        m.Destruct();
+        case 0xbd110a25:
+            PlayUISound_0059_1690(0x108a5376);
+            RecordEvent4(0x1d6253c0, 0x8b9ebc64, (float)++gEditorSoundCounter_0059_1690, 0);
+            break;
+
+        case 0xdee3d8a8: {
+            int categoryID = mpPaintPaletteUI ? ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategoryID() : 0;
+            if (!mEditorModel)
+                break;
+            bool useColors = true;
+            cSPPaletteCategoryUI_0059_1690* cat = ((cSPPaletteUI_0059_1690*)mpPaintPaletteUI)->GetSelectedCategory();
+            if (cat && !cat->IsColor1Default())
+                useColors = false;
+            uint32_t source = GetPaintThemeSource_0059_1690(mEditorModel->mModelType);
+            cSPEditorPaintTheme_0059_1690 theme;
+            theme.SetSource(source);
+            if (((SP::cSPEditorPaintThemeRetail*)&theme)->ReadSkinThemeFromProp(msg->mKey.instanceID, useColors)) {
+                theme.WriteToProp(mEditorModel, -1);
+                mbModelPainted = true;
+                AddUndoState(false, 0);
+                RepaintModel(mEditorModel);
+                if (categoryID == -1) {
+                    for (int i = 0; i < 3; ++i) {
+                        uint32_t effect = theme.mSkinEffects[i];
+                        if (effect) {
+                            SlotMessage_0059_1690 m;
+                            m.Construct(0);
+                            m.mMessageID = 0x5090434;
+                            m.mValue = effect;
+                            m.mRegion = i;
+                            m.mFlags = 0;
+                            MessageServer_0059_1690()->PostMSG(m.mMessageID, &m, 0);
+                            m.Destruct();
+                        }
                     }
                 }
+                RecordEvent4(0x1d6253c0, 0xbd1e7359, (float)++gEditorSoundCounter_0059_1690, 0);
+                cSPEditorAnimatedEventInfo_0059_1690* ev = new ("Editor", 0, 0, (const char*)0, 0) cSPEditorAnimatedEventInfo_0059_1690();
+                if (ev)
+                    ev->AddRef();
+                ev->MessageSend(0x9e810fb3, 0, mEditorModel, 0, 0, 0.0f, 0, 0xffffffff, 1.0f);
+                if (ev)
+                    ev->Release();
             }
-            RecordEvent4(0x1d6253c0, 0xbd1e7359, (float)++gEditorSoundCounter_0059_1690, 0);
-            cSPEditorAnimatedEventInfo_0059_1690* ev = new ("Editor", 0, 0, (const char*)0, 0) cSPEditorAnimatedEventInfo_0059_1690();
-            if (ev)
-                ev->AddRef();
-            ev->MessageSend(0x9e810fb3, 0, model, 0, 0, 0.0f, 0, 0xffffffff, 1.0f);
-            if (ev)
-                ev->Release();
+            break;
         }
-        return true;
-    }
-    }
-    return true;
-    }
+        }
+        break;
+
     case 0:
         switch (msg->mID) {
+        case 0xa2e50993: {
+            if (!GetRequirements_0059_1690()->GetRequirement(2, 0)->IsAvailable(1000))
+                return false;
+            SetActionStatus(0, true);
+            SetupCameraUI();
+            if (mpMovingPart)
+                break;
+            ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(
+                (const ResourceKey&)msg->mKey, (::cSPEditorBlock**)mpMovingPart.AsPPTypeParam(), mMouseX, mMouseY, false);
+            if (mpMovingPart) {
+                SomeLoader();
+                if (HasSkin())
+                    FUN_00573970();
+                FUN_005724a0();
+                bool handled = OnMouseDown(1000, mMouseX, mMouseY, 0);
+                PurchaseBlock(mpMovingPart);
+                return handled;
+            }
+            break;
+        }
+
         case 0xc9db779b: {
             if (!GetRequirements_0059_1690()->GetRequirement(2, 0)->IsAvailable(1000))
                 return false;
             SetDirtyFlag(0, true);
             SetupCameraUI();
-            if (Field<cSPEditorBlock_0059_1690>(this, 0xd0))
-                return true;
+            if (mpMovingPart)
+                break;
             PropRef_0059_1690 effect;
-            if (((IPropertyManager_0059_1690*)SP::PropertyManager())->GetPropertyList(msg->mKey.instanceID, msg->mKey.groupID, effect.AsPPTypeParam())) {
+            if (((IPropertyManager_0059_1690*)SP::PropertyManager())->GetPropertyList(msg->mKey.instanceID, msg->mKey.groupID,
+                    (cPropertyList_0059_1690**)((::AutoRefCount*)&effect)->AsPPTypeParam())) {
                 ResourceKey_0059_1690 key;
                 key.instanceID = 0;
                 key.typeID = 0;
                 key.groupID = 0;
-                if (GetPropertyAsKey_0059_1690(effect.mpObject, 0x22e8410, &key)) {
-                    SelectBlockAt((const ResourceKey*)&key, Ref<cSPEditorBlock_0059_1690*>(this, 0xd0), Value<float>(this, 0x28), Value<float>(this, 0x2c), 1);
+                if (GetPropertyAsKey_0059_1690(effect, 0x22e8410, &key)) {
+                    ((cAppModeEditorBase_s0057_d710*)this)->cAppModeEditorBase_s0057_d710::FUN_0057d710(
+                        (const ResourceKey&)key, (::cSPEditorBlock**)ReleaseRefMember((void**)&mpMovingPart), mMouseX, mMouseY, true);
                     SomeLoader();
                     if (HasSkin())
                         FUN_00573970();
                     FUN_005724a0();
-                    bool r = ((bool (__thiscall*)(void*, int, float, float, int))MVSLOT(this, 0x2c))(this, 1000, Value<float>(this, 0x28), Value<float>(this, 0x2c), 0);
-                    PurchaseBlock(Field<cSPEditorBlock_0059_1690>(this, 0xd0));
-                    if (effect.mpObject)
-                        effect.mpObject->Release();
-                    return r;
+                    bool handled = OnMouseDown(1000, mMouseX, mMouseY, 0);
+                    PurchaseBlock(mpMovingPart);
+                    return handled;
                 }
             }
-            if (effect.mpObject)
-                effect.mpObject->Release();
-            return true;
-        }
-        case 0xa2e50993: {
-            if (!GetRequirements_0059_1690()->GetRequirement(2, 0)->IsAvailable(1000))
-                return false;
-            MARKEDIT1690(0)
-            SetupCameraUI();
-            if (Field<cSPEditorBlock_0059_1690>(this, 0xd0))
-                return true;
-            {
-                cSPEditorBlock_0059_1690* p = Field<cSPEditorBlock_0059_1690>(this, 0xd0);
-                if (p) {
-                    Ref<cSPEditorBlock_0059_1690*>(this, 0xd0) = 0;
-                    p->Release();
-                }
-            }
-            SelectBlockAt((const ResourceKey*)&msg->mKey, (void*)((char*)this + 0xd0), Value<float>(this, 0x28), Value<float>(this, 0x2c), 0);
-            if (!Field<cSPEditorBlock_0059_1690>(this, 0xd0))
-                return true;
-            SomeLoader();
-            if (HasSkin())
-                FUN_00573970();
-            FUN_005724a0();
-            bool r = ((bool (__thiscall*)(void*, int, float, float, int))MVSLOT(this, 0x2c))(this, 1000, Value<float>(this, 0x28), Value<float>(this, 0x2c), 0);
-            PurchaseBlock(Field<cSPEditorBlock_0059_1690>(this, 0xd0));
-            return r;
+            break;
         }
         }
-        return true;
+        break;
     }
     return true;
-#undef MARKEDIT1690
 }
 
 __forceinline void SP::cAppModeEditorBase_s0059_1fa0::SaveStateChanged(void* msg, bool b) { ((SP::cAppModeEditorBase_s0057_bfb0*)this)->SP::cAppModeEditorBase_s0057_bfb0::SetTrayState((int)msg, b); }
@@ -23804,14 +23747,13 @@ void init_150d100()
 // ---- items of slice s01244f50 (/O2) end
 
 // Globals this file owns
-float gConstTiny = 0.004f;   // 0x013f5c88
 uint32_t g_ModelGroupID_s0058_e6d0 = 0x40606000u;   // 0x0150cdf0
 ValidityBits kValidityEditable;   // 0x015da784
 ValidityBits kValidityAll;   // 0x015da860
 ValidityBits kValidityWarning;   // 0x015daa40
 Vector3_s0057_7e10 kRingAxis;   // 0x015e5024
 Vector3_s0057_7e10 kRingForward;   // 0x015e50a4
-volatile unsigned gRenderStateDirty;   // 0x016fa38c
+unsigned gRenderStateDirty;   // 0x016fa38c
 
 // Globals this file owns
 extern "C" char g_013f57a4[] = "P%W";   // 0x013f57a4

@@ -3722,7 +3722,7 @@ virtual void  ve0();
 virtual void  ve4();
 virtual void  ve8();
     virtual void  vec();
-    virtual void* vf0(int a, int b, float* p);
+    virtual void* vf0(int a, int b);
 virtual void  vf4();
 virtual void  vf8();
     virtual void  vfc();
@@ -20575,63 +20575,83 @@ static __forceinline void FUN_00808230(void* p, float* f) { SetWindowRotation((U
 extern const float DAT_013fa9c8;   // 0x013fa9c8
 extern const float kFloatHundredth;   // 0x013eb960
 extern "C" char vtbl_cEditorResource[];// 0x013eb938
-struct cInstallerObj_s00df_5670 { __forceinline void FUN_00e20860(); };            // 0x00e20860
+struct cInstallerObj_s00df_5670 {
+    char mReserved[0x64];
+    int mPercent;
+    __forceinline void FUN_00e20860();
+};
 static __forceinline void EA_UTFWin_MultiHeapObject_free(void* p) { return ((void (__cdecl*)(void*))::EA::UTFWin::MultiHeapObject::operator delete)(p); }                // 0x00951330
+
+namespace SP {
+class cGalaxyGameEntryUIStateMachine {
+public:
+    long double FUN_00df54f0(float offset);
+    void FUN_00df5540();
+    void FUN_00df55b0(int mode);
+    void FUN_00df5610(float t);
+};
+}
+
+// @ 0x00df54f0
+long double SP::cGalaxyGameEntryUIStateMachine::FUN_00df54f0(float offset)
+{
+    const cDownloadDialog* dialog = (const cDownloadDialog*)this;
+    if (dialog->m_count == 0)
+        return 0.0f;
+    const float count = (float)(uint)dialog->m_count;
+    const float value = (float)(uint)dialog->m_index;
+    return ((long double)1.0 / (long double)count) *
+           ((long double)value + (long double)offset);
+}
 
 // @ 0x00df5ac0
 bool cDownloadDialog::FUN_00df5ac0(int b)
 {
-    if (*(char*)((char*)this + 0x18) != 0) {
+    if (m_active != 0) {
         float el = SPUIHelpers_GetElapsedSeconds();
         if ((el - m_timerBase) > m_timerPeriod) {
-            if (*(char*)((char*)this + 0x19) == 0) {
-                *(char*)((char*)this + 0x19) = 1;
+            if (m_latch == 0) {
+                m_latch = 1;
                 m_timerBase = SPUIHelpers_GetElapsedSeconds();
                 m_timerPeriod = 0.0f;
                 m_p28 = 0.0f;
-                IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
-                float* arg = (float*)((char*)this + 0x1c);
-                void* r = lc->vf0(0x43322c0, 1, arg);
-                FUN_00808230(r, arg);
+                IWinNode* lc = (IWinNode*)mpNode_0c;
+                SetWindowRotation((UIWindowInterface*)lc->vf0(0x43322c0, 1), (const F4*)&m_p1c);
                 return true;
             }
             FUN_00df57d0(1);
             return true;
         }
     }
-    if (*(char*)((char*)this + 0x19) != 0)
+    if (m_latch != 0)
         return true;
-    if (*(char*)((char*)this + 0x2c) != 0)
+    if (m_paused != 0)
         return true;
     {
         float el = SPUIHelpers_GetElapsedSeconds();
         m_p28 = (el - m_timerBase) * DAT_013fa9c8;
-        IWinNode* lc = *(IWinNode**)((char*)this + 0x0c);
-        float* arg = (float*)((char*)this + 0x1c);
-        void* r = lc->vf0(0x43322c0, 1, arg);
-        FUN_00808230(r, arg);
+        IWinNode* lc = (IWinNode*)mpNode_0c;
+        SetWindowRotation((UIWindowInterface*)lc->vf0(0x43322c0, 1), (const F4*)&m_p1c);
         if (m_entry != 0) {
             ((cInstallerObj_s00df_5670*)m_entry)->FUN_00e20860();
-            m_progress = (float)*(int*)((char*)m_entry + 0x64) * kFloatHundredth;
+            m_progress = (float)((cInstallerObj_s00df_5670*)m_entry)->mPercent * kFloatHundredth;
         }
-        float one = 1.0f;
-        if (0.0f > m_progress) m_progress = 0.0f;
-        if (m_progress > one) m_progress = one;
-        if (m_progress >= one) {
+        m_progress = SseClamp01(m_progress);
+        if (m_progress >= 1.0f) {
             if ((uint)m_index < (uint)(m_count - 1))
                 m_index++;
             m_progress = 0.0f;
         }
-        float t = this->FUN_00df54f0(m_progress);
-        if (0.0f > t) t = 0.0f;
-        if (one > t) { /* keep */ } else t = one;
-        IWinNode* node = *(IWinNode**)((char*)this + 0x30);
+        float t = SseClamp01((float)((SP::cGalaxyGameEntryUIStateMachine*)this)->FUN_00df54f0(m_progress));
+        IWinNode* node = (IWinNode*)m_label;
         if (node != 0) {
             float rect[4];
-            rect[0] = m_r34;
+            float left = m_r34;
             rect[1] = m_r38;
-            rect[2] = (m_r3c - m_r34) * t + m_r34;
             rect[3] = m_r40;
+            rect[0] = left;
+            rect[2] = (m_r3c - left) * t + left;
+            _ReadWriteBarrier();  // Keep the rectangle stores ahead of the virtual call.
             node->v60(rect);
         }
     }
@@ -27628,7 +27648,6 @@ extern "C" uint32_t gCalloutMessageSpec = 0x22f68f1u;  // 0x015a3328
 extern "C" int gDAT_16a1580 = 0;  // 0x016a1580
 
 
-namespace SP { class cGalaxyGameEntryUIStateMachine { public: long double FUN_00df54f0(float offset); void FUN_00df5540(); void FUN_00df55b0(int mode); void FUN_00df5610(float t); }; }  // SPEditors/SPSubModeMovie.cpp
 // ---- forwarders from stand-in classes to the definitions above (defined here, where every class is complete)
 __forceinline void PanelOps::M4450(int a, float b, float c, int d) { ((cGalaxyGameEntryImpl*)this)->FUN_00de4450((uint32_t)a, b, c, (uint32_t)d); }
 __forceinline int C_00de44a0::FUN_00de44a0(unsigned int a0, float a1, float a2, unsigned int a3) { return ((cGalaxyGameEntryImpl*)this)->FUN_00de44a0(a0, a1, a2, a3); }

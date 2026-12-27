@@ -118,3 +118,5 @@
 ../src/game/SPEditors/_at_00ed0000.cpp  ?FUN_00ed9ca0@InputStrategy@@QAEXXZ  00ed9ca0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd370@@YA_NPAHHH@Z  00edd370  /O2 /MD /Gy /EHsc /TP /fp:fast /Isrc/game/include
 ../src/game/SPEditors/_at_00ed0000.cpp  ?ToggleTriggerConfig@InputStrategy@@QAEXPAUTriggerMsg14@@@Z  00ed9f10  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?f00edd440@C_s00edcfc0@@QAEXPAM0@Z  00edd440  /O2 /MD /Gy /EHsc /TP /fp:fast /arch:SSE /Isrc/game/include
+../src/game/SPEditors/_at_00ed0000.cpp  ?Initialize@cScenarioEditModeBehaviorUI@Simulator@@QAE_NPAVIWindow@UTFWin@EA@@@Z  00edec50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

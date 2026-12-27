@@ -618,74 +618,65 @@ extern "C" int __cdecl FUN_007624c0(LightVec3_7623 pos, LightVec3_7623 dir, floa
 // @ 0x007625d0
 void* __cdecl FUN_007625d0(const char* s)
 {
-    struct Ent { short semantic; char type; char pad5; char pad6; char pad7; int value; };
-    Ent ents[32];
+    struct Ent { short stream; short pad2; char type; char pad5[3]; int value; };
+    Ent ents[16];
 
-    const char* p = s;
-    do { } while (*p++);
-    int n = (int)(p - (s + 1)) / 3;      // number of 3-char groups
+    int n = (int)strlen(s) / 3;
     int count = 0;
-    int idxTag = n;                      // +0 field tag: starts at n, ++ per STR triple
-    int tIndex = 0;                      // T/t value counter
-    int cRun = 0;                        // C/c run counter
-    if (n > 0) {
-        p = s + 1;
-        Ent* e = ents;
-        do {
-            char c = p[-1];
-            if (c == 'S' && p[0] == 'T' && p[1] == 'R') {
-                ++idxTag;
-            } else {
-                bool bT = false, bC = false, bV = false, bW = false;
-                if (c == 'T' || c == 't') {
-                    bT = true;
-                    if (p[0] == '0') {
-                        ++tIndex;
-                        goto next;
-                    }
-                }
-                ++count;
-                e->semantic = (short)idxTag;
-                e->type = 0;
-                e->value = 0;
-                switch (c) {
-                case 'B': case 'b': e->value = 0x14; break;
-                case 'C': case 'c': bC = true; e->value = (cRun != 0 ? 1 : 0) * 2 + 3; ++cRun; break;
-                case 'G': case 'g': e->value = 0x13; break;
-                case 'I': case 'i': e->value = 0xe;  break;
-                case 'N': case 'n': e->value = 2;    break;
-                case 'P': case 'p': e->value = 0x10; break;
-                case 'T': case 't': e->value = tIndex; ++tIndex; break;
-                case 'V': case 'v': e->value = 0;    bV = true; break;
-                case 'W': case 'w': e->value = 0xf;  bW = true; break;
-                default: break;
-                }
-                switch (p[1]) {
-                case 'B': case 'b':
-                    if (bW)          e->type = 8;
-                    else if (bC || bT || bV) e->type = 4;
-                    else             e->type = 5;
-                    break;
-                case 'F': case 'f': e->type = (char)(p[0] - 0x31); break;
-                case 'S': case 's': e->type = (char)((p[0] != '2') + 6); break;
-                default: break;
-                }
-            }
-next:
-            p += 3;
-            ++e;
-        } while (--n != 0);
+    int stream = 0;
+    int texCoord = 0;
+    int colors = 0;
+    for (int i = 0; i < n; ++i) {
+        if (s[i * 3] == 'S' && s[i * 3 + 1] == 'T' && s[i * 3 + 2] == 'R') {
+            ++stream;
+            continue;
+        }
+        char c = s[i * 3];
+        bool isTex = c == 'T' || c == 't';
+        if (isTex && s[i * 3 + 1] == '0') {
+            ++texCoord;
+            continue;
+        }
+        Ent* e = &ents[count++];
+        e->stream = (short)stream;
+        bool isWeight = false, isColor = false, isVertex = false;
+        switch (c) {
+        case 'B': case 'b': e->value = 0x14; break;
+        case 'C': case 'c': isColor = true; e->value = (colors != 0) * 2 + 3; ++colors; break;
+        case 'G': case 'g': e->value = 0x13; break;
+        case 'I': case 'i': e->value = 0xe; break;
+        case 'N': case 'n': e->value = 2; break;
+        case 'P': case 'p': e->value = 0x10; break;
+        case 'T': case 't': e->value = 6 + texCoord; ++texCoord; break;
+        case 'V': case 'v': e->value = 0; isVertex = true; break;
+        case 'W': case 'w': e->value = 0xf; isWeight = true; break;
+        }
+        switch (s[i * 3 + 2]) {
+        case 'F': case 'f':
+            e->type = (char)(s[i * 3 + 1] - '1');
+            break;
+        case 'B': case 'b':
+            if (isWeight)
+                e->type = 8;
+            else if (!isColor && !isTex && !isVertex)
+                e->type = 5;
+            else
+                e->type = 4;
+            break;
+        case 'S': case 's':
+            e->type = (char)((s[i * 3 + 1] != '2') + 6);
+            break;
+        }
     }
 
     void* desc = VectorDescr(count);
     if (desc) {
         *(unsigned char*)((char*)desc + 0xe) |= 2;
-        char* dst = (char*)desc + 0x18;
+        Ent* dst = (Ent*)((char*)desc + 0x18);
         for (int i = 0; i < count; i++) {
-            *(short*)(dst + 0) = ents[i].semantic;
-            dst[4] = ents[i].type;
-            *(int*)(dst + 8) = ents[i].value;
-            dst += 0xc;
+            dst[i].type = ents[i].type;
+            dst[i].value = ents[i].value;
+            dst[i].stream = ents[i].stream;
         }
         FUN_011f3220((int)desc);
     }

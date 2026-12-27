@@ -320,7 +320,7 @@ struct GlyphKey;
 void      FUN_008d3750(GlyphKey* first, GlyphKey* last);
 void      FUN_008d3820(GlyphKey* first, GlyphKey* last);
 unsigned* FUN_008d38d0(unsigned* a, unsigned* b, unsigned* c);
-void*     FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
+void      FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1,
                        unsigned k2, unsigned k3);
 struct HeapKey16 { unsigned k0, k1, k2, k3; };  // the 16-byte heap node, passed by value
 struct OwnerIterator {
@@ -1166,30 +1166,55 @@ const GlyphKey& FUN_008d38d0(const GlyphKey& a, const GlyphKey& b, const GlyphKe
 
 
 // @ 0x008d3a10
-void* FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
+void FUN_008d3a10(int base, int start, int idx, unsigned k0, unsigned k1, unsigned k2, unsigned k3)
 {
-    while (start < idx) {
-        int parent = (idx - 1) >> 1;
-        unsigned* p = (unsigned*)((char*)base + parent * 0x10);
-        unsigned p0 = p[0];
-        bool less = p0 < k0;
-        if (p0 == k0) {
-            less = (unsigned short)(k2 >> 0x10) <= *(unsigned short*)((char*)p + 0xa);
-            if (*(unsigned short*)((char*)p + 0xa) == (unsigned short)(k2 >> 0x10)) {
-                less = (unsigned short)k2 <= (unsigned short)p[2];
-                if ((unsigned short)p[2] == (unsigned short)k2)
-                    less = p[1] < k1;
+    int first = base;
+    int value0 = k0;
+    int parent = (idx - 1) >> 1;
+    if (idx > start) {
+        for (;;) {
+            unsigned short high = *(unsigned short*)((char*)&k2 + 2);
+            int index = parent;
+            int key = *(int*)((char*)(index * 16) + first);
+            int node = index * 16 + first;
+            unsigned char less;
+            if (key == value0) {
+                int nodeHigh = *(unsigned short*)((char*)node + 10);
+                if ((unsigned short)nodeHigh != high) {
+                    less = (unsigned short)nodeHigh > high;
+                } else {
+                    int nodeLow = *(unsigned short*)((char*)node + 8);
+                    *(int*)&high = k2;
+                    if ((unsigned short)nodeLow != high) {
+                        less = (unsigned short)nodeLow > high;
+                    } else {
+                        less = (unsigned int)*(int*)((char*)node + 4) < k1;
+                    }
+                }
+            } else {
+                less = (unsigned int)key < (unsigned int)value0;
             }
-        }
-        if (!less)
+            if (less != 0) {
+                int dst = idx * 16 + first;
+                *(int*)(char*)dst = *(int*)(char*)node;
+                *(int*)((char*)dst + 4) = *(int*)((char*)node + 4);
+                *(int*)((char*)dst + 8) = *(int*)((char*)node + 8);
+                *(int*)((char*)dst + 12) = *(int*)((char*)node + 12);
+                idx = parent;
+                parent = (parent - 1) >> 1;
+                if (idx > start) {
+                    continue;
+                }
+            }
             break;
-        unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-        dst[0] = p[0]; dst[1] = p[1]; dst[2] = p[2]; dst[3] = p[3];
-        idx = parent;
+        }
     }
-    unsigned* dst = (unsigned*)((char*)base + idx * 0x10);
-    dst[0] = k0; dst[1] = k1; dst[2] = k2; dst[3] = k3;
-    return dst;
+    int dst = idx * 16 + first;
+    *(int*)(char*)dst = value0;
+    char* second = (char*)dst + 4;
+    *(int*)second = k1;
+    *(int*)((char*)dst + 8) = k2;
+    *(int*)((char*)dst + 12) = k3;
 }
 
 // @ 0x008d3ad0

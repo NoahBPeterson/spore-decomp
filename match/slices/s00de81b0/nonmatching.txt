@@ -1,2 +1,0 @@
-# va  diff-bytes  reason   (compile with /O2 /MD /Gy /TP /arch:SSE /fp:fast)
-00de8760  745  cGalaxyGameEntryImpl frame update: complete (CB overlay + ms clock, icon-layout refresh from the App viewer rect, effects-world enable from GetSetting3, abs-threshold mode-target nudge, mode machine 0/1/default with galaxy/ callout paths, mode-map effects-world swap); 909 vs 879 bytes, x87-vs-SSE float staging and dispatch scheduling differ. difftest UNSUPPORTED (0/400 valid, original faults reading uninitialised globals)

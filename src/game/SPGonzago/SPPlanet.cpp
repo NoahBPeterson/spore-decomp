@@ -2610,7 +2610,7 @@ struct RefVec {
     void* erase(void* first, void* last);                  // 0xe25bd0
     void  insertSlow(void* pos, void* value);              // 0xaea5d0
     __forceinline void  growAt(void* where, unsigned n, void* value) { ((StarVec*)this)->FUN_00babb70(where, n, value); }    // 0xbabb70
-    void** F05b40(void** pos, void** value);               // 0x00b05b40
+    void** FUN_00b05b40(void** pos, void** value);               // 0x00b05b40
     void*  F05d80(void* pos);                              // 0x00b05d80
     void   ResizeRefs(uint32_t n);                             // 0x00b06d90
 };

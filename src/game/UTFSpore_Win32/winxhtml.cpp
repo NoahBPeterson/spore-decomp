@@ -719,21 +719,33 @@ bool EA::UTFWinExtras::WinXHTML::OnMouseWheel(float, float, unsigned int, int li
     return true;
 }
 
+struct ControlEvent_s00993240 { void* mpControl; int mType; };
+struct ControlEventTarget_s00993240 {   // the DOM form control, event handler in slot 9
+    virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8();
+    virtual void OnEvent(ControlEvent_s00993240* pEvent, int bForce);
+};
 // @ 0x00993240
 bool EA::UTFWinExtras::WinXHTML::OnCtrlValueChanged(EA::UTFWin::IWindow* ctrl, unsigned int id, EA::UTFWin::Message const&)
 {
-    if (id == kCommandRadio) {
+    if (id != kCommandRadio) {
+        if (id <= 0xcf454af9u || id > 0xcf454afbu)
+            return false;
+    } else {
         EA::COM::IUnknown32* userData = AsWindow(ctrl)->GetUserData(kFormControlProp);
         if (userData) {
             FormControlRefView* ref = static_cast<FormControlRefView*>(userData->AsInterface(ToIID(kFormControlRefIID)));
-            if (ref && ref->mpFormControl)
-                ref->mpFormControl->HandleControlEvent(5, 0);
+            if (ref) {
+                ControlEventTarget_s00993240* __restrict target = (ControlEventTarget_s00993240*)ref->mpFormControl;
+                if (target) {
+                    ControlEvent_s00993240 event;
+                    event.mpControl = target;
+                    event.mType = 5;
+                    target->OnEvent(&event, 1);
+                }
+            }
         }
-        return true;
     }
-    if (id >= 0xcf454afau && id <= 0xcf454afbu)
-        return true;
-    return false;
+    return true;
 }
 
 // 0x009932c0 (byte-exact lifted version: match/slices/s009932c0/s009932c0.cpp)

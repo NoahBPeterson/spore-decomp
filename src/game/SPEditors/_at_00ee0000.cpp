@@ -2698,7 +2698,7 @@ inline void SpFree_s00ee_f810(void* p)
     if (p && ((int*)p)[-1])
         delete[] (char*)p;
 }
-struct Key3 { uint32_t mInstance, mType, mGroup; };
+struct Key3 { uint32_t mInstance, mType, mGroup; Key3() {} Key3(uint32_t instance, uint32_t type, uint32_t group) : mInstance(instance), mType(type), mGroup(group) {} };
 struct UintVec_s00ee_f810 {   // eastl::vector<uint32_t, sp_vector_allocator>
     uint32_t* mpBegin;
     uint32_t* mpEnd;
@@ -2725,6 +2725,8 @@ struct KeyVec_s00ee_f810 {    // eastl::vector<ResourceKey>
     uint32_t mAllocator[2];
     KeyVec_s00ee_f810() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
     ~KeyVec_s00ee_f810() { SpFree_s00ee_f810(mpBegin); }
+    uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
+    Key3& operator[](uint32_t i) { return mpBegin[i]; }
 };
 struct FixedUintVec {
     uint32_t* mpBegin;
@@ -2734,12 +2736,13 @@ struct FixedUintVec {
     uint32_t mBuffer[5];
     FixedUintVec()
     {
+        mHeader[2] = 0;
         mpBegin = mBuffer;
         mpEnd = mBuffer;
         mpCapacity = mBuffer + 5;
-        mHeader[2] = 0;
     }
-    ~FixedUintVec() { SpFree_s00ee_f810(mpBegin); }
+    ~FixedUintVec() { DoDestroyValues(mpBegin, mpEnd); SpFree_s00ee_f810(mpBegin); }
+    static void DoDestroyValues(uint32_t* first, uint32_t* last) { for (; first != last; ++first) ; }   // nothing to do for integers
     void push_back(const uint32_t& v);                         // 0x0062DEE0
     uint32_t size() const { return (uint32_t)(mpEnd - mpBegin); }
     bool empty() const { return mpBegin == mpEnd; }
@@ -9276,48 +9279,46 @@ __declspec(noinline) void View::SampleColor(float* pOut, float x)
     out[2] = b;
 }
 
+struct Point_s00eeacc0 { float x, y; Point_s00eeacc0() {} Point_s00eeacc0(float px, float py) : x(px), y(py) {} };
+struct BakeTarget_s00eeacc0 { virtual void v0(); virtual void SetColor(uint32_t c); virtual void v2(); virtual void v3(); virtual void v4(); virtual void v5(); virtual void v6(); virtual void v7(); virtual void v8(); virtual void v9(); virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+  virtual void FillQuad(const Point_s00eeacc0& a, const Point_s00eeacc0& b, const Point_s00eeacc0& c, const Point_s00eeacc0& d); };
+static inline void Offset(EA::RectT<float>& r, float dx, float dy) { r.mLeft += dx; r.mTop += dy; r.mRight += dx; r.mBottom += dy; }
+
+// SampleColor returns the colour it wrote (retail passes its eax on); the definition above is still declared void.
+typedef float* (View::*SampleColorFn_s00eeacc0)(float* pOut, float x);
+
 // @ 0x00eeacc0
 __declspec(noinline) void View::Bake(void* pTarget)
 {
-    if (this->mWinB != 0) {
-        const EA::RectT<float>& box = this->mWinB->GetPhysicalArea();
-        float bx0 = box.mLeft;
-        float by0 = box.mTop;
-        int   count = (int)(box.mBottom - by0);
-        float x0  = -bx0;
-        float vB  = -by0 + by0;
-        float vC  = box.mRight + x0;
-        float vA  = x0 + bx0;
-        if (count > 0) {
-            float denom = (float)(count - 1);
-            for (int i = 0; i < count; ++i) {
-                float col[3];
-                SampleColor(col, (float)i / denom);
-                uint32_t c = ColorRGBToU32(col);
-                ((void (__thiscall *)(void*, uint32_t))((*(void***)pTarget))[1])(pTarget, c);
-                float yTop = (float)i + vB;
-                float yBot = yTop + kOne;
-                float pts[4][2];
-                pts[0][0] = vA; pts[0][1] = yBot;
-                pts[1][0] = vC; pts[1][1] = yBot;
-                pts[2][0] = vC; pts[2][1] = yTop;
-                pts[3][0] = vA; pts[3][1] = yTop;
-                ((void (__thiscall *)(void*, void*, void*, void*, void*))((*(void***)pTarget))[0x3c / 4])
-                    (pTarget, pts[0], pts[1], pts[2], pts[3]);
-            }
+    if (EA::UTFWin::IWindow* const window = this->mWinB) {
+        const EA::RectT<float>& a = window->GetPhysicalArea();
+        EA::RectT<float> r;
+        r.mLeft = a.mLeft;
+        r.mTop = a.mTop;
+        r.mRight = a.mRight;
+        r.mBottom = a.mBottom;
+        const int count = (int)(r.mBottom - r.mTop);
+        Offset(r, -r.mLeft, -r.mTop);
+        for (int i = 0; i < count; ++i) {
+            float color[3];
+            SampleColor(color, (float)i / (float)(count - 1));
+            ((BakeTarget_s00eeacc0*)pTarget)->SetColor(ColorRGBToU32(color));
+            const float top = (float)i + r.mTop;
+            const float bottom = top + 1.0f;
+            ((BakeTarget_s00eeacc0*)pTarget)->FillQuad(Point_s00eeacc0(r.mLeft, top), Point_s00eeacc0(r.mRight, top), Point_s00eeacc0(r.mRight, bottom), Point_s00eeacc0(r.mLeft, bottom));
         }
     }
     {
-        float col[3];
-        SampleColor(col, 0.0f);
-        uint32_t c = ColorRGBToU32(col);
-        if (this->mWinRenderWindow != 0) this->mWinRenderWindow->SetShadeColor(c);
+        float color[3];
+        EA::UTFWin::IWindow* const window = this->mWinRenderWindow;
+        const uint32_t c = ColorRGBToU32((this->*(SampleColorFn_s00eeacc0)&View::SampleColor)(color, 0.0f));
+        if (window != 0) window->SetShadeColor(c);
     }
     {
-        float col[3];
-        SampleColor(col, 1.0f);
-        uint32_t c = ColorRGBToU32(col);
-        if (this->mWinBakingIndicator != 0) this->mWinBakingIndicator->SetShadeColor(c);
+        float color[3];
+        EA::UTFWin::IWindow* const window = this->mWinBakingIndicator;
+        const uint32_t c = ColorRGBToU32((this->*(SampleColorFn_s00eeacc0)&View::SampleColor)(color, 1.0f));
+        if (window != 0) window->SetShadeColor(c);
     }
 }
 
@@ -12399,22 +12400,106 @@ ObjDD50_s00ee_f810* FUN_0067dd50();                 // 0x0067dd50
 extern "C" void FUN_00804f10(float x, float y);     // 0x00804f10
 
 // @ 0x00eef810
-// Nonmatching reconstruction: picks a random ResourceKey for a game-object kind.
-// The original uses gotos; this spelling uses an ok flag and early returns.
-Key3* FUN_00eef810(Key3* out, uint32_t id, int param3, TypedObject* pObj)
+Key3 FUN_00eef810(uint32_t id, int param3, TypedObject* pObj)
 {
-    if (id == 0x6031c03a || id == 0xe137ff08 || id == 0x7998ce71 || id == 0xcf56099a) {
-        uint32_t listId = 0;
-        if (id <= 0xcf56099a) {
-            if (id == 0xcf56099a)
-                listId = 0x41b55d34;
-            else if (id == 0x6031c03a)
-                listId = 0x61265923;
-            else if (id == 0x7998ce71)
-                listId = 0x1cccd45b;
-        } else if (id == 0xe137ff08)
-            listId = 0x0ffc2cee;
+    if (id != 0x6031c03a && id != 0xe137ff08 && id != 0x7998ce71 && id != 0xcf56099a) {
+        {
+            FixedUintVec values;
+            uint32_t extra = 0;
+            uint32_t key;
+            switch (id) {
+            case 0xd37c1045: case 0x5b3d1d0d: {
+                int type = pObj ? pObj->mType : 0x7d433fad;
+                switch (type) {
+                case (int)0x8f963dcb: case (int)0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
+                    key = 0x8f963dcb;
+                    values.push_back(key);
+                    key = 0x2a5147a9;
+                    values.push_back(key);
+                    key = 0x1f2a25b6;
+                    values.push_back(key);
+                    key = 0xc15695da;
+                    values.push_back(key);
+                    break;
+                case 0x7d433fad: case (int)0xbc1041e6: case (int)0xf670aa43: case (int)0x9ad7d4aa:
+                    key = 0x7d433fad;
+                    values.push_back(key);
+                    key = 0xf670aa43;
+                    values.push_back(key);
+                    key = 0x9ad7d4aa;
+                    values.push_back(key);
+                    key = 0xbc1041e6;
+                    values.push_back(key);
+                    break;
+                case 0x441cd3e6: case 0x1a4e0708: case 0x449c040f: case 0x2090a11b: case (int)0x98e03c0d:
+                    key = 0x441cd3e6;
+                    values.push_back(key);
+                    key = 0x1a4e0708;
+                    values.push_back(key);
+                    key = 0x449c040f;
+                    values.push_back(key);
+                    key = 0x2090a11b;
+                    values.push_back(key);
+                    key = 0x98e03c0d;
+                    values.push_back(key);
+                    break;
+                default:
+                    break;
+                }
+                break;
+            }
+            case 0xb10e526f:
+                extra = 0x2399be55;
+                break;
+            case 0xe34e8a60:
+                if (param3 == -2) {
+                    key = 0x4178b8e8;
+                    values.push_back(key);
+                } else {
+                    extra = 0x2b978c46;
+                }
+                break;
+            default:
+                break;
+            }
+            if (!values.empty() || extra != 0) {
+                SP::FunctionalMatch::ConstraintVec constraints;
+                if (!values.empty()) {
+                    if (values.size() == 1)
+                        constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(0x2dc9d1e, SP::FunctionalMatch::kEquals_s00ee_f810, values[0]));
+                    else {
+                        SP::FunctionalMatch::ConstraintVec alternatives;
+                        for (uint32_t i = 0; i < values.size(); ++i) {
+                            const SP::FunctionalMatch::Constraint_s00ee_f810 constraint(0x2dc9d1e, SP::FunctionalMatch::kEquals_s00ee_f810, values[i]);
+                            alternatives.push_back(constraint);
+                        }
+                        constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(SP::FunctionalMatch::kAny, alternatives));
+                    }
+                }
+                if (extra != 0)
+                    constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(0x2dd90af, SP::FunctionalMatch::kEquals_s00ee_f810, extra));
+                SP::FunctionalMatch::PushBackInline(constraints, SP::FunctionalMatch::Constraint_s00ee_f810(0x54a32960, SP::FunctionalMatch::kEquals_s00ee_f810, 1));
 
+                KeyVec_s00ee_f810 results;
+                if (ObjectTemplateDB()->FindTemplates(&results, 0x1e, &constraints) && results.mpBegin != results.mpEnd) {
+                    for (uint32_t i = 0; i < (uint32_t)(results.mpEnd - results.mpBegin); ++i) {
+                        Key3* pKey = &results.mpBegin[i];
+                        if (((IResourceManager_s00ee_f810*)(SP::ResourceManager()))->Accept(pKey, 0, 0, 0, 0, 0)) {
+                            return *pKey;
+                        }
+                    }
+                }
+            }
+        }
+        return Key3(0, 0, 0);
+    } else {
+        uint32_t listId = 0;
+        switch (id) {
+        case 0x7998ce71: listId = 0x1cccd45b; break;
+        case 0x6031c03a: listId = 0x61265923; break;
+        case 0xcf56099a: listId = 0x41b55d34; break;
+        case 0xe137ff08: listId = 0x0ffc2cee; break;
+        }
         VerbVec verbs;
         FillVerbList(listId, &verbs);
         UintVec_s00ee_f810 ids;
@@ -12424,100 +12509,11 @@ Key3* FUN_00eef810(Key3* out, uint32_t id, int param3, TypedObject* pObj)
         IdQuery_s00ee_f810 query(0xd87454e6, ids);
         KeyVec_s00ee_f810 found;
         ((IResourceManager_s00ee_f810*)(SP::ResourceManager()))->ResolveQuery(&found, &query, 0);
-        if (found.mpBegin == found.mpEnd) {
-            out->mInstance = 0;
-            out->mType = 0;
-            out->mGroup = 0;
-            return out;
+        if (found.mpBegin != found.mpEnd) {
+            return found[SP::sMathRandom.RandomUint32Uniform(found.size())];
         }
-        uint32_t idx = SP::sMathRandom.RandomUint32Uniform((uint32_t)(found.mpEnd - found.mpBegin));
-        *out = found.mpBegin[idx];
-        return out;
+        return Key3(0, 0, 0);
     }
-
-    FixedUintVec values;
-    uint32_t extra = 0;
-    uint32_t key;
-    bool ok = true;
-
-    if (id <= 0xd37c1045) {
-        if (id == 0xd37c1045 || id == 0x5b3d1d0d) {
-            int type = pObj ? pObj->mType : 0x7d433fad;
-            switch (type) {
-            case 0x7d433fad: case (int)0xbc1041e6: case (int)0xf670aa43: case (int)0x9ad7d4aa:
-                key = 0x7d433fad; values.push_back(key);
-                key = 0xf670aa43; values.push_back(key);
-                key = 0x9ad7d4aa; values.push_back(key);
-                key = 0xbc1041e6; values.push_back(key);
-                break;
-            case (int)0x8f963dcb: case (int)0xc15695da: case 0x1f2a25b6: case 0x2a5147a9:
-                key = 0x8f963dcb; values.push_back(key);
-                key = 0x2a5147a9; values.push_back(key);
-                key = 0x1f2a25b6; values.push_back(key);
-                key = 0xc15695da; values.push_back(key);
-                break;
-            case 0x441cd3e6: case 0x1a4e0708: case 0x449c040f: case 0x2090a11b: case (int)0x98e03c0d:
-                key = 0x441cd3e6; values.push_back(key);
-                key = 0x1a4e0708; values.push_back(key);
-                key = 0x449c040f; values.push_back(key);
-                key = 0x2090a11b; values.push_back(key);
-                key = 0x98e03c0d; values.push_back(key);
-                break;
-            default:
-                ok = false;
-                break;
-            }
-            if (values.empty())
-                ok = false;
-        } else if (id == 0xb10e526f) {
-            extra = 0x2399be55;
-        } else {
-            ok = false;
-        }
-    } else {
-        if (id != 0xe34e8a60) {
-            ok = false;
-        } else if (param3 != -2) {
-            extra = 0x2b978c46;
-        } else {
-            key = 0x4178b8e8; values.push_back(key);
-            if (values.empty())
-                ok = false;
-        }
-    }
-
-    if (ok) {
-        SP::FunctionalMatch::ConstraintVec constraints;
-        if (!values.empty()) {
-            if (values.size() == 1)
-                constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(0x2dc9d1e, SP::FunctionalMatch::kEquals_s00ee_f810, values[0]));
-            else {
-                SP::FunctionalMatch::ConstraintVec alternatives;
-                for (uint32_t i = 0; i < values.size(); ++i)
-                    alternatives.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(0x2dc9d1e, SP::FunctionalMatch::kEquals_s00ee_f810, values[i]));
-                constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(SP::FunctionalMatch::kAny, alternatives));
-            }
-        }
-        if (extra != 0)
-            constraints.push_back(SP::FunctionalMatch::Constraint_s00ee_f810(0x2dd90af, SP::FunctionalMatch::kEquals_s00ee_f810, extra));
-        SP::FunctionalMatch::PushBackInline(constraints, SP::FunctionalMatch::Constraint_s00ee_f810(0x54a32960, SP::FunctionalMatch::kEquals_s00ee_f810, 1));
-
-        KeyVec_s00ee_f810 results;
-        if (ObjectTemplateDB()->FindTemplates(&results, 0x1e, &constraints) && results.mpBegin != results.mpEnd) {
-            for (uint32_t i = 0; i < (uint32_t)(results.mpEnd - results.mpBegin); ++i) {
-                Key3* pKey = &results.mpBegin[i];
-                if (((IResourceManager_s00ee_f810*)(SP::ResourceManager()))->Accept(pKey, 0, 0, 0, 0, 0)) {
-                    *out = *pKey;
-                    return out;
-                }
-            }
-        }
-    }
-
-    out->mInstance = 0;
-    out->mType = 0;
-    out->mGroup = 0;
-    return out;
 }
 
 // @ 0x00eeff40

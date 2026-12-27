@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c68c00  238  layout: 2026-12-20: 71 differing bytes left: retail duplicates the return tails and calls GetGame in another order. Earlier: complete: FUN_00c68c00(Vec*,Vector3*,int) cdecl — creates noun tag 0x76f6e64 (SP::NounManager), sets its position from the passed Vector3, inserts it into the noun-ref vector and returns the COrn owner; the create/insert sequence and register allocation differ (size 273 vs 275); flags /O2 /MD /Gy /TP /arch:SSE /fp:fast; equiv UNSUPPORTED (0/400 inputs valid — the original read-faults on all generated inputs)

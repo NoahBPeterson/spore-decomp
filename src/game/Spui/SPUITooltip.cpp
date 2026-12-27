@@ -331,14 +331,50 @@ bool TooltipManager::LoadTooltipProps()
 extern "C" void __stdcall SetHighlight(void* a, int b, unsigned char c) throw(...);  // 0x0080d710
 extern "C" void* __cdecl Canvas_0067cad0() throw(...);  // 0x0067cad0
 
+struct il2c_vc0_s00835660 {
+    virtual int s0();
+};
+struct il2c_vc1_s00835660 {
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_vc2_s00835660 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30();
+    virtual void s31(int, int);
+};
+struct HighlightThis_s00835660 {};
+union HighlightCast_s00835660 {
+    void (__stdcall* f)(void*, int, unsigned char);
+    void (HighlightThis_s00835660::*m)(unsigned int, unsigned int, unsigned int);
+};
 // @ 0x00835660
 void cSPUITooltipManager::CreateTooltipWindow(int wndID, const wchar_t* text, uint32_t data)
 {
-    mpTooltipWindow = mpTooltipLayout->FindWindowByID(static_cast<unsigned int>(wndID), true);
-    if (mpTooltipWindow) {
-        mpTooltipWindow->SetFlag(0x10, true);
-        Canvas_0067cad0();
-        SetHighlight(mpTooltipWindow, 0xe, 1);
+    int t1032;
+    int t1007 = (int)((cSPUILayout*)*(int*)((char*)this + 8))->FindWindowByID((unsigned int)wndID, true);
+    int t1010 = *(int*)((char*)this + 12);
+    int t1011 = t1007;
+    if (t1011 != t1010) {
+        if (t1011 != 0) {
+            t1007 = (int)((il2c_vc0_s00835660*)t1011)->s0();
+        }
+        *(int*)((char*)this + 12) = t1011;
+        if (t1010 != 0) {
+            t1007 = (int)((il2c_vc1_s00835660*)t1010)->s1();
+        }
+    }
+    int t1022 = *(int*)((char*)this + 12);
+    if (t1022 != 0) {
+        ((il2c_vc2_s00835660*)t1022)->s31(16, 1);
+        int t1028 = *(int*)((char*)this + 12);
+        HighlightCast_s00835660 highlight = { &SetHighlight };
+        (((HighlightThis_s00835660*)Canvas_0067cad0())->*highlight.m)(t1028, 14, 1);
         SetTooltipText(text, data);
     }
 }

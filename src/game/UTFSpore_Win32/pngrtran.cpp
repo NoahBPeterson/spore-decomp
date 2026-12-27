@@ -545,8 +545,7 @@ void png_build_gamma_table(png_structp png_ptr)
 
                 ig = (((png_uint_32)i * (png_uint_32)png_gamma_shift[shift]) >> 4);
                 for (j = 0; j < 256; j++) {
-                    png_ptr->gamma_16_table[i][j] = (png_uint_16)(pow((double)ig / 65535.0, g) * 65535.0 + .5);
-                    ig += 256;
+                    png_ptr->gamma_16_table[i][j] = (png_uint_16)(pow((double)(ig + ((png_uint_32)j << 8)) / 65535.0, g) * 65535.0 + .5);
                 }
             }
         }
@@ -561,8 +560,7 @@ void png_build_gamma_table(png_structp png_ptr)
 
                 ig = (((png_uint_32)i * (png_uint_32)png_gamma_shift[shift]) >> 4);
                 for (j = 0; j < 256; j++) {
-                    png_ptr->gamma_16_to_1[i][j] = (png_uint_16)(pow((double)ig / 65535.0, g) * 65535.0 + .5);
-                    ig += 256;
+                    png_ptr->gamma_16_to_1[i][j] = (png_uint_16)(pow((double)(ig + ((png_uint_32)j << 8)) / 65535.0, g) * 65535.0 + .5);
                 }
             }
 
@@ -578,8 +576,7 @@ void png_build_gamma_table(png_structp png_ptr)
 
                 ig = (((png_uint_32)i * (png_uint_32)png_gamma_shift[shift]) >> 4);
                 for (j = 0; j < 256; j++) {
-                    png_ptr->gamma_16_from_1[i][j] = (png_uint_16)(pow((double)ig / 65535.0, g) * 65535.0 + .5);
-                    ig += 256;
+                    png_ptr->gamma_16_from_1[i][j] = (png_uint_16)(pow((double)(ig + ((png_uint_32)j << 8)) / 65535.0, g) * 65535.0 + .5);
                 }
             }
         }

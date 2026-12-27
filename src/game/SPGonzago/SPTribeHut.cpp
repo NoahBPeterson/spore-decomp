@@ -873,24 +873,73 @@ bool cTribeTool::Serialize_Read(SP::cIObjectDatabaseIStream* pStream)
     return ok;
 }
 
+struct il2c_vc0_s00c9c500 {
+    virtual void s0(); virtual void s1(); virtual void s2();
+    virtual int s3(int);
+};
+struct il2c_vc1_s00c9c500 {
+    virtual void s0();
+};
+struct il2c_vc2_s00c9c500 {
+    virtual void s0(); virtual void s1();
+};
+struct il2c_vc3_s00c9c500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27();
+    virtual float s28();
+};
+struct il2c_vc4_s00c9c500 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10();
+    virtual int s11();
+};
+extern "C" unsigned char g_01654c04[];
+extern "C" int __cdecl FUN_00b3d300(...);
+struct C_00c3f160_s00c9c500 { int FUN_00c3f160(unsigned int, float); };
+struct C_00c3f2d0_s00c9c500 { void FUN_00c3f2d0(unsigned int); };
 // @ 0x00c9c500
 void cTribeTool::SetupTribeHut(int arg)
 {
-    if (SP::GetCurrentGameMode() == SP::kCivMode && mStrikeCount240 == 0) {
-        void* pNoun = SP::NounManager()->CreateNoun((EA::COM::ClassId)0x2e72cae);
-        void* pHut = 0;
-        if (pNoun != 0)
-            pHut = (void*)((void* (*)(void*, int))(*(void**)((uint8_t*)*(void**)pNoun + 0xc)))(pNoun, 0x2e71a5a);
-        mpNoun = pHut;
-        if (mpNoun != 0)
-            ((IObj_s00c3_f2d0*)mpNoun)->DoF3d2((RefObj3*)mSpatial);
+    int t1020;
+    if ((int)SP::GetCurrentGameMode() == (int)g_01654c04) {
+        if ((int)mDamageLo == 0) {
+            int t1010 = (int)SP::NounManager();
+            int t1011 = (int)((SP::cGameNounManager*)t1010)->CreateNoun((EA::COM::ClassId)48704686);
+            if (t1011 != 0) {
+                t1020 = ((int)((il2c_vc0_s00c9c500*)t1011)->s3(48699994));
+            } else {
+                t1020 = 0;
+            }
+            int t1022 = mDamageLo;
+            if (t1020 != t1022) {
+                if (t1020 != 0) {
+                    ((il2c_vc1_s00c9c500*)t1020)->s0();
+                }
+                mDamageLo = t1020;
+                if (t1022 != 0) {
+                    ((il2c_vc2_s00c9c500*)t1022)->s1();
+                }
+            }
+            if (mDamageLo != 0) {
+                ((IObj_s00c3_f2d0*)((C_00c3f2d0_s00c9c500*)mDamageLo))->DoF3d2((RefObj3 *)((int)this + (-52)));
+            }
+        }
     }
-    ((VecThing*)this)->Set3((float*)arg);
-    if (SP::GetCurrentGameMode() == SP::kCivMode) {
-        ((S00c3f160*)mpNoun)->FUN_00c3f160(0, 0.0f);
+    ((VecThing*)this)->Set3((float *)arg);
+    int t1046 = (int)SP::GetCurrentGameMode();
+    if (t1046 == (int)g_01654c04) {
+        int t1051 = mDamageLo;
+        float t20 = (float)((il2c_vc3_s00c9c500*)this)->s28();
+        t1046 = (int)((C_00c3f160_s00c9c500*)t1051)->FUN_00c3f160((unsigned int)((int)((il2c_vc4_s00c9c500*)(int)this)->s11()), (float)((t20 + t20)));
     }
     if (mDamageMdP2 != 0) {
-        ((SP::cTribe_s00c9_82a0*)mpNoun)->UpdateToolPosition(0);
+        ((SP::cTribe_s00c9_82a0*)mDamageMdP2)->UpdateToolPosition(12);
+        return;
     }
 }
 

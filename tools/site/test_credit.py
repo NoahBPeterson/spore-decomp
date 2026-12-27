@@ -95,7 +95,7 @@ class FunctionCredit(unittest.TestCase):
         self.prs.append({"number": number, "author": {"login": login}, "mergeCommit": {"oid": sha},
                          "mergedAt": "2026-01-01T00:00:%02dZ" % len(self.prs)})
 
-    def credit(self, head):
+    def credit(self, head, cache=None):
         """({address: logins}, audit findings)"""
         build.git("update-ref", "HEAD", head)
         prs, fixes = self.root / "prs.json", self.root / "tools/site/credit_fixes.json"
@@ -103,7 +103,7 @@ class FunctionCredit(unittest.TestCase):
         fixes.parent.mkdir(parents=True, exist_ok=True)
         fixes.write_text(json.dumps({"closed": {}, "fixes": [], "rebased": self.rebased}))
         vas, credited = {1, 2, 3}, {}
-        build.pr_credits(prs, {v: 1 for v in vas}, credited=credited)
+        build.pr_credits(prs, {v: 1 for v in vas}, cache=cache, credited=credited)
         return credited, [(v, who) for v, who, _got, _sha in credit_audit.findings(prs, credited, vas)]
 
     def rebase(self):
@@ -139,6 +139,58 @@ class FunctionCredit(unittest.TestCase):
         self.merged(1, "ann", wrapper)
         self.merged(2, build.MAINTAINER, wrapper)
         self.assertEqual(self.credit(wrapper), ({1: {"ann"}, 2: {build.MAINTAINER}}, []))
+
+    def test_short_merge_subjects_in_a_batch(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        two = self.commit("Ben", "two", {self.MODULE: [2]}, self.base)
+        first = self.commit("Maintainer", "Merge #1 by ann", {self.MODULE: [1]}, self.base, one)
+        second = self.commit("Maintainer", "Merge #2 by ben", {self.MODULE: [1, 2]}, first, two)
+        batch = self.commit("Maintainer", "batch", {self.MODULE: [1, 2]}, self.base, second)
+        self.merged(1, "ann", first)
+        self.merged(2, "ben", second)
+        self.merged(3, build.MAINTAINER, batch)
+        self.assertEqual(self.credit(batch), ({1: {"ann"}, 2: {"ben"}}, []))
+
+    def test_main_advanced_before_single_wrapper(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        inner = self.commit("Maintainer", "Merge pull request #1 from ann/x", {self.MODULE: [1]}, self.base, one)
+        update = self.commit("Ben", "other", {self.SLICE: [2]}, self.base)
+        both = self.commit("Maintainer", "wrapper", {self.MODULE: [1], self.SLICE: [2]}, update, inner)
+        self.merged(2, "ben", update)
+        self.merged(1, "ann", inner)
+        self.merged(3, build.MAINTAINER, both)
+        self.assertEqual(self.credit(both), ({1: {"ann"}, 2: {"ben"}}, []))
+
+    def test_inner_branch_rebased_after_landing(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        inner = self.commit("Maintainer", "Merge pull request #1 from ann/x", {self.MODULE: [1]}, self.base, one)
+        extra = self.commit("Maintainer", "extra", {self.MODULE: [1, 2]}, inner)
+        wrapper = self.commit("Maintainer", "wrapper", {self.MODULE: [1, 2]}, self.base, extra)
+        self.merged(2, build.MAINTAINER, wrapper)
+        cache = self.root / "facts.json"
+        self.credit(wrapper, cache)  # prime the cache as if only merged PRs were available
+        self.prs.append({"number": 1, "author": {"login": "ann"}, "mergeCommit": None, "mergedAt": None})
+        self.assertEqual(self.credit(wrapper, cache), ({1: {"ann"}, 2: {build.MAINTAINER}}, []))
+
+    def test_unmerged_pr_requires_matching_login_and_maintainer_wrapper(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        inner = self.commit("Maintainer", "Merge #1 by ann", {self.MODULE: [1]}, self.base, one)
+        wrapper = self.commit("Maintainer", "wrapper", {self.MODULE: [1]}, self.base, inner)
+        for login, owner in (("other", build.MAINTAINER), ("ann", "other")):
+            with self.subTest(login=login, owner=owner):
+                self.prs = [{"number": 1, "author": {"login": login}, "mergeCommit": None}]
+                self.merged(2, owner, wrapper)
+                self.assertEqual(self.credit(wrapper)[0], {1: {owner}})
+
+    def test_unmerged_pr_named_only_in_a_side_branch(self):
+        one = self.commit("Ann", "one", {self.MODULE: [1]}, self.base)
+        nested = self.commit("Ann", "Merge #1 by ann", {self.MODULE: [1]}, self.base, one)
+        inner = self.commit("Maintainer", "Merge #2 by ben", {self.MODULE: [1]}, self.base, nested)
+        batch = self.commit("Maintainer", "batch", {self.MODULE: [1]}, self.base, inner)
+        self.prs.append({"number": 1, "author": {"login": "ann"}, "mergeCommit": None})
+        self.merged(2, "ben", inner)
+        self.merged(3, build.MAINTAINER, batch)
+        self.assertEqual(self.credit(batch)[0], {1: {"ben"}})
 
     def test_moving_a_function_keeps_its_credit(self):
         one = self.commit("Ann", "one (#1)", {self.SLICE: [1]}, self.base)

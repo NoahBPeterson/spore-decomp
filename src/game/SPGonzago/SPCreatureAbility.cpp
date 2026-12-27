@@ -7,6 +7,7 @@
 #include "SP/cCommunity.h"
 #include "SP/cCity.h"
 #include "SP/cSPCreatureBase.h"
+#include "SP/cSpatialObject.h"
 #include "SP/cCombatant.h"
 #include "cSPUILayout.h"
 
@@ -297,6 +298,7 @@ struct CreatureInner {
 struct CreatureModel {
     char           pad000[8];
     CreatureAnim   mAnim;                      // 0x08 (the animation state, masks at 0x1c8 / 0x1cc)
+    uint8_t        mPad1d0[8];
     unsigned       mTypeId1d8;                 // 0x1d8 (0xb46e8803 / 0x5218bb3 magic ids)
     char           pad1dc[0x600 - 0x1dc];
     CreatureInner* mpInner600;                 // 0x600
@@ -1246,129 +1248,152 @@ extern "C" unsigned char F_d1fa20(int* p) throw(...)
     return 1;
 }
 
+// eastl::fixed_vector<cSpatialObject*, 16>: vector header, two allocator words, a zeroed flag, the pool.
+struct SpatialFixedVec16 : SpatialVec {
+    unsigned mAllocator[2];                    // +0x0c
+    unsigned mHeapFlag;                        // +0x14
+    void*    mBuffer[16];                      // +0x18
+    SpatialFixedVec16()
+    {
+        mHeapFlag = 0;
+        mpBegin = mBuffer;
+        mpEnd   = mBuffer;
+        mpCap   = mBuffer + 16;
+    }
+    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
+};
+
 // @ 0x00d1fb30
 unsigned int F_d1fb30(unsigned int abilitySlot)
 {
-    if (abilitySlot > 5)
-        return 1;
+    if (abilitySlot <= 5) {
+        SpatialFixedVec16 vec;
 
-    void*      buf[16];
-    SpatialVec vec;
-    vec.mpBegin = buf;
-    vec.mpEnd   = buf;
-    vec.mpCap   = buf + 16;
+        void*  terrain = SP_GetGameTerrainCursor();
+        void** cvt = *(void***)terrain;
+        ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
 
-    void*  terrain = SP_GetGameTerrainCursor();
-    void** cvt = *(void***)terrain;
-    ((TerrainCursorGetObjectsVfn)cvt[0x5c / 4])(terrain, &vec);
-
-    AbilityInfo* ability = g_abilityTable[abilitySlot];
-    unsigned     group = ability->mType - 5;
-    if (group > 0x36) {
-        vec.Destroy();
-        return 1;
-    }
-
-    switch (group) {
-    case 0: case 1: case 2:                     // ability types 5/6/7 need tools 4/5/6
-        {
-            int  count = vec.mpEnd - vec.mpBegin;
-            char any = 0;
-            if (count <= 0) {
-                vec.Destroy();
-                return 14;
-            }
-            for (int i = 0; i < count; i++) {
-                void* so = vec.mpBegin[i];
-                if (so == 0)
-                    continue;
-                void** svt = *(void***)so;
-                void*  found = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-                if (found == 0)
-                    continue;
-                CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
-                if (model->mTypeId1d8 != 0xb46e8803u)
-                    continue;
-                cAbilityItem* item = (cAbilityItem*)Fd9f530(
-                    (unsigned int)((CreatureInner*)model->mpInner600)->mpField1a8);
-                if (item->mByte51 == 0) {
+        AbilityInfo* ability = g_abilityTable[abilitySlot];
+        switch (ability->mType) {
+        case 5: case 6: case 7:                     // ability types 5/6/7 need tools 4/5/6
+            {
+                char any = 0;
+                for (unsigned i = 0, count = vec.size(); i < count; i++) {
+                    void* so = vec.mpBegin[i];
+                    if (so == 0)
+                        continue;
+                    void* found = ((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
+                    if (found == 0)
+                        continue;
+                    CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
+                    if (model->mTypeId1d8 != 0xb46e8803u)
+                        continue;
+                    unsigned int itemID = (unsigned int)model->mpInner600->mpField1a8;
+                    cAbilityItem* item = (cAbilityItem*)Fd9f530(itemID);
+                    if (item->mByte51 == 0) {
+                        vec.Destroy();
+                        return 15;
+                    }
+                    switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                    case 4:
+                        if (abilitySlot == 3) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 5:
+                        if (abilitySlot == 4) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 6:
+                        if (abilitySlot == 5) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    }
+                }
+                if (any) {
                     vec.Destroy();
                     return 15;
                 }
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 4)
-                    want = 3;
-                else if (tool == 5)
-                    want = 4;
-                else if (tool == 6)
-                    want = 5;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                float r = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-                if (r <= 1.0f) {
-                    vec.Destroy();
-                    return 0;
-                }
-                any = 1;
+                vec.Destroy();
+                return 14;
             }
-            vec.Destroy();
-            return any ? 15 : 14;
-        }
 
-    case 38: case 53: case 54:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
-        {
-            int  count = vec.mpEnd - vec.mpBegin;
-            char any = 0;
-            if (count <= 0) {
+        case 43: case 58: case 59:                  // ability types 0x2b/0x3a/0x3b need tools 3/1/2
+            {
+                char any = 0;
+                for (unsigned i = 0, count = vec.size(); i < count; i++) {
+                    void* so = vec.mpBegin[i];
+                    if (so == 0)
+                        continue;
+                    void* found = ((SP::cSpatialObject*)so)->AsInterface((EA::COM::InterfaceId)0x4f176642);
+                    if (found == 0)
+                        continue;
+                    void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
+                    if (other == 0)
+                        continue;
+                    if (((SP::cCombatant*)other)->GetDamageState() == 2)
+                        continue;
+                    CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
+                    if (model->mTypeId1d8 != 0x5218bb3u)
+                        continue;
+                    switch (((SP::cSPCreatureCitizen*)found)->GetSpecializedTool()) {
+                    case 1:
+                        if (abilitySlot == 0) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 2:
+                        if (abilitySlot == 1) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    case 3:
+                        if (abilitySlot == 2) {
+                            if (FUN_00d1e7f0((FlagSetObj*)found, (int)ability) >= 1.0f) {
+                                vec.Destroy();
+                                return 0;
+                            }
+                            any = 1;
+                        }
+                        break;
+                    }
+                }
+                if (any) {
+                    vec.Destroy();
+                    return 15;
+                }
                 vec.Destroy();
                 return 13;
             }
-            for (int i = 0; i < count; i++) {
-                void* so = vec.mpBegin[i];
-                if (so == 0)
-                    continue;
-                void** svt = *(void***)so;
-                void*  found = ((SpatialCastVfn)svt[0xb8 / 4])(so, 0x4f176642);
-                if (found == 0)
-                    continue;
-                void* other = ((SP::cSPCreatureBase*)found)->GetTargetObject();
-                if (other == 0)
-                    continue;
-                if (((SP::cCombatant*)other)->GetDamageState() == 2)
-                    continue;
-                CreatureModel* model = ((AbilityCreature*)found)->mpModelBC;
-                if (model->mTypeId1d8 != 0x5218bb3u)
-                    continue;
-                int      tool = ((SP::cSPCreatureCitizen*)found)->GetSpecializedTool();
-                unsigned want;
-                if (tool == 1)
-                    want = 0;
-                else if (tool == 2)
-                    want = 1;
-                else if (tool == 3)
-                    want = 2;
-                else
-                    continue;
-                if (abilitySlot != want)
-                    continue;
-                float r = FUN_00d1e7f0((FlagSetObj*)found, (int)ability);
-                if (r <= 1.0f) {
-                    vec.Destroy();
-                    return 0;
-                }
-                any = 1;
-            }
-            vec.Destroy();
-            return any ? 15 : 13;
-        }
 
-    default:                                    // every other ability type
-        vec.Destroy();
-        return 1;
+        default:                                    // every other ability type
+            vec.Destroy();
+            return 1;
+        }
     }
+    return 1;
 }
 
 // @ 0x00d1fe00
@@ -1487,21 +1512,6 @@ void F_d1fe00(unsigned int abilitySlot)
         return;
     }
 }
-
-// eastl::fixed_vector<cSpatialObject*, 16>: vector header, two allocator words, a zeroed flag, the pool.
-struct SpatialFixedVec16 : SpatialVec {
-    unsigned mAllocator[2];                    // +0x0c
-    unsigned mHeapFlag;                        // +0x14
-    void*    mBuffer[16];                      // +0x18
-    __forceinline SpatialFixedVec16()
-    {
-        mHeapFlag = 0;
-        mpBegin = mBuffer;
-        mpEnd   = mBuffer;
-        mpCap   = mBuffer + 16;
-    }
-    unsigned size() const { return (unsigned)(mpEnd - mpBegin); }
-};
 
 // eastl::max_alt: returns a reference to the larger of the two
 __forceinline const float& MaxAltFloat(const float& a, const float& b) { return (a > b) ? a : b; }

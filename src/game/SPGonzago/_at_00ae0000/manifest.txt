@@ -132,3 +132,12 @@
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae8390@Host@Ns00ae8390@@QAEXXZ  00ae8390  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?OnShutdown0@SpaceTool@Ns00ae9490@@QAEXXZ  00ae9f50  /O2 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb3e0@SpaceTool@Ns00aeb3e0@@QAEHHHHHHHH_N@Z  00aeb3e0  /O2 /MD /Gy /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?AddMarker@cGameplayMarkerView_s00ae3ed0@Ns00ae3ed0@@QAEPAUtMarker_s00ae3ed0@2@HIPAMHPAX10_N@Z  00ae49d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ??0cCitySimulator@Ns00ae6240@@QAE@XZ  00ae6a70  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae9590@Ns00ae9490@@YAXPAH@Z  00ae9590  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00ae9930@Ns00ae9490@@YGXHHPAI0PAPAX@Z  00ae9930  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Cleanup@SpaceTool@Ns00aea5d0@@QAEXXZ  00aeb090  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeb7b0@SpaceTool@Ns00aeb3e0@@QAEXPAHHHH@Z  00aeb7b0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?erase@VecT@Ns00ae6240@@QAEPAPAUIRefA@2@PAPAU32@0@Z  00ae6cc0  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?FUN_00aeba50@@YAXPAUSlotVirtuals_s00aeba50@@PAUVec12@Ns00aea5d0@@@Z  00aeba50  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00ae0000.cpp  ?Update@cCitySimulator@Ns00ae6240@@QAEXHH@Z  00ae6240  /O2 /MD /Gy /TP /Isrc/game/include

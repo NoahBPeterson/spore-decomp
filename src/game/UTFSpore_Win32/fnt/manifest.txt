@@ -112,3 +112,4 @@
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_AA@@YAXPAUTTExecCtx@@@Z  008ae100  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_SPVTCA@@YAXPAUTTExecCtx@@@Z  008ac880  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_Execute@@YAHPAUTTZone@@PAE1PAUTTGraphicsState@@P6AXPAUTTExecCtx@@@Z@Z  008ac600  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/UTFSpore_Win32/fnt.cpp  ?fnt_GetCVTScale@@YAHPAUTTExecCtx@@@Z  008ac370  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include

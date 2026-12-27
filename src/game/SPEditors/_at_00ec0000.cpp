@@ -5571,33 +5571,34 @@ void __cdecl FUN_00ecaab0(Region_s00ec9e20* param_1)
 // @ 0x00ecabc0
 void __cdecl FUN_00ecabc0(Region_s00ec9e20* param_1)
 {
-    void* obj = param_1->window;
-    int* a1 = (int*)((TF0_9e20)((*(void***)obj)[0x34 / 4]))(obj);
-    float pair[2];
-    pair[0] = *(float*)((char*)a1 + 0x0);
-    pair[1] = *(float*)((char*)a1 + 0x4);
-    int* a2 = (int*)((TF0_9e20)((*(void***)obj)[0x34 / 4]))(obj);
-    int iVar4 = FUN_00ec6940(pair, (*(float*)((char*)a2 + 0xc) - *(float*)((char*)a2 + 4)) - 1.0f);
-    if (iVar4 == -1) return;
+    float position[2];
+    const EA::RectT<float>& origin = ((EA::UTFWin::IWindow*)param_1->window)->GetArea();
+    position[0] = origin.mLeft;
+    position[1] = origin.mTop;
+    const EA::RectT<float>& area = ((EA::UTFWin::IWindow*)param_1->window)->GetArea();
+    const float height = area.mBottom - area.mTop - 1.0f;
+    const int index = FUN_00ec6940(position, height);
+    if (index == -1)
+        return;
     Region_s00ec9e20* slot;
-    if (*(int*)(PAL_G7584 + 0x144) == 10) {
-        if (*(int*)(PAL_G7584 + 0x14c) == 0) return;
-        slot = *(Region_s00ec9e20**)(PAL_G7584 + 0x14c);
-        *(int*)(PAL_G7584 + 0x14c) = 0;
+    if (PALETTE->mnCount == 10) {
+        if (!PALETTE->mpCurrent)
+            return;
+        slot = (Region_s00ec9e20*)PALETTE->mpCurrent;
+        PALETTE->mpCurrent = 0;
     } else {
         slot = (Region_s00ec9e20*)FUN_00ec6d00();
     }
-    void* keep = slot->window;
-    memcpy(slot, param_1, 0x20);
-    slot->window = keep;
-    void* o2 = slot->window;
-    ((TFff_9e20)((*(void***)o2)[0x64 / 4]))(o2, pair[0], pair[1]);
-    ((TF1_9e20)((*(void***)o2)[0x5c / 4]))(o2, -1);
-    ((TFii_9e20)((*(void***)o2)[0x7c / 4]))(o2, 1, 1);
-    for (int base = 0; base < 0x140; base += 0xa0) {
+    void* const window = slot->window;
+    *slot = *param_1;
+    slot->window = window;
+    ((EA::UTFWin::IWindow*)slot->window)->SetPosition(position[0], position[1]);
+    ((EA::UTFWin::IWindow*)slot->window)->SetShadeColor(0xffffffff);
+    ((EA::UTFWin::IWindow*)slot->window)->SetFlag(1, true);
+    for (int i = 0; i < 2; ++i) {
         for (int k = 0; k < 5; ++k) {
-            Region_s00ec9e20* r = (Region_s00ec9e20*)(PAL_G7584 + base + 4 + 0x20 * k);
-            if (r->enabled != 0 && r != param_1 && r->index >= iVar4)
+            Region_s00ec9e20* r = &((RegionTable_s00ecaab0*)PAL_G7584)->slots[i][k];
+            if (r->enabled != 0 && r != param_1 && r->index >= index)
                 r->index += 1;
         }
     }
@@ -8742,7 +8743,7 @@ struct RmKey {
 };
 
 // Declarations the functions below use (from s00ec5e80.cpp).
-u8    __cdecl FUN_004eb930(void* a, void* b);
+__declspec(noalias) u8 __cdecl FUN_004eb930(void* a, void* b);
 
 int __cdecl FUN_00ec48c0(int *a, int *b);
 
@@ -8751,7 +8752,7 @@ __forceinline void* __cdecl FUN_00ec4d30(void* a, void* b, void* c);
 void  __cdecl FUN_00ec4e50(void* a);
 
 
-int *__cdecl FUN_00ac0d80(int *a, int *b, int *c);
+__declspec(noalias) int *__cdecl FUN_00ac0d80(int *a, int *b, int *c);
 
 void  __cdecl FUN_00eeee40(void* a);
 
@@ -8766,83 +8767,126 @@ struct RefObj {
     void* mpVtbl;   // +0x00
 };
 
+// The two messages HandleMessage reads.
+struct AssetReadyMessage_s00ec6250 {
+    bool  mbSuccess;    // +0x00
+    RmKey mKey;         // +0x04
+};
+struct FeedItem_s00ec6250 {
+    char mPad_00[0x10];
+    u32  mId[2];        // +0x10
+    char mPad_18[0x118 - 0x18];
+};
+struct FeedItems_s00ec6250 {
+    FeedItem_s00ec6250* mpBegin;
+    u32 FUN_00612a50();     // 0x00612a50
+};
+struct FeedPage_s00ec6250 {
+    char mPad_00[0x60];
+    FeedItems_s00ec6250 mItems;   // +0x60
+};
+struct Feed_s00ec6250 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int GetType();        // +0x10
+    int mPad_04;
+    FeedPage_s00ec6250* mpPage;   // +0x08
+    char mPad_0c[0x30 - 0x0c];
+    int mIds[2];                  // +0x30
+};
+struct FeedMessage_s00ec6250 {
+    int             mnResult;     // +0x00
+    Feed_s00ec6250* mpFeed;       // +0x04
+};
+struct Keys_s00ec6250 {
+    RmKey* mpBegin;
+    RmKey* mpEnd;
+    RmKey* mpCapacity;
+    u32    mAllocator[2];
+    Keys_s00ec6250() : mpBegin(0), mpEnd(0), mpCapacity(0) {}
+    bool empty() const { return mpBegin == mpEnd; }
+    void FUN_00eeee40(RmKey* position);     // 0x00eeee40
+};
+struct KeyVec_s2b3d0;
+struct KeyOwner_s00ec6250 { void FUN_00f2b4f0(KeyVec_s2b3d0* out, unsigned int flags); };   // 0x00f2b4f0
+struct MsgServer_s00ec5e80 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
+    virtual void Post(u32 id, void* data, int flag);    // +0x14
+};
+
 // =======================================================================
 // 0x00ec6250 - 598 bytes: incoming message handler
 // =======================================================================
 // @ 0x00ec6250
 u8 cTestScript::HandleMessage(int msg, void* args)
 {
-    if (msg == 0x68cd252) {
-        if (mState == 4 && args != 0) {
-            RmKey* a = (RmKey*)args;
-            RmKey k;
-            k.mType = a->mType; k.mGroup = a->mGroup; k.mInstance = a->mInstance;
-            RmKey* found = (RmKey*)FUN_00ac0d80((int *)mpKeysBegin, (int *)mpKeysEnd, (int *)&k);
-            if (found != mpKeysEnd) {
-                if (*(u8*)args != 0) {
-                    FUN_00eeee40(found);
-                    if (mpKeysBegin != mpKeysEnd) {
-                        ((EA::Stopwatch*)&mPerfLo)->Restart();
+    switch (msg) {
+    case 0x1dd7bda9:
+        if (mState == 2) {
+            const FeedMessage_s00ec6250* const message = (const FeedMessage_s00ec6250*)args;
+            const bool success = message->mnResult == 1;
+            Feed_s00ec6250* const object = message->mpFeed;
+            if (object && object->GetType() == (int)0x86080586) {
+                Feed_s00ec6250* const feed = message->mpFeed;
+                if (!(u8)FUN_00ec48c0(feed->mIds, (int*)&mBuf)) {
+                    if (!success) {
+                        FUN_00ec4f70(1, 0);
                         return 0;
                     }
-                    FUN_00ec46c0();
-                    void* v0 = 0; void* v1 = 0; void* v2 = 0;
-                    FUN_00f2b4f0(&v0, 2);
-                    if (v0 == v1) {
-                        void* ms = SP::MessageServer();
-                        ((void(__thiscall*)(void*, int, void*, int))
-                         ((void**)((RefObj*)ms)->mpVtbl)[0x14 / 4])(ms, 0x2ba2010, (char*)mpAuth + 8, 0);
-                        FUN_00540520(&v0);
+                    FUN_00ec4f00((Rec_s00ec40b0*)mBuf.mpBegin, (Rec_s00ec40b0*)mBuf.mpEnd);
+                    FeedPage_s00ec6250* page = feed->mpPage;
+                    FeedItems_s00ec6250* items = &page->mItems;
+                    for (u32 i = 0; i < page->mItems.FUN_00612a50(); ++i) {
+                        BufElement_s00ec5e80* const last = mBuf.mpEnd;
+                        void* const found = FUN_00ec4d30(mBuf.mpBegin, last, items->mpBegin[i].mId);
+                        if (found != last)
+                            ((Vec_s00ec4e50*)&mBuf)->FUN((char*)found);
+                        page = feed->mpPage;
+                        items = &page->mItems;
+                    }
+                    ++mState;
+                    Dispatch();
+                    return 0;
+                }
+            }
+        }
+        break;
+    case 0x68cd252:
+        if (mState == 4 && args) {
+            const AssetReadyMessage_s00ec6250* const message = (const AssetReadyMessage_s00ec6250*)args;
+            RmKey key = message->mKey;
+            RmKey* const last = ((Keys_s00ec6250*)&mKeys)->mpEnd;
+            RmKey* const found = (RmKey*)FUN_00ac0d80((int*)((Keys_s00ec6250*)&mKeys)->mpBegin, (int*)last, (int*)&key);
+            if (found != last) {
+                if (!message->mbSuccess) {
+                    FUN_00ec4f70(1, 0);
+                    return 0;
+                }
+                ((Keys_s00ec6250*)&mKeys)->FUN_00eeee40(found);
+                if (((Keys_s00ec6250*)&mKeys)->empty()) {
+                    M_00ec46c0();
+                    Keys_s00ec6250 unresolved;
+                    ((KeyOwner_s00ec6250*)mpAuth)->FUN_00f2b4f0((KeyVec_s2b3d0*)&unresolved, 2);
+                    if (unresolved.empty()) {
+                        ((MsgServer_s00ec5e80*)SP::MessageServer())->Post(0x2ba2010, (char*)mpAuth + 8, 0);
+                        FUN_00540520(&unresolved);
                         return 0;
                     }
                     FUN_00ec4f70(1, 0);
-                    FUN_00540520(&v0);
+                    FUN_00540520(&unresolved);
                     return 0;
                 }
-                FUN_00ec4f70(1, 0);
+                ((EA::Stopwatch*)&mPerfLo)->Restart();
                 return 0;
             }
-            if (mpAuth != 0) {
-                if (FUN_004eb930(&k, (char*)mpAuth + 8)) {
-                    if (*(u8*)args != 0) {
-                        FUN_00ec5160();
-                        return 0;
-                    }
-                    FUN_00ec4f70(0, 0);
-                }
-            }
-        }
-    } else if (msg == 0x1dd7bda9 && mState == 2) {
-        int flag = *(int*)args;
-        void* obj = (void*)((void**)args)[1];
-        if (obj != 0) {
-            RefObj* o = (RefObj*)obj;
-            if (((int(__thiscall*)(RefObj*))((void**)o->mpVtbl)[0x10 / 4])(o) == (int)0x86080586) {
-                if (!FUN_00ec48c0((int *)((char*)o + 0x30), (int *)&mpBufBegin)) {
-                    if (flag == 1) {
-                        FUN_00ec4f00((Rec_s00ec40b0*)mpBufBegin, (Rec_s00ec40b0*)mpBufEnd);
-                        void* sub = *(void**)((char*)o + 8);
-                        u8 i = 0;
-                        int cnt = (int)FUN_00612a50((char*)sub + 0x60);
-                        if (cnt != 0) {
-                            int off = 0;
-                            do {
-                                void* hit = FUN_00ec4d30(mpBufBegin, mpBufEnd, (char*)(*(int*)((char*)sub + 0x60)) + 0x10 + off);
-                                if (hit != mpBufEnd) FUN_00ec4e50(hit);
-                                sub = *(void**)((char*)o + 8);
-                                off += 0x118;
-                                i++;
-                            } while (i < (u8)FUN_00612a50((char*)sub + 0x60));
-                        }
-                        mState++;
-                        Dispatch();
-                        return 0;
-                    }
-                    FUN_00ec4f70(1, 0);
+            if (mpAuth && FUN_004eb930(&key, (char*)mpAuth + 8)) {
+                if (message->mbSuccess) {
+                    M_00ec5160();
                     return 0;
                 }
+                FUN_00ec4f70(0, 0);
             }
         }
+        break;
     }
     return 0;
 }
@@ -8860,10 +8904,6 @@ struct ResMgr_s00ec5e80 {
     virtual u8 Contains(RmKey* key, int a, int b, int c, int d, int e);   // +0x0c
 };
 // message server (0x0067dcc0), vtable slot 5
-struct MsgServer_s00ec5e80 {
-    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10();
-    virtual void Post(u32 id, void* data, int flag);    // +0x14
-};
 extern "C" __declspec(dllimport) int __stdcall QueryPerformanceCounter(uint64_t* out);
 // EA::StdC::Stopwatch (the one at +0x78), Restart (0x00571e80) inlined
 struct StopwatchInl_s00ec5e80 {
@@ -9723,9 +9763,13 @@ struct Elem28_s00eccaf0 {
     uint32_t d10;
     float f14, f18;
     uint32_t d1c, d20, d24;
-    Elem28_s00eccaf0() {
+    __forceinline Elem28_s00eccaf0() {
         d0 = 0; d4 = 0; d8 = 0; d0c = 0; w0e = 0; d10 = 0;
         f14 = 0.0f; f18 = 0.0f; d1c = 0xfffff; d20 = 0xffffffff; d24 = 0xffffffff;
+    }
+    __forceinline Elem28_s00eccaf0(uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags) {
+        d0 = key; d4 = getter; d8 = key2; d0c = flags; w0e = 0; d10 = 0;
+        f14 = 0.0f; f18 = 0.0f; d1c = 0xffffffff; d20 = 0xffffffff; d24 = 0xffffffff;
     }
 };
 struct Elem28Raw_s00eccaf0 { uint32_t d[10]; };
@@ -9742,21 +9786,17 @@ struct InfoDesc9_s00eccaf0 {
     uint32_t mUnused, mHash;
     Elem28_s00eccaf0 e0, e1;
     Elem28Raw_s00eccaf0 arr[9];
-    __forceinline InfoDesc9_s00eccaf0(const char* name) : mUnused(0), mHash(HashName_s00eccaf0(name)) {}
-    __forceinline void Set0(uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags)
-    { e0.d0 = key; e0.d4 = getter; e0.d8 = key2; e0.d0c = flags; e0.d1c = 0xffffffff; }
-    __forceinline void InitArray() { CONSTRUCT_ARRAY_s00eccaf0(arr, 9); }
+    __forceinline InfoDesc9_s00eccaf0(const char* name, uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags)
+        : mUnused(0), mHash(HashName_s00eccaf0(name)), e0(key, getter, key2, flags) { CONSTRUCT_ARRAY_s00eccaf0(arr, 9); }
 };
 struct InfoDesc8_s00eccaf0 {
     uint32_t mUnused, mHash;
     Elem28_s00eccaf0 e0, e1, e2;
     Elem28Raw_s00eccaf0 arr[8];
-    __forceinline InfoDesc8_s00eccaf0(const char* name) : mUnused(0), mHash(HashName_s00eccaf0(name)) {}
-    __forceinline void Set0(uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags)
-    { e0.d0 = key; e0.d4 = getter; e0.d8 = key2; e0.d0c = flags; e0.d1c = 0xffffffff; }
-    __forceinline void Set1(uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags)
-    { e1.d0 = key; e1.d4 = getter; e1.d8 = key2; e1.d0c = flags; e1.d1c = 0xffffffff; }
-    __forceinline void InitArray() { CONSTRUCT_ARRAY_s00eccaf0(arr, 8); }
+    __forceinline InfoDesc8_s00eccaf0(const char* name, uint32_t key, uint32_t getter, uint32_t key2, uint32_t flags,
+                                      uint32_t nextKey, uint32_t nextGetter, uint32_t nextKey2, uint32_t nextFlags)
+        : mUnused(0), mHash(HashName_s00eccaf0(name)), e0(key, getter, key2, flags), e1(nextKey, nextGetter, nextKey2, nextFlags)
+    { CONSTRUCT_ARRAY_s00eccaf0(arr, 8); }
 };
 
 EA::Variant* __cdecl FUN_00eccce0(EA::Variant*, const PropKey*, const uint32_t*);  // 0x00eccce0
@@ -9796,94 +9836,106 @@ struct Rollover {
     __forceinline void SetFlag(int f);                                          // 0x00828020
     void Update(ArgSource* src, void* ctx, Query_s00eccaf0* q);  // 0x00ecd0c0
 };
-typedef void* (__thiscall *VFn0_s00eccaf0)(void*);
-typedef void* (__thiscall *VFn1_s00eccaf0)(void*, uint32_t);
-typedef void* (__thiscall *VFn2_s00eccaf0)(void*, uint32_t, void*);
-static __forceinline void** VT_s00eccaf0(void* o) { return *(void***)o; }
+struct ErrorSource_s00ecd0c0 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual int v10(void* context, StrPair* texts);        // +0x10
+};
+struct ItemProvider_s00ecd0c0 {
+    virtual void v00(); virtual void v04(); virtual void v08();
+    virtual ItemProvider_s00ecd0c0* Cast(uint32_t type);             // +0x0c
+    virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24();
+    virtual int v28();                                       // +0x28
+};
+
+struct Item_s00ecd0c0 {
+    char     mPad000[0x4a8];
+    uint32_t m4a8;            // +0x4a8
+    uint32_t m4ac;            // +0x4ac
+    char     mPad4b0[0x18];
+    bool     m4c8;         // +0x4c8
+    char     mPad4c9[0x17];
+};
+struct ItemTable_s00ecd0c0 { char mPad00[0x70]; Item_s00ecd0c0* mpItems; };
 
 // @ 0x00ecd0c0
 void Rollover::Update(ArgSource* src, void* ctx, Query_s00eccaf0* q)
 {
     StrPair strs;
     int result = 1;
-    if (q->sink)
-        result = (int)((VFn2_s00eccaf0)VT_s00eccaf0(q->sink)[0x10 / 4])(q->sink, (uint32_t)ctx, &strs);
+    bool shown;
+    ErrorSource_s00ecd0c0* const source = (ErrorSource_s00ecd0c0*)q->sink;
+    if (source)
+        result = source->v10(ctx, &strs);
     Reset();
     if (result != 1) {
         SetCargoKey(0x958a1c94, 0x40464100);
-        if (!Init())
-            return;
-        InfoDesc9_s00eccaf0 header("RO_CastPalErrorHeader");
-        header.Set0(0x440b6b8, GETTER_ERR_s00eccaf0, 0x440b6b8, 0x411);
-        header.InitArray();
-        InfoDesc9_s00eccaf0 icon("RO_CastPalErrorComplexityIcon");
-        icon.Set0(0x64a7e23, 0, 0, 0x811);
-        icon.InitArray();
-        InfoDesc9_s00eccaf0 desc("RO_CastPalErrorDescription");
-        desc.Set0(0x64a8a82, GETTER_ERR_s00eccaf0, 0x64a8a82, 0x420);
-        desc.InitArray();
+        shown = Init();
+        if (shown) {
+            InfoDesc9_s00eccaf0 header("RO_CastPalErrorHeader",
+                                       0x440b6b8, GETTER_ERR_s00eccaf0, 0x440b6b8, 0x411);
+            InfoDesc9_s00eccaf0 icon("RO_CastPalErrorComplexityIcon",
+                                       0x64a7e23, 0, 0, 0x811);
+            InfoDesc9_s00eccaf0 desc("RO_CastPalErrorDescription",
+                                       0x64a8a82, GETTER_ERR_s00eccaf0, 0x64a8a82, 0x420);
 
-        mTray->Clear();
-        mTray->AddLine(&header);
-        mTray->AddLine(&icon);
-        mTray->AddLine(&desc);
-        uint32_t args[2];
-        args[0] = (uint32_t)strs.second.c_str();
-        args[1] = (uint32_t)strs.first.c_str();
-        mTray->Show(mWinPrice, g_rollWidth, g_rollHeight, args);
-
+            mTray->Clear();
+            mTray->AddLine(&header);
+            mTray->AddLine(&icon);
+            mTray->AddLine(&desc);
+            uint32_t args[2];
+            args[0] = (uint32_t)strs.second.c_str();
+            args[1] = (uint32_t)strs.first.c_str();
+            mTray->Show(mWinPrice, g_rollWidth, g_rollHeight, args);
+        }
     } else {
         SetCargoKey(0x614888df, 0x40464100);
-        if (!Init())
-            return;
-        void* obj = src->Get();
-        void* prov;
-        if (obj)
-            prov = ((VFn1_s00eccaf0)VT_s00eccaf0(obj)[0xc / 4])(obj, 0x722de52);
-        else
-            prov = 0;
-        int type = (int)((VFn0_s00eccaf0)VT_s00eccaf0(prov)[0x28 / 4])(prov);
-        if (type != (int)0xb10e526f && type != (int)0xe34e8a60 && type != 0x5b3d1d0d)
-            return;
+        shown = Init();
+        if (shown) {
+            ItemProvider_s00ecd0c0* const item = (ItemProvider_s00ecd0c0*)src->Get();
+            ItemProvider_s00ecd0c0* const prov = item ? item->Cast(0x722de52) : 0;
+            const int type = prov->v28();
+            if (type == (int)0xb10e526f || type == (int)0xe34e8a60 || type == 0x5b3d1d0d) {
+                InfoDesc8_s00eccaf0 stance("RO_CastPalItemStance",
+                                           0x64a8a82, GETTER_ITEM_s00eccaf0, 0x64a8a82, 0x411,
+                                           0x7971b38, GETTER_ITEM_s00eccaf0, 0x7971b38, 0x809);
+                InfoDesc8_s00eccaf0 team1("RO_CastPalItemTeam",
+                                           0x7a02ed0, GETTER_ITEM_s00eccaf0, 0x7a02ed0, 0x411,
+                                           0x7a02ee0, GETTER_ITEM_s00eccaf0, 0x7a02ee0, 0x809);
+                InfoDesc8_s00eccaf0 team2("RO_CastPalItemTeam",
+                                           0x7a02ed0, GETTER_ITEM_s00eccaf0, 0x7a02ed0, 0x411,
+                                           0x7a02ee0, 0, 0, 0x901);
 
-        InfoDesc8_s00eccaf0 stance("RO_CastPalItemStance");
-        stance.Set0(0x64a8a82, GETTER_ITEM_s00eccaf0, 0x64a8a82, 0x411);
-        stance.Set1(0x7971b38, GETTER_ITEM_s00eccaf0, 0x7971b38, 0x809);
-        stance.InitArray();
-        InfoDesc8_s00eccaf0 team1("RO_CastPalItemTeam");
-        team1.Set0(0x7a02ed0, GETTER_ITEM_s00eccaf0, 0x7a02ed0, 0x411);
-        team1.Set1(0x7a02ee0, GETTER_ITEM_s00eccaf0, 0x7a02ee0, 0x809);
-        team1.InitArray();
-        InfoDesc8_s00eccaf0 team2("RO_CastPalItemTeam");
-        team2.Set0(0x7a02ed0, GETTER_ITEM_s00eccaf0, 0x7a02ed0, 0x411);
-        team2.Set1(0x7a02ee0, 0, 0, 0x901);
-        team2.InitArray();
-
-        mTray->Clear();
-        void* alloc = ((TypeProvider*)prov)->GetAllocator();
-        char* rec = (char*)(*(Globals**)&gpGlobalUI)->lookup->Find(alloc);
-        rec = *(char**)(rec + 0x70) + ScenarioTutorials_GetActive() * 0x4e0;
-        if (type == (int)0xe34e8a60 || type == 0x5b3d1d0d)
-            mTray->AddLine(&stance);
-        if (*(int*)(rec + 0x4a8) == 1)
-            mTray->AddLine(&team2);
-        else
-            mTray->AddLine(&team1);
-        uint32_t args[2];
-        if (*(char*)(rec + 0x4c8))
-            args[0] = 6;
-        else
-            args[0] = *(uint32_t*)(rec + 0x4ac);
-        args[1] = *(uint32_t*)(rec + 0x4a8);
-        mTray->Show(mWinPrice, g_rollWidth, g_rollHeight, args);
+                mTray->Clear();
+                void* alloc = ((TypeProvider*)prov)->GetAllocator();
+                AllocLookup* const lookup = (*(Globals**)&gpGlobalUI)->lookup;
+                ItemTable_s00ecd0c0* const records = (ItemTable_s00ecd0c0*)lookup->Find(alloc);
+                const int active = ScenarioTutorials_GetActive();
+                const Item_s00ecd0c0* const rec = records->mpItems + active;
+                if (type == (int)0xe34e8a60 || type == 0x5b3d1d0d)
+                    mTray->AddLine(&stance);
+                if (rec->m4a8 == 1)
+                    mTray->AddLine(&team2);
+                else
+                    mTray->AddLine(&team1);
+                uint32_t args[2];
+                if (rec->m4c8)
+                    args[0] = 6;
+                else
+                    args[0] = rec->m4ac;
+                args[1] = rec->m4a8;
+                mTray->Show(mWinPrice, g_rollWidth, g_rollHeight, args);
+            } else {
+                shown = false;
+            }
+        }
     }
-    SetFlag(1);
-    {
-        void* parent = ((VFn0_s00eccaf0)VT_s00eccaf0(mWinPrice)[0x10 / 4])(mWinPrice);
+    if (shown) {
+        SetFlag(1);
+        EA::UTFWin::IWindow* const parent = ((EA::UTFWin::IWindow*)mWinPrice)->GetParent();
         if (parent)
-            ((VFn1_s00eccaf0)VT_s00eccaf0(parent)[0xe8 / 4])(parent, (uint32_t)mWinPrice);
+            parent->ChildToFront((EA::UTFWin::IWindow*)mWinPrice);
+        ((cSPUIPropertyLayout*)this)->ForceVisibleLocation();
     }
-    ((cSPUIPropertyLayout*)this)->ForceVisibleLocation();
 }
 
 // ---------------------------------------------------------------- 0x00eccce0 getter

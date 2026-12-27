@@ -164,6 +164,7 @@ struct Renderable2DPart_s0095_4a00 {
   Image_s0095_4a00* mpImage;
   int mPrimType;
   uint32_t mCount;
+  __forceinline bool Matches(int primType, Image_s0095_4a00* pImage) const { return mPrimType == primType && mpImage == pImage; }
 };
 }
 }
@@ -230,7 +231,7 @@ class Renderable2DBuilder_s0095_4a00 { public:
   void BeginPart(int primType, Image_s0095_4a00* pImage);        // 0x009531a0
 
   __forceinline void BeginPartInline(int primType, Image_s0095_4a00* pImage) {
-    if (mParts.empty() || mParts.back().mPrimType != primType || mParts.back().mpImage != pImage) {
+    if (mParts.empty() || !mParts.back().Matches(primType, pImage)) {
       if (pImage) pImage->AddRef();
       mParts.push_back();
       Renderable2DPart_s0095_4a00& part = mParts.back();
@@ -286,7 +287,11 @@ class Draw2D_s0095_4a00 : public IDrawContext {
     v.u = 0.0f;
     v.v = 0.0f;
   }
-  __forceinline void AddVert(const Point2D& p, uint32_t c) { mpRenderable->AddVertexInline(p, c); }
+  __forceinline void AddVert(const Point2D& p, uint32_t c) {
+    Drawing::Vertex2D_s0095_4a00 v;
+    SetVert(v, p, c);
+    mpRenderable->mVerts.push_back(v);
+  }
   __forceinline void AddClippedTri(const Drawing::Vertex2D_s0095_4a00* verts, Drawing::Vertex2D_s0095_4a00* clipped) {
     const uint32_t n = SetupGrad((const float *)&mClipRect, (const float *)verts, 3, (float *)clipped, 8);
     if (n) {
@@ -1150,6 +1155,7 @@ struct Renderable2DMemoryManager {
   char mPad60[8];            // +0x60
 
   Renderable2DMemoryManager();
+  Renderable2DMemoryManager* Construct();   // 0x00953430
 };
 }
 }
@@ -2181,27 +2187,142 @@ __declspec(noinline) Renderable2D* Renderable2DBuilder_s0095_2390::Build()
 }
 }}  // namespace EA::UTFWin
 
-// @ 0x00953430
-namespace EA { namespace UTFWin {
-Renderable2DMemoryManager::Renderable2DMemoryManager()
-: mMutex(0, true), mSmallFree(), mLargeFree() {
-  mpSmall = (CellData*)g_pMemPool_s0095_3430->LockedAlloc(0x10000, 0, 0, 0, 0, 0);
-  mpSmallEnd = (CellData*)((char*)mpSmall + 0x10000);
-  mSmallFree.reserve(0x200);
-  for (CellData* p = mpSmall; p != mpSmallEnd; p = (CellData*)((char*)p + 0x80)) {
-    CellData* temp = p;
-    mSmallFree.push_back(temp);
-  }
+namespace EA { namespace Thread { struct MutexParameters; class Mutex_s0092_15c0 { public: Mutex_s0092_15c0(const MutexParameters* pParams, bool bDefaultParameters); }; } }   // 0x009222a0
 
-  mpLarge = (CellData*)g_pMemPool_s0095_3430->LockedAlloc(0x80000, 0, 0, 0, 0, 0);
-  mpLargeEnd = (CellData*)((char*)mpLarge + 0x80000);
-  ReserveInline(mLargeFree, 0x100);
-  for (CellData* p = mpLarge; p != mpLargeEnd; p = (CellData*)((char*)p + 0x800)) {
-    CellData* temp = p;
-    mLargeFree.push_back(temp);
-  }
+extern "C" unsigned char g_013ebb38[];
+extern "C" unsigned char g_013f2150[];
+// @ 0x00953430
+EA::UTFWin::Renderable2DMemoryManager* EA::UTFWin::Renderable2DMemoryManager::Construct()
+{
+    int t1005;
+    int t1006;
+    int t1010;
+    int t1011;
+    int t1012;
+    int t1013;
+    int t1016;
+    int t1017;
+    int t1021;
+    int t1022;
+    int v_l4;
+    int t1023;
+    int t1024;
+    int t1025;
+    int t1029;
+    int t1030;
+    int t1033;
+    int t1034;
+    int t1035;
+    int t1036;
+    int t1037;
+    int t1040;
+    int t1041;
+    int t1042;
+    int t1043;
+    int t1047;
+    int t1051;
+    int t1052;
+    int t1053;
+    int t40;
+    int t1054;
+    int t1055;
+    int t1056;
+    int t1057;
+    int t1058;
+    int t1059;
+    int t1060;
+    int t1064;
+    t1005 = (int)((int)0);
+    t1006 = (int)this;
+    ((EA::Thread::Mutex_s0092_15c0*)this)->EA::Thread::Mutex_s0092_15c0::Mutex_s0092_15c0((const EA::Thread::MutexParameters*)t1005, true);
+    t1010 = (int)(t1006 + (int)64);
+    *(int*)((char*)(t1010)) = (int)(t1005);
+    *(int*)((char*)(t1010) + 4) = (int)(t1005);
+    *(int*)((char*)(t1010) + 8) = (int)(t1005);
+    t1011 = (int)(t1006 + (int)84);
+    *(int*)((char*)(t1011)) = (int)(t1005);
+    *(int*)((char*)(t1011) + 4) = (int)(t1005);
+    *(int*)((char*)(t1011) + 8) = (int)(t1005);
+    t1012 = (int)((int)((int)g_pMemPool_s0095_3430));
+    t1013 = (int)((MemPool_s0095_3430*)t1012)->LockedAlloc(65536, 0, 0, 0, 0, 0);
+    *(int*)((char*)(t1006) + 48) = (int)(t1013);
+    t1016 = (int)(t1013 + (int)65536);
+    t1017 = (int)(t1010);
+    *(int*)((char*)(t1006) + 52) = (int)(t1016);
+    ((EA::UTFWin::CellDataVector*)t1017)->reserve(512);
+    t1021 = (int)(*(int*)((char*)(t1006) + 48));
+    if (t1021 != (int)*(int*)((char*)(t1006) + 52)) {
+        do {
+            t1022 = (int)(*(int*)((char*)(t1010) + 4));
+            v_l4 = (int)(t1021);
+            if ((unsigned int)(t1022) < (unsigned int)*(int*)((char*)(t1010) + 8)) {
+                t1023 = (int)(t1022 + (int)4);
+                *(int*)((char*)(t1010) + 4) = (int)(t1023);
+                if (t1022 != (int)0) {
+                    *(int*)((char*)(t1022)) = (int)(t1021);
+                }
+            } else {
+                t1024 = (int)((int)&v_l4);
+                t1025 = (int)(t1010);
+                ((::DecalCellVector*)t1025)->DoInsertValue((DecalCell**)t1022, (DecalCell**)t1024);
+            }
+            t1021 = (int)(t1021 - (int)(-128));
+        } while (t1021 != (int)*(int*)((char*)(t1006) + 52));
+    }
+    t1029 = (int)((int)((int)g_pMemPool_s0095_3430));
+    t1030 = (int)((MemPool_s0095_3430*)t1029)->LockedAlloc(524288, 0, 0, 0, 0, 0);
+    *(int*)((char*)(t1006) + 56) = (int)(t1030);
+    t1033 = (int)(t1030 + (int)524288);
+    *(int*)((char*)(t1006) + 60) = (int)(t1033);
+    t1034 = (int)(*(int*)((char*)(t1011) + 8));
+    t1035 = (int)(t1034 - (int)*(int*)((char*)(t1011)));
+    t1036 = (int)(t1035 >> (int)2);
+    if ((unsigned int)(t1036) < (unsigned int)256) {
+        t1037 = (int)operator new[](1024, (const char*)g_013f2150, 0, 0, (const char*)g_013ebb38, 209);
+        t1040 = (int)(*(int*)((char*)(t1011) + 4));
+        t1041 = (int)(t1037);
+        t1042 = (int)(*(int*)((char*)(t1011)));
+        t1043 = (int)(t1040 - t1042);
+        memcpy((void*)((unsigned int)(t1041)), (const void*)((unsigned int)(t1042)), (unsigned int)((unsigned int)(t1043)));
+        t1047 = (int)(*(int*)((char*)(t1011)));
+        if (t1047 != (int)0) {
+            if ((int)*(int*)((char*)(t1047) - 4) != (int)0) {
+                operator delete[]((void*)t1047);
+            }
+        }
+        t1051 = (int)(*(int*)((char*)(t1011) + 4));
+        t1052 = (int)(t1051 - (int)*(int*)((char*)(t1011)));
+        *(int*)((char*)(t1011)) = (int)(t1041);
+        t1053 = (int)(t1052 >> (int)2);
+        t40 = (int)(t1053 * (int)4);
+        t1054 = (int)(t1041 + t40);
+        t1055 = (int)(t1041 + (int)1024);
+        *(int*)((char*)(t1011) + 4) = (int)(t1054);
+        *(int*)((char*)(t1011) + 8) = (int)(t1055);
+    }
+    t1056 = (int)(*(int*)((char*)(t1006) + 56));
+    if (t1056 != (int)*(int*)((char*)(t1006) + 60)) {
+        do {
+            t1057 = (int)(*(int*)((char*)(t1011) + 4));
+            v_l4 = (int)(t1056);
+            if ((unsigned int)(t1057) < (unsigned int)*(int*)((char*)(t1011) + 8)) {
+                t1058 = (int)(t1057 + (int)4);
+                *(int*)((char*)(t1011) + 4) = (int)(t1058);
+                if (t1057 != (int)0) {
+                    *(int*)((char*)(t1057)) = (int)(t1056);
+                }
+            } else {
+                t1059 = (int)((int)&v_l4);
+                t1060 = (int)(t1011);
+                ((::DecalCellVector*)t1060)->DoInsertValue((DecalCell**)t1057, (DecalCell**)t1059);
+            }
+            t1056 = (int)(t1056 + (int)2048);
+        } while (t1056 != (int)*(int*)((char*)(t1006) + 60));
+    }
+    t1064 = (int)(t1006);
+    return (Renderable2DMemoryManager*)t1064;
 }
-}}  // namespace EA::UTFWin
+
 
 namespace EA { namespace UTFWin {
 struct PoolTag { PoolTag() {} };

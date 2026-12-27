@@ -3742,18 +3742,6 @@ void cGalaxyGameEntryUIStateMachine::FUN_00df5430(int mode)
     textWindow->SetText(text.c_str());
 }
 
-// @ 0x00df54f0
-long double cGalaxyGameEntryUIStateMachine::FUN_00df54f0(float offset)
-{
-    GalaxyView* view = (GalaxyView*)this;
-    if (view->m_count4c == 0)
-        return 0.0f;
-    const float count = (float)view->m_count4c;
-    const float value = (float)view->m_value50;
-    return ((long double)1.0 / (long double)count) *
-           ((long double)value + (long double)offset);
-}
-
 // @ 0x00df5540
 void cGalaxyGameEntryUIStateMachine::FUN_00df5540()
 {

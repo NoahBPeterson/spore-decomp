@@ -44,6 +44,8 @@
 #include "SP/cPropertyList.h"
 #include "SP/cViewer.h"
 #include "SP/cMWLightInfo.h"
+#include "EA/Swarm/cIEffectsManager.h"
+#include "EA/Swarm/cIEffectsWorld.h"
 #include "EA/Swarm/cIVisualEffect.h"
 #include "SP/cIMWModelHandler.h"
 typedef rw::math::fpu::Vector3Template<float, 0> Vector3;
@@ -2934,13 +2936,12 @@ struct cSPBoundingBox_s0074_a290 {
 };
 struct IRel { virtual void v0(); virtual void Release(); };
 struct Rec48_s0074_a290 {
-    uint32_t id;       // +0
-    uint32_t id2;      // +4
-    IRel*    obj;      // +8
+    unsigned __int64 mEffectID;                            // +0
+    EA::AutoRefCount<EA::Swarm::cIVisualEffect> mpEffect;  // +8
     cSPTransform_s0074_a290_s0074_a290 xf;   // +0xc
     uint8_t  flag;     // +0x44
     Rec48_s0074_a290();                                    // 0x746de0
-    ~Rec48_s0074_a290() { if (obj) obj->Release(); }       // 0xae9670
+    ~Rec48_s0074_a290() {}                                 // 0xae9670
 };
 void* operator new[](size_t, const char*, int, int, int, int);   // 0xf473a0
 #define VCALL(T, obj, off) ((T)VT(obj)[(off) / 4])
@@ -4114,36 +4115,43 @@ SP::cArenaResource * SP::cModelWorld::HACK_GetArenaResource(SP::cMWModel * model
 // @ 0x00745140
 __declspec(noinline) void cModelWorld_s0074_4ad0::FillColor(int* out)
 {
-    float x, y, z, w;
-    switch (*out) {
+    struct Color {
+        float r, g, b, a;
+        Color() {}
+        explicit Color(float v) { r = g = b = a = v; }
+        Color(float r_, float g_, float b_, float a_) : r(r_), g(g_), b(b_), a(a_) {}
+    };
+    struct TypedColor { int type; Color color; };
+    TypedColor& dst = *(TypedColor*)out;
+    switch (dst.type) {
     case 0:
-        out[1] = 0x3f800000; out[2] = 0x3f800000;
-        out[3] = 0x3f800000; out[4] = 0x3f800000; return;
-    case 1:
-    case 0xc:
-        x = 1.0f; y = 0.0f; z = 0.0f; w = 1.0f; break;
+        dst.color = Color(1.0f, 1.0f, 1.0f, 1.0f);
+        break;
     case 2:
     case 3:
-        out[1] = *(int*)((char*)this + 0x850);
-        out[2] = *(int*)((char*)this + 0x854);
-        out[3] = *(int*)((char*)this + 0x858);
-        out[4] = *(int*)((char*)this + 0x85c); return;
+        dst.color = *(const Color*)((char*)this + 0x850);
+        break;
+    case 1:
+    case 12:
+        dst.color = Color(1.0f, 0.0f, 0.0f, 1.0f);
+        break;
     case 4:
-        x = 0.0f; y = 0.5f; z = 1.0f; w = 1.0f; break;
+        dst.color = Color(0.0f, 0.5f, 1.0f, 1.0f);
+        break;
     case 5:
     case 8:
-        x = 0.8f; y = 0.8f; z = 1.1f; w = 1.0f; break;
+        dst.color = Color(0.8f, 0.8f, 1.1f, 1.0f);
+        break;
     case 9:
-        x = 0.9f; y = 0.9f; z = 1.0f; w = 1.0f; break;
-    case 0xb:
-        x = 1.0f; y = 0.5f; z = 0.0f; w = 0.75f; break;
+        dst.color = Color(0.9f, 0.9f, 1.0f, 1.0f);
+        break;
+    case 11:
+        dst.color = Color(1.0f, 0.5f, 0.0f, 0.75f);
+        break;
     default:
-        x = 1.0f; y = 1.0f; z = 1.0f; w = 1.0f; break;
+        dst.color = Color(1.0f);
+        break;
     }
-    out[1] = *(int*)&x;
-    out[2] = *(int*)&y;
-    out[3] = *(int*)&z;
-    out[4] = *(int*)&w;
 }
 
 // @ 0x007453a0
@@ -6811,57 +6819,48 @@ void SP::cModelWorld::UpdateWithLODMeshes(SP::cPropertyList* propList, SP::cMWMo
     NotifyCreated(model);
 }
 
+void operator delete[](void* p, const char* name, int flags, int debugFlags, int file, int line);   // 0x00f47410
+
 // @ 0x0074ac80
 __declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(char* m)
 {
-    cSPTransform_s0074_a290_s0074_a290 t;
-    Rec48_s0074_a290* r;
-    char* var;
-    int n; int first; int c2;
-    int cnt1; void* data1; int cnt2; void* data2; int cnt3; void* data3;
     uint32_t flags = *(uint32_t*)(m + 0x138);
     if (!(flags & 8)) {
-        void* list = *(void**)(m + 0x98);
-        if (!(flags & 4) && PropReserve(list, 0x2a907b5, &cnt1, &data1)) {
+        SP::cPropertyList* list = *(SP::cPropertyList**)(m + 0x98);
+        int cnt1;
+        const PropKey* effectKeys;
+        int n;
+        int* first;
+        if (!(flags & 4) && PropReserve(list, 0x2a907b5, &cnt1, &effectKeys)) {
+            int cnt2 = 0;
+            const cSPTransform_s0074_a290_s0074_a290* transforms;
+            FUN_006a0c30(list, 0x2a907b6, &cnt2, &transforms);
+            int cnt3 = 0;
+            const PropKey* worldKeys = 0;
+            PropReserve(list, 0x2a907b9, &cnt3, &worldKeys);
+            EA::Swarm::cIEffectsWorld* defaultWorld = *(EA::Swarm::cIEffectsWorld**)((char*)this + 0x5c8);
+            if (defaultWorld == 0)
+                defaultWorld = SP::EffectsManager()->DefaultWorld();
             int good = 0;
-            cnt2 = 0;
-            FUN_006a0c30(list, 0x2a907b6, &cnt2, &data2);
-            cnt3 = 0;
-            data3 = 0;
-            PropReserve(list, 0x2a907b9, &cnt3, &data3);
-            void* defModel = *(void**)((char*)this + 0x5c8);
-            if (defModel == 0) {
-                void* e = EffectsManager();
-                defModel = VCALL(void*(__thiscall*)(void*), e, 0x5c)(e);
-            }
             for (int i = 0; i < cnt1; i++) {
-                void* e = EffectsManager();
-                if (VCALL(bool(__thiscall*)(void*, unsigned, int), e, 0x28)(e, *(unsigned*)((char*)data1 + i * 12), 0))
+                if (SP::EffectsManager()->HasVisualEffect(effectKeys[i].id))
                     good++;
             }
-            Rec48_s0074_a290* recs = new ("Graphics", 0, 0, 0, 0) Rec48_s0074_a290[good + 1];
-            *(Rec48_s0074_a290**)(m + 0xdc) = recs;
+            *(Rec48_s0074_a290**)(m + 0xdc) = new ("Graphics", 0, 0, 0, 0) Rec48_s0074_a290[good + 1];
             int j = 0;
             for (int i = 0; i < cnt1; i++) {
-                r = (Rec48_s0074_a290*)(*(char**)(m + 0xdc) + j * 0x48);
-                void* mdl;
-                if (i < cnt3) {
-                    void* e = EffectsManager();
-                    mdl = VCALL(void*(__thiscall*)(void*, unsigned), e, 0x54)(e, *(unsigned*)((char*)data3 + i * 12));
-                    if (mdl == 0) mdl = defModel;
-                } else {
-                    mdl = defModel;
-                }
-                if (r->obj) {
-                    IRel* o = r->obj;
-                    r->obj = 0;
-                    o->Release();
-                }
-                if (VCALL(bool(__thiscall*)(void*, unsigned, int, void*), mdl, 8)(mdl, *(unsigned*)((char*)data1 + i * 12), 0, &r->obj)) {
-                    void* o = r->obj;
-                    VCALL(void(__thiscall*)(void*, int, void*), o, 0x4c)(o, 6, (char*)this + 0xc);
+                Rec48_s0074_a290* r = *(Rec48_s0074_a290**)(m + 0xdc) + j;
+                EA::Swarm::cIEffectsWorld* world = 0;
+                if (i < cnt3)
+                    world = SP::EffectsManager()->World(worldKeys[i].id);
+                if (world == 0)
+                    world = defaultWorld;
+                if (world->CreateVisualEffect(effectKeys[i].id, r->mpEffect.AsPPTypeParam())) {
+                    r->mpEffect->SetUnknownParam(EA::Swarm::cIVisualEffect::kParamUnknownUser2, (EA::COM::IUnknown32*)(EA::RefCountTemplate<int>*)(SP::cModelWorld*)this);
                     if (i < cnt2) {
-                        r->xf = ((cSPTransform_s0074_a290_s0074_a290*)data2)[i];
+                        r->xf = transforms[i];
+                        EA::Swarm::cIVisualEffect* pEffect = r->mpEffect;
+                        cSPTransform_s0074_a290_s0074_a290 t;
                         t.f0 = *(uint16_t*)(m + 0x10);
                         t.f2 = *(uint16_t*)(m + 0x12);
                         t.f4 = *(float*)(m + 0x14);
@@ -6870,61 +6869,56 @@ __declspec(noinline) void SP::cModelWorld_s0074_a290_s0074_a290::AddAttachments(
                         t.f10 = *(float*)(m + 0x20);
                         ((Matrix3_s0074_a290*)&t.m[0])->Assign(m + 0x24);
                         t.Compose(&r->xf);
-                        void* o2 = r->obj;
-                        VCALL(void(__thiscall*)(void*, cSPTransform_s0074_a290_s0074_a290*), o2, 0x18)(o2, &t);
+                        pEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)&t);
                     } else {
-                        void* o2 = r->obj;
-                        VCALL(void(__thiscall*)(void*, void*), o2, 0x18)(o2, m + 0x10);
+                        r->mpEffect->SetSourceTransform(*(const EA::Swarm::cTransform*)(m + 0x10));
                     }
-                    if ((*(uint32_t*)(m + 0xc) >> 0x13) & 1) {
-                        void* o3 = r->obj;
-                        VCALL(void(__thiscall*)(void*, int), o3, 8)(o3, 0);
-                    }
-                    if (!(*(uint8_t*)(m + 0xc) & 1)) {
-                        void* o4 = r->obj;
-                        VCALL(void(__thiscall*)(void*, int), o4, 0x30)(o4, 1);
-                    }
-                    r->id = *(uint32_t*)((char*)data1 + i * 12);
-                    r->id2 = 0;
+                    if ((uint8_t)(*(uint32_t*)(m + 0xc) >> 19) & 1)
+                        r->mpEffect->Start(EA::Swarm::cIVisualEffect::kSoftTransition);
+                    if (!(*(uint8_t*)(m + 0xc) & 1))
+                        r->mpEffect->SetIsHidden(true);
+                    r->mEffectID = effectKeys[i].id;
                     j++;
                 }
             }
             if (!(*(uint32_t*)(m + 0x138) & 0x20000000)) {
                 *(float*)(m + 0x124) = 0.0f;
                 if (list) {
-                    if (VCALL(bool(__thiscall*)(void*, unsigned, char**), list, 0x24)(list, 0x2a907b8, &var)
-                        && *(uint16_t*)(var + 0x12) == 0xd) {
-                        char* p = var;
-                        if (*(uint8_t*)(var + 0x10) & 0x30) p = *(char**)var;
-                        *(float*)(m + 0x124) = *(float*)p;
+                    const EA::Variant* var;
+                    if (list->GetProperty(0x2a907b8, &var) && *(uint16_t*)((char*)var + 0x12) == 0xd) {
+                        const char* p = (const char*)var;
+                        if (*(uint8_t*)(p + 0x10) & 0x30)
+                            p = *(const char**)p;
+                        *(float*)(m + 0x124) = *(const float*)p;
                     }
                 }
             }
         }
         if (*(int*)((char*)this + 0x1cc) != 0) {
             if (PropGetFloats(list, 0x49fc837, &n, &first)) {
-                unsigned size = n * 4 + 0x14;
+                const int count = n;
+                unsigned size = count * 4 + 0x14;
                 int* p = (int*)GfxAlloc(size, "Graphics", 0, 0, 0, 0);
                 memset(p, 0, size);
-                p[0] = n;
-                for (int k = 0; k < n; k++) p[5 + k] = -1;
+                p[0] = count;
+                for (int k = 0; k < count; k++)
+                    p[5 + k] = -1;
                 *(int**)(m + 0xe0) = p;
-                p[1] = first;
+                p[1] = (int)first;
+                int c2;
                 if (GetPropertyAsVector3Array_006a0990(list, 0x49fc838, &c2, *(char**)(m + 0xe0) + 8) && c2 != n)
                     (*(int**)(m + 0xe0))[2] = 0;
                 if (GetPropertyAsVector3Array_006a0990(list, 0x49fc83a, &c2, *(char**)(m + 0xe0) + 0x10) && c2 != n)
                     (*(int**)(m + 0xe0))[4] = 0;
-                if (PropGetFloats(list, 0x49fc839, &c2, *(char**)(m + 0xe0) + 0xc) && c2 != n)
+                if (SP::GetPropertyAsFloatArray(list, 0x49fc839, &c2, (float**)(*(char**)(m + 0xe0) + 0xc)) && c2 != n)
                     (*(int**)(m + 0xe0))[3] = 0;
             }
         }
         char* mgr = *(char**)((char*)this + 0x18);
-        void** it = *(void***)(mgr + 0x4c);
-        void** end = *(void***)(mgr + 0x50);
-        for (; it != end; ++it) {
-            void* o = *it;
-            VCALL(void(__thiscall*)(void*, void*), o, 0)(o, m + 8);
-        }
+        SP::cIMWModelHandler** it = *(SP::cIMWModelHandler***)(mgr + 0x4c);
+        SP::cIMWModelHandler** end = *(SP::cIMWModelHandler***)(mgr + 0x50);
+        for (; it != end; ++it)
+            (*it)->OnCreate((SP::cMWModel*)(m + 8));
     }
 }
 

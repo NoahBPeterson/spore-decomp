@@ -324,9 +324,31 @@ struct Int3 {
     int x, y, z;
 };
 
+// A point or direction of the contact sweep.
+struct ContactVec {
+    float x, y, z;
+    ContactVec() {}
+    ContactVec(float px, float py, float pz) : x(px), y(py), z(pz) {}
+    ContactVec(const ContactVec& v) { x = v.x; y = v.y; z = v.z; }
+    ContactVec& operator=(const ContactVec& v) { x = v.x; y = v.y; z = v.z; return *this; }
+};
+static inline ContactVec operator+(const ContactVec& a, const ContactVec& b)
+{
+    ContactVec sum;
+    sum.x = a.x + b.x;
+    sum.y = a.y + b.y;
+    sum.z = a.z + b.z;
+    return sum;
+}
+static inline ContactVec operator-(const ContactVec& a, const ContactVec& b) { return ContactVec(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline ContactVec operator*(const ContactVec& v, float s) { return ContactVec(v.x * s, v.y * s, v.z * s); }
+static inline ContactVec operator*(float s, const ContactVec& v) { return ContactVec(s * v.x, s * v.y, s * v.z); }
+static inline ContactVec operator/(const ContactVec& v, float s) { return ContactVec(v.x / s, v.y / s, v.z / s); }
+static inline float LengthSquared(const ContactVec& v) { return v.x * v.x + v.y * v.y + v.z * v.z; }
+
 struct PartCell {
     int   kind;                          // +0x00: 1 = no contact point here
-    float x, y, z;                       // +0x04, +0x08, +0x0c (part space)
+    ContactVec point;                    // +0x04 (part space)
     char  pad0[0x34 - 0x10];
     float radius;                        // +0x34
     char  pad1[0x48 - 0x38];
@@ -338,18 +360,35 @@ struct PartCellList {
     PartCell cells[1];                   // +0x08
 };
 
-struct PartXform {
-    char          pad0[0x48];
-    unsigned char flags;                 // +0x48: bit 1 = contact points are in part space
-    char          pad1[0x4c - 0x49];
-    float         tx, ty, tz;            // +0x4c, +0x50, +0x54
-    float         scale;                 // +0x58
-    float         m00, m10, m20;         // +0x5c, +0x60, +0x64 (column 0)
-    float         m01, m11, m21;         // +0x68, +0x6c, +0x70 (column 1)
-    float         m02, m12, m22;         // +0x74, +0x78, +0x7c (column 2)
-    char          pad2[0xfc - 0x80];
-    Int3          cell;                  // +0xfc: grid cell whose contact list to sweep
+// Where a part sits in the world (the engine's transform layout).
+struct PartTransform {
+    unsigned short flags;                // +0x00: bit 1 = has a rotation
+    unsigned short pad02;
+    ContactVec     translation;          // +0x04
+    float          scale;                // +0x10
+    ContactVec     xAxis, yAxis, zAxis;  // +0x14, +0x20, +0x2c
 };
+
+struct PartXform {
+    char           pad0[0x48];
+    PartTransform  transform;            // +0x48
+    char           pad2[0xfc - 0x80];
+    Int3           cell;                 // +0xfc: grid cell whose contact list to sweep
+};
+
+// Rotates, scales and moves a contact point into the world.
+static inline ContactVec TransformPoint(const PartTransform* t, ContactVec p)
+{
+    if (t->flags & 2) {
+        p = ContactVec(t->yAxis.x * p.y + t->zAxis.x * p.z + t->xAxis.x * p.x,
+                       t->yAxis.y * p.y + t->zAxis.y * p.z + t->xAxis.y * p.x,
+                       t->yAxis.z * p.y + t->zAxis.z * p.z + t->xAxis.z * p.x);
+    }
+    p.x *= t->scale;
+    p.y *= t->scale;
+    p.z *= t->scale;
+    return t->translation + p;
+}
 
 // The caller's two per-collision context objects: only the 0xb0/0xb4 mode words are read.
 struct ResolveCtx {
@@ -382,93 +421,36 @@ void __cdecl FUN_00e6ad80(unsigned int p1, PartXform* a, PartXform* b, ResolveCt
     PartCellList* listA = FUN_00e679e0(a->cell);
     PartCellList* listB = FUN_00e679e0(b->cell);
 
-    if (listA->count <= 0)
-        return;
-
     for (int outer = 0; outer < listA->count; ++outer) {
-        PartCell* cellA = &listA->cells[outer];
-
-        if (cellA->kind == 1)
+        const PartCell& cellA = listA->cells[outer];
+        if (cellA.kind == 1)
             continue;
-
-        float ax = cellA->x;
-        float ay = cellA->y;
-        float az = cellA->z;
-
-        if (a->flags & 2) {
-            float rx = (a->m01 * ay + a->m02 * az) + a->m00 * ax;
-            float ry = (a->m11 * ay + a->m12 * az) + a->m10 * ax;
-            float rz = (a->m21 * ay + a->m22 * az) + a->m20 * ax;
-            ax = rx;
-            ay = ry;
-            az = rz;
-        }
-
-        float scaleA = a->scale;
-        float wax = a->tx + scaleA * ax;
-        float way = a->ty + scaleA * ay;
-        float waz = a->tz + scaleA * az;
-        float radA = cellA->radius * a->scale;
+        const ContactVec worldA = TransformPoint(&a->transform, cellA.point);
+        const float radiusA = cellA.radius * a->transform.scale;
 
         for (int inner = 0; inner < listB->count; ++inner) {
-            PartCell* cellB = &listB->cells[inner];
-
-            if (cellB->kind == 1)
+            const PartCell& cellB = listB->cells[inner];
+            if (cellB.kind == 1)
                 continue;
-
-            float bx = cellB->x;
-            float by = cellB->y;
-            float bz = cellB->z;
-
-            if (b->flags & 2) {
-                float rx = (b->m01 * by + b->m02 * bz) + b->m00 * bx;
-                float ry = (b->m11 * by + b->m12 * bz) + b->m10 * bx;
-                float rz = (b->m21 * by + b->m22 * bz) + b->m20 * bx;
-                bx = rx;
-                by = ry;
-                bz = rz;
+            const ContactVec worldB = TransformPoint(&b->transform, cellB.point);
+            const ContactVec delta = worldB - worldA;
+            const float radiusB = cellB.radius * b->transform.scale;
+            const float distanceSquared = LengthSquared(delta);
+            ContactVec normal;
+            ContactVec mid;
+            float overlap;
+            if (distanceSquared < 1.52587890625e-05f) {
+                overlap = radiusB + radiusA;
+            } else {
+                const float distance = sqrtf(distanceSquared);
+                overlap = radiusB + radiusA - distance;
+                if (overlap < 0.0f)
+                    continue;
+                normal = ContactVec(delta.x / distance, delta.y / distance, delta.z / distance);
+                mid = (worldA + worldB + normal * (radiusA - radiusB)) * 0.5f;
             }
-
-            float scaleB = b->scale;
-            float wbx = b->tx + scaleB * bx;
-            float wby = b->ty + scaleB * by;
-            float wbz = b->tz + scaleB * bz;
-            float radB = cellB->radius * b->scale;
-
-            float dx = wbx - wax;
-            float dy = wby - way;
-            float dz = wbz - waz;
-            float d2 = (dy * dy + dx * dx) + dz * dz;
-
-            float normal[3];
-            float mid[3];
-            float overlap = radB + radA;
-            bool  collide = true;
-
-            if (d2 >= 1.52587890625e-05f) {
-                float dist = sqrtf(d2);
-                overlap -= dist;
-                collide = (overlap >= 0.0f);
-                if (collide) {
-                    float inv = 1.0f / dist;
-                    float nx  = dx * inv;
-                    float ny  = dy * inv;
-                    float nz  = dz * inv;
-                    float dr  = radB - radA;
-                    normal[0] = nx;
-                    normal[1] = ny;
-                    normal[2] = nz;
-                    mid[0] = ((wax + wbx) + nx * dr) * 0.5f;
-                    mid[1] = ((way + wby) + ny * dr) * 0.5f;
-                    mid[2] = ((waz + wbz) + nz * dr) * 0.5f;
-                }
-            }
-
-            if (collide) {
-                ((ResolveSweepFn)&sResolvePartCollision)(p1, mid, normal, overlap, a, ctxA->b4,
-                                                         cellB->kind, outer, b, ctxB->b4,
-                                                         ctxB->b0, cfg, cellA->kind, inner);
-            }
+            ((ResolveSweepFn)&sResolvePartCollision)(p1, &mid.x, &normal.x, overlap, a, ctxA->b4, cellA.kind, outer,
+                                                     b, ctxB->b4, ctxB->b0, cfg, cellB.kind, inner);
         }
     }
 }
@@ -486,15 +468,15 @@ struct LookatList {
     int        count;                    // +0x04
 };
 
-// The 8-byte selector pair FUN_00e68990 fills from the object's resolved look-at ids.
-struct LookatSrc {
-    int unknown;                         // +0x00 (left as-is by FUN_00e686c0)
-    int handle;                          // +0x04
+// The size limits FUN_00e686c0 computes and the switches FUN_00e68990 filters the cells with.
+struct LookatFilter {
+    float         sizeA, sizeB;          // +0x00, +0x04
+    char          b8, b9, bA, bB;        // +0x08
+    char          bC, bD;                // +0x0c (left as they are here)
 };
 
-struct LookatMask {                      // the four selector bytes handed to FUN_00e68990
-    unsigned char a, b, c, d;
-};
+#include "../../../src/game/include/SPEngine/RefPtr.h"   // EngineRefPtr
+void __fastcall FUN_00e82130(int* it);                    // releases a RefPtr
 
 namespace EA { namespace Random {
 struct RandomLinearCongruential {
@@ -502,12 +484,23 @@ struct RandomLinearCongruential {
 };
 }}
 
-static EA::Random::RandomLinearCongruential* const kRandom =
-    (EA::Random::RandomLinearCongruential*)0x01601760;   // the process-wide RNG
+namespace SP { extern EA::Random::RandomLinearCongruential sMathRandom; }   // 0x01601760, the process-wide generator
+
+// RandomLinearCongruential::RandomDoubleUniform(double), inlined
+inline double RandomBelow(double limit)
+{
+    const double value = SP::sMathRandom.RandomDoubleUniform() * limit;
+    if (value >= limit)
+        return limit;
+    if (value < 0.0)
+        return 0.0;
+    return value;
+}
 
 extern "C" int  FUN_00e50af0(unsigned int p2, unsigned int p3);
-extern "C" void FUN_00e686c0(int obj, void* handle, int* out, LookatMask* mask);
-extern "C" void FUN_00e68990(int obj, int* src, int* out28, int* out2c, int* out30);
+struct cCell;
+void FUN_00e686c0(cCell* cell, cCell* other, float* outA, float* outB);
+__declspec(noalias) void FUN_00e68990(cCell* ref, float* filter, int* outA, int* outB, int* outC);
 
 // ---------------------------------------------------------------------------------------------
 // 0x00e6b180 -- pick a weighted-random look-at target of the given class from the object's
@@ -521,9 +514,8 @@ int __cdecl FUN_00e6b180(int obj, unsigned int p2, unsigned int p3, int* out)
 {
     int id = FUN_00e50af0(p2, p3);
 
-    RefPtr ref;
-    ref.Ctor_00743b50();
-    LookatList* list = (LookatList*)FUN_00e4cc40(id, &ref);
+    EngineRefPtr ref;
+    LookatList* list = (LookatList*)FUN_00e4cc40(id, (RefPtr*)&ref);
 
     int   kind8Id = 0;
     int   kind7Id = 0;
@@ -533,77 +525,51 @@ int __cdecl FUN_00e6b180(int obj, unsigned int p2, unsigned int p3, int* out)
     int   chosen   = -1;
 
     for (int i = 0; i < list->count; ++i) {
-        LookatRec* rec = &list->recs[i];
-
-        if (rec->weight == 0.0f)
+        const LookatRec& rec = list->recs[i];
+        if (rec.weight == 0.0f)
             continue;
 
-        if ((rec->kind == 6 || rec->kind == 7 || rec->kind == 8) && !resolved) {
-            LookatSrc  src;
-            LookatMask mask;
-            RefPtr     tmp;
-
-            tmp.Ctor_00743b50();
-            void* handle = FUN_00e4cc40(*(int*)((char*)obj + 0x108), &tmp);
-            FUN_00e686c0(obj, handle, &src.handle, &mask);
-            mask.a = 0;
-            mask.b = 1;
-            mask.c = 1;
-            mask.d = 1;
-            FUN_00e68990(obj, &src.unknown, &kind8Id, &kind7Id, &kind6Id);
+        if ((rec.kind == 6 || rec.kind == 7 || rec.kind == 8) && !resolved) {
+            EngineRefPtr tmp;
+            LookatFilter filter;
+            cCell* cell = (cCell*)FUN_00e4cc40(*(int*)((char*)obj + 0x108), (RefPtr*)&tmp);
+            FUN_00e686c0((cCell*)obj, cell, &filter.sizeA, &filter.sizeB);
+            filter.b9 = 1;
+            filter.bA = 1;
+            filter.bB = 1;
+            filter.b8 = 0;
+            FUN_00e68990((cCell*)obj, &filter.sizeA, &kind8Id, &kind7Id, &kind6Id);
             resolved = true;
-            tmp.Release_00e82130();
+            FUN_00e82130((int*)&tmp);
         }
 
-        int  value = 1;
-        bool take  = true;
-        switch (rec->kind) {
+        int value = 1;
+        switch (rec.kind) {
         case 4:
             value = *(int*)((char*)obj + 0x22c);
-            if (value == 0) {
+            if (value == 0)
                 value = *(int*)((char*)obj + 0x170);
-                take  = (value != 0);
-            }
             break;
-        case 5:
-            value = *(int*)((char*)obj + 0x220);
-            take  = (value != 0);
-            break;
-        case 6:
-            value = kind6Id;
-            take  = (value != 0);
-            break;
-        case 7:
-            value = kind7Id;
-            take  = (value != 0);
-            break;
-        case 8:
-            value = kind8Id;
-            take  = (value != 0);
-            break;
+        case 5: value = *(int*)((char*)obj + 0x220); break;
+        case 6: value = kind6Id; break;
+        case 7: value = kind7Id; break;
+        case 8: value = kind8Id; break;
         }
 
-        if (take) {
-            total += rec->weight;
-            double roll = kRandom->RandomDoubleUniform() * (double)total;
-
-            if (roll > (double)total)
-                roll = (double)total;
-            if (roll < 0.0)
-                roll = 0.0;
-            if (roll < (double)rec->weight) {
-                *out   = value;
+        if (value != 0) {
+            total += rec.weight;
+            if (RandomBelow(total) < rec.weight) {
                 chosen = i;
+                *out   = value;
             }
         }
     }
 
-    if (chosen != -1) {
-        int result = list->recs[chosen].kind;
-        ref.Release_00e82130();
-        return result;
+    if (chosen == -1) {
+        FUN_00e82130((int*)&ref);
+        return 0;
     }
-
-    ref.Release_00e82130();
-    return 0;
+    int result = list->recs[chosen].kind;
+    FUN_00e82130((int*)&ref);
+    return result;
 }

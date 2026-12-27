@@ -141,7 +141,9 @@ struct cAddressRepCache {
     cAddressRepEntry* operator[](const void* const& pKey);              // 0x0091af40
     void FUN_00ce0bf0(void** ppIter, const void* const& pKey) const;    // 0x00ce0bf0
     void DoFreeNodes(cHashNode** ppBuckets, uint32_t nBucketCount);     // 0x0091aeb0
-    void DoInsert(void** ppIter, const cHashNode* pSource, uint32_t bFlag); // 0x0091ad30
+    struct cInsertResult { void* mpNode; void* mpSlot; unsigned char mbInserted;
+        cInsertResult(int n, int slot, unsigned char f) : mpNode((void*)n), mpSlot((void*)slot), mbInserted(f) {} };
+    cInsertResult DoInsert(const cHashNode* pSource, uint32_t bFlag); // 0x0091ad30
     void DoRehash(uint32_t nBucketCount);                               // 0x0091a380
     void SetAddressRep(int nIndex, const void* pKey, const char* pText,
                        int nLen, int nValue);                           // 0x0091b000
@@ -488,40 +490,87 @@ int cAddressRepLookupSet::GetAddressRepSource(cAddressRepEntry* pEntry, int* pLi
     return nResult;
 }
 
+struct PoolRehashPolicy { void GetRehashRequired(unsigned char* out, int a, int b, int c); };   // 0x00921440
 // @ 0x0091ad30
-void cAddressRepCache::DoInsert(void** ppIter, const cHashNode* pSource, uint32_t bFlag)
+cAddressRepCache::cInsertResult cAddressRepCache::DoInsert(const cHashNode* pSource, uint32_t bFlag)
 {
-    uint32_t nKey = (uint32_t)ppIter[0];
-    uint32_t nSlot = nKey % mnBucketCount;
-    cHashNode** ppSlot = &mpBucketArray[nSlot];
-    cHashNode* pNode = *ppSlot;
-    while (pNode) {
-        if (pNode->mpKey == ppIter[0]) {
-            ppIter[0] = pNode;
-            *((uint8_t*)ppIter + 8) = 0;
-            ppIter[1] = ppSlot;
-            return;
-        }
-        pNode = pNode->mpNext;
+    int a8 = (int)pSource;
+    int v_l8[2];
+    int t1002;
+    int t1006;
+    int t1009;
+    int t1010;
+    unsigned int t1012;
+    int t1013;
+    int t1014;
+    int t1;
+    int t1015;
+    int t1016;
+    int t1017;
+    int t1018;
+    int t1019;
+    int t1023;
+    int t1026;
+    int t1028;
+    int t1032;
+    int t1034;
+    unsigned int t1036;
+    int t1037;
+    int t1041;
+    int t22;
+    int t1042;
+    int t1043;
+    int t1044;
+    int t1046;
+    int t1049;
+    t1002 = (int)(*(int*)((char*)((int)(a8))));
+    t1006 = (int)((int)(this));
+    t1009 = (int)(*(int*)((char*)(t1006) + 8));
+    t1010 = (int)(t1002);
+    t1012 = (unsigned int)((unsigned int)(t1010) % (unsigned int)(t1009));
+    t1013 = (int)(*(int*)((char*)(t1006) + 4));
+    t1014 = (int)((int)(t1012));
+    t1 = (int)(t1014 * (int)4);
+    t1015 = (int)(t1013 + t1);
+    t1016 = (int)(*(int*)((char*)(t1015)));
+    if (t1016 != (int)0) {
+        do {
+            if (t1002 == (int)*(int*)((char*)(t1016))) {
+                return cInsertResult(t1016, t1015, 0);
+            }
+            t1016 = (int)(*(int*)((char*)(t1016) + 72));
+        } while (t1016 != (int)0);
     }
-
-    uint32_t aRebuild[2];
-    ((cRehashPolicy*)&mfMaxLoadFactor)->DoRebuild(aRebuild, mnBucketCount, mnElementCount, 1);
-    cHashNode* pNew = (cHashNode*)operator new[](0x4c, "EASTL", 0, 0, gEastlAllocatorFile, 0xd1);
-    if (pNew) pNew->CopyFrom(pSource);
-    pNew->mpNext = 0;
-    (void)bFlag;
-    if (*(uint8_t*)aRebuild) {
-        uint32_t nBucketCount = aRebuild[1];
-        nSlot = nKey % nBucketCount;
-        DoRehash(nBucketCount);
+    t1017 = (int)(*(int*)((char*)(t1006) + 12));
+    t1018 = (int)((int)&v_l8);
+    t1019 = (int)(t1006 + (int)16);
+    ((PoolRehashPolicy*)(t1019))->GetRehashRequired((unsigned char*)(t1018), (unsigned int)(t1009), (unsigned int)(t1017), (unsigned int)((int)1));
+    t1023 = (int)operator new[](76, "EASTL", 0, 0, gEastlAllocatorFile, 209);
+    t1026 = (int)(t1023);
+    if (t1026 != (int)0) {
+        t1028 = (int)(t1026);
+        ((cHashNode*)(t1028))->CopyFrom((const cHashNode*)a8);
     }
-    pNew->mpNext = mpBucketArray[nSlot];
-    mpBucketArray[nSlot] = pNew;
-    mnElementCount++;
-    ppIter[0] = pNew;
-    ppIter[1] = &mpBucketArray[nSlot];
-    *((uint8_t*)ppIter + 8) = 1;
+    *(int*)((char*)(t1026) + 72) = (int)((int)0);
+    if ((unsigned char)((*(int*)&v_l8[0])) != (unsigned char)0) {
+        t1032 = (int)((*(int*)&v_l8[1]));
+        t1034 = (int)(t1002);
+        t1036 = (unsigned int)((unsigned int)(t1034) % (unsigned int)(t1032));
+        t1037 = (int)(t1006);
+        t1014 = (int)((int)(t1036));
+        ((cAddressRepCache*)t1037)->DoRehash(t1032);
+    }
+    t1041 = (int)(*(int*)((char*)(t1006) + 4));
+    t22 = (int)(t1014 * (int)4);
+    t1042 = (int)(t22);
+    t1043 = (int)(*(int*)((char*)(t1042) + t1041));
+    *(int*)((char*)(t1026) + 72) = (int)(t1043);
+    t1044 = (int)(*(int*)((char*)(t1006) + 4));
+    *(int*)((char*)(t1042) + t1044) = (int)(t1026);
+    *(int*)((char*)(t1006) + 12) += (int)1;
+    t1046 = (int)(*(int*)((char*)(t1006) + 4));
+    t1049 = (int)(t1046 + t1042);
+    return cInsertResult(t1026, t1049, 1);
 }
 
 // @ 0x0091ae20
@@ -590,7 +639,7 @@ cAddressRepEntry* cAddressRepCache::operator[](const void* const& pKey)
 
     cHashNode node(pKey, value);
     *((uint8_t*)aIter + 8) = 0;
-    DoInsert(aIter, &node, *((uint8_t*)aIter + 8));
+    (this->*reinterpret_cast<void (cAddressRepCache::*)(void**, const cHashNode*, uint32_t)>(&cAddressRepCache::DoInsert))(aIter, &node, *((uint8_t*)aIter + 8));
     FUN_0091a4f0(&node.mValue);
     FUN_0091a4f0(&value);
     return &((cHashNode*)aIter[0])->mValue;

@@ -707,6 +707,7 @@ bool EA::Messaging::Server::RemoveHandlerInternal(void* handler, unsigned int id
                 found = true;
                 if (p != head) {
                     p = static_cast<HandlerListNode*>(p->mpNext);
+                    _ReadWriteBarrier();
                     eastl::ListNodeBase* dead = p->mpPrev;
                     dead->mpPrev->mpNext = dead->mpNext;
                     dead->mpNext->mpPrev = dead->mpPrev;

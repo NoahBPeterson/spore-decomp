@@ -205,3 +205,5 @@
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3e2b0@cX@s00f3de30@@QAEXPAUcEntity_s00f3de30@2@PAUcGameData_s00b1_81d0@SP@@H@Z  00f3e2b0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?GetTutorialRowOffset@SimGlobals@s00f3ede0@@QAEHPAUSlotRef@2@@Z  00f3f950  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3d260@s00f3cf10@@YAXPAXPAUResKey@1@@Z  00f3d260  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?FUN_00f3fd90@C@s00f3fd90@@QAEXPAH@Z  00f3fd90  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00f30000.cpp  ?SetPlayerColorIDs@cTerrainSphere@s00f338c0@@QAEXXZ  00f34660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

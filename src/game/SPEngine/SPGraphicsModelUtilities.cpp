@@ -35,6 +35,10 @@
 #include "rw/core/arena/Arena.h"
 #include "rw/core/arena/ArenaExportedObject.h"
 #include "cSPTransform.h"
+// only cSPTransform_s00e7_2430 is wanted here; this file declares Variant_s00430e70 in full below
+#define Variant_s00430e70 Variant_s00430e70_unusedStandIn
+#include "SPGonzago/StandInCallees.h"
+#undef Variant_s00430e70
 namespace EA { namespace Messaging { class Server; } }
 namespace SP { ::EA::Messaging::Server* MessageServer(); }  // 0x0067dcc0
 
@@ -1484,39 +1488,112 @@ struct ICom;
 bool BuildMipmapChain(Img *, VecDst *, void *, ICom *);
 struct IPtrVec { void resize(unsigned int); };
 
+extern "C" void __cdecl FUN_00429d80(...);
+extern "C" void __cdecl FUN_0042e510(...);
+extern "C" void __cdecl FUN_0042e680(...);
 // @ 0x004298f0
 void Vec56::DoInsertValues(Rec56* position, uint32_t n, const Rec56& value)
 {
-    if (n <= (uint32_t)(mpCapacity - mpEnd)) {
-        if (n > 0) {
-            const Rec56 temp(value);
-            const uint32_t nExtra = (uint32_t)(mpEnd - position);
-            Rec56* const pEnd = mpEnd;
-            if (n < nExtra) {
-                uninitialized_copy_it56(mpEnd - n, mpEnd, mpEnd);
-                mpEnd += n;
-                copy_backward56(position, pEnd - n, pEnd);
-                fill56(position, position + n, temp);
+    int v_l80_c;
+    int v_l76_q;
+    int v_l72_k;
+    int v_l68_t;
+    int v_l64_r[14];
+    int v_l8;
+    int v_l88_12;
+    int v_l84;
+    int v_l112_d;
+    int v_l108_14;
+    int v_l104_a;
+    unsigned char v_l98_107;
+    char dead_0_11;
+    int v_l96[2];
+    unsigned char v_l125_11;
+    int v_l124_c;
+    int v_l120_21;
+    int v_l116;
+    unsigned char v_l127_19;
+    unsigned char v_l126;
+    int v_l136_13;
+    int v_l132;
+    int v_l140;
+    unsigned char v_l238_11;
+    char dead_4_35;
+    int dead_3[8];
+    int v_l204_12;
+    int dead_2_17[12];
+    int v_l152_13;
+    int v_l148_20;
+    unsigned char v_l142;
+    char dead_1;
+    int v_l296_32;
+    int v_l292_a;
+    int v_l288_20;
+    int dead_5_26[9];
+    int v_l248_36;
+    int v_l244;
+    if ((unsigned int)n <= (unsigned int)((int)((int)mpCapacity - (int)mpEnd) / 56)) {
+        if ((unsigned int)n > 0) {
+            ((cSPTransform_s00e7_2430*)(int)&v_l64_r)->copyFrom((int)&value);
+            v_l68_t = (int)((int)((int)mpEnd - (int)position) / 56);
+            v_l8 = (int)mpEnd;
+            if ((unsigned int)n < v_l68_t) {
+                v_l124_c = (int)mpEnd;
+                v_l120_21 = (int)mpEnd;
+                v_l116 = (int)((int)mpEnd - n * 56);
+                v_l104_a = v_l124_c;
+                v_l108_14 = v_l120_21;
+                v_l112_d = v_l116;
+                FUN_00429d80((unsigned int)&v_l96, v_l112_d, v_l108_14, v_l104_a, v_l98_107);
+                *(int*)&mpEnd = (int)(n * 56 + *(int*)&mpEnd);
+                v_l126 = 0;
+                v_l125_11 = 0;
+                v_l127_19 = 0;
+                v_l136_13 = v_l8;
+                v_l132 = v_l8 - n * 56;
+                while (v_l132 != (int)position) {
+                    v_l132 = v_l132 - 56;
+                    v_l136_13 = v_l136_13 - 56;
+                    ((cSPTransform*)v_l136_13)->operator=(*(cSPTransform const*)v_l132);
+                }
+                v_l140 = (int)position;
+                for (; v_l140 != n * 56 + (int)position; v_l140 = v_l140 + 56) {
+                    ((cSPTransform*)v_l140)->operator=(*(cSPTransform const*)((unsigned int)&v_l64_r));
+                }
             } else {
-                uninitialized_fill_n56(mpEnd, n - nExtra, temp);
-                mpEnd += n - nExtra;
-                UninitCopyA56(position, pEnd, mpEnd);
-                mpEnd += nExtra;
-                fill56(position, pEnd, temp);
+                v_l152_13 = (int)mpEnd;
+                v_l148_20 = v_l152_13;
+                FUN_0042e680(v_l148_20, (unsigned int)(n - v_l68_t), (unsigned int)&v_l64_r, v_l142);
+                *(int*)&mpEnd = (int)((n - v_l68_t) * 56 + *(int*)&mpEnd);
+                FUN_0042e510(position, v_l8, mpEnd);
+                *(int*)&mpEnd = (int)(v_l68_t * 56 + *(int*)&mpEnd);
+                v_l204_12 = (int)position;
+                for (; v_l204_12 != v_l8; v_l204_12 = v_l204_12 + 56) {
+                    ((cSPTransform*)v_l204_12)->operator=(*(cSPTransform const*)((unsigned int)&v_l64_r));
+                }
             }
         }
     } else {
-        const uint32_t nPrevSize = (uint32_t)(mpEnd - mpBegin);
-        const uint32_t nGrowSize = (nPrevSize > 0) ? (2 * nPrevSize) : 1;
-        const uint32_t nNewSize = nGrowSize > (nPrevSize + n) ? nGrowSize : (nPrevSize + n);
-        Rec56* const pNewData = DoAllocate(nNewSize);
-        Rec56* pNewEnd = UninitCopy56(mpBegin, position, pNewData);
-        uninitialized_fill_n56(pNewEnd, n, value);
-        pNewEnd = UninitCopy56(position, mpEnd, pNewEnd + n);
-        DoFree(mpBegin, (uint32_t)(mpCapacity - mpBegin));
-        mpBegin = pNewData;
-        mpEnd = pNewEnd;
-        mpCapacity = pNewData + nNewSize;
+        v_l80_c = (int)((int)((int)mpEnd - (int)mpBegin) / 56);
+        v_l88_12 = (int)((unsigned int)v_l80_c > 0 ? v_l80_c << 1 : 1);
+        v_l72_k = (int)((unsigned int)v_l88_12 > (unsigned int)(v_l80_c + n) ? v_l88_12 : v_l80_c + n);
+        v_l84 = (int)(v_l72_k != 0 ? (int)EASTL_Allocate((void *)((int)this + 12), (unsigned int)(v_l72_k * 56), 4, 0) : 0);
+        v_l76_q = (int)UninitCopy56((Rec56 *)mpBegin, (Rec56 *)position, (Rec56 *)v_l84);
+        v_l248_36 = v_l76_q;
+        v_l244 = v_l248_36;
+        FUN_0042e680(v_l244, n, (unsigned int)&value, v_l238_11);
+        v_l76_q = (int)UninitCopy56((Rec56 *)position, (Rec56 *)mpEnd, (Rec56 *)(n * 56 + v_l76_q));
+        v_l296_32 = (int)((int)((int)mpCapacity - (int)mpBegin) / 56);
+        v_l292_a = (int)mpBegin;
+        if (v_l292_a != 0) {
+            if (*(int*)((char*)v_l292_a - 4) != 0) {
+                v_l288_20 = v_l292_a;
+                operator delete[]((void *)v_l288_20);
+            }
+        }
+        *(int*)&mpBegin = v_l84;
+        *(int*)&mpEnd = v_l76_q;
+        *(int*)&mpCapacity = v_l72_k * 56 + v_l84;
     }
 }
 
@@ -3012,7 +3089,7 @@ Elem48_s0042dee0* UninitializedMove48(Elem48_s0042dee0* first, Elem48_s0042dee0*
 uint32_t* FillN32(uint32_t* first, size_t n, const uint32_t* value);                           // 0x0042e240
 }
 extern "C" uint32_t** FillU32(uint32_t** out, uint32_t* dst, uint32_t count, uint32_t* src) throw(...);  // 0x004ab450
-struct UIntVecOut { unsigned int* erase(unsigned int* first, unsigned int* last); };            // 0x004769b0
+struct UIntVecOut { unsigned int* erase(unsigned int* first, unsigned int* last); void push_back(const unsigned int& v); };            // 0x004769b0, 0x00454860
 struct C_004c2100_s0042bfa0 { void SwapIn(int other); };                                       // 0x004c2100
 
 // Declarations the functions below use (from _at_00420000.cpp).
@@ -4465,70 +4542,200 @@ void PostEditorEvent(uint32_t a, uint32_t b, uint32_t c, uint8_t d)
     pNotifier->Post(&key, b, a, 0x245801e, c, d);
 }
 
+#pragma optimize("y", off)
+struct R_s00430450 {
+    static unsigned char g_013eb8a4[];
+    static int __cdecl FUN_00f473a0(...);
+};
+struct S1_00430450;
+struct S2_00430450;
+struct il2c_vc1_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9(); virtual void s10();
+    virtual int s11(int, int, int);
+};
+struct il2c_vc2_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc3_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc4_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc5_s00430450 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4(); virtual void s5(); virtual void s6(); virtual void s7();
+    virtual int s8(int, int, int);
+};
+struct il2c_vc6_s00430450 {
+    enum { il2c_ecxfirst_s00430450 = 1 };
+    virtual void s0();
+    virtual int s1();
+};
+struct il2c_w6_s00430450 { il2c_vc6_s00430450* p; __forceinline int c_s00430450() { return p->s1(); } };
+extern "C" int g_015fd918;
+struct C_0040d010_s00430450 { S1_00430450* FUN_0040d010(); };
+struct C_00432cf0_s00430450 { S2_00430450* FUN_00432cf0(); };
+struct il2c_bfs_8_8_s00430450 { unsigned int pad : 8; unsigned int f : 8; };
+__forceinline void il2c_bf_8_8_s00430450(void* p, unsigned int x) { ((il2c_bfs_8_8_s00430450*)p)->f = x; }
+template<class T> __forceinline T il2c_k_s00430450(T v) { return v; }
+struct il2c_bfs_0_8_s00430450 { unsigned int f : 8; };
+__forceinline void il2c_bf_0_8_s00430450(void* p, unsigned int x) { ((il2c_bfs_0_8_s00430450*)p)->f = x; }
+struct S1_00430450 {
+    void FUN_00777a60(unsigned int, unsigned int);
+    void FUN_00777a80(unsigned int, unsigned int);
+    void FUN_00777aa0(unsigned int, unsigned int);
+    void FUN_0077cb10(unsigned int, unsigned int);
+};
+struct S2_00430450 {
+    char pad_0[12];
+    unsigned char f_c;
+    char pad_d[3];
+    float f_10;
+    float f_14;
+    float f_18;
+};
+struct S3_00430450 {
+    char pad_0[8];
+    int f_8;
+};
+struct S4_00430450 {
+    virtual void v0();
+    virtual void v1();
+};
 // @ 0x00430450
 void BuildMaterials(MaterialList* pList, uint32_t instanceID, GroupKey baseKey)
 {
-    uint32_t savedGlobal = g_UnusedPropGlobal;
-    (void)savedGlobal;
-    int variant = 0;
-    PropertyListPtr pProps;
-    if (((PropManager*)SP::PropertyManager())->GetPropertyList(instanceID, *(uint32_t*)&baseKey, pProps.AsPointer())) {
-        TryGetUIntProperty(pProps.mpObject, 0x4c6ba3c, &variant);
+    int v_l24;
+    int v_l20_q;
+    int v_l16_i;
+    int v_l12_40;
+    int r2;
+    S1_00430450* v_l44;
+    int v_l40_w;
+    int v_l116_32;
+    int v_l112_12;
+    int dead_0_12[3];
+    S4_00430450* v_l96_30;
+    S4_00430450* v_l92_c;
+    int v_l88;
+    C_00432cf0_s00430450* v_l84_i;
+    C_00432cf0_s00430450* v_l80_d;
+    C_0040d010_s00430450* v_l76;
+    int v_l72_c;
+    int v_l68_y;
+    S2_00430450* v_l64_n;
+    int v_l60;
+    S2_00430450* v_l56_92;
+    unsigned char v_l49;
+    S2_00430450* v_l200;
+    S1_00430450* v_l196_62;
+    il2c_vc1_s00430450* v_l192_29;
+    int dead_2_17[2];
+    int dead_1[15];
+    S2_00430450* v_l204;
+    int v_l36 = g_015fd918;
+    v_l20_q = 0;
+    int n1 = 0;
+    v_l192_29 = (il2c_vc1_s00430450*)(int)SP::PropertyManager();
+    if (n1 != 0) {
+        v_l92_c = (S4_00430450*)n1;
+        n1 = 0;
+        v_l92_c->v1();
     }
-    GroupKey key0 = MakeGroupKey(baseKey, 0x29, 0);
-    GroupKey key1 = MakeGroupKey(baseKey, 0x29, 1);
-    GroupKey key2 = MakeGroupKey(baseKey, 0x29, 2);
-    LegacyTextureManager* pTexMgr = (LegacyTextureManager*)SP::TextureManager();
-    GraphicsSystem_0067dda0();
-    SP::GraphicsSystem();
-    Material* pMaterial = new ("Graphics", 0, 0, 0, 0) Material;
-    TextureHandle* tex0 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key0, 0);
-    pMaterial->SetTexture(0, tex0);
-    pMaterial->SetFilterA(0, 1);
-    pMaterial->SetFilterA(0, 1);
-    pMaterial->SetFilterB(0, 2);
-    pMaterial->SetFilterC(0, 2);
-    if (variant == 1) {
-        TextureHandle* tex1 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key1, 0);
-        pMaterial->SetTexture(1, tex1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterB(1, 2);
-        pMaterial->SetFilterC(1, 2);
-        MaterialParams* pParams = new ("Graphics", 0, 0, 0, 0) MaterialParams;
-        pParams->flag = 0;
-        pParams->a = 60.0f;
-        pParams->b = 1.0f;
-        pParams->c = 1.0f;
-        pList->resize(2);
-        pList->mpBegin[0] = pMaterial;
-        pList->mpBegin[1] = pParams;
-    } else if (variant == 2) {
-        TextureHandle* tex1 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key1, 0);
-        TextureHandle* tex2 = pTexMgr->GetTexture(instanceID, *(uint32_t*)&key2, 0);
-        pMaterial->SetTexture(1, tex1);
-        pMaterial->SetTexture(2, tex2);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterA(1, 1);
-        pMaterial->SetFilterB(1, 2);
-        pMaterial->SetFilterC(1, 2);
-        pMaterial->SetFilterA(2, 1);
-        pMaterial->SetFilterA(2, 1);
-        pMaterial->SetFilterB(2, 2);
-        pMaterial->SetFilterC(2, 2);
-        MaterialParams* pParams = new ("Graphics", 0, 0, 0, 0) MaterialParams;
-        pParams->flag = 1;
-        pParams->a = 60.0f;
-        pParams->b = 1.0f;
-        pParams->c = 1.0f;
-        pList->resize(2);
-        pList->mpBegin[0] = pMaterial;
-        pList->mpBegin[1] = pParams;
+    if ((unsigned char)v_l192_29->s11(instanceID, (*(int*)&baseKey), (int)&n1) != 0) {
+        v_l96_30 = (S4_00430450*)n1;
+        v_l49 = (int)TryGetUIntProperty((void*)v_l96_30, (uint32_t)80132668, (int*)(&v_l20_q));
+    }
+    v_l112_12 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&v_l112_12, 41);
+    il2c_bf_0_8_s00430450(&v_l112_12, il2c_k_s00430450(0));
+    v_l24 = v_l112_12;
+    v_l116_32 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&v_l116_32, 41);
+    il2c_bf_0_8_s00430450(&v_l116_32, il2c_k_s00430450(1));
+    int v_l8 = v_l116_32;
+    int n2 = (*(int*)&baseKey);
+    il2c_bf_8_8_s00430450(&n2, 41);
+    il2c_bf_0_8_s00430450(&n2, il2c_k_s00430450(2));
+    v_l40_w = n2;
+    v_l16_i = (int)SP::TextureManager();
+    r2 = (int)GraphicsSystem_0067dda0();
+    int r1 = (int)SP::GraphicsSystem();
+    v_l76 = (C_0040d010_s00430450*)(int)operator new[](112, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+    if (v_l76 != 0) {
+        v_l196_62 = (S1_00430450*)&((EffectObject_0077d710*)v_l76)->EffectObject_0077d710::EffectObject_0077d710();
     } else {
-        Material* tmp = pMaterial;
-        pList->push_back(tmp);
+        v_l196_62 = 0;
+    }
+    v_l44 = v_l196_62;
+    v_l12_40 = ((il2c_vc2_s00430450*)v_l16_i)->s8(instanceID, v_l24, 0);
+    v_l44->FUN_0077cb10(0, v_l12_40);
+    ((ShaderState*)v_l44)->setSlotU0(0, (char)1);
+    ((ShaderState*)v_l44)->setSlotU0(0, (char)1);
+    ((ShaderState*)v_l44)->setSlotU1(0, (char)2);
+    ((ShaderState*)v_l44)->setSlotV0(0, (char)2);
+    if (v_l20_q == 1) {
+        v_l60 = ((il2c_vc3_s00430450*)v_l16_i)->s8(instanceID, v_l8, 0);
+        v_l44->FUN_0077cb10(1, v_l60);
+        ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+        ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+        ((ShaderState*)v_l44)->setSlotU1(1, (char)2);
+        ((ShaderState*)v_l44)->setSlotV0(1, (char)2);
+        v_l80_d = (C_00432cf0_s00430450*)(int)operator new[](32, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+        if (v_l80_d != 0) {
+            v_l200 = (S2_00430450*)&((cMaterialInfoObj*)v_l80_d)->cMaterialInfoObj::cMaterialInfoObj();
+        } else {
+            v_l200 = 0;
+        }
+        v_l56_92 = v_l200;
+        v_l56_92->f_c = 0;
+        v_l56_92->f_10 = 60.0f;
+        v_l56_92->f_14 = 1.0f;
+        v_l56_92->f_18 = 1.0f;
+        ((eastl::vector_s004c_d1b0<void*>*)&(*(S3_00430450**)&pList)->f_8)->resize(2);
+        *(int*)((char*)(il2c_k_s00430450(0) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l44;
+        *(int*)((char*)(il2c_k_s00430450(1) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l56_92;
+    } else {
+        if (v_l20_q == 2) {
+            v_l72_c = ((il2c_vc4_s00430450*)v_l16_i)->s8(instanceID, v_l8, 0);
+            v_l68_y = ((il2c_vc5_s00430450*)v_l16_i)->s8(instanceID, v_l40_w, 0);
+            v_l44->FUN_0077cb10(1, v_l72_c);
+            v_l44->FUN_0077cb10(2, v_l68_y);
+            ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+            ((ShaderState*)v_l44)->setSlotU0(1, (char)1);
+            ((ShaderState*)v_l44)->setSlotU1(1, (char)2);
+            ((ShaderState*)v_l44)->setSlotV0(1, (char)2);
+            ((ShaderState*)v_l44)->setSlotU0(2, (char)1);
+            ((ShaderState*)v_l44)->setSlotU0(2, (char)1);
+            ((ShaderState*)v_l44)->setSlotU1(2, (char)2);
+            ((ShaderState*)v_l44)->setSlotV0(2, (char)2);
+            v_l84_i = (C_00432cf0_s00430450*)(int)operator new[](32, (char const *)(R_s00430450::g_013eb8a4), 0, 0, (char const *)0, 0);
+            if (v_l84_i != 0) {
+                v_l204 = (S2_00430450*)&((cMaterialInfoObj*)v_l84_i)->cMaterialInfoObj::cMaterialInfoObj();
+            } else {
+                v_l204 = 0;
+            }
+            v_l64_n = v_l204;
+            v_l64_n->f_c = 1;
+            v_l64_n->f_10 = 60.0f;
+            v_l64_n->f_14 = 1.0f;
+            v_l64_n->f_18 = 1.0f;
+            ((eastl::vector_s004c_d1b0<void*>*)&(*(S3_00430450**)&pList)->f_8)->resize(2);
+            *(int*)((char*)(il2c_k_s00430450(0) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l44;
+            *(int*)((char*)(il2c_k_s00430450(1) << 2) + (*(S3_00430450**)&pList)->f_8) = (int)v_l64_n;
+        } else {
+            v_l88 = (int)v_l44;
+            ((UIntVecOut*)&(*(S3_00430450**)&pList)->f_8)->push_back(*(const unsigned int*)&v_l88);
+        }
+    }
+    if (n1 != 0) {
+        ((il2c_w6_s00430450*)&n1)->c_s00430450();
     }
 }
+#pragma optimize("", on)
 
 
 static __forceinline void ReadRadiusProp(PropertyListPtr& pProps, uint32_t propId, float& radius) {

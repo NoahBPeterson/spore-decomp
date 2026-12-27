@@ -729,7 +729,7 @@ template <class T> struct basic_string_s005d_61b0 {
 };
 }
 namespace eastl {
-template <class T, int nodeCount> class fixed_string { public:
+template <class T, int nodeCount, bool bEnableOverflow = true> class fixed_string { public:
     T* mpBegin;          // +0x0
     T* mpEnd;            // +0x4
     T* mpCapacity;       // +0x8
@@ -1415,7 +1415,7 @@ cHashedResourceTable* EmitHashedResourceTable(void* p, int c)
 { return ::new (p) cHashedResourceTable(c); }
 #pragma inline_depth()
 
-// @ 0x005d7270 ??0?$fixed_string@_W$0GB@@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z
+// @ 0x005d7270 ??0?$fixed_string@_W$0GB@$00@eastl@@QAE@ABU?$basic_string_s005d_61b0@_W@1@@Z
 #pragma inline_depth(0)
 PathString* EmitPathString(void* p, const eastl::basic_string_s005d_61b0<wchar_t>& s)
 { return ::new (p) PathString(s); }
@@ -2030,6 +2030,12 @@ class Clipboard { public:
 };
 inline void SetClipboard(Clipboard* p) { ::SetClipboard((void*)p); }                 // 0x0092AC90
 } }
+struct EStr;
+namespace EA { namespace ResourceMan { class Key; } }
+namespace EA { namespace ResourceMan { bool ReadKey(wchar_t const *, EA::ResourceMan::Key &); } }
+namespace EA { namespace ResourceMan { class Manager; } }
+namespace EA { namespace ResourceMan { EA::ResourceMan::Manager * GetManager(); } }
+struct EStr { EStr * Construct(unsigned short const *); };
 
 namespace SP {
 struct cHUD_s005d_7520 : public EA::IRefCountV {
@@ -2300,50 +2306,80 @@ bool cEditorSystem_s005d_7520::Init(EA::AppCommandLine_s005d_7520& cmdLine)
 #undef sAppProperties
 #pragma function(strlen, memcpy)
 
+struct il2c_vc0_s00836bd0 {
+    virtual void s0(); virtual void s1(); virtual void s2(); virtual void s3(); virtual void s4();
+    virtual void s5(); virtual void s6(); virtual void s7(); virtual void s8(); virtual void s9();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual int s30(int, int, int, int);
+};
+extern "C" unsigned char g_01548784[];
+extern "C" unsigned char g_0164f730[];
+template <> eastl::fixed_string<wchar_t, 16, true>::~fixed_string();  // 0x0057cb80, UTFSpore_Win32/EALocale.cpp
+struct C_00645ed0_s00836bd0 { void FUN_00645ed0(unsigned int, unsigned int); };
+struct Callee_s00836bd0 { void Take(int); };
 // @ 0x00836bd0
 bool cSPUIXHTMLUTFResourceHandler::ProcessRequest(ResourceRequest_s0083_6bd0* req, int unused)
 {
-    (void)unused;
-    if (!mpProvider)
-        return false;
-    if (!(UTFResource*)EA::ResourceMan::GetManager())
-        return false;
-
-    HandleTable* table = (HandleTable*)&mExtensionMap;
-    FixedString32_s0083_6bd0 name(req->mPath);
-    name.MakeLower();
-
-    ResourceKey_s0083_6bd0 key;
-    key.mType = 0;
-    key.mHandle = 0;
-    key.mExtra = 0;
-
-    unsigned found = name.FindStr(g_utfresPrefix, 0);
-    const wchar_t* handleKey = name.mBegin + g_utfresPrefixLen;
-
-    UTFResource* res = (UTFResource*)EA::ResourceMan::GetManager();
-    bool ok = res->Lookup(&key, handleKey, 0, 0);
-    if (!ok)
-        ok = ReadKey(handleKey, &key);
-    int resolved = ((ResFinder*)this)->FindByExt((wchar_t*)handleKey);
-    if (resolved)
-        key.mHandle = (uint32_t)resolved;
-
-    if (ok && found != 0xffffffffu) {
-        HashNode* iter = 0;
-        table->find(&iter, &key.mHandle);
-        if (iter != table->mppBuckets[table->mBucketCount]) {
-            FUN_00a355e0((char*)req, 0, iter->mValue);
-            int stream = 0;
-            int record = OpenRecordAsStream_00808660(1, (int*)&key, &stream);
-            if (record != -1) {
-                ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj*)stream);
-                mpProvider->FinishRequest((ResourceRequest*)req, 2);
-                EraseEntry(record);
-                return true;
+    bool t1006;
+    if ((int)mpProvider == 0) {
+        t1006 = false;
+        return t1006;
+    }
+    if ((int)EA::ResourceMan::GetManager() == 0) {
+        t1006 = false;
+        return t1006;
+    }
+    {
+        int v_l104[26];
+        int x4;
+        ((EStr*)((int)&v_l104[5]))->Construct((unsigned short const *)(((int)(*(int*)((char*)req + 12)))));
+        ((eastl::basic_string_s005e_8e80<wchar_t>*)((int)&v_l104[5]))->make_lower();
+        (v_l104[2]) = 0;
+        (v_l104[3]) = 0;
+        (v_l104[4]) = 0;
+        *(int*)&(x4) = ((int)((eastl::basic_string_s0060_7800<wchar_t, eastl::allocator_s0060_7800>*)((int)&v_l104[5]))->find((const wchar_t*)(*(int*)g_01548784), 0));
+        int t1030 = (v_l104[5]) + (((int)((int)(*(int*)g_0164f730))) * 2);
+        unsigned char t1041 = (unsigned char)((unsigned char)(((int)((il2c_vc0_s00836bd0*)(((int)(((int)EA::ResourceMan::GetManager())))))->s30((int)(((int)((int)&v_l104[2]))), t1030, 0, 0))));
+        if (t1041 == 0) {
+            t1041 = (unsigned char)((unsigned char)(((int)EA::ResourceMan::ReadKey((wchar_t const *)t1030, *(EA::ResourceMan::Key*)(((int)((int)&v_l104[2])))))));
+        }
+        int t1047 = (int)((ResFinder*)this)->FindByExt((wchar_t *)t1030);
+        if (t1047 != 0) {
+            (v_l104[3]) = t1047;
+        }
+        if (t1041 != 0) {
+            if ((int)x4 != (-1)) {
+                int t1052 = (int)this + 12;
+                ((C_00645ed0_s00836bd0*)t1052)->FUN_00645ed0((unsigned int)(((int)((int)&v_l104))), (unsigned int)(((int)((int)&v_l104[3]))));
+                int t1059 = (v_l104[0]);
+                if (t1059 != *(int*)((char*)(((int)(*(int*)((char*)t1052 + 4)))) + (((int)(*(int*)((char*)t1052 + 8))))*4)) {
+                    union { void (__fastcall* pf)(char*, int, int); void (Callee_s00836bd0::*pm)(int); } a355;
+                    a355.pf = &FUN_00a355e0;
+                    (((Callee_s00836bd0*)req)->*a355.pm)(*(int*)((char*)t1059 + 4));
+                    *(int*)&(x4) = 0;
+                    int t1070 = ((int)OpenRecordAsStream_00808660((char)1, (int*)(((int)((int)&v_l104[2]))), (void*)(((int)((int)&x4)))));
+                    if (t1070 != (-1)) {
+                        ((ResourceRequest_s0083_6480*)req)->SetStream((RefObj *)x4);
+                        ((ResourceProvider*)mpProvider)->FinishRequest((ResourceRequest *)req, 2);
+                        EraseEntry((int)t1070);
+                        ((eastl::fixed_string<wchar_t, 16, true>*)((int)&v_l104[5]))->~fixed_string();
+                        return true;
+                    }
+                }
+            }
+        }
+        ((ResourceProvider*)mpProvider)->FinishRequest((ResourceRequest *)req, 3);
+        int t1097 = (v_l104[5]);
+        if (((((int)((v_l104[7]))) - t1097) & (-2)) > 2) {
+            if (t1097 != 0) {
+                if (t1097 != (v_l104[9])) {
+                    operator delete[]((void *)t1097);
+                }
             }
         }
     }
-    mpProvider->FinishRequest((ResourceRequest*)req, 3);
     return false;
 }
