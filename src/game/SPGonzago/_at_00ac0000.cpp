@@ -1039,35 +1039,24 @@ int*  FUN_00acc330(int end, int begin, int* out);
 // @ 0x00ac0010 ??A?$Map@IUtVariable@@@MapIndex@@QAEAAUtVariable@@ABI@Z
 template tVariable& MapIndex::Map<uint32_t, tVariable>::operator[](const uint32_t&);
 
-// @ 0x00ac00a0
-void cInteractionStack::Remove(cInteraction* pInteraction)
-{
-    if (v20() != pInteraction)
-        return;
-    cInteraction* pTop = mObjects.back();
-    if (pTop != 0)
-        pTop->v04();
-    mObjects.pop_back();
-    if (mObjects.size() != 0)
-    {
-        cInteraction* pNext = mObjects.back();
-        if (pNext != 0)
-            pNext->v04();
-        uint32_t nKey = (uint32_t)this;
-        pNext->mVarMap[nKey].mState = 0;
-        pNext->v38();
-        pNext->v04();
-    }
-    if (pTop != 0)
-        pTop->v04();
-}
-
 struct cInteractionRef { virtual int AddRef(); virtual int Release(); };   // the two counting slots of cInteraction
 struct AutoInteraction {
     cInteraction* mpObject;
+    AutoInteraction() : mpObject(0) {}
     AutoInteraction(cInteraction* p) : mpObject(p) { if (mpObject) ((cInteractionRef*)mpObject)->AddRef(); }
     AutoInteraction(const AutoInteraction& x) : mpObject(x.mpObject) { if (mpObject) ((cInteractionRef*)mpObject)->AddRef(); }
     ~AutoInteraction() { if (mpObject) ((cInteractionRef*)mpObject)->Release(); }
+    AutoInteraction& operator=(cInteraction* p)
+    {
+        cInteraction* const pOld = mpObject;
+        if (p != pOld) {
+            if (p) ((cInteractionRef*)p)->AddRef();
+            mpObject = p;
+            if (pOld) ((cInteractionRef*)pOld)->Release();
+        }
+        return *this;
+    }
+    cInteraction* get() const { return mpObject; }
     cInteraction* operator->() const { return mpObject; }
 };
 class tBlockVector4Push { public: __forceinline void DoPushFront(const AutoInteraction& value) { ((Deque*)this)->FUN_00c92bd0((int**)&value); } };   // 0x00c92bd0
@@ -1094,6 +1083,33 @@ static __forceinline cInteraction* BackOf(const tBlockVector4& objects)
     --it;
     return *it;
 }
+inline cInteraction* TopOf(cInteractionStack* pStack)
+{
+    tBlockTail it(pStack->mObjects.mpEnd, pStack->mObjects.mpLastBlock, pStack->mObjects.mpLastBlockSlot);
+    --it;
+    return *it;
+}
+struct cInteractionV38 {               // slot +0x38 of cInteraction, with its two arguments
+    virtual void s00(); virtual void s04(); virtual void s08(); virtual void s0c(); virtual void s10(); virtual void s14(); virtual void s18();
+    virtual void s1c(); virtual void s20(); virtual void s24(); virtual void s28(); virtual void s2c(); virtual void s30(); virtual void s34();
+    virtual int v38(cInteractionStack* pStack, cInteraction* pPrevious);   // +0x38
+};
+// @ 0x00ac00a0
+void cInteractionStack::Remove(cInteraction* pInteraction)
+{
+    AutoInteraction pTop;
+    if (v20() != pInteraction)
+        return;
+    pTop = TopOf(this);
+    mObjects.pop_back();
+    AutoInteraction pNext;
+    if ((uint32_t)mObjects.size() > 0) {
+        pNext = TopOf(this);
+        pNext->mVarMap[(uint32_t)this].mState = 0;
+        ((cInteractionV38*)pNext.get())->v38(this, pTop.get());
+    }
+}
+
 // @ 0x00ac0180
 bool cInteractionStack::Push(cInteraction* pInteraction, int nUnused)
 {
@@ -2102,29 +2118,34 @@ float __cdecl SurfaceGapByPos(const Vec3Plain_s2310* v, PlanetCellCode cell)
     return sqrtf(gap.z * gap.z + gap.y * gap.y + gap.x * gap.x) * holder->GetWaterHeight();
 }
 
+inline Vec3Plain_s2310 operator-(const Vec3Plain_s2310& a, const Vec3Plain_s2310& b)
+{
+    Vec3Plain_s2310 v;
+    v.x = a.x - b.x;
+    v.y = a.y - b.y;
+    v.z = a.z - b.z;
+    return v;
+}
+inline float LengthOf(const Vec3Plain_s2310& v) { return sqrtf(v.x * v.x + v.y * v.y + v.z * v.z); }
 // @ 0x00ac2b40
-float __cdecl DistanceByHeight(uint a, uint b)
+float __cdecl DistanceByHeight(PlanetCellCode a, PlanetCellCode b)
 {
     ModelHolder_s2310* holder = PlanetModel_s2310();
-    int* cells = holder->mCells;
-    int cb = cells[CellIndex_s2310(b)];
-    if ((cb & 0x20000000) != 0) return g_FltMax;
-    cPlanetModel_s2310* model = GetModel_s2310(holder);
-    float hi = model->mHeightScale;
-    float height = (float)((short)cb - 0x8000) * hi * TE::kHeightUnit;
+    const int cb = holder->mCells[b.Index()];
+    if ((cb & 0x20000000) != 0)
+        return g_FltMax;
+    const float height = (float)((unsigned short)cb - 0x8000) * GetModel_s2310(holder)->mHeightScale * TE::kHeightUnit;
     if (ModeRadiusScale() < height) {
-        float na[4], nb[4];
-        SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), na);
-        SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), nb);
-        float dx = nb[0] - na[0], dy = nb[1] - na[1], dz = nb[2] - na[2];
-        float d = sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight2();
-        return d + d;
+        Vec3Plain_s2310 na, nb;
+        SampleSurfaceNormal(a.Face(), a.Column(), a.Row(), &na.x);
+        SampleSurfaceNormal(b.Face(), b.Column(), b.Row(), &nb.x);
+        return LengthOf(nb - na) * holder->GetWaterHeight2() * 2.0f;
+    } else {
+        Vec3Plain_s2310 na, nb;
+        SampleSurfaceNormal(a.Face(), a.Column(), a.Row(), &na.x);
+        SampleSurfaceNormal(b.Face(), b.Column(), b.Row(), &nb.x);
+        return LengthOf(nb - na) * holder->GetWaterHeight2();
     }
-    float na[4], nb[4];
-    SampleSurfaceNormal(CodeFace_s2310(a), CodeU_s2310(a), CodeV_s2310(a), na);
-    SampleSurfaceNormal(CodeFace_s2310(b), CodeU_s2310(b), CodeV_s2310(b), nb);
-    float dx = nb[0] - na[0], dy = nb[1] - na[1], dz = nb[2] - na[2];
-    return sqrtf(dz * dz + (dy * dy + dx * dx)) * holder->GetWaterHeight2();
 }
 
 // @ 0x00ac2d00
