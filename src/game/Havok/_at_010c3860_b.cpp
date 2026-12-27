@@ -120,5 +120,4 @@ class hkCdBody
 // @ 0x010c4000  expand a uint16 index list into a packed hkVector4 array// ---------------------------------------------------------------------------
 
 extern const float hkRayEpsilon;                     // 0x01485378
-extern const float hkOne;                            
-
+extern const float hkOne;
