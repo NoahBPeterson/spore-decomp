@@ -18,6 +18,7 @@
 #include "SP/cTextureInstance.h"
 #include "SP/cTextureManager.h"
 #include "sse_helpers.h"
+#include "rw/graphics/CompiledState.h"
 #include "SP/cIPropertyManager.h"
 #include "EA/EAString.h"
 #include "EA/ArgScript/cArguments.h"
@@ -731,11 +732,6 @@ void __fastcall Pool_FreeChunk(Pool3* self, int, Chunk* p, unsigned unused)
     fa->mpHeadChunk = p;
 }
 
-// @ 0x0082e890
-void LayerFrameUpdate()
-{
-}
-
 // @ 0x0082eb80
 void __fastcall ShaderProxy_SetImage(cSPUIShaderProxy* self, int, unsigned i, void* r)
 {
@@ -771,6 +767,14 @@ LayerIdWinProc* __fastcall LayerWinProcCtor(LayerIdWinProc* p)
 namespace SP { cTextureManager* TextureManager(); }          // 0x0067dd60
 
 // Adds one item's primitives to the 2D shader's batch, flushing whenever the state, texture or scissor changes.
+struct EmbeddedStateView : rw::graphics::EmbeddedState {     // defined in RenderWare/rwgdrvcompiledstate.cpp
+    void GetDeviceState(unsigned int key, unsigned int value);               // 0x011edab0
+    void D3D9HasTextureStageState(int, int, int);            // 0x011eea30
+};
+struct S962e80 { unsigned f(unsigned a, unsigned b); };      // 0x00962e80
+struct S962f00 { void f(); };                                // 0x00962f00
+void FUN_00777ae0(unsigned short index, void* value, char force);   // 0x00777ae0
+extern unsigned int g_0164e8f8;                              // 0x0164e8f8
 namespace port_0082ec70 {
 struct Matrix { float m[16]; };
 struct Vec2 { float x, y; };
@@ -928,7 +932,24 @@ struct cPrimitiveIterator {
 };
 struct cLayer { int GetId(); };                              // 0x00a1ad10
 cLayer* CurrentLayer();                                      // 0x0067cad0
-struct cProxy { char mPad[0x178]; int mLayerId; };
+struct cProxy {
+    char                  mPad[0x178];
+    int                   mLayerId;                          // +0x178
+    int                   mPad17c;
+    SP::cTextureInstance* mpTextures[2];                     // +0x180
+    char                  mMaterialParams[4];                // +0x188
+};
+struct cVertex { float x, y; uint32_t mColor; float u, v; };
+struct cBatchVertex { float x, y; uint32_t mColor; uint32_t mKey; float u, v; };
+struct cBatchState { int mPad00; int mPrimitiveType; int mPad08[4]; void* mpShader; };   // an rw::graphics::EmbeddedState
+struct cBatchBuffer {
+    int          mPad00;
+    cBatchState* mpState;                                    // +0x04
+};
+struct cMaterialState { int mPad00; rw::graphics::CompiledState* mpState; };
+struct cPrimitiveInfo { uint32_t mMaxVertexCount; int mType; };
+extern const cPrimitiveInfo g_141a520[];                     // 0x0141a520
+struct cStatistics { char mPad[0x20]; int mVertexCount; int mPad24; int mDrawCount; };
 struct cBatch { Vec4 mColor; Matrix mTransform; Vec4 mClip; };
 
 struct cShader2D {
@@ -942,7 +963,9 @@ struct cShader2D {
     int        mBatchCount;                                  // +0x614
     cBatch     mBatches[16];                                 // +0x618
     IntRect    mClip;                                        // +0xc18
-    char       mPadc28[0x40];
+    cBatchBuffer mBuffer;                                    // +0xc28
+    char       mPadc30[0x34];
+    cMaterialState* mpMaterialState;                         // +0xc64
     cProxy*    mpProxy;                                      // +0xc68
     void Flush();                                            // 0x0082e890
     void Process(const cDrawItem* pItem, const void* pList);
@@ -1029,6 +1052,116 @@ void cShader2D::Process(const cDrawItem* pItem, const void* pList)
             }
         }
     }
+}
+
+static __forceinline void* GetRaster(SP::cTextureInstance* pInstance)
+{
+    if (!(pInstance->mFlags & SP::cTextureInstance::kFlagLoaded))
+        SP::TextureManager()->StallUntilLoaded(pInstance);
+    return pInstance->mRaster;
+}
+static __forceinline const uint32_t& Min(const uint32_t& a, const uint32_t& b) { return b < a ? b : a; }
+
+// Draws the primitives collected so far: sets the textures and the render states, then copies the vertices into the
+// vertex buffer, as many at a time as it takes.
+// @ 0x0082e890
+void cShader2D::Flush()
+{
+    if (mCount == 0)
+        return;
+
+    cBatchState* const pState = mBuffer.mpState;
+    if (pState->mpShader == 0) {
+        mCount = 0;
+        mVertexCount = 0;
+        mFlags = 0;
+        mpTexture = 0;
+        return;
+    }
+
+    const int nType = mPrimitives[0].mId;
+    pState->mPrimitiveType = g_141a520[nType].mType;
+
+    SP::cTextureInstance* const pTexture0 = mpProxy->mpTextures[0];
+    void* const pRaster0 = pTexture0 ? GetRaster(pTexture0) : mpTexture;
+    SP::cTextureInstance* const pTexture1 = mpProxy->mpTextures[1];
+    void* const pRaster1 = pTexture1 ? GetRaster(pTexture1) : mpTexture;
+    ((rw::graphics::EmbeddedState*)pState)->SetRaster(0, (const rw::graphics::Raster*)pRaster0);
+    ((rw::graphics::EmbeddedState*)pState)->SetRaster(1, (const rw::graphics::Raster*)pRaster1);
+    if (pRaster0 || pRaster1) {
+        if (mFlags & 1) {
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 5, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 6, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 5, 2);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 6, 2);
+        } else {
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 5, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(0, 6, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 5, 1);
+            ((EmbeddedStateView*)pState)->D3D9HasTextureStageState(1, 6, 1);
+        }
+    }
+    if (mFlags & 2)
+        ((EmbeddedStateView*)pState)->GetDeviceState(0x13, 2);
+    else
+        ((EmbeddedStateView*)pState)->GetDeviceState(0x13, 5);
+    ((EmbeddedStateView*)pState)->GetDeviceState(0x14, 6);
+    ((rw::graphics::CompiledState*)pState)->Dispatch();
+
+    FUN_00777ae0(0x234, &mBatchCount, 1);
+    if (mpMaterialState) {
+        mpMaterialState->mpState->Dispatch();
+        FUN_00777ae0(0x206, mpProxy->mMaterialParams, 1);
+    }
+
+    uint32_t nMaxVertexCount = g_141a520[nType].mMaxVertexCount;
+    uint32_t nRemaining = mVertexCount;
+    uint32_t nSpace = 0;
+    cBatchVertex* pTarget = 0;
+    if (g_0164e8f8)
+        ((cStatistics*)g_0164e8f8)->mVertexCount += mVertexCount;
+
+    for (uint32_t i = 0; i < mCount; ++i) {
+        uint32_t nCount = mPrimitives[i].mVertexCount;
+        const uint32_t uKey = mKeys[i];
+        const cVertex* pSource = (const cVertex*)mPrimitives[i].mPad0c;
+        while (nCount > 0) {
+            if (!pTarget) {
+                nSpace = Min(nRemaining, nMaxVertexCount);
+                nRemaining -= nSpace;
+                pTarget = (cBatchVertex*)((S962e80*)&mBuffer)->f(nType, nSpace);
+                if (!pTarget)
+                    break;
+            }
+            const uint32_t nCopy = Min(nCount, nSpace);
+            nSpace -= nCopy;
+            nCount -= nCopy;
+            uint32_t nLeft = nCopy;
+            do {
+                pTarget->x = pSource->x;
+                pTarget->y = pSource->y;
+                pTarget->mColor = pSource->mColor;
+                pTarget->mKey = uKey;
+                pTarget->u = pSource->u;
+                pTarget->v = pSource->v;
+                ++pSource;
+                ++pTarget;
+            } while (--nLeft);
+            if (nSpace == 0) {
+                pTarget = 0;
+                ((S962f00*)&mBuffer)->f();
+                if (g_0164e8f8)
+                    ++((cStatistics*)g_0164e8f8)->mDrawCount;
+            }
+        }
+    }
+
+    mCount = 0;
+    mVertexCount = 0;
+    mFlags = 0;
+    mpTexture = 0;
+    mBatchCount = 0;
+    FUN_00777ae0(0x234, 0, 0);
 }
 }  // namespace port_0082ec70
 
