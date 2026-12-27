@@ -107,19 +107,16 @@ void draw3rdDegreeBezierInner(tsiScanConv* sc, long maxDev,
                               long x0, long y0, long x1, long y1,
                               long x2, long y2, long x3, long y3);      // 0x008c83b0
 
-static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long value)
+static __forceinline void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long x, uint8 flag)
 {
     T2KInterSectType* cur = *bucket;
+    long value = (x * 2) | flag;
     T2KInterSectType* node = sc->free;
-    if (sc->freeEnd <= node) {
+    if (node >= sc->freeEnd)
         node = AllocFreeNodes(sc);
-    }
-    sc->free = sc->free + 1;
+    sc->free++;
     node->coordinate25Dot6_flag1 = value;
-    if (cur == 0 || value < cur->coordinate25Dot6_flag1) {
-        node->next = cur;
-        *bucket = node;
-    } else {
+    if (cur != 0 && cur->coordinate25Dot6_flag1 <= value) {
         T2KInterSectType* next = cur->next;
         while (next != 0 && next->coordinate25Dot6_flag1 <= value) {
             cur = next;
@@ -127,6 +124,9 @@ static void InsertEdgeNode(tsiScanConv* sc, T2KInterSectType** bucket, long valu
         }
         node->next = next;
         cur->next = node;
+    } else {
+        node->next = cur;
+        *bucket = node;
     }
 }
 
@@ -369,163 +369,138 @@ void KeepComputeOutlineBBox_008c7be0(tsiScanConv* out, long* x, long* y, long la
 // @ 0x008c7c40
 static __declspec(noinline) void drawLine(tsiScanConv* sc, long x0, long y0, long x1, long y1)
 {
-    long startX = 0;
+    long endY = 0;
     long startY = 0;
     long endX = 0;
-    long endY = 0;
-    long dir = 0;
+    long startX = 0;
+    uint8 direction = 0;
+    long scan;
+    long span;
+    T2KInterSectType** bucket;
 
-    if (sc->doXEdges != 0 && x0 != x1) {
-        long dx;
-        long scanX;
+    if (sc->doXEdges) {
         if (x0 < x1) {
-            long aligned = (x0 + 31) & ~63;
-            dx = x1 - x0;
-            scanX = aligned + 32;
             startX = x0;
             startY = y0;
             endX = x1;
             endY = y1;
-            dir = 1;
-            if ((x0 & 0x3f) == 0x20 && sc->prevX0 < x0) {
-                scanX = aligned + 96;
-            }
-        } else {
-            dir = 0;
-            dx = x0 - x1;
-            scanX = ((x1 + 31) & ~63) + 32;
+            direction = 1;
+            span = x1 - x0;
+            scan = ((x0 + 31) & ~63) + 32;
+            if ((x0 & 0x3f) == 0x20 && sc->prevX0 < x0)
+                scan += 64;
+        } else if (x0 > x1) {
             startX = x1;
             startY = y1;
             endX = x0;
             endY = y0;
-            if ((x0 & 0x3f) == 0x20 && x0 < sc->prevX0) {
+            direction = 0;
+            span = x0 - x1;
+            scan = ((x1 + 31) & ~63) + 32;
+            if ((x0 & 0x3f) == 0x20 && sc->prevX0 > x0)
                 endX = x0 - 1;
-            }
+        } else {
+            scan = 1;
+            endX = 0;
         }
-        if (scanX <= endX) {
-            T2KInterSectType** edgeBucket = sc->xEdgeHead + (scanX >> 6);
-            long dySpan = endY - startY;
-            if (sc->couldOverflowIntegerMath == 0 ||
-                (dx < 0xb504 && dySpan < 0xb504 && -0xb504 < dySpan)) {
-                long num = (scanX - startX) * dySpan;
+        if (scan <= endX) {
+            bucket = sc->xEdgeHead + (scan >> 6);
+            long rise = endY - startY;
+            if (sc->couldOverflowIntegerMath && (span >= 0xb504 || rise >= 0xb504 || rise <= -0xb504)) {
                 do {
-                    long value = ((num / dx + startY) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    num += dySpan * 64;
-                    scanX += 64;
-                    edgeBucket++;
-                } while (scanX <= endX);
+                    long y = util_FixMul(rise, util_FixDiv(scan - startX, span)) + startY;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, y, direction);
+                                        scan += 64;
+                } while (scan <= endX);
             } else {
-                long offset = scanX - startX;
+                long num = (scan - startX) * rise;
+                rise <<= 6;
                 do {
-                    long ratio = util_FixDiv(offset, dx);
-                    long stepY = util_FixMul(dySpan, ratio);
-                    long value = ((stepY + startY) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    offset += 64;
-                    scanX += 64;
-                    edgeBucket++;
-                } while (scanX <= endX);
+                    long y = num / span + startY;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, y, direction);
+                    num += rise;
+                    scan += 64;
+                } while (scan <= endX);
             }
         }
     }
 
-    long dy;
-    long scanY;
-    long roundBias = 0;
+    long round;
     if (y0 < y1) {
-        long aligned = (y0 + 31) & ~63;
-        dy = y1 - y0;
-        scanY = aligned + 32;
-        dir = 1;
-        if ((y0 & 0x3f) == 0x20 && sc->prevY0 < y0) {
-            scanY = aligned + 96;
-        }
-        endX = x1;
-        startX = x0;
         startY = y0;
+        startX = x0;
+        endX = x1;
         endY = y1;
-        if (x1 >= x0) {
-            roundBias = dy - 1;
-        }
-    } else if (y1 < y0) {
-        dy = y0 - y1;
-        scanY = ((y1 + 31) & ~63) + 32;
-        dir = 0;
-        endY = y0;
-        if ((y0 & 0x3f) == 0x20 && y0 < sc->prevY0) {
-            endY = y0 - 1;
-        }
-        endX = x0;
+        direction = 1;
+        span = y1 - y0;
+        scan = ((y0 + 31) & ~63) + 32;
+        if ((y0 & 0x3f) == 0x20 && sc->prevY0 < y0)
+            scan += 64;
+        round = x1 >= x0 ? span - 1 : 0;
+    } else if (y0 > y1) {
         startX = x1;
         startY = y1;
-        if (x0 < x1) {
-            roundBias = dy - 1;
-        }
+        endY = y0;
+        endX = x0;
+        direction = 0;
+        span = y0 - y1;
+        scan = ((y1 + 31) & ~63) + 32;
+        if ((y0 & 0x3f) == 0x20 && sc->prevY0 > y0)
+            endY = y0 - 1;
+        round = x0 < x1 ? span - 1 : 0;
     } else {
-        scanY = ((y0 + 31) & ~63) + 32;
-        dy = 0;
+        scan = ((y0 + 31) & ~63) + 32;
+        span = 0;
+        round = 0;
     }
-
-    if (scanY <= endY) {
-        T2KInterSectType** edgeBucket = sc->yEdgeHead + (scanY >> 6);
-        if (dy == 0) {
-            if ((y0 & 0x3f) == 0x20 && x0 != x1) {
-                for (int endIdx = 0; endIdx < 2; endIdx++) {
-                    long endpointX = x1;
-                    long flag;
-                    if (endIdx == 0) {
-                        if (x0 < x1) {
-                            endpointX = x0;
-                        }
-                        flag = 1;
-                    } else {
-                        if (x1 < x0) {
-                            endpointX = x0;
-                        }
-                        flag = 0;
-                    }
-                    InsertEdgeNode(sc, edgeBucket, (endpointX * 2) | flag);
-                }
-            }
-        } else {
-            long dxSpan = endX - startX;
-            if (sc->couldOverflowIntegerMath == 0 ||
-                (dy < 0xb504 && dxSpan < 0xb504 && -0xb504 < dxSpan)) {
-                long num = (scanY - startY) * dxSpan;
-                long posNum = num + roundBias;
-                long negNum = roundBias - num;
+    if (scan <= endY) {
+        bucket = sc->yEdgeHead + (scan >> 6);
+        if (span != 0) {
+            long run = endX - startX;
+            if (sc->couldOverflowIntegerMath && (span >= 0xb504 || run >= 0xb504 || run <= -0xb504)) {
                 do {
-                    long deltaX = (num < 0) ? -(negNum / dy) : (posNum / dy);
-                    long value = ((startX + deltaX) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    num += dxSpan * 64;
-                    negNum -= dxSpan * 64;
-                    posNum += dxSpan * 64;
-                    scanY += 64;
-                    edgeBucket++;
-                } while (scanY <= endY);
+                    long x = util_FixMul(run, util_FixDiv(scan - startY, span)) + startX;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, x, direction);
+                                        scan += 64;
+                } while (scan <= endY);
             } else {
-                long offset = scanY - startY;
+                long num = (scan - startY) * run;
+                run <<= 6;
                 do {
-                    long ratio = util_FixDiv(offset, dy);
-                    long deltaX = util_FixMul(dxSpan, ratio);
-                    long value = ((deltaX + startX) * 2) | dir;
-                    InsertEdgeNode(sc, edgeBucket, value);
-                    offset += 64;
-                    scanY += 64;
-                    edgeBucket++;
-                } while (scanY <= endY);
+                    long x;
+                    if (num < 0)
+                        x = startX - (round - num) / span;
+                    else
+                        x = (num + round) / span + startX;
+                    T2KInterSectType** head = bucket++;
+                    InsertEdgeNode(sc, head, x, direction);
+                    num += run;
+                    scan += 64;
+                } while (scan <= endY);
+            }
+        } else if ((y0 & 0x3f) == 0x20 && x0 != x1) {
+            // A horizontal edge on a sample row: one node at each end.
+            for (span = 0; span < 2; span++) {
+                long x;
+                if (span == 0) {
+                    x = x0 < x1 ? x0 : x1;
+                    direction = 1;
+                } else {
+                    x = x0 > x1 ? x0 : x1;
+                    direction = 0;
+                }
+                InsertEdgeNode(sc, bucket, x, direction);
             }
         }
     }
 
-    if (x0 != x1) {
+    if (x0 != x1)
         sc->prevX0 = x0;
-    }
-    if (y0 != y1) {
+    if (y0 != y1)
         sc->prevY0 = y0;
-    }
 }
 
 // @ 0x008c8220
