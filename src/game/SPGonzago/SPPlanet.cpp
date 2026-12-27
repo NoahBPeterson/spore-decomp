@@ -98,7 +98,7 @@ struct T12;
 struct Vec12 { T12* erase(T12*, T12*); };                                  // 0x0050f740
 struct KeyVector { void DoInsertValue(EA::ResourceMan::Key*, EA::ResourceMan::Key const&); };   // 0x004e3e10
 class cSerializerLazy { public: bool Initialize(); };                      // 0x00692850
-struct BasisM { unsigned int Save(void*); };                               // 0x006b9190
+struct BasisM { unsigned int Save(void*); unsigned int Load(void*); };                               // 0x006b9190
 struct RBTreeHead { void* FindRaw(void**, unsigned int*); };               // 0x00a057f0
 struct GlyphVec { GlyphVec& assignVec(GlyphVec const&); };                 // 0x00ac44a0
 struct Counted_s0047_8930;
@@ -8043,6 +8043,92 @@ struct TreePlacer {
                    bool isFullSize, uint* lastFruitId, void* owner);
 };
 template <class T> __forceinline const T& LargerOf(const T& a, const T& b) { return a < b ? b : a; }
+
+// ---- supporting types for 0x00b06e10 ----
+// The rotation as three rows: retail builds the identity in a temporary first and then copies it row by row.
+struct RotationRow_s00b06e10 { float x, y, z; };
+struct RotationValue_s00b06e10 {
+    RotationRow_s00b06e10 mRows[3];
+    RotationValue_s00b06e10() {}
+    __forceinline explicit RotationValue_s00b06e10(const float (&m)[3][3])
+    {
+        mRows[0].x = m[0][0]; mRows[0].y = m[0][1]; mRows[0].z = m[0][2];
+        mRows[1].x = m[1][0]; mRows[1].y = m[1][1]; mRows[1].z = m[1][2];
+        mRows[2].x = m[2][0]; mRows[2].y = m[2][1]; mRows[2].z = m[2][2];
+    }
+    RotationValue_s00b06e10& operator=(const RotationValue_s00b06e10& other)
+    {
+        mRows[0] = other.mRows[0];
+        mRows[1] = other.mRows[1];
+        mRows[2] = other.mRows[2];
+        return *this;
+    }
+};
+struct SavedTransform_s00b06e10 {
+    uint16_t                mFlags;                          // +0x00
+    uint16_t                mModificationCount;              // +0x02
+    Simulator::Vector3      mTranslation;                    // +0x04
+    float                   mScale;                          // +0x10
+    RotationValue_s00b06e10 mRotation;                       // +0x14
+
+    __forceinline SavedTransform_s00b06e10() : mFlags(0), mModificationCount(0), mTranslation(Simulator::kDefaultOffset), mScale(kOne)
+    {
+        mRotation = RotationValue_s00b06e10(Simulator::kDefaultRotation.m);
+    }
+    SavedTransform_s00b06e10(const SavedTransform_s00b06e10& other)
+        : mFlags(other.mFlags), mModificationCount(other.mModificationCount), mTranslation(other.mTranslation), mScale(other.mScale)
+    {
+        ((Simulator::Matrix3*)&mRotation)->Assign(*(const Simulator::Matrix3*)&other.mRotation);
+    }
+};
+struct TransformVector_s00b06e10 {
+    SavedTransform_s00b06e10* mpBegin;                       // +0x00
+    SavedTransform_s00b06e10* mpEnd;                         // +0x04
+    SavedTransform_s00b06e10* mpCapacity;                    // +0x08
+
+    __forceinline void clear() { erase(mpBegin, mpEnd); }
+    __forceinline SavedTransform_s00b06e10* erase(SavedTransform_s00b06e10* first, SavedTransform_s00b06e10* last)
+    {
+        ::FUN_00f339d0((::cSPTransform*)last, (::cSPTransform*)mpEnd, (::cSPTransform*)first);
+        mpEnd -= (last - first);
+        return first;
+    }
+    __forceinline void reserve(uint32_t n) { ((VVec*)this)->reserve(n); }
+    __forceinline void push_back(const SavedTransform_s00b06e10& value)
+    {
+        if (mpEnd < mpCapacity)
+            ::new (mpEnd++) SavedTransform_s00b06e10(value);
+        else
+            ((Record56Vector*)this)->DoInsertValue((::cSPTransform*)mpEnd, *(const ::cSPTransform*)&value);
+    }
+};
+struct ReadStream_s00b06e10 {
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+    virtual void v10(); virtual void v14(); virtual void v18();
+    virtual bool EndRead();                                  // +0x1c
+    virtual IAVIStream* GetIO();                             // +0x20
+};
+
+// @ 0x00b06e10
+namespace Simulator {
+// Reads a saved list of transforms: the count, then each one.
+bool Read_00b06e10(ISerializerReadStream* readStream, void* data)
+{
+    ReadStream_s00b06e10* const stream = (ReadStream_s00b06e10*)readStream;
+    TransformVector_s00b06e10* const transforms = (TransformVector_s00b06e10*)data;
+    transforms->clear();
+    uint32_t count = 0;
+    EA::IO::IStream* const countStream = stream->GetIO()->GetStream();
+    EA::IO::ReadInt32(countStream, (int32_t*)&count, 1, 0);
+    transforms->reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        SavedTransform_s00b06e10 transform;
+        ((::BasisM*)&transform)->Load(stream->GetIO()->GetStream());
+        transforms->push_back(transform);
+    }
+    return stream->EndRead();
+}
+}  // namespace Simulator
 
 // @ 0x00b07560
 // Puts a tree on the planet's surface and gives it its fruit.  A new tree is also added to the simulator's data; for
