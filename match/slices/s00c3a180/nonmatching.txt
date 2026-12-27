@@ -17,4 +17,3 @@
 #
 # Equivalence (tools/difftest/equiv.py, default inputs) was run once at the end; the
 # verdict for each function is recorded on its own row.
-00c3a2b0  631  cSPGameDataUFO::OnContextChange(): complete.  Empire/civ weapon-level pick (loaded-object id through vtable+0x4c, StarManager/Empire lookup, cCivData::GetCities + cSPSpaceCombatTuning::GetWeaponLevel), the +0x790..+0x7ac tool-handle rotation, and the context-0/1/2 x mUFOType-3/8 enableWeapon dispatch.  Diff is register allocation and branch layout across the ~750-byte body.  equiv.py: UNSUPPORTED (0/400 valid inputs; every generated `this` faults on the first field read of the large object).  flags /O2 /MD /Gy /TP /arch:SSE /fp:fast

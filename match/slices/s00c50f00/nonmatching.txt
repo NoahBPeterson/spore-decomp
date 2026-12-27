@@ -1,2 +1,1 @@
 # va  diff-bytes  reason
-00c51bb0 507 (size 646 vs 652) Update: same state machine (feedback timer, target-planet setup, completion/abort transitions); the original keeps the mission state in a callee-saved register for the whole switch and re-tests it at each edge, ours reloads the field and reorders the feedback-timer block - 6 bytes and 507 differing bytes of switch/register scheduling; equiv WEAK (248/400 inputs, 9.6% coverage, no mismatch)

@@ -2053,14 +2053,9 @@ void __stdcall drainNouns_7a40_s6b90(void* self);            // 0x00ac7a40
 class cGroundEditor {
 public:
     __forceinline void* GetContainer() { return ((cGroundEditorRes_00ac79d0*)this)->getContainer(); }
-    __forceinline void  DrainNouns(void* pContainer) { drainNouns_7a40_s6b90(pContainer); }
-};
-class cGroundEditorSource {
-public:
-    cGroundEditor* GetEditor();                                  // 0x00b3d2b0
 };
 namespace SP {
-class cBundleManager : public cGroundEditorSource {
+class cBundleManager : public cGroundEditor {
 };
 }
 class cModeOwner {
@@ -4966,9 +4961,101 @@ SP::cCivilization* SP::cGameNounManager::GetPlayerCivilization()
     return pCiv;
 }
 
+struct V_00b93c60 { __declspec(noalias) V_00b93c60* init(unsigned int count, int allocator); };   // 0x00b93c60
+extern "C" void FUN_00ad48b0(void* pVector, void* pNoun);        // 0x00ad48b0
+namespace Ns00ae6240 {
+struct IQuery0C;
+void VecT_clear_cb(void* db);                                    // 0x00ae7060
+void CollectSubsystemA(void* db, IQuery0C* noun);                // 0x00ae7080
+}
+struct VObj;
+bool CheckId(VObj* o, int a);                                    // 0x00b1e520
+
+namespace ContextTeardown {
+struct Tag {};
+template <class T> struct Iterator {
+    T** mpItem;
+    __forceinline Iterator(T** p) : mpItem(p) {}
+};
+struct CopyEnd {                                                 // what a copy returns: an iterator, through a hidden pointer
+    void* mpItem;
+    CopyEnd(void* p) : mpItem(p) {}
+    CopyEnd(const CopyEnd& other) : mpItem(other.mpItem) {}
+};
+struct UFO {
+    virtual void AddRef();
+    virtual void Release();
+    char mPad004[0x710];
+    int  mObjectState;                                           // +0x714
+};
+struct Interactable {                                            // the interface 0x0142db2a of a noun
+    virtual void  AddRef();
+    virtual void* AsInterface(uint32_t interfaceID);
+    virtual void  Release();
+    int  mPad04[3];
+    bool mbKeep;                                                 // +0x10
+};
+template <class T> struct RefVector {
+    T**      mpBegin;
+    T**      mpEnd;
+    T**      mpCapacity;
+    int      mAllocator[2];
+
+    __forceinline void Destroy()
+    {
+        T** const last = mpEnd;
+        for (T** it = mpBegin; it < last; ++it)
+            if (*it)
+                (*it)->Release();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+CopyEnd __cdecl UninitializedCopy_00ae6780(Interactable** first, Interactable** last, Interactable** dest, Tag);
+}
+extern "C" ContextTeardown::CopyEnd __cdecl UninitCopyRefs_00829110(
+    ContextTeardown::UFO** first, ContextTeardown::UFO** last, ContextTeardown::UFO** dest, ContextTeardown::Tag);
+
+namespace ContextTeardown {
+__forceinline UFO** Copy(Iterator<UFO> first, Iterator<UFO> last, Iterator<UFO> dest)
+{
+    Tag tag;
+    const CopyEnd end(UninitCopyRefs_00829110(first.mpItem, last.mpItem, dest.mpItem, tag));
+    return (UFO**)end.mpItem;
+}
+__forceinline Interactable** Copy(Iterator<Interactable> first, Iterator<Interactable> last, Iterator<Interactable> dest)
+{
+    Tag tag;
+    const CopyEnd end(UninitializedCopy_00ae6780(first.mpItem, last.mpItem, dest.mpItem, tag));
+    return (Interactable**)end.mpItem;
+}
+struct UFOs : RefVector<UFO> {
+    __forceinline UFOs(const RefVector<UFO>& other)
+    {
+        ((V_00b93c60*)this)->init((unsigned int)(other.mpEnd - other.mpBegin), (int)&other.mAllocator);
+        mpEnd = Copy(Iterator<UFO>(other.mpBegin), Iterator<UFO>(other.mpEnd), Iterator<UFO>(mpBegin));
+    }
+    __forceinline ~UFOs() { Destroy(); }
+};
+struct Interactables : RefVector<Interactable> {
+    __forceinline Interactables(const RefVector<Interactable>& other)
+    {
+        const unsigned int count = (unsigned int)(other.mpEnd - other.mpBegin);
+        mpBegin = count ? (Interactable**)operator new[](count * sizeof(Interactable*), "Simulator", 0, 0,
+            "c:\\BuildAgent\\max-spore001-spore\\CMBuild\\SporeEP1_RL\\Core\\UTFKernel\\EASTL\\include\\EASTL/allocator.h", 0xd1) : 0;
+        mpEnd = mpBegin;
+        mpCapacity = mpBegin + count;
+        mpEnd = Copy(Iterator<Interactable>(other.mpBegin), Iterator<Interactable>(other.mpEnd), Iterator<Interactable>(mpBegin));
+    }
+    __forceinline ~Interactables() { Destroy(); }
+};
+}
+
 // @ 0x00b25fe0
+// Leaving a planet: removes the nouns of the planet's context, class by class.
 void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
 {
+    using namespace ContextTeardown;
     ProcessPending();
     RemoveNounsOfType(0x018eb45e);
     RemoveNounsOfType(0x2c9cc91);
@@ -4984,21 +5071,15 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
     RemoveNounsOfType(0x403df5c);
     RemoveNounsOfType(0x61494be);
     RemoveNounsOfType(0x629bafe);
-    SP::BundleManager()->GetEditor()->DrainNouns(SP::BundleManager()->GetEditor()->GetContainer());
+    ((void(__thiscall*)(void*, void*))drainNouns_7a40_s6b90)(SP::BundleManager(), SP::BundleManager()->GetContainer());
 
-    tGameDataVector* pVector = GetGameDataVector((tVectorCreateFn)0x00cd7d10, (tVectorClearFn)0x00d3d420,
-                                                 (tVectorAddFn)0x00ad48b0, (tVectorMatchFn)0x00b1e500,
-                                                 0x018ebadc);
-    tNounVector local;
-    local.mpBegin = pVector->mpBegin;
-    local.mpEnd = pVector->mpEnd;
-    local.mpCapacity = pVector->mpEnd;
-    local.mPad0c = 0;
-    local.mPad10 = 0;
-    for (cGameData_s00b2_5c30** pp = local.mpBegin; pp != local.mpEnd; ++pp) {
-        int32_t state = (*pp)->mObjectState;
-        if (state != 0 && state != 8 && state != 3)
-            SP::DestroyUFO(*pp, 0);
+    UFOs ufos(*(const RefVector<UFO>*)&GetGameDataVector(
+        (tVectorCreateFn)&CreateGameDataVector, (tVectorClearFn)&Fn_00d3d420, (tVectorAddFn)&FUN_00ad48b0,
+        (tVectorMatchFn)&IsGameDataType, 0x018ebadc)->mpBegin);
+    for (UFO** it = ufos.mpBegin; it != ufos.mpEnd; ++it) {
+        UFO* const ufo = *it;
+        if (ufo->mObjectState != 0 && ufo->mObjectState != 8 && ufo->mObjectState != 3)
+            SP::DestroyUFO((cGameData_s00b2_5c30*)ufo, 0);
     }
     RemoveNounsOfType(0x2dd8c42);
     RemoveNounsOfType(0x4e3fab5);
@@ -5007,6 +5088,16 @@ void cGameNounManager_s00b2_5c30::FUN_00b25fe0()
     RemoveNounsOfType(0x018c43e8);
     RemoveNounsOfType(0x018eb4b7);
     FUN_00b25ee0();
+
+    Interactables interactables(*(const RefVector<Interactable>*)&GetGameDataVector(
+        (tVectorCreateFn)&CreateGameDataVector, (tVectorClearFn)&Ns00ae6240::VecT_clear_cb,
+        (tVectorAddFn)&Ns00ae6240::CollectSubsystemA, (tVectorMatchFn)&CheckId, 0x0142db2a)->mpBegin);
+    for (Interactable** it = interactables.mpBegin; it != interactables.mpEnd; ++it) {
+        if (!(*it)->mbKeep)
+            RemoveNoun((cGameData_s00b2_5c30*)(*it)->AsInterface(0x017f243b));
+    }
+    RemoveNounsOfType(0x018eb641);
+    RemoveNounsOfType(0x36be27e);
 }
 
 // @ 0x00b262c0

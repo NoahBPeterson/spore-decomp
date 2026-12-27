@@ -21,6 +21,7 @@ struct cCivilization_s00be_f8f0 {         // SPGonzago/SmallFunctions.cpp
 };
 struct cCivilization_s00bf_1ba0 {         // SPGonzago/_at_00bf0000.cpp
     void FUN_00bf1f40(void*);             // 0x00bf1f40
+    float FUN_00bf2170(int specialty, int index);   // 0x00bf2170, what a vehicle costs
 };
 
 #endif

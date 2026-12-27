@@ -10818,10 +10818,13 @@ void VPlanet::FUN_00c719d0(int mode)
     SetFlags_s00c719d0(mField1BC, 4);
     if (handled) return;
     if (mode != 0 && mode != 3) {
-        if (!(*(VisibleModelRef_s00c719d0*)&mp18c)) {
+        cVisibleModel_s00c719d0* const previous = (*(VisibleModelRef_s00c719d0*)&mp18c);
+        if (!previous) {
             ((RefSlot_s00c709d0*)&(*(VisibleModelRef_s00c719d0*)&mp18c))->FUN_00c70110(((NounMgr_s00c709d0*)::SP::NounManager())->FUN_00c716d0());
             (*(VisibleModelRef_s00c719d0*)&mp18c)->SetTransformOwner(v2c());
-            (*(VisibleModelRef_s00c719d0*)&mp18c)->mPlanet.assign((O_00c70110*)this);
+            cVisibleModel_s00c719d0* const model = (*(VisibleModelRef_s00c719d0*)&mp18c);
+            model->mPlanet.assign((O_00c70110*)this);
+            if (previous && previous != model) previous->Release();
         }
     } else if ((*(VisibleModelRef_s00c719d0*)&mp18c)) {
         ::SP::NounManager()->RemoveNoun((SP::cGameData*)&(*(VisibleModelRef_s00c719d0*)&mp18c)->mGameData);
@@ -11272,31 +11275,82 @@ void* CPlanet::ctor_00c725a0()
     return self;
 }
 
+// The rotation of the planet model: quaternions kept as an axis part and a scalar part.
+struct Axis_s00c72770 {
+    float x, y, z;
+    Axis_s00c72770(float ax, float ay, float az) : x(ax), y(ay), z(az) {}
+    Axis_s00c72770(const Axis_s00c72770& a) : x(a.x), y(a.y), z(a.z) {}
+};
+struct Orientation_s00c72770 {
+    float x, y, z, w;
+    Orientation_s00c72770(float ax, float ay, float az, float aw) : x(ax), y(ay), z(az), w(aw) {}
+    Orientation_s00c72770(const Axis_s00c72770& a, float aw) : x(a.x), y(a.y), z(a.z), w(aw) {}
+};
+static __forceinline Axis_s00c72770 ScaledBy(const Axis_s00c72770& a, const float& s) { return Axis_s00c72770(s * a.x, s * a.y, s * a.z); }
+static __forceinline Axis_s00c72770 Times(float s, const Axis_s00c72770& a) { return Axis_s00c72770(s * a.x, s * a.y, s * a.z); }
+static __forceinline Axis_s00c72770 SumOf(const Axis_s00c72770& a, const Axis_s00c72770& b)
+{
+    Axis_s00c72770 sum(a);
+    sum.x += b.x;
+    sum.y += b.y;
+    sum.z += b.z;
+    return sum;
+}
+static __forceinline Axis_s00c72770 CrossOf(const Axis_s00c72770& a, const Axis_s00c72770& b)
+{
+    return Axis_s00c72770(b.z * a.y - b.y * a.z, b.x * a.z - b.z * a.x, b.y * a.x - b.x * a.y);
+}
+static __forceinline float DotOf(const Axis_s00c72770& a, const Axis_s00c72770& b)
+{
+    float sum = a.y * b.y;
+    sum += a.z * b.z;
+    sum += a.x * b.x;
+    return sum;
+}
+static __forceinline Orientation_s00c72770 ProductOf(const Orientation_s00c72770& a, const Orientation_s00c72770& b)
+{
+    const Axis_s00c72770 av(a.x, a.y, a.z);
+    const Axis_s00c72770 bv(b.x, b.y, b.z);
+    const Axis_s00c72770 cross = CrossOf(av, bv);
+    const Axis_s00c72770 v = SumOf(SumOf(Times(a.w, bv), ScaledBy(av, b.w)), cross);
+    return Orientation_s00c72770(v.x, v.y, v.z, b.w * a.w - DotOf(av, bv));
+}
+static __forceinline Orientation_s00c72770 TurnAround(const Axis_s00c72770& axis, float angle)
+{
+    const float s = sinf(angle * 0.5f);
+    const float c = cosf(angle * 0.5f);
+    return Orientation_s00c72770(axis.x * s, axis.y * s, axis.z * s, c);
+}
+static __forceinline Orientation_s00c72770 NormalizedOf(const Orientation_s00c72770& q)
+{
+    const float s = 1.0f / sqrtf(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
+    return Orientation_s00c72770(ScaledBy((const Axis_s00c72770&)q, s), q.w * s);
+}
+struct Oriented_s00c72770 {                                                  // how the planet's own vtable is called here
+    virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c(); virtual void v10(); virtual void v14();
+    virtual void v18(); virtual void v1c(); virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+    virtual const Orientation_s00c72770& GetOrientation();                   // +0x30
+    virtual void v34(); virtual void v38();
+    virtual void SetOrientation(const Orientation_s00c72770& q);             // +0x3c
+};
+struct SimManager_s00c72770 { uint32_t mPad00[5]; float mTimeScale; };       // +0x14
+static __forceinline float RotationPeriodOf(const PlanetData_s00c71bf0* data) { return data ? data->mA8 : 1.0f; }
+
 // @ 0x00c72770
 void CPlanet::FUN_00c72770(float f)
 {
-    PlanetData_s00c71bf0* pd = mpPlanet;
-    if (pd == 0 || pd->mField98 != 0) {
-        ((void(__thiscall*)(void*, void*))(*(void***)this)[0x3c / 4])(this, &g_015787fc);
+    const PlanetData_s00c71bf0* const data = mpPlanet;
+    Oriented_s00c72770* const self = (Oriented_s00c72770*)this;
+    const bool rotates = data && !data->mField98;
+    if (!rotates) {
+        self->SetOrientation((const Orientation_s00c72770&)g_015787fc);
         return;
     }
-    float angle = ((f / pd->mA8) * g_016944e0) *
-                  (*(float*)((char*)g_bgSimManager_016dda8c + 0x14)) * g_floatEpsilon;
-    float s = sinf(angle);
-    float c = cosf(angle);
-    float t1 = pd->m9C * s;
-    float t2 = pd->mA0 * s;
-    float t3 = pd->mA4 * s;
-    float* q = ((float*(__thiscall*)(void*))(*(void***)this)[0x30 / 4])(this);
-    float qx = q[0], qy = q[1], qz = q[2], qw = q[3];
-    float f10 = (qx * c + qw * t1) + (qz * t2 - qy * t3);
-    float fc  = (qy * c + qw * t2) + (qx * t3 - qz * t1);
-    float f8  = (qz * c + qw * t3) + (qy * t1 - qx * t2);
-    float f4  = qw * c - ((qy * t2 + qz * t3) + qx * t1);
-    float r = 1.0f / sqrtf((((f4 * f4 + f10 * f10) + fc * fc) + f8 * f8));
-    Quat4_s00c71bf0 out;
-    out.x = r * f10; out.y = r * fc; out.z = r * f8; out.w = r * f4;
-    ((void(__thiscall*)(void*, void*))(*(void***)this)[0x3c / 4])(this, &out);
+
+    float turn = f / RotationPeriodOf(data);
+    turn *= g_016944e0;
+    const float angle = turn * ((const SimManager_s00c72770*)g_bgSimManager_016dda8c)->mTimeScale;
+    self->SetOrientation(NormalizedOf(ProductOf(TurnAround((const Axis_s00c72770&)data->m9C, angle), self->GetOrientation())));
 }
 
 // @ 0x00c729b0

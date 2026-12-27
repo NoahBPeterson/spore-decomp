@@ -62,3 +62,4 @@
 ../src/game/SPGonzago/SPNest.cpp  ?EnsureProfiles@HerdProfiles_s00c6e120@SP@@QAEEI@Z  00c6e120  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?FUN_00c6e4f0@HerdUpkeep_s00c6e4f0@SP@@QAEXXZ  00c6e4f0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/SPNest.cpp  ?Update@cEgg_s00c6_a550@SP@@QAEXH@Z  00c6b040  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPNest.cpp  ?Shutdown@cHerd_s00c6_b660@SP@@QAEXXZ  00c6c8c0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

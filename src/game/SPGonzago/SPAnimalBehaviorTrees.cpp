@@ -1614,9 +1614,6 @@ struct cHoldingState_s00d7_d370 {
 
 }
 namespace SP {
-struct cPlanetModel_s00d7_d540 {
-    __forceinline void DirectionToSurfacePosition(float* pOut, const float* pDirection) { PlanetDirectionToSurface(this, pOut, pDirection); }   // 0x00b815a0
-};
 
 }
 namespace SP {
@@ -3124,10 +3121,6 @@ extern "C" void  __cdecl FUN_00b54300(void* bundleA, void* obj);     // 0x00b543
 
 
 bool  __fastcall FUN_00c8e870(::Tribe* p);            // 0x00c8e870
-class cPlanetModel_s00d8_5ad0 {
-public:
-    Vec3Pod* __thiscall MakeRandomWorldPosition(Vec3Pod* out, const Vec3Pod* pos, float near, float range);  // 0x00b81780 (cPlanetModel::MakeRandomWorldPosition)
-};
 class cMatrix3 {
 public:
     __forceinline void Assign(const void* src) { ((::rw::math::fpu::Matrix33Template<float, 0>*)this)->Assign(*(const ::rw::math::fpu::Matrix33Template<float, 0>*)src); }
@@ -6032,10 +6025,6 @@ public:
 };
 }
 namespace SP {
-class cPlanetModel_s00d8_9430 {
-public:
-    __forceinline const cSPVector3* DirectionToSurfacePosition(cSPVector3* out, const cSPVector3* p) { return PlanetDirectionToSurface(this, out, p); }   // 0x00b815a0
-};
 }
 namespace SP {
 
@@ -10059,45 +10048,54 @@ void __cdecl ManageInteractiveOrnamentEventSFX(int* pEvent, uint8_t* pObject)
 }
 }  // namespace SP
 
-// @ 0x00d7d540
 #pragma float_control(precise, off, push)   // retail inlines fsqrt (the file's /fp:fast); keeps it so when built without that flag
+#include "SPGonzago/VectorOperators.h"
+
+// 0x00436ce0: a header inline that retail keeps out of line; cl still sees that it only reads the vector passed in.
+inline __declspec(noinline) cSPVector3* __cdecl Vector3_Normalize(cSPVector3* out, const cSPVector3* in)
+{
+    const float length = sqrtf(in->x * in->x + in->y * in->y + in->z * in->z);
+    out->x = in->x / length;
+    out->y = in->y / length;
+    out->z = in->z / length;
+    return out;
+}
+
 namespace SP {
+typedef ::rw::math::fpu::Vector3Template<float, 0> Vector3Base;
+typedef ::rw::math::fpu::Vector3Value Vector3Value;
+inline Vector3Value VectorDifference(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x - b.x, a.y - b.y, a.z - b.z); }
+inline Vector3Value VectorSum(const Vector3Base& a, const Vector3Base& b) { return Vector3Value(a.x + b.x, a.y + b.y, a.z + b.z); }
+inline Vector3Value VectorScaled(const Vector3Base& v, float scale) { return Vector3Value(v.x * scale, v.y * scale, v.z * scale); }
+inline float VectorMagnitude(const Vector3Base& v)
+{
+    float lengthSquared = v.y * v.y;
+    lengthSquared += v.z * v.z;
+    lengthSquared += v.x * v.x;
+    return sqrtf(lengthSquared);
+}
+inline const float& SmallerOf(const float& a, const float& b) { return b < a ? b : a; }
+
+// Sends the creature towards pTo, but no further from pFrom than pFrom's radius plus fDistance.
+// @ 0x00d7d540
 void StayBetween(cCreatureBase_s00d7_d370* pCreature, float fDistance, ::cSpatialObject* pFrom, ::cSpatialObject* pTo)
 {
     if (!pCreature || !pFrom || !pTo)
         return;
 
-    Vector3* pFromPos = pFrom->v2c();
-    Vector3* pToPos = pTo->v2c();
-    ::cSPVector3 diff;
-    diff.x = pToPos->x - pFromPos->x;
-    diff.y = pToPos->y - pFromPos->y;
-    diff.z = pToPos->z - pFromPos->z;
-    float fLength = (float)sqrt((double)(diff.x * diff.x + diff.y * diff.y + diff.z * diff.z));
-    float fReach = pFrom->v74() + fDistance;
-    float fStep = fReach > fLength ? fLength : fReach;
+    const Vector3Base& from = *(const Vector3Base*)pFrom->v2c();
+    const ::cSPVector3 offset = VectorDifference(*(const Vector3Base*)pTo->v2c(), from);
+    float length = VectorMagnitude(offset);
+    float step = SmallerOf(pFrom->v74() + fDistance, length);
 
-    float vTarget[3];
-    if (fStep > g_kZero) {
-        ::cSPVector3 dir;
-        ::cSPVector3* pDir = ::Vector3_Normalize(&dir, &diff);
-        float sx = pDir->x * fStep;
-        float sy = pDir->y * fStep;
-        float sz = pDir->z * fStep;
-        Vector3* pStart = pFrom->v2c();
-        vTarget[0] = pStart->x + sx;
-        vTarget[1] = pStart->y + sy;
-        vTarget[2] = pStart->z + sz;
-    } else {
-        Vector3* pEnd = pTo->v2c();
-        vTarget[0] = pEnd->x;
-        vTarget[1] = pEnd->y;
-        vTarget[2] = pEnd->z;
-    }
+    ::cSPVector3 direction;
+    ::cSPVector3 target = step > g_kZero
+        ? VectorSum(*(const Vector3Base*)pFrom->v2c(), VectorScaled(*::Vector3_Normalize(&direction, &offset), step))
+        : Vector3Value(*(const Vector3Base*)pTo->v2c());
 
-    float vSurface[3];
-    ((cPlanetModel_s00d7_d540*)::SP::PlanetModel())->DirectionToSurfacePosition(vSurface, vTarget);
-    pCreature->MoveToPointAtSpeed(2, vSurface, 1.0f, 2.0f);
+    ::cSPVector3 surface;
+    ((const cPlanetModel_s00b8_15a0__match*)PlanetModel())->DirectionToSurfacePosition(&surface, &target);
+    pCreature->MoveToPointAtSpeed(2, &surface.x, 1.0f, g_f1470f1c);
 }
 }  // namespace SP
 #pragma float_control(pop)
@@ -17188,95 +17186,80 @@ bool STARTLED_RESPONSE_Activate(cSPCreatureBase* pCreature, int nUnused1, int nU
     return false;
 }
 
+// RandomRange (0x00572a10) with double bounds, inlined.
+static inline double RandomLoungeTime(double lo, double hi)
+{
+    const double r = SP::sMathRandom.RandomDoubleUniform();
+    const double d = lo + (hi - lo) * r;
+    if (d >= hi)
+        return hi;
+    if (lo > d)
+        return lo;
+    return d;
+}
+typedef bool (::cAgentOrderManager::*SourceAtEndFn)();
+
 // @ 0x00d8d820
 bool LOUNGE_memory_block::JoinGroup(cSPCreatureBase_s00d8_d820* creature, LoungeGroup* group)
 {
-    OrderMgr* om = creature->mpOrder;
-    om->SetSelection(group, creature, this, 0);
-    if (om->IsSourceAtEnd()) {
-        GameData* gd = creature->FUN_00c04590();
-        void* v6 = gd->mpF0;
-        GameData* gd2 = creature->FUN_00c04590();
-        void* v14 = gd2->mp88;
-        SpeciesMgr_s00d8_d820* sm = (SpeciesMgr_s00d8_d820*)((void*)::SP::GetSpeciesManagerInstance());
-        Archetype_s00d8_d820* arch = sm->GetSpeciesArchetype(v14, v6);
-        if (arch == 0)
-            arch = creature->FUN_00c0c1a0();
-        float scale = arch ? arch->m384 : gOneF_13f08e4;
-        Loco_s00d8_d820* loco = &creature->mLoco;
-        float localZ = 0.0f;
-        float rf = loco->Slot74() * scale;
-        float dist = sqrtf(group->mInt18 * rf * rf);
-        float3 pos = *loco->Slot2c();
-        GameData* gd3 = creature->FUN_00c04590();
-        float3 p2;
-        int indx;
+    creature->mpOrder->SetSelection(group, creature, this, 0);
+    if ((((::cAgentOrderManager*)creature->mpOrder)->*(SourceAtEndFn)&::cAgentOrderManager::IsSourceAtEnd)()) {
+        // A new group: size it by the species' spacing and place it.
+        const Archetype_s00d8_d820* archetype = ((SpeciesMgr_s00d8_d820*)::SP::GetSpeciesManagerInstance())->GetSpeciesArchetype(
+            ((GameData*)((::COps_s00c0_4590*)creature)->FUN_00c04590())->mp88, ((GameData*)((::COps_s00c0_4590*)creature)->FUN_00c04590())->mpF0);
+        if (archetype == 0)
+            archetype = creature->FUN_00c0c1a0();
+        const float scale = archetype != 0 ? archetype->m384 : gOneF_13f08e4;
+
+        Loco_s00d8_d820* const loco = &creature->mLoco;
+        float distance = 0.0f;
+        const float spacing = loco->Slot74() * scale;
+        float radius = sqrtf(group->mInt18 * spacing * spacing);
+        ::cSPVector3 position(*loco->Slot2c());
+        GameData* const herd = (GameData*)((::COps_s00c0_4590*)creature)->FUN_00c04590();
+        int location;
         if (group->mTag == 0x4472a59) {
-            p2 = *loco->Slot2c();
-            indx = gd3->FUN_00c6b8e0(dist, &p2);
-            if (indx == -1)
+            position = *(const ::cSPVector3*)loco->Slot2c();
+            location = herd->FUN_00c6b8e0(radius, &position);
+            if (location == -1)
                 return false;
-        } else {
-            p2 = *gd3->GetPosition();
-            void* g160 = gd3->mp160;
-            indx = -1;
-            if (g160 != 0) {
-                float a1 = loco->Slot74();
-                float a2 = ((Loco_s00d8_d820*)((char*)g160 + 0x34))->Slot74();
-                localZ = a2 + a1;
-                float rf1 = loco->Slot74() * scale;
-                dist = sqrtf(localZ * localZ + group->mInt18 * rf1 * rf1);
+        }
+        else {
+            position = *(const ::cSPVector3*)herd->GetPosition();
+            location = -1;
+            if (char* const nest = (char*)herd->mp160) {
+                Loco_s00d8_d820* const nestLoco = (Loco_s00d8_d820*)(nest + 0x34);
+                const float ownRadius = loco->Slot74();
+                distance = nestLoco->Slot74() + ownRadius;
+                const float outer = loco->Slot74() * scale;
+                radius = sqrtf(group->mInt18 * outer * outer + distance * distance);
             }
         }
-        group->SetWord(3, indx);
-        group->Set3(0, &p2);
-        group->FUN_00bc9bc0(4, dist);
-        group->FUN_00bc9bc0(5, localZ);
+        group->SetWord(3, location);
+        group->Set3(0, &position);
+        group->FUN_00bc9bc0(4, radius);
+        group->FUN_00bc9bc0(5, distance);
         group->mpCallback = &FUN_00d88c10;
-        GameData* gd4 = creature->FUN_00c04590();
-        void* old = group->mpRef;
-        if (gd4 != old) {
-            if (gd4) gd4->AddRef();
-            group->mpRef = gd4;
-            if (old) ((VtGrp*)old)->Release();
-        }
+        *(EA::AutoRefCount<GameData>*)&group->mpRef = (GameData*)((::COps_s00c0_4590*)creature)->FUN_00c04590();
     }
-    float f4 = group->Get(4);
-    float f5 = group->Get(5);
-    void* u = group->At(0);
-    float total = f4 + f5;
-    float3 tmp;
-    PlanetObj* pm = ((PlanetObj* (__cdecl*)(const float3*, ...))::SP::PlanetModel)(&tmp, u, f5, total);
-    pm->MakeRandomWorldPosition(&tmp, u, f5, total);
-    GameData* gd5 = creature->FUN_00c04590();
-    if (gd5->m15c == 8) {
-        float3 a;
-        PlanetObj* pm2 = ((PlanetObj* (__cdecl*)(const float3*, ...))::SP::PlanetModel)(&a, &tmp);
-        float3* v = pm2->FUN_00b81630(&a, &tmp);
-        mMyPosition.x = v->x;
-        mMyPosition.y = v->y;
-        mMyPosition.z = v->z;
-    } else {
-        mMyPosition.x = tmp.x;
-        mMyPosition.y = tmp.y;
-        mMyPosition.z = tmp.z;
+
+    // Pick a spot in the group's ring.
+    const float range = group->Get(4);
+    const float inner = group->Get(5);
+    float* const centre = group->At(0);
+    ::cSPVector3 spot;
+    ((PlanetObj*)::SP::PlanetModel())->MakeRandomWorldPosition(&spot, centre, inner, range + inner);
+    if (((GameData*)((::COps_s00c0_4590*)creature)->FUN_00c04590())->m15c == 8) {
+        ::cSPVector3 surface;
+        (::cSPVector3&)mMyPosition = *(const ::cSPVector3*)((PlanetObj*)::SP::PlanetModel())->FUN_00b81630(&surface, &spot);
     }
+    else
+        (::cSPVector3&)mMyPosition = spot;
     mState = 0;
-    Archetype_s00d8_d820* alt2 = creature->FUN_00c0c1a0();
-    float f;
-    if (alt2 == 0) {
-        double rnd = SP::sMathRandom.RandomDoubleUniform();
-        double v = (rnd + gOneD_13f1688) * gSixtyD_140eb98;
-        if (v >= gOneTwentyD_147c088)
-            f = gOneTwentyD_147c088;
-        else if (v >= gSixtyD_140eb98)
-            f = v;
-        else
-            f = gSixtyD_140eb98;
-    } else {
-        f = RandomRange(alt2->m37c, alt2->m380);
-    }
-    ((Stimuli*)(om + 8))->Add(0x40000000, 0, f, 0);
+
+    const Archetype_s00d8_d820* const kind = creature->FUN_00c0c1a0();
+    const float time = kind != 0 ? RandomRange(kind->m37c, kind->m380) : (float)RandomLoungeTime(60.0, 120.0);
+    ((Stimuli*)(creature->mpOrder + 8))->Add(0x40000000, 0, time, 0);
     return true;
 }
 

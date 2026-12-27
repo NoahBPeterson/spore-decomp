@@ -13,6 +13,7 @@ namespace SP {
 class cCivilization_s00be_eb70 {          // SPGonzago/SPCivilization.cpp
 public:
     void* GetSpeciesProfile();            // 0x00bef950
+    void SpendMoney(float amount);        // 0x00bef710
 };
 }
 

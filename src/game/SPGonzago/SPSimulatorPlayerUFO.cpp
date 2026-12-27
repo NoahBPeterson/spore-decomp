@@ -449,7 +449,6 @@ extern const float kRealOne;         // 0x01485720 1.0f
 extern const float kRealZero;        // 0x01485378 0.0f
 extern "C" float g_1488874;          // 0x01488874 0.1f
 extern const float kDirEps;          // 0x014950e4
-extern float const g_13ec4b8;        // 0x013ec4b8
 extern const float kFive;            // 0x01486110
 extern const float kThousand;        // 0x013ec5b4
 extern const float g_13ec4d0;         // 0x013ec4d0
@@ -489,31 +488,31 @@ public:
     void*  __thiscall FUN_005c65e0();                              // 0x005c65e0 cCivData::GetCities
     void*  __thiscall FUN_00f67d90();                              // 0x00f67d90 GetCurrentTerrainSphere
     __forceinline void FUN_00c77bf0(uint32_t key) { ((SP::cPlayer_s00c7_7380*)this)->HasFlagOrInsert(key); }                  // 0x00c77bf0
-    __forceinline void FUN_00b5cde0(uint32_t key) { ((cSelf_s00fd_cd40*)this)->f(key); }                  // 0x00b5cde0
     __forceinline void FUN_01017000() { ((tHost_s0101_7000*)this)->FUN_01017000(); }   // 0x01017000
-    __forceinline void FUN_010170e0() { ((cSPCameraControllerSolarSystem*)this)->FUN_010170e0(); }   // 0x010170e0
 };
 __declspec(noinline) void* __thiscall tHost::FUN_00f67d90() { return ((SP::cTerrainEditor*)this)->GetCurrentTerrainSphere(); }
 #define VFN(obj, off) (*(void**)((char*)(*(void**)obj) + (off)))
+struct tUFOQuaternion {
+    float x, y, z, w;
+    tUFOQuaternion() {}
+    tUFOQuaternion(float px, float py, float pz, float pw) : x(px), y(py), z(pz), w(pw) {}
+    tUFOQuaternion(const tUFOQuaternion& q) : x(q.x), y(q.y), z(q.z), w(q.w) {}
+};
 class cSPGameDataUFO {
 public:
     uint8_t mPad000[0x5ec];   // +0x000
     float   mf5ec;            // +0x5ec
     uint8_t mPad5f0[0x04];    // +0x5f0
-    float   mf5f4;            // +0x5f4 facing x
-    float   mf5f8;            // +0x5f8 facing y
-    float   mf5fc;            // +0x5fc facing z
+    cSPVector3 mFacing;       // +0x5f4
     uint8_t mPad600[0x04];    // +0x600
     float   mf604;            // +0x604
     uint8_t mPad608[0x04];    // +0x608
-    float   mf60c;            // +0x60c
-    float   mf610;            // +0x610
-    float   mf614;            // +0x614
+    cSPVector3 mv60c;         // +0x60c
     uint8_t mPad618[0x30];    // +0x618
     SP::cSPTimer mTimer648;   // +0x648
     SP::cSPTimer mTimer668;   // +0x668
     uint8_t mPad688[0xa8];    // +0x688
-    float   mf730[4];         // +0x730 quaternion
+    tUFOQuaternion mOrientation;  // +0x730
     uint8_t mPad740[0x08];    // +0x740
     public: void PopToDestination();  // 0x00c37e60
     public: void SetDestinationFromCities(int);  // 0x00c3c360
@@ -2043,90 +2042,144 @@ void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::FUN_00ffd280()
     }
 }
 
+// ---- helpers of cSPSimulatorPlayerUFO::InitForPlanet
+struct IUFOViewModes {              // what the state manager returns: the current mode, asked for its cameras
+    virtual void v00();   virtual void v04();   virtual void v08();
+    virtual void* AsInterface(uint32_t id);               // +0x0c
+};
+struct IUFOStateManager {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();
+    virtual IUFOViewModes* GetCurrentMode();              // +0x38
+};
+struct IUFOApp {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual void v30();   virtual void v34();   virtual void v38();   virtual void v3c();
+    virtual void v40();   virtual void v44();   virtual void v48();   virtual void v4c();
+    virtual IUFOStateManager* GetStateManager();          // +0x50
+};
+struct IUFOActivePlanet {
+    virtual void v00();   virtual void v04();   virtual void v08();   virtual void v0c();
+    virtual void v10();   virtual void v14();   virtual void v18();   virtual void v1c();
+    virtual void v20();   virtual void v24();   virtual void v28();   virtual void v2c();
+    virtual const tUFOQuaternion* GetOrientation();       // +0x30
+};
+struct cPlanetCameraView {          // interface 0x303154cc of the current mode
+    uint8_t mPad00[0x68];     // +0x00
+    float   mSpherical[3];    // +0x68 radius, azimuth, polar angle of the camera target
+};
+static __forceinline IUFOViewModes* CurrentViewModes()
+{
+    return ((IUFOApp*)SP::App())->GetStateManager()->GetCurrentMode();
+}
+// The sums are written one term at a time: that fixes the order cl adds the squares in.
+static __forceinline float LengthSquaredYXWZ(const tUFOQuaternion& q)
+{
+    float sum = q.y * q.y;
+    sum += q.x * q.x;
+    sum += q.w * q.w;
+    sum += q.z * q.z;
+    return sum;
+}
+static __forceinline float SafeLengthZYX(const cSPVector3& v)
+{
+    float sum = v.z * v.z;
+    sum += v.y * v.y;
+    sum += v.x * v.x;
+    return sqrtf(sum + 1e-8f);
+}
+static __forceinline tUFOQuaternion InverseOf(const tUFOQuaternion& source)
+{
+    const tUFOQuaternion q = source;
+    const float scale = 1.0f / LengthSquaredYXWZ(q);
+    return tUFOQuaternion(-(q.x * scale), -(q.y * scale), -(q.z * scale), q.w * scale);
+}
+static __forceinline cSPVector3 SafeNormalized(cSPVector3 v)
+{
+    const float scale = 1.0f / SafeLengthZYX(v);
+    v.x *= scale;
+    v.y *= scale;
+    v.z *= scale;
+    return v;
+}
+static __forceinline cSPVector3 CrossOf(const cSPVector3& a, const cSPVector3& b)
+{
+    return cSPVector3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x);
+}
+// The same product, returned in the copy of `b`.
+static __forceinline cSPVector3 CrossInPlace(const cSPVector3& a, cSPVector3 b)
+{
+    const float x = a.y * b.z - a.z * b.y;
+    const float y = a.z * b.x - a.x * b.z;
+    b.z = a.x * b.y - a.y * b.x;
+    b.x = x;
+    b.y = y;
+    return b;
+}
+// The two callees return their value through a pointer to the caller's temporary.
+static __forceinline const cSPVector3& RotatedBy(cSPVector3& out, const cSPVector3& v, const tUFOQuaternion& q)
+{
+    return *(const cSPVector3*)FUN_0059aed0(&out, &v, &q);
+}
+static __forceinline const tUFOQuaternion& OrientationOf(tUFOQuaternion& out, const cSPVector3& facing, const cSPVector3& up)
+{
+    return *(const tUFOQuaternion*)QuaternionFromFacingAndUp_0069b600(&out, &facing, &up);
+}
+static __forceinline void CopyComponents(cSPVector3& to, const cSPVector3& from)
+{
+    to.x = from.x;
+    to.y = from.y;
+    to.z = from.z;
+}
+
 // @ 0x00ffd390
+// Puts the UFO above the point of the active planet the camera looks at.
 void __thiscall cSPSimulatorPlayerUFO_s00ff_d220::InitForPlanet()
 {
-    float vUp[3];
-    float vPos[3];
-    float vConj[4];
-    float vRes[3];
-    float vFacing[3];
-    float vQuat[4];
+    cSPVector3 up(1.0f, 1.0f, 0.0f);
 
-    vUp[0] = kRealOne;
-    vUp[1] = kRealOne;
-    vUp[2] = 0.0f;
+    IUFOViewModes* const modes = CurrentViewModes();
+    if (modes != 0) {
+        const cPlanetCameraView* const view = (const cPlanetCameraView*)modes->AsInterface(0x303154cc);
+        if (view != 0) {
+            cSPVector3 position;
+            FUN_010424c0(&position.x, view->mSpherical);
 
-    tHost* pApp = (tHost*)SP::App();
-    tHost* pA = (tHost*)((void*(__thiscall*)(void*))VFN(pApp, 0x50))(pApp);
-    void* pB = ((void*(__thiscall*)(void*))VFN(pA, 0x38))(pA);
-    if (pB != 0) {
-        void* pC = ((void*(__thiscall*)(void*, uint32_t))VFN(pB, 0x0c))(pB, 0x303154cc);
-        if (pC != 0) {
-            FUN_010424c0(vPos, (const float*)((char*)pC + 0x68));
-
-            void* pPlanet = SP::GetActivePlanet();
-            void* pQuat = ((void*(__thiscall*)(void*))VFN(pPlanet, 0x30))(pPlanet);
-            float q0 = *(float*)((char*)pQuat + 0x00);
-            float q1 = *(float*)((char*)pQuat + 0x04);
-            float q2 = *(float*)((char*)pQuat + 0x08);
-            float q3 = *(float*)((char*)pQuat + 0x0c);
-            float fInv = kRealOne / (q3 * q3 + q2 * q2 + q1 * q1 + q0 * q0);
-            vConj[3] = q3 * fInv;
-            vConj[1] = -(q1 * fInv);
-            vConj[2] = -(q2 * fInv);
-            vConj[0] = -(q0 * fInv);
-            FUN_0059aed0(vRes, vPos, vConj);
-            if (sqrtf(vRes[0] * vRes[0] + vRes[1] * vRes[1] + vRes[2] * vRes[2]) > kDirEps) {
-                vUp[0] = vRes[0];
-                vUp[1] = vRes[1];
-                vUp[2] = vRes[2];
-            }
+            const tUFOQuaternion& planetOrientation = *((IUFOActivePlanet*)SP::GetActivePlanet())->GetOrientation();
+            cSPVector3 rotated;
+            CopyComponents(position, RotatedBy(rotated, position, InverseOf(planetOrientation)));
+            if (sqrtf(position.x * position.x + position.y * position.y + position.z * position.z) > kDirEps)
+                up = position;
         }
     }
 
-    float fNorm = kRealOne / sqrtf(vUp[0] * vUp[0] + vUp[1] * vUp[1] + vUp[2] * vUp[2] + g_13ec4b8);
-    vUp[0] = fNorm * vUp[0];
-    vUp[1] = vUp[1] * fNorm;
-    vUp[2] = vUp[2] * fNorm;
+    up = SafeNormalized(up);
+    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(&up.x, 0, 1, 0, 0);
 
-    ((SP::cSPSimulatorPlayerUFO_s00ff_c230*)this)->SetPlanetDestination(vUp, 0, 1, 0, 0);
+    const cSPVector3 facing = CrossOf(up, CrossInPlace(cSPVector3(kFwdX, kFwdY, kFwdZ), up));
+    {
+        tUFOQuaternion orientation;
+        cSPGameDataUFO* const ufo = (cSPGameDataUFO*)mpGameDataUFO;
+        ufo->mOrientation = OrientationOf(orientation, facing, up);
+    }
+    ((cSPGameDataUFO*)mpGameDataUFO)->mFacing = facing;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mTimer648.Restart();
+    ((cSPGameDataUFO*)mpGameDataUFO)->mf604 = 0.0f;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mf5ec = 0.0f;
+    ((cSPGameDataUFO*)mpGameDataUFO)->mTimer668.Reset();
+    ((cSPGameDataUFO*)mpGameDataUFO)->mv60c = *(const cSPVector3*)g_vecA;
 
-    float f0 = vUp[2] * kFwdY - vUp[1] * kFwdZ;
-    float f1 = kFwdZ * vUp[0] - vUp[2] * kFwdX;
-    float f2 = vUp[1] * kFwdX - kFwdY * vUp[0];
-    vFacing[0] = f2 * vUp[1] - f1 * vUp[2];
-    vFacing[1] = vUp[2] * f0 - f2 * vUp[0];
-    vFacing[2] = f1 * vUp[0] - vUp[1] * f0;
+    ((cSelf_s00fd_cd40*)SP::GonzagoSystem())->f(0x1103193);
 
-    QuaternionFromFacingAndUp_0069b600(vQuat, vFacing, vUp);
-
-    cSPGameDataUFO* pData = (cSPGameDataUFO*)mpGameDataUFO;
-    pData->mf730[0] = vQuat[0];
-    pData->mf730[1] = vQuat[1];
-    pData->mf730[2] = vQuat[2];
-    pData->mf730[3] = vQuat[3];
-    pData->mf5f4 = vFacing[0];
-    pData->mf5f8 = vFacing[1];
-    pData->mf5fc = vFacing[2];
-
-    pData->mTimer648.Restart();
-    pData->mf604 = 0.0f;
-    pData->mf5ec = 0.0f;
-    pData->mTimer668.Reset();
-    pData->mf60c = g_vecA[0];
-    pData->mf610 = g_vecA[1];
-    pData->mf614 = g_vecA[2];
-
-    ((tHost*)SP::GonzagoSystem())->FUN_00b5cde0(0x1103193);
-
-    tHost* pApp2 = (tHost*)SP::App();
-    tHost* pA2 = (tHost*)((void*(__thiscall*)(void*))VFN(pApp2, 0x50))(pApp2);
-    void* pB2 = ((void*(__thiscall*)(void*))VFN(pA2, 0x38))(pA2);
-    if (pB2 != 0) {
-        void* pC2 = ((void*(__thiscall*)(void*, uint32_t))VFN(pB2, 0x0c))(pB2, 0x303154cd);
-        if (pC2 != 0)
-            ((tHost*)pC2)->FUN_010170e0();
+    IUFOViewModes* const currentModes = CurrentViewModes();
+    if (currentModes != 0) {
+        cSPCameraControllerSolarSystem* const camera = (cSPCameraControllerSolarSystem*)currentModes->AsInterface(0x303154cd);
+        if (camera != 0)
+            camera->FUN_010170e0();
     }
 }
 
