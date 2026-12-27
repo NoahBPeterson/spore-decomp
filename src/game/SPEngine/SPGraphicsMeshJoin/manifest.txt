@@ -6,6 +6,7 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?GrowF@ChartHash@@QAEXI@Z  00721850  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Push8@VecAny@@QAEXPAUVec8@@@Z  00722c60  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DoAssign@Vec56@@QAEXPBUXform56@@0H@Z  00723af0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?push_back0@ChartVec@UV@@QAEXXZ  007289a0  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007292f0@@YAHPAXPAUUVJob_s7292f0@@@Z  007292f0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_0072f830@@YAXIPAX000@Z  0072f830  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Fn0072f8d0_impl@palette@@YAXPAUPtrVector@1@0PAX1@Z  0072f8d0  /O2 /MD /Gy /EHsc /TP /arch:SSE /GS- /Isrc/game/include
@@ -112,3 +113,13 @@
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CollapseEdges@cMeshClusterer@SP@@QAEXXZ  007221c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DeleteObject@TwoVtbl_s00721980@@QAEPAXI@Z  00721980  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?CopyFrom@ChartRecord_s007229f0@@QAEPAXPBX@Z  007229f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?DoInsertValue@ChartRectVec_s007222f0@@QAEXHH@Z  007222f0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Append@VecAppend8@@QAEXPAX0@Z  00722410  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??1ChartOwner_s007220c0@@QAE@XZ  007220c0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FindOrInsert@ChartHashFind_s00722b20@@QAEHH@Z  00722b20  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?SwapIfOwned@ChartVecSwap_s00722ba0@@QAEXH@Z  00722ba0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??1ChartPackerDtor_s00724700@@QAE@XZ  00724700  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?Cluster@cMeshClusterer@SP@@QAEXPAUcMeshData@2@M@Z  00728af0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ??0CtorObj_s00733640@@QAE@H@Z  00733640  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?FUN_007353c0@Vec@@QAEXPAU1@@Z  007353c0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPEngine/SPGraphicsMeshJoin.cpp  ?PushIndices@SP@@YAXPAUcMeshData@1@@Z  007366e0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

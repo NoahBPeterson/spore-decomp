@@ -18,6 +18,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  _FUN_00bf1bc0  00bf1bc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?MapInsert4@StarTreeOps@@QAEPAPAXPAPAXPAXPAHD@Z  00bf1d90  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf1f40@cCivilization_s00bf_1ba0@@QAEXPAX@Z  00bf1f40  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2170@cCivilization_s00bf_1ba0@@QAEMHH@Z  00bf2170  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?ReadSerialized@ISimulatorSerializable@@QAEEPAVcIObjectDatabaseIStream@SP@@@Z  00bf2270  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf2660@cGameData@@QAEPAXH@Z  00bf2660  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?CallSlot1cForEach@@YA_NPAX0@Z  00bf2670  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -52,7 +53,10 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  @FUN_00bf5be0@16  00bf5be0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf6cb0@AI@@QAEMH@Z  00bf6cb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FillTreeItems@@YAXPAUTreeItemRecord@@0PBU1@@Z  00bf6e80  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf6ee0@AI@@QAEXXZ  00bf6ee0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf6fa0@AI@@QAEME@Z  00bf6fa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7050@AI@@QAEEXZ  00bf7050  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf70b0@AI@@QAEEI@Z  00bf70b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf71d0@AI@@QAEXXZ  00bf71d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7390@AI@@QAEXXZ  00bf7390  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf7730@AI@@QAEHH@Z  00bf7730  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -90,6 +94,7 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Teardown@cCommunity_s00bf_d9f0@@QAEXXZ  00bfea10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?Front@cCommunity_s00bf_d9f0@@QAEPAXXZ  00bfec10  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bfec30@@YA_NPAXPAH@Z  00bfec30  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bfed50@@YIXPAUCommodityNode@@@Z  00bfed50  /O2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff140@CommodityNode@@QAEXPAURefObj@@@Z  00bff140  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff220@@YA_NPAUContainer@@PAH@Z  00bff220  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff290@CommodityNode@@QAEXH@Z  00bff290  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
@@ -113,3 +118,11 @@
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?AddPair@FeedbackSink@@QAEXPAX@Z  00bf5630  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?RebuildCityFromTerrainSphere@cCommunityEditor@@QAEXXZ  00bf4eb0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bff7a0@@YIXPAUCommodityNode@@@Z  00bff7a0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?ReleaseDeadResources@@YI_NPAXH@Z  00bf2380  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?MapInsertPtrFloat@StarTreeOps@@QAEPAPAXPAPAXPAXPAHD@Z  00bf27a0  /O2 /MD /Gy /EHsc /TP /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?StarCopyCtorRange@@YA?AUStarOut_s00bf2840@@UStarIt_s00bf2840@@0H@Z  00bf2840  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?UpdateMemberCreatures_s00bf2a60@@YI_NPADH@Z  00bf2a60  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf3180@@YIXPAH@Z  00bf3180  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?SubTick1@Civ_s00bf_b020@@QAEXXZ  00bfb930  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?CreateVehicle@VehicleFactory@@QAEPAXPAX00000_N@Z  00bf57b0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00bf0000.cpp  ?FUN_00bf77d0@AI@@SAXHH@Z  00bf77d0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
