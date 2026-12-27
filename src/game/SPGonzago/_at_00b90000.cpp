@@ -883,6 +883,16 @@ void __cdecl introsort(void** first, void** last, int depth, char (__cdecl* pred
 namespace mig_s00b90480 { void FUN_00b909f0(int*, int*, char (*)(int, int)); }
 __forceinline void insertion_sort(cRegion** first, cRegion** last, RegionPred pred) { ((void (__cdecl*)(cRegion**, cRegion**, RegionPred))&mig_s00b90480::FUN_00b909f0)(first, last, pred); }   // 0xb909f0
 bool __cdecl RegionLess(const cRegion* a, const cRegion* b);   // 0xb90730
+static __forceinline cRegion** CopyRegions(cRegion** first, cRegion** last, cRegion** result)
+{
+    return (cRegion**)memcpy(result, first, (char*)last - (char*)first) + (last - first);
+}
+typedef cRegion* RegionPtr;
+static __forceinline void DestroyRegions(RegionPtr* first, RegionPtr* last)
+{
+    for (; first < last; ++first)
+        first->~RegionPtr();
+}
 struct cSpotGrid {
     u32 pad00[2];
     cRegion** mpRegionBegin;    // +0x08
@@ -906,7 +916,8 @@ struct cSpotGrid {
     }
     __forceinline void EraseRegions(cRegion** first, cRegion** last)
     {
-        memcpy(first, last, (char*)mpRegionEnd - (char*)last);
+        cRegion** const position = CopyRegions(last, mpRegionEnd, first);
+        DestroyRegions(position, mpRegionEnd);
         mpRegionEnd -= last - first;
     }
 };
