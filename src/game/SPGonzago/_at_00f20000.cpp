@@ -5264,52 +5264,69 @@ struct Unknown;
 extern "C" void* __cdecl QueryB(Unknown** ref) throw(...);
 static __forceinline void* FUN_00421f60(AutoRef_s2a490* ref) throw() { return QueryB((Unknown**)ref); }
 }
+struct ResourceManager_s2a490 {
+    virtual void s00(); virtual void s04(); virtual void s08();
+    virtual bool GetResource(const ResKey_s2a490& key, AutoRefCount* resource, int, int, int, int);  // +0x0c
+};
+struct ResourceRef_s2a490 : AutoRefCount {
+    void* mpObject;
+    struct Object { virtual void AddRef(); virtual void Release(); };
+    ResourceRef_s2a490() { mpObject = 0; }
+    ~ResourceRef_s2a490() { if (mpObject) ((Object*)mpObject)->Release(); }
+};
+static inline SP::Pollen::PollinatorAssetDirectory* Directory_s2a490() { return ((Pollinator_s2a490*)FUN_0067cb30())->mDirectory; }
 typedef char (__thiscall* ResolveFn_s2a490)(void*, const ResKey_s2a490*, AutoRef_s2a490*, int, int, int, int);
 
 // @ 0x00f2ac30
 bool __cdecl FUN_00f2ac30(DeclareParam_s2a490* param_1, int* param_2, DeclareVec_s2a490* param_3)
 {
-    unsigned __int64* out = (unsigned __int64*)param_2;
-    if (param_1->mId != 0) *out = (unsigned __int64)-1;
-    if (!FUN_004bbe20(param_1->mAssetData, 0)) return true;
-    if (param_1->mId == 0) return true;
-    Pollinator_s2a490* poll = (Pollinator_s2a490*)FUN_0067cb30();
-    unsigned __int64 local;
-    if (poll->mDirectory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
-        param_1->mId = 0; *out = local; return true;
-    }
-    int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
-    if (mode == 0) return true;
-    if (mode < 0 || mode > 2) return false;
-    ResKey_s2a490 key;
-    key.mId = param_1->mId; key.mType = 0x30bdee3; key.mSub = param_1->mSub;
-    AutoRef_s2a490 ref;
-    ref.mpObject = 0;
-    void* manager = SP::ResourceManager();
-    char ok = (*(ResolveFn_s2a490*)(*(void***)manager + 3))(
-        manager, &key, ref.AsPPTypeParam(), 0, 0, 0, 0);
-    bool result = false;
-    if (ok) {
-        AssetMeta_s2a490* meta = (AssetMeta_s2a490*)FUN_00421f60(&ref);
-        if (meta) {
-            unsigned __int64* id = meta->GetAssetID();
-            unsigned int lo = *(unsigned int*)id;
-            unsigned int hi = *((unsigned int*)id + 1);
-            if ((lo & hi) != 0xffffffff) {
-                param_1->mId = 0;
-                unsigned __int64* id2 = meta->GetAssetID();
-                *out = *id2;
-                result = true;
+    bool resolved = true;
+    unsigned __int64* const serverId = (unsigned __int64*)param_2;
+    if (param_1->mId != 0)
+        *serverId = (unsigned __int64)-1;
+    if (FUN_004bbe20(param_1->mAssetData, 0) && param_1->mId != 0) {
+        SP::Pollen::PollinatorAssetDirectory* const directory = Directory_s2a490();
+        unsigned __int64 local;
+        if (directory->GetServerId(*(const EA::ResourceMan::Key*)((const ResKey_s2a490*)param_1), &local, 0)) {
+            param_1->mId = 0;
+            *serverId = local;
+        } else {
+            const int mode = SP::Pollen::GetAssetState(*(const EA::ResourceMan::Key*)((int*)param_1));
+            switch (mode) {
+            case 0:
+                break;
+            case 1:
+            case 2: {
+                ResKey_s2a490 key;
+                key.mId = param_1->mId;
+                key.mType = 0x30bdee3;
+                key.mSub = param_1->mSub;
+                ResourceRef_s2a490 ref;
+                bool found = false;
+                if (((ResourceManager_s2a490*)SP::ResourceManager())->GetResource(key, ref.AsPPTypeParam(), 0, 0, 0, 0)) {
+                    AssetMeta_s2a490* const meta = (AssetMeta_s2a490*)QueryB((Unknown**)&ref);
+                    if (meta && *meta->GetAssetID() != (unsigned __int64)-1) {
+                        param_1->mId = 0;
+                        *serverId = *meta->GetAssetID();
+                        found = true;
+                    }
+                }
+                if (found) {
+                    resolved = true;
+                } else {
+                    if ((mode == 1 || mode == 2) && param_3)
+                        param_3->push_back(param_1);
+                    resolved = false;
+                }
+                break;
+            }
+            default:
+                resolved = false;
+                break;
             }
         }
     }
-    if (!result && (mode == 1 || mode == 2) && param_3)
-        param_3->push_back(param_1);
-    if (ref.mpObject) {
-        void** vt = *(void***)ref.mpObject;
-        ((void(__thiscall*)(void*))vt[1])(ref.mpObject);
-    }
-    return result;
+    return resolved;
 }
 
 struct E38;

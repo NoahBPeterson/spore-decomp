@@ -8214,81 +8214,59 @@ int Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a320(Avatar_s00f1_9e70* who
 // @ 0x00f1a440
 bool Simulator::cScenarioPlayMode_s00f1_9e70::FUN_00f1a440(int idx, ObjHdr* target)
 {
-    Avatar_s00f1_9e70* avatar = ((Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar());
-    ObjHdr* obj = avatar->At(idx);
-    void* ref = 0;
-    if (obj)
-        ref = obj->QueryClassId(0x17f243b);
-    int* a = (int*)((SP::cCivData*)ref)->GetColorID();
-    if (!a)
+    bool result = false;
+    Avatar_s00f1_9e70* const avatar = (Avatar_s00f1_9e70*)(SP::NounManager())->GetAvatar();
+    ObjHdr* const obj = avatar->At(idx);
+    void* const ref = obj ? obj->QueryClassId(0x17f243b) : 0;
+    const int* const key = (const int*)((SP::cCivData*)ref)->GetColorID();
+    if (!key)
         return false;
-    int id1 = *a;
+    const int id = *key;
 
-    int* b = (int*)((SP::cCivData*)target)->GetColorID();
-    if (!b)
+    const int* const targetKey = (const int*)((SP::cCivData*)target)->GetColorID();
+    if (!targetKey)
         return false;
-    int id2 = *b;
+    const int targetID = *targetKey;
 
-    DB* data = GlobalUIAs<cScenarioMode>()->mpData;
-    void* holder = data->FUN_00f3e8a0(id2);
+    DB* const data = GlobalUIAs<cScenarioMode>()->mpData;
+    void* const holder = data->FUN_00f3e8a0(targetID);
     if (holder && !((IScenarioHolder*)holder)->fn25330())
         return false;
 
-    bool typeMatch = false;
-    uint32_t type = target->GetTypeID();
-    if (type != 0x70703b3)
-    {
-        type = target->GetTypeID();
-        typeMatch = type == 0x18c6de8;
-    }
-    else
-        typeMatch = true;
+    const bool isVehicle = target->GetTypeID() == 0x70703b3 || target->GetTypeID() == 0x18c6de8;
 
-    unsigned count = (unsigned)(mCurrentGoals.mpEnd - mCurrentGoals.mpBegin);
     bool sawTarget = false;
     bool sawPair = false;
-    cScenarioPlayModeGoal* goal = mCurrentGoals.mpBegin;
-    for (unsigned n = 0; n < count; ++n, ++goal)
-    {
-        if (((goal->mGoal.mType == 9 && !goal->mIsCompleted)
-             || (goal->mGoal.mType == 8 && goal->mIsCompleted))
-            && goal->mGoal.mTargetID == id1)
-        {
+    for (uint32_t n = 0, goalCount = mCurrentGoals.size(); n < goalCount; ++n) {
+        const cScenarioPlayModeGoal& goal = mCurrentGoals[n];
+        if (((goal.mGoal.mType == 9 && !goal.mIsCompleted) || (goal.mGoal.mType == 8 && goal.mIsCompleted))
+            && goal.mGoal.mTargetID == id) {
             sawTarget = true;
-            if (goal->field_2c == id2)
+            if (goal.field_2c == targetID)
                 sawPair = true;
         }
     }
-    if (sawTarget)
-    {
-        if (!sawPair)
-            return false;
-        return true;
-    }
 
-    bool result = false;
-    if (!typeMatch)
-    {
-        result = true;
-        int actIndex = mCurrentActIndex + 1;
-        int actCount = data->GetActCount();
-        while (actIndex < actCount)
-        {
-            cScenarioAct* act = data->GetAct(actIndex);
-            unsigned n = (unsigned)(act->mEntries.mpEnd - act->mEntries.mpBegin);
-            cScenarioActEntry* e = act->mEntries.mpBegin;
-            for (unsigned i = 0; i < n; ++i, ++e)
-            {
-                if ((e->mType == 9 || e->mType == 8) && e->mTargetID == id1)
-                {
-                    result = false;
-                    i = n;
-                    break;
-                }
+    if (!sawTarget) {
+        if (!isVehicle) {
+            result = true;
+            int actIndex = mCurrentActIndex + 1;
+            if (actIndex < data->GetActCount()) {
+                do {
+                    const cScenarioAct* const act = data->GetAct(actIndex);
+                    for (uint32_t i = 0, count = act->mEntries.size(); i < count; ++i) {
+                        const cScenarioActEntry& entry = act->mEntries[i];
+                        if ((entry.mType == 9 || entry.mType == 8) && entry.mTargetID == id) {
+                            result = false;
+                            break;
+                        }
+                    }
+                    ++actIndex;
+                } while (actIndex < data->GetActCount());
             }
-            ++actIndex;
-            actCount = data->GetActCount();
         }
+    } else if (sawPair) {
+        result = true;
     }
     return result;
 }
