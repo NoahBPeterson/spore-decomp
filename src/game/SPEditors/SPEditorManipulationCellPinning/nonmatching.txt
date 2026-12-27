@@ -1,4 +1,3 @@
 # va  diff-bytes  reason   (complete behaviourally-equivalent, not byte-exact)
-005ac9f0 20 schedule: PinRot constructor: prove.py says equivalent (not recorded), smart pointers initialised by their constructors; still differs: the stores to mZ and mChanged come before the mOffset stores
 005acec0  -  PinRot::Update: complete (sound name check simplified to first-char test); Vector3 helpers/regalloc differ
 005ab7a0  3527  complete (DoOnMouseMove: all 77 calls in order, same args/constants); /O2 frame 0x19c vs 0x108 (original shares stack slots across scopes), register allocation and x87/SSE scheduling differ
