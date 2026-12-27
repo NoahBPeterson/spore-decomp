@@ -15,8 +15,10 @@ struct GameGlobals_s00f1_98d0 {
 };
 
 
+namespace Simulator { struct cScenarioPlayMode_s00f1_c690 { void StartAdventure(); }; }
+
 // @ 0x00f198d0
-extern "C" void __cdecl FUN_00f198d0()
+void Simulator::cScenarioPlayMode_s00f1_c690::StartAdventure()
 {
     CardLayout* card = (*(GameGlobals_s00f1_98d0**)&gpGlobalUI)->mpPlayUI->mpCardLayout;
     if (card)

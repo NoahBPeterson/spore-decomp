@@ -3,6 +3,7 @@
 // canonical headers under src/game/include.  Each function keeps its '// @ 0xVA' marker.
 
 #include "game/types.h"
+#include <intrin.h>
 #include "EA/ResourceMan/Key.h"
 #include "SP/cSPEditorVerbIcon.h"
 #include "SP/cSPEditorVerbIconData.h"
@@ -1322,9 +1323,9 @@ class AbilityLayoutData {
 namespace EA {
 namespace ResourceMan {
 struct Key_s005e_16c0 {
+    unsigned int mInstance;
     unsigned int mType;
     unsigned int mGroup;
-    unsigned int mInstance;
 };
 }
 }
@@ -1425,15 +1426,6 @@ class cContentValidationSummarizer {
 };
 }
 namespace SP {
-class __declspec(novtable) cSPUILayout_s005e_16c0 : public ::cSPUILayout {
- public:
-  __forceinline cSPUILayout_s005e_16c0() {}
-  __forceinline bool Init(const EA::ResourceMan::Key_s005e_16c0& key, bool visible, uint32_t parentID) { return ::cSPUILayout::Init((const ::EA::ResourceMan::Key&)key, visible, parentID); }
-  __forceinline EA::UTFWin::IWindow_s005e_16c0* FindWindowByID(uint32_t id, bool recursive) { return (EA::UTFWin::IWindow_s005e_16c0*)::cSPUILayout::FindWindowByID(id, recursive); }
-  __forceinline bool SetParentWin(EA::UTFWin::IWindow_s005e_16c0* p, bool b, unsigned int n) { return ::cSPUILayout::SetParentWin((::EA::UTFWin::IWindow*)p, b, n); }
-};
-}
-namespace SP {
 class cSPEditorVerbIconTray_s005e_5d40 : public EA::UTFWin::IWindow_s005e_16c0 {
   public:
      float GetHeight();                                                    // 0x005e6390
@@ -1523,7 +1515,7 @@ class cSPVerbTrayCollection_s005e_16c0 {
      unsigned char mPad00[0x20];                 // +0x00 .. +0x1f
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin20;   // +0x20
      unsigned char mPad24[0x30];                 // +0x24 .. +0x53
-     AutoRefCount_s005e_16c0<cSPUILayout_s005e_16c0> mLayout;          // +0x54
+     AutoRefCount_s005e_16c0<::cSPUILayout> mLayout;          // +0x54
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin58;   // +0x58
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin5c;   // +0x5c
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin60;   // +0x60
@@ -1535,28 +1527,16 @@ class cSPVerbTrayCollection_s005e_16c0 {
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin78;   // +0x78
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin7c;   // +0x7c
      AutoRefCount_s005e_16c0<EA::UTFWin::IWindow_s005e_16c0> mWin80;   // +0x80
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage84;       // +0x84
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage88;       // +0x88
-     AutoRefCount_s005e_16c0<cSPPalettePage_s005e_16c0> mPage8c;       // +0x8c
+     cSPPalettePage_s005e_16c0* mPage84;       // +0x84
+     cSPPalettePage_s005e_16c0* mPage88;       // +0x88
+     cSPPalettePage_s005e_16c0* mPage8c;       // +0x8c
      unsigned char mPad90[0x18];                 // +0x90 .. +0xa7
      float mHeight;                              // +0xa8
      float mArea[4];                             // +0xac .. +0xb8
 };
 }
 namespace SP {
-class cPropertyManager_s005e_16c0 {
-  public:
-     PV(0) PV(1) PV(2) PV(3) PV(4) PV(5) PV(6) PV(7) PV(8) PV(9) PV(10)
-     virtual void GetProperty(int a, int b, void* out);      // +0x2c
-};
-}
-namespace SP {
-__forceinline cPropertyManager_s005e_16c0* PropertyManager_s005e_16c0() { return (cPropertyManager_s005e_16c0*)::SP::PropertyManager(); }
-}
-namespace SP {
-extern "C" void GetPropertyAsKey_006a1250(void* property, unsigned int id, EA::ResourceMan::Key_s005e_16c0* out) throw(...);   // 0x006a1250
-}
-namespace SP {
+extern "C" bool GetPropertyAsKey_006a1250(const cPropertyList* list, unsigned int id, EA::ResourceMan::Key* out) throw(...);
 }
 // ---- items moved from _at_005e0000.cpp (slice s005e16c0) end
 
@@ -2016,40 +1996,56 @@ void VehicleTray::Layout()
     ((C_005e63b0_s005e12c0*)t1161)->FUN_005e63b0((unsigned int)((int)&fr0.v_l48));
 }
 
+static inline EA::UTFWin::IWindow_s005e_16c0* FindTrayWindow(::cSPUILayout* layout, uint32_t id)
+{
+    return (EA::UTFWin::IWindow_s005e_16c0*)layout->FindWindowByID(id, true);
+}
+
+struct TrayArea {
+    float left, top, right, bottom;
+    TrayArea(const float* area) : left(area[0]), top(area[1]), right(area[2]), bottom(area[3]) {}
+    float Width() const { return right - left; }
+    float Height() const { return bottom - top; }
+    void AlignRight(const TrayArea& parent, float y) {
+        float width = Width();
+        right = parent.Width();
+        left = right - width;
+        float height = Height();
+        top = y;
+        bottom = y + height;
+    }
+};
+
 // @ 0x005e16c0
 void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_16c0 key, const void* p, int n)
 {
     InitTraysBase(key, p, n);
 
-    void* temp = 0;
-    cPropertyManager_s005e_16c0* pm = PropertyManager_s005e_16c0();
-    pm->GetProperty(key.mType, key.mInstance, &temp);
+    AutoRefCount_s005e_0930<cPropertyList> properties;
+    SP::PropertyManager()->GetPropertyList(key.mInstance, key.mGroup, properties.AsOutParam());
 
-    EA::ResourceMan::Key_s005e_16c0 layoutKey;
-    GetPropertyAsKey_006a1250(temp, 0x6309cac, &layoutKey);
-    layoutKey.mGroup = 0x510a95b;
-    layoutKey.mInstance = 0x40464100;
+    EA::ResourceMan::Key layoutKey;
+    GetPropertyAsKey_006a1250(properties, 0x6309cac, &layoutKey);
+    layoutKey.mGroup = 0x40464100;
+    layoutKey.mType = 0x510a95b;
 
-    void* mem = operator new[](0x18, kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
-    if (mem != 0)
-        mLayout = static_cast<cSPUILayout_s005e_16c0*>(::new (mem) ::cSPUILayout());
-    else
-        mLayout = 0;
+    void* mem = operator new[](sizeof(::cSPUILayout), kEditorAllocName, 0, (unsigned int)0, (const char*)0, 0);
+    mLayout = mem ? ::new (mem) ::cSPUILayout() : 0;
 
     mLayout->Init(layoutKey, true, 0x5b598fa);
-    mLayout->SetParentWin(mWin20.mpObject, true, 0x5b598fa);
+    mLayout->SetParentWin((EA::UTFWin::IWindow*)mWin20.mpObject, true, 0x5b598fa);
 
-    mWin58 = mLayout->FindWindowByID(0x6309146, true);
-    mWin5c = mLayout->FindWindowByID(0x6309b56, true);
-    mWin60 = mLayout->FindWindowByID(0x63090b9, true);
-    mWin64 = mLayout->FindWindowByID(0x63090db, true);
-    mWin68 = mLayout->FindWindowByID(0x63090ef, true);
-    mWin6c = mLayout->FindWindowByID(0x6381b56, true);
-    mWin70 = mLayout->FindWindowByID(0x6381b57, true);
-    mWin74 = mLayout->FindWindowByID(0x6381b58, true);
-    mWin78 = mLayout->FindWindowByID(0x6381d5d, true);
-    mWin7c = mLayout->FindWindowByID(0x6381d5e, true);
-    mWin80 = mLayout->FindWindowByID(0x6381d5f, true);
+    mWin58 = FindTrayWindow(mLayout.mpObject, 0x6309146);
+    mWin5c = FindTrayWindow(mLayout.mpObject, 0x6309b56);
+    mWin60 = FindTrayWindow(mLayout.mpObject, 0x63090b9);
+    mWin64 = FindTrayWindow(mLayout.mpObject, 0x63090db);
+    mWin68 = FindTrayWindow(mLayout.mpObject, 0x63090ef);
+    mWin6c = FindTrayWindow(mLayout.mpObject, 0x6381b56);
+    mWin70 = FindTrayWindow(mLayout.mpObject, 0x6381b57);
+    mWin74 = FindTrayWindow(mLayout.mpObject, 0x6381b58);
+    mWin78 = FindTrayWindow(mLayout.mpObject, 0x6381d5d);
+    mWin7c = FindTrayWindow(mLayout.mpObject, 0x6381d5e);
+    mWin80 = FindTrayWindow(mLayout.mpObject, 0x6381d5f);
 
     const float* area = mWin60.mpObject->GetArea();
     mArea[0] = area[0];
@@ -2057,32 +2053,22 @@ void SP::cSPVerbTrayCollection_s005e_16c0::InitTrays(EA::ResourceMan::Key_s005e_
     mArea[2] = area[2];
     mArea[3] = area[3];
 
-    const float* a20 = mWin20.mpObject->GetArea();
-    float x20 = a20[0];
-    float x2_20 = a20[2];
-    const float* a58 = mWin58.mpObject->GetArea();
-    float r[4];
-    r[0] = a58[2] - a58[0];
-    r[1] = 0.0f;
-    r[2] = x2_20 - x20;
-    r[3] = a58[3] - a58[1];
-    r[0] = r[2] - r[0];
-    mWin58.mpObject->SetArea(r);
+    _ReadWriteBarrier();  // Finish copying the area before fetching the parent and tray bounds.
+    TrayArea parent(mWin20->GetArea());
+    TrayArea tray(mWin58->GetArea());
+    tray.AlignRight(parent, 0.0f);
+    mWin58->SetArea(&tray.left);
 
-    mPage84 = (cSPPalettePage_s005e_16c0*)0;
     cSPPalettePage_s005e_16c0* page0 = GetPage(0);
-    mWin5c.mpObject->SetPage(page0, 0);
+    page0->SetPage(mWin5c.mpObject, 0);
     mPage84 = GetPage(1);
-    mWin58.mpObject->SetPage(mPage84.mpObject, 0);
+    mPage84->SetPage(mWin58.mpObject, 0);
     mPage88 = GetPage(2);
-    mWin58.mpObject->SetPage(mPage88.mpObject, 0);
+    mPage88->SetPage(mWin58.mpObject, 0);
     mPage8c = GetPage(3);
-    mWin58.mpObject->SetPage(mPage8c.mpObject, 0);
+    mPage8c->SetPage(mWin58.mpObject, 0);
 
-    mHeight = mPage84.mpObject->GetHeight() - 10.0f;
-
-    if (temp != 0)
-        ((EA::UTFWin::IWindow_s005e_16c0*)temp)->Release();
+    mHeight = mPage84->GetHeight() - 10.0f;
 }
 
 // @ 0x005e1b70

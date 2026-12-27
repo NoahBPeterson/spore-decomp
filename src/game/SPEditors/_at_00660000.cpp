@@ -176,7 +176,6 @@ struct CmpAd {
   int pad0; int pad1; int m8;
   unsigned operator()(int a, int b);
 };
-typedef int (__thiscall *FnCmp2)(void*, void*, void*);
 struct Sorter830 {
   int pad0, pad1, pad2;   // +0x0..+0xc
   int* mC;                // +0xc
@@ -185,10 +184,20 @@ struct Sorter830 {
   bool m20;               // +0x20
   bool operator()(void* pa, void* pb);
 };
+struct SortKey830 {
+  unsigned instance, type, group;
+  bool operator==(const SortKey830& o) const { return instance == o.instance && type == o.type && group == o.group; }
+  bool operator!=(const SortKey830& o) const { return !(*this == o); }
+  bool operator<(const SortKey830& o) const {
+    if (instance != o.instance) return instance < o.instance;
+    if (group != o.group) return group < o.group;
+    return type < o.type;
+  }
+};
+struct VCmp830 { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3(); virtual void v4();
+  virtual int Compare(void* a, void* b); virtual int CompareFirst(void* a, void* b); };
 struct SortElem {
-  unsigned m0;            // +0x0
-  unsigned m4;            // +0x4
-  unsigned m8;            // +0x8
+  SortKey830 key;
   char pad0c[4];
   void* m10;              // +0x10
   char pad14[8];
@@ -442,30 +451,22 @@ extern "C" int GetElem0066a800(int i) throw(...)
 // @ 0x0066a830
 bool Sorter830::operator()(void* pa, void* pb)
 {
-  SortElem* a = (SortElem*)pa;
-  SortElem* b = (SortElem*)pb;
-  if (b->m1c != a->m1c) return b->m1c < a->m1c;
-  unsigned char a1 = a->m1d;
+  const SortElem* a = (const SortElem*)pa;
+  const SortElem* b = (const SortElem*)pb;
+  if (a->m1c != b->m1c) return b->m1c < a->m1c;
   bool av = false, bv = false;
-  if (a1 == 0 && a->m10 != 0 && *(char*)((char*)a->m10 + 0xf4) != 0) av = true;
+  if (a->m1d == 0 && a->m10 != 0 && *(char*)((char*)a->m10 + 0xf4) != 0) av = true;
   if (b->m1d == 0 && b->m10 != 0 && *(char*)((char*)b->m10 + 0xf4) != 0) bv = true;
   if (bv != av) return bv < av;
-  if (b->m1d != a1) return b->m1d < a1;
-  int n = (int)(m10 - mC);
-  for (int i = 0; i < n; ++i) {
-    void* obj;
-    int slot;
-    if (i == 0 && m20) { obj = *(void**)mC; slot = 6; }
-    else { obj = (void*)mC[i]; slot = 5; }
-    int res = ((FnCmp2)((VObj*)obj)->vt[slot])(obj, pa, pb);
+  if (b->m1d != a->m1d) return b->m1d < a->m1d;
+  for (int i = 0; i < (int)(m10 - mC); ++i) {
+    int res;
+    if (i == 0 && m20) res = ((VCmp830*)mC[0])->CompareFirst(pa, pb);
+    else res = ((VCmp830*)mC[i])->Compare(pa, pb);
     if (res != 0) return res < 0;
   }
-  if (a->m0 == b->m0) {
-    if (a->m4 == b->m4 && a->m8 == b->m8) return false;
-    if (a->m8 != b->m8) return a->m8 < b->m8;
-    return a->m4 < b->m4;
-  }
-  return a->m0 < b->m0;
+  if (a->key != b->key) return a->key < b->key;
+  return false;
 }
 
 // @ 0x0066a950

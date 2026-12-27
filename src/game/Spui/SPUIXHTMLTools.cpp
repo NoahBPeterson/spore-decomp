@@ -608,9 +608,32 @@ void RawFixed::Reserve(uint32_t n)
         operator delete[]((void*)tmp.mBegin);
 }
 
+extern "C" void _ReadWriteBarrier(void);
+#pragma intrinsic(_ReadWriteBarrier)
 // @ 0x008371e0
 __declspec(noinline) cDataURI::cDataURI(const wchar_t* p)
+    : mScheme(FixedString<32>::kDoNotInitialize), mValue(FixedString<1024>::kDoNotInitialize)
 {
+    int self = (int)this;
+    int schemeBuffer = self + 24;
+    *(int*)((char*)self + 20) = schemeBuffer;
+    *(int*)((char*)self + 8) = schemeBuffer;
+    *(int*)((char*)self + 4) = schemeBuffer;
+    _ReadWriteBarrier();
+    int schemeEnd = schemeBuffer + 64;
+    *(int*)((char*)self + 12) = schemeEnd;
+    int zero = 0;
+    _ReadWriteBarrier();
+    *(unsigned short*)schemeBuffer = (unsigned short)zero;
+    _ReadWriteBarrier();
+    int valueBuffer = self + 108;
+    *(int*)((char*)self + 104) = valueBuffer;
+    _ReadWriteBarrier();
+    int valueEnd = valueBuffer + 2048;
+    *(int*)((char*)self + 92) = valueBuffer;
+    *(int*)((char*)self + 88) = valueBuffer;
+    *(int*)((char*)self + 96) = valueEnd;
+    *(unsigned short*)valueBuffer = (unsigned short)zero;
     init(p);
 }
 

@@ -1,10 +1,12 @@
 # source  symbol  va  flags
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?Bake@BakeRequest@@QAE_NH@Z  004103c0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0BakeJob@@QAE@II@Z  00410cc0  /Od /Ob1 /MD /Gy /EHsc /TP /arch:SSE /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?DoInsertValues@Vec56@@QAEXPAURec56@@IABU2@@Z  004298f0  /Od /Ob1 /MD /Gy /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?LowerBound@@YAPAUKeyPair@@PAU1@0ABU1@@Z  0042dd00  /Od /Ob1 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?EASTL_Allocate@@YAPAXPAXIII@Z  0042dee0  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?AllocateNode@Elem12List@@QAEPAUNode@1@ABUElem12@@@Z  0042e290  /Od /Ob1 /MD /Gy /TP /arch:SSE /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?PostEditorEvent@@YAXIIIE@Z  004303e0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BuildMaterials@@YAXPAUMaterialList@@IUGroupKey@@@Z  00430450  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??0SimpleAbility@@QAE@XZ  00430c20  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ??_GVecAbility@@UAEPAXI@Z  00430c60  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/SPEngine/SPGraphicsModelUtilities.cpp  ?BakeSpriteTextureMips@@YAXPAXHHPAUBakeTarget@@@Z  00430ca0  /Od /Ob1 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include

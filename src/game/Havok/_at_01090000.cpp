@@ -3901,45 +3901,32 @@ void hkConstraintChainInstanceAction_s0109_7170::getEntities(hkArray_s0109_b490<
 void hkCachingShapePhantom_s0109_7170::setPositionAndLinearCast(const hkVector4_s0109_7170& position, const hkLinearCastInput_s0109_7170& input,
                                                                 hkCdPointCollector_s0109_7170& castCollector, hkCdPointCollector_s0109_7170* startCollector)
 {
-    memcpy(&m_motionState.m_transform.m_translation, &position, sizeof(hkVector4_s0109_7170));
+    hkFpu::copy4(m_motionState.m_transform.m_translation, position);
 
-    hkProcessCollisionInput_s0109_7170* ci = m_world->m_collisionInput;
     hkAabb_s0109_7170 aabb;
-    float expand = (float)((hkX87Real_s0109_7170)ci->m_tolerance * 0.5f + input.m_startPointTolerance);
-    m_collidable.m_shape->getAabb(m_motionState.m_transform, expand, aabb);
+    float tolerance = m_world->m_collisionInput->m_tolerance * 0.5f;
+    m_collidable.m_shape->getAabb(m_motionState.m_transform, tolerance + input.m_startPointTolerance, aabb);
 
-    float dx = input.m_to.x - position.x;
-    float dy = input.m_to.y - position.y;
-    float dz = input.m_to.z - position.z;
-    float dw = input.m_to.w - position.w;
-
-    float lox = (0.0f < dx) ? 0.0f : dx;
-    float loy = (0.0f < dy) ? 0.0f : dy;
-    float loz = (0.0f < dz) ? 0.0f : dz;
-    float low = (0.0f < dw) ? 0.0f : dw;
-    float hix = (0.0f > dx) ? 0.0f : dx;
-    float hiy = (0.0f > dy) ? 0.0f : dy;
-    float hiz = (0.0f > dz) ? 0.0f : dz;
-    float hiw = (0.0f > dw) ? 0.0f : dw;
-    aabb.m_min.x = lox + aabb.m_min.x;
-    aabb.m_min.y = aabb.m_min.y + loy;
-    aabb.m_min.z = aabb.m_min.z + loz;
-    aabb.m_min.w = aabb.m_min.w + low;
-    aabb.m_max.x = aabb.m_max.x + hix;
-    aabb.m_max.y = aabb.m_max.y + hiy;
-    aabb.m_max.z = aabb.m_max.z + hiz;
-    aabb.m_max.w = aabb.m_max.w + hiw;
+    // grow the box by the cast's path
+    hkVector4_s0109_7170 path;
+    hkFpu::setSub4(path, input.m_to, position);
+    hkVector4_s0109_7170 zero;
+    zero.x = zero.y = zero.z = zero.w = 0.0f;
+    hkVector4_s0109_7170 pathMin, pathMax;
+    hkSetMin4_s0109_7170(pathMin, zero, path);
+    hkSetMax4_s0109_7170(pathMax, zero, path);
+    hkAdd4_s0109_7170(aabb.m_min, pathMin);
+    hkAdd4_s0109_7170(aabb.m_max, pathMax);
     updateBroadPhase(aabb);
 
     hkLinearCastCollisionInput_s0109_7170 lc;
-    lc.m_dispatcher = ci->m_dispatcher;
-    lc.m_filter = ci->m_filter;
-    lc.m_tolerance = input.m_startPointTolerance;
-    lc.m_createPredictiveAgents = ci->m_createPredictiveAgents;
-    lc.m_path.x = dx; lc.m_path.y = dy; lc.m_path.z = dz; lc.m_path.w = dw;
-    lc.m_maxExtraPenetration = input.m_maxExtraPenetration;
-    lc.m_cachedPathLength = (float)hkX87Sqrt_s0109_7170(((hkX87Real_s0109_7170)dz * dz + (hkX87Real_s0109_7170)dy * dy) + (hkX87Real_s0109_7170)dx * dx);
+    const hkProcessCollisionInput_s0109_7170* ci = m_world->m_collisionInput;
+    static_cast<hkCollisionInput_s0109_7170&>(lc) = *ci;
     lc.m_config = ci->m_config;
+    hkFpu::copy4(lc.m_path, path);
+    lc.m_tolerance = input.m_startPointTolerance;
+    lc.m_maxExtraPenetration = input.m_maxExtraPenetration;
+    lc.m_cachedPathLength = hkLength3_s0109_7170(path);
 
     for (int i = m_collisionDetails.m_size - 1; i >= 0; --i)
         m_collisionDetails.m_data[i].m_agent->linearCast(m_collidable, *m_collisionDetails.m_data[i].m_collidable, lc, castCollector, startCollector);

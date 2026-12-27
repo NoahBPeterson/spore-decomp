@@ -804,7 +804,7 @@ virtual void v28();
 virtual void v29();
   virtual void v30();
   virtual void SetVisible(s32 a, s32 b);  // 0x7c
-  virtual void SetText(const u16* s);     // 0x80
+  virtual void SetText(const wchar_t* s);     // 0x80
 };
 struct cSPUILayout_s00e3_8ce0 {
   Wnd* FindWindowByID(u32 id, s32 flag) { return (Wnd*)((cSPUILayout*)this)->FindWindowByID(id, flag != 0); }
@@ -848,14 +848,8 @@ struct Timeline_s00e3_8ce0 {
   u8          pad4e9[0x530 - 0x4e9];
   Stopwatch   sw530;                     // +0x530
 };
-struct CString {
-  u8          mData[0x24];
-  void        ctor() { ((SP::cString*)this)->SP::cString::cString(); }   // 0x006b5060
-  void        dtor() { ((SP::cString*)this)->~cString(); }               // 0x006b5240
-  u8          Load(u32 id, u32 value, s32 a) { return ((SP::cString*)this)->Load(id, value, (const wchar_t*)a); } // 0x006b54b0
-  const u16*  GetText();                 // 0x006b55c0
-};
-#define G_LAST_RANDOM   (*(u32*)0x016acc60)
+extern "C" const u32 g_1481d04[], g_1481d28[], g_1481d54[], g_1481cd4[];
+extern "C" u32 g_16acc60;
 static u32 NowMs(void)
 {
   GameTimeMgr* m = (GameTimeMgr*)SP::GameTimeManager();
@@ -4059,69 +4053,6 @@ bool Timeline_s00e3_7f90::Step()
     return bResult;
 }
 
-// @ 0x00e38ce0
-void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
-{
-  (void)dummy;
-  Wnd* w1 = self->p348->FindWindowByID(0x06456c48u, 1);
-  Wnd* w2 = (self->p34c != 0) ? self->p34c->FindWindowByID(0x06456c48u, 1) : 0;
-  ((WndVt*)w1)->SetVisible(1, 1);
-  if (self->anim == 0) return;
-
-  self->anim->RemoveAnimation(w1, -1);
-  if (w2 != 0) self->anim->RemoveAnimation(w2, -1);
-
-  const u32* table;
-  u32 n;
-  if (mode == 0x01654c02u) { table = (const u32*)0x01481d04; n = 9; }
-  else if (mode == 0x01654c04u) { table = (const u32*)0x01481d28; n = 0x0b; }
-  else if (mode == 0x01654c05u) { table = (const u32*)0x01481d54; n = 0x0c; }
-  else { table = (const u32*)0x01481cd4; n = 0x0c; }
-
-  CString str;
-  str.ctor();
-  u32 idx;
-  do {
-    idx = sMathRandom.RandomUint32Uniform(n);
-  } while (idx == G_LAST_RANDOM);
-  G_LAST_RANDOM = idx;
-  str.Load(0x8c509d6cu, table[idx], 0);
-
-  ((WndVt*)w1)->SetText(str.GetText());
-  if (w2 != 0) ((WndVt*)w2)->SetText(str.GetText());
-
-  WindowAreaVec4 area;
-  SPUIHelpers_GetMainWindowArea(&area);
-  float h = area.w - area.y;
-
-  float* r1 = (float*)((WndVt*)w1)->GetRect();
-  float ry = r1[1];
-  float rx = r1[0];
-  float rz = r1[2];
-  ((WndVt*)w1)->SetRect(h, ry);
-  if (w2 != 0) ((WndVt*)w2)->SetRect(h, ry);
-
-  float off = ((area.x - rz) - (rx - h)) * 0.5f;
-
-  float t1 = SPUIHelpers_GetElapsedSeconds(self->f4c0, 2, w1, 0);
-  AnimRaw_s00e3_8ce0 buf1;
-  AnimRaw_s00e3_8ce0* a1 = SPUICreateWindowAnimationTargetPosition(&buf1, w1, off, ry, t1, 0.0f, 0);
-  self->anim->AddAnimation(a1, w1, 0);
-
-  if (w2 != 0) {
-    AnimRaw_s00e3_8ce0 buf2;
-    float t2 = SPUIHelpers_GetElapsedSeconds(self->f4c0, 2, w2, 0);
-    AnimRaw_s00e3_8ce0* a2 = SPUICreateWindowAnimationTargetPosition(&buf2, w2, off, ry, t2, 0.0f, 0);
-    self->anim->AddAnimation(a2, w2, 0);
-  }
-
-  self->sw4a8.Restart();
-  ((WndVt*)w1)->SetVisible(1, 2);
-  if (w2 != 0) ((WndVt*)w2)->SetVisible(1, 2);
-  self->b4e8 = 1;
-  str.dtor();
-}
-
 struct cSPUIAnimBase0_38fd0 { virtual void f0(); uint32_t field_4; };
 struct cSPUIAnimBase1_38fd0 { virtual void f1(); };
 struct IRefCount_38fd0 { virtual int AddRef(); virtual int Release(); };
@@ -4145,6 +4076,74 @@ class SPUIAnimatorImpl {  // defined in Spui/SPUIAnimation.cpp
 public:
     void AddAnimation(const AnimationStorage* anim, EA::COM::IRefCount* obj, uint32_t type);
 };
+struct cRect_38fd0 {
+    float x0, y0, x1, y1;
+    cRect_38fd0(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
+    float Width() const { return x1 - x0; }
+};
+
+// @ 0x00e38ce0
+void __fastcall FUN_00e38ce0(Timeline_s00e3_8ce0* self, void* dummy, u32 mode)
+{
+  (void)dummy;
+  WndVt* w1 = (WndVt*)self->p348->FindWindowByID(0x06456c48u, 1);
+  WndVt* w2 = (self->p34c != 0) ? (WndVt*)self->p34c->FindWindowByID(0x06456c48u, 1) : 0;
+  w1->SetVisible(1, 1);
+  if (self->anim == 0) return;
+
+  self->anim->RemoveAnimation(w1, -1);
+  if (w2 != 0) self->anim->RemoveAnimation(w2, -1);
+
+  const u32* table;
+  u32 n;
+  switch (mode) {
+    case 0x01654c02u: table = g_1481d04; n = 9; break;
+    case 0x01654c04u: table = g_1481d28; n = 11; break;
+    case 0x01654c05u: table = g_1481d54; n = 12; break;
+    default: table = g_1481cd4; n = 12; break;
+  }
+
+  SP::cString str;
+  u32 idx = sMathRandom.RandomUint32Uniform(n);
+  if (idx == g_16acc60)
+    idx = sMathRandom.RandomUint32Uniform(n);
+  g_16acc60 = idx;
+  str.Load(0x8c509d6cu, table[idx], 0);
+
+  typedef void (__thiscall *SetTextFn)(WndVt*, const wchar_t*);
+  SetTextFn* primary = *(SetTextFn**)w1 + 32;
+  (*primary)(w1, str.c_str());
+  if (w2 != 0) {
+      SetTextFn* secondary = *(SetTextFn**)w2 + 32;
+      (*secondary)(w2, str.c_str());
+  }
+
+  WindowAreaVec4 area;
+  SPUIHelpers_GetMainWindowArea(&area);
+  float width = area.z - area.x;
+
+  const cRect_38fd0 rect = *(const RectF*)w1->GetRect();
+  w1->SetRect(width, rect.y0);
+  if (w2 != 0) w2->SetRect(width, rect.y0);
+
+  float off = ((area.z - area.x) - rect.Width()) * 0.5f;
+
+  cVector2_38fd0 pos(off, rect.y0);
+  ((SPUIAnimatorImpl*)self->anim)->AddAnimation(
+      (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(w1, pos, SPUIHelpers::GetElapsedSeconds(), self->f4c0, 2),
+      (EA::COM::IRefCount*)w1, 0);
+  if (w2 != 0) {
+    ((SPUIAnimatorImpl*)self->anim)->AddAnimation(
+        (const AnimationStorage*)&SPUICreateWindowAnimationTargetPosition(w2, pos, SPUIHelpers::GetElapsedSeconds(), self->f4c0, 2),
+        (EA::COM::IRefCount*)w2, 0);
+  }
+
+  self->sw4a8.Restart();
+  w1->SetVisible(2, 1);
+  if (w2 != 0) w2->SetVisible(2, 1);
+  self->b4e8 = 1;
+}
+
 struct cSPUIAnimator_38fd0 {
     void RemoveAnimation(void* pWindow, int nId) { ((cSPUIAnimator*)this)->RemoveAnimation((EA::COM::IRefCount*)pWindow, nId); }
 };
@@ -4158,12 +4157,6 @@ struct cSPUIWindow_38fd0 {
     virtual void v25(); virtual void v26(); virtual void v27(); virtual void v28(); virtual void v29();
     virtual void v30();
     virtual void SetVisible(int a, int b);              // +0x7c
-};
-
-struct cRect_38fd0 {
-    float x0, y0, x1, y1;
-    cRect_38fd0(const RectF& r) : x0(r.x0), y0(r.y0), x1(r.x1), y1(r.y1) {}
-    float Width() const { return x1 - x0; }
 };
 
 // @ 0x00e38fd0
@@ -4529,27 +4522,13 @@ struct IntVector_s00e3_9ab0 {
 struct cVectorAllocator_s00e3_9ab0 {
     IntVector_s00e3_9ab0* AllocVector(int kind, int flags) { return (IntVector_s00e3_9ab0*)((SP::cTelemetry*)this)->AddStat(kind, flags); }   // 0x007ec160
 };
-struct cGalaxyOriginProvider_s00e3_9ab0 {
-    void* GetGalaxyOrigin();                             // 0x00c30c80
-};
-struct cLivingUniverse_s00e3_9ab0 {
-    uint8_t  mPad000[0x84];
-    uint32_t mEmpireID;                                  // +0x84
-};
-struct cGameTimeManager_s00e3_9ab0 {
-    uint64_t GetTime() { return ((SP::cGameTimeManager*)this)->GetTimeAtStartOfFrame(); }   // 0x00b316c0
-};
 struct cStarManager_s00ba_8830 {  // defined in SPGonzago/_at_00ba0000.cpp
     int GetEmpireByID(unsigned int empireID);
 };
-struct cStarManager_s00e3_9ab0 {
-    void* GetEmpireByID(uint32_t empireID) { return (void*)((cStarManager_s00ba_8830*)this)->GetEmpireByID(empireID); }   // 0x00ba9370
-};
-struct cHomePlanet_s00e3_9ab0 {
-    uint32_t GetPlanetID();                              // 0x00ce6950
-};
-cLivingUniverse_s00e3_9ab0* GetLivingUniverse_s00e3_9ab0();  // 0x01021300
-cLivingUniverse_s00e3_9ab0* GetHomeUniverse_s00e3_9ab0();    // 0x01021370
+struct cEmpire;
+extern "C" void* __fastcall cEmpireFUN_00c30c80(cEmpire*) throw(...);
+struct cPlanetRef { int GetCommContext(); };
+void* GetPlayerHomePlanet();
 float RandomRange(float lo, float hi);                     // 0x00572a10
 
 // @ 0x00e39ab0
@@ -4559,31 +4538,22 @@ IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPositi
 {
     IntVector_s00e3_9ab0* pResult = 0;
 
-    bool bHomeMode = false;
-    if ((uint32_t)SP::GetCurrentGameMode() == 0x1654c05 || (uint32_t)SP::GetCurrentGameMode() == 0xdbdba1)
-        bHomeMode = true;
+    const u8 bHomeMode = SP::GetCurrentGameMode() == SP::kSpaceMode ||
+                         SP::GetCurrentGameMode() == SP::kEditorMode;
 
-    uint32_t* pPlayerOrigin = (uint32_t*)((char*)((cGalaxyOriginProvider_s00e3_9ab0*)GetLivingUniverse_s00e3_9ab0())
-                                               ->GetGalaxyOrigin() + 0x504);
-    uint32_t playerEmpireID = GetLivingUniverse_s00e3_9ab0()->mEmpireID;
+    EA::ResourceMan::Key* playerKey = &((SP::cSpeciesProfile*)cEmpireFUN_00c30c80((cEmpire*)SP::GetPlayerEmpire()))->animatedCreatureKey;
+    uint32_t playerEmpireID = SP::GetPlayerEmpire()->mPoliticalID;
     uint32_t ownerEmpireID = 0;
     if (pOwner != 0)
-        ownerEmpireID = *(uint32_t*)((char*)pOwner + 0x84);
+        ownerEmpireID = ((SP::cEmpire*)pOwner)->mPoliticalID;
 
-    int pos[3];
-    pos[0] = pPosition[0];
-    pos[1] = pPosition[1];
-    pos[2] = pPosition[2];
-    if (pPosition[0] == 0 && pPosition[1] == 0 && pos[2] == 0 && pOwner != 0) {
-        uint32_t* pOwnerOrigin = (uint32_t*)((char*)((cGalaxyOriginProvider_s00e3_9ab0*)pOwner)
-                                                  ->GetGalaxyOrigin() + 0x504);
-        pos[0] = (int)pOwnerOrigin[0];
-        pos[1] = (int)pOwnerOrigin[1];
-        pos[2] = (int)pOwnerOrigin[2];
+    EA::ResourceMan::Key position = *(const EA::ResourceMan::Key*)pPosition;
+    if (pPosition[0] == 0 && pPosition[1] == 0 && pPosition[2] == 0 && pOwner != 0) {
+        position = ((SP::cSpeciesProfile*)cEmpireFUN_00c30c80((cEmpire*)pOwner))->animatedCreatureKey;
     }
 
     if (planetID == 0)
-        planetID = (int)((cHomePlanet_s00e3_9ab0*)GetHomeUniverse_s00e3_9ab0())->GetPlanetID();
+        planetID = ((cPlanetRef*)GetPlayerHomePlanet())->GetCommContext();
 
     cVectorAllocator_s00e3_9ab0* pAlloc = (cVectorAllocator_s00e3_9ab0*)OnlineSystem();
     if (pAlloc != 0) {
@@ -4591,19 +4561,21 @@ IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPositi
         pResult->resize(0x1b);
         pResult->mpData[0] = objectID;
         pResult->mpData[1] = 0;
-        pResult->mpData[2] = (uint32_t)(((cGameTimeManager_s00e3_9ab0*)SP::GameTimeManager())->GetTime() / 1000);
-        if (pPosition2[0] == 0 && pPosition2[1] == 0 && pPosition2[2] == 0) {
-            pResult->mpData[3] = pPlayerOrigin[1];
-            pResult->mpData[4] = pPlayerOrigin[0];
-            pResult->mpData[5] = pPlayerOrigin[2];
+        pResult->mpData[2] = NowMs();
+        const EA::ResourceMan::Key& other = *(const EA::ResourceMan::Key*)pPosition2;
+        const bool useHome = !other.mInstance && !other.mType && !other.mGroup;
+        if (!useHome) {
+            pResult->mpData[3] = other.mType;
+            pResult->mpData[4] = other.mInstance;
+            pResult->mpData[5] = other.mGroup;
         } else {
-            pResult->mpData[3] = (uint32_t)pPosition2[1];
-            pResult->mpData[4] = (uint32_t)pPosition2[0];
-            pResult->mpData[5] = (uint32_t)pPosition2[2];
+            pResult->mpData[3] = playerKey->mType;
+            pResult->mpData[4] = playerKey->mInstance;
+            pResult->mpData[5] = playerKey->mGroup;
         }
-        pResult->mpData[6]  = (uint32_t)pos[1];
-        pResult->mpData[7]  = (uint32_t)pos[0];
-        pResult->mpData[8]  = (uint32_t)pos[2];
+        pResult->mpData[6]  = (uint32_t)position.mType;
+        pResult->mpData[7]  = (uint32_t)position.mInstance;
+        pResult->mpData[8]  = (uint32_t)position.mGroup;
         pResult->mpData[0x16] = pRotation[1];
         pResult->mpData[0x17] = pRotation[0];
         pResult->mpData[0x18] = pRotation[2];
@@ -4612,10 +4584,10 @@ IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPositi
         pResult->mpData[0x19] = (uint32_t)planetID;
         pResult->mpData[0x1a] = terrainKey;
 
-        void* pEmpire1 = ((cStarManager_s00e3_9ab0*)SP::StarManager())->GetEmpireByID(playerEmpireID);
+        void* pEmpire1 = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(playerEmpireID);
         if (pEmpire1 != 0)
             pResult->mpData[0x0b] = *(uint32_t*)((char*)pEmpire1 + 0x10);
-        void* pEmpire2 = ((cStarManager_s00e3_9ab0*)SP::StarManager())->GetEmpireByID(ownerEmpireID);
+        void* pEmpire2 = (void*)((cStarManager_s00ba_8830*)SP::StarManager())->GetEmpireByID(ownerEmpireID);
         uint32_t empire2ID = 0x53dbcf2;
         if (pEmpire2 != 0)
             empire2ID = *(uint32_t*)((char*)pEmpire2 + 0x10);
@@ -4633,8 +4605,8 @@ IntVector_s00e3_9ab0* FUN_00e39ab0(uint32_t objectID, void* pOwner, int* pPositi
         else
             angle = RandomRange(-0.15f, 0.15f);
         *(float*)&pRec2->mpData[1] = angle;
-        pRec2->mpData[2] = (uint32_t)(((cGameTimeManager_s00e3_9ab0*)SP::GameTimeManager())->GetTime() / 1000);
-        FUN_00e39450(pRec2, pPlayerOrigin, pos);
+        pRec2->mpData[2] = NowMs();
+        FUN_00e39450(pRec2, playerKey, &position);
         pRec2->mpData[0x14] = pRotation[1];
         pRec2->mpData[0x15] = pRotation[0];
         pRec2->mpData[0x16] = pRotation[2];

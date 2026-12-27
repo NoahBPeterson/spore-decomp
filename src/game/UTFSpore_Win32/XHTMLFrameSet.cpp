@@ -4,6 +4,7 @@
 // pointers and reference count at +0x00..+0x0b, then the frame map, the job deque and four cursor IDs.
 
 #include "EA/Allocator/GlobalOperators.h"
+#include <string.h>
 #include "game/types.h"
 #include "EA/UTFWinExtras/cXHTMLFrameSet.h"
 #include "EA/UTFWinExtras/WinXHTML.h"
@@ -12,6 +13,7 @@
 #include <intrin.h>
 #include <new>
 #include "SP/EditorBaseHelpers.h"
+#include "SP/EastlStandIns.h"
 namespace EA { namespace UTFWin { void* GetDefaultAllocator(); } }
 extern "C" char vtbl_cEditorResource[];
 struct UrlString_s0059_9bb0 {  // defined in SPEditors/SmallFunctions.cpp
@@ -463,14 +465,59 @@ EA::UTFWinExtras::WinXHTML* __thiscall cXHTMLFrameSet::GetFrame(const wchar_t* n
         return it->window;
     return 0;
 }
+struct WStr_s0042_92a0;
+struct BasicString;
+namespace EA { eastl::basic_string<char, eastl::allocator> * ConvertToString8(eastl::basic_string<char, eastl::allocator> *, wchar_t const *, unsigned int); }
+struct WStr_s0042_92a0 { WStr_s0042_92a0 * Append(unsigned short const *, unsigned short const *); };
+struct BasicString { BasicString * assign(char const *, char const *); };
 
+extern "C" unsigned char g_013f3da0[];
+extern "C" unsigned char g_014467d8[];
+extern "C" unsigned char g_014467dc[];
+struct URL { static bool ConvertPathToEncodedForm(const char* path, BasicString& out, const char* extra); };   // URL.cpp
 // @ 0x00996da0
 void __cdecl FormParamCallback(const wchar_t* name, const wchar_t* value, void* params)
 {
-    (void)name;
-    (void)value;
-    (void)params;
-    // incomplete
+    if ((int)name != 0) {
+        int t1006 = (int)wcslen((const wchar_t*)(int)name);
+        if (t1006 != 0) {
+            int v_l32[4];
+            int t1009 = *(int*)(char*)params;
+            if (*(unsigned short*)((char*)t1009 + ((((int)(*(int*)((char*)params + 4))) - t1009) >> 1)*2 - 2) != 63) {
+                ((UrlString_s0059_9bb0*)params)->AppendString((wchar_t const *)g_014467dc);
+            }
+            EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)(((int)((int)&v_l32))), (wchar_t const *)name, (unsigned int)((unsigned int)wcslen((const wchar_t*)(int)name)));
+            URL::ConvertPathToEncodedForm((const char*)v_l32[0], *(BasicString*)&v_l32, 0);
+            ((SP::string*)params)->sprintf((const char*)g_013f3da0, v_l32[0]);
+            int t1033 = (int)g_014467d8;
+            do {
+                t1033 = t1033 + 2;
+            } while (*(unsigned short*)t1033 != 0);
+            int t18 = ((t1033 - (int)g_014467d8) >> 1) * 2;
+            ((WStr_s0042_92a0*)params)->Append((unsigned short const *)g_014467d8, (unsigned short const *)(((int)(t18 + (int)g_014467d8))));
+            if ((int)value != 0) {
+                int v_l16[4];
+                int t1048 = (int)EA::ConvertToString8((eastl::basic_string<char, eastl::allocator> *)(((int)((int)&v_l16))), (wchar_t const *)value, (unsigned int)((unsigned int)wcslen((const wchar_t*)(int)value)));
+                if (t1048 != ((int)((int)&v_l32))) {
+                    ((BasicString*)&v_l32)->assign((char const *)(((int)(*(int*)t1048))), (char const *)(((int)(*(int*)((char*)t1048 + 4)))));
+                }
+                int t1059 = (v_l16[0]);
+                if ((((int)((v_l16[2]))) - t1059) > 1) {
+                    if (t1059 != 0) {
+                        operator delete[]((void*)t1059);
+                    }
+                }
+                URL::ConvertPathToEncodedForm((const char*)v_l32[0], *(BasicString*)&v_l32, 0);
+                ((SP::string*)params)->sprintf((const char*)g_013f3da0, v_l32[0]);
+            }
+            t1006 = (v_l32[0]);
+            if ((((int)((v_l32[2]))) - t1006) > 1) {
+                if (t1006 != 0) {
+                    operator delete[]((void*)t1006);
+                }
+            }
+        }
+    }
 }
 
 // @ 0x00996f10

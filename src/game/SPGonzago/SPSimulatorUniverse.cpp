@@ -4064,7 +4064,7 @@ static inline void LoadInt_s0101_54f0(cPropertyList* l, uint32_t id, int& dst)
 {
     Property* p;
     if (l && l->GetProperty(id, &p) && p->mType == 9)
-        dst = *p->GetInt();
+        dst = *((EA::Variant*)p)->GetInt();
 }
 static inline void LoadFloat_s0101_54f0(cPropertyList* l, uint32_t id, float& dst)
 {
@@ -4083,34 +4083,46 @@ struct RBAnchor_s0101_54f0 {
     void* right;
     void* left;
     void* parent;
-    int color;
-    RBAnchor_s0101_54f0() : left(0), parent(0), color(0) {}
+    char color;
 };
 struct RBMap_s0101_54f0 {
     uint32_t mCompare;
     RBAnchor_s0101_54f0 mAnchor;
     int mnSize;
-    RBMap_s0101_54f0()
+    RBMap_s0101_54f0() : mAnchor()
     {
         mAnchor.right = &mAnchor;
         mAnchor.left = &mAnchor;
         mAnchor.parent = 0;
-        *(char*)&mAnchor.color = 0;
+        mAnchor.color = 0;
         mnSize = 0;
     }
 };
-struct V4_s0101_54f0 { virtual void f(); };
-struct V8_s0101_54f0 { virtual void f(); int pad; };
-struct E10_s0101_54f0 { virtual void f(); int pad; int a; int b; E10_s0101_54f0() : a(0), b(0) {} };
-struct E08_s0101_54f0 { virtual void f(); int a; E08_s0101_54f0() : a(0) {} };
-struct EF_s0101_54f0 { virtual void f(); float a; EF_s0101_54f0() : a(0.0f) {} };
-struct EFI_s0101_54f0 { virtual void f(); float a; int b; EFI_s0101_54f0() : a(0.0f), b(0) {} };
 struct GrobWarAttackEvent_s0101_54f0 {
     virtual void f();
     int a; float x, y, z; int b;
-    GrobWarAttackEvent_s0101_54f0() : a(0), b(0) { x = 0.0f; y = 0.0f; z = 0.0f; }
+    GrobWarAttackEvent_s0101_54f0() : a(0), x(0.0f), y(0.0f), z(0.0f), b(0) {}
     void Init();                                                          // 0x0100e150
 };
+struct Ev34_s0101_54f0 { virtual void f(); };
+struct Ac38_s0101_54f0 { virtual void f(); int pad; };
+struct Ev40_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev40_s0101_54f0() : t(0) {} };
+struct Ac50_s0101_54f0 { virtual void f(); int pad; };
+struct Ev58_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev58_s0101_54f0() : t(0) {} };
+struct Ac68_s0101_54f0 { virtual void f(); int pad; };
+struct Ev70_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev70_s0101_54f0() : t(0) {} };
+struct Ac80_s0101_54f0 { virtual void f(); int pad; };
+struct Ev88_s0101_54f0 { virtual void f(); unsigned __int64 t; Ev88_s0101_54f0() : t(0) {} };
+struct Ac98_s0101_54f0 { virtual void f(); int pad; };
+struct Eva0_s0101_54f0 { virtual void f(); unsigned __int64 t; Eva0_s0101_54f0() : t(0) {} };
+struct Acb0_s0101_54f0 { virtual void f(); };
+struct Accc_s0101_54f0 { virtual void f(); };
+struct Evd0_s0101_54f0 { virtual void f(); int a; Evd0_s0101_54f0() : a(0) {} };
+struct Acd8_s0101_54f0 { virtual void f(); };
+struct Evdc_s0101_54f0 { virtual void f(); float a; Evdc_s0101_54f0() : a(0.0f) {} };
+struct Ace4_s0101_54f0 { virtual void f(); };
+struct Eve8_s0101_54f0 { virtual void f(); float a; int b; Eve8_s0101_54f0() : a(0.0f), b(0) {} };
+struct Acf4_s0101_54f0 { virtual void f(); };
 struct GonzagoA_s0101_54f0 { virtual void a0(); int padA; };
 struct GonzagoB_s0101_54f0 { virtual void b0(); int padB; };
 struct GonzagoDispatchHeaders_s0101_54f0 {
@@ -4130,40 +4142,42 @@ inline cGonzagoSimulator_s0101_54f0::~cGonzagoSimulator_s0101_54f0()
     ((GonzagoDispatchHeaders_s0101_54f0*)this)->mpSecondaryTable = vtbl_cEditorResource;
     _ReadWriteBarrier();
 }
+struct Sub110_s0101_54f0 {               // sub-object at +0x110, inline constructor
+    int m110, m114, m118;
+    unsigned m11c;
+    int m120;
+    unsigned m124;
+    int m128, m12c, m130;
+    Sub110_s0101_54f0() : m110(-1), m114(0), m120(2), m124(0), m128(0), m12c(0), m130(0) {}
+};
 struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
     PropListPtr_s0101_54f0 mTuning;           // +0x10
     int m14;                       // +0x14
     RBMap_s0101_54f0 mTimeOfLastUpdate;       // +0x18 (anchor +0x1c)
     int pad30;
-    V4_s0101_54f0 ev34;                       // +0x34
-    V8_s0101_54f0 ac38;                       // +0x38
-    E10_s0101_54f0 ev40;                      // +0x40
-    V8_s0101_54f0 ac50;                       // +0x50
-    E10_s0101_54f0 ev58;                      // +0x58
-    V8_s0101_54f0 ac68;                       // +0x68
-    E10_s0101_54f0 ev70;                      // +0x70
-    V8_s0101_54f0 ac80;                       // +0x80
-    E10_s0101_54f0 ev88;                      // +0x88
-    V8_s0101_54f0 ac98;                       // +0x98
-    E10_s0101_54f0 eva0;                      // +0xa0
-    V4_s0101_54f0 acb0;                       // +0xb0
+    Ev34_s0101_54f0 ev34;                     // +0x34
+    Ac38_s0101_54f0 ac38;                     // +0x38
+    Ev40_s0101_54f0 ev40;                     // +0x40
+    Ac50_s0101_54f0 ac50;                     // +0x50
+    Ev58_s0101_54f0 ev58;                     // +0x58
+    Ac68_s0101_54f0 ac68;                     // +0x68
+    Ev70_s0101_54f0 ev70;                     // +0x70
+    Ac80_s0101_54f0 ac80;                     // +0x80
+    Ev88_s0101_54f0 ev88;                     // +0x88
+    Ac98_s0101_54f0 ac98;                     // +0x98
+    Eva0_s0101_54f0 eva0;                     // +0xa0
+    Acb0_s0101_54f0 acb0;                     // +0xb0
     GrobWarAttackEvent_s0101_54f0 evb4;       // +0xb4
-    V4_s0101_54f0 accc;                       // +0xcc
-    E08_s0101_54f0 evd0;                      // +0xd0
-    V4_s0101_54f0 acd8;                       // +0xd8
-    EF_s0101_54f0 evdc;                       // +0xdc
-    V4_s0101_54f0 ace4;                       // +0xe4
-    EFI_s0101_54f0 eve8;                      // +0xe8
-    V4_s0101_54f0 acf4;                       // +0xf4
+    Accc_s0101_54f0 accc;                     // +0xcc
+    Evd0_s0101_54f0 evd0;                     // +0xd0
+    Acd8_s0101_54f0 acd8;                     // +0xd8
+    Evdc_s0101_54f0 evdc;                     // +0xdc
+    Ace4_s0101_54f0 ace4;                     // +0xe4
+    Eve8_s0101_54f0 eve8;                     // +0xe8
+    Acf4_s0101_54f0 acf4;                     // +0xf4
     EventMap_s0101_54f0 mEventList;           // +0xf8
     int pad104[3];
-    int m110;                      // +0x110
-    int m114;                      // +0x114
-    int m118;                      // +0x118
-    unsigned m11c;                 // +0x11c
-    int m120;                      // +0x120
-    unsigned m124;                 // +0x124
-    int m128, m12c, m130;
+    Sub110_s0101_54f0 mSub110;           // +0x110
     int m134, m138;
     float f13c, f140, f144, f148, f14c, f150, f154;
     int m158;
@@ -4174,6 +4188,7 @@ struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
     RBMap_s0101_54f0 mThird;                  // +0x198 (anchor +0x19c)
     int pad1ac;
 
+    void AddEvent(UniverseEvent_s0101_54f0* e, UniverseAction_s0101_54f0* a) { mEventList[e].push_back(a); }
     cSimulatorUniverse_s0101_54f0();
     virtual void a0() = 0;
     virtual void b0() = 0;
@@ -4182,25 +4197,18 @@ struct cSimulatorUniverse_s0101_54f0 : cGonzagoSimulator_s0101_54f0 {
 
 // @ 0x010154f0
 cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
-    : m14(0), m110(-1), m114(0), m120(2), m124(0), m128(0), m12c(0), m130(0),
-      f13c(0.0f), f140(0.0f), f144(0.0f), f148(0.0f), f150(0.0f), f154(0.0f), m158(0), m15c(0)
+    : m14(0), f13c(0.0f), f140(0.0f), f144(0.0f), f148(0.0f), f150(0.0f), f154(0.0f), m158(0), m15c(0)
 {
     reinterpret_cast<cSimulatorUniverse_s0101_54f0*&>(gSimUniverse) = this;
     SP::cIPropertyManager* mgr = SP::PropertyManager();
     mgr->GetPropertyList(0x3e9793b5, 0x2ae0c7e, mTuning.AsPPTypeParam());
-    {
-        Property* p;
-        cPropertyList* t = mTuning.mpObject;
-        if (t && t->GetProperty(0x4a4b35f, &p) && p->mType == 9)
-            m124 = *p->GetInt();
-    }
-    m124 = m124 * 1000;
-    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a5e5bb, m118);
+    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a4b35f, (int&)mSub110.m124);
+    mSub110.m124 = mSub110.m124 * 1000;
+    LoadInt_s0101_54f0(mTuning.mpObject, 0x4a5e5bb, mSub110.m118);
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bc, v);
-        v *= kfThousand;
-        m11c = (unsigned)X87RoundToInt64(v);
+        mSub110.m11c = (unsigned)X87RoundToInt64(v * kfThousand);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5bd, f13c);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5be, f140);
@@ -4212,8 +4220,7 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     {
         float v = 0.0f;
         LoadFloat_s0101_54f0(mTuning.mpObject, 0x4a5e5d2, v);
-        v *= kfThousand;
-        m15c = (unsigned)X87RoundToInt64(v);
+        m15c = (unsigned)X87RoundToInt64(v * kfThousand);
     }
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9da9, f160);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9da7, f164);
@@ -4223,51 +4230,15 @@ cSimulatorUniverse_s0101_54f0::cSimulatorUniverse_s0101_54f0()
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9d9f, f178);
     LoadFloat_s0101_54f0(mTuning.mpObject, 0x55b9d9c, f174);
     evb4.Init();
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac38;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev34;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac50;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev40;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac68;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev58;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac80;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev70;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ac98;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&ev88;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&acb0;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&eva0;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&accc;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&evb4;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&ace4;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&evdc;
-        mEventList[e].push_back(a);
-    }
-    {
-        UniverseAction_s0101_54f0* a = (UniverseAction_s0101_54f0*)&acf4;
-        UniverseEvent_s0101_54f0* e = (UniverseEvent_s0101_54f0*)&eve8;
-        mEventList[e].push_back(a);
-    }
+    AddEvent((UniverseEvent_s0101_54f0*)&ev34, (UniverseAction_s0101_54f0*)&ac38);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev40, (UniverseAction_s0101_54f0*)&ac50);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev58, (UniverseAction_s0101_54f0*)&ac68);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev70, (UniverseAction_s0101_54f0*)&ac80);
+    AddEvent((UniverseEvent_s0101_54f0*)&ev88, (UniverseAction_s0101_54f0*)&ac98);
+    AddEvent((UniverseEvent_s0101_54f0*)&eva0, (UniverseAction_s0101_54f0*)&acb0);
+    AddEvent((UniverseEvent_s0101_54f0*)&evb4, (UniverseAction_s0101_54f0*)&accc);
+    AddEvent((UniverseEvent_s0101_54f0*)&evdc, (UniverseAction_s0101_54f0*)&ace4);
+    AddEvent((UniverseEvent_s0101_54f0*)&eve8, (UniverseAction_s0101_54f0*)&acf4);
 }
 
 typedef void (*ShockHeapFn)(tGrobShockData*, int, int, int, tGrobShockData, UniverseShockCompare);

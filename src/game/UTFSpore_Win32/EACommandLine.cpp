@@ -248,28 +248,40 @@ void FUN_0092b4d0(WStr6* args, WStr6* cmdline)
     }
 }
 
+struct il2c_gm0_s0092b5f0 { int m(unsigned int, unsigned int, unsigned int); };
+typedef int (il2c_gm0_s0092b5f0::*il2c_gp0_s0092b5f0)(unsigned int, unsigned int, unsigned int);
+extern "C" unsigned char g_013cc0bc[];
+extern "C" unsigned char g_013cc1e8[];
+extern "C" unsigned char g_0143e408[];
+extern "C" unsigned char g_0143e41c[];
+extern "C" unsigned char g_01668f04[];
+extern "C" unsigned char g_01668f08[];
 // @ 0x0092b5f0
 int GetCurrentAppPath(eastl::basic_string<wchar_t,eastl::allocator>* out)
 {
-    static FARPROC s_pGetModuleFileNameW = 0;
-    static char s_init = 0;
-    if (!s_init) {
-        HMODULE h = GetModuleHandleW(L"Kernel32.dll");
-        if (h != 0)
-            s_pGetModuleFileNameW = GetProcAddress(h, "GetModuleFileNameW");
-        s_init = 1;
+    int v_l524[131];
+    if ((unsigned char)(*(unsigned char*)g_01668f08) == 0) {
+        int t1001 = (int)((int (__stdcall*)(unsigned int))(*(int*)g_013cc1e8))((unsigned int)g_0143e41c);
+        if (t1001 != 0) {
+            *(int*)g_01668f04 = (int)((int (__stdcall*)(unsigned int, unsigned int))(*(int*)g_013cc0bc))((unsigned int)t1001, (unsigned int)g_0143e408);
+        }
+        *(unsigned char*)g_01668f08 = 1;
     }
-    if (s_pGetModuleFileNameW != 0) {
-        wchar_t path[0x104];
-        if (((DWORD(__stdcall*)(HMODULE, wchar_t*, DWORD))s_pGetModuleFileNameW)(0, path, 0x104) != 0) {
-            wchar_t* p = path;
-            if (*p != 0) {
-                while (*++p) ;
+    int t1007 = (int)(*(int*)g_01668f04);
+    if (t1007 != 0) {
+        int t1010 = (int)&v_l524;
+        if ((int)(((il2c_gm0_s0092b5f0*)t1010)->*(*(il2c_gp0_s0092b5f0*)&t1007))(0, t1010, 260) != 0) {
+            int t1014 = (int)&v_l524;
+            if ((unsigned short)((v_l524[0])) != 0) {
+                do {
+                    t1014 = t1014 + 2;
+                } while (*(unsigned short*)t1014 != 0);
             }
-            out->assign(path, p);
+            int t1015 = (int)&v_l524;
+            out->assign((const wchar_t*)t1015, (const wchar_t*)(((int)&v_l524) + (((t1014 - t1015) >> 1) * 2)));
         }
     }
-    return (int)((char*)out->mpEnd - (char*)out->mpBegin) >> 1;
+    return ((*(int*)((char*)out + 4) - *(int*)(char*)out) >> 1);
 }
 
 // @ 0x0092b690

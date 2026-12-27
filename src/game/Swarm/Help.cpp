@@ -524,11 +524,13 @@ struct cEffectsWorld {
     int mState;                                                                   // +0x20
     char pad24[0x90 - 0x24];
     int mNumEffects;                                                              // +0x90
+    int GetState() const { return mState; }
 };
 struct WorldNode {
     uint32_t mKey;
     cEffectsWorld* mpWorld;
     WorldNode* mpNext;
+    uint32_t GetKey() const { return mKey; }
 };
 struct WorldIterator {
     WorldNode* mpNode;
@@ -1397,13 +1399,13 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         WorldIterator itEnd = mpManager->mWorlds.end();
         for (; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
-            if (world->mState != 0 && !IsSet(4))
+            if (world->GetState() != 0 && !IsSet(4))
                 continue;
             effects.clear();
             world->GetEffects(&effects, mpWorldName, mode);
             if (effects.mpBegin != effects.mpEnd || IsSet(4)) {
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x [%s]%s:\n", it.mpNode->mKey,
-                       LookupInt8(world->mState, kWorldStateNames),
+                       LookupInt8(world->GetState(), kWorldStateNames),
                        world != mpManager->mpDefaultWorld ? "" : " [default]");
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, " %-60.60s  %-5s %-5s %-5s %-5s %-5s %-5s %-5s %-5s\n", "effect name",
                        "sim_ms", "effects", "cmpts", "meta", "quad", "model", "decal", "ribbon");
@@ -1505,12 +1507,12 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
         mpManager->SetQuality(mQuality, 5);
 
     if (IsSet(15)) {
-        WorldIterator it = mpManager->mWorlds.begin();
+        WorldIterator itStart = mpManager->mWorlds.begin();
         WorldIterator itEnd = mpManager->mWorlds.end();
-        for (; it != itEnd; it.increment()) {
+        for (WorldIterator it = itStart; it != itEnd; it.increment()) {
             cEffectsWorld* world = it.mpNode->mpWorld;
             ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "world 0x%08x, %d effects, %s %s\n", it.mpNode->mKey, world->mNumEffects,
-                   LookupInt8(world->mState, kWorldStateNames),
+                   LookupInt8(world->GetState(), kWorldStateNames),
                    world != mpManager->mpDefaultWorld ? "" : "[default]");
         }
     }
@@ -1557,14 +1559,16 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
     if (IsSet(20)) {
         int n = mpManager->mCollections.size();
         for (int i = 0; i < n; i++) {
-            if (mpManager->mCollections[i] && mpManager->mCollections[i]->IsCompiled())
+            cCollection* const collection = mpManager->mCollections[i];
+            if (collection && collection->IsCompiled())
                 ((void (__cdecl *)(ArgParser* parser, const char* fmt, ...))&EA::ArgScript::Output)(mpParser, "compiled 0x%08x\n", mpManager->mCollections[i]);
         }
     }
 
     if (IsSet(21)) {
         ResourceKey key;
-        if (mpManager->mpDirectory && mpManager->mpDirectory->FindKey(0x11, mpCollectionName, &key)) {
+        cCollectionDirectory* const directory = mpManager->mpDirectory;
+        if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
             IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
             if (collection) {
                 collection->AddRef();
@@ -1578,7 +1582,8 @@ void cEffectsManagerCheat::Execute(const EA::ArgScript::Line& line)
 
     if (IsSet(22)) {
         ResourceKey key;
-        if (mpManager->mpDirectory && mpManager->mpDirectory->FindKey(0x11, mpCollectionName, &key)) {
+        cCollectionDirectory* const directory = mpManager->mpDirectory;
+        if (directory && directory->FindKey(0x11, mpCollectionName, &key)) {
             IRefCounted* collection = mpManager->GetResourceCache()->GetResource(key);
             if (collection) {
                 collection->AddRef();

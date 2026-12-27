@@ -64,3 +64,4 @@
 ../src/game/UTFSpore_Win32/manager2.cpp  ?ComputeClip@RetailWindowMgr@@QAEXPAV?$RectT@M@EA@@PAVRetailWindow@@@Z  00958150  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?SetMainWindow@RetailWindowMgr@@QAE_NPAVIWindowIface@@D@Z  0095b080  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
 ../src/game/UTFSpore_Win32/manager2.cpp  ?ProcessMessages@RetailWindowMgr@@QAEXXZ  0095aa80  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/UTFSpore_Win32/manager2.cpp  ?DispatchMsgToWindow@RetailWindowMgr@@QAEDPAVRetailWindow@@PAUWindowMsg@@H@Z  009589f0  /O2 /MD /Gy /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

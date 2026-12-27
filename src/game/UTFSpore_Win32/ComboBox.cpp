@@ -79,6 +79,10 @@ public:
     TextStyle* GetStyle(uint32_t styleId, int base);                                      // 0x00894670
 };
 StyleManager* GetStyleManager(bool create);                                               // 0x00885bd0
+class TextStyleManager {
+public:
+    const TextStyle* GetStyle(uint32_t nStyleId, TextStyle* pStyle) const;               // 0x00894670
+};
 } }
 
 inline EA::UTFWin::cDropShadowDescriptor::cDropShadowDescriptor() {}
@@ -93,6 +97,7 @@ namespace ns0089d3b0 {
 struct TextStyle_lift;
 struct LineLayoutBase_lift;
 struct Typesetter_lift {  // EA::Text::Typesetter, defined in UTFSpore_Win32/EATextTypesetter.cpp
+    Typesetter_lift(void* allocator);                                                        // 0x0089d820
     int LayoutParagraph(const wchar_t* text, uint32_t length, float left, float top, float right, float bottom,
                         const TextStyle_lift* style, LineLayoutBase_lift* layout, void* flags);  // 0x0089dc00
 };
@@ -1524,48 +1529,118 @@ WinComboBox::~WinComboBox()
     reinterpret_cast<WindowLayout*>(this)->WindowLayout::~WindowLayout();
 }
 
+struct S1_s00969650 {
+    float f_0;
+    float f_4;
+};
+struct S3_s00969650 {
+    int f_0;
+    int f_4;
+};
+struct S4_s00969650 {
+    float f_0;
+};
+struct B1_s00969650 { int m[332]; };   // the typesetter
+struct B2_s00969650 { int m[44]; };    // the line layout
+struct Str89cbc0 { void Append(unsigned int a); };                                  // 0x0089cbc0
+struct TypesetterDtor { ~TypesetterDtor(); };                                       // 0x0089c540
+void __fastcall FUN_008323d0(char* self, int unused);                               // 0x008323d0
+extern "C" int __fastcall FUN_00898bd0(char* self, int edx_unused, int a4);        // 0x00898bd0
+
 // @ 0x00969650
 bool WinComboBox::CalcSize(void* unused, float* out)
 {
-    float minH = 10.0f;
-    float w = 40.0f;
-    float h = 10.0f;
-    (void)unused;
-
-    if (!this->mValueList.empty()) {
-        void* mgr = GetStyleManager(1);
-        if (!mgr)
-            return false;
-        void* style = GetStyle(mgr, this->mTextStyle, 0);
-        if (this->mTextStyle != 0) {
-            Typesetter_ctor(0, 0);
-            LineLayout_ctor(0, 0);
-            int n = static_cast<int>(this->mValueList.size());
-            if (n > 0) {
-                for (int i = 0; i < n; i++) {
-                    const eastl::string16& entry = this->mValueList.mpBegin[i];
-                    LineLayout_Clear(0, 1);
-                    LayoutParagraph(entry.mpBegin, static_cast<int>(entry.length()),
-                                    0.0f, 0.0f, 100000.0f, 100000.0f, style, 0, 0);
-                    float ew = 0.0f;
-                    float eh = 0.0f;
-                    w = w > ew ? w : ew;
-                    h = h > eh ? h : eh;
+    S1_s00969650* arg2 = (S1_s00969650*)out;
+    B1_s00969650 n1;
+    B2_s00969650 n2;
+    struct { int m0; float m1; float m2; float m3; } ob1;
+    S4_s00969650* obj1;
+    float f1 = 40.0f;
+    float f2 = 10.0f;
+    int n3 = *(int*)((char*)this + 584);
+    ob1.m2 = f1;
+    ob1.m3 = f2;
+    int il2c_f1f = 0;
+    int il2c_f2g = 0;
+    int il2c_f3h = 0;
+    for (;;) {
+        if (n3 != *(int*)((char*)this + 588)) {
+            EA::Text::TextStyleManager* obj2 = (EA::Text::TextStyleManager*)EA::Text::GetStyleManager(true);
+            if (obj2 == 0) {
+                break;
+            }
+            int r1 = (int)obj2->GetStyle(this->mTextStyle, 0);
+            if (this->mTextStyle != 0) {
+                ((ns0089d3b0::Typesetter_lift*)&n1)->ns0089d3b0::Typesetter_lift::Typesetter_lift((void*)0);
+                ((int (__thiscall*)(void*, int))&FUN_00898bd0)(&n2, 0);
+                int n4 = (*(int*)((char*)this + 588) - *(int*)((char*)this + 584)) >> 4;
+                if ((unsigned int)n4 > 0) {
+                    int n5 = 0;
+                    ob1.m0 = n4;
+                    do {
+                        S3_s00969650* obj3 = (S3_s00969650*)(*(int*)((char*)this + 584) + n5);
+                        ((Str89cbc0*)&n2)->Append(1);
+                        int n6 = obj3->f_0;
+                        ((ns0089d3b0::Typesetter_lift*)&n1)->LayoutParagraph((const wchar_t*)n6, (obj3->f_4 - n6) >> 1, 0.0f, 0.0f, 100000.0f, 100000.0f, (const ns0089d3b0::TextStyle_lift*)r1, (ns0089d3b0::LineLayoutBase_lift*)&n2.m, (void*)0);
+                        float f3 = *(float*)&n2.m[38];
+                        S4_s00969650* obj4 = (S4_s00969650*)&n2.m[38];
+                        if (!(f3 > ob1.m2)) {
+                            obj4 = (S4_s00969650*)&ob1.m2;
+                        }
+                        ob1.m2 = obj4->f_0;
+                        float f4 = *(float*)&n2.m[40] - *(float*)&n2.m[41];
+                        ob1.m1 = f4;
+                        S4_s00969650* obj5 = (S4_s00969650*)&ob1.m1;
+                        if (!(f4 > ob1.m3)) {
+                            obj5 = (S4_s00969650*)&ob1.m3;
+                        }
+                        float f5 = obj5->f_0;
+                        n5 += 16;
+                        ob1.m0 = (int)(ob1.m0 - 1);
+                        ob1.m3 = f5;
+                    } while (ob1.m0 != 0);
+                }
+                ((void (__thiscall*)(void*))&FUN_008323d0)(&n2);
+                ((TypesetterDtor*)&n1)->~TypesetterDtor();
+            }
+            f1 = ob1.m2;
+            f2 = ob1.m3;
+        }
+        arg2->f_4 = f2 + 6.0f;
+        float f6 = f1 * 0.33333334f;
+        obj1 = (S4_s00969650*)&ob1.m1;
+        if (!(f6 > f2)) {
+            il2c_f1f = 1;
+            break;
+        }
+        float f7 = f2 + f1 + 4.0f;
+        ob1.m1 = f7;
+        *(float*)&ob1.m0 = 30.0f;
+        if (f7 > 30.0f) {
+            il2c_f3h = 1;
+            break;
+        }
+        il2c_f2g = 1;
+        break;
+    }
+    if (il2c_f3h == 0) {
+        for (;;) {
+            if (il2c_f2g == 0) {
+                if (il2c_f1f == 0) {
+                    return false;
+                }
+                float f8 = f1 * 2.0f + 4.0f;
+                ob1.m1 = f8;
+                *(float*)&ob1.m0 = 30.0f;
+                if (f8 > 30.0f) {
+                    break;
                 }
             }
-            LineLayout_dtor(0);
-            Typesetter_dtor(0);
+            obj1 = (S4_s00969650*)&ob1.m0;
+            break;
         }
     }
-
-    out[1] = h + 6.0f;
-    if (w * 0.33333334f > minH) {
-        float a = (h + w) + 4.0f;
-        *out = a > 30.0f ? a : 30.0f;
-    } else {
-        float a = w * 2.0f + 4.0f;
-        *out = a > 30.0f ? a : 30.0f;
-    }
+    arg2->f_0 = obj1->f_0;
     return true;
 }
 

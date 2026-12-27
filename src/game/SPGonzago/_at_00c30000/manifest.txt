@@ -17,6 +17,7 @@
 ../src/game/SPGonzago/_at_00c30000.cpp  ?Dtor2c@cGameBundleGroundContainer@@QAEXXZ  00c36690  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?Read@cGameBundleGroundContainer@@QAE_NPAX@Z  00c36740  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?Apply@FF367E0@@QAEXPAX@Z  00c367e0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/SPGonzago/_at_00c30000.cpp  ?FUN_00c36870@@YA_NPAVcGameObj64@@PAX@Z  00c36870  /O2 /MD /Gy /EHsc /TP /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?Cast@CCastOwner@@QAEPAXH@Z  00c3e2c0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?FUN_00c3e350@@YIXPAD@Z  00c3e350  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/_at_00c30000.cpp  ?Write@cGamePlant@@QBE_NAAVcIObjectDatabaseOStream@SP@@@Z  00c3e3b0  /O2 /Ob2 /MD /Gy /EHsc /TP /arch:SSE /fp:fast /GS- /Isrc/game/include

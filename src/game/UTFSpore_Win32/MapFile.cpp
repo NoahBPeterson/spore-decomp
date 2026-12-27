@@ -1245,52 +1245,85 @@ int MapFileMSVC::Init(const wchar_t* path, bool deferLoad)
 int MapFileMSVC::GetAddressRep(unsigned flags, unsigned address, AddressRepText* text,
                                AddressRep* out)
 {
-    if (!mbLoadAttempted)
+    int t1005, t1054;
+    unsigned char t1010, t3;
+    int t1012, t1013, t1017, t1018, t1019, t1025;
+    unsigned char t12;
+    unsigned __int64 t15;
+    int t1028, t1029, t1033, t1034, t1037, t1038, t1039, t1046, t1048, t1052, t1058, t1062;
+    t1005 = (int)(this);
+    t1054 = 0;
+    if ((unsigned char)mbLoadAttempted == (unsigned char)0) {
         Load();
-    int result = 0;
-    if (flags & 1) {
-        eastl::rbtree_node_base* node = mAddressToFileLineMap.mAnchor.mpNodeParent;
-        eastl::rbtree_node_base* lower = &mAddressToFileLineMap.mAnchor;
-        while (node) {
-            if (address < ((FileLineNode*)node)->mKey) {
-                lower = node;
-                node = node->mpNodeLeft;
+    }
+    t1010 = (unsigned char)((unsigned char)((*(int*)&flags)));
+    t3 = (unsigned char)(t1010 & (unsigned char)1);
+    if (t3 != (unsigned char)0) {
+        t1012 = *(int*)((char*)t1005 + 84);
+        t1013 = t1005 + 76;
+        while (t1012 != 0) {
+            if ((unsigned int)((int)((*(int*)&address))) < (unsigned int)*(int*)((char*)t1012 + 16)) {
+                t1013 = t1012;
+                t1012 = *(int*)((char*)t1012 + 4);
             } else {
-                node = node->mpNodeRight;
+                t1012 = *(int*)t1012;
             }
         }
-        if (lower != mAddressToFileLineMap.mAnchor.mpNodeLeft) {
-            FileLineNode* found = (FileLineNode*)eastl::RBTreeDecrement(lower);
-            text->mFileName.assignCStr(found->mValue.mpFile->mpBegin);
-            out->mFileLine = found->mValue.mLine;
-            result = 1;
+        if (t1013 != (int)*(int*)((char*)t1005 + 80)) {
+            t1017 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1013);
+            t1017 = t1017 + 20;
+            t1018 = *(int*)t1017;
+            t1019 = *(int*)t1018;
+            ((eastl::FixedString<0x40>*)text)->assign((const char*)t1019);
+            t1025 = *(int*)((char*)t1017 + 4);
+            t1054 = 1;
+            *(int*)((char*)((int)(((int)out)))) = t1025;
         }
     }
-    if ((flags & 2) != 0 && (unsigned)(mBaseAddress >> 32) == 0 &&
-        (unsigned)mBaseAddress <= address) {
-        eastl::rbtree_node_base* node = mAddressToSymbolMap.mAnchor.mpNodeParent;
-        eastl::rbtree_node_base* lower = &mAddressToSymbolMap.mAnchor;
-        while (node) {
-            if (address < ((SymbolNode*)node)->mKey) {
-                lower = node;
-                node = node->mpNodeLeft;
-            } else {
-                node = node->mpNodeRight;
-            }
-        }
-        if (lower != mAddressToSymbolMap.mAnchor.mpNodeLeft) {
-            SymbolNode* found = (SymbolNode*)eastl::RBTreeDecrement(lower);
-            for (Group* g = mGroupArray.mpBegin; g != mGroupArray.mpEnd; ++g) {
-                if (g->mSegment == found->mValue.mSegment &&
-                    (unsigned)(found->mValue.mOffset - g->mOffset) < g->mLength) {
-                    text->mSymbol.assignCStr(found->mValue.mSymbol.mpBegin);
-                    out->mRVA = found->mValue.mRVA;
-                    return result | 2;
+    t12 = (unsigned char)(t1010 & (unsigned char)2);
+    if (t12 != (unsigned char)0) {
+        t15 = (unsigned __int64)((unsigned int)((*(int*)&address)));
+        if ((unsigned __int64)((__int64)(t15)) >= (unsigned __int64)mBaseAddress) {
+            t1028 = *(int*)((char*)t1005 + 44);
+            t1029 = t1005 + 36;
+            while (t1028 != 0) {
+                if ((unsigned int)((int)((*(int*)&address))) < (unsigned int)*(int*)((char*)t1028 + 16)) {
+                    t1029 = t1028;
+                    t1028 = *(int*)((char*)t1028 + 4);
+                } else {
+                    t1028 = *(int*)t1028;
                 }
             }
+            if (t1029 != (int)*(int*)((char*)t1005 + 40)) {
+                t1033 = (int)eastl::RBTreeDecrement((eastl::rbtree_node_base const *)t1029);
+                t1034 = *(int*)((char*)t1005 + 120);
+                t1033 = t1033 + 20;
+                if (t1034 != ((int)(*(int*)((char*)t1005 + 124)))) {
+                    t1037 = *(int*)t1033;
+                    do {
+                        if (!((int)*(int*)t1034 == t1037 && (t1038 = (int)(*(int*)((char*)t1033 + 4)), t1039 = (int)(t1038 - (int)*(int*)((char*)t1034 + 4)), (unsigned int)(t1039) < (unsigned int)*(int*)((char*)t1034 + 8)))) {
+                            t1034 = t1034 + 12;
+                        } else {
+                            t1046 = *(int*)((char*)t1033 + 8);
+                            t1048 = (int)(((int)text)) + 276;
+                            ((eastl::FixedString<0x40>*)t1048)->assign((const char*)t1046);
+                            t1052 = *(int*)((char*)t1033 + 24);
+                            *(int*)((char*)((int)(((int)out))) + 4) = t1052;
+                            t1058 = t1054 | 2;
+                            return t1058;
+                        }
+                    } while (t1034 != ((int)(*(int*)((char*)t1005 + 124))));
+                }
+                return t1054;
+            }
+            t1062 = t1054;
+            return t1062;
         }
+        t1062 = t1054;
+        return t1062;
     }
-    return result;
+    t1062 = t1054;
+    return t1062;
 }
 
 // globals this file uses, with the values the game starts with

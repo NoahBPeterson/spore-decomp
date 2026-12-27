@@ -1107,7 +1107,15 @@ namespace SP { void* MissionUI(); }        // 0x00b3d3f0
 class cPanel { public: void FUN_00e18dd0(void* p, int n); };   // 0x00e18dd0
 
 static inline void** Vt(void* p) { return *(void***)p; }
-struct Rect { float left, top, right, bottom; };
+struct Rect {
+  float left, top, right, bottom;
+  Rect() {}
+  Rect(const Rect& o) : left(o.left), top(o.top), right(o.right), bottom(o.bottom) {}
+  Rect& operator=(const Rect& o) { left = o.left; top = o.top; right = o.right; bottom = o.bottom; return *this; }
+  float Width() const { return right - left; }
+  float Height() const { return bottom - top; }
+  void SetHeight(float h) { bottom = top + h; }
+};
 struct IWindow_s00e1_2f80 {
   virtual void AddRef();                              // 0x00
   virtual void Release();                             // 0x04
@@ -1197,7 +1205,7 @@ class cSPUIAnimator_s00e1_2f80 { public:
   __forceinline void AddAnimation(const struct AnimTmp& anim, IWindow_s00e1_2f80* w, int flags) {   // 0x7f8d10
     ((SPUIAnimatorImpl*)this)->AddAnimation((const AnimationStorage*)&anim, (EA::COM::IRefCount*)w, flags); }
 };
-struct AnimTmp { uint32_t d[0x1f]; ~AnimTmp(); };     // dtor body 0x59a1e0
+struct AnimTmp { uint32_t d[0x20]; ~AnimTmp(); };     // dtor body 0x59a1e0
 struct Vec2 { float x, y; Vec2(float a, float b) : x(a), y(b) {} };
 class cSPUILayout_s00e1_2f80 { public:
   void Shutdown(int);          // 0x811ad0
@@ -1237,9 +1245,9 @@ AnimTmp __cdecl SPUICreateWindowAnimationTargetSize(IWindow_s00e1_2f80* win, con
                                                     float duration, float from, int type);   // 0x7f8230
 struct cUIMissionCard_s00e1_2f80 : cUICard_s00e1_2f80 {
   char  pad48[0x68 - 0x48];
-  float f68, f6c, f70, f74;     // +0x68 rect
-  float f78, f7c, f80, f84;     // +0x78 rect
-  float f88, f8c, f90, f94;     // +0x88 rect
+  Rect area68;     // +0x68
+  Rect area78;     // +0x78
+  Rect area88;     // +0x88
   __declspec(noinline) void InitForCreature(bool animate, int kind);  // 0x00e133b0 (cUIMissionCard::InitForCreature)
   void Expand(bool a);
 };
@@ -1251,6 +1259,11 @@ struct Rect_s00e1_3b50 {
     float x1, y1, x2, y2;
     Rect_s00e1_3b50() {}
     Rect_s00e1_3b50(float a, float b, float c, float d) : x1(a), y1(b), x2(c), y2(d) {}
+    Rect_s00e1_3b50(const Rect_s00e1_3b50& o) : x1(o.x1), y1(o.y1), x2(o.x2), y2(o.y2) {}
+    Rect_s00e1_3b50& operator=(const Rect_s00e1_3b50& o) { x1 = o.x1; y1 = o.y1; x2 = o.x2; y2 = o.y2; return *this; }
+    float Width() const { return x2 - x1; }
+    float Height() const { return y2 - y1; }
+    void SetHeight(float h) { y2 = y1 + h; }
 };
 struct IWindow_s00e1_3b50 {
 virtual void w0();
@@ -1330,9 +1343,17 @@ struct cAnimator {
         ((SPUIAnimatorImpl*)this)->AddAnimation((const AnimationStorage*)anim, (EA::COM::IRefCount*)win, flags); }
     void Clear();                                                  // 0x007f8f00
 };
-AnimBuf* __cdecl SPUICreateWindowAnimationTargetSize(AnimBuf* out, IWindow_s00e1_3b50* win,
-                                                     const float* size, float now, float duration,
-                                                     int type);                       // 0x007f8230
+struct WindowPositionAnimData;
+template <class T> struct AnimationInstance;
+class IWindowMethods;
+AnimationInstance<WindowPositionAnimData>* __cdecl SPUICreateWindowAnimationTargetSize(
+    AnimationInstance<WindowPositionAnimData>* out, IWindowMethods* target,
+    const rw::math::fpu::Vector2Template<float, 0>* size, float duration, float from, int type);   // 0x007f8230
+inline AnimBuf* SPUICreateWindowAnimationTargetSize(AnimBuf* out, IWindow_s00e1_3b50* win, const Vec2& size, float now, float duration, int type)
+{
+    return (AnimBuf*)SPUICreateWindowAnimationTargetSize((AnimationInstance<WindowPositionAnimData>*)out, (IWindowMethods*)win,
+                                                         (const rw::math::fpu::Vector2Template<float, 0>*)&size, now, duration, type);
+}
 struct cUICard_s00e1_3b50 {
     void*      vtbl0;
     void*      vtbl4;
@@ -2538,7 +2559,8 @@ float g_f10 = 10.0f;            // 0x01473c70
 extern float    g_f5;             // 0x01486110
 struct Rect_s00e1_6a70 {
     float x1, y1, x2, y2;
-    __forceinline Rect_s00e1_6a70(float l, float t, float r, float b) : x1(l), y1(t), x2(r), y2(b) {}
+    __forceinline Rect_s00e1_6a70(const float& l, const float& t, const float& r, const float& b) : x1(l), y1(t), x2(r), y2(b) {}
+    Rect_s00e1_6a70() {}
 };
 class IWindow_s00e1_6a70 {
 public:
@@ -2639,8 +2661,8 @@ public:
     __forceinline void GetObjectiveTitle(string16* out) { ((PB_s00f1_ae10*)this)->GetNameB((EditorObject*)out); }   // 0x00f1ba00
     __forceinline bool IsEntryComplete(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetByte(i) != 0; }   // 0x00f19be0
     void  GetEntryText(int i, string16* out);   // 0x00f1ba50
-    __forceinline bool IsEntryNew(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetKind(i) != 0; }        // 0x00f19c80
-    __forceinline bool HasTimer() { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive() != 0; }              // 0x00f19b80
+    __forceinline unsigned char IsEntryNew(int i) { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->GetKind(i); }        // 0x00f19c80
+    __forceinline bool HasTimer() { return ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)this)->IsActive(); }              // 0x00f19b80
     void  GetTimerText(string16* out);    // 0x00f1dc50
 };
 struct GameState {
@@ -3135,9 +3157,9 @@ struct cMissionPanelDerived : cUIMissionCardPanelStub
 // ---- items of slice s00e1b2d0 end
 
 // @ 0x00e12f80
-extern "C" void FUN_00e12f80(void* p, int v) throw(...)
+extern "C" void FUN_00e12f80(void* p, bool v) throw(...)
 {
-  if (p) ((void(__thiscall*)(void*, int, int))Vt(p)[0x7c / 4])(p, 1, v);
+  if (p) ((IWindow_s00e1_2f80*)p)->SetFlag(1, v);
 }
 
 // @ 0x00e12fa0
@@ -3280,10 +3302,18 @@ IWindow_s00e1_2f80* cUICard_s00e1_2f80::DoVcallF0(int v)
   return p24->FindWindowByID(v, true);
 }
 
+// The card's own vtable (cUICard_s00e1_2f80 is declared without one).
+struct CardVtbl_s00e1_33b0 {
+  virtual void v00(); virtual void v04(); virtual void v08(); virtual void v0c();
+  virtual void v10(); virtual void v14(); virtual void v18(); virtual void v1c();
+  virtual void v20(); virtual void v24(); virtual void v28(); virtual void v2c();
+  virtual void v30(); virtual void v34();
+  virtual int v38();
+};
 // @ 0x00e133b0
 void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
 {
-  IWindow_s00e1_2f80* card = DoVcallF0(((int(__thiscall*)(void*))Vt(this)[0x38 / 4])(this));
+  IWindow_s00e1_2f80* card = DoVcallF0(((CardVtbl_s00e1_33b0*)this)->v38());
   IWindow_s00e1_2f80* old = p40;
   if (old && old != card) old->SetFlag(1, false);
   old = p40;
@@ -3293,6 +3323,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
     if (old) old->Release();
   }
   if (!p30 || !p38 || !p3c || !p44 || !card) return;
+  float y;
   float t = SPUIHelpers_GetElapsedSeconds();
   p28->CancelAll();
   const Rect& compArea = p38->GetArea();
@@ -3300,25 +3331,20 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   const Rect& cardArea = card->GetArea();
   const Rect& area44 = p44->GetArea();
   AutoSizeWindowForText_00806e40(p30, 0, 1);
-  const Rect& bgArea = p30->GetArea();
-  float top0 = bgArea.top;
-  float bottom0 = bgArea.bottom;
+  Rect bg = p30->GetArea();
   if (SP::GetCurrentGameMode() == 0x1654c10) {
     IWindow_s00e1_2f80* a = DoVcallF0(0x7f453b8);
     IWindow_s00e1_2f80* b = DoVcallF0(0x7f5abd0);
     b->GetArea();
-    float h1 = Height(p30->GetArea());
-    float h2 = Height(a->GetArea());
-    bool big = h1 > h2;
+    y = Height(p30->GetArea());
+    bool big = y > Height(a->GetArea());
     FUN_00e12f80(a, big);
     FUN_00e12f80(p30, !big);
     if (big) {
-      const Rect& r = a->GetArea();
-      top0 = r.top;
-      bottom0 = r.bottom;
+      bg = a->GetArea();
     }
   }
-  float y = (bottom0 - top0) + top0;
+  y = (bg.bottom - bg.top) + bg.top;
   if (p2c && p2c->GetCaption()) {
     IWindow_s00e1_2f80* dw = p2c;
     dw->SetLayoutLocation(dw->GetArea().left, y);
@@ -3335,7 +3361,7 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   float y2 = (c.bottom - c.top) + c.top;
   card->SetLayoutLocation(cardArea.left, y2);
   card->SetFlag(1, true);
-  float y3 = (cardArea.bottom - cardArea.top) + y2;
+  y = (cardArea.bottom - cardArea.top) + y2;
   IWindow_s00e1_2f80* w = 0;
   switch (kind) {
   case 1: w = DoVcallF0(0x574efda); break;
@@ -3343,46 +3369,48 @@ void cUIMissionCard_s00e1_2f80::InitForCreature(bool animate, int kind)
   }
   if (w) {
     const Rect& r = w->GetArea();
+    float yy = y - bg.top;
     float hh = r.bottom - r.top;
-    float yy = y3 - top0;
-    if (hh > yy) y3 = (hh - yy) + y3;
-    w->SetLayoutLocation(r.left, (((y3 - top0) * 0.5f) + top0) - hh * 0.5f);
+    if (hh > yy) y = (hh - yy) + y;
+    yy = hh * 0.5f;
+    hh = (y - bg.top) * 0.5f + bg.top;
+    w->SetLayoutLocation(r.left, hh - yy);
   }
-  Rect ra, rb, rc;
-  ra.left = f68;
-  ra.top = f6c;
-  ra.right = (f70 - f68) + f68;
-  ra.bottom = (f6c + (float)fabs(y3 - f6c)) + 8.0f;
-  rb.left = f78;
-  rb.top = f7c;
-  rb.right = (f80 - f78) + f78;
-  rb.bottom = (f7c + (float)fabs(y3 - f7c)) + 8.0f;
-  rc.left = f88;
-  rc.top = f8c;
-  rc.right = (f90 - f88) + f88;
-  rc.bottom = ((ra.bottom - f74) + (f94 - f8c)) + f8c;
+  Rect ra = area68;
+  Rect rc = area88;
+  ra.right = ra.left + (area68.right - area68.left);
+  ra.bottom = ra.top + (float)fabs(y - area68.top) + 8.0f;
+  Rect rb = area78;
+  rb.right = rb.left + (area78.right - area78.left);
+  rb.bottom = rb.top + (float)fabs(y - area78.top) + 8.0f;
+  rc.right = rc.left + (area88.right - area88.left);
+  rc.SetHeight((ra.bottom - area68.bottom) + area88.Height());
   IWindow_s00e1_2f80* w35 = DoVcallF0(0x35b08191);
-  float wA = ra.bottom - ra.top;
   if (animate) {
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p38, Vec2(ra.right - ra.left, wA), t,
-        (float)fabs(wA - Height(compArea)) * 0.002f, 1), p38, 0);
+    IWindow_s00e1_2f80* winA = p38;
+    ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winA, Vec2(ra.right - ra.left, ra.Height()), t,
+        (float)fabs(ra.Height() - compArea.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winA, 0);
     if (notMode) {
-      float wB = rb.bottom - rb.top;
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p3c, Vec2(rb.right - rb.left, wB), t,
-          (float)fabs(wB - Height(area3c)) * 0.002f, 1), p3c, 0);
+      IWindow_s00e1_2f80* winB = p3c;
+      ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winB, Vec2(rb.right - rb.left, rb.Height()), t,
+        (float)fabs(rb.Height() - area3c.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winB, 0);
     }
-    float wC = rc.bottom - rc.top;
-    p28->AddAnimation(SPUICreateWindowAnimationTargetSize(p44, Vec2(rc.right - rc.left, wC), t,
-        (float)fabs(wC - Height(area44)) * 0.002f, 1), p44, 0);
+    IWindow_s00e1_2f80* winC = p44;
+    ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(winC, Vec2(rc.right - rc.left, rc.Height()), t,
+        (float)fabs(rc.Height() - area44.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)winC, 0);
     if (w35) {
-      p28->AddAnimation(SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, wC), t,
-          (float)fabs(wC - Height(area44)) * 0.002f, 1), w35, 0);
+      ((SPUIAnimatorImpl*)p28)->AddAnimation((const AnimationStorage*)&SPUICreateWindowAnimationTargetSize(w35, Vec2(rc.right - rc.left, rc.Height()), t,
+        (float)fabs(rc.Height() - area44.Height()) * 0.002f, 1),
+        (EA::COM::IRefCount*)w35, 0);
     }
   } else {
-    p38->SetSize(ra.right - ra.left, wA);
-    if (notMode) p3c->SetSize(rb.right - rb.left, rb.bottom - rb.top);
-    p44->SetSize(rc.right - rc.left, rc.bottom - rc.top);
-    if (w35) w35->SetSize(rc.right - rc.left, rc.bottom - rc.top);
+    p38->SetSize(ra.Width(), ra.Height());
+    if (notMode) p3c->SetSize(rb.Width(), rb.Height());
+    p44->SetSize(rc.right - rc.left, rc.Height());
+    if (w35) w35->SetSize(rc.right - rc.left, rc.Height());
   }
   IWindow_s00e1_2f80* bw = DoVcallF0(0x5397388);
   if (bw) {
@@ -3407,105 +3435,84 @@ __declspec(noinline) void cUICard_s00e1_3b50::ResizeToContent(bool animate, int 
 
     float now = SPUIHelpers_GetElapsedSeconds();
     mpAnimator->Clear();
-    const Rect_s00e1_3b50* areaA = &mpWinA->GetArea();
-    const Rect_s00e1_3b50* areaB = &mpWinB->GetArea();
-    const Rect_s00e1_3b50* areaC = &mpWinC->GetArea();
+    const Rect_s00e1_3b50& areaA = mpWinA->GetArea();
+    const Rect_s00e1_3b50& areaB = mpWinB->GetArea();
+    const Rect_s00e1_3b50& areaC = mpWinC->GetArea();
     AutoSizeWindowForText_00806e40((IWindow_s00e1_2f80*)mpTextWin, 0, 1);
-    const Rect_s00e1_3b50* r = &mpTextWin->GetArea();
-    float top = r->y1;
-    float bottom = r->y2;
-
+    Rect_s00e1_3b50 bg = mpTextWin->GetArea();
     if (SP::GetCurrentGameMode() == 0x1654c10) {
         IWindow_s00e1_3b50* c1 = FindWindowByID(0x7f453b8);
         IWindow_s00e1_3b50* c2 = FindWindowByID(0x7f5abd0);
         c2->GetArea();
-        const Rect_s00e1_3b50* t = &mpTextWin->GetArea();
-        float textH = t->y2 - t->y1;
-        const Rect_s00e1_3b50* ca = &c1->GetArea();
-        bool bigger = textH > (ca->y2 - ca->y1);
+        float textH = mpTextWin->GetArea().Height();
+        bool bigger = textH > c1->GetArea().Height();
         FUN_00e12f80(c1, bigger);
         FUN_00e12f80(mpTextWin, !bigger);
         if (bigger) {
-            const Rect_s00e1_3b50* ra = &c1->GetArea();
-            top = ra->y1;
-            bottom = ra->y2;
+            bg = c1->GetArea();
         }
     }
 
-    float y = (bottom - top) + top;
+    float y = (bg.y2 - bg.y1) + bg.y1;
     IWindow_s00e1_3b50* d0 = mpDescWin;
     if (d0 && d0->GetCaption()) {
         IWindow_s00e1_3b50* d = mpDescWin;
-        const Rect_s00e1_3b50* da = &d->GetArea();
-        d->SetLocation(da->x1, y);
+        d->SetLocation(d->GetArea().x1, y);
         FUN_005e1fd0((IWindow_s00e1_2f80**)&mpDescWin)->SetOption(true);
-        const Rect_s00e1_3b50* da2 = &mpDescWin->GetArea();
-        y = (da2->y2 - da2->y1) + y;
+        const Rect_s00e1_3b50& da = mpDescWin->GetArea();
+        y = (da.y2 - da.y1) + y;
     }
 
-    uint32_t extraId = 0;
+    IWindow_s00e1_3b50* extra = 0;
     switch (style) {
-    case 1: extraId = 0x574efda; break;
-    case 2: extraId = 0xf5a74bec; break;
-    default: break;
+    case 1: extra = FindWindowByID(0x574efda); break;
+    case 2: extra = FindWindowByID(0xf5a74bec); break;
     }
-    IWindow_s00e1_3b50* extra = extraId ? FindWindowByID(extraId) : 0;
     if (extra) {
-        const Rect_s00e1_3b50* ea = &extra->GetArea();
-        float eh = ea->y2 - ea->y1;
-        if (eh > (y - top))
-            y = (eh - (y - top)) + y;
-        extra->SetLocation(ea->x1, ((y - top) * 0.5f + top) - eh * 0.5f);
+        const Rect_s00e1_3b50& ea = extra->GetArea();
+        float space = y - bg.y1;
+        float eh = ea.y2 - ea.y1;
+        if (eh > space) y = (eh - space) + y;
+        space = eh * 0.5f;
+        eh = (y - bg.y1) * 0.5f + bg.y1;
+        extra->SetLocation(ea.x1, eh - space);
     }
 
-    Rect_s00e1_3b50 rA(mAreaA.x1, mAreaA.y1, (mAreaA.x2 - mAreaA.x1) + mAreaA.x1,
-            (float)fabs((y + 8.0f) - mAreaA.y1) + mAreaA.y1);
-    Rect_s00e1_3b50 rC(mAreaC.x1, mAreaC.y1, (mAreaC.x2 - mAreaC.x1) + mAreaC.x1,
-            ((rA.y2 - mAreaA.y2) + (mAreaC.y2 - mAreaC.y1)) + mAreaC.y1);
+    Rect_s00e1_3b50 rA = mAreaA;
+    Rect_s00e1_3b50 rC = mAreaC;
+    rA.x2 = rA.x1 + (mAreaA.x2 - mAreaA.x1);
+    rA.y2 = rA.y1 + (float)fabs((y + 8.0f) - mAreaA.y1);
+    rC.x2 = rC.x1 + (mAreaC.x2 - mAreaC.x1);
+    rC.SetHeight(mAreaC.y2 - mAreaC.y1 + (rA.y2 - mAreaA.y2));
 
     IWindow_s00e1_3b50* child = mpMainWin->FindWindowByID(0x35b08191, true);
     bool notX = SP::GetCurrentGameMode() != 0x1654c10;
-    float hA = rA.y2 - rA.y1;
-
     if (animate) {
         AnimBuf anim;
-        float size[2];
-        size[0] = rA.x2 - rA.x1;
-        size[1] = hA;
-        mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinA, size, now,
-                                     (float)fabs(hA - (areaA->y2 - areaA->y1)) * 0.002f, 1), mpWinA, 0);
+        IWindow_s00e1_3b50* winA = mpWinA;
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winA, Vec2(rA.x2 - rA.x1, rA.Height()), now,
+            (float)fabs(rA.Height() - areaA.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winA, 0);
         anim.Destroy();
         if (notX) {
-            size[0] = mAreaB.x2 - mAreaB.x1;
-            float hB = mAreaB.y2 - mAreaB.y1;
-            size[1] = hB;
-            mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinB, size, now,
-                                         (float)fabs(hB - (areaB->y2 - areaB->y1)) * 0.002f, 1), mpWinB, 0);
+            IWindow_s00e1_3b50* winB = mpWinB;
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winB, Vec2(mAreaB.x2 - mAreaB.x1, mAreaB.Height()), now,
+                (float)fabs(mAreaB.Height() - areaB.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winB, 0);
             anim.Destroy();
         }
-        float hC = rC.y2 - rC.y1;
-        float wC = rC.x2 - rC.x1;
-        size[0] = wC;
-        size[1] = hC;
-        mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, mpWinC, size, now,
-                                     (float)fabs(hC - (areaC->y2 - areaC->y1)) * 0.002f, 1), mpWinC, 0);
+        IWindow_s00e1_3b50* winC = mpWinC;
+        ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, winC, Vec2(rC.x2 - rC.x1, rC.Height()), now,
+            (float)fabs(rC.Height() - areaC.Height()) * 0.002f, 1), (EA::COM::IRefCount*)winC, 0);
         anim.Destroy();
         if (child) {
-            size[0] = wC;
-            size[1] = hC;
-            mpAnimator->AddAnimation(SPUICreateWindowAnimationTargetSize(&anim, child, size, now,
-                                         (float)fabs(hC - (areaC->y2 - areaC->y1)) * 0.002f, 1), child, 0);
+            ((SPUIAnimatorImpl*)mpAnimator)->AddAnimation((const AnimationStorage*)SPUICreateWindowAnimationTargetSize(&anim, child, Vec2(rC.x2 - rC.x1, rC.Height()), now,
+                (float)fabs(rC.Height() - areaC.Height()) * 0.002f, 1), (EA::COM::IRefCount*)child, 0);
             anim.Destroy();
         }
     } else {
-        mpWinA->SetSize(rA.x2 - rA.x1, hA);
-        if (notX)
-            mpWinB->SetSize(mAreaB.x2 - mAreaB.x1, mAreaB.y2 - mAreaB.y1);
-        float hC = rC.y2 - rC.y1;
-        float wC = rC.x2 - rC.x1;
-        mpWinC->SetSize(wC, hC);
-        if (child)
-            child->SetSize(wC, hC);
+        mpWinA->SetSize(rA.Width(), rA.Height());
+        if (notX) mpWinB->SetSize(mAreaB.Width(), mAreaB.Height());
+        mpWinC->SetSize(rC.Width(), rC.Height());
+        if (child) child->SetSize(rC.Width(), rC.Height());
     }
 
     IWindow_s00e1_3b50* btnWin = mpMainWin->FindWindowByID(0x5397388, true);
@@ -5102,7 +5109,7 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                 string16 entryText;
                 log->GetEntryText(i, &entryText);
                 done = ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->IsKindAb(i);
-                bool isNew = log->IsEntryNew(i);
+                unsigned char isNew = log->IsEntryNew(i);
                 if (isNew) {
                     if (!done && !mbAlerted[i]) {
                         mbAlerted[i] = 1;
@@ -5139,18 +5146,19 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
                     adjust = newHeight - oldHeight;
                 }
                 const Rect_s00e1_6a70* rowArea = &rowWin->GetRealArea();
-                Rect_s00e1_6a70 placed(rowArea->x1, total, rowArea->x2,
-                            ((rowArea->y2 - rowArea->y1) + adjust) + total);
-                rowWin->SetLayoutArea(placed);
+                Rect_s00e1_6a70 moved;
+                moved.y1 = total;
+                moved.y2 = ((rowArea->y2 - rowArea->y1) + adjust) + total;
+                rowWin->SetLayoutArea(Rect_s00e1_6a70(rowArea->x1, moved.y1, rowArea->x2, moved.y2));
 
                 IWindow_s00e1_6a70* iconWin = mpRoot->FindWindowByID(i + 0x792dd06, true);
                 if (iconWin) {
                     iconWin->SetFlag(1, notNew);
                     iconWin->SetFlag(0x10, !noPlayers);
                     if (notNew) {
-                        EA::ResourceMan::Key key;
-                        FillIconResource(&key, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetField(i));
-                        SetWindowImageResource(iconWin, &key, 0);
+                        uint32_t key[3];
+                        FillIconResource((EA::ResourceMan::Key*)key, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetField(i));
+                        SetWindowImageResource(iconWin, (EA::ResourceMan::Key*)key, 0);
                     }
                 }
                 mpRoot->FindWindowByID(i + 0x7a2f850, true)->SetFlag(1, !notNew);
@@ -5169,7 +5177,12 @@ void cMissionPanel::FUN_00e16a70(bool bSkipList)
         if (hasTimer) {
             log->GetTimerText(&text);
             timerWin->SetCaption(text.mpBegin);
-            timerWin->SetFlag(2, ((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetProgressF() < g_TimerWarnSeconds);
+            bool warn;
+            if (((UI::cScenarioPlayProgressBar_s00f1_8eb0*)log)->GetProgressF() < g_TimerWarnSeconds)
+                warn = true;
+            else
+                warn = false;
+            timerWin->SetFlag(2, warn);
         }
     }
 }
