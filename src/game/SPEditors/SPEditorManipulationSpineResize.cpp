@@ -1358,19 +1358,18 @@ EA::AutoRefCount_s005b_85d0<SP::cSPEditorSkinPart_s005b_85d0>* BlockLimbMap_s005
 struct SPVecFloat_s004553b0 {  // defined in SPBake/_at_004553b0_b.cpp
   void VectorPushBack3(float* position, const float& value);  // 0x00455660
 };
-struct D_004547f0 {  // defined in match/slices/s004547f0
-  void FUN_004547f0(int value);  // 0x004547f0
+struct FloatVector {  // defined in SPEngine/_at_00454330_b.cpp
+  void push_back(const float& value);  // 0x004547f0
+  float* mpBegin;
+  float* mpEnd;
+  float* mpCapacity;
+  int mAllocator[2];
 };
 namespace SP {
 struct Vec2;
 struct SpineNode;
 struct SpineHandle {  // defined in SPEditors/SPEditorSpine.cpp
   Vec2* NearestParam(Vec2* result, SpineNode* block);  // 0x005cf110
-};
-struct Leg;
-struct cSPEditorSpine_s005d_02d0 {  // defined in SPEditors/SPEditorSpine.cpp
-  Leg* GetFirstLeg();  // 0x005d0ce0
-  Leg* GetLastLeg();   // 0x005d0d90
 };
 
 // Positions along the spine, 0 at its front and 1 at its back.
@@ -1384,7 +1383,7 @@ struct SpinePositions : public eastl::sp_vector_s005b_85d0<float> {
     }
   }
   // The same push_back where retail calls it.
-  void Append(const float& value) { ((D_004547f0*)this)->FUN_004547f0((int)&value); }
+  void Append(const float& value) { ((FloatVector*)this)->push_back(value); }
   eastl::vector<float, eastl::sp_vector_allocator>& AsVector() { return *(eastl::vector<float, eastl::sp_vector_allocator>*)this; }
 };
 
@@ -1425,7 +1424,7 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::RepinBlocks()
     bool keepFront = true;
     bool keepBack = true;
     if (mBlock == frontBlock) {
-      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine_s005d_02d0*)mSpine)->GetFirstLeg();
+      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine*)mSpine)->GetFirstLeg();
       if (leg) {
         SpineCoords_s005b_85d0 position(leg->mSpineCoords);
         SpineCoords_s005b_85d0 nearest;
@@ -1437,7 +1436,7 @@ bool cSPEditorManipulationSpineResize_s005b_85d0::RepinBlocks()
         last = nearest.x - 1.52587890625e-05f;
       }
     } else {
-      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine_s005d_02d0*)mSpine)->GetLastLeg();
+      IMessageManager* leg = (IMessageManager*)((cSPEditorSpine*)mSpine)->GetLastLeg();
       if (leg) {
         SpineCoords_s005b_85d0 position(leg->mSpineCoords);
         SpineCoords_s005b_85d0 nearest;
