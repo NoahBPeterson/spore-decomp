@@ -1167,83 +1167,90 @@ char cSPMissionBiosphere_s00c4_cb90::FindClosestDiseasedAnimal(void* outHerd, Ve
     return found;
 }
 
+// The id a mission property names, or -1 for a mission without properties.
+static __forceinline int GetMissionPropertyID(cPropertyList_s00c4_cb90* pList, unsigned int propertyID)
+{
+    if (pList) {
+        int key[3];
+        key[0] = 0;
+        key[1] = 0;
+        key[2] = 0;
+        GetPropertyAsKey_006a1250(pList, propertyID, key);
+        return key[0];
+    }
+    return -1;
+}
+static __forceinline float Jitter(float score, float range) { return score + RandomSigned(range); }
+
 // @ 0x00c4ccd0
+// Ends the current phase as a failure: cures the herds, removes the species from the planet, and either restarts the
+// phase on a damaged planet or, when the planet still has the wanted level, goes on.
 int cSPMissionBiosphere_s00c4_cb90::FailCurrentPhase()
 {
-    if (mState_1f0 != 0)
-        return 3;
-    if (mpTargetSpecies_16c == 0)
-        return 6;
+    SP::cSPMission* const mission = (SP::cSPMission*)this;
+    switch (mState_1f0) {
+    case 0:
+        if (mpTargetSpecies_16c != 0) {
+            const bool onActive = (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() && GetUniverseContext() == 0;
+            mission->ValidateProgressEvent();
+            UpdateEventLog(0, onActive ? 0x34f4ac27 : 0x357ae5b4);
 
-    bool onActive = false;
-    if (GetTargetPlanet() == SP::GetActivePlanet()) {
-        onActive = true;
-        if (GetUniverseContext() != 0)
-            onActive = false;
-    }
-    ((SP::cSPMission*)this)->ValidateProgressEvent();
-    UpdateEventLog(0, (-(int)onActive & 0xff79c673) + 0x357ae5b4);
-
-    cHerd** it = mHerds_248.mpBegin;
-    cHerd** end = mHerds_248.mpEnd;
-    while (it != end) {
-        cHerd* herd = *it;
-        int n = herd->mMembers_40.size();
-        for (int j = 0; j < n; j++) {
-            cCreatureBase* a = herd->mMembers_40[j];
-            if (a && ((cCreatureBase_s00c0_3180*)a)->GetEmpireID() == (int)mPoliticalID_24) {
-                int key[3];
-                int eff;
-                if (!mpPropList_180) {
-                    eff = -1;
-                } else {
-                    key[0] = 0;
-                    key[1] = 0;
-                    key[2] = 0;
-                    GetPropertyAsKey_006a1250(mpPropList_180, 0x7a2db2dd, key);
-                    eff = key[0];
+            SP::NounManager();
+            cHerdPtrVector& herds = mHerds_248;
+            for (cHerd** it = herds.mpBegin, **end = herds.mpEnd; it != end; it++) {
+                const cCreatureVector& members = (*it)->mMembers_40;
+                for (int i = 0, count = members.size(); i < count; i++) {
+                    cCreatureBase* const creature = members[i];
+                    if (creature) {
+                        const int political = mPoliticalID_24;
+                        if (((cCreatureBase_s00c0_3180*)creature)->GetEmpireID() == political) {
+                            creature->FUN_00c17350(GetMissionPropertyID(mpPropList_180, 0x7a2db2dd), 1);
+                            ((GameCreature*)SP::CastingManager())->FUN_00aca360(creature);
+                        }
+                    }
                 }
-                FUN_00c17350(a, eff, 1);
-                ((GameCreature*)SP::CastingManager())->FUN_00aca360(a);
+            }
+            mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
+
+            ((TObj*)SP::TerraformingManager())->FUN_00bbcb10(&((cSpeciesProfile*)mpTargetSpecies_16c)->mData_504, (cPlanet_s00c4_cb90*)mission->GetTargetPlanet());
+            ((SimSelf*)SP::TerraformingManager())->FUN_00bbf2b0((PlanetRecord*)mission->GetTargetPlanet());
+            ((SimSelf*)SP::TerraformingManager())->FUN_00bbe740((PlanetRecord*)mission->GetTargetPlanet());
+
+            mpTargetSpecies_16c = 0;
+            ((SP::cSPTimer*)&mTimer_218)->Restart();
+
+            void* const ecosystem = ((cPlanet_s00c4_cb90*)mission->GetTargetPlanet())->mpEco_13c;
+            if (GetTerraformableLevel(ecosystem) < mCount_200) {
+                if (mState_1f0 != 1) {
+                    mState_1f0 = 1;
+                    ((cSPMission_s00c4_7a10*)this)->TriggerUIUpdate();
+                }
+                ((CS*)((SP::cSPOLDPaletteItemUIDragAndBuy*)mission->GetTargetPlanet())->GetPaletteItem())->FUN_00c7e2f0(1);
+                // A planet with a perfect atmosphere and temperature gets a slight imbalance.
+                if (fabs(((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->GetAtmosphereScore() - g_1471064) < g_146da50
+                    && fabs(((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->GetTemperatureScore() - g_1471064) < g_146da50) {
+                    ((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->FUN_00c70a00(
+                        Jitter(((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->GetAtmosphereScore(), g_13ef580));
+                    ((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->FUN_00c70a50(
+                        Jitter(((::cPlanet_s00c8_30f0*)mission->GetTargetPlanet())->GetTemperatureScore(), g_13ef580));
+                }
+                UpdateEventLog(2, (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() ? 0x4fd65556 : 0x27b46f8d);
+                return 3;
+            }
+            if (IsPhaseComplete()) {
+                mCount_210 = 0;
+                mCount_208 = 0;
+                if (onActive) {
+                    const int political = mPoliticalID_24;
+                    FUN_00feff80(mpTargetSpecies_16c, mCount_204, 1, 2, political,
+                                 ((SP::cSPMissionEradicate*)this)->GetDiseaseEffectID(), &mHerds_248);
+                }
+                UpdateEventLog(2, (void*)mission->GetTargetPlanet() == (void*)SP::GetActivePlanet() ? 0xf8142a0e : 0x8a6aad25);
+                break;
             }
         }
-        it++;
+        return 6;
     }
-    mHerds_248.Erase(mHerds_248.mpBegin, mHerds_248.mpEnd);
-
-    ((TObj*)SP::TerraformingManager())->FUN_00bbcb10(&((cSpeciesProfile*)mpTargetSpecies_16c)->mData_504, GetTargetPlanet());
-    ((SimSelf*)SP::TerraformingManager())->FUN_00bbf2b0((PlanetRecord*)GetTargetPlanet());
-    ((SimSelf*)SP::TerraformingManager())->FUN_00bbe740((PlanetRecord*)GetTargetPlanet());
-
-    mpTargetSpecies_16c = 0;
-    ((SP::cSPTimer*)&mTimer_218)->Restart();
-
-    if (GetTerraformableLevel(GetTargetPlanet()->mpEco_13c) >= mCount_200) {
-        if (!IsPhaseComplete())
-            return 6;
-        mCount_210 = 0;
-        mCount_208 = 0;
-        if (onActive)
-            FUN_00feff80(mpTargetSpecies_16c, mCount_204, 1, 2, mPoliticalID_24,
-                         GetDiseaseEffectID(), &mHerds_248);
-        UpdateEventLog(2, (-(GetTargetPlanet() != SP::GetActivePlanet()) & 0x92568317) + 0xf8142a0e);
-        return 3;
-    }
-
-    if (mState_1f0 != 1) {
-        mState_1f0 = 1;
-        TriggerUIUpdate();
-    }
-    ((CS*)((cSimPlanetLowLOD*)((SP::cSPOLDPaletteItemUIDragAndBuy*)GetTargetPlanet())->GetPaletteItem()))->FUN_00c7e2f0(1);
-    float a = ((::cPlanet_s00c8_30f0*)GetTargetPlanet())->GetAtmosphereScore();
-    if (fabs(a - g_1471064) < g_146da50) {
-        float b = ((::cPlanet_s00c8_30f0*)GetTargetPlanet())->GetTemperatureScore();
-        if (fabs(b - g_1471064) < g_146da50) {
-            ((::cPlanet_s00c8_30f0*)GetTargetPlanet())->FUN_00c70a00(RandomSigned(g_13ef580) + a);
-            ((::cPlanet_s00c8_30f0*)GetTargetPlanet())->FUN_00c70a50(RandomSigned(g_13ef580) + b);
-        }
-    }
-    UpdateEventLog(2, (-(GetTargetPlanet() != SP::GetActivePlanet()) & 0xd7de1a37) + 0x4fd65556);
     return 3;
 }
 

@@ -29,6 +29,7 @@
 #include "SP/cActionCircle.h"
 #include "SPGonzago/StandInCallees.h"
 #include "SP/cSPEditorSellBackRollover.h"
+#include "SP/cEmpireViews.h"
 #include "SP/cTribe.h"
 #include "SP/cBuilding.h"
 #include "SP/cEditorResource.h"
@@ -113,7 +114,7 @@ namespace smallfns { extern "C" void* FUN_00ae66d0(void*); } // 0x00ae66d0
 struct Quat_b137d0;
 class cTerrainCameraController_s00b1_0200 { public: void FUN_00b10340(float, float, float); void FUN_00b10470(float); void FUN_00b10540(float, float, float); };
 class cTerrainCameraController { public: void LoadZoomProgram(void*); };                // 0x00b11870
-class cTerrainCameraController_b137d0 { public: void PushToCamera(); void FUN_00b13bb0(Quat_b137d0*, int); };
+class cTerrainCameraController_b137d0 { public: void PushToCamera(); void FUN_00b13bb0(Quat_b137d0*, int); Quat_b137d0 GetTargetOrientation(); };
 namespace ba5650 { struct TelemetrySource; struct TelemetryObject; void* SetBeingPlaced(TelemetrySource*, int); void* FUN_00ba58e0(TelemetryObject*, int); void* FUN_00ba5a60(TelemetryObject*, int); }
 float FUN_00bcde40(unsigned int);                // 0x00bcde40
 class C_00bd7f60 { public: int* Get(); };                                               // 0x00bd7f60
@@ -375,12 +376,6 @@ struct HudObj {
 struct GameTime {
     __forceinline u32 DecPauseGate(u32 id) { return ((SP::cGameTimeManager*)this)->DecPauseGate(id); } // 0x00b32250
 };
-struct CivObj {
-    float GetCost(u32 a, u32 b);         // 0x00bf2170
-};
-struct CityObj {
-    __forceinline CivObj* GetCivilization() { return (CivObj*)((SP::cCity*)this)->GetCivilization(); } // 0x00bd9bf0
-};
 struct LaunchInit {
     void Init();                         // 0x00644b10
     void Destroy();                      // 0x00644b60
@@ -400,7 +395,7 @@ struct Req8D80 {
 };
 struct Editor8FA0 {
     u8    mPad00[0x40];
-    void* mp40;                          // +0x40
+    cGameData* mpCommunity;              // +0x40
     int   GetVehicleCost(u32 type);
 };
 struct Launch8B50 {
@@ -987,12 +982,38 @@ struct UiLayout {
 struct BudgetObj {
   void SetText(const u16* text);               // 0x00458b50
 };
-struct cCommunityEditor_s00d0_a160 {
-  u8  pad00[0x40];
+// What a listener asked the message server for: its ids, and who gets them.
+struct MessageListener {
+  void*      mpServer;                   // 0x00
+  void*      mpHandler;                  // 0x04
+  const u32* mpMessageIDs;               // 0x08
+  s32        mnMessageCount;             // 0x0c
+  s32        mField10;                   // 0x10
+};
+struct MessageHandlerRC {
+  virtual void HandleMessage(u32 messageID, void* pMessage);   // 0x00
+  virtual void AddRef();                 // 0x04
+  virtual void Release();                // 0x08
+};
+struct EditorMessageHandler {
+  virtual void HandleMessage(u32 messageID, void* pMessage);
+  u32        mnRefCount_04;              // 0x04
+};
+struct EditorWinProc {
+  virtual int AddRef();
+};
+struct cCommunityEditor_s00d0_a160 : EditorMessageHandler, EditorWinProc {
+  u8  pad0c[0x28 - 0x0c];
+  MessageListener mPassiveListener_28;   // 0x28
+  IProperty* mpConfigProps_3c;           // 0x3c
   CommunityStub* mpCommunity_40;         // 0x40
-  u8  pad44[0x6c - 0x44];
+  MessageHandlerRC* mpShoppingRollover_44; // 0x44
+  u8  pad48[0x64 - 0x48];
+  u32        mPaletteInstance_64;        // 0x64
+  u8  pad68[0x6c - 0x68];
   IWindow*  mpBudget_6c;                 // 0x6c (cSPEditorBudget)
-  u8  pad70[0x7c - 0x70];
+  IWindow*   mpWinBudget_70;             // 0x70
+  u8  pad74[0x7c - 0x74];
   IRollover* mpSellback_7c;              // 0x7c
   u32        mLimitMode_80;              // 0x80
   IRollover* mpRollover_84;              // 0x84
@@ -1000,7 +1021,8 @@ struct cCommunityEditor_s00d0_a160 {
   IWindow*   mpVerbIconTray_a4;          // 0xa4
   u8  padA8[0xb0 - 0xa8];
   void*      mpProjector_b0;             // 0xb0
-  u8  padB4[0xbc - 0xb4];
+  u8  padB4[0xb8 - 0xb4];
+  IWindow*   mpWinPaletteRoot_b8;        // 0xb8
   void*      mpRotationRing_bc;          // 0xbc (created noun)
   void*      mpPreviewObject_c0;         // 0xc0
   void*      mpRingDefinition_c4;        // 0xc4
@@ -1014,8 +1036,6 @@ struct cCommunityEditor_s00d0_a160 {
   u8         mFlag_208;                  // 0x208
   u8  pad209[0x2f8 - 0x209];
   WindowCtrl* mpWindowCtrl_2f8;          // 0x2f8
-  u8  pad2fc[0x340 - 0x2fc];
-  IWindow*   mpBlockerWindow_340;        // 0x340 (embedded window holder)
 
   u8  CanShowPreview();                  // 0x00d0a160
   void UpdateLimitMeter(s32 mode);       // 0x00d0a1e0
@@ -1024,7 +1044,7 @@ struct cCommunityEditor_s00d0_a160 {
   void ShowRolloverWindows(u32 idA, u32 idB); // 0x00d0a470
   void ShowPlacementCursor();            // 0x00d0a540
   void HidePlacementCursor();            // 0x00d0a5b0
-  void Init(u32 const* pLayoutId, u32 propKey, IWindow* pBudget, u8 bFlag); // 0x00d0a760
+  void Init(u32 const* pLayoutName, u32 configID, IWindow* pPaletteInstance, u8 bShopping); // 0x00d0a760
   void RefreshBuildingCosts();           // 0x00d0aa70
   s32  GetObjectCost(IWindow* pObj, u8 bRefund, u32 typeKey); // 0x00d0abd0
   u32  UpdateVehiclePlacement();         // 0x00d0ae50
@@ -1228,7 +1248,6 @@ class cCommunityEditor_s00d0_b090 { public:
     void  SetDefaultCamera(bool b);  // 0x00d0b3b0 (cCommunityEditor::SetDefaultCamera)
     bool  IsPositionInsideCommunityBounds(Vector3 pos);  // 0x00d0b4d0 (cCommunityEditor::IsPositionInsideCommunityBounds)
     void  BoundPositionInsideCommunity(Vector3* out, float x, float y, float z);  // 0x00d0b540 (cCommunityEditor::BoundPositionInsideCommunity)
-    int   GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out);  // 0x00d0b710 (cCommunityEditor::GetIndexOfClosestSnapPoint)
     void* CreateOneShotEffect(int id, float x, float y, float z);  // 0x00d0ba80 (cCommunityEditor::CreateOneShotEffect)
     void  FUN_00d0bbd0(void** effect, float x, float y, float z);
     void  SetSelectedObject(cSpatialObject_s00d0_b090* o);
@@ -2530,7 +2549,10 @@ public:
     int mLastSwapPointIndex;                // +0x104
     uint32_t pad108[(0x114 - 0x108) / 4];
     cAnimatedObjectMap mAnimatedObjectMap;  // +0x114
-    uint32_t pad118[(0x27c - 0x118) / 4];
+    uint32_t pad118[(0x144 - 0x118) / 4];
+    void** mpPreExistingNounsBegin;         // +0x144
+    void** mpPreExistingNounsEnd;           // +0x148
+    uint32_t pad14c[(0x27c - 0x14c) / 4];
     uint32_t mAttractorEffectID;            // +0x27c
     uint32_t mSnapEffectID;                 // +0x280
     uint32_t mUnsnapEffectID;               // +0x284
@@ -2540,7 +2562,7 @@ public:
     int UpdateObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10840 (SP::cCommunityEditor::UpdateObjectPlacement)
     bool EndObjectPlacement(void* pWindow, void* pMessage);  // 0x00d10f90 (SP::cCommunityEditor::EndObjectPlacement)
 
-    __declspec(noalias) int GetIndexOfClosestSnapPoint(cSnapLayout* pLayout, Vector3_s00d1_0840 position, int arg, cSpatialObject_s00d1_0840** ppSwapObject); // 0x00d0b710
+    __declspec(noalias) int GetIndexOfClosestSnapPoint(cSnapLayout* pLayout, Vector3_s00d1_0840 position, bool bFreeOnly, cSpatialObject_s00d1_0840** ppSwapObject); // 0x00d0b710
     Vector3_s00d1_0840* SnapPointToPlanetIfNecessary(Vector3_s00d1_0840* pOut, Vector3_s00d1_0840 position, cSpatialObject_s00d1_0840* pObject); // 0x00d09f00
     void CreateOneShotEffect(uint32_t effectID, Vector3_s00d1_0840 position);   // 0x00d0ba80
     void HandleSwapObject();                                         // 0x00d10720
@@ -3615,7 +3637,7 @@ struct C103 {
     void  FillCounts();                    // 0x00d07770
     void* Destroy(u8 flags);               // 0x00d07890
     u8    CreateLayout(void* param);       // 0x00d078d0
-    void* Init(void* param);               // 0x00d07a40
+    __declspec(noinline) void* Init(void* param);   // 0x00d07a40
     u8    PickEventId(int unused);         // 0x00d07ab0
     int   GetValue(int which);             // 0x00d07bb0
     void  SetValue(int which, int amount); // 0x00d07ca0
@@ -4351,69 +4373,120 @@ int SP::cActionCircle_s00af_ab70::StartSnapAttractorEffects(const cSPVector3_s00
   return found;
 }
 
+// Members other files define, by the names they define them with.
+struct V_00ba95a0 { __declspec(noalias) V_00ba95a0& FUN_00ba95a0(const V_00ba95a0& other); };   // 0x00ba95a0
+class cAgentAction { public: void AgentCommand(int32_t nAction, ResourceKey key); };            // 0x00be3720
+void* __fastcall FUN_00bf3cb0(int* map, int dummy, int* key);                                   // 0x00bf3cb0
+
+// A copy of the civilization's city list, holding a reference to every city.
+struct CityListCopy_00bf4b10 {
+    EA::AutoRefCount<SP::cCity>* mpBegin;
+    EA::AutoRefCount<SP::cCity>* mpEnd;
+    EA::AutoRefCount<SP::cCity>* mpCapacity;
+    int mAllocator[2];
+    __forceinline CityListCopy_00bf4b10(const void* pCities) { ((V_00ba95a0*)this)->FUN_00ba95a0(*(const V_00ba95a0*)pCities); }
+    __forceinline ~CityListCopy_00bf4b10()
+    {
+        for (EA::AutoRefCount<SP::cCity>* it = mpBegin; it < mpEnd; ++it)
+            it->~AutoRefCount();
+        if (mpBegin && ((int*)mpBegin)[-1])
+            operator delete[](mpBegin);
+    }
+};
+// The part of a vehicle this function reads.
+struct VehicleModelView {
+    uint8_t mPad00[0x34];
+    void* mpSpatialVtable;                                       // 0x34, the cSpatialObject part
+    uint8_t mPad38[0xb1c - 0x38];
+    int mLocomotion;                                             // 0xb1c
+    int mPurpose;                                                // 0xb20
+};
+typedef EA::ResourceMan::Key* (__thiscall* ModelMapLookup)(int* pModelMap, const int* pModelType);
+static __forceinline void SetModelKey(int* pModelMap, int modelType, EA::ResourceMan::Key key)
+{
+    *((ModelMapLookup)FUN_00bf3cb0)(pModelMap, &modelType) = key;
+}
+
 // @ 0x00bf4b10
+// SP::cCivilization's: the civilization uses another model for one kind of building or vehicle. Stores the model in its
+// culture set and gives it to every city, or to every vehicle of that kind, it has. The first argument is the model
+// type and the second the model's key; the callers pass them with these types.
 void cCommunityEditor::CreateVehicleFromModelType(cCity* pCity, const Vec3* pPosition)
 {
-    SetModelTypeKey((int*)pCity, pPosition);
+    SP::cCivilization* const civilization = (SP::cCivilization*)this;
+    const EA::ResourceMan::Key& key = *(const EA::ResourceMan::Key*)pPosition;
+    const SP::eModelType type = (SP::eModelType)(int)pCity;
+    // The switch below sets no purpose for the three colony vehicle types. In retail the compare then reads the stack
+    // slot that still holds the model type (the key copy of the map lookup). This source reproduces retail's bytes; a
+    // version with `purpose = type` does not.
+    int purpose;
+    SetModelKey((int*)&civilization->mCultureSet, type, key);
 
-    uint32_t nModel = (uint32_t)(intptr_t)pCity;
-    int nKind = 0;
-    int nLevel = 0;
-
-    switch (nModel) {
-    case 0x1f2a25b6:
-        nKind = 1;
-        nLevel = 1;
-        break;
-    case 0x2090a11b:
-    case 0x1a4e0708:
-        nKind = 2;
-        nLevel = 2;
-        break;
-    case 0x2a5147a9:
-        nKind = 2;
-        nLevel = 1;
-        break;
-    case 0x441cd3e6:
-        nKind = 0;
-        nLevel = 1;
-        break;
-    case 0x449c040f:
-        nKind = 1;
-        nLevel = 2;
-        break;
-    case 0x47c10953:
-    case 0x4e3f7777:
-    case 0x72c49181:
-        RefreshCityStatistics(this);
-        nKind = 0;
-        nLevel = 0;
-        break;
-    case 0x7d433fad:
-        nKind = 0;
-        nLevel = 0;
-        break;
-    case 0x9ad7d4aa:
-        nKind = 1;
-        nLevel = 0;
-        break;
-    case 0xf670aa43:
-    case 0xbe105f3e:
-    case 0xc0b74287:
-        nKind = 2;
-        nLevel = 0;
-        break;
-    default:
-        return;
-    }
-
-    int nCount = (int)(mpCitiesEnd - mpCitiesBegin);
-    for (int i = 0; i < nCount; ++i) {
-        cCity* pEntry = mpCitiesBegin[i];
-        if (pEntry->mCityKind == nLevel &&
-            (SP::GetCurrentGameMode() == SP::kSpaceMode || pEntry->mCityLevel == nKind)) {
-            ((IRefCounted_s00bf_4170*)pEntry->GetIcon())->Query(pPosition);
+    switch (type) {
+    case SP::kModelTypeBuildingCityHall:
+    case SP::kModelTypeBuildingHouse:
+    case SP::kModelTypeBuildingFarm:
+    case SP::kModelTypeBuildingIndustry:
+    case SP::kModelTypeBuildingEntertainment: {
+        CityListCopy_00bf4b10 cities(&civilization->mCities);
+        const int count = (int)(cities.mpEnd - cities.mpBegin);
+        for (int i = 0; i < count; ++i) {
+            SP::cCity* const city = cities.mpBegin[i];
+            if (city)
+                ((cAgentAction*)city)->AgentCommand(type, *(const ResourceKey*)&key);
         }
+        break;
+    }
+    case SP::kModelTypeVehicleMilitaryLand:
+    case SP::kModelTypeVehicleMilitaryWater:
+    case SP::kModelTypeVehicleMilitaryAir:
+    case SP::kModelTypeVehicleEconomicLand:
+    case SP::kModelTypeVehicleEconomicWater:
+    case SP::kModelTypeVehicleEconomicAir:
+    case SP::kModelTypeVehicleCulturalLand:
+    case SP::kModelTypeVehicleCulturalWater:
+    case SP::kModelTypeVehicleCulturalAir:
+    case SP::kModelTypeVehicleHarvester:
+    case SP::kModelTypeVehicleColonyLand:
+    case SP::kModelTypeVehicleColonyWater:
+    case SP::kModelTypeVehicleColonyAir: {
+        switch (type) {
+        case SP::kModelTypeVehicleMilitaryLand:
+        case SP::kModelTypeVehicleMilitaryWater:
+        case SP::kModelTypeVehicleMilitaryAir: purpose = 0; break;
+        case SP::kModelTypeVehicleEconomicLand:
+        case SP::kModelTypeVehicleEconomicWater:
+        case SP::kModelTypeVehicleEconomicAir: purpose = 2; break;
+        case SP::kModelTypeVehicleCulturalLand:
+        case SP::kModelTypeVehicleCulturalWater:
+        case SP::kModelTypeVehicleCulturalAir: purpose = 1; break;
+        case SP::kModelTypeVehicleHarvester: purpose = 0; break;
+        }
+        int locomotion;   // the cases below cover every type that gets here
+        switch (type) {
+        case SP::kModelTypeVehicleMilitaryLand:
+        case SP::kModelTypeVehicleEconomicLand:
+        case SP::kModelTypeVehicleCulturalLand:
+        case SP::kModelTypeVehicleHarvester:
+        case SP::kModelTypeVehicleColonyLand: locomotion = 0; break;
+        case SP::kModelTypeVehicleMilitaryWater:
+        case SP::kModelTypeVehicleEconomicWater:
+        case SP::kModelTypeVehicleCulturalWater:
+        case SP::kModelTypeVehicleColonyWater: locomotion = 1; break;
+        case SP::kModelTypeVehicleMilitaryAir:
+        case SP::kModelTypeVehicleEconomicAir:
+        case SP::kModelTypeVehicleCulturalAir:
+        case SP::kModelTypeVehicleColonyAir: locomotion = 2; break;
+        }
+        const int count = (int)civilization->mVehicles.size();
+        for (int i = 0; i < count; ++i) {
+            VehicleModelView* const vehicle = (VehicleModelView*)(SP::cVehicle*)civilization->mVehicles[i];
+            if (vehicle->mLocomotion == locomotion &&
+                (SP::GetCurrentGameMode() == SP::kSpaceMode || vehicle->mPurpose == purpose))
+                ((SP::cSpatialObject*)&vehicle->mpSpatialVtable)->SetModelKey(key);
+        }
+        break;
+    }
     }
 }
 
@@ -4926,38 +4999,23 @@ void FUN_00d08f60()
 // @ 0x00d08fa0
 int Editor8FA0::GetVehicleCost(u32 type)
 {
-    void* c = 0;
-    if (mp40 != 0)
-        c = ((FnP1)(*(void***)mp40)[0xc / 4])(mp40, 0xee9b2232);
-    CityObj* city = (CityObj*)c;
+    cGameData* const community = mpCommunity;
+    SP::cCity* const city = community ? (SP::cCity*)community->AsInterface((EA::COM::InterfaceId)0xee9b2232) : 0;
 
     switch (type) {
-    case 0x7d433fad:
-        return (int)city->GetCivilization()->GetCost(0, 0);
-    case 0x2a5147a9:
-        return (int)city->GetCivilization()->GetCost(2, 1);
-    case 0x1a4e0708:
-        return (int)city->GetCivilization()->GetCost(2, 2);
-    case 0x1f2a25b6:
-        return (int)city->GetCivilization()->GetCost(1, 1);
-    case 0x2090a11b:
-        return (int)city->GetCivilization()->GetCost(2, 2);
-    case 0x441cd3e6:
-        return (int)city->GetCivilization()->GetCost(0, 2);
-    case 0x449c040f:
-        return (int)city->GetCivilization()->GetCost(1, 2);
-    case 0x8f963dcb:
-        return (int)city->GetCivilization()->GetCost(0, 1);
-    case 0x9ad7d4aa:
-        return (int)city->GetCivilization()->GetCost(1, 0);
-    case 0xbc1041e6:
-        return (int)city->GetCivilization()->GetCost(2, 0);
-    case 0xc0b74287:
-        return (int)city->GetCivilization()->GetCost(2, 0);
-    case 0xc15695da:
-        return (int)city->GetCivilization()->GetCost(2, 1);
-    case 0xf670aa43:
-        return (int)city->GetCivilization()->GetCost(2, 0);
+    case 0x7d433fad: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 0));
+    case 0x2a5147a9: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 1));
+    case 0x1a4e0708: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 2));
+    case 0x1f2a25b6: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 1));
+    case 0x2090a11b: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 2));
+    case 0x441cd3e6: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 2));
+    case 0x449c040f: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 2));
+    case 0x8f963dcb: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(0, 1));
+    case 0x9ad7d4aa: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(1, 0));
+    case 0xbc1041e6: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0));
+    case 0xc0b74287: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0));
+    case 0xc15695da: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 1));
+    case 0xf670aa43: return SseTruncToInt(((cCivilization_s00bf_1ba0*)city->GetCivilization())->FUN_00bf2170(2, 0));
     }
     return 0x19;
 }
@@ -5581,69 +5639,117 @@ u32 __cdecl GetModelType(ModelType* p)
   return result;
 }
 
-// @ 0x00d0a760
-void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutId, u32 propKey, IWindow* pBudget, u8 bFlag)
+// Stores a new object in a counted pointer: the new one is taken before the old one is let go.
+template <class T> static __forceinline void SetRef(T*& slot, T* pNew)
 {
-  DeclareMenuCommands();
-  IRollover* roll = 0;
-  if (SporeAlloc(0xa8, "Editor", 0, 0, 0, 0) != 0)
-    roll = (IRollover*)SellbackDetachedRollover_ctor(SporeAlloc(0xa8, "Editor", 0, 0, 0, 0));
-  IRollover* oldRoll = mpSellback_7c;
-  if (roll != oldRoll) {
-    if (roll != 0)
-      roll->Show(0);
-    mpSellback_7c = roll;
-    if (oldRoll != 0)
-      oldRoll->Release();
+  T* const pOld = slot;
+  if (pNew != pOld) {
+    if (pNew) pNew->AddRef();
+    slot = pNew;
+    if (pOld) pOld->Release();
   }
-  mpBudget_6c = pBudget;
-  if (bFlag != 0) {
-    IRollover* shopping = 0;
-    if (SporeAlloc(0xc, "Editor", 0, 0, 0, 0) != 0)
-      shopping = (IRollover*)FUN_00d07a40(this);
-    IRollover* oldShop = (IRollover*)mpRollover_84;
-    if (shopping != oldShop) {
-      if (shopping != 0)
-        shopping->Release();
-      mpRollover_84 = shopping;
-      if (oldShop != 0)
-        oldShop->Slot08();
-    }
+}
+template <class T> static __forceinline void** AsOutParameter(T*& slot)
+{
+  if (slot) {
+    T* const pOld = slot;
+    slot = 0;
+    pOld->Release();
   }
-  UiLayout_Init(&mEditorUI_88, 0, *pLayoutId, 0x40464100, 1, 0x5b598fa);
-  UiLayout_SetVisibility(&mEditorUI_88, 0, 0);
-  IWindow* root = (IWindow*)mEditorUI_88.FindWindowByID(0xffffffff, 1);
-  if (root != 0) {
-    root->Slot104(this);
-    void* cls = FUN_009512c0();
-    IWindow* blocker = (IWindow*)AllocAligned(0x20c, 4, "UI/cUIBlockingWin", (EA::Allocator::ICoreAllocator*)cls);
-    if (blocker == 0)
-      blocker = 0;
-    IWindow* oldBlock = mpBlockerWindow_340;
-    if (blocker != oldBlock) {
-      if (blocker != 0)
-        blocker->AddRef();
-      mpBlockerWindow_340 = blocker;
-      if (oldBlock != 0)
-        oldBlock->Release();
-    }
-    mpBlockerWindow_340->Slot60();
-    mpBlockerWindow_340->Slot7c(1, 0);
-    mpBlockerWindow_340->Slot78(0x6493807);
-    root->SlotD8(mpBlockerWindow_340);
+  return (void**)&slot;
+}
+struct EditorCounted {
+  virtual void AddRef();
+  virtual void Release();
+};
+struct EditorWindowArea {
+  float mLeft, mTop, mRight, mBottom;
+  EditorWindowArea(float left, float top, float right, float bottom) : mLeft(left), mTop(top), mRight(right), mBottom(bottom) {}
+};
+struct EditorWindow {                                              // the slots of EA::UTFWin::IWindow that Init uses
+  VS4(a) VS4(b) VS4(c) VS4(d) VS4(e) VS4(f)
+  virtual void SetArea(const EditorWindowArea& area);              // 0x60
+  VS4(g) VS1(h)
+  virtual void SetControlID(u32 controlID);                        // 0x78
+  virtual void SetFlag(int flag, bool bValue);                     // 0x7c
+  VS4(i) VS4(j) VS4(k) VS4(l) VS4(m) VS1(n0) VS1(n1)
+  virtual void AddWindow(EditorWindow* pWindow);                   // 0xd8
+  VS1(o0) VS4(p) VS4(q) VS1(r0)
+  virtual void AddWinProc(EditorWinProc* pWinProc);                // 0x104
+};
+typedef void (__thiscall* EditorWindowSetFlag)(EditorWindow* pWindow, int flag, bool bValue);
+struct WindowLayout : EditorCounted, EditorWindow {                // EA::UTFWin::Window
+  WindowLayout();                                                  // 0x00962a10
+  char mData[0x20c - 0x8];
+};
+extern void* const g_vtbl_14793e0[];
+extern void* const g_vtbl_14792c0[];
+// The window that takes all input while the player is moving an object.
+struct __declspec(novtable) cUIBlockingWin : WindowLayout {
+  __forceinline cUIBlockingWin()
+  {
+    *(void* const**)(EditorCounted*)this = g_vtbl_14793e0;
+    *(void* const**)(EditorWindow*)this = g_vtbl_14792c0;
   }
-  mpVerbIconTray_a4 = (IWindow*)mEditorUI_88.FindWindowByID(0xd0527aad, 1);
-  IProperty* pmgr = (IProperty*)SP::PropertyManager();
-  IProperty* cfg = 0;
-  if (cfg != 0) {
-    cfg = 0;
-    cfg->Release();
+  static __forceinline void* operator new(size_t, void* pMem) { return pMem; }
+};
+struct EditorMessageServer {
+  VS4(a) VS4(b) VS1(c)
+  virtual void AddHandler(EditorMessageHandler* pHandler, u32 messageID);   // 0x24
+};
+extern const u32 kCommunityEditorPassiveMessageIDs[1] = { 0x30c11c7 };      // 0x01479154
+
+// @ 0x00d0a760
+// Builds the editor's windows from a layout and starts listening for the messages it needs while it is not active.
+void cCommunityEditor_s00d0_a160::Init(u32 const* pLayoutName, u32 configID, IWindow* pPaletteInstance, u8 bShopping)
+{
+  FUN_00d08930();
+  SetRef(*(EditorCounted**)&mpRollover_84, (EditorCounted*)new ("Editor", 0, 0, 0, 0) SP::cSPEditorSellBackRollover);
+  mPaletteInstance_64 = (u32)pPaletteInstance;
+  if (bShopping) {
+    void* const pMem = SporeAlloc(0xc, "Editor", 0, 0, 0, 0);
+    SetRef(mpShoppingRollover_44, (MessageHandlerRC*)(pMem ? ((C103*)pMem)->Init(this) : 0));
   }
-  pmgr->Slot2c(propKey, 0xa19b317d, (void**)&cfg);
-  mpPreviewObject_c0 = (void*)mEditorUI_88.FindWindowByID(0xf006f308, 1);
-  mpRingDefinition_c4 = SP::MessageServer();
-  if (mpRingDefinition_c4 != 0)
-    ((IProperty*)mpRingDefinition_c4)->Slot24();
+
+  cSPUILayout& layout = *(cSPUILayout*)&mEditorUI_88;
+  layout.Init(*(const wchar_t* const*)pLayoutName, 0x40464100, true, 0x5b598fa);
+  layout.SetVisibility(false);
+  EditorWindow* pRoot = (EditorWindow*)layout.FindWindowByID(0xffffffff, true);
+  if (pRoot) {
+    pRoot->AddWinProc(this);
+    cUIBlockingWin*& pBlocker = *(cUIBlockingWin**)&mpWindowCtrl_2f8;
+    void* const pMem = AllocAligned(sizeof(cUIBlockingWin), 4, "UI/cUIBlockingWin",
+                                    (EA::Allocator::ICoreAllocator*)EA::UTFWin::GetDefaultAllocator_009512c0());
+    SetRef(pBlocker, pMem ? new (pMem) cUIBlockingWin : 0);
+    pBlocker->SetArea(EditorWindowArea(0, 0, 0, 0));
+    pBlocker->SetFlag(1, false);
+    pBlocker->SetControlID(0x6493807);
+    pRoot->AddWindow(pBlocker);
+  }
+
+  mpWinBudget_70 = (IWindow*)layout.FindWindowByID(0xd0527aad, true);
+  ((IProperty*)SP::PropertyManager())->Slot2c(configID, 0xa19b317d, AsOutParameter(mpConfigProps_3c));
+  mpWinPaletteRoot_b8 = (IWindow*)layout.FindWindowByID(0xf006f308, true);
+
+  mPassiveListener_28.mpServer = SP::MessageServer();
+  mPassiveListener_28.mpHandler = this;
+  mPassiveListener_28.mpMessageIDs = kCommunityEditorPassiveMessageIDs;
+  mPassiveListener_28.mnMessageCount = 1;
+  mPassiveListener_28.mField10 = 0;
+  if (mPassiveListener_28.mpServer)
+    ((EditorMessageServer*)mPassiveListener_28.mpServer)->AddHandler(this, 0x30c11c7);
+
+  // The two mode panels: shown in the civilization stage and in the space stage.
+  if (EditorWindow* pPanel = (EditorWindow*)layout.FindWindowByID(0x65f6003, true)) {
+    EditorWindowSetFlag* const pSetFlag = *(EditorWindowSetFlag**)pPanel + 0x7c / 4;
+    (*pSetFlag)(pPanel, 1, SP::GetCurrentGameMode() == 0x1654c04);
+    pPanel->AddWinProc(this);
+  }
+  if (EditorWindow* pPanel = (EditorWindow*)layout.FindWindowByID(0x65f6004, true)) {
+    EditorWindowSetFlag* const pSetFlag = *(EditorWindowSetFlag**)pPanel + 0x7c / 4;
+    (*pSetFlag)(pPanel, 1, SP::GetCurrentGameMode() == 0x1654c05);
+    pPanel->AddWinProc(this);
+  }
 }
 
 namespace SP {
@@ -5934,58 +6040,135 @@ void cCommunityEditor_s00d0_b090::BoundPositionInsideCommunity(Vector3* out, flo
     out->z = (p.z * inv2) * radius;
 }
 
-// @ 0x00d0b710
-int cCommunityEditor_s00d0_b090::GetIndexOfClosestSnapPoint(void* a, void* snapPoints, void* c, void* d, bool b, void** out)
+// ---- the buildings and turrets on a snap layout
+struct SnapNoun {
+    PV2 PV
+    virtual void* AsInterface(unsigned id);        // +0x0c
+    PV8 PV2
+    virtual unsigned GetNounID();                  // +0x38
+};
+struct SnapBuilding {
+    enum { kInterface = 0xe9cb8ba };
+    char mNounPart[0x34];
+    char mSpatialPart[0x1fc];                      // +0x34, its cSpatialObject
+    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
+    __forceinline bool IsSpecial() { return ((cNoun_s00c3_f540*)this)->IsSpecial(); }                     // 0x00c3f540
+};
+struct SnapTurret {
+    enum { kInterface = 0x436f315 };
+    char mNounPart[0x34];
+    char mSpatialPart[0x588 - 0x34];               // +0x34, its cSpatialObject
+    char mCombatantPart[4];                        // +0x588, its cCombatant
+    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
+    __forceinline int GetDamageState() { return ((SP::cCombatant*)mCombatantPart)->GetDamageState(); }    // 0x008e7f80
+};
+struct SnapCity {
+    enum { kInterface = 0xee9b2232 };
+    char mData[0x3ec];
+    SP::cActionCircle mBuildingLayout;             // +0x3ec
+    SP::cActionCircle* GetBuildingLayout();        // SPClassGetters.cpp
+    __forceinline bool HasLayoutFlag(int slot) { return ((cCity_s00bd_91e0*)this)->HasLayoutFlag(slot); } // 0x00bda000
+};
+static __forceinline SnapNoun* NounInSlot(SP::cActionCircle::tSlot& slot)
 {
-    bool excludeAnchor = false;
-    if (mpRotationAnchor) {
-        cSpatialObject_s00d0_b090* obj = (cSpatialObject_s00d0_b090*)mpRotationAnchor->CastB(kCastCombatant);
-        if (obj && FUN_00c3f540(obj)) excludeAnchor = true;
+    return (SnapNoun*)((cEapdMessage_s00fc_c210*)&slot)->GetType();                                       // 0x00fcc210
+}
+static __forceinline void** Find(void** it, void** end, void* noun)
+{
+    if (it != end) {
+        do { if (*it == noun) break; ++it; } while (it != end);
     }
-    if (mpRotationAnchor) {
-        cSpatialObject_s00d0_b090* snap = (cSpatialObject_s00d0_b090*)mpRotationAnchor->CastB(kCastSnap);
-        if (snap) {
-            void** it = mpNounBegin;
-            while (it != mpNounEnd && *it != (void*)snap) ++it;
-            if (it != mpNounEnd && GetFileCount((uint8_t*)snap + 0x588) != 2)
-                excludeAnchor = true;
+    return it;
+}
+// the object as a T, or null: T::kInterface names the interface to ask for
+template <class T> static __forceinline T* CastTo(SnapNoun* noun)
+{
+    return noun ? (T*)noun->AsInterface(T::kInterface) : 0;
+}
+template <class T> static __forceinline T* CastTo(Obj* noun)
+{
+    return noun ? (T*)noun->Slot0C(T::kInterface) : 0;
+}
+template <class T> static __forceinline T* CastTo(SP::cSpatialObject* object)
+{
+    return object ? (T*)object->AsInterface((EA::COM::InterfaceId)T::kInterface) : 0;
+}
+
+// The camera's target point is returned by value; the snap point search keeps one slot for it and passes that.
+struct Quat_b137d0 { float x, y, z; };
+typedef const Vector3* (cTerrainCameraController_b137d0::*GetCameraTarget)(Vector3* pOut);
+namespace SP {
+float DistanceToLine(const Vector3& point, const Vector3& lineStart, const Vector3& lineEnd);             // 0x00698b30
+}
+
+// @ 0x00d0b710
+// The snap point of a layout nearest to a position on screen where the object being moved can be put down, or -1.
+// ppSwapObject gets the object that is there now, if any.
+int SP::cCommunityEditor_s00d1_0840::GetIndexOfClosestSnapPoint(cSnapLayout* pSnapLayout, Vector3_s00d1_0840 position, bool bFreeOnly, cSpatialObject_s00d1_0840** ppSwapObject)
+{
+    cActionCircle* const pLayout = (cActionCircle*)pSnapLayout;
+    bool bFixedObject = false;
+    SnapBuilding* movedBuilding = CastTo<SnapBuilding>((cSpatialObject*)mpManipulatedObject);
+    if (movedBuilding && movedBuilding->IsSpecial())
+        bFixedObject = true;
+    SnapTurret* movedTurret = CastTo<SnapTurret>((cSpatialObject*)mpManipulatedObject);
+    if (movedTurret && Find(mpPreExistingNounsBegin, mpPreExistingNounsEnd, movedTurret) != mpPreExistingNounsEnd &&
+        movedTurret->GetDamageState() != 2)
+        bFixedObject = true;
+
+    int closest = -1;
+    if (mpCommunity) {
+        SnapCity* city = (SnapCity*)CommunityCast(*(cCommunity_s00d0_b090* volatile const*)&mpCommunity, kTypeCity);
+        Vector3 target;
+        float maxDistance = FLT_MAX;
+        if (!bFreeOnly && ActiveGameCamera()) {
+            maxDistance = FUN_00bcea30(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f)
+                * PlanetModel()->DistanceBetweenPoints(*(const ::cSPVector3*)(((cTerrainCameraController_b137d0*)ActiveGameCamera())->*reinterpret_cast<GetCameraTarget>(&cTerrainCameraController_b137d0::GetTargetOrientation))(&target),
+                                                       *(const ::cSPVector3*)((cCameraCtl*)ActiveGameCamera())->GetTargetPosition());
         }
-    }
-    int best = -1;
-    int bestIdx = -1;
-    if (mpCommunity.mpObject) {
-        cSpatialObject_s00d0_b090* city = (cSpatialObject_s00d0_b090*)mpCommunity.mpObject->Cast(kTypeCity);
-        float maxDist = FLT_MAX;
-        if (!b && GetCameraCtl_s00d0_b090()) {
-            float zoom = FUN_00bcea30(id("CommunityEditor"), 0, id("SnapDistanceZoomFactor"), 0.1f);
-            cCameraCtl* cam = GetCameraCtl_s00d0_b090();
-            Quaternion orient;
-            cam->GetTargetOrientation(&orient);
-            float dist = PlanetModel()->DistanceBetweenPoints((const Vector3*)cam->GetTargetPosition(),
-                                                              (const Vector3*)&orient);
-            maxDist = zoom * dist;
-        }
-        if (snapPoints) {
-            int count = ((int*)((uint8_t*)snapPoints + 0x54))[0] - ((int*)((uint8_t*)snapPoints + 0x50))[0];
-            float bestDist = FLT_MAX;
-            for (int i = 0; i < count; i += 0x18) {
-                uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + i;
-                // scoring loop (see card disassembly)
-                (void)elem; (void)bestDist;
+        if (pLayout) {
+            float closestDistance = FLT_MAX;
+            for (int i = 0, count = (int)pLayout->mSlots.size(); i < count; ++i) {
+                cActionCircle::tSlot& slot = pLayout->mSlots.mpBegin[i];
+                if (bFreeOnly && ((cSnapEntry&)slot).mbUsed)
+                    continue;
+                if (NounInSlot(slot) == 0 || (NounInSlot(slot) != 0 && NounInSlot(slot)->GetNounID() != 0x1007ae63)) {
+                    bool bFree = true;
+                    if (city && pLayout == city->GetBuildingLayout() && !city->HasLayoutFlag(i))
+                        bFree = false;
+                    if (i != mOriginalSnapPointIndex && bFixedObject)
+                        bFree = false;
+
+                    SnapBuilding* building = CastTo<SnapBuilding>(NounInSlot(slot));
+                    if (building && building->AsSpatial() != (cSpatialObject*)mpManipulatedObject && building->IsSpecial())
+                        bFree = false;
+                    SnapTurret* turret = CastTo<SnapTurret>(NounInSlot(slot));
+                    cSpatialObject* const turretObject = turret ? turret->AsSpatial() : 0;
+                    if (turret && turretObject != (cSpatialObject*)mpManipulatedObject &&
+                        ((cCommunityEditor_s00d0_91c0*)this)->FUN_00d096e0(turret) && turret->GetDamageState() != 2)
+                        bFree = false;
+
+                    if (bFree && ActiveGameCamera()) {
+                        const float distance = DistanceToLine(*(const Vector3*)&slot.mPos,
+                                                              *(((cTerrainCameraController_b137d0*)ActiveGameCamera())->*reinterpret_cast<GetCameraTarget>(&cTerrainCameraController_b137d0::GetTargetOrientation))(&target),
+                                                              *(const Vector3*)&position);
+                        if (distance < maxDistance && distance < closestDistance) {
+                            closestDistance = distance;
+                            closest = i;
+                        }
+                    }
+                }
             }
-            best = bestIdx;
         }
     }
-    if (out) {
-        *out = 0;
-        if (bestIdx != -1) {
-            uint8_t* elem = *(uint8_t**)((uint8_t*)snapPoints + 0x50) + bestIdx * 0x18;
-            cSpatialObject_s00d0_b090* o = (cSpatialObject_s00d0_b090*)FUN_00fcc210(elem);
-            if (o) { *out = o->Cast(kCastSnapOut); return bestIdx; }
-            *out = 0;
+    if (ppSwapObject) {
+        *ppSwapObject = 0;
+        if (closest != -1) {
+            SnapNoun* noun = NounInSlot(pLayout->mSlots.mpBegin[closest]);
+            *ppSwapObject = noun ? (cSpatialObject_s00d1_0840*)noun->AsInterface(kCastSnapOut) : 0;
         }
     }
-    return bestIdx;
+    return closest;
 }
 
 // @ 0x00d0ba80
@@ -6326,60 +6509,6 @@ struct AttractorPosition {
 struct AttractorEditor {
     void Start(AttractorPosition, RCObj**); // 0x00d0bbd0
 };
-
-// ---- the buildings and turrets on a snap layout
-struct SnapNoun {
-    PV2 PV
-    virtual void* AsInterface(unsigned id);        // +0x0c
-    PV8 PV2
-    virtual unsigned GetNounID();                  // +0x38
-};
-struct SnapBuilding {
-    enum { kInterface = 0xe9cb8ba };
-    char mNounPart[0x34];
-    char mSpatialPart[0x1fc];                      // +0x34, its cSpatialObject
-    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
-    __forceinline bool IsSpecial() { return ((cNoun_s00c3_f540*)this)->IsSpecial(); }                     // 0x00c3f540
-};
-struct SnapTurret {
-    enum { kInterface = 0x436f315 };
-    char mNounPart[0x34];
-    char mSpatialPart[0x588 - 0x34];               // +0x34, its cSpatialObject
-    char mCombatantPart[4];                        // +0x588, its cCombatant
-    __forceinline SP::cSpatialObject* AsSpatial() { return (SP::cSpatialObject*)mSpatialPart; }
-    __forceinline int GetDamageState() { return ((SP::cCombatant*)mCombatantPart)->GetDamageState(); }    // 0x008e7f80
-};
-struct SnapCity {
-    enum { kInterface = 0xee9b2232 };
-    char mData[0x3ec];
-    SP::cActionCircle mBuildingLayout;             // +0x3ec
-    SP::cActionCircle* GetBuildingLayout();        // SPClassGetters.cpp
-    __forceinline bool HasLayoutFlag(int slot) { return ((cCity_s00bd_91e0*)this)->HasLayoutFlag(slot); } // 0x00bda000
-};
-static __forceinline SnapNoun* NounInSlot(SP::cActionCircle::tSlot& slot)
-{
-    return (SnapNoun*)((cEapdMessage_s00fc_c210*)&slot)->GetType();                                       // 0x00fcc210
-}
-static __forceinline void** Find(void** it, void** end, void* noun)
-{
-    if (it != end) {
-        do { if (*it == noun) break; ++it; } while (it != end);
-    }
-    return it;
-}
-// the object as a T, or null: T::kInterface names the interface to ask for
-template <class T> static __forceinline T* CastTo(SnapNoun* noun)
-{
-    return noun ? (T*)noun->AsInterface(T::kInterface) : 0;
-}
-template <class T> static __forceinline T* CastTo(Obj* noun)
-{
-    return noun ? (T*)noun->Slot0C(T::kInterface) : 0;
-}
-template <class T> static __forceinline T* CastTo(SP::cSpatialObject* object)
-{
-    return object ? (T*)object->AsInterface((EA::COM::InterfaceId)T::kInterface) : 0;
-}
 
 __forceinline void CalleeSet::FUN_00d0d570(void* a)
 {
@@ -7335,7 +7464,7 @@ int cCommunityEditor_s00d1_0840::UpdateObjectPlacement(void* pWindow, void* pMes
 
     bool bChanged = false;
     cSpatialObject_s00d1_0840* pNewSwap = 0;
-    mCurrentSnapPointIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, surface, 0, &pNewSwap);
+    mCurrentSnapPointIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, surface, false, &pNewSwap);
 
     if (mCurrentSnapPointIndex != -1)
     {
@@ -7507,7 +7636,7 @@ bool cCommunityEditor_s00d1_0840::EndObjectPlacement(void* pWindow, void* pMessa
                 }
                 else
                 {
-                    int snapIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, mpManipulatedObject->GetPosition(), 1, 0);
+                    int snapIndex = GetIndexOfClosestSnapPoint(mpCurrentSnapLayout, mpManipulatedObject->GetPosition(), true, 0);
                     if (snapIndex != -1 && !bCannotSnap)
                     {
                         mpCurrentSnapLayout->mpEntries[snapIndex].Occupy(GetObjectSnapInterface(mpSwapObject));
