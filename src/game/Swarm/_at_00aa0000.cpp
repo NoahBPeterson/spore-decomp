@@ -21,7 +21,7 @@ extern float const kOne;
 #include "eastl/memory.h"
 extern EA::Random::RandomLinearCongruential sRandom;                     // 0x016778dc
 float* cConfigManagerUnnamedBE0(float*, void*);                          // 0x007cdbe0
-extern "C" float cConfigManagerUnnamedB90(void*);                        // 0x007cdb90
+extern "C" double cConfigManagerUnnamedB90(float*);                       // 0x007cdb90
 struct IdRange;
 struct IdEntry;
 void __cdecl EmitRanges(const IdRange*, bool, int*, IdEntry**, int*);    // 0x00a6c7a0
@@ -2698,7 +2698,7 @@ bool s00aae8c0a_ns::ParticleEffectB::InitParticle(Particle* p)
         }
 
         p->vel = *FUN_007cdbe0(&tmp, desc->emitDir);
-        spd = ::cConfigManagerUnnamedB90(desc->emitSpeed) * speedScale;
+        spd = ::cConfigManagerUnnamedB90((float*)desc->emitSpeed) * speedScale;
         float l2 = (p->vel.x * p->vel.x + p->vel.y * p->vel.y) + p->vel.z * p->vel.z;
         if (l2 > 0.0f) {
             float s = spd / sqrtf(l2);
@@ -2869,7 +2869,11 @@ void s00aae8c0b_ns::ParticleEffectB::KillParticle(Particle* p)
 // ---- slice s00aa9050: beam/attachment point update and particle collider ----
 namespace s00aa9050_ns {
 
-struct Vec3 { float x, y, z; };
+struct Vec3 {
+    float x, y, z;
+    Vec3() {}
+    Vec3(float px, float py, float pz) : x(px), y(py), z(pz) {}
+};
 
 struct Xform {                                       // 0x38-byte transform
     unsigned mFlags;                                 // +0x00
@@ -2911,11 +2915,35 @@ struct BeamAttachUpdater {
     char          pad1b8[0x1bd - 0x1b8];
     bool          mEnabled;                          // +0x1bd
     char          pad1be[0x1c8 - 0x1be];
+    Vec3 RotateVector(const Vec3& v) const
+    {
+        float x = mMatrix[3] * v.y;
+        x += mMatrix[6] * v.z;
+        x += mMatrix[0] * v.x;
+        float y = mMatrix[4] * v.y;
+        y += mMatrix[7] * v.z;
+        y += mMatrix[1] * v.x;
+        float z = mMatrix[5] * v.y;
+        z += mMatrix[8] * v.z;
+        z += mMatrix[2] * v.x;
+        return Vec3(x, y, z);
+    }
+    __forceinline void TransformPoint(Vec3& v) const
+    {
+        if (mFlags & 2)
+            v = RotateVector(v);
+        const Vec3 scaled(v.x * mScale, v.y * mScale, v.z * mScale);
+        v.x = mPosition.x + scaled.x;
+        v.y = mPosition.y + scaled.y;
+        v.z = mPosition.z + scaled.z;
+    }
     float         mField1c8;                         // +0x1c8
     char          pad1cc[0x1d4 - 0x1cc];
     float         mField1d4;                         // +0x1d4
     bool UpdateAttachPoint(AttachPoint* io);         // 0x00aa97f0
 };
+
+    bool TestFlag(unsigned bit) const { return ((mFlags >> bit) & 1) != 0; }
 
 static inline bool ColliderBit(uint32_t value, int bit) { return (value >> bit) & 1; }
 struct Surface {
@@ -2943,6 +2971,19 @@ struct ColliderParticle { char pad00[0x10]; Vec3 mPos; Vec3 mVel; };
 struct Collider {
     char           pad00[0x24];
     ParticleDesc*  mpDesc;                           // +0x24
+
+    // name guessed: flag 6 limits the range, flag 7 makes it a chance
+    __forceinline bool IsRangeAccepted(float range) const
+    {
+        if (mpConfig->TestFlag(6)) {
+            if (range < mMinRange || range > mMaxRange)
+                return false;
+        } else if (mpConfig->TestFlag(7)) {
+            if (!(sRandom.RandomDoubleUniform() < range))
+                return false;
+        }
+        return true;
+    }
     char           pad28[0x100 - 0x28];
     Xform          mXform;                           // +0x100
     char           pad138[0x180 - 0x138];
@@ -3169,54 +3210,25 @@ bool BeamAttachUpdater::UpdateAttachPoint(AttachPoint* io)
     pos.y = io->mPosition.y;
     pos.z = io->mPosition.z;
     if (mEnabled) {
-        if (mWorldXform.mFlags & 2) {
-            Vec3 transformed;
-            transformed.x = (mWorldXform.mMatrix[3] * pos.y + mWorldXform.mMatrix[6] * pos.z)
-                            + mWorldXform.mMatrix[0] * pos.x;
-            transformed.y = (mWorldXform.mMatrix[4] * pos.y + mWorldXform.mMatrix[7] * pos.z)
-                            + mWorldXform.mMatrix[1] * pos.x;
-            transformed.z = (mWorldXform.mMatrix[5] * pos.y + mWorldXform.mMatrix[8] * pos.z)
-                            + mWorldXform.mMatrix[2] * pos.x;
-            pos = transformed;
-        }
-        pos.x = mWorldXform.mPosition.x + mWorldXform.mScale * pos.x;
-        pos.y = mWorldXform.mPosition.y + mWorldXform.mScale * pos.y;
-        pos.z = mWorldXform.mPosition.z + mWorldXform.mScale * pos.z;
-        if (mLocalXform.mFlags & 2) {
-            Vec3 transformed;
-            transformed.x = (mLocalXform.mMatrix[3] * pos.y + mLocalXform.mMatrix[6] * pos.z)
-                            + mLocalXform.mMatrix[0] * pos.x;
-            transformed.y = (mLocalXform.mMatrix[4] * pos.y + mLocalXform.mMatrix[7] * pos.z)
-                            + mLocalXform.mMatrix[1] * pos.x;
-            transformed.z = (mLocalXform.mMatrix[5] * pos.y + mLocalXform.mMatrix[8] * pos.z)
-                            + mLocalXform.mMatrix[2] * pos.x;
-            pos = transformed;
-        }
-        pos.x = mLocalXform.mPosition.x + mLocalXform.mScale * pos.x;
-        pos.y = mLocalXform.mPosition.y + mLocalXform.mScale * pos.y;
-        pos.z = mLocalXform.mPosition.z + mLocalXform.mScale * pos.z;
+        mWorldXform.TransformPoint(pos);
+        mLocalXform.TransformPoint(pos);
     }
     AttachTarget* target = mpTarget;
     if (!target)
         return false;
     if (!target->Accept(&pos))
         return false;
-    float range = mpTarget->GetRange(&pos);
-    if ((mpConfig->mFlags >> 6) & 1) {
-        if (range < mMinRange)
-            return false;
-        if (range > mMaxRange)
-            return false;
-    } else if ((mpConfig->mFlags >> 7) & 1) {
-        if (sRandom.RandomDoubleUniform() >= range)
-            return false;
-    }
-    if ((mpConfig->mFlags >> 5) & 1) {
+
+    const float range = mpTarget->GetRange(&pos);
+    if (!IsRangeAccepted(range))
+        return false;
+
+    if (mpConfig->TestFlag(5)) {
         pos.z = range;
         float offset[2];
         offset[0] = mField1c8;
         offset[1] = mField1d4;
-        pos.z = pos.z + cConfigManagerUnnamedB90(offset);
+        pos.z += cConfigManagerUnnamedB90(offset);
     }
     if (mEnabled) {
         mLocalXform.InverseTransformPoint(&pos);
@@ -3224,6 +3236,7 @@ bool BeamAttachUpdater::UpdateAttachPoint(AttachPoint* io)
     }
     io->mPosition = pos;
     return true;
+
 }
 
 } // namespace s00aa9050_ns
@@ -3246,6 +3259,7 @@ struct BasisData {
 };
 struct EffectParams {
     unsigned char pad00[0x2c];
+
     float vecA0, vecA1, vecA2;                             // +0x2c
     float vecB0, vecB1, vecB2;                             // +0x38
     unsigned char pad44[0xee];
