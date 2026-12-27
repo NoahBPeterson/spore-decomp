@@ -183,7 +183,8 @@ void SP::cSPEditorSellBackDetachedRollover::Show(wchar_t const * text, int price
   EA::RectT<float> stdR;
   stdR.mLeft = stdArea.mLeft;
   stdR.mTop = stdArea.mTop;
-  float right = mWinPrice->GetArea().mRight + kSeven;
+  const EA::RectT<float>* __restrict const area = &mWinPrice->GetArea();
+  float right = area->mRight + kSeven;
   float bottom;
   EA::RectT<float> rect = {stdR.mLeft, stdR.mTop, right, bottom = stdR.mTop + h + kFive};
   mWinBackgroundStandard->SetArea(rect);
