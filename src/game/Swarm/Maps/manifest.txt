@@ -46,3 +46,5 @@
 ../src/game/Swarm/Maps.cpp  ?InvLengthSqScale@@YGPAMPAMPBM@Z  00a77cc0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ??_GMapInfoMid@@UAEPAXI@Z  00a77f50  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/Swarm/Maps.cpp  ?SampleAlpha@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEMPBM@Z  00a76110  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleColorClamp@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a75dd0  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include
+../src/game/Swarm/Maps.cpp  ?SampleColor@cMapInfo_s00a7_5dd0@Swarm@EA@@QAEXPAMPBM@Z  00a76240  /O2 /MD /Gy /EHsc /TP /GS- /arch:SSE /fp:fast /Isrc/game/include

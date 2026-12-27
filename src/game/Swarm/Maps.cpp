@@ -709,13 +709,11 @@ void cMapInfo::NormalizeVec(float* out, uint32_t a)
 // Declarations the functions below use (from _at_00a70000.cpp).
 namespace EA {
 namespace Swarm {
-static __forceinline float Clamp01(float v)
-{
-    __m128 x = _mm_set_ss(v);
-    x = _mm_max_ss(x, _mm_setzero_ps());
-    x = _mm_min_ss(x, _mm_set_ss(1.0f));
-    return _mm_cvtss_f32(x);
-}
+static inline Vec4 MakeVec4(float x, float y, float z, float w) { Vec4 r = { x, y, z, w }; return r; }
+static inline Vec4 operator-(const Vec4& a, const Vec4& b) { return MakeVec4(a.x - b.x, a.y - b.y, a.z - b.z, a.w - b.w); }
+static inline Vec4 operator+(const Vec4& a, const Vec4& b) { return MakeVec4(a.x + b.x, a.y + b.y, a.z + b.z, a.w + b.w); }
+static inline Vec4 operator*(const Vec4& a, float t) { return MakeVec4(a.x * t, a.y * t, a.z * t, a.w * t); }
+static inline Vec4 LerpColor(const Vec4& a, const Vec4& b, float t) { return a + (b - a) * t; }
 }}
 
 extern float g_SinFreq;
@@ -736,22 +734,26 @@ void cMapInfo_s00a7_5dd0::SampleColorClamp(float* out, const float* p)
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     cMapInfo* map = (cMapInfo*)this;
-    Vec4 va = map->UnpackColor(cx, cy);
-    Vec4 vb = map->UnpackColor(cx, cy + 1);
-    float* a = &va.x;
-    float* b = &vb.x;
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
 
-    Vec4 vc = map->UnpackColor(cx + 1, cy);
-    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
-    float* c = &vc.x;
-    float* d = &vd.x;
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 254.0f);
-
-    for (int i = 0; i < 3; ++i)
-        out[i] = Clamp01(out[i]);
+    Vec4 top, bot;
+    {
+        Vec4 a = map->UnpackColor(cx, cy);
+        Vec4 b = map->UnpackColor(cx, cy + 1);
+        top = LerpColor(a, b, fx);
+    }
+    {
+        Vec4 a = map->UnpackColor(cx + 1, cy);
+        Vec4 b = map->UnpackColor(cx + 1, cy + 1);
+        bot = LerpColor(a, b, fx);
+    }
+    Vec4 color = LerpColor(top, bot, fy);
+    out[0] = color.x * (1.0f / 254.0f);
+    out[1] = color.y * (1.0f / 254.0f);
+    out[2] = color.z * (1.0f / 254.0f);
+    out[3] = color.w * (1.0f / 254.0f);
+    out[0] = SseClamp(out[0], 0.0f, 1.0f);
+    out[1] = SseClamp(out[1], 0.0f, 1.0f);
+    out[2] = SseClamp(out[2], 0.0f, 1.0f);
 }
 }}
 
@@ -850,19 +852,23 @@ void cMapInfo_s00a7_5dd0::SampleColor(float* out, const float* p)
     ((cMapInfo*)this)->MapToCell(p[0], p[1], &cx, &cy, &fx, &fy);
 
     cMapInfo* map = (cMapInfo*)this;
-    Vec4 va = map->UnpackColor(cx, cy);
-    Vec4 vb = map->UnpackColor(cx, cy + 1);
-    float* a = &va.x;
-    float* b = &vb.x;
-    for (int i = 0; i < 4; ++i)
-        b[i] = (b[i] - a[i]) * fx + a[i];
 
-    Vec4 vc = map->UnpackColor(cx + 1, cy);
-    Vec4 vd = map->UnpackColor(cx + 1, cy + 1);
-    float* c = &vc.x;
-    float* d = &vd.x;
-    for (int i = 0; i < 4; ++i)
-        out[i] = ((((d[i] - c[i]) * fx + c[i]) - b[i]) * fy + b[i]) * (1.0f / 255.0f);
+    Vec4 top, bot;
+    {
+        Vec4 a = map->UnpackColor(cx, cy);
+        Vec4 b = map->UnpackColor(cx, cy + 1);
+        top = LerpColor(a, b, fx);
+    }
+    {
+        Vec4 a = map->UnpackColor(cx + 1, cy);
+        Vec4 b = map->UnpackColor(cx + 1, cy + 1);
+        bot = LerpColor(a, b, fx);
+    }
+    Vec4 color = LerpColor(top, bot, fy);
+    out[0] = color.x * (1.0f / 255.0f);
+    out[1] = color.y * (1.0f / 255.0f);
+    out[2] = color.z * (1.0f / 255.0f);
+    out[3] = color.w * (1.0f / 255.0f);
 }
 }}
 
