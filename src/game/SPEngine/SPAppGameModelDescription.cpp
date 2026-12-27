@@ -314,6 +314,7 @@ struct EAString16A {
     }
 };
 struct NameKey { unsigned int a, b, c; };
+struct ColorTriple { float r, g, b; };
 
 // EA::ArgScript::cIParser retail vtable is shifted +1 slot (+4B) relative to dev header
 struct ArgParser {
@@ -361,7 +362,7 @@ struct ArgParser {
     virtual void v41();
     virtual Vector3 ParseVector3(const char* s);                // slot 42 (+0xa8)
     virtual void v43();
-    virtual void GetVec(Vector3* out, const void* in);           // slot 44 (+0xb0)
+    virtual ColorTriple ParseRGB(const char* s);                // slot 44 (+0xb0)
 };
 
 static __forceinline EAString16* EAConvertToString16(EAString16* out, const char* in, int len)   // 0x0093c5a0
@@ -373,7 +374,6 @@ static __forceinline void SPKeyFromName(NameKey* out, const void* name, int a, i
 {
     SPKeyFromNameW((EA::ResourceMan::Key*)out, (const wchar_t*)name, a, b);
 }
-typedef void (__thiscall *ReleaseFn)(void* self, int flag);
 
    // 0x0083cdd0
 struct GameModelEffect : AppPropsFields {
@@ -414,7 +414,34 @@ struct ModelCommandBase : cCommandBase {
     GameModelState* mState;       // +0x0c
 };
 
-struct cGroupGameModelCommand { void Execute(cArguments* args); };
+enum { kGameModelComponent = 0x25 };
+struct cGroupGameModelCommand {
+    void* mVtbl;
+    ArgParser* mParser;
+    int mRefCount;
+    cEffectsParser_s00a6_f110__g7* mpEffectsParser;
+    void Execute(cArguments* args);
+};
+struct DeletableDescription { virtual ~DeletableDescription(); };   // the description's vtable: slot 0 is its deleting destructor
+struct DescriptionRef {   // counted pointer to a new model description
+    cGameModelDescription* mpObject;
+    static int Release(cGameModelDescription* p)
+    {
+        const int refCount = p->mRefCount-- - 1;
+        if (refCount != 0)
+            return refCount;
+        p->mRefCount = 1;
+        delete reinterpret_cast<DeletableDescription*>(p);
+        return 0;
+    }
+    DescriptionRef(cGameModelDescription* p) : mpObject(p) { if (p) ++p->mRefCount; }
+    ~DescriptionRef()
+    {
+        if (mpObject)
+            Release(mpObject);
+    }
+    cGameModelDescription* operator->() const { return mpObject; }
+};
 struct GameModelSizeCommand {
     void* mVtbl;
     void* mParser;
@@ -1195,89 +1222,58 @@ extern "C" __declspec(noinline) S68* CopyBack1510(S68* first, S68* last, S68* ds
 // @ 0x007d1570
 void cGroupGameModelCommand::Execute(cArguments* args)
 {
-    int self = (int)this;
-    int count = 0;
+    int count;
     const char* const* argv = args->MainArguments(&count, 0, 1);
-    if (count != 0) {
-        ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddDescription(args, argv[0], 0x25, 0);
-        return;
-    }
+    if (count == 0) {
+        DescriptionRef desc(new ("Swarm", 0, 0, 0, 0) cGameModelDescription());
 
-    cGameModelDescription* desc = (cGameModelDescription*)operator new[](0x8c, "Swarm", 0, 0, 0, 0);
-    if (desc != 0)
-        desc = new (desc) cGameModelDescription();
-    if (desc != 0)
-        desc->mRefCount++;
+        const char* const* a = args->OptionArguments("name", 1);
+        if (a != 0) {
+            NameKey key = {0, 0, 0};
+            SPKeyFromName(&key, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+            desc->mInstanceID = key.a;
+            desc->mGroupID = key.c;
 
-    ArgParser* parser = *(ArgParser**)(self + 4);
-    const char* const* a = args->OptionArguments("name", 1);
-    if (a == 0)
+            a = args->OptionArguments("size", 1);
+            if (a != 0)
+                desc->mSize = mParser->ParseFloat(a[0]);
+
+            a = args->OptionArguments("color", 1);
+            if (a != 0)
+                *(ColorTriple*)&desc->mCX = mParser->ParseRGB(a[0]);
+
+            a = args->OptionArguments("alpha", 1);
+            if (a != 0)
+                desc->mAlpha = mParser->ParseFloat(a[0]);
+
+            a = args->OptionArguments("world", 1);
+            if (a != 0) {
+                NameKey worldKey = {0, 0, 0};
+                SPKeyFromName(&worldKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->mWorldID = worldKey.a;
+            }
+
+            a = args->OptionArguments("group", 1);
+            if (a != 0) {
+                NameKey groupKey = {0, 0, 0};
+                SPKeyFromName(&groupKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->mGroupID = groupKey.a;
+            }
+
+            a = args->OptionArguments("message", 1);
+            if (a != 0) {
+                NameKey messageKey = {0, 0, 0};
+                SPKeyFromName(&messageKey, EAConvertToString16A(a[0], -1).c_str(), 0, 0);
+                desc->field88 = messageKey.a;
+                desc->mFlags |= 4;
+            }
+
+            mpEffectsParser->AddAnonDescription(args, kGameModelComponent, (int)desc.mpObject, false);
+            return;
+        }
         throw EA::ArgScript::cError("Need at least -name for anonymous modelEffect");
-    NameKey key = {0, 0, 0};
-    {
-        EAString16 s;
-        EAConvertToString16(&s, a[0], -1);
-        SPKeyFromName(&key, s.mBegin, 0, 0);
     }
-    desc->mInstanceID = key.a;
-    desc->mGroupID = key.c;
-
-    a = args->OptionArguments("size", 1);
-    if (a != 0)
-        desc->mSize = parser->ParseFloat(a[0]);
-
-    a = args->OptionArguments("color", 1);
-    if (a != 0) {
-        Vector3 v;
-        parser->GetVec(&v, a[0]);
-        desc->mCX = v.x;
-        desc->mCY = v.y;
-        desc->mCZ = v.z;
-    }
-
-    a = args->OptionArguments("alpha", 1);
-    if (a != 0)
-        desc->mAlpha = parser->ParseFloat(a[0]);
-
-    a = args->OptionArguments("world", 1);
-    if (a != 0) {
-        NameKey worldKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&worldKey, s.mBegin, 0, 0);
-        }
-        desc->mWorldID = worldKey.a;
-    }
-
-    a = args->OptionArguments("group", 1);
-    if (a != 0) {
-        NameKey groupKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&groupKey, s.mBegin, 0, 0);
-        }
-        desc->mGroupID = groupKey.a;
-    }
-
-    a = args->OptionArguments("message", 1);
-    if (a != 0) {
-        NameKey msgKey = {0, 0, 0};
-        {
-            EAString16 s;
-            EAConvertToString16(&s, a[0], -1);
-            SPKeyFromName(&msgKey, s.mBegin, 0, 0);
-        }
-        desc->field88 = msgKey.a;
-        desc->mFlags |= 4;
-    }
-
-    ((cEffectsParser_s00a6_f110__g7*)*(int*)(self + 0xc))->AddAnonDescription(args, 0x25, (int)desc, false);
-    if (--desc->mRefCount == 0) {
-        desc->mRefCount = 1;
-        ((ReleaseFn)(desc->vftable))(desc, 1);
-    }
+    mpEffectsParser->AddDescription(args, argv[0], kGameModelComponent, false);
 }
 
 // @ 0x007d18c0

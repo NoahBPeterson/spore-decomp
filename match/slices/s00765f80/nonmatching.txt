@@ -1,3 +1,1 @@
 00766140  103  ResD ctor: EH frame (0x20 vs 0x24) + _eh_vector_constructor_iterator schedule differ; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
-007666a0  455  CreateByType: control-flow/register layout differs (large property-list construction); flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
-00766b30  581  RequestPaintDecalsFromModels: AutoRefCount EH frame present but branch/register layout differs; flags /O2 /MD /Gy /EHsc /TP /GS- [equiv: WEAK]
