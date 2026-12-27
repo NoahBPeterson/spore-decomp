@@ -120,3 +120,4 @@
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Read@cCreatureModeStrategy_s00d39800@@QAE_NPAVcIObjectDatabaseIStream@SP@@@Z  00d463a0  /O2 /Ob2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?FUN_00d3bfa0@cCreatureModeStrategy_s00d4_7630@@QAE_KAAUcItemMap_s00d4_7630@@_NHH@Z  00d3bfa0  /O2 /MD /Gy /TP /arch:SSE /fp:fast /GS- /Isrc/game/include
 ../src/game/SPGonzago/SPCreatureModeStrategy.cpp  _FUN_00d38780  00d38780  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
+../src/game/SPGonzago/SPCreatureModeStrategy.cpp  ?Evaluate@cCreatureLevelUpScenario@port_00d41560@@QAE_NH@Z  00d41560  /O2 /MD /Gy /TP /arch:SSE /fp:fast /Isrc/game/include
